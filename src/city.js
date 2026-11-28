@@ -17,7 +17,10 @@ export const TALLINN = CITY === 'tallinn';
 export const CITY_NAME = TALLINN ? 'TALLINN' : 'TARTU';
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)
-export const DATA = `${import.meta.env.BASE_URL}data/${TALLINN ? 'tln/' : ''}`;
+// (on the dev server, ?mapdir=name reads public/data/name/ instead: a test copy of a map, such as one cut into
+// squares by tools/bake/split_sv.py)
+const DEV_DIR = import.meta.env.DEV && /^[a-z0-9_-]+$/.test(q.get('mapdir') || '') ? q.get('mapdir') : null;
+export const DATA = `${import.meta.env.BASE_URL}data/${DEV_DIR ? `${DEV_DIR}/` : TALLINN ? 'tln/' : ''}`;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {

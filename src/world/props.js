@@ -287,7 +287,9 @@ export function createProps(world, opts = {}) {
   // (in steps: a square of the centre has a few hundred posts, lamps and signs, 20 ms of this on a fast
   // processor and 100 on an old one. Null when the square was unloaded meanwhile.)
   function* buildSteps(sector) {
-    const a = data.sectors[`${sector.sx}_${sector.sz}`];
+    // (a map square that brought its own props, src/world/data.js sv files: those first, then the hand-placed ones)
+    const own = sector.vec && sector.vec.props, hand = data.sectors[`${sector.sx}_${sector.sz}`];
+    const a = own ? (hand ? own.concat(hand) : own) : hand;
     if (!a) return null;
     const H = sector.H;
     const solid = new Batch(), glow = new Batch(), pool = new Batch(), sign = new Batch(), paint = new Batch();

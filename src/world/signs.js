@@ -94,7 +94,8 @@ export function createSigns(world) {
 
   // (a generator: queued work, a page of sign faces at a time; see src/jobs.js)
   function* build(sector) {
-    const a = data.sectors[`${sector.sx}_${sector.sz}`];
+    // (a map square that brought its own signs, src/world/data.js sv files: { list, texts } of its own)
+    const own = sector.vec && sector.vec.signs, a = own ? own.list : data.sectors[`${sector.sx}_${sector.sz}`], texts = own ? own.texts : data.texts;
     if (!a) return null;
     const st = data.stride;
     const group = new THREE.Group();
@@ -118,7 +119,7 @@ export function createSigns(world) {
     };
     for (let i = 0; i < a.length; i += st) {
       if (world.signSkip && world.signSkip(a[i + 1], a[i + 3])) continue;   // drawn by hand instead (e.g. a name painted on the wall)
-      one(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], a[i + 6], data.texts[a[i + 7]], a[i + 8]);
+      one(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], a[i + 6], texts[a[i + 7]], a[i + 8]);
     }
     // more of a shop's signs than the map has, put up by hand (world.signMore, e.g. kuuni.js: the taproom's on two
     // more sides of its kiosk): { x, y, z, yaw (degrees), w, h, text, style, kind }
@@ -192,7 +193,7 @@ export function createSigns(world) {
   // attach(sector, add) calls add(group) once the sector's signs exist (now, or when the data arrives)
   return (sector, add) => {
     const run = () => {
-      if (sector.state !== 'ready' || !data.sectors[`${sector.sx}_${sector.sz}`]) return;
+      if (sector.state !== 'ready' || !(data.sectors[`${sector.sx}_${sector.sz}`] || (sector.vec && sector.vec.signs))) return;
       jobs.add(function* () {
         const g = yield* build(sector);
         if (!g) return;

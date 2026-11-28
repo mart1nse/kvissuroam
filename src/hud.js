@@ -91,7 +91,7 @@ export function createHud(world) {
     }
   });
 
-  const seen = new Set();
+  const seen = new Set(), seenOwn = new Set();
   const waterPolys = [];
   for (const w of world.vectors.water) {
     for (const p of w.polys) {
@@ -115,6 +115,21 @@ export function createHud(world) {
         const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
         const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t) - road.w / 2;
         if (d < best) { best = d; name = road.label || road.name; }
+      }
+    }
+    // the roads of map squares that brought their own (src/world/data.js sv files), in the square the car is on
+    for (const sq of world.vecSectors?.() || []) {
+      if (x < sq.x0 - 15 || x > sq.x1 + 15 || z < sq.z0 - 15 || z > sq.z1 + 15) continue;
+      for (const road of sq.vec.roads) {
+        if (!road.name) continue;
+        const p = road.pts;
+        for (let i = 0; i + 1 < p.length; i++) {
+          const x0 = p[i][0], z0 = p[i][1], dx = p[i + 1][0] - x0, dz = p[i + 1][1] - z0;
+          if (Math.min(x0, x0 + dx) > x + best + road.w || Math.max(x0, x0 + dx) < x - best - road.w || Math.min(z0, z0 + dz) > z + best + road.w || Math.max(z0, z0 + dz) < z - best - road.w) continue;
+          const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
+          const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t) - road.w / 2;
+          if (d < best) { best = d; name = road.label || road.name; }
+        }
       }
     }
     return name;
@@ -147,14 +162,24 @@ export function createHud(world) {
       const l = grid.get(cellKey(c0 + dc, r0 + dr));
       if (l) for (let k = 0; k < l.length; k += 2) seen.add(l[k]);
     }
-    for (const ri of seen) {
-      const r = roads[ri];
+    const draw = (r) => {
       const path = r.type === 'Rada' || r.type === 'Kergliiklustee';
       ctx.strokeStyle = path ? 'rgba(255,95,162,.45)' : 'rgba(255,225,245,.92)';
       ctx.lineWidth = Math.max(r.w, path ? 2 : 5);
       ctx.beginPath();
       trace(r.pts);
       ctx.stroke();
+    };
+    for (const ri of seen) draw(roads[ri]);
+    // map squares with their own roads (src/world/data.js sv files): a road crossing two squares is in
+    // both, drawn once (by its id)
+    const own = world.vecSectors?.();
+    if (own && own.size) {
+      seenOwn.clear();
+      for (const sq of own) {
+        if (sq.x0 > car.x + 420 || sq.x1 < car.x - 420 || sq.z0 > car.z + 420 || sq.z1 < car.z - 420) continue;
+        for (const r of sq.vec.roads) if (!seenOwn.has(r.id)) { seenOwn.add(r.id); draw(r); }
+      }
     }
     // map edge
     ctx.strokeStyle = '#2ff3ff'; ctx.lineWidth = 4;

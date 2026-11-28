@@ -97,7 +97,11 @@ export function createRoadPainter(world, size) {
   function* steps(s) {
     let drawn = 0;
     const due = (ctx, k = 1) => { if ((drawn += k) < BATCH) return false; drawn = 0; ctx.getImageData(0, 0, 1, 1); return true; };
-    const e = bySector.get(`${s.sx}_${s.sz}`) || { roads: [], areas: [], over: [], tone: [] };
+    let e = bySector.get(`${s.sx}_${s.sz}`) || { roads: [], areas: [], over: [], tone: [] };
+    // a map square that brought its own roads and areas (src/world/data.js, sv files): wide roads painted last
+    if (s.vec && (s.vec.roads.length || s.vec.areas.length)) {
+      e = { ...e, roads: [...e.roads, ...s.vec.roads.filter((r) => r.pts.length > 1 && r.s !== 4)].sort((p, q) => p.w - q.w), areas: [...e.areas, ...s.vec.areas.filter((a) => a.t !== 4)] };
+    }
     const [cv, ctx] = canvas(size, s);
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x0, s.z0, S, S);

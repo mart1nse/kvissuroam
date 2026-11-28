@@ -65,6 +65,20 @@ function stampStrips(s, sn, sres) {
   }
 }
 
+// a map square's own vectors as the rest of the page expects them: roads and areas as in vectors.json, each road
+// whole and with an id (the same road is in every square it crosses; its lines are walked from its own start,
+// src/world/roads.js), any lines baked for it as the flat [x1, z1, x2, z2, level, width, ...] of roads.js, props as
+// props.json's sector lists, signs as { list, texts }, wall colours as walls.json's, lids and grates as marks.json's
+// holes [kind, x, z, yaw, ...] (src/world/tln/centremarks.js), what its houses are built of as facades.json's (centre.js). (Water stays in vectors.json:
+// the sea, lakes and streams are few, and the water's surface and level are made once for the whole map.)
+function sectorVec(v) {
+  return {
+    roads: v.roads || [], areas: v.areas || [],
+    marks: v.marks ? Float32Array.from(v.marks) : null,
+    props: v.props || null, signs: v.signs || null, colours: v.colours || null, holes: v.holes || null, facades: v.facades || null,
+  };
+}
+
 export async function loadWorldData(onProgress = () => {}) {
   let done = 0;
   const tick = (p) => p.then((v) => { onProgress(++done / 4); return v; });
@@ -90,6 +104,13 @@ export async function loadWorldData(onProgress = () => {}) {
   }
   const onLoad = [], onUnload = [];
   let last = null, loading = 0;
+  // Map squares that bring their own roads, paved areas, road markings, props, signs and wall colours
+  // (sv/{sx}_{sz}.json, the Tallinn suburbs ring, 28 Nov 2026): so that what the page holds grows with the squares
+  // round the car and not with the map. They are kept on the square (s.vec) while it is loaded and dropped with it;
+  // whatever reads the whole map's vectors.json at start reads these as the squares come (roadtex.js, roads.js,
+  // props.js, signs.js, scenery.js wall colours, the minimap).
+  const SV = new Set(meta.sector.sv || []);
+  const vecSectors = new Set();
 
   function find(x, z) {
     if (last !== null && x >= last.x0 && x < last.x1 && z >= last.z0 && z < last.z1) return last;
@@ -288,7 +309,9 @@ export async function loadWorldData(onProgress = () => {}) {
   function load(s) {
     s.state = 'loading';
     loading++;
-    s.promise = fetchBuf(`sec/${s.sx}_${s.sz}.kvs`).then((buf) => {
+    const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
+    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp]).then(([buf, vec]) => {
+      s.vec = vec ? sectorVec(vec) : null;
       const head = new Uint32Array(buf, 0, 8);
       const nv = head[4], nt = head[5], nb = head[6], nf = head[7];
       let o = 32;
@@ -307,6 +330,7 @@ export async function loadWorldData(onProgress = () => {}) {
       s.fences = new Uint16Array(buf.slice(o, o + nf * 6));                    // ix, iz, height dm | angle << 8
       const done = () => {
         for (const b of solids) stamp(s, b);
+        if (s.vec) vecSectors.add(s);
         s.state = 'ready';
         loading--;
         for (const f of onLoad) f(s);
@@ -585,6 +609,8 @@ export async function loadWorldData(onProgress = () => {}) {
 
   function unload(s) {
     for (const f of onUnload) f(s);
+    vecSectors.delete(s);
+    s.vec = null;
     if (last === s) last = null;
     s.H = s.S = s.D = s.buildings = s.trees = s.bushes = s.fences = s.tgrid = s.kept = s.roofs = s.rtris = s.rjob = null;
     s.state = 'idle';
@@ -738,6 +764,8 @@ export async function loadWorldData(onProgress = () => {}) {
     onSectorLoad(f) { onLoad.push(f); },
     onSectorUnload(f) { onUnload.push(f); },
     pending: () => loading,
+    // the loaded map squares that brought their own vectors (see SV above)
+    vecSectors: () => vecSectors,
 
     // Keep trees out of a rectangle in sectors loaded from now on (call before the sectors load).
     addClearing(r) { clearings.push(r); },          // { x0, z0, x1, z1 }, or { test(x, z) } for any shape

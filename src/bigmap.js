@@ -3,6 +3,8 @@
 
 const PATH = new Set(['Rada', 'Kergliiklustee']);
 
+import { DATA } from './city.js';
+
 export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
   const root = document.querySelector('#bigmap');
   const cv = root.querySelector('canvas');
@@ -13,11 +15,22 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
     bounds.x0 = Math.min(bounds.x0, x); bounds.x1 = Math.max(bounds.x1, x);
     bounds.z0 = Math.min(bounds.z0, z); bounds.z1 = Math.max(bounds.z1, z);
   }
-  const boxes = roads.map((r) => {
+  const boxOf = (r) => {
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const [x, z] of r.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     return [x0, x1, z0, z1];
-  });
+  };
+  const boxes = roads.map(boxOf);
+  // the roads of the map squares that bring their own (src/world/data.js sv files) are not in vectors.json: a
+  // lighter copy of them for this map (bent less finely), fetched the first time the map opens and let go when it shuts
+  const svFile = world.meta.sector.svmap;
+  let far = null, farBoxes = null, farLoading = false;
+  const farRoads = () => {
+    if (!svFile || far || farLoading) return;
+    farLoading = true;
+    fetch(DATA + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farBoxes = far.map(boxOf); farLoading = false; redraw(); }).catch(() => { farLoading = false; });
+  };
+  const eachRoad = (f) => { roads.forEach((r, i) => f(r, boxes[i])); if (far) far.forEach((r, i) => f(r, farBoxes[i])); };
 
   // view: world point (cx, cz) at the centre of the canvas, k pixels per metre
   let cx = 0, cz = 0, k = 0.1, kMin = 0.05, W = 1, H = 1, dpr = 1;
@@ -65,9 +78,8 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
     for (const pass of [0, 1]) {            // paths under streets
       if (pass === 0 && k < 0.35) continue;
       ctx.beginPath();
-      roads.forEach((r, i) => {
+      eachRoad((r, b) => {
         if (PATH.has(r.type) !== (pass === 0)) return;
-        const b = boxes[i];
         if (b[0] > vx1 || b[1] < vx0 || b[2] > vz1 || b[3] < vz0) return;
         if (pass === 1 && k < 0.12 && r.type === 'Tänav' && r.w < 6) return;   // thin out when zoomed far out
         r.pts.forEach(([x, z], j) => (j ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
@@ -84,10 +96,9 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
       ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffd45e'; ctx.strokeStyle = '#160735'; ctx.lineWidth = 3;
       const used = new Set(), taken = [];
-      roads.forEach((r, i) => {
+      eachRoad((r, b) => {
         const name = r.label || r.name;                  // a state road's piece in town shows its street's name
         if (!name || PATH.has(r.type) || used.has(name) || name.includes('juurdepääsutee')) return;
-        const b = boxes[i];
         if (b[0] > vx1 || b[1] < vx0 || b[2] > vz1 || b[3] < vz0) return;
         const m = r.pts[r.pts.length >> 1];
         const px = (m[0] - cx) * k + W / 2, py = (m[1] - cz) * k + H / 2;
@@ -171,10 +182,9 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
   // Nearest drivable street to a world point: { x, z, yaw, d, w, name, e } or null (e: 1 on a bridge, -1 in a tunnel).
   function nearestRoad(x, z, maxD = 80) {
     let best = maxD, hit = null;
-    roads.forEach((r, i) => {
+    const one = (r, b) => {
       if (PATH.has(r.type)) return;
-      const b = boxes[i];
-      if (x < b[0] - best || x > b[1] + best || z < b[2] - best || z > b[3] + best) return;
+      if (b && (x < b[0] - best || x > b[1] + best || z < b[2] - best || z > b[3] + best)) return;
       for (let j = 0; j < r.pts.length - 1; j++) {
         const [x0, z0] = r.pts[j], [x1, z1] = r.pts[j + 1];
         const dx = x1 - x0, dz = z1 - z0;
@@ -182,7 +192,10 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
         const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
         if (d < best) { best = d; hit = { x: x0 + dx * t, z: z0 + dz * t, yaw: Math.atan2(dx, -dz), d, w: r.w, name: r.label || r.name, e: r.e || 0 }; }
       }
-    });
+    };
+    eachRoad(one);
+    // (and the full roads of the loaded map squares that bring their own: src/world/data.js sv files)
+    for (const sq of world.vecSectors?.() || []) if (x > sq.x0 - best && x < sq.x1 + best && z > sq.z0 - best && z < sq.z1 + best) for (const r of sq.vec.roads) one(r, null);
     return hit;
   }
 
@@ -193,6 +206,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
     // others: points that should be in view too (other players), the view widens to fit them
     show(c, others = []) {
       car = c; open = true;
+      farRoads();
       root.classList.remove('hidden');
       resize();
       cx = c.x; cz = c.z; k = Math.max(kMin, Math.min(W, H) / 2400);   // about 2.4 km across the short side
@@ -205,6 +219,6 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
       clamp(); pts.clear(); redraw();
     },
     focus(x, z) { cx = x; cz = z; k = Math.max(k, 0.6); clamp(); redraw(); },
-    hide() { open = false; pts.clear(); root.classList.add('hidden'); },
+    hide() { open = false; pts.clear(); root.classList.add('hidden'); far = farBoxes = null; },
   };
 }

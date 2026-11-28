@@ -14,10 +14,12 @@ export function createRoadMarkings(world) {
     if (skip && skip((x1 + x2) / 2, (z1 + z2) / 2)) return;
     if (keep && !keep((x1 + x2) / 2, (z1 + z2) / 2)) return;
     const k = `${Math.floor(((x1 + x2) / 2 - G0) / S)}_${Math.floor(((z1 + z2) / 2 - G0) / S)}`;
+    if (sink) { if (k === sink.key) sink.a.push(x1, z1, x2, z2, level, w); return; }
     let a = bySector.get(k);
     if (!a) bySector.set(k, (a = []));
     a.push(x1, z1, x2, z2, level, w);
   };
+  let sink = null;                      // { key, a }: a map square's own roads walked as it loads (see build below)
   let level = 0;                        // of the road being walked: 1 on a bridge, -1 in a tunnel
 
   // walk a polyline and emit strokes [from, to] (metres along it), shifted sideways by "side"
@@ -108,12 +110,13 @@ export function createRoadMarkings(world) {
     }
   }
 
-  for (const r of world.vectors.roads) {
+  // the usual lines of one road: a dashed centre line, or on four lanes a solid one with dashed lane lines either side
+  function markRoad(r) {
     const main = MAIN.has(r.type);
-    if (!main && r.type !== 'Tänav') continue;
-    if (r.nomark) continue;                               // the real road has no lines here (src/world/lounapaint.js)
-    if (r.s === 2 || r.s === 3) continue;                 // gravel and dirt carry no paint
-    if (r.w < (main ? 5.5 : 6.4) || r.pts.length < 2) continue;
+    if (!main && r.type !== 'Tänav') return;
+    if (r.nomark) return;                               // the real road has no lines here (src/world/lounapaint.js)
+    if (r.s === 2 || r.s === 3) return;                 // gravel and dirt carry no paint
+    if (r.w < (main ? 5.5 : 6.4) || r.pts.length < 2) return;
     level = r.e || 0;
     const only = r.markKeep || null;                      // its lines only where this says so: a hand-painted stretch takes over part of the road (src/world/raadistart.js)
     if (r.w >= 11.5) {
@@ -129,6 +132,7 @@ export function createRoadMarkings(world) {
     }
     keep = null;
   }
+  for (const r of world.vectors.roads) markRoad(r);
 
   // lines an area draws itself, such as hatched islands: [x1, z1, x2, z2, ...] on the ground
   const extra = world.vectors.extraLines;
@@ -143,7 +147,18 @@ export function createRoadMarkings(world) {
 
   // build(sector) -> mesh or null
   return (sector) => {
-    const a = bySector.get(`${sector.sx}_${sector.sz}`);
+    const key = `${sector.sx}_${sector.sz}`;
+    let a = bySector.get(key);
+    // a map square that brought its own roads (src/world/data.js, sv files): each road is in every square it crosses,
+    // whole, so it is walked from its own start and only the strokes whose middle falls in this square are kept
+    const own = sector.vec && sector.vec.roads;
+    if (own && own.length) {
+      sink = { key, a: a ? a.slice() : [] };
+      for (const r of own) { level = r.e || 0; markRoad(r); }
+      a = sink.a.length ? sink.a : null;
+      sink = null; level = 0;
+    }
+    if (sector.vec && sector.vec.marks && sector.vec.marks.length) a = a ? [...a, ...sector.vec.marks] : sector.vec.marks;  // lines baked for it
     if (!a) return null;
     const n = a.length / 6;
     const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), idx = new Uint32Array(n * 6);

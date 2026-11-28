@@ -1,5 +1,5 @@
-// Pictures of the Pirita-Kose lap's worn line and tyre marks (src/world/tln/piritaline.js), with and without (?pline=0).
-//   node tools/pirita-line-shots.mjs <out dir> <lap point>[:view][,...] [base=http://127.0.0.1:5198]
+// Pictures of a lap's worn line and tyre marks (src/race/lapline.js), with and without (?pline=0).
+//   [TRACK=toome] node tools/lap-line-shots.mjs <out dir> <lap point>[:view][,...] [base=http://127.0.0.1:5198]
 //   view: drv (a driver's height, looking along the lap: the default), air (30 m up, looking down the lap), both
 // Needs the vite dev server and Playwright. Files: <point>-<view>.png and off-<point>-<view>.png.
 import { createRequire } from 'module';
@@ -7,15 +7,20 @@ import { readFileSync, mkdirSync } from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const out = process.argv[2], places = (process.argv[3] || '380').split(',').map((s) => s.split(':')), base = process.argv[4] || 'http://127.0.0.1:5198';
 mkdirSync(out, { recursive: true });
-const LAP = JSON.parse(readFileSync(new URL('../src/race/pirita.json', import.meta.url))).pts, N = LAP.length;
+const TRACKS = {
+  pirita: { lap: '../src/race/pirita.json', q: '&tln=1&city=tallinn', line: () => __game.pirita()?.line, label: 'pirita line' },
+  toome: { lap: '../src/race/track.json', q: '', line: () => __game.toomeLine?.(), label: 'toome line' },
+};
+const TR = TRACKS[process.env.TRACK || 'pirita'];
+const LAP = JSON.parse(readFileSync(new URL(TR.lap, import.meta.url))).pts, N = LAP.length;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [tag, q] of [['', ''], ['off-', '&pline=0']]) {
   if (tag && process.env.NO_OFF) break;
   const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
   p.on('console', (m) => { if (m.type() === 'error' && /shader|program|WebGL/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 600)); });
-  await p.goto(`${base}/?drive&nointro&tln=1&city=tallinn${q}`, { timeout: 240000 });
-  await p.waitForFunction(() => window.__game?.world && window.__game.car && window.__game.pirita?.(), null, { timeout: 240000 });
+  await p.goto(`${base}/?drive&nointro${TR.q}${q}`, { timeout: 240000 });
+  await p.waitForFunction(`window.__game?.world && window.__game.car && (${TR.line})()`, null, { timeout: 240000 });
   await p.waitForTimeout(4000);
   await p.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
   for (const [pt, view] of places) {
@@ -32,7 +37,7 @@ for (const [tag, q] of [['', ''], ['off-', '&pline=0']]) {
       }, [a[0], a[1], yaw, m[0], m[1], v]);
       await p.waitForTimeout(2500);
       await p.screenshot({ path: `${out}/${tag}${pt}-${v}.png`, timeout: 180000 });
-      console.log('shot', tag + pt, v, JSON.stringify(await p.evaluate(() => __game.pirita().line.info())));
+      console.log('shot', tag + pt, v, JSON.stringify(await p.evaluate(`(${TR.line})()?.info()`)));
     }
   }
   await p.close();

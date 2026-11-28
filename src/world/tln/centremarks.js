@@ -80,6 +80,42 @@ export function createCentreMarks(scene, world) {
       if (e >= L.len) { prev.roads.push([road, s0, L.len]); break; }
     }
   }
+  // map squares that bring their own roads and lids (src/world/data.js sv files, the suburbs ring): their asphalt
+  // streets are cut into cells when a cell is built, from the squares loaded round it, and let go with them
+  const svDone = new WeakSet(), svCuts = new WeakMap();
+  const svRoad = (r) => CAR.has(r.type) && !(r.s === 1 || r.s === 2 || r.s === 3 || r.e || r.w < 4 || r.pts.length < 2);
+  const cutOf = (r) => {                                  // road -> { road, by: Map(cell key -> [[s0, s1], ...]) }
+    let o = svCuts.get(r);
+    if (o) return o;
+    const L = line(r.pts), by = new Map();
+    o = { road: { r, L, seed: (Math.round(r.pts[0][0] * 10) * 73856093) ^ (Math.round(r.pts[0][1] * 10) * 19349663) }, by };
+    svCuts.set(r, o);
+    if (L.len < 6) return o;
+    const keyAt = (p) => `${Math.floor(p[0] / CELL)}_${Math.floor(p[1] / CELL)}`;
+    let prev = null, s0 = 0;
+    for (let s = 0; ; s += 8) {
+      const e = Math.min(s, L.len), k = keyAt(L.at(e));
+      if (k !== prev) { if (prev) (by.get(prev) || by.set(prev, []).get(prev)).push([s0, e]); prev = k; s0 = e; }
+      if (e >= L.len) { (by.get(prev) || by.set(prev, []).get(prev)).push([s0, L.len]); break; }
+    }
+    return o;
+  };
+  const svStretches = (c) => {
+    const out = [], holes = [], used = new Set(), key = `${Math.floor(c.cx / CELL)}_${Math.floor(c.cz / CELL)}`;
+    for (const sq of world.vecSectors?.() || []) {
+      if (sq.x1 < c.cx - CELL || sq.x0 > c.cx + CELL || sq.z1 < c.cz - CELL || sq.z0 > c.cz + CELL) continue;
+      for (const r of sq.vec.roads) {
+        if (used.has(r.id) || !svRoad(r)) continue;
+        used.add(r.id);
+        const o = cutOf(r), a = o.by.get(key);
+        if (a) for (const [sa, sb] of a) out.push([o.road, sa, sb]);
+      }
+      const h = sq.vec.holes;
+      if (h) for (let i = 0; i + 3 < h.length; i += 4) if (Math.abs(h[i + 1] - c.cx) <= CELL / 2 && Math.abs(h[i + 2] - c.cz) <= CELL / 2) holes.push(h[i], h[i + 1], h[i + 2], h[i + 3]);
+    }
+    return [out, holes];
+  };
+
   // the lids and grates
   let found = 0;
   for (const a of Object.values(data?.holes || {})) {
@@ -103,9 +139,11 @@ export function createCentreMarks(scene, world) {
   function* build(c) {
     const gen = c.gen;
     const M = markMesh(y);
+    const [svRoads, svHoles] = c.sv ? svStretches(c) : [[], []];
+    const holes = svHoles.length ? c.holes.concat(svHoles) : c.holes;
     const spots = [];                                     // where lids are, so a made-up one keeps clear of them
-    for (let i = 0; i < c.holes.length; i += 4) spots.push(c.holes[i + 1], c.holes[i + 2]);
-    for (const [road, sa, sb] of c.roads) {
+    for (let i = 0; i < holes.length; i += 4) spots.push(holes[i + 1], holes[i + 2]);
+    for (const [road, sa, sb] of svRoads.length ? c.roads.concat(svRoads) : c.roads) {
       const { r, L } = road, h = r.w / 2;
       const along = (a, b, o, step = 1.5) => {
         const out = [];
@@ -169,8 +207,8 @@ export function createCentreMarks(scene, world) {
       }
       if (jobs.late()) yield;
     }
-    for (let i = 0; i < c.holes.length; i += 4) {
-      const [kind, x, z, yaw] = [c.holes[i], c.holes[i + 1], c.holes[i + 2], c.holes[i + 3]];
+    for (let i = 0; i < holes.length; i += 4) {
+      const [kind, x, z, yaw] = [holes[i], holes[i + 1], holes[i + 2], holes[i + 3]];
       if (kind === 0) M.square(x, z, yaw, 1.32, 1.32, IRON, 3);
       else M.square(x, z, yaw, 0.8, 0.5, IRON, 4);
     }
@@ -196,6 +234,12 @@ export function createCentreMarks(scene, world) {
     update(car) {
       if (!car || Math.hypot(car.x - lastX, car.z - lastZ) < 12) return;
       lastX = car.x; lastZ = car.z;
+      // (cells over each newly loaded square that brought its own roads)
+      for (const sq of world.vecSectors?.() || []) {
+        if (svDone.has(sq.vec)) continue;
+        svDone.add(sq.vec);
+        for (let x = sq.x0 + CELL / 2; x < sq.x1; x += CELL) for (let z = sq.z0 + CELL / 2; z < sq.z1; z += CELL) cellOf(x, z).sv = true;
+      }
       for (const c of cells.values()) {
         const d = Math.hypot(c.cx - car.x, c.cz - car.z);
         if (!c.built && d < NEAR) { c.built = true; c.gen = (c.gen || 0) + 1; jobs.add(function* centreMarks() { yield* build(c); }, 'centre marks'); }

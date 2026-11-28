@@ -60,11 +60,12 @@ export const centreMarksData = () => marks;
 // setFacades. Per map square, the points bucketed on a 32 m grid so a house finds its own in a few looks.
 const FCELL = 32;
 const fcache = new Map();
-export function centreFacades(sx, sz) {
+export function centreFacades(sx, sz, own = null) {
+  // (own: a map square's own points, src/world/data.js sv files; made each time, not kept, so they go with the square)
   const key = `${sx}_${sz}`;
-  let g = fcache.get(key);
+  let g = own ? undefined : fcache.get(key);
   if (g !== undefined) return g;
-  const L = facades && facades[key];
+  const L = own || (facades && facades[key]);
   g = null;
   if (L) {
     g = new Map();
@@ -75,7 +76,7 @@ export function centreFacades(sx, sz) {
       a.push(L[i], L[i + 1], L[i + 2], L[i + 3]);
     }
   }
-  fcache.set(key, g);
+  if (!own) fcache.set(key, g);
   return g;
 }
 // the point of a house inside the box x0..x1, z0..z1 (game metres) nearest its middle: [x, z, kind, rgb] or null

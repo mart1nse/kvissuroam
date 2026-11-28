@@ -47,7 +47,7 @@ function* buildingGeometrySteps(sector, walls) {
   const base = new Int16Array(buf.slice(o, o + nv * 2));
 
   const known = new Map();          // base -> [{x, z, rgb, key}]
-  const list = walls && walls.sectors[`${sector.sx}_${sector.sz}`];
+  const list = (sector.vec && sector.vec.colours) || (walls && walls.sectors[`${sector.sx}_${sector.sz}`]);     // (a map square's own: src/world/data.js sv files)
   const extra = (walls && walls.extra && walls.extra[`${sector.sx}_${sector.sz}`]) || {};     // hand-set houses: roof colour, reach
   if (list) {
     for (let i = 0; i < list.length; i += 4) {
@@ -95,7 +95,7 @@ function* buildingGeometrySteps(sector, walls) {
   } };
   const PART = 6000;
   for (let t = 0; t < nv; t += PART) { corners(t, Math.min(nv, t + PART)); if (jobs.late()) yield; }
-  const fgrid = facades && facades.grid(sector.sx, sector.sz);
+  const fgrid = facades && facades.grid(sector.sx, sector.sz, sector.vec && sector.vec.facades);     // (a map square's own: src/world/data.js sv files)
   for (const g of groups.values()) {
     const b = g.b;
     g.brick = BRICK.some(([x, z]) => x - sector.x0 > g.x0 && x - sector.x0 < g.x1 && z - sector.z0 > g.z0 && z - sector.z0 < g.z1);     // vertices are sector-relative

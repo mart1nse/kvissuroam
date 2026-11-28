@@ -2912,9 +2912,14 @@ function frame(ts) {
   tileTimer -= dt;
   if (tileTimer <= 0) {
     tileTimer = 0.25;
+    // (between scans, while the city is being built: one canvas let go a quarter second, two while over 40 MB
+    // wait their turn. It was three at once, once a second: a car through the centre at Rocket speed had
+    // pictures painted faster than that and an iPhone 13 reloaded, 28 Nov 2026; one at a time is also the
+    // smaller hitch)
+    if (shrinker && jobs.live && shrinkTick % 4 !== 3) shrinker.settle(shrinker.held > 40e6 ? 2 : 1);
     if (++shrinkTick % 4 === 0) {
       // (once a second: what the city streamed in since)
-      if (shrinker) shrinker.scan(scene, jobs.live ? 3 : Infinity, WF.x, WF.z);
+      if (shrinker) shrinker.scan(scene, jobs.live ? (shrinker.held > 40e6 ? 2 : 1) : Infinity, WF.x, WF.z);
       else if (liteLate && mode === 'drive' && gfx.auto && lowRung()) {
         // a desktop that auto graphics has kept below full sharpness for 20 s: small pictures from now on
         lowSince ||= performance.now();

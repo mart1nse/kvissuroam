@@ -45,6 +45,7 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
   const seenMat = new WeakSet();
   const watch = new Set();             // textures not finished with yet
   let saved = 0, freed = 0, nFreed = 0, dynamic = 0, copies = 0, drops = 0, maxDrops = Infinity, lastFar = 0;
+  let held = 0, heldNow = 0;           // bytes of canvases on the card and settled, kept only for want of a turn to be let go
   const freeze = (t) => Object.defineProperty(t, 'needsUpdate', { set() {}, configurable: true });
 
   const isCanvas = (i) => typeof HTMLCanvasElement !== 'undefined' && i instanceof HTMLCanvasElement;
@@ -219,7 +220,7 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     let n = 0;
     const back = [];
     for (const rec of recs) {
-      if (rec.state === 'full' && rec.near > REST_AT && rec.near < Infinity && n < 8) { toRest(rec); n++; }
+      if (rec.state === 'full' && rec.near > REST_AT && rec.near < Infinity && n < 16) { toRest(rec); n++; }
       else if (rec.state === 'small' && rec.near < WAKE_AT && !rec.failed) back.push(rec);
     }
     // (the nearest first, and only a few being unpacked at a time: each is a full picture in memory until it is sent)
@@ -278,7 +279,7 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     }
     // (a few a scan while somebody drives: letting a big canvas go is 3 to 20 ms on a slow processor, and a
     // street's worth in one scan was a 0.1 s stop there)
-    if (drops >= maxDrops) return true;
+    if (drops >= maxDrops) { heldNow += t.image.width * t.image.height * 4 + (st.orig ? st.orig.width * st.orig.height * 4 : 0); return true; }
     drops += st.orig ? 2 : 1;
     for (const c of [t.image, st.orig]) if (c) for (const o of users.get(c) || []) freeze(o);
     letGo(t.image); if (st.orig) drop(st.orig);
@@ -293,6 +294,14 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     for (const v of Object.values(m)) if (v?.isTexture) { watch.add(v); ts.push(v); seen(v); }
     if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u?.value?.isTexture) { watch.add(u.value); ts.push(u.value); seen(u.value); }
     if (ts.length) texOf.set(m, ts); else texOf.delete(m);
+  }
+
+  function settle(most = Infinity) {
+    drops = 0; maxDrops = most; heldNow = 0;
+    const now = performance.now();
+    copies = 0;
+    for (const t of watch) if (!step(t, now)) watch.delete(t);
+    held = heldNow;
   }
 
   return {
@@ -310,10 +319,14 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
         if (far) measure(o);
       });
       if (far) sort();
-      const now = performance.now();
-      copies = 0;
-      for (const t of watch) if (!step(t, now)) watch.delete(t);
+      settle(most);
     },
+    // only the letting go, without the walk over the scene: called between scans while the city is being built
+    // around a moving car, a picture or two at a time (main.js), so that canvases are let go as fast as a fast
+    // car has places painted (28 Nov 2026: the Rocket through the centre at 300 km/h, an iPhone 13 reloading)
+    settle,
+    // bytes of canvases waiting for their turn to be let go at the last look
+    get held() { return held; },
     // one picture, now: it is about to be sent to the graphics card ahead of its first frame (warm.js, jobs.js)
     texture(t) { if (!t || !t.isTexture) return; watch.add(t); seen(t); copies = 0; if (!step(t, performance.now())) watch.delete(t); },
     // look at this material again (a texture was put on it after it was first seen)
@@ -333,6 +346,6 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
       root.traverse(measure);
       sort();
     },
-    get stats() { return { shrunkMB: saved / 1e6, freedMB: freed / 1e6, freed: nFreed, watching: watch.size, dynamic, packed: recs.size, packedMB: packedBytes / 1e6, restingMB: restedPx * 4 * 1.33 / 1e6, rested: nRested, woken: nWoken, waking: ready.length }; },
+    get stats() { return { heldMB: held / 1e6, shrunkMB: saved / 1e6, freedMB: freed / 1e6, freed: nFreed, watching: watch.size, dynamic, packed: recs.size, packedMB: packedBytes / 1e6, restingMB: restedPx * 4 * 1.33 / 1e6, rested: nRested, woken: nWoken, waking: ready.length }; },
   };
 }

@@ -292,7 +292,7 @@ export class RaceDesk {
     let f = this.fol.get(id);
     // (and what the racer's car can do is worked out meanwhile, for the judging of its drive at the finish)
     if (!f || f.race !== s.id) { this.fol.set(id, f = this.course.newFollow(s.id)); this.lobby.carLimit?.(r.car)?.catch?.(() => {}); }
-    const ev = this.course.follow(r, f, p[0], p[1], now, r.go || s.tGreen, !!CARS[r.car]?.thrusters, Number.isFinite(p[21]) ? p[21] : null, Number(p[2]) || 0);
+    const ev = this.course.follow(r, f, p[0], p[1], now, r.go || s.tGreen, !!CARS[r.car]?.thrusters, Number.isFinite(p[21]) ? p[21] : null, Number(p[2]) || 0, Number.isFinite(p[22]) ? p[22] : null);
     if (!ev) return;
     // (over the line with its "finished" already here: that is the finish)
     if (ev === 'finish' && r.cl) { this.settle(r, now); this.check(now); this.save(); this.send(); }

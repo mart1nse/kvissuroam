@@ -61,8 +61,9 @@ export function makeCourse(LAP, PACE) {
   // what is kept in memory of one racer while the race runs (the racer's own record r, in the race desk's stored
   // state, carries what must outlive a restart: gt, gs, arm, fs, sk, skm, jp)
   function newFollow(race) {
-    // (xs, zs, ys: the lap's places as they came; ss, as: when, by the sender's stamps and by the clock here; back: which of them R put there)
-    return { race, n: 0, px: 0, pz: 0, pt: 0, st: null, lead: 0, S: 0, re: false, at: null, xs: [], zs: [], ys: [], ss: [], as: [], back: [], hops: 0, g0: 0, g1: 0 };
+    // (xs, zs, ys: the lap's places as they came; ss, as: when, by the sender's stamps and by the clock here; ls: the
+    // page's lost time so far, see driven; back: which of them R put there)
+    return { race, n: 0, px: 0, pz: 0, pt: 0, st: null, lead: 0, S: 0, lt: null, L: 0, re: false, at: null, xs: [], zs: [], ys: [], ss: [], as: [], ls: [], back: [], hops: 0, g0: 0, g1: 0 };
   }
 
   // gates behind a car at lap point i
@@ -112,9 +113,10 @@ export function makeCourse(LAP, PACE) {
 
   // One position of a racer. r: the racer's record, f: newFollow(), (x, z): the place, now: the server's clock,
   // go: when this racer's lights went out; free: a car that is not held to the grid's launch (thrusters);
-  // st: the sender's own stamp of the position (ms of its clock, mod a minute), if it sent one; y: its height.
+  // st: the sender's own stamp of the position (ms of its clock, mod a minute), if it sent one; y: its height;
+  // lost: the time its game has lost to long frames by then (ms, mod a minute), if it sent that (see driven).
   // Returns what happened: '' | 'arm' | 'start' | 'gate' | 'finish'.
-  function follow(r, f, x, z, now, go, free = false, st = null, y = 0) {
+  function follow(r, f, x, z, now, go, free = false, st = null, y = 0, lost = null) {
     const first = f.n === 0, px = f.px, pz = f.pz;
     const d = first ? 0 : Math.hypot(x - px, z - pz), da = first ? 0 : now - f.pt;
     // The time between this position and the last. Positions come in bunches after a stall on the way, so the
@@ -128,7 +130,10 @@ export function makeCourse(LAP, PACE) {
       else if (ds >= 10000) ds = da;
     }
     f.S += ds;                                              // (the sender's clock, summed: driven() sets it against ours)
-    const keep = () => { if (f.xs.length < KEEP_MAX) { f.xs.push(x); f.zs.push(z); f.ys.push(y); f.ss.push(f.S); f.as.push(now); } };
+    // (the page's lost time, summed the same way; a page that does not send it loses none)
+    if (lost != null && f.lt != null) { const dl = (((lost - f.lt) % 60000) + 60000) % 60000; if (dl < 10000) f.L += dl; }
+    f.lt = lost;
+    const keep = () => { if (f.xs.length < KEEP_MAX) { f.xs.push(x); f.zs.push(z); f.ys.push(y); f.ss.push(f.S); f.as.push(now); f.ls.push(f.L); } };
     if (first || da > GAP_MS) { f.g0 = first ? r.gs || 0 : f.pt; f.g1 = now; }
     if (first && r.gt != null) f.re = true;                 // (the server was restarted mid-lap: the car's path so far is not known)
     f.px = x; f.pz = z; f.pt = now; f.st = st; f.n++;
@@ -157,7 +162,7 @@ export function makeCourse(LAP, PACE) {
         }
       }
       if (r.gt == null) return ev;
-      f.xs.length = f.zs.length = f.ys.length = f.ss.length = f.as.length = f.back.length = 0;
+      f.xs.length = f.zs.length = f.ys.length = f.ss.length = f.as.length = f.ls.length = f.back.length = 0;
       keep();
       return ev;
     }
@@ -240,6 +245,28 @@ export function evenStamps(T, xs, zs, back = []) {
   return out;
 }
 
+// A page's long frames (29 Nov 2026: the car check still refused about 8 in 100 race finishes, ElvaJonn's third place
+// in a RAV4 among them, mostly weak cars in big races). The game moves the car on by a frame's time but by 50 ms at the
+// most (src/main.js), so a frame of 150 ms is 50 ms of driving while the page's clock, which stamps the position, has
+// run on by 150. Read by those stamps the car slows for a moment and is then back at its speed; what it seems to gain
+// back, again and again on a page that stalls now and then in a big race, read as more pull than the car has (an honest
+// drive with one frame in fifty over 50 ms: 4 to 42 s over, tools/follow-test.mjs 15). The page sends the time its
+// game has lost so far beside the stamp (p[22]), and a step between two positions is shortened by what was lost in it:
+// never lengthened (that would make a car look weaker than it was), and never to under STEP_MIN, since a page sends
+// every tenth of a second of its game's own time.
+const STEP_MIN = 95;             // ms
+function lostOut(T, ls) {
+  if (!ls || ls.length !== T.length) return T;
+  const out = Float64Array.from(T);
+  let cut = 0;
+  for (let i = 1; i < T.length; i++) {
+    const dt = T[i] - T[i - 1];
+    cut += Math.min(Math.max(0, ls[i] - ls[i - 1]), Math.max(0, dt - STEP_MIN));
+    out[i] = T[i] - cut;
+  }
+  return out;
+}
+
 // The lap as it was followed, for the judging of the car itself (src/race/plausible.js judgeDrive): its places
 // `step` s apart, { xs, zs, ys, hop } (hop: the samples round an R, which are not driving), or null when too little
 // of it is known (the server restarted near the end). Each position's time is the sender's own stamp, carried over
@@ -252,7 +279,7 @@ export function driven(f, step = 0.1) {
   for (let i = 0; i < n; i++) off = Math.min(off, f.as[i] - f.ss[i]);
   const T0 = new Float64Array(n);
   for (let i = 0; i < n; i++) { T0[i] = Math.min(f.as[i], Math.max(f.ss[i] + off, f.as[i] - LEAD_MAX)); if (i && T0[i] < T0[i - 1]) T0[i] = T0[i - 1]; }
-  const T = evenStamps(T0, f.xs, f.zs, f.back);
+  const T = evenStamps(lostOut(T0, f.ls), f.xs, f.zs, f.back);
   const ms = step * 1000, m = Math.floor((T[n - 1] - T[0]) / ms) + 1;
   if (m < 50) return null;
   const xs = new Float64Array(m), zs = new Float64Array(m), ys = new Float64Array(m), hop = new Uint8Array(m);

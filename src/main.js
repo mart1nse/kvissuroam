@@ -1047,6 +1047,8 @@ async function boot() {
   const chimed = {};
   mp = createMultiplayer({
     scene, camera, toast: (t, ms) => hud.toast(t, ms),
+    // (a connection that went silent and was opened again: how often, on /stats)
+    onSilent: () => stats.count('silent'),
     // (other players' cars are copies of one built car of each kind: see instanceCarModel)
     buildModel: (id) => { try { return carModels ? carModels.instanceCarModel(id) : buildPlaceholder(CARS[id]); } catch (e) { console.warn('remote car', id, e); return buildPlaceholder(CARS[id]); } },
     // is the first one of this kind built yet (it is built away from the page: see requestCarModel)?

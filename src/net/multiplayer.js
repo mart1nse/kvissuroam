@@ -331,7 +331,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -437,7 +437,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     let sock;
     try { sock = new WebSocket(url); } catch { return schedule(); }
     ws = sock;
-    let ping = 0;
+    let ping = 0, dog = 0;
     sock.onopen = () => {
       retry = 1; online = true; raceSeen = false; bundled = false;
       // b: 1, everyone's positions in one message ten times a second (see TICK in worker/index.js)
@@ -445,6 +445,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       Object.assign(myKudos, kudosFair(myKudos.kn, myKudos.kf));
       send({ t: 'hello', b: 1, name, pl: plate, car: carId, k: ticket || undefined, ghost: STEALTH ? 1 : undefined, w: where || undefined, on: whereOn || undefined, kn: myKudos.kn || undefined, kf: myKudos.kn ? myKudos.kf : undefined });
       ping = setInterval(() => send('ping'), 25000);
+      heardAt = dogAt = performance.now(); probeAt = 0;
+      dog = setInterval(() => watch(sock), 1000);
       clockRtt = Infinity;
       clockAsk(); setTimeout(clockAsk, 1500); setTimeout(clockAsk, 4000);
       clearInterval(clockTimer); clockTimer = setInterval(() => { clockRtt *= 1.5; clockAsk(); }, 20000);
@@ -454,13 +456,16 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     sock.onmessage = (e) => {
       if (e.data === 'pong') return;
       const t0 = performance.now();
+      heardAt = t0;
       let m;
       try { m = JSON.parse(e.data); } catch { return; }
       onMessage(m);
       outside.note('net', t0);          // (time on the page outside the game's frame: src/hitches.js)
     };
     sock.onclose = (e) => {
-      clearInterval(ping); clearInterval(clockTimer);
+      clearInterval(ping); clearInterval(dog);
+      if (ws !== sock && ws) return;            // (an old one closing after a new one opened: changes nothing)
+      clearInterval(clockTimer);
       online = false;
       if (ws === sock) ws = null;
       for (const id of [...others.keys()]) drop(id);
@@ -473,6 +478,43 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (released || resting) clearTimeout(wsRetry); else schedule();
     };
     sock.onerror = () => {};
+  }
+  // A connection that has gone silent (Sven 28 Nov 2026: on Toomemägi the other cars went, and 20 s later the count
+  // fell from 22 to 1 ONLINE; the socket stayed open and the page kept sending, but nothing came from the server, and
+  // F5 helped only for a while). A network that drops only the way to us (a router, a mobile link, the path from
+  // Cloudflare's edge) leaves the browser with an open socket for minutes: it never hears of a close. The server
+  // answers every 'clock' question at once, and with anyone else online sends their cars ten times a second, so:
+  // with nothing from it for PROBE_S (PROBE_ALONE_S with no other car driving, when only the clock answers come), the
+  // page asks the clock; nothing at all back within DEAD_S, and the socket is given up and a new one opened.
+  // The server takes the new one over quietly as the same player (the hello's lap ticket gives the same id), so a
+  // race or a vote goes on. A check that runs late (a hidden tab's timers are slowed down) only starts over.
+  let heardAt = 0, probeAt = 0, dogAt = 0, silentAt = -1e9, poseAt = -1e9;
+  const PROBE_S = 4, PROBE_ALONE_S = 24, DEAD_S = 8;
+  function watch(sock) {
+    const now = performance.now(), late = now - dogAt > 3000;
+    dogAt = now;
+    if (ws !== sock || sock.readyState !== 1) return;
+    if (late) { probeAt = 0; heardAt = Math.max(heardAt, now - 1000); return; }
+    if (probeAt) {
+      if (heardAt >= probeAt) probeAt = 0;
+      else if (now - probeAt > DEAD_S * 1000) { silent(sock); return; }
+    }
+    // (other cars heard lately: they come ten times a second, so a few seconds of nothing is already odd)
+    if (!probeAt && now - heardAt > (now - poseAt < 15000 ? PROBE_S : PROBE_ALONE_S) * 1000) { probeAt = now; clockAsk(); }
+  }
+  function silent(sock) {
+    console.warn('multiplayer: nothing from the server for', Math.round((performance.now() - heardAt) / 1000), 's: a new connection');
+    onSilent?.();
+    // (again within two minutes: the way to the server is poor, so the wait is longer; else a new one in a second)
+    const again = performance.now() - silentAt < 120000;
+    silentAt = performance.now();
+    retry = again ? Math.max(retry, 4) : 0.5;
+    ws = null;
+    const closed = sock.onclose;
+    sock.onclose = sock.onmessage = null;
+    try { sock.close(4000, 'silent'); } catch { /* closed */ }
+    // (as the close does: the others are dropped and come back with the new welcome)
+    closed({ code: 4000 });
   }
   // back again soon after a lost connection (a deploy cuts everyone off for a few seconds): waits of 2,
   // 4, 8 and then 15 s, and at once when the network or the tab comes back (Martin, 2026-11-23: offline
@@ -649,11 +691,13 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 's': {
         const o = others.get(m.id);
         if (o && poseOk(m.p)) addPose(o, m.p, 0);
+        poseAt = performance.now();
         break;
       }
       case 'S': {          // a bundle: [id, position, how many ms ago the server got it] for each car with news
         if (!Array.isArray(m.b)) break;
         bundled = true;
+        poseAt = performance.now();
         for (const e of m.b) {
           if (!Array.isArray(e)) continue;
           const o = others.get(e[0]);

@@ -15,7 +15,8 @@ enough to make that happen at DRIVE.
   microfreezes on a MacBook Pro M3 after a night of new house fronts along the track, 22 Nov), and a full run
   of the Raadi rally stage (`?raadi=1`: in as the stage builds itself, the start clock, the stage to past the
   finish) with the lap's budgets for short hitches, and a phone's memory along that stage, and what a frame sends to
-  the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov); that run fails if the stage cancels it, so a new stage rule
+  the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov), and a new phone's first
+  minutes on AUTO at the lap's start (an iPhone 15 Pro Max, 29 Nov: 34 hitches in 65 s); the stage run fails if the stage cancels it, so a new stage rule
   that the straight drive along the stage's line breaks needs `route=stage` in `tools/freeze-profile.cjs` updated.
   It takes about 11 minutes, so it is not run after every merge: if any thread ran it in the last 2 hours
   it only prints that result (the last run is noted in the project's shared folder). Use `--force` when
@@ -74,6 +75,17 @@ enough to make that happen at DRIVE.
   about 2 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
   car model gains (a part, a picture, work done on the page when its scan arrives) must go the same way: steps in
   the work queue (`useGlbBody` runs `onLoad` as a generator), nothing in one piece when the car is first seen.
+- A phone's first minutes (29 Nov: a friend's iPhone 15 Pro Max, 34 hitches in its first 65 s; `node tools/phone-first-minutes.cjs`
+  on a dev server drives them as an iPhone-like phone on AUTO). Nothing may give many surfaces a new shader program while
+  somebody drives: the rung that switches the sun's shadow on waits on phones for the garage or GETTING READY (`gate` in
+  `src/quality.js`), and a new setting of that kind must wait the same way. A picture goes to the graphics card through
+  `sendTex` in `src/main.js` (`jobs.upload`, the warmer), never `renderer.initTexture` by itself: on a phone that skips its small
+  copy. What is built while nobody drives (the menu, a jump) is in the scene at once, and its pictures are sent ahead a few a
+  frame by `ahead` in `src/world/phonetex.js` (those the camera may turn to next, not all: a phone's card has no room for all); a hidden version shown later (a near form swapped in) still sends its own in
+  that frame, so keep such pictures small or send them first. The picture's size on the page comes from `fitView` in
+  `src/main.js` (its own box, watched): do not size the renderer or the camera from `innerWidth` elsewhere.
+- GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
+  tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. A frame rate that hops all the time (four or more
@@ -111,3 +123,21 @@ For the nightly run (and anyone reading its result):
   nothing by itself: a lap it points at is for Martin to look at (`hold = 2` takes a lap off the board).
 - Do not change `tools/perf-budget.cjs` or `tools/perf-budget.json` to make a figure pass. If the check
   itself seems to measure wrongly, say so and leave the decision to Martin.
+
+## Moving between cities, rooms and tracks (29 Nov 2026)
+A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
+track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its
+own room). `node tools/switch-test.mjs` (after `npm run build`; about an hour, `only=inplace,race,finish,city,rounds`
+runs its parts one by one) takes one player through every place by every way out with a second player looking on,
+through the two cities there and back, and through many rounds of all of it on one page counting what the page
+holds. Run the part a change touches when it adds a place to be in (a new track, stage, mode) or a way out of one,
+and give the new place a line in the test's `setup` and the new way a line in its `ways`.
+- What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
+  options): a key for a map's things or a room's laps carries the city (`streetlap.knocked.tallinn`,
+  `kvissuroam.pendingLaps.tallinn`; Tartu's keep their old names). Both cities number their map squares and their
+  things the same way, and each room has its own lap tickets.
+- A way out puts the player out of whatever they were in first (`raceMode.out`, `stage.teleported`, `watch.stop`,
+  the drag strip's `cancel` through `place`), then moves the car: the page still has a racer racing until the
+  server answers, so a rule that asks "is this player free?" refuses the move it was called for.
+- What a place puts on the screen (its lights, its list, its slip) goes when the car is put elsewhere, and a mark
+  it sets on `body` goes when the connection does.

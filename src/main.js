@@ -6,6 +6,7 @@ import { createSky, createEnvironment, createLights, FOG_COLOR } from './world/s
 import { createTerrain } from './world/terrain.js';
 import { jobs } from './jobs.js';
 import { createHitches, outside } from './hitches.js';
+import { createHighPace } from './highpace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
 import { createBuildings, createTrees, updateTrees, setTreeDistance, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
@@ -212,6 +213,9 @@ import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js'
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
 import { piritaKloosterWalls, createPiritaKlooster } from './world/tln/piritaklooster.js';
 import { linnahallWalls, createLinnahall } from './world/tln/linnahall.js';
+import { roccaWalls, createRocca } from './world/tln/rocca.js';
+import { olevisteWalls, createOleviste } from './world/tln/oleviste.js';
+import { nigulisteWalls, createNiguliste } from './world/tln/niguliste.js';
 import { SPOTS as TLN_SPOTS } from './world/tln/spots.js';
 import { peetriKopliWalls, peetriKopliProps, createPeetriKopli } from './world/tln/peetrikopli.js';
 
@@ -328,7 +332,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: (!isTouch && !gpu.
 // how a see-through ghost car is drawn, see setFade in net/multiplayer.js
 const aaSamples = (() => { try { const gl = renderer.getContext(); return gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
 // pictures of queued work go to the graphics card one by one (on phones as their small copy: see phonetex.js)
-const sendTex = (tex) => { shrinker?.texture(tex); renderer.initTexture(tex); };
+let sentNow = 0;                 // pictures sent that way in this frame
+const sendTex = (tex) => { sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
 jobs.setUploader(sendTex);
 // Another player's car on its way to the graphics card, before it is first drawn (Martin 2026-11-25, 85 to 95
 // online: "some stutters every now and then" on a desktop whose frame times read fine). A kind of car's pictures
@@ -378,7 +383,11 @@ function toCard(obj) {
         if (o.geometry?.attributes?.position) geos.add(o.geometry);
       });
       // (a phone that let the kind go meanwhile, dropCarModel, has freed all this: nothing more of it is sent)
-      for (const t of texs) { if (obj.userData.dropped) return; renderer.initTexture(t); yield (t.image?.width || 0) * (t.image?.height || 0) || 1; }
+      // (through sendTex: on a phone the picture's small copy, as everywhere else. Sent as it was, a scanned body's
+      // 2048 px picture went up whole, 4 megapixels in one frame, and was then found by the phones' picture
+      // shrinker in the scene, freed on the card and sent a second time, small, in the middle of a drawing: each
+      // kind of scanned car once, as its first driver came near; 29 Nov 2026, an iPhone at the lap's start)
+      for (const t of texs) { if (obj.userData.dropped) return; sendTex(t); yield (t.image?.width || 0) * (t.image?.height || 0) || 1; }
       let n = 0;
       const size = (a) => (a?.isInterleavedBufferAttribute ? a.data.array : a?.array)?.byteLength || 0;
       for (const g of geos) {
@@ -435,7 +444,8 @@ function setFar(m) {
   sky.scale.setScalar(far * 0.9);
   scene.fog.far = far < quality.far ? far * 0.95 : 2800;
 }
-const gfx = createQuality({ renderer, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o) }, gfxCaps, {
+// (calm: nobody is watching the road, in the garage or under GETTING READY; phones take the rung with shadows there)
+const gfx = createQuality({ renderer, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
   locked: lockedLow, software: gpu.software, phone: isTouch,
   headless: navigator.webdriver && params.get('gfx') !== 'auto',   // automated test runs keep the full settings, so their pictures stay comparable
 });
@@ -487,11 +497,30 @@ if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were 
 scene.environment = createEnvironment(renderer);
 scene.environmentIntensity = 0.9;
 
-addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
+// The picture is drawn at the size of its own box on the page, and follows that box, not only the window's resize
+// event. A friend's iPhone 15 Pro Max in Chrome, 29 Nov 2026: on opening "the car and world was stretched out
+// horizontally" with the buttons right. The page sizes the picture as it loads and again on `resize`; an iPhone
+// turned on its side, or laid out anew when the viewport is set (index.html, and the notch fit below), now and
+// then sends that event before the new size is there, or not at all, and the picture drawn for the old shape was
+// stretched over the new one. So the box itself is watched (ResizeObserver), the phone's own events are followed
+// by a few later looks, and a look once a second catches whatever is left.
+let viewW = 0, viewH = 0;
+function fitView() {
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  if (!(w > 0 && h > 0) || (w === viewW && h === viewH)) return;
+  viewW = w; viewH = h;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-});
+}
+fitView();
+{
+  const later = () => { fitView(); for (const ms of [120, 400, 1000]) setTimeout(fitView, ms); };
+  for (const ev of ['resize', 'orientationchange', 'pageshow']) addEventListener(ev, later);
+  window.visualViewport?.addEventListener('resize', later);
+  try { new ResizeObserver(fitView).observe(canvas); } catch { /* an old browser: the events and the look below */ }
+  setInterval(fitView, 1000);
+}
 
 const input = createInput(document.body);
 // Game controllers (desktop only): gradual throttle, brake and steering from a pad or a wheel. The one
@@ -553,7 +582,7 @@ function groundHold() {
   return stageHold;
 }
 const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === 'run');
-let pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kumu = null, lennusadam = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, peetriKopli = null;
+let pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kumu = null, lennusadam = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null;
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
 const withStops = TARTU && params.get('busstops') !== '0';
@@ -657,7 +686,8 @@ function getReadyStep(now) {
   const left = shrinker?.pending || 0;
   readyMost = Math.max(readyMost, left);
   // (all: as long as building work is queued or things are held back from the picture, 15 s at most)
-  const busy = dropping || respawning || left > 0 || !world.ready(car.x, car.z) || (readyAll && now - readyOn < 15000 && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
+  // (and while the shaders of another shadow setting are made ready: see `gate` in src/quality.js)
+  const busy = dropping || respawning || left > 0 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < 15000 && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
   if ((!busy && now - readyOn > 600) || now - readyOn > 20000) { readyOn = 0; readyAll = false; readyEl.classList.remove('show'); return; }
   const text = readyMost > 3 && !dropping ? `GETTING READY ${Math.round(100 * (1 - left / readyMost))}%` : 'GETTING READY';
   if (readyEl.textContent !== text) readyEl.textContent = text;
@@ -818,7 +848,7 @@ async function boot() {
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
-  } else { piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
+  } else { piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   quality.coarseStep = coarseStep();
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
@@ -846,7 +876,7 @@ async function boot() {
       return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 };
     }),
   ];
-  const attachProps = props = createProps(world, { shadows: !isTouch, clear: !TARTU ? (d) => (TALLINN ? raeplatsClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...castleProps(), ...peetriKopliProps()] : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, city: TALLINN ? 'tallinn' : '', clear: !TARTU ? (d) => (TALLINN ? raeplatsClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...castleProps(), ...peetriKopliProps()] : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -914,6 +944,9 @@ async function boot() {
   teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch }) : null; // the TV tower: podium, shaft, pod and mast (src/world/tln/teletorn.js)
   piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
+  rocca = TALLINN ? createRocca(scene, world, { shadows: !isTouch }) : null; // the open-air museum at Rocca al Mare (src/world/tln/rocca.js)
+  oleviste = TALLINN ? createOleviste(scene, world, { shadows: !isTouch }) : null; // Oleviste's spire (src/world/tln/oleviste.js)
+  niguliste = TALLINN ? createNiguliste(scene, world, { shadows: !isTouch }) : null; // Niguliste's helm (src/world/tln/niguliste.js)
   peetriKopli = TALLINN ? createPeetriKopli(scene, world, { shadows: !isTouch }) : null;     // Kopli tee in Peetri, nos. 56 and 58 (src/world/tln/peetrikopli.js)
   haridus10 = hand(createHariduse10)(scene, world, { shadows: !isTouch });
   katoliku = hand(createKatoliku)(scene, world, { shadows: !isTouch });
@@ -1266,6 +1299,8 @@ async function boot() {
     swapTo: raceCar, swapCar: (id) => { setCar(id, true); return car; },
     // (desktop: a name in the race list follows that car, like the online list)
     onWatch: isTouch ? null : (id) => watch?.start(id), watching: () => watch?.id || null,
+    // (on a stage run or the drag strip's line: the list of a race one is not racing in stays tucked into its chip)
+    elsewhere: () => stageBusy() || !!drag?.busy,
   });
   // (the lap's line is put together once: its 2,400 points were walked again each time the small map was
   // drawn, sixteen times a second)
@@ -1387,7 +1422,7 @@ async function boot() {
   if (ghost) {
     window.__ghostDone = true;
     $('#loading').classList.add('hidden');
-    const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); };
+    const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove(); };   // (and the fade between the pages is asked for only on the way here)
     // (a computer: the drive starts under the copy, which stays for a moment more while the first frames, the
     // camera's swing behind the car and the ground's sharp squares come)
     const gd = ghost.contentDocument?.querySelector('#drive');
@@ -1511,7 +1546,7 @@ function buildMenu() {
     // the garage: the driving keys mark theirs as used)
     if (!e.repeat && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !setup.isOpen) {
       if (e.code === 'KeyL') { e.preventDefault(); if (board?.open) board.hide(); else board?.show(); return; }
-      if (e.code === 'KeyG' && drivenOnce && !board?.open) { e.preventDefault(); startDriving(); return; }
+      if (e.code === 'KeyG' && drivenOnce && !board?.open) { e.preventDefault(); startDriving(true); return; }
     }
     if (board?.open) return;
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') garage.step(e.code === 'ArrowRight' ? 1 : -1);
@@ -1601,6 +1636,9 @@ function startDriving(forced) {
     return;
   }
   if (readyWait) { readyWait = 0; showReady(); }
+  // (driving on here with the other city's tracks still up in the garage, by Esc, a replay or one's own race: the
+  // garage is this city's again, so its next DRIVE does not load the other one)
+  if (board?.away) board.home();
   $('#idlenote').classList.add('hidden');
   shadersReady();                                    // (where nothing waited for them: made ready from here on)
   if (car.spec.id !== carId) setCar(carId, true);   // a car picked during the drone flight
@@ -1622,6 +1660,11 @@ function startDriving(forced) {
     if (board.track === 'raadi' && (toRaadi || trackPicked)) tyrePending = { k: 'gravel', t: performance.now() };
     else if (board.track === 'toome' && (trackPicked || !droveOnce)) tyrePending = { k: 'road', t: performance.now() };
     trackPicked = false;
+    droveOnce = true;
+  } else if (!stage && !droveOnce) {
+    // (a city with no gravel stage, Tallinn: its lap's road tyres on a page's first DRIVE, as Toomemägi's above.
+    // Gravel tyres put on at Majoraadi came along from Tartu and stayed on round Pirita-Kose, 29 Nov 2026)
+    if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
     droveOnce = true;
   }
   // (the car waits on the start's spot behind the menu: if somebody is standing there now, a free spot near it)
@@ -1654,6 +1697,7 @@ function startDriving(forced) {
   // Not all at once in the click: /stats of 25 Nov had 105 desktop freezes of 1-3 s inside the DRIVE button,
   // the menu's not yet finished shaders and DRIVE's own all waited for in one go.
   warmer.ready(scene).catch((err) => console.warn(err));
+  if (gfx.switching) getReady();                     // (a shadow setting begun in the garage: its last shaders under GETTING READY)
 }
 
 // Full screen on phones. The browser drops it when you switch to another app and only lets a page ask
@@ -1695,7 +1739,9 @@ function toggleFull() {
 let drivenOnce = false;
 // (in the garage Esc goes back to the car, once there is a drive to go back to; the lap times board
 // catches its own Esc first)
-addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && drivenOnce && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); startDriving(); } }, true);
+// (with the other city's tracks up in the garage too, ?tln=1: back to the car is back to this city's road, where
+// it stands. Esc and G loaded the other city, as DRIVE does there, 29 Nov 2026)
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && drivenOnce && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); startDriving(true); } }, true);
 function openGarage() {
   if (mode !== 'drive') return;
   drivenOnce = true;
@@ -1838,7 +1884,8 @@ function place(pose, keep = false) {
   resetCar(car, { ...pose, y: pose.y ?? world.heightAt(pose.x, pose.z) });
   lane?.placed(pose.x, pose.z);                     // (onto the start lane's road, by R or the map: it passes through the others to the line)
   shrinker?.jump(scene, pose.x, pose.z);          // pictures of this spot that were resting come back now (phonetex.js)
-  if (mode === 'drive' && ((shrinker?.pending || 0) > 0 || !world.ready(pose.x, pose.z))) getReady();
+  // (or a phone's rung with shadows has been waiting for such a moment: `gate` in src/quality.js)
+  if (mode === 'drive' && ((shrinker?.pending || 0) > 0 || !world.ready(pose.x, pose.z) || (!keep && gfx.eager))) getReady();
   wetAt = null; wreckAt = null; roofPut = null;
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
@@ -1857,9 +1904,13 @@ function homeHere() {
 // with ÜLENURME picked), on road tyres
 function atDrag() { return !!drag && !isTouch && drag.here; }
 function goDrag() {
-  if (!drag || isTouch) return;
+  if (!drag || isTouch || mode !== 'drive') return;
+  // (out of a race, off a stage run and back in one's own car first, and then onto the line whatever the strip's own
+  // rule for driving into a lane says: a racer was put out of the race by this button and left standing where they
+  // were, as the page still has them racing until the server answers, and a spectator's button did nothing, 29 Nov 2026)
+  watch?.stop();
   raceMode?.out('map'); stage?.teleported();
-  if (drag.goLine(car) && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+  if (drag.goLine(car, true) && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
 }
 // (after the name, in brackets, how many are on a timed stage run now, on the line or past green, ourselves too
 // (Martin 26 Nov: "After majoraadi text, show in brackets how many are on an active timed stage"); nothing when
@@ -1931,6 +1982,7 @@ let respawning = false;
 async function goLastSpot() {
   if (respawning) return;
   if (drag?.again()) return;                       // (after a drag run: straight back onto the line)
+  if (drag?.pin) return;                           // (held on its line: nowhere to go back to; Backspace leaves the lane)
   respawning = true;
   try {
     const sx = wetAt ? wetAt.x : car.x, sz = wetAt ? wetAt.z : car.z;
@@ -2233,7 +2285,7 @@ function showGfx(force) {
   const m = gfx.meter;
   const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}`;
   $('#opt-gfxnow').textContent = gfx.mode === 'locked' ? `Fixed low by ?q=low · ${fps}`
-    : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}`;
+    : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}`;
 }
 document.getElementById('opt-gfx').addEventListener('click', (e) => {
   const b = e.target.closest('[data-gfx]');
@@ -2567,13 +2619,18 @@ let quietAt = 0, frameTs = 0;
 const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, heap: 0, kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
+const highPace = createHighPace();
+let highWas = false;
 function frame(ts) {
   requestAnimationFrame(frame);
   if (tabAside) return;                       // (another tab plays: nothing drawn or worked out here, see standAside)
   const gap = ts - rafLast;
   rafLast = ts;
   if (gap > 2 && gap < 50) rafMs += (gap - rafMs) * 0.05;
-  const every = gfx.mode === 'high' ? 1 : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
+  // (HIGH: every refresh of a fast screen while the device holds it, else as the others: src/highpace.js)
+  if (gfx.mode !== 'high') highWas = false; else if (!highWas) { highWas = true; highPace.reset(); }
+  const every = gfx.mode === 'high' ? highPace.feed(gap, ts, mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000, gfx.meter.js)
+    : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
   if (++rafTick % every) return;
   const t0 = performance.now();
   if (readyOn) getReadyStep(t0);
@@ -2672,7 +2729,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kumu, lennusadam, lauluvaljak, teletorn, piritaKlooster, linnahall, peetriKopli] : [toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa];
+      PLACES ||= !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kumu, lennusadam, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli] : [toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa];
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];
@@ -2946,7 +3003,7 @@ function frame(ts) {
     if (shrinker && jobs.live && shrinkTick % 4 !== 3) shrinker.settle(shrinker.held > 40e6 ? 2 : 1);
     if (++shrinkTick % 4 === 0) {
       // (once a second: what the city streamed in since)
-      if (shrinker) shrinker.scan(scene, jobs.live ? (shrinker.held > 40e6 ? 2 : 1) : Infinity, WF.x, WF.z);
+      if (shrinker) shrinker.scan(scene, jobs.live ? (shrinker.held > 40e6 ? 2 : 1) : Infinity, WF.x, WF.z, mode === 'drive' && !flyIn ? camera : null);
       else if (liteLate && mode === 'drive' && gfx.auto && lowRung()) {
         // a desktop that auto graphics has kept below full sharpness for 20 s: small pictures from now on
         lowSince ||= performance.now();
@@ -2983,6 +3040,7 @@ function frame(ts) {
   // to half a frame of it, no rests, and bigger steps into the picture. An empty street is worse than a
   // slower frame. What counts as a long step is a share of the frame time too (12 ms at 60 a second).
   const q0 = performance.now();
+  sentNow = 0;
   // (frameMs: the usual frame time, not the last frame's. It follows a longer frame by a quarter at most, so
   // one late frame does not make the next one's share bigger and later still: in the check of 21 Nov two
   // 2048 px pictures went to the card in the frame after a long one, 150 ms.)
@@ -3000,6 +3058,10 @@ function frame(ts) {
     warmer.tick((frameMs / 16.7) * (hurry ? 4 : 1));
     if (jobs.live && !hurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
   }
+  // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
+  // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
+  // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
+  if (shrinker && !sentNow && !jobs.sentPx && !lastFrame.car && performance.now() - q0 < 6) shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0);
   lastFrame.build = performance.now() - q0;
   lastFrame.draw = lastFrame.progs = lastFrame.tex = 0;
   part.build += (lastFrame.build - part.build) * 0.05;
@@ -3082,7 +3144,7 @@ window.__game = !devHook ? { hitches } : {
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   get car() { return car; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, place, startDriving, watchReplay, openMap, dropAt, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, peetriKopli: () => peetriKopli, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, sideCam };
+  skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, sideCam };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

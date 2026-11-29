@@ -24,7 +24,7 @@ const hash = (seed, id) => {
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const OUT_TEXT = { off: 'off track', cut: 'short cut', jump: 'reset', car: 'car change', start: 'START', map: 'map drop', left: 'left', time: 'out of time', quit: 'retired', ref: 'not counted', still: 'stood still', idle: 'idle' };
 
-export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null }) {
+export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false }) {
   const { P, N, s: S, length: LEN } = track;
   // the grid: Küüni carries on straight behind the corner into the start straight, so the line is on
   // that line, ~95 m before the start/finish (Martin's green line, 21 Nov), cars facing up it
@@ -346,7 +346,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     show(btn, !!r && mp.online);
     // the finish glows for everyone once the racers are away from the start (not at their first pass)
     halo?.(!!r && mp.online && r.on && ph === 'race' && t - r.tGreen > 25000);
-    if (!r || !mp.online) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); return; }
+    // (offline: the marks the lights and the list put on the page go with them. A connection lost on the grid left
+    // the lap's panel hidden until the next word from the server, 29 Nov 2026)
+    if (!r || !mp.online) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); document.body.classList.remove('racegrid', 'racelist'); return; }
     const v = r.vote, voted = v.ids.includes(mp.id), n = v.ids.length;
     const pips = (k, of) => `<span class="pips">${Array.from({ length: Math.min(of, 8) }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>`;
     const key = isTouch ? 'TAP' : 'PRESS 1';
@@ -466,6 +468,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       head = '<h3><i class="flag"></i> RACE RESULTS</h3>';
       foot = `${CIRCUIT_NAME} · 1 LAP · ${new Date(r.last.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
     }
+    // (gone to a stage run or the drag strip, out of the race or never in it: the list waits in its chip. It stayed
+    // open over the Majoraadi line for a racer who left by the MAJORAADI button, 29 Nov 2026)
+    if (rows && elsewhere() && !(live && active(mine) && finishedMs == null)) rows = null;
     show(list, !!rows);
     document.body.classList.toggle('racelist', !!rows);
     list.classList.toggle('live', compact);

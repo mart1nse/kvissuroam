@@ -30,8 +30,11 @@ import { onTopOf } from '../cars/tops.js';
 
 const NAME_KEY = 'kvissuroam.name';
 const PLATE_KEY = 'kvissuroam.plate';     // our own number plate, '' for each car's own (src/net/plates.js)
-const PENDING_KEY = 'kvissuroam.pendingLaps';
-const SENT_KEY = 'kvissuroam.sentLaps';      // laps the server has confirmed, as car|ms
+// (each city's own: a lap still waiting when the page changed city was sent to the other city's room, which keeps no
+// lap with another room's ticket and answers as if it had, so the lap was struck off here and never reached its own
+// board, 29 Nov 2026. Tartu's keep their names, so nothing waiting there is lost.)
+const PENDING_KEY = TALLINN ? 'kvissuroam.pendingLaps.tallinn' : 'kvissuroam.pendingLaps';
+const SENT_KEY = TALLINN ? 'kvissuroam.sentLaps.tallinn' : 'kvissuroam.sentLaps';      // laps the server has confirmed, as car|ms
 const SEND_HZ = 10;
 // With nobody within LONELY metres of our car, our position goes out SEND_HZ_FAR times a second: to the
 // others we are then at most a block on the horizon or an arrow on the map. Each message a player sends
@@ -856,7 +859,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // (ago: how long since the lap ended by this browser's clock, which is what the server goes by)
       const batch = queue.slice(0, 50).map((l) => ({ ...l, name: l.name || name, ago: Math.max(0, Date.now() - Date.parse(l.at)) || 0 }));
       try {
-        const r = await fetch(api('/api/lap'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ laps: batch }) });
+        // (keepalive: a lap sent as the page is left, for the other city or a reload, still gets there; the browser
+        // carries only small bodies that way, and what it did not confirm waits here for the next visit as before)
+        const body = JSON.stringify({ laps: batch });
+        const r = await fetch(api('/api/lap'), { method: 'POST', keepalive: body.length < 20000, headers: { 'content-type': 'application/json' }, body });
         if (r.ok || (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429)) {
           // stored, already there, or refused as invalid: either way not worth sending again
           markSent(batch);

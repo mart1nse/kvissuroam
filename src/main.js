@@ -216,6 +216,7 @@ import { linnahallWalls, createLinnahall } from './world/tln/linnahall.js';
 import { roccaWalls, createRocca } from './world/tln/rocca.js';
 import { olevisteWalls, createOleviste } from './world/tln/oleviste.js';
 import { nigulisteWalls, createNiguliste } from './world/tln/niguliste.js';
+import { SPOTS as TLN_SPOTS } from './world/tln/spots.js';
 import { peetriKopliWalls, peetriKopliProps, createPeetriKopli } from './world/tln/peetrikopli.js';
 
 // Tallinn (?tln=1, src/city.js): none of Tartu's hand-built places, its trackside and kerbs along Toomemägi, its parked
@@ -1376,6 +1377,7 @@ async function boot() {
   });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
+    spots: TALLINN ? TLN_SPOTS : [], onSpot: (s) => dropAt(s.x, s.z, s),     // Tallinn's named spots (src/world/tln/spots.js)
     drawUnder: (ctx, k) => { ctx.strokeStyle = 'rgba(255,43,214,.6)'; ctx.lineWidth = Math.max(5, 3 / k); strokeLap(ctx); strokeStage(ctx, 0.72, Math.max(5, 3 / k)); },
     drawOver: (ctx, mark) => {
       const st = race.track.P[0], tg = race.track.tan[0];
@@ -2047,7 +2049,8 @@ function insideBoundary(x, z) {
 // next to one (facing along it, in the right-hand lane, on the deck of a bridge),
 // otherwise exactly on the spot. If the spot is a building, the river or right
 // beside the water, the nearest dry street is used.
-async function dropAt(x, z) {
+// at: a named spot of the map (src/world/tln/spots.js): its own place and heading first, its name in the toast.
+async function dropAt(x, z, at = null) {
   if (dropping || mode !== 'drive') return;
   if (!insideBoundary(x, z)) { hud.toast('OUTSIDE THE MAP', 1600); return; }
   raceMode?.out('map');
@@ -2074,8 +2077,8 @@ async function dropAt(x, z) {
     await world.loadAround(x, z, 260);
     // on or next to the race track: on its centre line, facing the way the lap goes
     const tn = race.track.nearest(x, z);
-    let pose = null;
-    if (tn.i >= 0 && tn.d < race.track.HW[tn.i] + 15) {
+    let pose = at ? ok({ x: at.x, z: at.z, yaw: at.yaw, name: `${at.name}${at.sub ? ` · ${at.sub}` : ''}` }) : null;
+    if (!pose && tn.i >= 0 && tn.d < race.track.HW[tn.i] + 15) {
       const T = race.track, i = tn.i, t = T.tan[i];
       const tx = T.P[i][0] + (T.P[(i + 1) % T.N][0] - T.P[i][0]) * tn.t, tz = T.P[i][1] + (T.P[(i + 1) % T.N][1] - T.P[i][1]) * tn.t;
       const r = bigmap.nearestRoad(tx, tz, 20);

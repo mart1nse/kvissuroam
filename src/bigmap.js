@@ -1,11 +1,14 @@
 // Full-screen city map. Drag to pan, pinch or scroll to zoom, tap or click a
 // spot to drop the car there. North is up.
+// Named spots (Tallinn, src/world/tln/spots.js): a marker each; pointing at one shows its picture in a small card,
+// and a click puts the car there (onSpot). A touch has no pointing, so the first tap shows the card with a DRIVE
+// HERE button and a second tap (on the button or the marker) goes; a tap anywhere else only shuts the card.
 
 const PATH = new Set(['Rada', 'Kergliiklustee']);
 
 import { DATA } from './city.js';
 
-export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
+export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spots = [], onSpot }) {
   const root = document.querySelector('#bigmap');
   const cv = root.querySelector('canvas');
   const ctx = cv.getContext('2d');
@@ -35,6 +38,56 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
   // view: world point (cx, cz) at the centre of the canvas, k pixels per metre
   let cx = 0, cz = 0, k = 0.1, kMin = 0.05, W = 1, H = 1, dpr = 1;
   let open = false, car = null, dirty = false;
+
+  // ---- the spots' card: its picture is fetched the first time it is shown (about 15 KB each)
+  let card = null, hot = null, picked = null;      // hot: the spot under the mouse; picked: shown by a tap (touch)
+  if (spots.length) {
+    card = document.createElement('div');
+    card.className = 'mapspot hidden';
+    card.innerHTML = '<img alt="" width="192" height="108"><b></b><small></small><button class="neon" type="button">DRIVE HERE</button><i class="desktop-only">CLICK TO DRIVE HERE</i>';
+    root.append(card);
+    card.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); const s = picked; showCard(null); if (s) onSpot?.(s); });
+  }
+  const img = card?.querySelector('img');
+  function showCard(s, touch = false) {
+    if (!card) return;
+    picked = touch ? s : null;
+    card.classList.toggle('hidden', !s);
+    card.classList.toggle('tap', !!(s && touch));
+    cv.style.cursor = s && !touch ? 'pointer' : '';
+    if (!s) return;
+    if (card.dataset.id !== s.id) {
+      card.dataset.id = s.id;
+      img.classList.remove('in');
+      img.onload = () => img.classList.add('in');
+      img.src = s.img;
+      card.querySelector('b').textContent = s.name;
+      card.querySelector('small').textContent = s.sub || '';
+    }
+    placeCard(s);
+  }
+  // next to its marker: above it where there is room, else below, else (a phone held sideways) beside it
+  function placeCard(s) {
+    const px = (s.x - cx) * k + W / 2, py = (s.z - cz) * k + H / 2;
+    const w = card.offsetWidth, h = card.offsetHeight;
+    let x = Math.max(8, Math.min(W - w - 8, px - w / 2)), y;
+    if (py - 22 - h >= 8) y = py - 22 - h;
+    else if (py + 22 + h <= H - 8) y = py + 22;
+    else {
+      x = px + 22 + w <= W - 8 ? px + 22 : Math.max(8, px - 22 - w);
+      y = Math.max(8, Math.min(H - h - 8, py - h / 2));
+    }
+    card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+  // the spot whose marker is under a point of the screen (a finger gets a bigger ring)
+  const spotAt = (px, py, r) => {
+    let best = null, bd = r * r;
+    for (const s of spots) {
+      const d = ((s.x - cx) * k + W / 2 - px) ** 2 + ((s.z - cz) * k + H / 2 - py) ** 2;
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  };
 
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -119,6 +172,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
       ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(9, 0); ctx.lineTo(6, 0); ctx.lineTo(6, 8); ctx.lineTo(-6, 8); ctx.lineTo(-6, 0); ctx.lineTo(-9, 0); ctx.closePath();
       ctx.fill(); ctx.stroke();
     });
+    drawSpots(mark);
     drawOver?.(ctx, mark);
     if (car) mark(car.x, car.z, () => {
       ctx.rotate(car.yaw);
@@ -128,9 +182,43 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
     });
   }
 
+  // a ring with a star per spot, its name beside it where there is room (the one pointed at or tapped always)
+  function drawSpots(mark) {
+    if (!spots.length) return;
+    const on = hot || picked, taken = [];
+    for (const s of spots) taken.push([(s.x - cx) * k + W / 2, (s.z - cz) * k + H / 2, 22]);     // (no name over another's ring)
+    ctx.font = '800 12px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const order = on ? [...spots.filter((s) => s !== on), on] : spots;    // (the one pointed at on top)
+    for (const s of order) {
+      const px = (s.x - cx) * k + W / 2, py = (s.z - cz) * k + H / 2;
+      if (px < -40 || px > W + 40 || py < -40 || py > H + 40) continue;
+      const big = s === on;
+      mark(s.x, s.z, () => {
+        const r = big ? 13 : 10;
+        ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = big ? 14 : 8;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = big ? '#ff2bd6' : '#160735'; ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd45e'; ctx.stroke();
+        ctx.beginPath();                                    // a five-pointed star
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 5, q = (i % 2 ? 0.42 : 1) * r * 0.62;
+          if (i) ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); else ctx.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+        }
+        ctx.closePath(); ctx.fillStyle = big ? '#fff' : '#ffd45e'; ctx.fill();
+      });
+      const w = ctx.measureText(s.name).width + 4, lx = px + 15 + w / 2;
+      if (!big && taken.some((t) => (t[0] !== px || t[1] !== py) && Math.abs(t[0] - lx) < (t[2] + w) / 2 && Math.abs(t[1] - py) < 18)) continue;
+      taken.push([lx, py, w]);
+      ctx.lineWidth = 3.5; ctx.strokeStyle = '#160735'; ctx.strokeText(s.name, px + 16, py);
+      ctx.fillStyle = big ? '#fff' : '#ffd45e'; ctx.fillText(s.name, px + 16, py);
+    }
+    if (on && card && !card.classList.contains('hidden')) placeCard(on);
+  }
+
   // ---- pointer handling: one finger pans, two fingers zoom, a short still press picks
   const pts = new Map();
-  let moved = 0, downAt = 0, pinch = 0, multi = false;
+  let moved = 0, downAt = 0, pinch = 0, multi = false, tapCard = null;
   const zoomAt = (px, py, f) => {
     const [wx, wz] = toWorld(px, py);
     k = Math.max(kMin, Math.min(4, k * f));
@@ -142,16 +230,21 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
     e.preventDefault();
     cv.setPointerCapture?.(e.pointerId);
     pts.set(e.pointerId, local(e));
-    if (pts.size === 1) { moved = 0; downAt = performance.now(); multi = false; }
+    if (pts.size === 1) { moved = 0; downAt = performance.now(); multi = false; tapCard = picked; }
     else { multi = true; pinch = 0; }
   });
   cv.addEventListener('pointermove', (e) => {
     const p = pts.get(e.pointerId);
-    if (!p) return;
+    if (!p) {
+      if (e.pointerType !== 'mouse' || !spots.length || pts.size) return;
+      const [x, y] = local(e), s = spotAt(x, y, 18);
+      if (s !== hot) { hot = s; showCard(s); redraw(); }
+      return;
+    }
     const q = local(e);
     if (pts.size === 1) {
       moved += Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (moved > 6) { cx -= (q[0] - p[0]) / k; cz -= (q[1] - p[1]) / k; clamp(); redraw(); }
+      if (moved > 6) { cx -= (q[0] - p[0]) / k; cz -= (q[1] - p[1]) / k; clamp(); redraw(); if (hot) { hot = null; showCard(picked, true); } }
       pts.set(e.pointerId, q);
     } else {
       pts.set(e.pointerId, q);
@@ -167,11 +260,16 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
     pts.delete(e.pointerId);
     pinch = 0;
     if (e.type === 'pointerup' && !multi && pts.size === 0 && moved <= 6 && performance.now() - downAt < 700) {
+      const mouse = e.pointerType === 'mouse', s = spots.length ? spotAt(p[0], p[1], mouse ? 18 : 26) : null;
+      if (s && (mouse || s === tapCard)) { showCard(null); hot = null; onSpot?.(s); return; }
+      if (s) { showCard(s, true); redraw(); return; }                     // (a finger: the card first)
+      if (tapCard) { showCard(null); redraw(); return; }                  // (a tap beside an open card shuts it)
       const [x, z] = toWorld(p[0], p[1]);
       onPick(x, z);
     }
   };
   cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && hot) { hot = null; showCard(null); redraw(); } });
   cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(x, y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   root.querySelector('[data-map="close"]').addEventListener('click', () => onClose());
@@ -219,6 +317,6 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver }) {
       clamp(); pts.clear(); redraw();
     },
     focus(x, z) { cx = x; cz = z; k = Math.max(k, 0.6); clamp(); redraw(); },
-    hide() { open = false; pts.clear(); root.classList.add('hidden'); far = farBoxes = null; },
+    hide() { open = false; pts.clear(); hot = null; showCard(null); root.classList.add('hidden'); far = farBoxes = null; },
   };
 }

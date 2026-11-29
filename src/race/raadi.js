@@ -752,7 +752,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     standBarriers();
     setBarriers(START, true);
     setLamps(0);
-    elMsg.textContent = '';
+    elMsg.textContent = ''; elMsg.classList.remove('cancel');
     st.prev = null;
     onRun?.('line');                         // (on the line, the lights about to count: for the stats)
   }
@@ -761,12 +761,23 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     st.phase = 'done'; st.pin = null; st.cool = true; st.doneT = null;
     rec?.cancel();
     elMsg.textContent = why;
-    toast(why, 3200);
-    showAgain();
+    // (Martin 29 Nov, as on the hotlap: no big notice over the road; the panel's own line says why, red for a
+    // moment, and the way back is a small pill under the panel for 2.5 s)
+    elMsg.classList.remove('cancel'); void elMsg.offsetWidth;
+    elMsg.classList.add('cancel');
+    showAgain(2500);
     onRun?.('cancel', null, { why });
   }
   // (Martin 25 Nov: gone sooner, 6 s, and more see-through; it fades out over its last seconds, style.css)
-  function showAgain() { st.againUntil = performance.now() + 6000; again.classList.remove('hidden'); }
+  // (29 Nov: tucked under the stage panel, out of the road's view; after a cancel only 2.5 s)
+  function showAgain(ms = 6000) {
+    st.againUntil = performance.now() + ms;
+    const r = panel.getBoundingClientRect();
+    again.style.left = `${Math.round(r.left + r.width / 2)}px`;
+    again.style.top = `${Math.round(r.bottom + 6)}px`;
+    again.style.animationDuration = `${ms}ms`;
+    again.classList.remove('hidden');
+  }
   // the column of light over the start spot: one open cylinder, seen from far (no fog), and a ring of light
   // round its foot that follows the ground. Whole while no run is on. In the count and the run, and round a car
   // that stands inside it, the column stays at BEAM_DIM of that and the ring at RING_DIM (Martin 26 Nov: "if you

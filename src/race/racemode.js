@@ -7,20 +7,16 @@
 import { fmtTime, escapeHtml } from './race.js';
 import { CIRCUIT_NAME } from './circuit.js';
 import { KUDOS_PAIR } from '../net/kudosrules.js';
+import { gridLayout, kuuniSide } from './grid.js';
+import { TALLINN } from '../city.js';
 
 const STEP = 100;                 // metres between the timing points the gaps are measured at
 const LIST_MS = 10000;            // results shown this long, then tucked into the LAST RACE chip
-const ROW = 5;                    // cars side by side on the grid
 const MAX_MS = 7 * 60000;
 const LATE_MS = 150000;           // a late joiner may come in up to this long after the lights (worker/race.js)
 const MAX_RACERS = 30;
 const STALE_MS = 3000;            // a racer not followed this long (a hidden tab, no word from their car): found afresh
 
-const hash = (seed, id) => {
-  let h = seed >>> 0;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 2654435761) >>> 0;
-  return h;
-};
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const OUT_TEXT = { off: 'off track', cut: 'short cut', jump: 'reset', car: 'car change', start: 'START', map: 'map drop', left: 'left', time: 'out of time', quit: 'retired', ref: 'not counted', still: 'stood still', idle: 'idle' };
 
@@ -30,12 +26,16 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   // that line, ~95 m before the start/finish (Martin's green line, 21 Nov), cars facing up it
   const a = P[N - 30], b = P[0], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux;
-  const LINE = -34;                                   // metres from P[N-30] along the straight
-  const gridYaw = Math.atan2(ux, -uz);
-  function gridPose(k, spec) {
-    const row = Math.floor(k / ROW), col = [2, 1, 3, 0, 4][k % ROW];
-    const half = spec?.halfLen ?? (spec?.wheelbase ?? 2.7) / 2 + 0.85;
-    const t = LINE - 0.6 - half - row * 7.5, lat = (col - 2) * 2.7;
+  // (the places: src/race/grid.js, the same for the server's look at the grid. On Küüni the grid stands over towards
+  // Kaubamaja, off the row of kiosks by the park: kuuniSide)
+  const gridYaw = Math.atan2(ux, -uz), side = TALLINN ? () => 0 : kuuniSide;
+  const halfLen = (id) => { const s = cars[id]; return s ? s.halfLen ?? (s.wheelbase ?? 2.7) / 2 + 0.85 : null; };
+  let lay = null, layFor = null;
+  const layout = () => (layFor === r.racers ? lay : (layFor = r.racers, lay = gridLayout(r.racers, r.seed, halfLen)));
+  function gridPose(x) {
+    const g = layout().get(x.id);
+    if (!g) return null;
+    const t = g.t, lat = g.lat + side(g.t);
     return { x: a[0] + ux * t + nx * lat, z: a[1] + uz * t + nz * lat, yaw: gridYaw };
   }
 
@@ -104,9 +104,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   const active = (x) => x && !x.out && x.ms == null;
   // a racer's place on the grid, from 0: those in before the countdown ran out in a random order (the race's seed),
   // a late joiner behind them by the order of joining
+  // (cars first, buses behind them: src/race/grid.js)
   function gridSlot(x) {
-    if (x.late) return Math.max(0, r.racers.indexOf(x));
-    return r.racers.filter((q) => !q.late && hash(r.seed, q.id) < hash(r.seed, x.id)).length;
+    return layout().get(x.id)?.k ?? r.racers.length;
   }
   // (on our own grid, before our lights)
   const onGridNow = (t = now()) => { const m = me(); return !!m && active(m) && phaseFor(m, t) === 'grid'; };
@@ -647,8 +647,14 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
         placedFor = r.id;
         // (on the list in another car than this one, the one it said it races in: into it, behind GETTING READY)
         if (noRace() && m.car !== car.spec.id && cars[m.car] && swapCar) { car = swapCar(m.car) || car; toast(`RACING IN THE ${(cars[m.car].short || '').toUpperCase()}`, 2500); }
-        pin = gridPose(gridSlot(m), car.spec);
-        place(pin);
+        pin = gridPose(m);
+        if (pin) place(pin);
+      } else if (mph === 'grid' && m && pin && t < greenT(m) - 1000) {
+        // the places behind move when a racer leaves, or changes into or out of a bus (the server's list says which
+        // car each races in): every page works them out from the same list, so we move with them, held as before.
+        // (not in the last second: the server takes where it last saw the car stand as its start)
+        const want = gridPose(m);
+        if (want && Math.hypot(want.x - pin.x, want.z - pin.z) > 0.3) pin = want;
       }
       if (mph !== 'grid' || !m) pin = null;
       if (!m) placedFor = 0;                                  // (left on the grid, then back in late: placed again)

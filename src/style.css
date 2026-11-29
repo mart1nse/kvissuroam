@@ -1457,7 +1457,19 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 @media (min-height: 521px) {
   body:not(.touch) #trackpick .tcity { margin: 0 auto 0 var(--city-x, 22px); }
   body:not(.touch) #trackpick:has(.tcity) .tcard { flex-shrink: 0; }
-  body:not(.touch) #trackpick:has(.tcity)::after { content: ''; margin-left: auto; flex: 0 1 calc(var(--city-x, 22px) + var(--city-w, 0px)); }
+  body:not(.touch) #trackpick:has(.tcity)::after { content: ''; margin-left: auto; flex: 0 1000 calc(var(--city-x, 22px) + var(--city-w, 0px)); }
+  /* (three tracks in a city, the drag strip's too: the ones not picked narrower, their outline and name a little
+     smaller, Martin 29 Nov 2026: "if there are 3 tracks under 1 city then perhaps make the not selected ones narrower",
+     the row ran off the right edge on a 1920 x 1080 screen and pushed the cities left. The empty end piece gives way
+     first (the tracks a little right of the middle); should the row still not fit, the cards narrow, the picked one most,
+     a line too long for them ending in … rather than moving the cities) */
+  body:not(.touch) #trackpick:has(.tcity):has(.tcard ~ .tcard ~ .tcard) .tcard { flex-shrink: 1; min-width: 0; }
+  body:not(.touch) #trackpick:has(.tcity):has(.tcard ~ .tcard ~ .tcard) .tcard:not(.on) { aspect-ratio: 240 / 132; gap: .7em; padding: .75em .9em .75em .6em; }
+  body:not(.touch) #trackpick:has(.tcity):has(.tcard ~ .tcard ~ .tcard) .tcard:not(.on) svg { max-width: 34%; }
+  body:not(.touch) #trackpick:has(.tcity):has(.tcard ~ .tcard ~ .tcard) .tcard:not(.on) .nm { font-size: 1.15em; }
+  body:not(.touch) #trackpick:has(.tcity):has(.tcard ~ .tcard ~ .tcard) .tcard:not(.on) .meta { letter-spacing: .12em; }
+  body:not(.touch) #trackpick:has(.tcity):has(.tcard ~ .tcard ~ .tcard) .tx { min-width: 0; }
+  body:not(.touch) #trackpick:has(.tcity):has(.tcard ~ .tcard ~ .tcard) .meta { overflow: hidden; text-overflow: ellipsis; }
 }
 body.touch #trackpick .tcity { margin: 0 auto 0 var(--city-x, 22px); }
 body.touch #trackpick:has(.tcity)::after { content: ''; margin-left: auto; }

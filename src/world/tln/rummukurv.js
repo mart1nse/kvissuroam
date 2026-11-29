@@ -52,6 +52,54 @@ export function tyreStack() {
   return g;
 }
 
+// The padded concrete lamp posts that lean when hit (here and at the Raiduri bend, raidurikurv.js). A post: { x, z,
+// yaw (its arm's way), tx: 0, tz: 0, hitT: -9, obj: null }; it is solid (the caller adds it, 0.17 m each way).
+let KIT = null;
+function postKit() {
+  return (KIT ||= {
+    concrete: new THREE.MeshLambertMaterial({ color: 0x9c9a94 }), pad: new THREE.MeshLambertMaterial({ color: 0xe8e6de }), strap: new THREE.MeshLambertMaterial({ color: 0x2a2b30 }),
+    gPole: new THREE.CylinderGeometry(0.085, 0.13, 8, 8).translate(0, 4, 0),
+    gPad: new THREE.CylinderGeometry(0.3, 0.32, 1.5, 10).translate(0, 0.85, 0),
+    gStrap: new THREE.CylinderGeometry(0.325, 0.325, 0.05, 10),
+    gArm: new THREE.BoxGeometry(1.6, 0.07, 0.07).translate(0.8, 7.9, 0), gHead: new THREE.BoxGeometry(0.5, 0.09, 0.22).translate(1.75, 7.86, 0),
+  });
+}
+export function postObject(world, post) {
+  const K = postKit(), o = new THREE.Group();
+  o.add(new THREE.Mesh(K.gPole, K.concrete), new THREE.Mesh(K.gPad, K.pad), new THREE.Mesh(K.gArm, K.concrete), new THREE.Mesh(K.gHead, K.concrete));
+  for (const y of [0.45, 1.25]) { const b = new THREE.Mesh(K.gStrap, K.strap); b.position.y = y; o.add(b); }
+  o.position.set(post.x, world.heightAt(post.x, post.z) - 0.05, post.z);
+  o.rotation.set(0, post.yaw, 0);
+  o.children[0].castShadow = true;
+  post.obj = o;
+  return o;
+}
+// a post leans: tx, tz the lean as a vector along the ground (radians, towards where it was pushed)
+const qY = new THREE.Quaternion(), qT = new THREE.Quaternion(), axis = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+function lean(post) {
+  const a = Math.hypot(post.tx, post.tz);
+  qY.setFromAxisAngle(UP, post.yaw);
+  if (a > 1e-4) { axis.set(post.tz / a, 0, -post.tx / a); qT.setFromAxisAngle(axis, a); post.obj.quaternion.copy(qT).multiply(qY); } else post.obj.quaternion.copy(qY);
+}
+const MAX_LEAN = 0.62;
+// a car into a post (the post is solid: the car's own knock against it, car.hit, says it was hit): it leans a little
+// further away from the car, more for a harder hit. clock: seconds, the caller's own
+export function knockPosts(posts, car, clock) {
+  if (!(car.hit > 0.8)) return;
+  const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
+  for (const post of posts) {
+    if (!post.obj || clock - post.hitT < 0.7) continue;
+    const dx = post.x - car.x, dz = post.z - car.z, d = Math.hypot(dx, dz) || 1;
+    if (Math.abs(dx * fx + dz * fz) > (car.halfLen || 2.2) + 1.0 || Math.abs(dx * rx + dz * rz) > (car.halfWid || 0.9) + 0.75) continue;
+    post.hitT = clock;
+    const add = 0.03 + Math.min(0.07, car.hit / 180);
+    post.tx += (dx / d) * add; post.tz += (dz / d) * add;
+    const a = Math.hypot(post.tx, post.tz);
+    if (a > MAX_LEAN) { post.tx *= MAX_LEAN / a; post.tz *= MAX_LEAN / a; }
+    lean(post);
+  }
+}
+
 // lap: { at(s, o), SS, iOf } of pirita.js; L: its lay() (road widths, bridge levels, joins)
 export function createRummuKurv(scene, world, lap, L) {
   const { at, SS } = lap;
@@ -132,33 +180,13 @@ export function createRummuKurv(scene, world, lap, L) {
     group.add(im);
   }
   function buildPosts() {
-    const concrete = new THREE.MeshLambertMaterial({ color: 0x9c9a94 }), pad = new THREE.MeshLambertMaterial({ color: 0xe8e6de }), strap = new THREE.MeshLambertMaterial({ color: 0x2a2b30 });
-    const gPole = new THREE.CylinderGeometry(0.085, 0.13, 8, 8).translate(0, 4, 0);
-    const gPad = new THREE.CylinderGeometry(0.3, 0.32, 1.5, 10).translate(0, 0.85, 0);
-    const gStrap = new THREE.CylinderGeometry(0.325, 0.325, 0.05, 10);
-    const gArm = new THREE.BoxGeometry(1.6, 0.07, 0.07).translate(0.8, 7.9, 0), gHead = new THREE.BoxGeometry(0.5, 0.09, 0.22).translate(1.75, 7.86, 0);
     for (const post of posts) {
-      const o = new THREE.Group();
-      o.add(new THREE.Mesh(gPole, concrete), new THREE.Mesh(gPad, pad), new THREE.Mesh(gArm, concrete), new THREE.Mesh(gHead, concrete));
-      for (const y of [0.45, 1.25]) { const b = new THREE.Mesh(gStrap, strap); b.position.y = y; o.add(b); }
-      o.position.set(post.x, world.heightAt(post.x, post.z) - 0.05, post.z);
       // (the lamp's arm out over the road: away from the lawn)
       const q = onKerb(post.x, post.z, 0);
       post.yaw = Math.atan2(-(q[1] - post.z), q[0] - post.x);
-      o.rotation.set(0, post.yaw, 0);
-      o.children[0].castShadow = true;
-      post.obj = o;
-      moving.add(o);
+      moving.add(postObject(world, post));
     }
   }
-  // a post leans: tx, tz the lean as a vector along the ground (radians, towards where it was pushed)
-  const qY = new THREE.Quaternion(), qT = new THREE.Quaternion(), axis = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  function lean(post) {
-    const a = Math.hypot(post.tx, post.tz);
-    qY.setFromAxisAngle(UP, post.yaw);
-    if (a > 1e-4) { axis.set(post.tz / a, 0, -post.tx / a); qT.setFromAxisAngle(axis, a); post.obj.quaternion.copy(qT).multiply(qY); } else post.obj.quaternion.copy(qY);
-  }
-  const MAX_LEAN = 0.62;
 
   const C = ARC[3];
   let cornerBuilt = false, clock = 0, last = 0;
@@ -175,22 +203,7 @@ export function createRummuKurv(scene, world, lap, L) {
         cornerBuilt = true;
         jobs.add(function* rummuCorner() { buildPosts(); yield; yield* buildWall(); }, 'rummu corner');
       }
-      // a car into a post (the post is solid: the car's own knock against it, car.hit, says it was hit): it leans a
-      // little further away from the car, more for a harder hit
-      if (dC < 40 && car.hit > 0.8) {
-        const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
-        for (const post of posts) {
-          if (!post.obj || clock - post.hitT < 0.7) continue;
-          const dx = post.x - car.x, dz = post.z - car.z, d = Math.hypot(dx, dz) || 1;
-          if (Math.abs(dx * fx + dz * fz) > (car.halfLen || 2.2) + 1.0 || Math.abs(dx * rx + dz * rz) > (car.halfWid || 0.9) + 0.75) continue;
-          post.hitT = clock;
-          const add = 0.03 + Math.min(0.07, car.hit / 180);
-          post.tx += (dx / d) * add; post.tz += (dz / d) * add;
-          const a = Math.hypot(post.tx, post.tz);
-          if (a > MAX_LEAN) { post.tx *= MAX_LEAN / a; post.tz *= MAX_LEAN / a; }
-          lean(post);
-        }
-      }
+      if (dC < 40) knockPosts(posts, car, clock);            // a car into a post: it leans a little further
     },
   };
 }

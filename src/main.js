@@ -926,7 +926,7 @@ async function boot() {
   kontserdimaja = hand(createKontserdimaja)(scene, world, { shadows: !isTouch });
   korve3 = hand(createKorvekula3)(scene, world, { shadows: !isTouch });
   korve4 = hand(createKorvekula4)(scene, world, { shadows: !isTouch });
-  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch }) : null;     // the lap's patches, rails and gutter as the car comes
+  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch, wood: (kind, level) => audio.wood?.(kind, level) }) : null;     // the lap's patches, rails and gutter as the car comes
   toomeLine = TARTU ? createToomeLine(scene, world) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
   centreMarks = TALLINN ? createCentreMarks(scene, world) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers

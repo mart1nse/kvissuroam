@@ -12,9 +12,10 @@
 // from the tape and no end is moving.
 import * as THREE from 'three';
 
-const STEP = 4;                    // metres between sticks
-const STICK = 1.08, TIE = 0.92;    // a stick's height, and where the tape is tied
-const WIDE = 0.085;                // the tape's width
+// (the Raadi stage's; createTape's options set others: the Pirita lap's yellow tape, src/world/tln/laptape.js)
+const STEP0 = 4;                   // metres between sticks
+const STICK0 = 1.08, TIE0 = 0.92;  // a stick's height, and where the tape is tied
+const WIDE0 = 0.085;               // the tape's width
 const STRIPE = 0.34;               // metres of tape per picture (two red stripes)
 const ENDS = 32, NODES = 9;        // loose ends at once, points in each
 const WIND = [0.8, 0, 0.45];       // the breeze, m/s
@@ -35,7 +36,23 @@ function tapeTexture() {
 
 // world: heightAt. wood(kind, level): the snap of a stick. lines: lists of [x, z] points along each line (a
 // list's own `step` sets its sticks closer than STEP).
-export function createTape({ world, group, wood }) {
+// Options for another kind of tape: step, stick, tie, wide (m); stickSize [w, d] (m), stickColour; colour (a plain
+// tape of that colour instead of the red and white); cull: drawn only when in view and the loose ends only while
+// there are any (for a tape that is one of many along a lap, not the one tape of a stage); share: materials and
+// shapes kept for every tape with the same options.
+const SHARED = new Map();
+export function createTape({ world, group, wood, step = STEP0, stick = STICK0, tie: tieAt = TIE0, wide = WIDE0, stickSize = [0.04, 0.028], stickColour = 0xc9a66f, colour = null, cull = false }) {
+  const STEP = step, STICK = stick, TIE = tieAt, WIDE = wide;
+  const key = [stick, stickSize, stickColour, colour].join(':');
+  const kit = () => {
+    let k = SHARED.get(key);
+    if (!k) {
+      k = { sg: new THREE.BoxGeometry(stickSize[0], STICK, stickSize[1]).translate(0, STICK / 2, 0), sm: new THREE.MeshLambertMaterial({ color: stickColour }),
+        tm: colour != null ? new THREE.MeshLambertMaterial({ color: colour, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ map: tapeTexture(), side: THREE.DoubleSide }) };
+      if (colour != null) SHARED.set(key, k);           // (the stage's own tape: made once anyway)
+    }
+    return k;
+  };
   const sticks = [];               // { x, y, z, lean (quaternion), down, t, dx, dz, sp: spans tied to it }
   const spans = [];                // { a, b (sticks), len, cut, v (first vertex), u (texture start) }
   const ends = [];                 // the pool: { live, pin (stick or null), p, q (points now and before), seg, age, nx, nz, calm }
@@ -88,10 +105,11 @@ export function createTape({ world, group, wood }) {
     cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; cr = Math.hypot(x1 - x0, z1 - z0) / 2 + 12;
 
     // the sticks: sawn softwood, 40 x 28 mm
-    const sg = new THREE.BoxGeometry(0.04, STICK, 0.028).translate(0, STICK / 2, 0);
-    stickMesh = new THREE.InstancedMesh(sg, new THREE.MeshLambertMaterial({ color: 0xc9a66f }), sticks.length);
+    const K = kit();
+    stickMesh = new THREE.InstancedMesh(K.sg, K.sm, sticks.length);
     stickMesh.frustumCulled = false;
     sticks.forEach(drawStick);
+    if (cull) { stickMesh.computeBoundingSphere(); stickMesh.boundingSphere.radius += STICK; stickMesh.frustumCulled = true; }
     group.add(stickMesh);
 
     // the tape: per span three pairs of points (stick, sagging middle, stick)
@@ -110,8 +128,7 @@ export function createTape({ world, group, wood }) {
       for (let q = 0; q < 2; q++) { const v = k * 6 + q * 2; idx.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); }
     });
     rest = pos.slice();
-    const map = tapeTexture();
-    const mat = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+    const mat = K.tm;
     const tg = new THREE.BufferGeometry();
     tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     tg.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
@@ -119,6 +136,7 @@ export function createTape({ world, group, wood }) {
     tg.setIndex(idx);
     tapeMesh = new THREE.Mesh(tg, mat);
     tapeMesh.frustumCulled = false;
+    if (cull) { tg.computeBoundingSphere(); tg.boundingSphere.radius += 5; tapeMesh.frustumCulled = true; }
     group.add(tapeMesh);
 
     // the loose ends
@@ -137,6 +155,7 @@ export function createTape({ world, group, wood }) {
     eg.setIndex(ei);
     endMesh = new THREE.Mesh(eg, mat);
     endMesh.frustumCulled = false;
+    if (cull) endMesh.visible = false;
     group.add(endMesh);
   }
 
@@ -146,6 +165,7 @@ export function createTape({ world, group, wood }) {
     let e = ends.find((q) => !q.live);
     if (!e) { e = ends.reduce((a, b) => (b.age > a.age ? b : a)); if (!e.calm) moving--; }
     e.live = true; e.pin = pin; e.seg = len / (NODES - 1); e.age = 0; e.calm = 0; moving++;
+    endMesh.visible = true;
     const l = Math.hypot(tx - pin.x, tz - pin.z) || 1;
     e.nx = (tz - pin.z) / l; e.nz = -(tx - pin.x) / l;
     const uv = endMesh.geometry.attributes.uv, nor = endMesh.geometry.attributes.normal;
@@ -182,6 +202,7 @@ export function createTape({ world, group, wood }) {
     for (const sp of spans) sp.cut = false;
     sticks.forEach((s, n) => { if (s.down) { s.down = false; s.t = 0; drawStick(s, n); } });
     for (const e of ends) e.live = false;
+    if (cull) endMesh.visible = false;
     endMesh.geometry.attributes.position.array.fill(0);
     endMesh.geometry.attributes.position.needsUpdate = true;
   }
@@ -285,6 +306,9 @@ export function createTape({ world, group, wood }) {
   return {
     build, reset, update,
     get built() { return !!tapeMesh; },
+    get dirty() { return dirty; },
+    // (what the cars' check of where the tape is needs: its middle and reach)
+    get centre() { return [cx, cz, cr]; },
     get sticks() { return sticks; },
     get spans() { return spans; },
     get ends() { return ends; },

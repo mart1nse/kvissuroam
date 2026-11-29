@@ -35,14 +35,7 @@ import { createKoseKurv } from './kosekurv.js';
 import { createRaiduriKurv } from './raidurikurv.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
-
-// a unit box's corners and normals (for slopeBar's boxes) and the corners it moves
-let UNITBOX = null;
-const unitBox = () => {
-  if (!UNITBOX) { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); UNITBOX = [g.attributes.position.array, g.attributes.normal.array]; g.dispose(); }
-  return UNITBOX;
-};
-const SLOPE = new Float32Array(108);
+import { lapTape } from './laptape.js';
 
 const P = LAP.pts, N = P.length;
 // metres along the lap at each point, and the way it runs there
@@ -417,7 +410,8 @@ const SEAL = [0.66, 0.66, 0.69];
 const TYRE = [0.64, 0.64, 0.66];
 const CHUNK = 96;                            // lap points a mesh covers (about 200 m)
 
-export function createPirita(scene, world, { shadows = true } = {}) {
+export function createPirita(scene, world, { shadows = true, wood = null } = {}) {
+  const tapes = [];                          // the spectators' tape, a stretch at a time (laptape.js)
   const L = lay(world.vectors);
   const group = still(new THREE.Group());
   scene.add(group);
@@ -430,7 +424,7 @@ export function createPirita(scene, world, { shadows = true } = {}) {
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
   const kose = createKoseKurv(scene, world, { shadows });
   // the way out of the left bend before Raiduri tee: a kerb along the grass strip, tyres across the drive (raidurikurv.js)
-  const raiduri = createRaiduriKurv(scene, world);
+  const raiduri = createRaiduriKurv(scene, world, { wood });
   const chunks = [];
   for (let c = 0; c * CHUNK < N; c++) chunks.push({ c, i0: c * CHUNK, i1: Math.min(N, (c + 1) * CHUNK), built: false, mesh: null });
 
@@ -539,24 +533,16 @@ export function createPirita(scene, world, { shadows = true } = {}) {
   // through the woods and past the Kloostrimetsa houses (the 2005 onboard lap; where each run begins and ends is guessed)
   for (let c = 0; c * CHUNK < N; c++) {
     const i0 = c * CHUNK, i1 = Math.min(N, (c + 1) * CHUNK), z = zoneAt((i0 + i1) >> 1);
-    if (z && (z.woods || z.id === 'kloosU')) parts.push({ i: Math.min(N - 1, (i0 + i1) >> 1), built: false, make: (A) => tape(A, i0, i1) });
+    if (z && (z.woods || z.id === 'kloosU')) parts.push({ i: Math.min(N - 1, (i0 + i1) >> 1), built: false, make: (A, sub) => tape(sub, i0, i1) });
   }
-  function tape(A, i0, i1) {
-    const R = rng(7000 + i0);
+  // (each stretch its own breakable tape: laptape.js, the Majoraadi stage's tape in yellow on these stakes; Martin
+  // 29 Nov 2026. A span runs from stake top to stake top, up and down a slope in one line.)
+  function tape(sub, i0, i1) {
+    const R = rng(7000 + i0), lines = [];
     for (const side of [1, -1]) {
       let run = [];
       const flush = () => {
-        if (run.length > 2) {
-          let gl = 0;
-          for (let k = 0; k < run.length; k++) {
-            const [x, z] = run[k], g = A.h(x, z);
-            A.p.box(0.05, 1.1, 0.05, 0x5a4a3a, x, g + 0.55, z);
-            // (from stake to stake at the same height on each: up and down a slope in one line, not in level steps;
-            // Martin 29 Nov 2026, Lükati tee)
-            if (k) slopeBar(A.p, run[k - 1], gl + 0.895, run[k], g + 0.895, 0.012, 0.07, 0xf2d23c);
-            gl = g;
-          }
-        }
+        if (run.length > 2) lines.push(run);
         run = [];
       };
       // runs of 40 to 160 m with gaps of 15 to 60 m, stakes every 5.5 to 7 m
@@ -571,18 +557,9 @@ export function createPirita(scene, world, { shadows = true } = {}) {
       }
       flush();
     }
-  }
-  // a thin box from map point a to b whose middle line runs from height ya to yb, `hh` tall and `t` thick: a level
-  // box's corners moved up or down along its length (its sides stay upright)
-  function slopeBar(p, a, ya, b, yb, t, hh, hex) {
-    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-    if (len < 1e-3) return;
-    const u = unitBox(), pos = SLOPE;
-    for (let k = 0; k < 108; k += 3) {
-      const ux = u[0][k];
-      pos[k] = ux * len; pos[k + 1] = u[0][k + 1] * hh + ya + (ux + 0.5) * (yb - ya); pos[k + 2] = u[0][k + 2] * t;
-    }
-    p.put(pos, u[1], null, 36, 1, 1, 1, hex, (a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(-dz, dx));
+    const t = lapTape(world, sub, wood);
+    t.build(lines);
+    tapes.push(t);
   }
   // a W-beam rail in black and white blocks on white posts (the old style of the race years)
   function stripedRail(A, pts) {
@@ -636,6 +613,7 @@ export function createPirita(scene, world, { shadows = true } = {}) {
     update(car) {
       if (!car) return;
       kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car);
+      for (const t of tapes) t.update(car);
       for (const ch of chunks) {
         const m = P[Math.min(N - 1, (ch.i0 + ch.i1) >> 1)], d = Math.hypot(m[0] - car.x, m[1] - car.z);
         if (!ch.built && d < 360) { ch.built = true; jobs.add(function* piritaMarks() { yield* buildChunk(ch); }, 'pirita marks'); }

@@ -1,5 +1,6 @@
 // Tallinn's named spots on the big map (src/world/tln/spots.js, src/bigmap.js): a mouse over a marker shows its card
-// with the picture, a click puts the car there; a finger's first tap shows the card with DRIVE HERE, the button goes,
+// with the picture and stays while the mouse moves onto it, a click (on the marker or the card) puts the car there; a
+// finger's first tap shows the card with DRIVE HERE, a tap on the card goes,
 // and a tap beside an open card only shuts it; Tartu's map has none.
 //   node tools/map-spots-test.mjs [picture dir]       (vite dev server on :5173)
 import { createRequire } from 'module';
@@ -46,8 +47,8 @@ let s = await state(p);
 ok(s.card && !s.tap && s.title === tv.name && s.img > 0, `hover shows the card with its picture (${s.title}, ${s.img} px)`);
 await p.screenshot({ path: `${dir}/spots-hover.png` });
 await p.mouse.move(mx + 120, my + 80, { steps: 3 });
-await p.waitForTimeout(300);
-ok(!(await state(p)).card, 'mouse away: card gone');
+await p.waitForTimeout(700);
+ok(!(await state(p)).card, 'mouse away: card gone (after its 0.3 s grace)');
 await p.mouse.move(mx, my, { steps: 3 });
 await p.mouse.click(mx, my);
 await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
@@ -56,6 +57,24 @@ s = await state(p);
 ok(Math.hypot(s.x - tv.x, s.z - tv.z) < 3, `click: the car is at the TV tower spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
 await p.waitForTimeout(6000);
 await p.screenshot({ path: `${dir}/spots-arrived.png` });
+// the card stays while the mouse crosses onto it, and a click on it drives there
+const ln = spots.find((t) => t.id === 'lennusadam');
+await p.evaluate(() => __game.openMap());
+await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [ln.x, ln.z]);
+await p.waitForTimeout(300);
+await p.mouse.move(mx + 60, my + 60);
+await p.mouse.move(mx, my, { steps: 4 });
+await p.waitForTimeout(800);
+const cb = await p.$eval('.mapspot', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+await p.mouse.move(cb[0], cb[1], { steps: 8 });
+await p.waitForTimeout(800);
+s = await state(p);
+ok(s.card && s.title === ln.name, 'mouse moved onto the card: it stays');
+await p.mouse.click(cb[0], cb[1]);
+await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
+await p.waitForTimeout(500);
+s = await state(p);
+ok(Math.hypot(s.x - ln.x, s.z - ln.z) < 3, `click on the card: the car is at Lennusadam (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
 await p.close();
 
 // Tallinn, a phone held sideways
@@ -78,11 +97,11 @@ s = await state(p);
 ok(s.map && !s.card && Math.hypot(s.x - before.x, s.z - before.z) < 1, 'phone: a tap beside it shuts the card and drops nothing');
 await p.touchscreen.tap(tx, ty);
 await p.waitForTimeout(500);
-const bt = await p.$eval('.mapspot button', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+const bt = await p.$eval('.mapspot img', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
 await p.touchscreen.tap(bt[0], bt[1]);
 await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
 await p.waitForTimeout(500);
 s = await state(p);
-ok(Math.hypot(s.x - old.x, s.z - old.z) < 3, `phone: DRIVE HERE puts the car at the Old Town spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
+ok(Math.hypot(s.x - old.x, s.z - old.z) < 3, `phone: a tap on the card's picture puts the car at the Old Town spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
 await p.close();
 await b.close();

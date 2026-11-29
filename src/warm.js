@@ -105,16 +105,20 @@ function materialsOf(root) {
   return mats;
 }
 // first use of the programs of these materials (or of everything under an object): a promise for when done
-const firsts = [];               // [program, group] waiting for their first use; group: { n, done }
-function firstUse(what) {
+// pace: a program a frame in the garage too, where the rest is done in one go (a new shadow setting's 80 programs
+// were otherwise one stop of seconds there, with the buttons dead meanwhile: src/quality.js setShadows)
+const firsts = [];               // [program, group] waiting for their first use; group: { n, done, pace }
+let paced = 0;                   // groups waiting that asked for that pace
+function firstUse(what, pace = false) {
   if (!renderer) return Promise.resolve();
   const mats = what && what.isObject3D ? materialsOf(what) : what;
   const list = programsOf(mats || []);
   if (!list.length) return Promise.resolve();
   return new Promise((done) => {
-    const g = { n: list.length, done };
+    const g = { n: list.length, done, pace };
+    if (pace) paced++;
     for (const p of list) firsts.push([p, g]);
-    if (!jobs.live || off) useFirsts(Infinity);
+    if ((!jobs.live && !paced) || off) useFirsts(Infinity);
   });
 }
 // first uses until `budget` ms have gone (at least one: each a frame of its own on a phone that waits for it)
@@ -128,7 +132,7 @@ function useFirsts(budget) {
       try { p.getUniforms(); p.getAttributes(); } catch (err) { console.warn(err); }
       if (now() - s0 > 20) jobs.note(`shader ${p.name || String(p.cacheKey).split(',')[0]} first use`, Math.round(now() - s0));
     }
-    if (--g.n === 0) g.done();
+    if (--g.n === 0) { if (g.pace) paced--; g.done(); }
     if (now() - t0 >= budget) break;
   }
 }
@@ -161,7 +165,7 @@ export const warm = {
   onCard(t) { return !!renderer && renderer.properties.get(t).__webglTexture !== undefined; },
   // everything into the picture at once (nobody is watching the road: the menu, a jump across the map)
   flush() {
-    useFirsts(Infinity);
+    if (!paced) useFirsts(Infinity);
     if (!held.size) return;
     for (const o of [...held.keys()]) show(o);
     fresh.length = 0; stage = null;
@@ -172,8 +176,8 @@ export const warm = {
   // clock, with the street empty meanwhile.
   tick(k = 1) {
     if (off) return;
-    if (!jobs.live) { useFirsts(Infinity); this.flush(); return; }
     k = Math.max(1, Math.min(32, k));
+    if (!jobs.live) { if (paced) useFirsts(2 * k); this.flush(); return; }
     if (firsts.length) { useFirsts(2 * k); if (firsts.length) return; }
     if (!stage) {
       if (!fresh.length) return;

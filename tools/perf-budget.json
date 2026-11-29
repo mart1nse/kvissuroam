@@ -15,6 +15,8 @@
   "newCars": {"framesOver3MB": 1},
   "_shaders": "Shaders built the iPhone way (tools/crowd-hitch.cjs slowLink, menu), added 24 Nov 2026 after /stats showed most phone freezes of 1 s or more drawing new shaders. Before the fix 9 programs first used inside drawing after DRIVE, 4 in one frame; after it 2, 1 in a frame (a parked car and a remote car's scanned body coming later, run to run they vary). The limits leave room for that spread and catch a new place or car that draws its shaders in the frame again.",
   "shaders": {"inDrawing": 5, "mostInOneFrame": 2},
+  "_firstMinutes": "A new phone's first minutes on AUTO (tools/phone-first-minutes.cjs), added 29 Nov 2026 after a friend's iPhone 15 Pro Max read 34 hitches in its first 65 s of driving. Before the fix: the rung with shadows climbed to while driving (1 or 2 switches), 29 shader programs first used inside a drawing (99 new ones in the run), 2.2 megapixels of pictures inside one drawing (8.1 in all), another player's scanned body sent as a 4.2 megapixel picture. After it: 0, 4 (15), 0.02 to 0.2 (0.1 to 0.3), 1.05. The limits leave room for a parked or another player's car that comes later (as in the part before) and for one small picture; a picture over 1.1 megapixels on a phone has missed its small copy.",
+  "firstMinutes": {"shadowSwitchesDriving": 0, "programsInDrawing": 8, "mostMPInOneDrawing": 0.6, "biggestMP": 1.1},
   "drive": {
     "desktop": {"busyOver100ms": 2, "busyLongestMs": 150, "busyS": 1.2, "gapsOver100ms": 3, "jsP95Ms": 12},
     "phone": {"busyOver100ms": 2, "busyLongestMs": 150, "busyS": 1.2, "gapsOver100ms": 3, "jsP95Ms": 10},

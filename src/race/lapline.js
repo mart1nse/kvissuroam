@@ -20,6 +20,8 @@ import { multiplyMaterial } from '../world/tln/multiply.js';
 const TURN_M = 8;                    // (as tools/race/lap-line-bake.py TURN_M)
 const STRETCH = 200;                 // metres of the lap a mesh covers
 const NEAR = 340, FAR = 520;         // built when the car is this near a stretch's middle; shown within FAR
+// worn grass where the line runs over it (a cut corner): the turf pressed and rubbed through to soil, a factor on the ground
+const SOIL = [0.8, 0.72, 0.6], SOIL_W = 0.7;
 const DROP = 900;                    // let go beyond this (built again when the car comes back: it holds little either way)
 // (the arrays are let go once on the graphics card: nothing reads them back, src/world/parked.js does the same)
 function letArrayGo() { this.array = null; }
@@ -29,10 +31,12 @@ const VERT = /* glsl */ `
 #include <common>
 #include <fog_pars_vertex>
 attribute float w;
+attribute float s;
 varying float vW;
+varying float vS;
 varying vec2 vP;
 void main() {
-  vW = w; vP = position.xz;
+  vW = w; vS = s; vP = position.xz;
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   #include <fog_vertex>
   // (drawn where it lies but depth-tested a little nearer, as the road's other marks are)
@@ -43,8 +47,10 @@ const FRAG = /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
 varying float vW;
+varying float vS;
 varying vec2 vP;
 uniform vec3 rubberLog;
+uniform vec3 soilLog;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -53,7 +59,7 @@ float vn(vec2 p) {
 void main() {
   // rubber does not lie evenly: blotchy over metres, grainy close by
   float g = 0.7 + 0.45 * vn(vP * 0.55) + 0.25 * (vn(vP * 3.7) - 0.5);
-  vec3 f = exp(clamp(pow(vW, 1.4) * g, 0.0, 1.3) * rubberLog);
+  vec3 f = exp(clamp(pow(vW, 1.4) * g, 0.0, 1.3) * mix(rubberLog, soilLog, vS));     // (rubber on hard ground, worn soil on grass)
   #ifdef USE_FOG
     f = mix(f, vec3(1.0), smoothstep(fogNear, fogFar, vFogDepth));
   #endif
@@ -62,17 +68,19 @@ void main() {
 }`;
 const bandMats = new Map();
 const bandMaterial = (rubber) => bandMats.get(rubber.join()) || bandMats.set(rubber.join(), new THREE.ShaderMaterial({
-  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
+  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
   fog: true, transparent: true, depthWrite: false, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
 })).get(rubber.join());
 
 // lap: the lap's points ({ pts }); url: the baked JSON; y(x, z, i): the road's top at (x, z) near lap point i;
-// onRoad(x, z, margin): on a carriageway; rubber: the road's colour where the wear is whole, tyre: where a mark is
+// onRoad(x, z, margin): on a carriageway, or share(x, z): how much of the wear the ground there takes, 0..1 (in its
+// place: hard ground wherever it is, Toomemägi); soil(x, z): how much is grass, gravel or dirt, worn to soil there
+// rather than rubbered (Toomemägi); rubber: the road's colour where the wear is whole, tyre: where a mark is
 // (both multiply it); label: the work queue's name for it; ready(x, z): the ground there is in (a stretch waits for
 // its ends and middle, so it lies on the road's own heights)
-export function createLapLine(group, { lap, url, y, onRoad, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], label = 'lap line', ready = null }) {
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], label = 'lap line', ready = null }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -109,7 +117,7 @@ export function createLapLine(group, { lap, url, y, onRoad, rubber = [0.68, 0.68
   }
 
   // a road's softened edge: 1 well on it, 0 off it
-  const roadShare = (x, z) => (onRoad(x, z, -0.7) ? 0.4 : 0) + (onRoad(x, z, -0.35) ? 0.3 : 0) + (onRoad(x, z, 0) ? 0.3 : 0);
+  const roadShare = share || ((x, z) => (onRoad(x, z, -0.7) ? 0.4 : 0) + (onRoad(x, z, -0.35) ? 0.3 : 0) + (onRoad(x, z, 0) ? 0.3 : 0));
 
   function* buildBand(st) {
     const { rows, cols, os, od, e } = data;
@@ -118,7 +126,7 @@ export function createLapLine(group, { lap, url, y, onRoad, rubber = [0.68, 0.68
     // (the last stretch reaches round to the first row, so the band closes over the line)
     const row = (r) => ((r % rows) + rows) % rows;
     const vid = new Int32Array((nr + 1) * cols).fill(-1);
-    const pos = [], wa = [], idx = [];
+    const pos = [], wa = [], sa = [], idx = [];
     let n = 0;
     const vert = (q, c) => {
       const k = q * cols + c;
@@ -126,7 +134,9 @@ export function createLapLine(group, { lap, url, y, onRoad, rubber = [0.68, 0.68
       const s = (r0 + q) * os, d = -e + c * od, [cx, cz, i] = centre(s), [tx, tz] = frame(s);
       const x = cx - tz * d, z = cz + tx * d;
       pos.push(x, y(x, z, i) + 0.025, z);
-      wa.push((band[row(r0 + q) * cols + c] / 255) * roadShare(x, z));
+      const hs = roadShare(x, z), ss = soil ? soil(x, z) : 0;
+      wa.push((band[row(r0 + q) * cols + c] / 255) * Math.min(1, hs + SOIL_W * ss));
+      sa.push(hs + ss > 0 ? ss / (hs + ss) : 0);
       return (vid[k] = n++);
     };
     for (let q = 0; q < nr; q++) {
@@ -136,18 +146,19 @@ export function createLapLine(group, { lap, url, y, onRoad, rubber = [0.68, 0.68
         const v0 = vert(q, c), v1 = vert(q, c + 1), v2 = vert(q + 1, c), v3 = vert(q + 1, c + 1);
         idx.push(v0, v2, v1, v1, v2, v3);
       }
-      if ((q & 1) && jobs.late()) yield;
+      if (jobs.late()) yield;
     }
     if (!idx.length) return null;
     yield;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('w', new THREE.Float32BufferAttribute(wa, 1));
+    geo.setAttribute('s', new THREE.Float32BufferAttribute(sa, 1));
     geo.setIndex(idx);
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber));
     mesh.userData.w = [wa.reduce((x, y) => x + y, 0), wa.length, Math.max(...wa)];       // (for info())
-    mesh.renderOrder = 1;
+    mesh.renderOrder = 1.5;                // (after the road's see-through paint, order 1: rubber darkens paint too; before the kerb glow, 2)
     mesh.matrixAutoUpdate = false;
     return mesh;
   }
@@ -188,7 +199,7 @@ export function createLapLine(group, { lap, url, y, onRoad, rubber = [0.68, 0.68
     geo.setIndex(idx);
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(onCard(geo), multiplyMaterial());
-    mesh.renderOrder = 2;
+    mesh.renderOrder = 1.6;
     mesh.matrixAutoUpdate = false;
     return mesh;
   }

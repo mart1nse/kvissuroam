@@ -65,7 +65,8 @@ function world(n, cars = []) {
   // everyone votes; the race is on, the clock at the start of the grid time
   w.begin = () => { for (let i = 0; i < n; i++) w.msg(i, { t: i < 2 ? 'rv' : 'rj', on: 1 }); assert.equal(w.desk.s.phase, 'on'); clock = w.desk.s.tGrid; };
   // (a position as a page sends it: the place, and in slot 21 the sender's own stamp of it)
-  w.pose = (i, p, st = clock % 60000) => { const a = new Array(22).fill(0); a[0] = p[0]; a[1] = p[1]; a[2] = p[2] || 0; a[21] = st; w.desk.seen(`p${i}`, a, clock); };
+  // (and in slot 22, when given, the time the page's game has lost to long frames so far)
+  w.pose = (i, p, st = clock % 60000, lost = null) => { const a = new Array(lost == null ? 22 : 23).fill(0); a[0] = p[0]; a[1] = p[1]; a[2] = p[2] || 0; a[21] = st; if (lost != null) a[22] = lost % 60000; w.desk.seen(`p${i}`, a, clock); };
   return w;
 }
 // Runs a race: plans[i] = { path, launch, fin, from (index of path sent first, default 0), cut(k, t): false to not
@@ -295,5 +296,47 @@ const F40 = drives.f40;
   const d = sent(tuned), j = judgeDrive(d.xs, d.zs, d.ys, limitNow.get('audi200'), { hop: d.hop });
   assert.equal(j.why, 'pull', `the tuned Audi from a busy page: ${JSON.stringify(j)}`);
   console.log(`stamps wandering 8 ms, s over: ${read.join(', ')}; the tuned Audi ${j.pull} (pull)`);
+}
+// 15) a page that stalls now and then (29 Nov 2026: ElvaJonn's third place in a RAV4 not counted, about 8 in 100 race
+// finishes refused for the car, mostly weak cars in big races). A frame over 50 ms moves the car on by 50 ms only
+// (src/main.js), while the stamp runs on by the whole frame: read by the stamps the car slows and then seems to gain its
+// speed back. Every honest drive from a page with one frame in fifty taking 60 to 200 ms, raced from the grid, finishes
+// when the page sends its lost time (p[22]); without it (a page from before) the weak cars were refused. The tuned Audi
+// is still refused from such a page.
+{
+  let seed = 3;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const raceStalling = (name, pts, sendLost) => {
+    const w = world(1, [name]), d = raceDrive(pts);
+    w.begin();
+    const go = w.desk.s.tGreen;
+    for (; clock < go; clock += 100) w.pose(0, d.grid);
+    const at = (t) => { const P = d.path, k = Math.min(P.length - 2, Math.floor(t / 100)), u = Math.min(1, t / 100 - k); return [P[k][0] + (P[k + 1][0] - P[k][0]) * u, P[k][1] + (P[k + 1][1] - P[k][1]) * u, P[k][2] + (P[k + 1][2] - P[k][2]) * u]; };
+    let real = 0, game = 0, send = 0, claimed = false, alarm = 0;
+    const end = (d.path.length - 1) * 100;
+    while (game < end) {
+      const raw = rnd() < 0.02 ? 60 + 140 * rnd() : 1000 / 60, dt = Math.min(raw, 50);
+      real += raw; game += dt; send -= dt;
+      clock = go + Math.round(real);
+      if (send <= 0) { send = 100; w.pose(0, at(game), clock % 60000, sendLost ? Math.round(real - game) : null); }
+      if (!claimed && game >= d.fin * 100) { claimed = true; w.msg(0, { t: 'rf', ms: Math.round(game) - 30 }); }
+      if (clock - alarm > 2000) { alarm = clock; w.desk.alarm(); }
+    }
+    const dr = driven(w.desk.fol.get('p0')), j = judgeDrive(dr.xs, dr.zs, dr.ys, limitNow.get(name), { hop: dr.hop });
+    return { r: w.racer(0), j, refused: w.refused };
+  };
+  const read = [], before = [];
+  for (const [name, pts] of Object.entries(drives)) {
+    const { r, j, refused } = raceStalling(name, pts, true);
+    read.push(`${name} ${Math.max(j.pull, j.grip, j.stop, j.top)}`);
+    assert.equal(r.out, null, `${name} from a stalling page: ${JSON.stringify(refused)} ${JSON.stringify(j)}`);
+    assert.ok(Math.max(j.pull, j.grip, j.stop, j.top) <= 1, `${name} from a stalling page reads ${JSON.stringify(j)}`);
+    const old = raceStalling(name, pts, false).j;
+    before.push(`${name} ${Math.max(old.pull, old.grip, old.stop, old.top)}`);
+  }
+  const t = raceStalling('audi200', tuned, true);
+  assert.match(t.refused[0]?.[1] || '', /^car: pull/, `the tuned Audi from a stalling page: ${JSON.stringify(t.j)}`);
+  assert.equal(t.j.why, 'pull');
+  console.log(`a page stalling in one frame of 50, s over: ${read.join(', ')} (without its lost time: ${before.join(', ')}); the tuned Audi ${t.j.pull} (pull)`);
 }
 console.log(`ok: ${Object.keys(drives).length} honest drives followed to the finish; made-up, shaved, cut, hopped, early and tuned ones refused`);

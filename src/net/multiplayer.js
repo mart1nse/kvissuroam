@@ -335,7 +335,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0 }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -1309,7 +1309,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // (a spectator follows our car: full rate for them, wherever the others are)
       sendTimer = 1 / (nearest < CLOSE || racing(myId) || watchedNow() ? SEND_HZ : nearest < LONELY ? SEND_HZ_MID : SEND_HZ_FAR);
       const p = poseNow(car, sendPose, hotlap(), fresh());
-      const out = new Array(STAMP + 1);
+      const out = new Array(STAMP + 2);
       for (let k = 0; k < STAMP; k++) out[k] = Math.round(p[k] * POSE_SC[k]) / POSE_SC[k];
       // when this position was taken, by our own clock (ms within the minute; see addPose): the frame's own moment,
       // the one the physics step was worked out for, not now. Now is later in the frame by however long the work in
@@ -1317,6 +1317,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // up and slowing down, worker/follow.js evenStamps; and the others' screens placed the car by it too)
       const ft = document.timeline?.currentTime;
       out[STAMP] = Math.round(Number.isFinite(ft) ? performance.timeOrigin + ft : Date.now()) % 60000;
+      // and how much of that the game has lost to frames over 50 ms, which move the car on by 50 ms only: for the
+      // server's race check, which reads the car's speed by the stamps (29 Nov 2026, worker/follow.js lostOut). The
+      // server keeps it to itself; the others get the position without it.
+      out[STAMP + 1] = Math.round(lost()) % 60000;
       send({ t: 's', p: out });
     }
     // (on a lap with no connection, the server full or the line down for a moment: where the car is goes to the

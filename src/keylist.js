@@ -49,6 +49,6 @@ export function keyListHtml(o) {
     ['← →', 'the next group of cars'], ['↑ ↓', 'the next car in the group'], ['Enter Space', 'DRIVE'],
     ['L', 'lap times'], ['G Esc', 'back to the car'],
   ]]);
-  groups.push(['WATCHING A PLAYER', [['← →', 'the next player'], ['Esc', 'back to your car']]]);
+  groups.push(['WATCHING A PLAYER', [['← →', 'the next player'], ['Esc', 'back to your car'], ['J', 'your car, stopped, just behind theirs']]]);
   return `<div class="keylist">${groups.map(([name, rows, note]) => `<h5>${name}</h5><dl>${rows.map(([keys, what]) => `<dt>${k(keys)}</dt><dd>${what}</dd>`).join('')}</dl>${note ? `<p>${note}</p>` : ''}`).join('')}</div>`;
 }

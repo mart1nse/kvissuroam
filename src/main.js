@@ -1182,9 +1182,11 @@ async function boot() {
       }
       shrinker?.jump(scene, o.pose[0], o.pose[1]);
     },
+    onJump: (p, o) => jumpBehind(p, o),
     onStop: () => {
       watchSpec = null;
       hud.setCar(car.spec); hud.setTyres(tyres);
+      if (watchJump) return;                     // (JUMP TO PLAYER: place() puts the camera and the pictures there itself)
       camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
       shrinker?.jump(scene, car.x, car.z);
       if (!world.ready(car.x, car.z)) getReady();
@@ -1869,6 +1871,41 @@ async function watchReplay(track, carOf) {
     if (!watch.active) mp.stopReplay();
   };
   go();
+}
+
+// JUMP TO PLAYER while watching someone (Martin 29 Nov 2026: "jump to the player which will take you then in a standstill
+// behind where the player just was"): your car, stopped, a car's length and a gap behind the watched car, facing their
+// way, on the same level as them (a bridge's deck, a roof); else the nearest dry street round them. No way into a race:
+// watching is refused in your own race, your lap or stage run ended when the watching began, and the jump is a
+// teleport to the stage as any other (stage.teleported). Those on a timed lap or in a race pass through other cars, so
+// a car dropped behind them cannot spoil their run (hotlap ghosting).
+let watchJump = false;
+function jumpBehind(p, o) {
+  if (mode !== 'drive' || dropping || respawning) return;
+  if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
+  const fx = Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+  const gap = (p.halfLen || 2.2) + (car.halfLen || 2.2) + 3.5;
+  let pose = null;
+  for (const d of [gap, gap + 4, gap + 9, gap + 16]) {
+    const q = { x: p.x - fx * d, z: p.z - fz * d, yaw: p.yaw, y: p.y };
+    if (!insideBoundary(q.x, q.z)) continue;
+    const y = roofLevel(world, q) ?? dryLevel(world, q);
+    // (the level they drive on, not the ground under a bridge they are on; a slope rises or falls that far)
+    if (y === null || Math.abs(y - p.y) > 1.5 + d * 0.15) continue;
+    pose = { ...q, y };
+    break;
+  }
+  if (!pose) {
+    pose = searchDry(world, p.x, p.z, bigmap.nearestRoad, { from: 0, to: 150 });
+    if (pose && Math.cos(pose.yaw - p.yaw) < 0) pose.yaw += Math.PI;     // (along their way, not against it)
+  }
+  if (!pose) { hud.toast('NO ROOM FOR THE CAR THERE', 1800); return; }
+  stage?.teleported();
+  stats.count('watchjump');
+  history.length = 0;
+  watchJump = true;
+  try { place(pose); } finally { watchJump = false; }
+  hud.toast(`BEHIND ${o.name.toUpperCase()}`, 2000);
 }
 
 let placedAt = -1e9;               // when the car was last put somewhere (ms)

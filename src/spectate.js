@@ -20,7 +20,7 @@ const END_S = 2.5;                 // a replay's car waits this long past the fi
 const JUMP = 60;                   // m between two frames: they were put somewhere else (map, R, H), the camera cuts
 const SCRUB_REST = 0.4;            // s the pointer rests on one spot of a replay's slider before the map comes in there
 
-export function createSpectate({ mp, world, toast, canStart, busy, onStart, onStop, racing = () => false }) {
+export function createSpectate({ mp, world, toast, canStart, busy, onStart, onStop, onJump = null, racing = () => false }) {
   let id = null, shown = false, lostAt = 0, uiTimer = 0, uiKey = '', snap = false;
   // a lap record replay's slider while it is held: { id: the pointer, x0, w: the bar on the page, x: where the pointer
   // is, still: since when it has stood there (ms) }; heldT the moment the camera was last cut to; held: the map stays
@@ -39,12 +39,16 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     + `<button class="ku" data-act="watch-ku" title="Thumbs up">${THUMB}</button></div>`
     // a lap record replay's slider (Martin, 2026-11-26): see scrubbing below
     + '<div class="scrub hidden"><span class="now"></span><div class="rail" title="Hold and slide to any moment of the lap"><i class="fill"></i><span class="run"><i class="knob"></i></span></div><span class="end"></span></div>'
-    + '<button class="back" data-act="watch-back" title="Back to your own car (Esc)">BACK TO MY CAR <kbd>ESC</kbd></button>'
+    + '<div class="acts"><button class="back" data-act="watch-back" title="Back to your own car (Esc)">BACK TO MY CAR <kbd>ESC</kbd></button>'
+    // (Martin 29 Nov: your own car, stopped, just behind where the watched car is, facing their way; watching ends)
+    + '<button class="jump" data-act="watch-jump" title="Your car to a standstill just behind theirs (J)">JUMP TO PLAYER <kbd>J</kbd></button></div>'
     + '<div class="hint"><kbd>←</kbd><kbd>→</kbd> OTHER PLAYERS</div>';
   document.querySelector('#hud').appendChild(el);
   const elDot = el.querySelector('.who i'), elName = el.querySelector('.who b'), elCar = el.querySelector('.who .car'), elDev = el.querySelector('.who .dev'), elSt = el.querySelector('.who .st');
   const elHint = el.querySelector('.hint');
   el.querySelector('.back').addEventListener('click', (e) => { e.stopPropagation(); stop(); });
+  const elJump = el.querySelector('.jump');
+  elJump.addEventListener('click', (e) => { e.stopPropagation(); elJump.blur(); jump(); });
   const elKu = el.querySelector('.ku');
   elKu.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -145,6 +149,16 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     onStop();
   }
 
+  // your own car to where the watched car is, a little behind it (main.js finds the spot and puts it there, which
+  // ends the watching): only a player driving on the map now, once the camera is on them, never a record's replay
+  const canJump = () => { const o = id && mp.remote(id); return !!(onJump && o && !o.rp && shown && live(id)); };
+  function jump() {
+    if (!id) return;
+    const o = mp.remote(id);
+    if (!canJump()) { if (o && !o.rp && shown) toast(`${o.name.toUpperCase()} IS NOT ON THE MAP NOW`, 1800); return; }
+    onJump({ x: view.x, y: view.y, z: view.z, yaw: view.yaw, halfLen: view.halfLen }, o);
+  }
+
   // the next or previous player (your own car is one of the stops on the way round)
   function step(dir) {
     const list = order();
@@ -164,6 +178,7 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
   addEventListener('keydown', (e) => {
     if (!id || busy()) return;
     if (e.code === 'Escape') stop();
+    else if (e.code === 'KeyJ') { if (!e.repeat) jump(); }
     else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (!e.repeat) step(e.code === 'ArrowRight' ? 1 : -1); }
     else return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -243,7 +258,8 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     // what drives the car: a record's lap by the board (multiplayer.js loadReplay), a player by their car's flags
     // (nothing from a page from before that was sent, or while nothing is heard of them)
     const dev = o.rp ? o.rp.inp : p && o.live ? inpOfPose(p) : null;
-    const key = `${o.name}|${o.colour}|${o.car}|${st}|${order().length}|${kuWait}|${mp.stealth}|${!!o.rp}|${dev || ''}`;
+    const jumpable = canJump();
+    const key = `${o.name}|${o.colour}|${o.car}|${st}|${order().length}|${kuWait}|${mp.stealth}|${!!o.rp}|${dev || ''}|${jumpable}`;
     if (key === uiKey) return;
     uiKey = key;
     elScrub.classList.toggle('hidden', !o.rp);
@@ -258,13 +274,15 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     elHint.classList.toggle('hidden', order().length < 2 || !!o.rp);
     elKu.classList.toggle('wait', kuWait);
     elKu.classList.toggle('hidden', !!mp.stealth || !!o.rp);
+    elJump.classList.toggle('hidden', !onJump || !!o.rp);
+    elJump.classList.toggle('off', !jumpable);
   }
   // (a moment of a replay, to the tenth: 1:07.4)
   const clock = (t) => { const d = Math.floor(t * 10); return `${Math.floor(d / 600)}:${String(Math.floor((d % 600) / 10)).padStart(2, '0')}.${d % 10}`; };
   const fmt = (ms) => `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(3).padStart(6, '0')}`;
 
   return {
-    start, stop, step, frame,
+    start, stop, step, frame, jump,
     get id() { return id; },
     get active() { return !!id; },
     // the camera and the HUD follow this car once the ground under it is in (else our own)

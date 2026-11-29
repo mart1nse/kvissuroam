@@ -331,6 +331,7 @@ const cells = (g, fn) => { for (let v = 0; v < 4; v++) fn(g, (v % 2) * 256, (v >
 // Collects triangles in metres for a reference tree, then squeezes them into the unit tree.
 function builder(refH, refC) {
   const pos = [], nor = [], uv = [], col = [], sway = [], idx = [];
+  let stem = null;                    // the first limb is the stem: kept (unit tree) for what is fitted round it
   const v = (x, y, z, nx, ny, nz, u, w, c, s) => {
     pos.push(x / refC, y / refH, z / refC); nor.push(nx, ny, nz); uv.push(u / AW, w / AH); col.push(c, c, c); sway.push(s);
     return pos.length / 3 - 1;
@@ -339,6 +340,7 @@ function builder(refH, refC) {
     v, idx,
     // a tapering limb along a list of points [x, y, z, radius]; bark from the atlas column at u0
     limb(pts, sides, u0, uw, vPerM, shade, swayFn, lift = 0) {
+      if (!stem) stem = pts.map((p) => [p[0] / refC, p[1] / refH, p[2] / refC, p[3] / refC]);
       let vv = 0;
       const rings = [];
       for (let i = 0; i < pts.length; i++) {
@@ -393,6 +395,8 @@ function builder(refH, refC) {
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       geo.setAttribute('sway', new THREE.Float32BufferAttribute(sway, 1));
       geo.setIndex(idx);
+      // the stem's line [x, y, z, radius] in the unit tree, foot first (tln/treebags.js fits the straw sacks round it)
+      geo.userData.stem = stem;
       return geo;
     },
   };
@@ -820,6 +824,7 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     const picture = snapshot(renderer, near, atlas, sp.halfW, sp.fill);
     species[id] = {
       near: cards ? near : null,
+      stem: near.userData.stem,
       nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, flat: false }),
       far: flatGeometry(sp.halfW),
       // where there are no close trees to take over, the flat one is drawn at every distance

@@ -153,11 +153,17 @@ function groundMaterial(map, detail, overview, mask) {
       // the place in the sector's road textures, worked out per vertex, so that phones with lower
       // precision in the fragment shader do not lose centimetres off a world position in thousands of metres
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWxz = position.xz;\nvSuv = (position.xz - uSec.xy) / max(uSec.z, 1.0);\nvWy = position.y;');
+    // (the top of a span over land comes with its u two tiles over, src/world/decks.js: the photo there shows the
+    // ground under it, tools/bake/under_decks.py, so the top is plain asphalt, laid below)
     const sample = overview
       ? `diffuseColor *= texture2D(map, vec2((vWxz.x - uRect.x) / uRect.z, 1.0 - (vWxz.y - uRect.y) / uRect.w));`
-      : '#include <map_fragment>';
+      : `vec2 gUv = vMapUv;
+        gDeck = step(1.5, gUv.x);
+        gUv.x -= 2.0 * gDeck;
+        diffuseColor *= texture2D(map, gUv);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.43), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -176,7 +182,7 @@ function groundMaterial(map, detail, overview, mask) {
           vec4 rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
           float road = smoothstep(0.4, 0.6, rdS.r);
-          float paved = max(road, smoothstep(0.45, 0.65, mk.r));
+          float paved = max(max(road, smoothstep(0.45, 0.65, mk.r)), gDeck);
           // (further away the texture's smaller copies blur a narrow road into the grass: a lower threshold keeps it whole)
           float lfar = smoothstep(40.0, 160.0, length(vViewPosition));
           float loose = smoothstep(0.44 - 0.2 * lfar, 0.56 - 0.18 * lfar, rd.b) * (1.0 - road);
@@ -234,7 +240,7 @@ function groundMaterial(map, detail, overview, mask) {
           earth = mix(earth, vec3(0.12, 0.08, 0.018) * (0.9 + 0.2 * gGrain), rut * 0.75);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
           // grass: blades and clumps on whatever is left
-          float soft = (1.0 - smoothstep(0.3, 0.5, max(rd.r, mk.r))) * (1.0 - smoothstep(0.38, 0.5, rd.b));
+          float soft = (1.0 - smoothstep(0.3, 0.5, max(rd.r, mk.r))) * (1.0 - smoothstep(0.38, 0.5, rd.b)) * (1.0 - gDeck);
           float blades = texture2D(uDetail, vWxz * vec2(4.3, 1.1)).r * texture2D(uDetail, vWxz.yx * vec2(3.7, 0.9) + 0.37).r;
           float green = smoothstep(0.0, 0.06, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) + 0.03);
           diffuseColor.rgb *= mix(1.0, 0.72 + 1.3 * blades, soft * green * k);

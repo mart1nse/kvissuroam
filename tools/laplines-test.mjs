@@ -1,6 +1,6 @@
 // Fast Toomemägi laps' drives for the painted racing line (src/race/laplines.js; Martin 27 Nov 2026).
 // 1) The server (a Lobby over node:sqlite): a drive is kept only for a lap it has from that ticket, on the board and
-//    at most 5 % slower than its car's best, once a lap; its head must be that lap's; GET /api/lines counts and gives
+//    at most 5 % slower than its car's best (20 % until LINE_WIDE.until, never a Rocket), once a lap; its head must be that lap's; GET /api/lines counts and gives
 //    the rows back; 410 once there are enough.
 // 2) With the dev server (npx vite --port 5198), unless browser=0: a page with ?linelog=1 drives two Toomemägi laps
 //    through the lap's own timer against a made-up server, one fast and one slow: only the fast one's drive is sent,
@@ -36,7 +36,7 @@ const lap = (sid, car, ms, pen = null, hold = null) => sql.exec('INSERT INTO lap
 const sid = (k) => k.toString(16).padStart(16, '0');
 lap(sid(1), 'impreza', 157000);              // the record
 lap(sid(2), 'impreza', 164000);              // 4.5 % slower
-lap(sid(3), 'impreza', 166000);              // 5.7 % slower
+lap(sid(3), 'impreza', 197000);              // 25 % slower
 lap(sid(4), 'impreza', 150000, null, 2);     // taken off the board
 lap(sid(5), 'audi200', 172000, 5);           // its car's record, 5 s of it a crash
 lap(sid(6), 'impreza', 158000, null, null);
@@ -59,7 +59,7 @@ assert.ok(z157.length < 60000);
 assert.deepEqual(await post({ k: await ticket(1), car: 'impreza', ms: 157000, z: z157 }), [200, 'ok'], 'the record');
 assert.deepEqual(await post({ k: await ticket(1), car: 'impreza', ms: 157000, z: z157 }), [200, 'ok'], 'the same again: ok');
 assert.deepEqual(await post({ k: await ticket(2), car: 'impreza', ms: 164000, z: await pack(drive(164000)) }), [200, 'ok'], '4.5 % slower');
-assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 166000, z: await pack(drive(166000)) }), [400, 'not fast enough'], '5.7 % slower');
+assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }), [400, 'not fast enough'], '25 % slower');
 assert.deepEqual(await post({ k: await ticket(4), car: 'impreza', ms: 150000, z: await pack(drive(150000)) }), [400, 'no such lap'], 'off the board');
 assert.deepEqual(await post({ k: await ticket(5), car: 'audi200', ms: 172000, z: await pack(drive(167000)) }), [200, 'ok'], 'penalty seconds: the drive is the clock\'s time');
 assert.deepEqual(await post({ k: await ticket(6), car: 'impreza', ms: 158000, z: await pack(drive(150000)) }), [400, 'invalid'], 'a drive of another length');
@@ -81,14 +81,16 @@ assert.equal((await post({}, 'busy'))[0], 429);
 L.lineN = LINES_MAX;
 assert.deepEqual(await post({ k: await ticket(6), car: 'impreza', ms: 158000, z: await pack(drive(158000)) }), [410, 'enough']);
 L.lineN = null;
-assert.ok(lineWorth(164850, 157000) && !lineWorth(164851, 157000) && !lineWorth(160000, undefined));
+const LATER = Date.parse('2026-12-01T00:00:00Z'), WIDE = Date.parse('2026-11-29T08:00:00Z');
+assert.ok(lineWorth(164850, 157000, 'w201', LATER) && !lineWorth(164851, 157000, 'w201', LATER) && !lineWorth(160000, undefined, 'w201', LATER));
+assert.ok(lineWorth(188400, 157000, 'w201', WIDE) && !lineWorth(188401, 157000, 'w201', WIDE) && !lineWorth(157000, 157000, 'rocket', WIDE) && !lineWorth(157000, 157000, 'rocket', LATER));
 // Tallinn's lobby (Pirita-Kose, Martin 28 Nov: every lap of his test runs): a slow lap too, and one the server did not keep
 L.city = 'tallinn';
-assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 166000, z: await pack(drive(166000)) }), [200, 'ok'], 'Tallinn: 5.7 % slower');
+assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }), [200, 'ok'], 'Tallinn: 25 % slower');
 assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z: await pack(drive(200000)) }), [200, 'ok'], 'Tallinn: a lap not kept');
 assert.deepEqual(await post({ k: await ticket(4), car: 'impreza', ms: 150000, z: await pack(drive(150000)) }), [400, 'no such lap'], 'Tallinn: off the board still not');
 assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z: await pack(drive(190000)) }), [400, 'invalid'], 'Tallinn: a drive of another length');
-assert.deepEqual((await get('?after=0&limit=60')).rows.slice(-2).map((r) => [r.ms, r.lap < 0]), [[166000, false], [200000, true]]);
+assert.deepEqual((await get('?after=0&limit=60')).rows.slice(-2).map((r) => [r.ms, r.lap < 0]), [[197000, false], [200000, true]]);
 L.city = 'tartu';
 console.log('OK: the server side');
 
@@ -121,7 +123,7 @@ if (arg('browser', '1') !== '0') {
   await new Promise((r) => setTimeout(r, 3000));
   // two laps through the lap's own timer: the first at 2:40 (1.9 % over the record), the next at 2:50 (8 % over)
   const out = [];
-  for (const secs of [160, 170]) {
+  for (const secs of [160, 200]) {
     out.push(await pg.evaluate(({ path, secs }) => {
       const rc = __game.race(), up = rc.update, n0 = rc.laps.length; rc.update = () => {};
       const dt = secs / (path.length - 70);

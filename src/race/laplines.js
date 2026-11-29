@@ -14,7 +14,12 @@
 
 export const LINE_TRACK = 'toomemagi';
 export const LINE_SHARE = 1.05;            // a lap at most 5 % slower than its car's record
+// a wider net for a while (Martin 29 Nov 2026: "log for 4 hours all the laps that are within 20% of the record. however
+// exclude all laps from tesla"), for a darker band from more laps; then back to LINE_SHARE
+export const LINE_WIDE = { share: 1.2, until: Date.parse('2026-11-29T11:30:00Z') };
+export const LINE_SKIP = new Set(['rocket']);   // (the Tesla Roadster Rocket: its laps are not the others' line)
 export const LINES_MAX = 4000;             // drives kept at most (35 to 40 KB each: about 150 MB); then the server says 410 and pages stop
 
-// a lap of ms (its board time, penalty seconds in) is worth keeping, its car's record being best (ms), or none
-export const lineWorth = (ms, best) => Number.isFinite(ms) && Number.isFinite(best) && best > 0 && ms <= best * LINE_SHARE;
+// a lap of ms (its board time, penalty seconds in) in car is worth keeping, its car's record being best (ms), or none
+export const lineWorth = (ms, best, car, now = Date.now()) => !LINE_SKIP.has(car) && Number.isFinite(ms) && Number.isFinite(best) && best > 0
+  && ms <= best * (now < LINE_WIDE.until ? LINE_WIDE.share : LINE_SHARE);

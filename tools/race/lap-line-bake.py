@@ -1,25 +1,37 @@
-"""The Pirita-Kose lap's worn line and tyre marks, made from how it is really driven (Martin 28 Nov 2026: "implement the
-ideal trajectory darker part and then some tire tracks that fit in nicely and are not too aggressive. to pirita track").
+"""A lap's worn line and tyre marks, made from how it is really driven: Pirita-Kose (Martin 28 Nov 2026: "implement
+the ideal trajectory darker part and then some tire tracks that fit in nicely and are not too aggressive. to pirita
+track") and Toomemägi (Martin 28 Nov 2026: "the darker ideal trajectory slight darkening ... add also a bit of skid
+marks").
 
-Every finished lap in Tallinn sends its drive (src/race/laplines.js, the lap's replay: 10 samples a second of place,
-heading, speed, each axle's slide and rub), and the Tallinn lobby keeps them (GET /api/lines?city=tallinn).
-`CITY=tallinn node tools/race/lap-lines.mjs fetch` copies them to /mnt/project-files/pirita-lines/runs.ndjson.
+Laps send their drive (src/race/laplines.js, the lap's replay: 10 samples a second of place, heading, speed, each
+axle's slide and rub, the ground): every finished lap in Tallinn, and on Toomemägi a lap within 5 % of its car's
+record. `node tools/race/lap-lines.mjs fetch` (Toomemägi) and `CITY=tallinn node tools/race/lap-lines.mjs fetch`
+(Pirita) copy them to /mnt/project-files/toomemagi-lines/ and pirita-lines/runs.ndjson.
 
-  python3 tools/race/pirita-lines.py bake [dir]       public/data/tln/pirita-line.json (what the game draws)
-  python3 tools/race/pirita-lines.py map [dir] [out]  the worn band laid out straight, to look at
+  python3 tools/race/lap-line-bake.py <pirita|toome> bake [dir]       the JSON the game draws (public/data/...)
+  python3 tools/race/lap-line-bake.py <pirita|toome> map [dir] [out]  the worn band laid out straight, to look at
 
 How the drives are merged. Each drive is drawn again between its samples (along the speeds at both ends, as the
 replays are), every STEP metres, and its four wheel paths are put in the lap's own frame: metres along the lap and
 across it (right of the way it is driven). Each wheel wears the road along its path: ROLL a metre for rolling, more
-under the brakes and where it slides (as hard as the game's own tyre marks are drawn). Summed over the drives, per
-drive that came by, smoothed, that is the wear; the band the game draws is 1 - exp(-k wear / its 97th percentile).
-The marks: every stretch a wheel slid hard enough, a ribbon as wide as its tyre (broader when it went sideways).
+under the brakes and where it slides (as hard as the game's own tyre marks are drawn), only where the car is on
+hard ground. Summed over the drives, per drive that came by, smoothed, that is the wear; the band the game draws is
+1 - exp(-k wear / its 97th percentile). The marks: every stretch a rear wheel slid hard enough, a ribbon as wide as
+its tyre (broader when it went sideways).
 """
 import base64, gzip, json, math, os, sys
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../')
-LAP = json.load(open(ROOT + 'src/race/pirita.json'))
+# per lap: its points, where the bake goes, where the drives are, how strong (Martin wants Toomemägi's "slight")
+# (and the marks: at most MARKS_N, where at least MARK_SHARE of the drives slid)
+TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json', '/mnt/project-files/pirita-lines', 1.6, 0.5, None, 0),
+          'toome': ('src/race/track.json', 'public/data/toome-line.json', '/mnt/project-files/toomemagi-lines', 1.3, 0.4, 260, 0.25)}
+TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
+LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
+LAP = json.load(open(ROOT + LAP_FILE))
+# drives left out (Martin 29 Nov 2026: "exclude all laps from tesla" on Toomemägi: the Rocket's line is not the others')
+SKIP = {'rocket'} if TRACK == 'toome' else set()
 P = np.array(LAP['pts'], float); N = len(P); HW = np.array(LAP['hw'], float)
 SEG = np.roll(P, -1, 0) - P; SL = np.hypot(SEG[:, 0], SEG[:, 1])
 SS = np.r_[0, np.cumsum(SL)]; LEN = SS[-1]
@@ -41,10 +53,8 @@ ROLL, BRAKE, SLIDE = 1.0, 0.6, 2.0
 BLUR_S, BLUR_D = 3.0, 0.75    # the wear smoothed over this along and across (one broad band, not each car's wheels)
 OFF = 2.5                    # a drive is off the lap where its middle is this far past the lap's half width
 EDGE_M = 2.0                 # the band fades out over this at its sides
-K = 1.6                      # how quickly the band darkens with wear
 MARK_MIN, MARK_SHOW, MARK_M = 0.1, 0.6, 5.0   # a mark is kept where the slide is over MARK_MIN, if it reaches MARK_SHOW
                              # and is MARK_M metres long; its ends fade in and out
-MARK_MAX = 0.5               # the strongest a mark is laid, of 1 (Martin: "not too aggressive")
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)
 
 
@@ -69,7 +79,7 @@ def wrap(a):
 
 
 def redraw(fr, dur):
-    """the drive every STEP metres: x, z, yaw, skidF, skidR, rubF, rubR, brake (the place along the speeds at both
+    """the drive every STEP metres: x, z, yaw, skidF, skidR, rubF, rubR, brake, hard ground (the place along the speeds at both
     ends of each tenth of a second, as src/race/replay.js replayAt draws it)"""
     n = len(fr); out = []
     for i in range(n - 1):
@@ -86,8 +96,9 @@ def redraw(fr, dur):
         z = h00 * A[1] + h10 * span * A[7] + h01 * B[1] + h11 * span * B[7]
         yaw = A[3] + wrap(B[3] - A[3]) * f
         rest = A[[16, 17, 18, 19, 9]][None] + (B[[16, 17, 18, 19, 9]] - A[[16, 17, 18, 19, 9]])[None] * f[:, None]
-        out.append(np.c_[x, z, yaw, rest])
-    return np.vstack(out) if out else np.zeros((0, 8))
+        hard = np.where(f < 0.5, int(A[20]) & 4, int(B[20]) & 4) > 0          # (flag 4: the car on paving, multiplayer.js poseNow)
+        out.append(np.c_[x, z, yaw, rest, hard])
+    return np.vstack(out) if out else np.zeros((0, 9))
 
 
 def centre(s):
@@ -164,8 +175,9 @@ def blur1(a, sigma, step, axis, circular):
 
 def merge(runs):
     rows = int(math.ceil(LEN / DS)); cols = int(round(2 * E / DD)) + 1
-    wear = np.zeros((rows, cols)); cover = np.zeros(rows); used = []; marks = []
+    wear = np.zeros((rows, cols)); cover = np.zeros(rows); used = []; marks = []; meta = []
     for r in runs:
+        if r['car'] in SKIP: continue
         got = frames(r)
         if got is None: continue
         D = redraw(*got)
@@ -177,11 +189,11 @@ def merge(runs):
         # which metres of the lap it drove (on the lap)
         cov = np.zeros(rows, bool); cov[np.clip((s[on] / DS).astype(int), 0, rows - 1)] = True
         cover += blur1(cov.astype(float), 3.0, DS, 0, True) > 0.3
-        brake = D[:, 7] > 0.5
+        brake = D[:, 7] > 0.5; hard = D[:, 8] > 0.5
         for wn, (wx, wz, sl, tyre) in enumerate(wheels(D, r['car'])):
             ws, wd, wi = to_band(wx, wz)
             step = np.r_[np.hypot(np.diff(wx), np.diff(wz)), 0]
-            ok = on & (step < 3) & (np.abs(wd) < E)
+            ok = on & hard & (step < 3) & (np.abs(wd) < E)
             w = step * (ROLL + BRAKE * brake + SLIDE * sl)
             ri = np.clip((ws / DS).astype(int), 0, rows - 1); ci = np.clip(np.round((wd + E) / DD).astype(int), 0, cols - 1)
             np.add.at(wear, (ri[ok], ci[ok]), w[ok])
@@ -200,10 +212,43 @@ def merge(runs):
                     pts = list(range(j, k, 3)) + [k]
                     marks.append([int(wi[j])] + [v for q in pts for v in (int(round((wx[q] - P[0, 0]) * 100)), int(round((wz[q] - P[0, 1]) * 100)),
                                                                           int(round(wdt[q] * 100)), int(round(MARK_MAX * min(1, sl[q] / 0.8) * 100)) if j < q < k else 0)])
+                    meta.append((len(used) - 1, int(ws[j] / DS) % rows, int(ws[k] / DS) % rows, float((sl[j:k + 1] * step[j:k + 1]).sum())))
                 j = k + 1
     # per drive that came by, smoothed a little along and across
     W = blur1(blur1(wear, BLUR_S, DS, 0, True), BLUR_D, DD, 1, False) / np.maximum(1, cover)[:, None] / DS
-    return W, used, marks
+    return W, used, marks, meta, cover
+
+
+def merged(runs):
+    """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
+    import hashlib, inspect, pickle
+    key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + repr(CARS) +
+                        repr([STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M]) +
+                        ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
+    p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
+    if os.path.exists(p): got = pickle.load(open(p, 'rb'))
+    else: got = merge(runs); pickle.dump(got, open(p, 'wb'))
+    W, used, marks, meta, cover = got
+    return W, used, pick(marks, meta, W.shape[0], cover)
+
+
+def pick(marks, meta, rows, cover):
+    """the marks to keep: at most MARKS_N, where many of the drives that came by slid (the main places: Martin's
+    "a bit of skid marks"), the longest and hardest slides first"""
+    if MARKS_N is None: return marks
+    # per metre of the lap: the share of the drives that came by with a slide over it
+    slid = np.zeros((len(cover), max(1, len({m[0] for m in meta}))), bool)
+    def rows_of(a, b):
+        if (b - a) % rows > rows // 2: a, b = b, a                    # (a spin: the slide went back along the lap)
+        return np.arange(a, a + (b - a) % rows + 1) % rows
+    for d, a, b, _ in meta: slid[rows_of(a, b), d] = True
+    share = blur1(slid.sum(1).astype(float), 4.0, DS, 0, True) / np.maximum(1, cover)
+    score = [(share[rows_of(a, b)].mean(), w) for (_, a, b, w) in meta]
+    keep = [i for i, (sh, w) in enumerate(score) if sh >= MARK_SHARE]
+    keep.sort(key=lambda i: -score[i][1])
+    keep = sorted(keep[:MARKS_N])
+    print(f"  marks: {len(marks)} slides, {sum(1 for sh, _ in score if sh >= MARK_SHARE)} where {MARK_SHARE * 100:.0f} % of the drives slid, kept {len(keep)}")
+    return [marks[i] for i in keep]
 
 
 def band(W):
@@ -213,7 +258,7 @@ def band(W):
 
 def bake(d):
     runs = load(d)
-    W, used, marks = merge(runs)
+    W, used, marks = merged(runs)
     if not used: sys.exit('no drives')
     B, top = band(W)
     # rows every OS metres, columns every OD across
@@ -228,7 +273,7 @@ def bake(d):
     when = max(r['at'] for r in used)
     o = {'v': 1, 'runs': len(used), 'until': when, 'os': OS, 'od': OD, 'e': E, 'rows': len(rs), 'cols': len(cs),
          'band': base64.b64encode(b8.tobytes()).decode(), 'marks': marks}
-    p = ROOT + 'public/data/tln/pirita-line.json'
+    p = ROOT + OUT
     json.dump(o, open(p, 'w'), separators=(',', ':'))
     z = len(gzip.compress(open(p, 'rb').read()))
     print(f"{len(used)} drives of {len(runs)} (the last at {when}); full wear {top:.2f} a drive; band {len(rs)}x{len(cs)}, "
@@ -238,7 +283,7 @@ def bake(d):
 
 def draw_map(d, out):
     from PIL import Image
-    W, used, marks = merge(load(d))
+    W, used, marks = merged(load(d))
     B, top = band(W)
     # the lap laid out straight, in strips of 600 m one under the other (each row a metre, each column 0.25 m)
     L = 600; strips = int(math.ceil(B.shape[0] / L)); h = B.shape[1]
@@ -251,9 +296,9 @@ def draw_map(d, out):
 
 
 if __name__ == '__main__':
-    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
-    a = sys.argv[2:]
-    d = a[0] if a else '/mnt/project-files/pirita-lines'
+    cmd = sys.argv[2] if len(sys.argv) > 2 else ''
+    a = sys.argv[3:]
+    d = a[0] if a else DIR
     if cmd == 'bake': bake(d)
     elif cmd == 'map': draw_map(d, a[1] if len(a) > 1 else os.path.join(d, 'band.png'))
     else: sys.exit(__doc__)

@@ -252,6 +252,18 @@ export function piritaVectors(vectors) {
     const o = (t) => 1.2 - 0.5 * Math.sin(Math.PI * t) ** 2;
     bar(meriIn(k / 30, o(k / 30)), meriIn((k + 1) / 30, o((k + 1) / 30)), 0.13, 0);
   }
+  // ... and the map's own road there stopped at the old sharp corner, short of the round kerb: the ground draws a
+  // light band at a road's edge, and it showed as a white line across the turn (Martin, 28 Nov: "there is still a
+  // white line"). The road now reaches the kerb (painted from the curve to 1 m inside the old edge, so the two
+  // overlap and leave no edge between them), and the band runs along the kerb stone
+  {
+    const ring = [];
+    for (let k = 0; k <= 30; k++) ring.push(meriIn(k / 30, -0.05).slice(0, 2));
+    for (let s = SS[MERI_IN.i1] + 2; s >= SS[MERI_IN.i0] - 2; s -= 1) ring.push(at(s, -(L.W[iOf(s)] / 2 - 1.0)).slice(0, 2));
+    (vectors.overPaint ||= []).push({ cover: '#ff0', outer: ring });
+    // (and the road's own tone over it, as on the rest of the turn)
+    (vectors.toneOver ||= []).push({ outer: ring, tone: `rgb(${ZONES[4].tone[0]},${ZONES[4].tone[1]},${ZONES[4].fine})` });
+  }
   // the median's two sides on Rummu tee: solid lines, and the setts between them
   const mS0 = SS[MEDIAN[0]], mS1 = SS[MEDIAN[1]];
   for (let s = mS0; s + 2 <= mS1; s += 2) for (const o of [-1.15, 1.15]) bar(at(s, o), at(s + 2, o), 0.13, 0);

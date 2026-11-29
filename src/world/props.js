@@ -349,6 +349,10 @@ export function createProps(world, opts = {}) {
     if (jobs.late(3)) { yield; if (sector.state !== 'ready' || sector.H !== H) return null; }
     const group = new THREE.Group();
     const meshes = [solid.mesh(solidMat), glow.mesh(glowMat), pool.mesh(poolMat, true), sign.mesh(signMat, true), paint.mesh(paintMat)];
+    // the batches' plain arrays go now: every closure made in here (mark, hAt, the dispose below) shares one
+    // scope, so the dispose kept them for as long as the square stood, 8 bytes a number (28 Nov 2026: 33 MB
+    // of a phone's script memory after 2 km through the centre, Martin's iPhone 13 reloading at level 1)
+    for (const b of [solid, glow, pool, sign, paint]) b.pos = b.nor = b.col = b.uv = null;
     meshes.forEach((m, k) => {
       if (!m) return;
       if (k === 0) m.castShadow = !!opts.shadows;

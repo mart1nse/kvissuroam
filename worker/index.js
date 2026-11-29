@@ -1211,7 +1211,7 @@ export class Lobby extends DurableObject {
 
   // ---- Lap lines (src/race/laplines.js): POST /api/line { k: the lap's ticket, car, ms: its board time, z: its drive
   // packed as a replay }. Only for a lap the server has from that ticket, on the board, at most 5 % slower than its
-  // car's best; one drive a lap. 410 once LINES_MAX are kept (the page then sends no more).
+  // car's best (20 % for a while, no Rocket: laplines.js lineWorth); one drive a lap. 410 once LINES_MAX are kept (the page then sends no more).
   linesKept() { return (this.lineN ??= this.sql.exec('SELECT COUNT(*) AS n FROM lap_lines').one().n); }
   async takeLine(req, ip) {
     if (this.over(`ln|${ip}`, 20, 3600000)) return json({ error: 'too many requests' }, 429);
@@ -1228,7 +1228,7 @@ export class Lobby extends DurableObject {
     const all = this.city === 'tallinn';
     if (lap?.hold === 2 || (!lap && !all)) return json({ error: 'no such lap' }, 400);
     const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', LINE_TRACK, car).one().m;
-    if (!all && !lineWorth(ms, Math.min(best ?? ms, ms))) return json({ error: 'not fast enough' }, 400);
+    if (!all && !lineWorth(ms, Math.min(best ?? ms, ms), car)) return json({ error: 'not fast enough' }, 400);
     if (lap && this.sql.exec('SELECT 1 FROM lap_lines WHERE lap = ?', lap.id).toArray().length) return json({ ok: true });
     // (the drive's own head: a replay of this lap's length, "1,21,<ms>,<n>")
     let bytes, n;

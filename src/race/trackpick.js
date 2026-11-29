@@ -100,8 +100,8 @@ export function pickedTrack(drag = false) {
 // record(id): the best time of all { ms, name, car } or null; mine(id): this player's best { ms } or null;
 // drag: the drag strip's card too, first in the row
 // recordOf(city, id), mineOf(city, id): the same of the other city's tracks; online(city): how many are online there
-// (null: not known); onView(city): the city whose tracks are shown changed
-export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, recordOf = null, mineOf = null, online = null, onView = null, onCities = null }) {
+// (null: not known); onView(city): the city whose tracks are shown changed; onCount(): ask again how many are online
+export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, recordOf = null, mineOf = null, online = null, onView = null, onCities = null, onCount = null }) {
   const own = drag ? [DRAG_CARD, ...TRACKS] : TRACKS;
   let view = CITY, awayPick = 'toome';           // the city whose tracks are shown, and the track picked of the other city's
   let picked = pickedTrack(drag);
@@ -129,7 +129,7 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
     const html = cities ? CITIES.map((c) => { const n = online?.(c.id); return `<button class="tcard city${c.id === view ? ' on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}">
         ${outline(c)}<span class="tx"><b class="nm">${c.name}</b><small class="meta">${c.meta}</small>
         <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></button>`; }).join('')
-      : (TLN_FLAG ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.map((c) => { const n = c.id !== CITY ? online?.(c.id) : null; return `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}">${c.name}${n != null ? `<i> (${n})</i>` : ''}</button>`; }).join('')}</span>` : '') + cards.map((t) => {
+      : (TLN_FLAG ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.map((c) => `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}"><b>${c.name}</b><small data-n="${c.id}"></small></button>`).join('')}</span>` : '') + cards.map((t) => {
       const on = t.id === sel, r = away ? recordOf?.(view, t.id) : record(t.id), m = !on ? null : away ? mineOf?.(view, t.id) : mine?.(t.id), fmt = t.fmt || ((ms) => fmtTime(ms / 1000));
       return `<button class="tcard${on ? ' on' : ''}" data-track="${t.id}" role="radio" aria-checked="${on}">
         ${outline(t)}
@@ -141,6 +141,16 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
       </button>`;
     }).join('');
     if (html !== shown) { shown = html; el.innerHTML = html; }
+    counts();
+  }
+  // how many are online in each city, under its name on the city buttons (Martin 29 Nov 2026: "bigger letters: the
+  // city, smaller letter below online x", both cities): written into the buttons, not into the html compared above, so
+  // a new count does not draw the cards again (and start their dots' laps over)
+  function counts() {
+    for (const s of el.querySelectorAll('.tcity [data-n]')) {
+      const n = online?.(s.dataset.n), t = `ONLINE ${n != null ? n : '–'}`;
+      if (s.textContent !== t) s.textContent = t;
+    }
   }
   el.addEventListener('click', (e) => {
     const c = e.target.closest('[data-city]');
@@ -164,6 +174,9 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   render();
   // (the other city's records and how many are online there, for its side of the toggle)
   if (TLN_FLAG) setTimeout(() => onCities?.(), 0);
+  // (and kept fresh while the garage shows: this city's from the players in the room, the other's asked of its room
+  // at most every 30 s, board.js askOnline)
+  if (TLN_FLAG) setInterval(() => { if (!document.hidden && el.offsetParent) { onCount?.(); counts(); } }, 3000);
   // (the garage opens on the track the car is at, Martin 26 Nov: the TOOMEMÄGI button or H, then the garage and
   // DRIVE, took the car back to Raadi because the picker still said Raadi. Not a pick: no tyres change.)
   function follow(id) { if (id !== picked) { picked = id; render(); } }

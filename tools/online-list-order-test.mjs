@@ -7,7 +7,7 @@
 // name ... a small line to differentiate"): listed next to YOU, A to Z, a thin line between them and the rest; desktop
 // just over YOU (in view at rest), phones just under it. Their minimap arrows pulse (checked here as mp.liked).
 // Everyone connected counts in "N ONLINE" (Martin 29 Nov: those in the garage "still hold a place in the server"),
-// listed greyed: "(garage)", "(watching)", "(away)" for one with the game in a background tab.
+// listed greyed: "(garage)", "(watching)"; one with the game in a background tab ('away') neither listed nor counted.
 // Needs the dev server: npx vite --port 5198, then node tools/online-list-order-test.mjs [port=5198] [out=dir] [drivers=30]
 // No game server: the page's WebSocket is a fake lobby with made-up drivers, some in the garage and one watching.
 import { createRequire } from 'module';
@@ -25,7 +25,8 @@ const CARS = ['impreza', 'f40', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4
 const players = [...DRIVE.map((name, k) => ({ id: `d${k}`, name, car: CARS[k % CARS.length], w: 'map' })), ...GREY.map(([name, w], k) => ({ id: `g${k}`, name, car: CARS[k % CARS.length], w }))];
 const ABC = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 const az = (list) => [...list].sort((a, b) => ABC.compare(a, b));
-const wantDrive = az(DRIVE), wantGrey = az(GREY.map(([n]) => n));
+const wantDrive = az(DRIVE), wantGrey = az(GREY.filter(([, w]) => w !== 'away').map(([n]) => n));
+const NON = players.filter((pl) => pl.w !== 'away').length + 1;     // "N ONLINE": all but the one away, and you
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function open(ctx, liked = []) {
@@ -95,9 +96,9 @@ for (const [w, h] of [[1280, 720], [1440, 900]]) {
   check(`desktop ${w}x${h}: at rest the list ends with the last driver just over YOU`, seen.at(-1)?.name === wantDrive.at(-1) && s.listBottom <= s.meTop + 1 && s.meTop - s.listBottom < 8, `${seen.at(-1)?.name}, gap ${(s.meTop - s.listBottom).toFixed(1)}px`);
   check(`desktop ${w}x${h}: at rest no greyed name in view`, !seen.some((r) => r.grey), seen.filter((r) => r.grey).map((r) => r.name).join(', '));
   check(`desktop ${w}x${h}: "+N MORE" over the names counts those above`, s.up === `+${s.list.length - seen.length} MORE` && s.upBottom <= s.listTop + 1, `${s.up}, ${s.list.length - seen.length} above`);
-  check(`desktop ${w}x${h}: everyone connected counted, the garage too`, s.count === `${players.length + 1} ONLINE`, s.count);
+  check(`desktop ${w}x${h}: everyone connected counted, the garage too`, s.count === `${NON} ONLINE`, s.count);
   const tags = await p.evaluate(() => [...document.querySelectorAll('#people .who:not(.st) li.gar .at')].map((e) => e.textContent).sort().join(','));
-  check(`desktop ${w}x${h}: greyed ones say where they are`, tags === '(away),(garage),(garage),(garage),(garage),(watching)', tags);
+  check(`desktop ${w}x${h}: greyed ones say where they are`, tags === '(garage),(garage),(garage),(garage),(watching)', tags);
   await shot(p, `desktop-${w}x${h}-rest`);
   // the wheel up to the top: the greyed ones come into view, "+N MORE" goes
   const box = await p.evaluate(() => { const b = document.querySelector('#people .who:not(.st)').getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; });
@@ -121,7 +122,7 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   check(`phone ${w}x${h}: the drivers A to Z down from YOU, greyed after them`, JSON.stringify(names) === JSON.stringify(full.slice(0, names.length)), names.join(', '));
   check(`phone ${w}x${h}: cut at the bottom, "+N MORE" counts the rest`, !!more && more.name === `+${full.length - names.length} MORE` && s.list.at(-1).more, more?.name);
   check(`phone ${w}x${h}: no greyed name shown while drivers are cut`, !s.list.some((r) => r.grey));
-  check(`phone ${w}x${h}: everyone connected counted`, s.count === `${players.length + 1} ONLINE`, s.count);
+  check(`phone ${w}x${h}: everyone connected counted`, s.count === `${NON} ONLINE`, s.count);
   await shot(p, `phone-${w}x${h}`);
   await p.context().close();
 }

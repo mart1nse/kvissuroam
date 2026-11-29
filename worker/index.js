@@ -1455,11 +1455,12 @@ export class Lobby extends DurableObject {
       const rank = (p) => (p.at === 'stage' ? 0 : p.drv ? 1 : 2);
       players.sort((x, y) => (rank(x) - rank(y)) || (x.since - y.since));
       const ph = race.phase(now);
+      // (here: those the game counts as online, all but the ones away in a background tab, Martin 29 Nov)
       // (total and drv count everyone: the list shows the first 60, and the page once counted only those, 24 Nov)
       // pages waiting outside after SERVER FULL (asked again within WAIT_GONE), and the cap
       this.waitClean(now);
       const cap = Math.max(1, Math.min(MAX_SOCKETS, Number(this.env?.MAX_ONLINE) || MAX_SOCKETS));
-      return json({ now, total: players.length, drv: players.filter((p) => p.drv).length, at, waiting: this.waiting.size, queue: ((q) => q.list.length + q.added)(this.queue(now)), cap, players: players.slice(0, lim), more: Math.max(0, players.length - lim),
+      return json({ now, total: players.length, here: players.length - (at.away || 0), drv: players.filter((p) => p.drv).length, at, waiting: this.waiting.size, queue: ((q) => q.list.length + q.added)(this.queue(now)), cap, players: players.slice(0, lim), more: Math.max(0, players.length - lim),
         race: on ? { phase: ph, racers: race.s.racers.length, racing: race.active().filter((r) => r.ms == null).length, finished: race.finished().length, green: race.s.tGreen } : null });
     }
 

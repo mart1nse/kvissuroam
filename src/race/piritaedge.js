@@ -31,3 +31,37 @@ export function haloCurve(a, ta, b, tb, t) {
   const t2 = t * t, t3 = t2 * t, h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
   return [h00 * a[0] + h10 * l * ta[0] + h01 * b[0] + h11 * l * tb[0], h00 * a[1] + h10 * l * ta[1] + h01 * b[1] + h11 * l * tb[1]];
 }
+
+// The left corner from Pirita tee onto Rummu tee, the lap's last sharp corner (Martin, 29 Nov 2026: "make the last sharp
+// corner pink halo follow the kerb line"). The kerb goes round the slip road's inner edge (src/world/tln/rummukurv.js),
+// up to 8 m inside the corner of the lap's own edge, so the glow cut across the junction. Now both follow one curve:
+// the kerb stands on it and the glow runs along it 0.3 m out in the road (race.js), as at the turn onto Merivälja.
+// arc: the corner's inner kerb on the air photo, from where it leaves the carriageway's edge to Rummu tee's;
+// lap points: where the kerb leaves the carriageway's edge (from), Rummu tee (rummu) and where it is back on it (end)
+export const RUMMU_IN = {
+  arc: [[-1092.6, -2.6], [-1093.0, 0.0], [-1092.7, 2.3], [-1091.7, 5.0], [-1090.0, 7.5], [-1087.5, 9.5], [-1084.0, 11.5], [-1080.0, 13.2]],
+  from: 2561, rummu: 2587, end: 2600,
+};
+// a line's bends rounded twice (each piece cut in quarters)
+export function roundTwice(line) {
+  for (let k = 0; k < 2; k++) {
+    const out = [line[0]];
+    for (let j = 0; j < line.length - 1; j++) { const a = line[j], b = line[j + 1]; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+    out.push(line[line.length - 1]);
+    line = out;
+  }
+  return line;
+}
+// the corner's kerb line: two points of the edge before it, the arc, the edge of Rummu tee after it, its bends rounded twice
+export const rummuBend = (before, after) => roundTwice([...before, ...RUMMU_IN.arc, ...after]);
+
+// Kose kurv, the left from Kose tee onto Lükati tee (Martin, 29 Nov 2026: "make the pink halo follow the asphalt line
+// in the inside"). Its inside is asphalt up to the edge traced on the air photo (src/world/tln/kosekurv.js paints and
+// paves it, with a strip of gravel beyond), far rounder and up to 6 m further in than the lap's own edge. The glow
+// follows that edge now, 0.3 m in on the asphalt (race.js), from lap point i0 to i1.
+// edge: the asphalt's inside edge, from Lükati tee (north) round to Kose tee (west), against the lap's direction
+export const KOSE_IN = {
+  edge: [[309.6, 470], [309.0, 473], [308.2, 476], [307.3, 479], [306.3, 481.5], [305.0, 483.8], [303.6, 485.6],
+    [302.0, 487.0], [300.0, 488.2], [297.5, 489.0], [294.5, 489.5], [291, 489.9], [288, 490.2]],
+  i0: 366, i1: 397,
+};

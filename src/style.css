@@ -1441,6 +1441,19 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 #trackpick .tcity button:hover { background: rgba(47, 243, 255, .16); opacity: 1; }
 #trackpick .tcity button.on { background: rgba(47, 243, 255, .26); opacity: 1; cursor: default; }
 #trackpick .tcity button:focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; }
+/* (at the left, in line with the first car column below, EVERYDAY: Martin 29 Nov 2026, "fix the tartu tallinn selector
+   all the way to the left", then "lock in with the left hand side of the first car selector". --city-x is where that
+   column starts, measured by trackpick.js align (22 px, #cards' own padding, until then), --city-w the toggle's width.
+   On desktop an empty end piece as wide as the toggle and its margin keeps the tracks under the logo, and gives way
+   when the toggle would touch them; on phones, with little room, the tracks sit in the middle of what is left. Not in a
+   low desktop window, where the picker is a column in the corner) */
+@media (min-height: 521px) {
+  body:not(.touch) #trackpick .tcity { margin: 0 auto 0 var(--city-x, 22px); }
+  body:not(.touch) #trackpick:has(.tcity) .tcard { flex-shrink: 0; }
+  body:not(.touch) #trackpick:has(.tcity)::after { content: ''; margin-left: auto; flex: 0 1 calc(var(--city-x, 22px) + var(--city-w, 0px)); }
+}
+body.touch #trackpick .tcity { margin: 0 auto 0 var(--city-x, 22px); }
+body.touch #trackpick:has(.tcity)::after { content: ''; margin-left: auto; }
 /* (phones and low windows: the two cities side by side) */
 @media (max-height: 520px) {
   #trackpick .tcity { flex-direction: row; font-size: 10px; }

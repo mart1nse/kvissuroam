@@ -61,18 +61,19 @@ const hold = (car, kmh) => ({ up: Math.max(0, Math.min(1, (kmh / 3.6 + 0.3 - car
     car.vx = 12;
     let inHouse = false;
     // (a car that goes off a bank or a wall some metres high on its way is in the air like any other, and the roofs
-    // of its map square are asked for ahead)
+    // of its map square are asked for ahead: as the game asks, its wheels from the body's height, physics.js gAt)
     let air = 0;
     for (let t = 0; t < 4; t += dt) {
       stepCar(car, hold(car, 45), world, dt);
       if (world.sdfAt(car.x, car.z) < -0.2) inHouse = true;
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
-      for (const [f, r] of [[1.4, 0.8], [1.4, -0.8], [-1.4, 0.8], [-1.4, -0.8]]) air = Math.max(air, car.y - world.heightAt(car.x + fx * f - fz * r, car.z + fz * f + fx * r));
+      const hw = spec.track / 2;
+      for (const [f, r] of [[car.a, hw], [car.a, -hw], [-car.b, hw], [-car.b, -hw]]) air = Math.max(air, car.hy - world.heightAt(car.x + fx * f - fz * r, car.z + fz * f + fx * r));
     }
-    n++; if (inHouse) entered++; if (air > 2.2) flew++;
+    n++; if (inHouse) entered++; if (air > 1.6) flew++;
   }
   asked = built().n;
-  check(asked <= flew, 'forty cars driven at the nearest wall along the street: no roof was looked up, nothing was made for it', `${asked} map squares with a roof grid, ${flew} of the cars went off a drop of over 2 m on the way`);
+  check(asked <= flew, 'forty cars driven at the nearest wall along the street: no roof was looked up, nothing was made for it', `${asked} map squares with a roof grid, ${flew} of the cars had a wheel over 1.6 m above the ground on the way`);
   check(entered === 0, '...and none of them got into a house', `${entered} of ${n}`);
 }
 

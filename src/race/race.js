@@ -18,8 +18,8 @@ import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
-import { CUT_PEN, cutAt } from './piritacuts.js';
-import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve } from './piritaedge.js';
+import { CUT_PEN, CUT_NAMES, cutAt } from './piritacuts.js';
+import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
@@ -156,6 +156,32 @@ function createEdges(track, world) {
   }
   // the Pirita-Kose lap's inside of the turn onto Merivälja tee: its round kerb, not the lap line's sharp corner
   if (!TARTU) for (let i = MERI_IN.i0; i <= MERI_IN.i1; i++) kerbs[0][i] = meriIn((i - MERI_IN.i0) / (MERI_IN.i1 - MERI_IN.i0), 0.3).slice(0, 2);
+  // the left edge's points i0 to i1 spread evenly along a line (in the lap's direction), each `off` metres out into the road
+  const leftAlong = (i0, i1, line, off) => {
+    const at = [0];
+    for (let j = 1; j < line.length; j++) at.push(at[j - 1] + Math.hypot(line[j][0] - line[j - 1][0], line[j][1] - line[j - 1][1]));
+    for (let i = i0, j = 0; i <= i1; i++) {
+      const d = ((i - i0) / (i1 - i0)) * at[at.length - 1];
+      while (j < line.length - 2 && at[j + 1] < d) j++;
+      const a = line[j], b = line[j + 1], l = at[j + 1] - at[j] || 1, f = Math.min(1, Math.max(0, (d - at[j]) / l));
+      const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
+      kerbs[0][i] = [a[0] + (b[0] - a[0]) * f - tz * off, a[1] + (b[1] - a[1]) * f + tx * off];
+    }
+  };
+  // a point `out` metres beyond the lap's left edge at lap point i
+  const leftEdge = (i, out = 0) => [P[i][0] + tan[i][1] * (HW[i] + out), P[i][1] - tan[i][0] * (HW[i] + out)];
+  // ... and of the corner onto Rummu tee: the kerb round the slip road's inner edge (rummukurv.js), not the lap line's
+  // corner (the kerb stands where the road's paint ends, 0.3 m further out than the lap's own width)
+  if (!TARTU) {
+    const { from, rummu, end } = RUMMU_IN, after = [];
+    for (let i = rummu; i <= end; i++) after.push(leftEdge(i, 0.3));
+    leftAlong(from - 2, end, rummuBend([leftEdge(from - 2, 0.3), leftEdge(from, 0.3)], after), 0.3);
+  }
+  // ... and of Kose kurv: the asphalt's real inside edge (kosekurv.js), joined smoothly to the lap's edge either side
+  if (!TARTU) {
+    const { edge, i0, i1 } = KOSE_IN;
+    leftAlong(i0, i1, roundTwice([leftEdge(i0, 0.3), leftEdge(i0 + 2, 0.3), ...edge.slice().reverse(), leftEdge(i1 - 2, 0.3), leftEdge(i1, 0.3)]), 0.3);
+  }
   // ... and where the lap line jogs at the Lükati link's end: both edges one smooth curve over the jog (piritaedge.js)
   if (!TARTU) for (const [a, b] of HALO_SMOOTH) {
     // (along the lap's own length, so the uneven spacing of the points over the jog does not bunch the curve)
@@ -222,6 +248,27 @@ function createEdges(track, world) {
     return out;
   }
 
+  // Does the lap at point i run on a bridge's deck? A deck over its middle that runs the lap's own way (a span that
+  // crosses over the lap, an underpass, runs across it)
+  const spanAt = new Map();
+  function onSpan(i) {
+    let v = spanAt.get(i);
+    if (v !== undefined) return v;
+    v = false;
+    const [x, z] = P[i], d = world.deckUnder ? world.deckUnder(x, z, 1e4) : null;
+    if (d && d.pts && d.pts.length > 1) {
+      let best = Infinity, dx = 0, dz = 0;
+      for (let k = 0; k < d.pts.length - 1; k++) {
+        const a = d.pts[k], b = d.pts[k + 1], ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1;
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l2)), q = Math.hypot(a[0] + ex * t - x, a[1] + ez * t - z);
+        if (q < best) { best = q; const l = Math.sqrt(l2); dx = ex / l; dz = ez / l; }
+      }
+      v = Math.abs(dx * tan[i][0] + dz * tan[i][1]) > 0.85;
+    }
+    spanAt.set(i, v);
+    return v;
+  }
+
   // per kerb: a flat band on the road just inside the kerb and a low see-through fence on it
   function build(ch) {
     const n = ch.i1 - ch.i0 + 1;                 // one past, to close the gap to the next piece
@@ -230,10 +277,12 @@ function createEdges(track, world) {
     for (const [i, v] of shift) shifts.set(i, v);
     // the ground is a 1 m grid with kerb steps: float the band just over the highest ground about it,
     // so that the ground does not poke through it in a zigzag
+    // (on a bridge the lap runs over, on its deck: level 1; a span crossing over the lap is not one, Martin 29 Nov 2026:
+    // "make the halo borders show on both bridges", the Pirita lap's, where the bands lay under the decks)
     const topNear = (x, z, i) => {
-      const [tx, tz] = tan[i];
+      const [tx, tz] = tan[i], lv = onSpan(i) ? 1 : 0;
       let y = -1e9;
-      for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, 0));
+      for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, lv));
       return y + 0.09;
     };
     // heights along a line of points, then smoothed (a max over neighbours, then a mean) so the band
@@ -498,7 +547,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
       // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): CUT_PEN seconds, each corner's once a lap
       if (st.running && !TARTU) {
         const k = cutAt(x, z);
-        if (k >= 0 && !(st.cut & (1 << k))) { st.cut |= 1 << k; st.pen += CUT_PEN; toast(`CORNER CUT · +${CUT_PEN} S`, 2600); }
+        if (k >= 0 && !(st.cut & (1 << k))) { st.cut |= 1 << k; st.pen += CUT_PEN; toast(`${CUT_NAMES[k]} · +${CUT_PEN} S`, 2600); }
       }
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
       // city map, another tab) counts at the wall clock's pace, so a stop on a lap costs its time (Martin,

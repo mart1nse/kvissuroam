@@ -194,6 +194,7 @@ import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { TARTU, TALLINN, TLN_FLAG, goCity } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
+import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
 import { piritaKeskusWalls } from './world/tln/piritakeskus.js';
 import { centreVectors, centreLines, inOldTown, LANDMARKS, centreBushes, centreFacades, facadeIn } from './world/tln/centre.js';
@@ -613,6 +614,7 @@ let histTimer = 0;
 let wetAt = null;                // where and when the car went into the water: { x, z, t }
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
+const liftCam = { k: 0, a: 0, t: 0 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
 let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 // waiting on the drag strip's line: the raised view that looks round (see the camera in the frame loop); k its weight
@@ -848,14 +850,14 @@ async function boot() {
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
-  } else { piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
+  } else { lukatiDeck(world.decks); piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   quality.coarseStep = coarseStep();
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
   bar.style.width = '88%';
   await new Promise((r) => setTimeout(r));
   await Promise.race([adsReady, new Promise((r) => setTimeout(r, 3000))]);   // the TOREPOOD poster, before the advert atlas is painted
-  const buildBuildings = createBuildings(world.walls);
+  const buildBuildings = createBuildings(world.walls, world.meta.height);
   const buildTrees = createTrees(quality, renderer, world);
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);
@@ -926,7 +928,7 @@ async function boot() {
   kontserdimaja = hand(createKontserdimaja)(scene, world, { shadows: !isTouch });
   korve3 = hand(createKorvekula3)(scene, world, { shadows: !isTouch });
   korve4 = hand(createKorvekula4)(scene, world, { shadows: !isTouch });
-  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch }) : null;     // the lap's patches, rails and gutter as the car comes
+  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch, wood: (kind, level) => audio.wood?.(kind, level) }) : null;     // the lap's patches, rails and gutter as the car comes
   toomeLine = TARTU ? createToomeLine(scene, world) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
   centreMarks = TALLINN ? createCentreMarks(scene, world) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
@@ -941,7 +943,7 @@ async function boot() {
   kumu = TALLINN ? createKumu(scene, world, { shadows: !isTouch }) : null;             // Kumu: the green glass wedge, the arc wing, skylight bars and ramps (src/world/tln/kumu.js)
   lennusadam = TALLINN ? createLennusadam(scene, world, { shadows: !isTouch }) : null; // Lennusadam: the hangars' walls, glazing and lanterns, Suur Tõll at the quay (src/world/tln/lennusadam.js)
   lauluvaljak = TALLINN ? createLauluvaljak(scene, world, { shadows: !isTouch }) : null; // the song festival arch, its tiers and the fire tower (src/world/tln/lauluvaljak.js)
-  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch }) : null; // the TV tower: podium, shaft, pod and mast (src/world/tln/teletorn.js)
+  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms) }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
   piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
   rocca = TALLINN ? createRocca(scene, world, { shadows: !isTouch }) : null; // the open-air museum at Rocca al Mare (src/world/tln/rocca.js)
@@ -2093,6 +2095,7 @@ async function dropAt(x, z, at = null) {
       if (pose) pose.name = bigmap.nearestRoad(pose.x, pose.z, 20)?.name;
     }
     if (!pose) { hud.toast('NO ROOM FOR THE CAR THERE', 1800); return; }
+    if (at?.to) pose.yaw = Math.atan2(at.to[0] - pose.x, -(at.to[1] - pose.z));   // (a named spot: facing its sight wherever it landed)
     closeMap();
     history.length = 0;
     place(pose);
@@ -2684,8 +2687,11 @@ function frame(ts) {
       if (raceMode?.pin || stage?.pin) refillTank(car.spec.id);
     }
     if (mode === 'drive' && !watch?.active) {
-      stepCar(car, board?.open || setup.isOpen ? idle : ctl, world, dt);
+      // (on the TV tower's lift, src/world/tln/teletornlift.js: gas and brake are the lift's, the car is carried)
+      const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running));
+      stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       carryOnTop(car);          // (up on another vehicle that moves: carried with it, src/cars/tops.js)
+      teletorn?.lift.after(car, dt);
     } else {
       // choosing a car: let it settle on its springs but not roll or creep away
       const x = car.x, z = car.z, yaw = car.yaw;
@@ -2745,6 +2751,7 @@ function frame(ts) {
   // (a spectator sends no position: the others do not see the parked car meanwhile)
   const n0 = performance.now();
   mp.update(car, dt, mode === 'drive' && !watch?.active);
+  teletorn?.lift.show(mp.remotes(), car);      // (the others' cars up the TV tower's lift get a platform under them)
   warmer.scope(() => kudos.update(dt));   // (held unseen while a new small picture and its drawing are made ready)
   watch?.frame(dt);
   // counted for race votes by the same rule as the online list: on the map, page in view (off the map
@@ -2941,6 +2948,25 @@ function frame(ts) {
       dragWaitLook.set(mx + ax, gy - 1.2, mz + az);
       const k = smooth(W.k);
       camPos.lerp(dragWaitPos, k); camLook.lerp(dragWaitLook, k);
+    }
+    // On the TV tower's lift (Martin 29 Nov: "when going with the lift, bring the camera back and higher and turn around
+    // slowly showing the panorama views"): the view stands 16 m back and 8 m up and goes round the car at about a
+    // turn a minute, looking out past it; eased in over a second or so, back to the chase view as the car is let go.
+    const lOn = !!teletorn?.lift.carried() && !(ctl.look && !board?.open) && !WV;
+    // (from a little to one side of the tower, turning away from it, so the most of the ride looks out over the city)
+    if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; }
+    liftCam.k += ((lOn ? 1 : 0) - liftCam.k) * (1 - Math.exp(-(lOn ? 0.9 : 2) * Math.min(rawDt, 0.25)));
+    if (!lOn && liftCam.k < 0.002) liftCam.k = 0;
+    if (liftCam.k > 0) {
+      if (lOn) { liftCam.t += dt; liftCam.a += dt * 0.11 * Math.min(1, liftCam.t / 3); }
+      const a = liftCam.a, ax = Math.sin(a), az = -Math.cos(a);
+      liftPos.set(tg.x - ax * 16, tg.y + 8, tg.z - az * 16);
+      teletorn.lift.clear(liftPos);
+      liftPos.y = Math.max(liftPos.y, world.heightAt(liftPos.x, liftPos.z) + 2);
+      liftLook.set(tg.x + ax * 10, tg.y - 0.5, tg.z + az * 10);
+      const k = smooth(liftCam.k);
+      camPos.lerp(liftPos, k); camLook.lerp(liftLook, k);
+      wantFov += (64 - wantFov) * k;
     }
     // 5 / 6: round to the car's side from whichever of those it is (B held looks back as ever)
     if (camSnap0) sideCam.snap();

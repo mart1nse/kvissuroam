@@ -5,6 +5,7 @@ import { jobs } from '../jobs.js';
 import { TALLINN } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
+import { trimTree } from './tln/treetrim.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -37,8 +38,21 @@ export function setFacades(grid, find) { facades = { grid, find }; }
 const LIN = Float64Array.from({ length: 256 }, (_, v) => new THREE.Color().setRGB(v / 255, 0, 0, THREE.SRGBColorSpace).r);
 // (in steps: a square of the centre is 60 to 100 thousand corners, 20 ms on a fast processor and 100 on an
 // old one. The loops are plain functions over a range: inside a generator the browser runs them at half speed.)
-function* buildingGeometrySteps(sector, walls) {
+// The posts under carports and canopies (the bake's roofed areas, tools/bake/buildings.py) stand on the roofed
+// area's own lowest point, a metre or more above the ground under most of them (29 Nov: Tallinn's porch canopies on
+// posts that stop halfway down). Their feet go down to the terrain here; a post whose canopy is so high that it hangs
+// off a house's upper floor or roof is left out.
+const POST_SINK = 0.3, POST_TALL = 7.5;
+function groundIn(sector, hg, x, z) {
+  const H = sector.H, n = hg.n;
+  let fx = Math.min(Math.max(x / hg.res, 0), n - 1.001), fz = Math.min(Math.max(z / hg.res, 0), n - 1.001);
+  const c = Math.floor(fx), r = Math.floor(fz), k = r * n + c;
+  fx -= c; fz -= r;
+  return ((H[k] * (1 - fx) + H[k + 1] * fx) * (1 - fz) + (H[k + n] * (1 - fx) + H[k + n + 1] * fx) * fz) * hg.scale + hg.offset;
+}
+function* buildingGeometrySteps(sector, walls, hg) {
   const { nv, buf, offset } = sector.buildings;
+  const feet = !!(hg && sector.H);
   let o = offset;
   const pq = new Int16Array(buf.slice(o, o + nv * 6)); o += nv * 6;
   const nq = new Int8Array(buf, o, nv * 3); o += nv * 3;
@@ -91,9 +105,16 @@ function* buildingGeometrySteps(sector, walls) {
     // cut: part of a house is modelled by hand (the triangles whose middle the test picks, given their top)
     const cut = !!(e && e.cut && e.cut(sector.x0 + (pq[t * 3] + pq[t * 3 + 3] + pq[t * 3 + 6]) * 0.05 / 3, sector.z0 + (pq[t * 3 + 2] + pq[t * 3 + 5] + pq[t * 3 + 8]) * 0.05 / 3,
       Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01));
+    // a post (one of its sides' triangles: two corners at its foot, one at its top or the other way round)
+    const post = feet && kind[t] === 0 && cq[t * 3] === 60 && cq[t * 3 + 2] === 64;
+    const pTop = post ? Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01 : 0;
+    const pGround = post ? groundIn(sector, hg, (pq[t * 3] + pq[t * 3 + 3] + pq[t * 3 + 6]) * 0.05 / 3, (pq[t * 3 + 2] + pq[t * 3 + 5] + pq[t * 3 + 8]) * 0.05 / 3) : 0;
+    const pGone = post && pTop - pGround > POST_TALL;
     for (let i = t; i < t + 3; i++) {
-      const x = pq[i * 3] * 0.05, y = pq[i * 3 + 1] * 0.01, z = pq[i * 3 + 2] * 0.05;
-      if (!(e && e.hide) && !cut) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; }       // a hidden house keeps no triangles
+      const x = pq[i * 3] * 0.05, z = pq[i * 3 + 2] * 0.05;
+      let y = pq[i * 3 + 1] * 0.01;
+      if (post && y < pTop - 0.05 && y > pGround - POST_SINK) y = pGround - POST_SINK;                 // its foot onto the ground
+      if (!(e && e.hide) && !cut && !pGone) { pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; }       // a hidden house keeps no triangles
       nor[i * 3] = nq[i * 3] / 127; nor[i * 3 + 1] = nq[i * 3 + 1] / 127; nor[i * 3 + 2] = nq[i * 3 + 2] / 127;
       // (colours from a table of the 256 steps: converting each corner's colour was a third of this function)
       if (e && kind[i] === 1 && e.roof !== undefined) { col[i * 3] = LIN[(e.roof >> 16) & 255]; col[i * 3 + 1] = LIN[(e.roof >> 8) & 255]; col[i * 3 + 2] = LIN[e.roof & 255]; }
@@ -165,7 +186,8 @@ function* buildingGeometrySteps(sector, walls) {
 }
 
 // Returns build(sector) -> mesh of that sector's buildings (or null).
-export function createBuildings(walls) {
+// hg: the terrain's height grid as meta.json gives it ({ n, res, scale, offset }), for the posts' feet
+export function createBuildings(walls, hg) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.0 });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
@@ -351,7 +373,7 @@ export function createBuildings(walls) {
   // build.steps(sector): the same as a job's steps (`yield*` it); the sector's own data is only read
   function* steps(sector) {
     if (!sector.buildings.nv) return null;
-    const mesh = new THREE.Mesh(yield* buildingGeometrySteps(sector, walls), mat);
+    const mesh = new THREE.Mesh(yield* buildingGeometrySteps(sector, walls, hg), mat);
     mesh.position.set(sector.x0, 0, sector.z0);      // vertices are sector-relative
     mesh.updateMatrix();
     mesh.castShadow = true;
@@ -405,6 +427,7 @@ function treeGeometries(detail) {
 const ROADSIDE = 6;              // the spruce by the lap's road (Tallinn): see build() below and realtrees.js
 // species from what the lidar tells us: conifer or not, height, and how slim the crown is
 function treeSpecies(type, h, crown, r) {
+  if (type >= 16) return type - 16;            // a tree whose species was settled before it was reshaped (tln/treetrim.js)
   // (Tallinn: the conifers round Pirita, Kose and Kloostrimetsa are Scots pines, a spruce here and there: Martin's
   // Street View shots along the lap, 28 Nov 2026)
   if (type === 1) return TALLINN ? (h > 8 && r < 0.85 ? 5 : 4) : h > 13 && r < 0.45 ? 5 : 4;
@@ -520,6 +543,12 @@ export function createTrees(opts, renderer, world) {
       if (opts.thinTrees && rec[i * 6 + 3] < 9 && (i % 3) === 0) continue;
       const pick = Math.abs(Math.sin(rec[i * 6] * 12.9898 + rec[i * 6 + 2] * 78.233) * 43758.5453) % 1;
       let type = treeSpecies(rec[i * 6 + 5] | 0, rec[i * 6 + 3], rec[i * 6 + 4], pick);
+      // (Tallinn: the wide trees that hide the lap where it turns onto Kloostrimetsa tee, slimmer and lifted; the
+      // record changed in place, its species kept, so the leafy tree, the sacks and the trunk agree)
+      if (TALLINN && (rec[i * 6 + 5] | 0) < 16) {
+        const t = trimTree(rec[i * 6], rec[i * 6 + 2], rec[i * 6 + 3], rec[i * 6 + 4], type);
+        if (t) { rec[i * 6 + 3] = t[0]; rec[i * 6 + 4] = t[1]; rec[i * 6 + 5] = 16 + type; }
+      }
       // A spruce whose boughs would reach over the lap's road (Tallinn; Martin 28 Nov 2026: "a few spruces are in the
       // road. for these who go over the road, make the branches start a bit higher up and perhaps more reduced on
       // the side of the road"): the roadside spruce, its cut side turned to the road

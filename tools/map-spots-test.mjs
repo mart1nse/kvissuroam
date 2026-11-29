@@ -75,6 +75,14 @@ await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 })
 await p.waitForTimeout(500);
 s = await state(p);
 ok(Math.hypot(s.x - ln.x, s.z - ln.z) < 3, `click on the card: the car is at Lennusadam (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
+// every spot: the car lands on the spot itself (not the nearest street) and faces its sight (Martin 29 Nov: "hit and miss")
+for (const t of await p.evaluate(async () => (await import('/src/world/tln/spots.js')).SPOTS.map((q) => ({ id: q.id, x: q.x, z: q.z, to: q.to })))) {
+  await p.evaluate(async (q) => { const s = (await import('/src/world/tln/spots.js')).SPOTS.find((o) => o.id === q); await __game.dropAt(s.x, s.z, s); }, t.id);
+  await p.waitForTimeout(300);
+  const c = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, yaw: __game.car.yaw }));
+  const want = Math.atan2(t.to[0] - c.x, -(t.to[1] - c.z)), off = Math.abs(((c.yaw - want) * 180 / Math.PI + 540) % 360 - 180);
+  ok(Math.hypot(c.x - t.x, c.z - t.z) < 1 && off < 1, `${t.id}: on its spot (${Math.hypot(c.x - t.x, c.z - t.z).toFixed(1)} m off), facing its sight (${off.toFixed(1)} deg off)`);
+}
 await p.close();
 
 // Tallinn, a phone held sideways

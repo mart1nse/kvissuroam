@@ -89,8 +89,26 @@ SOLID[KVASS] = [
 ];
 SOLID[PARASOL] = [part(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 6, 1, true).translate(0, 1.2, 0), 0xe8e4ee), part(new THREE.ConeGeometry(1.5, 0.55, 8).translate(0, 2.45, 0), 0xe84a4a),
   box(0.7, 0.04, 0.7, 0, 0.74, 0, 0xe8e4ee), box(0.36, 0.04, 0.36, 0, 0.02, 0, 0x4c4858)];
-const chevron = (side) => [box(0.9, 2.1, 0.05, 0, 1.2, 0, 0xf0b416), box(0.08, 0.16, 0.06, -0.3, 0.08, 0, 0x2a2a2e), box(0.08, 0.16, 0.06, 0.3, 0.08, 0, 0x2a2a2e),
-  box(0.085, 1.5, 0.012, 0.19 * side, 1.18, 0.031, 0x141316), box(0.52, 0.085, 0.012, -0.03 * side, 1.9, 0.031, 0x141316)];
+// (the line's corner rounded a little and an arrow's tip at its end: Martin 29 Nov 2026, "add an arrow tip to the bend
+// signs. also make it turn just a touch smoother than 90 degrees")
+const INK = 0x141316;
+const stroke = (x0, y0, x1, y1) => part(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0) + 0.04, 0.085, 0.012).rotateZ(Math.atan2(y1 - y0, x1 - x0)).translate((x0 + x1) / 2, (y0 + y1) / 2, 0.031), INK);
+const chevron = (side) => {
+  const X = 0.19 * side, TOP = 1.86, R = 0.2, TIP = -0.37 * side, BASE = -0.17 * side;
+  const out = [box(0.9, 2.1, 0.05, 0, 1.2, 0, 0xf0b416), box(0.08, 0.16, 0.06, -0.3, 0.08, 0, 0x2a2a2e), box(0.08, 0.16, 0.06, 0.3, 0.08, 0, 0x2a2a2e),
+    stroke(X, 0.43, X, TOP - R)];
+  // the corner: a quarter round of radius R in four pieces, from going up to going across
+  const cx = X - R * side, cy = TOP - R;
+  for (let k = 0; k < 4; k++) {
+    const a0 = (k / 4) * Math.PI / 2, a1 = ((k + 1) / 4) * Math.PI / 2;
+    out.push(stroke(cx + Math.cos(a0) * R * side, cy + Math.sin(a0) * R, cx + Math.cos(a1) * R * side, cy + Math.sin(a1) * R));
+  }
+  out.push(stroke(cx, TOP, BASE, TOP));
+  // the arrow's tip
+  const tri = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(BASE, TOP + 0.13), new THREE.Vector2(TIP, TOP), new THREE.Vector2(BASE, TOP - 0.13)]));
+  out.push(part(tri.translate(0, 0, 0.0372), INK));
+  return out;
+};
 SOLID[CHEVL] = chevron(1); SOLID[CHEVR] = chevron(-1);
 SOLID[CROWD] = [box(0.05, 1.1, 0.05, -0.98, 0.6, 0, 0x9a9ca2), box(0.05, 1.1, 0.05, 0.98, 0.6, 0, 0x9a9ca2), box(1.96, 0.05, 0.05, 0, 1.12, 0, 0x9a9ca2),
   ...Array.from({ length: 6 }, (_, k) => box(0.32, 0.82, 0.025, -0.81 + k * 0.324, 0.63, 0, k % 2 ? 0xf2f0ec : 0xc8242c)),

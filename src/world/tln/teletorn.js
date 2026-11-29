@@ -9,11 +9,14 @@
 //   - the red lattice with the dishes from 179 to 190 m and the red and white mast to 314 m.
 // Seen from far away like the map's own block was, so it is built (in steps, through the work queue) as soon as its
 // map square is there rather than when the car comes near; one merged mesh of about 7000 triangles.
+// The car lift on its north-east side (Martin, 29 Nov 2026), its bridge through a gap in the terrace's rail and the
+// terrace to drive round: src/world/tln/teletornlift.js, built in the same job after the tower.
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
+import { createTeletornLift, LIFT_AT, RAIL_GAP } from './teletornlift.js';
 
 const C = [2307.2, -940.2];
 const KEY = '4_-1', BASE = 2413, X0 = 1760, Z0 = -1440;
@@ -32,13 +35,22 @@ export function teletornWalls(walls) {
 }
 
 // a ring (open tube) between two heights, as a cylinder without its ends
-const tube = (r0, r1, h, n = 40) => new THREE.CylinderGeometry(r1, r0, h, n, 1, true);
+const tube = (r0, r1, h, n = 40, a0 = 0, al = Math.PI * 2) => new THREE.CylinderGeometry(r1, r0, h, n, 1, true, a0, al);
 const disc = (r, h, n = 40) => new THREE.CylinderGeometry(r, r, h, n);
+// a tube's faces turned to look inwards (its winding and normals reversed)
+function inward(geo) {
+  const ix = geo.index.array, nr = geo.attributes.normal.array;
+  for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; }
+  for (let i = 0; i < nr.length; i++) nr[i] = -nr[i];
+  return geo;
+}
 
-export function createTeletorn(scene, world, { shadows = true } = {}) {
+export function createTeletorn(scene, world, { shadows = true, note } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
-  world.addClearing({ test: (x, z) => Math.hypot(x - C[0], z - C[1]) < 27 || inRamp(x, z) });
+  // (and the car lift on the north-east side, src/world/tln/teletornlift.js, with room round it)
+  world.addClearing({ test: (x, z) => Math.hypot(x - C[0], z - C[1]) < 27 || inRamp(x, z) || Math.hypot(x - LIFT_AT[0], z - LIFT_AT[1]) < 12 });
+  const lift = createTeletornLift(scene, world, { shadows, note });
 
   function* build() {
     const p = new Parts(), solids = [], geos = [];
@@ -110,8 +122,11 @@ export function createTeletorn(scene, world, { shadows = true } = {}) {
       p.box(0.25, 2.8, 0.3, COL.white, cx + Math.cos(a) * 19.65, g + 170.6, cz + Math.sin(a) * 19.65, -a);
     }
     p.add(keep(disc(21.6, 0.7)), COL.white, cx, g + 172.35, cz);                         // the terrace floor
-    p.add(keep(tube(21.4, 21.4, 1.1)), COL.rail, cx, g + 173.25, cz);                    // its glass rail
-    p.add(keep(tube(21.45, 21.45, 0.12)), COL.dish, cx, g + 173.8, cz);                  // the handrail
+    // its glass rail and the handrail, open where the lift's bridge comes in
+    const gap = [RAIL_GAP.at + RAIL_GAP.half, Math.PI * 2 - 2 * RAIL_GAP.half];
+    p.add(keep(tube(21.4, 21.4, 1.1, 40, ...gap)), COL.rail, cx, g + 173.25, cz);
+    p.add(keep(tube(21.45, 21.45, 0.12, 40, ...gap)), COL.dish, cx, g + 173.8, cz);
+    p.add(keep(inward(tube(21.36, 21.36, 1.1, 40, ...gap))), COL.rail, cx, g + 173.25, cz);   // (its inner face: cars drive on the terrace)
     p.add(keep(disc(13, 5)), COL.white, cx, g + 175.2, cz);                              // the storey above
     p.add(keep(tube(13.06, 13.06, 2.2)), COL.glass, cx, g + 175.4, cz);
     p.add(keep(disc(13.5, 0.5)), COL.white, cx, g + 177.95, cz);
@@ -154,11 +169,14 @@ export function createTeletorn(scene, world, { shadows = true } = {}) {
     for (const q of geos) q.dispose();
     yield;
     world.addSolids(solids);
+    yield;
+    yield* lift.build();
   }
 
   let built = false;
   return {
     info: () => ({ built }),
+    lift,
     update(car) {
       if (built || !car || !world.ready(C[0], C[1]) || !world.ready((RAMP.x0 + RAMP.x1) / 2, RAMP.z0)) return;
       built = true;

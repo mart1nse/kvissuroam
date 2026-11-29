@@ -8,7 +8,7 @@
 import { ENGINE_SOUNDS } from './engine-sounds.js';
 import { createSpace, chaseBack, revRoom } from './audio-space.js';
 import { blowOff, shiftBlowOff } from './audio-turbo.js';
-import { createShiftSound, clunk, chirp } from './audio-shift.js';
+import { createShiftSound, clunk, chirp, heardFirst } from './audio-shift.js';
 import { createFan, FAN_UP } from './audio-fan.js';
 import { createMotor, motorKind, motorRegen, plainWhine, plainWhineHz, hasFifth, fifthShare, FIFTH } from './audio-motor.js';
 import { createSqueal, createGravel, loadTyreWorklet, setSquealKind, squealKind, EV_SQUEAL_TRIM } from './audio-tyres.js';
@@ -416,7 +416,7 @@ export function createAudio() {
       if (sh.chirp && !dead) chirp(ctx, noiseBuf, bus, sh.chirp, t + 0.005);
       if (punch) punch.gain.setTargetAtTime(dead ? 0 : sh.punch, t, 0.01);
       if (synth && synthCfg) {
-        synth.port.postMessage({ state: { gear: car.gear, rpm: sh.rpm, throttle: sh.throttle, boost: b, shaft: car.shaft || 0, on: dead ? 0 : 1, redline: e.redline, idle: e.idle, cut: car.revCut > 0 ? 1 : 0, shift: sh.shift ? 1 : 0, blip: sh.blip, crackle: sh.crackle, over: sh.over, bark: sh.bark, yank: sh.yank, yankId: sh.yankId, yankTight: sh.yankTight, growl } });
+        synth.port.postMessage({ state: { gear: car.gear, rpm: sh.rpm, throttle: sh.throttle, boost: b, shaft: car.shaft || 0, on: dead ? 0 : 1, redline: e.redline, idle: e.idle, cut: car.revCut > 0 && !sh.behind ? 1 : 0, shift: sh.shift ? 1 : 0, blip: sh.blip, crackle: sh.crackle, over: sh.over, bark: sh.bark, yank: sh.yank, yankId: sh.yankId, yankTight: sh.yankTight, growl } });
         engGain.gain.setTargetAtTime(0, t, 0.03);
       } else {
       const cyl = e.pulses ?? (car.spec.id === 'w201' ? 3 : 2);   // firing pulses per rev
@@ -562,7 +562,13 @@ export function createAudio() {
         }
       } else v.whineGain.gain.setTargetAtTime(0, t, 0.05);
       v.fifthGain.gain.setTargetAtTime(0, t, 0.05);
-      if (v.synth && v.cfg) v.synth.port.postMessage({ state: { rpm: Math.max(r.rpm, e.idle * 0.8), throttle: r.throttle, boost: b, on: 1, redline: e.redline, idle: e.idle, cut: r.revCut ? 1 : 0, shift: 0 } });
+      if (v.synth && v.cfg) {
+        // (its revs heard winding up in 1st gear as our own car's are, heardFirst in src/audio-shift.js; its gear is not
+        // sent, so 1st is where the road speed is under 1st gear's shift point)
+        const rise = v.cfg.firstRise && !r.reversing && (speed / s.wheelRadius) * s.gears[0] * s.finalDrive * (60 / (2 * Math.PI)) < e.shiftRpm ? v.cfg.firstRise : 0;
+        const rpm = (v.first || (v.first = heardFirst()))(t, r.rpm, rise, e.redline);
+        v.synth.port.postMessage({ state: { rpm: Math.max(rpm, e.idle * 0.8), throttle: r.throttle, boost: b, on: 1, redline: e.redline, idle: e.idle, cut: r.revCut && r.rpm - rpm < 250 ? 1 : 0, shift: 0 } });
+      }
     }
     // a Rocket's nozzles: the hiss, and the burst when it lifts off
     const jet = r.noz ? jetLevels(r.noz)[0] : 0;

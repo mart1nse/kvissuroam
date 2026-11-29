@@ -13,11 +13,14 @@
 // lobby, which already shows everyone's driver name in the game, says once a minute who is driving on the map,
 // and each gets that minute under the name (see addDrivers below). No bundle from a browser carries a name.
 //
+// Different players (Martin 2026-11-29) are counted apart, in sketches that keep no one: see worker/uniq.js.
+//
 // One bundle is one row written, far inside the free plan's 100,000 a day. Everything in a bundle is
 // checked against fixed lists and limits, because anyone can post one: a made-up bundle can at worst
 // add a few minutes to a day's totals.
 import { DurableObject } from 'cloudflare:workers';
 import { CARS } from '../src/cars/specs.js';
+import { UMODES, uniqSlot, uniqModes, uniqFrom, uniqText, uniqMerge, uniqCount, uniqEmpty } from './uniq.js';
 
 export const HEAT = 250;                       // heat map squares, metres
 const KEEP_DAYS = 400;
@@ -333,6 +336,10 @@ export class Stats extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS drive_days (day TEXT PRIMARY KEY, data TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS drive_hours (hour TEXT PRIMARY KEY, data TEXT NOT NULL)');
     this.drv = {};                // table -> { key, t } kept in memory between minutes
+    // the different players' sketches (worker/uniq.js), one row each: 'd|<Tartu day>|<mode>' and 'h|<UTC hour>|<mode>'
+    this.sql.exec('CREATE TABLE IF NOT EXISTS uniq (k TEXT PRIMARY KEY, data TEXT NOT NULL)');
+    this.sk = new Map();          // the current day's and hour's sketches kept in memory
+    this.uDay = this.uHour = '';
     this.today = null;            // { day, data } kept in memory between bundles
     this.thisHour = null;         // { hour, data }, the same for the hour
     this.rl = new Map();
@@ -414,9 +421,48 @@ export class Stats extends DurableObject {
     const h = this.driveRow('drive_hours', 'hour', hourKey(now.getTime()), hourKey(Date.now() - KEEP_HOURS * HOUR));
     if (addDrivers(h.t, names, min, DRIVERS_HOUR)) this.sql.exec('INSERT INTO drive_hours (hour, data) VALUES (?, ?) ON CONFLICT (hour) DO UPDATE SET data = excluded.data', h.key, driversText(h.t));
   }
-  // the top 10 of the rows from a day or an hour on
+  // the top 10 of the rows from a day or an hour on, and how many names drove in each of those days or hours (`per`)
   topDrivers(table, col, from) {
-    return topDrivers(this.sql.exec(`SELECT data FROM ${table} WHERE ${col} >= ? ORDER BY ${col}`, from).toArray().map((r) => driversFrom(r.data)));
+    const rows = this.sql.exec(`SELECT ${col} AS k, data FROM ${table} WHERE ${col} >= ? ORDER BY ${col}`, from).toArray().map((r) => ({ k: r.k, t: driversFrom(r.data) }));
+    return { ...topDrivers(rows.map((r) => r.t)), per: Object.fromEntries(rows.map((r) => [r.k, r.t.map.size])) };
+  }
+
+  // A bundle's browser into the different players' sketches of its day and hour, for each kind of play it shows. A row is
+  // written only when a slot's rank rises: about once a day and once an hour for each browser and kind, not every bundle.
+  addUniq(b, now = new Date()) {
+    const s = uniqSlot(b?.u);
+    if (!s) return;
+    const [j, r] = s, day = tartuDay(now), hour = hourKey(now.getTime());
+    if (this.uDay !== day) { this.uDay = day; this.sql.exec("DELETE FROM uniq WHERE k >= 'd|' AND k < ?", 'd|' + tartuDay(new Date(now.getTime() - KEEP_DAYS * 86400000))); }
+    if (this.uHour !== hour) { this.uHour = hour; this.sql.exec("DELETE FROM uniq WHERE k >= 'h|' AND k < ?", 'h|' + hourKey(now.getTime() - KEEP_HOURS * HOUR)); }
+    for (const m of uniqModes(b)) for (const k of [`d|${day}|${m}`, `h|${hour}|${m}`]) {
+      let a = this.sk.get(k);
+      if (!a) {
+        a = uniqFrom(this.sql.exec('SELECT data FROM uniq WHERE k = ?', k).toArray()[0]?.data);
+        this.sk.set(k, a);
+        while (this.sk.size > 36) this.sk.delete(this.sk.keys().next().value);
+      }
+      if (a[j] >= r) continue;
+      a[j] = r;
+      this.sql.exec('INSERT INTO uniq (k, data) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET data = excluded.data', k, uniqText(a));
+    }
+  }
+  // The different players of the days ('d') or hours ('h') from `from` on: per day or hour ({ mode: players }), over the
+  // whole period (each browser once), the days or hours added up (for "came on so many days"), and the first one counted.
+  players(p, from) {
+    const per = {}, tot = {};
+    let first = null;
+    for (const row of this.sql.exec('SELECT k, data FROM uniq WHERE k >= ? AND k < ? ORDER BY k', `${p}|${from}`, `${p}}`).toArray()) {
+      const [, at, m] = row.k.split('|');
+      if (!UMODES.includes(m)) continue;
+      const a = uniqFrom(row.data);
+      (per[at] ||= {})[m] = uniqCount(a);
+      uniqMerge((tot[m] ||= uniqEmpty()), a);
+      if (!first || at < first) first = at;
+    }
+    const n = Object.fromEntries(Object.entries(tot).map(([m, a]) => [m, uniqCount(a)]));
+    const sum = Object.values(per).reduce((t, x) => t + (x.all || 0), 0);
+    return { per, out: { n, sum, from: first } };
   }
 
   // The laps on the lap boards, all time (Martin 27 Nov 2026, the Toomemägi lap on /stats): the lobby keeps a summary
@@ -448,6 +494,7 @@ export class Stats extends DurableObject {
       const now = new Date();
       const opt = { country: req.headers.get('x-country') || '', hour: tartuHour(now) };
       if (!this.addNow((d) => addBundle(d, b, opt), now)) return json({ error: 'bad bundle' }, 400);
+      try { this.addUniq(b, now); } catch (err) { console.error('uniq', err); }
       return json({ ok: true });
     }
     if (req.method === 'GET') {
@@ -507,9 +554,10 @@ export class Stats extends DurableObject {
           return { at: a, ...loadView(r.data.load, loadSpan(r.data.load, a, Math.min(now, a + HOUR))) };
         });
         // visits hour by hour, the 24 h tab's columns (the other tabs have them per day)
-        const visits = hrs.map((r) => ({ at: Date.parse(r.hour + ':00:00Z'), sessions: r.data.sessions || 0, drove: r.data.drove || 0, drive: r.data.drive || 0, km: r.data.km || 0, laps: r.data.laps?.finish || 0, ls: r.data.laps?.start || 0, stage: r.data.stage?.finish || 0, races: r.data.race?.n || 0 }));
+        const pl = this.players('h', from), drivers = this.topDrivers('drive_hours', 'hour', from);
+        const visits = hrs.map((r) => ({ at: Date.parse(r.hour + ':00:00Z'), u: pl.per[r.hour] || {}, dn: drivers.per[r.hour] || 0, sessions: r.data.sessions || 0, drove: r.data.drove || 0, drive: r.data.drive || 0, km: r.data.km || 0, laps: r.data.laps?.finish || 0, ls: r.data.laps?.start || 0, stage: r.data.stage?.finish || 0, races: r.data.race?.n || 0 }));
         const body = { days: 1, hours: 24, from: from + ':00Z', to: new Date(now).toISOString(), heat: HEAT, total, daily: [], names,
-          load: loadView(total.load, loadSpan(total.load, t0, now)), hourly, visits, drivers: this.topDrivers('drive_hours', 'hour', from), board: await this.lapBoard() };
+          load: loadView(total.load, loadSpan(total.load, t0, now)), hourly, visits, players: pl.out, drivers: { n: drivers.n, top: drivers.top }, board: await this.lapBoard() };
         this.cache.set('h24', { at: Date.now(), body });
         return answer(body);
       }
@@ -525,16 +573,17 @@ export class Stats extends DurableObject {
       const rows = this.sql.exec('SELECT day, data FROM days WHERE day >= ? ORDER BY day', from).toArray()
         .map((r) => { try { return { day: r.day, data: JSON.parse(r.data) }; } catch { return { day: r.day, data: {} }; } });
       const now = Date.now();
+      const pl = this.players('d', from), drivers = this.topDrivers('drive_days', 'day', from);
       const daySpan = (day, L) => { const a = tartuStart(day); return loadSpan(L, a, Math.min(now, a + 86400000)); };
       const daily = rows.map((r) => {
         const lv = loadView(r.data.load, daySpan(r.day, r.data.load));
-        return { day: r.day, sessions: r.data.sessions || 0, drove: r.data.drove || 0, drive: r.data.drive || 0, km: r.data.km || 0, laps: r.data.laps?.finish || 0, ls: r.data.laps?.start || 0, stage: r.data.stage?.finish || 0, races: r.data.race?.n || 0, peak: r.data.peak || 0,
+        return { day: r.day, u: pl.per[r.day] || {}, dn: drivers.per[r.day] || 0, sessions: r.data.sessions || 0, drove: r.data.drove || 0, drive: r.data.drive || 0, km: r.data.km || 0, laps: r.data.laps?.finish || 0, ls: r.data.laps?.start || 0, stage: r.data.stage?.finish || 0, races: r.data.race?.n || 0, peak: r.data.peak || 0,
           load: lv && { on: lv.on, onMax: lv.onMax, wait: lv.wait, waitMax: lv.waitMax, tot: lv.tot, totMax: lv.totMax, away: lv.away } };
       });
       const names = Object.fromEntries(Object.entries(CARS).map(([id, c]) => [id, c.short || c.name || id]));
       const total = sumDays(rows.map((r) => r.data));
       const body = { days, ...(all ? { all: true } : {}), from, to: tartuDay(), heat: HEAT, total, daily, names, load: loadView(total.load, loadSpan(total.load, tartuStart(from), now)),
-        drivers: this.topDrivers('drive_days', 'day', from), board: await this.lapBoard() };
+        players: pl.out, drivers: { n: drivers.n, top: drivers.top }, board: await this.lapBoard() };
       this.cache.set(key, { at: Date.now(), body });
       return answer(body);
     }

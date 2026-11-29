@@ -25,6 +25,10 @@
 // In front of each colour dot of a player on the map (Martin, 2026-11-23) a small thumb: a thumbs up for them,
 // shown as a neon sign in their back window (src/kudos.js); faint for 30 s after sending, and for the rest of the
 // day once three went to the same player (src/net/kudosrules.js).
+// Those we gave a thumbs up today (Martin, 29 Nov: "sticky that player's name ... right above my name") are listed
+// together next to your line, A to Z, with a thin line between them and the rest: on desktop at the bottom of the
+// names, just over your line; on phones, where the names go down from your line, at the top just under it. Only
+// those on the map (one in the garage or watching stays greyed at the far end). Their arrows pulse on the minimap.
 // On desktop (Martin, 2026-11-26) those on a timed Majoraadi run are listed under the MAJORAADI pill instead, the
 // same rows (click to watch, the thumb, the car, the record): only their place changes.
 import { escapeHtml } from '../race/race.js';
@@ -33,6 +37,9 @@ import { KUDOS_PAIR } from './kudosrules.js';
 
 const NOTE_MS = 6000;
 const LIST_MAX = 60;              // rows of room on desktop at most (the list scrolls past them)
+const SEP_PX = 7;                 // desktop: the line between the liked players and the rest, its row's height
+const SEP_EM = 0.55;              // phones: the same, in the list's em (a name's row is 1.45em: src/style.css)
+const SEP = { id: ' sep', sep: true };    // that line's place in the list
 const LIST_ALL = 120;             // names listed on desktop at most (the server lets 100 in)
 // names from A to Z, capitals or not, the same order on every screen whatever its language (a player's id for two
 // of the same name, so they do not swap places)
@@ -114,7 +121,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   }
   // phones: how many rows go in that room ("+N MORE" counted in when not all do); a lap record goes on a line under
   // its name, so that row is 1.8 rows high (src/style.css gives the rows these heights)
-  const rowH = (p) => phoneRh * (mp.recordOf(p.name) ? 1.8 : 1);
+  const rowH = (p) => (p.sep ? phoneRh * SEP_EM / 1.45 : phoneRh * (mp.recordOf(p.name) ? 1.8 : 1));
   function phoneCap(sorted) {
     let h = 0, k = 0;
     for (; k < sorted.length; k++) { const a = rowH(sorted[k]); if (h + a > phoneRoom + 0.5) break; h += a; }
@@ -146,11 +153,11 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const top = raceList ? rl.getBoundingClientRect().bottom + 10 : rb ? rb.getBoundingClientRect().bottom + 12 : 12;
     // (whole rows with the 1px gaps between them, so no row stands half cut at rest and "+N MORE" counts them all:
     // on 27 Nov a 1280x720 window said +16 MORE with 18 out of view)
-    fitRows = Math.max(0, Math.min(LIST_MAX, Math.floor((bottom - under - top + 1) / rowPx)));
+    fitRows = Math.max(0, Math.min(LIST_MAX, Math.floor((bottom - under - top + 1 - sepPx) / rowPx)));
     // (Martin, 2026-11-24: all names listed, the mouse wheel scrolls those that do not fit; no scrollbar)
     // (Martin, 24 Nov: "+N MORE" kept when they do not all fit, on the side where the names out of view are,
     // over them; it takes one row)
-    viewPx = Math.ceil((nNames > fitRows ? fitRows - 1 : fitRows) * rowPx - 1);
+    viewPx = Math.ceil((nNames > fitRows ? fitRows - 1 : fitRows) * rowPx - 1 + sepPx);
     const mh = `${viewPx}px`;
     if (elWho.style.maxHeight !== mh) { elWho.style.maxHeight = mh; edges(); }
   }
@@ -159,11 +166,11 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   // (Martin 2026-11-24, 55 online: reading the list's height straight after changing it made the browser lay the
   // page out there and then, 5 to 15 ms each time somebody came, went or voted. The fade and the "+N MORE" go by
   // the rows' count and height and by where the wheel left the list, which the scroll event gives when it is laid out.)
-  let scrolled = 0, rowPx = 0, viewPx = 0, upN = -1;
+  let scrolled = 0, rowPx = 0, viewPx = 0, upN = -1, sepPx = 0;    // (sepPx: the liked players' line and its gap, when shown)
   function edges() {
     // (how far the names reach past the view: the rows with their gaps less the view's height)
     const step = rowPx || 16;
-    const over = elWho.classList.contains('hidden') || !viewPx ? 0 : rowCount * step - 1 - viewPx;
+    const over = elWho.classList.contains('hidden') || !viewPx ? 0 : rowCount * step - 1 + sepPx - viewPx;
     const up = Math.max(0, -scrolled);
     const a = over > 2 && up < over - 2, b = over > 2 && up > 2;
     if (a !== elWho.classList.contains('more-up')) elWho.classList.toggle('more-up', a);
@@ -216,9 +223,11 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     // (Martin, 2026-11-23) those in the garage are listed too, greyed, after the drivers on the map
     const inGarage = mp.online ? mp.roster().filter(idle) : [];
     const kuKey = onKudos ? drivers.filter((p) => mp.kudosWait(p.id) > 0).map((p) => p.id).join(',') : '';
+    const liked = (p) => !idle(p) && mp.liked(p.id);
+    const lkKey = drivers.filter(liked).map((p) => p.id).join(',');
     const onRun = !touch && staged ? staged() : null;
     const run = (p) => !!onRun?.size && !idle(p) && onRun.has(p.id);
-    const key = `${listMax}|${phoneRoom}|${n}|${mp.name}|${kuKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + mp.recordOf(p.name)).join('|')}|${inGarage.map((p) => p.id + p.w).join(',')}`;
+    const key = `${listMax}|${phoneRoom}|${n}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + mp.recordOf(p.name)).join('|')}|${inGarage.map((p) => p.id + p.w).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
@@ -231,7 +240,8 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const drive = drivers.filter((p) => !idle(p)).sort(byName);
     const grey = [...drivers.filter(idle), ...inGarage.filter((p) => !ids.has(p.id))].sort(byName);
     const rowOf = (p) => {
-      const r = mp.recordOf(p.name), g = idle(p), cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}`.trim();
+      if (p.sep) return { id: SEP.id, cls: 'sep', html: '' };
+      const r = mp.recordOf(p.name), g = idle(p), cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}`.trim();
       const at = p.w === 'watch' ? '(watching)' : '(garage)';
       return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p)}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : '') };
     };
@@ -242,15 +252,22 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     // the list, in order from your line outward: the drivers, then those in the garage or watching at the far end,
     // the end that is cut off (Martin, 27 Nov). Phones: down from your line, each A to Z. Desktop: up from your line
     // (src/style.css lays the rows from the bottom up), each Z to A, so it reads A to Z down there too, greyed on top.
+    // Those we gave a thumbs up go first, next to your line, the thin line after them when anybody else follows.
     const left = st.length ? drive.filter((p) => !run(p)) : drive;
-    const sorted = touch ? [...left, ...grey] : [...left].reverse().concat([...grey].reverse());
+    const lk = left.filter(liked), rest = lk.length ? left.filter((p) => !liked(p)) : left;
+    const sep = lk.length && rest.length + grey.length ? [SEP] : [];
+    const sorted = touch ? [...lk, ...sep, ...rest, ...grey] : [...lk].reverse().concat(sep, [...rest].reverse(), [...grey].reverse());
     // the list of drivers, shown once somebody else is driving
     if (!sorted.length || !listMax) { elWho.classList.add('hidden'); clearRows(); scrolled = 0; if (!touch) edges(); return; }
     // (desktop: every name, scrolled with the wheel; phones: as many as fit, then "+N MORE")
+    // (the line is no name: not counted in "+N MORE", and left out when nothing shows under it)
     const cap = touch ? phoneCap(sorted) : LIST_ALL;
-    const more = sorted.length > cap ? sorted.length - cap + 1 : 0;
-    if (!touch && sorted.length !== nNames) { nNames = sorted.length; fitAt = 0; }
-    const want = sorted.slice(0, more ? cap - 1 : cap).map(rowOf);
+    const head = sorted.slice(0, sorted.length > cap ? cap - 1 : cap);
+    if (head.length && head[head.length - 1] === SEP) head.pop();
+    const more = head.length < sorted.length ? sorted.length - sep.length - (head.length - (head.includes(SEP) ? 1 : 0)) : 0;
+    const names = sorted.length - sep.length, sp2 = head.includes(SEP) ? SEP_PX + 1 : 0;
+    if (!touch && (names !== nNames || sp2 !== sepPx)) { nNames = names; sepPx = sp2; fitAt = 0; }
+    const want = head.map(rowOf);
     if (more) want.push({ id: '', cls: 'more', html: `+${more} MORE` });
     place(want);
     elWho.classList.remove('hidden');
@@ -270,7 +287,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       let r = rows.get(w.id);
       if (!r) {
         const li = document.createElement('li');
-        if (w.id) li.dataset.id = w.id;
+        if (w.id && w.cls !== 'sep') li.dataset.id = w.id;
         r = { li, cls: null, html: null };
         rows.set(w.id, r);
       }
@@ -280,7 +297,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       else at = at.nextSibling;
     }
     for (const [id, r] of rows) if (!keep.has(id)) { r.li.remove(); rows.delete(id); }
-    if (ul === elWho) rowCount = want.length;
+    if (ul === elWho) rowCount = want.length - (rows.has(SEP.id) ? 1 : 0);
   }
   function clearRows() { if (rowsById.size) { for (const r of rowsById.values()) r.li.remove(); rowsById.clear(); } rowCount = 0; }
 

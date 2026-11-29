@@ -1334,14 +1334,20 @@ async function boot() {
     if (!players.length) return;
     const m = ctx.getTransform(), R = ctx.canvas.width / 2;
     const me = m.transformPoint(new DOMPoint(car.x, car.z));
+    // those we gave a thumbs up today pulse slowly (Martin, 29 Nov: "so you can see where they are"): a soft glow
+    // of their colour swells under the arrow and the arrow grows a little, once in PULSE_S
+    const pu = 0.5 - 0.5 * Math.cos((performance.now() / 1000) * (2 * Math.PI / PULSE_S));
     ctx.save();
     ctx.resetTransform();
     for (const p of players) {
       const q = m.transformPoint(new DOMPoint(p.x, p.z));
       const ex = q.x - R, ey = q.y - R;
+      const lk = !!p.id && mp.liked(p.id);
       if (ex * ex + ey * ey < (R - 7) * (R - 7)) {
-        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(p.yaw - car.yaw);
-        playerArrow(ctx, 1, p.colour); ctx.restore();
+        ctx.save(); ctx.translate(q.x, q.y);
+        if (lk) likedGlow(ctx, p.colour, pu, 12 + 16 * pu);
+        ctx.rotate(p.yaw - car.yaw);
+        playerArrow(ctx, lk ? 1 + 0.35 * pu : 1, p.colour); ctx.restore();
         mapHits.push({ x: q.x, y: q.y, id: p.id });
         continue;
       }
@@ -1353,7 +1359,10 @@ async function boot() {
       // (into one shape per colour, drawn with its glow after the loop: with 55 online each pointer's own blurred
       // glow was 55 blurs twelve times a second; now at most one per colour)
       const cx = me.x + ux * t, cy = me.y + uy * t, rx = -uy, ry = ux;    // (the pointer's own up is (ux, uy))
-      const pt = (a, b) => [cx + a * rx + b * ux, cy + a * ry + b * uy];
+      // (a liked player's pointer: its own shape, grown with the pulse, its glow drawn here; there are few of them)
+      const k = lk ? 1 + 0.3 * pu : 1;
+      const pt = (a, b) => [cx + k * (a * rx + b * ux), cy + k * (a * ry + b * uy)];
+      if (lk) likedGlow(ctx, p.colour, pu, 18 + 16 * pu, cx, cy);
       const path = rim.get(p.colour) || rim.set(p.colour, new Path2D()).get(p.colour);
       path.moveTo(...pt(0, 22)); path.lineTo(...pt(17, -11)); path.lineTo(...pt(-17, -11)); path.closePath();
     }
@@ -1452,6 +1461,17 @@ async function boot() {
 }
 
 // another player's car on a map: an arrow in their own colour pointing forward (up), drawn around the origin
+// a slow pulse on the minimap under a player we gave a thumbs up today: a soft disc of their colour, its light and
+// size following the pulse pu (0..1); no blur, so it costs a gradient fill (main.js, the minimap's overlay)
+const PULSE_S = 1.8;
+function likedGlow(ctx, colour, pu, r, x = 0, y = 0) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, colour); g.addColorStop(1, /^#[0-9a-f]{6}$/i.test(colour) ? `${colour}00` : 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.35 + 0.5 * pu;
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
+}
 function playerArrow(ctx, k, colour = '#2ff3ff') {
   ctx.fillStyle = colour; ctx.strokeStyle = '#160735'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(0, -12 * k); ctx.lineTo(8 * k, 9 * k); ctx.lineTo(0, 4.5 * k); ctx.lineTo(-8 * k, 9 * k); ctx.closePath();

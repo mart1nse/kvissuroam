@@ -16,13 +16,13 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { createKerb, rounded } from './kerb.js';
+import { createKerb } from './kerb.js';
+import { RUMMU_IN, rummuBend } from '../../race/piritaedge.js';
 
 const H = 0.12;                                              // the kerb's height
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-// the corner's inner kerb on the air photo, from where it leaves the carriageway's edge to Rummu tee's
-const ARC = [[-1092.6, -2.6], [-1093.0, 0.0], [-1092.7, 2.3], [-1091.7, 5.0], [-1090.0, 7.5], [-1087.5, 9.5], [-1084.0, 11.5], [-1080.0, 13.2]];
-const I_FROM = 2218, I_ARC = 2561, I_RUMMU = 2587, I_END = 2600;      // lap points: the kerb's start, where the curve takes over, Rummu tee
+// (the corner's own curve, traced on the air photo, is RUMMU_IN in src/race/piritaedge.js: the lap's glow follows it too)
+const I_FROM = 2218, I_ARC = RUMMU_IN.from, I_RUMMU = RUMMU_IN.rummu, I_END = RUMMU_IN.end;      // lap points: the kerb's start, where the curve takes over, Rummu tee
 const ZEBRA = [-763.7, -366.7];                                        // the crossing by the bridge: the kerb is down there
 // (the onboard lap of the 2005 race shows the wall from just past the Pirita bridge's end: 150 m, Martin 28 Nov 2026)
 const WALL_I = 2566, WALL_LEN = 150;                                   // the tyre wall ends at this lap point
@@ -116,9 +116,9 @@ export function createRummuKurv(scene, world, lap, L) {
       (run ||= []).push([p[0], p[1]]);
     }
     // round the corner: the traced curve between the carriageway's edge and Rummu tee's, its bends rounded twice
-    const bend = [...(run || []).splice(-2), ...ARC];
-    for (let s = SS[I_RUMMU]; s <= SS[I_END]; s += 2) { const p = at(s, -half(at(s)[4])); bend.push([p[0], p[1]]); }
-    run = [...(run || []), ...rounded(bend, 2)];
+    const before = (run || []).splice(-2), after = [];
+    for (let s = SS[I_RUMMU]; s <= SS[I_END]; s += 2) { const p = at(s, -half(at(s)[4])); after.push([p[0], p[1]]); }
+    run = [...(run || []), ...rummuBend(before, after)];
     flush();
   }
 
@@ -188,7 +188,7 @@ export function createRummuKurv(scene, world, lap, L) {
     }
   }
 
-  const C = ARC[3];
+  const C = RUMMU_IN.arc[3];
   let cornerBuilt = false, clock = 0, last = 0;
   return {
     info: () => ({ runs: runs.length, kerb: pieces.filter((p) => p.built).length, of: pieces.length, corner: cornerBuilt, lean: posts.map((p) => +Math.hypot(p.tx, p.tz).toFixed(2)), wall: wall.length }),

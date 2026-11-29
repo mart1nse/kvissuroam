@@ -31,7 +31,7 @@ import { multiplyMaterial } from './multiply.js';
 import { createPiritaLine } from './piritaline.js';
 import { createRummuKurv } from './rummukurv.js';
 import { createPiritaKeskus } from './piritakeskus.js';
-import { createKoseKurv } from './kosekurv.js';
+import { createKoseKurv, koseKurvVectors } from './kosekurv.js';
 import { createRaiduriKurv } from './raidurikurv.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
@@ -192,7 +192,7 @@ function lay(vectors) {
   };
   const onRoad = (x, z, margin) => !!reach(grid, x, z, margin) || !!reach(lapGrid, x, z, margin);
   const onPath = (x, z, margin) => !!reach(paths, x, z, margin);
-  return (laid = { W: WS, LV, lapRoads, joins, crossing, onRoad, onPath });
+  return (laid = { W: WS, LV, lapRoads, joins, crossing, onRoad, onPath, nearLap });
 }
 const iOf = (s) => at(s)[4];
 
@@ -210,6 +210,20 @@ export function piritaVectors(vectors) {
     r.tone = `rgb(${lum},${warm},${z.fine})`;
     r.nomark = true;
     if (!z.kerb) r.noKerb = true;
+  }
+  // the inside of Kose kurv: asphalt to its real edge, a strip of gravel round the apex (kosekurv.js)
+  koseKurvVectors(vectors);
+  // a street that meets the lap in the woods (20 lap points either side) has no kerb either (Martin, 29 Nov 2026, where Kloostrimetsa tee's side
+  // road joins at the Lükati link: "there are white lines from that street coming onto the main track"). The ground
+  // draws a light band round a kerbed street's paint, and that paint goes on over the lap's to its round end at the
+  // junction node, the lap's middle: the band showed as a curved white line across the lap
+  const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
+  for (const r of vectors.roads) {
+    if (L.lapRoads.has(r) || r.noKerb || !KERBED.has(r.type) || r.w < 4.5 || !r.pts || r.pts.length < 2 || r.s === 2 || r.s === 3) continue;
+    for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) {
+      const [i, d] = L.nearLap(p[0], p[1]);
+      if (i >= 0 && d < L.W[i] / 2 + r.w / 2 && ![-20, 0, 20].some((k) => zoneAt(i + k).kerb)) { r.noKerb = true; (piritaVectors.unkerbed ||= []).push([r.name, r.w, i]); break; }
+    }
   }
   const bars = (vectors.extraBars ||= []);
   const bar = (a, b, w, lv) => bars.push(a[0], a[1], b[0], b[1], w, lv);

@@ -18,3 +18,16 @@ export function meriIn(t, off = 0) {
   tx /= l; tz /= l;
   return [x - tz * off, z + tx * off, tx, tz];
 }
+
+// Where the lap line jogs as it comes off Lükati's link road onto Kloostrimetsa tee (lap points 1336 to 1348: the map's
+// two roads meet a metre and a half apart, and the road narrows from 10 to 8 m), its glowing edges had a kink in them
+// both sides (Martin, 29 Nov 2026: "make the blu and pink halos go smoothly"). Between these lap points each edge is one
+// smooth curve from where it was before to where it is after, leaving in the lap's direction there and arriving in it
+// (race.js). Only the glow: the lap line, its judging and the road paint stay as they were.
+export const HALO_SMOOTH = [[1322, 1366]];
+// the curve for one edge: from point a (direction ta) to point b (direction tb), at t (0..1)
+export function haloCurve(a, ta, b, tb, t) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const t2 = t * t, t3 = t2 * t, h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+  return [h00 * a[0] + h10 * l * ta[0] + h01 * b[0] + h11 * l * tb[0], h00 * a[1] + h10 * l * ta[1] + h01 * b[1] + h11 * l * tb[1]];
+}

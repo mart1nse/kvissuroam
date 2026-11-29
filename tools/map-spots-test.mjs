@@ -1,0 +1,88 @@
+// Tallinn's named spots on the big map (src/world/tln/spots.js, src/bigmap.js): a mouse over a marker shows its card
+// with the picture, a click puts the car there; a finger's first tap shows the card with DRIVE HERE, the button goes,
+// and a tap beside an open card only shuts it; Tartu's map has none.
+//   node tools/map-spots-test.mjs [picture dir]       (vite dev server on :5173)
+import { createRequire } from 'module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const dir = process.argv[2] || '.';
+const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const ok = (cond, what) => { console.log(cond ? 'PASS' : 'FAIL', what); if (!cond) process.exitCode = 1; };
+const b = await chromium.launch({ args });
+const open = async (city, vp, touch) => {
+  const p = await b.newPage({ viewport: vp, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
+  p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+  await p.goto(`http://127.0.0.1:5173/?drive&nointro&q=low${city === 'tallinn' ? '&tln=1&city=tallinn' : ''}`, { timeout: 240000 });
+  await p.waitForFunction(() => window.__game?.world && __game.mode === 'drive' && !__game.flying, null, { timeout: 240000 });
+  await p.waitForTimeout(2000);
+  return p;
+};
+const state = (p) => p.evaluate(() => ({ map: __game.bigmap().isOpen, x: __game.car.x, z: __game.car.z,
+  card: !document.querySelector('.mapspot')?.classList.contains('hidden') && !!document.querySelector('.mapspot'),
+  tap: !!document.querySelector('.mapspot.tap'), title: document.querySelector('.mapspot b')?.textContent,
+  img: document.querySelector('.mapspot img')?.naturalWidth || 0 }));
+const centre = (p) => p.evaluate(() => { const r = document.querySelector('#bigmap canvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+
+// Tartu: no spots
+let p = await open('tartu', { width: 1280, height: 720 }, false);
+await p.evaluate(() => __game.openMap());
+ok(!(await p.$('.mapspot')), 'Tartu: no spot card on the map');
+await p.close();
+
+// Tallinn, a computer
+p = await open('tallinn', { width: 1280, height: 720 }, false);
+const spots = await p.evaluate(async () => (await import('/src/world/tln/spots.js')).SPOTS.map((s) => ({ id: s.id, name: s.name, x: s.x, z: s.z })));
+await p.evaluate(() => __game.openMap());
+for (let i = 0; i < 8; i++) await p.click('[data-map="out"]');
+await p.waitForTimeout(800);
+await p.screenshot({ path: `${dir}/spots-whole.png` });
+const tv = spots.find((s) => s.id === 'teletorn');
+await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [tv.x, tv.z]);
+await p.waitForTimeout(300);
+const [mx, my] = await centre(p);
+await p.mouse.move(mx + 60, my + 60);
+await p.mouse.move(mx + 1, my - 1, { steps: 4 });
+await p.waitForTimeout(1500);
+let s = await state(p);
+ok(s.card && !s.tap && s.title === tv.name && s.img > 0, `hover shows the card with its picture (${s.title}, ${s.img} px)`);
+await p.screenshot({ path: `${dir}/spots-hover.png` });
+await p.mouse.move(mx + 120, my + 80, { steps: 3 });
+await p.waitForTimeout(300);
+ok(!(await state(p)).card, 'mouse away: card gone');
+await p.mouse.move(mx, my, { steps: 3 });
+await p.mouse.click(mx, my);
+await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
+await p.waitForTimeout(500);
+s = await state(p);
+ok(Math.hypot(s.x - tv.x, s.z - tv.z) < 3, `click: the car is at the TV tower spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
+await p.waitForTimeout(6000);
+await p.screenshot({ path: `${dir}/spots-arrived.png` });
+await p.close();
+
+// Tallinn, a phone held sideways
+p = await open('tallinn', { width: 844, height: 390 }, true);
+await p.evaluate(() => __game.openMap());
+await p.waitForTimeout(500);
+const old = spots.find((t) => t.id === 'oldtown');
+await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [old.x, old.z]);
+await p.waitForTimeout(300);
+const [tx, ty] = await centre(p);
+const before = await state(p);
+await p.touchscreen.tap(tx, ty);
+await p.waitForTimeout(1500);
+s = await state(p);
+ok(s.map && s.card && s.tap && s.title === old.name && Math.hypot(s.x - before.x, s.z - before.z) < 1, 'phone: first tap shows the card, car not moved');
+await p.screenshot({ path: `${dir}/spots-phone-card.png` });
+await p.touchscreen.tap(tx + 250, ty + 120);
+await p.waitForTimeout(500);
+s = await state(p);
+ok(s.map && !s.card && Math.hypot(s.x - before.x, s.z - before.z) < 1, 'phone: a tap beside it shuts the card and drops nothing');
+await p.touchscreen.tap(tx, ty);
+await p.waitForTimeout(500);
+const bt = await p.$eval('.mapspot button', (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+await p.touchscreen.tap(bt[0], bt[1]);
+await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
+await p.waitForTimeout(500);
+s = await state(p);
+ok(Math.hypot(s.x - old.x, s.z - old.z) < 3, `phone: DRIVE HERE puts the car at the Old Town spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
+await p.close();
+await b.close();

@@ -236,7 +236,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   function askOnline(now = false) {
     if (!TLN_FLAG || (!now && performance.now() - onlineAt < 30000)) return;
     onlineAt = performance.now();
-    fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Number.isFinite(j.total)) { otherOnline = j.total; picker?.render(); } }).catch(() => {});
+    fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Number.isFinite(j.total)) { otherOnline = Number.isFinite(j.here) ? j.here : j.total; picker?.render(); } }).catch(() => {});
   }
   const saved = (key) => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter((r) => r && Number.isFinite(r.ms)) : []; } catch { return []; } };
   // (the Majoraadi stage's own runs, as src/race/raadi.js keeps them: the ones that count carry their controller)
@@ -399,8 +399,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // the other city's tracks, shown in this garage too: its records from its own room, your best from this browser
   const recordOf = (city, id) => { const r = least(otherPart(id)?.allTime || []); return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null; };
   const mineOf = (city, id) => least(otherOwn(id));
-  // (everyone connected to the room, in the garage too, as the other city's count from its /api/online: Martin 29 Nov)
-  const online = (city) => (city !== CITY ? otherOnline : mp.online ? mp.roster().length + (mp.stealth ? 0 : 1) : null);
+  // (everyone connected to the room, in the garage too, not away in a background tab, as the other city's count from
+  // its /api/online `here`: Martin 29 Nov)
+  const online = (city) => (city !== CITY ? otherOnline : mp.online ? mp.present().length + (mp.stealth ? 0 : 1) : null);
   // (its cards looked at: its times asked for, its map's first files fetched ahead; the line under DRIVE follows)
   const onView = (city) => { if (city !== CITY) { loadOther(); fetchAhead(city); } onAway?.(); };
   const picker = stage || TALLINN ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, recordOf, mineOf, online, onView, onCities: loadOther, onCount: () => askOnline() }) : null;

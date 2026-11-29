@@ -1574,6 +1574,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     nameReady,
     // everyone else online, including those who have not sent a position yet
     roster() { return [...others.entries()].map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car, x: o.pose?.[0], z: o.pose?.[1] })); },
+    // those counted as online (Martin 29 Nov): everyone connected, in the garage or watching too, but not one with the
+    // game in a background tab or a minimised window ('away') once AWAY_S has passed (a quick switch away keeps them)
+    present() { const now = performance.now() / 1000; return this.roster().filter((p) => { if (p.w !== 'away') return true; const o = others.get(p.id); return !!(o?.pose || (o?.seen && now - o.seen < AWAY_S - 1)); }); },
     // other players' cars that are sending right now, for sound, smoke and tyre marks (see effects())
     remotes() { return fxList; },
     // everyone counted as online, as the server counts them for a race vote: on the map, or off it

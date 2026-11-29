@@ -1,8 +1,8 @@
 // Who is online, next to the minimap: "3 ONLINE" plus small notes as people join and leave.
-// Everyone connected to this city's room counts, in the garage, watching or in a background tab too (Martin,
-// 2026-11-29: "they still hold a place in the server": the same count as the city buttons, the other city's count
-// and /stats' "players in the game"; from 17 Nov until then only cars on the map counted). Those not on the map are
-// listed greyed, "(garage)", "(watching)" or "(away)". On desktop (Martin, 2026-11-24) the list grows up from
+// Everyone connected to this city's room counts, in the garage or watching too (Martin, 2026-11-29: "they still hold
+// a place in the server": the same count as the city buttons and the other city's count; from 17 Nov until then only
+// cars on the map counted), but not one with the game in a background tab or a minimised window (Martin, the same
+// evening: "more fair"), mp.present(). Those not on the map are listed greyed, "(garage)" or "(watching)". On desktop (Martin, 2026-11-24) the list grows up from
 // the minimap: the count, your line over it, then the names over that as far as there is room under the race
 // button (its vote line and chip). While the race list or results show there, the race panel comes first (down
 // to your line at most) and the names fill what is left under it (Martin, 24 Nov).
@@ -222,7 +222,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     elMe.classList.toggle('back', !!sp);
     const drivers = mp.online ? mp.drivers() : [];
     // (everyone connected counts, Martin 29 Nov; those not on the map are listed greyed at the far end)
-    const everyone = mp.online ? mp.roster() : [];
+    const everyone = mp.online ? mp.present() : [];
     const n = mp.online ? everyone.length + 1 : 0;
     const drive = drivers.filter((p) => !idle(p)).sort(byName);
     const onMap = new Set(drive.map((p) => p.id));
@@ -236,7 +236,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
-    if (myCar && rosterKey && rosterKey !== `${mp.online}|${mp.online ? mp.roster().length : 0}|${vm?.key || ''}` && !list.classList.contains('hidden')) api.showRoster();
+    if (myCar && rosterKey && rosterKey !== `${mp.online}|${mp.online ? mp.present().length : 0}|${vm?.key || ''}` && !list.classList.contains('hidden')) api.showRoster();
     elCount.classList.toggle('hidden', n === 0);
     elNum.textContent = `${n} ONLINE`;
     elCount.classList.toggle('solo', n === 1);
@@ -244,7 +244,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const rowOf = (p) => {
       if (p.sep) return { id: SEP.id, cls: 'sep', html: '' };
       const r = mp.recordOf(p.name), g = !onMap.has(p.id), cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}`.trim();
-      const at = p.w === 'watch' ? '(watching)' : p.w === 'away' ? '(away)' : '(garage)';
+      const at = p.w === 'watch' ? '(watching)' : '(garage)';
       return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p)}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : '') };
     };
     // (desktop: those on a Majoraadi run under its pill, A to Z down, out of the list here)
@@ -338,12 +338,12 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       refresh();
     },
     // big map opened: list everyone driving, then those connected but not on the map (menu,
-    // background tab), greyed out and counted (Martin 29 Nov); each from A to Z
+    // background tab), greyed out and counted (Martin 29 Nov), but not those away in a background tab; each from A to Z
     showRoster(car = myCar) {
       myCar = car;
       // always listed, alone too (Martin, 2026-11-23: alone on the map the list was hidden, so it looked
       // as if he had dropped out); with the connection down it says so instead of a count
-      const others = mp.online ? mp.roster() : [];
+      const others = mp.online ? mp.present() : [];
       const vm = mp.online ? votes?.() : null;
       const onMap = (p) => p.x !== undefined && !idle(p);
       const driving = others.filter(onMap), away = others.filter((p) => !onMap(p));

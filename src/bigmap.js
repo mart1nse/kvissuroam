@@ -1,8 +1,10 @@
 // Full-screen city map. Drag to pan, pinch or scroll to zoom, tap or click a
 // spot to drop the car there. North is up.
 // Named spots (Tallinn, src/world/tln/spots.js): a marker each; pointing at one shows its picture in a small card,
-// and a click puts the car there (onSpot). A touch has no pointing, so the first tap shows the card with a DRIVE
-// HERE button and a second tap (on the button or the marker) goes; a tap anywhere else only shuts the card.
+// and a click on the marker or on the card puts the car there (onSpot); the card stays while the mouse is on it
+// (Martin 29 Nov: "have this popup stay up when hovering w mouse over it and also clickable"). A touch has no
+// pointing, so the first tap shows the card with a DRIVE HERE button and a second tap (on the card or the marker)
+// goes; a tap anywhere else only shuts the card.
 
 const PATH = new Set(['Rada', 'Kergliiklustee']);
 
@@ -46,7 +48,17 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     card.className = 'mapspot hidden';
     card.innerHTML = '<img alt="" width="192" height="108"><b></b><small></small><button class="neon" type="button">DRIVE HERE</button><i class="desktop-only">CLICK TO DRIVE HERE</i>';
     root.append(card);
-    card.querySelector('button').addEventListener('click', (e) => { e.stopPropagation(); const s = picked; showCard(null); if (s) onSpot?.(s); });
+    // the whole card drives there (its button too); with a mouse it stays while the pointer is on it
+    card.addEventListener('click', (e) => { e.stopPropagation(); const s = picked || hot; hot = null; showCard(null); if (s) onSpot?.(s); });
+    card.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { onCard = true; clearTimeout(lose); } });
+    card.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { onCard = false; loseSoon(); } });
+    card.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+  }
+  // the mouse off its marker: the card goes a moment later, so it can be reached across the gap between them
+  let onCard = false, lose = 0;
+  function loseSoon() {
+    clearTimeout(lose);
+    lose = setTimeout(() => { if (hot && !onCard) { hot = null; showCard(null); redraw(); } }, 300);
   }
   const img = card?.querySelector('img');
   function showCard(s, touch = false) {
@@ -238,7 +250,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     if (!p) {
       if (e.pointerType !== 'mouse' || !spots.length || pts.size) return;
       const [x, y] = local(e), s = spotAt(x, y, 18);
-      if (s !== hot) { hot = s; showCard(s); redraw(); }
+      if (s) { clearTimeout(lose); if (s !== hot) { hot = s; showCard(s); redraw(); } } else if (hot) loseSoon();
       return;
     }
     const q = local(e);
@@ -269,7 +281,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     }
   };
   cv.addEventListener('pointerup', up);
-  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && hot) { hot = null; showCard(null); redraw(); } });
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && hot) loseSoon(); });
   cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = local(e); zoomAt(x, y, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   root.querySelector('[data-map="close"]').addEventListener('click', () => onClose());
@@ -317,6 +329,6 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
       clamp(); pts.clear(); redraw();
     },
     focus(x, z) { cx = x; cz = z; k = Math.max(k, 0.6); clamp(); redraw(); },
-    hide() { open = false; pts.clear(); hot = null; showCard(null); root.classList.add('hidden'); far = farBoxes = null; },
+    hide() { open = false; pts.clear(); hot = null; onCard = false; clearTimeout(lose); showCard(null); root.classList.add('hidden'); far = farBoxes = null; },
   };
 }

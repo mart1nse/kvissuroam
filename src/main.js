@@ -1441,6 +1441,9 @@ async function boot() {
   $('#menu').classList.remove('hidden');
   mode = 'menu';
   stats.ready();
+  // (come by the city button: the blurred last frame of the city left is still up, index.html)
+  const fade = arriving && $('#cityfade');
+  if (fade) { cityWake(fade); return; }
   // (come from the garage: its copy is still up, index.html; DRIVE on it is the phone's button)
   const ghost = arriving && $('#ghost');
   if (ghost) {
@@ -1471,6 +1474,55 @@ async function boot() {
     const wake = () => { audio.start(); removeEventListener('keydown', wake, true); removeEventListener('pointerdown', wake, true); };
     addEventListener('keydown', wake, true); addEventListener('pointerdown', wake, true);
   } else if (params.has('drive') && !tabAside) startDriving();
+}
+
+// Arrived by the city button (offTo): the blur of the city left stays over the road while the car is put on this
+// city's line and the first frames there are drawn (GETTING READY's own rule: the map under the car, the pictures
+// on their way to the graphics card, three frames), then it fades away. A computer drives off under it, its keys
+// held back until then and its sound starting with the first key or click; a phone's bar becomes TAP TO DRIVE, as
+// full screen and sound come only from a tap on this page.
+function cityWake(fade) {
+  window.__cityFadeDone = true;
+  $('#loading').classList.add('hidden');
+  fade.set(1, '');
+  let t0 = 0, look = 0;
+  const wake = () => {
+    clearInterval(look);
+    if (mode === 'drive') input.enable(true);
+    document.documentElement.classList.remove('ghosted');
+    $('#ghostvt')?.remove();
+    fade.out();
+  };
+  const watch = () => {
+    look = setInterval(() => {
+      const now = performance.now();
+      if (!fade.isConnected) { clearInterval(look); return; }
+      if (mode !== 'drive') {
+        // (a phone still making its shaders ready: what DRIVE would say, under the bar)
+        if (readyWait) fade.set(1, $('#drive b').textContent);
+        else if (now - t0 > 3000) wake();             // (gone to the garage meanwhile, or the like)
+        return;
+      }
+      fade.set(1, '');
+      const set = !readyOn && !flyIn && drawnSincePlaced >= 3 && world.ready(car.x, car.z) && now - driveT > 900;
+      if (set || now - driveT > 10000) wake();
+    }, 100);
+  };
+  const go = () => {
+    t0 = performance.now();
+    startDriving(true);
+    if (mode === 'drive') {
+      input.enable(false);                           // (no driving off blind: the keys from when the blur is gone)
+      // (straight behind the car, with no flight from the garage's drone: the blur clears onto the car on the line)
+      if (flyIn) { flyIn = null; terrain.update(new THREE.Vector3(car.x, 0, car.z)); }
+      camSwoop = 0; camSnap = true;
+    }
+    watch();
+  };
+  if (isTouch) { fade.ask('TAP TO DRIVE', go); return; }
+  go();
+  const sound = () => { audio.start(); removeEventListener('keydown', sound, true); removeEventListener('pointerdown', sound, true); };
+  addEventListener('keydown', sound, true); addEventListener('pointerdown', sound, true);
 }
 
 // another player's car on a map: an arrow in their own colour pointing forward (up), drawn around the origin
@@ -1653,9 +1705,48 @@ function offTo(city, track, name, garage = false) {
     setTimeout(() => leave(''), 1200);
     return;
   }
+  // The city button while driving (Martin 29 Nov 2026: "lets not show the linnaring loadnin screen, but make a quick
+  // transition to some degree of blus of the last stage of the game view ... and show some nice smooth loading bar an
+  // then wake up in the new worl on the track chosen"): the last frame, drawn small and blurred (index.html
+  // __cityFade), fades in over the road with a slim bar, and the new page puts the same up from its first paint, its
+  // bar going on with the load, until the car is on that city's line and the blur fades away from it (cityWake).
+  const label = `${city.toUpperCase()}${name ? ` · ${name}` : ''}`;
+  if (window.__cityFade && !document.querySelector('#cityfade')) {
+    let shot = '', tone = '';
+    try {
+      // (a small copy is all a blur needs: 256 pixels across, a few kB in the browser's session store)
+      renderer.render(scene, camera);
+      const v = $('#view'), w = 256, h = Math.max(1, Math.round(w * v.height / Math.max(1, v.width)));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.drawImage(v, 0, 0, w, h);
+      shot = c.toDataURL('image/jpeg', 0.8);
+      // (its mean colour under the picture, for the moment before the picture is decoded on the new page)
+      x.drawImage(c, 0, 0, w, h, 0, 0, 1, 1);
+      const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
+      tone = `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+    } catch { /* the plain dark ground */ }
+    const fade = window.__cityFade({ shot, tone, label });
+    fade.style.opacity = '0';
+    fade.set(0.02);
+    document.documentElement.appendChild(fade);
+    input.enable(false);
+    audio.setBackground?.(true);
+    try { sessionStorage.setItem('kvissuroam.ghost', JSON.stringify({ kind: 'blur', shot, tone, label, p: 0.06, at: Date.now() })); } catch { /* no room: the new page shows the loading screen */ }
+    requestAnimationFrame(() => { fade.style.opacity = '1'; fade.set(0.06); });
+    setTimeout(() => {
+      // (where the browser can, this page stays in the picture until the new one has painted, and fades into it)
+      const vt = document.createElement('style');
+      vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
+      document.head.appendChild(vt);
+      goCity(city, { drive: true, track: track === 'raadi' ? 'raadi' : '' });
+    }, 280);                                         // (the blur fades in first: .25 s, index.html)
+    return;
+  }
   const L = $('#loading');
   document.documentElement.classList.add('go');
-  L.querySelector('.tag').textContent = `${city.toUpperCase()}${name ? ` · ${name}` : ''}`;
+  L.querySelector('.tag').textContent = label;
   $('#loadmsg').textContent = `Off to ${city === 'tallinn' ? 'Tallinn' : 'Tartu'}…`;
   $('#loadbar').style.width = '4%';
   L.classList.remove('hidden');
@@ -1849,6 +1940,8 @@ function standAside() {
   if (tabAside) return;
   tabAside = true;
   $('#othertab').classList.remove('hidden');
+  // (arrived by the city button, a copy of the page left still up: CONTINUE HERE is under it)
+  if (document.querySelector('#cityfade, #ghost')) { window.__cityFadeDone = window.__ghostDone = true; document.querySelector('#cityfade')?.remove(); $('#ghost')?.remove(); document.documentElement.classList.remove('ghosted'); }
   if (readyWait) { readyWait = 0; showReady(); }
   if (mode === 'drive') { closeOverlays(); openGarage(); }
   const rv = mp?.online ? raceMode?.view() : null;

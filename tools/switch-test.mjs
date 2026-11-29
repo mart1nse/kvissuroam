@@ -294,12 +294,12 @@ const cityCheck = async (name, city, e0, more = () => []) => {
   const want = { tartu: city === 'tartu' ? 2 : 1, tallinn: city === 'tallinn' ? 1 : 0 };
   let r = await rooms();
   for (let t0 = Date.now(); (r.tartu !== want.tartu || r.tallinn !== want.tallinn) && Date.now() - t0 < 12000; await sleep(1000)) r = await rooms();
-  const a = await A.evaluate(snap), x = await A.evaluate(() => ({ counts: __counts(), aside: window.__aside, ghost: !!sessionStorage.getItem('kvissuroam.ghost'), ghostEl: !!document.querySelector('#ghost'), url: location.search, on: !!__game.raceMode()?.view()?.on, knocked: __game.props().knockedCount() }));
+  const a = await A.evaluate(snap), x = await A.evaluate(() => ({ counts: __counts(), aside: window.__aside, ghost: !!sessionStorage.getItem('kvissuroam.ghost'), ghostEl: !!document.querySelector('#ghost, #cityfade'), ghosted: document.documentElement.classList.contains('ghosted'), url: location.search, on: !!__game.raceMode()?.view()?.on, knocked: __game.props().knockedCount() }));
   const bad = [];
   if (r.tartu !== want.tartu || r.tallinn !== want.tallinn) bad.push(`rooms ${JSON.stringify(r)}: ${JSON.stringify(await who())}`);
   if (x.counts.sockets !== 1) bad.push(`${x.counts.sockets} sockets open`);
   if (x.aside) bad.push('the other-tab question was shown');
-  if (x.ghost || x.ghostEl) bad.push('the copy of the old page is still there');
+  if (x.ghost || x.ghostEl || x.ghosted) bad.push('the copy of the old page (or its blur) is still there');
   if (/[?&](go|drive|track)=/.test(x.url)) bad.push(`address ${x.url}`);
   if (a.race.ghost || a.race.holding || a.race.pin || a.body.includes('racegrid') || a.body.includes('racelist')) bad.push('race marks came along');
   if (a.watch || a.lap) bad.push('a lap or a watch came along');

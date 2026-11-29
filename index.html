@@ -16,12 +16,95 @@
     ['pageswap', 'pagereveal'].forEach(function (ev) {
       addEventListener(ev, function (e) { var v = e.viewTransition; if (v) { try { v.ready.catch(function () {}); v.finished.catch(function () {}); } catch (x) { /* none */ } } });
     });
+    // Off to the other city by its button while driving (src/main.js offTo; Martin 29 Nov 2026: "lets not show the
+    // linnaring loadnin screen, but make a quick transition to some degree of blus of the last stage of the game view
+    // ... and show some nice smooth loading bar an then wake up in the new worl on the track chosen"): the last frame
+    // drawn, small and blurred, with a slim bar over it. Made by this one function on both pages, the one left (main.js)
+    // and the one loading (below), so the two look the same and the change of page is not seen. Light: one small
+    // picture, blurred once; the bar moves by transform, which the browser animates without the page's own work, so
+    // it runs on smoothly while the new city is being read.
+    window.__cityFade = function (g) {
+      var tone = /^#[0-9a-f]{6}$/i.test(g.tone || '') ? g.tone : '#12062b';
+      var el = document.createElement('div'); el.id = 'cityfade';
+      el.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow:hidden;background:' + tone + ';color:#fff;text-align:center;'
+        + 'font-family:"Avenir Next","Futura","Century Gothic","Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none';
+      if (!document.getElementById('cityfadecss')) {
+        var k = document.createElement('style'); k.id = 'cityfadecss';
+        k.textContent = '@keyframes cityfadeshine { from { transform: translateX(-100%); } to { transform: translateX(260%); } }'
+          + '#cityfade button { margin-top: 4px; padding: .7em 2.2em; font-size: clamp(16px, 3.4vw, 26px); }';
+        document.head.appendChild(k);
+      }
+      var pic = document.createElement('div');
+      pic.style.cssText = 'position:absolute;inset:-6%;background:' + tone + ' center / cover no-repeat;filter:blur(14px) saturate(1.15);transform:scale(1.02);transition:transform .8s ease-out';
+      if (g.shot && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(g.shot)) pic.style.backgroundImage = 'url("' + g.shot + '")';
+      var dim = document.createElement('div');
+      dim.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%, rgba(18,6,43,.08), rgba(18,6,43,.6))';
+      var box = document.createElement('div');
+      box.style.cssText = 'position:absolute;left:0;right:0;bottom:24%;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 16px';
+      var tag = document.createElement('p');
+      tag.style.cssText = 'margin:0;letter-spacing:.3em;font-size:clamp(10px,1.5vw,14px);color:#2ff3ff;text-shadow:0 0 10px rgba(47,243,255,.7),0 1px 3px rgba(18,6,43,.9)';
+      tag.textContent = String(g.label || '');
+      var bar = document.createElement('div');
+      bar.style.cssText = 'position:relative;width:min(320px,56vw);height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden;box-shadow:0 0 12px rgba(47,243,255,.3)';
+      var fill = document.createElement('i');
+      fill.style.cssText = 'position:absolute;inset:0;background:linear-gradient(90deg,#ff2bd6,#ffd45e);transform-origin:0 50%;transform:scaleX(.02);transition:transform .9s cubic-bezier(.2,.7,.3,1)';
+      var shine = document.createElement('i');
+      shine.style.cssText = 'position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:cityfadeshine 1.4s ease-in-out infinite';
+      var msg = document.createElement('p');
+      msg.style.cssText = 'margin:0;min-height:1.2em;font-size:clamp(9px,1.25vw,12px);letter-spacing:.12em;opacity:.75;text-shadow:0 1px 3px rgba(18,6,43,.9)';
+      bar.appendChild(fill); bar.appendChild(shine);
+      box.appendChild(tag); box.appendChild(bar); box.appendChild(msg);
+      el.appendChild(pic); el.appendChild(dim); el.appendChild(box);
+      var most = 0;
+      // (how far: the bar only goes forward; a text under it, or none)
+      el.set = function (p, text) {
+        most = Math.max(most, Math.min(1, +p || 0));
+        var s = 'scaleX(' + (0.02 + 0.98 * most).toFixed(3) + ')';
+        if (fill.style.transform !== s) fill.style.transform = s;
+        if (text != null && msg.textContent !== text) msg.textContent = text;
+        shine.style.display = most >= 1 ? 'none' : '';
+      };
+      // (a phone, loaded: a button in place of the bar, as full screen and sound come only from a tap on the new page)
+      el.ask = function (text, tap) {
+        var b = document.createElement('button'); b.className = 'neon'; b.innerHTML = '<b></b>'; b.firstChild.textContent = text;
+        bar.style.display = 'none'; msg.textContent = '';
+        box.appendChild(b);
+        b.addEventListener('click', function () { b.remove(); bar.style.display = ''; tap(); }, { once: true });
+      };
+      // (into the new city: the blur fades away over the road)
+      el.out = function (done) {
+        el.style.pointerEvents = 'none';
+        el.style.transition = 'opacity .7s ease-in-out';
+        pic.style.transform = 'scale(1.1)';
+        requestAnimationFrame(function () { el.style.opacity = '0'; });
+        setTimeout(function () { el.remove(); if (done) done(); }, 800);
+      };
+      return el;
+    };
     (function () {
       var raw = null;
       try { raw = sessionStorage.getItem('kvissuroam.ghost'); sessionStorage.removeItem('kvissuroam.ghost'); } catch (e) { return; }
       if (!raw || new URLSearchParams(location.search).get('go') !== '1') return;
       var g; try { g = JSON.parse(raw); } catch (e) { return; }
-      if (!g || !g.html || Date.now() - g.at > 30000) return;
+      if (!g || Date.now() - g.at > 30000) return;
+      if (g.kind === 'blur') {
+        // (the city button while driving: the blurred last frame and its bar, up from this page's first paint)
+        document.documentElement.classList.add('ghosted');
+        var fvt = document.createElement('style'); fvt.id = 'ghostvt'; fvt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }'; document.head.appendChild(fvt);
+        var f = window.__cityFade(g);
+        f.set(g.p || 0.06);
+        document.documentElement.appendChild(f);
+        var ft = setInterval(function () {
+          if (window.__cityFadeDone || !f.isConnected) { clearInterval(ft); return; }
+          var bar = document.getElementById('loadbar'), msg = document.getElementById('loadmsg');
+          if (!bar || !msg) return;
+          // (the load failed: the loading screen says so)
+          if (/^Could not/.test(msg.textContent)) { clearInterval(ft); f.remove(); document.documentElement.classList.remove('ghosted'); return; }
+          f.set(0.06 + 0.9 * (parseInt(bar.style.width, 10) || 0) / 100);
+        }, 150);
+        return;
+      }
+      if (!g.html) return;
       if (!g.css || !g.css.length) return;
       document.documentElement.classList.add('ghosted');
       var vt = document.createElement('style'); vt.id = 'ghostvt'; vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }'; document.head.appendChild(vt);

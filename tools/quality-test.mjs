@@ -228,4 +228,49 @@ function runSharp(start, card, seconds = 300, timed = true) {
   check(n === 4, `a desktop still climbs within seconds (${n} rungs in 30 s)`);
 }
 
+// 15. the rung that switches the shadows on waits for a moment when nobody watches the road (phones, 29 Nov 2026: a
+// friend's iPhone 15 Pro Max met it 63 s into its first drive, 79 new shader programs there and then)
+{
+  let calm = false;
+  const gate = (next, at) => !(next >= 5 && at < 5) || calm;      // (rung 5 and up: shadows)
+  const g = createGovernor({ levels: 8, start: 3, slow: true, gate });
+  let t = 0;
+  const run = (ms) => { const moves = []; for (const end = t + ms; t < end; t += 16.7) { const ch = g.feed(16.7); if (ch) moves.push(ch.to); } return moves; };
+  run(120000);
+  check(g.level === 4 && g.eager, `a phone with room stops under the rung with shadows while driving (rung ${g.level}, waiting: ${g.eager})`);
+  calm = true;
+  const ch = g.take();
+  check(ch?.to === 5 && g.level === 5 && !g.eager, `and takes it when the moment comes (rung ${g.level})`);
+  calm = false;
+  const up = run(70000);
+  check(up.join() === '6,7', `the rungs above it are climbed as before, 30 s each (${up.join(', ')})`);
+  // (too slow there: down at once, gate or not; and room again waits again)
+  const g2 = createGovernor({ levels: 8, start: 5, slow: true, gate });
+  let n = 0; for (let k = 0; k < 600 && g2.level >= 5; k++) { g2.feed(40); n++; }
+  check(g2.level < 5, `a rung with shadows that is too slow is left at once (rung ${g2.level} after ${Math.round(n * 0.04)} s)`);
+  check(g2.take() === null, 'nothing is taken when no rung is waiting');
+}
+// 15b. createQuality: a phone on AUTO holds the shadows back until `calm`, and the frames of the switch are not judged
+{
+  const mem = new Map();
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const caps = { dpr: 1.5, shadow: 1024, trees: 70, load: 520 };
+  let calm = false, flips = 0;
+  const shadowMap = { enabled: false }, sun = { castShadow: false, shadow: { mapSize: { x: 0, set(v) { this.x = v; } }, map: null } };
+  Object.defineProperty(shadowMap, 'needsUpdate', { set() { flips++; } });
+  const q = createQuality({ renderer: { getPixelRatio: () => 1, setPixelRatio() {}, shadowMap }, sun, quality: {}, setTrees() {}, calm: () => calm }, caps, { phone: true });
+  const first = q.levels.findIndex((l) => l.shadow > 0);
+  for (let t = 0; t < 150000; t += 16.7) q.frame(16.7, 3);
+  check(q.level === first - 1 && !shadowMap.enabled && q.eager, `a phone's AUTO waits under the shadows (level ${q.level + 1} of ${q.levels.length}, shadows ${shadowMap.enabled})`);
+  calm = true;
+  q.frame(16.7, 3);
+  check(q.level === first && shadowMap.enabled, `GETTING READY or the garage: the rung is taken (level ${q.level + 1}, shadows ${shadowMap.enabled})`);
+  // a desktop is not held back
+  const sm2 = { enabled: true, needsUpdate: false };
+  const d = createQuality({ renderer: { getPixelRatio: () => 1, setPixelRatio() {}, shadowMap: sm2 }, sun: { castShadow: true, shadow: { mapSize: { x: 0, set() {} }, map: null } }, quality: {}, setTrees() {}, calm: () => false }, { dpr: 1, shadow: 2048, trees: 150, load: 1000 }, {});
+  mem.clear();
+  check(d.level === d.levels.length - 1, `a desktop starts at the top as before (${d.level + 1} of ${d.levels.length})`);
+  delete globalThis.localStorage;
+}
+
 process.exit(failed ? 1 : 0);

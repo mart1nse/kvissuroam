@@ -160,6 +160,7 @@ import { createMultiplayer } from './net/multiplayer.js';
 import { setCarPlate } from './cars/plate.js';
 import { createPeople, ME_COLOUR } from './net/people.js';
 import { createKudos } from './kudos.js';
+import { createCarLike } from './carlike.js';
 import { createKudoNote } from './kudonote.js';
 import { createBoard } from './race/board.js';
 import { TRACK_ICON } from './race/trackpick.js';
@@ -1144,6 +1145,11 @@ async function boot() {
       if (on && who.name) kudos.show(on.group, on.car, who, to === mp.id ? () => audio.chime?.('kudos') : null);
       // (and who it was, a moment on the right of the screen: src/kudonote.js, Martin 2026-11-27)
       if (to === mp.id && who.name) kudoNote.show(who.name, who.colour);
+    },
+    // one taken back (src/carlike.js): its big sign goes if it is still up or waiting
+    onUnkudos: (from, to, name) => {
+      const on = to === mp.id ? (model ? { group: model.group } : null) : mp.carOf(to);
+      if (on) kudos.cancel(on.group, from === mp.id ? mp.name : name);
     },
     // phones, old computers and the low graphics levels draw other cars whole only nearer
     low: () => isTouch || !!xlow || lowRung(),
@@ -2522,12 +2528,34 @@ function showKudoWho(r) {
   clearTimeout(kudoPopT);
   kudoPopT = setTimeout(() => kudoPop.classList.add('out'), 3500);
 }
-renderer.domElement.addEventListener('click', (e) => {
+// (and off the small thumbs, on a player's car: a thumbs up for them, or ours taken back, src/carlike.js)
+const carLike = createCarLike({ mp: () => mp, camera, canvas: renderer.domElement, root: $('#hud'), touch: isTouch,
+  can: () => mode === 'drive' && !overlayOpen() && !photos?.mix });
+function canvasTap(x, y) {
   if (mode !== 'drive' || !kudos.pick) return;
   const rc = renderer.domElement.getBoundingClientRect();
-  const r = kudos.pick(camera, e.clientX - rc.left, e.clientY - rc.top, rc.width, rc.height, isTouch ? 34 : 24);
-  if (r && (r.who || r.older?.length)) { r.x += rc.left; r.y += rc.top; showKudoWho(r); }
-  else kudoPop?.classList.add('out');
+  const r = kudos.pick(camera, x - rc.left, y - rc.top, rc.width, rc.height, isTouch ? 34 : 24);
+  if (r && (r.who || r.older?.length)) { r.x += rc.left; r.y += rc.top; showKudoWho(r); return; }
+  kudoPop?.classList.add('out');
+  carLike.tap(x - rc.left, y - rc.top);
+}
+// (a finger: a short tap of its own, also while other fingers hold the pedals, where a phone makes no click;
+// the click that may follow a lone tap is then not taken twice)
+const taps = new Map();
+let touchTapAt = -1e9;
+renderer.domElement.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp }); }, { passive: true });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const d = taps.get(e.pointerId);
+  if (!d) return;
+  taps.delete(e.pointerId);
+  if (e.timeStamp - d.t > 600 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14) return;
+  touchTapAt = performance.now();
+  canvasTap(e.clientX, e.clientY);
+}, { passive: true });
+renderer.domElement.addEventListener('pointercancel', (e) => taps.delete(e.pointerId), { passive: true });
+renderer.domElement.addEventListener('click', (e) => {
+  if (performance.now() - touchTapAt < 800) return;
+  canvasTap(e.clientX, e.clientY);
 });
 document.addEventListener('click', (e) => {
   const act = e.target.closest?.('[data-act]')?.dataset.act;
@@ -3191,6 +3219,7 @@ function frame(ts) {
     if (still && warm >= WARM_FRAMES && mode === 'menu') shadersReady();
   }
   if (readyWait) { showReady(); if (warmedUp() || performance.now() - readyWait > 40000) startDriving(); }
+  carLike.frame(mode === 'drive' && !!mp);      // (the thumb over a player's car pointed at: this frame's camera)
 
   // ---- graphics quality follows the measured frame rate (src/quality.js)
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
@@ -3230,7 +3259,7 @@ window.__game = !devHook ? { hitches } : {
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   get car() { return car; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, place, startDriving, watchReplay, openMap, dropAt, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, sideCam };
+  skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

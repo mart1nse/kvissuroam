@@ -36,7 +36,7 @@ import { stageCheck } from './stagecheck.js';
 import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { CUT_PEN, cutsIn } from '../src/race/piritacuts.js';
-import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, kudosFrom, kudosFair } from '../src/net/kudosrules.js';
+import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, LINES_MAX, lineWorth } from '../src/race/laplines.js';
 
 const TRACK = 'toomemagi';
@@ -1752,6 +1752,26 @@ export class Lobby extends DurableObject {
         w.serializeAttachment(a);
       }
       this.broadcast({ t: 'ku', id: me.id, to });
+    } else if (m.t === 'kx') {
+      // a thumbs up taken back (Martin 2026-11-29: a tap on a player's car gives one, "tapping again removes it if
+      // accidental", src/carlike.js): the sender's newest one in the receiver's collection, if under KUDOS_UNDO_S
+      // old (a little more for the time on the way), told to everyone like 'ku'. The next one may go at once
+      // (the 30 s between two is for the spam a take-back cannot make: the hourly count per address still holds)
+      const to = cleanOn(m.to);
+      if (me.ghost || !to || to === me.id || this.over(`kx|${me.id}`, KUDOS_MAX, 60000)) return;
+      let done = false;
+      for (const w of this.ctx.getWebSockets()) {
+        const a = w.deserializeAttachment();
+        if (a?.id !== to || a.ghost) continue;
+        const i = kudosLast(a.kf, me.id, me.name, now, KUDOS_UNDO_S * 1000 + 10000);
+        if (i < 0) continue;
+        a.kf = a.kf.filter((_, j) => j !== i); a.kn = Math.max(0, (a.kn || 0) - 1);
+        w.serializeAttachment(a);
+        done = true;
+      }
+      if (!done) return;
+      this.rl.delete(`k|${me.id}|${to}`);
+      this.broadcast({ t: 'kx', id: me.id, to });
     } else if (m.t === 'jmp') {
       // a Rocket's kickflip: the flight's plan (src/cars/thrust.js: 19 numbers) and the sender's clock at the
       // press, told to the others so that each flies that car along the same curve. A tank holds two.

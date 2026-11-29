@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { CARS } from '../cars/specs.js';
 import { escapeHtml, fmtTime } from '../race/race.js';
 import { STEALTH } from './stealth.js';
-import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, kudosFrom, kudosFair } from './kudosrules.js';
+import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from './kudosrules.js';
 import { jobs } from '../jobs.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
@@ -335,7 +335,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -358,6 +358,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // a browser that missed it on joining otherwise had no race button until somebody voted
   let raceSeen = false;
   const kudosAt = new Map();     // id -> when we last sent them a thumbs up (seconds)
+  const pointPool = [];          // (pointCars' entries, kept)
   // thumbs up we got today (each other player's: o.kn, o.kf, from the server). Kept in this browser until
   // midnight (Martin, 2026-11-24: a reload or a lost connection kept nothing) and told to the server in every
   // hello, so after a reconnect the others see the same count we do.
@@ -773,6 +774,20 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         const o = m.to === myId ? myKudos : others.get(m.to);
         if (o) { o.kn = (o.kn || 0) + 1; o.kf = [...(o.kf || []), [m.id, m.id === myId ? name : others.get(m.id)?.name || '', Date.now()]].slice(-KUDOS_KEEP); if (o === myKudos) saveKudos(); }
         onKudos?.(m.id, m.to);
+        break;
+      }
+      case 'kx': {          // a thumbs up taken back (src/carlike.js): the sender's newest one to `to`
+        if (typeof m.id !== 'string' || typeof m.to !== 'string') break;
+        const o = m.to === myId ? myKudos : others.get(m.to);
+        const from = m.id === myId ? name : others.get(m.id)?.name || '';
+        if (o) {
+          const i = kudosLast(o.kf, m.id, from, Date.now(), 1e12);
+          if (i >= 0) { o.kf = o.kf.filter((_, j) => j !== i); o.kn = Math.max(0, (o.kn || 0) - 1); }
+          if (o === myKudos) saveKudos();
+          // (ours taken back: no longer liked today unless another of ours is still in their collection)
+          if (m.id === myId && o !== myKudos && o.name && likedNames.has(o.name) && kudosFrom(o.kf, myId, name) === 0) { likedNames.delete(o.name); saveLiked(); }
+        }
+        onUnkudos?.(m.id, m.to, from);
         break;
       }
       case 'jmp': {         // a Rocket's kickflip (src/cars/thrust.js): its flight plan, and their clock at the press
@@ -1654,6 +1669,35 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       const nm = others.get(id).name;
       if (nm && !likedNames.has(nm)) { likedNames.add(nm); saveLiked(); }
       return true;
+    },
+    // a thumbs up of ours taken back (Martin 2026-11-29, src/carlike.js: a second tap on the car): only one we
+    // gave this session under KUDOS_UNDO_S ago (the server holds to the same, and tells everyone). After it the
+    // next one may go at once.
+    canUndo(id) { return !STEALTH && online && others.has(id) && performance.now() / 1000 - (kudosAt.get(id) ?? -1e9) < KUDOS_UNDO_S; },
+    unkudos(id) {
+      if (!this.canUndo(id)) return false;
+      kudosAt.delete(id);
+      send({ t: 'kx', to: id });
+      return true;
+    },
+    // the other cars near enough to point at (src/carlike.js): where each stands and its size, into `out`
+    // ({ id, x, y, z, yaw, hl, hw, h }); those with a place now (drawn whole or as the stand-in), within `range` m
+    // of the camera. Read from what this frame worked out: nothing is built or searched.
+    pointCars(out, range = 150) {
+      out.length = 0;
+      const c = camera.position, r2 = range * range;
+      for (const o of others.values()) {
+        const p = o.pose;
+        if (!p) continue;                                        // (gone quiet: not drawn)
+        const fx = Math.sin(p[3]), fz = -Math.cos(p[3]), x = p[0] + fx * (o.off || 0), z = p[1] + fz * (o.off || 0);
+        if ((x - c.x) ** 2 + (z - c.z) ** 2 + (p[2] - c.y) ** 2 > r2) continue;
+        const sz = o.near ? o.model?.size : null;
+        const e = pointPool[out.length] || (pointPool[out.length] = {});
+        e.id = o.id; e.x = x; e.y = p[2]; e.z = z; e.yaw = p[3];
+        e.hl = sz?.length ? sz.length / 2 : o.halfLen; e.hw = sz?.width ? sz.width / 2 : o.halfWid; e.h = sz?.height || 1.45;
+        out.push(e);
+      }
+      return out;
     },
     // did we give this player a thumbs up today (this session, by their name in this browser, or in their collection)
     liked(id) {

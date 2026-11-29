@@ -151,7 +151,7 @@ export function createKudos({ bags = () => [], onBig } = {}) {
     boards.delete(group);
   }
   // how many of a car's thumbs are not shown small yet (big now, or waiting)
-  const pending = (group) => (waiting.get(group)?.length || 0) + live.filter((l) => l.group === group).length;
+  const pending = (group) => (waiting.get(group)?.length || 0) + live.filter((l) => l.group === group && l.gone == null).length;
 
   // the small thumbs on a board: n received, colours of their senders (oldest first)
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
@@ -252,6 +252,21 @@ export function createKudos({ bags = () => [], onBig } = {}) {
     }, 'thumbs up');
   }
   const ease = (x) => x * x * (3 - 2 * x);
+  // a thumbs up taken back (src/carlike.js, a second tap on the car): its big sign on that car, from that name,
+  // goes (a quick fade when it is up, at once when it still waits or is being painted); the small thumbs follow the
+  // count by themselves
+  function cancel(group, name) {
+    if (!group || !name) return;
+    const q = waiting.get(group);
+    if (q) { const i = q.findIndex((w) => w.from.name === name); if (i >= 0) { q.splice(i, 1); return; } }
+    for (let i = live.length - 1; i >= 0; i--) {
+      const l = live[i];
+      if (l.group !== group || l.from.name !== name || l.gone != null) continue;
+      if (!l.mesh) live.splice(i, 1);                   // (still being painted: its job sees it gone)
+      else l.gone = 0;
+      return;
+    }
+  }
 
   // each frame: the next waiting sign goes up, the one up flickers on like a neon tube, shows five seconds,
   // then shrinks into its place on the window; the collections follow the counts
@@ -267,6 +282,7 @@ export function createKudos({ bags = () => [], onBig } = {}) {
       l.t += dt;
       const t = l.t, m = l.mesh.material, b = l.board;
       m.opacity = t < 0.45 ? [1, 0.25, 1, 0.4, 1][Math.floor(t / 0.09)] ?? 1 : 1;
+      if (l.gone != null) m.opacity *= Math.max(0, 1 - (l.gone += dt) / 0.3);     // (taken back)
       if (t > KUDOS_S) {
         // shrink to the place this thumb takes (the last one when the window is full): the thumb in the big
         // picture sits 0.23 of its height above the middle and fills half of it, a small one 0.8 of its own
@@ -276,7 +292,7 @@ export function createKudos({ bags = () => [], onBig } = {}) {
         l.mesh.scale.set(s, s, 1);
         l.mesh.position.set(x * k, (y - 0.23 * sc) * k, 0.002);
       }
-      if (t >= KUDOS_S + MORPH_S || !l.group.parent) {
+      if (t >= KUDOS_S + MORPH_S || !l.group.parent || l.gone >= 0.3) {
         l.mesh.parent?.remove(l.mesh);
         m.dispose();
         live.splice(i, 1);
@@ -317,5 +333,5 @@ export function createKudos({ bags = () => [], onBig } = {}) {
     return best;
   }
 
-  return { show, update, pick, get showing() { return live.length + waiting.size; } };
+  return { show, cancel, update, pick, get showing() { return live.length + waiting.size; } };
 }

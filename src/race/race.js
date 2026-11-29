@@ -19,7 +19,7 @@ import { warm } from '../warm.js';
 import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PEN, CUT_NAMES, cutAt } from './piritacuts.js';
-import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend } from './piritaedge.js';
+import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
@@ -156,23 +156,31 @@ function createEdges(track, world) {
   }
   // the Pirita-Kose lap's inside of the turn onto Merivälja tee: its round kerb, not the lap line's sharp corner
   if (!TARTU) for (let i = MERI_IN.i0; i <= MERI_IN.i1; i++) kerbs[0][i] = meriIn((i - MERI_IN.i0) / (MERI_IN.i1 - MERI_IN.i0), 0.3).slice(0, 2);
-  // ... and of the corner onto Rummu tee: the kerb round the slip road's inner edge (rummukurv.js), not the lap line's corner
-  if (!TARTU) {
-    const { from, rummu, end } = RUMMU_IN, i0 = from - 2;
-    // the kerb stands where the road's paint ends, 0.3 m further out than the lap's own width
-    const edge = (i) => [P[i][0] + tan[i][1] * (HW[i] + 0.3), P[i][1] - tan[i][0] * (HW[i] + 0.3)];
-    const after = [];
-    for (let i = rummu; i <= end; i++) after.push(edge(i));
-    const line = rummuBend([edge(i0), edge(from)], after), at = [0];
+  // the left edge's points i0 to i1 spread evenly along a line (in the lap's direction), each `off` metres out into the road
+  const leftAlong = (i0, i1, line, off) => {
+    const at = [0];
     for (let j = 1; j < line.length; j++) at.push(at[j - 1] + Math.hypot(line[j][0] - line[j - 1][0], line[j][1] - line[j - 1][1]));
-    // spread the lap points evenly along it, each 0.3 m out into the road from the kerb
-    for (let i = i0, j = 0; i <= end; i++) {
-      const d = ((i - i0) / (end - i0)) * at[at.length - 1];
+    for (let i = i0, j = 0; i <= i1; i++) {
+      const d = ((i - i0) / (i1 - i0)) * at[at.length - 1];
       while (j < line.length - 2 && at[j + 1] < d) j++;
       const a = line[j], b = line[j + 1], l = at[j + 1] - at[j] || 1, f = Math.min(1, Math.max(0, (d - at[j]) / l));
       const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
-      kerbs[0][i] = [a[0] + (b[0] - a[0]) * f - tz * 0.3, a[1] + (b[1] - a[1]) * f + tx * 0.3];
+      kerbs[0][i] = [a[0] + (b[0] - a[0]) * f - tz * off, a[1] + (b[1] - a[1]) * f + tx * off];
     }
+  };
+  // a point `out` metres beyond the lap's left edge at lap point i
+  const leftEdge = (i, out = 0) => [P[i][0] + tan[i][1] * (HW[i] + out), P[i][1] - tan[i][0] * (HW[i] + out)];
+  // ... and of the corner onto Rummu tee: the kerb round the slip road's inner edge (rummukurv.js), not the lap line's
+  // corner (the kerb stands where the road's paint ends, 0.3 m further out than the lap's own width)
+  if (!TARTU) {
+    const { from, rummu, end } = RUMMU_IN, after = [];
+    for (let i = rummu; i <= end; i++) after.push(leftEdge(i, 0.3));
+    leftAlong(from - 2, end, rummuBend([leftEdge(from - 2, 0.3), leftEdge(from, 0.3)], after), 0.3);
+  }
+  // ... and of Kose kurv: the asphalt's real inside edge (kosekurv.js), joined smoothly to the lap's edge either side
+  if (!TARTU) {
+    const { edge, i0, i1 } = KOSE_IN;
+    leftAlong(i0, i1, roundTwice([leftEdge(i0, 0.3), leftEdge(i0 + 2, 0.3), ...edge.slice().reverse(), leftEdge(i1 - 2, 0.3), leftEdge(i1, 0.3)]), 0.3);
   }
   // ... and where the lap line jogs at the Lükati link's end: both edges one smooth curve over the jog (piritaedge.js)
   if (!TARTU) for (const [a, b] of HALO_SMOOTH) {

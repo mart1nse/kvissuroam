@@ -24,21 +24,25 @@ const BOX = P.reduce((b, [x, z]) => [Math.min(b[0], x - 30), Math.min(b[1], z - 
 const inBox = (x, z) => x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3];
 
 let geo = null, mat = null;
-// a unit stack (radius 1 at the sack's belly, height 1) of two sacks, each pinched at its tie and rounded at its ends
+// a unit stack (radius 1 at the sacks' bellies, height 1) of two long sacks, one on the other, each rounded at its ends
+// and tied round its middle with a string (Martin, 29 Nov 2026: "2 longer sacks set on top of each other, rather than 4
+// low stacks"; the ties no longer pinch the sack in). Ten sides, so the stack can sit close round the stem.
+const SIDES = 10, SEAM = 0.93;
 function stackGeometry() {
-  const prof = [[0.0, 0.0], [0.86, 0.0], [1.0, 0.07], [1.0, 0.2], [0.9, 0.25], [1.0, 0.3], [0.97, 0.47], [0.84, 0.5],
-    [1.0, 0.54], [1.0, 0.7], [0.9, 0.75], [1.0, 0.8], [0.95, 0.96], [0.72, 1.0], [0.45, 1.0]];
-  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 7);
+  const prof = [[0.0, 0.0], [0.88, 0.0], [0.97, 0.04], [1.0, 0.1], [1.0, 0.235], [0.985, 0.25], [1.0, 0.265], [1.0, 0.4],
+    [0.97, 0.47], [SEAM, 0.5], [0.97, 0.53], [1.0, 0.6], [1.0, 0.735], [0.985, 0.75], [1.0, 0.765], [1.0, 0.9], [0.96, 0.96],
+    [0.8, 1.0], [0.5, 1.0]];
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), SIDES);
   g.computeVertexNormals();
-  // the strings and the sacks' shading: darker at a tie and where one sack sits on the other
+  // the strings and the sacks' shading: a thin line at a tie, darker where one sack sits on the other
   const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i), r = Math.hypot(pos.getX(i), pos.getZ(i));
     let v = 1;
-    if (Math.abs(y - 0.25) < 0.02 || Math.abs(y - 0.75) < 0.02) v = 0.62;          // the tie round each sack's middle
-    else if (Math.abs(y - 0.5) < 0.02) v = 0.74;                                    // the seam between the sacks
-    else if (r < 0.9) v = 0.88;
-    col[i * 3] = v; col[i * 3 + 1] = v * (v < 0.7 ? 0.8 : 1); col[i * 3 + 2] = v * (v < 0.7 ? 0.72 : 1);
+    if (Math.abs(y - 0.25) < 0.005 || Math.abs(y - 0.75) < 0.005) v = 0.86;        // the string round each sack's middle
+    else if (Math.abs(y - 0.5) < 0.005) v = 0.72;                                   // the seam between the sacks
+    else if (r < 0.95) v = 0.88;
+    col[i * 3] = v; col[i * 3 + 1] = v * (v < 0.875 ? 0.93 : 1); col[i * 3 + 2] = v * (v < 0.875 ? 0.85 : 1);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
@@ -50,12 +54,13 @@ function stackGeometry() {
 // and their stems are thicker than the old rule guessed: sacks round the root alone were swallowed by the bark on one
 // side, or wholly on a broad tree (Martin, 29 Nov 2026: "the tree trunk guards disappear some times, perhaps when the
 // tree is tilted").
-const SAMPLES = 6;
+const SAMPLES = 6, FOOT = 0.25;
 function stemInStack(stem, h, crown, turn, tall) {
   const xs = [], zs = [], rs = [];
   const cs = Math.cos(turn), sn = Math.sin(turn);
   for (let k = 0; k <= SAMPLES; k++) {
-    const y = (k / SAMPLES) * tall / h;
+    // (from a hand above the ground: the stem's flared foot may touch the sacks' bottom, where the ground hides it)
+    const y = (FOOT + (k / SAMPLES) * (tall - FOOT)) / h;
     let j = 1;
     while (j < stem.length - 1 && stem[j][1] < y) j++;
     const a = stem[j - 1], b = stem[j], t = Math.min(1, Math.max(0, (y - a[1]) / ((b[1] - a[1]) || 1)));
@@ -68,9 +73,9 @@ function stemInStack(stem, h, crown, turn, tall) {
   for (let k = 0; k <= SAMPLES; k++) reach = Math.max(reach, Math.hypot(xs[k] - cx, zs[k] - cz) + rs[k]);
   return [cx, cz, reach];
 }
-// The stack's narrowest round inside (its ties, at 0.9 of the belly, on seven sides) over the stem's widest, with the
-// straw's own thickness between
-const INSIDE = 0.9 * Math.cos(Math.PI / 7), STRAW = 0.06;
+// The stack's narrowest round inside (the seam between the sacks, on ten flat sides) over the stem's widest, with a
+// little straw between
+const INSIDE = SEAM * Math.cos(Math.PI / SIDES), STRAW = 0.025;
 
 // rec: the square's trees [x, y, z, height, crown, kind] * n; keep(i): whether tree i is drawn; stemOf(i): the line
 // of the stem tree i is drawn with (realtrees.js), or null; turn: each tree's turn. Returns a mesh or null.
@@ -89,14 +94,14 @@ export function treeBags(rec, n, keep, stemOf = () => null, turn = null) {
   list.forEach((i, k) => {
     const x = rec[i * 6], z = rec[i * 6 + 2], tree = rec[i * 6 + 3], crown = rec[i * 6 + 4];
     const h = Math.abs(Math.sin(x * 3.17 + z * 5.71) * 9631.7) % 1, h2 = Math.abs(Math.sin(x * 7.3 + z * 1.9) * 4177.3) % 1;
-    const tall = h < 0.25 ? 2.5 + h2 * 0.2 : 1.7 + h2 * 0.5;
+    const tall = h < 0.25 ? 2.15 + h2 * 0.15 : 1.7 + h2 * 0.4;          // (the tall ones a little lower, 29 Nov)
     // round the stem as it is drawn, or (no close tree) as a pine's is about at two metres: 0.3 x its crown / 8
     let r = Math.min(0.52, Math.max(0.3, 0.3 * crown / 8 + 0.13)), ox = 0, oz = 0;
     const stem = stemOf(i);
     if (stem && tree > 0) {
       const [cx, cz, reach] = stemInStack(stem, tree, crown, turn ? turn[i] : 0, tall);
       ox = cx; oz = cz;
-      r = Math.min(1.3, Math.max(r, (reach + STRAW) / INSIDE));
+      r = Math.min(1.3, Math.max(0.25, (reach + STRAW) / INSIDE));
     }
     p.set(x + ox, rec[i * 6 + 1] - 0.2, z + oz);
     q.setFromAxisAngle(up, h * 6.28);

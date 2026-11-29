@@ -10,9 +10,16 @@ const ROUTES = {
   // Kadriorg and Kumu (needs q=tln=1&city=tallinn): Narva mnt east, past the palace and its garden, through the park to
   // Kumu and on along Valge (src/world/tln/kadriorg.js, kumu.js; 29 Nov)
   tlnkadriorg: [[-3800, 2751], [-3620, 2752], [-3441, 2755], [-3310, 2794], [-3200, 2770], [-3130, 2730], [-3000, 2800], [-2900, 2900], [-2860, 2950], [-2760, 2950], [-2700, 2990], [-2690, 3060], [-2650, 3150], [-2550, 3250]],
+  // Kloostrimetsa tee past the TV tower (needs q=tln=1&city=tallinn; src/world/tln/teletorn.js, 29 Nov)
+  tlnteletorn: [[1413, -711], [1593, -831], [1704, -936], [1846, -980], [1989, -1028], [2194, -1110], [2276, -1146], [2378, -1197], [2470, -1249], [2584, -1301], [2777, -1259], [2859, -1241]],
+  // Pirita tee past the convent ruin and on along Kloostrimetsa tee, as the lap goes (needs q=tln=1&city=tallinn;
+  // src/world/tln/piritaklooster.js, 29 Nov)
+  tlnklooster: [[-1035, -107], [-866, -278], [-800, -325], [-763, -366], [-745, -403], [-724, -548], [-712, -569], [-637, -579], [-546, -590], [-414, -608], [-340, -618]],
   // Põhja pst out to Lennusadam (needs q=tln=1&city=tallinn): Kalamaja, Vesilennuki, round the hangars and Suur Tõll's
   // quay to the flats on Vesilennuki (src/world/tln/lennusadam.js; 29 Nov)
   tlnlennusadam: [[-5600, 2300], [-5800, 2000], [-6000, 1700], [-6060, 1560], [-6080, 1450], [-6180, 1300], [-6200, 1150], [-6350, 1150], [-6500, 1250]],
+  // Narva mnt from Kadriorg past the song festival grounds towards Pirita tee (needs q=tln=1&city=tallinn; src/world/tln/lauluvaljak.js, 29 Nov)
+  tlnlauluvaljak: [[-3310, 2794], [-3100, 2640], [-2900, 2500], [-2600, 2300], [-2400, 2150], [-2150, 2000], [-1950, 1900], [-1800, 1700]],
   // Pärnu maantee from Tallinn's old edge out through the suburbs ring to Laagri (needs q=tln=1&city=tallinn; 29 Nov)
   tlnlaagri: [[-6921, 7933], [-6976, 7966], [-7015, 7989], [-7064, 8014], [-7178, 8066], [-7264, 8103], [-7304, 8121], [-7386, 8164], [-7430, 8189], [-7482, 8211], [-7587, 8245], [-7668, 8278], [-7723, 8301], [-7802, 8329], [-7905, 8358], [-7980, 8376], [-8038, 8390], [-8142, 8421], [-8236, 8450], [-8344, 8486], [-8388, 8503], [-8428, 8524], [-8465, 8542], [-8516, 8566], [-8600, 8604], [-8652, 8624], [-8694, 8633], [-8761, 8630], [-8808, 8620], [-8852, 8599], [-8919, 8549], [-8987, 8513], [-9025, 8498], [-9077, 8481], [-9128, 8474], [-9200, 8511], [-9288, 8558], [-9362, 8597], [-9447, 8641], [-9484, 8662], [-9521, 8685], [-9559, 8712], [-9630, 8769], [-9695, 8822], [-9791, 8893], [-9848, 8936], [-9907, 8978], [-9978, 9030], [-10011, 9053], [-10092, 9107], [-10134, 9133], [-10190, 9167], [-10329, 9246], [-10397, 9286], [-10465, 9328], [-10529, 9368], [-10563, 9390], [-10668, 9460], [-10725, 9498], [-10763, 9525], [-10859, 9597], [-10895, 9626], [-10932, 9660], [-11012, 9741], [-11044, 9776], [-11088, 9822], [-11209, 9959], [-11407, 10166], [-11479, 10249], [-11540, 10321], [-11598, 10392], [-11645, 10455], [-11694, 10525], [-11722, 10559], [-11734, 10581]],
   // Kopli tee in Peetri (Tallinn, needs q=tln=1&city=tallinn): in a straight line along the street from 900 m out, past 56 and 58 (src/world/tln/peetrikopli.js; 29 Nov)

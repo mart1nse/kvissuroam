@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+from stamps import drop_stamps      # (the WMS's stamped name read as paint)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 DATA = os.path.join(ROOT, 'public', 'data', 'tln')
@@ -214,6 +215,7 @@ def main():
             sk = f'{int((b[0] - G0) // S)}_{int((b[1] - G0) // S)}'
             sectors.setdefault(sk, []).extend(b[:5])
         if k % 200 == 0: print('street', k, '/', len(todo), flush=True)
+    sectors = {k: v for k, v in ((k, drop_stamps(v)) for k, v in sectors.items()) if v}
     json.dump({'credit': 'Measured on the Maa- ja Ruumiamet orthophoto', 'seen': seen, 'sectors': sectors},
               open(os.path.join(DATA, 'lines.json'), 'w'), separators=(',', ':'))
     print('bars', sum(len(x) for x in sectors.values()) // 5)

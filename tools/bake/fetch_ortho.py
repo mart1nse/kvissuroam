@@ -2,7 +2,7 @@
 
 Usage: python3 tools/bake/fetch_ortho.py public/data/ortho SRC_DIR
 Writes the tiles and overview into the first folder and a working mosaic
-(ortho_mosaic.npy, used by bake.py) into SRC_DIR.
+(ortho_mosaic.npy, used by bake.py) into SRC_DIR. The WMS stamps its name on every picture: run unstamp.py after.
 """
 import io
 import os

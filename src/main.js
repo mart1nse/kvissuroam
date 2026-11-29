@@ -427,7 +427,7 @@ skipHidden(scene);                // hidden places are not walked every frame (s
 scene.fog = new THREE.Fog(FOG_COLOR, 420, 2800);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, quality.far);
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
-warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex });
+warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer });
 const sky = createSky();
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
@@ -689,7 +689,10 @@ function getReadyStep(now) {
   readyMost = Math.max(readyMost, left);
   // (all: as long as building work is queued or things are held back from the picture, 15 s at most)
   // (and while the shaders of another shadow setting are made ready: see `gate` in src/quality.js)
-  const busy = dropping || respawning || left > 0 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < 15000 && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
+  // (and over the first frames drawn at the new spot: whatever of it was never drawn before goes to the graphics card
+  // in them, and a long one of those came just after GETTING READY had gone, a hitch felt in the first seconds; Martin,
+  // 29 Nov 2026, a map spot in Tallinn: 817 ms. What can be is sent ahead of that: see sendAhead)
+  const busy = dropping || respawning || left > 0 || drawnSincePlaced < 3 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < 15000 && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
   if ((!busy && now - readyOn > 600) || now - readyOn > 20000) { readyOn = 0; readyAll = false; readyEl.classList.remove('show'); return; }
   const text = readyMost > 3 && !dropping ? `GETTING READY ${Math.round(100 * (1 - left / readyMost))}%` : 'GETTING READY';
   if (readyEl.textContent !== text) readyEl.textContent = text;
@@ -1931,6 +1934,8 @@ function jumpBehind(p, o) {
 }
 
 let placedAt = -1e9;               // when the car was last put somewhere (ms)
+// frames drawn since then: GETTING READY stays over the first few (see getReadyStep)
+let drawnSincePlaced = 0;
 // why the car is being put somewhere else in one go, for the game stats when that ends a timed lap (src/stats.js lap):
 // home (START, H, the TOOMEMÄGI button), map, garage; anything else is 'other'. Forgotten as a lap starts.
 let lapMove = '';
@@ -1941,6 +1946,7 @@ function place(pose, keep = false) {
   drag?.placed();                                  // (put anywhere but onto the drag strip's line: a drag run is off)
   watch?.stop();                                   // (put somewhere: back in your own car)
   placedAt = performance.now();
+  drawnSincePlaced = 0;
   if (!keep) fixBonnet(car);
   resetCar(car, { ...pose, y: pose.y ?? world.heightAt(pose.x, pose.z) });
   lane?.placed(pose.x, pose.z);                     // (onto the start lane's road, by R or the map: it passes through the others to the line)
@@ -2106,6 +2112,102 @@ function insideBoundary(x, z) {
   return inside;
 }
 
+// A jump across the map (a map tap, a named spot): what the new spot brings into view goes to the graphics card before
+// the car is put there, while the map and GETTING READY are still up. What was built as its part of the map loaded is
+// in the scene at once (nobody drives meanwhile, so the warmer holds none of it back), and it all went to the card in
+// the first drawing at the spot: in the Old Town 29 megapixels of shop-sign pages and 35 MB of the houses' models in
+// one frame, 0.35 s in the test (tools/tln-spots-sweep.cjs), and Martin's Mac read 817 ms at the song festival grounds
+// (29 Nov 2026). Here, a few frames' worth at a time: the shaders of what is within AHEAD_R of the spot, its pictures
+// (desktops: a phone sends its own ahead, as the camera may face them, src/world/phonetex.js) and its big models.
+const AHEAD_R = 800, AHEAD_PX = 3e6, AHEAD_MB = 8, AHEAD_BIG = 128 * 1024;
+const aheadGeo = new WeakSet();    // models already sent this way (or by the warmer)
+let dropTo = null;                 // where a jump is taking the car, while it is made ready there
+const nextFrame = () => new Promise((go) => requestAnimationFrame(() => go()));
+async function sendAhead(x, z) {
+  const t0 = performance.now();
+  // (in passes: the map keeps loading round the spot meanwhile, and what comes with it is in the scene at once too)
+  // (and each pass after the map's files on their way have come: their houses, signs and props are built as they come)
+  for (let pass = 0; pass < 6 && performance.now() - t0 < 5000; pass++) {
+    while (world.pending() > 0 && performance.now() - t0 < 3000) await nextFrame();
+    if (!(await aheadPass(x, z, t0))) break;
+  }
+}
+const aheadSeen = new WeakSet();   // things whose shaders were made ready this way
+// one pass: false when it found nothing new
+async function aheadPass(x, z, t0) {
+  scene.updateMatrixWorld();
+  const objs = [], texs = new Set(), geos = [];
+  const near = (o) => {
+    if (o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh) return true;
+    const g = o.geometry;
+    if (!g?.attributes?.position) return false;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const c = g.boundingSphere.center, e = o.matrixWorld.elements;
+    const wx = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], wz = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
+    const k = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]));
+    return Math.hypot(wx - x, wz - z) - g.boundingSphere.radius * k < AHEAD_R;
+  };
+  const walk = (o) => {
+    if (!o.visible) return;
+    // (layers 0: held back by the warmer, which makes it ready itself)
+    if ((o.isMesh || o.isPoints || o.isLine) && o.layers.mask !== 0 && near(o)) {
+      if (!aheadSeen.has(o)) { aheadSeen.add(o); objs.push(o); }
+      for (const m of [o.material].flat()) {
+        if (!m) continue;
+        for (const v of Object.values(m)) {
+          if (!v?.isTexture || v.isRenderTargetTexture || v.isVideoTexture || warmer.onCard(v)) continue;
+          const im = v.image;
+          if (im && im.complete !== false && (im.width || im.naturalWidth) > 0) texs.add(v);
+        }
+      }
+      const g = o.geometry;
+      if (g && !aheadGeo.has(g)) {
+        aheadGeo.add(g);
+        let n = g.index?.array?.byteLength || 0;
+        for (const k in g.attributes) n += (g.attributes[k].isInterleavedBufferAttribute ? 0 : g.attributes[k].array?.byteLength) || 0;
+        if (n >= AHEAD_BIG && g.attributes.position && !g.attributes.position.isInterleavedBufferAttribute) geos.push([g, n]);
+      }
+    }
+    for (const c of o.children) walk(c);
+  };
+  walk(scene);
+  const pics = shrinker ? [] : [...texs];        // (on phones their own way: see above)
+  if (!objs.length && !pics.length && !geos.length) return false;
+  // shaders: built where the browser can do it on the side, then first used, before anything is drawn with them
+  if (objs.length) {
+    try {
+      const list = { traverseVisible() {}, traverse: (f) => { for (const o of objs) f(o); } };
+      await Promise.race([renderer.compileAsync(list, camera, scene).then(() => warmer.firstUse(new Set(objs.flatMap((o) => [o.material].flat())))), new Promise((go) => setTimeout(go, 1500))]);
+    } catch (err) { console.warn(err); }
+  }
+  // pictures, about AHEAD_PX a frame
+  while (pics.length && performance.now() - t0 < 4000) {
+    const f0 = performance.now();
+    for (let px = 0; pics.length && px < AHEAD_PX && performance.now() - f0 < 12;) {
+      const t = pics.pop(), im = t.image;
+      if (warmer.onCard(t)) continue;
+      try { sendTex(t); } catch (err) { console.warn(err); }
+      px += (im.width || im.naturalWidth || 0) * (im.height || im.naturalHeight || 0);
+    }
+    await nextFrame();
+  }
+  // models over AHEAD_BIG, about AHEAD_MB a frame (see sendBuffer: three.js sends a buffer once, the first time it is drawn)
+  while (geos.length && performance.now() - t0 < 5000) {
+    const f0 = performance.now();
+    for (let mb = 0; geos.length && mb < AHEAD_MB && performance.now() - f0 < 12;) {
+      const [g, n] = geos.pop(), pos = g.attributes.position;
+      try {
+        for (const k in g.attributes) if (!g.attributes[k].isInterleavedBufferAttribute) sendBuffer(pos, k, g.attributes[k], null);
+        if (g.index) sendBuffer(pos, '', null, g.index);
+      } catch (err) { console.warn(err); }
+      mb += n / 1048576;
+    }
+    await nextFrame();
+  }
+  await nextFrame();
+  return true;
+}
+
 // Drop the car where the map was tapped: on the street if the tap was on or
 // next to one (facing along it, in the right-hand lane, on the deck of a bridge),
 // otherwise exactly on the spot. If the spot is a building, the river or right
@@ -2158,12 +2260,15 @@ async function dropAt(x, z, at = null) {
     }
     if (!pose) { hud.toast('NO ROOM FOR THE CAR THERE', 1800); return; }
     if (at?.to) pose.yaw = Math.atan2(at.to[0] - pose.x, -(at.to[1] - pose.z));   // (a named spot: facing its sight wherever it landed)
+    dropTo = pose;
+    await sendAhead(pose.x, pose.z);
     closeMap();
     history.length = 0;
     place(pose);
     hud.toast(pose.name ? pose.name.toUpperCase() : 'DROPPED IN', 2200);
   } finally {
     dropping = false; dropHold = null;
+    dropTo = null;
   }
 }
 
@@ -3121,6 +3226,9 @@ function frame(ts) {
     if (intro) world.update(introFocus.x, introFocus.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
     // (spectating: around the watched car, and a little around our own, which is where we come back to)
     else if (watch?.active) world.update(WF.x, WF.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
+    // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
+    // it would let that go again the moment it was loaded)
+    else if (dropTo) world.update(dropTo.x, dropTo.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
     else world.update(car.x, car.z, quality.loadRadius, quality.loadRadius + 500, (flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold, !flyIn && (sh = groundHold()) ? sh.pts : null);
     terrain.update(watch?.scrubbing ? WF : camera.position, watch?.active ? null : sh || groundHold());      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
@@ -3174,6 +3282,7 @@ function frame(ts) {
     for (const s of world.sectors.values()) if (s.tree) s.tree.group.visible = !hideTrees;
     treesHidden = hideTrees;
     photos.render(scene, camera, model.group);
+    if (mode === 'drive') drawnSincePlaced++;
   } else if (awayPic && mode === 'menu' && !still) {
     // (the other city's still picture is behind the garage: nothing to draw, see awayStill)
   } else if (!still || (warm < WARM_FRAMES && world.ready(car.x, car.z) && (!warmGate || lag.behind === 0) && (readyWait || ++warmSkip % 4 === 0))) {
@@ -3190,6 +3299,7 @@ function frame(ts) {
     gpuTimer.end();
     lag.mark();
     lastFrame.draw = performance.now() - d0;
+    if (mode === 'drive') drawnSincePlaced++;
     lastFrame.progs = (renderer.info.programs?.length || 0) - progs0;
     lastFrame.tex = renderer.info.memory.textures - tex0;
     part.draw += (lastFrame.draw - part.draw) * 0.05;

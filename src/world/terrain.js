@@ -3,6 +3,7 @@ import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
+import { warm } from '../warm.js';
 import { DATA } from '../city.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
@@ -602,6 +603,16 @@ export function createTerrain(world, renderer, opts) {
     if (s.mask) { s.mask.refs = 1; releaseMask(s); }
   }
 
+  // A sharp tile's material is made ready (its shader program built and first used, src/warm.js) before it is put on
+  // the tile: swapped in as it was, the first sharp tile after a start or a jump built its program inside a drawing,
+  // a wait for the graphics driver in every map spot's first seconds (Tallinn, 29 Nov 2026). Later tiles find it built.
+  function* ready(ch, m) {
+    let done = false;
+    const probe = new THREE.Mesh(ch.mesh.geometry, m);
+    probe.receiveShadow = ch.mesh.receiveShadow;       // (part of which program it needs)
+    warm.ready(probe).then(() => { done = true; }, () => { done = true; });
+    for (let k = 0; !done && k < 240 && !ch.gone; k++) yield;
+  }
   const setMat = (ch, m) => { ch.mesh.material = m; if (ch.mesh.userData.deck) ch.mesh.userData.deck.material = m; if (ch.mesh.userData.kerb) ch.mesh.userData.kerb.material = m; };
 
   // ---- hi-res tile streaming around the camera
@@ -654,8 +665,11 @@ export function createTerrain(world, renderer, opts) {
           yield;
           if (ch.gone) { drop(); return; }
         }
+        const mat = groundMaterial(tex, detail, null, ch.mask, top);
+        yield* ready(ch, mat);
+        if (ch.gone) { drop(); mat.dispose(); return; }
         ch.top = top;
-        ch.matHi = groundMaterial(tex, detail, null, ch.mask, top);
+        ch.matHi = mat;
         setMat(ch, ch.matHi);
         ch.state = 'hi';
       }, 'ground tile');
@@ -667,10 +681,14 @@ export function createTerrain(world, renderer, opts) {
     loading++;
     loadPhoto(ch.xurl, (tex) => {
       loading--;
-      jobs.add(() => {
-        if (ch.gone || ch.state !== 'hi' || ch.xstate !== 'loading') { tex.dispose(); if (ch.xstate === 'loading') ch.xstate = 'none'; return; }
+      jobs.add(function* () {
+        const off = () => ch.gone || ch.state !== 'hi' || ch.xstate !== 'loading';
+        if (off()) { tex.dispose(); if (ch.xstate === 'loading') ch.xstate = 'none'; return; }
         jobs.upload(tex);
-        ch.matX = groundMaterial(tex, detail, null, ch.mask, ch.top);
+        const mat = groundMaterial(tex, detail, null, ch.mask, ch.top);
+        yield* ready(ch, mat);
+        if (off()) { tex.dispose(); mat.dispose(); if (ch.xstate === 'loading') ch.xstate = 'none'; return; }
+        ch.matX = mat;
         setMat(ch, ch.matX);
         ch.xstate = 'on';
       }, 'sharp tile');

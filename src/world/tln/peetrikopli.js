@@ -138,6 +138,8 @@ const PAVED = [
   [76.0, 82.0, 4.2, 18.0, 'paver'],                                              // 60's drive
   [5.0, 11.5, -4.2, -16.0, 'paver'],                                             // 41's drive across the street
 ];
+// nothing planted on a drive or path (Martin 29 Nov 2026: the young pine and the thuja that stood in 58's and 56's drives)
+const onPaved = (s, v) => PAVED.some(([s0, s1, v0, v1]) => s > Math.min(s0, s1) - 0.6 && s < Math.max(s0, s1) + 0.6 && v > Math.min(v0, v1) - 0.6 && v < Math.max(v0, v1) + 0.6);
 // the white rendered pillars: [s, v, width, height, number]
 const PILLARS = [
   [-13.5, FENCE, 0.5, 1.45], [-4.3, FENCE, 1.3, 1.25, '56'], [-19.6, FENCE, 0.9, 1.45],
@@ -176,7 +178,7 @@ export function createPeetriKopli(scene, world, { shadows = true } = {}) {
   // (the shared grass picture is painted once a page, 50 ms; in Tallinn these lawns are its first use, so it is
   // painted here behind the loading screen, not in a step of the build as the car comes)
   const grass = lawnTex();
-  world.addTrees(TREES.map(([s, v, hh, c, t]) => [...L(s, v), hh, c, t]));
+  world.addTrees(TREES.filter(([s, v]) => !onPaved(s, v)).map(([s, v, hh, c, t]) => [...L(s, v), hh, c, t]));
   world.addSolids(PILLARS.map(([s, v, w]) => { const [x, z] = L(s, v); return { x, z, yaw: YAW, hx: w / 2 + 0.05, hz: 0.3 }; }));
 
   function* build() {
@@ -275,8 +277,8 @@ export function createPeetriKopli(scene, world, { shadows = true } = {}) {
       for (let k = 0; k <= n; k++) { const [x, z] = L(s0 + (s1 - s0) * k / n, v0 + (v1 - v0) * k / n); K.thuja(x, z, hh * (0.92 + 0.16 * ((k * 7) % 5) / 5), 0.42, k); }
       if (jobs.late()) yield;
     }
-    for (const [s, v, hh] of [[-6.8, 11.6, 2.4], [-2.6, 11.6, 2.7], [21.8, 11.6, 2.1]]) { const [x, z] = L(s, v); K.thuja(x, z, hh, 0.38, s); }
-    for (const [s, v, r] of [[33.4, 9.6, 0.55], [34.5, 9.7, 0.5], [-18.6, 9.7, 0.6], [-17.4, 9.6, 0.55], [12.0, 11.6, 0.45]]) {
+    for (const [s, v, hh] of [[-6.8, 11.6, 2.4], [-2.6, 11.6, 2.7], [21.8, 11.6, 2.1]].filter(([s, v]) => !onPaved(s, v))) { const [x, z] = L(s, v); K.thuja(x, z, hh, 0.38, s); }
+    for (const [s, v, r] of [[33.4, 9.6, 0.55], [34.5, 9.7, 0.5], [-18.6, 9.7, 0.6], [-17.4, 9.6, 0.55], [12.0, 11.6, 0.45]].filter(([s, v]) => !onPaved(s, v))) {
       const [x, z] = L(s, v);
       K.leafy.bush(x, h(x, z) - 0.05, z, r * 2.2, r * 1.6, s, [0.82, 0.95, 0.8]);
     }

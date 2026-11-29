@@ -26,7 +26,7 @@ export function createRoadPainter(world, size) {
       for (let sx = Math.floor((x0 - m - G0) / S); sx <= Math.floor((x1 + m - G0) / S); sx++) {
         const k = `${sx}_${sz}`;
         let e = bySector.get(k);
-        if (!e) bySector.set(k, (e = { roads: [], areas: [], over: [], tone: [] }));
+        if (!e) bySector.set(k, (e = { roads: [], areas: [], over: [], tone: [], spans: [] }));
         e[kind].push(item);
       }
     }
@@ -42,6 +42,20 @@ export function createRoadPainter(world, size) {
   for (const a of world.vectors.overPaint || []) add('over', a, ...box(a.outer));
   // hand-made road tones, painted over the photo's (src/race/jakobilai.js): { outer, tone: 'rgb(lum, warm, 0)' }
   for (const a of world.vectors.toneOver || []) add('tone', a, ...box(a.outer));
+  // spans over land (tools/bake/under_decks.py): the ground under them is land, the road on top is not painted
+  // there (their tops are drawn as asphalt of their own, src/world/terrain.js); the roads under them are
+  for (const d of world.decks || []) {
+    if (!d.land) continue;
+    const L = [], R = [];
+    for (let i = 0; i < d.pts.length; i++) {
+      const P = d.pts, a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, P.length - 1)];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, hw = (d.ws ? d.ws[i] : d.hw) + 0.5;
+      L.push([P[i][0] - (dz / l) * hw, P[i][1] + (dx / l) * hw]);
+      R.push([P[i][0] + (dz / l) * hw, P[i][1] - (dx / l) * hw]);
+    }
+    const outer = [...L, ...R.reverse()];
+    add('spans', { outer }, ...box(outer));
+  }
   for (const e of bySector.values()) e.roads.sort((p, q) => p.w - q.w);         // wide roads are painted last
 
   const toneOf = (c, stone) => {
@@ -97,7 +111,7 @@ export function createRoadPainter(world, size) {
   function* steps(s) {
     let drawn = 0;
     const due = (ctx, k = 1) => { if ((drawn += k) < BATCH) return false; drawn = 0; ctx.getImageData(0, 0, 1, 1); return true; };
-    let e = bySector.get(`${s.sx}_${s.sz}`) || { roads: [], areas: [], over: [], tone: [] };
+    let e = bySector.get(`${s.sx}_${s.sz}`) || { roads: [], areas: [], over: [], tone: [], spans: [] };
     // a map square that brought its own roads and areas (src/world/data.js, sv files): wide roads painted last
     if (s.vec && (s.vec.roads.length || s.vec.areas.length)) {
       e = { ...e, roads: [...e.roads, ...s.vec.roads.filter((r) => r.pts.length > 1 && r.s !== 4)].sort((p, q) => p.w - q.w), areas: [...e.areas, ...s.vec.areas.filter((a) => a.t !== 4)] };
@@ -115,6 +129,25 @@ export function createRoadPainter(world, size) {
       line(ctx, r.pts);
       ctx.stroke();
       if (due(ctx)) yield;
+    }
+    if (e.spans.length) {
+      ctx.save();
+      ctx.beginPath();
+      for (const a of e.spans) { ctx.moveTo(a.outer[0][0], a.outer[0][1]); for (const p of a.outer) ctx.lineTo(p[0], p[1]); ctx.closePath(); }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#000';
+      ctx.fill('nonzero');
+      ctx.clip('nonzero');
+      ctx.globalCompositeOperation = 'lighter';
+      for (const r of e.roads) {
+        if (r.s === 2 || r.s === 3 || r.e === 1) continue;
+        ctx.strokeStyle = KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';
+        ctx.lineWidth = r.w;
+        line(ctx, r.pts);
+        ctx.stroke();
+      }
+      ctx.restore();
+      if (due(ctx, 4)) yield;
     }
     // gravel and dirt: the larger value where two meet ('lighten' keeps R and G as they are)
     ctx.globalCompositeOperation = 'lighten';

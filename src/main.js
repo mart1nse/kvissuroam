@@ -856,7 +856,7 @@ async function boot() {
   bar.style.width = '88%';
   await new Promise((r) => setTimeout(r));
   await Promise.race([adsReady, new Promise((r) => setTimeout(r, 3000))]);   // the TOREPOOD poster, before the advert atlas is painted
-  const buildBuildings = createBuildings(world.walls);
+  const buildBuildings = createBuildings(world.walls, world.meta.height);
   const buildTrees = createTrees(quality, renderer, world);
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);

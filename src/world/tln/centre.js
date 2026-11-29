@@ -163,4 +163,8 @@ export function centreVectors(vectors, lines = null) {
   for (const src of [lines?.sectors, marks?.bars]) {
     if (src) for (const a of Object.values(src)) for (let i = 0; i + 4 < a.length; i += 5) bars.push(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], 0);
   }
+  // and those along a bridge or a viaduct, on its deck (tools/bake/lidar_decks.py lifts them, 29 Nov 2026)
+  for (const a of [lines?.up, marks?.up]) {
+    if (a) for (let i = 0; i + 4 < a.length; i += 5) bars.push(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], 1);
+  }
 }

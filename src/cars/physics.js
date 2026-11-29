@@ -311,6 +311,13 @@ const REV_CUT_TIME = 0.03, REV_CUT_DROP = 120;
 const BRAKE_DOWN = 0.8;
 const BRAKE_LIFT = 500;         // rpm (on a 7000 rpm engine, in proportion on others) more on top of that (Martin 2026-11-19)
 const UP_HOLD = 1;              // s an automatic upshift on the throttle is kept before it may kick back down
+// First gear on spinning tyres (Martin 2026-11-29: the cars sat on the limiter in first a long time): after LIM1_WAIT s
+// bouncing off the limiter in first with the car still gaining speed, the automatic changes up as soon as second,
+// with its tyres gripping, would pull at least as hard as first is pulling now, and not under LIM1_FLOOR of the shift point
+// (LIM1_GAIN: second may pull a little less than first by that reckoning, since first on the limiter loses drive to
+// the ignition cuts; at 0.85 the M3 and the Carrera GT get to 80 km/h a little sooner on tarmac too. A front-driven car
+// keeps first: its tyres lose weight as it speeds up, and the Mazda 6 came out slower on grass and dirt.)
+const LIM1_WAIT = 0.3, LIM1_FLOOR = 0.4, LIM1_GAIN = 0.85;
 // a repeatable 0..1 'random' number, so every car runs the same on every screen
 const hash = (x) => { const h = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return h - Math.floor(h); };
 
@@ -410,6 +417,10 @@ function engineForce(car, throttle, dt) {
     if (car.reversing || car.manualStop > 1 || (car.manual < 0 && throttle >= 0.9) ||
         (due && road <= e.redline && (car.manual > 0 || throttle > 0.3))) car.manual = 0;
   }
+  // (for first gear's limiter change below: how long since the ignition last cut, and the forward pull, smoothed)
+  car.cutAgo = car.revCut > 0 ? 0 : (car.cutAgo ?? 9) + dt;
+  car.pull = (car.pull ?? 0) + ((vAbs - (car.vWas ?? vAbs)) / dt - (car.pull ?? 0)) * Math.min(1, dt * 6);
+  car.vWas = vAbs;
   if (car.reversing) car.gear = 1;
   else if (car.shiftTimer <= 0 && !car.manual && !car.stick) {
     // kick-down automatic: lowest gear that stays below the shift point
@@ -421,6 +432,21 @@ function engineForce(car, throttle, dt) {
     // 2026-11-22. Other cars keep 88 %: at 80 % the Mazda and the 190E changed back down on grass and gravel.)
     const slipper = launchManual && e.type === 'ice' && e.clutchSlip === true;
     const early = rpmAt(g) > e.shiftRpm * (slipper ? 0.8 : 0.88) && rpmAt(g) * wAbs >= (slipper ? e.redline - Math.max(REV_CUT_DROP, e.revCutDrop ?? REV_CUT_DROP) : e.redline) * vAbs;
+    // (first gear on the limiter: car.lim1 is how long the engine has been held at the top in first, within 4 % of the
+    // redline or cutting at least every 0.3 s, with the car gaining speed all along, not sliding more than 14 deg
+    // off its line and turning under 23 deg/s: a donut, a power slide or a tight turn keeps first, Martin likes those.
+    // Second's pull is reckoned at the revs its road speed gives, as if its tyres gripped: then it cannot bog, it only
+    // takes over from first's spinning tyres. Check: node tools/first-limiter-test.mjs)
+    car.lim1 = g === 1 && throttle > 0.5 && (car.cutAgo < 0.3 || car.rpm > e.redline * 0.96) && car.pull > 0.5 &&
+      Math.abs(car.vy) < 0.25 * vAbs && Math.abs(car.yawRate) < 0.4 ? (car.lim1 || 0) + dt : 0;
+    let lim1Up = false;
+    if (car.lim1 > LIM1_WAIT && rpmAt(1) > e.shiftRpm * LIM1_FLOOR && s.gears.length > 1 && s.drive !== 'fwd') {
+      const r2 = Math.max(rpmAt(2), e.idle ?? 750), full = lerpTable(e.torque, r2);
+      // (a turbo's boost at second's revs, no more than it has now: changed up into revs under its boost the F40 bogged)
+      const tb2 = e.turbo, u2 = tb2 ? Math.max(0, Math.min(1, (r2 - tb2.onRpm) / (tb2.fullRpm - tb2.onRpm))) : 1;
+      const tq2 = tb2 ? lerpTable(tb2.torqueOff, r2) + (full - lerpTable(tb2.torqueOff, r2)) * Math.min(car.boost, u2 * u2 * (3 - 2 * u2)) : full;
+      lim1Up = tq2 * ratioOf(2) * s.efficiency / s.wheelRadius >= LIM1_GAIN * s.mass * car.pull;
+    }
     // Coming down: on the throttle it kicks down while the lower gear stays under 90 % of the shift point,
     // coasting it waits until the lower gear lands at 55 %, and braking (into a corner) it comes down early,
     // landing high in the revs, ready to pull out of the corner (Martin 2026-11-19: it came down late and low);
@@ -437,8 +463,11 @@ function engineForce(car, throttle, dt) {
     // straight back to first and up again, heard as two upshifts in a row (Martin 2026-11-20). (The road
     // speed it shifts on is the forward one, which in a slide reads low, so it also kicked down mid slide.)
     const spinRevs = (wAbs / s.wheelRadius) * ratioOf(g) * (60 / (2 * Math.PI));
-    const held = throttle > 0.5 && (car.upHold > 0 || (wAbs > vAbs * 1.1 + 0.3 && spinRevs > e.shiftRpm * 0.6));
-    if ((rpmAt(g) > e.shiftRpm || early) && g < s.gears.length) g++;
+    // (nor, after first's limiter change, until the road speed has fallen back under that change's floor: second was
+    // only taken when it pulled as hard as first did, so going back down would only spin the tyres up again)
+    if (throttle <= 0.5 || g !== 2) car.lim1Up = false;
+    const held = throttle > 0.5 && (car.upHold > 0 || (car.lim1Up && rpmAt(1) > e.shiftRpm * LIM1_FLOOR * 0.9) || (wAbs > vAbs * 1.1 + 0.3 && spinRevs > e.shiftRpm * 0.6));
+    if ((rpmAt(g) > e.shiftRpm || early || lim1Up) && g < s.gears.length) g++;
     else if (g > 1 && !held && rpmAt(g - 1) < e.shiftRpm * downAt) g--;
     if (g !== car.gear) {
       // Shifted like a quick manual: an upshift under power cuts the ignition while the clutch is
@@ -446,6 +475,7 @@ function engineForce(car, throttle, dt) {
       car.shiftUp = g > car.gear && throttle > 0.3;
       if (g > car.gear) { car.locked = true; car.carry = 0; }
       car.upHold = car.shiftUp ? UP_HOLD : 0;
+      car.lim1Up = lim1Up && g === 2;
       car.gear = g; car.shiftTimer = Math.min(s.shiftTime, SHIFT_TIME); car.shiftLen = car.shiftTimer;
       // Where the next downshift comes, drawn afresh at each change (from the time, so a test drives the
       // same way every run): anywhere within 5 % of the shift point either way, and one time in three it

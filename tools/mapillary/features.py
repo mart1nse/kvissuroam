@@ -178,10 +178,25 @@ def main():
             try: d = float(d)
             except (TypeError, ValueError): d = None
             rows.append(('osm', kind, nd['ll'][0], nd['ll'][1], d, t))
+    MIX = os.environ.get('MIX') == '1'
+    MIX_R = {LIGHT: 40, LANTERN: 40, POLE: 40, ZEBRA: 12}
+    osm_at = {}
+    for _, kind, lon, lat, _, _ in rows:
+        E, N = TO_EST.transform(lon, lat)
+        osm_at.setdefault((LIGHT if kind == LANTERN else kind, int(E // 40), int(N // 40)), []).append((E, N))
     rows += [('mly', classify(v), lon, lat, direction, None) for v, lon, lat, direction in raw.values()]
     for src, kind, lon, lat, direction, tags in rows:
         if kind is None: continue
-        if src == 'mly' and kind in (LIGHT, POLE, BENCH, BIN, RACK, BOX, ZEBRA, SIGNAL) and os.environ.get('OSM'): continue
+        if src == 'mly' and kind in (LIGHT, POLE, BENCH, BIN, RACK, BOX, ZEBRA, SIGNAL) and os.environ.get('OSM'):
+            # MIX=1 (the suburbs ring, 29 Nov 2026: OpenStreetMap has a fifth of the lamps Mapillary saw there and no
+            # wooden poles): a detection stays where OpenStreetMap has no thing of its kind near (a street whose lamps
+            # are mapped is mapped whole, so one mapped within MIX_R keeps the detections out)
+            if not MIX or kind == SIGNAL: continue
+            E, N = TO_EST.transform(lon, lat)
+            r = MIX_R.get(kind, 15)
+            gx, gz = int(E // 40), int(N // 40)
+            if any((E - e) ** 2 + (N - n) ** 2 < r * r for i in (-1, 0, 1) for j in (-1, 0, 1) for e, n in osm_at.get((kind, gx + i, gz + j), ())):
+                continue
         E, N = TO_EST.transform(lon, lat)
         if not inside(boundary, E, N): continue
         x, z = E - E0, N0 - N
@@ -243,6 +258,30 @@ def main():
         key = f'{int((x - GRID0) // SECTOR)}_{int((z - GRID0) // SECTOR)}'
         sectors.setdefault(key, []).extend([kind, round(x, 1), round(z, 1), round(yaw), extra])
         counts[kind] = counts.get(kind, 0) + 1
+    if MIX:
+        # wooden poles (29 Nov: a lamp's own post was found again as a pole, and along the Tartu road a line of them
+        # stood every few metres down the middle): none within 8 m of a lamp or on a carriageway, one per 25 m
+        lamps = {}
+        for a in sectors.values():
+            for i in range(0, len(a), 5):
+                if a[i] in (LIGHT, LANTERN): lamps.setdefault((int(a[i + 1] // 20), int(a[i + 2] // 20)), []).append((a[i + 1], a[i + 2]))
+        kept, dropped = {}, 0
+        for key, a in sectors.items():
+            b = []
+            for i in range(0, len(a), 5):
+                if a[i] == POLE:
+                    x, z = a[i + 1], a[i + 2]
+                    gx, gz = int(x // 20), int(z // 20)
+                    near = nearest(x, z)
+                    if (near and near[0] < near[5] / 2 + 1.6) or any((x - lx) ** 2 + (z - lz) ** 2 < 64 for i2 in (-1, 0, 1) for j2 in (-1, 0, 1) for lx, lz in lamps.get((gx + i2, gz + j2), ())) \
+                            or any((x - px) ** 2 + (z - pz) ** 2 < 625 for i2 in (-1, 0, 1) for j2 in (-1, 0, 1) for px, pz in kept.get((int(x // 25) + i2, int(z // 25) + j2), ())):
+                        dropped += 1
+                        counts[POLE] -= 1
+                        continue
+                    kept.setdefault((int(x // 25), int(z // 25)), []).append((x, z))
+                b += a[i:i + 5]
+            sectors[key] = b
+        print(dropped, 'wooden poles left out')
     json.dump({'faces': FACES, 'stride': 5, 'sectors': sectors},
               open(os.path.join(ROOT, DATA + 'props.json'), 'w'), separators=(',', ':'))
     print(sorted(counts.items()), sum(counts.values()))

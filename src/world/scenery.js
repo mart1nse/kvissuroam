@@ -47,13 +47,26 @@ function* buildingGeometrySteps(sector, walls) {
   const base = new Int16Array(buf.slice(o, o + nv * 2));
 
   const known = new Map();          // base -> [{x, z, rgb, key}]
-  const list = (sector.vec && sector.vec.colours) || (walls && walls.sectors[`${sector.sx}_${sector.sz}`]);     // (a map square's own: src/world/data.js sv files)
+  const own = sector.vec && sector.vec.colours, whole = walls && walls.sectors[`${sector.sx}_${sector.sz}`];     // (own: a map square's, src/world/data.js sv files)
   const extra = (walls && walls.extra && walls.extra[`${sector.sx}_${sector.sz}`]) || {};     // hand-set houses: roof colour, reach
+  let list = own || whole, off = 0;
+  if (own && whole && whole.length) {
+    // a square's own survey and the houses set by hand there (addHouseColours puts them in walls.sectors, with their
+    // extras by place in that list): the hand-set entry wins over the survey's for its house (same base, within 30 m)
+    const keep = [];
+    for (let i = 0; i < own.length; i += 4) {
+      let hand = false;
+      for (let j = 0; j < whole.length && !hand; j += 4) hand = whole[j] === own[i] && Math.hypot(whole[j + 1] - own[i + 1], whole[j + 2] - own[i + 2]) < 300;
+      if (!hand) keep.push(own[i], own[i + 1], own[i + 2], own[i + 3]);
+    }
+    off = keep.length / 4;
+    list = keep.concat(whole);
+  }
   if (list) {
     for (let i = 0; i < list.length; i += 4) {
       let a = known.get(list[i]);
       if (!a) known.set(list[i], (a = []));
-      a.push({ x: list[i + 1] * 0.1, z: list[i + 2] * 0.1, rgb: list[i + 3], key: list[i] * 64 + a.length + 1, ...extra[i / 4] });
+      a.push({ x: list[i + 1] * 0.1, z: list[i + 2] * 0.1, rgb: list[i + 3], key: list[i] * 64 + a.length + 1, ...extra[i / 4 - off] });
     }
   }
 

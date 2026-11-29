@@ -66,9 +66,11 @@ cs = int(COARSE_RES)
 cn_x, cn_z = cw // cs + 1, chh // cs + 1
 ci = np.minimum(np.arange(cn_z) * cs, chh - 1)
 cj = np.minimum(np.arange(cn_x) * cs, cw - 1)
-Ds = np.stack([ndimage.uniform_filter1d(D[max(r - 8, 0):r + 9].mean(0), 17, mode='nearest')[cj] for r in ci])   # 17 m box mean at the coarse nodes
-np.clip(np.round((Ds - H0 + 100.0) / Q), 0, 65535).astype('<u2').tofile(f'{OUT}/coarse.bin')
-del Ds, D
+if D is not None:                                # (DTM_DETAIL: no far grid from a piece of the map, see coarse.py)
+    Ds = np.stack([ndimage.uniform_filter1d(D[max(r - 8, 0):r + 9].mean(0), 17, mode='nearest')[cj] for r in ci])   # 17 m box mean at the coarse nodes
+    np.clip(np.round((Ds - H0 + 100.0) / Q), 0, 65535).astype('<u2').tofile(f'{OUT}/coarse.bin')
+    del Ds
+del D
 hG = hN.copy()                                   # untouched ground, for bridges and trees
 
 
@@ -154,7 +156,7 @@ if os.environ.get('SYNTH_TREES'):
     for k, t in enumerate(synth_trees.synth(SRC, area, real, mos, X0, Z0, blocked)):
         trees[-1 - k] = t
     del blk
-T = np.array(list(trees.values()), 'float64')
+T = np.array(list(trees.values()), 'float64').reshape(-1, 5)     # (a piece of sea and shore may have none)
 del trees
 T = T[(T[:, 0] > X0) & (T[:, 0] < X1 - 0.01) & (T[:, 1] > Z0) & (T[:, 1] < Z1 - 0.01)]
 tsurf = surf[(T[:, 1] - Z0).astype(int), (T[:, 0] - X0).astype(int)]
@@ -296,4 +298,5 @@ meta = {
 json.dump(meta, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False)
 json.dump({'water': water, 'roads': road_lines, 'areas': SF.areas(feats, near, ortho), 'walls': SF.walls(feats, near), 'decks': decks}, open(f'{OUT}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 for f in ('meta.json', 'vectors.json', 'coarse.bin'):
-    print(f'  {f:14s} {os.path.getsize(os.path.join(OUT, f)) / 1e6:.2f} MB')
+    if os.path.exists(os.path.join(OUT, f)):
+        print(f'  {f:14s} {os.path.getsize(os.path.join(OUT, f)) / 1e6:.2f} MB')

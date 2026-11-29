@@ -11,7 +11,7 @@ DATA_DIR  a baked data folder (public/data/tln)
 OUT_DIR   where the split copy goes (may be DATA_DIR itself); sec/ and ortho/ are linked, not copied, when they differ
 SQUARES   "all" (every square), or a box "sx0:sx1,sz0:sz1" (inclusive), or a file with one "sx_sz" per line
 
-What moves: a road whose whole line lies in the chosen squares (it is put, whole, in every square it crosses, with
+What moves: a road whose whole line lies in the chosen squares or off the map (it is put, whole, in every square it crosses, with
 an id; roads that also reach other squares stay where they are), an area wholly inside them, and the squares'
 props, signs, wall colours, lids and grates, measured lines and arrows (as the square's own markings) and what
 its houses are built of. (Hedges and shrubs belong in the squares' baked bushes.) Water stays. Tallinn's centre rules for its streets' lines (src/world/tln/centre.js
@@ -26,6 +26,8 @@ import sys
 
 PAD = 6.0          # metres past a road's or an area's edge that its paint may reach (kerbs, verges)
 CLEAR = 0.45       # as in centre.js
+AREA_MAX = 6       # an area over more squares than this stays in the whole-map file (a big wood or field: one copy
+                   # there weighs less than one in each square round the car; 29 Nov, 32 MB of copies of 1.5 MB)
 
 
 def load(d, f):
@@ -96,6 +98,11 @@ def main():
                         ks.add(sq(x + ox, z + oz))
         return ks
 
+    def off_map(ks):
+        """a line or area that lies in the chosen squares and past the map's edge (squares that are not on the map
+        are never loaded, so the edge of the map does not keep a road in the whole-map file)"""
+        return bool(ks & chosen) and not (ks & (have - chosen))
+
     vec = load(src, 'vectors.json')
     props = load(src, 'props.json')
     signs = load(src, 'signs.json')
@@ -110,8 +117,8 @@ def main():
     keep_roads, far = [], []
     for i, r in enumerate(vec['roads']):
         pts = r.get('pts') or []
-        ks = squares_of(pts, r.get('w', 6) / 2 + PAD) if pts else set()
-        if not pts or not ks <= chosen:
+        ks = squares_of(pts, r.get('w', 6) / 2 + PAD) & have if pts else set()
+        if not pts or not off_map(ks):
             keep_roads.append(r)
             continue
         r = dict(r, id=i)
@@ -131,8 +138,8 @@ def main():
         far.append({kk: r[kk] for kk in ('name', 'label', 'type', 'w') if kk in r} | {'pts': [[round(x), round(z)] for x, z in simplify(pts, 3.0)]})
     keep_areas = []
     for a in vec['areas']:
-        ks = squares_of(a['outer'], PAD)
-        if not ks <= chosen:
+        ks = squares_of(a['outer'], PAD) & have
+        if not off_map(ks) or len(ks) > AREA_MAX:
             keep_areas.append(a)
             continue
         for k in ks:

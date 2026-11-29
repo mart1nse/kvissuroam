@@ -35,8 +35,12 @@ if CITY == 'tallinn':
     E0, N0, H0 = 548000.0, 6592000.0, 0.0
     # the terrain model sheets 6384, 6385, 6394, 6395, and west to Kopli and Õismäe since the lilac area (28 Nov 2026,
     # CX0 was -8000): the overview keeps its number of pixels
-    CX0, CX1, CZ0, CZ1 = -13760.0, 12000.0, -8000.0, 12000.0
-    OVERVIEW_PX = (3456, 2688)
+    # (was -13760, 12000, -8000, 12000 at 32 m) and the suburbs (Martin 29 Nov 2026: Tabasalu, Harku and Laagri;
+    # Peetri, Rae, Jüri, Kiili and the strip to Maardu; Viimsi and Muuga): 34.6 x 36.5 km with 3 km round the map,
+    # the far grid at 48 m so it has about as many points as before, made by coarse.py
+    CX0, CX1, CZ0, CZ1 = -21760.0, 12800.0, -15120.0, 21360.0
+    COARSE_RES = 48.0
+    OVERVIEW_PX = (2976, 3136)
     START_E, START_N = 547300.0, 6592300.0
 
 _here = os.path.dirname(os.path.abspath(__file__))

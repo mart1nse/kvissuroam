@@ -185,9 +185,13 @@ export function createPeetriKopli(scene, world, { shadows = true } = {}) {
     skinHouses(world, group, HOUSES.map((H) => ({ sec: SEC, base: H.base, at: [H.x, H.z], r: H.r, spec: H.spec, walls: H.walls, name: H.name })),
       { label: 'peetri kopli fronts', ppm: 26, far: 8, shadows, faces: (W) => W.len > 1.2 && W.foot < 2 });
     yield;
-    const K = streetKit(world, group, { shadows });
+    const K = streetKit(world, group, { shadows, offRoads: true });
     const F = { at: L };
     const h = (x, z) => world.heightAt(x, z);
+    // (the map's roads round the lots, so that no lawn or verge lies on one: the corner of 60's garden on the street
+    // that runs off at an angle, the verge across the mouth of the side street by 41; Martin 29 Nov 2026)
+    yield* K.roadsAround([L(-25, -45), L(100, -45), L(-25, 45), L(100, 45)], 20);
+    yield;
     // ground: the verges and ditches, lawns, drives
     for (let v = 4.3; v < FENCE - 0.05; v += 0.53) { K.ribbon(F, -19.5, 100, v, Math.min(FENCE, v + 0.53), 'verge'); K.ribbon(F, -2, 42, -v, -Math.min(FENCE, v + 0.53), 'verge'); if (jobs.late()) yield; }
     yield;

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
 import { markGround, LOOK } from './groundlook.js';
+import { jobs } from '../jobs.js';
 
 // A road frame over a centre line that runs steadily along one map axis (0: x, 1: z). at(t, lat) gives the
 // point at map coordinate t along that axis, `lat` metres sideways (+: to the left of the direction of travel).
@@ -188,7 +189,7 @@ export const KIT = {
   thuja: [0x3f7d55, 0x4a8a5c, 0x376f4e], shrub: [0x5fa565, 0x76b86c, 0x4f9560], bloom: 0xeef3e6,
 };
 
-export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6, asphalt: ASPHALT = 0xaba7ba } = {}) {
+export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6, asphalt: ASPHALT = 0xaba7ba, offRoads = false } = {}) {
   const p = new Parts(), leafy = leafyPlants(group, shadows);
   const KINDS = {       // ground covers: height above the terrain, texture tile (m), draw order
     lawn: { lift: 0.06, tile: 4, f: -3 }, paver: { lift: 0.075, tile: 1.6, f: -4 }, red: { lift: 0.075, tile: 1.6, f: -4 },
@@ -205,17 +206,93 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
   const mesh = { pos: [], uv: [] };
   const h = (x, z) => world.heightAt(x, z);
 
+  // offRoads: grass (lawn, verge, turf) stays off the map's roads and paths, its edge laid along the road's
+  // (Martin, 29 Nov 2026: a garden at Kopli tee 60 in Peetri, a rectangle in the street's frame, ran over the
+  // diagonal street at its corner and its pavement). The road pieces near a ribbon, as [ax, az, bx, bz, reach]:
+  // half the road's width, where its asphalt is painted to (a verge laid up to the edge stays as it was).
+  const GRASS = { lawn: 1, verge: 1, turf: 1 }, EDGE = 0.02;
+  // (the whole city's roads are read once for the place, a box 150 m round what it lays: 5 to 15 ms in one go,
+  // so a build in the work queue reads them first in steps of its own, yield* K.roadsAround([[x, z], ...]))
+  let near = null, nearBox = null;
+  function* roadsAround(pts, pad = 150) {
+    const bx0 = Math.min(...pts.map((p) => p[0])) - pad, bz0 = Math.min(...pts.map((p) => p[1])) - pad;
+    const bx1 = Math.max(...pts.map((p) => p[0])) + pad, bz1 = Math.max(...pts.map((p) => p[1])) + pad;
+    const out = [];
+    const lists = [world.vectors?.roads || []];
+    for (const sq of world.vecSectors?.() || []) if (sq.vec) lists.push(sq.vec.roads);
+    for (const list of lists) {
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i];
+        if (r.s === 4 || r.e === 1) continue;       // (s 4: not drawn; e 1: up on a bridge)
+        const reach = r.w / 2 + EDGE, P = r.pts;
+        for (let k = 0; k < P.length - 1; k++) {
+          const a = P[k], b = P[k + 1], ax = a[0], bx = b[0];
+          if ((ax < bx0 && bx < bx0) || (ax > bx1 && bx > bx1)) continue;
+          const az = a[1], bz = b[1];
+          if ((az < bz0 && bz < bz0) || (az > bz1 && bz > bz1)) continue;
+          out.push(ax, az, bx, bz, reach);
+        }
+        if ((i & 1023) === 1023 && jobs.late()) yield;
+      }
+    }
+    near = out; nearBox = [bx0, bz0, bx1, bz1];
+  }
+  const roadsNear = (x0, z0, x1, z1) => {
+    if (!nearBox || x0 < nearBox[0] || z0 < nearBox[1] || x1 > nearBox[2] || z1 > nearBox[3]) for (const _ of roadsAround([[x0, z0], [x1, z1]])) ;   // eslint-disable-line no-unused-vars
+    return near;
+  };
+  // a point on a road moved out to its edge (twice, for a corner where two roads meet); null when it stays on one
+  const offRoad = (R, x, z) => {
+    for (let pass = 0; pass < 3; pass++) {
+      let best = 0, px = 0, pz = 0;
+      for (let k = 0; k < R.length; k += 5) {
+        const ax = R[k], az = R[k + 1], dx = R[k + 2] - ax, dz = R[k + 3] - az, reach = R[k + 4];
+        const l2 = dx * dx + dz * dz, u = l2 > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+        const ex = x - (ax + dx * u), ez = z - (az + dz * u), d2 = ex * ex + ez * ez;
+        if (d2 >= reach * reach) continue;
+        const d = Math.sqrt(d2), over = reach - d;
+        if (over > best) { best = over; if (d > 1e-3) { px = ex / d; pz = ez / d; } else { const l = Math.sqrt(l2) || 1; px = -dz / l; pz = dx / l; } }
+      }
+      if (best === 0) return [x, z];
+      if (pass === 2) return null;
+      x += px * (best + 0.01); z += pz * (best + 0.01);
+    }
+    return null;
+  };
+  const onRoad = (R, x, z) => { const p = offRoad(R, x, z); return !p || p[0] !== x || p[1] !== z; };
+
   // ground cover between t0..t1 along the road and lat0..lat1 across it; not laid inside buildings unless forced
   // (lat0 and lat1 may be functions of t, for a strip whose edges move smoothly along the road)
   function ribbon(F, t0, t1, lat0, lat1, kind = 'lawn', force = false) {
     const A = typeof lat0 === 'function' ? lat0 : () => lat0, B = typeof lat1 === 'function' ? lat1 : () => lat1;
     const G = ground[kind], n = Math.max(1, Math.round(Math.abs(t1 - t0))), m = Math.max(1, Math.round(Math.abs(B((t0 + t1) / 2) - A((t0 + t1) / 2)) / 1.25));
     const L = (t, j) => A(t) + (B(t) - A(t)) * j / m;
+    let R = null;
+    if (offRoads && GRASS[kind]) {
+      const cs = [F.at(t0, A(t0)), F.at(t0, B(t0)), F.at(t1, A(t1)), F.at(t1, B(t1)), F.at((t0 + t1) / 2, A((t0 + t1) / 2)), F.at((t0 + t1) / 2, B((t0 + t1) / 2))];
+      const x0 = Math.min(...cs.map((c) => c[0])) - 2, z0 = Math.min(...cs.map((c) => c[1])) - 2, x1 = Math.max(...cs.map((c) => c[0])) + 2, z1 = Math.max(...cs.map((c) => c[1])) + 2;
+      const all = roadsNear(x0, z0, x1, z1);
+      R = [];       // (only the pieces that reach this ribbon: a few, tested at every corner)
+      for (let k = 0; k < all.length; k += 5) {
+        const r = all[k + 4];
+        if (Math.max(all[k], all[k + 2]) + r < x0 || Math.min(all[k], all[k + 2]) - r > x1 || Math.max(all[k + 1], all[k + 3]) + r < z0 || Math.min(all[k + 1], all[k + 3]) - r > z1) continue;
+        for (let e = 0; e < 5; e++) R.push(all[k + e]);
+      }
+      if (!R.length) R = null;
+    }
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
       const ta = t0 + (t1 - t0) * i / n, tb = t0 + (t1 - t0) * (i + 1) / n, tm = (ta + tb) / 2;
       const c = F.at(tm, (L(tm, j) + L(tm, j + 1)) / 2);
       if (!force && world.sdfAt(c[0], c[1]) < 0.15) continue;
       const q = [F.at(ta, L(ta, j)), F.at(ta, L(ta, j + 1)), F.at(tb, L(tb, j)), F.at(tb, L(tb, j + 1))];
+      if (R) {
+        // a cell wholly on a road is left out; one across a road's edge has its corners on the road moved out to
+        // the edge, so that the grass ends along the road and not in 1 m steps
+        const o = q.map((p) => offRoad(R, p[0], p[1]));
+        const moved = o.filter((p, k) => !p || p[0] !== q[k][0] || p[1] !== q[k][1]).length;
+        if (moved === 4 || o.includes(null) || (moved === 0 && onRoad(R, c[0], c[1]))) continue;
+        for (let k = 0; k < 4; k++) q[k] = o[k];
+      }
       // wound so that the top is the front face, whichever way the frame runs
       const up = (q[1][1] - q[0][1]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) > 0;
       for (const k of up ? [0, 1, 2, 2, 1, 3] : [0, 2, 1, 1, 2, 3]) {
@@ -316,7 +393,7 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
     if (m) { m.castShadow = shadows; m.receiveShadow = true; group.add(m); }
   }
 
-  return { p, h, ribbon, fence, panel, slab, face, win, thuja, shrub, box, finish, finishSteps, leafy };
+  return { p, h, ribbon, roadsAround, fence, panel, slab, face, win, thuja, shrub, box, finish, finishSteps, leafy };
 }
 
 // Extra building colours for houses the colour survey did not reach: entries { base (cm), x, z, wall, roof }

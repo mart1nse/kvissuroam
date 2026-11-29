@@ -6,6 +6,8 @@
 // Those we gave a thumbs up today (Martin 29 Nov: "sticky that player's name to the bottom of the list right above my
 // name ... a small line to differentiate"): listed next to YOU, A to Z, a thin line between them and the rest; desktop
 // just over YOU (in view at rest), phones just under it. Their minimap arrows pulse (checked here as mp.liked).
+// Everyone connected counts in "N ONLINE" (Martin 29 Nov: those in the garage "still hold a place in the server"),
+// listed greyed: "(garage)", "(watching)", "(away)" for one with the game in a background tab.
 // Needs the dev server: npx vite --port 5198, then node tools/online-list-order-test.mjs [port=5198] [out=dir] [drivers=30]
 // No game server: the page's WebSocket is a fake lobby with made-up drivers, some in the garage and one watching.
 import { createRequire } from 'module';
@@ -18,7 +20,7 @@ let bad = 0;
 const check = (n, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${note ? `  (${note})` : ''}`); if (!ok) bad++; };
 
 const DRIVE = ['ItaaliaMakaron', 'LaserLagoon', 'Lelzzu', 'Luua Riho', 'marokas', 'MintSwan', 'miXXer', 'möku', 'NovaGalaxy', 'OpalArcade', 'OpalMoose', 'OpalTiger', 'PastelGecko', 'PeachJaguar', 'PrismBeaver', 'RetroCherry', 'SILVOVOZNE', 'tarmo', 'TurboGhost', 'VaporFountain', 'VirtualPanther', 'aivar', 'Andres', 'BlueOtter', 'Car2', 'Car10', 'DuskRunner', 'EchoFox', 'Frank', 'haige', 'Kamz', 'zeta', 'Uku', 'Wolt'].slice(0, ND);
-const GREY = [['CrystalKoi', 'garage'], ['Garage 69', 'garage'], ['TealFalcon', 'garage'], ['AquaMoth', 'garage'], ['Zorro', 'watch']];
+const GREY = [['CrystalKoi', 'garage'], ['Garage 69', 'garage'], ['TealFalcon', 'garage'], ['AquaMoth', 'garage'], ['Zorro', 'watch'], ['NightOwl', 'away']];
 const CARS = ['impreza', 'f40', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4', 'bz4x'];
 const players = [...DRIVE.map((name, k) => ({ id: `d${k}`, name, car: CARS[k % CARS.length], w: 'map' })), ...GREY.map(([name, w], k) => ({ id: `g${k}`, name, car: CARS[k % CARS.length], w }))];
 const ABC = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
@@ -70,7 +72,8 @@ const rows = (p) => p.evaluate((names) => {
   const me = document.querySelector('#people .me').getBoundingClientRect(), up = document.querySelector('#people .up');
   const ur = up.getBoundingClientRect();
   const list = [...ul.children].map((li) => { const b = li.getBoundingClientRect(); return { name: li.classList.contains('sep') ? '---' : names[li.dataset.id] || li.textContent, grey: li.classList.contains('gar'), more: li.classList.contains('more'), lk: li.classList.contains('lk'), top: b.top, inView: b.top >= r.top - 1 && b.bottom <= r.bottom + 1 }; }).sort((a, b) => a.top - b.top);
-  return { list, listTop: r.top, listBottom: r.bottom, meTop: me.top, meBottom: me.bottom, up: up.classList.contains('hidden') ? '' : up.textContent, upBottom: ur.bottom, scrollTop: ul.scrollTop };
+  const count = document.querySelector('#people .count span')?.textContent || '';
+  return { count, list, listTop: r.top, listBottom: r.bottom, meTop: me.top, meBottom: me.bottom, up: up.classList.contains('hidden') ? '' : up.textContent, upBottom: ur.bottom, scrollTop: ul.scrollTop };
 }, Object.fromEntries(players.map((pl) => [pl.id, pl.name])));
 const shot = async (p, name) => {
   if (!out) return;
@@ -92,6 +95,9 @@ for (const [w, h] of [[1280, 720], [1440, 900]]) {
   check(`desktop ${w}x${h}: at rest the list ends with the last driver just over YOU`, seen.at(-1)?.name === wantDrive.at(-1) && s.listBottom <= s.meTop + 1 && s.meTop - s.listBottom < 8, `${seen.at(-1)?.name}, gap ${(s.meTop - s.listBottom).toFixed(1)}px`);
   check(`desktop ${w}x${h}: at rest no greyed name in view`, !seen.some((r) => r.grey), seen.filter((r) => r.grey).map((r) => r.name).join(', '));
   check(`desktop ${w}x${h}: "+N MORE" over the names counts those above`, s.up === `+${s.list.length - seen.length} MORE` && s.upBottom <= s.listTop + 1, `${s.up}, ${s.list.length - seen.length} above`);
+  check(`desktop ${w}x${h}: everyone connected counted, the garage too`, s.count === `${players.length + 1} ONLINE`, s.count);
+  const tags = await p.evaluate(() => [...document.querySelectorAll('#people .who:not(.st) li.gar .at')].map((e) => e.textContent).sort().join(','));
+  check(`desktop ${w}x${h}: greyed ones say where they are`, tags === '(away),(garage),(garage),(garage),(garage),(watching)', tags);
   await shot(p, `desktop-${w}x${h}-rest`);
   // the wheel up to the top: the greyed ones come into view, "+N MORE" goes
   const box = await p.evaluate(() => { const b = document.querySelector('#people .who:not(.st)').getBoundingClientRect(); return { x: b.left + 30, y: b.top + b.height / 2 }; });
@@ -115,6 +121,7 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   check(`phone ${w}x${h}: the drivers A to Z down from YOU, greyed after them`, JSON.stringify(names) === JSON.stringify(full.slice(0, names.length)), names.join(', '));
   check(`phone ${w}x${h}: cut at the bottom, "+N MORE" counts the rest`, !!more && more.name === `+${full.length - names.length} MORE` && s.list.at(-1).more, more?.name);
   check(`phone ${w}x${h}: no greyed name shown while drivers are cut`, !s.list.some((r) => r.grey));
+  check(`phone ${w}x${h}: everyone connected counted`, s.count === `${players.length + 1} ONLINE`, s.count);
   await shot(p, `phone-${w}x${h}`);
   await p.context().close();
 }

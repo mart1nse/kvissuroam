@@ -31,6 +31,7 @@ export function createRoadPainter(world, size) {
       }
     }
   };
+  const boxes = new WeakMap();
   const box = (pts) => {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
@@ -54,7 +55,8 @@ export function createRoadPainter(world, size) {
       R.push([P[i][0] + (dz / l) * hw, P[i][1] - (dx / l) * hw]);
     }
     const outer = [...L, ...R.reverse()];
-    add('spans', { outer }, ...box(outer));
+    const bx = box(outer);
+    add('spans', { outer, bx }, ...bx);
   }
   for (const e of bySector.values()) e.roads.sort((p, q) => p.w - q.w);         // wide roads are painted last
 
@@ -139,15 +141,21 @@ export function createRoadPainter(world, size) {
       ctx.fill('nonzero');
       ctx.clip('nonzero');
       ctx.globalCompositeOperation = 'lighter';
+      // (only the roads that come near a span: a few a sector, each a stroke like any other)
+      const r0 = 20;
+      const near = (b) => e.spans.some((a) => b[0] < a.bx[2] + r0 && b[2] > a.bx[0] - r0 && b[1] < a.bx[3] + r0 && b[3] > a.bx[1] - r0);
       for (const r of e.roads) {
         if (r.s === 2 || r.s === 3 || r.e === 1) continue;
+        let b = boxes.get(r);
+        if (!b) boxes.set(r, (b = box(r.pts)));
+        if (!near(b)) continue;
         ctx.strokeStyle = KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';
         ctx.lineWidth = r.w;
         line(ctx, r.pts);
         ctx.stroke();
+        if (due(ctx)) yield;
       }
       ctx.restore();
-      if (due(ctx, 4)) yield;
     }
     // gravel and dirt: the larger value where two meet ('lighten' keeps R and G as they are)
     ctx.globalCompositeOperation = 'lighten';

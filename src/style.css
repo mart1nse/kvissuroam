@@ -1280,8 +1280,8 @@ body.touch #rlist.live td { padding: 2px .25em; line-height: 13px; }   /* 18 px 
 body.touch #rlist.live td.c { display: none; }
 body.touch #rlist.live td.p { width: 1.3em; text-align: center; }
 body.touch #rlist.live td.n { max-width: 0; width: 100%; }
-/* the start lights take the middle for their few seconds: the standings wait (the lap timer already does) */
-body.touch.racegrid #rlist .tb { visibility: hidden; }
+/* (the standings stay up beside the start lights: on the grid they show the order the racers stand in, Martin
+   2026-11-29; the lights are in the middle, the standings left of them) */
 /* the wide results list lies over the race line for its few seconds: that one steps aside meanwhile */
 body.touch:has(#rlist:not(.hidden):not(.live)) #racebox { visibility: hidden; }
 /* a long street name under the minimap keeps out of the standings beside it */

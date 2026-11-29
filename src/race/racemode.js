@@ -81,7 +81,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   const lamps = [...lights.querySelectorAll('.lamps i')], lCap = lights.querySelector('.cap');
 
   let r = null;                   // the server's latest word on the race (between messages the phase follows mp.serverNow)
-  let placedFor = 0, pin = null, dismissed = 0, finishedMs = null, outSent = 0, sentRf = null, sentRd = null, askQuit = 0, quitFor = 0, hidFor = 0;
+  let placedFor = 0, pin = null, dismissed = 0, finishedMs = null, outSent = 0, sentRf = null, sentRd = null, askQuit = 0, quitFor = 0, hidFor = 0, hidGrid = 0;
   let listUntil = 0, listOpen = false, showLast = false;
   let finAt = 0;                  // when we crossed the line (phones: the full results open 5 s later)
   const track_ = new Map();       // racer id -> { hint, prog, crossed, marks[], t }
@@ -102,6 +102,19 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   const lateOk = (t = now()) => !!r?.on && t >= r.tGrid && t < r.tGreen + LATE_MS && r.racers.length < MAX_RACERS;
   const me = () => r?.racers?.find((x) => x.id === mp.id) || null;
   const active = (x) => x && !x.out && x.ms == null;
+  // a racer's place on the grid, from 0: those in before the countdown ran out in a random order (the race's seed),
+  // a late joiner behind them by the order of joining
+  function gridSlot(x) {
+    if (x.late) return Math.max(0, r.racers.indexOf(x));
+    return r.racers.filter((q) => !q.late && hash(r.seed, q.id) < hash(r.seed, x.id)).length;
+  }
+  // (on our own grid, before our lights)
+  const onGridNow = (t = now()) => { const m = me(); return !!m && active(m) && phaseFor(m, t) === 'grid'; };
+  // the list on the grid (Martin 2026-11-29: the racers already in the live race list while they wait for the
+  // lights), in the order they stand there, no gaps yet
+  function gridRows() {
+    return r.racers.filter((x) => !x.out).map((x) => ({ ...x, k: gridSlot(x), gap: '', where: 'GRID' })).sort((p, q) => p.k - q.k);
+  }
 
   const lp = { hd: null, tb: null, ft: null, body: null, head: '', rows: [], key: '' };   // the list's three parts (see render) and its table's rows (putRows)
   function setText(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
@@ -124,7 +137,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       return;
     }
     if (ph === 'count') { send({ t: 'rj', on: mine ? 0 : 1 }); dismissed = 0; return; }
-    if (ph === 'grid') { if (mine) { send({ t: 'rj', on: 0 }); pin = null; } else if (lateOk()) send({ t: 'rj', on: 1 }); return; }
+    if (ph === 'grid') { if (mine) { send({ t: 'rj', on: 0 }); pin = null; } else if (lateOk()) send({ t: 'rj', on: 1 }); else openCur(!(listOpen && !showLast)); return; }
     if (ph === 'race' && !mine && lateOk() && r.vote.kind !== 'start') { send({ t: 'rj', on: 1 }); return; }
     // the last one still in, with others about: the button ends the race (no restart into a race of one)
     if (ph === 'race' && loneRacer()) { send({ t: 'rj', on: 0 }); quitFor = r.id; toast('RACE ENDED', 2000); return; }
@@ -144,8 +157,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   btn.addEventListener('click', act);
   // (finished or out of a race still running: the chip opens this race's list, not the one before, Martin 2026-11-24)
   const doneIn = (t = now()) => { const m = me(); return !!m && !active(m) && phaseFor(m, t) === 'race'; };
-  // (not in it: the race that is on, live, Martin 2026-11-24; the last race only when none is on)
-  const curOn = (t = now()) => !me() && phaseOf(t) === 'race';
+  // (not in it: the race that is on, live, Martin 2026-11-24, from the grid on, 2026-11-29; the last race only when none is on)
+  const curOn = (t = now()) => !me() && (phaseOf(t) === 'race' || phaseOf(t) === 'grid');
   function openCur(on) {
     listOpen = on; showLast = !on; listUntil = Infinity; hidFor = 0; render();
   }
@@ -183,7 +196,10 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       } else askQuit = now() + 4000;
       render(); return;
     }
-    listOpen = false; showLast = false; hidFor = r?.id || 0; render();
+    // (tucked away on the grid: back at the lights, as the race starts)
+    listOpen = false; showLast = false;
+    if (onGridNow()) hidGrid = r.id; else hidFor = r?.id || 0;
+    render();
   });
   // Esc while TO RACE START is up = NOT INTERESTED (Martin 2026-11-22: finish the hotlap you are on);
   // ahead of the game's own Esc (the garage)
@@ -441,28 +457,30 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       lights.classList.toggle('go', mph === 'race');
     }
 
-    // the list: live during the race for racers, results after
-    const live = mph === 'race' && mine;
+    // the list: live during the race for racers, results after; on the grid already, in the grid's order
+    const onGrid = !!mine && active(mine) && mph === 'grid';
+    const live = (mph === 'race' || onGrid) && mine;
     // still racing: the live order, never an older race's results (Martin 2026-11-22: a LAST RACE list opened
     // before the vote stayed up through his race)
     if (live && active(mine) && finishedMs == null) showLast = false;
-    if (live && !listOpen && finishedMs == null && !showLast && hidFor !== r.id) { listOpen = true; listUntil = Infinity; }
+    if (live && !listOpen && finishedMs == null && !showLast && hidFor !== r.id && !(onGrid && hidGrid === r.id)) { listOpen = true; listUntil = Infinity; }
     if (listOpen && t > listUntil) { listOpen = false; showLast = false; }
     let rows = null, head = '', foot = '', compact = false, chipTag = '';
     if (listOpen && live && !showLast) {
-      rows = standings(r.racers, true);
+      // (a late joiner waits for their lights in a race that is on: its live order, themselves at the back)
+      rows = onGrid && ph === 'grid' ? gridRows() : standings(r.racers, true);
       const myRow = rows.findIndex((x) => x.id === mp.id);
       const done = r.racers.filter((x) => x.ms != null).length;
       // (phones, Martin 2026-11-24: the small live list until 5 s after crossing the line, then the full results)
       compact = (finishedMs == null && active(mine)) || (isTouch && finishedMs != null && t < finAt + 5000);
-      head = compact ? `<span class="pos"><b class="dot">●</b> P${myRow + 1}<small> / ${rows.length}</small></span><em class="rt">${fmtTime((finishedMs ?? Math.max(0, t - r.tGreen)) / 1000)}</em>` : '<h3><i class="flag"></i> RACE RESULTS</h3>';
+      head = compact ? `<span class="pos"><b class="dot">●</b> P${myRow + 1}<small> / ${rows.length}</small></span><em class="rt">${onGrid && ph === 'grid' ? 'ON GRID' : fmtTime((finishedMs ?? Math.max(0, t - r.tGreen)) / 1000)}</em>` : '<h3><i class="flag"></i> RACE RESULTS</h3>';
       foot = compact ? '' : `${done} OF ${r.racers.length} FINISHED · RACE CLOCK ${clock(t - r.tGreen)} / 7:00`;
-    } else if (listOpen && !showLast && !mine && ph === 'race') {
-      // (a race you are not in: its live standings)
-      rows = standings(r.racers, true);
+    } else if (listOpen && !showLast && !mine && (ph === 'race' || ph === 'grid')) {
+      // (a race you are not in: its live standings; on the grid, the grid)
+      rows = ph === 'grid' ? gridRows() : standings(r.racers, true);
       const done = r.racers.filter((x) => x.ms != null).length;
       head = '<h3><i class="flag"></i> LIVE RACE</h3>';
-      foot = `${done} OF ${r.racers.length} FINISHED · RACE CLOCK ${clock(t - r.tGreen)} / 7:00`;
+      foot = ph === 'grid' ? `${r.racers.length} ON THE GRID · WAITING FOR THE LIGHTS` : `${done} OF ${r.racers.length} FINISHED · RACE CLOCK ${clock(t - r.tGreen)} / 7:00`;
     } else if (listOpen && r.last) {
       rows = standings(r.last.racers, false);
       head = '<h3><i class="flag"></i> RACE RESULTS</h3>';
@@ -500,9 +518,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       show(chip, !rows);
       setText(chip, `<i class="flag"></i> ${at >= 0 ? `<em>P${at + 1}</em>` : 'OUT'}${isTouch ? '' : ` · ${still} STILL RACING`} · ${clock(t - r.tGreen)} / 7:00 ›`);
       chipTag = at >= 0 ? `<em>P${at + 1}</em>` : 'OUT';
-    } else if (!mine && ph === 'race') {
+    } else if (!mine && (ph === 'race' || ph === 'grid')) {
       show(chip, !rows);
-      setText(chip, `<i class="flag"></i> LIVE RACE · ${r.racers.filter(active).length} RACING · ${clock(t - r.tGreen)} / 7:00 ›`);
+      setText(chip, ph === 'grid' ? `<i class="flag"></i> LIVE RACE · ${r.racers.length} ON THE GRID ›` : `<i class="flag"></i> LIVE RACE · ${r.racers.filter(active).length} RACING · ${clock(t - r.tGreen)} / 7:00 ›`);
       chipTag = 'LIVE RACE';
     } else {
       const lastRows = r.last ? standings(r.last.racers, false) : null;
@@ -629,8 +647,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
         placedFor = r.id;
         // (on the list in another car than this one, the one it said it races in: into it, behind GETTING READY)
         if (noRace() && m.car !== car.spec.id && cars[m.car] && swapCar) { car = swapCar(m.car) || car; toast(`RACING IN THE ${(cars[m.car].short || '').toUpperCase()}`, 2500); }
-        const order = r.racers.filter((x) => !x.late).map((x) => x.id).sort((p, q) => hash(r.seed, p) - hash(r.seed, q));
-        pin = gridPose(Math.max(0, m.late ? r.racers.indexOf(m) : order.indexOf(mp.id)), car.spec);
+        pin = gridPose(gridSlot(m), car.spec);
         place(pin);
       }
       if (mph !== 'grid' || !m) pin = null;

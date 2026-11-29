@@ -1,6 +1,7 @@
 // Pictures of a lap's worn line and tyre marks (src/race/lapline.js), with and without (?pline=0).
 //   [TRACK=toome] node tools/lap-line-shots.mjs <out dir> <lap point>[:view][,...] [base=http://127.0.0.1:5198]
-//   view: drv (a driver's height, looking along the lap: the default), air (30 m up, looking down the lap), both
+//   view: drv (a driver's height, looking along the lap: the default), air (30 m up, looking down the lap), top (22 m
+//   straight over the point), both
 // Needs the vite dev server and Playwright. Files: <point>-<view>.png and off-<point>-<view>.png.
 import { createRequire } from 'module';
 import { readFileSync, mkdirSync } from 'fs';
@@ -33,7 +34,7 @@ for (const [tag, q] of [['', ''], ['off-', '&pline=0']]) {
       await p.evaluate(([x, z, yaw, mx, mz, v]) => {
         const g = __game, y = g.car.y, fx = Math.sin(yaw), fz = -Math.cos(yaw);
         g.car.x = x - fx * 25; g.car.z = z - fz * 25;                     // (the car out of the picture, behind)
-        window.__cam = v === 'air' ? [x - fx * 6, y + 30, z - fz * 6, mx + fx * 10, y, mz + fz * 10, 50] : [x - fx * 2, y + 1.6, z - fz * 2, x + fx * 40, y + 0.4, z + fz * 40, 60];
+        window.__cam = v === 'top' ? [mx - fx * 0.5, y + 22, mz - fz * 0.5, mx, y, mz, 60] : v === 'air' ? [x - fx * 6, y + 30, z - fz * 6, mx + fx * 10, y, mz + fz * 10, 50] : [x - fx * 2, y + 1.6, z - fz * 2, x + fx * 40, y + 0.4, z + fz * 40, 60];
       }, [a[0], a[1], yaw, m[0], m[1], v]);
       await p.waitForTimeout(2500);
       await p.screenshot({ path: `${out}/${tag}${pt}-${v}.png`, timeout: 180000 });

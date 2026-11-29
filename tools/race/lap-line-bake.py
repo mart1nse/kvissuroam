@@ -46,12 +46,12 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
 
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
-E = 7.0                      # the band: metres either side of the lap's line
+E = 12.0 if TRACK == 'toome' else 7.0   # the band: metres either side of the lap's line (Toomemägi's fast laps use the pavements and tiles past its kerbs)
 DS, DD = 1.0, 0.25           # the wear grid: a row a metre along, a column every 0.25 m across
 OS, OD = 1.0, 0.5            # what the game gets: a row a metre along, a column every half metre across
 ROLL, BRAKE, SLIDE = 1.0, 0.6, 2.0
 BLUR_S, BLUR_D = 3.0, 0.75    # the wear smoothed over this along and across (one broad band, not each car's wheels)
-OFF = 2.5                    # a drive is off the lap where its middle is this far past the lap's half width
+OFF = 4.0 if TRACK == 'toome' else 2.5                    # a drive is off the lap where its middle is this far past the lap's half width
 EDGE_M = 2.0                 # the band fades out over this at its sides
 MARK_MIN, MARK_SHOW, MARK_M = 0.1, 0.6, 5.0   # a mark is kept where the slide is over MARK_MIN, if it reaches MARK_SHOW
                              # and is MARK_M metres long; its ends fade in and out

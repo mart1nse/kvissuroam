@@ -29,7 +29,7 @@ const inRect = (d, i, x0, z0, size) => {
 };
 
 // Top surfaces of the deck segments inside one ground tile, with the tile's texture coordinates.
-export function deckTopGeometry(world, x0, z0, size) {
+export function deckTopGeometry(world, x0, z0, size, top = null) {
   const pos = [], uv = [], e0 = [0, 0, 0, 0], e1 = [0, 0, 0, 0];
   for (const d of world.decks) {
     if (d.own) continue;                                 // drawn by whoever added it (the Äksi piers)
@@ -39,16 +39,18 @@ export function deckTopGeometry(world, x0, z0, size) {
       if (!inRect(d, i, x0, z0, size)) continue;
       edges(d, i, e0); edges(d, i + 1, e1);
       const a = P[i], b = P[i + 1], m = a.length - 3;
-      // (a span over land, tools/bake/under_decks.py: its photo under it is the ground, so its top is told apart by
-      // a u two whole tiles over, and the ground shader draws it as asphalt of its own, src/world/terrain.js)
-      const du = d.land ? 2 : 0;
+      // (a span over land, tools/bake/under_decks.py: the tile's photo under it is the ground, and its top's own photo
+      // is a picture of its own, top: [x0, z0, x1, z1] in the tile's deckTops; its u comes two over, so the ground
+      // shader samples that picture for it, src/world/terrain.js)
+      const lt = d.land && top;
       for (let j = 0; j < m; j++) {                      // strips from the left edge to the right edge
         const u0 = j / m, u1 = (j + 1) / m;
         const at = (e, p, u, k) => [e[0] + (e[2] - e[0]) * u, p[2 + k], e[1] + (e[3] - e[1]) * u];
         const v = [at(e0, a, u0, j), at(e0, a, u1, j + 1), at(e1, b, u0, j), at(e1, b, u1, j + 1)];
         for (const k of [0, 2, 1, 1, 2, 3]) {
           pos.push(v[k][0], v[k][1] + LIFT, v[k][2]);
-          uv.push((v[k][0] - x0) / size + du, 1 - (v[k][2] - z0) / size);
+          if (lt) uv.push((v[k][0] - top[0]) / (top[2] - top[0]) + 2, 1 - (v[k][2] - top[1]) / (top[3] - top[1]));
+          else uv.push((v[k][0] - x0) / size, 1 - (v[k][2] - z0) / size);
         }
       }
     }

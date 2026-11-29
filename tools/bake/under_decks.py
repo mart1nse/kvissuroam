@@ -256,6 +256,93 @@ def fill_piece(img, have, block, lum, ref, t, piece, axis):
 
 
 total = 0
+# ---- the tops' own photo (Martin 29 Nov: "bridge tops should also keep the picture"): for each tile, the photo
+# over the tops of its spans' pieces (a piece is the tile's whose middle is in it, as decks.js draws them), cut out
+# before the ground under them is painted, at the tile's own sharpness: ortho/top/{tile}.jpg, its rectangle in
+# vectors.json deckTops. UD_ORIG=<git revision> takes the photo from that revision (the tiles were painted already).
+ORIG = os.environ.get('UD_ORIG')
+
+
+def orig_tile(k):
+    p = f'ortho/{k[0]}_{k[1]}_{k[2]}_{k[3]}.jpg'
+    if ORIG:
+        import subprocess
+        b = subprocess.run(['git', '-C', DATA, 'show', f'{ORIG}:./{p}'], capture_output=True).stdout
+        return Image.open(io.BytesIO(b)) if b else None
+    return Image.open(f'{DATA}/{p}') if os.path.exists(f'{DATA}/{p}') else None
+
+
+_orig = {}
+
+
+def orig_px(k):
+    if k not in _orig:
+        im = orig_tile(k)
+        _orig[k] = (np.asarray(im.convert('RGB')), im.quantization) if im is not None else None
+    return _orig[k]
+
+
+def quad(d, i):
+    out = []
+    for j in (i, i + 1):
+        P = d['pts']
+        a, b = P[max(j - 1, 0)], P[min(j + 1, len(P) - 1)]
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        l = math.hypot(dx, dz) or 1
+        hw = d['ws'][j] if d.get('ws') else d['hw']
+        out += [(P[j][0] - dz / l * hw, P[j][1] + dx / l * hw), (P[j][0] + dz / l * hw, P[j][1] - dx / l * hw)]
+    return out
+
+
+tops = {}
+for d in chosen:
+    P = d['pts']
+    for i in range(len(P) - 1):
+        mx, mz = (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2
+        sx, sz = math.floor((mx - G0) / S), math.floor((mz - G0) / S)
+        dv = DIV.get((sx, sz))
+        if not dv:
+            continue
+        t = S / dv
+        k = (sx, sz, int((mx - G0 - sx * S) // t), int((mz - G0 - sz * S) // t))
+        b = tops.setdefault(k, [1e18, 1e18, -1e18, -1e18])
+        for x, z in quad(d, i):
+            b[0], b[1], b[2], b[3] = min(b[0], x), min(b[1], z), max(b[2], x), max(b[3], z)
+os.makedirs(f'{DATA}/ortho/top', exist_ok=True)
+for f in os.listdir(f'{DATA}/ortho/top'):
+    os.remove(f'{DATA}/ortho/top/{f}')
+deck_tops, top_bytes = {}, 0
+for k, b in sorted(tops.items()):
+    ax, az, t = tile_rect(k)
+    tr = t / PX
+    rx0, rz0 = ax + math.floor((b[0] - 1 - ax) / tr) * tr, az + math.floor((b[1] - 1 - az) / tr) * tr
+    W, H = math.ceil((b[2] + 1 - rx0) / tr), math.ceil((b[3] + 1 - rz0) / tr)
+    img = np.zeros((H, W, 3), np.uint8)
+    xs, zs = rx0 + (np.arange(W) + 0.5) * tr, rz0 + (np.arange(H) + 0.5) * tr
+    qt = None
+    for kk in tiles_over(rx0, rz0, rx0 + W * tr, rz0 + H * tr):
+        bx, bz, tt = tile_rect(kk)
+        o = orig_px(kk)
+        if o is None:
+            continue
+        qt = o[1] if kk == k or qt is None else qt
+        ci = np.nonzero((xs >= bx) & (xs < bx + tt))[0]
+        ri = np.nonzero((zs >= bz) & (zs < bz + tt))[0]
+        if len(ci) and len(ri):
+            cc = np.minimum(((xs[ci] - bx) / tt * PX).astype(int), PX - 1)
+            rr = np.minimum(((zs[ri] - bz) / tt * PX).astype(int), PX - 1)
+            img[np.ix_(ri, ci)] = o[0][np.ix_(rr, cc)]
+    name = f'{k[0]}_{k[1]}_{k[2]}_{k[3]}'
+    Image.fromarray(img).save(f'{DATA}/ortho/top/{name}.jpg', qtables=qt, subsampling=2)
+    top_bytes += os.path.getsize(f'{DATA}/ortho/top/{name}.jpg')
+    deck_tops[name] = [round(rx0, 3), round(rz0, 3), round(rx0 + W * tr, 3), round(rz0 + H * tr, 3)]
+vec['deckTops'] = deck_tops
+print(len(deck_tops), 'tiles keep their spans\' tops:', f'{top_bytes / 1e6:.2f} MB of pictures')
+if os.environ.get('UD_TOPS_ONLY'):                # (the ground under them painted already: only the tops again)
+    with open(f'{DATA}/vectors.json', 'w') as fh:
+        json.dump(vec, fh, ensure_ascii=False, separators=(',', ':'))
+    sys.exit(0)
+
 for n, (d, shp) in enumerate(zip(chosen, shapes)):
     if os.environ.get('UD_ONLY') and str(decks.index(d)) not in os.environ['UD_ONLY'].split(','):
         continue

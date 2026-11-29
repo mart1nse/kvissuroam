@@ -589,7 +589,7 @@ let busStops = null;                 // shelters at every bus stop (src/world/bu
 const withStops = TARTU && params.get('busstops') !== '0';
 let roadFix = null;                 // what src/world/roadprops.js moved and left out (for tests)
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
-let dropping = false;
+let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
 let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 'w201';
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
 // (and on a test server on this computer with ?hidden=1: tools/rocket-online-test.mjs)
@@ -2074,6 +2074,9 @@ async function dropAt(x, z, at = null) {
     return { x: px, z: pz, yaw: r.yaw, name: r.name, y: r.e === 1 ? world.topAt(px, pz, 1) : undefined };
   };
   dropping = true;
+  // (the squares round the spot stay while it is read: the streaming round the car, still far off, let them go again as
+  // soon as they came, and the spot read as not ready: a map spot then landed on some other street, Martin 29 Nov)
+  dropHold = { x, z, r: 300 };
   try {
     await world.loadAround(x, z, 260);
     // on or next to the race track: on its centre line, facing the way the lap goes
@@ -2100,7 +2103,7 @@ async function dropAt(x, z, at = null) {
     place(pose);
     hud.toast(pose.name ? pose.name.toUpperCase() : 'DROPPED IN', 2200);
   } finally {
-    dropping = false;
+    dropping = false; dropHold = null;
   }
 }
 
@@ -3035,7 +3038,7 @@ function frame(ts) {
     if (intro) world.update(introFocus.x, introFocus.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
     // (spectating: around the watched car, and a little around our own, which is where we come back to)
     else if (watch?.active) world.update(WF.x, WF.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
-    else world.update(car.x, car.z, quality.loadRadius, quality.loadRadius + 500, flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }, !flyIn && (sh = groundHold()) ? sh.pts : null);
+    else world.update(car.x, car.z, quality.loadRadius, quality.loadRadius + 500, (flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold, !flyIn && (sh = groundHold()) ? sh.pts : null);
     terrain.update(watch?.scrubbing ? WF : camera.position, watch?.active ? null : sh || groundHold());      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
   }

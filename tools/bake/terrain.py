@@ -230,7 +230,15 @@ def merge_twin_decks(decks):
 
 
 def load_dtm(src):
-    """1 m terrain model over the coarse rectangle, and the node heights of the detail rectangle."""
+    """1 m terrain model over the coarse rectangle, and the node heights of the detail rectangle.
+
+    DTM_DETAIL=1 (a piece of a big map, the Tallinn suburbs ring, 28 Nov 2026): over the detail rectangle only (and
+    D is None): the coarse rectangle of the whole ring at 1 m would be 10 GB; coarse.py makes the far grid."""
+    CX0_, CZ0_, CX1_, CZ1_ = (X0 - 4, Z0 - 4, X1 + 4, Z1 + 4) if os.environ.get('DTM_DETAIL') else (CX0, CZ0, CX1, CZ1)
+    return _load_dtm(src, CX0_, CZ0_, CX1_, CZ1_)
+
+
+def _load_dtm(src, CX0, CZ0, CX1, CZ1):
     cw, chh = int(CX1 - CX0), int(CZ1 - CZ0)
     D = np.full((chh, cw), np.nan, 'float32')
     for path in sorted(glob.glob(f'{src}/dtm_*.tif')):
@@ -244,6 +252,9 @@ def load_dtm(src):
             a[a < -100] = np.nan
             c0, r0 = int(round(xa - (E0 + CX0))), int(round((N0 - CZ0) - yb))
             D[r0:r0 + a.shape[0], c0:c0 + a.shape[1]] = a
+    if os.environ.get('DTM_DETAIL'):
+        # (a piece of the ring: the only sheets missing are open sea, sea level)
+        D[np.isnan(D)] = 0.0
     # sheets do not cover the far west/south of the scenery rectangle: extend the edges
     cols = np.nonzero(~np.isnan(D).all(0))[0]
     rows = np.nonzero(~np.isnan(D).all(1))[0]
@@ -261,7 +272,7 @@ def load_dtm(src):
     hN += D[oz:oz + H1 + 1, ox:ox + W1 + 1]
     hN *= 0.25
     assert hN.shape == (H1 + 1, W1 + 1)
-    return D, hN
+    return (None if os.environ.get('DTM_DETAIL') else D), hN
 
 
 def sample(a, xs, zs):

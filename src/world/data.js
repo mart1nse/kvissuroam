@@ -643,7 +643,9 @@ export async function loadWorldData(onProgress = () => {}) {
     for (const p of d.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
     const m = (d.ws ? Math.max(...d.ws) : d.hw) + 2;
     // ws: half width at each station where it varies; rs: which sides have a railing at each station (1 left, 2 right)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, b: d.b || '', name: d.n || '', x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
+    // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
+    // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out)
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, b: d.b || '', name: d.n || '', ri: 0.25, os: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
   });
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
@@ -1029,7 +1031,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const sgn = hit.lat > 0 ? -1 : 1;
       if (d.rs !== null) { if (!(d.rs[hit.seg] & d.rs[hit.seg + 1] & (hit.lat > 0 ? 1 : 2))) return false; }
       else if (d.rail === null || hit.seg < d.rail[0] || hit.seg >= d.rail[1]) return false;
-      const lim = Math.max(0.2, hit.hw - 0.25 - halfWidth);
+      const lim = Math.max(0.2, hit.hw - (d.ri === undefined ? 0.25 : d.ri) - halfWidth);
       const over = Math.abs(hit.lat) - lim;
       if (over <= 0) return false;
       out[0] = hit.nx * sgn; out[1] = hit.nz * sgn; out[2] = over;

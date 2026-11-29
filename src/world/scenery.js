@@ -5,6 +5,7 @@ import { jobs } from '../jobs.js';
 import { TALLINN } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
+import { trimTree } from './tln/treetrim.js';
 
 // ---------------------------------------------------------------- buildings
 // The bake gives walls, roofs and one base height per building, but no building ids. Triangles that share
@@ -405,6 +406,7 @@ function treeGeometries(detail) {
 const ROADSIDE = 6;              // the spruce by the lap's road (Tallinn): see build() below and realtrees.js
 // species from what the lidar tells us: conifer or not, height, and how slim the crown is
 function treeSpecies(type, h, crown, r) {
+  if (type >= 16) return type - 16;            // a tree whose species was settled before it was reshaped (tln/treetrim.js)
   // (Tallinn: the conifers round Pirita, Kose and Kloostrimetsa are Scots pines, a spruce here and there: Martin's
   // Street View shots along the lap, 28 Nov 2026)
   if (type === 1) return TALLINN ? (h > 8 && r < 0.85 ? 5 : 4) : h > 13 && r < 0.45 ? 5 : 4;
@@ -520,6 +522,12 @@ export function createTrees(opts, renderer, world) {
       if (opts.thinTrees && rec[i * 6 + 3] < 9 && (i % 3) === 0) continue;
       const pick = Math.abs(Math.sin(rec[i * 6] * 12.9898 + rec[i * 6 + 2] * 78.233) * 43758.5453) % 1;
       let type = treeSpecies(rec[i * 6 + 5] | 0, rec[i * 6 + 3], rec[i * 6 + 4], pick);
+      // (Tallinn: the wide trees that hide the lap where it turns onto Kloostrimetsa tee, slimmer and lifted; the
+      // record changed in place, its species kept, so the leafy tree, the sacks and the trunk agree)
+      if (TALLINN && (rec[i * 6 + 5] | 0) < 16) {
+        const t = trimTree(rec[i * 6], rec[i * 6 + 2], rec[i * 6 + 3], rec[i * 6 + 4], type);
+        if (t) { rec[i * 6 + 3] = t[0]; rec[i * 6 + 4] = t[1]; rec[i * 6 + 5] = 16 + type; }
+      }
       // A spruce whose boughs would reach over the lap's road (Tallinn; Martin 28 Nov 2026: "a few spruces are in the
       // road. for these who go over the road, make the branches start a bit higher up and perhaps more reduced on
       // the side of the road"): the roadside spruce, its cut side turned to the road

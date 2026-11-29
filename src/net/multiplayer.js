@@ -122,6 +122,7 @@ const poseOk = (p) => Array.isArray(p) && p.length >= 9 && p.length <= 24 && p.e
 
 
 const KUDOS_KEY = 'kvissuroam.kudos';
+const LIKED_KEY = 'kvissuroam.liked';     // the names we gave a thumbs up today (the player's own, no city)
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } }
 
@@ -366,6 +367,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // (at most KUDOS_PAIR from any one player, src/net/kudosrules.js: a day saved before that rule loses the rest)
   const myKudos = (() => { try { const v = JSON.parse(lsGet(KUDOS_KEY)); if (v?.day === today() && Number.isInteger(v.kn)) return kudosFair(v.kn, kudoList(v.kf)); } catch { /* none */ } return { kn: 0, kf: [] }; })();
   const saveKudos = () => lsSet(KUDOS_KEY, JSON.stringify({ day: today(), kn: myKudos.kn, kf: myKudos.kf }));
+  // the players we gave a thumbs up today, by name (Martin, 29 Nov: kept together in the online list next to our
+  // line, their arrows pulsing on the minimap). Their own collection says so too (kf, by our id or name), but it
+  // holds only its newest KUDOS_KEEP, so this browser keeps the names until midnight as well.
+  const likedNames = (() => { try { const v = JSON.parse(lsGet(LIKED_KEY)); if (v?.day === today() && Array.isArray(v.names)) return new Set(v.names.filter((x) => typeof x === 'string').slice(-200)); } catch { /* none */ } return new Set(); })();
+  const saveLiked = () => lsSet(LIKED_KEY, JSON.stringify({ day: today(), names: [...likedNames].slice(-200) }));
   const clockAsk = () => send(raceSeen ? { t: 'clock', c: Date.now() } : { t: 'clock', c: Date.now(), r: 1 });
   let carId = 'w201';
   const far = farCars(scene, MAX_OTHERS);
@@ -1645,7 +1651,14 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (t - (kudosAt.get(id) ?? -1e9) < KUDOS_GAP_S || kudosFrom(others.get(id).kf, myId, name) >= KUDOS_PAIR) return false;
       kudosAt.set(id, t);
       send({ t: 'ku', to: id });
+      const nm = others.get(id).name;
+      if (nm && !likedNames.has(nm)) { likedNames.add(nm); saveLiked(); }
       return true;
+    },
+    // did we give this player a thumbs up today (this session, by their name in this browser, or in their collection)
+    liked(id) {
+      const o = others.get(id);
+      return !!o && (kudosAt.has(id) || (!!o.name && likedNames.has(o.name)) || kudosFrom(o.kf, myId, name) > 0);
     },
     // thumbs up received this session: ours, and those of each other car drawn whole now
     get myKudos() { return myKudos; },

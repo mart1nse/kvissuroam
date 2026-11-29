@@ -3,6 +3,9 @@
 // from your line, the end that is cut off. Desktop: greyed at the top, the list resting at its bottom end next to
 // YOU, "+N MORE" over the names counting those above; the wheel scrolls up to them. Phones: greyed at the bottom,
 // before "+N MORE".
+// Those we gave a thumbs up today (Martin 29 Nov: "sticky that player's name to the bottom of the list right above my
+// name ... a small line to differentiate"): listed next to YOU, A to Z, a thin line between them and the rest; desktop
+// just over YOU (in view at rest), phones just under it. Their minimap arrows pulse (checked here as mp.liked).
 // Needs the dev server: npx vite --port 5198, then node tools/online-list-order-test.mjs [port=5198] [out=dir] [drivers=30]
 // No game server: the page's WebSocket is a fake lobby with made-up drivers, some in the garage and one watching.
 import { createRequire } from 'module';
@@ -23,11 +26,13 @@ const az = (list) => [...list].sort((a, b) => ABC.compare(a, b));
 const wantDrive = az(DRIVE), wantGrey = az(GREY.map(([n]) => n));
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function open(ctx) {
+async function open(ctx, liked = []) {
   const p = await (await browser.newContext(ctx)).newPage();
   p.on('pageerror', (e) => check(`no page error: ${e.message}`, false));
-  await p.addInitScript((players) => {
+  await p.addInitScript(({ players, liked }) => {
     try { localStorage.setItem('kvissuroam.name', 'ElvaJonn'); } catch {}
+    const d = new Date();
+    try { if (liked.length) localStorage.setItem('kvissuroam.liked', JSON.stringify({ day: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, names: liked })); } catch {}
     class FakeWS {
       constructor() {
         this.readyState = 0;
@@ -49,7 +54,7 @@ async function open(ctx) {
       close() { clearInterval(this.timer); this.readyState = 3; }
     }
     window.WebSocket = FakeWS;
-  }, players);
+  }, { players, liked });
   await p.goto(`http://localhost:${port}/?q=low&trees=old&lite=1`, { timeout: 180000 });
   await p.waitForFunction(() => window.__game?.car, null, { timeout: 180000 });
   await p.evaluate(() => __game.startDriving());
@@ -64,7 +69,7 @@ const rows = (p) => p.evaluate((names) => {
   const ul = document.querySelector('#people .who:not(.st)'), r = ul.getBoundingClientRect();
   const me = document.querySelector('#people .me').getBoundingClientRect(), up = document.querySelector('#people .up');
   const ur = up.getBoundingClientRect();
-  const list = [...ul.children].map((li) => { const b = li.getBoundingClientRect(); return { name: names[li.dataset.id] || li.textContent, grey: li.classList.contains('gar'), more: li.classList.contains('more'), top: b.top, inView: b.top >= r.top - 1 && b.bottom <= r.bottom + 1 }; }).sort((a, b) => a.top - b.top);
+  const list = [...ul.children].map((li) => { const b = li.getBoundingClientRect(); return { name: li.classList.contains('sep') ? '---' : names[li.dataset.id] || li.textContent, grey: li.classList.contains('gar'), more: li.classList.contains('more'), lk: li.classList.contains('lk'), top: b.top, inView: b.top >= r.top - 1 && b.bottom <= r.bottom + 1 }; }).sort((a, b) => a.top - b.top);
   return { list, listTop: r.top, listBottom: r.bottom, meTop: me.top, meBottom: me.bottom, up: up.classList.contains('hidden') ? '' : up.textContent, upBottom: ur.bottom, scrollTop: ul.scrollTop };
 }, Object.fromEntries(players.map((pl) => [pl.id, pl.name])));
 const shot = async (p, name) => {
@@ -111,6 +116,56 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   check(`phone ${w}x${h}: cut at the bottom, "+N MORE" counts the rest`, !!more && more.name === `+${full.length - names.length} MORE` && s.list.at(-1).more, more?.name);
   check(`phone ${w}x${h}: no greyed name shown while drivers are cut`, !s.list.some((r) => r.grey));
   await shot(p, `phone-${w}x${h}`);
+  await p.context().close();
+}
+
+// ---- players we gave a thumbs up today: next to YOU, a line between them and the rest
+const LIKED = ['tarmo', 'Frank', 'marokas'].filter((n) => DRIVE.includes(n));
+const likedAZ = az(LIKED), restAZ = wantDrive.filter((n) => !LIKED.includes(n));
+for (const [w, h] of [[1280, 720], [1440, 900]]) {
+  const p = await open({ viewport: { width: w, height: h }, deviceScaleFactor: out ? 2 : 1 }, LIKED);
+  const s = await rows(p);
+  const order = s.list.map((r) => r.name);
+  check(`desktop ${w}x${h} liked: greyed, the rest A to Z, the line, the liked A to Z just over YOU`, JSON.stringify(order) === JSON.stringify([...wantGrey, ...restAZ, '---', ...likedAZ]), order.join(', '));
+  const seen = s.list.filter((r) => r.inView);
+  check(`desktop ${w}x${h} liked: at rest the liked and the line in view, the last liked just over YOU`, [...likedAZ, '---'].every((n) => seen.some((r) => r.name === n)) && seen.at(-1)?.name === likedAZ.at(-1) && s.meTop - s.listBottom < 8, seen.slice(-5).map((r) => r.name).join(', '));
+  check(`desktop ${w}x${h} liked: "+N MORE" still counts the names above`, s.up === `+${s.list.length - seen.length} MORE`, `${s.up}, ${s.list.length - seen.length} above`);
+  const lk = await p.evaluate((ids) => ids.map((id) => __game.mp().liked(id)), players.map((pl) => pl.id));
+  check(`desktop ${w}x${h} liked: mp.liked only for the liked (their minimap arrows pulse)`, players.every((pl, k) => lk[k] === LIKED.includes(pl.name)));
+  await shot(p, `desktop-${w}x${h}-liked`);
+  // a thumbs up given now: that player joins the liked at once
+  const nm = restAZ[0];
+  await p.evaluate((name) => { const li = [...document.querySelectorAll('#people .who:not(.st) li[data-id]')].find((x) => x.textContent.includes(name)); li?.querySelector('[data-ku]')?.click(); }, nm);
+  await p.waitForTimeout(800);
+  const t = await rows(p);
+  check(`desktop ${w}x${h} liked: a thumbs up given now moves ${nm} down to the liked`, JSON.stringify(t.list.slice(-likedAZ.length - 2).map((r) => r.name)) === JSON.stringify(['---', ...az([...LIKED, nm])]), t.list.slice(-6).map((r) => r.name).join(', '));
+  await p.context().close();
+}
+for (const [w, h] of [[844, 390], [800, 304]]) {
+  const p = await open({ ...devices['Pixel 7'], viewport: { width: w, height: h }, deviceScaleFactor: out ? 2 : undefined }, LIKED);
+  const s = await rows(p);
+  const names = s.list.filter((r) => !r.more).map((r) => r.name), more = s.list.find((r) => r.more);
+  const full = [...likedAZ, '---', ...restAZ, ...wantGrey];
+  // (a phone has room for only a few: the liked come first, the line only when a name follows it)
+  check(`phone ${w}x${h} liked: the liked A to Z under YOU, the line, then the rest`, JSON.stringify(names) === JSON.stringify(full.slice(0, names.length)) && names.at(-1) !== '---', names.join(', '));
+  const shownN = names.filter((n) => n !== '---').length;
+  check(`phone ${w}x${h} liked: "+N MORE" counts the names left out, not the line`, !!more && more.name === `+${full.length - 1 - shownN} MORE`, more?.name);
+  const box = await p.evaluate(() => { const ul = document.querySelector('#people .who:not(.st)'); const g = document.querySelector('[data-ctl="up"]').getBoundingClientRect(); return { bottom: ul.getBoundingClientRect().bottom, gas: g.top, last: ul.lastElementChild.getBoundingClientRect().bottom }; });
+  check(`phone ${w}x${h} liked: the list ends above the gas pedal`, box.last <= box.gas, `${box.last.toFixed(0)} vs ${box.gas.toFixed(0)}`);
+  await shot(p, `phone-${w}x${h}-liked`);
+  await p.context().close();
+}
+
+// ---- phones with a few online, one of them liked: the liked, the line, the others
+for (const [w, h] of [[844, 390], [800, 304]]) {
+  const p = await open({ ...devices['Pixel 7'], viewport: { width: w, height: h }, deviceScaleFactor: out ? 2 : undefined }, ['Frank']);
+  await p.evaluate(() => { const mp = __game.mp(); const d = mp.drivers, r = mp.roster; const few = () => d().filter((q) => ['Frank', 'aivar', 'tarmo'].includes(q.name)); mp.drivers = few; mp.roster = few; });
+  await p.waitForTimeout(1500);
+  const s = await rows(p);
+  const names = s.list.map((r) => r.name);
+  const want = ['Frank', '---', 'aivar', 'tarmo'];
+  check(`phone ${w}x${h}, few online: the liked, the line, the rest (as many as fit)`, JSON.stringify(names) === JSON.stringify(want.slice(0, names.filter((n) => !n.startsWith('+')).length).concat(names.filter((n) => n.startsWith('+')))) && (names[0] === 'Frank' || names.every((n) => n.startsWith('+'))), names.join(', '));
+  await shot(p, `phone-${w}x${h}-liked-few`);
   await p.context().close();
 }
 

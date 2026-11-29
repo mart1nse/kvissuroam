@@ -33,6 +33,7 @@ import { createRummuKurv } from './rummukurv.js';
 import { createPiritaKeskus } from './piritakeskus.js';
 import { createKoseKurv } from './kosekurv.js';
 import { createRaiduriKurv } from './raidurikurv.js';
+import { createMerivaljaTyres } from './merivaljatyres.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 
@@ -431,6 +432,8 @@ export function createPirita(scene, world, { shadows = true } = {}) {
   const kose = createKoseKurv(scene, world, { shadows });
   // the way out of the left bend before Raiduri tee: a kerb along the grass strip, tyres across the drive (raidurikurv.js)
   const raiduri = createRaiduriKurv(scene, world);
+  // the tyre wall on the median at the way into Merivälja tee, the lap's outside there (merivaljatyres.js)
+  const meriTyres = createMerivaljaTyres(scene, world, { at, SS }, L);
   const chunks = [];
   for (let c = 0; c * CHUNK < N; c++) chunks.push({ c, i0: c * CHUNK, i1: Math.min(N, (c + 1) * CHUNK), built: false, mesh: null });
 
@@ -632,10 +635,10 @@ export function createPirita(scene, world, { shadows = true } = {}) {
   return {
     // (for the tests: how much is built)
     info: () => ({ marks: chunks.filter((c) => c.mesh).length, parts: parts.filter((q) => q.built).length, children: group.children.map((o) => o.children.length || 1) }),
-    kurv, keskus, raiduri, line, lay: L, at,
+    kurv, keskus, raiduri, meriTyres, line, lay: L, at,
     update(car) {
       if (!car) return;
-      kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car);
+      kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car); meriTyres.update(car);
       for (const ch of chunks) {
         const m = P[Math.min(N - 1, (ch.i0 + ch.i1) >> 1)], d = Math.hypot(m[0] - car.x, m[1] - car.z);
         if (!ch.built && d < 360) { ch.built = true; jobs.add(function* piritaMarks() { yield* buildChunk(ch); }, 'pirita marks'); }

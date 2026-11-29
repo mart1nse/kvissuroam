@@ -18,7 +18,7 @@ import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
-import { CUT_PEN, cutAt } from './piritacuts.js';
+import { CUT_PEN, CUT_NAMES, cutAt } from './piritacuts.js';
 import { MERI_IN, meriIn } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 
@@ -487,7 +487,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
       // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): CUT_PEN seconds, each corner's once a lap
       if (st.running && !TARTU) {
         const k = cutAt(x, z);
-        if (k >= 0 && !(st.cut & (1 << k))) { st.cut |= 1 << k; st.pen += CUT_PEN; toast(`CORNER CUT · +${CUT_PEN} S`, 2600); }
+        if (k >= 0 && !(st.cut & (1 << k))) { st.cut |= 1 << k; st.pen += CUT_PEN; toast(`${CUT_NAMES[k]} · +${CUT_PEN} S`, 2600); }
       }
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
       // city map, another tab) counts at the wall clock's pace, so a stop on a lap costs its time (Martin,

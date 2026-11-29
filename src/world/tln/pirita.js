@@ -36,6 +36,14 @@ import { createRaiduriKurv } from './raidurikurv.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 
+// a unit box's corners and normals (for slopeBar's boxes) and the corners it moves
+let UNITBOX = null;
+const unitBox = () => {
+  if (!UNITBOX) { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); UNITBOX = [g.attributes.position.array, g.attributes.normal.array]; g.dispose(); }
+  return UNITBOX;
+};
+const SLOPE = new Float32Array(108);
+
 const P = LAP.pts, N = P.length;
 // metres along the lap at each point, and the way it runs there
 const SS = new Float64Array(N + 1);
@@ -539,10 +547,14 @@ export function createPirita(scene, world, { shadows = true } = {}) {
       let run = [];
       const flush = () => {
         if (run.length > 2) {
+          let gl = 0;
           for (let k = 0; k < run.length; k++) {
             const [x, z] = run[k], g = A.h(x, z);
             A.p.box(0.05, 1.1, 0.05, 0x5a4a3a, x, g + 0.55, z);
-            if (k) A.bar(run[k - 1], run[k], 0.012, 0.86, 0.93, 0xf2d23c);
+            // (from stake to stake at the same height on each: up and down a slope in one line, not in level steps;
+            // Martin 29 Nov 2026, Lükati tee)
+            if (k) slopeBar(A.p, run[k - 1], gl + 0.895, run[k], g + 0.895, 0.012, 0.07, 0xf2d23c);
+            gl = g;
           }
         }
         run = [];
@@ -559,6 +571,18 @@ export function createPirita(scene, world, { shadows = true } = {}) {
       }
       flush();
     }
+  }
+  // a thin box from map point a to b whose middle line runs from height ya to yb, `hh` tall and `t` thick: a level
+  // box's corners moved up or down along its length (its sides stay upright)
+  function slopeBar(p, a, ya, b, yb, t, hh, hex) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+    if (len < 1e-3) return;
+    const u = unitBox(), pos = SLOPE;
+    for (let k = 0; k < 108; k += 3) {
+      const ux = u[0][k];
+      pos[k] = ux * len; pos[k + 1] = u[0][k + 1] * hh + ya + (ux + 0.5) * (yb - ya); pos[k + 2] = u[0][k + 2] * t;
+    }
+    p.put(pos, u[1], null, 36, 1, 1, 1, hex, (a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.atan2(-dz, dx));
   }
   // a W-beam rail in black and white blocks on white posts (the old style of the race years)
   function stripedRail(A, pts) {

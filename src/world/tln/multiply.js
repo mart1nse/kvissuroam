@@ -27,6 +27,11 @@ void main() {
   mvPosition.xyz *= max(0.05, 1.0 - 0.12 / max(length(mvPosition.xyz), 0.6));
   gl_Position = projectionMatrix * mvPosition;
 }`;
+// (a depth lift that follows how low the camera looks: 0.1 m straight up, moved along the line of sight)
+export const SLOPE_LIFT = `  vec3 ray = normalize(mvPosition.xyz);
+  float sl = max(abs(dot(ray, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 0.04);
+  mvPosition.xyz -= ray * (0.1 / sl);
+`;
 const FRAG = /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
@@ -90,9 +95,16 @@ const MULTIPLY = {
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
 };
-let markMat = null;
+let markMat = null, slopeMat = null;
 export const multiplyMaterial = () => (markMat ||= new THREE.ShaderMaterial({
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), vertexShader: VERT, fragmentShader: FRAG, ...MULTIPLY,
+}));
+// the same, lifted for depth as the game's own tyre marks are (src/skidmarks.js): 0.1 m higher however low the camera
+// looks along the ground, so a mark on a pavement whose paving is laid a few centimetres over it shows from far off
+// too, not only once the camera is nearly over it (Martin 29 Nov 2026, the lap's line on Toomemägi, src/race/lapline.js)
+export const multiplySlopeMaterial = () => (slopeMat ||= new THREE.ShaderMaterial({
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), fragmentShader: FRAG, ...MULTIPLY,
+  vertexShader: VERT.replace(/  mvPosition\.xyz \*= max\(0\.05[^\n]*\n/, SLOPE_LIFT),
 }));
 
 // a growing array of floats (or indices), so a mesh's numbers are not first held as JS arrays (less for the garbage

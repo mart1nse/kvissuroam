@@ -1,11 +1,13 @@
 // Pictures of a lap's worn line and tyre marks (src/race/lapline.js), with and without (?pline=0).
 //   [TRACK=toome] node tools/lap-line-shots.mjs <out dir> <lap point>[:view][,...] [base=http://127.0.0.1:5198]
 //   view: drv (a driver's height, looking along the lap: the default), air (30 m up, looking down the lap), top (22 m
-//   straight over the point), both
+//   straight over the point), high (70 m straight over it: a whole corner), chase (a follow camera's height, 7 m
+//   behind), both. SHOW=band or SHOW=marks leaves only that in the picture.
 // Needs the vite dev server and Playwright. Files: <point>-<view>.png and off-<point>-<view>.png.
 import { createRequire } from 'module';
 import { readFileSync, mkdirSync } from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
+const EXTRA = process.env.Q || '';                       // (more of the page's address, Q='&x=1')
 const out = process.argv[2], places = (process.argv[3] || '380').split(',').map((s) => s.split(':')), base = process.argv[4] || 'http://127.0.0.1:5198';
 mkdirSync(out, { recursive: true });
 const TRACKS = {
@@ -20,10 +22,11 @@ for (const [tag, q] of [['', ''], ['off-', '&pline=0']]) {
   const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
   p.on('console', (m) => { if (m.type() === 'error' && /shader|program|WebGL/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 600)); });
-  await p.goto(`${base}/?drive&nointro${TR.q}${q}`, { timeout: 240000 });
+  await p.goto(`${base}/?drive&nointro${TR.q}${q}${EXTRA}`, { timeout: 240000 });
   await p.waitForFunction(`window.__game?.world && window.__game.car && (${TR.line})()`, null, { timeout: 240000 });
   await p.waitForTimeout(4000);
   await p.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });
+  await p.evaluate(() => { for (const c of document.querySelectorAll('canvas')) if (c.clientWidth < 600) c.style.setProperty('display', 'none', 'important'); });   // (not the small map)
   for (const [pt, view] of places) {
     const i0 = +pt, back = view === 'air' ? 10 : 8, i = ((i0 - back) % N + N) % N, a = LAP[i], c = LAP[(i + 6) % N], m = LAP[i0 % N];
     const yaw = Math.atan2(c[0] - a[0], -(c[1] - a[1]));
@@ -34,8 +37,9 @@ for (const [tag, q] of [['', ''], ['off-', '&pline=0']]) {
       await p.evaluate(([x, z, yaw, mx, mz, v]) => {
         const g = __game, y = g.car.y, fx = Math.sin(yaw), fz = -Math.cos(yaw);
         g.car.x = x - fx * 25; g.car.z = z - fz * 25;                     // (the car out of the picture, behind)
-        window.__cam = v === 'top' ? [mx - fx * 0.5, y + 22, mz - fz * 0.5, mx, y, mz, 60] : v === 'air' ? [x - fx * 6, y + 30, z - fz * 6, mx + fx * 10, y, mz + fz * 10, 50] : [x - fx * 2, y + 1.6, z - fz * 2, x + fx * 40, y + 0.4, z + fz * 40, 60];
+        window.__cam = v === 'chase' ? [x - fx * 7, y + 2.6, z - fz * 7, x + fx * 20, y + 0.6, z + fz * 20, 60] : v === 'high' ? [mx - fx * 0.5, y + 70, mz - fz * 0.5, mx, y, mz, 60] : v === 'top' ? [mx - fx * 0.5, y + 22, mz - fz * 0.5, mx, y, mz, 60] : v === 'air' ? [x - fx * 6, y + 30, z - fz * 6, mx + fx * 10, y, mz + fz * 10, 50] : [x - fx * 2, y + 1.6, z - fz * 2, x + fx * 40, y + 0.4, z + fz * 40, 60];
       }, [a[0], a[1], yaw, m[0], m[1], v]);
+      if (process.env.SHOW) await p.evaluate(([f, s]) => (0, eval)(f)()?.show(s !== 'marks', s !== 'band'), [`(${TR.line})`, process.env.SHOW]);
       await p.waitForTimeout(2500);
       await p.screenshot({ path: `${out}/${tag}${pt}-${v}.png`, timeout: 180000 });
       console.log('shot', tag + pt, v, JSON.stringify(await p.evaluate(`(${TR.line})()?.info()`)));

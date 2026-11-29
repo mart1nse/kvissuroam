@@ -15,7 +15,7 @@
 // stretch is two meshes, the band's quads only where there is any wear, and none of it is a picture.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
-import { multiplyMaterial } from '../world/tln/multiply.js';
+import { multiplySlopeMaterial, SLOPE_LIFT } from '../world/tln/multiply.js';
 
 const TURN_M = 8;                    // (as tools/race/lap-line-bake.py TURN_M)
 const STRETCH = 200;                 // metres of the lap a mesh covers
@@ -39,9 +39,8 @@ void main() {
   vW = w; vS = s; vP = position.xz;
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   #include <fog_vertex>
-  // (drawn where it lies but depth-tested a little nearer, as the road's other marks are)
-  mvPosition.xyz *= max(0.05, 1.0 - 0.1 / max(length(mvPosition.xyz), 0.6));
-  gl_Position = projectionMatrix * mvPosition;
+  // (drawn where it lies but depth-tested 0.1 m higher, however low the camera looks: over a pavement's laid paving too)
+${SLOPE_LIFT}  gl_Position = projectionMatrix * mvPosition;
 }`;
 const FRAG = /* glsl */ `
 #include <common>
@@ -198,14 +197,15 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     geo.setAttribute('k', new THREE.Float32BufferAttribute(ka, 1));
     geo.setIndex(idx);
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(onCard(geo), multiplyMaterial());
+    const mesh = new THREE.Mesh(onCard(geo), multiplySlopeMaterial());
     mesh.renderOrder = 1.6;
     mesh.matrixAutoUpdate = false;
     return mesh;
   }
 
   return {
-    // (for the tests and the pictures)
+    // (for the tests and the pictures: show(false, true) leaves only the tyre marks in, for what is built now)
+    show(band = true, marks = true) { for (const s of stretches) { if (s.band) s.band.visible = band; if (s.marks) s.marks.visible = marks; } },
     info: () => ({ loaded: !!data, runs: data?.runs || 0, built: stretches.filter((s) => s.band || s.marks).length,
       quads: stretches.reduce((t, s) => t + (s.band ? s.band.geometry.index.count / 6 : 0), 0), marks: stretches.reduce((t, s) => t + (s.marks ? s.marks.geometry.index.count / 6 : 0), 0),
       w: (() => { let t = 0, n = 0, hi = 0; for (const s of stretches) if (s.band) { const [a, b, c] = s.band.userData.w; t += a; n += b; hi = Math.max(hi, c); } return [n ? +(t / n).toFixed(3) : 0, +hi.toFixed(3)]; })() }),

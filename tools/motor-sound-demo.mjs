@@ -12,6 +12,8 @@
 //   of the drive, the level and where the sound's weight lies. --gain: make-up for listening (default 13 dB,
 //   the same for every clip, so they compare as they would in the game). --top: another drive, floored from a
 //   standstill to 320 km/h on the motors alone, the pedal let go, braked hard to a stop (the pitch over 200 km/h).
+//   --spin: donuts on grass (floored with the wheel full over from rest, let go, again, then a straight burst).
+//   --instant: the spinning wheels heard at once, as before 29 Nov (src/audio-motor.js heardSpin), to compare.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -36,7 +38,7 @@ mkdirSync(out, { recursive: true });
 const spec = CARS[ID];
 const kinds = pos[1] ? pos[1].split(',') : ['old', motorKind(spec)].filter(Boolean);
 const FAST = Math.min(200, (spec.limiter || 250) - 8);   // the fast part's speed: 200 km/h, or what the car can do
-const world = { meta: { riverLevel: -100 }, heightAt: () => 0, surfaceAt: () => 1, sdfAt: () => 100, sdfGrad: (x, z, o) => o };
+const world = { meta: { riverLevel: -100 }, heightAt: () => 0, surfaceAt: () => (flag('spin') ? 0 : 1), sdfAt: () => 100, sdfGrad: (x, z, o) => o };
 if (spec.thrusters) refillTank(ID);
 const car = createCar(spec, { x: 0, z: 0, yaw: 0 });
 const kmh = () => Math.hypot(car.vx, car.vy) * 3.6;
@@ -62,6 +64,15 @@ if (flag('top')) steps.splice(0, steps.length,
   ['pedal let go', () => ({}), (t) => t > 2.5],
   ['braked hard to a stop', () => ({ down: kmh() > 3 ? 1 : 0 }), (t) => kmh() < 0.5 || t > 10],
   ['rest', () => ({}), (t) => t > 0.8]);
+if (flag('spin')) steps.splice(0, steps.length,
+  ['rest', () => ({}), (t) => t > 0.6],
+  ['donut on grass, floored, wheel full over', () => ({ up: 1, steer: 1 }), (t) => t > 4],
+  ['pedal let go', () => ({ steer: 1 }), (t) => t > 1.2],
+  ['donut again', () => ({ up: 1, steer: 1 }), (t) => t > 3],
+  ['let go, braked to a stop', () => ({ down: kmh() > 2 ? 0.6 : 0 }), (t) => kmh() < 0.5 && t > 1.5 || t > 8],
+  ['floored straight on grass', () => ({ up: 1 }), (t) => t > 2.5],
+  ['let go, braked to a stop', () => ({ down: kmh() > 2 ? 1 : 0 }), (t) => kmh() < 0.5 && t > 1 || t > 8],
+  ['rest', () => ({}), (t) => t > 0.8]);
 const F = [], marks = [];   // per 1/60 s: wheel speed, road speed, pedal, held back
 {
   const dt = 1 / 120;
@@ -71,7 +82,7 @@ const F = [], marks = [];   // per 1/60 s: wheel speed, road speed, pedal, held 
     marks.push({ name, t0 });
     do {
       const d = drive(t - t0);
-      stepCar(car, { up: d.up || 0, down: d.down || 0, steer: 0 }, world, dt); t += dt;
+      stepCar(car, { up: d.up || 0, down: d.down || 0, steer: d.steer || 0 }, world, dt); t += dt;
       if (n++ % 2 === 0) { const v = Math.hypot(car.vx, car.vy); F.push(v + (car.slipV || 0), v, car.throttle, motorRegen(car, v)); }
     } while (!done(t - t0));
     marks.at(-1).t1 = t; marks.at(-1).kmh = kmh();
@@ -98,7 +109,7 @@ page.on('pageerror', (e) => console.log('  [page error]', e.message));
 await page.goto(`http://127.0.0.1:${srv.address().port}/`);
 
 for (const kind of kinds) {
-  await page.evaluate(async ({ kind, F, SR, FPS, T, SOLO, spec }) => {
+  await page.evaluate(async ({ kind, F, SR, FPS, T, SOLO, spec, INSTANT }) => {
     const { createMotor, plainWhine, plainWhineHz, hasFifth, fifthShare, FIFTH } = await import('/src/audio-motor.js');
     const ctx = new OfflineAudioContext(1, Math.ceil(T * SR), SR);
     const master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);   // (audio.js: master 0.5; an electric car's bus goes to it dry)
@@ -110,7 +121,7 @@ for (const kind of kinds) {
     // (none: fans and wind alone)
     if (kind !== 'none' && kind !== 'old' && kind !== 'whine') {
       const m = createMotor(ctx, master, noise, spec, kind);
-      for (let i = 0; i < n; i++) m.step(i / FPS, F[i * 4], F[i * 4 + 2], F[i * 4 + 3], false);
+      for (let i = 0; i < n; i++) m.step(i / FPS, F[i * 4], F[i * 4 + 2], F[i * 4 + 3], false, INSTANT ? undefined : F[i * 4 + 1]);
     }
     if (kind === 'old' || kind === 'whine') {
       const sine = () => { const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = 0; o.connect(g).connect(master); o.start(0); return [o, g]; };
@@ -141,7 +152,7 @@ for (const kind of kinds) {
     }
     const buf = await ctx.startRendering();
     await fetch(`/__out/${kind}`, { method: 'POST', body: buf.getChannelData(0) });
-  }, { kind, F, SR, FPS, T, SOLO, spec: { id: spec.id, gears: spec.gears, wheelRadius: spec.wheelRadius, fanDown: spec.fanDown || 0 } });
+  }, { kind, F, SR, FPS, T, SOLO, INSTANT: !!flag('instant'), spec: { id: spec.id, gears: spec.gears, wheelRadius: spec.wheelRadius, fanDown: spec.fanDown || 0 } });
   const b = files.get(`/__out/${kind}`), x = new Float32Array(b.buffer, b.byteOffset, b.length / 4);
   // how loud each part is, and its peak
   const db = (v) => (20 * Math.log10(Math.max(v, 1e-9))).toFixed(1);

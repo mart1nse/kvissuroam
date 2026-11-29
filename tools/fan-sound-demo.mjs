@@ -106,7 +106,7 @@ for (const kind of kinds) {
       const n = F.length / W;
       if (part === 'all') {
         const m = createMotor(ctx, master, noise, spec, 'gear');
-        for (let i = 0; i < n; i++) m.step(i / FPS, F[i * W], F[i * W + 2], F[i * W + 3], false);
+        for (let i = 0; i < n; i++) m.step(i / FPS, F[i * W], F[i * W + 2], F[i * W + 3], false, F[i * W + 1]);
         // the wind (audio.js update)
         const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 600; wf.Q.value = 0.5;
         const wl = ctx.createBiquadFilter(); wl.type = 'lowpass'; wl.frequency.value = 1800; wl.Q.value = -3;

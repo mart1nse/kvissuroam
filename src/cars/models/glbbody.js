@@ -162,7 +162,7 @@ export function useGlbBody(car, file, opts = {}) {
     // Each liner is shaped to the arch: rays from the hub find the bodywork, so it never pokes through.
     if (liner) for (const w of Object.values(car.wheels)) {
       yield 'frame';
-      const p = w.steer.position.clone(); p.y += lower;
+      const p = w.steer.position.clone(); p.y += lower - (w.steer.userData.susY || 0);   // (where the wheel stands at rest: src/cars/suspension.js)
       const l = archLiner(meshes, p, liner, p.y + (liner.gap ?? 0.035)); l.position.y = -lower;
       car.group.add(l);
     }

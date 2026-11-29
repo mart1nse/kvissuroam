@@ -314,10 +314,12 @@ const UP_HOLD = 1;              // s an automatic upshift on the throttle is kep
 // First gear on spinning tyres (Martin 2026-11-29: the cars sat on the limiter in first a long time): after LIM1_WAIT s
 // bouncing off the limiter in first with the car still gaining speed, the automatic changes up as soon as second,
 // with its tyres gripping, would pull at least as hard as first is pulling now, and not under LIM1_FLOOR of the shift point
-// (LIM1_GAIN: second may pull a little less than first by that reckoning, since first on the limiter loses drive to
-// the ignition cuts; at 0.85 the M3 and the Carrera GT get to 80 km/h a little sooner on tarmac too. A front-driven car
-// keeps first: its tyres lose weight as it speeds up, and the Mazda 6 came out slower on grass and dirt.)
-const LIM1_WAIT = 0.3, LIM1_FLOOR = 0.4, LIM1_GAIN = 0.85;
+// (Martin 29 Nov, an hour later: a touch more lax, the cars should not get that much quicker on the Majoraadi stage's
+// many first-to-second changes. So second must pull 1.3 times what first does, and never under 75 % of the shift
+// point: the limiter in first 1.49 s on average before, 0.79 s at 0.85 and 40 %, 1.29 s now; tarmac launches as
+// before, the 22B and the Focus WRC on gravel within 0.3 s of before to 80 km/h. A front-driven car keeps first: its
+// tyres lose weight as it speeds up, and the Mazda 6 came out slower on grass and dirt.)
+const LIM1_WAIT = 0.3, LIM1_FLOOR = 0.75, LIM1_GAIN = 1.3;
 // a repeatable 0..1 'random' number, so every car runs the same on every screen
 const hash = (x) => { const h = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return h - Math.floor(h); };
 

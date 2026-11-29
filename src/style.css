@@ -1441,6 +1441,14 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 #trackpick .tcity button:hover { background: rgba(47, 243, 255, .16); opacity: 1; }
 #trackpick .tcity button.on { background: rgba(47, 243, 255, .26); opacity: 1; cursor: default; }
 #trackpick .tcity button:focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; }
+/* (at the left edge of the garage, the tracks still centred in the room to its right: Martin 29 Nov 2026, "fix the tartu
+   tallinn selector all the way to the left so it sticks to the left part". On desktop it is lifted out of the row so the
+   tracks stay under the logo; on phones, with little room, the auto margins of the toggle and of an empty end piece
+   share the free room, so the tracks sit in the middle of what is left. Not in a low desktop window, where the picker
+   is a column in the corner. 22 px in: in line with the car columns below, #cards' own padding) */
+@media (min-height: 521px) { body:not(.touch) #trackpick { position: relative; } body:not(.touch) #trackpick .tcity { position: absolute; left: 22px; top: 50%; transform: translateY(-50%); } }
+body.touch #trackpick .tcity { margin: 0 auto 0 22px; }
+body.touch #trackpick:has(.tcity)::after { content: ''; margin-left: auto; }
 /* (phones and low windows: the two cities side by side) */
 @media (max-height: 520px) {
   #trackpick .tcity { flex-direction: row; font-size: 10px; }

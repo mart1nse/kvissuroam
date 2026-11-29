@@ -942,7 +942,7 @@ async function boot() {
   kumu = TALLINN ? createKumu(scene, world, { shadows: !isTouch }) : null;             // Kumu: the green glass wedge, the arc wing, skylight bars and ramps (src/world/tln/kumu.js)
   lennusadam = TALLINN ? createLennusadam(scene, world, { shadows: !isTouch }) : null; // Lennusadam: the hangars' walls, glazing and lanterns, Suur Tõll at the quay (src/world/tln/lennusadam.js)
   lauluvaljak = TALLINN ? createLauluvaljak(scene, world, { shadows: !isTouch }) : null; // the song festival arch, its tiers and the fire tower (src/world/tln/lauluvaljak.js)
-  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch }) : null; // the TV tower: podium, shaft, pod and mast (src/world/tln/teletorn.js)
+  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms) }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
   piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
   rocca = TALLINN ? createRocca(scene, world, { shadows: !isTouch }) : null; // the open-air museum at Rocca al Mare (src/world/tln/rocca.js)
@@ -2686,8 +2686,11 @@ function frame(ts) {
       if (raceMode?.pin || stage?.pin) refillTank(car.spec.id);
     }
     if (mode === 'drive' && !watch?.active) {
-      stepCar(car, board?.open || setup.isOpen ? idle : ctl, world, dt);
+      // (on the TV tower's lift, src/world/tln/teletornlift.js: gas and brake are the lift's, the car is carried)
+      const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running));
+      stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       carryOnTop(car);          // (up on another vehicle that moves: carried with it, src/cars/tops.js)
+      teletorn?.lift.after(car, dt);
     } else {
       // choosing a car: let it settle on its springs but not roll or creep away
       const x = car.x, z = car.z, yaw = car.yaw;
@@ -2747,6 +2750,7 @@ function frame(ts) {
   // (a spectator sends no position: the others do not see the parked car meanwhile)
   const n0 = performance.now();
   mp.update(car, dt, mode === 'drive' && !watch?.active);
+  teletorn?.lift.show(mp.remotes(), car);      // (the others' cars up the TV tower's lift get a platform under them)
   warmer.scope(() => kudos.update(dt));   // (held unseen while a new small picture and its drawing are made ready)
   watch?.frame(dt);
   // counted for race votes by the same rule as the online list: on the map, page in view (off the map

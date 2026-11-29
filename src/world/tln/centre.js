@@ -41,7 +41,7 @@ export const LANDMARKS = [
   // Balti Jaama turg (29 Nov, from the May 2024 obliques): pale stone and glass under zinc roofs, not the survey's purple
   { x: -6280, z: 2515, style: 2.85, rgb: 0xd3cfc6, roof: 0x7a8794 },     // Balti Jaama turg: pale stone and glass, zinc roofs
   { x: -5846, z: 3100, style: 3.4, roof: 0x3d4240 },                     // Niguliste kirik
-  { x: -5562, z: 2488, style: 3.4, roof: 0x3a4440 },                     // Oleviste kirik
+  { x: -5562, z: 2488, style: 3.6, rgb: 0xe9e7e0, roof: 0x4b5052 },      // Oleviste kirik: whitewashed, dark grey roofs (its spire: oleviste.js)
   { x: -5673, z: 2844, style: 3.6, rgb: 0xe8e4d8, roof: 0x3a3a3c },      // Pühavaimu kirik: whitewashed
   { x: -5707, z: 2980, style: 3.4, roof: 0x5e413b },                     // Tallinna raekoda: dark brown tiles (src/world/tln/raeplats.js)
   { x: -5695, z: 3335, style: 3, rgb: 0xe2cf9a, roof: 0x3f4448 },        // Jaani kirik: pale yellow

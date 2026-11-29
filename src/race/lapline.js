@@ -50,6 +50,7 @@ varying float vS;
 varying vec2 vP;
 uniform vec3 rubberLog;
 uniform vec3 soilLog;
+uniform float core;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -58,7 +59,7 @@ float vn(vec2 p) {
 void main() {
   // rubber does not lie evenly: blotchy over metres, grainy close by
   float g = 0.7 + 0.45 * vn(vP * 0.55) + 0.25 * (vn(vP * 3.7) - 0.5);
-  vec3 f = exp(clamp(pow(vW, 1.4) * g, 0.0, 1.3) * mix(rubberLog, soilLog, vS));     // (rubber on hard ground, worn soil on grass)
+  vec3 f = exp(clamp(pow(vW, core) * g, 0.0, 1.3) * mix(rubberLog, soilLog, vS));     // (rubber on hard ground, worn soil on grass)
   #ifdef USE_FOG
     f = mix(f, vec3(1.0), smoothstep(fogNear, fogFar, vFogDepth));
   #endif
@@ -66,12 +67,12 @@ void main() {
   gl_FragColor = vec4(max(f - 1.0 + al, 0.0), al);
 }`;
 const bandMats = new Map();
-const bandMaterial = (rubber) => bandMats.get(rubber.join()) || bandMats.set(rubber.join(), new THREE.ShaderMaterial({
-  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
+const bandMaterial = (rubber, core) => bandMats.get(rubber.join() + core) || bandMats.set(rubber.join() + core, new THREE.ShaderMaterial({
+  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) }, core: { value: core } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
   fog: true, transparent: true, depthWrite: false, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-})).get(rubber.join());
+})).get(rubber.join() + core);
 
 // lap: the lap's points ({ pts }); url: the baked JSON; y(x, z, i): the road's top at (x, z) near lap point i;
 // onRoad(x, z, margin): on a carriageway, or share(x, z): how much of the wear the ground there takes, 0..1 (in its
@@ -79,7 +80,8 @@ const bandMaterial = (rubber) => bandMats.get(rubber.join()) || bandMats.set(rub
 // rather than rubbered (Toomemägi); rubber: the road's colour where the wear is whole, tyre: where a mark is
 // (both multiply it); label: the work queue's name for it; ready(x, z): the ground there is in (a stretch waits for
 // its ends and middle, so it lies on the road's own heights)
-export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], label = 'lap line', ready = null }) {
+// (core: how the band's darkness grows towards its middle, w to that power: higher keeps the edges lighter)
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -155,7 +157,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     geo.setAttribute('s', new THREE.Float32BufferAttribute(sa, 1));
     geo.setIndex(idx);
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber));
+    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core));
     mesh.userData.w = [wa.reduce((x, y) => x + y, 0), wa.length, Math.max(...wa)];       // (for info())
     mesh.renderOrder = 1.5;                // (after the road's see-through paint, order 1: rubber darkens paint too; before the kerb glow, 2)
     mesh.matrixAutoUpdate = false;

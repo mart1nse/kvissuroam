@@ -40,7 +40,8 @@ export function createToomeLine(scene, world) {
     lap: LAP, url: `${DATA}toome-line.json`, share, soil, label: 'toome line',
     y: (x, z) => world.topAt(x, z, 0),                     // (level 0: the road, under a bridge too)
     ready: (x, z) => world.ready(x, z),
-    rubber: [0.7, 0.7, 0.72], tyre: [0.66, 0.66, 0.68],
+    // (Martin 29 Nov: "a touch darker": the middle, where most drives run, to 0.6; core 2 keeps its edges as they were)
+    rubber: [0.6, 0.6, 0.62], tyre: [0.66, 0.66, 0.68], core: 2.0,
   });
   line.ground = (x, z) => [groundLook(x, z), world.surfaceAt(x, z), share(x, z), soil(x, z)];      // (for the tests: what is laid where)
   return line;

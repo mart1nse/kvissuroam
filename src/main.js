@@ -183,6 +183,7 @@ import { createAdViews } from './adviews.js';
 import { createRaceMode } from './race/racemode.js';
 import { createStage, onStage } from './race/raadi.js';
 import { createDrag } from './race/drag.js';
+import { MID as DRAG_MID } from './race/dragstrip.js';
 import { stageGravel } from './race/raadi-edge.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
@@ -1208,9 +1209,9 @@ async function boot() {
     // (in a race the tree-gap cut at the start of Baeri gets its NICE CUT! too, src/race/nicecut.js)
     racing: () => !!raceMode?.ghost,
     // (the lap's finish and each start of the lap timer are told to the server as they happen: it times the lap itself)
-    onLap: (lap, info) => { mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
+    onLap: (lap, info) => { timedOn('toome'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
     onEvent: (k, cps) => {
-      if (k === 'start') { mp.lapMark('s'); lapMove = ''; }
+      if (k === 'start') { mp.lapMark('s'); lapMove = ''; timedOn('toome'); }
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)
       if (k === 'cp1') { stats.lap('cp1', carId); return; }
       stats.lap(k, cps, k === 'jump' ? lapMove || 'other' : undefined); if (k === 'jump') lapMove = '';
@@ -1246,8 +1247,8 @@ async function boot() {
     rec: createRecorder(mp.pose),
     // (the green light and the finish are told to the server as they happen: it times the run itself, as it does a lap)
     onRun: (k, run, info) => {
-      if (k === 'start') mp.lapMark('s');
-      if (k === 'finish') { mp.lapMark('f', run.ms - (run.pen || 0) * 1000); mp.submitLap({ ...run, track: 'raadi' }, info?.trace); if (info?.record) audio.chime?.('record'); }
+      if (k === 'start') { mp.lapMark('s'); timedOn('raadi'); }
+      if (k === 'finish') { timedOn('raadi'); mp.lapMark('f', run.ms - (run.pen || 0) * 1000); mp.submitLap({ ...run, track: 'raadi' }, info?.trace); if (info?.record) audio.chime?.('record'); }
       // (the stage's own counts on /stats, Martin at the launch 26 Nov: "Make sure stats start coming through")
       stats.stage(k, k === 'finish' ? run : info?.why);
     },
@@ -1284,10 +1285,7 @@ async function boot() {
     $('#hud').appendChild(tp);
   }
   board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: drag && !isTouch ? drag : null,
-    // (LAP TIMES opens on the track the car is at, Martin 27 Nov: "default open the track that is closest to you ... makes
-    // the lap times when finished in raadi for instance more relevant"; near none, or a card just picked in the
-    // garage: the garage's pick)
-    nearTrack: () => (mode === 'menu' && trackPicked ? null : atRaadi() ? 'raadi' : atDrag() ? 'drag' : race.track.nearest(car.x, car.z).d < 300 ? 'toome' : null) });
+    nearTrack: boardTrack });
   {
     // the garage's tyre choice, left of the driver's name (the right side has LAP TIMES and CONTROLS)
     const drv = $('#driver'), left = document.createElement('div');
@@ -2069,6 +2067,38 @@ function homeHere() {
 // the drag strip (?drag=1, desktops): at it, and onto its line from anywhere (the DRAG STRIP button, H there, DRIVE
 // with ÜLENURME picked), on road tyres
 function atDrag() { return !!drag && !isTouch && drag.here; }
+// The track LAP TIMES opens on (Martin 27 Nov: "default open the track that is closest to you ... makes the lap times
+// when finished in raadi for instance more relevant"; 29 Nov: opened beside a driver on the Majoraadi stage, it showed
+// Toomemägi). A card just picked in the garage: that one (null, the board takes the pick). One's own stage run, drag
+// run, lap or race: its track. Else the car looked at, the watched one while spectating: the track it is at, in the
+// garage the garage's card, while driving the track timed on last (within 10 minutes) and else the nearest one.
+let lastTimed = null;                  // { id, t }: the track of the last lap or stage run started or ended
+const timedOn = (id) => { lastTimed = { id, t: performance.now() }; };
+function boardTrack() {
+  if (mode === 'menu' && trackPicked) return null;
+  const dragOn = !!drag && !isTouch;   // (the board's drag tab: desktops only)
+  const watching = !!watch?.active;
+  if (!watching) {
+    if (stageBusy()) return 'raadi';
+    if (dragOn && drag.busy) return 'drag';
+    if (race.running || raceMode?.holding || raceMode?.ghost) return 'toome';
+  }
+  const at = (watching && watch.focus) || car;
+  // (metres to each: the stage's points are within 280 m of its park's middle, the strip 200 m each way of its own)
+  // (race.js `nearest` looks only a few hundred metres round: further off, the lap's points one by one)
+  let dl = race.track.nearest(at.x, at.z).d;
+  if (!Number.isFinite(dl)) for (const [x, z] of race.track.P) dl = Math.min(dl, Math.hypot(at.x - x, at.z - z));
+  const d = { toome: dl };
+  if (RAADI) d.raadi = Math.max(0, Math.hypot(at.x - 2660, at.z - 470) - 280);
+  if (dragOn) d.drag = Math.max(0, Math.hypot(at.x - DRAG_MID[0], at.z - DRAG_MID[1]) - 200);
+  // at one: within the reach that puts the car on it (the stage's 600 m circle, the strip's 2 km one, 300 m of the lap)
+  if (d.raadi !== undefined && d.raadi < 320) return 'raadi';
+  if (d.drag !== undefined && d.drag < 1800) return 'drag';
+  if (d.toome < 300) return 'toome';
+  if (mode === 'menu') return null;
+  if (!watching && lastTimed && performance.now() - lastTimed.t < 600000 && d[lastTimed.id] !== undefined) return lastTimed.id;
+  return Object.keys(d).reduce((a, b) => (d[b] < d[a] ? b : a));
+}
 function goDrag() {
   if (!drag || isTouch || mode !== 'drive') return;
   // (out of a race, off a stage run and back in one's own car first, and then onto the line whatever the strip's own
@@ -3467,7 +3497,7 @@ window.__game = !devHook ? { hitches } : {
   hitches,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, place, startDriving, watchReplay, openMap, dropAt, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

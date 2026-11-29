@@ -1189,7 +1189,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       const best = (lap.track ? board?.[lap.track] : board)?.allTime?.find((r) => r.car === lap.car);
       // (a fast Toomemägi lap's drive goes as well, for the painted racing line: src/race/laplines.js; in Tallinn every
       // Pirita-Kose lap's, Martin 28 Nov: only his test laps there for now)
-      const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (TALLINN || lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms)));
+      const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (TALLINN || lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms), lap.car));
       const record = held.delete(lapKey(lap)) || (best && best.ms === lap.ms && best.name === name);
       if (!record && !line) continue;
       try {

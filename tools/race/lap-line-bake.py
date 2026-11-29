@@ -30,6 +30,8 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
 LAP = json.load(open(ROOT + LAP_FILE))
+# drives left out (Martin 29 Nov 2026: "exclude all laps from tesla" on Toomemägi: the Rocket's line is not the others')
+SKIP = {'rocket'} if TRACK == 'toome' else set()
 P = np.array(LAP['pts'], float); N = len(P); HW = np.array(LAP['hw'], float)
 SEG = np.roll(P, -1, 0) - P; SL = np.hypot(SEG[:, 0], SEG[:, 1])
 SS = np.r_[0, np.cumsum(SL)]; LEN = SS[-1]
@@ -175,6 +177,7 @@ def merge(runs):
     rows = int(math.ceil(LEN / DS)); cols = int(round(2 * E / DD)) + 1
     wear = np.zeros((rows, cols)); cover = np.zeros(rows); used = []; marks = []; meta = []
     for r in runs:
+        if r['car'] in SKIP: continue
         got = frames(r)
         if got is None: continue
         D = redraw(*got)

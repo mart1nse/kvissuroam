@@ -5,7 +5,9 @@ import * as THREE from 'three';
 
 // Kaubamaja footprint corners from the LOD2 building model (game x, z), and its roof height (world y)
 const KM = { N: [1735.2, 3015.6], S: [1713.8, 3144.9], W: [1659.6, 3088.7] };      // Kaubamaja itself: src/world/kaubamaja.js
-const KIOSKS = { a: [1652, 3113], b: [1696, 3159], n: 10 };
+// (the row's first three, by the race grid, are gone: Martin 29 Nov 2026, "remove the three huts from the start
+// area"; the rest keep their places along the line a -> b)
+const KIOSKS = { a: [1652, 3113], b: [1696, 3159], n: 10, from: 3 };
 // parked cars: kerb rows a -> b with the number of bays (some left empty). The cars themselves are
 // real models that can be shoved: src/world/parked.js
 // (perp: nose-in bays across the row instead of cars nose to tail; head: the heading [x, z] of cars in angled bays)
@@ -142,13 +144,14 @@ export function createLandmarks(world, track) {
 
     // ---- white kiosks on Küüni: a row of booths with pointed roofs, serving windows towards Kaubamaja
     {
-      const { a, b, n } = KIOSKS;
+      const { a, b, n, from } = KIOSKS;
       const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
       const fx = uz, fz = -ux;                     // front: towards Kaubamaja
       const yaw = Math.atan2(-uz, ux);
       const roof = new THREE.ConeGeometry(1.95, 1.5, 4, 1).rotateY(Math.PI / 4);
       const r = rnd(7);
       for (let i = 0; i < n; i++) {
+        if (i < from) { if (r() < 0.6) r(); continue; }   // (the name boards of those left stay as they were)
         const t = i / (n - 1), x = a[0] + dx * t, z = a[1] + dz * t, y = g(x, z);
         p.box(2.5, 2.5, 2.3, 0xf1efe9, x, y + 1.25, z, yaw);
         p.add(roof, 0xfbfaf8, x, y + 2.5 + 0.75, z, yaw);

@@ -15,6 +15,7 @@ const root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { RaceDesk } = await import(root + '/worker/race.js');
 const { PT, PASS, driven } = await import(root + '/worker/follow.js');
 const { CARS } = await import(root + '/src/cars/specs.js');
+const { gridLayout, kuuniSide } = await import(root + '/src/race/grid.js');
 const { carLimits, judgeDrive } = await import(root + '/src/race/plausible.js');
 const { OLD_PAGES_UNTIL } = await import(root + '/worker/cutover.js');
 const LAP = JSON.parse(readFileSync(new URL('../src/race/track.json', import.meta.url)));
@@ -36,10 +37,16 @@ for (const f of readdirSync(new URL('./fixtures/replays/', import.meta.url))) {
 }
 // what each car can do, as the server works it out (worker/index.js carLimit)
 const limitNow = new Map([...Object.keys(drives), 'audi200'].map((c) => [c, carLimits(CARS[c])]));
-// the grid (src/race/racemode.js gridPose), place k
+// the grid (src/race/grid.js, as src/race/racemode.js puts the cars there on Küüni), place k of a grid of cars, or a
+// spot [t, lat] of the grid's own (a bus's: buses stand behind the cars, 29 Nov 2026)
 const P = LAP.pts, N = P.length, A = P[N - 30], GL = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
 const ux = (P[0][0] - A[0]) / GL, uz = (P[0][1] - A[1]) / GL;
-const gridAt = (k) => { const row = Math.floor(k / 5), col = [2, 1, 3, 0, 4][k % 5], t = -34 - 0.6 - 2.2 - row * 7.5, lat = (col - 2) * 2.7; return [A[0] + ux * t - uz * lat, A[1] + uz * t + ux * lat]; };
+const halfOf = (id) => CARS[id].halfLen ?? CARS[id].wheelbase / 2 + 0.85;
+const spotOf = (racers, id) => { const g = gridLayout(racers, 1, halfOf).get(id); return [g.t, g.lat + kuuniSide(g.t)]; };
+const CARGRID = Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, car: 'w201' }));
+const BUS1 = spotOf([{ id: 'a', car: 'w201' }, { id: 'b', car: 'bus' }], 'b');          // a bus behind one car
+const BUS30 = (() => { const g = [...gridLayout(Array.from({ length: 30 }, (_, i) => ({ id: `b${i}`, car: i ? 'bus' : 'w201' })), 1, halfOf).values()].sort((p, q) => p.t - q.t)[0]; return [g.t, g.lat + kuuniSide(g.t)]; })();   // the deepest spot there is
+const gridAt = (k) => { const [t, lat] = Array.isArray(k) ? k : spotOf(CARGRID, `c${k}`); return [A[0] + ux * t - uz * lat, A[1] + uz * t + ux * lat]; };
 // a race drive: from the grid place at a m/s2 to the lap's first place, then the lap, then 3 s on past the line
 function raceDrive(pts, k = 0, a = 6) {
   const g = gridAt(k), to = pts[0], L = Math.hypot(to[0] - g[0], to[1] - g[1]), out = [];
@@ -101,7 +108,7 @@ function run(w, plans, { restartAt = -1 } = {}) {
 
 // 1) every honest drive finishes, at the time it crossed the line
 for (const [name, pts] of Object.entries(drives)) {
-  const w = world(2, [name, 'w201']), d = raceDrive(pts), slow = raceDrive(drives.bus, 1);
+  const w = world(2, [name, 'w201']), d = raceDrive(pts), slow = raceDrive(drives.bus, BUS1);
   const [a, b] = run(w, [d, slow]);
   assert.equal(a.out, null, `${name}: ${JSON.stringify(w.refused)}`);
   assert.ok(Math.abs(a.ms - d.fin * 100) <= 100, `${name}: ${a.ms} for ${d.fin * 100}`);
@@ -121,14 +128,23 @@ for (const [name, pts] of Object.entries(drives)) {
 // under the name of the bus
 {
   const w = world(2, ['audi200', 'w201']), d = raceDrive(tuned);
-  const [a] = run(w, [d, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [d, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, 'ref', 'the tuned car: its finish is not counted'); assert.equal(a.ms, null);
   assert.match(w.refused[0][1], /^car: pull/);
   const w2 = world(2, ['bus', 'w201']), d2 = raceDrive(drives.f40);
-  const [b] = run(w2, [d2, raceDrive(drives.bus, 1)]);
+  const [b] = run(w2, [d2, raceDrive(drives.bus, BUS1)]);
   assert.equal(b.out, 'ref', 'a bus as fast as an F40'); assert.match(w2.refused[0][1], /^car: /);
 }
 const F40 = drives.f40;
+// 1c) a bus from the back of the deepest grid there is (one car and twenty-nine buses, 29 Nov 2026): seen standing on
+// the grid, its finish counts
+{
+  const w = world(2, ['w201', 'bus']), d = raceDrive(drives.bus, BUS30);
+  const [, b] = run(w, [raceDrive(drives.w201 || F40, 0), d]);
+  assert.equal(b.out, null, `the bus at the back: ${JSON.stringify(w.refused)}`);
+  assert.ok(Math.abs(b.ms - d.fin * 100) <= 100, `the bus at the back: ${b.ms} for ${d.fin * 100}`);
+  console.log(`bus from ${BUS30.map((v) => v.toFixed(1))} on the grid: finish counted, ${(b.ms / 1000).toFixed(1)} s`);
+}
 
 // 2) "finished" without driving: standing on the grid, or sending nothing at all
 {
@@ -148,21 +164,21 @@ const F40 = drives.f40;
 // 3) a finish shaved by 5 s: taken as when the server saw it, less a moment
 {
   const w = world(2), d = raceDrive(F40);
-  const [a] = run(w, [{ ...d, claim: d.fin * 100 - 5000 }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, claim: d.fin * 100 - 5000 }, raceDrive(drives.bus, BUS1)]);
   assert.ok(a.ms >= d.fin * 100 - 1500 && a.ms <= d.fin * 100, `shaved: ${a.ms} for ${d.fin * 100}`);
 }
 // 4) a short cut: half a minute of the lap left out by a jump
 {
   const w = world(2), d = raceDrive(F40);
   const cutPath = [...d.path.slice(0, d.launch + 400), ...d.path.slice(d.launch + 700)];
-  const [a] = run(w, [{ ...d, path: cutPath, fin: d.fin - 300 }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, path: cutPath, fin: d.fin - 300 }, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, 'ref', 'short cut: out');
   assert.match(w.refused[0][1], /jumped/);
 }
 // 5) away before the lights: 3 s early
 {
   const w = world(2), d = raceDrive(F40);
-  const [a] = run(w, [{ ...d, early: 3000 }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, early: 3000 }, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, 'ref', 'early start: out');
 }
 // 6) a flying start: through the grid at speed as the lights go out
@@ -189,21 +205,21 @@ const F40 = drives.f40;
 // 8) the connection down over the finish line (5 s before it to 2 s after): the finish counts, no earlier than the pace allows
 {
   const w = world(2), d = raceDrive(F40);
-  const [a] = run(w, [{ ...d, cut: (k) => !(k > d.fin - 50 && k < d.fin + 20), claimAt: 2000 }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, cut: (k) => !(k > d.fin - 50 && k < d.fin + 20), claimAt: 2000 }, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, null, JSON.stringify(w.refused));
   assert.ok(a.ms >= d.fin * 100 - 2000 && a.ms <= d.fin * 100 + 2000, `gap finish ${a.ms} for ${d.fin * 100}`);
 }
 // ... but silence over the lap's last minute and then "finished" is not believed
 {
   const w = world(2), d = raceDrive(F40);
-  const [a] = run(w, [{ ...d, cut: (k) => k < d.fin - 600, claimAt: 0 }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, cut: (k) => k < d.fin - 600, claimAt: 0 }, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, 'ref', 'a minute unseen: out');
 }
 // 9) R: back 6 s along its own path, and on from there
 {
   const w = world(2), d = raceDrive(F40), at = d.launch + 500;
   const path = [...d.path.slice(0, at), ...d.path.slice(at - 60)];
-  const [a] = run(w, [{ ...d, path, fin: d.fin + 60 }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, path, fin: d.fin + 60 }, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, null, JSON.stringify(w.refused)); assert.ok(Math.abs(a.ms - (d.fin + 60) * 100) <= 100);
 }
 // 10) a race of one from a page that sends no positions while alone: believed until the old pages are gone
@@ -224,7 +240,7 @@ const F40 = drives.f40;
   const w = world(2), d = raceDrive(F40), a0 = d.launch + 300, a1 = d.launch + 700;
   const hop = []; for (let k = a0; k < a1; k++) if ((k - a0) % 6 < 2) hop.push(d.path[k]);
   const path = [...d.path.slice(0, a0), ...hop, ...d.path.slice(a1)];
-  const [a] = run(w, [{ ...d, path, fin: d.fin - (a1 - a0) + hop.length }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, path, fin: d.fin - (a1 - a0) + hop.length }, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, 'ref', 'hopping forward: out');
   assert.match(w.refused[0][1], /jumped/);
 }
@@ -258,7 +274,7 @@ const F40 = drives.f40;
 }
 {
   const w = world(2), d = raceDrive(F40);
-  const [a] = run(w, [{ ...d, cut: (k) => !(k >= 0 && k < 40) }, raceDrive(drives.bus, 1)]);
+  const [a] = run(w, [{ ...d, cut: (k) => !(k >= 0 && k < 40) }, raceDrive(drives.bus, BUS1)]);
   assert.equal(a.out, null, `the start in a gap: ${JSON.stringify(w.refused)}`); assert.ok(Math.abs(a.ms - d.fin * 100) <= 100);
 }
 // 11) what the server keeps of each racer's lap is not told to the pages

@@ -12,13 +12,13 @@ const p = await b.newPage({ viewport: { width: 640, height: 360 } });
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await p.goto('http://127.0.0.1:5173/?drive&nointro&tln=1&city=tallinn&q=low', { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
-await p.evaluate(async () => { await __game.world.loadAround(2340, -975, 300); __game.place({ x: 2350, z: -990, yaw: 0 }); });
+await p.evaluate(async () => { await __game.world.loadAround(2300, -940, 300); __game.place({ x: 2350, z: -990, yaw: 0 }); });
 await p.waitForFunction(() => __game.teletorn()?.lift.info().ready, null, { timeout: 300000 });
 const res = await p.evaluate(async () => {
   const { stepCar } = await import('/src/cars/physics.js');
   const { carry } = await import('/src/cars/tops.js');
   const g = __game, car = g.car, w = g.world, L = g.teletorn().lift, I = L.info();
-  const [LX, LZ] = I.at, U = [Math.SQRT1_2, -Math.SQRT1_2], T = [2307.2, -940.2], dt = 1 / 60;
+  const [LX, LZ] = I.at, U = I.u, T = [2307.2, -940.2], dt = 1 / 60;
   const out = [];
   const check = (ok, what, detail = '') => out.push([!!ok, what, detail]);
   const step = (inp) => { const on = L.before(car, inp, dt, false); stepCar(car, on ? {} : inp, w, dt); carry(car); L.after(car, dt); };
@@ -39,6 +39,15 @@ const res = await p.evaluate(async () => {
   check(L.info().h > L.info().H - 0.01 && up.t > 10 && up.t < 26, 'up to the terrace with nothing pressed', `${up.t.toFixed(1)} s`);
   check(up.gap < 0.35, 'the car stays on the platform the whole way', `most ${up.gap.toFixed(2)} m off it`);
   check(Math.abs(car.y - I.top) < 0.15, 'stopped level with the terrace', `${(car.y - I.top).toFixed(2)} m`);
+  // (nothing holds the platform up now: its sides up there are walls too. Full lock and gas, both ways, from its middle)
+  for (const sv of [1, -1]) {
+    g.place({ x: LX, z: LZ, y: I.top, yaw: IN + sv * 1.2 }); hold(5, {});
+    let lo1 = Infinity;
+    for (let k = 0; k < 200; k++) { step(L.info().st === 'idle' ? { up: 1, steer: sv } : {}); lo1 = Math.min(lo1, car.y - I.top); }
+    check(lo1 > -0.3, `the platform's ${sv > 0 ? 'right' : 'left'} side holds up there`, `lowest ${lo1.toFixed(2)}`);
+  }
+  g.place({ x: LX + U[0] * 13, z: LZ + U[1] * 13, yaw: IN }); hold(400, {});
+  board(); ride();
   // 3: reverse hard against the lift's outer side up there
   let lo = Infinity, far = -9;
   for (let k = 0; k < 240; k++) { step({ down: 1 }); lo = Math.min(lo, car.y - I.top); far = Math.max(far, along()); }
@@ -60,11 +69,11 @@ const res = await p.evaluate(async () => {
   check(L.info().lapBest !== best0 && L.info().lapBest < 20, 'a lap of the terrace is timed', `${L.info().lapBest?.toFixed(2)} s`);
   check(lo > -0.3, 'never below the terrace on the way round', `${lo.toFixed(2)}`);
   // 6: the rail at full throttle, straight at it from the middle of the ring
-  for (const a of [Math.PI * 0.75, Math.PI * 0.25, -Math.PI * 0.9, -Math.PI * 0.4]) {
+  for (const a of [0.7, Math.PI / 2, Math.PI, -Math.PI / 2].map((d) => Math.atan2(U[1], U[0]) + d)) {
     g.place({ x: T[0] + Math.cos(a) * 15, z: T[1] + Math.sin(a) * 15, y: I.top, yaw: Math.atan2(Math.cos(a), -Math.sin(a)) });
     let lo2 = Infinity, rmax = 0;
     for (let k = 0; k < 240; k++) { step({ up: 1 }); lo2 = Math.min(lo2, car.y - I.top); rmax = Math.max(rmax, r()); }
-    check(rmax < 21.4 && lo2 > -0.3, `the rail holds at ${(a * 180 / Math.PI).toFixed(0)} deg`, `r ${rmax.toFixed(2)}`);
+    check(rmax < 21.4 && lo2 > -0.3, `the rail holds ${((a - Math.atan2(U[1], U[0])) * 180 / Math.PI).toFixed(0)} deg round from the bridge`, `r ${rmax.toFixed(2)}`);
   }
   // 7: back down: from the terrace out over the bridge onto the platform, brake held all the way
   g.place({ x: T[0] + U[0] * 17, z: T[1] + U[1] * 17, y: I.top, yaw: OUT }); hold(30, {});

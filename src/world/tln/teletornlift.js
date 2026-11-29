@@ -1,8 +1,10 @@
 // The car lift up the TV tower (Martin, 29 Nov 2026: "create a lift at the side of it, highlighted in halo column, if
 // you drive onto it, it takes you to the top viewing deck of the teletorn. clicking gas makes the lift move quicker and
 // brake slower. making it slower to a stop and you can go lower. same vice versa. think of something what happens in
-// the top"). Not the real tower's: an open steel frame on the north-east side of the podium, where the TV tower's spot
-// on the big map looks, inside a column of light in the lap's colours, cyan at its foot going pink up high.
+// the top"). Not the real tower's: a platform on the south-west side of the podium, the far side from the entrance
+// (Martin, 29 Nov evening: "move it to the other side of the building ... remove the scaffolding ... a lift going up and
+// down with nothing holding it"), inside a column of light in the lap's colours, cyan at its foot going pink up high.
+// While it carries the car the camera stands back and higher and turns slowly round it for the view (main.js liftCam).
 //
 // - Drive onto its platform at either end and it takes the car: the car is drawn to the platform's middle, turned to
 //   face the way out at the other end, and carried there. Gas pushes the platform up, brake down, whichever way it
@@ -17,7 +19,7 @@
 // each physics step and held on the spot after it, as a car on a race grid is. Anything that puts the car elsewhere
 // (R, H, the map, the garage) takes it off the lift. The others see the car go up because its height is in every
 // position it sends; a car of theirs in the shaft gets a platform of its own under it here.
-// The rail, the bridge's sides and the lift's outer side up top are walls only up there: boxes standing on the slab
+// The rail, the bridge's and platform's sides and the platform's outer end up top are walls only up there: boxes standing on the slab
 // that is the terrace (world.addSlab), or walls that stop cars only above a height (world.addLedges with `low`).
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
@@ -27,7 +29,7 @@ import { jobs } from '../../jobs.js';
 export const TOWER = [2307.2, -940.2];
 export const TERRACE = 172.7;              // the terrace's floor over the tower's foot (teletorn.js: its floor disc)
 export const TER_IN = 13, TER_OUT = 21.4;  // the terrace between the storey above and the rail
-const ANG = -Math.PI / 4;                  // from the tower's middle to the lift: north-east (x = cos, z = sin)
+const ANG = Math.PI * 0.75;                // from the tower's middle to the lift: south-west, the far side from the gallery (x = cos, z = sin)
 const U = [Math.cos(ANG), Math.sin(ANG)], V = [-U[1], U[0]];   // out from the tower, and across the lift
 const R = 32, HL = 4, HW = 3;              // the lift's middle from the tower's, the platform's half length (along U) and width
 export const LIFT_AT = [TOWER[0] + U[0] * R, TOWER[1] + U[1] * R];
@@ -86,53 +88,14 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
     base = gL + DECK;
     H = g + TERRACE - base;
     const TOP = g + TERRACE;
-    const p = new Parts(), n = new Parts();         // the frame (lit), the neon (light of its own)
+    const p = new Parts(), n = new Parts();         // what is lit, and the neon (light of its own)
     const at = (a, b) => [LX + U[0] * a + V[0] * b, LZ + U[1] * a + V[1] * b];   // along U, across V from the lift's middle
-    const fh = TOP + 9 - gL;                         // the frame from the ground to its crown
-    // ---- the four corner posts, a line of cyan light down the outer edge of each
-    const PA = HL + 0.4, PB = HW + 0.4;
-    for (const a of [-PA, PA]) for (const b of [-PB, PB]) {
-      const [x, z] = at(a, b);
-      p.box(0.36, fh, 0.36, COL.frame, x, gL + fh / 2, z, YAW_U);
-      const [nx, nz] = at(a + Math.sign(a) * 0.19, b + Math.sign(b) * 0.19);
-      n.box(0.07, fh - 0.4, 0.07, COL.cyan, nx, gL + fh / 2, nz, YAW_U);
-    }
-    yield;
-    // ---- the sides (across V): girts every 7.5 m, crossed braces between; inner and outer faces left open where
-    // the car comes in and goes out, girts higher up
-    const bay = 7.5, len = 2 * PA, tilt = Math.atan2(bay, len), dlen = Math.hypot(bay, len);
-    const X = [new THREE.BoxGeometry(dlen, 0.16, 0.16).rotateZ(tilt), new THREE.BoxGeometry(dlen, 0.16, 0.16).rotateZ(-tilt)];
-    for (let y = 6; y < fh - 4; y += bay) {
-      for (const b of [-PB, PB]) {
-        const [x, z] = at(0, b);
-        p.box(len, 0.22, 0.22, COL.frame, x, gL + y, z, YAW_U);
-        if (y + bay < fh - 4) for (const q of X) p.add(q, COL.frame, x, gL + y + bay / 2, z, YAW_U);
-      }
-      // (the inner and outer faces: one girt, clear of the car at either end)
-      if (y > 8 && y < H - 6) for (const a of [-PA, PA]) { const [x, z] = at(a, 0); p.box(2 * PB, 0.22, 0.22, COL.frame, x, gL + y, z, YAW_U + Math.PI / 2); }
-      if (Math.round(y / bay) % 4 === 0) {                // a pink ring of light every 30 m
-        for (const b of [-PB - 0.2, PB + 0.2]) { const [x, z] = at(0, b); n.box(len + 0.4, 0.12, 0.08, COL.pink, x, gL + y, z, YAW_U); }
-        for (const a of [-PA - 0.2, PA + 0.2]) { const [x, z] = at(a, 0); n.box(2 * PB + 0.4, 0.12, 0.08, COL.pink, x, gL + y, z, YAW_U + Math.PI / 2); }
-      }
-      if (jobs.late()) yield;
-    }
-    for (const q of X) q.dispose();
-    // ---- the crown over the top, its rim in pink
-    {
-      const [x, z] = at(0, 0);
-      p.box(2 * PA + 0.8, 0.5, 2 * PB + 0.8, COL.frame, x, gL + fh, z, YAW_U);
-      for (const sg of [-1, 1]) {
-        const [ax, az] = at(sg * (PA + 0.42), 0), [bx, bz] = at(0, sg * (PB + 0.42));
-        n.box(0.1, 0.14, 2 * PB + 0.9, COL.pink, ax, gL + fh, az, YAW_U);
-        n.box(2 * PA + 0.9, 0.14, 0.1, COL.pink, bx, gL + fh, bz, YAW_U);
-      }
-    }
-    // ---- the outer side up top: a rail (its wall is a ledge, below), and a low glowing kerb at the bottom's inner side
-    for (const y of [0.55, 1.1]) { const [x, z] = at(PA - 0.1, 0); p.box(2 * PB, 0.12, 0.12, COL.rail, x, TOP + y, z, YAW_U + Math.PI / 2); }
-    {
-      const [x, z] = at(-HL - 0.15, 0), [nx, nz] = at(-HL - 0.32, 0);
-      p.box(0.3, 0.25, 2 * HW, COL.frame, x, gL + 0.12, z, YAW_U);
-      n.box(0.06, 0.06, 2 * HW, COL.cyan, nx, gL + 0.22, nz, YAW_U);
+    // (nothing holds it up, Martin 29 Nov: "remove the scaffolding ... a lift going up and down with nothing holding
+    // it": the platform rides in its column of light; where it rests, a cyan outline on the ground)
+    for (const sg of [-1, 1]) {
+      const [ax, az] = at(sg * (HL + 0.3), 0), [bx, bz] = at(0, sg * (HW + 0.3));
+      n.box(0.12, 0.05, 2 * HW + 0.72, COL.cyan, ax, gL + 0.03, az, YAW_U);
+      n.box(2 * HL + 0.72, 0.05, 0.12, COL.cyan, bx, gL + 0.03, bz, YAW_U);
     }
     // ---- the bridge to the terrace, from the rail to the lift's inner side: deck, glass sides, cyan edges
     const b0 = TER_OUT - 1.2, b1 = R - HL, bm = (b0 + b1) / 2, bl = b1 - b0;
@@ -148,10 +111,6 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
         n.box(bl, 0.06, 0.08, COL.cyan, nx, TOP - 0.05, nz, YAW_U);
         for (let k = 0; k <= 3; k++) { const [px, pz] = at(-(R - b0) + (bl * k) / 3, s * (HW + 0.12)); p.box(0.12, 1.1, 0.12, COL.rail, px, TOP + 0.55, pz); }
       }
-      // (two struts from under it down to the lift's inner posts)
-      const sl = 9, st = new THREE.BoxGeometry(sl, 0.25, 0.25).rotateZ(-Math.atan2(7, bl - 1));
-      for (const s of [-1, 1]) { const [sx, sz] = at(-(R - bm) + 0.6, s * (HW - 0.4)); p.add(st, COL.frame, sx, TOP - 4.3, sz, YAW_U + Math.PI); }
-      st.dispose();
     }
     yield 'frame';
     const lit = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -161,9 +120,9 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
     if (neon) { neon.matrixAutoUpdate = false; group.add(neon); }
     scene.add(group);
     yield;
-    // ---- the column of light round it all, from the ground to above the crown
+    // ---- the column of light round it all, from the ground to well above the terrace
     {
-      const ch = fh + 22, cr = Math.hypot(PA, PB) + 0.8;
+      const ch = TOP + 22 - gL, cr = Math.hypot(HL, HW) + 1.2;
       colMat = new THREE.MeshBasicMaterial({ map: columnTex(), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide, fog: false, forceSinglePass: true });
       column = new THREE.Mesh(new THREE.CylinderGeometry(cr, cr, ch, 40, 1, true), colMat);
       column.position.set(LX, gL - 0.3 + ch / 2, LZ);
@@ -222,15 +181,11 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
     };
     ring(TER_OUT, 48, 0.25, 1.15, true);              // the rail (from the slab, see world.solidTop)
     ring(TER_IN - 0.6, 24, 0.6, 5.2, false);          // the storey above
-    for (const s of [-1, 1]) {                         // the lift's sides, the whole way up
-      const [x, z] = at(0, s * (HW + 0.35));
-      solids.push({ x, z, yaw: YAW_U, hx: HL + 0.6, hz: 0.3, tall: TOP + 1.5 - gL });
-    }
     world.addSolids(solids);
-    // (walls that stop a car only up there, from the inside: the lift's outer side, where the car comes in below,
-    // and the bridge's sides, from the rail's gap to the lift)
+    // (walls that stop a car only up there, from the inside: the platform's outer end, where the car comes in below,
+    // and the sides of the bridge and the platform, from the rail's gap to the outer end)
     {
-      const [x, z] = at(HL + 0.3, 0), a0 = -(R - TER_OUT), a1 = -HL, am = (a0 + a1) / 2;
+      const [x, z] = at(HL + 0.3, 0), a0 = -(R - TER_OUT), a1 = HL + 0.3, am = (a0 + a1) / 2;
       const L = [{ x, z, yaw: yawOf(-V[0], -V[1]), hx: HW + 0.4, hz: 0.3, top: TOP + 1.2, low: TOP - 3 }];
       for (const s of [-1, 1]) {
         const [bx, bz] = at(am, s * (HW + 0.6));
@@ -249,7 +204,7 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
 
   return {
     build,
-    info: () => ({ ready, st, h, v, H, base, top: ready ? base + H : null, at: LIFT_AT, lapBest: lap.best, lapOn: lap.on, others: others.filter((o) => o.visible).length }),
+    info: () => ({ ready, st, h, v, H, base, top: ready ? base + H : null, at: LIFT_AT, u: U, lapBest: lap.best, lapOn: lap.on, others: others.filter((o) => o.visible).length }),
     // before the car's physics step: the platform moves and takes the car with it. True while the lift has the
     // car (the controls are then the lift's, the car is given none).
     before(car, ctl, dt, busy = false) {
@@ -344,6 +299,15 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
         note(`TERRACE LAP ${lap.t.toFixed(1)}`, 600);
       }
     },
+    // the lift has the car (main.js turns the camera round it for the view meanwhile)
+    carried: () => st === 'board' || st === 'ride',
+    // the heading from (x, z) to the tower's middle
+    towerYaw: (x, z) => Math.atan2(TOWER[0] - x, -(TOWER[1] - z)),
+    // a camera position kept out of the tower: at least this far from its middle
+    clear(p, r0 = 26) {
+      const dx = p.x - TOWER[0], dz = p.z - TOWER[1], r = Math.hypot(dx, dz);
+      if (r < r0 && r > 0.01) { p.x = TOWER[0] + (dx / r) * r0; p.z = TOWER[1] + (dz / r) * r0; }
+    },
     // the platforms of the others' cars in the shaft, and the column dimmed while ours rides inside it
     show(remotes, car) {
       if (!ready) return;
@@ -358,7 +322,7 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
         p.position.set(LX, o.y, LZ); p.visible = true;
       }
       for (; k < others.length; k++) others[k].visible = false;
-      const want = st === 'ride' ? 0.35 : 1;
+      const want = st === 'ride' ? 0.25 : 1;
       if (colMat && Math.abs(colMat.opacity - want) > 0.01) colMat.opacity += (want - colMat.opacity) * 0.08;
     },
   };

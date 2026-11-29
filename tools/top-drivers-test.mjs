@@ -30,7 +30,8 @@ const sockets = [];
 const L = Object.create(Lobby.prototype);
 L.env = { STATS: { idFromName: () => 1, get: () => ({ addLoad: (s) => Promise.resolve(S.addLoad(JSON.parse(JSON.stringify(s)))) }) } };
 L.ctx = { getWebSockets: () => sockets, getWebSocketAutoResponseTimestamp: () => new Date(clock) };
-L.race = { live: () => true };
+L.race = { live: () => true, racing: () => false };
+L.city = 'tartu';            // (only Tartu's lobby counts for /stats)
 L.initLoad();
 const add = (id, name, o = {}) => { const s = { a: { id, name, at: clock, ...o }, deserializeAttachment() { return this.a; } }; sockets.push(s); return s; };
 const get = async (q) => (await S.fetch(new Request('https://x/api/stats?' + q, { headers: { 'cf-connecting-ip': String(Math.random()) } }))).json();

@@ -4,6 +4,8 @@
 // the map, frame rate ...) and sends what changed every five minutes and when the page is hidden or
 // closed. Nothing identifies the player: no name, no ID, no cookie. Only on www.linnaring.com, and
 // never from the automated test runs; ?stats=1 sends from any address (for trying it locally).
+// To count different players (Martin 2026-11-29) the browser keeps one random number and each bundle carries
+// only a slot of 4096 and a small rank made from it (`u`), shared with thousands of others: see worker/uniq.js.
 
 const HEAT = 250;                // heat map squares, metres (the same as HEAT in worker/stats.js)
 
@@ -14,6 +16,20 @@ const EVERY = 300000;
 
 const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, err: [] });
 let b = fresh();
+
+// this browser's [slot, rank] for the different players count (worker/uniq.js): from a lasting random number, which
+// itself never leaves the browser. Storage blocked: a new number each visit (each counts as a new player).
+const uslot = !on ? null : (() => {
+  let v = '';
+  try { v = localStorage.getItem('kvissuroam.u') || ''; } catch { /* storage blocked */ }
+  if (!/^[0-9a-f]{16}$/.test(v)) {
+    const a = new Uint32Array(2);
+    try { crypto.getRandomValues(a); } catch { a[0] = Math.random() * 2 ** 32; a[1] = Math.random() * 2 ** 32; }
+    v = [...a].map((x) => x.toString(16).padStart(8, '0')).join('');
+    try { localStorage.setItem('kvissuroam.u', v); } catch { /* storage blocked */ }
+  }
+  return [parseInt(v.slice(0, 8), 16) >>> 20, Math.min(32, Math.clz32(parseInt(v.slice(8), 16)) + 1)];
+})();
 let first = null, sent = 0, loadMs = 0, loaded = false, drove = false, peak = 0, lapCp = -1, dev = '', wallAt = 0, perfAt = 0, driveAt = 0, frzN = 0, hitN = 0, onStage = false;
 const once = new Set();
 const errSeen = new Set();
@@ -52,6 +68,7 @@ function send(leaving = false, closing = false) {
   if (drove && !once.has('drove')) out.drove = true;
   if (peak) out.peak = peak;
   out.dev = dev;
+  out.u = uslot;
   out.km = Math.round(out.km * 100) / 100;
   for (const k of ['menu', 'drive']) out[k] = Math.round(out[k] * 10) / 10;
   for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'hitT', 'runT', 'ad']) for (const [kk, v] of Object.entries(out[k])) out[k][kk] = Math.round(v * 10) / 10;
@@ -76,6 +93,7 @@ function putBack(o) {
   for (const k of ['menu', 'drive', 'km']) b[k] += o[k] || 0;
   for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
   b.err.push(...(o.err || []));
+  if (o.mp) b.mp = true;
 }
 
 // ---- What a freeze was (Martin 2026-11-24: 41 in 100 phone drivers froze for 1 s or more, and the test
@@ -329,6 +347,7 @@ export const stats = {
     if (s.run) { inc(b.runT, s.run, dt); inc(b.runKm, s.run, s.kmh / 3600 * dt); }
     for (const v of [100, 150, 200, 250]) if (s.kmh >= v && !once.has(`v${v}`)) { once.add(`v${v}`); inc(b.misc, `speed${v}`); }
     if (s.others > 0) {
+      b.mp = true;          // (this bundle drove with others online: the different players online)
       peak = Math.max(peak, s.others + 1);
       if (!once.has('mp')) { once.add('mp'); inc(b.misc, 'mp'); }
     }

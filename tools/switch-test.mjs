@@ -136,6 +136,12 @@ const ways = {
   async garageDrag() { await garage(); await A.click('#trackpick [data-track="drag"]'); await sleep(300); await A.click('#drive'); },
   async carChange() { await garage(); await A.evaluate(() => __game.setCar(__game.car.spec.id === 'impreza' ? 'm3' : 'impreza')); await sleep(900); await A.click('#drive'); },
   async watchB() { await drive(); await A.evaluate((id) => __game.watch().start(id), idB); },
+  // (JUMP TO PLAYER while watching, 29 Nov: watch B, then J; the car stands just behind B's and the watching ends)
+  async jumpB() {
+    await ways.watchB();
+    await until(A, () => __game.watch().view && !document.querySelector('#watch .jump').classList.contains('off'), 30000);
+    await A.keyboard.press('KeyJ');
+  },
 };
 
 // ---------------------------------------------------------------- 1. every place by every way out, on one page
@@ -245,7 +251,7 @@ if (ONLY.includes('race')) {
   // (who must be out afterwards; the rest may be either, and both pages must agree)
   const leaves = ['pillToome', 'pillRaadi', 'pillDrag', 'keyH', 'mapFar'];
   for (const ph of ['count', 'grid', 'race']) {
-    for (const w of ['pillToome', 'pillRaadi', 'pillDrag', 'keyH', 'keyR', 'mapFar', 'garageDrive', 'garageRaadi', 'carChange', 'watchB']) {
+    for (const w of ['pillToome', 'pillRaadi', 'pillDrag', 'keyH', 'keyR', 'mapFar', 'garageDrive', 'garageRaadi', 'carChange', 'watchB', 'jumpB']) {
       const e0 = A.errs.length, name = `race ${ph} > ${w}`;
       if (!(await toPhase(ph))) { check(`${name}: the race began`, false); continue; }
       await ways[w]();

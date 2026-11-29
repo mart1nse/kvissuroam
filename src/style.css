@@ -1662,6 +1662,19 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
 #watch .back::before { content: '↩'; margin-right: .55em; font-weight: 900; }
 #watch .back:hover { transform: scale(1.05); filter: brightness(1.08); box-shadow: 0 0 24px rgba(47, 243, 255, .7), 0 0 34px rgba(255, 43, 214, .45); }
 #watch .back:active { transform: scale(.97); }
+/* BACK TO MY CAR and, to its right, JUMP TO PLAYER (Martin 29 Nov): the same size, a see-through pill as the WATCHING
+   one with white letters; dimmed while the watched car is loading or not on the map */
+#watch .acts { display: flex; gap: 10px; align-items: center; }
+#watch .jump { pointer-events: auto; cursor: pointer; border: none; border-radius: 999px; padding: .62em 1.5em .66em;
+  font: 800 clamp(12px, 1.05vw, 17px) var(--font); letter-spacing: .14em; color: #fff; text-shadow: 1px 1px 0 var(--ink);
+  background: rgba(18, 6, 43, .58); box-shadow: 0 0 14px rgba(47, 243, 255, .22);
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, opacity .18s ease; }
+#watch .jump::before { content: '⤵'; margin-right: .55em; font-weight: 900; color: var(--cyan); }
+#watch .jump:hover { transform: scale(1.05); background: rgba(18, 6, 43, .72); box-shadow: 0 0 22px rgba(47, 243, 255, .5), 0 0 30px rgba(255, 43, 214, .32); }
+#watch .jump:active { transform: scale(.97); }
+#watch .jump kbd { background: rgba(255, 255, 255, .14); }
+#watch .jump.off { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+#watch .jump.hidden { display: none; }
 #watch kbd, #watch .hint kbd { margin-left: .5em; padding: .1em .45em; border-radius: .45em; font: 800 .72em var(--font); letter-spacing: .08em; background: rgba(18, 6, 43, .22); }
 #watch .hint { font-size: clamp(9px, .75vw, 12px); font-weight: 800; letter-spacing: .2em; color: #fff; opacity: .6; text-shadow: 1px 1px 0 var(--ink); }
 #watch .hint kbd { margin: 0 .35em 0 0; background: rgba(18, 6, 43, .55); color: #fff; }

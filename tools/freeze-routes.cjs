@@ -15,6 +15,9 @@ const ROUTES = {
   // Pirita tee past the convent ruin and on along Kloostrimetsa tee, as the lap goes (needs q=tln=1&city=tallinn;
   // src/world/tln/piritaklooster.js, 29 Nov)
   tlnklooster: [[-1035, -107], [-866, -278], [-800, -325], [-763, -366], [-745, -403], [-724, -548], [-712, -569], [-637, -579], [-546, -590], [-414, -608], [-340, -618]],
+  // Past Linnahall (needs q=tln=1&city=tallinn): the parking east of it, round the hall onto the pier to its tip and back
+  // along the west side (src/world/tln/linnahall.js, 29 Nov)
+  tlnlinnahall: [[-4750, 2330], [-4950, 2230], [-5120, 2150], [-5160, 2000], [-5190, 1850], [-5215, 1770], [-5240, 1720], [-5250, 1690], [-5300, 1690], [-5310, 1760], [-5350, 1830], [-5420, 1900], [-5520, 1980]],
   // Põhja pst out to Lennusadam (needs q=tln=1&city=tallinn): Kalamaja, Vesilennuki, round the hangars and Suur Tõll's
   // quay to the flats on Vesilennuki (src/world/tln/lennusadam.js; 29 Nov)
   tlnlennusadam: [[-5600, 2300], [-5800, 2000], [-6000, 1700], [-6060, 1560], [-6080, 1450], [-6180, 1300], [-6200, 1150], [-6350, 1150], [-6500, 1250]],

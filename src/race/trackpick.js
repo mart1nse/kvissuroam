@@ -144,11 +144,11 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
     counts();
   }
   // how many are online in each city, under its name on the city buttons (Martin 29 Nov 2026: "bigger letters: the
-  // city, smaller letter below online x", both cities): written into the buttons, not into the html compared above, so
+  // city, smaller letter below online x", then "online: X", both cities): written into the buttons, not into the html compared above, so
   // a new count does not draw the cards again (and start their dots' laps over)
   function counts() {
     for (const s of el.querySelectorAll('.tcity [data-n]')) {
-      const n = online?.(s.dataset.n), t = `ONLINE ${n != null ? n : '–'}`;
+      const n = online?.(s.dataset.n), t = `ONLINE: ${n != null ? n : '–'}`;
       if (s.textContent !== t) s.textContent = t;
     }
   }

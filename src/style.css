@@ -1431,36 +1431,26 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 #trackpick .tcard.on .dot.b .streak { filter: drop-shadow(0 0 14px var(--sun)); }
 @media (hover: hover) and (pointer: fine) { #trackpick .tcard:hover { opacity: 1; } }
 #trackpick .tcard:focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; }
-/* the choice of city (?tln=1, src/race/trackpick.js): two big buttons before the tracks, the city's name and under it
-   how many are online there (Martin 29 Nov 2026: "make perhaps the city selector much bigger, perhaps with slightly
-   different button background color and visual ... bigger letters: the city, smaller letter below online x"). A dusk
-   sky with faint scan lines behind each; the lit one a pink-to-violet sunset with a gold horizon and a soft pink glow
-   (the track cards are cyan-violet glass, so the two read apart). As tall as the picked track card on desktop. */
-#trackpick .tcity { flex: none; align-self: center; box-sizing: border-box; height: 98cqh; display: flex; flex-direction: column; gap: 4cqh; font-size: max(7px, calc(100cqh / 13.4)); }
-#trackpick .tcity button { flex: 1 1 0; min-width: 8.4em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em; padding: .4em 1.4em; border: none; border-radius: 1em; font: inherit;
-  color: #e8d9ff; cursor: pointer; opacity: .82; touch-action: manipulation; transition: opacity .2s, box-shadow .2s; backdrop-filter: blur(6px);
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 5px), linear-gradient(180deg, rgba(34, 9, 74, .72) 35%, rgba(150, 28, 140, .5)); }
-#trackpick .tcity b { font: 400 2.3em 'Russo One', var(--font); letter-spacing: .07em; line-height: 1; white-space: nowrap; }
-#trackpick .tcity small { display: flex; align-items: center; gap: .55em; font: 800 max(10px, .82em) var(--font); letter-spacing: .22em; white-space: nowrap; color: var(--sun); }
-#trackpick .tcity small::before { content: ''; width: .6em; height: .6em; border-radius: 50%; background: #5dffa8; box-shadow: 0 0 6px #5dffa8; }
-#trackpick .tcity button.on { opacity: 1; cursor: default; color: #fff;
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 5px), linear-gradient(170deg, rgba(255, 95, 162, .9), rgba(255, 43, 214, .62) 45%, rgba(110, 40, 210, .8));
-  box-shadow: 0 0 24px rgba(255, 43, 214, .45), inset 0 -3px 0 rgba(255, 212, 94, .85); }
-#trackpick .tcity button.on b { text-shadow: 2px 2px 0 rgba(47, 243, 255, .85); }
-#trackpick .tcity button.on small { color: #fff; }
-@media (hover: hover) and (pointer: fine) { #trackpick .tcity button:not(.on):hover { opacity: 1; box-shadow: 0 0 16px rgba(255, 43, 214, .3); } }
+/* the choice of city (?tln=1, src/race/trackpick.js): the toggle before a city's tracks, each city in two lines, its
+   name and under it how many are online there (Martin 29 Nov 2026: "bigger and both are two lines with online: X below
+   the city name", in the toggle's own first look) */
+#trackpick .tcity { flex: none; align-self: center; display: flex; flex-direction: column; gap: 3px; padding: 3px; border-radius: 1.3em; background: rgba(20, 8, 50, .45); font-size: max(7px, calc(100cqh / 13.4)); }
+#trackpick .tcity button { display: flex; flex-direction: column; align-items: center; gap: .2em; border: none; border-radius: 999px; padding: .55em 1.3em; font: inherit; color: var(--cyan); background: transparent; cursor: pointer; opacity: .7; }
+#trackpick .tcity b { font-weight: 800; font-size: 1.6em; letter-spacing: .2em; padding-left: .2em; white-space: nowrap; line-height: 1.1; }
+#trackpick .tcity small { font-weight: 600; font-size: max(9px, .8em); letter-spacing: .12em; white-space: nowrap; }
+#trackpick .tcity button:hover { background: rgba(47, 243, 255, .16); opacity: 1; }
+#trackpick .tcity button.on { background: rgba(47, 243, 255, .26); opacity: 1; cursor: default; }
 #trackpick .tcity button:focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; }
-/* (phones and low windows: the two cities side by side, a little taller than the track pills beside them) */
+/* (phones and low windows: the two cities side by side) */
 @media (max-height: 520px) {
-  #trackpick .tcity { flex-direction: row; height: auto; gap: 6px; font-size: 10px; }
-  #trackpick .tcity button { min-width: 0; gap: 2px; padding: 3px 14px 4px; border-radius: .9em; }
-  #trackpick .tcity b { font-size: 1.9em; }
-  #trackpick .tcity small { font-size: 7.5px; gap: .5em; }
+  #trackpick .tcity { flex-direction: row; font-size: 10px; }
+  #trackpick .tcity button { gap: 1px; padding: .3em 1.2em .35em; }
+  #trackpick .tcity small { font-size: 7.5px; }
 }
-body.touch #trackpick .tcity { flex-direction: row; height: auto; gap: 6px; font-size: clamp(9px, 1.25vw, 11px); }
-body.touch #trackpick .tcity button { min-width: 0; gap: 1px; padding: .2em 1.2em .3em; border-radius: .9em; }
-body.touch #trackpick .tcity b { font-size: 1.75em; }
-body.touch #trackpick .tcity small { font-size: max(7.5px, .72em); gap: .5em; }
+body.touch #trackpick .tcity { flex-direction: row; font-size: clamp(9px, 1.25vw, 11px); }
+body.touch #trackpick .tcity button { gap: 1px; padding: .25em 1.1em .3em; }
+body.touch #trackpick .tcity b { letter-spacing: .14em; padding-left: .14em; }
+body.touch #trackpick .tcity small { font-size: max(7.5px, .72em); }
 /* phones, and a window too low for the row: pills (under the logo on phones, in the corner on a low desktop window) */
 @media (max-height: 520px) {
   #trackpick { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(3vw, env(safe-area-inset-right)); width: auto; flex: none; min-height: 0; max-height: none; container-type: normal; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0; }
@@ -1570,9 +1560,7 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { font-size: clamp(7px, 100cqh / 6, 15px); padding: .6em 1.4em .6em .7em; }
   body.touch #trackpick .tcard .modes { display: flex !important; margin: .05em 0; }
   body.touch #trackpick .tcard .modes i:nth-child(n+2) { display: none; }
-  body.touch #trackpick .tcity { flex-direction: column; height: 100cqh; gap: 6px; font-size: clamp(8px, 100cqh / 8.5, 14px); }
-  body.touch #trackpick .tcity button { flex: 1 1 0; min-width: 8em; }
-  body.touch #trackpick .tcity b { font: 400 1.7em 'Russo One', var(--font); letter-spacing: .07em; }
+  body.touch #trackpick .tcity { flex-direction: column; font-size: clamp(8px, 100cqh / 9, 13px); }
 }
 @container (min-height: 104px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { font-size: clamp(7px, 100cqh / 8.4, 19px); padding: .7em 1.4em .7em .8em; gap: 1.2em; }
@@ -1581,7 +1569,7 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
   body.touch #trackpick .tcard .dl em { white-space: nowrap; }
   body.touch #trackpick .tcard .dl small { display: none; }
   body.touch #trackpick .tcard .dl span:has(> small:only-child) small { display: inline; }
-  body.touch #trackpick .tcity { font-size: clamp(8px, 100cqh / 8, 15px); }
+  body.touch #trackpick .tcity { font-size: clamp(8px, 100cqh / 8.5, 14px); }
 }
 /* your own best per car, beside the records (board.js) */
 #board th.you { color: var(--cyan); }

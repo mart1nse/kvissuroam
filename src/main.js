@@ -194,6 +194,7 @@ import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { TARTU, TALLINN, TLN_FLAG, goCity } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
+import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
 import { piritaKeskusWalls } from './world/tln/piritakeskus.js';
 import { centreVectors, centreLines, inOldTown, LANDMARKS, centreBushes, centreFacades, facadeIn } from './world/tln/centre.js';
@@ -848,7 +849,7 @@ async function boot() {
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
-  } else { piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
+  } else { lukatiDeck(world.decks); piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   quality.coarseStep = coarseStep();
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);

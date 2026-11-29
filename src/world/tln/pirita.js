@@ -31,11 +31,12 @@ import { multiplyMaterial } from './multiply.js';
 import { createPiritaLine } from './piritaline.js';
 import { createRummuKurv } from './rummukurv.js';
 import { createPiritaKeskus } from './piritakeskus.js';
-import { createKoseKurv } from './kosekurv.js';
+import { createKoseKurv, koseKurvVectors } from './kosekurv.js';
 import { createRaiduriKurv } from './raidurikurv.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 import { lapTape } from './laptape.js';
+import { LUKATI, LUKATI_FACE, buildLukatiSpan, approachRail } from './lukati.js';
 
 const P = LAP.pts, N = P.length;
 // metres along the lap at each point, and the way it runs there
@@ -60,6 +61,24 @@ function at(s, o = 0) {
   return [x - tz * o, z + tx * o, tx, tz, i];
 }
 const bearing = (tx, tz) => (Math.atan2(tx, -tz) * 180) / Math.PI;
+
+// The Lükati bridge on the lap (src/world/tln/lukati.js): where its deck begins and ends along the lap, s0 < s1, and how
+// far its middle line lies to the right of the lap's at each end (o0, o1); false when the map has no such deck.
+// (Searched between lap points 480 and 600, where the lap crosses it.)
+let span = null;
+function lukatiSpan(decks) {
+  if (span !== null) return span;
+  const d = (decks || []).find((q) => (q.n || q.name) === LUKATI);
+  if (!d) return (span = false);
+  const ends = [d.pts[0], d.pts[d.pts.length - 1]].map(([x, z]) => {
+    let bi = 480, bd = Infinity;
+    for (let i = 480; i < 600; i++) { const q = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2; if (q < bd) { bd = q; bi = i; } }
+    const p = at(SS[bi]), s = SS[bi] + (x - p[0]) * p[2] + (z - p[1]) * p[3], q = at(s);
+    return [s, -(x - q[0]) * q[3] + (z - q[1]) * q[2]];
+  }).sort((a, b) => a[0] - b[0]);
+  return (span = { s0: ends[0][0], s1: ends[1][0], o0: ends[0][1], o1: ends[1][1] });
+}
+const onLukati = (s, by = 0) => span && s >= span.s0 - by && s <= span.s1 + by;
 
 // a small seeded random, the same each visit
 function rng(seed) {
@@ -185,7 +204,7 @@ function lay(vectors) {
   };
   const onRoad = (x, z, margin) => !!reach(grid, x, z, margin) || !!reach(lapGrid, x, z, margin);
   const onPath = (x, z, margin) => !!reach(paths, x, z, margin);
-  return (laid = { W: WS, LV, lapRoads, joins, crossing, onRoad, onPath });
+  return (laid = { W: WS, LV, lapRoads, joins, crossing, onRoad, onPath, nearLap });
 }
 const iOf = (s) => at(s)[4];
 
@@ -204,9 +223,25 @@ export function piritaVectors(vectors) {
     r.nomark = true;
     if (!z.kerb) r.noKerb = true;
   }
+  // the inside of Kose kurv: asphalt to its real edge, a strip of gravel round the apex (kosekurv.js)
+  koseKurvVectors(vectors);
+  // a street that meets the lap in the woods (20 lap points either side) has no kerb either (Martin, 29 Nov 2026, where Kloostrimetsa tee's side
+  // road joins at the Lükati link: "there are white lines from that street coming onto the main track"). The ground
+  // draws a light band round a kerbed street's paint, and that paint goes on over the lap's to its round end at the
+  // junction node, the lap's middle: the band showed as a curved white line across the lap
+  const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
+  for (const r of vectors.roads) {
+    if (L.lapRoads.has(r) || r.noKerb || !KERBED.has(r.type) || r.w < 4.5 || !r.pts || r.pts.length < 2 || r.s === 2 || r.s === 3) continue;
+    for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) {
+      const [i, d] = L.nearLap(p[0], p[1]);
+      if (i >= 0 && d < L.W[i] / 2 + r.w / 2 && ![-20, 0, 20].some((k) => zoneAt(i + k).kerb)) { r.noKerb = true; (piritaVectors.unkerbed ||= []).push([r.name, r.w, i]); break; }
+    }
+  }
   const bars = (vectors.extraBars ||= []);
   const bar = (a, b, w, lv) => bars.push(a[0], a[1], b[0], b[1], w, lv);
-  const lvAt = (s) => L.LV[iOf(s)];
+  lukatiSpan(vectors.decks);
+  // (the whole of the Lükati bridge's deck, ends over the banks too, is drawn on: lines go on its top)
+  const lvAt = (s) => (onLukati(s) ? 1 : L.LV[iOf(s)]);
   const half = (s) => L.W[iOf(s)] / 2;
 
   // the lines: each stretch walked from its start, its dashes in one phase along it
@@ -230,6 +265,11 @@ export function piritaVectors(vectors) {
         const h = half(sm), o3 = (h - 0.6) / 3;
         for (const o of h > 4.5 ? [-o3, o3] : [0]) bar(at(s, o), at(s + z.centre[0], o), 0.13, lvAt(sm));
       }
+    } else if (z.id === 'lukati' && span) {
+      // over the Lükati bridge and 35 m either side the middle line is solid (Street View, June 2024: from before the
+      // end walls to past the far ones; how far out it runs is read off the two shots, a guess beyond them)
+      line(0, z.centre, (s, i) => mid(s, i) && !onLukati(s, 35));
+      for (let s = span.s0 - 35; s < span.s1 + 35; s += 2) bar(at(s, 0), at(Math.min(s + 2, span.s1 + 35), 0), 0.13, lvAt(s + 1));
     } else line(0, z.centre, mid);
     // edges, out from the middle by the zone's measure (further where the road widens for turning lanes)
     for (const side of [1, -1]) {
@@ -246,6 +286,18 @@ export function piritaVectors(vectors) {
       };
       if (z.edgeDash) walk(...z.edgeDash); else walk(2, 0);
     }
+  }
+  // the Lükati bridge's tarmac and 8 m either side: the approach's tone, and less of the air photo showing through (it
+  // has the light concrete of the bridge's joints and end walls in it, a light band across the road and a light patch
+  // on the left at the start of the bridge, Martin 29 Nov); its patches and cracks are drawn (createPirita)
+  if (span) {
+    const ring = [];
+    for (let s = span.s0 - 8; s <= span.s1 + 8; s += 2) ring.push(at(s, -4.55 + (s < (span.s0 + span.s1) / 2 ? span.o0 : span.o1)));
+    for (let s = span.s1 + 8; s >= span.s0 - 8; s -= 2) ring.push(at(s, 4.55 + (s < (span.s0 + span.s1) / 2 ? span.o0 : span.o1)));
+    const outer = ring.map(([x, z]) => [x, z]);
+    // (and tarmac all through: the map's road stops short of the deck's ends, and the photo's light concrete showed)
+    (vectors.overPaint ||= []).push({ cover: '#f00', outer });
+    (vectors.toneOver ||= []).push({ outer, tone: 'rgb(178,123,60)' });
   }
   // the white line round the inside of the turn onto Merivälja tee: along the round kerb (src/race/piritaedge.js),
   // 1.2 m out from it where it meets the lap's own edge lines and nearer the stone round the apex
@@ -382,6 +434,15 @@ export function piritaPropsFor(vectors) {
   // the 2005 race's red and white crowd barriers round the outside of the turn onto Merivälja tee (race2005.js)
   out.push(...merivaljaBarriers({ at, SS, L }, bearing, clear));
   // lamps: one side, a pole every 38 to 46 m; on Pirita tee along its outer edge, the arm over the carriageway
+  // (none on the Lükati bridge nor 45 m either side: there tall galvanised ones stand on the left, before the end walls
+  // and past them, and one more up the hill, as in the Street View shots of June 2024)
+  lukatiSpan(vectors.decks);
+  if (span) {
+    for (const s of [span.s0 - 4, span.s1 + 4, span.s1 + 40]) {
+      const i = iOf(s), p = clear(s, -(L.W[i] / 2 + 1.7), 0.2);
+      if (p) out.push([ROADLAMP, p[0], p[1], bearing(p[2], p[3]) + 90, 0]);
+    }
+  }
   for (const z of ZONES) {
     const gap = z.lampGap || 40, side = z.lampSide || 1;
     const s0 = SS[z.i0 % N] + (z.i0 >= N ? LEN : 0);
@@ -389,7 +450,7 @@ export function piritaPropsFor(vectors) {
     if (s1 < s0) s1 += LEN;
     for (let s = s0 + gap / 2; s < s1 - 6; s += gap) {
       const i = iOf(s);
-      if (inBox(i) || (i >= MEDIAN[0] - 4 && i <= MEDIAN[1] + 4)) continue;
+      if (inBox(i) || (i >= MEDIAN[0] - 4 && i <= MEDIAN[1] + 4) || onLukati(s, 45)) continue;
       const p = clear(s, side * (L.W[i] / 2 + (z.lamps === 'ROADLAMP' ? 1.6 : 1.4)), 0.2);
       if (!p) continue;
       const b = bearing(p[2], p[3]) + (side > 0 ? -90 : 90);        // the arm towards the road
@@ -452,25 +513,29 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
     const R = rng(1000 + ch.c);
     const s0 = SS[ch.i0], s1 = SS[ch.i1 === N ? 0 : ch.i1] + (ch.i1 === N ? LEN : 0);
     const along = (sa, sb, o, step = 1.5) => { const out = []; for (let s = sa; s < sb; s += step) out.push(at(s, typeof o === 'function' ? o(s) : o)); out.push(at(sb, typeof o === 'function' ? o(sb) : o)); return out; };
-    const lvAt = (s) => L.LV[iOf(s)];
+    const lvAt = (s) => (onLukati(s, 64) ? 1 : L.LV[iOf(s)]);
+    // (the Lükati bridge's deck is patched and cracked as the road up to it: Street View, June 2024. Marks within 64 m
+    // of it, the longest a crack seal runs, are laid on the deck's top where they reach it: level 1 off a deck is the
+    // ground)
+    const lv1 = (s) => (onLukati(s, 64) ? 1 : 0);
     // patches: across a lane, across the whole road, or a strip along an edge
     for (let s = s0 + R() * 25; s < s1; s += 18 + R() * 34) {
-      const i = iOf(s), z = zoneAt(i), h = L.W[i] / 2;
-      if (inBox(i) || L.LV[i] === 1) continue;
+      const i = iOf(s), z = zoneAt(i), h = L.W[i] / 2, lv = lv1(s, i);
+      if (inBox(i) || (L.LV[i] === 1 && !onLukati(s))) continue;
       const F = PATCH[R() < 0.15 ? 3 : R() < 0.35 ? 2 : R() < 0.6 ? 1 : 0], kind = R();
       if (kind < 0.4) {                                          // one lane, 1.5 to 5 m long
         const side = R() < 0.5 ? 1 : -1, len = 1.5 + R() * 3.5;
-        ribbon(along(s, s + len, side * (h / 2 - 0.1), 1.2), h - 0.3 + R() * 0.3, F, 0, 0);
+        ribbon(along(s, s + len, side * (h / 2 - 0.1), 1.2), h - 0.3 + R() * 0.3, F, 0, lv);
       } else if (kind < 0.62) {                                  // a trench across the whole road
         const len = 0.9 + R() * 1.4, pts = [];
         for (let o = -h + 0.1; o <= h - 0.1 + 1e-6; o += (2 * h - 0.2) / 4) pts.push(at(s, o));
-        ribbon(pts, len, F, 0, 0);
+        ribbon(pts, len, F, 0, lv);
       } else if (kind < 0.85 && z.woods) {                       // along an edge, where the verge has broken it
         const side = R() < 0.5 ? 1 : -1, len = 6 + R() * 22, wd = 0.7 + R() * 0.8;
-        ribbon(along(s, s + len, side * (h - wd / 2 - 0.05), 1.5), wd, F, 0, 0);
+        ribbon(along(s, s + len, side * (h - wd / 2 - 0.05), 1.5), wd, F, 0, lv);
       } else {                                                   // a square by a manhole or a gully
         const side = R() < 0.5 ? 1 : -1, len = 1.2 + R() * 1.6;
-        ribbon(along(s, s + len, side * (0.6 + R() * (h - 1.8)), 0.6), 1 + R() * 1.4, F, 0, 0);
+        ribbon(along(s, s + len, side * (0.6 + R() * (h - 1.8)), 0.6), 1 + R() * 1.4, F, 0, lv);
       }
       if (jobs.late()) yield;
     }
@@ -478,15 +543,15 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
     for (let s = s0 + R() * 30; s < s1; ) {
       const len = 12 + R() * 50, o0 = (R() - 0.5) * 0.5, wob = R() * 6;
       const sb = Math.min(s1, s + len);
-      if (!inBox(iOf(s)) && L.LV[iOf(s)] !== 1 && zoneAt(iOf(s)).woods) ribbon(along(s, sb, (q) => o0 + 0.18 * Math.sin((q - s) * 0.11 + wob) + 0.07 * Math.sin((q - s) * 0.47), 1.2), 0.08, SEAL, 1, 0);
+      if (!inBox(iOf(s)) && (L.LV[iOf(s)] !== 1 || onLukati(s)) && zoneAt(iOf(s)).woods) ribbon(along(s, sb, (q) => o0 + 0.18 * Math.sin((q - s) * 0.11 + wob) + 0.07 * Math.sin((q - s) * 0.47), 1.2), 0.08, SEAL, 1, lv1(s));
       s = sb + 8 + R() * 45;
     }
     for (let s = s0 + R() * 12; s < s1; s += 7 + R() * 26) {
       const i = iOf(s), h = L.W[i] / 2;
-      if (inBox(i) || L.LV[i] === 1 || (!zoneAt(i).woods && R() < 0.6)) continue;      // (fewer on the newer tarmac by the houses)
+      if (inBox(i) || (L.LV[i] === 1 && !onLukati(s)) || (!zoneAt(i).woods && R() < 0.6)) continue;      // (fewer on the newer tarmac by the houses)
       const full = R() < 0.45, a = full ? -h + 0.3 : (R() < 0.5 ? -h + 0.3 : 0.1), b = full ? h - 0.3 : a + h - 0.4, pts = [], wob = R() * 6;
       for (let o = a; o <= b + 1e-6; o += (b - a) / 6) pts.push(at(s + 0.35 * Math.sin(o * 1.3 + wob) + (o - a) * 0.06, o));
-      ribbon(pts, 0.08, SEAL, 1, 0);
+      ribbon(pts, 0.08, SEAL, 1, lv1(s));
     }
     if (jobs.late()) yield;
     // tyre marks: pairs of black streaks 1.55 m apart, swinging a little, where people play (Rummu tee has plenty) and
@@ -515,19 +580,20 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
     group.add(mesh);
   }
 
-  // guard rails (Street View and the photo: Lükati down to the river and up from it, Rummu tee over the underpass) and
-  // the concrete gutter round the inside of Kloostrimetsa's bend
-  // (Lükati's are painted in black and white blocks, as in the onboard lap of the 2005 race Martin found, 28 Nov 2026; the
-  // same video has one more along the outside of the long left-hander further down Lükati, lap points 735 to 795: gone
-  // today, put by the video only, its ends guessed)
-  const RAILS = [[502, 527, 4.7, 1], [552, 582, 4.7, 1], [552, 582, -5.6, 1], [2696, 2718, 5.0], [2696, 2718, -5.0]];
+  // guard rails (Street View and the photo: Rummu tee over the underpass; Lükati down to the river and up from it is the
+  // Lükati bridge's, below) and the concrete gutter round the inside of Kloostrimetsa's bend
+  // (the onboard lap of the 2005 race Martin found, 28 Nov 2026, has one in black and white blocks along the outside of
+  // the long left-hander further down Lükati, lap points 735 to 795: gone today, put by the video only, its ends guessed)
+  const RAILS = [[2696, 2718, 5.0], [2696, 2718, -5.0]];
   const RAIL_2005 = [735, 795, 5.2, 1];
   const GUTTER = [1938, 1986, -1];
-  const parts = [{ i: 540, built: false, make: (A) => RAILS.slice(0, 3).forEach(rail(A)) },
+  lukatiSpan(world.vectors.decks);
+  const lukatiDeck = world.decks.find((d) => d.name === LUKATI);
+  const parts = [{ i: 540, built: false, make: (A, sub) => lukati(A, sub) },
     { i: 765, built: false, make: (A) => rail(A)(RAIL_2005) },
-    { i: 2707, built: false, make: (A) => RAILS.slice(3).forEach(rail(A)) },
+    { i: 2707, built: false, make: (A) => RAILS.forEach(rail(A)) },
     { i: 1962, built: false, make: (A) => gutter(A) }];
-  // the 2005 race's start lights and timing tower, billboard, truck and the bridge's red parapet (race2005.js)
+  // the 2005 race's start lights and timing tower, billboard and truck (race2005.js)
   parts.push(...race2005Parts({ at, SS, LEN, N, L, world }).map((q) => ({ ...q, built: false })));
   // the spectators' tape: a yellow tape at hip height on thin stakes 4 m back from the road's edge, in long runs both sides
   // through the woods and past the Kloostrimetsa houses (the 2005 onboard lap; where each run begins and ends is guessed)
@@ -581,6 +647,28 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
       last = d;
       const [x, z] = pts[i];
       A.p.box(0.12, 0.8, 0.1, 0xe4e3e0, x, A.h(x, z) + 0.4, z);
+    }
+  }
+  // the Lükati bridge (lukati.js): its end walls, railings and guard rails, and the grey guard rails along both sides of
+  // the road down to it (from lap point 502) and up from it (to 582; the left one there 5.6 m out, as on the photo)
+  function lukati(A, sub) {
+    if (!span || !lukatiDeck) return;
+    buildLukatiSpan(A, sub, world, lukatiDeck);
+    const run = (sa, sb, off, flareAt) => {
+      const pts = [];
+      for (let s = sa; ; s = Math.min(sb, s + 2)) {
+        const far = flareAt === 0 ? s - sa : sb - s, t = Math.min(1, far / 8);          // the far end bends away from the road
+        const o = off(s);
+        pts.push(at(s, o + Math.sign(o) * (1 - t) * 0.8).slice(0, 2));
+        if (s >= sb) break;
+      }
+      return pts;
+    };
+    for (const side of [1, -1]) {
+      const F = LUKATI_FACE;
+      approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side);
+      const out = side > 0 ? F : 5.6;
+      approachRail(A, world, run(span.s1, SS[582], (s) => side * (F + (out - F) * Math.min(1, (s - span.s1) / 12)) + span.o1, 1), side);
     }
   }
   function rail(A) {

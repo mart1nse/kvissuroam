@@ -8,6 +8,8 @@
 //     wall pillars inside between the side chapels, the dark floor with its pale middle walk;
 //   - the west gable rising to 36 m with its blind niches, its door and windows and the red capping on its slopes;
 //   - the low walls of the convent round the cloister north of the church and the rooms south and east of it.
+// Open to the sky for the cars too: the hidden blocks' roofs are left out of the roof grids and their footprints freed
+// of the map's walls, so a car that jumps in comes down on the church's floor and leaves by the west door.
 // Built in steps through the work queue when the car comes within 600 m (the lap passes 120 m away).
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
@@ -33,6 +35,7 @@ const LOW = [
   [-589, -362, -589, -339, 1.6], [-576, -362, -576, -339, 1.6], [-589, -339, -576, -339, 1.6], [-589, -350, -576, -350, 1.0],
 ];
 
+const HIDDEN = [501, 377, 478, 520, 527, 462, 207, 514];                      // the map's blocks of the church and the ruins
 export function piritaKloosterWalls(walls) {
   addHouseColours(walls, KEY, X0, Z0, [
     { base: 501, x: -607, z: ZM, wall: COL.stone, roof: COL.stone, reach: 40, hide: true },
@@ -54,6 +57,11 @@ export function createPiritaKlooster(scene, world, { shadows = true } = {}) {
   scene.add(group);
   const inChurch = (x, z) => x > W - 1 && x < E + 1 && z > N - 1 && z < S + 1;
   world.addClearing({ test: inChurch });
+  // open to the sky (Martin, 29 Nov 2026: "can i jump into the roofless ruins with the tesla?"): the map's blocks
+  // here are hidden, so their roofs are no ground for a car either, and their footprints are freed of the map's
+  // walls; the walls drawn here stand in for them (their solids, put in when it is built)
+  world.dropRoofs?.(HIDDEN.map((base) => ({ base, x0: -645, z0: -460, x1: -555, z1: -330 })));
+  world.addFree([{ x: -600, z: -396, yaw: 0, hx: 42, hz: 59 }]);
 
   function* build() {
     const p = new Parts(), solids = [], geos = [];
@@ -96,7 +104,9 @@ export function createPiritaKlooster(scene, world, { shadows = true } = {}) {
     // ---- the east wall with its three tall windows, the west front below the gable with its door and two windows
     const span = S - N;
     wall([E - T / 2, N + T], [E - T / 2, S - T], T, H, COL.stone, [[span / 2 - 7.5, 2.4, 4.5, 12.5], [span / 2 - T, 2.8, 3.8, 13.2], [span / 2 + 4.3, 2.4, 4.5, 12.5]], true, G);
-    const gw = wall([W + 0.9, N], [W + 0.9, S], 1.8, H, COL.stone2, [[span / 2 - 7, 2.2, 5, 11.5], [span / 2, 3.6, 0, 6.5], [span / 2 + 7, 2.2, 5, 11.5]], true, G);
+    const gw = wall([W + 0.9, N], [W + 0.9, S], 1.8, H, COL.stone2, [[span / 2 - 7, 2.2, 5, 11.5], [span / 2, 3.6, 0, 6.5], [span / 2 + 7, 2.2, 5, 11.5]], false, G);
+    // (the west door is open: a car drives in through it, the wall either side of it a solid)
+    for (const [z0, z1] of [[N, ZM - 1.8], [ZM + 1.8, S]]) solids.push({ x: W + 0.9, z: (z0 + z1) / 2, yaw: Math.PI / 2, hx: (z1 - z0) / 2, hz: 1, tall: H });
     // the gable: a triangle up to 36 m, its red capping and the blind niches in it
     {
       const half = span / 2, top = 36 - H;
@@ -112,7 +122,6 @@ export function createPiritaKlooster(scene, world, { shadows = true } = {}) {
         p.box(0.12, 0.6, w * 0.55, COL.niche, W - 0.04, y0 + h1 + 0.3, ZM + dz);
       }
       p.box(0.12, 1.3, 1.3, COL.hole, W - 0.05, y0 + 9, ZM - 1.6); p.box(0.12, 1.3, 1.3, COL.hole, W - 0.05, y0 + 9, ZM + 1.6);
-      solids.push({ x: W + 0.9, z: ZM, yaw: Math.PI / 2, hx: span / 2, hz: 1, tall: H });
     }
     yield;
     // ---- inside: the wall pillars between the chapels, the floor and its middle walk

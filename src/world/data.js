@@ -125,6 +125,24 @@ export async function loadWorldData(onProgress = () => {}) {
   // flight comes near a wall there (a square of the centre: about a millisecond).
   const RC = 4, RM = 8;      // metres to a square; squares of margin round the sector, for a house standing across its edge
   const RN = Math.ceil(S / RC) + 2 * RM;
+  // Houses whose map block is drawn again by hand with no roof where the map has one (a roofless ruin, 29 Nov 2026:
+  // the Pirita convent): their triangles are left out of both roof grids, so a car comes down inside them and not
+  // on a roof nobody sees. { base, x0, z0, x1, z1 }: the block's base (cm, as in the sector file) and a box in game
+  // x, z its triangles' middles are in (dropRoofs).
+  const noRoofs = [];
+  // (the ones in sector s, in the file's units: 5 cm from the square's corner)
+  function noRoofIn(s) {
+    const out = [];
+    for (const e of noRoofs) {
+      if (e.x1 < s.x0 - S || e.x0 > s.x0 + 2 * S || e.z1 < s.z0 - S || e.z0 > s.z0 + 2 * S) continue;
+      out.push([e.base, (e.x0 - s.x0) * 20, (e.z0 - s.z0) * 20, (e.x1 - s.x0) * 20, (e.z1 - s.z0) * 20]);
+    }
+    return out;
+  }
+  const noRoofHit = (list, base, mx, mz) => {
+    for (let k = 0; k < list.length; k++) { const e = list[k]; if (e[0] === base && mx > e[1] && mx < e[3] && mz > e[2] && mz < e[4]) return true; }
+    return false;
+  };
   function roofGrid(s) {
     if (s.roofs) return s.roofs;
     const top = new Float32Array(RN * RN).fill(-1e9), b = s.buildings;
@@ -134,8 +152,10 @@ export async function loadWorldData(onProgress = () => {}) {
         const c = Math.floor(x / RC) + RM, r = Math.floor(z / RC) + RM;
         if (c >= 0 && r >= 0 && c < RN && r < RN && y > top[r * RN + c]) top[r * RN + c] = y;
       };
+      const drop = noRoofIn(s), bases = drop.length ? new DataView(b.buf, b.offset + b.nv * 13, b.nv * 2) : null;
       for (let t = 0; t + 2 < b.nv; t += 3) {
         const a = t * 3;
+        if (bases && noRoofHit(drop, bases.getInt16(t * 2, true), (pq[a] + pq[a + 3] + pq[a + 6]) / 3, (pq[a + 2] + pq[a + 5] + pq[a + 8]) / 3)) continue;
         const ax = pq[a] * 0.05, az = pq[a + 2] * 0.05, ux = pq[a + 3] * 0.05 - ax, uz = pq[a + 5] * 0.05 - az, vx = pq[a + 6] * 0.05 - ax, vz = pq[a + 8] * 0.05 - az;
         const y = Math.max(pq[a + 1], pq[a + 4], pq[a + 7]) * 0.01;
         // (points over the triangle no further apart than half a square)
@@ -182,12 +202,13 @@ export async function loadWorldData(onProgress = () => {}) {
     // facing up (the normal's y over 0.25, as the bake's roofs are): 1; and down at the foot of its house, a
     // terrace or the floor of a yard: 2, with how much of that each house has (houses are told apart by the height
     // of their foot, as the scenery tells them)
-    const up = new Uint8Array(n), floors = new Map();
+    const up = new Uint8Array(n), floors = new Map(), drop = noRoofIn(s);
     let m = 0;
     for (let t = 0; t < n; t++) {
       if ((t & 4095) === 4095 && jobs.late(2)) { yield; if (gone()) return; }
       if (nq[t * 9 + 1] < 32) continue;
       const o = t * 18, foot = base.getInt16(t * 6, true);
+      if (drop.length && noRoofHit(drop, foot, (dv.getInt16(o, true) + dv.getInt16(o + 6, true) + dv.getInt16(o + 12, true)) / 3, (dv.getInt16(o + 4, true) + dv.getInt16(o + 10, true) + dv.getInt16(o + 16, true)) / 3)) continue;
       up[t] = 1; m++;
       if (Math.max(dv.getInt16(o + 2, true), dv.getInt16(o + 8, true), dv.getInt16(o + 14, true)) > foot + YARD_UP * 100) continue;
       const ax = dv.getInt16(o, true), az = dv.getInt16(o + 4, true);
@@ -927,6 +948,12 @@ export async function loadWorldData(onProgress = () => {}) {
     addBump(b) { bumps.push(b); },
     // A drivable roof (see slabs): { x0, z0, x1, z1, at(x, z) }.
     addSlab(b) { slabs.push(b); },
+    // Leave a house's roofs out of the roof grids (see noRoofs): [{ base, x0, z0, x1, z1 }]. A square whose grids
+    // are made already gets them made again.
+    dropRoofs(list) {
+      noRoofs.push(...list);
+      for (const s of sectors.values()) { s.roofs = null; if (s.rtris) s.rtris = s.rjob = null; }
+    },
     // How much those raised shapes add at the point: the physics feels a kerb as a step by it.
     kerbAt(x, z) { return bumps.length === 0 ? 0 : bumpAt(x, z); },
     // The raised ground of those shapes that draw it as ground (a bump with top(x0, z0, size, out)

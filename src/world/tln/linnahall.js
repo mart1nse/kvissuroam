@@ -6,6 +6,7 @@
 //     along it and two lamp posts, and the two stair hatches near the south end;
 //   - on the pier the heliport building (its LOD2 piece, base 234 in '-7_3', is hidden): the west wing, the dark glass
 //     roof at the north, the raised helipad with its yellow ring and H, the east part with its row of arches;
+//   - the south stairs up from the street onto the promenade roof are a ramp for the car over the map's steps;
 //   - the pier's tip: the two arms with their picnic tables, the broad steps down to the round platform at the water
 //     and the concrete blocks on the deck. The arms, steps and platform are ground for the car (a slab).
 // Built in steps through the work queue when the car comes within 500 m.
@@ -58,6 +59,16 @@ const HELI = [
   [-5278.75, -5253.5, 1750, 1755, 6.0, COL.eastRoof],
 ];
 const PAD = { x: -5266.25, z: 1737.1, top: 7.2 };
+// the two broad flights of stairs at the south end, up from the street to the promenade roof (Martin, 29 Nov 2026: "can
+// I drive up the stairs of the linnahall and then on top of it?"), in the promenade's frame from O: s along it (to the
+// south), v across (to the east). The map has them as steps 0.6 m to the metre with two landings, from the street at
+// s 8 to the roof at s -8.4; a car drives a ramp over the steps' noses (never more than 0.45 m over a landing), their
+// footprint freed of the map's wall, on a little further onto the roof so that the car is up on it before the wall
+// ends
+const O_ST = [-5236, 2106];
+const STAIRS = [[-27.4, -3.7], [3.5, 26.7]], S_TOP = -8.4, S_FOOT = 8, S_IN = -11, ROOF = 10.42;
+const stairSV = (x, z) => [(x - O_ST[0]) * AX[0] + (z - O_ST[1]) * AX[1], (x - O_ST[0]) * AC[0] + (z - O_ST[1]) * AC[1]];
+const stairXZ = (s, v) => [O_ST[0] + AX[0] * s + AC[0] * v, O_ST[1] + AX[1] * s + AC[1] * v];
 
 export function linnahallWalls(walls) {
   const look = { roof: COL.roof, reach: 250, plain: true };
@@ -78,6 +89,22 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   world.addSlab({ x0: -5321, x1: -5241, z0: 1660, z1: 1690, at: pierTop });
+  // the south stairs: ramps over the steps (the street's height at their foot, read as it is asked: the map may
+  // not be there yet), their footprint free of the map's wall
+  for (const [v0, v1] of STAIRS) {
+    const cs = [[S_IN, v0], [S_IN, v1], [S_FOOT, v0], [S_FOOT, v1]].map(([a, b]) => stairXZ(a, b));
+    world.addSlab({
+      x0: Math.min(...cs.map((c) => c[0])), x1: Math.max(...cs.map((c) => c[0])), z0: Math.min(...cs.map((c) => c[1])), z1: Math.max(...cs.map((c) => c[1])),
+      at(x, z) {
+        const [s, v] = stairSV(x, z);
+        if (s < S_TOP || s > S_FOOT || v < v0 || v > v1) return -Infinity;
+        const [fx, fz] = stairXZ(S_FOOT, v), g = world.heightAt(fx, fz);
+        return g + ((ROOF - g) * (S_FOOT - s)) / (S_FOOT - S_TOP);
+      },
+    });
+    const [cx, cz] = stairXZ((S_IN + S_FOOT + 1) / 2, (v0 + v1) / 2);
+    world.addFree([{ x: cx, z: cz, yaw: YP, hx: (v1 - v0) / 2, hz: (S_FOOT + 1 - S_IN) / 2 }]);
+  }
 
   function* build() {
     const p = new Parts(), solids = [], geos = [];

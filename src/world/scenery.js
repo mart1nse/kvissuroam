@@ -514,6 +514,8 @@ export function createTrees(opts, renderer, world) {
     // what the close-tree pool needs to draw tree i exactly as its flat picture stands: species, turn, tint
     const kind = pools ? new Uint8Array(n).fill(255) : null, look = pools ? new Float32Array(n * 4) : null;
     const roadTurn = TALLINN ? new Float32Array(n) : null;
+    // (Tallinn: each tree's species and turn, for the straw sacks to sit round the stem as it is drawn)
+    const bagKind = TALLINN ? (kind || new Uint8Array(n).fill(255)) : null, bagTurn = TALLINN ? new Float32Array(n) : null;
     for (let i = 0; i < n; i++) {
       if (opts.thinTrees && rec[i * 6 + 3] < 9 && (i % 3) === 0) continue;
       const pick = Math.abs(Math.sin(rec[i * 6] * 12.9898 + rec[i * 6 + 2] * 78.233) * 43758.5453) % 1;
@@ -528,6 +530,7 @@ export function createTrees(opts, renderer, world) {
       }
       lists[type].push(i);
       if (kind) kind[i] = type;
+      if (bagKind) bagKind[i] = type;
     }
     sector.treeKind = kind; sector.treeLook = look;
     if (pools) pools.touch();
@@ -542,6 +545,7 @@ export function createTrees(opts, renderer, world) {
         let turn = rnd() * 6.283;
         if (type === ROADSIDE && roadTurn[i] === roadTurn[i]) turn = roadTurn[i];
         q.setFromAxisAngle(up, turn);
+        if (bagTurn) bagTurn[i] = turn;
         s.set(c, h, c);
         m.compose(p, q, s);
         im.setMatrixAt(k, m);
@@ -577,7 +581,7 @@ export function createTrees(opts, renderer, world) {
     }
     // (Tallinn: the trees by the lap stand in straw sacks, as for the races of the 2000s: tln/treebags.js)
     if (TALLINN) {
-      const bags = treeBags(rec, n, (i) => !(opts.thinTrees && rec[i * 6 + 3] < 9 && (i % 3) === 0));
+      const bags = treeBags(rec, n, (i) => bagKind[i] !== 255, (i) => (real[bagKind[i]] && real[bagKind[i]].stem) || null, bagTurn);
       if (bags) { group.add(bags); alwaysMeshes.push(bags); }
     }
     let isNear = false;

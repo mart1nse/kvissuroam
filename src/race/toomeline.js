@@ -9,20 +9,39 @@ import * as THREE from 'three';
 import LAP from './track.json';
 import { DATA } from '../city.js';
 import { still } from '../still.js';
-import { createTrack } from './race.js';
 import { createLapLine } from './lapline.js';
+import { groundLook, LOOK } from '../world/groundlook.js';
 
 export function createToomeLine(scene, world) {
   const group = still(new THREE.Group());
   group.name = 'toome line';
   scene.add(group);
-  const track = createTrack();
-  // on the lap's carriageway (its half widths are kerb to kerb), margin metres in from the kerb when negative
-  const onRoad = (x, z, margin) => { const n = track.nearest(x, z, -1, 12); return n.i >= 0 && n.d < track.HW[n.i] + margin; };
-  return createLapLine(group, {
-    lap: LAP, url: `${DATA}toome-line.json`, onRoad, label: 'toome line',
+  // Where the wear shows: on hard ground wherever the fast laps went, not only between the lap's kerbs (Martin 29 Nov
+  // 2026: "check if painted parts like start tiles and küüni tiles etc and sidewalks also get the darkened part? also
+  // places where it is ok to cut, like going up from Kroonuaia to Jakobi, the inside"). What a hand-built place laid
+  // there (src/world/groundlook.js, as the tyre marks read it), else the map's own ground; tarmac, paving and tiles
+  // take it as rubber, setts a little less (the joints); where a cut corner's wheels run over grass, gravel or dirt it
+  // is worn soil instead, lighter (the bake counts no wear where the whole car was off hard ground). Four points half a metre apart, so its edge is soft, not the 1 m grid's steps.
+  const GRID = [LOOK.GRASS, LOOK.PAVED, LOOK.GRAVEL, LOOK.DIRT, 0];
+  const look = (x, z) => groundLook(x, z) || GRID[world.surfaceAt(x, z)] || 0;
+  // (the four looks are read once for both: share(x, z) is always asked first, then soil at the same point)
+  let lx = NaN, lz = NaN, h = 0, g = 0;
+  const read = (x, z) => {
+    if (x === lx && z === lz) return;
+    lx = x; lz = z; h = 0; g = 0;
+    for (let k = 0; k < 4; k++) {
+      const l = look(x + (k & 1 ? 0.25 : -0.25), z + (k & 2 ? 0.25 : -0.25));
+      if (l === LOOK.PAVED) h += 0.25; else if (l === LOOK.SETTS) h += 0.2125; else if (l === LOOK.GRASS || l === LOOK.GRAVEL || l === LOOK.DIRT) g += 0.25;
+    }
+  };
+  const share = (x, z) => { read(x, z); return h; };
+  const soil = (x, z) => { read(x, z); return g; };
+  const line = createLapLine(group, {
+    lap: LAP, url: `${DATA}toome-line.json`, share, soil, label: 'toome line',
     y: (x, z) => world.topAt(x, z, 0),                     // (level 0: the road, under a bridge too)
     ready: (x, z) => world.ready(x, z),
     rubber: [0.7, 0.7, 0.72], tyre: [0.66, 0.66, 0.68],
   });
+  line.ground = (x, z) => [groundLook(x, z), world.surfaceAt(x, z), share(x, z), soil(x, z)];      // (for the tests: what is laid where)
+  return line;
 }

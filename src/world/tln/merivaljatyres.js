@@ -1,10 +1,11 @@
 // A wall of tyre stacks on the outside of the way into Merivälja tee (Martin, 29 Nov 2026, a blue line on the air photo
 // along the median between Merivälja's two carriageways, from its nose by the Kloostrimetsa crossing to about level
 // with Pääsukese Pagar: "add a tire wall to the outside of the entrance to merivälja and make being on the outside
-// line illegal"). The lap comes out of the left turn onto the inner carriageway and runs wide towards the median;
-// the stacks stand on the median's edge, 0.45 m past the road's right edge (the glowing edge), so the carriageway
-// stays whole. Solid: a car stops on them as on the Rummu and Raiduri walls. The rule for the outer carriageway
-// (5 seconds) is in src/race/piritacuts.js, shared with the server.
+// line illegal"; that evening "extend the tire barrier by 100m", to the median's end at the Jõesuu tee crossing).
+// The lap comes out of the left turn onto the inner carriageway and runs wide towards the median; the stacks stand on
+// the median's edge, 0.45 m past the road's right edge (the glowing edge), so the carriageway stays whole. Solid: a car
+// stops on them as on the Rummu and Raiduri walls. The rule for the outer carriageway (5 seconds, all the way to the
+// Rummu corner) is in src/race/piritacuts.js, shared with the server.
 //
 // Built as the car comes near, in one step of the work queue: one instanced mesh of the Rummu wall's stack.
 import * as THREE from 'three';
@@ -12,7 +13,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { tyreStack } from './rummukurv.js';
 
-const I0 = 2203.5, I1 = 2222;          // lap points: the median's nose, and level with the bakery's north wall
+const I0 = 2203.5, I1 = 2270.5;        // lap points: the median's nose, and its other end at the Jõesuu tee crossing
 const OUT = 0.45;                      // metres past the road's right edge: the stacks' middles (a stack is 0.62 m across)
 const GAP = 0.66;                      // between stacks
 

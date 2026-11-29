@@ -83,7 +83,8 @@ function measure(d) {
   const main = d.b === 'cable' ? Math.min(96, d.len) : d.b === 'steelarch' ? d.len * 0.82 : d.len;
   d.main = [(d.len - main) / 2, (d.len + main) / 2];
   d.piers = [];
-  if (d.w) {
+  // (a bridge with sides of its own keeps the piers it had: none on the Lükati bridge, which was lengthened over its banks)
+  if (d.w && !d.os) {
     if (d.b === 'arch' || d.b === 'small') d.piers = [];
     else if (d.b === 'steelarch') d.piers = [d.main[0], d.main[1]];
     else {
@@ -294,7 +295,7 @@ function structure(world, d, out) {
     bar(out.white, top, [top[0], top[1] + 3.5, top[2]], 0.12, 0.12);        // the wind vane mast
   }
   if (d.b === 'victory') obelisks(d, out);
-  if (d.b === 'steelarch' || (d.b === 'girder' && d.hw > 4)) {
+  if (!d.os && (d.b === 'steelarch' || (d.b === 'girder' && d.hw > 4))) {
     const step = 28, h = 9;
     for (let t = step / 2; t < d.len; t += step) {
       for (const side of [-1, 1]) {
@@ -356,7 +357,7 @@ export function buildDeckBodies(world, s) {
       quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
       if (i === 0) beam(0);
       if (i === last - 1) beam(last);
-      if (railOn(i, 1) || railOn(i, 2)) {
+      if (!d.os && (railOn(i, 1) || railOn(i, 2))) {
         edges(d, i, e0, 0.15); edges(d, i + 1, e1, 0.15);
         const sides = [];
         if (railOn(i, 1)) sides.push([e0[0], e0[1], a[2], e1[0], e1[1], b[2]]);

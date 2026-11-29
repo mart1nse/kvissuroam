@@ -18,3 +18,38 @@ export function meriIn(t, off = 0) {
   tx /= l; tz /= l;
   return [x - tz * off, z + tx * off, tx, tz];
 }
+
+// Where the lap line jogs as it comes off Lükati's link road onto Kloostrimetsa tee (lap points 1336 to 1348: the map's
+// two roads meet a metre and a half apart, and the road narrows from 10 to 8 m), its glowing edges had a kink in them
+// both sides (Martin, 29 Nov 2026: "make the blu and pink halos go smoothly"). Between these lap points each edge is one
+// smooth curve from where it was before to where it is after, leaving in the lap's direction there and arriving in it
+// (race.js). Only the glow: the lap line, its judging and the road paint stay as they were.
+export const HALO_SMOOTH = [[1322, 1366]];
+// the curve for one edge: from point a (direction ta) to point b (direction tb), at t (0..1)
+export function haloCurve(a, ta, b, tb, t) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const t2 = t * t, t3 = t2 * t, h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+  return [h00 * a[0] + h10 * l * ta[0] + h01 * b[0] + h11 * l * tb[0], h00 * a[1] + h10 * l * ta[1] + h01 * b[1] + h11 * l * tb[1]];
+}
+
+// The left corner from Pirita tee onto Rummu tee, the lap's last sharp corner (Martin, 29 Nov 2026: "make the last sharp
+// corner pink halo follow the kerb line"). The kerb goes round the slip road's inner edge (src/world/tln/rummukurv.js),
+// up to 8 m inside the corner of the lap's own edge, so the glow cut across the junction. Now both follow one curve:
+// the kerb stands on it and the glow runs along it 0.3 m out in the road (race.js), as at the turn onto Merivälja.
+// arc: the corner's inner kerb on the air photo, from where it leaves the carriageway's edge to Rummu tee's;
+// lap points: where the kerb leaves the carriageway's edge (from), Rummu tee (rummu) and where it is back on it (end)
+export const RUMMU_IN = {
+  arc: [[-1092.6, -2.6], [-1093.0, 0.0], [-1092.7, 2.3], [-1091.7, 5.0], [-1090.0, 7.5], [-1087.5, 9.5], [-1084.0, 11.5], [-1080.0, 13.2]],
+  from: 2561, rummu: 2587, end: 2600,
+};
+// the corner's kerb line: two points of the edge before it, the arc, the edge of Rummu tee after it, its bends rounded twice
+export function rummuBend(before, after) {
+  let line = [...before, ...RUMMU_IN.arc, ...after];
+  for (let k = 0; k < 2; k++) {
+    const out = [line[0]];
+    for (let j = 0; j < line.length - 1; j++) { const a = line[j], b = line[j + 1]; out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+    out.push(line[line.length - 1]);
+    line = out;
+  }
+  return line;
+}

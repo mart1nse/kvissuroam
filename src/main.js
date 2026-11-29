@@ -194,6 +194,7 @@ import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { TARTU, TALLINN, TLN_FLAG, goCity } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
+import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
 import { piritaKeskusWalls } from './world/tln/piritakeskus.js';
 import { centreVectors, centreLines, inOldTown, LANDMARKS, centreBushes, centreFacades, facadeIn } from './world/tln/centre.js';
@@ -848,14 +849,14 @@ async function boot() {
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
-  } else { piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
+  } else { lukatiDeck(world.decks); piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   quality.coarseStep = coarseStep();
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
   bar.style.width = '88%';
   await new Promise((r) => setTimeout(r));
   await Promise.race([adsReady, new Promise((r) => setTimeout(r, 3000))]);   // the TOREPOOD poster, before the advert atlas is painted
-  const buildBuildings = createBuildings(world.walls);
+  const buildBuildings = createBuildings(world.walls, world.meta.height);
   const buildTrees = createTrees(quality, renderer, world);
   if (buildTrees.near) scene.add(buildTrees.near);
   const buildLow = createLowObjects(world, quality);
@@ -926,7 +927,7 @@ async function boot() {
   kontserdimaja = hand(createKontserdimaja)(scene, world, { shadows: !isTouch });
   korve3 = hand(createKorvekula3)(scene, world, { shadows: !isTouch });
   korve4 = hand(createKorvekula4)(scene, world, { shadows: !isTouch });
-  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch }) : null;     // the lap's patches, rails and gutter as the car comes
+  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch, wood: (kind, level) => audio.wood?.(kind, level) }) : null;     // the lap's patches, rails and gutter as the car comes
   toomeLine = TARTU ? createToomeLine(scene, world) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
   centreMarks = TALLINN ? createCentreMarks(scene, world) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
@@ -2093,6 +2094,7 @@ async function dropAt(x, z, at = null) {
       if (pose) pose.name = bigmap.nearestRoad(pose.x, pose.z, 20)?.name;
     }
     if (!pose) { hud.toast('NO ROOM FOR THE CAR THERE', 1800); return; }
+    if (at?.to) pose.yaw = Math.atan2(at.to[0] - pose.x, -(at.to[1] - pose.z));   // (a named spot: facing its sight wherever it landed)
     closeMap();
     history.length = 0;
     place(pose);

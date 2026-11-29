@@ -1,16 +1,75 @@
 // The inside of the left from Kose tee onto Lükati tee (Martin, 28 Nov 2026, with Street View shots at 64 and 25
 // Kose tee: "add 2-3 trees and some bush into the corner, but leave roughly 2m from apex"). The map's own trees
-// begin 16 m back from the corner, so the grass triangle could be driven straight over. Three broad-leaved trees
-// now stand in it (solid, like every tree), the nearest 2.3 m from the road's edge at the apex, with shrubbery
-// between and behind them. Nothing on the carriageway.
+// begin 16 m back from the corner, so the grass triangle could be driven straight over.
+// 29 Nov 2026, a red line on a picture of the game: "remove the trees and bushes currently set on the asphalt part ...
+// add a 1m gravel part into the inside of the corner. apex 1m and tapering to no gravel 10m before and after apex".
+// His line is the asphalt's edge on the air photo (EDGE below, traced on it at 3 px a metre: the corner is far rounder
+// and further in than the lap's glowing edge, which keeps to the lap line). Up to it the ground is asphalt, to be driven
+// on; beyond it a strip of gravel, 1 m wide at the apex and none 10 m along the edge either way, then the grass. The two
+// trees and two bushes that stood on the asphalt are gone, one bush moved back off the gravel; one tree and five bushes
+// are left in the grass. Nothing on the asphalt or the gravel.
 import * as THREE from 'three';
+import LAP from '../../race/pirita.json';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
+import { TALLINN } from '../../city.js';
+import { surfaceArea, SURFACE } from '../data.js';
 import { leafyPlants } from '../streetkit.js';
 
-const APEX = [304.7, 491.7];                                              // the painted road's inside corner
-const TREES = [[303.0, 489.2, 10.5, 5.5], [306.0, 481.5, 12, 6], [296.5, 487.5, 11, 6]];      // [x, z, height, crown]
-const SHRUBS = [[300.6, 486.6, 3.2, 2.0], [304.2, 485.3, 3.0, 1.9], [298.4, 484.4, 3.4, 2.2], [302.0, 483.0, 3.2, 2.1], [305.0, 478.0, 2.8, 1.8], [293.6, 486.6, 2.8, 1.7], [300.4, 488.9, 2.2, 1.4]];   // [x, z, width, height]
+const APEX = [304.7, 491.7];                                              // the corner, for when to build
+const TREES = [[296.5, 487.5, 11, 6]];                                     // [x, z, height, crown]
+const SHRUBS = [[300.0, 485.3, 3.2, 2.0], [298.4, 484.4, 3.4, 2.2], [302.0, 483.0, 3.2, 2.1], [305.0, 478.0, 2.8, 1.8], [293.6, 486.6, 2.8, 1.7]];   // [x, z, width, height]
+
+// the asphalt's inside edge, from Lükati tee (north) round to Kose tee (west), where it meets the lap's own edge
+const EDGE_PTS = [[309.6, 470], [309.0, 473], [308.2, 476], [307.3, 479], [306.3, 481.5], [305.0, 483.8], [303.6, 485.6],
+  [302.0, 487.0], [300.0, 488.2], [297.5, 489.0], [294.5, 489.5], [291, 489.9], [288, 490.2]];
+const APEX_AT = [303.4, 485.7];                // the apex: the edge's point furthest into the corner
+const GRAVEL_W = 1, GRAVEL_RUN = 10;           // m wide at the apex, m along the edge to none either way
+const LAP_SPAN = [364, 394];                   // lap points from Kose tee round to Lükati tee, past both ends of the edge
+
+// the edge every half metre (Catmull-Rom through the traced points), each [x, z, metres along, out x, out z], `out`
+// pointing into the grass
+function edgeLine() {
+  const E = EDGE_PTS, pts = [];
+  for (let k = 0; k < E.length - 1; k++) {
+    const p0 = E[Math.max(0, k - 1)], p1 = E[k], p2 = E[k + 1], p3 = E[Math.min(E.length - 1, k + 2)];
+    const n = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.5));
+    for (let j = 0; j < n; j++) {
+      const t = j / n, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (3 * b - a - 3 * c + d) * t3);
+      pts.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  pts.push(E[E.length - 1].slice());
+  let s = 0;
+  return pts.map((p, k) => {
+    if (k) s += Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]);
+    const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [p[0], p[1], s, -(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+  });
+}
+const EDGE = edgeLine();
+const APEX_S = EDGE.reduce((m, e) => (Math.hypot(e[0] - APEX_AT[0], e[1] - APEX_AT[1]) < Math.hypot(m[0] - APEX_AT[0], m[1] - APEX_AT[1]) ? e : m))[2];
+const gravelW = (s) => GRAVEL_W * Math.max(0, 1 - Math.abs(s - APEX_S) / GRAVEL_RUN);
+
+// the asphalt: from the edge to the lap's middle line, all round the corner
+const ASPHALT = [...EDGE.map((e) => [e[0], e[1]]), ...LAP.pts.slice(LAP_SPAN[0], LAP_SPAN[1] + 1)];
+// the gravel: out from the edge by its width, a hair onto the asphalt so that no grass shows between
+const GRAVEL = (() => {
+  const run = EDGE.filter((e) => Math.abs(e[2] - APEX_S) <= GRAVEL_RUN);
+  return [...run.map(([x, z, , ox, oz]) => [x - ox * 0.05, z - oz * 0.05]), ...run.slice().reverse().map(([x, z, s, ox, oz]) => [x + ox * gravelW(s), z + oz * gravelW(s)])];
+})();
+// (for the tyres and the sound: the map's 1 m surface cells, before the map squares load)
+if (TALLINN) { surfaceArea(ASPHALT, SURFACE.PAVED); surfaceArea(GRAVEL, SURFACE.GRAVEL); }
+
+// the ground's paint (src/world/roadtex.js): asphalt up to the edge, the gravel strip over it
+export function koseKurvVectors(vectors) {
+  const over = (vectors.overPaint ||= []);
+  over.push({ cover: '#f00', outer: ASPHALT.map(([x, z]) => [x, z]) });
+  over.push({ cover: 'rgb(0,0,255)', outer: GRAVEL.map(([x, z]) => [x, z]) });
+}
+// (for tests: the edge, the gravel's width along it)
+export const koseKurvEdge = { EDGE, APEX_S, gravelW };
 
 export function createKoseKurv(scene, world, { shadows = true } = {}) {
   world.addTrees(TREES.map(([x, z, h, c]) => [x, z, h, c, 0]));

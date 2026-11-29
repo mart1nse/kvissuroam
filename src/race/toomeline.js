@@ -1,8 +1,9 @@
 // The Toomemägi lap's racing line, worn a little darker where the fast drivers really go, and a few skid marks where
 // many of them slid (Martin 28 Nov 2026: "the darker ideal trajectory slight darkening makes sense? add also a bit of
-// skid marks"). Made from the laps within 5 % of their car's record (src/race/laplines.js, logged since 27 Nov) by
+// skid marks"). Made from the laps within 5 % of their car's record (20 % for 4 hours on 29 Nov; no Rocket) (src/race/laplines.js) by
 // `python3 tools/race/lap-line-bake.py toome bake` into public/data/toome-line.json; drawn by src/race/lapline.js.
-// Lighter than Pirita's (that one is Martin's own test lap): the band takes the road to 0.8 of its colour at most.
+// The band takes the road to 0.7 of its colour at most (0.8 at first, 28 Nov: "slight"; Martin 29 Nov: "make the racing line
+// darker"; Pirita's goes to 0.68).
 // ?pline=0 leaves it out.
 import * as THREE from 'three';
 import LAP from './track.json';
@@ -22,6 +23,6 @@ export function createToomeLine(scene, world) {
     lap: LAP, url: `${DATA}toome-line.json`, onRoad, label: 'toome line',
     y: (x, z) => world.topAt(x, z, 0),                     // (level 0: the road, under a bridge too)
     ready: (x, z) => world.ready(x, z),
-    rubber: [0.8, 0.8, 0.82], tyre: [0.66, 0.66, 0.68],
+    rubber: [0.7, 0.7, 0.72], tyre: [0.66, 0.66, 0.68],
   });
 }

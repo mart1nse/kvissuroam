@@ -26,7 +26,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../')
 # per lap: its points, where the bake goes, where the drives are, how strong (Martin wants Toomemägi's "slight")
 # (and the marks: at most MARKS_N, where at least MARK_SHARE of the drives slid)
 TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json', '/mnt/project-files/pirita-lines', 1.6, 0.5, None, 0),
-          'toome': ('src/race/track.json', 'public/data/toome-line.json', '/mnt/project-files/toomemagi-lines', 1.3, 0.4, 260, 0.25)}
+          'toome': ('src/race/track.json', 'public/data/toome-line.json', '/mnt/project-files/toomemagi-lines', 1.6, 0.4, 260, 0.25)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
 LAP = json.load(open(ROOT + LAP_FILE))

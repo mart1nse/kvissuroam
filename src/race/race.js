@@ -368,13 +368,15 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
   };
   const start = { x: track.P[0][0], z: track.P[0][1], tx: track.tan[0][0], tz: track.tan[0][1], hw: track.HW[0] };
 
-  // after an off-track cancel: a button back to the start, which after a few seconds flies into
-  // the START button in the top bar so the player learns where to find it next time
+  // after an off-track cancel: a button back to the start, which after a moment flies into
+  // the START button in the top bar so the player learns where to find it next time.
+  // (Martin 29 Nov: it sat in the driver's eyesight too long. Now a small see-through pill tucked under the
+  // lap timer, out of the road's view, gone after 2 s; the reason is the timer's own message line, no toast.)
   const back = document.createElement('button');
   back.id = 'lapback';
   back.className = 'hidden';
   back.dataset.act = 'home';
-  back.innerHTML = '⌂ RETURN TO LAP START';
+  back.innerHTML = '⌂ BACK TO START';
   document.querySelector('#hud').appendChild(back);
   let backTimer = 0, backAnim = null;
   function hideBack() {
@@ -384,6 +386,10 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
   }
   function offerBack() {
     hideBack();
+    // under the lap timer, or under the checkpoint box when that shows (a short cut puts LAP CANCELLED there)
+    const r = (split.classList.contains('hidden') ? panel : split).getBoundingClientRect();
+    back.style.left = `${Math.round(r.left + r.width / 2)}px`;
+    back.style.top = `${Math.round(r.bottom + 6)}px`;
     back.classList.remove('hidden');
     backTimer = setTimeout(() => {
       const home = document.querySelector('#topbar [data-act="home"]');
@@ -396,14 +402,14 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
       backAnim = back.animate([
         { transform: `${from} translate(0, 0) scale(1)`, opacity: 1 },
         { transform: `translate(${dx}px, ${dy}px) ${from} scale(${sc})`, opacity: 0.15 },
-      ], { duration: 950, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'forwards' });
+      ], { duration: 650, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'forwards' });
       backAnim.onfinish = () => {
         hideBack();
         home.classList.remove('beckon'); void home.offsetWidth;
         home.classList.add('beckon');
         setTimeout(() => home.classList.remove('beckon'), 3200);
       };
-    }, 4500);
+    }, 2000);
   }
   back.addEventListener('click', () => setTimeout(hideBack, 0));
 
@@ -414,8 +420,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
     st.running = false;
     rec?.cancel();
     elMsg.textContent = why;
-    toast(why, offer ? 4500 : 2600);
-    if (offer) offerBack();
+    // (with the offer the timer's line says why, red for a moment: no big notice over the road)
+    if (!offer) toast(why, 2600);
     if (kind === 'cut') {
       // where the checkpoint time would have shown, in red
       split.className = 'cut';
@@ -423,6 +429,11 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
       st.lastSplit = '';
       clearTimeout(splitTimer);
       splitTimer = setTimeout(() => split.classList.add('hidden'), 3800);
+    }
+    if (offer) {
+      offerBack();
+      elMsg.classList.remove('cancel'); void elMsg.offsetWidth;
+      elMsg.classList.add('cancel');
     }
   }
 
@@ -567,7 +578,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);
               onEvent?.('start');
-              st.running = true; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; elMsg.textContent = '';
+              st.running = true; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap
             }
           }

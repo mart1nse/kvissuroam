@@ -240,6 +240,27 @@ function createEdges(track, world) {
     return out;
   }
 
+  // Does the lap at point i run on a bridge's deck? A deck over its middle that runs the lap's own way (a span that
+  // crosses over the lap, an underpass, runs across it)
+  const spanAt = new Map();
+  function onSpan(i) {
+    let v = spanAt.get(i);
+    if (v !== undefined) return v;
+    v = false;
+    const [x, z] = P[i], d = world.deckUnder ? world.deckUnder(x, z, 1e4) : null;
+    if (d && d.pts && d.pts.length > 1) {
+      let best = Infinity, dx = 0, dz = 0;
+      for (let k = 0; k < d.pts.length - 1; k++) {
+        const a = d.pts[k], b = d.pts[k + 1], ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1;
+        const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l2)), q = Math.hypot(a[0] + ex * t - x, a[1] + ez * t - z);
+        if (q < best) { best = q; const l = Math.sqrt(l2); dx = ex / l; dz = ez / l; }
+      }
+      v = Math.abs(dx * tan[i][0] + dz * tan[i][1]) > 0.85;
+    }
+    spanAt.set(i, v);
+    return v;
+  }
+
   // per kerb: a flat band on the road just inside the kerb and a low see-through fence on it
   function build(ch) {
     const n = ch.i1 - ch.i0 + 1;                 // one past, to close the gap to the next piece
@@ -248,10 +269,12 @@ function createEdges(track, world) {
     for (const [i, v] of shift) shifts.set(i, v);
     // the ground is a 1 m grid with kerb steps: float the band just over the highest ground about it,
     // so that the ground does not poke through it in a zigzag
+    // (on a bridge the lap runs over, on its deck: level 1; a span crossing over the lap is not one, Martin 29 Nov 2026:
+    // "make the halo borders show on both bridges", the Pirita lap's, where the bands lay under the decks)
     const topNear = (x, z, i) => {
-      const [tx, tz] = tan[i];
+      const [tx, tz] = tan[i], lv = onSpan(i) ? 1 : 0;
       let y = -1e9;
-      for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, 0));
+      for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, lv));
       return y + 0.09;
     };
     // heights along a line of points, then smoothed (a max over neighbours, then a mean) so the band

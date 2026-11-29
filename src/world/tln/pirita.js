@@ -666,9 +666,9 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
     };
     for (const side of [1, -1]) {
       const F = LUKATI_FACE;
-      approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side);
+      approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side, sub);
       const out = side > 0 ? F : 5.6;
-      approachRail(A, world, run(span.s1, SS[582], (s) => side * (F + (out - F) * Math.min(1, (s - span.s1) / 12)) + span.o1, 1), side);
+      approachRail(A, world, run(span.s1, SS[582], (s) => side * (F + (out - F) * Math.min(1, (s - span.s1) / 12)) + span.o1, 1), side, sub);
     }
   }
   function rail(A) {

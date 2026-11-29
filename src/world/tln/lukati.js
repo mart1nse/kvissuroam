@@ -163,11 +163,12 @@ export function buildLukatiSpan(A, sub, world, d) {
     }
     // the grey guard rail in front of it: the W-beam (two faces), posts on the strip with orange feet and spacers,
     // from one end wall to the other (the approach rails end against the walls' other ends, flush with their faces)
-    for (let t = a; t < b - 1e-3; t += STEP) {
-      const t1 = Math.min(b, t + STEP + 0.02);
-      piece(t, t1, sg * FACE, sg * (FACE + 0.06), BEAM[0], (BEAM[0] + BEAM[1]) / 2, C.galv);
-      piece(t, t1, sg * (FACE + 0.01), sg * (FACE + 0.07), (BEAM[0] + BEAM[1]) / 2, BEAM[1], C.galvDark);
+    const rows = [];
+    for (let k = 0, n = Math.ceil(b - a); k <= n; k++) {
+      const t = a + ((b - a) * k) / n, q = S(t, sg * FACE);
+      rows.push([q[0], top(t, sg * FACE), q[1], -q[3] * sg, q[2] * sg]);
     }
+    sub.add(beamMesh(rows));
     for (let t = a; t <= b + 1e-3; t += STEP) {
       piece(t - 0.06, t + 0.06, sg * (FACE + 0.22), sg * (FACE + 0.32), CURB_H, BEAM[1] - 0.02, C.post);
       piece(t - 0.05, t + 0.05, sg * (FACE + 0.07), sg * (FACE + 0.22), BEAM[0] + 0.04, BEAM[1] - 0.04, C.orange);
@@ -223,29 +224,59 @@ export function buildLukatiSpan(A, sub, world, d) {
 // The approach rails: galvanised W-beam on posts, from the end walls out along the road. pts: [x, z] along the rail's
 // face line in the way the lap runs, side: which side of the road it is on (+1 the lap's right). Their faces stop the cars:
 // boxes a metre deep behind the face (a thinner solid lets a car through, rummu-corner lessons).
-export function approachRail(A, world, pts, side) {
-  const p = A.p, h = (x, z) => world.topAt(x, z, 1), solids = [];
-  let along = 0, lastPost = -9;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az);
-    if (l < 1e-3) continue;
-    const dx = (bx - ax) / l, dz = (bz - az) / l, ox = -dz * side, oz = dx * side, yaw = Math.atan2(-dz, dx);
+export function approachRail(A, world, pts, side, sub) {
+  const p = A.p, h = (x, z) => world.topAt(x, z, 1), solids = [], rows = [];
+  // the beam follows the ground smoothly (Martin, 29 Nov: "make barriers smooth regarding elevation change"): one
+  // ribbon over the ground's heights along it, eased over 4 m either way, the posts down from it into the ground
+  const raw = pts.map(([x, z]) => h(x, z));
+  const base = raw.map((_, i) => { let a = 0, n = 0; for (let k = Math.max(0, i - 2); k <= Math.min(raw.length - 1, i + 2); k++) { a += raw[k]; n++; } return a / n; });
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, ox = -dz * side, oz = dx * side;
     // (out from the road: the lap's right is (-dz, dx))
-    const g = (h(ax, az) + h(bx, bz)) / 2;
-    const m = [(ax + bx) / 2, (az + bz) / 2];
-    p.box(l + 0.02, (BEAM[1] - BEAM[0]) / 2, 0.06, C.galv, m[0] + ox * 0.03, g + BEAM[0] + (BEAM[1] - BEAM[0]) / 4, m[1] + oz * 0.03, yaw);
-    p.box(l + 0.02, (BEAM[1] - BEAM[0]) / 2, 0.06, C.galvDark, m[0] + ox * 0.04, g + BEAM[1] - (BEAM[1] - BEAM[0]) / 4, m[1] + oz * 0.04, yaw);
-    for (let s = 0; s <= l; s += 0.25) {
-      if (along + s - lastPost < 2 - 1e-6) continue;
-      lastPost = along + s;
-      const x = ax + dx * s + ox * 0.27, z = az + dz * s + oz * 0.27, gy = h(x, z);
-      p.box(0.12, BEAM[1] + 0.3, 0.1, C.post, x, gy + (BEAM[1] + 0.3) / 2 - 0.3, z, yaw);
-      p.box(0.1, 0.24, 0.16, C.galvDark, ax + dx * s + ox * 0.14, gy + (BEAM[0] + BEAM[1]) / 2, az + dz * s + oz * 0.14, yaw);
+    rows.push([pts[i][0], base[i], pts[i][1], ox, oz]);
+    const x = pts[i][0] + ox * 0.27, z = pts[i][1] + oz * 0.27, gy = h(x, z), top = base[i] + BEAM[1] - 0.02, yaw = Math.atan2(-dz, dx);
+    p.box(0.12, top - gy + 0.3, 0.1, C.post, x, (top + gy - 0.3) / 2, z, yaw);
+    p.box(0.1, 0.24, 0.16, C.galvDark, pts[i][0] + ox * 0.14, base[i] + (BEAM[0] + BEAM[1]) / 2, pts[i][1] + oz * 0.14, yaw);
+    if (i) {
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i], sl = Math.hypot(bx - ax, bz - az);
+      if (sl > 1e-3) solids.push({ x: (ax + bx) / 2 + ox * 0.5, z: (az + bz) / 2 + oz * 0.5, yaw: Math.atan2(-(bz - az), bx - ax), hx: sl / 2 + 0.05, hz: 0.5 });
     }
-    along += l;
-    solids.push({ x: m[0] + ox * 0.5, z: m[1] + oz * 0.5, yaw, hx: l / 2 + 0.05, hz: 0.5 });
   }
+  sub.add(beamMesh(rows));
   world.addSolids(solids);
+}
+
+// A W-beam along rows of [x, base y, z, out x, out z] (its face towards the road at the point, out from the road):
+// three bands on the face (the middle one set back and darker), its back and its top, one smooth ribbon.
+let beamMat = null;
+export function beamMesh(rows) {
+  const pos = [], nor = [], col = [];
+  const cA = new THREE.Color(C.galv), cB = new THREE.Color(C.galvDark);
+  const quad = (p0, p1, p2, p3, n0, n1, c) => {          // p0 p1 along the bottom, p2 p3 above them; normals at the two ends
+    for (const [q, n] of [[p0, n0], [p1, n1], [p2, n0], [p2, n0], [p1, n1], [p3, n1]]) { pos.push(...q); nor.push(...n); col.push(c.r, c.g, c.b); }
+  };
+  const [y0, y1] = BEAM, ym = [y0, y0 + 0.1, y1 - 0.1, y1];
+  for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i], b = rows[i + 1];
+    const P = (r, out, y) => [r[0] + r[3] * out, r[1] + y, r[2] + r[4] * out];
+    const na = [-a[3], 0, -a[4]], nb = [-b[3], 0, -b[4]];
+    for (let k = 0; k < 3; k++) {
+      const o = k === 1 ? 0.035 : 0;
+      quad(P(a, o, ym[k]), P(b, o, ym[k]), P(a, o, ym[k + 1]), P(b, o, ym[k + 1]), na, nb, k === 1 ? cB : cA);
+    }
+    quad(P(b, 0.07, y0), P(a, 0.07, y0), P(b, 0.07, y1), P(a, 0.07, y1), [b[3], 0, b[4]], [a[3], 0, a[4]], cB);
+    quad(P(a, 0, y1), P(b, 0, y1), P(a, 0.07, y1), P(b, 0.07, y1), [0, 1, 0], [0, 1, 0], cA);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  const m = new THREE.Mesh(geo, (beamMat ||= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  m.castShadow = true; m.receiveShadow = true;
+  m.matrixAutoUpdate = false;
+  return m;
 }
 
 export const LUKATI_FACE = FACE;

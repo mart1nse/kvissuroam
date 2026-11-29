@@ -2,7 +2,7 @@
 // air photos: "there is some room for outside going wide, perhaps lets detail that part a bit. lets add a kerb stone
 // in the pink ... 5 sec cutting penalty for the yellow line crossing. also tyre barrier in blue. you can hit into
 // them but quite a rough impact"). The outside there is a grass strip between Raiduri tee and the clinic's drive.
-//  - a 15 cm kerb along the strip's road edge, hooked round its two ends (the lawn behind it raised to the stone)
+//  - a 20 cm kerb along the strip's road edge, hooked round its two ends (the lawn behind it raised to the stone)
 //  - a wall of tyre stacks across the drive's mouth: solid, it stops a car dead (3 m further in from where it first
 //    stood, Martin 29 Nov 2026)
 //  - two of the padded concrete lamp posts that lean when hit (as at the Rummu corner) behind the kerb, on Martin's
@@ -23,8 +23,8 @@ const KERB = [[-335.5, -629.0], [-335.1, -624.8], [-333.6, raiduriEdge(-333.6)],
 // the blue line: across the mouth of the drive, 3 m further in (to the right as the lap comes) since 29 Nov
 const TYRES = [[-304.3, -630.4], [-299.9, -635.6]];
 // the posts: Martin's green marks (29 Nov, read off his picture from above: at the kerb's face) 0.5 m back from the
-// road, their padding against the stone's back; the arm over the road
-const POSTS = [-327.1, -309.8].map((x) => ({ x, z: raiduriEdge(x) - 0.55, yaw: -Math.PI / 2, tx: 0, tz: 0, hitT: -9, obj: null }));
+// road, then a metre further back again (his arrow, 29 Nov evening): 1.55 m behind the stone's face; the arm over the road
+const POSTS = [-327.1, -309.8].map((x) => ({ x, z: raiduriEdge(x) - 1.55, yaw: -Math.PI / 2, tx: 0, tz: 0, hitT: -9, obj: null }));
 
 export function createRaiduriKurv(scene, world, { wood = null } = {}) {
   const group = still(new THREE.Group());
@@ -36,7 +36,8 @@ export function createRaiduriKurv(scene, world, { wood = null } = {}) {
   const tape = lapTape(world, group, wood);
   const run = shaped(KERB, 0.7, 2);
   run.grass = true;
-  const kerb = createKerb(world, group, [run], { H: 0.15, name: 'raiduri kerb' });
+  // (20 cm, up from 15: "so it just ever so slightly upsets the car", Martin 29 Nov)
+  const kerb = createKerb(world, group, [run], { H: 0.2, name: 'raiduri kerb' });
   // the tyre stacks, 0.66 m apart, and what stops the car: boxes half a metre thick behind the tyres' faces (a wall
   // as thin as the tyres lets a car through, see rummukurv.js)
   const [a, b] = TYRES, len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;

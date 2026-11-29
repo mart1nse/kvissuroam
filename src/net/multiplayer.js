@@ -21,6 +21,7 @@ import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js
 import { LINE_TRACK, lineWorth } from '../race/laplines.js';
 import { flightPose, flightPath, flightNozzles, touchTime, packPlan, unpackPlan, NOZ, NOZ_DOWN } from '../cars/thrust.js';
 import { CRASH_FLAG } from '../cars/crash.js';
+import { settleWheels, settleShare } from '../cars/suspension.js';
 import { STANDINS } from './standins.js';
 import { ADJ, NOUN } from './names.js';
 import { badName } from '../../worker/badnames.js';
@@ -1061,6 +1062,27 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     return out;
   }
 
+  // Another player's car leaning over its wheels (src/cars/suspension.js): [the ground's pitch less the body's, the
+  // body's roll less the ground's], from how hard the car is turning and speeding up or braking, as physics.js leans
+  // its body (tRoll, tPitch: 0.011 rad a m/s² of pull and 0.0075 of squat, times the car's lean and squat). None in
+  // water, thrown over, or going up or down fast (a jump, a Rocket's flight).
+  const swayOut = [0, 0];
+  function suspSway(o, p, v, now, dt) {
+    const s = o.sus || (o.sus = { t: -1, yaw: 0, v: 0, y: 0, ax: 0, ay: 0, k: 0 });
+    if (now - s.t > 0.25 || !(dt > 0)) { s.yaw = p[3]; s.v = v; s.y = p[2]; s.ax = s.ay = 0; s.k = 0; }
+    s.t = now;
+    const yr = dt > 0 ? Math.atan2(Math.sin(p[3] - s.yaw), Math.cos(p[3] - s.yaw)) / dt : 0;
+    const ax = dt > 0 ? (v - s.v) / dt : 0, vy = dt > 0 ? (p[2] - s.y) / dt : 0;
+    s.yaw = p[3]; s.v = v; s.y = p[2];
+    const e = Math.min(1, dt * 6), lim = (a) => (a > 15 ? 15 : a < -15 ? -15 : a);
+    s.ax += (lim(ax) - s.ax) * e;
+    s.ay += (lim(v * yr) - s.ay) * e;
+    s.k = settleShare(s.k, !(p[20] & (2 | CRASH_FLAG)) && Math.abs(vy) < 2.5, dt);
+    swayOut[0] = -s.ax * 0.0075 * (o.spec.squat ?? 1) * s.k;
+    swayOut[1] = -s.ay * 0.011 * (o.spec.lean ?? 1) * s.k;
+    return swayOut;
+  }
+
   // Another player's car as the sound, smoke and tyre mark code wants it: the same fields as our own car
   // after its physics step, rebuilt from what that browser sends.
   const fxList = [];
@@ -1460,8 +1482,12 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         const speed = p[6] * fx + p[7] * fz;
         if (!o.rp?.hold) o.wheel = (o.wheel + (speed / (o.spec.wheelRadius || 0.32)) * dt) % (Math.PI * 2);   // (a replay's still frame: the wheels stand)
         if (w) {
-          w.fl.steer.rotation.y = w.fr.steer.rotation.y = -p[8];
           w.fl.spin.rotation.x = w.fr.spin.rotation.x = w.rl.spin.rotation.x = w.rr.spin.rotation.x = -o.wheel;
+          // (the wheels stay on the ground while the body leans over them, src/cars/suspension.js: their browser does
+          // not send the lean, so it is read off the car's own going as their physics makes it, the pull in a bend
+          // and the squat and dive; drawing only)
+          const sw = suspSway(o, p, speed, now, dt);
+          settleWheels(w, sw[0], sw[1], p[8]);
         }
         const brake = !!p[9], rev = !!p[10];
         if (brake !== o.brake || rev !== o.rev) { o.brake = brake; o.rev = rev; o.model.setLights?.({ brake, reverse: rev, headlights: true }); }

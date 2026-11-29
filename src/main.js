@@ -15,6 +15,7 @@ import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
 import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
 import { buildPlaceholder } from './cars/placeholder.js';
+import { settleWheels, settleShare } from './cars/suspension.js';
 import { createInput } from './input.js';
 import { createPads, buttonName } from './controls/pads.js';
 import { createSetup } from './controls/setup.js';
@@ -702,6 +703,7 @@ function getReadyStep(now) {
 if (isTouch) $('#touch .pad.right').appendChild($('#carname'));
 document.body.classList.toggle('still', still);
 let launch = null;               // 0-100 km/h stopwatch
+let susK = 0;                     // how much of the body's lean the drawn wheels take (src/cars/suspension.js)
 let tunnel = 0, tunnelShown = -1;  // high speed tunnel vision, 0..1
 const tunnelEl = document.createElement('div');
 tunnelEl.id = 'tunnel';
@@ -3030,7 +3032,9 @@ function frame(ts) {
   model.group.position.set(car.x + fx * off, car.y, car.z + fz * off);
   model.group.rotation.set(car.pitch, -car.yaw, -car.roll);
   const w = model.wheels;
-  w.fl.steer.rotation.y = w.fr.steer.rotation.y = -car.steer;
+  // (the wheels stay on the ground while the body leans over them on its springs, drawing only: src/cars/suspension.js)
+  susK = settleShare(susK, !car.airborne && !car.landOn && !car.tipped && !car.crash && !car.inWater, dt);
+  settleWheels(w, (car.groundPitch - car.pitch) * susK, (car.roll - car.groundRoll) * susK, car.steer);
   w.fl.spin.rotation.x = w.fr.spin.rotation.x = -car.wheelSpinF;
   w.rl.spin.rotation.x = w.rr.spin.rotation.x = -car.wheelSpinR;
   model.setLights({ brake: car.brake > 0, reverse: car.reversing, headlights: true });

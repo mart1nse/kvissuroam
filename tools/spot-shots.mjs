@@ -12,12 +12,11 @@ mkdirSync(out, { recursive: true });
 // a camera of its own: eye and look as [x, height over the car, z]
 const CAM = {
   oldtown: { eye: [-5699, 5, 2893], look: [-5704, 15, 2960] },
-  lennusadam: { eye: [-6040, 22, 1440], look: [-6112, 6, 1322] },
   kadriorg: { eye: [-3185, 14, 2842], look: [-3105, 5, 2776] },
   teletorn: { eye: [2262, 6, -1190], look: [2307, 95, -940], fov: 72 },
   airport: { eye: [-2560, 36, 5380], look: [-2625, 4, 5215] },
-  rocca: { eye: [-11687, 14, 3721], look: [-11775, 2, 3703] },
-  nomme: { eye: [-9106, 26, 8536], look: [-9080, 0, 8640] },
+  rocca: { eye: [-12047, 5, 3111], look: [-12057, 7, 3040] },
+  nomme: { eye: [-9098, 4, 8565], look: [-9135, 6, 8474] },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });

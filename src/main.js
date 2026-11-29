@@ -2094,6 +2094,7 @@ async function dropAt(x, z, at = null) {
       if (pose) pose.name = bigmap.nearestRoad(pose.x, pose.z, 20)?.name;
     }
     if (!pose) { hud.toast('NO ROOM FOR THE CAR THERE', 1800); return; }
+    if (at?.to) pose.yaw = Math.atan2(at.to[0] - pose.x, -(at.to[1] - pose.z));   // (a named spot: facing its sight wherever it landed)
     closeMap();
     history.length = 0;
     place(pose);

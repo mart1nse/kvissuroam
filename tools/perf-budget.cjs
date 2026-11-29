@@ -87,6 +87,15 @@
 //            freeze of 1 s or more, 172 of 235 of them drawing new shaders, 80% iPhones, mostly at the busy start in
 //            the first minutes (src/stats.js freeze()). Before the fix 9 programs, 4 in one frame (the start boards);
 //            after it 2, never two in one frame (src/warm.js firstUse, the scene's shaders behind the menu).
+//   a new phone's first minutes (tools/phone-first-minutes.cjs, as a phone on AUTO, 18 online, an iPhone-like
+//            driver that waits 40 ms for each new shader program, draw calls that do nothing): DRIVE at the lap's
+//            start, 75 s round the lap, START pressed, 10 s more. Judged, while driving (not under GETTING READY):
+//            shadow settings switched, shader programs first used inside a drawing, the most megapixels of
+//            pictures sent inside one drawing, and the biggest picture sent. Why: a friend's iPhone 15 Pro Max,
+//            29 Nov 2026, 34 hitches in its first 65 s of driving, the longest 727 ms, 14 of them "drawing". A new
+//            phone starts on its 4th rung and climbs one in 30 s (since 28 Nov), so it met the rung that switches
+//            the shadows on a minute into its first drive: 79 new shader programs there and then. And what was
+//            built behind the menu went to the card as the camera first faced it: 117 pictures in one drawing.
 // Each figure is compared with tools/perf-budget.json; the script exits 1 when one is over, and then lists
 // the biggest canvas makers (memory) or what the page was busy with in those stretches (drive), so the cause
 // is easy to find. The figures are also written as a list (`checks` in the JSON) for the nightly's table.
@@ -110,6 +119,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
+const { firstMinutes } = require('./phone-first-minutes.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 
@@ -477,6 +487,12 @@ async function waitForServer(url, ms) {
       for (let i = 0, j = 0; i < d.length; i++) { while (d[i] - d[j] > 200) j++; most = Math.max(most, i - j + 1); }
       out.shaders = { inDrawing: d.length, mostInOneFrame: most, ahead: (r.waits || []).filter((w) => w[0] >= r.t0 && w[1] === 'ahead').length, errors: r.errs.slice(0, 5) };
     } catch (e) { out.shaders = null; console.warn(`the iPhone shaders run failed: ${e.message}`); }
+    // ---- a new phone's first minutes on AUTO (see the top)
+    try {
+      const r = await firstMinutes({ port: PORT });
+      out.firstMinutes = { shadowSwitchesDriving: r.shadowSwitchesDriving, programsInDrawing: r.programsInDrawing, programs: r.programs, mostMPInOneDrawing: r.mostMPInOneDrawing, inDrawingMP: r.inDrawingMP, sentMP: r.sentMP, biggestMP: r.biggestMP,
+        lateFrames: r.lateFrames, drivingS: r.drivingS, moves: r.moves, tookShadows: r.tookShadows, readyS: r.readyS, errors: r.errs.slice(0, 5) };
+    } catch (e) { out.firstMinutes = null; console.warn(`the new phone's first minutes failed: ${e.message}`); }
   } finally {
     await browser?.close();
     vite.kill();
@@ -605,6 +621,19 @@ async function waitForServer(url, ms) {
       ['phone, shaders built the iPhone way: page errors', S ? S.errors.length : null, 0],
     );
   }
+  {
+    // a new phone's first minutes on AUTO (see the top)
+    const F = out.firstMinutes, B = budget.firstMinutes;
+    checks.push(
+      ["a new phone's first minutes on AUTO: shadow settings switched while driving", F?.shadowSwitchesDriving, B.shadowSwitchesDriving],
+      ["a new phone's first minutes: shader programs first used inside a drawing while driving", F?.programsInDrawing, B.programsInDrawing],
+      ["a new phone's first minutes: most megapixels of pictures sent inside one drawing", F?.mostMPInOneDrawing, B.mostMPInOneDrawing],
+      ["a new phone's first minutes: the biggest picture sent (megapixels)", F?.biggestMP, B.biggestMP],
+      ["a new phone's first minutes: new shader programs while driving, not judged", F?.programs, null],
+      ["a new phone's first minutes: frames of 29 ms and more while driving (each new program waits 40 ms), not judged", F?.lateFrames, null],
+      ["a new phone's first minutes: page errors", F ? F.errors.length : null, 0],
+    );
+  }
   out.machine = await watch.stop();
   if (out.machine) checks.push(['the machine: processor cores taken by other work during the check, on average (over 0.5: run it again alone), not judged', out.machine.othersAvg, null]);
   console.log(`perf budget, commit ${out.commit}, ${out.when}`);
@@ -626,6 +655,7 @@ async function waitForServer(url, ms) {
   if (out.crowd) console.log(`60 players online ${JSON.stringify(out.crowd)}`);
   if (out.crowdRace) console.log(`a race of 30 ${JSON.stringify(out.crowdRace)}`);
   if (out.newCars) console.log(`new kinds of car in a crowd ${JSON.stringify(out.newCars)}`);
+  if (out.firstMinutes) console.log(`a new phone's first minutes ${JSON.stringify(out.firstMinutes)}`);
   if (out.over.some((n) => n.startsWith('a race of 30')) && out.crowdRaceReport) console.log(`what the page was busy with, a race of 30:\n${out.crowdRaceReport}`);
   if (out.over.some((n) => n.startsWith('60 players')) && out.crowdReport) console.log(`what the page was busy with, 60 players online:\n${out.crowdReport}`);
   if (out.phone.errors?.length) console.log('page errors:', out.phone.errors.slice(0, 5).join(' | '));

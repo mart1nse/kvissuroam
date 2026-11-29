@@ -29,10 +29,28 @@
 // The distances come from the same walk over the scene that finds the pictures, every three seconds.
 // A picture nothing in the scene wears is left as it is: it may be about to be shown close up.
 //
+// Pictures sent ahead of their first drawing (29 Nov 2026). The graphics card gets a picture when something
+// wearing it is first drawn. What is built while somebody drives is sent ahead by the warmer (src/warm.js), but
+// what was built behind the menu or as the car was put somewhere is in the scene at once, and only the part the
+// camera faced went up: at the start in the centre 106 pictures (15 megapixels) waited for the camera to turn
+// their way, and then went up together inside the drawing of one or two frames (117 in one frame, 13 s into a
+// lap). The same for pictures gone to rest, 16 at a time with their stand-ins sent in the next drawing. A friend's
+// iPhone 15 Pro Max, 29 Nov: 34 hitches in 65 s of driving, 14 of them "drawing". So `look` (with the scan, once
+// a second) lists the pictures of visible things that are not on the card, the nearest first, and `ahead`, called
+// every frame, sends a few of them (and puts a couple of far ones to rest) in a frame that sent nothing else.
+// Not all of them: every picture in the scene sent at once put 88 MB more on a phone's card at DRIVE (283 MB, over
+// the check's limit), most of it behind the camera. So the list holds what the camera may turn to next: 30
+// degrees past each edge of its view, at any distance (a limit of 250 m on that brought the pictures inside
+// drawings back, 6.5 megapixels in a lap: they are far houses coming in from the side). That reads 227 MB at
+// DRIVE against 196 without, and 0.1 to 0.3 megapixels inside drawings in a lap against 8.
+//
 // Weak desktops get the same (main.js: lite). Where it is switched on in the middle of a drive the
 // pictures are already on the card, so perScan makes only a few small copies each scan, not all at once.
 const MAX_PX = 1024 * 1024;
 const SETTLE = 3000;            // ms a picture must have been on the card, unchanged, before its canvas goes
+// Sent ahead: pictures of things within AHEAD_SIDE past each edge of what the camera sees (and AHEAD_LEAD seconds
+// of its turning further on the side it turns to), and of things within AHEAD_NEAR m of the car all around.
+const AHEAD_SIDE = 30 * Math.PI / 180, AHEAD_LEAD = 0.5, AHEAD_NEAR = 25;
 const REST_AT = 650, WAKE_AT = 420;   // m from the car to the nearest thing wearing the picture
 const REST_MIN_PX = 256 * 256;        // smaller pictures are not worth it
 const WAKE_GAP = 120;                 // ms between two pictures sent to the card again
@@ -152,9 +170,12 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     }, small);
   }
   function freeCard(rec) { mine = true; for (const t of rec.users) t.dispose(); mine = false; }
+  const restQ = [];                    // far enough to rest, waiting for their turn (two a frame: see ahead)
   function toRest(rec) {
     rec.state = 'small';
-    freeCard(rec);                                   // (the next frame that shows it sends the small stand-in)
+    freeCard(rec);
+    // (and the small stand-in sent now: left to the next drawing, sixteen of them went up inside one frame)
+    for (const t of rec.users) { try { renderer.initTexture(t); } catch { /* at its first drawing, then */ } }
     restedPx += rec.w * rec.h - rec.c.width * rec.c.height; nRested++;
   }
   function toWake(rec) {
@@ -190,6 +211,108 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
   }
   // how near the car is to each picture, and who rests or wakes
   let cx = 0, cz = 0;
+  // metres from the last look's spot to a thing (0: no bounds yet, or a thing that is never culled)
+  function away(o) {
+    const many = o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh;
+    const sp = many ? o.boundingSphere : o.geometry?.boundingSphere;
+    if (!sp || o.frustumCulled === false) return 0;
+    const e = o.matrixWorld.elements, p = sp.center;
+    const x = e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12], z = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14];
+    const sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
+    return Math.max(0, Math.hypot(x - cx, z - cz) - sp.radius * sc);
+  }
+  // ---- pictures sent ahead of their first drawing (see the top)
+  let aheadList = [];                  // pictures of visible things that are not on the card, the nearest last
+  const sendable = (t) => {
+    if (!(t.version > 0) || t.isDataTexture || t.isCompressedTexture || t.isVideoTexture || t.isRenderTargetTexture || t.isCubeTexture) return false;
+    const i = t.image;
+    return !!i && (isCanvas(i) || isBitmap(i) || (isImg(i) && i.complete && i.naturalWidth > 0)) && (i.naturalWidth || i.width) > 0 && !onCard(t);
+  };
+  // where the camera looks at the last look: its spot, its heading and how far to each side a thing's picture
+  // is sent ahead (what it sees, a bit more, and more again on the side it is turning to)
+  let camX = 0, camZ = 0, head = 0, toLeft = Math.PI, toRight = Math.PI, headWas = null, headT = 0;
+  function aim(camera) {
+    toLeft = toRight = Math.PI;
+    if (!camera) { headWas = null; return; }
+    const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]), now = performance.now();
+    if (l < 0.05) { headWas = null; return; }   // (looking straight down: all around)
+    camX = e[12]; camZ = e[14]; head = Math.atan2(-e[8], e[10]);
+    let lead = 0;
+    if (headWas !== null && now - headT < 2500) {
+      let d = head - headWas; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+      lead = Math.max(-1.4, Math.min(1.4, d / Math.max(0.2, (now - headT) / 1000) * AHEAD_LEAD));
+    }
+    headWas = head; headT = now;
+    const half = Math.atan(Math.tan((camera.fov || 60) * Math.PI / 360) * (camera.aspect || 2)) + AHEAD_SIDE;
+    toRight = half + Math.max(0, lead); toLeft = half + Math.max(0, -lead);
+  }
+  // is a thing where the camera may look next (or right by the car)? d: its metres from the car
+  function soon(o, d) {
+    if (d < AHEAD_NEAR || toLeft + toRight >= 2 * Math.PI) return true;
+    const many = o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh;
+    const sp = many ? o.boundingSphere : o.geometry?.boundingSphere;
+    const e = o.matrixWorld.elements, p = sp.center;
+    const dx = e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12] - camX, dz = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14] - camZ;
+    const dist = Math.hypot(dx, dz), r = sp.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
+    if (dist <= r) return true;
+    let a = Math.atan2(dx, -dz) - head; a -= Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+    const w = Math.asin(r / dist);
+    return a - w <= toRight && a + w >= -toLeft;
+  }
+  function look(root, x, z, camera) {
+    const found = new Map();           // picture -> metres to the nearest thing wearing it that may be looked at next
+    cx = x; cz = z;
+    aim(camera);
+    const wears = (o, m, d) => {
+      if (!m) return d;
+      if (!seenMat.has(m)) material(m);
+      const ts = texOf.get(m);
+      if (!ts) return d;
+      for (const t of ts) {
+        if (!sendable(t)) continue;
+        if (d < 0) { d = away(o); if (!soon(o, d)) d = Infinity; }
+        if (d === Infinity) break;
+        const was = found.get(t);
+        if (was === undefined || d < was) found.set(t, d);
+      }
+      return d;
+    };
+    const walk = (o) => {
+      if (!o.visible) return;          // (a hidden near or far version: its pictures go when it is first shown)
+      const ms = o.material;
+      // (layers 0: held back by the warmer, which sends its pictures itself)
+      if (ms && o.layers.mask !== 0) { if (Array.isArray(ms)) { let d = -1; for (const m of ms) d = wears(o, m, d); } else wears(o, ms, -1); }
+      const ch = o.children;
+      for (let i = 0; i < ch.length; i++) walk(ch[i]);
+    };
+    walk(root);
+    aheadList = [...found].sort((a, b) => b[1] - a[1]).map((f) => f[0]);
+  }
+  // each frame that sent nothing else: up to two far pictures to rest, then pictures not yet on the card, the
+  // nearest first, until about `most` pixels have gone (one at least; 0: none, only the resting). Gives the pixels.
+  function ahead(most) {
+    let px = 0;
+    for (let n = 0; restQ.length && n < 2;) {
+      const rec = restQ.shift();
+      rec.queued = false;
+      if (rec.dead || rec.state !== 'full') continue;
+      toRest(rec); n++;
+      px += rec.c.width * rec.c.height;
+    }
+    // (not on top of a rested picture coming back in this frame: see wake)
+    if (!(most > 0) || px > 0 || (ready.length && performance.now() - lastWake >= WAKE_GAP)) return px;
+    while (aheadList.length) {
+      const t = aheadList[aheadList.length - 1];
+      if (!sendable(t)) { aheadList.pop(); continue; }
+      // (a picture over maxPx goes as its copy of that size: see texture)
+      const i = t.image, a = Math.min(maxPx, (i.naturalWidth || i.width) * (i.naturalHeight || i.height));
+      if (px > 0 && px + a > most) break;
+      aheadList.pop();
+      try { api.texture(t); renderer.initTexture(t); } catch { continue; }
+      px += a;
+    }
+    return px;
+  }
   function measure(o) {
     const ms = o.material;
     if (!ms) return;
@@ -200,18 +323,7 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
       for (const t of ts) {
         const rec = recOf.get(t.image);
         if (!rec) continue;
-        if (d < 0) {
-          // (no bounds yet, or a thing that is never culled: counted as right here)
-          const many = o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh;
-          const sp = many ? o.boundingSphere : o.geometry?.boundingSphere;
-          if (!sp || o.frustumCulled === false) d = 0;
-          else {
-            const e = o.matrixWorld.elements, p = sp.center;
-            const x = e[0] * p.x + e[4] * p.y + e[8] * p.z + e[12], z = e[2] * p.x + e[6] * p.y + e[10] * p.z + e[14];
-            const sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
-            d = Math.max(0, Math.hypot(x - cx, z - cz) - sp.radius * sc);
-          }
-        }
+        if (d < 0) d = away(o);
         if (d < rec.near) rec.near = d;
       }
     }
@@ -220,7 +332,7 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     let n = 0;
     const back = [];
     for (const rec of recs) {
-      if (rec.state === 'full' && rec.near > REST_AT && rec.near < Infinity && n < 16) { toRest(rec); n++; }
+      if (rec.state === 'full' && rec.near > REST_AT && rec.near < Infinity && n < 16) { if (!rec.queued) { rec.queued = true; restQ.push(rec); } n++; }
       else if (rec.state === 'small' && rec.near < WAKE_AT && !rec.failed) back.push(rec);
     }
     // (the nearest first, and only a few being unpacked at a time: each is a full picture in memory until it is sent)
@@ -304,10 +416,10 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     held = heldNow;
   }
 
-  return {
+  const api = {
     // most: how many pictures' canvases may be let go in this scan. x, z: where the car is (every third
     // scan that has them also works out which pictures are far enough to rest and which must come back)
-    scan(root, most = Infinity, x, z) {
+    scan(root, most = Infinity, x, z, camera) {
       drops = 0; maxDrops = most;
       // (every three seconds, or at once when the car is suddenly somewhere else)
       const t = performance.now();
@@ -320,7 +432,11 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
       });
       if (far) sort();
       settle(most);
+      if (x !== undefined) { if (camera) look(root, x, z, camera); else { aheadList = []; headWas = null; } }
     },
+    // each frame: pictures on their way to the graphics card ahead of their first drawing (see the top)
+    ahead,
+    get waitingAhead() { return aheadList.length + restQ.length; },
     // only the letting go, without the walk over the scene: called between scans while the city is being built
     // around a moving car, a picture or two at a time (main.js), so that canvases are let go as fast as a fast
     // car has places painted (28 Nov 2026: the Rocket through the centre at 300 km/h, an iPhone 13 reloading)
@@ -346,6 +462,7 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
       root.traverse(measure);
       sort();
     },
-    get stats() { return { heldMB: held / 1e6, shrunkMB: saved / 1e6, freedMB: freed / 1e6, freed: nFreed, watching: watch.size, dynamic, packed: recs.size, packedMB: packedBytes / 1e6, restingMB: restedPx * 4 * 1.33 / 1e6, rested: nRested, woken: nWoken, waking: ready.length }; },
+    get stats() { return { heldMB: held / 1e6, shrunkMB: saved / 1e6, freedMB: freed / 1e6, freed: nFreed, watching: watch.size, dynamic, packed: recs.size, packedMB: packedBytes / 1e6, restingMB: restedPx * 4 * 1.33 / 1e6, rested: nRested, woken: nWoken, waking: ready.length, ahead: aheadList.length, toRest: restQ.length }; },
   };
+  return api;
 }

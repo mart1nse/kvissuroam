@@ -15,7 +15,8 @@ enough to make that happen at DRIVE.
   microfreezes on a MacBook Pro M3 after a night of new house fronts along the track, 22 Nov), and a full run
   of the Raadi rally stage (`?raadi=1`: in as the stage builds itself, the start clock, the stage to past the
   finish) with the lap's budgets for short hitches, and a phone's memory along that stage, and what a frame sends to
-  the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov); that run fails if the stage cancels it, so a new stage rule
+  the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov), and a new phone's first
+  minutes on AUTO at the lap's start (an iPhone 15 Pro Max, 29 Nov: 34 hitches in 65 s); the stage run fails if the stage cancels it, so a new stage rule
   that the straight drive along the stage's line breaks needs `route=stage` in `tools/freeze-profile.cjs` updated.
   It takes about 11 minutes, so it is not run after every merge: if any thread ran it in the last 2 hours
   it only prints that result (the last run is noted in the project's shared folder). Use `--force` when
@@ -74,6 +75,17 @@ enough to make that happen at DRIVE.
   about 2 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
   car model gains (a part, a picture, work done on the page when its scan arrives) must go the same way: steps in
   the work queue (`useGlbBody` runs `onLoad` as a generator), nothing in one piece when the car is first seen.
+- A phone's first minutes (29 Nov: a friend's iPhone 15 Pro Max, 34 hitches in its first 65 s; `node tools/phone-first-minutes.cjs`
+  on a dev server drives them as an iPhone-like phone on AUTO). Nothing may give many surfaces a new shader program while
+  somebody drives: the rung that switches the sun's shadow on waits on phones for the garage or GETTING READY (`gate` in
+  `src/quality.js`), and a new setting of that kind must wait the same way. A picture goes to the graphics card through
+  `sendTex` in `src/main.js` (`jobs.upload`, the warmer), never `renderer.initTexture` by itself: on a phone that skips its small
+  copy. What is built while nobody drives (the menu, a jump) is in the scene at once, and its pictures are sent ahead a few a
+  frame by `ahead` in `src/world/phonetex.js` (those the camera may turn to next, not all: a phone's card has no room for all); a hidden version shown later (a near form swapped in) still sends its own in
+  that frame, so keep such pictures small or send them first. The picture's size on the page comes from `fitView` in
+  `src/main.js` (its own box, watched): do not size the renderer or the camera from `innerWidth` elsewhere.
+- GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
+  tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. A frame rate that hops all the time (four or more

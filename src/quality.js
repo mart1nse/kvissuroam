@@ -61,7 +61,9 @@ export function deviceLadder(caps) {
 // sharp: the first of the sharpest rungs (see above), or levels when there is none
 // slow: climb one rung per 30 s of room at most (phones, Martin 2026-11-28: low detail is preferred, and any
 // raising must be careful, not quick)
-export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false }) {
+// gate(next, level): may the rung `next` be climbed to now? A rung the gate keeps shut is remembered (`eager`) for as
+// long as there is room for it, and take() climbs to it when the caller says the moment has come (see `calm` below).
+export function createGovernor({ levels, start = levels - 1, top = levels - 1, sharp = levels, slow = false, gate = null }) {
   const WINDOW = 2000;              // ms of frames per verdict
   // (a start on a sharpest rung begins one below it, and climbs when the card shows room)
   let level = Math.max(0, Math.min(levels - 1, top, start, sharp > 0 ? sharp - 1 : levels));
@@ -76,10 +78,12 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   const fails = new Array(levels).fill(0), barredUntil = new Array(levels).fill(0);
   let fps = 0;
   let capFps = 0;                  // the rate the browser or the system holds the game at, once found (see 'no gain')
+  let eager = -1;                  // the rung there is room for that the gate keeps shut (-1: none)
 
   function move(to, why) {
     const from = level;
     level = to;
+    eager = -1;
     buf = []; sum = 0; gbuf = []; lowRun = 0; highRun = 0;
     holdMs = 2500;                 // shader rebuilds and new shadow maps take a moment
     if (to > from) lastUp = clock;
@@ -92,6 +96,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   // card close to its limit counts as slow too, and a rung is only climbed when the card has room for it.
   function verdict(median, spread, gpu) {
     fps = 1000 / median;
+    eager = -1;
     // the cap has gone (the charger was plugged in, the battery saver switched off): judge freely again
     if (capFps && fps > capFps * 1.25) { capFps = 0; floor = 0; }
     if (fps > bestFps) bestFps = Math.min(240, fps);
@@ -148,7 +153,11 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
       const cardRoom = next >= sharp ? load != null && gpu * (ratio[next] || 1.4) < budget * SHARP_CLIMB
         : load == null || next >= levels || gpu * (ratio[next] || 1.4) < budget * 0.9;
       // the first minute (a fresh start, or AUTO picked again) climbs after 4 s with room, later after 8 s
-      if (highRun >= (slow ? 15 : clock < 60000 ? 2 : 4) && next <= ceiling && clock >= barredUntil[next] && cardRoom) { flat = 0; return move(next, 'room'); }
+      if (highRun >= (slow ? 15 : clock < 60000 ? 2 : 4) && next <= ceiling && clock >= barredUntil[next] && cardRoom) {
+        if (gate && !gate(next, level)) { eager = next; return null; }
+        flat = 0;
+        return move(next, 'room');
+      }
     } else { lowRun = 0; highRun = 0; }
     return null;
   }
@@ -158,6 +167,9 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     // the frame rate something outside the game holds it at (a browser's or phone's battery saver gives
     // 30), found when three steps down in detail did not speed it up; 0 when there is no such cap
     get capped() { return capFps; },
+    // a rung with room for it is waiting behind the gate; take(): climb to it now ({ from, to, why } or null)
+    get eager() { return eager >= 0; },
+    take() { if (eager < 0) return null; flat = 0; return move(eager, 'room'); },
     // what holds the frame rate may have changed (the charger went in or out): forget the cap and judge afresh
     recheck() { if (!capFps) return; capFps = 0; floor = 0; bestFps = 60; flat = 0; lowRun = highRun = 0; },
     hold(s) { holdMs = Math.max(holdMs, s * 1000); buf = []; sum = 0; gbuf = []; },
@@ -405,13 +417,23 @@ export function createQuality(hooks, caps, opts = {}) {
   }
   let capMs = 0;                   // time on screen at the cap this visit (lifts it by one for the next)
 
-  let gov = createGovernor({ levels: levels.length, start, top: cap, sharp, slow: !!opts.phone });
+  // Phones and tablets: the rung that switches the sun's shadow on is climbed to only where nobody is watching the
+  // road (hooks.calm(): the garage, GETTING READY after the car was put somewhere). Since 28 Nov 2026 a phone seen
+  // for the first time starts on the 4th rung and climbs one in 30 s, so every able phone met the shadow rung a
+  // minute into its first drive: a friend's iPhone 15 Pro Max, 29 Nov, "quite a lot of stutters", 34 hitches in 65 s
+  // of driving, the longest 727 ms, read on the rung with shadows it had just reached. The switch gives nearly
+  // every surface in sight a new shader program (79 at the lap's start), and an iPhone waits for each one where it
+  // is first used: one after another ahead of the switch (see setShadows), every one of them a frame late.
+  const gate = opts.phone && hooks.calm ? (next, at) => !(levels[next].shadow > 0 && !(levels[at].shadow > 0)) || !!hooks.calm() : null;
+  let gov = createGovernor({ levels: levels.length, start, top: cap, sharp, slow: !!opts.phone, gate });
   // the readout: averages, plus the frames that came more than half again later than the screen's
   // rate in the last two seconds (stutter the average hides) and the longest of them
   const meter = { frame: 16.7, js: 0, late: 0, worst: 0 };
   let win = [], winMs = 0;
   let current = -1, stableMs = 0, savedLevel = start, heldBest = -1, listeners = [];
   let warmFor = null, booted = false;              // the shadow setting being prepared in the background, if any
+  let warmMs = 0;                                  // and for how long it has been (ms of frames)
+  let flipMs = 0;                                  // ms of frames left in which the switch just made still settles
 
   // Turning the sun's shadow on or off changes the shader of nearly every material, and building them
   // all at once stalls the game for a moment (half a second on a phone). So the shaders for the new
@@ -422,19 +444,38 @@ export function createQuality(hooks, caps, opts = {}) {
     const { renderer, sun, scene, camera } = hooks;
     if (!scene || !camera || !booted || !renderer.compileAsync) { flip(want); return; }
     if (warmFor === want) return;
-    warmFor = want;
+    warmFor = want; warmMs = 0;
     const was = renderer.shadowMap.enabled;
+    // Compiling for the other setting leaves every material on its new program. Those the sun lights go back to the
+    // one in use at their next drawing (the lights are seen to have changed back); the unlit ones (signs, glass,
+    // lamps, the sky) stayed on the new one, whose first use then came in the next picture, all of them in one frame
+    // (15 at the lap's start: a stop of 0.6 s where each takes 40 ms). So they are put back on the program they had.
+    const unlit = [];
+    try {
+      scene.traverse((o) => {
+        if (!o.material) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          const mp = m && renderer.properties.get(m);
+          if (mp && mp.currentProgram && !mp.needsLights) unlit.push(mp, mp.currentProgram);
+        }
+      });
+    } catch { unlit.length = 0; }
     let ready;
     try { renderer.shadowMap.enabled = want; sun.castShadow = want; ready = renderer.compileAsync(scene, camera); }
     catch { ready = Promise.resolve(); }
-    finally { renderer.shadowMap.enabled = was; sun.castShadow = was; }
+    finally {
+      renderer.shadowMap.enabled = was; sun.castShadow = was;
+      for (let i = 0; i < unlit.length; i += 2) if (unlit[i].currentProgram !== unlit[i + 1]) { unlit[i].currentProgram = unlit[i + 1]; unlit[i].uniformsList = null; }
+    }
     // (then the new programs' first use, a program a frame, before the switch: on an iPhone compiling only
     // asks for them, and the wait for all of them came in the first frame with the new setting; see firstUse
     // in src/warm.js)
     ready.catch(() => {}).then(() => (warmFor === want && hooks.firstUse ? hooks.firstUse(scene) : null)).catch(() => {}).then(() => {
       if (warmFor !== want) return;
       warmFor = null;
-      if ((levels[current].shadow > 0) === want && renderer.shadowMap.enabled !== want) flip(want);
+      // (the first pictures with the sun's shadow build the shadow pass's own programs and the shadow map: a
+      // second in which the switch still counts as going on, GETTING READY with it)
+      if ((levels[current].shadow > 0) === want && renderer.shadowMap.enabled !== want) { flip(want); flipMs = 1000; }
     });
   }
 
@@ -464,6 +505,10 @@ export function createQuality(hooks, caps, opts = {}) {
     levels, get level() { return current; }, get mode() { return mode; }, get fps() { return gov.fps; }, meter,
     get auto() { return mode === 'auto' && auto; }, get cap() { return cap < top ? cap : null; }, crashed, death,
     get capped() { return mode === 'auto' && auto ? gov.capped : 0; },
+    // the shaders of another shadow setting are being made ready (see setShadows); and: the rung with shadows is
+    // waiting for a moment when nobody watches the road (see `gate`)
+    get switching() { return warmFor !== null || flipMs > 0; },
+    get eager() { return mode === 'auto' && auto && gov.eager; },
     onChange(f) { listeners.push(f); },
     // pause judging for s seconds (coming back to the tab, a jump across the map)
     hold(s) { gov.hold(s); },
@@ -489,7 +534,12 @@ export function createQuality(hooks, caps, opts = {}) {
         }
       }
       if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(ms, gpuMs); return null; }   // (still measures, for the readout)
-      const ch = gov.feed(ms, gpuMs);
+      // (the frames in which a shadow setting's shaders are made ready are not a frame rate to judge: the rung
+      // just climbed to was taken for a slow one, two rungs down and barred for a minute; 30 s at most)
+      if (warmFor !== null && (warmMs += ms) < 30000) gov.hold(2.5);
+      if (flipMs > 0) flipMs -= Math.min(ms, 100);
+      let ch = gov.feed(ms, gpuMs);
+      if (!ch && gate && gov.eager && hooks.calm()) ch = gov.take();
       if (ch) { apply(ch.to); stableMs = 0; return ch; }
       stableMs += ms;
       if (cap < top && current === cap && ms < 1000 && (capMs += ms) > 600000) {
@@ -505,7 +555,7 @@ export function createQuality(hooks, caps, opts = {}) {
       if (!MODES.includes(m) || mode === 'locked') return;
       mode = m;
       store(KEY, m);
-      if (m === 'auto') gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone });
+      if (m === 'auto') gov = createGovernor({ levels: levels.length, start: Math.max(heldBest, savedLevel), top: cap, sharp, slow: !!opts.phone, gate });
       apply(m === 'auto' ? (auto ? gov.level : top) : levelFor(m));
     },
   };

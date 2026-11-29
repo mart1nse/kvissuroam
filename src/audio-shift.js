@@ -38,6 +38,30 @@ const ROAR_RING = 0.15;    // s: how long the blip's roar rings on as the thrott
 const KICK_AGAIN = 1;      // s: an automatic upshift into the gear just kicked into is not kicked again this
                            // soon (Martin 2026-11-20: 1>2 sometimes sounded like two upshifts)
 
+// The revs heard climbing in 1st gear (engine sounds' firstRise, rpm a second; Martin 29 Nov, of the Carrera GT:
+// rolling in first and floored, "flooring it instantly puts it to the limiter. just a tad slower only audio wise and
+// only in 1st gear"). Its tyres spin up and the revs reach the limiter in under half a second; the sound takes them at
+// most `rise` rpm a second faster, rounding off over the last of it (FIRST_ROUND s), so they are heard on the limiter
+// about twice as late. Falling they follow at once, and in any other gear they are as the engine has them. How the car
+// drives (and the needle) is not touched. (src/audio-motor.js heardSpin does the same for the Rocket's wheelspin.)
+// Once heard on the limiter they follow its bounces as they are (`free`) until they sink FIRST_FREE rpm under it.
+const FIRST_ROUND = 0.08;
+const FIRST_CAUGHT = 250;  // rpm: heard this close to the engine's revs, the limiter's cuts are heard again
+const FIRST_FREE = 1500;
+export function heardFirst() {
+  let heard = 0, last = -1, free = false;
+  // (t: the sound's clock, s; rpm: the engine's revs; rise: rpm a second, 0 or undefined: as they are; redline: rpm)
+  return (t, rpm, rise, redline) => {
+    const dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, t - last));
+    if (rpm < redline - FIRST_FREE || !rise) free = false;
+    if (last < 0 || !rise || free || rpm <= heard) heard = rpm;
+    else heard += Math.min(rise * dt, (rpm - heard) * (1 - Math.exp(-dt / FIRST_ROUND)));
+    if (rise && rpm - heard < 50 && rpm > redline - 800) free = true;
+    last = t;
+    return heard;
+  };
+}
+
 export function createShiftSound() {
   let lastGear = 0, at = -9, k = 0, run = 0, lastBite = 0, bAt = -9, bk = 0, flare = 0.16;
   let lastT = 0, lastRpm = 0, wasCut = false, hold = 0, yankId = 0, yank = 0, tight = 0, cutAt = -9;
@@ -47,6 +71,7 @@ export function createShiftSound() {
   let upGear = 0;          // the gear the last upshift kicked into (at bAt)
   let bOn = false, w = 0, th = 0, m = 0, roar = 0, open = 0, shutAt = -9, topped = false, caught = false, dAt = -9, lastOut = 0, dClunk = 0;
   let pressed = -9;   // (when the throttle was last pressed)
+  const firstHeard = heardFirst();
   // car: the car (physics.js); t: the time (s); returns what to send to the synthesiser, `clunk` (strength
   // 0..1, how long after now it comes, and `up` for an upshift's) on the frame it starts, and `chirp`
   // (strength) when the tyres chirp on an upshift
@@ -156,7 +181,11 @@ export function createShiftSound() {
     let rpm = bOn ? w : car.rpm;
     if (over > 0) rpm = Math.max(rpm, e.redline * (1 + 0.035 * over));
     if (changing) rpm = Math.max(rpm, hold);
-    rpm = Math.min(rpm, e.redline * 1.04);
+    // (in 1st gear on the throttle a car with firstRise is heard winding up to the limiter: heardFirst above; its
+    // limiter's cuts wait until the sound has caught the revs, `behind`)
+    const inFirst = car.gear === 1 && !car.reversing && !bOn && !changing;
+    const heard = firstHeard(t, rpm, inFirst ? cfg.firstRise : 0, e.redline), behind = rpm - heard > FIRST_CAUGHT;
+    rpm = Math.min(heard, e.redline * 1.04);
     lastOut = rpm;
     // punch: how much of the engine to send round the compressor as well, so the blip and the bark hit
     // instead of being pressed down with the rest
@@ -171,7 +200,7 @@ export function createShiftSound() {
     // (and shifted down, not back on the throttle since: the smaller room)
     if (car.throttle > 0.3) pressed = t;
     const softRoom = dAt > pressed ? 1 : 0;
-    return { rpm, gear, down: softRoom, throttle, shift: cutSound, blip, crackle, bark, over, clunk, chirp, yank, yankId, yankTight: tight, punch: Math.max(1.2 * bark, 0.65 * blip) };
+    return { rpm, behind, gear, down: softRoom, throttle, shift: cutSound, blip, crackle, bark, over, clunk, chirp, yank, yankId, yankTight: tight, punch: Math.max(1.2 * bark, 0.65 * blip) };
   }
   return {
     step,

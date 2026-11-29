@@ -97,7 +97,7 @@ export function createHud(world) {
     for (const p of w.polys) {
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
       for (const [x, z] of p.outer) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-      waterPolys.push({ outer: p.outer, minX, maxX, minZ, maxZ });
+      waterPolys.push({ outer: p.outer, sea: !!w.river, holes: w.river ? p.holes || [] : [], minX, maxX, minZ, maxZ });
     }
   }
 
@@ -148,12 +148,17 @@ export function createHud(world) {
     ctx.scale(scale, scale);
     ctx.translate(-car.x, -car.z);
     ctx.fillStyle = 'rgba(47,160,255,.85)';
-    for (const p of waterPolys) {
-      if (p.minX > car.x + 420 || p.maxX < car.x - 420 || p.minZ > car.z + 420 || p.maxZ < car.z - 420) continue;
+    // (one shape for all the pieces near the car: the sea comes in squares, tools/bake/sea.py, and pieces filled one by
+    // one would show their seams; its islands are holes)
+    for (const sea of [true, false]) {
       ctx.beginPath();
-      trace(p.outer);
-      ctx.closePath();
-      ctx.fill();
+      for (const p of waterPolys) {
+        if (p.sea !== sea || p.minX > car.x + 420 || p.maxX < car.x - 420 || p.minZ > car.z + 420 || p.maxZ < car.z - 420) continue;
+        trace(p.outer);
+        ctx.closePath();
+        for (const h of p.holes) { trace(h); ctx.closePath(); }
+      }
+      ctx.fill(sea ? 'evenodd' : 'nonzero');
     }
     ctx.lineCap = 'round';
     seen.clear();

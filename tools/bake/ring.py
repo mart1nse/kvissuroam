@@ -29,7 +29,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 PUB = os.path.join(REPO, 'public', 'data', 'tln')
 CHUNK = 10
-MIN_BUILDINGS = 40        # fewer houses than this: open country, one air photo tile (Tallinn's own map: 12)
+MIN_BUILDINGS = int(os.environ.get('RING_RURAL_MIN', 40))   # fewer houses than this: open country, one air photo tile
+# (Tallinn's own map: 12; the low-detail fill between the detailed areas, 29 Nov 2026: RING_RURAL_MIN=1000000, every
+# square one tile)
 
 SRCROOT, WORK, SQUARES = sys.argv[1], sys.argv[2], sys.argv[3]
 what = sys.argv[4:]
@@ -161,8 +163,16 @@ def finish():
     vo = json.load(open(os.path.join(PUB, 'vectors.json')))
     st = json.load(open(STAGE))
     key = lambda r: json.dumps(r.get('pts', r.get('outer', r.get('polys'))) if isinstance(r, dict) else r, sort_keys=True)
+    # (and the roads and areas the map's squares already carry in their own files: a piece next to squares split
+    # off earlier bakes the same ETAK lines again, 29 Nov 2026)
+    own = {'roads': set(), 'areas': set()}
+    svd = os.path.join(PUB, 'sv')
+    for f in (os.listdir(svd) if os.path.isdir(svd) else []):
+        d = json.load(open(os.path.join(svd, f)))
+        for k in own:
+            own[k] |= {key(r) for r in d.get(k, [])}
     for k in st:
-        seen = {key(r) for r in vo[k]}
+        seen = {key(r) for r in vo[k]} | own.get(k, set())
         add = [r for r in st[k] if key(r) not in seen]
         vo[k] += add
         print(k, 'added', len(add))

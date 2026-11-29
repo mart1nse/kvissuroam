@@ -133,6 +133,15 @@ const TIP_SMALL = 0.2;          // come down leaning less than this (rad), the s
 const RAIL_IN = 2.5;              // a car come onto a deck from beside it, past its railing, is eased inside it at this pace (m/s)
 const TIP_WALL = 2.5;             // falling past the wall it went over, its tail is eased clear of it at this pace (m/s)
 const LEAN_FREE = 0.2;           // m of lean the springs take before the body's end is what meets the ground
+// coming down from a jump leaning (nose, tail or a side first): the wheels that meet the ground first take the car
+// on their own springs and turn it down onto the others, instead of the car falling on until its middle is down
+// (Martin, 29 Nov 2026: "it goes half way under ground first"). Only after this long in the air (s), so a take-off
+// and the hops of an ordinary road are as before.
+const LAND_AIR = 0.1;
+const LAND_PUT = 3;              // ...and lifted out of the ground no faster than this (m/s)
+const LIP = 0.2;                 // ...the body's ends this high above the wheels' bottoms (m)
+const LAND_MAX = 0.6;            // ...as ever once down on all four, or at the latest this long after the first wheel was down (s)
+const PITCH_K = 1.0, ROLL_K = 0.55;   // the body's pitch and roll inertia, as a share of the car's weight at half its wheelbase and half its track
 const SUSP = { SPRING, DAMP, STATIC, BUMP };
 // Raised kerbs (world.kerbAt): a wheel whose kerb height jumps by more than KERB_STEP in one step has met
 // a kerb face. Climbing it takes up to KERB_KNOCK m/s of the wheel's speed into the kerb (per 15 cm above
@@ -705,6 +714,87 @@ function boxContact(car, b, list, fx, fz, rx, rz, hl, hw, contact) {
   if (pen > 0) contact(nx, nz, px, pz, pen);
 }
 
+// A car in the air with a wheel down to the ground under it (within its springs' droop): each wheel's spring and
+// damper, a quarter of the car's, pushes up at that wheel, lifting the body and turning it about its middle; a
+// wheel pushed up as far as the body's floor stops there, as the middle's does (FLOOR). Returns the upward
+// acceleration; adds to the turning rates. car.landW: each wheel's spring travel a step ago.
+function landWheels(car, L, hw, hFL, hFR, hRL, hRR, dt) {
+  const cp = Math.cos(car.pitch), cr = Math.cos(car.roll);
+  if (cp < 0.6 || cr < 0.6) { landOff(car); return 0; }   // (upside down or on its end: the middle as ever)
+  const sp = Math.sin(car.pitch), sr = Math.sin(car.roll), l = L / 2;
+  const kp = l * l * PITCH_K, kr = hw * hw * ROLL_K;
+  const W = car.landW || (car.landW = new Float64Array(4).fill(NaN)), G = car.landG || (car.landG = new Float64Array(4).fill(NaN));
+  const gMax = 1 + 0.5 * Math.hypot(car.vx, car.vy);
+  let fy = 0, tp = 0, tr = 0, n = 0;
+  for (let i = 0; i < 4; i++) {
+    const lx = i < 2 ? l : -l, ly = i & 1 ? hw : -hw;
+    const h = i === 0 ? hFL : i === 1 ? hFR : i === 2 ? hRL : hRR, h0 = G[i];
+    G[i] = h;
+    // (how fast the ground under it rises, as the car goes along a slope: no faster than a slope a car could drive,
+    // so a step in it, a kerb or a roof's ridge, is not a throw)
+    const vg = h0 === h0 ? Math.max(-gMax, Math.min(gMax, (h - h0) / dt)) : 0;
+    const pen = h + STATIC - (car.hy + lx * sp - ly * sr);
+    if (pen <= 0) { W[i] = NaN; continue; }
+    n++;
+    // (closing speed: from the step before, or on the first touch from how the body moves)
+    const v = W[i] === W[i] ? (pen - W[i]) / dt : -(car.vyUp + lx * cp * car.pitchRate - ly * cr * car.rollRate);
+    if (!car.landOn) { car.landOn = true; car.landT = 0; car.tipped = 0; if (car.airTime > 0.12) car.landed = Math.max(car.landed, v); }
+    W[i] = pen;
+    const over = pen - STATIC - FLOOR, a = lx * cp, b = -ly * cr;
+    if (over > 0) {
+      // (down to its floor: that corner stops, the body lifted and turned so it goes no lower; stopped from the
+      // body's own fall, and a step in the ground under it, a kerb or a roof's ridge, met at a walking pace)
+      const k = 1 / (1 + a * a / kp + b * b / kr), vb = vg - (car.vyUp + a * car.pitchRate + b * car.rollRate);
+      if (vb > 0) { const j = vb * k; car.vyUp += j; car.pitchRate += j * a / kp; car.rollRate += j * b / kr; }
+      const e = Math.min(over, LAND_PUT * dt) * k;
+      car.hy += e; car.pitch += e * a / kp; car.roll += e * b / kr;
+    }
+    const p = Math.min(pen, STATIC + FLOOR);
+    let f = SPRING * p + DAMP * Math.max(-4, Math.min(4, v));
+    if (p > BUMP) f += 6 * SPRING * (p - BUMP);
+    if (f <= 0) continue;
+    f *= 0.25;
+    fy += f; tp += f * lx * cp; tr -= f * ly * cr;
+  }
+  const wheels = n;
+  // (the body's ends, its bumpers' lips a little above the wheels' bottoms, nose or tail down far enough to meet the
+  // ground before the wheels do: their lower corner stops there too, on the ground under that corner's wheel)
+  const lc = sr < 0 ? -car.halfWid : car.halfWid;
+  for (let e = 0; e < 2; e++) {
+    const le = e === 0 ? car.halfLen : -car.halfLen, g = e === 0 ? (lc < 0 ? hFL : hFR) : (lc < 0 ? hRL : hRR);
+    const over = g - (car.hy + LIP * cp + le * sp - lc * sr) - FLOOR;
+    if (over <= 0) continue;
+    const a = le * cp, b = -lc * cr, k = 1 / (1 + a * a / kp + b * b / kr);
+    const v = -(car.vyUp + a * car.pitchRate + b * car.rollRate);
+    if (v > 0) { const j = v * k; car.vyUp += j; car.pitchRate += j * a / kp; car.rollRate += j * b / kr; }
+    const o = Math.min(over, LAND_PUT * dt) * k;
+    car.hy += o; car.pitch += o * a / kp; car.roll += o * b / kr;
+    n++;
+  }
+  if (n === 0) {
+    // (off the ground again before it was down on all four: it flies on, turning no faster than it would have
+    // leaving the ground on its wheels)
+    if (car.landOn) { car.pitchRate = Math.max(-0.7, Math.min(0.7, car.pitchRate)); car.rollRate = Math.max(-0.5, Math.min(0.5, car.rollRate)); }
+    landOff(car);
+    return 0;
+  }
+  car.pitchRate += tp / kp * dt;
+  car.rollRate += tr / kr * dt;
+  car.landN = wheels;
+  return fy;
+}
+function landOff(car) { if (car.landOn) { car.landOn = false; car.landW.fill(NaN); } car.landN = 0; }
+// (landWheels not asked this step: the ground it last saw under the wheels is no measure of how fast it rises)
+function landStale(car) { const G = car.landG; if (G && G[0] === G[0]) G.fill(NaN); }
+
+// down on all four wheels' springs: the springs at its middle and the body following the ground take over from
+// here, as from a level landing (what lean is left is small by then; turned on by the wheels' floors as a rigid
+// block, the car would rock nose and tail after a hard landing)
+function landDone(car) {
+  const W = car.landW;
+  return W[0] > 0 && W[1] > 0 && W[2] > 0 && W[3] > 0;
+}
+
 // input: { up, down, left, right, handbrake } booleans or 0..1 values, steer optional (-1..1);
 // steerDirect: steer is a steering wheel's angle (full lock at +-1) instead of a share of the grip
 export function stepCar(car, input, world, dtFrame) {
@@ -989,11 +1079,31 @@ function substep(car, input, world, dt) {
   if (tip) {
     // (tipping over an edge: the body lies as the wheels on top and the edge hold it, the springs at rest)
     const y0 = car.hy;
+    landOff(car); landStale(car);
     car.hy += (groundY - car.hy) * Math.min(1, dt * 40);
     car.vyUp = Math.max(-12, Math.min(4, (car.hy - y0) / dt));
     lift = G;
     car.airborne = false; car.airTime = 0;
+  } else if (car.landOn || (comp <= 0 && car.airborne && car.airTime > LAND_AIR && (!car.tipped || dipOnly))) {
+    // (coming down leaning, nose, tail or a side first: the wheels nearest the ground meet it first, their springs
+    // hold that end up and turn the body down onto the others, landWheels; once it is down on all four the middle's
+    // springs take over, as on a level landing. Not tipping over an edge, tip.js, which lands as it does, nor upside
+    // down.)
+    lift = landWheels(car, L, hw, hFL, hFR, hRL, hRR, dt);
+    // (on the ground once its middle is down, or three wheels are: on ground twisted under it, the side of a car
+    // below, its middle can stay over the mean of the four)
+    if (car.landOn) car.landT = (car.landT || 0) + dt;
+    if (comp > 0 || car.landN >= 3) {
+      if (car.airborne) {
+        if (car.airTime > 0.12) car.landed = Math.max(car.landed, Math.min(vGround, 0) - car.vyUp);
+        car.airborne = false; car.airTime = 0;
+        if (Math.abs(car.roll) > Math.PI) car.roll = Math.atan2(Math.sin(car.roll), Math.cos(car.roll));
+      }
+      if (landDone(car)) landOff(car);
+    } else { car.airborne = true; car.airTime += dt; }
+    if (car.landOn && car.landT > LAND_MAX) landOff(car);
   } else if (comp > 0) {
+    landStale(car);
     // (a kerb or the lip of a deck is a step in the ground: the damper only sees so much of it)
     lift = SPRING * comp + DAMP * Math.max(-4, Math.min(4, vGround - car.vyUp));
     if (comp > BUMP) lift += 6 * SPRING * (comp - BUMP);
@@ -1006,11 +1116,14 @@ function substep(car, input, world, dt) {
     }
   } else {
     car.airborne = true; car.airTime += dt;
+    landStale(car);
   }
   if (!tip) {
     car.vyUp += (lift - G) * dt;
     car.hy += car.vyUp * dt;
-    if (car.hy < restY - FLOOR) { car.hy = restY - FLOOR; if (car.vyUp < 0) car.vyUp = 0; }
+    // (coming down leaning, landWheels has each wheel's floor instead: the middle's would stop the body without
+    // turning it)
+    if (car.hy < restY - FLOOR && !car.landOn) { car.hy = restY - FLOOR; if (car.vyUp < 0) car.vyUp = 0; }
   }
   // weight on the tyres: light over a crest, heavy in a dip, none in the air
   if (car.airborne) car.load = 0;
@@ -1921,8 +2034,9 @@ function substep(car, input, world, dt) {
   const tPitch = car.groundPitch + axBody * 0.0075 + bump * 0.012 * Math.sin(car.time * 31 + car.x) + (car.bite || 0) * 0.026 * shud + (car.stone ? car.stone.kP : 0);
   // (s.lean: how much of the usual body roll in a bend a car's springs let through)
   const tRoll = car.groundRoll - car.ay * 0.011 * (s.lean ?? 1) + bump * 0.014 * Math.sin(car.time * 27 + car.z * 1.3) + (car.stone ? car.stone.kR : 0);
-  if (car.airborne) {
+  if (car.airborne || car.landOn) {
     // nothing to turn the body in flight: it keeps the rotation it left the ground with
+    // (and coming down leaning, its wheels' springs turn it, landWheels)
     car.pitch += car.pitchRate * dt;
     car.roll += car.rollRate * dt;
     if (car.tipped) {

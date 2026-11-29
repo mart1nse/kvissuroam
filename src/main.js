@@ -614,6 +614,7 @@ let histTimer = 0;
 let wetAt = null;                // where and when the car went into the water: { x, z, t }
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
+const liftCam = { k: 0, a: 0, t: 0 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
 let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 // waiting on the drag strip's line: the raised view that looks round (see the camera in the frame loop); k its weight
@@ -2950,6 +2951,25 @@ function frame(ts) {
       dragWaitLook.set(mx + ax, gy - 1.2, mz + az);
       const k = smooth(W.k);
       camPos.lerp(dragWaitPos, k); camLook.lerp(dragWaitLook, k);
+    }
+    // On the TV tower's lift (Martin 29 Nov: "when going with the lift, bring the camera back and higher and turn around
+    // slowly showing the panorama views"): the view stands 16 m back and 8 m up and goes round the car at about a
+    // turn a minute, looking out past it; eased in over a second or so, back to the chase view as the car is let go.
+    const lOn = !!teletorn?.lift.carried() && !(ctl.look && !board?.open) && !WV;
+    // (from a little to one side of the tower, turning away from it, so the most of the ride looks out over the city)
+    if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; }
+    liftCam.k += ((lOn ? 1 : 0) - liftCam.k) * (1 - Math.exp(-(lOn ? 0.9 : 2) * Math.min(rawDt, 0.25)));
+    if (!lOn && liftCam.k < 0.002) liftCam.k = 0;
+    if (liftCam.k > 0) {
+      if (lOn) { liftCam.t += dt; liftCam.a += dt * 0.11 * Math.min(1, liftCam.t / 3); }
+      const a = liftCam.a, ax = Math.sin(a), az = -Math.cos(a);
+      liftPos.set(tg.x - ax * 16, tg.y + 8, tg.z - az * 16);
+      teletorn.lift.clear(liftPos);
+      liftPos.y = Math.max(liftPos.y, world.heightAt(liftPos.x, liftPos.z) + 2);
+      liftLook.set(tg.x + ax * 10, tg.y - 0.5, tg.z + az * 10);
+      const k = smooth(liftCam.k);
+      camPos.lerp(liftPos, k); camLook.lerp(liftLook, k);
+      wantFov += (64 - wantFov) * k;
     }
     // 5 / 6: round to the car's side from whichever of those it is (B held looks back as ever)
     if (camSnap0) sideCam.snap();

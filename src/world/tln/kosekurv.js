@@ -15,14 +15,15 @@ import { still } from '../../still.js';
 import { TALLINN } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { leafyPlants } from '../streetkit.js';
+import { KOSE_IN } from '../../race/piritaedge.js';
 
 const APEX = [304.7, 491.7];                                              // the corner, for when to build
 const TREES = [[296.5, 487.5, 11, 6]];                                     // [x, z, height, crown]
 const SHRUBS = [[300.0, 485.3, 3.2, 2.0], [298.4, 484.4, 3.4, 2.2], [302.0, 483.0, 3.2, 2.1], [305.0, 478.0, 2.8, 1.8], [293.6, 486.6, 2.8, 1.7]];   // [x, z, width, height]
 
 // the asphalt's inside edge, from Lükati tee (north) round to Kose tee (west), where it meets the lap's own edge
-const EDGE_PTS = [[309.6, 470], [309.0, 473], [308.2, 476], [307.3, 479], [306.3, 481.5], [305.0, 483.8], [303.6, 485.6],
-  [302.0, 487.0], [300.0, 488.2], [297.5, 489.0], [294.5, 489.5], [291, 489.9], [288, 490.2]];
+// (KOSE_IN in src/race/piritaedge.js: the lap's pink glow follows it too)
+const EDGE_PTS = KOSE_IN.edge;
 const APEX_AT = [303.4, 485.7];                // the apex: the edge's point furthest into the corner
 const GRAVEL_W = 1, GRAVEL_RUN = 10;           // m wide at the apex, m along the edge to none either way
 const LAP_SPAN = [364, 394];                   // lap points from Kose tee round to Lükati tee, past both ends of the edge

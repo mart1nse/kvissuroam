@@ -271,7 +271,10 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
   // a box standing on the ground
   const box = (x, z, w, height, d, hex, yaw = 0, y0 = 0) => p.box(w, height, d, hex, x, h(x, z) + y0 + height / 2, z, yaw);
 
-  function finish() {
+  // (finishSteps: the same in steps for the work queue, a ground kind or the merged parts at a time; one go was 54 ms
+  // of standstill for Kopli tee's lawns, verges, drives and pillars, 29 Nov 2026)
+  function finish() { for (const _ of finishSteps()) ; }      // eslint-disable-line no-unused-vars
+  function* finishSteps() {
     const flat = (G, mat) => {
       if (!G.pos.length) return;
       const g = new THREE.BufferGeometry();
@@ -289,16 +292,17 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       markGround(ground[kind].pos, LOOKS[kind], KINDS[kind].lift);      // for the tyre marks (groundlook.js)
       flat(ground[kind], new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }));
     };
-    if (ground.lawn.pos.length) decal('lawn', { map: lawnTex() });
-    if (ground.verge.pos.length) decal('verge', { map: lawnTex() });     // the same grass as lawn now (was tinted deeper green)
-    if (ground.paver.pos.length) decal('paver', { map: paverTex([208, 206, 218], 3) });
-    if (ground.red.pos.length) decal('red', { map: paverTex([226, 164, 152], 5) });
-    if (ground.dark.pos.length) decal('dark', { map: paverTex([150, 150, 166], 9) });
-    if (ground.turf.pos.length) decal('turf', { map: turfTex() });
+    if (ground.lawn.pos.length) { decal('lawn', { map: lawnTex() }); yield; }
+    if (ground.verge.pos.length) { decal('verge', { map: lawnTex() }); yield; }     // the same grass as lawn now (was tinted deeper green)
+    if (ground.paver.pos.length) { decal('paver', { map: paverTex([208, 206, 218], 3) }); yield; }
+    if (ground.red.pos.length) { decal('red', { map: paverTex([226, 164, 152], 5) }); yield; }
+    if (ground.dark.pos.length) { decal('dark', { map: paverTex([150, 150, 166], 9) }); yield; }
+    if (ground.turf.pos.length) { decal('turf', { map: turfTex() }); yield; }
     decal('concrete', { color: 0xd9d6de });
     decal('white', { color: 0xf6f3fa });
     decal('asphalt', { color: ASPHALT });
     decal('kerb', { color: 0xd6d3dc });
+    yield;
     if (mesh.pos.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(mesh.pos, 3));
@@ -307,11 +311,12 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: meshTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, color: fenceColour })));
     }
     leafy.finish();
+    yield;
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; group.add(m); }
   }
 
-  return { p, h, ribbon, fence, panel, slab, face, win, thuja, shrub, box, finish, leafy };
+  return { p, h, ribbon, fence, panel, slab, face, win, thuja, shrub, box, finish, finishSteps, leafy };
 }
 
 // Extra building colours for houses the colour survey did not reach: entries { base (cm), x, z, wall, roof }

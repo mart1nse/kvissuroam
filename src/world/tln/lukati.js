@@ -235,7 +235,9 @@ export function buildLukatiSpan(A, sub, world, d) {
 // The approach rails: galvanised W-beam on posts, from the end walls out along the road. pts: [x, z] along the rail's
 // face line in the way the lap runs, side: which side of the road it is on (+1 the lap's right). Their faces stop the cars:
 // boxes a metre deep behind the face (a thinner solid lets a car through, rummu-corner lessons).
-export function approachRail(A, world, pts, side, sub) {
+// give: how far (m) the rail may be pressed back by a hard hit (0: a solid rail). Such a rail stops the cars as a row
+// of ledges (world.addLedges) whose faces go back with each hit, and its beam is bent there to show it.
+export function approachRail(A, world, pts, side, sub, give = 0) {
   const p = A.p, h = (x, z) => world.topAt(x, z, 1), solids = [], rows = [];
   // the beam follows the ground smoothly (Martin, 29 Nov: "make barriers smooth regarding elevation change"): one
   // ribbon over the ground's heights along it, eased over 4 m either way, the posts down from it into the ground
@@ -251,42 +253,83 @@ export function approachRail(A, world, pts, side, sub) {
     p.box(0.1, 0.24, 0.16, C.galvDark, pts[i][0] + ox * 0.14, base[i] + (BEAM[0] + BEAM[1]) / 2, pts[i][1] + oz * 0.14, yaw);
     if (i) {
       const [ax, az] = pts[i - 1], [bx, bz] = pts[i], sl = Math.hypot(bx - ax, bz - az);
-      if (sl > 1e-3) solids.push({ x: (ax + bx) / 2 + ox * 0.5, z: (az + bz) / 2 + oz * 0.5, yaw: Math.atan2(-(bz - az), bx - ax), hx: sl / 2 + 0.05, hz: 0.5 });
+      if (sl > 1e-3) solids.push({ x: (ax + bx) / 2 + ox * 0.5, z: (az + bz) / 2 + oz * 0.5, yaw: Math.atan2(-(bz - az), bx - ax) + (side < 0 ? Math.PI : 0), hx: sl / 2 + 0.05, hz: 0.5, at: i - 1, top: base[i] + 3 });
     }
   }
-  sub.add(beamMesh(rows));
-  world.addSolids(solids);
+  if (!give) { sub.add(beamMesh(rows)); world.addSolids(solids); return; }
+  // (a rail that gives has a row more in the middle of each length, where it bends: the posts hold it, their spacers
+  // stay behind the beam)
+  const mid = (a, b) => a.map((v, k) => (v + b[k]) / 2);
+  const beam = beamMesh(rows.flatMap((r, i) => (i ? [mid(rows[i - 1], r), r] : [r])));
+  sub.add(beam);
+  // (Martin, 29 Nov: "give just a little bit of leeway ... it can deform up to 20 cm depending on how hard you hit it":
+  // a dent of GIVE_PER m for each m/s of closing speed over GIVE_V0, up to `give`, half as much in the lengths either side)
+  const segs = [];
+  for (const b of solids) segs[b.at] = b;
+  const bend = () => {
+    const off = [];
+    for (let i = 0; i < rows.length; i++) {
+      if (i) off.push(segs[i - 1] ? segs[i - 1].dent : 0);
+      off.push(Math.min(0.05, 0.3 * Math.max(segs[i - 1] ? segs[i - 1].dent : 0, segs[i] ? segs[i].dent : 0)));
+    }
+    beam.userData.bend(off);
+  };
+  for (const b of solids) {
+    b.give = (q, v) => {
+      const d = Math.min(give, Math.max(0, (v - GIVE_V0) * GIVE_PER));
+      if (d <= q.dent + 0.005) return 0;
+      const was = q.dent;
+      q.dent = d;
+      for (const n of [segs[q.at - 1], segs[q.at + 1]]) if (n) n.dent = Math.max(n.dent, d * 0.5);
+      bend();
+      return d - was;
+    };
+  }
+  world.addLedges(solids);
 }
+const GIVE_V0 = 1.5, GIVE_PER = 0.02;    // a hit at 41 km/h straight on presses the rail back the whole 20 cm
 
 // A W-beam along rows of [x, base y, z, out x, out z] (its face towards the road at the point, out from the road):
 // three bands on the face (the middle one set back and darker), its back and its top, one smooth ribbon.
 let beamMat = null;
 export function beamMesh(rows) {
-  const pos = [], nor = [], col = [];
+  const nor = [], col = [];
   const cA = new THREE.Color(C.galv), cB = new THREE.Color(C.galvDark);
-  const quad = (p0, p1, p2, p3, n0, n1, c) => {          // p0 p1 along the bottom, p2 p3 above them; normals at the two ends
-    for (const [q, n] of [[p0, n0], [p1, n1], [p2, n0], [p2, n0], [p1, n1], [p3, n1]]) { pos.push(...q); nor.push(...n); col.push(c.r, c.g, c.b); }
-  };
   const [y0, y1] = BEAM, ym = [y0, y0 + 0.1, y1 - 0.1, y1];
+  // the corners: [row (0 this one, 1 the next), out from the face (m), height]; six to a quad
+  const corners = [];
+  const quad = (p0, p1, p2, p3, n0, n1, c) => {          // p0 p1 along the bottom, p2 p3 above them; normals at the two ends
+    for (const [q, n] of [[p0, n0], [p1, n1], [p2, n0], [p2, n0], [p1, n1], [p3, n1]]) { corners.push(q); nor.push(...n); col.push(c.r, c.g, c.b); }
+  };
   for (let i = 0; i < rows.length - 1; i++) {
-    const a = rows[i], b = rows[i + 1];
-    const P = (r, out, y) => [r[0] + r[3] * out, r[1] + y, r[2] + r[4] * out];
+    const a = rows[i], b = rows[i + 1], A0 = (o, y) => [i, o, y], B0 = (o, y) => [i + 1, o, y];
     const na = [-a[3], 0, -a[4]], nb = [-b[3], 0, -b[4]];
     for (let k = 0; k < 3; k++) {
       const o = k === 1 ? 0.035 : 0;
-      quad(P(a, o, ym[k]), P(b, o, ym[k]), P(a, o, ym[k + 1]), P(b, o, ym[k + 1]), na, nb, k === 1 ? cB : cA);
+      quad(A0(o, ym[k]), B0(o, ym[k]), A0(o, ym[k + 1]), B0(o, ym[k + 1]), na, nb, k === 1 ? cB : cA);
     }
-    quad(P(b, 0.07, y0), P(a, 0.07, y0), P(b, 0.07, y1), P(a, 0.07, y1), [b[3], 0, b[4]], [a[3], 0, a[4]], cB);
-    quad(P(a, 0, y1), P(b, 0, y1), P(a, 0.07, y1), P(b, 0.07, y1), [0, 1, 0], [0, 1, 0], cA);
+    quad(B0(0.07, y0), A0(0.07, y0), B0(0.07, y1), A0(0.07, y1), [b[3], 0, b[4]], [a[3], 0, a[4]], cB);
+    quad(A0(0, y1), B0(0, y1), A0(0.07, y1), B0(0.07, y1), [0, 1, 0], [0, 1, 0], cA);
   }
+  const pos = new Float32Array(corners.length * 3);
+  // (off: how far each row is pressed back, m; a dent is deepest at the beam's middle height)
+  const fill = (off) => {
+    for (let k = 0; k < corners.length; k++) {
+      const [i, o, y] = corners[k], r = rows[i], d = off ? off[i] * (1 - 0.35 * Math.abs(y - (y0 + y1) / 2) / ((y1 - y0) / 2)) : 0;
+      pos[k * 3] = r[0] + r[3] * (o + d); pos[k * 3 + 1] = r[1] + y; pos[k * 3 + 2] = r[2] + r[4] * (o + d);
+    }
+  };
+  fill(null);
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeBoundingSphere();
   const m = new THREE.Mesh(geo, (beamMat ||= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   m.castShadow = true; m.receiveShadow = true;
   m.matrixAutoUpdate = false;
+  // pressed back where it was hit (a few hundred corners: a small upload)
+  m.userData.bend = (off) => { fill(off); geo.attributes.position.needsUpdate = true; };
   return m;
 }
 

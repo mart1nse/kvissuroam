@@ -677,7 +677,8 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
         const K = span.s0 - KINK;
         approachRail(A, world, run(SS[502], K + 0.6, (s) => side * (F + 0.25 * Math.max(0, Math.min(1, (s - K + 6) / 6.6))) + span.o0, 0), side, sub);
         approachRail(A, world, run(K, span.s0, (s) => side * (F - 0.2 * Math.max(0, 1 - (s - K) / 8)) + span.o0, -1), side, sub);
-      } else approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side, sub);
+      // (the inner right one gives up to 20 cm in a hard hit, and shows the dent: Martin, 29 Nov)
+      } else approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side, sub, 0.2);
       const out = side > 0 ? F : 5.6;
       approachRail(A, world, run(span.s1, SS[582], (s) => side * (F + (out - F) * Math.min(1, (s - span.s1) / 12)) + span.o1, 1), side, sub);
     }

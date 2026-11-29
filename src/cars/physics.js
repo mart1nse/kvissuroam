@@ -620,7 +620,7 @@ function engineForce(car, throttle, dt) {
 
 const tmpG = [0, 0];
 const tmpA = [0, 0];
-const tmpR = [0, 0, 0];
+const tmpR = [0, 0, 0, 0];
 const tmpT = [], tmpTT = [], tmpBB = [];
 // A car up in the air or on a roof (Martin, 26 Nov 2026: roofs to land on and drive over): from ROOF_HIGH over the
 // ground what the distance field, a box or a tree has in its way stops it only where that stands more than
@@ -2002,9 +2002,14 @@ function substep(car, input, world, dt) {
   // ---- walls that only stop a car below their top (the Vanemuine terrace's retaining wall): felt at the nose,
   // the middle and the tail
   if (world.ledgePush) {
-    let depth = 0, lnx = 0, lnz = 0;
+    let depth = 0, lnx = 0, lnz = 0, lk = -1;
     for (const k of [0.6, 0, -0.6]) {
-      if (world.ledgePush(car.x + fx * hl * k, car.z + fz * hl * k, topY, hwid + 0.25, tmpR) && tmpR[2] > depth) { depth = tmpR[2]; lnx = tmpR[0]; lnz = tmpR[1]; }
+      if (world.ledgePush(car.x + fx * hl * k, car.z + fz * hl * k, topY, hwid + 0.25, tmpR) && tmpR[2] > depth) { depth = tmpR[2]; lnx = tmpR[0]; lnz = tmpR[1]; lk = tmpR[3]; }
+    }
+    // (a barrier that gives, lukati.js: pressed back by the hit, the harder the further, so the car is put back less)
+    if (depth > 0 && world.ledgeGive) {
+      const vn = wvx * lnx + wvz * lnz;
+      if (vn < 0) depth = Math.max(0, depth - world.ledgeGive(lk, -vn));
     }
     // (falling past the wall it went over, its tail still against it: eased clear, not put clear at once)
     if (car.tipped && depth > TIP_WALL * dt) depth = TIP_WALL * dt;

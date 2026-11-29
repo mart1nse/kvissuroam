@@ -515,9 +515,10 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
     elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> IS IN THE OTHER LANE` : 'THE OTHER LANE IS FREE · ANYONE WHO PULLS IN THERE RACES YOU';
   }
   // the DRAG STRIP button, H, DRIVE with ÜLENURME picked, BACK TO THE LINE away from the line: onto the line of a free lane
-  function goLine(car = st.car) {
+  // sure: the caller has seen to the rest of free() itself (out of a race, off a stage run, not watching: main.js goDrag)
+  function goLine(car = st.car, sure = false) {
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
-    if (!canDrive || !st.car || !free()) return false;
+    if (!canDrive || !st.car || !(sure || free())) return false;
     const ours = (l) => !st.lanes[l] || st.lanes[l].id === mp?.id;
     const lane = st.phase !== 'off' && ours(st.lane) ? st.lane : ours(0) ? 0 : ours(1) ? 1 : -1;
     if (lane < 0) { toast('BOTH LANES ARE TAKEN', 2000); return true; }
@@ -539,7 +540,9 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   function cancel(why) {
     if (st.phase === 'off') return;
     const was = st.phase;
-    if (was === 'run' || (was === 'tree' && st.duel)) { finishRun(true); return; }
+    // (a run left by a jump elsewhere, the garage or another car: its slip is folded into its tab, not opened over
+    // wherever the car was put, the Majoraadi line's lights say, 29 Nov 2026)
+    if (was === 'run' || (was === 'tree' && st.duel)) { finishRun(true); foldSlip(); return; }
     st.pin = null;
     if (was !== 'done') { unstick(); mp?.dragSend({ t: 'drag', op: 'out' }); }
     st.phase = 'off';

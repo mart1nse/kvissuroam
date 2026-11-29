@@ -263,13 +263,17 @@ const THIN = { [PARK]: 1, [PARKBIN]: 1 };
 const KNOCK_KEY = 'streetlap.knocked';
 const G = 9.81;
 
-function loadKnocked() {
-  try { return JSON.parse(sessionStorage.getItem(KNOCK_KEY)) || {}; } catch { return {}; }
+// (each city's own: a prop's id is its map square and its number there, and both cities have a square 3_5. What was
+// knocked over in Tartu made the same-numbered things of Tallinn lie at Tartu's places after a change of city in
+// the same tab, 29 Nov 2026)
+function loadKnocked(key) {
+  try { return JSON.parse(sessionStorage.getItem(key)) || {}; } catch { return {}; }
 }
 
 export function createProps(world, opts = {}) {
   let data = null, cleared = new Set();
-  const knocked = loadKnocked();              // id -> rest pose [x, y, z, qx, qy, qz, qw] (or 1 while flying)
+  const knockKey = opts.city ? `${KNOCK_KEY}.${opts.city}` : KNOCK_KEY;
+  const knocked = loadKnocked(knockKey);              // id -> rest pose [x, y, z, qx, qy, qz, qw] (or 1 while flying)
   const live = new Map();                     // sector key -> { entries, meshes, group }
   const moving = new Set();                   // loose bodies still in motion
   let saveTimer = 0;
@@ -736,7 +740,7 @@ export function createProps(world, opts = {}) {
     const sub = dt > 1 / 60 ? 2 : 1;
     for (const b of [...moving]) for (let k = 0; k < sub; k++) if (!b.asleep) step(b, dt / sub);
     if (saveTimer > 0 && (saveTimer -= dt) <= 0) {
-      try { sessionStorage.setItem(KNOCK_KEY, JSON.stringify(knocked)); } catch { /* private mode */ }
+      try { sessionStorage.setItem(knockKey, JSON.stringify(knocked)); } catch { /* private mode */ }
     }
   }
 

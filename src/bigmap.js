@@ -132,11 +132,36 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     ctx.fillStyle = '#2a0f5c'; ctx.fill();
     ctx.strokeStyle = '#2ff3ff'; ctx.lineWidth = 2.5 / k; ctx.stroke();
 
+    // water over it: the sea (the `river` water, in Tallinn the whole sea of the map's rectangle, tools/bake/sea.py)
+    // as one solid shape, so the coast reads as the edge of the map's land and the map's edge out at sea is under it
+    // (Martin 29 Nov: "the borders of detail is not needed to the sea"), its islands left open, and only so far out
+    // from the map (its `halo`: rings that fade, so it does not end at the rectangle's straight sides); lakes and
+    // streams see-through as before
+    const ring = (r) => r.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
+    // (lakes and streams in one shape: a lake cut into pieces, Ülemiste, showed its seams as a grid)
+    ctx.beginPath();
+    for (const w of world.vectors.water) if (!w.river) for (const p of w.polys) { ring(p.outer); ctx.closePath(); }
     ctx.fillStyle = 'rgba(47,160,255,.85)';
-    for (const w of world.vectors.water) for (const p of w.polys) {
-      ctx.beginPath();
-      p.outer.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
-      ctx.closePath(); ctx.fill();
+    ctx.fill();
+    for (const w of world.vectors.water) {
+      if (!w.river) continue;
+      const sea = () => {
+        ctx.beginPath();
+        for (const p of w.polys) { ring(p.outer); ctx.closePath(); for (const h of p.holes || []) { ring(h); ctx.closePath(); } }
+      };
+      ctx.fillStyle = '#2d8ae6';
+      if (!w.halo) { sea(); ctx.fill('evenodd'); continue; }
+      // (outermost first; each ring adds its own share over what the rings outside it left)
+      let had = 0;
+      for (const { a, ring: h } of w.halo) {
+        ctx.save();
+        ctx.beginPath(); ring(h); ctx.closePath(); ctx.clip();
+        sea();
+        ctx.globalAlpha = (a - had) / (1 - had);
+        ctx.fill('evenodd');
+        ctx.restore();
+        had = a;
+      }
     }
 
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';

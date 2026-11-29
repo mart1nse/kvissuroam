@@ -374,7 +374,7 @@ export function createAudio() {
       if (synth) synth.port.postMessage({ state: { on: 0 } });
       // (a car with motors of its own sound has those instead of the plain whine)
       if (motorWant && !motor && noiseSrc) { motor = createMotor(ctx, bus, noiseSrc, car.spec, motorWant); if (!motor) motorWant = null; }
-      if (motor) motor.step(t, vw, car.throttle, motorRegen(car, v), dead);
+      if (motor) motor.step(t, vw, car.throttle, motorRegen(car, v), dead, v);
       const g = dead || motor ? 0 : plainWhine(vw, car.throttle), f = fifthOn ? fifthShare(vw) : 0;
       whine.frequency.setTargetAtTime(plainWhineHz(vw), t, 0.05);
       whineGain.gain.setTargetAtTime(g * Math.sqrt(1 - f * f), t, 0.08);
@@ -544,7 +544,7 @@ export function createAudio() {
     const speed = Math.hypot(r.vx, r.vy), vw = speed + r.slipV, b = r.boost;
     if (v.ev) {
       if (v.motorWant && !v.motor) { v.motor = createMotor(ctx, v.mix, noiseSrc, s, v.motorWant); if (!v.motor) v.motorWant = null; }
-      if (v.motor) v.motor.step(t, vw, r.throttle, motorRegen(r, speed), false);
+      if (v.motor) v.motor.step(t, vw, r.throttle, motorRegen(r, speed), false, speed);
       const g = v.motor ? 0 : plainWhine(vw, r.throttle), f = v.fifthOn ? fifthShare(vw) : 0;
       v.whine.frequency.setTargetAtTime(plainWhineHz(vw), t, 0.05);
       v.whineGain.gain.setTargetAtTime(g * Math.sqrt(1 - f * f), t, 0.08);

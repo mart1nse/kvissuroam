@@ -144,9 +144,30 @@ export function fifthShare(vw) {
 
 const BUILD = { gear };
 
+// Spinning wheels are heard winding up, not there at once (Martin 29 Nov, of the Rocket's donuts and wheelspin on grass:
+// "it redlines the electric engine instantly, is there way to make the redlining slower? mainly conserned about the
+// audio part"). Its thousand kW spin the tyres to 200 km/h in a fifth of a second; the sound takes the wheels' speed
+// over the road's at most SPIN_RISE m/s faster each second, rounding off over the last of it (SPIN_ROUND s), so a
+// donut from rest winds up to the note's top (200 km/h) in about two seconds. Gripping again it falls back within
+// SPIN_FALL s, as the tyres bite. How the car drives is not touched.
+const SPIN_RISE = 30, SPIN_ROUND = 0.35, SPIN_FALL = 0.12;
+export function heardSpin() {
+  let heard = 0, last = -1;
+  // (t: the sound's clock, s; road: the car's speed over the ground, m/s; vw: the wheels' own)
+  return (t, road, vw) => {
+    const dt = last < 0 ? 0 : Math.min(0.1, Math.max(0, t - last)); last = t;
+    const slip = vw - road;
+    if (slip <= 0 || road === undefined) { heard = Math.max(0, slip || 0); return vw; }
+    if (slip > heard) heard += Math.min(SPIN_RISE * dt, (slip - heard) * (1 - Math.exp(-dt / SPIN_ROUND)));
+    else heard += (slip - heard) * (1 - Math.exp(-dt / SPIN_FALL));
+    return road + heard;
+  };
+}
+
 // The motors of one car: `noise` is a running noise source, `out` where the sound goes. step() each frame with
 // the wheels' speed (m/s, spin and all), the pedal (0..1), how hard the motors hold the car back with the pedal
-// let go (0..1), and whether the car is out of it (parked, in the river). null where the browser cannot.
+// let go (0..1), whether the car is out of it (parked, in the river), and the car's speed over the ground (m/s: the
+// wheels' spin past it is heard winding up, heardSpin above). null where the browser cannot.
 export function createMotor(ctx, out, noise, spec, kind) {
   if (!BUILD[kind] || typeof ctx.createConstantSource !== 'function') return null;
   const perMs = spec.gears[0] / (TAU * spec.wheelRadius);   // shaft turns a second for each m/s of the wheels
@@ -157,10 +178,11 @@ export function createMotor(ctx, out, noise, spec, kind) {
   const level = k.gain(0);
   v.out.connect(lp).connect(level).connect(out);
   let load = 0, was = -1;
+  const spin = heardSpin();
   return {
     kind,
-    step(t, vw, throttle, regen, dead) {
-      const w = Math.abs(vw), over = w - v.knee;
+    step(t, vw, throttle, regen, dead, road) {
+      const w = Math.abs(spin(t, road, vw)), over = w - v.knee;
       // (past the knee the note nears a top and then only creeps on: at 300 km/h it is where 226 would be, at 370 where 233)
       const hz = (over > 0 ? v.knee + v.ease * (1 - v.creep) * (1 - Math.exp(-over / v.ease)) + v.creep * over : w) * perMs;
       to(k.shaft.offset, hz, t, 0.04);

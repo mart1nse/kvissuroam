@@ -109,6 +109,139 @@ def surface(x, z):
 
 # ---- road graph
 R = vec['roads']
+# Tallinn's suburbs ring keeps its roads in its map squares (sv/{sx}_{sz}.json, a road in every square it crosses):
+# they are read in with the others, once each, and written back to their squares (_sv: the files it was in)
+SV = f'{DATA}/sv'
+SV_FILES = {}
+if os.path.isdir(SV):
+    _ids = {}
+    for f in sorted(os.listdir(SV)):
+        SV_FILES[f] = json.load(open(f'{SV}/{f}'))
+        for j, r in enumerate(SV_FILES[f].get('roads', [])):
+            k = r.get('id', json.dumps(r['pts']))
+            if k in _ids:
+                _ids[k]['_sv'].append(f)
+                _ids[k]['_pos'][f] = j
+                continue
+            _ids[k] = dict(r, _sv=[f], _pos={f: j})
+            R.append(_ids[k])
+
+
+def key_of(r):
+    """A street as Tallinn's measured lines know it (src/world/tln/centre.js keyOf): by both its ends."""
+    a, b = r['pts'][0], r['pts'][-1]
+    return '%.1f,%.1f,%.1f,%.1f' % (a[0], a[1], b[0], b[1])
+
+
+for r in R:
+    if len(r['pts']) > 1:
+        r['_k'] = key_of(r)
+
+OSM = next((a[6:] for a in sys.argv if a.startswith('--osm=')), None)
+FOOT = ('footway', 'cycleway', 'path', 'pedestrian', 'bridleway')
+osm_lines = []            # all of OpenStreetMap's bridges: (line, kind)
+osm_extra = []            # OpenStreetMap's bridges with no road of the map on them: railways, and footbridges over a road
+
+
+def mark_osm():
+    """Bridges the map data does not mark (Tallinn, 29 Nov 2026: the national road data has no bridge level on many
+    of the city's and the ring road's viaducts, so Peterburi tee at Ülemiste, the Pärnu mnt viaduct, the ring road's
+    bridges at Jüri and Kurna lay on the ground). OpenStreetMap's bridge=* ways (tools/bake/osm_bridges.py) mark the
+    stretch of a road that runs along one as on a bridge (el: 2), for the laser scan to find; once the decks are made,
+    the marks are taken off again and mark_roads() marks what the decks carry. A railway bridge, and a footbridge
+    over a road or a railway that the map has no path for, gets a deck of its own (osm_extra)."""
+    global R
+    o = json.load(open(OSM))
+    lines = []
+    for w in o:
+        if not (w.get('br') and w['br'] != 'no'):
+            continue
+        if w.get('hw') in ('steps', 'corridor', 'construction', 'proposed', 'platform', 'elevator'):
+            continue
+        ln = LineString(w['pts'])
+        if ln.length < 6:
+            continue
+        lines.append((ln, 'rail' if w.get('rw') else ('foot' if w.get('hw') in FOOT else 'road'), w))
+    rl = [LineString(r['pts']) if len(r['pts']) > 1 else None for r in R]
+    tr = STRtree([g for g in rl if g is not None])
+    idx = [i for i, g in enumerate(rl) if g is not None]
+    cuts = {}
+    used = set()
+    from shapely.ops import substring
+    for j, (ln, kind, w) in enumerate(lines):
+        if kind == 'rail':
+            continue
+        zone = ln.buffer(6.0, cap_style=2)
+        for q in tr.query(zone):
+            i = idx[q]
+            r = R[i]
+            if r.get('e'):
+                continue
+            foot = r['type'] in ('Kergliiklustee', 'Rada')
+            if foot != (kind == 'foot'):
+                continue
+            g = rl[i]
+            inside = g.intersection(zone)
+            for part in (inside.geoms if hasattr(inside, 'geoms') else [inside]):
+                if part.geom_type != 'LineString' or part.length < 4:
+                    continue
+                mid = part.interpolate(0.5, normalized=True)
+                a, b = part.interpolate(max(part.length / 2 - 2, 0)), part.interpolate(min(part.length / 2 + 2, part.length))
+                v = np.array([b.x - a.x, b.y - a.y]); v /= np.linalg.norm(v) + 1e-9
+                t = ln.project(mid)
+                c, d = ln.interpolate(max(t - 2, 0)), ln.interpolate(min(t + 2, ln.length))
+                u = np.array([d.x - c.x, d.y - c.y]); u /= np.linalg.norm(u) + 1e-9
+                if abs(u @ v) < 0.92:
+                    continue
+                s0, s1 = sorted((g.project(Point(part.coords[0])), g.project(Point(part.coords[-1]))))
+                cuts.setdefault(i, []).append((s0, s1))
+                used.add(j)
+    new = []
+    n = 0
+    for i, r in enumerate(R):
+        if i not in cuts:
+            new.append(r)
+            continue
+        g = rl[i]
+        iv = sorted(cuts[i])
+        merged = [list(iv[0])]
+        for a, b in iv[1:]:
+            if a <= merged[-1][1] + 1.0:
+                merged[-1][1] = max(merged[-1][1], b)
+            else:
+                merged.append([a, b])
+        bounds = sorted({0.0, g.length} | {v for m in merged for v in m})
+        for a, b in zip(bounds[:-1], bounds[1:]):
+            if b - a < 0.3:
+                continue
+            piece = substring(g, a, b)
+            rr = dict(r, pts=[[round(x, 1), round(z, 1)] for x, z in piece.coords])
+            if any(m[0] - 0.01 <= (a + b) / 2 <= m[1] + 0.01 for m in merged):
+                rr['e'] = 1
+                rr['el'] = 2
+                n += 1
+            new.append(rr)
+    vec['roads'] = R = new
+    osm_lines.extend((ln, kind) for ln, kind, _ in lines)
+    # railways, and footbridges the map has no path on that cross a road or a railway
+    motor = STRtree([LineString(r['pts']) for r in R if len(r['pts']) > 1 and r['type'] not in ('Kergliiklustee', 'Rada')])
+    rails = [ln for ln, k, _ in lines if k == 'rail']
+    for j, (ln, kind, w) in enumerate(lines):
+        if j in used or kind == 'road':
+            continue
+        if kind == 'foot' and not (len(motor.query(ln, predicate='intersects')) or any(ln.intersects(x) for x in rails)):
+            continue
+        osm_extra.append((ln, kind, w))
+    print('OpenStreetMap bridges: %d road pieces marked, %d bridges of their own (railways and footbridges)' % (n, len(osm_extra)))
+
+
+# start from the map as it was before an earlier run of this tool
+for r in R:
+    if r.pop('el', None):
+        r.pop('e', None)
+if OSM:
+    mark_osm()
+
 nodes = {}
 for i, r in enumerate(R):
     p = r['pts']
@@ -270,6 +403,8 @@ def build(ch):
                 kind[i] = 2 if diff[i] > 0.45 else 3
                 i += step; k += 1
     kind[kind == 3] = 2
+    if ch.get('noramp'):                                       # a railway's embankment is in the terrain already
+        kind[kind == 2] = 0
     used = made_union()
     out = []
     for whole in runs(kind > 0):
@@ -547,7 +682,10 @@ def repair_under(decks):
         P2 = np.array([q[:2] for q in d['pts']])
         cum = np.r_[0, np.cumsum(np.hypot(*np.diff(P2, axis=0).T))]
         st = cum[cKDTree(P2).query(np.c_[NX[sel], NZ[sel]])[1]]
-        inner = (st > 14) & (st < cum[-1] - 14)
+        # (over dry land a road can pass under the very end of a short bridge, Tartu mnt under the railway at Ülemiste:
+        # the banks are in the scan's ground there anyway)
+        e = 14 if d.get('w') else 3
+        inner = (st > e) & (st < cum[-1] - e)
         px, pz = NX[sel][inner], NZ[sel][inner]
         if len(px) == 0:
             continue
@@ -811,6 +949,256 @@ def write_heights(changed):
     return sorted(per)
 
 
+def open_ramps(decks):
+    """A walled ramp is a solid block down to the ground. Where a road runs under one (the scan's bridge ended a few
+    metres short of where the road below passes, the ring road under 6.Väo ühendustee at Väo, Tallinn, 29 Nov 2026),
+    a car on that road drove into its wall: such a ramp is an open deck instead."""
+    for d in decks:
+        if not d.get('wall'):
+            continue
+        poly, hc = d['_poly'], deck_height(d)
+        for j in road_tree.query(poly):
+            r = R[j]
+            if r.get('e') == 1 or r['type'] in ('Rada', 'Kergliiklustee'):
+                continue
+            x = road_lines[j].intersection(poly)
+            if x.is_empty or x.length < 1:
+                continue
+            m = x.interpolate(0.5, normalized=True)
+            if float(hc(m.x, m.y)) - float(terrain(m.x, m.y)[0]) > 2.5:
+                d.pop('wall')
+                print('walled ramp opened, a road passes under it: %-26s at (%.0f, %.0f)' % (d.get('n', '')[:26], m.x, m.y))
+                break
+
+
+def phantom(d):
+    """An old dry-land span (terrain.py, from a dip in the terrain model) where the laser scan finds no bridge
+    but sees the road's own surface along most of it (Tallinn, 29 Nov 2026: a 430 m span along Peterburi tee at Väo
+    ended in a 2.5 m step)."""
+    P = np.array([q[:2] for q in d['pts']])
+    if len(P) < 2:
+        return False
+    ln = LineString(P)
+    Q = np.array([ln.interpolate(t).coords[0] for t in np.arange(0, ln.length, 2.0)] or [P[0]])
+    b = lidar('b', Q[:, 0], Q[:, 1])
+    g = ground_at(Q[:, 0], Q[:, 1])
+    return np.isfinite(g).mean() >= 0.6 and np.isfinite(b).mean() < 0.1
+
+
+def mark_underpasses(decks):
+    """A bridge that the laser scan has as ground (a box under an embankment: Tartu mnt over Järveküla-Jüri tee at
+    Jüri, Tallinn, 29 Nov 2026) got no deck, and the road under it climbed up over the embankment and down again.
+    Where OpenStreetMap has a bridge that no deck carries, a road that crosses under it is marked as in a tunnel
+    there (e: -1, el: 3) for repair_trenches() to dig and lay_lids() to cover; where the ground does not stand
+    above the road beside it (a bridge over a ditch), repair_trenches() leaves it be. Returns the pieces marked."""
+    global R, road_lines, road_tree, nodes
+    if not osm_lines:
+        return 0
+    area = unary_union([d['_poly'].buffer(2.0) for d in decks] + [ribbon_poly(d).buffer(2.0) for d in vec['decks'] if d['k'] == 1])
+    from shapely.ops import substring
+    import shapely
+    free = []
+    for ln, k in osm_lines:                                     # no deck on any of it
+        Q = np.array([ln.interpolate(t).coords[0] for t in np.linspace(0, ln.length, max(3, int(ln.length / 3)))])
+        if not shapely.contains_xy(area.buffer(3.0), Q[:, 0], Q[:, 1]).any():
+            free.append((ln, k))
+    rl = [LineString(r['pts']) if len(r['pts']) > 1 else None for r in vec['roads']]
+    ok = [i for i, g in enumerate(rl) if g is not None]
+    tr = STRtree([rl[i] for i in ok])
+    cuts = {}
+    for ln, kind in free:
+        if ln.length < 6:
+            continue
+        for q in tr.query(ln):
+            i = ok[q]
+            r = vec['roads'][i]
+            if r.get('e') or r['type'] == 'Rada':
+                continue
+            x = rl[i].intersection(ln)
+            if x.is_empty or x.geom_type != 'Point':
+                continue
+            s = rl[i].project(x)
+            a, b = rl[i].interpolate(max(s - 2, 0)), rl[i].interpolate(min(s + 2, rl[i].length))
+            t = ln.project(x)
+            c, d = ln.interpolate(max(t - 2, 0)), ln.interpolate(min(t + 2, ln.length))
+            v1 = np.array([b.x - a.x, b.y - a.y]); v2 = np.array([d.x - c.x, d.y - c.y])
+            if abs(v1 @ v2) / (np.linalg.norm(v1) * np.linalg.norm(v2) + 1e-9) > 0.82:
+                continue
+            gx, gz = np.meshgrid(np.arange(-6, 7, 2.0), np.arange(-6, 7, 2.0))
+            if np.isfinite(lidar('b', x.x + gx, x.y + gz)).sum() >= 4 and np.isfinite(ground_at([x.x], [x.y]))[0] \
+                    and lidar('b', x.x + gx, x.y + gz)[np.isfinite(lidar('b', x.x + gx, x.y + gz))].mean() > ground_at([x.x], [x.y])[0] + 2.5:
+                continue                                        # an open bridge the scan sees, over a road on the ground
+            half = 11.0 if kind != 'foot' else 3.0                  # the road over it, and its verges
+            cuts.setdefault(i, []).append((max(s - half, 0), min(s + half, rl[i].length)))
+    new, n = [], 0
+    for i, r in enumerate(vec['roads']):
+        if i not in cuts:
+            new.append(r)
+            continue
+        g = rl[i]
+        iv = sorted(cuts[i])
+        bounds = sorted({0.0, g.length} | {v for m in iv for v in m})
+        for a, b in zip(bounds[:-1], bounds[1:]):
+            if b - a < 0.3:
+                continue
+            piece = substring(g, a, b)
+            rr = dict(r, pts=[[round(x, 1), round(z, 1)] for x, z in piece.coords])
+            if any(m[0] - 0.01 <= (a + b) / 2 <= m[1] + 0.01 for m in iv):
+                rr['e'] = -1
+                rr['el'] = 3
+                n += 1
+            new.append(rr)
+    vec['roads'] = R = new
+    road_lines = [LineString(r['pts']) for r in R]
+    road_tree = STRtree(road_lines)
+    nodes = {}
+    for i, r in enumerate(R):
+        p = r['pts']
+        for end, a in ((0, p[0]), (1, p[-1])):
+            nodes.setdefault((round(a[0] * 2) / 2, round(a[1] * 2) / 2), []).append((i, end))
+    return n
+
+
+def repair_trenches(changed):
+    """A road in a cutting or a tunnel (e: -1) was cut by terrain.py to a floor from the terrain model, which
+    has the tunnel filled in: a flat floor that ended in a step where the real road climbs out of its cutting
+    (2 m at Ülemiste, Tallinn, 29 Nov 2026), humps where the cut stopped short. The floor is laid to the road
+    the laser scan saw in the open parts, and in a straight line from portal to portal where it is covered (the
+    scan sees the roof there), with the road on 15 m past both ends. Only the carriageway and a metre each side."""
+    import shapely
+    tun = [(i, r) for i, r in enumerate(R) if r.get('e') == -1 and len(r['pts']) > 1 and r['type'] not in ('Rada',)]
+    if not tun:
+        return 0
+    merged = linemerge([road_lines[i] for i, _ in tun])
+    n = 0
+    for ch in (merged.geoms if hasattr(merged, 'geoms') else [merged]):
+        if ch.length < 8:
+            continue
+        w = max((r['w'] for i, r in tun if road_lines[i].distance(ch) < 0.01), default=4.6)
+        c = [np.array(q[:2], float) for q in ch.coords]
+        pre, post = walk(c[0], c[1], 15)[::-1], walk(c[-1], c[-2], 15)
+        ln = LineString(pre + c + post)
+        P = np.array([ln.interpolate(t).coords[0] for t in np.arange(0, ln.length, 1.0)])
+        if len(P) < 8:
+            continue
+        s0 = LineString(pre + [c[0]]).length if pre else 0.0
+        f = ground_at(P[:, 0], P[:, 1])
+        if np.isfinite(f).mean() < 0.4:
+            continue
+        fin = np.isfinite(f)
+        f = np.interp(np.arange(len(P)), np.nonzero(fin)[0], f[fin])
+        # covered: the scan's ground stands well above the line under it (a roof, an embankment over a tunnel)
+        o = ndimage.grey_opening(f, size=min(len(P), 151), mode='nearest')
+        roof = ndimage.binary_dilation(f - o > 1.5, iterations=3)
+        good = ~roof
+        if good.sum() < 4:
+            continue
+        fl = np.interp(np.arange(len(P)), np.nonzero(good)[0], f[good])
+        fl = ndimage.uniform_filter1d(ndimage.median_filter(fl, 5, mode='nearest'), 5, mode='nearest')
+        t = terrain(P[:, 0], P[:, 1])
+        dev = np.abs(fl - t)
+        if np.nanmax(dev) < 0.3:
+            continue
+        # weight: whole along the cutting, fading out over the 15 m of road past its ends
+        st = np.arange(len(P), dtype=float)
+        a, b = s0, s0 + ch.length
+        wgt = np.clip(1 - np.maximum(a - st, st - b) / 15.0, 0, 1)
+        cor = ln.buffer(w / 2 + 1.0, cap_style=2)
+        x0, z0, x1, z1 = cor.bounds
+        nx0, nz0 = np.ceil((x0 - G0) / 2) * 2 + G0, np.ceil((z0 - G0) / 2) * 2 + G0
+        NX, NZ = np.meshgrid(np.arange(nx0, x1, 2.0), np.arange(nz0, z1, 2.0))
+        NX, NZ = NX.ravel(), NZ.ravel()
+        sel = shapely.contains_xy(cor, NX, NZ)
+        NX, NZ = NX[sel], NZ[sel]
+        if not len(NX):
+            continue
+        _, j = cKDTree(P).query(np.c_[NX, NZ])
+        old = terrain(NX, NZ)
+        for x, z, k, o_ in zip(NX, NZ, j, old):
+            if not np.isfinite(o_) or wgt[k] <= 0:
+                continue
+            v = o_ + (fl[k] - o_) * wgt[k]
+            if abs(v - o_) < 0.1:
+                continue
+            changed[(float(x), float(z))] = float(v)
+            set_node(float(x), float(z), float(v))
+            n += 1
+        print('trench laid to the scan: %-30s (%6.0f, %6.0f) %4.0f m, up to %.1f m' % (
+            max((r['name'] for i, r in tun if road_lines[i].distance(ch) < 0.01), key=len)[:30], P[len(P) // 2, 0], P[len(P) // 2, 1], ch.length, np.nanmax(dev * wgt)))
+    return n
+
+
+def repair_lower(decks, changed):
+    """A road under a new open deck: the ground there came from the terrain model, which has the bridge taken out
+    and the gap filled from what is round it, embankments too (a 3 m hump in Tartu mnt under the railway at
+    Ülemiste, Tallinn, 29 Nov 2026), and repair_under() fills it from the scan's ground on every side, embankments
+    too. Here the road itself is laid to the road the scan saw before and after the deck (ground or unclassified
+    class only, never the deck), in a straight line under it, 40 m each way, the carriageway and a metre each side."""
+    import shapely
+    polys = [(d['_poly'], deck_height(d)) for d in decks if not d.get('wall')]
+    if not polys:
+        return 0
+    dt = STRtree([p for p, _ in polys])
+    n = 0
+    for i, r in enumerate(R):
+        if r.get('e') == 1 or r['type'] == 'Rada' or len(r['pts']) < 2:
+            continue
+        g = road_lines[i]
+        for j in dt.query(g):
+            poly, hc = polys[j]
+            x = g.intersection(poly)
+            if x.is_empty or x.length < 2:
+                continue
+            s = g.project(x.interpolate(0.5, normalized=True))
+            a, b = max(s - 40, 0), min(s + 40, g.length)
+            P = np.array([g.interpolate(t).coords[0] for t in np.arange(a, b, 1.0)])
+            if len(P) < 10:
+                continue
+            under = shapely.contains_xy(poly.buffer(0.5), P[:, 0], P[:, 1])
+            gv = np.stack([lidar(nm, P[:, 0] + dx, P[:, 1] + dz) for nm in ('g', 'u') for dx in (-1, 0, 1) for dz in (-1, 0, 1)])
+            with np.errstate(all='ignore'):
+                f = np.where(np.isfinite(gv).sum(0) >= 2, np.nanmedian(gv, 0), np.nan)
+            hd = hc(P[:, 0], P[:, 1])
+            f[under & (f > hd - 2.5)] = np.nan                   # (the deck's own points, or a lorry under it)
+            fin = np.isfinite(f) & ~under
+            if fin.sum() < 6 or not fin[:np.argmax(under)].any() or not fin[len(P) - np.argmax(under[::-1]):].any():
+                continue
+            fl = np.interp(np.arange(len(P)), np.nonzero(fin)[0], f[fin])
+            fl = ndimage.uniform_filter1d(ndimage.median_filter(fl, 5, mode='nearest'), 5, mode='nearest')
+            if (hd - fl)[under].min() < 2.5:
+                continue                                        # no headroom: this road goes onto the deck, or past its end
+            t = terrain(P[:, 0], P[:, 1])
+            if np.nanmax(np.abs(fl - t)) < 0.3:
+                continue
+            st = np.arange(len(P), dtype=float)
+            k0, k1 = np.nonzero(under)[0][[0, -1]]
+            wgt = np.clip(1 - np.maximum(k0 - st, st - k1) / 12.0, 0, 1)
+            ln = LineString(P)
+            cor = ln.buffer(r['w'] / 2 + 1.0, cap_style=2)
+            x0, z0, x1, z1 = cor.bounds
+            nx0, nz0 = np.ceil((x0 - G0) / 2) * 2 + G0, np.ceil((z0 - G0) / 2) * 2 + G0
+            NX, NZ = np.meshgrid(np.arange(nx0, x1, 2.0), np.arange(nz0, z1, 2.0))
+            NX, NZ = NX.ravel(), NZ.ravel()
+            sel = shapely.contains_xy(cor, NX, NZ)
+            NX, NZ = NX[sel], NZ[sel]
+            _, jj = cKDTree(P).query(np.c_[NX, NZ])
+            old = terrain(NX, NZ)
+            worst = 0.0
+            for xx, zz, k, o_ in zip(NX, NZ, jj, old):
+                if not np.isfinite(o_) or wgt[k] <= 0:
+                    continue
+                v = o_ + (fl[k] - o_) * wgt[k]
+                if abs(v - o_) < 0.1:
+                    continue
+                worst = max(worst, abs(v - o_))
+                changed[(float(xx), float(zz))] = float(v)
+                set_node(float(xx), float(zz), float(v))
+                n += 1
+            if worst > 0.5:
+                print('road under a deck laid to the scan: %-30s (%6.0f, %6.0f) up to %.1f m' % (r['name'][:30], P[len(P) // 2, 0], P[len(P) // 2, 1], worst))
+    return n
+
+
 def lay_lids():
     """Tunnel lids, laid again. terrain.py only put a lid where the trench under it had full headroom, so
     the sloping ends of a trench stayed open across the edge of the road above (a ditch up to 2 m deep in
@@ -861,11 +1249,110 @@ def lay_lids():
     return len(lids), len(old)
 
 
+def osm_chains():
+    """OpenStreetMap's railway bridges and footbridges as chains for build(), 30 m of straight line on at both ends."""
+    for ln, kind, w in osm_extra:
+        P = np.array([ln.interpolate(t).coords[0] for t in np.linspace(0, ln.length, int(ln.length) + 1)])
+        a, b = P[1] - P[0], P[-1] - P[-2]
+        a, b = a / (np.linalg.norm(a) + 1e-9), b / (np.linalg.norm(b) + 1e-9)
+        pre = P[0] - a[None, :] * np.arange(30, 0, -1)[:, None]
+        post = P[-1] + b[None, :] * np.arange(1, 31)[:, None]
+        yield dict(name='', type='Raudtee' if kind == 'rail' else 'Kergliiklustee', w=4.0 if kind == 'rail' else 2.0,
+                   pts=np.r_[pre, P, post], core=(30.0, 30.0 + ln.length), others=None, noramp=True,
+                   onroad=kind == 'foot' or w.get('rw') in ('tram', 'light_rail'))
+
+
+def write_vectors():
+    """vectors.json, and the map squares' own roads (Tallinn's ring) back into their squares. Where a street was cut
+    into pieces, Tallinn's measured lines (lines.json: which streets were read on the photo) and stone streets
+    (marks.json) know each piece as they knew the street, and the lines and arrows measured along a new deck are
+    lifted onto it (lines.json / marks.json 'up', drawn on level 1 by src/world/tln/centre.js)."""
+    roads = vec['roads']
+    renamed = {}
+    for r in roads:
+        k = r.pop('_k', None)
+        if k and len(r['pts']) > 1 and key_of(r) != k:
+            renamed.setdefault(k, []).append(key_of(r))
+    main_roads = [r for r in roads if '_sv' not in r]
+    for r in roads:
+        r.pop('_k', None)
+    up_decks = [d for d in vec['decks'] if d['k'] == 1]
+    polys = [ribbon_poly(d, 0.3) for d in up_decks]
+    dt = STRtree(polys) if polys else None
+    carried = [LineString(r['pts']) for r in roads if r.get('e') == 1 and len(r['pts']) > 1]
+    ct = STRtree(carried) if carried else None
+
+    def on_deck(x1, z1, x2, z2):
+        """A line painted along a road that a deck carries, on that deck."""
+        mid = Point((x1 + x2) / 2, (z1 + z2) / 2)
+        if dt is None or ct is None or not any(polys[j].contains(mid) for j in dt.query(mid)):
+            return False
+        v = np.array([x2 - x1, z2 - z1]); v /= np.linalg.norm(v) + 1e-9
+        for j in ct.query(mid.buffer(4)):
+            g = carried[j]
+            if g.distance(mid) > 4:
+                continue
+            t = g.project(mid)
+            a, b = g.interpolate(max(t - 1, 0)), g.interpolate(min(t + 1, g.length))
+            u = np.array([b.x - a.x, b.y - a.y]); u /= np.linalg.norm(u) + 1e-9
+            if abs(u @ v) > 0.85 or np.hypot(x2 - x1, z2 - z1) < 0.8:
+                return True
+        return False
+
+    def lift(flat):
+        """Bars [x1, z1, x2, z2, w, ...] split into those on the ground and those along a deck."""
+        stay, up = [], []
+        for i in range(0, len(flat) - 4, 5):
+            (up if on_deck(*flat[i:i + 4]) else stay).extend(flat[i:i + 5])
+        return stay, up
+    lifted = 0
+    for f, d in SV_FILES.items():
+        mine = sorted((r for r in roads if f in r.get('_sv', ())), key=lambda r: r['_pos'][f])     # (a piece where its road was)
+        mine = [{k: v for k, v in r.items() if k not in ('_sv', '_pos')} for r in mine]
+        mk = d.get('marks') or []                              # the square's own lines (tools/bake/add_sv.py): [x1, z1, x2, z2, level, w]
+        lv = [1 if on_deck(*mk[i:i + 4]) else 0 for i in range(0, len(mk) - 5, 6)]
+        if mine != d.get('roads') or any(mk[i * 6 + 4] != v for i, v in enumerate(lv)):
+            for i, v in enumerate(lv):
+                lifted += v and mk[i * 6 + 4] != v
+                mk[i * 6 + 4] = v
+            d['roads'] = mine
+            json.dump(d, open(f'{SV}/{f}', 'w'), separators=(',', ':'))
+    print('map squares: %d of their lines lifted onto decks' % lifted)
+    vec['roads'] = main_roads
+    json.dump(vec, open(f'{DATA}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    vec['roads'] = roads
+    for name, field in (('lines.json', 'sectors'), ('marks.json', 'bars')):
+        p = f'{DATA}/{name}'
+        if not os.path.exists(p):
+            continue
+        J = json.load(open(p))
+        up = list(J.pop('up', []))
+        for k, flat in list(J.get(field, {}).items()):
+            stay, u = lift(flat)
+            J[field][k] = stay
+            up += u
+        stay, u = lift(up)                                      # (a rerun: what is no longer on a deck goes back down)
+        if stay:
+            J[field].setdefault('_down', []).extend(stay)
+        J['up'] = u
+        n = 0
+        if name == 'lines.json':
+            for k, new in renamed.items():
+                if k in J['seen']:
+                    for q in new:
+                        J['seen'].setdefault(q, J['seen'][k]); n += 1
+        else:
+            st = set(J.get('stone', []))
+            for k, new in renamed.items():
+                if k in st:
+                    for q in new:
+                        if q not in st:
+                            J['stone'].append(q); n += 1
+        json.dump(J, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
+        print('%s: %d bars lifted onto decks, %d pieces of cut streets known' % (name, len(u) // 5, n))
+
+
 def main():
-    # start from the map as it was before an earlier run of this tool
-    for r in R:
-        if r.pop('el', None):
-            r.pop('e', None)
     # (a bridge over water takes its name and look from the deck it replaces, which on a second run is
     # the one this tool made the first time)
     olds = [(LineString([p[:2] for p in d['pts']]), d) for d in vec['decks'] if d['k'] == 1]
@@ -882,7 +1369,14 @@ def main():
         oth = [q[own.query(q)[0] > 2.5] for q in oth]
         oth = np.concatenate(oth) if oth else np.zeros((0, 2))
         c['others'] = cKDTree(oth) if len(oth) else None
-    for ch in chs:
+    for ch in chs + list(osm_chains()):
+        if ch.get('onroad') and made:
+            # (a tram line or a path on a road bridge: the road's deck carries it)
+            a, b = int(ch['core'][0]), int(ch['core'][1])
+            on = unary_union([p for p, _, _ in made])
+            import shapely
+            if shapely.contains_xy(on.buffer(1.0), ch['pts'][a:b, 0], ch['pts'][a:b, 1]).mean() > 0.5:
+                continue
         parts, dbg = build(ch)
         for d in parts:
             mid = len(d['x']) // 2
@@ -915,10 +1409,17 @@ def main():
             ln = LineString([p[:2] for p in d['pts']])
             if ln.intersection(area).length > min(0.4 * ln.length, 20):
                 continue
+            if not d.get('w') and phantom(d):
+                print('old span dropped (the laser scan sees a road on the ground there):', d.get('n', ''), d['pts'][0][:2], d['pts'][-1][:2])
+                continue
             print('old span kept (no lidar bridge there):', d.get('n', ''), d['pts'][0][:2], d['pts'][-1][:2])
         kept.append(d)
+    open_ramps(decks)
     railings(decks)
     piers(decks)
+    for r in R:                                                # OpenStreetMap's marks: mark_roads marks what the decks carry
+        if r.get('el') == 2:
+            r.pop('el'); r.pop('e', None)
     marked = mark_roads(decks)
     changed = repair_under(decks)
     changed.update({k: v for k, v in trimmed.items() if k not in changed})
@@ -927,13 +1428,16 @@ def main():
     print('made-up slopes down from a bridge end (x, z, drop):', landings)
     print(len(decks), 'new decks;', len(vec['decks']) - len(kept), 'old spans replaced;', marked, 'road pieces marked;', len(changed), 'terrain nodes repaired')
     vec['decks'] = kept + [{k: v for k, v in d.items() if not k.startswith('_')} for d in decks]
+    print('terrain nodes laid to the scanned road under new decks:', repair_lower(decks, changed))
+    print('roads marked as passing under a bridge the scan has as ground:', mark_underpasses(decks))
+    print('terrain nodes laid to the scanned road in trenches and tunnels:', repair_trenches(changed))
     if rerun:                                                  # the lids were laid on the first run
         print('tunnel lids kept as they are')
     else:
         print('tunnel lids laid (new, old):', lay_lids())
     if WRITE:
         secs = write_heights(changed)
-        json.dump(vec, open(f'{DATA}/vectors.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+        write_vectors()
         print('written; sectors changed:', ' '.join(f'{a}_{b}' for a, b in secs))
     return decks
 

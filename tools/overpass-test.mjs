@@ -1,4 +1,5 @@
-// Overpass and tunnel check on the real map: node tools/overpass-test.mjs [--drive] [x z radius]
+// Overpass and tunnel check on the real map: node tools/overpass-test.mjs [--drive] [--tln] [x z radius]
+// (--tln: Tallinn's map in public/data/tln/, with the roads of the suburbs ring's map squares, sv/*.json)
 //
 // Part 1 walks every road that passes over, under or beside a deck (bridge span, walled ramp, tunnel
 // lid) half a metre at a time, on its centre line and 1.2 m to both sides, keeping the height a car
@@ -6,14 +7,15 @@
 // trench across the road), a solid obstacle or a railing across the road.
 // Part 2 (--drive) drives a real car at 50 km/h over and under each long structure and reports
 // where it lost speed, left the ground or ended up off its line.
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = join(root, 'public/data/');
+const TLN = process.argv.includes('--tln');
+const DATA = process.env.OT_DATA || join(root, TLN ? 'public/data/tln/' : 'public/data/');
 globalThis.fetch = async (name) => {
   let buf;
   try { buf = readFileSync(join(DATA, String(name).replace(/^data\//, ''))); } catch { return { ok: false }; }
@@ -24,8 +26,9 @@ globalThis.fetch = async (name) => {
 // data.js is written for the browser bundle: give it a base path
 const dir = mkdtempSync(join(tmpdir(), 'lr-'));
 // (data.js hands long work to the page's work queue, src/jobs.js: here its jobs are run at once)
+writeFileSync(join(dir, 'city.mjs'), "export const DATA = '';\n");
 writeFileSync(join(dir, 'jobs.mjs'), 'export const jobs = { add(f) { const g = f(); if (g && g.next) for (const _ of g); }, late: () => false };\n');
-writeFileSync(join(dir, 'data.mjs'), readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''").replace("'../jobs.js'", "'./jobs.mjs'").replace("'../cars/tops.js'", `'${pathToFileURL(join(root, 'src/cars/tops.js')).href}'`));
+writeFileSync(join(dir, 'data.mjs'), readFileSync(join(root, 'src/world/data.js'), 'utf8').replace('import.meta.env.BASE_URL', "''").replace("'../city.js'", "'./city.mjs'").replace("'../jobs.js'", "'./jobs.mjs'").replace("'../cars/tops.js'", `'${pathToFileURL(join(root, 'src/cars/tops.js')).href}'`));
 const { loadWorldData } = await import(pathToFileURL(join(dir, 'data.mjs')));
 const world = await loadWorldData();
 
@@ -46,11 +49,13 @@ function resample(pts, step) {
 // ---- part 1: geometry along every road near a deck
 const decks = world.decks;
 // (and near every road the map data has in a tunnel or on a bridge, deck or not)
-const marked = world.vectors.roads.filter((r) => r.e).flatMap((r) => r.pts);
+// (Tallinn's suburbs ring keeps its roads in its map squares)
+const ALL = TLN ? world.vectors.roads.concat(readdirSync(join(DATA, 'sv')).flatMap((f) => JSON.parse(readFileSync(join(DATA, 'sv', f), 'utf8')).roads || [])) : world.vectors.roads;
+const marked = ALL.filter((r) => r.e).flatMap((r) => r.pts);
 const cell = new Set(marked.map((p) => `${Math.round(p[0] / 60)}_${Math.round(p[1] / 60)}`));
 const nearMarked = (p) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (cell.has(`${Math.round(p[0] / 60) + i}_${Math.round(p[1] / 60) + j}`)) return true; return false; };
 const nearDeck = (r) => r.pts.some((p) => nearMarked(p) || decks.some((d) => p[0] > d.x0 - 60 && p[0] < d.x1 + 60 && p[1] > d.z0 - 60 && p[1] < d.z1 + 60));
-const roads = world.vectors.roads.filter((r) => r.pts.length > 1 && nearDeck(r) && r.pts.some((p) => near(p[0], p[1])));
+const roads = ALL.filter((r) => r.pts.length > 1 && nearDeck(r) && r.pts.some((p) => near(p[0], p[1])));
 const sectorsNeeded = new Map();
 for (const r of roads) for (const p of r.pts) sectorsNeeded.set(`${Math.floor((p[0] + 800) / 640)}_${Math.floor((p[1] + 800) / 640)}`, p);
 for (const p of sectorsNeeded.values()) await world.loadAround(p[0], p[1], 120);
@@ -147,7 +152,7 @@ if (process.argv.includes('--drive')) {
     }
   }
   // under: every drivable road that crosses a span on a lower level
-  for (const r of world.vectors.roads) {
+  for (const r of ALL) {
     if (!DRIVABLE(r) || r.e === 1 || r.pts.length < 2) continue;
     const line = resample(r.pts, 1);
     if (line.length < 30) continue;
@@ -157,7 +162,7 @@ if (process.argv.includes('--drive')) {
     const a = Math.max(0, under - 60), b = Math.min(line.length, under + 80);
     const part = line.slice(a, b);
     if (part.length < 30 || !world.ready(part[0][0], part[0][1])) continue;
-    if (!drive(part, world.topAt(part[0][0], part[0][1], 0), `under: ${r.type} ${r.name} (${line[under][0].toFixed(0)}, ${line[under][1].toFixed(0)})`)) fails++;
+    if (!drive(part, world.topAt(part[0][0], part[0][1], r.e === -1 ? -1 : 0), `under: ${r.type} ${r.name} (${line[under][0].toFixed(0)}, ${line[under][1].toFixed(0)})`)) fails++;
   }
   console.log(fails ? `${fails} drives failed` : 'all drives fine');
 }

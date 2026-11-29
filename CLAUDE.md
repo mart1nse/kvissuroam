@@ -16,7 +16,9 @@ enough to make that happen at DRIVE.
   of the Raadi rally stage (`?raadi=1`: in as the stage builds itself, the start clock, the stage to past the
   finish) with the lap's budgets for short hitches, and a phone's memory along that stage, and what a frame sends to
   the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov), and a new phone's first
-  minutes on AUTO at the lap's start (an iPhone 15 Pro Max, 29 Nov: 34 hitches in 65 s); the stage run fails if the stage cancels it, so a new stage rule
+  minutes on AUTO at the lap's start (an iPhone 15 Pro Max, 29 Nov: 34 hitches in 65 s), and Tallinn (`?tln=1`): a lap of the
+  Pirita-Kose circuit and a jump to three map spots with what each sends inside one drawing after GETTING READY (Martin's
+  Mac, 29 Nov: 817 ms right after a jump to the song festival grounds; `node tools/tln-spots-sweep.cjs` sweeps all ten); the stage run fails if the stage cancels it, so a new stage rule
   that the straight drive along the stage's line breaks needs `route=stage` in `tools/freeze-profile.cjs` updated.
   It takes about 11 minutes, so it is not run after every merge: if any thread ran it in the last 2 hours
   it only prints that result (the last run is noted in the project's shared folder). Use `--force` when
@@ -84,6 +86,10 @@ enough to make that happen at DRIVE.
   frame by `ahead` in `src/world/phonetex.js` (those the camera may turn to next, not all: a phone's card has no room for all); a hidden version shown later (a near form swapped in) still sends its own in
   that frame, so keep such pictures small or send them first. The picture's size on the page comes from `fitView` in
   `src/main.js` (its own box, watched): do not size the renderer or the camera from `innerWidth` elsewhere.
+- A jump across the map (a map tap, a named spot: `dropAt` in `src/main.js`) builds the spot's part of the map at once,
+  unseen by the warmer, so `sendAhead` sends its shaders, pictures and big models to the card a few frames' worth at a
+  time while the map and GETTING READY are up, and the map loads round where the car goes (`dropTo`) meanwhile. GETTING
+  READY stays over the first three frames drawn at a new spot. A new way of putting the car far away goes the same way.
 - GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options

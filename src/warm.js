@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
 
-let renderer = null, scene = null, camera = null, depth = 0, off = false, send = null;
+let renderer = null, scene = null, camera = null, depth = 0, off = false, send = null, sendBuf = null;
 const held = new Map();        // object -> the layers it is drawn in (0 while held)
 const since = new WeakMap();   // object -> when it was held
 const fresh = [];              // held objects in the order they came
@@ -49,6 +49,15 @@ function weight(o) {
   let n = g.index?.array?.byteLength || 0;       // (no array: let go once the card had it, src/world/parked.js)
   for (const k in g.attributes) n += g.attributes[k].array?.byteLength || 0;
   return n / 1048576;
+}
+// a model of over 3 MB not yet on the card, and its buffers one by one: [position, name, attribute, index]
+const bytesOf = (g) => { let n = g.index?.array?.byteLength || 0; for (const k in g.attributes) n += g.attributes[k].array?.byteLength || 0; return n; };
+const big = (o) => { const g = o.geometry; return !!g && !sent.has(g) && !!g.attributes?.position?.array && !g.attributes.position.isInterleavedBufferAttribute && bytesOf(g) > 3 * 1048576; };
+function buffersOf(o) {
+  const g = o.geometry, pos = g.attributes.position, out = [];
+  for (const k in g.attributes) if (g.attributes[k].array && !g.attributes[k].isInterleavedBufferAttribute) out.push([pos, k, g.attributes[k], null]);
+  if (g.index?.array) out.push([pos, '', null, g.index]);
+  return out;
 }
 const whose = new WeakMap();   // picture -> [the first object that wears it, as which map], for the slow list
 function where(t) {
@@ -139,8 +148,9 @@ function useFirsts(budget) {
 
 export const warm = {
   // send(texture): puts a picture on the graphics card
-  init(r, s, c, { on = true, send: f = null } = {}) {
-    renderer = r; scene = s; camera = c; off = !on; send = f || ((t) => renderer.initTexture(t));
+  // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
+  init(r, s, c, { on = true, send: f = null, sendBuffer = null } = {}) {
+    renderer = r; scene = s; camera = c; off = !on; send = f || ((t) => renderer.initTexture(t)); sendBuf = sendBuffer;
     if (off) return;
     const add = THREE.Object3D.prototype.add;
     THREE.Object3D.prototype.add = function (...objs) {
@@ -221,6 +231,13 @@ export const warm = {
     }
     for (let mb = 0; S.shown < S.list.length && mb < 3 * k; S.shown++) {      // into the picture: about 3 MB of model a frame
       const o = S.list[S.shown];
+      // (a model bigger than that by itself, a map square's houses in one piece of 8 to 10 MB: its buffers go ahead a
+      // frame each, and it is let in after them; it came into the picture whole, 11 MB in one frame, Tallinn 29 Nov 2026)
+      if (sendBuf && big(o) && mb === 0) {
+        if (!S.bufs) S.bufs = buffersOf(o);
+        if (S.bufs.length) { const [pos, name, a, idx] = S.bufs.shift(); try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); } return; }
+        S.bufs = null;
+      } else if (sendBuf && big(o)) break;
       mb += weight(o);
       show(o);
     }

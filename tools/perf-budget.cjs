@@ -96,6 +96,15 @@
 //            phone starts on its 4th rung and climbs one in 30 s (since 28 Nov), so it met the rung that switches
 //            the shadows on a minute into its first drive: 79 new shader programs there and then. And what was
 //            built behind the menu went to the card as the camera first faced it: 117 pictures in one drawing.
+//   Tallinn (?tln=1, as a desktop), added 29 Nov 2026 when Martin got a hitch of 817 ms right after a jump to a map spot
+//            (the song festival grounds) and asked for all of Tallinn to be checked, the race track above all:
+//            a lap of the Pirita-Kose circuit (the same drive as the lap, judged by the lap's budgets, its pictures by
+//            its own), and a jump to three map spots (tools/tln-spots-sweep.cjs: the Old Town, Lauluväljak, Lennusadam,
+//            each a fresh page, the spot's star clicked, 20 s of driving on). Judged after GETTING READY: the most
+//            megapixels of pictures and MB of model sent inside one drawing, and the shader programs first used inside
+//            one. Why: what the spot's part of the map built as it loaded was in the scene at once and all went to the
+//            card in the first drawing there, just after GETTING READY: in the Old Town 29 megapixels of shop-sign pages
+//            and 35 MB of houses, 0.35 s in this check. Now it is sent ahead under GETTING READY (main.js sendAhead).
 // Each figure is compared with tools/perf-budget.json; the script exits 1 when one is over, and then lists
 // the biggest canvas makers (memory) or what the page was busy with in those stretches (drive), so the cause
 // is easy to find. The figures are also written as a list (`checks` in the JSON) for the nightly's table.
@@ -120,6 +129,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
 const { firstMinutes } = require('./phone-first-minutes.cjs');
+const { sweepSpot } = require('./tln-spots-sweep.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 
@@ -439,16 +449,28 @@ async function waitForServer(url, ms) {
     // (tools/freeze-profile.cjs: the car is moved 4.5 km through the centre at 48 m/s with drawing switched
     // off, so frames run at 60 a second without a graphics card; once with a desktop's settings and once
     // with a phone's. What the graphics card itself does with new things is not seen here.)
-    for (const [who, touch, route] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage']]) {
+    // (pirita: Tallinn's lap, the Pirita-Kose circuit, the race track of the second city: tools/freeze-profile.cjs takes
+    // the lap from the game's own track there, ?tln=1)
+    for (const [who, touch, route, extra] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage'], ['pirita', false, 'lap', 'tln=1&city=tallinn']]) {
       try {
         // (a drive whose profile came without idle samples cannot tell busy from waiting: once more, and
         // if that one is the same, the frames' game code time stands in, which the printout says)
-        let r = await drive({ port: PORT, route, touch });
-        if (summarise(r).busyFrom !== 'profile') r = await drive({ port: PORT, route, touch });
+        let r = await drive({ port: PORT, route, touch, extra });
+        if (summarise(r).busyFrom !== 'profile') r = await drive({ port: PORT, route, touch, extra });
         out.drive[who] = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, ...(r.run ? { run: r.run } : {}) };
         out.driveReport[who] = report(r, 12).slice(3);
       } catch (e) { out.drive[who] = null; out.driveReport[who] = [`the ${who} drive failed: ${e.message}`]; }
     }
+    // ---- Tallinn's map spots (tools/tln-spots-sweep.cjs, see the top): a jump to three of them and 20 s on from each
+    try {
+      const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+      const spots = [];
+      try { for (const id of ['oldtown', 'lauluvaljak', 'lennusadam']) spots.push(await sweepSpot(b, id, { port: PORT, secs: 20, step: 0.35 })); } finally { await b.close(); }
+      const most = (k) => +Math.max(0, ...spots.map((r) => r[k])).toFixed(2), sum = (k) => +spots.reduce((a, r) => a + r[k], 0).toFixed(2);
+      out.tlnSpots = { mostMPInDrawing: most('mostMPInDrawing'), mostMBInDrawing: most('mostMBInDrawing'), programsInDrawing: sum('programsInDrawing'), over25: sum('over25'), longest: most('longest'),
+        readyLongest: most('readyS'), grLongest: +Math.max(0, ...spots.map((r) => r.gr.longest)).toFixed(0), errors: spots.flatMap((r) => r.errs).slice(0, 5),
+        each: spots.map((r) => ({ id: r.id, readyS: r.readyS, mostMPInDrawing: r.mostMPInDrawing, mostMBInDrawing: r.mostMBInDrawing, programsInDrawing: r.programsInDrawing, over25: r.over25, longest: r.longest, gr: r.gr })) };
+    } catch (e) { out.tlnSpots = null; console.warn(`the Tallinn map spots run failed: ${e.message}`); }
     // ---- many players online (tools/crowd-hitch.cjs): 60 made-up players around a standing car for 40 s
     try {
       const r = await crowd({ port: PORT, n: 60, secs: 40 });
@@ -586,6 +608,33 @@ async function waitForServer(url, ms) {
     );
   }
   {
+    // Tallinn's lap (see the top): the lap's own budgets, the pictures by Pirita's own
+    const D = out.drive.pirita, B = budget.drive.pirita;
+    checks.push(
+      ['Pirita lap drive round Tallinn\'s race track: times the game was busy for over 25 ms', D?.busy25, B.busyOver25ms],
+      ['Pirita lap drive: times the game was busy for over 33 ms', D?.busy33, B.busyOver33ms],
+      ['Pirita lap drive: longest the game was busy without a break (ms)', D?.busyLongest, B.busyLongestMs],
+      ['Pirita lap drive: frames whose game code took over 33 ms', D?.js33, B.framesOver33ms],
+      ['Pirita lap drive: pictures sent to the graphics card (megapixels)', D?.sentMP, B.sentMP],
+      ['Pirita lap drive: frames that sent over 1.1 megapixels of pictures', D?.sent11, B.framesOver1MP],
+      ['Pirita lap drive: most megapixels of pictures sent in one frame', D?.sentMax, B.mostMPInAFrame],
+      ['Pirita lap drive: page errors', D ? D.errors.length : null, 0],
+      ['Pirita lap drive: building work queued twice', D ? D.doubles : null, 0],
+      ['Pirita lap drive: times the game was busy for over 16 ms, not judged', D?.busy16, null],
+      ['Pirita lap drive: game code in a frame, the longest (ms), not judged', D?.jsMax, null],
+    );
+    const T = out.tlnSpots, C = budget.tlnSpots;
+    checks.push(
+      ['Tallinn map spots, a jump to three and 20 s on: most megapixels of pictures sent inside one drawing after GETTING READY', T?.mostMPInDrawing, C.mostMPInDrawing],
+      ['Tallinn map spots: most model sent inside one drawing after GETTING READY (MB)', T?.mostMBInDrawing, C.mostMBInDrawing],
+      ['Tallinn map spots: shader programs first used inside a drawing after GETTING READY, the three together', T?.programsInDrawing, C.programsInDrawing],
+      ['Tallinn map spots: page errors', T ? T.errors.length : null, 0],
+      ['Tallinn map spots: frames whose game code took over 25 ms after GETTING READY, not judged', T?.over25, null],
+      ['Tallinn map spots: the longest frame under GETTING READY (ms), not judged', T?.grLongest, null],
+      ['Tallinn map spots: the longest GETTING READY after a jump (s), not judged', T?.readyLongest, null],
+    );
+  }
+  {
     // many players online (see the top)
     const D = out.crowd, B = budget.crowd;
     checks.push(
@@ -643,7 +692,8 @@ async function waitForServer(url, ms) {
     out.checks.push({ name, figure: v ?? null, budget: max, ok: !bad });
     console.log(`${bad ? 'OVER' : max == null ? 'info' : 'ok  '} ${name}: ${v ?? 'not measured'}${max == null ? '' : ` (budget ${max})`}`);
   }
-  for (const who of ['desktop', 'phone', 'lap', 'stage']) {
+  if (out.tlnSpots) console.log(`Tallinn map spots ${JSON.stringify(out.tlnSpots.each)}`);
+  for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita']) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);
     if (D?.errors.length) console.log(`${who} drive errors: ${D.errors.join(' | ')}`);

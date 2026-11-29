@@ -620,9 +620,9 @@ export async function loadWorldData(onProgress = () => {}) {
       const c = Math.cos(b.yaw), sn = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z;
       const al = dx * c - dz * sn, ac = dx * sn + dz * c;              // along the box's x, along its z
       if (Math.abs(al) > b.hx + r * 0.7 || ac > b.hz) continue;
-      const pen = ac + b.hz + r;
+      const pen = ac + b.hz - b.dent + r;
       if (pen <= 0) continue;
-      out[0] = -sn; out[1] = -c; out[2] = y > b.top - 0.6 ? Math.min(pen, 0.06) : pen;
+      out[0] = -sn; out[1] = -c; out[2] = y > b.top - 0.6 ? Math.min(pen, 0.06) : pen; out[3] = k;
       return true;
     }
     return false;
@@ -845,9 +845,20 @@ export async function loadWorldData(onProgress = () => {}) {
     // further from than its baked footprint): { x0, z0, x1, z1, by, edge = 1 }.
     addGrow(r) { grows.push({ edge: 1, ...r }); },
     // (`low`: and only cars above that, as the TV tower lift's sides up at the terrace: src/world/tln/teletornlift.js)
-    addLedges(list) { for (const b of list) ledges.push({ low: -Infinity, ...b, reach: Math.hypot(b.hx, b.hz) }); },
+    // (`give(ledge, speed)`: a barrier that gives, src/world/tln/lukati.js: a hit at that closing speed (m/s) presses
+    // its face back; it sets ledge.dent (m) and returns how much further back the face went. Such a ledge is kept as
+    // it was passed, so its own code sees the dent)
+    addLedges(list) {
+      for (const b of list) {
+        const q = b.give ? b : { ...b };
+        if (q.low === undefined) q.low = -Infinity;
+        q.reach = Math.hypot(b.hx, b.hz); q.dent = q.dent || 0;
+        ledges.push(q);
+      }
+    },
+    ledgeGive(k, v) { const b = ledges[k]; return b && b.give ? b.give(b, v) : 0; },
     // A circle of radius r round (x, z), at height y, against those walls: writes the push direction and depth to
-    // out[0..2] and returns true.
+    // out[0..2], the wall's number to out[3], and returns true.
     ledgePush(x, z, y, r, out) { return ledges.length !== 0 && ledgePush(x, z, y, r, out); },
     // Free ground of the map's baked obstacles in these boxes ({ x, z, yaw, hx, hz }), now and whenever a
     // sector loads again; the solids are written in again after. For hand-built houses whose walls stand

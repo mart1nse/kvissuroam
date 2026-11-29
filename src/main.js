@@ -1125,6 +1125,7 @@ async function boot() {
     // (on the Raadi stage from the start clock on: everybody starts from the same spot, so two players waiting
     // at the line would sit inside each other and push; Martin 2026-11-24, ready for many on the stage)
     inp: () => inpNow(),                 // (what drives our car, in its flags: the mark beside our name for a spectator)
+    lost: () => lostMs,                  // (the time the game lost to long frames: the server's race check reads by it)
     hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count') && mode === 'drive') || !!raceMode?.ghost,
     // just put on the start and still on the lap's road before the line: the same, without the glow (Martin 25 Nov)
     // (or put somewhere a moment ago, by R, the map or a start: nobody is bumped by a car that appears beside them)
@@ -1261,6 +1262,7 @@ async function boot() {
     // (GETTING READY over: the lane is taken only then, so a race does not start while the place still loads)
     ready: () => !readyOn,
     inp: () => inpNow(),
+    lost: () => lostMs,
     beep: (kind) => audio.beep?.(kind),
   });
   if (stage || TLN_FLAG) {
@@ -2660,6 +2662,9 @@ const flipWhy = (w = 'FLIP') => (rocketOff ? `NO ${w} BEFORE THE START` : raceMo
 // letting the physics and camera jump between long and short steps.
 clock.connect?.(document);
 let settle = 0, dtSmooth = 1 / 60;
+// ms the game has lost against the page's clock so far: a frame over 50 ms moves everything on by 50 only (below).
+// Sent beside each position's stamp, so the server's race check reads the car's own speed, not the stall (worker/follow.js).
+let lostMs = 0;
 // Keep the screen on while the game is open (phones otherwise dim and lock it after a minute or so
 // without a touch). The browser drops the lock whenever the page is hidden, so it is taken again on
 // return; Safari only grants it after a tap, so the first touch or key asks too.
@@ -2736,6 +2741,7 @@ function frame(ts) {
     dtSmooth += (Math.min(dt, 1 / 30) - dtSmooth) * 0.15;
     dt = dtSmooth;
   } else dtSmooth = dt;
+  lostMs += Math.max(0, rawDt - dt) * 1000;
   elapsed += dt;
   // controllers: read every frame; one that was touched last (or chosen in the options) drives
   ctl = pads.poll(mode === 'drive' && !setup.isOpen) ? pads.state : input.state;

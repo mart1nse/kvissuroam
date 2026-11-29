@@ -598,6 +598,7 @@ export class Lobby extends DurableObject {
     const now = Date.now();
     // (a racer's lap is followed from these, as they came: worker/follow.js)
     try { this.race.seen(id, p, now); } catch (err) { console.error('follow', err); }
+    if (p.length > STAMP + 1) p.length = STAMP + 1;          // (the page's lost time is for the race check only)
     let e = this.poses.get(id);
     // (act: when somebody was last at its controls, t0: on the map since; for idleCars)
     const act = p[12] > 0.02 || p[9] > 0 || Math.abs(p[8]) > 0.02;

@@ -1048,3 +1048,140 @@ Commits on main in the last 24 h (99):
 - 4c99180 Stats: hours and kilometres driven per day (per hour on the 24 h tab) as two graphs (#843)
 - 4d883ab Car check: Majoraadi gravel judged against 1.1x gravel's grip (#842)
 - 6000d5a Winbaum cabin: tap it to open winbaum.ee, no chimney on the roof (#841)
+
+## 2026-11-29 (main b3168e5, run 01:20 UTC)
+
+All figures inside budget. Machine: other work 0.17 of 4 cores, not busy. Phone total through the centre is back inside: 735 of 870 (883 last night), after #985 (painted pictures let go as fast as a fast car has them painted, props free their building lists).
+
+| Check | Figure | Budget | Result |
+|---|---|---|---|
+| Phone canvases at DRIVE | 123 | 230 | OK |
+| Phone graphics card at DRIVE | 196 | 250 | OK |
+| Phone JS heap at DRIVE | 242 | 420 | OK |
+| Phone total at DRIVE | 561 | 820 | OK |
+| Phone peak in the 5 s after DRIVE, garbage included | 601 | 740 | OK |
+| Phone graphics card peak in a map jump | 201 | 280 | OK |
+| Phone graphics card growth after 3 car changes and back to the first car | 1 | 20 | OK |
+| Phone graphics card peak during the car changes | 213 | 250 | OK |
+| Phone total after 2 km through the centre | 735 | 870 | OK |
+| Phone graphics card peak through the centre | 407 | 445 | OK |
+| Phone total at the Raadi stage (?raadi=1) | 459 | 560 | OK |
+| Phone graphics card peak at the Raadi stage | 203 | 240 | OK |
+| Graphics level tests failing (saved level, crash guard) | 0 | 0 | OK |
+| Lowest graphics level at the Riia and Turu junction: pieces drawn in a frame | 377 | 460 | OK |
+| Lowest graphics level at the Riia and Turu junction: triangles in a frame (thousands) | 548 | 760 | OK |
+| Lowest graphics level along the Raadi stage, the heaviest of three views: pieces drawn in a frame | 137 | 150 | OK |
+| Lowest graphics level along the Raadi stage: triangles in a frame (thousands) | 345 | 440 | OK |
+| Top graphics level (desktop) along the Raadi stage, the heaviest of three views: pieces drawn in a frame | 292 | 800 | OK |
+| Top graphics level along the Raadi stage: triangles in a frame (thousands) | 1373 | 3200 | OK |
+| Desktop drive through the centre: times the game was busy for over 0.1 s | 0 | 2 | OK |
+| Desktop drive: longest the game was busy without a break (ms) | 45 | 150 | OK |
+| Desktop drive: time in busy stretches over 50 ms (s) | 0 | 1.2 | OK |
+| Desktop drive: gaps between frames over 0.1 s | 0 | 3 | OK |
+| Desktop drive: game code per frame, 95th percentile (ms) | 8 | 12 | OK |
+| Desktop drive: page errors | 0 | 0 | OK |
+| Desktop drive: building work queued twice | 0 | 0 | OK |
+| Desktop drive: longest gap between frames (ms), not judged | 65 | - | not judged |
+| Phone drive through the centre: times the game was busy for over 0.1 s | 0 | 2 | OK |
+| Phone drive: longest the game was busy without a break (ms) | 44 | 150 | OK |
+| Phone drive: time in busy stretches over 50 ms (s) | 0 | 1.2 | OK |
+| Phone drive: gaps between frames over 0.1 s | 0 | 3 | OK |
+| Phone drive: game code per frame, 95th percentile (ms) | 7.2 | 10 | OK |
+| Phone drive: page errors | 0 | 0 | OK |
+| Phone drive: building work queued twice | 0 | 0 | OK |
+| Phone drive: longest gap between frames (ms), not judged | 88 | - | not judged |
+| Lap drive round the race track: times the game was busy for over 25 ms | 6 | 8 | OK |
+| Lap drive: times the game was busy for over 33 ms | 2 | 4 | OK |
+| Lap drive: longest the game was busy without a break (ms) | 39 | 100 | OK |
+| Lap drive: frames whose game code took over 33 ms | 1 | 2 | OK |
+| Lap drive: house fronts painted on the way (megapixels) | 31.2 | 36 | OK |
+| Lap drive: pictures sent to the graphics card (megapixels) | 141 | 165 | OK |
+| Lap drive: frames that sent over 1.1 megapixels of pictures | 3 | 10 | OK |
+| Lap drive: most megapixels of pictures sent in one frame | 1.51 | 2 | OK |
+| Lap drive: page errors | 0 | 0 | OK |
+| Lap drive: building work queued twice | 0 | 0 | OK |
+| Lap drive: times the game was busy for over 16 ms, not judged | 20 | - | not judged |
+| Lap drive: frames whose game code took over 16.7 ms, not judged | 7 | - | not judged |
+| Lap drive: game code in a frame, the longest (ms), not judged | 37 | - | not judged |
+| Stage drive, a run of the Raadi rally stage: the stage counted the run as finished (runs not finished) | 0 | 0 | OK |
+| Stage drive: times the game was busy for over 25 ms | 1 | 8 | OK |
+| Stage drive: times the game was busy for over 33 ms | 0 | 4 | OK |
+| Stage drive: longest the game was busy without a break (ms) | 28 | 100 | OK |
+| Stage drive: frames whose game code took over 33 ms | 0 | 2 | OK |
+| Stage drive: pictures sent to the graphics card (megapixels) | 23 | 40 | OK |
+| Stage drive: frames that sent over 1.1 megapixels of pictures | 0 | 4 | OK |
+| Stage drive: most megapixels of pictures sent in one frame | 1.05 | 2 | OK |
+| Stage drive: page errors | 0 | 0 | OK |
+| Stage drive: building work queued twice | 0 | 0 | OK |
+| Stage drive: times the game was busy for over 16 ms, not judged | 3 | - | not judged |
+| Stage drive: game code in a frame, the longest (ms), not judged | 23 | - | not judged |
+| 60 players online: times the online code kept the page busy for over 5 ms in 40 s | 7 | 10 | OK |
+| 60 players online: the online code's most in one stretch (ms) | 7.7 | 12 | OK |
+| 60 players online: page errors | 0 | 0 | OK |
+| 60 players online: the online code per frame (ms), not judged | 0.8 | - | not judged |
+| 60 players online: times the game was busy for over 25 ms, not judged | 1 | - | not judged |
+| A race of 30, 60 online: times the online code kept the page busy for over 5 ms in 30 s | 1 | 10 | OK |
+| A race of 30: the online code's most in one stretch (ms) | 5.9 | 12 | OK |
+| A race of 30: page errors | 0 | 0 | OK |
+| New kinds of car, 60 online: frames that sent over 3 MB of model to the graphics card | 0 | 1 | OK |
+| New kinds of car: page errors | 0 | 0 | OK |
+| New kinds of car: most model in one frame (MB), not judged | 2.03 | - | not judged |
+| New kinds of car: most pictures in one frame (megapixels), not judged | 4.19 | - | not judged |
+| Phone, shaders built the iPhone way: programs first used inside the drawing of a frame after DRIVE | 4 | 5 | OK |
+| Phone, shaders built the iPhone way: most such programs in one frame | 1 | 2 | OK |
+| Phone, shaders built the iPhone way: page errors | 0 | 0 | OK |
+| The machine: processor cores taken by other work during the check, on average (over 0.5: run it again alone), not judged | 0.17 | - | not judged |
+
+Against the 2026-11-28 run: phone total at DRIVE 584 -> 561, through the centre 883 -> 735, at the Raadi stage 461 -> 459. Grew by over 10 %, all small counts inside budget: lap busy over 25 ms 4 -> 6 (of 8), lap longest busy 29 -> 39 ms, 60 online over 5 ms 6 -> 7 and most 6.8 -> 7.7 ms, phone shaders first used in drawing 2 -> 4 (of 5); not judged: phone drive longest gap 66 -> 88 ms, lap longest game code 30 -> 37 ms.
+
+Boards (tools/board-audit.mjs): 28 records judged against their car, 6917 laps compared, 1 worth a look: a racer used all 5 gaps in positions a race allows. Refused in the last 24 h (of the last 50): car 2, race finish 6, clock 3.
+
+Commits merged since the last run (47):
+
+- b3168e5 Toomemägi: racing line worn slightly darker and a few skid marks (#986)
+- bef0c20 Phones: let painted pictures go as fast as a fast car has them painted; props free their building lists (#985)
+- f2f63ff Pirita lap: the map road reaches the round kerb at the Merivälja turn (no old white line) (#984)
+- e0f0cf6 Map data by squares (for the Tallinn suburbs ring) (#983)
+- c72a646 Tallinn landmarks: Kiek in de Kök (#982)
+- e6037da Tallinn landmarks: Toompea castle's pink front and Pikk Hermann (#981)
+- aaf1d44 Tallinn landmarks: Viru gate towers, Nevski cathedral by hand (#980)
+- e7999c3 Tallinn Raekoja plats: town hall front and tower with Vana Toomas, Christmas market (#979)
+- 4977d35 Tallinn lilac: measured street lines, wall colours from photos, Old Town spires as roofs (#978)
+- 163d89f Tallinn lilac area dressed: street furniture, shop signs, wood and brick facades, marks, hedges (#977)
+- aebb24e Tallinn map: the lilac area (Kopli to Õismäe, Mustamäe, Ülemiste, airport, Peetri, Lasnamäe to Väo) (#976)
+- cb66fc3 Pirita-Kose: racing line worn darker and light tyre marks (#975)
+- e80a27b Tallinn centre facades: wooden Kalamaja and Kadriorg, limestone works, OSM materials (#974)
+- 4357b4e Tallinn lap: Raiduri bend kerb, tyres and a 5 s cut line; footways behind kerbs; round inside onto Merivälja (#973)
+- c1496c0 Tallinn centre greenery: OSM hedges and shrubbery as the map's bushes (#972)
+- a4eb9b2 Tallinn high-rises as glass curtain walls (#971)
+- 452cda5 Tallinn: three trees and shrubbery inside the left from Kose tee onto Lükati tee (#970)
+- 9d3014a Tallinn landmarks in their own colours (#969)
+- b51c13f Tallinn: Pirita Keskus and the end of Kloostrimetsa tee before the left turn: the white house, higher kerbs, the big tree, greenery (#968)
+- 3f30a74 Tallinn Old Town: the town walls between the map's towers (#967)
+- 722d084 Tallinn: 2005 race start lights and timing tower, crowd barriers, billboard, truck, red bridge parapet, longer tyre wall (#966)
+- 5345f6a Tallinn Old Town and Toompea: town house facades, limestone churches and towers, clay tile roofs (#965)
+- 24e20bd Drag strip: two-lane neon card, timeslip by lane, big outcome with REMATCH, held start (#964)
+- c29d4ff Tallinn: the Pirita-Kose lap dressed as in the 2005 race video: trees in straw sacks, yellow corner boards, black and white rails, spectators' tape (#963)
+- 8ce6729 Tallinn centre streets: measured lines, arrows, lids and grates, tram rails, worn tarmac, stone streets (#962)
+- f43a26b Tallinn: the Rummu corner's two posts stand a metre further inside, more room at the apex (#961)
+- c7bf2aa Tallinn: the Pirita tee to Rummu corner as it was raced: kerb, two bending posts, tyre wall, pines (#960)
+- 8e854eb Garage: the other city's tracks picked show that city's still drone picture, carried over the reload (?tln=1) (#959)
+- d070d47 Tallinn centre on the map: the Old Town, Toompea, the port, Kesklinn and Kadriorg (yellow area, batch 1) (#958)
+- 7e135ef Rocket: FLIP while reversing flies and lands backwards instead of turning round in the air (#957)
+- c23e93b Tallinn: spruces by the lap's road have a bare lower stem and short boughs on the road side (#956)
+- 0167248 Changing city from the garage: no dark frame as the new page comes up (?tln=1) (#955)
+- 2a2635e Loading screen: TARTU · TALLINN · ESTONIA for everyone (Martin 28 Nov 2026), not only with ?tln=1 (#954)
+- 13470c6 Garage: a Tartu / Tallinn toggle before the tracks in place of the back pill (?tln=1) (#953)
+- 8dc6b1d AUTO graphics: Android false crash alarms don't cap; new phones start low and climb slowly (#952)
+- ddfc0ae Pirita-Kose: the lap keeps to the inner carriageway along Merivälja tee, the bridge and Pirita tee (#951)
+- 13f65ca Changing city from the garage: the garage stays up and DRIVE shows the loading; ONLINE pill under the other (#950)
+- 3fa6380 Focus WRC 03: clean boot lid and doors, plate on the lid, lid seam closed (#949)
+- 6e5c7bb Loading screen: TARTU · TALLINN · ESTONIA (with ?tln=1), FREE 3D DRIVING GAME, no 'race' in the explainer, safe-driving note (#948)
+- a09f5c9 Pirita-Kose: every lap's drive kept, for its racing line and skid marks (#947)
+- 92ccd8e City button: the other city's name and how many are online there (#946)
+- 9bd9b4d Pirita-Kose: four checkpoints, at the lap's own places (#945)
+- bf08360 Pirita-Kose: seven checkpoints at the lap's own places (four until now) (#944)
+- 7254322 One garage for both cities (?tln=1): the other city's tracks and times with no reload, DRIVE loads it and puts the car on the line (#943)
+- f4b7fc6 Focus WRC: top speed held evenly on the limiter in 6th (#942)
+- a6340b6 Pirita-Kose: the car is put 610 m before the line, not 200 (#941)
+- 32e2423 Pirita-Kose card: its words stay inside the card (#940)

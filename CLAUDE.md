@@ -123,3 +123,21 @@ For the nightly run (and anyone reading its result):
   nothing by itself: a lap it points at is for Martin to look at (`hold = 2` takes a lap off the board).
 - Do not change `tools/perf-budget.cjs` or `tools/perf-budget.json` to make a figure pass. If the check
   itself seems to measure wrongly, say so and leave the decision to Martin.
+
+## Moving between cities, rooms and tracks (29 Nov 2026)
+A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
+track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its
+own room). `node tools/switch-test.mjs` (after `npm run build`; about an hour, `only=inplace,race,finish,city,rounds`
+runs its parts one by one) takes one player through every place by every way out with a second player looking on,
+through the two cities there and back, and through many rounds of all of it on one page counting what the page
+holds. Run the part a change touches when it adds a place to be in (a new track, stage, mode) or a way out of one,
+and give the new place a line in the test's `setup` and the new way a line in its `ways`.
+- What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
+  options): a key for a map's things or a room's laps carries the city (`streetlap.knocked.tallinn`,
+  `kvissuroam.pendingLaps.tallinn`; Tartu's keep their old names). Both cities number their map squares and their
+  things the same way, and each room has its own lap tickets.
+- A way out puts the player out of whatever they were in first (`raceMode.out`, `stage.teleported`, `watch.stop`,
+  the drag strip's `cancel` through `place`), then moves the car: the page still has a racer racing until the
+  server answers, so a rule that asks "is this player free?" refuses the move it was called for.
+- What a place puts on the screen (its lights, its list, its slip) goes when the car is put elsewhere, and a mark
+  it sets on `body` goes when the connection does.

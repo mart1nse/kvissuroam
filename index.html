@@ -11,6 +11,11 @@
     // while the rest was still being read). The frame hangs on the root, as there is no body yet. Where the browser
     // can, the old page stays in the picture until this one has painted, and fades into it.
     // It is a copy to look at, a page of its own in a frame, so the game never takes a part of it for the real menu.
+    // (a fade between the two cities' pages that the browser gives up on, one page asking for it and the other not, is
+    // no error of the game's: it went to the game stats as one, 29 Nov 2026)
+    ['pageswap', 'pagereveal'].forEach(function (ev) {
+      addEventListener(ev, function (e) { var v = e.viewTransition; if (v) { try { v.ready.catch(function () {}); v.finished.catch(function () {}); } catch (x) { /* none */ } } });
+    });
     (function () {
       var raw = null;
       try { raw = sessionStorage.getItem('kvissuroam.ghost'); sessionStorage.removeItem('kvissuroam.ghost'); } catch (e) { return; }
@@ -19,7 +24,7 @@
       if (!g || !g.html || Date.now() - g.at > 30000) return;
       if (!g.css || !g.css.length) return;
       document.documentElement.classList.add('ghosted');
-      var vt = document.createElement('style'); vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }'; document.head.appendChild(vt);
+      var vt = document.createElement('style'); vt.id = 'ghostvt'; vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }'; document.head.appendChild(vt);
       var esc = function (t) { return String(t || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
       var w = document.createElement('iframe'); w.id = 'ghost'; w.title = 'Loading';
       var back = '#12062b url("' + esc(g.shot || '/menu-still.jpg') + '") center / cover no-repeat';
@@ -196,7 +201,11 @@
   <script>
     // The lap ticket (see "Lap tickets" in worker/index.js): asked for before anything else loads,
     // because the server only stores laps that began after the ticket was issued.
-    window.__lapTicket = fetch('/api/ticket', { cache: 'no-store' })
+    // (of this page's own city's room, as src/city.js works it out: a Tallinn page asked Tartu's and got a ticket
+    // its own room does not know, so its first hello had to be given another)
+    var __tq = new URLSearchParams(location.search), __tc = null;
+    try { __tc = localStorage.getItem('kvissuroam.city'); } catch (e) { /* none */ }
+    window.__lapTicket = fetch('/api/ticket' + (__tq.get('tln') === '1' && (__tq.get('city') || __tc) === 'tallinn' ? '?city=tallinn' : ''), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && typeof j.key === 'string' ? j.key : null; })
       .catch(function () { return null; });

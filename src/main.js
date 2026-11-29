@@ -875,7 +875,7 @@ async function boot() {
       return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 };
     }),
   ];
-  const attachProps = props = createProps(world, { shadows: !isTouch, clear: !TARTU ? (d) => (TALLINN ? raeplatsClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...castleProps(), ...peetriKopliProps()] : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, city: TALLINN ? 'tallinn' : '', clear: !TARTU ? (d) => (TALLINN ? raeplatsClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...castleProps(), ...peetriKopliProps()] : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -1298,6 +1298,8 @@ async function boot() {
     swapTo: raceCar, swapCar: (id) => { setCar(id, true); return car; },
     // (desktop: a name in the race list follows that car, like the online list)
     onWatch: isTouch ? null : (id) => watch?.start(id), watching: () => watch?.id || null,
+    // (on a stage run or the drag strip's line: the list of a race one is not racing in stays tucked into its chip)
+    elsewhere: () => stageBusy() || !!drag?.busy,
   });
   // (the lap's line is put together once: its 2,400 points were walked again each time the small map was
   // drawn, sixteen times a second)
@@ -1418,7 +1420,7 @@ async function boot() {
   if (ghost) {
     window.__ghostDone = true;
     $('#loading').classList.add('hidden');
-    const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); };
+    const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove(); };   // (and the fade between the pages is asked for only on the way here)
     // (a computer: the drive starts under the copy, which stays for a moment more while the first frames, the
     // camera's swing behind the car and the ground's sharp squares come)
     const gd = ghost.contentDocument?.querySelector('#drive');
@@ -1542,7 +1544,7 @@ function buildMenu() {
     // the garage: the driving keys mark theirs as used)
     if (!e.repeat && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !setup.isOpen) {
       if (e.code === 'KeyL') { e.preventDefault(); if (board?.open) board.hide(); else board?.show(); return; }
-      if (e.code === 'KeyG' && drivenOnce && !board?.open) { e.preventDefault(); startDriving(); return; }
+      if (e.code === 'KeyG' && drivenOnce && !board?.open) { e.preventDefault(); startDriving(true); return; }
     }
     if (board?.open) return;
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') garage.step(e.code === 'ArrowRight' ? 1 : -1);
@@ -1632,6 +1634,9 @@ function startDriving(forced) {
     return;
   }
   if (readyWait) { readyWait = 0; showReady(); }
+  // (driving on here with the other city's tracks still up in the garage, by Esc, a replay or one's own race: the
+  // garage is this city's again, so its next DRIVE does not load the other one)
+  if (board?.away) board.home();
   $('#idlenote').classList.add('hidden');
   shadersReady();                                    // (where nothing waited for them: made ready from here on)
   if (car.spec.id !== carId) setCar(carId, true);   // a car picked during the drone flight
@@ -1653,6 +1658,11 @@ function startDriving(forced) {
     if (board.track === 'raadi' && (toRaadi || trackPicked)) tyrePending = { k: 'gravel', t: performance.now() };
     else if (board.track === 'toome' && (trackPicked || !droveOnce)) tyrePending = { k: 'road', t: performance.now() };
     trackPicked = false;
+    droveOnce = true;
+  } else if (!stage && !droveOnce) {
+    // (a city with no gravel stage, Tallinn: its lap's road tyres on a page's first DRIVE, as Toomemägi's above.
+    // Gravel tyres put on at Majoraadi came along from Tartu and stayed on round Pirita-Kose, 29 Nov 2026)
+    if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
     droveOnce = true;
   }
   // (the car waits on the start's spot behind the menu: if somebody is standing there now, a free spot near it)
@@ -1727,7 +1737,9 @@ function toggleFull() {
 let drivenOnce = false;
 // (in the garage Esc goes back to the car, once there is a drive to go back to; the lap times board
 // catches its own Esc first)
-addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && drivenOnce && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); startDriving(); } }, true);
+// (with the other city's tracks up in the garage too, ?tln=1: back to the car is back to this city's road, where
+// it stands. Esc and G loaded the other city, as DRIVE does there, 29 Nov 2026)
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && drivenOnce && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); startDriving(true); } }, true);
 function openGarage() {
   if (mode !== 'drive') return;
   drivenOnce = true;
@@ -1890,9 +1902,13 @@ function homeHere() {
 // with ÜLENURME picked), on road tyres
 function atDrag() { return !!drag && !isTouch && drag.here; }
 function goDrag() {
-  if (!drag || isTouch) return;
+  if (!drag || isTouch || mode !== 'drive') return;
+  // (out of a race, off a stage run and back in one's own car first, and then onto the line whatever the strip's own
+  // rule for driving into a lane says: a racer was put out of the race by this button and left standing where they
+  // were, as the page still has them racing until the server answers, and a spectator's button did nothing, 29 Nov 2026)
+  watch?.stop();
   raceMode?.out('map'); stage?.teleported();
-  if (drag.goLine(car) && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+  if (drag.goLine(car, true) && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
 }
 // (after the name, in brackets, how many are on a timed stage run now, on the line or past green, ourselves too
 // (Martin 26 Nov: "After majoraadi text, show in brackets how many are on an active timed stage"); nothing when
@@ -1964,6 +1980,7 @@ let respawning = false;
 async function goLastSpot() {
   if (respawning) return;
   if (drag?.again()) return;                       // (after a drag run: straight back onto the line)
+  if (drag?.pin) return;                           // (held on its line: nowhere to go back to; Backspace leaves the lane)
   respawning = true;
   try {
     const sx = wetAt ? wetAt.x : car.x, sz = wetAt ? wetAt.z : car.z;

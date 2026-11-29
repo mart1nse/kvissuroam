@@ -167,6 +167,8 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // (the garage opens on the track the car is at, Martin 26 Nov: the TOOMEMÄGI button or H, then the garage and
   // DRIVE, took the car back to Raadi because the picker still said Raadi. Not a pick: no tyres change.)
   function follow(id) { if (id !== picked) { picked = id; render(); } }
+  // (back on this city's own tracks: the car drove on here with the other city's still shown, main.js startDriving)
+  function home() { if (view !== CITY) { view = CITY; render(); onView?.(view); } }
   // away: the other city's track picked here, { city, track, name } (null: this city's tracks are the ones shown)
-  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (CITY_TRACKS[view].find((x) => x.id === awayPick) || CITY_TRACKS[view][0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, render, el };
+  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (CITY_TRACKS[view].find((x) => x.id === awayPick) || CITY_TRACKS[view][0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, el };
 }

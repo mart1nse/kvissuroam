@@ -7,7 +7,8 @@
 // corner and coming back is fine. A checkpoint reached while an earlier one is missing (the Jakobi
 // short cut past the Emajõe loop: the lap crosses itself there) cancels the lap at that checkpoint.
 // Between the checkpoints hidden gates about every 50 m must be passed in order too (src/race/lapgates.js:
-// up Kroonuaia and back, the river loop backwards, Lai from the hill).
+// up Kroonuaia and back, the river loop backwards, Lai from the hill). On Pirita-Kose about every 10 m on its bends, so
+// more than about 14 m over a corner's inside cancels the lap (29 Nov 2026).
 // Near the track its edges glow faintly so the way is clear.
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';

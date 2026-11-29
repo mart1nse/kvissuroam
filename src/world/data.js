@@ -616,7 +616,7 @@ export async function loadWorldData(onProgress = () => {}) {
   function ledgePush(x, z, y, r, out) {
     for (let k = 0; k < ledges.length; k++) {
       const b = ledges[k];
-      if (y > b.top + 0.1 || Math.abs(x - b.x) > b.reach + r || Math.abs(z - b.z) > b.reach + r) continue;
+      if (y > b.top + 0.1 || y < b.low || Math.abs(x - b.x) > b.reach + r || Math.abs(z - b.z) > b.reach + r) continue;
       const c = Math.cos(b.yaw), sn = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z;
       const al = dx * c - dz * sn, ac = dx * sn + dz * c;              // along the box's x, along its z
       if (Math.abs(al) > b.hx + r * 0.7 || ac > b.hz) continue;
@@ -643,7 +643,9 @@ export async function loadWorldData(onProgress = () => {}) {
     for (const p of d.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
     const m = (d.ws ? Math.max(...d.ws) : d.hw) + 2;
     // ws: half width at each station where it varies; rs: which sides have a railing at each station (1 left, 2 right)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, b: d.b || '', name: d.n || '', x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
+    // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
+    // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out)
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, b: d.b || '', name: d.n || '', ri: 0.25, os: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
   });
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };
@@ -842,7 +844,8 @@ export async function loadWorldData(onProgress = () => {}) {
     // Make obstacles in a rectangle reach out by metres further (a house that cars should keep a little
     // further from than its baked footprint): { x0, z0, x1, z1, by, edge = 1 }.
     addGrow(r) { grows.push({ edge: 1, ...r }); },
-    addLedges(list) { for (const b of list) ledges.push({ ...b, reach: Math.hypot(b.hx, b.hz) }); },
+    // (`low`: and only cars above that, as the TV tower lift's sides up at the terrace: src/world/tln/teletornlift.js)
+    addLedges(list) { for (const b of list) ledges.push({ low: -Infinity, ...b, reach: Math.hypot(b.hx, b.hz) }); },
     // A circle of radius r round (x, z), at height y, against those walls: writes the push direction and depth to
     // out[0..2] and returns true.
     ledgePush(x, z, y, r, out) { return ledges.length !== 0 && ledgePush(x, z, y, r, out); },
@@ -1029,7 +1032,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const sgn = hit.lat > 0 ? -1 : 1;
       if (d.rs !== null) { if (!(d.rs[hit.seg] & d.rs[hit.seg + 1] & (hit.lat > 0 ? 1 : 2))) return false; }
       else if (d.rail === null || hit.seg < d.rail[0] || hit.seg >= d.rail[1]) return false;
-      const lim = Math.max(0.2, hit.hw - 0.25 - halfWidth);
+      const lim = Math.max(0.2, hit.hw - (d.ri === undefined ? 0.25 : d.ri) - halfWidth);
       const over = Math.abs(hit.lat) - lim;
       if (over <= 0) return false;
       out[0] = hit.nx * sgn; out[1] = hit.nz * sgn; out[2] = over;
@@ -1041,6 +1044,15 @@ export async function loadWorldData(onProgress = () => {}) {
       if (y !== undefined && decks.length !== 0 && deckAt(x, z, y + UNDER) && hit.y > this.heightAt(x, z) + 0.3) return SURFACE.PAVED;
       if (y !== undefined && slabs.length !== 0 && slabAt(x, z, y + UNDER) > this.heightAt(x, z) + 0.3) return SURFACE.PAVED;
       if (y !== undefined && y - this.heightAt(x, z) > ROOF_UP && roofOver(x, z, y + UNDER) > this.heightAt(x, z) + 0.3) return SURFACE.PAVED;
+      // (a vehicle top marked paved: the TV tower lift's platform, src/world/tln/teletornlift.js)
+      if (y !== undefined && topCount !== 0) {
+        for (const list of tops.values()) for (let i = 0; i < list.length; i++) {
+          const v = list[i];
+          if (!v.paved || Math.abs(x - v.x) > v.hl + v.hw || Math.abs(z - v.z) > v.hl + v.hw) continue;
+          const h = topAt(v, x, z);
+          if (h <= y + 0.1 && h > y - 1.2) return SURFACE.PAVED;
+        }
+      }
       const s = find(x, z);
       if (s === null) return SURFACE.GRASS;
       let c = Math.floor((x - s.x0) / sres), r = Math.floor((z - s.z0) / sres);

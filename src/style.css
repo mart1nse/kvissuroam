@@ -1130,13 +1130,13 @@ body:not(.touch) #rlist > :not(.tb) { flex-shrink: 0; }
 #rlist tr.me td { background: rgba(125, 255, 90, .12); } #rlist tr.me td.n { color: #7dff5a; }
 #rlist tr.out td { opacity: .5; }
 /* through the line while the race still runs (Martin 2026-11-26): a small checkered flag by the place and the time in
-   gold; those still on their lap keep the cyan gap */
+   neon green (was gold till 29 Nov); those still on their lap keep the cyan gap */
 #rlist td.f { width: 0; padding-left: 0; padding-right: .15em; }
 #rlist td.f i, body.touch #rlist.live tr.fin td.n::before { width: 1.04em; height: .78em; border-radius: 1.5px;
   background: conic-gradient(#fff 0 25%, var(--ink) 0 50%, #fff 0 75%, var(--ink) 0) 0 0 / .52em .52em;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 0 6px rgba(255, 212, 94, .6); }
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 0 6px rgba(57, 255, 140, .6); }
 #rlist td.f i { display: block; }
-#rlist tr.fin td.g { color: var(--sun); }
+#rlist tr.fin td.g { color: #39ff8c; text-shadow: 0 0 6px rgba(57, 255, 140, .7); }
 /* (phones' narrow live box: the flag before the name of those through, so the rows still racing keep their names whole) */
 body.touch #rlist.live td.f { display: none; }
 body.touch #rlist.live tr.fin td.n::before { content: ''; display: inline-block; margin-right: .4em; vertical-align: -.02em; }

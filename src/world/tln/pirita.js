@@ -651,13 +651,14 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   }
   // the Lükati bridge (lukati.js): its end walls, railings and guard rails, and the grey guard rails along both sides of
   // the road down to it (from lap point 502) and up from it (to 582; the left one there 5.6 m out, as on the photo)
+  const KINK = 18;                  // metres before the bridge where the left approach rail steps in
   function lukati(A, sub) {
     if (!span || !lukatiDeck) return;
     buildLukatiSpan(A, sub, world, lukatiDeck);
     const run = (sa, sb, off, flareAt) => {
       const pts = [];
       for (let s = sa; ; s = Math.min(sb, s + 2)) {
-        const far = flareAt === 0 ? s - sa : sb - s, t = Math.min(1, far / 8);          // the far end bends away from the road
+        const far = flareAt === 0 ? s - sa : flareAt === 1 ? sb - s : 99, t = Math.min(1, far / 8);   // the far end bends away from the road
         const o = off(s);
         pts.push(at(s, o + Math.sign(o) * (1 - t) * 0.8).slice(0, 2));
         if (s >= sb) break;
@@ -666,7 +667,14 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
     };
     for (const side of [1, -1]) {
       const F = LUKATI_FACE;
-      approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side, sub);
+      if (side < 0) {
+        // the left one is laid in two lengths that do not line up (Martin, 29 Nov, lilac lines on his screenshot): the
+        // first drifts 25 cm away from the road over its last 6 m, the next starts 20 cm into the road beside its end and
+        // eases back to the line over 8 m, so a car riding the rail meets the step with its left front
+        const K = span.s0 - KINK;
+        approachRail(A, world, run(SS[502], K + 0.6, (s) => side * (F + 0.25 * Math.max(0, Math.min(1, (s - K + 6) / 6.6))) + span.o0, 0), side, sub);
+        approachRail(A, world, run(K, span.s0, (s) => side * (F - 0.2 * Math.max(0, 1 - (s - K) / 8)) + span.o0, -1), side, sub);
+      } else approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side, sub);
       const out = side > 0 ? F : 5.6;
       approachRail(A, world, run(span.s1, SS[582], (s) => side * (F + (out - F) * Math.min(1, (s - span.s1) / 12)) + span.o1, 1), side, sub);
     }

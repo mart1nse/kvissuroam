@@ -26,6 +26,7 @@ const FACE = 4.7;             // the guard rail's face towards the road: where a
 const CURB = 4.4, CURB_H = 0.1;   // the concrete edge strip, from here out to the edge, this high
 const RAIL = 5.32;            // the yellow railing's line
 const WALL_IN = FACE, WALL_OUT = 5.5, WALL_H = 1.1, WALL_LEN = 5.5;   // the end walls
+const FIRST_LEFT_IN = 0.2;     // the lap's first left end wall stands this much past the rail's face, into the road
 const BEAM = [0.5, 0.8];      // the W-beam's height over the road
 const C = { yellow: 0xe39a34, galv: 0xb4b9be, galvDark: 0x9aa0a6, post: 0x8d9298, concrete: 0xb9b6ae, cornice: 0xa9a69f, orange: 0xd98a2c };
 
@@ -110,7 +111,7 @@ function blockTexture() {
   return wallTex;
 }
 
-// Along the deck: the point t metres from its first station and lat metres to its left: [x, z, dx, dz]
+// Along the deck: the point t metres from its first station and lat metres to its right (as the lap's at()): [x, z, dx, dz]
 function sampler(d) {
   const P = d.pts, cum = [0];
   for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -187,16 +188,25 @@ export function buildLukatiSpan(A, sub, world, d) {
     idx.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
   };
   const UW = 4.8, UH = 1.2;
+  const solids = [];
   for (const [t0, t1] of [[0, WALL_LEN], [len - WALL_LEN, len]]) {
     for (const sg of [1, -1]) {
-      const y0 = Math.min(top(t0, sg * WALL_IN), top(t1, sg * WALL_IN)) - 0.5;
-      const yt = (t) => top(t, sg * WALL_IN) + WALL_H;
+      // the deck runs against the lap (its first station is the east end), so the lap's first left wall is the deck's
+      // last on its right: that one stands 20 cm into the road past the guard rail's face, with a solid of its own, so
+      // a car riding the rail into the bridge hits it with its left front (Martin, 29 Nov: no gain from riding the rail)
+      const wIn = t0 > 0 && sg > 0 ? WALL_IN - FIRST_LEFT_IN : WALL_IN;
+      const y0 = Math.min(top(t0, sg * wIn), top(t1, sg * wIn)) - 0.5;
+      const yt = (t) => top(t, sg * wIn) + WALL_H;
       const V = (t, lat, y) => { const q = S(t, lat); return [q[0], y, q[1]]; };
-      const li = sg * WALL_IN, lo = sg * WALL_OUT, n = 6, q0 = S((t0 + t1) / 2, 0);
+      const li = sg * wIn, lo = sg * WALL_OUT, n = 6, q0 = S((t0 + t1) / 2, 0);
+      if (wIn !== WALL_IN) {
+        const c = S((t0 + t1) / 2, sg * (wIn + 0.5));
+        solids.push({ x: c[0], z: c[1], yaw: Math.atan2(-c[3], c[2]), hx: (t1 - t0) / 2, hz: 0.5 });
+      }
       const out = [-q0[3] * sg, 0, q0[2] * sg], along = [q0[2], 0, q0[3]];          // away from the road, along the deck
       for (let k = 0; k < n; k++) {
         const ta = t0 + ((t1 - t0) * k) / n, tb = t0 + ((t1 - t0) * (k + 1)) / n, ua = ta / UW, ub = tb / UW;
-        const ya = yt(ta), yb = yt(tb), wv = (WALL_OUT - WALL_IN) / UH;
+        const ya = yt(ta), yb = yt(tb), wv = (WALL_OUT - wIn) / UH;
         // the road side, the far side (another part of the picture), the cap
         face([V(ta, li, y0), V(tb, li, y0), V(ta, li, ya), V(tb, li, yb)], [[ua, y0 / UH], [ub, y0 / UH], [ua, ya / UH], [ub, yb / UH]], [-out[0], 0, -out[2]]);
         face([V(ta, lo, y0), V(tb, lo, y0), V(ta, lo, ya), V(tb, lo, yb)], [[ua + 0.37, y0 / UH], [ub + 0.37, y0 / UH], [ua + 0.37, ya / UH], [ub + 0.37, yb / UH]], out);
@@ -204,7 +214,7 @@ export function buildLukatiSpan(A, sub, world, d) {
       }
       // the two ends
       for (const t of [t0, t1]) {
-        const y = yt(t), w = (WALL_OUT - WALL_IN) / UW, sgn = t === t0 ? -1 : 1;
+        const y = yt(t), w = (WALL_OUT - wIn) / UW, sgn = t === t0 ? -1 : 1;
         face([V(t, li, y0), V(t, lo, y0), V(t, li, y), V(t, lo, y)], [[0, y0 / UH], [w, y0 / UH], [0, y / UH], [w, y / UH]], [along[0] * sgn, 0, along[2] * sgn]);
       }
     }
@@ -219,6 +229,7 @@ export function buildLukatiSpan(A, sub, world, d) {
   walls.castShadow = true; walls.receiveShadow = true;
   walls.matrixAutoUpdate = false;
   sub.add(walls);
+  world.addSolids(solids);
 }
 
 // The approach rails: galvanised W-beam on posts, from the end walls out along the road. pts: [x, z] along the rail's

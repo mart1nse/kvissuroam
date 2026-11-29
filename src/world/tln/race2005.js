@@ -6,9 +6,9 @@
 //     start banner, so the two do not stand in one another.
 //  2. Red and white crowd barriers round the outside of the turn from Kloostrimetsa onto Merivälja tee (t 111 s): the
 //     props kind 54 of props.js, knocked aside when hit, along the corner's outside where no road is.
-//  4. A billboard on two legs on the outside of the run down to the Rummu corner (t 127 s), a grey box truck parked on
-//     the outside of the corner's exit on Rummu tee (t 131 s), and the low red parapet along the Pirita bridge's
-//     outer edge (t 119 s).
+//  4. A billboard on two legs on the outside of the run down to the Rummu corner (t 127 s) and a grey box truck parked on
+//     the outside of the corner's exit on Rummu tee (t 131 s). (The low red parapet along the Pirita bridge's outer edge,
+//     t 119 s, was built too and taken off on 29 Nov 2026 at Martin's ask.)
 // The things' sizes, the billboard's picture and the truck's look are guessed from blurred frames; the places are
 // the video's, put on the lap by matching the bike's turning to the lap's bends.
 // Each part is built near the car through pirita.js's parts (the work queue), as its rails are.
@@ -96,7 +96,7 @@ export function race2005Parts({ at, SS, LEN, N, L, world }) {
     },
   });
 
-  // ---- 4. the billboard down to the Rummu corner, the truck past it, the bridge's red parapet
+  // ---- 4. the billboard down to the Rummu corner, the truck past it
   const firstClear = (s, side, from, to) => {
     for (let o = from; o <= to; o += 0.5) { const p = at(s, side * (half(s) + o)); if (!L.onRoad(p[0], p[1], 1.2) && !L.onPath(p[0], p[1], 0.6)) return p; }
     return null;
@@ -139,23 +139,8 @@ export function race2005Parts({ at, SS, LEN, N, L, world }) {
       world.addSolids([{ x: p[0] + ux * 0.6, z: p[1] + uz * 0.6, yaw: ya, hx: 5.3, hz: 1.25 }]);
     },
   });
-  // the parapet: over the bridge's own deck, along the lap's left (outer) edge
-  let b0 = -1, b1 = -1;
-  for (let i = 2250; i < 2560; i++) if (L.LV[i] === 1) { if (b0 < 0) b0 = i; b1 = i; }
-  if (b0 >= 0) {
-    parts.push({
-      i: (b0 + b1) >> 1, make: (A) => {
-        const pts = [];
-        for (let s = SS[b0] + 2; s <= SS[b1] - 2; s += 3) pts.push(at(s, -(half(s) + 0.45)));
-        for (let k = 0; k + 1 < pts.length; k++) {
-          const a = pts[k], b = pts[k + 1];
-          const ga = world.topAt(a[0], a[1], 1), gb = world.topAt(b[0], b[1], 1);
-          A.bar([a[0], a[1]], [b[0], b[1]], 0.32, 0, 0.85, 0x9c3a30, (ga + gb) / 2);
-          A.bar([a[0], a[1]], [b[0], b[1]], 0.4, 0.85, 0.95, 0xa8483c, (ga + gb) / 2);
-        }
-      },
-    });
-  }
+  // (the low red parapet along the Pirita bridge's outer edge was taken off again: Martin, 29 Nov 2026, "remove the red
+  // barrier on the left from the second river crossing")
   return parts;
 }
 

@@ -44,8 +44,37 @@ function stackGeometry() {
   return g;
 }
 
-// rec: the square's trees [x, y, z, height, crown, kind] * n; keep(i): whether tree i is drawn. Returns a mesh or null.
-export function treeBags(rec, n, keep) {
+// Where the stem stands inside a stack `tall` m high, on a tree `h` m tall and `crown` m wide turned by `turn`:
+// [x, z, radius] of the stack's middle and of the smallest round that holds the stem from foot to top (m, from the
+// tree's root). The close trees lean (realtrees.js: a pine's foot already stands 0.13 m off its root per 8 m of crown),
+// and their stems are thicker than the old rule guessed: sacks round the root alone were swallowed by the bark on one
+// side, or wholly on a broad tree (Martin, 29 Nov 2026: "the tree trunk guards disappear some times, perhaps when the
+// tree is tilted").
+const SAMPLES = 6;
+function stemInStack(stem, h, crown, turn, tall) {
+  const xs = [], zs = [], rs = [];
+  const cs = Math.cos(turn), sn = Math.sin(turn);
+  for (let k = 0; k <= SAMPLES; k++) {
+    const y = (k / SAMPLES) * tall / h;
+    let j = 1;
+    while (j < stem.length - 1 && stem[j][1] < y) j++;
+    const a = stem[j - 1], b = stem[j], t = Math.min(1, Math.max(0, (y - a[1]) / ((b[1] - a[1]) || 1)));
+    const lx = (a[0] + (b[0] - a[0]) * t) * crown, lz = (a[2] + (b[2] - a[2]) * t) * crown;
+    // (turned as the tree's instance is: about the up axis)
+    xs.push(lx * cs + lz * sn); zs.push(-lx * sn + lz * cs); rs.push((a[3] + (b[3] - a[3]) * t) * crown);
+  }
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  let reach = 0;
+  for (let k = 0; k <= SAMPLES; k++) reach = Math.max(reach, Math.hypot(xs[k] - cx, zs[k] - cz) + rs[k]);
+  return [cx, cz, reach];
+}
+// The stack's narrowest round inside (its ties, at 0.9 of the belly, on seven sides) over the stem's widest, with the
+// straw's own thickness between
+const INSIDE = 0.9 * Math.cos(Math.PI / 7), STRAW = 0.06;
+
+// rec: the square's trees [x, y, z, height, crown, kind] * n; keep(i): whether tree i is drawn; stemOf(i): the line
+// of the stem tree i is drawn with (realtrees.js), or null; turn: each tree's turn. Returns a mesh or null.
+export function treeBags(rec, n, keep, stemOf = () => null, turn = null) {
   const list = [];
   for (let i = 0; i < n; i++) {
     if (!inBox(rec[i * 6], rec[i * 6 + 2]) || !keep(i)) continue;
@@ -58,12 +87,18 @@ export function treeBags(rec, n, keep) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const c = new THREE.Color();
   list.forEach((i, k) => {
-    const x = rec[i * 6], z = rec[i * 6 + 2], crown = rec[i * 6 + 4];
+    const x = rec[i * 6], z = rec[i * 6 + 2], tree = rec[i * 6 + 3], crown = rec[i * 6 + 4];
     const h = Math.abs(Math.sin(x * 3.17 + z * 5.71) * 9631.7) % 1, h2 = Math.abs(Math.sin(x * 7.3 + z * 1.9) * 4177.3) % 1;
-    // round the stem (a pine's is about 0.3 x its crown / 8 in radius at two metres; realtrees.js) and the straw in it
-    const r = Math.min(0.52, Math.max(0.3, 0.3 * crown / 8 + 0.13));
     const tall = h < 0.25 ? 2.5 + h2 * 0.2 : 1.7 + h2 * 0.5;
-    p.set(x, rec[i * 6 + 1] - 0.2, z);
+    // round the stem as it is drawn, or (no close tree) as a pine's is about at two metres: 0.3 x its crown / 8
+    let r = Math.min(0.52, Math.max(0.3, 0.3 * crown / 8 + 0.13)), ox = 0, oz = 0;
+    const stem = stemOf(i);
+    if (stem && tree > 0) {
+      const [cx, cz, reach] = stemInStack(stem, tree, crown, turn ? turn[i] : 0, tall);
+      ox = cx; oz = cz;
+      r = Math.min(1.3, Math.max(r, (reach + STRAW) / INSIDE));
+    }
+    p.set(x + ox, rec[i * 6 + 1] - 0.2, z + oz);
     q.setFromAxisAngle(up, h * 6.28);
     s.set(r, tall, r);
     im.setMatrixAt(k, m.compose(p, q, s));

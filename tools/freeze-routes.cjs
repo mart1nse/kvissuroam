@@ -10,6 +10,11 @@ const ROUTES = {
   // Kadriorg and Kumu (needs q=tln=1&city=tallinn): Narva mnt east, past the palace and its garden, through the park to
   // Kumu and on along Valge (src/world/tln/kadriorg.js, kumu.js; 29 Nov)
   tlnkadriorg: [[-3800, 2751], [-3620, 2752], [-3441, 2755], [-3310, 2794], [-3200, 2770], [-3130, 2730], [-3000, 2800], [-2900, 2900], [-2860, 2950], [-2760, 2950], [-2700, 2990], [-2690, 3060], [-2650, 3150], [-2550, 3250]],
+  // Kloostrimetsa tee past the TV tower (needs q=tln=1&city=tallinn; src/world/tln/teletorn.js, 29 Nov)
+  tlnteletorn: [[1413, -711], [1593, -831], [1704, -936], [1846, -980], [1989, -1028], [2194, -1110], [2276, -1146], [2378, -1197], [2470, -1249], [2584, -1301], [2777, -1259], [2859, -1241]],
+  // Pirita tee past the convent ruin and on along Kloostrimetsa tee, as the lap goes (needs q=tln=1&city=tallinn;
+  // src/world/tln/piritaklooster.js, 29 Nov)
+  tlnklooster: [[-1035, -107], [-866, -278], [-800, -325], [-763, -366], [-745, -403], [-724, -548], [-712, -569], [-637, -579], [-546, -590], [-414, -608], [-340, -618]],
   // Põhja pst out to Lennusadam (needs q=tln=1&city=tallinn): Kalamaja, Vesilennuki, round the hangars and Suur Tõll's
   // quay to the flats on Vesilennuki (src/world/tln/lennusadam.js; 29 Nov)
   tlnlennusadam: [[-5600, 2300], [-5800, 2000], [-6000, 1700], [-6060, 1560], [-6080, 1450], [-6180, 1300], [-6200, 1150], [-6350, 1150], [-6500, 1250]],

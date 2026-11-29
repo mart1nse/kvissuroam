@@ -19,7 +19,7 @@ import { warm } from '../warm.js';
 import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PEN, cutAt } from './piritacuts.js';
-import { MERI_IN, meriIn } from './piritaedge.js';
+import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
@@ -156,6 +156,17 @@ function createEdges(track, world) {
   }
   // the Pirita-Kose lap's inside of the turn onto Merivälja tee: its round kerb, not the lap line's sharp corner
   if (!TARTU) for (let i = MERI_IN.i0; i <= MERI_IN.i1; i++) kerbs[0][i] = meriIn((i - MERI_IN.i0) / (MERI_IN.i1 - MERI_IN.i0), 0.3).slice(0, 2);
+  // ... and where the lap line jogs at the Lükati link's end: both edges one smooth curve over the jog (piritaedge.js)
+  if (!TARTU) for (const [a, b] of HALO_SMOOTH) {
+    // (along the lap's own length, so the uneven spacing of the points over the jog does not bunch the curve)
+    let len = 0;
+    const at = [0];
+    for (let i = a + 1; i <= b; i++) at.push((len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])));
+    for (const L of kerbs) {
+      const A = L[a], B = L[b];
+      for (let i = a + 1; i < b; i++) L[i] = haloCurve(A, tan[a], B, tan[b], at[i - a] / len);
+    }
+  }
   // where the lap passes the same junction twice, a kerb band of one pass would run across the road of
   // the other: fade it out there, so the two passes share one outline
   const grid = new Map(), GC = 20;

@@ -134,7 +134,7 @@ function gravelTexture() {
 
 // mask: per-sector textures with their sector origin: tex (R paved yards and drives found in the aerial photo,
 // G openness near walls), and the painted roads of roadtex.js (cover, tone)
-function groundMaterial(map, detail, overview, mask) {
+function groundMaterial(map, detail, overview, mask, top = null) {
   // overview: sample the map by world position inside the scenery rectangle instead of by uv
   const mat = new THREE.MeshLambertMaterial({ map });
   mat.onBeforeCompile = (shader) => {
@@ -146,6 +146,7 @@ function groundMaterial(map, detail, overview, mask) {
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
+    shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '' };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
@@ -160,10 +161,9 @@ function groundMaterial(map, detail, overview, mask) {
       : `vec2 gUv = vMapUv;
         gDeck = step(1.5, gUv.x);
         gUv.x -= 2.0 * gDeck;
-        diffuseColor *= texture2D(map, gUv);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.43), gDeck);`;
+        diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -182,7 +182,9 @@ function groundMaterial(map, detail, overview, mask) {
           vec4 rdS = 0.25 * (texture2D(uRoad, suv + vec2(tx.x, tx.y)) + texture2D(uRoad, suv + vec2(-tx.x, tx.y))
             + texture2D(uRoad, suv + vec2(tx.x, -tx.y)) + texture2D(uRoad, suv - tx));
           float road = smoothstep(0.4, 0.6, rdS.r);
-          float paved = max(max(road, smoothstep(0.45, 0.65, mk.r)), gDeck);
+          // (a span top keeps its photo, Martin 29 Nov "bridge tops pics should be how they look": half the tarmac's
+          // grain over it, enough to take the cars in the photo off it)
+          float paved = max(max(road, smoothstep(0.45, 0.65, mk.r)), 0.5 * gDeck);
           // (further away the texture's smaller copies blur a narrow road into the grass: a lower threshold keeps it whole)
           float lfar = smoothstep(40.0, 160.0, length(vViewPosition));
           float loose = smoothstep(0.44 - 0.2 * lfar, 0.56 - 0.18 * lfar, rd.b) * (1.0 - road);
@@ -369,7 +371,8 @@ export function createTerrain(world, renderer, opts) {
 
   // ---- detailed sectors, split into one mesh per orthophoto tile
   const chunks = new Set();
-  const xSet = new Set(opts.xTiles ? meta.ortho.x || [] : []);   // tiles that have an extra-sharp version
+  const xSet = new Set(opts.xTiles ? meta.ortho.x || [] : []);
+  const tops = world.vectors.deckTops || {};                     // tiles with a picture of their span tops (decks.js)   // tiles that have an extra-sharp version
   const indexCache = new Map();
   function indexFor(seg) {
     let a = indexCache.get(seg);
@@ -549,7 +552,8 @@ export function createTerrain(world, renderer, opts) {
         mesh.matrixAutoUpdate = false;
         group.add(mesh);
         // bridge spans and tunnel lids in this tile share its material
-        const dg = deckTopGeometry(world, x0, z0, tile);
+        const id = `${s.sx}_${s.sz}_${tx}_${ty}`, topRect = tops[id] || null;
+        const dg = deckTopGeometry(world, x0, z0, tile, topRect);
         if (dg) {
           const top = new THREE.Mesh(dg, matLow);
           top.receiveShadow = true;
@@ -572,8 +576,7 @@ export function createTerrain(world, renderer, opts) {
           group.add(km);
           mesh.userData.kerb = km;
         }
-        const id = `${s.sx}_${s.sz}_${tx}_${ty}`;
-        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, gone: false };
+        const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, gone: false };
         s.chunks.push(ch);
         chunks.add(ch);
         yield;
@@ -592,6 +595,7 @@ export function createTerrain(world, renderer, opts) {
       if (ch.mesh.userData.deck) { group.remove(ch.mesh.userData.deck); ch.mesh.userData.deck.geometry.dispose(); }
       if (ch.mesh.userData.kerb) { group.remove(ch.mesh.userData.kerb); ch.mesh.userData.kerb.geometry.dispose(); }
       if (ch.matHi) { ch.matHi.map.dispose(); ch.matHi.dispose(); }
+      if (ch.top) { ch.top.dispose(); ch.top = null; }
       if (ch.matX) { ch.matX.map.dispose(); ch.matX.dispose(); }
     }
     s.chunks = null;
@@ -631,20 +635,27 @@ export function createTerrain(world, renderer, opts) {
   function load(ch) {
     ch.state = 'loading';
     loading++;
-    loadPhoto(ch.url, (tex) => {
+    // (a tile with span tops brings their own small picture as well, src/world/decks.js; a tile is never sharp without it)
+    const both = (done, fail) => loadPhoto(ch.url, (tex) => {
+      if (!ch.topUrl) { done(tex, null); return; }
+      loadPhoto(ch.topUrl, (top) => done(tex, top), () => done(tex, null));
+    }, fail);
+    both((tex, top) => {
       loading--;
+      const drop = () => { tex.dispose(); if (top) top.dispose(); };
       jobs.add(function* () {
-        if (ch.gone) { tex.dispose(); return; }
+        if (ch.gone) { drop(); return; }
         const mask = yield* maskSteps(ch.sector, () => ch.gone);
-        if (!mask || ch.gone) { tex.dispose(); return; }
+        if (!mask || ch.gone) { drop(); return; }
         ch.mask = mask;
         // (each picture goes to the graphics card in a frame of its own)
-        for (const t of [tex, mask.tex, mask.cover, mask.tone]) {
+        for (const t of top ? [tex, top, mask.tex, mask.cover, mask.tone] : [tex, mask.tex, mask.cover, mask.tone]) {
           jobs.upload(t);
           yield;
-          if (ch.gone) { tex.dispose(); return; }
+          if (ch.gone) { drop(); return; }
         }
-        ch.matHi = groundMaterial(tex, detail, null, ch.mask);
+        ch.top = top;
+        ch.matHi = groundMaterial(tex, detail, null, ch.mask, top);
         setMat(ch, ch.matHi);
         ch.state = 'hi';
       }, 'ground tile');
@@ -659,7 +670,7 @@ export function createTerrain(world, renderer, opts) {
       jobs.add(() => {
         if (ch.gone || ch.state !== 'hi' || ch.xstate !== 'loading') { tex.dispose(); if (ch.xstate === 'loading') ch.xstate = 'none'; return; }
         jobs.upload(tex);
-        ch.matX = groundMaterial(tex, detail, null, ch.mask);
+        ch.matX = groundMaterial(tex, detail, null, ch.mask, ch.top);
         setMat(ch, ch.matX);
         ch.xstate = 'on';
       }, 'sharp tile');
@@ -699,6 +710,7 @@ export function createTerrain(world, renderer, opts) {
         ch.matHi.map.dispose();
         ch.matHi.dispose();
         ch.matHi = null;
+        if (ch.top) { ch.top.dispose(); ch.top = null; }
         releaseMask(ch.sector);
         ch.mask = null;
         ch.state = 'low';

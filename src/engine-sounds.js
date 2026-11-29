@@ -39,6 +39,8 @@
 //          open; default 30000) and how long its manifold takes to fill behind the throttle
 //          (s, default 0.03): the milder engines with their heavier flywheels are not as eager to rev
 //          (Martin 2026-11-20), the turbo and diesel ones slower to answer (src/audio-shift.js).
+// firstRise: rpm a second: in 1st gear the revs are heard climbing at most this fast, so spinning tyres wind the
+//          engine up to its limiter instead of putting it there at once (src/audio-shift.js heardFirst; only the sound)
 
 export const ENGINE_SOUNDS = {
   // Mercedes M103.942: 2.6 litre SOHC 12-valve straight six, firing order 1-5-3-6-2-4, Bosch KE-Jetronic.
@@ -133,6 +135,7 @@ export const ENGINE_SOUNDS = {
   // almost no silencing: a clean, hard, very high wail with a loud induction howl right behind the seats.
   cgt: {
     revUp: 48000, blipLag: 0.015,
+    firstRise: 9000,              // (floored in 1st it was on the limiter in under half a second, Martin 2026-11-29)
     yankHz: 6.6,                  // (a slower struggle than the others', Martin 2026-11-19)
     yankFirst: 0.75,              // (and 1st to 2nd still wobbled: a touch smaller, Martin 2026-11-20)
     seed: 980, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], banks: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1],

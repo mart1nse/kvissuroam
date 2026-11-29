@@ -49,12 +49,16 @@ await p.screenshot({ path: `${dir}/spots-hover.png` });
 await p.mouse.move(mx + 120, my + 80, { steps: 3 });
 await p.waitForTimeout(700);
 ok(!(await state(p)).card, 'mouse away: card gone (after its 0.3 s grace)');
+// a click in the gap between the star and its card (on the way up to the card) is the spot, not a drop on the street
+// under the pointer (Martin 29 Nov: the TV tower put him on another street)
 await p.mouse.move(mx, my, { steps: 3 });
-await p.mouse.click(mx, my);
+await p.waitForTimeout(300);
+await p.mouse.move(mx, my - 22, { steps: 2 });
+await p.mouse.click(mx, my - 22);
 await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
 await p.waitForTimeout(500);
 s = await state(p);
-ok(Math.hypot(s.x - tv.x, s.z - tv.z) < 3, `click: the car is at the TV tower spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
+ok(Math.hypot(s.x - tv.x, s.z - tv.z) < 3, `click between the star and its card: the car is at the TV tower spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
 await p.waitForTimeout(6000);
 await p.screenshot({ path: `${dir}/spots-arrived.png` });
 // the card stays while the mouse crosses onto it, and a click on it drives there

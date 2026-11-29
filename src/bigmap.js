@@ -100,6 +100,16 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     }
     return best;
   };
+  // the open card's reach: the card and its star with the gap between them (Martin 29 Nov: a click on the way from
+  // the TV tower's star up to its card fell in that gap and dropped the car on a street 600 m off): a mouse there keeps
+  // the card, a click there goes to the spot
+  const inReach = (px, py) => {
+    if (!hot || card.classList.contains('hidden')) return false;
+    const r = card.getBoundingClientRect(), c = cv.getBoundingClientRect();
+    const sx = (hot.x - cx) * k + W / 2, sy = (hot.z - cz) * k + H / 2;
+    return px >= Math.min(r.left - c.left, sx - 26) && px <= Math.max(r.right - c.left, sx + 26)
+      && py >= Math.min(r.top - c.top, sy - 26) && py <= Math.max(r.bottom - c.top, sy + 26);
+  };
 
   function resize() {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -274,8 +284,8 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     const p = pts.get(e.pointerId);
     if (!p) {
       if (e.pointerType !== 'mouse' || !spots.length || pts.size) return;
-      const [x, y] = local(e), s = spotAt(x, y, 18);
-      if (s) { clearTimeout(lose); if (s !== hot) { hot = s; showCard(s); redraw(); } } else if (hot) loseSoon();
+      const [x, y] = local(e), s = spotAt(x, y, 24);
+      if (s) { clearTimeout(lose); if (s !== hot) { hot = s; showCard(s); redraw(); } } else if (hot) { if (inReach(x, y)) clearTimeout(lose); else loseSoon(); }
       return;
     }
     const q = local(e);
@@ -297,7 +307,8 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     pts.delete(e.pointerId);
     pinch = 0;
     if (e.type === 'pointerup' && !multi && pts.size === 0 && moved <= 6 && performance.now() - downAt < 700) {
-      const mouse = e.pointerType === 'mouse', s = spots.length ? spotAt(p[0], p[1], mouse ? 18 : 26) : null;
+      const mouse = e.pointerType === 'mouse';
+      const s = spots.length ? spotAt(p[0], p[1], mouse ? 24 : 26) || (mouse && inReach(p[0], p[1]) ? hot : null) : null;
       if (s && (mouse || s === tapCard)) { showCard(null); hot = null; onSpot?.(s); return; }
       if (s) { showCard(s, true); redraw(); return; }                     // (a finger: the card first)
       if (tapCard) { showCard(null); redraw(); return; }                  // (a tap beside an open card shuts it)

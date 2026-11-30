@@ -344,7 +344,17 @@ if (xlow) {
 
 const canvas = $('#view');
 // (?aatest: edge smoothing also when drawn in software, for test pictures: tools/ghost-fade-shots.mjs)
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: (!isTouch && !gpu.software && !xlow) || params.has('aatest'), powerPreference: 'high-performance' });
+// No 3D graphics to be had (Martin's Android, 30 Nov 2026: after the graphics had been lost in the background, Chrome
+// refused the site WebGL and the page stood at LOADING 0% under the copy of the garage it came from): the loading
+// screen says so, with TRY AGAIN (index.html __loadFail), and the page goes no further.
+const noGraphics = () => window.__loadFail?.(isTouch
+  ? 'The browser has turned 3D graphics off for this page. Close this tab and open LINNARING in a new one; if that does not help, close the browser fully (swipe it away) and open it again.'
+  : 'The browser has turned 3D graphics off for this page. Reload it; if that does not help, restart the browser, and check that hardware acceleration is on.');
+if (!gpu.webgl) noGraphics();
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: (!isTouch && !gpu.software && !xlow) || params.has('aatest'), powerPreference: 'high-performance' });
+} catch (err) { noGraphics(); throw err; }
 // samples of the picture's edge smoothing, 0 without (asked now, with the picture itself still the place drawn to):
 // how a see-through ghost car is drawn, see setFade in net/multiplayer.js
 const aaSamples = (() => { try { const gl = renderer.getContext(); return gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
@@ -1491,6 +1501,7 @@ async function boot() {
   }
   $('#menu').classList.remove('hidden');
   mode = 'menu';
+  window.__gameUp = true; $('#retrybtn')?.remove();          // (index.html's start watch: up after all, its TRY AGAIN goes)
   stats.ready();
   // (come by the city button: the blurred last frame of the city left is still up, index.html)
   const fade = arriving && $('#cityfade');
@@ -3596,4 +3607,5 @@ window.__game = !devHook ? { hitches } : {
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);
   $('#loadmsg').textContent = `Could not load the game: ${err.message}`;
+  window.__loadFail?.(`Could not load the game: ${err.message}`);      // (and the copy of the page left, if any, goes)
 });

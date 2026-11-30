@@ -18,6 +18,7 @@
 //    islands cut out of it, its tone, the pads, and every line; the map's own lines there are switched off.
 //  ptProps(): the crossings with their lights, the median's twin lamps (props.js TWINLAMP).
 //  createPiritaTee(scene, world): the separators and posts, built a stretch at a time as the car comes near.
+// The car parks beside the road and the promenade's lamps are in piritaseaside.js, which works in this road's frame.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
@@ -25,6 +26,7 @@ import { inRing } from './culture.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { TALLINN } from '../../city.js';
 import { PT } from './piritateedata.js';
+import { seasideSurface, seasideVectors, seasideProps, seasideCars } from './piritaseaside.js';
 
 const P = PT.line, NP = P.length, S0 = PT.S0, S1 = PT.S1;
 const SS = new Float64Array(NP);
@@ -91,6 +93,7 @@ const inBand = (x, z, by = 0) => { const q = to(x, z); return !!q && q[0] > S0 &
 // its tarmac showed as grey discs in the new lawn, and the new lanes over the old lawn drove as grass): tarmac across
 // both carriageways and the openings between them, grass on the islands. Stamped slice by slice as a map square loads.
 if (TALLINN) {
+  seasideSurface(at, LOUT);
   const quad = (a, b, o0a, o1a, o0b, o1b, code) => surfaceArea([at(a, o0a), at(b, o0b), at(b, o1b), at(a, o1a)].map(([x, z]) => [x, z]), code);
   for (let a = S0; a < S1; a += 6) {
     const b = Math.min(S1, a + 6.4);
@@ -196,6 +199,7 @@ export function ptVectors(vectors) {
     bar(at(zs + 3.9, SEA(zs) + 0.5), at(zs + 3.9, SEA(zs) + SEA_LINE.med), 0.4);
     bar(at(zl - 3.9, LIN(zl) + LAND_LINE.med), at(zl - 3.9, LOUT(zl) - 0.5), 0.4);
   }
+  seasideVectors(vectors, at, LOUT);            // the car parks beside the road (piritaseaside.js)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -226,8 +230,11 @@ export function ptProps() {
     const s2 = s + LAMP_GAP / 2;
     if (wide && s2 < S1 - 4 && lawn(s2, LIN(s2) - 1.5) && lawn(s2, LIN(s2) - 0.6)) { const p = at(s2, LIN(s2) - 1.5); out.push([ROADLAMP, p[0], p[1], bearing(p[2], p[3]) + 90, 0]); }
   }
+  out.push(...seasideProps(at));                // the promenade's lamps and benches
   return (propsMade = out);
 }
+// the cars standing in the car parks beside the road (src/world/parked.js)
+export const PT_CARS = TALLINN ? seasideCars(at) : [];
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Built near the car: the buffers' yellow separators (one every 3 m) and their blue and white posts (every 24 m)

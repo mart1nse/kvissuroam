@@ -153,7 +153,8 @@ export function createCentreMarks(scene, world) {
       };
       const lanes = Math.max(1, Math.round(r.w / 3.3)), lw = r.w / lanes;
       // wheel paths, the length of the stretch
-      if (sb - sa > 3) for (let k = 0; k < lanes; k++) for (const d of [-0.85, 0.85]) M.ribbon(along(sa, sb, -h + (k + 0.5) * lw + d, 3), 0.7, WHEEL, 1);
+      // (a lane at a time: a six-lane road near a bridge was 44 ms in one step, each point asking what deck is over it)
+      if (sb - sa > 3) for (let k = 0; k < lanes; k++) { for (const d of [-0.85, 0.85]) M.ribbon(along(sa, sb, -h + (k + 0.5) * lw + d, 3), 0.7, WHEEL, 1); if (jobs.late()) yield; }
       // the street's own sequence, kept where it starts on this stretch
       const R = rng(road.seed);
       for (let s = R() * 30; s < L.len; s += 20 + R() * 45) {

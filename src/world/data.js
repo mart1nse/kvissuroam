@@ -620,7 +620,7 @@ export async function loadWorldData(onProgress = () => {}) {
       const c = Math.cos(b.yaw), sn = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z;
       const al = dx * c - dz * sn, ac = dx * sn + dz * c;              // along the box's x, along its z
       if (Math.abs(al) > b.hx + r * 0.7 || ac > b.hz) continue;
-      const pen = ac + b.hz - b.dent + r;
+      const pen = ac + b.hz - b.dent + r - b.snug;
       if (pen <= 0) continue;
       out[0] = -sn; out[1] = -c; out[2] = y > b.top - 0.6 ? Math.min(pen, 0.06) : pen; out[3] = k;
       return true;
@@ -845,18 +845,20 @@ export async function loadWorldData(onProgress = () => {}) {
     // further from than its baked footprint): { x0, z0, x1, z1, by, edge = 1 }.
     addGrow(r) { grows.push({ edge: 1, ...r }); },
     // (`low`: and only cars above that, as the TV tower lift's sides up at the terrace: src/world/tln/teletornlift.js)
-    // (`give(ledge, speed)`: a barrier that gives, src/world/tln/lukati.js: a hit at that closing speed (m/s) presses
-    // its face back; it sets ledge.dent (m) and returns how much further back the face went. Such a ledge is kept as
-    // it was passed, so its own code sees the dent)
+    // (`give(ledge, speed, overlap, dt)`: a barrier that gives, src/world/tln/lukati.js: a car closing on it at that
+    // speed (m/s) and that far into its face presses the face back; it sets ledge.dent (m) and returns null (a hard
+    // wall after all) or { depth, dv, hit }: how far the car is still put back, how much of its speed into the barrier
+    // this step takes off, and how hard a knock that was (car.hit). Such a ledge is kept as it was passed, so its own
+    // code sees the dent. `snug`: how much nearer than the usual quarter metre a car's side comes to its face)
     addLedges(list) {
       for (const b of list) {
         const q = b.give ? b : { ...b };
         if (q.low === undefined) q.low = -Infinity;
-        q.reach = Math.hypot(b.hx, b.hz); q.dent = q.dent || 0;
+        q.reach = Math.hypot(b.hx, b.hz); q.dent = q.dent || 0; q.snug = q.snug || 0;
         ledges.push(q);
       }
     },
-    ledgeGive(k, v) { const b = ledges[k]; return b && b.give ? b.give(b, v) : 0; },
+    ledgeGive(k, v, pen, dt) { const b = ledges[k]; return b && b.give ? b.give(b, v, pen, dt) : null; },
     // A circle of radius r round (x, z), at height y, against those walls: writes the push direction and depth to
     // out[0..2], the wall's number to out[3], and returns true.
     ledgePush(x, z, y, r, out) { return ledges.length !== 0 && ledgePush(x, z, y, r, out); },

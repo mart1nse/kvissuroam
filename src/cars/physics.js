@@ -2053,18 +2053,35 @@ function substep(car, input, world, dt) {
   // ---- walls that only stop a car below their top (the Vanemuine terrace's retaining wall): felt at the nose,
   // the middle and the tail
   if (world.ledgePush) {
-    let depth = 0, lnx = 0, lnz = 0, lk = -1;
+    let depth = 0, lnx = 0, lnz = 0, lk = -1, lo = 0;
     for (const k of [0.6, 0, -0.6]) {
-      if (world.ledgePush(car.x + fx * hl * k, car.z + fz * hl * k, topY, hwid + 0.25, tmpR) && tmpR[2] > depth) { depth = tmpR[2]; lnx = tmpR[0]; lnz = tmpR[1]; lk = tmpR[3]; }
+      if (world.ledgePush(car.x + fx * hl * k, car.z + fz * hl * k, topY, hwid + 0.25, tmpR) && tmpR[2] > depth) { depth = tmpR[2]; lnx = tmpR[0]; lnz = tmpR[1]; lk = tmpR[3]; lo = hl * k; }
     }
-    // (a barrier that gives, lukati.js: pressed back by the hit, the harder the further, so the car is put back less)
+    // (a barrier that gives, lukati.js: it bends back under the car and takes the car's speed into it away bit by bit,
+    // as a spring and then as steel giving way, instead of stopping it at once. soft: { depth, dv }, what is left of
+    // the overlap to put the car back by and how much of its speed into the barrier this step takes off)
+    let soft = null;
     if (depth > 0 && world.ledgeGive) {
       const vn = wvx * lnx + wvz * lnz;
-      if (vn < 0) depth = Math.max(0, depth - world.ledgeGive(lk, -vn));
+      soft = world.ledgeGive(lk, -vn, depth, dt);
+      if (soft) depth = soft.depth;
     }
     // (falling past the wall it went over, its tail still against it: eased clear, not put clear at once)
     if (car.tipped && depth > TIP_WALL * dt) depth = TIP_WALL * dt;
-    if (depth > 0) {
+    if (soft) {
+      if (depth > 0) { car.x += lnx * depth; car.z += lnz * depth; }
+      const vn = wvx * lnx + wvz * lnz;
+      if (vn < 0) {
+        crashHit(car, lnx, lnz, wvx, wvz);
+        const d = Math.min(-vn, soft.dv);
+        wvx += d * lnx; wvz += d * lnz;
+        car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
+        // (met at its nose or tail, the push turns the car along the barrier, as a wall's corner contact does)
+        const rn = fx * lo * lnz - fz * lo * lnx;
+        car.yawRate += (rn * d) / (1 / m + (rn * rn) / car.iz) / car.iz;
+        car.hit = Math.max(car.hit, soft.hit);
+      }
+    } else if (depth > 0) {
       car.x += lnx * depth; car.z += lnz * depth;
       const vn = wvx * lnx + wvz * lnz;
       if (vn < 0) {

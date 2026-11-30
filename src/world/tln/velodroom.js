@@ -28,7 +28,7 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
-import { setHouseColours, addHouseColours, leafyPlants } from '../streetkit.js';
+import { setHouseColours, addHouseColours, leafyPlants, GRASS } from '../streetkit.js';
 import { painterFor, wallQuads, flatPaint, instanced } from './culture.js';
 import LAP from '../../race/pirita.json';
 
@@ -142,7 +142,7 @@ function paintAtlas() {
     const P = painterFor(g, R.face, PPM, k);
     P.r(0, 0, 7, 8, '#ecebe6');
     P.grad(0, 0, 7, 1.2, [[0, 'rgba(150,146,136,0)'], [1, 'rgba(150,146,136,0.35)']]);
-    P.r(0, 7.75, 7, 8, '#3f6d4a');                                          // the green roof edge
+    P.r(0, 7.75, 7, 8, '#5f8a6c');                                          // the green roof edge
     // the big window, upper left
     P.r(0.45, 4.45, 3.35, 7.45, '#d0d2cf');
     P.grad(0.55, 4.55, 3.25, 7.35, [[0, '#a8c2cf'], [0.5, '#6a8796'], [1, '#33454f']]);
@@ -151,10 +151,10 @@ function paintAtlas() {
     // the shop's door and its window, the yellow sign over them
     P.r(2.55, 0, 3.55, 2.25, '#2a2f33'); P.r(2.62, 0.05, 3.48, 2.18, '#3e4a52');
     P.r(3.75, 0.45, 4.55, 2.0, '#2e3a42'); P.r(3.8, 0.5, 4.5, 1.95, '#566a76');
-    P.r(2.3, 2.42, 4.4, 2.92, '#e2b625');
+    P.r(2.3, 2.42, 4.4, 2.92, '#dcc47a');
     P.text('RATTAPOOD', 3.35, 2.67, 0.34, '#26221c', '800', 0, '"Arial Black", Arial, sans-serif');
     // the logo: a pine over a curve of road, the name in green
-    const G = '#2f6b45';
+    const G = '#4d7d5d';
     P.g.fillStyle = G; P.g.beginPath();
     const tree = [[4.6, 5.25], [5.35, 6.35], [5.0, 6.3], [5.55, 6.95], [5.25, 6.95], [5.75, 7.45], [6.25, 6.95], [5.95, 6.95], [6.5, 6.3], [6.15, 6.35], [6.9, 5.25]];
     tree.forEach(([s, y], i) => P.g[i ? 'lineTo' : 'moveTo'](P.X(s), P.Y(y))); P.g.fill();
@@ -167,7 +167,7 @@ function paintAtlas() {
     P.g.font = `800 ${0.3 * P.px}px "Times New Roman", serif`; P.g.fillText('SPORDIKESKUS', -0.25 * P.px, 0.32 * P.px);
     P.g.restore();
     // the address plate
-    P.r(5.6, 3.15, 6.6, 3.42, '#f4f4f2'); P.r(6.25, 3.15, 6.6, 3.42, '#b23a2e');
+    P.r(5.6, 3.15, 6.6, 3.42, '#f4f4f2'); P.r(6.25, 3.15, 6.6, 3.42, '#c27f78');
     P.text('Rummu tee', 5.92, 3.285, 0.12, '#30343a', '600');
     // drain pipe at the left edge, a little grime under the window
     P.r(0.08, 0, 0.18, 7.75, '#cfd0cc');
@@ -176,22 +176,22 @@ function paintAtlas() {
   // ---- the SB kebab sign on the kiosk's roof: orange, a white ring and the letters
   {
     const P = painterFor(g, R.sb, PPM, k);
-    P.r(0, 0, 1.6, 1.0, '#f08a1c'); P.r(0, 0, 1.6, 0.18, '#e2701a');
-    P.disc(0.8, 0.58, 0.34, '#fff4e6'); P.disc(0.8, 0.58, 0.29, '#d8261c');
+    P.r(0, 0, 1.6, 1.0, '#e8a66a'); P.r(0, 0, 1.6, 0.18, '#d99464');
+    P.disc(0.8, 0.58, 0.34, '#fff4e6'); P.disc(0.8, 0.58, 0.29, '#c9706a');
     P.text('SB', 0.8, 0.58, 0.32, '#ffe9a8', '900', 0, '"Arial Black", Arial, sans-serif');
     P.text('KEBAB POINT', 0.8, 0.1, 0.09, '#fff', '700');
   }
   // ---- the posters on the kiosk's front: a drink in a yellow frame, a red kebab one
   {
     const P = painterFor(g, R.cup, PPM, k);
-    P.r(0, 0, 0.9, 1.4, '#e9c21e'); P.r(0.08, 0.08, 0.82, 1.32, '#3a2a18');
+    P.r(0, 0, 0.9, 1.4, '#e3cc78'); P.r(0.08, 0.08, 0.82, 1.32, '#3a2a18');
     P.g.fillStyle = '#f2efe6'; P.g.beginPath();
     P.g.moveTo(P.X(0.25), P.Y(1.08)); P.g.lineTo(P.X(0.65), P.Y(1.08)); P.g.lineTo(P.X(0.58), P.Y(0.32)); P.g.lineTo(P.X(0.32), P.Y(0.32)); P.g.fill();
     P.r(0.25, 1.02, 0.65, 1.12, '#1f1a14'); P.r(0.33, 0.55, 0.57, 0.8, '#c8a046');
   }
   {
     const P = painterFor(g, R.kebab, PPM, k);
-    P.r(0, 0, 0.7, 1.4, '#c4231c'); P.disc(0.35, 0.72, 0.27, '#e8d9b5'); P.disc(0.35, 0.72, 0.2, '#8a4a22');
+    P.r(0, 0, 0.7, 1.4, '#c27a72'); P.disc(0.35, 0.72, 0.27, '#e8d9b5'); P.disc(0.35, 0.72, 0.2, '#8a4a22');
     P.text('KEBAB', 0.35, 0.22, 0.1, '#ffe9a8', '800'); P.text('BEACH', 0.35, 1.2, 0.09, '#ffe9a8', '800');
   }
   {
@@ -280,6 +280,17 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   function* build() {
     const gy = (x, z) => world.heightAt(x, z);
     fieldY = gy(C[0], C[1]);
+    // the map's own ground (no raised shapes), and its highest point round (x, z): the drawn ground is the 2 m grid's
+    // nodes joined by triangles, so the track and the field go over every node within a metre (none pokes through)
+    const raw = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
+    const rawTop = (x, z) => {
+      let m = -1e9;
+      for (let gx = Math.floor((x - 1) / 2) * 2; gx <= x + 1 + 2; gx += 2) {
+        if (gx > Math.ceil((x + 1) / 2) * 2) break;
+        for (let gz = Math.floor((z - 1) / 2) * 2; gz <= Math.ceil((z + 1) / 2) * 2; gz += 2) m = Math.max(m, raw(gx, gz));
+      }
+      return m;
+    };
     // ---------------- the banking for the cars: a grid of what to add to the map's ground, 0.5 m apart
     const STEP = 0.5, [, , SZ] = BOX, NG = Math.round(SZ / STEP) + 1;
     const corr = new Float32Array(NG * NG), bx0 = C[0] - SZ / 2, bz0 = C[1] - SZ / 2;
@@ -287,8 +298,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       for (let c = 0; c < NG; c++) {
         const x = bx0 + c * STEP, z = bz0 + r * STEP, [u, v] = toUV(x, z), t = Math.atan2(v, u), d = Math.hypot(u, v);
         const ri = se(t, IN), ro = se(t, OUT), s = (d - ri) / (ro - ri);
-        if (s < 0 || s > 1) continue;
-        corr[r * NG + c] = Math.max(fieldY + bank(s, t) - gy(x, z), 0.03);
+        if (s > 1) continue;
+        const g = gy(x, z);
+        // the field: level with the highest ground node near (so the field's paint and the car agree); the track: its banking
+        corr[r * NG + c] = s < 0 ? Math.max(0, rawTop(x, z) - g) : Math.max(fieldY + bank(s, t) - g, rawTop(x, z) + 0.05 - g, 0.03);
       }
       if (jobs.late()) yield;
     }
@@ -303,6 +316,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       },
     });
     const surf = (x, z) => world.heightAt(x, z);            // (with the banking now)
+    const fieldAt = (x, z) => rawTop(x, z);                 // the field's ground: never the banking's slope
+    const inField = (u, v, m) => Math.hypot(u, v) < se(Math.atan2(v, u), IN) - m;
     yield;
 
     // ---------------- the track: a ring of 480 pieces round, 10 across
@@ -368,14 +383,14 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           if (j) { const a = o + (j - 1) * 2; li.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
         }
       };
-      ribbon(0, 1.0, 0x7aa3c4);                // the côte d'azur, faded blue
-      ribbon(1.2, 1.26, 0x24272a);             // the measuring line
-      ribbon(1.85, 1.91, 0xb0352c);            // the sprinters' line
-      ribbon(3.4, 3.47, 0x3c6ea3);             // the stayers' line
+      ribbon(0, 1.0, 0xa3bbd0);                // the côte d'azur, faded blue
+      ribbon(1.2, 1.26, 0x55555c);             // the measuring line
+      ribbon(1.85, 1.91, 0xc98a86);            // the sprinters' line
+      ribbon(3.4, 3.47, 0x8ba3c4);             // the stayers' line
       ribbon(-0.02, 0.03, 0xe9e7e0);
       // the finish line on the home straight (white, a black one in it), the 200 m line, the pursuit lines (red)
-      across(Math.PI / 2 + 0.28, 0.5, 0xf2f0ea); across(Math.PI / 2 + 0.28, 0.06, 0x1d1f22);
-      across(Math.PI / 2, 0.08, 0xb0352c); across(-Math.PI / 2, 0.08, 0xb0352c); across(-0.35, 0.06, 0xf2f0ea);
+      across(Math.PI / 2 + 0.28, 0.5, 0xf2f0ea); across(Math.PI / 2 + 0.28, 0.06, 0x55555c);
+      across(Math.PI / 2, 0.08, 0xc98a86); across(-Math.PI / 2, 0.08, 0xc98a86); across(-0.35, 0.06, 0xf2f0ea);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
@@ -389,7 +404,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     // ---------------- the wall round the outside: green boards, battens, a capping, and the kerb stones inside
     const p = new Parts();
     {
-      const wp = [], wc = [], wi = [], green = new THREE.Color(0x3d7a4d), dark = new THREE.Color(0x2c5a39), cap = new THREE.Color(0x4f8d5c);
+      const wp = [], wc = [], wi = [], green = new THREE.Color(0x7fa08a), dark = new THREE.Color(0x6a8a75), cap = new THREE.Color(0x93b29d);
       const NW = 240, OUTW = 0.18;
       for (let i = 0; i <= NW; i++) {
         const t = (i / NW) * Math.PI * 2, ro = se(t, OUT), [x, z] = toXZ(ro * Math.cos(t), ro * Math.sin(t));
@@ -399,7 +414,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         for (const [px, py, pz, c] of [[x, rim - 0.05, z, dark], [x, top, z, cap], [xo, top, zo, cap], [xo, top, zo, green], [xo, foot, zo, green], [xo, foot, zo, dark]]) { wp.push(px, py, pz); wc.push(c.r, c.g, c.b); }
         if (i) { const a = (i - 1) * 6, b = i * 6; for (const k of [0, 1, 3]) wi.push(a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1); }
         if (i % 2 === 0 && i < NW) {                     // a batten every couple of metres on the outside face
-          p.box(0.1, top - foot, 0.1, 0x336b42, xo + (xo - x) * 0.4, (top + foot) / 2, zo + (zo - z) * 0.4);
+          p.box(0.1, top - foot, 0.1, 0x74957f, xo + (xo - x) * 0.4, (top + foot) / 2, zo + (zo - z) * 0.4);
         }
       }
       const g = new THREE.BufferGeometry();
@@ -418,18 +433,22 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     }
     yield;
 
+    // the tunnel ramp ends short of the track's inside edge (at u 47.2 the edge is at v 24.9)
+    const RAMP1 = 24.2;
     // ---------------- the field: turf, the grass at the north-east end, the loop, the lines
-    const turf = flatPaint(surf, 0.03), paint = flatPaint(surf, 0.06);
+    const turf = flatPaint(fieldAt, 0.03), paint = flatPaint(fieldAt, 0.06);
     {
-      const NR = 6, NS = 96, cT = new THREE.Color(), hexAt = (u, v) => {
-        if (u > 44 && !(Math.abs(v) > 20 && u < 50)) return 0x4f6e2c;                       // the natural grass at the north-east end
-        const k = 0.94 + 0.06 * Math.sin(u * 0.21) * Math.sin(v * 0.17 + 1);
-        return cT.setRGB(0.075 * k, 0.2 * k, 0.07 * k).getHex();
+      // the game's one muted grass (GRASS, src/world/streetkit.js), a touch greener on the pitch, warmer at the
+      // north-east end: pastel, to sit in the air photo round it (Martin 30 Nov: all painted ground pastel, blending in)
+      const NR = 6, NS = 96, cT = new THREE.Color(), G = new THREE.Color(GRASS.hex), hexAt = (u, v) => {
+        if (u > 44 && !(Math.abs(v) > 20 && u < 50)) return cT.setRGB(G.r * 1.06, G.g * 1.0, G.b * 0.96).getHex();
+        const k = 0.97 + 0.03 * Math.sin(u * 0.21) * Math.sin(v * 0.17 + 1);
+        return cT.setRGB(G.r * 0.96 * k, G.g * 1.04 * k, G.b * 0.98 * k).getHex();
       };
       for (let a = 0; a < NS; a++) {
         const t0 = (a / NS) * Math.PI * 2, t1 = ((a + 1) / NS) * Math.PI * 2;
         for (let r = 0; r < NR; r++) {
-          const f0 = r / NR, f1 = (r + 1) / NR;
+          const f0 = (r / NR) * 0.996, f1 = ((r + 1) / NR) * 0.996;    // (stops just inside the kerb stones)
           const q = (t, f) => toXZ(se(t, IN) * f * Math.cos(t), se(t, IN) * f * Math.sin(t));
           const tm = (t0 + t1) / 2, fm = (f0 + f1) / 2, um = se(tm, IN) * fm * Math.cos(tm), vm = se(tm, IN) * fm * Math.sin(tm);
           turf.quad(q(t0, f0), q(t0, f1), q(t1, f1), q(t1, f0), hexAt(um, vm));
@@ -456,7 +475,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         for (const sv of [-1, 1]) arc(g0, sv * hw, 1, e > 0 ? (sv > 0 ? Math.PI : Math.PI / 2) : (sv > 0 ? -Math.PI / 2 : 0), e > 0 ? (sv > 0 ? 1.5 * Math.PI : Math.PI) : (sv > 0 ? 0 : Math.PI / 2), 6);
       }
       // the asphalt loop at the north-east end: a running loop 1.6 m wide round a long oval of grass
-      const LC = [50, -6], LH = 12.5, LR = 4.6, LW2 = 0.8, stad = (k, o) => {
+      const LC = [49.5, -4.5], LH = 10, LR = 4.4, LW2 = 0.8, stad = (k, o) => {
         // a point k (0..1) round a stadium of straight half length LH (along v) and end radius LR + o
         const per = 4 * LH + 2 * Math.PI * (LR + o), s = k * per, r = LR + o;
         if (s < 2 * LH) return [LC[0] + r, LC[1] - LH + s];
@@ -466,10 +485,11 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       };
       for (let k = 0; k < 72; k++) {
         const a = stad(k / 72, -LW2), b = stad(k / 72, LW2), c = stad((k + 1) / 72, LW2), d = stad((k + 1) / 72, -LW2);
-        paint.quad(toXZ(...a), toXZ(...b), toXZ(...c), toXZ(...d), 0x6b6a66);
+        if (![a, b, c, d].every((q) => inField(q[0], q[1], 0.6))) continue;          // never up on the track
+        paint.quad(toXZ(...a), toXZ(...b), toXZ(...c), toXZ(...d), 0xa7a29c);
       }
       // the tunnel's ramp: dark concrete between its walls (the walls are boxes below)
-      paint.quad(toXZ(44, 8), toXZ(47.2, 8), toXZ(47.2, 26.5), toXZ(44, 26.5), 0x58585a, 4);
+      paint.quad(toXZ(44, 8), toXZ(47.2, 8), toXZ(47.2, RAMP1), toXZ(44, RAMP1), 0x9c9893, 4);
     }
     for (const fp of [turf, paint]) { const m = fp.mesh(); m.castShadow = false; (fp === turf ? group : near).add(m); owned.push(m.geometry, m.material); }
     yield;
@@ -479,7 +499,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     const goal = (gu, gv, facing, w, h, dep) => {           // facing: +1 the goal's mouth towards +u
       const yawU = Math.atan2(-SN, CS);                    // (a box's x along u)
       const at = (du, dv) => toXZ(gu + du * facing, gv + dv);
-      const y = (q) => surf(q[0], q[1]);
+      const y = (q) => fieldAt(q[0], q[1]);
       for (const sv of [-1, 1]) { const q = at(0, (sv * w) / 2); p.box(0.12, h, 0.12, 0xf4f4f2, q[0], y(q) + h / 2, q[1], yawU); }
       { const q = at(0, 0); p.box(0.12, 0.12, w + 0.12, 0xf4f4f2, q[0], y(q) + h, q[1], yawU); }
       for (const sv of [-1, 1]) { const q = at(-dep / 2, (sv * w) / 2); p.box(dep, 0.06, 0.06, 0xdedede, q[0], y(q) + 0.04, q[1], yawU); }
@@ -491,22 +511,22 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     };
     goal(PITCH.u - PITCH.hl, PITCH.v, 1, 7.32, 2.44, 2.0);
     goal(PITCH.u + PITCH.hl, PITCH.v, -1, 7.32, 2.44, 2.0);
-    goal(-34, -26.5, 1, 5, 2, 1.4); goal(14, -26.8, -1, 5, 2, 1.4); goal(16, 27, -1, 3, 2, 1.1);
-    goal(48.6, -11, 1, 3, 2, 1.1); goal(51.2, -2, -1, 3, 2, 1.1);
+    // (only the pitch's two goals: Martin 30 Nov, "remove the smaller goals")
     const yawU = Math.atan2(-SN, CS);
     for (const [bu, bv] of [[-30, -28.3], [8, -28.3], [-12, 28.0], [26, 28.0]]) {        // benches along the touchlines
-      const q = toXZ(bu, bv), y = surf(q[0], q[1]);
+      const q = toXZ(bu, bv), y = fieldAt(q[0], q[1]);
       p.box(2.2, 0.06, 0.38, 0x8a5c36, q[0], y + 0.45, q[1], yawU);
       for (const e of [-0.9, 0.9]) { const r = toXZ(bu + e, bv); p.box(0.08, 0.45, 0.34, 0x3d4044, r[0], y + 0.22, r[1], yawU); }
     }
     // the ramp to the tunnel: two walls with rails, the dark mouth at the track's foot
+    const RL = (RAMP1 - 8) / 6;
     for (const ev of [43.85, 47.35]) for (let k = 0; k < 6; k++) {
-      const v0 = 8 + k * 3.1, q = toXZ(ev, v0 + 1.55), y = surf(q[0], q[1]);
-      p.box(0.3, 1.1, 3.1, 0xa8a69f, q[0], y + 0.4, q[1], yawU);
-      p.box(0.05, 0.05, 3.1, 0x5a6066, q[0], y + 1.95, q[1], yawU);
-      for (const e of [-1.5, 0]) { const r = toXZ(ev, v0 + 1.55 + e); p.box(0.05, 1.0, 0.05, 0x5a6066, r[0], y + 1.45, r[1], yawU); }
+      const v0 = 8 + k * RL, q = toXZ(ev, v0 + RL / 2), y = fieldAt(q[0], q[1]);
+      p.box(0.3, 1.1, RL, 0xb3afa8, q[0], y + 0.4, q[1], yawU);
+      p.box(0.05, 0.05, RL, 0x8a8e94, q[0], y + 1.95, q[1], yawU);
+      for (const e of [-RL / 2, 0]) { const r = toXZ(ev, v0 + RL / 2 + e); p.box(0.05, 1.0, 0.05, 0x8a8e94, r[0], y + 1.45, r[1], yawU); }
     }
-    { const q = toXZ(45.6, 26.9), y = surf(q[0], q[1]); p.box(3.4, 1.9, 0.4, 0x1c1d1f, q[0], y + 0.6, q[1], yawU); p.box(4.2, 0.4, 0.6, 0xa8a69f, q[0], y + 1.75, q[1], yawU); }
+    { const q = toXZ(45.6, RAMP1 + 0.2), y = fieldAt(q[0], q[1]); p.box(3.4, 1.5, 0.3, 0x3b3940, q[0], y + 0.6, q[1], yawU); p.box(3.9, 0.3, 0.4, 0xb3afa8, q[0], y + 1.45, q[1], yawU); }
     // floodlight masts at the oval's four corners (places guessed but the one by the main building)
     const glow = new Parts(), MASTS = [[-46, 46], [47, 46], [-47, -47], [47, -47]];
     const solids = [];
@@ -526,7 +546,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     yield;
 
     // ---------------- the stands
-    const seats = [], WHITE = new THREE.Color(0xe7e8e4), BLUE = new THREE.Color(0x2f6fb0), BLUE2 = new THREE.Color(0x3a7cbc);
+    const seats = [], WHITE = new THREE.Color(0xe7e8e4), BLUE = new THREE.Color(0x86a3c6), BLUE2 = new THREE.Color(0x93aecd);
     const stand = (sv, u0, u1, rows, blocks) => {
       // the outside edge on this side at u, and the way out from it (in u, v)
       const edge = (u) => { const [A, B, n] = OUT, v = sv * B * Math.max(0, 1 - Math.abs(u / A) ** n) ** (1 / n); return v; };

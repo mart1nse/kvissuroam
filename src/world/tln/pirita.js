@@ -34,7 +34,7 @@ import { createPiritaKeskus } from './piritakeskus.js';
 import { createKoseKurv, koseKurvVectors } from './kosekurv.js';
 import { createRaiduriKurv } from './raidurikurv.js';
 import { createMerivaljaTyres } from './merivaljatyres.js';
-import { createPiritaSild, sildSpan } from './piritasild.js';
+import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 import { lapTape } from './laptape.js';
@@ -242,6 +242,9 @@ export function piritaVectors(vectors) {
   const bars = (vectors.extraBars ||= []);
   const bar = (a, b, w, lv) => bars.push(a[0], a[1], b[0], b[1], w, lv);
   lukatiSpan(vectors.decks);
+  // over the Pirita bridge and 10 m either side the edge lines run straight along the bridge's kerbs (Martin, 30 Nov:
+  // "make the white line near the kerb follow the straight kerb line"; piritasild.js), not out with the map's widening
+  const sild = sildSpan({ decks: vectors.decks }, { at, SS }), onSild = (s) => sild && s > sild.s0 - 10 && s < sild.s1 + 10;
   // (the whole of the Lükati bridge's deck, ends over the banks too, is drawn on: lines go on its top)
   const lvAt = (s) => (onLukati(s) ? 1 : L.LV[iOf(s)]);
   const half = (s) => L.W[iOf(s)] / 2;
@@ -277,7 +280,7 @@ export function piritaVectors(vectors) {
     for (const side of [1, -1]) {
       const off = (s) => side * Math.max(z.edge, half(s) - 1.2);
       // (the inside of the turn onto Merivälja tee has its own line along the round kerb, below)
-      const keep = (s) => !L.joins(s, off(s)) && !(side < 0 && iOf(s) >= MERI_IN.i0 && iOf(s) < MERI_IN.i1);
+      const keep = (s) => !L.joins(s, off(s)) && !(side < 0 && iOf(s) >= MERI_IN.i0 && iOf(s) < MERI_IN.i1) && !onSild(s);
       // (an edge walked at a fixed offset: the widening approaches ease out over the smoothed width)
       const walk = (on, gap) => {
         for (let s = s0; s + on <= end; s += on + gap) {
@@ -287,6 +290,14 @@ export function piritaVectors(vectors) {
         }
       };
       if (z.edgeDash) walk(...z.edgeDash); else walk(2, 0);
+    }
+  }
+  if (sild) {
+    const B = sildLine({ at, SS }), tOf = (q) => { const p = at(q); return B.t(p[0], p[1]); };
+    const t0 = tOf(sild.s0 - 10), t1 = tOf(sild.s1 + 10);
+    for (let t = t0; t < t1 - 0.01; t += 2) {
+      const e = Math.min(t1, t + 2), lv = lvAt(sild.s0 - 10 + (t + 1 - t0));
+      for (const o of [-EDGE_LINE, EDGE_LINE]) bar(B.P(t, o), B.P(e, o), 0.13, lv);
     }
   }
   // the Lükati bridge's tarmac and 8 m either side: the approach's tone, and less of the air photo showing through (it

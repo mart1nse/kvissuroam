@@ -54,6 +54,9 @@ import { VAKSALI_CARS } from './vaksali.js';
 import { LENNUAKADEEMIA_CARS } from './lennuakadeemia.js';
 import { ULENURME_KONSUM_CARS } from './ulenurmekonsum.js';
 import { still, stir } from '../still.js';
+import { TALLINN } from '../city.js';
+import { TLN_ROWS } from './tln/parkedtln.js';
+import { LAIKE_CARS } from './tln/laike.js';
 import { onTopOf } from '../cars/tops.js';
 
 // ---------------------------------------------------------------- what stands where
@@ -81,7 +84,7 @@ const OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack:
 // models with a scanned body (a GLB): a parked one wears it on a desktop and the lighter drawn body on a phone;
 // TINT: the scan's paint is plain white in its picture, so it can be given any colour
 const SCANNED = { m3: true, cgt: true }, TINT = { m3: true };
-const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390 };
+const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000 };
 // buses at stops (bus stop places from OpenStreetMap, moved to the kerb seen in the orthophoto):
 // x, z, heading. Ten in the centre and one at Klaose in Kvissentali.
 const BUS_STOPS = [
@@ -102,10 +105,13 @@ function deck(list, n, seed) {
   return out;
 }
 
-// every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
-function allSpots() {
+// Tallinn's mix (30 Nov 2026): Tartu's, with the Model Y and the two Mercedes of the Läike tee dealers among them
+const TLN_MODELS = [['passat', 18], ['mazda6', 14], ['rav4', 18], ['bz4x', 6], ['model3', 9], ['modely', 11], ['merce', 8], ['mercglc', 9], ['accord', 7]];
+
+// the cars of rows of bays (PARKING in Tartu, TLN_ROWS in Tallinn), their models and paints dealt from decks
+function rowSpots(rows, models) {
   const out = [];
-  for (const row of PARKING) {
+  for (const row of rows) {
     const dx = row.b[0] - row.a[0], dz = row.b[1] - row.a[1];
     const along = Math.atan2(-dz, dx);
     const r = rnd(row.seed);
@@ -117,13 +123,24 @@ function allSpots() {
       out.push({ key: `r${row.seed}.${i}`, x, z, yaw: Math.PI / 2 - cy, row: true, drop: row.drop?.includes(i) });
     }
   }
-  const ids = deck(MODELS, out.length, 5), paints = deck(COLOURS, out.length, 9);
+  const ids = deck(models, out.length, 5), paints = deck(COLOURS, out.length, 9);
   const turn = {};
   out.forEach((s, i) => {
     s.id = ids[i];
     const only = ONLY[s.id];
     s.paint = only ? only[(turn[s.id] = (turn[s.id] ?? -1) + 1) % only.length] : paints[i];
   });
+  return out;
+}
+
+// every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
+function allSpots() {
+  if (TALLINN) {
+    const out = rowSpots(TLN_ROWS, TLN_MODELS).filter((s) => !s.drop);
+    LAIKE_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `lk${i}`, x, z, yaw, id, paint }));
+    return out;
+  }
+  const out = rowSpots(PARKING, MODELS);
   for (const [k, paint] of AUDIS) if (out[k]) Object.assign(out[k], { id: 'audi200', paint });
   for (const k of KIAS) if (out[k]) Object.assign(out[k], { id: 'ceedsw', paint: 'sage' });
   for (let i = out.length - 1; i >= 0; i--) if (out[i].drop) out.splice(i, 1);   // after the decks: nothing else changes
@@ -374,7 +391,7 @@ function contact(a, b) {
   return n ? [cx / n, cz / n] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
 }
 
-const KEY = 'streetlap.parked';
+const KEY = TALLINN ? 'streetlap.parked.tallinn' : 'streetlap.parked';     // (where they were pushed to, per city)
 const MU_G = 4.2;                 // handbrake on, in gear: scrubs to a stop at about 0.43 g
 const SPIN_DECEL = 3.0;           // rad/s^2 of scrub when it is twisted round
 const E = 0.15;                   // bounce

@@ -163,7 +163,9 @@ export function areaKit(world, group, { shadows = true, fenceColour = 0x6b6d72 }
   }
 
   function finish() { lay.finish(); K.finish(); }
-  return { K, p, h, pave, box, bar, walk, hedge, bushes, picket, mesh, gate, guardrail, bollard, island, trampoline, greenhouse, gazebo, swing, shed, lamp, finish };
+  // the same in steps, for a build in the work queue
+  function* finishSteps() { lay.finish(); yield; yield* K.finishSteps(); }
+  return { K, p, h, pave, box, bar, walk, hedge, bushes, picket, mesh, gate, guardrail, bollard, island, trampoline, greenhouse, gazebo, swing, shed, lamp, finish, finishSteps };
 }
 
 // Painted walls built from cells: a cell is one picture (a bay of a facade: its stretch of plinth, render and

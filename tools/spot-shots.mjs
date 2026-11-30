@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 // a camera of its own: eye and look as [x, height over the car, z]
 const CAM = {
   oldtown: { eye: [-5699, 5, 2893], look: [-5704, 15, 2960] },
-  kadriorg: { eye: [-3185, 14, 2842], look: [-3105, 5, 2776] },
+  kadriorg: { eye: [-3051.9, 6, 2793.1], look: [-3116.5, 6, 2772.0] },
   teletorn: { eye: [2262, 6, -1190], look: [2307, 95, -940], fov: 72 },
   airport: { eye: [-2560, 36, 5380], look: [-2625, 4, 5215] },
   nomme: { eye: [-9155, 4, 8421], look: [-9196, 5, 8311] },

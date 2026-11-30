@@ -1064,7 +1064,9 @@ async function boot() {
       s.bMesh = houses;
       if (s.bMesh) scene.add(s.bMesh);
       yield; if (!here()) return;
-      s.tree = buildTrees(s);
+      const tree = yield* buildTrees.steps(s);        // (in steps: how deep in a wood each tree stands, scenery.js)
+      if (!here()) { tree?.dispose(); return; }
+      s.tree = tree;
       if (s.tree) scene.add(s.tree.group);
       yield; if (!here()) return;
       s.low = buildLow(s);

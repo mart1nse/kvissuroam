@@ -623,6 +623,16 @@ function bushGeometry() {
 }
 
 // ---------------------------------------------------------------- materials
+// How deep in a wood a tree stands, its tier (scenery.js treeDepths: 0 the first rows from the road, 1, 2, 3 deeper),
+// rides in its tint: instance colour red + 4 x tier. The deeper, the nearer the camera must come before the tree is
+// leafy: TIER_NEAR[tier] x the leafy distance (uLod). A tier 3 tree is not drawn at all past TIER3_SEEN x uLod (at
+// least TIER3_MIN m) while the camera is near the ground (25 to 60 m above its foot, a different height for each tree,
+// so that rising over a wood, the TV tower's lift, brings its middle back a tree at a time).
+export const TIER_NEAR = [1, 0.5, 0.25, 0.18];
+const TIER3_SEEN = 0.6, TIER3_MIN = 45;
+const TIER_GLSL = `
+        float tierNear = tier < 0.5 ? 1.0 : tier < 1.5 ? ${TIER_NEAR[1].toFixed(3)} : tier < 2.5 ? ${TIER_NEAR[2].toFixed(3)} : ${TIER_NEAR[3].toFixed(3)};`;
+
 // Shared by the close tree and the flat one: each tree draws itself only on its side of LOD,
 // sways in the wind, and lets some sun through its leaves.
 function treeMaterial(map, uniforms, opts) {
@@ -637,6 +647,12 @@ function treeMaterial(map, uniforms, opts) {
         uniform float uTime;
         uniform float uLod;
         varying float vLeaf;`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        float tier = 0.0;
+        ${opts.lod ? `#ifdef USE_INSTANCING_COLOR
+          tier = floor(instanceColor.r * 0.25);
+          vColor.r *= (instanceColor.r - tier * 4.0) / max(instanceColor.r, 0.001);
+        #endif` : ''}`)
       .replace('#include <project_vertex>', `
         vec4 wp = vec4(transformed, 1.0);
         vec3 root = vec3(0.0);
@@ -655,8 +671,10 @@ function treeMaterial(map, uniforms, opts) {
         ${opts.flat ? `// the lying picture is only for looking down on the tree: from the road it would be a plate
         vec3 toCam = cameraPosition - wp.xyz;
         if (lie > 0.5 && toCam.y < 0.5 * length(toCam.xz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
-        ${opts.lod ? `float dCam = distance(root.xz, cameraPosition.xz);
-        if (dCam ${opts.lod > 0 ? '>' : '<'} uLod) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
+        ${opts.lod ? `float dCam = distance(root.xz, cameraPosition.xz);${TIER_GLSL}
+        if (dCam ${opts.lod > 0 ? '>' : '<'} uLod * tierNear) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
+        ${opts.lod < 0 ? `if (tier > 2.5 && dCam > max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)})
+            && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n        varying float vLeaf;')
       // cards are lit by the crown's shape, whichever way a card happens to face

@@ -236,8 +236,20 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   function askOnline(now = false) {
     if (!TLN_FLAG || (!now && performance.now() - onlineAt < 30000)) return;
     onlineAt = performance.now();
-    fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Number.isFinite(j.total)) { otherOnline = Number.isFinite(j.here) ? j.here : j.total; picker?.render(); } }).catch(() => {});
+    fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j || !Number.isFinite(j.total)) return;
+      otherOnline = Number.isFinite(j.here) ? j.here : j.total;
+      // (and who they are, from the same answer: the names the other city's room lists, but not those away in a
+      // background tab, as its count; src/net/people.js shows them at the far end of the online list and on the big
+      // map. Martin 30 Nov 2026: "it would actually be nice to see online players from the other room too")
+      const list = (Array.isArray(j.players) ? j.players : []).filter((p) => p && p.at !== 'away' && typeof p.name === 'string')
+        .map((p) => ({ name: p.name.slice(0, 40), car: typeof p.car === 'string' ? p.car : '', drv: !!p.drv, at: p.at }));
+      const k = `${otherOnline}|${list.map((p) => p.name + p.car + p.at).join('|')}`;
+      if (k !== otherKey) { otherKey = k; otherList = { city: OTHER, n: otherOnline, list, v: ++otherV }; }
+      picker?.render();
+    }).catch(() => {});
   }
+  let otherList = null, otherKey = '', otherV = 0;
   const saved = (key) => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter((r) => r && Number.isFinite(r.ms)) : []; } catch { return []; } };
   // (the Majoraadi stage's own runs, as src/race/raadi.js keeps them: the ones that count carry their controller)
   const otherOwn = (id) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : saved(LAPS_KEY[OTHER]));
@@ -427,5 +439,5 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); e.stopImmediatePropagation(); } }, true);
 
-  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), askOnline: () => askOnline(), follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), askOnline: () => askOnline(), others: () => otherList, follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

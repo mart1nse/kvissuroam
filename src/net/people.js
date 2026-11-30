@@ -51,7 +51,15 @@ export const ME_COLOUR = '#ffd45e';
 // the thumbs up button (src/kudos.js), the same neon thumb as the sign in the back window
 export const THUMB = '<svg viewBox="8 8 86 86" aria-hidden="true"><path d="M30 46L42 22Q46 11 53 15Q59 20 56 31L53 42L80 42Q88 42 87 49Q87 54 82 55Q87 57 86 62Q85 67 80 67Q85 69 84 73Q83 78 78 78Q82 80 81 84Q80 88 74 88L30 88ZM15 46L25 46L25 90L15 90Z"/></svg>';    // your own arrow on the maps         // rows on a phone, "+N MORE" included
 
-export function createPeople({ mp, onFocus, votes, onWatch, watching = () => null, onKudos, staged = null }) {
+export function createPeople({ mp, onFocus, votes, onWatch, watching = () => null, onKudos, staged = null, others = () => null, onCity = null }) {
+  // The other city's players (?tln=1 only, Martin 30 Nov 2026: "it would actually be nice to see online players from
+  // the other room too ... on map you can show it just as a list of tallinn, you can navigate to tallinn from that
+  // part"): {city, n, list, v} from the answer its room already gives the city button's count every half minute
+  // (src/race/board.js askOnline), so the server is asked nothing more. Listed after everyone here, at the end that is
+  // cut off, under a line with the city's name that takes you there (desktop); on the big map under this city's names
+  // with a GO button (phones too). Names
+  // only: their cars are on another map, so no dot, no thumb, no watching.
+  const otherCity = () => { const o = mp.online ? others() : null; return o && o.n > 0 ? o : null; };
   // a thumbs up button for a player on the map: lit, or faint while the last one to them is under 30 s old or
   // they had their share from us today
   const kuBtn = (p) => {
@@ -85,6 +93,8 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   document.querySelector('#bigmap').appendChild(list);
   list.addEventListener('click', (e) => {
     if (kuClick(e)) { api.showRoster(); return; }
+    const go = e.target.closest('[data-city]');
+    if (go) { onCity?.(go.dataset.city); return; }
     const li = e.target.closest('[data-i]');
     if (!li) return;
     const p = shown[+li.dataset.i];
@@ -123,7 +133,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   }
   // phones: how many rows go in that room ("+N MORE" counted in when not all do); a lap record goes on a line under
   // its name, so that row is 1.8 rows high (src/style.css gives the rows these heights)
-  const rowH = (p) => (p.sep ? phoneRh * SEP_EM / 1.45 : phoneRh * (mp.recordOf(p.name) ? 1.8 : 1));
+  const rowH = (p) => (p.sep ? phoneRh * SEP_EM / 1.45 : phoneRh * (!p.oc && mp.recordOf(p.name) ? 1.8 : 1));
   function phoneCap(sorted) {
     let h = 0, k = 0;
     for (; k < sorted.length; k++) { const a = rowH(sorted[k]); if (h + a > phoneRoom + 0.5) break; h += a; }
@@ -184,6 +194,13 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   if (!touch) elWho.addEventListener('scroll', () => { scrolled = elWho.scrollTop; edges(); }, { passive: true });
   // (the thumbs up button, before the click to watch: on a phone too)
   box.addEventListener('click', kuClick);
+  // (the other city's line: off to that city, as its button at the top does)
+  box.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-city]');
+    if (!c || !onCity) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    onCity(c.dataset.city);
+  });
   // (desktop: click a name to watch that car, your own line to come back)
   if (!touch && onWatch) box.addEventListener('click', (e) => {
     const li = e.target.closest('[data-id], .me');
@@ -232,17 +249,20 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const lkKey = drivers.filter(liked).map((p) => p.id).join(',');
     const onRun = !touch && staged ? staged() : null;
     const run = (p) => !!onRun?.size && !idle(p) && onRun.has(p.id);
-    const key = `${listMax}|${phoneRoom}|${n}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + mp.recordOf(p.name)).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
+    const oc = otherCity();
+    const key = `${listMax}|${phoneRoom}|${n}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + mp.recordOf(p.name)).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
-    if (myCar && rosterKey && rosterKey !== `${mp.online}|${mp.online ? mp.present().length : 0}|${vm?.key || ''}` && !list.classList.contains('hidden')) api.showRoster();
+    if (myCar && rosterKey && rosterKey !== `${mp.online}|${mp.online ? mp.present().length : 0}|${vm?.key || ''}|${oc ? oc.v : 0}` && !list.classList.contains('hidden')) api.showRoster();
     elCount.classList.toggle('hidden', n === 0);
     elNum.textContent = `${n} ONLINE`;
     elCount.classList.toggle('solo', n === 1);
     // each name's dot has the colour of that player's arrow on the maps (Martin, 2026-11-21)
     const rowOf = (p) => {
-      if (p.sep) return { id: SEP.id, cls: 'sep', html: '' };
+      if (p.sep) return { id: SEP.id, cls: 'sep', html: '', nod: true };
+      if (p.head) return { id: p.id, cls: 'city', nod: true, html: `<b data-city="${p.city}" title="Drive in ${p.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">${p.city.toUpperCase()} · ${p.n} ⇄</b>` };
+      if (p.oc) return { id: p.id, cls: 'gar oc', nod: true, html: row('', '', `${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : ` <small class="at">${p.at === 'watch' ? '(watching)' : '(garage)'}</small>`}`, '') };
       const r = mp.recordOf(p.name), g = !onMap.has(p.id), cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}`.trim();
       const at = p.w === 'watch' ? '(watching)' : '(garage)';
       return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p)}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : '') };
@@ -258,7 +278,11 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const left = st.length ? drive.filter((p) => !run(p)) : drive;
     const lk = left.filter(liked), rest = lk.length ? left.filter((p) => !liked(p)) : left;
     const sep = lk.length && rest.length + grey.length ? [SEP] : [];
-    const sorted = touch ? [...lk, ...sep, ...rest, ...grey] : [...lk].reverse().concat(sep, [...rest].reverse(), [...grey].reverse());
+    // (desktop: then the other city, its line and its names A to Z, drivers first; ids of their own, as a name may be in
+    // both. Not on phones: their list has room for two or three names, and the city button up top has the count; the
+    // big map lists them there)
+    const ocRows = oc && !touch ? [{ id: ' city', head: true, city: oc.city, n: oc.n }, ...oc.list.map((p, i) => ({ ...p, oc: true, id: ` oc${i}` })).sort((a, b) => ((b.drv || b.at === 'stage') - (a.drv || a.at === 'stage')) || ABC.compare(a.name, b.name))] : [];
+    const sorted = touch ? [...lk, ...sep, ...rest, ...grey, ...ocRows] : [...lk].reverse().concat(sep, [...rest].reverse(), [...grey].reverse(), [...ocRows].reverse());
     // the list of drivers, shown once somebody else is driving
     if (!sorted.length || !listMax) { elWho.classList.add('hidden'); clearRows(); scrolled = 0; if (!touch) edges(); return; }
     // (desktop: every name, scrolled with the wheel; phones: as many as fit, then "+N MORE")
@@ -266,7 +290,9 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const cap = touch ? phoneCap(sorted) : LIST_ALL;
     const head = sorted.slice(0, sorted.length > cap ? cap - 1 : cap);
     if (head.length && head[head.length - 1] === SEP) head.pop();
-    const more = head.length < sorted.length ? sorted.length - sep.length - (head.length - (head.includes(SEP) ? 1 : 0)) : 0;
+    // (the other city's line is no name either)
+    const nameRow = (p) => p !== SEP && !p.head;
+    const more = head.length < sorted.length ? sorted.filter(nameRow).length - head.filter(nameRow).length : 0;
     const names = sorted.length - sep.length, sp2 = head.includes(SEP) ? SEP_PX + 1 : 0;
     if (!touch && (names !== nNames || sp2 !== sepPx)) { nNames = names; sepPx = sp2; fitAt = 0; }
     const want = head.map(rowOf);
@@ -289,7 +315,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       let r = rows.get(w.id);
       if (!r) {
         const li = document.createElement('li');
-        if (w.id && w.cls !== 'sep') li.dataset.id = w.id;
+        if (w.id && !w.nod) li.dataset.id = w.id;
         r = { li, cls: null, html: null };
         rows.set(w.id, r);
       }
@@ -352,9 +378,13 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       const tail = (p) => (sel(p) ? ` <small class="go">${p.me ? 'CLICK AGAIN TO DRIVE' : 'CLICK AGAIN TO WATCH'}</small>` : '');
       const row = (p, i) => `<li data-i="${i}" class="${p.me ? 'me' : p.x === undefined || idle(p) ? 'idle' : ''}${sel(p) ? ' sel' : ''}"${sel(p) ? ` title="${p.me ? 'Click again to drive your car' : 'Click again to watch'}"` : ''}>${mark(vm, p.id)}${p.me ? '<b>▲</b>' : `${onMap(p) ? kuBtn(p) : ''}<b style="color:${p.colour}">●</b>`} ${escapeHtml(p.name)}${carTag(p.car)}${p.wn && !p.me && onMap(p) ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}${p.w === 'garage' && !p.me ? ' <small>GARAGE</small>' : p.w === 'watch' && !p.me ? ' <small>WATCHING</small>' : p.x === undefined && !p.me ? ' <small>AWAY</small>' : ''}${p.me && mp.stealth ? ' <small>HIDDEN</small>' : ''}${tail(p)}</li>`;
       const head = mp.online ? `${others.length + 1} ONLINE` : mp.full ? `SERVER FULL · ${mp.queuePos ? `QUEUE ${mp.queuePos} · ` : ''}DRIVING OFFLINE` : 'OFFLINE · RECONNECTING';
-      list.innerHTML = `<h4${mp.online ? '' : ' class="off"'}>${head}</h4><ul>${shown.map(row).join('')}</ul>`;
+      // (the other city: its name and count, a button there, and its names, greyed: they are on another map)
+      const oc = otherCity();
+      const ocName = oc ? (oc.city === 'tallinn' ? 'TALLINN' : 'TARTU') : '';
+      const ocHtml = oc ? `<h4 class="oc">${ocName} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${oc.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">GO ⇄</button></h4><ul>${[...oc.list].sort((a, b) => ((b.drv || b.at === 'stage') - (a.drv || a.at === 'stage')) || ABC.compare(a.name, b.name)).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>` : '';
+      list.innerHTML = `<h4${mp.online ? '' : ' class="off"'}>${head}</h4><ul>${shown.map(row).join('')}</ul>${ocHtml}`;
       list.classList.remove('hidden');
-      rosterKey = `${mp.online}|${others.length}|${vm?.key || ''}`;
+      rosterKey = `${mp.online}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}`;
     },
     hideRoster() { list.classList.add('hidden'); picked = null; },
   };

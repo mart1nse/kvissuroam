@@ -1339,6 +1339,17 @@ body.touch #rlights { top: 30%; font-size: 13px; }
 #people .who li.gar > i { box-shadow: none; }
 body:not(.touch) #people .who > li.gar::before { content: ''; display: inline-block; width: 0; height: 1.15em; margin-bottom: .06em; vertical-align: middle; }
 #people .who small.at { margin-left: .4em; font-size: .85em; font-style: italic; }
+/* the other city's players (?tln=1, Martin 30 Nov 2026), after everyone here: a line with its name and count that
+   takes you there, then its names greyed, no dot (src/net/people.js). The line as high as a greyed row on desktop. */
+#people .who li.city { opacity: 1; }
+#people .who li.city b { pointer-events: auto; cursor: pointer; font: 800 .82em var(--font); letter-spacing: .18em; color: var(--cyan); border: 1px solid rgba(47, 243, 255, .45); border-radius: 999px; padding: 0 .6em; }
+#people .who li.city b:hover { background: rgba(47, 243, 255, .16); }
+body:not(.touch) #people .who > li.city::before { content: ''; display: inline-block; width: 0; height: 1.15em; margin-bottom: .06em; vertical-align: middle; }
+body.touch #people .who > li.city { margin-top: .1em; }
+#roster h4.oc { margin: 10px 0 4px; display: flex; align-items: center; gap: 8px; }
+#roster h4.oc button { font: 800 10px var(--font); letter-spacing: .15em; color: var(--cyan); background: rgba(47, 243, 255, .1); border: 1px solid rgba(47, 243, 255, .5); border-radius: 999px; padding: 3px 9px; cursor: pointer; pointer-events: auto; }
+#roster h4.oc button:hover { background: rgba(47, 243, 255, .25); }
+#roster li.oc { cursor: default; }
 
 /* ---- the Raadi rally stage (MAJORAADI, src/race/raadi.js): the clock in the lap panel's look, the start
    lights (red, yellow for the last five seconds, green), BACK TO STAGE START */

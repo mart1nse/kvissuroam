@@ -8,6 +8,12 @@
 // on; beyond it a strip of gravel, 1 m wide at the apex and none 10 m along the edge either way, then the grass. The two
 // trees and two bushes that stood on the asphalt are gone, one bush moved back off the gravel; one tree and five bushes
 // are left in the grass. Nothing on the asphalt or the gravel.
+// 30 Nov 2026: "there are 4 bushes inside of the corner which is prime cutting area. if you touch those bushes make the
+// car jump up somewhat", and "also the tree that is closest to the apex. draw a yellow line 45 degrees with the road to
+// onside of the forest" (a blue line on a picture, from that tree into the woods). The bushes, and the ground round the
+// tree's trunk, throw a car up as it meets them (src/cars/bushhop.js; the trunk itself is solid as ever), and the
+// spectators' yellow tape (laptape.js, breakable) runs on stakes from the tree into the woods, halfway between the
+// two roads' ways.
 import * as THREE from 'three';
 import LAP from '../../race/pirita.json';
 import { jobs } from '../../jobs.js';
@@ -16,6 +22,9 @@ import { TALLINN } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { leafyPlants } from '../streetkit.js';
 import { KOSE_IN } from '../../race/piritaedge.js';
+import { addHopBushes } from '../../cars/bushhop.js';
+import { KOSE_TAPE_DIR } from '../../race/piritacuts.js';
+import { lapTape } from './laptape.js';
 
 const APEX = [304.7, 491.7];                                              // the corner, for when to build
 const TREES = [[296.5, 487.5, 11, 6]];                                     // [x, z, height, crown]
@@ -25,6 +34,12 @@ const SHRUBS = [[300.0, 485.3, 3.2, 2.0], [298.4, 484.4, 3.4, 2.2], [302.0, 483.
 // (KOSE_IN in src/race/piritaedge.js: the lap's pink glow follows it too)
 const EDGE_PTS = KOSE_IN.edge;
 const APEX_AT = [303.4, 485.7];                // the apex: the edge's point furthest into the corner
+// what throws a car up: each bush (a circle a little inside its leaves) and a ring round the tree's trunk
+const HOPS = [...SHRUBS.map(([x, z, w, h]) => [x, z, w * 0.42, h]), ...TREES.map(([x, z]) => [x, z, 1.3, 3])];
+// the tape: from the tree into the woods, along the line halfway between Kose tee's way in and Lükati tee's way out
+// (45 degrees from each), stakes 6.5 m apart. Going through the bushes costs 5 s on a lap, crossing the tape's line
+// inside the tree 20 s (src/race/piritacuts.js, KOSE_BUSHES and KOSE_TAPE: keep them with these).
+const TAPE = [1, 7.5, 14, 20.5].map((d) => [TREES[0][0] + KOSE_TAPE_DIR[0] * d, TREES[0][1] + KOSE_TAPE_DIR[1] * d]);
 const GRAVEL_W = 1, GRAVEL_RUN = 10;           // m wide at the apex, m along the edge to none either way
 const LAP_SPAN = [364, 394];                   // lap points from Kose tee round to Lükati tee, past both ends of the edge
 
@@ -72,13 +87,17 @@ export function koseKurvVectors(vectors) {
 // (for tests: the edge, the gravel's width along it)
 export const koseKurvEdge = { EDGE, APEX_S, gravelW };
 
-export function createKoseKurv(scene, world, { shadows = true } = {}) {
+export function createKoseKurv(scene, world, { shadows = true, wood = null } = {}) {
   world.addTrees(TREES.map(([x, z, h, c]) => [x, z, h, c, 0]));
+  addHopBushes(world, HOPS);
   const group = still(new THREE.Group());
   scene.add(group);
+  const tape = lapTape(world, group, wood);
   let built = false;
   return {
+    hops: HOPS, tape: TAPE, tapeObj: tape,
     update(car) {
+      tape.update(car);
       if (built || !car || Math.hypot(car.x - APEX[0], car.z - APEX[1]) > 330 || !world.ready(APEX[0], APEX[1])) return;
       built = true;
       jobs.add(function* koseKurv() {
@@ -87,6 +106,8 @@ export function createKoseKurv(scene, world, { shadows = true } = {}) {
         if (!leafy.ok) return;
         SHRUBS.forEach(([x, z, w, h], k) => leafy.bush(x, world.heightAt(x, z) - 0.05, z, w, h, k * 1.9, [0.78 + (k % 3) * 0.07, 0.9 + (k % 2) * 0.06, 0.8 + (k % 4) * 0.04]));
         leafy.finish();
+        yield;
+        tape.build([TAPE]);
       }, 'kose kurv');
     },
   };

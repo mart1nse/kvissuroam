@@ -444,6 +444,33 @@ async function waitForServer(url, ms) {
         out.topStage = await stageViews(t);
         await top.close();
       } catch (e) { out.topStage = null; console.warn('the top level at Raadi failed:', e.message); }
+      // and the woods of Tallinn's lap (?tln=1, the Pirita-Kose circuit) at the top level: three views in its pine woods,
+      // the heaviest counts (Martin, 30 Nov 2026: "when going full beans on the foresty parts of the pirita circuit,
+      // there is a lot of trees to paint"; 1,200 leafy trees and 2.4 million triangles in a frame there before the trees
+      // deep in a wood were drawn more simply: scenery.js treeDepths)
+      try {
+        const top = await browser.newContext({ viewport: { width: 1366, height: 700 } });
+        await top.addInitScript(() => { localStorage.setItem('kvissuroam.car', 'm3'); localStorage.setItem('kvissuroam.gfx', 'high'); });
+        const t = await top.newPage();
+        await t.goto(`${url}?tln=1&city=tallinn`, { timeout: 180000 });
+        await t.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
+        await t.evaluate(() => __game.startDriving());
+        await t.waitForTimeout(6000);
+        const spots = await t.evaluate(() => {
+          const P = __game.race().track.P;
+          return [1200, 1600, 1950].map((i) => { const j = Math.min(i + 4, P.length - 1); return [P[i][0], P[i][1], Math.atan2(P[j][0] - P[i][0], -(P[j][1] - P[i][1]))]; });
+        });
+        let worst = null;
+        for (const [x, z, yaw] of spots) {
+          await t.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 300); __game.place({ x, z, yaw }); }, [x, z, yaw]);
+          const r = await settle(t);
+          r.at = [Math.round(x), Math.round(z)];
+          if (!worst || r.ktris > worst.ktris) worst = { ...r, calls: Math.max(r.calls, worst?.calls || 0) };
+          else worst.calls = Math.max(worst.calls, r.calls);
+        }
+        out.topPirita = worst;
+        await top.close();
+      } catch (e) { out.topPirita = null; console.warn('the top level in the Pirita woods failed:', e.message); }
     } catch (e) { out.lowest = null; console.warn('the lowest level pass failed:', e.message); }
 
     await browser.close(); browser = null;
@@ -555,6 +582,8 @@ async function waitForServer(url, ms) {
     ['lowest graphics level along the Raadi stage: triangles in a frame (thousands)', out.lowestStage?.ktris, budget.stageDraw.lowestKTriangles],
     ['top graphics level (desktop) along the Raadi stage, the heaviest of three views: pieces drawn in a frame', out.topStage?.calls, budget.stageDraw.topCalls],
     ['top graphics level along the Raadi stage: triangles in a frame (thousands)', out.topStage?.ktris, budget.stageDraw.topKTriangles],
+    ['top graphics level in the Pirita lap\'s woods (Tallinn), the heaviest of three views: pieces drawn in a frame', out.topPirita?.calls, budget.piritaDraw.topCalls],
+    ['top graphics level in the Pirita lap\'s woods: triangles in a frame (thousands)', out.topPirita?.ktris, budget.piritaDraw.topKTriangles],
   );
   for (const who of ['desktop', 'phone']) {
     const D = out.drive[who], B = budget.drive[who];
@@ -714,6 +743,7 @@ async function waitForServer(url, ms) {
   if (out.phone.errors?.length) console.log('page errors:', out.phone.errors.slice(0, 5).join(' | '));
   console.log('lowest level', JSON.stringify(out.lowest));
   console.log('Raadi stage drawn', JSON.stringify({ lowest: out.lowestStage, top: out.topStage }));
+  console.log('Pirita woods drawn', JSON.stringify(out.topPirita));
   console.log('phone', JSON.stringify({ menu: out.phone.menu, driveSpike: out.phone.driveSpike, drive: out.phone.drive, cars: out.phone.cars, jump: out.phone.jump, raadi: out.phone.raadi }));
   if (out.over.some((n) => n.startsWith('phone ') && !n.startsWith('phone drive'))) console.log('biggest canvas makers at DRIVE:\n' + (out.phone.canvases || []).join('\n'));
   if (out.over.some((n) => n.includes('through the centre'))) console.log('biggest canvas makers after the centre:\n' + (out.phone.centreCanvases || []).join('\n'));

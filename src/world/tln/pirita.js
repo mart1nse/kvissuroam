@@ -483,7 +483,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   // the racing line worn darker and the tyre marks, from the laps driven here (piritaline.js)
   const line = createPiritaLine(group, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad });
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
-  const kose = createKoseKurv(scene, world, { shadows });
+  const kose = createKoseKurv(scene, world, { shadows, wood });
   // the way out of the left bend before Raiduri tee: a kerb along the grass strip, tyres across the drive (raidurikurv.js)
   const raiduri = createRaiduriKurv(scene, world, { wood });
   // the tyre wall on the median at the way into Merivälja tee, the lap's outside there (merivaljatyres.js)
@@ -700,7 +700,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   return {
     // (for the tests: how much is built)
     info: () => ({ marks: chunks.filter((c) => c.mesh).length, parts: parts.filter((q) => q.built).length, children: group.children.map((o) => o.children.length || 1) }),
-    kurv, keskus, raiduri, meriTyres, line, lay: L, at, rail: () => lukatiRail,
+    kurv, keskus, raiduri, meriTyres, kose, line, lay: L, at, rail: () => lukatiRail,
     update(car) {
       if (!car) return;
       kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car); meriTyres.update(car);

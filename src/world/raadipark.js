@@ -62,7 +62,7 @@ export function raadiParkProps() {
 }
 
 // one boulder, 1 m in radius before it is squashed: a 80-sided ball with its corners pushed in and out, flat below
-function rockGeometry(lite) {
+export function rockGeometry(lite) {
   const g = new THREE.IcosahedronGeometry(1, lite ? 0 : 1), pos = g.attributes.position, col = new Float32Array(pos.count * 3);
   const bump = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return 0.82 + 0.3 * (s - Math.floor(s)); };
   for (let i = 0; i < pos.count; i++) {

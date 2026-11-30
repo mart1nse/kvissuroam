@@ -33,7 +33,7 @@ const SPOTS = {
   bz4x: { y: 1.33, z: 2.3, s: 0.42, tilt: 0.54 },
   m3: { y: 1.22, z: 1.5, s: 0.66, tilt: 1.15 },
   impreza: { y: 1.15, z: 1.36, s: 0.6, tilt: 1.08 },
-  focus: { y: 1.24, z: 1.6, s: 0.5, tilt: 1.0 },
+  focus: { y: 1.05, z: 1.69, s: 0.42, tilt: 0.69 },   // (on the scan's rear glass, 30 Nov: it was the stand-in's, on the roof's back edge)
   f40: { y: 1.06, z: 1.15, s: 0.72, tilt: 1.47 },
   cgt: { y: 0.99, z: 1.35, s: 0.72, tilt: 1.45, dark: true },
   rocket: { y: 1.054, z: 1.389, s: 0.52, tilt: 1.14, grid: [4, 2] },   // (on the scan's rear glass since 27 Nov: it was the stand-in's engine cover, and sank half into the glass; 10 cm up the glass so the name clears its lower edge, Martin 27 Nov)
@@ -127,7 +127,10 @@ export function createKudos({ bags = () => [], onBig } = {}) {
   // a car's board: lies on its back window (or engine cover), x across, y up the glass
   function boardOf(group, carId) {
     let b = boards.get(group);
-    if (b && b.carId === carId) return b;
+    if (b && b.carId === carId) {
+      if (b.root.parent !== group) group.add(b.root);       // (a copy of a car is filled anew when its scanned body comes: models/index.js fill)
+      return b;
+    }
     if (b) dropBoard(group);
     const spot = SPOTS[carId];
     if (!spot) return null;

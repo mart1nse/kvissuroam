@@ -1075,6 +1075,42 @@ export async function loadWorldData(onProgress = () => {}) {
       return s.S[r * sn + c];
     },
 
+    // The ground over a grid of nc x nc square cells `cell` metres wide from (x0, z0), row by row (z) into out
+    // (Uint8Array): 1 where a road (paved or gravel) or water is found at any of 2 x 2 points in the cell, 255 where
+    // no loaded map square says, 0 otherwise. Rows r0 to r1 - 1 (all by default). For the trees' depth from the road
+    // (scenery.js treeDepths).
+    openGround(x0, z0, cell, nc, out, r0 = 0, r1 = nc) {
+      const q = cell / 4;
+      for (let r = r0; r < r1; r++) for (let c = 0; c < nc; c++) {
+        let v = 0;
+        for (let k = 0; k < 4 && v !== 1; k++) {
+          const x = x0 + c * cell + q * (k & 1 ? 3 : 1), z = z0 + r * cell + q * (k & 2 ? 3 : 1);
+          const s = find(x, z);
+          if (s === null || !s.S) { v = 255; continue; }
+          let cc = Math.floor((x - s.x0) / sres), rr = Math.floor((z - s.z0) / sres);
+          if (cc >= sn) cc = sn - 1;
+          if (rr >= sn) rr = sn - 1;
+          const k2 = s.S[rr * sn + cc];
+          if (k2 === SURFACE.PAVED || k2 === SURFACE.GRAVEL || k2 === SURFACE.WATER) v = 1;
+        }
+        out[r * nc + c] = v;
+      }
+      return out;
+    },
+
+    // Calls fn(sector, i) for every tree of the loaded map squares standing in the box x0..x1, z0..z1.
+    treesIn(x0, z0, x1, z1, fn) {
+      for (let sx = Math.floor((x0 - G0) / S); sx <= Math.floor((x1 - G0) / S); sx++) for (let sz = Math.floor((z0 - G0) / S); sz <= Math.floor((z1 - G0) / S); sz++) {
+        const s = sectors.get(key(sx, sz));
+        if (s === undefined || s.state !== 'ready' || !s.trees) continue;
+        const rec = s.trees, n = rec.length / 6;
+        for (let i = 0; i < n; i++) {
+          const x = rec[i * 6], z = rec[i * 6 + 2];
+          if (x >= x0 && x < x1 && z >= z0 && z < z1) fn(s, i);
+        }
+      }
+    },
+
     // Calls fn(sector, i) for every tree within reach of (x, z); tree i is sector.trees[i * 6 ...].
     treesNear(x, z, reach, fn) {
       const sx0 = Math.floor((x - reach - G0) / S), sx1 = Math.floor((x + reach - G0) / S);

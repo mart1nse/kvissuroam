@@ -32,10 +32,29 @@ const ROUTES = {
   // The car park of Rocca al Mare keskus (needs q=tln=1&city=tallinn): in along Paldiski mnt from 650 m out as the place
   // builds itself, along the mall's front, down an aisle and back along the middle lane (src/world/tln/roccakeskus.js, 30 Nov)
   tlnroccakeskus: [[-10372,4075], [-10553,4160], [-10715,4237], [-10775,4223], [-10805,4187], [-10833,4176], [-10914,4215], [-11004,4258], [-11104,4305], [-11106,4329], [-11095,4351], [-11012,4312], [-10912,4265], [-10822,4223], [-10830,4199], [-10836,4179]],
+  // Kopli liinid and the seaside promenade (needs q=tln=1&city=tallinn): in along Maleva from 650 m out as the place
+  // builds itself, down Sepa to the sea, along the shore to 3. liin, up it, along Liinivahe and down 4. liin
+  // (src/world/tln/kopliliinid.js, 30 Nov)
+  tlnkopli: [[-9305,541], [-9481,448], [-9530,422], [-9566,401], [-9586,387], [-9602,378], [-9623,377], [-9625,363], [-9614,324], [-9600,272], [-9590,254], [-9580,252], [-9573,244], [-9577,234], [-9564,214], [-9555,182], [-9547,152], [-9532,94], [-9540,85], [-9580,70], [-9615,68], [-9626,84], [-9661,210], [-9662,218], [-9738,235], [-9747,231], [-9734,189], [-9720,136], [-9709,94], [-9705,80]],
+  // Haabersti (needs q=tln=1&city=tallinn): Paldiski mnt from 2 km east as Unibet Arena, Circle K, McDonald's, the
+  // Audi tower and Rocca al Mare's east end build themselves, past them all and on to the Haabersti junction
+  // (src/world/tln/haabersti.js, 30 Nov)
+  tlnhaabersti: [[-9477,3960], [-9765,4026], [-10050,4061], [-10286,4118], [-10527,4188], [-10704,4262], [-10763,4287], [-10855,4336], [-10956,4380], [-11065,4430], [-11155,4478], [-11230,4525], [-11258,4542], [-11333,4589]],
   // The west car park of Ülemiste keskus (needs q=tln=1&city=tallinn): in along Suur-Sõjamäe from 650 m out as the place
   // builds itself, down the entry lane, across the lot to the mall's doors, round the south end and back up an aisle
   // (src/world/tln/ulemistekeskus.js, 30 Nov)
   tlnulemiste: [[-2464,4490], [-2615,4491], [-2831,4492], [-2916,4494], [-3048,4495], [-3142,4496], [-3177,4503], [-3172.5,4511], [-3172.5,4560], [-3172.5,4591], [-3120,4591], [-3069,4591], [-3069,4640], [-3069,4690.7], [-3120,4690.7], [-3120,4640], [-3120,4591], [-3120,4530]],
+  // T1, its Ferris wheel and Ülemiste station (needs q=tln=1&city=tallinn): in along Ülemiste tee from the west past
+  // the station and T1's south front as the place builds itself, round T1's east end and up to Peterburi tee
+  // (src/world/tln/ulemistet1.js, 30 Nov)
+  tlnt1: [[-3238,4434], [-3069,4434], [-3000,4431], [-2896,4428], [-2861,4427], [-2832,4423], [-2808,4416], [-2788,4400], [-2779,4373], [-2778,4353], [-2779,4307], [-2784,4264], [-2792,4237]],
+  // Kristiine keskus (needs q=tln=1&city=tallinn): in along Tulika from 610 m out as the car parks build themselves, the lane
+  // along the mall's doors, down the east edge, back along the south kerb and up through the west lot
+  // (src/world/tln/kristiinekeskus.js, 30 Nov)
+  tlnkristiine: [[-7201,3777], [-7133,3943], [-7131,4040], [-7100,4078], [-7075,4101], [-7046,4156], [-7019,4213], [-6977,4282], [-6968,4302], [-6930,4335], [-6904.2,4344.1], [-6887.4,4321], [-6865.1,4296.8], [-6864.2,4290.1], [-6865.4,4283.8], [-6874.7,4271.9], [-6871.3,4262.3], [-6824.2,4242.4], [-6762.6,4216.1], [-6756.5,4223.7], [-6737.6,4268.3], [-6736.9,4277.1], [-6738.8,4280.1], [-6771.1,4293.9], [-6826.4,4316.9], [-6832.9,4313.9], [-6845.1,4303.2], [-6850.7,4302.2], [-6864.2,4290.1], [-6873.8,4271.5], [-6869.4,4249.5], [-6902.2,4204.1], [-6916.4,4213.1], [-6883.1,4259.3]],
+  // Nõmme turg (needs q=tln=1&city=tallinn): in along Pärnu mnt from 650 m out as the place builds itself, up Turu plats
+  // past the market hall and the block, along Ehitajate tee under the red footbridge (src/world/tln/nommeturg.js, 30 Nov)
+  tlnnomme: [[-8600, 8604], [-8808, 8620], [-8919, 8549], [-9025, 8498], [-9128, 8474], [-9138.6, 8464.8], [-9145, 8450.1], [-9167.7, 8398.7], [-9175.9, 8378.5], [-9182.6, 8362.9], [-9187.8, 8341.7], [-9188.8, 8311.9], [-9190.2, 8300.8], [-9192.2, 8290.5], [-9195.7, 8281.5], [-9200.6, 8273.7], [-9213.2, 8261.5], [-9232.5, 8252.5]],
   // Pärnu maantee from Tallinn's old edge out through the suburbs ring to Laagri (needs q=tln=1&city=tallinn; 29 Nov)
   tlnlaagri: [[-6921, 7933], [-6976, 7966], [-7015, 7989], [-7064, 8014], [-7178, 8066], [-7264, 8103], [-7304, 8121], [-7386, 8164], [-7430, 8189], [-7482, 8211], [-7587, 8245], [-7668, 8278], [-7723, 8301], [-7802, 8329], [-7905, 8358], [-7980, 8376], [-8038, 8390], [-8142, 8421], [-8236, 8450], [-8344, 8486], [-8388, 8503], [-8428, 8524], [-8465, 8542], [-8516, 8566], [-8600, 8604], [-8652, 8624], [-8694, 8633], [-8761, 8630], [-8808, 8620], [-8852, 8599], [-8919, 8549], [-8987, 8513], [-9025, 8498], [-9077, 8481], [-9128, 8474], [-9200, 8511], [-9288, 8558], [-9362, 8597], [-9447, 8641], [-9484, 8662], [-9521, 8685], [-9559, 8712], [-9630, 8769], [-9695, 8822], [-9791, 8893], [-9848, 8936], [-9907, 8978], [-9978, 9030], [-10011, 9053], [-10092, 9107], [-10134, 9133], [-10190, 9167], [-10329, 9246], [-10397, 9286], [-10465, 9328], [-10529, 9368], [-10563, 9390], [-10668, 9460], [-10725, 9498], [-10763, 9525], [-10859, 9597], [-10895, 9626], [-10932, 9660], [-11012, 9741], [-11044, 9776], [-11088, 9822], [-11209, 9959], [-11407, 10166], [-11479, 10249], [-11540, 10321], [-11598, 10392], [-11645, 10455], [-11694, 10525], [-11722, 10559], [-11734, 10581]],
   // Tallinn's low-detail fill between the detailed areas (needs q=tln=1&city=tallinn; 29 Nov): south of Ülemiste

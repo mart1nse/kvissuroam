@@ -18,8 +18,8 @@
 //     blue edge over it.
 //   - The roundabout's island (the cobbled ring, the round bed of shrubs, the red and white posts), the three flags
 //     by the yard, the TALLINNA LENNUJAAM letters on the grass by Tartu mnt.
-//   - Two Concordes on the stands south of the pier, noses in, the nose drooped: G-BOAF in British Airways' colours
-//     (the Union Flag on the fin) and F-BVFB in Air France's (the tricolour on the fin).
+//   - Two Concordes on the stands south of the pier, the nose drooped: G-BOAF in British Airways' colours
+//     (the Union Flag on the fin) and F-BVFB in Air France's (the tricolour on the fin), the BA one nose in, the Air France one turned round, nose out to the taxi line (Martin, 30 Nov).
 //   - The apron's markings round the pier: the yellow lead-in lines with their stop bars and stand numbers, the red
 //     stand edges, the taxi lanes' centre lines, the white service road edges.
 // No street name is painted on any road. Built in steps through the work queue when the car comes within 700 m;

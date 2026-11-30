@@ -19,7 +19,7 @@ import { jobs } from '../jobs.js';
 import { warm } from '../warm.js';
 import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
-import { CUT_PEN, CUT_NAMES, cutAt } from './piritacuts.js';
+import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 
@@ -545,11 +545,13 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
     // ('kb' keyboard, 'pad' gamepad, 'wheel', 'touch' phone or tablet)
     update(car, carId, carShort, inp = 'kb') {
       const x = car.x, z = car.z;
-      // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): CUT_PEN seconds, each corner's once a lap
+      // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): its seconds, each corner's once a lap
+      // (a line that counts when crossed is looked at from where the car was the frame before)
       if (st.running && !TARTU) {
-        const k = cutAt(x, z);
-        if (k >= 0 && !(st.cut & (1 << k))) { st.cut |= 1 << k; st.pen += CUT_PEN; toast(`${CUT_NAMES[k]} · +${CUT_PEN} S`, 2600); }
+        const m = cutsAt(x, z, 0, st.cutX, st.cutZ) & ~st.cut;
+        for (let k = 0; m >> k; k++) if (m & (1 << k)) { st.cut |= 1 << k; st.pen += CUT_PENS[k]; toast(`${CUT_NAMES[k]} · +${CUT_PENS[k]} S`, 2600); }
       }
+      st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
       // city map, another tab) counts at the wall clock's pace, so a stop on a lap costs its time (Martin,
       // 2026-11-22: the timer stood still in the garage and went on from there). A new car's clock starts at 0.

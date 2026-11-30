@@ -10,7 +10,8 @@
 //    straights and the long one, the white edges of three corners and the timing line (BARS); the red and white
 //    painted kerbs on three corners (KERBS).
 //  - its tyres, about 600: black rows round the western corners, red and white ones from the middle to the pit,
-//    double where the photo has them, and the arcs round the karts' bays (TYRES). A car clipping them rides their
+//    double where the photo has them, and the wall between the yard and the track west of the karts (TYRES;
+//    Martin, 30 Nov 2026: the arc that stood round the karts' east side moved there). A car clipping them rides their
 //    edge like a kerbstone, up to 20 cm in; deeper they are a barrier that throws it over into a lean
 //    (src/cars/tyrestacks.js; Martin, 30 Nov 2026).
 //  - the pit yard: tarmac to its real outline, the karts in their bays, the three sheds in their own white profiled

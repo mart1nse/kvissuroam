@@ -1,0 +1,727 @@
+// The Pirita velodrome and the left side of Rummu tee from the lap's start up to it (Martin, 30 Nov 2026, with Street
+// View shots of June 2024 and March 2023, and the Maa-amet / Tallinna Strateegiakeskus oblique air photos: "detail the
+// pirita track spawning area up to the velodroom, main focus on left hand side", then "detail the velodrome aswell,
+// with the texture on the bankings, the viewing area with chairs and the football field in the middle").
+//
+// Measured on the Maa-amet 10 cm air photo (the oval fitted as two superellipses, the pitch's lines by profiles):
+//   - the track: concrete, banked about 4.6 m on the curves and 1.9 m on the straights, 9 to 12.5 m across in plan,
+//     a pale blue band along its inside with white kerb stones, the black, red and blue lines, joints across it every
+//     few metres; its outside a green boarded wall. The cars feel the banking (world.addBump over the map's own
+//     coarser ground).
+//   - the field: artificial turf, a 90 x 49 m pitch with its lines, two full goals and small ones, benches; the grass
+//     at the north-east end with its little asphalt loop, and the ramp down to the tunnel under the track.
+//   - the stands: the open one on the west straight (white, blue, blue, blue, white blocks of plastic seats on
+//     concrete steps, a walkway along the wall), the one on the east straight in front of the main building (blue and
+//     white blocks). Floodlight masts at the four corners (their places guessed; the one by the main building is in
+//     a shot).
+//   - the main building's south end, Pirita Spordikeskus: white, the pine and swoosh logo, the big window, the
+//     Rattapood shop's door and sign, the stair up its side.
+// The start area (left of the road as the lap runs), from the shots:
+//   - the kiosk shelter: a long flat concrete roof on square pillars, the limestone kiosk at its north end with its
+//     counter, posters and the orange SB sign on the roof, the limestone end wall; picnic tables, a bench, a bin and
+//     two boulders under and by it; the curved limestone wall from its end towards the road; the hedges along the
+//     road; boulders and a notice board among the pines towards the velodrome, boulders along the path round it.
+// Nothing on the road or the lap's line; no parked cars. Built in steps through the work queue when the car comes
+// within 480 m, the small things hidden again beyond 420 m.
+import * as THREE from 'three';
+import { Parts } from '../../race/landmarks.js';
+import { jobs } from '../../jobs.js';
+import { still } from '../../still.js';
+import { paintScale } from '../paintscale.js';
+import { setHouseColours, addHouseColours, leafyPlants } from '../streetkit.js';
+import { painterFor, wallQuads, flatPaint, instanced } from './culture.js';
+import LAP from '../../race/pirita.json';
+
+// ---------------------------------------------------------------- the oval, in its own frame (u along, v across)
+const C = [-849.67, -9.96];                          // the middle of the oval
+const CS = 0.6917, SN = -0.7222;                      // the long axis (u) on the map: (CS, SN); v: (-SN, CS), towards the main building
+const IN = [58.7, 30.6, 3.26];                        // the track's inside edge (the turf's edge): superellipse half axes and power
+const OUT = [71.8, 40.8, 2.86];                       // its outside edge (the wall)
+const toXZ = (u, v) => [C[0] + u * CS - v * SN, C[1] + u * SN + v * CS];
+const toUV = (x, z) => { const dx = x - C[0], dz = z - C[1]; return [dx * CS + dz * SN, -dx * SN + dz * CS]; };
+const se = (t, [a, b, n]) => (Math.abs(Math.cos(t) / a) ** n + Math.abs(Math.sin(t) / b) ** n) ** (-1 / n);
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// how high the banking rises at the wall, by the way round (t: the angle in the u, v frame)
+const rise = (t) => 1.9 + 2.7 * smooth(0.45, 0.92, Math.abs(Math.cos(t)) * se(t, IN) / IN[0]);
+// the track's surface over the field's level, s from 0 (inside) to 1 (the wall)
+const bank = (s, t) => { s = Math.max(0, s); return 0.06 + rise(t) * (0.12 * s + 0.88 * s ** 1.4); };
+// the pitch: its middle, half length and half width (the goal lines 90 m apart, the touchlines 49 m)
+const PITCH = { u: -4.15, v: -0.25, hl: 45, hw: 24.45 };
+const BOX = [-1.0, -42, 158, 158];                    // (the oval's box round its middle, for the bump: u0.., size)
+
+// ---------------------------------------------------------------- the start area, on the map
+const SH0 = [-951.5, 26.0], SH1 = [-942.8, 49.0];      // the shelter's roof, north end to south end (its middle line)
+const SHL = Math.hypot(SH1[0] - SH0[0], SH1[1] - SH0[1]);
+const SD = [(SH1[0] - SH0[0]) / SHL, (SH1[1] - SH0[1]) / SHL], SN2 = [SD[1], -SD[0]];   // along it; across, to the east
+const sh = (a, c) => [SH0[0] + SD[0] * a + SN2[0] * c, SH0[1] + SD[1] * a + SN2[1] * c];
+const SHYAW = Math.atan2(-SD[1], SD[0]);              // a box's yaw along the shelter
+const ARC = { c: [-936.5, 49.5], r: 6.0, a0: Math.PI, a1: Math.PI / 2 };    // the curved wall: round from the shelter's end towards the road
+const HEDGES = [[[-936.5, 55.2], [-894, 61.2], 1.2, 'patchy'], [[-936.0, 58.6], [-890, 66.0], 1.0, 'hedge']];
+const STONES = [                                      // boulders: [x, z, size]
+  [...sh(19.6, -1.2), 0.42], [...sh(23.2, -1.0), 0.38],                 // under the shelter's roof, between the pillars
+  [-866.2, 81.4, 0.35], [-857.0, 77.2, 0.75], [-861.0, 75.0, 0.4],      // by the notice board among the pines
+  ...[0, 1, 2, 3, 4, 5, 6].map((k) => [-893 + k * 7.6 + (k % 2) * 0.8, 61.0 - k * 1.25 + (k % 3) * 0.3, 0.38 + (k % 3) * 0.08]),   // along the path round the oval
+];
+const BOARD = [-862.0, 79.4, -0.75];                  // the notice board: x, z, the way its face looks (radians, 0 = +z)
+const SPORT = { a: [-831.8, 48.05], b: [-826.75, 52.85], y0: 4.53, y1: 13.0 };   // the main building's south end wall (LOD base 653)
+const KEY = '-1_1', X0 = -1440, Z0 = -160;            // the map square of the shelter's LOD block
+
+export function velodroomWalls(walls) {
+  // the map's block for the kiosk shelter (a flat box 2.7 m up): drawn here instead
+  // and the kiosk's own (base 526 there, with a 10 m slab standing on it); the main building white, as it is
+  setHouseColours(walls, KEY, X0, Z0, [{ base: 780, x: -945, z: 41, hide: true }]);
+  addHouseColours(walls, KEY, X0, Z0, [{ base: 526, x: -950.5, z: 29, hide: true, reach: 9 }, { base: 653, x: -808, z: 28, wall: 0xe6e5df, roof: 0x6b6e70, reach: 40, plain: true }]);
+}
+
+// ---------------------------------------------------------------- pictures
+function concreteTexture() {
+  const k = paintScale(), N = Math.max(64, Math.round(256 * k));
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // speckled concrete; a joint across at the tile's edge (u = 0), a fainter one along it halfway
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const n = rnd(), fine = 0.92 + 0.12 * n - (n > 0.985 ? 0.25 : 0);
+    const joint = x < Math.max(1, N / 128) ? 0.55 : Math.abs(y - N / 2) < Math.max(0.6, N / 256) ? 0.85 : 1;
+    const v = 255 * fine * joint, o = (y * N + x) * 4;
+    d[o] = v * 0.98; d[o + 1] = v * 0.96; d[o + 2] = v * 0.91; d[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  // stains and run-off streaks, soft
+  for (let i = 0; i < 14; i++) {
+    const x = rnd() * N, y = rnd() * N, r = (0.05 + rnd() * 0.16) * N, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const a = 0.05 + rnd() * 0.1;
+    gr.addColorStop(0, `rgba(60,58,52,${a})`); gr.addColorStop(1, 'rgba(60,58,52,0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  for (let i = 0; i < 10; i++) { g.fillStyle = `rgba(70,66,60,${0.04 + rnd() * 0.05})`; g.fillRect(rnd() * N, 0, 1 + rnd() * 3 * k, N); }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  return t;
+}
+// limestone: courses of grey-beige slabs, 1.6 m square a tile
+function limestoneTexture() {
+  const k = paintScale(), N = Math.max(64, Math.round(160 * k));
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'), m = N / 1.6;
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#8f8c84'; g.fillRect(0, 0, N, N);
+  for (let y = 0; y < 1.6 - 1e-6;) {
+    const h = [0.08, 0.1, 0.12, 0.15][Math.floor(rnd() * 4)], hh = Math.min(h, 1.6 - y);
+    for (let x = -rnd() * 0.5; x < 1.6;) {
+      const w = 0.35 + rnd() * 0.6, l = 168 + Math.floor(rnd() * 34), c = `rgb(${l},${l - 4 - Math.floor(rnd() * 6)},${l - 14 - Math.floor(rnd() * 8)})`;
+      g.fillStyle = c; g.fillRect(x * m + 0.6, y * m + 0.6, w * m - 1.2, hh * m - 1.2);
+      if (x + w > 1.6) { g.fillRect((x - 1.6) * m + 0.6, y * m + 0.6, w * m - 1.2, hh * m - 1.2); }
+      x += w;
+    }
+    y += hh;
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+// the signs and the main building's end wall, one picture: 16 x 8 m at 32 pixels a metre
+const AW = 16, AH = 8, PPM = 32;
+const R = {
+  face: { x: 0, y: 0, w: 7, h: 8.47 - 0.47 },       // the main building's south end (its 8 m above the ground)
+  sb: { x: 7.2, y: 0, w: 1.6, h: 1.0 },
+  cup: { x: 9.0, y: 0, w: 0.9, h: 1.4 },
+  kebab: { x: 10.1, y: 0, w: 0.7, h: 1.4 },
+  ratta: { x: 7.2, y: 1.2, w: 1.6, h: 0.42 },
+  hours: { x: 11.0, y: 0, w: 2.2, h: 0.3 },
+};
+function paintAtlas() {
+  const k = paintScale(), cv = document.createElement('canvas');
+  cv.width = Math.round(AW * PPM * k); cv.height = Math.round(AH * PPM * k);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#d8d6d0'; g.fillRect(0, 0, cv.width, cv.height);
+  // ---- Pirita Spordikeskus: the white end wall
+  {
+    const P = painterFor(g, R.face, PPM, k);
+    P.r(0, 0, 7, 8, '#ecebe6');
+    P.grad(0, 0, 7, 1.2, [[0, 'rgba(150,146,136,0)'], [1, 'rgba(150,146,136,0.35)']]);
+    P.r(0, 7.75, 7, 8, '#3f6d4a');                                          // the green roof edge
+    // the big window, upper left
+    P.r(0.45, 4.45, 3.35, 7.45, '#d0d2cf');
+    P.grad(0.55, 4.55, 3.25, 7.35, [[0, '#a8c2cf'], [0.5, '#6a8796'], [1, '#33454f']]);
+    for (const s of [1.5, 2.35]) P.r(s - 0.04, 4.55, s + 0.04, 7.35, '#c9ccc8');
+    P.r(0.55, 5.9, 3.25, 5.97, '#c9ccc8');
+    // the shop's door and its window, the yellow sign over them
+    P.r(2.55, 0, 3.55, 2.25, '#2a2f33'); P.r(2.62, 0.05, 3.48, 2.18, '#3e4a52');
+    P.r(3.75, 0.45, 4.55, 2.0, '#2e3a42'); P.r(3.8, 0.5, 4.5, 1.95, '#566a76');
+    P.r(2.3, 2.42, 4.4, 2.92, '#e2b625');
+    P.text('RATTAPOOD', 3.35, 2.67, 0.34, '#26221c', '800', 0, '"Arial Black", Arial, sans-serif');
+    // the logo: a pine over a curve of road, the name in green
+    const G = '#2f6b45';
+    P.g.fillStyle = G; P.g.beginPath();
+    const tree = [[4.6, 5.25], [5.35, 6.35], [5.0, 6.3], [5.55, 6.95], [5.25, 6.95], [5.75, 7.45], [6.25, 6.95], [5.95, 6.95], [6.5, 6.3], [6.15, 6.35], [6.9, 5.25]];
+    tree.forEach(([s, y], i) => P.g[i ? 'lineTo' : 'moveTo'](P.X(s), P.Y(y))); P.g.fill();
+    P.r(5.68, 4.95, 5.82, 5.3, '#5b4330');
+    P.g.strokeStyle = G; P.g.lineWidth = 0.09 * P.px; P.g.beginPath();
+    P.g.moveTo(P.X(4.0), P.Y(4.5)); P.g.quadraticCurveTo(P.X(5.4), P.Y(5.25), P.X(6.85), P.Y(4.95)); P.g.stroke();
+    P.g.save(); P.g.translate(P.X(4.55), P.Y(4.35)); P.g.transform(1, 0, -0.22, 1, 0, 0);
+    P.g.fillStyle = G; P.g.textAlign = 'left'; P.g.textBaseline = 'middle';
+    P.g.font = `800 ${0.34 * P.px}px "Times New Roman", serif`; P.g.fillText('PIRITA', 0, -0.05 * P.px);
+    P.g.font = `800 ${0.3 * P.px}px "Times New Roman", serif`; P.g.fillText('SPORDIKESKUS', -0.25 * P.px, 0.32 * P.px);
+    P.g.restore();
+    // the address plate
+    P.r(5.6, 3.15, 6.6, 3.42, '#f4f4f2'); P.r(6.25, 3.15, 6.6, 3.42, '#b23a2e');
+    P.text('Rummu tee', 5.92, 3.285, 0.12, '#30343a', '600');
+    // drain pipe at the left edge, a little grime under the window
+    P.r(0.08, 0, 0.18, 7.75, '#cfd0cc');
+    P.grad(0.45, 3.6, 3.35, 4.45, [[0, 'rgba(120,118,110,0.18)'], [1, 'rgba(120,118,110,0)']]);
+  }
+  // ---- the SB kebab sign on the kiosk's roof: orange, a white ring and the letters
+  {
+    const P = painterFor(g, R.sb, PPM, k);
+    P.r(0, 0, 1.6, 1.0, '#f08a1c'); P.r(0, 0, 1.6, 0.18, '#e2701a');
+    P.disc(0.8, 0.58, 0.34, '#fff4e6'); P.disc(0.8, 0.58, 0.29, '#d8261c');
+    P.text('SB', 0.8, 0.58, 0.32, '#ffe9a8', '900', 0, '"Arial Black", Arial, sans-serif');
+    P.text('KEBAB POINT', 0.8, 0.1, 0.09, '#fff', '700');
+  }
+  // ---- the posters on the kiosk's front: a drink in a yellow frame, a red kebab one
+  {
+    const P = painterFor(g, R.cup, PPM, k);
+    P.r(0, 0, 0.9, 1.4, '#e9c21e'); P.r(0.08, 0.08, 0.82, 1.32, '#3a2a18');
+    P.g.fillStyle = '#f2efe6'; P.g.beginPath();
+    P.g.moveTo(P.X(0.25), P.Y(1.08)); P.g.lineTo(P.X(0.65), P.Y(1.08)); P.g.lineTo(P.X(0.58), P.Y(0.32)); P.g.lineTo(P.X(0.32), P.Y(0.32)); P.g.fill();
+    P.r(0.25, 1.02, 0.65, 1.12, '#1f1a14'); P.r(0.33, 0.55, 0.57, 0.8, '#c8a046');
+  }
+  {
+    const P = painterFor(g, R.kebab, PPM, k);
+    P.r(0, 0, 0.7, 1.4, '#c4231c'); P.disc(0.35, 0.72, 0.27, '#e8d9b5'); P.disc(0.35, 0.72, 0.2, '#8a4a22');
+    P.text('KEBAB', 0.35, 0.22, 0.1, '#ffe9a8', '800'); P.text('BEACH', 0.35, 1.2, 0.09, '#ffe9a8', '800');
+  }
+  {
+    const P = painterFor(g, R.hours, PPM, k);
+    P.r(0, 0, 2.2, 0.3, '#f2f0ea'); P.text('AVATUD 10 - 21', 1.1, 0.15, 0.15, '#3a3d42', '700');
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+// a textured box collector: faces carry uv in metres (u along the face, v up) for a repeating picture
+function texBoxes() {
+  const pos = [], uv = [], nor = [], idx = [];
+  const quad = (a, b, c, d, n, uvs) => {
+    const o = pos.length / 3;
+    for (const p of [a, b, c, d]) pos.push(...p);
+    for (let i = 0; i < 4; i++) nor.push(...n);
+    uv.push(...uvs);
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  };
+  // an upright wall face from a to b (map points, viewed with a on the left) between y0 and y1; along: metres at a
+  const face = (a, b, y0, y1, along = 0) => {
+    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, n = [dz / l, 0, -dx / l];
+    quad([a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], n, [along, y0, along + l, y0, along + l, y1, along, y1]);
+  };
+  const top = (a, b, c, d, y) => quad([a[0], y, a[1]], [b[0], y, b[1]], [c[0], y, c[1]], [d[0], y, d[1]], [0, 1, 0], [a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]]);
+  // a box from its middle (x, z), half sizes along (dir) and across, y0..y1
+  const box = (x, z, dir, hl, hw, y0, y1) => {
+    const ax = dir[0] * hl, az = dir[1] * hl, cx = dir[1] * hw, cz = -dir[0] * hw;
+    const p1 = [x - ax - cx, z - az - cz], p2 = [x + ax - cx, z + az - cz], p3 = [x + ax + cx, z + az + cz], p4 = [x - ax + cx, z - az + cz];
+    // (corners counter-clockwise seen from above with +y up: each face from its left corner to its right, seen from outside)
+    face(p2, p1, y0, y1); face(p3, p2, y0, y1); face(p4, p3, y0, y1); face(p1, p4, y0, y1);
+    top(p1, p4, p3, p2, y1);
+  };
+  const mesh = (mat, scale) => {
+    if (!pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.map((v) => v / scale), 2));
+    g.setIndex(idx); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.receiveShadow = true;
+    return m;
+  };
+  return { face, top, box, quad, mesh };
+}
+
+// one boulder, about a metre across before scaling: a jittered ball, flat below
+function rockGeometry() {
+  const g = new THREE.IcosahedronGeometry(1, 1), pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), s = Math.sin(Math.round(x * 100) * 12.9898 + Math.round(y * 100) * 78.233 + Math.round(z * 100) * 37.719) * 43758.5453;
+    const k = 0.82 + 0.3 * (s - Math.floor(s));
+    pos.setXYZ(i, x * k * 1.15, Math.max(-0.3, y * k * 0.78), z * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// a plastic seat, the sitter looking along +z: the pan and the back, 4 triangles (drawn from both sides)
+function seatGeometry() {
+  const w = 0.21, P = [
+    -w, 0.40, -0.17, w, 0.40, -0.17, w, 0.43, 0.2, -w, 0.43, 0.2,           // the pan, a little up at the front
+    -w, 0.42, -0.2, w, 0.42, -0.2, w, 0.8, -0.26, -w, 0.8, -0.26,           // the back
+  ];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7]);
+  g.computeVertexNormals();
+  return g;
+}
+
+export function createVelodroom(scene, world, { shadows = true } = {}) {
+  const group = still(new THREE.Group()), near = still(new THREE.Group());
+  scene.add(group); group.add(near);
+  // the map's "Snack Point" (OpenStreetMap) sign: the kiosk has its own SB sign here
+  const prevSkip = world.signSkip;
+  world.signSkip = (x, z) => Math.hypot(x + 952.2, z - 29.7) < 3 || (prevSkip ? prevSkip(x, z) : false);
+  const owned = [];
+  let fieldY = 5.05;
+
+  // the lap's middle line here, to keep everything off the road
+  const P = LAP.pts, roadNear = (x, z, m) => { for (let i = 2600; i < 2760; i++) if (Math.hypot(P[i][0] - x, P[i][1] - z) < m) return true; return false; };
+
+  function* build() {
+    const gy = (x, z) => world.heightAt(x, z);
+    fieldY = gy(C[0], C[1]);
+    // ---------------- the banking for the cars: a grid of what to add to the map's ground, 0.5 m apart
+    const STEP = 0.5, [, , SZ] = BOX, NG = Math.round(SZ / STEP) + 1;
+    const corr = new Float32Array(NG * NG), bx0 = C[0] - SZ / 2, bz0 = C[1] - SZ / 2;
+    for (let r = 0; r < NG; r++) {
+      for (let c = 0; c < NG; c++) {
+        const x = bx0 + c * STEP, z = bz0 + r * STEP, [u, v] = toUV(x, z), t = Math.atan2(v, u), d = Math.hypot(u, v);
+        const ri = se(t, IN), ro = se(t, OUT), s = (d - ri) / (ro - ri);
+        if (s < 0 || s > 1) continue;
+        corr[r * NG + c] = Math.max(fieldY + bank(s, t) - gy(x, z), 0.03);
+      }
+      if (jobs.late()) yield;
+    }
+    world.addBump({
+      x0: bx0, z0: bz0, x1: bx0 + SZ, z1: bz0 + SZ,
+      at(x, z) {
+        let fx = (x - bx0) / STEP, fz = (z - bz0) / STEP, c = Math.floor(fx), r = Math.floor(fz);
+        if (c < 0 || r < 0 || c >= NG - 1 || r >= NG - 1) return 0;
+        fx -= c; fz -= r;
+        const i = r * NG + c;
+        return (corr[i] * (1 - fx) + corr[i + 1] * fx) * (1 - fz) + (corr[i + NG] * (1 - fx) + corr[i + NG + 1] * fx) * fz;
+      },
+    });
+    const surf = (x, z) => world.heightAt(x, z);            // (with the banking now)
+    yield;
+
+    // ---------------- the track: a ring of 480 pieces round, 10 across
+    const NT = 480, NA = 10;
+    const tex = concreteTexture(); owned.push(tex);
+    const pos = [], uvs = [], col = [], idx = [];
+    let along = 0, prev = null;
+    const shade = (i, j) => {                          // weathering: darker low on the curves, lighter streaks
+      const t = (i / NT) * Math.PI * 2, n = Math.sin(i * 0.37) * 0.5 + Math.sin(i * 0.11 + 2) * 0.5;
+      const low = (1 - j / NA) * 0.08 * (1 - Math.abs(Math.sin(t)));
+      return 0.93 + 0.05 * n - low;
+    };
+    for (let i = 0; i <= NT; i++) {
+      const t = (i / NT) * Math.PI * 2, ri = se(t, IN), ro = se(t, OUT);
+      const mid = toXZ(((ri + ro) / 2) * Math.cos(t), ((ri + ro) / 2) * Math.sin(t));
+      if (prev) along += Math.hypot(mid[0] - prev[0], mid[1] - prev[1]);
+      prev = mid;
+      for (let j = 0; j <= NA; j++) {
+        const s = j / NA, d = ri + (ro - ri) * s, [x, z] = toXZ(d * Math.cos(t), d * Math.sin(t));
+        pos.push(x, Math.max(fieldY + bank(s, t), gy(x, z) + 0.03), z);
+        uvs.push(along / 5.2, (s * (ro - ri)) / 5.2);
+        const v = shade(i, j); col.push(v, v * 0.99, v * 0.97);
+      }
+      if (i) for (let j = 0; j < NA; j++) { const a = (i - 1) * (NA + 1) + j, b = a + NA + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    }
+    {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, color: 0xb9b4a8 }));
+      m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'velodrome track';
+      group.add(m); owned.push(g, m.material);
+    }
+    yield 'frame';
+    jobs.upload(tex);
+    yield;
+
+    // ---------------- the track's paint: the blue band, the black, red and blue lines, lines across
+    {
+      const lp = [], lc = [], li = [], c3 = new THREE.Color();
+      const ribbon = (m0, m1, hex, lift = 0.012) => {        // metres from the inside edge, all round
+        c3.setHex(hex);
+        const o = lp.length / 3;
+        for (let i = 0; i <= NT; i++) {
+          const t = (i / NT) * Math.PI * 2, ri = se(t, IN), ro = se(t, OUT), w = ro - ri;
+          for (const m of [m0, m1]) {
+            const s = Math.min(1, Math.max(0, m / w)), d = ri + w * (m / w), [x, z] = toXZ(d * Math.cos(t), d * Math.sin(t));
+            lp.push(x, Math.max(fieldY + bank(s, t), gy(x, z) + 0.03) + lift, z); lc.push(c3.r, c3.g, c3.b);
+          }
+          if (i) { const a = o + (i - 1) * 2; li.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+        }
+      };
+      const across = (t0, wd, hex) => {                       // a line across the track at angle t0, wd wide (along)
+        c3.setHex(hex);
+        const ri = se(t0, IN), dt = wd / ri, o = lp.length / 3;
+        for (let j = 0; j <= 6; j++) {
+          for (const t of [t0 - dt / 2, t0 + dt / 2]) {
+            const r0 = se(t, IN), r1 = se(t, OUT), s = j / 6, d = r0 + (r1 - r0) * s, [x, z] = toXZ(d * Math.cos(t), d * Math.sin(t));
+            lp.push(x, Math.max(fieldY + bank(s, t), gy(x, z) + 0.03) + 0.016, z); lc.push(c3.r, c3.g, c3.b);
+          }
+          if (j) { const a = o + (j - 1) * 2; li.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        }
+      };
+      ribbon(0, 1.0, 0x7aa3c4);                // the côte d'azur, faded blue
+      ribbon(1.2, 1.26, 0x24272a);             // the measuring line
+      ribbon(1.85, 1.91, 0xb0352c);            // the sprinters' line
+      ribbon(3.4, 3.47, 0x3c6ea3);             // the stayers' line
+      ribbon(-0.02, 0.03, 0xe9e7e0);
+      // the finish line on the home straight (white, a black one in it), the 200 m line, the pursuit lines (red)
+      across(Math.PI / 2 + 0.28, 0.5, 0xf2f0ea); across(Math.PI / 2 + 0.28, 0.06, 0x1d1f22);
+      across(Math.PI / 2, 0.08, 0xb0352c); across(-Math.PI / 2, 0.08, 0xb0352c); across(-0.35, 0.06, 0xf2f0ea);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
+      g.setIndex(li); g.computeVertexNormals(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.receiveShadow = true; m.matrixAutoUpdate = false;
+      near.add(m); owned.push(g, m.material);
+    }
+    yield;
+
+    // ---------------- the wall round the outside: green boards, battens, a capping, and the kerb stones inside
+    const p = new Parts();
+    {
+      const wp = [], wc = [], wi = [], green = new THREE.Color(0x3d7a4d), dark = new THREE.Color(0x2c5a39), cap = new THREE.Color(0x4f8d5c);
+      const NW = 240, OUTW = 0.18;
+      for (let i = 0; i <= NW; i++) {
+        const t = (i / NW) * Math.PI * 2, ro = se(t, OUT), [x, z] = toXZ(ro * Math.cos(t), ro * Math.sin(t));
+        const [xo, zo] = toXZ((ro + OUTW) * Math.cos(t), (ro + OUTW) * Math.sin(t)), [xg, zg] = toXZ((ro + 1.2) * Math.cos(t), (ro + 1.2) * Math.sin(t));
+        const rim = Math.max(fieldY + bank(1, t), gy(x, z)), foot = Math.min(gy(xg, zg), gy(xo, zo)) - 0.3, top = rim + 0.14;
+        // inside lip, top, outside face: 6 corners a step
+        for (const [px, py, pz, c] of [[x, rim - 0.05, z, dark], [x, top, z, cap], [xo, top, zo, cap], [xo, top, zo, green], [xo, foot, zo, green], [xo, foot, zo, dark]]) { wp.push(px, py, pz); wc.push(c.r, c.g, c.b); }
+        if (i) { const a = (i - 1) * 6, b = i * 6; for (const k of [0, 1, 3]) wi.push(a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1); }
+        if (i % 2 === 0 && i < NW) {                     // a batten every couple of metres on the outside face
+          p.box(0.1, top - foot, 0.1, 0x336b42, xo + (xo - x) * 0.4, (top + foot) / 2, zo + (zo - z) * 0.4);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
+      g.setIndex(wi); g.computeVertexNormals(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      m.receiveShadow = true; m.castShadow = shadows; m.matrixAutoUpdate = false;
+      group.add(m); owned.push(g, m.material);
+      // the white kerb stones along the inside, on the field
+      for (let i = 0; i < 300; i++) {
+        const t = ((i + 0.5) / 300) * Math.PI * 2, ri = se(t, IN) - 0.16, [x, z] = toXZ(ri * Math.cos(t), ri * Math.sin(t));
+        const t2 = t + 0.01, [x2, z2] = toXZ(se(t2, IN) * Math.cos(t2), se(t2, IN) * Math.sin(t2));
+        p.box(1.0, 0.16, 0.26, i % 9 === 4 ? 0xcfcbc2 : 0xe6e3dc, x, fieldY + 0.04, z, Math.atan2(-(z2 - z), x2 - x));
+      }
+    }
+    yield;
+
+    // ---------------- the field: turf, the grass at the north-east end, the loop, the lines
+    const turf = flatPaint(surf, 0.03), paint = flatPaint(surf, 0.06);
+    {
+      const NR = 6, NS = 96, cT = new THREE.Color(), hexAt = (u, v) => {
+        if (u > 44 && !(Math.abs(v) > 20 && u < 50)) return 0x4f6e2c;                       // the natural grass at the north-east end
+        const k = 0.94 + 0.06 * Math.sin(u * 0.21) * Math.sin(v * 0.17 + 1);
+        return cT.setRGB(0.075 * k, 0.2 * k, 0.07 * k).getHex();
+      };
+      for (let a = 0; a < NS; a++) {
+        const t0 = (a / NS) * Math.PI * 2, t1 = ((a + 1) / NS) * Math.PI * 2;
+        for (let r = 0; r < NR; r++) {
+          const f0 = r / NR, f1 = (r + 1) / NR;
+          const q = (t, f) => toXZ(se(t, IN) * f * Math.cos(t), se(t, IN) * f * Math.sin(t));
+          const tm = (t0 + t1) / 2, fm = (f0 + f1) / 2, um = se(tm, IN) * fm * Math.cos(tm), vm = se(tm, IN) * fm * Math.sin(tm);
+          turf.quad(q(t0, f0), q(t0, f1), q(t1, f1), q(t1, f0), hexAt(um, vm));
+        }
+      }
+      // the pitch's lines, 12 cm
+      const W = 0xf0f0ee, LW = 0.06;
+      const L = (u0, v0, u1, v1) => {
+        const du = u1 - u0, dv = v1 - v0, l = Math.hypot(du, dv), nu = (-dv / l) * LW, nv = (du / l) * LW;
+        const A = (u, v) => toXZ(PITCH.u + u, PITCH.v + v);
+        paint.quad(A(u0 + nu, v0 + nv), A(u1 + nu, v1 + nv), A(u1 - nu, v1 - nv), A(u0 - nu, v0 - nv), W, Math.max(1, Math.round(l / 6)));
+      };
+      const arc = (cu, cv, r, a0, a1, n = 24) => { for (let k = 0; k < n; k++) { const p0 = a0 + ((a1 - a0) * k) / n, p1 = a0 + ((a1 - a0) * (k + 1)) / n; L(cu + r * Math.cos(p0), cv + r * Math.sin(p0), cu + r * Math.cos(p1), cv + r * Math.sin(p1)); } };
+      const { hl, hw } = PITCH;
+      L(-hl, -hw, hl, -hw); L(-hl, hw, hl, hw); L(-hl, -hw, -hl, hw); L(hl, -hw, hl, hw); L(0, -hw, 0, hw);
+      arc(0, 0, 9.15, 0, Math.PI * 2, 40); arc(0, 0, 0.12, 0, Math.PI * 2, 6);
+      for (const e of [-1, 1]) {
+        const g0 = e * hl, bx = g0 - e * 16.5, gx = g0 - e * 5.5;
+        L(g0, -20.16, bx, -20.16); L(bx, -20.16, bx, 20.16); L(bx, 20.16, g0, 20.16);
+        L(g0, -9.16, gx, -9.16); L(gx, -9.16, gx, 9.16); L(gx, 9.16, g0, 9.16);
+        arc(g0 - e * 11, 0, 0.12, 0, Math.PI * 2, 6);
+        const a = Math.acos(5.5 / 9.15);                   // the arc outside the box
+        arc(g0 - e * 11, 0, 9.15, e > 0 ? Math.PI - a : -a, e > 0 ? Math.PI + a : a, 16);
+        for (const sv of [-1, 1]) arc(g0, sv * hw, 1, e > 0 ? (sv > 0 ? Math.PI : Math.PI / 2) : (sv > 0 ? -Math.PI / 2 : 0), e > 0 ? (sv > 0 ? 1.5 * Math.PI : Math.PI) : (sv > 0 ? 0 : Math.PI / 2), 6);
+      }
+      // the asphalt loop at the north-east end: a running loop 1.6 m wide round a long oval of grass
+      const LC = [50, -6], LH = 12.5, LR = 4.6, LW2 = 0.8, stad = (k, o) => {
+        // a point k (0..1) round a stadium of straight half length LH (along v) and end radius LR + o
+        const per = 4 * LH + 2 * Math.PI * (LR + o), s = k * per, r = LR + o;
+        if (s < 2 * LH) return [LC[0] + r, LC[1] - LH + s];
+        if (s < 2 * LH + Math.PI * r) { const a = (s - 2 * LH) / r; return [LC[0] + r * Math.cos(a), LC[1] + LH + r * Math.sin(a)]; }
+        if (s < 4 * LH + Math.PI * r) return [LC[0] - r, LC[1] + LH - (s - 2 * LH - Math.PI * r)];
+        const a = Math.PI + (s - 4 * LH - Math.PI * r) / r; return [LC[0] + r * Math.cos(a), LC[1] - LH + r * Math.sin(a)];
+      };
+      for (let k = 0; k < 72; k++) {
+        const a = stad(k / 72, -LW2), b = stad(k / 72, LW2), c = stad((k + 1) / 72, LW2), d = stad((k + 1) / 72, -LW2);
+        paint.quad(toXZ(...a), toXZ(...b), toXZ(...c), toXZ(...d), 0x6b6a66);
+      }
+      // the tunnel's ramp: dark concrete between its walls (the walls are boxes below)
+      paint.quad(toXZ(44, 8), toXZ(47.2, 8), toXZ(47.2, 26.5), toXZ(44, 26.5), 0x58585a, 4);
+    }
+    for (const fp of [turf, paint]) { const m = fp.mesh(); m.castShadow = false; (fp === turf ? group : near).add(m); owned.push(m.geometry, m.material); }
+    yield;
+
+    // ---------------- goals, benches, the ramp's walls, floodlights
+    const net = new Parts();
+    const goal = (gu, gv, facing, w, h, dep) => {           // facing: +1 the goal's mouth towards +u
+      const yawU = Math.atan2(-SN, CS);                    // (a box's x along u)
+      const at = (du, dv) => toXZ(gu + du * facing, gv + dv);
+      const y = (q) => surf(q[0], q[1]);
+      for (const sv of [-1, 1]) { const q = at(0, (sv * w) / 2); p.box(0.12, h, 0.12, 0xf4f4f2, q[0], y(q) + h / 2, q[1], yawU); }
+      { const q = at(0, 0); p.box(0.12, 0.12, w + 0.12, 0xf4f4f2, q[0], y(q) + h, q[1], yawU); }
+      for (const sv of [-1, 1]) { const q = at(-dep / 2, (sv * w) / 2); p.box(dep, 0.06, 0.06, 0xdedede, q[0], y(q) + 0.04, q[1], yawU); }
+      { const q = at(-dep, 0); p.box(0.06, 0.06, w, 0xdedede, q[0], y(q) + 0.04, q[1], yawU); }
+      // the net: back, two sides, the top
+      { const q = at(-dep * 0.6, 0); net.box(0.02, h * 0.95, w, 0xffffff, q[0], y(q) + h * 0.48, q[1], yawU); }
+      for (const sv of [-1, 1]) { const q = at(-dep * 0.3, (sv * w) / 2); net.box(dep * 0.6, h, 0.02, 0xffffff, q[0], y(q) + h / 2, q[1], yawU); }
+      { const q = at(-dep * 0.3, 0); net.box(dep * 0.6, 0.02, w, 0xffffff, q[0], y(q) + h, q[1], yawU); }
+    };
+    goal(PITCH.u - PITCH.hl, PITCH.v, 1, 7.32, 2.44, 2.0);
+    goal(PITCH.u + PITCH.hl, PITCH.v, -1, 7.32, 2.44, 2.0);
+    goal(-34, -26.5, 1, 5, 2, 1.4); goal(14, -26.8, -1, 5, 2, 1.4); goal(16, 27, -1, 3, 2, 1.1);
+    goal(48.6, -11, 1, 3, 2, 1.1); goal(51.2, -2, -1, 3, 2, 1.1);
+    const yawU = Math.atan2(-SN, CS);
+    for (const [bu, bv] of [[-30, -28.3], [8, -28.3], [-12, 28.0], [26, 28.0]]) {        // benches along the touchlines
+      const q = toXZ(bu, bv), y = surf(q[0], q[1]);
+      p.box(2.2, 0.06, 0.38, 0x8a5c36, q[0], y + 0.45, q[1], yawU);
+      for (const e of [-0.9, 0.9]) { const r = toXZ(bu + e, bv); p.box(0.08, 0.45, 0.34, 0x3d4044, r[0], y + 0.22, r[1], yawU); }
+    }
+    // the ramp to the tunnel: two walls with rails, the dark mouth at the track's foot
+    for (const ev of [43.85, 47.35]) for (let k = 0; k < 6; k++) {
+      const v0 = 8 + k * 3.1, q = toXZ(ev, v0 + 1.55), y = surf(q[0], q[1]);
+      p.box(0.3, 1.1, 3.1, 0xa8a69f, q[0], y + 0.4, q[1], yawU);
+      p.box(0.05, 0.05, 3.1, 0x5a6066, q[0], y + 1.95, q[1], yawU);
+      for (const e of [-1.5, 0]) { const r = toXZ(ev, v0 + 1.55 + e); p.box(0.05, 1.0, 0.05, 0x5a6066, r[0], y + 1.45, r[1], yawU); }
+    }
+    { const q = toXZ(45.6, 26.9), y = surf(q[0], q[1]); p.box(3.4, 1.9, 0.4, 0x1c1d1f, q[0], y + 0.6, q[1], yawU); p.box(4.2, 0.4, 0.6, 0xa8a69f, q[0], y + 1.75, q[1], yawU); }
+    // floodlight masts at the oval's four corners (places guessed but the one by the main building)
+    const glow = new Parts(), MASTS = [[-46, 46], [47, 46], [-47, -47], [47, -47]];
+    const solids = [];
+    for (const [mu, mv] of MASTS) {
+      const q = toXZ(mu, mv), y = gy(q[0], q[1]), H = 24, f = Math.atan2(-mv, -mu);
+      const geo = new THREE.CylinderGeometry(0.18, 0.32, H, 8);
+      p.add(geo, 0x8d9196, q[0], y + H / 2, q[1]); geo.dispose();
+      const fx = Math.cos(f) * CS - Math.sin(f) * SN, fz = Math.cos(f) * SN + Math.sin(f) * CS;       // towards the field, on the map
+      const hy = Math.atan2(-fz, fx) + Math.PI / 2;
+      p.box(3.2, 2.0, 0.3, 0x5c6066, q[0] + fx * 0.35, y + H + 0.6, q[1] + fz * 0.35, hy);
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) {
+        const o = -1.05 + a * 1.05, x = q[0] + fx * 0.55 + Math.cos(hy) * o, z = q[1] + fz * 0.55 - Math.sin(hy) * o;
+        glow.box(0.8, 0.7, 0.08, 0xfff6dc, x, y + H + 0.15 + b * 0.9, z, hy);
+      }
+      solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.5, hz: 0.5, tall: H });
+    }
+    yield;
+
+    // ---------------- the stands
+    const seats = [], WHITE = new THREE.Color(0xe7e8e4), BLUE = new THREE.Color(0x2f6fb0), BLUE2 = new THREE.Color(0x3a7cbc);
+    const stand = (sv, u0, u1, rows, blocks) => {
+      // the outside edge on this side at u, and the way out from it (in u, v)
+      const edge = (u) => { const [A, B, n] = OUT, v = sv * B * Math.max(0, 1 - Math.abs(u / A) ** n) ** (1 / n); return v; };
+      const nrm = (u) => {
+        const [A, B, n] = OUT, v = edge(u), gu = (n * Math.abs(u) ** (n - 1) / A ** n) * Math.sign(u), gv = (n * Math.abs(v) ** (n - 1) / B ** n) * Math.sign(v);
+        const l = Math.hypot(gu, gv) || 1; return [gu / l, gv / l];
+      };
+      const rimAt = (u) => { const v = edge(u), t = Math.atan2(v, u); return fieldY + bank(1, t); };
+      const STEPU = 3;
+      for (let u = u0; u < u1 - 0.01; u += STEPU) {
+        const ua = u, ub = Math.min(u1, u + STEPU), um = (ua + ub) / 2;
+        const [na, nb] = [nrm(ua), nrm(ub)], rim = rimAt(um);
+        // the walkway along the wall, then the steps
+        for (let k = -1; k < rows; k++) {
+          const d0 = k < 0 ? 0.25 : 1.3 + k * 0.8, d1 = k < 0 ? 1.3 : d0 + 0.8, top = k < 0 ? rim - 1.05 : rim - 0.7 + 0.42 * k;
+          const qa = toXZ(ua + na[0] * (d0 + d1) / 2, edge(ua) + na[1] * (d0 + d1) / 2), qb = toXZ(ub + nb[0] * (d0 + d1) / 2, edge(ub) + nb[1] * (d0 + d1) / 2);
+          const qm = [(qa[0] + qb[0]) / 2, (qa[1] + qb[1]) / 2], l = Math.hypot(qb[0] - qa[0], qb[1] - qa[1]);
+          const ground = Math.min(gy(qm[0], qm[1]), top - 0.4) - 0.6;
+          p.box(l + 0.04, top - ground, d1 - d0, k < 0 ? 0x9e9b93 : (k % 2 ? 0xa9a69e : 0xb1aea6), qm[0], (top + ground) / 2, qm[1], Math.atan2(-(qb[1] - qa[1]), qb[0] - qa[0]));
+        }
+      }
+      // the seats: one every 0.5 m along each row, none in the aisles; the block's colour
+      for (let k = 0; k < rows; k++) {
+        for (let u = u0 + 0.35; u < u1 - 0.3; u += 0.5) {
+          const blk = blocks.find((b) => u >= b[0] && u < b[1]);
+          if (!blk) continue;
+          const n = nrm(u), d = 1.3 + k * 0.8 + 0.42, q = toXZ(u + n[0] * d, edge(u) + n[1] * d), top = rimAt(u) - 0.7 + 0.42 * k;
+          const fx = -(n[0] * CS - n[1] * SN), fz = -(n[0] * SN + n[1] * CS);                   // looking in, towards the track
+          const c = blk[2] === 'w' ? WHITE : (Math.floor(u * 7 + k * 3) % 5 === 0 ? BLUE2 : BLUE);
+          seats.push([q[0], top, q[1], Math.atan2(fx, fz), 1, c]);
+        }
+      }
+    };
+    // the west stand: white, blue, blue, blue, white (aisles between); the east one in front of the main building
+    stand(-1, -38, 41, 9, [[-37.5, -24, 'w'], [-22.8, -6, 'b'], [-4.8, 12, 'b'], [13.2, 28, 'b'], [29.2, 40.5, 'w']]);
+    yield;
+    stand(1, -26, 31, 7, [[-25.5, -16, 'w'], [-14.8, -5, 'b'], [-3.8, 7, 'w'], [8.2, 18, 'b'], [19.2, 30.5, 'w']]);
+    yield;
+    const seatGeo = seatGeometry(); owned.push(seatGeo);
+    const seatMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); owned.push(seatMat);
+    for (const im of instanced(seatGeo, seatMat, seats, 1200)) { im.castShadow = false; im.receiveShadow = true; near.add(im); }
+    yield;
+
+    // ---------------- the start area: the kiosk shelter, its walls, tables, stones, hedges, the board
+    const lime = limestoneTexture(), atlas = paintAtlas(); owned.push(lime, atlas);
+    const T = texBoxes();
+    const g0 = gy(...sh(12, 0));
+    const roofY = g0 + 2.65;
+    // the kiosk at the north end (limestone), the low wall beyond it, the end wall at the south end
+    { const q = sh(4.3, 0); T.box(q[0], q[1], SD, 4.3, 1.55, g0 - 0.4, roofY); }
+    { const q = sh(-1.4, -1.35); T.box(q[0], q[1], SD, 1.4, 0.22, g0 - 0.4, g0 + 1.0); }
+    { const q = sh(23.3, 0); T.box(q[0], q[1], SD, 1.25, 1.55, g0 - 0.4, roofY); }
+    // the curved wall: limestone, 1.4 m, from the shelter's end round towards the road
+    {
+      const n = 10, Y0 = g0 - 0.4, Y1 = g0 + 1.4, w = 0.25;
+      let al = 0;
+      for (let k = 0; k < n; k++) {
+        const a0 = ARC.a0 + ((ARC.a1 - ARC.a0) * k) / n, a1 = ARC.a0 + ((ARC.a1 - ARC.a0) * (k + 1)) / n;
+        const P0 = (a, r) => [ARC.c[0] + r * Math.cos(a), ARC.c[1] + r * Math.sin(a)];
+        const o0 = P0(a0, ARC.r + w), o1 = P0(a1, ARC.r + w), i0 = P0(a0, ARC.r - w), i1 = P0(a1, ARC.r - w);
+        const l = Math.hypot(o1[0] - o0[0], o1[1] - o0[1]);
+        T.face(o1, o0, Y0, Y1, al); T.face(i0, i1, Y0, Y1, al); T.top(o0, o1, i1, i0, Y1);
+        al += l;
+        const m = P0((a0 + a1) / 2, ARC.r), da = [o1[0] - o0[0], o1[1] - o0[1]];
+        p.box(l + 0.05, 0.08, 0.6, 0x9a978f, m[0], Y1 + 0.04, m[1], Math.atan2(-da[1], da[0]));
+        solids.push({ x: m[0], z: m[1], yaw: Math.atan2(-da[1], da[0]), hx: l / 2 + 0.1, hz: 0.5, tall: 1.4 });
+      }
+    }
+    const limeMesh = T.mesh(new THREE.MeshLambertMaterial({ map: lime }), 1.6);
+    if (limeMesh) { limeMesh.castShadow = shadows; group.add(limeMesh); owned.push(limeMesh.geometry, limeMesh.material); }
+    solids.push({ x: sh(4.3, 0)[0], z: sh(4.3, 0)[1], yaw: SHYAW, hx: 4.3, hz: 1.55, tall: 2.7 }, { x: sh(23.3, 0)[0], z: sh(23.3, 0)[1], yaw: SHYAW, hx: 1.25, hz: 1.55, tall: 2.7 });
+    // the roof: a concrete slab with its edge, the pillars, the counter and its shutter
+    { const q = sh(12.3, 0); p.box(SHL + 0.6, 0.32, 3.9, 0x8c8f8a, q[0], roofY + 0.16, q[1], SHYAW); p.box(SHL + 0.7, 0.12, 4.0, 0x6f7d70, q[0], roofY + 0.37, q[1], SHYAW); }
+    for (const a of [9.3, 13.1, 16.9, 20.4]) {
+      const q = sh(a, -1.0), y = gy(q[0], q[1]);
+      p.box(0.46, roofY - y + 0.3, 0.46, 0xa3a39d, q[0], (roofY + y - 0.3) / 2, q[1], SHYAW);
+      solids.push({ x: q[0], z: q[1], yaw: SHYAW, hx: 0.5, hz: 0.5, tall: 2.7 });
+    }
+    {
+      const q = sh(4.4, -1.6); p.box(3.4, 1.25, 0.05, 0xdedcd5, q[0], g0 + 1.6, q[1], SHYAW);
+      for (let k = 1; k < 8; k++) { const r = sh(2.7 + k * 0.42, -1.63); p.box(0.02, 1.2, 0.02, 0xbab8b0, r[0], g0 + 1.6, r[1], SHYAW); }
+      const c = sh(4.4, -1.75); p.box(3.6, 0.06, 0.32, 0x9a9890, c[0], g0 + 0.96, c[1], SHYAW);
+      // the SB sign box on the roof over the kiosk
+      const s = sh(4.6, -0.6); p.box(1.6, 1.0, 0.45, 0xe2701a, s[0], roofY + 0.45 + 0.5, s[1], SHYAW);
+    }
+    // the pictures: the sign's face, the posters, the hours; the main building's end wall
+    const Q = wallQuads(AW * PPM * paintScale(), AH * PPM * paintScale(), PPM * paintScale());
+    {
+      const W = (a0, a1, c, y0, y1, reg) => Q.face(sh(a1, c), sh(a0, c), y0, y1, reg);     // (the west faces, seen from the west)
+      W(3.8, 5.4, -0.84, roofY + 0.45, roofY + 1.45, R.sb);
+      W(1.6, 2.5, -1.58, g0 + 0.9, g0 + 2.3, R.cup);
+      W(6.5, 7.2, -1.58, g0 + 0.9, g0 + 2.3, R.kebab);
+      W(3.3, 5.5, -1.58, g0 + 2.27, g0 + 2.57, R.hours);
+      // (the end wall looks south-west: the quad stands 6 cm off it, its left the north-west corner)
+      const { a, b, y0 } = SPORT, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ox = (-dz / l) * 0.06, oz = (dx / l) * 0.06;
+      Q.face([a[0] + ox, a[1] + oz], [b[0] + ox, b[1] + oz], y0, y0 + 8.0, R.face);
+    }
+    const qm = Q.mesh(new THREE.MeshLambertMaterial({ map: atlas, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    group.add(qm); owned.push(qm.geometry, qm.material);
+    // the stair up the side of the main building's end: 18 steps parallel to the wall, a white parapet
+    {
+      const { a, b, y0 } = SPORT, l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], out = [d[1], -d[0]];    // out: away from the building
+      const at = (s, o) => [a[0] + d[0] * s + out[0] * o, a[1] + d[1] * s + out[1] * o], yaw = Math.atan2(-d[1], d[0]);
+      for (let k = 0; k < 18; k++) {
+        const s = 2.3 - k * 0.33, q = at(s, 0.85), top = y0 + 0.17 * (k + 1);
+        p.box(0.34, top - y0 + 0.1, 1.4, 0xb9b7b0, q[0], (top + y0 - 0.1) / 2, q[1], yaw);
+      }
+      for (let k = 0; k < 6; k++) {
+        const s0 = 2.45 - k, q = at(s0 - 0.5, 1.62), top = y0 + 0.17 * (k * 3 + 1.5) + 0.95;
+        p.box(1.02, 1.0, 0.18, 0xe9e8e3, q[0], top - 0.5 + 0.1, q[1], yaw);
+      }
+    }
+    // picnic tables, the bench, the bin by the shelter
+    const table = (q, yaw) => {
+      const y = gy(q[0], q[1]);
+      p.box(1.9, 0.06, 0.75, 0x7b5434, q[0], y + 0.74, q[1], yaw);
+      for (const e of [-1, 1]) {
+        const r = [q[0] - Math.sin(yaw) * 0 + Math.cos(yaw + Math.PI / 2) * 0.62 * e, q[1] - Math.sin(yaw + Math.PI / 2) * 0.62 * e];
+        p.box(1.9, 0.05, 0.28, 0x6f4a2d, r[0], y + 0.44, r[1], yaw);
+      }
+      for (const e of [-0.75, 0.75]) { const r = [q[0] + Math.cos(yaw) * e, q[1] - Math.sin(yaw) * e]; p.box(0.08, 0.74, 1.5, 0x5a3c25, r[0], y + 0.37, r[1], yaw); }
+    };
+    table(sh(5.8, -3.6), SHYAW); table(sh(14.6, 0.2), SHYAW + 0.12);
+    { const q = sh(18.3, 0.1), y = gy(q[0], q[1]); p.box(1.8, 0.05, 0.42, 0x8a6240, q[0], y + 0.45, q[1], SHYAW); p.box(1.8, 0.35, 0.05, 0x8a6240, q[0], y + 0.75, sh(18.3, 0.32)[1], SHYAW);
+      for (const e of [-0.7, 0.7]) { const r = sh(18.3 + e, 0.1); p.box(0.06, 0.45, 0.4, 0x3d4044, r[0], y + 0.22, r[1], SHYAW); } }
+    { const q = sh(8.7, -2.0), y = gy(q[0], q[1]); p.box(0.45, 0.8, 0.45, 0x4a5056, q[0], y + 0.4, q[1], SHYAW); }
+    // the notice board among the pines: two brown posts, a white board
+    {
+      const [bx, bz, f] = BOARD, y = gy(bx, bz), yaw = f + Math.PI / 2, ax = Math.cos(yaw), az = -Math.sin(yaw);
+      for (const e of [-0.65, 0.65]) p.box(0.1, 2.4, 0.1, 0x7a4a2c, bx + ax * e, y + 1.2, bz + az * e, yaw);
+      p.box(1.4, 1.5, 0.06, 0xf2f2ee, bx, y + 1.35, bz, yaw);
+      p.box(1.5, 0.08, 0.1, 0x7a4a2c, bx, y + 2.12, bz, yaw);
+    }
+    // boulders
+    {
+      const rock = rockGeometry();
+      for (const [x, z, s] of STONES) {
+        if (roadNear(x, z, 6)) continue;
+        const y = gy(x, z), g = rock.clone().scale(s, s, s).rotateY((x * 7.1 + z) % 6.28);
+        p.add(g, 0x8e8c86, x, y + s * 0.22, z); g.dispose();
+        if (s > 0.5) solids.push({ x, z, yaw: 0, hx: s * 0.9, hz: s * 0.9, tall: s });
+      }
+      rock.dispose();
+    }
+    yield;
+    // the hedges along the road (never within a metre and a half of the road's edge)
+    const kit = leafyPlants(group, shadows);
+    plantHedges(kit);
+    if (kit.ok) kit.finish();
+    world.addSolids(solids);
+
+    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); owned.push(m.geometry, m.material); }
+    const nm = net.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    if (nm) { nm.matrixAutoUpdate = false; near.add(nm); owned.push(nm.geometry, nm.material); }
+    const gm = glow.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    if (gm) { gm.matrixAutoUpdate = false; group.add(gm); owned.push(gm.geometry, gm.material); }
+    yield 'frame';
+    jobs.upload(lime);
+    yield 'frame';
+    jobs.upload(atlas);
+  }
+
+  // the hedges: shared bushes (src/world/streetkit.js)
+  function plantHedges(kit) {
+    if (!kit || !kit.ok) return;
+    const gy = (x, z) => world.heightAt(x, z);
+    for (const [a, b, h, kind] of HEDGES) {
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / (kind === 'hedge' ? 1.1 : 2.4)), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+        if (roadNear(x, z, 4.3 + 1.5)) continue;
+        if (kind === 'patchy' && k % 5 === 3) continue;
+        const w = kind === 'hedge' ? 1.6 : 1.5 + ((k * 7) % 3) * 0.3, tint = kind === 'hedge' ? [0.62, 0.78, 0.55] : [0.5, 0.66, 0.5];
+        kit.bush(x, gy(x, z) - 0.05, z, w, h + ((k * 5) % 3) * 0.1, yaw + k, tint, kind === 'hedge' ? 1.3 : w);
+      }
+    }
+    // the row of small conifers on the bank outside the wall at the south end (the 2024 oblique photos)
+    for (let k = 0; k < 11; k++) {
+      const t = 2.8 + (k / 10) * 0.48, r = se(t, OUT) + 3.6 + (k % 2) * 0.5, [x, z] = toXZ(r * Math.cos(t), r * Math.sin(t));
+      kit.thuja(x, gy(x, z), z, 4.2 + (k % 3) * 0.6, 0.75, k);
+    }
+  }
+
+  let built = false, buildStarted = false;
+  const MID = C, SPOTS = [[-945, 40], [-850, -10], [-905, -10], [-795, -10], [-850, 45], [-850, -65], [-880, 70]];
+  return {
+    info: () => ({ built, children: group.children.length }),
+    update(car) {
+      if (!car) return;
+      const d = Math.hypot(car.x - MID[0], car.z - MID[1]);
+      if (built) { near.visible = d < 420; group.visible = d < 1200; return; }
+      if (buildStarted || d > 480 || !SPOTS.every((q) => world.ready(q[0], q[1]))) return;
+      buildStarted = true;
+      jobs.add(function* velodroom() { yield* build(); built = true; }, 'velodroom');
+    },
+  };
+}

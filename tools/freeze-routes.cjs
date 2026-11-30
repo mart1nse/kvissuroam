@@ -32,6 +32,10 @@ const ROUTES = {
   // The car park of Rocca al Mare keskus (needs q=tln=1&city=tallinn): in along Paldiski mnt from 650 m out as the place
   // builds itself, along the mall's front, down an aisle and back along the middle lane (src/world/tln/roccakeskus.js, 30 Nov)
   tlnroccakeskus: [[-10372,4075], [-10553,4160], [-10715,4237], [-10775,4223], [-10805,4187], [-10833,4176], [-10914,4215], [-11004,4258], [-11104,4305], [-11106,4329], [-11095,4351], [-11012,4312], [-10912,4265], [-10822,4223], [-10830,4199], [-10836,4179]],
+  // Kopli liinid and the seaside promenade (needs q=tln=1&city=tallinn): in along Maleva from 650 m out as the place
+  // builds itself, down Sepa to the sea, along the shore to 3. liin, up it, along Liinivahe and down 4. liin
+  // (src/world/tln/kopliliinid.js, 30 Nov)
+  tlnkopli: [[-9305,541], [-9481,448], [-9530,422], [-9566,401], [-9586,387], [-9602,378], [-9623,377], [-9625,363], [-9614,324], [-9600,272], [-9590,254], [-9580,252], [-9573,244], [-9577,234], [-9564,214], [-9555,182], [-9547,152], [-9532,94], [-9540,85], [-9580,70], [-9615,68], [-9626,84], [-9661,210], [-9662,218], [-9738,235], [-9747,231], [-9734,189], [-9720,136], [-9709,94], [-9705,80]],
   // The west car park of Ülemiste keskus (needs q=tln=1&city=tallinn): in along Suur-Sõjamäe from 650 m out as the place
   // builds itself, down the entry lane, across the lot to the mall's doors, round the south end and back up an aisle
   // (src/world/tln/ulemistekeskus.js, 30 Nov)
@@ -50,6 +54,9 @@ const ROUTES = {
   // The Tallinn-Tartu road past the car dealers on Läike tee in Peetri (Tallinn, needs q=tln=1&city=tallinn): north-west
   // from 1.3 km out, past the Veho Mercedes centre and the Tesla showroom with their parked cars (src/world/tln/laike.js; 30 Nov)
   tlnlaike: [[-600, 8650], [-620, 8619], [-639, 8589], [-659, 8558], [-679, 8527], [-699, 8496], [-718, 8466], [-738, 8435], [-758, 8404], [-777, 8374], [-797, 8343], [-819, 8310], [-840, 8277], [-861, 8243], [-876, 8221], [-894, 8192], [-913, 8162], [-932, 8132], [-951, 8103], [-970, 8074], [-989, 8044], [-1008, 8014], [-1027, 7985], [-1045, 7956], [-1064, 7926], [-1083, 7896], [-1102, 7867], [-1121, 7838], [-1140, 7808], [-1159, 7778], [-1178, 7749], [-1196, 7720], [-1215, 7690], [-1234, 7660], [-1253, 7631], [-1272, 7602], [-1292, 7571], [-1311, 7540], [-1331, 7510], [-1351, 7479], [-1371, 7448], [-1390, 7418], [-1410, 7387], [-1430, 7356], [-1449, 7326]],
+  // Tallinn airport (needs q=tln=1&city=tallinn): Tartu mnt south-east from 750 m out as the place builds itself, round to the
+  // roundabout, up the ramp onto the departures deck, along the terminal front and down the north end (src/world/tln/airport.js; 30 Nov)
+  tlnairport: [[-3000, 4700], [-2900, 4975], [-2800, 5250], [-2760, 5360], [-2740, 5400], [-2690, 5402], [-2652, 5398], [-2639.5, 5379], [-2646, 5356], [-2649, 5330], [-2650, 5300], [-2651, 5240], [-2652, 5180], [-2655, 5119], [-2655, 5076], [-2660, 5000]],
   // Kopli tee in Peetri (Tallinn, needs q=tln=1&city=tallinn): in a straight line along the street from 900 m out, past 56 and 58 (src/world/tln/peetrikopli.js; 29 Nov)
   tlnpeetri: [[-3256, 7152], [-3227, 7179], [-3198, 7207], [-3169, 7234], [-3139, 7261], [-3110, 7289], [-3081, 7316], [-3052, 7344], [-3023, 7371], [-2994, 7398], [-2964, 7426], [-2935, 7453], [-2906, 7480], [-2877, 7508], [-2848, 7535], [-2819, 7563], [-2790, 7590], [-2760, 7617], [-2731, 7645], [-2702, 7672], [-2673, 7700], [-2644, 7727], [-2615, 7754], [-2585, 7782], [-2556, 7809], [-2527, 7836], [-2498, 7864]],
   // the Pirita-Kose lap (Tallinn, needs q=tln=1&city=tallinn), from Kose tee once round to it again; 6 km

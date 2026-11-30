@@ -12,8 +12,10 @@
 // with the stop's name on the fascia; undamaged copies go back into the merged mesh when the car is gone.
 import * as THREE from 'three';
 import DATA from './busstops.json';
+import { TALLINN, DATA as MAP_DIR } from '../city.js';
 import { breakableShelter, shelterSolids } from './shelter.js';
 import { adAtlas, adCell, TIMETABLE, POSTER, POSTER_URL, extraPosters } from './adverts.js';
+import { jobs } from '../jobs.js';
 
 const D = 1.55, H = 2.45;               // depth and height of a shelter
 const BUS_SIGN = 30, BIN = 4, ZEBRA = 7;
@@ -27,11 +29,13 @@ const STYLES = [
   { frame: 0x9aa0a8, roof: 0x7f858c, bench: 0x6c6f76, board: 0x1f55b5 },
 ];
 
-export const STOPS = DATA.stops.map(([x, z, yaw, L, gap, side, hw, name, sign, bin], i) => {
+// (Tallinn's stops, 30 Nov 2026, Martin: "Are bus stops missing in tallinn? if yes then add them": baked the same way into
+// public/data/tln/busstops.json, fetched by loadBusStops before the props are made, so Tartu's page does not carry them)
+const stopsOf = (data) => data.stops.map(([x, z, yaw, L, gap, side, hw, name, sign, bin], i) => {
   const ux = Math.cos(yaw), uz = -Math.sin(yaw), nx = Math.sin(yaw), nz = Math.cos(yaw);
   const h = ((i * 2654435761) >>> 0) / 4294967296;
   return {
-    i, x, z, yaw, L, gap, hw, name: DATA.names[name] || '', sign, bin, ux, uz, nx, nz,
+    i, x, z, yaw, L, gap, hw, name: data.names[name] || '', sign, bin, ux, uz, nx, nz,
     style: STYLES[Math.floor(h * STYLES.length)], ads: [POSTER, POSTER],
     // local (along the road the way the buses go, away from the road) to world
     W: (s, n) => [x + ux * s + nx * n, z + uz * s + nz * n],
@@ -39,16 +43,32 @@ export const STOPS = DATA.stops.map(([x, z, yaw, L, gap, side, hw, name, sign, b
   };
 });
 
+export const STOPS = TALLINN ? [] : stopsOf(DATA);
+
 // the stop whose footprint (plus pad) holds the point, if any
 const CELL = 64;
 const grid = new Map();
-for (const st of STOPS) {
-  const k = Math.floor(st.x / CELL) * 100003 + Math.floor(st.z / CELL);
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-    const kk = k + dx * 100003 + dz;
-    if (!grid.has(kk)) grid.set(kk, []);
-    grid.get(kk).push(st);
+function index() {
+  grid.clear();
+  for (const st of STOPS) {
+    const k = Math.floor(st.x / CELL) * 100003 + Math.floor(st.z / CELL);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const kk = k + dx * 100003 + dz;
+      if (!grid.has(kk)) grid.set(kk, []);
+      grid.get(kk).push(st);
+    }
   }
+}
+index();
+// Tallinn's stops (none in Tartu: they come with the page). A failed fetch leaves the city without shelters.
+export async function loadBusStops() {
+  if (!TALLINN || STOPS.length) return;
+  try {
+    const r = await fetch(`${MAP_DIR}busstops.json`);
+    if (!r.ok) return;
+    STOPS.push(...stopsOf(await r.json()));
+    index();
+  } catch { /* offline: no shelters */ }
 }
 function stopAt(x, z, pad) {
   for (const st of grid.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || []) {
@@ -77,6 +97,8 @@ export function busStopProps() {
 }
 
 // the surveyed street furniture standing where a shelter now is makes way (props clear hook)
+// (and the props a map square brings itself, src/world/props.js `skipOwn`: Tallinn's suburbs)
+export const busStopHolds = (x, z) => !!stopAt(x, z, 0.45);
 export function busStopClear(d) {
   const out = new Set();
   for (const [key, a] of Object.entries(d.sectors)) {
@@ -274,11 +296,15 @@ export function createBusStops(scene, world, opts = {}) {
   const live = new Map();             // sector key -> { stops, meshes, base, group }
   const active = new Set();
 
+  // (in the work queue, a few stops a step: a square of Tallinn's centre has over 20)
   function build(s) {
     const key = `${s.sx}_${s.sz}`, list = bySector.get(key);
-    if (!list) return;
+    if (!list || live.has(key) || s.busJob) return;
+    const H0 = s.H;
+    s.busJob = jobs.add(function* () {
     const slab = new Batch(), frame = new Batch(), glass = new Batch(), ads = new Batch(), paint = new Batch();
     for (const st of list) {
+      if (jobs.late()) { yield; if (s.state !== 'ready' || s.H !== H0) return; }
       // standing on the highest ground under it (the slab reaches down to the rest)
       let y = -Infinity;
       for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) y = Math.max(y, world.heightAt(...st.W(a * st.L / 2, b * D / 2)));
@@ -329,6 +355,8 @@ export function createBusStops(scene, world, opts = {}) {
     for (const k of ['frame', 'glass', 'ads']) if (meshes[k]) base[k] = meshes[k].geometry.attributes.position.array.slice();
     live.set(key, { stops: list, meshes, base, group });
     for (const st of list) st.rec = live.get(key);
+    s.busJob = null;
+    }, 'bus stops');
   }
 
   // hide a stop's part of the merged meshes (or bring it back)
@@ -381,6 +409,7 @@ export function createBusStops(scene, world, opts = {}) {
 
   world.onSectorLoad(build);
   world.onSectorUnload((s) => {
+    if (s.busJob) { s.busJob.cancel(); s.busJob = null; }
     const key = `${s.sx}_${s.sz}`, rec = live.get(key);
     if (!rec) return;
     for (const st of rec.stops) { if (st.on) deactivate(st, true); st.rec = null; }

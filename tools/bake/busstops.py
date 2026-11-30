@@ -5,6 +5,9 @@ under it, flat ground). Writes src/world/busstops.json.
 
     pip install osmium pyproj numpy
     python3 tools/bake/busstops.py /path/to/estonia-latest.osm.pbf
+    CITY=tallinn python3 tools/bake/busstops.py /path/to/estonia-latest.osm.pbf   (writes public/data/tln/busstops.json)
+
+In Tallinn no shelter stands within LAP_R of the Pirita-Kose lap (src/race/pirita.json): nothing by the racing line.
 
 Each stop: [x, z, yaw, L, gap, side, hw, name, sign, bin]
   x, z   the shelter's centre (world metres, x east, z south)
@@ -21,13 +24,27 @@ import json, math, os, sys
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
-DATA = os.path.join(ROOT, 'public', 'data')
+CITY = os.environ.get('CITY', 'tartu')
+TLN = CITY == 'tallinn'
+DATA = os.path.join(ROOT, 'public', 'data', *(['tln'] if TLN else []))
+OUT = os.path.join(DATA, 'busstops.json') if TLN else os.path.join(ROOT, 'src', 'world', 'busstops.json')
 MAIN = {'Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste'}
 D = 1.55            # shelter depth
 LENS = [4.6, 3.6]   # tried in turn
 # the hand-built shelters already standing: no second one there (Emajõe, Lai, Kroonuaia)
-HAND = [(1416.2, 2277.6), (1205.4, 2493.9), (1228.4, 2302.6)]
+HAND = [] if TLN else [(1416.2, 2277.6), (1205.4, 2493.9), (1228.4, 2302.6)]
 HAND_R = 30
+# Tallinn's hand-built places (src/world/tln/): no shelter there, they build their own ground and fronts. (x, z, r)
+TLN_HAND = [
+    (-5706, 2945, 130), (-6250, 2990, 260), (-5425, 3012, 80), (-5592, 2484, 60), (-5875, 3090, 60),   # old town
+    (-5476, 2358, 70), (-6108, 1210, 220), (-5272, 1669, 220),            # Paks Margareeta, Lennusadam, Linnahall
+    (-2783, 2978, 160), (-3105, 2776, 220), (-2226, 2033, 220),           # Kumu, Kadriorg, Lauluväljak
+    (2307, -940, 130), (-600, -400, 130), (-668, -607, 130),              # TV tower, Pirita convent, Pirita keskus
+    (-11900, 3180, 260), (-10977, 4280, 320), (-12560, 6378, 220),        # Rocca al Mare, its mall, FK kart track
+    (-2700, 5220, 320), (-3120, 4620, 420), (-6850, 4270, 320),           # airport, Ülemiste keskus and T1, Kristiine
+    (-9640, 150, 220), (-2600, 7768, 220), (-1060, 7775, 220),            # Kopli liinid, Peetri dealers
+]
+LAP_R = 30          # Tallinn: m from the Pirita-Kose lap's line
 
 
 def osm_stops(pbf):
@@ -143,6 +160,11 @@ def to_seg(s, x, z):
 def main(pbf):
     vec = json.load(open(os.path.join(DATA, 'vectors.json')))
     meta = json.load(open(os.path.join(DATA, 'meta.json')))
+    # map squares that carry their own roads (Tallinn's suburbs ring: public/data/tln/sv/{sx}_{sz}.json)
+    for k in meta['sector'].get('sv', []):
+        p = os.path.join(DATA, 'sv', f'{k}.json')
+        if os.path.exists(p):
+            vec['roads'] += json.load(open(p)).get('roads', [])
     B = meta['boundary']
 
     def inside(x, z):
@@ -178,11 +200,25 @@ def main(pbf):
                 pts.append((cx + ux * a + nx * b, cz + uz * a + nz * b))
         return pts
 
-    placed, report = [], {'no_road': 0, 'no_room': 0, 'hand': 0, 'dupe': 0}
+    lap = None
+    if TLN:
+        P = np.array(json.load(open(os.path.join(ROOT, 'src', 'race', 'pirita.json')))['pts'], float)[:, :2]
+        lap = P
+
+    def near_lap(x, z, r):
+        return lap is not None and bool((((lap[:, 0] - x) ** 2 + (lap[:, 1] - z) ** 2) < r * r).any())
+
+    placed, report = [], {'no_road': 0, 'no_room': 0, 'hand': 0, 'dupe': 0, 'lap': 0}
     for st in stops:
         x, z = st['x'], st['z']
         if any(math.hypot(x - hx, z - hz) < HAND_R for hx, hz in HAND):
             report['hand'] += 1
+            continue
+        if TLN and any(math.hypot(x - hx, z - hz) < hr for hx, hz, hr in TLN_HAND):
+            report['hand'] += 1
+            continue
+        if near_lap(x, z, LAP_R + 10):
+            report['lap'] += 1
             continue
         best = None
         for s in main_roads.near(x, z, 30):
@@ -247,6 +283,9 @@ def main(pbf):
             report['no_room'] += 1
             continue
         cx, cz, dx, dz, L, gap, side = found
+        if near_lap(cx, cz, LAP_R):
+            report['lap'] += 1
+            continue
         if any(math.hypot(cx - p[0], cz - p[1]) < 9 for p in placed):
             report['dupe'] += 1
             continue
@@ -273,7 +312,7 @@ def main(pbf):
     names = sorted({p[7] for p in placed})
     idx = {n: i for i, n in enumerate(names)}
     out = {'names': names, 'stops': [p[:7] + [idx[p[7]], p[8], p[9]] for p in placed]}
-    json.dump(out, open(os.path.join(ROOT, 'src', 'world', 'busstops.json'), 'w'), separators=(',', ':'), ensure_ascii=False)
+    json.dump(out, open(OUT, 'w'), separators=(',', ':'), ensure_ascii=False)
 
 
 if __name__ == '__main__':

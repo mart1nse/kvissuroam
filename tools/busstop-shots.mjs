@@ -4,7 +4,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out, query, ...idx] = process.argv.slice(2);
-const D = JSON.parse(fs.readFileSync(new URL('../src/world/busstops.json', import.meta.url)));
+const D = JSON.parse(fs.readFileSync(new URL(/tln=1/.test(query) ? '../public/data/tln/busstops.json' : '../src/world/busstops.json', import.meta.url)));   // (Tallinn: query with tln=1&city=tallinn)
 const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const b = await chromium.launch({ args });
 const p = await b.newPage({ viewport: { width: 960, height: 540 } });

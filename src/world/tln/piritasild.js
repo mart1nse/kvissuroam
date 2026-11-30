@@ -809,18 +809,21 @@ function* bridge(K, T, h, leafy, c) {
   const P = B.P, ux = B.ux, uz = B.uz, yaw = Math.atan2(-uz, ux);
   const tOf = (s) => { const p = lap.at(s); return B.t(p[0], p[1]); };
   const ta = tOf(span.s0) - 6, tb = tOf(span.s1) + 4, tDeck0 = tOf(span.s0);
-  // the middle strip: its nose rounds off over its first and last 3 m
-  const nose = (t) => Math.min(1, 0.35 + (t - ta) / 3, 0.35 + (tb - t) / 3);
+  // the middle strip: each end one round curve, a half circle as wide as the strip (Martin, 30 Nov: "make this
+  // transition a touch smoother, in one line")
+  const RN = (MID_OUT - MID_IN) / 2;
+  const nose = (t) => { const d = Math.min(t - ta, tb - t); return d >= RN ? 1 : Math.sqrt(Math.max(0, 1 - (1 - d / RN) ** 2)); };
   const edge = (t) => { const m = (MID_IN + MID_OUT) / 2, w = ((MID_OUT - MID_IN) / 2) * nose(t); return [m - w, m + w]; };
   const ledges = c.ledges;
-  for (let t = ta; t < tb - 0.01; t += 2) {
-    const e = Math.min(tb, t + 2), [a0, a1] = edge(t), [b0, b1] = edge(e);
+  for (let t = ta, e; t < tb - 0.01; t = e) {
+    e = Math.min(tb, t + (t < ta + RN + 0.01 || t > tb - RN - 2.01 ? 0.375 : 2));
+    const [a0, a1] = edge(t), [b0, b1] = edge(e);
     const A0 = P(t, a0), A1 = P(t, a1), B0 = P(e, b0), B1 = P(e, b1);
     const y = [top(A0[0], A0[1]), top(A1[0], A1[1]), top(B0[0], B0[1]), top(B1[0], B1[1])];
     // the concrete sides, the coping along both, the red paving between
     K.wall(A0, B0, [y[0] - 0.3, y[2] - 0.3], [y[0] + MID_H, y[2] + MID_H], CONCRETE, 0.92);
     K.wall(A1, B1, [y[1] - 0.3, y[3] - 0.3], [y[1] + MID_H, y[3] + MID_H], CONCRETE, 0.92);
-    const IA0 = P(t, a0 + 0.3), IA1 = P(t, a1 - 0.3), IB0 = P(e, b0 + 0.3), IB1 = P(e, b1 - 0.3);
+    const ia = Math.min(0.3, (a1 - a0) / 2), ib = Math.min(0.3, (b1 - b0) / 2), IA0 = P(t, a0 + ia), IA1 = P(t, a1 - ia), IB0 = P(e, b0 + ib), IB1 = P(e, b1 - ib);
     K.quad([A0[0], y[0] + MID_H, A0[1]], [B0[0], y[2] + MID_H, B0[1]], [IB0[0], y[2] + MID_H, IB0[1]], [IA0[0], y[0] + MID_H, IA0[1]], 0xcfccc4);
     K.quad([IA1[0], y[1] + MID_H, IA1[1]], [IB1[0], y[3] + MID_H, IB1[1]], [B1[0], y[3] + MID_H, B1[1]], [A1[0], y[1] + MID_H, A1[1]], 0xcfccc4);
     K.quad([IA0[0], y[0] + MID_H - 0.02, IA0[1]], [IB0[0], y[2] + MID_H - 0.02, IB0[1]], [IB1[0], y[3] + MID_H - 0.02, IB1[1]], [IA1[0], y[1] + MID_H - 0.02, IA1[1]], PAVE, 0.92 + 0.08 * ((Math.round(t / 2) * 5) % 3) / 2);
@@ -828,12 +831,10 @@ function* bridge(K, T, h, leafy, c) {
     // line comes within a metre of its nose, which is left to be hit lightly as a kerb)
     const m = t + (e - t) / 2, hx = (e - t) / 2 + 0.05, ym = Math.min(...y);
     const f0 = P(m, (a0 + b0) / 2 + 0.3), f1 = P(m, (a1 + b1) / 2 - 0.3);
-    if (t >= tDeck0 - 1) {
+    if (t >= tDeck0 - 1 && Math.min(a1 - a0, b1 - b0) > 1.2) {
       ledges.push({ x: f0[0], z: f0[1], yaw, hx, hz: 0.3, top: ym + 1.2, low: ym - 3 });
       ledges.push({ x: f1[0], z: f1[1], yaw: yaw + Math.PI, hx, hz: 0.3, top: ym + 1.2, low: ym - 3 });
     }
-    // the noses' ends
-    for (const [tt, o0, o1, yy] of [[ta, a0, a1, y[0]], [tb, b0, b1, y[2]]]) if (Math.abs(tt - (tt === ta ? t : e)) < 0.01) K.wall(P(tt, o0), P(tt, o1), yy - 0.3, yy + MID_H, CONCRETE, 0.85);
   }
   yield;
   // the keep-right signs at both noses

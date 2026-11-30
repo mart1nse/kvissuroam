@@ -9,8 +9,8 @@
 //    up Rummu tee. Open on the bridge, where a road joins and at the crossing. The cars feel it (world.addBump).
 //  - Two concrete lamp posts at that kerb, padded white for the race as in the 2002 frames. Solid; a car that hits one
 //    leans it a little further each time, up to about 35 degrees. It never comes down.
-//  - A wall of tyre stacks along the outer (right) edge for the last 150 m to the corner, its first 37 m on the white
-//    edge line (Martin's blue line, 30 Nov 2026). Solid.
+//  - A wall of tyre stacks along the outer (right) edge for the last 160 m to the corner, its first 40 m on the white
+//    edge line, then on the median island's kerb, on to the junction's edge (Martin's lines, 30 Nov 2026). Solid.
 //  - Seven more pines on the lawn inside the corner, 3 to 5 m behind the kerb (the map's own begin 13 m back).
 //
 // Built as the car comes near, in steps through the work queue; the posts and the trees' places are known from the start.
@@ -27,17 +27,22 @@ const I_FROM = 2218, I_ARC = RUMMU_IN.from, I_RUMMU = RUMMU_IN.rummu, I_END = RU
 const ZEBRA = [-763.7, -366.7];                                        // the crossing by the bridge: the kerb is down there
 // (the onboard lap of the 2005 race shows the wall from just past the Pirita bridge's end: 150 m, Martin 28 Nov 2026)
 const WALL_I = 2566, WALL_LEN = 150;                                   // the tyre wall ends at this lap point
-const WALL_FLARE = 3, WALL_BACK = 37;      // its start bent out onto the grass over 3 m; on the edge line to 37 m from the start
+// d (metres from WALL_LEN before WALL_I): the start on the grass; onto the edge line; off it; the diagonal across the
+// median's opening; the island's kerb, metres past the road's edge; and straight on past WALL_I
+const WALL_START = -9, WALL_LINE = -3, WALL_BACK = 37, WALL_JOG = [40, 44], WALL_ISLE = 1.4, WALL_PAST = 13;
 // the pines inside the corner: [x, z, height, crown]
 const PINES = [[-1088.4, -4.4, 19, 6.5], [-1088.0, 0.5, 21, 7.5], [-1085.5, -6.5, 18, 6], [-1083.5, -1.5, 20, 7], [-1084.5, 8.2, 19, 6.5], [-1080.0, 9.5, 21, 7], [-1079.0, -4.0, 18, 6]];
 // (a conifer here is a pine or, one in seven, a spruce, by its place: scenery.js treeSpecies. These are pines.)
 const isPine = (x, z) => Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 < 0.85;
 
-// a stack of five tyres, a metre high: one shape, drawn once per stack
+// a stack of five tyres, a metre high: one shape, drawn once per stack. Its colours are a white stack's; paintStacks
+// makes every other stack black (Martin 30 Nov 2026: "change the all black tirewalls all over the track to black-white
+// alternating tires")
+const LIT = 14;                          // how much lighter a white stack is than a black one
 export function tyreStack() {
   const pos = [], col = [], idx = [];
   const SIDES = 10, R = 0.31, HOLE = 0.17, T = 0.2;
-  const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(c, c, c * 1.06); } return o; };
+  const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(Math.min(1, c * LIT), Math.min(1, c * LIT), Math.min(1, c * 1.06 * LIT)); } return o; };
   const band = (a, b) => { for (let k = 0; k < SIDES; k++) { const k2 = (k + 1) % SIDES; idx.push(a + k, a + k2, b + k, b + k, a + k2, b + k2); } };
   for (let t = 0; t < 5; t++) {
     const y = t * T, tread = 0.055 + (t % 2) * 0.012;
@@ -52,6 +57,12 @@ export function tyreStack() {
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+// a wall's stacks white and black in turn along it, the first white
+const BLACK = new THREE.Color(1 / LIT, 1 / LIT, 1 / LIT), WHITE = new THREE.Color(1, 1, 1);
+export function paintStacks(im) {
+  for (let k = 0; k < im.count; k++) im.setColorAt(k, k % 2 ? BLACK : WHITE);
+  im.instanceColor.needsUpdate = true;
 }
 
 // The padded concrete lamp posts that lean when hit (here and at the Raiduri bend, raidurikurv.js). A post: { x, z,
@@ -136,19 +147,26 @@ export function createRummuKurv(scene, world, lap, L) {
   };
   const posts = [onKerb(-1092.4, -3.4, 1.6), onKerb(-1090.4, 7.0, 1.6)].map(([x, z]) => ({ x, z, tx: 0, tz: 0, hitT: -9, obj: null }));
   world.addSolids(posts.map((p) => ({ x: p.x, z: p.z, yaw: 0, hx: 0.17, hz: 0.17 })));
-  // the tyre wall's line (Martin 30 Nov 2026, a blue line on a picture from above): it starts out on the grass, swings in
-  // to 0.5 m outside the road's right edge and over the first 8 m onto the solid white edge line (the stacks' face on
-  // it) along the median's long island and the path across it, then back out to 0.5 m past the edge where the median
-  // opens for the turning road, and so on to the corner, its last metres bent a metre in towards it
+  // the tyre wall's line (Martin 30 Nov 2026, a blue line on a picture from above, then three pictures with lines that
+  // evening), d metres from WALL_LEN before the corner's lap point: it starts out on the grass, bends in onto the solid
+  // white edge line (the stacks' face on it) 3 m before that and runs on it along the median's long island and past
+  // the path across it, swings out where the median opens for the turning road and across the opening onto the next
+  // island's kerb, and stays on that kerb to the corner, then straight on past the crossing to the junction's edge
   const wall = [];
   {
     const s0 = SS[WALL_I] - WALL_LEN, line = [];
     const off = (s) => {
-      const i = at(s)[4], d = s - s0, out = half(i) + 0.5, onLine = Math.max(3.25, half(i) - 1.2) + 0.33;
-      const w = smooth((d - 1) / 6.5) * (1 - smooth((d - WALL_BACK) / 8));
-      return out + smooth(-d / WALL_FLARE) * 1.6 + (onLine - out) * w - smooth(1 - (SS[WALL_I] - s) / 5) * 1.0;
+      const i = at(s)[4], d = s - s0, h = half(i), out = h + 0.5, onLine = Math.max(3.25, h - 1.2) + 0.33;
+      if (d < WALL_LINE) return onLine + 1.5 * ((WALL_LINE - d) / (WALL_LINE - WALL_START)) ** 1.3;
+      const back = (q) => onLine + (out - onLine) * smooth((q - WALL_BACK) / 8);
+      if (d <= WALL_JOG[0]) return back(d);
+      const t = Math.min(1, (d - WALL_JOG[0]) / (WALL_JOG[1] - WALL_JOG[0]));
+      return back(WALL_JOG[0]) + (h + WALL_ISLE - back(WALL_JOG[0])) * t;
     };
-    for (let s = s0 - WALL_FLARE; s <= SS[WALL_I] + 1e-6; s += 0.25) line.push(at(s, off(s)));
+    for (let s = s0 + WALL_START; s <= SS[WALL_I] + 1e-6; s += 0.25) line.push(at(s, off(s)));
+    // past the corner's lap point straight on, the way the wall ran there
+    const e = line[line.length - 1], e0 = line[line.length - 9], el = Math.hypot(e[0] - e0[0], e[1] - e0[1]) || 1;
+    for (let k = 1; k * 0.25 <= WALL_PAST; k++) line.push([e[0] + ((e[0] - e0[0]) / el) * k * 0.25, e[1] + ((e[1] - e0[1]) / el) * k * 0.25]);
     // a stack every 0.66 m along the wall's own line (it bends, so not along the lap's)
     let need = 0;
     for (let j = 1; j < line.length; j++) {
@@ -190,6 +208,7 @@ export function createRummuKurv(scene, world, lap, L) {
       im.setMatrixAt(k, m.compose(p, q, s));
     });
     im.instanceMatrix.needsUpdate = true;
+    paintStacks(im);
     im.computeBoundingSphere();
     im.castShadow = true;
     im.matrixAutoUpdate = false;

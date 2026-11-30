@@ -256,10 +256,12 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
     // held cars off the storey (Martin 30 Nov: "allow to drive more inside to the wall"): freed in a ring from inside
     // the glass to past the footprint, the storey's wall above written in again after; down at the foot this ring is
     // inside the podium's walls, where no car comes)
-    world.addFree(Array.from({ length: 48 }, (_, k) => {
+    // (in steps: freeing ground re-does the map's field round each box, 60 ms in one go, the Pirita lap's hitch of 30 Nov)
+    yield* world.addFreeSteps(Array.from({ length: 48 }, (_, k) => {
       const t = ((k + 0.5) / 48) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t), rm = 13.6;
       return { x: TOWER[0] + cx * rm, z: TOWER[1] + cz * rm, yaw: yawOf(-cz, cx), hx: (Math.PI * rm) / 48 + 0.2, hz: 1.3 };
     }));
+    yield;
     world.addSolids(solids);
     // (walls that stop a car only up there, from the inside: the platform's outer end, where the car comes in below,
     // and the sides of the bridge and the platform, from the rail's gap to the outer end)

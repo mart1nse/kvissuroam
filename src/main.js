@@ -5,6 +5,7 @@ import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR } from './world/sky.js';
 import { createTerrain } from './world/terrain.js';
 import { jobs } from './jobs.js';
+import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
 import { createHighPace } from './highpace.js';
 import { skinLog } from './world/houseskin.js';
@@ -255,6 +256,7 @@ const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in win
 if (/[?&]vp=/.test(location.search)) import('./vpcheck.js').then((m) => m.vpCheck());   // rulers to see what a phone cuts off
 document.body.classList.toggle('touch', isTouch);
 const params = new URLSearchParams(location.search);
+if (!TARTU && params.get('pastel') !== '0') installPastel(THREE);    // the places' paint in pastel (?pastel=0: as painted), src/world/pastel.js
 
 const quality = isTouch
   ? { pixelRatio: Math.min(devicePixelRatio, 1.5), shadow: 1024, terrainStride: 2, tileRadius: 380, treeDetail: 0, treeShadows: false, thinTrees: true, anisotropy: 4, far: 2600, loadRadius: 520, xTiles: false, roadTex: 512 }
@@ -3151,7 +3153,10 @@ function frame(ts) {
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];
-        warmer.scope(() => P.update(placeCar));
+        // (a Tallinn place's colours go pastel while its own work runs, src/world/pastel.js; the velodrome is
+        // tuned by hand in its own right)
+        pastel.on = !TARTU && P !== velodroom;
+        try { warmer.scope(() => P.update(placeCar)); } finally { pastel.on = false; }
         if (jobs.live && performance.now() - b0 > 6) { placeAt = (placeAt + k + 1) % PLACES.length; jobs.rest(); break; }
       }
     }

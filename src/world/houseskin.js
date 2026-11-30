@@ -2,6 +2,7 @@
 // a chosen house gets a picture painted for it (boards, plinth, windows, doors, signs) that is laid a hand's
 // breadth in front of the real wall, on exactly the wall's own triangles, so gables and odd shapes fit.
 // All pictures of a street share a few big textures (an atlas), so a street costs a handful of draw calls.
+import { pastel, soft255 } from './pastel.js';
 import * as THREE from 'three';
 import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
@@ -26,10 +27,12 @@ export function pixelSheet(c, i0, j0, i1, j1, base = null) {
   if (w <= 0 || h <= 0 || typeof ImageData === 'undefined' || (c.getTransform && !c.getTransform().isIdentity)) return null;
   if (ACC.length < n) ACC = new Float32Array(n);
   const acc = ACC;                       // colour times cover in three numbers and the cover in the fourth, per pixel
+  if (base && pastel.on) base = soft255(base[0], base[1], base[2]);           // (a Tallinn place's paint: src/world/pastel.js)
   if (base) for (let o = 0; o < n; o += 4) { acc[o] = base[0]; acc[o + 1] = base[1]; acc[o + 2] = base[2]; acc[o + 3] = 1; }
   else acc.fill(0, 0, n);
   return {
     add(l, t, r, b, cr, cg, cb) {
+      if (pastel.on) [cr, cg, cb] = soft255(cr, cg, cb);
       const ja = Math.max(j0, Math.floor(t)), jb = Math.min(j1, Math.ceil(b)), ia = Math.max(i0, Math.floor(l)), ib = Math.min(i1, Math.ceil(r));
       for (let j = ja; j < jb; j++) {
         const cy = Math.min(b, j + 1) - Math.max(t, j);

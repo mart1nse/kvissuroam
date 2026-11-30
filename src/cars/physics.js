@@ -892,7 +892,10 @@ function substep(car, input, world, dt) {
   car.burnT = burn ? (car.burnT || 0) + dt : 0;
   // (from a standstill the brake pedal alone holds the car for REV_WAIT before reverse goes in, as an
   // automatic takes a moment to select R; so brake first, then throttle, is a burnout too, not a reverse)
-  car.revWait = !car.reversing && down > 0 && up === 0 && car.vx <= 0.6 ? (car.revWait || 0) + dt : 0;
+  // (held on the race grid or the stage's start, car.gridHold: the pedal only brakes, no reverse; Martin 30 Nov, a car
+  // on the grid seen going into reverse and back, its nose dipping and rising, read as creeping back and forth)
+  car.revWait = !car.reversing && !car.gridHold && down > 0 && up === 0 && car.vx <= 0.6 ? (car.revWait || 0) + dt : 0;
+  if (car.gridHold && car.reversing && !car.stick) car.reversing = false;
   // (the drag strip's gearbox, car.stick: the pedal drives whichever way the lever is, the brake only brakes)
   if (car.stick) {
     car.reversing = !!car.stickRev;
@@ -904,7 +907,7 @@ function substep(car, input, world, dt) {
       // (both pedals in a car swung round and sliding backwards faster than a burnout, as a bare donut can, is
       // braking too: it used to be throttle alone for a moment, the F40 at 33 km/h backwards, 2026-11-22)
       if (car.vx > 0.6 || burn || (up > 0 && car.vx < -0.6)) brake = down;
-      else if (up === 0) { if (!car.burnHold && (car.revWait > REV_WAIT || s.drive !== 'rwd')) car.reversing = true; else brake = down; }
+      else if (up === 0) { if (!car.burnHold && !car.gridHold && (car.revWait > REV_WAIT || s.drive !== 'rwd')) car.reversing = true; else brake = down; }
     }
   }
   if (car.reversing && !car.stick) {
@@ -2069,10 +2072,14 @@ function substep(car, input, world, dt) {
   if (car.stone) stoneKick(car, dt);
   // (thrusters push through the body's middle and do not lift its nose; s.squat: how much of the usual squat
   // and dive a car's springs let through)
-  const axBody = (car.ax - (car.thrustN || 0) / (car.spec.mass - (car.gasOut || 0))) * (car.spec.squat ?? 1);
+  // (a car held on the grid, car.gridHold, goes nowhere however its wheels spin: main.js puts it back on its spot
+  // after each step, so the pull of its tyres, car.ax and car.ay, is not a squat or a lean of its body. It sat 2.6
+  // degrees nose up on the gas and 1.3 down once the brake put it in reverse: seen by the others as creeping to and fro)
+  const pull = car.gridHold ? 0 : 1;
+  const axBody = pull * (car.ax - (car.thrustN || 0) / (car.spec.mass - (car.gasOut || 0))) * (car.spec.squat ?? 1);
   const tPitch = car.groundPitch + axBody * 0.0075 + bump * 0.012 * Math.sin(car.time * 31 + car.x) + (car.bite || 0) * 0.026 * shud + (car.stone ? car.stone.kP : 0);
   // (s.lean: how much of the usual body roll in a bend a car's springs let through)
-  const tRoll = car.groundRoll - car.ay * 0.011 * (s.lean ?? 1) + bump * 0.014 * Math.sin(car.time * 27 + car.z * 1.3) + (car.stone ? car.stone.kR : 0);
+  const tRoll = car.groundRoll - pull * car.ay * 0.011 * (s.lean ?? 1) + bump * 0.014 * Math.sin(car.time * 27 + car.z * 1.3) + (car.stone ? car.stone.kR : 0);
   if (car.airborne || car.landOn) {
     // nothing to turn the body in flight: it keeps the rotation it left the ground with
     // (and coming down leaning, its wheels' springs turn it, landWheels)

@@ -79,3 +79,42 @@ function visit(o) {
 function one(m) {
   if (m.transparent === true && m.side === THREE.DoubleSide && m.forceSinglePass !== true && !m.userData.twoPass) m.forceSinglePass = true;
 }
+
+// Nothing the haze hides wholly is drawn (30 Nov 2026: a player's "lag spike" on two corners of the Majoraadi stage,
+// every lap, "like PowerPoint", where the camera turns to face the town: the draw calls went from about 220 to 700
+// and more, 200 of them things lying wholly beyond the end of the haze). The camera sees 5.2 km on a desktop and
+// the haze (linear, scene.fog) ends at 2.8 km: past that a thing is drawn in the haze's own colour all over, and
+// three.js draws it all the same, a draw call or more each. While `haze.on` (round the frame's drawing: haze.begin,
+// haze.end) an object whose bounding sphere lies wholly beyond the haze's end, counted along the camera's view as
+// the haze is, is left out with the ones outside the picture. Only the haze's own materials (fog on): the sky, glow
+// and other materials without it are kept wherever they are. The shadow pass inside the same drawing goes by the
+// same camera, so a thing it leaves out casts no shadow either (it is kilometres outside the sun's shadow box).
+const plainHit = THREE.Frustum.prototype.intersectsObject;
+const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0 };
+const hs = new THREE.Sphere();
+const inHaze = (m) => (Array.isArray(m) ? m.length > 0 && m.every((q) => q && q.fog === true) : !!m && m.fog === true);
+THREE.Frustum.prototype.intersectsObject = function (o) {
+  if (!hz.on) return plainHit.call(this, o);
+  // (as three.js's own: the object's bounding sphere, or its geometry's, in the world)
+  if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); hs.copy(o.boundingSphere); }
+  else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); hs.copy(g.boundingSphere); }
+  hs.applyMatrix4(o.matrixWorld);
+  if (!this.intersectsSphere(hs)) return false;
+  const depth = (hs.center.x - hz.x) * hz.fx + (hs.center.y - hz.y) * hz.fy + (hs.center.z - hz.z) * hz.fz;
+  if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }
+  return true;
+};
+export const haze = {
+  // camera: the one the frame is drawn with; fog: scene.fog (only a linear haze hides all)
+  begin(camera, fog) {
+    if (!fog || !fog.isFog) return;
+    camera.updateMatrixWorld();
+    const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
+    hz.x = e[12]; hz.y = e[13]; hz.z = e[14];
+    hz.fx = -e[8] / l; hz.fy = -e[9] / l; hz.fz = -e[10] / l;
+    hz.far = fog.far; hz.left = 0; hz.on = true;
+  },
+  end() { hz.on = false; },
+  // how many objects the last drawing left out (for tests)
+  get left() { return hz.left; },
+};

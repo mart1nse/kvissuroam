@@ -402,10 +402,13 @@ async function waitForServer(url, ms) {
       return q.evaluate(() => { const i = __game.renderer.info, l = __game.gfx.levels[__game.gfx.level]; return { calls: i.render.calls, ktris: Math.round(i.render.triangles / 1000), level: __game.gfx.level, dpr: l.dpr, far: __game.camera.far }; });
     };
     const stageViews = async (q) => {
-      // the start line, a third and two thirds along (facing the way the stage goes): the heaviest of the three
+      // the start line, a third and two thirds along (facing the way the stage goes), and the two corners where the
+      // camera turns to face the town across the park (a player, 30 Nov 2026: the stage juddered there every lap;
+      // the man at his squat rack on Jänese, 120-odd parts 1.2 km off, and the town past the haze were drawn there,
+      // 750 pieces): the heaviest of them
       const spots = await q.evaluate(() => {
         const s = __game.stage().data, P = s.pts, N = P.length;
-        return [s.start, Math.floor(N * 0.35), Math.floor(N * 0.7)].map((i) => { const j = Math.min(i + 3, N - 1); return [P[i][0], P[i][1], Math.atan2(P[j][0] - P[i][0], -(P[j][1] - P[i][1]))]; });
+        return [s.start, Math.floor(N * 0.35), 360, 530, Math.floor(N * 0.7)].map((i) => { const j = Math.min(i + 3, N - 1); return [P[i][0], P[i][1], Math.atan2(P[j][0] - P[i][0], -(P[j][1] - P[i][1]))]; });
       });
       let worst = null;
       for (const [x, z, yaw] of spots) {

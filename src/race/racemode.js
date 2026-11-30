@@ -631,7 +631,11 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       const ahead = r.racers.filter((x) => x.id !== mp.id && x.ms != null && x.ms < finishedMs).length;
       const pos = ahead + 1, n = r.racers.length;
       const word = pos === 1 ? (n > 1 ? 'WINNER!' : 'RACE COMPLETE') : `${pos}${['ST', 'ND', 'RD'][pos - 1] || 'TH'} OF ${n}`;
-      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${
+      // (the race is timed from lights out on the grid, a standing start; the lap timer from the line at speed, so the
+      // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
+      // "show both times in the finish". A record or best below shows the lap time big already.)
+      const lapLine = rec || pb ? '' : `<div class="k lt">LAP FROM THE LINE ${fmtTime(lap.ms / 1000)}</div>`;
+      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${lapLine}${
         rec ? `<div class="k rk">NEW LAP RECORD</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>`
           : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');
     },

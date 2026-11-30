@@ -67,6 +67,8 @@ const out = {
   msg: await p.evaluate(() => document.querySelector('#stage .msg')?.textContent || ''),
   run: await p.evaluate(() => __game.stage().runs.at(-1)), drove: want, posts, errs: errs.slice(0, 3),
   board: (await (await fetch(`${base}/api/board`)).json()).raadi?.allTime?.find((r) => r.car === CAR) || null,
+  // (its split times, 30 Nov: the car's ref on the stage's board, what other drivers' BEST deltas are against)
+  ref: (await (await fetch(`${base}/api/board`)).json()).raadi?.refs?.find((r) => r.car === CAR) || null,
   replay: (await fetch(`${base}/api/replay?track=raadi&car=${CAR}`)).status,
   refused: await (await fetch(`${base}/api/replay?refused=1`)).json().catch(() => null),
   // (where the server saw the car during the run, against its drive: worker/livecheck.js)
@@ -76,6 +78,8 @@ console.log(JSON.stringify(out, null, 1));
 const bad = [];
 if (!out.run || Math.abs(out.run.ms - want) > 300 || out.run.pen) bad.push(`the run: ${JSON.stringify(out.run)} for a drive of ${want} ms`);
 if (!out.board || out.board.ms !== out.run?.ms) bad.push('not on the board');
+if (out.run?.splits?.length !== 3 || out.run.cp !== '117,309,705') bad.push(`the run has no split times: ${JSON.stringify(out.run?.splits)}`);
+else if (JSON.stringify(out.ref?.splits) !== JSON.stringify(out.run.splits) || out.ref.ms !== out.run.ms) bad.push(`its split times are not the car's ref on the board: ${JSON.stringify(out.ref)}`);
 if (out.replay !== 200) bad.push(`its drive is not stored (${out.replay})`);
 if (out.refused?.length) bad.push('something was refused');
 if (!out.live?.n || out.live.max > 0.05) bad.push(`the run was not seen driven as its drive says: ${JSON.stringify(out.live)}`);

@@ -30,7 +30,7 @@ import { createStartKit } from './startkit.js';
 import { createTape } from './tape.js';
 import { SURFACE } from '../world/data.js';
 // (the stage's rules, its tables and what a run is: src/race/raadirules.js, which the server runs too)
-import { OFF_LIMIT, BACK_LIMIT, BACK_WARN, FIN_FLAG, SHORT_M, P, HW, N, START, FIN, TAN, S, side, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND, yawAt, LINES, ARCS, penText, resetText, judgeStep, markRun, resetRun } from './raadirules.js';
+import { OFF_LIMIT, BACK_LIMIT, BACK_WARN, FIN_FLAG, SHORT_M, P, HW, N, START, FIN, TAN, S, side, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND, yawAt, LINES, ARCS, penText, resetText, judgeStep, markRun, resetRun, SPLITS, SPLIT_KEY } from './raadirules.js';
 import { buildLine } from './raadi-line.js';
 import { buildArch } from './arch.js';
 import { CRASH_PEN } from '../cars/crash.js';
@@ -191,7 +191,7 @@ function streakTex() {
 // own) or null; online(): the server's board is known, so a time under that best is the stage record
 // rec: the run's replay recorder (src/race/replay.js), or none
 // oldTracks: the wheel tracks drawn along an ideal line, as before 26 Nov (?tracks=old, to compare)
-export function createStage({ world, scene, camera = null, toast, place, onRun, wood, beep, bestFor, online, onJump, readying = () => false, free = () => true, rec = null, oldTracks = false }) {
+export function createStage({ world, scene, camera = null, toast, place, onRun, wood, beep, bestFor, refFor = null, online, onJump, readying = () => false, free = () => true, rec = null, oldTracks = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -213,6 +213,14 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
   lights.innerHTML = '<div class="lamps"><i class="y"></i><i class="g"></i></div><div class="cap"></div>';   // (two bulbs: the count is yellow from its start)
   hudEl.appendChild(lights);
   const lamps = [...lights.querySelectorAll('i')], lCap = lights.querySelector('.cap');
+  // a split line crossed (raadirules.js SPLITS): the stage clock there and, side by side, +/- against this browser's
+  // best run in the car (ME) and the car's stage record (BEST), as a hotlap's checkpoint (src/race/race.js). Under the
+  // stage panel for a few seconds, then in the panel's own line until the next one.
+  const split = document.createElement('div');
+  split.id = 'stagesplit';
+  split.className = 'hidden';
+  hudEl.appendChild(split);
+  let splitTimer = 0;
   const again = document.createElement('button');
   again.id = 'stageagain';
   again.className = 'hidden';
@@ -723,6 +731,40 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     elBest.innerHTML = b ? `${fmtTime(b.ms / 1000)}${b.name ? ` <small>${escapeHtml(b.name)}</small>` : ''}` : '<small>NO TIME YET</small>';
   }
 
+  // the runs a split is set against, picked at the first split line and kept for the run (as a hotlap's, race.js).
+  // own: this browser's best run in the car, with its split times when it has them for these lines, else none.
+  // rec: the car's stage record; its split times from the fastest run anyone drove in the car with them (the
+  // server's refs), its finish the record itself. When your best is no slower, the record is yours: one lap.
+  function refRuns(carId) {
+    const b = best(carId).car;
+    const own = b && b.cp === SPLIT_KEY && b.splits?.length === SPLITS.length ? b : null;
+    const tp = top(carId), r = refFor?.(carId, SPLIT_KEY);
+    if (b && (!tp || b.ms <= tp.ms) && (!r || b.ms <= r.ms)) return { own, rec: own };
+    const rec = r && r.splits?.length === SPLITS.length ? r : null;
+    return { own, rec };
+  }
+  const delta = (t, ref, lbl) => {
+    if (ref == null) return '';
+    const d = t - ref / 1000;
+    return `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>${lbl}</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</i>`;
+  };
+  function showSplit(n, t) {
+    const ref = st.ref, own = ref?.own?.splits[n], rec = ref?.rec?.splits[n];
+    const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, rec, 'BEST');
+    const label = `SPLIT ${n + 1}/${SPLITS.length}`;
+    split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
+    st.lastSplit = `${label} · ${fmtTime(t)}${ds ? ` ${ds}` : ''}`;
+    st.splitPen = st.pen;
+    // (under the stage panel, wherever it is on this screen)
+    const r = panel.getBoundingClientRect();
+    split.style.left = `${Math.round(r.left + r.width / 2)}px`;
+    split.style.top = `${Math.round(r.bottom + 6)}px`;
+    split.classList.remove('hidden');
+    clearTimeout(splitTimer);
+    splitTimer = setTimeout(() => split.classList.add('hidden'), 3200);
+  }
+  function hideSplit() { clearTimeout(splitTimer); split.classList.add('hidden'); st.lastSplit = ''; }
+
   // the lamps on the screen and on the clock at the line: 0 off, 1 red, 2 yellow, 3 green; n: the seconds to go
   function setLamps(lamp, n = null) {
     lamps.forEach((l, k) => l.classList.toggle('on', k + 2 === lamp));
@@ -745,7 +787,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     st.phase = 'count'; st.beepN = null;
     st.pin = pose;
     st.countAt = st.placedAt = performance.now();
-    st.prog = START; st.off = 0; st.back = 0; st.gate = 0; st.bendPen.clear(); st.cut = ''; st.later = null; st.laterM = 0; st.missed = false; st.pen = 0; st.apexPen.clear(); st.widePen.clear(); st.doneT = null; st.inpT = {}; st.tyT = {}; st.marks = []; st.resets = 0; st.flamed = false;
+    st.prog = START; st.off = 0; st.back = 0; st.gate = 0; st.bendPen.clear(); st.cut = ''; st.later = null; st.laterM = 0; st.missed = false; st.pen = 0; st.apexPen.clear(); st.widePen.clear(); st.doneT = null; st.inpT = {}; st.tyT = {}; st.marks = []; st.resets = 0; st.flamed = false; st.sp = 0; st.splits = []; st.ref = null; hideSplit();
     bales.reset();
     tape.reset();
     knocks.reset();
@@ -760,6 +802,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     if (st.phase !== 'run' && st.phase !== 'count') return;
     st.phase = 'done'; st.pin = null; st.cool = true; st.doneT = null;
     rec?.cancel();
+    hideSplit();
     elMsg.textContent = why;
     // (Martin 29 Nov, as on the hotlap: no big notice over the road; the panel's own line says why, red for a
     // moment, and the way back is a small pill under the panel for 2.5 s)
@@ -878,6 +921,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     get pen() { return st.pen; },
     get resets() { return st.resets || 0; },
     get prog() { return st.prog; },
+    get splits() { return st.splits; },
     get line() { return lineInfo; },
     get arches() { return arches; },
     fire,
@@ -1016,6 +1060,13 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
         // (the rules themselves: src/race/raadirules.js; the server judges a recorded run by the same)
         const ev = judgeStep(st, x, z, { pen: (s) => toast(penText(s), 2600) });
         if (ev?.cancel) cancel(ev.cancel);
+        // a split line crossed: the clock there, as at the finish below
+        if (ev?.split != null && st.phase === 'run') {
+          const t = st.prevTime + (time - st.prevTime) * ev.split - st.t0 + st.pen;
+          st.splits[ev.n] = Math.round(t * 1000);
+          if (ev.n === 0 || !st.ref) st.ref = refRuns(carId);
+          showSplit(ev.n, t);
+        }
         setBarriers(st.prog);
         // the flying finish
         // (also with the last check still open: the car's place on the stage waits there, and the finish is what
@@ -1030,6 +1081,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
             const used = Object.entries(st.inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || inp;
             const run = { ms: Math.round(t * 1000), car: carId, carShort, at: new Date().toISOString(), ty: (st.tyT.gravel || 0) > (st.tyT.road || 0) ? 'gravel' : 'road', inp: used };
             if (st.pen) run.pen = st.pen;
+            if (st.splits.length === SPLITS.length && st.splits.every((v) => v > 0)) { run.splits = st.splits.slice(); run.cp = SPLIT_KEY; }
             runs.push(run);
             if (runs.length > 200) runs.splice(0, runs.length - 200);
             try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch { /* private mode */ }
@@ -1037,6 +1089,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
             // the car's stage record: under everyone's best there, when the server's board is at hand
             const word = online?.() && (!all || run.ms < all.ms) ? 'STAGE RECORD' : 'YOUR BEST';
             st.phase = 'done'; st.cool = true; st.doneT = t;
+            hideSplit();
             elMsg.innerHTML = isBest ? `FINISH · <i class="ahead">${pb ? `−${((pb.ms - run.ms) / 1000).toFixed(2)} · ` : ''}${word}</i>` : `FINISH · <i class="behind">+${((run.ms - pb.ms) / 1000).toFixed(2)}</i>`;
             toast(`STAGE TIME · ${fmtTime(t)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${isBest ? ` · ${word}` : ''}`, 4500);
             showAgain();
@@ -1083,7 +1136,12 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
         panel.classList.toggle('idle', st.phase !== 'run' && st.phase !== 'done');
         renderBest(carId, carShort);
         if (st.phase === 'idle' && !elMsg.textContent) elMsg.textContent = 'DRIVE TO THE START LINE';
-        if (st.phase === 'run') elMsg.textContent = st.back > BACK_WARN ? `WRONG WAY ${Math.round(st.back)} / ${BACK_LIMIT} M` : st.missed ? 'MISSED THE BALE · GO BACK ROUND IT' : st.later != null && st.laterM > 15 ? `NOT THIS WAY YET · ${Math.round(st.laterM)} / ${SHORT_M} M` : st.offNow && st.off > 40 ? `OFF THE STAGE ${Math.round(st.off)} / ${OFF_LIMIT} M` : st.pen ? `PENALTY +${st.pen} S` : '';
+        // (a warning first; else the newest of the last split's line and the penalty seconds in the clock)
+        if (st.phase === 'run') {
+          const warn = st.back > BACK_WARN ? `WRONG WAY ${Math.round(st.back)} / ${BACK_LIMIT} M` : st.missed ? 'MISSED THE BALE · GO BACK ROUND IT' : st.later != null && st.laterM > 15 ? `NOT THIS WAY YET · ${Math.round(st.laterM)} / ${SHORT_M} M` : st.offNow && st.off > 40 ? `OFF THE STAGE ${Math.round(st.off)} / ${OFF_LIMIT} M` : null;
+          if (warn == null && st.lastSplit && st.pen === st.splitPen) { if (elMsg.innerHTML !== st.lastSplit) elMsg.innerHTML = st.lastSplit; }
+          else { const m = warn ?? (st.pen ? `PENALTY +${st.pen} S` : ''); if (elMsg.textContent !== m) elMsg.textContent = m; }
+        }
       }
       if (st.phase === 'done' && st.againUntil && performance.now() > st.againUntil) hideAgain();
     },

@@ -230,7 +230,10 @@ export function createHud(world) {
       const panel = !document.body.classList.contains('touch') && document.querySelector(small ? ':is(#stage, #lap):not(.hidden)' : '#stage:not(.hidden)');
       // (and room for that line when it is not there yet: a penalty puts it up in the same moment)
       const below = panel?.offsetParent ? panel.getBoundingClientRect().bottom + (panel.id === 'lap' ? 8 : 12 + (panel.querySelector('.msg')?.textContent ? 0 : 28)) : 0;
-      elToast.style.top = below > innerHeight * 0.16 ? `${Math.round(below)}px` : '';
+      // (and below the stage's split pill while it shows there, 30 Nov)
+      const pill = panel?.id === 'stage' && document.querySelector('#stagesplit:not(.hidden)');
+      const under = pill ? Math.max(below, pill.getBoundingClientRect().bottom + 8) : below;
+      elToast.style.top = under > innerHeight * 0.16 ? `${Math.round(under)}px` : '';
       elToast.textContent = text;
       elToast.classList.toggle('small', small);
       elToast.classList.toggle('jump', jump);

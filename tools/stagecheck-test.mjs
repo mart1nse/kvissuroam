@@ -106,4 +106,24 @@ assert.match(tell('a jump 20 s forward', stageCheck(cut(D, 500, 700).xs, cut(D, 
   for (let i = i0; i < bent.xs.length; i++) { const f = (i - i0) / (bent.xs.length - 1 - i0); bent.xs[i] += -t[1] * w * f; bent.zs[i] += t[0] * w * f; }
   assert.match(tell('the finish passed beside its flag', stageCheck(bent.xs, bent.zs, 0)), /finish/);
 }
+// the split times (Martin 30 Nov: three lines across the stage, src/race/raadirules.js SPLITS): one per line, rising,
+// read from the drive; R back over a split line takes that split again, later by the hop's seconds and its 5 s
+{
+  for (const [car, d] of Object.entries(drives)) {
+    const out = {};
+    assert.equal(stageCheck(d.xs, d.zs, 0, 0, out), '');
+    assert.equal(out.splits.length, R.SPLITS.length, `${car}: a time at every split line`);
+    assert.ok(out.splits.every((v, k) => v > (k ? out.splits[k - 1] : 0) && v < (d.xs.length - 1) * 100), `${car}: rising, inside the run`);
+    console.log(`${car.padEnd(8)} splits ${out.splits.map((v) => (v / 1000).toFixed(2)).join(' / ')} s`);
+  }
+  const plain = {}; stageCheck(D.xs, D.zs, 0, 0, plain);
+  const i = Math.ceil(plain.splits[1] / 100) + 5, back = 40;
+  const r = { xs: Float64Array.from([...D.xs.slice(0, i), ...D.xs.slice(i - back)]), zs: Float64Array.from([...D.zs.slice(0, i), ...D.zs.slice(i - back)]) };
+  const out = {};
+  assert.equal(stageCheck(r.xs, r.zs, 5, 0, out), '');
+  assert.equal(out.splits[0], plain.splits[0], 'R after it: the first split stands');
+  assert.ok(Math.abs(out.splits[1] - (plain.splits[1] + back * 100 + 5000)) <= 100, `R back over the second line: taken again (${out.splits[1]})`);
+  assert.ok(Math.abs(out.splits[2] - (plain.splits[2] + back * 100 + 5000)) <= 100, 'and the third after it');
+  console.log(`  R back over the second split line: ${(out.splits[1] / 1000).toFixed(2)} s, taken again (+${back / 10} s driven, +5 s)`);
+}
 console.log(`ok: ${Object.keys(drives).length} real stage runs hold; a moved start, cuts, a skipped half, an unpaid R and a missed finish are refused (leeway ${EASE} m)`);

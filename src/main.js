@@ -146,7 +146,6 @@ import { mandelWalls, mandelProps, mandelSignSkip } from './race/mandel.js';
 import { veskiEndWalls, veskiEndProps } from './race/veskiend.js';
 import { kroonuaiaWalls, kroonuaiaProps, kroonuaiaClear, kroonuaiaRoads } from './race/kroonuaia.js';
 import { jakobiLaiWalls, jakobiLaiVectors } from './race/jakobilai.js';
-import { realStreetNames } from './world/streetnames.js';
 import { createSkidMarks } from './skidmarks.js';
 import { createSmoke } from './smoke.js';
 import { createPlumes } from './cars/plumes.js';
@@ -229,6 +228,7 @@ import { laikeWalls, createLaike } from './world/tln/laike.js';
 import { fkVectors, fkWalls, createFkKart } from './world/tln/fkkart.js';
 import { rkVectors, rkWalls, createRoccaKeskus } from './world/tln/roccakeskus.js';
 import { klVectors, klWalls, createKopliLiinid } from './world/tln/kopliliinid.js';
+import { ukVectors, ukWalls, createUlemisteKeskus } from './world/tln/ulemistekeskus.js';
 
 // Tallinn (?tln=1, src/city.js): none of Tartu's hand-built places, its trackside and kerbs along Toomemägi, its parked
 // cars or its bus stops are made there. Each is this stand-in, which takes any call or property and gives itself back
@@ -593,7 +593,7 @@ function groundHold() {
   return stageHold;
 }
 const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === 'run');
-let pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kumu = null, lennusadam = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, fkKart = null, roccaKeskus = null, kopliLiinid = null;
+let pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kumu = null, lennusadam = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, kopliLiinid = null;
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
 const withStops = TARTU && params.get('busstops') !== '0';
@@ -628,7 +628,7 @@ let wetAt = null;                // where and when the car went into the water: 
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
 const liftCam = { k: 0, a: 0, t: 0 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
-let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
+let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0, camTop0 = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 // waiting on the drag strip's line: the raised view that looks round (see the camera in the frame loop); k its weight
 const dragWait = { k: 0, t: 0, x: 0, z: 0, ox: 0, oz: 0, yaw: 0 }, dragWaitPos = new THREE.Vector3(), dragWaitLook = new THREE.Vector3();
@@ -754,7 +754,6 @@ async function boot() {
   raadiRoads(world.vectors);                    // Raadi park: the gravel cut-through the map lacks, gravel at the park road's mouth
   korveRoads(world.vectors);                    // road 210's fork and sweep where it meets the highway at Kõrveküla
   jakobiLaiVectors(world.vectors);              // road tones from Baeri through Jakobi to Lai
-  realStreetNames(world.vectors);               // street names for the label, not the state road's route name
   janeseVectors(world.vectors);                // Jänese tänav has no painted lines
   arhitektiVectors(world.vectors);             // nor has Arhitekti by 24 to 28
   elvaVectors(world.vectors);                  // nor has Elva by 33 to 37, nor the lane by 35b
@@ -867,7 +866,7 @@ async function boot() {
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
-  } else { lukatiDeck(world.decks); piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
+  } else { lukatiDeck(world.decks); piritaVectors(world.vectors); centreVectors(world.vectors, await centreLines()); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); ukVectors(world.vectors); ukWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   quality.coarseStep = coarseStep();
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
@@ -968,6 +967,7 @@ async function boot() {
   niguliste = TALLINN ? createNiguliste(scene, world, { shadows: !isTouch }) : null; // Niguliste's helm (src/world/tln/niguliste.js)
   peetriKopli = TALLINN ? createPeetriKopli(scene, world, { shadows: !isTouch }) : null;     // Kopli tee in Peetri, nos. 56 and 58 (src/world/tln/peetrikopli.js)
   roccaKeskus = TALLINN ? createRoccaKeskus(scene, world, { shadows: !isTouch }) : null;   // the car park of Rocca al Mare keskus and the mall's front (src/world/tln/roccakeskus.js)
+  ulemisteKeskus = TALLINN ? createUlemisteKeskus(scene, world, { shadows: !isTouch }) : null;   // the west car park of Ülemiste keskus and the mall's front (src/world/tln/ulemistekeskus.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)
   kopliLiinid = TALLINN ? createKopliLiinid(scene, world, { shadows: !isTouch }) : null;   // Kopli liinid's houses and lanes and the seaside promenade (src/world/tln/kopliliinid.js)
   laike = TALLINN ? createLaike(scene, world, { shadows: !isTouch }) : null;     // the Mercedes and Tesla dealers on Läike tee in Peetri (src/world/tln/laike.js)
@@ -3115,7 +3115,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kumu, lennusadam, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, fkKart, roccaKeskus, kopliLiinid] : [toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa];
+      PLACES ||= !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kumu, lennusadam, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, fkKart, roccaKeskus, ulemisteKeskus, kopliLiinid] : [toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa];
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];
@@ -3258,9 +3258,16 @@ function frame(ts) {
     if (camSnap) { camSnap = false; camDist = wantDist; camY = top; camSlope = 0; }
     else {
       camDist += (wantDist - camDist) * ease(5);
+      // (a car falling or rising fast, off the TV tower's terrace say: the height eased alone trails it by its speed
+      // over 10, five metres at 180 km/h down, and the car left the view at the bottom, Martin 30 Nov. From 6 m/s up
+      // or down the rig is carried along with the car, all of its move from 12 m/s, and eases only the rest; bumps
+      // and kerbs are far slower than that and keep their easing)
+      const dy = top - camTop0, vy = Math.abs(dy) / Math.max(dt, 1e-3);
+      if (vy > 6 && Math.abs(dy) < 6) camY += dy * Math.min(1, (vy - 6) / 6);
       camY += (top - camY) * ease(10);
       if (Math.abs(top - camY) > 6) camY = top;
     }
+    camTop0 = top;
     // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
     const down = Math.max(0, camSlope);
     camPos.set(tg.x - cx * camDist, camY + 2.35 + (cs.up ?? 0) + camDist * down * 1.35, tg.z - cz * camDist);
@@ -3562,7 +3569,7 @@ window.__game = !devHook ? { hitches } : {
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   get car() { return car; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, kopliLiinid: () => kopliLiinid, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam, haze };
+  skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, kopliLiinid: () => kopliLiinid, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam, haze };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

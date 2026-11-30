@@ -91,6 +91,11 @@ which the game uses for the shade of the tarmac. Car parks and squares are in `a
 from `walls`. `python3 tools/bake/resurface.py SRC public/data` rebuilds the obstacle field and
 these lists in existing sector files; run it after `reheight.py`. It needs ETAK *Buildings* too.
 
+Street names for the label under the minimap and on the big map (`street_labels.py`, last, after any step that
+rewrites `vectors.json`, the `sv/` squares or `svmap.json`): ETAK names a state road through town by its route
+(Tallinna-Viimsi-Randvere tee for Pirita tee) and numbers carriageways and ramps; `CITY=tallinn python3
+tools/bake/street_labels.py estonia-261115.osm.pbf` gives each such piece the OpenStreetMap street beside it in `label`.
+
 Shop signs (`tools/realism/`): `osm_pois.py estonia-latest.osm.pbf POIS.json` keeps the named shops, cafes,
 fuel stations and so on inside the boundary (OpenStreetMap extract from download.geofabrik.de, about 2 min).
 `signs.py POIS.json SRC/etak_e/E_401_hoone_ka` puts each on its building (by the Land Board address when

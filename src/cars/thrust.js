@@ -88,7 +88,8 @@ const YAW_HOLD_R = 0.6;            // rad/s
 export const YAW_HOLD_T = 2;       // s: the held turn is gone by this long after the press (5 s, then 3, then 2 with the path apart: "reduce the angle it turns")
 const YAW_LINE = 1.2;              // the nose is turned onto the line of travel over this long from the press...
 const YAW_MIN_V = 4;               // ...when the car travels faster than this (m/s)
-const MAX_T = 6;                   // no flight longer than this (s)
+const MAX_T = 10;                  // the landing burn starts no later than this (s): 6 until Martin 30 Nov, when a FLIP off
+                                   // the TV tower's terrace (172.7 m) let the car go some 30 m over the ground ("let it try to land")
 const LOW_WALL = 1.5;              // a wall that belongs to no house stops the car only this low over the ground (m)
 const TREE_TOP = 6;                // a tree is flown over from this far above the ground (m), into below it (where the world does not say how high each is solid)
 const ROOF_STEP = 0.3;             // a roof this far over the wheels is still come down on, a higher one is a wall (as in physics.js)
@@ -689,7 +690,7 @@ export function unpackPlan(a) {
   if (!Array.isArray(a) || a.length !== PLAN_LEN) return null;
   const p = { t: 0 };
   for (let i = 0; i < PLAN_LEN; i++) { if (typeof a[i] !== 'number' || !Number.isFinite(a[i])) return null; p[PLAN_KEYS[i]] = a[i]; }
-  if (Math.abs(p.side) !== 1 || !(p.tl > LIFT_T && p.tl <= MAX_T + 3) || !(p.tb >= ROLL_T0 + ROLL_MIN - 0.02 && p.tb < p.tl)) return null;
+  if (Math.abs(p.side) !== 1 || !(p.tl > LIFT_T && p.tl <= MAX_T + 6) || !(p.tb >= ROLL_T0 + ROLL_MIN - 0.02 && p.tb < p.tl)) return null;
   if (Math.hypot(p.vx, p.vz) > 150 || Math.abs(p.v0) > 3 || !(p.vl > 0 && p.vl <= LIFT_V * 1.31) || Math.abs(p.vland) > 20) return null;
   if (!(p.cg >= 0 && p.cg <= 1.5) || Math.abs(p.yawR) > 3.01 || Math.abs(p.yl - p.y0) > 200) return null;
   if (Math.max(Math.abs(p.p0), Math.abs(p.r0), Math.abs(p.pl), Math.abs(p.rl)) > 1.2) return null;

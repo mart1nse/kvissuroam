@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { tyreStack } from './rummukurv.js';
+import { tyreStack, paintStacks } from './rummukurv.js';
 
 const I0 = 2203.5, I1 = 2270.5;        // lap points: the median's nose, and its other end at the Jõesuu tee crossing
 const OUT = 0.45;                      // metres past the road's right edge: the stacks' middles (a stack is 0.62 m across)
@@ -78,6 +78,7 @@ export function createMerivaljaTyres(scene, world, lap, L) {
           im.setMatrixAt(k, m.compose(p, q, s));
         });
         im.instanceMatrix.needsUpdate = true;
+        paintStacks(im);
         im.computeBoundingSphere();
         im.castShadow = true;
         im.matrixAutoUpdate = false;

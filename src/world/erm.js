@@ -352,7 +352,9 @@ export function createErm(scene, world, { shadows = true } = {}) {
     roofAt(x, z) { if (!roofOn) return -Infinity; const [s, v] = F.sv(x, z); return topAt(s, v); },
     update(car) {
       if (built || !car) return;
-      if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 700) return;
+      // (850 m: from the ERM spot on the big map, 500 m down the runway from the plates (src/world/spots.js), 790 m
+      // from here, the hall stands ahead when GETTING READY goes)
+      if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 850) return;
       const pts = [F.at(S0, 0), F.at(0, V0), F.at(0, V1), F.at(SE, 0), RUIN.at(RUIN_L / 2, 0), LOT.at(140, 20)];
       if (pts.every(([x, z]) => world.ready(x, z))) { built = true; jobs.add(function* () { yield* hall(); yield; yield* ruin(); }, 'erm'); }
     },

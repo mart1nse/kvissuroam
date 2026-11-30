@@ -223,6 +223,7 @@ import { roccaWalls, createRocca } from './world/tln/rocca.js';
 import { olevisteWalls, createOleviste } from './world/tln/oleviste.js';
 import { nigulisteWalls, createNiguliste } from './world/tln/niguliste.js';
 import { SPOTS as TLN_SPOTS } from './world/tln/spots.js';
+import { tartuSpots } from './world/spots.js';
 import { peetriKopliWalls, peetriKopliProps, createPeetriKopli } from './world/tln/peetrikopli.js';
 import { laikeWalls, createLaike } from './world/tln/laike.js';
 import { fkVectors, fkWalls, createFkKart } from './world/tln/fkkart.js';
@@ -596,6 +597,7 @@ let busStops = null;                 // shelters at every bus stop (src/world/bu
 const withStops = TARTU && params.get('busstops') !== '0';
 let roadFix = null;                 // what src/world/roadprops.js moved and left out (for tests)
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
+let SPOTS = [];                   // the big map's named spots (this city's)
 let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
 let ermJump = null, jumpBoard = null;
 const ordinalOf = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`;
@@ -1429,9 +1431,10 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
+  SPOTS = TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
-    spots: TALLINN ? TLN_SPOTS : [], onSpot: (s) => dropAt(s.x, s.z, s),     // Tallinn's named spots (src/world/tln/spots.js)
+    spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js)
     drawUnder: (ctx, k) => { ctx.strokeStyle = 'rgba(255,43,214,.6)'; ctx.lineWidth = Math.max(5, 3 / k); strokeLap(ctx); strokeStage(ctx, 0.72, Math.max(5, 3 / k)); },
     drawOver: (ctx, mark) => {
       const st = race.track.P[0], tg = race.track.tan[0];
@@ -2189,6 +2192,12 @@ function switchCity(btn) {
   offTo(to, '', to === 'tallinn' ? 'PIRITA-KOSE' : 'TOOMEMÄGI');
 }
 
+// the TOOMEMÄGI (PIRITA-KOSE) and MAJORAADI buttons, and Tartu's map spots of the same names (src/world/spots.js)
+function trackStart(which) {
+  if (which === 'toome') { goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
+  else if (which === 'raadi' && mode === 'drive' && stage) { raceMode?.out('map'); stage.goStart(); tyrePending = { k: 'gravel', t: performance.now() }; }
+}
+
 function goHome() {
   lapMove = 'home';
   raceMode?.out('start');
@@ -2376,7 +2385,8 @@ async function aheadPass(x, z, t0) {
 // next to one (facing along it, in the right-hand lane, on the deck of a bridge),
 // otherwise exactly on the spot. If the spot is a building, the river or right
 // beside the water, the nearest dry street is used.
-// at: a named spot of the map (src/world/tln/spots.js): its own place and heading first, its name in the toast.
+// at: a named spot of the map (src/world/tln/spots.js, src/world/spots.js): its own place and heading first, its name in
+// the toast; one with `go` (a track's start) is put there as that track's button does.
 async function dropAt(x, z, at = null) {
   if (dropping || mode !== 'drive') return;
   if (!insideBoundary(x, z)) { hud.toast('OUTSIDE THE MAP', 1600); return; }
@@ -2407,7 +2417,8 @@ async function dropAt(x, z, at = null) {
     await world.loadAround(x, z, 260);
     // on or next to the race track: on its centre line, facing the way the lap goes
     const tn = race.track.nearest(x, z);
-    let pose = at ? ok({ x: at.x, z: at.z, yaw: at.yaw, name: `${at.name}${at.sub ? ` · ${at.sub}` : ''}` }) : null;
+    // (a track's start, Tartu's Toomemägi and Majoraadi spots: put there below as its button does, so no fallback)
+    let pose = at?.go ? { x: at.x, z: at.z, yaw: at.yaw } : at ? ok({ x: at.x, z: at.z, yaw: at.yaw, name: `${at.name}${at.sub ? ` · ${at.sub}` : ''}` }) : null;
     if (!pose && tn.i >= 0 && tn.d < race.track.HW[tn.i] + 15) {
       const T = race.track, i = tn.i, t = T.tan[i];
       const tx = T.P[i][0] + (T.P[(i + 1) % T.N][0] - T.P[i][0]) * tn.t, tz = T.P[i][1] + (T.P[(i + 1) % T.N][1] - T.P[i][1]) * tn.t;
@@ -2423,13 +2434,18 @@ async function dropAt(x, z, at = null) {
       if (pose) pose.name = bigmap.nearestRoad(pose.x, pose.z, 20)?.name;
     }
     if (!pose) { hud.toast('NO ROOM FOR THE CAR THERE', 1800); return; }
-    if (at?.to) pose.yaw = Math.atan2(at.to[0] - pose.x, -(at.to[1] - pose.z));   // (a named spot: facing its sight wherever it landed)
+    if (at?.to && !at.go) pose.yaw = Math.atan2(at.to[0] - pose.x, -(at.to[1] - pose.z));   // (a named spot: facing its sight wherever it landed)
     dropTo = pose;
     await sendAhead(pose.x, pose.z);
     closeMap();
     history.length = 0;
-    place(pose);
-    hud.toast(pose.name ? pose.name.toUpperCase() : 'DROPPED IN', 2200);
+    if (at?.go) trackStart(at.go);
+    else place(pose);
+    // (a named spot: GETTING READY also over the building work it queued, done in a hurry meanwhile, as when the stage
+    // puts a car on its far line: Tartu's ERM spot read 37 frames over 25 ms in its first 3 s while the museum was built
+    // just after GETTING READY had gone, tools/tln-spots-sweep.cjs city=tartu, 30 Nov 2026)
+    if (at) getReady(true);
+    hud.toast(at?.go ? `${at.name} · ${at.sub}`.toUpperCase() : pose.name ? pose.name.toUpperCase() : 'DROPPED IN', 2200);
   } finally {
     dropping = false; dropHold = null;
     dropTo = null;
@@ -2827,9 +2843,9 @@ document.addEventListener('click', (e) => {
   if (!act) return;
   if (act === 'reset') goLastSpot();
   else if (act === 'home') homeHere();
-  else if (act === 'track-toome') { goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
+  else if (act === 'track-toome') trackStart('toome');
   else if (act === 'track-drag') { if (mode === 'drive') goDrag(); }
-  else if (act === 'track-raadi') { if (mode === 'drive' && stage) { raceMode?.out('map'); stage.goStart(); tyrePending = { k: 'gravel', t: performance.now() }; } }
+  else if (act === 'track-raadi') trackStart('raadi');
   else if (act === 'garage') openGarage();
   else if (act === 'city') switchCity(e.target.closest('[data-act]'));
   else if (act === 'map') { if (!bigmap.isOpen) showOverlay('map'); }
@@ -3540,7 +3556,7 @@ window.__game = !devHook ? { hitches } : {
   hitches,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get ermJump() { return ermJump; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, fkKart: () => fkKart, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

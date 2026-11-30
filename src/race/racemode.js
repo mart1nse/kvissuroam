@@ -51,7 +51,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   hud.appendChild(list);
   const count = document.createElement('div');
   count.id = 'rcount'; count.className = 'hidden';
-  count.innerHTML = `<div class="big"><span class="t1">TO RACE START</span><span class="t2"></span></div><div class="rcard"><div class="names"></div><div class="btns"><button data-r="join"></button><button data-r="no">✕ NOT INTERESTED${isTouch ? '' : ' <small>ESC</small>'}</button></div></div>`;
+  count.innerHTML = `<div class="big"><span class="t1">TO RACE START</span><span class="t2"></span></div><div class="rcard"><div class="btns"><button data-r="join"></button><button data-r="no">✕ NOT INTERESTED${isTouch ? '' : ' <small>ESC</small>'}</button></div><div class="names"></div></div>`;
   hud.appendChild(count);
   const lights = document.createElement('div');
   lights.id = 'rlights'; lights.className = 'hidden';

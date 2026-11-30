@@ -101,7 +101,14 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     [DECK_N - 0.4, DECK_N, W0[0] - 0.9, PIER.v0 - 0.2], [DECK_N - 0.4, DECK_N, PIER.v1 + 0.2, -5], [DECK_N - 0.4, DECK_N, 19.5, E0[1] + 0.6]];
 
   function* build() {
-    const p = new Parts(), geos = [];
+    let p = new Parts();
+    const geos = [];
+    // what has been drawn so far into one mesh (twice: the steps and bands, then the roofs and the deck)
+    const flush = () => {
+      const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+      if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+      p = new Parts();
+    };
     const keep = (g) => (geos.push(g), g);
     // a box in the hall's frame: s0..s1 along, v0..v1 across, from y0 up to y1
     const box = (s0, s1, v0, v1, y0, y1, col) => { const [x, z] = xz((s0 + s1) / 2, (v0 + v1) / 2); p.box(Math.abs(v1 - v0), y1 - y0, Math.abs(s1 - s0), col, x, (y0 + y1) / 2, z, YP); };
@@ -132,7 +139,9 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
       for (let s = 77.6; s < 205; s += 6.15) { for (const [v0, v1] of [[-17.6, -6.5], [-6.5, 3.9], [13.1, 25], [25, 36.4]]) lay(s, s + 0.85, v0, v1); if (jobs.late()) yield; }
       for (const v of [-13.9, -4.9, 20.1, 29.6]) for (let s = 73; s < 205; s += 12.3) lay(s, Math.min(205.9, s + 12.3), v, v + 0.85);
     }
-    yield;
+    yield 'frame';
+    flush();
+    yield 'frame';
 
     // ---- the roofs: dark felt in sheets of two close tones, each at the map's own height there, and over them the
     // pale worn patches (most along the edges and in the corners, as on the air photo)
@@ -204,11 +213,10 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     }
     yield 'frame';
 
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+    flush();
     for (const g of geos) g.dispose();
-    yield;
-    world.addSolids(solids);
+    yield 'frame';
+    for (let i = 0; i < solids.length; i += 4) { world.addSolids(solids.slice(i, i + 4)); yield; }
     yield 'frame';
 
     // ---- the painted walls round the roof blocks: one strip of pieces, shown in parts
@@ -216,7 +224,7 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     cv.width = Math.round(AW * k); cv.height = Math.round(AH * k);
     const g = cv.getContext('2d');
     g.scale(k, k);
-    paintPieces(g, AW, AH, rnd);
+    yield* paintPieces(g, AW, AH, rnd);
     yield 'frame';
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = THREE.RepeatWrapping;
@@ -252,7 +260,7 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
 
 // The strip of pieces (W x H px, 45 px to the metre: 45 m of wall, 2.8 m high): a pale concrete wall with its stains, and over it the pieces: fat
 // letters in two colours with an outline, drips, tags and plain rolled-over patches. No real names.
-function paintPieces(g, W, H, rnd) {
+function* paintPieces(g, W, H, rnd) {
   g.fillStyle = '#a7a39a'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,66,58' : '200,196,186'},${0.04 + rnd() * 0.07})`; g.fillRect(rnd() * W, 0, 6 + rnd() * 40, H); }
   g.fillStyle = 'rgba(40,38,34,0.25)'; g.fillRect(0, 0, W, 5);
@@ -261,8 +269,10 @@ function paintPieces(g, W, H, rnd) {
   // made-up words only
   const WORDS = ['ZORK', 'MEKA', 'VURT', 'ONSE', 'KAZE', 'TRUM', 'SOKA', 'NUXE', 'PERK', 'AZUR', 'MOTA', 'RUNE', 'EKSO', 'VANT', 'OKSA', 'TEMPO', 'ZENA', 'KURM', 'UNKS', 'RAVEL', 'OTSE', 'MUNK'];
   const TAGS = ['ZK', 'MRX', 'VX', 'ONE', 'KAZ', 'TRM', 'NX', 'AZ1', 'OK5', 'RNE'];
-  let x = 10;
+  let x = 10, next = 420;
+  yield 'frame';
   while (x < W - 60) {
+    if (x > next) { next += 420; yield 'frame'; }                            // (a fifth of the strip to a frame)
     const kind = rnd();
     if (kind < 0.16) {                                                       // a rolled-over patch
       const w = 50 + rnd() * 110; g.fillStyle = rnd() < 0.5 ? '#b9b5ab' : '#8f8c85'; g.fillRect(x, 18 + rnd() * 20, w, 70 + rnd() * 30); x += w + 8;
@@ -297,6 +307,7 @@ function paintPieces(g, W, H, rnd) {
     for (let i = 0; i < 3; i++) { g.fillStyle = a; g.fillRect(x + rnd() * w, y, 2.5, 6 + rnd() * 16); }
     x += w + 14 + rnd() * 24;
   }
+  yield 'frame';
   // years of weather over all of it
   g.fillStyle = 'rgba(167,163,154,0.2)'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(60,58,52,${0.05 + rnd() * 0.08})`; g.fillRect(rnd() * W, 0, 2 + rnd() * 5, 20 + rnd() * (H - 20)); }

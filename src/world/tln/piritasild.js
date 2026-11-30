@@ -729,10 +729,10 @@ function* riverSide(K, T, h, leafy, c) {
 // the other one 10.3..17.9 beyond the middle strip.
 const BRIDGE_I = [2290, 2430];                  // the lap's points to look for the bridge between
 const LINE_I = [2318, 2398];                    // the lap's points the straight line runs through
-const MID_IN = 4.05, MID_OUT = 10.05, MID_H = 0.42, PAVE = 0x8f5848, CONCRETE = 0xb9b6ae, RAILING = 0xc9583b;
+const MID_IN = 4.05, MID_OUT = 10.05, MID_H = 0.42, PAVE = 0xc28da6, CONCRETE = 0xb9b6ae, RAILING = 0xc9583b;
 // the kerbs: their faces and the footways behind them, up to the railings (Martin 30 Nov: "add a kerbstone and
 // sidewalk to the whole bridge where the black bollards are")
-const KERB_L = -4.0, KERB_R = 17.9, WALK_H = 0.13, GRANITE = 0x9d9c98, FOOTWAY = 0x8c8d90;
+const KERB_L = -4.0, KERB_R = 17.9, WALK_H = 0.13, GRANITE = 0x9d9c98;
 export const EDGE_LINE = 3.25;                  // the lap's white edge lines on the bridge, either side of the line
 export function sildLine(lap) {
   const A = lap.at(lap.SS[LINE_I[0]]), B = lap.at(lap.SS[LINE_I[1]]), l = Math.hypot(B[0] - A[0], B[1] - A[1]);
@@ -769,6 +769,39 @@ function deckRail(d, B) {
   os.sort((p, q) => p - q);
   const o = os[os.length >> 1];
   return { o: o - Math.sign(o - 7) * 0.18, t0: Math.min(...ts), t1: Math.max(...ts) };
+}
+// The footways' tops in the ground's own look (Martin, 30 Nov: "bring the old colour and paint as it was lower, back
+// again now higher onto the sidewalk"): the bridge's photo, drawn by the ground tiles WALK_H above the deck (world.addBump
+// with a top and no height of its own, as kerb.js's pavements)
+function footwayTops(world, lap, span) {
+  const B = sildLine(lap), runs = [];
+  for (const d of span.decks) {
+    const R = deckRail(d, B), kerb = R.o < 7 ? KERB_L : KERB_R, out = Math.sign(R.o - kerb);
+    runs.push({ a: kerb + out * 0.22, b: R.o + out * 0.05, y: kerb + out * 0.5, t0: R.t0, t1: R.t1 });
+  }
+  const pts = runs.flatMap((r) => [B.P(r.t0, r.a), B.P(r.t0, r.b), B.P(r.t1, r.a), B.P(r.t1, r.b)]);
+  const x0 = Math.min(...pts.map((q) => q[0])) - 2, x1 = Math.max(...pts.map((q) => q[0])) + 2, z0 = Math.min(...pts.map((q) => q[1])) - 2, z1 = Math.max(...pts.map((q) => q[1])) + 2;
+  world.addBump({
+    x0, z0, x1, z1, at: () => 0,
+    top(tx0, tz0, size, outA) {
+      if (x1 < tx0 || x0 > tx0 + size || z1 < tz0 || z0 > tz0 + size) return;
+      for (const r of runs) {
+        const n = Math.max(2, Math.round((r.t1 - r.t0) / 2)), st = (r.t1 - r.t0) / n, m = Math.max(1, Math.round(Math.abs(r.b - r.a)));
+        const yk = [];
+        for (let k = 0; k <= n; k++) { const p = B.P(r.t0 + k * st, r.y); yk.push(world.topAt(p[0], p[1], 1) + WALK_H); }
+        for (let k = 0; k < n; k++) for (let j = 0; j < m; j++) {
+          const ta = r.t0 + k * st, tb = ta + st, oa = r.a + ((r.b - r.a) * j) / m, ob = r.a + ((r.b - r.a) * (j + 1)) / m;
+          const cx = B.P((ta + tb) / 2, (oa + ob) / 2);
+          if (cx[0] < tx0 || cx[0] >= tx0 + size || cx[1] < tz0 || cx[1] >= tz0 + size) continue;
+          const A = [...B.P(ta, oa), yk[k]], Bq = [...B.P(tb, oa), yk[k + 1]], C = [...B.P(ta, ob), yk[k]], D = [...B.P(tb, ob), yk[k + 1]];
+          for (const [p, q, w] of [[A, Bq, C], [C, Bq, D]]) {
+            const tri = (q[1] - p[1]) * (w[0] - p[0]) - (q[0] - p[0]) * (w[1] - p[1]) >= 0 ? [p, q, w] : [p, w, q];
+            for (const v of tri) outA.push(v[0], v[2], v[1]);
+          }
+        }
+      }
+    },
+  });
 }
 function* bridge(K, T, h, leafy, c) {
   const { world, lap, span } = c, B = sildLine(lap);
@@ -857,7 +890,7 @@ function* bridge(K, T, h, leafy, c) {
         // the stone's face and top, the footway
         K.wall(a.K0, b.K0, [a.yk - 0.05, b.yk - 0.05], [a.yk + s, b.yk + s], GRANITE, 0.86);
         K.quad([a.K0[0], a.yk + s, a.K0[1]], [b.K0[0], b.yk + s, b.K0[1]], [b.K1[0], b.yk + s, b.K1[1]], [a.K1[0], a.yk + s, a.K1[1]], GRANITE, 1.05);
-        K.quad([a.K1[0], a.yk + s - 0.005, a.K1[1]], [b.K1[0], b.yk + s - 0.005, b.K1[1]], [b.W1[0], b.yr + s - 0.005, b.W1[1]], [a.W1[0], a.yr + s - 0.005, a.W1[1]], FOOTWAY, 0.96 + 0.04 * (k % 2));
+        // (the footway itself is the ground's own picture raised with it: footwayTops below)
         // the railing: a concrete upstand, the rails
         const ra = a.r, rb = b.r, ya = a.yr + s, yb = b.yr + s;
         K.wall(P(a.t, R.o - out * 0.25), P(b.t, R.o - out * 0.25), [ya - 0.02, yb - 0.02], [ya + 0.2, yb + 0.2], CONCRETE, 0.9);
@@ -912,7 +945,7 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
     { name: 'kalev', at: KALEV.P(9, 4), make: kalevClub },
     { name: 'purje 1', at: PURJE.P(4, 6), make: function* purje(K, T, hh, leafy, c) { c.solids.push(...(yield* purjeHouse(K, T, hh, leafy, c.L))); } },
   ];
-  if (span) sites.push({ name: 'bridge', at: face, make: bridge });
+  if (span) { sites.push({ name: 'bridge', at: face, make: bridge }); footwayTops(world, lap, span); }
   for (const s of sites) { s.built = false; s.meshes = []; }
 
   function* build(site) {

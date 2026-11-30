@@ -115,6 +115,7 @@ import { createArukula, arukulaWalls, arukulaSignSkip } from './world/arukula.js
 import { createLennujaam, lennujaamWalls } from './world/lennujaam.js';
 import { createErm, ermWalls } from './world/erm.js';
 import { createErmJump, jumpText } from './world/ermjump.js';
+import { createJumpBoard, JUMP_SHOW_S } from './world/ermboard.js';
 import { createKaupmehe, kaupmeheWalls, kaupmeheSignSkip } from './world/kaupmehe.js';
 import { createRaadiManor, raadiManorWalls } from './world/raadimanor.js';
 import { createVaksali, vaksaliWalls } from './world/vaksali.js';
@@ -595,7 +596,8 @@ const withStops = TARTU && params.get('busstops') !== '0';
 let roadFix = null;                 // what src/world/roadprops.js moved and left out (for tests)
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
 let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
-let ermJump = null;
+let ermJump = null, jumpBoard = null;
+const ordinalOf = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`;
 let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 'w201';
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
 // (and on a test server on this computer with ?hidden=1: tools/rocket-online-test.mjs)
@@ -1008,7 +1010,18 @@ async function boot() {
   lennujaam = hand(createLennujaam)(scene, world, { shadows: !isTouch });
   erm = hand(createErm)(scene, world, { shadows: !isTouch });
   // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
-  ermJump = TARTU ? createErmJump((x, z) => erm.roofAt(x, z), (j) => hud.toast(jumpText(j), 4000, { jump: true })) : null;
+  // (and each jump to the server's board with its replay, src/world/ermroof.js: not in a car with thrusters, which flies;
+  // the message then says the jump's place on the board)
+  ermJump = TARTU ? createErmJump({
+    roofAt: (x, z) => erm.roofAt(x, z),
+    show: (j) => hud.toast(jumpText(j), 4000, { jump: true }),
+    pose: (c, out) => mp.pose(c, out),
+    send: (j, tr) => {
+      const id = car?.spec?.id;
+      if (!id || car.spec.thrusters || !mp.online) return;
+      mp.sendJump(j, tr, id).then((r) => { if (r?.kept && r.place) hud.toast(`ERM JUMP ${j.m.toFixed(1)} M · ${ordinalOf(r.place)} ON THE BOARD`, 3500, { jump: true }); });
+    },
+  }) : null;
   kaupmehe = hand(createKaupmehe)(scene, world, { shadows: !isTouch });
   raadiManor = hand(createRaadiManor)(scene, world, { shadows: !isTouch });
   vaksali = hand(createVaksali)(scene, world, { shadows: !isTouch });
@@ -1118,6 +1131,8 @@ async function boot() {
     scene, camera, toast: (t, ms) => hud.toast(t, ms),
     // (a connection that went silent and was opened again: how often, on /stats)
     onSilent: () => stats.count('silent'),
+    // (the ERM jump board changed: the panel by the roof and LAP TIMES' tab, src/world/ermboard.js)
+    onJumps: () => { jumpBoard?.render(); if (board?.open) board.render(); },
     // (other players' cars are copies of one built car of each kind: see instanceCarModel)
     buildModel: (id) => { try { return carModels ? carModels.instanceCarModel(id) : buildPlaceholder(CARS[id]); } catch (e) { console.warn('remote car', id, e); return buildPlaceholder(CARS[id]); } },
     // is the first one of this kind built yet (it is built away from the page: see requestCarModel)?
@@ -1299,6 +1314,8 @@ async function boot() {
   }
   board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: drag && !isTouch ? drag : null,
     nearTrack: boardTrack });
+  // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
+  jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
   {
     // the garage's tyre choice, left of the driver's name (the right side has LAP TIMES and CONTROLS)
     const drv = $('#driver'), left = document.createElement('div');
@@ -1990,7 +2007,8 @@ async function watchReplay(track, carOf) {
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
   const ask = ++replayAsk;
   let rp = null;
-  try { rp = await mp.loadReplay(track, carOf); } catch { /* none */ }
+  // (an ERM jump's: carOf is its id on the jump board, src/world/ermboard.js)
+  try { rp = track === 'ermjump' ? await mp.loadJumpReplay(carOf) : await mp.loadReplay(track, carOf); } catch { /* none */ }
   if (ask !== replayAsk) return;
   if (!rp) { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
   board.hide();
@@ -2094,6 +2112,7 @@ function boardTrack() {
   const watching = !!watch?.active;
   if (!watching) {
     if (stageBusy()) return 'raadi';
+    if (ermJump && ermJump.ago < JUMP_SHOW_S && mode === 'drive') return 'ermjump';     // (on the ERM's roof, or just off it)
     if (dragOn && drag.busy) return 'drag';
     if (race.running || raceMode?.holding || raceMode?.ghost) return 'toome';
   }
@@ -3035,6 +3054,8 @@ function frame(ts) {
       stepCar(car, idle, world, dt);
       car.x = x; car.z = z; car.yaw = yaw; car.vx = car.vy = car.yawRate = 0;
     }
+    // (the ERM jump board by the roof: on it, or there in the last two minutes, and not on a timed run)
+    jumpBoard?.update(mode === 'drive' && !watch?.active && ermJump.ago < JUMP_SHOW_S && !(race?.running || stage?.running || raceMode?.holding || raceMode?.ghost));
     // on the race grid: held on the spot until the lights go out (the wheels may spin)
     const pin = raceMode?.pin || stage?.pin || drag?.pin;
     if (pin) { car.x = pin.x; car.z = pin.z; car.yaw = pin.yaw; car.vx = car.vy = car.yawRate = 0; }

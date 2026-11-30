@@ -870,8 +870,10 @@ export async function loadWorldData(onProgress = () => {}) {
     addFree(list) {
       frees.push(...list);
       if (mapWalls) mapWalls = mapWalls.filter((b) => (list.some((f) => inBox(f, b.x, b.z)) ? (exRemove(b), false) : true));
+      // (only the squares the boxes reach: every solid written again into every square was a 185 ms stand-still on
+      // the Pirita lap as the TV tower's lift built itself 1.1 km away, 30 Nov)
       for (const s of sectors.values()) {
-        if (s.state !== 'ready') continue;
+        if (s.state !== 'ready' || !list.some((b) => touches(s, b))) continue;
         carve(s, list);
         for (const b of solids) stamp(s, b);
       }

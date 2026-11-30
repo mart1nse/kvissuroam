@@ -13,7 +13,8 @@
 // R, putting it back where it went off the road, keeps the damage.
 //
 // bonnetStep is the physics' (stepCar calls it, so the tests can drive it without a page); bonnetView moves the model.
-// Only our own car: another player's Focus is not told (the car is hidden, ?off=100, and stealth sends nothing).
+// Only our own car: another player's Focus keeps its bonnet shut on our page (its state is not sent; the car went
+// live for everyone on 30 Nov without it).
 
 export const POP_KMH = 50, OFF_KMH = 100;
 const POP_V = POP_KMH / 3.6, OFF_V = OFF_KMH / 3.6;

@@ -39,6 +39,7 @@ import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { CUT_PEN, cutsIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, LINES_MAX, lineWorth } from '../src/race/laplines.js';
+import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused } from '../src/world/ermroof.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
 // within 0.6 s, the page's being up to the crashes' penalty seconds later (it counts them as they happen)
@@ -404,6 +405,11 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS replays (track TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, name TEXT NOT NULL, at TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (track, car))');
     // laps as the server's clock timed them (see lapMark): the start of the lap a page is on, by its ticket, and the
     // laps it finished with what the server measured
+    // jumps off the ERM's roof (Martin 30 Nov 2026, src/world/ermroof.js): each name's longest, with its replay (the
+    // run-up, the flight, the landing: a few KB). cm: centimetres along the ground; hold 2: taken off the board.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS jumps (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, cm INTEGER NOT NULL, air INTEGER NOT NULL, dr INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS jumps_name ON jumps (name COLLATE NOCASE)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS jumps_cm ON jumps (cm)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapmarks (sid TEXT PRIMARY KEY, t0 INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapseen (sid TEXT NOT NULL, ms INTEGER NOT NULL, took INTEGER NOT NULL, at INTEGER NOT NULL)');
     // how near play comes to each of the server's limits (margin(), GET /api/margins)
@@ -1273,6 +1279,58 @@ export class Lobby extends DurableObject {
     }) });
   }
 
+  // ---- The ERM jump board (src/world/ermjump.js, src/world/ermroof.js): each name's longest jump, the top JUMP_TOP
+  jumpTop() {
+    return (this.jtop ??= this.sql.exec('SELECT id, name, car, cm, at, inp FROM jumps WHERE hold IS NULL ORDER BY cm DESC, id LIMIT ?', JUMP_TOP).toArray()
+      .map((r) => ({ id: r.id, name: r.name, car: r.car, m: r.cm / 100, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
+  }
+  // POST /api/jump { k, name, car, m, air, drop, i0, i1, inp?, z }: z the jump's replay packed as a lap's (gzipped,
+  // base64), held against the roof and the figures (jumpRefused); a name's jump is kept only when it is that name's
+  // longest. A car with thrusters is not on the board (it can fly).
+  async takeJump(req, ip) {
+    if (this.over(`j|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
+    const text = await req.text();
+    if (text.length > 60000) return json({ error: 'too big' }, 413);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    const name = cleanName(b?.name), car = cleanCar(b?.car), tk = await this.readTicket(b?.k);
+    const m = Number(b?.m), air = Number(b?.air), drop = Number(b?.drop);
+    if (!name || !car || !tk || CARS[car].thrusters || typeof b?.z !== 'string' || b.z.length > 40000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    const refuse = (why, n = 0) => {
+      this.sql.exec('INSERT INTO replay_refused (at, track, car, ms, name, why, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), JUMP_TRACK, car, Math.round(m * 100) || 0, name, `jump: ${why}`, n);
+      this.sql.exec('DELETE FROM replay_refused WHERE id <= (SELECT MAX(id) FROM replay_refused) - 50');
+      return json({ error: `jump refused: ${why}` }, 400);
+    };
+    let bytes, a;
+    try {
+      bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
+      a = (await gunzip(bytes, 200000)).split(',').map(Number);
+    } catch { return json({ error: 'invalid' }, 400); }
+    const [v, f, , n] = a;
+    if (v !== 1 || f !== 21 || !Number.isInteger(n) || n < 2 || n > JUMP_SAMPLES || a.length !== 4 + n * f || !a.every(Number.isInteger)) return refuse('shape', bytes.length);
+    const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n);
+    let x = 0, z = 0, y = 0;
+    for (let i = 0; i < n; i++) { x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; xs[i] = x; zs[i] = z; ys[i] = y; }
+    const why = jumpRefused({ m, air, drop, top: CARS[car].ref?.top, i0: b?.i0, i1: b?.i1 }, xs, zs, ys);
+    if (why) return refuse(why, bytes.length);
+    // (a name under a racist slur: answered as kept, and not kept)
+    if (badName(name)) return json({ ok: true });
+    const cm = Math.round(m * 100);
+    const had = this.sql.exec('SELECT MAX(cm) AS cm FROM jumps WHERE name = ? COLLATE NOCASE AND hold IS NULL', name).one().cm;
+    if (had != null && had >= cm) return json({ ok: true, kept: false });
+    if (this.over(`J|${ip}`, 30, 3600000)) return json({ ok: true, kept: false });
+    const inp = typeof b?.inp === 'string' && /^[a-z]{1,12}$/.test(b.inp) ? b.inp : null;
+    this.sql.exec('INSERT INTO jumps (name, car, cm, air, dr, at, sid, ip, inp, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', name, car, cm, Math.round(air * 1000), Math.round(drop * 100), new Date().toISOString(), tk.sid, ip, inp, bytes);
+    // (one line a name: the shorter ones of that name go, and the table keeps its longest 500 names)
+    this.sql.exec('DELETE FROM jumps WHERE name = ? COLLATE NOCASE AND cm < ? AND hold IS NULL', name, cm);
+    this.sql.exec('DELETE FROM jumps WHERE hold IS NULL AND id NOT IN (SELECT id FROM jumps WHERE hold IS NULL ORDER BY cm DESC LIMIT 500)');
+    const before = JSON.stringify(this.jtop || null);
+    this.jtop = null;
+    const top = this.jumpTop();
+    if (JSON.stringify(top) !== before) this.broadcast({ t: 'jb', top });
+    return json({ ok: true, kept: true, place: top.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()) + 1 || null });
+  }
+
   async takeReplay(req, ip) {
     if (this.over(`r|${ip}`, 6, 60000)) return json({ error: 'too many requests' }, 429);
     const text = await req.text();
@@ -1569,6 +1627,16 @@ export class Lobby extends DurableObject {
     if (path === '/api/line' && req.method === 'POST') return this.takeLine(req, ip);
     if (path === '/api/lines') { if (this.over(`L|${ip}`, 40, 60000)) return busy(); return this.readLines(url); }
     if (path === '/api/replay' && req.method === 'POST') return this.takeReplay(req, ip);
+    if (path === '/api/jump' && req.method === 'POST') return this.takeJump(req, ip);
+    if (path === '/api/jumps') { if (this.over(`jb|${ip}`, 60, 60000)) return busy(); return json({ top: this.jumpTop() }); }
+    if (path === '/api/jump') {
+      // a jump's replay: the gzipped samples as they came, whose it is and how far in headers
+      if (this.over(`jr|${ip}`, 30, 60000)) return busy();
+      const id = Math.round(Number(url.searchParams.get('id')));
+      const r = id > 0 && this.sql.exec('SELECT name, car, cm, data FROM jumps WHERE id = ? AND hold IS NULL', id).toArray()[0];
+      if (!r) return json({ error: 'no replay' }, 404);
+      return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-cm': String(r.cm), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
+    }
     if (path === '/api/margins') { if (this.over(`M|${ip}`, 20, 60000)) return busy(); return json(this.margins()); }
     if (path === '/api/replay' && url.searchParams.get('refused')) {
       // (anyone may read the list, so a drive refused for the car says only that: with the seconds over each limit a

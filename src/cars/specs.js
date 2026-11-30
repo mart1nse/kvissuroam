@@ -531,7 +531,7 @@ export const CARS = {
     bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
     name: 'Ford Focus RS WRC 03',
     short: 'Focus WRC',
-    tag: 'WRC',
+    tag: 'Focus WRC',              // the online lists (Martin, 30 Nov: "Focus WRC", not "WRC")
     year: 2003,
     blurb: 'Markko Märtin 2003 shakedown version · 4WD · 300 bhp · 550 Nm · 6-speed sequential',   // (Martin's words, 29 Nov)
     mass: 1310,                 // the WRC minimum of 1230 kg, which it ran at ("right on the weight limit", crash.net), + driver
@@ -750,7 +750,9 @@ export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', '
 
 // Cars nobody is shown yet (Martin 2026-11-25: the Rocket is hidden from all until he says): not in the garage,
 // not on the lap board, not accepted by the server. Stealth mode (?off=100, src/net/stealth.js) drives them.
-export const HIDDEN_CARS = ['focus'];   // (the Focus WRC: Martin 26 Nov, behind ?off=100 until he says; the Rocket live for everyone since 27 Nov)
+// (none now: the Rocket live for everyone since 27 Nov, the Focus WRC since 30 Nov, Martin: "its perfect now. Lets
+// launch it for all players now!")
+export const HIDDEN_CARS = [];
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [

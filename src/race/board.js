@@ -10,6 +10,12 @@ import { DRAG_LIMITS } from './dragrules.js';
 import { cleanPlate, typedPlate } from '../net/plates.js';
 import { OWN_PLATE } from '../cars/plate.js';
 import { inpIcon } from './inpicons.js';
+import { JUMP_TRACK, JUMP_TOP } from '../world/ermroof.js';
+
+// the ERM jump board's tab (Martin 30 Nov 2026: "show it as a tab also on results 😛 ERM jump, and list the top20
+// distinct players"): its card as the tracks' are, and its mark, the roof and the flight off its edge
+const JUMP_CARD = { id: JUMP_TRACK, name: 'ERM JUMP' };
+const JUMP_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="ERM JUMP"><title>ERM JUMP</title><path d="M60 330H420Q700 330 900 900M60 330V900"/></svg>';
 
 const tyreMark = (k) => `<i class="tymark ${k}" title="${k === 'gravel' ? 'Gravel' : 'Road'} tyres">${tyreIcon(k)}</i>`;
 
@@ -236,8 +242,20 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   function askOnline(now = false) {
     if (!TLN_FLAG || (!now && performance.now() - onlineAt < 30000)) return;
     onlineAt = performance.now();
-    fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Number.isFinite(j.total)) { otherOnline = Number.isFinite(j.here) ? j.here : j.total; picker?.render(); } }).catch(() => {});
+    fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (!j || !Number.isFinite(j.total)) return;
+      otherOnline = Number.isFinite(j.here) ? j.here : j.total;
+      // (and who they are, from the same answer: the names the other city's room lists, but not those away in a
+      // background tab, as its count; src/net/people.js shows them at the far end of the online list and on the big
+      // map. Martin 30 Nov 2026: "it would actually be nice to see online players from the other room too")
+      const list = (Array.isArray(j.players) ? j.players : []).filter((p) => p && p.at !== 'away' && typeof p.name === 'string')
+        .map((p) => ({ name: p.name.slice(0, 40), car: typeof p.car === 'string' ? p.car : '', drv: !!p.drv, at: p.at }));
+      const k = `${otherOnline}|${list.map((p) => p.name + p.car + p.at).join('|')}`;
+      if (k !== otherKey) { otherKey = k; otherList = { city: OTHER, n: otherOnline, list, v: ++otherV }; }
+      picker?.render();
+    }).catch(() => {});
   }
+  let otherList = null, otherKey = '', otherV = 0;
   const saved = (key) => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter((r) => r && Number.isFinite(r.ms)) : []; } catch { return []; } };
   // (the Majoraadi stage's own runs, as src/race/raadi.js keeps them: the ones that count carry their controller)
   const otherOwn = (id) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : saved(LAPS_KEY[OTHER]));
@@ -324,14 +342,27 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const today = new Date().toDateString();
     const bestOf = (list, id) => list.filter((r) => r.car === id).reduce((m, r) => (!m || r.ms < m.ms ? r : m), null);
     const [T, R] = TRACKS;
-    const tabs = [...(drag ? [DRAG_CARD] : []), T, R];
+    const tabs = [...(drag ? [DRAG_CARD] : []), T, R, JUMP_CARD];
     if (!tabs.some((t) => t.id === tab)) tab = 'toome';
     const head = (t, sub, r, track) => `<h3>${TRACK_ICON[t.id]}${t.name} <small>${t.km} KM · ${t.surface}${sub ? ` · ${sub}` : ''}</small>${rec(r, track, ic)}</h3>`;
     const table = (rows, you = 'YOUR BEST') => `<table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">${you}</th></tr></thead>${rows}</table>`;
     const lists = (mine, recent, what) => (mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : '');
     const line = (l, track, who) => `<li>${ic(l)}${time(track, l)} ${who ? `<i>${escapeHtml(l.name)}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)} <small>${who ? day(l.at) : when(l.at)}</small></li>`;
     let body = '', count = '';
-    if (tab === 'toome') {
+    if (tab === JUMP_TRACK) {
+      // the longest jump of each name, the top JUMP_TOP (worker/index.js jumpTop); the metres play its replay
+      const J = mp.jumps;
+      if (!J) mp.loadJumps?.();
+      let own = 0;
+      try { own = +localStorage.getItem('kvissuroam.ermJumpBest') || 0; } catch { /* no storage */ }
+      const me = (mp.name || '').toLowerCase();
+      const m = (r) => (onWatch ? `<b class="rp" data-rp="${JUMP_TRACK}|${r.id}">${r.m.toFixed(1)} M</b>` : `<b>${r.m.toFixed(1)} M</b>`);
+      const rows = (J || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${m(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
+      body = `<h3>${JUMP_ICON}ERM JUMP <small>OFF THE MUSEUM'S ROOF</small></h3>
+        ${J ? (rows ? `<table class="jumps"><thead><tr><th></th><th>DRIVER</th><th>METRES</th><th>CAR</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No jumps yet: drive up the plates at the museum\'s east end and off any edge.</p>') : '<p class="small">Loading…</p>'}
+        ${own ? `<p class="today">YOUR BEST ${own.toFixed(1)} M</p>` : ''}`;
+      count = J ? `the ${JUMP_TOP} longest jumps off the ERM's roof, one a driver` : 'jumps are offline';
+    } else if (tab === 'toome') {
       const rows = order.map((id) => { const [e, t] = both('toomemagi', id, pick(b?.allTime, id), pick(b?.today, id)); return carRows(id, 'toomemagi', e, t, own(race.laps, id, ic), cell); }).join('');
       const mine = race.laps.slice(-5).reverse().map((l) => line(l, 'toomemagi')).join('');
       const recent = (b?.recent || []).slice(0, 20).map((l) => line(l, 'toomemagi', true)).join('');
@@ -358,7 +389,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       body = `${head(DRAG_CARD, '1/4 MILE ET', least(D0?.allTime || []), 'drag')}${table(rows)}${lists(mine, recent, 'RUNS')}`;
       count = D0 ? `${D0.laps} clean quarter mile${D0.laps === 1 ? '' : 's'} at Ülenurme` : 'drag times are offline';
     }
-    const bar = tabs.map((t) => `<button class="btab${t.id === tab ? ' on' : ''}" data-tab="${t.id}" role="tab" aria-selected="${t.id === tab}">${TRACK_ICON[t.id]}<span>${t.name}</span></button>`).join('');
+    const bar = tabs.map((t) => `<button class="btab${t.id === tab ? ' on' : ''}" data-tab="${t.id}" role="tab" aria-selected="${t.id === tab}">${t.id === JUMP_TRACK ? JUMP_ICON : TRACK_ICON[t.id]}<span>${t.name}</span></button>`).join('');
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>TARTU · LAP TIMES</h2>
       <div class="btabs" role="tablist">${bar}</div>
       <p class="small">${count}</p>
@@ -427,5 +458,5 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); e.stopImmediatePropagation(); } }, true);
 
-  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), askOnline: () => askOnline(), follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), askOnline: () => askOnline(), others: () => otherList, follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

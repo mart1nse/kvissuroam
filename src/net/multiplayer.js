@@ -336,7 +336,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0 }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -826,6 +826,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 'dp':             // ...and the other driver's place on the strip, 30 times a second in a race of two
         onDrag?.(m);
         break;
+      case 'jb':             // the ERM jump board changed (worker/index.js takeJump): its top, longest first
+        if (Array.isArray(m.top)) { jumps = m.top; onJumps?.(jumps); }
+        break;
       case 'board':
         if (!m.board) break;
         setBoard(m.board);
@@ -1237,11 +1240,41 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     el.style.display = 'none';
     labels.appendChild(el);
     const o = { id: REPLAY_ID, name: rp.name, colour: '#ff9a3c', car: null, model: null, modelCar: null, el, tagOn: false, buf: [], pose: null, wheel: 0, w: '', wn: 0, kn: 0, kf: [],
-      rp: { ...rp, t: 0, run: false, hold: false, ended: 0, out: new Array(STAMP).fill(0), tag: `REPLAY · ${fmtTime((rp.lapMs || rp.ms) / 1000)}` } };
+      rp: { ...rp, t: 0, run: false, hold: false, ended: 0, out: new Array(STAMP).fill(0), tag: rp.tag || `REPLAY · ${fmtTime((rp.lapMs || rp.ms) / 1000)}` } };
     setRemoteCar(o, rp.car);
     o.pose = replayAt(o.rp, 0, o.rp.out);
     replay = o;
     return REPLAY_ID;
+  }
+  // ---- The ERM jump board (src/world/ermjump.js): the top names' longest jumps, asked for when the panel by the roof
+  // or the board's tab first shows (then kept up by 'jb' messages), and a jump sent with its replay
+  let jumps = null, jumpsAsked = -Infinity;
+  async function loadJumps(force = false) {
+    if (!force && (jumps || performance.now() - jumpsAsked < 20000)) return jumps;
+    jumpsAsked = performance.now();
+    try {
+      const r = await fetch(api('/api/jumps'), { cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      if (Array.isArray(j?.top)) { jumps = j.top; onJumps?.(jumps); }
+    } catch { /* offline */ }
+    return jumps;
+  }
+  async function sendJump(j, trace, car) {
+    if (STEALTH || !ticket) return null;
+    try {
+      const z = await pack(trace, jobs);
+      const r = await fetch(api('/api/jump'), { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }) });
+      return r.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+  // a jump's replay by its id on the board, ready to play as a record lap's (playReplay)
+  async function loadJumpReplay(id) {
+    const r = await fetch(api(`/api/jump?id=${encodeURIComponent(id)}`), { cache: 'no-store' });
+    if (!r.ok) return null;
+    const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
+    const row = jumps?.find((x) => String(x.id) === String(id));
+    return { ...rp, track: 'ermjump', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: rp.ms, inp: row?.inp || null, tag: `REPLAY · ${(Number(r.headers.get('x-cm')) / 100).toFixed(1)} M` };
   }
   // the record lap of a car on a circuit, from the server (null: none kept)
   async function loadReplay(track, car) {
@@ -1764,6 +1797,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // our car's position values now (a lap's replay is made of these: src/race/replay.js)
     pose: (car, out) => poseNow(car, out),
     loadReplay,
+    loadJumps,
+    sendJump,
+    loadJumpReplay,
+    get jumps() { return jumps; },
     playReplay,
     stopReplay,
     get replay() { return replay; },

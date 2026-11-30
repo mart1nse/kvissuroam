@@ -328,6 +328,7 @@ export function createProps(world, opts = {}) {
       const id = `${sector.sx}_${sector.sz}:${i / data.stride}`;
       if (kind !== ZEBRA) {
         if (cleared.has(id)) continue;
+        if (own && i < own.length && opts.skipOwn?.(x, z)) continue;       // (a bus shelter stands there: src/world/busstops.js)
         if (knocked[id]) { rest.push({ id, kind, x, y, z, cs, sn, lift: isSign(kind) ? (extra || 0) * 0.1 : 0 }); continue; }
       }
       const m0 = kind === ZEBRA ? null : mark();

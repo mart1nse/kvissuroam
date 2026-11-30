@@ -31,7 +31,7 @@ import { createTape } from './tape.js';
 import { SURFACE } from '../world/data.js';
 // (the stage's rules, its tables and what a run is: src/race/raadirules.js, which the server runs too)
 import { OFF_LIMIT, BACK_LIMIT, BACK_WARN, FIN_FLAG, SHORT_M, P, HW, N, START, FIN, TAN, S, side, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND, yawAt, LINES, ARCS, penText, resetText, judgeStep, markRun, resetRun } from './raadirules.js';
-import { buildLine } from './raadi-line.js';
+import { buildLine, LINE_TAIL } from './raadi-line.js';
 import { buildArch } from './arch.js';
 import { CRASH_PEN } from '../cars/crash.js';
 
@@ -240,6 +240,24 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
   // the signs, the start clock and the camera: a car knocks them over and breaks them (src/race/knock.js)
   const knocks = createKnocks({ world, group });
   const groundY = (x, z) => world.heightAt(x, z);
+  // The stage is built on the ground's own heights once every map square under it has come (640 m squares; until
+  // then heightAt gives the coarse far heights, here up to 0.45 m lower). A point every 60 along the line missed the
+  // square the start straight crosses 14 to 30 m past the line (points 13 to 21), and when that square came last the
+  // worn line and its skid marks were laid on the coarse heights and sank under the ground there (Martin 30 Nov:
+  // "majoraadi start skid marks have disappeared for a few meters"). So: the line and 10 m either side, one point on
+  // every 80 m square of the map they cross, and the line's tail past the last point.
+  let gPts = null;
+  function groundPts() {
+    if (gPts) return gPts;
+    const seen = new Set(), add = ([x, z]) => {
+      const k = `${Math.floor(x / 80)},${Math.floor(z / 80)}`;
+      if (!seen.has(k)) { seen.add(k); gPts.push([x, z]); }
+    };
+    gPts = [];
+    for (let i = 0; i < N; i++) for (const d of [-10, 0, 10]) add(side(i, d));
+    for (const q of LINE_TAIL) add(q);
+    return gPts;
+  }
 
   function sign(kind, i, d, h = 1.7) {
     const [x, z] = side(i, d), y = groundY(x, z);
@@ -935,9 +953,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
       // of ground round the car, so from the start line the east loop would have no heights to stand things on)
       if (seen && !built) {
         if (!asked) { asked = true; world.loadAround(2650, 490, 360); }
-        let ok = true;
-        for (let i = 0; i < N && ok; i += 60) ok = world.ready(P[i][0], P[i][1]);
-        if (ok && world.ready(...P[N - 1])) {
+        if (groundPts().every(([gx, gz]) => world.ready(gx, gz))) {
           built = true;
           jobs.add(build, 'raadi stage');
         }

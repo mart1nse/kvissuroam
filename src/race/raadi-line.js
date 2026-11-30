@@ -25,6 +25,8 @@ import LINE from './raadi-line.json';
 import lineUrl from './raadi-line.png';
 import { jobs } from '../jobs.js';
 
+// the strip's centre line past the stage's last point (where the cars stop after the finish)
+export const LINE_TAIL = LINE.tail || [];
 const LIFT = 0.035;
 // the ground's colour is multiplied by these where a look is whole (over 1 lightens)
 const SWEPT = [0.65, 0.59, 0.52], LOOSE = [1.24, 1.21, 1.15], SOIL = [0.66, 0.5, 0.36], RUBBER = [0.8, 0.8, 0.81];

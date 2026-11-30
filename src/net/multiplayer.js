@@ -1774,9 +1774,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       const b = (track ? board?.[track] : board)?.allTime?.find((r) => r.car === id);
       return b ? { ms: b.ms, name: b.name } : null;
     },
-    // the fastest lap anyone drove in this car with split times for these checkpoints
-    refFor(id, cp) {
-      const r = board?.refs?.find((x) => x.car === id && x.cp === cp && Array.isArray(x.splits));
+    // the fastest lap anyone drove in this car with split times for these checkpoints (track: a stage's, 'raadi')
+    refFor(id, cp, track) {
+      const r = (track ? board?.[track] : board)?.refs?.find((x) => x.car === id && x.cp === cp && Array.isArray(x.splits));
       return r ? { ms: r.ms, name: r.name, splits: r.splits } : null;
     },
     labelHtml: escapeHtml,

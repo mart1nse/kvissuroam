@@ -33,11 +33,21 @@ import { liveCheck, liveOk, LIVE_MS, LIVE_MIN, LIVE_MAX, LIVE_MISS } from './liv
 import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
+import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
 import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { CUT_PEN, cutsIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, LINES_MAX, lineWorth } from '../src/race/laplines.js';
+
+// a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
+// within 0.6 s, the page's being up to the crashes' penalty seconds later (it counts them as they happen)
+function splitsHold(sent, cp, drive, crashPen = 0) {
+  let sp;
+  try { sp = typeof sent === 'string' ? JSON.parse(sent) : sent; } catch { return false; }
+  if (cp !== STAGE_SPLITS || !Array.isArray(drive) || !Array.isArray(sp) || sp.length !== drive.length) return false;
+  return sp.every((v, k) => v - drive[k] >= -600 && v - drive[k] <= 600 + crashPen * 1000);
+}
 
 const TRACK = 'toomemagi';
 const TOP_N = 10;                 // a lap among its car's ten best waits for its drive to be judged (wouldLead)
@@ -968,11 +978,12 @@ export class Lobby extends DurableObject {
     const day = tartuDay();
     // the fastest lap with split times per car and checkpoint layout: what a driver with no lap of
     // their own in that car compares their checkpoint times with
-    const refs = this.sql.exec(
-      `SELECT car, cp, name, MIN(ms) AS ms, splits FROM laps WHERE track = ? AND hold IS NULL AND splits IS NOT NULL AND cp IS NOT NULL GROUP BY car, cp`, TRACK)
+    // (a stage's split times too since 30 Nov 2026: its refs hang under its name)
+    const refs = (track) => this.sql.exec(
+      `SELECT car, cp, name, MIN(ms) AS ms, splits FROM laps WHERE track = ? AND hold IS NULL AND splits IS NOT NULL AND cp IS NOT NULL GROUP BY car, cp`, track)
       .toArray().map((r) => ({ ...r, splits: JSON.parse(r.splits) }));
-    const b = { v: BOARD_V, track: TRACK, day, ...this.boardOf(TRACK, day), refs };
-    for (const t of Object.keys(STAGES)) b[t] = this.boardOf(t, day);
+    const b = { v: BOARD_V, track: TRACK, day, ...this.boardOf(TRACK, day), refs: refs(TRACK) };
+    for (const t of Object.keys(STAGES)) b[t] = { ...this.boardOf(t, day), refs: refs(t) };
     b[DRAG_TRACK] = this.boardOf(DRAG_TRACK, day);         // (the drag strip's quarter miles, ET: worker/drag.js)
     return b;
   }
@@ -1034,8 +1045,8 @@ export class Lobby extends DurableObject {
     let i = faster(b.allTime, (r) => r.car === l.car);
     if (i !== null) b.allTime[i] = row;
     if (l.day === day) { i = faster(b.today, (r) => r.car === l.car); if (i !== null) b.today[i] = row; }
-    if (l.track === TRACK && l.splits && l.cp) {
-      i = faster(b.refs, (r) => r.car === l.car && r.cp === l.cp);
+    if (l.splits && l.cp) {
+      i = faster(b.refs ||= [], (r) => r.car === l.car && r.cp === l.cp);
       if (i !== null) b.refs[i] = { car: l.car, cp: l.cp, name: l.name, ms: l.ms, splits: l.splits };
     }
     if (this.tops) { newDay(this.tops, day); addTop(this.tops, l); }
@@ -1290,7 +1301,7 @@ export class Lobby extends DurableObject {
     let bytes, why, told, launch = 0;
     try {
       bytes = Uint8Array.from(atob(body.z), (c) => c.charCodeAt(0));
-      const drive = {};
+      const drive = {}, where = {};
       why = checkTrace(await gunzip(bytes, 2000000), track, ms - (lap.pen || 0) * 1000, drive, this.gates);
       // the seconds for its hard crashes into walls must be in its time (the page adds them; one that left them out)
       const crashPen = (drive.crashes || 0) * CRASH_PEN;
@@ -1307,7 +1318,6 @@ export class Lobby extends DurableObject {
         try { lim = await this.carLimit(car); } catch (err) { console.error('car limits', car, err); }
         // (a stage run: which of its places were on the gravel, from the stage's own rules; one the rules refuse
         // is refused for that below, and its car is judged as if all of it were tarmac)
-        const where = {};
         // (a car with thrusters has no BOOST on a timed lap or a stage run since Martin 27 Nov: judged by its motors
         // alone, noGas, and its start by what they do with the tank full, full.pull: the Rocket's leave a standstill
         // at 18 m/s2 on their launch suction, over the 14 any other car may)
@@ -1321,6 +1331,12 @@ export class Lobby extends DurableObject {
       }
       // a stage run by the stage's own rules: its start, its way, its penalty seconds (worker/stagecheck.js)
       if (!why && track === 'raadi') { const st = stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch); if (st) { why = `stage: ${st}`; told = 'stage'; } }
+      // its split times as the drive has them (they are only what other drivers' deltas are against, so ones that do
+      // not hold are dropped, not the run): within 0.6 s, and the seconds for its crashes may be in them
+      if (!why && track === 'raadi' && lap.splits && !splitsHold(lap.splits, lap.cp, where.splits, crashPen)) {
+        this.sql.exec('UPDATE laps SET splits = NULL, cp = NULL WHERE id = ?', lap.id);
+        lap.splits = null; lap.cp = null;
+      }
       // the lap by the server's own clock (a stage run: from its green light, without its penalty seconds)
       if (!why) { const c = this.lapClock(tk.sid, ms - (lap.pen || 0) * 1000, drive); if (c) { why = c; told = c.split(':')[0]; } }
     } catch { why = 'unreadable'; }
@@ -1511,7 +1527,8 @@ export class Lobby extends DurableObject {
         // split times: rising whole milliseconds inside the lap, with the checkpoint list they are for
         const sp = Array.isArray(l?.splits) && l.splits.length && l.splits.length <= 12 ? l.splits.map((v) => Math.round(Number(v))) : null;
         const cp = typeof l?.cp === 'string' && /^[0-9,]{1,80}$/.test(l.cp) ? l.cp : null;
-        const good = track === TRACK && sp && cp && sp.length === cp.split(',').length && sp.every((v, k) => v > (k ? sp[k - 1] : 0) && v < ms);
+        // (a lap of the circuit, or a stage run with its split lines' times: src/race/raadirules.js SPLITS)
+        const good = (track === TRACK || STAGES[track]) && sp && cp && sp.length === cp.split(',').length && sp.every((v, k) => v > (k ? sp[k - 1] : 0) && v < ms);
         const row = { track, name, car, ms, at: at.toISOString(), day, splits: good ? sp : null, cp: good ? cp : null, inp: cleanInp(l?.inp), ty: l?.ty === 'gravel' ? 'gravel' : null, pen: pen || null };
         // a time that would be the car's best of all time or of today, or one of its ten best, waits for its replay (see "Replays")
         const hold = this.wouldLead(row) ? 1 : null;

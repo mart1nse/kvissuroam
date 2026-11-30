@@ -1259,6 +1259,8 @@ async function boot() {
       stats.stage(k, k === 'finish' ? run : info?.why);
     },
     online: () => !!mp.board?.raadi,
+    // (the split times of the car's fastest run with them, for the ME / BEST deltas at the stage's split lines)
+    refFor: (id, cp) => mp.refFor(id, cp, 'raadi'),
     bestFor: (id) => {
       const net = mp.bestFor(id, 'raadi'), own = stage.best(id).car, mine = own && { ms: own.ms, name: mp.name };
       return net && (!mine || net.ms <= mine.ms) ? net : mine;

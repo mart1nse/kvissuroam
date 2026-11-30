@@ -32,6 +32,10 @@ const ROUTES = {
   // The car park of Rocca al Mare keskus (needs q=tln=1&city=tallinn): in along Paldiski mnt from 650 m out as the place
   // builds itself, along the mall's front, down an aisle and back along the middle lane (src/world/tln/roccakeskus.js, 30 Nov)
   tlnroccakeskus: [[-10372,4075], [-10553,4160], [-10715,4237], [-10775,4223], [-10805,4187], [-10833,4176], [-10914,4215], [-11004,4258], [-11104,4305], [-11106,4329], [-11095,4351], [-11012,4312], [-10912,4265], [-10822,4223], [-10830,4199], [-10836,4179]],
+  // Kopli liinid and the seaside promenade (needs q=tln=1&city=tallinn): in along Maleva from 650 m out as the place
+  // builds itself, down Sepa to the sea, along the shore to 3. liin, up it, along Liinivahe and down 4. liin
+  // (src/world/tln/kopliliinid.js, 30 Nov)
+  tlnkopli: [[-9305,541], [-9481,448], [-9530,422], [-9566,401], [-9586,387], [-9602,378], [-9623,377], [-9625,363], [-9614,324], [-9600,272], [-9590,254], [-9580,252], [-9573,244], [-9577,234], [-9564,214], [-9555,182], [-9547,152], [-9532,94], [-9540,85], [-9580,70], [-9615,68], [-9626,84], [-9661,210], [-9662,218], [-9738,235], [-9747,231], [-9734,189], [-9720,136], [-9709,94], [-9705,80]],
   // The west car park of Ülemiste keskus (needs q=tln=1&city=tallinn): in along Suur-Sõjamäe from 650 m out as the place
   // builds itself, down the entry lane, across the lot to the mall's doors, round the south end and back up an aisle
   // (src/world/tln/ulemistekeskus.js, 30 Nov)

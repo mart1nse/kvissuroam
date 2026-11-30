@@ -1,8 +1,12 @@
 // The ERM jump board's rules (src/world/ermroof.js jumpRefused), on made-up flights off the roof's west edge:
 // an honest one passes, a longer distance, a push in the air, a flight that rises, a take-off off the roof, a time
-// that does not fit the drop and a car faster than it can go are each refused.
+// that does not fit the drop and a car faster than it can go are each refused. Then the page's jump meter
+// (src/world/ermjump.js) on a made-up drive: the replay it sends goes on up to 20 s past the landing (Martin 30 Nov
+// 2026), ends sooner when the car stands still or is put elsewhere, and passes the rules; its packed size is shown.
 //   node tools/ermjump-test.mjs
-import { jumpRefused, ermAt, ROOF, S0, G } from '../src/world/ermroof.js';
+import { jumpRefused, ermAt, ermSv, ROOF, S0, G, JUMP_SAMPLES } from '../src/world/ermroof.js';
+import { createErmJump } from '../src/world/ermjump.js';
+import { pack, FIELDS } from '../src/race/replay.js';
 
 let fails = 0;
 const check = (ok, what, got) => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} (${got || 'taken'})`); };
@@ -37,5 +41,51 @@ const o = flight(100, 16, { s0: S0 - 60 });
 check(run(o) === 'roof', 'taking off 60 m before the roof', run(o));
 const fast = flight(200, 16);
 check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
+
+// ---- the page's meter: off the west edge at 100 km/h, down 16 m, then on along the ground for `after` s (a hop
+// halfway), a stop, or R; frames of 1/60 s
+const roofAt = (x, z) => { const [s, v] = ermSv(x, z); return s >= S0 && s <= 170 && Math.abs(v) < 38 ? ROOF(s) : -Infinity; };
+async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60 } = {}) {
+  const sent = [];
+  const ej = createErmJump({ roofAt, show: () => {}, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec) => sent.push({ j, tr, spec: spec || car.spec }) });
+  const v = 100 / 3.6, ux = ermAt(-1, 0)[0] - ermAt(0, 0)[0], uz = ermAt(-1, 0)[1] - ermAt(0, 0)[1];
+  const car = { x: 0, z: 0, y: 0, vx: 0, vy: 0, vz: 0, airborne: false, spec: { id: 'test', ref: { top: 210 } } };
+  let s = S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - 16, gx = 0, gz = 0, hop = 0;
+  while (t < 40) {
+    t += dt;
+    if (landT < 0) {
+      s -= v * dt;
+      if (s < S0) { vy -= G * dt; y += vy * dt; } else y = ROOF(s);
+      car.airborne = s < S0 && y > ground;
+      if (y <= ground) { y = ground; landT = t; [gx, gz] = ermAt(s, 0); }
+      [car.x, car.z] = ermAt(s, 0); car.y = y; car.vx = v * ux; car.vz = v * uz;
+    } else {
+      const a = t - landT, go = a < stopAt ? 1 : 0;
+      gx += ux * v * dt * go; gz += uz * v * dt * go;
+      if (a > rAt) { gx += 500; rAt = Infinity; }
+      hop = a > 8 && a < 9 ? 1.2 * Math.sin((a - 8) * Math.PI) : 0;
+      car.x = gx; car.z = gz; car.y = ground + hop; car.airborne = hop > 0.01;
+    }
+    ej.update(car, dt);
+    if (landT >= 0 && t - landT > after) break;
+  }
+  ej.reset();
+  return sent;
+}
+const xs = (tr) => { const o = [[], [], []]; for (let i = 0; i < tr.n; i++) for (let k = 0; k < 3; k++) o[k].push(tr.data[i * FIELDS + k] / 100); return o; };
+for (const [what, opt, lo, hi] of [
+  ['a jump driven on along the ground for 30 s: the replay goes 20 s past the landing', {}, 21, 22],
+  ['a jump and a stop 5 s after the landing: the replay ends 3 s into the stop', { stopAt: 5 }, 7.5, 8.5],
+  ['a jump and R 6 s after the landing: the replay ends there', { rAt: 6 }, 5.5, 6.5],
+  ['the same at 12 frames a second', { dt: 1 / 12 }, 0, 22],
+]) {
+  const sent = await drive(opt);
+  const one = sent.length === 1 ? sent[0] : null;
+  const after = one ? (one.tr.n - 1 - one.j.i1) * 0.1 : NaN;
+  const [X, Z, Y] = one ? xs(one.tr) : [[], [], []];
+  const why = one ? jumpRefused({ ...one.j, top: one.spec.ref.top }, X, Z, Y) : 'nothing sent';
+  const kb = one ? (await pack(one.tr)).length / 1024 : 0;
+  check(one && after >= lo && after <= hi && one.tr.n <= JUMP_SAMPLES && !why, `${what}: ${after.toFixed(1)} s after, ${one?.tr.n} samples, ${kb.toFixed(1)} KB packed`, why);
+}
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

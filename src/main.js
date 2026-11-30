@@ -3159,11 +3159,14 @@ function frame(ts) {
   const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
   const off = car.a - s.wheelbase / 2;
   model.group.position.set(car.x + fx * off, car.y, car.z + fz * off);
-  model.group.rotation.set(car.pitch, -car.yaw, -car.roll);
-  const w = model.wheels;
-  // (the wheels stay on the ground while the body leans over them on its springs, drawing only: src/cars/suspension.js)
+  // (the wheels stay on the ground while the body leans over them on its springs, drawing only: src/cars/suspension.js;
+  // and s.bodyLean: how much of that lean is drawn, for a car that should look stiffer than its physics leans. Only on
+  // its wheels, susK: in the air, tipping, thrown over or in water the body is drawn as the physics has it)
   susK = settleShare(susK, !car.airborne && !car.landOn && !car.tipped && !car.crash && !car.inWater, dt);
-  settleWheels(w, (car.groundPitch - car.pitch) * susK, (car.roll - car.groundRoll) * susK, car.steer);
+  const leanP = car.pitch - car.groundPitch, leanR = car.roll - car.groundRoll, cut = (1 - (s.bodyLean ?? 1)) * susK;
+  model.group.rotation.set(car.pitch - cut * leanP, -car.yaw, -(car.roll - cut * leanR));
+  const w = model.wheels;
+  settleWheels(w, -leanP * (1 - cut) * susK, leanR * (1 - cut) * susK, car.steer);
   w.fl.spin.rotation.x = w.fr.spin.rotation.x = -car.wheelSpinF;
   w.rl.spin.rotation.x = w.rr.spin.rotation.x = -car.wheelSpinR;
   model.setLights({ brake: car.brake > 0, reverse: car.reversing, headlights: true });

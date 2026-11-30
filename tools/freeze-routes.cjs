@@ -17,6 +17,10 @@ const ROUTES = {
   tlnklooster: [[-1035, -107], [-866, -278], [-800, -325], [-763, -366], [-745, -403], [-724, -548], [-712, -569], [-637, -579], [-546, -590], [-414, -608], [-340, -618]],
   // Past Linnahall (needs q=tln=1&city=tallinn): the parking east of it, round the hall onto the pier to its tip and back
   // along the west side (src/world/tln/linnahall.js, 29 Nov)
+  // Over Linnahall (needs q=tln=1&city=tallinn): in along Rumbi as the hall builds itself, up the south stairs, along the
+  // promenade roof, up the west spine over the top, down the sea side onto the wing and the helipad deck, down the
+  // stair to the pier and round to the east (src/world/tln/linnahalltop.js, 30 Nov)
+  tlnlinnatop: [[-4780, 2320], [-4950, 2230], [-5120, 2160], [-5200, 2130], [-5225, 2118], [-5231, 2090], [-5262, 2000], [-5268, 1960], [-5271, 1930], [-5274, 1890], [-5277, 1850], [-5280, 1810], [-5283, 1760], [-5286, 1735], [-5289.5, 1722], [-5290.5, 1708], [-5291, 1698], [-5262, 1694], [-5230, 1700], [-5222, 1760], [-5200, 1800]],
   tlnlinnahall: [[-4750, 2330], [-4950, 2230], [-5120, 2150], [-5160, 2000], [-5190, 1850], [-5215, 1770], [-5240, 1720], [-5250, 1690], [-5300, 1690], [-5310, 1760], [-5350, 1830], [-5420, 1900], [-5520, 1980]],
   // Into the open-air museum at Rocca al Mare (needs q=tln=1&city=tallinn): Vabaõhumuuseumi tee to the gate, down past
   // the farms to the post mills and the smock mill (src/world/tln/rocca.js, 29 Nov)

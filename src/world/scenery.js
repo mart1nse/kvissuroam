@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRealTrees } from './realtrees.js';
+import { createRealTrees, TIER_NEAR } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
 import { TALLINN } from '../city.js';
@@ -437,6 +437,91 @@ function treeSpecies(type, h, crown, r) {
   return r < 0.28 ? 1 : 0;
 }
 
+// How deep in a wood each tree stands (Martin, 30 Nov 2026, the Pirita lap's woods at full speed: "reduce the detail of
+// the trees that are like 3 trees deep and going on from deeper and deeper to not painting at all"). A tree's depth is
+// how many rows of trees stand between it and the nearest open ground it could be seen from: a road (paved or gravel),
+// water, or open ground at the edge of the grid. Worked out on a grid of 4 m cells over the map square and 96 m round
+// it: each cell costs the rows of trees its neighbourhood holds over its width, and the cheapest way in from open
+// ground (a bucket queue) is each cell's depth. A field between the road and a wood costs nothing, so the wood's edge across it stays a front row; a map square next door not yet loaded counts as open.
+// The tier from the depth: 0 the first three rows, drawn as before; 1 leafy only half as far; 2 a flat picture until
+// the camera is quite near; 3 not drawn at all seen from the ground, past a few dozen metres (realtrees.js TIER_NEAR).
+// Every tree is still drawn when the car comes near it (driving into a wood: no invisible trunks).
+const DEPTH_CELL = 4, DEPTH_EDGE = 96, DEPTH_Q = 8;
+const TIER_AT = [3.5, 5.5, 8.5];          // rows in front of a tree from which it is tier 1, 2, 3
+export function* treeDepths(world, sector, n) {
+  const tier = new Uint8Array(n);
+  if (!world.openGround || n < 50) return tier;
+  const x0 = sector.x0 - DEPTH_EDGE, z0 = sector.z0 - DEPTH_EDGE;
+  const nc = Math.ceil((sector.x1 - sector.x0 + 2 * DEPTH_EDGE) / DEPTH_CELL), N = nc * nc;
+  const open = new Uint8Array(N);
+  for (let r = 0; r < nc; r += 16) { world.openGround(x0, z0, DEPTH_CELL, nc, open, r, Math.min(nc, r + 16)); if (jobs.late()) yield; }
+  // how many trees stand round each cell (this square's and those round it that are loaded), as rows: in a wood of
+  // one tree to every A square metres the rows are sqrt(A) apart, so crossing a cell is DEPTH_CELL / sqrt(A) of a
+  // row. (Counting the crowns a way passes through was tried first: the cheapest way then weaves between crowns,
+  // and a pine wood of one tree to 65 m2 read hardly a row deep 100 m in. A driver's look is a straight line, and
+  // from the road mostly a slanting one.)
+  const cnt = new Float32Array(N), sum = new Float32Array(N), x1 = x0 + nc * DEPTH_CELL, z1 = z0 + nc * DEPTH_CELL;
+  world.treesIn(x0, z0, x1, z1, (s, i) => {
+    const a = Math.floor((s.trees[i * 6] - x0) / DEPTH_CELL), b = Math.floor((s.trees[i * 6 + 2] - z0) / DEPTH_CELL);
+    cnt[b * nc + a]++;
+  });
+  if (jobs.late()) yield;
+  // over 5 x 5 cells (20 m square): first along the rows, then down the columns
+  const B = 2;
+  for (let r = 0; r < nc; r++) {
+    let acc = 0;
+    for (let c = -B; c < nc; c++) {
+      if (c + B < nc) acc += cnt[r * nc + c + B];
+      if (c - B - 1 >= 0) acc -= cnt[r * nc + c - B - 1];
+      if (c >= 0) sum[r * nc + c] = acc;
+    }
+  }
+  for (let c = 0; c < nc; c++) {
+    let acc = 0;
+    for (let r = -B; r < nc; r++) {
+      if (r + B < nc) acc += sum[(r + B) * nc + c];
+      if (r - B - 1 >= 0) acc -= sum[(r - B - 1) * nc + c];
+      if (r >= 0) cnt[r * nc + c] = acc;
+    }
+  }
+  const AREA = (2 * B + 1) * (2 * B + 1) * DEPTH_CELL * DEPTH_CELL;
+  if (jobs.late()) yield;
+  // the cheapest way in from open ground, in 1/DEPTH_Q of a row; past the deepest tier nothing more is needed
+  const MAX = Math.ceil(TIER_AT[2] * DEPTH_Q), cost = new Uint8Array(N), dist = new Uint8Array(N).fill(255);
+  const buckets = [];
+  for (let d = 0; d <= MAX; d++) buckets.push([]);
+  for (let i = 0; i < N; i++) {
+    cost[i] = Math.min(255, Math.round(DEPTH_CELL * Math.sqrt(cnt[i] / AREA) * DEPTH_Q));
+    const r = (i / nc) | 0, c = i - r * nc;
+    const edge = r === 0 || c === 0 || r === nc - 1 || c === nc - 1;
+    if (open[i] !== 0 || (edge && cost[i] === 0)) { dist[i] = 0; buckets[0].push(i); }
+  }
+  for (let d = 0; d <= MAX; d++) {
+    const b = buckets[d];
+    for (let k = 0; k < b.length; k++) {
+      const i = b[k];
+      if (dist[i] !== d) continue;
+      const r = (i / nc) | 0, c = i - r * nc;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const rr = r + dr, cc = c + dc;
+        if (rr < 0 || cc < 0 || rr >= nc || cc >= nc) continue;
+        const j = rr * nc + cc, nd = d + (dr && dc ? Math.round(cost[j] * 1.414) : cost[j]);
+        if (nd < dist[j] && nd <= MAX) { dist[j] = nd; buckets[nd].push(j); }
+      }
+    }
+    buckets[d] = null;
+    if (jobs.late()) yield;
+  }
+  const rec = sector.trees;
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor((rec[i * 6] - x0) / DEPTH_CELL), b = Math.floor((rec[i * 6 + 2] - z0) / DEPTH_CELL);
+    const d = a >= 0 && a < nc && b >= 0 && b < nc ? dist[b * nc + a] / DEPTH_Q : 0;
+    tier[i] = d >= TIER_AT[2] ? 3 : d >= TIER_AT[1] ? 2 : d >= TIER_AT[0] ? 1 : 0;
+  }
+  return tier;
+}
+
 // Realistic trees. Far off, a tree is a flat picture in its sector's mesh. The leafy trees close
 // to the camera are drawn from one small pool per species, refilled as the camera moves, so only
 // the few hundred trees that can be seen as such cost their full geometry.
@@ -490,7 +575,14 @@ function treePools(real, world, opts) {
       for (const type in pool) (found[type] ||= []).length = 0;
       world.treesNear(cam.x, cam.z, nearTrees + 10, (s, i) => {
         const list = s.treeKind && found[s.treeKind[i]];
-        if (list) list.push(s, i);
+        if (!list) return;
+        // (a tree deeper in a wood is leafy only nearer: treeDepths)
+        const t = s.treeTier ? s.treeTier[i] : 0;
+        if (t) {
+          const dx = s.trees[i * 6] - cam.x, dz = s.trees[i * 6 + 2] - cam.z, r = nearTrees * TIER_NEAR[t] + 10;
+          if (dx * dx + dz * dz > r * r) return;
+        }
+        list.push(s, i);
       });
       for (const type in pool) {
         const list = found[type], n = list.length / 2;
@@ -502,7 +594,7 @@ function treePools(real, world, opts) {
           q.setFromAxisAngle(up, look[i * 4]);
           sc.set(rec[i * 6 + 4], rec[i * 6 + 3], rec[i * 6 + 4]);
           im.setMatrixAt(k, m.compose(p, q, sc));
-          im.setColorAt(k, col.setRGB(look[i * 4 + 1], look[i * 4 + 2], look[i * 4 + 3]));
+          im.setColorAt(k, col.setRGB(look[i * 4 + 1] + (s.treeTier ? s.treeTier[i] * 4 : 0), look[i * 4 + 2], look[i * 4 + 3]));
         }
         im.count = n;
         im.instanceMatrix.needsUpdate = true;
@@ -525,10 +617,13 @@ export function createTrees(opts, renderer, world) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  const build = (sector) => {
+  function* steps(sector) {
     const rec = sector.trees;
     const n = rec.length / 6;
     if (!n) return null;
+    // (how deep in a wood each tree stands: only for the textured trees, whose shaders read it)
+    const tier = pools ? yield* treeDepths(world, sector, n) : null;
+    if (sector.trees !== rec) return null;          // (unloaded meanwhile)
     const group = new THREE.Group();
     const nearMeshes = [], farMeshes = [], alwaysMeshes = [];
     let seed = (sector.sx * 73856093) ^ (sector.sz * 19349663) ^ 99;
@@ -561,7 +656,7 @@ export function createTrees(opts, renderer, world) {
       if (kind) kind[i] = type;
       if (bagKind) bagKind[i] = type;
     }
-    sector.treeKind = kind; sector.treeLook = look;
+    sector.treeKind = kind; sector.treeLook = look; sector.treeTier = tier;
     if (pools) pools.touch();
     for (let type = 0; type < lists.length; type++) {
       const list = lists[type];
@@ -582,8 +677,9 @@ export function createTrees(opts, renderer, world) {
         // (a textured tree carries its own colour: only a light tint on top)
         if (sp) { const t = 0.86 + (v - 0.78) * 0.7; col.setRGB(t * (1 + warm * 0.9), t * (0.97 + rnd() * 0.06), t * (0.94 - warm * 0.8)); }
         else col.setRGB(v * (1 + warm), v * (0.95 + rnd() * 0.1), v * (0.9 - warm * 0.6));
-        im.setColorAt(k, col);
         if (look) { look[i * 4] = turn; look[i * 4 + 1] = col.r; look[i * 4 + 2] = col.g; look[i * 4 + 3] = col.b; }
+        if (sp && tier) col.r += tier[i] * 4;           // (the tier rides in the tint: realtrees.js)
+        im.setColorAt(k, col);
       });
       im.instanceMatrix.needsUpdate = true;
       im.computeBoundingSphere();
@@ -622,9 +718,11 @@ export function createTrees(opts, renderer, world) {
         for (const x of nearMeshes) x.visible = v;
         for (const x of farMeshes) x.visible = !v;
       },
-      dispose() { for (const x of farMeshes) x.dispose(); for (const x of alwaysMeshes) x.dispose(); sector.treeKind = sector.treeLook = null; if (pools) pools.touch(); },
+      dispose() { for (const x of farMeshes) x.dispose(); for (const x of alwaysMeshes) x.dispose(); sector.treeKind = sector.treeLook = sector.treeTier = null; if (pools) pools.touch(); },
     };
-  };
+  }
+  const build = (sector) => jobs.run(steps(sector));
+  build.steps = steps;
   build.near = pools ? pools.group : null;
   return build;
 }

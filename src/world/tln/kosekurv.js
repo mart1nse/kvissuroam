@@ -23,6 +23,7 @@ import { surfaceArea, SURFACE } from '../data.js';
 import { leafyPlants } from '../streetkit.js';
 import { KOSE_IN } from '../../race/piritaedge.js';
 import { addHopBushes } from '../../cars/bushhop.js';
+import { KOSE_TAPE_DIR } from '../../race/piritacuts.js';
 import { lapTape } from './laptape.js';
 
 const APEX = [304.7, 491.7];                                              // the corner, for when to build
@@ -36,13 +37,9 @@ const APEX_AT = [303.4, 485.7];                // the apex: the edge's point fur
 // what throws a car up: each bush (a circle a little inside its leaves) and a ring round the tree's trunk
 const HOPS = [...SHRUBS.map(([x, z, w, h]) => [x, z, w * 0.42, h]), ...TREES.map(([x, z]) => [x, z, 1.3, 3])];
 // the tape: from the tree into the woods, along the line halfway between Kose tee's way in and Lükati tee's way out
-// (lap points 350 to 364 and 394 to 410: 45 degrees from each), stakes 6.5 m apart
-const TAPE = (() => {
-  const P = LAP.pts, dir = (i, j) => { const l = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]); return [(P[j][0] - P[i][0]) / l, (P[j][1] - P[i][1]) / l]; };
-  const a = dir(350, 364), b = dir(394, 410), l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-  const [x, z] = TREES[0];
-  return [1, 7.5, 14, 20.5].map((d) => [x + u[0] * d, z + u[1] * d]);
-})();
+// (45 degrees from each), stakes 6.5 m apart. Going through the bushes costs 5 s on a lap, crossing the tape's line
+// inside the tree 20 s (src/race/piritacuts.js, KOSE_BUSHES and KOSE_TAPE: keep them with these).
+const TAPE = [1, 7.5, 14, 20.5].map((d) => [TREES[0][0] + KOSE_TAPE_DIR[0] * d, TREES[0][1] + KOSE_TAPE_DIR[1] * d]);
 const GRAVEL_W = 1, GRAVEL_RUN = 10;           // m wide at the apex, m along the edge to none either way
 const LAP_SPAN = [364, 394];                   // lap points from Kose tee round to Lükati tee, past both ends of the edge
 

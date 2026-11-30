@@ -23,8 +23,13 @@ export const JUMP_TRACK = 'ermjump';
 export const JUMP_DROP = 4;          // m: a jump comes down at least this far below where it left the roof
 export const JUMP_AIR = 0.4;         // s: and is in the air at least this long
 export const JUMP_BEFORE = 3;        // s of the run-up kept in a jump's replay
-export const JUMP_AFTER = 1.5;       // s after the landing kept in it
-export const JUMP_SAMPLES = 160;     // the most samples a jump's replay may have (10 a second)
+// s after the landing kept in it (Martin 30 Nov 2026: "the erm jump replays can go on for 20 seconds from the current
+// end. usually there is some jumping and flying right after"; it was 1.5 s). The page ends it sooner when the car has
+// stood still a while, is put somewhere else or a frame came late (src/world/ermjump.js)
+export const JUMP_AFTER = 21.5;
+// the most samples a jump's replay may have (10 a second): the run-up, the longest flight the rules take and the
+// time after (3 + 5.1 + 21.5 s), with room; about 5 KB packed (a real one of 185 samples: 2.5 KB)
+export const JUMP_SAMPLES = 320;
 export const JUMP_TOP = 20;          // players on the board (one line each, their longest)
 export const G = 9.81;
 

@@ -15,10 +15,10 @@ mkdirSync(out, { recursive: true });
 // a camera of its own: eye and look as [x, height over the car, z]
 const CAM = {
   oldtown: { eye: [-5699, 5, 2893], look: [-5704, 15, 2960] },
-  kadriorg: { eye: [-3185, 14, 2842], look: [-3105, 5, 2776] },
+  kadriorg: { eye: [-3051.9, 6, 2793.1], look: [-3116.5, 6, 2772.0] },
   teletorn: { eye: [2262, 6, -1190], look: [2307, 95, -940], fov: 72 },
   airport: { eye: [-2560, 36, 5380], look: [-2625, 4, 5215] },
-  nomme: { eye: [-9098, 4, 8565], look: [-9135, 6, 8474] },
+  nomme: { eye: [-9155, 4, 8421], look: [-9196, 5, 8311] },
   fkkart: { eye: [-12474, 11, 6399], look: [-12530, -2, 6362] },
   kopli: { eye: [-9612.4, 6, 49.7], look: [-9555.9, 0, 33.1] },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge

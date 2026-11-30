@@ -327,7 +327,8 @@ export function buildDeckBodies(world, s) {
     };
     const railOn = (i, bit) => (d.rs ? (d.rs[i] & d.rs[i + 1] & bit) !== 0 : d.rail && i >= d.rail[0] && i < d.rail[1]);
     // piers of a long span over dry land: a wall across under the deck, where no road runs below
-    for (const [px, pz] of d.pr || []) {
+    // (prOwn: its piers are drawn by whoever set it, the Nõmme footbridge's V legs; their push for a car below stays)
+    for (const [px, pz] of d.prOwn ? [] : d.pr || []) {
       if (px < s.x0 || px >= s.x0 + S || pz < s.z0 || pz >= s.z0 + S) continue;
       let k = 0, best = Infinity;
       for (let i = 0; i < P.length; i++) { const q = Math.hypot(P[i][0] - px, P[i][1] - pz); if (q < best) { best = q; k = i; } }

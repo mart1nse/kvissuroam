@@ -251,7 +251,15 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
       }
     };
     ring(TER_OUT, 48, 0.25, 1.15, true);              // the rail (from the slab, see world.solidTop)
-    ring(TER_IN - 0.6, 24, 0.6, 5.2, false);          // the storey above
+    ring(TER_IN - 0.55, 48, 0.3, 5.2, false);         // the storey above: its face at the glass (r 13.05, the glass leans 12.75..13.45)
+    // (the map's baked footprint of the tower's head stood 0.5 to 1.3 m out from the glass, unevenly round it, and
+    // held cars off the storey (Martin 30 Nov: "allow to drive more inside to the wall"): freed in a ring from inside
+    // the glass to past the footprint, the storey's wall above written in again after; down at the foot this ring is
+    // inside the podium's walls, where no car comes)
+    world.addFree(Array.from({ length: 48 }, (_, k) => {
+      const t = ((k + 0.5) / 48) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t), rm = 13.6;
+      return { x: TOWER[0] + cx * rm, z: TOWER[1] + cz * rm, yaw: yawOf(-cz, cx), hx: (Math.PI * rm) / 48 + 0.2, hz: 1.3 };
+    }));
     world.addSolids(solids);
     // (walls that stop a car only up there, from the inside: the platform's outer end, where the car comes in below,
     // and the sides of the bridge and the platform, from the rail's gap to the outer end)

@@ -7,12 +7,13 @@ import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [out, idx = '143', ...plans] = process.argv.slice(2);
 if (!plans.length) plans.push('9');
-const D = JSON.parse(fs.readFileSync(new URL('../src/world/busstops.json', import.meta.url)));
+const TLN = process.env.CITY === 'tallinn';             // (CITY=tallinn: a stop of Tallinn's, public/data/tln/busstops.json)
+const D = JSON.parse(fs.readFileSync(new URL(TLN ? '../public/data/tln/busstops.json' : '../src/world/busstops.json', import.meta.url)));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const plan of plans) {
   const p = await b.newPage({ viewport: { width: 960, height: 540 } });
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-  await p.goto('http://127.0.0.1:5173/?drive&nointro');
+  await p.goto(`http://127.0.0.1:5173/?drive&nointro${TLN ? '&tln=1&city=tallinn' : ''}`);
   await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
   await p.waitForTimeout(8000);
   const [x, z, yaw, L, gap] = D.stops[+idx];

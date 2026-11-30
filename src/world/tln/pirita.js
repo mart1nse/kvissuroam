@@ -12,7 +12,7 @@
 //    on the outer one before). Lane lines of short dashes (1.3 m, 2.7 m gaps), two lanes on the bridge and three
 //    where the road is wider, solid edge lines, granite kerbs, tall galvanised lamps on its outer edge.
 //  - Light grey, slightly cool, much patched old asphalt: dark rectangles of newer tarmac across a lane or along an
-//    edge, black crack seals along the lane joints and across, black tyre marks (Rummu tee has plenty).
+//    edge, black crack seals along the lane joints and across (the tyre marks come from the laps driven: piritaline.js).
 //  - On the bend of Kloostrimetsa past the houses a low concrete gutter of slabs along the inside of the corner.
 //
 // Three parts, as the map's own things are made:
@@ -20,8 +20,8 @@
 //    photo's tree shadows do not blotch the road), no generated lines (the lap draws its own, in one phase along each
 //    stretch, with gaps where side roads join), and sand along their edges in the woods. Before the map is painted.
 //  piritaProps(): the zebra crossings measured on the photo, signs, and lamps along the lap (the Tallinn map had none).
-//  createPirita(scene, world): what is built as the car comes near, through the work queue: the patches, crack seals
-//    and tyre marks (one multiplied mesh per 200 m of the lap), guard rails, the gutter.
+//  createPirita(scene, world): what is built as the car comes near, through the work queue: the patches and crack seals
+//    (one multiplied mesh per 200 m of the lap), guard rails, the gutter.
 import * as THREE from 'three';
 import LAP from '../../race/pirita.json';
 import { jobs } from '../../jobs.js';
@@ -472,7 +472,6 @@ const material = multiplyMaterial;
 // the factors a look turns the asphalt's colour by
 const PATCH = [[0.78, 0.78, 0.8], [0.84, 0.84, 0.86], [0.72, 0.72, 0.75], [1.1, 1.09, 1.07]];   // newer, older, fresh black, pale old repair
 const SEAL = [0.66, 0.66, 0.69];
-const TYRE = [0.64, 0.64, 0.66];
 const CHUNK = 96;                            // lap points a mesh covers (about 200 m)
 
 export function createPirita(scene, world, { shadows = true, wood = null } = {}) {
@@ -562,17 +561,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
       ribbon(pts, 0.08, SEAL, 1, lv1(s));
     }
     if (jobs.late()) yield;
-    // tyre marks: pairs of black streaks 1.55 m apart, swinging a little, where people play (Rummu tee has plenty) and
-    // out of the corners
-    const sets = zoneAt(ch.i0 + CHUNK / 2).id === 'rummu' ? 4 : 1;
-    for (let k = 0; k < sets; k++) {
-      const s = s0 + R() * (s1 - s0), i = iOf(s);
-      if (inBox(i) || L.LV[i] === 1) continue;
-      const len = 10 + R() * 30, base = (R() < 0.75 ? 1 : -1) * (0.9 + R() * 0.9), amp = 0.2 + R() * 0.7, per = 10 + R() * 20, ph = R() * 6;
-      const sway = (q) => base + amp * Math.sin((q - s) * (Math.PI * 2 / per) + ph);
-      for (const d of [-0.78, 0.78]) ribbon(along(s, s + len, (q) => sway(q) + d, 1.0), 0.22, TYRE, 2, lvAt(s));
-      if (jobs.late()) yield;
-    }
+    // (no made-up tyre marks here: the ones that are there come from the laps driven, piritaline.js; Martin 30 Nov 2026)
     if (!idx.length) return;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

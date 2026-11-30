@@ -16,6 +16,11 @@
 
 const BUMP = 0.045, DROOP = 0.075;   // m, how far a wheel rises into its arch and drops out of it, at most
 const TURN = 0.14;                   // rad, the most lean a wheel is turned back by
+// (and the wheels' negative camber, their tops in towards the car, never out: a little standing, and more the further a
+// wheel is pushed up into its arch or let down out of it as the body leans; a touch at the front, more at the rear.
+// Martin 30 Nov 2026: the inside wheels stood upright under a leaning body and read as positive camber. rad standing,
+// and added at CAMBER_AT m of travel, no more past it)
+const CAMBER0_F = 0.012, CAMBER0_R = 0.02, CAMBER_F = 0.025, CAMBER_R = 0.045, CAMBER_AT = 0.06;
 
 const NAMES = ['fl', 'fr', 'rl', 'rr'];
 
@@ -30,13 +35,16 @@ export function settleWheels(wheels, dp, dr, steer) {
     if (!w) continue;
     const st = w.steer, u = st.userData, p = st.position;
     // (in the body: x to the right, z to the tail; a wheel rises into its arch by its corner's share of the lean)
-    let dy = p.x * dr - p.z * dp;
+    const push = p.x * dr - p.z * dp;
+    let dy = push;
     if (dy > BUMP) dy = BUMP; else if (dy < -DROOP) dy = -DROOP;
+    const cam = i < 2 ? CAMBER0_F + CAMBER_F * Math.min(1, Math.abs(push) / CAMBER_AT) : CAMBER0_R + CAMBER_R * Math.min(1, Math.abs(push) / CAMBER_AT);
     p.y += dy - (u.susY || 0);
     u.susY = dy;
-    // (turned back by the lean about the body's own axes first, then steered about its upright)
+    // (turned back by the lean about the body's own axes first, then steered about its upright; the camber about the
+    // body's length too: a right wheel's top turns to the left by a positive angle)
     if (st.rotation.order !== 'XZY') st.rotation.order = 'XZY';
-    st.rotation.set(dp, i < 2 ? -steer : 0, dr);
+    st.rotation.set(dp, i < 2 ? -steer : 0, dr + (p.x > 0 ? cam : -cam));
   }
 }
 

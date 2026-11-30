@@ -237,8 +237,8 @@
   loadOnline();
 
   // Different players (Martin 2026-11-29: "to stats also info on distinct players"; worker/uniq.js): each browser once
-  // in the period, by what it did, and per day (per hour on the 24 h tab), with the driver names online per day
-  // beside them, which go back to 26 Nov 2026 (the top 10's minutes, worker/stats.js addDrivers).
+  // in the period, by what it did, and per day (per hour on the 24 h tab); a column's tip also gives the driver names
+  // online, which go back to 26 Nov 2026 (worker/stats.js addDrivers). Their own chart is gone (Martin 2026-11-30).
   function playersCard(d, days) {
     var P = d.players || {}, n = P.n || {};
     var body = '<div class="pair"><div><h3>' + (d.hours ? 'In the last 24 hours' : 'In this period') + '</h3>' + (P.from ? bars([
@@ -259,13 +259,8 @@
           (only ? '<div class="seg" style="height:' + (only / mx * 100) + '%;background:' + C.violet + '"></div>' : '') +
           (dr ? '<div class="seg" style="height:' + (dr / mx * 100) + '%;background:' + C.cyan + '"></div>' : '') + '</div>';
       }).join('');
-      var mxN = Math.max(1, Math.max.apply(null, days.map(function (r) { return r.dn || 0; })));
-      var colsN = days.map(function (r) {
-        return '<div class="col" data-tip="' + esc(r.day) + '<br>' + fmt(r.dn || 0) + ' driver ' + (r.dn === 1 ? 'name' : 'names') + ' online">' + (r.dn ? '<div class="seg" style="height:' + (r.dn / mxN * 100) + '%;background:' + C.hot + '"></div>' : '') + '</div>';
-      }).join('');
       var ax = function (top) { return '<div class="axis"><span>' + esc(days[0].day) + '</span><span>' + fmt(top) + ' at most</span><span>' + esc(days[days.length - 1].day) + '</span></div>'; };
-      body += '<div><h3>' + (d.hours ? 'Hour by hour' : 'Day by day') + '</h3><div class="legend"><span><i style="background:' + C.cyan + '"></i>drove</span><span><i style="background:' + C.violet + '"></i>only the menu</span></div>' + chart(cols, mx) + ax(mx) +
-        '<h3>Driver names online</h3>' + chart(colsN, mxN) + ax(mxN) + '</div>';
+      body += '<div><h3>' + (d.hours ? 'Hour by hour' : 'Day by day') + '</h3><div class="legend"><span><i style="background:' + C.cyan + '"></i>drove</span><span><i style="background:' + C.violet + '"></i>only the menu</span></div>' + chart(cols, mx) + ax(mx) + '</div>';
     }
     body += '</div><p class="note foot">Each browser counts once in a period, an estimate, usually within 2 %, counted from 29 Nov 2026. A phone and a computer are two players, and so is a browser whose data was cleared. Driver names online go back to 26 Nov 2026.</p>';
     return card('Different players', 'How many different people played, not visits: one player on three days is one player in the week.', body, true);

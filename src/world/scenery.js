@@ -1,3 +1,4 @@
+import { pastel, softHex } from './pastel.js';
 import * as THREE from 'three';
 import { createRealTrees, TIER_NEAR } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -80,6 +81,13 @@ function* buildingGeometrySteps(sector, walls, hg) {
     for (let i = 0; i < list.length; i += 4) {
       let a = known.get(list[i]);
       if (!a) known.set(list[i], (a = []));
+      const ex = extra[i / 4 - off];
+      // (a house given its colours by hand in Tallinn: in pastel, as the places' own paint, src/world/pastel.js)
+      if (ex && pastel.city && i / 4 >= off) {
+        const rgb = list[i + 3];
+        a.push({ x: list[i + 1] * 0.1, z: list[i + 2] * 0.1, rgb: rgb - (rgb % 0x1000000) + softHex(rgb % 0x1000000), key: list[i] * 64 + a.length + 1, ...ex, ...(typeof ex.roof === 'number' ? { roof: softHex(ex.roof) } : {}) });
+        continue;
+      }
       a.push({ x: list[i + 1] * 0.1, z: list[i + 2] * 0.1, rgb: list[i + 3], key: list[i] * 64 + a.length + 1, ...extra[i / 4 - off] });
     }
   }

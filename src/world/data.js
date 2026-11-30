@@ -770,10 +770,14 @@ export async function loadWorldData(onProgress = () => {}) {
   }
 
   const bumps = [];
-  function bumpAt(x, z) {
+  // (kerbs: leave out the shapes marked noKerb, ground dug or raised in steps too tall to be a kerb, such as a
+  // tunnel's floor under a deck (src/world/tln/velodroom.js): a car on the deck over it meets no kerb there, and one
+  // down in it meets the sides as it meets a trench in the map's own ground)
+  function bumpAt(x, z, kerbs = false) {
     let h = 0;
     for (let k = 0; k < bumps.length; k++) {
       const b = bumps[k];
+      if (kerbs && b.noKerb) continue;
       if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) h += b.at(x, z);
     }
     return h;
@@ -994,7 +998,7 @@ export async function loadWorldData(onProgress = () => {}) {
       for (const s of sectors.values()) { s.roofs = null; if (s.rtris) s.rtris = s.rjob = null; }
     },
     // How much those raised shapes add at the point: the physics feels a kerb as a step by it.
-    kerbAt(x, z) { return bumps.length === 0 ? 0 : bumpAt(x, z); },
+    kerbAt(x, z) { return bumps.length === 0 ? 0 : bumpAt(x, z, true); },
     // The raised ground of those shapes that draw it as ground (a bump with top(x0, z0, size, out)
     // pushes triangles [x, y, z, ...] in that square), for the ground tiles to draw with their own look.
     bumpTops(x0, z0, size) {

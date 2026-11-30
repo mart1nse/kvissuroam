@@ -545,6 +545,31 @@ export async function loadWorldData(onProgress = () => {}) {
   // does free box b reach into sector s (with the FREE_R round it)?
   const touches = (s, b) => { const [ex, ez] = boxReach(b); return !(b.x + ex + FREE_R < s.x0 || b.x - ex - FREE_R > s.x1 || b.z + ez + FREE_R < s.z0 || b.z - ez - FREE_R > s.z1); };
   function carve(s, list) { const it = carveSteps(s, list); while (!it.next().done); }
+  // free ground of the map's baked obstacles in these boxes (world.addFree), a generator for the work queue
+  function* addFreeSteps(list) {
+    if (!list.length) return;
+    frees.push(...list);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const f of list) {
+      const [ex, ez] = boxReach(f);
+      x0 = Math.min(x0, f.x - ex); x1 = Math.max(x1, f.x + ex); z0 = Math.min(z0, f.z - ez); z1 = Math.max(z1, f.z + ez);
+    }
+    if (mapWalls) mapWalls = mapWalls.filter((b) => (b.x >= x0 && b.x <= x1 && b.z >= z0 && b.z <= z1 && list.some((f) => inBox(f, b.x, b.z)) ? (exRemove(b), false) : true));
+    // (the field is redone up to FREE_R round each box, carveSteps: a solid whose stamp reaches into that is written in again)
+    const R = FREE_R + 2 * dres, near = [];
+    for (const b of solids) {
+      const reach = Math.hypot(b.hx, b.hz) + dspan + dmin;
+      if (b.x + reach >= x0 - R && b.x - reach <= x1 + R && b.z + reach >= z0 - R && b.z - reach <= z1 + R) near.push(b);
+    }
+    // (a square that loads meanwhile is carved by its own load: frees has the list already)
+    for (const s of [...sectors.values()]) {
+      if (s.state !== 'ready' || !list.some((f) => touches(s, f))) continue;
+      yield* carveSteps(s, list);
+      if (s.state !== 'ready') continue;
+      for (const b of near) stamp(s, b);
+      if (jobs.late()) yield;
+    }
+  }
   // (a generator: `yield` where the work queue may stop until the next frame)
   // (pool: every free box that drops obstacle cells; R: how far round each box of list the field is redone)
   function* carveSteps(s, list, pool = frees, R = FREE_R) {
@@ -867,17 +892,11 @@ export async function loadWorldData(onProgress = () => {}) {
     // Free ground of the map's baked obstacles in these boxes ({ x, z, yaw, hx, hz }), now and whenever a
     // sector loads again; the solids are written in again after. For hand-built houses whose walls stand
     // inside the map's footprint: free the strip between, and add the house's walls with addSolids.
-    addFree(list) {
-      frees.push(...list);
-      if (mapWalls) mapWalls = mapWalls.filter((b) => (list.some((f) => inBox(f, b.x, b.z)) ? (exRemove(b), false) : true));
-      // (only the squares the boxes reach: every solid written again into every square was a 185 ms stand-still on
-      // the Pirita lap as the TV tower's lift built itself 1.1 km away, 30 Nov)
-      for (const s of sectors.values()) {
-        if (s.state !== 'ready' || !list.some((b) => touches(s, b))) continue;
-        carve(s, list);
-        for (const b of solids) stamp(s, b);
-      }
-    },
+    // (only the map squares the boxes reach, and only the solids that reach the ground carved: the TV tower's ring of
+    // 48 boxes in Tallinn, built while driving, re-stamped every solid into every loaded square, 95 to 120 ms in one
+    // step, the Pirita lap's longest hitch of 30 Nov 2026. Built while driving: `yield* world.addFreeSteps(list)` in a job)
+    addFree(list) { const it = addFreeSteps(list); while (!it.next().done); },
+    addFreeSteps,
     // Take away boxes added with removable: true: the field under each is put back as it was, and
     // the solids still there that reach into it are written in again.
     removeSolids(list) {

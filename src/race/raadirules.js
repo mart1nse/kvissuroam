@@ -294,20 +294,28 @@ function nearestIn(x, z, lo, hi) {
   return best;
 }
 
+// ---- the split times (Martin 30 Nov 2026: "add these three timing slips for majoraadi", three light blue lines
+// drawn across the stage on the map: on the first gravel after the Narva mnt leg, on the way to the ponds, and on the
+// lower loop south-east of them, on its second pass there). The line across the stage at each of these points; a
+// split's time is the stage clock as the car crosses it, penalty seconds counted so far included.
+const SPLITS = [117, 309, 705];
+const SPLIT_KEY = SPLITS.join(',');
+const SPLIT_LATE = 15;                       // points past a split line not crossed (off the road at it): taken there
+
 // ---- a run, as the rules see it
 
 // A run about to start: where it is along the stage (prog), the next hidden check (gate), what was counted.
 // `ease`: metres every measure of a cut is taken in the car's favour (0 on the page; the server judges a run from
 // ten places a second, whose straight lines between them cut each bend a little more than the car did).
 export function newRun(ease = 0) {
-  return { prog: START, off: 0, back: 0, gate: 0, later: null, laterM: 0, missed: false, offNow: false, pen: 0, resets: 0, marks: [],
+  return { prog: START, off: 0, back: 0, gate: 0, sp: 0, later: null, laterM: 0, missed: false, offNow: false, pen: 0, resets: 0, marks: [],
     apexPen: new Map(), widePen: new Map(), bendPen: new Map(), prev: null, ease };
 }
 
 // One step of a run: the car is at (x, z), st.prev is where it was (the caller sets it after the step, as the page
 // does once everything else has seen both places). Counts the penalties into st (on.pen(seconds) for each new one).
-// Returns null, { cancel: why } when the run is over, or { fin: f } when the car crossed the finish line at the
-// share f of the way from st.prev to here.
+// Returns null, { cancel: why } when the run is over, { fin: f } when the car crossed the finish line at the
+// share f of the way from st.prev to here, or { split: f, n } when it crossed split line n (st.sp splits taken).
 export function judgeStep(st, x, z, on = {}) {
   let over = '', done = null;
   const cancel = (why) => { over ||= why; };
@@ -432,6 +440,17 @@ export function judgeStep(st, x, z, on = {}) {
     const pen = sd ? BEND_PEN.find(([m]) => deep - ease > m)?.[1] || 0 : 0, had = st.bendPen.get(BEND_OF[i]) || 0;
     if (pen > had && !over) { st.bendPen.set(BEND_OF[i], pen); st.pen += pen - had; on.pen?.(pen); }
   }
+  // the next split line: crossed going the stage's way near it (its line runs on across the park, but the run's
+  // place along the stage is what says the car is there: the lower loop's split is on the second pass)
+  let split = null;
+  const sk = SPLITS[st.sp || 0];
+  if (!over && st.prev && sk != null && st.prog >= sk - 6) {
+    const [px, pz] = P[sk], [tx, tz] = TAN[sk];
+    const a = (st.prev.x - px) * tx + (st.prev.z - pz) * tz, b = (x - px) * tx + (z - pz) * tz;
+    if (a < 0 && b >= 0) split = a / (a - b);
+    else if (st.prog > sk + SPLIT_LATE) split = 1;
+    if (split != null) st.sp = (st.sp || 0) + 1;
+  }
   // the flying finish
   // (also with the last check still open: the car's place on the stage waits there, and the finish is what
   // judges it)
@@ -445,14 +464,14 @@ export function judgeStep(st, x, z, on = {}) {
     else if (a < 0 && b >= 0 && st.gate < CHECKS.length) cancel('MISSED A CORNER · STAGE CANCELLED');
     else if (a < 0 && b >= 0) done = a / (a - b);
   }
-  return over ? { cancel: over } : done != null ? { fin: done } : null;
+  return over ? { cancel: over } : done != null ? { fin: done } : split != null ? { split, n: st.sp - 1 } : null;
 }
 
 // Where the run stands now, kept a few times a second and at every check crossed (t: the car's clock): R takes the
 // run back to where it stood on the spot the car is put on.
 export function markRun(st, t) {
   const m = st.marks.at(-1);
-  if (!m || m.gate !== st.gate || t - m.t >= 0.25) st.marks.push({ t, prog: st.prog, gate: st.gate });
+  if (!m || m.gate !== st.gate || m.sp !== st.sp || t - m.t >= 0.25) st.marks.push({ t, prog: st.prog, gate: st.gate, sp: st.sp || 0 });
 }
 // R in a run: the car is back on a spot it was on at the car's clock t. RESET_PEN seconds, and the run is where it
 // was then: its place along the stage and the checks crossed (a bale passed after that spot is to be passed again).
@@ -463,8 +482,15 @@ export function resetRun(st, t) {
   for (let k = st.marks.length - 1; k >= 0 && !m; k--) if (st.marks[k].t <= t) { m = st.marks[k]; st.marks.length = k + 1; }
   // (a spot from before the green light: the line itself)
   st.prog = Math.min(st.prog, m ? m.prog : START); st.gate = Math.min(st.gate, m ? m.gate : 0);
+  backToSplit(st, m ? m.sp || 0 : 0);
   st.prev = null; st.later = null; st.laterM = 0; st.missed = false;
   st.pen += RESET_PEN; st.resets++;
 }
 
-export { STAGE, OFF_LIMIT, BACK_LIMIT, RESET_PEN, BACK_WARN, FIN_WIDE, FIN_FLAG, FIN_TAPE, SHORT_M, APEX_PEN, WIDE_PEN, GATE_IN, GATE_OUT, GATE_NEXT, GATE_FROM, GATE_HOLD, P, HW, N, START, FIN, TAN, S, side, ADD_APEX, BALE_IN, BALE_ON, BALE_UP, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND_R, ROUND_W, NO_ROUND, ROUND, TAPE_OUT, NO_WIDE, NO_APEX, WIDE_AT, ENTRY, CUT_IN, BEND_PEN, BENDS, BEND, BEND_OF, yawAt, WRAP, FREE, ROOM, JOIN, roomAt, afterOf, SPUR, SPUR_LEN, SPUR_DIR, TWIN, ENTRY_ALL, CHECKS, LINK, LINK_AT, LINES, ARCS, penText, resetText, nearestIn };
+// a run put back where it had taken sp splits (R): a split line passed after that spot is crossed again, timed again
+export function backToSplit(st, sp) {
+  st.sp = Math.min(st.sp || 0, sp);
+  if (Array.isArray(st.splits) && st.splits.length > st.sp) st.splits.length = st.sp;
+}
+
+export { SPLITS, SPLIT_KEY, STAGE, OFF_LIMIT, BACK_LIMIT, RESET_PEN, BACK_WARN, FIN_WIDE, FIN_FLAG, FIN_TAPE, SHORT_M, APEX_PEN, WIDE_PEN, GATE_IN, GATE_OUT, GATE_NEXT, GATE_FROM, GATE_HOLD, P, HW, N, START, FIN, TAN, S, side, ADD_APEX, BALE_IN, BALE_ON, BALE_UP, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND_R, ROUND_W, NO_ROUND, ROUND, TAPE_OUT, NO_WIDE, NO_APEX, WIDE_AT, ENTRY, CUT_IN, BEND_PEN, BENDS, BEND, BEND_OF, yawAt, WRAP, FREE, ROOM, JOIN, roomAt, afterOf, SPUR, SPUR_LEN, SPUR_DIR, TWIN, ENTRY_ALL, CHECKS, LINK, LINK_AT, LINES, ARCS, penText, resetText, nearestIn };

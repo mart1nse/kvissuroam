@@ -661,6 +661,13 @@ const tmpT = [], tmpTT = [], tmpBB = [];
 // ROOF_STEP above the car's wheels there, and what it comes down into (a wall between two roofs, the wall of the
 // house it drove off) lets it out at ROOF_OUT m/s, not all at once.
 const ROOF_HIGH = 1.2, ROOF_STEP = 0.3, ROOF_OUT = 3;
+// A car on its way up past the edge of a roof flies on over it (Martin, 30 Nov 2026, the steep bank below the house
+// on the way from ERM: "if you come from an angle up the wall and brushing the edge of the roof, the car will fly
+// freely and will not be blocked"; the house's wall stopped it dead, 18 m/s to 4, a metre or two below the eave):
+// a wall is in its way only where it stands higher than the car will have risen in BRUSH_T (at most BRUSH_MAX), its
+// raised end counted at its own height. For BRUSH_AIR s after the wheels last left the ground, where they touched the
+// roof's edge on the way up. A car below that, or at the top of its flight, meets the wall as before.
+const BRUSH_T = 0.15, BRUSH_MAX = 2, BRUSH_AIR = 0.25;
 const ROOF_RISE = 1.5;            // the steepest a roof rises under a wheel for it to stay on it (m per m)
 const DEEP = 1.5;                  // m a wheel's ground lies below the car's middle's for it to be over a drop, not on a slope
 const ROOF_POP = 0.1, ROOF_LIFT = 2.5;   // m a body is put up at once on a roof before it is let up instead, and how fast (m/s)
@@ -868,6 +875,9 @@ function substep(car, input, world, dt) {
   const m = s.mass - (car.gasOut || 0), L = s.wheelbase;
   // (BOOST holds the motors at full power too: a phone's thumb goes from GAS to BOOST)
   const up = car.thrustN > 0 ? 1 : +input.up || 0, down = +input.down || 0;
+  // (on its way up from a jump, or just put on a roof's edge on the way: see BRUSH_T)
+  if (car.airborne) car.airAt = car.time;
+  const rising = car.vyUp > 0 && car.time - (car.airAt ?? -1) < BRUSH_AIR;
   const sinY = Math.sin(car.yaw), cosY = Math.cos(car.yaw);
   const fx = sinY, fz = -cosY;      // forward
   const rx = cosY, rz = sinY;       // right
@@ -892,7 +902,10 @@ function substep(car, input, world, dt) {
   car.burnT = burn ? (car.burnT || 0) + dt : 0;
   // (from a standstill the brake pedal alone holds the car for REV_WAIT before reverse goes in, as an
   // automatic takes a moment to select R; so brake first, then throttle, is a burnout too, not a reverse)
-  car.revWait = !car.reversing && down > 0 && up === 0 && car.vx <= 0.6 ? (car.revWait || 0) + dt : 0;
+  // (held on the race grid or the stage's start, car.gridHold: the pedal only brakes, no reverse; Martin 30 Nov, a car
+  // on the grid seen going into reverse and back, its nose dipping and rising, read as creeping back and forth)
+  car.revWait = !car.reversing && !car.gridHold && down > 0 && up === 0 && car.vx <= 0.6 ? (car.revWait || 0) + dt : 0;
+  if (car.gridHold && car.reversing && !car.stick) car.reversing = false;
   // (the drag strip's gearbox, car.stick: the pedal drives whichever way the lever is, the brake only brakes)
   if (car.stick) {
     car.reversing = !!car.stickRev;
@@ -904,7 +917,7 @@ function substep(car, input, world, dt) {
       // (both pedals in a car swung round and sliding backwards faster than a burnout, as a bare donut can, is
       // braking too: it used to be throttle alone for a moment, the F40 at 33 km/h backwards, 2026-11-22)
       if (car.vx > 0.6 || burn || (up > 0 && car.vx < -0.6)) brake = down;
-      else if (up === 0) { if (!car.burnHold && (car.revWait > REV_WAIT || s.drive !== 'rwd')) car.reversing = true; else brake = down; }
+      else if (up === 0) { if (!car.burnHold && !car.gridHold && (car.revWait > REV_WAIT || s.drive !== 'rwd')) car.reversing = true; else brake = down; }
     }
   }
   if (car.reversing && !car.stick) {
@@ -1946,9 +1959,13 @@ function substep(car, input, world, dt) {
   if (high && !car.tip && Math.max(hFL, hFR, hRL, hRR) - Math.min(hFL, hFR, hRL, hRR) < L) {
     slF = (hFL + hFR - hRL - hRR) / 2 / L; slR = (hFR + hRR - hFL - hRL) / 2 / s.track;      // the roof's rise forward and to the right
   }
+  // (a car on its way up brushes past a roof's edge: the wall counts as lower by how far the car rises in the next
+  // BRUSH_T, and the end it has raised, the nose of a car that took off up a bank, by how far it is raised)
+  const brush = high && rising && !car.tip ? Math.min(BRUSH_MAX, car.vyUp * BRUSH_T) : 0;
+  const nose = brush ? Math.sin(car.pitch) : 0, lean = brush ? Math.sin(car.roll) : 0;
   const clearAt = (lx, ly) => {
     const x = car.x + fx * lx + rx * ly, z = car.z + fz * lx + rz * ly;
-    return world.sdfAt(x, z) >= 0.12 || world.wallTop(x, z, yRef + 0.4) <= yRef + lx * slF + ly * slR + ROOF_STEP;
+    return world.sdfAt(x, z) >= 0.12 || world.wallTop(x, z, yRef + 0.4) <= yRef + lx * slF + ly * slR + ROOF_STEP + brush + Math.max(0, lx * nose - ly * lean);
   };
   // how far in from a point of the outline, along the car (dx) or across it (dy), the car is clear of the wall;
   // looked for as far as the car reaches that way (a car that came down with its nose over a step between two
@@ -2069,10 +2086,14 @@ function substep(car, input, world, dt) {
   if (car.stone) stoneKick(car, dt);
   // (thrusters push through the body's middle and do not lift its nose; s.squat: how much of the usual squat
   // and dive a car's springs let through)
-  const axBody = (car.ax - (car.thrustN || 0) / (car.spec.mass - (car.gasOut || 0))) * (car.spec.squat ?? 1);
+  // (a car held on the grid, car.gridHold, goes nowhere however its wheels spin: main.js puts it back on its spot
+  // after each step, so the pull of its tyres, car.ax and car.ay, is not a squat or a lean of its body. It sat 2.6
+  // degrees nose up on the gas and 1.3 down once the brake put it in reverse: seen by the others as creeping to and fro)
+  const pull = car.gridHold ? 0 : 1;
+  const axBody = pull * (car.ax - (car.thrustN || 0) / (car.spec.mass - (car.gasOut || 0))) * (car.spec.squat ?? 1);
   const tPitch = car.groundPitch + axBody * 0.0075 + bump * 0.012 * Math.sin(car.time * 31 + car.x) + (car.bite || 0) * 0.026 * shud + (car.stone ? car.stone.kP : 0);
   // (s.lean: how much of the usual body roll in a bend a car's springs let through)
-  const tRoll = car.groundRoll - car.ay * 0.011 * (s.lean ?? 1) + bump * 0.014 * Math.sin(car.time * 27 + car.z * 1.3) + (car.stone ? car.stone.kR : 0);
+  const tRoll = car.groundRoll - pull * car.ay * 0.011 * (s.lean ?? 1) + bump * 0.014 * Math.sin(car.time * 27 + car.z * 1.3) + (car.stone ? car.stone.kR : 0);
   if (car.airborne || car.landOn) {
     // nothing to turn the body in flight: it keeps the rotation it left the ground with
     // (and coming down leaning, its wheels' springs turn it, landWheels)

@@ -531,7 +531,7 @@ export const CARS = {
     bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
     name: 'Ford Focus RS WRC 03',
     short: 'Focus WRC',
-    tag: 'WRC',
+    tag: 'Focus WRC',              // the online lists (Martin, 30 Nov: "Focus WRC", not "WRC")
     year: 2003,
     blurb: 'Markko Märtin 2003 shakedown version · 4WD · 300 bhp · 550 Nm · 6-speed sequential',   // (Martin's words, 29 Nov)
     mass: 1310,                 // the WRC minimum of 1230 kg, which it ran at ("right on the weight limit", crash.net), + driver

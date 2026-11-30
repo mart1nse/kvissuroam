@@ -151,7 +151,7 @@ function paintAtlas() {
     // the shop's door and its window, the yellow sign over them
     P.r(2.55, 0, 3.55, 2.25, '#2a2f33'); P.r(2.62, 0.05, 3.48, 2.18, '#3e4a52');
     P.r(3.75, 0.45, 4.55, 2.0, '#2e3a42'); P.r(3.8, 0.5, 4.5, 1.95, '#566a76');
-    P.r(2.3, 2.42, 4.4, 2.92, '#e2b625');
+    P.r(2.3, 2.42, 4.4, 2.92, '#dcc47a');
     P.text('RATTAPOOD', 3.35, 2.67, 0.34, '#26221c', '800', 0, '"Arial Black", Arial, sans-serif');
     // the logo: a pine over a curve of road, the name in green
     const G = '#4d7d5d';
@@ -167,7 +167,7 @@ function paintAtlas() {
     P.g.font = `800 ${0.3 * P.px}px "Times New Roman", serif`; P.g.fillText('SPORDIKESKUS', -0.25 * P.px, 0.32 * P.px);
     P.g.restore();
     // the address plate
-    P.r(5.6, 3.15, 6.6, 3.42, '#f4f4f2'); P.r(6.25, 3.15, 6.6, 3.42, '#b23a2e');
+    P.r(5.6, 3.15, 6.6, 3.42, '#f4f4f2'); P.r(6.25, 3.15, 6.6, 3.42, '#c27f78');
     P.text('Rummu tee', 5.92, 3.285, 0.12, '#30343a', '600');
     // drain pipe at the left edge, a little grime under the window
     P.r(0.08, 0, 0.18, 7.75, '#cfd0cc');
@@ -176,22 +176,22 @@ function paintAtlas() {
   // ---- the SB kebab sign on the kiosk's roof: orange, a white ring and the letters
   {
     const P = painterFor(g, R.sb, PPM, k);
-    P.r(0, 0, 1.6, 1.0, '#f08a1c'); P.r(0, 0, 1.6, 0.18, '#e2701a');
-    P.disc(0.8, 0.58, 0.34, '#fff4e6'); P.disc(0.8, 0.58, 0.29, '#d8261c');
+    P.r(0, 0, 1.6, 1.0, '#e8a66a'); P.r(0, 0, 1.6, 0.18, '#d99464');
+    P.disc(0.8, 0.58, 0.34, '#fff4e6'); P.disc(0.8, 0.58, 0.29, '#c9706a');
     P.text('SB', 0.8, 0.58, 0.32, '#ffe9a8', '900', 0, '"Arial Black", Arial, sans-serif');
     P.text('KEBAB POINT', 0.8, 0.1, 0.09, '#fff', '700');
   }
   // ---- the posters on the kiosk's front: a drink in a yellow frame, a red kebab one
   {
     const P = painterFor(g, R.cup, PPM, k);
-    P.r(0, 0, 0.9, 1.4, '#e9c21e'); P.r(0.08, 0.08, 0.82, 1.32, '#3a2a18');
+    P.r(0, 0, 0.9, 1.4, '#e3cc78'); P.r(0.08, 0.08, 0.82, 1.32, '#3a2a18');
     P.g.fillStyle = '#f2efe6'; P.g.beginPath();
     P.g.moveTo(P.X(0.25), P.Y(1.08)); P.g.lineTo(P.X(0.65), P.Y(1.08)); P.g.lineTo(P.X(0.58), P.Y(0.32)); P.g.lineTo(P.X(0.32), P.Y(0.32)); P.g.fill();
     P.r(0.25, 1.02, 0.65, 1.12, '#1f1a14'); P.r(0.33, 0.55, 0.57, 0.8, '#c8a046');
   }
   {
     const P = painterFor(g, R.kebab, PPM, k);
-    P.r(0, 0, 0.7, 1.4, '#c4231c'); P.disc(0.35, 0.72, 0.27, '#e8d9b5'); P.disc(0.35, 0.72, 0.2, '#8a4a22');
+    P.r(0, 0, 0.7, 1.4, '#c27a72'); P.disc(0.35, 0.72, 0.27, '#e8d9b5'); P.disc(0.35, 0.72, 0.2, '#8a4a22');
     P.text('KEBAB', 0.35, 0.22, 0.1, '#ffe9a8', '800'); P.text('BEACH', 0.35, 1.2, 0.09, '#ffe9a8', '800');
   }
   {

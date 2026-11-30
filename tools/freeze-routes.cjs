@@ -36,6 +36,10 @@ const ROUTES = {
   // builds itself, down Sepa to the sea, along the shore to 3. liin, up it, along Liinivahe and down 4. liin
   // (src/world/tln/kopliliinid.js, 30 Nov)
   tlnkopli: [[-9305,541], [-9481,448], [-9530,422], [-9566,401], [-9586,387], [-9602,378], [-9623,377], [-9625,363], [-9614,324], [-9600,272], [-9590,254], [-9580,252], [-9573,244], [-9577,234], [-9564,214], [-9555,182], [-9547,152], [-9532,94], [-9540,85], [-9580,70], [-9615,68], [-9626,84], [-9661,210], [-9662,218], [-9738,235], [-9747,231], [-9734,189], [-9720,136], [-9709,94], [-9705,80]],
+  // Haabersti (needs q=tln=1&city=tallinn): Paldiski mnt from 2 km east as Unibet Arena, Circle K, McDonald's, the
+  // Audi tower and Rocca al Mare's east end build themselves, past them all and on to the Haabersti junction
+  // (src/world/tln/haabersti.js, 30 Nov)
+  tlnhaabersti: [[-9477,3960], [-9765,4026], [-10050,4061], [-10286,4118], [-10527,4188], [-10704,4262], [-10763,4287], [-10855,4336], [-10956,4380], [-11065,4430], [-11155,4478], [-11230,4525], [-11258,4542], [-11333,4589]],
   // The west car park of Ülemiste keskus (needs q=tln=1&city=tallinn): in along Suur-Sõjamäe from 650 m out as the place
   // builds itself, down the entry lane, across the lot to the mall's doors, round the south end and back up an aisle
   // (src/world/tln/ulemistekeskus.js, 30 Nov)

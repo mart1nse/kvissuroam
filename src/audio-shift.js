@@ -69,9 +69,10 @@ export function heardFirst() {
 // whenever the foot goes down hard in 1st or a low gear bites under power, they shudder 11 times a second (the worklet's
 // hook). It comes now and then, not every time. Only the sound: how the car drives is not touched.
 const HOOK_HZ = 2.3, HOOK_DIE = 0.45;   // the launch swing: how fast, and how soon it dies (s)
-const HOOK_UP = [0.75, 0.65, 0.55, 0.45, 0.35];   // the chance of a shudder as 2nd, 3rd, 4th, 5th, 6th bites
+const SLAM_SPIN = 0.4;
+const HOOK_UP = [0.62, 0.52, 0.42, 0.33, 0.25];   // the chance of a shudder as 2nd, 3rd, 4th, 5th, 6th bites
 function hookTrack() {
-  let at = -9, dur = 0, k = 0, sw = 0, held = false, lastThr = 0, lowAt = -9, gear = 0, seen = -9;
+  let at = -9, dur = 0, k = 0, sw = 0, held = false, lastThr = 0, lowAt = -9, gear = 0, seen = -9, slam = false;
   // (t: s; cfg: the engine sounds; upGear: the gear an upshift just bit into (0: none this frame);
   // returns { rpm: added to the revs heard, hook: the shudder's size, rpm })
   return (car, t, cfg, upGear) => {
@@ -83,18 +84,23 @@ function hookTrack() {
     if (held && !hold && thr > 0.5 && !car.reversing) start(0.9 + 0.4 * R(), 1, cfg.hookSwing || 0);
     held = hold;
     if (thr < 0.35) lowAt = t;
-    // the foot down hard in 1st (not straight after a launch's), rolling or from rest: now and then
-    if (thr > 0.85 && lastThr <= 0.85 && t - lowAt < 0.4 && car.gear === 1 && !car.reversing && !hold && v < 20 && t - at > dur && t - seen > 1.5) {
-      seen = t;
+    // the foot slammed down in 1st (not straight after a launch's) from rest, or rolling once the tyres break loose and
+    // the revs hang there struggling (within SLAM_SPIN s of the slam: car.spin over 0.5); a pull that only winds the revs up
+    // steadily (rolling at 30 on paving) has none (Martin 2026-11-30: "best on these hard slams where it wants to stay at
+    // the rev range for a bit and struggle out of it"). Now and then.
+    if (thr > 0.85 && lastThr <= 0.85 && t - lowAt < 0.4 && car.gear === 1 && !car.reversing && !hold && v < 20 && t - at > dur && t - seen > 1.5) { seen = t; slam = true; }
+    if (slam && (thr < 0.85 || car.gear !== 1 || t - seen > SLAM_SPIN)) slam = false;
+    if (slam && (v < 3 || (car.spin || 0) > 0.5)) {
+      slam = false;
       if (R() < 0.7) start(0.35 + 0.55 * R(), 0.75 + 0.25 * R(), (cfg.hookSwing || 0) * (v < 3 ? 0.6 : 0.25) * R());
     }
     lastThr = thr;
     // a gear biting under power: 2nd most often, each gear above a little less often, shorter and smaller (Martin
     // 2026-11-30: "increase the frequency ... from 1st to 2nd gear shift onwards and add also higher gears with higher
-    // ones tapering off a bit")
+    // ones tapering off a bit"; then "shorten the sound effect from 2nd onwards": about half as long as at first)
     if (upGear >= 2 && thr > 0.8 && t - at > dur) {
       const u = Math.min(upGear - 2, 4);
-      if (R() < HOOK_UP[u]) { start((0.3 - 0.035 * u) + (0.3 - 0.04 * u) * R(), 0.7 - 0.08 * u, 0); at += 0.1; }
+      if (R() < HOOK_UP[u]) { start((0.14 - 0.015 * u) + (0.14 - 0.02 * u) * R(), 0.7 - 0.08 * u, 0); at += 0.1; }
     }
     // (gone the moment the foot comes off or another gear goes in)
     if (thr < 0.4 || (car.gear !== gear && t > at) || car.reversing) dur = Math.min(dur, Math.max(0, t - at));

@@ -276,7 +276,7 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
       }
       const geo = yield* drapeSteps(world, rings, 0.07, 4, 2.0);
       if (geo) {
-        const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: lawnTex(), color: 0xc8f0a0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+        const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: lawnTex(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
         m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
       }
     }

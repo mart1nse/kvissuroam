@@ -256,7 +256,7 @@ function paintDark(P, w, side) {
 }
 
 // the blocks across Sepa: the street side (x from its left end as seen from the street), the back, an end
-const BRICK = [84, 44, 36];
+const BRICK = [138, 98, 96];                 // (a pastel take on their dark red brick, 30 Nov: see src/world/pastel.js)
 function blockFloors(P, w, band = true) {
   P.r(0, 0, w, BLK.floors[0], '#3d3e41');
   if (band) for (const y of BLK.floors.slice(1)) P.r(0, y - 0.09, w, y + 0.09, '#5a2c22');

@@ -19,7 +19,7 @@ const CAM = {
   teletorn: { eye: [2262, 6, -1190], look: [2307, 95, -940], fov: 72 },
   airport: { eye: [-2560, 36, 5380], look: [-2625, 4, 5215] },
   rocca: { eye: [-12047, 5, 3111], look: [-12057, 7, 3040] },
-  nomme: { eye: [-9098, 4, 8565], look: [-9135, 6, 8474] },
+  nomme: { eye: [-9155, 4, 8421], look: [-9196, 5, 8311] },
   fkkart: { eye: [-12474, 11, 6399], look: [-12530, -2, 6362] },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },

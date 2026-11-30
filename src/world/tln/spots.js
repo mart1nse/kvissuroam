@@ -22,7 +22,8 @@ export const SPOTS = [
   { id: 'airport', name: 'Airport', sub: 'Lennart Meri terminal', x: -2650, z: 5395, to: [-2612, 5230] },
   { id: 'kopli', name: 'Kopli', sub: 'Kopli tänav', x: -9868, z: 527, to: [-10645, 57] },
   { id: 'rocca', name: 'Rocca al Mare', sub: 'Open air museum', x: -12048, z: 3100, to: [-12056, 3045] },
-  { id: 'nomme', name: 'Nõmme', sub: 'Turu plats', x: -9101, z: 8558, to: [-9135, 8474] },
+  // (Martin 30 Nov: on Turu plats by the market hall, facing up the road past it to the red footbridge)
+  { id: 'nomme', name: 'Nõmme', sub: 'Turu plats', x: -9157.8, z: 8413.2, to: [-9203.3, 8292.2] },
   // (Martin 30 Nov: "maybe add FK Kart center also to the tallinn POI's": on the kart track, 12 m before its start line)
   { id: 'fkkart', name: 'FK Keskus', sub: 'Kart track', x: -12498.7, z: 6370.1, to: [-12490.9, 6386.3] },
 ].map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));

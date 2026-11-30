@@ -1180,7 +1180,10 @@ async function boot() {
     // (from the big map's list, a second click on a name: the map closes first, then the camera goes to them)
     onWatch: isTouch ? null : (id) => { if (bigmap?.isOpen) closeMap(); if (id) watch?.start(id); else watch?.stop(); }, watching: () => watch?.id || null,
     // (desktop: those on a timed Majoraadi run, listed under the MAJORAADI pill, while watching a car too)
-    staged: () => (stage ? (mp.hotNear(2660, 470, 600, stageIds), stageIds) : null) });
+    staged: () => (stage ? (mp.hotNear(2660, 470, 600, stageIds), stageIds) : null),
+    // (?tln=1: the other city's players, from the answer its room gives the city button's count; its line takes you there)
+    others: () => (TLN_FLAG ? board?.others() : null),
+    onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); } });
   if (!isTouch) watch = createSpectate({
     mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
     busy: () => mode !== 'drive' || !!overlayOpen(),

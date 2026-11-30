@@ -75,6 +75,22 @@ const res = await p.evaluate(async () => {
     for (let k = 0; k < 240; k++) { step({ up: 1 }); lo2 = Math.min(lo2, car.y - I.top); rmax = Math.max(rmax, r()); }
     check(rmax < 21.4 && lo2 > -0.3, `the rail holds ${((a - Math.atan2(U[1], U[0])) * 180 / Math.PI).toFixed(0)} deg round from the bridge`, `r ${rmax.toFixed(2)}`);
   }
+  // 6b: the storey's wall stands at its glass (Martin 30 Nov: "allow to drive more inside to the wall"): straight at
+  // it from the rail, and along it steering in; the car comes up to the glass and never through it
+  for (const d of [0.9, 2.2, -2.0]) {
+    const a = Math.atan2(U[1], U[0]) + d;
+    g.place({ x: T[0] + Math.cos(a) * 19, z: T[1] + Math.sin(a) * 19, y: I.top, yaw: Math.atan2(-Math.cos(a), Math.sin(a)) });
+    let rmin = Infinity;
+    for (let k = 0; k < 240; k++) { step({ up: 1 }); rmin = Math.min(rmin, r()); }
+    check(rmin > 13.05 + 1.0 && rmin < 13.05 + 2.6, `nose up to the glass ${(d * 180 / Math.PI).toFixed(0)} deg round`, `centre r ${rmin.toFixed(2)}`);
+  }
+  {
+    const a = Math.atan2(U[1], U[0]) + Math.PI;
+    g.place({ x: T[0] + Math.cos(a) * 15, z: T[1] + Math.sin(a) * 15, y: I.top, yaw: Math.atan2(Math.cos(a), -Math.sin(a)) + Math.PI / 2 });
+    let rmin = Infinity;
+    for (let k = 0; k < 300; k++) { step({ ...cruise(30), left: 1 }); step({ ...cruise(30), right: 1 }); rmin = Math.min(rmin, r()); }
+    check(rmin > 13.05 + 0.6 && rmin < 13.05 + 1.5 && Math.abs(car.y - I.top) < 0.3, 'side along the glass', `centre r ${rmin.toFixed(2)}`);
+  }
   // 7: back down: from the terrace out over the bridge onto the platform, brake held all the way
   g.place({ x: T[0] + U[0] * 17, z: T[1] + U[1] * 17, y: I.top, yaw: OUT }); hold(30, {});
   t = board(18);

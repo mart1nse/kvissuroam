@@ -561,8 +561,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       const mm = r.on && me();
       if (active(mm) && (sentRf || sentRd)?.id === r.id) mp.raceSend(sentRf || sentRd);
       // someone started a vote: tell the others
-      const v = r.vote, n = v?.ids?.length || 0;
-      if (v && v.kind !== 'none' && n > prevN && !v.ids.includes(mp.id) && phaseOf() !== 'count' && !mp.stealth && !busy()) {
+      // (a restart is the racers' own business: only those still in it can vote, so only they hear of it, Martin 2026-11-30)
+      const v = r.vote, n = v?.ids?.length || 0, mineIn = me(), canVote = v?.kind !== 'restart' || (mineIn && !mineIn.out);
+      if (v && v.kind !== 'none' && canVote && n > prevN && !v.ids.includes(mp.id) && phaseOf() !== 'count' && !mp.stealth && !busy()) {
         const who = mp.nameOf(v.ids[v.ids.length - 1]);
         if (who && prevN === 0) { toast(`${who.toUpperCase()} WANTS TO ${v.kind === 'restart' ? 'RESTART' : 'RACE'} · ${isTouch ? 'TAP' : 'PRESS 1'}`, 4000); chime?.('join'); }
       }

@@ -273,5 +273,67 @@ const hold = (car, kmh) => ({ up: Math.max(0, Math.min(1, (kmh / 3.6 + 0.3 - car
   check(b.bytes / b.n < 100e3, 'the roof grids of the whole centre', `${b.n} map squares, ${(b.bytes / 1024).toFixed(0)} KB together, ${(b.bytes / b.n / 1024).toFixed(0)} KB each`);
 }
 
+// ---- 9. up the steep bank to the house past ERM (Martin, 30 Nov 2026: "if you come from an angle up the wall and
+// brushing the edge of the roof, the car will fly freely and will not be blocked by the roof edge"): a 14 m bank,
+// the house's wall at its top, its eave 5 m over it. A car on its way up past the eave flies on; one that meets the
+// wall well below it, or comes up slowly, is stopped by it as before.
+{
+  await world.loadAround(2016, 1380, 300);
+  const W = [2014, 1383.5], NX = 0.5, NZ = -0.87, TX = 0.87, TZ = 0.5;          // a point of the wall, out from the house, along it
+  const near = [], tmp = [], tmpN = [0, 0];
+  let runs = 0, caught = 0, flewOver = 0, inside = 0, firstCaught = '';
+  for (const key of ['enyaq', 'w201', 'f40', 'bus']) for (const along of [-10, 0, 10]) for (const ang of [15, 30]) for (const kmh of [90, 110]) {
+    const a = ang / DEG, dx = -NX * Math.cos(a) + TX * Math.sin(a), dz = -NZ * Math.cos(a) + TZ * Math.sin(a);
+    const x0 = W[0] + NX * 30 + TX * along, z0 = W[1] + NZ * 30 + TZ * along;
+    const car = createCar(CARS[key], { x: x0, z: z0, yaw: Math.atan2(dx, -dz), y: world.heightAt(x0, z0) });
+    car.vx = kmh / 3.6;
+    let wasOver = false, wasCaught = false;
+    runs++;
+    for (let t = 0; t < 5; t += dt) {
+      const v0 = Math.hypot(car.vx, car.vy), rising = car.vyUp > 2 && car.onHigh;
+      stepCar(car, { up: 1 }, world, dt);
+      if (!finite(car)) break;
+      if (world.sdfAt(car.x, car.z) < -2 && over(car) > 3) wasOver = true;
+      // (stopped on its way up, with the eave within 2 m over its wheels at a point of its outline and no trunk in reach)
+      const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
+      const trunkAt = () => {
+        world.trunksNear(car.x, car.z, car.halfLen + 2, near, tmp);
+        for (let i = 0; i < near.length; i += 3) {
+          const ex = near[i] - car.x, ez = near[i + 1] - car.z, lx = ex * fx + ez * fz, ly = -ex * fz + ez * fx;
+          if (Math.abs(lx) < car.halfLen + near[i + 2] + 0.6 && Math.abs(ly) < car.halfWid + near[i + 2] + 0.6) return true;
+        }
+        return false;
+      };
+      if (rising && v0 > 8 && Math.hypot(car.vx, car.vy) < v0 * 0.6 && !trunkAt()) {
+        for (const [lx, ly] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0]]) {
+          const px = car.x + fx * lx * car.halfLen - fz * ly * car.halfWid, pz = car.z + fz * lx * car.halfLen + fx * ly * car.halfWid;
+          world.sdfGrad(px, pz, tmpN);
+          const d = world.sdfAt(px, pz), above = world.wallTop(px - tmpN[0] * (d + 0.3), pz - tmpN[1] * (d + 0.3), car.hy + 0.4) - car.hy;
+          if (world.sdfAt(px, pz) < 0.6 && above < 2) { if (!wasCaught && !firstCaught) firstCaught = `${key} ${along} m along, ${ang} deg, ${kmh} km/h: the eave ${above.toFixed(1)} m over it at ${t.toFixed(2)} s`; wasCaught = true; }
+        }
+      }
+    }
+    if (wasCaught) caught++;
+    if (wasOver) flewOver++;
+    if (world.sdfAt(car.x, car.z) < -0.5 && world.roofTop(car.x, car.z) > car.y + 1.5) inside++;
+  }
+  check(caught === 0, `${runs} cars up the bank at the house past ERM at an angle: none caught by the roof's edge on its way up`, `${caught} caught${firstCaught ? '; first: ' + firstCaught : ''}`);
+  check(flewOver >= runs * 0.15, '...and some of them fly on over the house (most of the rest meet the trunks on the bank top, which stay trunks)', `${flewOver} of ${runs}`);
+  check(inside === 0, '...and none ends inside it', `${inside}`);
+  // the wall is still a wall: driven at it from the top of the bank, and met 4 m below the eave on the way up
+  {
+    const car = createCar(spec, { x: W[0] + NX * 3.5, z: W[1] + NZ * 3.5, yaw: Math.atan2(-NX, NZ), y: world.heightAt(W[0] + NX * 3.5, W[1] + NZ * 3.5) });
+    car.vx = 30 / 3.6;
+    for (let t = 0; t < 2; t += dt) stepCar(car, hold(car, 30), world, dt);
+    check(world.sdfAt(car.x, car.z) > 0, 'a car driven at the house from the top of the bank is stopped by its wall', `${world.sdfAt(car.x, car.z).toFixed(1)} m out of it`);
+    const h = world.heightAt(W[0] + NX * 4, W[1] + NZ * 4);
+    const c2 = createCar(spec, { x: W[0] + NX * 4, z: W[1] + NZ * 4, yaw: Math.atan2(-NX, NZ), y: h + 1 });
+    c2.vx = 15; c2.vyUp = 4; c2.airborne = true;
+    let hit = 0;
+    for (let t = 0; t < 0.6; t += dt) { stepCar(c2, {}, world, dt); hit = Math.max(hit, c2.hit || 0); }
+    check(hit > 5 && world.sdfAt(c2.x, c2.z) > -0.5, '...and so is one flying at it 4 m below the eave', `hit ${hit.toFixed(1)} m/s, ${world.sdfAt(c2.x, c2.z).toFixed(1)} m out of it`);
+  }
+}
+
 console.log(`${checks - fails} of ${checks} checks passed`);
 process.exit(fails ? 1 : 0);

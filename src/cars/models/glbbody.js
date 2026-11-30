@@ -134,6 +134,9 @@ export function useGlbBody(car, file, opts = {}) {
   const onLoad = typeof opts.onLoad === 'string' ? glbHooks[opts.onLoad] : opts.onLoad;
   // (setLights is applyLights in kit.js: it lights car.lit.glb and car.lit.glbLamps, set below, with these intensities)
   car.glbGlow = { tail, brake };
+  // the stand-in's own parts, hidden once the scan is on (not what the game puts on the car meanwhile: the thumbs up
+  // board in the back window, src/kudos.js, was hidden with them when the scan came after it, Martin 30 Nov)
+  const standIn = [...car.group.children];
   // resolves once the scanned body is on (or failed to load): instanceCarModel copies the car again then
   // (Martin 2026-11-25, stutters with 90 online: putting the scan on, its extras and the four arch liners were one
   // piece of 25 to 105 ms on the page whenever the first car of a scanned kind arrived, another player's too. Now
@@ -142,7 +145,7 @@ export function useGlbBody(car, file, opts = {}) {
   const put = function* (meshes) {
     if (wheelOut) for (const [k, w] of Object.entries(car.wheels)) w.steer.position.x += Math.sign(w.steer.position.x) * (k[0] === 'f' ? wheelOut.front : wheelOut.rear);
     const keep = new Set(Object.values(car.wheels).map((w) => w.steer));
-    for (const o of car.group.children) if (!keep.has(o)) o.visible = false;
+    for (const o of standIn) if (!keep.has(o)) o.visible = false;
     car.glbLoaded = true;
     for (const src of meshes) {
       const lit = !!src.material.emissiveMap;

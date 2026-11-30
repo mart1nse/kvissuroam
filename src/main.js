@@ -9,7 +9,7 @@ import { createHitches, outside } from './hitches.js';
 import { createHighPace } from './highpace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
-import { createBuildings, createTrees, updateTrees, setTreeDistance, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
+import { createBuildings, createTrees, updateTrees, setTreeDistance, setTreeSpeed, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
@@ -129,6 +129,7 @@ import { createRaadiStart, raadiStartProps, raadiStartClear, raadiStartVectors }
 import { createIsaJaPoeg } from './world/isapoeg.js';
 import { createRiia2, riia2Walls } from './world/riia2.js';
 import { skipHidden, onePass, haze } from './still.js';
+import { createSpeedCut, TREE_CUT, SMALL_CUT, COARSE_CUT } from './speedcut.js';
 import { createRiia3, riia3Walls, riia3Clear } from './world/riia3.js';
 import { createRiia4, riia4Walls } from './world/riia4.js';
 import { createRiia5, riia5Walls } from './world/riia5.js';
@@ -3027,6 +3028,8 @@ let quietAt = 0, frameTs = 0;
 // building and drawing parts (ms), new shader programs and new pictures on the graphics card, script memory
 // (kpc: the browser builds shader programs on its own thread and says when they are done, see src/warm.js)
 // (net: the other players' part; car: a step of another player's car went to the graphics card, see toCard)
+const speedCut = createSpeedCut({ on: params.get('speedcut') !== '0' });
+let speedCutAt = 0;
 const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, heap: 0, kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
@@ -3449,6 +3452,8 @@ function frame(ts) {
   water.update(elapsed);
   edge.mat.uniforms.uCam.value.copy(camera.position);
   edge.mat.uniforms.uTime.value = elapsed;
+  // less detail at speed: the leafy trees nearer, small far things left out (src/speedcut.js)
+  { const c = speedCut.feed(camera.position, rawDt); if (c !== speedCutAt) { speedCutAt = c; setTreeSpeed(1 - TREE_CUT * c); haze.small = SMALL_CUT * c; terrain?.setCoarseFast(c >= COARSE_CUT); } }
   updateTrees(elapsed, camera.position);
   kuuni?.frame(dt, camera);                       // the Anderson's hologram turns to the camera
   tileTimer -= dt;
@@ -3608,7 +3613,7 @@ window.__game = !devHook ? { hitches } : {
   hitches,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, nommeTurg: () => nommeTurg, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam, haze };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

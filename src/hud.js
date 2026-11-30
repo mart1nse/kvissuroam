@@ -222,7 +222,8 @@ export function createHud(world) {
     },
     setCar(s) { spec = s; elName.textContent = s.name.toUpperCase(); buildDial(s.engine); },
     // (small: a quick note in smaller letters, such as FLIP pressed where it does nothing, Martin 27 Nov)
-    toast(text, ms = 3200, { small = false } = {}) {
+    // (jump: in cyan, not the warnings' yellow, Martin 30 Nov: the ERM roof's jump distance)
+    toast(text, ms = 3200, { small = false, jump = false } = {}) {
       // (clear below the Raadi stage's time panel at the top middle: it grows a line for its messages, and the
       // penalty note sat over it; Martin 23 Nov: "leaving off the track a touch lower")
       // (a small note goes below the timed lap's panel too, clear of its checkpoint line)
@@ -232,6 +233,7 @@ export function createHud(world) {
       elToast.style.top = below > innerHeight * 0.16 ? `${Math.round(below)}px` : '';
       elToast.textContent = text;
       elToast.classList.toggle('small', small);
+      elToast.classList.toggle('jump', jump);
       elToast.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => elToast.classList.remove('show'), ms);

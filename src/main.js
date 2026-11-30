@@ -1006,7 +1006,7 @@ async function boot() {
   lennujaam = hand(createLennujaam)(scene, world, { shadows: !isTouch });
   erm = hand(createErm)(scene, world, { shadows: !isTouch });
   // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
-  ermJump = TARTU ? createErmJump((x, z) => erm.roofAt(x, z), (j) => hud.toast(jumpText(j), 4000)) : null;
+  ermJump = TARTU ? createErmJump((x, z) => erm.roofAt(x, z), (j) => hud.toast(jumpText(j), 4000, { jump: true })) : null;
   kaupmehe = hand(createKaupmehe)(scene, world, { shadows: !isTouch });
   raadiManor = hand(createRaadiManor)(scene, world, { shadows: !isTouch });
   vaksali = hand(createVaksali)(scene, world, { shadows: !isTouch });

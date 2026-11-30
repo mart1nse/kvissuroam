@@ -6,6 +6,7 @@
 //   painterFor / glass / panels / roller / corrugated: drawing a wall on a canvas in metres
 //   wallQuads: painted wall pieces standing a few centimetres off the map's own walls, one mesh a picture
 //   tyrePile: a low pile of tyres, drawn once per place (instanced), tinted per pile
+//   flatPaint: coloured shapes painted on the ground (a blue bay), one mesh
 //   inRing: is a point inside an outline
 import * as THREE from 'three';
 import { setHouseColours } from '../streetkit.js';
@@ -159,4 +160,31 @@ export function instanced(geo, mat, list, per = 160) {
     out.push(im);
   }
   return out;
+}
+
+// ---------------------------------------------------------------- paint on the ground
+// Flat coloured shapes lying on the ground (a blue bay, a green one, an island's top), one mesh for a place.
+// quad(a, b, c, d, hex, n): corners in order round it, a..b and d..c its long sides, laid in n pieces so that it
+// follows the slope; h(x, z) is the ground's height.
+export function flatPaint(h, lift = 0.045) {
+  const pos = [], col = [], idx = [], C = new THREE.Color();
+  const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  function quad(a, b, c, d, hex, n = 1) {
+    C.setHex(hex);
+    for (let i = 0; i < n; i++) {
+      const o = pos.length / 3;
+      for (const q of [mix(a, b, i / n), mix(d, c, i / n), mix(a, b, (i + 1) / n), mix(d, c, (i + 1) / n)]) { pos.push(q[0], h(q[0], q[1]) + lift, q[1]); col.push(C.r, C.g, C.b); }
+      idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+    }
+  }
+  function mesh() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    m.receiveShadow = true; m.matrixAutoUpdate = false;
+    return m;
+  }
+  return { quad, mesh, count: () => idx.length / 6 };
 }

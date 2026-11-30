@@ -8,6 +8,8 @@
 // (`yield 'frame'` before a step that is long by its nature: that one starts a frame of its own). A plain
 // function is a job of one step. While the queue is not live (the loading screen, the menu, a jump across
 // the map: nobody is watching the road), a job runs at once and to its end, exactly as before.
+import { pastel } from './world/pastel.js';
+
 const queue = [];
 let live = false, restUntil = 0, uploader = null, doubles = 0, sent = 0, stepAt = Infinity;   // stepAt: when the step now running began (Infinity outside the queue)
 const slow = [];                            // the last steps that took over 20 ms: [label, step, ms] (for looking into pauses)
@@ -23,7 +25,9 @@ function pause(t) {
   return waited > 5000 ? 0 : waited > 2000 ? 30 : 90;
 }
 function finish(job) {
-  try { for (;;) { const r = job.it.next(); if (r.done) break; } } catch (err) { console.error(err); }
+  const was = pastel.on;
+  pastel.on = job.pastel;
+  try { for (;;) { const r = job.it.next(); if (r.done) break; } } catch (err) { console.error(err); } finally { pastel.on = was; }
   job.done = true;
 }
 
@@ -35,7 +39,8 @@ export const jobs = {
     // times over: Katoliku nine times in a test drive as an old computer, 21 Nov 2026. `doubles` counts
     // them for the perf check.)
     if (live) for (const q of queue) if (q.fn === fn && !q.done) { doubles++; if (doubles === 1) console.warn('queued twice:', label); return q; }
-    const job = { fn, it: fn instanceof GEN ? fn() : (function* () { fn(); })(), done: false, label, n: 0, t: now(), cancel() { this.done = true; } };
+    const job = { fn, it: fn instanceof GEN ? fn() : (function* () { fn(); })(), done: false, label, n: 0, t: now(), pastel: pastel.on,   // (pastel: queued by a place whose paint goes pastel, src/world/pastel.js)
+      cancel() { this.done = true; } };
     if (live) queue.push(job); else finish(job);
     return job;
   },
@@ -57,7 +62,8 @@ export const jobs = {
       const s0 = stepAt = now();
       job.n++;
       let fresh = false;
-      try { const r = job.it.next(); if (r.done) { job.done = true; queue.shift(); } else fresh = r.value === 'frame'; } catch (err) { console.error(err); job.done = true; queue.shift(); }
+      pastel.on = job.pastel;
+      try { const r = job.it.next(); if (r.done) { job.done = true; queue.shift(); } else fresh = r.value === 'frame'; } catch (err) { console.error(err); job.done = true; queue.shift(); } finally { pastel.on = false; }
       stepAt = Infinity;
       const t = now();
       if (t - s0 > 20) { slow.push([job.label, job.n, Math.round(t - s0)]); if (slow.length > 150) slow.shift(); }

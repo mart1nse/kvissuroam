@@ -4,8 +4,8 @@
 // generated windows (the colour survey's nine points on it all get the same look). Drawn here:
 //   - on the promenade roof (10.3 m) the row of ten planters down its middle, each with its dark north wall, the bench
 //     along it and two lamp posts, and the two stair hatches near the south end;
-//   - on the pier the heliport building (its LOD2 piece, base 234 in '-7_3', is hidden): the west wing, the dark glass
-//     roof at the north, the raised helipad with its yellow ring and H, the east part with its row of arches;
+//   - the hall itself, its stairs as ground for the car and the helipad deck on the pier (whose LOD2 piece, base 234
+//     in '-7_3', is hidden): linnahalltop.js;
 //   - the south stairs up from the street onto the promenade roof are a ramp for the car over the map's steps;
 //   - the pier's tip: the two arms with their picnic tables, the broad steps down to the round platform at the water
 //     and the concrete blocks on the deck. The arms, steps and platform are ground for the car (a slab).
@@ -15,6 +15,7 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
+import { createLinnahallTop } from './linnahalltop.js';
 
 const KEY = '-7_4', BASE = 185, X0 = -5280, Z0 = 1760;
 const KEY2 = '-7_3', BASE2 = 234, Z02 = 1120;
@@ -47,18 +48,6 @@ function pierTop(x, z) {
 const TABLES = [[-5292.6, 1671.5], [-5292.6, 1676.5], [-5292.6, 1681.5], [-5292.6, 1685.5], [-5251.5, 1667], [-5251.5, 1670.5], [-5251.5, 1674], [-5251.5, 1678.5]];
 const BLOCKS = [[-5308.5, 1695.9], [-5301.5, 1694.8], [-5296.3, 1694.4], [-5287.8, 1694], [-5267.9, 1695], [-5265.4, 1696.5], [-5251.6, 1697.5], [-5243.1, 1696], [-5234.3, 1697.9],
   [-5297.3, 1702.8], [-5292.8, 1705.6], [-5261.3, 1704], [-5256.9, 1704], [-5233, 1705], [-5305.9, 1713.8], [-5303, 1722.5], [-5226.1, 1719.4]];
-// the heliport building, boxes [x0, x1, z0, z1, top, roof colour]
-const HELI = [
-  [-5294.6, -5279, 1716, 1746.9, 6.3, COL.westRoof],                       // the west wing, its dark roof
-  [-5280.25, -5255.25, 1706.25, 1719.4, 5.6, COL.heli],                    // under the glass roof
-  [-5255.25, -5239.4, 1708.5, 1722, 6.0, COL.eastRoof],
-  [-5255.25, -5240.6, 1704.75, 1708.5, 4.2, COL.pink],
-  [-5278.75, -5253.5, 1719.4, 1750, 7.2, COL.heliRoof],                    // the helipad
-  [-5254.4, -5239.4, 1722, 1751, 6.0, COL.eastRoof],
-  [-5294.6, -5276.6, 1746.9, 1755, 4.8, COL.eastRoof],
-  [-5278.75, -5253.5, 1750, 1755, 6.0, COL.eastRoof],
-];
-const PAD = { x: -5266.25, z: 1737.1, top: 7.2 };
 // the two broad flights of stairs at the south end, up from the street to the promenade roof (Martin, 29 Nov 2026: "can
 // I drive up the stairs of the linnahall and then on top of it?"), in the promenade's frame from O: s along it (to the
 // south), v across (to the east). The map has them as steps 0.6 m to the metre with two landings, from the street at
@@ -77,6 +66,10 @@ export function linnahallWalls(walls) {
   let seen = false;
   if (a) for (let i = 0; i < a.length; i += 4) if (a[i] === BASE) { a[i + 3] = (a[i + 3] & 0x1000000) | COL.wall; extra[i / 4] = { ...extra[i / 4], ...look }; seen = true; }
   if (!seen) addHouseColours(walls, KEY, X0, Z0, [{ base: BASE, x: -5255, z: 1940, wall: COL.wall, ...look }]);
+  // (the block's two low wings run 190 m out to the helipad, past the reach of the survey's points on the hall)
+  // (and their north ends past the helipad deck's edge, bare walls in the map, are drawn by linnahalltop.js with the
+  // steel stair's slot through them)
+  addHouseColours(walls, KEY, X0, Z0, [{ base: BASE, x: -5266, z: 1775, wall: COL.wall, ...look, reach: 120, cut: (x, z) => (x + 5262) * AX[0] + (z - 1890) * AX[1] < -166.5 }]);
   // the heliport's LOD2 piece: drawn here
   const b = walls && walls.sectors && walls.sectors[KEY2];
   const extra2 = b && ((walls.extra ||= {})[KEY2] ||= {});
@@ -88,6 +81,7 @@ export function linnahallWalls(walls) {
 export function createLinnahall(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
+  const top = createLinnahallTop(scene, world, { shadows });
   world.addSlab({ x0: -5321, x1: -5241, z0: 1660, z1: 1690, at: pierTop });
   // the south stairs: ramps over the steps (the street's height at their foot, read as it is asked: the map may
   // not be there yet), their footprint free of the map's wall
@@ -165,40 +159,6 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
     for (const [x, z] of BLOCKS) { const g = g0(x, z); p.box(1.2, 1.2, 1.2, COL.block, x, g + 0.5, z, 0); solids.push({ x, z, yaw: 0, hx: 0.6, hz: 0.6, tall: 1.1 }); }
     yield 'frame';
 
-    // ---- the heliport building
-    for (const [x0, x1, z0, z1, top, rc] of HELI) {
-      rect(x0, x1, z0, z1, 1.2, top, COL.heli);
-      p.box(x1 - x0 - 0.2, 0.08, z1 - z0 - 0.2, rc, (x0 + x1) / 2, top + 0.04, (z0 + z1) / 2, 0);
-    }
-    // the glass roof at the north: seven dark strips between white ribs
-    {
-      const [x0, x1, z0, z1, top] = HELI[1], n = 7, w = (x1 - x0) / n;
-      for (let i = 0; i < n; i++) p.box(w - 0.3, 0.5, z1 - z0 - 0.6, COL.glass, x0 + w * (i + 0.5), top + 0.3, (z0 + z1) / 2, 0);
-      for (let i = 0; i <= n; i++) p.box(0.3, 0.7, z1 - z0 - 0.4, COL.rib, x0 + w * i, top + 0.35, (z0 + z1) / 2, 0);
-    }
-    // the helipad: its white square, the yellow ring and the H (lying on its side, read from the sea)
-    {
-      const [x0, x1, z0, z1] = HELI[4], y = PAD.top + 0.1;
-      for (const s of [-1, 1]) {
-        p.box(x1 - x0 - 2, 0.03, 0.3, COL.paint, (x0 + x1) / 2, y, (z0 + z1) / 2 + s * ((z1 - z0) / 2 - 1.2), 0);
-        p.box(0.3, 0.03, z1 - z0 - 2.4, COL.paint, (x0 + x1) / 2 + s * ((x1 - x0) / 2 - 1), y, (z0 + z1) / 2, 0);
-      }
-      p.add(keep(new THREE.RingGeometry(4.3, 5, 40).rotateX(-Math.PI / 2)), COL.yellow, PAD.x, y, PAD.z);
-      for (const s of [-1, 1]) p.box(3.4, 0.03, 0.5, COL.yellow, PAD.x, y, PAD.z + s * 1.0, 0);
-      p.box(0.5, 0.03, 2.0, COL.yellow, PAD.x, y, PAD.z, 0);
-    }
-    // the row of arches along the east side
-    {
-      const x = -5239.4 + 0.06, g = 2.3;
-      for (let i = 0; i < 9; i++) {
-        const z = 1712.5 + i * 4.4;
-        p.box(0.12, 2.6, 2.6, COL.arch, x, g + 1.3, z, 0);
-        p.box(0.12, 0.45, 2.0, COL.arch, x, g + 2.8, z, 0);
-        p.box(0.12, 0.35, 1.1, COL.arch, x, g + 3.15, z, 0);
-      }
-    }
-    yield 'frame';
-
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     for (const g of geos) g.dispose();
@@ -209,8 +169,9 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
   let built = false;
   const MID = [-5265, 1880];
   return {
-    info: () => ({ built }),
+    info: () => ({ built, top: top.info().built }),
     update(car) {
+      top.update(car);
       if (built || !car || Math.hypot(car.x - MID[0], car.z - MID[1]) > 500) return;
       if (!world.ready(...MID) || !world.ready(-5250, 2080) || !world.ready(-5270, 1680) || !world.ready(-5265, 1735)) return;
       built = true;

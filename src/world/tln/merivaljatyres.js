@@ -3,9 +3,10 @@
 // with Pääsukese Pagar: "add a tire wall to the outside of the entrance to merivälja and make being on the outside
 // line illegal"; that evening "extend the tire barrier by 100m", to the median's end at the Jõesuu tee crossing).
 // The lap comes out of the left turn onto the inner carriageway and runs wide towards the median; the stacks stand on
-// the median's edge, 0.45 m past the road's right edge (the glowing edge), so the carriageway stays whole. Solid: a car
-// stops on them as on the Rummu and Raiduri walls. The rule for the outer carriageway (5 seconds, all the way to the
-// Rummu corner) is in src/race/piritacuts.js, shared with the server.
+// the median's edge, 0.45 m past the road's right edge (the glowing edge), so the carriageway stays whole, from 14.5 m
+// past the median's nose; before that their start swings out across the median into the outer carriageway (START,
+// Martin 30 Nov 2026). Solid: a car stops on them as on the Rummu and Raiduri walls. The rule for the outer
+// carriageway (5 seconds, all the way to the Rummu corner) is in src/race/piritacuts.js, shared with the server.
 //
 // Built as the car comes near, in one step of the work queue: one instanced mesh of the Rummu wall's stack.
 import * as THREE from 'three';
@@ -16,14 +17,30 @@ import { tyreStack } from './rummukurv.js';
 const I0 = 2203.5, I1 = 2270.5;        // lap points: the median's nose, and its other end at the Jõesuu tee crossing
 const OUT = 0.45;                      // metres past the road's right edge: the stacks' middles (a stack is 0.62 m across)
 const GAP = 0.66;                      // between stacks
+// the start (Martin 30 Nov 2026, a yellow line on a picture from above): no stacks on the median's nose any more; the
+// wall begins 9 m past it, 6.5 m out (over the median and well into the outer carriageway's first lane), comes back
+// across in a straight diagonal to 1.6 m out 2 m further on, and bends onto the median's edge 14.5 m past the nose
+const START = [[9, 6.5], [11, 1.6]], JOIN = [12, 14.5];    // [d, o] of the start and the bend; the bend's corner d and where it joins
 
 // lap: { at(s, o), SS } of pirita.js; L: its lay() (road widths)
 export function createMerivaljaTyres(scene, world, lap, L) {
   const { at, SS } = lap;
   const sAt = (i) => SS[Math.floor(i)] + (SS[Math.floor(i) + 1] - SS[Math.floor(i)]) * (i - Math.floor(i));
   const s0 = sAt(I0), s1 = sAt(I1);
-  const wall = [];
-  for (let s = s0; s <= s1 + 0.01; s += GAP) { const p = at(s, L.W[at(s)[4]] / 2 + OUT); wall.push([p[0], p[1]]); }
+  // the wall's line as [metres past the nose, metres out past OUT]: the start across the median and into the outer
+  // carriageway's first lane, a rounded bend onto the median's edge, then along it to the far end
+  const line = [], [[d0, o0], [d1, o1]] = START, [dc, dj] = JOIN;
+  line.push([d0, o0], [d1, o1]);
+  for (let t = 0.1; t < 1; t += 0.1) { const u = 1 - t; line.push([u * u * d1 + 2 * u * t * dc + t * t * dj, u * u * o1]); }
+  for (let d = dj; d <= s1 - s0 + 0.01; d += 0.5) line.push([d, 0]);
+  const pts = line.map(([d, o]) => { const s = s0 + d, p = at(s, L.W[at(s)[4]] / 2 + OUT + o); return [p[0], p[1]]; });
+  // a stack every GAP metres along that line (its start crosses the median, so not along the lap's)
+  const wall = [pts[0]];
+  for (let j = 1, need = GAP; j < pts.length; j++) {
+    const a = pts[j - 1], b = pts[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    while (need <= l) { const f = need / (l || 1); wall.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); need += GAP; }
+    need -= l;
+  }
   // what stops the car: boxes half a metre thick, their faces at the tyres' and the rest behind them in the median
   // (a wall as thin as the tyres lets a car through: rummukurv.js)
   const solids = [];

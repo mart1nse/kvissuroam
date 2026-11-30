@@ -11,8 +11,9 @@
 // bays does, out to the bollards (it used to end 9 m from the spot, and a car pulling out gently, aiming down the
 // road, had gone 9 m along the bays before it was on the road: it hit the others from there on).
 // Any other putting of the car onto the lane's road (R, the map, back after the graphics were lost) starts it as
-// well: the car appears among the others there just as one put on the start does. (The race's grid is off this road,
-// on the straight's line back past the last corner: racers pass through the others there anyway.)
+// well: the car appears among the others there just as one put on the start does. (Toomemägi's race grid is off this
+// road, on the straight's line back past the last corner; Pirita-Kose's stands on the start itself: racers pass
+// through the others anyway.)
 //
 // It costs one look-up of the nearest track point a frame, and only while the lane is on.
 //

@@ -70,12 +70,15 @@ function cars() {
   const V1 = [['merce', 'black'], ['mercglc', 'silver'], null, ['mercglc', 'white'], ['merce', 'grey'], ['mercglc', 'black'], null, ['merce', 'silver'],
     ['mercglc', 'grey'], ['merce', 'white'], null, ['mercglc', 'blue'], ['merce', 'black'], ['mercglc', 'white']];
   V1.forEach((c, i) => { if (c) out.push([...VL(23.3 + i * 2.7, -5.1), toV, ...c]); });
-  const V2 = [['mercglc', 'black'], null, ['merce', 'white'], null, null, ['mercglc', 'grey'], ['merce', 'black'], null, ['mercglc', 'silver']];
+  // ...and (Martin 30 Nov: "a few real-life looking 190E to the parking lot") old 190Es in their factory colours,
+  // astral silver, blue-black, nautical blue, signal red, among the new cars across the aisle
+  const V2 = [['mercglc', 'black'], ['w201', 'silver'], ['merce', 'white'], ['w201', 'black'], ['w201', 'blue'], ['mercglc', 'grey'], ['merce', 'black'], ['w201', 'bmwred'], ['mercglc', 'silver']];
   V2.forEach((c, i) => { if (c) out.push([...VL(24.5 + i * 2.7 + (i > 4 ? 2.6 : 0), -16.1), fromV, ...c]); });
   // the Tesla showroom: at the chargers along the glass, and across the aisle
-  const T1 = [['modely', 'black'], ['modely', 'white'], ['model3', 'black'], ['modely', 'bmwred'], ['modely', 'black'], null, ['model3', 'bmwred'], ['modely', 'grey']];
+  // (with a few Roadsters among them, Martin 30 Nov: the game's own, its scanned body on a desktop)
+  const T1 = [['modely', 'black'], ['rocket', 'bmwred'], ['model3', 'black'], ['modely', 'white'], ['modely', 'black'], ['rocket', 'white'], ['model3', 'bmwred'], ['modely', 'grey']];
   T1.forEach((c, i) => { if (c) out.push([...IL(61.6 + i * 2.65, -5.1), toI, ...c]); });
-  const T2 = [['modely', 'black'], ['model3', 'white'], null, ['modely', 'bmwred']];
+  const T2 = [['modely', 'black'], ['rocket', 'black'], ['model3', 'white'], ['rocket', 'silver'], ['modely', 'bmwred']];
   T2.forEach((c, i) => { if (c) out.push([...IL(63.5 + i * 2.65, -16.1), fromI, ...c]); });
   // the Land Rover side: a few cars at its windows
   for (const [s, id, paint] of [[22.4, 'rav4', 'white'], [27.7, 'bz4x', 'black'], [33.0, 'rav4', 'grey'], [43.6, 'passat', 'silver']]) out.push([...IL(s, -5.1), toI, id, paint]);

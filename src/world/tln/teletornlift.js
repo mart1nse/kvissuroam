@@ -67,11 +67,76 @@ function columnTex() {
   });
 }
 
+// the height lines' picture: 17 labels (10 M .. 170 M) in two columns of 128x48 cells, and a white patch for the rings
+const LBL_W = 128, LBL_H = 48, ATLAS_W = 256, ATLAS_H = 512;
+function linesTex(n) {
+  const t = canvasTex(ATLAS_W, ATLAS_H, (c, w, h) => {
+    c.fillStyle = '#fff';
+    c.fillRect(0, h - 16, 16, 16);
+    c.font = 'bold 34px system-ui, Arial, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(255,255,255,0.9)'; c.shadowBlur = 8;
+    for (let k = 1; k <= n; k++) {
+      const i = k - 1, x = (i % 2) * LBL_W, y = Math.floor(i / 2) * LBL_H;
+      c.fillText(`${k * 10} M`, x + LBL_W / 2, y + LBL_H / 2 + 1);
+    }
+  });
+  t.anisotropy = 4;
+  return t;
+}
+function heightLines(g, gL, rr, top) {
+  const n = Math.floor((top - g - 1) / 10);
+  if (n < 1) return null;
+  const pos = [], uv = [], col = [], idx = [];
+  const lo = new THREE.Color(COL.cyan), mid = new THREE.Color(COL.violet), hi = new THREE.Color(COL.pink), c = new THREE.Color();
+  const wu = 8 / ATLAS_W, wv = 1 - (ATLAS_H - 8) / ATLAS_H;      // (the white patch's middle, flipY)
+  const vert = (x, y, z, u, v) => { pos.push(x, y, z); uv.push(u, v); col.push(c.r, c.g, c.b); return pos.length / 3 - 1; };
+  const N = 40;
+  for (let k = 1; k <= n; k++) {
+    const y = g + k * 10;
+    if (y < gL + 0.5) continue;
+    const f = k / n;
+    if (f < 0.5) c.copy(lo).lerp(mid, f * 2); else c.copy(mid).lerp(hi, (f - 0.5) * 2);
+    const big = k % 5 === 0, bh = big ? 0.32 : 0.16;
+    // the ring, seen from out and in (both windings: the far side shows through the column)
+    const r0 = pos.length / 3;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      vert(x, y - bh / 2, z, wu, wv); vert(x, y + bh / 2, z, wu, wv);
+    }
+    for (let i = 0; i < N; i++) {
+      const a = r0 + i * 2, b = a + 1, d = a + 2, e = a + 3;
+      idx.push(a, d, b, b, d, e, a, b, d, b, e, d);
+    }
+    // its height on four sides, facing out, standing on the ring
+    const i = k - 1, u0 = ((i % 2) * LBL_W) / ATLAS_W, u1 = u0 + LBL_W / ATLAS_W;
+    const v1 = 1 - (Math.floor(i / 2) * LBL_H) / ATLAS_H, v0 = v1 - LBL_H / ATLAS_H;
+    const lw = big ? 3.4 : 2.6, lh = (lw * LBL_H) / LBL_W, y0 = y + bh / 2 + 0.05, y1 = y0 + lh;
+    for (let s = 0; s < 4; s++) {
+      const a = ANG + Math.PI / 4 + (s * Math.PI) / 2, ox = Math.cos(a), oz = Math.sin(a), tx = -oz, tz = ox;   // out, and to its left seen from out
+      const r = rr + 0.04, cx = ox * r, cz = oz * r, h2 = lw / 2;
+      const q0 = vert(cx + tx * h2, y0, cz + tz * h2, u0, v0), q1 = vert(cx - tx * h2, y0, cz - tz * h2, u1, v0);
+      const q2 = vert(cx - tx * h2, y1, cz - tz * h2, u1, v1), q3 = vert(cx + tx * h2, y1, cz + tz * h2, u0, v1);
+      idx.push(q0, q1, q2, q0, q2, q3);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  const mat = new THREE.MeshBasicMaterial({ map: linesTex(n), vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false });
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = 3;
+  return m;
+}
+
 export function createTeletornLift(scene, world, { shadows = true, note = () => {} } = {}) {
   const [LX, LZ] = LIFT_AT;
   let g = 0, gL = 0, base = 0, H = 0;      // the tower's foot, the ground under the lift, the platform's lowest top, its travel
   let ready = false;
-  let plat = null, others = [], column = null, colMat = null;
+  let plat = null, others = [], column = null, colMat = null, lines = null;
   // the platform as a vehicle top (tops.js), and its state: h over its lowest, v its pace
   const top = { x: LX, z: LZ, y: 0, yaw: FACE_IN, hl: HL, hw: HW, h: DECK, flat: true, paved: true, bevel: BEVEL, drop: DECK, dx: 0, dz: 0, dyaw: 0, vx: 0, vz: 0 };
   const bridge = { x: 0, z: 0, y: 0, yaw: FACE_IN, hl: 0, hw: 0, h: 0, flat: true, paved: true, dx: 0, dz: 0, dyaw: 0, vx: 0, vz: 0 };
@@ -130,6 +195,12 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
       column.updateMatrix(); column.matrixAutoUpdate = false;
       scene.add(column);
     }
+    yield;
+    // ---- height lines (Martin 30 Nov: "add imaginery neon lines every 10m showin how high you are"): a thin neon ring
+    // round the column every 10 m over the tower's foot, thicker every 50, cyan low going pink high as the column does,
+    // its height in metres on four sides. One mesh and one small picture (256x512) for all of them.
+    lines = heightLines(g, gL, Math.hypot(HL, HW) + 1.28, TOP);
+    if (lines) { lines.position.set(LX, 0, LZ); lines.updateMatrix(); lines.matrixAutoUpdate = false; scene.add(lines); }
     yield;
     // ---- the platform: a dark deck with cyan edges, a rail and pink light on either side (its own small mesh, moved)
     {
@@ -322,6 +393,7 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
         p.position.set(LX, o.y, LZ); p.visible = true;
       }
       for (; k < others.length; k++) others[k].visible = false;
+      if (lines && car) lines.visible = Math.hypot(car.x - LX, car.z - LZ) < 1500;
       const want = st === 'ride' ? 0.25 : 1;
       if (colMat && Math.abs(colMat.opacity - want) > 0.01) colMat.opacity += (want - colMat.opacity) * 0.08;
     },

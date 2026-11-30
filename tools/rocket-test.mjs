@@ -295,6 +295,12 @@ flip('FLIP in a slide flies along the slide', { kmh: 80, slide: 6 });
 const drop = flip('FLIP off a 4 m drop', { h: (s) => (s < 20 ? 0 : s < 40 ? -(s - 20) * 0.2 : -4) });
 check('...flies longer than on the level', drop && level && drop.air > level.air + 0.2, drop ? `${drop.air.toFixed(2)} s` : '');
 flip('FLIP off a 12 m drop', { h: (s) => (s < 15 ? 0 : s < 45 ? -(s - 15) * 0.4 : -12) });
+// off the TV tower's terrace in Tallinn (172.7 m, Martin 30 Nov: "the thursters end like 20-30m still to goto the ground,
+// let it try to land"): the landing burn is timed for the ground far below, not cut off by the flight's length
+for (const kmh of [20, 60]) {
+  const tower = flip(`FLIP off a 173 m tower's edge at ${kmh} km/h: the burn lands it on the ground below`, { kmh, h: (s) => (s < 3 ? 172.7 : 0) });
+  check('...after a long fall', tower && tower.air > 7 && tower.air < 12, tower ? `${tower.air.toFixed(2)} s, ${tower.len.toFixed(0)} m out` : '');
+}
 // a 1.2 m rise: lands higher, sooner
 const up = flip('FLIP onto a 1.2 m rise', { h: (s) => (s < 15 ? 0 : s < 27 ? (s - 15) * 0.1 : 1.2) });
 check('...lands sooner than on the level', up && level && up.air < level.air - 0.1, up ? `${up.air.toFixed(2)} s` : '');

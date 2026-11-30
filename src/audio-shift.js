@@ -62,6 +62,47 @@ export function heardFirst() {
   };
 }
 
+// The tyres finding grip under power (engine sounds' hook and hookSwing, rpm; Martin 2026-11-30, from a Focus RS WRC 04 at
+// Goodwood: "the car is finding traction in an interesting way which pulsates the revs a bit"). Measured there: as the
+// clutch drops at a launch the revs flare about 1400 rpm in 0.1 s, bog 2600 under that by 0.33 s, flare again by 0.55 s
+// and sag as the tyres take hold (a swing of about 2.3 a second, dying out in a second), and through it, and for a moment
+// whenever the foot goes down hard in 1st or a low gear bites under power, they shudder 11 times a second (the worklet's
+// hook). It comes now and then, not every time. Only the sound: how the car drives is not touched.
+const HOOK_HZ = 2.3, HOOK_DIE = 0.45;   // the launch swing: how fast, and how soon it dies (s)
+function hookTrack() {
+  let at = -9, dur = 0, k = 0, sw = 0, held = false, lastThr = 0, lowAt = -9, gear = 0, seen = -9;
+  // (t: s; cfg: the engine sounds; upGear: the gear an upshift just bit into (0: none this frame);
+  // returns { rpm: added to the revs heard, hook: the shudder's size, rpm })
+  return (car, t, cfg, upGear) => {
+    if (!cfg.hook) return { rpm: 0, hook: 0 };
+    const v = Math.hypot(car.vx, car.vy), thr = car.throttle || 0, R = Math.random;
+    const start = (d, kk, s) => { at = t; dur = d; k = kk; sw = s; gear = car.gear; };
+    // a launch: let go off the line (the grid, the stage's start) on the throttle, or the clutch dropped from a standstill
+    const hold = !!car.gridHold || car.free !== undefined;
+    if (held && !hold && thr > 0.5 && !car.reversing) start(0.9 + 0.4 * R(), 1, cfg.hookSwing || 0);
+    held = hold;
+    if (thr < 0.35) lowAt = t;
+    // the foot down hard in 1st (not straight after a launch's), rolling or from rest: now and then
+    if (thr > 0.85 && lastThr <= 0.85 && t - lowAt < 0.4 && car.gear === 1 && !car.reversing && !hold && v < 20 && t - at > dur && t - seen > 1.5) {
+      seen = t;
+      if (R() < 0.7) start(0.35 + 0.55 * R(), 0.75 + 0.25 * R(), (cfg.hookSwing || 0) * (v < 3 ? 0.6 : 0.25) * R());
+    }
+    lastThr = thr;
+    // a low gear biting under power (2nd sometimes, 3rd less often, a higher one now and then briefly)
+    if (upGear && thr > 0.8 && t - at > dur) {
+      const p = upGear === 2 ? 0.45 : upGear === 3 ? 0.3 : 0.12;
+      if (R() < p) { start(upGear <= 3 ? 0.25 + 0.3 * R() : 0.15 + 0.15 * R(), upGear === 2 ? 0.65 : upGear === 3 ? 0.5 : 0.35, 0); at += 0.1; }
+    }
+    // (gone the moment the foot comes off or another gear goes in)
+    if (thr < 0.4 || (car.gear !== gear && t > at) || car.reversing) dur = Math.min(dur, Math.max(0, t - at));
+    const x = t - at;
+    if (x < 0 || x > dur + 0.15) return { rpm: 0, hook: 0 };
+    const env = Math.min(1, x / 0.04) * Math.min(1, Math.max(0, (dur + 0.15 - x) / Math.max(0.15, 0.4 * dur)));
+    const swing = sw ? sw * Math.exp(-x / HOOK_DIE) * Math.sin(6.2832 * HOOK_HZ * x) * Math.min(1, (dur + 0.15 - x) / 0.3) : 0;
+    return { rpm: swing, hook: cfg.hook * k * env * (car.gear >= 3 ? 0.6 : 1) };
+  };
+}
+
 export function createShiftSound() {
   let lastGear = 0, at = -9, k = 0, run = 0, lastBite = 0, bAt = -9, bk = 0, flare = 0.16;
   let lastT = 0, lastRpm = 0, wasCut = false, hold = 0, yankId = 0, yank = 0, tight = 0, cutAt = -9;
@@ -71,7 +112,8 @@ export function createShiftSound() {
   let upGear = 0;          // the gear the last upshift kicked into (at bAt)
   let bOn = false, w = 0, th = 0, m = 0, roar = 0, open = 0, shutAt = -9, topped = false, caught = false, dAt = -9, lastOut = 0, dClunk = 0;
   let pressed = -9;   // (when the throttle was last pressed)
-  const firstHeard = heardFirst();
+  const firstHeard = heardFirst(), hooks = hookTrack();
+  let hookUp = 0;
   // car: the car (physics.js); t: the time (s); returns what to send to the synthesiser, `clunk` (strength
   // 0..1, how long after now it comes, and `up` for an upshift's) on the frame it starts, and `chirp`
   // (strength) when the tyres chirp on an upshift
@@ -113,7 +155,7 @@ export function createShiftSound() {
     const again = car.gear === upGear && t - bAt < KICK_AGAIN && !(car.manual > 0);
     if (!clunk && !again && t - bAt > 0.2 && (soon || bite > lastBite + 0.05)) {
       const first = car.gear === 2;
-      bAt = t; upGear = car.gear; bk = KICK * (first ? FIRST_KICK : 1) * Math.min(1, (soon ? car.throttle : bite) * (car.manual > 0 ? 1 : 0.85) * (0.6 + 0.4 * Math.min(1, car.rpm / e.shiftRpm)));
+      bAt = t; upGear = car.gear; hookUp = car.gear; bk = KICK * (first ? FIRST_KICK : 1) * Math.min(1, (soon ? car.throttle : bite) * (car.manual > 0 ? 1 : 0.85) * (0.6 + 0.4 * Math.min(1, car.rpm / e.shiftRpm)));
       clunk = { k: bk, after: 0, up: true };
       // how far above the new gear's speed the revs still are when it bites (as far as they would have
       // sunk by the end of the change, so the swing is as big as it is with the bite heard at the end):
@@ -185,7 +227,10 @@ export function createShiftSound() {
     // limiter's cuts wait until the sound has caught the revs, `behind`)
     const inFirst = car.gear === 1 && !car.reversing && !bOn && !changing;
     const heard = firstHeard(t, rpm, inFirst ? cfg.firstRise : 0, e.redline), behind = rpm - heard > FIRST_CAUGHT;
-    rpm = Math.min(heard, e.redline * 1.04);
+    // (the tyres finding grip: hookTrack above)
+    const hk = changing || bOn ? { rpm: 0, hook: 0 } : hooks(car, t, cfg, hookUp);
+    hookUp = 0;
+    rpm = Math.min(heard + (hk.rpm > 0 ? Math.min(hk.rpm, Math.max(0, e.redline - heard)) : hk.rpm), e.redline * 1.04);
     lastOut = rpm;
     // punch: how much of the engine to send round the compressor as well, so the blip and the bark hit
     // instead of being pressed down with the rest
@@ -200,7 +245,7 @@ export function createShiftSound() {
     // (and shifted down, not back on the throttle since: the smaller room)
     if (car.throttle > 0.3) pressed = t;
     const softRoom = dAt > pressed ? 1 : 0;
-    return { rpm, behind, gear, down: softRoom, throttle, shift: cutSound, blip, crackle, bark, over, clunk, chirp, yank, yankId, yankTight: tight, punch: Math.max(1.2 * bark, 0.65 * blip) };
+    return { rpm, behind, gear, down: softRoom, throttle, shift: cutSound, blip, crackle, bark, over, clunk, chirp, yank, yankId, yankTight: tight, hook: hk.hook, punch: Math.max(1.2 * bark, 0.65 * blip) };
   }
   return {
     step,

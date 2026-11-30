@@ -81,6 +81,50 @@
       };
       return el;
     };
+    // The game could not start (Martin's Android, 30 Nov 2026: a lap in Tartu, another app, back, TALLINN, and the
+    // garage's copy stood at LOADING 0% for good, even after Chrome was opened again). After the graphics are lost in
+    // the background a few times, Chrome can refuse a site 3D graphics altogether; the new page then stopped at its
+    // first line of 3D and nothing took the copy of the old garage (or the city button's blur) down, as the page was
+    // never going to finish. So whatever stops the start shows itself: the copy goes, the loading screen says what
+    // happened and gives TRY AGAIN. main.js calls it (no 3D graphics, the load failed); below it is also called when
+    // an error is thrown before the bar has left 0 and it does not move in 8 s after, or when the map's files have not moved
+    // the bar for 45 s on screen (a request that never answers after the phone was away; the load goes on meanwhile). Nothing of it runs once the game is up.
+    window.__loadFail = function (text) {
+      if (window.__gameUp || window.__loadFailed) return;
+      window.__loadFailed = true;
+      window.__ghostDone = window.__cityFadeDone = true;
+      var g = document.getElementById('ghost'), f = document.getElementById('cityfade');
+      if (g) g.remove();
+      if (f) f.remove();
+      document.documentElement.classList.remove('ghosted');
+      var L = document.getElementById('loading'), msg = document.getElementById('loadmsg');
+      if (!L || !msg) return;
+      L.classList.remove('hidden');
+      msg.textContent = String(text);
+      if (document.getElementById('retrybtn')) return;
+      var b = document.createElement('button'); b.id = 'retrybtn'; b.className = 'neon'; b.innerHTML = '<b>TRY AGAIN</b>';
+      b.style.cssText = 'position:relative;z-index:1;margin-top:8px;padding:.6em 2em;font-size:clamp(14px,2.6vw,22px)';
+      b.addEventListener('click', function () { location.reload(); }, { once: true });
+      msg.after(b);
+    };
+    (function () {
+      var err = '', errAt = 0, last = -1, still = 0, seen = Date.now();
+      var note = function (m) { if (!window.__gameUp && !err) { err = String(m || 'error').slice(0, 160); errAt = Date.now(); } };
+      addEventListener('error', function (e) { if (e && e.message) note(e.message); });
+      addEventListener('unhandledrejection', function (e) { note(e && e.reason && (e.reason.message || e.reason)); });
+      var t = setInterval(function () {
+        if (window.__gameUp || window.__loadFailed) { clearInterval(t); return; }
+        var bar = document.getElementById('loadbar');
+        if (!bar) return;
+        var now = Date.now(), p = parseInt(bar.style.width, 10) || 0;
+        // (only time on screen counts: a page in the background is held back by the browser)
+        if (document.hidden) { seen = now; return; }
+        still += now - seen; seen = now;
+        if (p !== last) { last = p; still = 0; if (err) errAt = now; }
+        if (err && p === 0 && now - errAt > 8000) window.__loadFail('Could not start the game (' + err + '). Close this tab and open LINNARING in a new one; if that does not help, close the browser fully and open it again.');
+        else if (p < 80 && still > 45000) window.__loadFail('The map is not coming: no answer from the server for a while. Check the connection and try again.');
+      }, 1000);
+    })();
     (function () {
       var raw = null;
       try { raw = sessionStorage.getItem('kvissuroam.ghost'); sessionStorage.removeItem('kvissuroam.ghost'); } catch (e) { return; }

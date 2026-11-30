@@ -7,6 +7,7 @@
 
 import { stoneWheels, stoneForces, stoneEdges, stoneKick } from './stones.js';
 import { tyreContacts } from './tyrestacks.js';
+import { hopBushHits } from './bushhop.js';
 import { rocketState, rocketStep } from './thrust.js';
 import { swims, swim, swimFloor, swimSunk } from './swim.js';
 import { bonnetStep } from './bonnet.js';
@@ -1936,6 +1937,11 @@ function substep(car, input, world, dt) {
   // the tyre stacks a car may clip (src/cars/tyrestacks.js): their edges are in the ground for the wheels, and 20 cm in
   // their rows are a barrier that throws the car over into a lean (not up at roof height, where nothing so low is met)
   if (world.tyreStacks && !high) tyreContacts(world, car, fx, fz, rx, rz, hl, hwid, contact);
+  // bushes that throw the car up as it meets them, not walls (src/cars/bushhop.js: the inside of Kose kurv)
+  if (world.hopBushes && !high) {
+    const keep = hopBushHits(world, car, fx, fz, rx, rz, hl, hwid);
+    if (keep !== 1) { wvx *= keep; wvz *= keep; car.vx *= keep; car.vy *= keep; }
+  }
 
   // thin solid boxes (guard rails, lane dividers, the walls between carriageways, the map's walls): exact
   // boxes against the body rectangle, by separating axes. The way out is along the axis it overlaps least
@@ -2177,7 +2183,7 @@ export function resetCar(car, pose) {
   car.vx = car.vy = car.yawRate = 0;
   car.steer = 0; car.slipV = car.slipVF = car.slipVR = 0; car.spin = 0; car.useF = car.useR = 0; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false; car.reversing = false; car.burnHold = false; car.yawPrev = undefined; car.yawAcc = 0; car.bandT = 0; car.inDonut = false; car.bog = 0; car.donutVmax = 0; car.liftSoft = 0; car.donutYaw = undefined; car.kickSoft = 0; car.boost = 0; car.shaft = 0; car.carry = 0; car.revCut = 0; car.csHold = 0; car.slipRPrev = 0; car.evSlide = 0; car.tcK = undefined; car.stabV = 0; car.sootKm = 0; car.free = undefined; car.dump = 0; car.hbOpen = false; car.giveT = 0; car.giveDur = undefined; car.inT = 0; car.inDir = 0;
   car.inWater = false; car.sunk = false; car.waterTime = 0;
-  car.pitch = car.roll = 0; car.ax = car.ay = 0; car.hit = 0; car.crash = null; car.kerbHit = 0; car.jolt = 0; car.bite = 0; car.kerbS = null; car.stone = null;
+  car.pitch = car.roll = 0; car.ax = car.ay = 0; car.hit = 0; car.crash = null; car.kerbHit = 0; car.jolt = 0; car.bite = 0; car.kerbS = null; car.stone = null; car.bushIn = null;
   car.rpm = car.spec.engine.idle ?? 0; car.kw = 0; car.regenIn = car.pedalIn = 0;
   if (car.rocket) { car.rocket.flight = null; car.thrustN = 0; }
 }

@@ -1092,6 +1092,9 @@ body.touch #ctlbtn { display: none; }
 /* the call to act (VOTE START, JOIN RACE, START NOW): a see-through pill with its letters in the cyan-to-pink
    gradient of the race card (Martin 2026-11-24: one colour scheme, no yellow), the pill breathing a soft glow */
 #rbtn span { display: block; }
+#rbtn { flex-direction: column; }
+/* the track the race is on, small under the words (Martin 30 Nov 2026) */
+#rbtn .rtrack { display: block; margin-top: .26em; font-size: .34em; letter-spacing: .2em; line-height: 1; color: rgba(255, 255, 255, .72); text-shadow: none; }
 #rbtn.long { font-size: clamp(18px, 1.95vw, 35px); }   /* RACE FINISHED */
 #rbtn.lit, #rbtn.voted { text-shadow: none; }
 #rbtn.lit span, #rcount .btns .go span { color: transparent; -webkit-text-fill-color: transparent;
@@ -1255,6 +1258,7 @@ body.touch #racebox { left: var(--gapl); top: max(10px, env(safe-area-inset-top)
 body.touch #rchip { display: none; }
 body.touch #rbtn { order: 1; width: var(--rbw); height: var(--rbh); white-space: normal; font-size: clamp(13px, 1.9vw, 19px); line-height: .95; padding: 0 4px; letter-spacing: .02em; }
 body.touch #rbtn.long { font-size: clamp(11px, 1.6vw, 16px); }
+body.touch #rbtn .rtrack { margin-top: 2px; font-size: max(7px, .42em); letter-spacing: .12em; }
 body.touch #rsub { min-height: 2.6em; width: 100%; margin: 0;
   white-space: normal; overflow-wrap: anywhere; line-height: 1.3; font-size: clamp(9.5px, 1.3vw, 12px); }
 /* what the line opens (LIVE RACE, RESULTS) on its own line at the top, the white words between it and the race button
@@ -1443,6 +1447,10 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 #trackpick .tcard.on { overflow: visible; height: 98cqh; aspect-ratio: 520 / 210; opacity: 1; padding: .88em 1.5em .88em .88em; gap: 1.4em;
   background: linear-gradient(135deg, rgba(47, 243, 255, .2), rgba(90, 40, 170, .45)); box-shadow: 0 0 26px rgba(47, 243, 255, .35); }
 #trackpick .tcard.on .nm { font-size: 2.12em; text-shadow: 2px 2px 0 var(--hot); }
+/* a name in two rows (Pirita-Kose-Kloostrimetsa, Martin 30 Nov 2026): each row its own line, a little smaller and tighter */
+#trackpick .nm.two > span { display: block; }
+#trackpick .nm.two { line-height: 1.05; font-size: 1.05em; }
+#trackpick .tcard.on .nm.two { font-size: 1.62em; }
 #trackpick .tcard.on .meta { letter-spacing: .16em; }
 #trackpick .tcard.on svg { max-width: 34%; }   /* (a wide lap, Pirita-Kose: room for the words, Martin 28 Nov "goes over a bit") */
 #trackpick .tcard.on .halo { display: inline; }
@@ -1606,6 +1614,7 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
   body.touch #trackpick .tx { flex-direction: column; align-items: flex-start; gap: .35em; }
   body.touch #trackpick .nm, body.touch #trackpick .tcard.on .nm { font: 400 1.55em 'Russo One', var(--font); letter-spacing: .05em; color: #fff; }
   body.touch #trackpick .tcard.on .nm { text-shadow: 2px 2px 0 var(--hot); }
+  body.touch #trackpick .nm.two, body.touch #trackpick .tcard.on .nm.two { font-size: 1.22em; line-height: 1.05; }   /* (two rows: KLOOSTRIMETSA inside the tile) */
   body.touch #trackpick .meta { font-size: .8em; letter-spacing: .18em; }
   body.touch #trackpick .tube { stroke-width: 34; } body.touch #trackpick .core { stroke-width: 10; }
   body.touch #trackpick .tcard.on .tube { stroke-width: 26; } body.touch #trackpick .tcard.on .core { stroke-width: 8; }

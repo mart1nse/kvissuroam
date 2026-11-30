@@ -76,10 +76,14 @@ function cars() {
   V2.forEach((c, i) => { if (c) out.push([...VL(24.5 + i * 2.7 + (i > 4 ? 2.6 : 0), -16.1), fromV, ...c]); });
   // the Tesla showroom: at the chargers along the glass, and across the aisle
   // (with a few Roadsters among them, Martin 30 Nov: the game's own, its scanned body on a desktop)
-  const T1 = [['modely', 'black'], ['rocket', 'bmwred'], ['model3', 'black'], ['modely', 'white'], ['modely', 'black'], ['rocket', 'white'], ['model3', 'bmwred'], ['modely', 'grey']];
+  const T1 = [['modely', 'black'], ['modely', 'bmwred'], ['model3', 'black'], ['modely', 'white'], ['modely', 'black'], null, ['model3', 'bmwred'], ['modely', 'grey']];
   T1.forEach((c, i) => { if (c) out.push([...IL(61.6 + i * 2.65, -5.1), toI, ...c]); });
   const T2 = [['modely', 'black'], ['rocket', 'black'], ['model3', 'white'], ['rocket', 'silver'], ['modely', 'bmwred']];
   T2.forEach((c, i) => { if (c) out.push([...IL(63.5 + i * 2.65, -16.1), fromI, ...c]); });
+  // two Roadsters at the ends of the outer row, turned out toward the road like cars on show, to be seen from far
+  // (Martin 30 Nov: "move 2 of them to the edge of the parking cars so they stand out")
+  const show = (side) => { const a = 0.6; return nose([-IN[0] * Math.cos(a) + IU[0] * Math.sin(a) * side, -IN[1] * Math.cos(a) + IU[1] * Math.sin(a) * side]); };
+  out.push([...IL(59.0, -16.3), show(-1), 'rocket', 'white'], [...IL(79.2, -16.3), show(1), 'rocket', 'bmwred']);
   // the Land Rover side: a few cars at its windows
   for (const [s, id, paint] of [[22.4, 'rav4', 'white'], [27.7, 'bz4x', 'black'], [33.0, 'rav4', 'grey'], [43.6, 'passat', 'silver']]) out.push([...IL(s, -5.1), toI, id, paint]);
   return out;

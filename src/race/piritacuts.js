@@ -37,11 +37,69 @@ export const MERI_OUT_LINE = [
   [-1078.4, -45.1], [-1086.6, -36.6], [-1094.6, -28.2]];
 const MERI_DEEP = 26;          // (the median's far half, up to 7 m, and the outer carriageway, up to 13.6 m, and some)
 
+// The north side of Kloostrimetsa tee from Pirita Keskus east past Metsniku tee (Martin, 30 Nov 2026, a pink loop on the
+// air photo: "pirita track, make this area 5s penalty"): the mall's plaza and car park on the corner, the northbound
+// half of Merivälja tee north of the crossing, and the footway, drives and gardens along the houses to past Metsniku
+// tee. A car whose middle is inside it has the same CUT_PEN seconds, once a lap. Its north side and
+// its two ends are Martin's line, traced on the game's air photo; along the road its south side is 2.5 m past the road's
+// north edge (the map road's edge, 4.3 m right of the lap line, or past the front of the parking bays, E in
+// src/world/tln/piritakeskus.js, where they are), as at Raiduri: wheels over the kerb or in the bays' mouths are free,
+// a car up on the pavement or in the bays is not. Traced west along the north side, back east along the road.
+export const PIRITA_KESKUS = [
+  [-380.8, -658.5], [-388.0, -656.7], [-394.4, -652.7], [-402.7, -649.3], [-435.1, -639.0], [-460.9, -634.9], [-479.6, -633.5], [-506.0, -629.1],
+  [-540.2, -626.2], [-570.5, -618.7], [-599.5, -616.6], [-619.1, -612.7], [-695.6, -608.7], [-707.6, -606.4], [-709.3, -604.5], [-709.7, -602.1],
+  [-705.9, -596.3], [-699.6, -590.6], [-695.3, -588.7], [-691.2, -584.0], [-683.4, -582.2], [-681.3, -580.7], [-673.1, -581.6], [-664.9, -582.6],
+  [-656.7, -583.6], [-648.6, -584.5], [-640.4, -585.5], [-632.3, -586.4], [-624.3, -587.4], [-616.2, -588.3], [-608.2, -589.3], [-600.2, -590.3],
+  [-592.1, -591.3], [-584.1, -592.3], [-576.1, -593.4], [-568.1, -594.4], [-560.0, -595.4], [-551.8, -596.5], [-543.4, -597.7], [-535.3, -598.7],
+  [-527.2, -599.8], [-519.1, -600.9], [-511.1, -601.9], [-503.0, -603.0], [-494.9, -604.1], [-486.9, -605.1], [-478.8, -606.2], [-470.7, -607.3],
+  [-462.7, -608.3], [-454.7, -609.4], [-446.7, -610.4], [-438.7, -611.5], [-430.7, -612.5], [-422.7, -613.6], [-414.7, -614.6], [-406.7, -615.7],
+  [-402.2, -622.1], [-388.2, -639.6],
+];
+
+// Kose kurv, the left from Kose tee onto Lükati tee (Martin, 30 Nov 2026, on a picture of the corner from Kose tee: "make
+// the left of this tree banned area, 5 sec penalty when goin through the bushes and 20 inside of the tree at 45 degrees
+// (the line of the tape)"). The bushes on the inside (src/world/tln/kosekurv.js, which throw a car up): a car whose
+// middle comes within KOSE_BUSH_R of one, its side well into the leaves, has CUT_PEN seconds. The tree nearest the apex
+// and the spectators' tape from it into the woods, halfway between the two roads' ways: a car that crosses the line from
+// the tree's middle along the tape, KOSE_TAPE (past the tape's last stake), has gone inside the tree and has KOSE_PEN.
+// Each once a lap. (The same figures as kosekurv.js: the shrubs [x, z, width], the tree, the tape's way.)
+export const KOSE_PEN = 20;
+const KOSE_SHRUBS = [[300.0, 485.3, 3.2], [298.4, 484.4, 3.4], [302.0, 483.0, 3.2], [305.0, 478.0, 2.8], [293.6, 486.6, 2.8]];
+export const KOSE_BUSHES = KOSE_SHRUBS.map(([x, z, w]) => [x, z, w * 0.42 + 0.5]);
+export const KOSE_TREE = [296.5, 487.5];
+// (the way halfway between Kose tee's way in, lap points 350 to 364, and Lükati tee's way out, 394 to 410, pirita.json)
+export const KOSE_TAPE_DIR = [-0.5647554657121435, -0.8252583013507105];
+export const KOSE_TAPE = [KOSE_TREE, [KOSE_TREE[0] + KOSE_TAPE_DIR[0] * 26, KOSE_TREE[1] + KOSE_TAPE_DIR[1] * 26]];
+const JUMP = 12;               // m: a step longer than this (a car put somewhere else) crosses no line
+
 // { pts, north } a line west to east with the penalty north of it (z at x); { pts, deep } a line with the penalty to its
-// right, up to deep metres
-const LINES = [{ pts: RAIDURI_LINE, north: true, name: 'CORNER CUT' }, { pts: MERI_OUT_LINE, deep: MERI_DEEP, name: 'OUTER CARRIAGEWAY' }];
-// what the page's notice calls each one
+// right, up to deep metres; { area } a closed outline with the penalty inside it
+const LINES = [
+  { pts: RAIDURI_LINE, north: true, name: 'CORNER CUT' }, { pts: MERI_OUT_LINE, deep: MERI_DEEP, name: 'OUTER CARRIAGEWAY' },
+  { area: PIRITA_KESKUS, box: boxOf(PIRITA_KESKUS), name: 'OFF THE ROAD' },
+  { circles: KOSE_BUSHES, box: [292, 307, 475, 489], name: 'THROUGH THE BUSHES' },
+  { cross: KOSE_TAPE, pen: KOSE_PEN, name: 'INSIDE THE TREE' },
+];
+// what the page's notice calls each one, and its seconds
 export const CUT_NAMES = LINES.map((l) => l.name);
+export const CUT_PENS = LINES.map((l) => l.pen ?? CUT_PEN);
+
+function boxOf(a) {
+  const xs = a.map((p) => p[0]), zs = a.map((p) => p[1]);
+  return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+}
+// metres the point (x, z) is inside the closed outline a (box: its bounds), or a negative number when outside it
+function insideBy(a, box, x, z) {
+  if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return -1;
+  let inside = false, best = Infinity;
+  for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
+    const p = a[i], q = a[j];
+    if ((p[1] > z) !== (q[1] > z) && x < ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]) + p[0]) inside = !inside;
+    const dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t));
+  }
+  return inside ? best : -best;
+}
 
 // metres the point (x, z) is to the right of the polyline l, or NaN where its nearest point on l is one of l's ends
 // (a point before the line begins or after it ends)
@@ -59,32 +117,68 @@ function rightOf(l, x, z) {
   return d;
 }
 
-// which cut the point (x, z) is in (0, 1, ...), or -1; margin: metres past the line before it counts
-export function cutAt(x, z, margin = 0) {
-  for (let k = 0; k < LINES.length; k++) {
-    const { pts: l, north, deep } = LINES[k];
-    if (!north) {
-      const d = rightOf(l, x, z);
-      if (d > margin && d < deep) return k;
-      continue;
-    }
-    if (x < l[0][0] || x > l[l.length - 1][0]) continue;
-    for (let j = 0; j + 1 < l.length; j++) {
-      const a = l[j], b = l[j + 1];
-      if (x < a[0] || x > b[0]) continue;
-      const d = a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]) - z;
-      if (d > margin && d < DEEP) return k;
-    }
-  }
-  return -1;
+// whether the step from (px, pz) to (x, z) crosses the segment c (no margin: the server's samples are places the page's
+// frames passed through, and the segment's ends are a tree's trunk and the woods)
+function crosses(c, px, pz, x, z) {
+  if (px === undefined || Math.hypot(x - px, z - pz) > JUMP) return false;
+  const [a, b] = c, dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+  const s0 = ((px - a[0]) * dz - (pz - a[1]) * dx) / l, s1 = ((x - a[0]) * dz - (z - a[1]) * dx) / l;
+  if (s0 === 0 || Math.sign(s0) === Math.sign(s1)) return false;
+  const t = s0 / (s0 - s1), qx = px + (x - px) * t, qz = pz + (z - pz) * t;
+  const u = ((qx - a[0]) * dx + (qz - a[1]) * dz) / (l * l);
+  return u >= 0 && u <= 1;
 }
 
-// how many cuts a drive has (its places xs, zs): each corner's once
-export function cutsIn(xs, zs, margin = 0) {
-  let seen = 0, n = 0;
-  for (let i = 0; i < xs.length; i++) {
-    const k = cutAt(xs[i], zs[i], margin);
-    if (k >= 0 && !(seen & (1 << k))) { seen |= 1 << k; n++; }
+// whether the car at (x, z) is in cut k; margin: metres past the line before it counts; (px, pz): where the car was a
+// step before, for the lines that count when crossed
+function hit(k, x, z, margin, px, pz) {
+  const { pts: l, north, deep, area, box, circles, cross } = LINES[k];
+  if (cross) return crosses(cross, px, pz, x, z);
+  if (circles) {
+    if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return false;
+    return circles.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r - margin);
   }
+  if (area) return insideBy(area, box, x, z) > margin;
+  if (!north) {
+    const d = rightOf(l, x, z);
+    return d > margin && d < deep;
+  }
+  if (x < l[0][0] || x > l[l.length - 1][0]) return false;
+  for (let j = 0; j + 1 < l.length; j++) {
+    const a = l[j], b = l[j + 1];
+    if (x < a[0] || x > b[0]) continue;
+    const d = a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]) - z;
+    if (d > margin && d < DEEP) return true;
+  }
+  return false;
+}
+// which cut the point (x, z) is in (0, 1, ...), or -1
+export function cutAt(x, z, margin = 0, px, pz) {
+  for (let k = 0; k < LINES.length; k++) if (hit(k, x, z, margin, px, pz)) return k;
+  return -1;
+}
+// all the cuts it is in, a bit each
+export function cutsAt(x, z, margin = 0, px, pz) {
+  let m = 0;
+  for (let k = 0; k < LINES.length; k++) if (hit(k, x, z, margin, px, pz)) m |= 1 << k;
+  return m;
+}
+
+// the cuts a drive has (its places xs, zs), a bit each: each corner's once
+function cutBits(xs, zs, margin) {
+  let seen = 0;
+  for (let i = 0; i < xs.length; i++) seen |= cutsAt(xs[i], zs[i], margin, i ? xs[i - 1] : undefined, i ? zs[i - 1] : undefined);
+  return seen;
+}
+// how many cuts a drive has
+export function cutsIn(xs, zs, margin = 0) {
+  let n = 0;
+  for (let b = cutBits(xs, zs, margin), k = 0; b; b >>= 1, k++) if (b & 1) n++;
   return n;
+}
+// the seconds its cuts cost
+export function cutPenIn(xs, zs, margin = 0) {
+  let s = 0;
+  for (let b = cutBits(xs, zs, margin), k = 0; b; b >>= 1, k++) if (b & 1) s += CUT_PENS[k];
+  return s;
 }

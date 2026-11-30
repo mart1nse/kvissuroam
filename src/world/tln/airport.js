@@ -1,0 +1,688 @@
+// Tallinn airport, the Lennart Meri terminal (Martin, 30 Nov 2026: "Airport tallinn needs a lot of work. the views from
+// the big road and the onramp is broken that takes you to the taxi station in front of the station ... add two
+// concordes with its distinct nose behind the airport ... a british airways concorde and an air france one. Add some
+// parking lines etc to the airstrip near the airport as in the overhead pic"), from his Street View shots of 2018,
+// 2019, 2024 and 2025 from Tartu mnt and the ramp, the Land Board's oblique air photos and the overhead picture; the
+// map's LOD2 model and the ortho read for the measures (never pasted).
+//   - The departures deck: the forecourt in front of the terminal and the parking house's top are one level, 44.85 m,
+//     some 6 m over the ground the map has there (the model's block 3858 had it as the roof of one big house, its lanes
+//     a slot 8 m deep under the canopy, so a car on the deck fell into it, and the road up from the roundabout ran into
+//     the block's wall). Now: the ramp up from the roundabout (two lanes and the walk on its east side, parapets,
+//     the railing), the way down at the north end to the exit road, the deck drivable all over (world.addSlab) with a
+//     parapet round its edge; the lanes, the walk along the glass, the crossings and the bays painted on it.
+//   - The parking house (base 3858 hidden): its five rounded wings towards Tartu mnt in the rust-brown twisted slats on
+//     their dark floors, the white stair towers on top, the covered walk down the middle of the forecourt (base 4832
+//     hidden: its roof with the orange edge on posts), the barriers at the way in, black and white bollards.
+//   - The terminal (base 3996) without the generated flat windows: the blue roof, and its front to the deck painted as
+//     photographed: the glass, the orange band with TALLINNA LENNUJAAM, the arrivals and departures signs, the dark
+//     blue edge over it.
+//   - The roundabout's island (the cobbled ring, the round bed of shrubs, the red and white posts), the three flags
+//     by the yard, the TALLINNA LENNUJAAM letters on the grass by Tartu mnt.
+//   - Two Concordes on the stands south of the pier, noses in, the nose drooped: G-BOAF in British Airways' colours
+//     (the Union Flag on the fin) and F-BVFB in Air France's (the tricolour on the fin).
+//   - The apron's markings round the pier: the yellow lead-in lines with their stop bars and stand numbers, the red
+//     stand edges, the taxi lanes' centre lines, the white service road edges.
+// No street name is painted on any road. Built in steps through the work queue when the car comes within 700 m;
+// the deck, the ramps and their walls are known to the physics from the start.
+import * as THREE from 'three';
+import { Parts } from '../../race/landmarks.js';
+import { jobs } from '../../jobs.js';
+import { still } from '../../still.js';
+import { setHouseColours } from '../streetkit.js';
+import { paintScale } from '../paintscale.js';
+import { DECK, OUT, BX0, BX1, BZ0, BZ1, FACE, FZ0, FZ1, FTOP, WALK, LANE0, ISLE, COVER, LANE1, COV_Z0, COV_Z1, GAPS, RAMPS, RB, SIGN, FLAGS, PLANES, STANDS_N, STANDS_S, SEC, SX0, SZ0, DEBUG,
+  deg, inPoly, AREA, along, onRamp, rampY, edgeKind, airportDeck, NEED } from './airportdeck.js';
+export { airportClear } from './airportdeck.js';
+
+const COL = {
+  conc: 0xb9b6ae, concD: 0x8f8c86, white: 0xe9e8e3, tower: 0xd9d8d2, asphalt: 0x4c4e53, pavers: 0xa79a8e, kerb: 0xc8c6c0, rail: 0xa7adb3,
+  orange: 0xc4542e, under: 0x3a3d44, roofG: 0x6e7279, post: 0x2c2f35, red: 0xc9252c, black: 0x1e1f22, green: 0x3e6a2f, green2: 0x557f39, cobble: 0xb3afa8,
+  plane: 0xf2f2f0, planeU: 0xdfe0e0, nacelle: 0xe4e5e4, intake: 0x34363a, leg: 0xb9bdc3, tyre: 0x1d1d1f, yellow: 0xf1c21b, redL: 0xc23a2c, whiteL: 0xeeeeea,
+};
+export function airportWalls(walls) {
+  if (!walls || !walls.sectors) return;
+  // the colour survey has the parking house and the terminal as many entries each (a triangle goes to the nearest):
+  // every one of them hidden or set, reaching over the whole house
+  const a = walls.sectors[SEC] || [], extra = ((walls.extra ||= {})[SEC] ||= {});
+  for (let i = 0; i < a.length; i += 4) {
+    if (a[i] === 3858) extra[i / 4] = { ...extra[i / 4], reach: 140, hide: true };                 // the parking house and the deck: built here
+    if (a[i] === 3996) { a[i + 3] = (a[i + 3] & ~0xffffff) | 0x56636f; extra[i / 4] = { ...extra[i / 4], roof: 0x4a7fc0, reach: 200, plain: true }; }   // the terminal and the pier
+  }
+  setHouseColours(walls, SEC, SX0, SZ0, [
+    { base: 4832, x: -2662, z: 5223, wall: 0x3a3d44, roof: 0x6e7279, reach: 90, hide: true },      // the covered walk's roof: built here
+    { base: 4109, x: -2623, z: 5080, wall: 0x8b9198, roof: 0x5e636b, reach: 50, plain: true },
+    { base: 4795, x: -2622, z: 5030, wall: 0x6f757d, roof: 0x8a9097, reach: 40, plain: true },
+  ]);
+}
+
+// ---------------------------------------------------------------- pictures
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(16, Math.round(w)); c.height = Math.max(16, Math.round(h));
+  return c;
+}
+function texOf(c, { repeat = false, flip = true } = {}) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = flip;
+  if (repeat) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; }
+  return t;
+}
+let seed = 11;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+// the terminal's front to the deck: metres along it (z, from FZ0) and up (from the deck)
+function paintFront(k) {
+  const L = FZ1 - FZ0, H = FTOP - DECK, c = canvas(2048 * k, 128 * k), g = c.getContext('2d');
+  const sx = c.width / L, sy = c.height / H;
+  const R = (z0, y0, z1, y1, col) => { g.fillStyle = col; g.fillRect(z0 * sx, (H - y1) * sy, (z1 - z0) * sx, (y1 - y0) * sy); };
+  const GL = 3.35, OR = 4.95;                                     // the glass's top, the orange band's top
+  // the glass: the sky in its upper panes, the hall darker below; mullions every 1.5 m, a transom
+  const gr = g.createLinearGradient(0, (H - GL) * sy, 0, H * sy);
+  gr.addColorStop(0, '#9fb3c0'); gr.addColorStop(0.35, '#6c8090'); gr.addColorStop(1, '#2b3540');
+  g.fillStyle = gr; g.fillRect(0, (H - GL) * sy, c.width, GL * sy);
+  for (let z = 4; z < L; z += 11) R(z, 0.3, z + 3.5, GL - 0.3, 'rgba(255,240,200,0.10)');        // lit hall inside
+  for (let z = 0; z < L; z += 1.5) R(z - 0.05, 0, z + 0.05, GL, '#3a3f45');
+  R(0, 2.45, L, 2.55, '#3a3f45'); R(0, GL - 0.12, L, GL, '#30343a'); R(0, 0, L, 0.12, '#30343a');
+  // the doors: dark frames, revolving and sliding
+  for (const z of [26, 48, 70, 108, 132, 156, 180]) { R(z, 0, z + 3.2, 2.45, '#20262c'); R(z + 0.15, 0.1, z + 1.55, 2.3, '#55687a'); R(z + 1.65, 0.1, z + 3.05, 2.3, '#55687a'); }
+  // the orange band: panels 3 m wide in two tones, thin seams
+  for (let z = 0, i = 0; z < L; z += 3, i++) R(z, GL, z + 3, OR, i % 3 === 1 ? '#c75a28' : i % 3 === 2 ? '#d0632e' : '#cb5e2a');
+  for (let z = 0; z < L; z += 3) R(z - 0.03, GL, z + 0.03, OR, 'rgba(60,20,10,0.35)');
+  R(0, GL, L, GL + 0.08, '#7a3518');
+  // the dark blue edge over it
+  R(0, OR, L, H, '#22304a'); R(0, OR, L, OR + 0.06, '#151d2c');
+  // the name on the band (arrivals at the north end, departures to the south)
+  g.fillStyle = '#f4f2ee'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const word = (t, z, y, h, w) => { g.save(); g.font = `700 ${h * sy}px "Helvetica Neue", Arial, sans-serif`; const m = g.measureText(t).width; g.translate(z * sx, (H - y) * sy); g.scale((w * sx) / m, 1); g.fillText(t, 0, 0); g.restore(); };
+  word('TALLINNA LENNUJAAM', 44, (GL + OR) / 2, 1.05, 30);
+  // arrivals and departures, white on the band with their signs
+  word('Saabumised  Arrivals', 18, (GL + OR) / 2 + 0.25, 0.45, 9); word('←', 14.5, (GL + OR) / 2 + 0.25, 0.6, 2);
+  word('Väljumised  Departures', 112, (GL + OR) / 2 + 0.25, 0.45, 10.5);
+  R(124, GL + 0.45, 125.6, OR - 0.35, '#f1c21b');
+  g.fillStyle = '#1b1b1b'; g.font = `700 ${0.9 * sy}px Arial`; g.textAlign = 'center'; g.fillText('✈', 124.8 * sx, (H - (GL + OR) / 2) * sy);
+  return c;
+}
+
+// the deck's top, seen from above: x across (BX0..BX1), z down (BZ0..BZ1)
+function paintDeck(k) {
+  const c = canvas(512 * k, 1024 * k), g = c.getContext('2d');
+  const sx = c.width / (BX1 - BX0), sz = c.height / (BZ1 - BZ0);
+  const X = (x) => (x - BX0) * sx, Z = (z) => (z - BZ0) * sz;
+  const rect = (x0, z0, x1, z1, col) => { g.fillStyle = col; g.fillRect(X(x0), Z(z0), X(x1) - X(x0), Z(z1) - Z(z0)); };
+  const line = (pts, w, col, dash = null) => {
+    g.strokeStyle = col; g.lineWidth = Math.max(1, w * sx); g.setLineDash(dash ? dash.map((d) => d * sz) : []);
+    g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); g.setLineDash([]);
+  };
+  g.fillStyle = '#9e9d99'; g.fillRect(0, 0, c.width, c.height);                       // the parking deck's concrete
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '40,40,40'},0.05)`; g.fillRect(rnd() * c.width, rnd() * c.height, 2 + rnd() * 6, 2 + rnd() * 6); }
+  for (let z = BZ0; z < BZ1; z += 8) line([[BX0, z], [LANE1, z]], 0.08, 'rgba(70,70,70,0.25)');     // joints
+  // the forecourt
+  rect(LANE1, BZ0, WALK, BZ1, '#4f5156');
+  for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},0.05)`; g.fillRect(X(LANE1) + rnd() * (X(WALK) - X(LANE1)), rnd() * c.height, 2, 2); }
+  rect(WALK, BZ0, -2641, BZ1, '#a5978b');                                                // the walk along the glass
+  for (let z = BZ0; z < BZ1; z += 1.2) line([[WALK, z], [-2641, z]], 0.04, 'rgba(80,60,50,0.3)');
+  rect(ISLE, COV_Z0, COVER, COV_Z1, '#a9a39b'); rect(LANE0, COV_Z0 - 2, ISLE, COV_Z1 + 2, '#c3c0b9');   // the covered walk, the island
+  line([[WALK + 0.15, BZ0], [WALK + 0.15, BZ1]], 0.15, '#d8d6d0'); line([[LANE1 + 0.25, BZ0], [LANE1 + 0.25, BZ1]], 0.15, '#e8e6e0');
+  line([[(WALK + LANE0) / 2, BZ0 + 4], [(WALK + LANE0) / 2, BZ1 - 4]], 0.14, '#e8e6e0', [3, 6]);     // the front lanes' middle line
+  line([[LANE0 + 0.3, BZ0 + 2], [LANE0 + 0.3, BZ1 - 2]], 0.14, '#e8e6e0'); line([[COVER - 0.3, BZ0 + 2], [COVER - 0.3, BZ1 - 2]], 0.14, '#e8e6e0');
+  for (const z0 of GAPS) for (let x = WALK - 0.6; x > LANE0; x -= 1.0) rect(x - 0.5, z0 - 2, x, z0 + 2, '#e9e7e1');     // the crossings
+  // taxi bays along the front lane at the south end, the parking lane's arrows
+  for (let z = 5288; z < 5318; z += 6) line([[WALK - 2.6, z], [WALK - 0.2, z]], 0.12, '#e8e6e0');
+  for (let z = 5150; z < 5310; z += 40) { line([[(COVER + LANE1) / 2, z + 4], [(COVER + LANE1) / 2, z - 2]], 0.3, '#e8e6e0'); line([[(COVER + LANE1) / 2 - 1, z - 0.6], [(COVER + LANE1) / 2, z - 2.6], [(COVER + LANE1) / 2 + 1, z - 0.6]], 0.3, '#e8e6e0'); }
+  // the bays along the deck's edge: separators every 2.6 m, 5 m in from each long straight edge of the wings
+  const sgn = AREA > 0 ? 1 : -1;
+  for (let i = 0; i < OUT.length; i++) {
+    const a = OUT[i], b = OUT[(i + 1) % OUT.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 18 || (a[0] > LANE1 - 2 && b[0] > LANE1 - 2)) continue;
+    const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, ix = -uz * sgn, iz = ux * sgn;      // inward
+    for (let s = 3; s < len - 3; s += 2.6) {
+      const p = [a[0] + ux * s + ix * 0.6, a[1] + uz * s + iz * 0.6];
+      line([p, [p[0] + ix * 5, p[1] + iz * 5]], 0.12, '#f0efe9');
+    }
+    line([[a[0] + ux * 3 + ix * 5.6, a[1] + uz * 3 + iz * 5.6], [b[0] - ux * 3 + ix * 5.6, b[1] - uz * 3 + iz * 5.6]], 0.12, '#f0efe9');
+  }
+  // the bays along the parking lane, noses to it
+  for (let z = 5122; z < 5318; z += 2.6) line([[LANE1 - 0.5, z], [LANE1 - 5.3, z]], 0.12, '#f0efe9');
+  return c;
+}
+
+// one bay of the parking house's side: 4 m along, from 38 to 46 m up: the dark floors, the slab edges, the rust slats
+const SL_Y0 = 38, SL_H = 8;
+function paintSlats(k) {
+  const c = canvas(256 * k, 512 * k), g = c.getContext('2d'), W = c.width, H = c.height;
+  const sx = W / 4, sy = H / SL_H, Y = (y) => H - (y - SL_Y0) * sy;
+  g.fillStyle = '#26231f'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,240,210,0.08)'; g.fillRect(0, Y(41.6), W, (41.6 - 39.4) * sy);    // a lit ceiling inside
+  g.fillStyle = '#b5b2aa';
+  for (const [y0, y1] of [[38, 38.7], [41.85, 42.25], [44.5, 45.0]]) g.fillRect(0, Y(y1), W, (y1 - y0) * sy);
+  // the slats: 10 to a bay, each twisting, so that it shows wide and narrow in turn up the wall (the zigzag of the photos)
+  for (let i = 0; i < 10; i++) {
+    const x = (i + 0.5) * 0.4, ph = (i / 10) * 2;
+    const tone = ['#8e4a2b', '#9a5430', '#874527', '#a0592f'][i % 4];
+    g.fillStyle = tone;
+    g.beginPath();
+    const n = 24, ys = [];
+    for (let j = 0; j <= n; j++) ys.push(38.7 + ((46 - 38.7) * j) / n);
+    const w = (y) => { const t = ((y - 38.7) / 3.65 + ph) % 2; return 0.05 + 0.15 * (t < 1 ? t : 2 - t); };
+    ys.forEach((y, j) => (j ? g.lineTo((x - w(y)) * sx, Y(y)) : g.moveTo((x - w(y)) * sx, Y(y))));
+    for (let j = n; j >= 0; j--) g.lineTo((x + w(ys[j])) * sx, Y(ys[j]));
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.25)';
+    g.fillRect((x + 0.01) * sx, Y(46), 0.02 * sx, (46 - 38.7) * sy);
+  }
+  return c;
+}
+
+// the letters by the road and the three flags (Estonia, the EU, Ukraine), on one small picture
+function paintSign(k) {
+  const c = canvas(512 * k, 128 * k), g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#eef0f2'; g.textBaseline = 'middle'; g.textAlign = 'left';
+  g.font = `400 ${H * 0.42}px "Helvetica Neue", Arial, sans-serif`;
+  const t = 'Tallinna Lennujaam', m = g.measureText(t).width;
+  g.save(); g.translate(W * 0.02, H * 0.26); g.scale((W * 0.8) / m, 1); g.fillText(t, 0, 0); g.restore();
+  // the swallow over the end
+  g.fillStyle = '#ffffff'; g.beginPath();
+  g.moveTo(W * 0.84, H * 0.30); g.quadraticCurveTo(W * 0.9, H * 0.02, W * 0.99, H * 0.05); g.quadraticCurveTo(W * 0.92, H * 0.14, W * 0.9, H * 0.3);
+  g.quadraticCurveTo(W * 0.95, H * 0.42, W * 0.98, H * 0.5); g.quadraticCurveTo(W * 0.9, H * 0.42, W * 0.84, H * 0.30); g.fill();
+  // the flags, each 96 x 64 px of 512 x 128, in the lower half
+  const fy = H * 0.5, fh = H * 0.5, fw = W * 0.1875;
+  const band = (x, cols) => cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(x, fy + (i * fh) / cols.length, fw, fh / cols.length + 1); });
+  band(0, ['#0072ce', '#000000', '#ffffff']);
+  g.fillStyle = '#003399'; g.fillRect(fw, fy, fw, fh);
+  g.fillStyle = '#ffcc00';
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.beginPath(); g.arc(fw * 1.5 + Math.cos(a) * fh * 0.3, fy + fh / 2 + Math.sin(a) * fh * 0.3, Math.max(1, fh * 0.04), 0, 7); g.fill(); }
+  band(fw * 2, ['#0057b7', '#ffd700']);
+  return c;
+}
+
+// ---------------------------------------------------------------- the Concordes
+// The body in the aircraft's own frame: x from the nose back (61.66 m), y up from the ground, z to its right.
+const CL = 61.66, HINGE = 8.2, DROOP = 11 * deg;
+const rOf = (x) => {
+  if (x < 10) { const t = x / 10; return 1.44 * Math.pow(1 - (1 - t) * (1 - t), 0.72); }
+  if (x < 45) return 1.44;
+  const t = (x - 45) / (CL - 45); return 1.44 - (1.44 - 0.32) * Math.pow(t, 1.3);
+};
+const cyOf = (x) => 4.25 + (30 - x) * 0.012;                     // the body's middle, the nose a little up
+// drooped nose: a point ahead of the hinge (at the body's underside) turned down about it
+function droop(x, y) {
+  if (x >= HINGE) return [x, y];
+  const hx = HINGE, hy = cyOf(HINGE) - rOf(HINGE) * 1.12, dx = x - hx, dy = y - hy, c = Math.cos(DROOP), s = Math.sin(DROOP);
+  return [hx + dx * c - dy * s, hy + dx * s + dy * c];
+}
+// the picture: rows 0..176 British Airways' body (round from the top, the left side first), 176..352 Air France's,
+// 352..512 the fins (British Airways' left half, Air France's right half); flipY off, so v runs down the picture
+const RB0 = { ba: 0, af: 176 / 512 }, RBH = 176 / 512, FIN_V0 = 352 / 512;
+function paintPlanes(k) {
+  const c = canvas(1024 * k, 512 * k), g = c.getContext('2d'), W = c.width, H = c.height, ux = W / CL;
+  const rowH = (176 / 512) * H;
+  for (const air of ['ba', 'af']) {
+    const y0 = RB0[air] * H, V = (th) => y0 + (th / (2 * Math.PI)) * rowH;      // th 0 at the top, pi/2 the right side
+    g.fillStyle = '#f5f5f3'; g.fillRect(0, y0, W, rowH);
+    g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0, V(Math.PI * 0.8), W, V(Math.PI * 1.2) - V(Math.PI * 0.8));     // the belly in shade
+    g.fillStyle = '#2a2b2e'; g.fillRect(0, y0, 1.3 * ux, rowH);                                                  // the nose's tip
+    for (const side of [1, -1]) {
+      const mid = side > 0 ? Math.PI / 2 : Math.PI * 1.5, up = (a) => mid - side * a;      // up the side from its middle
+      // the windows
+      g.fillStyle = '#1f2833';
+      for (let x = 11; x < 47; x += 0.52) g.fillRect(x * ux, Math.min(V(up(0.34)), V(up(0.22))), 0.24 * ux, Math.abs(V(up(0.34)) - V(up(0.22))));
+      // the doors
+      g.strokeStyle = '#9a9c9f'; g.lineWidth = Math.max(1, ux * 0.06);
+      for (const x of [10.2, 27.5, 46.5]) g.strokeRect(x * ux, Math.min(V(up(0.55)), V(up(-0.35))), 0.75 * ux, Math.abs(V(up(0.55)) - V(up(-0.35))));
+      // the cockpit's windscreen behind the hinge
+      g.fillStyle = '#1b2026'; g.fillRect(8.3 * ux, Math.min(V(up(1.05)), V(up(0.55))), 1.6 * ux, Math.abs(V(up(1.05)) - V(up(0.55))));
+      // the titles over the windows and the registration aft
+      const title = air === 'ba' ? 'BRITISH AIRWAYS' : 'AIR FRANCE', reg = air === 'ba' ? 'G-BOAF' : 'F-BVFB';
+      const ink = air === 'ba' ? '#1c2c5a' : '#0a2a6b';
+      const words = (t, x0, x1, a0, a1, col, font = '700') => {
+        const yA = V(up(a0)), yB = V(up(a1)), h = Math.abs(yB - yA), yc = (yA + yB) / 2;
+        g.save(); g.fillStyle = col; g.font = `${font} ${h}px Arial, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+        const m = g.measureText(t).width;
+        g.translate(side > 0 ? x0 * ux : x1 * ux, yc);
+        if (side < 0) g.rotate(Math.PI);                       // the other side: turned round, so it reads the right way there too
+        g.scale(((x1 - x0) * ux) / m, 1); g.fillText(t, 0, 0); g.restore();
+      };
+      if (air === 'ba') {
+        words(title, 13.5, 30, 0.95, 0.5, ink);
+        // the speedmarque ahead of the titles: a red ribbon over a blue one
+        for (const [a0, a1, col] of [[0.98, 0.78, '#1c2c5a'], [0.74, 0.56, '#c8102e']]) {
+          g.fillStyle = col; g.beginPath();
+          g.moveTo(10.6 * ux, V(up(a1))); g.quadraticCurveTo(11.8 * ux, V(up((a0 + a1) / 2)), 13 * ux, V(up(a0))); g.lineTo(13 * ux, V(up(a1))); g.closePath(); g.fill();
+        }
+      } else {
+        words(title, 13.5, 25, 0.95, 0.5, ink);
+      }
+      words(reg, 50.5, 54.5, 0.62, 0.42, '#30343a', '600');
+    }
+  }
+  // the fins: u along the fin's 13 m (x 47.5..60.5), v down from its top 7 m over the body
+  const fy0 = FIN_V0 * H, fh = H - fy0, fw = W / 2;
+  // British Airways: the Union Flag, waving (the Chatham design)
+  {
+    const fc = canvas(fw, fh), f = fc.getContext('2d');
+    f.fillStyle = '#012169'; f.fillRect(0, 0, fw, fh);
+    const cx = fw * 0.62, cy = fh * 0.45, l = Math.max(fw, fh) * 1.2;
+    const diag = (w, col) => { f.strokeStyle = col; f.lineWidth = w; f.beginPath(); f.moveTo(cx - l, cy - l * 0.6); f.lineTo(cx + l, cy + l * 0.6); f.moveTo(cx - l, cy + l * 0.6); f.lineTo(cx + l, cy - l * 0.6); f.stroke(); };
+    diag(fh * 0.2, '#ffffff'); diag(fh * 0.07, '#c8102e');
+    f.fillStyle = '#ffffff'; f.fillRect(cx - fw * 0.1, 0, fw * 0.2, fh); f.fillRect(0, cy - fh * 0.11, fw, fh * 0.22);
+    f.fillStyle = '#c8102e'; f.fillRect(cx - fw * 0.055, 0, fw * 0.11, fh); f.fillRect(0, cy - fh * 0.065, fw, fh * 0.13);
+    // the wave: copied in upright strips, each shifted by a sine
+    for (let i = 0; i < 32; i++) {
+      const x = (i * fw) / 32, dy = Math.sin((i / 32) * Math.PI * 2.2) * fh * 0.06;
+      g.drawImage(fc, x, 0, fw / 32 + 1, fh, x, fy0 + dy, fw / 32 + 1, fh);
+    }
+    g.fillStyle = 'rgba(255,255,255,0.10)';
+    for (let i = 0; i < 32; i++) { const x = (i * fw) / 32; if (Math.cos((i / 32) * Math.PI * 2.2) > 0.4) g.fillRect(x, fy0, fw / 32 + 1, fh); }
+  }
+  // Air France: white, the tricolour in streaming bands up towards the rear
+  {
+    g.fillStyle = '#f5f5f3'; g.fillRect(fw, fy0, fw, fh);
+    const band = (o, w, col) => {
+      g.fillStyle = col; g.beginPath();
+      g.moveTo(fw + fw * (0.30 + o), H); g.quadraticCurveTo(fw + fw * (0.55 + o), fy0 + fh * 0.55, fw + fw * (0.9 + o), fy0);
+      g.lineTo(fw + fw * (0.9 + o + w), fy0); g.quadraticCurveTo(fw + fw * (0.55 + o + w), fy0 + fh * 0.55, fw + fw * (0.30 + o + w), H); g.closePath(); g.fill();
+    };
+    band(0.0, 0.10, '#0a2a6b'); band(0.17, 0.12, '#d2232a');
+  }
+  return c;
+}
+
+// one Concorde's body and fin: textured triangles in the world, into pos/uv arrays
+function planeBody(place, air, pos, uv) {
+  const N = 18, xs = [];
+  for (let x = 0; x <= CL + 1e-6; x += x < 12 ? 0.6 : x > 46 ? 1.2 : 2.5) xs.push(Math.min(x, CL));
+  if (xs[xs.length - 1] < CL) xs.push(CL);
+  const v0 = RB0[air];
+  const ring = (x) => {
+    const r = rOf(x), cy = cyOf(x), out = [];
+    for (let j = 0; j <= N; j++) {
+      const th = (j / N) * Math.PI * 2, [px, py] = droop(x, cy + Math.cos(th) * r * 1.12);
+      out.push([px, py, Math.sin(th) * r, x / CL, v0 + (j / N) * RBH]);
+    }
+    return out;
+  };
+  let prev = ring(xs[0]);
+  for (let i = 1; i < xs.length; i++) {
+    const cur = ring(xs[i]);
+    for (let j = 0; j < N; j++) {
+      const a = prev[j], b = prev[j + 1], c = cur[j], d = cur[j + 1];
+      for (const q of [a, c, b, b, c, d]) { pos.push(...place(q[0], q[1], q[2])); uv.push(q[3], q[4]); }
+    }
+    prev = cur;
+  }
+  // the end of the tail cone
+  const end = prev, cx = place(CL, cyOf(CL), 0);
+  for (let j = 0; j < N; j++) { for (const q of [end[j], end[j + 1]]) { pos.push(...place(q[0], q[1], q[2])); uv.push(0.99, v0 + 0.02); } pos.push(...cx); uv.push(0.99, v0 + 0.02); }
+  // the fin, both faces: from the body's top up 6.6 m
+  const u0 = air === 'ba' ? 0 : 0.5, FX0 = 47.5, FX1 = 60.5, FH = 7.0;
+  const top = (x) => cyOf(x) + rOf(x) * 1.12 - 0.15;
+  const fin = [[47.5, 0], [56.8, 6.6], [59.4, 6.6], [60.6, 0.9], [60.4, 0]];
+  const fp = fin.map(([x, h]) => { const y = top(Math.min(x, CL - 0.5)) + h; return [x, y, x, h]; });
+  const tri = [[0, 1, 2], [0, 2, 3], [0, 3, 4]];
+  for (const side of [0.12, -0.12]) for (const t of (side > 0 ? tri : tri.map((q) => [q[0], q[2], q[1]]))) for (const i of t) {
+    const [x, y, fx, fh] = fp[i];
+    pos.push(...place(x, y, side)); uv.push(u0 + ((fx - FX0) / (FX1 - FX0)) * 0.5, FIN_V0 + (1 - fh / FH) * (1 - FIN_V0));
+  }
+}
+
+// wing, nacelles and the gear in plain colours, into the parts
+function planeParts(p, place, yaw, geos, solids, wx, wz) {
+  const keep = (g) => (geos.push(g), g);
+  const W = [[17, 1.3], [22, 1.8], [27, 2.6], [32, 3.9], [37, 5.7], [41, 7.9], [45, 10.3], [48.5, 12.2], [50.8, 12.8], [53.6, 12.8], [55.0, 8.0], [56.0, 1.3]];
+  const sh = new THREE.Shape();
+  W.forEach(([x, s], i) => (i ? sh.lineTo(x, s) : sh.moveTo(x, s)));
+  for (let i = W.length - 1; i >= 0; i--) sh.lineTo(W[i][0], -W[i][1]);
+  const wy = cyOf(36) - 1.15;
+  const wing = keep(new THREE.ExtrudeGeometry(sh, { depth: 0.34, bevelEnabled: false, curveSegments: 1 }).rotateX(Math.PI / 2));   // (shape y to z; it lies at y -0.34..0)
+  const at = place(0, 0, 0);
+  p.add(wing, COL.plane, at[0], at[1] + wy, at[2], yaw);
+  const box = (lx, ly, lz, w, h, d, hex) => { const q = place(lx, ly, lz); p.box(w, h, d, hex, q[0], q[1], q[2], yaw); };
+  // the nacelles: two engines side by side in each, under the wing
+  for (const s of [-4.9, 4.9]) {
+    const ny = wy - 0.34 - 0.78;
+    box(48.5, ny, s, 14.5, 1.5, 3.0, COL.nacelle);
+    box(41.35, ny - 0.05, s, 0.25, 1.25, 2.7, COL.intake);
+    box(56.0, ny, s, 0.7, 1.1, 2.4, 0x6c6f74);
+    const q = place(48.5, 0, s);
+    solids.push({ x: q[0], z: q[2], yaw, hx: 7.3, hz: 1.5, tall: ny + 0.75 });
+  }
+  // the gear: the long legs under the wing, four wheels each, the nose leg; the little tail wheel
+  const wheel = keep(new THREE.CylinderGeometry(0.6, 0.6, 0.36, 12).rotateX(Math.PI / 2));
+  const small = keep(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 10).rotateX(Math.PI / 2));
+  for (const s of [-3.85, 3.85]) {
+    box(35.8, (wy - 0.3) / 2 + 0.55, s, 0.32, wy - 0.3 - 0.6, 0.32, COL.leg);
+    box(35.8, 0.62, s, 1.8, 0.16, 0.3, COL.leg);
+    for (const dx of [-0.8, 0.8]) for (const dz of [-0.36, 0.36]) { const q = place(35.8 + dx, 0.6, s + dz); p.add(wheel, COL.tyre, q[0], q[1], q[2], yaw); }
+    const q = place(35.8, 0, s); solids.push({ x: q[0], z: q[2], yaw, hx: 1.5, hz: 0.6, tall: 2.5 });
+  }
+  const belly = cyOf(13) - rOf(13) * 1.12;
+  box(13, belly / 2 + 0.3, 0, 0.26, belly - 0.4, 0.26, COL.leg);
+  for (const dz of [-0.3, 0.3]) { const q = place(13, 0.42, dz); p.add(small, COL.tyre, q[0], q[1], q[2], yaw); }
+  { const q = place(13, 0, 0); solids.push({ x: q[0], z: q[2], yaw, hx: 0.5, hz: 0.5, tall: 2.5 }); }
+}
+
+// ---------------------------------------------------------------- the apron's markings
+// 7-segment digits of quads: segments a..g of a 1 x 2 cell
+const SEG = { a: [0, 0, 1, 0.16], b: [0.84, 0, 1, 1], c: [0.84, 1, 1, 2], d: [0, 1.84, 1, 2], e: [0, 1, 0.16, 2], f: [0, 0, 0.16, 1], g: [0, 0.92, 1, 1.08] };
+const DIG = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abfgcd'];
+
+export function createAirport(scene, world, { shadows = true } = {}) {
+  const group = still(new THREE.Group());
+  scene.add(group);
+
+  const deck = airportDeck(world), footAt = deck.footAt;
+
+  // ---------------------------------------------------------------- the drawing
+  function* build() {
+    const k = paintScale();
+    const p = new Parts(), geos = [], solids = [];
+    const keep = (gm) => (geos.push(gm), gm);
+    const gy = (x, z) => world.heightAt(x, z);
+    // plain triangles with a colour each (ramps, kerbs, the island, markings)
+    const flat = { pos: [], col: [] }, marks = { pos: [], col: [] };
+    const c3 = new THREE.Color();
+    const tri = (o, pts, hex) => { c3.setHex(hex); for (const q of pts) { o.pos.push(q[0], q[1], q[2]); o.col.push(c3.r, c3.g, c3.b); } };
+    const quad = (o, a, b, c, d, hex) => tri(o, [a, b, c, a, c, d], hex);
+
+    // ---- the terminal's front
+    const frontC = paintFront(k), frontT = texOf(frontC);
+    {
+      const geo = new THREE.BufferGeometry();
+      const P = [[FACE, DECK, FZ0], [FACE, DECK, FZ1], [FACE, FTOP, FZ1], [FACE, FTOP, FZ0]];
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([...P[0], ...P[1], ...P[2], ...P[0], ...P[2], ...P[3]], 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: frontT, side: THREE.DoubleSide }));
+      m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+    }
+    yield 'frame';
+    jobs.upload(frontT);
+    yield;
+
+    // ---- the deck's top
+    const deckC = paintDeck(k), deckT = texOf(deckC);
+    yield;
+    {
+      const ring = AREA > 0 ? OUT.slice() : OUT.slice().reverse();
+      const v2 = ring.map(([x, z]) => new THREE.Vector2(x, z));
+      const faces = THREE.ShapeUtils.triangulateShape(v2, []);
+      const pos = [], uv = [];
+      for (const f of faces) for (const i of [f[0], f[2], f[1]]) {
+        const [x, z] = ring[i];
+        pos.push(x, DECK + 0.02, z); uv.push((x - BX0) / (BX1 - BX0), 1 - (z - BZ0) / (BZ1 - BZ0));
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: deckT, side: THREE.DoubleSide }));
+      m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+    }
+    yield 'frame';
+    jobs.upload(deckT);
+    yield;
+
+    // ---- the parking house's sides: the slats on their dark floors, from the ground to the parapet's top
+    const slatC = paintSlats(k), slatT = texOf(slatC, { repeat: true });
+    {
+      const pos = [], uv = [], sgn = AREA > 0 ? 1 : -1;
+      for (let i = 0; i < OUT.length; i++) {
+        const a = OUT[i], b = OUT[(i + 1) % OUT.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 4));
+        const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, ox = uz * sgn * 0.04, oz = -ux * sgn * 0.04;    // a hair outside
+        for (let j = 0; j < n; j++) {
+          const s0 = (len * j) / n, s1 = (len * (j + 1)) / n;
+          const p0 = [a[0] + ux * s0 + ox, a[1] + uz * s0 + oz], p1 = [a[0] + ux * s1 + ox, a[1] + uz * s1 + oz];
+          if (edgeKind((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2) !== 'wall') continue;
+          const g0 = gy(...p0) - 0.4, g1 = gy(...p1) - 0.4, top = DECK + 1.15, u0 = (i * 7.3 + s0) / 4, u1 = (i * 7.3 + s1) / 4;
+          const v = (y) => (y - SL_Y0) / SL_H;
+          pos.push(p0[0], g0, p0[1], p1[0], g1, p1[1], p1[0], top, p1[1], p0[0], g0, p0[1], p1[0], top, p1[1], p0[0], top, p0[1]);
+          uv.push(u0, v(g0), u1, v(g1), u1, v(top), u0, v(g0), u1, v(top), u0, v(top));
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: slatT, side: THREE.DoubleSide }));
+      m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+      // the parapet's concrete cap
+      for (let i = 0; i < OUT.length; i++) {
+        const a = OUT[i], b = OUT[(i + 1) % OUT.length], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 0.3 || edgeKind(mx, mz) !== 'wall') continue;
+        p.box(len + 0.2, 0.12, 0.3, COL.conc, mx, DECK + 1.2, mz, Math.atan2(-(b[1] - a[1]), b[0] - a[0]));
+      }
+    }
+    yield 'frame';
+    jobs.upload(slatT);
+    yield;
+
+    // ---- on the deck: the stair towers at the wings' ends, the covered walk, the barriers, the bollards
+    for (const [x, z] of [[-2764, 5178], [-2744, 5211], [-2724, 5242], [-2704, 5274], [-2690, 5303]]) {
+      p.box(5.2, 4.2, 4.4, COL.tower, x, DECK + 2.1, z, -30 * deg);
+      p.box(5.5, 0.25, 4.7, COL.concD, x, DECK + 4.3, z, -30 * deg);
+      const ox = Math.cos(-30 * deg) * 2.62, oz = -Math.sin(-30 * deg) * 2.62;
+      p.box(0.1, 2.2, 1.2, 0x3b4a58, x + ox, DECK + 1.1, z + oz, -30 * deg);
+      solids.push({ x, z, yaw: -30 * deg, hx: 2.6, hz: 2.2, tall: 4.4 });
+    }
+    {
+      const cx = (ISLE + COVER) / 2, w = ISLE - COVER + 0.8, L = COV_Z1 - COV_Z0, cz = (COV_Z0 + COV_Z1) / 2;
+      p.box(w, 0.35, L, COL.under, cx, DECK + 3.25, cz);                       // the roof, its dark underside
+      p.box(w - 0.4, 0.3, L - 0.4, COL.roofG, cx, DECK + 3.55, cz);
+      for (const x of [COVER - 0.42, ISLE + 0.42]) p.box(0.14, 1.0, L + 0.3, COL.orange, x, DECK + 3.45, cz);       // its orange edges
+      for (const z of [COV_Z0 - 0.42, COV_Z1 + 0.42]) p.box(w + 0.3, 1.0, 0.14, COL.orange, cx, DECK + 3.45, z);
+      for (let z = COV_Z0 + 2; z < COV_Z1; z += 8.4) for (const x of [COVER + 0.6, ISLE - 0.6]) {
+        p.box(0.28, 3.1, 0.28, COL.post, x, DECK + 1.55, z);
+        solids.push({ x, z, yaw: 0, hx: 0.2, hz: 0.2, tall: 3 });
+      }
+      // glass screens along its west side, open at the crossings
+      for (let z = COV_Z0 + 1; z < COV_Z1 - 1; z += 8.4) if (!GAPS.some((q) => Math.abs(q - (z + 4.2)) < 5)) p.box(0.08, 2.4, 8.0, 0x51606b, COVER + 0.6, DECK + 1.3, z + 4.2);
+    }
+    // the barriers at the way in from the south ramp, and at the parking lane
+    const barrier = (x, z, armLen, dir) => {
+      p.box(0.5, 1.25, 0.6, 0x5f646b, x, DECK + 0.62, z); p.box(0.52, 0.12, 0.62, 0xd9b51c, x, DECK + 1.3, z);
+      for (let i = 0; i < 8; i++) p.box(armLen / 8, 0.1, 0.08, i % 2 ? COL.red : COL.white, x + dir * (0.3 + (armLen / 8) * (i + 0.5)), DECK + 1.05, z);
+      solids.push({ x, z, yaw: 0, hx: 0.3, hz: 0.35, tall: 1.4 });
+    };
+    barrier(LANE0 + 0.4, 5316, 3.8, 1); barrier(WALK - 0.6, 5309, 3.6, -1);
+    barrier(LANE1 + 0.5, 5318, 4.2, 1); barrier(LANE1 + 0.5, 5124, 4.2, 1);
+    for (let z = 5300; z < 5322; z += 2.2) for (const x of [LANE0 - 0.2, ISLE + 0.1]) { p.box(0.16, 0.9, 0.16, COL.black, x, DECK + 0.45, z); p.box(0.17, 0.12, 0.17, COL.white, x, DECK + 0.75, z); }
+    if (jobs.late()) yield;
+
+    // ---- the ramps: the top (lanes and the walk), the walls down to the ground, the railing, the guard rail
+    for (const r of RAMPS) {
+      const f0 = footAt(r, 0) ?? gy(r.pts[0][0], r.pts[0][1]);
+      const step = 2, n = Math.ceil(r.len / step);
+      for (let i = 0; i < n; i++) {
+        const sa = (r.len * i) / n, sb = (r.len * (i + 1)) / n, A = along(r, sa), B = along(r, sb);
+        const yA = (d) => (r.id === 'north' ? rampY(r, sa, footAt(r, d) ?? f0) : rampY(r, sa, f0)), yB = (d) => (r.id === 'north' ? rampY(r, sb, footAt(r, d) ?? f0) : rampY(r, sb, f0));
+        const P = (S, s, d, y) => [S.x + S.nx * d, y + 0.03, S.z + S.nz * d];
+        const strips = r.walk ? [[-r.wl, r.wr - r.walk, COL.asphalt, 0], [r.wr - r.walk, r.wr, COL.pavers, 0.15]] : [[-r.wl, -4.3, COL.asphalt, 0], [-4.3, 4.3, COL.asphalt, 0], [4.3, r.wr, COL.asphalt, 0]];
+        for (const [d0, d1, hex, up] of strips) quad(flat, P(A, sa, d0, yA(d0) + up), P(A, sa, d1, yA(d1) + up), P(B, sb, d1, yB(d1) + up), P(B, sb, d0, yB(d0) + up), hex);
+        // the edge lines and the walk's kerb
+        for (const d of r.walk ? [-r.wl + 0.35] : [-r.wl + 0.35, r.wr - 0.35]) quad(flat, P(A, sa, d - 0.08, yA(d) + 0.015), P(A, sa, d + 0.08, yA(d) + 0.015), P(B, sb, d + 0.08, yB(d) + 0.015), P(B, sb, d - 0.08, yB(d) + 0.015), COL.white);
+        if (r.walk) { const d = r.wr - r.walk; quad(flat, P(A, sa, d, yA(d)), P(A, sa, d, yA(d) + 0.15), P(B, sb, d, yB(d) + 0.15), P(B, sb, d, yB(d)), COL.kerb); }
+        if (r.id === 'south' && i % 3 === 1) { const d = (r.wr - r.walk - r.wl) / 2; quad(flat, P(A, sa, d - 0.07, yA(d) + 0.015), P(A, sa, d + 0.07, yA(d) + 0.015), P(B, sb, d + 0.07, yB(d) + 0.015), P(B, sb, d - 0.07, yB(d) + 0.015), COL.white); }
+        // the sides: concrete down to the ground, a parapet on the west side where it is up, the railing on the east
+        for (const [side, w] of [[-1, r.wl], [1, r.wr]]) {
+          const d = side * w, a = P(A, sa, d, yA(d)), b = P(B, sb, d, yB(d)), ga = gy(a[0], a[2]) - 0.3, gb = gy(b[0], b[2]) - 0.3;
+          if (Math.max(a[1], b[1]) - Math.max(ga, gb) < 0.35) continue;
+          const lip = side < 0 || r.id === 'north' ? 0.9 : 0.2;
+          quad(flat, [a[0], ga, a[2]], [b[0], gb, b[2]], [b[0], b[1] + lip, b[2]], [a[0], a[1] + lip, a[2]], COL.conc);
+          const ia = P(A, sa, d - side * 0.25, yA(d)), ib = P(B, sb, d - side * 0.25, yB(d));
+          quad(flat, [ia[0], ia[1], ia[2]], [ib[0], ib[1], ib[2]], [ib[0], ib[1] + lip, ib[2]], [ia[0], ia[1] + lip, ia[2]], COL.concD);
+          quad(flat, [a[0], a[1] + lip, a[2]], [b[0], b[1] + lip, b[2]], [ib[0], ib[1] + lip, ib[2]], [ia[0], ia[1] + lip, ia[2]], COL.conc);
+          if (side > 0 && r.id === 'south') {        // the galvanised railing along the walk: the top rail, posts every 2 m
+            const yaw = Math.atan2(-(B.z - A.z), B.x - A.x);
+            p.box(sb - sa + 0.05, 0.07, 0.07, COL.rail, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.15, (a[2] + b[2]) / 2, yaw);
+            p.box(sb - sa + 0.05, 0.04, 0.04, COL.rail, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.6, (a[2] + b[2]) / 2, yaw);
+            p.box(0.07, 1.0, 0.07, COL.rail, a[0], a[1] + 0.7, a[2]);
+          }
+        }
+      }
+      yield;
+    }
+    // ---- the roundabout's island: the cobbled ring, the round bed of shrubs, the red and white posts
+    {
+      const g0 = gy(RB.x, RB.z), N = 28;
+      for (let i = 0; i < N; i++) {
+        const a0 = (i / N) * Math.PI * 2, a1 = ((i + 1) / N) * Math.PI * 2, P = (r, a, h) => [RB.x + Math.cos(a) * r, g0 + h, RB.z + Math.sin(a) * r];
+        quad(flat, P(7.4, a0, 0.12), P(7.4, a1, 0.12), P(4.6, a1, 0.18), P(4.6, a0, 0.18), COL.cobble);
+        quad(flat, P(7.55, a0, -0.2), P(7.55, a1, -0.2), P(7.4, a1, 0.12), P(7.4, a0, 0.12), COL.kerb);
+      }
+      p.add(keep(new THREE.SphereGeometry(4.7, 18, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.3, 1)), COL.green, RB.x, g0 + 0.12, RB.z);
+      const bump = keep(new THREE.SphereGeometry(0.9, 8, 5));
+      for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 1 + (i % 4) * 0.9; p.add(bump, i % 3 ? COL.green2 : 0x6d8a45, RB.x + Math.cos(a) * r, g0 + 1.2 - r * 0.12, RB.z + Math.sin(a) * r); }
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2, x = RB.x + Math.cos(a) * 6.4, z = RB.z + Math.sin(a) * 6.4;
+        for (let j = 0; j < 4; j++) p.box(0.12, 0.25, 0.12, j % 2 ? COL.white : COL.red, x, g0 + 0.3 + j * 0.25, z);
+        p.box(0.4, 0.12, 0.4, COL.black, x, g0 + 0.2, z);
+      }
+    }
+    yield;
+
+    // ---- the letters by the road, the flags
+    const signC = paintSign(k), signT = texOf(signC);
+    {
+      const U = [-0.54, -0.84], yaw = Math.atan2(-U[1], U[0]), g0 = gy(SIGN.x, SIGN.z), half = 9;
+      p.box(18.6, 1.3, 0.9, 0x2b2d31, SIGN.x, g0 + 0.3, SIGN.z, yaw);
+      solids.push({ x: SIGN.x, z: SIGN.z, yaw, hx: 9.3, hz: 0.5, tall: 2.6 });
+      const pos = [], uv = [];
+      const corner = (s, h) => [SIGN.x + U[0] * s, g0 + h, SIGN.z + U[1] * s];
+      const q = (a, b, c, d, uvs) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...[a, b, c, d][i]); uv.push(...uvs[i]); } };
+      // the letters face the road (west): left to right as one looks at them is along -U... keep the text the right way
+      q(corner(half, 0.95), corner(-half, 0.95), corner(-half, 2.95), corner(half, 2.95), [[0, 0.5], [1, 0.5], [1, 1], [0, 1]]);
+      // the flags on their poles
+      FLAGS.forEach(([fx, fz], i) => {
+        const fg = gy(fx, fz);
+        p.box(0.14, 12, 0.14, 0xdedfe2, fx, fg + 6, fz);
+        solids.push({ x: fx, z: fz, yaw: 0, hx: 0.15, hz: 0.15, tall: 12 });
+        const u0 = i * 0.1875, a = [fx, fg + 11.8, fz + 0.08], b = [fx - 2.7, fg + 11.8, fz + 0.08], c = [fx - 2.7, fg + 10.0, fz + 0.08], d = [fx, fg + 10.0, fz + 0.08];
+        q(a, b, c, d, [[u0, 0.5], [u0 + 0.1875, 0.5], [u0 + 0.1875, 0], [u0, 0]]);
+      });
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: signT, side: THREE.DoubleSide, alphaTest: 0.5, transparent: false }));
+      m.matrixAutoUpdate = false; group.add(m);
+    }
+    yield 'frame';
+    jobs.upload(signT);
+    yield;
+
+    // ---- the Concordes
+    const planeC = paintPlanes(k), planeT = texOf(planeC, { flip: false });
+    yield;
+    {
+      const pos = [], uv = [];
+      for (const pl of PLANES) {
+        const [nx, nz] = pl.nose, [dx, dz] = pl.dir, g0 = gy(nx + dx * 36, nz + dz * 36);
+        // the aircraft's x is back from the nose (-dir), its z to its left (so that the frame is not a mirror)
+        const rx = dz, rz = -dx;
+        const place = (x, y, z) => [nx - dx * x + rx * z, g0 + y, nz - dz * x + rz * z];
+        planeBody(place, pl.air, pos, uv);
+        const yaw = Math.atan2(dz, -dx);                       // (the parts' local x along -dir: from the nose back)
+        planeParts(p, (x, y, z) => place(x, y, z), yaw, geos, solids);
+        yield;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: planeT, side: THREE.DoubleSide }));
+      m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+    }
+    yield 'frame';
+    jobs.upload(planeT);
+    yield;
+
+    // ---- the apron's markings round the pier
+    {
+      const W = 0.2, lift = 0.05;
+      const seg = (x0, z0, x1, z1, w, hex) => {          // a painted line, laid on the ground every 8 m
+        const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 8)), ux = (x1 - x0) / len, uz = (z1 - z0) / len, ox = -uz * w / 2, oz = ux * w / 2;
+        for (let i = 0; i < n; i++) {
+          const a = [x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n], b = [x0 + ((x1 - x0) * (i + 1)) / n, z0 + ((z1 - z0) * (i + 1)) / n];
+          const ya = gy(...a) + lift, yb = gy(...b) + lift;
+          quad(marks, [a[0] + ox, ya, a[1] + oz], [a[0] - ox, ya, a[1] - oz], [b[0] - ox, yb, b[1] - oz], [b[0] + ox, yb, b[1] + oz], hex);
+        }
+      };
+      const dash = (x0, z0, x1, z1, w, hex, on = 3, off = 3) => {
+        const len = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / len, uz = (z1 - z0) / len;
+        for (let s = 0; s < len; s += on + off) seg(x0 + ux * s, z0 + uz * s, x0 + ux * Math.min(len, s + on), z0 + uz * Math.min(len, s + on), w, hex);
+      };
+      const rect = (x0, z0, x1, z1, hex) => { const y = gy((x0 + x1) / 2, (z0 + z1) / 2) + lift + 0.01; quad(marks, [x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], hex); };
+      // a stand number: a yellow box with black digits, read from the taxi lane (flip: turned for the south side)
+      const number = (cx, cz, n, flip) => {
+        const s = String(n), w = 1.0 + s.length * 1.25;
+        rect(cx - w / 2, cz - 1.5, cx + w / 2, cz + 1.5, COL.yellow);
+        const y = gy(cx, cz) + lift + 0.02;
+        [...s].forEach((ch, i) => {
+          const ox = cx - (s.length * 1.25) / 2 + i * 1.25 + 0.15;
+          for (const sg of DIG[+ch]) {
+            const [a, b, c, d] = SEG[sg];
+            let [x0, z0, x1, z1] = [ox + a * 0.9, cz - 1.0 + b * 1.0, ox + c * 0.9, cz - 1.0 + d * 1.0];
+            if (flip) { [x0, x1] = [2 * cx - x1, 2 * cx - x0]; [z0, z1] = [2 * cz - z1, 2 * cz - z0]; }
+            quad(marks, [x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0], 0x151515);
+          }
+        });
+      };
+      // the taxi lanes north and south of the pier
+      seg(-2580, 5101, -2335, 5101, 0.22, COL.yellow); seg(-2580, 5346, -2335, 5346, 0.22, COL.yellow);
+      // the lead-in lines, the stop bars, the numbers; the red edges of the stands, the white service road edges
+      for (const [x, n] of STANDS_N) {
+        seg(x, 5101, x, 5188, W, COL.yellow); seg(x - 2.2, 5188, x + 2.2, 5188, 0.45, COL.yellow); seg(x - 1.2, 5183, x + 1.2, 5183, 0.3, COL.yellow);
+        number(x, 5106, n, false);
+      }
+      for (const [x, n] of STANDS_S) {
+        seg(x, 5346, x, 5262, W, COL.yellow); seg(x - 2.2, 5262, x + 2.2, 5262, 0.45, COL.yellow); seg(x - 1.2, 5267, x + 1.2, 5267, 0.3, COL.yellow);
+        number(x, 5341, n, true);
+      }
+      seg(-2553, 5157, -2355, 5157, 0.25, COL.redL); seg(-2560, 5304, -2402, 5304, 0.25, COL.redL);
+      for (const x of [-2566, -2525.5, -2484.5, -2443.5, -2402.5, -2362]) seg(x, 5157, x, 5196, 0.25, COL.redL);
+      for (const x of [-2557, -2517, -2476.5, -2436, -2396]) seg(x, 5304, x, 5258, 0.25, COL.redL);
+      // the no-parking boxes under the jet bridges' turn, hatched red
+      for (const x of [-2525.5, -2484.5, -2443.5]) for (let i = 0; i < 5; i++) seg(x - 3 + i * 1.5, 5196, x - 1.5 + i * 1.5, 5191, 0.18, COL.redL);
+      dash(-2595, 5204, -2380, 5204, 0.18, COL.whiteL); dash(-2595, 5254, -2380, 5254, 0.18, COL.whiteL);
+      seg(-2595, 5207.5, -2380, 5207.5, 0.15, COL.whiteL); seg(-2595, 5250.5, -2380, 5250.5, 0.15, COL.whiteL);
+      // the lead-in lines to the stands north of the terminal
+      for (const x of [-2556, -2522]) { seg(x, 5101, x, 5062, W, COL.yellow); seg(x - 2, 5062, x + 2, 5062, 0.45, COL.yellow); }
+      seg(-2566, 5038, -2502, 5038, 0.25, COL.redL);
+    }
+    yield;
+
+    // ---- into the scene
+    const mk = (o, mat) => {
+      if (!o.pos.length) return null;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; group.add(m); return m;
+    };
+    const fm = mk(flat, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    if (fm) { fm.receiveShadow = true; fm.castShadow = shadows; }
+    mk(marks, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    yield;
+    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+    for (const gm of geos) gm.dispose();
+    yield;
+    for (let i = 0; i < solids.length; i += 40) { world.addSolids(solids.slice(i, i + 40)); yield; }
+    if (DEBUG) console.log('airport built', { solids: solids.length });
+  }
+
+  let built = false;
+  const MID = [-2600, 5230];
+  return {
+    info: () => ({ built, ledged: deck.ledged }),
+    update(car) {
+      if (!car) return;
+      deck.update(car);
+      if (built || Math.hypot(car.x - MID[0], car.z - MID[1]) > 700 || !NEED.every((q) => world.ready(...q))) return;
+      built = true;
+      jobs.add(build, 'airport');
+    },
+  };
+}

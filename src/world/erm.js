@@ -24,6 +24,9 @@ import { paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { still } from '../still.js';
 import { jobs } from '../jobs.js';
+// (the roof's west edge, the end of the main roof, the plates' foot, its sides, the court between the east wings, the
+// roof's top: shared with the jump board, ermroof.js)
+import { S0, SM, SE, V0, V1, SLOT, ROOF } from './ermroof.js';
 
 const SEC = ['5_2', 2400, 480];
 // the hall: s along it from its middle (east), v across (+ = south side)
@@ -33,12 +36,9 @@ const F = frame([2738.89, 1050.59], [0.9007143, -0.43441195]);
 // the low glass front with the doors. At the east end the two wings run on past the main roof as a row of grey
 // roof plates stepping down to the runway, the court between them open to it: up those plates a car drives onto
 // the roof, and off any edge.
-const S0 = -169, SM = 170, SE = 250, V0 = -38.6, V1 = 39.4;   // roof: west edge, end of the main roof, the plates' foot
 const WV0 = -38.0, WV1 = 38.8;                               // the long glass walls
 const SF = -146;                                             // the glass front with the doors, under the canopy
 const PLATES = [SM, 195, 212, SE];                           // the plates at the east end (s where each starts)
-const SLOT = { s: 124, v0: -11, v1: 13 };                    // the open court between the east wings
-const ROOF = (s) => 37.3 - 0.0309 * (s + 165);               // the roof's top, metres above the map's zero
 const SLAB = 1.2, EDGE = 1.4;                                 // the roof's thickness, the canopy's front edge
 const WELLS = [[-84, -58, -24, -15], [-79, -53, 9, 18]];     // the sunken courts in the roof: s0, s1, v0, v1
 const SKY = [[19, -8], [98, -8], [71, 21], [117, 22], [-30, 17], [-96, -6], [-120, 17], [-8, -24], [45, 12], [150, -25], [160, 25], [-60, 30]];
@@ -352,7 +352,9 @@ export function createErm(scene, world, { shadows = true } = {}) {
     roofAt(x, z) { if (!roofOn) return -Infinity; const [s, v] = F.sv(x, z); return topAt(s, v); },
     update(car) {
       if (built || !car) return;
-      if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 700) return;
+      // (850 m: from the ERM spot on the big map, 500 m down the runway from the plates (src/world/spots.js), 790 m
+      // from here, the hall stands ahead when GETTING READY goes)
+      if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 850) return;
       const pts = [F.at(S0, 0), F.at(0, V0), F.at(0, V1), F.at(SE, 0), RUIN.at(RUIN_L / 2, 0), LOT.at(140, 20)];
       if (pts.every(([x, z]) => world.ready(x, z))) { built = true; jobs.add(function* () { yield* hall(); yield; yield* ruin(); }, 'erm'); }
     },

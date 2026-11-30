@@ -1,7 +1,7 @@
 // Tallinn's named spots on the big map (src/world/tln/spots.js, src/bigmap.js): a mouse over a marker shows its card
 // with the picture and stays while the mouse moves onto it, a click (on the marker or the card) puts the car there; a
 // finger's first tap shows the card with DRIVE HERE, a tap on the card goes,
-// and a tap beside an open card only shuts it; Tartu's map has none.
+// and a tap beside an open card only shuts it. Tartu's three (src/world/spots.js) are clicked too.
 //   node tools/map-spots-test.mjs [picture dir]       (vite dev server on :5173)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -23,10 +23,31 @@ const state = (p) => p.evaluate(() => ({ map: __game.bigmap().isOpen, x: __game.
   img: document.querySelector('.mapspot img')?.naturalWidth || 0 }));
 const centre = (p) => p.evaluate(() => { const r = document.querySelector('#bigmap canvas').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
 
-// Tartu: no spots
+// Tartu (src/world/spots.js): Toomemägi, Majoraadi and ERM; a click on each puts the car on that track's start (as
+// its button does) or 500 m down the runway from ERM's roof plates, facing them
 let p = await open('tartu', { width: 1280, height: 720 }, false);
-await p.evaluate(() => __game.openMap());
-ok(!(await p.$('.mapspot')), 'Tartu: no spot card on the map');
+const tspots = await p.evaluate(() => __game.spots.map(({ id, name, x, z, yaw, go }) => ({ id, name, x, z, yaw, go })));
+ok(tspots.map((t) => t.id).join() === 'toome,raadi,erm', `Tartu: three spots (${tspots.map((t) => t.id).join()})`);
+for (const id of ['erm', 'raadi', 'toome']) {
+    const t = tspots.find((q) => q.id === id);
+    await p.evaluate(() => __game.openMap());
+    await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [t.x, t.z]);
+    await p.waitForTimeout(300);
+    const [mx, my] = await centre(p);
+    await p.mouse.move(mx + 60, my + 60);
+    await p.mouse.move(mx + 1, my - 1, { steps: 4 });
+    await p.waitForTimeout(1200);
+    const c = await state(p);
+    ok(c.card && c.title === t.name && c.img > 0, `Tartu: hover shows ${t.name}'s card with its picture (${c.img} px)`);
+    if (id === 'erm') await p.screenshot({ path: `${dir}/spots-tartu-erm.png` });
+    await p.mouse.click(mx + 1, my - 1);
+    await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
+    await p.waitForTimeout(1500);
+    const a = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, yaw: __game.car.yaw, toast: document.querySelector('#toast')?.textContent }));
+    const d = Math.hypot(a.x - t.x, a.z - t.z), dy = Math.abs(Math.atan2(Math.sin(a.yaw - t.yaw), Math.cos(a.yaw - t.yaw)));
+    // (Toomemägi: a free start spot of the lap's, the first one with nobody about)
+    ok(d < 3 && dy < 0.05, `Tartu: ${t.name} puts the car there facing on (${d.toFixed(1)} m, ${dy.toFixed(2)} rad, "${a.toast}")`);
+}
 await p.close();
 
 // Tallinn, a computer

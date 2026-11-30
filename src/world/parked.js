@@ -83,7 +83,7 @@ const KIAS = [14, 46, 70, 104, 117];
 const OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false } };
 // models with a scanned body (a GLB): a parked one wears it on a desktop and the lighter drawn body on a phone;
 // TINT: the scan's paint is plain white in its picture, so it can be given any colour
-const SCANNED = { m3: true, cgt: true }, TINT = { m3: true };
+const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };
 const MASS = { f31: 1580, model3: 1850, accord: 1530, ceedsw: 1390, modely: 1990, merce: 1950, mercglc: 2000 };
 // buses at stops (bus stop places from OpenStreetMap, moved to the kerb seen in the orthophoto):
 // x, z, heading. Ten in the centre and one at Klaose in Kvissentali.

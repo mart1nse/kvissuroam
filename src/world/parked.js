@@ -64,6 +64,7 @@ import { UK_CARS } from './tln/ulemistekeskus.js';
 import { KR_CARS } from './tln/kristiinekeskus.js';
 import { LP_CARS } from './tln/linnahallpark.js';
 import { PT_CARS } from './tln/piritatee.js';
+import { PK_CARS } from './tln/pikakari.js';
 import { onTopOf } from '../cars/tops.js';
 
 // ---------------------------------------------------------------- what stands where
@@ -152,6 +153,7 @@ function allSpots() {
     KR_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `kr${i}`, x, z, yaw, id, paint }));
     LP_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `lp${i}`, x, z, yaw, id, paint }));
     PT_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `pt${i}`, x, z, yaw, id, paint }));
+    PK_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `pk${i}`, x, z, yaw, id, paint }));
     return out;
   }
   const out = rowSpots(PARKING, MODELS);

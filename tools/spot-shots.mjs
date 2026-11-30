@@ -21,6 +21,7 @@ const CAM = {
   rocca: { eye: [-12047, 5, 3111], look: [-12057, 7, 3040] },
   nomme: { eye: [-9098, 4, 8565], look: [-9135, 6, 8474] },
   fkkart: { eye: [-12474, 11, 6399], look: [-12530, -2, 6362] },
+  kopli: { eye: [-9612.4, 6, 49.7], look: [-9555.9, 0, 33.1] },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
 };

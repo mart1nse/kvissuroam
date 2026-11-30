@@ -39,6 +39,9 @@
 //          open; default 30000) and how long its manifold takes to fill behind the throttle
 //          (s, default 0.03): the milder engines with their heavier flywheels are not as eager to rev
 //          (Martin 2026-11-20), the turbo and diesel ones slower to answer (src/audio-shift.js).
+// hook, hookSwing: rpm: the tyres finding grip under power (src/audio-shift.js hookTrack): at a launch, now and then with the
+//          foot down hard in 1st and as a low gear bites, the revs shudder about 11 times a second by up to hook either way
+//          (the worklet), and at a launch swing by up to hookSwing about twice a second, dying out (only the sound)
 // firstRise: rpm a second: in 1st gear the revs are heard climbing at most this fast, so spinning tyres wind the
 //          engine up to its limiter instead of putting it there at once (src/audio-shift.js heardFirst; only the sound)
 
@@ -214,6 +217,9 @@ export const ENGINE_SOUNDS = {
     // (each bounce off the limiter its own, none quicker than 0.11 s, now and then a long one or one a little early:
     // 1st on Majoraadi spends long there, Martin 2026-11-27)
     limVary: 0.012, limGap: 0.11, limLong: 0.12, limEarly: 180,
+    // (the tyres finding grip at a launch, the foot down in 1st, a low gear biting: the revs shudder and swing, as the
+    // Goodwood car's did, Martin 2026-11-30)
+    hook: 280, hookSwing: 900,
   },
   // BMW S65B40: 4.0 litre 90 degree V8, cross-plane crank, firing order 1-5-4-8-7-2-6-3, eight individual
   // throttle butterflies, 8400 rpm. A cross-plane burble at low revs that hardens into a metallic, raspy

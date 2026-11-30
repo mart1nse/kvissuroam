@@ -69,6 +69,7 @@ export function heardFirst() {
 // whenever the foot goes down hard in 1st or a low gear bites under power, they shudder 11 times a second (the worklet's
 // hook). It comes now and then, not every time. Only the sound: how the car drives is not touched.
 const HOOK_HZ = 2.3, HOOK_DIE = 0.45;   // the launch swing: how fast, and how soon it dies (s)
+const HOOK_UP = [0.75, 0.65, 0.55, 0.45, 0.35];   // the chance of a shudder as 2nd, 3rd, 4th, 5th, 6th bites
 function hookTrack() {
   let at = -9, dur = 0, k = 0, sw = 0, held = false, lastThr = 0, lowAt = -9, gear = 0, seen = -9;
   // (t: s; cfg: the engine sounds; upGear: the gear an upshift just bit into (0: none this frame);
@@ -88,10 +89,12 @@ function hookTrack() {
       if (R() < 0.7) start(0.35 + 0.55 * R(), 0.75 + 0.25 * R(), (cfg.hookSwing || 0) * (v < 3 ? 0.6 : 0.25) * R());
     }
     lastThr = thr;
-    // a low gear biting under power (2nd sometimes, 3rd less often, a higher one now and then briefly)
-    if (upGear && thr > 0.8 && t - at > dur) {
-      const p = upGear === 2 ? 0.45 : upGear === 3 ? 0.3 : 0.12;
-      if (R() < p) { start(upGear <= 3 ? 0.25 + 0.3 * R() : 0.15 + 0.15 * R(), upGear === 2 ? 0.65 : upGear === 3 ? 0.5 : 0.35, 0); at += 0.1; }
+    // a gear biting under power: 2nd most often, each gear above a little less often, shorter and smaller (Martin
+    // 2026-11-30: "increase the frequency ... from 1st to 2nd gear shift onwards and add also higher gears with higher
+    // ones tapering off a bit")
+    if (upGear >= 2 && thr > 0.8 && t - at > dur) {
+      const u = Math.min(upGear - 2, 4);
+      if (R() < HOOK_UP[u]) { start((0.3 - 0.035 * u) + (0.3 - 0.04 * u) * R(), 0.7 - 0.08 * u, 0); at += 0.1; }
     }
     // (gone the moment the foot comes off or another gear goes in)
     if (thr < 0.4 || (car.gear !== gear && t > at) || car.reversing) dur = Math.min(dur, Math.max(0, t - at));
@@ -99,7 +102,7 @@ function hookTrack() {
     if (x < 0 || x > dur + 0.15) return { rpm: 0, hook: 0 };
     const env = Math.min(1, x / 0.04) * Math.min(1, Math.max(0, (dur + 0.15 - x) / Math.max(0.15, 0.4 * dur)));
     const swing = sw ? sw * Math.exp(-x / HOOK_DIE) * Math.sin(6.2832 * HOOK_HZ * x) * Math.min(1, (dur + 0.15 - x) / 0.3) : 0;
-    return { rpm: swing, hook: cfg.hook * k * env * (car.gear >= 3 ? 0.6 : 1) };
+    return { rpm: swing, hook: cfg.hook * k * env * (car.gear >= 3 ? 0.75 : 1) };
   };
 }
 

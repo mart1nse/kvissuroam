@@ -21,12 +21,12 @@ import PIRITA_LAP from '../src/race/pirita.json';
 import PIRITA_PACE from './pace-pirita.json';
 import { lapGates, throughGate } from '../src/race/lapgates.js';
 import { finishLine, overLine } from './lapline.js';
-import { GRID_LINE, GRID_DEPTH } from '../src/race/grid.js';
+import { GRID_LINE, gridOf } from '../src/race/grid.js';
 
 // (the grid: src/race/grid.js. Its box reaches back to the middle of the last bus of a grid of thirty buses, 29 Nov 2026:
 // buses stand behind all the cars now; it was 62 m when a bus could stand in any row. 9 m across: on Küüni the grid
 // stands up to 2.5 m to the right, kuuniSide)
-const BOX_BACK = GRID_DEPTH + 4, BOX_HALF = 9;
+const BOX_HALF = 9;
 const STILL = 0.4;               // m between two positions: a car standing (or in its first tenth of a second away)
 const LAUNCH_A = 14;             // m/s2: no car leaves the grid harder (half of it times the seconds squared)
 const LAUNCH_HEAD = 0.5;         // s a page's clock may run ahead of the server's
@@ -56,10 +56,11 @@ export function makeCourse(LAP, PACE) {
   // the fastest known time (ms) from the start line until k of the gates are passed; null if the table is of other gates
   const PT = PACE.gates === PASS.length && PACE.at.every((i, k) => i === PASS[k].i) ? PACE.t : null;
 
-  // the grid (src/race/grid.js): behind a line across the straight that leads to the start, t metres along it from A,
-  // the cars in rows of five back from GRID_LINE, the buses behind them
-  const A = P[N - 30], GL = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
-  const UX = (P[0][0] - A[0]) / GL, UZ = (P[0][1] - A[1]) / GL;
+  // the grid (src/race/grid.js gridOf): behind a line across a straight, t metres along it from A, the cars in rows
+  // back from GRID_LINE, the buses behind them (on Toomemägi the straight that leads to the start, on Pirita-Kose where
+  // the hotlap starts, 610 m before the line); GL: the start line's distance along it
+  const G = gridOf(LAP), A = G.A, UX = G.ux, UZ = G.uz, BOX_BACK = G.depth + 4;
+  const GL = (P[0][0] - A[0]) * UX + (P[0][1] - A[1]) * UZ;
 
 
   // what is kept in memory of one racer while the race runs (the racer's own record r, in the race desk's stored

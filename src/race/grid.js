@@ -1,9 +1,10 @@
 // The race grid's places, one rule for the page that puts the car there (src/race/racemode.js) and for the server
 // that looks for it standing there before the lights (worker/follow.js).
 //
-// The grid lies behind a line across the straight that leads to the start (Martin's green line, 21 Nov): t metres
-// along that straight from the lap's point N-30, lat metres to the right of it (looking up the straight).
-// Cars stand five abreast in rows 7.5 m apart, the first in the middle, then left and right of it, then the edges.
+// The grid lies behind a line across a straight (gridOf: on Toomemägi the one that leads to the start, Martin's green
+// line of 21 Nov; on Pirita-Kose where the hotlap starts): t metres along that straight from its origin, lat metres to
+// the right of it (looking up the straight). Cars stand five abreast (three on Pirita-Kose) in rows 7.5 m apart, the
+// first in the middle, then left and right of it, then the edges.
 //
 // Buses (Martin 29 Nov 2026: "take into account the length of the buses. currently some cars are put inside the
 // second half of the bus. also make buses all start from the back always"): a 12 m bus stood in a car's place with
@@ -11,20 +12,48 @@
 // stands behind all the cars, three abreast, in rows as long as a bus and a gap. Those who join late (src/race/
 // racemode.js lateOk) stand behind the others of their kind in the order they joined: a car behind the cars (the
 // buses move back a row if it takes a new one), a bus behind the buses.
-export const GRID_LINE = -34;         // m along the straight from P[N-30]: the line, cars facing up the straight
+export const GRID_LINE = -34;         // m along the straight from the grid's origin (P[N-30] on Toomemägi): the line, cars facing up the straight
 export const ROW = 5, ROW_GAP = 7.5, COL_GAP = 2.7;
-const COLS = [2, 1, 3, 0, 4];         // the order a row fills: middle first
 export const BUS_ROW = 3, BUS_COL_GAP = 3.6, BUS_GAP = 2.5;
-const BUS_COLS = [1, 0, 2];
 export const LONG = 4;                // m half length: a car longer than this stands in the bus rows
 const NOSE = 0.6;                     // m from the line to the front of the first row
 export const MAX_ON_GRID = 30;        // (MAX_RACERS in worker/race.js)
 const BUS_HALF = 6, BUS_PITCH = 2 * BUS_HALF + BUS_GAP;
+// the order a row fills, as places across it in gaps from its middle: middle first, then left and right of it, then the edges
+const fill = (n) => Array.from({ length: n }, (_, c) => c - (n - 1) / 2).sort((p, q) => Math.abs(p) - Math.abs(q) || p - q);
+// A grid's shape: how many abreast and how far apart, cars and buses. Toomemägi's on Küüni: five cars, three buses.
+export const KUUNI = { row: ROW, colGap: COL_GAP, busRow: BUS_ROW, busColGap: BUS_COL_GAP };
+// Pirita-Kose's stands where the hotlap starts on Rummu tee (Martin 30 Nov 2026: "move the race start to the same place
+// where the hotlap starts"), a road of two lanes 9 m across between the trees and the velodrome's lamp posts: three cars
+// abreast, two buses, all on the tarmac.
+export const RUMMU = { row: 3, colGap: 2.8, busRow: 2, busColGap: 3.6 };
 // how far behind the line a car's middle can stand at most (one car and the rest in buses): the server's box
-export const GRID_DEPTH = Math.max(...Array.from({ length: MAX_ON_GRID + 1 }, (_, c) => {
+export const depthOf = (sh) => Math.max(...Array.from({ length: MAX_ON_GRID + 1 }, (_, c) => {
   const b = MAX_ON_GRID - c;
-  return NOSE + Math.ceil(c / ROW) * ROW_GAP + (b ? (Math.ceil(b / BUS_ROW) - 1) * BUS_PITCH + BUS_HALF : -ROW_GAP + 2.5);
+  return NOSE + Math.ceil(c / sh.row) * ROW_GAP + (b ? (Math.ceil(b / sh.busRow) - 1) * BUS_PITCH + BUS_HALF : -ROW_GAP + 2.5);
 })) + 1;
+export const GRID_DEPTH = depthOf(KUUNI);
+
+// Where a circuit's grid stands: its origin A and the way up the straight (ux, uz), the line GRID_LINE metres along
+// from A; t metres along, lat to the right (looking up the straight). The page that puts the car there (racemode.js)
+// and the server that looks for it standing there (worker/follow.js) both take it from here. lap: the circuit's json.
+//  - Toomemägi: on Küüni, the straight's line from P[N-30] towards the start/finish, ~95 m before it (Martin's green
+//    line, 21 Nov), standing over towards Kaubamaja (kuuniSide).
+//  - Pirita-Kose: where the hotlap starts (the lap's spawn point, 610 m before the line, past Rummu kurv), the front
+//    row's middles level with it, up the straight of Rummu tee there.
+export function gridOf(lap) {
+  const P = lap.pts, N = P.length;
+  if (lap.name === 'Pirita-Kose') {
+    const i = lap.spawn, a = P[i - 30], b = P[i + 10], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+    // (the line FRONT metres ahead of the spawn point: a car's middle stands NOSE and half a car behind it)
+    const FRONT = NOSE + 2.2, s = P[i];
+    const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
+    return { A, ux, uz, shape: RUMMU, depth: depthOf(RUMMU), side: () => 0 };
+  }
+  const A = P[N - 30], L = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
+  return { A, ux: (P[0][0] - A[0]) / L, uz: (P[0][1] - A[1]) / L, shape: KUUNI, depth: GRID_DEPTH, side: kuuniSide };
+}
 
 // On Küüni (Toomemägi's grid) the whole grid stands towards Kaubamaja, off the row of kiosks by the park
 // (src/race/landmarks.js): its left column stood half in them (Martin 29 Nov 2026). The row comes 1.4 m nearer the
@@ -43,7 +72,8 @@ export const gridHash = (seed, id) => {
 // Those in before the countdown ran out stand in a random order (the race's seed), cars first, then the cars that
 // joined late by the order of joining, then the buses the same way. Each page works it out from the same list, so
 // all agree; a racer who leaves, joins late, or changes into or out of a bus before the lights moves those behind.
-export function gridLayout(racers, seed, halfLen) {
+export function gridLayout(racers, seed, halfLen, shape = KUUNI) {
+  const COLS = fill(shape.row), BUS_COLS = fill(shape.busRow);
   const isLong = (x) => (halfLen(x.car) ?? 2.2) > LONG;
   const early = racers.filter((x) => !x.late).sort((p, q) => gridHash(seed, p.id) - gridHash(seed, q.id) || (p.id < q.id ? -1 : 1));
   const late = racers.filter((x) => x.late);
@@ -51,10 +81,10 @@ export function gridLayout(racers, seed, halfLen) {
   const out = new Map();
   let front = NOSE, kind = null, n = 0;
   for (const x of order) {
-    const long = isLong(x), per = long ? BUS_ROW : ROW;
+    const long = isLong(x), per = long ? shape.busRow : shape.row;
     if (kind === null) kind = long;
     else if (kind !== long || n >= per) { front += kind ? BUS_PITCH : ROW_GAP; kind = long; n = 0; }
-    const lat = long ? (BUS_COLS[n] - 1) * BUS_COL_GAP : (COLS[n] - 2) * COL_GAP;
+    const lat = long ? BUS_COLS[n] * shape.busColGap : COLS[n] * shape.colGap;
     const half = halfLen(x.car) ?? 2.2;
     out.set(x.id, { k: out.size, t: GRID_LINE - front - half, lat, long });
     n++;

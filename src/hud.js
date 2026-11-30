@@ -109,26 +109,26 @@ export function createHud(world) {
       if (!l) continue;
       for (let k = 0; k < l.length; k += 2) {
         const road = roads[l[k]];
-        if (!road.name) continue;
+        if (!(road.label ?? road.name)) continue;          // (a yard road the street map does not name: label '')
         const [x0, z0] = road.pts[l[k + 1]], [x1, z1] = road.pts[l[k + 1] + 1];
         const dx = x1 - x0, dz = z1 - z0;
         const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
         const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t) - road.w / 2;
-        if (d < best) { best = d; name = road.label || road.name; }
+        if (d < best) { best = d; name = road.label ?? road.name; }
       }
     }
     // the roads of map squares that brought their own (src/world/data.js sv files), in the square the car is on
     for (const sq of world.vecSectors?.() || []) {
       if (x < sq.x0 - 15 || x > sq.x1 + 15 || z < sq.z0 - 15 || z > sq.z1 + 15) continue;
       for (const road of sq.vec.roads) {
-        if (!road.name) continue;
+        if (!(road.label ?? road.name)) continue;
         const p = road.pts;
         for (let i = 0; i + 1 < p.length; i++) {
           const x0 = p[i][0], z0 = p[i][1], dx = p[i + 1][0] - x0, dz = p[i + 1][1] - z0;
           if (Math.min(x0, x0 + dx) > x + best + road.w || Math.max(x0, x0 + dx) < x - best - road.w || Math.min(z0, z0 + dz) > z + best + road.w || Math.max(z0, z0 + dz) < z - best - road.w) continue;
           const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
           const d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t) - road.w / 2;
-          if (d < best) { best = d; name = road.label || road.name; }
+          if (d < best) { best = d; name = road.label ?? road.name; }
         }
       }
     }

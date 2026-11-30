@@ -5,10 +5,9 @@
 // Light on purpose: a few DOM boxes whose text is only rewritten when it changes (four times a
 // second at most), positions looked up ten times a second with a hint, no canvas, no 3D.
 import { fmtTime, escapeHtml } from './race.js';
-import { CIRCUIT_NAME } from './circuit.js';
+import { CIRCUIT_NAME, TRACK } from './circuit.js';
 import { KUDOS_PAIR } from '../net/kudosrules.js';
-import { gridLayout, kuuniSide } from './grid.js';
-import { TALLINN } from '../city.js';
+import { gridLayout, gridOf, GRID_LINE } from './grid.js';
 
 const STEP = 100;                 // metres between the timing points the gaps are measured at
 const LIST_MS = 10000;            // results shown this long, then tucked into the LAST RACE chip
@@ -22,22 +21,29 @@ const OUT_TEXT = { off: 'off track', cut: 'short cut', jump: 'reset', car: 'car 
 
 export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false }) {
   const { P, N, s: S, length: LEN } = track;
-  // the grid: Küüni carries on straight behind the corner into the start straight, so the line is on
-  // that line, ~95 m before the start/finish (Martin's green line, 21 Nov), cars facing up it
-  const a = P[N - 30], b = P[0], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux;
-  // (the places: src/race/grid.js, the same for the server's look at the grid. On Küüni the grid stands over towards
-  // Kaubamaja, off the row of kiosks by the park: kuuniSide)
-  const gridYaw = Math.atan2(ux, -uz), side = TALLINN ? () => 0 : kuuniSide;
+  // the grid: on Toomemägi Küüni carries on straight behind the corner into the start straight, so the line is on
+  // that line, ~95 m before the start/finish (Martin's green line, 21 Nov), cars facing up it; on Pirita-Kose where the
+  // hotlap starts (Martin 30 Nov 2026). The places: src/race/grid.js, the same for the server's look at the grid. On
+  // Küüni the grid stands over towards Kaubamaja, off the row of kiosks by the park: kuuniSide)
+  const G = gridOf(TRACK), a = G.A, ux = G.ux, uz = G.uz, nx = -uz, nz = ux;
+  const gridYaw = Math.atan2(ux, -uz), side = G.side;
   const halfLen = (id) => { const s = cars[id]; return s ? s.halfLen ?? (s.wheelbase ?? 2.7) / 2 + 0.85 : null; };
   let lay = null, layFor = null;
-  const layout = () => (layFor === r.racers ? lay : (layFor = r.racers, lay = gridLayout(r.racers, r.seed, halfLen)));
+  const layout = () => (layFor === r.racers ? lay : (layFor = r.racers, lay = gridLayout(r.racers, r.seed, halfLen, G.shape)));
   function gridPose(x) {
     const g = layout().get(x.id);
     if (!g) return null;
     const t = g.t, lat = g.lat + side(g.t);
     return { x: a[0] + ux * t + nx * lat, z: a[1] + uz * t + nz * lat, yaw: gridYaw };
   }
+
+  // how far before the start line a racer may still be on the way from the grid: 250 m, more where the grid stands
+  // further back (Pirita-Kose's, at the hotlap's start 610 m before the line). Worked out when first needed.
+  let gridBehind = null;
+  const behind = () => {
+    if (gridBehind == null) { const n = track.nearest(a[0] + ux * GRID_LINE, a[1] + uz * GRID_LINE, -1, 80); gridBehind = Math.max(250, n.i < 0 ? 0 : LEN - S[n.i] + 120); }
+    return gridBehind;
+  };
 
   // ---- the page parts
   const hud = document.querySelector('#hud');
@@ -231,7 +237,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     const s = S[n.i] + seg * n.t;
     // (first seen well after their lights, e.g. by a late joiner: over the line long ago, unless still about the
     // grid behind it, or near the end of a lap only after two minutes)
-    if (p.first) { p.first = false; p.crossed = rt > 15000 && (s < LEN - 250 || rt > 120000); }
+    if (p.first) { p.first = false; p.crossed = rt > 15000 && (s < LEN - behind() || rt > 120000); }
     let prog;
     if (!p.crossed) {
       if (s < LEN / 2 && p.prog != null && p.prog > -250 && rt > 0) { p.crossed = true; prog = s; } else prog = s > LEN / 2 ? s - LEN : (p.prog ?? -100);

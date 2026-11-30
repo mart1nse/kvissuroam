@@ -81,6 +81,7 @@ export const CARS = {
     tag: 'Enyaq',                // the online lists (Martin, 2026-11-23)
     year: 2023,
     blurb: 'MEB · two electric motors · 195 kW · single speed · all-wheel drive',
+    note: 'Now with speed limiter removed',   // on its garage card (Martin 30 Nov 2026)
     mass: 2310,                 // kerb 2235 kg + driver
     wheelbase: 2.765,
     track: 1.577,               // 1587 front / 1567 rear
@@ -234,6 +235,7 @@ export const CARS = {
     tag: 'bZ4X',                // the online lists (Martin, 2026-11-23)
     year: 2026,
     blurb: 'e-TNGA · two electric motors · 280 kW · single speed · all-wheel drive',
+    note: 'Now with speed limiter removed',   // on its garage card (Martin 30 Nov 2026)
     mass: 2255,                 // kerb about 2180 kg + driver
     wheelbase: 2.85,
     track: 1.605,

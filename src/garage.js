@@ -20,7 +20,7 @@ export function createGarage({ root, cars, groups: defs, picked, onPick }) {
     const s = cars[id], r = s.ref;
     // (the name twice, in the same place: on one line for the tab, on up to two for the full card)
     return `<span class="full" data-yr="${s.year}">
-        <span class="yr">${s.year}</span><span class="nm"><h3 class="one">${s.name}</h3><h3 class="two">${s.name}</h3></span><p>${s.blurb}</p>
+        <span class="yr">${s.year}</span><span class="nm"><h3 class="one">${s.name}</h3><h3 class="two">${s.name}</h3></span><p>${s.blurb}</p>${s.note ? `<b class="note">${s.note}</b>` : ''}
         <dl>
           <div><dt>POWER</dt><dd>${r.powerKw}<small>kW</small></dd><u><i style="width:${pct(r.powerKw / maxKw)}"></i></u></div>
           <div><dt>${r.zeroTo50 ? '0–50' : '0–100'}</dt><dd>${r.zeroTo50 ?? r.zeroTo100}<small>s</small></dd><u><i style="width:${pct(minSecs / secs(r))}"></i></u></div>

@@ -644,8 +644,9 @@ export async function loadWorldData(onProgress = () => {}) {
     const m = (d.ws ? Math.max(...d.ws) : d.hw) + 2;
     // ws: half width at each station where it varies; rs: which sides have a railing at each station (1 left, 2 right)
     // ri: how far inside its edge a car's side is held (a bridge with its own sides may set more, src/world/tln/lukati.js);
-    // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out)
-    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, b: d.b || '', name: d.n || '', ri: 0.25, os: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
+    // os: its railings and lamps are drawn by whoever set it (decks.js leaves them out); nr: the same, but its piers kept
+    // (the Pirita bridge, src/world/tln/piritasild.js)
+    return { kind: d.k, hw: d.hw, pts: d.pts, ws: d.ws || null, rs: d.rs || null, wall: d.wall || 0, pr: d.pr || null, rail: d.rail || null, w: d.w || 0, land: d.land || 0, b: d.b || '', name: d.n || '', ri: 0.25, os: 0, nr: 0, x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m };
   });
   const hit = { y: 0, lat: 0, nx: 0, nz: 0, deck: null, seg: 0, hw: 0 };
   const cand = { y: 0, lat: 0, nx: 0, nz: 0, seg: 0, hw: 0 };

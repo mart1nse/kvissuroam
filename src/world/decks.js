@@ -295,7 +295,7 @@ function structure(world, d, out) {
     bar(out.white, top, [top[0], top[1] + 3.5, top[2]], 0.12, 0.12);        // the wind vane mast
   }
   if (d.b === 'victory') obelisks(d, out);
-  if (!d.os && (d.b === 'steelarch' || (d.b === 'girder' && d.hw > 4))) {
+  if (!d.os && !d.nr && (d.b === 'steelarch' || (d.b === 'girder' && d.hw > 4))) {   // (nr: lamps and railings drawn by hand, piers kept)
     const step = 28, h = 9;
     for (let t = step / 2; t < d.len; t += step) {
       for (const side of [-1, 1]) {
@@ -357,7 +357,7 @@ export function buildDeckBodies(world, s) {
       quad(body, ra, rb, dn(ra, ha), dn(rb, hb));
       if (i === 0) beam(0);
       if (i === last - 1) beam(last);
-      if (!d.os && (railOn(i, 1) || railOn(i, 2))) {
+      if (!d.os && !d.nr && (railOn(i, 1) || railOn(i, 2))) {
         edges(d, i, e0, 0.15); edges(d, i + 1, e1, 0.15);
         const sides = [];
         if (railOn(i, 1)) sides.push([e0[0], e0[1], a[2], e1[0], e1[1], b[2]]);

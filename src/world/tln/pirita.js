@@ -34,6 +34,7 @@ import { createPiritaKeskus } from './piritakeskus.js';
 import { createKoseKurv, koseKurvVectors } from './kosekurv.js';
 import { createRaiduriKurv } from './raidurikurv.js';
 import { createMerivaljaTyres } from './merivaljatyres.js';
+import { createPiritaSild, sildSpan } from './piritasild.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 import { lapTape } from './laptape.js';
@@ -438,6 +439,8 @@ export function piritaPropsFor(vectors) {
   // (none on the Lükati bridge nor 45 m either side: there tall galvanised ones stand on the left, before the end walls
   // and past them, and one more up the hill, as in the Street View shots of June 2024)
   lukatiSpan(vectors.decks);
+  // (and none over the Pirita bridge: its own twin lamps stand on the middle strip, piritasild.js)
+  const sild = sildSpan({ decks: vectors.decks }, { at, SS });
   if (span) {
     for (const s of [span.s0 - 4, span.s1 + 4, span.s1 + 40]) {
       const i = iOf(s), p = clear(s, -(L.W[i] / 2 + 1.7), 0.2);
@@ -451,7 +454,7 @@ export function piritaPropsFor(vectors) {
     if (s1 < s0) s1 += LEN;
     for (let s = s0 + gap / 2; s < s1 - 6; s += gap) {
       const i = iOf(s);
-      if (inBox(i) || (i >= MEDIAN[0] - 4 && i <= MEDIAN[1] + 4) || onLukati(s, 45)) continue;
+      if (inBox(i) || (i >= MEDIAN[0] - 4 && i <= MEDIAN[1] + 4) || onLukati(s, 45) || (sild && s > sild.s0 - 10 && s < sild.s1 + 8)) continue;
       const p = clear(s, side * (L.W[i] / 2 + (z.lamps === 'ROADLAMP' ? 1.6 : 1.4)), 0.2);
       if (!p) continue;
       const b = bearing(p[2], p[3]) + (side > 0 ? -90 : 90);        // the arm towards the road
@@ -489,6 +492,8 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   const raiduri = createRaiduriKurv(scene, world, { wood });
   // the tyre wall on the median at the way into Merivälja tee, the lap's outside there (merivaljatyres.js)
   const meriTyres = createMerivaljaTyres(scene, world, { at, SS }, L);
+  // the Pirita bridge's strip, lamps and railings, and the houses round it (piritasild.js)
+  const sild = createPiritaSild(scene, world, { at, SS, iOf }, L, { shadows });
   const chunks = [];
   for (let c = 0; c * CHUNK < N; c++) chunks.push({ c, i0: c * CHUNK, i1: Math.min(N, (c + 1) * CHUNK), built: false, mesh: null });
 
@@ -711,10 +716,10 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   return {
     // (for the tests: how much is built)
     info: () => ({ marks: chunks.filter((c) => c.mesh).length, parts: parts.filter((q) => q.built).length, children: group.children.map((o) => o.children.length || 1) }),
-    kurv, keskus, raiduri, meriTyres, kose, line, lay: L, at, rail: () => lukatiRail,
+    kurv, keskus, raiduri, meriTyres, sild, kose, line, lay: L, at, rail: () => lukatiRail,
     update(car) {
       if (!car) return;
-      kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car); meriTyres.update(car);
+      kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car); meriTyres.update(car); sild.update(car);
       if (lukatiRail) lukatiRail();
       for (const t of tapes) t.update(car);
       for (const ch of chunks) {

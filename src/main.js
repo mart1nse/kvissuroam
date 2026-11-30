@@ -2126,7 +2126,7 @@ function trackPills() {
   pillAt = at; pillN = n;
   const b = document.querySelector('#trackpills [data-act="track-raadi"]');
   if (!b) return;
-  b.lastChild.textContent = (at ? '↺ MAJORAADI START' : 'MAJORAADI') + (n ? ` (${n})` : '');
+  b.lastChild.textContent = (at ? '↺ MAJORAADI' : 'MAJORAADI') + (n ? ` (${n})` : '');
   b.classList.toggle('here', at);
   b.title = (at ? 'Back to the stage start (H)' : 'Majoraadi rally stage start') + (n ? ` · ${n} on a timed run now` : '');
 }

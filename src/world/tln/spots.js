@@ -15,7 +15,9 @@ const LAP = { x: -460.1, z: 336.6, to: [-443.5, 339.9] };     // the Pirita-Kose
 export const SPOTS = [
   { id: 'oldtown', name: 'Old Town', sub: 'Raekoja plats', x: -5694, z: 2905, to: [-5704, 2960] },
   { id: 'lennusadam', name: 'Lennusadam', sub: 'Seaplane harbour', x: -6098, z: 1238, to: [-6110, 1330] },
-  { id: 'kadriorg', name: 'Kadriorg', sub: 'Palace and Kumu', x: -3180, z: 2838, to: [-3105, 2776] },
+  // (Martin 30 Nov: "place the spawning point in the back side of the ülemine lilleaed facing the castle": at the far end of the
+  // flower garden, between the grotto and the last pools, on its axis, looking down it to the palace)
+  { id: 'kadriorg', name: 'Kadriorg', sub: 'Palace and flower garden', x: -3060.0, z: 2790.5, to: [-3114.6, 2772.6] },
   { id: 'lauluvaljak', name: 'Lauluväljak', sub: 'Song festival grounds', x: -2135, z: 2124, to: [-2245, 2076] },
   { id: 'lapstart', name: 'Pirita-Kose', sub: 'Lap start', ...LAP },
   { id: 'teletorn', name: 'TV tower', sub: 'Teletorn', x: 2274, z: -1130, to: [2307, -940] },

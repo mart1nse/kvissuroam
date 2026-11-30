@@ -70,9 +70,9 @@ function rng(seed) {
 export class EngineCore {
   constructor(sr) {
     this.sr = sr;
-    this.in = { gear: 0, rpm: 800, throttle: 0, boost: 0, shaft: -1, on: 0, redline: 6500, idle: 800, cut: 0, free: 0, shift: 0, blip: 0, crackle: 0, over: 0, bark: 0, yank: 0, yankId: 0, yankTight: 0, growl: 0 };
+    this.in = { gear: 0, rpm: 800, throttle: 0, boost: 0, shaft: -1, on: 0, redline: 6500, idle: 800, cut: 0, free: 0, shift: 0, blip: 0, crackle: 0, over: 0, bark: 0, yank: 0, yankId: 0, yankTight: 0, growl: 0, hook: 0 };
     this.rpm = 800; this.load = 0; this.ld = 0; this.blip = 0; this.crk = 0; this.ovr = 0; this.hp0 = 0; this.brk = 0; this.grw = 0;
-    this.rpmE = 800; this.yId = 0; this.yA = 0; this.yT = 9; this.yk = 0; this.boost = 0; this.shaft = 0; this.on = 0; this.theta = 0;
+    this.rpmE = 800; this.hPh = 0; this.hHz = 11; this.hA = 1; this.hL = 0; this.yId = 0; this.yA = 0; this.yT = 9; this.yk = 0; this.boost = 0; this.shaft = 0; this.on = 0; this.theta = 0;
     this.wp0 = 0; this.wp1 = 0; this.wp2 = 0; this.wjit = 0; this.wgPh = 0; this.wgRate = 4.5; this.wspin = 0;
     this.pulses = []; this.clicks = 0; this.clickAmp = 0; this.noise = rng(12345);
     this.n = 0; this.cfg = null; this.cutN = 0; this.idleS = 800;
@@ -265,7 +265,19 @@ export class EngineCore {
       this.yk = Math.min(1, a / I.redline * 5) * env * sw;
       this.yT += len / sr;
     }
-    this.rpmE = Math.max(300, this.rpm + yOff);
+    // The tyres finding grip under power (src/audio-shift.js hook, rpm): the revs shudder about 11 times a second, each
+    // swing a little quicker or slower and bigger or smaller than the last, as the tyres grab, the driveline winds up and
+    // they let go again (a Focus RS WRC 04 at Goodwood, Martin 2026-11-30: 10.7-12.6 Hz, 270-700 rpm from top to bottom,
+    // and the engine no louder or quieter through it, so no cut). On the limiter only downwards.
+    let hOff = 0;
+    this.hL += ((I.hook || 0) - this.hL) * (1 - Math.exp(-len / (sr * 0.03)));
+    if (this.hL > 1) {
+      this.hPh += this.hHz * len / sr;
+      if (this.hPh >= 1) { this.hPh -= 1; this.hHz = 11.3 * (0.88 + 0.24 * n()); this.hA = 0.6 + 0.7 * n(); }
+      const w = Math.sin(6.2832 * this.hPh) * this.hL * this.hA;
+      hOff = this.rpm + this.hL > I.redline ? -0.5 * (this.hL * this.hA + w) : w;
+    }
+    this.rpmE = Math.max(300, this.rpm + yOff + hOff);
     this.load += (I.throttle - this.load) * kl;
     // a downshift's blip opens the throttle faster than the pedal smoothing would let it (src/audio-shift.js)
     this.blip += ((I.blip || 0) - this.blip) * (1 - Math.exp(-len / (sr * 0.012)));

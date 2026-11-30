@@ -1,6 +1,6 @@
 // Tallinn's map spots (Martin, 29 Nov 2026: "add a few POI spots to the larger maps. 10 main things which hovering
 // over will show a small preview and clicking on it takes your car there. Only for tln currently ... No 2 things too
-// close"). Ten places at least 1.2 km apart, so their markers stay apart on the whole-city map; Toompea is left out
+// close"). Ten places (eleven with the FK kart track, 30 Nov) at least 1.2 km apart, so their markers stay apart on the whole-city map; Toompea is left out
 // as it is 350 m from Raekoja plats, and Kumu shares the Kadriorg spot (400 m from the palace).
 //
 // Each spot is where the car is put (x, z on the road or square) facing its sight `to` (Martin 29 Nov: arriving
@@ -23,4 +23,6 @@ export const SPOTS = [
   { id: 'kopli', name: 'Kopli', sub: 'Kopli tänav', x: -9868, z: 527, to: [-10645, 57] },
   { id: 'rocca', name: 'Rocca al Mare', sub: 'Open air museum', x: -12048, z: 3100, to: [-12056, 3045] },
   { id: 'nomme', name: 'Nõmme', sub: 'Turu plats', x: -9101, z: 8558, to: [-9135, 8474] },
+  // (Martin 30 Nov: "maybe add FK Kart center also to the tallinn POI's": on the kart track, 12 m before its start line)
+  { id: 'fkkart', name: 'FK Keskus', sub: 'Kart track', x: -12498.7, z: 6370.1, to: [-12490.9, 6386.3] },
 ].map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));

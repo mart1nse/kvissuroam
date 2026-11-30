@@ -655,6 +655,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   // the Lükati bridge (lukati.js): its end walls, railings and guard rails, and the grey guard rails along both sides of
   // the road down to it (from lap point 502) and up from it (to 582; the left one there 5.6 m out, as on the photo)
   const KINK = 18;                  // metres before the bridge where the left approach rail steps in
+  let lukatiRail = null;            // the rail that gives: its spring back each frame
   function lukati(A, sub) {
     if (!span || !lukatiDeck) return;
     buildLukatiSpan(A, sub, world, lukatiDeck);
@@ -677,8 +678,9 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
         const K = span.s0 - KINK;
         approachRail(A, world, run(SS[502], K + 0.6, (s) => side * (F + 0.25 * Math.max(0, Math.min(1, (s - K + 6) / 6.6))) + span.o0, 0), side, sub);
         approachRail(A, world, run(K, span.s0, (s) => side * (F - 0.2 * Math.max(0, 1 - (s - K) / 8)) + span.o0, -1), side, sub);
-      // (the inner right one gives up to 20 cm in a hard hit, and shows the dent: Martin, 29 Nov)
-      } else approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side, sub, 0.2);
+      // (the inner right one gives and shows it: up to 20 cm in a hard hit, Martin 29 Nov; then a lot more tender,
+      // bending a little at a brush and up to 45 cm, 30 Nov: lukati.js softRail)
+      } else lukatiRail = approachRail(A, world, run(SS[502], span.s0, () => side * F + span.o0, 0), side, sub, 0.45);
       const out = side > 0 ? F : 5.6;
       approachRail(A, world, run(span.s1, SS[582], (s) => side * (F + (out - F) * Math.min(1, (s - span.s1) / 12)) + span.o1, 1), side, sub);
     }
@@ -709,10 +711,11 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   return {
     // (for the tests: how much is built)
     info: () => ({ marks: chunks.filter((c) => c.mesh).length, parts: parts.filter((q) => q.built).length, children: group.children.map((o) => o.children.length || 1) }),
-    kurv, keskus, raiduri, meriTyres, line, lay: L, at,
+    kurv, keskus, raiduri, meriTyres, line, lay: L, at, rail: () => lukatiRail,
     update(car) {
       if (!car) return;
       kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car); meriTyres.update(car);
+      if (lukatiRail) lukatiRail();
       for (const t of tapes) t.update(car);
       for (const ch of chunks) {
         const m = P[Math.min(N - 1, (ch.i0 + ch.i1) >> 1)], d = Math.hypot(m[0] - car.x, m[1] - car.z);

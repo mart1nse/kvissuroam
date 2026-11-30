@@ -50,7 +50,8 @@ const onTarmac = (x, z) => RINGS.some((r, k) => x > BOXES[k][0] && x < BOXES[k][
 if (TALLINN) for (const r of RINGS) surfaceArea(r, SURFACE.PAVED);
 
 // lamps round the track: [x, z] of the mast, two heads each
-const LAMPS = [[-12723.2, 6356.8], [-12696.2, 6351.5], [-12631, 6343.3], [-12581, 6368], [-12552.5, 6358.5], [-12507, 6335], [-12527.5, 6403.5], [-12479.5, 6382.5], [-12502, 6384.5]];
+// (the mast's foot on the grass, where its head shows on the air photo; its shadow runs 8 m north, over the track)
+const LAMPS = [[-12721.9, 6364.7], [-12693.4, 6360.9], [-12629.7, 6352.7], [-12579.7, 6377.4], [-12550.6, 6367.1], [-12505.9, 6342.4], [-12526.9, 6410.2], [-12478.9, 6388.7], [-12501.2, 6385]];
 // the karts in their bays: [x, z, yaw]
 const KARTS = [];
 for (let k = 0; k < 4; k++) { KARTS.push([-12456.7, 6402.4 + k * 1.75, Math.PI / 2 + 0.06 * (k % 2)], [-12455.0, 6402.6 + k * 1.75, Math.PI / 2 - 0.05 * (k % 3)]); }

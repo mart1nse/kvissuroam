@@ -25,6 +25,10 @@ const SR = 48000, BLOCK = 128, FPS = 60;
 const RUNS = {
   raadi: { T: 9, surf: 2, drive: (t, car) => { car.gridHold = t < 2.5; return { up: t > 1 && t < 8 ? 1 : 0 }; } },
   first: { T: 12, surf: 1, drive: (t) => { const p = t % 4; return { up: p < 1.4 ? 0.25 : p < 2.6 ? 1 : 0, down: p >= 2.6 ? 1 : 0 }; } },
+  // floored in 1st: rolling at 30 on paving (a steady pull: none), rolling at 15 on gravel (the tyres break loose), from rest
+  slams: { T: 12, surf: 1, drive: (t, car) => { const p = t % 4, k = Math.hypot(car.vx, car.vy) * 3.6;
+    const want = [30, 15, 0][Math.floor(t / 4)]; car.surf = t >= 4 && t < 8 ? 2 : 1;
+    return p < 1.4 ? { up: k < want - 2 ? 0.6 : k > want + 2 ? 0 : 0.2, down: k > want + 4 ? 0.5 : 0 } : p < 2.6 ? { up: 1 } : { up: 0, down: 1 }; } },
   shifts: { T: 16, surf: 1, drive: (t) => ({ up: t > 0.8 && t < 15.2 ? 1 : 0 }) },
 };
 const runs = arg('runs', 'raadi,first,shifts').split(',');
@@ -35,8 +39,9 @@ function render(name, withHook) {
   Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
   const saved = ENGINE_SOUNDS[id].hook;
   if (!withHook) { delete cfg.hook; delete ENGINE_SOUNDS[id].hook; }
-  const world = { meta: { riverLevel: -10 }, heightAt: () => 0, surfaceAt: () => R.surf, sdfAt: () => 100, sdfGrad: (x, z, o) => o };
-  const car = createCar(spec, { x: 0, z: 0, yaw: 0 }), core = new EngineCore(SR), shs = createShiftSound();
+  let car;
+  const world = { meta: { riverLevel: -10 }, heightAt: () => 0, surfaceAt: () => car.surf ?? R.surf, sdfAt: () => 100, sdfGrad: (x, z, o) => o };
+  car = createCar(spec, { x: 0, z: 0, yaw: 0 }); const core = new EngineCore(SR), shs = createShiftSound();
   core.setConfig(reviveConfig(cfg));
   const total = R.T * SR, mono = new Float32Array(total), buf = new Float32Array(BLOCK), log = [];
   let sh = null, next = 0;

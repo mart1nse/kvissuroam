@@ -95,7 +95,7 @@ export const CARS = {
       type: 'ev',
       maxPowerKw: 195,
       maxWheelForce: 11800,     // 425 Nm system torque through ~11:1 reduction
-      maxRpm: 16000,
+      maxRpm: 16000,            // the motors' top revs: about 200 km/h through the 11:1 gear, the car's top speed
       // lifting off slows it as in B (VW for this drivetrain: 0.13 g), up to the 100 kW Martin's own car shows
       regenG: 0.13, regenKw: 100,
     },
@@ -104,9 +104,11 @@ export const CARS = {
     finalDrive: 1.0,
     efficiency: 0.9,
     shiftTime: 0,
-    limiter: 160,
+    // no speed limiter (Martin 30 Nov 2026; the real car's is 160): the motors' revs set the top speed, about 198 km/h,
+    // and up to 158 km/h it pulls exactly as before
+    limiter: null,
     abs: 0.2,                   // a touch of anti-lock (Martin 2026-11-22)
-    ref: { zeroTo100: 6.9, top: 160, powerKw: 195 },
+    ref: { zeroTo100: 6.9, top: 198, powerKw: 195 },   // top: the game's, without the limiter (the real car is held at 160)
   },
   rav4: {
     id: 'rav4',
@@ -246,7 +248,7 @@ export const CARS = {
       type: 'ev',
       maxPowerKw: 280,
       maxWheelForce: 17500,
-      maxRpm: 16000,
+      maxRpm: 16000,            // the motors' top revs: about 186 km/h through the 12:1 gear, the car's top speed
       // strongest of its four paddle levels: 100 kW at most (evkx.net); Toyota gives no g figure, an estimate
       regenG: 0.12, regenKw: 100,
     },
@@ -255,9 +257,11 @@ export const CARS = {
     finalDrive: 1.0,
     efficiency: 0.93,
     shiftTime: 0,
-    limiter: 180,
+    // no speed limiter (Martin 30 Nov 2026; the real car's is 180): the motors' revs set the top speed, about 183 km/h,
+    // and up to 178 km/h it pulls exactly as before
+    limiter: null,
     abs: 0.2,                   // a touch of anti-lock (Martin 2026-11-22)
-    ref: { zeroTo100: 4.5, top: 180, powerKw: 280 },
+    ref: { zeroTo100: 4.5, top: 183, powerKw: 280 },   // top: the game's, without the limiter (the real car is held at 180)
   },
   f40: {
     tyreWidth: [0.245, 0.335],   // m, front and rear (for the tyre marks)

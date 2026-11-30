@@ -333,7 +333,9 @@ export const topKmh = (car) => (car.fanOff && car.spec.limiterNoFans) || car.spe
 function evPush(s, wAbs, vAbs, reversing, top = s.limiter) {
   const e = s.engine;
   let f = Math.min(e.maxWheelForce, (e.maxPowerKw * 1000 * s.efficiency) / Math.max(wAbs, 0.5));
-  const wLim = (top || 180) / 3.6 * 1.15;            // motor speed limit
+  // motor speed limit (wheel speed, m/s): with a speed limit, a little past it (it only bites on spinning wheels);
+  // without one, the motors' own top revs through the reduction gear (engine.maxRpm), or 207 km/h
+  const wLim = top ? top / 3.6 * 1.15 : e.maxRpm ? (e.maxRpm * Math.PI / 30 / s.gears[0]) * s.wheelRadius : 180 / 3.6 * 1.15;
   if (wAbs > wLim - 2) f *= Math.max(0, (wLim - wAbs) / 2);
   if (reversing && s.reverseG) f = Math.min(f, s.reverseG * s.mass * G);   // (a gentle reverse: see the Rocket's spec)
   const lim = reversing ? 30 : top;

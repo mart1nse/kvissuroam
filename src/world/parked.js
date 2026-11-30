@@ -57,6 +57,7 @@ import { still, stir } from '../still.js';
 import { TALLINN } from '../city.js';
 import { TLN_ROWS } from './tln/parkedtln.js';
 import { LAIKE_CARS } from './tln/laike.js';
+import { FK_CARS } from './tln/fkkart.js';
 import { onTopOf } from '../cars/tops.js';
 
 // ---------------------------------------------------------------- what stands where
@@ -138,6 +139,7 @@ function allSpots() {
   if (TALLINN) {
     const out = rowSpots(TLN_ROWS, TLN_MODELS).filter((s) => !s.drop);
     LAIKE_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `lk${i}`, x, z, yaw, id, paint }));
+    FK_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `fk${i}`, x, z, yaw, id, paint }));
     return out;
   }
   const out = rowSpots(PARKING, MODELS);

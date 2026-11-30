@@ -1,12 +1,14 @@
 // Tallinna teletorn, the TV tower in Kloostrimetsa (Martin's landmark list, 28 Nov 2026), from the Maa-amet oblique air
 // photos of May 2024 (four sides) and the LOD2 model. The model has it as one 278 m block (base 2413 in '4_-1') that the
 // map drew as a windowed skyscraper; it is hidden and drawn again here, all heights from the LOD2 levels:
-//   - the round podium (r 25 m, 11 m): a glazed ground floor, a white upper floor with its window band, a dark roof
-//     with the plant on it, and the long glass-roofed entrance gallery running north to Kloostrimetsa tee;
-//   - the concrete shaft (r 7.4 m at the podium to 5.8 m), its two rows of small round windows on each side;
-//   - under the pod the dark windowed ring and the collar of ribs flaring out to the deck at 168 m;
-//   - the deck with its glass band, the open terrace round it with its rail, the smaller white storey above;
-//   - the red lattice with the dishes from 179 to 190 m and the red and white mast to 314 m.
+//   - the round podium (r 25 m, 11 m): a white ground floor with narrow windows in pairs, the balcony round it, the
+//     glazed upper floor set back under the dark saucer of its roof, the plant on the roof (Street View, 30 Nov 2026);
+//   - the concrete shaft (r 7.4 m at the podium to 5.8 m), its round windows in pairs on each side;
+//   - under the pod the dark windowed ring and the dark collar with its white ribs fanning out to the deck at 168 m;
+//   - the deck with its glass band, the terrace's white edge and floor, the storey above with its white panels;
+//   - the red lattice with the dishes from 179 to 190 m and the mast to 314 m in seven red and white bands.
+// The entrance gateway in front (its glass wall, lawn roof), the playground and the car park, and the tower's near detail
+// (the terrace's rail and net, the storey's glass, the antennas): src/world/tln/teletornfront.js, built near only.
 // Seen from far away like the map's own block was, so it is built (in steps, through the work queue) as soon as its
 // map square is there rather than when the car comes near; one merged mesh of about 7000 triangles.
 // The car lift on its north-east side (Martin, 29 Nov 2026), its bridge through a gap in the terrace's rail and the
@@ -16,19 +18,19 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
-import { createTeletornLift, LIFT_AT, RAIL_GAP } from './teletornlift.js';
+import { createTeletornLift, LIFT_AT } from './teletornlift.js';
+import { createTeletornFront } from './teletornfront.js';
 
 const C = [2307.2, -940.2];
 const KEY = '4_-1', BASE = 2413, X0 = 1760, Z0 = -1440;
 const R0 = 7.4, R1 = 5.8, SH0 = 11, SH1 = 152;            // the shaft: radius at its foot and top, from 11 to 152 m
-const RAMP = { x0: 2280, x1: 2298, z0: -1050, z1: -956 };  // the entrance gallery, north of the podium
 const COL = {
   concrete: 0xbfbdb6, concrete2: 0xb3b1aa, white: 0xebeae5, glass: 0x3f4b58, glass2: 0x56636f, roof: 0x4b4d52,
   plant: 0x9a9ca1, win: 0x2f343b, rail: 0xc4ccd2, red: 0xb33a2c, lattice: 0x963829, dish: 0xe9e8e3, mullion: 0xe2e2de,
+  hole: 0x24282d, floor: 0xc8c2b5, soffit: 0x3a3e45, fascia: 0x2c2f35, inside: 0x39414b, joint: 0xc9c9c4,
 };
 
 const rAt = (h) => R0 + ((R1 - R0) * (h - SH0)) / (SH1 - SH0);
-const inRamp = (x, z) => x > RAMP.x0 - 3 && x < RAMP.x1 + 3 && z > RAMP.z0 - 3 && z < RAMP.z1;
 
 export function teletornWalls(walls) {
   addHouseColours(walls, KEY, X0, Z0, [{ base: BASE, x: C[0], z: C[1], wall: COL.concrete, roof: COL.roof, reach: 40, hide: true }]);
@@ -37,99 +39,111 @@ export function teletornWalls(walls) {
 // a ring (open tube) between two heights, as a cylinder without its ends
 const tube = (r0, r1, h, n = 40, a0 = 0, al = Math.PI * 2) => new THREE.CylinderGeometry(r1, r0, h, n, 1, true, a0, al);
 const disc = (r, h, n = 40) => new THREE.CylinderGeometry(r, r, h, n);
-// a tube's faces turned to look inwards (its winding and normals reversed)
-function inward(geo) {
-  const ix = geo.index.array, nr = geo.attributes.normal.array;
-  for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 2]; ix[i + 2] = t; }
-  for (let i = 0; i < nr.length; i++) nr[i] = -nr[i];
-  return geo;
-}
-
-export function createTeletorn(scene, world, { shadows = true, note } = {}) {
+export function createTeletorn(scene, world, { shadows = true, note, busy = () => false } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
-  // (and the car lift on the north-east side, src/world/tln/teletornlift.js, with room round it)
-  world.addClearing({ test: (x, z) => Math.hypot(x - C[0], z - C[1]) < 27 || inRamp(x, z) || Math.hypot(x - LIFT_AT[0], z - LIFT_AT[1]) < 12 });
+  // (and the car lift on the south-west side, src/world/tln/teletornlift.js, with room round it)
+  world.addClearing({ test: (x, z) => Math.hypot(x - C[0], z - C[1]) < 27 || Math.hypot(x - LIFT_AT[0], z - LIFT_AT[1]) < 12 });
   const lift = createTeletornLift(scene, world, { shadows, note });
+  // the gateway, the playground and the car park in front, and the tower's near detail: built only near, never
+  // while racing (the Pirita lap is 1.1 km away at its nearest), src/world/tln/teletornfront.js
+  const front = createTeletornFront(scene, world, { shadows, busy, TOWER: C });
 
   function* build() {
     const p = new Parts(), solids = [], geos = [];
     const keep = (g) => (geos.push(g), g);
     const g = world.heightAt(C[0], C[1]);
     const [cx, cz] = C;
-    // ---- the podium
-    p.add(keep(disc(24.4, 3.8)), COL.glass, cx, g + 1.9 - 0.3, cz);                    // the glazed ground floor, set back
-    p.add(keep(tube(25, 25, 7.2)), COL.white, cx, g + 3.8 + 3.6, cz);                   // the upper floor
-    p.add(keep(tube(25.06, 25.06, 2.1)), COL.win, cx, g + 6.9, cz);                     // its window band
-    p.add(keep(disc(25, 0.35)), COL.white, cx, g + 3.8, cz);                            // the slab between
-    p.add(keep(disc(24.9, 0.4)), COL.roof, cx, g + 10.8, cz);                           // the roof
-    p.add(keep(tube(25.1, 25.1, 0.6)), COL.white, cx, g + 11.1, cz);                    // the parapet
-    for (let k = 0; k < 16; k++) {                                                      // window piers in front of the glass
-      const a = (k / 16) * Math.PI * 2;
-      p.box(0.5, 3.8, 0.5, COL.white, cx + Math.cos(a) * 24.75, g + 1.6, cz + Math.sin(a) * 24.75, -a);
+    // ---- the podium (the photos of 30 Nov: a white ground floor with narrow windows in pairs, a balcony round it at
+    // the gateway's height, the glazed upper floor set back under a dark saucer of a roof that overhangs it)
+    p.add(keep(tube(24.4, 24.4, 4.4, 48)), COL.white, cx, g + 2.2, cz);               // the ground floor's wall
+    for (let k = 0; k < 22; k++) {                                                      // its narrow windows, in pairs
+      const a = ((k + 0.25) / 22) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
+      for (const o of [-0.45, 0.45]) {
+        const b = a + o / 24.4;
+        p.box(0.5, 1.7, 0.12, COL.win, cx + Math.cos(b) * 24.43, g + 2.1, cz + Math.sin(b) * 24.43, Math.atan2(dx, dz));
+      }
     }
-    // the plant on the roof: rows of grey boxes east and south-west of the shaft, as the photos show
+    p.add(keep(disc(25, 0.3, 48)), COL.white, cx, g + 4.55, cz);                       // the balcony's slab
+    p.add(keep(tube(24.9, 24.9, 0.95, 48)), COL.rail, cx, g + 5.2, cz);                // its glass rail
+    p.add(keep(tube(24.95, 24.95, 0.08, 48)), COL.mullion, cx, g + 5.7, cz);
+    p.add(keep(tube(23.4, 23.4, 3.6, 48)), COL.glass2, cx, g + 6.5, cz);                // the glazed upper floor
+    for (let k = 0; k < 60; k++) {
+      const a = (k / 60) * Math.PI * 2;
+      p.box(0.14, 3.6, 0.16, COL.mullion, cx + Math.cos(a) * 23.45, g + 6.5, cz + Math.sin(a) * 23.45, -a);
+    }
+    for (let k = 0; k < 9; k++) {                                                       // air units on the balcony, west side
+      const a = Math.PI * (0.55 + k * 0.045);
+      p.box(0.9, 0.7, 0.6, 0xd6d7d4, cx + Math.cos(a) * 24.3, g + 5.05, cz + Math.sin(a) * 24.3, -a);
+    }
+    p.add(keep(tube(23.4, 26.3, 0.9, 48)), COL.soffit, cx, g + 8.75, cz);              // the roof's underside, flaring out
+    p.add(keep(tube(26.3, 26.0, 1.1, 48)), COL.fascia, cx, g + 9.75, cz);              // its dark edge
+    p.add(keep(disc(26.0, 0.12, 48)), COL.roof, cx, g + 10.3, cz);                      // the roof
+    // the plant on the roof: rows of grey boxes east and south-west of the shaft, white domes, as the photos show
     for (const [dx, dz, w, d] of [[11, 3, 7, 3.2], [11.5, -3, 5, 2.6], [-8, 12, 3, 6], [-12, 8, 5, 2.4], [4, 13, 2.6, 2.6], [-3, -13, 6, 2.4]]) {
-      p.box(w, 1.6, d, COL.plant, cx + dx, g + 11.8, cz + dz);
+      p.box(w, 1.6, d, COL.plant, cx + dx, g + 11.15, cz + dz);
     }
+    for (const [dx, dz] of [[8, 6], [9.5, 4.5], [6.5, 8], [-9, 2], [-8, 4], [2, 9.5]]) p.add(keep(new THREE.SphereGeometry(0.55, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2)), COL.dish, cx + dx, g + 10.36, cz + dz);
     for (let k = 0; k < 16; k++) {                                                      // (the podium's wall, for the car)
       const a = ((k + 0.5) / 16) * Math.PI * 2;
       solids.push({ x: cx + Math.cos(a) * 24.4, z: cz + Math.sin(a) * 24.4, yaw: Math.PI / 2 - a, hx: 5.2, hz: 0.9, tall: 11.3 });
     }
     yield;
-    // ---- the entrance gallery: a long low roof rising from the street to the podium, its east strip glazed
-    for (let z = RAMP.z0; z < RAMP.z1 - 0.1; z += 8) {
-      const z1 = Math.min(z + 8, RAMP.z1), zm = (z + z1) / 2, t = (zm - RAMP.z0) / (RAMP.z1 - RAMP.z0);
-      const gw = Math.min(world.heightAt(RAMP.x0, zm), world.heightAt(RAMP.x1, zm)) - 0.5;
-      const top = Math.max(world.heightAt(RAMP.x0, z), world.heightAt(RAMP.x1, z1)) + 0.9 + 3.4 * t;
-      const xg = RAMP.x1 - 6;
-      p.box(xg - RAMP.x0, top - gw, z1 - z + 0.02, COL.concrete2, (RAMP.x0 + xg) / 2, (top + gw) / 2, zm);
-      p.box(RAMP.x1 - xg, top - 0.25 - gw, z1 - z + 0.02, COL.glass2, (xg + RAMP.x1) / 2, (top - 0.25 + gw) / 2, zm);
-      for (let m = z + 1; m < z1; m += 2.4) p.box(RAMP.x1 - xg, 0.12, 0.14, COL.mullion, (xg + RAMP.x1) / 2, top - 0.2, m);
-      p.box(0.4, top - gw + 0.3, z1 - z + 0.02, COL.white, RAMP.x1 + 0.1, (top + gw + 0.3) / 2, zm);
-      solids.push({ x: (RAMP.x0 + RAMP.x1) / 2, z: zm, yaw: 0, hx: (RAMP.x1 - RAMP.x0) / 2, hz: (z1 - z) / 2, tall: top - world.heightAt((RAMP.x0 + RAMP.x1) / 2, zm) });
-    }
-    yield;
-    // ---- the shaft
+    // (the entrance gateway north of the podium, its glass wall and lawn roof: src/world/tln/teletornfront.js; a
+    // plain stand-in for it here, seen from afar, hidden while the near one is shown)
+    const gp = new Parts();
+    front.farGate(gp);
+    // ---- the shaft and its round windows, in pairs
     p.add(keep(tube(R0, R1, SH1 - SH0, 36)), COL.concrete, cx, g + (SH0 + SH1) / 2, cz);
-    for (let k = 0; k < 4; k++) {                                                       // two rows of small windows a side
-      for (const off of [-0.13, 0.13]) {
+    const hole = keep(new THREE.CircleGeometry(0.42, 10));
+    for (let k = 0; k < 4; k++) {
+      for (const off of [-0.11, 0.11]) {
         const a = (k / 4) * Math.PI * 2 + Math.PI / 4 + off;
-        for (let h = 13; h < SH1 - 4; h += h < 60 ? 3.3 : 13.2) {
-          const r = rAt(h) + 0.05, dx = Math.cos(a), dz = Math.sin(a);
-          p.box(0.75, 0.95, 0.3, COL.win, cx + dx * r, g + h, cz + dz * r, Math.atan2(dx, dz));
+        for (let h = 13; h < SH1 - 4; h += h < 60 ? 3.3 : 6.6) {
+          const r = rAt(h) + 0.04, dx = Math.cos(a), dz = Math.sin(a);
+          p.add(hole, COL.hole, cx + dx * r, g + h, cz + dz * r, Math.atan2(dx, dz));
         }
       }
       if (jobs.late()) yield;
     }
     solids.push({ x: cx, z: cz, yaw: 0, hx: 6.6, hz: 6.6 }, { x: cx, z: cz, yaw: Math.PI / 4, hx: 6.6, hz: 6.6 });
     yield;
-    // ---- under the pod: the dark windowed ring, the collar of ribs and its underside
+    // ---- under the pod: the dark windowed ring, the dark underside of the collar and its white ribs fanning out
     p.add(keep(tube(R1 + 0.25, R1 + 0.25, 8, 36)), COL.glass, cx, g + SH1 + 4, cz);
     for (let k = 0; k < 24; k++) {
       const a = (k / 24) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
       p.box(0.35, 8, 0.35, COL.concrete, cx + dx * (R1 + 0.4), g + SH1 + 4, cz + dz * (R1 + 0.4));  // the ring's mullions
-      p.box(0.5, 2.6, 6, COL.concrete2, cx + dx * 10, g + 163, cz + dz * 10, Math.atan2(dx, dz));  // the ribs under the collar
     }
-    p.add(keep(tube(R1 + 0.3, 18.5, 8.3, 40)), COL.concrete2, cx, g + 164.15, cz);    // the collar
+    p.add(keep(tube(R1 + 0.3, 18.5, 8.3, 40)), COL.soffit, cx, g + 164.15, cz);         // the collar
+    {
+      const run = 18.5 - (R1 + 0.3), rise = 8.3, len = Math.hypot(run, rise), tilt = Math.atan2(rise, run);
+      const rib = keep(new THREE.BoxGeometry(0.75, 0.5, len).rotateX(-tilt));
+      for (let k = 0; k < 32; k++) {
+        const a = ((k + 0.5) / 32) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), rm = (R1 + 0.3 + 18.5) / 2;
+        // (just under the collar's face: out from its middle by a little, along the face's normal)
+        const nx = -Math.sin(tilt) * 0.3, ny = -Math.cos(tilt) * 0.3;
+        p.add(rib, COL.white, cx + dx * (rm - nx), g + 164.15 + ny, cz + dz * (rm - nx), Math.atan2(dx, dz));
+      }
+    }
     yield;
-    // ---- the deck, the terrace and the storey above
+    // ---- the deck with its ribbon of windows, the terrace's white edge and floor; the storey above it: dark inside
+    // (its leaning glass, the terrace's rail and the net over the walk round it are the near detail, teletornfront.js)
     p.add(keep(disc(20, 0.9)), COL.white, cx, g + 168.75, cz);
     p.add(keep(tube(19.6, 19.6, 2.8)), COL.glass, cx, g + 170.6, cz);
     p.add(keep(disc(18.8, 2.8)), COL.win, cx, g + 170.6, cz);
-    for (let k = 0; k < 32; k++) {
-      const a = (k / 32) * Math.PI * 2;
-      p.box(0.25, 2.8, 0.3, COL.white, cx + Math.cos(a) * 19.65, g + 170.6, cz + Math.sin(a) * 19.65, -a);
+    for (let k = 0; k < 48; k++) {
+      const a = (k / 48) * Math.PI * 2;
+      p.box(0.22, 2.8, 0.3, COL.white, cx + Math.cos(a) * 19.65, g + 170.6, cz + Math.sin(a) * 19.65, -a);
     }
-    p.add(keep(disc(21.6, 0.7)), COL.white, cx, g + 172.35, cz);                         // the terrace floor
-    // its glass rail and the handrail, open where the lift's bridge comes in
-    const gap = [RAIL_GAP.at + RAIL_GAP.half, Math.PI * 2 - 2 * RAIL_GAP.half];
-    p.add(keep(tube(21.4, 21.4, 1.1, 40, ...gap)), COL.rail, cx, g + 173.25, cz);
-    p.add(keep(tube(21.45, 21.45, 0.12, 40, ...gap)), COL.dish, cx, g + 173.8, cz);
-    p.add(keep(inward(tube(21.36, 21.36, 1.1, 40, ...gap))), COL.rail, cx, g + 173.25, cz);   // (its inner face: cars drive on the terrace)
-    p.add(keep(disc(13, 5)), COL.white, cx, g + 175.2, cz);                              // the storey above
-    p.add(keep(tube(13.06, 13.06, 2.2)), COL.glass, cx, g + 175.4, cz);
-    p.add(keep(disc(13.5, 0.5)), COL.white, cx, g + 177.95, cz);
+    p.add(keep(disc(21.6, 0.7)), COL.floor, cx, g + 172.35, cz);                         // the terrace floor, worn concrete
+    p.add(keep(tube(21.65, 21.65, 1.0, 48)), COL.white, cx, g + 172.0, cz);              // its edge
+    p.add(keep(disc(12.4, 5)), COL.inside, cx, g + 175.2, cz);                           // the storey above, seen through its glass
+    p.add(keep(tube(13.5, 13.5, 1.8, 48)), COL.white, cx, g + 176.8, cz);                // its band of white panels
+    for (let k = 0; k < 40; k++) {
+      const a = (k / 40) * Math.PI * 2;
+      p.box(0.05, 1.8, 0.1, COL.joint, cx + Math.cos(a) * 13.52, g + 176.8, cz + Math.sin(a) * 13.52, -a);
+    }
+    p.add(keep(disc(13.7, 0.5)), COL.white, cx, g + 177.95, cz);
     yield;
     // ---- the red lattice with the dishes, the mast
     p.add(keep(disc(5, 11, 20)), COL.dish, cx, g + 184.2, cz);                           // the equipment core
@@ -152,20 +166,26 @@ export function createTeletorn(scene, world, { shadows = true, note } = {}) {
       const d = keep(new THREE.CylinderGeometry(1.3, 1.1, 0.35, 14).rotateX(Math.PI / 2));
       p.add(d, COL.dish, cx + dx * 8.9, g + 181.5 + (k % 3) * 2.8, cz + dz * 8.9, Math.atan2(dx, dz));
     }
+    // the mast in three steps, banded red and white in seven bands from the lattice to the tip (the photo of June 2012)
     const mast = [[190.2, 232, 2.4, 2.1], [232, 276, 1.6, 1.3], [276, 313, 0.75, 0.45]];
+    const band = (h) => Math.floor(((h - 190.2) / (313 - 190.2)) * 7) % 2 ? COL.white : COL.red;
     for (const [h0, h1, r0, r1] of mast) {
-      const n = Math.round((h1 - h0) / 5.2);
+      const n = Math.round((h1 - h0) / 4);
       for (let k = 0; k < n; k++) {
         const a = h0 + ((h1 - h0) * k) / n, b = h0 + ((h1 - h0) * (k + 1)) / n;
         const ra = r0 + ((r1 - r0) * k) / n, rb = r0 + ((r1 - r0) * (k + 1)) / n;
-        p.add(keep(new THREE.CylinderGeometry(rb, ra, b - a, 12)), k % 2 ? COL.white : COL.red, cx, g + (a + b) / 2, cz);
+        p.add(keep(new THREE.CylinderGeometry(rb, ra, b - a, 12, 1, true)), band((a + b) / 2), cx, g + (a + b) / 2, cz);
       }
+      p.add(keep(disc(r0 + 0.25, 0.5, 12)), COL.red, cx, g + h0 + 0.25, cz);           // the step's collar
     }
     p.add(keep(new THREE.SphereGeometry(0.55, 10, 6)), COL.red, cx, g + 313.6, cz);      // the light on top
     yield 'frame';
 
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const m = p.mesh(mat);
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+    const gm = gp.mesh(mat);
+    if (gm) { gm.castShadow = shadows; gm.receiveShadow = true; gm.matrixAutoUpdate = false; group.add(gm); front.setFar(gm); }
     for (const q of geos) q.dispose();
     yield;
     world.addSolids(solids);
@@ -175,10 +195,12 @@ export function createTeletorn(scene, world, { shadows = true, note } = {}) {
 
   let built = false;
   return {
-    info: () => ({ built }),
+    info: () => ({ built, ...front.info() }),
     lift,
+    front,
     update(car) {
-      if (built || !car || !world.ready(C[0], C[1]) || !world.ready((RAMP.x0 + RAMP.x1) / 2, RAMP.z0)) return;
+      front.update(car);
+      if (built || !car || !world.ready(C[0], C[1]) || !world.ready(2285, -1050)) return;
       built = true;
       jobs.add(build, 'teletorn');
     },

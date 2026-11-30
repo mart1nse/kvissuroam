@@ -25,7 +25,7 @@ const SR = 48000, BLOCK = 128, FPS = 60;
 const RUNS = {
   raadi: { T: 9, surf: 2, drive: (t, car) => { car.gridHold = t < 2.5; return { up: t > 1 && t < 8 ? 1 : 0 }; } },
   first: { T: 12, surf: 1, drive: (t) => { const p = t % 4; return { up: p < 1.4 ? 0.25 : p < 2.6 ? 1 : 0, down: p >= 2.6 ? 1 : 0 }; } },
-  shifts: { T: 10, surf: 1, drive: (t) => ({ up: t > 0.8 && t < 9.2 ? 1 : 0 }) },
+  shifts: { T: 16, surf: 1, drive: (t) => ({ up: t > 0.8 && t < 15.2 ? 1 : 0 }) },
 };
 const runs = arg('runs', 'raadi,first,shifts').split(',');
 

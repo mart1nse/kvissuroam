@@ -6,6 +6,7 @@
 // north. Body frame: vx forward, vy to the right, yawRate clockwise positive.
 
 import { stoneWheels, stoneForces, stoneEdges, stoneKick } from './stones.js';
+import { tyreContacts } from './tyrestacks.js';
 import { rocketState, rocketStep } from './thrust.js';
 import { swims, swim, swimFloor, swimSunk } from './swim.js';
 import { bonnetStep } from './bonnet.js';
@@ -1932,6 +1933,9 @@ function substep(car, input, world, dt) {
       }
     }
   }
+  // the tyre stacks a car may clip (src/cars/tyrestacks.js): their edges are in the ground for the wheels, and 20 cm in
+  // their rows are a barrier that throws the car over into a lean (not up at roof height, where nothing so low is met)
+  if (world.tyreStacks && !high) tyreContacts(world, car, fx, fz, rx, rz, hl, hwid, contact);
 
   // thin solid boxes (guard rails, lane dividers, the walls between carriageways, the map's walls): exact
   // boxes against the body rectangle, by separating axes. The way out is along the axis it overlaps least

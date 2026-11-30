@@ -285,6 +285,13 @@ export function stoneForces(car, st, spec, dt, fx, fz, rx, rz, hl, hwid, H, K, w
   }
 }
 
+// A knock from something else that rocks the body as a stone's does (src/cars/tyrestacks.js): rad/s of pitch and roll
+// added to its rocking.
+export function stoneKnock(car, dP, dR) {
+  const st = state(car);
+  st.kPv += dP; st.kRv += dR;
+}
+
 // The body rocking on its springs after a knock from a stone: its extra pitch and roll (st.kP, st.kR), which the
 // attitude adds to what the ground gives. Run every step while the car has met a stone.
 export function stoneKick(car, dt) {

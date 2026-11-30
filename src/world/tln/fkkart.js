@@ -10,7 +10,9 @@
 //    straights and the long one, the white edges of three corners and the timing line (BARS); the red and white
 //    painted kerbs on three corners (KERBS).
 //  - its tyres, about 600: black rows round the western corners, red and white ones from the middle to the pit,
-//    double where the photo has them, and the arcs round the karts' bays (TYRES; they stop a car).
+//    double where the photo has them, and the arcs round the karts' bays (TYRES). A car clipping them rides their
+//    edge like a kerbstone, up to 20 cm in; deeper they are a barrier that throws it over into a lean
+//    (src/cars/tyrestacks.js; Martin, 30 Nov 2026).
 //  - the pit yard: tarmac to its real outline, the karts in their bays, the three sheds in their own white profiled
 //    sheet with painted walls (the long house with the black FK banner, its porch and windows; the kart garage with
 //    its red container end and its lean-to; the hut by the track), the terrace with its tables, the chequered board,
@@ -28,6 +30,7 @@ import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { plainColours, inRing, boxOf, painterFor, corrugated, wallQuads, tyrePile, instanced } from './culture.js';
 import { TRACK, YARD, PATCHES, BARS, TYRES, STACKS, KERBS, SOLIDS } from './fkdata.js';
+import { addTyreStacks } from '../../cars/tyrestacks.js';
 
 const SEC = '-19_11', SX0 = -12960, SZ0 = 6240;
 const CENTRE = [-12560, 6378];
@@ -213,13 +216,22 @@ function kartShape() {
   return p.mesh(null).geometry;
 }
 
+// a tyre pile's radius (culture.js tyrePile), and whether a box of SOLIDS stands over a row of them
+const PILE_R = 0.31;
+function alongTyres([x, z, yaw, hx, hz]) {
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  return TYRES.some(([tx, tz]) => { const dx = tx - x, dz = tz - z; return Math.abs(dx * c - dz * sn) < hx + 0.1 && Math.abs(dx * sn + dz * c) < hz + 0.1; });
+}
 export function createFkKart(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   // no map tree on the asphalt (the lidar's crowns reach over its edge in places)
   world.addClearing({ test: (x, z) => x > -12760 && x < -12380 && z > 6325 && z < 6425 && onTarmac(x, z) });
-  // what stops a car: the tyre rows, the paintball stacks, the lamps, the karts, the board, the terrace
-  const solids = SOLIDS.map(([x, z, yaw, hx, hz]) => ({ x, z, yaw, hx, hz }));
+  // the tyres along the track: each pile one the car's wheels ride onto and its body meets (src/cars/tyrestacks.js)
+  addTyreStacks(world, TYRES.map(([x, z]) => [x, z, PILE_R]));
+  // what stops a car: the paintball stacks, the lamps, the karts, the board, the terrace, and the boxes that are not
+  // along a row of tyres (the rows themselves were boxes before they were stacks to ride)
+  const solids = SOLIDS.filter((b) => !alongTyres(b)).map(([x, z, yaw, hx, hz]) => ({ x, z, yaw, hx, hz }));
   for (const [x, z] of STACKS) solids.push({ x, z, yaw: 0, hx: 0.3, hz: 0.3 });
   for (const [x, z] of LAMPS) solids.push({ x, z, yaw: 0, hx: 0.12, hz: 0.12 });
   for (const [x, z, yaw] of KARTS) solids.push({ x, z, yaw: Math.PI / 2 - yaw, hx: 0.8, hz: 0.6 });
@@ -232,7 +244,8 @@ export function createFkKart(scene, world, { shadows = true } = {}) {
   world.addSolids(solids);
 
   function* build() {
-    const h = (x, z) => world.heightAt(x, z);
+    // (the ground without the tyres' edges, which are in the heights for the wheels)
+    const h = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
     const C = { black: new THREE.Color(0x17181b), red: new THREE.Color(0xb8392f), white: new THREE.Color(0xe8e6de), grey: new THREE.Color(0xaab0b6), pale: new THREE.Color(0xd4d8dc) };
     let seed = 7;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);

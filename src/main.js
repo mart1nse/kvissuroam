@@ -213,7 +213,7 @@ import { toomkirikWalls, createToomkirik } from './world/tln/toomkirik.js';
 import { margareetaWalls, createMargareeta } from './world/tln/margareeta.js';
 import { createKadriorg } from './world/tln/kadriorg.js';
 import { kumuWalls, createKumu } from './world/tln/kumu.js';
-import { lennusadamWalls, createLennusadam } from './world/tln/lennusadam.js';
+import { lennusadamWalls, lennusadamClear, createLennusadam } from './world/tln/lennusadam.js';
 import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js';
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
 import { piritaKloosterWalls, createPiritaKlooster } from './world/tln/piritaklooster.js';
@@ -893,7 +893,7 @@ async function boot() {
       return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 };
     }),
   ];
-  const attachProps = props = createProps(world, { shadows: !isTouch, city: TALLINN ? 'tallinn' : '', clear: !TARTU ? (d) => (TALLINN ? raeplatsClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...castleProps(), ...peetriKopliProps()] : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, city: TALLINN ? 'tallinn' : '', clear: !TARTU ? (d) => { if (!TALLINN) return new Set(); const out = raeplatsClear(d); for (const id of lennusadamClear(d)) out.add(id); return out; } : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...castleProps(), ...peetriKopliProps()] : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -956,7 +956,7 @@ async function boot() {
   margareeta = TALLINN ? createMargareeta(scene, world, { shadows: !isTouch }) : null; // Paks Margareeta and the Great Coastal Gate (src/world/tln/margareeta.js)
   kadriorg = TALLINN ? createKadriorg(scene, world, { shadows: !isTouch }) : null;     // Kadriorg palace's flower garden, fountains, pools and cascade (src/world/tln/kadriorg.js)
   kumu = TALLINN ? createKumu(scene, world, { shadows: !isTouch }) : null;             // Kumu: the green glass wedge, the arc wing, skylight bars and ramps (src/world/tln/kumu.js)
-  lennusadam = TALLINN ? createLennusadam(scene, world, { shadows: !isTouch }) : null; // Lennusadam: the hangars' walls, glazing and lanterns, Suur Tõll at the quay (src/world/tln/lennusadam.js)
+  lennusadam = TALLINN ? createLennusadam(scene, world, { shadows: !isTouch }) : null; // Lennusadam: the hangar (concrete, glazing, towers, entrance block, lanterns), the ringed square, flags, playground, buoys, five museum ships on land, Suur Tõll at the quay (src/world/tln/lennusadam.js)
   lauluvaljak = TALLINN ? createLauluvaljak(scene, world, { shadows: !isTouch }) : null; // the song festival arch, its tiers and the fire tower (src/world/tln/lauluvaljak.js)
   teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms) }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
   piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)

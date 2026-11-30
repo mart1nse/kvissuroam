@@ -19,12 +19,18 @@ const DEEP = 14;
 // the grass diveder during the whole part of merivälja/pirita"). From Kloostrimetsa tee to the Rummu corner the lap runs
 // on the inner carriageway of the divided road; a car whose middle is past the median's middle (on the outer
 // carriageway or beyond it, up to MERI_DEEP metres) has the same CUT_PEN seconds, once a lap, as a corner cut. The line
-// runs the way the lap does, the penalty to its right: from just before the median's nose, 0.6 m past the inner
-// carriageway's edge there, then along the median's middle (halfway between the inner carriageway's edge and the
-// outer's on the map, traced every 6 lap points, lap points 2212 to 2558) over the Pirita bridge to the Rummu corner.
+// runs the way the lap does, the penalty to its right: from the tyre wall's start (below), then along the median's
+// middle (halfway between the inner carriageway's edge and the outer's on the map, traced every 6 lap points, lap points
+// 2212 to 2558) over the Pirita bridge to the Rummu corner.
 // The tyre wall on the median at the way in: src/world/tln/merivaljatyres.js.
+// Martin 30 Nov 2026, the evening: "make sure that left from the tire wall is legal area in case someone overshoots
+// it. but going around it is the perimeter penalty". The line now begins at the tyre wall's far end on the outer
+// carriageway's far kerb and follows the wall's first row back across to the median's middle (MERI_WALL, the wall's
+// YELLOW line in merivaljatyres.js in the map's metres): a car that overshoots the turn onto the outer carriageway or the
+// median short of the wall is free, one past the wall's end or behind it has the seconds.
+export const MERI_WALL = [[-728.8, -549.3], [-727.2, -548.1], [-725.7, -546.9], [-724.3, -545.5], [-723.1, -543.9], [-722.0, -542.3], [-721.2, -540.5], [-720.7, -538.6], [-720.4, -536.6]];
 export const MERI_OUT_LINE = [
-  [-715.9, -559.1], [-715.9, -556.4], [-716.4, -552.4], [-717.2, -549.1], [-718.3, -545.7], [-719.1, -541.9],
+  ...MERI_WALL,
   [-721.7, -530.8], [-724.3, -519.5], [-726.9, -508.4], [-729.4, -497.1], [-732.0, -485.9], [-734.6, -474.7],
   [-737.2, -463.5], [-739.8, -452.3], [-742.4, -441.1], [-745.2, -430.2], [-748.3, -419.4], [-751.8, -408.8],
   [-755.7, -398.7], [-760.3, -388.7], [-765.4, -378.5], [-770.8, -369.0], [-777.1, -360.5], [-784.5, -352.2],

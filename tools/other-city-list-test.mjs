@@ -95,9 +95,9 @@ for (const [kind, ctx] of [['desktop 1440x900', { viewport: { width: 1440, heigh
   const ci = rows.findIndex((r) => r.cls === 'city');
   if (!phone) check(`${kind}: a TALLINN · 3 line (the one away not counted)`, ci >= 0 && /^TALLINN · 3/.test(rows[ci].t), names.join(' | '));
   const oc = rows.filter((r) => r.cls.includes('oc')).map((r) => r.t.split(' ')[0]);
-  const expect = ['kose', 'PiritaPete', 'Lasnamae'];
+  const expect = ['Lasnamae', 'kose', 'PiritaPete'];
   if (!phone) {
-    check(`${kind}: its names after the line, drivers A to Z then the garage, none away`, JSON.stringify(oc) === JSON.stringify(expect), oc.join(', '));
+    check(`${kind}: its names after the line, the garage first (Martin 30 Nov), then drivers A to Z, none away`, JSON.stringify(oc) === JSON.stringify(expect), oc.join(', '));
     check(`${kind}: the other city at the far end from YOU (on top, over this city's greyed)`, ci === 0 && rows.findIndex((r) => r.t.startsWith('CrystalKoi')) > oc.length, names.join(' | '));
   } else check(`${kind}: phones: the HUD list stays this city's (no room; the city button has the count)`, !rows.some((r) => /city|oc/.test(r.cls)), names.join(' | '));
   check(`${kind}: its rows are not buttons to watch`, rows.filter((r) => /city|oc/.test(r.cls)).every((r) => !r.id));

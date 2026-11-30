@@ -20,6 +20,12 @@
 //    slope and along the waterline (the car feels them as stones), the playground (sand, the long rusty edge along
 //    the path, the slide off its mound, the red swings and rope pyramid), black lamp masts with flat heads,
 //    benches and bins, the red brick square at the end of Sepa with its grey slabs, the white pump house.
+//  - across Sepa (Martin, 30 Nov: "the left hand side buildings"), Sepa 18, 20 and 24: three six-storey blocks of
+//    flats, dark red brick to the street (windows in pairs, loggias at the corners and up the middle over the
+//    door), rusty orange steel panels behind, the top floor set back behind glass rails with brown-framed glass boxes
+//    out to the edge, balconies stacked on the ends; the pavement, the verge with its trees and bays, the low hedges
+//    and the steps to the doors; the old brick chimney behind them. From his shots, the 2024 slanted air photos and
+//    the LOD2 blocks' own steps (those blocks hidden).
 // Parked cars in the bays: KL_CARS (src/world/parked.js).
 // Built in small steps through the work queue when the car comes within 450 m; the trees and what stops a car are
 // known from the start.
@@ -113,6 +119,21 @@ const PYRAMID = [114.8, 43.6];
 // the square at the end of Sepa
 const SQUARE = { s0: 121, s1: 133, v0: 66.5, v1: 88 };
 
+// ---------------------------------------------------------------- across Sepa: the three blocks of flats
+// the LOD2 block's outline, its top floor's front in pieces [s0, s1, v of its face] (where the top floor stands
+// back from the street the rest is a terrace behind a glass rail)
+const BLOCKS = [
+  { base: 484, s0: -60.19, s1: -24.35, v0: 101.17, v1: 115.35,
+    top: [[-60.19, -57.1, 105.0], [-57.1, -46.0, 103.0], [-46.0, -39.1, 101.17], [-39.1, -27.8, 103.0], [-27.8, -24.35, 105.0]] },
+  { base: 455, s0: -7.04, s1: 28.79, v0: 101.19, v1: 115.36,
+    top: [[-7.04, -3.4, 104.7], [-3.4, -0.4, 102.5], [-0.4, 7.6, 103.4], [7.6, 14.5, 101.19], [14.5, 25.8, 103.2], [25.8, 28.79, 105.1]] },
+  { base: 252, s0: 43.78, s1: 79.74, v0: 101.65, v1: 115.72,
+    top: [[43.78, 47.3, 104.8], [47.3, 50.5, 102.8], [50.5, 58.8, 103.6], [58.8, 65.3, 101.65], [65.3, 73.6, 103.6], [73.6, 76.7, 102.8], [76.7, 79.74, 105.1]] },
+];
+const BLK = { E: 17.2, T: 3.1, LEN: 35.9, END: 14.15, floors: [0.55, 3.6, 6.9, 10.2, 13.5] };
+// the brick chimney of the old works behind Sepa 18: foot [s, v], radius at the foot and the top, height
+const CHIMNEY = { s: -35.6, v: 158.7, r0: 2.2, r1: 1.5, hh: 35 };
+
 // ---------------------------------------------------------------- parked cars (src/world/parked.js)
 // [x, z, yaw, id, paint]: forward is (sin yaw, -cos yaw)
 const nose = (dv) => { const d = [F.V[0] * dv, F.V[1] * dv]; return Math.atan2(d[0], -d[1]); };
@@ -138,6 +159,8 @@ function cars() {
     if (rnd() < 0.3) { const [x, z] = L(s, -85.0); out.push([x, z, Math.atan2(F.U[0], -F.U[1]), IDS[Math.floor(rnd() * IDS.length)], PAINTS[(k++ * 5) % PAINTS.length]]); }
     if (rnd() < 0.18 && !WEST.isles.some((q) => Math.abs(q - s) < 3)) { const [x, z] = L(s, -77.8); out.push([x, z, Math.atan2(-F.U[0], F.U[1]), IDS[Math.floor(rnd() * IDS.length)], PAINTS[(k++ * 5) % PAINTS.length]]); }
   }
+  // the bays in the verge across Sepa, along the street
+  for (let s = -6.5; s < 9; s += 5.6) if (rnd() < 0.6) { const [x, z] = L(s, 92.75); out.push([x, z, Math.atan2(F.U[0], -F.U[1]) + (rnd() - 0.5) * 0.04, IDS[Math.floor(rnd() * IDS.length)], PAINTS[(k++ * 5) % PAINTS.length]]); }
   // the car park at the end of Sepa
   for (let s = 89.25; s < 119; s += 2.5) { if (rnd() < 0.3) put(s, 72.6, -1); if (rnd() < 0.3) put(s, 83.6, 1); }
   return out;
@@ -162,6 +185,7 @@ export function klWalls(walls) {
   if (!walls || !walls.sectors) return;
   // the houses are built here: the map's blocks of them go (their footprints stay solid)
   const list = HOUSES.map(([s0, s1, v0, v1, , , base]) => { const [x, z] = L((s0 + s1) / 2, (v0 + v1) / 2); return { base, x, z, hide: true, reach: 15 }; });
+  for (const B of BLOCKS) { const [x, z] = L((B.s0 + B.s1) / 2, (B.v0 + B.v1) / 2); list.push({ base: B.base, x, z, hide: true, reach: 22 }); }
   // the pump house by the square: white, a grey roof
   list.push({ base: 300, x: -9495.5, z: 52.8, wall: 0xe9e8e3, roof: 0x8e959c, reach: 12, plain: true });
   setHouseColours(walls, SEC, SX0, SZ0, list);
@@ -231,6 +255,100 @@ function paintDark(P, w, side) {
   } else for (const x of [w * 0.18, w * 0.5, w * 0.82]) for (const y of fl) winAt(x, y);
 }
 
+// the blocks across Sepa: the street side (x from its left end as seen from the street), the back, an end
+const BRICK = [84, 44, 36];
+function blockFloors(P, w, band = true) {
+  P.r(0, 0, w, BLK.floors[0], '#3d3e41');
+  if (band) for (const y of BLK.floors.slice(1)) P.r(0, y - 0.09, w, y + 0.09, '#5a2c22');
+  P.r(0, BLK.E - 0.32, w, BLK.E, '#37393c');
+}
+const bWin = (P, x0, y0, x1, y1, o = {}) => P.win(x0, y0, x1, y1, { frame: '#2a2b2d', glass: '#506576', fw: 0.07, bars: 1, sill: 0.06, sc: '#3a3b3e', ...o });
+// a loggia: the dark room behind, its glass door and window, the glass rail in front; `fr` a wooden frame round it
+function loggia(P, x0, x1, y, fr = null) {
+  if (fr) P.r(x0 - 0.28, y - 0.12, x1 + 0.28, y + 3.05, fr);
+  P.r(x0, y + 0.05, x1, y + 2.9, '#2a2523');
+  const m = (x0 + x1) / 2;
+  P.grad(x0 + 0.25, y + 0.15, m - 0.1, y + 2.6, '#61788a', '#2d3944');
+  P.grad(m + 0.1, y + 1.0, x1 - 0.25, y + 2.6, '#61788a', '#2d3944');
+  P.r(x0, y + 0.05, x1, y + 1.12, 'rgba(176,204,214,0.42)');
+  P.r(x0, y + 1.08, x1, y + 1.14, '#2a2b2d');
+}
+function paintBlockFront(P, w) {
+  P.brick(0, 0, w, BLK.E, BRICK, 11);
+  blockFloors(P, w);
+  const mid = w / 2 - 0.15;                                     // (the door and the column over it)
+  BLK.floors.forEach((y, k) => {
+    const up = k > 0, wy = up ? y + 0.75 : y + 0.6, wh = up ? 2.0 : 2.2;
+    // the corner loggias (none at the foot: windows there)
+    for (const [a, b] of [[0.45, 3.25], [w - 3.25, w - 0.45]]) up ? loggia(P, a, b, y) : bWin(P, a + 0.6, wy, b - 0.6, wy + wh);
+    // the column over the door: the entrance at the foot, loggias in brown frames above
+    if (!up) {
+      P.r(mid - 2.0, y, mid + 2.0, y + 3.0, '#232426');
+      P.grad(mid - 1.8, y + 0.02, mid + 1.8, y + 2.8, '#6d8392', '#2b3640');
+      for (const x of [mid - 0.6, mid + 0.6]) P.r(x - 0.04, y, x + 0.04, y + 2.8, '#232426');
+      P.r(mid - 1.8, y + 2.25, mid + 1.8, y + 2.31, '#232426');
+    } else loggia(P, mid - 2.4, mid + 2.4, y, '#7b4d32');
+    // windows in pairs either side; a french window with a glass rail on the 2nd and 4th floor
+    for (const x of [4.6, 6.75, 9.7, 11.85]) for (const xx of [x, w - x]) {
+      if ((k === 2 || k === 4) && (x === 9.7 || x === 11.85)) continue;
+      bWin(P, xx - 0.78, wy, xx + 0.78, wy + wh);
+    }
+    if (k === 2 || k === 4) for (const xx of [10.775, w - 10.775]) {
+      P.r(xx - 1.35, y + 0.08, xx + 1.35, y + 2.85, '#2a2b2d');
+      P.grad(xx - 1.25, y + 0.15, xx + 1.25, y + 2.75, '#61788a', '#2d3944');
+      P.r(xx - 0.03, y + 0.15, xx + 0.03, y + 2.75, '#2a2b2d');
+      P.r(xx - 1.35, y + 0.1, xx + 1.35, y + 1.1, 'rgba(176,204,214,0.45)');
+      P.r(xx - 1.35, y + 1.06, xx + 1.35, y + 1.12, '#2a2b2d');
+    }
+  });
+}
+function paintBlockBack(P, w) {
+  // rusty steel panels, a little different each, their joints; the grey top floor
+  P.r(0, 0, w, BLK.E, '#c27136');
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let x = 0; x < w; x += 1.2) for (const y of BLK.floors) {
+    const t = rnd(), y1 = Math.min(BLK.E - 0.32, y + (y === BLK.floors[0] ? 3.05 : 3.3));
+    P.r(x, y, x + 1.2, y1, `rgba(${t < 0.5 ? '70,34,18' : '214,140,84'},${(0.05 + 0.13 * rnd()).toFixed(3)})`);
+    P.r(x - 0.015, y, x + 0.015, y1, '#6a3720');
+  }
+  P.grad(0, 0.6, w, 4.0, 'rgba(60,30,16,0)', 'rgba(60,30,16,0.25)');
+  blockFloors(P, w, false);
+  for (const y of BLK.floors.slice(1)) P.r(0, y - 0.03, w, y + 0.03, '#6a3720');
+  P.r(0, BLK.E, w, BLK.E + BLK.T, '#55575b');
+  P.r(0, BLK.E + BLK.T - 0.28, w, BLK.E + BLK.T, '#3a3c3f');
+  for (let i = 0; i < 9; i++) {
+    const x = 2.0 + i * (w - 4.0) / 8;
+    BLK.floors.forEach((y, k) => bWin(P, x - 0.95, y + (k ? 1.05 : 0.9), x + 0.95, y + (k ? 2.35 : 2.2), { bars: 1, sill: 0.05 }));
+    bWin(P, x - 0.95, BLK.E + 0.55, x + 0.95, BLK.E + 2.45, { bars: 1, sill: 0 });
+  }
+}
+function paintBlockEnd(P, w) {
+  P.brick(0, 0, w, BLK.E, BRICK, 17);
+  blockFloors(P, w);
+  BLK.floors.forEach((y, k) => { for (const x of [w * 0.42, w * 0.7]) bWin(P, x - 0.7, y + (k ? 0.75 : 0.6), x + 0.7, y + (k ? 2.75 : 2.8)); });
+}
+// the top floor: dark grey with tall glazing (a 3 m piece), a glass box in its brown frame, a plain piece
+function paintTopGlass(P, w) {
+  P.r(0, 0, w, BLK.T, '#4a4c50');
+  P.r(0.3, 0.05, w - 0.3, 2.75, '#2a2b2d');
+  P.grad(0.38, 0.1, w - 0.38, 2.68, '#7a92a2', '#2f3c47');
+  P.r(w / 2 - 0.04, 0.1, w / 2 + 0.04, 2.68, '#2a2b2d');
+  P.r(0, BLK.T - 0.3, w, BLK.T, '#37393c');
+}
+function paintTopBox(P, w) {
+  P.r(0, 0, w, BLK.T, '#7b4d32');
+  P.r(0.35, 0.1, w - 0.35, BLK.T - 0.35, '#2a2b2d');
+  P.grad(0.42, 0.15, w - 0.42, BLK.T - 0.42, '#7a92a2', '#2f3c47');
+  for (let k = 1; k < 3; k++) { const x = 0.42 + (w - 0.84) * k / 3; P.r(x - 0.04, 0.15, x + 0.04, BLK.T - 0.42, '#2a2b2d'); }
+  P.r(0.35, 0.1, w - 0.35, 1.15, 'rgba(176,204,214,0.4)');
+}
+function paintTopWall(P, w) {
+  P.r(0, 0, w, BLK.T, '#4a4c50');
+  bWin(P, w / 2 - 0.6, 0.9, w / 2 + 0.6, 2.4, { bars: 0, sill: 0 });
+  P.r(0, BLK.T - 0.3, w, BLK.T, '#37393c');
+}
+
 // ---------------------------------------------------------------- shapes
 // a hip roof over the rectangle C ± A a ± B b at height y0, rising `rise`; deck < 1 cuts it flat at that part
 function hipRoof(C, a, b, A, B, y0, rise, deck = 1) {
@@ -296,6 +414,7 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
   for (const q of [[SWING[0], SWING[1] - 2.1], [SWING[0], SWING[1] + 2.1]]) { const [x, z] = L(...q); solids.push({ x, z, yaw: YAW, hx: 0.7, hz: 0.15 }); }
   { const [x, z] = L(...PYRAMID); solids.push({ x, z, yaw: YAW, hx: 1.6, hz: 1.6 }); }
   { const [x, z] = L(MOUND[0], MOUND[1]); solids.push({ x, z, yaw: YAW, hx: 1.6, hz: 1.6 }); }
+  { const [x, z] = L(CHIMNEY.s, CHIMNEY.v); solids.push({ x, z, yaw: 0, hx: CHIMNEY.r0 * 0.92, hz: CHIMNEY.r0 * 0.92 }); }
   world.addSolids(solids);
 
   function* build() {
@@ -319,6 +438,17 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
     }
     for (const side of ['front', 'back', 'side']) { CK.cell(`dark-${side}`, side === 'side' ? SHORT : LONG, 0, LOOK.dark.eave, '#2c2b2a', (P, w) => paintDark(P, w, side), 16); yield; }
     CK.cell('risalit', RIS, 0, LOOK.yellow.eave + 1.6, '#9a4c36', (P, w) => paintRisalit(P, w, LOOK.yellow.eave), 24);
+    yield;
+    // the blocks across Sepa (one painting shared by the three)
+    CK.cell('kb-front', BLK.LEN, 0, BLK.E, '#683629', paintBlockFront, 12);
+    yield;
+    CK.cell('kb-back', BLK.LEN, 0, BLK.E + BLK.T, '#c27136', paintBlockBack, 12);
+    yield;
+    CK.cell('kb-end', BLK.END, 0, BLK.E, '#683629', paintBlockEnd, 14);
+    yield;
+    CK.cell('kb-glass', 3.0, 0, BLK.T, '#4a4c50', paintTopGlass, 16);
+    CK.cell('kb-box', 6.9, 0, BLK.T, '#7b4d32', paintTopBox, 16);
+    CK.cell('kb-wall', 3.0, 0, BLK.T, '#4a4c50', paintTopWall, 16);
     yield;
 
     for (let hi = 0; hi < HOUSES.length; hi++) {
@@ -414,6 +544,89 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
       }
       if (jobs.late()) yield;
     }
+    // ================================================ across Sepa: the three blocks of flats
+    const glassPos = [];
+    const pane = (a, b, y0, y1) => glassPos.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]);
+    // a box in the frame between s and v at heights above the sea (not the ground)
+    const fbox = (sa, sb, va, vb, y0, y1, c) => { const [x, z] = L((sa + sb) / 2, (va + vb) / 2); p.box(Math.abs(sb - sa), y1 - y0, Math.abs(vb - va), c, x, (y0 + y1) / 2, z, YAW); };
+    const pieces = (a, b, key, size, y) => {                          // a wall in pieces of about `size` metres
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / size));
+      for (let i = 0; i < n; i++) CK.put([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n], [a[0] + (b[0] - a[0]) * (i + 1) / n, a[1] + (b[1] - a[1]) * (i + 1) / n], y, key);
+    };
+    for (const B of BLOCKS) {
+      // (its floor at the ground in the middle of the street side: the ground falls a metre or so along it, to the sea)
+      const y0 = h(...L((B.s0 + B.s1) / 2, B.v0 - 1)) - 0.15, yE = y0 + BLK.E, yT = yE + BLK.T, len = B.s1 - B.s0;
+      const gmin = Math.min(...[L(B.s0, B.v0), L(B.s1, B.v0), L(B.s1, B.v1), L(B.s0, B.v1)].map((q) => h(q[0], q[1])));
+      fbox(B.s0, B.s1, B.v0, B.v1, y0, yE, 0x5a3027);
+      fbox(B.s0 - 0.03, B.s1 + 0.03, B.v0 - 0.03, B.v1 + 0.03, Math.min(gmin, y0) - 0.6, y0 + 0.05, 0x3d3e41);
+      CK.put(L(B.s1, B.v0), L(B.s0, B.v0), y0, 'kb-front');
+      CK.put(L(B.s0, B.v1), L(B.s1, B.v1), y0, 'kb-back');
+      CK.put(L(B.s0, B.v0), L(B.s0, B.v1), y0, 'kb-end');
+      CK.put(L(B.s1, B.v1), L(B.s1, B.v0), y0, 'kb-end');
+      // the top floor, in its pieces: a glass box out to the edge, the rest set back behind a terrace and its glass rail
+      B.top.forEach(([sa, sb, vf], i) => {
+        fbox(sa, sb, vf, B.v1, yE - 0.05, yT, 0x4a4c50);
+        fbox(sa, sb, vf - 0.02, vf + 0.3, yT, yT + 0.22, 0x37393c);                     // its coping
+        if (vf - B.v0 < 0.4) CK.put(L(sb, vf), L(sa, vf), yE, 'kb-box');
+        else {
+          pieces(L(sb, vf), L(sa, vf), 'kb-glass', 3, yE);
+          fbox(sa, sb, B.v0, vf, yE - 0.02, yE + 0.05, 0x6e6660);                       // the terrace's boards
+          pane(L(sa, B.v0 + 0.06), L(sb, B.v0 + 0.06), yE, yE + 1.1);
+          fbox(sa, sb, B.v0 + 0.03, B.v0 + 0.09, yE + 1.08, yE + 1.14, 0x2a2b2d);
+        }
+        const nx = B.top[i + 1];
+        if (nx && Math.abs(nx[2] - vf) > 0.2) pieces(L(sb, nx[2]), L(sb, vf), 'kb-wall', 3, yE);   // the step between two pieces
+      });
+      const f0 = B.top[0][2], f1 = B.top[B.top.length - 1][2];
+      pieces(L(B.s0, f0), L(B.s0, B.v1), 'kb-wall', 3, yE);
+      pieces(L(B.s1, B.v1), L(B.s1, f1), 'kb-wall', 3, yE);
+      fbox(B.s0, B.s1, B.v1 - 0.3, B.v1 + 0.02, yT, yT + 0.22, 0x37393c);
+      for (const [sx, v1] of [[B.s0, f0], [B.s1, f1]]) {
+        fbox(sx - 0.02, sx + 0.02, f0 < v1 ? f0 : v1, B.v1, yT, yT + 0.22, 0x37393c);
+        if (v1 - B.v0 > 0.4) { pane(L(sx, B.v0), L(sx, v1), yE, yE + 1.1); fbox(sx - 0.03, sx + 0.03, B.v0, v1, yE + 1.08, yE + 1.14, 0x2a2b2d); }
+      }
+      // on the roof: the vents, the hatches, two skylights
+      const sc = (B.s0 + B.s1) / 2;
+      for (const [ds, dv, a, b, hh] of [[-9, 108.5, 1.6, 1.1, 0.9], [8.5, 109.5, 1.6, 1.1, 0.9], [-1.5, 111, 2.2, 1.6, 1.3], [12, 112, 1.0, 1.0, 0.7], [-13, 111.5, 1.0, 1.0, 0.7]]) {
+        fbox(sc + ds - a / 2, sc + ds + a / 2, dv - b / 2 + (B.v0 - 101.2), dv + b / 2 + (B.v0 - 101.2), yT, yT + hh, 0x6a6d72);
+      }
+      for (const ds of [-4.5, 3.5]) fbox(sc + ds - 0.6, sc + ds + 0.6, 109 + (B.v0 - 101.2), 110.4 + (B.v0 - 101.2), yT, yT + 0.35, 0x9fb4c2);
+      // balconies stacked on the ends, by the street corner
+      for (const k of [1, 2, 3, 4]) {
+        const y = y0 + BLK.floors[k];
+        for (const [sa, sb, so] of [[B.s0 - 1.5, B.s0, B.s0 - 1.47], [B.s1, B.s1 + 1.5, B.s1 + 1.47]]) {
+          fbox(sa, sb, B.v0 + 0.4, B.v0 + 3.4, y - 0.18, y, 0x3a3b3e);
+          pane(L(so, B.v0 + 0.4), L(so, B.v0 + 3.4), y, y + 1.1);
+          for (const v of [B.v0 + 0.42, B.v0 + 3.38]) pane(L(sa, v), L(sb, v), y, y + 1.1);
+          fbox(so - 0.03, so + 0.03, B.v0 + 0.4, B.v0 + 3.4, y + 1.08, y + 1.14, 0x2a2b2d);
+        }
+      }
+      // the door: its glass canopy on two rods, the landing and steps; low hedges along the front either side
+      const door = B.s1 - len * (BLK.LEN / 2 - 0.15) / BLK.LEN;
+      fbox(door - 2.3, door + 2.3, B.v0 - 1.5, B.v0, y0 + 3.05, y0 + 3.17, 0x2e3033);
+      for (const ds of [-2.0, 2.0]) { const [x, z] = L(door + ds, B.v0 - 1.35); p.box(0.06, 0.06, 1.4, 0x2e3033, x, y0 + 3.4, z, YAW); }
+      fbox(door - 2.4, door + 2.4, B.v0 - 1.6, B.v0, Math.min(gmin, y0) - 0.3, y0 + 0.02, 0xaaa8a3);
+      fbox(door - 2.4, door + 2.4, B.v0 - 2.3, B.v0 - 1.6, Math.min(gmin, y0) - 0.3, (y0 + h(...L(door, B.v0 - 2.4))) / 2, 0xaaa8a3);
+      A.hedge([L(B.s0 + 0.8, B.v0 - 1.0), L(door - 2.8, B.v0 - 1.0)], 0.85, 0.7, [0.42, 0.62, 0.42]);
+      A.hedge([L(door + 2.8, B.v0 - 1.0), L(B.s1 - 0.8, B.v0 - 1.0)], 0.85, 0.7, [0.42, 0.62, 0.42]);
+      if (jobs.late()) yield;
+    }
+    // the old works' brick chimney behind them: iron rings, the dark top, its foot
+    {
+      const C = CHIMNEY, [x, z] = L(C.s, C.v), y = h(x, z) - 0.3, H = C.hh, rAt = (t) => C.r0 + (C.r1 - C.r0) * t;
+      p.add(new THREE.CylinderGeometry(C.r1, C.r0, H, 18, 1, true), 0x8b4b36, x, y + H / 2, z);
+      p.add(new THREE.CylinderGeometry(C.r1 + 0.1, rAt(0.97) + 0.1, H * 0.03, 18, 1), 0x3e2c26, x, y + H * 0.985, z);
+      for (const t of [0.3, 0.52, 0.72, 0.88]) p.add(new THREE.CylinderGeometry(rAt(t) + 0.05, rAt(t) + 0.05, 0.16, 18, 1, true), 0x35312f, x, y + H * t, z);
+      p.add(new THREE.CylinderGeometry(C.r0 + 0.3, C.r0 + 0.4, 2.2, 18, 1), 0x7a5546, x, y + 1.1, z);
+    }
+    if (glassPos.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(glassPos, 3));
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xa9c3cf, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false }));
+      m.renderOrder = 2;
+      group.add(m);
+    }
     yield 'frame';
     CK.finish();
     yield 'frame';
@@ -443,6 +656,26 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
     for (let v = 87.0; v < 92.2; v += 1.0) line(21.4, 23.7, v, v + 0.5);                    // the zebra over the street
     kerb(-52, 81.55, 72, 81.55); kerb(-52, 86.45, 72, 86.45);
     kerb(-52, 81.55, -52, 86.45); kerb(72, 81.55, 72, 86.45);
+    yield;
+    // across the street: the verge (grass, a few bays along the street), the pavement, lawns up to the blocks and
+    // between them with a path through each gap, paths to the doors
+    const E0 = -64, E1 = 84;
+    for (const [a, b] of [[E0, -8.5], [10.5, 21.3], [23.8, E1]]) lay(a, b, 91.75, 93.8, 'lawn');
+    lay(-8.5, 10.5, 91.75, 93.8, 'paver');
+    for (const sl of [-8.5, -2.9, 2.7, 8.3]) line(sl - 0.05, sl + 0.05, 91.9, 93.7);
+    lay(21.3, 23.8, 92.5, 93.8, 'red');
+    lay(E0, E1, 93.8, 97.6, 'paver');
+    kerb(E0, 91.7, 21.2, 91.7); kerb(23.9, 91.7, E1, 91.7);
+    kerb(E0, 97.62, E1, 97.62, 0.04, 0xa9a7a3);
+    for (const B of BLOCKS) {
+      const door = B.s1 - (B.s1 - B.s0) * (BLK.LEN / 2 - 0.15) / BLK.LEN;
+      lay(B.s0 - 1.6, door - 2.4, 97.6, B.v0, 'lawn'); lay(door + 2.4, B.s1 + 1.6, 97.6, B.v0, 'lawn');
+      lay(door - 2.4, door + 2.4, 97.6, B.v0 - 2.3, 'paver');
+    }
+    for (const [a, b] of [[-22.75, -8.64], [30.39, 42.18]]) {
+      const m = (a + b) / 2;
+      lay(a, m - 1.1, 97.6, 116.5, 'lawn'); lay(m + 1.1, b, 97.6, 116.5, 'lawn'); lay(m - 1.1, m + 1.1, 97.6, 116.5, 'paver');
+    }
     yield;
     // the young trees' stakes and ties, the lamps
     for (const s of SEPA_TREES) {
@@ -639,7 +872,7 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
     info: () => ({ built, done, cars: KL_CARS.length, houses: HOUSES.length }),
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
-      if (![L(-55, -80), L(-55, 60), L(80, -70), L(80, 80), L(150, 60), L(60, -120)].every((q) => world.ready(q[0], q[1]))) return;
+      if (![L(-55, -80), L(-55, 60), L(80, -70), L(80, 80), L(150, 60), L(60, -120), L(0, 125), L(-36, 158)].every((q) => world.ready(q[0], q[1]))) return;
       built = true;
       jobs.add(build, 'kopli liinid');
     },

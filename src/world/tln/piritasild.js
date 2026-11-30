@@ -723,10 +723,27 @@ function* riverSide(K, T, h, leafy, c) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The bridge, laid along the lap. Offsets are to the lap's right (at(s, o)); the lap's carriageway takes its own width,
-// the other one lies beyond the middle strip.
+// The bridge. Everything on it is laid along one straight line down the lap's carriageway (sildLine: the lap itself
+// wanders by 0.3 m there, and the map's road widens for the turn at its far end, Martin 30 Nov: "the bridge ends can
+// be straight and they do not have to turn in"). Offsets o are to the lap's right; the lap's carriageway is -3.8..3.8,
+// the other one 10.3..17.9 beyond the middle strip.
 const BRIDGE_I = [2290, 2430];                  // the lap's points to look for the bridge between
-const MID_OUT = 10.05, MID_H = 0.42, PAVE = 0x8f5848, CONCRETE = 0xb9b6ae, RAILING = 0xc9583b;
+const LINE_I = [2318, 2398];                    // the lap's points the straight line runs through
+const MID_IN = 4.05, MID_OUT = 10.05, MID_H = 0.42, PAVE = 0xc28da6, CONCRETE = 0xb9b6ae, RAILING = 0xc9583b;
+// the kerbs: their faces and the footways behind them, up to the railings (Martin 30 Nov: "add a kerbstone and
+// sidewalk to the whole bridge where the black bollards are")
+const KERB_L = -4.0, KERB_R = 17.9, WALK_H = 0.13, GRANITE = 0x9d9c98;
+export const EDGE_LINE = 3.25;                  // the lap's white edge lines on the bridge, either side of the line
+export function sildLine(lap) {
+  const A = lap.at(lap.SS[LINE_I[0]]), B = lap.at(lap.SS[LINE_I[1]]), l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+  const ux = (B[0] - A[0]) / l, uz = (B[1] - A[1]) / l, rx = -uz, rz = ux;
+  return {
+    ux, uz, rx, rz,
+    P: (t, o) => [A[0] + ux * t + rx * o, A[1] + uz * t + rz * o],
+    t: (x, z) => (x - A[0]) * ux + (z - A[1]) * uz,
+    o: (x, z) => (x - A[0]) * rx + (z - A[1]) * rz,
+  };
+}
 // where the lap crosses the bridge (s from and to, along the lap) and its two decks
 export function sildSpan(world, lap) {
   const ds = (world.decks || []).filter((d) => (d.name || d.n) === PIRITA_SILD);
@@ -738,65 +755,108 @@ export function sildSpan(world, lap) {
     return bs;
   };
   const e = [sOf(own.pts[0]), sOf(own.pts[own.pts.length - 1])];
-  return { s0: Math.min(...e), s1: Math.max(...e), decks: ds };
+  return { s0: Math.min(...e), s1: Math.max(...e), decks: ds, own };
+}
+// a deck's outer (left) edge as a straight line: its offset (the middle half of its stations) and how far along it runs
+function deckRail(d, B) {
+  const P = d.pts, os = [], ts = [];
+  for (let i = 0; i < P.length; i++) {
+    const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, P.length - 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+    const hw = d.ws ? d.ws[i] : d.hw, x = P[i][0] + (-dz / l) * hw, z = P[i][1] + (dx / l) * hw;
+    ts.push(B.t(x, z));
+    if (i >= P.length * 0.25 && i <= P.length * 0.75) os.push(B.o(x, z));
+  }
+  os.sort((p, q) => p - q);
+  const o = os[os.length >> 1];
+  return { o: o - Math.sign(o - 7) * 0.18, t0: Math.min(...ts), t1: Math.max(...ts) };
+}
+// The footways' tops in the ground's own look (Martin, 30 Nov: "bring the old colour and paint as it was lower, back
+// again now higher onto the sidewalk"): the bridge's photo, drawn by the ground tiles WALK_H above the deck (world.addBump
+// with a top and no height of its own, as kerb.js's pavements)
+function footwayTops(world, lap, span) {
+  const B = sildLine(lap), runs = [];
+  for (const d of span.decks) {
+    const R = deckRail(d, B), kerb = R.o < 7 ? KERB_L : KERB_R, out = Math.sign(R.o - kerb);
+    runs.push({ a: kerb + out * 0.22, b: R.o + out * 0.05, y: kerb + out * 0.5, t0: R.t0, t1: R.t1 });
+  }
+  const pts = runs.flatMap((r) => [B.P(r.t0, r.a), B.P(r.t0, r.b), B.P(r.t1, r.a), B.P(r.t1, r.b)]);
+  const x0 = Math.min(...pts.map((q) => q[0])) - 2, x1 = Math.max(...pts.map((q) => q[0])) + 2, z0 = Math.min(...pts.map((q) => q[1])) - 2, z1 = Math.max(...pts.map((q) => q[1])) + 2;
+  world.addBump({
+    x0, z0, x1, z1, at: () => 0,
+    top(tx0, tz0, size, outA) {
+      if (x1 < tx0 || x0 > tx0 + size || z1 < tz0 || z0 > tz0 + size) return;
+      for (const r of runs) {
+        const n = Math.max(2, Math.round((r.t1 - r.t0) / 2)), st = (r.t1 - r.t0) / n, m = Math.max(1, Math.round(Math.abs(r.b - r.a)));
+        const yk = [];
+        for (let k = 0; k <= n; k++) { const p = B.P(r.t0 + k * st, r.y); yk.push(world.topAt(p[0], p[1], 1) + WALK_H); }
+        for (let k = 0; k < n; k++) for (let j = 0; j < m; j++) {
+          const ta = r.t0 + k * st, tb = ta + st, oa = r.a + ((r.b - r.a) * j) / m, ob = r.a + ((r.b - r.a) * (j + 1)) / m;
+          const cx = B.P((ta + tb) / 2, (oa + ob) / 2);
+          if (cx[0] < tx0 || cx[0] >= tx0 + size || cx[1] < tz0 || cx[1] >= tz0 + size) continue;
+          const A = [...B.P(ta, oa), yk[k]], Bq = [...B.P(tb, oa), yk[k + 1]], C = [...B.P(ta, ob), yk[k]], D = [...B.P(tb, ob), yk[k + 1]];
+          for (const [p, q, w] of [[A, Bq, C], [C, Bq, D]]) {
+            const tri = (q[1] - p[1]) * (w[0] - p[0]) - (q[0] - p[0]) * (w[1] - p[1]) >= 0 ? [p, q, w] : [p, w, q];
+            for (const v of tri) outA.push(v[0], v[2], v[1]);
+          }
+        }
+      }
+    },
+  });
 }
 function* bridge(K, T, h, leafy, c) {
-  const { world, lap, L, span } = c, { at, iOf } = lap;
+  const { world, lap, span } = c, B = sildLine(lap);
   const top = (x, z) => world.topAt(x, z, 1);
-  const sa = span.s0 - 6, sb = span.s1 + 4;
-  const inner = (s) => L.W[iOf(s)] / 2 + 0.25;
-  // the middle strip: its nose rounds off over its first and last 3 m
-  const nose = (s) => Math.min(1, 0.35 + (s - sa) / 3, 0.35 + (sb - s) / 3);
-  const edge = (s) => { const o0 = inner(s), m = (o0 + MID_OUT) / 2, w = ((MID_OUT - o0) / 2) * nose(s); return [m - w, m + w]; };
+  const P = B.P, ux = B.ux, uz = B.uz, yaw = Math.atan2(-uz, ux);
+  const tOf = (s) => { const p = lap.at(s); return B.t(p[0], p[1]); };
+  const ta = tOf(span.s0) - 6, tb = tOf(span.s1) + 4, tDeck0 = tOf(span.s0);
+  // the middle strip: each end one round curve, a half circle as wide as the strip (Martin, 30 Nov: "make this
+  // transition a touch smoother, in one line")
+  const RN = (MID_OUT - MID_IN) / 2;
+  const nose = (t) => { const d = Math.min(t - ta, tb - t); return d >= RN ? 1 : Math.sqrt(Math.max(0, 1 - (1 - d / RN) ** 2)); };
+  const edge = (t) => { const m = (MID_IN + MID_OUT) / 2, w = ((MID_OUT - MID_IN) / 2) * nose(t); return [m - w, m + w]; };
   const ledges = c.ledges;
-  for (let s = sa; s < sb - 0.01; s += 2) {
-    const e = Math.min(sb, s + 2), [a0, a1] = edge(s), [b0, b1] = edge(e);
-    const A0 = at(s, a0), A1 = at(s, a1), B0 = at(e, b0), B1 = at(e, b1);
+  for (let t = ta, e; t < tb - 0.01; t = e) {
+    e = Math.min(tb, t + (t < ta + RN + 0.01 || t > tb - RN - 2.01 ? 0.375 : 2));
+    const [a0, a1] = edge(t), [b0, b1] = edge(e);
+    const A0 = P(t, a0), A1 = P(t, a1), B0 = P(e, b0), B1 = P(e, b1);
     const y = [top(A0[0], A0[1]), top(A1[0], A1[1]), top(B0[0], B0[1]), top(B1[0], B1[1])];
     // the concrete sides, the coping along both, the red paving between
     K.wall(A0, B0, [y[0] - 0.3, y[2] - 0.3], [y[0] + MID_H, y[2] + MID_H], CONCRETE, 0.92);
     K.wall(A1, B1, [y[1] - 0.3, y[3] - 0.3], [y[1] + MID_H, y[3] + MID_H], CONCRETE, 0.92);
-    const IA0 = at(s, a0 + 0.3), IA1 = at(s, a1 - 0.3), IB0 = at(e, b0 + 0.3), IB1 = at(e, b1 - 0.3);
+    const ia = Math.min(0.3, (a1 - a0) / 2), ib = Math.min(0.3, (b1 - b0) / 2), IA0 = P(t, a0 + ia), IA1 = P(t, a1 - ia), IB0 = P(e, b0 + ib), IB1 = P(e, b1 - ib);
     K.quad([A0[0], y[0] + MID_H, A0[1]], [B0[0], y[2] + MID_H, B0[1]], [IB0[0], y[2] + MID_H, IB0[1]], [IA0[0], y[0] + MID_H, IA0[1]], 0xcfccc4);
     K.quad([IA1[0], y[1] + MID_H, IA1[1]], [IB1[0], y[3] + MID_H, IB1[1]], [B1[0], y[3] + MID_H, B1[1]], [A1[0], y[1] + MID_H, A1[1]], 0xcfccc4);
-    K.quad([IA0[0], y[0] + MID_H - 0.02, IA0[1]], [IB0[0], y[2] + MID_H - 0.02, IB0[1]], [IB1[0], y[3] + MID_H - 0.02, IB1[1]], [IA1[0], y[1] + MID_H - 0.02, IA1[1]], PAVE, 0.92 + 0.08 * ((Math.round(s / 2) * 5) % 3) / 2);
+    K.quad([IA0[0], y[0] + MID_H - 0.02, IA0[1]], [IB0[0], y[2] + MID_H - 0.02, IB0[1]], [IB1[0], y[3] + MID_H - 0.02, IB1[1]], [IA1[0], y[1] + MID_H - 0.02, IA1[1]], PAVE, 0.92 + 0.08 * ((Math.round(t / 2) * 5) % 3) / 2);
     // (solid on both faces for the cars over the bridge itself, low enough to look over; on the way onto it the racing
     // line comes within a metre of its nose, which is left to be hit lightly as a kerb)
-    const m = s + (e - s) / 2, p = at(m), hx = (e - s) / 2 + 0.05, yaw = Math.atan2(-p[3], p[2]), ym = Math.min(...y);
-    const f0 = at(m, (a0 + b0) / 2 + 0.3), f1 = at(m, (a1 + b1) / 2 - 0.3);
-    if (s >= span.s0 - 1) {
+    const m = t + (e - t) / 2, hx = (e - t) / 2 + 0.05, ym = Math.min(...y);
+    const f0 = P(m, (a0 + b0) / 2 + 0.3), f1 = P(m, (a1 + b1) / 2 - 0.3);
+    if (t >= tDeck0 - 1 && Math.min(a1 - a0, b1 - b0) > 1.2) {
       ledges.push({ x: f0[0], z: f0[1], yaw, hx, hz: 0.3, top: ym + 1.2, low: ym - 3 });
       ledges.push({ x: f1[0], z: f1[1], yaw: yaw + Math.PI, hx, hz: 0.3, top: ym + 1.2, low: ym - 3 });
-    }
-    // the noses' ends
-    for (const [ss, o0, o1, yy] of [[sa, a0, a1, y[0]], [sb, b0, b1, y[2]]]) if (Math.abs(ss - (ss === sa ? s : e)) < 0.01) {
-      const P0 = at(ss, o0), P1 = at(ss, o1);
-      K.wall(P0, P1, yy - 0.3, yy + MID_H, CONCRETE, 0.85);
-      K.quad([P0[0], yy + MID_H, P0[1]], [P1[0], yy + MID_H, P1[1]], [P1[0], yy + MID_H, P1[1]], [P0[0], yy + MID_H, P0[1]], CONCRETE);
     }
   }
   yield;
   // the keep-right signs at both noses
-  for (const [ss, dir] of [[sa + 0.7, -1], [sb - 0.7, 1]]) {
-    const [o0, o1] = edge(ss), p = at(ss, (o0 + o1) / 2), y = top(p[0], p[1]) + MID_H, rx = -p[3], rz = p[2];
+  for (const [tt, dir] of [[ta + 0.7, -1], [tb - 0.7, 1]]) {
+    const [o0, o1] = edge(tt), p = P(tt, (o0 + o1) / 2), y = top(p[0], p[1]) + MID_H;
     K.post(p[0], p[1], y - 0.05, y + 2.1, 0.04, 0x8f949a);
-    const q0 = [p[0] - rx * 0.35 * -dir, p[1] - rz * 0.35 * -dir], q1 = [p[0] + rx * 0.35 * -dir, p[1] + rz * 0.35 * -dir];
+    const q0 = [p[0] + B.rx * 0.35 * dir, p[1] + B.rz * 0.35 * dir], q1 = [p[0] - B.rx * 0.35 * dir, p[1] - B.rz * 0.35 * dir];
     T.label('keep', q0, q1, y + 1.4, y + 2.1, 1, 0.05);
-    K.wall([q0[0] + p[2] * 0.01 * -dir, q0[1] + p[3] * 0.01 * -dir], [q1[0] + p[2] * 0.01 * -dir, q1[1] + p[3] * 0.01 * -dir], y + 1.4, y + 2.1, 0x9da1a6);
+    K.wall([q0[0] - ux * 0.01 * dir, q0[1] - uz * 0.01 * dir], [q1[0] - ux * 0.01 * dir, q1[1] - uz * 0.01 * dir], y + 1.4, y + 2.1, 0x9da1a6);
   }
   // the twin lamps along the strip, the Estonian banners on them; flower bowls between
-  const lamps = [];
-  for (let s = span.s0 + 8; s < span.s1 - 4; s += 28) lamps.push(s);
-  for (const s of lamps) {
-    const [o0, o1] = edge(s), om = (o0 + o1) / 2, base = at(s, om), y = top(base[0], base[1]) + MID_H;
+  const om = (MID_IN + MID_OUT) / 2;
+  for (let t = tDeck0 + 8; t < tOf(span.s1) - 4; t += 28) {
+    const base = P(t, om), y = top(base[0], base[1]) + MID_H;
     for (const side of [-1, 1]) {
-      const p = at(s, om + side * 0.35), out = at(s, om + side * 2.75);
+      const p = P(t, om + side * 0.35), out = P(t, om + side * 2.75);
       K.post(p[0], p[1], y - 0.05, y + 10.5, 0.13, 0x8b9096, 8, 0.08);
       K.bar([p[0], y + 10.3, p[1]], [out[0], y + 10.55, out[1]], 0.1, 0x8b9096);
-      K.box(out[0], out[1], y + 10.3, y + 10.55, 0.75, 0.34, Math.atan2(-p[3], p[2]) + Math.PI / 2, 0x4c5157, 0x5a6066);
-      K.wall([out[0] - p[2] * 0.12, out[1] - p[3] * 0.12], [out[0] + p[2] * 0.12, out[1] + p[3] * 0.12], y + 10.28, y + 10.3, 0xfff0c8);
+      K.box(out[0], out[1], y + 10.3, y + 10.55, 0.75, 0.34, yaw + Math.PI / 2, 0x4c5157, 0x5a6066);
+      K.wall([out[0] - ux * 0.12, out[1] - uz * 0.12], [out[0] + ux * 0.12, out[1] + uz * 0.12], y + 10.28, y + 10.3, 0xfff0c8);
       // (the banner hangs from a short arm across the road, blue, black and white side by side)
-      const rx = -p[3] * side, rz = p[2] * side;
+      const rx = B.rx * side, rz = B.rz * side;
       for (let k = 0; k < 3; k++) {
         const u0 = 0.18 + k * 0.27, u1 = u0 + 0.27;
         K.quad([p[0] + rx * u0, y + 4.6, p[1] + rz * u0], [p[0] + rx * u1, y + 4.6, p[1] + rz * u1], [p[0] + rx * u1, y + 7.4, p[1] + rz * u1], [p[0] + rx * u0, y + 7.4, p[1] + rz * u0], EST[k]);
@@ -804,65 +864,67 @@ function* bridge(K, T, h, leafy, c) {
       K.bar([p[0], y + 7.45, p[1]], [p[0] + rx * 1.05, y + 7.45, p[1] + rz * 1.05], 0.04, 0x8b9096);
     }
     for (const d of [-10, -6.5, 6.5, 10]) {
-      const ss = s + d;
-      if (ss < sa + 2 || ss > sb - 2) continue;
-      const [e0, e1] = edge(ss), q = at(ss, (e0 + e1) / 2), yy = top(q[0], q[1]) + MID_H;
+      const tt = t + d;
+      if (tt < ta + 2 || tt > tb - 2) continue;
+      const q = P(tt, om), yy = top(q[0], q[1]) + MID_H;
       K.post(q[0], q[1], yy - 0.02, yy + 0.62, 0.62, 0x9c9d99, 10, 0.92);
       K.post(q[0], q[1], yy + 0.62, yy + 0.66, 0.92, 0x8a8b87, 10, 0.86);
-      if (leafy.ok) leafy.bush(q[0], yy + 0.5, q[1], 1.6, 0.95, ss, [1.08, 0.72, 0.86]);
+      if (leafy.ok) leafy.bush(q[0], yy + 0.5, q[1], 1.6, 0.95, tt, [1.08, 0.72, 0.86]);
     }
   }
   yield;
-  // the railings along both decks' outer edges, in place of the map's plain ones: a concrete kerb, bowed orange posts
-  // every 2 m and five rails; a concrete post at each end
+  // each deck's outer side, straight from end to end: the kerb stone, the footway up to the railing (the cars feel it
+  // as a step, world.addSlab), the black bollards on it, the railing with bowed posts every 2 m and five rails, a
+  // concrete post at each end
   for (const d of span.decks) {
-    const P = d.pts, pts = [];
-    for (let i = 0; i < P.length; i++) {
-      const a = P[Math.max(i - 1, 0)], b = P[Math.min(i + 1, P.length - 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-      const hw = (d.ws ? d.ws[i] : d.hw) - 0.18, nx = (-dz / l), nz = dx / l;
-      pts.push([P[i][0] + nx * hw, P[i][2], P[i][1] + nz * hw, nx, nz]);
-    }
-    const cum = [0];
-    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]));
-    const len = cum[cum.length - 1];
-    const along = (s) => {
-      let i = 0;
-      while (i < pts.length - 2 && cum[i + 1] < s) i++;
-      const t = Math.max(0, Math.min(1, (s - cum[i]) / ((cum[i + 1] - cum[i]) || 1))), A = pts[i], B = pts[i + 1];
-      return [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t, A[3], A[4]];
-    };
-    const n = Math.max(2, Math.round(len / 2)), step = len / n;
+    const R = deckRail(d, B), lapSide = R.o < 7;
+    const kerb = lapSide ? KERB_L : KERB_R, out = Math.sign(R.o - kerb);       // (out: from the kerb towards the railing)
+    const t0 = R.t0, t1 = R.t1, n = Math.max(2, Math.round((t1 - t0) / 2)), step = (t1 - t0) / n;
+    // (the top along the kerb: the deck's, or at the ends, where the map's deck turns in, the road's)
+    const yAt = (t, o) => { const p = P(t, o); return top(p[0], p[1]); };
     let prev = null;
     for (let k = 0; k <= n; k++) {
-      const q = along(k * step), [x, y, z, nx, nz] = q;
-      // (the kerb under it)
+      const t = t0 + k * step, yk = yAt(t, kerb + out * 0.5), yr = yk;      // (level across: at the ends the bank falls away under the railing)
+      const cur = { t, yk, yr, K0: P(t, kerb), K1: P(t, kerb + out * 0.22), W1: P(t, R.o + out * 0.05), r: P(t, R.o) };
       if (prev) {
-        K.wall([prev[0] - prev[3] * 0.3, prev[2] - prev[4] * 0.3], [x - nx * 0.3, z - nz * 0.3], [prev[1] - 0.05, y - 0.05], [prev[1] + 0.22, y + 0.22], CONCRETE, 0.9);
-        K.quad([prev[0] - prev[3] * 0.3, prev[1] + 0.22, prev[2] - prev[4] * 0.3], [x - nx * 0.3, y + 0.22, z - nz * 0.3], [x + nx * 0.12, y + 0.22, z + nz * 0.12], [prev[0] + prev[3] * 0.12, prev[1] + 0.22, prev[2] + prev[4] * 0.12], 0xcdcac2);
+        const a = prev, b = cur, s = WALK_H;
+        // the stone's face and top, the footway
+        K.wall(a.K0, b.K0, [a.yk - 0.05, b.yk - 0.05], [a.yk + s, b.yk + s], GRANITE, 0.86);
+        K.quad([a.K0[0], a.yk + s, a.K0[1]], [b.K0[0], b.yk + s, b.K0[1]], [b.K1[0], b.yk + s, b.K1[1]], [a.K1[0], a.yk + s, a.K1[1]], GRANITE, 1.05);
+        // (the footway itself is the ground's own picture raised with it: footwayTops below)
+        // the railing: a concrete upstand, the rails
+        const ra = a.r, rb = b.r, ya = a.yr + s, yb = b.yr + s;
+        K.wall(P(a.t, R.o - out * 0.25), P(b.t, R.o - out * 0.25), [ya - 0.02, yb - 0.02], [ya + 0.2, yb + 0.2], CONCRETE, 0.9);
+        K.quad([P(a.t, R.o - out * 0.25)[0], ya + 0.2, P(a.t, R.o - out * 0.25)[1]], [P(b.t, R.o - out * 0.25)[0], yb + 0.2, P(b.t, R.o - out * 0.25)[1]], [P(b.t, R.o + out * 0.12)[0], yb + 0.2, P(b.t, R.o + out * 0.12)[1]], [P(a.t, R.o + out * 0.12)[0], ya + 0.2, P(a.t, R.o + out * 0.12)[1]], 0xcdcac2);
+        K.wall(P(a.t, R.o + out * 0.12), P(b.t, R.o + out * 0.12), [ya - 0.9, yb - 0.9], [ya + 0.2, yb + 0.2], CONCRETE, 0.8);
         for (const ry of [0.42, 0.62, 0.82, 1.0, 1.18]) {
           const o = ry > 1.1 ? 0.08 : 0.02;
-          K.bar([prev[0] + prev[3] * o, prev[1] + ry, prev[2] + prev[4] * o], [x + nx * o, y + ry, z + nz * o], ry > 1.1 ? 0.09 : 0.04, RAILING);
+          K.bar([ra[0] + B.rx * out * o, ya + ry, ra[1] + B.rz * out * o], [rb[0] + B.rx * out * o, yb + ry, rb[1] + B.rz * out * o], ry > 1.1 ? 0.09 : 0.04, RAILING);
         }
       }
+      const [x, z] = cur.r, y = cur.yr + WALK_H, nx = B.rx * out, nz = B.rz * out;
       if (k > 0 && k < n) {
         // (bowed: out a little towards the river at the middle)
         K.bar([x, y + 0.2, z], [x + nx * 0.1, y + 0.7, z + nz * 0.1], 0.07, RAILING);
         K.bar([x + nx * 0.1, y + 0.7, z + nz * 0.1], [x + nx * 0.08, y + 1.2, z + nz * 0.08], 0.07, RAILING);
-      } else {
-        const yaw = Math.atan2(nx, nz);
-        K.box(x, z, y - 0.05, y + 1.35, 0.6, 0.6, yaw, CONCRETE, 0xd2cfc7);
-      }
-      prev = q;
+      } else K.box(x, z, y - 0.05, y + 1.35, 0.6, 0.6, yaw, CONCRETE, 0xd2cfc7);
+      prev = cur;
     }
-    yield;
-  }
-  // black bollards along the footways' edges
-  for (let s = span.s0 + 3; s < span.s1 - 2; s += 7) {
-    for (const o of [-(L.W[iOf(s)] / 2 + 0.35), 18.25]) {
-      const p = at(s, o), y = top(p[0], p[1]);
+    // the stone's ends, down to the road
+    for (const t of [t0, t1]) K.wall(P(t, kerb), P(t, R.o), yAt(t, kerb + out * 0.5) - 0.05, yAt(t, kerb + out * 0.5) + WALK_H, CONCRETE, 0.8);
+    // bollards along the kerb, every 7 m
+    for (let t = t0 + 3; t < t1 - 2; t += 7) {
+      const p = P(t, kerb + out * 0.35), y = yAt(t, kerb + out * 0.35) + WALK_H;
       K.post(p[0], p[1], y - 0.05, y + 0.9, 0.09, 0x1d1f22, 6);
       K.post(p[0], p[1], y + 0.68, y + 0.76, 0.095, 0xe8e8e6, 6);
     }
+    // the footway for the cars: the deck's top and the kerb's height, between the kerb's face and the railing
+    const lo = Math.min(kerb, R.o), hi = Math.max(kerb, R.o), cs = [P(t0, lo), P(t0, hi), P(t1, lo), P(t1, hi)];
+    c.slabs.push({
+      x0: Math.min(...cs.map((q) => q[0])), z0: Math.min(...cs.map((q) => q[1])), x1: Math.max(...cs.map((q) => q[0])), z1: Math.max(...cs.map((q) => q[1])),
+      at(x, z) { const t = B.t(x, z), o = B.o(x, z); if (t < t0 || t > t1 || o < lo || o > hi) return -Infinity; const p = P(t, kerb + out * 0.5); return world.topAt(p[0], p[1], 1) + WALK_H; },
+    });
+    yield;
   }
 }
 
@@ -875,7 +937,7 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
   const span = sildSpan(world, lap);
   const face = span ? lap.at((span.s0 + span.s1) / 2).slice(0, 2) : [-800, -330];
   const h = (x, z) => world.heightAt(x, z);
-  const ctx = { world, lap, L, span, face, solids: [], ledges: [] };
+  const ctx = { world, lap, L, span, face, solids: [], ledges: [], slabs: [] };
   const sites = [
     { name: 'vaba aja keskus', at: VABA.P(18, 12), make: vabaAja },
     { name: 'lihapood', at: LIHA.P(12, -8), make: lihapood },
@@ -884,13 +946,13 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
     { name: 'kalev', at: KALEV.P(9, 4), make: kalevClub },
     { name: 'purje 1', at: PURJE.P(4, 6), make: function* purje(K, T, hh, leafy, c) { c.solids.push(...(yield* purjeHouse(K, T, hh, leafy, c.L))); } },
   ];
-  if (span) sites.push({ name: 'bridge', at: face, make: bridge });
+  if (span) { sites.push({ name: 'bridge', at: face, make: bridge }); footwayTops(world, lap, span); }
   for (const s of sites) { s.built = false; s.meshes = []; }
 
   function* build(site) {
     const tex = yield* paintNames();
     const K = shapes(), T = labels(), leafy = leafyPlants(group, shadows);
-    ctx.solids = []; ctx.ledges = [];
+    ctx.solids = []; ctx.ledges = []; ctx.slabs = [];
     yield* site.make(K, T, h, leafy, ctx);
     yield 'frame';
     const m = K.mesh(shadows);
@@ -901,6 +963,7 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
     if (leafy.ok) { yield; const b = leafy.finish(); if (b) site.meshes.push(b); }
     if (ctx.solids.length) world.addSolids(ctx.solids);
     if (ctx.ledges.length) world.addLedges(ctx.ledges);
+    for (const sl of ctx.slabs) world.addSlab(sl);
   }
 
   return {

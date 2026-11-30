@@ -15,7 +15,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { raiduriEdge } from '../../race/piritacuts.js';
 import { createKerb, shaped } from './kerb.js';
-import { tyreStack, postObject, knockPosts } from './rummukurv.js';
+import { tyreStack, paintStacks, postObject, knockPosts } from './rummukurv.js';
 import { lapTape } from './laptape.js';
 
 const MID = [-318, -626];
@@ -66,6 +66,7 @@ export function createRaiduriKurv(scene, world, { wood = null } = {}) {
           im.setMatrixAt(k, m.compose(p, q, s));
         });
         im.instanceMatrix.needsUpdate = true;
+        paintStacks(im);
         im.computeBoundingSphere();
         im.castShadow = true;
         im.matrixAutoUpdate = false;

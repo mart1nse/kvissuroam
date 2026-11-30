@@ -23,6 +23,7 @@ import { buildPassat, setSoot as setPassatSoot } from './passat.js';
 import { buildF31 } from './f31.js';
 import { buildModel3, buildAccord } from './saloons.js';
 import { buildCeedSW } from './ceed.js';
+import { buildModelY, buildMercE, buildMercGLC } from './dealers.js';
 
 export const CAR_IDS = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'rocket', 'bus'];
 const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buildRAV4, mazda6: buildMazda6, bz4x: buildBZ4X, f40: buildF40, audi200: buildAudi200, m3: buildM3, impreza: buildImpreza, focus: buildFocus, cgt: buildCGT, bus: buildBus, rocket: buildRocket, passat: buildPassat,
@@ -31,7 +32,9 @@ const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buil
   // not drivable: parked saloons (src/world/parked.js)
   model3: buildModel3, accord: buildAccord,
   // not drivable: parked Kia Ceed Sportswagon in Experience Green
-  ceedsw: buildCeedSW };
+  ceedsw: buildCeedSW,
+  // not drivable: Tesla Model Y and two Mercedes for the dealers at Läike tee in Peetri, Tallinn (src/world/tln/laike.js)
+  modely: buildModelY, merce: buildMercE, mercglc: buildMercGLC };
 
 // Returns a fresh model each call:
 // { group, wheels: { fl, fr, rl, rr: { steer, spin } }, wheelRadius, wheelbase, track,

@@ -6,6 +6,7 @@
 // second at most), positions looked up ten times a second with a hint, no canvas, no 3D.
 import { fmtTime, escapeHtml } from './race.js';
 import { CIRCUIT_NAME, TRACK } from './circuit.js';
+import { TALLINN } from '../city.js';
 import { KUDOS_PAIR } from '../net/kudosrules.js';
 import { gridLayout, gridOf, GRID_LINE } from './grid.js';
 
@@ -14,6 +15,7 @@ const LIST_MS = 10000;            // results shown this long, then tucked into t
 const MAX_MS = 7 * 60000;
 const LATE_MS = 150000;           // a late joiner may come in up to this long after the lights (worker/race.js)
 const MAX_RACERS = 30;
+const RACE_TRACK = TALLINN ? 'PIRITA' : 'TOOMEMÄGI';   // the small name in the race button (the circuit's full name on the board)
 const STALE_MS = 3000;            // a racer not followed this long (a hidden tab, no word from their car): found afresh
 
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -430,7 +432,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     // a car that does not race (one with thrusters, Martin 26 Nov): the button works, and says which car it races in
     if (noRace() && !mine && !mp.stealth && !isTouch) line += ` · IN THE ${(cars[swapTo()]?.short || '').toUpperCase()}`;
     const lab = isTouch ? label.replace(' ', '<br>') : label;
-    if (btn._h !== lab + cls) { btn._h = lab + cls; btn.innerHTML = `<span>${lab}</span>`; btn.className = cls; }
+    // the track the race is on, small under the words (Martin 30 Nov: players switch between Tartu and Tallinn)
+    if (btn._h !== lab + cls) { btn._h = lab + cls; btn.innerHTML = `<span>${lab}</span><small class="rtrack">${RACE_TRACK}</small>`; btn.className = cls; }
     btn.classList.toggle('away', away);
     show(btn, !away || joinable(ph));
     const subLine = away && !joinable(ph) ? '' : line;

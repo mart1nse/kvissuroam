@@ -20,7 +20,8 @@ export const SPOTS = [
   { id: 'lapstart', name: 'Pirita-Kose', sub: 'Lap start', ...LAP },
   { id: 'teletorn', name: 'TV tower', sub: 'Teletorn', x: 2274, z: -1130, to: [2307, -940] },
   { id: 'airport', name: 'Airport', sub: 'Lennart Meri terminal', x: -2650, z: 5395, to: [-2612, 5230] },
-  { id: 'kopli', name: 'Kopli', sub: 'Kopli tänav', x: -9868, z: 527, to: [-10645, 57] },
+  // (Martin 30 Nov: moved to Kopli liinid's seaside promenade: on the shore path, facing the playground and the square at the end of Sepa)
+  { id: 'kopli', name: 'Kopli', sub: 'Seaside promenade', x: -9598.7, z: 45.2, to: [-9559.4, 34.3] },
   { id: 'rocca', name: 'Rocca al Mare', sub: 'Open air museum', x: -12048, z: 3100, to: [-12056, 3045] },
   { id: 'nomme', name: 'Nõmme', sub: 'Turu plats', x: -9101, z: 8558, to: [-9135, 8474] },
   // (Martin 30 Nov: "maybe add FK Kart center also to the tallinn POI's": on the kart track, 12 m before its start line)

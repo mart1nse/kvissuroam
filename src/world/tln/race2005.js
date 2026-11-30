@@ -28,10 +28,9 @@ function poster() {
   g.fillStyle = '#1f3f8f'; g.fillRect(0, 96, 256, 32);
   g.fillStyle = '#ffffff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('PIRITA–KOSE', 128, 23);
+  // (no year on it: Martin 30 Nov 2026, "the 2005 can be removed")
   g.fillStyle = '#c8202a'; g.font = 'bold 34px sans-serif';
-  g.fillText('2005', 128, 70);
-  g.fillStyle = '#ffffff'; g.font = 'bold 18px sans-serif';
-  g.fillText('RINGRADA', 128, 112);
+  g.fillText('RINGRADA', 128, 70);
   posterTex = new THREE.CanvasTexture(c);
   posterTex.colorSpace = THREE.SRGBColorSpace;
   posterTex.anisotropy = 4;

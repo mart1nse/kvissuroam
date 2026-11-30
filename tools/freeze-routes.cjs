@@ -44,6 +44,10 @@ const ROUTES = {
   // builds itself, down the entry lane, across the lot to the mall's doors, round the south end and back up an aisle
   // (src/world/tln/ulemistekeskus.js, 30 Nov)
   tlnulemiste: [[-2464,4490], [-2615,4491], [-2831,4492], [-2916,4494], [-3048,4495], [-3142,4496], [-3177,4503], [-3172.5,4511], [-3172.5,4560], [-3172.5,4591], [-3120,4591], [-3069,4591], [-3069,4640], [-3069,4690.7], [-3120,4690.7], [-3120,4640], [-3120,4591], [-3120,4530]],
+  // T1, its Ferris wheel and Ülemiste station (needs q=tln=1&city=tallinn): in along Ülemiste tee from the west past
+  // the station and T1's south front as the place builds itself, round T1's east end and up to Peterburi tee
+  // (src/world/tln/ulemistet1.js, 30 Nov)
+  tlnt1: [[-3238,4434], [-3069,4434], [-3000,4431], [-2896,4428], [-2861,4427], [-2832,4423], [-2808,4416], [-2788,4400], [-2779,4373], [-2778,4353], [-2779,4307], [-2784,4264], [-2792,4237]],
   // Kristiine keskus (needs q=tln=1&city=tallinn): in along Tulika from 610 m out as the car parks build themselves, the lane
   // along the mall's doors, down the east edge, back along the south kerb and up through the west lot
   // (src/world/tln/kristiinekeskus.js, 30 Nov)

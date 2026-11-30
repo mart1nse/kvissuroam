@@ -235,8 +235,9 @@ export function buildLukatiSpan(A, sub, world, d) {
 // The approach rails: galvanised W-beam on posts, from the end walls out along the road. pts: [x, z] along the rail's
 // face line in the way the lap runs, side: which side of the road it is on (+1 the lap's right). Their faces stop the cars:
 // boxes a metre deep behind the face (a thinner solid lets a car through, rummu-corner lessons).
-// give: how far (m) the rail may be pressed back by a hard hit (0: a solid rail). Such a rail stops the cars as a row
-// of ledges (world.addLedges) whose faces go back with each hit, and its beam is bent there to show it.
+// give: how far (m) the rail may be pressed back at most (0: a solid rail). Such a rail stops the cars as a row of
+// ledges (world.addLedges) whose faces go back under a car (softRail below), and its beam is bent there to show it;
+// it returns the rail's update, to be called each frame (the spring back), where a solid rail returns null.
 export function approachRail(A, world, pts, side, sub, give = 0) {
   const p = A.p, h = (x, z) => world.topAt(x, z, 1), solids = [], rows = [];
   // the beam follows the ground smoothly (Martin, 29 Nov: "make barriers smooth regarding elevation change"): one
@@ -256,38 +257,81 @@ export function approachRail(A, world, pts, side, sub, give = 0) {
       if (sl > 1e-3) solids.push({ x: (ax + bx) / 2 + ox * 0.5, z: (az + bz) / 2 + oz * 0.5, yaw: Math.atan2(-(bz - az), bx - ax) + (side < 0 ? Math.PI : 0), hx: sl / 2 + 0.05, hz: 0.5, at: i - 1, top: base[i] + 3 });
     }
   }
-  if (!give) { sub.add(beamMesh(rows)); world.addSolids(solids); return; }
+  if (!give) { sub.add(beamMesh(rows)); world.addSolids(solids); return null; }
   // (a rail that gives has a row more in the middle of each length, where it bends: the posts hold it, their spacers
   // stay behind the beam)
   const mid = (a, b) => a.map((v, k) => (v + b[k]) / 2);
   const beam = beamMesh(rows.flatMap((r, i) => (i ? [mid(rows[i - 1], r), r] : [r])));
   sub.add(beam);
-  // (Martin, 29 Nov: "give just a little bit of leeway ... it can deform up to 20 cm depending on how hard you hit it":
-  // a dent of GIVE_PER m for each m/s of closing speed over GIVE_V0, up to `give`, half as much in the lengths either side)
   const segs = [];
-  for (const b of solids) segs[b.at] = b;
-  const bend = () => {
+  for (const b of solids) { segs[b.at] = b; b.keep = 0; b.flex = 0; b.snug = SNUG; }
+  const rail = softRail(segs, give, () => {
     const off = [];
     for (let i = 0; i < rows.length; i++) {
-      if (i) off.push(segs[i - 1] ? segs[i - 1].dent : 0);
-      off.push(Math.min(0.05, 0.3 * Math.max(segs[i - 1] ? segs[i - 1].dent : 0, segs[i] ? segs[i].dent : 0)));
+      const l = segs[i - 1] ? segs[i - 1].dent : 0, r = segs[i] ? segs[i].dent : 0;
+      if (i) off.push(l);
+      off.push(POST_BEND * Math.max(l, r));
     }
     beam.userData.bend(off);
-  };
-  for (const b of solids) {
-    b.give = (q, v) => {
-      const d = Math.min(give, Math.max(0, (v - GIVE_V0) * GIVE_PER));
-      if (d <= q.dent + 0.005) return 0;
-      const was = q.dent;
-      q.dent = d;
-      for (const n of [segs[q.at - 1], segs[q.at + 1]]) if (n) n.dent = Math.max(n.dent, d * 0.5);
-      bend();
-      return d - was;
-    };
-  }
+  });
   world.addLedges(solids);
+  return rail;
 }
-const GIVE_V0 = 1.5, GIVE_PER = 0.02;    // a hit at 41 km/h straight on presses the rail back the whole 20 cm
+
+// How a rail that gives takes a car (Martin, 30 Nov, the Lükati rail before the bridge: "usually i am just brushing
+// against it, make it a lot more tender and bend a bit already by brushing"). Each length of it (a ledge, segs[at])
+// is a spring first: pressed back as far as the car pushes in, it takes FLEX_W² m/s² for each metre it is bent
+// and FLEX_C for each m/s of the car's speed into it off that speed, and springs back on its own after (FLEX_T) when
+// the car has gone. Bent past FLEX_MAX by a car still coming at it faster than YIELD_V the steel gives way: then it
+// takes YIELD_A m/s² off, and the bend stays (a car only leant on it is held by the spring). A
+// part of any bend stays too (KEEP: a brushed rail keeps a small dent), and the lengths either side take half as much.
+// Pressed back the whole `give` it is a wall again: the car's speed into it is taken off at once, with no bounce.
+// So a brush at 2 km/h into it (0.5 m/s) bends it 6 or 7 cm, 4 km/h some 13 cm, and only a hit at 40 km/h meets
+// the end of its give. Returns its update, called each frame: the spring back, drawn.
+export function softRail(segs, give, draw, now = () => performance.now() / 1000) {
+  const res = { depth: 0, dv: 0, hit: 0 };
+  let moved = false, last = now();
+  const set = (q, flex, keep) => {
+    q.keep = Math.min(give, Math.max(q.keep, keep, KEEP * (keep + flex)));
+    q.flex = Math.max(0, Math.min(give - q.keep, flex));
+    q.dent = q.keep + q.flex;
+    moved = true;
+  };
+  const give1 = (q, v, pen, dt) => {
+    // (the car presses the face back by its overlap, as far as the rail has left to give)
+    const room = give - q.dent, take = Math.max(0, Math.min(room, pen));
+    let flex = q.flex + take, keep = q.keep, yieldAt = false;
+    // (only a knock bends the steel for good: a car leant on it, riding it, is held by the spring)
+    if (flex > FLEX_MAX) { if (v > YIELD_V) { keep += flex - FLEX_MAX; yieldAt = true; } flex = FLEX_MAX; }
+    const was = q.dent;
+    set(q, flex, keep);
+    for (const n of [segs[q.at - 1], segs[q.at + 1]]) if (n) set(n, Math.max(n.flex, q.flex * 0.5), Math.max(n.keep, q.keep * 0.5));
+    res.depth = Math.max(0, pen - (q.dent - was));
+    const vin = Math.max(0, v);
+    res.dv = res.depth > 1e-4 ? vin : (FLEX_W * FLEX_W * q.flex + FLEX_C * vin + (yieldAt ? YIELD_A : 0)) * dt;
+    res.hit = res.depth > 1e-4 ? vin : vin * 0.3;
+    return res;
+  };
+  for (const q of segs) if (q) q.give = give1;
+  const update = () => {
+    const t = now(), dt = Math.min(0.1, t - last);
+    last = t;
+    const k = Math.exp(-dt / FLEX_T);
+    for (const q of segs) {
+      if (!q || q.flex < 1e-4) continue;
+      q.flex = q.flex * k < 0.002 ? 0 : q.flex * k;
+      q.dent = q.keep + q.flex;
+      moved = true;
+    }
+    if (moved) { moved = false; draw(); }
+  };
+  update.segs = segs;           // (for the tests)
+  return update;
+}
+const FLEX_W = 5.5, FLEX_C = 4.4, FLEX_MAX = 0.2, FLEX_T = 0.22;   // the spring: 1/s, 1/s, m, s
+const YIELD_A = 12, YIELD_V = 0.5, KEEP = 0.3;   // giving way past the spring: m/s², from m/s into it; the share of a bend that stays
+const POST_BEND = 0.6;                    // at the posts the beam goes back this share of the lengths beside
+const SNUG = 0.2;                         // a car's side comes 5 cm from its face, not the usual 25
 
 // A W-beam along rows of [x, base y, z, out x, out z] (its face towards the road at the point, out from the road):
 // three bands on the face (the middle one set back and darker), its back and its top, one smooth ribbon.

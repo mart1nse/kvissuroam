@@ -2437,9 +2437,13 @@ async function dropAt(x, z, at = null) {
     await sendAhead(pose.x, pose.z);
     closeMap();
     history.length = 0;
-    if (at?.go) { trackStart(at.go); hud.toast(`${at.name} · ${at.sub}`.toUpperCase(), 2200); return; }
-    place(pose);
-    hud.toast(pose.name ? pose.name.toUpperCase() : 'DROPPED IN', 2200);
+    if (at?.go) trackStart(at.go);
+    else place(pose);
+    // (a named spot: GETTING READY also over the building work it queued, done in a hurry meanwhile, as when the stage
+    // puts a car on its far line: Tartu's ERM spot read 37 frames over 25 ms in its first 3 s while the museum was built
+    // just after GETTING READY had gone, tools/tln-spots-sweep.cjs city=tartu, 30 Nov 2026)
+    if (at) getReady(true);
+    hud.toast(at?.go ? `${at.name} · ${at.sub}`.toUpperCase() : pose.name ? pose.name.toUpperCase() : 'DROPPED IN', 2200);
   } finally {
     dropping = false; dropHold = null;
     dropTo = null;

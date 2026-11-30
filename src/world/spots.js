@@ -10,11 +10,10 @@
 //    with the south wing's plates (between the low blocks in front of them), facing up them: a straight run up the
 //    plates and along the roof to its high west edge (src/world/erm.js, the jump's distance src/world/ermjump.js).
 // Each has a small picture, public/spots/<id>.webp (384x216, tools/spot-shots.mjs makes them again).
+import { ermAt, SE as ERM_FOOT } from './ermroof.js';
 
-// the museum's frame (as in erm.js): s along the hall from its middle (east), v across (+ = south)
-const ERM_O = [2738.89, 1050.59], ERM_U = [0.9007143, -0.43441195];
-const ermAt = (s, v) => [ERM_O[0] + ERM_U[0] * s - ERM_U[1] * v, ERM_O[1] + ERM_U[1] * s + ERM_U[0] * v];
-const ERM_FOOT = 250, ERM_WING = 27;          // the plates' foot (erm.js SE), the south wing's plates between the blocks at v 16 and 38
+// the museum's frame (ermroof.js): s along the hall from its middle (east), v across (+ = south); ERM_FOOT the plates' foot
+const ERM_WING = 27;          // the south wing's plates, between the low blocks at v 16 and 38 in front of them (erm.js)
 
 const img = (id) => `${import.meta.env.BASE_URL}spots/${id}.webp`;
 const yawTo = (s) => Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z));

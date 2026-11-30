@@ -626,7 +626,7 @@ let histTimer = 0;
 let wetAt = null;                // where and when the car went into the water: { x, z, t }
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
-const liftCam = { k: 0, a: 0, t: 0 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
+const liftCam = { k: 0, a: 0, t: 0, w: 0, dir: 1 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
 let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0, camTop0 = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 // waiting on the drag strip's line: the raised view that looks round (see the camera in the frame loop); k its weight
@@ -3344,11 +3344,19 @@ function frame(ts) {
     // turn a minute, looking out past it; eased in over a second or so, back to the chase view as the car is let go.
     const lOn = !!teletorn?.lift.carried() && !(ctl.look && !board?.open) && !WV;
     // (from a little to one side of the tower, turning away from it, so the most of the ride looks out over the city)
-    if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; }
+    if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; liftCam.w = 0; liftCam.dir = 1; }
     liftCam.k += ((lOn ? 1 : 0) - liftCam.k) * (1 - Math.exp(-(lOn ? 0.9 : 2) * Math.min(rawDt, 0.25)));
     if (!lOn && liftCam.k < 0.002) liftCam.k = 0;
     if (liftCam.k > 0) {
-      if (lOn) { liftCam.t += dt; liftCam.a += dt * 0.11 * Math.min(1, liftCam.t / 3); }
+      if (lOn) {
+        // (Martin 30 Nov: "make left button rotate the camera left and right to the right": steering turns the view
+        // round at up to about 50 degrees a second; let go, it drifts on slowly the way it was last turned)
+        const st = board?.open || setup.isOpen ? 0 : (ctl.right || 0) - (ctl.left || 0);
+        if (Math.abs(st) > 0.05) liftCam.dir = Math.sign(st);
+        const want = Math.abs(st) > 0.05 ? st * 0.9 : liftCam.dir * 0.11 * Math.min(1, liftCam.t / 3);
+        liftCam.w += (want - liftCam.w) * (1 - Math.exp(-5 * Math.min(rawDt, 0.25)));
+        liftCam.t += dt; liftCam.a += dt * liftCam.w;
+      }
       const a = liftCam.a, ax = Math.sin(a), az = -Math.cos(a);
       liftPos.set(tg.x - ax * 16, tg.y + 8, tg.z - az * 16);
       teletorn.lift.clear(liftPos);

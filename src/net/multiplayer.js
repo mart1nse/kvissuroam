@@ -1477,17 +1477,18 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         if (sh !== o.shadow) { o.shadow = sh; g.traverse((c) => { if (c.isMesh && c !== o.halo) c.castShadow = sh; }); }
         g.visible = true;
         g.position.set(p[0] + fx * o.off, p[2], p[1] + fz * o.off);
-        g.rotation.set(p[4], -p[3], -p[5]);
         const w = o.model.wheels;
         const speed = p[6] * fx + p[7] * fz;
+        // (the wheels stay on the ground while the body leans over them, src/cars/suspension.js: their browser does
+        // not send the lean, so it is read off the car's own going as their physics makes it, the pull in a bend
+        // and the squat and dive; drawing only. A car whose body is drawn leaning less, spec.bodyLean, has the rest
+        // taken off the pose they sent.)
+        const sw = suspSway(o, p, speed, now, dt), bl = o.spec.bodyLean ?? 1;
+        g.rotation.set(p[4] + (1 - bl) * sw[0], -p[3], -(p[5] - (1 - bl) * sw[1]));
         if (!o.rp?.hold) o.wheel = (o.wheel + (speed / (o.spec.wheelRadius || 0.32)) * dt) % (Math.PI * 2);   // (a replay's still frame: the wheels stand)
         if (w) {
           w.fl.spin.rotation.x = w.fr.spin.rotation.x = w.rl.spin.rotation.x = w.rr.spin.rotation.x = -o.wheel;
-          // (the wheels stay on the ground while the body leans over them, src/cars/suspension.js: their browser does
-          // not send the lean, so it is read off the car's own going as their physics makes it, the pull in a bend
-          // and the squat and dive; drawing only)
-          const sw = suspSway(o, p, speed, now, dt);
-          settleWheels(w, sw[0], sw[1], p[8]);
+          settleWheels(w, bl * sw[0], bl * sw[1], p[8]);
         }
         const brake = !!p[9], rev = !!p[10];
         if (brake !== o.brake || rev !== o.rev) { o.brake = brake; o.rev = rev; o.model.setLights?.({ brake, reverse: rev, headlights: true }); }

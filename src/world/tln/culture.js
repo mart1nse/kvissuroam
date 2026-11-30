@@ -188,3 +188,84 @@ export function flatPaint(h, lift = 0.045) {
   }
   return { quad, mesh, count: () => idx.length / 6 };
 }
+
+// ---------------------------------------------------------------- walls from rows of one picture (Pirita Selver, 30 Nov)
+// An atlas of rows, { name: [tile width m, height m] }: each row is one tile that repeats along a wall (u wraps), drawn
+// with its own painter in metres. W: the picture's width in pixels (before paintScale).
+export function rowAtlas(spec, W, k) {
+  const rows = {};
+  let y = 0;
+  for (const [name, [m, h]] of Object.entries(spec)) { const px = Math.round((h * W) / m); rows[name] = { m, h, y, px }; y += px + 4; }
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * k); cv.height = Math.round(y * k);
+  const g = cv.getContext('2d');
+  for (const R of Object.values(rows)) {
+    R.v0 = 1 - (R.y + R.px) / y; R.v1 = 1 - R.y / y;
+    const ppm = W / R.m;
+    R.P = painterFor(g, { x: 0, y: R.y / ppm, w: R.m, h: R.h }, ppm, k);
+  }
+  return { cv, g, rows };
+}
+// Upright quads showing rows of a rowAtlas: face(a, b, y0, y1, row, m0, yIn) with a on the viewer's left (its outside
+// faces the viewer); prism(pts, y0, y1, rowOf, out): the walls round an outline of map points, rowOf(i, a, b, nx, nz) naming
+// each side's row (n: its outward direction) (or null for none), standing `out` off the outline.
+export function rowStrips(rows) {
+  const pos = [], uv = [], nor = [], idx = [];
+  function face(a, b, y0, y1, row, m0 = 0, yIn = 0) {
+    const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, o = pos.length / 3;
+    const R = rows[row], f = (y) => R.v0 + (R.v1 - R.v0) * Math.max(0, Math.min(1, y / R.h)), v0 = f(yIn), v1 = f(yIn + y1 - y0);
+    pos.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]);
+    uv.push(m0 / R.m, v0, (m0 + l) / R.m, v0, (m0 + l) / R.m, v1, m0 / R.m, v1);
+    for (let k = 0; k < 4; k++) nor.push(nx, 0, nz);
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  function prism(pts, y0, y1, rowOf, out = 0.04, yIn = 0) {
+    const n = pts.length, cw = area(pts) > 0;              // (positive: clockwise seen from above, as x east and z south)
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      let nx = dz / l, nz = -dx / l;                       // outward for a clockwise outline
+      if (!cw) { nx = -nx; nz = -nz; }
+      const row = rowOf(i, a, b, nx, nz);
+      if (!row) continue;
+      const A = [a[0] + nx * out, a[1] + nz * out], B = [b[0] + nx * out, b[1] + nz * out];
+      if (cw) face(B, A, y0, y1, row, 0, yIn); else face(A, B, y0, y1, row, 0, yIn);
+    }
+  }
+  function mesh(mat) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setIndex(idx); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat);
+    m.receiveShadow = true; m.matrixAutoUpdate = false;
+    return m;
+  }
+  return { face, prism, mesh };
+}
+// twice the signed area of an outline of map points (x, z)
+export function area(pts) {
+  let s = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) s += (pts[j][0] - pts[i][0]) * (pts[j][1] + pts[i][1]);
+  return s;
+}
+// a flat lid over an outline of map points at height y, facing up
+export function lid(pts, y) {
+  const tri = THREE.ShapeUtils.triangulateShape(pts.map(([x, z]) => new THREE.Vector2(x, z)), []);
+  const pos = [];
+  for (const [a, b, c] of tri) {
+    const A = pts[a], B = pts[b], C = pts[c];
+    const up = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) < 0;   // (x, z) turning so the normal is +y
+    for (const q of up ? [A, B, C] : [A, C, B]) pos.push(q[0], y, q[1]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+export function canvasTex(cv, repeat = true) {
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (repeat) t.wrapS = THREE.RepeatWrapping;
+  return t;
+}

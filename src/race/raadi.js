@@ -1091,8 +1091,9 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
             st.phase = 'done'; st.cool = true; st.doneT = t;
             hideSplit();
             elMsg.innerHTML = isBest ? `FINISH · <i class="ahead">${pb ? `−${((pb.ms - run.ms) / 1000).toFixed(2)} · ` : ''}${word}</i>` : `FINISH · <i class="behind">+${((run.ms - pb.ms) / 1000).toFixed(2)}</i>`;
-            toast(`STAGE TIME · ${fmtTime(t)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${isBest ? ` · ${word}` : ''}`, 4500);
+            // (the pill first, so the stage time goes below it: hud.js)
             showAgain();
+            toast(`STAGE TIME · ${fmtTime(t)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${isBest ? ` · ${word}` : ''}`, 4500);
             onRun?.('finish', run, { rec: isBest, record: word === 'STAGE RECORD', trace });
           }
         }

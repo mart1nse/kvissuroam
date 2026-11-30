@@ -232,8 +232,13 @@ export function createHud(world) {
       const below = panel?.offsetParent ? panel.getBoundingClientRect().bottom + (panel.id === 'lap' ? 8 : 12 + (panel.querySelector('.msg')?.textContent ? 0 : 28)) : 0;
       // (and below the stage's split pill while it shows there, 30 Nov)
       const pill = panel?.id === 'stage' && document.querySelector('#stagesplit:not(.hidden)');
-      const under = pill ? Math.max(below, pill.getBoundingClientRect().bottom + 8) : below;
-      elToast.style.top = under > innerHeight * 0.16 ? `${Math.round(under)}px` : '';
+      let under = pill ? Math.max(below, pill.getBoundingClientRect().bottom + 8) : below;
+      // (and below BACK TO STAGE START while it shows under the panel, on phones too: at a finish the stage time sat
+      // over it, Martin 30 Nov)
+      const again = document.querySelector('#stageagain:not(.hidden)');
+      if (again) under = Math.max(under, again.getBoundingClientRect().bottom + 6);
+      const touch = document.body.classList.contains('touch');
+      elToast.style.top = under > innerHeight * (touch ? 0.34 : 0.16) ? `${Math.round(under)}px` : '';
       elToast.textContent = text;
       elToast.classList.toggle('small', small);
       elToast.classList.toggle('jump', jump);

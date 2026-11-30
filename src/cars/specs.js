@@ -750,7 +750,9 @@ export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', '
 
 // Cars nobody is shown yet (Martin 2026-11-25: the Rocket is hidden from all until he says): not in the garage,
 // not on the lap board, not accepted by the server. Stealth mode (?off=100, src/net/stealth.js) drives them.
-export const HIDDEN_CARS = ['focus'];   // (the Focus WRC: Martin 26 Nov, behind ?off=100 until he says; the Rocket live for everyone since 27 Nov)
+// (none now: the Rocket live for everyone since 27 Nov, the Focus WRC since 30 Nov, Martin: "its perfect now. Lets
+// launch it for all players now!")
+export const HIDDEN_CARS = [];
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [

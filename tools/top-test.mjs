@@ -101,11 +101,13 @@ console.log(`1. ${laps.length} laps: ${cars} cars on two circuits, ${lines} line
 const fastest = plain(laps, 'toomemagi', 'f40')[0];
 ins({ id: 900001, track: 'toomemagi', name: 'HeldLap', car: 'f40', ms: fastest.ms - 5000, at: new Date(clock).toISOString(), day: today, hold: 1 });
 ins({ id: 900002, track: 'toomemagi', name: 'TakenOff', car: 'f40', ms: fastest.ms - 6000, at: new Date(clock).toISOString(), day: today, hold: 2 });
-ins({ id: 900003, track: 'toomemagi', name: 'Rocketeer', car: 'rocket', ms: 120000, at: new Date(clock).toISOString(), day: today, hold: null });
+// (a car still hidden, if there is one: none since the Focus WRC went live on 30 Nov; the Rocket's laps count since 27 Nov)
+const hid = HIDDEN_CARS[0];
+if (hid) ins({ id: 900003, track: 'toomemagi', name: 'Hidden', car: hid, ms: 120000, at: new Date(clock).toISOString(), day: today, hold: null });
 L.tops = null;
 ({ j: top } = await get('/api/top'));
 assert.ok(!top.toomemagi.top.f40.all.some((r) => r.name === 'HeldLap' || r.name === 'TakenOff'), 'held laps stay out');
-assert.ok(!top.toomemagi.top.rocket, 'a hidden car stays out');
+if (hid) assert.ok(!top.toomemagi.top[hid], 'a hidden car stays out');
 console.log('2. held laps, laps taken off and hidden cars stay out');
 
 // 3) a new lap (as addToBoard is told of it) updates the lists as a fresh count of the table would

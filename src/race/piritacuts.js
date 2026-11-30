@@ -37,11 +37,50 @@ export const MERI_OUT_LINE = [
   [-1078.4, -45.1], [-1086.6, -36.6], [-1094.6, -28.2]];
 const MERI_DEEP = 26;          // (the median's far half, up to 7 m, and the outer carriageway, up to 13.6 m, and some)
 
+// The north side of Kloostrimetsa tee from Pirita Keskus east past Metsniku tee (Martin, 30 Nov 2026, a pink loop on the
+// air photo: "pirita track, make this area 5s penalty"): the mall's plaza and car park on the corner, the northbound
+// half of Merivälja tee north of the crossing, and the footway, drives and gardens along the houses to past Metsniku
+// tee. A car whose middle is inside it has the same CUT_PEN seconds, once a lap. Its north side and
+// its two ends are Martin's line, traced on the game's air photo; along the road its south side is 2.5 m past the road's
+// north edge (the map road's edge, 4.3 m right of the lap line, or past the front of the parking bays, E in
+// src/world/tln/piritakeskus.js, where they are), as at Raiduri: wheels over the kerb or in the bays' mouths are free,
+// a car up on the pavement or in the bays is not. Traced west along the north side, back east along the road.
+export const PIRITA_KESKUS = [
+  [-380.8, -658.5], [-388.0, -656.7], [-394.4, -652.7], [-402.7, -649.3], [-435.1, -639.0], [-460.9, -634.9], [-479.6, -633.5], [-506.0, -629.1],
+  [-540.2, -626.2], [-570.5, -618.7], [-599.5, -616.6], [-619.1, -612.7], [-695.6, -608.7], [-707.6, -606.4], [-709.3, -604.5], [-709.7, -602.1],
+  [-705.9, -596.3], [-699.6, -590.6], [-695.3, -588.7], [-691.2, -584.0], [-683.4, -582.2], [-681.3, -580.7], [-673.1, -581.6], [-664.9, -582.6],
+  [-656.7, -583.6], [-648.6, -584.5], [-640.4, -585.5], [-632.3, -586.4], [-624.3, -587.4], [-616.2, -588.3], [-608.2, -589.3], [-600.2, -590.3],
+  [-592.1, -591.3], [-584.1, -592.3], [-576.1, -593.4], [-568.1, -594.4], [-560.0, -595.4], [-551.8, -596.5], [-543.4, -597.7], [-535.3, -598.7],
+  [-527.2, -599.8], [-519.1, -600.9], [-511.1, -601.9], [-503.0, -603.0], [-494.9, -604.1], [-486.9, -605.1], [-478.8, -606.2], [-470.7, -607.3],
+  [-462.7, -608.3], [-454.7, -609.4], [-446.7, -610.4], [-438.7, -611.5], [-430.7, -612.5], [-422.7, -613.6], [-414.7, -614.6], [-406.7, -615.7],
+  [-402.2, -622.1], [-388.2, -639.6],
+];
+
 // { pts, north } a line west to east with the penalty north of it (z at x); { pts, deep } a line with the penalty to its
-// right, up to deep metres
-const LINES = [{ pts: RAIDURI_LINE, north: true, name: 'CORNER CUT' }, { pts: MERI_OUT_LINE, deep: MERI_DEEP, name: 'OUTER CARRIAGEWAY' }];
+// right, up to deep metres; { area } a closed outline with the penalty inside it
+const LINES = [
+  { pts: RAIDURI_LINE, north: true, name: 'CORNER CUT' }, { pts: MERI_OUT_LINE, deep: MERI_DEEP, name: 'OUTER CARRIAGEWAY' },
+  { area: PIRITA_KESKUS, box: boxOf(PIRITA_KESKUS), name: 'OFF THE ROAD' },
+];
 // what the page's notice calls each one
 export const CUT_NAMES = LINES.map((l) => l.name);
+
+function boxOf(a) {
+  const xs = a.map((p) => p[0]), zs = a.map((p) => p[1]);
+  return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+}
+// metres the point (x, z) is inside the closed outline a (box: its bounds), or a negative number when outside it
+function insideBy(a, box, x, z) {
+  if (x < box[0] || x > box[1] || z < box[2] || z > box[3]) return -1;
+  let inside = false, best = Infinity;
+  for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
+    const p = a[i], q = a[j];
+    if ((p[1] > z) !== (q[1] > z) && x < ((q[0] - p[0]) * (z - p[1])) / (q[1] - p[1]) + p[0]) inside = !inside;
+    const dx = q[0] - p[0], dz = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t));
+  }
+  return inside ? best : -best;
+}
 
 // metres the point (x, z) is to the right of the polyline l, or NaN where its nearest point on l is one of l's ends
 // (a point before the line begins or after it ends)
@@ -62,7 +101,11 @@ function rightOf(l, x, z) {
 // which cut the point (x, z) is in (0, 1, ...), or -1; margin: metres past the line before it counts
 export function cutAt(x, z, margin = 0) {
   for (let k = 0; k < LINES.length; k++) {
-    const { pts: l, north, deep } = LINES[k];
+    const { pts: l, north, deep, area, box } = LINES[k];
+    if (area) {
+      if (insideBy(area, box, x, z) > margin) return k;
+      continue;
+    }
     if (!north) {
       const d = rightOf(l, x, z);
       if (d > margin && d < deep) return k;

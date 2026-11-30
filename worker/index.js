@@ -1870,7 +1870,7 @@ export class Lobby extends DurableObject {
       if (!Number.isInteger(m.c) || m.c < 0 || m.c >= 60000) return;
       if (this.over(`j|${me.id}`, 4, 20000)) return;
       // (the flight starts where the car is and no faster than a car goes: a made-up plan would show the others a
-      // car in the air anywhere on the map for up to 9 s. JMP_NEAR: what a car covers between two positions, twice over)
+      // car in the air anywhere on the map for up to 16 s. JMP_NEAR: what a car covers between two positions, twice over)
       const at = this.poses.get(me.id);
       if (!at || Math.hypot(m.p[0] - at.p[0], m.p[1] - at.p[1]) > JMP_NEAR || Math.hypot(m.p[3], m.p[4]) > V_MAX) return;
       this.lapFlight(me.sid, me.id);

@@ -627,8 +627,8 @@ let histTimer = 0;
 let wetAt = null;                // where and when the car went into the water: { x, z, t }
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
-const liftCam = { k: 0, a: 0, t: 0 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
-let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
+const liftCam = { k: 0, a: 0, t: 0, w: 0, dir: 1 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
+let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0, camTop0 = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 // waiting on the drag strip's line: the raised view that looks round (see the camera in the frame loop); k its weight
 const dragWait = { k: 0, t: 0, x: 0, z: 0, ox: 0, oz: 0, yaw: 0 }, dragWaitPos = new THREE.Vector3(), dragWaitLook = new THREE.Vector3();
@@ -3258,9 +3258,16 @@ function frame(ts) {
     if (camSnap) { camSnap = false; camDist = wantDist; camY = top; camSlope = 0; }
     else {
       camDist += (wantDist - camDist) * ease(5);
+      // (a car falling or rising fast, off the TV tower's terrace say: the height eased alone trails it by its speed
+      // over 10, five metres at 180 km/h down, and the car left the view at the bottom, Martin 30 Nov. From 6 m/s up
+      // or down the rig is carried along with the car, all of its move from 12 m/s, and eases only the rest; bumps
+      // and kerbs are far slower than that and keep their easing)
+      const dy = top - camTop0, vy = Math.abs(dy) / Math.max(dt, 1e-3);
+      if (vy > 6 && Math.abs(dy) < 6) camY += dy * Math.min(1, (vy - 6) / 6);
       camY += (top - camY) * ease(10);
       if (Math.abs(top - camY) > 6) camY = top;
     }
+    camTop0 = top;
     // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
     const down = Math.max(0, camSlope);
     camPos.set(tg.x - cx * camDist, camY + 2.35 + (cs.up ?? 0) + camDist * down * 1.35, tg.z - cz * camDist);
@@ -3339,11 +3346,19 @@ function frame(ts) {
     // turn a minute, looking out past it; eased in over a second or so, back to the chase view as the car is let go.
     const lOn = !!teletorn?.lift.carried() && !(ctl.look && !board?.open) && !WV;
     // (from a little to one side of the tower, turning away from it, so the most of the ride looks out over the city)
-    if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; }
+    if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; liftCam.w = 0; liftCam.dir = 1; }
     liftCam.k += ((lOn ? 1 : 0) - liftCam.k) * (1 - Math.exp(-(lOn ? 0.9 : 2) * Math.min(rawDt, 0.25)));
     if (!lOn && liftCam.k < 0.002) liftCam.k = 0;
     if (liftCam.k > 0) {
-      if (lOn) { liftCam.t += dt; liftCam.a += dt * 0.11 * Math.min(1, liftCam.t / 3); }
+      if (lOn) {
+        // (Martin 30 Nov: "make left button rotate the camera left and right to the right": steering turns the view
+        // round at up to about 50 degrees a second; let go, it drifts on slowly the way it was last turned)
+        const st = board?.open || setup.isOpen ? 0 : (ctl.right || 0) - (ctl.left || 0);
+        if (Math.abs(st) > 0.05) liftCam.dir = Math.sign(st);
+        const want = Math.abs(st) > 0.05 ? st * 0.9 : liftCam.dir * 0.11 * Math.min(1, liftCam.t / 3);
+        liftCam.w += (want - liftCam.w) * (1 - Math.exp(-5 * Math.min(rawDt, 0.25)));
+        liftCam.t += dt; liftCam.a += dt * liftCam.w;
+      }
       const a = liftCam.a, ax = Math.sin(a), az = -Math.cos(a);
       liftPos.set(tg.x - ax * 16, tg.y + 8, tg.z - az * 16);
       teletorn.lift.clear(liftPos);

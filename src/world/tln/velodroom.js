@@ -748,7 +748,9 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     const kit = leafyPlants(group, shadows);
     plantHedges(kit);
     if (kit.ok) kit.finish();
-    world.addSolids(solids);
+    // (in parts of 40: each is written into the obstacle field of the squares it is in, the fence's 240 together were
+    // a long frame on the lap)
+    for (let k = 0; k < solids.length; k += 40) { world.addSolids(solids.slice(k, k + 40)); yield; }
 
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); owned.push(m.geometry, m.material); }
@@ -761,7 +763,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     yield 'frame';
     jobs.upload(atlas);
     yield;
-    tun.dig();                                           // (last: everything above was laid on the undug ground)
+    yield* tun.dig();                                    // (last: everything above was laid on the undug ground)
   }
 
   // ---------------- the access tunnel (TUN): its floor and walls, the ceiling under the track and the path, the two
@@ -935,7 +937,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
 
     // the map's ground left out over the open ramps: a triangle with a corner on the ramp or its walls
     // (and the map's ground under the track: a triangle with its corners on it, none past the wall)
-    const ring = (x, z) => { const [u, v] = toUV(x, z), t = Math.atan2(v, u), d = Math.hypot(u, v), ri = se(t, IN), ro = se(t, OUT); return (d - ri) / (ro - ri); };
+    const ring = (x, z) => {
+      const [u, v] = toUV(x, z), d = Math.hypot(u, v);
+      if (d > OUT[0] + 1) return 2;                      // (well outside, or well inside: no powers to work out)
+      if (d < IN[1] - 1) return -1;
+      const t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
+      return (d - ri) / (ro - ri);
+    };
     holes.box = [C[0] - BOX[2] / 2, C[1] - BOX[2] / 2, Math.max(x1, C[0] + BOX[2] / 2), Math.max(z1, C[1] + BOX[2] / 2)];
     holes.tri = (ax, az, bx, bz, cx, cz) => {
       const sa = ring(ax, az), sb = ring(bx, bz), sc = ring(cx, cz);
@@ -952,12 +960,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       near: (x, z, m) => { const k = cell(x, z); return k >= 0 && !Number.isNaN(gs[k]) && gd[k] < hwS(gs[k]) + m; },
       // the ground for the cars, laid last: lowered to the floor along the ramps and the passage; the track and the
       // path over the passage a slab
-      dig() {
+      *dig() {
         const tg = new Float32Array(nx * nz);
         for (let k = 0; k < tg.length; k++) {
           if (Number.isNaN(gs[k]) || gd[k] >= hwS(gs[k])) continue;
           const x = x0 + (k % nx) * R, z = z0 + Math.floor(k / nx) * R;
           tg[k] = Math.min(0, floorAt(gs[k]) - world.heightAt(x, z));
+          if ((k & 1023) === 0 && jobs.late()) yield;
         }
         const bil = (x, z) => {
           let fx = (x - x0) / R, fz = (z - z0) / R, c = Math.floor(fx), r = Math.floor(fz);
@@ -967,10 +976,12 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           return (tg[i] * (1 - fx) + tg[i + 1] * fx) * (1 - fz) + (tg[i + nx] * (1 - fx) + tg[i + nx + 1] * fx) * fz;
         };
         world.addBump({ x0, z0, x1, z1, noKerb: true, at: bil });
+        yield 'frame';
         // the map's wall line across the outer mouth (its walls round the ramp stay: they are this ramp's walls)
         const free = [];
         for (let i = at.in; i < L.length && L[i].s < S.out + 1.2; i += 4) free.push({ x: L[i].x, z: L[i].z, yaw: Math.atan2(-L[i].tz, L[i].tx), hx: 1.1, hz: L[i].hw - 0.05 });
         world.addFree(free);
+        yield;
         tunAt = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 ? 0 : bil(x, z));
         world.addSlab({
           x0, z0, x1, z1,
@@ -1023,7 +1034,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           if (holes.tri(P[a], P[a + 2], P[b], P[b + 2], P[c], P[c + 2])) continue;
           keep.push(I[t], I[t + 1], I[t + 2]);
         }
-        if (keep.length < I.length) g.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1));
+        if (keep.length < I.length) { g.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1)); return; }   // (one a call)
       }
     }
   }
@@ -1037,7 +1048,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const d = Math.hypot(car.x - MID[0], car.z - MID[1]);
       if (built) {
         near.visible = d < 420; group.visible = d < 1200;
-        if (holes.test && d < 1500 && ++holes.every >= 20) { holes.every = 0; patchHoles(); }
+        if (holes.test && d < 1500 && ++holes.every >= 6) { holes.every = 0; patchHoles(); }
         return;
       }
       if (buildStarted || d > 480 || !SPOTS.every((q) => world.ready(q[0], q[1]))) return;

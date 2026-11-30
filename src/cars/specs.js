@@ -268,6 +268,7 @@ export const CARS = {
   f40: {
     tyreWidth: [0.245, 0.335],   // m, front and rear (for the tyre marks)
     id: 'f40',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
     name: 'Ferrari F40',
     short: 'F40',
     tag: 'F40',                // the online lists (Martin, 2026-11-23)
@@ -324,6 +325,7 @@ export const CARS = {
   cgt: {
     tyreWidth: [0.265, 0.335],   // m, front and rear (for the tyre marks)
     id: 'cgt',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
     name: 'Porsche Carrera GT',
     short: 'Carrera GT',
     tag: 'Carrera GT',                // the online lists (Martin, 2026-11-23)
@@ -416,6 +418,7 @@ export const CARS = {
   m3: {
     tyreWidth: [0.245, 0.265],   // m, front and rear (for the tyre marks)
     id: 'm3',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
     name: 'BMW M3 Coupé',
     short: 'M3 E92',
     tag: 'M3',                // the online lists (Martin, 2026-11-23)
@@ -459,6 +462,7 @@ export const CARS = {
   impreza: {
     tyreWidth: [0.235, 0.235],   // m, front and rear (for the tyre marks)
     id: 'impreza',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
     name: 'Subaru Impreza 22B STi',
     short: '22B STi',
     tag: 'STI',                // the online lists (Martin, 2026-11-23)
@@ -524,6 +528,7 @@ export const CARS = {
     // ratios, rev limit, the diffs' maps) is estimated and marked so. Body: a stand-in until Martin's scan arrives.
     tyreWidth: [0.225, 0.225],   // m, front and rear (for the tyre marks)
     id: 'focus',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
     name: 'Ford Focus RS WRC 03',
     short: 'Focus WRC',
     tag: 'WRC',

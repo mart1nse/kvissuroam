@@ -114,6 +114,7 @@ import { createKvissentali2, kvissentali2Walls } from './world/kvissentali2.js';
 import { createArukula, arukulaWalls, arukulaSignSkip } from './world/arukula.js';
 import { createLennujaam, lennujaamWalls } from './world/lennujaam.js';
 import { createErm, ermWalls } from './world/erm.js';
+import { createErmJump, jumpText } from './world/ermjump.js';
 import { createKaupmehe, kaupmeheWalls, kaupmeheSignSkip } from './world/kaupmehe.js';
 import { createRaadiManor, raadiManorWalls } from './world/raadimanor.js';
 import { createVaksali, vaksaliWalls } from './world/vaksali.js';
@@ -594,6 +595,7 @@ const withStops = TARTU && params.get('busstops') !== '0';
 let roadFix = null;                 // what src/world/roadprops.js moved and left out (for tests)
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
 let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
+let ermJump = null;
 let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 'w201';
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
 // (and on a test server on this computer with ?hidden=1: tools/rocket-online-test.mjs)
@@ -1005,6 +1007,8 @@ async function boot() {
   arukula = hand(createArukula)(scene, world, { shadows: !isTouch });
   lennujaam = hand(createLennujaam)(scene, world, { shadows: !isTouch });
   erm = hand(createErm)(scene, world, { shadows: !isTouch });
+  // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
+  ermJump = TARTU ? createErmJump((x, z) => erm.roofAt(x, z), (j) => hud.toast(jumpText(j), 4000, { jump: true })) : null;
   kaupmehe = hand(createKaupmehe)(scene, world, { shadows: !isTouch });
   raadiManor = hand(createRaadiManor)(scene, world, { shadows: !isTouch });
   vaksali = hand(createVaksali)(scene, world, { shadows: !isTouch });
@@ -2055,6 +2059,7 @@ function place(pose, keep = false) {
   // (or a phone's rung with shadows has been waiting for such a moment: `gate` in src/quality.js)
   if (mode === 'drive' && ((shrinker?.pending || 0) > 0 || !world.ready(pose.x, pose.z) || (!keep && gfx.eager))) getReady();
   wetAt = null; wreckAt = null; roofPut = null;
+  ermJump?.reset();
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
   $('#sunk').classList.add('hidden');
@@ -2123,7 +2128,7 @@ function trackPills() {
   pillAt = at; pillN = n;
   const b = document.querySelector('#trackpills [data-act="track-raadi"]');
   if (!b) return;
-  b.lastChild.textContent = (at ? '↺ MAJORAADI START' : 'MAJORAADI') + (n ? ` (${n})` : '');
+  b.lastChild.textContent = (at ? '↺ MAJORAADI' : 'MAJORAADI') + (n ? ` (${n})` : '');
   b.classList.toggle('here', at);
   b.title = (at ? 'Back to the stage start (H)' : 'Majoraadi rally stage start') + (n ? ` · ${n} on a timed run now` : '');
 }
@@ -3018,6 +3023,7 @@ function frame(ts) {
       stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       carryOnTop(car);          // (up on another vehicle that moves: carried with it, src/cars/tops.js)
       teletorn?.lift.after(car, dt);
+      ermJump?.update(car, dt);
     } else {
       // choosing a car: let it settle on its springs but not roll or creep away
       const x = car.x, z = car.z, yaw = car.yaw;
@@ -3155,11 +3161,14 @@ function frame(ts) {
   const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
   const off = car.a - s.wheelbase / 2;
   model.group.position.set(car.x + fx * off, car.y, car.z + fz * off);
-  model.group.rotation.set(car.pitch, -car.yaw, -car.roll);
-  const w = model.wheels;
-  // (the wheels stay on the ground while the body leans over them on its springs, drawing only: src/cars/suspension.js)
+  // (the wheels stay on the ground while the body leans over them on its springs, drawing only: src/cars/suspension.js;
+  // and s.bodyLean: how much of that lean is drawn, for a car that should look stiffer than its physics leans. Only on
+  // its wheels, susK: in the air, tipping, thrown over or in water the body is drawn as the physics has it)
   susK = settleShare(susK, !car.airborne && !car.landOn && !car.tipped && !car.crash && !car.inWater, dt);
-  settleWheels(w, (car.groundPitch - car.pitch) * susK, (car.roll - car.groundRoll) * susK, car.steer);
+  const leanP = car.pitch - car.groundPitch, leanR = car.roll - car.groundRoll, cut = (1 - (s.bodyLean ?? 1)) * susK;
+  model.group.rotation.set(car.pitch - cut * leanP, -car.yaw, -(car.roll - cut * leanR));
+  const w = model.wheels;
+  settleWheels(w, -leanP * (1 - cut) * susK, leanR * (1 - cut) * susK, car.steer);
   w.fl.spin.rotation.x = w.fr.spin.rotation.x = -car.wheelSpinF;
   w.rl.spin.rotation.x = w.rr.spin.rotation.x = -car.wheelSpinR;
   model.setLights({ brake: car.brake > 0, reverse: car.reversing, headlights: true });
@@ -3503,7 +3512,7 @@ window.__game = !devHook ? { hitches } : {
   hitches,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get ermJump() { return ermJump; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, pirita: () => pirita, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kumu: () => kumu, lennusadam: () => lennusadam, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

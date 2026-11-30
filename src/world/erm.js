@@ -160,7 +160,9 @@ export function createErm(scene, world, { shadows = true } = {}) {
   };
   const nOut = (dv, ds) => [F.U[0] * ds + F.V[0] * dv, 0, F.U[1] * ds + F.V[1] * dv];
 
+  let roofOn = false;
   function drivable() {
+    roofOn = true;
     G.foot0 = gAt(SE, (V0 + SLOT.v0) / 2); G.foot1 = gAt(SE, (SLOT.v1 + V1) / 2); G.front = gAt(SF - 4, 0);
     // the roof as ground for the cars, a skylight a step up on it
     const cs = [[S0, V0], [S0, V1], [SE, V0], [SE, V1]].map(([s, v]) => F.at(s, v));
@@ -346,6 +348,8 @@ export function createErm(scene, world, { shadows = true } = {}) {
   }
 
   return {
+    // the roof's top under (x, z) once a car can drive on it, -Infinity off it (for src/world/ermjump.js)
+    roofAt(x, z) { if (!roofOn) return -Infinity; const [s, v] = F.sv(x, z); return topAt(s, v); },
     update(car) {
       if (built || !car) return;
       if (Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 700) return;

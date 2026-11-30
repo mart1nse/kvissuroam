@@ -278,10 +278,11 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const left = st.length ? drive.filter((p) => !run(p)) : drive;
     const lk = left.filter(liked), rest = lk.length ? left.filter((p) => !liked(p)) : left;
     const sep = lk.length && rest.length + grey.length ? [SEP] : [];
-    // (desktop: then the other city, its line and its names A to Z, drivers first; ids of their own, as a name may be in
+    // (desktop: then the other city, its line and its names A to Z, those in the garage or watching first, under its line
+    // (Martin 30 Nov: "sort garage people higher up"), then the drivers; ids of their own, as a name may be in
     // both. Not on phones: their list has room for two or three names, and the city button up top has the count; the
     // big map lists them there)
-    const ocRows = oc && !touch ? [{ id: ' city', head: true, city: oc.city, n: oc.n }, ...oc.list.map((p, i) => ({ ...p, oc: true, id: ` oc${i}` })).sort((a, b) => ((b.drv || b.at === 'stage') - (a.drv || a.at === 'stage')) || ABC.compare(a.name, b.name))] : [];
+    const ocRows = oc && !touch ? [{ id: ' city', head: true, city: oc.city, n: oc.n }, ...oc.list.map((p, i) => ({ ...p, oc: true, id: ` oc${i}` })).sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name))] : [];
     const sorted = touch ? [...lk, ...sep, ...rest, ...grey, ...ocRows] : [...lk].reverse().concat(sep, [...rest].reverse(), [...grey].reverse(), [...ocRows].reverse());
     // the list of drivers, shown once somebody else is driving
     if (!sorted.length || !listMax) { elWho.classList.add('hidden'); clearRows(); scrolled = 0; if (!touch) edges(); return; }
@@ -381,7 +382,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       // (the other city: its name and count, a button there, and its names, greyed: they are on another map)
       const oc = otherCity();
       const ocName = oc ? (oc.city === 'tallinn' ? 'TALLINN' : 'TARTU') : '';
-      const ocHtml = oc ? `<h4 class="oc">${ocName} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${oc.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">GO ⇄</button></h4><ul>${[...oc.list].sort((a, b) => ((b.drv || b.at === 'stage') - (a.drv || a.at === 'stage')) || ABC.compare(a.name, b.name)).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>` : '';
+      const ocHtml = oc ? `<h4 class="oc">${ocName} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${oc.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">GO ⇄</button></h4><ul>${[...oc.list].sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name)).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>` : '';
       list.innerHTML = `<h4${mp.online ? '' : ' class="off"'}>${head}</h4><ul>${shown.map(row).join('')}</ul>${ocHtml}`;
       list.classList.remove('hidden');
       rosterKey = `${mp.online}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}`;

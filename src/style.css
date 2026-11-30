@@ -1192,7 +1192,8 @@ body:not(.touch) #rlist.live { width: max-content; min-width: min(340px, 26vw); 
    BACK TO MY CAR (spectator mode): JOIN RACE in its cyan-to-pink glow, NOT INTERESTED a quiet see-through pill */
 #rcount .rcard { pointer-events: auto; width: max-content; max-width: 94vw; box-sizing: border-box; padding: 12px 16px 14px; border-radius: 22px;
   background: rgba(18, 6, 43, .6); font-size: clamp(11px, 1vw, 15px); display: flex; flex-direction: column; align-items: center; }
-#rcount .names { display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; margin-bottom: 12px; max-width: 34em; }
+/* the buttons first, the names under them (Martin 2026-11-30) */
+#rcount .names { display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; margin-top: 12px; max-width: 34em; }
 #rcount .names span { padding: .2em .65em; border-radius: 99px; background: rgba(255, 255, 255, .12); font-weight: 700; }
 #rcount .names span.me { background: rgba(125, 255, 90, .22); color: #7dff5a; }
 #rcount .names span.wait { opacity: .5; font-style: italic; }
@@ -1306,7 +1307,7 @@ body.touch:has(#rlist:not(.hidden):not(.live)) #racebox { visibility: hidden; }
 body.touch.racelist #street { max-width: var(--mm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.touch #rcount { top: 20%; gap: 6px; }
 body.touch #rcount .rcard { padding: 8px 12px 10px; border-radius: 18px; }
-body.touch #rcount .names { margin-bottom: 8px; }
+body.touch #rcount .names { margin-top: 8px; }
 body.touch #rcount .btns { gap: 10px; }
 body.touch #rcount .btns button { font-size: 16px; padding: .72em 1.4em .76em; }
 /* a short phone (800x304): the card goes up a little so it ends above the pedals */

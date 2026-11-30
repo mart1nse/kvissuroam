@@ -138,6 +138,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   margin: 0; font-size: .8em; color: rgba(255, 255, 255, .78); letter-spacing: .04em; line-height: 1.38; position: relative; opacity: var(--rest);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
+/* a short line about a change to the car (spec.note: Martin 30 Nov, "now with speed limiter removed"); unlike the
+   line above it, it stays on a low window */
+.card .note { display: block; margin-top: .3em; font-size: .72em; font-weight: 700; letter-spacing: .08em; color: var(--sun); opacity: var(--rest); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .card dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; margin: auto 0 0; opacity: var(--rest); }
 .card dl div { min-width: 0; }
 .card dt { font-size: max(.68em, 7px); letter-spacing: .14em; color: var(--pink); }
@@ -476,6 +479,9 @@ body.touch .desktop-only { display: none; }
   .card .full { padding: .75em 1em .8em; }
   .card .full::before { display: none; }
   .card .nm { margin-top: 0; font-size: 1.3em; }
+  /* (room for the note under a name on two lines) */
+  .card .full:has(.note) .nm { margin-bottom: .1em; }
+  .card .note { margin-top: 0; }
 }
 /* a phone browser that keeps its address bar on screen (before the first tap takes the game full screen) */
 @media (max-height: 340px) {

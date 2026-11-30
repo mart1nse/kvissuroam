@@ -56,7 +56,9 @@ function contact(a, b) {
   return n ? [cx / n, cz / n] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
 }
 
+// opts.view: metres from the car within which the BMW, the man and the rack are drawn (the parked cars' distance)
 export function createJanese(scene, world, opts = {}) {
+  const VIEW = opts.view ?? 520;
   const bmw = { ...HOME, hl: HL, hw: HW, vx: 0, vz: 0, w: 0, moving: false };
   try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && Number.isFinite(s.x)) Object.assign(bmw, { x: s.x, z: s.z, yaw: s.yaw }); } catch { /* none */ }
 
@@ -167,6 +169,11 @@ export function createJanese(scene, world, opts = {}) {
     place();
     if (!placed) return;
     const dx = car.x - BX, dz = car.z - BZ, far = dx * dx + dz * dz > 350 * 350;
+    // drawn only within VIEW of the car (30 Nov 2026: the man and his rack are 120-odd small parts and the BMW a
+    // dozen, all drawn in full from wherever they were in the picture, 1.2 km off from the Majoraadi stage: some 140
+    // draw calls for a few pixels, at the two corners where a player felt the stage judder every lap)
+    const seen = (bmw.x - car.x) ** 2 + (bmw.z - car.z) ** 2 < VIEW * VIEW || dx * dx + dz * dz < VIEW * VIEW;
+    if (carG.visible !== seen) { carG.visible = seen; gym.visible = seen; }
     if (!far) man.update(dt);
     if (far && !bmw.moving) return;
     const cb = { x: car.x, z: car.z, yaw: car.yaw, hl: car.halfLen, hw: car.halfWid };

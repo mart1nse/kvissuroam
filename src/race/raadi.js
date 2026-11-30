@@ -954,6 +954,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     lines: LINES, side,
     best,
     goStart,
+    get start() { return startPose(); },     // (the line's pose: Tartu's map spot, src/world/spots.js)
     // the car was moved by the player (map, H, garage): a run in progress ends
     // a spectator's own car waits (spectate.js): a run ends, the start lights before one go out without a word
     rest() {

@@ -641,7 +641,10 @@ body.touch :is(#lap, #stage, #drag, #velo) .lb, body.touch #lapmsg { text-shadow
 }
 #people :is(.who, .me) small.rec { margin-left: .5em; font: 400 .8em 'Russo One', var(--font); letter-spacing: .06em; color: #fff; text-shadow: 1px 1px 0 var(--hot), 0 0 6px var(--hot); }   /* like the race placement (Martin, 2026-11-23) */
 #people :is(.who, .me) small.rec b { font-weight: 400; color: #ffe46b; text-shadow: 1px 1px 0 var(--hot), 0 0 6px var(--hot); }   /* the record's time */
-body.touch #people :is(.who, .me) small.rec { display: block; margin: 0 0 1px; }   /* (under the name's dot, after the thumb when there is one) */
+body.touch #people :is(.who, .me) small.rec { display: block; margin: 0 0 1px; }
+/* on a timed lap now: track + stopwatch, the record tag's look in cyan (src/net/people.js hotTag, Martin 1 Dec 2026) */
+#people .who small.rec.hot { color: #bdfcff; text-shadow: 1px 1px 0 #0a6b8a, 0 0 6px var(--cyan, #2ff3ff); }
+#people .who small.rec.hot svg { width: 1em; height: 1em; margin-right: .3em; vertical-align: -.12em; fill: none; stroke: var(--cyan, #2ff3ff); stroke-width: 1.8; stroke-linecap: round; filter: drop-shadow(0 0 2px var(--cyan, #2ff3ff)); }   /* (under the name's dot, after the thumb when there is one) */
 body.touch #people .who li:has(> .ku) small.rec { margin-left: calc(1.3em / .8 + .1em / .8 + 6px); }
 body.touch #people :is(.who, .me) small.rec .rc { display: none; }
 #menu.hidden ~ #names { display: block; }

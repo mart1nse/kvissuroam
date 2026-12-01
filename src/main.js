@@ -1309,6 +1309,9 @@ async function boot() {
     // at the line would sit inside each other and push; Martin 2026-11-24, ready for many on the stage)
     inp: () => inpNow(),                 // (what drives our car, in its flags: the mark beside our name for a spectator)
     lost: () => lostMs,                  // (the time the game lost to long frames: the server's race check reads by it)
+    // (where another car's timed lap is, for its tag in the online list: Martin 1 Dec 2026, "PIRITA and VELODROME and
+    // then some icon which would indicate hotlapping"; the Majoraadi stage's runs have their own group there)
+    hotTrack: (x, z) => (TALLINN ? (veloOval(x, z) ? 'VELODROME' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
     hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running) && mode === 'drive') || !!raceMode?.ghost,
     // (on the Pirita velodrome, lap clock running or not, Martin 1 Dec 2026: "being on the track makes you invisible so
     // you can always hotlap")

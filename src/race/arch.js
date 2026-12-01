@@ -351,7 +351,9 @@ export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow 
   // cyan in dashes that run along them (one small picture slid along: nothing rebuilt as they move)
   let flames = { fire() {}, stop() {}, update() {} }, lights = null;
   if (neon) {
-    lights = neonLines(a, clear);
+    // (down to the ground under each tower, where a tower reaches down a slope: Martin 1 Dec, "extend the light all the
+    // way to the grass")
+    lights = neonLines(a, clear, feet.map((f) => y - f));
     g.add(lights.mesh);
   } else {
     flames = flameMesh(it.jets);
@@ -385,7 +387,7 @@ function neonPicture() {
   neonPic.wrapS = THREE.RepeatWrapping;
   return neonPic;
 }
-function neonLines(a, clear) {
+function neonLines(a, clear, drops = [0, 0]) {
   const { TOWER_W, TOWER_D, BEAM_H, BEAM_D } = GA, top = clear + BEAM_H, W = 0.16, REP = 4;   // (one picture every 4 m)
   const pos = [], uv = [], idx = [];
   // a strip from p0 to p1 (its width along `w`), facing out along n a little off the face; its picture along it starts at
@@ -397,19 +399,20 @@ function neonLines(a, clear) {
     idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
     return u0 + len;
   };
+  const foot = (sx) => 0.12 - Math.max(0, drops[sx < 0 ? 0 : 1] || 0);      // (a tower's lowest lit point)
   for (const zs of [-1, 1]) {
     const fz = zs * (BEAM_D / 2), n = [0, 0, zs];
     for (const yy of [clear + 0.18, top - 0.18]) {
       // up the left tower's inner face, along the beam, down the right one: one line round the opening
       const zt = zs * (TOWER_D / 2 - 0.12);
       let u = 0;
-      if (yy < top - 0.5) u = strip([-a, 0.3, zt], [-a, yy, zt], [0, 0, 1], [1, 0, 0], u);
+      if (yy < top - 0.5) u = strip([-a, foot(-1), zt], [-a, yy, zt], [0, 0, 1], [1, 0, 0], u);
       u = strip([-a, yy, fz], [a, yy, fz], [0, 1, 0], n, u);
-      if (yy < top - 0.5) strip([a, yy, zt], [a, 0.3, zt], [0, 0, 1], [-1, 0, 0], u);
+      if (yy < top - 0.5) strip([a, yy, zt], [a, foot(1), zt], [0, 0, 1], [-1, 0, 0], u);
     }
     // and up the towers' front and back faces, by their edges
     const ft = zs * (TOWER_D / 2), H = top + 0.2;
-    for (const sx of [-1, 1]) for (const ex of [0.18, TOWER_W - 0.18]) { const xx = sx * (a + ex); strip([xx, 0.3, ft], [xx, H, ft], [1, 0, 0], n, ex * 3); }
+    for (const sx of [-1, 1]) for (const ex of [0.18, TOWER_W - 0.18]) { const xx = sx * (a + ex); strip([xx, foot(sx), ft], [xx, H, ft], [1, 0, 0], n, ex * 3); }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

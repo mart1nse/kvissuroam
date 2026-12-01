@@ -1648,6 +1648,15 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           put(P3(a, e * w0a, side(a, e) - 0.02), P3(b, e * w0b, side(b, e) - 0.02), P3(b, e * (w0b + VW), h(b, w0b + VW)), P3(a, e * (w0a + VW), h(a, w0a + VW)), !paved || grassy(a, e));
         }
       }
+      // the verge's end at the road: it stands as high as the wall's end there, over the ground past it, and under its
+      // end edge the sky showed (Martin 1 Dec: "add the grass to cover the seethrough part"): a bank down to the ground
+      for (const e of [-1, 1]) {
+        const a = L[L.length - 1], w0 = hwq(a, e) + a.wl, D = 1.6;
+        const at2 = (w, l) => { const x = a.x + a.nx * e * w + a.tx * l, z = a.z + a.nz * e * w + a.tz * l; return [x, z]; };
+        const top = (w) => { const [x, z] = at2(w, 0); return Math.max(paved ? Math.max(raw(x, z), world.heightAt(x, z) - world.kerbAt(x, z)) : raw(x, z), bankY(x, z)) + 0.04; };
+        const low = (w) => { const [x, z] = at2(w, D); return [x, raw(x, z) + 0.07, z]; };
+        put(P3(a, e * w0, side(a, e) - 0.02), P3(a, e * (w0 + VW), top(w0 + VW)), low(w0 + VW), low(w0), !paved || grassy(a, e));
+      }
       if (paved) {
         // (at the map's own ground, which the holes are in: where the velodrome's bank is drawn over it, the bank shows;
         // never on the track or its lip, where grass had shown on the top: Martin 1 Dec)

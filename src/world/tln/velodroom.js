@@ -1057,7 +1057,12 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     // a long frame on the lap)
     // the lap's halo lines and the arch over the finish line (src/world/tln/velohalo.js), on the banked ground
     {
-      const hl = haloLines(surf);
+      const trackY = (x, z) => {                          // (the drawn track's own surface, as its paint lies on it)
+        const [u, v] = toUV(x, z), t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
+        const s = Math.max(0, Math.min(1, (Math.hypot(u, v) - ri) / (ro - ri)));
+        return Math.max(fieldY + bank(s, t), gy(x, z) + 0.03) + 0.02;
+      };
+      const hl = haloLines(trackY);
       group.add(hl); owned.push(hl.geometry, hl.material);
       yield;
       const arch = finishArch(surf, shadows);

@@ -1317,6 +1317,8 @@ async function boot() {
     racing: () => !!raceMode?.ghost,
     // (the lap's finish and each start of the lap timer are told to the server as they happen: it times the lap itself)
     onLap: (lap, info) => { timedOn('toome'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
+    // (Pirita-Kose: a lap given up after 15 s sends its drive so far, for the worn line; Martin 1 Dec 2026, src/race/laplines.js)
+    onPart: TALLINN ? (trace, kind, car) => mp.sendPart(trace, car || carId, kind) : null,
     onEvent: (k, cps) => {
       if (k === 'start') { mp.lapMark('s'); lapMove = ''; timedOn('toome'); }
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)

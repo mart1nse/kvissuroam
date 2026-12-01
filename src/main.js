@@ -228,7 +228,7 @@ import { patareiWalls, patareiClear, createPatarei } from './world/tln/patarei.j
 import { iglaClear, createIglupark } from './world/tln/iglupark.js';
 import { noblessnerWalls, noblessnerClear, createNoblessner } from './world/tln/noblessner.js';
 import { createMarinas } from './world/tln/marinas.js';
-import { velodroomWalls, createVelodroom, START as veloStart } from './world/tln/velodroom.js';
+import { velodroomWalls, createVelodroom, START as veloStart, onLink as veloLink } from './world/tln/velodroom.js';
 import { noblessnerFrontWalls, createNoblessnerFronts } from './world/tln/noblessnerfronts.js';
 import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js';
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
@@ -1264,7 +1264,8 @@ async function boot() {
   startPose = { x: s.x, z: s.z, yaw: s.heading, y: world.heightAt(s.x, s.z) };
   const startTrack = createTrack();
   startSpots = startSlots(startTrack, startPose);
-  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), BAYS);
+  // (Tallinn: the paving from the start pad onto the lap counts as the start's, as Tartu's bays do)
+  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : null);
   hud = createHud(world);
   if (otherTab) { otherTab = false; tellOtherTab(); }    // (heard before there was a screen to say it on)
   rocketUi = createRocketUi({ pad: $('#rocketpad'), dial: $('#rocketdial'), bar: $('#thrust'), fan: $('#fan'), touch: isTouch, keys: () => {
@@ -1319,6 +1320,9 @@ async function boot() {
     // (or put somewhere a moment ago, by R, the map or a start: nobody is bumped by a car that appears beside them)
     // (and on the drag strip's line or on a run there: nobody bumps a drag racer, src/race/drag.js)
     fresh: () => (!!lane?.on || performance.now() - placedAt < 2000 || !!drag?.busy) && mode === 'drive',
+    // (Pirita-Kose: on the way from the start to the line the glow shows as on a hotlap, Martin 1 Dec 2026: "if i spawn
+    // back to kloostrimetsa start then make me halo if im on the way to the start finish to start a flying lap")
+    outlap: () => TALLINN && !!lane?.on && mode === 'drive',
     racing: (id) => !!raceMode?.racing(id),
     place: (id) => raceMode?.place(id) || 0,
     winner: (id) => !!raceMode?.winner(id),

@@ -203,6 +203,8 @@ function nearLane(L, x, z, m) {
 }
 // (also for the lap's spectators' tape, src/world/tln/pirita.js: none across the two lanes)
 export const nearDrive = (x, z, m) => nearLane(DRIVE, x, z, m) || nearLane(LINK, x, z, m);
+// (on the link from the start pad onto the lap, within m of its edges: the start lane's apron, src/race/startlane.js)
+export const onLink = (x, z, m) => nearLane(LINK, x, z, m);
 if (TALLINN) {
   for (const T of [TUN, TUN2]) surfaceStrip(T.pts.map(([u, v]) => toXZ(u, v)), Math.max(...T.hw) + (T.widenR || 0) + 0.3, SURFACE.PAVED);
   surfaceArea(TUN2.hole.map(([u, v]) => toXZ(u, v)), SURFACE.PAVED);

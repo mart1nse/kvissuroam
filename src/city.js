@@ -1,16 +1,30 @@
 // Which city's world this page plays in (Martin, 28 Nov 2026: Tallinn, "build the new room (tln=1) with all of its
-// logic"). Behind ?tln=1 for now: the start screen then offers the two cities, and picking Tallinn loads the page
-// again as Tallinn (its own map in public/data/tln/, its own server room with its own lap times and races, and its
-// own circuit: Pirita-Kose-Kloostrimetsa). Without the flag every page is Tartu, as before.
+// logic"). Behind ?tln=1 until its launch, open to all since: the start screen offers the two cities, and picking
+// Tallinn loads the page again as Tallinn (its own map in public/data/tln/, its own server room with its own lap times and races, and its
+// own circuit: Pirita-Kose-Kloostrimetsa). With ?tln=0 every page is Tartu, as before the launch.
 //
 // The city a page is in comes from ?city=tallinn, or else from the last city picked in this browser (only with the
-// flag). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
+// choice of city on). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
 const q = new URLSearchParams(location.search);
 const KEY = 'kvissuroam.city';
 const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
-export const TLN_FLAG = q.get('tln') === '1';
+// Tallinn opened to everyone at its launch (Martin, Dec 2026): the choice of city is on for every page, ?tln=0 is the
+// off switch (a page of Tartu alone, as before the launch).
+export const TLN_FLAG = q.get('tln') !== '0';
+
+// Tallinn's launch started its boards clean (the Tallinn lobby's one-off cleanup-tallinn-launch in worker/index.js;
+// the test laps before it are in the project's tallinn-launch folder). What this browser kept of Tallinn from before
+// goes once, in both cities, so its own old bests do not stand beside the empty board and its queued test laps are not
+// sent to the new one. (The player named 67 keeps theirs: Martin kept that name's laps on the board.)
+const LAUNCH_KEY = 'kvissuroam.tallinnLaunch', LAUNCH = '1';
+try {
+  if (localStorage.getItem(LAUNCH_KEY) !== LAUNCH) {
+    if (localStorage.getItem('kvissuroam.name') !== '67') for (const k of ['laps', 'pendingLaps', 'sentLaps', 'veloLaps', 'towerLap', 'towerJump']) localStorage.removeItem(`kvissuroam.${k}.tallinn`);
+    localStorage.setItem(LAUNCH_KEY, LAUNCH);
+  }
+} catch { /* private mode: nothing kept */ }
 export const CITY = TLN_FLAG && (q.get('city') || stored()) === 'tallinn' ? 'tallinn' : 'tartu';
 export const TARTU = CITY === 'tartu';
 export const TALLINN = CITY === 'tallinn';

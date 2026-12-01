@@ -1,13 +1,18 @@
 // Writes public/stats-map.json: a light outline of the map for the heat map on /stats
 // (public/stats.html): the map's edge, the streets and the river, simplified to a few metres, and the
 // Toomemägi lap and the Majoraadi stage. Run again when the map grows: node tools/stats-map.mjs
+// Tallinn's (Martin 1 Dec 2026, "make stats also reflect tallinn"): CITY=tallinn node tools/stats-map.mjs writes
+// public/stats-map-tln.json with the Pirita-Kose lap; its map is much bigger, so its small streets are left out and the
+// rest simplified more.
 import fs from 'node:fs';
 
+const TLN = process.env.CITY === 'tallinn';
 const read = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url)));
-const meta = read('public/data/meta.json');
-const vec = read('public/data/vectors.json');
-const track = read('src/race/track.json');
-const raadi = read('src/race/raadi.json');
+const DIR = TLN ? 'public/data/tln/' : 'public/data/';
+const meta = read(`${DIR}meta.json`);
+const vec = read(`${DIR}vectors.json`);
+const track = read(TLN ? 'src/race/pirita.json' : 'src/race/track.json');
+const raadi = TLN ? null : read('src/race/raadi.json');
 
 // Douglas-Peucker (a closed ring is done in two halves, or it would fold to its first point)
 function simplify(pts, tol) {
@@ -35,10 +40,11 @@ function simplify(pts, tol) {
 const r = (pts) => pts.map(([x, z]) => [Math.round(x), Math.round(z)]);
 const area = (p) => Math.abs(p.reduce((s, [x, z], i) => { const [x2, z2] = p[(i + 1) % p.length]; return s + x * z2 - x2 * z; }, 0)) / 2;
 
-const PATH = new Set(['Rada', 'Kergliiklustee']);
+const PATH = new Set(TLN ? ['Rada', 'Kergliiklustee', 'Muu tee'] : ['Rada', 'Kergliiklustee']);
+const TOL = TLN ? 8 : 4;
 const MAJOR = new Set(['Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
-const roads = vec.roads.filter((x) => !PATH.has(x.type)).map((x) => ({ m: MAJOR.has(x.type) ? 1 : 0, p: r(simplify(x.pts, 4)) })).filter((x) => x.p.length > 1);
-const water = vec.water.flatMap((w) => w.polys.map((p) => p.outer)).filter((p) => area(p) > 3000).map((p) => r(simplify(p, 5)));
+const roads = vec.roads.filter((x) => !PATH.has(x.type)).map((x) => ({ m: MAJOR.has(x.type) ? 1 : 0, p: r(simplify(x.pts, TOL)) })).filter((x) => x.p.length > 1);
+const water = vec.water.flatMap((w) => w.polys.map((p) => p.outer)).filter((p) => area(p) > (TLN ? 20000 : 3000)).map((p) => r(simplify(p, TLN ? 10 : 5)));
 const out = {
   boundary: r(simplify(meta.boundary, 5)),
   start: [meta.start.x, meta.start.z],
@@ -46,7 +52,8 @@ const out = {
   water: water.map((p) => p.flat()),
   track: r(simplify(track.pts, 3)).flat(),
   // the Majoraadi stage from its start to its finish (open, not a ring)
-  stage: r(simplify(raadi.pts.slice(raadi.start, raadi.finish + 1), 2)).flat(),
+  ...(raadi ? { stage: r(simplify(raadi.pts.slice(raadi.start, raadi.finish + 1), 2)).flat() } : {}),
 };
-fs.writeFileSync(new URL('../public/stats-map.json', import.meta.url), JSON.stringify(out));
-console.log('stats-map.json', (JSON.stringify(out).length / 1024).toFixed(0), 'KB,', roads.length, 'roads,', water.length, 'water');
+const FILE = TLN ? 'stats-map-tln.json' : 'stats-map.json';
+fs.writeFileSync(new URL(`../public/${FILE}`, import.meta.url), JSON.stringify(out));
+console.log(FILE, (JSON.stringify(out).length / 1024).toFixed(0), 'KB,', roads.length, 'roads,', water.length, 'water');

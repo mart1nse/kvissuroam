@@ -130,7 +130,7 @@ assert.equal(h24.board.toomemagi.laps, sum.toomemagi.laps);
 assert.equal(h24.visits.reduce((a, r) => a + r.ls, 0), 6, 'laps started hour by hour');
 const d7 = await get('days=7');
 assert.equal(d7.total.laps.start, 10, 'seven days leave out the 20th');
-assert.equal(asked, 1, 'the lobby is asked once a minute, whatever the period');
+assert.equal(asked, 2, 'each city\'s lobby is asked once a minute, whatever the period');
 // a lobby that does not answer: the stats still come, without the board
 const S2 = new Stats({ storage: { sql: mkSql() } }, { LOBBY: { idFromName: () => 1, get: () => ({ lapSummary: () => Promise.reject(new Error('down')) }) } });
 const origErr = console.error; console.error = () => {};

@@ -12,7 +12,11 @@
 // Anyone can post a bundle, as with the rest of the stats: a made-up one adds at most one player.
 
 export const SLOTS = 4096;
-export const UMODES = ['all', 'drive', 'online', 'lap', 'race', 'stage'];
+export const BASE = ['all', 'drive', 'online', 'lap', 'race', 'stage'];
+// and the same per city (Martin 2026-12-01, "make stats also reflect tallinn"), as 'tartu.drive', 'tallinn.lap' ...: counted
+// from 1 Dec 2026 ~20:30 Tallinn time (the plain ones are both cities together, as ever)
+export const UCITY = ['tartu', 'tallinn'];
+export const UMODES = [...BASE, ...UCITY.flatMap((c) => BASE.map((m) => `${c}.${m}`))];
 const ZERO = 48;                    // stored as one character a slot: '0' empty, '1' rank 1 ... 'P' rank 32
 const POW = Float64Array.from({ length: 34 }, (_, i) => 2 ** -i);
 
@@ -38,7 +42,8 @@ export function uniqModes(b) {
   if (pos(b.laps?.cp1) || pos(b.laps?.finish)) m.push('lap');
   if (pos(b.runT?.race)) m.push('race');
   if (pos(b.stage?.start) || pos(b.runT?.stage)) m.push('stage');
-  return m;
+  const c = b.city === 'tallinn' ? 'tallinn' : 'tartu';
+  return [...m, ...m.map((x) => `${c}.${x}`)];
 }
 // the highest of each slot of b put into a
 export function uniqMerge(a, b) { for (let i = 0; i < SLOTS; i++) if (b[i] > a[i]) a[i] = b[i]; return a; }

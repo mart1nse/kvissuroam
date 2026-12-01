@@ -1,0 +1,149 @@
+// Tallinn on /stats (Martin 1 Dec 2026, "make stats also reflect tallinn").
+// 1) A Stats object over node:sqlite: Tartu and Tallinn bundles, both lobbies' minutes and a race from each, and the
+//    answers for both cities together, Tartu and Tallinn: Tallinn's laps never in Toomemägi's, its map squares never on
+//    Tartu's map, the busiest minute of the two together, different players per city, each city's board.
+// 2) /stats drawn from those answers (public/ served here) for each city on a desktop and a phone, no script errors,
+//    no sideways scroll. out=folder keeps pictures.
+//   node tools/city-stats-test.mjs [browser=0] [out=folder]
+import assert from 'node:assert/strict';
+import { register, createRequire } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+import { createServer } from 'node:http';
+import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) {
+  if (s === 'cloudflare:workers') return { url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true };
+  return n(s, c);
+}
+export async function load(u, c, n) {
+  if (u.endsWith('.json')) return { format: 'json', source: (await import('node:fs')).readFileSync(new URL(u)), shortCircuit: true };
+  return n(u, c);
+}`));
+const arg = (k, d) => (process.argv.find((a) => a.startsWith(k + '=')) || '').slice(k.length + 1) || d;
+const root = new URL('..', import.meta.url);
+const { Stats } = await import(new URL('worker/stats.js', root).href);
+
+let clock = Date.UTC(2026, 11, 2, 10, 0, 0);       // 2 Dec 12:00 Tallinn, after the split
+const RealDate = Date;
+globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
+
+const db = new DatabaseSync(':memory:');
+const cursor = (rows) => ({ toArray: () => rows, one: () => rows[0] });
+const sql = { exec: (q, ...a) => { const st = db.prepare(q); return cursor(/^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...a).map((r) => ({ ...r })) : (st.run(...a), [])); } };
+const asked = [];
+const board = {
+  lobby: { toomemagi: { laps: 10, drivers: 4, first: '2026-11-16T07:00:00Z', inp: { kb: 10 }, pen: 1, cars: { impreza: { laps: 10, drivers: 4, pen: 1, ms: 70000, name: 'A' } } } },
+  tallinn: { toomemagi: { laps: 3, drivers: 2, first: '2026-12-01T18:00:00Z', inp: { pad: 3 }, pen: 0, cars: { focus: { laps: 3, drivers: 2, pen: 0, ms: 80000, name: 'B' } } },
+    velo: { laps: 2, drivers: 1, first: '2026-12-01T18:00:00Z', inp: { kb: 2 }, pen: 0, cars: { focus: { laps: 2, drivers: 1, pen: 0, ms: 19870, name: '67' } } },
+    tower: { laps: 1, drivers: 1, first: '2026-12-01T18:30:00Z', inp: { kb: 1 }, pen: 0, cars: { impreza: { laps: 1, drivers: 1, pen: 0, ms: 12340, name: 'C' } } } },
+};
+const S = new Stats({ storage: { sql } }, { LOBBY: { idFromName: (n) => n, get: (n) => ({ lapSummary: () => { asked.push(n); return Promise.resolve(board[n]); } }) } });
+let ipN = 0;
+const post = async (b) => (await S.fetch(new Request('https://x/api/stats', { method: 'POST', body: JSON.stringify(b), headers: { 'cf-connecting-ip': `10.1.${ipN++ % 250}.1` } }))).json();
+const get = async (q) => { S.cache.clear(); return (await S.fetch(new Request('https://x/api/stats?' + q, { headers: { 'cf-connecting-ip': String(Math.random()) } }))).json(); };
+
+let seed = 20261201;
+const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; };
+const browser = () => [rnd() >>> 20, Math.min(32, Math.clz32(rnd()) + 1)];
+// 30 Tartu visits (20 drive, 6 on the lap, 2 on Majoraadi), 12 Tallinn visits (8 drive, 3 on Pirita-Kose, 2 velodrome laps, 1 terrace lap)
+for (let i = 0; i < 30; i++) assert.equal((await post({ v: 1, dev: 'desktop', u: browser(), first: { dev: 'desktop', os: 'Windows', br: 'Chrome', lang: 'et', src: 'direct' }, menu: 30,
+  ...(i < 20 ? { drive: 600, km: 10, drove: true, car: { impreza: 600 }, heat: { '0,0': 600 } } : {}),
+  ...(i < 6 ? { laps: { start: 2, cp1: 1, finish: 1 }, lapCar: { impreza: 1 }, runT: { lap: 80 }, runKm: { lap: 4.9 } } : {}),
+  ...(i < 2 ? { stage: { start: 1, finish: 1 }, stageCar: { impreza: 1 } } : {}) })).ok, true);
+for (let i = 0; i < 12; i++) assert.equal((await post({ v: 1, city: 'tallinn', dev: 'phone', u: browser(), first: { dev: 'phone', os: 'iOS', br: 'Safari', lang: 'et', src: 'direct' }, menu: 20,
+  ...(i < 8 ? { drive: 300, km: 6, drove: true, car: { focus: 300 }, heat: { '-3,-2': 300 } } : {}),
+  ...(i < 3 ? { laps: { start: 1, finish: 1 }, lapCar: { focus: 1 }, runT: { lap: 75 } } : {}),
+  ...(i === 1 || i === 2 ? { tl: { 'velo:start': 2, 'velo:finish': 1, 'velo:x': 1, 'velo:hack': 5 }, tlCar: { 'velo:focus': 1, 'velo:nocar': 3 }, runT: { velo: 40 } } : {}),
+  ...(i === 0 ? { tl: { 'tower:start': 2, 'tower:finish': 1 }, tlCar: { 'tower:impreza': 1 } } : {}) })).ok, true);
+// both lobbies' same minute: 30 online in Tartu, 12 in Tallinn
+S.addLoad({ v: 1, t: clock, on: 30, drv: 20, wait: 0, cap: 100, drivers: ['A', 'B'] });
+S.addLoad({ v: 1, city: 'tallinn', t: clock + 20000, on: 12, drv: 8, wait: 0, cap: 100, drivers: ['C'] });
+// a race in each city
+const race = (city, ms) => ({ v: 1, ...(city ? { city } : {}), ran: true, end: 'done', at: clock, racers: [{ car: 'impreza', ms }, { car: 'focus', out: 'off' }] });
+S.addRace(race(null, 75000));
+S.addRace(race('tallinn', 82000));
+
+const all = await get('days=7'), tar = await get('days=7&city=tartu'), tln = await get('days=7&city=tallinn');
+assert.deepEqual([all.city, tar.city, tln.city], ['all', 'tartu', 'tallinn']);
+assert.deepEqual([all.total.sessions, tar.total.sessions, tln.total.sessions], [42, 30, 12], 'visits');
+assert.deepEqual([tar.total.laps.finish, tln.total.laps.finish, all.total.laps.finish], [6, 3, 9], 'Pirita-Kose laps never in Toomemägi\'s');
+assert.deepEqual(tln.total.tl, { 'velo:start': 4, 'velo:finish': 2, 'velo:x': 2, 'tower:start': 2, 'tower:finish': 1 }, 'the short laps, made-up keys dropped');
+assert.deepEqual(tln.total.tlCar, { 'velo:focus': 2, 'tower:impreza': 1 });
+assert.equal(tar.total.tl, undefined);
+assert.deepEqual(Object.keys(tar.total.heat), ['0,0']);
+assert.deepEqual(Object.keys(tln.total.heat), ['-3,-2']);
+assert.deepEqual(Object.keys(all.total.heat), ['0,0'], 'both cities: Tartu\'s map squares only');
+assert.deepEqual([tar.total.race.n, tln.total.race.n, all.total.race.n], [1, 1, 2], 'races per city');
+assert.deepEqual([tar.total.raceBest.impreza, tln.total.raceBest.impreza], [75000, 82000]);
+assert.deepEqual([tar.load.onMax, tln.load.onMax, all.load.onMax], [30, 12, 42], 'the busiest minute of the two together');
+assert.deepEqual([all.split.tartu.sessions, all.split.tallinn.sessions], [30, 12]);
+assert.deepEqual([all.split.tartu.load.onMax, all.split.tallinn.load.onMax], [30, 12]);
+const near = (got, want, what) => assert.ok(Math.abs(got - want) <= 1, `${what}: ${got}, want about ${want}`);
+near(all.players.n.all, 42, 'players, both'); near(tar.players.n.all, 30, 'players, Tartu'); near(tln.players.n.all, 12, 'players, Tallinn');
+near(tln.players.n.drive, 8, 'Tallinn drivers'); near(tln.players.n.lap, 3, 'Pirita-Kose lap players');
+near(all.split.tallinn.players.n.all, 12, 'Tallinn players in the split');
+assert.equal(tln.players.n.stage, undefined, 'no Majoraadi in Tallinn');
+assert.equal(all.daily.at(-1).tln.sessions, 12, 'Tallinn\'s part of each day');
+assert.equal(all.daily.at(-1).sessions, 42);
+assert.deepEqual([all.board.toomemagi.laps, all.boardTln.velo.laps, all.boardTln.tower.laps], [10, 2, 1], 'both boards');
+assert.equal(tar.boardTln, null); assert.equal(tln.board, null);
+assert.deepEqual(all.drivers.top.map((x) => x.name).sort(), ['A', 'B', 'C'], 'both cities\' drivers, the same minute');
+const h24 = await get('hours=24'), h24t = await get('hours=24&city=tallinn');
+assert.equal(h24.total.sessions, 42); assert.equal(h24t.total.sessions, 12);
+assert.equal(h24.visits.at(-1).tln.velo, 2);
+assert.equal(h24t.visits.at(-1).velo, 2);
+assert.ok(!/"u":\[/.test(JSON.stringify(all)), 'no slots in the answer');
+console.log('server: ok');
+
+if (arg('browser', '1') === '0') process.exit(0);
+globalThis.Date = RealDate;
+const answers = { all, tartu: tar, tallinn: tln, h_all: h24, h_tallinn: h24t, h_tartu: await (async () => { globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } }; const r = await get('hours=24&city=tartu'); globalThis.Date = RealDate; return r; })() };
+// (the page draws its days up to today: move the test's days onto today's dates)
+const today = new RealDate().toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
+for (const k of ['all', 'tartu', 'tallinn']) { const a = answers[k]; a.to = today; a.daily.forEach((r) => { r.day = today; }); }
+for (const k of ['h_all', 'h_tartu', 'h_tallinn']) { const a = answers[k]; const hr = Math.floor(RealDate.now() / 36e5) * 36e5; a.visits.forEach((r) => { r.at = hr; }); }
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const out = arg('out', null);
+if (out) mkdirSync(out, { recursive: true });
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const srv = createServer((q, s) => {
+  const p = new URL(q.url, 'http://x').pathname;
+  const f = new URL('public' + (p === '/stats' ? '/stats.html' : p), root);
+  if (!existsSync(f)) { s.writeHead(404); return s.end(); }
+  s.writeHead(200, { 'content-type': types[f.pathname.slice(f.pathname.lastIndexOf('.'))] || 'application/octet-stream' });
+  s.end(readFileSync(f));
+}).listen(0);
+const port = srv.address().port;
+const errors = [];
+const pw = await chromium.launch();
+const online = (city) => JSON.stringify({ now: RealDate.now(), total: city === 'tallinn' ? 2 : 3, drv: 1, players: [{ name: city === 'tallinn' ? 'TallinnTom' : 'TartuTiit', car: 'focus', drv: true, since: RealDate.now() - 60000 }] });
+for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 }, deviceScaleFactor: out ? 2 : 1 }], ['phone', { ...devices['iPhone 13'] }]]) {
+  const c = await pw.newContext(opts);
+  const p = await c.newPage();
+  p.on('pageerror', (e) => errors.push(`${dev}: ${e.message}`));
+  await p.route('**/api/stats?**', (rt) => { const u = new URL(rt.request().url()); const cty = u.searchParams.get('city') || 'all'; rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answers[(u.searchParams.get('hours') ? 'h_' : '') + cty]) }); });
+  await p.route('**/api/online**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: online(new URL(rt.request().url()).searchParams.get('city')) }));
+  for (const [cty, words] of [
+    ['all', ['TARTU AND TALLINN', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD', 'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE']],
+    ['tartu', ['TOOMEMÄGI LAP', 'MAJORAADI STAGE', 'TARTUTIIT']],
+    ['tallinn', ['PIRITA-KOSE LAP', 'HOW PIRITA-KOSE LAPS ENDED', 'VELODROME LAPS FINISHED PER CAR', 'WHERE PEOPLE DRIVE IN TALLINN', 'TALLINNTOM', 'PIRITA-KOSE LAPS FINISHED']],
+  ]) {
+    for (const per of ['7', '1']) {
+      await p.goto(`http://localhost:${port}/stats?r=${cty}${per}#${per === '1' ? '' : 'days=7&'}city=${cty}`, { waitUntil: 'domcontentloaded' });
+      await p.waitForSelector('.tiles', { timeout: 30000 });
+      await p.waitForFunction((w) => document.body.innerText.toUpperCase().includes(w), words.at(-1), { timeout: 10000 }).catch(() => {});
+      await p.waitForTimeout(400);
+      const txt = await p.evaluate(() => document.body.innerText.toUpperCase());
+      for (const w of words) assert.ok(txt.includes(w), `${dev} ${cty} ${per}: shows "${w}"`);
+      if (cty === 'tartu') for (const w of ['PIRITA-KOSE', 'VELODROME', 'TALLINNTOM']) assert.ok(!txt.includes(w), `${dev} tartu: no "${w}"`);
+      if (cty === 'tallinn') for (const w of ['MAJORAADI STAGE', 'TOOMEMÄGI LAP', 'TARTUTIIT']) assert.ok(!txt.includes(w), `${dev} tallinn: no "${w}"`);
+      const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(wide <= 0, `${dev} ${cty}: no sideways scroll (${wide} px)`);
+      if (out && per === '7') await p.screenshot({ path: `${out}/stats-${cty}-${dev}.png`, fullPage: true });
+    }
+  }
+  await c.close();
+}
+await pw.close();
+srv.close();
+assert.deepEqual(errors, []);
+console.log('page: ok');

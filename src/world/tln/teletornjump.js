@@ -13,8 +13,9 @@
 // Not the Rocket's: it has its own way down (the FLIP's landing on its thrusters, src/cars/thrust.js), and no parachute.
 // Nothing of this while a race, a stage or a hotlap runs. The board is a vehicle top (world.setTops, its kicker a `rise`
 // along it: a slab there let the podium's walls in the map's field stop the car) with walls at its sides that stop
-// only cars up there (world.addLedges with `low`), as the lift's bridge. Built in the tower's job after the
-// lift (teletorn.js), in steps; the canopy is built hidden there and only moved and shown after.
+// only cars up there (world.addLedges with `low`), as the lift's bridge. Built in a job of its own after the tower's and the
+// lift (teletorn.js), in steps, once nobody races or hotlaps (it went up mid-lap on the Pirita-Kose lap before); the
+// canopy is built hidden there and only moved and shown after.
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
 import { still } from '../../still.js';
@@ -275,10 +276,10 @@ export function createTeletornJump(scene, world, { shadows = true, note = () => 
         if (f >= 1) jump.st = 'none';
       }
     },
-    // far from it, the target and its beacon are not drawn
-    update(car) {
+    // far from it, the target and its beacon are not drawn, nor while a lap or race runs (busy: nobody jumps then)
+    update(car, busy = false) {
       if (!ready || !car || !targetGroup) return;
-      targetGroup.visible = Math.hypot(car.x - TARGET[0], car.z - TARGET[1]) < 1600;
+      targetGroup.visible = !busy && Math.hypot(car.x - TARGET[0], car.z - TARGET[1]) < 1600;
     },
   };
 

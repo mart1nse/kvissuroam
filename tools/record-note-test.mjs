@@ -1,0 +1,124 @@
+// A new outright record in the other city, shown here (Martin 1 Dec 2026: "TALLINN · Velodrome record 0:15.462 by
+// ElvaJonn", no GO button): src/recnote.js, from the other room's /api/online `rec` (worker/index.js outright), the
+// answer the city button's count already comes from (no new request). Quiet while the player is on a clock of their
+// own; a record older than 15 minutes or already seen here is not shown. Only with ?tln=1.
+// Needs the dev server: npx vite --port 5198, then node tools/record-note-test.mjs [port=5198] [out=dir]
+// No game server: the page's WebSocket is a fake lobby, the other room's /api/online a made-up answer.
+import { createRequire } from 'module';
+import fs from 'fs';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`${k}=`)); return a ? a.slice(k.length + 1) : d; };
+const port = arg('port', '5198'), out = arg('out', '');
+if (out) fs.mkdirSync(out, { recursive: true });
+let bad = 0;
+const check = (n, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${note ? `  (${note})` : ''}`); if (!ok) bad++; };
+
+const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+let rec = {};
+const answer = () => ({ now: Date.now(), total: 1, here: 1, drv: 1, at: { drv: 1 }, waiting: 0, queue: 0, cap: 100, players: [{ name: 'kose', car: 'm3', drv: true, at: 'drv' }], more: 0, race: null, rec });
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+async function open(ctx, query) {
+  const p = await (await browser.newContext(ctx)).newPage();
+  p.on('pageerror', (e) => check(`no page error: ${e.message}`, false));
+  const asked = [];
+  await p.route('**/api/online*', (r) => { asked.push(r.request().url()); return r.fulfill({ json: answer() }); });
+  await p.addInitScript(() => {
+    try { localStorage.setItem('kvissuroam.name', 'tester'); localStorage.removeItem('kvissuroam.city'); } catch {}
+    class FakeWS {
+      constructor() { this.readyState = 0; setTimeout(() => { this.readyState = 1; this.onopen?.(); this.onmessage?.({ data: JSON.stringify({ t: 'welcome', id: 'me', players: [] }) }); }, 300); }
+      send() {}
+      close() { this.readyState = 3; }
+    }
+    window.WebSocket = FakeWS;
+  });
+  await p.goto(`http://localhost:${port}/?q=low&trees=old&lite=1${query}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__game?.car, null, { timeout: 180000 });
+  await p.evaluate(() => __game.startDriving());
+  await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 180000 });
+  await p.waitForTimeout(3000);
+  return { p, asked };
+}
+// the other room asked now (as the city button's count is, every 30 s), then two of the page's 2 s looks
+const ask = async (p) => { await p.evaluate(() => __game.board().askOnline(true)); await p.waitForTimeout(4600); };
+const pill = (p) => p.evaluate(() => { const e = document.querySelector('#recnote'); if (!e) return { on: false, t: '' }; const r = e.getBoundingClientRect(); return { on: e.classList.contains('on'), t: e.textContent, l: r.left, r: r.right, top: r.top, b: r.bottom, w: innerWidth, sw: e.scrollWidth, cw: e.clientWidth }; });
+const shot = async (p, name) => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };
+
+// ---- no flag: nothing asked, nothing shown
+{
+  rec = { lap: { ms: 61234, name: 'Fresh', car: 'f40', at: ago(1) } };
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '');
+  await p.waitForTimeout(4000);
+  check('no flag: the other room not asked', !asked.some((u) => u.includes('city=tallinn')), asked.join(' '));
+  check('no flag: no pill', !(await pill(p)).on);
+  await p.context().close();
+}
+
+for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['desktop 1920x1080', { viewport: { width: 1920, height: 1080 } }],
+  ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }], ['phone 800x304', { ...devices['Pixel 7'], viewport: { width: 800, height: 304 } }]]) {
+  // what the room had when the page opened: an old record (seen, not news)
+  rec = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) }, velo: { ms: 16100, name: 'Slowpoke', car: 'f40', at: ago(120) } };
+  const { p } = await open({ ...ctx, deviceScaleFactor: out ? 2 : ctx.deviceScaleFactor }, '&tln=1');
+  await ask(p);
+  check(`${kind}: records already there when the page opened: no pill`, !(await pill(p)).on);
+  // a new velodrome record, set just now
+  rec = { ...rec, velo: { ms: 15462, name: 'ElvaJonn', car: 'f40', at: ago(0.2) } };
+  await ask(p);
+  let s = await pill(p);
+  check(`${kind}: a new velodrome record shows, three decimals`, s.on && /TALLINN/.test(s.t) && /VELODROME RECORD/.test(s.t) && s.t.includes('0:15.462') && /ELVAJONN/.test(s.t), s.t);
+  check(`${kind}: no button in it`, await p.evaluate(() => !document.querySelector('#recnote button, #recnote a')));
+  check(`${kind}: inside the screen, not cut`, s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, JSON.stringify(s));
+  // what it covers on the screen
+  const hits = await p.evaluate(() => { const r = document.querySelector('#recnote').getBoundingClientRect(); return [...document.querySelectorAll('#hud *, #touch *, #trackpills *')].filter((e) => !e.closest('#recnote') && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05).map((e) => [e, e.getBoundingClientRect()]).filter(([e, b]) => b.width > 2 && b.height > 2 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top && e.children.length === 0 && (e.textContent || '').trim()).map(([e]) => `${e.tagName}#${e.id}.${e.className} "${e.textContent.trim().slice(0, 20)}"`); });
+  check(`${kind}: covers no text of the HUD`, !hits.length, hits.join(', '));
+  await shot(p, `${kind.replace(' ', '-')}-velo`);
+  await p.waitForTimeout(6500);
+  check(`${kind}: gone after a few seconds`, !(await pill(p)).on);
+  // the same record again: not shown twice
+  await ask(p);
+  check(`${kind}: the same record not shown again`, !(await pill(p)).on);
+  if (kind === 'desktop 1280x720') {
+    // on a clock of one's own: waits, then shows once free
+    await p.evaluate(() => { window.__busy = true; Object.defineProperty(__game.race(), 'running', { get: () => window.__busy, configurable: true }); });
+    rec = { ...rec, lap: { ms: 88123, name: 'Speedy', car: 'm3', at: ago(0.1) } };
+    await ask(p);
+    check(`${kind}: quiet while on a lap of one's own`, !(await pill(p)).on && (await p.evaluate(() => __game.recNote.waiting)) === 1);
+    await p.evaluate(() => { window.__busy = false; });
+    await p.waitForTimeout(4600);
+    s = await pill(p);
+    check(`${kind}: shown once the lap is over (PIRITA-KOSE, two decimals)`, s.on && s.t.includes('PIRITA-KOSE RECORD') && s.t.includes('1:28.12') && /SPEEDY/.test(s.t), s.t);
+    // a lap starting while it shows: it goes
+    await p.evaluate(() => { window.__busy = true; });
+    await p.waitForTimeout(2600);
+    check(`${kind}: goes when a lap starts`, !(await pill(p)).on);
+    await p.evaluate(() => { window.__busy = false; });
+    // an improved record, but set long ago (a page opened late): not news
+    rec = { ...rec, tower: { ms: 30120, name: 'Late', car: 'm3', at: ago(40) } };
+    await ask(p);
+    check(`${kind}: a record set 40 min ago is not shown`, !(await pill(p)).on);
+    rec = { ...rec, tower: { ms: 29870, name: 'TowerKing', car: 'm3', at: ago(0.1) } };
+    await ask(p);
+    s = await pill(p);
+    check(`${kind}: terrace record in seconds`, s.on && s.t.includes('TV TOWER TERRACE RECORD') && s.t.includes('29.87 S'), s.t);
+    await shot(p, `${kind.replace(' ', '-')}-tower`);
+  }
+  await p.context().close();
+}
+
+// ---- Tallinn with ?tln=1: Tartu's records, the ERM jump in metres
+{
+  rec = { lap: { ms: 70000, name: 'A', car: 'm3', at: ago(500) }, raadi: { ms: 300000, name: 'B', car: 'impreza', at: ago(500) }, jump: { m: 40.2, name: 'C', car: 'm3', at: ago(500) } };
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&tln=1&city=tallinn');
+  await ask(p);
+  check('tallinn: Tartu\'s room asked', asked.some((u) => u.includes('/api/online') && !u.includes('city=tallinn')), asked.join(' '));
+  check('tallinn: old ones not shown', !(await pill(p)).on);
+  rec = { ...rec, jump: { m: 44.73, name: 'Flyer', car: 'm3', at: ago(0.5) } };
+  await ask(p);
+  const s = await pill(p);
+  check('tallinn: a longer ERM jump shows in metres', s.on && s.t.includes('TARTU') && s.t.includes('ERM JUMP RECORD') && s.t.includes('44.7 M'), s.t);
+  await shot(p, 'tallinn-desktop-jump');
+  await p.context().close();
+}
+await browser.close();
+console.log(bad ? `${bad} FAILED` : 'all ok');
+process.exit(bad ? 1 : 0);

@@ -20,7 +20,7 @@
 //     by the yard, the TALLINNA LENNUJAAM letters on the grass by Tartu mnt.
 //   - Two Concordes on the stands south of the pier, the long nose drooped, both in the colours of Estonian Air, the
 //     national airline that flew from here until 2015 (white, ESTONIAN AIR in blue, a white swallow on a blue fin;
-//     Martin, 1 Dec): the western one nose in, the eastern one turned round, nose out to the taxi line (30 Nov).
+//     Martin, 1 Dec): both turned round, nose out to the taxi line (30 Nov, 1 Dec).
 //   - The apron's markings round the pier: the yellow lead-in lines with their stop bars and stand numbers, the red
 //     stand edges, the taxi lanes' centre lines, the white service road edges.
 // No street name is painted on any road. Built in steps through the work queue when the car comes within 700 m;
@@ -262,27 +262,28 @@ function paintPlanes(k) {
       g.strokeStyle = '#b8babd'; g.lineWidth = 1; g.strokeRect(48.4 * ux, Math.min(V(up(0.66)), V(up(0.45))), 2.2 * ux, Math.abs(V(up(0.66)) - V(up(0.45))));
     }
   }
-  // the fins: u along the fin's 13 m (x 47.5..60.5), v down from its top 7 m over the body. Blue, a white swallow
-  // seen from below, wings up and the forked tail down, so it reads the same on both faces
+  // the fins: u along the fin's 13 m (x 47.5..60.5), v down from its top 7 m over the body. Blue, a white swallow in
+  // flight seen from the side, flying forward and up (the other face shows it mirrored, flying the other way)
   const fy0 = FIN_V0 * H, fh = H - fy0, fw = W / 2;
   for (const u of [0, fw]) {
     g.fillStyle = EE_BLUE; g.fillRect(u, fy0, fw, fh);
     g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(u, H - fh * 0.12, fw, fh * 0.12);
-    // the swallow's middle where the fin is widest and tall enough: about 2/3 of the way along, below the middle
-    const cx = u + fw * 0.66, cy = fy0 + fh * 0.5, s = fh * 0.28;
+    const cx = u + fw * 0.64, cy = fy0 + fh * 0.5, s = fh * 0.3, P = (x, y) => [cx + x * s, cy + y * s];
     g.fillStyle = '#ffffff'; g.beginPath();
-    g.arc(cx, cy - s * 0.4, s * 0.12, 0, Math.PI * 2); g.fill();                         // the head
-    g.beginPath();
-    g.moveTo(cx + s * 0.12, cy - s * 0.32);
-    g.quadraticCurveTo(cx + s * 0.75, cy - s * 0.5, cx + s * 1.3, cy + s * 0.3);        // the right wing's leading edge, out and back
-    g.quadraticCurveTo(cx + s * 0.6, cy - s * 0.02, cx + s * 0.13, cy + s * 0.1);        // its trailing edge
-    g.lineTo(cx + s * 0.5, cy + s * 1.2);                                               // the tail's right streamer, out and in
-    g.lineTo(cx + s * 0.36, cy + s * 1.2); g.lineTo(cx, cy + s * 0.42); g.lineTo(cx - s * 0.36, cy + s * 1.2);
-    g.lineTo(cx - s * 0.5, cy + s * 1.2);                                               // the left one
-    g.lineTo(cx - s * 0.13, cy + s * 0.1);
-    g.quadraticCurveTo(cx - s * 0.6, cy - s * 0.02, cx - s * 1.3, cy + s * 0.3);       // the left wing
-    g.quadraticCurveTo(cx - s * 0.75, cy - s * 0.5, cx - s * 0.12, cy - s * 0.32);
+    g.moveTo(...P(-1.0, -0.5));                                                             // the beak
+    g.quadraticCurveTo(...P(-0.8, -0.62), ...P(-0.45, -0.38));                             // the crown to the shoulder
+    g.quadraticCurveTo(...P(0.1, -0.85), ...P(0.75, -1.15));                               // the near wing's leading edge, up and back
+    g.quadraticCurveTo(...P(0.35, -0.55), ...P(0.1, -0.12));                               // its trailing edge
+    g.quadraticCurveTo(...P(0.45, 0.05), ...P(0.7, 0.12));                                 // the back
+    g.lineTo(...P(1.45, -0.02));                                                           // the tail's upper streamer
+    g.lineTo(...P(0.88, 0.3));                                                             // the fork
+    g.lineTo(...P(1.35, 0.6));                                                             // the lower streamer
+    g.quadraticCurveTo(...P(0.7, 0.42), ...P(0.25, 0.3));                                  // under the tail
+    g.quadraticCurveTo(...P(0.35, 0.6), ...P(0.4, 0.85));                                  // the far wing, down and back
+    g.quadraticCurveTo(...P(0.05, 0.45), ...P(-0.2, 0.18));
+    g.quadraticCurveTo(...P(-0.6, 0.12), ...P(-0.82, -0.18));                              // the belly and the throat
     g.closePath(); g.fill();
+    g.fillStyle = EE_BLUE; g.beginPath(); g.arc(...P(-0.72, -0.42), s * 0.045, 0, Math.PI * 2); g.fill();     // the eye
   }
   return c;
 }
@@ -337,12 +338,30 @@ function planeParts(p, place, yaw, geos, solids, wx, wz) {
   const at = place(0, 0, 0);
   p.add(wing, COL.plane, at[0], at[1] + wy, at[2], yaw);
   const box = (lx, ly, lz, w, h, d, hex) => { const q = place(lx, ly, lz); p.box(w, h, d, hex, q[0], q[1], q[2], yaw); };
-  // the nacelles: two engines side by side in each, under the wing
+  // the nacelles: two engines side by side in each box under the wing (Martin, 1 Dec: "detail the engine a bit more"):
+  // the raked intakes split down the middle with their lower lip ahead, the dark ramps inside, the round nozzles at the
+  // back with the eyelid reversers over and under each, the fairing between them
+  const nozzle = keep(new THREE.CylinderGeometry(0.6, 0.66, 1.5, 14).rotateZ(Math.PI / 2));
+  const hole = keep(new THREE.CylinderGeometry(0.47, 0.47, 0.08, 14).rotateZ(Math.PI / 2));
   for (const s of [-4.9, 4.9]) {
     const ny = wy - 0.34 - 0.78;
-    box(48.5, ny, s, 14.5, 1.5, 3.0, COL.nacelle);
-    box(41.35, ny - 0.05, s, 0.25, 1.25, 2.7, COL.intake);
-    box(56.0, ny, s, 0.7, 1.1, 2.4, 0x6c6f74);
+    box(48.8, ny, s, 12.4, 1.5, 3.0, COL.nacelle);                        // the body, x 42.6..55
+    box(48.8, ny - 0.77, s, 11.8, 0.05, 2.9, COL.planeU);                  // the heat shield underneath
+    // the intakes: the box of each mouth from x 40.8 (lower lip) to 42.6
+    box(41.7, ny - 0.69, s, 1.8, 0.12, 3.0, COL.nacelle);                  // the lower lip, ahead of the top
+    for (const dz of [-1.44, 0, 1.44]) box(42.05, ny + 0.02, s + dz, 1.1, 1.42, dz ? 0.12 : 0.1, COL.nacelle);   // the side walls and the splitter
+    box(41.5, ny - 0.62, s, 0.22, 0.06, 2.95, COL.leg);                    // the lip's edge
+    for (const dz of [-0.73, 0.73]) {
+      box(42.5, ny + 0.02, s + dz, 0.12, 1.3, 1.3, COL.intake);            // the mouth, dark
+      box(42.2, ny + 0.5, s + dz, 0.7, 0.3, 1.3, 0x4a4c50);                // the ramp sloping down inside it
+    }
+    // the back: two nozzles, the eyelids over and under each, the fairing between
+    for (const dz of [-0.75, 0.75]) {
+      const q = place(55.7, ny - 0.05, s + dz); p.add(nozzle, 0x8d9096, q[0], q[1], q[2], yaw);
+      const h = place(56.46, ny - 0.05, s + dz); p.add(hole, 0x232427, h[0], h[1], h[2], yaw);
+      for (const dy of [0.62, -0.68]) box(56.7, ny - 0.05 + dy, s + dz, 0.8, 0.1, 1.25, 0x6c6f74);
+    }
+    box(55.6, ny - 0.05, s, 1.2, 1.2, 0.2, COL.nacelle);
     const q = place(48.5, 0, s);
     solids.push({ x: q[0], z: q[2], yaw, hx: 7.3, hz: 1.5, tall: ny + 0.75 });
   }

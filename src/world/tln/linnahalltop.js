@@ -48,6 +48,9 @@ const PAD = { s: -153, v: 7.5 };
 // like a cliff edge just with an angle": the ramp's edge at the head of each flight is rounded, R metres either side of
 // it, so that a car going over starts down before its front wheels reach the top step's nose; R is up to 2.6 m where
 // the landing beyond is long, less on the short ones, never into the next flight)
+// (the rounding dips below the landing by a quarter of the rise over R at the head's edge: kept to DROP, as a car going up
+// meets a landing more than 0.3 m over its wheels as a wall, the invisible walls on the stairs of 1 Dec)
+const DROP = 0.14;
 const FLIGHTS = [];
 for (const sp of SPINES) {
   for (let i = 0; i < sp.k.length; i += 2) {
@@ -55,7 +58,7 @@ for (const sp of SPINES) {
     const n = Math.max(2, Math.round((head[1] - foot[1]) / RISE)), L = Math.abs(head[0] - foot[0]), dir = Math.sign(head[0] - foot[0]);
     const wide = i === sp.k.length - 2;
     const beyond = head === b ? sp.k[i + 2] : sp.k[i - 1];
-    const R = beyond ? Math.min(2.6, Math.abs(beyond[0] - head[0]) * 0.4) : 0;
+    const R = beyond ? Math.min(2.6, Math.abs(beyond[0] - head[0]) * 0.4, (4 * DROP * L) / (head[1] - foot[1])) : 0;
     FLIGHTS.push({ s0: foot[0], h0: foot[1], s1: head[0], h1: head[1], n, d: L / n, dir, R, v0: (wide ? sp.arm : sp.v)[0], v1: (wide ? sp.arm : sp.v)[1] });
   }
 }

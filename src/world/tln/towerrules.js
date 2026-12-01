@@ -31,10 +31,11 @@ export function towerLapRefused({ ms, top }, xs, zs, ys) {
   // the time against the samples: the lap's clock ran from between the first two to between the last two
   const s = ms / 1000;
   if (s > (n - 1) * 0.1 + 0.12 || s < (n - 3) * 0.1 - 0.12) return 'clock';
-  // every sample on the terrace (the one before the start may still be on the bridge into it), at its floor
+  // every sample on the terrace (the one before the start may still be on the bridge into it), at its floor; the
+  // rail curves 1.6 m out at each side of a gap in it (teletornlift.js railPieces), and the floor with it
   for (let i = 0; i < n; i++) {
     const r = Math.hypot(xs[i] - TOWER_AT[0], zs[i] - TOWER_AT[1]);
-    if (r < TER_IN - 1 || r > TER_OUT + (i === 0 ? 4 : 1)) return 'terrace';
+    if (r < TER_IN - 1 || r > TER_OUT + (i === 0 ? 4 : 2.6)) return 'terrace';
     if (Math.abs(ys[i] - TER_Y) > 1.5) return 'height';
   }
   // nothing moves faster than the car goes (with room for a sample's rounding), and never a jump round the ring

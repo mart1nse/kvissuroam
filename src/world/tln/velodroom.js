@@ -80,9 +80,9 @@ const TUN2 = {
 // ---------------------------------------------------------------- the way from the start to the wide tunnel
 // The start (Martin 1 Dec 2026, his screenshot: "make it spawn where the subaru is"): on the paving left of Rummu tee,
 // short of the kiosk shelter's end, facing along the drive to the wide tunnel ("extend the road that comes from under
-// the velodrome right up to or under the car"). Two lanes from there, each marked with dots along its edges and
-// chevrons down its middle: the drive half left past the shelter's curved wall to the tunnel's top (pink), and a link
-// half right on to the road, the Pirita hotlap (blue), its dots carried on along the road's left lane for a while.
+// the velodrome right up to or under the car"). Two lanes from there, starting together and drifting apart, each a
+// see-through halo with a chevron now and then: the drive half left past the shelter's curved wall to the tunnel's top
+// (pink), and a link on to the road's left lane, the Pirita hotlap (blue), its halo carried on along that lane a while.
 const LP = LAP.pts, LHW = LAP.hw, SPAWN_I = LAP.spawn;
 const roadDist = (x, z) => {                          // from the lap's middle line near the start, and its half width there
   let best = Infinity, hw = 4, at = 0;
@@ -110,7 +110,8 @@ function laneOf(p0, p1, p2, p3) {
   }
   return out;
 }
-const PAD = [-952.5, 55.6], PAD_AIM = [-936.0, 61.0];
+// (10 m further back than at first, Martin 1 Dec: "make the car spawn 10m to the back"; facing the same way)
+const PAD = [-962.0, 52.5], PAD_AIM = [-936.0, 61.0];
 export const START = (() => {
   const l = Math.hypot(PAD_AIM[0] - PAD[0], PAD_AIM[1] - PAD[1]), fx = (PAD_AIM[0] - PAD[0]) / l, fz = (PAD_AIM[1] - PAD[1]) / l;
   return { x: PAD[0], z: PAD[1], fx, fz, yaw: Math.atan2(fx, -fz) };
@@ -118,18 +119,18 @@ export const START = (() => {
 const DRIVE = (() => {
   const n = TUN2.pts.length, E = toXZ(...TUN2.pts[n - 1]), E0 = toXZ(...TUN2.pts[n - 2]);
   const l = Math.hypot(E[0] - E0[0], E[1] - E0[1]), ox = (E[0] - E0[0]) / l, oz = (E[1] - E0[1]) / l;   // out of the tunnel
-  const pts = laneOf(PAD, [PAD[0] + START.fx * 14, PAD[1] + START.fz * 14], [E[0] + ox * 12, E[1] + oz * 12], E);
+  const pts = laneOf(PAD, [PAD[0] + START.fx * 18, PAD[1] + START.fz * 18], [E[0] + ox * 12, E[1] + oz * 12], E);
   return { E, pts, hw: 3.5 };
 })();
 const LINK = (() => {
-  // half right off the pad, on to the road's left lane 34 m on
-  const r = 0.45, rx = -START.fz, rz = START.fx, cx = START.fx * Math.cos(r) + rx * Math.sin(r), cz = START.fz * Math.cos(r) + rz * Math.sin(r);
+  // straight on from the pad together with the drive, then drifting right on to the road's left lane 46 m on (Martin
+  // 1 Dec: "make the both roads start together and then slowly drift apart")
   const [, , i0] = roadDist(PAD[0], PAD[1]);
   let i = i0, run = 0;
-  while (run < 34) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
+  while (run < 46) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
   const tl = Math.hypot(LP[i + 1][0] - LP[i - 1][0], LP[i + 1][1] - LP[i - 1][1]), tx = (LP[i + 1][0] - LP[i - 1][0]) / tl, tz = (LP[i + 1][1] - LP[i - 1][1]) / tl;
   const Q = [LP[i][0] + tz * 1.9, LP[i][1] - tx * 1.9];
-  return { pts: laneOf(PAD, [PAD[0] + cx * 11, PAD[1] + cz * 11], [Q[0] - tx * 12, Q[1] - tz * 12], Q), hw: 3.0, endI: i };
+  return { pts: laneOf(PAD, [PAD[0] + START.fx * 18, PAD[1] + START.fz * 18], [Q[0] - tx * 16, Q[1] - tz * 16], Q), hw: 3.0, endI: i };
 })();
 function nearLane(L, x, z, m) {
   for (let i = 0; i < L.pts.length; i += 2) { const q = L.pts[i]; if (Math.abs(x - q.x) < L.hw + m + 1 && Math.abs(z - q.z) < L.hw + m + 1 && Math.hypot(x - q.x, z - q.z) < L.hw + m) return true; }
@@ -360,40 +361,56 @@ function seatGeometry() {
 }
 
 // the neon (Martin 1 Dec: "clear neon signage", then "let it halo above the road ... a nice vaporwave minimalistic
-// design"): two panels for the gantry over the two lanes, the velodrome's (top half, also on the tunnel's headwall)
-// and the hotlap's (bottom half): a dark panel, a thin neon frame, a striped sun, the name and an arrow
+// design", then "make the two tracks signs just hover in the air ... convert them to borderless pills"): two pills,
+// the velodrome's (top row, 1024 wide, also on the tunnel's headwall) and the Pirita lap's (bottom row, 1536 wide):
+// a dark translucent pill, a striped sun, the name, HOTLAP smaller under it, an arrow
+const NEON_W = 1536;
 function neonTexture() {
   const k = paintScale(), cv = document.createElement('canvas');
-  cv.width = Math.round(1024 * k); cv.height = Math.round(512 * k);
+  cv.width = Math.round(NEON_W * k); cv.height = Math.round(512 * k);
   const g = cv.getContext('2d');
   g.scale(k, k);
   const FONT = 'italic 800 {}px "Avenir Next", "Futura", "Trebuchet MS", sans-serif';
-  const panel = (y0, col, name, arrow) => {
-    const bg = g.createLinearGradient(0, y0, 0, y0 + 256);
-    bg.addColorStop(0, '#1c1236'); bg.addColorStop(1, '#2b1747');
-    g.fillStyle = bg; g.fillRect(0, y0, 1024, 256);
-    // the sun: a disc fading pink to peach, cut by bands, on the panel's left
-    const cx = 128, cy = y0 + 150, r = 78;
-    g.save(); g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.lineTo(cx + r, cy + 34); g.lineTo(cx - r, cy + 34); g.closePath(); g.clip();
-    const sun = g.createLinearGradient(0, cy - r, 0, cy + 34);
+  const pill = (y0, W, col, name, turn) => {
+    const H = 256, m = 10, r = (H - 2 * m) / 2;
+    g.beginPath(); g.moveTo(m + r, y0 + m); g.lineTo(W - m - r, y0 + m); g.arc(W - m - r, y0 + H / 2, r, -Math.PI / 2, Math.PI / 2);
+    g.lineTo(m + r, y0 + H - m); g.arc(m + r, y0 + H / 2, r, Math.PI / 2, Math.PI * 1.5); g.closePath();
+    const bg = g.createLinearGradient(0, y0, 0, y0 + H);
+    bg.addColorStop(0, 'rgba(36,22,70,0.86)'); bg.addColorStop(1, 'rgba(52,26,82,0.86)');
+    g.fillStyle = bg; g.fill();
+    // the sun: a disc fading peach to pink, cut by bands, on the pill's left
+    const cx = 150, cy = y0 + 142, R = 66;
+    g.save(); g.beginPath(); g.arc(cx, cy, R, Math.PI, 0); g.lineTo(cx + R, cy + 28); g.lineTo(cx - R, cy + 28); g.closePath(); g.clip();
+    const sun = g.createLinearGradient(0, cy - R, 0, cy + 28);
     sun.addColorStop(0, '#ffd3a8'); sun.addColorStop(1, '#ff7ccf');
-    g.fillStyle = sun; g.fillRect(cx - r, cy - r, 2 * r, r + 34);
-    g.fillStyle = '#21143d';
-    for (let b = 0; b < 5; b++) { const yy = cy - 26 + b * 13, hh = 3 + b * 1.6; g.fillRect(cx - r, yy, 2 * r, hh); }
+    g.fillStyle = sun; g.fillRect(cx - R, cy - R, 2 * R, R + 28);
+    g.globalCompositeOperation = 'destination-out';
+    for (let b = 0; b < 5; b++) g.fillRect(cx - R, cy - 22 + b * 11, 2 * R, 2.5 + b * 1.4);
     g.restore();
-    // the frame and the words
+    // the arrow, turned by `turn` from straight on (+ to the right)
+    const ax = W - 128, ay = y0 + H / 2, c = Math.cos(turn), sn = Math.sin(turn);
+    const P = (u, v) => [ax + u * c - v * sn, ay + u * sn + v * c];       // (v up the arrow: -y)
     g.lineJoin = 'round'; g.lineCap = 'round';
-    for (const [blur, c, w] of [[20, col, 9], [0, col, 5], [0, 'rgba(255,255,255,0.8)', 1.6]]) {
-      g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = c; g.lineWidth = w;
-      g.strokeRect(14, y0 + 14, 996, 228);
-      g.beginPath(); arrow(g); g.stroke();
+    for (const [blur, cc, w] of [[22, col, 11], [0, 'rgba(255,255,255,0.85)', 3]]) {
+      g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = cc; g.lineWidth = w;
+      g.beginPath(); g.moveTo(...P(0, 62)); g.lineTo(...P(0, -62)); g.moveTo(...P(-42, -20)); g.lineTo(...P(0, -62)); g.lineTo(...P(42, -20)); g.stroke();
     }
-    g.font = FONT.replace('{}', name.length > 10 ? 74 : 92); g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(name, 236, y0 + 130);
-    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillText(name, 234, y0 + 128);
+    // the name, fitted between the sun and the arrow, and HOTLAP under it
+    const x0 = 244, room = W - 244 - 230;
+    let fs = 96;
+    g.font = FONT.replace('{}', fs);
+    const wide = g.measureText(name).width;
+    if (wide > room) { fs = Math.floor((fs * room) / wide); g.font = FONT.replace('{}', fs); }
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(name, x0 + 2, y0 + 106);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillText(name, x0, y0 + 104);
+    g.font = FONT.replace('{}', 44); g.letterSpacing = '10px';
+    g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = col; g.fillText('HOTLAP', x0 + 4, y0 + 184);
+    g.letterSpacing = '0px'; g.shadowBlur = 0;
   };
-  panel(0, '#ff5fd6', 'VELODROME', (q) => { q.moveTo(920, 200); q.lineTo(920, 64); q.moveTo(872, 112); q.lineTo(920, 64); q.lineTo(968, 112); });
-  panel(256, '#53e6ff', 'PIRITA HOTLAP', (q) => { q.moveTo(880, 456); q.lineTo(968, 336); q.moveTo(904, 334); q.lineTo(968, 336); q.lineTo(962, 400); });
+  g.clearRect(0, 0, NEON_W, 512);
+  pill(0, 1024, '#ff5fd6', 'VELODROME', -0.32);
+  pill(256, NEON_W, '#53e6ff', 'PIRITA-KOSE-KLOOSTRIMETSA', Math.PI / 4);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
@@ -927,128 +944,109 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     yield* tun2.dig();
   }
 
-  // ---------------- the way from the start: the two lanes' paving, dots and chevrons, the gantry, the headwall's sign
+  // ---------------- the way from the start: the two lanes as see-through halos (Martin 1 Dec: "remove majority of
+  // the arrows and all the dots. instead of it make the roads halo"), a chevron now and then, the two signs floating
+  // over the lanes, the headwall's sign
   function* startWay(p, glow, solids, tun2) {
     const gy = (x, z) => world.heightAt(x, z);
     const PINK = 0xffa3e0, BLUE = 0x8fd4ff;
-    // paving: the drive all the way (it crosses the verge and the hedges' line), the link up to the road's edge
-    const pave = flatPaint(gy, 0.03);
     const side = (q, w) => [q.x - q.tz * w, q.z + q.tx * w];    // (w > 0: right of the way along)
-    const paveLane = (L, upTo) => {
-      for (let i = 0; i + 2 < L.pts.length; i += 2) {
-        const a = L.pts[i], b = L.pts[i + 2];
-        if (!upTo(b)) break;
-        pave.quad(side(a, L.hw), side(b, L.hw), side(b, -L.hw), side(a, -L.hw), 0xc8c2c9);
+    const lit = { pos: [], col: [], idx: [] }, c3 = new THREE.Color();
+    // a halo along a way [{ x, z, tx, tz, s, y? }]: bright edges glowing inwards, the middle faint, the ground seen
+    // through it all; fade(s) 0..1 fades it in and out along
+    const ACROSS = [[-1.12, 0], [-1, 0.8], [-0.93, 0.42], [-0.72, 0.16], [0, 0.1], [0.72, 0.16], [0.93, 0.42], [1, 0.8], [1.12, 0]];
+    const halo = (pts, hw, hex, fade) => {
+      c3.setHex(hex);
+      let prev = -1;
+      for (let i = 0; i < pts.length; i += 2) {
+        const q = pts[i], f = fade(q.s), o = lit.pos.length / 4;
+        for (const [k, al] of ACROSS) {
+          const [x, z] = side(q, k * hw);
+          lit.pos.push(x, q.y != null ? q.y + 0.03 : gy(x, z) + 0.06, z, 0);
+          lit.col.push(c3.r, c3.g, c3.b, al * f);
+        }
+        if (prev >= 0) for (let j = 0; j < ACROSS.length - 1; j++) lit.idx.push(prev + j, o + j, o + j + 1, prev + j, o + j + 1, prev + j + 1);
+        prev = o;
       }
     };
-    paveLane(DRIVE, () => true);
-    paveLane(LINK, (q) => { const [d, hw] = roadDist(q.x, q.z); return d > hw + 0.3; });
-    { const m = pave.mesh(); m.castShadow = false; group.add(m); owned.push(m.geometry, m.material); }
-    yield;
-    // dots and chevrons: flat, lit (as on the ground, pastel), one mesh
-    const lit = { pos: [], col: [], idx: [] }, c3 = new THREE.Color();
-    const tri4 = (a, b, c, d, hex) => {
-      c3.setHex(hex);
-      const o = lit.pos.length / 3;
-      for (const q of [a, b, c, d]) { lit.pos.push(...q); lit.col.push(c3.r, c3.g, c3.b); }
-      lit.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
-    };
-    const dot = (x, y, z, r, hex) => {                    // an octagon
-      c3.setHex(hex);
-      const o = lit.pos.length / 3;
-      lit.pos.push(x, y, z); lit.col.push(c3.r, c3.g, c3.b);
-      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; lit.pos.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); lit.col.push(c3.r, c3.g, c3.b); }
-      for (let k = 0; k < 8; k++) lit.idx.push(o, o + 1 + k, o + 1 + ((k + 1) % 8));
-    };
     const chevron = (x, y, z, dx, dz, hex) => {
+      c3.setHex(hex);
       for (const e of [-1, 1]) {
         const tip = [x + dx * 0.6, z + dz * 0.6], back = [x - dx * 0.55 - dz * e * 1.0, z - dz * 0.55 + dx * e * 1.0];
         const ax = back[0] - tip[0], az = back[1] - tip[1], al = Math.hypot(ax, az), px = (-az / al) * 0.16, pz = (ax / al) * 0.16;
-        tri4([tip[0] + px, y, tip[1] + pz], [back[0] + px, y, back[1] + pz], [back[0] - px, y, back[1] - pz], [tip[0] - px, y, tip[1] - pz], hex);
+        const o = lit.pos.length / 4;
+        for (const [qx, qz] of [[tip[0] + px, tip[1] + pz], [back[0] + px, back[1] + pz], [back[0] - px, back[1] - pz], [tip[0] - px, tip[1] - pz]]) {
+          lit.pos.push(qx, y, qz, 0); lit.col.push(c3.r, c3.g, c3.b, 0.9);
+        }
+        lit.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
       }
     };
-    // along a way given as [{ x, z, tx, tz, s, y? }]: dots at its edges every 2.5 m (hw), a chevron every 5 m
-    const mark = (pts, hw, hex, s0 = 0) => {
-      let nd = s0 + 2.5, nc = s0 + 5;
-      for (const q of pts) {
-        const y = q.y ?? gy(q.x, q.z) + 0.05;
-        if (hw && q.s >= nd) { for (const e of [-1, 1]) { const [x, z] = side(q, e * (hw - 0.3)); dot(x, (q.y ?? gy(x, z) + 0.05), z, 0.2, hex); } nd += 2.5; }
-        if (q.s >= nc) { chevron(q.x, y + 0.005, q.z, q.tx, q.tz, hex); nc += 5; }
-      }
+    // a few chevrons: one every 15 m from s0 on
+    const marks = (pts, hex, s0) => {
+      let nc = s0;
+      for (const q of pts) if (q.s >= nc) { chevron(q.x, (q.y != null ? q.y + 0.03 : gy(q.x, q.z) + 0.06) + 0.01, q.z, q.tx, q.tz, hex); nc += 15; }
     };
-    mark(DRIVE.pts.filter((q) => q.s > 1.5), DRIVE.hw, PINK);
-    // down the tunnel and up into the field (its middle line runs field first)
+    const ramp = (s, a, b) => Math.min(1, Math.max(0, (s - a) / (b - a)));
+    // the drive, then on down the tunnel and up into the field (its middle line runs field first)
+    const drive = [...DRIVE.pts];
     {
-      const T = tun2.line, pts = [];
+      const T = tun2.line;
       let s = DRIVE.pts[DRIVE.pts.length - 1].s;
-      for (let i = T.length - 1; i >= 0; i--) {
+      for (let i = T.length - 2; i >= 0; i--) {
         const a = T[Math.min(T.length - 1, i + 1)], b = T[Math.max(0, i - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (i < T.length - 1) s += Math.hypot(T[i][0] - T[i + 1][0], T[i][1] - T[i + 1][1]);
-        pts.push({ x: T[i][0], z: T[i][1], y: T[i][2] + 0.06, tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, s });
+        s += Math.hypot(T[i][0] - T[i + 1][0], T[i][1] - T[i + 1][1]);
+        drive.push({ x: T[i][0], z: T[i][1], y: T[i][2], tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, s, tun: true });
       }
-      mark(pts, 0, PINK);
     }
-    // the link, then on along the road's left lane for 60 m (dots at the lane's edges)
-    const linkEnd = LINK.pts[LINK.pts.length - 1].s, road = [...LINK.pts.filter((q) => q.s > 1.5)];
+    const dEnd = drive[drive.length - 1].s;
+    halo(drive.filter((q) => !q.tun), DRIVE.hw, PINK, (s) => ramp(s, 0, 4));
+    halo(drive.filter((q) => q.tun), 3.0, PINK, (s) => 1 - ramp(s, dEnd - 8, dEnd));
+    marks(drive, PINK, 24);
+    // the link, then on along the road's left lane for 50 m
+    const road = [...LINK.pts];
     {
-      let s = linkEnd;
-      for (let i = LINK.endI + 1; s < linkEnd + 60; i++) {
+      let s = road[road.length - 1].s;
+      for (let i = LINK.endI + 1; s < LINK.pts[LINK.pts.length - 1].s + 50; i++) {
         const a = LP[i - 1], b = LP[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
         s += Math.hypot(LP[i][0] - LP[i - 1][0], LP[i][1] - LP[i - 1][1]);
         road.push({ x: LP[i][0] + tz * 1.9, z: LP[i][1] - tx * 1.9, tx, tz, s });
       }
     }
-    mark(road, LINK.hw, BLUE);
+    const rEnd = road[road.length - 1].s;
+    halo(road, LINK.hw, BLUE, (s) => ramp(s, 0, 4) * (1 - ramp(s, rEnd - 20, rEnd)));
+    marks(road.filter((q) => q.s < rEnd - 15), BLUE, 24);
     yield;
     {
       const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(lit.pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(lit.col, 3));
+      g.setAttribute('position', new THREE.Float32BufferAttribute(lit.pos.filter((v, i) => i % 4 !== 3), 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(lit.col, 4));
       g.setIndex(lit.idx); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
-      m.matrixAutoUpdate = false; m.name = 'velodrome guide lines';
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
+      m.matrixAutoUpdate = false; m.name = 'velodrome halo lanes';
       group.add(m); owned.push(g, m.material);
     }
-    // the gantry over both lanes 9 m on from the start: two slim posts, a beam 5.2 m up with a neon bar along it, a
-    // panel hanging over each lane; the headwall's sign over the tunnel's mouth
+    // the two signs floating side by side over the lanes where they still run together, 14 m on from the start; the
+    // headwall's sign over the tunnel's mouth
     const tex = neonTexture(); owned.push(tex);
-    const signMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }); owned.push(signMat);
-    const plane = (w, h, v0, v1, x, y, z, nx, nz) => {
+    const signMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }); owned.push(signMat);
+    const plane = (w, h, u1, v0, v1, x, y, z, nx, nz) => {
       const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) > 0.5 ? v1 : v0);
+      for (let i = 0; i < uv.count; i++) { uv.setY(i, uv.getY(i) > 0.5 ? v1 : v0); uv.setX(i, uv.getX(i) > 0.5 ? u1 : 0); }
       g.rotateY(Math.atan2(nx, nz)); g.translate(x, y, z);
-      const m = new THREE.Mesh(g, signMat); m.matrixAutoUpdate = false; group.add(m); owned.push(g);
+      const m = new THREE.Mesh(g, signMat); m.matrixAutoUpdate = false; m.renderOrder = 2; group.add(m); owned.push(g);
     };
     {
-      const { fx, fz } = START, rx = -fz, rz = fx, AL = 9;              // (across: to the right)
-      const at = (L) => { let best = L.pts[0], bd = Infinity; for (const q of L.pts) { const d = Math.abs((q.x - PAD[0]) * fx + (q.z - PAD[1]) * fz - AL); if (d < bd) { bd = d; best = q; } } return (best.x - PAD[0]) * rx + (best.z - PAD[1]) * rz; };
-      const P = (a) => [PAD[0] + fx * AL + rx * a, PAD[1] + fz * AL + rz * a];
-      const cD = at(DRIVE), cL = at(LINK);
-      let a1 = cL + LINK.hw + 0.8;
-      for (;;) { const [d, hw] = roadDist(...P(a1)); if (d > hw + 1.5 || a1 < cL + 1) break; a1 -= 0.25; }   // (the right post off the lap's road)
-      // (each panel over its lane, kept 3.7 m apart where the lanes are still close, and clear of the posts)
-      const mid = (cD + cL) / 2, pL = Math.min(Math.max(cL, mid + 1.85), a1 - 2.0), pD = Math.min(cD, mid - 1.85, pL - 3.7);
-      const a0 = Math.min(cD - DRIVE.hw - 0.8, pD - 2.0);
-      const yaw = Math.atan2(-rz, rx), H = 5.2;
-      const y0 = Math.min(gy(...P(a0)), gy(...P(a1)));
-      for (const a of [a0, a1]) {
-        const [x, z] = P(a), y = gy(x, z);
-        p.box(0.22, H + 0.5 + (y0 - y) + 0.3, 0.22, 0xb8a8d8, x, (y + y0 + H + 0.5) / 2, z);
-        solids.push({ x, z, yaw: 0, hx: 0.16, hz: 0.16, tall: H + 1 });
-      }
-      const [mx, mz] = P((a0 + a1) / 2);
-      p.box(a1 - a0 + 0.3, 0.24, 0.3, 0xc4b6e2, mx, y0 + H + 0.62, mz, yaw);
-      glow.box((a1 - a0) / 2, 0.06, 0.08, 0xff7fdc, ...[P(a0 + (a1 - a0) / 4)].map(([x, z]) => [x, y0 + H + 0.47, z]).flat(), yaw);
-      glow.box((a1 - a0) / 2, 0.06, 0.08, 0x6fe8ff, ...[P(a0 + (3 * (a1 - a0)) / 4)].map(([x, z]) => [x, y0 + H + 0.47, z]).flat(), yaw);
-      for (const [c, v0, v1] of [[pD, 0.5, 1], [pL, 0, 0.5]]) {
-        const [x, z] = P(c);
-        for (const e of [-1.4, 1.4]) { const [hx, hz] = P(c + e); p.box(0.04, 0.4, 0.04, 0x8f86a8, hx, y0 + H + 0.3, hz); }
-        plane(3.5, 0.875, v0, v1, x - fx * 0.02, y0 + H - 0.35, z - fz * 0.02, -fx, -fz);   // (facing the start)
+      const { fx, fz } = START, rx = -fz, rz = fx, AL = 14, H = 1.05, WV = H * 4, WP = H * 6, GAP = 0.4;
+      const at = (a) => [PAD[0] + fx * AL + rx * a, PAD[1] + fz * AL + rz * a];
+      const y = gy(...at(0)) + 4.6;
+      for (const [a, w, u1, v0, v1] of [[-(GAP / 2 + WV / 2), WV, 1024 / NEON_W, 0.5, 1], [GAP / 2 + WP / 2, WP, 1, 0, 0.5]]) {
+        const [x, z] = at(a);
+        plane(w, H, u1, v0, v1, x, y, z, -fx, -fz);                 // (facing the start)
       }
     }
     {
       const { q, y0, y1, w } = tun2.mouth, h = Math.min(1.2, (y1 - y0) * 0.8), ww = Math.min(w * 0.85, h * 4);
-      plane(ww, h, 0.5, 1, q.x + q.tx * 0.2, (y0 + y1) / 2, q.z + q.tz * 0.2, q.tx, q.tz);
+      plane(ww, ww / 4, 1024 / NEON_W, 0.5, 1, q.x + q.tx * 0.2, (y0 + y1) / 2, q.z + q.tz * 0.2, q.tx, q.tz);
     }
     return { tex };
   }

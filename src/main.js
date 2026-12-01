@@ -1383,6 +1383,7 @@ async function boot() {
       if (k === 'lap') { mp.lapMark('s'); timedOn('velo'); if (car.rocket) refillTank(car.spec.id); }
     },
     bestFor: (id) => mp.bestFor(id, 'velo'),
+    refFor: (id, cp) => mp.refFor(id, cp, 'velo'),
   });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
 import { glowTex } from '../../race/decor.js';
-import { IN, OUT, se, toXZ, CS, SN, FIN_U, FIN_V0, FIN_V1, STRAIGHT_U, NEAR_M } from '../../race/velorules.js';
+import { IN, OUT, se, toXZ, CS, SN, FIN_U, FIN_V0, FIN_V1, STRAIGHT_U } from '../../race/velorules.js';
 
 const NT = 720;
 const CYAN = new THREE.Color(0x2ff3ff), PINK = new THREE.Color(0xff4fd8);
@@ -26,35 +26,36 @@ function edgeAt(E, t, off) {
   return [u + (dv / l) * off, v - (du / l) * off];
 }
 
-// height(x, z): the ground with the banking (world.heightAt once the velodrome's bump is in)
-export function haloLines(height) {
+// trackY(x, z): the painted track's own surface there (the drawn track's height, not the ground's: on the top's lip the
+// ground rounds over above the paint). Martin 1 Dec 2026, after the first go: "place the green neon inner track border
+// halo on top of the white line that is just next to the blue border line. also the outer halo should track the actual
+// painted road edge. the line can be on the road": both lines lie on the track, each with its outer side on the edge
+// where its penalty begins (the inside one over the white line at the turf's edge, the outside one along the top),
+// opaque neon (added light washed out to white on the pale concrete and the blue band, and read only over the turf)
+export function haloLines(trackY) {
   const pos = [], col = [], idx = [];
-  const W = 0.1;
-  // a band along edge E between offsets o (its middle) +- W, coloured by c(t) (black: none, the light is added)
-  const band = (E, o, c) => {
+  const W = 0.11;
+  // a band along edge E from offset o0 to o1 (m, + outwards), coloured c(t) with its alpha
+  const band = (E, o0, o1, c) => {
     const base = pos.length / 3;
     for (let i = 0; i <= NT; i++) {
-      const t = (i / NT) * Math.PI * 2, k = c(t);
-      for (const s of [-W, W]) {
-        const [u, v] = edgeAt(E, t, o + s), [x, z] = toXZ(u, v);
-        pos.push(x, height(x, z) + 0.1, z); col.push(k.r, k.g, k.b);
+      const t = (i / NT) * Math.PI * 2, [k, a] = c(t);
+      for (const o of [o0, o1]) {
+        const [u, v] = edgeAt(E, t, o), [x, z] = toXZ(u, v);
+        pos.push(x, trackY(x, z) + 0.03, z); col.push(k.r, k.g, k.b, a);
       }
-      if (i) { const a = base + (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      if (i) { const q = base + (i - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
     }
   };
-  const tmp = new THREE.Color();
-  const dim = (c, f) => tmp.copy(c).multiplyScalar(f);
-  // (the outer lines on the straights only, fading out over the last 4 m)
+  // (the outer line on the straights only, fading out over the last 4 m)
   const onStraight = (t, E) => { const u = Math.abs(se(t, E) * Math.cos(t)); return Math.max(0, Math.min(1, (STRAIGHT_U - u) / 4)); };
-  band(IN, 0.2, () => dim(CYAN, 1));                          // (just on the track: the kerb stones stand on the edge itself)
-  band(IN, -NEAR_M, () => dim(CYAN, 0.45));
-  band(OUT, 0, (t) => dim(PINK, onStraight(t, OUT)));
-  band(OUT, NEAR_M, (t) => dim(PINK, 0.45 * onStraight(t, OUT)));
+  band(IN, 0, 2 * W, () => [CYAN, 1]);
+  band(OUT, -2 * W, 0, (t) => [PINK, onStraight(t, OUT)]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx); g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, toneMapped: false, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   m.matrixAutoUpdate = false; m.renderOrder = 3; m.name = 'velodrome halo lines';
   return m;
 }

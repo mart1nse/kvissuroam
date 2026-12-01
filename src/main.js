@@ -1381,7 +1381,10 @@ async function boot() {
     onLap: (lap, info) => {
       timedOn('velo'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
       if (info.send || info.record) mp.submitLap(lap, info.trace);
-      if (info.record) audio.chime?.('record');
+      // (the NEW LAP RECORD / NEW PERSONAL BEST banners of a Pirita-Kose lap: Martin 1 Dec 2026, "when lap finished show
+      // all the diffs and times etc as in the end of the toomemäe timed lap"; no race is on while a velodrome lap runs; they chime themselves)
+      if (raceMode) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
+      else if (info.record) audio.chime?.('record');
     },
     onEvent: (k) => {
       if (k === 'lap') { mp.lapMark('s'); timedOn('velo'); if (car.rocket) refillTank(car.spec.id); }

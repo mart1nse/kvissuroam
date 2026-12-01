@@ -25,11 +25,13 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
   panel.id = 'velo';
   panel.className = 'hidden idle';
   panel.innerHTML = `<div class="lt"><span class="lbl">VELODROME</span><b>0:00.00</b></div>
-    <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><div class="msg"></div>`;
+    <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol><div class="msg"></div>`;
   hud?.appendChild(panel);
-  const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg');
-  // the split at half the lap (velorules.js SPLIT_U): its time and, side by side, +/- against this browser's best lap in
-  // the car (ME) and the car's record (BEST), as a Pirita-Kose checkpoint (src/race/race.js), under the panel
+  const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg'), elMine = panel.querySelector('.mine');
+  // the checkpoint at half the lap (velorules.js SPLIT_U), and the finish: the time and, side by side, +/- against this
+  // browser's best lap in the car (ME) and the car's record (BEST), as a Pirita-Kose lap's (src/race/race.js), under the
+  // panel (Martin 1 Dec 2026: "on velodrom rename half lap to checkpoint. also when lap finished show all the diffs and
+  // times etc as in the end of the toomemäe timed lap")
   const split = document.createElement('div');
   split.id = 'velosplit';
   split.className = 'hidden';
@@ -40,20 +42,23 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
     const d = t - ref / 1000;
     return `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>${lbl}</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</i>`;
   };
-  // the laps to set it against, picked as the split comes: own, this browser's best in the car (its split when it has
-  // one); rec, the car's record: its split from the fastest lap anyone drove in the car with one (the server's refs).
-  // When your best is no slower, the record is yours: one figure, ME · BEST.
+  // the laps to set it against, picked at the checkpoint (or the finish) and kept for the lap: own, this browser's best
+  // in the car (its checkpoint time when it has one); rec, the car's record: its checkpoint time from the fastest lap
+  // anyone drove in the car with one (the server's refs), its finish the record itself. When your best is no slower,
+  // the record is yours: one figure, ME · BEST.
   function refLaps(carId) {
     const b = best(carId).mine;
-    const own = b && b.cp === SPLIT_KEY && b.splits?.length === 1 ? b : null;
+    const own = b ? { ms: b.ms, cp: b.cp === SPLIT_KEY && b.splits?.length === 1 ? b.splits[0] : null } : null;
     const tp = bestFor?.(carId), r = refFor?.(carId, SPLIT_KEY);
-    if (b && (!tp || b.ms <= tp.ms) && (!r || b.ms <= r.ms)) return { own, rec: own };
-    return { own, rec: r && r.splits?.length === 1 ? r : null };
+    if (own && (!tp || b.ms <= tp.ms) && (!r || b.ms <= r.ms)) return { own, rec: own };
+    const rcp = r && r.splits?.length === 1 ? r.splits[0] : null;
+    return { own, rec: tp || r ? { ms: Math.min(tp?.ms ?? Infinity, r?.ms ?? Infinity), cp: rcp } : null };
   }
-  function showSplit(t, carId) {
-    const ref = refLaps(carId), own = ref.own?.splits[0], recT = ref.rec?.splits[0];
-    const ds = ref.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
-    split.innerHTML = `<span>HALF LAP</span><b>${fmtTime(t)}</b>${ds}`;
+  // k: 'cp' at the checkpoint, 'ms' at the finish
+  function showSplit(label, t, ref, k) {
+    const own = ref?.own?.[k] ?? null, recT = ref?.rec?.[k] ?? null;
+    const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
+    split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
     const r = panel.getBoundingClientRect();
     split.style.left = `${Math.round(r.left + r.width / 2)}px`;
     split.style.top = `${Math.round(r.bottom + 6)}px`;
@@ -87,9 +92,10 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
   function renderBest(id, short) {
     const net = bestFor?.(id), { mine } = best(id);
     const b = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms, name: 'YOU' } : null;
-    const k = `${id}|${b?.ms}|${b?.name}`;
+    const k = `${id}|${b?.ms}|${b?.name}|${mine?.ms}`;
     if (k === bestKey) return;
     bestKey = k;
+    elMine.innerHTML = mine ? `<li><em>YOUR BEST</em> <b>${fmtTime(mine.ms / 1000)}</b></li>` : '';
     elCar.textContent = short || '';
     elBest.innerHTML = b ? `${fmtTime(b.ms / 1000)}<small>${String(b.name || '').replace(/[<>&]/g, '')}</small>` : '–';
   }
@@ -141,7 +147,8 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
               if (g >= 0) {
                 const t = st.prevT + (time - st.prevT) * g - st.t0 + st.j.pen;
                 st.half = Math.round(t * 1000);
-                showSplit(t, carId);
+                st.ref ||= refLaps(carId);
+                showSplit('CHECKPOINT', t, st.ref, 'cp');
               }
             }
             const ev = judgeStep(st.j, x, z, Math.max(0, time - st.prevT));
@@ -161,14 +168,18 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
                 const trace = rec?.finish(tc, time, car);
                 lastTrace = trace;
                 const net = bestFor?.(carId), { mine, today } = best(carId);
-                const record = !net || lap.ms < net.ms;
+                // (the record: the board's, or your own lap when it is quicker and not on the board yet)
+                const top = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms } : null;
+                const record = !top || lap.ms < top.ms;
                 const own = !mine || lap.ms < mine.ms, day = !today || lap.ms < today.ms;
+                showSplit('FINISH', total, st.ref || refLaps(carId), 'ms');
                 laps.push(lap);
                 if (laps.length > 300) laps.splice(0, laps.length - 300);
                 try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
                 st.last = lap; bestKey = '';
                 say(`${record ? 'VELODROME RECORD' : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}`, 4);
-                onLap?.(lap, { trace, record, send: own || day });
+                // (prev: the record it beat; mine: your best it beat when it is not the record: the banners, racemode.js)
+                onLap?.(lap, { trace, record, send: own || day, prev: top && { ms: top.ms, name: top.name }, mine: !record && own && mine ? { ms: mine.ms } : null });
               }
             }
             // (no lap from the air: a Rocket's kickflip; and none while another lap or a race is on)
@@ -176,7 +187,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
             else if (canStart()) {
               if (!st.running) onEvent?.('start');
               onEvent?.('lap');
-              st.running = true; st.t0 = tc; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.half = null;
+              st.running = true; st.t0 = tc; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.half = null; st.ref = null;
               rec?.begin(tc);
             }
           }

@@ -99,6 +99,8 @@ const ROUTES = {
   tlnravala: [[-5570,3698], [-5494,3642], [-5414,3572], [-5305,3483], [-5265,3450], [-5223,3381], [-5176,3344], [-5118,3298], [-5040,3290], [-5000,3289], [-4910,3304], [-4861,3317], [-4845,3325], [-4812,3347], [-4766,3379], [-4722,3409]],
   // Tartu maantee into town from past Kreutzwaldi to the Stockmann corner (needs q=tln=1&city=tallinn; 1 Dec, src/world/tln/kanga.js)
   tlnkanga: [[-3964,3888], [-4150,3735], [-4350,3594], [-4466,3525], [-4554,3488], [-4611,3463], [-4685,3429], [-4692,3424], [-4741,3340], [-4796,3274]],
+  // Liivalaia from Tartu mnt past Stockmann, Luminor and the wooden houses to the Olümpia and on (needs q=tln=1&city=tallinn; 1 Dec, src/world/tln/liivalaia.js)
+  tlnliivalaia: [[-4600,3300], [-4692,3441], [-4712,3474], [-4746,3509], [-4782,3560], [-4810,3597], [-4841,3636], [-4874,3670], [-4906,3712], [-4975,3752], [-5037,3790], [-5124,3830], [-5231,3864], [-5394,3917]],
   tlnkosepits: [[-759.1,274.0],[-543.7,318.7],[-367.7,356.8],[-318.8,367.5],[-290.5,378.5],[-241.7,389.6],[-191.5,393.9],[-25.2,428.9]],
   // Laagri kart centre on the supermarket's roof (needs q=tln=1&city=tallinn; 1 Dec): in over the car park from 700 m, under the
   // tower, up the ramp and round the deck (src/world/tln/laagrikart.js)

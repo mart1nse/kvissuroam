@@ -5,6 +5,12 @@
 // (Martin 29 Nov: "have this popup stay up when hovering w mouse over it and also clickable"). A touch has no
 // pointing, so the first tap shows the card with a DRIVE HERE button and a second tap (on the card or the marker)
 // goes; a tap anywhere else only shuts the card.
+// Light to drag (Martin 1 Dec 2026: "If i open the map, then it is fairly laggy when moving it around (at least in
+// mobile)"): the land, the water and the streets are painted in square tiles, a few a frame, those coming into view
+// next ahead of need, and a drag or a pinch only moves and stretches the tiles already painted; a zoom paints a new
+// set a moment after it ends, the old one shown under it meanwhile. Only the names and markers are drawn each time.
+// The game's own 3D picture is not drawn behind the map meanwhile (main.js). node tools/map-pan-test.mjs drags it
+// about on a slowed phone (line=1: far, so new tiles keep coming).
 
 const PATH = new Set(['Rada', 'Kergliiklustee']);
 
@@ -26,6 +32,10 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     return [x0, x1, z0, z1];
   };
   const boxes = roads.map(boxOf);
+  // each pond's and sea piece's box: those out of the painted view or under a pixel across are left out (Tallinn has
+  // 3000 ponds, 36 000 points, that took most of a repaint)
+  const wbox = new Map();
+  for (const w of world.vectors.water) for (const p of w.polys) wbox.set(p, boxOf({ pts: p.outer }));
   // the roads of the map squares that bring their own (src/world/data.js sv files) are not in vectors.json: a
   // lighter copy of them for this map (bent less finely), fetched the first time the map opens and let go when it shuts
   const svFile = world.meta.sector.svmap;
@@ -33,13 +43,22 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
   const farRoads = () => {
     if (!svFile || far || farLoading) return;
     farLoading = true;
-    fetch(DATA + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farBoxes = far.map(boxOf); farLoading = false; redraw(); }).catch(() => { farLoading = false; });
+    fetch(DATA + svFile).then((r) => r.json()).then((d) => { far = d.roads || []; farBoxes = far.map(boxOf); farLoading = false; if (lv) { drop(old); old = lv; lv = level(lv.k); } redraw(); }).catch(() => { farLoading = false; });
   };
   const eachRoad = (f) => { roads.forEach((r, i) => f(r, boxes[i])); if (far) far.forEach((r, i) => f(r, farBoxes[i])); };
 
   // view: world point (cx, cz) at the centre of the canvas, k pixels per metre
   let cx = 0, cz = 0, k = 0.1, kMin = 0.05, W = 1, H = 1, dpr = 1;
   let open = false, car = null, dirty = false;
+  // the painted tiles: T CSS pixels square, tile (i, j) of a level (k: its pixels a metre) covers x from i * T / k to
+  // (i + 1) * T / k, z the same; lv: the level shown, old: the one before (a zoom), shown under it until lv covers the
+  // screen; cap: tiles kept (those farthest from the view go), pool: their canvases for reuse. busyTill: a drag or a
+  // zoom going on; settle: the frame after it ends.
+  const T = 192;
+  let lv = null, old = null, cap = 40, busyTill = 0, settle = 0;
+  const pool = [];
+  const tally = { tiles: 0, ms: 0, blit: 0, frames: 0, all: 0 };      // (tiles painted and the time it took: tools/map-pan-test.mjs)
+  const level = (lk) => ({ k: lk, tiles: new Map() });
 
   // ---- the spots' card: its picture is fetched the first time it is shown (about 15 KB each)
   let card = null, hot = null, picked = null;      // hot: the spot under the mouse; picked: shown by a tap (touch)
@@ -116,7 +135,11 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     W = root.clientWidth; H = root.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     kMin = Math.min(W / (bounds.x1 - bounds.x0), H / (bounds.z1 - bounds.z0)) * 0.9;
+    // (the screen's tiles and a half-tile ring round it, with room to spare: about 40 on a phone held sideways)
+    cap = (Math.ceil(W / T) + 2) * (Math.ceil(H / T) + 2) + 12;
+    drop(lv); drop(old); lv = old = null;
   }
+  function drop(L) { if (L) { for (const c of L.tiles.values()) pool.push(c); L.tiles.clear(); } }
   function clamp() {
     k = Math.max(kMin, Math.min(4, k));
     cx = Math.max(bounds.x0, Math.min(bounds.x1, cx));
@@ -125,9 +148,68 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
   const toWorld = (px, py) => [cx + (px - W / 2) / k, cz + (py - H / 2) / k];
   const redraw = () => { if (!dirty) { dirty = true; requestAnimationFrame(draw); } };
 
-  function draw() {
-    dirty = false;
-    if (!open) return;
+  // one tile of level L painted
+  function paintTile(L, i, j) {
+    const c = pool.pop() || document.createElement('canvas'), tp = Math.round(T * dpr);
+    if (c.width !== tp || c.height !== tp) { c.width = tp; c.height = tp; }
+    const t0 = performance.now();
+    paint(c.getContext('2d'), tp / T, T, T, (i + 0.5) * T / L.k, (j + 0.5) * T / L.k, L.k);
+    L.tiles.set(`${i},${j}`, c);
+    tally.tiles++; tally.ms += performance.now() - t0;
+  }
+  // the tiles of level L over the screen, and those of the ring round it (ahead: half a tile more each way)
+  function span(L, ahead) {
+    const f = L.k / k, m = ahead ? T / 2 : 0;
+    return [Math.floor(((cx * k - W / 2) * f - m) / T), Math.floor(((cx * k + W / 2) * f + m) / T),
+      Math.floor(((cz * k - H / 2) * f - m) / T), Math.floor(((cz * k + H / 2) * f + m) / T)];
+  }
+  const covered = (L) => {
+    const [i0, i1, j0, j1] = span(L, false);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (!L.tiles.has(`${i},${j}`)) return false;
+    return true;
+  };
+  // paint what is missing, nearest the middle first: the screen's own (at least one a frame), then the ring round it,
+  // until the frame's few milliseconds are up; true when something is left for the next frame
+  function fill(t0) {
+    const want = [];
+    for (const ahead of [false, true]) {
+      const [i0, i1, j0, j1] = span(lv, ahead), mi = (i0 + i1) / 2, mj = (j0 + j1) / 2, one = [];
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (!lv.tiles.has(`${i},${j}`)) one.push([i, j, (i - mi) ** 2 + (j - mj) ** 2]);
+      one.sort((a, b) => a[2] - b[2]);
+      for (const t of one) if (!want.some((w) => w[0] === t[0] && w[1] === t[1])) want.push([...t, ahead]);
+    }
+    // (the map just opened, nothing to show under them: the screen's own all at once, as one picture)
+    const all = !old && !lv.tiles.size;
+    let n = 0;
+    for (const [i, j, , ahead] of want) {
+      if (n && performance.now() - t0 > (ahead ? 4 : 8) && (ahead || !all)) return true;
+      paintTile(lv, i, j); n++;
+    }
+    // (too many kept: those farthest from the view go back to the pool)
+    if (lv.tiles.size > cap) {
+      const fx = (cx * lv.k) / T, fz = (cz * lv.k) / T;
+      const far = [...lv.tiles.keys()].map((key) => { const [i, j] = key.split(',').map(Number); return [key, (i + 0.5 - fx) ** 2 + (j + 0.5 - fz) ** 2]; })
+        .sort((a, b) => b[1] - a[1]).slice(0, lv.tiles.size - cap);
+      for (const [key] of far) { pool.push(lv.tiles.get(key)); lv.tiles.delete(key); }
+    }
+    return false;
+  }
+  // a level's tiles on the screen, stretched to the present zoom (just moved, to whole pixels, when it is the same)
+  function blit(L) {
+    const f = k / L.k;
+    const ox = f === 1 ? Math.round((cx * k - W / 2) * dpr) / dpr : cx * k - W / 2, oz = f === 1 ? Math.round((cz * k - H / 2) * dpr) / dpr : cz * k - H / 2;
+    ctx.imageSmoothingEnabled = f !== 1;
+    for (const [key, c] of L.tiles) {
+      const [i, j] = key.split(',').map(Number);
+      const x = i * T * f - ox, y = j * T * f - oz, w = T * f;
+      if (x > W || y > H || x + w < 0 || y + w < 0) continue;
+      if (f === 1) ctx.drawImage(c, x, y, T, T);
+      else { const x0 = Math.floor(x), y0 = Math.floor(y); ctx.drawImage(c, x0, y0, Math.ceil(x + w) - x0, Math.ceil(y + w) - y0); }   // (no hairline between them)
+    }
+  }
+
+  function paint(ctx, dpr, W, H, cx, cz, k) {
+    const toWorld = (px, py) => [cx + (px - W / 2) / k, cz + (py - H / 2) / k];
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#160735';
     ctx.fillRect(0, 0, W, H);
@@ -148,16 +230,17 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     // from the map (its `halo`: rings that fade, so it does not end at the rectangle's straight sides); lakes and
     // streams see-through as before
     const ring = (r) => r.forEach(([x, z], i) => (i ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
+    const seen = (p) => { const b = wbox.get(p); return !(b[0] > vx1 || b[1] < vx0 || b[2] > vz1 || b[3] < vz0) && Math.max(b[1] - b[0], b[3] - b[2]) * k > 0.7; };
     // (lakes and streams in one shape: a lake cut into pieces, Ülemiste, showed its seams as a grid)
     ctx.beginPath();
-    for (const w of world.vectors.water) if (!w.river) for (const p of w.polys) { ring(p.outer); ctx.closePath(); }
+    for (const w of world.vectors.water) if (!w.river) for (const p of w.polys) if (seen(p)) { ring(p.outer); ctx.closePath(); }
     ctx.fillStyle = 'rgba(47,160,255,.85)';
     ctx.fill();
     for (const w of world.vectors.water) {
       if (!w.river) continue;
       const sea = () => {
         ctx.beginPath();
-        for (const p of w.polys) { ring(p.outer); ctx.closePath(); for (const h of p.holes || []) { ring(h); ctx.closePath(); } }
+        for (const p of w.polys) if (seen(p)) { ring(p.outer); ctx.closePath(); for (const h of p.holes || []) { ring(h); ctx.closePath(); } }
       };
       ctx.fillStyle = '#2d8ae6';
       if (!w.halo) { sea(); ctx.fill('evenodd'); continue; }
@@ -178,23 +261,38 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     for (const pass of [0, 1]) {            // paths under streets
       if (pass === 0 && k < 0.35) continue;
       ctx.beginPath();
+      const lw = pass ? Math.max(6, 1.4 / k) : Math.max(2, 1 / k);
+      // (a street's pieces that reach into the tile, the half of its width round them: the rest of a long one left out)
+      const e = lw / 2 + 2 / k, x0 = vx0 - e, x1 = vx1 + e, z0 = vz0 - e, z1 = vz1 + e;
       eachRoad((r, b) => {
         if (PATH.has(r.type) !== (pass === 0)) return;
-        if (b[0] > vx1 || b[1] < vx0 || b[2] > vz1 || b[3] < vz0) return;
+        if (b[0] > x1 || b[1] < x0 || b[2] > z1 || b[3] < z0) return;
         if (pass === 1 && k < 0.12 && r.type === 'Tänav' && r.w < 6) return;   // thin out when zoomed far out
-        r.pts.forEach(([x, z], j) => (j ? ctx.lineTo(x, z) : ctx.moveTo(x, z)));
+        const P = r.pts, inside = b[0] >= x0 && b[1] <= x1 && b[2] >= z0 && b[3] <= z1;
+        let on = false;
+        for (let j = 1; j < P.length; j++) {
+          const [ax, az] = P[j - 1], [bx, bz] = P[j];
+          if (!inside && ((ax > x1 && bx > x1) || (ax < x0 && bx < x0) || (az > z1 && bz > z1) || (az < z0 && bz < z0))) { on = false; continue; }
+          if (!on) ctx.moveTo(ax, az);
+          ctx.lineTo(bx, bz); on = true;
+        }
       });
       ctx.strokeStyle = pass ? 'rgba(255,225,245,.9)' : 'rgba(255,95,162,.5)';
-      ctx.lineWidth = pass ? Math.max(6, 1.4 / k) : Math.max(2, 1 / k);
+      ctx.lineWidth = lw;
       ctx.stroke();
     }
     drawUnder?.(ctx, k);
     ctx.restore();
 
-    // street names when zoomed in
+  }
+
+  // street names when zoomed in (each frame: a name painted into a tile would be cut at its edge; their widths kept)
+  const widths = new Map();
+  function names() {
+    const [vx0, vz0] = toWorld(0, 0), [vx1, vz1] = toWorld(W, H);
     if (k > 0.55) {
       ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ffd45e'; ctx.strokeStyle = '#160735'; ctx.lineWidth = 3;
+      ctx.fillStyle = '#ffd45e'; ctx.strokeStyle = '#160735'; ctx.lineWidth = 3; ctx.lineJoin = 'round';   // (no spikes on the letters)
       const used = new Set(), taken = [];
       eachRoad((r, b) => {
         const name = r.label ?? r.name;                  // the street's own name (tools/bake/street_labels.py)
@@ -203,13 +301,40 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
         const m = r.pts[r.pts.length >> 1];
         const px = (m[0] - cx) * k + W / 2, py = (m[1] - cz) * k + H / 2;
         if (px < 30 || px > W - 30 || py < 50 || py > H - 12) return;
-        const hw = ctx.measureText(name).width / 2 + 6;
+        let hw = widths.get(name);
+        if (hw === undefined) { hw = ctx.measureText(name).width / 2 + 6; widths.set(name, hw); }
         if (taken.some((t) => Math.abs(t[0] - px) < t[2] + hw && Math.abs(t[1] - py) < 16)) return;
         taken.push([px, py, hw]);
         used.add(name);
         ctx.strokeText(name, px, py); ctx.fillText(name, px, py);
       });
     }
+  }
+
+  function draw() {
+    dirty = false;
+    if (!open) return;
+    const t0 = performance.now(), busy = t0 < busyTill;
+    // (a zoom ended, or went far past the tiles' own: a new level, the present one kept under it until it covers)
+    if (!lv) lv = level(k);
+    else if (lv.k !== k && (!busy || k / lv.k < 0.5 || k / lv.k > 2.5)) {
+      if (!old || covered(lv)) { drop(old); old = lv; } else drop(lv);
+      lv = level(k);
+    }
+    const more = fill(t0);
+    if (old && covered(lv)) { drop(old); old = null; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#160735';
+    ctx.fillRect(0, 0, W, H);
+    const b0 = performance.now();
+    if (old) blit(old);
+    blit(lv);
+    tally.blit += performance.now() - b0; tally.frames++;
+    ctx.imageSmoothingEnabled = true;
+    if (k > 0.55) names();
+    tally.all += performance.now() - t0;
+    if (more) redraw();
+    else if (lv.k !== k) { clearTimeout(settle); settle = setTimeout(redraw, Math.max(20, busyTill - performance.now() + 20)); }
 
     // home and car markers
     const mark = (x, z, fn) => { ctx.save(); ctx.translate((x - cx) * k + W / 2, (z - cz) * k + H / 2); fn(); ctx.restore(); };
@@ -229,6 +354,29 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     });
   }
 
+  // a spot's ring and star with its glow, painted once (a glow drawn each time is slow on a phone)
+  const STAR = 32, stars = [];
+  function starOf(big) {
+    const sd = Math.ceil(dpr);
+    if (stars[+big]?.sd === sd) return stars[+big];
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = STAR * 2 * sd; c.sd = sd;
+    x.scale(sd, sd); x.translate(STAR, STAR);
+    const r = big ? 13 : 10;
+    x.shadowColor = '#ff2bd6'; x.shadowBlur = (big ? 14 : 8) * sd;
+    x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2);
+    x.fillStyle = big ? '#ff2bd6' : '#160735'; x.fill();
+    x.shadowBlur = 0;
+    x.lineWidth = 2.5; x.strokeStyle = '#ffd45e'; x.stroke();
+    x.beginPath();                                    // a five-pointed star
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, q = (i % 2 ? 0.42 : 1) * r * 0.62;
+      if (i) x.lineTo(Math.cos(a) * q, Math.sin(a) * q); else x.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+    }
+    x.closePath(); x.fillStyle = big ? '#fff' : '#ffd45e'; x.fill();
+    return (stars[+big] = c);
+  }
+
   // a ring with a star per spot, its name beside it where there is room (the one pointed at or tapped always)
   function drawSpots(mark) {
     if (!spots.length) return;
@@ -240,20 +388,8 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
       const px = (s.x - cx) * k + W / 2, py = (s.z - cz) * k + H / 2;
       if (px < -40 || px > W + 40 || py < -40 || py > H + 40) continue;
       const big = s === on;
-      mark(s.x, s.z, () => {
-        const r = big ? 13 : 10;
-        ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = big ? 14 : 8;
-        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fillStyle = big ? '#ff2bd6' : '#160735'; ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd45e'; ctx.stroke();
-        ctx.beginPath();                                    // a five-pointed star
-        for (let i = 0; i < 10; i++) {
-          const a = -Math.PI / 2 + (i * Math.PI) / 5, q = (i % 2 ? 0.42 : 1) * r * 0.62;
-          if (i) ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); else ctx.moveTo(Math.cos(a) * q, Math.sin(a) * q);
-        }
-        ctx.closePath(); ctx.fillStyle = big ? '#fff' : '#ffd45e'; ctx.fill();
-      });
+      const im = starOf(big);
+      ctx.drawImage(im, px - STAR, py - STAR, STAR * 2, STAR * 2);
       const w = ctx.measureText(s.name).width + 4, lx = px + 15 + w / 2;
       if (!big && taken.some((t) => (t[0] !== px || t[1] !== py) && Math.abs(t[0] - lx) < (t[2] + w) / 2 && Math.abs(t[1] - py) < 18)) continue;
       taken.push([lx, py, w]);
@@ -266,7 +402,9 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
   // ---- pointer handling: one finger pans, two fingers zoom, a short still press picks
   const pts = new Map();
   let moved = 0, downAt = 0, pinch = 0, multi = false, tapCard = null;
+  const moving = () => { busyTill = performance.now() + 150; };
   const zoomAt = (px, py, f) => {
+    moving();
     const [wx, wz] = toWorld(px, py);
     k = Math.max(kMin, Math.min(4, k * f));
     cx = wx - (px - W / 2) / k; cz = wz - (py - H / 2) / k;
@@ -291,7 +429,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
     const q = local(e);
     if (pts.size === 1) {
       moved += Math.hypot(q[0] - p[0], q[1] - p[1]);
-      if (moved > 6) { cx -= (q[0] - p[0]) / k; cz -= (q[1] - p[1]) / k; clamp(); redraw(); if (hot) { hot = null; showCard(picked, true); } }
+      if (moved > 6) { moving(); cx -= (q[0] - p[0]) / k; cz -= (q[1] - p[1]) / k; clamp(); redraw(); if (hot) { hot = null; showCard(picked, true); } }
       pts.set(e.pointerId, q);
     } else {
       pts.set(e.pointerId, q);
@@ -346,7 +484,7 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
   }
 
   return {
-    nearestRoad,
+    nearestRoad, tally,
     get isOpen() { return open; },
     redraw() { if (open) redraw(); },
     // others: points that should be in view too (other players), the view widens to fit them
@@ -365,6 +503,6 @@ export function createBigMap(world, { onPick, onClose, drawUnder, drawOver, spot
       clamp(); pts.clear(); redraw();
     },
     focus(x, z) { cx = x; cz = z; k = Math.max(k, 0.6); clamp(); redraw(); },
-    hide() { open = false; pts.clear(); hot = null; onCard = false; clearTimeout(lose); showCard(null); root.classList.add('hidden'); far = farBoxes = null; },
+    hide() { open = false; pts.clear(); hot = null; onCard = false; clearTimeout(lose); showCard(null); root.classList.add('hidden'); far = farBoxes = null; drop(lv); drop(old); lv = old = null; for (const c of pool) c.width = c.height = 0; pool.length = 0; clearTimeout(settle); },
   };
 }

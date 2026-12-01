@@ -95,6 +95,8 @@ const ROUTES = {
   // themselves, past the Draamateater, along Georg Otsa between the opera and Solaris and down Estonia pst
   // (src/world/tln/estoniapst.js)
   tlnestonia: [[-5839,3947], [-5810,3861], [-5741,3746], [-5699,3689], [-5678,3549], [-5668,3472], [-5665,3422], [-5660,3346], [-5641,3308], [-5621,3281], [-5566,3220], [-5556,3223], [-5510,3248], [-5466,3271], [-5420,3300], [-5378,3278], [-5341,3251], [-5273,3190], [-5202,3139]],
+  // Rävala puiestee from its west end past the Estonia theatre's square, the Radisson and SEB to Tartu mnt (needs q=tln=1&city=tallinn; 1 Dec, src/world/tln/ravala.js)
+  tlnravala: [[-5570,3698], [-5494,3642], [-5414,3572], [-5305,3483], [-5265,3450], [-5223,3381], [-5176,3344], [-5118,3298], [-5040,3290], [-5000,3289], [-4910,3304], [-4861,3317], [-4845,3325], [-4812,3347], [-4766,3379], [-4722,3409]],
   tlnkosepits: [[-759.1,274.0],[-543.7,318.7],[-367.7,356.8],[-318.8,367.5],[-290.5,378.5],[-241.7,389.6],[-191.5,393.9],[-25.2,428.9]],
   // Laagri kart centre on the supermarket's roof (needs q=tln=1&city=tallinn; 1 Dec): in over the car park from 700 m, under the
   // tower, up the ramp and round the deck (src/world/tln/laagrikart.js)

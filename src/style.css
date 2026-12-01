@@ -1974,6 +1974,13 @@ body.touch #kudonote { top: auto; bottom: calc(max(14px, env(safe-area-inset-bot
 body.touch :is(#jumpbox, #towerbox) { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15vw, 170px) + 14px); top: calc(max(8px, env(safe-area-inset-top)) + 92px);
   min-width: 0; max-width: 30vw; max-height: none; padding: 5px 9px 6px; border-radius: 12px; font-size: 10px; }
 body.touch:has(#toast.jump.show) #jumpbox { visibility: hidden; }
+/* (the ERM jump board in the top middle, where a lap's timer is (Martin 1 Dec 2026, "center the erm jump lap board"); the
+   board is down on timed runs, so the two never meet. The jump's own message goes under it on a computer, --jbh being
+   the board's height (ermboard.js); on a phone the board is under the top buttons and hidden while that shows) */
+#jumpbox, body.touch #jumpbox { left: 50%; right: auto; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); }
+body.touch #jumpbox { top: calc(var(--tbh) + 6px); }   /* (a phone's top middle is its buttons: under them) */
+#jumpbox .hd { text-align: center; }
+body:not(.touch):has(#jumpbox:not(.hidden)) #toast.jump { top: calc(max(8px, env(safe-area-inset-top)) + var(--jbh, 0px) + 14px); }
 body.touch :is(#jumpbox, #towerbox) .c { display: none; }
 body.touch :is(#jumpbox, #towerbox) .n { max-width: 8em; }
 /* The TV tower terrace's best laps (src/world/tln/towerboard.js, Martin 1 Dec 2026): as the ERM jump board, and its

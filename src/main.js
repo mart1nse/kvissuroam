@@ -1108,15 +1108,15 @@ async function boot() {
   lennujaam = hand(createLennujaam)(scene, world, { shadows: !isTouch });
   erm = hand(createErm)(scene, world, { shadows: !isTouch });
   // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
-  // (and each jump to the server's board with its replay, src/world/ermroof.js: not in a car with thrusters, which flies;
-  // the message then says the jump's place on the board)
+  // (and each jump to the server's board with its replay, src/world/ermroof.js; the Rocket too since Martin 1 Dec 2026,
+  // "enable tesla here", but not a jump it used THRUST or FLIP in the air for; the message then says the jump's place)
   ermJump = TARTU ? createErmJump({
     roofAt: (x, z) => erm.roofAt(x, z),
     show: (j) => hud.toast(jumpText(j), 4000, { jump: true }),
     pose: (c, out) => mp.pose(c, out),
     send: (j, tr, spec) => {
       const id = spec?.id;
-      if (!id || spec.thrusters || !mp.online) return;
+      if (!id || !mp.online) return;
       mp.sendJump(j, tr, id).then((r) => { if (r?.kept && r.place) hud.toast(`ERM JUMP ${j.m.toFixed(1)} M · ${ordinalOf(r.place)} ON THE BOARD`, 3500, { jump: true }); });
     },
   }) : null;

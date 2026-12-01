@@ -25,6 +25,8 @@ export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
     let rows = list.slice(0, ROWS).map(row).join('');
     if (mine >= ROWS) rows += row(list[mine], mine);
     el.innerHTML = `<div class="hd">ERM JUMP <small>LONGEST</small></div>${top ? (rows ? `<ol>${rows}</ol>` : '<p>No jumps yet: off any edge!</p>') : '<p>…</p>'}`;
+    // (its height, so the jump's message goes under the board in the top middle: style.css; read only when it is written)
+    if (!touch && shown) document.body.style.setProperty('--jbh', `${el.offsetHeight}px`);
   }
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-j]');
@@ -37,9 +39,9 @@ export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
       shown = on;
       if (on) {
         if (!asked) { asked = true; mp.loadJumps?.(); }
-        render();
       }
       el.classList.toggle('hidden', !on);
+      if (on) render();
     },
     render() { if (shown) render(); },
   };

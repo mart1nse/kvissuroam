@@ -39,6 +39,11 @@ const r = flight(100, 16, { rise: 9 });
 check(['rise', 'air'].includes(run(r)), 'flying up 4 m over the roof', run(r));
 const o = flight(100, 16, { s0: S0 - 60 });
 check(run(o) === 'roof', 'taking off 60 m before the roof', run(o));
+// a Rocket (Martin 1 Dec 2026, "enable tesla here"): taken off its motors alone, refused with BOOST (flag 128) in the air
+const flags = (fx, from, to) => fx.xs.map((_, i) => (i >= from && i <= to ? 128 : 0));
+check(jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, -1, -1)) === '', 'a Rocket, no BOOST', jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, -1, -1)));
+check(jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, 0, f.j.i0 - 2)) === '', 'a Rocket, BOOST on the run-up only', jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, 0, f.j.i0 - 2)));
+check(jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, f.j.i0 + 2, f.j.i0 + 3)) === 'thrust', 'a Rocket, BOOST a moment in the air', jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, f.j.i0 + 2, f.j.i0 + 3)));
 const fast = flight(200, 16);
 check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
 

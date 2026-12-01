@@ -1027,7 +1027,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         for (const sv of [-1, 1]) arc(g0, sv * hw, 1, e > 0 ? (sv > 0 ? Math.PI : Math.PI / 2) : (sv > 0 ? -Math.PI / 2 : 0), e > 0 ? (sv > 0 ? 1.5 * Math.PI : Math.PI) : (sv > 0 ? 0 : Math.PI / 2), 6);
       }
       // the asphalt loop at the north-east end: a running loop 1.6 m wide round a long oval of grass
-      const LC = [50, -7.5], LH = 9, LR = 4.4, LW2 = 0.8, stad = (k, o) => {
+      // (wholly inside the field, nearly 4 m clear of the track's inside edge: it used to reach up on to the track at its
+      // outer end, where its pieces were left out and its torn ends lay in the flat band's grass, Martin 1 Dec "some
+      // fishiness here")
+      const LC = [48, -6.5], LH = 8, LR = 3.6, LW2 = 0.8, stad = (k, o) => {
         // a point k (0..1) round a stadium of straight half length LH (along v) and end radius LR + o
         const per = 4 * LH + 2 * Math.PI * (LR + o), s = k * per, r = LR + o;
         if (s < 2 * LH) return [LC[0] + r, LC[1] - LH + s];

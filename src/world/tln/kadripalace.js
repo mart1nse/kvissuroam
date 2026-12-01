@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
-import { addHouseColours } from '../streetkit.js';
+import { addHouseColours, leafyPlants } from '../streetkit.js';
 import { O, A, B, L, YAW, lin, atlas, Kit, balustrade } from './kadrimesh.js';
 
 const KEY = '-4_5', X0 = -3360, Z0 = 2400;
@@ -464,6 +464,7 @@ export function createKadripalace(scene, world, { shadows = true, touch = false 
 
   function* build() {
     const s = paintScale();
+    LEAFY = leafyPlants(group, shadows);
     const at = atlas(TILES, 48, s);
     yield* at.paint();
     const tex = new THREE.CanvasTexture(at.canvas);
@@ -706,6 +707,9 @@ export function createKadripalace(scene, world, { shadows = true, touch = false 
     mk(r, rmat);
     yield;
     fine = mk(f, mat);
+    yield;
+    LEAFY.finish();
+    LEAFY = null;
   }
 
   let built = false;
@@ -789,14 +793,24 @@ const STEM = new THREE.CylinderGeometry(0.06, 0.08, 1.8, 5).translate(0, 0.9, 0)
 const LAMPPOST = new THREE.CylinderGeometry(0.07, 0.11, 3.6, 6).translate(0, 1.8, 0);
 const LAMP = new THREE.CylinderGeometry(0.16, 0.1, 0.45, 6).translate(0, 0.22, 0);
 
+// the plants in tubs and the clipped trees are leafy bushes of the realistic trees (Martin, 1 Dec 2026: plants are never
+// green balls or cones); LEAFY is the build's collection (streetkit.js leafyPlants), plain shapes only with ?trees=old
+let LEAFY = null;
+const leafAt = (a, b) => L(a, b);
 function planter(k, f, a, y, b, what) {
   k.box(a - 0.33, a + 0.33, y - 0.1, y + 0.6, b - 0.33, b + 0.33, COL.box);
-  if (what === 'cone') f.geo(CONE, a, y + 0.6, b, COL.cone);
-  else { f.geo(STEM, a, y + 0.6, b, COL.trunk, 0, 1, 0.35, 1); f.geo(BALLTREE, a, y + 1.45, b, COL.cone); }
+  const [x, z] = leafAt(a, b), c = (a * 7 + b * 3) % 6;
+  if (what === 'cone') {
+    if (LEAFY?.ok) LEAFY.thuja(x, y + 0.6, z, 1.6, 0.42, c); else f.geo(CONE, a, y + 0.6, b, COL.cone);
+  } else {
+    f.geo(STEM, a, y + 0.6, b, COL.trunk, 0, 1, 0.35, 1);
+    if (LEAFY?.ok) LEAFY.bush(x, y + 1.05, z, 1.0, 0.9, c, [0.62, 0.8, 0.6]); else f.geo(BALLTREE, a, y + 1.45, b, COL.cone);
+  }
 }
 function lollipop(f, a, y, b) {
   f.geo(STEM, a, y, b, COL.trunk);
-  f.geo(CROWN, a, y + 2.35, b, COL.leaf, 0, 1, 0.9, 1);
+  const [x, z] = leafAt(a, b);
+  if (LEAFY?.ok) LEAFY.bush(x, y + 1.75, z, 1.7, 1.45, (a + b) % 6, [0.7, 0.86, 0.66]); else f.geo(CROWN, a, y + 2.35, b, COL.leaf, 0, 1, 0.9, 1);
 }
 function lantern(f, a, y, b) {
   f.geo(LAMPPOST, a, y, b, COL.iron);

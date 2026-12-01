@@ -28,6 +28,8 @@ import { surfaceArea, SURFACE } from '../data.js';
 import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { plainColours, inRing, boxOf, painterFor, glass, wallQuads } from './culture.js';
+import * as plant from '../plantings.js';
+import { GRASS } from '../streetkit.js';
 
 const SEC = '-4_8', SX0 = -3360, SZ0 = 4320;
 const F = frame([0, 0], [1, 0]);                           // s = x (east), v = z (south)
@@ -167,6 +169,20 @@ function slab(ring, y0, y1) {
 }
 const shrink = (ring, t) => { const cx = ring.reduce((s, q) => s + q[0], 0) / ring.length, cz = ring.reduce((s, q) => s + q[1], 0) / ring.length; return ring.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz) || 1; return [x - (x - cx) / l * t, z - (z - cz) / l * t]; }); };
 
+// ---------------------------------------------------------------- the shrubs and hedges
+// leafy lumps like the map's own hedges, laid with the map squares (src/world/plantings.js): the islands' shrubs and
+// clipped hedges, the beds' low shrubs, the hedge by the forecourt and the long one between the east walk and the road
+if (TALLINN) {
+  for (const [x, z, hl, hw, kind] of ISLES) {
+    if (kind === 'hedge') plant.hedge([[x - hl, z], [x + hl, z]], 0.8, hw * 2 - 0.45);
+    else if (kind === 'top') for (const d of [-2.6, -1.3, 0, 1.3, 2.6]) plant.shrub(x + d, z + (d % 2.6 ? 0.15 : -0.1), 1.6, 0.75);
+    else if (kind === 'walk') for (const d of [-hl * 0.75, -hl * 0.4, hl * 0.4, hl * 0.75]) plant.shrub(x + d, z + (Math.abs(d) > hl * 0.5 ? 0.2 : -0.25), 1.6, 0.75);
+  }
+  for (const ring of BEDS) plant.bed(shrink(ring, 1.0), 0.85);
+  plant.hedge([[-3055.3, 4595.8], [-3055.3, 4604.6]], 0.9, 2.3);
+  plant.hedge([[-3055.1, 4521.4], [-3055.1, 4592.6]], 1.15, 2.6);
+}
+
 // ---------------------------------------------------------------- the place
 export function createUlemisteKeskus(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
@@ -264,19 +280,15 @@ export function createUlemisteKeskus(scene, world, { shadows = true } = {}) {
 
     // ---- the boxes
     const A = areaKit(world, group, { shadows, fenceColour: 0x8f959b });
-    const p = A.p, KERB = 0xc6c4be, SOIL = 0x5a5044, LAWN = 0x5f8a4a, SHRUB = 0x3f6a3c, HEDGE = 0x35603a;
-    const BUSH = new THREE.SphereGeometry(0.62, 8, 5).scale(1, 0.62, 1);                    // a low round shrub
+    const p = A.p, KERB = 0xc6c4be, SOIL = 0x5a5044, LAWN = GRASS.hex;
     p.box(0.8, APO.h, APO.z1 - APO.z0, 0xf0f0ed, ax + 0.42, TOP + APO.h / 2, (APO.z0 + APO.z1) / 2, 0);
-    // the islands: kerb stones round a bed of lawn, soil and shrubs, or a clipped hedge
+    // the islands: kerb stones round a bed of lawn or soil (the shrubs and hedges on them are the map's leafy lumps)
     let n = 0;
     for (const [x, z, hl, hw, kind] of ISLES) {
       const y = h(x, z);
       A.island([[x - hl, z], [x + hl, z]], hw, 'grey');
       if (kind === 'lawn' || kind === 'walk') p.box(hl * 2 + hw, 0.06, hw * 2 - 0.45, LAWN, x, y + 0.17, z, 0);
       else p.box(hl * 2 + hw * 0.6, 0.05, hw * 2 - 0.4, SOIL, x, y + 0.17, z, 0);
-      if (kind === 'top') for (const d of [-2.6, -1.3, 0, 1.3, 2.6]) p.add(BUSH, d % 2.6 ? 0x4d7440 : SHRUB, x + d, y + 0.42, z + (d % 2.6 ? 0.15 : -0.1), d);
-      else if (kind === 'hedge') p.box(hl * 2 + 0.3, 0.6, hw * 2 - 0.45, HEDGE, x, y + 0.47, z, 0);
-      else if (kind === 'walk') for (const d of [-hl * 0.75, -hl * 0.4, hl * 0.4, hl * 0.75]) p.add(BUSH, d > 0 ? SHRUB : 0x4a7040, x + d, y + 0.42, z + (Math.abs(d) > hl * 0.5 ? 0.2 : -0.25), d);
       if ((++n & 7) === 7 && jobs.late()) yield;
     }
     yield;
@@ -285,9 +297,7 @@ export function createUlemisteKeskus(scene, world, { shadows = true } = {}) {
       p.add(kerb, KERB, cx, y, cz);
       const inner = shrink(ring, 0.45), bed = slab(inner, 0.14, 0.2);
       p.add(bed.g, SOIL, bed.cx, y, bed.cz);
-      const low = slab(shrink(ring, 1.3), 0.2, 0.65);
-      p.add(low.g, HEDGE, low.cx, y, low.cz);
-      kerb.dispose(); bed.g.dispose(); low.g.dispose();
+      kerb.dispose(); bed.g.dispose();
     }
     yield;
     // the black and yellow strips across the lanes, between the rows
@@ -322,7 +332,7 @@ export function createUlemisteKeskus(scene, world, { shadows = true } = {}) {
       p.add(new THREE.CylinderGeometry(3.2, 3.2, 0.5, 3), 0x8a8f95, x, y + 0.25, z, 0.5);
     }
     yield;
-    // the forecourt: the terrace's wall and rail by the walk, the hedge beds, the flag poles
+    // the forecourt: the terrace's wall and rail by the walk, the hedge beds' soil, the flag poles
     {
       const ty = h(-3050, 4606) + 0.05;
       for (const [a, b] of [[[-3053.9, 4595], [-3053.9, 4606.5]], [[-3053.9, 4606.5], [-3053.9, 4618]], [[-3053.9, 4618], [-3052.6, 4624.5]], [[-3053.9, 4595], [-3045.2, 4595]]]) {
@@ -331,16 +341,15 @@ export function createUlemisteKeskus(scene, world, { shadows = true } = {}) {
         const steps = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.9));
         for (let i = 0; i <= steps; i++) p.box(0.05, 0.9, 0.05, 0x9aa0a6, a[0] + (b[0] - a[0]) * i / steps, ty + 0.55, a[1] + (b[1] - a[1]) * i / steps, 0);
       }
-      p.box(2.3, 0.8, 9.5, HEDGE, -3055.3, h(-3055.3, 4600.2) + 0.4, 4600.2, 0);
-      // the long hedge between the east row's walk and the road
-      for (let z = 4521; z < 4593; z += 9) { const zb = Math.min(4593, z + 9); p.box(2.6, 1.1, zb - z, z % 2 ? HEDGE : 0x3a6640, -3055.1, h(-3055.1, (z + zb) / 2) + 0.5, (z + zb) / 2, 0); }
+      // the hedge beds under the forecourt's hedge and the long one by the road: dark soil (their hedges are leafy lumps)
+      p.box(2.3, 0.05, 9.5, SOIL, -3055.3, h(-3055.3, 4600.2) + 0.03, 4600.2, 0);
+      for (let z = 4521; z < 4593; z += 9) { const zb = Math.min(4593, z + 9); p.box(2.6, 0.06, zb - z, SOIL, -3055.1, h(-3055.1, (z + zb) / 2) + 0.03, (z + zb) / 2, 0); }
     }
     POLES.forEach(([x, z], i) => {
       const y = h(x, z);
       p.add(new THREE.CylinderGeometry(0.045, 0.07, 9, 8), 0xd4d7da, x, y + 4.5, z);
       p.box(0.03, 2.6, 0.95, FLAGS[i], x, y + 7.6, z + 0.5, 0);
     });
-    BUSH.dispose();
     yield;
     yield* A.K.finishSteps();
     done = true;

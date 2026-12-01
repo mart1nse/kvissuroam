@@ -423,7 +423,7 @@ export async function loadWorldData(onProgress = () => {}) {
     out.set(s.bushes);
     let i = s.bushes.length;
     for (let k = 0; k < add.length; k += 3) {
-      if (clearings.some((c) => c.bushes && c.test(add[k], add[k + 1]))) continue;   // (a garden laid out by hand)
+      if (clearings.some((c) => c.bushes && (typeof c.bushes === 'function' ? c.bushes(add[k], add[k + 1]) : c.test(add[k], add[k + 1])))) continue;   // (a garden laid out by hand)
       out[i++] = Math.max(0, Math.floor((add[k] - s.x0) / res)); out[i++] = Math.max(0, Math.floor((add[k + 1] - s.z0) / res)); out[i++] = Math.min(255, Math.round(add[k + 2] * 10));
     }
     s.bushes = i === out.length ? out : out.slice(0, i);
@@ -822,7 +822,7 @@ export async function loadWorldData(onProgress = () => {}) {
     vecSectors: () => vecSectors,
 
     // Keep trees out of a rectangle in sectors loaded from now on (call before the sectors load).
-    addClearing(r) { clearings.push(r); },          // { x0, z0, x1, z1 }, or { test(x, z) } for any shape ({ test, bushes: true }: the hand-placed bushes too)
+    addClearing(r) { clearings.push(r); },          // { x0, z0, x1, z1 }, or { test(x, z) } for any shape ({ test, bushes: true }: the hand-placed bushes too; bushes: f(x, z) for its own test)
     // Move map trees: f(x, z) returns the new [x, z] or null (call before the sectors load).
     addTreeMove(f) { treeMoves.push(f); },
     // Plant trees: [[x, z, height, crown, type]] (call before the sectors load).

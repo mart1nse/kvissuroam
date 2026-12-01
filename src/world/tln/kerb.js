@@ -12,6 +12,7 @@
 //     -> { kerbAt(x, z), pieces, update(car) }
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { markGround, LOOK } from '../groundlook.js';
 
 const EDGE = 0.06, TOP = 0.2, BACK = 0.12;      // the stone's rounded face, its top, the fall behind a bare one
 const WALK = 1.8, FALL = 2.5, PAVED = 1.6;      // the raised ground behind the stone, its way down, the footway on it
@@ -71,6 +72,20 @@ export function createKerb(world, group, runs, { H = 0.12, name = 'kerb' } = {})
       }
     }
   });
+  // the footways as paving for what reads the ground's look (src/world/groundlook.js: the tyre marks, the lap's worn line,
+  // Martin 1 Dec 2026: "make sure to check that they go on sidewalks"): the map's grid calls most of them grass
+  {
+    const tris = [];
+    for (const r of runs) {
+      if (!(r.walk > 0) || r.grass) continue;
+      const w = TOP + Math.min(PAVED, r.walk - 0.1), pt = (j, d) => [r[j][0] + r.nrm[j][0] * d, r[j][1] + r.nrm[j][1] * d];
+      for (let j = 0; j < r.length - 1; j++) {
+        const A = pt(j, 0), B = pt(j + 1, 0), C = pt(j, w), D = pt(j + 1, w);
+        tris.push(A[0], 0, A[1], B[0], 0, B[1], C[0], 0, C[1], C[0], 0, C[1], B[0], 0, B[1], D[0], 0, D[1]);
+      }
+    }
+    if (tris.length) markGround(new Float32Array(tris), LOOK.PAVED, H + 0.02);
+  }
   // the kerb's height at d metres behind its face (it comes down over 2 m at a run's ends)
   const profile = (d, r) => (d <= 0 || d >= r.far ? 0 : d < EDGE ? smooth(d / EDGE) : d <= TOP + r.walk ? 1 : smooth((r.far - d) / r.fall));
   // (the ground's height is asked a hundred thousand times as a map square is built, and every one within the kerb's

@@ -71,6 +71,12 @@ export function areaKit(world, group, { shadows = true, fenceColour = 0x6b6d72 }
       else p.add(new THREE.IcosahedronGeometry(w / 2, 1).scale(1, hh / w, 1), 0x5fa565, x, h(x, z) + hh / 2, z);
     }
   }
+  // a thuja (a dark leafy column), or a cone with the simple trees; base: its tint ([r, g, b]); lift: its foot over the ground
+  function thuja(x, z, height, r = 0.6, c = 0, base = undefined, lift = 0) {
+    const y = h(x, z) + lift;
+    if (K.leafy.ok) K.leafy.thuja(x, y, z, height, r, c, base);
+    else p.add(new THREE.ConeGeometry(r, height, 7), 0x2e5a37, x, y + height / 2, z);
+  }
   // a picket or board fence along a polyline (rgb [r, g, b]), with posts
   function picket(pts, height = 1.2, rgb = [96, 84, 72], opts = {}) {
     for (let i = 0; i < pts.length - 1; i++) {
@@ -165,7 +171,7 @@ export function areaKit(world, group, { shadows = true, fenceColour = 0x6b6d72 }
   function finish() { lay.finish(); K.finish(); }
   // the same in steps, for a build in the work queue
   function* finishSteps() { lay.finish(); yield; yield* K.finishSteps(); }
-  return { K, p, h, pave, box, bar, walk, hedge, bushes, picket, mesh, gate, guardrail, bollard, island, trampoline, greenhouse, gazebo, swing, shed, lamp, finish, finishSteps };
+  return { K, p, h, pave, box, bar, walk, hedge, bushes, thuja, picket, mesh, gate, guardrail, bollard, island, trampoline, greenhouse, gazebo, swing, shed, lamp, finish, finishSteps };
 }
 
 // Painted walls built from cells: a cell is one picture (a bay of a facade: its stretch of plinth, render and

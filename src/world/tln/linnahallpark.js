@@ -24,6 +24,7 @@ import { TALLINN } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { areaKit, frame } from '../handbuilt.js';
 import { inRing, boxOf, flatPaint } from './culture.js';
+import * as plant from '../plantings.js';
 
 const P0 = [-5245, 2000];                                  // on the promenade's axis
 const F = frame(P0, [0.996118, -0.088025]);                // u east (5.05 degrees toward north), v south
@@ -49,6 +50,8 @@ if (TALLINN) for (const r of LOTS) surfaceArea(r, SURFACE.PAVED);
 const WS = [-26.5, -5.8, 15.2, 36.2, 57.0], WBAND = 3.9, WU0 = -112.6, WU1 = -36.2;
 // the east lot's hedge strips: [u0, u1, v0, v1]
 const HEDGES = [[37.6, 113, -24.9, -21.0], [37.2, 113.2, -4.4, -0.5], [37.2, 113.2, 17.6, 20.6], [36.2, 108.2, 37.8, 40.8]];
+// their hedges: leafy lumps like the map's own, laid with the map squares (src/world/plantings.js)
+if (TALLINN) for (const [u0, u1, v0, v1] of HEDGES) plant.hedge([L(u0 + 0.7, (v0 + v1) / 2), L(u1 - 0.7, (v0 + v1) / 2)], 0.85, v1 - v0 - 1.5);
 // the trees, where each trunk's shadow starts on the air photo: u along each strip
 const WTREES = [[-106.4, -98.2, -89.4, -80.6, -72.5, -63.9, -54.8, -46, -37.4], [-106.6, -89.7, -81, -71.1, -64.4, -53.5, -42.9, -36.4], [-106.8, -98.5, -90, -81.7, -61.9, -52.3, -43.5],
   [-107.6, -99, -90.5, -80.8, -72.5, -64.7, -55.1, -44.9, -36.8], [-108.6, -98.3, -90.2, -82.5, -73.8, -64, -52.6, -44, -36.8]];
@@ -180,7 +183,7 @@ export function createLinnahallPark(scene, world, { shadows = true } = {}) {
 
     // ---- the boxes
     const A = areaKit(world, group, { shadows, fenceColour: 0x8f959b });
-    const p = A.p, KERB = 0xc6c4be, SOIL = 0x5c5346, TURF = 0x66704a, HEDGE = 0x3b6238, WHITE = 0xecece8;
+    const p = A.p, KERB = 0xc6c4be, SOIL = 0x5c5346, TURF = 0x66704a, WHITE = 0xecece8;
     // a strip u0..u1, v0..v1 in pieces that follow the ground: kerb stones round a bed, something on it
     const strip = (u0, u1, v0, v1, bed, top) => {
       const n = Math.ceil((u1 - u0) / 6.5), vm = (v0 + v1) / 2, lv = v1 - v0;
@@ -192,7 +195,7 @@ export function createLinnahallPark(scene, world, { shadows = true } = {}) {
       }
     };
     for (const s of WS) { strip(WU0, s > 50 ? -38 : WU1, s, s + WBAND, TURF, 0); yield; }
-    for (const [u0, u1, v0, v1] of HEDGES) { strip(u0, u1, v0, v1, SOIL, HEDGE); yield; }
+    for (const [u0, u1, v0, v1] of HEDGES) { strip(u0, u1, v0, v1, SOIL, 0); yield; }
     // the south lot: the lawn islands at the rows' ends, the kerb behind the south row
     for (const [u0, v0, u1, v1, hw] of ISLES) {
       A.island([L(u0, v0), L(u1, v1)], hw, 'grey');

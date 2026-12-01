@@ -18,8 +18,9 @@
 //     blue edge over it.
 //   - The roundabout's island (the cobbled ring, the round bed of shrubs, the red and white posts), the three flags
 //     by the yard, the TALLINNA LENNUJAAM letters on the grass by Tartu mnt.
-//   - Two Concordes on the stands south of the pier, the nose drooped: G-BOAF in British Airways' colours
-//     (the Union Flag on the fin) and F-BVFB in Air France's (the tricolour on the fin), the BA one nose in, the Air France one turned round, nose out to the taxi line (Martin, 30 Nov).
+//   - Two Concordes on the stands south of the pier, the long nose drooped, both in the colours of Estonian Air, the
+//     national airline that flew from here until 2015 (white, ESTONIAN AIR in blue, a white swallow on a blue fin;
+//     Martin, 1 Dec): the western one nose in, the eastern one turned round, nose out to the taxi line (30 Nov).
 //   - The apron's markings round the pier: the yellow lead-in lines with their stop bars and stand numbers, the red
 //     stand edges, the taxi lanes' centre lines, the white service road edges.
 // No street name is painted on any road. Built in steps through the work queue when the car comes within 700 m;
@@ -30,6 +31,8 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { setHouseColours } from '../streetkit.js';
 import { paintScale } from '../paintscale.js';
+import { TALLINN } from '../../city.js';
+import * as plant from '../plantings.js';
 import { DECK, OUT, BX0, BX1, BZ0, BZ1, FACE, FZ0, FZ1, FTOP, WALK, LANE0, ISLE, COVER, LANE1, COV_Z0, COV_Z1, GAPS, RAMPS, RB, SIGN, FLAGS, PLANES, STANDS_N, STANDS_S, SEC, SX0, SZ0, DEBUG,
   deg, inPoly, AREA, along, onRamp, rampY, edgeKind, airportDeck, NEED } from './airportdeck.js';
 export { airportClear } from './airportdeck.js';
@@ -39,6 +42,9 @@ const COL = {
   orange: 0xc4542e, under: 0x3a3d44, roofG: 0x6e7279, post: 0x2c2f35, red: 0xc9252c, black: 0x1e1f22, green: 0x3e6a2f, green2: 0x557f39, cobble: 0xb3afa8,
   plane: 0xf2f2f0, planeU: 0xdfe0e0, nacelle: 0xe4e5e4, intake: 0x34363a, leg: 0xb9bdc3, tyre: 0x1d1d1f, yellow: 0xf1c21b, redL: 0xc23a2c, whiteL: 0xeeeeea,
 };
+// the roundabout's round bed of shrubs: leafy lumps like the map's own, laid with the map squares (src/world/plantings.js)
+if (TALLINN) plant.round(RB.x, RB.z, 4.2, 1.2, 0.9);
+
 export function airportWalls(walls) {
   if (!walls || !walls.sectors) return;
   // the colour survey has the parking house and the terminal as many entries each (a triangle goes to the nearest):
@@ -198,9 +204,11 @@ function paintSign(k) {
 
 // ---------------------------------------------------------------- the Concordes
 // The body in the aircraft's own frame: x from the nose back (61.66 m), y up from the ground, z to its right.
-const CL = 61.66, HINGE = 8.2, DROOP = 11 * deg;
+// the nose (Martin, 1 Dec: "more prominent and tilt down"): a long fine needle from x 0 to 13, hinged at 9.6 and drooped
+// 15 degrees, a little past the real one's 12.5, so it reads from the road
+const CL = 61.66, NOSE = 13, HINGE = 9.6, DROOP = 15 * deg;
 const rOf = (x) => {
-  if (x < 10) { const t = x / 10; return 1.44 * Math.pow(1 - (1 - t) * (1 - t), 0.72); }
+  if (x < NOSE) { const t = x / NOSE; return 0.05 + 1.39 * Math.pow(1 - Math.pow(1 - t, 1.7), 1.05); }
   if (x < 45) return 1.44;
   const t = (x - 45) / (CL - 45); return 1.44 - (1.44 - 0.32) * Math.pow(t, 1.3);
 };
@@ -211,30 +219,34 @@ function droop(x, y) {
   const hx = HINGE, hy = cyOf(HINGE) - rOf(HINGE) * 1.12, dx = x - hx, dy = y - hy, c = Math.cos(DROOP), s = Math.sin(DROOP);
   return [hx + dx * c - dy * s, hy + dx * s + dy * c];
 }
-// the picture: rows 0..176 British Airways' body (round from the top, the left side first), 176..352 Air France's,
-// 352..512 the fins (British Airways' left half, Air France's right half); flipY off, so v runs down the picture
-const RB0 = { ba: 0, af: 176 / 512 }, RBH = 176 / 512, FIN_V0 = 352 / 512;
+// the picture: rows 0..176 the first one's body (round from the top, the left side first), 176..352 the second's,
+// 352..512 the fins (the first's left half, the second's right half); flipY off, so v runs down the picture.
+// Both in Estonian Air's colours (Martin, 1 Dec 2026: "change both of the liveries to the now defunct ESTONIAN AIR"):
+// a white body with ESTONIAN AIR in bold blue capitals, the blue fin with the swallow, the national bird, in white,
+// the flag by the registration. Painted from the airline's blue and white and its swallow (no photo to hand).
+const RB0 = { ee1: 0, ee2: 176 / 512 }, RBH = 176 / 512, FIN_V0 = 352 / 512;
+const EE_BLUE = '#0b5fb4', EE_INK = '#0d3f86';
 function paintPlanes(k) {
   const c = canvas(1024 * k, 512 * k), g = c.getContext('2d'), W = c.width, H = c.height, ux = W / CL;
   const rowH = (176 / 512) * H;
-  for (const air of ['ba', 'af']) {
+  for (const air of ['ee1', 'ee2']) {
     const y0 = RB0[air] * H, V = (th) => y0 + (th / (2 * Math.PI)) * rowH;      // th 0 at the top, pi/2 the right side
     g.fillStyle = '#f5f5f3'; g.fillRect(0, y0, W, rowH);
     g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0, V(Math.PI * 0.8), W, V(Math.PI * 1.2) - V(Math.PI * 0.8));     // the belly in shade
-    g.fillStyle = '#2a2b2e'; g.fillRect(0, y0, 1.3 * ux, rowH);                                                  // the nose's tip
+    g.fillStyle = '#3a3c40'; g.fillRect(0, y0, 0.7 * ux, rowH);                                                  // the probe at the nose's tip
     for (const side of [1, -1]) {
       const mid = side > 0 ? Math.PI / 2 : Math.PI * 1.5, up = (a) => mid - side * a;      // up the side from its middle
+      const span = (x0, x1, a0, a1, col) => { g.fillStyle = col; g.fillRect(x0 * ux, Math.min(V(up(a0)), V(up(a1))), (x1 - x0) * ux, Math.abs(V(up(a0)) - V(up(a1)))); };
+      // a thin blue line under the windows, nose to tail
+      span(12.2, 57, -0.02, -0.09, EE_BLUE);
       // the windows
       g.fillStyle = '#1f2833';
-      for (let x = 11; x < 47; x += 0.52) g.fillRect(x * ux, Math.min(V(up(0.34)), V(up(0.22))), 0.24 * ux, Math.abs(V(up(0.34)) - V(up(0.22))));
+      for (let x = 13; x < 47; x += 0.52) g.fillRect(x * ux, Math.min(V(up(0.34)), V(up(0.22))), 0.24 * ux, Math.abs(V(up(0.34)) - V(up(0.22))));
       // the doors
       g.strokeStyle = '#9a9c9f'; g.lineWidth = Math.max(1, ux * 0.06);
-      for (const x of [10.2, 27.5, 46.5]) g.strokeRect(x * ux, Math.min(V(up(0.55)), V(up(-0.35))), 0.75 * ux, Math.abs(V(up(0.55)) - V(up(-0.35))));
-      // the cockpit's windscreen behind the hinge
-      g.fillStyle = '#1b2026'; g.fillRect(8.3 * ux, Math.min(V(up(1.05)), V(up(0.55))), 1.6 * ux, Math.abs(V(up(1.05)) - V(up(0.55))));
-      // the titles over the windows and the registration aft
-      const title = air === 'ba' ? 'BRITISH AIRWAYS' : 'AIR FRANCE', reg = air === 'ba' ? 'G-BOAF' : 'F-BVFB';
-      const ink = air === 'ba' ? '#1c2c5a' : '#0a2a6b';
+      for (const x of [12.0, 27.5, 46.5]) g.strokeRect(x * ux, Math.min(V(up(0.55)), V(up(-0.35))), 0.75 * ux, Math.abs(V(up(0.55)) - V(up(-0.35))));
+      // the cockpit's windscreen just behind the nose's hinge
+      g.fillStyle = '#1b2026'; g.fillRect((HINGE + 0.1) * ux, Math.min(V(up(1.05)), V(up(0.55))), 1.6 * ux, Math.abs(V(up(1.05)) - V(up(0.55))));
       const words = (t, x0, x1, a0, a1, col, font = '700') => {
         const yA = V(up(a0)), yB = V(up(a1)), h = Math.abs(yB - yA), yc = (yA + yB) / 2;
         g.save(); g.fillStyle = col; g.font = `${font} ${h}px Arial, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -243,47 +255,34 @@ function paintPlanes(k) {
         if (side < 0) g.rotate(Math.PI);                       // the other side: turned round, so it reads the right way there too
         g.scale(((x1 - x0) * ux) / m, 1); g.fillText(t, 0, 0); g.restore();
       };
-      if (air === 'ba') {
-        words(title, 13.5, 30, 0.95, 0.5, ink);
-        // the speedmarque ahead of the titles: a red ribbon over a blue one
-        for (const [a0, a1, col] of [[0.98, 0.78, '#1c2c5a'], [0.74, 0.56, '#c8102e']]) {
-          g.fillStyle = col; g.beginPath();
-          g.moveTo(10.6 * ux, V(up(a1))); g.quadraticCurveTo(11.8 * ux, V(up((a0 + a1) / 2)), 13 * ux, V(up(a0))); g.lineTo(13 * ux, V(up(a1))); g.closePath(); g.fill();
-        }
-      } else {
-        words(title, 13.5, 25, 0.95, 0.5, ink);
-      }
-      words(reg, 50.5, 54.5, 0.62, 0.42, '#30343a', '600');
+      words('ESTONIAN AIR', 15, 31, 1.0, 0.5, EE_INK, '900');
+      words(air === 'ee1' ? 'ES-SST' : 'ES-SSC', 51.5, 55.0, 0.62, 0.42, '#30343a', '600');
+      // the flag ahead of the registration: blue, black, white
+      span(48.4, 50.6, 0.66, 0.59, '#0072ce'); span(48.4, 50.6, 0.59, 0.52, '#000000'); span(48.4, 50.6, 0.52, 0.45, '#ffffff');
+      g.strokeStyle = '#b8babd'; g.lineWidth = 1; g.strokeRect(48.4 * ux, Math.min(V(up(0.66)), V(up(0.45))), 2.2 * ux, Math.abs(V(up(0.66)) - V(up(0.45))));
     }
   }
-  // the fins: u along the fin's 13 m (x 47.5..60.5), v down from its top 7 m over the body
+  // the fins: u along the fin's 13 m (x 47.5..60.5), v down from its top 7 m over the body. Blue, a white swallow
+  // seen from below, wings up and the forked tail down, so it reads the same on both faces
   const fy0 = FIN_V0 * H, fh = H - fy0, fw = W / 2;
-  // British Airways: the Union Flag, waving (the Chatham design)
-  {
-    const fc = canvas(fw, fh), f = fc.getContext('2d');
-    f.fillStyle = '#012169'; f.fillRect(0, 0, fw, fh);
-    const cx = fw * 0.62, cy = fh * 0.45, l = Math.max(fw, fh) * 1.2;
-    const diag = (w, col) => { f.strokeStyle = col; f.lineWidth = w; f.beginPath(); f.moveTo(cx - l, cy - l * 0.6); f.lineTo(cx + l, cy + l * 0.6); f.moveTo(cx - l, cy + l * 0.6); f.lineTo(cx + l, cy - l * 0.6); f.stroke(); };
-    diag(fh * 0.2, '#ffffff'); diag(fh * 0.07, '#c8102e');
-    f.fillStyle = '#ffffff'; f.fillRect(cx - fw * 0.1, 0, fw * 0.2, fh); f.fillRect(0, cy - fh * 0.11, fw, fh * 0.22);
-    f.fillStyle = '#c8102e'; f.fillRect(cx - fw * 0.055, 0, fw * 0.11, fh); f.fillRect(0, cy - fh * 0.065, fw, fh * 0.13);
-    // the wave: copied in upright strips, each shifted by a sine
-    for (let i = 0; i < 32; i++) {
-      const x = (i * fw) / 32, dy = Math.sin((i / 32) * Math.PI * 2.2) * fh * 0.06;
-      g.drawImage(fc, x, 0, fw / 32 + 1, fh, x, fy0 + dy, fw / 32 + 1, fh);
-    }
-    g.fillStyle = 'rgba(255,255,255,0.10)';
-    for (let i = 0; i < 32; i++) { const x = (i * fw) / 32; if (Math.cos((i / 32) * Math.PI * 2.2) > 0.4) g.fillRect(x, fy0, fw / 32 + 1, fh); }
-  }
-  // Air France: white, the tricolour in streaming bands up towards the rear
-  {
-    g.fillStyle = '#f5f5f3'; g.fillRect(fw, fy0, fw, fh);
-    const band = (o, w, col) => {
-      g.fillStyle = col; g.beginPath();
-      g.moveTo(fw + fw * (0.30 + o), H); g.quadraticCurveTo(fw + fw * (0.55 + o), fy0 + fh * 0.55, fw + fw * (0.9 + o), fy0);
-      g.lineTo(fw + fw * (0.9 + o + w), fy0); g.quadraticCurveTo(fw + fw * (0.55 + o + w), fy0 + fh * 0.55, fw + fw * (0.30 + o + w), H); g.closePath(); g.fill();
-    };
-    band(0.0, 0.10, '#0a2a6b'); band(0.17, 0.12, '#d2232a');
+  for (const u of [0, fw]) {
+    g.fillStyle = EE_BLUE; g.fillRect(u, fy0, fw, fh);
+    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(u, H - fh * 0.12, fw, fh * 0.12);
+    // the swallow's middle where the fin is widest and tall enough: about 2/3 of the way along, below the middle
+    const cx = u + fw * 0.66, cy = fy0 + fh * 0.5, s = fh * 0.28;
+    g.fillStyle = '#ffffff'; g.beginPath();
+    g.arc(cx, cy - s * 0.4, s * 0.12, 0, Math.PI * 2); g.fill();                         // the head
+    g.beginPath();
+    g.moveTo(cx + s * 0.12, cy - s * 0.32);
+    g.quadraticCurveTo(cx + s * 0.75, cy - s * 0.5, cx + s * 1.3, cy + s * 0.3);        // the right wing's leading edge, out and back
+    g.quadraticCurveTo(cx + s * 0.6, cy - s * 0.02, cx + s * 0.13, cy + s * 0.1);        // its trailing edge
+    g.lineTo(cx + s * 0.5, cy + s * 1.2);                                               // the tail's right streamer, out and in
+    g.lineTo(cx + s * 0.36, cy + s * 1.2); g.lineTo(cx, cy + s * 0.42); g.lineTo(cx - s * 0.36, cy + s * 1.2);
+    g.lineTo(cx - s * 0.5, cy + s * 1.2);                                               // the left one
+    g.lineTo(cx - s * 0.13, cy + s * 0.1);
+    g.quadraticCurveTo(cx - s * 0.6, cy - s * 0.02, cx - s * 1.3, cy + s * 0.3);       // the left wing
+    g.quadraticCurveTo(cx - s * 0.75, cy - s * 0.5, cx - s * 0.12, cy - s * 0.32);
+    g.closePath(); g.fill();
   }
   return c;
 }
@@ -291,7 +290,7 @@ function paintPlanes(k) {
 // one Concorde's body and fin: textured triangles in the world, into pos/uv arrays
 function planeBody(place, air, pos, uv) {
   const N = 18, xs = [];
-  for (let x = 0; x <= CL + 1e-6; x += x < 12 ? 0.6 : x > 46 ? 1.2 : 2.5) xs.push(Math.min(x, CL));
+  for (let x = 0; x <= CL + 1e-6; x += x < NOSE + 1 ? 0.6 : x > 46 ? 1.2 : 2.5) xs.push(Math.min(x, CL));
   if (xs[xs.length - 1] < CL) xs.push(CL);
   const v0 = RB0[air];
   const ring = (x) => {
@@ -315,7 +314,7 @@ function planeBody(place, air, pos, uv) {
   const end = prev, cx = place(CL, cyOf(CL), 0);
   for (let j = 0; j < N; j++) { for (const q of [end[j], end[j + 1]]) { pos.push(...place(q[0], q[1], q[2])); uv.push(0.99, v0 + 0.02); } pos.push(...cx); uv.push(0.99, v0 + 0.02); }
   // the fin, both faces: from the body's top up 6.6 m
-  const u0 = air === 'ba' ? 0 : 0.5, FX0 = 47.5, FX1 = 60.5, FH = 7.0;
+  const u0 = air === 'ee1' ? 0 : 0.5, FX0 = 47.5, FX1 = 60.5, FH = 7.0;
   const top = (x) => cyOf(x) + rOf(x) * 1.12 - 0.15;
   const fin = [[47.5, 0], [56.8, 6.6], [59.4, 6.6], [60.6, 0.9], [60.4, 0]];
   const fp = fin.map(([x, h]) => { const y = top(Math.min(x, CL - 0.5)) + h; return [x, y, x, h]; });
@@ -530,9 +529,7 @@ export function createAirport(scene, world, { shadows = true } = {}) {
         quad(flat, P(7.4, a0, 0.12), P(7.4, a1, 0.12), P(4.6, a1, 0.18), P(4.6, a0, 0.18), COL.cobble);
         quad(flat, P(7.55, a0, -0.2), P(7.55, a1, -0.2), P(7.4, a1, 0.12), P(7.4, a0, 0.12), COL.kerb);
       }
-      p.add(keep(new THREE.SphereGeometry(4.7, 18, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.3, 1)), COL.green, RB.x, g0 + 0.12, RB.z);
-      const bump = keep(new THREE.SphereGeometry(0.9, 8, 5));
-      for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 1 + (i % 4) * 0.9; p.add(bump, i % 3 ? COL.green2 : 0x6d8a45, RB.x + Math.cos(a) * r, g0 + 1.2 - r * 0.12, RB.z + Math.sin(a) * r); }
+      p.add(keep(new THREE.CylinderGeometry(4.7, 4.7, 0.1, 28)), 0x5a5044, RB.x, g0 + 0.15, RB.z);      // the bed's soil (its shrubs: plantings.js)
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2, x = RB.x + Math.cos(a) * 6.4, z = RB.z + Math.sin(a) * 6.4;
         for (let j = 0; j < 4; j++) p.box(0.12, 0.25, 0.12, j % 2 ? COL.white : COL.red, x, g0 + 0.3 + j * 0.25, z);

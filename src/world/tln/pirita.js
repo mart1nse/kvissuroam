@@ -41,6 +41,7 @@ import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js
 import { MERI_IN, meriIn, lapEdgeLine } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 import { lapTape } from './laptape.js';
+import { nearDrive } from './velodroom.js';
 import { LUKATI, LUKATI_FACE, buildLukatiSpan, approachRail } from './lukati.js';
 
 const P = LAP.pts, N = P.length;
@@ -504,7 +505,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   // the end of Kloostrimetsa tee: Pirita Keskus, the higher kerbs, the big tree, the turn's greenery (piritakeskus.js)
   const keskus = createPiritaKeskus(scene, world, { at, SS }, L, { shadows });
   // the racing line worn darker and the tyre marks, from the laps driven here (piritaline.js)
-  const line = createPiritaLine(group, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad });
+  const line = createPiritaLine(group, world, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad });
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
   const kose = createKoseKurv(scene, world, { shadows, wood });
   pitsWorld(world);
@@ -637,7 +638,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
       while (s < SS[i1 === N ? N - 1 : i1]) {
         const i = iOf(s), zz = zoneAt(i);
         const p = at(s, side * (L.W[i] / 2 + 4.0 + R() * 0.6));
-        const off = !zz || !(zz.woods || zz.id === 'kloosU') || inBox(i) || L.LV[i] === 1 || (i >= 2540 && i < 2610) || pitsOn(p[0], p[1], 0.5) || L.onRoad(p[0], p[1], 0.8) || L.onPath(p[0], p[1], 0.6) || L.joins(s, side * (L.W[i] / 2 + 0.6), 1.5);
+        const off = !zz || !(zz.woods || zz.id === 'kloosU') || inBox(i) || L.LV[i] === 1 || (i >= 2540 && i < 2610) || pitsOn(p[0], p[1], 0.5) || L.onRoad(p[0], p[1], 0.8) || L.onPath(p[0], p[1], 0.6) || L.joins(s, side * (L.W[i] / 2 + 0.6), 1.5) || nearDrive(p[0], p[1], 1.5);
         if (off) flush(); else run.push([p[0], p[1]]);
         s += 5.5 + R() * 1.5;
         if (s > end) { flush(); s += 15 + R() * 45; end = s + 40 + R() * 120; }

@@ -64,7 +64,14 @@ export function createRecorder(pose) {
       on = true; n = 0; t0 = tc;
       buf ||= new Int32Array((180 / STEP) * FIELDS);       // (three minutes; grows if needed)
     },
-    cancel() { on = false; },
+    // the lap given up (off the track, a short cut, a jump): its samples so far, as finish gives them, or null when
+    // there were fewer than min (Martin 1 Dec 2026, Pirita: "log pirita trajectori info from non completed laps")
+    cancel(min = Infinity) {
+      const was = on;
+      on = false;
+      if (!was || n < min) return null;
+      return { n, ms: Math.round((n - 1) * STEP * 1000), data: buf.slice(0, n * FIELDS) };
+    },
     // the lap ended at tc during this frame (time): its samples, the last one at tc exactly; null when none were kept
     finish(tc, time, car) {
       if (!on) return null;

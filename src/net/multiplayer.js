@@ -18,7 +18,7 @@ import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair
 import { jobs } from '../jobs.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
-import { LINE_TRACK, lineWorth } from '../race/laplines.js';
+import { LINE_TRACK, lineWorth, PART_KINDS } from '../race/laplines.js';
 import { flightPose, flightPath, flightNozzles, touchTime, packPlan, unpackPlan, NOZ, NOZ_DOWN } from '../cars/thrust.js';
 import { CRASH_FLAG } from '../cars/crash.js';
 import { settleWheels, settleShare } from '../cars/suspension.js';
@@ -845,10 +845,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
           }
         }
         // a time of the Raadi stage that is now the car's best there
-        if (stage && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
+        // (or of the Pirita velodrome's lap, track 'velo': src/race/velolap.js)
+        if ((stage || m.run?.track === 'velo') && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
           const best = m.board[m.run.track]?.allTime?.find((b) => b.car === m.run.car);
           const short = Object.hasOwn(CARS, m.run.car) ? CARS[m.run.car].short.toUpperCase() : '';
-          if (best && best.ms === m.run.ms && best.name === m.run.name) { toast(`${m.run.name.toUpperCase()} SET A ${short} MAJORAADI STAGE RECORD`, 3500); onRecord?.(m.run.name, m.run.car); }
+          if (best && best.ms === m.run.ms && best.name === m.run.name) { toast(`${m.run.name.toUpperCase()} SET A ${short} ${m.run.track === 'velo' ? 'VELODROME LAP' : 'MAJORAADI STAGE'} RECORD`, 3500); onRecord?.(m.run.name, m.run.car); }
         }
         break;
       default:
@@ -1377,6 +1378,18 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     } catch { /* that lap's drive is lost: the next one counts as much */ }
   }
   let linesSent = 0;
+  // A Pirita-Kose lap given up (src/race/laplines.js PART_S): its drive so far, packed in the work queue's steps as a
+  // finished lap's is, then one request; nameless, as the finished laps' drives are. Tallinn only, as long as the
+  // server takes drives (410 stops them as it does the laps').
+  async function sendPart(trace, car, part) {
+    if (!lineOn || !TALLINN || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
+    try {
+      const z = await pack(trace, jobs);
+      const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, car, ms: trace.ms, part, z }) });
+      if (r.status === 410) lineOn = false;
+      linesSent += r.ok ? 1 : 0;
+    } catch { /* lost: the next one counts as much */ }
+  }
   function refreshBoard() {
     fetch(api('/api/board'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (b) setBoard(b); }).catch(() => {});
   }
@@ -1818,6 +1831,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     recordOf,
     recordTime,
     lapMark,
+    sendPart,
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
       if (STEALTH) return;                                       // kept in this browser only (race.js)

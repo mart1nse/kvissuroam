@@ -117,7 +117,7 @@ if (process.argv.includes('--drive')) {
     const p0 = line[0], yaw = Math.atan2(line[0][2], -line[0][3]);
     const car = createCar(spec, { x: p0[0], z: p0[1], yaw, y: y0 });
     car.vx = 50 / 3.6;
-    let k = 0, t = 0, minV = 99, air = 0, worst = 0, where = null;
+    let k = 0, t = 0, minV = 99, air = 0, worst = 0, where = null, airAt = null;
     while (k < line.length - 8 && t < 120) {
       while (k < line.length - 8 && (line[k][0] - car.x) * line[k][2] + (line[k][1] - car.z) * line[k][3] < 6) k++;       // aim 6 m ahead
       const aim = line[k], want = Math.atan2(aim[0] - car.x, -(aim[1] - car.z));
@@ -127,14 +127,14 @@ if (process.argv.includes('--drive')) {
       t += dt;
       if (t > 1) {
         if (v < minV) { minV = v; where = [car.x, car.z]; }
-        if (car.airborne) air += dt;
+        if (car.airborne) { if (!airAt) airAt = [car.x, car.z]; air += dt; }
         const q = line[Math.max(0, k - 12)];
         worst = Math.max(worst, Math.abs((car.x - q[0]) * -q[3] + (car.z - q[1]) * q[2]));
       }
     }
     const done = k >= line.length - 8;
     const bad = !done || minV < 30 / 3.6 || air > 0.25 || worst > 3;
-    console.log(`${bad ? 'FAIL' : 'ok  '} ${label.padEnd(52)} slowest ${(minV * 3.6).toFixed(0).padStart(3)} km/h  air ${air.toFixed(2)} s  off line ${worst.toFixed(1)} m${bad && where ? `  near (${where[0].toFixed(0)}, ${where[1].toFixed(0)})` : ''}${done ? '' : '  DID NOT ARRIVE'}`);
+    console.log(`${bad ? 'FAIL' : 'ok  '} ${label.padEnd(52)} slowest ${(minV * 3.6).toFixed(0).padStart(3)} km/h  air ${air.toFixed(2)} s  off line ${worst.toFixed(1)} m${bad && where ? `  near (${where[0].toFixed(0)}, ${where[1].toFixed(0)})` : ''}${bad && airAt ? `  in the air at (${airAt[0].toFixed(0)}, ${airAt[1].toFixed(0)})` : ''}${done ? '' : '  DID NOT ARRIVE'}`);
     return !bad;
   };
   let fails = 0;
@@ -163,6 +163,40 @@ if (process.argv.includes('--drive')) {
     const part = line.slice(a, b);
     if (part.length < 30 || !world.ready(part[0][0], part[0][1])) continue;
     if (!drive(part, world.topAt(part[0][0], part[0][1], r.e === -1 ? -1 : 0), `under: ${r.type} ${r.name} (${line[under][0].toFixed(0)}, ${line[under][1].toFixed(0)})`)) fails++;
+  }
+  // through: every tunnel and cutting (e: -1), its pieces joined end to end, both ways (Ülemiste, 1 Dec 2026: the
+  // Peterburi tee tunnel's floor climbed into its own roof)
+  const tun = ALL.filter((r) => DRIVABLE(r) && r.e === -1 && r.pts.length > 1).map((r) => r.pts.map((p) => [p[0], p[1]]));
+  const key = (p) => `${Math.round(p[0] * 2)}_${Math.round(p[1] * 2)}`;
+  const used = new Set(), ends = new Map();
+  tun.forEach((t, i) => { for (const p of [t[0], t[t.length - 1]]) { const k = key(p); if (!ends.has(k)) ends.set(k, []); ends.get(k).push(i); } });
+  for (let i = 0; i < tun.length; i++) {
+    if (used.has(i)) continue;
+    used.add(i);
+    let ch = tun[i].slice();
+    for (let grow = true; grow;) {                       // on from either end through a piece not used yet, the straightest way
+      grow = false;
+      for (const back of [false, true]) {
+        const tip = back ? ch[0] : ch[ch.length - 1], prev = back ? ch[1] : ch[ch.length - 2];
+        const dx = tip[0] - prev[0], dz = tip[1] - prev[1];
+        let best = null;
+        for (const j of ends.get(key(tip)) || []) {
+          if (used.has(j)) continue;
+          let q = tun[j];
+          if (key(q[0]) !== key(tip)) q = q.slice().reverse();
+          const ex = q[1][0] - q[0][0], ez = q[1][1] - q[0][1];
+          const c = (dx * ex + dz * ez) / (Math.hypot(dx, dz) * Math.hypot(ex, ez) || 1);
+          if (c > 0.7 && (!best || c > best[0])) best = [c, j, q];
+        }
+        if (best) { used.add(best[1]); ch = back ? best[2].slice(1).reverse().concat(ch) : ch.concat(best[2].slice(1)); grow = true; }
+      }
+    }
+    const line = resample(ch, 1);
+    if (line.length < 40 || !line.some((p) => near(p[0], p[1])) || !world.ready(line[0][0], line[0][1]) || !world.ready(line[line.length - 1][0], line[line.length - 1][1])) continue;
+    const mid = line[Math.floor(line.length / 2)];
+    for (const [ln, lab] of [[line, 'through'], [line.slice().reverse().map((p) => [p[0], p[1], -p[2], -p[3]]), 'through, back']]) {
+      if (!drive(ln, world.topAt(ln[0][0], ln[0][1], -1), `${lab}: tunnel or cutting (${mid[0].toFixed(0)}, ${mid[1].toFixed(0)}) ${line.length} m`)) fails++;
+    }
   }
   console.log(fails ? `${fails} drives failed` : 'all drives fine');
 }

@@ -64,6 +64,9 @@ ON_FULL, ON_PART = 0.9, 0.7
 EDGE_M = 2.0                 # the band fades out over this at its sides
 MARK_MIN, MARK_SHOW, MARK_M = 0.1, 0.6, 5.0   # a mark is kept where the slide is over MARK_MIN, if it reaches MARK_SHOW
                              # and is MARK_M metres long; its ends fade in and out
+# pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
+LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
+LAUNCHES = TRACK == 'pirita'
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)
 
 
@@ -106,8 +109,22 @@ def redraw(fr, dur):
         yaw = A[3] + wrap(B[3] - A[3]) * f
         rest = A[[16, 17, 18, 19, 9]][None] + (B[[16, 17, 18, 19, 9]] - A[[16, 17, 18, 19, 9]])[None] * f[:, None]
         hard = np.where(f < 0.5, int(A[20]) & 4, int(B[20]) & 4) > 0          # (flag 4: the car on paving, multiplayer.js poseNow)
-        out.append(np.c_[x, z, yaw, rest, hard])
-    return np.vstack(out) if out else np.zeros((0, 9))
+        v = math.hypot(A[6], A[7]) + (math.hypot(B[6], B[7]) - math.hypot(A[6], A[7])) * f
+        out.append(np.c_[x, z, yaw, rest, hard, v])
+    return np.vstack(out) if out else np.zeros((0, 10))
+
+
+def launches(D):
+    """where the car is pulling away from (almost) standing: from below LAUNCH_V0 until it is past LAUNCH_V1 or has gone
+    LAUNCH_M metres (Pirita, Martin 1 Dec 2026: "when player has crashed and joins the track or starts from almost
+    standstill then do not log the acceleration / burnout tire marks")"""
+    v = D[:, 9]; st = np.r_[np.hypot(np.diff(D[:, 0]), np.diff(D[:, 1])), 0]
+    out = np.zeros(len(D), bool); on = False; run = 0.0
+    for j in range(len(D)):
+        if v[j] < LAUNCH_V0: on = True; run = 0.0
+        elif on and (v[j] > LAUNCH_V1 or run > LAUNCH_M): on = False
+        out[j] = on; run += st[j] if st[j] < 3 else 0
+    return out
 
 
 def centre(s):
@@ -195,6 +212,8 @@ def merge(runs):
         on = np.abs(d) < HW[i] + OFF
         if on.mean() < (ON_PART if r.get('part') else ON_FULL): print(f"  drive {r['id']} ({r['car']}) left out: {100 * (1 - on.mean()):.0f} % of it off the lap"); continue
         used.append(r)
+        if LAUNCHES:
+            lz = launches(D); D[lz, 3] = 0; D[lz, 4] = 0                    # (no slide: wheelspin pulling away leaves nothing)
         # which metres of the lap it drove (on the lap)
         cov = np.zeros(rows, bool); cov[np.clip((s[on] / DS).astype(int), 0, rows - 1)] = True
         cover += blur1(cov.astype(float), 3.0, DS, 0, True) > 0.3
@@ -231,8 +250,8 @@ def merge(runs):
 def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
-    key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + repr(CARS) +
-                        repr([STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART]) +
+    key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + inspect.getsource(launches) + repr(CARS) +
+                        repr([STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
     if os.path.exists(p): got = pickle.load(open(p, 'rb'))

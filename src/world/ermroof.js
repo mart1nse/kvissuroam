@@ -37,7 +37,9 @@ export const G = 9.81;
 // its wheels' bottom, src/net/multiplayer.js poseNow) and what the page says of it: m (metres along the ground),
 // air (s), drop (m), the car's top speed (km/h), and which samples are the take-off (i0: the last on the roof) and
 // the landing (i1: the first down). The replay holds the run-up on the roof, the flight and the landing.
-export function jumpRefused({ m, air, drop, top, i0, i1 }, xs, zs, ys) {
+// fl: each sample's flags (src/net/multiplayer.js poseNow), when the car has thrusters: a Rocket's BOOST (128) from the
+// take-off to the landing is refused (Martin 1 Dec 2026, "enable tesla here": on the board by its motors and its leap)
+export function jumpRefused({ m, air, drop, top, i0, i1 }, xs, zs, ys, fl = null) {
   const n = xs.length;
   if (!(m > 0 && m < 400 && air > 0 && air < 30 && drop > 0 && drop < 60)) return 'figures';
   if (!(n >= 6 && n <= JUMP_SAMPLES && Number.isInteger(i0) && Number.isInteger(i1) && i0 >= 0 && i1 > i0 && i1 < n)) return 'samples';
@@ -58,6 +60,7 @@ export function jumpRefused({ m, air, drop, top, i0, i1 }, xs, zs, ys) {
   // steps along the ground only shrink, with the air's drag), and it rises no more than a kick off a skylight gives
   for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
   for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + 3) return 'rise';
+  if (fl) for (let i = i0; i <= i1; i++) if (fl[i] & 128) return 'thrust';
   // the distance
   // (the take-off is after sample i0 and the landing before i1, so the jump is no longer than the line between them)
   if (m > Math.hypot(xs[i1] - xs[i0], zs[i1] - zs[i0]) + 1.5) return 'distance';

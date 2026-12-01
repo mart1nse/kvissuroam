@@ -1333,7 +1333,7 @@ export class Lobby extends DurableObject {
   }
   // POST /api/jump { k, name, car, m, air, drop, i0, i1, inp?, z }: z the jump's replay packed as a lap's (gzipped,
   // base64), held against the roof and the figures (jumpRefused); a name's jump is kept only when it is that name's
-  // longest. A car with thrusters is not on the board (it can fly).
+  // longest. A car with thrusters is on it (Martin 1 Dec 2026, "enable tesla here"), but not with BOOST in the air (jumpRefused).
   async takeJump(req, ip) {
     if (this.over(`j|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
     const text = await req.text();
@@ -1342,7 +1342,7 @@ export class Lobby extends DurableObject {
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
     const name = cleanName(b?.name), car = cleanCar(b?.car), tk = await this.readTicket(b?.k);
     const m = Number(b?.m), air = Number(b?.air), drop = Number(b?.drop);
-    if (!name || !car || !tk || CARS[car].thrusters || typeof b?.z !== 'string' || b.z.length > 40000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    if (!name || !car || !tk || typeof b?.z !== 'string' || b.z.length > 40000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     const refuse = (why, n = 0) => {
       this.sql.exec('INSERT INTO replay_refused (at, track, car, ms, name, why, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), JUMP_TRACK, car, Math.round(m * 100) || 0, name, `jump: ${why}`, n);
       this.sql.exec('DELETE FROM replay_refused WHERE id <= (SELECT MAX(id) FROM replay_refused) - 50');
@@ -1355,10 +1355,10 @@ export class Lobby extends DurableObject {
     } catch { return json({ error: 'invalid' }, 400); }
     const [v, f, , n] = a;
     if (v !== 1 || f !== 21 || !Number.isInteger(n) || n < 2 || n > JUMP_SAMPLES || a.length !== 4 + n * f || !a.every(Number.isInteger)) return refuse('shape', bytes.length);
-    const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n);
-    let x = 0, z = 0, y = 0;
-    for (let i = 0; i < n; i++) { x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; xs[i] = x; zs[i] = z; ys[i] = y; }
-    const why = jumpRefused({ m, air, drop, top: CARS[car].ref?.top, i0: b?.i0, i1: b?.i1 }, xs, zs, ys);
+    const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n), fl = new Int32Array(n);
+    let x = 0, z = 0, y = 0, g = 0;
+    for (let i = 0; i < n; i++) { x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; g += a[4 + i * f + 20]; xs[i] = x; zs[i] = z; ys[i] = y; fl[i] = g; }
+    const why = jumpRefused({ m, air, drop, top: CARS[car].ref?.top, i0: b?.i0, i1: b?.i1 }, xs, zs, ys, CARS[car].thrusters ? fl : null);
     if (why) return refuse(why, bytes.length);
     // (a name under a racist slur: answered as kept, and not kept)
     if (badName(name)) return json({ ok: true });

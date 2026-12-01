@@ -638,8 +638,35 @@ const atRaadi = () => RAADI && Math.hypot(car.x - 2660, car.z - 470) < 600;
 // setup keep to their memory and load it as they go). The map squares too: those that any spot of the stage would
 // load are loaded and kept too, so no far houses and trees build themselves during a run either)
 let stageHold = null;
+// (a desktop hotlapping Tallinn's Pirita-Kose lap, Martin 1 Dec 2026: "there should not be things built or loaded ... which
+// is not actually visible, or more far away". The first lap loads the map round the lap as any drive does; the map squares
+// it loaded are then kept, and the lap's worn line (src/race/lapline.js keep), so from the second lap on no house, tree,
+// prop or sign is let go and built again: each lap rebuilt some 30 map squares, 48 jobs and 160 a lap in all with the line
+// (tools/pirita-audit.cjs). That costs next to nothing on the graphics card (338 MB after two laps against 343); the sharp
+// ground is not kept (all of it round the lap was 290 MB more), so its pictures still come back one a frame as the car
+// nears them. Kept while a timed lap or a race runs and for two minutes after it, while the car is near the lap. Phones
+// and the extra low setup keep to their memory: the line only.)
+let lapHold = null, lapHoldTill = 0;
+function piritaLapping() {
+  if (!TALLINN || !race?.track?.P) return false;
+  const now = performance.now();
+  if ((race.running || raceMode?.ghost || raceMode?.pin) && mode === 'drive') lapHoldTill = now + 120e3;
+  if (now > lapHoldTill) return false;
+  if (!lapHold) {
+    const P = race.track.P, pts = [];
+    for (let i = 0; i < P.length; i += 25) pts.push([P[i][0], P[i][1]]);
+    lapHold = { pts, keep: true };
+  }
+  // (put far from the lap, by the map or the city's spots: let go)
+  if (!lapHold.pts.some(([x, z]) => Math.abs(car.x - x) < 300 && Math.abs(car.z - z) < 300)) { lapHoldTill = 0; return false; }
+  return true;
+}
+// (?laphold=0: never, for comparing; ?laphold=1: on phones and the extra low setup too)
+const LAP_HOLD = params.get('laphold');
+const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || (!isTouch && !xlow)) && piritaLapping() ? lapHold : null);
 function groundHold() {
-  if (isTouch || xlow || !stage || !atRaadi()) return null;
+  if (!stage) return piritaHold();
+  if (isTouch || xlow || !atRaadi()) return null;
   if (!stageHold) {
     const { pts, start, finish } = stage.data, at = [];
     for (let i = start; i < finish; i += 20) at.push(pts[i]);
@@ -1004,7 +1031,7 @@ async function boot() {
   kontserdimaja = hand(createKontserdimaja)(scene, world, { shadows: !isTouch });
   korve3 = hand(createKorvekula3)(scene, world, { shadows: !isTouch });
   korve4 = hand(createKorvekula4)(scene, world, { shadows: !isTouch });
-  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch, wood: (kind, level) => audio.wood?.(kind, level) }) : null;     // the lap's patches, rails and gutter as the car comes
+  pirita = TALLINN ? createPirita(scene, world, { shadows: !isTouch, wood: (kind, level) => audio.wood?.(kind, level), keep: piritaLapping }) : null;     // the lap's patches, rails and gutter as the car comes
   toomeLine = TARTU ? createToomeLine(scene, world) : null;                       // Toomemägi's racing line worn darker, a few skid marks (src/race/toomeline.js)
   centreMarks = TALLINN ? createCentreMarks(scene, world) : null;               // the centre's worn tarmac, lids, grates and tram rails (src/world/tln/centremarks.js)
   cityWalls = TALLINN ? createCityWalls(scene, world, buildBuildings.material) : null;     // the Old Town's walls between the map's towers
@@ -1026,7 +1053,7 @@ async function boot() {
   patarei = TALLINN ? createPatarei(scene, world, { shadows: !isTouch }) : null; // Patarei sea fortress: limestone walls with brick-framed windows over the map's model, tin roofs, the MEREKINDLUS chimney (src/world/tln/patarei.js)
   lennusadam = TALLINN ? createLennusadam(scene, world, { shadows: !isTouch }) : null; // Lennusadam: the hangar (concrete, glazing, towers, entrance block, lanterns), the ringed square, flags, playground, buoys, five museum ships on land, Suur Tõll at the quay (src/world/tln/lennusadam.js)
   lauluvaljak = TALLINN ? createLauluvaljak(scene, world, { shadows: !isTouch }) : null; // the song festival arch, its tiers and the fire tower (src/world/tln/lauluvaljak.js)
-  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running),
+  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running),
     onLap: (t) => towerLap?.lap(t, car), onLapStart: () => towerLap?.started() }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
   piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
@@ -3706,8 +3733,10 @@ function frame(ts) {
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
-    else world.update(car.x, car.z, quality.loadRadius, quality.loadRadius + 500, (flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold, !flyIn && (sh = groundHold()) ? sh.pts : null);
-    terrain.update(watch?.scrubbing ? WF : camera.position, watch?.active ? null : sh || groundHold());      // (a replay's slider being slid: see parked above)
+    else world.update(car.x, car.z, quality.loadRadius, quality.loadRadius + 500, (flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold, !flyIn && (sh = groundHold()) ? sh.pts : null, !!sh?.keep);
+    // (the Pirita hotlap's hold keeps the map squares only: its sharp ground kept round the whole lap was 290 MB more on
+    // the graphics card, for pictures that otherwise come back one a frame as the car nears them)
+    { const gh = watch?.active ? null : sh || groundHold(); terrain.update(watch?.scrubbing ? WF : camera.position, gh?.keep ? null : gh); }      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
   }
   // queued building work (map squares, painted fronts, ground tiles): a few milliseconds of it every frame

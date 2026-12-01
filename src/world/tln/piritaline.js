@@ -8,7 +8,7 @@ import { createLapLine } from '../../race/lapline.js';
 import { groundLook, LOOK } from '../groundlook.js';
 
 // y(x, z, i): the road's top at (x, z) near lap point i; onRoad(x, z, margin): on a carriageway (src/world/tln/pirita.js)
-export function createPiritaLine(group, world, { y, onRoad }) {
+export function createPiritaLine(group, world, { y, onRoad, keep = null }) {
   // Where the wear shows: wherever the cars went, not only on the carriageways (Martin 1 Dec 2026: "make sure to check
   // that they go on sidewalks, any painted other structures / parts of the tracks and small cutting areas"): the
   // carriageway (softened at its edge, as before), else what a hand-built place laid there (src/world/groundlook.js:
@@ -30,7 +30,7 @@ export function createPiritaLine(group, world, { y, onRoad }) {
   };
   const share = (x, z) => { read(x, z); return h; };
   const soil = (x, z) => { read(x, z); return g; };
-  const line = createLapLine(group, { lap: LAP, url: `${DATA}pirita-line.json`, y, share, soil, ready: (x, z) => world.ready(x, z), label: 'pirita line' });
+  const line = createLapLine(group, { lap: LAP, url: `${DATA}pirita-line.json`, y, share, soil, ready: (x, z) => world.ready(x, z), label: 'pirita line', keep });
   line.ground = (x, z) => [groundLook(x, z), world.surfaceAt(x, z), share(x, z), soil(x, z)];      // (for the tests: what is laid where)
   return line;
 }

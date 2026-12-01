@@ -22,7 +22,8 @@ const STRETCH = 200;                 // metres of the lap a mesh covers
 const NEAR = 340, FAR = 520;         // built when the car is this near a stretch's middle; shown within FAR
 // worn grass where the line runs over it (a cut corner): the turf pressed and rubbed through to soil, a factor on the ground
 const SOIL = [0.8, 0.72, 0.6], SOIL_W = 0.7;
-const DROP = 900;                    // let go beyond this (built again when the car comes back: it holds little either way)
+const DROP = 900;                    // let go beyond this (built again when the car comes back: it holds little either way),
+                                     // unless `keep()` (a hotlap: the whole Pirita-Kose lap's is 6 MB, and built again every lap it was 31 jobs a lap)
 // (the arrays are let go once on the graphics card: nothing reads them back, src/world/parked.js does the same)
 function letArrayGo() { this.array = null; }
 const onCard = (geo) => { for (const a of [...Object.values(geo.attributes), geo.index]) a?.onUpload(letArrayGo); return geo; };
@@ -81,7 +82,7 @@ const bandMaterial = (rubber, core) => bandMats.get(rubber.join() + core) || ban
 // (both multiply it); label: the work queue's name for it; ready(x, z): the ground there is in (a stretch waits for
 // its ends and middle, so it lies on the road's own heights)
 // (core: how the band's darkness grows towards its middle, w to that power: higher keeps the edges lighter)
-export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null }) {
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -237,7 +238,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
             if (m) group.add(st.marks = m);
           }, label);
         }
-        if ((st.band || st.marks) && d > DROP) {
+        if ((st.band || st.marks) && d > DROP && !keep?.()) {
           for (const m of [st.band, st.marks]) if (m) { group.remove(m); m.geometry.dispose(); }
           st.band = st.marks = null; st.built = false;
           continue;

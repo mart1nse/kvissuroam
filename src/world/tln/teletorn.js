@@ -244,11 +244,13 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
     world.addSolids(solids);
     yield;
     yield* lift.build();
-    yield;
-    yield* jump.build();
+    done = true;
   }
+  // (the jump's board, canopy and target: for a drive up there only, so built once nobody is racing or hotlapping,
+  // after the tower. Built in the tower's job they went up mid-lap on the Pirita-Kose lap, 1.1 km away, Martin 1 Dec 2026)
+  function* buildJump() { yield* jump.build(); }
 
-  let built = false;
+  let built = false, done = false, jumpQueued = false;
   return {
     info: () => ({ built, ...front.info() }),
     lift,
@@ -258,7 +260,8 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
     tick: (car, dt, sound) => front.tick(car, dt, sound),
     update(car) {
       front.update(car);
-      jump.update(car);
+      jump.update(car, busy());
+      if (done && !jumpQueued && car && !busy()) { jumpQueued = true; jobs.add(buildJump, 'teletorn jump'); }
       if (built || !car || !world.ready(C[0], C[1]) || !world.ready(2285, -1050)) return;
       built = true;
       jobs.add(build, 'teletorn');

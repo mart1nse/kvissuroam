@@ -107,6 +107,16 @@
 //            one. Why: what the spot's part of the map built as it loaded was in the scene at once and all went to the
 //            card in the first drawing there, just after GETTING READY: in the Old Town 29 megapixels of shop-sign pages
 //            and 35 MB of houses, 0.35 s in this check. Now it is sent ahead under GETTING READY (main.js sendAhead).
+//   Tallinn's two laps hotlapped (tools/pirita-audit.cjs, as a desktop, drawing off), added 1 Dec 2026 when Martin asked
+//            that nothing new near Pirita build, load or hold memory that the laps cannot see ("like some parts of the tv
+//            tower and to the other side aswell"): two timed laps of the Pirita-Kose lap and two of the velodrome. Judged:
+//            the building jobs queued on the second lap (it should need nothing new: before the fix each lap rebuilt some 30
+//            map squares and the lap's worn line, 160 jobs; since, a desktop keeps what the first lap loaded, main.js
+//            piritaHold; the sharp ground's pictures still come back each lap, about 80 megapixels, shown apart), the
+//            pieces added on it, and the triangles of places' pieces
+//            built on a lap over 600 m from it and under 2% of the view from there (the TV tower's jump board, canopy and
+//            target went up mid-lap, 1.1 km off). And the Pirita-Kose lap driven as a phone (the lap's budgets, as
+//            Toomemägi), and a phone's memory along it: a fresh ?tln=1 page, DRIVE, hops of 150 m round the lap.
 //   the big map dragged (tools/map-pan-test.mjs, Tallinn, as a phone 844x390 with the processor 4 times slower): 6 s of
 //            swipes across it, three screens and more, then a zoom in and out with the wheel. Judged: the map's own work
 //            per frame (ms) and the longest frame. Why: Martin, 1 Dec 2026, "If i open the map, then it is fairly laggy
@@ -138,6 +148,7 @@ const path = require('path');
 const { chromium, devices } = require('playwright');
 const { firstMinutes } = require('./phone-first-minutes.cjs');
 const { sweepSpot } = require('./tln-spots-sweep.cjs');
+const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 
@@ -391,6 +402,36 @@ async function waitForServer(url, ms) {
       await rc.close();
     } catch (e) { out.phone.raadi = null; console.warn('the phone pass at the Raadi stage failed:', e.message); }
 
+    // ---- the phone along Tallinn's Pirita-Kose lap (?tln=1): a fresh page, DRIVE at the lap's start, then hops of about
+    // 150 m round the whole lap, 4 s at each. What the phone holds at the end and the card's peak on the way (1 Dec 2026,
+    // before Tallinn opens to everyone: its weight on an iPhone 13 along the lap, no more than Tartu's)
+    try {
+      const pc = await browser.newContext({ ...devices['iPhone 13 landscape'] });
+      await pc.addInitScript(tracker);
+      const r = await pc.newPage();
+      r.on('pageerror', (e) => errors.push('pirita: ' + e.message));
+      await r.goto(`${url}?gfx=auto&tln=1&city=tallinn`, { timeout: 180000 });
+      await r.waitForFunction(() => window.__game?.car && __game.race?.()?.track, null, { timeout: 180000 });
+      await r.waitForTimeout(8000);
+      await r.evaluate(() => __game.startDriving());
+      await r.waitForTimeout(15000);
+      const hops = await r.evaluate(() => {
+        const P = __game.race().track.P, out = [];
+        for (let i = 0, d = 0; i < P.length - 3; i++) {
+          if (i) d += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+          if (d >= 150) { d = 0; out.push([P[i][0], P[i][1], Math.atan2(P[i + 3][0] - P[i][0], -(P[i + 3][1] - P[i][1]))]); }
+        }
+        return out;
+      });
+      await r.evaluate(() => __perfPeak());
+      for (const [x, z, yaw] of hops) {
+        await r.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 260); __game.place({ x, z, yaw }); }, [x, z, yaw]);
+        await r.waitForTimeout(4000);
+      }
+      out.phone.pirita = await r.evaluate(() => window.gc && gc()).then(() => r.evaluate(() => __perf()));
+      out.phone.piritaCanvases = await r.evaluate(() => __perfCanvases());
+      await pc.close();
+    } catch (e) { out.phone.pirita = null; console.warn('the phone pass along the Pirita lap failed:', e.message); }
     // ---- the phone in Tallinn (?city=tallinn): a fresh page, DRIVE at the Pirita-Kose start, then 2 km of hops of
     // about 120 m through the old town on the tlncentre route (Viru, Raekoja plats, Toompea), 4 s at each. Martin,
     // 1 Dec 2026, before Tallinn opens to everyone: its memory held to Tartu's (Toomemägi) figures or lower. The first
@@ -523,7 +564,7 @@ async function waitForServer(url, ms) {
     // with a phone's. What the graphics card itself does with new things is not seen here.)
     // (pirita: Tallinn's lap, the Pirita-Kose circuit, the race track of the second city: tools/freeze-profile.cjs takes
     // the lap from the game's own track there, ?tln=1)
-    for (const [who, touch, route, extra] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage'], ['pirita', false, 'lap', 'tln=1&city=tallinn']]) {
+    for (const [who, touch, route, extra] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage'], ['pirita', false, 'lap', 'tln=1&city=tallinn'], ['piritaPhone', true, 'lap', 'tln=1&city=tallinn']]) {
       try {
         // (a drive whose profile came without idle samples cannot tell busy from waiting: once more, and
         // if that one is the same, the frames' game code time stands in, which the printout says)
@@ -543,6 +584,13 @@ async function waitForServer(url, ms) {
         readyLongest: most('readyS'), grLongest: +Math.max(0, ...spots.map((r) => r.gr.longest)).toFixed(0), errors: spots.flatMap((r) => r.errs).slice(0, 5),
         each: spots.map((r) => ({ id: r.id, readyS: r.readyS, mostMPInDrawing: r.mostMPInDrawing, mostMBInDrawing: r.mostMBInDrawing, programsInDrawing: r.programsInDrawing, over25: r.over25, longest: r.longest, gr: r.gr })) };
     } catch (e) { out.tlnSpots = null; console.warn(`the Tallinn map spots run failed: ${e.message}`); }
+    // ---- Tallinn's two laps hotlapped (tools/pirita-audit.cjs, see the top): what the second lap builds and sends, and
+    // what places build on a lap that is too far and small to be seen from it
+    out.hotlap = {};
+    for (const lap of ['kose', 'velo']) {
+      try { out.hotlap[lap] = hotlapJudge(await hotlapAudit({ port: PORT, lap, laps: 2, step: lap === 'velo' ? 0.5 : 0.8 })); }
+      catch (e) { out.hotlap[lap] = null; console.warn(`the ${lap} hotlap audit failed: ${e.message}`); }
+    }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -622,6 +670,8 @@ async function waitForServer(url, ms) {
     ['phone graphics card peak through the centre', out.phone.centre?.glPeak, budget.phone.centreGlPeakMB],
     ['phone total at the Raadi stage (?raadi=1)', out.phone.raadi && out.phone.raadi.canvas + out.phone.raadi.gl + out.phone.raadi.heap, budget.phone.raadiTotalMB],
     ['phone graphics card peak at the Raadi stage', out.phone.raadi?.glPeak, budget.phone.raadiGlPeakMB],
+    ['phone total along Tallinn\'s Pirita-Kose lap (?tln=1)', out.phone.pirita && out.phone.pirita.canvas + out.phone.pirita.gl + out.phone.pirita.heap, budget.phone.piritaTotalMB],
+    ['phone graphics card peak along the Pirita-Kose lap', out.phone.pirita?.glPeak, budget.phone.piritaGlPeakMB],
     ['phone total at DRIVE in Tallinn (?city=tallinn)', out.phone.tln && out.phone.tln.canvas + out.phone.tln.gl + out.phone.tln.heap, budget.phone.tlnDriveTotalMB],
     ["phone total after 2 km through Tallinn's old town", out.phone.tlnOldTown && out.phone.tlnOldTown.canvas + out.phone.tlnOldTown.gl + out.phone.tlnOldTown.heap, budget.phone.tlnOldTownTotalMB],
     ["phone graphics card peak through Tallinn's old town", out.phone.tlnOldTown?.glPeak, budget.phone.tlnOldTownGlPeakMB],
@@ -707,6 +757,35 @@ async function waitForServer(url, ms) {
       ['Pirita lap drive: times the game was busy for over 16 ms, not judged', D?.busy16, null],
       ['Pirita lap drive: game code in a frame, the longest (ms), not judged', D?.jsMax, null],
     );
+    {
+      // the same lap driven as a phone (light mode, small pictures), by the lap's budgets as Toomemägi's
+      const D = out.drive.piritaPhone, B = budget.drive.piritaPhone;
+      checks.push(
+        ['Pirita lap drive as a phone: times the game was busy for over 25 ms', D?.busy25, B.busyOver25ms],
+        ['Pirita lap drive as a phone: times the game was busy for over 33 ms', D?.busy33, B.busyOver33ms],
+        ['Pirita lap drive as a phone: longest the game was busy without a break (ms)', D?.busyLongest, B.busyLongestMs],
+        ['Pirita lap drive as a phone: frames whose game code took over 33 ms', D?.js33, B.framesOver33ms],
+        ['Pirita lap drive as a phone: pictures sent to the graphics card (megapixels)', D?.sentMP, B.sentMP],
+        ['Pirita lap drive as a phone: frames that sent over 1.1 megapixels of pictures', D?.sent11, B.framesOver1MP],
+        ['Pirita lap drive as a phone: most megapixels of pictures sent in one frame', D?.sentMax, B.mostMPInAFrame],
+        ['Pirita lap drive as a phone: page errors', D ? D.errors.length : null, 0],
+        ['Pirita lap drive as a phone: building work queued twice', D ? D.doubles : null, 0],
+        ['Pirita lap drive as a phone: times the game was busy for over 16 ms, not judged', D?.busy16, null],
+      );
+    }
+    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome']]) {
+      // Tallinn's laps hotlapped (see the top)
+      const H = out.hotlap?.[lap], B = budget.hotlap;
+      checks.push(
+        [`${name} hotlap, two timed laps: building jobs queued on the second lap`, H?.laterJobs, B.laterJobs],
+        [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged`, H?.laterMP, null],
+        [`${name} hotlap: the map's ground tiles loaded again on the second lap, not judged`, H?.laterGround, null],
+        [`${name} hotlap: pieces added to the scene on the second lap`, H?.laterAdds, B.laterAdds],
+        [`${name} hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view`, H?.farTris, B.farTris],
+        [`${name} hotlap: the timed lap running on the second lap (share), not judged`, H?.running?.[1], null],
+        [`${name} hotlap: on the graphics card after two laps (MB, a desktop), not judged`, H?.card?.[1]?.MB, null],
+      );
+    }
     const T = out.tlnSpots, C = budget.tlnSpots;
     checks.push(
       ['Tallinn map spots, a jump to three and 20 s on: most megapixels of pictures sent inside one drawing after GETTING READY', T?.mostMPInDrawing, C.mostMPInDrawing],
@@ -785,12 +864,14 @@ async function waitForServer(url, ms) {
     console.log(`${bad ? 'OVER' : max == null ? 'info' : 'ok  '} ${name}: ${v ?? 'not measured'}${max == null ? '' : ` (budget ${max})`}`);
   }
   if (out.tlnSpots) console.log(`Tallinn map spots ${JSON.stringify(out.tlnSpots.each)}`);
-  for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita']) {
+  if (out.hotlap) console.log(`Tallinn hotlaps ${JSON.stringify(out.hotlap)}`);
+  for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone']) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);
     if (D?.errors.length) console.log(`${who} drive errors: ${D.errors.join(' | ')}`);
     // what ran in the busy stretches, when a drive figure is over (or the drive failed)
-    if (out.over.some((n) => n.startsWith(who + ' drive')) && out.driveReport[who]) console.log(`what the page was busy with on the ${who} drive:\n` + out.driveReport[who].join('\n'));
+    const said = who.startsWith('pirita') ? 'Pirita lap drive' : who + ' drive';
+    if (out.over.some((n) => n.startsWith(said) && (who !== 'pirita' || !n.includes('as a phone'))) && out.driveReport[who]) console.log(`what the page was busy with on the ${who} drive:\n` + out.driveReport[who].join('\n'));
   }
   if (out.machine) console.log(`the machine ${JSON.stringify(out.machine)}`);
   if (out.machine?.busy) console.log(`THE MACHINE WAS BUSY WITH OTHER WORK DURING THIS RUN: ${out.machine.othersAvg} of its ${out.machine.cores} processor cores on average, over one core for ${out.machine.busySecs} s. The timing figures (the drives, the online parts) and the phone's memory through the centre read higher than they are. Run the check again alone (--force) before blaming a commit.`);
@@ -809,6 +890,7 @@ async function waitForServer(url, ms) {
   if (out.over.some((n) => n.includes('through the centre'))) console.log('biggest canvas makers after the centre:\n' + (out.phone.centreCanvases || []).join('\n'));
   if (out.over.some((n) => n.includes('Tallinn'))) console.log("biggest canvas makers after Tallinn's old town:\n" + (out.phone.tlnCanvases || []).join('\n'));
   if (out.over.some((n) => n.includes('Raadi stage') && n.includes('phone'))) console.log('biggest canvas makers at the Raadi stage:\n' + (out.phone.raadiCanvases || []).join('\n'));
+  if (out.over.some((n) => n.startsWith('phone') && n.includes('Pirita'))) console.log('biggest canvas makers along the Pirita lap:\n' + (out.phone.piritaCanvases || []).join('\n'));
   if (out.levelTests?.length) console.log(out.levelTests.join('\n'));
   try {
     fs.mkdirSync(path.dirname(STAMP), { recursive: true });

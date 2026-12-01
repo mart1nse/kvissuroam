@@ -18,6 +18,7 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
+import { paintScale } from '../paintscale.js';
 import { createTeletornLift, LIFT_AT } from './teletornlift.js';
 import { createTeletornFront } from './teletornfront.js';
 import { createTeletornJump } from './teletornjump.js';
@@ -40,6 +41,44 @@ export function teletornWalls(walls) {
 // a ring (open tube) between two heights, as a cylinder without its ends
 const tube = (r0, r1, h, n = 40, a0 = 0, al = Math.PI * 2) => new THREE.CylinderGeometry(r1, r0, h, n, 1, true, a0, al);
 const disc = (r, h, n = 40) => new THREE.CylinderGeometry(r, r, h, n);
+// the shaft's concrete: one tile 5 m round and 11.75 m up (the shaft 41 m round at its foot, 141 m tall: 8 by 12 tiles)
+function shaftTex() {
+  const W = paintScale() < 0.8 ? 64 : 128, H = W * 2, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // the grey, mottled in blocks of 4 px, lighter and darker a little
+  const B = 4, bw = W / B, bh = H / B, blk = Array.from({ length: bw * bh }, () => (rnd() - 0.5) * 18);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const v = blk[((j / B) | 0) * bw + ((i / B) | 0)] + (rnd() - 0.5) * 6, o = (j * W + i) * 4;
+    d[o] = 196 + v; d[o + 1] = 194 + v; d[o + 2] = 186 + v; d[o + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const py = H / 11.75, px = W / 5;
+  // the formwork's boards: faint seams up the shaft every 0.6 m
+  x.fillStyle = 'rgba(70,68,62,0.08)';
+  for (let k = 0; k < 8; k++) x.fillRect(Math.round(k * 0.625 * px), 0, 1, H);
+  // streaks down from the joints, rust and rain
+  for (let k = 0; k < 14; k++) {
+    const sx = rnd() * W, sy = Math.floor(rnd() * 8) * 1.47 * py, len = (0.6 + rnd() * 2.2) * py, rust = rnd() < 0.35;
+    const gr = x.createLinearGradient(0, sy, 0, sy + len);
+    gr.addColorStop(0, rust ? 'rgba(140,96,62,0.3)' : 'rgba(80,80,78,0.24)'); gr.addColorStop(1, 'rgba(80,80,78,0)');
+    x.fillStyle = gr; x.fillRect(sx, sy, 1 + rnd() * 2.5 * (W / 128), len);
+  }
+  // the pour joints every 1.47 m: a dark line and a lighter lip under it
+  for (let k = 0; k < 8; k++) {
+    const y = Math.round(k * 1.47 * py);
+    x.fillStyle = 'rgba(60,58,54,0.45)'; x.fillRect(0, y, W, Math.max(1, W / 128));
+    x.fillStyle = 'rgba(255,255,250,0.16)'; x.fillRect(0, y + Math.max(1, W / 128), W, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(8, 12);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function createTeletorn(scene, world, { shadows = true, note, busy = () => false, onLap, onLapStart } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
@@ -96,8 +135,19 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
     // plain stand-in for it here, seen from afar, hidden while the near one is shown)
     const gp = new Parts();
     front.farGate(gp);
-    // ---- the shaft and its round windows, in pairs
-    p.add(keep(tube(R0, R1, SH1 - SH0, 36)), COL.concrete, cx, g + (SH0 + SH1) / 2, cz);
+    // ---- the shaft and its round windows, in pairs. Its concrete in a picture of its own (Martin, 1 Dec 2026: "detail
+    // the tower long part itself, the shaft. when moving up perhaps some more texture would be good"): the pour joints
+    // every 1.5 m, the formwork's boards, rust and rain streaks down from the joints, the grey mottled; a small tile,
+    // repeated round and up it
+    {
+      const geo = tube(R0, R1, SH1 - SH0, 36);
+      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: shaftTex() }));
+      m.position.set(cx, g + (SH0 + SH1) / 2, cz);
+      m.castShadow = shadows; m.receiveShadow = true;
+      m.updateMatrix(); m.matrixAutoUpdate = false;
+      group.add(m);
+    }
+    yield;
     const hole = keep(new THREE.CircleGeometry(0.42, 10));
     for (let k = 0; k < 4; k++) {
       for (const off of [-0.11, 0.11]) {
@@ -204,6 +254,8 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
     lift,
     jump,
     front,
+    // every frame with the car that hits things: the glass that breaks (teletornfront.js)
+    tick: (car, dt, sound) => front.tick(car, dt, sound),
     update(car) {
       front.update(car);
       jump.update(car);

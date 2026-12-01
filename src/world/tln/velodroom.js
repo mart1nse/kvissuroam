@@ -812,7 +812,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           if (d < IN[1] - 1) continue;
           const t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
           if (d < ri - EDGE_FLAT - 1) continue;
-          if (d < ri) { if (!tunNearUV(u, v, 1)) DROP.m[r * DROP.n + c] = 1; continue; }   // (the flat band: the field's grass covers it)
+          if (d < ri) { DROP.m[r * DROP.n + c] = 1; continue; }   // (the flat band: the field's grass covers it, round the ramps' holes too)
           let on = d <= ro;
           if (!on && d - ro <= APRON.max) {
             const i = Math.round((((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NT);
@@ -953,9 +953,39 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         for (let i = 0; i < NR; i++) {
           for (let k = 0; k + 1 < RO.length; k++) {
             const q = [rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]];
-            if (q.some((p) => inHole(p[3], p[4]))) continue;
+            if (q.some((p) => inHole(p[3], p[4]))) {
+              // (cut to the hole's edge, not left out whole: a ragged band of the map's ground showed between the field
+              // ramp's mouth and the track, Martin 1 Dec)
+              for (const piece of minus(q.map((p) => [p[3], p[4]]))) {
+                const o = gp.length / 3;
+                for (const [u, v] of piece) {
+                  const [x, z] = toXZ(u, v), d = Math.hypot(u, v) - se(Math.atan2(v, u), IN);
+                  gp.push(x, d <= 0 ? fieldAt(x, z) + 0.03 : fieldY + 0.02, z); guv.push(x / 4, z / 4);
+                  const c = tint(u, v); gc.push(c.r, c.g, c.b);
+                }
+                for (let m = 1; m + 1 < piece.length; m++) gi.push(o, o + m, o + m + 1);
+              }
+              continue;
+            }
             const o = gp.length / 3;
             for (const p of q) { gp.push(p[0], p[1], p[2]); guv.push(p[0] / 4, p[2] / 4); const c = tint(p[3], p[4]); gc.push(c.r, c.g, c.b); }
+            gi.push(o, o + 1, o + 2, o, o + 2, o + 3);
+          }
+        }
+        // a flat lid of grass over the wide tunnel's passage between its field mouth and the track (its edge under the
+        // blue band), so no crack between the pieces shows the ramp below (Martin 1 Dec)
+        {
+          const [hu] = TUN2.hole[0], NV = 24, v0 = 5.6, v1 = 16.4, lid = [];
+          for (let k = 0; k <= NV; k++) {
+            const v = v0 + ((v1 - v0) * k) / NV, ro = (() => { let lo = 40, hi = 70; for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (Math.hypot(m, v) < se(Math.atan2(v, -m), IN)) lo = m; else hi = m; } return lo; })();
+            lid.push([[hu + 0.05, v], [-(ro + 0.3), v]]);
+          }
+          for (let k = 0; k < NV; k++) {
+            const o = gp.length / 3;
+            for (const [u, v] of [lid[k][0], lid[k][1], lid[k + 1][1], lid[k + 1][0]]) {
+              const [x, z] = toXZ(u, v);
+              gp.push(x, fieldY + 0.04, z); guv.push(x / 4, z / 4); const c = tint(u, v); gc.push(c.r, c.g, c.b);
+            }
             gi.push(o, o + 1, o + 2, o, o + 2, o + 3);
           }
         }
@@ -1564,26 +1594,37 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const paved = TUN.verge === 'paving', VW = paved ? 4.5 : 3.2;
       // (the map's surface says paved all round here: by the air photo, grass all along its north side, the bank's,
       // and on its south side for its first 10 m out of the mouth, then the paving round the start)
-      const grassy = (q, e) => q.nz * e < 0 || q.s < S.out + 10;
+      // (and the side on the left going in from the road, to its road end: a pale wedge there read as missing grass,
+      // Martin 1 Dec)
+      const leftIn = (q, e) => e < 0;
+      const grassy = (q, e) => q.nz * e < 0 || q.s < S.out + 10 || leftIn(q, e);
       const sets = [{ grass: true, gp: [], guv: [], gc: [], gi: [] }, { grass: false, gp: [], guv: [], gc: [], gi: [] }];
       const put = (a, b, c, d, grass) => {
         const t = sets[grass ? 0 : 1], k = grass ? [1.04, 1.0, 0.9] : [0.82, 0.8, 0.83], o = t.gp.length / 3;
         for (const q of [a, b, c, d]) { t.gp.push(...q); t.guv.push(q[0] / 4, q[2] / 4); t.gc.push(k[0], k[1], k[2]); }
         if (facing(a, b, c, UP)) t.gi.push(o, o + 1, o + 2, o, o + 2, o + 3); else t.gi.push(o, o + 2, o + 1, o, o + 3, o + 2);
       };
+      // (from just past the top edge on, at the bank's own height where it is drawn: the bank's
+      // columns stop raggedly by the open cutting, and the map's ground under them is left out, Martin 1 Dec "some parts
+      // of the grass are missing ... paint them full so they go to the edge of the underpass entrance concrete borders")
+      const lipAt = (q, w) => {
+      const x = q.x + q.nx * w, z = q.z + q.nz * w, [u, v] = toUV(x, z), t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
+      const e = Math.hypot(u, v) - ro, g0 = topSlope(t, ro - ri), r0 = raw(x, z);
+      return { e, cr: crestE(g0), y: Math.max(r0, e > 0 && e < APRON.max ? apronY(fieldY + bank(1, t), e, g0) : r0) + 0.04 };
+      };
       for (let i = at.out; i < L.length - 1; i++) {
         const a = L[i], b = L[i + 1];
         for (const e of [-1, 1]) {
-          const w0a = hwq(a, e) + a.wl, w0b = hwq(b, e) + b.wl, h = (q, w) => { const x = q.x + q.nx * e * w, z = q.z + q.nz * e * w; return (paved ? Math.max(raw(x, z), world.heightAt(x, z) - world.kerbAt(x, z)) : raw(x, z)) + 0.04; };
+          const w0a = hwq(a, e) + a.wl, w0b = hwq(b, e) + b.wl, h = (q, w) => { const x = q.x + q.nx * e * w, z = q.z + q.nz * e * w; return Math.max((paved ? Math.max(raw(x, z), world.heightAt(x, z) - world.kerbAt(x, z)) : raw(x, z)) + 0.04, lipAt(q, e * w).y); };
           put(P3(a, e * w0a, Math.max(h(a, w0a), side(a, e) - 0.02)), P3(b, e * w0b, Math.max(h(b, w0b), side(b, e) - 0.02)), P3(b, e * (w0b + VW), h(b, w0b + VW)), P3(a, e * (w0a + VW), h(a, w0a + VW)), !paved || grassy(a, e));
         }
       }
       if (paved) {
         // (at the map's own ground, which the holes are in: where the velodrome's bank is drawn over it, the bank shows;
         // never on the track or its lip, where grass had shown on the top: Martin 1 Dec)
-        const hc = (q, w) => raw(q.x + q.nx * w, q.z + q.nz * w) + 0.04;
-        const offLip = (q, w) => { const [u, v] = toUV(q.x + q.nx * w, q.z + q.nz * w); return Math.hypot(u, v) - se(Math.atan2(v, u), OUT) > APRON.R + 1; };
-        for (let i = at.out; i > 0 && L[i].s > S.out - 6; i--) {
+        const hc = (q, w) => lipAt(q, w).y;
+        const offLip = (q, w) => lipAt(q, w).e > 0.3;
+        for (let i = at.out; i > 0 && L[i].s > S.in; i--) {
           const a = L[i - 1], b = L[i];
           for (const e of [-1, 1]) {
             const wa = hwq(a, e) + a.wl + VW + 1.5, wb = hwq(b, e) + b.wl + VW + 1.5, n = Math.ceil(Math.max(wa, wb) / 1.5);
@@ -1610,10 +1651,24 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     {                                                     // (a patch past the top end, over the map's ground left out there)
       const pv = TUN.verge === 'paving', q = last, e2 = (w, l) => [q.x + q.nx * w + q.tx * l, 0, q.z + q.nz * w + q.tz * l];
       const w = pv ? hwS(q.s) + wlS(q.s) + 4.5 : HW + WALL + 3.2, l0 = pv ? -0.3 : 0, l1 = pv ? 4 : 2.5;
-      const cs = [e2(-w, l0), e2(w, l0), e2(w, l1), e2(-w, l1)].map((c) => [c[0], raw(c[0], c[2]) + 0.04, c[2]]);
+      // (on the paved tunnel the part on the left going in, past its wall, is grass like the verge beside it)
+      const wg = pv ? hwS(q.s) + wlS(q.s) : w;
+      const cs = [e2(-w, l0), e2(wg, l0), e2(wg, l1), e2(-w, l1)].map((c) => [c[0], raw(c[0], c[2]) + 0.04, c[2]]);
       const path = flatPaint((x, z) => raw(x, z), 0.04);
       path.quad([cs[0][0], cs[0][2]], [cs[1][0], cs[1][2]], [cs[2][0], cs[2][2]], [cs[3][0], cs[3][2]], pv ? 0xd1ccd4 : 0xbab5b0, 3);
       const pm = path.mesh(); group.add(pm); owned.push(pm.geometry, pm.material);
+      if (wg < w) {
+        const gq = [e2(wg, l0), e2(w, l0), e2(w, l1), e2(wg, l1)].map((c) => [c[0], raw(c[0], c[2]) + 0.05, c[2]]);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(gq.flat(), 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(gq.flatMap((c) => [c[0] / 4, c[2] / 4]), 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(gq.flatMap(() => [1.04, 1.0, 0.9]), 3));
+        g.setIndex(facing(gq[0], gq[1], gq[2], UP) ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
+        g.computeVertexNormals(); g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        m.receiveShadow = true; m.matrixAutoUpdate = false;
+        group.add(m); owned.push(g, m.material);
+      }
     }
 
     // the map's ground left out over the open ramps: a triangle with a corner on the ramp or its walls

@@ -83,7 +83,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   function recLine(lap, prev) {
     const car = (cars[lap.car]?.short || lap.car || '').toUpperCase();
     let gain = 'FIRST LAP IN THIS CAR';
-    if (prev?.ms > lap.ms) gain = `−${((prev.ms - lap.ms) / 1000).toFixed(2)}${prev.name && prev.name !== mp.name ? ` · BEAT ${escapeHtml(prev.name).toUpperCase()}` : ''}`;
+    if (prev?.ms > lap.ms) gain = `−${((prev.ms - lap.ms) / 1000).toFixed(lap.track === 'velo' ? 3 : 2)}${prev.name && prev.name !== mp.name ? ` · BEAT ${escapeHtml(prev.name).toUpperCase()}` : ''}`;
     return { car: escapeHtml(car), gain };
   }
   const lamps = [...lights.querySelectorAll('.lamps i')], lCap = lights.querySelector('.cap');
@@ -610,12 +610,13 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     // a lap was completed (race.js); info.rec: it is a lap record for the car, info.prev: the best it beat
     lap(lap, info) {
       const rec = info?.rec ? recLine(lap, info.prev) : null;
+      const ft = (ms) => fmtTime(ms / 1000, lap.track === 'velo' ? 3 : 2);     // (the velodrome's to the thousandth)
       // a personal best that is not the car's record (info.own: your best it beat), banner like the record's
       const pb = !rec && info?.own ? recLine(lap, { ms: info.own.ms }) : null;
       const m = me();
       if (!r || !m || !active(m) || phaseFor(m) !== 'race' || finishedMs != null) {
-        if (rec) showSplash(`<div class="k">NEW LAP RECORD</div><div class="p tm">${fmtTime(lap.ms / 1000)}</div><div class="t">${rec.car} <em>${rec.gain}</em></div>`, 3600, 'rec');
-        else if (pb) showSplash(`<div class="k">NEW PERSONAL BEST</div><div class="p tm">${fmtTime(lap.ms / 1000)}</div><div class="t">${pb.car} <em>${pb.gain}</em></div>`, 3600, 'pb');
+        if (rec) showSplash(`<div class="k">NEW LAP RECORD</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${rec.car} <em>${rec.gain}</em></div>`, 3600, 'rec');
+        else if (pb) showSplash(`<div class="k">NEW PERSONAL BEST</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${pb.car} <em>${pb.gain}</em></div>`, 3600, 'pb');
         return;
       }
       // (sent from our own lights; the server adds how late those went out, so the results, the splash and the

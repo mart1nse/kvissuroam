@@ -574,20 +574,20 @@ body.touch #kofipanel { font-size: 8.5px; }
 body.touch #kofipanel .head :is(a, .x) { width: 3em; height: 3em; }
 
 /* ---- race: lap panel, names over other cars, driver name, lap times board */
-:is(#lap, #stage, #drag) {
+:is(#lap, #stage, #drag, #velo) {
   left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); min-width: 190px; padding: 6px 12px 7px;
   background: rgba(18, 6, 43, .55); border: none; border-radius: 26px;   /* no border or glow, round corners like START RACE (Martin 22 Nov) */
   font-variant-numeric: tabular-nums; text-align: center;
 }
-:is(#lap, #stage, #drag) .lbl { font-size: 9px; letter-spacing: .2em; color: var(--pink); margin-right: 6px; }
-:is(#lap, #stage, #drag) .lt b { font-size: clamp(36px, 5.6vw, 66px); line-height: 1; font-style: italic; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 var(--hot), 0 0 12px rgba(255, 43, 214, .6); }
-:is(#lap, #stage, #drag).idle .lt b { opacity: .45; }
-:is(#lap, #stage, #drag) .lb { font-size: clamp(11px, 1.4vw, 14px); color: var(--cyan); margin-top: 1px; }
-:is(#lap, #stage, #drag) .lb b { font-weight: 800; }
-:is(#lap, #stage, #drag) small { font-size: .8em; color: #fff; opacity: .85; margin-left: 4px; letter-spacing: .04em; }
-:is(#lap, #stage, #drag) ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 8px; justify-content: center; font-size: 10px; opacity: .85; }
-:is(#lap, #stage, #drag) ol li span { display: none; }
-:is(#lap, #stage, #drag) ol li:first-child b { color: var(--sun); }
+:is(#lap, #stage, #drag, #velo) .lbl { font-size: 9px; letter-spacing: .2em; color: var(--pink); margin-right: 6px; }
+:is(#lap, #stage, #drag, #velo) .lt b { font-size: clamp(36px, 5.6vw, 66px); line-height: 1; font-style: italic; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 var(--hot), 0 0 12px rgba(255, 43, 214, .6); }
+:is(#lap, #stage, #drag, #velo).idle .lt b { opacity: .45; }
+:is(#lap, #stage, #drag, #velo) .lb { font-size: clamp(11px, 1.4vw, 14px); color: var(--cyan); margin-top: 1px; }
+:is(#lap, #stage, #drag, #velo) .lb b { font-weight: 800; }
+:is(#lap, #stage, #drag, #velo) small { font-size: .8em; color: #fff; opacity: .85; margin-left: 4px; letter-spacing: .04em; }
+:is(#lap, #stage, #drag, #velo) ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; gap: 8px; justify-content: center; font-size: 10px; opacity: .85; }
+:is(#lap, #stage, #drag, #velo) ol li span { display: none; }
+:is(#lap, #stage, #drag, #velo) ol li:first-child b { color: var(--sun); }
 #lapmsg { font-size: 8px; letter-spacing: .16em; color: var(--sun); margin-top: 3px; }
 /* desktop: checkpoint splits large enough to read at a glance (Martin, 2026-11-17) */
 body:not(.touch) #lapmsg { font-size: clamp(12px, 1.3vw, 16px); font-weight: 800; letter-spacing: .1em; margin-top: 5px; }
@@ -595,13 +595,13 @@ body:not(.touch) :is(#lapsplit, #stagesplit) { top: calc(max(8px, env(safe-area-
 body:not(.touch) :is(#lapsplit, #stagesplit) span { font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; }
 body:not(.touch) :is(#lapsplit, #stagesplit) b { font-size: clamp(26px, 3.2vw, 40px); }
 body:not(.touch) :is(#lapsplit, #stagesplit) i { font-size: clamp(24px, 3vw, 38px); }
-body.touch :is(#lap, #stage, #drag) { left: auto; right: var(--lapr); top: max(6px, env(safe-area-inset-top)); transform: none; min-width: 0; width: var(--lapw); }
-body.touch :is(#lap, #stage, #drag) ol { display: none; }
-body.touch :is(#lap, #stage, #drag) { background: none; border: none; box-shadow: none; padding: 0; text-align: center; }
-body.touch :is(#lap, #stage, #drag) .lbl { margin-right: 4px; }
-body.touch :is(#lap, #stage, #drag) .lb small { display: block; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.touch :is(#lap, #stage, #drag) .lt b { font-size: clamp(26px, 4.6vw, 40px); }
-body.touch :is(#lap, #stage, #drag) .lb, body.touch #lapmsg { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
+body.touch :is(#lap, #stage, #drag, #velo) { left: auto; right: var(--lapr); top: max(6px, env(safe-area-inset-top)); transform: none; min-width: 0; width: var(--lapw); }
+body.touch :is(#lap, #stage, #drag, #velo) ol { display: none; }
+body.touch :is(#lap, #stage, #drag, #velo) { background: none; border: none; box-shadow: none; padding: 0; text-align: center; }
+body.touch :is(#lap, #stage, #drag, #velo) .lbl { margin-right: 4px; }
+body.touch :is(#lap, #stage, #drag, #velo) .lb small { display: block; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.touch :is(#lap, #stage, #drag, #velo) .lt b { font-size: clamp(26px, 4.6vw, 40px); }
+body.touch :is(#lap, #stage, #drag, #velo) .lb, body.touch #lapmsg { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
 
 #names { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 .pname {
@@ -775,10 +775,10 @@ body.touch #board { padding-top: max(16px, env(safe-area-inset-top)); }
 /* desktop: a bigger map in the bottom left corner, the street name above it, a bigger lap panel */
 body:not(.touch) #minimap { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); left: max(14px, env(safe-area-inset-left)); width: clamp(170px, 24vw, 280px); height: clamp(170px, 24vw, 280px); }
 body:not(.touch) #street { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(170px, 24vw, 280px) + 10px); left: max(14px, env(safe-area-inset-left)); }
-body:not(.touch) :is(#lap, #stage, #drag) { min-width: 260px; padding: 8px 28px 10px; }
-body:not(.touch) :is(#lap, #stage, #drag) .lb { font-size: clamp(13px, 1.6vw, 17px); }
-body:not(.touch) :is(#lap, #stage, #drag) ol { font-size: 12px; }
-:is(#lap, #stage, #drag) .lt .lbl { vertical-align: 60%; }
+body:not(.touch) :is(#lap, #stage, #drag, #velo) { min-width: 260px; padding: 8px 28px 10px; }
+body:not(.touch) :is(#lap, #stage, #drag, #velo) .lb { font-size: clamp(13px, 1.6vw, 17px); }
+body:not(.touch) :is(#lap, #stage, #drag, #velo) ol { font-size: 12px; }
+:is(#lap, #stage, #drag, #velo) .lt .lbl { vertical-align: 60%; }
 #drag .lt .rt { vertical-align: 60%; margin-left: .7em; font-size: 13px; font-weight: 800; letter-spacing: .12em; color: var(--cyan); text-shadow: 0 0 8px rgba(47, 243, 255, .6); }
 #drag .lt .rt.red { color: #ff5a5a; text-shadow: 0 0 8px rgba(255, 60, 60, .6); }
 
@@ -839,7 +839,7 @@ body:not(.touch) #people .feed { flex-direction: column-reverse; }
 :is(#lapsplit, #stagesplit) i.ahead { color: #5dff9b; text-shadow: 0 0 10px rgba(93, 255, 155, .7); }
 :is(#lapsplit, #stagesplit) i.behind { color: #ff5a6e; text-shadow: 0 0 10px rgba(255, 90, 110, .7); }
 /* BEST and REC side by side, each with its small label (Martin 24 Nov) */
-:is(#lapsplit, #stagesplit) i em, #lapmsg i em, #stage .msg i em { font-style: normal; font-size: .42em; letter-spacing: .14em; color: #fff; opacity: .8; margin-right: .35em; vertical-align: .3em; text-shadow: none; }
+:is(#lapsplit, #stagesplit) i em, #lapmsg i em, :is(#stage, #velo) .msg i em { font-style: normal; font-size: .42em; letter-spacing: .14em; color: #fff; opacity: .8; margin-right: .35em; vertical-align: .3em; text-shadow: none; }
 #lapmsg i em { font-size: .85em; vertical-align: 0; }
 #lapmsg i + i { margin-left: .6em; }
 :is(#lapsplit, #stagesplit).cut span { color: #ff5a6e; }
@@ -847,14 +847,14 @@ body:not(.touch) #people .feed { flex-direction: column-reverse; }
 body.touch #lapsplit { left: calc(100% - var(--lapr) - var(--lapw) / 2); top: max(22%, calc(max(6px, env(safe-area-inset-top)) + 92px)); }   /* under the lap timer */
 @keyframes splitin { from { opacity: 0; transform: translateX(-50%) scale(.9); } }
 /* (the stage split pill takes its place under the stage panel from raadi.js; its last split stays in the panel line) */
-#stage .msg i { font-weight: 900; }
-#stage .msg i + i { margin-left: .6em; }
-#stage .msg i em { font-size: .85em; vertical-align: 0; }
+:is(#stage, #velo) .msg i { font-weight: 900; }
+:is(#stage, #velo) .msg i + i { margin-left: .6em; }
+:is(#stage, #velo) .msg i em { font-size: .85em; vertical-align: 0; }
 
 #lapmsg i { font-style: normal; font-weight: 900; }
 #lapmsg i.ahead { color: #5dff9b; }
 #lapmsg i.behind { color: #ff5a6e; }
-:is(#lap, #stage, #drag) ol li em { font-style: normal; font-size: 8px; letter-spacing: .2em; color: var(--pink); margin-right: 4px; }
+:is(#lap, #stage, #drag, #velo) ol li em { font-style: normal; font-size: 8px; letter-spacing: .2em; color: var(--pink); margin-right: 4px; }
 #people .who { display: none; }
 /* desktop: from the minimap up, the count, your line, the names (A to Z read down, Z just over your line, those in
    the garage or watching at the top: Martin 27 Nov), "+N MORE" and the notes on top. The rows go in from your line
@@ -1317,7 +1317,7 @@ body.touch #rcount .btns { gap: 10px; }
 body.touch #rcount .btns button { font-size: 16px; padding: .72em 1.4em .76em; }
 /* a short phone (800x304): the card goes up a little so it ends above the pedals */
 @media (max-height: 340px) { body.touch #rcount { top: 9%; } }
-body.racegrid :is(#lap, #stage, #drag), body.touch.racelist :is(#lap, #stage, #drag), body.touch.racelist #lapmsg { visibility: hidden; }
+body.racegrid :is(#lap, #stage, #drag, #velo), body.touch.racelist :is(#lap, #stage, #drag, #velo), body.touch.racelist #lapmsg { visibility: hidden; }
 body.touch #rlights { top: 30%; font-size: 13px; }
 /* a phone with its address bar still on screen: no room for the street name under the minimap, so it goes
    above the right steering button, and the rev counter takes the room up to the minimap */
@@ -1359,11 +1359,11 @@ body.touch #people .who > li.city { margin-top: .1em; }
 
 /* ---- the Raadi rally stage (MAJORAADI, src/race/raadi.js): the clock in the lap panel's look, the start
    lights (red, yellow for the last five seconds, green), BACK TO STAGE START */
-#stage .msg { font-size: 8px; letter-spacing: .16em; color: var(--sun); margin-top: 3px; min-height: 1em; }
-body:not(.touch) #stage .msg { font-size: clamp(12px, 1.3vw, 16px); font-weight: 800; letter-spacing: .1em; margin-top: 5px; }
-body.touch #stage .msg { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
-#stage .msg .ahead { font-style: normal; color: #7dff5a; }
-#stage .msg .behind { font-style: normal; color: var(--pink); }
+:is(#stage, #velo) .msg { font-size: 8px; letter-spacing: .16em; color: var(--sun); margin-top: 3px; min-height: 1em; }
+body:not(.touch) :is(#stage, #velo) .msg { font-size: clamp(12px, 1.3vw, 16px); font-weight: 800; letter-spacing: .1em; margin-top: 5px; }
+body.touch :is(#stage, #velo) .msg { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
+:is(#stage, #velo) .msg .ahead { font-style: normal; color: #7dff5a; }
+:is(#stage, #velo) .msg .behind { font-style: normal; color: var(--pink); }
 #rallylights { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + clamp(100px, 12.4vw, 136px)); transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .35em;
   padding: .55em 1.2em .65em; border-radius: 26px; background: rgba(10, 4, 24, .62); font-size: clamp(14px, 1.4vw, 24px); pointer-events: none; }
 #rallylights .lamps { display: flex; gap: .6em; padding: .4em .6em; border-radius: 99px; background: rgba(7, 2, 15, .85); }
@@ -1385,7 +1385,7 @@ body.touch #rallylights { top: calc(max(6px, env(safe-area-inset-top)) + 78px); 
 #stageagain:not(.hidden) { animation: stagefade 6s ease-in both; }
 @keyframes stagefade { 0% { opacity: .85; } 40% { opacity: .85; } 100% { opacity: 0; } }
 body.touch #stageagain { padding: 6px 12px; font-size: 10px; }
-#stage .msg.cancel { animation: lapcancel 2.4s ease-out; }
+:is(#stage, #velo) .msg.cancel { animation: lapcancel 2.4s ease-out; }
 /* (on a stage run the race button keeps the race button's letters: Martin 26 Nov, at .8em they sat tiny in the big pill;
    RACE STARTING takes RACE FINISHED's size, racemode.js) */
 #rbtn.away { animation: none; opacity: .9; }
@@ -1971,3 +1971,6 @@ body.touch #jumpbox .n { max-width: 8em; }
 #board .jumps tr.me th { color: var(--cyan); }
 #board .jumps td.when { opacity: .6; font-size: .85em; }
 svg.trk.ej path { stroke: var(--cyan); }
+
+/* ---- the Pirita velodrome's lap (src/race/velolap.js): on the oval its own panel stands where the Pirita-Kose lap's does */
+body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }

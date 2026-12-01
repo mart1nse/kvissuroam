@@ -842,10 +842,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
           }
         }
         // a time of the Raadi stage that is now the car's best there
-        if (stage && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
+        // (or of the Pirita velodrome's lap, track 'velo': src/race/velolap.js)
+        if ((stage || m.run?.track === 'velo') && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
           const best = m.board[m.run.track]?.allTime?.find((b) => b.car === m.run.car);
           const short = Object.hasOwn(CARS, m.run.car) ? CARS[m.run.car].short.toUpperCase() : '';
-          if (best && best.ms === m.run.ms && best.name === m.run.name) { toast(`${m.run.name.toUpperCase()} SET A ${short} MAJORAADI STAGE RECORD`, 3500); onRecord?.(m.run.name, m.run.car); }
+          if (best && best.ms === m.run.ms && best.name === m.run.name) { toast(`${m.run.name.toUpperCase()} SET A ${short} ${m.run.track === 'velo' ? 'VELODROME LAP' : 'MAJORAADI STAGE'} RECORD`, 3500); onRecord?.(m.run.name, m.run.car); }
         }
         break;
       default:

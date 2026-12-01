@@ -1326,6 +1326,22 @@ export class Lobby extends DurableObject {
     }) });
   }
 
+  // ---- The room's outright records, one a track over all cars (Martin 1 Dec 2026: a new record set in the other city
+  // is shown in the room you are in, src/recnote.js). They go out with /api/online, which the other city's pages ask
+  // for every 30 s already (src/race/board.js askOnline), so they cost no request of their own: a few short lines.
+  outright() {
+    const b = this.board(), out = {};
+    const one = (r, v) => r && { name: r.name, car: r.car, at: r.at, ...v };
+    const least = (list) => (list || []).reduce((m, r) => (!m || r.ms < m.ms ? r : m), null);
+    const parts = { lap: b, ...Object.fromEntries(Object.keys(STAGES).map((t) => [t, b[t]])) };
+    for (const [k, part] of Object.entries(parts)) { const r = least(part?.allTime); if (r) out[k] = one(r, { ms: r.ms }); }
+    const j = this.city === 'tartu' ? this.jumpTop()[0] : null;
+    if (j) out.jump = one(j, { m: j.m });
+    const t = this.city === 'tallinn' ? this.towerTop()[0] : null;
+    if (t) out.tower = one(t, { ms: t.ms });
+    return out;
+  }
+
   // ---- The ERM jump board (src/world/ermjump.js, src/world/ermroof.js): each name's longest jump, the top JUMP_TOP
   jumpTop() {
     return (this.jtop ??= this.sql.exec('SELECT id, name, car, cm, at, inp FROM jumps WHERE hold IS NULL ORDER BY cm DESC, id LIMIT ?', JUMP_TOP).toArray()
@@ -1635,7 +1651,7 @@ export class Lobby extends DurableObject {
       // pages waiting outside after SERVER FULL (asked again within WAIT_GONE), and the cap
       this.waitClean(now);
       const cap = Math.max(1, Math.min(MAX_SOCKETS, Number(this.env?.MAX_ONLINE) || MAX_SOCKETS));
-      return json({ now, total: players.length, here: players.length - (at.away || 0), drv: players.filter((p) => p.drv).length, at, waiting: this.waiting.size, queue: ((q) => q.list.length + q.added)(this.queue(now)), cap, players: players.slice(0, lim), more: Math.max(0, players.length - lim),
+      return json({ now, total: players.length, here: players.length - (at.away || 0), rec: this.outright(), drv: players.filter((p) => p.drv).length, at, waiting: this.waiting.size, queue: ((q) => q.list.length + q.added)(this.queue(now)), cap, players: players.slice(0, lim), more: Math.max(0, players.length - lim),
         race: on ? { phase: ph, racers: race.s.racers.length, racing: race.active().filter((r) => r.ms == null).length, finished: race.finished().length, green: race.s.tGreen } : null });
     }
 

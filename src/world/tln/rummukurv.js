@@ -20,7 +20,7 @@ import { still } from '../../still.js';
 import { createKerb } from './kerb.js';
 import { RUMMU_IN, rummuBend } from '../../race/piritaedge.js';
 import { roadSideOf, WHITE, BLACK } from './tyrewear.js';
-import { wallRows, wallBack, givingWall, looseTyres } from './tyredraw.js';
+import { wallRows, wallBack, givingWall, looseTyres, backBoards } from './tyredraw.js';
 
 const H = 0.12;                                              // the kerb's height
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -175,6 +175,8 @@ export function createRummuKurv(scene, world, lap, L) {
     looseTyres(scene);
     yield;
     group.add(im);
+    const boards = backBoards(wall, backOf, depth, (x, z) => world.heightAt(x, z), 3, 5);
+    if (boards) group.add(boards);
   }
   function buildPosts() {
     for (const post of posts) {

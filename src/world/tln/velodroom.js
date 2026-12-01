@@ -32,7 +32,7 @@ import { setHouseColours, addHouseColours, leafyPlants, lawnTex } from '../stree
 import { painterFor, wallQuads, flatPaint, instanced } from './culture.js';
 import LAP from '../../race/pirita.json';
 import { TALLINN } from '../../city.js';
-import { surfaceStrip, SURFACE } from '../data.js';
+import { surfaceStrip, surfaceArea, SURFACE } from '../data.js';
 
 // ---------------------------------------------------------------- the oval, in its own frame (u along, v across)
 const C = [-849.67, -9.96];                          // the middle of the oval
@@ -57,10 +57,10 @@ const BOX = [-1.0, -42, 158, 158];                    // (the oval's box round i
 // wall lines). pts: its middle line in (u, v), the ramp's top in the field first; bottom, in, out: which of them is the
 // inner ramp's foot and the two mouths. hw, wall: half its clear width and its walls' thickness, in the field's ramp
 // and in the outer one (from one to the other along the passage); DEPTH: its floor under the field; CLEAR: floor to
-// ceiling; hole: the field's grass left out over the ramp (u from, u to, v from: on the grass's 2 m lines).
+// ceiling; hole: the field's grass left out over the ramp (a polygon in (u, v)).
 const TUN = {
   pts: [[46.5, 8], [46.5, 15], [46.5, 21.5], [46.5, 24.8], [47.9, 30.5], [50.6, 39.5], [53, 45], [53.75, 47.6], [53.7, 50.8], [52.5, 55], [50.3, 59.6], [44, 62.2], [36, 64.9], [33.5, 65.5]],
-  bottom: 2, in: 3, out: 7, hw: [2.5, 2.25], wall: [0.5, 0.3], DEPTH: 2.65, CLEAR: 2.6, hole: [43.5, 49.5, 8, Infinity],
+  bottom: 2, in: 3, out: 7, hw: [2.5, 2.25], wall: [0.5, 0.3], DEPTH: 2.65, CLEAR: 2.6, hole: [[43.5, 8], [49.5, 8], [49.5, 99], [43.5, 99]],
   verge: 'grass',
 };
 // the wide tunnel under the west end (Martin 1 Dec 2026: from the start "turn slightly left to the velodrome ... drive
@@ -70,7 +70,10 @@ const TUN = {
 // its top end turned towards the start to meet a car leaving Rummu tee half left (the drive on to the road: DRIVE)
 const TUN2 = {
   pts: [[-44.5, 12], [-48, 12], [-52, 12], [-56.3, 12], [-66, 12], [-76.5, 11.5], [-82, 10], [-88, 7], [-94, 3.5]],
-  bottom: 3, in: 3, out: 5, hw: [3.5, 3.5], wall: [0.5, 0.5], DEPTH: 2.5, CLEAR: 2.45, hole: [-56.5, -44.5, 8, 16],
+  bottom: 3, in: 3, out: 5, hw: [3.5, 3.5], wall: [0.5, 0.5], DEPTH: 2.5, CLEAR: 2.45,
+  // (the field's ramp flared out towards +v, 6 m wider at its top, tapering to nothing at the mouth: up it a car can
+  // head off half left over the grass to the banking, Martin 1 Dec 2026; hole: the grass left out, a polygon in (u, v))
+  flare: 6, hole: [[-56.5, 8], [-44.5, 8], [-44.5, 22], [-56.3, 16], [-56.5, 15.9]],
   verge: 'paving', sign: true,
 };
 
@@ -136,6 +139,7 @@ function nearLane(L, x, z, m) {
 export const nearDrive = (x, z, m) => nearLane(DRIVE, x, z, m) || nearLane(LINK, x, z, m);
 if (TALLINN) {
   for (const T of [TUN, TUN2]) surfaceStrip(T.pts.map(([u, v]) => toXZ(u, v)), Math.max(...T.hw) + 0.3, SURFACE.PAVED);
+  surfaceArea(TUN2.hole.map(([u, v]) => toXZ(u, v)), SURFACE.PAVED);
   for (const L of [DRIVE, LINK]) surfaceStrip(L.pts.filter((q, i) => i % 4 === 0).map((q) => [q.x, q.z]), L.hw, SURFACE.PAVED);
 }
 
@@ -607,20 +611,48 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const k = 1 + stripe + blot;
         return cT.setRGB(k, k * 1.01, k * 0.97).lerp(WORN, wear * 0.45);
       };
-      const G2 = 2, U0 = TUN.hole[0] - 2 * 52, V0 = TUN.hole[2] - 2 * 20, HOLES = [TUN.hole, TUN2.hole];
+      const G2 = 2, U0 = -60.5, V0 = -32;
+      // (the squares the ramps' holes cross are cut to the hole's edge: the part of each outside it, edge by edge)
+      const ccw = (P) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a > 0 ? P : [...P].reverse(); };
+      const HOLES = [TUN.hole, TUN2.hole].map(ccw);
+      const clip = (poly, a, b, keepIn) => {               // poly against the line a -> b: the inside (left) or the outside
+        const out = [], side = (p) => ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) * (keepIn ? 1 : -1);
+        for (let i = 0; i < poly.length; i++) {
+          const p = poly[i], q = poly[(i + 1) % poly.length], sp = side(p), sq = side(q);
+          if (sp >= 0) out.push(p);
+          if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+        }
+        return out;
+      };
+      const minus = (sq) => {
+        let pieces = [sq];
+        for (const H of HOLES) {
+          const next = [];
+          for (let rest of pieces) {
+            for (let i = 0; i < H.length && rest.length > 2; i++) {
+              const a = H[i], b = H[(i + 1) % H.length], o = clip(rest, a, b, false);
+              if (o.length > 2) next.push(o);
+              rest = clip(rest, a, b, true);
+            }
+          }
+          pieces = next;
+        }
+        return pieces;
+      };
       for (let iu = 0; iu < 60; iu++) {
         for (let iv = 0; iv < 32; iv++) {
           const u0 = U0 + iu * G2, v0 = V0 + iv * G2, u1 = u0 + G2, v1 = v0 + G2;
-          if (HOLES.some((h) => u0 >= h[0] - 0.01 && u1 <= h[1] + 0.01 && v0 >= h[2] - 0.01 && v1 <= h[3] + 0.01)) continue;
           const cs = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
           if (!cs.some(([u, v]) => inField(u, v, 0)) && !inField((u0 + u1) / 2, (v0 + v1) / 2, 0)) continue;
-          const o = gp.length / 3;
-          for (const [u, v] of cs) {
-            const [cu, cv] = clampIn(u, v), [x, z] = toXZ(cu, cv);
-            gp.push(x, fieldAt(x, z) + 0.03, z); guv.push(x / 4, z / 4);
-            const c = tint(cu, cv); gc.push(c.r, c.g, c.b);
+          for (const piece of minus(cs)) {
+            const o = gp.length / 3;
+            for (const [u, v] of piece) {
+              const [cu, cv] = clampIn(u, v), [x, z] = toXZ(cu, cv);
+              gp.push(x, fieldAt(x, z) + 0.03, z); guv.push(x / 4, z / 4);
+              const c = tint(cu, cv); gc.push(c.r, c.g, c.b);
+            }
+            for (let k = 1; k + 1 < piece.length; k++) gi.push(o, o + k, o + k + 1);
           }
-          gi.push(o, o + 1, o + 2, o, o + 2, o + 3);
         }
         if (jobs.late()) yield;
       }
@@ -1026,7 +1058,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   // out), the track and the path over its covered part are a slab a car up there stands on, and the map's own ground
   // is left out over the open ramps (holes, put back on each new drawing of that ground in update).
   function* tunnel(TUN, p, glow, solids, { raw, fieldAt, trackMat }) {
-    const { DEPTH, CLEAR } = TUN, HW = Math.max(...TUN.hw), WALL = Math.max(...TUN.wall);   // (the widest, for boxes round it)
+    const { DEPTH, CLEAR } = TUN, HW = Math.max(...TUN.hw) + (TUN.flare || 0), WALL = Math.max(...TUN.wall);   // (the widest, for boxes round it)
     // the middle line: a Catmull-Rom curve through the points, a sample every 0.5 m with its way along (s)
     const P = TUN.pts, L = [], at = { };
     for (let i = 0; i < P.length - 1; i++) {
@@ -1055,7 +1087,14 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     const S = { bottom: L[at.bottom].s, in: L[at.in].s, out: L[at.out].s, end: s };
     const across = (s, [a, b]) => a + (b - a) * Math.min(1, Math.max(0, (s - S.in) / (S.out - S.in)));
     const hwS = (s) => across(s, TUN.hw), wlS = (s) => across(s, TUN.wall);
+    // the flare: on the +v side (FS: which way across that is) the field's ramp is wider by up to TUN.flare at its top
+    const FS = L[0].nx * -SN + L[0].nz * CS > 0 ? 1 : -1;
+    const extS = (s) => (TUN.flare && s < S.in ? TUN.flare * (1 - s / S.in) : 0);
+    const wS = (s, e) => hwS(s) + (e === FS ? extS(s) : 0);           // the clear half width on side e
+    const hwq = (q, e) => wS(q.s, e);
     for (const q of L) { q.hw = hwS(q.s); q.wl = wlS(q.s); }
+    // a cell of the grid below inside the clear width, and m more (gd: signed, + on the side the normal points to)
+    const inW = (k, m) => Math.abs(gd[k]) < wS(gs[k], gd[k] >= 0 ? 1 : -1) + m;
     const F = fieldY - DEPTH, gA = fieldAt(L[0].x, L[0].z), last = L[L.length - 1];
     // the outer ramp comes up to the path as it lies beyond the dip the map's ground has there
     const gE = Math.max(raw(last.x, last.z), raw(last.x + last.tx * 2, last.z + last.tz * 2));
@@ -1064,7 +1103,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     const covered = (s) => s > S.in && s < S.out;
     // the ground beside it: the field's beside the inner ramp, outside the map's (past the dip it shows there)
     const side = (q, e) => {
-      const x = q.x + q.nx * e * (q.hw + q.wl), z = q.z + q.nz * e * (q.hw + q.wl);
+      const x = q.x + q.nx * e * (hwq(q, e) + q.wl), z = q.z + q.nz * e * (hwq(q, e) + q.wl);
       if (q.s < S.in + 0.01) return fieldAt(x, z);
       let g = raw(x, z);
       for (const k of [0.8, 1.6]) g = Math.max(g, raw(x + q.nx * e * k, z + q.nz * e * k));
@@ -1089,7 +1128,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const q = L[bi], al = (x - q.x) * q.tx + (z - q.z) * q.tz, ac = (x - q.x) * q.nx + (z - q.z) * q.nz;
         const sv = q.s + al;
         if (sv < 0 || sv > S.end) continue;              // (past either end: not in it)
-        gs[r * nx + c] = sv; gd[r * nx + c] = Math.abs(ac);
+        gs[r * nx + c] = sv; gd[r * nx + c] = ac;
       }
       if (jobs.late()) yield;
     }
@@ -1112,9 +1151,9 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     for (let i = 0; i < L.length - 1; i++) {
       const a = L[i], b = L[i + 1], ms = (a.s + b.s) / 2, inside = covered(ms), dark = inside ? 0.62 : 0.92;
       const fa = floorAt(a.s), fb = floorAt(b.s), ua = a.s / 5.2, ub = b.s / 5.2;
-      const ha = a.hw, hb = b.hw, oa = a.hw + a.wl, ob = b.hw + b.wl;
-      quad(P3(a, -ha, fa + 0.02), P3(a, ha, fa + 0.02), P3(b, hb, fb + 0.02), P3(b, -hb, fb + 0.02), dark * 0.92, ua, ub, UP);
+      quad(P3(a, -hwq(a, -1), fa + 0.02), P3(a, hwq(a, 1), fa + 0.02), P3(b, hwq(b, 1), fb + 0.02), P3(b, -hwq(b, -1), fb + 0.02), dark * 0.92, ua, ub, UP);
       for (const e of [-1, 1]) {
+        const ha = hwq(a, e), hb = hwq(b, e), oa = ha + a.wl, ob = hb + b.wl;
         const IN2 = [-e * a.nx, 0, -e * a.nz], OUT2 = [e * a.nx, 0, e * a.nz];
         const ta = covered(a.s) && inside ? fa + CLEAR : side(a, e) + 0.15, tb = covered(b.s) && inside ? fb + CLEAR : side(b, e) + 0.15;
         quad(P3(a, e * ha, fa - 0.1), P3(b, e * hb, fb - 0.1), P3(b, e * hb, tb), P3(a, e * ha, ta), dark, ua, ub, IN2);
@@ -1123,7 +1162,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           quad(P3(a, e * oa, ta), P3(b, e * ob, tb), P3(b, e * ob, tb - 0.45), P3(a, e * oa, ta - 0.45), 0.95, ua, ub, OUT2);
         }
       }
-      if (inside) quad(P3(a, -ha, fa + CLEAR), P3(a, ha, fa + CLEAR), P3(b, hb, fb + CLEAR), P3(b, -hb, fb + CLEAR), 0.7, ua, ub, DOWN);
+      if (inside) quad(P3(a, -hwq(a, -1), fa + CLEAR), P3(a, hwq(a, 1), fa + CLEAR), P3(b, hwq(b, 1), fb + CLEAR), P3(b, -hwq(b, -1), fb + CLEAR), 0.7, ua, ub, DOWN);
     }
     {
       const g = new THREE.BufferGeometry();
@@ -1152,12 +1191,12 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         continue;
       }
       for (const e of [-1, 1]) {
-        const g = side(q, e), x = q.x + q.nx * e * (q.hw + 0.15), z = q.z + q.nz * e * (q.hw + 0.15);
+        const g = side(q, e), hq = hwq(q, e), x = q.x + q.nx * e * (hq + 0.15), z = q.z + q.nz * e * (hq + 0.15);
         if (g + 0.15 - f < 0.7) continue;
         const yaw = Math.atan2(-q.tz, q.tx);
         p.box(0.05, 1.0, 0.05, 0x8a8e94, x, g + 0.65, z, yaw);
         p.box(1.5, 0.05, 0.05, 0x8a8e94, x, g + 1.15, z, yaw);
-        if (i % 6 === 0) solids.push({ x: q.x + q.nx * e * (q.hw + q.wl / 2), z: q.z + q.nz * e * (q.hw + q.wl / 2), yaw, hx: 0.9, hz: q.wl / 2, tall: 1.1 });
+        if (i % 6 === 0) solids.push({ x: q.x + q.nx * e * (hq + q.wl / 2), z: q.z + q.nz * e * (hq + q.wl / 2), yaw, hx: 0.9, hz: q.wl / 2, tall: 1.1 });
       }
     }
     // grass beside the outer ramp, over the map's ground it opens (the same shared grass as the field), and a
@@ -1173,7 +1212,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       for (let i = at.out; i < L.length - 1; i++) {
         const a = L[i], b = L[i + 1];
         for (const e of [-1, 1]) {
-          const w0a = a.hw + a.wl, w0b = b.hw + b.wl, h = (q, w) => raw(q.x + q.nx * e * w, q.z + q.nz * e * w) + 0.04;
+          const w0a = hwq(a, e) + a.wl, w0b = hwq(b, e) + b.wl, h = (q, w) => raw(q.x + q.nx * e * w, q.z + q.nz * e * w) + 0.04;
           put(P3(a, e * w0a, Math.max(h(a, w0a), side(a, e) - 0.02)), P3(b, e * w0b, Math.max(h(b, w0b), side(b, e) - 0.02)), P3(b, e * (w0b + 3.2), h(b, w0b + 3.2)), P3(a, e * (w0a + 3.2), h(a, w0a + 3.2)), G);
         }
       }
@@ -1208,7 +1247,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     const test = (x, z) => {
       const k = cell(x, z);
       if (k < 0 || Number.isNaN(gs[k])) return false;
-      return gd[k] < hwS(gs[k]) + wlS(gs[k]) + 0.05 && !(gs[k] > S.in + 0.3 && gs[k] < S.out - 0.3);
+      return inW(k, wlS(gs[k]) + 0.05) && !(gs[k] > S.in + 0.3 && gs[k] < S.out - 0.3);
     };
     holes.tests.push(test);
     holes.tri = (ax, az, bx, bz, cx, cz) => {
@@ -1222,13 +1261,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       mouth,
       // the middle line on the floor, outside end last: [x, z, y]
       line: L.map((q) => [q.x, q.z, floorAt(q.s)]),
-      near: (x, z, m) => { const k = cell(x, z); return k >= 0 && !Number.isNaN(gs[k]) && gd[k] < hwS(gs[k]) + m; },
+      near: (x, z, m) => { const k = cell(x, z); return k >= 0 && !Number.isNaN(gs[k]) && inW(k, m); },
       // the ground for the cars, laid last: lowered to the floor along the ramps and the passage; the track and the
       // path over the passage a slab
       *dig() {
         const tg = new Float32Array(nx * nz);
         for (let k = 0; k < tg.length; k++) {
-          if (Number.isNaN(gs[k]) || gd[k] >= hwS(gs[k])) continue;
+          if (Number.isNaN(gs[k]) || !inW(k, 0)) continue;
           const x = x0 + (k % nx) * R, z = z0 + Math.floor(k / nx) * R;
           tg[k] = Math.min(0, floorAt(gs[k]) - world.heightAt(x, z));
           if ((k & 1023) === 0 && jobs.late()) yield;
@@ -1257,7 +1296,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
             const top = covered(m.s) ? floorAt(m.s) + CLEAR - 0.1 : Math.min(side(a, e), side(b, e)) - 0.3;
             if (top - floorAt(m.s) < 0.4) continue;
             const nx = -e * m.nx, nz = -e * m.nz;                // (the face looks in, to the middle line)
-            ledges.push({ x: m.x + m.nx * e * (m.hw + 0.3), z: m.z + m.nz * e * (m.hw + 0.3), yaw: Math.atan2(-nx, -nz), hx: len / 2 + 0.1, hz: 0.3, top });
+            ledges.push({ x: m.x + m.nx * e * (hwq(m, e) + 0.3), z: m.z + m.nz * e * (hwq(m, e) + 0.3), yaw: Math.atan2(-nx, -nz), hx: len / 2 + 0.1, hz: 0.3, top });
           }
         }
         world.addLedges(ledges);
@@ -1268,7 +1307,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           x0, z0, x1, z1,
           at(x, z, y) {
             const k = cell(x, z);
-            if (k < 0 || Number.isNaN(gs[k]) || gd[k] > hwS(gs[k]) + 0.4 || !(gs[k] > S.in - 1 && gs[k] < S.out + 1)) return Infinity;
+            if (k < 0 || Number.isNaN(gs[k]) || !inW(k, 0.4) || !(gs[k] > S.in - 1 && gs[k] < S.out + 1)) return Infinity;
             const c = floorAt(Math.min(S.out, Math.max(S.in, gs[k]))) + CLEAR;
             return y < c ? c : Infinity;
           },
@@ -1277,7 +1316,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           x0, z0, x1, z1,
           at(x, z) {
             const k = cell(x, z);
-            if (k < 0 || Number.isNaN(gs[k]) || gd[k] > hwS(gs[k]) + 0.6 || !(gs[k] > S.in - 0.2 && gs[k] < S.out + 0.2)) return -Infinity;
+            if (k < 0 || Number.isNaN(gs[k]) || !inW(k, 0.6) || !(gs[k] > S.in - 0.2 && gs[k] < S.out + 0.2)) return -Infinity;
             return world.heightAt(x, z) - bil(x, z);
           },
         });

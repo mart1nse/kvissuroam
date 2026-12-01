@@ -169,6 +169,9 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
     for (const w of not) assert.ok(!txt.includes(w), `${dev} ${cty} ${per}: no "${w}"`);
     assert.equal(await p.locator('.range.city button[aria-pressed="true"]').getAttribute('data-city'), cty, 'the switch shows the city');
     if (cty === 'all') {
+      // (each track's hotlap its own colour)
+      const cols = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.who b.hot')].map((b) => [b.className, getComputedStyle(b).color])));
+      assert.ok(cols['hot pirita'] && cols['hot toome'] && cols['hot pirita'] !== cols['hot toome'], `hotlap colours ${JSON.stringify(cols)}`);
       await p.click('#mapcity');
       await p.waitForFunction(() => document.body.innerText.toUpperCase().includes('WHERE PEOPLE DRIVE IN TALLINN'), null, { timeout: 5000 });
       assert.equal(await p.evaluate(() => !document.getElementById('frzmap')), true, 'no freeze map on Tallinn\'s');

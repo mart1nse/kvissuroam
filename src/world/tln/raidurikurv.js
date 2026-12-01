@@ -18,7 +18,7 @@ import { raiduriEdge } from '../../race/piritacuts.js';
 import { createKerb, shaped } from './kerb.js';
 import { postObject, knockPosts } from './rummukurv.js';
 import { roadSideOf, WHITE, BLACK } from './tyrewear.js';
-import { wallRows, wallBack, givingWall, looseTyres } from './tyredraw.js';
+import { wallRows, wallBack, givingWall, looseTyres, backBoards } from './tyredraw.js';
 import { lapTape } from './laptape.js';
 
 const MID = [-318, -626];
@@ -66,6 +66,8 @@ export function createRaiduriKurv(scene, world, { wood = null } = {}) {
         // white and black in turn; the road to the wall's right as it runs east
         const im = giving.mesh(stacks.map((st, j) => ({ x: st.x, z: st.z, y: world.heightAt(st.x, st.z) - 0.02, yaw: j * 2.4, road: roadSideOf(wall, st.k, -1), colour: (st.k + st.row) % 2 ? BLACK : WHITE, hit: st.row ? 0.25 / st.row : 1 })), 31);
         looseTyres(scene);
+        const boards = backBoards(wall, backOf, depth, (x, z) => world.heightAt(x, z), 2, 20);
+        if (boards) group.add(boards);
         yield;
         group.add(im);
         for (const p of POSTS) moving.add(postObject(world, p));

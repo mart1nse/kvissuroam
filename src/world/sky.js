@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
-// Midsummer "white night" sunset in the north-north-west, vaporwave style.
-export const SUN_AZIMUTH = THREE.MathUtils.degToRad(338);
+// Midsummer "white night" evening sun in the north-west, vaporwave style. 310 degrees is where a real
+// midsummer sun stands this low at Tartu and Tallinn (about 308 at 5.5 degrees up; 338 was below the horizon).
+export const SUN_AZIMUTH = THREE.MathUtils.degToRad(310);
 export const SUN_ELEVATION = THREE.MathUtils.degToRad(5.5);
 
 export function sunDirection(elevation = SUN_ELEVATION) {

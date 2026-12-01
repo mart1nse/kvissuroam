@@ -336,7 +336,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -829,6 +829,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 'jb':             // the ERM jump board changed (worker/index.js takeJump): its top, longest first
         if (Array.isArray(m.top)) { jumps = m.top; onJumps?.(jumps); }
         break;
+      case 'tb':             // the TV tower terrace's lap board changed (worker/index.js takeTowerLap): its top, quickest first
+        if (Array.isArray(m.top)) { towerLaps = m.top; onTowerLaps?.(towerLaps); }
+        break;
       case 'board':
         if (!m.board) break;
         setBoard(m.board);
@@ -1275,6 +1278,37 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
     const row = jumps?.find((x) => String(x.id) === String(id));
     return { ...rp, track: 'ermjump', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: rp.ms, inp: row?.inp || null, tag: `REPLAY · ${(Number(r.headers.get('x-cm')) / 100).toFixed(1)} M` };
+  }
+  // ---- The TV tower terrace's lap board (src/world/tln/towerlap.js, towerboard.js): each name's best lap, asked for
+  // when the panel on the terrace first shows (then kept up by 'tb' messages), and a lap sent with its replay
+  let towerLaps = null, towerAsked = -Infinity;
+  async function loadTowerLaps(force = false) {
+    if (!force && (towerLaps || performance.now() - towerAsked < 20000)) return towerLaps;
+    towerAsked = performance.now();
+    try {
+      const r = await fetch(api('/api/towerlaps'), { cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      if (Array.isArray(j?.top)) { towerLaps = j.top; onTowerLaps?.(towerLaps); }
+    } catch { /* offline */ }
+    return towerLaps;
+  }
+  async function sendTowerLap(l, trace, car) {
+    if (STEALTH || !ticket) return null;
+    try {
+      const z = await pack(trace, jobs);
+      const r = await fetch(api('/api/towerlap'), { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }) });
+      return r.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+  // a terrace lap's replay by its id on the board, ready to play as a record lap's (playReplay)
+  async function loadTowerReplay(id) {
+    const r = await fetch(api(`/api/towerlap?id=${encodeURIComponent(id)}`), { cache: 'no-store' });
+    if (!r.ok) return null;
+    const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
+    const row = towerLaps?.find((x) => String(x.id) === String(id));
+    const ms = Number(r.headers.get('x-ms'));
+    return { ...rp, track: 'towerlap', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, tag: `REPLAY · TERRACE LAP ${(ms / 1000).toFixed(2)} S` };
   }
   // the record lap of a car on a circuit, from the server (null: none kept)
   async function loadReplay(track, car) {
@@ -1801,6 +1835,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     sendJump,
     loadJumpReplay,
     get jumps() { return jumps; },
+    loadTowerLaps,
+    sendTowerLap,
+    loadTowerReplay,
+    get towerLaps() { return towerLaps; },
     playReplay,
     stopReplay,
     get replay() { return replay; },

@@ -786,7 +786,7 @@ export async function loadWorldData(onProgress = () => {}) {
   // Hand-built roofs a car can drive on (ERM, 23 Nov): { x0, z0, x1, z1, at(x, z) -> top, or -Infinity where
   // there is none }. Like a deck: a car up level with one (or above it) stands on it, one well below it is on the
   // ground under it.
-  const slabs = [];
+  const slabs = [], ceilings = [];
   function slabAt(x, z, yMax) {
     let y = -Infinity;
     for (let k = 0; k < slabs.length; k++) {
@@ -989,6 +989,20 @@ export async function loadWorldData(onProgress = () => {}) {
     // Small raised shapes on top of the height field (kerbs finer than its 2 m grid): each is
     // { x0, z0, x1, z1, at(x, z) -> metres }.
     addBump(b) { bumps.push(b); },
+    // A ceiling over drivable ground below it, for the camera (a tunnel under a deck: src/world/tln/velodroom.js):
+    // { x0, z0, x1, z1, at(x, z, y) -> its height over a point at height y, or Infinity where there is none }.
+    addCeiling(b) { ceilings.push(b); },
+    // The lowest ceiling over (x, z) above height y, Infinity where there is none.
+    ceilAt(x, z, y) {
+      let c = Infinity;
+      for (let k = 0; k < ceilings.length; k++) {
+        const b = ceilings[k];
+        if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+        const t = b.at(x, z, y);
+        if (t > y && t < c) c = t;
+      }
+      return c;
+    },
     // A drivable roof (see slabs): { x0, z0, x1, z1, at(x, z) }.
     addSlab(b) { slabs.push(b); },
     // Leave a house's roofs out of the roof grids (see noRoofs): [{ base, x0, z0, x1, z1 }]. A square whose grids

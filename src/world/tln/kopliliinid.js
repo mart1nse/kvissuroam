@@ -113,7 +113,7 @@ const SHORE = [[66, -122], [72, -105], [78, -90], [84, -76], [90, -62], [96, -48
 const SAND = [[130, 38.4], [144.5, 58.6], [112, 61], [108.5, 38]];
 const SAND_GRASS = [[[123.5, 39.2], [111.5, 39.2], [111.5, 47.5]], [[141, 61], [122.5, 61], [124.5, 53]]];
 const EDGE = [[130.6, 38.6], [140.6, 52]];
-const MOUND = [133, 47, 2.4];
+const MOUND = [133, 47, 3.0, 0.95];   // s, v, radius, height: a smooth dome a car rides over (1 Dec)
 const SWING = [118.5, 52.6];
 const PYRAMID = [114.8, 43.6];
 // the square at the end of Sepa
@@ -413,9 +413,13 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
   for (const [s, v] of MASTS) post(...L(s, v));
   for (const q of [[SWING[0], SWING[1] - 2.1], [SWING[0], SWING[1] + 2.1]]) { const [x, z] = L(...q); solids.push({ x, z, yaw: YAW, hx: 0.7, hz: 0.15 }); }
   { const [x, z] = L(...PYRAMID); solids.push({ x, z, yaw: YAW, hx: 1.6, hz: 1.6 }); }
-  { const [x, z] = L(MOUND[0], MOUND[1]); solids.push({ x, z, yaw: YAW, hx: 1.6, hz: 1.6 }); }
   { const [x, z] = L(CHIMNEY.s, CHIMNEY.v); solids.push({ x, z, yaw: 0, hx: CHIMNEY.r0 * 0.92, hz: CHIMNEY.r0 * 0.92 }); }
   world.addSolids(solids);
+  // (the playground's mound: ground the wheels follow, not a wall; the cosine dome's steepest slope is about 26 degrees)
+  const [mx, mz] = L(MOUND[0], MOUND[1]), MR = MOUND[2], MH = MOUND[3];
+  const dome = (x, z) => { const r = Math.hypot(x - mx, z - mz); return r < MR ? MH * 0.5 * (1 + Math.cos(Math.PI * r / MR)) : 0; };
+  world.addBump({ x0: mx - MR, z0: mz - MR, x1: mx + MR, z1: mz + MR, at: dome, noKerb: true });   // (a slope, not a kerb face)
+  const hb = (x, z) => h(x, z) - dome(x, z);
 
   function* build() {
     const A = areaKit(world, group, { shadows, fenceColour: 0x24272b });
@@ -744,20 +748,37 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
     for (let s = 88; s <= 120.1; s += 2.5) { line(s - 0.05, s + 0.05, 70.3, 75.0); line(s - 0.05, s + 0.05, 81.2, 85.9); }
     yield;
     // the playground's sand, its grass, the long rusty edge along the path, the mound and the slide
-    const FP = flatPaint(h, 0.07);
+    const FP = flatPaint(hb, 0.07);
     {
       const q = SAND.map(([s, v]) => L(s, v));
-      FP.quad(q[0], q[1], q[2], q[3], 0xd8c79c, 6);
-      for (const t of SAND_GRASS) { const r = t.map(([s, v]) => L(s, v)); FP.quad(r[0], r[1], r[2], r[2], 0x6d9150, 3); }
+      // (in a grid of pieces both ways, so the paint follows the ground's rises and the air photo under it stays hidden)
+      const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      const grid = (a, b, c, d, hex, nu, nv) => { for (let j = 0; j < nv; j++) FP.quad(mix(a, d, j / nv), mix(b, c, j / nv), mix(b, c, (j + 1) / nv), mix(a, d, (j + 1) / nv), hex, nu); };
+      grid(q[0], q[1], q[2], q[3], 0xd8c79c, 14, 12);
+      for (const t of SAND_GRASS) { const r = t.map(([s, v]) => L(s, v)); grid(r[0], r[1], r[2], r[2], 0x6d9150, 6, 4); }
       const [e0, e1] = EDGE.map(([s, v]) => L(s, v));
       for (let i = 0; i < 4; i++) A.bar([e0[0] + (e1[0] - e0[0]) * i / 4, e0[1] + (e1[1] - e0[1]) * i / 4], [e0[0] + (e1[0] - e0[0]) * (i + 1) / 4, e0[1] + (e1[1] - e0[1]) * (i + 1) / 4], 0.22, -0.2, 0.5, 0x7b4a2c);
-      const [mx, mz] = L(MOUND[0], MOUND[1]), my = h(mx, mz);
-      p.add(new THREE.SphereGeometry(MOUND[2], 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1), 0xcdbb8e, mx, my - 0.05, mz);
-      // the slide: down the mound's east side
-      const sl = new THREE.BoxGeometry(0.62, 0.06, 3.4).rotateX(-0.36), [sx, sz] = L(MOUND[0] - 0.4, MOUND[1] + 2.4);
-      p.add(sl, 0xc9ced3, sx, h(sx, sz) + 0.62, sz, YAW - Math.PI / 2);
-      for (const sgn of [-1, 1]) { const g = new THREE.BoxGeometry(0.05, 0.22, 3.4).rotateX(-0.36).translate(sgn * 0.33, 0.12, 0); p.add(g, 0xb5bbc2, sx, h(sx, sz) + 0.62, sz, YAW - Math.PI / 2); }
-      const [tx, tz] = L(MOUND[0] - 0.4, MOUND[1] + 0.6); p.box(1.0, 0.9, 1.0, 0xc62a2a, tx, my + 1.25, tz, YAW);
+      // the mound: the dome the wheels feel, drawn on the ground's own heights; a red rubber pad on its top
+      const my = hb(mx, mz);
+      const domeGeo = (rMax, lift) => {
+        const pts = [];
+        for (let k = 9; k >= 0; k--) { const r = rMax * k / 8; pts.push(new THREE.Vector2(r, 0)); }   // (one ring past the foot)
+        const g = new THREE.LatheGeometry(pts, 16), a = g.attributes.position;
+        for (let k = 0; k < a.count; k++) a.setY(k, h(mx + a.getX(k), mz + a.getZ(k)) + lift - my);
+        g.computeVertexNormals();
+        return g;
+      };
+      p.add(domeGeo(MR, 0.06), 0xd8c79c, mx, my, mz);
+      p.add(domeGeo(0.7, 0.09), 0xc62a2a, mx, my, mz);
+      // the slide: down the mound's east side, lying on it in four pieces
+      const ss = MOUND[0] - 0.4, on = (v) => { const [x, z] = L(ss, v); return [x, h(x, z) + 0.05, z]; };
+      for (let k = 0; k < 4; k++) {
+        const a = on(MOUND[1] + 0.6 + k * 0.6), b = on(MOUND[1] + 0.6 + (k + 1) * 0.6);
+        const len = Math.hypot(b[0] - a[0], b[2] - a[2]), pitch = Math.atan2(a[1] - b[1], len), L3 = Math.hypot(len, a[1] - b[1]) + 0.02;
+        const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, cz = (a[2] + b[2]) / 2;
+        p.add(new THREE.BoxGeometry(0.62, 0.04, L3).rotateX(-pitch), 0xc9ced3, cx, cy, cz, YAW - Math.PI / 2);
+        for (const sgn of [-1, 1]) p.add(new THREE.BoxGeometry(0.05, 0.16, L3).rotateX(-pitch).translate(sgn * 0.33, 0.06, 0), 0xb5bbc2, cx, cy, cz, YAW - Math.PI / 2);
+      }
     }
     {
       // the swings: a red frame of four legs and a beam, two seats
@@ -788,16 +809,20 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
       for (const c of cs) p.box(0.25, 0.25, 0.25, 0x6a6e70, c[0], y + 0.1, c[1], YAW);
     }
     yield;
-    // the wooden steps down to the beach
+    // the wooden steps down to the beach: each tread on top of the highest ground under it, so the boards always
+    // stand clear of the grass (1 Dec: on the flat top they had sunk into it), stepping down only where the slope does
     for (const [[s, v], [ds, dv], n] of STEPS) {
       const yaw = Math.atan2(-(F.U[1] * ds + F.V[1] * dv), F.U[0] * ds + F.V[0] * dv);
-      let prev = null;
       for (let k = 0; k < n; k++) {
-        const [x, z] = L(s + ds * 1.45 * k, v + dv * 1.45 * k), g = h(x, z);
-        const y = prev === null ? g + 0.12 : Math.min(prev - 0.06, g + 0.18);
-        p.box(1.5, Math.max(0.3, y - g + 0.35), 2.1, 0x9a8b77, x, (y + g - 0.35) / 2, z, yaw);
-        for (const e of [-0.45, 0, 0.45]) { const q = [x + Math.cos(yaw) * e, z - Math.sin(yaw) * e]; p.box(0.03, 0.012, 2.1, 0x6d6152, q[0], y + 0.006, q[1], yaw); }
-        prev = y;
+        const c = [s + ds * 1.45 * k, v + dv * 1.45 * k], [x, z] = L(...c);
+        let gMax = -Infinity, gMin = Infinity;
+        for (const a of [-0.75, 0, 0.75]) for (const b of [-1.05, 0, 1.05]) {
+          const q = L(c[0] + ds * a - dv * b, c[1] + dv * a + ds * b), g = h(q[0], q[1]);
+          gMax = Math.max(gMax, g); gMin = Math.min(gMin, g);
+        }
+        const y = gMax + 0.14, y0 = gMin - 0.15;
+        p.box(1.5, y - y0, 2.1, 0x9a8b77, x, (y + y0) / 2, z, yaw);
+        for (const e of [-0.6, -0.3, 0, 0.3, 0.6]) { const q = [x + Math.cos(yaw) * e, z - Math.sin(yaw) * e]; p.box(0.025, 0.012, 2.1, 0x6d6152, q[0], y + 0.006, q[1], yaw); }
       }
     }
     // lamp masts: black, slim, a flat round head

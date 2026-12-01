@@ -336,6 +336,10 @@ body:not(.touch) .touch-only { display: none; }
    where the name stands over the right steering button) */
 @media (min-height: 341px) { body.touch.rocketpad #street { max-width: calc(var(--padw) / 2 + var(--td) / 2 + 1px); font-size: clamp(9px, 1.2vw, 11px); letter-spacing: .04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* (1 Dec, Martin's iPhone 13: FLIP's ring stood over the count and your line on a short screen, where the two share
+   a row) the whole list as narrow as the names: the count and your line each take a row of their own beside FLIP */
+body.touch.rocketpad #people { width: min(var(--tbw), calc(var(--flipr) - var(--rk) / 2 - var(--tbr) - 6px)); }
+body.touch.rocketpad #people .me { max-width: 100%; }
 body.touch.rocketpad #people .who > li { max-width: calc(var(--flipr) - var(--rk) / 2 - var(--tbr) - 6px); }
 body.touch.rocketpad #people .who > li > .nm { max-width: calc(var(--flipr) - var(--rk) / 2 - var(--tbr) - 6px - 3.2em); }
 /* The look (Martin 26 Nov, his pick of four drafts: "A is best"): a dark glass disc with no border, the tank as a
@@ -452,6 +456,7 @@ body.touch #dash { right: auto; top: auto; left: calc(max(18px, env(safe-area-in
 body.touch #toast { top: 34%; }
 body:not(.touch) #touch { display: none !important; }
 body.touch .desktop-only { display: none; }
+body.touch #topbar button[data-act="laps"] { display: none; }   /* (#topbar button's display beats .desktop-only; OPTIONS there stays on phones on purpose. Martin 1 Dec 2026: LAP TIMES desktop only) */
 
 /* one game tab online at a time (src/onetab.js): over the loading screen and the garage, under the phone's turn-sideways screen */
 #othertab { z-index: 25; background: radial-gradient(circle, rgba(58, 20, 112, .94), rgba(18, 6, 43, .985)); }
@@ -591,10 +596,10 @@ body.touch #kofipanel .head :is(a, .x) { width: 3em; height: 3em; }
 #lapmsg { font-size: 8px; letter-spacing: .16em; color: var(--sun); margin-top: 3px; }
 /* desktop: checkpoint splits large enough to read at a glance (Martin, 2026-11-17) */
 body:not(.touch) #lapmsg { font-size: clamp(12px, 1.3vw, 16px); font-weight: 800; letter-spacing: .1em; margin-top: 5px; }
-body:not(.touch) :is(#lapsplit, #stagesplit) { top: calc(max(8px, env(safe-area-inset-top)) + 170px); padding: 8px 20px; gap: 14px; }
-body:not(.touch) :is(#lapsplit, #stagesplit) span { font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; }
-body:not(.touch) :is(#lapsplit, #stagesplit) b { font-size: clamp(26px, 3.2vw, 40px); }
-body:not(.touch) :is(#lapsplit, #stagesplit) i { font-size: clamp(24px, 3vw, 38px); }
+body:not(.touch) :is(#lapsplit, #stagesplit, #velosplit) { top: calc(max(8px, env(safe-area-inset-top)) + 170px); padding: 8px 20px; gap: 14px; }
+body:not(.touch) :is(#lapsplit, #stagesplit, #velosplit) span { font-size: clamp(13px, 1.4vw, 17px); font-weight: 800; }
+body:not(.touch) :is(#lapsplit, #stagesplit, #velosplit) b { font-size: clamp(26px, 3.2vw, 40px); }
+body:not(.touch) :is(#lapsplit, #stagesplit, #velosplit) i { font-size: clamp(24px, 3vw, 38px); }
 body.touch :is(#lap, #stage, #drag, #velo) { left: auto; right: var(--lapr); top: max(6px, env(safe-area-inset-top)); transform: none; min-width: 0; width: var(--lapw); }
 body.touch :is(#lap, #stage, #drag, #velo) ol { display: none; }
 body.touch :is(#lap, #stage, #drag, #velo) { background: none; border: none; box-shadow: none; padding: 0; text-align: center; }
@@ -827,6 +832,14 @@ body:not(.touch) #people .feed { flex-direction: column-reverse; }
 #roster li { overflow: hidden; text-overflow: ellipsis; }
 #roster h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .2em; color: var(--cyan); }
 #roster h4.off { color: #ff9a3c; }
+/* (Martin, 1 Dec 2026: the head folds the list away from the map; a chevron shows which way it goes) */
+#roster h4.hd { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; -webkit-user-select: none; padding: 4px 0; margin: -4px 0 2px; }
+#roster h4.hd i { margin-left: auto; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(2px) rotate(-135deg); transition: transform .15s; }
+#roster.fold h4.hd i { transform: translateY(-2px) rotate(45deg); }
+#roster.fold h4.hd { margin-bottom: 0; }
+#roster.fold ul, #roster.fold h4.oc ~ * { display: none; }
+#roster.fold { min-width: 0; overflow: hidden; padding-bottom: 10px; }
+#roster.fold h4.oc { margin: 8px 0 0; }
 #roster ul { list-style: none; margin: 0; padding: 0; }
 #roster li { padding: 5px 2px; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; white-space: nowrap; }
 #roster li b { color: #2ff3ff; margin-right: 6px; font-size: 11px; }
@@ -837,19 +850,19 @@ body:not(.touch) #people .feed { flex-direction: column-reverse; }
 #roster, #roster * { touch-action: pan-y; }
 
 /* checkpoint split, under the lap panel */
-:is(#lapsplit, #stagesplit) { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 150px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
+:is(#lapsplit, #stagesplit, #velosplit) { left: 50%; top: calc(max(8px, env(safe-area-inset-top)) + 150px); transform: translateX(-50%); display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
   padding: 5px 18px; background: rgba(18, 6, 43, .6); border-radius: 999px; text-shadow: 1px 1px 0 var(--ink); animation: splitin .25s ease-out; }
-:is(#lapsplit, #stagesplit) span { font-size: 10px; letter-spacing: .2em; color: var(--pink); }
-:is(#lapsplit, #stagesplit) b { font-size: clamp(16px, 2.2vw, 24px); font-style: italic; font-weight: 900; color: #fff; }
-:is(#lapsplit, #stagesplit) i { font-style: normal; font-size: clamp(15px, 2vw, 22px); font-weight: 900; }
-:is(#lapsplit, #stagesplit) i.ahead { color: #5dff9b; text-shadow: 0 0 10px rgba(93, 255, 155, .7); }
-:is(#lapsplit, #stagesplit) i.behind { color: #ff5a6e; text-shadow: 0 0 10px rgba(255, 90, 110, .7); }
+:is(#lapsplit, #stagesplit, #velosplit) span { font-size: 10px; letter-spacing: .2em; color: var(--pink); }
+:is(#lapsplit, #stagesplit, #velosplit) b { font-size: clamp(16px, 2.2vw, 24px); font-style: italic; font-weight: 900; color: #fff; }
+:is(#lapsplit, #stagesplit, #velosplit) i { font-style: normal; font-size: clamp(15px, 2vw, 22px); font-weight: 900; }
+:is(#lapsplit, #stagesplit, #velosplit) i.ahead { color: #5dff9b; text-shadow: 0 0 10px rgba(93, 255, 155, .7); }
+:is(#lapsplit, #stagesplit, #velosplit) i.behind { color: #ff5a6e; text-shadow: 0 0 10px rgba(255, 90, 110, .7); }
 /* BEST and REC side by side, each with its small label (Martin 24 Nov) */
-:is(#lapsplit, #stagesplit) i em, #lapmsg i em, :is(#stage, #velo) .msg i em { font-style: normal; font-size: .42em; letter-spacing: .14em; color: #fff; opacity: .8; margin-right: .35em; vertical-align: .3em; text-shadow: none; }
+:is(#lapsplit, #stagesplit, #velosplit) i em, #lapmsg i em, :is(#stage, #velo) .msg i em { font-style: normal; font-size: .42em; letter-spacing: .14em; color: #fff; opacity: .8; margin-right: .35em; vertical-align: .3em; text-shadow: none; }
 #lapmsg i em { font-size: .85em; vertical-align: 0; }
 #lapmsg i + i { margin-left: .6em; }
-:is(#lapsplit, #stagesplit).cut span { color: #ff5a6e; }
-:is(#lapsplit, #stagesplit).cut b { color: #ff5a6e; font-style: normal; text-shadow: 1px 1px 0 var(--ink), 0 0 12px rgba(255, 90, 110, .8); }
+:is(#lapsplit, #stagesplit, #velosplit).cut span { color: #ff5a6e; }
+:is(#lapsplit, #stagesplit, #velosplit).cut b { color: #ff5a6e; font-style: normal; text-shadow: 1px 1px 0 var(--ink), 0 0 12px rgba(255, 90, 110, .8); }
 body.touch #lapsplit { left: calc(100% - var(--lapr) - var(--lapw) / 2); top: max(22%, calc(max(6px, env(safe-area-inset-top)) + 92px)); }   /* under the lap timer */
 @keyframes splitin { from { opacity: 0; transform: translateX(-50%) scale(.9); } }
 /* (the stage split pill takes its place under the stage panel from raadi.js; its last split stays in the panel line) */
@@ -1256,7 +1269,7 @@ body.touch #rsplash { top: 22%; font-size: 12px; }
 #nicecut.go { animation: nicecut 3.8s ease-out both; }
 @keyframes nicecut { 0% { opacity: 0; transform: scale(1.5); } 6% { opacity: .55; transform: scale(.96); } 10% { transform: scale(1); } 79% { opacity: .55; } 100% { opacity: 0; } }
 body.touch #nicecut { top: 40%; font-size: 11px; }
-body.racesplash :is(#lapsplit, #stagesplit) { visibility: hidden; }
+body.racesplash :is(#lapsplit, #stagesplit, #velosplit) { visibility: hidden; }
 #rlights .sub { font-size: max(9.5px, .45em); font-weight: 700; letter-spacing: .1em; opacity: .85; }
 /* phones (Martin 2026-11-25): on the left, between the minimap and the lap timer: the race line (wrapping, two lines
    of room kept, its top line opens the results when there are some: the chip's job), and the button under it; the right side
@@ -1970,6 +1983,13 @@ body.touch #kudonote { top: auto; bottom: calc(max(14px, env(safe-area-inset-bot
 body.touch :is(#jumpbox, #towerbox) { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15vw, 170px) + 14px); top: calc(max(8px, env(safe-area-inset-top)) + 92px);
   min-width: 0; max-width: 30vw; max-height: none; padding: 5px 9px 6px; border-radius: 12px; font-size: 10px; }
 body.touch:has(#toast.jump.show) #jumpbox { visibility: hidden; }
+/* (the ERM jump board in the top middle, where a lap's timer is (Martin 1 Dec 2026, "center the erm jump lap board"); the
+   board is down on timed runs, so the two never meet. The jump's own message goes under it on a computer, --jbh being
+   the board's height (ermboard.js); on a phone the board is under the top buttons and hidden while that shows) */
+#jumpbox, body.touch #jumpbox { left: 50%; right: auto; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); }
+body.touch #jumpbox { top: calc(var(--tbh) + 6px); }   /* (a phone's top middle is its buttons: under them) */
+#jumpbox .hd { text-align: center; }
+body:not(.touch):has(#jumpbox:not(.hidden)) #toast.jump { top: calc(max(8px, env(safe-area-inset-top)) + var(--jbh, 0px) + 14px); }
 body.touch :is(#jumpbox, #towerbox) .c { display: none; }
 body.touch :is(#jumpbox, #towerbox) .n { max-width: 8em; }
 /* The TV tower terrace's best laps (src/world/tln/towerboard.js, Martin 1 Dec 2026): as the ERM jump board, and its

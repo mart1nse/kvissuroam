@@ -123,9 +123,16 @@ export function peetriKopliWalls(walls) {
     { ...PERGOLA41, wall: 0x6b4f3c, reach: PERGOLA41.r, hide: true }]);
 }
 
-// the street's slim galvanised lamps on the west verge, their heads over the road
+// the map's own lamps standing on 56's, 58's and 60's drives (one tall street lamp on 56's): skipped
+export function peetriKopliSkip(x, z) {
+  const dx = x - O[0], dz = z - O[1], s = dx * U[0] + dz * U[1], v = dx * N[0] + dz * N[1];
+  return v > 3.5 && v < 18 && ((s > -13.2 && s < -4.6) || (s > 23.6 && s < 31.4) || (s > 76 && s < 82));
+}
+
+// the street's slim galvanised lamps on the west verge, their heads over the road (none on 56's and 58's drives: Martin,
+// 1 Dec 2026, "the peetri two houses have smaller light posts in their driveway, remove those")
 export function peetriKopliProps() {
-  return [-9.5, 26.5, 63, 99].map((s) => { const [x, z] = L(s, 5.3); return [41, x, z, 43.2]; });
+  return [63, 99].map((s) => { const [x, z] = L(s, 5.3); return [41, x, z, 43.2]; });
 }
 
 // ---------------------------------------------------------------- the ground and the plants (in the street's frame)

@@ -19,8 +19,14 @@ const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4
 const srgb = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
+// Brand colours a place keeps as painted (Martin, 1 Dec 2026: "make the red of selver walls and logo less pastel, it
+// can be more red actually, also circle k"): exact colours, '#rrggbb' or 0xrrggbb, registered when a module loads
+const KEEP = new Set();
+export function keepColour(...cs) { for (const c of cs) KEEP.add(typeof c === 'number' ? c : parseInt(c.slice(1), 16)); }
+
 // r, g, b in 0..1 (sRGB) -> the pastel take, [r, g, b] in 0..1, or null when it needs no change
 export function softRGB(r, g, b) {
+  if (KEEP.size && KEEP.has((Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255))) return null;
   const R = lin(r), G = lin(g), B = lin(b);
   const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
   const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);

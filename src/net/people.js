@@ -90,11 +90,20 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   const list = document.createElement('div');
   list.id = 'roster';
   list.className = 'hidden';
+  // (Martin, 1 Dec 2026: the list covers the map; its head folds it to that one line, kept in this browser)
+  const FOLD_KEY = 'kvissuroam.rosterFold';
+  try { if (localStorage.getItem(FOLD_KEY) === '1') list.classList.add('fold'); } catch {}
   document.querySelector('#bigmap').appendChild(list);
   list.addEventListener('click', (e) => {
     if (kuClick(e)) { api.showRoster(); return; }
     const go = e.target.closest('[data-city]');
     if (go) { onCity?.(go.dataset.city); return; }
+    if (e.target.closest('h4.hd')) {
+      const f = list.classList.toggle('fold');
+      if (f) list.scrollTop = 0;
+      try { localStorage.setItem(FOLD_KEY, f ? '1' : '0'); } catch {}
+      return;
+    }
     const li = e.target.closest('[data-i]');
     if (!li) return;
     const p = shown[+li.dataset.i];
@@ -383,7 +392,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       const oc = otherCity();
       const ocName = oc ? (oc.city === 'tallinn' ? 'TALLINN' : 'TARTU') : '';
       const ocHtml = oc ? `<h4 class="oc">${ocName} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${oc.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">GO ⇄</button></h4><ul>${[...oc.list].sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name)).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>` : '';
-      list.innerHTML = `<h4${mp.online ? '' : ' class="off"'}>${head}</h4><ul>${shown.map(row).join('')}</ul>${ocHtml}`;
+      list.innerHTML = `<h4 class="hd${mp.online ? '' : ' off'}" title="Fold or open the list">${head}<i></i></h4><ul>${shown.map(row).join('')}</ul>${ocHtml}`;
       list.classList.remove('hidden');
       rosterKey = `${mp.online}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}`;
     },

@@ -5,8 +5,7 @@
 //     pump islands with their white blocks, the red price pylon by the road;
 //   - the two black advertising frames over the verges (an upright leg of black glass panels, the screen across the top
 //     towards the road, a pale post under it): HEAD TEED! on the west one;
-//   - the noise wall along the east footway from Lambi to Oomi (concrete foot, grey and beige slats with the green
-//     stripe, some clear panels, posts), open where Vati tänav comes out.
+// (The noise wall along the east footway is tartumntside.js's; its run is open at the east frame's leg.)
 // Measured on the Land Board's 10 cm air photo (never pasted), OpenStreetMap's outline and the oblique air photo of April
 // 2023. Built in steps through the work queue when the car comes within 450 m; the map's shop and canopy are hidden.
 import * as THREE from 'three';
@@ -16,6 +15,7 @@ import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { setHouseColours } from '../streetkit.js';
 import { rowAtlas, rowStrips, lid, canvasTex, inRing } from './culture.js';
+import { keepColour } from '../pastel.js';
 
 // Circle K: s along the shop's front to the road from its north corner, v into the shop (west south west)
 const C = frame([-2008.3, 6606.5], [11.1, 17.6]);
@@ -34,12 +34,8 @@ const BOARDS = [
   { at: [-1927.0, 6614.0], reach: [0.839, -0.545], text: 'HEAD TEED!' },
   { at: [-1899.0, 6599.7], reach: [-0.839, 0.545], text: null },
 ];
-// the noise wall, map points, east of the footway: Lambi to the leg of the east frame, Vati to Oomi
-const WALLS = [
-  [[-1937.6, 6543.0], [-1900.7, 6597.2]],
-  [[-1891.6, 6610.5], [-1857.6, 6659.8], [-1840.6, 6686.9]],
-];
-const COL = { brick: '#5b4c46', red: '#c8483e', ckred: '#d9452f', glassHi: '#9fb4c0', glassLo: '#26313a' };
+const COL = { brick: '#5b4c46', red: '#c41a14', ckred: '#d6150c', glassHi: '#9fb4c0', glassLo: '#26313a' };
+keepColour('#d6150c', '#a30f0a', '#c41a14', '#d4241a');                // (the brand reds stay red: src/world/pastel.js)
 
 export function peetriNorthWalls(walls) {
   setHouseColours(walls, KEY, X0, Z0, [{ base: 3843, x: -2009.4, z: 6620.9, wall: 0x5b4c46, roof: 0x6c6f73, reach: 18, hide: true }]);
@@ -84,10 +80,10 @@ function paintRows(R) {
     const P = R.WASHF.P, w = R.WASHF.m, h = R.WASHF.h;
     P.r(0, 0, w, h, COL.red); P.r(0, 0, w, 0.3, '#7d3530');
     for (let s = 1.2; s < w; s += 1.2) P.r(s - 0.01, 0.3, s + 0.01, h, 'rgba(0,0,0,0.06)');
-    P.r(0.3, 3.65, 3.7, 4.25, '#c8483e'); word(P, 'AUTOPESU', 2.0, 3.95, 0.42, '#f6f2ee', '900', 3.0);
+    P.r(0.3, 3.65, 3.7, 4.25, '#c41a14'); word(P, 'AUTOPESU', 2.0, 3.95, 0.42, '#f6f2ee', '900', 3.0);
     P.r(0.4, 0.3, 3.6, 3.4, '#eef0f0');
     for (let i = 0; i < 4; i++) { const s0 = 0.55 + i * 0.77; P.r(s0, 0.45, s0 + 0.65, 3.25, '#e3e6e8'); P.grad(s0 + 0.08, 1.7, s0 + 0.57, 3.1, [[0, '#8ea3b0'], [1, '#3a4652']]); P.r(s0 + 0.08, 0.6, s0 + 0.57, 1.5, '#c9cdd0'); }
-    P.r(4.2, 0.6, 4.95, 2.4, '#f2f2f0'); P.r(4.25, 0.65, 4.9, 2.35, '#d84f43'); P.r(4.35, 1.3, 4.8, 2.0, '#f4d9a8');
+    P.r(4.2, 0.6, 4.95, 2.4, '#f2f2f0'); P.r(4.25, 0.65, 4.9, 2.35, '#d4241a'); P.r(4.35, 1.3, 4.8, 2.0, '#f4d9a8');
   }
   {
     const P = R.WASH.P, w = R.WASH.m, h = R.WASH.h;
@@ -96,26 +92,13 @@ function paintRows(R) {
   {
     // the canopy's band: red, CIRCLE K and the round mark, a white line under it
     const P = R.BAND.P, w = R.BAND.m, h = R.BAND.h;
-    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#b23a28');
+    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#a30f0a');
   }
   {
     const P = R.BANDT.P, w = R.BANDT.m, h = R.BANDT.h;
-    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#b23a28');
+    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#a30f0a');
     word(P, 'CIRCLE', w / 2 - 0.55, h * 0.52, 0.62, '#f8f5f0', '900', 3.6);
     P.disc(w / 2 + 1.75, h * 0.52, 0.34, '#f8f5f0'); word(P, 'K', w / 2 + 1.75, h * 0.5, 0.48, COL.ckred, '900');
-  }
-  {
-    // the noise wall: concrete foot, grey and beige slats, the green stripe (soft), clear panels here and there
-    const P = R.WALL.P, w = R.WALL.m, h = R.WALL.h;
-    P.r(0, 0, w, 0.75, '#cfc9be'); P.r(0, 0.7, w, 0.78, 'rgba(0,0,0,0.12)');
-    P.r(0, 0.78, w, h, '#b9b4aa');
-    for (let y = 0.95; y < h; y += 0.16) P.r(0, y - 0.012, w, y + 0.012, 'rgba(0,0,0,0.1)');
-    P.r(0, 0.95, w, 1.35, '#a9d98a');
-    P.r(4.05, 0.78, 8, h, '#b8c3c9'); for (let y = 0.95; y < h; y += 0.16) P.r(4.05, y - 0.008, 8, y + 0.008, 'rgba(0,0,0,0.06)');
-    P.r(4.05, 0.95, 8, 1.35, '#a9d98a');
-    P.r(8.05, 0.78, 12, h, '#a6a7a6'); for (let y = 0.95; y < h; y += 0.16) P.r(8.05, y - 0.012, 12, y + 0.012, 'rgba(0,0,0,0.1)');
-    P.r(8.05, 0.95, 12, 1.35, '#a9d98a');
-    P.r(0, h - 0.08, w, h, '#8f9294');
   }
   {
     // the frames: black glass panels with their rivets
@@ -145,9 +128,9 @@ function paintDecals(g, k) {
   }
   {
     const [x, y, w, h] = R(DEC.pyl);
-    g.fillStyle = '#d9452f'; g.fillRect(x, y, w, h);
+    g.fillStyle = '#d6150c'; g.fillRect(x, y, w, h);
     g.fillStyle = '#f8f5f0'; g.beginPath(); g.arc(x + w / 2, y + h * 0.1, w * 0.3, 0, 7); g.fill();
-    fit('K', x + w / 2, y + h * 0.1, w * 0.3, h * 0.08, '900', '#d9452f');
+    fit('K', x + w / 2, y + h * 0.1, w * 0.3, h * 0.08, '900', '#d6150c');
     fit('CIRCLE K', x + w / 2, y + h * 0.21, w * 0.84, h * 0.045, '900', '#f8f5f0');
     ['95  1.64', '98  1.74', 'D   1.59', 'miles'].forEach((t, i) => {
       g.fillStyle = '#26292e'; g.fillRect(x + w * 0.1, y + h * (0.27 + i * 0.07), w * 0.8, h * 0.06);
@@ -164,17 +147,11 @@ export function createPeetriNorth(scene, world, { shadows = true } = {}) {
   const inShop = (s, v) => Object.values(PARTS).some((p) => inRing(p.o, s, v));
   // the boards' frames: s across the road (towards it), v along it
   const BF = BOARDS.map((b) => frame(b.at, b.reach));
-  const wallPieces = [];
-  for (const line of WALLS) for (let i = 0; i < line.length - 1; i++) {
-    const a = line[i], b = line[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 4));
-    for (let j = 0; j < n; j++) wallPieces.push([[a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n], [a[0] + ((b[0] - a[0]) * (j + 1)) / n, a[1] + ((b[1] - a[1]) * (j + 1)) / n]]);
-  }
   world.addClearing({ test: (x, z) => {
-    if (x < -2030 || x > -1830 || z < 6530 || z > 6695) return false;            // (the whole place's box first: cheap)
+    if (x < -2030 || x > -1890 || z < 6580 || z > 6680) return false;            // (the whole place's box first: cheap)
     const [s, v] = C.sv(x, z);
     if (inShop(s, v) || inRing(CANOPY, s, v)) return true;
     for (const F of BF) { const [a, b] = F.sv(x, z); if (a > -2 && a < 6 && Math.abs(b) < 2) return true; }
-    for (const [a, b] of wallPieces) { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 1.2) return true; }
     return false;
   } });
   const solid = (Fr, s, v, ls, lv) => { const [x, z] = Fr.at(s, v); return { x, z, yaw: Fr.YAW, hx: ls / 2, hz: lv / 2 }; };
@@ -182,7 +159,6 @@ export function createPeetriNorth(scene, world, { shadows = true } = {}) {
     ...PUMPS.map(([s, v]) => solid(C, s, v, 4.6, 1.3)),
     solid(CKPYL, 0, 0, 0.8, 1.8),
     ...BF.map((F) => solid(F, 0, 0, 2.6, 1.1)),
-    ...wallPieces.map(([a, b]) => { const F = frame(a, [b[0] - a[0], b[1] - a[1]]), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return solid(F, l / 2, 0, l, 0.3); }),
   ]);
   { const prev = world.signSkip; world.signSkip = (x, z) => { const [s, v] = C.sv(x, z); return (s > -6 && s < 27 && v > -26 && v < 28) || (prev ? prev(x, z) : false); }; }
 
@@ -193,7 +169,7 @@ export function createPeetriNorth(scene, world, { shadows = true } = {}) {
     const p = A.p;
     const G = h(...C.at(8, 10));
     const k = paintScale();
-    const RA = rowAtlas({ SHOPF: [15.6, 7.2], SHOP: [12, 7.2], WASHF: [5.2, 5.2], WASH: [12, 5.2], BAND: [6, 1.0], BANDT: [16, 1.0], WALL: [12, 3.0], BLACK: [6, 6] }, 512, k);
+    const RA = rowAtlas({ SHOPF: [15.6, 7.2], SHOP: [12, 7.2], WASHF: [5.2, 5.2], WASH: [12, 5.2], BAND: [6, 1.0], BANDT: [16, 1.0], BLACK: [6, 6] }, 512, k);
     paintRows(RA.rows);
     yield;
     const dcv = document.createElement('canvas');
@@ -238,14 +214,14 @@ export function createPeetriNorth(scene, world, { shadows = true } = {}) {
         A.box(C, s, v, 4.4, 1.1, -0.2, 0.18, 0xc4c6c7, G);                                         // the island
         for (const ds of [-1.0, 1.0]) {
           A.box(C, s + ds, v, 0.9, 0.5, 0.18, 1.9, 0xf2f3f3, G);
-          A.box(C, s + ds, v, 0.92, 0.52, 1.55, 1.9, 0xd9452f, G);
+          A.box(C, s + ds, v, 0.92, 0.52, 1.55, 1.9, 0xd6150c, G);
           A.box(C, s + ds, v, 0.5, 0.56, 1.0, 1.4, 0x2a2f36, G);
         }
         for (const ds of [-2.5, 2.5]) A.box(C, s + ds, v, 0.6, 0.6, -0.1, 0.65, 0xe6e6e2, G);      // the white blocks
       }
       // the price pylon by the road
       const [px, pz] = CKPYL.at(0, 0), py = h(px, pz);
-      A.box(CKPYL, 0, 0, 0.5, 1.5, -0.3, 6.8, 0xd9452f, py);
+      A.box(CKPYL, 0, 0, 0.5, 1.5, -0.3, 6.8, 0xd6150c, py);
       A.box(CKPYL, 0, 0, 0.8, 1.8, -0.3, 0.3, 0x9a9c9e, py);
       decal(CKPYL.at(-0.26, -0.75), CKPYL.at(-0.26, 0.75), py + 0.4, py + 6.7, DEC.pyl, 0.01);
       decal(CKPYL.at(0.26, 0.75), CKPYL.at(0.26, -0.75), py + 0.4, py + 6.7, DEC.pyl, 0.01);
@@ -272,18 +248,6 @@ export function createPeetriNorth(scene, world, { shadows = true } = {}) {
     });
     yield;
 
-    // ---- the noise wall: both faces painted, posts every piece
-    {
-      wallPieces.forEach(([a, b], i) => {
-        const ya = h(...a), yb = h(...b), y = Math.min(ya, yb) - 0.25, m0 = (i * 4) % 12;
-        ws.face(a, b, y, y + 3.25, 'WALL', m0, 0);
-        ws.face(b, a, y, y + 3.25, 'WALL', (m0 + 4) % 12, 0);
-        A.box(frame(a, [b[0] - a[0], b[1] - a[1]]), 0, 0, 0.22, 0.32, -0.3, 3.35, 0x9a9c9e, ya);
-      });
-      const last = WALLS.map((w) => w[w.length - 1]);
-      for (const e of last) { const prev = wallPieces.find((w) => w[1] === e); if (prev) A.box(frame(e, [e[0] - prev[0][0], e[1] - prev[0][1]]), 0, 0, 0.22, 0.32, -0.3, 3.35, 0x9a9c9e, h(...e)); }
-    }
-    yield;
     {
       const wm = ws.mesh(new THREE.MeshLambertMaterial({ map: wallTex, side: THREE.FrontSide })); wm.castShadow = shadows; group.add(wm);
       const dg = new THREE.BufferGeometry();
@@ -316,7 +280,7 @@ export function createPeetriNorth(scene, world, { shadows = true } = {}) {
     info: () => ({ built, done }),
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 450) return;
-      if (![C.at(0, 0), C.at(20, 22), WALLS[0][0], WALLS[1][2], BOARDS[0].at].every((q) => world.ready(q[0], q[1]))) return;
+      if (![C.at(0, 0), C.at(20, 22), BOARDS[0].at, BOARDS[1].at].every((q) => world.ready(q[0], q[1]))) return;
       built = true;
       jobs.add(build, 'peetri north');
     },

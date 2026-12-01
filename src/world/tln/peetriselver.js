@@ -26,6 +26,7 @@ import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { setHouseColours } from '../streetkit.js';
 import { rowAtlas, rowStrips, lid, canvasTex, inRing } from './culture.js';
+import { keepColour } from '../pastel.js';
 
 const F = frame([-1922.5, 6740.2], [53.2, 80.5]);
 const at = F.at;
@@ -38,8 +39,8 @@ const PARTS = {
   main: { o: [[0, 0], [LEN, 0], [LEN, 48.6], [0, 48.6]], h: 8.3, roof: 0x8e9297 },
   back: { o: [[0, 48.6], [60, 48.6], [60, 66], [0, 66]], h: 10.6, roof: 0x85898e },
   low: { o: [[0, 66], [10.5, 66], [10.5, 77.2], [0, 77.2]], h: 5.1, roof: 0x8e9297 },
-  redA: { o: [[12.5, -0.2], [21.5, -0.2], [21.5, 4], [12.5, 4]], h: 9.3, roof: 0x8f3a36 },
-  redB: { o: [[74, -0.2], [78, -0.2], [78, 4], [74, 4]], h: 9.3, roof: 0x8f3a36 },
+  redA: { o: [[12.5, -0.2], [21.5, -0.2], [21.5, 4], [12.5, 4]], h: 9.3, roof: 0x94121a },
+  redB: { o: [[74, -0.2], [78, -0.2], [78, 4], [74, 4]], h: 9.3, roof: 0x94121a },
 };
 const SIDE = (n) => (n[1] < -0.7 ? 'N' : n[1] > 0.7 ? 'S' : n[0] < -0.7 ? 'W' : 'E');   // by its outward way, in F
 const LOOK = {
@@ -57,7 +58,8 @@ const NE = [[-1859.0, 6853.3], [-1871.4, 6861.4], [-1866.6, 6868.9], [-1854.1, 6
 const NF = frame(NE[0], [NE[1][0] - NE[0][0], NE[1][1] - NE[0][1]]);
 const NL = Math.hypot(NE[1][0] - NE[0][0], NE[1][1] - NE[0][1]), NW = -NF.sv(...NE[3])[1];
 const NPYL = frame([-1845, 6876], F.U);
-const COL = { yellow: '#e6c53e', red: '#bd473f', dark: '#474c54', pale: '#d3d6d8', glassHi: '#9fb4c0', glassLo: '#26313a', canopy: '#7d3b34' };
+const COL = { yellow: '#e6c53e', red: '#c2101b', dark: '#474c54', pale: '#d3d6d8', glassHi: '#9fb4c0', glassLo: '#26313a', canopy: '#7d3b34' };
+keepColour('#c2101b', '#cc0a18', 0x94121a, 0x9e141c);                // (the brand reds stay red: src/world/pastel.js)
 
 export function peetriSelverWalls(walls) {
   // hidden: built here instead (the store, both of its colour entries; the Neste canopy)
@@ -134,11 +136,11 @@ function paintFront(P, w, h) {
     P.disc(24.9, y, 0.26, '#d8303a'); word(P, 'Apteek', 26.6, y, 0.48, '#d8303a', '700', 2.6);
     word(P, 'smart', 30.0, y, 0.48, '#3a7fc4', '700', 2.4); P.r(31.7, y - 0.4, 36.0, y + 0.4, '#d7dbe6'); word(P, 'Lilled', 35.8, y, 0.5, '#7a7f8a', '700', 2.6); }
   // SELVER and its hours
-  word(P, 'SELVER', 55.5, 5.85, 3.3, '#cf3036', '900', 23, -0.12);
-  P.r(66.6, 6.75, 69.0, 7.6, '#cf3036'); word(P, '8-23', 67.8, 7.17, 0.6, '#f3e4b0', '800', 2.1);
+  word(P, 'SELVER', 55.5, 5.85, 3.3, '#cc0a18', '900', 23, -0.12);
+  P.r(66.6, 6.75, 69.0, 7.6, '#cc0a18'); word(P, '8-23', 67.8, 7.17, 0.6, '#f3e4b0', '800', 2.1);
   // a white sign with a round mark on the dark bay at the north end, the red Selver box under it
   P.r(85.6, 5.5, 90.4, 6.4, '#f3f3f1'); P.disc(88, 5.95, 0.32, '#3c8c4a');
-  P.r(89.5, 0.4, 92.5, 2.7, '#c63a3d'); P.r(89.6, 2.1, 92.4, 2.6, '#f2f2f0');
+  P.r(89.5, 0.4, 92.5, 2.7, '#c2101b'); P.r(89.6, 2.1, 92.4, 2.6, '#f2f2f0');
 }
 function paintRows(R, k) {
   grid(R.DARK.P, 0, 0, R.DARK.m, R.DARK.h, COL.dark, 1.2, 0, 'rgba(255,255,255,0.05)');
@@ -180,9 +182,9 @@ function paintDecals(g, k) {
     for (const cx of [x + w * 0.28, x + w * 0.72]) {
       const bw = w * 0.3, by = y + h * 0.42;
       g.fillStyle = '#e7b830'; g.beginPath(); g.ellipse(cx, by, bw * 0.38, h * 0.1, 0, Math.PI, 0); g.fill();
-      g.fillStyle = '#c8363b';
+      g.fillStyle = '#cc0a18';
       g.beginPath(); g.moveTo(cx - bw / 2, by); g.lineTo(cx + bw / 2, by); g.lineTo(cx + bw * 0.36, by + h * 0.24); g.lineTo(cx - bw * 0.36, by + h * 0.24); g.closePath(); g.fill();
-      g.strokeStyle = '#c8363b'; g.lineWidth = w * 0.025; g.beginPath(); g.moveTo(cx - bw / 2, by); g.lineTo(cx - bw * 0.6, by - h * 0.14); g.stroke();
+      g.strokeStyle = '#cc0a18'; g.lineWidth = w * 0.025; g.beginPath(); g.moveTo(cx - bw / 2, by); g.lineTo(cx - bw * 0.6, by - h * 0.14); g.stroke();
       g.fillStyle = '#3a3d42'; for (const dx of [-0.25, 0.25]) { g.beginPath(); g.arc(cx + bw * dx, by + h * 0.3, w * 0.03, 0, 7); g.fill(); }
     }
   }
@@ -273,7 +275,7 @@ export function createPeetriSelver(scene, world, { shadows = true } = {}) {
       ws.prism(pts, low, top, (i, a, b, nx, nz) => { const r = look(i, a, b, nx, nz); return r === 'FRONT' ? null : r; }, 0.02, low - G);
       if (name === 'main') fs.prism(pts, low, top, (i, a, b, nx, nz) => (look(i, a, b, nx, nz) === 'FRONT' ? 'FRONT' : null), 0.02, low - G);
       const g = lid(pts, top - 0.02); p.add(g, P.roof, 0, 0, 0); g.dispose();
-      for (let i = 0; i < pts.length; i++) A.bar(pts[i], pts[(i + 1) % pts.length], 0.26, top - 0.16, top + 0.2, name.startsWith('red') ? 0x9a3a35 : 0xc3c6c9, 0);
+      for (let i = 0; i < pts.length; i++) A.bar(pts[i], pts[(i + 1) % pts.length], 0.26, top - 0.16, top + 0.2, name.startsWith('red') ? 0x9e141c : 0xc3c6c9, 0);
     }
     yield;
     {
@@ -318,7 +320,7 @@ export function createPeetriSelver(scene, world, { shadows = true } = {}) {
       // the red booths: a red box, a white band, a grey lid
       for (const [s, v] of BOOTHS) {
         const gy = h(...at(s, v));
-        A.box(F, s, v, 2.4, 2.0, -0.1, 2.3, 0xc63a3d, gy);
+        A.box(F, s, v, 2.4, 2.0, -0.1, 2.3, 0xc2101b, gy);
         A.box(F, s, v, 2.42, 2.02, 1.75, 2.05, 0xf0f0ee, gy);
         A.box(F, s, v, 2.6, 2.2, 2.3, 2.45, 0x8d9195, gy);
         A.box(F, s, v - 1.01, 0.9, 0.04, 0.1, 1.9, 0x8f2c30, gy);

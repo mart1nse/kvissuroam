@@ -23,7 +23,7 @@ const SC = POSE_DEC.map((d) => 10 ** d);
 
 // roofAt(x, z): the roof's top there (-Infinity off it); show(jump): the message; pose(car, out): the car's values
 // as a replay keeps them (multiplayer.js poseNow); send(jump, trace, spec): to the board, trace { n, ms, data } as a
-// lap replay's, spec the car it was jumped in (null: nothing sent, offline or a car with thrusters)
+// lap replay's, spec the car it was jumped in (nothing sent offline, or for a Rocket's jump with THRUST or FLIP in the air)
 export function createErmJump({ roofAt, show, pose = null, send = null }) {
   let on = null, fly = null, land = null, px = NaN, pz = NaN, t = 0, next = 0, seen = -Infinity, still = 0;
   let best = 0;
@@ -68,7 +68,7 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
   function finish() {
     const j = land;
     land = null;
-    if (!j) return;
+    if (!j || j.thrust) return;
     if (!send || !pose) return;
     let a = 0;
     while (a < ts.length - 1 && ts[a + 1] <= j.t0 - JUMP_BEFORE) a++;
@@ -93,16 +93,19 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
       const round = Math.abs(car.x - ERM_O[0]) + Math.abs(car.z - ERM_O[1]) < ROUND;
       if (round || land) sample(car); else { prevT = -1; if (ts.length) clear(); }
       if (land && (t >= land.t1 + JUMP_AFTER || still > STILL)) finish();
+      // (the board by the roof shows there, and on the runway and the car park leading up to the plates at the east
+      // end: Martin 30 Nov, "already show the best times on the wide road/parking lot that leads up to erm"; the
+      // runway's far part, where the map's ERM star puts the car, is further than ROUND from the hall's middle)
+      { const [s, v] = ermSv(car.x, car.z); if (s > SE - 20 && s < SE + 550 && Math.abs(v) < 110) seen = t; }
       if (!round && !fly) return;
       const top = roofAt(car.x, car.z);
       const onIt = top > -Infinity && Math.abs(car.y - top) < NEAR;
-      // (the board by the roof shows there, and on the runway and the car park leading up to the plates at the east
-      // end: Martin 30 Nov, "already show the best times on the wide road/parking lot that leads up to erm")
       if (onIt) seen = t;
-      else { const [s, v] = ermSv(car.x, car.z); if (s > SE - 20 && s < SE + 550 && Math.abs(v) < 110) seen = t; }
       if (car.airborne) {
-        if (!fly && on && t - on.t < KEEP) fly = { x: on.x, z: on.z, y: on.y, t0: on.t, t };
+        if (!fly && on && t - on.t < KEEP) fly = { x: on.x, z: on.z, y: on.y, t0: on.t, t, thrust: false };
         if (fly && t - fly.t > 30) fly = null;           // (a Rocket on its thrusters: long gone)
+        // (a Rocket's THRUST or FLIP in the air: the jump is shown, and not sent to the board, whose rules refuse it)
+        if (fly && (car.thrustN > 0 || car.rocket?.flight)) fly.thrust = true;
         return;
       }
       if (onIt) { on = { x: car.x, z: car.z, y: car.y, t }; fly = null; return; }
@@ -111,10 +114,10 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
         if (air > JUMP_AIR && down > JUMP_DROP) {
           const m = Math.round(Math.hypot(car.x - fly.x, car.z - fly.z) * 10) / 10;
           const was = best;
-          if (m > best) { best = m; try { localStorage.setItem(BEST, String(m)); } catch { /* no storage */ } }
-          show({ m, air, drop: down, best, newBest: m > was && was > 0 });
+          if (m > best && !fly.thrust) { best = m; try { localStorage.setItem(BEST, String(m)); } catch { /* no storage */ } }
+          show({ m, air, drop: down, best, newBest: m > was && was > 0, thrust: fly.thrust });
           finish();                                      // (the one before, if the car flew again within its time)
-          land = { m, drop: Math.round(down * 100) / 100, t0: fly.t0, t1: t, spec: car.spec };
+          land = { m, drop: Math.round(down * 100) / 100, t0: fly.t0, t1: t, spec: car.spec, thrust: fly.thrust };
         }
         fly = null; on = null;
       } else if (on && t - on.t > KEEP) on = null;
@@ -122,5 +125,6 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
   };
 }
 
-// the message: "ERM JUMP 54.3 M", and the player's best off this roof
-export const jumpText = ({ m, best, newBest }) => `ERM JUMP ${m.toFixed(1)} M${newBest ? ' · NEW BEST' : best > m ? ` · BEST ${best.toFixed(1)} M` : ''}`;
+// the message: "ERM JUMP 54.3 M", and the player's best off this roof (a Rocket helped by its thrusters in the air:
+// not a best, not on the board)
+export const jumpText = ({ m, best, newBest, thrust }) => `ERM JUMP ${m.toFixed(1)} M${thrust ? ' · THRUST: NOT ON THE BOARD' : newBest ? ' · NEW BEST' : best > m ? ` · BEST ${best.toFixed(1)} M` : ''}`;

@@ -166,6 +166,36 @@ const LINK = (() => {
   }
   return { pts, hw: 3.0, endI: i };
 })();
+// the blue neon bend on to the hotlap (Martin 1 Dec, his light blue lines on an overhead shot: "lets give a shot once
+// more for the pirita kose track neon bend"), drawn by its two edges in the lap's own terms (index along LP, metres
+// across it, + to the far side): the near edge leaves the pad's road side and runs one straight line across the road
+// to its far edge ~100 m on; the outer edge leaves the pad's far side, sweeps in to the road's near edge and follows
+// it. Only drawn (the halo); LINK keeps the paving, tape and pills.
+const BEND = (() => {
+  const at = (i, d) => {
+    const k = Math.floor(i), f = i - k, a = LP[k], b = LP[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+    return [a[0] + dx * f - dz / l * d, a[1] + dz * f + dx / l * d];
+  };
+  // (points measured off his drawing: the pad at i 2648.6, d -7.4)
+  const A = [[2648.6, -4.4], [2655.5, -3.9], [2701.2, 3.7]];
+  const B = [[2648.6, -10.4], [2658, -10.0], [2668.2, -8.9], [2676, -6.9], [2685.8, -4.7], [2693, -4.05], [2701.2, -4.0]];
+  const lin = (P, i) => { let j = 0; while (j < P.length - 2 && P[j + 1][0] < i) j++; const [i0, d0] = P[j], [i1, d1] = P[j + 1]; return d0 + (d1 - d0) * Math.min(1, Math.max(0, (i - i0) / (i1 - i0))); };
+  // B through a Catmull-Rom so the sweep has no corners
+  const cr = (i) => {
+    let j = 0; while (j < B.length - 2 && B[j + 1][0] < i) j++;
+    const p0 = B[Math.max(0, j - 1)][1], p1 = B[j][1], p2 = B[j + 1][1], p3 = B[Math.min(B.length - 1, j + 2)][1];
+    const t = Math.min(1, Math.max(0, (i - B[j][0]) / (B[j + 1][0] - B[j][0])));
+    return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  };
+  const pts = [];
+  for (let i = 2648.6; i <= 2701.2 + 1e-6; i += 0.25) {
+    const Lq = at(i, cr(i)), Rq = at(i, lin(A, i));
+    pts.push({ x: (Lq[0] + Rq[0]) / 2, z: (Lq[1] + Rq[1]) / 2, L: Lq, R: Rq });
+  }
+  let s = 0;
+  pts.forEach((q, k) => { if (k) s += Math.hypot(q.x - pts[k - 1].x, q.z - pts[k - 1].z); q.s = s; });
+  return { pts, len: s };
+})();
 function nearLane(L, x, z, m) {
   for (let i = 0; i < L.pts.length; i += 2) { const q = L.pts[i]; if (Math.abs(x - q.x) < L.hw + m + 1 && Math.abs(z - q.z) < L.hw + m + 1 && Math.hypot(x - q.x, z - q.z) < L.hw + m) return true; }
   return false;
@@ -485,15 +515,20 @@ function neonTexture() {
   const g = cv.getContext('2d');
   g.scale(k, k);
   const FONT = 'italic 800 {}px "Avenir Next", "Futura", "Trebuchet MS", sans-serif';
-  const pill = (y0, W, col, name, turn) => {
+  // the sun and the arrow each in one end of the pill (sun: 'L' or 'R', the arrow the other end), the name between
+  // them with HOTLAP centred under it (Martin 1 Dec: "center the hotlap text on both pills. move the velodrome arrow to
+  // the right on the velodrome pill. on the pirita-kose-kl.. pill move the arrow to the left ... and move the sun logo
+  // to the right of the text")
+  const pill = (y0, W, col, name, turn, sunEnd) => {
     const H = 256, m = 10, r = (H - 2 * m) / 2;
     g.beginPath(); g.moveTo(m + r, y0 + m); g.lineTo(W - m - r, y0 + m); g.arc(W - m - r, y0 + H / 2, r, -Math.PI / 2, Math.PI / 2);
     g.lineTo(m + r, y0 + H - m); g.arc(m + r, y0 + H / 2, r, Math.PI / 2, Math.PI * 1.5); g.closePath();
     const bg = g.createLinearGradient(0, y0, 0, y0 + H);
     bg.addColorStop(0, 'rgba(36,22,70,0.86)'); bg.addColorStop(1, 'rgba(52,26,82,0.86)');
     g.fillStyle = bg; g.fill();
-    // the sun: a disc fading peach to pink, cut by bands, on the pill's left
-    const cx = 150, cy = y0 + 142, R = 66;
+    const endL = 150, endR = W - 150;
+    // the sun: a disc fading peach to pink, cut by bands
+    const cx = sunEnd === 'R' ? endR : endL, cy = y0 + 142, R = 66;
     g.save(); g.beginPath(); g.arc(cx, cy, R, Math.PI, 0); g.lineTo(cx + R, cy + 28); g.lineTo(cx - R, cy + 28); g.closePath(); g.clip();
     const sun = g.createLinearGradient(0, cy - R, 0, cy + 28);
     sun.addColorStop(0, '#ffd3a8'); sun.addColorStop(1, '#ff7ccf');
@@ -501,32 +536,31 @@ function neonTexture() {
     g.globalCompositeOperation = 'destination-out';
     for (let b = 0; b < 5; b++) g.fillRect(cx - R, cy - 22 + b * 11, 2 * R, 2.5 + b * 1.4);
     g.restore();
-    // the name, centred between the sun and the old arrow's place (the trees right of the road hide the Pirita pill's
-    // right end from the start); under its middle the arrow, HOTLAP to its left
-    // (Martin 1 Dec: "move arrows to the middle of the track name pills for better visibility")
-    const x0 = 244, x1 = W - 230, tx = (x0 + x1) / 2, room = x1 - x0;
+    // the name between the two ends, HOTLAP centred under it
+    const x0 = 250, x1 = W - 250, tx = (x0 + x1) / 2, room = x1 - x0;
     let fs = 104;
     g.font = FONT.replace('{}', fs);
     const wide = g.measureText(name).width;
     if (wide > room) { fs = Math.floor((fs * room) / wide); g.font = FONT.replace('{}', fs); }
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = col; g.fillText(name, tx + 2, y0 + 96);
-    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillText(name, tx, y0 + 94);
-    // the arrow, turned by `turn` from straight on (+ to the right)
-    const ax = tx, ay = y0 + 184, c = Math.cos(turn), sn = Math.sin(turn);
+    g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = col; g.fillText(name, tx + 2, y0 + 104);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillText(name, tx, y0 + 102);
+    g.font = FONT.replace('{}', 48); g.letterSpacing = '8px'; g.textAlign = 'center';
+    g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = col; g.fillText('HOTLAP', tx + 4, y0 + 190);
+    g.letterSpacing = '0px'; g.shadowBlur = 0; g.textAlign = 'left';
+    // the arrow in the other end, turned by `turn` from straight on (+ to the right)
+    const ax = sunEnd === 'R' ? endL : endR, ay = y0 + 128, c = Math.cos(turn), sn = Math.sin(turn);
     const P = (u, v) => [ax + u * c - v * sn, ay + u * sn + v * c];       // (v up the arrow: -y)
     g.lineJoin = 'round'; g.lineCap = 'round';
     for (const [blur, cc, w] of [[16, col, 15], [0, 'rgba(255,255,255,0.92)', 6]]) {
       g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = cc; g.lineWidth = w;
       g.beginPath(); g.moveTo(...P(0, 50)); g.lineTo(...P(0, -50)); g.moveTo(...P(-34, -16)); g.lineTo(...P(0, -50)); g.lineTo(...P(34, -16)); g.stroke();
     }
-    g.font = FONT.replace('{}', 48); g.letterSpacing = '8px'; g.textAlign = 'right';
-    g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = col; g.fillText('HOTLAP', ax - 76, y0 + 188);
-    g.letterSpacing = '0px'; g.shadowBlur = 0; g.textAlign = 'left';
+    g.shadowBlur = 0;
   };
   g.clearRect(0, 0, NEON_W, 512);
-  pill(0, 1024, '#ff5fd6', 'VELODROME', -Math.PI / 4);      // (the velodrome is off to the left)
-  pill(256, NEON_W, '#53e6ff', 'PIRITA-KOSE-KLOOSTRIMETSA', 0.3);
+  pill(0, 1024, '#ff5fd6', 'VELODROME', -Math.PI / 4, 'L');      // (the velodrome is off to the left)
+  pill(256, NEON_W, '#53e6ff', 'PIRITA-KOSE-KLOOSTRIMETSA', 0.3, 'R');
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
@@ -1218,7 +1252,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   // over the lanes, the headwall's sign
   function* startWay(p, glow, solids, tun2) {
     const gy = (x, z) => world.heightAt(x, z);
-    const PINK = 0xffa3e0;
+    const PINK = 0xffa3e0, BLUE = 0x8fd4ff;
     const side = (q, w) => [q.x - q.tz * w, q.z + q.tx * w];    // (w > 0: right of the way along)
     const lit = { pos: [], col: [], idx: [] }, c3 = new THREE.Color();
     // a halo along a way [{ x, z, tx, tz, s, y? }]: bright edges glowing inwards, the middle faint, the ground seen
@@ -1271,8 +1305,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     halo(drive.filter((q) => !q.tun), DRIVE.hw, PINK, (s) => ramp(s, 0, 4));
     halo(drive.filter((q) => q.tun), 3.0, PINK, (s) => 1 - ramp(s, dEnd - 8, dEnd));
     marks(drive, PINK, 24);
-    // (no halo on the link on to the road any more: Martin 1 Dec, "delete the blue road highlight"; LINK still keeps
-    // its paving, the lap's tape off it and the pills' place)
+    // the blue bend on to the hotlap, his second try (BEND above)
+    halo(BEND.pts, 0, BLUE, (s) => ramp(s, 0, 4) * (1 - ramp(s, BEND.len - 6, BEND.len)));
     yield;
     {
       const g = new THREE.BufferGeometry();

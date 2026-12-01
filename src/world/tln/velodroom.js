@@ -1209,7 +1209,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   // over the lanes, the headwall's sign
   function* startWay(p, glow, solids, tun2) {
     const gy = (x, z) => world.heightAt(x, z);
-    const PINK = 0xffa3e0, BLUE = 0x8fd4ff;
+    const PINK = 0xffa3e0;
     const side = (q, w) => [q.x - q.tz * w, q.z + q.tx * w];    // (w > 0: right of the way along)
     const lit = { pos: [], col: [], idx: [] }, c3 = new THREE.Color();
     // a halo along a way [{ x, z, tx, tz, s, y? }]: bright edges glowing inwards, the middle faint, the ground seen
@@ -1262,11 +1262,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     halo(drive.filter((q) => !q.tun), DRIVE.hw, PINK, (s) => ramp(s, 0, 4));
     halo(drive.filter((q) => q.tun), 3.0, PINK, (s) => 1 - ramp(s, dEnd - 8, dEnd));
     marks(drive, PINK, 24);
-    // the link: one arc from the start on to the road, ending where its edges meet the road's edges
-    const road = LINK.pts;
-    const rEnd = road[road.length - 1].s;
-    halo(road, LINK.hw, BLUE, (s) => ramp(s, 0, 4) * (1 - ramp(s, rEnd - 3, rEnd + 0.5)));
-    marks(road.filter((q) => q.s < rEnd - 8), BLUE, 24);
+    // (no halo on the link on to the road any more: Martin 1 Dec, "delete the blue road highlight"; LINK still keeps
+    // its paving, the lap's tape off it and the pills' place)
     yield;
     {
       const g = new THREE.BufferGeometry();

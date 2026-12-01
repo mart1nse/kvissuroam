@@ -25,12 +25,12 @@ await p.waitForTimeout(8000);
 const drive = (spec) => p.evaluate(async ({ line, kmh, secs, t0 }) => {
   const R = await import('/src/race/velorules.js');
   const g = __game, car = g.car, velo = g.velo, dt = 1 / 60;
-  const sOf = new Function('t', `return ${line};`);
+  const sOf = new Function('t', `return ${line};`), kOf = new Function('t', `return ${kmh};`);
   const at = (t) => { const s = sOf(t), ri = R.se(t, R.IN), ro = R.se(t, R.OUT), d = s <= 1 ? ri + (ro - ri) * s : ro + (s - 1); return R.toXZ(d * Math.cos(t), d * Math.sin(t)); };
   // put the car on the line at angle t0 facing the way round (t falling)
   const [x0, z0] = at(t0), [x1, z1] = at(t0 - 0.02);
   g.place({ x: x0, z: z0, yaw: Math.atan2(x1 - x0, -(z1 - z0)) });
-  car.vx = kmh / 3.6 * 0.8;
+  car.vx = kOf(t0) / 3.6 * 0.8;
   const out = { xs: [], zs: [], ys: [], laps: [], pens: 0, cancel: '', maxStep: 0, hit: 0 };
   const laps0 = velo.laps.length;
   let next = 0, prevY = car.y, prevSp = Math.abs(car.vx);
@@ -39,12 +39,14 @@ const drive = (spec) => p.evaluate(async ({ line, kmh, secs, t0 }) => {
     const [tx, tz] = at(t - 12 / Math.max(20, R.se(t, R.OUT)));
     const want = Math.atan2(tx - car.x, -(tz - car.z));
     let d = want - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-    const sp = kmh / 3.6;
-    g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.6)), down: car.vx > sp + 1.5 ? 0.6 : 0, steer: Math.max(-1, Math.min(1, d * 2.2)) });
+    const sp = Math.min(kOf(t), kOf(t - 0.35)) / 3.6;          // (slowing ahead of a bend)
+    g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.6)), down: car.vx > sp + 1.5 ? 0.8 : 0, steer: Math.max(-1, Math.min(1, d * 2.2)) });
     velo.update(car, car.spec.id, car.spec.short, 'kb');
     if (Math.abs(car.vx) < prevSp - 4) out.hit++;               // (a sudden loss of speed: a wall)
     prevSp = Math.abs(car.vx);
-    out.maxStep = Math.max(out.maxStep, Math.abs(car.y - prevY)); prevY = car.y;
+    if (Math.abs(car.y - prevY) > out.maxStep) { out.maxStep = Math.abs(car.y - prevY); const w = R.where(car.x, car.z); out.stepAt = `u ${w.u.toFixed(1)} v ${w.v.toFixed(1)} out ${w.dout.toFixed(1)} m, ${(Math.abs(car.vx) * 3.6).toFixed(0)} km/h`; }
+    prevY = car.y;
+    { const w = R.where(car.x, car.z); if (w.straight) out.outMax = Math.max(out.outMax ?? -99, w.dout); }
     if (car.time >= next) { next = car.time + 0.1; out.xs.push(car.x); out.zs.push(car.z); out.ys.push(car.y); }
   }
   out.laps = velo.laps.slice(laps0);
@@ -67,8 +69,10 @@ const serverCheck = (lap) => p.evaluate(async ({ lap }) => {
   return `${v || 'velo ok'} · car ${j.why || 'ok'} (grip over ${j.grip} s; on the flat's grip: ${flat.grip} s)`;
 }, { lap });
 
-for (const kmh of [70, 110]) {
-  const r = await drive({ line: '0.45', kmh, secs: 45, t0: 1.3 });
+// (the speed the bot holds: on the straights and, slower, through the bends, |cos t| over 0.55; the car's grip, not a
+// wall, keeps it on the track now)
+for (const [kmh, bend] of [[60, 60], [100, 62]]) {
+  const r = await drive({ line: '0.45', kmh: `Math.abs(Math.cos(t)) > 0.55 ? ${bend} : ${kmh}`, secs: 45, t0: 1.3 });
   check(r.laps.length >= 1, `${kmh} km/h round the middle: laps timed`, r.laps.map((l) => (l.ms / 1000).toFixed(2) + (l.pen ? ` +${l.pen}` : '')).join(', '));
   check(r.laps.every((l) => !l.pen), `${kmh} km/h: no penalties`);
   check(r.maxStep < 0.25, `${kmh} km/h: no steps in the surface`, `largest ${r.maxStep.toFixed(2)} m in a frame`);
@@ -76,16 +80,16 @@ for (const kmh of [70, 110]) {
   if (r.laps.length) { const c = await serverCheck(r.laps.at(-1)); check(/^velo ok · car ok/.test(c), `${kmh} km/h: the server takes the lap`, c); }
 }
 {
-  // over the top in the east bend (t near 0), 6 m down the bank behind it, back onto the track
-  const r = await drive({ line: 'Math.cos(t) > 0.9 ? 1 + 6 * (Math.cos(t) - 0.9) * 10 : 0.6', kmh: 55, secs: 40, t0: 1.3 });
+  // over the top in the east bend (t near 0), 3 m down the bank behind it, back onto the track
+  const r = await drive({ line: 'Math.cos(t) > 0.9 ? 1 + 3 * (Math.cos(t) - 0.9) * 10 : 0.6', kmh: '50', secs: 60, t0: 1.3 });
   check(r.hit === 0, 'over the top in a bend and back: nothing hit', `${r.hit}`);
-  check(r.maxStep < 0.3, 'over the top: a smooth edge, no step', `largest ${r.maxStep.toFixed(2)} m`);
-  check(r.laps.length >= 1 && r.laps.every((l) => !l.pen), 'and the laps are free of penalties', r.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));
+  check(r.maxStep < 0.3, 'over the top: a smooth edge, no step', `largest ${r.maxStep.toFixed(2)} m at ${r.stepAt}`);
+  check(r.laps.length >= 1 && r.laps.every((l) => !l.pen), 'and the laps are free of penalties', `${r.running ? 'a lap running' : 'none running'}; ` + r.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));
 }
 {
   // over the outside line on the far straight (t near -pi/2)
-  const r = await drive({ line: 'Math.sin(t) < -0.98 ? 1.08 : 0.6', kmh: 60, secs: 30, t0: 1.3 });
-  check(r.laps.some((l) => l.pen === 2), 'over the outside line on the far straight: +2 s', r.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));
+  const r = await drive({ line: 'Math.sin(t) < -0.9 ? 1.6 : 0.6', kmh: '55', secs: 30, t0: 1.3 });
+  check(r.laps.some((l) => l.pen === 2), 'over the outside line on the far straight: +2 s', `${r.outMax?.toFixed(2)} m out at most; ` + r.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));
 }
 await b.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');

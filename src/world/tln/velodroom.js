@@ -205,6 +205,19 @@ export function velodroomWalls(walls) {
     for (let k = q * 12; k <= q * 12 + 12; k++) { const t = (k / 96) * Math.PI * 2, r = se(t, OUT) + 10.5; pts.push(toXZ(r * Math.cos(t), r * Math.sin(t))); }
     surfaceStrip(pts, 11, SURFACE.PAVED);
   }
+  // and the track itself all concrete (the map has grass under its inside metre in places: a car on the blue band
+  // gripped as on grass and left brown marks and mud on the banking, Martin 1 Dec 2026): 48 short strips along its
+  // middle, each as wide as the track there (the narrowest point of its piece), so none reaches into the turf
+  for (let q = 0; q < 48; q++) {
+    const pts = [];
+    let hw = Infinity;
+    for (let k = q * 4; k <= q * 4 + 4; k++) {
+      const t = (k / 192) * Math.PI * 2, ri = se(t, IN), ro = se(t, OUT), r = (ri + ro) / 2;
+      hw = Math.min(hw, (ro - ri) / 2 + 0.05);
+      pts.push(toXZ(r * Math.cos(t), r * Math.sin(t)));
+    }
+    surfaceStrip(pts, hw, SURFACE.PAVED);
+  }
   // the map's block for the kiosk shelter (a flat box 2.7 m up): drawn here instead
   // and the kiosk's own (base 526 there, with a 10 m slab standing on it); the main building white, as it is
   setHouseColours(walls, KEY, X0, Z0, [{ base: 780, x: -945, z: 41, hide: true }]);

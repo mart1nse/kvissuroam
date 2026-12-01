@@ -630,6 +630,8 @@ function bushGeometry() {
 // so that rising over a wood, the TV tower's lift, brings its middle back a tree at a time).
 export const TIER_NEAR = [1, 0.5, 0.25, 0.18];
 const TIER3_SEEN = 0.6, TIER3_MIN = 45;
+// how much a crown's cover is raised for each halving of its picture (treeMaterial)
+const MIP_COVER = 0.5;
 const TIER_GLSL = `
         float tierNear = tier < 0.5 ? 1.0 : tier < 1.5 ? ${TIER_NEAR[1].toFixed(3)} : tier < 2.5 ? ${TIER_NEAR[2].toFixed(3)} : ${TIER_NEAR[3].toFixed(3)};`;
 
@@ -677,6 +679,19 @@ function treeMaterial(map, uniforms, opts) {
             && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n        varying float vLeaf;')
+      // Further off, the picture's smaller copies average the leaves with the gaps between them, their cover drops under
+      // alphaTest and the crown melts away from the top down, leaving bare stems (Martin, 1 Dec 2026, the Pirita start:
+      // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
+      // the picture is read, so a crown keeps its body at any distance: a few sums per pixel, nothing to build or hold.
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        #ifdef USE_MAP
+        {
+          vec2 tc = vMapUv * vec2(textureSize(map, 0));
+          vec2 ddx = dFdx(tc), ddy = dFdy(tc);
+          float mip = max(0.0, 0.5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
+          diffuseColor.a *= 1.0 + mip * ${MIP_COVER.toFixed(2)};
+        }
+        #endif`)
       // cards are lit by the crown's shape, whichever way a card happens to face
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -729,7 +744,12 @@ function snapshot(renderer, geo, map, halfW, fill) {
   rt.texture.generateMipmaps = true;
   rt.texture.anisotropy = 4;
   const scene = new THREE.Scene();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide })));
+  const mat = new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  // what is drawn is wholly there: a leaf's soft edge kept at 0.5 would fall under the flat tree's alphaTest as soon as
+  // the picture is read from a smaller copy, and the far crowns would thin to their stems (1 Dec 2026)
+  mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n  diffuseColor.a = 1.0;'); };
+  mat.customProgramCacheKey = () => 'tree-snapshot';
+  scene.add(new THREE.Mesh(geo, mat));
   const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
   renderer.setRenderTarget(rt);
   renderer.setClearColor(new THREE.Color(fill[0] / 255, fill[1] / 255, fill[2] / 255).convertSRGBToLinear(), 0);
@@ -749,6 +769,7 @@ function snapshot(renderer, geo, map, halfW, fill) {
   renderer.setRenderTarget(keep.target);
   renderer.setClearColor(keep.color, keep.alpha);
   renderer.autoClear = keep.auto;
+  mat.dispose();
   return rt.texture;
 }
 

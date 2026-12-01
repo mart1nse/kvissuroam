@@ -28,11 +28,20 @@ const DEEP = 14;
 // carriageway's far kerb and follows the wall's first row back across to the median's middle (MERI_WALL, the wall's
 // YELLOW line in merivaljatyres.js in the map's metres): a car that overshoots the turn onto the outer carriageway or the
 // median short of the wall is free, one past the wall's end or behind it has the seconds.
-export const MERI_WALL = [[-728.8, -549.3], [-727.2, -548.1], [-725.7, -546.9], [-724.3, -545.5], [-723.1, -543.9], [-722.0, -542.3], [-721.2, -540.5], [-720.7, -538.6], [-720.4, -536.6]];
+// Since 1 Dec 2026 the wall is four rows deep for its first 50 m and three to 100 m, and its stacks give when a car goes in
+// (Martin: "Add 4 deep in first 50 m, then 3 deep upto first 100m which allows also for more deforming play"): along that
+// part MERI_WALL is the wall's hard back behind its last row (merivaljatyres.js, the wall's `depth` behind each front
+// stack, every fourth), which no car's middle reaches, so a car in the tyres is free; then the median's middle again.
+export const MERI_WALL = [
+  [-730.09, -547.55], [-727.98, -546.02], [-726.23, -544.43], [-724.85, -542.71], [-723.69, -540.72], [-722.91, -538.7], [-722.51, -536.42], [-722.47, -534.12],
+  [-722.74, -531.68], [-723.17, -529.16], [-723.69, -526.65], [-724.27, -524.08], [-724.86, -521.5], [-725.43, -518.92], [-726.01, -516.35], [-726.6, -513.78],
+  [-727.18, -511.2], [-727.76, -508.63], [-728.35, -506.05], [-728.34, -503.34], [-728.92, -500.77], [-729.51, -498.19], [-730.09, -495.62], [-730.67, -493.04],
+  [-731.25, -490.47], [-731.83, -487.89], [-732.41, -485.31], [-733, -482.75], [-733.58, -480.16], [-734.16, -477.59], [-734.74, -475.02], [-735.32, -472.44],
+  [-735.9, -469.86], [-736.48, -467.29], [-737.07, -464.71], [-737.65, -462.14], [-738.23, -459.57], [-738.82, -456.99], [-738.81, -454.28],
+];
 export const MERI_OUT_LINE = [
   ...MERI_WALL,
-  [-721.7, -530.8], [-724.3, -519.5], [-726.9, -508.4], [-729.4, -497.1], [-732.0, -485.9], [-734.6, -474.7],
-  [-737.2, -463.5], [-739.8, -452.3], [-742.4, -441.1], [-745.2, -430.2], [-748.3, -419.4], [-751.8, -408.8],
+  [-739.8, -452.3], [-742.4, -441.1], [-745.2, -430.2], [-748.3, -419.4], [-751.8, -408.8],
   [-755.7, -398.7], [-760.3, -388.7], [-765.4, -378.5], [-770.8, -369.0], [-777.1, -360.5], [-784.5, -352.2],
   [-792.4, -344.0], [-800.3, -335.7], [-808.2, -327.5], [-816.2, -319.3], [-824.3, -311.2], [-832.4, -303.0],
   [-840.5, -294.8], [-848.6, -286.7], [-856.7, -278.5], [-864.8, -270.3], [-872.9, -262.0], [-880.9, -253.8],

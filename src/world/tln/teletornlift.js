@@ -35,6 +35,12 @@ const R = 32, HL = 4, HW = 3;              // the lift's middle from the tower's
 export const LIFT_AT = [TOWER[0] + U[0] * R, TOWER[1] + U[1] * R];
 // the gap in the terrace's rail where the bridge meets it, for teletorn.js (three's cylinder angle: x = sin, z = cos)
 export const RAIL_GAP = { at: Math.atan2(U[0], U[1]), half: Math.asin((HW + 0.35) / TER_OUT) };
+// the jump off the terrace (src/world/tln/teletornjump.js): its board goes out through a gap of its own in the rail,
+// south (x = cos, z = sin), a quarter of the way round from the lift's bridge; its half width
+export const JUMP_ANG = Math.PI / 2, JUMP_HW = 2.6, JUMP_D0 = TER_OUT - 1.2;
+// (on the board: the terrace's slab leaves it out, the board is a vehicle top of its own)
+const onBoard = (x, z) => { const dx = x - TOWER[0], dz = z - TOWER[1]; return dx * Math.cos(JUMP_ANG) + dz * Math.sin(JUMP_ANG) > JUMP_D0 + 0.4 && Math.abs(-dx * Math.sin(JUMP_ANG) + dz * Math.cos(JUMP_ANG)) < JUMP_HW + 0.3; };
+export const JUMP_GAP = { at: Math.atan2(Math.cos(JUMP_ANG), Math.sin(JUMP_ANG)), half: Math.asin((JUMP_HW + 0.35) / TER_OUT) };
 const yawOf = (ex, ez) => Math.atan2(-ez, ex);     // a box's yaw (Parts, solids) for its local x along (ex, ez)
 const YAW_U = yawOf(U[0], U[1]);
 const FACE_IN = Math.atan2(-U[0], U[1]), FACE_OUT = Math.atan2(U[0], -U[1]);   // a car's yaw facing the tower, and away
@@ -132,7 +138,7 @@ function heightLines(g, gL, rr, top) {
   return m;
 }
 
-export function createTeletornLift(scene, world, { shadows = true, note = () => {} } = {}) {
+export function createTeletornLift(scene, world, { shadows = true, note = () => {}, onLap = () => {}, onLapStart = () => {} } = {}) {
   const [LX, LZ] = LIFT_AT;
   let g = 0, gL = 0, base = 0, H = 0;      // the tower's foot, the ground under the lift, the platform's lowest top, its travel
   let ready = false;
@@ -143,18 +149,26 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
   const NONE = [], TOPS = [top, bridge];
   let h = 0, v = 0, st = 'idle', boardT = 0, from = null, aim = 0, leave = false, topsOn = false;
   let noteAt = 0, noteWas = '';
-  const lap = { on: false, t: 0, turn: 0, a: 0, best: null, noteAt: 0, x: 0, z: 0 };
+  const lap = { on: false, t: 0, turn: 0, a: 0, best: null, noteAt: 0, x: 0, z: 0, last: '', lastTill: 0 };
   try { const b = +localStorage.getItem(LAP_KEY); if (b > 0) lap.best = b; } catch { /* private mode */ }
 
-  // (the map's baked footprint of the tower's head stood 0.5 to 1.3 m out from the glass, unevenly round it, and
-  // held cars off the storey (Martin 30 Nov: "allow to drive more inside to the wall"): freed in a ring from inside
-  // the glass to past the footprint, the storey's wall (in build) written in again after. Freed here at the start,
-  // before the tower's squares are in, so a square pays for it only as it loads, in steps: freed inside the build it
-  // was a 185 ms stand-still on the Pirita lap, 30 Nov. Down at the foot the ring is inside the podium's walls)
-  world.addFree(Array.from({ length: 48 }, (_, k) => {
-    const t = ((k + 0.5) / 48) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t), rm = 13.6;
-    return { x: TOWER[0] + cx * rm, z: TOWER[1] + cz * rm, yaw: yawOf(-cz, cx), hx: (Math.PI * rm) / 48 + 0.2, hz: 1.3 };
-  }));
+  // The map's baked outline of the tower (the podium's, r 25, with the head's roofs up to 199 m over parts of it, 0.5 to
+  // 1.3 m out from the storey's glass) held cars off the glass (Martin 30 Nov: "allow to drive more inside to the wall").
+  // Freed only round the glass, it left a pocket in the outline that drew a car in through the storey's wall and held
+  // it there (Martin 1 Dec: "got stuck when driving too close to the inner side"). So the whole outline inside the
+  // podium's wall is freed (r 23.4: a square in the middle and 16 boxes round it, their corners inside the
+  // podium's wall), and the bridge's strip out past the podium to the lift,
+  // so nothing up here is in the outline: the storey's wall, the rail and the lift's walls hold the car, and the
+  // podium's own wall (teletorn.js) the cars below. Freed here at the start, before the tower's squares are in, so a
+  // square pays for it as it loads, in steps (freed inside the build it was a 185 ms stand-still on the Pirita lap).
+  world.addFree([
+    { x: TOWER[0], z: TOWER[1], yaw: 0, hx: 16.5, hz: 16.5 },
+    ...Array.from({ length: 16 }, (_, k) => {
+      const t = ((k + 0.5) / 16) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t);
+      return { x: TOWER[0] + cx * 19.2, z: TOWER[1] + cz * 19.2, yaw: yawOf(-cz, cx), hx: 4.75, hz: 4.2 };   // r 15..23.4
+    }),
+    { x: TOWER[0] + U[0] * 24.25, z: TOWER[1] + U[1] * 24.25, yaw: YAW_U, hx: 5.25, hz: HW + 1 },
+  ]);
   function* build() {
     g = world.heightAt(TOWER[0], TOWER[1]);
     gL = -Infinity;
@@ -243,7 +257,7 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
     // ---- what the car feels up there: the terrace as a slab, the bridge as a top; the rail, the storey above and the
     // bridge's sides as boxes standing on them; the lift's sides all the way up, its outer side up top a ledge
     world.addSlab({ x0: TOWER[0] - TER_OUT - 0.3, x1: TOWER[0] + TER_OUT + 0.3, z0: TOWER[1] - TER_OUT - 0.3, z1: TOWER[1] + TER_OUT + 0.3,
-      at: (x, z) => (Math.hypot(x - TOWER[0], z - TOWER[1]) <= TER_OUT + 0.5 ? TOP : -Infinity) });
+      at: (x, z) => (Math.hypot(x - TOWER[0], z - TOWER[1]) <= TER_OUT + 0.5 && !onBoard(x, z) ? TOP : -Infinity) });
     {
       // (the bridge is a flat top as the platform is, not a slab: what the map has under it, the fence round the
       // podium and the podium's own wall, would stand on a slab as walls, world.solidTop and wallTop measuring from
@@ -255,7 +269,10 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
     const ring = (r, n, hz, tall, gap) => {
       for (let k = 0; k < n; k++) {
         const t = ((k + 0.5) / n) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t);
-        if (gap) { let d = Math.abs(t - ANG) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; if (d < RAIL_GAP.half + Math.PI / n) continue; }
+        if (gap) {
+          const off = (a0) => { let d = Math.abs(t - a0) % (Math.PI * 2); return d > Math.PI ? Math.PI * 2 - d : d; };
+          if (off(ANG) < RAIL_GAP.half + Math.PI / n || off(JUMP_ANG) < JUMP_GAP.half + Math.PI / n) continue;
+        }
         solids.push({ x: TOWER[0] + cx * (r + hz), z: TOWER[1] + cz * (r + hz), yaw: yawOf(-cz, cx), hx: (Math.PI * (r + hz)) / n + 0.15, hz, tall });
       }
     };
@@ -284,7 +301,7 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
 
   return {
     build,
-    info: () => ({ ready, st, h, v, H, base, top: ready ? base + H : null, at: LIFT_AT, u: U, lapBest: lap.best, lapOn: lap.on, others: others.filter((o) => o.visible).length }),
+    info: () => ({ ready, st, h, v, H, base, top: ready ? base + H : null, at: LIFT_AT, u: U, lapBest: lap.best, lapOn: lap.on, lapT: lap.on ? lap.t : null, others: others.filter((o) => o.visible).length }),
     // before the car's physics step: the platform moves and takes the car with it. True while the lift has the
     // car (the controls are then the lift's, the car is given none).
     before(car, ctl, dt, busy = false) {
@@ -362,21 +379,24 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
       if (!lap.on) {
         // (begins as the car comes off the bridge onto the ring)
         let d = ang - ANG; d = Math.atan2(Math.sin(d), Math.cos(d));
-        if (Math.abs(d) < RAIL_GAP.half + 0.05 && r > TER_OUT - 3) { lap.on = true; lap.t = 0; lap.turn = 0; lap.a = ang; lap.noteAt = 0; }
+        if (Math.abs(d) < RAIL_GAP.half + 0.05 && r > TER_OUT - 3) { lap.on = true; lap.t = 0; lap.turn = 0; lap.a = ang; lap.noteAt = 0; lap.lastTill = 0; onLapStart(); }
         return;
       }
       let d = ang - lap.a; d = Math.atan2(Math.sin(d), Math.cos(d));
       lap.a = ang; lap.turn += d; lap.t += dt;
       const now = performance.now();
       if (Math.abs(lap.turn) >= Math.PI * 2) {
+        // a lap done: its time stays up for 3 s beside the next lap's clock, which runs from this moment (Martin 1 Dec)
         const t = lap.t, best = !lap.best || t < lap.best;
         if (best) { lap.best = t; try { localStorage.setItem(LAP_KEY, t.toFixed(2)); } catch { /* private mode */ } }
-        note(`TERRACE LAP ${t.toFixed(2)} S${best ? ' · BEST!' : ` · BEST ${lap.best.toFixed(2)}`}`, 3000);
-        lap.noteAt = now + 3000;
-        lap.turn -= Math.sign(lap.turn) * Math.PI * 2; lap.t = 0;
-      } else if (now > lap.noteAt && Math.abs(lap.turn) > 0.3) {
+        lap.last = `LAP ${t.toFixed(2)} S${best ? ' · BEST!' : ` · BEST ${lap.best.toFixed(2)}`}`;
+        lap.lastTill = now + 3000;
+        lap.turn -= Math.sign(lap.turn) * Math.PI * 2; lap.t = 0; lap.noteAt = 0;
+        onLap(t); onLapStart();
+      }
+      if (now > lap.noteAt && (Math.abs(lap.turn) > 0.3 || now < lap.lastTill)) {
         lap.noteAt = now + 100;
-        note(`TERRACE LAP ${lap.t.toFixed(1)}`, 600);
+        note(now < lap.lastTill ? `${lap.last}  ·  NEXT ${lap.t.toFixed(1)}` : `TERRACE LAP ${lap.t.toFixed(1)}`, 600);
       }
     },
     // the lift has the car (main.js turns the camera round it for the view meanwhile)

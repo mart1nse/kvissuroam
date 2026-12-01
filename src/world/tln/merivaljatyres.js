@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { tyreStack } from './rummukurv.js';
+import { tyreWallMesh, roadSideOf, RED, WHITE } from './tyrewear.js';
 
 const I0 = 2203.5, I1 = 2270.5;        // lap points: the median's nose, and its other end at the Jõesuu tee crossing
 const OUT = 0.45;                      // metres past the road's right edge: the stacks' middles (a stack is 0.62 m across)
@@ -31,7 +31,6 @@ const offAt = (d) => {
   const [da, oa] = YELLOW[j], [db, ob] = YELLOW[j + 1];
   return oa + ((ob - oa) * (d - da)) / (db - da);
 };
-const RED = new THREE.Color(0.95, 0.07, 0.06), WHITE = new THREE.Color(1, 1, 1);
 const ROW = 0.6;                       // the second row: this far behind the first (to the right of the wall's way)
 
 // lap: { at(s, o), SS } of pirita.js; L: its lay() (road widths)
@@ -76,24 +75,14 @@ export function createMerivaljaTyres(scene, world, lap, L) {
       if (built || !car || Math.hypot(car.x - mid[0], car.z - mid[1]) > 330 || !world.ready(mid[0], mid[1])) return;
       built = true;
       jobs.add(function* merivaljaTyres() {
-        const all = [...wall, ...back];
-        const im = new THREE.InstancedMesh(tyreStack(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), all.length);
-        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
         let seed = 29;
         const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-        all.forEach(([x, z], k) => {
-          p.set(x + (rnd() - 0.5) * 0.05, world.heightAt(x, z) - 0.02, z + (rnd() - 0.5) * 0.05);
-          q.setFromAxisAngle(up, rnd() * 6.283);
-          s.set(1, rnd() < 0.1 ? 0.8 : 1, 1);
-          im.setMatrixAt(k, m.compose(p, q, s));
-        });
-        im.instanceMatrix.needsUpdate = true;
-        // red and white in turn along each row, the rows out of step
-        all.forEach((_, k) => im.setColorAt(k, (k < wall.length ? k : k - wall.length + 1) % 2 ? RED : WHITE));
-        im.instanceColor.needsUpdate = true;
-        im.computeBoundingSphere();
-        im.castShadow = true;
-        im.matrixAutoUpdate = false;
+        // red and white in turn along each row, the rows out of step; the second row is hit far less (the first takes it)
+        const row = (pts, back) => pts.map(([x, z], k) => ({
+          x: x + (rnd() - 0.5) * 0.05, z: z + (rnd() - 0.5) * 0.05, y: world.heightAt(x, z) - 0.02, yaw: rnd() * 6.283, short: rnd() < 0.1,
+          road: roadSideOf(pts, k, 1), colour: (k + (back ? 1 : 0)) % 2 ? RED : WHITE, hit: back ? 0.25 : 1,
+        }));
+        const im = tyreWallMesh([...row(wall, false), ...row(back, true)], 29);
         yield;
         group.add(im);
         mesh = im;

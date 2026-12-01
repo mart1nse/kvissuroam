@@ -1,0 +1,171 @@
+// The Pirita-Kose lap's tyre walls as they stand after a few race weekends (Martin, 30 Nov 2026: "Make some of them
+// just a bit rougher, some show the black tyre colour underneath it where some cars have hit or where they just are
+// dirty. So basically add some real life variance and make it photorealistic and blend into the surroundings").
+//
+// Every wall (Rummu, Merivälja, Raiduri) is one instanced mesh of one stack shape with one shared material: no more
+// draw calls and no pictures. What differs from stack to stack is in four numbers each (aWear) and its colour:
+//  - the paint: every stack a shade of its own, whites a little aged towards cream, reds faded by the sun towards a
+//    soft brick, blacks greyed here and there; each of a stack's five tyres a touch lighter or darker than the next
+//  - hits: along the wall, a few places where cars went in, in clusters; there the paint is scraped off in streaks
+//    the long way round the tyre, on the side facing the road at bumper height, and the black rubber shows, with
+//    smears of other cars' tyres round it
+//  - dirt: road grime splashed up from below, blotches, and rain runs down the tyres; on a black tyre it is grey dust
+// The scrapes and the dirt are worked out in the shader from the tyre's own surface, so they cost no memory.
+import * as THREE from 'three';
+
+// a stack of five tyres, a metre high: one shape, drawn once per stack. Its colours are a white stack's; an instance
+// colour of 1/LIT makes a black one (Martin 30 Nov 2026: "change the all black tirewalls all over the track to
+// black-white alternating tires")
+export const LIT = 14;                   // how much lighter a white stack is than a black one
+let GEO = null, MAT = null;
+export function tyreStack() {
+  if (GEO) return GEO;
+  const pos = [], col = [], idx = [];
+  const SIDES = 10, R = 0.31, HOLE = 0.17, T = 0.2;
+  const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(Math.min(1, c * LIT), Math.min(1, c * LIT), Math.min(1, c * 1.06 * LIT)); } return o; };
+  const band = (a, b) => { for (let k = 0; k < SIDES; k++) { const k2 = (k + 1) % SIDES; idx.push(a + k, a + k2, b + k, b + k, a + k2, b + k2); } };
+  for (let t = 0; t < 5; t++) {
+    const y = t * T, tread = 0.055 + (t % 2) * 0.012;
+    // the shoulder, the tread, the shoulder: a tyre's side seen from the road
+    const a = ring(y + 0.01, R - 0.05, 0.03), b = ring(y + 0.05, R, tread), c = ring(y + T - 0.05, R, tread), d = ring(y + T - 0.01, R - 0.05, 0.03);
+    band(a, b); band(b, c); band(c, d);
+    if (t === 4) { const e = ring(y + T - 0.01, HOLE, 0.02), f = ring(y + T - 0.12, HOLE, 0.008); band(d, e); band(e, f); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return (GEO = g);
+}
+
+export const BLACK = new THREE.Color(1 / LIT, 1 / LIT, 1 / LIT), WHITE = new THREE.Color(1, 1, 1), RED = new THREE.Color(0.95, 0.07, 0.06);
+
+// the noise is 3D (round the tyre and up it, so no seam), cheap value noise of a hash
+const NOISE = `
+  float tyHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float tyNoise(vec3 x) {
+    vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(tyHash(i), tyHash(i + vec3(1, 0, 0)), f.x), mix(tyHash(i + vec3(0, 1, 0)), tyHash(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(tyHash(i + vec3(0, 0, 1)), tyHash(i + vec3(1, 0, 1)), f.x), mix(tyHash(i + vec3(0, 1, 1)), tyHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+  }
+  float tyFbm(vec3 p) { return tyNoise(p) * 0.55 + tyNoise(p * 2.07 + 5.3) * 0.3 + tyNoise(p * 4.13 + 1.7) * 0.15; }`;
+
+export function tyreMaterial() {
+  if (MAT) return MAT;
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 aWear;
+        varying vec3 vTyP;
+        varying vec4 vWear;
+        varying vec3 vTyRub;
+        varying float vTySeed;`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        vTyP = position;
+        vWear = aWear;
+        vTySeed = mod(float(gl_InstanceID) * 7.31, 97.0);
+        vTyRub = vec3(0.03);
+        #ifdef USE_COLOR
+          vTyRub = color.rgb / ${LIT.toFixed(1)};
+        #endif`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vTyP;
+        varying vec4 vWear;
+        varying vec3 vTyRub;
+        varying float vTySeed;
+        ${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        {
+          float y = vTyP.y, r = length(vTyP.xz);
+          vec2 dir = vTyP.xz / max(r, 1e-4);
+          vec3 sd = vec3(vTySeed * 1.37, vTySeed * 0.71, vTySeed * 2.13);
+          // this tyre of the stack: its own shade and its own luck
+          float t = floor(y / 0.2);
+          float own = tyHash(vec3(vTySeed, t * 3.7, 1.3)), luck = tyHash(vec3(t * 5.1, vTySeed, 7.9));
+          diffuseColor.rgb *= 0.7 + 0.36 * own;
+          // rough paint: a fine mottle over the whole tyre
+          diffuseColor.rgb *= 0.8 + 0.26 * tyNoise(vec3(dir * 14.0, y * 40.0) + sd);
+          // hits: on the road's side, at bumper height, in patches; the paint scraped off in streaks round the tyre
+          float face = smoothstep(-0.25, 0.8, dot(dir, vWear.xy));
+          float band = exp(-pow((y - 0.4) / 0.27, 2.0));
+          float spot = smoothstep(0.32, 0.72, tyFbm(vec3(dir * 1.6, y * 3.0) + sd));
+          float hit = vWear.z * face * band * spot * (0.5 + luck);
+          float streak = tyFbm(vec3(dir * 2.2, y * 30.0) + sd * 1.9);
+          float bare = smoothstep(1.0 - hit, 1.2 - hit, streak);
+          vec3 rubber = vTyRub * 1.7 + vec3(0.014, 0.013, 0.012);
+          // (round the bare rubber, a smear of tyre: darker paint)
+          diffuseColor.rgb *= 1.0 - 0.4 * smoothstep(0.0, 0.6, hit) * (1.0 - bare) * tyNoise(vec3(dir * 5.0, y * 12.0) + sd);
+          diffuseColor.rgb = mix(diffuseColor.rgb, rubber, bare);
+          // dirt: road spray from below, blotches, rain runs down; grey-brown, so on a black tyre it is dust
+          float low = 1.0 - smoothstep(0.0, 0.42, y);
+          float blot = tyFbm(vec3(dir * 3.1, y * 4.5) + sd * 0.6);
+          float runs = tyNoise(vec3(dir * 9.0, y * 1.2) + sd * 1.3);
+          float grime = vWear.w * (0.9 * low * (0.55 + 0.7 * blot) + 0.6 * smoothstep(0.45, 0.85, blot) + 0.4 * smoothstep(0.6, 0.9, runs));
+          // (the evening light is strong and the tone mapping folds a white tyre's brightness: grime has to take most of it
+          // away to show, and it adds dust)
+          vec3 dust = vec3(0.05, 0.043, 0.032) * (0.75 + 0.5 * blot);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.13, 0.115, 0.09) + dust, clamp(grime, 0.0, 0.85));
+        }`);
+  };
+  mat.customProgramCacheKey = () => 'tyrewear1';
+  return (MAT = mat);
+}
+
+// A wall's mesh. stacks: [{ x, z, y, road: [x, z] (unit, towards the road), colour, hit (0..1: how much it is hit),
+// short, yaw }], y the ground under it. A stack with no yaw is turned at random; `short` is a stack of four.
+// seed: the wall's own, so each wall is weathered its own way.
+export function tyreWallMesh(stacks, seed = 7) {
+  const n = stacks.length;
+  const wear = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+  // (an instanced mesh's per-instance attributes live on its geometry: each wall gets a geometry of its own over the
+  // shape's shared buffers, with its own aWear)
+  const base = tyreStack(), g = new THREE.BufferGeometry();
+  g.setIndex(base.index);
+  for (const a in base.attributes) g.setAttribute(a, base.attributes[a]);
+  g.setAttribute('aWear', wear);
+  const im = new THREE.InstancedMesh(g, tyreMaterial(), n);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  let sd = seed >>> 0 || 1;
+  const rnd = () => ((sd = (sd * 1103515245 + 12345) >>> 0) / 4294967296);
+  // where the cars went in: a slow wave of chance along the wall, sharpened, so the hits come in clusters
+  const ph = rnd() * 50, ph2 = rnd() * 50;
+  for (let k = 0; k < n; k++) {
+    const st = stacks[k];
+    const yaw = st.yaw ?? rnd() * 6.283;
+    p.set(st.x, st.y, st.z);
+    q.setFromAxisAngle(up, yaw);
+    s.set(1, st.short ? 0.8 : 1, 1);
+    im.setMatrixAt(k, m.compose(p, q, s));
+    // the road's way in the stack's own frame (a turn by yaw about y takes local (x, z) to (x cos + z sin, -x sin + z cos))
+    const co = Math.cos(yaw), si = Math.sin(yaw), [rx, rz] = st.road;
+    const wave = Math.max(0, Math.sin(k * 0.21 + ph) * 0.6 + Math.sin(k * 0.083 + ph2) * 0.6 - 0.15);
+    let hit = Math.min(1, wave * 0.9 + (rnd() < 0.1 ? 0.35 + rnd() * 0.4 : rnd() * 0.15));
+    hit *= st.hit ?? 1;
+    const dirt = 0.35 + rnd() * 0.65;
+    wear.setXYZW(k, co * rx - si * rz, si * rx + co * rz, hit, dirt);
+    // the paint's own shade: whites aged towards cream, reds faded towards brick, blacks greyed by the sun
+    c.copy(st.colour);
+    const age = rnd();
+    if (st.colour === RED) c.lerp(new THREE.Color(0.62, 0.2, 0.17), age * 0.55);
+    else if (st.colour === BLACK) c.multiplyScalar(0.9 + age * 0.55);
+    else c.lerp(new THREE.Color(0.93, 0.89, 0.79), age * 0.6);
+    c.multiplyScalar(st.colour === BLACK ? 0.9 + rnd() * 0.12 : 0.55 + rnd() * 0.45);
+    im.setColorAt(k, c);
+  }
+  im.instanceMatrix.needsUpdate = true;
+  im.instanceColor.needsUpdate = true;
+  im.computeBoundingSphere();
+  im.castShadow = true;
+  im.matrixAutoUpdate = false;
+  return im;
+}
+
+// the way to the road from stack k of a wall along pts ([x, z, ...]), the wall's way (ux, uz): side 1 is (uz, -ux),
+// where the Rummu and Merivälja walls have the road; -1 the other side (Raiduri's)
+export function roadSideOf(pts, k, side) {
+  const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [(side * (b[1] - a[1])) / l, (-side * (b[0] - a[0])) / l];
+}

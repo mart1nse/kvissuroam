@@ -15,7 +15,8 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { raiduriEdge } from '../../race/piritacuts.js';
 import { createKerb, shaped } from './kerb.js';
-import { tyreStack, paintStacks, postObject, knockPosts } from './rummukurv.js';
+import { postObject, knockPosts } from './rummukurv.js';
+import { tyreWallMesh, roadSideOf, WHITE, BLACK } from './tyrewear.js';
 import { lapTape } from './laptape.js';
 
 const MID = [-318, -626];
@@ -58,18 +59,8 @@ export function createRaiduriKurv(scene, world, { wood = null } = {}) {
       if (built || Math.hypot(car.x - MID[0], car.z - MID[1]) > 330 || !world.ready(MID[0], MID[1])) return;
       built = true;
       jobs.add(function* raiduriTyres() {
-        const im = new THREE.InstancedMesh(tyreStack(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), wall.length);
-        const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
-        wall.forEach(([x, z], k) => {
-          p.set(x, world.heightAt(x, z) - 0.02, z);
-          q.setFromAxisAngle(up, k * 2.4);
-          im.setMatrixAt(k, m.compose(p, q, s));
-        });
-        im.instanceMatrix.needsUpdate = true;
-        paintStacks(im);
-        im.computeBoundingSphere();
-        im.castShadow = true;
-        im.matrixAutoUpdate = false;
+        // white and black in turn; the road to the wall's right as it runs east
+        const im = tyreWallMesh(wall.map(([x, z], k) => ({ x, z, y: world.heightAt(x, z) - 0.02, yaw: k * 2.4, road: roadSideOf(wall, k, -1), colour: k % 2 ? BLACK : WHITE })), 31);
         yield;
         group.add(im);
         for (const p of POSTS) moving.add(postObject(world, p));

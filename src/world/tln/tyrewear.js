@@ -19,24 +19,33 @@ import * as THREE from 'three';
 export const LIT = 14;                   // how much lighter a white stack is than a black one
 let GEO = null, MAT = null;
 export function tyreStack() {
-  if (GEO) return GEO;
+  return GEO || (GEO = tyreShape(5));
+}
+// one tyre on its own, its middle at 0 and a hole through it (a tyre off a stack: src/world/tln/tyredraw.js)
+let ONE = null;
+export function tyreOne() {
+  return ONE || (ONE = tyreShape(1, -0.1));
+}
+function tyreShape(N, y0 = 0) {
   const pos = [], col = [], idx = [];
   const SIDES = 10, R = 0.31, HOLE = 0.17, T = 0.2;
   const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(Math.min(1, c * LIT), Math.min(1, c * LIT), Math.min(1, c * 1.06 * LIT)); } return o; };
   const band = (a, b) => { for (let k = 0; k < SIDES; k++) { const k2 = (k + 1) % SIDES; idx.push(a + k, a + k2, b + k, b + k, a + k2, b + k2); } };
-  for (let t = 0; t < 5; t++) {
-    const y = t * T, tread = 0.055 + (t % 2) * 0.012;
+  for (let t = 0; t < N; t++) {
+    const y = y0 + t * T, tread = 0.055 + (t % 2) * 0.012;
     // the shoulder, the tread, the shoulder: a tyre's side seen from the road
     const a = ring(y + 0.01, R - 0.05, 0.03), b = ring(y + 0.05, R, tread), c = ring(y + T - 0.05, R, tread), d = ring(y + T - 0.01, R - 0.05, 0.03);
     band(a, b); band(b, c); band(c, d);
-    if (t === 4) { const e = ring(y + T - 0.01, HOLE, 0.02), f = ring(y + T - 0.12, HOLE, 0.008); band(d, e); band(e, f); }
+    if (t === N - 1) { const e = ring(y + T - 0.01, HOLE, 0.02), f = ring(y + T - 0.12, HOLE, 0.008); band(d, e); band(e, f); }
+    // (a tyre on its own shows its underside too: the hole from below)
+    if (N === 1) { const e = ring(y + 0.01, HOLE, 0.02), f = ring(y + 0.12, HOLE, 0.008); band(e, a); band(f, e); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  return (GEO = g);
+  return g;
 }
 
 export const BLACK = new THREE.Color(1 / LIT, 1 / LIT, 1 / LIT), WHITE = new THREE.Color(1, 1, 1), RED = new THREE.Color(0.95, 0.07, 0.06);
@@ -117,12 +126,12 @@ export function tyreMaterial() {
 // A wall's mesh. stacks: [{ x, z, y, road: [x, z] (unit, towards the road), colour, hit (0..1: how much it is hit),
 // short, yaw }], y the ground under it. A stack with no yaw is turned at random; `short` is a stack of four.
 // seed: the wall's own, so each wall is weathered its own way.
-export function tyreWallMesh(stacks, seed = 7) {
+export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
   const n = stacks.length;
   const wear = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   // (an instanced mesh's per-instance attributes live on its geometry: each wall gets a geometry of its own over the
   // shape's shared buffers, with its own aWear)
-  const base = tyreStack(), g = new THREE.BufferGeometry();
+  const base = shape, g = new THREE.BufferGeometry();
   g.setIndex(base.index);
   for (const a in base.attributes) g.setAttribute(a, base.attributes[a]);
   g.setAttribute('aWear', wear);
@@ -134,7 +143,7 @@ export function tyreWallMesh(stacks, seed = 7) {
   const ph = rnd() * 50, ph2 = rnd() * 50;
   for (let k = 0; k < n; k++) {
     const st = stacks[k];
-    const yaw = st.yaw ?? rnd() * 6.283;
+    const yaw = (st.yaw ??= rnd() * 6.283);
     p.set(st.x, st.y, st.z);
     q.setFromAxisAngle(up, yaw);
     s.set(1, st.short ? 0.8 : 1, 1);
@@ -160,6 +169,7 @@ export function tyreWallMesh(stacks, seed = 7) {
   im.computeBoundingSphere();
   im.castShadow = true;
   im.matrixAutoUpdate = false;
+  im.userData.stacks = stacks;          // (where each stood and how it was turned: tyredraw.js moves them)
   return im;
 }
 

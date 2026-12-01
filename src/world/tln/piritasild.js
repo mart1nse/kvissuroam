@@ -32,6 +32,7 @@
 // Everything is built near the car, a house at a time, through the work queue, in plain coloured shapes (no painted
 // walls: one small picture holds the names and the billboard).
 import * as THREE from 'three';
+import { breakableBollards } from './bollards.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
@@ -912,11 +913,11 @@ function* bridge(K, T, h, leafy, c) {
     }
     // the stone's ends, down to the road
     for (const t of [t0, t1]) K.wall(P(t, kerb), P(t, R.o), yAt(t, kerb + out * 0.5) - 0.05, yAt(t, kerb + out * 0.5) + WALK_H, CONCRETE, 0.8);
-    // bollards along the kerb, every 7 m
+    // bollards along the kerb, every 7 m: a car breaks them off and they fly (bollards.js, Martin 1 Dec 2026)
     for (let t = t0 + 3; t < t1 - 2; t += 7) {
       const p = P(t, kerb + out * 0.35), y = yAt(t, kerb + out * 0.35) + WALK_H;
-      K.post(p[0], p[1], y - 0.05, y + 0.9, 0.09, 0x1d1f22, 6);
-      K.post(p[0], p[1], y + 0.68, y + 0.76, 0.095, 0xe8e8e6, 6);
+      // (the railing behind it, `wall` metres on outwards: a bollard knocked that way bounces off it, not into the river)
+      c.bollards.push({ x: p[0], y: y - 0.05, z: p[1], nx: B.rx * out, nz: B.rz * out, wall: Math.abs(R.o - (kerb + out * 0.35)) - 0.2 });
     }
     // the footway for the cars: the deck's top and the kerb's height, between the kerb's face and the railing
     const lo = Math.min(kerb, R.o), hi = Math.max(kerb, R.o), cs = [P(t0, lo), P(t0, hi), P(t1, lo), P(t1, hi)];
@@ -937,7 +938,7 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
   const span = sildSpan(world, lap);
   const face = span ? lap.at((span.s0 + span.s1) / 2).slice(0, 2) : [-800, -330];
   const h = (x, z) => world.heightAt(x, z);
-  const ctx = { world, lap, L, span, face, solids: [], ledges: [], slabs: [] };
+  const ctx = { world, lap, L, span, face, solids: [], ledges: [], slabs: [], bollards: [] };
   const sites = [
     { name: 'vaba aja keskus', at: VABA.P(18, 12), make: vabaAja },
     { name: 'lihapood', at: LIHA.P(12, -8), make: lihapood },
@@ -952,7 +953,7 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
   function* build(site) {
     const tex = yield* paintNames();
     const K = shapes(), T = labels(), leafy = leafyPlants(group, shadows);
-    ctx.solids = []; ctx.ledges = []; ctx.slabs = [];
+    ctx.solids = []; ctx.ledges = []; ctx.slabs = []; ctx.bollards = [];
     yield* site.make(K, T, h, leafy, ctx);
     yield 'frame';
     const m = K.mesh(shadows);
@@ -964,10 +965,24 @@ export function createPiritaSild(scene, world, lap, L, { shadows = true } = {}) 
     if (ctx.solids.length) world.addSolids(ctx.solids);
     if (ctx.ledges.length) world.addLedges(ctx.ledges);
     for (const sl of ctx.slabs) world.addSlab(sl);
+    if (ctx.bollards.length) {
+      yield;
+      const b = breakableBollards(world, group, ctx.bollards, { name: 'pirita sild: bollards' });
+      bollards.push(b); site.meshes.push(b.mesh);
+    }
   }
+  const bollards = [];
 
   return {
     info: () => ({ built: sites.filter((s) => s.built).map((s) => s.name), tris: sites.reduce((n, s) => n + s.meshes.reduce((a, m) => a + (m.geometry.index ? m.geometry.index.count / 3 : 0) * (m.count || 1), 0), 0) }),
+    bollards,
+    // every frame after the car has moved: the bollards it breaks off, and their flight (for the sound: the hardest)
+    tick(car, dt) {
+      let snapped = 0, landed = 0;
+      for (const b of bollards) { const r = b.tick(car, dt); snapped = Math.max(snapped, r.snapped); landed = Math.max(landed, r.landed); }
+      return { snapped, landed };
+    },
+    mend() { for (const b of bollards) b.mend(); },
     update(car) {
       if (!car) return;
       for (const s of sites) {

@@ -20,7 +20,7 @@ const CAM = {
   airport: { eye: [-2560, 36, 5380], look: [-2625, 4, 5215] },
   nomme: { eye: [-9155, 4, 8421], look: [-9196, 5, 8311] },
   fkkart: { eye: [-12474, 11, 6399], look: [-12530, -2, 6362] },
-  kopli: { eye: [-9612.4, 6, 49.7], look: [-9555.9, 0, 33.1] },
+  kopli: { eye: [-9514.7, 5, 18.1], look: [-9559.4, 0, 34.3] },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
 };
@@ -30,10 +30,10 @@ p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await p.goto(`http://127.0.0.1:5173/?drive&nointro${tartu ? '' : '&tln=1&city=tallinn'}&q=high`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
-const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, yaw }) => ({ id, x, z, yaw })));
+const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, y, yaw }) => ({ id, x, z, y, yaw })));
 for (const s of spots) {
   if (only && !only.includes(s.id)) continue;
-  await p.evaluate(async (s) => { await __game.world.loadAround(s.x, s.z, 400); __game.place({ x: s.x, z: s.z, yaw: s.yaw }); }, s);
+  await p.evaluate(async (s) => { await __game.world.loadAround(s.x, s.z, 400); __game.place({ x: s.x, z: s.z, y: s.y, yaw: s.yaw }); }, s);
   await p.waitForTimeout(16000);
   await p.evaluate(([s, c]) => {
     const g = __game, y = g.car.y, fx = Math.sin(s.yaw), fz = -Math.cos(s.yaw);

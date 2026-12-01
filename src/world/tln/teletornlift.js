@@ -146,15 +146,23 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
   const lap = { on: false, t: 0, turn: 0, a: 0, best: null, noteAt: 0, x: 0, z: 0 };
   try { const b = +localStorage.getItem(LAP_KEY); if (b > 0) lap.best = b; } catch { /* private mode */ }
 
-  // (the map's baked footprint of the tower's head stood 0.5 to 1.3 m out from the glass, unevenly round it, and
-  // held cars off the storey (Martin 30 Nov: "allow to drive more inside to the wall"): freed in a ring from inside
-  // the glass to past the footprint, the storey's wall (in build) written in again after. Freed here at the start,
-  // before the tower's squares are in, so a square pays for it only as it loads, in steps: freed inside the build it
-  // was a 185 ms stand-still on the Pirita lap, 30 Nov. Down at the foot the ring is inside the podium's walls)
-  world.addFree(Array.from({ length: 48 }, (_, k) => {
-    const t = ((k + 0.5) / 48) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t), rm = 13.6;
-    return { x: TOWER[0] + cx * rm, z: TOWER[1] + cz * rm, yaw: yawOf(-cz, cx), hx: (Math.PI * rm) / 48 + 0.2, hz: 1.3 };
-  }));
+  // The map's baked outline of the tower (the podium's, r 25, with the head's roofs up to 199 m over parts of it, 0.5 to
+  // 1.3 m out from the storey's glass) held cars off the glass (Martin 30 Nov: "allow to drive more inside to the wall").
+  // Freed only round the glass, it left a pocket in the outline that drew a car in through the storey's wall and held
+  // it there (Martin 1 Dec: "got stuck when driving too close to the inner side"). So the whole outline inside the
+  // podium's wall is freed (r 23.4: a square in the middle and 16 boxes round it, their corners inside the
+  // podium's wall), and the bridge's strip out past the podium to the lift,
+  // so nothing up here is in the outline: the storey's wall, the rail and the lift's walls hold the car, and the
+  // podium's own wall (teletorn.js) the cars below. Freed here at the start, before the tower's squares are in, so a
+  // square pays for it as it loads, in steps (freed inside the build it was a 185 ms stand-still on the Pirita lap).
+  world.addFree([
+    { x: TOWER[0], z: TOWER[1], yaw: 0, hx: 16.5, hz: 16.5 },
+    ...Array.from({ length: 16 }, (_, k) => {
+      const t = ((k + 0.5) / 16) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t);
+      return { x: TOWER[0] + cx * 19.2, z: TOWER[1] + cz * 19.2, yaw: yawOf(-cz, cx), hx: 4.75, hz: 4.2 };   // r 15..23.4
+    }),
+    { x: TOWER[0] + U[0] * 24.25, z: TOWER[1] + U[1] * 24.25, yaw: YAW_U, hx: 5.25, hz: HW + 1 },
+  ]);
   function* build() {
     g = world.heightAt(TOWER[0], TOWER[1]);
     gL = -Infinity;

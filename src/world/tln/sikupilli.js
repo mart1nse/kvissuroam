@@ -8,7 +8,7 @@
 //    names over it, and round the corner the glass front and ON OFF;
 //  - the PRISMA name on its steel frame on the roof, green letters and the three triangles (purple, orange, amber);
 //  - the tall green PRISMA pylon on the verge by the Sossimägi bus stop (its shadow on the air photo);
-//  - the Balloonigaas gas bottle cage by the Alexela station east of it (the station is the map's own fuel station).
+//  - the Balloonigaas gas bottle cabinet by the Alexela station east of it (the station is the map's own fuel station).
 // Measured on the map's LOD2 blocks and the Land Board's 25 cm air photo (never pasted).
 // Built through the work queue in steps when the car comes within 420 m.
 import * as THREE from 'three';
@@ -126,23 +126,26 @@ function paintSigns(R) {
     P.text('PRISMA', 4.95 + (m - 4.95) / 2, h * 0.43, h * 0.86, COL.green, '800', 0, '"Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif');
   }
   {
-    // the pylon: dark green, the name down it in white letters one under another, the triangles on top
-    const P = R.PY.P, m = R.PY.m, h = R.PY.h;
+    // the pylon: green, the name up it in white (read from the foot), the triangles on top, the red sikupilli panel lower down
+    const P = R.PY.P, m = R.PY.m, h = R.PY.h, g = P.g;
     P.r(0, 0, m, h, COL.green);
     P.r(0, 0, m, 0.6, '#2a2f2c');
-    'PRISMA'.split('').forEach((c, i) => P.text(c, m / 2, h - 3.2 - i * 1.45, 1.25, '#f4f6f2', '800'));
-    P.r(0.15, h - 2.25, m - 0.15, h - 0.2, '#f4f6f2');
-    const g = P.g;
+    P.r(0.12, 3.0, m - 0.12, 7.2, '#d8343a');
+    g.save(); g.translate(P.X(m / 2), P.Y(5.1)); g.rotate(-Math.PI / 2);
+    g.font = `800 ${0.62 * P.px}px "Helvetica Neue", Arial, sans-serif`; g.fillStyle = '#f4f6f2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('sikupilli', 0, 0);
+    g.translate(P.px * 6.4, 0); g.font = `800 ${1.35 * P.px}px "Arial Black", Arial, sans-serif`; g.fillText('PRISMA', 0, 0);
+    g.restore();
     for (const [cx, cy, col] of [[m / 2, h - 0.85, '#8e4b86'], [m / 2 - 0.42, h - 1.65, '#e86b2e'], [m / 2 + 0.42, h - 1.65, '#f0a531']]) {
       g.fillStyle = col; g.beginPath(); g.moveTo(P.X(cx), P.Y(cy + 0.33)); g.lineTo(P.X(cx + 0.4), P.Y(cy - 0.36)); g.lineTo(P.X(cx - 0.4), P.Y(cy - 0.36)); g.closePath(); g.fill();
     }
   }
   {
-    // the gas bottle cage: grey mesh, the Balloonigaas sign
+    // the gas bottle cabinet: light blue panels, a wave along its foot, the Balloonigaas sign
     const P = R.GC.P, m = R.GC.m, h = R.GC.h;
-    P.r(0, 0, m, h, '#8f9599');
-    for (let s = 0.08; s < m; s += 0.12) P.r(s, 0, s + 0.025, h, '#c3c8cb');
-    for (let y = 0.1; y < h; y += 0.12) P.r(0, y, m, y + 0.02, '#c3c8cb');
+    P.r(0, 0, m, h, '#3d8fd0');
+    for (let s = 0.8; s < m; s += 0.8) P.r(s - 0.02, 0, s + 0.02, h, '#2c6ea6');
+    P.r(0, 0, m, 0.35, '#2c6ea6');
     P.r(0.15, h - 0.55, m - 0.15, h - 0.12, '#f3f4f4');
     P.text('Balloonigaas', m / 2, h - 0.33, 0.24, '#1f5fb0', '700');
   }
@@ -215,7 +218,7 @@ export function createSikupilli(scene, world, { shadows = true } = {}) {
     // ---- the Balloonigaas gas bottle cage by the Alexela station (the station itself is the map's own fuel station)
     {
       const CF = frame(GASCAGE, [0.83, 0.56]), cy = h(...GASCAGE);
-      A.box(CF, 0, 0, 2.4, 0.9, 0, 2.0, 0x8f9599, cy);
+      A.box(CF, 0, 0, 2.4, 0.9, 0, 2.0, 0x3d8fd0, cy);
       A.box(CF, 0, 0, 2.5, 1.0, 2.0, 2.1, 0x6d7276, cy);
       out(CF.at(-1.2, -0.47), CF.at(1.2, -0.47), cy, cy + 2.0, 'GC', GASCAGE);
       out(CF.at(1.2, 0.47), CF.at(-1.2, 0.47), cy, cy + 2.0, 'GC', GASCAGE);

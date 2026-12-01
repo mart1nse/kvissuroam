@@ -190,6 +190,7 @@ import { createAdViews } from './adviews.js';
 import { createRaceMode } from './race/racemode.js';
 import { createStage, onStage } from './race/raadi.js';
 import { createVeloLap } from './race/velolap.js';
+import { toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
 import { createDrag } from './race/drag.js';
 import { MID as DRAG_MID } from './race/dragstrip.js';
 import { stageGravel } from './race/raadi-edge.js';
@@ -616,6 +617,8 @@ let drag = null;
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
 let onVelo = false;                     // (the car on it last frame: body.onvelo hides the Pirita-Kose lap's panel)
+let veloAt = -1e9;                 // when the car was last on the velodrome (its track, turf or top: onOval), since put elsewhere
+let veloRedo = false;              // put there before the velodrome was built: put again once it is (its bank under the car)
 let droveOnce = false;                  // DRIVE pressed since the page opened: the first puts the car at a circuit,
                                         // so that circuit's tyres go on (the stored choice of a last visit, gravel, had
                                         // started Toomemägi on gravel; Martin 23 Nov: "any other cases ... both circuits")
@@ -1425,7 +1428,7 @@ async function boot() {
     // minioutline of the track and stage as an icon before the text"): the lists' marks (trackpick.js), drawn in
     // the button's cyan, left out of what a screen reader says (the name follows)
     const mark = (id) => TRACK_ICON[id].replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">');
-    tp.innerHTML = TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button>`
+    tp.innerHTML = TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>`
       : `<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}${drag && !isTouch ? '<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)"><span>DRAG STRIP</span></button>' : ''}`;
     // (with ?tln=1, the other city a tap away, Martin 28 Nov: "push a button and go from one to another": the page
     // loads again in that city's world and server room, src/city.js goCity)
@@ -2209,6 +2212,7 @@ let lapMove = '';
 function place(pose, keep = false) {
   drag?.placed();                                  // (put anywhere but onto the drag strip's line: a drag run is off)
   velo?.teleported();                              // (and a velodrome lap: R too, its laps are short)
+  if (!keep) { veloAt = -1e9; veloRedo = false; }  // (H goes back to the velodrome only from a drive that was on it; R keeps it)
   watch?.stop();                                   // (put somewhere: back in your own car)
   placedAt = performance.now();
   drawnSincePlaced = 0;
@@ -2230,6 +2234,7 @@ function place(pose, keep = false) {
 // Raadi, Martin 23 Nov; the TOOMEMÄGI button still goes to Küüni from there)
 function homeHere() {
   if (stage && mode === 'drive' && atRaadi()) { raceMode?.out('map'); stage.goStart(); }
+  else if (mode === 'drive' && veloBack()) goVelo();
   // (at the drag strip: back on its line, Martin 27 Nov: "i wonder if H should put you back on start of drag?")
   else if (mode === 'drive' && atDrag()) goDrag();
   else goHome();
@@ -2332,6 +2337,35 @@ function switchCity(btn) {
 function trackStart(which) {
   if (which === 'toome') { goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
   else if (which === 'raadi' && mode === 'drive' && stage) { raceMode?.out('map'); stage.goStart(); tyrePending = { k: 'gravel', t: performance.now() }; }
+}
+
+// The Pirita velodrome's own spot (Martin 1 Dec 2026: "Create a spawn place to the opposite striaght of the
+// start/finish line. If the playr has been inside the velodrome or driving it and falls over the edge, then clicking H
+// will put back to this spawn place"): on the back straight across from the line, a little in from the middle of the
+// track, facing the way the laps go (-u there). The VELODROME button goes there too.
+function veloSpawn() {
+  const t = -Math.PI / 2, r = veloSe(t, VELO_IN) + (veloSe(t, VELO_OUT) - veloSe(t, VELO_IN)) * 0.4;
+  const [x, z] = veloXZ(0, -r), [x1, z1] = veloXZ(-1, -r);
+  return { x, z, yaw: Math.atan2(x1 - x, -(z1 - z)) };
+}
+// H puts the car back there when it left the velodrome under 10 s ago (over the edge it can fly a fair way), or later
+// while it is within 30 m of the outer edge
+function veloBack() {
+  if (!velo || veloAt < 0) return false;
+  return performance.now() - veloAt < 10000 || veloWhere(car.x, car.z).dout < 30;
+}
+function goVelo() {
+  if (!velo || mode !== 'drive') return;
+  lapMove = 'home';
+  watch?.stop();
+  raceMode?.out('start');
+  stage?.teleported();
+  history.length = 0;
+  wetAt = null;
+  place(veloSpawn());
+  veloAt = performance.now();
+  veloRedo = !velodroom?.info().built;
+  if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
 }
 
 function goHome() {
@@ -2987,6 +3021,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'track-toome') trackStart('toome');
   else if (act === 'track-drag') { if (mode === 'drive') goDrag(); }
   else if (act === 'track-raadi') trackStart('raadi');
+  else if (act === 'track-velo') { if (mode === 'drive') goVelo(); }
   else if (act === 'garage') openGarage();
   else if (act === 'city') switchCity(e.target.closest('[data-act]'));
   else if (act === 'map') { if (!bigmap.isOpen) showOverlay('map'); }
@@ -3341,6 +3376,9 @@ function frame(ts) {
       velo.update(car, carId, s0Short(), inpNow());
       const on = velo.on || velo.running;
       if (on !== onVelo) { onVelo = on; document.body.classList.toggle('onvelo', on); }
+      if (on || veloOval(car.x, car.z)) veloAt = performance.now();
+      // (put onto the back straight before the velodrome had built itself: again on its bank once it has)
+      if (veloRedo && velodroom?.info().built) { veloRedo = false; place(veloSpawn()); veloAt = performance.now(); }
     }
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);

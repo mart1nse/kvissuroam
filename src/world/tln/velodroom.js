@@ -609,7 +609,6 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       ribbon(1.2, 1.26, 0x55555c);             // the measuring line
       ribbon(1.85, 1.91, 0xc98a86);            // the sprinters' line
       ribbon(3.4, 3.47, 0x8ba3c4);             // the stayers' line
-      ribbon(-0.02, 0.03, 0xe9e7e0);
       // the finish line on the home straight (white, a black one in it), the 200 m line, the pursuit lines (red)
       // (the finish line straight across the home straight at u = FIN_U, as the air photo has it: src/race/velorules.js)
       const acrossU = (u0, wd, hex) => {
@@ -726,12 +725,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         group.add(m); owned.push(g, m.material);               // (the grass picture is shared: not ours to free)
       }
       if (jobs.late()) yield;
-      // the white kerb stones along the inside, on the field
-      for (let i = 0; i < 300; i++) {
-        const t = ((i + 0.5) / 300) * Math.PI * 2, ri = se(t, IN) - 0.16, [x, z] = toXZ(ri * Math.cos(t), ri * Math.sin(t));
-        const t2 = t + 0.01, [x2, z2] = toXZ(se(t2, IN) * Math.cos(t2), se(t2, IN) * Math.sin(t2));
-        p.box(1.0, 0.16, 0.26, i % 9 === 4 ? 0xcfcbc2 : 0xe6e3dc, x, fieldY + 0.04, z, Math.atan2(-(z2 - z), x2 - x));
-      }
+      // (no white kerb stones along the inside, nor a white line at its edge: the cyan halo is the edge, Martin 1 Dec 2026
+      // on the bend's picture: "the white part seems odd here, perhaps we can remove the white line then totally")
     }
     yield;
 

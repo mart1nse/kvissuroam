@@ -30,12 +30,11 @@
         + 'font-family:"Avenir Next","Futura","Century Gothic","Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none';
       if (!document.getElementById('cityfadecss')) {
         var k = document.createElement('style'); k.id = 'cityfadecss';
-        k.textContent = '@keyframes cityfadeshine { from { transform: translateX(-100%); } to { transform: translateX(260%); } }'
-          + '#cityfade button { margin-top: 4px; padding: .7em 2.2em; font-size: clamp(16px, 3.4vw, 26px); }';
+        k.textContent = '@keyframes cityfadeshine { from { transform: translateX(-100%); } to { transform: translateX(260%); } }';
         document.head.appendChild(k);
       }
       var pic = document.createElement('div');
-      pic.style.cssText = 'position:absolute;inset:-6%;background:' + tone + ' center / cover no-repeat;filter:blur(14px) saturate(1.15);transform:scale(1.02);transition:transform .8s ease-out';
+      pic.style.cssText = 'position:absolute;inset:-6%;background:' + tone + ' center / cover no-repeat;filter:blur(14px) saturate(1.15);transform:scale(1.02);transition:transform 1.4s ease-out';
       if (g.shot && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(g.shot)) pic.style.backgroundImage = 'url("' + g.shot + '")';
       var dim = document.createElement('div');
       dim.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%, rgba(18,6,43,.08), rgba(18,6,43,.6))';
@@ -64,20 +63,14 @@
         if (text != null && msg.textContent !== text) msg.textContent = text;
         shine.style.display = most >= 1 ? 'none' : '';
       };
-      // (a phone, loaded: a button in place of the bar, as full screen and sound come only from a tap on the new page)
-      el.ask = function (text, tap) {
-        var b = document.createElement('button'); b.className = 'neon'; b.innerHTML = '<b></b>'; b.firstChild.textContent = text;
-        bar.style.display = 'none'; msg.textContent = '';
-        box.appendChild(b);
-        b.addEventListener('click', function () { b.remove(); bar.style.display = ''; tap(); }, { once: true });
-      };
-      // (into the new city: the blur fades away over the road)
+      // (into the new city: the blur fades away over the road, slowly: 1.3 s, Martin 1 Dec 2026 "make the blur
+      // animation slower", it was .7 s)
       el.out = function (done) {
         el.style.pointerEvents = 'none';
-        el.style.transition = 'opacity .7s ease-in-out';
+        el.style.transition = 'opacity 1.3s ease-in-out';
         pic.style.transform = 'scale(1.1)';
         requestAnimationFrame(function () { el.style.opacity = '0'; });
-        setTimeout(function () { el.remove(); if (done) done(); }, 800);
+        setTimeout(function () { el.remove(); if (done) done(); }, 1400);
       };
       return el;
     };

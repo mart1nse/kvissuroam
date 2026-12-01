@@ -823,6 +823,7 @@ export function createAudio() {
       if (master) master.gain.setTargetAtTime(muted || b ? 0 : 0.5, ctx.currentTime, 0.05);
     },
     get muted() { return muted; },
+    get running() { return ctx?.state === 'running'; },
     setNotify(on) { notify = !!on; }, get notify() { return notify; },
     // the tyre squeal: 'note' (the held note) or 'real' (modelled, public/tyre-worklet.js)
     setSquealKind, get squealKind() { return squealKind(); },

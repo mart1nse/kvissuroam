@@ -117,6 +117,8 @@ import { createLennujaam, lennujaamWalls } from './world/lennujaam.js';
 import { createErm, ermWalls } from './world/erm.js';
 import { createErmJump, jumpText } from './world/ermjump.js';
 import { createJumpBoard, JUMP_SHOW_S } from './world/ermboard.js';
+import { createTowerLap } from './world/tln/towerlap.js';
+import { createTowerBoard } from './world/tln/towerboard.js';
 import { createKaupmehe, kaupmeheWalls, kaupmeheSignSkip } from './world/kaupmehe.js';
 import { createRaadiManor, raadiManorWalls } from './world/raadimanor.js';
 import { createVaksali, vaksaliWalls } from './world/vaksali.js';
@@ -631,7 +633,7 @@ let roadFix = null;                 // what src/world/roadprops.js moved and lef
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
 let SPOTS = [];                   // the big map's named spots (this city's)
 let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
-let ermJump = null, jumpBoard = null;
+let ermJump = null, jumpBoard = null, towerLap = null, towerBoard = null;
 const ordinalOf = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`;
 let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 'w201';
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
@@ -996,7 +998,8 @@ async function boot() {
   patarei = TALLINN ? createPatarei(scene, world, { shadows: !isTouch }) : null; // Patarei sea fortress: limestone walls with brick-framed windows over the map's model, tin roofs, the MEREKINDLUS chimney (src/world/tln/patarei.js)
   lennusadam = TALLINN ? createLennusadam(scene, world, { shadows: !isTouch }) : null; // Lennusadam: the hangar (concrete, glazing, towers, entrance block, lanterns), the ringed square, flags, playground, buoys, five museum ships on land, Suur Tõll at the quay (src/world/tln/lennusadam.js)
   lauluvaljak = TALLINN ? createLauluvaljak(scene, world, { shadows: !isTouch }) : null; // the song festival arch, its tiers and the fire tower (src/world/tln/lauluvaljak.js)
-  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running) }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
+  teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running),
+    onLap: (t) => towerLap?.lap(t, car), onLapStart: () => towerLap?.started() }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
   piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
   rocca = TALLINN ? createRocca(scene, world, { shadows: !isTouch }) : null; // the open-air museum at Rocca al Mare (src/world/tln/rocca.js)
@@ -1076,6 +1079,18 @@ async function boot() {
       const id = spec?.id;
       if (!id || spec.thrusters || !mp.online) return;
       mp.sendJump(j, tr, id).then((r) => { if (r?.kept && r.place) hud.toast(`ERM JUMP ${j.m.toFixed(1)} M · ${ordinalOf(r.place)} ON THE BOARD`, 3500, { jump: true }); });
+    },
+  }) : null;
+  // (a lap of the TV tower's terrace to the server's board with its replay, src/world/tln/towerlap.js: sent when it
+  // beats this name's line there; the message then says its place)
+  towerLap = teletorn ? createTowerLap({
+    pose: (c, out) => mp.pose(c, out),
+    send: (l, tr, spec) => {
+      const id = spec?.id;
+      if (!id || !mp.online) return;
+      const me = (mp.name || '').toLowerCase(), had = mp.towerLaps?.find((r) => r.name.toLowerCase() === me);
+      if (had && had.ms <= l.ms) return;
+      mp.sendTowerLap(l, tr, id).then((r) => { if (r?.kept && r.place) hud.toast(`TERRACE LAP ${(l.ms / 1000).toFixed(2)} S · ${ordinalOf(r.place)} ON THE BOARD`, 3500); });
     },
   }) : null;
   kaupmehe = hand(createKaupmehe)(scene, world, { shadows: !isTouch });
@@ -1194,6 +1209,8 @@ async function boot() {
     onSilent: () => stats.count('silent'),
     // (the ERM jump board changed: the panel by the roof and LAP TIMES' tab, src/world/ermboard.js)
     onJumps: () => { jumpBoard?.render(); if (board?.open) board.render(); },
+    // (the TV tower terrace's lap board changed: the panel on the terrace, src/world/tln/towerboard.js)
+    onTowerLaps: () => towerBoard?.render(),
     // (other players' cars are copies of one built car of each kind: see instanceCarModel)
     buildModel: (id) => { try { return carModels ? carModels.instanceCarModel(id) : buildPlaceholder(CARS[id]); } catch (e) { console.warn('remote car', id, e); return buildPlaceholder(CARS[id]); } },
     // is the first one of this kind built yet (it is built away from the page: see requestCarModel)?
@@ -1377,6 +1394,8 @@ async function boot() {
     nearTrack: boardTrack });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
+  // the TV tower terrace's best laps, on the terrace (src/world/tln/towerboard.js)
+  towerBoard = teletorn ? createTowerBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
   {
     // the garage's tyre choice, left of the driver's name (the right side has LAP TIMES and CONTROLS)
     const drv = $('#driver'), left = document.createElement('div');
@@ -2082,7 +2101,8 @@ async function watchReplay(track, carOf) {
   const ask = ++replayAsk;
   let rp = null;
   // (an ERM jump's: carOf is its id on the jump board, src/world/ermboard.js)
-  try { rp = track === 'ermjump' ? await mp.loadJumpReplay(carOf) : await mp.loadReplay(track, carOf); } catch { /* none */ }
+  // (a terrace lap's: carOf is its id on the TV tower's board, src/world/tln/towerboard.js)
+  try { rp = track === 'ermjump' ? await mp.loadJumpReplay(carOf) : track === 'towerlap' ? await mp.loadTowerReplay(carOf) : await mp.loadReplay(track, carOf); } catch { /* none */ }
   if (ask !== replayAsk) return;
   if (!rp) { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
   board.hide();
@@ -2157,6 +2177,7 @@ function place(pose, keep = false) {
   if (mode === 'drive' && ((shrinker?.pending || 0) > 0 || !world.ready(pose.x, pose.z) || (!keep && gfx.eager))) getReady();
   wetAt = null; wreckAt = null; roofPut = null;
   ermJump?.reset();
+  towerLap?.reset();
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
   $('#sunk').classList.add('hidden');
@@ -3141,6 +3162,7 @@ function frame(ts) {
       const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
       stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       carryOnTop(car);          // (up on another vehicle that moves: carried with it, src/cars/tops.js)
+      towerLap?.update(car, dt);  // (written down for a terrace lap's replay before the lift counts the lap: towerlap.js)
       teletorn?.lift.after(car, dt);
       teletorn?.jump.after(car, dt, board?.open || setup.isOpen ? idle : ctl, liftBusy || !!raceMode?.ghost);   // (off the terrace: the parachute, the target)
       ermJump?.update(car, dt);
@@ -3152,6 +3174,8 @@ function frame(ts) {
     }
     // (the ERM jump board by the roof: on it, or there in the last two minutes, and not on a timed run)
     jumpBoard?.update(mode === 'drive' && !watch?.active && ermJump.ago < JUMP_SHOW_S && !(race?.running || stage?.running || raceMode?.holding || raceMode?.ghost));
+    // (the terrace lap board up by the TV tower's terrace: on it, on its bridge or the lift's top part)
+    towerBoard?.update(mode === 'drive' && !watch?.active && towerLap.near(car) && !(race?.running || stage?.running || raceMode?.holding || raceMode?.ghost), teletorn.lift.info().lapBest);
     // on the race grid: held on the spot until the lights go out (the wheels may spin)
     const pin = raceMode?.pin || stage?.pin || drag?.pin;
     if (pin) { car.x = pin.x; car.z = pin.z; car.yaw = pin.yaw; car.vx = car.vy = car.yawRate = 0; }
@@ -3667,7 +3691,7 @@ window.__game = !devHook ? { hitches } : {
   hitches,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, carLike: () => carLike, sideCam, haze };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

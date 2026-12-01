@@ -264,6 +264,7 @@ export function createLaagriKart(scene, world, { shadows = true } = {}) {
       // (it faces the deck and the main road's traffic coming into town beyond it)
       B(r[0] + 0.2, r[3] - 0.14, r[2] - 0.5, r[3] - 0.06, y0 + 1.25, y1 - 0.1, 0x22262b);
       board([r[0] + 0.2, r[3] - 0.06], [r[2] - 0.5, r[3] - 0.06], y0 + 1.3, y1 - 0.15, REG.kart, 0, REG.kart.w, [69, -5]);
+      board([r[0] + 0.2, r[3] - 0.14], [r[2] - 0.5, r[3] - 0.14], y0 + 1.3, y1 - 0.15, REG.kart, 0, REG.kart.w, [69, 9]);
     }
     // ---- the pit building on the deck: pale cabins, a blue roof over the counter, the glazed stair head
     {

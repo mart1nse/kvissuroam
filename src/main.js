@@ -3244,6 +3244,7 @@ function frame(ts) {
       discgolf.update(hitCar, dt);
       updateFences(hitCar, dt, audio);                             // breakable picket fences (Jakobi to Lai turn, Veski 20): src/world/breakfence.js
       pirita?.tick(hitCar, dt, audio, car);                           // the Pirita lap's tyre walls giving, the bridge's bollards flying (Tallinn)
+      teletorn?.tick(hitCar, dt, audio);                             // the TV tower's glass breaking: the gateway's, the storey's up on the terrace
     }
     // (a replay's slider being slid, src/spectate.js: nothing new is streamed in round each still frame it shows)
     const scrubbing = !!watch?.scrubbing;

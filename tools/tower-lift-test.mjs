@@ -102,6 +102,24 @@ const res = await p.evaluate(async () => {
     for (let k = 0; k < 180; k++) { step({ up: 1, [side > 0 ? 'left' : 'right']: 1 }); rmin = Math.min(rmin, r()); }
     check(rmin > 13.05 + 0.5 && r() > r0 + 1.5 && Math.abs(car.y - I.top) < 0.3, `along the glass steering in and away again, ${(d * 180 / Math.PI).toFixed(0)} deg round`, `closest r ${rmin.toFixed(2)}, out from ${r0.toFixed(1)} to ${r().toFixed(1)}`);
   }
+  // 6d: laps round the terrace's outer part past the bridge's and the board's mouths (1 Dec: cars on the outer line
+  // stopped dead at their far sides, one went out through the rail beside the board): never stopped, never off it
+  for (const [R0, dir, v] of [[19.8, 1, 45], [19.8, -1, 45], [20.4, 1, 35], [20.4, -1, 35]]) {
+    const a0 = 0.3;
+    g.place({ x: T[0] + Math.cos(a0) * R0, z: T[1] + Math.sin(a0) * R0, y: I.top, yaw: Math.atan2(-Math.sin(a0) * dir, -Math.cos(a0) * dir) });
+    hold(20, {});
+    let turn = 0, aPrev = a0, slow = 0, stuck = false, low = 0;
+    for (let k = 0; k < 60 * 30 && Math.abs(turn) < Math.PI * 2; k++) {
+      const dx = car.x - T[0], dz = car.z - T[1], rr = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+      let d = a - aPrev; d = Math.atan2(Math.sin(d), Math.cos(d)); turn += d; aPrev = a;
+      const corr = Math.max(-0.6, Math.min(0.6, (rr - R0) * 0.5)), hx = -Math.sin(a) * dir - (dx / rr) * corr, hz = Math.cos(a) * dir - (dz / rr) * corr;
+      let e = Math.atan2(hx, -hz) - car.yaw; e = Math.atan2(Math.sin(e), Math.cos(e));
+      step({ up: kmh() < v ? 1 : 0, left: e < -0.03 ? Math.min(1, -e * 3) : 0, right: e > 0.03 ? Math.min(1, e * 3) : 0 });
+      low = Math.min(low, car.y - I.top);
+      if (k > 120 && kmh() < 3) { if (++slow > 30) { stuck = true; break; } } else slow = 0;
+    }
+    check(!stuck && Math.abs(turn) >= Math.PI * 2 && low > -0.3, `a lap ${R0 > 20 ? 'on the outer line' : 'just inside it'} at ${v} km/h, ${dir > 0 ? 'one way' : 'the other way'}`, `${(Math.abs(turn) / (Math.PI * 2)).toFixed(2)} of a lap${stuck ? `, stopped at r ${r().toFixed(1)}` : ''}, lowest ${low.toFixed(2)}`);
+  }
   // 7: back down: from the terrace out over the bridge onto the platform, brake held all the way
   g.place({ x: T[0] + U[0] * 17, z: T[1] + U[1] * 17, y: I.top, yaw: OUT }); hold(30, {});
   t = board(18);

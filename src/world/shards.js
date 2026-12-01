@@ -12,8 +12,9 @@ const shardGeo = () => {
   return geo;
 };
 
-// max: how many pieces at most (all panes together)
-export function glassShards(world, group, max, { color = 0xe4f6fb, emissive = 0x3a5866 } = {}) {
+// max: how many pieces at most (all panes together). floor(x, z): where they come to rest, if not on the ground (the TV
+// tower's terrace, src/world/tln/teletornfront.js)
+export function glassShards(world, group, max, { color = 0xe4f6fb, emissive = 0x3a5866, floor = null } = {}) {
   let mesh = null, mat = null;
   const S = [];            // { p, v, axis, ang, spin, rest, size }
   const mtx = new THREE.Matrix4(), quat = new THREE.Quaternion(), scl = new THREE.Vector3(), vp = new THREE.Vector3();
@@ -55,7 +56,7 @@ export function glassShards(world, group, max, { color = 0xe4f6fb, emissive = 0x
         s.v[1] -= 9.81 * dt;
         s.p[0] += s.v[0] * dt; s.p[1] += s.v[1] * dt; s.p[2] += s.v[2] * dt;
         s.ang += s.spin * dt;
-        const g = world.heightAt(s.p[0], s.p[2]) + 0.012;
+        const g = (floor ? floor(s.p[0], s.p[2]) : world.heightAt(s.p[0], s.p[2])) + 0.012;
         if (s.p[1] < g) {
           s.p[1] = g;
           s.v[1] *= -0.25; s.v[0] *= 0.45; s.v[2] *= 0.45; s.spin *= 0.4;
@@ -70,6 +71,8 @@ export function glassShards(world, group, max, { color = 0xe4f6fb, emissive = 0x
       return moving;
     },
     get count() { return S.length; },
+    // all swept away (the glass put back)
+    clear() { S.length = 0; if (mesh) mesh.count = 0; },
     dispose() {
       if (!mesh) return;
       group.remove(mesh);

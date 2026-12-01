@@ -40,7 +40,43 @@ export const RAIL_GAP = { at: Math.atan2(U[0], U[1]), half: Math.asin((HW + 0.35
 export const JUMP_ANG = Math.PI / 2, JUMP_HW = 2.6, JUMP_D0 = TER_OUT - 1.2;
 // (on the board: the terrace's slab leaves it out, the board is a vehicle top of its own)
 const onBoard = (x, z) => { const dx = x - TOWER[0], dz = z - TOWER[1]; return dx * Math.cos(JUMP_ANG) + dz * Math.sin(JUMP_ANG) > JUMP_D0 + 0.4 && Math.abs(-dx * Math.sin(JUMP_ANG) + dz * Math.cos(JUMP_ANG)) < JUMP_HW + 0.3; };
-export const JUMP_GAP = { at: Math.atan2(Math.cos(JUMP_ANG), Math.sin(JUMP_ANG)), half: Math.asin((JUMP_HW + 0.35) / TER_OUT) };
+// The rail as it runs (1 Dec 2026): round the terrace between the gaps, and at each gap flaring out over its last
+// FLARE_L m to FLARE m past the rail's line, with the terrace's floor out to it (byGap). A car on the outer line hangs
+// out past the rail's line by its corners and drifts on out across a gap at speed; the rail ending square at the gap
+// stopped it dead (45 km/h at the bridge's and the board's sides), now its corner meets a flare's slant and glances
+// off. railPieces(r): from each gap to the next, the rail's inner face as points [dx, dz] round the tower's middle,
+// going round with the angle; the physics' boxes (below) and the drawn rail (teletornfront.js) follow them.
+export const FLARE = 1.6, FLARE_L = 4.5;
+const GAPS = [[ANG, HW], [JUMP_ANG, JUMP_HW]];
+export function railPieces(r = TER_OUT) {
+  const at = (t, rr) => [Math.cos(t) * rr, Math.sin(t) * rr];
+  const side = (a, s, lat, rr) => at(a + s * Math.asin(lat / rr), rr);
+  const G = GAPS.map(([a, w]) => [((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2), w]).sort((p, q) => p[0] - q[0]);
+  return G.map(([a, w], i) => {
+    const [b, wb] = G[(i + 1) % G.length];
+    const t0 = a + Math.asin((w + FLARE_L) / r);
+    let t1 = b - Math.asin((wb + FLARE_L) / r);
+    while (t1 <= t0) t1 += Math.PI * 2;
+    // (each end goes on half a metre out along the bridge's or the board's side: the flare's end is then no end, a
+    // car crossing the gap wide meets its slant, not a square end that stops it)
+    // (the flare a smooth curve into the rail's line, in short pieces as the ring's: a sharp bend's corner stood out into
+    // the outer line and stopped a car at 35 km/h)
+    const flare = (g, wg, sg) => Array.from({ length: 7 }, (_, k) => { const u = k / 6; return side(g, sg, wg + 0.45 + u * (FLARE_L - 0.45), r + FLARE * (1 - u) ** 2); });
+    const n = Math.max(1, Math.ceil((t1 - t0) / (Math.PI / 24))), P = [side(a, 1, w + 0.45, r + FLARE + 0.5), ...flare(a, w, 1)];
+    for (let k = 1; k < n; k++) P.push(at(t0 + ((t1 - t0) * k) / n, r));
+    P.push(...flare(b, wb, -1).reverse(), side(b, -1, wb + 0.45, r + FLARE + 0.5));
+    return P;
+  });
+}
+// (the bridge's top past the terrace's edge: no floor of the terrace's there, as on the board, or a car on it is not up
+// over the podium's wall in the map's field and stops at it)
+const onBridge = (x, z) => { const dx = x - TOWER[0], dz = z - TOWER[1]; return dx * Math.cos(ANG) + dz * Math.sin(ANG) > 0 && Math.abs(-dx * Math.sin(ANG) + dz * Math.cos(ANG)) < HW + 0.3; };
+// the bridge's and the board's sides (walls, glass) from this far out: the terrace's outer line passes inside
+export const SIDE0 = TER_OUT + 1.7;
+const byGap = (x, z) => {
+  const dx = x - TOWER[0], dz = z - TOWER[1];
+  return GAPS.some(([a, w]) => dx * Math.cos(a) + dz * Math.sin(a) > 0 && Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)) < w + FLARE_L + 0.5);
+};
 const yawOf = (ex, ez) => Math.atan2(-ez, ex);     // a box's yaw (Parts, solids) for its local x along (ex, ez)
 const YAW_U = yawOf(U[0], U[1]);
 const FACE_IN = Math.atan2(-U[0], U[1]), FACE_OUT = Math.atan2(U[0], -U[1]);   // a car's yaw facing the tower, and away
@@ -191,13 +227,15 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
       const [x, z] = at(-(R - bm), 0);
       p.box(bl, 0.5, 2 * HW + 0.5, COL.white, x, TOP - 0.25, z, YAW_U);
       p.box(bl - 0.6, 0.9, 2 * HW - 1, COL.under, x, TOP - 0.95, z, YAW_U);
+      // (its glass sides from where their walls start, past the rail's flared ends: the terrace's outer line passes inside)
+      const g0 = SIDE0, gm = (g0 + b1) / 2, gl = b1 - g0;
       for (const s of [-1, 1]) {
-        const [sx, sz] = at(-(R - bm), s * (HW + 0.12));
-        p.box(bl, 1.0, 0.06, COL.glass, sx, TOP + 0.55, sz, YAW_U);
-        p.box(bl, 0.1, 0.16, COL.rail, sx, TOP + 1.1, sz, YAW_U);
+        const [sx, sz] = at(-(R - gm), s * (HW + 0.12));
+        p.box(gl, 1.0, 0.06, COL.glass, sx, TOP + 0.55, sz, YAW_U);
+        p.box(gl, 0.1, 0.16, COL.rail, sx, TOP + 1.1, sz, YAW_U);
         const [nx, nz] = at(-(R - bm), s * (HW + 0.25));
         n.box(bl, 0.06, 0.08, COL.cyan, nx, TOP - 0.05, nz, YAW_U);
-        for (let k = 0; k <= 3; k++) { const [px, pz] = at(-(R - b0) + (bl * k) / 3, s * (HW + 0.12)); p.box(0.12, 1.1, 0.12, COL.rail, px, TOP + 0.55, pz); }
+        for (let k = 0; k <= 3; k++) { const [px, pz] = at(-(R - g0) + (gl * k) / 3, s * (HW + 0.12)); p.box(0.12, 1.1, 0.12, COL.rail, px, TOP + 0.55, pz); }
       }
     }
     yield 'frame';
@@ -256,8 +294,8 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
     yield;
     // ---- what the car feels up there: the terrace as a slab, the bridge as a top; the rail, the storey above and the
     // bridge's sides as boxes standing on them; the lift's sides all the way up, its outer side up top a ledge
-    world.addSlab({ x0: TOWER[0] - TER_OUT - 0.3, x1: TOWER[0] + TER_OUT + 0.3, z0: TOWER[1] - TER_OUT - 0.3, z1: TOWER[1] + TER_OUT + 0.3,
-      at: (x, z) => (Math.hypot(x - TOWER[0], z - TOWER[1]) <= TER_OUT + 0.5 && !onBoard(x, z) ? TOP : -Infinity) });
+    world.addSlab({ x0: TOWER[0] - TER_OUT - FLARE - 1, x1: TOWER[0] + TER_OUT + FLARE + 1, z0: TOWER[1] - TER_OUT - FLARE - 1, z1: TOWER[1] + TER_OUT + FLARE + 1,
+      at: (x, z) => { const r = Math.hypot(x - TOWER[0], z - TOWER[1]); return (r <= TER_OUT + 0.5 || (r <= TER_OUT + FLARE + 0.7 && byGap(x, z) && !onBridge(x, z))) && !onBoard(x, z) ? TOP : -Infinity; } });
     {
       // (the bridge is a flat top as the platform is, not a slab: what the map has under it, the fence round the
       // podium and the podium's own wall, would stand on a slab as walls, world.solidTop and wallTop measuring from
@@ -266,23 +304,31 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
       Object.assign(bridge, { x, z, y: TOP, hl: (R - b0 - HL) / 2 + 0.05, hw: HW + 0.3 });
     }
     const solids = [];
-    const ring = (r, n, hz, tall, gap) => {
+    const ring = (r, n, hz, tall) => {
       for (let k = 0; k < n; k++) {
         const t = ((k + 0.5) / n) * Math.PI * 2, cx = Math.cos(t), cz = Math.sin(t);
-        if (gap) {
-          const off = (a0) => { let d = Math.abs(t - a0) % (Math.PI * 2); return d > Math.PI ? Math.PI * 2 - d : d; };
-          if (off(ANG) < RAIL_GAP.half + Math.PI / n || off(JUMP_ANG) < JUMP_GAP.half + Math.PI / n) continue;
-        }
         solids.push({ x: TOWER[0] + cx * (r + hz), z: TOWER[1] + cz * (r + hz), yaw: yawOf(-cz, cx), hx: (Math.PI * (r + hz)) / n + 0.15, hz, tall });
       }
     };
-    ring(TER_OUT, 48, 0.25, 1.15, true);              // the rail (from the slab, see world.solidTop)
-    ring(TER_IN - 0.55, 48, 0.3, 5.2, false);         // the storey above: its face at the glass (r 13.05, the glass leans 12.75..13.45)
+    // the rail (from the slab, see world.solidTop): a box behind each stretch of its face, overlapping the next a
+    // little so the joins are no ends to catch on (physics.js `joined`)
+    for (const P of railPieces()) for (let k = 0; k < P.length - 1; k++) {
+      const [x0, z0] = P[k], [x1, z1] = P[k + 1], ex = x1 - x0, ez = z1 - z0, l = Math.hypot(ex, ez);
+      let nx = ez / l, nz = -ex / l;
+      // (out, away from the middle; the short pieces along a side, away from the gap: the way round the rail goes)
+      const end = k === 0 ? 1 : k === P.length - 2 ? -1 : 0;
+      if (end) { const [qx, qz] = end > 0 ? P[2] : P[P.length - 3], [sx, sz] = end > 0 ? P[1] : P[P.length - 2]; if (nx * (qx - sx) + nz * (qz - sz) < 0) { nx = -nx; nz = -nz; } }
+      else if (nx * (x0 + x1) + nz * (z0 + z1) < 0) { nx = -nx; nz = -nz; }
+      solids.push({ x: TOWER[0] + (x0 + x1) / 2 + nx * 0.25, z: TOWER[1] + (z0 + z1) / 2 + nz * 0.25, yaw: yawOf(ex / l, ez / l), hx: l / 2 + 0.15, hz: 0.25, tall: 1.15 });
+    }
+    ring(TER_IN - 0.55, 48, 0.3, 5.2);         // the storey above: its face at the glass (r 13.05, the glass leans 12.75..13.45)
     world.addSolids(solids);
     // (walls that stop a car only up there, from the inside: the platform's outer end, where the car comes in below,
     // and the sides of the bridge and the platform, from the rail's gap to the outer end)
     {
-      const [x, z] = at(HL + 0.3, 0), a0 = -(R - TER_OUT), a1 = HL + 0.3, am = (a0 + a1) / 2;
+      // (from 1.7 m out past the rail's line, as the jump board's: further in they stood across the way of a car on the
+      // terrace's outer line, which drifts out over the gap, and stopped it dead; the rail's flared ends hold that stretch)
+      const [x, z] = at(HL + 0.3, 0), a0 = -(R - SIDE0) + 0.3, a1 = HL + 0.3, am = (a0 + a1) / 2;
       const L = [{ x, z, yaw: yawOf(-V[0], -V[1]), hx: HW + 0.4, hz: 0.3, top: TOP + 1.2, low: TOP - 3 }];
       for (const s of [-1, 1]) {
         const [bx, bz] = at(am, s * (HW + 0.6));

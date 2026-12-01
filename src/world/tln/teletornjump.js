@@ -20,7 +20,7 @@ import { Parts } from '../../race/landmarks.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { flatPaint } from './culture.js';
-import { TOWER, TERRACE, TER_OUT, JUMP_ANG, JUMP_HW, JUMP_D0 } from './teletornlift.js';
+import { TOWER, TERRACE, TER_OUT, JUMP_ANG, JUMP_HW, JUMP_D0, SIDE0 } from './teletornlift.js';
 
 const J = [Math.cos(JUMP_ANG), Math.sin(JUMP_ANG)], K = [-J[1], J[0]];      // out along the board, and across it
 const yawOf = (ex, ez) => Math.atan2(-ez, ex);
@@ -109,7 +109,9 @@ export function createTeletornJump(scene, world, { shadows = true, note = () => 
     {
       const sm = (D0 + D1) / 2, [x, z] = at(sm, 0);
       Object.assign(board, { x, z, y: TOP - 0.15, hl: (D1 - D0) / 2, hw: JUMP_HW + 0.15, rise: (l) => kickAt(sm + l) });
-      const a0 = TER_OUT - 0.2, am = (a0 + D1) / 2, L = [];
+      // (from 1.7 m out past the rail's line: further in they stood across the way of a car on the terrace's outer line,
+      // which drifts out over a gap, and stopped it dead; the rail's flared ends hold that stretch, teletornlift.js)
+      const a0 = SIDE0, am = (a0 + D1) / 2, L = [];
       for (const s of [-1, 1]) {
         const [x, z] = at(am, s * (JUMP_HW + 0.6));
         L.push({ x, z, yaw: s > 0 ? YAW_J : YAW_J + Math.PI, hx: (D1 - a0) / 2, hz: 0.3, top: TOP + KH + 1.6, low: TOP - 3 });
@@ -126,7 +128,8 @@ export function createTeletornJump(scene, world, { shadows = true, note = () => 
       p.add(deck, COL.white, x, ym, z, YAW_J);
       const top = new THREE.BoxGeometry(len + 0.04, 0.03, 2 * JUMP_HW - 0.5).rotateZ(pitch);
       p.add(top, COL.deck, x, ym + 0.005, z, YAW_J);
-      for (const sd of [-1, 1]) {
+      // (the sides from where their walls start, past the rail's flared ends: inside that, the terrace's outer line)
+      if (s0 >= SIDE0 - 0.4) for (const sd of [-1, 1]) {
         const [ex, ez] = at((s0 + s1) / 2, sd * (JUMP_HW + 0.02));
         const edge = new THREE.BoxGeometry(len + 0.04, 0.06, 0.08).rotateZ(pitch);
         n.add(edge, COL.cyan, ex, ym - 0.04, ez, YAW_J);
@@ -154,7 +157,7 @@ export function createTeletornJump(scene, world, { shadows = true, note = () => 
     yield;
     // the arch over the gap with JUMP on it in neon blocks, facing the terrace
     {
-      const s = TER_OUT + 0.15, AH = 4.2;
+      const s = SIDE0 + 0.1, AH = 4.2;
       for (const sd of [-1, 1]) { const [x, z] = at(s, sd * (JUMP_HW + 0.35)); p.box(0.3, AH, 0.3, COL.white, x, TOP + AH / 2, z); n.box(0.06, AH - 0.4, 0.34, COL.pink, x, TOP + AH / 2, z, YAW_J); }
       { const [x, z] = at(s, 0); p.box(0.35, 0.9, 2 * JUMP_HW + 1.0, COL.deck, x, TOP + AH - 0.2, z, YAW_J); }
       const B = 0.15, word = 'JUMP', wW = (word.length * 6 - 1) * B;

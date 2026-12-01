@@ -24,14 +24,18 @@
 // comes no nearer than 1134 m. A plain stand-in of the gateway is part of the tower's own mesh (farGate, teletorn.js)
 // for the views from afar, hidden while the near one is drawn.
 // The walk and the lawn roof are drivable (world.addSlab); the glass wall, the glazed west side and the hall's north
-// wall stop cars below their tops.
+// wall stop cars below their tops. Their glass breaks (1 Dec, see `Panes` and createTeletornFront): the glass wall
+// lets a car through into the hall under the glass roof, the west side's glass breaks and holds; the storey's glass
+// up on the terrace breaks against its wall. tools/tower-glass-test.mjs
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { grassTex, GRASS } from '../streetkit.js';
 import { flatPaint } from './culture.js';
-import { TERRACE, RAIL_GAP, JUMP_GAP } from './teletornlift.js';
+import { glassShards } from '../shards.js';
+import { stats } from '../../stats.js';
+import { TERRACE, TER_OUT, railPieces } from './teletornlift.js';
 
 const T = [2307.2, -940.2];
 const ZN = -1050, ZS = -958;                 // the gateway's north end (the plaza) and where it meets the podium
@@ -57,6 +61,10 @@ const COL = {
   steel: 0x6e757d, wood: 0x86786a, light: 0xf3e3bd, red: 0xb33a2c, antenna: 0xd9dadb, beam: 0x7b838b,
 };
 const yawOf = (ex, ez) => Math.atan2(-ez, ex);   // a box's yaw for its local x along (ex, ez)
+// the glass wall's rows (from the plaza to the hall's end at the podium), and how hard a car must hit glass to break it
+const NR = 26, BREAK_V = 2.5;                // (2.5 m/s: 9 km/h straight into it)
+const glassRows = () => { const ze = endAt(XE, ROOF_END); return Array.from({ length: NR + 1 }, (_, k) => ZN + ((ze - ZN) * k) / NR); };
+const CORNERS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // ---- flat quads into a Parts (one colour each), and quads with texture coordinates for the grass and the net
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _n = new THREE.Vector3();
@@ -86,6 +94,45 @@ class Sheet {
     return m;
   }
 }
+// glass that breaks (Martin, 1 Dec 2026): panes in one geometry of their own; a broken pane is drawn to a point (as
+// orident.js), and put back as the car goes away. info: where the pane stands, for the shards ({ a, b: [x, z], y0, y1 })
+class Panes {
+  constructor() { this.pos = []; this.list = []; this.geo = null; this.orig = null; this.broken = 0; this.rows = []; this.west = []; }
+  add(a, b, c, d, info) {
+    this.list.push({ i0: this.pos.length / 3, ...info, out: false });
+    this.pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    return this.list.length - 1;
+  }
+  mesh(mat) {
+    if (!this.pos.length) return null;
+    const g = (this.geo = new THREE.BufferGeometry());
+    this.orig = new Float32Array(this.pos);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(this.pos.length).fill(1), 3));
+    g.computeVertexNormals();
+    this.pos = null;
+    const m = new THREE.Mesh(g, mat);
+    m.matrixAutoUpdate = false;
+    return m;
+  }
+  // true if it was whole
+  break(i) {
+    const q = this.list[i];
+    if (!q || q.out || !this.geo) return false;
+    q.out = true; this.broken++;
+    const a = this.geo.attributes.position, v = a.array, o = q.i0 * 3;
+    for (let k = 1; k < 6; k++) { v[o + k * 3] = v[o]; v[o + k * 3 + 1] = v[o + 1]; v[o + k * 3 + 2] = v[o + 2]; }
+    a.needsUpdate = true;
+    return true;
+  }
+  reset() {
+    if (!this.broken) return;
+    this.geo.attributes.position.array.set(this.orig);
+    this.geo.attributes.position.needsUpdate = true;
+    for (const q of this.list) q.out = false;
+    this.broken = 0;
+  }
+}
 // steel net: a diamond mesh, see-through between its wires
 let netTexture = null;
 function netTex() {
@@ -103,7 +150,7 @@ function netTex() {
 
 // ---- the gateway's shape, fine or coarse: the walk, its west edge, the glass wall and roof, the lawn roof, the north
 // wall. `far`: few pieces in plain colours (the tower's own mesh, seen from afar)
-function gateway(p, gl, lawn, h, far) {
+function gateway(p, gl, lawn, h, far, panes = null) {
   const N = far ? 6 : 23, U = far ? 1 : 4;
   // the walk: columns across it (u from the west edge to the glass), each ending at the balcony's circle
   const col = [];
@@ -145,10 +192,12 @@ function gateway(p, gl, lawn, h, far) {
     if (Math.max(H0, H1) < 0.5) continue;
     const ex = x1 - x0, ez = z1 - z0, L = Math.hypot(ex, ez), nx = ez / L, nz = -ex / L;   // (n: into the hall, east)
     const bays = Math.max(1, Math.round(L / 1.5));
+    if (panes) panes.west[k] = [];
     for (let j = 0; j < bays; j++) {
       const t0 = j / bays, t1 = (j + 1) / bays, xa = x0 + ex * t0 + nx * 0.15, za = z0 + ez * t0 + nz * 0.15, xb = x0 + ex * t1 + nx * 0.15, zb = z0 + ez * t1 + nz * 0.15;
       const fa = f0 + (f1 - f0) * t0, fb = f0 + (f1 - f0) * t1, ga = g0 + (g1 - g0) * t0, gb = g0 + (g1 - g0) * t1;
-      quad(gl, [xa, fa, za], [xa, ga, za], [xb, gb, zb], [xb, fb, zb], 0xffffff);
+      if (panes) panes.west[k].push(panes.add([xa, fa, za], [xa, ga, za], [xb, gb, zb], [xb, fb, zb], { a: [xa, za], b: [xb, zb], y0: ga, y1: fa, nx, nz }));
+      else quad(gl, [xa, fa, za], [xa, ga, za], [xb, gb, zb], [xb, fb, zb], 0xffffff);
       p.box(0.09, fa - ga, 0.14, COL.mullion, xa, (fa + ga) / 2, za, yawOf(ex / L, ez / L));
       // inside: the floor, the back wall with its lights, the walk's underside
       const ia = [xa + nx * 5, za + nz * 5], ib = [xb + nx * 5, zb + nz * 5];
@@ -159,7 +208,7 @@ function gateway(p, gl, lawn, h, far) {
     p.box(L, 0.08, 0.16, COL.mullion, (x0 + x1) / 2 + nx * 0.15, (Math.min(f0, f1) + 0.04), (z0 + z1) / 2 + nz * 0.15, yawOf(ex / L, ez / L));
   }
   // the walk's east face under the glass (the hall's west wall) and the hall: its floor, its lit back wall at XR
-  const NR = far ? 6 : 26;
+  const NR = far ? 6 : 26;                 // (26: as glassRows, the glass wall's rows that break)
   const zEndR = endAt(XE, ROOF_END), zEndB = endAt(XR, ROOF_END);
   const rows = (ze) => Array.from({ length: NR + 1 }, (_, k) => ZN + ((ze - ZN) * k) / NR);
   const zr = rows(zEndR), zb = rows(zEndB);
@@ -183,8 +232,14 @@ function gateway(p, gl, lawn, h, far) {
       p.box(0.06, 1.8, Math.abs(b1 - b0) * 0.7, pc, XR - 0.05, hy + 1.6, zm);
     }
     // glass: the wall up from the walk, its knee bending east, the roof to XR; glass fins at each joint
-    quad(gl, [XE, r0 - 0.6, z0], [XE, d0, z0], [XE, d1, z1], [XE, r1 - 0.6, z1], 0xffffff);
-    quad(gl, [XE + 0.6, r0, z0], [XE, r0 - 0.6, z0], [XE, r1 - 0.6, z1], [XE + 0.6, r1, z1], 0xffffff);
+    if (panes) {
+      const info = { a: [XE, z0], b: [XE, z1], y0: Math.min(d0, d1), y1: Math.min(r0, r1) - 0.6 };
+      panes.rows[k] = [panes.add([XE, r0 - 0.6, z0], [XE, d0, z0], [XE, d1, z1], [XE, r1 - 0.6, z1], info),
+        panes.add([XE + 0.6, r0, z0], [XE, r0 - 0.6, z0], [XE, r1 - 0.6, z1], [XE + 0.6, r1, z1], info)];
+    } else {
+      quad(gl, [XE, r0 - 0.6, z0], [XE, d0, z0], [XE, d1, z1], [XE, r1 - 0.6, z1], 0xffffff);
+      quad(gl, [XE + 0.6, r0, z0], [XE, r0 - 0.6, z0], [XE, r1 - 0.6, z1], [XE + 0.6, r1, z1], 0xffffff);
+    }
     quad(gl, [XR, roofY(XR, b0, 0), b0], [XE + 0.6, r0, z0], [XE + 0.6, r1, z1], [XR, roofY(XR, b1, 0), b1], 0xffffff);
     p.box(0.35, r0 - 0.6 - d0, 0.05, COL.fin, XE + 0.12, (r0 - 0.6 + d0) / 2, z0);
     p.add(KNEE, COL.fin, XE + 0.3, r0 - 0.3, z0);
@@ -233,6 +288,77 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
   scene.add(near, top);
   let far = null;
 
+  // ---- breaking glass (Martin, 1 Dec 2026: "if i crash into the side of the lower part, the glass windows will break,
+  // but i cannot drive into it as it is just too narrow between the posts. however on the upper part ... allow me to
+  // brake the glass and drive into it"; "perhaps let the terrace inside glass also shatter"): the hall's glass under
+  // the walk's west edge breaks and holds the car; a row of the glass wall breaks and lets it into the hall under the
+  // glass roof (6.6 m wide, its floor down to 3.4 m under the walk at the podium's end), a way out where the walk is
+  // low; the storey's glass up on the terrace breaks against its wall. All of it whole again once the car is away.
+  let fp = null, tp = null, shardsF = null, shardsT = null, lastCar = null, smashN = 0, smashV = 0, topF = 0;
+  let pvx = 0, pvz = 0;
+  const rowWalls = Array.from({ length: NR }, () => []), rowOut = new Array(NR).fill(false);
+  const face = (x0, z0, x1, z1, top, more) => {     // a face along the line, its outside on the right going x0 -> x1 (north up)
+    const ex = x1 - x0, ez = z1 - z0, l = Math.hypot(ex, ez), hz = 0.3;
+    return { x: (x0 + x1) / 2 + (ez / l) * hz, z: (z0 + z1) / 2 - (ex / l) * hz, yaw: yawOf(ex / l, ez / l) + Math.PI, hx: l / 2 + 0.05, hz, top, low: -Infinity, ...more };
+  };
+  const smashed = (n, v) => { smashN += n; smashV = Math.max(smashV, v); };
+  function breakRow(k, v, dir) {
+    if (rowOut[k] || !fp) return;
+    rowOut[k] = true;
+    for (const b of rowWalls[k]) { b.top0 = b.top; b.top = -1e9; }
+    let n = 0;
+    for (const i of fp.rows[k] || []) if (fp.break(i)) n++;
+    const q = fp.list[fp.rows[k]?.[0]];
+    if (q) shardsF.burst(q.a, q.b, q.y0 + 0.2, q.y1, dir, 0, Math.max(v, 2), 70);
+    smashed(n, v);
+  }
+  // (a wall of the glass wall's row: hit at a run it breaks, takes a quarter of the speed into it and lets the car on)
+  // (from inside, where the walk is low, the hall is too narrow to get up speed across it: a push does)
+  function rowGive(b, v) {
+    if (!fp || v < (b.dir < 0 ? 1 : BREAK_V)) return null;
+    breakRow(b.row, v, b.dir);
+    return { depth: 0, dv: v * 0.25, hit: v * 0.35 };
+  }
+  // (the west side's glass: the panes the car hits break, the frames between them stay a wall)
+  function westGive(b, v) {
+    if (!fp || v < BREAK_V || !lastCar) return null;
+    let n = 0;
+    for (const i of fp.west[b.seg] || []) {
+      const q = fp.list[i];
+      if (q.out || Math.hypot((q.a[0] + q.b[0]) / 2 - lastCar.x, (q.a[1] + q.b[1]) / 2 - lastCar.z) > 2.6) continue;
+      fp.break(i); n++;
+      shardsF.burst(q.a, q.b, q.y0, q.y1, q.nx, q.nz, v, 26);
+    }
+    if (n) smashed(n, v);
+    return null;
+  }
+  // the storey's glass on the terrace: a corner of the car into it at a run breaks the panes there (its wall holds)
+  function storey(car) {
+    const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
+    const wvx = car.vx * fx + car.vy * rx, wvz = car.vx * fz + car.vy * rz;
+    if (Math.abs(car.y - topF) < 1.5 && !car.crash) {
+      const hl = car.halfLen ?? 2.2, hw = car.halfWid ?? 0.9;
+      for (const [l, w] of CORNERS) {
+        const dx = car.x + fx * hl * l + rx * hw * w - T[0], dz = car.z + fz * hl * l + rz * hw * w - T[1], r = Math.hypot(dx, dz);
+        if (r > 13.4) continue;
+        // (into the glass now, or the frame before: by now the wall has stopped it)
+        const vin = Math.max(-(wvx * dx + wvz * dz) / r, -(pvx * dx + pvz * dz) / r);
+        if (vin < BREAK_V) continue;
+        const a = Math.atan2(dz, dx);
+        let n = 0;
+        for (let i = 0; i < tp.list.length; i++) {
+          const q = tp.list[i];
+          let d = q.am - a; d = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+          if (d > 1.4 / 13 || !tp.break(i)) continue;
+          n++;
+          shardsT.burst(q.a, q.b, q.y0, q.y1, -Math.cos(q.am), -Math.sin(q.am), vin, 30);
+        }
+        if (n) smashed(n, vin);
+      }
+    }
+    pvx = wvx; pvz = wvz;
+  }
+
   // ---- what the cars feel, from the start (only numbers: nothing is drawn until the car comes near)
   world.addClearing({ test: (x, z) => (z > ZN - 8 && z < ZS && x > 2266 && x < XL + 1) || (x > 2286 && x < 2309 && z > ZN - 8 && z < ZN) });
   world.addSlab({ x0: 2269, x1: XE, z0: ZN, z1: ZS, at: (x, z) => (x < xw(z) || podD(x, z) < POD - 0.3 ? -Infinity : Math.max(deck(z), h(x, z) + 0.03)) });
@@ -241,23 +367,28 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
     // walls that stop only the cars below their tops (world.addLedges: a box's face at its local -z, pushing out that
     // way): a car on the walk drives off its west edge, one on the lawn roof drives over the glass's top
     const L = [], G = 24.45;
-    const face = (x0, z0, x1, z1, top) => {           // a face along the line, its outside on the right going x0 -> x1 (north up)
-      const ex = x1 - x0, ez = z1 - z0, l = Math.hypot(ex, ez), hz = 0.3;
-      L.push({ x: (x0 + x1) / 2 + (ez / l) * hz, z: (z0 + z1) / 2 - (ex / l) * hz, yaw: yawOf(ex / l, ez / l) + Math.PI, hx: l / 2 + 0.05, hz, top, low: -Infinity });
-    };
-    // the glazed west side, where the walk is 0.6 m over the lawn or more (its outside: west, going south)
-    for (let z = ZN; z < ZS - 1; z += 4) {
-      const z1 = Math.min(z + 4, ZS);
+    // the glazed west side, where the walk is 0.6 m over the lawn or more (its outside: west, going south), in the
+    // stretches its glass is drawn in (gateway's W): hit hard, the panes there break, and the frames hold the car
+    const ze = endAt(xw(ZS), POD);
+    for (let k = 0; k < 23; k++) {
+      const z = ZN + ((ze - ZN) * k) / 23, z1 = Math.min(ZS, ZN + ((ze - ZN) * (k + 1)) / 23);
       if (deck(z) - G < 0.6) continue;
-      face(xw(z), z, xw(z1), z1, deck(z) - 0.35);
+      L.push(face(xw(z), z, xw(z1), z1, deck(z) - 0.35, { give: westGive, seg: k }));
     }
-    // the glass wall, up to its top (its outside: the walk, west; going south)
-    for (let z = ZN; z < ZS; z += 4) face(XE, z, XE, Math.min(z + 4, ZS), deck(z) + GH - 1.0);
+    // the glass wall, up to its top (its outside: the walk, west; going south), a wall to each of the glass's rows: hit
+    // hard, that row breaks and lets the car through into the hall (Martin: "allow me to brake the glass and drive
+    // into it")
+    const zr = glassRows();
+    for (let k = 0; k < NR; k++) {
+      const b = face(XE, zr[k], XE, zr[k + 1], deck(zr[k]) + GH - 1.0, { give: rowGive, row: k, dir: 1 });
+      L.push(b); rowWalls[k].push(b);
+    }
+    L.push(face(XE, zr[NR], XE, ZS, deck(ZS) + GH - 1.0));
     // the hall's north wall on the plaza (outside: north, going west), and its end at the podium (outside: south, going east)
-    for (let x = XE; x < XL - 0.5; x += 2) face(x + 2, ZN - 0.3, x, ZN - 0.3, roofY(x + 2, ZN, G) - 0.3);
+    for (let x = XE; x < XL - 0.5; x += 2) L.push(face(x + 2, ZN - 0.3, x, ZN - 0.3, roofY(x + 2, ZN, G) - 0.3));
     for (let i = 0; i < 6; i++) {
       const xa = XE + ((XL - XE) * i) / 6, xb = XE + ((XL - XE) * (i + 1)) / 6;
-      face(xa, endAt(xa, ROOF_END), xb, endAt(xb, ROOF_END), roofY(xb, endAt(xb, ROOF_END), G) - 0.3);
+      L.push(face(xa, endAt(xa, ROOF_END), xb, endAt(xb, ROOF_END), roofY(xb, endAt(xb, ROOF_END), G) - 0.3));
     }
     world.addLedges(L);
     const S = [];
@@ -268,10 +399,27 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
     world.addSolids(S);
   }
 
+  // ---- the hall under the glass, from inside (with the gateway, when the ground's heights are known): the walk's side
+  // where it stands 0.7 m or more over the hall's floor, else the glass seen from inside (it breaks with its row: the
+  // way back out onto the walk); the back wall under the lawn roof; the ends at the plaza and at the podium
+  function hallWalls() {
+    const L = [], zr = glassRows(), zb = Array.from({ length: NR + 1 }, (_, k) => ZN + ((endAt(XR, ROOF_END) - ZN) * k) / NR);
+    for (let k = 0; k < NR; k++) {
+      const z0 = zr[k], z1 = zr[k + 1], zm = (z0 + z1) / 2;
+      if (deck(zm) - h(XE + 1, zm) >= 0.7) L.push(face(XE + 0.65, z1, XE + 0.65, z0, Math.min(deck(z0), deck(z1)) - 0.35));
+      else { const b = face(XE + 0.65, z1, XE + 0.65, z0, deck(z1) + GH - 1.0, { give: rowGive, row: k, dir: -1 }); L.push(b); rowWalls[k].push(b); }
+      L.push(face(XR - 0.05, zb[k], XR - 0.05, zb[k + 1], roofY(XR, zb[k + 1], 0) - 0.3));
+    }
+    L.push(face(XE + 1.5, ZN + 0.1, XR - 0.9, ZN + 0.1, roofY(XE, ZN, 0) - 0.3));
+    const zs = (x) => endAt(x, ROOF_END) - 0.65;
+    L.push(face(XR - 0.9, zs(XR - 0.9), XE + 1.5, zs(XE + 1.5), roofY(XR, zs(XR), 0) - 0.3));
+    world.addLedges(L);
+  }
+
   // ---- the gateway, the playground, the café, the exhibits, the car park
   function* buildFront() {
-    const p = new Parts(), gl = new Parts(), lawn = new Sheet();
-    gateway(p, gl, lawn, h, false);
+    const p = new Parts(), gl = new Parts(), lawn = new Sheet(), panes = new Panes();
+    gateway(p, gl, lawn, h, false, panes);
     yield;
     // the plaza's end of the hall: the roof slab cantilevered north-west over it, the mural under it, the sign
     {
@@ -427,6 +575,11 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
     if (solid) { solid.castShadow = shadows; solid.receiveShadow = true; near.add(solid); }
     const glass = gl.mesh(glassMat());
     if (glass) near.add(glass);
+    const pm = panes.mesh(glassMat());
+    if (pm) near.add(pm);
+    hallWalls();
+    shardsF = glassShards(world, near, 1400);
+    fp = panes;
     // (a little light of its own: the lawn roof faces away from the low sun and read nearly black)
     const grassMat = new THREE.MeshLambertMaterial({ map: grassTex(1), vertexColors: true, emissive: 0x2a2f1c, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const lm = lawn.mesh(grassMat);
@@ -437,33 +590,43 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
   // ---- up the tower: the terrace's rail, the storey's glass, the net roof over the walk, the antennas
   function* buildTop() {
     const g = h(T[0], T[1]), [cx, cz] = T, p = new Parts(), gl = new Parts(), net = new Sheet(), F = g + TERRACE;
-    const inGap = (a) => {
-      const th = Math.atan2(Math.cos(a), Math.sin(a));
-      return [RAIL_GAP, JUMP_GAP].some((G) => { let d = Math.abs(th - G.at) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return d < G.half + 0.02; });
-    };
     const at = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
-    // the rail: posts, the bar along their feet, the wooden handrail, the net between
-    const NP = 60, RR = 21.42;
-    for (let k = 0; k < NP; k++) {
-      const a0 = (k / NP) * Math.PI * 2, a1 = ((k + 1) / NP) * Math.PI * 2, am = (a0 + a1) / 2;
-      if (inGap(a0) && inGap(a1)) continue;
-      if (!inGap(a0)) p.box(0.09, 1.12, 0.17, COL.steel, cx + Math.cos(a0) * RR, F + 0.56, cz + Math.sin(a0) * RR, -a0);
-      if (inGap(a0) || inGap(a1)) continue;
-      const L = 2 * RR * Math.sin(Math.PI / NP), tang = Math.PI / 2 - am;
-      p.box(0.2, 0.07, L + 0.05, COL.wood, cx + Math.cos(am) * (RR + 0.03), F + 1.13, cz + Math.sin(am) * (RR + 0.03), tang + Math.PI / 2);
-      p.box(0.05, 0.05, L, COL.steel, cx + Math.cos(am) * RR, F + 0.1, cz + Math.sin(am) * RR, tang + Math.PI / 2);
-      const s0 = (k * L) / 0.32, s1 = ((k + 1) * L) / 0.32;
-      net.quad(at(a0, RR, F + 1.08), at(a0, RR, F + 0.1), at(a1, RR, F + 0.1), at(a1, RR, F + 1.08), [s0, 3.1], [s0, 0], [s1, 0], [s1, 3.1]);
-      if (jobs.late()) yield;
+    // the rail: posts, the bar along their feet, the wooden handrail, the net between; as the physics has it
+    // (railPieces, teletornlift.js): round between the gaps, flaring out at each gap's sides, with the terrace's floor
+    // out to the flares
+    const RR = TER_OUT + 0.02;
+    for (const P of railPieces(RR)) {
+      let s0 = 0;
+      for (let k = 0; k < P.length - 1; k++) {
+        const [x0, z0] = P[k], [x1, z1] = P[k + 1], L = Math.hypot(x1 - x0, z1 - z0), yaw = yawOf((x1 - x0) / L, (z1 - z0) / L), s1 = s0 + L / 0.32;
+        if (L > 1.4 || k === 0) p.box(0.09, 1.12, 0.17, COL.steel, cx + x0, F + 0.56, cz + z0, yaw);
+        p.box(L + 0.05, 0.07, 0.2, COL.wood, cx + (x0 + x1) / 2, F + 1.13, cz + (z0 + z1) / 2, yaw);
+        p.box(L, 0.05, 0.05, COL.steel, cx + (x0 + x1) / 2, F + 0.1, cz + (z0 + z1) / 2, yaw);
+        net.quad([cx + x0, F + 1.08, cz + z0], [cx + x0, F + 0.1, cz + z0], [cx + x1, F + 0.1, cz + z1], [cx + x1, F + 1.08, cz + z1], [s0, 3.1], [s0, 0], [s1, 0], [s1, 3.1]);
+        s0 = s1;
+        if (jobs.late()) yield;
+      }
+      const [xe, ze] = P.at(-1);
+      p.box(0.09, 1.12, 0.17, COL.steel, cx + xe, F + 0.56, cz + ze, 0);
+      // (the floor out to the flares: from the terrace's edge to the rail, where it stands out past the edge)
+      for (let k = 0; k < P.length - 1; k++) {
+        const [x0, z0] = P[k], [x1, z1] = P[k + 1], r0 = Math.hypot(x0, z0), r1 = Math.hypot(x1, z1);
+        if (Math.max(r0, r1) < TER_OUT + 0.3) continue;
+        const e0 = 21.5 / r0, e1 = 21.5 / r1;
+        quad(p, [cx + x0 * e0, F + 0.004, cz + z0 * e0], [cx + x0, F + 0.004, cz + z0], [cx + x1, F + 0.004, cz + z1], [cx + x1 * e1, F + 0.004, cz + z1 * e1], 0xc8c2b5, true);
+        quad(p, [cx + x0, F + 0.004, cz + z0], [cx + x0, F - 0.7, cz + z0], [cx + x1, F - 0.7, cz + z1], [cx + x1, F + 0.004, cz + z1], COL.white, true);
+      }
     }
     yield;
     // the storey's glass leaning out, its frames, the sill and transom, the lights inside
+    const panes = new Panes();
     const NS = 48, lean = Math.atan2(0.7, 3.15), mul = new THREE.BoxGeometry(0.1, Math.hypot(0.7, 3.15), 0.12).rotateX(lean);
     for (let k = 0; k < NS; k++) {
       const a0 = (k / NS) * Math.PI * 2, a1 = ((k + 1) / NS) * Math.PI * 2, dx = Math.cos(a0), dz = Math.sin(a0);
-      quad(gl, at(a0, 13.45, F + 3.2), at(a0, 12.75, F + 0.05), at(a1, 12.75, F + 0.05), at(a1, 13.45, F + 3.2), 0xffffff);
-      p.add(mul, COL.white, cx + dx * 13.1, F + 1.62, cz + dz * 13.1, Math.atan2(dx, dz));
       const am = (a0 + a1) / 2;
+      panes.add(at(a0, 13.45, F + 3.2), at(a0, 12.75, F + 0.05), at(a1, 12.75, F + 0.05), at(a1, 13.45, F + 3.2),
+        { am, a: [cx + dx * 12.9, cz + dz * 12.9], b: [cx + Math.cos(a1) * 12.9, cz + Math.sin(a1) * 12.9], y0: F + 0.2, y1: F + 2.6 });
+      p.add(mul, COL.white, cx + dx * 13.1, F + 1.62, cz + dz * 13.1, Math.atan2(dx, dz));
       p.box(0.5, 0.12, 0.3, COL.light, cx + Math.cos(am) * 12.3, F + 2.9, cz + Math.sin(am) * 12.3, -am);
     }
     mul.dispose();
@@ -509,6 +672,11 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
     if (solid) { solid.castShadow = shadows; solid.receiveShadow = true; top.add(solid); }
     const glass = gl.mesh(glassMat());
     if (glass) top.add(glass);
+    const pm = panes.mesh(glassMat());
+    if (pm) top.add(pm);
+    topF = F;
+    shardsT = glassShards(world, top, 900, { floor: (x, z) => (Math.hypot(x - cx, z - cz) < 22 ? F : h(x, z)) });
+    tp = panes;
     // (blended, not cut out: from afar its wires thin out to a faint veil rather than vanish)
     const nm = net.mesh(new THREE.MeshLambertMaterial({ map: netTex(), color: 0x9aa1a8, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     if (nm) top.add(nm);
@@ -531,7 +699,28 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
       near.visible = frontDone && d < 700;
       top.visible = topDone && d < 1050;
       if (far) far.visible = !near.visible;
+      // (the car away: the glass whole again, the pieces swept)
+      if (!near.visible && fp?.broken) {
+        fp.reset(); shardsF.clear();
+        for (let k = 0; k < NR; k++) if (rowOut[k]) { rowOut[k] = false; for (const b of rowWalls[k]) b.top = b.top0; }
+      }
+      if (!top.visible && tp?.broken) { tp.reset(); shardsT.clear(); }
     },
+    // every frame, with the car that hits things: the storey's glass, the flying pieces, the sound (src/main.js)
+    tick(car, dt, sound) {
+      if (!car) return;
+      lastCar = car;
+      if (tp && top.visible) storey(car);
+      if (shardsF) shardsF.update(dt);
+      if (shardsT) shardsT.update(dt);
+      if (smashN) {
+        sound?.smash?.(smashN, Math.max(0.35, Math.min(1.5, smashV / 8)));
+        stats.smash('glass', smashN);
+        smashN = 0; smashV = 0;
+      }
+    },
+    // (tests) how many panes are out, front and top
+    glass: () => ({ front: fp?.broken ?? 0, top: tp?.broken ?? 0, rows: rowOut.filter(Boolean).length }),
   };
 }
 

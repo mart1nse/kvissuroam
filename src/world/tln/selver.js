@@ -26,6 +26,7 @@ import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { setHouseColours } from '../streetkit.js';
 import { plainColours, rowAtlas, rowStrips, lid, canvasTex, inRing } from './culture.js';
+import { keepColour } from '../pastel.js';
 
 const F = frame([-1104.5, 48.6], [112, 27.7]);
 const at = F.at;
@@ -70,7 +71,8 @@ const NF = frame(NESTE[0], [NESTE[1][0] - NESTE[0][0], NESTE[1][1] - NESTE[0][1]
 const NL = Math.hypot(NESTE[1][0] - NESTE[0][0], NESTE[1][1] - NESTE[0][1]), NW = -NF.sv(...NESTE[3])[1];
 const PYLON = frame([-1146.3, 60.4], [0.658, 0.753]);           // s across Pirita tee's way, v along it
 const BOARD = frame([-984.5, 70.5], [0.947, 0.32]);             // the SELVER arrow board, along Rummu tee
-const COL = { grey: '#c4c8cb', red: '#b6454a', white: '#e3e4e0', yellow: '#e2c25a', black: '#2e3033', glassHi: '#9fb4c0', glassLo: '#26313a' };
+const COL = { grey: '#c4c8cb', red: '#c2101b', white: '#e3e4e0', yellow: '#e2c25a', black: '#2e3033', glassHi: '#9fb4c0', glassLo: '#26313a' };
+keepColour('#c2101b', '#cc0a18');                // (the brand reds stay red: src/world/pastel.js)
 
 export function selverWalls(walls) {
   // hidden: built here instead (the store, its yellow wing and the entrance wing, the Neste canopy)
@@ -220,7 +222,7 @@ function paintDecals(g, k) {
   {
     const [x, y, w, h] = R(DEC.letters);
     g.save(); g.translate(x + w / 2, y + h * 0.54); g.transform(1, 0, -0.12, 1, 0, 0);
-    fit('SELVER', 0, 0, w * 0.96, h * 0.92, '900', '#c9343b', 'rgba(70,20,20,0.55)');
+    fit('SELVER', 0, 0, w * 0.96, h * 0.92, '900', '#cc0a18', 'rgba(70,20,20,0.55)');
     g.restore();
   }
   {
@@ -399,7 +401,7 @@ export function createSelver(scene, world, { shadows = true } = {}) {
       for (const v of [-0.9, -0.35, 0.35, 0.9]) A.p.add(new THREE.CylinderGeometry(0.025, 0.025, 2.45, 6), 0x8a8e94, ...xyz(TRUCK, -4.83, v, gy + 2.5));
       for (const v of [-1.2, 1.2]) for (const y of [1.6, 2.5, 3.4]) T(-4.8, v, 0.06, 0.12, y - 0.06, y + 0.06, 0x6f7379);
       // lights, the under-run bar, the plate, mud flaps
-      for (const v of [-1.0, 1.0]) { T(-4.8, v, 0.05, 0.36, 0.98, 1.13, 0xc4474c); T(-4.8, v * 1.18, 0.05, 0.12, 0.98, 1.13, 0xe0a050); }
+      for (const v of [-1.0, 1.0]) { T(-4.8, v, 0.05, 0.36, 0.98, 1.13, 0xc2101b); T(-4.8, v * 1.18, 0.05, 0.12, 0.98, 1.13, 0xe0a050); }
       span(-4.75, -4.62, -1.15, 1.15, 0.48, 0.62, DARK);
       for (const v of [-0.8, 0.8]) T(-4.6, v, 0.08, 0.08, 0.6, 1.0, DARK);
       T(-4.8, 0, 0.03, 0.52, 0.66, 0.79, 0xeeeeea);

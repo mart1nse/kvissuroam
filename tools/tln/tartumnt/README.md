@@ -19,3 +19,10 @@ opencv-python-headless; the air photo comes from the Land Board's WMS (kaart.maa
 6. `poly.py`: the classes as polygons in map coordinates, 30 m pieces, each piece's tarmac shade from the photo.
 
 `zoom.py s0 s1 o0 o1 out.jpg [features.json] [scale]` draws a stretch of the strip with a metre grid to check by eye.
+
+## The roadside out of town (round 2, 1 Dec 2026)
+
+`side.py side.json ../../../src/world/tln/tartumntsidedata.js` writes the roadside data for `src/world/tln/tartumntside.js`
+(the LED 110 signs, the median's guard rail and twin lamps, the noise walls at Mõigu). `side.json` was measured by
+hand on the strips above and the Land Board's oblique photos (fotoladu.maaamet.ee); the dealer fronts facing the road
+(`src/world/tln/peetrirow.js`) were painted from the obliques and Mapillary, their places from the LOD2 walls.

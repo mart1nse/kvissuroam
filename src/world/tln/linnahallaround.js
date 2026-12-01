@@ -19,6 +19,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { addHouseColours } from '../streetkit.js';
+import { createRumbi, rumbiWalls } from './rumbi.js';
 
 const COL = {
   frame: 0xf2f2ee, band: 0xe9e9e4, glass: 0x2b3e5f, roof: 0x6f747b,
@@ -54,6 +55,7 @@ const SQ_LAMPS = [[-5214, 2178], [-5214, 2140], [-5255, 2180]];
 const SQ_BENCH = [[-5236, 2122, 0.35], [-5229, 2145, 0.35], [-5245, 2160, 0.35], [-5219, 2155, 0.35]];
 
 export function aroundWalls(walls) {
+  rumbiWalls(walls);           // the promenade's walls along Rumbi are drawn again with the street's tunnel (rumbi.js)
   addHouseColours(walls, '-7_4', -5280, 1760, [{ base: 352, x: -5241, z: 2270, wall: COL.glass, roof: COL.roof, reach: 40, plain: true }]);
   addHouseColours(walls, '-8_4', -5920, 1760, [
     { base: 868, x: -5313.8, z: 2168.5, wall: COL.ckWhite, roof: COL.ckWhite, reach: 14, plain: true },
@@ -88,6 +90,7 @@ export function aroundWalls(walls) {
 export function createLinnahallAround(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
+  const rumbi = createRumbi(scene, world, group, { shadows });          // Rumbi tn through under the promenade
   world.addTrees(SQ_TREES.map(([x, z, h, c]) => [x, z, h, c, 0]));   // the old trees of the square (the map has none there)
 
   function* build() {
@@ -215,6 +218,8 @@ export function createLinnahallAround(scene, world, { shadows = true } = {}) {
       for (const s of [-1, 1]) plane(1.2, 1.2, 0, 0, 0.25, 0.5, px, pg + 5.6, pz + s * 0.27, s > 0 ? 0 : Math.PI);
     }
     jobs.upload(tex);
+    yield 'frame';
+    yield* rumbi();
   }
 
   let built = false;

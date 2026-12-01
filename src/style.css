@@ -732,6 +732,12 @@ body.touch #driver .plate { display: none; }     /* (phones keep each car's own 
   #ctlbtn:hover { background: rgba(74, 36, 140, .86); }
 }
 #board { background: radial-gradient(circle at 50% 30%, rgba(58, 20, 112, .92), rgba(12, 4, 30, .97)); z-index: 12; justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+/* (Martin, 1 Dec 2026: "a nicer scrollbar" on LAP TIMES) a slim neon one in a clear track, as the online list's */
+@supports not selector(::-webkit-scrollbar) { #board { scrollbar-width: thin; scrollbar-color: rgba(255, 95, 162, .8) transparent; } }
+#board::-webkit-scrollbar { width: 6px; }
+#board::-webkit-scrollbar-track { background: transparent; margin: 18px 0; }
+#board::-webkit-scrollbar-thumb { border-radius: 3px; background: linear-gradient(var(--cyan), var(--pink)); box-shadow: 0 0 6px rgba(255, 95, 162, .6); }
+#board::-webkit-scrollbar-corner { background: transparent; }
 #board h2 { margin: 6px 0 0; font-size: clamp(18px, 3.6vw, 34px); font-style: italic; font-weight: 900; color: var(--cyan); text-shadow: 2px 2px 0 var(--hot); letter-spacing: .06em; }
 #board .today { margin: 0; color: var(--sun); letter-spacing: .1em; font-size: clamp(11px, 1.5vw, 15px); }
 #board table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; min-width: min(560px, 92vw); }

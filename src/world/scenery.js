@@ -110,9 +110,9 @@ function* buildingGeometrySteps(sector, walls, hg) {
     const key = e ? e.key : base[t] * 64;
     let g = groups.get(key);
     if (!g) groups.set(key, (g = { b: base[t], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, top: -1e9, eaves: 1e9, real: e ? 1 : 0, plain: !!(e && e.plain), stone: !!(e && e.stone), fix: e && e.style !== undefined ? e.style : -1 }));
-    // cut: part of a house is modelled by hand (the triangles whose middle the test picks, given their top)
+    // cut: part of a house is modelled by hand (the triangles whose middle the test picks, given their top and foot)
     const cut = !!(e && e.cut && e.cut(sector.x0 + (pq[t * 3] + pq[t * 3 + 3] + pq[t * 3 + 6]) * 0.05 / 3, sector.z0 + (pq[t * 3 + 2] + pq[t * 3 + 5] + pq[t * 3 + 8]) * 0.05 / 3,
-      Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01));
+      Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01, Math.min(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01));
     // a post (one of its sides' triangles: two corners at its foot, one at its top or the other way round)
     const post = feet && kind[t] === 0 && cq[t * 3] === 60 && cq[t * 3 + 2] === 64;
     const pTop = post ? Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01 : 0;

@@ -141,6 +141,11 @@ export function addBundle(t, b, { country = '', hour = 0 } = {}) {
     add(t, 'sessions', 1);
     for (const [k, ok] of Object.entries(FIRST)) add((t[k] ||= {}), ok(f[k]) ? f[k] : 'other', 1);
     add((t.ret ||= {}), f.ret === true ? 'back' : 'new', 1);
+    // where the visit came from (src/stats.js source(), from 1 Dec 2026): a site's name or 'direct'; at most 200 a day
+    if (typeof f.src === 'string') {
+      const src = /^[a-z0-9][a-z0-9.-]{0,39}$/.test(f.src) ? f.src : 'other', r = (t.src ||= {});
+      add(r, r[src] || Object.keys(r).length < 200 ? src : 'other', 1);
+    }
     if (/^[A-Z]{2}$/.test(country)) add((t.country ||= {}), country, 1);
     add((t.hour ||= {}), String(hour), 1);
     // a crash found as the page loaded again, and where the game was then (true: from the first version)

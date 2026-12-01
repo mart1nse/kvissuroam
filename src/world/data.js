@@ -463,7 +463,7 @@ export async function loadWorldData(onProgress = () => {}) {
     for (let r = r0; r <= r1; r++) for (let col = c0; col <= c1; col++) fn(xkey(col, r));
   }
   function exAdd(b) {
-    if (Math.min(b.hx, b.hz) > EXACT_MAX || b.hx <= 0 || b.hz <= 0) return;
+    if ((Math.min(b.hx, b.hz) > EXACT_MAX && b.low === undefined) || b.hx <= 0 || b.hz <= 0) return;     // (a box with a low side is always exact: the field has no height)
     exCells(b, (k) => { let a = exGrid.get(k); if (!a) exGrid.set(k, (a = [])); a.push(b); });
   }
   function exRemove(b) {
@@ -498,6 +498,7 @@ export async function loadWorldData(onProgress = () => {}) {
   }
   let exStamp = 0;
   function stamp(s, b) {
+    if (b.low !== undefined) return;          // (up over a street that passes under it: met as an exact box, by height)
     const reach = Math.hypot(b.hx, b.hz) + dspan + dmin;
     if (b.x + reach < s.x0 || b.x - reach > s.x1 || b.z + reach < s.z0 || b.z - reach > s.z1) return;
     const c = Math.cos(b.yaw), sn = Math.sin(b.yaw);

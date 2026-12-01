@@ -124,5 +124,16 @@ export function crossed(ax, az, bx, bz, ease = 0) {
   const f = (FIN_U - ua) / (ub - ua), v = va + (vb - va) * f;
   return v > FIN_V0 - NEAR_M - 1 - ease && v < FIN_V1 + 3 + ease ? f : -1;
 }
+// The split at half the lap (Martin 1 Dec 2026: "create one split to the velodrome, to exactly to half distance of the
+// lap"): the oval is the same turned half round (its edges are), so the point half way round any line round it from
+// the finish line is the line's own mirror through the middle: across the back straight at u = -FIN_U, the cars going
+// -u there. Its time goes with a lap as `splits: [ms]` under the key SPLIT_KEY.
+export const SPLIT_U = -FIN_U, SPLIT_KEY = '50';                 // (the server takes digits and commas: half, 50 %)
+export function crossedSplit(ax, az, bx, bz) {
+  const [ua, va] = toUV(ax, az), [ub, vb] = toUV(bx, bz);
+  if (!(ua > SPLIT_U && ub <= SPLIT_U)) return -1;
+  const f = (ua - SPLIT_U) / (ua - ub), v = va + (vb - va) * f;
+  return v < -FIN_V0 + NEAR_M + 1 && v > -FIN_V1 - 3 ? f : -1;
+}
 // the whole oval driven (every sector in turn since the line)
 export const lapDone = (st) => st.secs >= SECTORS;

@@ -505,7 +505,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   // the end of Kloostrimetsa tee: Pirita Keskus, the higher kerbs, the big tree, the turn's greenery (piritakeskus.js)
   const keskus = createPiritaKeskus(scene, world, { at, SS }, L, { shadows });
   // the racing line worn darker and the tyre marks, from the laps driven here (piritaline.js)
-  const line = createPiritaLine(group, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad });
+  const line = createPiritaLine(group, world, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad });
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
   const kose = createKoseKurv(scene, world, { shadows, wood });
   pitsWorld(world);

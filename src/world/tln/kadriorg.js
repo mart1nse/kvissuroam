@@ -7,14 +7,14 @@
 //   - eight embroidered beds of 17.5 x 19.8 m, four round each fountain and cut by a circle round it: salmon gravel,
 //     the lawn circle and the four lawn panels on the axes, the red begonia wedges between grey-green scrolls in the
 //     corners (one bed painted once, mirrored for the others), and in 3D the borders of white, yellow and red bedding
-//     in their box edging with a clipped ball at each gap, the four bedding arcs round the middle and the four cones;
+//     in their box edging with a clipped shrub at each gap, the four bedding arcs round the middle and the four tall clipped shrubs;
 //   - the two round fountains: the stone rim, the water, the ring of jets round the tall middle one;
 //   - the four long stone pools and the four lawn strips down the middle where they are on the air photo;
 //   - the white terrace wall at the far end, cream panels framed in white with mascarons, the balustrade with urns on
 //     its pedestals, the stairs up it on both sides of the middle, the end stairs outside the side walls, the grotto in
 //     the middle: its scalloped basin, the cascade of shell rock and the bronze figure, its curved wing walls;
 //   - above it the terrace walk (drivable), the raised side lawns, and the upper garden's long pool in its flower
-//     border between lawns with rows of clipped cones.
+//     border between lawns with rows of clipped shrubs.
 // Built in steps through the work queue when the car comes within 500 m.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
@@ -25,6 +25,8 @@ import { paintScale } from '../paintscale.js';
 import { groundTextures } from '../arhitekti.js';
 import { lawnTex } from '../streetkit.js';
 import { O, A, B, L, YAW, lin, atlas, Kit, balustrade } from './kadrimesh.js';
+import { TALLINN } from '../../city.js';
+import { PLANTED, shrub } from '../plantings.js';
 
 const P0 = 0.0, WALL = 61.0, PB0 = -65.0, PB1 = 64.5;       // the parterre: a from P0 to the wall, b from PB0 to PB1
 const BED = { hu: 8.75, hv: 9.9, cu: 11.1, cv: 12.9, R: 11.9, c: 2.6 };   // half sizes (across b, along a), the cutting circle's centre and radius, corner chamfer
@@ -193,7 +195,8 @@ const TILES = {
 export function createKadriorg(scene, world, { shadows = true, touch = false } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
-  world.addClearing({ test: inGarden, bushes: true });   // (the map's hedges and shrubs round the beds, src/world/tln/centre.js)
+  // (the map's hedges and shrubs round the beds, src/world/tln/centre.js; the garden's own clipped shrubs stay)
+  world.addClearing({ test: inGarden, bushes: (x, z) => inGarden(x, z) && !MINE.has(`${x},${z}`) });
   // the map's own water in the garden (the fountains' and pools' outlines) is drawn here as basins with their rims
   for (const w of world.vectors?.water || []) {
     w.polys = w.polys.filter((p) => {
@@ -204,17 +207,15 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
   }
   const seg = touch ? 4 : 6;
   RIB = touch ? 1.0 : 0.75;
-  // solid: the fountains, the pools' kerbs (low), the terrace wall and its stairs, the grotto, the upper pool
+  // solid: the terrace wall and its stairs, the grotto. The fountains and pools are not (Martin, 1 Dec 2026: "let me drive
+  // over stuff in kadriorg"): their rims and kerbs are ground a car climbs over (slabIn, set as the build measures them)
   const solids = [];
   const box = (a, b, w, d, tall) => { const [x, z] = L(a, b); solids.push({ x, z, yaw: YAW, hx: w / 2, hz: d / 2, ...(tall ? { tall } : {}) }); };
-  for (const [fa, fb] of FOUNT) { const [x, z] = L(fa, fb); for (const k of [0, 1]) solids.push({ x, z, yaw: YAW + (k * Math.PI) / 4, hx: 5.1, hz: 5.1, tall: 0.55 }); }
-  for (const [a0, a1] of POOLS) for (const sg of [-1, 1]) box((a0 + a1) / 2, sg * 4.8, a1 - a0, 2.2, 0.45);
   box(WALL + 0.35, -47.0, 0.7, 36.0); box(WALL + 0.35, 47.0, 0.7, 35.0);
   box(WALL + 0.35, -21.7, 0.7, 14.6); box(WALL + 0.35, 21.7, 0.7, 14.6);
   box(55.6, 0, 11.0, 11.4);                                    // the grotto and its basin
   for (const sg of [-1, 1]) box(59.8, sg * 36.5, 2.4, 13.0);  // the stairs up the wall
   for (const sg of [-1, 1]) box(51.0, sg * 65.4, 22.0, 0.6);  // the side walls along the end stairs
-  box((UPPER.a0 + UPPER.a1) / 2, 0, UPPER.a1 - UPPER.a0, 2 * UPPER.hw, 0.4);
   world.addSolids(solids);
   // the terrace walk over the wall and the side lawns' edge: ground for the car (the map's ground slopes up there)
   {
@@ -226,6 +227,15 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
       const side = Math.abs(b) > TERRACE.edge;
       if (a > WALL + (side ? 5 : 7.2)) return -Infinity;
       return terraceTop(b);
+    } });
+  }
+
+  // ground a car drives up onto, over the frame's rectangle a0..a1, b0..b1: top(a, b) the height there, -Infinity off it
+  function slabIn(a0, a1, b0, b1, top) {
+    const pts = [L(a0, b0), L(a1, b0), L(a0, b1), L(a1, b1)], xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+    world.addSlab({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), at: (x, z) => {
+      const dx = x - O[0], dz = z - O[1], a = dx * A[0] + dz * A[1], b = dx * B[0] + dz * B[1];
+      return a < a0 || a > a1 || b < b0 || b > b1 ? -Infinity : top(a, b);
     } });
   }
 
@@ -328,8 +338,7 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
         for (let i = 0; i <= 8; i++) { const t = (q * Math.PI) / 2 + (-0.52 + (1.04 * i) / 8); pts.push(toF([Math.cos(t) * 4.5, Math.sin(t) * 4.5])); }
         ribbon(fine, pts, (a, b) => h(a, b), 0.62, 0.3, [COL.yellow, COL.orange, COL.yellow, COL.red], q);
       }
-      for (const gp of gaps) { const [a, b] = toF(gp); fine.geo(BALL, a, h(a, b) + 0.3, b, COL.box); }
-      for (const [u, v] of [[-3.3, -3.3], [3.3, -3.3], [-3.3, 3.3], [3.3, 3.3]]) { const [a, b] = toF([u, v]); fine.geo(CONE, a, h(a, b), b, COL.cone); }
+      // (the clipped shrubs in the gaps and the four tall ones round the middle are the map's leafy lumps: see the end)
       if (jobs.late()) yield;
     }
     yield;
@@ -338,6 +347,8 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
       // (the ground model dips where the basins are: stand them on the gravel round them)
       let y = -1e9;
       for (let i = 0; i < 12; i++) y = Math.max(y, h(fa + Math.cos(i * 0.5236) * 6, fb + Math.sin(i * 0.5236) * 6));
+      // (the rim, the basin's floor a wheel's depth under the water, not the ground model's 2 m hollow, the pedestal)
+      slabIn(fa - 5.5, fa + 5.5, fb - 5.5, fb + 5.5, (a, b) => { const r = Math.hypot(a - fa, b - fb); return r > 5.45 ? -Infinity : r > 4.8 ? y + 0.55 : r < 0.9 ? y + 0.8 : y + 0.02; });
       k.geo(RIM, fa, y - 0.15, fb, COL.stone);
       k.geo(WATER, fa, y + 0.32, fb, COL.water);
       k.geo(PEDESTAL, fa, y, fb, COL.stone2);
@@ -347,6 +358,7 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
     // ---- the long pools: raised stone kerbs and water
     for (const [a0, a1] of POOLS) for (const sg of [-1, 1]) {
       const b = sg * 4.8, y = Math.min(h(a0, b), h(a1, b)) - 0.1;
+      slabIn(a0, a1, b - 1.1, b + 1.1, (pa, pb) => (pa > a0 + 0.28 && pa < a1 - 0.28 && Math.abs(pb - b) < 0.82 ? -Infinity : y + 0.48));
       k.box(a0, a1, y, y + 0.48, b - 1.1, b - 0.82, COL.stone); k.box(a0, a1, y, y + 0.48, b + 0.82, b + 1.1, COL.stone);
       k.box(a0, a0 + 0.28, y, y + 0.48, b - 0.82, b + 0.82, COL.stone); k.box(a1 - 0.28, a1, y, y + 0.48, b - 0.82, b + 0.82, COL.stone);
       k.box(a0 + 0.28, a1 - 0.28, y, y + 0.36, b - 0.82, b + 0.82, COL.water, 'y0a0a1b0b1');
@@ -469,6 +481,7 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
     // ---- the upper garden: the long pool in its kerb, the flower border in box edging, rows of cones
     {
       const y = h((UPPER.a0 + UPPER.a1) / 2, 0) - 0.05, { a0, a1, hw } = UPPER;
+      slabIn(a0, a1, -hw, hw, (pa, pb) => (pa > a0 + 0.35 && pa < a1 - 0.35 && Math.abs(pb) < hw - 0.35 ? -Infinity : y + 0.38));
       k.box(a0, a1, y - 0.2, y + 0.38, -hw, -hw + 0.35, COL.stone); k.box(a0, a1, y - 0.2, y + 0.38, hw - 0.35, hw, COL.stone);
       k.box(a0, a0 + 0.35, y - 0.2, y + 0.38, -hw, hw, COL.stone); k.box(a1 - 0.35, a1, y - 0.2, y + 0.38, -hw, hw, COL.stone);
       k.box(a0 + 0.35, a1 - 0.35, y - 0.2, y + 0.22, -hw + 0.35, hw - 0.35, COL.water, 'y0a0a1b0b1');
@@ -476,7 +489,6 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
       const B2 = hw + 1.0;
       const loop = [[a0 - 1.0, -B2], [a1 + 1.0, -B2], [a1 + 1.0, B2], [a0 - 1.0, B2], [a0 - 1.0, -B2]];
       ribbon(fine, loop, (a, b) => h(a, b), 1.2, 0.34, [COL.pink, COL.white, COL.red, COL.yellow, COL.white, COL.orange], 0);
-      for (const sg of [-1, 1]) for (let a = a0; a <= a1 + 0.1; a += 6) fine.geo(CONE, a, h(a, sg * 8.5), sg * 8.5, COL.cone, 0, 1, 1.2, 1);
     }
     yield 'frame';
 
@@ -568,10 +580,28 @@ const ARCJET = (() => {
   for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector3(t * 1.6, Math.sin(t * Math.PI) * 1.5, 0)); }
   return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.05, 4, false);
 })();
-const BALL = new THREE.SphereGeometry(0.32, 7, 5);
-const CONE = new THREE.LatheGeometry([[0.05, 0], [0.38, 0.12], [0.36, 0.6], [0.22, 1.15], [0, 1.55]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 const URN = new THREE.LatheGeometry([[0.14, 0], [0.22, 0.05], [0.13, 0.12], [0.32, 0.3], [0.36, 0.46], [0.22, 0.58], [0.28, 0.63], [0.06, 0.66]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 const BASIN = new THREE.CylinderGeometry(0.75, 0.55, 0.5, 10, 1, false, Math.PI, Math.PI).translate(0, 0.25, 0);
 const ROCK = new THREE.DodecahedronGeometry(1.2, 0).scale(1.2, 0.8, 1.6);
 const FIGURE = new THREE.LatheGeometry([[0.0, 0], [0.32, 0.05], [0.28, 0.6], [0.22, 1.0], [0.3, 1.45], [0.26, 1.75], [0.12, 1.85], [0, 1.88]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 const HEAD = new THREE.SphereGeometry(0.17, 8, 6);
+
+// ---------------------------------------------------------------- the garden's clipped shrubs (Martin, 1 Dec 2026: plants
+// are never green balls or cones): the map's own leafy lumps, laid with the map squares (src/world/plantings.js), so a car
+// drives over them as over any bed of shrubs. MINE: the lumps the garden's clearing keeps.
+const MINE = new Set();
+if (TALLINN) {
+  const mine = [];
+  const put = (a, b, w, top) => { const [x, z] = L(a, b); shrub(x, z, w, top, mine); };
+  const { gaps } = bedRuns();
+  for (const [ba, bb] of BEDS) {
+    const f = FOUNT.reduce((p, q) => (Math.hypot(q[0] - ba, q[1] - bb) < Math.hypot(p[0] - ba, p[1] - bb) ? q : p));
+    const su = Math.sign(f[1] - bb), sv = Math.sign(f[0] - ba);
+    const toF = ([u, v]) => [ba + v * sv, bb + u * su];
+    for (const gp of gaps) put(...toF(gp), 0.8, 0.65);
+    for (const uv of [[-3.3, -3.3], [3.3, -3.3], [-3.3, 3.3], [3.3, 3.3]]) put(...toF(uv), 1.2, 1.5);
+  }
+  for (const sg of [-1, 1]) for (let a = UPPER.a0; a <= UPPER.a1 + 0.1; a += 6) put(a, sg * 8.5, 1.2, 1.7);
+  for (let i = 0; i < mine.length; i += 3) MINE.add(`${mine[i]},${mine[i + 1]}`);
+  PLANTED.push(...mine);
+}

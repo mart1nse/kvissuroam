@@ -18,6 +18,13 @@ export const LINE_SHARE = 1.05;            // a lap at most 5 % slower than its 
 // exclude all laps from tesla"), for a darker band from more laps; then back to LINE_SHARE
 export const LINE_WIDE = { share: 1.2, until: Date.parse('2026-11-29T11:30:00Z') };
 export const LINE_SKIP = new Set(['rocket']);   // (the Tesla Roadster Rocket: its laps are not the others' line)
+// Laps given up on Pirita-Kose (off the track, a short cut, a jump, another car) send their drive so far too (Martin 1 Dec
+// 2026: "log pirita trajectori info from non completed laps, i am the only one driving and we need as much test data as
+// possible currently"): Tallinn only, once at least PART_S seconds of it were driven, at most PART_HOUR an hour from an
+// address (the server's own count, apart from the finished laps')
+export const PART_S = 15;
+export const PART_HOUR = 30;
+export const PART_KINDS = ['off', 'cut', 'jump', 'reset'];
 export const LINES_MAX = 4000;             // drives kept at most (35 to 40 KB each: about 150 MB); then the server says 410 and pages stop
 
 // a lap of ms (its board time, penalty seconds in) in car is worth keeping, its car's record being best (ms), or none

@@ -46,12 +46,21 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
 
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
-E = 12.0 if TRACK == 'toome' else 7.0   # the band: metres either side of the lap's line (Toomemägi's fast laps use the pavements and tiles past its kerbs)
+E = 12.0                     # the band: metres either side of the lap's line (the fast laps use the pavements, tiles and cuts past
+                             # the kerbs: Toomemägi 29 Nov; Pirita 1 Dec 2026, Martin: "make sure to check that they go on sidewalks,
+                             # any painted other structures / parts of the tracks and small cutting areas"; it was 7 m there)
 DS, DD = 1.0, 0.25           # the wear grid: a row a metre along, a column every 0.25 m across
 OS, OD = 1.0, 0.5            # what the game gets: a row a metre along, a column every half metre across
 ROLL, BRAKE, SLIDE = 1.0, 0.6, 2.0
 BLUR_S, BLUR_D = 3.0, 0.75    # the wear smoothed over this along and across (one broad band, not each car's wheels)
-OFF = 4.0 if TRACK == 'toome' else 2.5                    # a drive is off the lap where its middle is this far past the lap's half width
+OFF = 4.0                    # a drive is off the lap where its middle is this far past the lap's half width (Pirita 2.5 until 1 Dec)
+# wear counted only where the car's middle was on hard ground (replay flag 4)? Not on Pirita since 1 Dec 2026: its kerbs'
+# footways and its cuts are grass to the map's grid, so the footways and cut corners got none; the game draws worn soil
+# where the ground is grass, gravel or dirt (src/world/tln/piritaline.js)
+HARD_ONLY = TRACK == 'toome'
+# a lap given up (a drive with 'part', src/race/laplines.js PART_S): kept if this much of it is on the lap (its end
+# is often where it left it); a finished lap's drive needs ON_FULL
+ON_FULL, ON_PART = 0.9, 0.7
 EDGE_M = 2.0                 # the band fades out over this at its sides
 MARK_MIN, MARK_SHOW, MARK_M = 0.1, 0.6, 5.0   # a mark is kept where the slide is over MARK_MIN, if it reaches MARK_SHOW
                              # and is MARK_M metres long; its ends fade in and out
@@ -184,7 +193,7 @@ def merge(runs):
         if len(D) < 200: continue
         s, d, i = to_lap(D[:, 0], D[:, 1])
         on = np.abs(d) < HW[i] + OFF
-        if on.mean() < 0.9: print(f"  drive {r['id']} ({r['car']}) left out: {100 * (1 - on.mean()):.0f} % of it off the lap"); continue
+        if on.mean() < (ON_PART if r.get('part') else ON_FULL): print(f"  drive {r['id']} ({r['car']}) left out: {100 * (1 - on.mean()):.0f} % of it off the lap"); continue
         used.append(r)
         # which metres of the lap it drove (on the lap)
         cov = np.zeros(rows, bool); cov[np.clip((s[on] / DS).astype(int), 0, rows - 1)] = True
@@ -193,7 +202,7 @@ def merge(runs):
         for wn, (wx, wz, sl, tyre) in enumerate(wheels(D, r['car'])):
             ws, wd, wi = to_band(wx, wz)
             step = np.r_[np.hypot(np.diff(wx), np.diff(wz)), 0]
-            ok = on & hard & (step < 3) & (np.abs(wd) < E)
+            ok = on & (hard if HARD_ONLY else True) & (step < 3) & (np.abs(wd) < E)
             w = step * (ROLL + BRAKE * brake + SLIDE * sl)
             ri = np.clip((ws / DS).astype(int), 0, rows - 1); ci = np.clip(np.round((wd + E) / DD).astype(int), 0, cols - 1)
             np.add.at(wear, (ri[ok], ci[ok]), w[ok])
@@ -223,7 +232,7 @@ def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
     key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + repr(CARS) +
-                        repr([STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M]) +
+                        repr([STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART]) +
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
     if os.path.exists(p): got = pickle.load(open(p, 'rb'))

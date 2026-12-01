@@ -110,6 +110,10 @@ export async function loadWorldData(onProgress = () => {}) {
   // whatever reads the whole map's vectors.json at start reads these as the squares come (roadtex.js, roads.js,
   // props.js, signs.js, scenery.js wall colours, the minimap).
   const SV = new Set(meta.sector.sv || []);
+  // Map squares with the city's own base map of their streets (bm/{sx}_{sz}.json, Tallinn's centre, 1 Dec 2026,
+  // tools/tln/basemap.py): the carriageways' real outline, painted in place of the national road lines'
+  // (src/world/roadtex.js). Kept on the square (s.bm) while it is loaded and dropped with it.
+  const BM = new Set(meta.sector.bm || []);
   const vecSectors = new Set();
 
   function find(x, z) {
@@ -331,8 +335,10 @@ export async function loadWorldData(onProgress = () => {}) {
     s.state = 'loading';
     loading++;
     const vp = SV.has(`${s.sx}_${s.sz}`) ? fetchJson(`sv/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
-    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp]).then(([buf, vec]) => {
+    const bp = BM.has(`${s.sx}_${s.sz}`) ? fetchJson(`bm/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
+    s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp]).then(([buf, vec, bm]) => {
       s.vec = vec ? sectorVec(vec) : null;
+      s.bm = bm || null;
       const head = new Uint32Array(buf, 0, 8);
       const nv = head[4], nt = head[5], nb = head[6], nf = head[7];
       let o = 32;
@@ -659,6 +665,7 @@ export async function loadWorldData(onProgress = () => {}) {
     for (const f of onUnload) f(s);
     vecSectors.delete(s);
     s.vec = null;
+    s.bm = null;
     if (last === s) last = null;
     s.H = s.S = s.D = s.buildings = s.trees = s.bushes = s.fences = s.tgrid = s.kept = s.roofs = s.rtris = s.rjob = null;
     s.state = 'idle';

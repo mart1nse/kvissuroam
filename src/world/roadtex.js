@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 
 const KERBED = new Set(['Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste']);
+const STREET = new Set([...KERBED, 'Muu tee']);    // (the roads a base map's carriageways stand for)
 const TONE0 = [183, 136];                    // typical Tartu street in the photo: brightness, 128 + (red - blue)
 const DIRT_TONE = 8;                         // tone red on a bare earth road (anything paved is far brighter)
 const RUTTED = 8.6;                          // gravel roads up to this wide (ETAK) get wheel tracks (one car wide: up to 4.6)
@@ -118,6 +119,10 @@ export function createRoadPainter(world, size) {
     if (s.vec && (s.vec.roads.length || s.vec.areas.length)) {
       e = { ...e, roads: [...e.roads, ...s.vec.roads.filter((r) => r.pts.length > 1 && r.s !== 4)].sort((p, q) => p.w - q.w), areas: [...e.areas, ...s.vec.areas.filter((a) => a.t !== 4)] };
     }
+    // (a square with the city's own base map, src/world/data.js bm files: its streets are painted from that, below,
+    // and the ones drawn from the national road lines inside it are left out; paths and squares stay)
+    const bm = s.bm, bx = bm && [s.x0 + bm.box[0] / 10, s.z0 + bm.box[1] / 10, s.x0 + bm.box[2] / 10, s.z0 + bm.box[3] / 10];
+    const byBm = bx ? (r) => STREET.has(r.type) && r.pts.every((p) => p[0] > bx[0] && p[0] < bx[2] && p[1] > bx[1] && p[1] < bx[3]) : () => false;
     const [cv, ctx] = canvas(size, s);
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x0, s.z0, S, S);
@@ -125,7 +130,7 @@ export function createRoadPainter(world, size) {
     ctx.fillStyle = '#f00';
     for (const a of e.areas) { ring(ctx, a); ctx.fill('evenodd'); if (due(ctx)) yield; }
     for (const r of e.roads) {
-      if (r.s === 2 || r.s === 3) continue;
+      if (r.s === 2 || r.s === 3 || byBm(r)) continue;
       ctx.strokeStyle = KERBED.has(r.type) && r.w >= 4.5 && !r.noKerb ? '#ff0' : '#f00';   // (noKerb: a road through woods, its asphalt ends in sand)
       ctx.lineWidth = r.w;
       line(ctx, r.pts);
@@ -175,6 +180,29 @@ export function createRoadPainter(world, size) {
       if (due(ctx, n + 2)) yield;
     }
     ctx.globalCompositeOperation = 'source-over';
+    if (bm) {
+      // the base map: lawns, verges and houses cleared of any road paint, then the carriageways and the drivable
+      // areas joining them as streets with a kerb along their edge. Each a single shape, one fill; not under a span
+      // over land (its road is painted on the span's top, and the road under it above).
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(s.x0 - 4, s.z0 - 4, S + 8, S + 8);
+      for (const a of e.spans) { ctx.moveTo(a.outer[0][0], a.outer[0][1]); for (const p of a.outer) ctx.lineTo(p[0], p[1]); ctx.closePath(); }
+      ctx.clip('evenodd');
+      for (const [part, col] of [['beside', '#000'], ['drive', '#ff0']]) {
+        if (!bm[part]) continue;
+        ctx.beginPath();
+        for (const q of bm[part]) {
+          ctx.moveTo(s.x0 + q[0] / 10, s.z0 + q[1] / 10);
+          for (let i = 2; i < q.length; i += 2) ctx.lineTo(s.x0 + q[i] / 10, s.z0 + q[i + 1] / 10);
+          ctx.closePath();
+        }
+        ctx.fillStyle = col;
+        ctx.fill('evenodd');
+        if (due(ctx, BATCH)) yield;
+      }
+      ctx.restore();
+    }
     for (const a of e.over) { ctx.fillStyle = a.cover; ring(ctx, a); ctx.fill('evenodd'); if (due(ctx)) yield; }
     ctx.getImageData(0, 0, 1, 1); drawn = 0;
     yield;

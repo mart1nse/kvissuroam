@@ -1,6 +1,6 @@
 // Players on a timed lap now get a tag in the online list (Martin 1 Dec 2026: "if somebody is on a velodrome hot lap or
 // pirita hotlap add a similar [tag] like the lap record but a bit different ... PIRITA and VELODROME and then some icon
-// which would indicate hotlapping"): "PIRITA HOTLAP" / "VELODROME HOTLAP" (Tartu: "TOOMEMÄGI HOTLAP") with a stopwatch,
+// which would indicate hotlapping"): "PIRITA" / "VELODROME" (Tartu: "TOOMEMÄGI") after a stopwatch (no HOTLAP word: Martin, later),
 // from the flag their car already sends (src/net/multiplayer.js hotOf, src/net/people.js hotTag). No new messages.
 // Needs the dev server: npx vite --port 5198, then node tools/hotlap-tag-test.mjs [port=5198] [out=dir]
 import { createRequire } from 'module';
@@ -16,8 +16,8 @@ const VELO = toXZ(0, 0);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 // [id, name, x, z, hot]
 const CASES = [
-  ['tallinn', '&city=tallinn', [['d1', 'VeloVic', VELO[0], VELO[1], true], ['d2', 'KoseKai', 300, -200, true], ['d3', 'Cruiser', 320, -180, false]], { VeloVic: 'VELODROME HOTLAP', KoseKai: 'PIRITA HOTLAP', Cruiser: '' }],
-  ['tartu', '', [['d1', 'Toomas', -200, 100, true], ['d2', 'Cruiser', -190, 110, false]], { Toomas: 'TOOMEMÄGI HOTLAP', Cruiser: '' }],
+  ['tallinn', '&city=tallinn', [['d1', 'VeloVic', VELO[0], VELO[1], true], ['d2', 'KoseKai', 300, -200, true], ['d3', 'Cruiser', 320, -180, false]], { VeloVic: 'VELODROME', KoseKai: 'PIRITA', Cruiser: '' }],
+  ['tartu', '', [['d1', 'Toomas', -200, 100, true], ['d2', 'Cruiser', -190, 110, false]], { Toomas: 'TOOMEMÄGI', Cruiser: '' }],
 ];
 for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }]]) {
   for (const [city, q, players, want] of CASES) {
@@ -44,6 +44,9 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
     await p.evaluate(() => __game.startDriving());
     await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 180000 });
     await p.waitForTimeout(3000);
+    // (a car counts once its model is in: give the list a few seconds more)
+    const n = Object.values(want).filter(Boolean).length;
+    if (!kind.startsWith('phone')) await p.waitForFunction((n) => document.querySelectorAll('#people small.rec.hot').length >= n, n, { timeout: 10000 }).catch(() => {});
     const rows = await p.evaluate(() => [...document.querySelectorAll('#people .who li')].map((li) => ({ t: li.innerText.replace(/\s+/g, ' ').trim(), hot: li.querySelector('small.rec.hot')?.innerText.trim() || '', svg: !!li.querySelector('small.rec.hot svg') })));
     for (const [name, tag] of Object.entries(want)) {
       const r = rows.find((x) => x.t.includes(name));

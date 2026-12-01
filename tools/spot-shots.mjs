@@ -20,7 +20,7 @@ const CAM = {
   airport: { eye: [-2560, 36, 5380], look: [-2625, 4, 5215] },
   nomme: { eye: [-9155, 4, 8421], look: [-9196, 5, 8311] },
   fkkart: { eye: [-12474, 11, 6399], look: [-12530, -2, 6362] },
-  kopli: { eye: [-9612.4, 6, 49.7], look: [-9555.9, 0, 33.1] },
+  kopli: { eye: [-9514.7, 5, 18.1], look: [-9559.4, 0, 34.3] },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
 };

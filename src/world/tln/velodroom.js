@@ -87,7 +87,7 @@ const TUN2 = {
 // short of the kiosk shelter's end, facing along the drive to the wide tunnel ("extend the road that comes from under
 // the velodrome right up to or under the car"). Two lanes from there, starting together and drifting apart, each a
 // see-through halo with a chevron now and then: the drive half left past the shelter's curved wall to the tunnel's top
-// (pink), and a link on to the road, the Pirita hotlap (blue), merging into its right side and ending there.
+// (pink), and a link on to the road, the Pirita hotlap (blue), widening to it and ending at its two edges.
 const LP = LAP.pts, LHW = LAP.hw, SPAWN_I = LAP.spawn;
 const roadDist = (x, z) => {                          // from the lap's middle line near the start, and its half width there
   let best = Infinity, hw = 4, at = 0;
@@ -128,15 +128,18 @@ const DRIVE = (() => {
   return { E, pts, hw: 3.5 };
 })();
 const LINK = (() => {
-  // straight on from the pad together with the drive, then drifting right on to the road's left lane 80 m on (Martin
-  // 1 Dec: "make the both roads start together and then slowly drift apart", then "a smoother ramp onto the road")
+  // straight on from the pad together with the drive, then one arc right on to the road, widening to it: it ends 50 m
+  // on with its edges on the road's two edges (Martin 1 Dec: "make the both roads start together and then slowly drift
+  // apart", then "let the right side of the spawn road end at the right side of the actual track border and the same
+  // with the left hand side ... it does not need to cross over into the track"). Each point's half width: q.hw
   const [, , i0] = roadDist(PAD[0], PAD[1]);
   let i = i0, run = 0;
-  while (run < 80) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
+  while (run < 50) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
   const tl = Math.hypot(LP[i + 1][0] - LP[i - 1][0], LP[i + 1][1] - LP[i - 1][1]), tx = (LP[i + 1][0] - LP[i - 1][0]) / tl, tz = (LP[i + 1][1] - LP[i - 1][1]) / tl;
-  // (its right edge on the road's right edge, Martin 1 Dec: "merge into the right hand side road border ... and then stop")
-  const off = LHW[i] - 3.0, Q = [LP[i][0] - tz * off, LP[i][1] + tx * off];
-  return { pts: laneOf(PAD, [PAD[0] + START.fx * 30, PAD[1] + START.fz * 30], [Q[0] - tx * 30, Q[1] - tz * 30], Q), hw: 3.0, endI: i, off };
+  const Q = LP[i], wE = LHW[i], pts = laneOf(PAD, [PAD[0] + START.fx * 20, PAD[1] + START.fz * 20], [Q[0] - tx * 20, Q[1] - tz * 20], Q);
+  const S = pts[pts.length - 1].s;
+  for (const q of pts) { const t = Math.min(1, q.s / S); q.hw = 3.0 + (wE - 3.0) * t * t * (3 - 2 * t); }
+  return { pts, hw: 3.0, endI: i };
 })();
 function nearLane(L, x, z, m) {
   for (let i = 0; i < L.pts.length; i += 2) { const q = L.pts[i]; if (Math.abs(x - q.x) < L.hw + m + 1 && Math.abs(z - q.z) < L.hw + m + 1 && Math.hypot(x - q.x, z - q.z) < L.hw + m) return true; }
@@ -1155,7 +1158,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       for (let i = 0; i < pts.length; i += 2) {
         const q = pts[i], f = fade(q.s), o = lit.pos.length / 4;
         for (const [k, al] of ACROSS) {
-          const [x, z] = side(q, k * hw);
+          const [x, z] = side(q, k * (q.hw ?? hw));
           lit.pos.push(x, q.y != null ? q.y + 0.03 : gy(x, z) + 0.06, z, 0);
           lit.col.push(c3.r, c3.g, c3.b, al * f);
         }
@@ -1196,36 +1199,11 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     halo(drive.filter((q) => !q.tun), DRIVE.hw, PINK, (s) => ramp(s, 0, 4));
     halo(drive.filter((q) => q.tun), 3.0, PINK, (s) => 1 - ramp(s, dEnd - 8, dEnd));
     marks(drive, PINK, 24);
-    // the link, then on along the road for 14 m, its right edge on the road's right edge, fading out
-    const road = [...LINK.pts];
-    {
-      let s = road[road.length - 1].s;
-      for (let i = LINK.endI + 1; s < LINK.pts[LINK.pts.length - 1].s + 14; i++) {
-        const a = LP[i - 1], b = LP[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
-        s += Math.hypot(LP[i][0] - LP[i - 1][0], LP[i][1] - LP[i - 1][1]);
-        const off = LHW[i] - LINK.hw;
-        road.push({ x: LP[i][0] - tz * off, z: LP[i][1] + tx * off, tx, tz, s });
-      }
-    }
-    // (Martin 1 Dec: "ideally the light blue halo road should be one continuous arc": the link and the road's lane after
-    // it smoothed into one, its start and end kept)
-    for (let it = 0; it < 8; it++) {
-      const xs = road.map((q) => q.x), zs = road.map((q) => q.z), W = 14;
-      for (let i = 1; i < road.length - 1; i++) {
-        const lo = Math.max(0, i - W), hi = Math.min(road.length - 1, i + W), n = Math.min(i - lo, hi - i);
-        let sx = 0, sz = 0;
-        for (let j = i - n; j <= i + n; j++) { sx += xs[j]; sz += zs[j]; }
-        road[i] = { ...road[i], x: sx / (2 * n + 1), z: sz / (2 * n + 1) };
-      }
-    }
-    for (let i = 0, s = 0; i < road.length; i++) {
-      if (i) s += Math.hypot(road[i].x - road[i - 1].x, road[i].z - road[i - 1].z);
-      const a = road[Math.max(0, i - 1)], b = road[Math.min(road.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z);
-      road[i].s = s; road[i].tx = (b.x - a.x) / l; road[i].tz = (b.z - a.z) / l;
-    }
+    // the link: one arc from the start on to the road, ending where its edges meet the road's edges
+    const road = LINK.pts;
     const rEnd = road[road.length - 1].s;
-    halo(road, LINK.hw, BLUE, (s) => ramp(s, 0, 4) * (1 - ramp(s, rEnd - 10, rEnd)));
-    marks(road.filter((q) => q.s < rEnd - 15), BLUE, 24);
+    halo(road, LINK.hw, BLUE, (s) => ramp(s, 0, 4) * (1 - ramp(s, rEnd - 3, rEnd + 0.5)));
+    marks(road.filter((q) => q.s < rEnd - 8), BLUE, 24);
     yield;
     {
       const g = new THREE.BufferGeometry();

@@ -47,7 +47,7 @@ function frame(o, a) {
 }
 
 // plain coloured shapes, one mesh in the end
-function shapes() {
+export function shapes() {
   const pos = [], col = [], idx = [], C = new THREE.Color();
   const push = (p, hex, k) => { pos.push(p[0], p[1], p[2]); C.setHex(hex); col.push(C.r * k, C.g * k, C.b * k); };
   // four corners [x, y, z] round it
@@ -628,7 +628,7 @@ const PONTOONS = [
 ];
 const BILLBOARD = [-884, -298];
 // a boat at (x, z) with its bow towards yaw's way (dx, dz), len long, wid wide, its waterline at y; a mast when sail
-function boat(K, x, z, dx, dz, len, wid, y, hull, sail, k) {
+export function boat(K, x, z, dx, dz, len, wid, y, hull, sail, k) {
   const nx = -dz, nz = dx, P = (a, b) => [x + dx * a + nx * b, z + dz * a + nz * b];
   const ring = [P(-len / 2, -wid * 0.42), P(len * 0.15, -wid / 2), P(len / 2, 0), P(len * 0.15, wid / 2), P(-len / 2, wid * 0.42)];
   K.prism(ring, y - 0.3, y + 0.75, hull, null);

@@ -13,7 +13,7 @@
 //    coat of arms, the map board and the three flags at the road's west side north of Kvissentali tee.
 // No street name is painted on the road.
 import * as THREE from 'three';
-import { setHouseColours, addHouseColours } from './streetkit.js';
+import { setHouseColours, addHouseColours, GRASS } from './streetkit.js';
 import { skinHouses, paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { jobs } from '../jobs.js';
@@ -215,8 +215,12 @@ export function createAstelpaju(scene, world, { shadows = true } = {}) {
     // the low wall, the grass bed with junipers before the triangle, the paving before the red corner
     const bg = h(...F.at(9.5, 1.5));
     A.box(F, 9.5, 2.0, 11.0, 0.3, -0.5, 0.45, 0xc9c9c6, bg);
-    A.box(F, 9.5, 1.0, 11.0, 1.7, -0.5, 0.35, 0x6f9a45, bg);
-    for (let s = 5; s < 14.8; s += 1.5) p.add(new THREE.ConeGeometry(0.3, 0.55, 6), 0x3f6b3a, ...((q) => [q[0], bg + 0.6, q[1]])(F.at(s, 1.0 + (s % 3 ? 0.3 : -0.3))));
+    A.box(F, 9.5, 1.0, 11.0, 1.7, -0.5, 0.35, GRASS.hex, bg);
+    for (let s = 5; s < 14.8; s += 1.5) {
+      const [x, z] = F.at(s, 1.0 + (s % 3 ? 0.3 : -0.3));
+      if (A.K.leafy.ok) A.K.leafy.bush(x, bg + 0.3, z, 0.95, 0.6, s, [0.5, 0.72, 0.58]);        // a low juniper
+      else p.add(new THREE.ConeGeometry(0.3, 0.55, 6), 0x3f6b3a, x, bg + 0.6, z);
+    }
     // the steel canopy over the entrance: flat roof, crossed braces on its outer posts, a perforated end panel
     { const c0 = 16.2, c1 = 23.8, d = 4.2, y = 3.3;
       A.box(F, (c0 + c1) / 2, d / 2, c1 - c0, d, y, y + 0.22, 0x8b8e94, mg);

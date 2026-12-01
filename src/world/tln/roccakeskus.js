@@ -28,6 +28,7 @@ import { surfaceArea, SURFACE } from '../data.js';
 import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { plainColours, inRing, boxOf, painterFor, glass, wallQuads, flatPaint } from './culture.js';
+import * as plant from '../plantings.js';
 
 // ---------------------------------------------------------------- the rows' frame
 const P0 = [-11150, 4300], EU = [0.90490135, -0.42562136], EV = [0.42562136, 0.90490135];
@@ -66,6 +67,8 @@ const MASTS = [0, 3, 6, 9, 12, 15, 18];                    // the rows whose foo
 const LOWLAMPS = [22, 54.2, 86.4, 118.6, 150.8, 183, 215.2];
 const TROLLEYS = [[55.6, 54.2], [221.2, 61.6], [273.4, 61.2], [327.6, 58.8]];
 const THUJAS = [33, 39, 45.1, 51.1, 55.8, 61.5, 67.4, 73.4, 79.4, 85.5, 103.2, 109.3, 139.6, 145.6, 151.6, 157.4, 163.6, 169.6, 175.6, 199.6, 205.5, 211.5, 217.4, 229.6, 235.6];
+// the shrubs on the rows' end islands: leafy lumps like the map's own, laid with the map squares (src/world/plantings.js)
+if (TALLINN) for (let k = 0; k < ROWS; k++) for (const d of [-2.4, 2.4]) { const u = SPINE(k) + d; plant.hedge([L(u - 1.0, 28.2), L(u + 1.0, 28.2)], 0.68, 1.3); }
 const POLES = [[-5.4, 11.8], [0.6, 13.1], [6.3, 14.4], [63.6, 15.4], [69.8, 15.4], [201.5, 15.6], [207.5, 15.6], [213, 15.6], [246, 15.4], [252, 15.4], [258, 15.4], [264, 15.4], [270, 15.4]];
 // the two glass porches: [u0, u1, v0, v1, height, glass, band]
 const PORCHES = [[178.8, 197.6, 11.0, 14.6, 5.2, 0x2f86bd, 0x1d5f8c], [288, 300.5, 10.2, 14.0, 4.6, 0x2a3540, 0x58b548]];
@@ -282,7 +285,7 @@ export function createRoccaKeskus(scene, world, { shadows = true } = {}) {
     for (let k = 0; k < ROWS; k++) {
       const u = SPINE(k);
       A.island([L(u - 3.3, 28.2), L(u + 3.3, 28.2)], 1.4, 'grey');
-      { const [x, z] = L(u, 28.2), y = h(x, z); p.box(8.2, 0.05, 2.2, 0x5a5044, x, y + 0.17, z, YAW); for (const d of [-2.4, 2.4]) { const q = L(u + d, 28.2); p.box(2.6, 0.45, 1.3, k % 2 ? 0x3f6a3c : 0x4d7440, q[0], y + 0.4, q[1], YAW); } }
+      { const [x, z] = L(u, 28.2), y = h(x, z); p.box(8.2, 0.05, 2.2, 0x5a5044, x, y + 0.17, z, YAW); }
       A.island([L(u - 3.3, 65.7), L(u + 3.3, 65.7)], 1.15, 'grey');
       if (k < LOWISLE) A.island([L(u - 3.3, 75.8), L(u + 3.3, 75.8)], 1.15, 'grey');
       if ((k & 3) === 3) yield;
@@ -319,7 +322,7 @@ export function createRoccaKeskus(scene, world, { shadows = true } = {}) {
     }
     yield;
     // the thujas along the forecourt (a few of them brown, as on the photo) and the flag poles
-    THUJAS.forEach((u, i) => { const [x, z] = L(u, 15.9), hh = 3.0 + (i * 7 % 5) * 0.3; p.add(new THREE.ConeGeometry(0.62, hh, 7), i % 6 === 4 ? 0x8a6a42 : 0x2e5a37, x, h(x, z) + hh / 2 + 0.15, z); p.box(0.9, 0.3, 0.9, 0x8f8d88, x, h(x, z) + 0.15, z, YAW); });
+    THUJAS.forEach((u, i) => { const [x, z] = L(u, 15.9), hh = 3.0 + (i * 7 % 5) * 0.3; A.thuja(x, z, hh, 0.62, i, i % 6 === 4 ? [0.95, 0.66, 0.42] : undefined, 0.25); p.box(0.9, 0.3, 0.9, 0x8f8d88, x, h(x, z) + 0.15, z, YAW); });
     POLES.forEach(([u, v], i) => {
       const [x, z] = L(u, v), y = h(x, z);
       p.add(new THREE.CylinderGeometry(0.045, 0.07, 9, 8), 0xd4d7da, x, y + 4.5, z);

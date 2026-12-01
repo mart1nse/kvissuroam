@@ -69,53 +69,78 @@ const TUN = {
 };
 // the wide tunnel under the west end (Martin 1 Dec 2026: from the start "turn slightly left to the velodrome ... drive
 // under the shorter side of the track via a bit wider tunnel"): 7 m clear, from beside the west goal (the field's ramp
-// along the end, v 8..16, clear of the goal), under the banking and the bank outside the wall, up through the forecourt,
+// along the end, v 8..16, clear of the goal; its mouth in the field, so no open ramp reaches under the track's inside
+// edge: Martin 1 Dec), under the banking and the bank outside the wall, up through the forecourt,
 // its top end turned towards the start to meet a car leaving Rummu tee half left (the drive on to the road: DRIVE)
 const TUN2 = {
-  pts: [[-44.5, 12], [-48, 12], [-53, 12], [-58.6, 12], [-66, 12], [-76.5, 11.5], [-82, 10], [-88, 7], [-94, 3.5]],
-  bottom: 3, in: 3, out: 5, hw: [3.5, 3.5], wall: [0.5, 0.5], DEPTH: 2.65, CLEAR: 2.6, hole: [-60.5, -44.5, 8, 16],
+  pts: [[-44.5, 12], [-48, 12], [-52, 12], [-56.3, 12], [-66, 12], [-76.5, 11.5], [-82, 10], [-88, 7], [-94, 3.5]],
+  bottom: 3, in: 3, out: 5, hw: [3.5, 3.5], wall: [0.5, 0.5], DEPTH: 2.5, CLEAR: 2.45, hole: [-56.5, -44.5, 8, 16],
   verge: 'paving', sign: true,
 };
 
 // ---------------------------------------------------------------- the way from the start to the wide tunnel
-// The hotlap's start (the lap's spawn point; the car stands 1.5 m left of the line, turned a little left: src/main.js)
-// and the drive off Rummu tee to the wide tunnel's top: straight on from the tunnel's top end to the road's edge, 7 m
-// wide, opening to 11 m where it meets the road. Guide lines on the ground from the start: the hotlap's straight on,
-// the velodrome's half left along the drive, down the tunnel and up into the field.
+// The start (Martin 1 Dec 2026, his screenshot: "make it spawn where the subaru is"): on the paving left of Rummu tee,
+// short of the kiosk shelter's end, facing along the drive to the wide tunnel ("extend the road that comes from under
+// the velodrome right up to or under the car"). Two lanes from there, each marked with dots along its edges and
+// chevrons down its middle: the drive half left past the shelter's curved wall to the tunnel's top (pink), and a link
+// half right on to the road, the Pirita hotlap (blue), its dots carried on along the road's left lane for a while.
 const LP = LAP.pts, LHW = LAP.hw, SPAWN_I = LAP.spawn;
 const roadDist = (x, z) => {                          // from the lap's middle line near the start, and its half width there
-  let best = Infinity, hw = 4;
+  let best = Infinity, hw = 4, at = 0;
   for (let i = SPAWN_I - 40; i < SPAWN_I + 80; i++) {
     const a = LP[i], b = LP[i + 1], dx = b[0] - a[0], dz = b[1] - a[1];
     const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
     const d = Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k);
-    if (d < best) { best = d; hw = LHW[i]; }
+    if (d < best) { best = d; hw = LHW[i]; at = i; }
   }
-  return [best, hw];
+  return [best, hw, at];
 };
+// a cubic from p0 to p3 sampled every half metre: [{ x, z, tx, tz, s }]
+function laneOf(p0, p1, p2, p3) {
+  const raw = [];
+  for (let i = 0; i <= 400; i++) {
+    const t = i / 400, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3;
+    raw.push([a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]]);
+  }
+  const out = [{ x: raw[0][0], z: raw[0][1], s: 0 }];
+  let s = 0, last = raw[0];
+  for (const q of raw) { const l = Math.hypot(q[0] - last[0], q[1] - last[1]); if (l < 0.5) continue; s += l; last = q; out.push({ x: q[0], z: q[1], s }); }
+  for (let i = 0; i < out.length; i++) {
+    const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z);
+    out[i].tx = (b.x - a.x) / l; out[i].tz = (b.z - a.z) / l;
+  }
+  return out;
+}
+const PAD = [-952.5, 55.6], PAD_AIM = [-936.0, 61.0];
 export const START = (() => {
-  const a = LP[SPAWN_I - 10], b = LP[SPAWN_I + 10], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l, s = LP[SPAWN_I];
-  return { x: s[0] + fz * 1.5, z: s[1] - fx * 1.5, fx, fz };
+  const l = Math.hypot(PAD_AIM[0] - PAD[0], PAD_AIM[1] - PAD[1]), fx = (PAD_AIM[0] - PAD[0]) / l, fz = (PAD_AIM[1] - PAD[1]) / l;
+  return { x: PAD[0], z: PAD[1], fx, fz, yaw: Math.atan2(fx, -fz) };
 })();
 const DRIVE = (() => {
   const n = TUN2.pts.length, E = toXZ(...TUN2.pts[n - 1]), E0 = toXZ(...TUN2.pts[n - 2]);
-  const l = Math.hypot(E[0] - E0[0], E[1] - E0[1]), ox = (E[0] - E0[0]) / l, oz = (E[1] - E0[1]) / l;   // out, towards the road
-  let k = 0;
-  while (k < 60) { const [d, hw] = roadDist(E[0] + ox * k, E[1] + oz * k); if (d < hw + 0.2) break; k += 0.25; }
-  const D = [E[0] + ox * (k + 1.0), E[1] + oz * (k + 1.0)];
-  return { E, D, ox, oz, len: k + 1.0, hw: 3.5, mouth: 5.5 };
+  const l = Math.hypot(E[0] - E0[0], E[1] - E0[1]), ox = (E[0] - E0[0]) / l, oz = (E[1] - E0[1]) / l;   // out of the tunnel
+  const pts = laneOf(PAD, [PAD[0] + START.fx * 14, PAD[1] + START.fz * 14], [E[0] + ox * 12, E[1] + oz * 12], E);
+  return { E, pts, hw: 3.5 };
 })();
-// the drive's half width at l metres from the tunnel's top (wider as it meets the road)
-const driveHw = (l) => DRIVE.hw + (DRIVE.mouth - DRIVE.hw) * Math.max(0, Math.min(1, (l - (DRIVE.len - 5)) / 5)) ** 2;
-function nearDrive(x, z, m) {
-  const { E, ox, oz, len } = DRIVE, al = (x - E[0]) * ox + (z - E[1]) * oz;
-  if (al < -1 || al > len + 1) return false;
-  return Math.abs((x - E[0]) * oz - (z - E[1]) * ox) < driveHw(al) + m;
+const LINK = (() => {
+  // half right off the pad, on to the road's left lane 34 m on
+  const r = 0.45, rx = -START.fz, rz = START.fx, cx = START.fx * Math.cos(r) + rx * Math.sin(r), cz = START.fz * Math.cos(r) + rz * Math.sin(r);
+  const [, , i0] = roadDist(PAD[0], PAD[1]);
+  let i = i0, run = 0;
+  while (run < 34) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
+  const tl = Math.hypot(LP[i + 1][0] - LP[i - 1][0], LP[i + 1][1] - LP[i - 1][1]), tx = (LP[i + 1][0] - LP[i - 1][0]) / tl, tz = (LP[i + 1][1] - LP[i - 1][1]) / tl;
+  const Q = [LP[i][0] + tz * 1.9, LP[i][1] - tx * 1.9];
+  return { pts: laneOf(PAD, [PAD[0] + cx * 11, PAD[1] + cz * 11], [Q[0] - tx * 12, Q[1] - tz * 12], Q), hw: 3.0, endI: i };
+})();
+function nearLane(L, x, z, m) {
+  for (let i = 0; i < L.pts.length; i += 2) { const q = L.pts[i]; if (Math.abs(x - q.x) < L.hw + m + 1 && Math.abs(z - q.z) < L.hw + m + 1 && Math.hypot(x - q.x, z - q.z) < L.hw + m) return true; }
+  return false;
 }
+// (also for the lap's spectators' tape, src/world/tln/pirita.js: none across the two lanes)
+export const nearDrive = (x, z, m) => nearLane(DRIVE, x, z, m) || nearLane(LINK, x, z, m);
 if (TALLINN) {
   for (const T of [TUN, TUN2]) surfaceStrip(T.pts.map(([u, v]) => toXZ(u, v)), Math.max(...T.hw) + 0.3, SURFACE.PAVED);
-  surfaceStrip([DRIVE.E, DRIVE.D], DRIVE.mouth, SURFACE.PAVED);
+  for (const L of [DRIVE, LINK]) surfaceStrip(L.pts.filter((q, i) => i % 4 === 0).map((q) => [q.x, q.z]), L.hw, SURFACE.PAVED);
 }
 
 // No wall round the top any more (Martin 1 Dec 2026: "lose the hard border / barrier and make it so that the car goes
@@ -371,38 +396,41 @@ function seatGeometry() {
   return g;
 }
 
-// the neon signs (Martin 1 Dec: "clear neon signage"): the board at the drive's mouth (top 512 rows: PIRITA HOTLAP
-// straight on, VELODROME half left) and the tunnel's headwall (the last 256: VELODROME)
+// the neon (Martin 1 Dec: "clear neon signage", then "let it halo above the road ... a nice vaporwave minimalistic
+// design"): two panels for the gantry over the two lanes, the velodrome's (top half, also on the tunnel's headwall)
+// and the hotlap's (bottom half): a dark panel, a thin neon frame, a striped sun, the name and an arrow
 function neonTexture() {
   const k = paintScale(), cv = document.createElement('canvas');
-  cv.width = Math.round(1024 * k); cv.height = Math.round(768 * k);
+  cv.width = Math.round(1024 * k); cv.height = Math.round(512 * k);
   const g = cv.getContext('2d');
   g.scale(k, k);
-  const PINK = '#ff4fd8', CYAN = '#3ff2ff', FONT = 'italic 900 {}px "Avenir Next", "Futura", "Trebuchet MS", sans-serif';
-  g.fillStyle = '#1a1030'; g.fillRect(0, 0, 1024, 768);
-  const glowStroke = (col, draw, lw) => {
+  const FONT = 'italic 800 {}px "Avenir Next", "Futura", "Trebuchet MS", sans-serif';
+  const panel = (y0, col, name, arrow) => {
+    const bg = g.createLinearGradient(0, y0, 0, y0 + 256);
+    bg.addColorStop(0, '#1c1236'); bg.addColorStop(1, '#2b1747');
+    g.fillStyle = bg; g.fillRect(0, y0, 1024, 256);
+    // the sun: a disc fading pink to peach, cut by bands, on the panel's left
+    const cx = 128, cy = y0 + 150, r = 78;
+    g.save(); g.beginPath(); g.arc(cx, cy, r, Math.PI, 0); g.lineTo(cx + r, cy + 34); g.lineTo(cx - r, cy + 34); g.closePath(); g.clip();
+    const sun = g.createLinearGradient(0, cy - r, 0, cy + 34);
+    sun.addColorStop(0, '#ffd3a8'); sun.addColorStop(1, '#ff7ccf');
+    g.fillStyle = sun; g.fillRect(cx - r, cy - r, 2 * r, r + 34);
+    g.fillStyle = '#21143d';
+    for (let b = 0; b < 5; b++) { const yy = cy - 26 + b * 13, hh = 3 + b * 1.6; g.fillRect(cx - r, yy, 2 * r, hh); }
+    g.restore();
+    // the frame and the words
     g.lineJoin = 'round'; g.lineCap = 'round';
-    for (const [blur, c, w] of [[24, col, lw * 2.2], [0, col, lw], [0, 'rgba(255,255,255,0.85)', lw * 0.35]]) {
-      g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); draw(); g.stroke();
+    for (const [blur, c, w] of [[20, col, 9], [0, col, 5], [0, 'rgba(255,255,255,0.8)', 1.6]]) {
+      g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = c; g.lineWidth = w;
+      g.strokeRect(14, y0 + 14, 996, 228);
+      g.beginPath(); arrow(g); g.stroke();
     }
-    g.shadowBlur = 0;
+    g.font = FONT.replace('{}', name.length > 10 ? 74 : 92); g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(name, 236, y0 + 130);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillText(name, 234, y0 + 128);
   };
-  const glowText = (t, x, y, size, col) => {
-    g.font = FONT.replace('{}', size); g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = col; g.shadowBlur = 26; g.fillStyle = col; g.fillText(t, x, y);
-    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText(t, x - 1, y - 1);
-  };
-  // the board: two rows, each in a neon frame
-  glowStroke(CYAN, () => g.rect(16, 16, 992, 228), 7);
-  glowText('PIRITA HOTLAP', 430, 132, 104, CYAN);
-  glowStroke(CYAN, () => { g.moveTo(900, 205); g.lineTo(900, 60); g.moveTo(850, 110); g.lineTo(900, 60); g.lineTo(950, 110); }, 14);
-  glowStroke(PINK, () => g.rect(16, 268, 992, 228), 7);
-  glowText('VELODROME', 590, 384, 116, PINK);
-  glowStroke(PINK, () => { g.moveTo(190, 460); g.lineTo(100, 310); g.moveTo(100, 380); g.lineTo(100, 310); g.lineTo(170, 318); }, 14);
-  // the headwall
-  g.fillStyle = '#1a1030'; g.fillRect(0, 512, 1024, 256);
-  glowStroke(PINK, () => g.rect(14, 526, 996, 228), 6);
-  glowText('VELODROME', 512, 642, 150, PINK);
+  panel(0, '#ff5fd6', 'VELODROME', (q) => { q.moveTo(920, 200); q.lineTo(920, 64); q.moveTo(872, 112); q.lineTo(920, 64); q.lineTo(968, 112); });
+  panel(256, '#53e6ff', 'PIRITA HOTLAP', (q) => { q.moveTo(880, 456); q.lineTo(968, 336); q.moveTo(904, 334); q.lineTo(968, 336); q.lineTo(962, 400); });
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
@@ -420,7 +448,14 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   const tunAts = [];                                    // what the tunnels take off the ground (their own bumps, no kerb)
   const tunAt = (x, z) => { let a = 0; for (const f of tunAts) a += f(x, z); return a; };
   let ownAt = () => 0;                                  // and what the banking and the field add (the same)
-  const holes = { box: null, tri: null, tests: [], every: 0 };     // the map's ground left out over the tunnels' open ramps
+  const holes = { box: null, tri: null, tests: [], every: 0 };
+  // the cells (1 m) of the map's ground left out on and round the track (worked out in the build, after the bank)
+  const DROP = { n: Math.ceil(2 * (OUT[0] + APRON.max + 2)), x0: 0, z0: 0, m: null };
+  DROP.x0 = C[0] - DROP.n / 2; DROP.z0 = C[1] - DROP.n / 2; DROP.m = new Uint8Array(DROP.n * DROP.n);
+  const dropAt = (x, z) => {
+    const c = Math.floor(x - DROP.x0), r = Math.floor(z - DROP.z0);
+    return c >= 0 && r >= 0 && c < DROP.n && r < DROP.n && DROP.m[r * DROP.n + c] === 1;
+  };     // the map's ground left out over the tunnels' open ramps
 
   // the lap's middle line here, to keep everything off the road
   const P = LAP.pts, roadNear = (x, z, m) => { for (let i = 2600; i < 2760; i++) if (Math.hypot(P[i][0] - x, P[i][1] - z) < m) return true; return false; };
@@ -611,6 +646,24 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         meet[i] = col.length > 1 ? col[col.length - 1][3] : 0;
         cols.push({ col, lipE });
         if ((i & 31) === 31 && jobs.late()) yield;
+      }
+      // where the map's own ground is left out (patchHoles): on the track, and on the bank behind its top where its mesh
+      // is drawn (meet), not over a tunnel. Worked out once on a 1 m grid: per triangle it was a frame's work of powers
+      // and tunnel tests each time a square of the map's ground came again at another detail (40 to 53 ms on the lap)
+      for (let r = 0; r < DROP.n; r++) {
+        for (let c = 0; c < DROP.n; c++) {
+          const [u, v] = toUV(DROP.x0 + c + 0.5, DROP.z0 + r + 0.5), d = Math.hypot(u, v);
+          if (d < IN[1] - 1) continue;
+          const t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
+          if (d < ri) continue;
+          let on = d <= ro;
+          if (!on && d - ro <= APRON.max) {
+            const i = Math.round((((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NT);
+            on = d - ro < meet[i] - 2.9 && !tunNearUV(u, v, 0.5);
+          }
+          if (on) DROP.m[r * DROP.n + c] = 1;
+        }
+        if (jobs.late()) yield;
       }
       // the lip: concrete (the track's own picture), the grass: the shared lawn, the two meeting at the crest
       const strip = (A, B, into, uvs, idx, colr, from, to) => {
@@ -983,72 +1036,78 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     yield* tun2.dig();
   }
 
-  // ---------------- the way from the start: the drive, the guide lines, the neon board and the headwall's sign
+  // ---------------- the way from the start: the two lanes' paving, dots and chevrons, the gantry, the headwall's sign
   function* startWay(p, glow, solids, tun2) {
     const gy = (x, z) => world.heightAt(x, z);
-    const { E, D, ox, oz, len } = DRIVE;
-    // the drive: pale paving, a white line along each edge, glowing studs beside
+    const PINK = 0xffa3e0, BLUE = 0x8fd4ff;
+    // paving: the drive all the way (it crosses the verge and the hedges' line), the link up to the road's edge
     const pave = flatPaint(gy, 0.03);
-    const at = (l, w) => [E[0] + ox * l - oz * w, E[1] + oz * l + ox * w];
-    for (let l = 0; l < len; l += 1) {
-      const l1 = Math.min(len, l + 1), w0 = driveHw(l), w1 = driveHw(l1);
-      pave.quad(at(l, -w0), at(l1, -w1), at(l1, w1), at(l, w0), 0xc8c2c9);
-      for (const e of [-1, 1]) pave.quad(at(l, e * (w0 - 0.35)), at(l1, e * (w1 - 0.35)), at(l1, e * (w1 - 0.5)), at(l, e * (w0 - 0.5)), 0xeeeaf2);
-    }
+    const side = (q, w) => [q.x - q.tz * w, q.z + q.tx * w];    // (w > 0: right of the way along)
+    const paveLane = (L, upTo) => {
+      for (let i = 0; i + 2 < L.pts.length; i += 2) {
+        const a = L.pts[i], b = L.pts[i + 2];
+        if (!upTo(b)) break;
+        pave.quad(side(a, L.hw), side(b, L.hw), side(b, -L.hw), side(a, -L.hw), 0xc8c2c9);
+      }
+    };
+    paveLane(DRIVE, () => true);
+    paveLane(LINK, (q) => { const [d, hw] = roadDist(q.x, q.z); return d > hw + 0.3; });
     { const m = pave.mesh(); m.castShadow = false; group.add(m); owned.push(m.geometry, m.material); }
+    yield;
+    // dots and chevrons: flat, lit (as on the ground, pastel), one mesh
     const lit = { pos: [], col: [], idx: [] }, c3 = new THREE.Color();
-    const tri4 = (a, b, c, d, hex) => {                    // [x, y, z] corners round
+    const tri4 = (a, b, c, d, hex) => {
       c3.setHex(hex);
       const o = lit.pos.length / 3;
       for (const q of [a, b, c, d]) { lit.pos.push(...q); lit.col.push(c3.r, c3.g, c3.b); }
       lit.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
     };
-    for (let l = 1; l < len - 1; l += 3) {
+    const dot = (x, y, z, r, hex) => {                    // an octagon
+      c3.setHex(hex);
+      const o = lit.pos.length / 3;
+      lit.pos.push(x, y, z); lit.col.push(c3.r, c3.g, c3.b);
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; lit.pos.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); lit.col.push(c3.r, c3.g, c3.b); }
+      for (let k = 0; k < 8; k++) lit.idx.push(o, o + 1 + k, o + 1 + ((k + 1) % 8));
+    };
+    const chevron = (x, y, z, dx, dz, hex) => {
       for (const e of [-1, 1]) {
-        const [x, z] = at(l, e * (driveHw(l) + 0.25));
-        glow.box(0.3, 0.08, 0.3, 0xff9fe3, x, gy(x, z) + 0.04, z);
-      }
-    }
-    // the velodrome's line: from in front of the start, half left over the road to the drive, along it, down the tunnel
-    // and up into the field; the hotlap's straight on (both as on the ground, a little lit, pastel)
-    const turn = -0.07, lx = START.fz, lz = -START.fx;
-    const fx = START.fx * Math.cos(turn) - lx * Math.sin(turn), fz = START.fz * Math.cos(turn) - lz * Math.sin(turn);
-    const P0 = [START.x + fx * 6 + lx * 0.9, START.z + fz * 6 + lz * 0.9], P3 = D, span = Math.hypot(P3[0] - P0[0], P3[1] - P0[1]);
-    const P1 = [P0[0] + fx * span * 0.35, P0[1] + fz * span * 0.35], P2 = [D[0] + ox * span * 0.4, D[1] + oz * span * 0.4];
-    const raw = [];
-    for (let i = 0; i <= 200; i++) {
-      const t = i / 200, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3;
-      const x = a * P0[0] + b * P1[0] + c * P2[0] + d * P3[0], z = a * P0[1] + b * P1[1] + c * P2[1] + d * P3[1];
-      raw.push([x, z, gy(x, z) + 0.05]);
-    }
-    for (let l = len - 0.5; l > 0; l -= 0.5) { const [x, z] = at(l, 0); raw.push([x, z, gy(x, z) + 0.05]); }
-    for (let i = tun2.line.length - 1; i >= 0; i--) { const [x, z, y] = tun2.line[i]; raw.push([x, z, y + 0.06]); }
-    const guide = (pts, hex, every, w = 0.22) => {
-      let along = 0, next = every * 0.5;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        if (l < 1e-3) continue;
-        const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = -dz * w / 2, nz = dx * w / 2;
-        tri4([a[0] + nx, a[2], a[1] + nz], [b[0] + nx, b[2], b[1] + nz], [b[0] - nx, b[2], b[1] - nz], [a[0] - nx, a[2], a[1] - nz], hex);
-        along += l;
-        while (along >= next) {                            // a chevron, pointing on
-          const k = 1 - (along - next) / l, cx = a[0] + (b[0] - a[0]) * k, cz = a[1] + (b[1] - a[1]) * k, cy = a[2] + (b[2] - a[2]) * k + 0.005;
-          for (const e of [-1, 1]) {
-            const tip = [cx + dx * 0.6, cz + dz * 0.6], back = [cx - dx * 0.5 + dz * e * 1.1, cz - dz * 0.5 - dx * e * 1.1];
-            const ax = back[0] - tip[0], az = back[1] - tip[1], al = Math.hypot(ax, az), px = (-az / al) * 0.17, pz = (ax / al) * 0.17;
-            tri4([tip[0] + px, cy, tip[1] + pz], [back[0] + px, cy, back[1] + pz], [back[0] - px, cy, back[1] - pz], [tip[0] - px, cy, tip[1] - pz], hex);
-          }
-          next += every;
-        }
+        const tip = [x + dx * 0.6, z + dz * 0.6], back = [x - dx * 0.55 - dz * e * 1.0, z - dz * 0.55 + dx * e * 1.0];
+        const ax = back[0] - tip[0], az = back[1] - tip[1], al = Math.hypot(ax, az), px = (-az / al) * 0.16, pz = (ax / al) * 0.16;
+        tri4([tip[0] + px, y, tip[1] + pz], [back[0] + px, y, back[1] + pz], [back[0] - px, y, back[1] - pz], [tip[0] - px, y, tip[1] - pz], hex);
       }
     };
-    guide(raw, 0xffa6e2, 4);
-    const lap = [];
-    for (let i = SPAWN_I + 3; i <= SPAWN_I + 24; i++) {
-      const a = LP[i - 1], b = LP[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = LP[i][0] + ((b[1] - a[1]) / l) * 0.6, z = LP[i][1] - ((b[0] - a[0]) / l) * 0.6;
-      lap.push([x, z, gy(x, z) + 0.05]);
+    // along a way given as [{ x, z, tx, tz, s, y? }]: dots at its edges every 2.5 m (hw), a chevron every 5 m
+    const mark = (pts, hw, hex, s0 = 0) => {
+      let nd = s0 + 2.5, nc = s0 + 5;
+      for (const q of pts) {
+        const y = q.y ?? gy(q.x, q.z) + 0.05;
+        if (hw && q.s >= nd) { for (const e of [-1, 1]) { const [x, z] = side(q, e * (hw - 0.3)); dot(x, (q.y ?? gy(x, z) + 0.05), z, 0.2, hex); } nd += 2.5; }
+        if (q.s >= nc) { chevron(q.x, y + 0.005, q.z, q.tx, q.tz, hex); nc += 5; }
+      }
+    };
+    mark(DRIVE.pts.filter((q) => q.s > 1.5), DRIVE.hw, PINK);
+    // down the tunnel and up into the field (its middle line runs field first)
+    {
+      const T = tun2.line, pts = [];
+      let s = DRIVE.pts[DRIVE.pts.length - 1].s;
+      for (let i = T.length - 1; i >= 0; i--) {
+        const a = T[Math.min(T.length - 1, i + 1)], b = T[Math.max(0, i - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (i < T.length - 1) s += Math.hypot(T[i][0] - T[i + 1][0], T[i][1] - T[i + 1][1]);
+        pts.push({ x: T[i][0], z: T[i][1], y: T[i][2] + 0.06, tx: (b[0] - a[0]) / l, tz: (b[1] - a[1]) / l, s });
+      }
+      mark(pts, 0, PINK);
     }
-    guide(lap, 0x9ff0fb, 5);
+    // the link, then on along the road's left lane for 60 m (dots at the lane's edges)
+    const linkEnd = LINK.pts[LINK.pts.length - 1].s, road = [...LINK.pts.filter((q) => q.s > 1.5)];
+    {
+      let s = linkEnd;
+      for (let i = LINK.endI + 1; s < linkEnd + 60; i++) {
+        const a = LP[i - 1], b = LP[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
+        s += Math.hypot(LP[i][0] - LP[i - 1][0], LP[i][1] - LP[i - 1][1]);
+        road.push({ x: LP[i][0] + tz * 1.9, z: LP[i][1] - tx * 1.9, tx, tz, s });
+      }
+    }
+    mark(road, LINK.hw, BLUE);
     yield;
     {
       const g = new THREE.BufferGeometry();
@@ -1059,9 +1118,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       m.matrixAutoUpdate = false; m.name = 'velodrome guide lines';
       group.add(m); owned.push(g, m.material);
     }
-    // the neon: the board on two posts left of the drive's mouth, facing the start; the sign over the tunnel's mouth
+    // the gantry over both lanes 9 m on from the start: two slim posts, a beam 5.2 m up with a neon bar along it, a
+    // panel hanging over each lane; the headwall's sign over the tunnel's mouth
     const tex = neonTexture(); owned.push(tex);
-    const signMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); owned.push(signMat);
+    const signMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }); owned.push(signMat);
     const plane = (w, h, v0, v1, x, y, z, nx, nz) => {
       const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) > 0.5 ? v1 : v0);
@@ -1069,20 +1129,35 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const m = new THREE.Mesh(g, signMat); m.matrixAutoUpdate = false; group.add(m); owned.push(g);
     };
     {
-      const gx = -ox, gz = -oz, lft = [-gz, gx], l = 4, side = driveHw(len - l) + 2.2;
-      const bx = D[0] + gx * l + lft[0] * side, bz = D[1] + gz * l + lft[1] * side, y = gy(bx, bz);
-      let nx = START.x - bx, nz = START.z - bz; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;
-      const ax = nz, az = -nx, yaw = Math.atan2(-az, ax);   // (across the board)
-      p.box(4.9, 2.55, 0.16, 0x2a2340, bx - nx * 0.06, y + 3.25, bz - nz * 0.06, yaw);
-      for (const e of [-1, 1]) {
-        p.box(0.14, 4.5, 0.14, 0x4a4458, bx + ax * e * 1.9 - nx * 0.18, y + 2.25, bz + az * e * 1.9 - nz * 0.18);
-        solids.push({ x: bx + ax * e * 1.9, z: bz + az * e * 1.9, yaw: 0, hx: 0.12, hz: 0.12, tall: 4.5 });
+      const { fx, fz } = START, rx = -fz, rz = fx, AL = 9;              // (across: to the right)
+      const at = (L) => { let best = L.pts[0], bd = Infinity; for (const q of L.pts) { const d = Math.abs((q.x - PAD[0]) * fx + (q.z - PAD[1]) * fz - AL); if (d < bd) { bd = d; best = q; } } return (best.x - PAD[0]) * rx + (best.z - PAD[1]) * rz; };
+      const P = (a) => [PAD[0] + fx * AL + rx * a, PAD[1] + fz * AL + rz * a];
+      const cD = at(DRIVE), cL = at(LINK);
+      let a1 = cL + LINK.hw + 0.8;
+      for (;;) { const [d, hw] = roadDist(...P(a1)); if (d > hw + 1.5 || a1 < cL + 1) break; a1 -= 0.25; }   // (the right post off the lap's road)
+      // (each panel over its lane, kept 3.7 m apart where the lanes are still close, and clear of the posts)
+      const mid = (cD + cL) / 2, pL = Math.min(Math.max(cL, mid + 1.85), a1 - 2.0), pD = Math.min(cD, mid - 1.85, pL - 3.7);
+      const a0 = Math.min(cD - DRIVE.hw - 0.8, pD - 2.0);
+      const yaw = Math.atan2(-rz, rx), H = 5.2;
+      const y0 = Math.min(gy(...P(a0)), gy(...P(a1)));
+      for (const a of [a0, a1]) {
+        const [x, z] = P(a), y = gy(x, z);
+        p.box(0.22, H + 0.5 + (y0 - y) + 0.3, 0.22, 0xb8a8d8, x, (y + y0 + H + 0.5) / 2, z);
+        solids.push({ x, z, yaw: 0, hx: 0.16, hz: 0.16, tall: H + 1 });
       }
-      plane(4.6, 2.3, 1 / 3, 1, bx + nx * 0.03, y + 3.25, bz + nz * 0.03, nx, nz);
+      const [mx, mz] = P((a0 + a1) / 2);
+      p.box(a1 - a0 + 0.3, 0.24, 0.3, 0xc4b6e2, mx, y0 + H + 0.62, mz, yaw);
+      glow.box((a1 - a0) / 2, 0.06, 0.08, 0xff7fdc, ...[P(a0 + (a1 - a0) / 4)].map(([x, z]) => [x, y0 + H + 0.47, z]).flat(), yaw);
+      glow.box((a1 - a0) / 2, 0.06, 0.08, 0x6fe8ff, ...[P(a0 + (3 * (a1 - a0)) / 4)].map(([x, z]) => [x, y0 + H + 0.47, z]).flat(), yaw);
+      for (const [c, v0, v1] of [[pD, 0.5, 1], [pL, 0, 0.5]]) {
+        const [x, z] = P(c);
+        for (const e of [-1.4, 1.4]) { const [hx, hz] = P(c + e); p.box(0.04, 0.4, 0.04, 0x8f86a8, hx, y0 + H + 0.3, hz); }
+        plane(3.5, 0.875, v0, v1, x - fx * 0.02, y0 + H - 0.35, z - fz * 0.02, -fx, -fz);   // (facing the start)
+      }
     }
     {
       const { q, y0, y1, w } = tun2.mouth, h = Math.min(1.2, (y1 - y0) * 0.8), ww = Math.min(w * 0.85, h * 4);
-      plane(ww, h, 0, 1 / 3, q.x + q.tx * 0.2, (y0 + y1) / 2, q.z + q.tz * 0.2, q.tx, q.tz);
+      plane(ww, h, 0.5, 1, q.x + q.tx * 0.2, (y0 + y1) / 2, q.z + q.tz * 0.2, q.tx, q.tz);
     }
     return { tex };
   }
@@ -1262,13 +1337,6 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
 
     // the map's ground left out over the open ramps: a triangle with a corner on the ramp or its walls
     // (and the map's ground under the track: a triangle with its corners on it, none past the wall)
-    const ring = (x, z) => {
-      const [u, v] = toUV(x, z), d = Math.hypot(u, v);
-      if (d > OUT[0] + APRON.max + 1) return 99;          // (well outside, or well inside: no powers to work out)
-      if (d < IN[1] - 1) return -1;
-      const t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
-      return (d - ri) / (ro - ri);
-    };
     const hb = holes.box || [C[0] - BOX[2] / 2, C[1] - BOX[2] / 2, C[0] + BOX[2] / 2, C[1] + BOX[2] / 2];
     holes.box = [Math.min(hb[0], x0), Math.min(hb[1], z0), Math.max(hb[2], x1), Math.max(hb[3], z1)];
     const test = (x, z) => {
@@ -1278,19 +1346,12 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     };
     holes.tests.push(test);
     // (since 1 Dec 2026 any triangle with a corner on the track or on the bank behind its top: the field's grass and the
-    // bank's mesh run on over the holes; those that stood over the track's edges were the lumps Martin saw)
-    const onBank = (x, z) => {
-      const [u, v] = toUV(x, z), t = Math.atan2(v, u), e = Math.hypot(u, v) - se(t, OUT);
-      if (e <= 0 || e > APRON.max) return false;
-      const i = Math.round((((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * (meet.length - 1));
-      return e < meet[i] - 2.9 && !tunNearUV(u, v, 0.5);
-    };
-    const onIt = (s0, x, z) => (s0 >= 0 && s0 <= 1) || (s0 > 1 && onBank(x, z));
+    // bank's mesh run on over the holes; those that stood over the track's edges were the lumps Martin saw. DROP)
     holes.tri = (ax, az, bx, bz, cx, cz) => {
-      const sa = ring(ax, az), sb = ring(bx, bz), sc = ring(cx, cz);
-      if (onIt(sa, ax, az) || onIt(sb, bx, bz) || onIt(sc, cx, cz)) return true;
+      if (dropAt(ax, az) || dropAt(bx, bz) || dropAt(cx, cz)) return true;
       const mx = (ax + bx + cx) / 3, mz = (az + bz + cz) / 3;
-      return holes.tests.some((t) => t(ax, az) || t(bx, bz) || t(cx, cz) || t(mx, mz));
+      for (const t of holes.tests) if (t(ax, az) || t(bx, bz) || t(cx, cz) || t(mx, mz)) return true;
+      return false;
     };
 
     return {
@@ -1394,13 +1455,14 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         g.userData.veloHoles = g.index;
         const { center: o, radius: r } = g.boundingSphere;
         if (o.x + r < hx0 || o.x - r > hx1 || o.z + r < hz0 || o.z - r > hz1) continue;
-        const P = g.attributes.position.array, I = g.index.array, keep = [];
+        const P = g.attributes.position.array, I = g.index.array, keep = new I.constructor(I.length);
+        let n = 0;
         for (let t = 0; t < I.length; t += 3) {
           const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
           if (holes.tri(P[a], P[a + 2], P[b], P[b + 2], P[c], P[c + 2])) continue;
-          keep.push(I[t], I[t + 1], I[t + 2]);
+          keep[n++] = I[t]; keep[n++] = I[t + 1]; keep[n++] = I[t + 2];
         }
-        if (keep.length < I.length) { g.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1)); g.userData.veloHoles = g.index; return; }   // (one a call)
+        if (n < I.length) { g.setIndex(new THREE.BufferAttribute(keep.slice(0, n), 1)); g.userData.veloHoles = g.index; return; }   // (one a call)
       }
     }
   }

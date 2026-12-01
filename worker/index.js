@@ -42,6 +42,7 @@ import { cutPenIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, LINES_MAX, lineWorth } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused } from '../src/world/ermroof.js';
+import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
 // within 0.6 s, the page's being up to the crashes' penalty seconds later (it counts them as they happen)
@@ -427,6 +428,11 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS jumps (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, cm INTEGER NOT NULL, air INTEGER NOT NULL, dr INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS jumps_name ON jumps (name COLLATE NOCASE)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS jumps_cm ON jumps (cm)');
+    // laps of the TV tower's terrace in Tallinn (Martin 1 Dec 2026, src/world/tln/towerrules.js): each name's best, with
+    // its replay (data: gzipped as a lap's), hold as the laps' (2 takes one off the board)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS towerlaps (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_name ON towerlaps (name COLLATE NOCASE)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_ms ON towerlaps (ms)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapmarks (sid TEXT PRIMARY KEY, t0 INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapseen (sid TEXT NOT NULL, ms INTEGER NOT NULL, took INTEGER NOT NULL, at INTEGER NOT NULL)');
     // how near play comes to each of the server's limits (margin(), GET /api/margins)
@@ -1348,6 +1354,57 @@ export class Lobby extends DurableObject {
     return json({ ok: true, kept: true, place: top.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()) + 1 || null });
   }
 
+  // ---- The TV tower terrace's lap board (src/world/tln/towerlap.js, towerrules.js): each name's best lap, the top TLAP_TOP
+  towerTop() {
+    return (this.ttop ??= this.sql.exec('SELECT id, name, car, ms, at, inp FROM towerlaps WHERE hold IS NULL ORDER BY ms, id LIMIT ?', TLAP_TOP).toArray()
+      .map((r) => ({ id: r.id, name: r.name, car: r.car, ms: r.ms, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
+  }
+  // POST /api/towerlap { k, name, car, ms, inp?, z }: z the lap's replay packed as a lap's (gzipped, base64), from the
+  // sample before its start to the one after its finish, held against the terrace and the time (towerLapRefused); a
+  // name's lap is kept only when it is that name's best. Tallinn's room only (the tower is there).
+  async takeTowerLap(req, ip) {
+    if (this.city !== 'tallinn') return json({ error: 'no tower here' }, 404);
+    if (this.over(`tl|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
+    const text = await req.text();
+    if (text.length > 200000) return json({ error: 'too big' }, 413);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    const name = cleanName(b?.name), car = cleanCar(b?.car), tk = await this.readTicket(b?.k), ms = Math.round(Number(b?.ms));
+    if (!name || !car || !tk || !Number.isFinite(ms) || typeof b?.z !== 'string' || b.z.length > 150000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    const refuse = (why, n = 0) => {
+      this.sql.exec('INSERT INTO replay_refused (at, track, car, ms, name, why, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), TLAP_TRACK, car, ms || 0, name, `towerlap: ${why}`, n);
+      this.sql.exec('DELETE FROM replay_refused WHERE id <= (SELECT MAX(id) FROM replay_refused) - 50');
+      return json({ error: `lap refused: ${why}` }, 400);
+    };
+    let bytes, a;
+    try {
+      bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
+      a = (await gunzip(bytes, 800000)).split(',').map(Number);
+    } catch { return json({ error: 'invalid' }, 400); }
+    const [v, f, , n] = a;
+    if (v !== 1 || f !== 21 || !Number.isInteger(n) || n < 2 || n > TLAP_SAMPLES || a.length !== 4 + n * f || !a.every(Number.isInteger)) return refuse('shape', bytes.length);
+    const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n);
+    let x = 0, z = 0, y = 0;
+    for (let i = 0; i < n; i++) { x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; xs[i] = x; zs[i] = z; ys[i] = y; }
+    const why = towerLapRefused({ ms, top: CARS[car].ref?.top }, xs, zs, ys);
+    if (why) return refuse(why, bytes.length);
+    // (a name under a racist slur: answered as kept, and not kept)
+    if (badName(name)) return json({ ok: true });
+    const had = this.sql.exec('SELECT MIN(ms) AS ms FROM towerlaps WHERE name = ? COLLATE NOCASE AND hold IS NULL', name).one().ms;
+    if (had != null && had <= ms) return json({ ok: true, kept: false });
+    if (this.over(`TL|${ip}`, 30, 3600000)) return json({ ok: true, kept: false });
+    const inp = typeof b?.inp === 'string' && /^[a-z]{1,12}$/.test(b.inp) ? b.inp : null;
+    this.sql.exec('INSERT INTO towerlaps (name, car, ms, at, sid, ip, inp, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', name, car, ms, new Date().toISOString(), tk.sid, ip, inp, bytes);
+    // (one line a name: the slower ones of that name go, and the table keeps its best 500 names)
+    this.sql.exec('DELETE FROM towerlaps WHERE name = ? COLLATE NOCASE AND ms > ? AND hold IS NULL', name, ms);
+    this.sql.exec('DELETE FROM towerlaps WHERE hold IS NULL AND id NOT IN (SELECT id FROM towerlaps WHERE hold IS NULL ORDER BY ms LIMIT 500)');
+    const before = JSON.stringify(this.ttop || null);
+    this.ttop = null;
+    const top = this.towerTop();
+    if (JSON.stringify(top) !== before) this.broadcast({ t: 'tb', top });
+    return json({ ok: true, kept: true, place: top.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()) + 1 || null });
+  }
+
   async takeReplay(req, ip) {
     if (this.over(`r|${ip}`, 6, 60000)) return json({ error: 'too many requests' }, 429);
     const text = await req.text();
@@ -1656,6 +1713,16 @@ export class Lobby extends DurableObject {
       const r = id > 0 && this.sql.exec('SELECT name, car, cm, data FROM jumps WHERE id = ? AND hold IS NULL', id).toArray()[0];
       if (!r) return json({ error: 'no replay' }, 404);
       return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-cm': String(r.cm), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
+    }
+    if (path === '/api/towerlap' && req.method === 'POST') return this.takeTowerLap(req, ip);
+    if (path === '/api/towerlaps') { if (this.over(`tlb|${ip}`, 60, 60000)) return busy(); return json({ top: this.city === 'tallinn' ? this.towerTop() : [] }); }
+    if (path === '/api/towerlap') {
+      // a terrace lap's replay: the gzipped samples as they came, whose it is and its time in headers
+      if (this.over(`tlr|${ip}`, 30, 60000)) return busy();
+      const id = Math.round(Number(url.searchParams.get('id')));
+      const r = id > 0 && this.sql.exec('SELECT name, car, ms, data FROM towerlaps WHERE id = ? AND hold IS NULL', id).toArray()[0];
+      if (!r) return json({ error: 'no replay' }, 404);
+      return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
     }
     if (path === '/api/margins') { if (this.over(`M|${ip}`, 20, 60000)) return busy(); return json(this.margins()); }
     if (path === '/api/replay' && url.searchParams.get('refused')) {

@@ -105,6 +105,12 @@
 //            one. Why: what the spot's part of the map built as it loaded was in the scene at once and all went to the
 //            card in the first drawing there, just after GETTING READY: in the Old Town 29 megapixels of shop-sign pages
 //            and 35 MB of houses, 0.35 s in this check. Now it is sent ahead under GETTING READY (main.js sendAhead).
+//   the big map dragged (tools/map-pan-test.mjs, Tallinn, as a phone 844x390 with the processor 4 times slower): 6 s of
+//            swipes across it, three screens and more, then a zoom in and out with the wheel. Judged: the map's own work
+//            per frame (ms) and the longest frame. Why: Martin, 1 Dec 2026, "If i open the map, then it is fairly laggy
+//            when moving it around (at least in mobile)": every move painted all of Tallinn's sea, 3000 ponds and its
+//            streets again (about 700 ms a frame here) and the game's 3D picture went on being drawn behind the map:
+//            2.3 frames a second. Now in tiles, painted a few a frame, and the 3D picture rests (src/bigmap.js).
 // Each figure is compared with tools/perf-budget.json; the script exits 1 when one is over, and then lists
 // the biggest canvas makers (memory) or what the page was busy with in those stretches (drive), so the cause
 // is easy to find. The figures are also written as a list (`checks` in the JSON) for the nightly's table.
@@ -501,6 +507,13 @@ async function waitForServer(url, ms) {
         readyLongest: most('readyS'), grLongest: +Math.max(0, ...spots.map((r) => r.gr.longest)).toFixed(0), errors: spots.flatMap((r) => r.errs).slice(0, 5),
         each: spots.map((r) => ({ id: r.id, readyS: r.readyS, mostMPInDrawing: r.mostMPInDrawing, mostMBInDrawing: r.mostMBInDrawing, programsInDrawing: r.programsInDrawing, over25: r.over25, longest: r.longest, gr: r.gr })) };
     } catch (e) { out.tlnSpots = null; console.warn(`the Tallinn map spots run failed: ${e.message}`); }
+    // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
+    try {
+      const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
+      const m = (t.stdout || '').match(/^JSON (.*)$/m);
+      out.mapPan = m ? JSON.parse(m[1]) : null;
+      if (!m) console.warn(`the map drag run failed: ${(t.stderr || t.stdout || '').slice(-300)}`);
+    } catch (e) { out.mapPan = null; console.warn(`the map drag run failed: ${e.message}`); }
     // ---- many players online (tools/crowd-hitch.cjs): 60 made-up players around a standing car for 40 s
     try {
       const r = await crowd({ port: PORT, n: 60, secs: 40 });
@@ -664,6 +677,14 @@ async function waitForServer(url, ms) {
       ['Tallinn map spots: frames whose game code took over 25 ms after GETTING READY, not judged', T?.over25, null],
       ['Tallinn map spots: the longest frame under GETTING READY (ms), not judged', T?.grLongest, null],
       ['Tallinn map spots: the longest GETTING READY after a jump (s), not judged', T?.readyLongest, null],
+    );
+    const M = out.mapPan, P = budget.mapPan;
+    checks.push(
+      ['the big map dragged (Tallinn, phone, processor x4): the map\'s own work per frame (ms)', M?.mapMs, P.mapMsPerFrame],
+      ['the big map dragged: the longest frame (ms)', M?.worst, P.longestFrameMs],
+      ['the big map dragged: page errors', M ? M.errors : null, 0],
+      ['the big map dragged: frames a second, not judged', M?.fps, null],
+      ['the big map dragged: a tile painted (ms), not judged', M?.tileMs, null],
     );
   }
   {

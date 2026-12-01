@@ -3744,7 +3744,7 @@ function frame(ts) {
   // (spectating: the watched car's speed, revs, street and minimap)
   const hc = watch?.view || car;
   if (hc !== car && hc.spec !== watchSpec) { watchSpec = hc.spec; hud.setCar(hc.spec); }
-  if (mode === 'drive' && hudTimer <= 0) { hudTimer = 0.06; hud.update(hc); }
+  if (mode === 'drive' && hudTimer <= 0 && !bigmap.isOpen) { hudTimer = 0.06; hud.update(hc); }
   if (mode === 'drive') hud.needle(hc, dt);
   showPedals();
   rocketUi.update(mode === 'drive' && !watch?.active ? car : null, rocketOff, flipOff);
@@ -3760,6 +3760,9 @@ function frame(ts) {
     if (mode === 'drive') drawnSincePlaced++;
   } else if (awayPic && mode === 'menu' && !still) {
     // (the other city's still picture is behind the garage: nothing to draw, see awayStill)
+  } else if (bigmap?.isOpen && !dropping) {
+    // (the city map covers the whole screen: nothing drawn behind it, so a drag on a phone has the processor and the
+    // graphics card to itself, Martin 1 Dec 2026; a jump picked on it draws on as before while its spot is made ready)
   } else if (!still || (warm < WARM_FRAMES && world.ready(car.x, car.z) && (!warmGate || lag.behind === 0) && (readyWait || ++warmSkip % 4 === 0))) {
     // (behind the phones' still menu picture nothing is drawn, but for the warm-up frames: see WARM_FRAMES)
     const far = camera.far;
@@ -3787,7 +3790,7 @@ function frame(ts) {
 
   // ---- graphics quality follows the measured frame rate (src/quality.js)
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
-  if (settle > 0 || intro?.fixed || still || (awayPic && mode === 'menu') || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
+  if (settle > 0 || intro?.fixed || still || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;

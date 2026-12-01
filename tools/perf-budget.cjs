@@ -22,6 +22,8 @@
 //            And a fresh page at the Raadi rally stage (?raadi=1): in along Narva mnt as the stage builds itself and
 //            along the whole stage in hops, what the phone holds at the end and the card's peak (Martin, 24 Nov
 //            2026: what the stage weighs on a phone before it leaves its flag).
+//            And a fresh page in Tallinn (?city=tallinn): DRIVE, then 2 km of hops through its old town, held to Tartu's
+//            figures of 1 Dec 2026 or lower (Martin, before Tallinn opens to everyone).
 //   test drive (tools/freeze-profile.cjs, once as a desktop and once as a phone): 4.5 km through the
 //            centre at 48 m/s. Judged: the stretches in which the page itself was busy without a break
 //            (how many over 0.1 s, the longest, the time in those over 50 ms), the gaps between frames
@@ -383,6 +385,40 @@ async function waitForServer(url, ms) {
       await rc.close();
     } catch (e) { out.phone.raadi = null; console.warn('the phone pass at the Raadi stage failed:', e.message); }
 
+    // ---- the phone in Tallinn (?city=tallinn): a fresh page, DRIVE at the Pirita-Kose start, then 2 km of hops of
+    // about 120 m through the old town on the tlncentre route (Viru, Raekoja plats, Toompea), 4 s at each. Martin,
+    // 1 Dec 2026, before Tallinn opens to everyone: its memory held to Tartu's (Toomemägi) figures or lower. The first
+    // reading, on main 8de20c4: 434 MB at DRIVE (Tartu 595 that day), 658 after the old town with 289 on the card at
+    // its peak (Tartu's centre 760 and 399). The limits are Tartu's own figures of that day, not its limits.
+    try {
+      const tc = await browser.newContext({ ...devices['iPhone 13 landscape'] });
+      await tc.addInitScript(tracker);
+      const t = await tc.newPage();
+      t.on('pageerror', (e) => errors.push('tallinn: ' + e.message));
+      const takeT = async () => { await t.evaluate(() => window.gc && gc()); return t.evaluate(() => __perf()); };
+      await t.goto(`${url}?gfx=auto&tln=1&city=tallinn`, { timeout: 180000 });
+      await t.waitForFunction(() => window.__game?.car, null, { timeout: 180000 });
+      await t.waitForTimeout(8000);
+      await t.evaluate(() => __game.startDriving());
+      await t.waitForTimeout(15000);
+      out.phone.tln = await takeT();
+      // (from Narva mnt by Viru, index 23 of the route: the part through the old town and up Toompea)
+      const R = require('./freeze-routes.cjs').tlncentre.slice(23), hops = [];
+      for (let i = 1, far = 0; i < R.length && far < 2000; i++) {
+        const [x0, z0] = R[i - 1], [x1, z1] = R[i], d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 120);
+        for (let k = 1; k <= n; k++) hops.push([x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, Math.atan2(x1 - x0, -(z1 - z0))]);
+        far += d;
+      }
+      await t.evaluate(() => __perfPeak());
+      for (const [x, z, yaw] of hops) {
+        await t.evaluate(async ([x, z, yaw]) => { await __game.world.loadAround(x, z, 260); __game.place({ x, z, yaw }); }, [x, z, yaw]);
+        await t.waitForTimeout(4000);
+      }
+      out.phone.tlnOldTown = await takeT();
+      out.phone.tlnCanvases = await t.evaluate(() => __perfCanvases());
+      await tc.close();
+    } catch (e) { out.phone.tln = out.phone.tln || null; out.phone.tlnOldTown = null; console.warn('the phone pass in Tallinn failed:', e.message); }
+
     // ---- an old computer: what the lowest graphics level asks to be drawn
     // (light mode + the extra low setup + GRAPHICS LOW, standing at the Riia and Turu junction, the heaviest
     // view of the centre: pieces drawn and triangles in one frame. No frame rate can be measured without
@@ -573,6 +609,9 @@ async function waitForServer(url, ms) {
     ['phone graphics card peak through the centre', out.phone.centre?.glPeak, budget.phone.centreGlPeakMB],
     ['phone total at the Raadi stage (?raadi=1)', out.phone.raadi && out.phone.raadi.canvas + out.phone.raadi.gl + out.phone.raadi.heap, budget.phone.raadiTotalMB],
     ['phone graphics card peak at the Raadi stage', out.phone.raadi?.glPeak, budget.phone.raadiGlPeakMB],
+    ['phone total at DRIVE in Tallinn (?city=tallinn)', out.phone.tln && out.phone.tln.canvas + out.phone.tln.gl + out.phone.tln.heap, budget.phone.tlnDriveTotalMB],
+    ["phone total after 2 km through Tallinn's old town", out.phone.tlnOldTown && out.phone.tlnOldTown.canvas + out.phone.tlnOldTown.gl + out.phone.tlnOldTown.heap, budget.phone.tlnOldTownTotalMB],
+    ["phone graphics card peak through Tallinn's old town", out.phone.tlnOldTown?.glPeak, budget.phone.tlnOldTownGlPeakMB],
     ['graphics level tests failing (saved level, crash guard)', lost, 0],
   );
   checks.push(
@@ -744,9 +783,10 @@ async function waitForServer(url, ms) {
   console.log('lowest level', JSON.stringify(out.lowest));
   console.log('Raadi stage drawn', JSON.stringify({ lowest: out.lowestStage, top: out.topStage }));
   console.log('Pirita woods drawn', JSON.stringify(out.topPirita));
-  console.log('phone', JSON.stringify({ menu: out.phone.menu, driveSpike: out.phone.driveSpike, drive: out.phone.drive, cars: out.phone.cars, jump: out.phone.jump, raadi: out.phone.raadi }));
+  console.log('phone', JSON.stringify({ menu: out.phone.menu, driveSpike: out.phone.driveSpike, drive: out.phone.drive, cars: out.phone.cars, jump: out.phone.jump, raadi: out.phone.raadi, tallinn: out.phone.tln, tallinnOldTown: out.phone.tlnOldTown }));
   if (out.over.some((n) => n.startsWith('phone ') && !n.startsWith('phone drive'))) console.log('biggest canvas makers at DRIVE:\n' + (out.phone.canvases || []).join('\n'));
   if (out.over.some((n) => n.includes('through the centre'))) console.log('biggest canvas makers after the centre:\n' + (out.phone.centreCanvases || []).join('\n'));
+  if (out.over.some((n) => n.includes('Tallinn'))) console.log("biggest canvas makers after Tallinn's old town:\n" + (out.phone.tlnCanvases || []).join('\n'));
   if (out.over.some((n) => n.includes('Raadi stage') && n.includes('phone'))) console.log('biggest canvas makers at the Raadi stage:\n' + (out.phone.raadiCanvases || []).join('\n'));
   if (out.levelTests?.length) console.log(out.levelTests.join('\n'));
   try {

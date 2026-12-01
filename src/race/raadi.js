@@ -1107,10 +1107,12 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
             const word = online?.() && (!all || run.ms < all.ms) ? 'STAGE RECORD' : 'YOUR BEST';
             st.phase = 'done'; st.cool = true; st.doneT = t;
             hideSplit();
-            elMsg.innerHTML = isBest ? `FINISH · <i class="ahead">${pb ? `−${((pb.ms - run.ms) / 1000).toFixed(2)} · ` : ''}${word}</i>` : `FINISH · <i class="behind">+${((run.ms - pb.ms) / 1000).toFixed(2)}</i>`;
+            // (a best that is not the record: its gap to the car's record, Martin 1 Dec 2026 "also show the diff to record")
+            const gap = isBest && word !== 'STAGE RECORD' && all?.ms > 0 && run.ms >= all.ms ? `+${((run.ms - all.ms) / 1000).toFixed(2)} TO RECORD` : '';
+            elMsg.innerHTML = isBest ? `FINISH · <i class="ahead">${pb ? `−${((pb.ms - run.ms) / 1000).toFixed(2)} · ` : ''}${word}</i>${gap ? ` · <i class="behind">${gap}</i>` : ''}` : `FINISH · <i class="behind">+${((run.ms - pb.ms) / 1000).toFixed(2)}</i>`;
             // (the pill first, so the stage time goes below it: hud.js)
             showAgain();
-            toast(`STAGE TIME · ${fmtTime(t)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${isBest ? ` · ${word}` : ''}`, 4500);
+            toast(`STAGE TIME · ${fmtTime(t)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${isBest ? ` · ${word}` : ''}${gap ? ` · ${gap}` : ''}`, 4500);
             onRun?.('finish', run, { rec: isBest, record: word === 'STAGE RECORD', trace });
           }
         }

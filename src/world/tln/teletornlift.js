@@ -175,7 +175,7 @@ function heightLines(g, gL, rr, top) {
   return m;
 }
 
-export function createTeletornLift(scene, world, { shadows = true, note = () => {}, onLap = () => {}, onLapStart = () => {} } = {}) {
+export function createTeletornLift(scene, world, { shadows = true, note = () => {}, onLap = () => {}, onLapStart = () => {}, record = () => null } = {}) {
   const [LX, LZ] = LIFT_AT;
   let g = 0, gL = 0, base = 0, H = 0;      // the tower's foot, the ground under the lift, the platform's lowest top, its travel
   let ready = false;
@@ -436,7 +436,9 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
         // a lap done: its time stays up for 3 s beside the next lap's clock, which runs from this moment (Martin 1 Dec)
         const t = lap.t, best = !lap.best || t < lap.best;
         if (best) { lap.best = t; try { localStorage.setItem(LAP_KEY, t.toFixed(2)); } catch { /* private mode */ } }
-        lap.last = `LAP ${t.toFixed(2)} S${best ? ' · BEST!' : ` · BEST ${lap.best.toFixed(2)}`}`;
+        // (a best that is not the board's record: its gap to it, Martin 1 Dec 2026 "also show the diff to record")
+        const top = best ? record() : null, gap = top > 0 && t >= top ? ` +${(t - top).toFixed(2)} TO RECORD` : '';
+        lap.last = `LAP ${t.toFixed(2)} S${best ? ` · BEST!${gap}` : ` · BEST ${lap.best.toFixed(2)}`}`;
         lap.lastTill = now + 3000;
         lap.turn -= Math.sign(lap.turn) * Math.PI * 2; lap.t = 0; lap.noteAt = 0;
         onLap(t); onLapStart();

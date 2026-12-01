@@ -341,6 +341,7 @@ export function createTerrain(world, renderer, opts) {
       geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       geo.computeBoundingSphere();
+      geo.userData.w = w; geo.userData.h = h;
       const mesh = new THREE.Mesh(geo, coarseMat);
       mesh.matrixAutoUpdate = false;
       mesh.renderOrder = -8;
@@ -358,6 +359,49 @@ export function createTerrain(world, renderer, opts) {
     coarseStep = step;
   }
   setCoarse(opts.coarseStep || 1);
+  // At speed (src/speedcut.js) the full grid's tiles draw every second line too, through a second index over their
+  // own corners: nothing new to send but a small index a tile (12 KB) the first time, and switching back and forth is
+  // free. The indexes are made in the work queue the first time speed asks for them, and used once they are all there.
+  let fastWanted = false, fastOn = false, fastReady = false, fastQueued = false;
+  function fastIndex(geo) {
+    const w = geo.userData.w, h = geo.userData.h, cs = [], rs = [];
+    for (let i = 0; i < w - 1; i += 2) cs.push(i);
+    cs.push(w - 1);
+    for (let j = 0; j < h - 1; j += 2) rs.push(j);
+    rs.push(h - 1);
+    const idx = new Uint16Array((cs.length - 1) * (rs.length - 1) * 6);
+    let q = 0;
+    for (let j = 0; j < rs.length - 1; j++) for (let i = 0; i < cs.length - 1; i++) {
+      const a = rs[j] * w + cs[i], b = rs[j] * w + cs[i + 1], c2 = rs[j + 1] * w + cs[i], d = rs[j + 1] * w + cs[i + 1];
+      idx[q++] = a; idx[q++] = c2; idx[q++] = b;
+      idx[q++] = b; idx[q++] = c2; idx[q++] = d;
+    }
+    return new THREE.BufferAttribute(idx, 1);
+  }
+  function fastApply() {
+    const on = fastWanted && fastReady;
+    if (on === fastOn) return;
+    fastOn = on;
+    for (const m of coarseSets.get(1) || []) m.geometry.setIndex(on ? m.geometry.userData.fast : m.geometry.userData.full);
+  }
+  function setCoarseFast(want) {
+    fastWanted = !!want;
+    if (fastWanted && !fastReady && !fastQueued && coarseSets.has(1)) {
+      fastQueued = true;
+      jobs.add(function* () {
+        let k = 0;
+        for (const m of coarseSets.get(1)) {
+          const g = m.geometry;
+          g.userData.full = g.index;
+          g.userData.fast = fastIndex(g);
+          if (++k % 24 === 0) yield;
+        }
+        fastReady = true;
+        fastApply();
+      }, 'terrain: far ground at speed');
+    }
+    fastApply();
+  }
   {
     // a wide apron so the horizon is never empty
     const apron = new THREE.Mesh(
@@ -739,5 +783,5 @@ export function createTerrain(world, renderer, opts) {
     for (const ch of want) { if (loading >= 4) break; load(ch); }
   }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
-  return { group, update, addSector, addSectorSteps, removeSector, setCoarse, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
+  return { group, update, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
 }

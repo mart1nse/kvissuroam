@@ -550,7 +550,22 @@ export function setTreeDistance(m) {
   treeDistanceSet = true;
   if (m === nearTrees) return;
   nearTrees = m;
-  if (realTrees) realTrees.setLod(nearTrees);
+  leafyNow();
+}
+// At speed the leafy trees come nearer still (src/speedcut.js; Martin, 30 Nov 2026: "from 120 km/h onwards it's all a
+// blur anyway"): k of the distance above, never under 35 m (nor over the distance itself). Only the shaders' uniform
+// and the pool's next fill change: nothing is built anew. Past the leafy distance the tree is its flat picture.
+let speedK = 1, leafy = nearTrees;
+export function setTreeSpeed(k) {
+  if (k === speedK) return;
+  speedK = k;
+  leafyNow();
+}
+function leafyNow() {
+  const m = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
+  if (m === leafy) return;
+  leafy = m;
+  if (realTrees) realTrees.setLod(leafy);
   if (pools) pools.touch();
 }
 
@@ -578,16 +593,18 @@ function treePools(real, world, opts) {
     group,
     touch() { dirty = true; },         // a sector came or went
     update(cam) {
-      if (!dirty && Math.hypot(cam.x - lx, cam.z - lz) < 6) return;
+      // (filled anew every 6 m the camera moves; at speed, with the leafy distance pulled in, every 10 m: the fill is
+      // most of the trees' work in a frame, and 50 m/s asked for it every seventh frame)
+      if (!dirty && Math.hypot(cam.x - lx, cam.z - lz) < (speedK < 1 ? 10 : 6)) return;
       lx = cam.x; lz = cam.z; dirty = false;
       for (const type in pool) (found[type] ||= []).length = 0;
-      world.treesNear(cam.x, cam.z, nearTrees + 10, (s, i) => {
+      world.treesNear(cam.x, cam.z, leafy + 10, (s, i) => {
         const list = s.treeKind && found[s.treeKind[i]];
         if (!list) return;
         // (a tree deeper in a wood is leafy only nearer: treeDepths)
         const t = s.treeTier ? s.treeTier[i] : 0;
         if (t) {
-          const dx = s.trees[i * 6] - cam.x, dz = s.trees[i * 6 + 2] - cam.z, r = nearTrees * TIER_NEAR[t] + 10;
+          const dx = s.trees[i * 6] - cam.x, dz = s.trees[i * 6 + 2] - cam.z, r = leafy * TIER_NEAR[t] + 10;
           if (dx * dx + dz * dz > r * r) return;
         }
         list.push(s, i);
@@ -617,7 +634,8 @@ function treePools(real, world, opts) {
 // build.near is the group with the leafy close trees, if any: add it to the scene.
 export function createTrees(opts, renderer, world) {
   if (!treeDistanceSet) nearTrees = opts.treeDetail > 0 ? 150 : 70;          // phones: leafy trees only right around the car
-  realTrees = opts.realTrees ? createRealTrees(renderer, { cards: true, lod: nearTrees }) : null;
+  leafy = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
+  realTrees = opts.realTrees ? createRealTrees(renderer, { cards: true, lod: leafy }) : null;
   const real = realTrees ? realTrees.species : {};
   pools = realTrees ? treePools(real, world, opts) : null;
   const near = treeGeometries(opts.treeDetail);

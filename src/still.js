@@ -90,7 +90,7 @@ function one(m) {
 // and other materials without it are kept wherever they are. The shadow pass inside the same drawing goes by the
 // same camera, so a thing it leaves out casts no shadow either (it is kilometres outside the sun's shadow box).
 const plainHit = THREE.Frustum.prototype.intersectsObject;
-const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0 };
+const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0, small: 0, leftSmall: 0 };
 const hs = new THREE.Sphere();
 const inHaze = (m) => (Array.isArray(m) ? m.length > 0 && m.every((q) => q && q.fog === true) : !!m && m.fog === true);
 THREE.Frustum.prototype.intersectsObject = function (o) {
@@ -102,6 +102,8 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   if (!this.intersectsSphere(hs)) return false;
   const depth = (hs.center.x - hz.x) * hz.fx + (hs.center.y - hz.y) * hz.fy + (hs.center.z - hz.z) * hz.fz;
   if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }
+  // (at speed, things small on the screen far off: see haze.small)
+  if (hz.small > 0 && depth > 50 && hs.radius < hz.small * depth && inHaze(o.material)) { hz.left++; hz.leftSmall++; return false; }
   return true;
 };
 export const haze = {
@@ -112,9 +114,14 @@ export const haze = {
     const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
     hz.x = e[12]; hz.y = e[13]; hz.z = e[14];
     hz.fx = -e[8] / l; hz.fy = -e[9] / l; hz.fz = -e[10] / l;
-    hz.far = fog.far; hz.left = 0; hz.on = true;
+    hz.far = fog.far; hz.left = hz.leftSmall = 0; hz.on = true;
   },
   end() { hz.on = false; },
-  // how many objects the last drawing left out (for tests)
+  // how many objects the last drawing left out (for tests), and how many of them for being small (see below)
   get left() { return hz.left; },
+  get leftSmall() { return hz.leftSmall; },
+  // At speed (src/speedcut.js) a thing whose bounding sphere is under this share of its distance along the view, and
+  // over 50 m off, is left out too (0: none). Only fogged materials, as above; the shadow pass goes by the same rule.
+  get small() { return hz.small; },
+  set small(k) { hz.small = k; },
 };

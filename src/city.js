@@ -1,17 +1,46 @@
 // Which city's world this page plays in (Martin, 28 Nov 2026: Tallinn, "build the new room (tln=1) with all of its
-// logic"). Behind ?tln=1 for now: the start screen then offers the two cities, and picking Tallinn loads the page
-// again as Tallinn (its own map in public/data/tln/, its own server room with its own lap times and races, and its
-// own circuit: Pirita-Kose-Kloostrimetsa). Without the flag every page is Tartu, as before.
+// logic"). Behind ?tln=1 until its launch, open to all since: the start screen offers the two cities, and picking
+// Tallinn loads the page again as Tallinn (its own map in public/data/tln/, its own server room with its own lap times and races, and its
+// own circuit: Pirita-Kose-Kloostrimetsa). With ?tln=0 every page is Tartu, as before the launch.
 //
 // The city a page is in comes from ?city=tallinn, or else from the last city picked in this browser (only with the
-// flag). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
+// choice of city on). Everything that differs between the cities asks here: the map files (DATA), the server room (api, wsCity),
 // and whether Tartu's hand-built places, the Majoraadi stage and the drag strip are made at all (TARTU).
 const q = new URLSearchParams(location.search);
 const KEY = 'kvissuroam.city';
 const stored = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
-export const TLN_FLAG = q.get('tln') === '1';
+// Tallinn opened to everyone at its launch (Martin, Dec 2026): the choice of city is on for every page, ?tln=0 is the
+// off switch (a page of Tartu alone, as before the launch).
+export const TLN_FLAG = q.get('tln') !== '0';
+
+// Tallinn's launch started its boards clean (the Tallinn lobby's one-off cleanup-tallinn-launch in worker/index.js;
+// the test laps before it are in the project's tallinn-launch folder). What this browser kept of Tallinn from before
+// goes once, in both cities, so its own old bests do not stand beside the empty board and its queued test laps are not
+// sent to the new one. (The player named 67 keeps theirs: Martin kept that name's laps on the board.)
+const LAUNCH_KEY = 'kvissuroam.tallinnLaunch', LAUNCH = '1';
+try {
+  if (localStorage.getItem(LAUNCH_KEY) !== LAUNCH) {
+    if (localStorage.getItem('kvissuroam.name') !== '67') for (const k of ['laps', 'pendingLaps', 'sentLaps', 'veloLaps', 'towerLap', 'towerJump']) localStorage.removeItem(`kvissuroam.${k}.tallinn`);
+    localStorage.setItem(LAUNCH_KEY, LAUNCH);
+  }
+} catch { /* private mode: nothing kept */ }
 export const CITY = TLN_FLAG && (q.get('city') || stored()) === 'tallinn' ? 'tallinn' : 'tartu';
+// The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
+// the city a change of city put there, and the ?tln=1 of the time before the launch, come off once this browser
+// remembers the city by itself, so www.linnaring.com is what shows, is shared and is bookmarked. A link with
+// ?city=tallinn still opens Tallinn; where nothing can be kept (private mode) the address goes on carrying it.
+try {
+  if (q.get('tln') === '1' || (TLN_FLAG && q.has('city'))) {
+    const u = new URL(location.href);
+    if (u.searchParams.get('tln') === '1') u.searchParams.delete('tln');
+    if (TLN_FLAG && u.searchParams.has('city')) {
+      try { localStorage.setItem(KEY, CITY); } catch { /* kept in the address */ }
+      if (stored() === CITY) u.searchParams.delete('city');
+    }
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  }
+} catch { /* the address stays as it came */ }
 export const TARTU = CITY === 'tartu';
 export const TALLINN = CITY === 'tallinn';
 export const CITY_NAME = TALLINN ? 'TALLINN' : 'TARTU';
@@ -42,14 +71,14 @@ export function fetchAhead(city) {
   for (const f of ['meta.json', 'vectors.json', 'coarse.bin', 'props.json', 'signs.json']) fetch(dir + f, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
 }
 
-// Remembered for the next visit with ?tln=1; the page then loads again as that city (its world is another map).
+// Remembered for the next visit; the page then loads again as that city (its world is another map).
 // drive: straight onto the road there, no start screen (DRIVE in the garage with the other city's track picked, and
 // the city button while driving): the loading screen says where to (index.html, ?go=1) and the car is put on the
 // track's start (track: 'raadi' for the Majoraadi stage).
 export function goCity(city, { drive = false, track = '' } = {}) {
   try { localStorage.setItem(KEY, city); } catch { /* private mode: the address carries it */ }
   const u = new URL(location.href);
-  u.searchParams.set('tln', '1');
+  if (u.searchParams.get('tln') === '1') u.searchParams.delete('tln');
   u.searchParams.set('city', city);           // (the city picked: the start screen opens on its tracks, src/race/trackpick.js)
   u.searchParams.delete('track'); u.searchParams.delete('drive'); u.searchParams.delete('go');
   if (drive) { u.searchParams.set('go', '1'); u.searchParams.set('drive', '1'); }

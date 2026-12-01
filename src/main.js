@@ -1639,9 +1639,9 @@ async function boot() {
   bar.style.width = '100%';
   terrain.update(new THREE.Vector3(car.x, 0, car.z));
   shrinker?.scan(scene);
-  // Come from the other city's garage or its city button (?go=1, offTo below): straight onto the road. A phone gives
-  // full screen and sound only from a tap on this page, so there the loading screen ends on a button; a computer
-  // drives off at once and its sound starts with the first key or click.
+  // Come from the other city's garage or its city button (?go=1, offTo below): straight onto the road, phones too.
+  // A browser gives a new page sound (and a phone full screen) only from a key, click or tap on it: they start with
+  // the first one.
   const arriving = params.has('go') && params.has('drive') && !tabAside;
   arrival = arriving;
   if (arriving) {
@@ -1656,35 +1656,22 @@ async function boot() {
   // (come by the city button: the blurred last frame of the city left is still up, index.html)
   const fade = arriving && $('#cityfade');
   if (fade) { cityWake(fade); return; }
-  // (come from the garage: its copy is still up, index.html; DRIVE on it is the phone's button)
+  // (come from the garage: its copy is still up, index.html. The drive starts under the copy, which stays for a
+  // moment more while the first frames, the camera's swing behind the car and the ground's sharp squares come. A
+  // phone too: it used to stop on DRIVE again, Martin 1 Dec 2026 "when changing rooms in garage the second drive
+  // button click should be avoided"; its sound and full screen come with its first touch, below)
   const ghost = arriving && $('#ghost');
   if (ghost) {
     window.__ghostDone = true;
-    $('#loading').classList.add('hidden');
     const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove(); };   // (and the fade between the pages is asked for only on the way here)
-    // (a computer: the drive starts under the copy, which stays for a moment more while the first frames, the
-    // camera's swing behind the car and the ground's sharp squares come)
     const gd = ghost.contentDocument?.querySelector('#drive');
-    if (!isTouch || !gd) { if (gd) gd.querySelector('b').textContent = 'LOADING 100%'; setTimeout(off, gd ? 1400 : 0); if (!gd && isTouch) { startDriving(true); return; } }
-    else {
-      const d = gd;
-      d.querySelector('b').textContent = 'DRIVE';             // (loaded: the button is DRIVE again, and the tap gives full screen and sound)
-      d.addEventListener('click', () => { off(); startDriving(true); }, { once: true });
-      return;
-    }
-  } else if (arriving && isTouch) {
-    $('#loadmsg').textContent = 'Ready';
-    const go = document.createElement('button');
-    go.id = 'gobtn'; go.className = 'neon'; go.innerHTML = '<b>TAP TO DRIVE</b>';
-    $('#loading .bar').after(go);
-    go.addEventListener('click', () => { $('#loading').classList.add('hidden'); go.remove(); startDriving(true); }, { once: true });
-    return;
+    if (gd) gd.querySelector('b').textContent = 'LOADING 100%';
+    setTimeout(off, gd ? 1400 : 0);
   }
   $('#loading').classList.add('hidden');
   if (arriving) {
     startDriving(true);
-    const wake = () => { audio.start(); removeEventListener('keydown', wake, true); removeEventListener('pointerdown', wake, true); };
-    addEventListener('keydown', wake, true); addEventListener('pointerdown', wake, true);
+    soundOnFirstTouch();
   } else if (params.has('drive') && !tabAside) startDriving();
 }
 
@@ -1734,6 +1721,11 @@ function cityWake(fade) {
     watch();
   };
   go();
+  soundOnFirstTouch();
+}
+// (a page come from the other city: its sound starts with the first key, click or touch; a phone's full screen too,
+// goFull's own listener)
+function soundOnFirstTouch() {
   const evs = ['keydown', 'pointerdown', 'pointerup', 'touchend'];
   const sound = () => { audio.start(); if (audio.running) for (const e of evs) removeEventListener(e, sound, true); };
   for (const e of evs) addEventListener(e, sound, true);
@@ -1829,7 +1821,7 @@ function layoutMenu() {
   // (the other city's track picked, ?tln=1: DRIVE says where it goes)
   const aw = board?.away;
   awayStill(aw?.city || null);
-  if (d) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${aw.city.toUpperCase()}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : CARS[carId].short;
+  if (d) d.textContent = aw ? `${CARS[carId].short} · ${aw.name} · ${aw.city.toUpperCase()}` : stage ? `${CARS[carId].short} · ${board?.track === 'raadi' ? 'MAJORAADI' : board?.track === 'drag' ? 'ÜLENURME' : 'TOOMEMÄGI'}` : TALLINN && board?.track === 'velo' ? `${CARS[carId].short} · VELODROME` : CARS[carId].short;
 }
 
 function buildMenu() {
@@ -1912,7 +1904,7 @@ function offTo(city, track, name, garage = false) {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' ? 'raadi' : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' });
     };
     audio.setBackground?.(true);
     Promise.all(css.map((h) => fetch(h, { cache: 'force-cache' }).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => whole(t, h)))).then((t) => leave(t.join('\n')), () => leave(''));
@@ -1956,7 +1948,7 @@ function offTo(city, track, name, garage = false) {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' ? 'raadi' : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' });
     }, 480);                                         // (the blur fades in first: .45 s, above)
     return;
   }
@@ -1967,7 +1959,7 @@ function offTo(city, track, name, garage = false) {
   $('#loadbar').style.width = '4%';
   L.classList.remove('hidden');
   audio.setBackground?.(true);
-  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' ? 'raadi' : '' }), 60);     // (a frame for the screen to show)
+  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' }), 60);     // (a frame for the screen to show)
 }
 
 let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
@@ -2004,11 +1996,20 @@ function startDriving(forced) {
     else if (board.track === 'toome' && (trackPicked || !droveOnce)) tyrePending = { k: 'road', t: performance.now() };
     trackPicked = false;
     droveOnce = true;
+  } else if (!stage && !(raceMode?.holding || raceMode?.ghost) && board?.track === 'velo' && (trackPicked || !droveOnce)) {
+    // (Tallinn's VELODROME card picked: onto its back straight, Martin 1 Dec 2026; road tyres there in goVelo)
+    goVelo();
+    trackPicked = false;
+    droveOnce = true;
   } else if (!stage && !droveOnce) {
     // (a city with no gravel stage, Tallinn: its lap's road tyres on a page's first DRIVE, as Toomemägi's above.
     // Gravel tyres put on at Majoraadi came along from Tartu and stayed on round Pirita-Kose, 29 Nov 2026)
     if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
     droveOnce = true;
+  } else if (!stage && board?.track === 'toome' && trackPicked && veloBack()) {
+    // (PIRITA-KOSE picked again while at the velodrome: back to the lap's start)
+    goHome();
+    trackPicked = false;
   }
   // (the car waits on the start's spot behind the menu: if somebody is standing there now, a free spot near it)
   if (!atRaadi() && Math.hypot(car.x - startPose.x, car.z - startPose.z) < 1) { const f = freeStart(); if (f !== startPose) place(f); lane?.begin(f.x, f.z); }

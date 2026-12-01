@@ -285,7 +285,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   function renderOther() {
     // (Tallinn's results from Tartu: Pirita-Kose and the velodrome, a tab each; Martin 1 Dec 2026 "add pirita velodrome
     // to the tallinn results page". The velodrome is no card in the garage, so only here)
-    const tracks = OTHER === 'tallinn' ? [...CITY_TRACKS.tallinn, VELO_CARD] : CITY_TRACKS[OTHER];
+    const tracks = CITY_TRACKS[OTHER];
     const t = tracks.find((x) => x.id === otab) || tracks[0], part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : 'other-lap';
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const meName = (mp.name || '').toLowerCase();
@@ -355,7 +355,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   }
 
   // Tallinn's two: the Pirita-Kose lap and the velodrome's (Martin 1 Dec 2026), a tab each as Tartu's tracks have
-  const VELO_CARD = { id: 'velo', name: 'VELODROME', km: '0.33', surface: 'CONCRETE' };
+  const VELO_CARD = { id: 'velo', name: 'VELODROME', km: '0.333', surface: 'CONCRETE' };
   function veloTabs() {
     if (!velo) return;
     const tabs = [{ id: 'toome', name: TRACKS[0]?.name || 'PIRITA-KOSE' }, VELO_CARD];
@@ -472,12 +472,18 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       const r = net && (!own || net.ms <= own.ms) ? net : own && { ...own, name: mp.name };
       return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null;
     }
+    if (id === 'velo') {
+      // (the server's, or this browser's own best while a lap of its is still on the way there)
+      const own = least(velo?.laps || []), net = least(mp.board?.velo?.allTime || []);
+      const r = net && (!own || net.ms <= own.ms) ? net : own && { ...own, name: mp.name };
+      return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null;
+    }
     const r = least((id === 'drag' ? mp.board?.drag?.allTime : mp.board?.allTime) || []);
     return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null;
   };
   // (the drag strip's best: this browser's quickest clean quarter mile in any car)
   const dragBest = () => { const l = Object.values(drag?.best || {}).filter((b) => Number.isFinite(b?.et)); return l.length ? { ms: Math.min(...l.map((b) => b.et)) * 1000 } : null; };
-  const mine = (id) => (id === 'raadi' ? stage.best().any : id === 'drag' ? dragBest() : least(race.laps));
+  const mine = (id) => (id === 'raadi' ? stage.best().any : id === 'drag' ? dragBest() : id === 'velo' ? least(velo?.laps || []) : least(race.laps));
   // (Tallinn, src/city.js: its one circuit's card, with the way back to the choice of city)
   // the other city's tracks, shown in this garage too: its records from its own room, your best from this browser
   const recordOf = (city, id) => { const r = least(otherPart(id)?.allTime || []); return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null; };

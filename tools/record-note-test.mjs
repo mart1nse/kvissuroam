@@ -1,7 +1,7 @@
 // A new outright record in the other city, shown here (Martin 1 Dec 2026: "TALLINN · Velodrome record 0:15.462 by
 // ElvaJonn", no GO button): src/recnote.js, from the other room's /api/online `rec` (worker/index.js outright), the
 // answer the city button's count already comes from (no new request). Quiet while the player is on a clock of their
-// own; a record older than 15 minutes or already seen here is not shown. Only with ?tln=1.
+// own; a record older than 15 minutes or already seen here is not shown. Not with ?tln=0 (Tallinn open to all since #1267).
 // Needs the dev server: npx vite --port 5198, then node tools/record-note-test.mjs [port=5198] [out=dir]
 // No game server: the page's WebSocket is a fake lobby, the other room's /api/online a made-up answer.
 import { createRequire } from 'module';
@@ -44,10 +44,10 @@ const ask = async (p) => { await p.evaluate(() => __game.board().askOnline(true)
 const pill = (p) => p.evaluate(() => { const e = document.querySelector('#recnote'); if (!e) return { on: false, t: '' }; const r = e.getBoundingClientRect(); return { on: e.classList.contains('on'), t: e.textContent, l: r.left, r: r.right, top: r.top, b: r.bottom, w: innerWidth, sw: e.scrollWidth, cw: e.clientWidth }; });
 const shot = async (p, name) => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };
 
-// ---- no flag: nothing asked, nothing shown
+// ---- ?tln=0: nothing asked, nothing shown
 {
   rec = { lap: { ms: 61234, name: 'Fresh', car: 'f40', at: ago(1) } };
-  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '');
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&tln=0');
   await p.waitForTimeout(4000);
   check('no flag: the other room not asked', !asked.some((u) => u.includes('city=tallinn')), asked.join(' '));
   check('no flag: no pill', !(await pill(p)).on);
@@ -64,14 +64,22 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   // a new velodrome record, set just now
   rec = { ...rec, velo: { ms: 15462, name: 'ElvaJonn', car: 'f40', at: ago(0.2) } };
   await ask(p);
+  // (a slow first minute on a big screen: up to a few seconds more)
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(400);                    // (its fade in over)
   let s = await pill(p);
+  const hits = await p.evaluate(() => { const r = document.querySelector('#recnote').getBoundingClientRect(); return [...document.querySelectorAll('#hud *, #touch *, #trackpills *, #racebox, #racebox *')].filter((e) => !e.closest('#recnote') && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05).map((e) => [e, e.getBoundingClientRect()]).filter(([e, b]) => b.width > 2 && b.height > 2 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top && e.children.length === 0 && (e.textContent || '').trim()).map(([e]) => `${e.tagName}#${e.id}.${e.className} "${e.textContent.trim().slice(0, 20)}"`); });
+  await shot(p, `${kind.replace(' ', '-')}-velo`);
   check(`${kind}: a new velodrome record shows, three decimals`, s.on && /TALLINN/.test(s.t) && /VELODROME RECORD/.test(s.t) && s.t.includes('0:15.462') && /ELVAJONN/.test(s.t), s.t);
   check(`${kind}: no button in it`, await p.evaluate(() => !document.querySelector('#recnote button, #recnote a')));
   check(`${kind}: inside the screen, not cut`, s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, JSON.stringify(s));
+  // (high up, just under the lap clock's lines: Martin 1 Dec 2026, "move ... higher away from sight a bit and without border")
+  // (its place without the fade's slide: offsetTop)
+  const [lapB, top] = await p.evaluate(() => [document.querySelector('#lap')?.getBoundingClientRect().bottom ?? -1, document.querySelector('#recnote').offsetTop]);
+  check(`${kind}: right under the lap clock's lines`, lapB > 0 && top >= lapB && top - lapB < 8, `lap ${lapB}, pill ${top}`);
+  check(`${kind}: no border`, await p.evaluate(() => { const c = getComputedStyle(document.querySelector('#recnote')); return c.boxShadow === 'none' && parseFloat(c.borderTopWidth) === 0; }));
   // what it covers on the screen
-  const hits = await p.evaluate(() => { const r = document.querySelector('#recnote').getBoundingClientRect(); return [...document.querySelectorAll('#hud *, #touch *, #trackpills *')].filter((e) => !e.closest('#recnote') && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05).map((e) => [e, e.getBoundingClientRect()]).filter(([e, b]) => b.width > 2 && b.height > 2 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top && e.children.length === 0 && (e.textContent || '').trim()).map(([e]) => `${e.tagName}#${e.id}.${e.className} "${e.textContent.trim().slice(0, 20)}"`); });
   check(`${kind}: covers no text of the HUD`, !hits.length, hits.join(', '));
-  await shot(p, `${kind.replace(' ', '-')}-velo`);
   await p.waitForTimeout(6500);
   check(`${kind}: gone after a few seconds`, !(await pill(p)).on);
   // the same record again: not shown twice

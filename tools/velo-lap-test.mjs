@@ -76,12 +76,18 @@ for (const [kmh, bend] of [[60, 60], [100, 62]]) {
   check(r.laps.length >= 1, `${kmh} km/h round the middle: laps timed`, r.laps.map((l) => (l.ms / 1000).toFixed(2) + (l.pen ? ` +${l.pen}` : '')).join(', '));
   check(r.laps.every((l) => !l.pen), `${kmh} km/h: no penalties`);
   // (at the finish the time with its gaps to your best (ME) and the record (BEST), as a Pirita-Kose lap's)
-  { const fin = await p.evaluate(() => document.querySelector('#velosplit')?.textContent || ''); check(/^FINISH/.test(fin) && /ME/.test(fin), `${kmh} km/h: the finish shows its time and gaps`, fin); }
+  { const fin = await p.evaluate(() => document.querySelector('#velosplit')?.textContent || ''); check(/^FINISH\d:\d\d\.\d{3}/.test(fin) && /ME[^\d]*\d\.\d{3}/.test(fin), `${kmh} km/h: the finish shows its time and gaps, to the thousandth`, fin); }
   // (the split at half the lap: its line is the finish line's mirror, so at an even pace it comes at half the time)
   check(r.laps.length && r.laps.every((l) => l.cp === '50' && l.splits?.length === 1 && Math.abs(l.splits[0] / l.ms - 0.5) < 0.03), `${kmh} km/h: the half-lap split at half the time`, r.laps.map((l) => `${l.splits?.[0]} of ${l.ms} ms`).join(', '));
   check(r.maxStep < 0.25, `${kmh} km/h: no steps in the surface`, `largest ${r.maxStep.toFixed(2)} m in a frame`);
   check(r.hit === 0, `${kmh} km/h: nothing hit`, `${r.hit}`);
   if (r.laps.length) { const c = await serverCheck(r.laps.at(-1)); check(/^velo ok · car ok/.test(c), `${kmh} km/h: the server takes the lap`, c); }
+}
+{
+  // the lap times board on the velodrome: its tab, the times to the thousandth (Martin 1 Dec 2026)
+  const t = await p.evaluate(async () => { __game.board().show(); await new Promise((r) => setTimeout(r, 600)); const h = [...document.querySelectorAll('h2')].find((e) => /VELODROME/.test(e.textContent)); const txt = h?.parentElement?.textContent || ''; __game.board().hide(); return txt; });
+  const times = t.match(/\d:\d\d\.\d+/g) || [];
+  check(times.length > 0 && times.every((x) => /\.\d{3}$/.test(x)), 'the board\'s velodrome times to the thousandth', times.slice(0, 4).join(' '));
 }
 {
   // over the top in the east bend (t near 0), 3 m down the bank behind it, back onto the track
@@ -98,8 +104,9 @@ for (const [kmh, bend] of [[60, 60], [100, 62]]) {
   check(r.maxStep < 0.3, 'behind the top all round: no step', `largest ${r.maxStep.toFixed(2)} m at ${r.stepAt}`);
 }
 {
-  // over the outside line on the far straight (t near -pi/2)
-  const r = await drive({ line: 'Math.sin(t) < -0.9 ? 1.6 : 0.6', kmh: '55', secs: 30, t0: 1.3 });
+  // over the outside line on the far straight (t near -pi/2): just over (the stand's front no longer holds a car
+  // off: #1244)
+  const r = await drive({ line: 'Math.sin(t) < -0.9 ? 1.05 : 0.6', kmh: '55', secs: 30, t0: 1.3 });
   check(r.laps.some((l) => l.pen === 2), 'over the outside line on the far straight: +2 s', `${r.outMax?.toFixed(2)} m out at most; ` + r.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));
 }
 await b.close();

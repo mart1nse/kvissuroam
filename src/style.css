@@ -336,6 +336,10 @@ body:not(.touch) .touch-only { display: none; }
    where the name stands over the right steering button) */
 @media (min-height: 341px) { body.touch.rocketpad #street { max-width: calc(var(--padw) / 2 + var(--td) / 2 + 1px); font-size: clamp(9px, 1.2vw, 11px); letter-spacing: .04em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* (1 Dec, Martin's iPhone 13: FLIP's ring stood over the count and your line on a short screen, where the two share
+   a row) the whole list as narrow as the names: the count and your line each take a row of their own beside FLIP */
+body.touch.rocketpad #people { width: min(var(--tbw), calc(var(--flipr) - var(--rk) / 2 - var(--tbr) - 6px)); }
+body.touch.rocketpad #people .me { max-width: 100%; }
 body.touch.rocketpad #people .who > li { max-width: calc(var(--flipr) - var(--rk) / 2 - var(--tbr) - 6px); }
 body.touch.rocketpad #people .who > li > .nm { max-width: calc(var(--flipr) - var(--rk) / 2 - var(--tbr) - 6px - 3.2em); }
 /* The look (Martin 26 Nov, his pick of four drafts: "A is best"): a dark glass disc with no border, the tank as a

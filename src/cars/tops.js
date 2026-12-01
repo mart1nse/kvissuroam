@@ -23,6 +23,8 @@ export function topOver(v, l, w) {
   if (!(Math.abs(l) <= v.hl && Math.abs(w) <= v.hw)) return -Infinity;
   const f = (v.hl - l) / (2 * v.hl), q = Math.abs(w) / v.hw;
   if (v.flat) {
+    // (a deck whose top rises along it: the TV tower's jump board, its kicker; src/world/tln/teletornjump.js)
+    if (v.rise) return v.h + v.rise(l);
     if (!v.bevel) return v.h;
     // (a deck to drive up onto, the Winbaum cabin's: its rim eases down by `drop` over `bevel` metres, so a wheel
     // takes the step at any speed, as up a kerb)

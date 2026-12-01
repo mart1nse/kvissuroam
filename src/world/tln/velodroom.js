@@ -1658,7 +1658,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const at2 = (w, l) => { const x = a.x + a.nx * e * w + a.tx * l, z = a.z + a.nz * e * w + a.tz * l; return [x, z]; };
         const top = (w) => { const [x, z] = at2(w, 0); return Math.max(paved ? Math.max(raw(x, z), world.heightAt(x, z) - world.kerbAt(x, z)) : raw(x, z), bankY(x, z)) + 0.04; };
         const low = (w) => { const [x, z] = at2(w, D); return [x, raw(x, z) + 0.07, z]; };
-        put(P3(a, e * w0, side(a, e) - 0.02), P3(a, e * (w0 + VW), top(w0 + VW)), low(w0 + VW), low(w0), !paved || grassy(a, e));
+        // (the wall's own end face: it had none, and the sky showed in a square at its end, Martin 1 Dec "this square
+        // still shows through")
+        { const hw = hwq(a, e), yt = side(a, e) - 0.005, y0 = Math.min(floorAt(a.s), raw(...at2(w0, 0))) - 0.2; put(P3(a, e * (hw - 0.02), yt), P3(a, e * (w0 + 0.02), yt), P3(a, e * (w0 + 0.02), y0), P3(a, e * (hw - 0.02), y0), false); }
+        const g = !paved || grassy(a, e), in0 = P3(a, e * w0, side(a, e) - 0.02), out0 = P3(a, e * (w0 + VW), top(w0 + VW));
+        put(in0, out0, low(w0 + VW), low(w0), g);
+        // (and its two sides closed down to the ground: under its inner edge, past the wall's end, a dark square showed)
+        for (const [p, w] of [[in0, w0], [out0, w0 + VW]]) { const [x, z] = at2(w, 0), f = [x, raw(x, z) - 0.1, z], l = low(w); put(p, l, [l[0], l[1] - 0.17, l[2]], f, g && w > w0); }     // (the inner one a concrete cheek, as the wall's end)
       }
       if (paved) {
         // (at the map's own ground, which the holes are in: where the velodrome's bank is drawn over it, the bank shows;
@@ -1702,12 +1708,14 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const w = pv ? hwS(q.s) + wlS(q.s) + 4.5 : HW + WALL + 3.2, l0 = pv ? -0.3 : 0, l1 = pv ? 4 : 2.5;
       // (on the paved tunnel the part on the left going in, past its wall, is grass like the verge beside it)
       const wg = pv ? hwS(q.s) + wlS(q.s) : w;
-      const cs = [e2(-w, l0), e2(wg, l0), e2(wg, l1), e2(-w, l1)].map((c) => [c[0], raw(c[0], c[2]) + 0.04, c[2]]);
+      // (and on its other side too: the verge there is grass to the road end, and the pale paving beside the wall's end
+      // read as a hole, Martin 1 Dec "this square still shows through")
+      const cs = [e2(-wg, l0), e2(wg, l0), e2(wg, l1), e2(-wg, l1)].map((c) => [c[0], raw(c[0], c[2]) + 0.04, c[2]]);
       const path = flatPaint((x, z) => raw(x, z), 0.04);
       path.quad([cs[0][0], cs[0][2]], [cs[1][0], cs[1][2]], [cs[2][0], cs[2][2]], [cs[3][0], cs[3][2]], pv ? 0xd1ccd4 : 0xbab5b0, 3);
       const pm = path.mesh(); group.add(pm); owned.push(pm.geometry, pm.material);
-      if (wg < w) {
-        const gq = [e2(wg, l0), e2(w, l0), e2(w, l1), e2(wg, l1)].map((c) => [c[0], raw(c[0], c[2]) + 0.05, c[2]]);
+      if (wg < w) for (const sd of [-1, 1]) {
+        const gq = [e2(sd * wg, l0), e2(sd * w, l0), e2(sd * w, l1), e2(sd * wg, l1)].map((c) => [c[0], raw(c[0], c[2]) + 0.05, c[2]]);
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(gq.flat(), 3));
         g.setAttribute('uv', new THREE.Float32BufferAttribute(gq.flatMap((c) => [c[0] / 4, c[2] / 4]), 2));

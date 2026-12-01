@@ -19,7 +19,7 @@ export const SPOTS = [
   // flower garden, between the grotto and the last pools, on its axis, looking down it to the palace)
   { id: 'kadriorg', name: 'Kadriorg', sub: 'Palace and flower garden', x: -3060.0, z: 2790.5, to: [-3114.6, 2772.6] },
   { id: 'lauluvaljak', name: 'Lauluväljak', sub: 'Song festival grounds', x: -2135, z: 2124, to: [-2245, 2076] },
-  { id: 'lapstart', name: 'Pirita-Kose', sub: 'Lap start', ...LAP },
+  { id: 'lapstart', name: 'Pirita-Kose-Kloostrimetsa', sub: 'Lap start', ...LAP },     // (Martin 1 Dec: the lap's whole name)
   { id: 'teletorn', name: 'TV tower', sub: 'Teletorn', x: 2274, z: -1130, to: [2307, -940] },
   { id: 'airport', name: 'Airport', sub: 'Lennart Meri terminal', x: -2650, z: 5395, to: [-2612, 5230] },
   // (Martin 30 Nov: moved to Kopli liinid's seaside promenade: on the shore path, facing the playground and the square at the end of Sepa)

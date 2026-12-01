@@ -127,14 +127,14 @@ const DRIVE = (() => {
   return { E, pts, hw: 3.5 };
 })();
 const LINK = (() => {
-  // straight on from the pad together with the drive, then drifting right on to the road's left lane 46 m on (Martin
-  // 1 Dec: "make the both roads start together and then slowly drift apart")
+  // straight on from the pad together with the drive, then drifting right on to the road's left lane 80 m on (Martin
+  // 1 Dec: "make the both roads start together and then slowly drift apart", then "a smoother ramp onto the road")
   const [, , i0] = roadDist(PAD[0], PAD[1]);
   let i = i0, run = 0;
-  while (run < 46) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
+  while (run < 80) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
   const tl = Math.hypot(LP[i + 1][0] - LP[i - 1][0], LP[i + 1][1] - LP[i - 1][1]), tx = (LP[i + 1][0] - LP[i - 1][0]) / tl, tz = (LP[i + 1][1] - LP[i - 1][1]) / tl;
   const Q = [LP[i][0] + tz * 1.9, LP[i][1] - tx * 1.9];
-  return { pts: laneOf(PAD, [PAD[0] + START.fx * 18, PAD[1] + START.fz * 18], [Q[0] - tx * 16, Q[1] - tz * 16], Q), hw: 3.0, endI: i };
+  return { pts: laneOf(PAD, [PAD[0] + START.fx * 30, PAD[1] + START.fz * 30], [Q[0] - tx * 30, Q[1] - tz * 30], Q), hw: 3.0, endI: i };
 })();
 function nearLane(L, x, z, m) {
   for (let i = 0; i < L.pts.length; i += 2) { const q = L.pts[i]; if (Math.abs(x - q.x) < L.hw + m + 1 && Math.abs(z - q.z) < L.hw + m + 1 && Math.hypot(x - q.x, z - q.z) < L.hw + m) return true; }
@@ -1177,10 +1177,14 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const m = new THREE.Mesh(g, signMat); m.matrixAutoUpdate = false; m.renderOrder = 2; group.add(m); owned.push(g);
     };
     {
-      const { fx, fz } = START, rx = -fz, rz = fx, AL = 14, H = 1.05, WV = H * 4, WP = H * 6, GAP = 0.4;
+      // (Martin 1 Dec: "move the pills 50m more back and make them a lot larger ... if you start driving you see them
+      // longer": 64 m on, the hotlap's over its lane, the velodrome's beside it to the left, both well clear above)
+      const { fx, fz } = START, rx = -fz, rz = fx, AL = 64, H = 3.2, WV = H * 4, WP = H * 6, GAP = 1.0;
+      let cL = 0, bd = Infinity;
+      for (const q of LINK.pts) { const d = Math.abs((q.x - PAD[0]) * fx + (q.z - PAD[1]) * fz - AL); if (d < bd) { bd = d; cL = (q.x - PAD[0]) * rx + (q.z - PAD[1]) * rz; } }
       const at = (a) => [PAD[0] + fx * AL + rx * a, PAD[1] + fz * AL + rz * a];
-      const y = gy(...at(0)) + 4.6;
-      for (const [a, w, u1, v0, v1] of [[-(GAP / 2 + WV / 2), WV, 1024 / NEON_W, 0.5, 1], [GAP / 2 + WP / 2, WP, 1, 0, 0.5]]) {
+      const y = gy(...at(cL)) + 5.2 + H / 2;
+      for (const [a, w, u1, v0, v1] of [[cL - WP / 2 - GAP - WV / 2, WV, 1024 / NEON_W, 0.5, 1], [cL, WP, 1, 0, 0.5]]) {
         const [x, z] = at(a);
         plane(w, H, u1, v0, v1, x, y, z, -fx, -fz);                 // (facing the start)
       }

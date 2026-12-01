@@ -23,6 +23,9 @@
 // begin(x, z): the car was put on a start spot. placed(x, z): the car was put somewhere (any way): on the lane's
 // road that starts the lane, anywhere else it ends it. update(car): does it pass through the others now (call once
 // a frame). on: the same, as last worked out.
+// apron(x, z): ground off the lap's road that is the start's own way onto it (Tallinn: the paving from the start pad by
+// Rummu tee onto the Pirita-Kose lap, LINK in src/world/tln/velodroom.js, 1 Dec 2026: H puts the car there, 7 m off the
+// lap's line, and the lane had ended 5 s later, on the way to the line): it counts as the bays do.
 
 const BACK = 20;        // metres behind the rearmost start spot
 const SPOTS = 70;       // the rearmost spot, metres back up the street from the spawn point (startslots.js)
@@ -32,7 +35,7 @@ const BAY_BEFORE = 6;   // metres before the first bay spot that are still the b
 const BAY_AFTER = 30;   // ... and after the last (the paving goes on there to the side street: room to pull out gently)
 const BAY_OUT = 8.4;    // metres right of the centre line where the bays end (the bollards stand at 7.9)
 
-export function createStartLane(track, shift = () => null, bays = null) {
+export function createStartLane(track, shift = () => null, bays = null, apron = null) {
   const { P, HW, N, s, spawnI } = track;
   // the first track point of the lane, and how many there are up to PAST over the line
   let i0 = spawnI;
@@ -60,6 +63,7 @@ export function createStartLane(track, shift = () => null, bays = null) {
       const along = s[i] + t * l - s[spawnI];
       if (along >= bays.from - BAY_BEFORE && along <= bays.to + BAY_AFTER) return 'bay';
     }
+    if (apron && apron(x, z)) return 'bay';
     return 'out';
   }
   const inside = (x, z) => where(x, z) === 'lane';

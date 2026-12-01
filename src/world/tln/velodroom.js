@@ -1255,12 +1255,16 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     // the two signs floating side by side over the lanes where they still run together, 14 m on from the start; the
     // headwall's sign over the tunnel's mouth
     const tex = neonTexture(); owned.push(tex);
-    const signMat = sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); owned.push(signMat);
-    const plane = (w, h, u1, v0, v1, x, y, z, nx, nz) => {
+    const signMat = (depthTest) => sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthTest, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    // the floating pills are drawn over everything, last (Martin 1 Dec: "show the signs through all the forestry and
+    // leaves"); the headwall's sign stays in the scene's depth
+    const overMat = signMat(false), wallMat = signMat(true); owned.push(overMat, wallMat);
+    pills.mat = overMat;
+    const plane = (w, h, u1, v0, v1, x, y, z, nx, nz, over = false) => {
       const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) { uv.setY(i, uv.getY(i) > 0.5 ? v1 : v0); uv.setX(i, uv.getX(i) > 0.5 ? u1 : 0); }
       g.rotateY(Math.atan2(nx, nz)); g.translate(x, y, z);
-      const m = new THREE.Mesh(g, signMat); m.matrixAutoUpdate = false; m.renderOrder = 2; group.add(m); owned.push(g);
+      const m = new THREE.Mesh(g, over ? overMat : wallMat); m.matrixAutoUpdate = false; m.renderOrder = over ? 20 : 2; group.add(m); owned.push(g);
     };
     {
       // (Martin 1 Dec: "move the pills 50m more back and make them a lot larger ... if you start driving you see them
@@ -1272,7 +1276,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const y = gy(...at(cL)) + 5.2 + H / 2;
       for (const [a, w, u1, v0, v1] of [[cL - WP / 2 - GAP - WV / 2, WV, 1024 / NEON_W, 0.5, 1], [cL, WP, 1, 0, 0.5]]) {
         const [x, z] = at(a);
-        plane(w, H, u1, v0, v1, x, y, z, -fx, -fz);                 // (facing the start)
+        plane(w, H, u1, v0, v1, x, y, z, -fx, -fz, true); pills.x = x; pills.z = z;               // (facing the start)
       }
     }
     {
@@ -1601,6 +1605,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   }
 
   let built = false, buildStarted = false;
+  // the floating pills: over everything only near them (from further off a hill or a house hides them as usual)
+  const pills = { mat: null, x: 0, z: 0 };
   const MID = C, SPOTS = [[-945, 40], [-850, -10], [-905, -10], [-795, -10], [-850, 45], [-850, -65], [-880, 70]];
   return {
     info: () => ({ built, children: group.children.length }),
@@ -1609,6 +1615,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const d = Math.hypot(car.x - MID[0], car.z - MID[1]);
       if (built) {
         near.visible = d < 420; group.visible = d < 1200;
+        if (pills.mat) pills.mat.depthTest = Math.hypot(car.x - pills.x, car.z - pills.z) > 260;
         if (holes.tri && d < 1500 && ++holes.every >= 6) { holes.every = 0; patchHoles(); }
         return;
       }

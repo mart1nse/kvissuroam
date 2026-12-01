@@ -38,4 +38,7 @@ export const SPOTS = [
   // (Martin 1 Dec: "add a new spawn place for linnahall. it is a bit back of linnahall on a junction and has two nice halo
   // arrows": on Mere puiestee at Põhja puiestee and Sadama, facing the junction, the neon arrows over it, linnahallgate.js)
   { id: 'linnahallgate', name: 'Linnahall', sub: 'Mere puiestee', x: GATE.x, z: GATE.z, to: GATE.to },
+  // (Martin 1 Dec: "add also one spawn place to this specific place the car is", his screenshot on Tartu maantee by Kanga:
+  // on the carriageway into town, the tram rails on the right, facing up the road to the towers of Maakri and Tornimäe)
+  { id: 'tartumnt', name: 'Tartu maantee', sub: 'City towers', x: -4618, z: 3460, to: [-4712, 3426] },
 ].map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));

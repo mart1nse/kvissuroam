@@ -656,6 +656,7 @@ let wetAt = null;                // where and when the car went into the water: 
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
 const liftCam = { k: 0, a: 0, t: 0, w: 0, dir: 1 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
+let camRoof = 0;   // 0..1: how far the chase rig has come in under a tunnel's ceiling (eased)
 let camDist = 6.4, camY = 0, camSlope = 0, camSnap = true, camSwoop = 0, camTop0 = 0;   // chase rig, eased; camSnap: jump straight to the car; camSwoop: seconds left of the glide in from the menu view
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 // waiting on the drag strip's line: the raised view that looks round (see the camera in the frame loop); k its weight
@@ -1143,7 +1144,10 @@ async function boot() {
   });
   // the game starts on the race track, just before its last corner (Uueturu at the Ülikooli crossing)
   const sp = createTrack().spawn;
-  world.meta.start = { x: sp.x + Math.cos(sp.yaw) * 1.5, z: sp.z + Math.sin(sp.yaw) * 1.5, heading: sp.yaw };
+  // (in Tallinn 1.5 m left of the line and turned a little left, between the hotlap straight on and the drive to the
+  // velodrome half left: Martin 1 Dec 2026; the guide lines on the ground start from here, src/world/tln/velodroom.js)
+  const spSide = TALLINN ? -1.5 : 1.5, spTurn = TALLINN ? -0.07 : 0;
+  world.meta.start = { x: sp.x + Math.cos(sp.yaw) * spSide, z: sp.z + Math.sin(sp.yaw) * spSide, heading: sp.yaw + spTurn };
   const s0 = world.meta.start;
   const loads = [world.loadAround(s0.x, s0.z, 200)];
   if (resume?.pose) loads.push(world.loadAround(resume.pose.x, resume.pose.z, 200));
@@ -3306,7 +3310,13 @@ function frame(ts) {
     const pm = photos?.mix ?? 0;
     // (a bus sets its own rig: further back and higher, so its 12 metres fit the view)
     const cs = tg.spec.cam || {};
-    const wantDist = (6.4 + (cs.dist ?? 0) + Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 + 0.45 * pm);
+    // under a ceiling (a tunnel's, world.ceilAt: the Pirita velodrome's underpass, Martin 1 Dec "adjust camera angles in
+    // there so you are able to see in it") the rig comes in closer and down to under it, from a little before the car
+    // goes in until a little after it is out
+    const roofOver = (x, z) => world.ceilAt(x, z, tg.y + 0.3);
+    const roofNear = Math.min(roofOver(tg.x, tg.z), roofOver(tg.x + Math.sin(tg.yaw) * 7, tg.z - Math.cos(tg.yaw) * 7), roofOver(tg.x - cx * 4, tg.z - cz * 4)) < Infinity ? 1 : 0;
+    camRoof = camSnap ? roofNear : camRoof + (roofNear - camRoof) * ease(3);
+    const wantDist = (6.4 + (cs.dist ?? 0) + Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof);
     const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
     // how steeply the ground falls away ahead (positive downhill), read off the ground itself
     if (!tg.airborne && !tg.inWater) {
@@ -3330,10 +3340,15 @@ function frame(ts) {
     camTop0 = top;
     // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
     const down = Math.max(0, camSlope);
-    camPos.set(tg.x - cx * camDist, camY + 2.35 + (cs.up ?? 0) + camDist * down * 1.35, tg.z - cz * camDist);
-    const floor = world.heightAt(camPos.x, camPos.z) + 0.9;
-    if (camPos.y < floor) camPos.y = floor;
-    camLook.set(tg.x + cx * 2, camY + 1.15 + (cs.look ?? 0) - down * 3, tg.z + cz * 2);
+    const eye = 2.35 + (cs.up ?? 0), eyeLook = 1.15 + (cs.look ?? 0);
+    camPos.set(tg.x - cx * camDist, camY + eye + (1.9 - eye) * camRoof + camDist * down * 1.35 * (1 - camRoof), tg.z - cz * camDist);
+    // (kept over the ground under it; in a tunnel not lifted by the deck beside it, and kept under the ceiling)
+    const floor = world.heightAt(camPos.x, camPos.z) + 0.9, ceil = camRoof > 0 ? roofOver(camPos.x, camPos.z) : Infinity;
+    if (camPos.y < floor && !(camRoof > 0.3 && floor > tg.y + 1.8)) camPos.y = floor;
+    if (camPos.y > ceil - 0.35) camPos.y = Math.max(ceil - 0.35, tg.y + 0.8);
+    // (in there it looks further along, over the roof, down the tunnel)
+    const ahead = 2 + 6 * camRoof;
+    camLook.set(tg.x + cx * ahead, camY + eyeLook + (1.05 - eyeLook) * camRoof - down * 3 * (1 - camRoof), tg.z + cz * ahead);
     // above 150 km/h the view stretches a touch more and the edges close in a little
     const fast = Math.min(1, Math.max(0, (speed - 41.7) / 33));
     let warp = fast * fast * (3 - 2 * fast);

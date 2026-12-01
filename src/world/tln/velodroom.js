@@ -31,6 +31,8 @@ import { paintScale } from '../paintscale.js';
 import { setHouseColours, addHouseColours, leafyPlants, lawnTex } from '../streetkit.js';
 import { painterFor, wallQuads, flatPaint, instanced } from './culture.js';
 import LAP from '../../race/pirita.json';
+import { TALLINN } from '../../city.js';
+import { surfaceStrip, SURFACE } from '../data.js';
 
 // ---------------------------------------------------------------- the oval, in its own frame (u along, v across)
 const C = [-849.67, -9.96];                          // the middle of the oval
@@ -46,7 +48,8 @@ const rise = (t) => 1.9 + 2.7 * smooth(0.45, 0.92, Math.abs(Math.cos(t)) * se(t,
 // the track's surface over the field's level, s from 0 (inside) to 1 (the wall)
 const bank = (s, t) => { s = Math.max(0, s); return 0.06 + rise(t) * (0.12 * s + 0.88 * s ** 1.4); };
 // the pitch: its middle, half length and half width (the goal lines 90 m apart, the touchlines 49 m)
-const PITCH = { u: -4.15, v: -0.25, hl: 45, hw: 24.45 };
+// (85 m long, its east goal line where it was: 2.5 m shorter at the west end, for the wide tunnel's ramp beside it)
+const PITCH = { u: -1.65, v: -0.25, hl: 42.5, hw: 24.45 };
 const BOX = [-1.0, -42, 158, 158];                    // (the oval's box round its middle, for the bump: u0.., size)
 // the access tunnel (Martin 30 Nov 2026: "build the access tunnel under the velodrome"): down a ramp in the field at
 // the north-east end, under the banking and the path round the oval, up a curved ramp east of the main building (the
@@ -57,8 +60,59 @@ const BOX = [-1.0, -42, 158, 158];                    // (the oval's box round i
 // ceiling; hole: the field's grass left out over the ramp (u from, u to, v from: on the grass's 2 m lines).
 const TUN = {
   pts: [[46.5, 8], [46.5, 15], [46.5, 21.5], [46.5, 24.8], [47.9, 30.5], [50.6, 39.5], [53, 45], [53.75, 47.6], [53.7, 50.8], [52.5, 55], [50.3, 59.6], [44, 62.2], [36, 64.9], [33.5, 65.5]],
-  bottom: 2, in: 3, out: 7, hw: [2.5, 2.25], wall: [0.5, 0.3], DEPTH: 2.65, CLEAR: 2.6, hole: [43.5, 49.5, 8],
+  bottom: 2, in: 3, out: 7, hw: [2.5, 2.25], wall: [0.5, 0.3], DEPTH: 2.65, CLEAR: 2.6, hole: [43.5, 49.5, 8, Infinity],
+  verge: 'grass',
 };
+// the wide tunnel under the west end (Martin 1 Dec 2026: from the start "turn slightly left to the velodrome ... drive
+// under the shorter side of the track via a bit wider tunnel"): 7 m clear, from beside the west goal (the field's ramp
+// along the end, v 8..16, clear of the goal), under the banking and the bank outside the wall, up through the forecourt,
+// its top end turned towards the start to meet a car leaving Rummu tee half left (the drive on to the road: DRIVE)
+const TUN2 = {
+  pts: [[-44.5, 12], [-48, 12], [-53, 12], [-58.6, 12], [-66, 12], [-76.5, 11.5], [-82, 10], [-88, 7], [-94, 3.5]],
+  bottom: 3, in: 3, out: 5, hw: [3.5, 3.5], wall: [0.5, 0.5], DEPTH: 2.65, CLEAR: 2.6, hole: [-60.5, -44.5, 8, 16],
+  verge: 'paving', sign: true,
+};
+
+// ---------------------------------------------------------------- the way from the start to the wide tunnel
+// The hotlap's start (the lap's spawn point; the car stands 1.5 m left of the line, turned a little left: src/main.js)
+// and the drive off Rummu tee to the wide tunnel's top: straight on from the tunnel's top end to the road's edge, 7 m
+// wide, opening to 11 m where it meets the road. Guide lines on the ground from the start: the hotlap's straight on,
+// the velodrome's half left along the drive, down the tunnel and up into the field.
+const LP = LAP.pts, LHW = LAP.hw, SPAWN_I = LAP.spawn;
+const roadDist = (x, z) => {                          // from the lap's middle line near the start, and its half width there
+  let best = Infinity, hw = 4;
+  for (let i = SPAWN_I - 40; i < SPAWN_I + 80; i++) {
+    const a = LP[i], b = LP[i + 1], dx = b[0] - a[0], dz = b[1] - a[1];
+    const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
+    const d = Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k);
+    if (d < best) { best = d; hw = LHW[i]; }
+  }
+  return [best, hw];
+};
+export const START = (() => {
+  const a = LP[SPAWN_I - 10], b = LP[SPAWN_I + 10], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l, s = LP[SPAWN_I];
+  return { x: s[0] + fz * 1.5, z: s[1] - fx * 1.5, fx, fz };
+})();
+const DRIVE = (() => {
+  const n = TUN2.pts.length, E = toXZ(...TUN2.pts[n - 1]), E0 = toXZ(...TUN2.pts[n - 2]);
+  const l = Math.hypot(E[0] - E0[0], E[1] - E0[1]), ox = (E[0] - E0[0]) / l, oz = (E[1] - E0[1]) / l;   // out, towards the road
+  let k = 0;
+  while (k < 60) { const [d, hw] = roadDist(E[0] + ox * k, E[1] + oz * k); if (d < hw + 0.2) break; k += 0.25; }
+  const D = [E[0] + ox * (k + 1.0), E[1] + oz * (k + 1.0)];
+  return { E, D, ox, oz, len: k + 1.0, hw: 3.5, mouth: 5.5 };
+})();
+// the drive's half width at l metres from the tunnel's top (wider as it meets the road)
+const driveHw = (l) => DRIVE.hw + (DRIVE.mouth - DRIVE.hw) * Math.max(0, Math.min(1, (l - (DRIVE.len - 5)) / 5)) ** 2;
+function nearDrive(x, z, m) {
+  const { E, ox, oz, len } = DRIVE, al = (x - E[0]) * ox + (z - E[1]) * oz;
+  if (al < -1 || al > len + 1) return false;
+  return Math.abs((x - E[0]) * oz - (z - E[1]) * ox) < driveHw(al) + m;
+}
+if (TALLINN) {
+  for (const T of [TUN, TUN2]) surfaceStrip(T.pts.map(([u, v]) => toXZ(u, v)), Math.max(...T.hw) + 0.3, SURFACE.PAVED);
+  surfaceStrip([DRIVE.E, DRIVE.D], DRIVE.mouth, SURFACE.PAVED);
+}
 
 // ---------------------------------------------------------------- the start area, on the map
 const SH0 = [-951.5, 26.0], SH1 = [-942.8, 49.0];      // the shelter's roof, north end to south end (its middle line)
@@ -276,6 +330,43 @@ function seatGeometry() {
   return g;
 }
 
+// the neon signs (Martin 1 Dec: "clear neon signage"): the board at the drive's mouth (top 512 rows: PIRITA HOTLAP
+// straight on, VELODROME half left) and the tunnel's headwall (the last 256: VELODROME)
+function neonTexture() {
+  const k = paintScale(), cv = document.createElement('canvas');
+  cv.width = Math.round(1024 * k); cv.height = Math.round(768 * k);
+  const g = cv.getContext('2d');
+  g.scale(k, k);
+  const PINK = '#ff4fd8', CYAN = '#3ff2ff', FONT = 'italic 900 {}px "Avenir Next", "Futura", "Trebuchet MS", sans-serif';
+  g.fillStyle = '#1a1030'; g.fillRect(0, 0, 1024, 768);
+  const glowStroke = (col, draw, lw) => {
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const [blur, c, w] of [[24, col, lw * 2.2], [0, col, lw], [0, 'rgba(255,255,255,0.85)', lw * 0.35]]) {
+      g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); draw(); g.stroke();
+    }
+    g.shadowBlur = 0;
+  };
+  const glowText = (t, x, y, size, col) => {
+    g.font = FONT.replace('{}', size); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = col; g.shadowBlur = 26; g.fillStyle = col; g.fillText(t, x, y);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText(t, x - 1, y - 1);
+  };
+  // the board: two rows, each in a neon frame
+  glowStroke(CYAN, () => g.rect(16, 16, 992, 228), 7);
+  glowText('PIRITA HOTLAP', 430, 132, 104, CYAN);
+  glowStroke(CYAN, () => { g.moveTo(900, 205); g.lineTo(900, 60); g.moveTo(850, 110); g.lineTo(900, 60); g.lineTo(950, 110); }, 14);
+  glowStroke(PINK, () => g.rect(16, 268, 992, 228), 7);
+  glowText('VELODROME', 590, 384, 116, PINK);
+  glowStroke(PINK, () => { g.moveTo(190, 460); g.lineTo(100, 310); g.moveTo(100, 380); g.lineTo(100, 310); g.lineTo(170, 318); }, 14);
+  // the headwall
+  g.fillStyle = '#1a1030'; g.fillRect(0, 512, 1024, 256);
+  glowStroke(PINK, () => g.rect(14, 526, 996, 228), 6);
+  glowText('VELODROME', 512, 642, 150, PINK);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
 export function createVelodroom(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group()), near = still(new THREE.Group());
   scene.add(group); group.add(near);
@@ -284,9 +375,11 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   world.signSkip = (x, z) => Math.hypot(x + 952.2, z - 29.7) < 3 || (prevSkip ? prevSkip(x, z) : false);
   const owned = [];
   let fieldY = 5.05;
-  let tunAt = () => 0;                                  // what the tunnel takes off the ground (its own bump, no kerb)
+  let tunNear = () => false;                             // (near a tunnel or the drive: no hedge, tree or stone there)
+  const tunAts = [];                                    // what the tunnels take off the ground (their own bumps, no kerb)
+  const tunAt = (x, z) => { let a = 0; for (const f of tunAts) a += f(x, z); return a; };
   let ownAt = () => 0;                                  // and what the banking and the field add (the same)
-  const holes = { box: null, test: null, every: 0 };     // the map's ground left out over the tunnel's open ramps
+  const holes = { box: null, tri: null, tests: [], every: 0 };     // the map's ground left out over the tunnels' open ramps
 
   // the lap's middle line here, to keep everything off the road
   const P = LAP.pts, roadNear = (x, z, m) => { for (let i = 2600; i < 2760; i++) if (Math.hypot(P[i][0] - x, P[i][1] - z) < m) return true; return false; };
@@ -480,17 +573,17 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const blot = 0.04 * Math.sin(u * 0.13 + 1.3) * Math.sin(v * 0.19 + 0.4) + 0.03 * Math.sin(u * 0.41 + v * 0.23) * Math.sin(v * 0.37 - u * 0.11);
         if (u > 44 && !(Math.abs(v) > 20 && u < 50)) return cT.setRGB(1.05 + blot * 1.5, 1.0 + blot * 1.5, 0.9 + blot);
         const onPitch = Math.abs(pu) < PITCH.hl && Math.abs(pv) < PITCH.hw;
-        const stripe = onPitch ? (Math.floor((pu + PITCH.hl) / 5.625) % 2 ? 0.05 : -0.03) : -0.04;     // 16 mown stripes
+        const stripe = onPitch ? (Math.floor((pu + PITCH.hl) / (PITCH.hl / 8)) % 2 ? 0.05 : -0.03) : -0.04;     // 16 mown stripes
         let wear = 0.55 * Math.max(0, 1 - Math.hypot(pu / 5, pv / 3.5));
         for (const e of [-1, 1]) wear = Math.max(wear, Math.max(0, 1 - Math.hypot((pu - e * (PITCH.hl - 3.5)) / 6.5, pv / 4.5)));
         const k = 1 + stripe + blot;
         return cT.setRGB(k, k * 1.01, k * 0.97).lerp(WORN, wear * 0.45);
       };
-      const G2 = 2, U0 = TUN.hole[0] - 2 * 52, V0 = TUN.hole[2] - 2 * 20;
+      const G2 = 2, U0 = TUN.hole[0] - 2 * 52, V0 = TUN.hole[2] - 2 * 20, HOLES = [TUN.hole, TUN2.hole];
       for (let iu = 0; iu < 60; iu++) {
         for (let iv = 0; iv < 32; iv++) {
           const u0 = U0 + iu * G2, v0 = V0 + iv * G2, u1 = u0 + G2, v1 = v0 + G2;
-          if (u0 >= TUN.hole[0] - 0.01 && u1 <= TUN.hole[1] + 0.01 && v0 >= TUN.hole[2] - 0.01) continue;
+          if (HOLES.some((h) => u0 >= h[0] - 0.01 && u1 <= h[1] + 0.01 && v0 >= h[2] - 0.01 && v1 <= h[3] + 0.01)) continue;
           const cs = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
           if (!cs.some(([u, v]) => inField(u, v, 0)) && !inField((u0 + u1) / 2, (v0 + v1) / 2, 0)) continue;
           const o = gp.length / 3;
@@ -592,9 +685,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     yield;
 
     // ---------------- the access tunnel
-    const tun = yield* tunnel(p, glow, solids, { raw, fieldAt, trackMat });
-    // (none over the tunnel: a car down in it would meet them)
-    for (const b of wallSolids) if (!tun.near(b.x, b.z, 1.2)) solids.push(b);
+    const tun = yield* tunnel(TUN, p, glow, solids, { raw, fieldAt, trackMat });
+    const tun2 = yield* tunnel(TUN2, p, glow, solids, { raw, fieldAt, trackMat });
+    tunNear = (x, z, m) => tun.near(x, z, m) || tun2.near(x, z, m) || nearDrive(x, z, m);
+    // (none over the tunnels: a car down in one would meet them)
+    for (const b of wallSolids) if (!tun.near(b.x, b.z, 1.2) && !tun2.near(b.x, b.z, 1.2)) solids.push(b);
+    yield;
+    const way = yield* startWay(p, glow, solids, tun2);
     yield;
 
     // ---------------- the stands
@@ -736,6 +833,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     {
       const rock = rockGeometry();
       for (const [x, z, s] of STONES) {
+        if (tunNear(x, z, 0.8)) continue;
         if (roadNear(x, z, 6)) continue;
         const y = gy(x, z), g = rock.clone().scale(s, s, s).rotateY((x * 7.1 + z) % 6.28);
         p.add(g, 0x8e8c86, x, y + s * 0.22, z); g.dispose();
@@ -762,15 +860,122 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     jobs.upload(lime);
     yield 'frame';
     jobs.upload(atlas);
+    yield 'frame';
+    jobs.upload(way.tex);
     yield;
     yield* tun.dig();                                    // (last: everything above was laid on the undug ground)
+    yield* tun2.dig();
+  }
+
+  // ---------------- the way from the start: the drive, the guide lines, the neon board and the headwall's sign
+  function* startWay(p, glow, solids, tun2) {
+    const gy = (x, z) => world.heightAt(x, z);
+    const { E, D, ox, oz, len } = DRIVE;
+    // the drive: pale paving, a white line along each edge, glowing studs beside
+    const pave = flatPaint(gy, 0.03);
+    const at = (l, w) => [E[0] + ox * l - oz * w, E[1] + oz * l + ox * w];
+    for (let l = 0; l < len; l += 1) {
+      const l1 = Math.min(len, l + 1), w0 = driveHw(l), w1 = driveHw(l1);
+      pave.quad(at(l, -w0), at(l1, -w1), at(l1, w1), at(l, w0), 0xc8c2c9);
+      for (const e of [-1, 1]) pave.quad(at(l, e * (w0 - 0.35)), at(l1, e * (w1 - 0.35)), at(l1, e * (w1 - 0.5)), at(l, e * (w0 - 0.5)), 0xeeeaf2);
+    }
+    { const m = pave.mesh(); m.castShadow = false; group.add(m); owned.push(m.geometry, m.material); }
+    const lit = { pos: [], col: [], idx: [] }, c3 = new THREE.Color();
+    const tri4 = (a, b, c, d, hex) => {                    // [x, y, z] corners round
+      c3.setHex(hex);
+      const o = lit.pos.length / 3;
+      for (const q of [a, b, c, d]) { lit.pos.push(...q); lit.col.push(c3.r, c3.g, c3.b); }
+      lit.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    };
+    for (let l = 1; l < len - 1; l += 3) {
+      for (const e of [-1, 1]) {
+        const [x, z] = at(l, e * (driveHw(l) + 0.25));
+        glow.box(0.3, 0.08, 0.3, 0xff9fe3, x, gy(x, z) + 0.04, z);
+      }
+    }
+    // the velodrome's line: from in front of the start, half left over the road to the drive, along it, down the tunnel
+    // and up into the field; the hotlap's straight on (both as on the ground, a little lit, pastel)
+    const turn = -0.07, lx = START.fz, lz = -START.fx;
+    const fx = START.fx * Math.cos(turn) - lx * Math.sin(turn), fz = START.fz * Math.cos(turn) - lz * Math.sin(turn);
+    const P0 = [START.x + fx * 6 + lx * 0.9, START.z + fz * 6 + lz * 0.9], P3 = D, span = Math.hypot(P3[0] - P0[0], P3[1] - P0[1]);
+    const P1 = [P0[0] + fx * span * 0.35, P0[1] + fz * span * 0.35], P2 = [D[0] + ox * span * 0.4, D[1] + oz * span * 0.4];
+    const raw = [];
+    for (let i = 0; i <= 200; i++) {
+      const t = i / 200, a = (1 - t) ** 3, b = 3 * (1 - t) ** 2 * t, c = 3 * (1 - t) * t * t, d = t ** 3;
+      const x = a * P0[0] + b * P1[0] + c * P2[0] + d * P3[0], z = a * P0[1] + b * P1[1] + c * P2[1] + d * P3[1];
+      raw.push([x, z, gy(x, z) + 0.05]);
+    }
+    for (let l = len - 0.5; l > 0; l -= 0.5) { const [x, z] = at(l, 0); raw.push([x, z, gy(x, z) + 0.05]); }
+    for (let i = tun2.line.length - 1; i >= 0; i--) { const [x, z, y] = tun2.line[i]; raw.push([x, z, y + 0.06]); }
+    const guide = (pts, hex, every, w = 0.22) => {
+      let along = 0, next = every * 0.5;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (l < 1e-3) continue;
+        const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = -dz * w / 2, nz = dx * w / 2;
+        tri4([a[0] + nx, a[2], a[1] + nz], [b[0] + nx, b[2], b[1] + nz], [b[0] - nx, b[2], b[1] - nz], [a[0] - nx, a[2], a[1] - nz], hex);
+        along += l;
+        while (along >= next) {                            // a chevron, pointing on
+          const k = 1 - (along - next) / l, cx = a[0] + (b[0] - a[0]) * k, cz = a[1] + (b[1] - a[1]) * k, cy = a[2] + (b[2] - a[2]) * k + 0.005;
+          for (const e of [-1, 1]) {
+            const tip = [cx + dx * 0.6, cz + dz * 0.6], back = [cx - dx * 0.5 + dz * e * 1.1, cz - dz * 0.5 - dx * e * 1.1];
+            const ax = back[0] - tip[0], az = back[1] - tip[1], al = Math.hypot(ax, az), px = (-az / al) * 0.17, pz = (ax / al) * 0.17;
+            tri4([tip[0] + px, cy, tip[1] + pz], [back[0] + px, cy, back[1] + pz], [back[0] - px, cy, back[1] - pz], [tip[0] - px, cy, tip[1] - pz], hex);
+          }
+          next += every;
+        }
+      }
+    };
+    guide(raw, 0xffa6e2, 4);
+    const lap = [];
+    for (let i = SPAWN_I + 3; i <= SPAWN_I + 24; i++) {
+      const a = LP[i - 1], b = LP[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), x = LP[i][0] + ((b[1] - a[1]) / l) * 0.6, z = LP[i][1] - ((b[0] - a[0]) / l) * 0.6;
+      lap.push([x, z, gy(x, z) + 0.05]);
+    }
+    guide(lap, 0x9ff0fb, 5);
+    yield;
+    {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(lit.pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(lit.col, 3));
+      g.setIndex(lit.idx); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }));
+      m.matrixAutoUpdate = false; m.name = 'velodrome guide lines';
+      group.add(m); owned.push(g, m.material);
+    }
+    // the neon: the board on two posts left of the drive's mouth, facing the start; the sign over the tunnel's mouth
+    const tex = neonTexture(); owned.push(tex);
+    const signMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); owned.push(signMat);
+    const plane = (w, h, v0, v1, x, y, z, nx, nz) => {
+      const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) > 0.5 ? v1 : v0);
+      g.rotateY(Math.atan2(nx, nz)); g.translate(x, y, z);
+      const m = new THREE.Mesh(g, signMat); m.matrixAutoUpdate = false; group.add(m); owned.push(g);
+    };
+    {
+      const gx = -ox, gz = -oz, lft = [-gz, gx], l = 4, side = driveHw(len - l) + 2.2;
+      const bx = D[0] + gx * l + lft[0] * side, bz = D[1] + gz * l + lft[1] * side, y = gy(bx, bz);
+      let nx = START.x - bx, nz = START.z - bz; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;
+      const ax = nz, az = -nx, yaw = Math.atan2(-az, ax);   // (across the board)
+      p.box(4.9, 2.55, 0.16, 0x2a2340, bx - nx * 0.06, y + 3.25, bz - nz * 0.06, yaw);
+      for (const e of [-1, 1]) {
+        p.box(0.14, 4.5, 0.14, 0x4a4458, bx + ax * e * 1.9 - nx * 0.18, y + 2.25, bz + az * e * 1.9 - nz * 0.18);
+        solids.push({ x: bx + ax * e * 1.9, z: bz + az * e * 1.9, yaw: 0, hx: 0.12, hz: 0.12, tall: 4.5 });
+      }
+      plane(4.6, 2.3, 1 / 3, 1, bx + nx * 0.03, y + 3.25, bz + nz * 0.03, nx, nz);
+    }
+    {
+      const { q, y0, y1, w } = tun2.mouth, h = Math.min(1.2, (y1 - y0) * 0.8), ww = Math.min(w * 0.85, h * 4);
+      plane(ww, h, 0, 1 / 3, q.x + q.tx * 0.2, (y0 + y1) / 2, q.z + q.tz * 0.2, q.tx, q.tz);
+    }
+    return { tex };
   }
 
   // ---------------- the access tunnel (TUN): its floor and walls, the ceiling under the track and the path, the two
   // mouths, rails along the open ramps, lamps inside. Drivable: the ground in it is lowered (a bump the kerbs leave
   // out), the track and the path over its covered part are a slab a car up there stands on, and the map's own ground
   // is left out over the open ramps (holes, put back on each new drawing of that ground in update).
-  function* tunnel(p, glow, solids, { raw, fieldAt, trackMat }) {
+  function* tunnel(TUN, p, glow, solids, { raw, fieldAt, trackMat }) {
     const { DEPTH, CLEAR } = TUN, HW = Math.max(...TUN.hw), WALL = Math.max(...TUN.wall);   // (the widest, for boxes round it)
     // the middle line: a Catmull-Rom curve through the points, a sample every 0.5 m with its way along (s)
     const P = TUN.pts, L = [], at = { };
@@ -882,10 +1087,12 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     }
     yield;
     // the mouths: the wall over each opening, up to the track's inside edge and to the path with a low parapet
+    const mouth = {};
     for (const [k, up] of [[at.in, 0.05], [at.out, 0.45]]) {
       const q = L[k], f = floorAt(q.s), yaw = Math.atan2(-q.nz, q.nx);
       const top = Math.max(world.heightAt(q.x, q.z), side(q, -1), side(q, 1)) + up;
       p.box(2 * (q.hw + q.wl), top - (f + CLEAR), 0.35, 0xb3afa8, q.x, (top + f + CLEAR) / 2, q.z, yaw);
+      if (k === at.out) Object.assign(mouth, { q, y0: f + CLEAR, y1: top, w: 2 * (q.hw + q.wl) });
     }
     // rails along the open ramps where they are deep, lamps along the ceiling inside
     for (let i = 0; i < L.length; i += 3) {
@@ -912,7 +1119,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         for (const q of [a, b, c, d]) { gp.push(...q); guv.push(q[0] / 4, q[2] / 4); gc.push(k[0], k[1], k[2]); }
         if (facing(a, b, c, UP)) gi.push(o, o + 1, o + 2, o, o + 2, o + 3); else gi.push(o, o + 2, o + 1, o, o + 3, o + 2);
       };
-      const G = [1.04, 1.0, 0.9], PATH = [1.55, 1.5, 1.48];
+      const paved = TUN.verge === 'paving', G = paved ? [0.82, 0.8, 0.83] : [1.04, 1.0, 0.9];
       for (let i = at.out; i < L.length - 1; i++) {
         const a = L[i], b = L[i + 1];
         for (const e of [-1, 1]) {
@@ -920,16 +1127,18 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           put(P3(a, e * w0a, Math.max(h(a, w0a), side(a, e) - 0.02)), P3(b, e * w0b, Math.max(h(b, w0b), side(b, e) - 0.02)), P3(b, e * (w0b + 3.2), h(b, w0b + 3.2)), P3(a, e * (w0a + 3.2), h(a, w0a + 3.2)), G);
         }
       }
-      const q = last, e2 = (w, l) => [q.x + q.nx * w + q.tx * l, 0, q.z + q.nz * w + q.tz * l], w = HW + WALL + 3.2;
-      const cs = [e2(-w, 0), e2(w, 0), e2(w, 2.5), e2(-w, 2.5)].map((c) => [c[0], raw(c[0], c[2]) + 0.04, c[2]]);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(guv, 2));
       g.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
       g.setIndex(gi); g.computeVertexNormals(); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: paved ? null : lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       m.receiveShadow = true; m.matrixAutoUpdate = false;
       group.add(m); owned.push(g, m.material);
+    }
+    if (TUN.verge !== 'paving') {                         // (the wide one's top meets the drive from the road: DRIVE)
+      const q = last, e2 = (w, l) => [q.x + q.nx * w + q.tx * l, 0, q.z + q.nz * w + q.tz * l], w = HW + WALL + 3.2;
+      const cs = [e2(-w, 0), e2(w, 0), e2(w, 2.5), e2(-w, 2.5)].map((c) => [c[0], raw(c[0], c[2]) + 0.04, c[2]]);
       const path = flatPaint((x, z) => raw(x, z), 0.04);
       path.quad([cs[0][0], cs[0][2]], [cs[1][0], cs[1][2]], [cs[2][0], cs[2][2]], [cs[3][0], cs[3][2]], 0xbab5b0, 3);
       const pm = path.mesh(); group.add(pm); owned.push(pm.geometry, pm.material);
@@ -944,19 +1153,25 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
       return (d - ri) / (ro - ri);
     };
-    holes.box = [C[0] - BOX[2] / 2, C[1] - BOX[2] / 2, Math.max(x1, C[0] + BOX[2] / 2), Math.max(z1, C[1] + BOX[2] / 2)];
-    holes.tri = (ax, az, bx, bz, cx, cz) => {
-      const sa = ring(ax, az), sb = ring(bx, bz), sc = ring(cx, cz);
-      if (Math.max(sa, sb, sc) <= 1 && Math.max(sa, sb, sc) >= 0) return true;
-      return holes.test(ax, az) || holes.test(bx, bz) || holes.test(cx, cz) || holes.test((ax + bx + cx) / 3, (az + bz + cz) / 3);
-    };
-    holes.test = (x, z) => {
+    const hb = holes.box || [C[0] - BOX[2] / 2, C[1] - BOX[2] / 2, C[0] + BOX[2] / 2, C[1] + BOX[2] / 2];
+    holes.box = [Math.min(hb[0], x0), Math.min(hb[1], z0), Math.max(hb[2], x1), Math.max(hb[3], z1)];
+    const test = (x, z) => {
       const k = cell(x, z);
       if (k < 0 || Number.isNaN(gs[k])) return false;
       return gd[k] < hwS(gs[k]) + wlS(gs[k]) + 0.05 && !(gs[k] > S.in + 0.3 && gs[k] < S.out - 0.3);
     };
+    holes.tests.push(test);
+    holes.tri = (ax, az, bx, bz, cx, cz) => {
+      const sa = ring(ax, az), sb = ring(bx, bz), sc = ring(cx, cz);
+      if (Math.max(sa, sb, sc) <= 1 && Math.max(sa, sb, sc) >= 0) return true;
+      const mx = (ax + bx + cx) / 3, mz = (az + bz + cz) / 3;
+      return holes.tests.some((t) => t(ax, az) || t(bx, bz) || t(cx, cz) || t(mx, mz));
+    };
 
     return {
+      mouth,
+      // the middle line on the floor, outside end last: [x, z, y]
+      line: L.map((q) => [q.x, q.z, floorAt(q.s)]),
       near: (x, z, m) => { const k = cell(x, z); return k >= 0 && !Number.isNaN(gs[k]) && gd[k] < hwS(gs[k]) + m; },
       // the ground for the cars, laid last: lowered to the floor along the ramps and the passage; the track and the
       // path over the passage a slab
@@ -982,7 +1197,32 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         for (let i = at.in; i < L.length && L[i].s < S.out + 1.2; i += 4) free.push({ x: L[i].x, z: L[i].z, yaw: Math.atan2(-L[i].tz, L[i].tx), hx: 1.1, hz: L[i].hw - 0.05 });
         world.addFree(free);
         yield;
-        tunAt = (x, z) => (x < x0 || x > x1 || z < z0 || z > z1 ? 0 : bil(x, z));
+        // the sides, for a car down in it: walls that stop only what is below their top (a car on the track over the
+        // passage, or on the ground beside an open ramp, passes over them; one in it that drifts wide no longer
+        // climbs its side up on to the banking)
+        const ledges = [];
+        for (let i = 0; i + 4 < L.length; i += 4) {
+          const a = L[i], b = L[i + 4], m = L[i + 2], len = Math.hypot(b.x - a.x, b.z - a.z);
+          for (const e of [-1, 1]) {
+            const top = covered(m.s) ? floorAt(m.s) + CLEAR - 0.1 : Math.min(side(a, e), side(b, e)) - 0.3;
+            if (top - floorAt(m.s) < 0.4) continue;
+            const nx = -e * m.nx, nz = -e * m.nz;                // (the face looks in, to the middle line)
+            ledges.push({ x: m.x + m.nx * e * (m.hw + 0.3), z: m.z + m.nz * e * (m.hw + 0.3), yaw: Math.atan2(-nx, -nz), hx: len / 2 + 0.1, hz: 0.3, top });
+          }
+        }
+        world.addLedges(ledges);
+        yield;
+        tunAts.push((x, z) => (x < x0 || x > x1 || z < z0 || z > z1 ? 0 : bil(x, z)));
+        // the ceiling over the passage, and over the open ramps as far as the camera needs one (a metre past each mouth)
+        world.addCeiling({
+          x0, z0, x1, z1,
+          at(x, z, y) {
+            const k = cell(x, z);
+            if (k < 0 || Number.isNaN(gs[k]) || gd[k] > hwS(gs[k]) + 0.4 || !(gs[k] > S.in - 1 && gs[k] < S.out + 1)) return Infinity;
+            const c = floorAt(Math.min(S.out, Math.max(S.in, gs[k]))) + CLEAR;
+            return y < c ? c : Infinity;
+          },
+        });
         world.addSlab({
           x0, z0, x1, z1,
           at(x, z) {
@@ -1003,7 +1243,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / (kind === 'hedge' ? 1.1 : 2.4)), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
       for (let k = 0; k <= n; k++) {
         const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
-        if (roadNear(x, z, 4.3 + 1.5)) continue;
+        if (roadNear(x, z, 4.3 + 1.5) || tunNear(x, z, 1.0)) continue;
         if (kind === 'patchy' && k % 5 === 3) continue;
         const w = kind === 'hedge' ? 1.6 : 1.5 + ((k * 7) % 3) * 0.3, tint = kind === 'hedge' ? [0.62, 0.78, 0.55] : [0.5, 0.66, 0.5];
         kit.bush(x, gy(x, z) - 0.05, z, w, h + ((k * 5) % 3) * 0.1, yaw + k, tint, kind === 'hedge' ? 1.3 : w);
@@ -1012,7 +1252,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     // the row of small conifers on the bank outside the wall at the south end (the 2024 oblique photos)
     for (let k = 0; k < 11; k++) {
       const t = 2.8 + (k / 10) * 0.48, r = se(t, OUT) + 3.6 + (k % 2) * 0.5, [x, z] = toXZ(r * Math.cos(t), r * Math.sin(t));
-      kit.thuja(x, gy(x, z), z, 4.2 + (k % 3) * 0.6, 0.75, k);
+      if (!tunNear(x, z, 1.5)) kit.thuja(x, gy(x, z), z, 4.2 + (k % 3) * 0.6, 0.75, k);
     }
   }
 
@@ -1024,8 +1264,9 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       if (!sct.chunks) continue;
       for (const ch of sct.chunks) {
         const g = ch.mesh && ch.mesh.geometry;
-        if (!g || g.userData.veloHoles || !g.index || !g.boundingSphere) continue;
-        g.userData.veloHoles = true;
+        // (the ground puts another list of its triangles on as it changes detail with the distance: each is done anew)
+        if (!g || !g.index || g.userData.veloHoles === g.index || !g.boundingSphere) continue;
+        g.userData.veloHoles = g.index;
         const { center: o, radius: r } = g.boundingSphere;
         if (o.x + r < hx0 || o.x - r > hx1 || o.z + r < hz0 || o.z - r > hz1) continue;
         const P = g.attributes.position.array, I = g.index.array, keep = [];
@@ -1034,7 +1275,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           if (holes.tri(P[a], P[a + 2], P[b], P[b + 2], P[c], P[c + 2])) continue;
           keep.push(I[t], I[t + 1], I[t + 2]);
         }
-        if (keep.length < I.length) { g.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1)); return; }   // (one a call)
+        if (keep.length < I.length) { g.setIndex(new THREE.BufferAttribute(new I.constructor(keep), 1)); g.userData.veloHoles = g.index; return; }   // (one a call)
       }
     }
   }
@@ -1048,7 +1289,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       const d = Math.hypot(car.x - MID[0], car.z - MID[1]);
       if (built) {
         near.visible = d < 420; group.visible = d < 1200;
-        if (holes.test && d < 1500 && ++holes.every >= 6) { holes.every = 0; patchHoles(); }
+        if (holes.tri && d < 1500 && ++holes.every >= 6) { holes.every = 0; patchHoles(); }
         return;
       }
       if (buildStarted || d > 480 || !SPOTS.every((q) => world.ready(q[0], q[1]))) return;

@@ -56,6 +56,12 @@ const LOOK = {
 const TOWER = [-2.3, 6.0];                                      // the cone tower, just off the west wall (F)
 const FENCE = [[-1092.0, 43.6], [-1060.2, 46.3]];               // the striped fence, map points
 const HUT = [-1054.9, 49.6];
+// the grey hut on the yard's edge and the small switch house in front of it (map points, Rummu tee side first)
+const HUT_O = [[-1057.8, 45.9], [-1050.8, 47.9], [-1052.2, 53.0], [-1059.2, 51.1]], HUT_H = 3.4;
+const KIOSK_O = [[-1055.4, 41.5], [-1051.3, 43.0], [-1052.3, 45.9], [-1056.5, 44.3]], KIOSK_H = 2.7;
+// the 2005 race's box truck (Martin's pick from the 2005 lap, first parked on the verge by race2005.js): now on the
+// delivery drive along the store's north wall, by the drive out to Rummu tee, its cab towards the way out
+const TRUCK = frame(F.at(60, -3.4), F.U);
 // the Neste station: the canopy's corners (map), the pylon by Pirita tee
 const NESTE = [[-1144.1, 69.5], [-1134.4, 80.0], [-1127.1, 73.4], [-1136.7, 62.6]];
 const NF = frame(NESTE[0], [NESTE[1][0] - NESTE[0][0], NESTE[1][1] - NESTE[0][1]]);
@@ -68,11 +74,10 @@ export function selverWalls(walls) {
   // hidden: built here instead (the store, its yellow wing and the entrance wing, the Neste canopy)
   const hide = (base, x, z, reach, shelter = false) => setHouseColours(walls, KEY, X0, Z0, [{ base, x, z, wall: 0xd9dad6, roof: 0x8f9295, reach, hide: true, ...(shelter ? { shelter: true } : {}) }]);
   hide(423, -1049.7, 80.1, 95);
+  hide(447, HUT[0], HUT[1], 8); hide(478, -1053.9, 44.0, 6);          // the hut and the switch house: built here
   for (const sh of [false, true]) { hide(747, -1119.2, 96.0, 12, sh); hide(754, -1043.1, 104.2, 10, sh); hide(861, -1135.5, 71.5, 14, sh); }
   // the grey hut and the small house north of the store, the white one by the east end: plain, no made-up windows
   plainColours(walls, KEY, X0, Z0, [
-    { base: 447, x: HUT[0], z: HUT[1], wall: 0xb4b8ba, roof: 0x77806d, reach: 8 },
-    { base: 478, x: -1053.9, z: 44.0, wall: 0xb4b8ba, roof: 0x7d8083, reach: 6 },
     { base: 674, x: -1001.7, z: 68.4, wall: 0xe0e1dd, roof: 0x85888b, reach: 8 },
   ]);
 }
@@ -162,6 +167,40 @@ function paintRows(A) {
     for (let s = 0.01; s < w - 0.05; s += 0.12) P.r(s, 0.06, s + 0.1, h - 0.06, C[i++ % C.length]);
     P.r(0, h - 0.07, w, h, '#6f6a66');
   }
+  {
+    // the grey hut: profiled sheet, a plinth; its road side once along it with the door, a barred window, a plate
+    const hut = (P, w, h) => {
+      P.r(0, 0, w, h, '#b7bbbe');
+      for (let s = 0.05; s < w; s += 0.2) P.r(s, 0.3, s + 0.06, h, 'rgba(0,0,0,0.08)');
+      P.r(0, 0, w, 0.3, '#8a8c8e'); P.r(0, h - 0.18, w, h, '#a2a6a9');
+      P.grad(0, 0.3, w, 1.0, [[0, 'rgba(80,72,60,0)'], [1, 'rgba(80,72,60,0.12)']]);
+    };
+    hut(R.HUT.P, R.HUT.m, R.HUT.h);
+    const P = R.HUTN.P;
+    hut(P, R.HUTN.m, R.HUTN.h);
+    P.r(1.25, 0.0, 2.25, 2.15, '#596370'); P.r(1.3, 0.05, 2.2, 2.1, '#6a7482'); P.r(2.0, 1.0, 2.12, 1.06, '#c9ccd0');
+    P.r(1.15, 2.15, 2.35, 2.22, '#4a4f55');
+    P.r(4.1, 1.35, 5.5, 2.25, '#e4e5e3'); P.grad(4.17, 1.42, 5.43, 2.18, [[0, '#8ea3b0'], [1, '#2f3a43']]);
+    for (let s = 4.3; s < 5.4; s += 0.16) P.r(s, 1.42, s + 0.025, 2.18, '#55595e');
+    P.r(2.6, 1.55, 3.2, 1.85, '#e9e6dc'); P.r(2.65, 1.6, 3.15, 1.8, '#5f7f9c');
+  }
+  {
+    // the switch house: pale render in panels, two grey green steel doors with louvres, a small warning plate
+    const render = (P, w, h) => {
+      P.r(0, 0, w, h, '#d2ccbf');
+      for (let s = 1.1; s < w; s += 1.1) P.r(s - 0.01, 0.25, s + 0.01, h, 'rgba(0,0,0,0.08)');
+      P.r(0, 0, w, 0.25, '#9b968c'); P.r(0, h - 0.15, w, h, '#bdb8ab');
+    };
+    render(R.KIOSKP.P, R.KIOSKP.m, R.KIOSKP.h);
+    { const P = R.KIOSKP.P; P.r(1.6, 1.8, 2.4, 2.3, '#8f9a93'); for (let y = 1.85; y < 2.28; y += 0.08) P.r(1.62, y, 2.38, y + 0.025, '#6d7871'); }
+    const P = R.KIOSK.P;
+    render(P, R.KIOSK.m, R.KIOSK.h);
+    for (const [s0, s1] of [[0.5, 2.1], [2.5, 3.9]]) {
+      P.r(s0, 0.1, s1, 2.25, '#7e8f87'); P.r((s0 + s1) / 2 - 0.015, 0.1, (s0 + s1) / 2 + 0.015, 2.25, '#5b6962');
+      for (const y of [0.35, 1.75]) for (let yy = y; yy < y + 0.35; yy += 0.07) P.r(s0 + 0.15, yy, s1 - 0.15, yy + 0.025, '#66766e');
+    }
+    P.r(2.18, 1.45, 2.42, 1.69, '#e8d57a'); P.r(2.27, 1.5, 2.33, 1.64, '#3a3a3a');
+  }
 }
 // decals, one transparent picture: the letters, the arrow board, NESTE, the pylon's face (regions in pixels)
 const DW = 1024, DH = 600;
@@ -224,6 +263,8 @@ export function createSelver(scene, world, { shadows = true } = {}) {
   world.addClearing({ test: (x, z) => {
     const [s, v] = F.sv(x, z);
     if (inStore(s, v) || Math.hypot(s - TOWER[0], v - TOWER[1]) < 3.5) return true;
+    const [ts, tv] = TRUCK.sv(x, z);
+    if (Math.abs(ts) < 6 && Math.abs(tv) < 2.5) return true;
     const [a, b] = NF.sv(x, z);
     return a > -1 && a < NL + 1 && b < 1 && b > -NW - 1;
   } });
@@ -232,8 +273,10 @@ export function createSelver(scene, world, { shadows = true } = {}) {
   world.addSolids([
     solid(F, TOWER[0], TOWER[1], 3.4, 3.4), solid(FF, fl / 2, 0, fl, 1.0),
     solid(NF, 3.6, -NW / 2, 1.4, 5.4), solid(NF, NL - 3.6, -NW / 2, 1.4, 5.4),
-    solid(PYLON, 0, 0, 1.5, 1.0), solid(BOARD, 0, 0, 2.6, 1.0),
+    solid(PYLON, 0, 0, 1.5, 1.0), solid(BOARD, 0, 0, 2.6, 1.0), solid(TRUCK, -0.1, 0, 9.6, 2.6),
   ]);
+  // the shop names the map hangs round the store's walls (their shops are inside, by the car park entrance): not here
+  { const prev = world.signSkip; world.signSkip = (x, z) => { const [s, v] = F.sv(x, z); return (s > -9 && s < 134 && v > -16 && v < 58) || (prev ? prev(x, z) : false); }; }
 
   let built = false, done = false;
   function* build() {
@@ -246,7 +289,7 @@ export function createSelver(scene, world, { shadows = true } = {}) {
     // ---- the pictures
     const RA = rowAtlas({
       RIB: [6, 9.8], RIBWIN: [6, 9.8], RED: [6, 9.8], REDWIN: [16, 9.8], WHITE: [6, 9.8], NERED: [15.1, 11.2], NEEAST: [20.1, 11.2],
-      YELLOW: [6, 4.4], ENTR: [6, 5.0], FENCE: [2.4, 1.9],
+      YELLOW: [6, 4.4], ENTR: [6, 5.0], FENCE: [2.4, 1.9], HUT: [4, HUT_H], HUTN: [7.3, HUT_H], KIOSK: [4.4, KIOSK_H], KIOSKP: [4, KIOSK_H],
     }, 256, k);
     paintRows(RA);
     yield;
@@ -317,6 +360,75 @@ export function createSelver(scene, world, { shadows = true } = {}) {
       }
       for (const y of [15.2, 16.9, 18.6]) p.add(new THREE.TorusGeometry(r(y), 0.045, 4, 14).rotateX(Math.PI / 2), 0xf0f0ee, tx, g0 + y, tz);
       p.add(new THREE.CylinderGeometry(0.03, 0.07, 3.2, 6), 0xd6d8d9, tx, g0 + 22.0, tz);
+    }
+    yield;
+
+    // ---- the grey hut and the switch house in front of it
+    for (const [o, hh, side, roof] of [[HUT_O, HUT_H, (n) => (SIDE(n) === 'N' ? 'HUTN' : 'HUT'), 0x6f7258], [KIOSK_O, KIOSK_H, (n) => (SIDE(n) === 'N' || SIDE(n) === 'E' ? 'KIOSK' : 'KIOSKP'), 0xbfc1bf]]) {
+      const gl = Math.min(...o.map((q) => h(q[0], q[1]))), gt = Math.max(...o.map((q) => h(q[0], q[1]))), top = gt + hh;
+      ws.prism(o, gl - 0.3, top, (i, a, b, nx, nz) => side(toF(nx, nz)), 0.02, gl - 0.3 - gt);
+      const g = lid(o, top + 0.04); p.add(g, roof, 0, 0, 0); g.dispose();
+      for (let i = 0; i < 4; i++) A.bar(o[i], o[(i + 1) % 4], 0.22, top - 0.12, top + 0.12, 0x8d9093, 0);
+    }
+    {
+      // the hut: an outdoor unit and a downpipe on its road side, a lamp over the door
+      const [a, b] = [HUT_O[0], HUT_O[1]], gy = Math.max(h(...a), h(...b)), d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d), u = [d[0] / l, d[1] / l], n = [u[1], -u[0]];
+      const P = (t, o) => [a[0] + u[0] * t + n[0] * o, a[1] + u[1] * t + n[1] * o], yaw = Math.atan2(-u[1], u[0]);
+      { const q = P(5.6, 0.3); p.box(0.85, 0.6, 0.35, 0xdcdedf, q[0], gy + 0.45, q[1], yaw); p.box(0.5, 0.5, 0.02, 0x55595d, q[0] + n[0] * 0.18, gy + 0.45, q[1] + n[1] * 0.18, yaw); }
+      { const q = P(0.25, 0.08); p.add(new THREE.CylinderGeometry(0.05, 0.05, HUT_H, 6), 0x9a9ea2, q[0], gy + HUT_H / 2 - 0.2, q[1]); }
+      { const q = P(1.75, 0.18); p.box(0.3, 0.12, 0.3, 0x3a3d40, q[0], gy + 2.35, q[1], yaw); }
+    }
+    yield;
+
+    // ---- the 2005 race's box truck on the delivery drive
+    {
+      const gy = h(...TRUCK.at(0, 0)), T = (s, v, ls, lv, y0, y1, c) => A.box(TRUCK, s, v, ls, lv, y0, y1, c, gy);
+      const span = (s0, s1, v0, v1, y0, y1, c) => T((s0 + s1) / 2, (v0 + v1) / 2, s1 - s0, v1 - v0, y0, y1, c);
+      const GREYC = 0x9aa0a7, BODY = 0xbabec4, DARK = 0x2c2e32, GLASS = 0x2a3442;
+      // the chassis, the box: body, rails, corner posts, side posts, the red band; rear doors with bars and hinges
+      span(-4.6, 4.3, -0.45, 0.45, 0.72, 1.05, DARK);
+      span(-4.75, 2.45, -1.25, 1.25, 1.2, 3.85, BODY);
+      span(-4.78, 2.48, -1.27, 1.27, 3.75, 3.89, 0xd3d6d9);
+      span(-4.78, 2.48, -1.27, 1.27, 1.14, 1.3, 0x7d8187);
+      for (const s of [-4.72, 2.42]) for (const v of [-1.22, 1.22]) T(s, v, 0.1, 0.1, 1.2, 3.86, 0x868a90);
+      for (let s = -3.55; s < 2.4; s += 1.2) for (const v of [-1.262, 1.262]) T(s, v, 0.05, 0.02, 1.3, 3.75, 0xa6aab0);
+      span(-4.77, 2.47, -1.268, 1.268, 1.75, 2.25, 0xbd4a52);
+      span(-4.79, -4.76, -0.02, 0.02, 1.25, 3.8, DARK);
+      for (const v of [-0.9, -0.35, 0.35, 0.9]) A.p.add(new THREE.CylinderGeometry(0.025, 0.025, 2.45, 6), 0x8a8e94, ...xyz(TRUCK, -4.83, v, gy + 2.5));
+      for (const v of [-1.2, 1.2]) for (const y of [1.6, 2.5, 3.4]) T(-4.8, v, 0.06, 0.12, y - 0.06, y + 0.06, 0x6f7379);
+      // lights, the under-run bar, the plate, mud flaps
+      for (const v of [-1.0, 1.0]) { T(-4.8, v, 0.05, 0.36, 0.98, 1.13, 0xc4474c); T(-4.8, v * 1.18, 0.05, 0.12, 0.98, 1.13, 0xe0a050); }
+      span(-4.75, -4.62, -1.15, 1.15, 0.48, 0.62, DARK);
+      for (const v of [-0.8, 0.8]) T(-4.6, v, 0.08, 0.08, 0.6, 1.0, DARK);
+      T(-4.8, 0, 0.03, 0.52, 0.66, 0.79, 0xeeeeea);
+      for (const v of [-1.05, 1.05]) { T(-3.15, v, 0.03, 0.5, 0.22, 1.05, 0x1a1b1e); span(-3.1, -1.7, v - 0.2, v + 0.2, 1.05, 1.13, 0x1a1b1e); }
+      // side guards between the axles, the fuel tank on the road side
+      for (const v of [-1.2, 1.2]) for (const y of [0.55, 0.9]) span(-1.6, 2.3, v - 0.015, v + 0.015, y - 0.05, y + 0.05, 0x8a8e94);
+      { const g = new THREE.CylinderGeometry(0.3, 0.3, 1.2, 12).rotateZ(Math.PI / 2); A.p.add(g, 0xa9adb2, ...xyz(TRUCK, 1.2, -0.9, gy + 0.72), TRUCK.YAW); g.dispose(); }
+      // the cab: body, roof, visor, glass all round the front, door seam, grille and slats, bumper, lamps, mirrors, steps
+      span(2.6, 4.55, -1.22, 1.22, 1.05, 3.15, GREYC);
+      span(2.55, 4.6, -1.2, 1.2, 3.15, 3.32, 0x878d94);
+      span(4.55, 4.78, -1.1, 1.1, 2.97, 3.06, DARK);
+      span(4.55, 4.6, -1.06, 1.06, 2.05, 2.94, GLASS);
+      for (const v of [-1.232, 1.232]) { span(3.55, 4.45, v - 0.01, v + 0.01, 2.0, 2.86, GLASS); span(3.44, 3.48, v - 0.012, v + 0.012, 1.2, 2.9, DARK); T(3.7, v * 1.002, 0.22, 0.02, 1.78, 1.84, DARK); }
+      span(4.55, 4.62, -0.76, 0.76, 1.3, 1.92, DARK);
+      for (let y = 1.42; y < 1.9; y += 0.12) span(4.6, 4.63, -0.72, 0.72, y, y + 0.035, 0x6a6e74);
+      span(4.5, 4.8, -1.25, 1.25, 0.55, 0.95, 0x3d4045);
+      for (const v of [-0.95, 0.95]) { T(4.8, v, 0.04, 0.34, 0.72, 0.88, 0xf1efe4); T(4.8, v * 1.2, 0.04, 0.12, 0.72, 0.88, 0xe0a050); }
+      T(4.81, 0, 0.03, 0.52, 0.6, 0.72, 0xeeeeea);
+      for (const v of [-1, 1]) {
+        T(4.35, v * 1.32, 0.05, 0.25, 2.62, 2.67, DARK);
+        T(4.3, v * 1.45, 0.1, 0.22, 2.15, 2.75, DARK);
+        for (const y of [0.6, 0.88]) span(3.6, 4.2, v * 1.02, v * 1.24, y - 0.03, y + 0.03, 0x55595e);
+        span(2.95, 3.85, v * 0.95, v * 1.26, 1.02, 1.1, 0x1a1b1e);
+      }
+      // wheels: one on each side at the front, two at the back; black tyres, grey hubs
+      const tyre = new THREE.CylinderGeometry(0.5, 0.5, 0.28, 16).rotateX(Math.PI / 2), hub = new THREE.CylinderGeometry(0.27, 0.27, 0.3, 10).rotateX(Math.PI / 2);
+      for (const [s, vs] of [[3.4, [1.07]], [-2.4, [0.83, 1.13]]]) for (const v0 of vs) for (const sg of [-1, 1]) {
+        A.p.add(tyre, 0x1d1e21, ...xyz(TRUCK, s, sg * v0, gy + 0.5), TRUCK.YAW);
+        A.p.add(hub, 0x8b8f95, ...xyz(TRUCK, s, sg * (v0 + 0.01), gy + 0.5), TRUCK.YAW);
+      }
+      tyre.dispose(); hub.dispose();
     }
     yield;
 
@@ -416,6 +528,9 @@ export function createSelver(scene, world, { shadows = true } = {}) {
     },
   };
 }
+
+// a point of a frame at height y, as x, y, z
+function xyz(Fr, s, v, y) { const [x, z] = Fr.at(s, v); return [x, y, z]; }
 
 // a round-ish bar from p to q (world points with y), w thick
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1);

@@ -1637,9 +1637,9 @@ async function boot() {
   bar.style.width = '100%';
   terrain.update(new THREE.Vector3(car.x, 0, car.z));
   shrinker?.scan(scene);
-  // Come from the other city's garage or its city button (?go=1, offTo below): straight onto the road. A phone gives
-  // full screen and sound only from a tap on this page, so there the loading screen ends on a button; a computer
-  // drives off at once and its sound starts with the first key or click.
+  // Come from the other city's garage or its city button (?go=1, offTo below): straight onto the road, phones too.
+  // A browser gives a new page sound (and a phone full screen) only from a key, click or tap on it: they start with
+  // the first one.
   const arriving = params.has('go') && params.has('drive') && !tabAside;
   arrival = arriving;
   if (arriving) {
@@ -1654,35 +1654,22 @@ async function boot() {
   // (come by the city button: the blurred last frame of the city left is still up, index.html)
   const fade = arriving && $('#cityfade');
   if (fade) { cityWake(fade); return; }
-  // (come from the garage: its copy is still up, index.html; DRIVE on it is the phone's button)
+  // (come from the garage: its copy is still up, index.html. The drive starts under the copy, which stays for a
+  // moment more while the first frames, the camera's swing behind the car and the ground's sharp squares come. A
+  // phone too: it used to stop on DRIVE again, Martin 1 Dec 2026 "when changing rooms in garage the second drive
+  // button click should be avoided"; its sound and full screen come with its first touch, below)
   const ghost = arriving && $('#ghost');
   if (ghost) {
     window.__ghostDone = true;
-    $('#loading').classList.add('hidden');
     const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove(); };   // (and the fade between the pages is asked for only on the way here)
-    // (a computer: the drive starts under the copy, which stays for a moment more while the first frames, the
-    // camera's swing behind the car and the ground's sharp squares come)
     const gd = ghost.contentDocument?.querySelector('#drive');
-    if (!isTouch || !gd) { if (gd) gd.querySelector('b').textContent = 'LOADING 100%'; setTimeout(off, gd ? 1400 : 0); if (!gd && isTouch) { startDriving(true); return; } }
-    else {
-      const d = gd;
-      d.querySelector('b').textContent = 'DRIVE';             // (loaded: the button is DRIVE again, and the tap gives full screen and sound)
-      d.addEventListener('click', () => { off(); startDriving(true); }, { once: true });
-      return;
-    }
-  } else if (arriving && isTouch) {
-    $('#loadmsg').textContent = 'Ready';
-    const go = document.createElement('button');
-    go.id = 'gobtn'; go.className = 'neon'; go.innerHTML = '<b>TAP TO DRIVE</b>';
-    $('#loading .bar').after(go);
-    go.addEventListener('click', () => { $('#loading').classList.add('hidden'); go.remove(); startDriving(true); }, { once: true });
-    return;
+    if (gd) gd.querySelector('b').textContent = 'LOADING 100%';
+    setTimeout(off, gd ? 1400 : 0);
   }
   $('#loading').classList.add('hidden');
   if (arriving) {
     startDriving(true);
-    const wake = () => { audio.start(); removeEventListener('keydown', wake, true); removeEventListener('pointerdown', wake, true); };
-    addEventListener('keydown', wake, true); addEventListener('pointerdown', wake, true);
+    soundOnFirstTouch();
   } else if (params.has('drive') && !tabAside) startDriving();
 }
 
@@ -1732,6 +1719,11 @@ function cityWake(fade) {
     watch();
   };
   go();
+  soundOnFirstTouch();
+}
+// (a page come from the other city: its sound starts with the first key, click or touch; a phone's full screen too,
+// goFull's own listener)
+function soundOnFirstTouch() {
   const evs = ['keydown', 'pointerdown', 'pointerup', 'touchend'];
   const sound = () => { audio.start(); if (audio.running) for (const e of evs) removeEventListener(e, sound, true); };
   for (const e of evs) addEventListener(e, sound, true);

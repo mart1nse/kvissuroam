@@ -60,7 +60,9 @@ const stairSV = (x, z) => [(x - O_ST[0]) * AX[0] + (z - O_ST[1]) * AX[1], (x - O
 const stairXZ = (s, v) => [O_ST[0] + AX[0] * s + AC[0] * v, O_ST[1] + AX[1] * s + AC[1] * v];
 
 export function linnahallWalls(walls) {
-  const look = { roof: COL.roof, reach: 250, plain: true };
+  // (Martin, 1 Dec 2026, on the bare walls he marked: "add some texture to all the linnahall and its surrounding walls":
+  // its grey limestone laid in courses, as on the hall and under the promenade at Rumbi; the shader's limestone, no windows)
+  const look = { roof: COL.roof, reach: 250, plain: true, stone: true };
   const a = walls && walls.sectors && walls.sectors[KEY];
   const extra = a && ((walls.extra ||= {})[KEY] ||= {});
   let seen = false;

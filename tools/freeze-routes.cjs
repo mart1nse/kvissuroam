@@ -101,6 +101,8 @@ const ROUTES = {
   tlnkanga: [[-3964,3888], [-4150,3735], [-4350,3594], [-4466,3525], [-4554,3488], [-4611,3463], [-4685,3429], [-4692,3424], [-4741,3340], [-4796,3274]],
   // Liivalaia from Tartu mnt past Stockmann, Luminor and the wooden houses to the Olümpia and on (needs q=tln=1&city=tallinn; 1 Dec, src/world/tln/liivalaia.js)
   tlnliivalaia: [[-4600,3300], [-4692,3441], [-4712,3474], [-4746,3509], [-4782,3560], [-4810,3597], [-4841,3636], [-4874,3670], [-4906,3712], [-4975,3752], [-5037,3790], [-5124,3830], [-5231,3864], [-5394,3917]],
+  // The Tartu mnt / Rävala / Pronksi junction: in along Tartu mnt from 900 m, through the junction and up Pronksi (needs q=tln=1&city=tallinn; 1 Dec, src/world/tln/tartupronksi.js)
+  tlnpronksi: [[-3964,3888], [-4350,3594], [-4554,3488], [-4640,3448], [-4676,3420], [-4672,3392], [-4660,3360], [-4640,3300]],
   tlnkosepits: [[-759.1,274.0],[-543.7,318.7],[-367.7,356.8],[-318.8,367.5],[-290.5,378.5],[-241.7,389.6],[-191.5,393.9],[-25.2,428.9]],
   // Laagri kart centre on the supermarket's roof (needs q=tln=1&city=tallinn; 1 Dec): in over the car park from 700 m, under the
   // tower, up the ramp and round the deck (src/world/tln/laagrikart.js)

@@ -38,6 +38,10 @@ const CROWD = 54;
 const IRONPOST = 55, IRONCHAIN = 56;
 // Pirita tee's median (src/world/tln/piritatee.js): the tall road lamp with an arm out over each carriageway
 const TWINLAMP = 57;
+// the traffic lights at a crossing with lights (src/world/tln/tartupronksi.js, Martin 1 Dec 2026: "actual traffic lights
+// where possible"): a grey post, the head toward the cars, the blue crossing sign under it and the walkers' head turned
+// over the crossing, to the post's left (TLIGHT_L) or its right (TLIGHT_R)
+const TLIGHT_L = 58, TLIGHT_R = 59;
 const isSign = (kind) => kind >= SIGN0 && kind < SIGN0 + FACES;
 
 function part(geo, hex) {
@@ -76,6 +80,11 @@ SOLID[PARKBIN] = [...SOLID[PARK], ...SOLID.BIN];
 SOLID[ROADLAMP] = [cyl(0.105, 10, 0, 5, 0, GALV, 8), beam(9.95, 0, 10.5, 0.3, 0.08, GALV), beam(10.5, 0.3, 10.74, 0.95, 0.08, GALV), beam(10.74, 0.95, 10.8, 2.3, 0.07, GALV), box(0.26, 0.09, 0.72, 0, 10.79, 2.6, HEAD)];
 SOLID[CROSSLAMP] = [cyl(0.105, 10, 0, 5, 0, GALV, 8), beam(9.9, 0, 10.2, 1.25, 0.07, GALV), box(0.24, 0.09, 0.6, 0, 10.22, 1.5, HEAD), beam(5.6, 0, 5.88, 1.1, 0.07, GALV), box(0.24, 0.09, 0.6, 0, 5.9, 1.35, HEAD)];
 SOLID[TWINLAMP] = [...SOLID[ROADLAMP], beam(9.95, 0, 10.5, -0.3, 0.08, GALV), beam(10.5, -0.3, 10.74, -0.95, 0.08, GALV), beam(10.74, -0.95, 10.8, -2.3, 0.07, GALV), box(0.26, 0.09, 0.72, 0, 10.79, -2.6, HEAD)];
+{ // (+x is the post's left as it faces +z)
+  const post = [cyl(0.065, 3.9, 0, 1.95, 0, 0x9a9ea6, 8), box(0.36, 1.04, 0.24, 0, 3.27, 0.17, 0x17161b), box(0.5, 1.2, 0.03, 0, 3.27, 0.04, 0x17161b), box(0.08, 0.08, 0.14, 0, 3.27, 0.05, 0x55575d)];
+  SOLID[TLIGHT_L] = [...post, box(0.24, 0.66, 0.26, 0.3, 2.35, 0, 0x17161b), box(0.18, 0.08, 0.08, 0.12, 2.35, 0, 0x55575d)];
+  SOLID[TLIGHT_R] = [...post, box(0.24, 0.66, 0.26, -0.3, 2.35, 0, 0x17161b), box(0.18, 0.08, 0.08, -0.12, 2.35, 0, 0x55575d)];
+}
 SOLID[ISLELAMP] = [cyl(0.075, 6, 0, 3, 0, GALV, 8), box(0.2, 0.09, 0.62, 0, 6.03, 0.12, HEAD)];
 // (seven bands of 0.17 m and a dark cap: 1.25 m, the round plate sits on top of it)
 const stripedPost = [...Array.from({ length: 7 }, (_, k) => box(0.11, 0.17, 0.11, 0, 0.085 + k * 0.17, 0, k % 2 ? 0xf6f5f9 : 0x2a5cc0)), box(0.05, 0.3, 0.05, 0, 1.33, 0, 0x8a8a94)];
@@ -147,7 +156,7 @@ const POOLS = {
 };
 const PLATE = part(new THREE.PlaneGeometry(0.72, 0.72).translate(0, 2.5, 0.05), 0xffffff);
 // kinds that are a post of their own with one sign face on it: [atlas column, how far below the usual 2.5 m]
-const FACED = { [KEEPPOST]: [13, 0.92], [EITHERPOST]: [22, 0.92] };
+const FACED = { [KEEPPOST]: [13, 0.92], [EITHERPOST]: [22, 0.92], [TLIGHT_L]: [7, 0.85], [TLIGHT_R]: [7, 0.85] };
 
 // Poles can snap. Each pole-like kind is its shaft (radius at the foot, height, colour, sides) plus the
 // parts that sit on top of it and go with the top piece when it breaks.
@@ -162,6 +171,7 @@ const SHAFT = {
 // (low: parts fixed to the foot of the pole, which stay with the bottom piece when it snaps)
 SHAFT[PARKBIN] = { ...SHAFT[PARK], low: SOLID.BIN };
 for (const [k, r, h] of [[ROADLAMP, 0.105, 10], [CROSSLAMP, 0.105, 10], [ISLELAMP, 0.075, 6], [TWINLAMP, 0.105, 10]]) SHAFT[k] = { r, h, hex: GALV, sides: 8, top: SOLID[k].slice(1), glow: GLOW[k] };
+for (const k of [TLIGHT_L, TLIGHT_R]) SHAFT[k] = { r: 0.065, h: 3.9, hex: 0x9a9ea6, sides: 8, top: SOLID[k].slice(1) };
 const shaftOf = (kind) => (isSign(kind) ? SHAFT.sign : SHAFT[kind]);
 // the stretch of a shaft between heights y0 and y1 (it tapers to 0.8 of its radius at the top)
 function shaftPiece(sh, y0, y1) {
@@ -266,8 +276,8 @@ class Batch {
 }
 
 // physical guesses per kind: mass (kg) and how far from its centre line the car touches it (m)
-const MASS = { [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, sign: 10 };
-const REACH = { [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, sign: 0.08 };
+const MASS = { [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
+const REACH = { [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
 // long things the car meets along their length, not only at their middle: points in the prop's own frame
 // [x, z, reach] (a 4 m trailer would otherwise be touched as a square)
 const SPAN = {
@@ -309,7 +319,7 @@ export function createProps(world, opts = {}) {
   const signMat = greyBack(new THREE.MeshLambertMaterial({ map: signAtlas(), alphaTest: 0.5 }), { twoSidedU: [20 / FACES, 21 / FACES] });
   const paintMat = new THREE.MeshLambertMaterial({ color: 0xdedbe6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const red = [1, 0.16, 0.2], green = [0.2, 1, 0.55], amber = [1, 0.7, 0.2];
-  const lamp = box(0.2, 0.2, 0.06, 0, 0, 0, 0xffffff);
+  const lamp = box(0.2, 0.2, 0.06, 0, 0, 0, 0xffffff), lampSide = box(0.03, 0.17, 0.17, 0, 0, 0, 0xffffff);
 
   // (in steps: a square of the centre has a few hundred posts, lamps and signs, 20 ms of this on a fast
   // processor and 100 on an old one. Null when the square was unloaded meanwhile.)
@@ -363,6 +373,17 @@ export function createProps(world, opts = {}) {
         if (opts.pools !== false) pool.add(POOLS[kind], x, y, z, cs, sn);
       } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP) {
         for (const g of [GLOW[kind]].flat()) glow.add(g, x, y, z, cs, sn);
+      } else if (kind === TLIGHT_L || kind === TLIGHT_R) {
+        // the cars' head (one of its three lit) and the walkers' (the red figure or the green)
+        const r = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, on = r < 0.5 ? 0 : 2, side = kind === TLIGHT_L ? 1 : -1;
+        [red, amber, green].forEach((c, k) => {
+          const dim = k === on ? 1.6 : 0.12, ly = 3.59 - k * 0.32, lz = 0.295;
+          glow.add(lamp, x + lz * sn, y + ly, z + lz * cs, cs, sn, 0, 1, [c[0] * dim, c[1] * dim, c[2] * dim]);
+        });
+        [red, green].forEach((c, k) => {
+          const dim = (k === 0) === (on === 0) ? 0.12 : 1.4, lx = side * 0.435, ly = 2.52 - k * 0.32;
+          glow.add(lampSide, x + lx * cs, y + ly, z - lx * sn, cs, sn, 0, 1, [c[0] * dim, c[1] * dim, c[2] * dim]);
+        });
       } else if (kind === SIGNAL) {
         const r = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
         const on = r < 0.45 ? 0 : r < 0.9 ? 2 : 1;

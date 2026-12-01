@@ -36,6 +36,7 @@ import { pitsVectors, pitsWorld, pitsAt, pitsOn } from './kosepits.js';
 import { createRaiduriKurv } from './raidurikurv.js';
 import { piritaTreeMoves } from './treemoves.js';
 import { createMerivaljaTyres } from './merivaljatyres.js';
+import { tickWalls, mendWalls } from './tyredraw.js';
 import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js';
 import { MERI_IN, meriIn, lapEdgeLine } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
@@ -515,6 +516,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   const meriTyres = createMerivaljaTyres(scene, world, { at, SS }, L);
   // the Pirita bridge's strip, lamps and railings, and the houses round it (piritasild.js)
   const sild = createPiritaSild(scene, world, { at, SS, iOf }, L, { shadows });
+  let tClock = 0, tThump = -1, tBounce = -1;
   const chunks = [];
   for (let c = 0; c * CHUNK < N; c++) chunks.push({ c, i0: c * CHUNK, i1: Math.min(N, (c + 1) * CHUNK), built: false, mesh: null });
 
@@ -728,6 +730,23 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
     // (for the tests: how much is built)
     info: () => ({ marks: chunks.filter((c) => c.mesh).length, parts: parts.filter((q) => q.built).length, children: group.children.map((o) => o.children.length || 1) }),
     kurv, keskus, raiduri, meriTyres, sild, kose, line, lay: L, at, rail: () => lukatiRail,
+    // every frame after the car has moved (main.js): the tyre walls giving and their loose tyres (tyredraw.js), the
+    // bridge's bollards flying (bollards.js), and their sounds. sound: the game's audio
+    // (own: the car itself, where car may be a copy of it high over the map in a kickflip)
+    tick(car, dt, sound, own = car) {
+      if (!car) return;
+      tClock += dt;
+      const r = tickWalls(world, car, dt), hit = own.tyreWallHit || 0;
+      own.tyreWallHit = 0;
+      const b = sild.tick(car, dt);
+      if (!sound?.rubber) return;
+      if (hit > 1.2 && tClock - tThump > 0.15) { tThump = tClock; sound.rubber('thump', Math.min(1.4, 0.25 + hit / 9)); }
+      if (Math.max(r.landed, b.landed * 0.7) > 2.2 && tClock - tBounce > 0.07) { tBounce = tClock; sound.rubber(r.landed >= b.landed * 0.7 ? 'bounce' : 'clank', Math.min(1, Math.max(r.landed, b.landed) / 9)); }
+      if (r.kicked && tClock - tBounce > 0.1) { tBounce = tClock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
+      if (b.snapped) sound.rubber('post', Math.min(1.3, 0.35 + b.snapped / 20));
+    },
+    // the garage: the tyre walls stood up again, the loose tyres picked up, the bollards back (Martin 1 Dec 2026)
+    mend() { mendWalls(world); sild.mend(); },
     update(car) {
       if (!car) return;
       kurv.update(car); keskus.update(car); line.update(car); kose.update(car); raiduri.update(car); meriTyres.update(car); sild.update(car);

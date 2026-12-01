@@ -30,10 +30,10 @@ p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await p.goto(`http://127.0.0.1:5173/?drive&nointro${tartu ? '' : '&tln=1&city=tallinn'}&q=high`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
 await p.waitForTimeout(4000);
-const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, yaw }) => ({ id, x, z, yaw })));
+const spots = await p.evaluate(() => __game.spots.map(({ id, x, z, y, yaw }) => ({ id, x, z, y, yaw })));
 for (const s of spots) {
   if (only && !only.includes(s.id)) continue;
-  await p.evaluate(async (s) => { await __game.world.loadAround(s.x, s.z, 400); __game.place({ x: s.x, z: s.z, yaw: s.yaw }); }, s);
+  await p.evaluate(async (s) => { await __game.world.loadAround(s.x, s.z, 400); __game.place({ x: s.x, z: s.z, y: s.y, yaw: s.yaw }); }, s);
   await p.waitForTimeout(16000);
   await p.evaluate(([s, c]) => {
     const g = __game, y = g.car.y, fx = Math.sin(s.yaw), fz = -Math.cos(s.yaw);

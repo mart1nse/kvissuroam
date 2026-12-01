@@ -5,15 +5,19 @@
 // The lap comes out of the left turn onto the inner carriageway and runs wide towards the median; the stacks stand on
 // the median's edge, 0.45 m past the road's right edge (the glowing edge), so the carriageway stays whole, from 31 m
 // past the median's nose; before that the wall curves out across the median and the outer carriageway to its far kerb
-// (YELLOW). Two rows deep, red and white (Martin 30 Nov 2026). Solid: a car stops on them as on the Rummu and Raiduri
-// walls. The rule for the outer carriageway (5 seconds, all the way to the Rummu corner, and not on the near side of the
-// wall's start) is in src/race/piritacuts.js, shared with the server.
+// (YELLOW). Red and white (Martin 30 Nov 2026). Deeper at the start (Martin 1 Dec 2026: "Add 4 deep in first 50 m, then
+// 3 deep upto first 100m which allows also for more deforming play"), two rows after that. The stacks give when a car
+// goes in (src/cars/tyrewall.js, tyredraw.js) and a hard back behind the last row stops it. The rule for the outer
+// carriageway (5 seconds, all the way to the Rummu corner, and not on the near side of the wall's start) is in
+// src/race/piritacuts.js, shared with the server: along the wall's deep part its line is the wall's hard back
+// (MERI_WALL), so a car in the tyres pays nothing and one round the wall's end does.
 //
 // Built as the car comes near, in one step of the work queue: one instanced mesh of the Rummu wall's stack.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { tyreWallMesh, roadSideOf, RED, WHITE } from './tyrewear.js';
+import { roadSideOf, RED, WHITE } from './tyrewear.js';
+import { wallRows, wallBack, givingWall, looseTyres } from './tyredraw.js';
 
 const I0 = 2203.5, I1 = 2270.5;        // lap points: the median's nose, and its other end at the Jõesuu tee crossing
 const OUT = 0.45;                      // metres past the road's right edge: the stacks' middles (a stack is 0.62 m across)
@@ -31,7 +35,8 @@ const offAt = (d) => {
   const [da, oa] = YELLOW[j], [db, ob] = YELLOW[j + 1];
   return oa + ((ob - oa) * (d - da)) / (db - da);
 };
-const ROW = 0.6;                       // the second row: this far behind the first (to the right of the wall's way)
+// how many rows deep, by metres along the wall from its start
+export const MERI_DEEP_AT = (m) => (m < 50 ? 4 : m < 100 ? 3 : 2);
 
 // lap: { at(s, o), SS } of pirita.js; L: its lay() (road widths)
 export function createMerivaljaTyres(scene, world, lap, L) {
@@ -47,21 +52,17 @@ export function createMerivaljaTyres(scene, world, lap, L) {
     while (need <= l) { const f = need / (l || 1); wall.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); need += GAP; }
     need -= l;
   }
-  // and the second row behind it, each stack in the gap between two of the first's
-  const back = [];
-  for (let k = 0; k + 1 < wall.length; k++) {
-    const a = wall[k], b = wall[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    back.push([(a[0] + b[0]) / 2 - ((b[1] - a[1]) / l) * ROW, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / l) * ROW]);
-  }
-  // what stops the car: boxes 1.3 m thick, their faces at the first row's and the rest behind both rows
-  // (a wall as thin as the tyres lets a car through: rummukurv.js)
-  const solids = [];
-  for (let k = 0; k + 1 < wall.length; k += 6) {
-    const a = wall[k], b = wall[Math.min(wall.length - 1, k + 6)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
-    solids.push({ x: (a[0] + b[0]) / 2 - uz * 0.33, z: (a[1] + b[1]) / 2 + ux * 0.33, yaw: Math.atan2(-uz, ux), hx: len / 2 + 0.3, hz: 0.65 });
-  }
-  world.addSolids(solids);
+  // the rows behind it, and its hard back
+  const along = [0];
+  for (let k = 1; k < wall.length; k++) along.push(along[k - 1] + Math.hypot(wall[k][0] - wall[k - 1][0], wall[k][1] - wall[k - 1][1]));
+  const backOf = (k) => { const [x, z] = roadSideOf(wall, k, 1); return [-x, -z]; };
+  const { stacks, depth } = wallRows(wall, backOf, (k) => MERI_DEEP_AT(along[k]));
+  world.addSolids(wallBack(wall, backOf, depth));
+  // which stacks are of four tyres (one in ten), the same every time
+  let seed0 = 29;
+  for (const st of stacks) st.short = ((seed0 = (seed0 * 1103515245 + 12345) >>> 0) / 4294967296) < 0.1;
+  const giving = givingWall(world, stacks, 'merivalja tyres');
+  const back = stacks.filter((st) => st.row > 0).map((st) => [st.x, st.z]);
 
   const group = still(new THREE.Group());
   scene.add(group);
@@ -70,19 +71,20 @@ export function createMerivaljaTyres(scene, world, lap, L) {
   return {
     wall,
     back,
-    info: () => ({ stacks: wall.length + back.length, built: !!mesh }),
+    info: () => ({ stacks: stacks.length, built: !!mesh }),
+    W: giving.W, depth, along,
     update(car) {
       if (built || !car || Math.hypot(car.x - mid[0], car.z - mid[1]) > 330 || !world.ready(mid[0], mid[1])) return;
       built = true;
       jobs.add(function* merivaljaTyres() {
-        let seed = 29;
+        let seed = 31;
         const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-        // red and white in turn along each row, the rows out of step; the second row is hit far less (the first takes it)
-        const row = (pts, back) => pts.map(([x, z], k) => ({
-          x: x + (rnd() - 0.5) * 0.05, z: z + (rnd() - 0.5) * 0.05, y: world.heightAt(x, z) - 0.02, yaw: rnd() * 6.283, short: rnd() < 0.1,
-          road: roadSideOf(pts, k, 1), colour: (k + (back ? 1 : 0)) % 2 ? RED : WHITE, hit: back ? 0.25 : 1,
-        }));
-        const im = tyreWallMesh([...row(wall, false), ...row(back, true)], 29);
+        // red and white in turn along each row, the rows out of step; the rows behind are hit far less (the first takes it)
+        const im = giving.mesh(stacks.map((st) => ({
+          x: st.x + (rnd() - 0.5) * 0.05, z: st.z + (rnd() - 0.5) * 0.05, y: world.heightAt(st.x, st.z) - 0.02, yaw: rnd() * 6.283, short: st.short,
+          road: roadSideOf(wall, st.k, 1), colour: (st.k + st.row) % 2 ? RED : WHITE, hit: st.row ? 0.25 / st.row : 1,
+        })), 29);
+        looseTyres(scene);
         yield;
         group.add(im);
         mesh = im;

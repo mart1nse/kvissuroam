@@ -1,6 +1,6 @@
 // Tallinn's map spots (Martin, 29 Nov 2026: "add a few POI spots to the larger maps. 10 main things which hovering
 // over will show a small preview and clicking on it takes your car there. Only for tln currently ... No 2 things too
-// close"). Ten places (the FK kart track joined them and the Rocca al Mare open air museum left, both 30 Nov) at least 1.2 km apart, so their markers stay apart on the whole-city map; Toompea is left out
+// close"). Ten places (the FK kart track joined them and the Rocca al Mare open air museum left, both 30 Nov) at least 1.2 km apart, and Linnahall (1 Dec, 1.1 km from Raekoja plats and from Lennusadam), so their markers stay apart on the whole-city map; Toompea is left out
 // as it is 350 m from Raekoja plats, and Kumu shares the Kadriorg spot (400 m from the palace).
 //
 // Each spot is where the car is put (x, z on the road or square) facing its sight `to` (Martin 29 Nov: arriving
@@ -30,4 +30,7 @@ export const SPOTS = [
   // and the same day "lets remove the rocca al mare POI from the map": the open air museum's star is gone, and
   // "rename FK keskus POI to Kart Track")
   { id: 'fkkart', name: 'Kart Track', sub: 'FK Keskus', x: -12498.7, z: 6370.1, to: [-12490.9, 6386.3] },
+  // (Martin 1 Dec: "perhaps linnahall to the POI list": up on the hall's top, on the east walkway near its sea end,
+  // facing along it to the south, over the promenade to the Old Town; `y` the top's level, checked as a roof)
+  { id: 'linnahall', name: 'Linnahall', sub: 'On the top', x: -5238.9, z: 1863.2, y: 20.5, to: [-5232.5, 1950.0] },
 ].map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));

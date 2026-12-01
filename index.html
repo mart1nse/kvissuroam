@@ -367,7 +367,7 @@
       if (q.get('go') !== '1') return;
       var tln = q.get('tln') === '1' && q.get('city') === 'tallinn';
       document.documentElement.classList.add('go');
-      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
+      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE-KLOOSTRIMETSA' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
       document.getElementById('loadmsg').textContent = 'Off to ' + (tln ? 'Tallinn' : 'Tartu') + '…';
     })();
   </script>

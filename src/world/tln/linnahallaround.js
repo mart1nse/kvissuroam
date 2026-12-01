@@ -20,6 +20,7 @@ import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { addHouseColours } from '../streetkit.js';
 import { createRumbi, rumbiWalls } from './rumbi.js';
+import { officeSteps, officeWalls } from './rumbioffices.js';
 
 const COL = {
   frame: 0xf2f2ee, band: 0xe9e9e4, glass: 0x2b3e5f, roof: 0x6f747b,
@@ -55,6 +56,7 @@ const SQ_LAMPS = [[-5214, 2178], [-5214, 2140], [-5255, 2180]];
 const SQ_BENCH = [[-5236, 2122, 0.35], [-5229, 2145, 0.35], [-5245, 2160, 0.35], [-5219, 2155, 0.35]];
 
 export function aroundWalls(walls) {
+  officeWalls(walls);          // the offices along Rumbi and Sadama (rumbioffices.js)
   rumbiWalls(walls);           // the promenade's walls along Rumbi are drawn again with the street's tunnel (rumbi.js)
   addHouseColours(walls, '-7_4', -5280, 1760, [{ base: 352, x: -5241, z: 2270, wall: COL.glass, roof: COL.roof, reach: 40, plain: true }]);
   addHouseColours(walls, '-8_4', -5920, 1760, [
@@ -220,6 +222,8 @@ export function createLinnahallAround(scene, world, { shadows = true } = {}) {
     jobs.upload(tex);
     yield 'frame';
     yield* rumbi();
+    yield 'frame';
+    yield* officeSteps(world, group, shadows);
   }
 
   let built = false;

@@ -1,6 +1,6 @@
 // The Linnahall spawn at the Mere puiestee junction (Martin, 1 Dec 2026: "add a new spawn place for linnahall. it is a
 // bit back of linnahall on a junction and has two nice halo arrows. one points to LINNAHALL (the right one) and the other
-// points to PAKS MARGAREETA AND OLD TOWN"). The map star is in spots.js (`linnahallgate`); here the two arrows: neon signs
+// points to PAKS MARGAREETA AND OLD TOWN"). The map star there was taken off again the same day ("actually remove the lower linnahall spawn"); the two arrows stay: neon signs
 // that float over the junction ahead of the car where it lands, high enough for a bus to pass under, glowing on their own
 // (not lit, not softened to pastel: main.js leaves this place out of the pastel pass, as the velodrome's neon). One small
 // canvas for both, two flat quads, built once when the car comes within 450 m.

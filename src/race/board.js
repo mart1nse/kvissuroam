@@ -289,12 +289,16 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const t = tracks.find((x) => x.id === otab) || tracks[0], part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : 'other-lap';
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const meName = (mp.name || '').toLowerCase();
-    const cell = (r, dated) => (r ? `<b>${fmtOf(t.id, r.ms)}</b><small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name || '')}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
+    // (what drove each lap, as on this room's own board: Martin 1 Dec 2026, the marks had never come to the other
+    // city's times; shown once that track's laps were driven with more than one kind)
+    const kinds = new Set([...(part?.inputs || []), ...own1.map((l) => l.inp || 'kb')]);
+    const ic = (r) => (kinds.size > 1 && r ? inpIcon(r.inp || 'kb') : '');
+    const cell = (r, dated) => (r ? `${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name || '')}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
     const pick = (list, id) => list?.find((r) => r.car === id);
     // (the other room's five a car once they are here; till then its board's one)
     const lists = (id) => { if (otherTop?.[OTHER_SRV[srvName]]) return [topList(srvName, id, 'all'), topList(srvName, id, 'today')]; const e = pick(part?.allTime, id), d = pick(part?.today, id); return [e ? [e] : [], d ? [d] : []]; };
-    const rows = order.map((id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, () => '', srvName), cell); }).join('');
-    const line = (l, who) => `<li><b>${fmtOf(t.id, l.ms)}</b> ${who ? `<i>${escapeHtml(l.name || '')}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)} <small>${l.at ? day(l.at) : ''}</small></li>`;
+    const rows = order.map((id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, ic, srvName), cell); }).join('');
+    const line = (l, who) => `<li>${ic(l)}<b>${fmtOf(t.id, l.ms)}</b> ${who ? `<i>${escapeHtml(l.name || '')}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)} <small>${l.at ? day(l.at) : ''}</small></li>`;
     const mine = own1.slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
     const recent = (part?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
     const r = least(part?.allTime || []), what = t.id === 'raadi' ? 'RUNS' : 'LAPS';
@@ -302,7 +306,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${OTHER.toUpperCase()} · LAP TIMES</h2>
       ${bar}
       <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : 'DRIVE with this track picked in the garage takes you there'}</p>
-      <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}</small>${r ? `<span class="rec"><u>RECORD</u><b>${fmtOf(t.id, r.ms)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
+      <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}</small>${r ? `<span class="rec"><u>RECORD</u>${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
       <table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
       ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div></div>
       <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
@@ -322,7 +326,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const pick = (list, id) => list?.find((r) => r.car === id);
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     // which controller drove each lap shows only once laps exist with more than one kind
-    const kinds = new Set([...(b?.inputs || []), ...(b?.raadi?.inputs || []), ...(drag ? b?.drag?.inputs || [] : []), ...race.laps.map((l) => l.inp || 'kb'), ...(stage?.runs || []).map((l) => l.inp || 'kb')]);
+    const kinds = new Set([...(b?.inputs || []), ...(b?.raadi?.inputs || []), ...(b?.velo?.inputs || []), ...(drag ? b?.drag?.inputs || [] : []), ...race.laps.map((l) => l.inp || 'kb'), ...(stage?.runs || []).map((l) => l.inp || 'kb')]);
     // the tyres, marked where they are not the circuit's usual ones: gravel on Toomemägi, road at Raadi
     // (Raadi runs from before tyres were kept carry none and get no mark)
     const ty = (r) => (r?.track === 'raadi' ? r.ty === 'road' : r?.ty === 'gravel') ? tyreMark(r.ty) : '';

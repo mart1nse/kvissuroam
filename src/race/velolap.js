@@ -177,7 +177,8 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
                 if (laps.length > 300) laps.splice(0, laps.length - 300);
                 try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
                 st.last = lap; bestKey = '';
-                say(`${record ? 'VELODROME RECORD' : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}`, 4);
+                const gap = !record && own && top ? ` · +${((lap.ms - top.ms) / 1000).toFixed(3)} TO RECORD` : '';
+                say(`${record ? 'VELODROME RECORD' : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}${gap}`, 4);
                 // (prev: the record it beat; mine: your best it beat when it is not the record: the banners, racemode.js)
                 onLap?.(lap, { trace, record, send: own || day, prev: top && { ms: top.ms, name: top.name }, mine: !record && own && mine ? { ms: mine.ms } : null });
               }

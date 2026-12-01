@@ -79,12 +79,12 @@ function shaftTex() {
   return t;
 }
 
-export function createTeletorn(scene, world, { shadows = true, note, busy = () => false, onLap, onLapStart } = {}) {
+export function createTeletorn(scene, world, { shadows = true, note, busy = () => false, onLap, onLapStart, record } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   // (and the car lift on the south-west side, src/world/tln/teletornlift.js, with room round it)
   world.addClearing({ test: (x, z) => Math.hypot(x - C[0], z - C[1]) < 27 || Math.hypot(x - LIFT_AT[0], z - LIFT_AT[1]) < 12 });
-  const lift = createTeletornLift(scene, world, { shadows, note, onLap, onLapStart });
+  const lift = createTeletornLift(scene, world, { shadows, note, onLap, onLapStart, record });
   // the jump off the terrace: a board through the rail, a parachute, a target below (src/world/tln/teletornjump.js)
   const jump = createTeletornJump(scene, world, { shadows, note });
   // the gateway, the playground and the car park in front, and the tower's near detail: built only near, never

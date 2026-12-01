@@ -56,6 +56,10 @@ const AWAY_S = 30;              // a driver who steps into the garage, the menu 
 const HOT = 8;                   // flag: this car's lap timer is running
 const HEARD_S = 2.5;             // a car whose last position is younger than this is still there (a far one comes once a second)
 const FRESH = 64;                // flag: just put on the start and still in the start lane (src/race/startlane.js)
+// flag: on the way from Pirita-Kose's start to its line for a flying lap (always with FRESH): the glow under the car as
+// on a hotlap, without the HOTLAP tag (Martin 1 Dec 2026: "if i spawn back to kloostrimetsa start then make me halo if
+// im on the way to the start finish to start a flying lap"). Bit 13: 1024-4096 are what drives the car (INP_SHIFT)
+const OUTLAP = 8192;
 const THRU = HOT | FRESH;        // either: nobody bumps this car
 // A car that just appeared where it is (its first position, R, the map, or a place a script made up) does not push
 // ours for this long (26 Nov 2026: a car that does not exist could be thrown at anyone driving freely). The server
@@ -152,6 +156,7 @@ function haloMesh() {
     haloParts = { geo, mat };
   }
   const m = new THREE.Mesh(haloParts.geo, haloParts.mat);
+  m.name = 'hotlap glow';
   m.renderOrder = 2;
   m.frustumCulled = false;
   return m;
@@ -336,7 +341,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -1328,7 +1333,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
     // what drove it (Martin 27 Nov: "show in small the controller icon too"): the record's line on the board, which
     // has the lap's `inp` (null on a lap from before 20 Nov: then no mark)
-    const part = track === 'raadi' ? board?.raadi : board;
+    // (each circuit's own part of the board: Toomemägi's / Pirita-Kose's is the board itself, the stage's and the
+    // velodrome's hang under their names; 1 Dec 2026 a velodrome record's replay looked in the wrong part and had none)
+    const part = track === 'toomemagi' ? board : board?.[track];
     const row = [...(part?.allTime || []), ...(part?.today || []), ...(part?.recent || [])].find((x) => x.car === car && x.ms === ms);
     return { ...rp, track, car, name, lapMs: ms, inp: row?.inp || null };
   }
@@ -1406,7 +1413,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // Our car as a position for the others (and for a lap's replay, src/race/replay.js): the first STAMP values of
   // what goes out, unrounded (the sender rounds them to POSE_DEC decimals). hot: flag 8, the lap timer is running.
   const sendPose = new Float64Array(STAMP);
-  function poseNow(car, out, hot = false, lane = false) {
+  function poseNow(car, out, hot = false, lane = false, out1 = false) {
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
     out[0] = car.x; out[1] = car.z; out[2] = car.y; out[3] = car.yaw; out[4] = car.pitch; out[5] = car.roll;
     out[6] = car.vx * fx + car.vy * rx; out[7] = car.vx * fz + car.vy * rz; out[8] = car.steer; out[9] = car.brake > 0 ? 1 : 0; out[10] = car.reversing ? 1 : 0;
@@ -1417,9 +1424,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // what the others need to hear this car and see its tyres smoke and mark the road: engine revs,
     // wheelspin, how hard each axle is sliding and rubbing, and flags (1 on the rev limiter, 2 in water,
     // 4 on paving, 8 on a hotlap: the lap timer is running, 16 on gravel, 32 on dirt; none of 4/16/32 out of
-    // the water is grass; 64 just put on the start and in the start lane; 128 a Rocket's BOOST; 256 its fans switched off; 512 thrown over by a hard crash; 1024-4096 what drives it, INP_KINDS)
+    // the water is grass; 64 just put on the start and in the start lane; 128 a Rocket's BOOST; 256 its fans switched off; 512 thrown over by a hard crash; 1024-4096 what drives it, INP_KINDS; 8192 on the way
+    // to Pirita-Kose's line from its start, OUTLAP)
     out[14] = car.rpm || 0; out[15] = car.slipV || 0; out[16] = car.skidF || 0; out[17] = car.skidR || 0; out[18] = car.rubF || 0; out[19] = car.rubR || 0;
-    out[20] = (cutHold > 0 ? 1 : 0) | (car.inWater ? 2 : 0) | (car.surface === 1 ? 4 : 0) | (hot ? HOT : 0) | (lane ? FRESH : 0) | (car.surface === 2 ? 16 : car.surface === 3 ? 32 : 0) | (car.thrustN > 0 ? BOOSTING : 0) | (car.fanOff ? FANS_OFF : 0) | (car.crash ? CRASH_FLAG : 0)
+    out[20] = (cutHold > 0 ? 1 : 0) | (car.inWater ? 2 : 0) | (car.surface === 1 ? 4 : 0) | (hot ? HOT : 0) | (lane ? FRESH : 0) | (lane && out1 ? OUTLAP : 0) | (car.surface === 2 ? 16 : car.surface === 3 ? 32 : 0) | (car.thrustN > 0 ? BOOSTING : 0) | (car.fanOff ? FANS_OFF : 0) | (car.crash ? CRASH_FLAG : 0)
       | (Math.max(0, INP_KINDS.indexOf(inp() || '')) << INP_SHIFT);
     return out;
   }
@@ -1434,7 +1442,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (active && !STEALTH && (others.size || racing(myId) || hotlap()) && sendTimer <= 0 && ws && ws.readyState === 1) {
       // (a spectator follows our car: full rate for them, wherever the others are)
       sendTimer = 1 / (nearest < CLOSE || racing(myId) || watchedNow() ? SEND_HZ : nearest < LONELY ? SEND_HZ_MID : SEND_HZ_FAR);
-      const p = poseNow(car, sendPose, hotlap(), fresh());
+      const p = poseNow(car, sendPose, hotlap(), fresh(), outlap());
       const out = new Array(STAMP + 2);
       for (let k = 0; k < STAMP; k++) out[k] = Math.round(p[k] * POSE_SC[k]) / POSE_SC[k];
       // when this position was taken, by our own clock (ms within the minute; see addPose): the frame's own moment,
@@ -1534,8 +1542,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
           } else putFar(fmesh, fm, paint);
         }
       } else {
-        // on a hotlap: the glow under their car and the tag over their name
-        const hot = o.live && !!(p[20] & HOT);
+        // on a hotlap: the glow under their car and the tag over their name (on the way to Pirita-Kose's line: the glow)
+        const hot = o.live && !!(p[20] & (HOT | OUTLAP));
         if (hot && !o.halo) {
           o.halo = haloMesh();
           o.halo.material = o.halo.material.clone();      // (its own, to fade with the car; same shader)

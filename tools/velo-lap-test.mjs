@@ -87,6 +87,13 @@ for (const [kmh, bend] of [[60, 60], [100, 62]]) {
   check(r.laps.length >= 1 && r.laps.every((l) => !l.pen), 'and the laps are free of penalties', `${r.running ? 'a lap running' : 'none running'}; ` + r.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));
 }
 {
+  // all the way round 2.5 m behind the top in both bends (over the covered tunnels too) and just under it along the
+  // stands: the outside edge is one smooth oval with nothing to hit (Martin, 1 Dec 2026)
+  const r = await drive({ line: 'Math.abs(Math.cos(t)) > 0.72 ? 1 + 2.5 : 0.9', kmh: 'Math.abs(Math.cos(t)) > 0.72 ? 35 : 50', secs: 70, t0: 1.3 });
+  check(r.hit === 0, 'behind the top all round: nothing hit', `${r.hit}`);
+  check(r.maxStep < 0.3, 'behind the top all round: no step', `largest ${r.maxStep.toFixed(2)} m at ${r.stepAt}`);
+}
+{
   // over the outside line on the far straight (t near -pi/2)
   const r = await drive({ line: 'Math.sin(t) < -0.9 ? 1.6 : 0.6', kmh: '55', secs: 30, t0: 1.3 });
   check(r.laps.some((l) => l.pen === 2), 'over the outside line on the far straight: +2 s', `${r.outMax?.toFixed(2)} m out at most; ` + r.laps.map((l) => `${(l.ms / 1000).toFixed(2)}${l.pen ? ` +${l.pen}` : ''}`).join(', '));

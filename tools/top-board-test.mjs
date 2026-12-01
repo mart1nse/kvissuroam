@@ -50,6 +50,14 @@ const asked = [];
 // (the Tallinn room: its own Lobby, with no laps, as ?city=tallinn asks it)
 const sql2 = (() => { const d2 = new DatabaseSync(':memory:'); return { exec: (q, ...a) => { const st = d2.prepare(q); return cursor(/^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...a).map((r) => ({ ...r })) : (st.run(...a), [])); } }; })();
 const L2 = new Lobby({ ...ctxDO, storage: { sql: sql2, setAlarm: () => Promise.resolve() } }, L.env);
+// (with Tallinn's live laps, Pirita-Kose's and the velodrome's)
+const lapsTln = await (await fetch('https://www.linnaring.com/api/laps.json?city=tallinn')).json();
+for (const l of lapsTln) {
+  sql2.exec('INSERT INTO laps (id, track, name, car, ms, at, day, splits, cp, inp, ty, pen, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ...[l.id, l.track, l.name, l.car, l.ms, l.at, l.day, l.splits, l.cp, l.inp, l.ty, l.pen, l.hold].map((v) => v ?? null));
+}
+sql2.exec("DELETE FROM meta WHERE k = 'board'");
+L2.cache = null;
 async function open(name, ctxOpts, { raadi = false, city = null } = {}) {
   const ctx = await b.newContext(ctxOpts);
   await ctx.addInitScript(([laps, runs, me]) => {
@@ -193,6 +201,29 @@ for (const [file, opts] of [['15-tallinn-sees-tartu.png', { viewport: { width: 1
   assert.ok(asked.some((q) => q.includes('city=tallinn')), "Tallinn's room asked for its own");
   assert.deepEqual(errors, [], 'no page errors');
   console.log('from Tallinn:', s[0]);
+  await ctx.close();
+}
+// 5) Tallinn's results seen from Tartu (Martin 1 Dec 2026: "add pirita velodrome to the tallinn results page"): a
+// PIRITA-KOSE tab and a VELODROME tab, the velodrome's times from Tallinn's room
+{
+  const { ctx, p, errors } = await open('tartu-sees-tallinn', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }, { city: 'tartu' });
+  await p.click('#board [data-bcity="tallinn"]');
+  await p.waitForTimeout(800);
+  const tabs = await p.$$eval('#board [data-otab]', (e) => e.map((x) => x.textContent));
+  assert.deepEqual(tabs, ['PIRITA-KOSE', 'VELODROME'], `Tallinn's two tabs (${tabs.join(' | ')})`);
+  await p.click('#board [data-otab="velo"]');
+  await p.waitForTimeout(800);
+  const h3 = await p.$eval('#board .bcol h3', (e) => e.innerText.replace(/\s+/g, ' ').trim());
+  assert.match(h3, /VELODROME/, `the velodrome's table (${h3})`);
+  const velo = lapsTln.filter((l) => l.track === 'velo' && !l.hold);
+  if (velo.length) {
+    const best = fmt(Math.min(...velo.map((l) => l.ms)));
+    assert.ok(h3.includes(best), `its record from Tallinn's room (${best})`);
+  }
+  assert.ok(asked.some((q) => q.includes('city=tallinn') && q.includes('velo=')), "Tallinn's room asked for the velodrome's five");
+  await shot(p, '17-tartu-sees-tallinn-velodrome.png');
+  assert.deepEqual(errors, [], 'no page errors');
+  console.log('velodrome from Tartu:', h3);
   await ctx.close();
 }
 await b.close();

@@ -99,6 +99,12 @@ enough to make that happen at DRIVE.
   hitches in 5 minutes), with the frames of 29 ms and more dropped meanwhile counted and named beside it (26 Nov: a Mac at 60 Hz
   felt constant short hitches while the line said "uneven 41% · no hitches"); `node tools/hitches-test.mjs` holds the rule. Work done on the
   page outside the frame (a message handler, a worker's answer) is timed with `outside.note(what, t0)`.
+- Plants are never green boxes, balls or cones (Martin, 1 Dec 2026: "make always added shrubbery look like real plants").
+  Hedges, shrub beds and clumps on the ground go into `PLANTED` with `hedge`/`bed`/`round`/`shrub` from
+  `src/world/plantings.js` when the module loads (the map's own leafy lumps, 12 triangles each, built with the map
+  square, no cost in the place's build). A single garden bush, a thuja or a plant raised in a planter uses the leafy
+  bush (`leafyPlants` in streetkit.js; `hedge`, `bushes`, `thuja` in handbuilt.js's areaKit). Grass is `GRASS.hex` or
+  `grassTex()` from streetkit.js. A plain shape is only the `?trees=old` fallback.
 - Reuse geometry and materials (instancing, merged meshes); dispose what is removed from the scene.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level

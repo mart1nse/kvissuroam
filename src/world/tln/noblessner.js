@@ -20,6 +20,8 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { plainColours } from './culture.js';
+import { TALLINN } from '../../city.js';
+import * as plant from '../plantings.js';
 
 const KEY = '-9_3', X0 = -6560, Z0 = 1120, MID = [-6590, 1290];
 const VALU = { base: 253, mid: [-6563, 1364], reach: 72, TW: 6, TH: 16 };
@@ -53,6 +55,8 @@ export function noblessnerWalls(walls) {
   ]);
 }
 
+// the planters' shrubs: leafy lumps like the map's own, laid with the map squares (src/world/plantings.js)
+if (TALLINN) for (const [x, z, l, deg] of PLANTERS) { const a = (deg * Math.PI) / 180, c = Math.cos(a) * l * 0.3, s = Math.sin(a) * l * 0.3; plant.hedge([[x - c, z - s], [x + c, z + s]], 1.05, 1); }
 // the map's props where the lamps, planters, tables and the propeller stand now
 export function noblessnerClear(data) {
   const out = new Set();
@@ -413,9 +417,8 @@ export function createNoblessner(scene, world, { shadows = true } = {}) {
         const t = (k + 0.5) / n - 0.5, w = 1.7 * Math.sqrt(Math.max(0.05, 1 - (2 * t) ** 2));
         const [cx, cz] = at(x, z, a, t * l);
         p.box(l / n + 0.02, 0.48, w + 0.24, 0xa8875f, cx, g + 0.24, cz, -a);           // the wooden rim
-        p.box(l / n + 0.02, 0.1, w, 0x6c7f4e, cx, g + 0.52, cz, -a);                   // the bed
+        p.box(l / n + 0.02, 0.1, w, 0x5a5044, cx, g + 0.52, cz, -a);                   // the bed (its shrubs: plantings.js)
       }
-      for (let k = 0; k < 3; k++) { const [cx, cz] = at(x, z, a, (k - 1) * l * 0.25); p.add(new THREE.SphereGeometry(0.35 + (k % 2) * 0.15, 7, 5), 0x8a9e62, cx, g + 0.75, cz); }
       solids.push({ x, z, yaw: -a, hx: l / 2, hz: 0.9, tall: 0.5 });
     }
     yield;

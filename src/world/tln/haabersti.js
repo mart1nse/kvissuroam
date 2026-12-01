@@ -581,7 +581,7 @@ export function createHaabersti(scene, world, { shadows = true } = {}) {
       A.box(MF, -1, -2, 8.0, 0.27, rt + 0.6, rt + 1.0, 0xf2c230, G);
       for (const s of [-4, 2]) A.box(MF, s, -1.8, 0.15, 0.15, rt - 1.0, rt + 0.1, 0x4a4d52, G);
       // the thujas along the front, the drive-through's lane kerb
-      for (let i = 0; i < 9; i++) { const s = i < 6 ? 1.5 + i * 1.5 : 11.5 + (i - 6) * 1.5, [x, z] = MF.at(s, -W / 2 - 1.6), hh = 3.2 + (i % 3) * 0.3; p.add(new THREE.ConeGeometry(0.55, hh, 7), 0x2e5a37, x, h(x, z) + hh / 2, z); }
+      for (let i = 0; i < 9; i++) { const s = i < 6 ? 1.5 + i * 1.5 : 11.5 + (i - 6) * 1.5, [x, z] = MF.at(s, -W / 2 - 1.6), hh = 3.2 + (i % 3) * 0.3; A.thuja(x, z, hh, 0.55, i); }
       // the tall M
       const [mx, mz] = MPOLE, my = h(mx, mz);
       p.box(0.7, 17.5, 0.7, 0x6b3b2a, mx, my + 8.75, mz, Math.atan2(-MF.U[1], MF.U[0]));

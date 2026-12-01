@@ -87,13 +87,60 @@ function kangaWall(P, W) {
 }
 
 // ---------------------------------------------------------------- Stockmann
+// (Martin, 1 Dec 2026, his shot from the Tartu mnt / Liivalaia corner: "stockmann missing". The black drum on the corner
+// with STOCKMANN round it, the glass doors under a canopy, the grey Liivalaia front with its big posters, the red brick
+// piece by the tower with its picture board. The drum is ten narrow faces of the map's block: the lettering runs round
+// them, each face drawing its share of the word, the rest clipped.)
+const DRUM = [-4769.5, 3447.3], DRUM_R = 32;
+const drumAngle = (x, z) => Math.atan2(z - DRUM[1], x - DRUM[0]);
+const onDrum = (W) => Math.abs(Math.hypot(W.mid[0] - DRUM[0], W.mid[1] - DRUM[1]) - DRUM_R) < 2.6 && (W.mid[0] - DRUM[0]) * W.nx + (W.mid[1] - DRUM[1]) * W.nz > 0.93 * DRUM_R && W.mid[1] > 3422;
+const nearCorner = (W) => Math.hypot(W.mid[0] - DRUM[0], W.mid[1] - DRUM[1]) < DRUM_R + 4;
+function drumWall(P, W, top) {
+  const L = W.len;
+  P.r(0, P.y0, L, top, '#17191d');
+  for (let y = 6.5; y < top - 0.5; y += 0.9) P.r(0, y - 0.04, L, y + 0.04, '#2b2e34');
+  // the word round the drum: arc length from the drum's angle, whichever way the face runs
+  const sa = DRUM_R * drumAngle(W.a[0], W.a[1]), sb = DRUM_R * drumAngle(W.a[0] + W.ux * L, W.a[1] + W.uz * L), dir = sb > sa ? 1 : -1;
+  const at = (deg) => (DRUM_R * deg * Math.PI / 180 - sa) * dir;
+  if (top > 18) {
+    P.text('STOCKMANN', at(-5), top - 6, 3.7, '#f4f4f2', '700 %px Arial, sans-serif');
+    const lx = at(22);                                        // the white S mark left of the word
+    P.poly([[lx - 1.6, top - 9.5], [lx - 0.6, top - 9.5], [lx + 1.0, top - 6], [lx, top - 6]], '#f4f4f2');
+    P.poly([[lx, top - 6], [lx + 1.0, top - 6], [lx - 0.6, top - 2.5], [lx - 1.6, top - 2.5]], '#f4f4f2');
+    P.text('my ◎ sushi', at(-15), top - 11.6, 1.2, '#f4f4f2', 'italic 600 %px Arial, sans-serif');
+  }
+  // the shop floor: glass, the doors under the canopy in the middle of the drum
+  curtain(P, W, 0, 0.3, L, 5.6, { bay: 1.8, row: 5.3, frame: '#2a2d31', glass: ['#b7c3cb', '#4b5862'], odd: 0 });
+  curtain(P, W, 0, 5.6, L, 8.6, { bay: 1.8, row: 3.0, frame: '#2a2d31', glass: ['#8e9aa3', '#2f3840'], odd: 0 });
+  const c0 = at(-22), c1 = at(2);
+  P.r(Math.min(c0, c1), 5.5, Math.max(c0, c1), 6.1, '#e3e5e6');
+}
 function stockmannWall(P, W) {
   const L = W.len, top = P.y1;
   if (skipRoof(W, P)) return;
   const y0 = Math.max(P.y0, W.foot);
+  if (W.foot < 1.6 && onDrum(W) && top < 31) return drumWall(P, W, top);
+  if (W.foot < 1.6 && nearCorner(W) && W.nz < -0.6) {          // the red brick piece by the tower, its picture board to the junction
+    P.brick(0, P.y0, L, top, [150, 70, 54], Math.round(W.mid[0]));
+    if (top > 20) { const m = L / 2; P.r(m - 3.2, top - 20, m + 3.2, top - 6, '#ece6df'); P.grad(m - 2.9, top - 19.7, m + 2.9, top - 6.3, '#e8d9cd', '#7d6a63'); P.text('TUNNE MIS KESTAB', m, top - 16, 0.45, '#f6f1ea'); }
+    return;
+  }
   if (W.nz > 0.8 && W.foot < 1.6) {                             // the red brick end with its picture board
     P.brick(0, P.y0, L, top, [150, 70, 54], Math.round(W.mid[0]));
     if (L > 14 && top > 14) { board(P, L / 2 - 5, L / 2 + 5, top - 13, top - 3, '#d9cfc8', null, null); P.grad(L / 2 - 4.6, top - 12.6, L / 2 + 4.6, top - 3.4, '#e9d8cf', '#8a6e66'); }
+    return;
+  }
+  if (W.foot < 1.6 && along(W, 0.88, 0.47) > 0.95 && W.mid[1] < 3500 && L > 25) {   // the grey Liivalaia front next to the drum: panels, two big posters, shop windows
+    P.r(0, P.y0, L, top, '#3a3d42');
+    for (let x = 0; x < L; x += 1.2) P.r(x - 0.03, 8.6, x + 0.03, top, '#2e3135');
+    for (let y = 8.6; y < top; y += 1.2) P.r(0, y - 0.03, L, y + 0.03, '#2e3135');
+    curtain(P, W, 0, 0.3, L, 4.6, { bay: 2.4, row: 4.3, frame: '#24272b', glass: ['#a9b5bd', '#3e4a53'], odd: 0 });
+    for (let x = 3; x < L - 3; x += 5.5) P.r(x, 1, x + 2, 3.6, hash(x, W.mid[0]) < 0.5 ? '#efe6ea' : '#d9dde8');
+    if (top > 20) {
+      const x1 = L - 1.5, x0 = x1 - 9;                             // nearest the drum: denim and white
+      P.r(x0, top - 16, x1, top - 2, '#f1f1ef'); P.grad(x0 + 4.5, top - 15, x1 - 0.6, top - 3, '#8fa6c6', '#41587c');
+      P.r(x0 - 10, top - 15, x0 - 1, top - 3, '#f3f3f1'); P.grad(x0 - 8.5, top - 13, x0 - 2.5, top - 5, '#c9cfd8', '#7a8494');
+    }
     return;
   }
   curtain(P, W, 0, y0, L, top, { bay: 1.6, row: 3.0, frame: '#121417', glass: ['#4a515c', '#1b1e23'], line: '#2c3036', odd: 0.1 });
@@ -131,7 +178,7 @@ const HOUSES = [
   { name: 'Tartu mnt 30', ...S66, base: 796, at: [-4505, 3560], r: 42, spec: PLAIN, walls: [ALL(longWall({ ...CREAM, wall: '#eadbc9', rusticCol: '#d4c3ae' }))] },
   { name: 'Tartu mnt 29 and 31', ...S66, base: 678, at: [-4607, 3404], r: 30, spec: PLAIN, walls: [ALL((P, W) => classic(P, W, HOTEL))] },
   { name: 'Kanga', ...S66, base: 730, at: [-4535, 3437], r: 42, spec: PLAIN, walls: [ALL(kangaWall)] },
-  { name: 'Stockmann', ...S76, base: 490, at: [-4812, 3522], r: 62, spec: PLAIN, walls: [ALL(stockmannWall)] },
+  { name: 'Stockmann', ...S76, base: 490, at: [-4792, 3497], r: 96, spec: PLAIN, walls: [{ near: [0, 0], within: 1e9, only: stockmannWall, skip: (W) => small(W) && !(onDrum(W) && W.len > 2.5) }] },
   { name: 'Tartu mnt 18', ...S76, base: 659, at: [-4720, 3386], r: 24, spec: PLAIN, walls: [ALL(towerWall(BLUEGREY, '#41566c'))] },
   { name: 'Tartu mnt 16', ...S76, base: 631, at: [-4741, 3368], r: 24, spec: PLAIN, walls: [ALL(towerWall(['#b8cfde', '#4a6680'], '#56697c'))] },
   { name: 'Tartu mnt 16d', ...S76, base: 588, at: [-4758, 3350], r: 22, spec: PLAIN, walls: [ALL(towerWall(['#a2bfd8', '#2d4a68'], '#3d5168'))] },
@@ -144,7 +191,7 @@ const COLOURS = [
   { ...S66, base: 796, pts: [[-4505, 3560], [-4495, 3535], [-4515, 3590]], wall: 0xeadbc9, roof: 0x8a6a5a },
   { ...S66, base: 678, pts: [[-4607, 3404], [-4625, 3410], [-4590, 3398]], wall: 0xcbc7d2, roof: 0x7d8086 },
   { ...S66, base: 730, pts: [[-4535, 3437], [-4515, 3430], [-4550, 3460]], wall: 0xb9b6ae, roof: 0x6f7276 },
-  { ...S76, base: 490, pts: [[-4812, 3522], [-4800, 3490], [-4825, 3545]], wall: 0x2a2d33, roof: 0x7d8086 },
+  { ...S76, base: 490, pts: [[-4812, 3522], [-4800, 3490], [-4825, 3545], [-4745, 3445], [-4755, 3480], [-4760, 3425]], wall: 0x2a2d33, roof: 0x7d8086 },
   { ...S76, base: 659, pts: [[-4720, 3386]], wall: 0x6f8fb0, roof: 0x8b8f93 },
   { ...S76, base: 631, pts: [[-4741, 3368]], wall: 0x86a3bd, roof: 0x8b8f93 },
   { ...S76, base: 588, pts: [[-4758, 3350]], wall: 0x6f8fb0, roof: 0x8b8f93 },

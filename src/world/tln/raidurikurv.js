@@ -3,8 +3,9 @@
 // in the pink ... 5 sec cutting penalty for the yellow line crossing. also tyre barrier in blue. you can hit into
 // them but quite a rough impact"). The outside there is a grass strip between Raiduri tee and the clinic's drive.
 //  - a 20 cm kerb along the strip's road edge, hooked round its two ends (the lawn behind it raised to the stone)
-//  - a wall of tyre stacks across the drive's mouth: solid, it stops a car dead (3 m further in from where it first
-//    stood, Martin 29 Nov 2026)
+//  - a wall of tyre stacks across the drive's mouth (3 m further in from where it first stood, Martin 29 Nov 2026), four
+//    deep since 1 Dec ("so there is room for it to deform"): the stacks give when a car goes in (src/cars/tyrewall.js,
+//    tyredraw.js), a hard back behind the last row stops it
 //  - two of the padded concrete lamp posts that lean when hit (as at the Rummu corner) behind the kerb, on Martin's
 //    two green marks of 29 Nov moved half a metre back from the road, and the lap's yellow tape from the tyre wall's
 //    road end to the nearer post (breakable, laptape.js)
@@ -16,7 +17,8 @@ import { still } from '../../still.js';
 import { raiduriEdge } from '../../race/piritacuts.js';
 import { createKerb, shaped } from './kerb.js';
 import { postObject, knockPosts } from './rummukurv.js';
-import { tyreWallMesh, roadSideOf, WHITE, BLACK } from './tyrewear.js';
+import { roadSideOf, WHITE, BLACK } from './tyrewear.js';
+import { wallRows, wallBack, givingWall, looseTyres, backBoards } from './tyredraw.js';
 import { lapTape } from './laptape.js';
 
 const MID = [-318, -626];
@@ -39,16 +41,18 @@ export function createRaiduriKurv(scene, world, { wood = null } = {}) {
   run.grass = true;
   // (20 cm, up from 15: "so it just ever so slightly upsets the car", Martin 29 Nov)
   const kerb = createKerb(world, group, [run], { H: 0.2, name: 'raiduri kerb' });
-  // the tyre stacks, 0.66 m apart, and what stops the car: boxes half a metre thick behind the tyres' faces (a wall
-  // as thin as the tyres lets a car through, see rummukurv.js)
+  // the tyre stacks, 0.66 m apart, four rows deep, and what stops the car: the hard back behind the last row
   const [a, b] = TYRES, len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
   const wall = [];
   for (let d = 0; d <= len + 0.01; d += 0.66) wall.push([a[0] + ux * d, a[1] + uz * d]);
   // (the road is to the wall's right as it runs east, the drive behind it to its left)
-  world.addSolids([{ x: (a[0] + b[0]) / 2 + uz * 0.2, z: (a[1] + b[1]) / 2 - ux * 0.2, yaw: Math.atan2(-uz, ux), hx: len / 2 + 0.3, hz: 0.52 }]);
+  const backOf = (k) => { const [x, z] = roadSideOf(wall, k, -1); return [-x, -z]; };
+  const { stacks, depth } = wallRows(wall, backOf, () => 4);
+  world.addSolids(wallBack(wall, backOf, depth, 20));
+  const giving = givingWall(world, stacks, 'raiduri tyres');
   let built = false, clock = 0, last = 0;
   return {
-    kerbAt: kerb.kerbAt, wall, posts: POSTS, tape: tape.tape,
+    kerbAt: kerb.kerbAt, wall, posts: POSTS, tape: tape.tape, W: giving.W, stacks,
     update(car) {
       if (!car) return;
       const now = performance.now();
@@ -60,7 +64,10 @@ export function createRaiduriKurv(scene, world, { wood = null } = {}) {
       built = true;
       jobs.add(function* raiduriTyres() {
         // white and black in turn; the road to the wall's right as it runs east
-        const im = tyreWallMesh(wall.map(([x, z], k) => ({ x, z, y: world.heightAt(x, z) - 0.02, yaw: k * 2.4, road: roadSideOf(wall, k, -1), colour: k % 2 ? BLACK : WHITE })), 31);
+        const im = giving.mesh(stacks.map((st, j) => ({ x: st.x, z: st.z, y: world.heightAt(st.x, st.z) - 0.02, yaw: j * 2.4, road: roadSideOf(wall, st.k, -1), colour: (st.k + st.row) % 2 ? BLACK : WHITE, hit: st.row ? 0.25 / st.row : 1 })), 31);
+        looseTyres(scene);
+        const boards = backBoards(wall, backOf, depth, (x, z) => world.heightAt(x, z), 2, 20);
+        if (boards) group.add(boards);
         yield;
         group.add(im);
         for (const p of POSTS) moving.add(postObject(world, p));

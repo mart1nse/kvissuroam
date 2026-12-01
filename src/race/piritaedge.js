@@ -65,3 +65,15 @@ export const KOSE_IN = {
     [302.0, 487.0], [300.0, 488.2], [297.5, 489.0], [294.5, 489.5], [291, 489.9], [288, 490.2]],
   i0: 366, i1: 397,
 };
+
+// Pirita tee, from where the lap comes onto its carriageway to the Rummu corner (Martin, 1 Dec 2026: "the neon track
+// borders currently change according to the tyre wall (the one before rummu corner). make the halo lines even according
+// to the asphalt lines and straight"). The tyre wall stands on the right white edge line there, and the glow, which ran
+// 0.9 m beyond that line, was slid aside round the wall (race.js `fit`), in by up to 2.5 m and back out. Now the right
+// glow runs just inside the white edge line all along this carriageway past the bridge (`inset` metres in from the
+// line's middle), easing in from the lap's own edge and back out to it over `ease` lap points at either end, and nothing
+// here is slid aside. The left glow stays on the lap's edge, which the left edge line follows (0.9 m inside it).
+export const PT_HALO = { i0: 2312, i1: 2586, ease: 14, inset: 0.2 };
+// the right white edge line's distance from the lap line at a lap point, as pirita.js paints it (it sets `at` then), and
+// the first lap point past the Pirita bridge's own straight lines (`from`: the glow there stays as it is)
+export const lapEdgeLine = { at: null, from: 0 };

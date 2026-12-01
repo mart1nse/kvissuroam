@@ -7,6 +7,7 @@
 
 import { stoneWheels, stoneForces, stoneEdges, stoneKick } from './stones.js';
 import { tyreContacts } from './tyrestacks.js';
+import { tyreWallContacts } from './tyrewall.js';
 import { hopBushHits } from './bushhop.js';
 import { rocketState, rocketStep } from './thrust.js';
 import { swims, swim, swimFloor, swimSunk } from './swim.js';
@@ -657,7 +658,7 @@ function engineForce(car, throttle, dt) {
 const tmpG = [0, 0];
 const tmpA = [0, 0];
 const tmpR = [0, 0, 0, 0];
-const tmpT = [], tmpTT = [], tmpBB = [];
+const tmpT = [], tmpTT = [], tmpBB = [], tmpWV = [0, 0];
 // A car up in the air or on a roof (Martin, 26 Nov 2026: roofs to land on and drive over): from ROOF_HIGH over the
 // ground what the distance field, a box or a tree has in its way stops it only where that stands more than
 // ROOF_STEP above the car's wheels there, and what it comes down into (a wall between two roofs, the wall of the
@@ -1933,6 +1934,13 @@ function substep(car, input, world, dt) {
         contact(fx * nlx + rx * nly, fz * nlx + rz * nly, fx * px + rx * py, fz * px + rz * py, pen);
       }
     }
+  }
+  // tyre walls that give (src/cars/tyrewall.js, the Pirita lap's): the stacks shoved about, squeezed against the wall's
+  // back, their top tyres flying, the car thrown up and turned by them
+  if (world.tyreWalls && !high) {
+    tmpWV[0] = wvx; tmpWV[1] = wvz;
+    tyreWallContacts(world, car, fx, fz, rx, rz, hl, hwid, m, dt, tmpWV);
+    if (tmpWV[0] !== wvx || tmpWV[1] !== wvz) { wvx = tmpWV[0]; wvz = tmpWV[1]; car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz; }
   }
   // the tyre stacks a car may clip (src/cars/tyrestacks.js): their edges are in the ground for the wheels, and 20 cm in
   // their rows are a barrier that throws the car over into a lean (not up at roof height, where nothing so low is met)

@@ -28,6 +28,7 @@ const ROUTES = {
   // Põhja pst out to Lennusadam (needs q=tln=1&city=tallinn): Kalamaja, Vesilennuki, round the hangars and Suur Tõll's
   // quay to the flats on Vesilennuki (src/world/tln/lennusadam.js; 29 Nov)
   // Kalaranna past Patarei, round its west yard and on to Lennusadam (src/world/tln/patarei.js; 1 Dec)
+  tlnmarinas: [[-5850, 1300], [-6000, 1210], [-6100, 1205], [-6250, 1200], [-6380, 1180], [-6460, 1200], [-6520, 1260], [-6600, 1300]],
   tlnnoblessner: [[-6300, 1250], [-6420, 1200], [-6470, 1250], [-6520, 1320], [-6600, 1300], [-6640, 1330], [-6700, 1390], [-6800, 1400]],
   tlniglupark: [[-5700, 1500], [-5950, 1400], [-6150, 1300], [-6300, 1215], [-6380, 1180], [-6440, 1190], [-6520, 1260]],
   tlnpatarei: [[-5450, 1780], [-5650, 1680], [-5850, 1605], [-6000, 1592], [-6045, 1520], [-6035, 1470], [-6060, 1400], [-6200, 1300]],

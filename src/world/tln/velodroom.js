@@ -187,6 +187,25 @@ function tunNearUV(u, v, m) {
   }
   return false;
 }
+// the same for the tunnels' OPEN ramps only (and the drive): the bank behind the top runs on over a tunnel's covered
+// part, whose roof then is the bank itself (dig() lowers the floor to its own level whatever the ground above, and the
+// slab over the passage is the ground as it was), so the top stays one unbroken oval (Martin 1 Dec 2026: "the edge
+// needs to be oval like the track without any cuts")
+function openNearUV(u, v, m) {
+  if (nearDrive(...toXZ(u, v), m)) return true;
+  for (const T of [TUN, TUN2]) {
+    const P = T.pts, hw = Math.max(...T.hw) + Math.max(...T.wall) + m;
+    for (let i = 0; i + 1 < P.length; i++) {
+      if (i >= T.in && i + 1 <= T.out) continue;          // (covered)
+      const [au, av] = P[i], du = P[i + 1][0] - au, dv = P[i + 1][1] - av;
+      const f0 = ((u - au) * du + (v - av) * dv) / (du * du + dv * dv);
+      if ((i === T.out && f0 <= 0) || (i + 1 === T.in && f0 >= 1)) continue;   // (past the mouth, over the covered part)
+      const f = Math.max(0, Math.min(1, f0));
+      if (Math.hypot(u - au - du * f, v - av - dv * f) < hw) return true;
+    }
+  }
+  return false;
+}
 
 // ---------------------------------------------------------------- the start area, on the map
 const SH0 = [-951.5, 26.0], SH1 = [-942.8, 49.0];      // the shelter's roof, north end to south end (its middle line)
@@ -538,13 +557,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const ri = se(t, IN), ro = se(t, OUT), s = (d - ri) / (ro - ri), e = d - ro;
         if (e > 0) {
           // past the top: the lip and the bank behind it (APRON), down to the ground; the walkway before a stand
-          if (e > APRON.max || tunNearUV(u, v, 1.5)) continue;
+          if (e > APRON.max || openNearUV(u, v, 1.5)) continue;
           const top = fieldY + bank(1, t), g = gy(x, z), st = standAt(u, v);
-          if (st && e > APRON.walk + 0.5) continue;
-          const h = st ? top - APRON.drop * smooth(0, APRON.walk, e) : apronY(top, e, topSlope(t, ro - ri));
+          if (st && e > APRON.riseTo + 0.3) continue;
+          const h = apronY(top, e, topSlope(t, ro - ri));       // (before a stand too: it stands behind the lip)
           // (where the map's ground behind the top stands higher than the bank, the far straight's stand side, the bank
           // rises to it over APRON.riseTo metres instead of meeting it in a step)
-          corr[r * NG + c] = st ? (e < 1 ? h - g : Math.max(0, h - g)) : h + Math.max(0, g - h) * smooth(0, APRON.riseTo, e) - g;
+          corr[r * NG + c] = h + Math.max(0, g - h) * smooth(0, APRON.riseTo, e) - g;
           continue;
         }
         const g = gy(x, z);
@@ -689,10 +708,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         let met = -1;                                       // where the bank met the map's ground (e)
         for (let k = 0; k < ROWS.length; k++) {
           const e = ROWS[k], d = ro + e, u = d * Math.cos(t), v = d * Math.sin(t);
-          if (k && tunNearUV(u, v, 0.5)) break;
+          if (k && openNearUV(u, v, 0.5)) break;
           if (stnd && e > APRON.walk) break;
           const [x, z] = toXZ(u, v), h = world.heightAt(x, z);
-          const want = stnd ? top - APRON.drop * smooth(0, APRON.walk, e) : apronY(top, e, g0);
+          const want = apronY(top, e, g0);
           col.push([x, z, h + 0.03, e]);
           if (met < 0 && want < h - 0.05) met = e;
           if (met >= 0 && e >= met + 2.5) break;            // (and on over the map's ground, over the holes left in it)
@@ -714,7 +733,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           let on = d <= ro;
           if (!on && d - ro <= APRON.max) {
             const i = Math.round((((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NT);
-            on = d - ro < meet[i] - 2.9 && !tunNearUV(u, v, 0.5);
+            on = d - ro < meet[i] - 2.9 && !openNearUV(u, v, 0.5);
           }
           if (on) DROP.m[r * DROP.n + c] = 1;
         }
@@ -1534,9 +1553,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         kit.bush(x, gy(x, z) - 0.05, z, w, h + ((k * 5) % 3) * 0.1, yaw + k, tint, kind === 'hedge' ? 1.3 : w);
       }
     }
-    // the row of small conifers on the bank outside the wall at the south end (the 2024 oblique photos)
+    // the row of small conifers outside the top at the south end (the 2024 oblique photos), set back past the run-off
+    // so a car going over the top lands clear of them
     for (let k = 0; k < 11; k++) {
-      const t = 2.8 + (k / 10) * 0.48, r = se(t, OUT) + 3.6 + (k % 2) * 0.5, [x, z] = toXZ(r * Math.cos(t), r * Math.sin(t));
+      const t = 2.8 + (k / 10) * 0.48, r = se(t, OUT) + 9 + (k % 2) * 0.5, [x, z] = toXZ(r * Math.cos(t), r * Math.sin(t));
       if (!tunNear(x, z, 1.5)) kit.thuja(x, gy(x, z), z, 4.2 + (k % 3) * 0.6, 0.75, k);
     }
   }

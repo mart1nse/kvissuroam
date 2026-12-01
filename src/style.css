@@ -1996,6 +1996,7 @@ body.touch #recnote small { display: none; }
 :is(#jumpbox, #towerbox) .m { font-weight: 800; color: #fff; }
 :is(#jumpbox, #towerbox) .m small { font-size: .7em; margin-left: .15em; opacity: .7; }
 :is(#jumpbox, #towerbox) .m.rp { cursor: pointer; }
+:is(#jumpbox, #towerbox) .inp { flex: none; align-self: center; margin: 0 -.25em 0 0; }   /* (what drove it: src/race/inpicons.js) */
 @media (hover: hover) and (pointer: fine) { :is(#jumpbox, #towerbox) .m.rp:hover { color: var(--cyan); } }
 :is(#jumpbox, #towerbox) li.me .n { color: var(--cyan); }
 :is(#jumpbox, #towerbox) p { margin: 2px 0 0; opacity: .7; font-size: .9em; }

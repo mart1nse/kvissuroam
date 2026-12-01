@@ -5,6 +5,7 @@
 // phone beside the minimap. Its title folds it to one line and opens it again (kept in this browser). The time plays
 // the lap's replay. Nothing is drawn in the scene: a small list in the page, written only when it changes.
 import { escapeHtml } from '../../race/race.js';
+import { inpIcon } from '../../race/inpicons.js';
 
 const MIN_KEY = 'kvissuroam.towerBoardMin';
 
@@ -22,7 +23,7 @@ export function createTowerBoard({ mp, cars, touch, onWatch = null }) {
     name = (mp.name || '').toLowerCase();
     const list = top || [];
     const mine = list.findIndex((r) => r.name.toLowerCase() === name);
-    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span><b class="m${onWatch ? ' rp' : ''}" data-t="${r.id}">${(r.ms / 1000).toFixed(2)}<small>S</small></b></li>`;
+    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span>${r.inp ? inpIcon(r.inp) : ''}<b class="m${onWatch ? ' rp' : ''}" data-t="${r.id}">${(r.ms / 1000).toFixed(2)}<small>S</small></b></li>`;
     let rows = list.slice(0, ROWS).map(row).join('');
     if (mine >= ROWS) rows += row(list[mine], mine);
     // (folded: the title and the player's own best, from the board or this browser)

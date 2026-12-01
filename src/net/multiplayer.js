@@ -1328,7 +1328,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
     // what drove it (Martin 27 Nov: "show in small the controller icon too"): the record's line on the board, which
     // has the lap's `inp` (null on a lap from before 20 Nov: then no mark)
-    const part = track === 'raadi' ? board?.raadi : board;
+    // (each circuit's own part of the board: Toomemägi's / Pirita-Kose's is the board itself, the stage's and the
+    // velodrome's hang under their names; 1 Dec 2026 a velodrome record's replay looked in the wrong part and had none)
+    const part = track === 'toomemagi' ? board : board?.[track];
     const row = [...(part?.allTime || []), ...(part?.today || []), ...(part?.recent || [])].find((x) => x.car === car && x.ms === ms);
     return { ...rp, track, car, name, lapMs: ms, inp: row?.inp || null };
   }

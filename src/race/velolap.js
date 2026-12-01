@@ -7,7 +7,7 @@
 // `hotlap`: they pass through it, and it fades near them), so anyone may always lap.
 // Laps go to the server only when they beat this browser's best in that car of all time or of the day: a lap is
 // 11 to 20 s, and the board wants the bests (the server keeps a record's replay and judges it: worker/velocheck.js).
-import { fmtTime } from './race.js';
+import { fmtVelo as fmtTime } from './race.js';             // (to the thousandth: race.js fmtVelo)
 import { VELO_TRACK, onOval, where, newLap, judgeStep, crossed, crossedSplit, SPLIT_KEY, lapDone, OFF_LONG, LAP_MIN_MS, SECTORS } from './velorules.js';
 
 const LOCAL_KEY = 'kvissuroam.veloLaps.tallinn';
@@ -24,7 +24,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
   const panel = document.createElement('div');
   panel.id = 'velo';
   panel.className = 'hidden idle';
-  panel.innerHTML = `<div class="lt"><span class="lbl">VELODROME</span><b>0:00.00</b></div>
+  panel.innerHTML = `<div class="lt"><span class="lbl">VELODROME</span><b>0:00.000</b></div>
     <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol><div class="msg"></div>`;
   hud?.appendChild(panel);
   const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg'), elMine = panel.querySelector('.mine');
@@ -40,7 +40,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
   const delta = (t, ref, lbl) => {
     if (ref == null) return '';
     const d = t - ref / 1000;
-    return `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>${lbl}</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</i>`;
+    return `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>${lbl}</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(3)}</i>`;
   };
   // the laps to set it against, picked at the checkpoint (or the finish) and kept for the lap: own, this browser's best
   // in the car (its checkpoint time when it has one); rec, the car's record: its checkpoint time from the fastest lap
@@ -201,7 +201,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);
-      elTime.textContent = st.running ? fmtTime(time - st.t0 + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.00';
+      elTime.textContent = st.running ? fmtTime(time - st.t0 + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.000';
       renderBest(carId, carShort);
       let m = '';
       if (wall < st.msgUntil) m = st.msg;

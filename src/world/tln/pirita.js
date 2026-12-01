@@ -495,7 +495,7 @@ const PATCH = [[0.78, 0.78, 0.8], [0.84, 0.84, 0.86], [0.72, 0.72, 0.75], [1.1, 
 const SEAL = [0.66, 0.66, 0.69];
 const CHUNK = 96;                            // lap points a mesh covers (about 200 m)
 
-export function createPirita(scene, world, { shadows = true, wood = null } = {}) {
+export function createPirita(scene, world, { shadows = true, wood = null, keep = null } = {}) {
   const tapes = [];                          // the spectators' tape, a stretch at a time (laptape.js)
   const L = lay(world.vectors);
   const group = still(new THREE.Group());
@@ -505,7 +505,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   // the end of Kloostrimetsa tee: Pirita Keskus, the higher kerbs, the big tree, the turn's greenery (piritakeskus.js)
   const keskus = createPiritaKeskus(scene, world, { at, SS }, L, { shadows });
   // the racing line worn darker and the tyre marks, from the laps driven here (piritaline.js)
-  const line = createPiritaLine(group, world, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad });
+  const line = createPiritaLine(group, world, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad, keep });   // (keep: a hotlap's, main.js piritaHold)
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
   const kose = createKoseKurv(scene, world, { shadows, wood });
   pitsWorld(world);

@@ -203,7 +203,7 @@ function paintSigns(g, k) {
 }
 
 // a kart: its tray, four slick tyres, the seat, the wheel and the engine, the red nose and side pods (local +x forward)
-function kartShape() {
+export function kartShape() {
   const p = new Parts();
   p.box(1.5, 0.05, 0.62, 0x2a2c30, 0, 0.09, 0);
   const tyre = new THREE.CylinderGeometry(0.135, 0.135, 0.17, 8).rotateX(Math.PI / 2);

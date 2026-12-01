@@ -513,6 +513,17 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       }
       return m;
     };
+    // the field's ground: the map's (its highest node round), flat at the track's foot for the last EDGE_FLAT m before
+    // the inside edge, blending in over the metre before that (Martin 1 Dec 2026: "make sure the grass is flat all around
+    // the edges (2m inside the blue line) so there is a smooth transition to the blue line and pavement, without
+    // waviness"); not by a tunnel's ramp, which digs its own
+    const EDGE_FLAT = 2;
+    const fieldTop = (x, z) => {
+      const base = rawTop(x, z), [u, v] = toUV(x, z), d = Math.hypot(u, v);
+      if (d < IN[1] - EDGE_FLAT - 1.5) return base;
+      const ri = se(Math.atan2(v, u), IN), w = smooth(ri - EDGE_FLAT - 1, ri - EDGE_FLAT, d);
+      return w > 0 && !tunNearUV(u, v, 1) ? base + (fieldY + 0.06 - base) * w : base;
+    };
     // ---------------- the banking for the cars: a grid of what to add to the map's ground, 0.5 m apart
     const STEP = 0.5, [, , SZ] = BOX, NG = Math.round(SZ / STEP) + 1;
     const corr = new Float32Array(NG * NG), bx0 = C[0] - SZ / 2, bz0 = C[1] - SZ / 2;
@@ -537,7 +548,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         // holes), and as high again half a metre past the wall, so a wheel at the wall stands on the top of it
         // (Martin 30 Nov: the car fell through or jerked and jumped near the upper edges, where the map's ground stood
         // over the banking in steps)
-        corr[r * NG + c] = s < 0 ? Math.max(0, rawTop(x, z) - g) : fieldY + bank(Math.min(1, s), t) - g;
+        corr[r * NG + c] = s < 0 ? (d > se(t, IN) - EDGE_FLAT - 1 ? fieldTop(x, z) - g : Math.max(0, rawTop(x, z) - g)) : fieldY + bank(Math.min(1, s), t) - g;
       }
       if (jobs.late()) yield;
     }
@@ -553,7 +564,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     world.addBump({ x0: bx0, z0: bz0, x1: bx0 + SZ, z1: bz0 + SZ, noKerb: true, at: bankAt });
     ownAt = bankAt;
     const surf = (x, z) => world.heightAt(x, z);            // (with the banking now)
-    const fieldAt = (x, z) => rawTop(x, z);                 // the field's ground: never the banking's slope
+    const fieldAt = (x, z) => fieldTop(x, z);               // the field's ground: never the banking's slope
     const inField = (u, v, m) => Math.hypot(u, v) < se(Math.atan2(v, u), IN) - m;
     yield;
 
@@ -693,7 +704,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           const [u, v] = toUV(DROP.x0 + c + 0.5, DROP.z0 + r + 0.5), d = Math.hypot(u, v);
           if (d < IN[1] - 1) continue;
           const t = Math.atan2(v, u), ri = se(t, IN), ro = se(t, OUT);
-          if (d < ri) continue;
+          if (d < ri - EDGE_FLAT - 1) continue;
+          if (d < ri) { if (!tunNearUV(u, v, 1)) DROP.m[r * DROP.n + c] = 1; continue; }   // (the flat band: the field's grass covers it)
           let on = d <= ro;
           if (!on && d - ro <= APRON.max) {
             const i = Math.round((((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NT);
@@ -755,7 +767,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       // (Martin 30 Nov: "add some texture to the ground"). In 2 m squares on lines that leave the tunnel's ramp out,
       // those along the track's edge pulled in to it.
       const gp = [], guv = [], gc = [], gi = [], cT = new THREE.Color(), WORN = new THREE.Color(0xd8cfbd);
-      const clampIn = (u, v) => { const t = Math.atan2(v, u), r = Math.hypot(u, v), m = se(t, IN) * 0.996; return r > m ? [(u * m) / r, (v * m) / r] : [u, v]; };
+      const clampIn = (u, v) => { const t = Math.atan2(v, u), r = Math.hypot(u, v), m = se(t, IN) - EDGE_FLAT - 0.4; return r > m ? [(u * m) / r, (v * m) / r] : [u, v]; };
       const tint = (u, v) => {
         const pu = u - PITCH.u, pv = v - PITCH.v;
         const blot = 0.04 * Math.sin(u * 0.13 + 1.3) * Math.sin(v * 0.19 + 0.4) + 0.03 * Math.sin(u * 0.41 + v * 0.23) * Math.sin(v * 0.37 - u * 0.11);
@@ -811,6 +823,32 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           }
         }
         if (jobs.late()) yield;
+      }
+      // and a ring round the edge, from the squares' end through the flat band to under the blue band (half a metre onto
+      // the track, under its paint), so no ground shows between the grass and the track anywhere; left out over the
+      // ramps' holes
+      {
+        const inHole = (u, v) => HOLES.some((H) => { let c = false; for (let i = 0, j = H.length - 1; i < H.length; j = i++) if ((H[i][1] > v) !== (H[j][1] > v) && u < ((H[j][0] - H[i][0]) * (v - H[i][1])) / (H[j][1] - H[i][1]) + H[i][0]) c = !c; return c; });
+        const RO = [-EDGE_FLAT - 0.4, -EDGE_FLAT, -1, 0, 0.5], NR = 480, rows = [];
+        for (let i = 0; i <= NR; i++) {
+          const t = (i / NR) * Math.PI * 2, ri = se(t, IN), row = [];
+          for (const o of RO) {
+            const d = ri + o, u = d * Math.cos(t), v = d * Math.sin(t), [x, z] = toXZ(u, v);
+            const y = o <= 0 ? fieldAt(x, z) + 0.03 : fieldY + 0.02;
+            row.push([x, y, z, u, v]);
+          }
+          rows.push(row);
+          if ((i & 63) === 63 && jobs.late()) yield;
+        }
+        for (let i = 0; i < NR; i++) {
+          for (let k = 0; k + 1 < RO.length; k++) {
+            const q = [rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]];
+            if (q.some((p) => inHole(p[3], p[4]))) continue;
+            const o = gp.length / 3;
+            for (const p of q) { gp.push(p[0], p[1], p[2]); guv.push(p[0] / 4, p[2] / 4); const c = tint(p[3], p[4]); gc.push(c.r, c.g, c.b); }
+            gi.push(o, o + 1, o + 2, o, o + 2, o + 3);
+          }
+        }
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
@@ -1346,6 +1384,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       for (const e of [-1, 1]) {
         const g = side(q, e), hq = hwq(q, e), x = q.x + q.nx * e * (hq + 0.15), z = q.z + q.nz * e * (hq + 0.15);
         if (g + 0.15 - f < 0.7) continue;
+        {                                                   // (none on the track or its inside metre: Martin 1 Dec 2026)
+          const [ru, rv] = toUV(x, z), rd = Math.hypot(ru, rv), rt = Math.atan2(rv, ru);
+          if (rd > se(rt, IN) - 1.2 && rd < se(rt, OUT) + 0.6) continue;
+        }
         const yaw = Math.atan2(-q.tz, q.tx);
         p.box(0.05, 1.0, 0.05, 0x8a8e94, x, g + 0.65, z, yaw);
         p.box(1.5, 0.05, 0.05, 0x8a8e94, x, g + 1.15, z, yaw);

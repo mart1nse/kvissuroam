@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
 import { glowTex } from '../../race/decor.js';
-import { IN, OUT, se, toXZ, CS, SN, FIN_U, FIN_V0, FIN_V1 } from '../../race/velorules.js';
+import { IN, OUT, IN_LINE, se, toXZ, CS, SN, FIN_U, FIN_V0, FIN_V1 } from '../../race/velorules.js';
 
 const NT = 720;
 const CYAN = new THREE.Color(0x2ff3ff), PINK = new THREE.Color(0xff4fd8);
@@ -47,7 +47,7 @@ export function haloLines(trackY) {
       if (i) { const q = base + (i - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
     }
   };
-  band(IN, 0, 2 * W, () => [CYAN, 1]);
+  band(IN, IN_LINE, IN_LINE + 2 * W, () => [CYAN, 1]);      // (on the track, its inner side the inside line: IN_LINE)
   band(OUT, -2 * W, 0, () => [PINK, 1]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

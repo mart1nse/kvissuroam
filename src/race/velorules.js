@@ -34,6 +34,10 @@ export const se = (t, [a, b, n]) => (Math.abs(Math.cos(t) / a) ** n + Math.abs(M
 
 export const FIN_U = 13.45;          // the finish line across the home straight (v > 0); the cars go +u along it
 export const STRAIGHT_U = 34;        // |u| under this the outer edge is a straight's (the banking rises past 26 m)
+// the inside line: half a metre onto the track from the turf's edge (Martin 1 Dec 2026: "move the penalty for cutting
+// the inside velodroom lap start 50cm more from the outside (so more strict in general)"): +2 s from it, +5 s a metre
+// further in
+export const IN_LINE = 0.5;
 export const NEAR_M = 1;             // m over a line that costs PEN_NEAR, past it PEN_FAR
 export const PEN_NEAR = 2, PEN_FAR = 5;
 export const REARM = 0.5;            // s back on the track before the next excursion is a new one
@@ -80,7 +84,7 @@ export function onOval(x, z) {
   return Math.hypot(u, v) < se(t, OUT) + OVAL_R;
 }
 // how deep in a penalty zone (m; <= 0 on the track or over the top in a bend)
-const depth = (w) => Math.max(w.din, w.straight ? w.dout : -Infinity);
+const depth = (w) => Math.max(w.din + IN_LINE, w.straight ? w.dout : -Infinity);
 
 export function newLap(ease = 0) {
   return { ease, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, clean: REARM, back: 0 };

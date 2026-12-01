@@ -470,26 +470,28 @@ function neonTexture() {
     g.globalCompositeOperation = 'destination-out';
     for (let b = 0; b < 5; b++) g.fillRect(cx - R, cy - 22 + b * 11, 2 * R, 2.5 + b * 1.4);
     g.restore();
-    // the arrow, turned by `turn` from straight on (+ to the right)
-    const ax = W - 128, ay = y0 + H / 2, c = Math.cos(turn), sn = Math.sin(turn);
-    const P = (u, v) => [ax + u * c - v * sn, ay + u * sn + v * c];       // (v up the arrow: -y)
-    g.lineJoin = 'round'; g.lineCap = 'round';
-    for (const [blur, cc, w] of [[22, col, 11], [0, 'rgba(255,255,255,0.85)', 3]]) {
-      g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = cc; g.lineWidth = w;
-      g.beginPath(); g.moveTo(...P(0, 62)); g.lineTo(...P(0, -62)); g.moveTo(...P(-42, -20)); g.lineTo(...P(0, -62)); g.lineTo(...P(42, -20)); g.stroke();
-    }
-    // the name, fitted between the sun and the arrow, and HOTLAP under it
-    const x0 = 244, room = W - 244 - 230;
-    let fs = 96;
+    // the name, centred between the sun and the old arrow's place (the trees right of the road hide the Pirita pill's
+    // right end from the start); under its middle the arrow, HOTLAP to its left
+    // (Martin 1 Dec: "move arrows to the middle of the track name pills for better visibility")
+    const x0 = 244, x1 = W - 230, tx = (x0 + x1) / 2, room = x1 - x0;
+    let fs = 104;
     g.font = FONT.replace('{}', fs);
     const wide = g.measureText(name).width;
     if (wide > room) { fs = Math.floor((fs * room) / wide); g.font = FONT.replace('{}', fs); }
-    g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(name, x0 + 2, y0 + 106);
-    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillText(name, x0, y0 + 104);
-    g.font = FONT.replace('{}', 44); g.letterSpacing = '10px';
-    g.shadowColor = col; g.shadowBlur = 14; g.fillStyle = col; g.fillText('HOTLAP', x0 + 4, y0 + 184);
-    g.letterSpacing = '0px'; g.shadowBlur = 0;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = col; g.fillText(name, tx + 2, y0 + 96);
+    g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillText(name, tx, y0 + 94);
+    // the arrow, turned by `turn` from straight on (+ to the right)
+    const ax = tx, ay = y0 + 184, c = Math.cos(turn), sn = Math.sin(turn);
+    const P = (u, v) => [ax + u * c - v * sn, ay + u * sn + v * c];       // (v up the arrow: -y)
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const [blur, cc, w] of [[16, col, 15], [0, 'rgba(255,255,255,0.92)', 6]]) {
+      g.shadowColor = col; g.shadowBlur = blur; g.strokeStyle = cc; g.lineWidth = w;
+      g.beginPath(); g.moveTo(...P(0, 50)); g.lineTo(...P(0, -50)); g.moveTo(...P(-34, -16)); g.lineTo(...P(0, -50)); g.lineTo(...P(34, -16)); g.stroke();
+    }
+    g.font = FONT.replace('{}', 48); g.letterSpacing = '8px'; g.textAlign = 'right';
+    g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = col; g.fillText('HOTLAP', ax - 76, y0 + 188);
+    g.letterSpacing = '0px'; g.shadowBlur = 0; g.textAlign = 'left';
   };
   g.clearRect(0, 0, NEON_W, 512);
   pill(0, 1024, '#ff5fd6', 'VELODROME', -Math.PI / 4);      // (the velodrome is off to the left)
@@ -497,6 +499,18 @@ function neonTexture() {
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
+}
+
+// the signs are seen small from the start (the name some 20 pixels high on a phone), where the mipmaps' blend of the
+// two smaller levels smeared them (Martin 1 Dec: "can the pill texts be sharper from spawn place, at least on mobile"):
+// the picture is read about one level sharper than the mipmaps would pick, no bigger picture needed
+const SHARP_BIAS = -0.9;
+function sharpSign(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('texture2D( map, vMapUv )', `texture2D( map, vMapUv, ${SHARP_BIAS.toFixed(2)} )`);
+  };
+  mat.customProgramCacheKey = () => 'sharpSign';
+  return mat;
 }
 
 export function createVelodroom(scene, world, { shadows = true } = {}) {
@@ -1241,7 +1255,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     // the two signs floating side by side over the lanes where they still run together, 14 m on from the start; the
     // headwall's sign over the tunnel's mouth
     const tex = neonTexture(); owned.push(tex);
-    const signMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }); owned.push(signMat);
+    const signMat = sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); owned.push(signMat);
     const plane = (w, h, u1, v0, v1, x, y, z, nx, nz) => {
       const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) { uv.setY(i, uv.getY(i) > 0.5 ? v1 : v0); uv.setX(i, uv.getX(i) > 0.5 ? u1 : 0); }

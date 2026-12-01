@@ -45,6 +45,15 @@ export function createRecNote(parent, { cars = {}, busy = () => false } = {}) {
     timeEl.textContent = figure(track, r);
     whoEl.textContent = r.name.toUpperCase();
     carEl.textContent = cars[r.car]?.short ? ` · ${cars[r.car].short}` : '';
+    // (high up, just under the lap clock's lines, out of the way of the road ahead: Martin 1 Dec 2026, "move higher
+    // away from sight a bit". Measured once as it shows, under whichever clock panel is up)
+    let top = 0;
+    for (const p of document.querySelectorAll('#lap, #stage, #velo, #drag')) {
+      if (!p.offsetParent) continue;
+      const r = p.getBoundingClientRect();
+      if (r.height > 0 && r.left < innerWidth / 2 && r.right > innerWidth / 2) top = Math.max(top, r.bottom);
+    }
+    el.style.top = top ? `${Math.round(top + 2)}px` : '';
     on = true;
     clearTimeout(timer);
     timer = setTimeout(off, SHOW_MS);

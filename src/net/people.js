@@ -232,8 +232,9 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   };
   // on a timed lap now: the track and a stopwatch, like the record's tag but in cyan (Martin 1 Dec 2026: "if somebody
   // is on a velodrome hot lap or pirita hotlap add a similar [tag] like the lap record but a bit different ... PIRITA
-  // and VELODROME and then some icon which would indicate hotlapping")
-  const hotTag = (track) => `<small class="rec hot"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9.2" r="5.6"/><path d="M8 9.2V6M6.2 1.8h3.6M12.4 4.4l1.1-1.1"/></svg>${escapeHtml(track)} HOTLAP</small>`;
+  // and VELODROME and then some icon which would indicate hotlapping"; then: no HOTLAP word, the stopwatch says it, in a
+  // colour of its own and a touch bigger)
+  const hotTag = (track) => `<small class="rec hot"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9.2" r="5.6"/><path d="M8 9.2V6M6.2 1.8h3.6M12.4 4.4l1.1-1.1"/></svg>${escapeHtml(track)}</small>`;
   const elMe = box.querySelector('.me');
   let last = '', meLast = '', dirty = false, lookAt = 0;
   function refresh() {

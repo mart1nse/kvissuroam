@@ -1703,7 +1703,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // shows there). For the online list's hotlap tag (Martin 1 Dec 2026)
     hotOf(id) {
       const o = others.get(id), p = o?.pose;
-      if (!p || !o.live || !(p[20] & HOT) || racing(id) || !hotTrack) return '';
+      if (!p || !(p[20] & HOT) || racing(id) || !hotTrack) return '';    // (not o.live: a 0.6 s gap would blink it)
       return hotTrack(p[0], p[1]) || '';
     },
     players() { return [...others.values()].filter((o) => o.pose).map((o) => ({ id: o.id, name: o.name, colour: o.colour, x: o.pose[0], z: o.pose[1], yaw: o.pose[3], hot: !!o.hot })); },

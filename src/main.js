@@ -1514,6 +1514,7 @@ async function boot() {
   // full screen and sound only from a tap on this page, so there the loading screen ends on a button; a computer
   // drives off at once and its sound starts with the first key or click.
   const arriving = params.has('go') && params.has('drive') && !tabAside;
+  arrival = arriving;
   if (arriving) {
     const u = new URL(location.href);
     u.searchParams.delete('go'); u.searchParams.delete('drive'); u.searchParams.delete('track');
@@ -1587,7 +1588,7 @@ function cityWake(fade) {
       }
       fade.set(1, '');
       const set = !readyOn && !flyIn && drawnSincePlaced >= 3 && world.ready(car.x, car.z) && now - driveT > 900;
-      if (set || now - driveT > 10000) wake();
+      if (set || now - driveT > 17000) wake();
     }, 100);
   };
   const go = () => {
@@ -1836,6 +1837,7 @@ function offTo(city, track, name, garage = false) {
   setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' ? 'raadi' : '' }), 60);     // (a frame for the screen to show)
 }
 
+let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
 function startDriving(forced) {
   if (mode === 'drive' || tabAside) return;
   if (mode === 'menu' && board?.away && !forced && !raceMode?.holding && !raceMode?.ghost) { const a = board.away; offTo(a.city, a.track, a.name, true); return; }
@@ -1906,6 +1908,13 @@ function startDriving(forced) {
   // the menu's not yet finished shaders and DRIVE's own all waited for in one go.
   warmer.ready(scene).catch((err) => console.warn(err));
   if (gfx.switching) getReady();                     // (a shadow setting begun in the garage: its last shaders under GETTING READY)
+  // Come from the other city (?go=1): this page's first drive starts on the line in the middle of the city, where the
+  // places round it, their pictures and the ground's sharp squares are all still to be built. Under GETTING READY
+  // (and the blur of the city left, see cityWake) that work is done in a hurry before anybody drives. It used to be
+  // done in the first seconds of the drive: Martin's Xiaomi, 30 Nov 2026, Tallinn to Tartu, 5 hitches in 10 s, the
+  // longest 250 ms, 4 of them building; in the container 13 jobs were queued as the blur lifted, 41 jobs and 170
+  // things held back from the picture 4 s later. (The garage's own DRIVE has its drone's swing behind the car.)
+  if (arrival) { arrival = false; getReady(true); }
 }
 
 // Full screen on phones. The browser drops it when you switch to another app and only lets a page ask

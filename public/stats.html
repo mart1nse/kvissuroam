@@ -113,7 +113,10 @@
   .who .st.drv { color: var(--cyan); }
   .who .st.race { color: var(--hot); font-weight: 700; }
   .who .st.stage { color: var(--orange); font-weight: 700; }
-  .who .st b.hot { color: var(--sun); font-weight: 700; }
+  /* each track's hotlap in its own pastel (Martin 1 Dec 2026: "colorcode ... the pirita kose and velodroom hotlap parts") */
+  .who .st b.hot { color: #ffe08a; font-weight: 700; }
+  .who .st b.hot.pirita { color: #ffa8d2; }
+  .who .st b.hot.velo { color: #9ff2d8; }
   .who .more { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; opacity: .8; }
 </style>
 </head>
@@ -243,7 +246,7 @@
       if (p.race === 'fin') return '<span class="st race">FINISHED</span>';
       if (p.race === 'out') return '<span class="st">out of the race</span>';
       // (on a timed lap: which one, Martin 1 Dec 2026; worker/index.js /api/online `hot`)
-      if (p.drv && HOT[p.hot]) return '<span class="st drv">driving · <b class="hot">' + HOT[p.hot] + ' hotlap</b></span>';
+      if (p.drv && HOT[p.hot]) return '<span class="st drv">driving · <b class="hot ' + esc(p.hot) + '">' + HOT[p.hot] + ' hotlap</b></span>';
       if (p.drv) return '<span class="st drv">driving</span>';
       if (p.at === 'stage') return '<span class="st stage">Majoraadi stage</span>';
       return '<span class="st">' + ({ away: 'background tab', watch: 'watching', start: 'just opened' }[p.at] || 'in the garage') + '</span>';

@@ -336,7 +336,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -1698,6 +1698,14 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // everyone counted as online, as the server counts them for a race vote: on the map, or off it
     // (garage, menu, another tab) for less than AWAY_S
     drivers() { return [...others.entries()].filter(([, o]) => o.pose || (o.seen && performance.now() / 1000 - o.seen < AWAY_S - 1)).map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car })); },
+    // on a timed lap now (their car says so, flag 8), and where: hotTrack(x, z) names it ('PIRITA', 'VELODROME',
+    // 'TOOMEMÄGI'; '' where the list shows it otherwise, the Majoraadi stage's runs); not in an online race (their place
+    // shows there). For the online list's hotlap tag (Martin 1 Dec 2026)
+    hotOf(id) {
+      const o = others.get(id), p = o?.pose;
+      if (!p || !o.live || !(p[20] & HOT) || racing(id) || !hotTrack) return '';
+      return hotTrack(p[0], p[1]) || '';
+    },
     players() { return [...others.values()].filter((o) => o.pose).map((o) => ({ id: o.id, name: o.name, colour: o.colour, x: o.pose[0], z: o.pose[1], yaw: o.pose[3], hot: !!o.hot })); },
     // how many other cars are on a timed run within r of (x, z) now: their lap timer running (flag 8) in their
     // newest position, heard within HEARD_S (the Majoraadi pill's count, main.js trackPills); `ids`, a Set, is

@@ -128,15 +128,20 @@ const DRIVE = (() => {
   return { E, pts, hw: 3.5 };
 })();
 const LINK = (() => {
-  // straight on from the pad together with the drive, then one arc right on to the road, widening to it: it ends 50 m
+  // straight on from the pad together with the drive, then one arc right on to the road, widening to it: it ends 45 m
   // on with its edges on the road's two edges (Martin 1 Dec: "make the both roads start together and then slowly drift
   // apart", then "let the right side of the spawn road end at the right side of the actual track border and the same
   // with the left hand side ... it does not need to cross over into the track"). Each point's half width: q.hw
   const [, , i0] = roadDist(PAD[0], PAD[1]);
   let i = i0, run = 0;
-  while (run < 50) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
+  while (run < 45) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
   const tl = Math.hypot(LP[i + 1][0] - LP[i - 1][0], LP[i + 1][1] - LP[i - 1][1]), tx = (LP[i + 1][0] - LP[i - 1][0]) / tl, tz = (LP[i + 1][1] - LP[i - 1][1]) / tl;
-  const Q = LP[i], wE = LHW[i], pts = laneOf(PAD, [PAD[0] + START.fx * 20, PAD[1] + START.fz * 20], [Q[0] - tx * 20, Q[1] - tz * 20], Q);
+  // one arc with no S in it (Martin 1 Dec: "a smooth arc transition ... right side goes to the right edge and left side
+  // to the left edge"): off the pad turned 0.3 rad from the road's way towards it, a quadratic's bend (the two handles
+  // meet at X) on to the road's middle 45 m on, each edge sweeping into its border
+  const A = 0.3, dx = tx * Math.cos(A) - tz * Math.sin(A), dz = tz * Math.cos(A) + tx * Math.sin(A), Q = LP[i], wE = LHW[i];
+  const det = dx * tz - tx * dz, ux = Q[0] - PAD[0], uz = Q[1] - PAD[1], u = (ux * tz - tx * uz) / det, v = (dx * uz - dz * ux) / det;
+  const pts = laneOf(PAD, [PAD[0] + dx * u * (2 / 3), PAD[1] + dz * u * (2 / 3)], [Q[0] - tx * v * (2 / 3), Q[1] - tz * v * (2 / 3)], Q);
   const S = pts[pts.length - 1].s;
   for (const q of pts) { const t = Math.min(1, q.s / S); q.hw = 3.0 + (wE - 3.0) * t * t * (3 - 2 * t); }
   return { pts, hw: 3.0, endI: i };

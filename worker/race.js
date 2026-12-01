@@ -163,15 +163,21 @@ export class RaceDesk {
   // still in the race, or gone with their connection so lately that they may yet come back (BACK_MS)
   held(r, now = Date.now()) { return !r.out || (r.out === 'left' && now - (r.lt || 0) < BACK_MS); }
   finished() { return this.s.racers.filter((r) => r.ms != null); }
-  // during a race: may a fresh start vote be held (half of the racers are through)?
-  openForStart() {
+  // nobody left on the lap: every racer finished or out (some of them 'left' a moment ago may yet come back, held())
+  through() { return this.s.racers.every((r) => r.ms != null || r.out); }
+  // during a race: may a fresh start vote be held? Once half of the racers are through, or once nobody is left on the
+  // lap (Martin 1 Dec 2026, Toomemägi: "race completed no active drivers, but cannot start race vote": 2 of 8 finished,
+  // the rest out, the race open on a racer whose connection had just dropped, held() for BACK_MS, and no vote until it
+  // closed). Not in the first BACK_MS after the server starts: after a deploy the racers are on their way back.
+  openForStart(now = Date.now()) {
     const s = this.s;
-    return s.phase === 'on' && this.phase() === 'race' && s.racers.length > 0 && this.finished().length * 2 >= s.racers.length;
+    if (s.phase !== 'on' || this.phase(now) !== 'race' || !s.racers.length) return false;
+    return this.finished().length * 2 >= s.racers.length || (this.through() && now - this.boot >= BACK_MS);
   }
   // what the votes are for now, who may cast them and how many are needed
   ballot(now = Date.now()) {
     const ph = this.phase(now);
-    if (ph === 'idle' || this.openForStart()) {
+    if (ph === 'idle' || this.openForStart(now)) {
       const d = this.drivers(), sp = this.watchers();
       const voters = new Set([...d.keys(), ...sp.keys()]);
       let of = d.size;
@@ -203,7 +209,8 @@ export class RaceDesk {
 
   start(ids, now) {
     const s = this.s;
-    if (s.phase === 'on') this.close('restart', now);
+    // (a race nobody is still on ends as done, not called off)
+    if (s.phase === 'on') this.close(this.through() ? 'done' : 'restart', now);
     const d = new Map([...this.watchers(), ...this.drivers()]);
     s.id = (s.id || 0) + 1;
     s.phase = 'on';

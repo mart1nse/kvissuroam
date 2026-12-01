@@ -33,7 +33,7 @@ const CENTRE = [-5390, 3330];
 // the viewer's left, y up from the wall's ground)
 const along = (W, nx, nz) => W.nx * nx + W.nz * nz;
 // a classical front: rendered wall, a plinth, rows of windows between pilasters, a cornice; storeys [{ sill, h, w, arch }]
-function classic(P, W, o) {
+export function classic(P, W, o) {
   const L = W.len, top = P.y1, raised = W.foot > 1.6;
   P.r(0, P.y0, L, top, o.wall);
   if (o.weather) P.weather(0, P.y0, L, top, o.weather, Math.round(Math.abs(W.mid[0] * 3 + W.mid[1])));

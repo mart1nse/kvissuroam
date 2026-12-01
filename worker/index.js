@@ -515,6 +515,15 @@ export class Lobby extends DurableObject {
     this.course = courseOf(this.city);
     this.gates = this.city === 'tartu' ? GATES : { ...GATES, toomemagi: lapGatesOf(this.course.LAP, this.course.LAP_GATES) };
     this.lapMin = LAP_MIN[this.city];
+    // One-off (Martin, 1 Dec 2026, for Tallinn's launch: "first delete current tallinn lap times"; he picked the wipe to go
+    // out with the switch-on). Every time Tallinn's room kept before was a test while it was tried out behind ?tln=1
+    // (34 laps of Pirita-Kose and the velodrome, all ElvaJonn's, and their 10 record drives: a copy is in the project's
+    // tallinn-launch/backup-2026-12-01 folder and on lap-backups). Tallinn's room only; Tartu's stays as it is.
+    if (this.city === 'tallinn' && !this.meta('cleanup-tallinn-launch')) {
+      for (const t of ['laps', 'replays', 'towerlaps', 'jumps', 'lap_lines', 'replay_refused', 'lapseen', 'lapmarks']) this.sql.exec(`DELETE FROM ${t}`);
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('cleanup-tallinn-launch', '1');
+    }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     this.initPoses();

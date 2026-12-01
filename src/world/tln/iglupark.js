@@ -18,6 +18,8 @@ import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { frame } from '../handbuilt.js';
 import { flatPaint } from './culture.js';
+import { TALLINN } from '../../city.js';
+import * as plant from '../plantings.js';
 
 // the quay's frame: u along it to the south-east, v inland (to the south-west); its origin at the slipway's platform
 const F = frame([-6397, 1166], [0.857, 0.514]);
@@ -40,6 +42,12 @@ const RUN = { u0: -26, u1: 52, v: 4.6, h: 6.2, step: 13 };            // the cra
 const GANTRY = 47;                                                    // where the blue gantry crosses
 const CONTAINERS = [[57, 9.5, 0], [57, 12.4, 0], [57, 11.0, 1]];      // (u, v, storey)
 const LIGHTS = { u0: -6, u1: 20, v: -21.5, step: 6.5 };               // the string-light posts along the water
+// the plant in each pod's planter by its door, as the map's leafy lumps (src/world/plantings.js)
+if (TALLINN) for (const { a, b } of PODS) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz), l = Math.max(4.4, d), ux = dx / d, uz = dz / d, e = F.sv(...b)[1] > F.sv(...a)[1] ? 1 : -1;
+  const ex = (a[0] + b[0]) / 2 + ux * e * (l / 2 + 0.28), ez = (a[1] + b[1]) / 2 + uz * e * (l / 2 + 0.28);
+  plant.shrub(ex + uz * 1.3, ez - ux * 1.3, 0.6, 0.95);
+}
 
 export function iglaClear(data) {
   const out = new Set();
@@ -152,7 +160,6 @@ export function createIglupark(scene, world, { shadows = true } = {}) {
         const sx = -uz, sz = ux;
         p.box(0.9, 0.8, 0.6, 0x6b5440, ex + ux * e * 0.4 + sx * 1.3, g + 0.4, ez + uz * e * 0.4 + sz * 1.3, yaw);
         p.box(0.5, 0.5, 0.5, 0x3d3a36, ex + ux * e * 0.4 - sx * 1.3, g + 0.25, ez + uz * e * 0.4 - sz * 1.3, yaw);
-        p.add(new THREE.SphereGeometry(0.32, 7, 5), 0x7b9a5e, ex + ux * e * 0.4 - sx * 1.3, g + 0.65, ez + uz * e * 0.4 - sz * 1.3);
         solids.push({ x: cx, z: cz, yaw, hx: l / 2, hz: deck ? 1.9 : 1.5, tall: 2.6 });
       });
       im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();

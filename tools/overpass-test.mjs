@@ -123,7 +123,7 @@ if (process.argv.includes('--drive')) {
     }
     return inside;
   };
-  let offMap = 0;
+  let offMap = 0, buried = 0;
   const drive = (line, y0, label) => {
     if (ring && line.some((p, i) => i % 4 === 0 && !inMap(p[0], p[1]))) { offMap++; return true; }
     const p0 = line[0], yaw = Math.atan2(line[0][2], -line[0][3]);
@@ -157,6 +157,8 @@ if (process.argv.includes('--drive')) {
     if (!near(mid[0], mid[1])) continue;
     const len = P.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0), 0);
     if (len < 25) continue;
+    // (a span left under the ground by an old bake, no road on it and nothing to see: none to drive)
+    if (P.filter((p) => p[2 + Math.floor((p.length - 3) / 2)] < world.heightAt(p[0], p[1]) - 1).length > P.length * 0.8) { buried++; continue; }
     const line = resample(P.map((p) => [p[0], p[1]]), 1);
     const y0 = P[0][2 + Math.floor((P[0].length - 3) / 2)];
     for (const [ln, lab] of [[line, 'over'], [line.slice().reverse().map((p) => [p[0], p[1], -p[2], -p[3]]), 'over, back']]) {
@@ -210,5 +212,5 @@ if (process.argv.includes('--drive')) {
       if (!drive(ln, world.topAt(ln[0][0], ln[0][1], -1), `${lab}: tunnel or cutting (${mid[0].toFixed(0)}, ${mid[1].toFixed(0)}) ${line.length} m`)) fails++;
     }
   }
-  console.log(fails ? `${fails} drives failed` : 'all drives fine', offMap ? `(${offMap} left out: they leave the map)` : '');
+  console.log(fails ? `${fails} drives failed` : 'all drives fine', offMap ? `(${offMap} left out: they leave the map)` : '', buried ? `(${buried} spans under the ground left out)` : '');
 }

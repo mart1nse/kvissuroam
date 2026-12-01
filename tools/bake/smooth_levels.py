@@ -424,7 +424,26 @@ def lay_lids(lids, before):
         for m in runs(~inside):
             if len(m) >= 2 and LineString(Pp[m]).length >= 3:
                 kept.append(dict(d, pts=[d['pts'][i] for i in m]))
-    vec['decks'] = kept + new
+    # an older lid's end that slopes down into the trench (terrain.py laid them to the ground they ended on: the Loo
+    # cutting's footpath lid came down to the road at both ends, a ramp up onto its top): only what stands at least
+    # 2 m over the floor of a road or path in the cutting stays
+    cuts = unary_union([lines[i].buffer(R[i]['w'] / 2 + 1.0, cap_style=2) for i, r in enumerate(R) if r.get('e') == -1 and r['type'] != 'Rada'])
+    out = []
+    for d in kept:
+        if d['k'] != 0 or not any(near(*p[:2]) for p in d['pts']):
+            out.append(d)
+            continue
+        Pp = np.array([p[:2] for p in d['pts']])
+        c = np.array([p[2 + (len(p) - 3) // 2] for p in d['pts']])
+        bad = shapely.contains_xy(cuts, Pp[:, 0], Pp[:, 1]) & (c - terrain(Pp[:, 0], Pp[:, 1]) < 2.0)
+        if not bad.any():
+            out.append(d)
+            continue
+        cut += 1
+        for m in runs(~bad):
+            if len(m) >= 2 and LineString(Pp[m]).length >= 3:
+                out.append(dict(d, pts=[d['pts'][i] for i in m]))
+    vec['decks'] = out + new
     return len(new), cut
 
 
@@ -449,6 +468,10 @@ def under_decks():
         tr = cKDTree(Pp)
         hcs.append(lambda x, z, tr=tr, top=top: top[tr.query(np.c_[x, z])[1]])
     dt = STRtree(polys)
+    # (a road over a cutting that a higher deck crosses too, Narva mnt over the Loo road under a footbridge: laid
+    # to the scan it would fill the cutting up to itself, so the cuttings and tunnels keep their floors)
+    cut_all = unary_union([lines[i].buffer(R[i]['w'] / 2 + 1.5, cap_style=2) for i, r in enumerate(R)
+                           if r.get('e') == -1 and r['type'] != 'Rada'])
     done, report = set(), []
     for i, r in enumerate(R):
         if r.get('e') in (1, -1) or r['type'] in ('Rada', 'Kergliiklustee') or not any(near(*p) for p in r['pts']):
@@ -501,7 +524,7 @@ def under_decks():
                 continue
             k0, k1 = np.nonzero(under)[0][[0, -1]]
             wgt = np.clip(1 - np.maximum(k0 - st, st - k1) / 15.0, 0, 1)
-            moved = lay(P, fl, wgt, r['w'])
+            moved = lay(P, fl, wgt, r['w'], cut_all)
             if moved > 0.3:
                 report.append('road under a deck laid: %-30s (%6.0f, %6.0f) up to %.1f m' % ((r.get('name') or r['type'])[:30], m.x, m.y, moved))
     return report

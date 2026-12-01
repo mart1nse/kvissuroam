@@ -353,7 +353,8 @@ export function cityView(d, city) {
   const { tln, both, ...tartu } = d;
   if (city === 'tartu') return tartu;
   // (map squares are each city's own map's: both together keep Tartu's, Tallinn's are on its own view)
-  const v = sumDays(tln ? [tartu, { ...tln, heat: undefined }] : [tartu]);
+  const frz = tln?.frz && Object.fromEntries(Object.entries(tln.frz).filter(([k]) => !k.includes(':at:')));
+  const v = sumDays(tln ? [tartu, { ...tln, heat: undefined, frz }] : [tartu]);
   if (both && v.load) for (const [k, x] of Object.entries(both)) v.load[k] = Math.max(v.load[k] || 0, x);
   return v;
 }
@@ -614,6 +615,8 @@ export class Stats extends DurableObject {
         const tc = sumDays(datas.map((x) => cityView(x, c)));
         return [c, { ...splitOf(tc), players: this.players(p, from, c).out, load: loadOf(tc.load) }];
       }));
+      // both cities: Tallinn's map squares for the map card's own Tallinn button (Martin 1 Dec 2026: one combined page)
+      const tlnHeat = (datas) => (city !== 'all' ? undefined : sumDays(datas.map((x) => ({ heat: x.tln?.heat || {} }))).heat || {});
       if (url.searchParams.get('hours')) {
         // the last 24 hours: this hour so far and the 23 before it
         const hit = this.cache.get('h24|' + city);
@@ -636,7 +639,7 @@ export class Stats extends DurableObject {
         const visits = hrs.map((r, i) => ({ at: Date.parse(r.hour + ':00:00Z'), u: pl.per[r.hour] || {}, dn: drivers.per[r.hour] || 0, ...colOf(views[i]), ...(city === 'all' && r.data.tln ? { tln: colOf(r.data.tln) } : {}) }));
         const body = { days: 1, hours: 24, city, from: from + ':00Z', to: new Date(now).toISOString(), heat: HEAT, total, daily: [], names,
           load: loadView(total.load, loadSpan(total.load, t0, now)), hourly, visits, players: pl.out, drivers: { n: drivers.n, top: drivers.top },
-          split: split(hrs.map((r) => r.data), 'h', from, (L) => loadView(L, loadSpan(L, t0, now))), ...(await this.boards(city)) };
+          split: split(hrs.map((r) => r.data), 'h', from, (L) => loadView(L, loadSpan(L, t0, now))), heatTln: tlnHeat(hrs.map((r) => r.data)), ...(await this.boards(city)) };
         this.cache.set('h24|' + city, { at: Date.now(), body });
         return answer(body);
       }
@@ -664,7 +667,7 @@ export class Stats extends DurableObject {
       const total = sumDays(views);
       const span = (L) => loadView(L, loadSpan(L, tartuStart(from), now));
       const body = { days, ...(all ? { all: true } : {}), city, from, to: tartuDay(), heat: HEAT, total, daily, names, load: span(total.load),
-        players: pl.out, drivers: { n: drivers.n, top: drivers.top }, split: split(rows.map((r) => r.data), 'd', from, span), ...(await this.boards(city)) };
+        players: pl.out, drivers: { n: drivers.n, top: drivers.top }, split: split(rows.map((r) => r.data), 'd', from, span), heatTln: tlnHeat(rows.map((r) => r.data)), ...(await this.boards(city)) };
       this.cache.set(key, { at: Date.now(), body });
       return answer(body);
     }

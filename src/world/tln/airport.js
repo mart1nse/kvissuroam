@@ -30,6 +30,8 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { setHouseColours } from '../streetkit.js';
 import { paintScale } from '../paintscale.js';
+import { TALLINN } from '../../city.js';
+import * as plant from '../plantings.js';
 import { DECK, OUT, BX0, BX1, BZ0, BZ1, FACE, FZ0, FZ1, FTOP, WALK, LANE0, ISLE, COVER, LANE1, COV_Z0, COV_Z1, GAPS, RAMPS, RB, SIGN, FLAGS, PLANES, STANDS_N, STANDS_S, SEC, SX0, SZ0, DEBUG,
   deg, inPoly, AREA, along, onRamp, rampY, edgeKind, airportDeck, NEED } from './airportdeck.js';
 export { airportClear } from './airportdeck.js';
@@ -39,6 +41,9 @@ const COL = {
   orange: 0xc4542e, under: 0x3a3d44, roofG: 0x6e7279, post: 0x2c2f35, red: 0xc9252c, black: 0x1e1f22, green: 0x3e6a2f, green2: 0x557f39, cobble: 0xb3afa8,
   plane: 0xf2f2f0, planeU: 0xdfe0e0, nacelle: 0xe4e5e4, intake: 0x34363a, leg: 0xb9bdc3, tyre: 0x1d1d1f, yellow: 0xf1c21b, redL: 0xc23a2c, whiteL: 0xeeeeea,
 };
+// the roundabout's round bed of shrubs: leafy lumps like the map's own, laid with the map squares (src/world/plantings.js)
+if (TALLINN) plant.round(RB.x, RB.z, 4.2, 1.2, 0.9);
+
 export function airportWalls(walls) {
   if (!walls || !walls.sectors) return;
   // the colour survey has the parking house and the terminal as many entries each (a triangle goes to the nearest):
@@ -530,9 +535,7 @@ export function createAirport(scene, world, { shadows = true } = {}) {
         quad(flat, P(7.4, a0, 0.12), P(7.4, a1, 0.12), P(4.6, a1, 0.18), P(4.6, a0, 0.18), COL.cobble);
         quad(flat, P(7.55, a0, -0.2), P(7.55, a1, -0.2), P(7.4, a1, 0.12), P(7.4, a0, 0.12), COL.kerb);
       }
-      p.add(keep(new THREE.SphereGeometry(4.7, 18, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.3, 1)), COL.green, RB.x, g0 + 0.12, RB.z);
-      const bump = keep(new THREE.SphereGeometry(0.9, 8, 5));
-      for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 1 + (i % 4) * 0.9; p.add(bump, i % 3 ? COL.green2 : 0x6d8a45, RB.x + Math.cos(a) * r, g0 + 1.2 - r * 0.12, RB.z + Math.sin(a) * r); }
+      p.add(keep(new THREE.CylinderGeometry(4.7, 4.7, 0.1, 28)), 0x5a5044, RB.x, g0 + 0.15, RB.z);      // the bed's soil (its shrubs: plantings.js)
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * Math.PI * 2, x = RB.x + Math.cos(a) * 6.4, z = RB.z + Math.sin(a) * 6.4;
         for (let j = 0; j < 4; j++) p.box(0.12, 0.25, 0.12, j % 2 ? COL.white : COL.red, x, g0 + 0.3 + j * 0.25, z);

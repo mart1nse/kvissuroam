@@ -34,7 +34,7 @@ import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
 import { veloCheck } from './velocheck.js';
-import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1 } from '../src/race/velorules.js';
+import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1, onOval as veloOval } from '../src/race/velorules.js';
 import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
 import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
@@ -591,7 +591,8 @@ export class Lobby extends DurableObject {
     if (min === this.loadMin) return;
     this.loadMin = min;
     try { this.restOld(now); } catch (err) { console.error('restOld', err); }
-    const st = this.city === 'tartu' ? this.env?.STATS : null;      // (Tallinn's lobby: not on /stats yet)
+    // (both cities' lobbies: Tallinn's minutes say so, worker/stats.js keeps them apart; Martin 1 Dec 2026)
+    const st = this.env?.STATS;
     if (!st) return;
     this.waitClean(now);
     let on = 0, drv = 0;
@@ -610,7 +611,7 @@ export class Lobby extends DurableObject {
       if (a.name && (a.drv || a.w === 'map') && drivers.length < 150) drivers.push(a.name);
     }
     const max = Math.max(1, Math.min(MAX_SOCKETS, Number(this.env?.MAX_ONLINE) || MAX_SOCKETS));
-    const s = { v: 1, t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
+    const s = { v: 1, ...(this.city === 'tallinn' ? { city: 'tallinn' } : {}), t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
     this.load = { ref: 0, away: 0, joined: 0, waitMs: 0 };
     this.ghostNew = new Set(); this.ghc = 0;
     const p = st.get(st.idFromName('stats')).addLoad(s).catch(() => {});
@@ -806,9 +807,9 @@ export class Lobby extends DurableObject {
   // a race that closed (or start votes that lapsed) for the stats page: a call to the stats object,
   // not waited for, so a slow or failing stats object never holds the race up
   raceStat(r) {
-    const st = this.city === 'tartu' ? this.env?.STATS : null;      // (Tallinn's lobby: not on /stats yet)
+    const st = this.env?.STATS;
     if (!st) return;
-    const p = st.get(st.idFromName('stats')).addRace(r).catch(() => {});
+    const p = st.get(st.idFromName('stats')).addRace(this.city === 'tallinn' ? { ...r, city: 'tallinn' } : r).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
 
@@ -1115,7 +1116,15 @@ export class Lobby extends DurableObject {
   lapSummary() {
     const day = this.board().day;
     if (!this.lapSum) this.readBoardLaps(day);
-    if (!this.lapSumView || Date.now() - this.lapSumView.at > 60000) this.lapSumView = { at: Date.now(), v: sumView(this.lapSum) };
+    if (!this.lapSumView || Date.now() - this.lapSumView.at > 60000) {
+      const v = sumView(this.lapSum);
+      // (Tallinn: the TV tower terrace's board too, each name's best lap there, under 'tower')
+      if (this.city === 'tallinn') {
+        const rows = this.sql.exec('SELECT car, name, ms, at, inp FROM towerlaps WHERE hold IS NULL').toArray().map((r) => ({ ...r, track: 'tower' }));
+        if (rows.length) Object.assign(v, sumView(makeSum(rows)));
+      }
+      this.lapSumView = { at: Date.now(), v };
+    }
     return this.lapSumView.v;
   }
 
@@ -1647,7 +1656,14 @@ export class Lobby extends DurableObject {
         seen.add(a.id);
         const r = on && race.s.racers.find((x) => x.id === a.id);
         const k = a.drv ? 'drv' : a.w === 'map' ? 'stage' : a.w === 'garage' || a.w === 'away' || a.w === 'watch' ? a.w : 'start';
-        players.push({ name: a.name, car: a.car, drv: !!a.drv, at: k, since: a.at || now, race: r ? (r.ms != null ? 'fin' : r.out ? 'out' : 'in') : null });
+        // on a timed lap now (Martin 1 Dec 2026: "add to driving if there is a hotlap ongoing. for both cities and specify
+        // which one"): the hotlap flag (8) in the car's newest position, heard in the last 5 s, and where the car is, as the
+        // game's own online list tags it (src/main.js hotTrack): Tallinn's velodrome oval or the Pirita-Kose lap, Tartu's
+        // Toomemägi lap (a Majoraadi run has its own status). Not in an online race (its place shows there).
+        const pe = a.drv && !r && this.poses.get(a.id), pp = pe && now - pe.t < 5000 && (pe.p[20] & 8) ? pe.p : null;
+        const hot = !pp ? null : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
+        players.push({ name: a.name, car: a.car, drv: !!a.drv, at: k, since: a.at || now, race: r ? (r.ms != null ? 'fin' : r.out ? 'out' : 'in') : null, ...(hot ? { hot } : {}) });
+        if (hot) at.hot = (at.hot || 0) + 1;
         // where the ones not driving are (Martin 25 Nov: 96 in the game, 54 driving: who are the rest?). On the
         // map and not driving: a Raadi stage run (not counted as driving for the race votes)
         at[k] = (at[k] || 0) + 1;

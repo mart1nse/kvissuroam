@@ -115,5 +115,11 @@ assert.equal(addDrivers(t, ['New'], 11, 3), false, 'full: no new names');
 assert.equal(addDrivers(t, ['A', 'New'], 12, 3), true);
 assert.deepEqual(driversFrom(driversText(t)), t);
 assert.deepEqual(topDrivers([t, driversFrom('{"m":1,"d":[["b",30],["bad"],[5,5]]}')], 2), { n: 3, top: [{ name: 'A', sec: 120 }, { name: 'b', sec: 90 }] });
-assert.deepEqual(driversFrom('nonsense'), { m: 0, map: new Map() });
+assert.deepEqual(driversFrom('nonsense'), { m: 0, mt: 0, map: new Map() });
+// (Tallinn's lobby tells its own minutes, Martin 1 Dec 2026: the same minute from both cities counts in each)
+const tc = driversFrom('');
+assert.equal(addDrivers(tc, ['A'], 20, 9), true);
+assert.equal(addDrivers(tc, ['B'], 20, 9, 'tallinn'), true, 'Tallinn\'s minute beside Tartu\'s');
+assert.equal(addDrivers(tc, ['B'], 20, 9, 'tallinn'), false, 'but not twice');
+assert.deepEqual(driversFrom(driversText(tc)), tc);
 console.log('top drivers: ok', JSON.stringify(r.drivers.top.slice(0, 3)));

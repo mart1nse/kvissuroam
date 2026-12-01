@@ -142,7 +142,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   }
   // phones: how many rows go in that room ("+N MORE" counted in when not all do); a lap record goes on a line under
   // its name, so that row is 1.8 rows high (src/style.css gives the rows these heights)
-  const rowH = (p) => (p.sep ? phoneRh * SEP_EM / 1.45 : phoneRh * (!p.oc && mp.recordOf(p.name) ? 1.8 : 1));
+  const rowH = (p) => (p.sep ? phoneRh * SEP_EM / 1.45 : phoneRh * (!p.oc && (mp.recordOf(p.name) || mp.hotOf?.(p.id)) ? 1.8 : 1));
   function phoneCap(sorted) {
     let h = 0, k = 0;
     for (; k < sorted.length; k++) { const a = rowH(sorted[k]); if (h + a > phoneRoom + 0.5) break; h += a; }
@@ -225,10 +225,16 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   // already), and the time is not cut off (Martin, 2026-11-23)
   const recTag = (r, tm) => {
     const words = tm && r.endsWith(` ${tm}`) ? r.slice(0, -tm.length - 1) : r;
-    const i = words.lastIndexOf('LAP RECORD');
-    const car = i > 0 ? words.slice(0, i) : '';
+    // ("22B STI · VELODROME RECORD": the car before the dot, left out on phones where the row shows it)
+    const i = words.indexOf(' · ');
+    const car = i > 0 ? words.slice(0, i + 3) : '';
     return `<small class="rec">${car ? `<span class="rc">${escapeHtml(car)}</span>` : ''}${escapeHtml(words.slice(car.length))}${tm ? ` <b>${tm}</b>` : ''}</small>`;
   };
+  // on a timed lap now: the track and a stopwatch, like the record's tag but in cyan (Martin 1 Dec 2026: "if somebody
+  // is on a velodrome hot lap or pirita hotlap add a similar [tag] like the lap record but a bit different ... PIRITA
+  // and VELODROME and then some icon which would indicate hotlapping"; then: no HOTLAP word, the stopwatch says it, in a
+  // colour of its own and a touch bigger)
+  const hotTag = (track) => `<small class="rec hot"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="9.2" r="5.6"/><path d="M8 9.2V6M6.2 1.8h3.6M12.4 4.4l1.1-1.1"/></svg>${escapeHtml(track)}</small>`;
   const elMe = box.querySelector('.me');
   let last = '', meLast = '', dirty = false, lookAt = 0;
   function refresh() {
@@ -259,7 +265,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const onRun = !touch && staged ? staged() : null;
     const run = (p) => !!onRun?.size && !idle(p) && onRun.has(p.id);
     const oc = otherCity();
-    const key = `${listMax}|${phoneRoom}|${n}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + mp.recordOf(p.name)).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
+    const key = `${listMax}|${phoneRoom}|${n}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
@@ -272,9 +278,9 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       if (p.sep) return { id: SEP.id, cls: 'sep', html: '', nod: true };
       if (p.head) return { id: p.id, cls: 'city', nod: true, html: `<b data-city="${p.city}" title="Drive in ${p.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">${p.city.toUpperCase()} · ${p.n} ⇄</b>` };
       if (p.oc) return { id: p.id, cls: 'gar oc', nod: true, html: row('', '', `${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : ` <small class="at">${p.at === 'watch' ? '(watching)' : '(garage)'}</small>`}`, '') };
-      const r = mp.recordOf(p.name), g = !onMap.has(p.id), cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}`.trim();
+      const r = mp.recordOf(p.name), hot = !r && mp.hotOf?.(p.id), g = !onMap.has(p.id), cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}`.trim();
       const at = p.w === 'watch' ? '(watching)' : '(garage)';
-      return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p)}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : '') };
+      return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p)}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : hot && !g ? ` ${hotTag(hot)}` : '') };
     };
     // (desktop: those on a Majoraadi run under its pill, A to Z down, out of the list here)
     const st = onRun?.size ? drive.filter(run) : [];

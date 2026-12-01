@@ -336,7 +336,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -402,9 +402,17 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   const lastLaps = new Map();       // name -> { ms, car, t }: each player's newest lap on the board, for a spectator's view
   function setBoard(b) {
     board = b;
-    for (const [n, r] of recs) { const best = b.allTime?.find((x) => x.car === r.car); if (!best || best.name !== n) recs.delete(n); }
+    for (const [n, r] of recs) { const best = (r.track && r.track !== 'lap' ? b[r.track] : b)?.allTime?.find((x) => x.car === r.car); if (!best || best.name !== n) recs.delete(n); }
     onBoard?.(b);
   }
+  // somebody else's car record here, with the track it is on (Martin 1 Dec 2026: "when somebody sets a lap record
+  // then it does not show on which track"): "ALPHAWAVE · F40 RECORD ON THE VELODROME 0:16.187"
+  const TRACK_ON = { lap: TALLINN ? 'PIRITA-KOSE' : 'TOOMEMÄGI', velo: 'THE VELODROME', raadi: 'MAJORAADI' };
+  const recToast = (who, short, track, ms) => `${who.toUpperCase()} · ${short ? `${short} ` : ''}RECORD ON ${TRACK_ON[track] || TRACK_ON.lap}${Number.isFinite(ms) ? ` ${fmtTime(ms / 1000, track === 'velo' ? 3 : 2)}` : ''}`;
+  // (and in the online list and over the car: the car, the track and the time, Martin 1 Dec 2026 "show if its
+  // velodrome or pirita": "22B STI · PIRITA-KOSE RECORD 2:41.16"; people.js shows the part after the dot on phones)
+  const TRACK_NAME = { lap: TALLINN ? 'PIRITA-KOSE' : 'TOOMEMÄGI', velo: 'VELODROME', raadi: 'MAJORAADI' };
+  const recFmt = (r) => fmtTime(r.ms / 1000, r.track === 'velo' ? 3 : 2);
   // with the lap's time after it (Martin 2026-11-23): "22B STI LAP RECORD 1:23.45"
   function recOf(n) {
     const r = recs.get(n);
@@ -415,12 +423,13 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   function recordOf(n) {
     const r = recOf(n);
     if (!r) return '';
-    return `${Object.hasOwn(CARS, r.car) ? CARS[r.car].short.toUpperCase() : ''} LAP RECORD${Number.isFinite(r.ms) ? ` ${fmtTime(r.ms / 1000)}` : ''}`;
+    const car = Object.hasOwn(CARS, r.car) ? CARS[r.car].short.toUpperCase() : '';
+    return `${car ? `${car} · ` : ''}${TRACK_NAME[r.track] || TRACK_NAME.lap} RECORD${Number.isFinite(r.ms) ? ` ${recFmt(r)}` : ''}`;
   }
   // the record's time alone ('' for none), for the phone's narrow list
   function recordTime(n) {
     const r = recOf(n);
-    return r && Number.isFinite(r.ms) ? fmtTime(r.ms / 1000) : '';
+    return r && Number.isFinite(r.ms) ? recFmt(r) : '';
   }
 
   // (kept through a reload of this tab: the page id is left in the tab's sessionStorage as the page goes and
@@ -840,8 +849,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
           const short = Object.hasOwn(CARS, m.lap.car) ? CARS[m.lap.car].short.toUpperCase() : '';
           if (Number.isFinite(m.lap.ms)) lastLaps.set(m.lap.name, { ms: m.lap.ms, car: m.lap.car, t: Date.now() });
           if (best && best.ms === m.lap.ms && best.name === m.lap.name) {
-            recs.set(m.lap.name, { car: m.lap.car, ms: m.lap.ms, t: Date.now() });
-            if (m.lap.name !== name) { toast(`${m.lap.name.toUpperCase()} SET A ${short} LAP RECORD`, 3500); onRecord?.(m.lap.name, m.lap.car); }
+            recs.set(m.lap.name, { car: m.lap.car, ms: m.lap.ms, t: Date.now(), track: 'lap' });
+            if (m.lap.name !== name) { toast(recToast(m.lap.name, short, 'lap', m.lap.ms), 4000); onRecord?.(m.lap.name, m.lap.car); }
           }
         }
         // a time of the Raadi stage that is now the car's best there
@@ -849,7 +858,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         if ((stage || m.run?.track === 'velo') && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
           const best = m.board[m.run.track]?.allTime?.find((b) => b.car === m.run.car);
           const short = Object.hasOwn(CARS, m.run.car) ? CARS[m.run.car].short.toUpperCase() : '';
-          if (best && best.ms === m.run.ms && best.name === m.run.name) { toast(`${m.run.name.toUpperCase()} SET A ${short} ${m.run.track === 'velo' ? 'VELODROME LAP' : 'MAJORAADI STAGE'} RECORD`, 3500); onRecord?.(m.run.name, m.run.car); }
+          if (best && best.ms === m.run.ms && best.name === m.run.name) { recs.set(m.run.name, { car: m.run.car, ms: m.run.ms, t: Date.now(), track: m.run.track }); toast(recToast(m.run.name, short, m.run.track, m.run.ms), 4000); onRecord?.(m.run.name, m.run.car); }
         }
         break;
       default:
@@ -1689,6 +1698,14 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // everyone counted as online, as the server counts them for a race vote: on the map, or off it
     // (garage, menu, another tab) for less than AWAY_S
     drivers() { return [...others.entries()].filter(([, o]) => o.pose || (o.seen && performance.now() / 1000 - o.seen < AWAY_S - 1)).map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car })); },
+    // on a timed lap now (their car says so, flag 8), and where: hotTrack(x, z) names it ('PIRITA', 'VELODROME',
+    // 'TOOMEMÄGI'; '' where the list shows it otherwise, the Majoraadi stage's runs); not in an online race (their place
+    // shows there). For the online list's hotlap tag (Martin 1 Dec 2026)
+    hotOf(id) {
+      const o = others.get(id), p = o?.pose;
+      if (!p || !(p[20] & HOT) || racing(id) || !hotTrack) return '';    // (not o.live: a 0.6 s gap would blink it)
+      return hotTrack(p[0], p[1]) || '';
+    },
     players() { return [...others.values()].filter((o) => o.pose).map((o) => ({ id: o.id, name: o.name, colour: o.colour, x: o.pose[0], z: o.pose[1], yaw: o.pose[3], hot: !!o.hot })); },
     // how many other cars are on a timed run within r of (x, z) now: their lap timer running (flag 8) in their
     // newest position, heard within HEARD_S (the Majoraadi pill's count, main.js trackPills); `ids`, a Set, is

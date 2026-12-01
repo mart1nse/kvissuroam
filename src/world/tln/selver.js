@@ -61,9 +61,9 @@ const HUT_O = [[-1057.8, 45.9], [-1050.8, 47.9], [-1052.2, 53.0], [-1059.2, 51.1
 const KIOSK_O = [[-1055.4, 41.5], [-1051.3, 43.0], [-1052.3, 45.9], [-1056.5, 44.3]], KIOSK_H = 2.7;
 // the 2005 race's box truck (Martin's pick from the 2005 lap, first parked on the verge by race2005.js), then on the
 // delivery drive along the store's north wall; 1 Dec 2026 (Martin: "bring the food truck around 20m closer to the road")
-// 18 m nearer Rummu tee, on the paved strip by the road just east of the yard's way in, its road side 1.6 m off the
-// lap's edge
-const TRUCK = frame(F.at(70, -21.6), F.U);
+// 18 m nearer Rummu tee, then ("sorry, 8m back inside the truck") 8 m back from there: 10 m nearer the road than
+// at first, just east of the yard's way in, its road side 9.6 m off the lap's edge
+const TRUCK = frame(F.at(70, -13.6), F.U);
 // the Neste station: the canopy's corners (map), the pylon by Pirita tee
 const NESTE = [[-1144.1, 69.5], [-1134.4, 80.0], [-1127.1, 73.4], [-1136.7, 62.6]];
 const NF = frame(NESTE[0], [NESTE[1][0] - NESTE[0][0], NESTE[1][1] - NESTE[0][1]]);

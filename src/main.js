@@ -3039,6 +3039,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'city') switchCity(e.target.closest('[data-act]'));
   else if (act === 'map') { if (!bigmap.isOpen) showOverlay('map'); }
   else if (act === 'options') toggleOptions();
+  else if (act === 'laps') { e.target.closest('[data-act]').blur?.(); showOverlay('laps'); }   // (desktop's LAP TIMES button, Martin 1 Dec 2026)
   else if (act === 'full') toggleFull();
   else if (act === 'tyres') { e.target.closest('[data-act]').blur?.(); setTyres(tyres === 'gravel' ? 'road' : 'gravel'); }
   else if (act === 'fans') { e.target.closest('[data-act]').blur?.(); setFans(!fansOff); }

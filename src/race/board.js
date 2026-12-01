@@ -29,7 +29,8 @@ const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="
 // carNow(): the car picked in the garage, whose row is open when the board opens
 // drag: the drag strip (src/race/drag.js) when its card is in the garage (?drag=1 on a desktop), else null
 // nearTrack(): the track LAP TIMES opens on ('toome', 'raadi', 'drag'; main.js boardTrack), or null for the garage's pick
-export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, nearTrack = null, onAway = null }) {
+// velo: the Pirita velodrome's lap (Tallinn, src/race/velolap.js): a VELODROME tab beside PIRITA-KOSE
+export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, nearTrack = null, onAway = null, velo = null }) {
   const menu = document.querySelector('#menu');
   const drive = document.querySelector('#drive');
 
@@ -163,7 +164,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const r = list.reduce((m, l) => (l.car === id && (!m || l.ms < m.ms) ? l : m), null);
     if (!r) return '<small class="none">–</small>';
     const d = r.at ? new Date(r.at).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
-    const pl = top?.[track]?.place?.[id], n = top?.[track]?.top?.[id]?.n;
+    const T = topOf(track), pl = T?.place?.[id], n = T?.top?.[id]?.n;
     const pill = pl && pl[1] === r.ms ? `<em class="pl${pl[0] <= TOP_SHOW ? ' top' : ''}" title="${ordinal(pl[0])} of ${Math.max(n || 0, pl[0])} drivers in this car">${ordinal(pl[0])}</em>` : '';
     return `${ic(r)}${time(track, r)}${pill}${d ? `<small class="date">${d}</small>` : ''}`;
   }
@@ -173,6 +174,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // opens when the board does; a click on any row opens or closes it (a click on a time with a replay plays it),
   // each on its own, and they stay as left while the page is open.
   const opened = new Set();
+  // (a circuit's lists: this room's, or the other city's as its own room tells them, 'other-lap' / 'other-raadi')
+  const topOf = (track) => (track.startsWith('other-') ? otherTop?.[track === 'other-raadi' ? 'raadi' : 'toomemagi'] : top?.[track]);
   let top = null, topBusy = false, topAgain = false, topAt = -1e9, topTimer = 0;
   // own best per car as the server is asked about it: car.ms,car.ms
   const bests = (list) => {
@@ -186,6 +189,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(race.laps) });
     if (stage) q.set('raadi', bests(stage.runs.filter((r) => r.inp)));
     if (drag) q.set('drag', bests(dragOwn()));
+    if (velo) q.set('velo', bests(velo.laps));
     fetch(api(`/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j?.toomemagi) { top = j; render(); } }).catch(() => {})
       .finally(() => { topBusy = false; if (topAgain) { topAgain = false; topSoon(); } });
@@ -212,7 +216,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     return `${h}</tbody>`;
   }
   // a circuit's lists for a car from the server (with the car in each line, for its replay)
-  const topList = (track, id, which, fix = (r) => r) => (top?.[track]?.top?.[id]?.[which] || []).map((r) => fix({ ...r, car: id }));
+  const topList = (track, id, which, fix = (r) => r) => (topOf(track)?.top?.[id]?.[which] || []).map((r) => fix({ ...r, car: id }));
 
   // A record lap whose replay the server keeps (src/race/replay.js) can be watched by clicking its time (Martin,
   // 2026-11-24: no underline or button, something people find as they click around): wherever that time shows.
@@ -231,6 +235,19 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // every 20 s), and this browser's own laps there from their own keys. Shown by the TARTU / TALLINN switch at the
   // top of LAP TIMES, a tab a track, one line a car.
   let other = null, otherOnline = null, otherAt = -1e9, cityView = CITY, otab = null;
+  // (and its five best a car, with the place of this browser's own bests there: asked of its room when its times are
+  // looked at, at most every 3 s; Martin 1 Dec 2026: "no 5 best shown on laptimes anymore, at least when opening from
+  // tallinn", the other city's tables had only ever had the one line a car)
+  let otherTop = null, otherTopAt = -1e9, otherTopBusy = false;
+  function loadOtherTop() {
+    if (!TLN_FLAG || otherTopBusy || performance.now() - otherTopAt < 3000) return;
+    otherTopBusy = true; otherTopAt = performance.now();
+    const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap')) });
+    if (OTHER === 'tartu') q.set('raadi', bests(otherOwn('raadi')));
+    fetch(apiOf(OTHER, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j?.toomemagi) { otherTop = j; render(); } }).catch(() => {})
+      .finally(() => { otherTopBusy = false; });
+  }
   function loadOther() {
     if (!TLN_FLAG || performance.now() - otherAt < 20000) return;
     otherAt = performance.now();
@@ -267,7 +284,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const meName = (mp.name || '').toLowerCase();
     const cell = (r, dated) => (r ? `<b>${fmtTime(r.ms / 1000)}</b><small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name || '')}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
     const pick = (list, id) => list?.find((r) => r.car === id);
-    const rows = order.map((id) => { const e = pick(part?.allTime, id), d = pick(part?.today, id); return carRows(id, srvName, e ? [e] : [], d ? [d] : [], own(own1, id, () => '', srvName), cell); }).join('');
+    // (the other room's five a car once they are here; till then its board's one)
+    const lists = (id) => { if (otherTop?.[srvName === 'other-raadi' ? 'raadi' : 'toomemagi']) return [topList(srvName, id, 'all'), topList(srvName, id, 'today')]; const e = pick(part?.allTime, id), d = pick(part?.today, id); return [e ? [e] : [], d ? [d] : []]; };
+    const rows = order.map((id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, () => '', srvName), cell); }).join('');
     const line = (l, who) => `<li><b>${fmtTime(l.ms / 1000)}</b> ${who ? `<i>${escapeHtml(l.name || '')}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)} <small>${l.at ? day(l.at) : ''}</small></li>`;
     const mine = own1.slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
     const recent = (part?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
@@ -316,6 +335,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const recent = (b?.recent || []).slice(0, 20)
       .map((l) => `<li>${ic(l)}${time('toomemagi', l)} <i>${escapeHtml(l.name)}</i> ${escapeHtml(cars[l.car]?.short || l.car)} <small>${day(l.at)}</small></li>`).join('');
     if (stage) { renderTabs({ b, pick, day, ic, cell, when, both }); return; }
+    if (velo && tab === 'velo') { renderVelo({ b, pick, day, ic, cell, when, both }); return; }
     // (a close button that stays in the corner while the board scrolls; BACK is at the very bottom)
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${CIRCUIT_NAME} · LAP TIMES</h2>
       <p class="small">${(race.track.length / 1000).toFixed(1)} km ${TALLINN ? 'round Pirita, Kose and Kloostrimetsa · start and finish on Rummu tee' : 'around Toomemägi · start and finish on Küüni'}${b ? ` · ${b.laps} lap${b.laps === 1 ? "" : "s"} driven` : ' · lap times are offline'}</p>
@@ -324,6 +344,31 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       <div class="tablelaps"><table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
       ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST LAPS</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST LAPS · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div>
       <div class="row"><button class="neon" data-board="close">BACK</button>${b ? '<a class="small dl" href="' + api('/api/laps.csv') + '" target="_blank" rel="noopener">ALL LAPS (CSV)</a>' : ''}</div>`;
+    veloTabs();
+  }
+
+  // Tallinn's two: the Pirita-Kose lap and the velodrome's (Martin 1 Dec 2026), a tab each as Tartu's tracks have
+  const VELO_CARD = { id: 'velo', name: 'VELODROME', km: '0.33', surface: 'CONCRETE' };
+  function veloTabs() {
+    if (!velo) return;
+    const tabs = [{ id: 'toome', name: TRACKS[0]?.name || 'PIRITA-KOSE' }, VELO_CARD];
+    const t = tab === 'velo' ? 'velo' : 'toome';
+    panel.querySelector('h2')?.insertAdjacentHTML('afterend', `<div class="btabs" role="tablist">${tabs.map((x) => `<button class="btab${x.id === t ? ' on' : ''}" data-tab="${x.id}" role="tab" aria-selected="${x.id === t}">${TRACK_ICON[x.id]}<span>${x.name}</span></button>`).join('')}</div>`);
+  }
+  function renderVelo({ b, pick, day, ic, cell, when, both }) {
+    const V0 = b?.velo, ownL = velo.laps;
+    const rows = order.map((id) => { const [e, t] = both('velo', id, pick(V0?.allTime, id), pick(V0?.today, id)); return carRows(id, 'velo', e, t, own(ownL, id, ic, 'velo'), cell); }).join('');
+    const line = (l, who) => `<li>${ic(l)}${time('velo', l)} ${who ? `<i>${escapeHtml(l.name)}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)}${l.pen ? ` <small>+${l.pen} S</small>` : ''} <small>${who ? day(l.at) : when(l.at)}</small></li>`;
+    const mine = ownL.slice(-5).reverse().map((l) => line(l)).join('');
+    const recent = (V0?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
+    const r = least(V0?.allTime || []);
+    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>VELODROME · LAP TIMES</h2>
+      <p class="small">333 m round the Pirita velodrome's concrete · the line in front of the main building${V0 ? ` · ${V0.laps} lap${V0.laps === 1 ? '' : 's'} on the board` : ' · lap times are offline'} · only your bests are sent</p>
+      ${r ? `<p class="today lr">${rec(r, 'velo', ic, 'LAP RECORD')}</p>` : ''}
+      <div class="tablelaps"><table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
+      ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST LAPS</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST LAPS · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div>
+      <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
+    veloTabs();
   }
 
   // One tab a track (Martin, 27 Nov 2026: "perhaps worth putting the results page in tabs based on track"; until then
@@ -406,7 +451,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const aw = picker?.away;
     cityView = aw ? aw.city : CITY;
     if (aw) otab = aw.track;
-    if (TLN_FLAG) loadOther();
+    if (TLN_FLAG) { loadOther(); if (cityView !== CITY) loadOtherTop(); }
     panel.classList.remove('hidden');
     render();
     mp?.refreshBoard?.();        // the live updates may have missed a lap (a dropped connection)
@@ -444,7 +489,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const tb = e.target.closest('[data-tab]');
     if (tb) { tab = tb.dataset.tab; render(); return; }
     const bc = e.target.closest('[data-bcity]');
-    if (bc) { cityView = bc.dataset.bcity; if (cityView !== CITY) loadOther(); render(); return; }
+    if (bc) { cityView = bc.dataset.bcity; if (cityView !== CITY) { loadOther(); loadOtherTop(); } else loadTop(); render(); return; }
     const ot = e.target.closest('[data-otab]');
     if (ot) { otab = ot.dataset.otab; render(); return; }
     const rp = e.target.closest('[data-rp]');

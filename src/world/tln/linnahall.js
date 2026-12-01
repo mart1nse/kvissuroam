@@ -60,7 +60,9 @@ const stairSV = (x, z) => [(x - O_ST[0]) * AX[0] + (z - O_ST[1]) * AX[1], (x - O
 const stairXZ = (s, v) => [O_ST[0] + AX[0] * s + AC[0] * v, O_ST[1] + AX[1] * s + AC[1] * v];
 
 export function linnahallWalls(walls) {
-  const look = { roof: COL.roof, reach: 250, plain: true };
+  // (Martin, 1 Dec 2026, on the bare walls he marked: "add some texture to all the linnahall and its surrounding walls":
+  // its grey limestone laid in courses, as on the hall and under the promenade at Rumbi; the shader's limestone, no windows)
+  const look = { roof: COL.roof, reach: 250, plain: true, stone: true };
   const a = walls && walls.sectors && walls.sectors[KEY];
   const extra = a && ((walls.extra ||= {})[KEY] ||= {});
   let seen = false;
@@ -124,8 +126,10 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
       box(7.2, 0.4, 0.1, COL.dark, 0, -4.15, 0.2);
       for (const b of [-2.8, 1.2]) { box(0.12, 3.2, 0.12, COL.post, 4.05, b, 1.6); box(0.36, 0.26, 0.36, COL.lamp, 4.05, b, 3.3); }
       const [x, z] = at(c, 0, -0.2), [bx, bz] = at(c, 0, -3.95);
-      solids.push({ x, z, yaw: YP, hx: 3.95, hz: 3.45, tall: R + 0.85 - g0(x, z) });
-      solids.push({ x: bx, z: bz, yaw: YP, hx: 3.6, hz: 0.3, tall: R + 0.5 - g0(bx, bz) });
+      // (those over Rumbi tn, which passes under the promenade, stand up on its deck: `low`, a car drives under them)
+      const up = (z) => (z > 2045 && z < 2085 ? { low: R - 0.3 } : null);
+      solids.push({ x, z, yaw: YP, hx: 3.95, hz: 3.45, tall: R + 0.85 - g0(x, z), ...up(z) });
+      solids.push({ x: bx, z: bz, yaw: YP, hx: 3.6, hz: 0.3, tall: R + 0.5 - g0(bx, bz), ...up(bz) });
       if (jobs.late()) yield;
     }
     // the two stair hatches near the south end: a low parapet round a dark stairwell
@@ -135,7 +139,7 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
       for (const s of [-1, 1]) { box(10, 1.0, 0.4, COL.hatch, 0, s * 4.8, 0.5); box(0.4, 1.0, 9.2, COL.hatch, s * 4.8, 0, 0.5); }
       box(9.2, 0.04, 9.2, COL.well, 0, 0, 0.03);
       for (let i = 0; i < 7; i++) box(8.6, 0.03, 0.45, COL.step, 0, -3.6 + i * 1.2, 0.06);
-      solids.push({ x: c[0], z: c[1], yaw: YP, hx: 5, hz: 5, tall: R + 1.0 - g0(c[0], c[1]) });
+      solids.push({ x: c[0], z: c[1], yaw: YP, hx: 5, hz: 5, tall: R + 1.0 - g0(c[0], c[1]), low: R - 0.3 });     // (over Rumbi tn: see above)
     }
     yield;
 

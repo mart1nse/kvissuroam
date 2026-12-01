@@ -23,7 +23,7 @@ const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`${k}=`)
 const root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { Lobby } = await import(root + '/worker/index.js');
 const { pack, unpack, unb64, FIELDS } = await import(root + '/src/race/replay.js');
-const { LINES_MAX, lineWorth } = await import(root + '/src/race/laplines.js');
+const { LINES_MAX, lineWorth, PART_HOUR } = await import(root + '/src/race/laplines.js');
 
 // ---- 1) the server
 globalThis.WebSocketRequestResponsePair = class {};
@@ -65,7 +65,7 @@ assert.deepEqual(await post({ k: await ticket(5), car: 'audi200', ms: 172000, z:
 assert.deepEqual(await post({ k: await ticket(6), car: 'impreza', ms: 158000, z: await pack(drive(150000)) }), [400, 'invalid'], 'a drive of another length');
 assert.deepEqual(await post({ k: await ticket(2), car: 'audi200', ms: 164000, z: z157 }), [400, 'no such lap'], 'another car');
 assert.deepEqual(await post({ k: (await ticket(6)).replace(/.$/, 'x'), car: 'impreza', ms: 158000, z: await pack(drive(158000)) }), [400, 'invalid'], 'a made-up ticket');
-assert.deepEqual(await post({ k: await ticket(7), car: 'impreza', ms: 110000, z: await pack(drive(110000)) }), [400, 'invalid'], 'a Raadi run');
+assert.deepEqual(await post({ k: await ticket(7), car: 'impreza', ms: 110000, z: await pack(drive(110000)) }), [400, 'no such lap'], 'a Raadi run (a Toomemägi time since the floor went to 1:30, #1165)');
 assert.deepEqual(await post({ v: 1, track: 'raadi', car: 'impreza', n: 900, z: 'H4sIAAAA' }), [410, 'gone'], 'an old page\'s Raadi run');
 const c = await get();
 assert.deepEqual([c.total, c.max, c.cars], [3, LINES_MAX, { impreza: 2, audi200: 1 }]);
@@ -91,7 +91,22 @@ assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z:
 assert.deepEqual(await post({ k: await ticket(4), car: 'impreza', ms: 150000, z: await pack(drive(150000)) }), [400, 'no such lap'], 'Tallinn: off the board still not');
 assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z: await pack(drive(190000)) }), [400, 'invalid'], 'Tallinn: a drive of another length');
 assert.deepEqual((await get('?after=0&limit=60')).rows.slice(-2).map((r) => [r.ms, r.lap < 0]), [[197000, false], [200000, true]]);
+// laps given up there (Martin 1 Dec 2026: "log pirita trajectori info from non completed laps"): their drive so far
+const partOf = async (ms, part = 'off', ip = 'driver') => post({ k: await ticket(9), car: 'impreza', ms, part, z: await pack(drive(ms)) }, ip);
+assert.deepEqual(await partOf(42000), [200, 'ok'], 'Tallinn: a lap given up after 42 s');
+assert.deepEqual(await partOf(42000, 'jump'), [200, 'ok'], 'Tallinn: the same length again (another one)');
+assert.deepEqual(await partOf(9000), [400, 'invalid'], 'Tallinn: under PART_S');
+assert.deepEqual(await partOf(42000, 'lunch'), [400, 'invalid'], 'Tallinn: an unknown reason');
+assert.deepEqual(await post({ car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver'), [400, 'invalid'], 'Tallinn: no ticket');
+assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(30000)) }, 'driver'), [400, 'invalid'], 'Tallinn: a drive of another length');
+const parts = (await get('?after=0&limit=60')).rows.filter((r) => r.part);
+assert.deepEqual(parts.map((r) => [r.part, r.ms, r.lap < 0, r.n]), [['off', 42000, true, 421], ['jump', 42000, true, 421]]);
+// their own hourly count, apart from the finished laps'
+for (let i = 0; i < PART_HOUR; i++) assert.equal((await partOf(20000, 'cut', 'driver2'))[0], 200);
+assert.deepEqual(await partOf(20000, 'cut', 'driver2'), [429, 'too many requests'], 'Tallinn: PART_HOUR an hour');
+assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }, 'driver2'), [200, 'ok'], 'Tallinn: a finished lap still goes');
 L.city = 'tartu';
+assert.deepEqual(await partOf(42000, 'off', 'driver3'), [410, 'gone'], 'Tartu: no laps given up');
 console.log('OK: the server side');
 
 // ---- 2) a page
@@ -133,15 +148,35 @@ if (arg('browser', '1') !== '0') {
     }, { path: lapPath, secs }));
     await new Promise((r) => setTimeout(r, 6000));
   }
+  // Tallinn: laps given up (Martin 1 Dec 2026): one after 60 s of driving (a jump far away), one after 5 s (not sent)
+  const given = [];
+  if (TLN) for (const [secs, frac] of [[60, 0.4], [5, 0.04]]) {
+    given.push(await pg.evaluate(({ path, secs, frac }) => {
+      const rc = __game.race(), up = rc.update; rc.update = () => {};
+      const k = Math.floor(path.length * frac) + 31, dt = secs / (k - 31);
+      let time = 5000 + Math.random() * 1000;
+      for (const [x, z] of path.slice(0, k)) { time += dt; up.call(rc, { x, z, y: 0, yaw: 0, pitch: 0, roll: 0, vx: 30, vy: 0, steer: 0, time, skidF: 0, skidR: 0 }, 'impreza', 'IMPREZA'); }
+      const [x, z] = path[k];
+      up.call(rc, { x: x + 500, z, y: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, steer: 0, time: time + dt, skidF: 0, skidR: 0 }, 'impreza', 'IMPREZA');
+      rc.update = up; return rc.running ?? null;
+    }, { path: lapPath, secs, frac }));
+    await new Promise((r) => setTimeout(r, 4000));
+  }
   const jobsBusy = await pg.evaluate(() => __game.jobs?.stats?.() || null);
-  console.log(JSON.stringify({ laps: out, stored: laps, lines: lines.map((l) => [l.car, l.ms, l.z.length]), sent: await pg.evaluate(() => __game.mp().linesSent), jobs: jobsBusy, errors: errs.slice(0, 4) }));
-  assert.equal(lines.length, TLN ? 2 : 1, TLN ? 'Tallinn: both laps\' drives' : 'one drive sent: the fast lap\'s');
+  console.log(JSON.stringify({ laps: out, stored: laps, lines: lines.map((l) => [l.car, l.ms, l.part, l.z.length]), given, sent: await pg.evaluate(() => __game.mp().linesSent), jobs: jobsBusy, errors: errs.slice(0, 4) }));
+  const done = lines.filter((l) => !l.part), part = lines.filter((l) => l.part);
+  assert.equal(done.length, TLN ? 2 : 1, TLN ? 'Tallinn: both laps\' drives' : 'one drive sent: the fast lap\'s');
+  if (TLN) {
+    assert.deepEqual(part.map((l) => [l.part, l.car, l.city]), [['jump', 'impreza', 'tallinn']], 'Tallinn: the lap given up after 60 s, not the one after 5 s');
+    const g = await unpack(unb64(part[0].z));
+    assert.ok(Math.abs(g.ms - part[0].ms) <= 1 && part[0].ms > 50000 && part[0].ms < 62000 && /^H4sI/.test(part[0].z) && part[0].k, 'its drive so far');
+  } else assert.equal(part.length, 0);
   assert.ok(lines.every((l) => l.city === (TLN ? 'tallinn' : null)), 'to the city\'s own lobby');
   assert.ok(Math.abs(lines[0].ms - out[0][0]) < 1 && lines[0].car === 'impreza' && /^H4sI/.test(lines[0].z) && lines[0].k);
   const back2 = await unpack(unb64(lines[0].z));
   assert.ok(Math.abs(back2.ms - lines[0].ms) <= 1, 'the drive is that lap\'s');
   assert.deepEqual(errs, []);
   await b.close();
-  console.log(TLN ? 'OK: a Tallinn page sends every lap\'s drive to its own lobby' : 'OK: the page sends only the fast lap\'s drive');
+  console.log(TLN ? 'OK: a Tallinn page sends every lap\'s drive to its own lobby, and a lap\'s given up after 15 s' : 'OK: the page sends only the fast lap\'s drive');
 }
 process.exit(0);

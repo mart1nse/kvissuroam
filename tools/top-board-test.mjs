@@ -47,7 +47,10 @@ const ownRuns = [{ ms: 124120, car: 'impreza', at: at(27), ty: 'gravel', inp: 'k
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const asked = [];
-async function open(name, ctxOpts, { raadi = false } = {}) {
+// (the Tallinn room: its own Lobby, with no laps, as ?city=tallinn asks it)
+const sql2 = (() => { const d2 = new DatabaseSync(':memory:'); return { exec: (q, ...a) => { const st = d2.prepare(q); return cursor(/^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...a).map((r) => ({ ...r })) : (st.run(...a), [])); } }; })();
+const L2 = new Lobby({ ...ctxDO, storage: { sql: sql2, setAlarm: () => Promise.resolve() } }, L.env);
+async function open(name, ctxOpts, { raadi = false, city = null } = {}) {
   const ctx = await b.newContext(ctxOpts);
   await ctx.addInitScript(([laps, runs, me]) => {
     if (sessionStorage.getItem('seeded')) return;
@@ -61,7 +64,7 @@ async function open(name, ctxOpts, { raadi = false } = {}) {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/board' || u.pathname === '/api/top') {
       if (u.pathname === '/api/top') asked.push(u.search);
-      const res = await L.fetch(new Request(`https://www.linnaring.com${u.pathname}${u.search}`, { headers: { 'cf-connecting-ip': `10.1.${asked.length % 250}.1` } }));
+      const res = await (u.searchParams.get('city') === 'tallinn' ? L2 : L).fetch(new Request(`https://www.linnaring.com${u.pathname}${u.search}`, { headers: { 'cf-connecting-ip': `10.1.${asked.length % 250}.1` } }));
       return r.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() });
     }
     if (u.pathname === '/api/name') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name: ME }) });
@@ -71,9 +74,10 @@ async function open(name, ctxOpts, { raadi = false } = {}) {
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.goto(`http://localhost:${port}/?q=low&trees=old&fixedintro&shot=0.3${raadi ? '' : '&raadi=0'}`, { timeout: 180000 });
+  await p.goto(`http://localhost:${port}/?q=low&trees=old&fixedintro&shot=0.3${raadi ? '' : '&raadi=0'}${city ? `&tln=1&city=${city}` : ''}`, { timeout: 180000 });
   await p.waitForFunction(() => window.__game?.board?.(), null, { timeout: 240000 });
   await p.evaluate(() => __game.board().show());
+  if (city) return { ctx, p, errors, name };
   await p.waitForFunction(() => document.querySelector('#board tbody.car.open tr.more'), null, { timeout: 20000 });
   await p.waitForTimeout(400);
   return { ctx, p, errors, name };
@@ -87,7 +91,7 @@ const shot = async (p, file, sel) => {
 
 // the record over all cars from the laps themselves (laps on the board, hidden cars left out by the server)
 const fmt = (ms) => { const m = Math.floor(ms / 60000), s = ms / 1000 - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };   // (as fmtTime)
-const fastest = (track) => fmt(db.prepare("SELECT MIN(ms) m FROM laps WHERE track = ? AND hold IS NULL AND car != 'rocket'").get(track).m);
+const fastest = (track) => fmt(db.prepare("SELECT MIN(ms) m FROM laps WHERE track = ? AND hold IS NULL").get(track).m);   // (the rocket counts since it went live, #925)
 // 1) a computer, Toomemägi only (?raadi=0, as before the stage went live)
 {
   const { ctx, p, errors } = await open('desktop', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
@@ -123,32 +127,31 @@ const fastest = (track) => fmt(db.prepare("SELECT MIN(ms) m FROM laps WHERE trac
   console.log('desktop:', s[0]);
   await ctx.close();
 }
-// 2) both circuits (?raadi=1): one click opens the car in both tables
+// 2) both circuits (?raadi=1), a tab each since 27 Nov: the stage's tab opens the picked car there too, with its record
 {
   const { ctx, p, errors } = await open('both', { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 }, { raadi: true });
-  await p.click('#board .bcol:first-child tbody[data-car="bz4x"] tr.main th');
+  await p.click('#board tbody[data-car="bz4x"] tr.main th');
+  assert.match((await state(p))[0], /bz4x\+/, 'opened on Toomemägi');
+  const rec1 = await p.$eval('#board .bcol h3 .rec', (e) => e.innerText.replace(/\s+/g, ' ').trim());
+  assert.ok(rec1.includes(fastest('toomemagi')), `Toomemägi's record (${rec1})`);
+  await p.click('#board [data-tab="raadi"]');
+  await p.waitForTimeout(300);
   const s = await state(p);
-  assert.equal(s.length, 2, 'two tables');
-  assert.match(s[0], /bz4x\+/, 'opened in the first');
-  assert.match(s[1], /impreza\+/, 'the picked car open in the stage table too');
-  const side = await p.evaluate(() => { const [a, c] = document.querySelectorAll('#board .bcol'); return a.getBoundingClientRect().top === c.getBoundingClientRect().top; });
-  assert.ok(side, 'the two tables side by side at 1600 wide');
-  const recs = await p.$$eval('#board .bcol h3 .rec', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()));
-  assert.equal(recs.length, 2, `a record beside each circuit's name (${recs.join(' | ')})`);
-  assert.ok(recs[0].includes(fastest('toomemagi')) && recs[1].includes(fastest('raadi')), `the fastest of all cars (${recs.join(' | ')})`);
-  const oneLine = await p.$$eval('#board .bcol h3', (hs) => hs.every((h) => { const r = h.querySelector('.rec').getBoundingClientRect(), s = h.querySelector('small').getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - (s.top + s.height / 2)) < 8; }));
-  assert.ok(oneLine, 'the record on the same line as the name at 1600 wide');
-  console.log('records:', recs.join(' | '));
-  await shot(p, '12-desktop-both-tracks.png');
+  assert.match(s[0], /impreza\+/, 'the picked car open in the stage table too');
+  assert.ok((await p.$$('#board tbody.car.open tr.more')).length > 0, 'with its five');
+  const rec2 = await p.$eval('#board .bcol h3 .rec', (e) => e.innerText.replace(/\s+/g, ' ').trim());
+  assert.ok(rec2.includes(fastest('raadi')), `the stage's record (${rec2})`);
+  console.log('records:', rec1, '|', rec2);
+  await shot(p, '12-desktop-majoraadi.png');
   assert.deepEqual(errors, [], 'no page errors');
-  console.log('both:', s.join(' | '));
+  console.log('stage:', s[0]);
   await ctx.close();
 }
 // 3) phones (both circuits, as live)
 for (const [file, dev] of [['13-phone-844x390.png', { ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 } }], ['14-phone-800x304.png', { ...devices['iPhone 13 landscape'], viewport: { width: 800, height: 304 } }]]) {
   const { ctx, p, errors } = await open(file, dev, { raadi: true });
-  const fits = await p.$$eval('#board .bcol h3 .rec', (e) => e.length === 2 && e.every((x) => x.getBoundingClientRect().right <= innerWidth));
-  assert.ok(fits, 'both records within the screen');
+  const fits = await p.$$eval('#board .bcol h3 .rec', (e) => e.length === 1 && e.every((x) => x.getBoundingClientRect().right <= innerWidth));
+  assert.ok(fits, 'the record within the screen');
   await shot(p, file.replace('.png', '-top.png'));
   await p.tap('#board tbody[data-car="bz4x"] tr.main th');
   assert.match((await state(p))[0], /bz4x\+/, 'a tap opens a row');
@@ -156,6 +159,40 @@ for (const [file, dev] of [['13-phone-844x390.png', { ...devices['iPhone 13 land
   assert.ok(wide, 'the table fits the screen');
   await shot(p, file, 'tbody[data-car="impreza"]');
   assert.deepEqual(errors, [], 'no page errors');
+  await ctx.close();
+}
+// 4) from Tallinn (Martin 1 Dec 2026: "no 5 best shown on laptimes anymore, at least when opening from tallinn"):
+// the TARTU tab of LAP TIMES opens the cars' five best as Tartu's own page does, asked of Tartu's room
+for (const [file, opts] of [['15-tallinn-sees-tartu.png', { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }], ['16-tallinn-sees-tartu-844x390.png', { ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 } }]]) {
+  const { ctx, p, errors } = await open(file, opts, { city: 'tallinn' });
+  const tap = (sel) => (opts.hasTouch ? p.tap(sel) : p.click(sel));
+  await tap('#board [data-bcity="tartu"]');
+  await p.waitForFunction(() => document.querySelector('#board tbody.car.open tr.more'), null, { timeout: 20000 });
+  await p.waitForTimeout(300);
+  const h = await p.$eval('#board h2', (e) => e.textContent);
+  assert.match(h, /TARTU/, `on Tartu's times (${h})`);
+  let s = await state(p);
+  assert.match(s[0], /impreza\+/, 'the picked car open with its five');
+  const lines = await p.$$eval('#board tbody[data-car="impreza"] tr.more', (t) => t.length);
+  assert.equal(lines, 4, 'four more lines under it');
+  assert.ok(asked.some((q) => !q.includes('city=tallinn') && q.includes('impreza.168060')), "Tartu's room asked, with your Tartu bests");
+  const pills = await p.$$eval('#board em.pl', (e) => e.length);
+  assert.ok(pills >= 10, `your places there (${pills})`);
+  await tap('#board tbody[data-car="bz4x"] tr.main th');
+  assert.match((await state(p))[0], /bz4x\+/, 'a click opens a row');
+  await shot(p, file, 'tbody[data-car="impreza"]');
+  await tap('#board [data-otab="raadi"]');
+  await p.waitForTimeout(300);
+  s = await state(p);
+  assert.ok((await p.$$('#board tbody.car.open tr.more')).length > 0, `Majoraadi's rows open too (${s[0]})`);
+  await shot(p, file.replace('.png', '-majoraadi.png'), 'tbody[data-car="impreza"]');
+  // and back on Tallinn's own: its room asked for its own lists
+  await tap('#board [data-bcity="tallinn"]');
+  await p.waitForTimeout(300);
+  assert.doesNotMatch(await p.$eval('#board h2', (e) => e.textContent), /TARTU/, "back on Tallinn's own");
+  assert.ok(asked.some((q) => q.includes('city=tallinn')), "Tallinn's room asked for its own");
+  assert.deepEqual(errors, [], 'no page errors');
+  console.log('from Tallinn:', s[0]);
   await ctx.close();
 }
 await b.close();

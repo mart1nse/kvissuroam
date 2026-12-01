@@ -151,14 +151,19 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     }
     if (!idx.length) return null;
     yield;
+    // (in steps: since 1 Dec 2026 the band reaches 12 m either side, a stretch can hold 10 000 quads)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    if (jobs.late()) yield;
     geo.setAttribute('w', new THREE.Float32BufferAttribute(wa, 1));
     geo.setAttribute('s', new THREE.Float32BufferAttribute(sa, 1));
+    if (jobs.late()) yield;
     geo.setIndex(idx);
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core));
-    mesh.userData.w = [wa.reduce((x, y) => x + y, 0), wa.length, Math.max(...wa)];       // (for info())
+    let wt = 0, wh = 0;
+    for (let k = 0; k < wa.length; k++) { wt += wa[k]; if (wa[k] > wh) wh = wa[k]; }
+    mesh.userData.w = [wt, wa.length, wh];       // (for info())
     mesh.renderOrder = 1.5;                // (after the road's see-through paint, order 1: rubber darkens paint too; before the kerb glow, 2)
     mesh.matrixAutoUpdate = false;
     return mesh;
@@ -178,22 +183,27 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
         const pa = 1 + Math.max(0, k - 1) * 4, pb = 1 + Math.min(c - 1, k + 1) * 4;
         const dx = m[pb] - m[pa], dz = m[pb + 1] - m[pa + 1], l = Math.hypot(dx, dz) || 1;
         if (k) along += Math.hypot(m[o] - m[o - 4], m[o + 1] - m[o - 3]) / 100;
-        const sh = roadShare(x, z);
+        // (on hard ground rubber; where the slide ran over grass, gravel or dirt (a cut, a verge) worn soil, lighter: Martin
+        // 1 Dec 2026, the marks too go on "sidewalks, any painted other structures / parts of the tracks and small cutting areas")
+        const sh = roadShare(x, z), so = soil ? soil(x, z) : 0, sf = sh + so > 0 ? so / (sh + so) : 0;
+        const tint = [0, 1, 2].map((c) => TYRE[c] + (SOIL[c] - TYRE[c]) * sf);
         for (const sd of [-1, 1]) {
           const vx = x - (dz / l) * hw * sd, vz = z + (dx / l) * hw * sd;
           pos.push(vx, y(vx, vz, i) + 0.03, vz);
           uv.push(sd < 0 ? 0 : 1, along + 3);              // (+3: no fade-in of its own, the strength does that)
-          const t = a * sh;
-          fa.push(1 + (TYRE[0] - 1) * t, 1 + (TYRE[1] - 1) * t, 1 + (TYRE[2] - 1) * t); ka.push(2);
+          const t = a * Math.min(1, sh + SOIL_W * so);
+          fa.push(1 + (tint[0] - 1) * t, 1 + (tint[1] - 1) * t, 1 + (tint[2] - 1) * t); ka.push(2);
         }
         if (k) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);
         n += 2;
+        if ((k & 15) === 15 && jobs.late()) yield;
       }
       if (jobs.late()) yield;
     }
     yield;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    if (jobs.late()) yield;
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('f', new THREE.Float32BufferAttribute(fa, 3));
     geo.setAttribute('k', new THREE.Float32BufferAttribute(ka, 1));

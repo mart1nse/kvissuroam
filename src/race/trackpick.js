@@ -9,17 +9,19 @@ import { TOOME as TRACK, PIRITA } from './circuit.js';
 import { TALLINN, TLN_FLAG, CITY } from '../city.js';
 import { stagePath, STAGE_KM } from './raadi.js';
 import { fmtTime, escapeHtml } from './race.js';
+import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
 
 
 // a circuit's outline as SVG path data, north up, in a box `size` across
-function loopPath(pts, size = 1000, pad = 60, step = 3, close = true) {
+// (sfm: half the start line's length, m: 34 on a circuit, the velodrome's across its track)
+function loopPath(pts, size = 1000, pad = 60, step = 3, close = true, sfm = 34) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   const k = (size - pad * 2) / Math.max(x1 - x0, z1 - z0);
   let d = '';
   for (let i = 0; i < pts.length; i += step) d += `${i ? 'L' : 'M'}${((pts[i][0] - x0) * k + pad).toFixed(1)} ${((pts[i][1] - z0) * k + pad).toFixed(1)}`;
   // the start and finish line, across the track
-  const [ax, az] = pts[0], [bx, bz] = pts[6], l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * 34 * k, nz = (bx - ax) / l * 34 * k;
+  const [ax, az] = pts[0], [bx, bz] = pts[6], l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * sfm * k, nz = (bx - ax) / l * sfm * k;
   const sx = (ax - x0) * k + pad, sz = (az - z0) * k + pad;
   return { d: d + (close ? 'Z' : ''), w: ((x1 - x0) * k + pad * 2).toFixed(1), h: ((z1 - z0) * k + pad * 2).toFixed(1), sf: [sx - nx, sz - nz, sx + nx, sz + nz].map((v) => v.toFixed(1)) };
 }
@@ -48,9 +50,21 @@ const RAADI_CARD = { id: 'raadi', name: 'MAJORAADI', km: STAGE_KM, surface: 'GRA
 // Tallinn's one circuit (Martin 28 Nov 2026), under Toomemägi's id; the dot takes as long a lap as Toomemägi's per km.
 // Its card's title is the whole name in two rows (rows; Martin 30 Nov: "PIRITA-KOSE- / KLOOSTRIMETSA"); name stays short.
 const PIRITA_CARD = TLN_FLAG && { id: 'toome', name: 'PIRITA-KOSE', rows: ['PIRITA-KOSE-', 'KLOOSTRIMETSA'], km: (PIRITA.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'START ON RUMMU TEE', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: pirita, loop: true, secs: 8 };
-export const TRACKS = TALLINN ? [PIRITA_CARD] : [TOOME_CARD, RAADI_CARD];
+// The Pirita velodrome (Martin 1 Dec 2026: "perhaps pirita velodroom warrants its own track card in the tallinn page in
+// garage?"): its oval's middle line from the finish line the way the laps go, a lap of the dot ~3 s; times to the
+// thousandth as on its board. DRIVE with it picked puts the car on its back straight (main.js goVelo).
+const veloPath = () => {
+  const t0 = Math.atan2((FIN_V0 + FIN_V1) / 2, FIN_U), pts = [];
+  for (let i = 0; i <= 240; i++) {
+    const t = t0 - (i / 240) * Math.PI * 2, r = (vSe(t, V_IN) + vSe(t, V_OUT)) / 2;
+    pts.push(vXZ(r * Math.cos(t), r * Math.sin(t)));
+  }
+  return loopPath(pts, 1000, 60, 1, true, 9);
+};
+const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 'VELODROME'], km: '0.33', surface: 'CONCRETE', meta: 'BANKED OVAL', modes: [['', 'TIME ATTACK']], path: veloPath(), loop: true, secs: 3, fmt: (ms) => fmtTime(ms / 1000, 3) };
+export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose

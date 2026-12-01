@@ -32,7 +32,7 @@ const LATE_MS = 150000;          // join after the lights up to this long (Marti
 const LATE_GO = 2000;
 const HOLD_MIN = 300, HOLD_MAX = 1800;   // all five lit, then out after this (random, the same for all)
 const MAX_RACE_MS = 7 * 60000;   // a race is closed this long after lights out
-const RACE_MIN_MS = 120000;     // no finish faster than this (a lap of Toomemägi: LAP_MIN in index.js)
+const RACE_MIN_MS = 90000;      // no finish faster than this (a lap of Toomemägi: the lobby's lapMin, LAP_MIN in index.js)
 const FINISH_EARLY = 3000;      // a finish may claim this much more than the server's clock has run (clock sync)
 const FINISH_LATE = 10000;      // and at most this much less (the message on its way, a short dropout)
 // (800 until 26 Nov 2026. Martin: "within half a second nobody most likely cares ... even up to 1,5 s might be fine")

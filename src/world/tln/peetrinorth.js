@@ -15,6 +15,7 @@ import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { setHouseColours } from '../streetkit.js';
 import { rowAtlas, rowStrips, lid, canvasTex, inRing } from './culture.js';
+import { keepColour } from '../pastel.js';
 
 // Circle K: s along the shop's front to the road from its north corner, v into the shop (west south west)
 const C = frame([-2008.3, 6606.5], [11.1, 17.6]);
@@ -33,7 +34,8 @@ const BOARDS = [
   { at: [-1927.0, 6614.0], reach: [0.839, -0.545], text: 'HEAD TEED!' },
   { at: [-1899.0, 6599.7], reach: [-0.839, 0.545], text: null },
 ];
-const COL = { brick: '#5b4c46', red: '#c8483e', ckred: '#d9452f', glassHi: '#9fb4c0', glassLo: '#26313a' };
+const COL = { brick: '#5b4c46', red: '#c41a14', ckred: '#d6150c', glassHi: '#9fb4c0', glassLo: '#26313a' };
+keepColour('#d6150c', '#a30f0a', '#c41a14', '#d4241a');                // (the brand reds stay red: src/world/pastel.js)
 
 export function peetriNorthWalls(walls) {
   setHouseColours(walls, KEY, X0, Z0, [{ base: 3843, x: -2009.4, z: 6620.9, wall: 0x5b4c46, roof: 0x6c6f73, reach: 18, hide: true }]);
@@ -78,10 +80,10 @@ function paintRows(R) {
     const P = R.WASHF.P, w = R.WASHF.m, h = R.WASHF.h;
     P.r(0, 0, w, h, COL.red); P.r(0, 0, w, 0.3, '#7d3530');
     for (let s = 1.2; s < w; s += 1.2) P.r(s - 0.01, 0.3, s + 0.01, h, 'rgba(0,0,0,0.06)');
-    P.r(0.3, 3.65, 3.7, 4.25, '#c8483e'); word(P, 'AUTOPESU', 2.0, 3.95, 0.42, '#f6f2ee', '900', 3.0);
+    P.r(0.3, 3.65, 3.7, 4.25, '#c41a14'); word(P, 'AUTOPESU', 2.0, 3.95, 0.42, '#f6f2ee', '900', 3.0);
     P.r(0.4, 0.3, 3.6, 3.4, '#eef0f0');
     for (let i = 0; i < 4; i++) { const s0 = 0.55 + i * 0.77; P.r(s0, 0.45, s0 + 0.65, 3.25, '#e3e6e8'); P.grad(s0 + 0.08, 1.7, s0 + 0.57, 3.1, [[0, '#8ea3b0'], [1, '#3a4652']]); P.r(s0 + 0.08, 0.6, s0 + 0.57, 1.5, '#c9cdd0'); }
-    P.r(4.2, 0.6, 4.95, 2.4, '#f2f2f0'); P.r(4.25, 0.65, 4.9, 2.35, '#d84f43'); P.r(4.35, 1.3, 4.8, 2.0, '#f4d9a8');
+    P.r(4.2, 0.6, 4.95, 2.4, '#f2f2f0'); P.r(4.25, 0.65, 4.9, 2.35, '#d4241a'); P.r(4.35, 1.3, 4.8, 2.0, '#f4d9a8');
   }
   {
     const P = R.WASH.P, w = R.WASH.m, h = R.WASH.h;
@@ -90,11 +92,11 @@ function paintRows(R) {
   {
     // the canopy's band: red, CIRCLE K and the round mark, a white line under it
     const P = R.BAND.P, w = R.BAND.m, h = R.BAND.h;
-    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#b23a28');
+    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#a30f0a');
   }
   {
     const P = R.BANDT.P, w = R.BANDT.m, h = R.BANDT.h;
-    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#b23a28');
+    P.r(0, 0, w, h, COL.ckred); P.r(0, 0, w, 0.12, '#f4f1ec'); P.r(0, h - 0.06, w, h, '#a30f0a');
     word(P, 'CIRCLE', w / 2 - 0.55, h * 0.52, 0.62, '#f8f5f0', '900', 3.6);
     P.disc(w / 2 + 1.75, h * 0.52, 0.34, '#f8f5f0'); word(P, 'K', w / 2 + 1.75, h * 0.5, 0.48, COL.ckred, '900');
   }
@@ -126,9 +128,9 @@ function paintDecals(g, k) {
   }
   {
     const [x, y, w, h] = R(DEC.pyl);
-    g.fillStyle = '#d9452f'; g.fillRect(x, y, w, h);
+    g.fillStyle = '#d6150c'; g.fillRect(x, y, w, h);
     g.fillStyle = '#f8f5f0'; g.beginPath(); g.arc(x + w / 2, y + h * 0.1, w * 0.3, 0, 7); g.fill();
-    fit('K', x + w / 2, y + h * 0.1, w * 0.3, h * 0.08, '900', '#d9452f');
+    fit('K', x + w / 2, y + h * 0.1, w * 0.3, h * 0.08, '900', '#d6150c');
     fit('CIRCLE K', x + w / 2, y + h * 0.21, w * 0.84, h * 0.045, '900', '#f8f5f0');
     ['95  1.64', '98  1.74', 'D   1.59', 'miles'].forEach((t, i) => {
       g.fillStyle = '#26292e'; g.fillRect(x + w * 0.1, y + h * (0.27 + i * 0.07), w * 0.8, h * 0.06);
@@ -212,14 +214,14 @@ export function createPeetriNorth(scene, world, { shadows = true } = {}) {
         A.box(C, s, v, 4.4, 1.1, -0.2, 0.18, 0xc4c6c7, G);                                         // the island
         for (const ds of [-1.0, 1.0]) {
           A.box(C, s + ds, v, 0.9, 0.5, 0.18, 1.9, 0xf2f3f3, G);
-          A.box(C, s + ds, v, 0.92, 0.52, 1.55, 1.9, 0xd9452f, G);
+          A.box(C, s + ds, v, 0.92, 0.52, 1.55, 1.9, 0xd6150c, G);
           A.box(C, s + ds, v, 0.5, 0.56, 1.0, 1.4, 0x2a2f36, G);
         }
         for (const ds of [-2.5, 2.5]) A.box(C, s + ds, v, 0.6, 0.6, -0.1, 0.65, 0xe6e6e2, G);      // the white blocks
       }
       // the price pylon by the road
       const [px, pz] = CKPYL.at(0, 0), py = h(px, pz);
-      A.box(CKPYL, 0, 0, 0.5, 1.5, -0.3, 6.8, 0xd9452f, py);
+      A.box(CKPYL, 0, 0, 0.5, 1.5, -0.3, 6.8, 0xd6150c, py);
       A.box(CKPYL, 0, 0, 0.8, 1.8, -0.3, 0.3, 0x9a9c9e, py);
       decal(CKPYL.at(-0.26, -0.75), CKPYL.at(-0.26, 0.75), py + 0.4, py + 6.7, DEC.pyl, 0.01);
       decal(CKPYL.at(0.26, 0.75), CKPYL.at(0.26, -0.75), py + 0.4, py + 6.7, DEC.pyl, 0.01);

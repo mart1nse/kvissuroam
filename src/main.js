@@ -1794,7 +1794,8 @@ function offTo(city, track, name, garage = false) {
   // then wake up in the new worl on the track chosen"): the last frame, drawn small and blurred (index.html
   // __cityFade), fades in over the road with a slim bar, and the new page puts the same up from its first paint, its
   // bar going on with the load, until the car is on that city's line and the blur fades away from it (cityWake).
-  const label = `${city.toUpperCase()}${name ? ` · ${name}` : ''}`;
+  // (Tallinn's lap by its whole name, as its card in the garage has it: Martin 1 Dec, "add kloostrimetsa to")
+  const label = `${city.toUpperCase()}${name ? ` · ${name === 'PIRITA-KOSE' ? 'PIRITA-KOSE-KLOOSTRIMETSA' : name}` : ''}`;
   if (window.__cityFade && !document.querySelector('#cityfade')) {
     let shot = '', tone = '';
     try {
@@ -2478,6 +2479,11 @@ async function dropAt(x, z, at = null) {
     const tn = race.track.nearest(x, z);
     // (a track's start, Tartu's Toomemägi and Majoraadi spots: put there below as its button does, so no fallback)
     let pose = at?.go ? { x: at.x, z: at.z, yaw: at.yaw } : at ? ok({ x: at.x, z: at.z, yaw: at.yaw, name: `${at.name}${at.sub ? ` · ${at.sub}` : ''}` }) : null;
+    // (a spot up on a roof, Linnahall's top: the roof checked as R checks one, inside the house's own outline)
+    if (at?.y !== undefined && !at.go) {
+      const y = roofLevel(world, { x: at.x, z: at.z, yaw: at.yaw, y: at.y });
+      pose = y === null ? null : { x: at.x, z: at.z, yaw: at.yaw, y, name: `${at.name}${at.sub ? ` · ${at.sub}` : ''}` };
+    }
     if (!pose && tn.i >= 0 && tn.d < race.track.HW[tn.i] + 15) {
       const T = race.track, i = tn.i, t = T.tan[i];
       const tx = T.P[i][0] + (T.P[(i + 1) % T.N][0] - T.P[i][0]) * tn.t, tz = T.P[i][1] + (T.P[(i + 1) % T.N][1] - T.P[i][1]) * tn.t;

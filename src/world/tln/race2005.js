@@ -119,25 +119,8 @@ export function race2005Parts({ at, SS, LEN, N, L, world }) {
       world.addSolids([-2.2, 2.2].map((d) => ({ x: p[0] + fx * d, z: p[1] + fz * d, yaw: 0, hx: 0.12, hz: 0.12 })));
     },
   });
-  const sT = SS[2604];
-  parts.push({
-    i: 2604, make: (A) => {
-      const p = firstClear(sT, 1, 3.2, 9);
-      if (!p) return;
-      const gy = world.heightAt(p[0], p[1]), ya = yawAlong(p), ux = p[2], uz = p[3];
-      const At = (d, y, w, h, dd, c) => A.p.box(w, h, dd, c, p[0] + ux * d, gy + y, p[1] + uz * d, ya);
-      At(0, 2.25, 8.0, 2.7, 2.45, 0x9a9da4);                       // the box
-      At(0, 1.55, 8.02, 0.5, 2.47, 0xb3262e);                      // its red band
-      At(5.0, 1.55, 1.9, 2.1, 2.3, 0x8a8d94);                       // the cab, facing along Rummu tee
-      At(5.97, 1.95, 0.04, 0.8, 2.0, 0x23293a);                     // the windscreen
-      At(0.4, 0.62, 10.4, 0.3, 2.2, 0x2a2a2e);                      // the chassis
-      for (const d of [-2.8, -1.6, 4.9]) for (const side of [-1, 1]) {
-        const w = [p[0] + ux * d - uz * side * 1.0, p[1] + uz * d + ux * side * 1.0];
-        A.p.box(0.95, 0.95, 0.3, 0x141417, w[0], gy + 0.48, w[1], ya);
-      }
-      world.addSolids([{ x: p[0] + ux * 0.6, z: p[1] + uz * 0.6, yaw: ya, hx: 5.3, hz: 1.25 }]);
-    },
-  });
+  // (the truck past the corner, t 131 s, stands on Selver's delivery drive since 1 Dec 2026, Martin: "make it detailed
+  // ... make this part make sense": src/world/tln/selver.js)
   // (the low red parapet along the Pirita bridge's outer edge was taken off again: Martin, 29 Nov 2026, "remove the red
   // barrier on the left from the second river crossing")
   return parts;

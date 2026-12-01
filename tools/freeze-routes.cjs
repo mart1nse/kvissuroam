@@ -84,6 +84,10 @@ const ROUTES = {
   tlnlinnapark: [[-4750,2330], [-4950,2230], [-5060,2150], [-5123.6,2055.5], [-5128.7,1998.8], [-5204.4,2005.4], [-5210.3,2006.0], [-5205.6,2059.8], [-5239.2,2065.7], [-5299.0,2070.5], [-5355.4,2074.0], [-5360.5,2016.8], [-5284.3,2010.1], [-5276.8,2009.4], [-5271.8,2065.6], [-5299.0,2070.5], [-5355.8,2075.0], [-5351.0,2134.9], [-5293.8,2129.8], [-5269.9,2127.7], [-5268.7,2141.1], [-5322.4,2146.4]],
   // the Pirita-Kose pit straight on Kose tee (needs q=tln=1&city=tallinn; 1 Dec): in along Rummu tee from 400 m, onto the
   // pit strip and out again towards Kose kurv (src/world/tln/kosepits.js)
+  // the Estonia theatre's square (needs q=tln=1&city=tallinn; 1 Dec): in along Pärnu mnt from 760 m out as the fronts paint
+  // themselves, past the Draamateater, along Georg Otsa between the opera and Solaris and down Estonia pst
+  // (src/world/tln/estoniapst.js)
+  tlnestonia: [[-5839,3947], [-5810,3861], [-5741,3746], [-5699,3689], [-5678,3549], [-5668,3472], [-5665,3422], [-5660,3346], [-5641,3308], [-5621,3281], [-5566,3220], [-5556,3223], [-5510,3248], [-5466,3271], [-5420,3300], [-5378,3278], [-5341,3251], [-5273,3190], [-5202,3139]],
   tlnkosepits: [[-759.1,274.0],[-543.7,318.7],[-367.7,356.8],[-318.8,367.5],[-290.5,378.5],[-241.7,389.6],[-191.5,393.9],[-25.2,428.9]],
   // Laagri kart centre on the supermarket's roof (needs q=tln=1&city=tallinn; 1 Dec): in over the car park from 700 m, under the
   // tower, up the ramp and round the deck (src/world/tln/laagrikart.js)

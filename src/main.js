@@ -1644,9 +1644,11 @@ async function boot() {
 
 // Arrived by the city button (offTo): the blur of the city left stays over the road while the car is put on this
 // city's line and the first frames there are drawn (GETTING READY's own rule: the map under the car, the pictures
-// on their way to the graphics card, three frames), then it fades away. A computer drives off under it, its keys
-// held back until then and its sound starting with the first key or click; a phone's bar becomes TAP TO DRIVE, as
-// full screen and sound come only from a tap on this page.
+// on their way to the graphics card, three frames), then it fades away. The car drives off under it, its keys
+// held back until then. A browser gives a new page sound (and a phone full screen) only from a key, click or tap on
+// that page, so they start with the first one: a phone's used to wait on TAP TO DRIVE over the blur (Martin 1 Dec
+// 2026: "the need of clicking drive again, this cannot be avoided?"); now its first touch of the pedals does it.
+// (A touch counts for the browser when the finger lifts, pointerup / touchend, not when it lands.)
 function cityWake(fade) {
   window.__cityFadeDone = true;
   $('#loading').classList.add('hidden');
@@ -1685,10 +1687,10 @@ function cityWake(fade) {
     }
     watch();
   };
-  if (isTouch) { fade.ask('TAP TO DRIVE', go); return; }
   go();
-  const sound = () => { audio.start(); removeEventListener('keydown', sound, true); removeEventListener('pointerdown', sound, true); };
-  addEventListener('keydown', sound, true); addEventListener('pointerdown', sound, true);
+  const evs = ['keydown', 'pointerdown', 'pointerup', 'touchend'];
+  const sound = () => { audio.start(); if (audio.running) for (const e of evs) removeEventListener(e, sound, true); };
+  for (const e of evs) addEventListener(e, sound, true);
 }
 
 // another player's car on a map: an arrow in their own colour pointing forward (up), drawn around the origin
@@ -1896,6 +1898,7 @@ function offTo(city, track, name, garage = false) {
     } catch { /* the plain dark ground */ }
     const fade = window.__cityFade({ shot, tone, label });
     fade.style.opacity = '0';
+    fade.style.transition = 'opacity .45s ease-out';   // (the road blurs over in .45 s; Martin 1 Dec: slower, it came at once)
     fade.set(0.02);
     document.documentElement.appendChild(fade);
     input.enable(false);
@@ -1908,7 +1911,7 @@ function offTo(city, track, name, garage = false) {
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
       goCity(city, { drive: true, track: track === 'raadi' ? 'raadi' : '' });
-    }, 280);                                         // (the blur fades in first: .25 s, index.html)
+    }, 480);                                         // (the blur fades in first: .45 s, above)
     return;
   }
   const L = $('#loading');

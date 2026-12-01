@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { addTyreWall, tickTyreWalls, mendTyreWalls, flying, STACK_R, TYRE_H } from '../../cars/tyrewall.js';
 import { tyreMaterial, tyreOne, tyreWallMesh, WHITE } from './tyrewear.js';
+import { Parts } from '../../race/landmarks.js';
 
 export const ROW = 0.6;                 // m: a row behind the one in front of it
 const GAP = 0.66;                       // m: between stacks along a row (the walls' own spacing)
@@ -65,6 +66,50 @@ export function wallBack(front, back, depth, every = 6) {
     solids.push({ x: (a[0] + b[0]) / 2 + nx * (D + 0.65), z: (a[1] + b[1]) / 2 + nz * (D + 0.65), yaw: Math.atan2(-uz, ux), hx: len / 2 + 0.3, hz: 0.65 });
   }
   return solids;
+}
+
+// The boarding behind a wall (Martin 1 Dec 2026: "perhaps add a wooden board/barrier at the backside of the tyre walls, in
+// this case it is more natural that the stop happens in the end"): weathered grey planks on posts along the wall's hard
+// back (wallBack's faces), a little higher than the stacks, so the car is seen to stop on it. One mesh a wall, made in
+// the wall's queued job. y(x, z): the ground.
+const BOARD_H = 1.15, PLANK = 0.24, PLANKS = 4;
+let boardMat = null;
+// chunk: wallBack's `every` for this wall (the board stands on the face of the hard back's box that holds stack k)
+export function backBoards(front, back, depth, y, every = 3, chunk = 6) {
+  const p = new Parts();
+  const deepAt = (k) => {
+    const c0 = Math.min(Math.floor(k / chunk) * chunk, Math.max(0, front.length - 1 - chunk));
+    let D = 0;
+    for (let j = c0; j <= Math.min(front.length - 1, c0 + chunk); j++) D = Math.max(D, depth[j]);
+    return D;
+  };
+  const at = (k) => { const [bx, bz] = back(k), d = deepAt(k) + 0.04; return [front[k][0] + bx * d, front[k][1] + bz * d]; };
+  const ks = [];
+  for (let k = 0; k < front.length; k += every) ks.push(k);
+  if (ks[ks.length - 1] !== front.length - 1) ks.push(front.length - 1);
+  let seed = front.length * 7 + 3;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let j = 0; j < ks.length; j++) {
+    const a = at(ks[j]), ya = y(a[0], a[1]);
+    // a post at each joint, its foot a little in the ground
+    p.box(0.11, BOARD_H + 0.15, 0.11, 0x6e6259, a[0], ya + (BOARD_H - 0.15) / 2, a[1], rnd());
+    if (j + 1 === ks.length) break;
+    const b = at(ks[j + 1]), yb = y(b[0], b[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 0.05) continue;
+    const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, yaw = Math.atan2(-uz, ux);
+    const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, my = (ya + yb) / 2;
+    // the planks, each its own shade of sun-bleached grey-brown, a gap between them
+    for (let q = 0; q < PLANKS; q++) {
+      const c = new THREE.Color(0xa99b8d).multiplyScalar(0.86 + rnd() * 0.22).getHex();
+      p.box(l + 0.08, PLANK - 0.03, 0.045, c, mx, my + 0.1 + q * ((BOARD_H - 0.1) / PLANKS) + PLANK / 2, mz, yaw);
+    }
+  }
+  const m = p.mesh(boardMat ||= new THREE.MeshLambertMaterial({ vertexColors: true }));
+  if (!m) return null;
+  m.name = 'tyre wall boards';
+  m.castShadow = true; m.receiveShadow = true;
+  m.matrixAutoUpdate = false;
+  return m;
 }
 
 // A wall that gives: its stacks to the physics (tyrewall.js) at once, so the cars meet them before they are drawn;

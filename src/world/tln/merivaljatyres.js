@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { roadSideOf, RED, WHITE } from './tyrewear.js';
-import { wallRows, wallBack, givingWall, looseTyres } from './tyredraw.js';
+import { wallRows, wallBack, givingWall, looseTyres, backBoards } from './tyredraw.js';
 
 const I0 = 2203.5, I1 = 2270.5;        // lap points: the median's nose, and its other end at the Jõesuu tee crossing
 const OUT = 0.45;                      // metres past the road's right edge: the stacks' middles (a stack is 0.62 m across)
@@ -87,6 +87,9 @@ export function createMerivaljaTyres(scene, world, lap, L) {
         looseTyres(scene);
         yield;
         group.add(im);
+        // the boarding behind it, where the car stops (Martin 1 Dec 2026)
+        const boards = backBoards(wall, backOf, depth, (x, z) => world.heightAt(x, z));
+        if (boards) group.add(boards);
         mesh = im;
       }, 'merivalja tyres');
     },

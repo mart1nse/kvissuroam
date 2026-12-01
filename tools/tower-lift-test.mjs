@@ -91,6 +91,17 @@ const res = await p.evaluate(async () => {
     for (let k = 0; k < 300; k++) { step({ ...cruise(30), left: 1 }); step({ ...cruise(30), right: 1 }); rmin = Math.min(rmin, r()); }
     check(rmin > 13.05 + 0.6 && rmin < 13.05 + 1.5 && Math.abs(car.y - I.top) < 0.3, 'side along the glass', `centre r ${rmin.toFixed(2)}`);
   }
+  // 6c: never drawn in through the storey's wall (Martin 1 Dec: "got stuck when driving too close to the inner side"):
+  // put beside the glass both ways round, along it steering in, then away again
+  for (const [d, side] of [[0.5, 1], [2.0, 1], [-1.5, -1], [3.0, -1]]) {
+    const a = Math.atan2(U[1], U[0]) + d, tx = -Math.sin(a) * side, tz = Math.cos(a) * side;
+    g.place({ x: T[0] + Math.cos(a) * 14.1, z: T[1] + Math.sin(a) * 14.1, y: I.top, yaw: Math.atan2(tx, -tz) });
+    let rmin = Infinity;
+    for (let k = 0; k < 240; k++) { step({ up: kmh() < 30 ? 1 : 0, [side > 0 ? 'right' : 'left']: 1 }); rmin = Math.min(rmin, r()); }
+    const r0 = r();
+    for (let k = 0; k < 180; k++) { step({ up: 1, [side > 0 ? 'left' : 'right']: 1 }); rmin = Math.min(rmin, r()); }
+    check(rmin > 13.05 + 0.5 && r() > r0 + 1.5 && Math.abs(car.y - I.top) < 0.3, `along the glass steering in and away again, ${(d * 180 / Math.PI).toFixed(0)} deg round`, `closest r ${rmin.toFixed(2)}, out from ${r0.toFixed(1)} to ${r().toFixed(1)}`);
+  }
   // 7: back down: from the terrace out over the bridge onto the platform, brake held all the way
   g.place({ x: T[0] + U[0] * 17, z: T[1] + U[1] * 17, y: I.top, yaw: OUT }); hold(30, {});
   t = board(18);

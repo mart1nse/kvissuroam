@@ -122,7 +122,7 @@ function gather() {
 
 // ---- the black gantry. a: from the road's middle to the inside of a tower
 const GA = { TOWER_W: 1.45, TOWER_D: 1.2, BEAM_H: 1.6, BEAM_D: 0.9, TRUSS: 0.5, BAY: 0.75 };
-function gantry(b, a, clear) {
+function gantry(b, a, clear, neon = false) {
   const { TOWER_W, TOWER_D, BEAM_H, BEAM_D, TRUSS, BAY } = GA;
   const top = clear + BEAM_H, o = a + TOWER_W;
   for (const s of [-1, 1]) {
@@ -146,9 +146,9 @@ function gantry(b, a, clear) {
     for (const zz of [-z, z]) b.box(diag, c * 0.7, c * 0.7, TRUSS, xm, (y0 + y1) / 2, zz, sgn * ang);
     b.box(c * 0.7, c * 0.7, 2 * z, TRUSS, x, y1, 0);
   }
-  // flame cannons on top (where the flames come out) and lamps between them
+  // flame cannons on top (where the flames come out) and lamps between them (none on the neon one)
   const jets = [];
-  const nj = 5;
+  const nj = neon ? 0 : 5;
   for (let i = 0; i < nj; i++) {
     const x = -o + 0.6 + (2 * o - 1.2) * i / (nj - 1);
     b.box(0.42, 0.34, 0.42, 0x3a3b40, x, y1 + 0.2, 0);
@@ -314,10 +314,10 @@ function flameMesh(jets) {
 // to the inside of each tower; clear: the height under the beam; glow: a sheet of light in the opening. Returns
 // the group, `panels` (the free faces, [x0, y0, x1, y1] in the arch's own metres: x across the road from its middle, y up from its foot, on both faces), `glow` (that
 // sheet's mesh, or null) and `flames` (its fire).
-export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false }) {
+export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false }) {
   const yaw = Math.atan2(tx, tz), a = half, rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const b = gather();
-  const it = gantry(b, a, clear);
+  const it = gantry(b, a, clear, neon);
   // (it stands on the highest ground under its feet and its middle; the feet reach down into a slope)
   const feet = it.solids.map((s) => world.heightAt(x + rx * s.x, z + rz * s.x));
   const y = Math.max(world.heightAt(x, z), ...feet);
@@ -346,10 +346,78 @@ export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow 
     sheet.renderOrder = 4;
     g.add(sheet);
   }
-  const flames = flameMesh(it.jets);
-  g.add(flames.mesh);
+  // the neon one (the velodrome's, Martin 1 Dec: "the same one as in majoraadi, no flames but some vapor wave neon lights
+  // moving"): no cannons; lines of neon along the beam's two faces and up the towers' inner faces, pink to violet to
+  // cyan in dashes that run along them (one small picture slid along: nothing rebuilt as they move)
+  let flames = { fire() {}, stop() {}, update() {} }, lights = null;
+  if (neon) {
+    lights = neonLines(a, clear);
+    g.add(lights.mesh);
+  } else {
+    flames = flameMesh(it.jets);
+    g.add(flames.mesh);
+  }
 
   group.add(g);
   world.addSolids(it.solids.map((s) => ({ x: x + rx * s.x, z: z + rz * s.x, yaw, hx: s.hx, hz: s.hz })));
-  return { group: g, glow: sheet, flames, panels: it.panels, top: y + it.top };
+  return { group: g, glow: sheet, flames, panels: it.panels, top: y + it.top, update: (dt) => { flames.update(dt); lights?.update(dt); }, lights };
+}
+
+// ---- the neon lines of the velodrome's arch
+let neonPic = null;
+function neonPicture() {
+  if (neonPic) return neonPic;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 4;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 256, 0);
+  for (const [t, col] of [[0, '#ff5fd6'], [0.33, '#b06bff'], [0.66, '#38e8ff'], [1, '#ff5fd6']]) grad.addColorStop(t, col);
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 4);
+  // dashes: a bright head fading back, a dark gap
+  g.globalCompositeOperation = 'multiply';
+  for (let i = 0; i < 4; i++) {
+    const x = i * 64, f = g.createLinearGradient(x, 0, x + 64, 0);
+    f.addColorStop(0, 'rgb(40,40,60)'); f.addColorStop(0.25, 'rgb(40,40,60)'); f.addColorStop(0.3, 'rgb(150,150,170)'); f.addColorStop(0.92, 'rgb(255,255,255)'); f.addColorStop(1, 'rgb(40,40,60)');
+    g.fillStyle = f; g.fillRect(x, 0, 64, 4);
+  }
+  neonPic = new THREE.CanvasTexture(c);
+  neonPic.colorSpace = THREE.SRGBColorSpace;
+  neonPic.wrapS = THREE.RepeatWrapping;
+  return neonPic;
+}
+function neonLines(a, clear) {
+  const { TOWER_W, TOWER_D, BEAM_H, BEAM_D } = GA, top = clear + BEAM_H, W = 0.16, REP = 4;   // (one picture every 4 m)
+  const pos = [], uv = [], idx = [];
+  // a strip from p0 to p1 (its width along `w`), facing out along n a little off the face; its picture along it starts at
+  // u0 so the lines run on round the corners as one
+  const strip = (p0, p1, w, n, u0) => {
+    const o = pos.length / 3, len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+    for (const [p, s] of [[p0, -1], [p1, -1], [p1, 1], [p0, 1]]) pos.push(p[0] + w[0] * s * W / 2 + n[0] * 0.015, p[1] + w[1] * s * W / 2 + n[1] * 0.015, p[2] + w[2] * s * W / 2 + n[2] * 0.015);
+    uv.push(u0 / REP, 0, (u0 + len) / REP, 0, (u0 + len) / REP, 1, u0 / REP, 1);
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    return u0 + len;
+  };
+  for (const zs of [-1, 1]) {
+    const fz = zs * (BEAM_D / 2), n = [0, 0, zs];
+    for (const yy of [clear + 0.18, top - 0.18]) {
+      // up the left tower's inner face, along the beam, down the right one: one line round the opening
+      const zt = zs * (TOWER_D / 2 - 0.12);
+      let u = 0;
+      if (yy < top - 0.5) u = strip([-a, 0.3, zt], [-a, yy, zt], [0, 0, 1], [1, 0, 0], u);
+      u = strip([-a, yy, fz], [a, yy, fz], [0, 1, 0], n, u);
+      if (yy < top - 0.5) strip([a, yy, zt], [a, 0.3, zt], [0, 0, 1], [-1, 0, 0], u);
+    }
+    // and up the towers' front and back faces, by their edges
+    const ft = zs * (TOWER_D / 2), H = top + 0.2;
+    for (const sx of [-1, 1]) for (const ex of [0.18, TOWER_W - 0.18]) { const xx = sx * (a + ex); strip([xx, 0.3, ft], [xx, H, ft], [1, 0, 0], n, ex * 3); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeBoundingSphere();
+  const tex = neonPicture().clone();
+  tex.needsUpdate = true;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide, fog: true }));
+  mesh.name = 'arch neon';
+  return { mesh, tex, update(dt) { tex.offset.x = (tex.offset.x - dt * 0.45) % 1; } };
 }

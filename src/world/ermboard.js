@@ -5,6 +5,7 @@
 // phone the five longest, beside the minimap (the right side there is the online list and the pedals). The metres
 // play the jump's replay. Nothing is drawn in the scene: a small list in the page, written only when it changes.
 import { escapeHtml } from '../race/race.js';
+import { inpIcon } from '../race/inpicons.js';
 
 const SHOW_S = 120;       // s after the car was last on the roof
 
@@ -21,7 +22,7 @@ export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
     name = (mp.name || '').toLowerCase();
     const list = top || [];
     const mine = list.findIndex((r) => r.name.toLowerCase() === name);
-    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span><b class="m${onWatch ? ' rp' : ''}" data-j="${r.id}">${r.m.toFixed(1)}<small>M</small></b></li>`;
+    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span>${r.inp ? inpIcon(r.inp) : ''}<b class="m${onWatch ? ' rp' : ''}" data-j="${r.id}">${r.m.toFixed(1)}<small>M</small></b></li>`;
     let rows = list.slice(0, ROWS).map(row).join('');
     if (mine >= ROWS) rows += row(list[mine], mine);
     el.innerHTML = `<div class="hd">ERM JUMP <small>LONGEST</small></div>${top ? (rows ? `<ol>${rows}</ol>` : '<p>No jumps yet: off any edge!</p>') : '<p>…</p>'}`;

@@ -360,7 +360,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       for (const W of planes) {
         let s0 = performance.now();
         const over = (H.walls || []).find((o) => Math.hypot(o.near[0] - W.mid[0], o.near[1] - W.mid[1]) < (o.within || 2.5)) || {};
-        if (over.skip) continue;
+        if (over.skip === true || (typeof over.skip === 'function' && over.skip(W))) continue;      // (a function: which of the walls it reaches to leave as they are)
         const spec = { ...H.spec, ...(over.spec || {}) };
         // the ground along the wall's foot; the house's ground line is its highest point
         let gmax = -1e9, gmin = 1e9;

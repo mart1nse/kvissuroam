@@ -128,15 +128,20 @@ const DRIVE = (() => {
   return { E, pts, hw: 3.5 };
 })();
 const LINK = (() => {
-  // straight on from the pad together with the drive, then one arc right on to the road, widening to it: it ends 50 m
+  // straight on from the pad together with the drive, then one arc right on to the road, widening to it: it ends 45 m
   // on with its edges on the road's two edges (Martin 1 Dec: "make the both roads start together and then slowly drift
   // apart", then "let the right side of the spawn road end at the right side of the actual track border and the same
   // with the left hand side ... it does not need to cross over into the track"). Each point's half width: q.hw
   const [, , i0] = roadDist(PAD[0], PAD[1]);
   let i = i0, run = 0;
-  while (run < 50) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
+  while (run < 45) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
   const tl = Math.hypot(LP[i + 1][0] - LP[i - 1][0], LP[i + 1][1] - LP[i - 1][1]), tx = (LP[i + 1][0] - LP[i - 1][0]) / tl, tz = (LP[i + 1][1] - LP[i - 1][1]) / tl;
-  const Q = LP[i], wE = LHW[i], pts = laneOf(PAD, [PAD[0] + START.fx * 20, PAD[1] + START.fz * 20], [Q[0] - tx * 20, Q[1] - tz * 20], Q);
+  // one arc with no S in it (Martin 1 Dec: "a smooth arc transition ... right side goes to the right edge and left side
+  // to the left edge"): off the pad turned 0.3 rad from the road's way towards it, a quadratic's bend (the two handles
+  // meet at X) on to the road's middle 45 m on, each edge sweeping into its border
+  const A = 0.3, dx = tx * Math.cos(A) - tz * Math.sin(A), dz = tz * Math.cos(A) + tx * Math.sin(A), Q = LP[i], wE = LHW[i];
+  const det = dx * tz - tx * dz, ux = Q[0] - PAD[0], uz = Q[1] - PAD[1], u = (ux * tz - tx * uz) / det, v = (dx * uz - dz * ux) / det;
+  const pts = laneOf(PAD, [PAD[0] + dx * u * (2 / 3), PAD[1] + dz * u * (2 / 3)], [Q[0] - tx * v * (2 / 3), Q[1] - tz * v * (2 / 3)], Q);
   const S = pts[pts.length - 1].s;
   for (const q of pts) { const t = Math.min(1, q.s / S); q.hw = 3.0 + (wE - 3.0) * t * t * (3 - 2 * t); }
   return { pts, hw: 3.0, endI: i };
@@ -177,6 +182,25 @@ function tunNearUV(u, v, m) {
     for (let i = 0; i + 1 < P.length; i++) {
       const [au, av] = P[i], du = P[i + 1][0] - au, dv = P[i + 1][1] - av;
       const f = Math.max(0, Math.min(1, ((u - au) * du + (v - av) * dv) / (du * du + dv * dv)));
+      if (Math.hypot(u - au - du * f, v - av - dv * f) < hw) return true;
+    }
+  }
+  return false;
+}
+// the same for the tunnels' OPEN ramps only (and the drive): the bank behind the top runs on over a tunnel's covered
+// part, whose roof then is the bank itself (dig() lowers the floor to its own level whatever the ground above, and the
+// slab over the passage is the ground as it was), so the top stays one unbroken oval (Martin 1 Dec 2026: "the edge
+// needs to be oval like the track without any cuts")
+function openNearUV(u, v, m) {
+  if (nearDrive(...toXZ(u, v), m)) return true;
+  for (const T of [TUN, TUN2]) {
+    const P = T.pts, hw = Math.max(...T.hw) + Math.max(...T.wall) + m;
+    for (let i = 0; i + 1 < P.length; i++) {
+      if (i >= T.in && i + 1 <= T.out) continue;          // (covered)
+      const [au, av] = P[i], du = P[i + 1][0] - au, dv = P[i + 1][1] - av;
+      const f0 = ((u - au) * du + (v - av) * dv) / (du * du + dv * dv);
+      if ((i === T.out && f0 <= 0) || (i + 1 === T.in && f0 >= 1)) continue;   // (past the mouth, over the covered part)
+      const f = Math.max(0, Math.min(1, f0));
       if (Math.hypot(u - au - du * f, v - av - dv * f) < hw) return true;
     }
   }
@@ -533,13 +557,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const ri = se(t, IN), ro = se(t, OUT), s = (d - ri) / (ro - ri), e = d - ro;
         if (e > 0) {
           // past the top: the lip and the bank behind it (APRON), down to the ground; the walkway before a stand
-          if (e > APRON.max || tunNearUV(u, v, 1.5)) continue;
+          if (e > APRON.max || openNearUV(u, v, 1.5)) continue;
           const top = fieldY + bank(1, t), g = gy(x, z), st = standAt(u, v);
-          if (st && e > APRON.walk + 0.5) continue;
-          const h = st ? top - APRON.drop * smooth(0, APRON.walk, e) : apronY(top, e, topSlope(t, ro - ri));
+          if (st && e > APRON.riseTo + 0.3) continue;
+          const h = apronY(top, e, topSlope(t, ro - ri));       // (before a stand too: it stands behind the lip)
           // (where the map's ground behind the top stands higher than the bank, the far straight's stand side, the bank
           // rises to it over APRON.riseTo metres instead of meeting it in a step)
-          corr[r * NG + c] = st ? (e < 1 ? h - g : Math.max(0, h - g)) : h + Math.max(0, g - h) * smooth(0, APRON.riseTo, e) - g;
+          corr[r * NG + c] = h + Math.max(0, g - h) * smooth(0, APRON.riseTo, e) - g;
           continue;
         }
         const g = gy(x, z);
@@ -684,10 +708,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         let met = -1;                                       // where the bank met the map's ground (e)
         for (let k = 0; k < ROWS.length; k++) {
           const e = ROWS[k], d = ro + e, u = d * Math.cos(t), v = d * Math.sin(t);
-          if (k && tunNearUV(u, v, 0.5)) break;
+          if (k && openNearUV(u, v, 0.5)) break;
           if (stnd && e > APRON.walk) break;
           const [x, z] = toXZ(u, v), h = world.heightAt(x, z);
-          const want = stnd ? top - APRON.drop * smooth(0, APRON.walk, e) : apronY(top, e, g0);
+          const want = apronY(top, e, g0);
           col.push([x, z, h + 0.03, e]);
           if (met < 0 && want < h - 0.05) met = e;
           if (met >= 0 && e >= met + 2.5) break;            // (and on over the map's ground, over the holes left in it)
@@ -709,7 +733,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           let on = d <= ro;
           if (!on && d - ro <= APRON.max) {
             const i = Math.round((((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * NT);
-            on = d - ro < meet[i] - 2.9 && !tunNearUV(u, v, 0.5);
+            on = d - ro < meet[i] - 2.9 && !openNearUV(u, v, 0.5);
           }
           if (on) DROP.m[r * DROP.n + c] = 1;
         }
@@ -1529,9 +1553,10 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         kit.bush(x, gy(x, z) - 0.05, z, w, h + ((k * 5) % 3) * 0.1, yaw + k, tint, kind === 'hedge' ? 1.3 : w);
       }
     }
-    // the row of small conifers on the bank outside the wall at the south end (the 2024 oblique photos)
+    // the row of small conifers outside the top at the south end (the 2024 oblique photos), set back past the run-off
+    // so a car going over the top lands clear of them
     for (let k = 0; k < 11; k++) {
-      const t = 2.8 + (k / 10) * 0.48, r = se(t, OUT) + 3.6 + (k % 2) * 0.5, [x, z] = toXZ(r * Math.cos(t), r * Math.sin(t));
+      const t = 2.8 + (k / 10) * 0.48, r = se(t, OUT) + 9 + (k % 2) * 0.5, [x, z] = toXZ(r * Math.cos(t), r * Math.sin(t));
       if (!tunNear(x, z, 1.5)) kit.thuja(x, gy(x, z), z, 4.2 + (k % 3) * 0.6, 0.75, k);
     }
   }

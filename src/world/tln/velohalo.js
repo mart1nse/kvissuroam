@@ -3,8 +3,8 @@
 // an arch over the finish line with a sheet of light in it. Pastel everything else (the arch's frame).
 //   - cyan along the inside edge (the blue band's inner edge): the car's middle over it is +2 s; a fainter cyan a
 //     metre into the turf: past it +5 s
-//   - pink along the outside edge (the top of the banking) on the straights only, and a fainter one a metre past it on
-//     the lip; in the bends the top is free and has no line
+//   - pink along the outside edge (the top of the banking) all round the oval (Martin 1 Dec 2026: "continue the pink
+//     line all around the banking for the full oval"; over it is still charged on the straights only)
 //   - the arch across the home straight at the line (13.45 m past its middle, the air photo's wide white line): two
 //     pastel posts, one on the turf and one past the top, a beam, neon tubes round the opening and the sheet of light
 //     the cars drive through
@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
 import { glowTex } from '../../race/decor.js';
-import { IN, OUT, se, toXZ, CS, SN, FIN_U, FIN_V0, FIN_V1, STRAIGHT_U } from '../../race/velorules.js';
+import { IN, OUT, se, toXZ, CS, SN, FIN_U, FIN_V0, FIN_V1 } from '../../race/velorules.js';
 
 const NT = 720;
 const CYAN = new THREE.Color(0x2ff3ff), PINK = new THREE.Color(0xff4fd8);
@@ -47,10 +47,8 @@ export function haloLines(trackY) {
       if (i) { const q = base + (i - 1) * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
     }
   };
-  // (the outer line on the straights only, fading out over the last 4 m)
-  const onStraight = (t, E) => { const u = Math.abs(se(t, E) * Math.cos(t)); return Math.max(0, Math.min(1, (STRAIGHT_U - u) / 4)); };
   band(IN, 0, 2 * W, () => [CYAN, 1]);
-  band(OUT, -2 * W, 0, (t) => [PINK, onStraight(t, OUT)]);
+  band(OUT, -2 * W, 0, () => [PINK, 1]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));

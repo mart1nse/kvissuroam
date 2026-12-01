@@ -21,6 +21,7 @@ import { Parts } from '../../race/landmarks.js';
 import { still } from '../../still.js';
 import { jobs } from '../../jobs.js';
 import { flatPaint } from './culture.js';
+import { offTop } from './chuterule.js';
 import { TOWER, TERRACE, TER_OUT, JUMP_ANG, JUMP_HW, JUMP_D0, SIDE0 } from './teletornlift.js';
 
 const J = [Math.cos(JUMP_ANG), Math.sin(JUMP_ANG)], K = [-J[1], J[0]];      // out along the board, and across it
@@ -89,7 +90,7 @@ export function createTeletornJump(scene, world, { shadows = true, note = () => 
   let best = null;
   try { const b = +localStorage.getItem(BEST_KEY); if (b > 0) best = b; } catch { /* private mode */ }
   // the car's way down: 'none', 'fall' (off the top, the parachute shut), 'open', 'down' (touched down, the canopy falling)
-  const jump = { st: 'none', topAt: -1e9, k: 0, t: 0, x: 0, z: 0, y: 0, yaw: 0, said: false, free: false, downT: 0 };
+  const jump = { st: 'none', topAt: -1e9, topCar: null, car: null, k: 0, t: 0, x: 0, z: 0, y: 0, yaw: 0, said: false, free: false, downT: 0 };
   const at = (s, b) => [TOWER[0] + J[0] * s + K[0] * b, TOWER[1] + J[1] * s + K[1] * b];
   // (its yaw: a car's heading out along it, so that `l` of tops.js runs out along the board)
   const board = { x: 0, z: 0, y: 0, yaw: Math.atan2(J[0], -J[1]), hl: 0, hw: 0, h: 0.15, flat: true, paved: true, dx: 0, dz: 0, dyaw: 0, vx: 0, vz: 0, rise: null };
@@ -229,13 +230,13 @@ export function createTeletornJump(scene, world, { shadows = true, note = () => 
       if (want !== boardOn) { boardOn = want; world.setTops('jump', want ? BOARD : NONE); }
       const moved = Math.hypot(car.x - jump.x, car.z - jump.z) > 6;     // (put somewhere: the jump is over)
       jump.x = car.x; jump.z = car.z;
-      if (moved && jump.st !== 'none') reset();
+      if ((moved || jump.car !== car) && jump.st !== 'none') reset();
       const now = car.time ?? 0;
       // up there, on the terrace or the board
-      if (!car.airborne && r < D1 + 1 && Math.abs(car.y - TOP) < KH + 1) { jump.topAt = now; if (jump.st !== 'none') reset(); return; }
+      if (!car.airborne && r < D1 + 1 && Math.abs(car.y - TOP) < KH + 1) { jump.topAt = now; jump.topCar = car; if (jump.st !== 'none') reset(); return; }
       if (jump.st === 'none') {
-        if (busy || car.rocket || car.crash || !car.airborne || now - jump.topAt > 3 || car.y > TOP - 2) return;
-        jump.st = 'fall'; jump.t = 0; jump.free = false;
+        if (busy || car.rocket || car.crash || !car.airborne || !offTop(jump, car, now, TOP, r)) return;
+        jump.st = 'fall'; jump.t = 0; jump.free = false; jump.car = car;
         note('JUMP! · THE PARACHUTE OPENS BY ITSELF · HOLD BRAKE TO FREE FALL', 2600);
       }
       jump.t += dt;

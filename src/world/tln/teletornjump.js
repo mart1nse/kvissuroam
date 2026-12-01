@@ -1,14 +1,14 @@
 // The jump off the TV tower (Martin, 1 Dec 2026: "in the viewing platform on the tower, create some kind of a cool jump
 // options if i decide to jump off it").
 //
-// - The board: a ski jump's lip out over the edge, through a gap of its own in the terrace's rail on the south side (a
-//   quarter of the way round from the lift's bridge). Flat from the rail, then a kicker of 6 m up to 23 degrees at its
+// - The board: a ski jump's lip out over the edge, through a gap of its own in the terrace's rail on the east side (at
+//   the private houses on Põdrakanepi tee). Flat from the rail, then a kicker of 6 m up to 23 degrees at its
 //   end, 1.3 m over the terrace; glass sides, neon edges, chevrons and JUMP over the gap. Drive off it, or off anywhere.
 // - The parachute: a car that goes off the terrace (the board or not) gets one, open by itself once it has fallen 12 m,
 //   unless BRAKE is held then (free fall, the whole 173 m). Under it the car comes down at 8 m/s, glides on the way it
 //   faces at 6 m/s (GAS: 9, BRAKE: 1.5, to hang over the target) and turns with the steering: about 20 s down, enough
 //   to steer to the target.
-// - The target: rings on the open grass 95 m south, a pink beacon in their middle to aim for from up there. Where the
+// - The target: rings on Põdrakanepi tee 168 m east, among the houses, a pink beacon in their middle to aim for from up there. Where the
 //   car touches down is measured from the middle; the best is kept in this browser.
 // Not the Rocket's: it has its own way down (the FLIP's landing on its thrusters, src/cars/thrust.js), and no parachute.
 // Nothing of this while a race, a stage or a hotlap runs. The board is a vehicle top (world.setTops, its kicker a `rise`
@@ -30,11 +30,11 @@ const YAW_J = yawOf(J[0], J[1]);
 const D0 = JUMP_D0, D1 = 30.5, KICK = 6, LIP = 0.42;   // the board from and to (m from the middle), its kicker, the slope at the lip
 const KH = (LIP * KICK) / 2;                                 // the lip over the terrace
 export const kickAt = (s) => (s <= D1 - KICK ? 0 : s >= D1 ? KH : (LIP / (2 * KICK)) * (s - (D1 - KICK)) ** 2);
-// (the clearest flat grass south of the tower: no trees, no paths, 0.5 m of fall over the rings)
-export const TARGET = [TOWER[0] + Math.cos(1.257) * 95, TOWER[1] + Math.sin(1.257) * 95];
+// (on Põdrakanepi tee among the private houses east of the tower, out along the board)
+export const TARGET = [TOWER[0] + 168, TOWER[1] + 6];
 const RINGS = [2, 5, 9, 14, 15.5];
 const OPEN_BELOW = 12, V_DESC = 8, GLIDE = 6, TURN = 0.75, OPEN_S = 0.9;
-const BEST_KEY = 'kvissuroam.towerJump.tallinn';
+const BEST_KEY = 'kvissuroam.towerJumpEast.tallinn';   // (a new key since the target moved east)
 const COL = {
   white: 0xf2f2ee, deck: 0x2a2140, under: 0x9da2ab, glass: 0x8fb4cc, rail: 0xd9dde4,
   cyan: 0x2ff3ff, pink: 0xff2bd6, violet: 0x9b5cff, ringW: 0xf4f1ea, ringP: 0xe0369c, ringC: 0x2bb8d0,

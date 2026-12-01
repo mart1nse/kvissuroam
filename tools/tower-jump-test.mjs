@@ -16,7 +16,7 @@ const res = await p.evaluate(async () => {
   const { stepCar } = await import('/src/cars/physics.js');
   const { carry } = await import('/src/cars/tops.js');
   const g = __game, car = g.car, w = g.world, L = g.teletorn().lift, Jm = g.teletorn().jump, I = Jm.info(), dt = 1 / 60;
-  const T = [2307.2, -940.2], A = Math.PI / 2, JX = Math.cos(A), JZ = Math.sin(A);
+  const T = [2307.2, -940.2], A = 0, JX = Math.cos(A), JZ = Math.sin(A);
   const out = [];
   const check = (ok, what, detail = '') => out.push([!!ok, what, detail]);
   const step = (inp) => { const on = L.before(car, inp, dt, false); stepCar(car, on ? {} : inp, w, dt); carry(car); L.after(car, dt); Jm.after(car, dt, inp, false); };

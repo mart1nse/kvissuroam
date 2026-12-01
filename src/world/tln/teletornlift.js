@@ -36,8 +36,9 @@ export const LIFT_AT = [TOWER[0] + U[0] * R, TOWER[1] + U[1] * R];
 // the gap in the terrace's rail where the bridge meets it, for teletorn.js (three's cylinder angle: x = sin, z = cos)
 export const RAIL_GAP = { at: Math.atan2(U[0], U[1]), half: Math.asin((HW + 0.35) / TER_OUT) };
 // the jump off the terrace (src/world/tln/teletornjump.js): its board goes out through a gap of its own in the rail,
-// south (x = cos, z = sin), a quarter of the way round from the lift's bridge; its half width
-export const JUMP_ANG = Math.PI / 2, JUMP_HW = 2.6, JUMP_D0 = TER_OUT - 1.2;
+// east (x = cos, z = sin), straight at the private houses on Põdrakanepi tee 120 m away (Martin 1 Dec 2026: "directed
+// toward the eramajad"; south before), three eighths of the way round from the lift's bridge; its half width
+export const JUMP_ANG = 0, JUMP_HW = 2.6, JUMP_D0 = TER_OUT - 1.2;
 // (on the board: the terrace's slab leaves it out, the board is a vehicle top of its own)
 const onBoard = (x, z) => { const dx = x - TOWER[0], dz = z - TOWER[1]; return dx * Math.cos(JUMP_ANG) + dz * Math.sin(JUMP_ANG) > JUMP_D0 + 0.4 && Math.abs(-dx * Math.sin(JUMP_ANG) + dz * Math.cos(JUMP_ANG)) < JUMP_HW + 0.3; };
 // The rail as it runs (1 Dec 2026): round the terrace between the gaps, and at each gap flaring out over its last

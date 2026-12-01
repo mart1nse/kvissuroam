@@ -86,6 +86,13 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     if (prev?.ms > lap.ms) gain = `−${((prev.ms - lap.ms) / 1000).toFixed(lap.track === 'velo' ? 3 : 2)}${prev.name && prev.name !== mp.name ? ` · BEAT ${escapeHtml(prev.name).toUpperCase()}` : ''}`;
     return { car: escapeHtml(car), gain };
   }
+  // a personal best's gap to the car's record it did not beat (Martin 1 Dec 2026: "if I get a personal best then also
+  // show the diff to record"): '+0.412 TO RECORD', or '' when there is no record to measure against
+  function recGap(lap, rec) {
+    if (!(rec?.ms > 0) || lap.ms < rec.ms) return '';
+    const d = ((lap.ms - rec.ms) / 1000).toFixed(lap.track === 'velo' ? 3 : 2);
+    return `+${d} TO RECORD${rec.name && rec.name !== mp.name ? ` · ${escapeHtml(rec.name).toUpperCase()}` : ''}`;
+  }
   const lamps = [...lights.querySelectorAll('.lamps i')], lCap = lights.querySelector('.cap');
 
   let r = null;                   // the server's latest word on the race (between messages the phase follows mp.serverNow)
@@ -613,10 +620,12 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       const ft = (ms) => fmtTime(ms / 1000, lap.track === 'velo' ? 3 : 2);     // (the velodrome's to the thousandth)
       // a personal best that is not the car's record (info.own: your best it beat), banner like the record's
       const pb = !rec && info?.own ? recLine(lap, { ms: info.own.ms }) : null;
+      // (info.prev: the record it did not beat, race.js's bestFor / the velodrome's top)
+      const gap = pb ? recGap(lap, info.prev) : '';
       const m = me();
       if (!r || !m || !active(m) || phaseFor(m) !== 'race' || finishedMs != null) {
         if (rec) showSplash(`<div class="k">NEW LAP RECORD</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${rec.car} <em>${rec.gain}</em></div>`, 3600, 'rec');
-        else if (pb) showSplash(`<div class="k">NEW PERSONAL BEST</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${pb.car} <em>${pb.gain}</em></div>`, 3600, 'pb');
+        else if (pb) showSplash(`<div class="k">NEW PERSONAL BEST</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${pb.car} <em>${pb.gain}</em></div>${gap ? `<div class="t gap">${gap}</div>` : ''}`, 3600, 'pb');
         return;
       }
       // (sent from our own lights; the server adds how late those went out, so the results, the splash and the
@@ -638,7 +647,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       const lapLine = rec || pb ? '' : `<div class="k lt">LAP FROM THE LINE ${fmtTime(lap.ms / 1000)}</div>`;
       showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${lapLine}${
         rec ? `<div class="k rk">NEW LAP RECORD</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>`
-          : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');
+          : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>${gap ? `<div class="t gap">${gap}</div>` : ''}` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');
     },
     // out of the race: kind 'off' (off the track), 'cut' (a short cut), 'jump' (a reset), 'car', 'start', 'map'
     out(kind) {

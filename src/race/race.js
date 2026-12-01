@@ -40,11 +40,15 @@ const BACK_WARN = 25;          // ... and from this far on the panel says WRONG 
 const LOCAL_KEY = TARTU ? 'kvissuroam.laps' : 'kvissuroam.laps.tallinn';     // (each city's circuit its own)
 const CP_KEY = TRACK.checkpoints.join(',');      // which checkpoints a lap's split times belong to
 
-export function fmtTime(sec) {
-  if (sec == null || !isFinite(sec)) return '–:––.––';
-  const m = Math.floor(sec / 60), s = sec - m * 60;
-  return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`;
+// dp: decimals, 2; the Pirita velodrome's laps 3 (Martin 1 Dec 2026: "the times will be logged 3 places ater the
+// comma, so in thousands. Only show it for this lap": fmtVelo)
+export function fmtTime(sec, dp = 2) {
+  if (sec == null || !isFinite(sec)) return dp === 3 ? '–:––.–––' : '–:––.––';
+  // (rounded to the shown place first: 59.999 at 2 places is 1:00.00, not 0:60.00)
+  const f = 10 ** dp, t = Math.round(sec * f) / f, m = Math.floor(t / 60), s = t - m * 60;
+  return `${m}:${s < 10 ? '0' : ''}${s.toFixed(dp)}`;
 }
+export const fmtVelo = (sec) => fmtTime(sec, 3);
 
 // a grid cell (column c, row r) as one number
 export const cellKey = (c, r) => (c + 8192) * 16384 + r + 8192;     // (a small integer for cells within 80 km)

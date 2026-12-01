@@ -162,7 +162,7 @@ import { createIntro } from './intro.js';
 import { createPhoneTextures } from './world/phonetex.js';
 import { slots as startSlots, pick as pickSlot, BAYS } from './race/startslots.js';
 import { createStartLane } from './race/startlane.js';
-import { createRace, createTrack, snapRoadsToTrack, levelTrackShoulders, escapeHtml } from './race/race.js';
+import { createRace, createTrack, snapRoadsToTrack, levelTrackShoulders, escapeHtml, fmtTime } from './race/race.js';
 import { createMultiplayer } from './net/multiplayer.js';
 import { setCarPlate } from './cars/plate.js';
 import { createPeople, ME_COLOUR } from './net/people.js';
@@ -2180,7 +2180,7 @@ async function watchReplay(track, carOf) {
     if (ask !== replayAsk) return;
     if (mode !== 'drive' || dropping || respawning || bigmap.isOpen) { if (performance.now() - t0 < 60000) requestAnimationFrame(go); return; }
     if (track === 'raadi' && stage && !atRaadi() && !moved) { moved = true; stage.goStart(); requestAnimationFrame(go); return; }
-    watch.start(mp.playReplay(rp));
+    watch.start(mp.playReplay(track === 'velo' ? { ...rp, tag: rp.tag || `REPLAY · ${fmtTime((rp.lapMs || rp.ms) / 1000, 3)}` } : rp));
     if (!watch.active) mp.stopReplay();
   };
   go();

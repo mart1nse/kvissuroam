@@ -1062,7 +1062,7 @@ async function boot() {
   lennusadam = TALLINN ? createLennusadam(scene, world, { shadows: !isTouch }) : null; // Lennusadam: the hangar (concrete, glazing, towers, entrance block, lanterns), the ringed square, flags, playground, buoys, five museum ships on land, Suur Tõll at the quay (src/world/tln/lennusadam.js)
   lauluvaljak = TALLINN ? createLauluvaljak(scene, world, { shadows: !isTouch }) : null; // the song festival arch, its tiers and the fire tower (src/world/tln/lauluvaljak.js)
   teletorn = TALLINN ? createTeletorn(scene, world, { shadows: !isTouch, note: (t, ms) => hud.note(t, ms), busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running),
-    onLap: (t) => towerLap?.lap(t, car), onLapStart: () => towerLap?.started() }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
+    onLap: (t) => { towerLap?.lap(t, car); stats.short('tower', 'finish', carId); }, onLapStart: () => { towerLap?.started(); stats.short('tower', 'start'); } }) : null; // the TV tower: podium, shaft, pod and mast, and its car lift (src/world/tln/teletorn.js, teletornlift.js)
   piritaKlooster = TALLINN ? createPiritaKlooster(scene, world, { shadows: !isTouch }) : null; // the Pirita convent ruin (src/world/tln/piritaklooster.js)
   linnahall = TALLINN ? createLinnahall(scene, world, { shadows: !isTouch }) : null; // Linnahall by the sea (src/world/tln/linnahall.js)
   rocca = TALLINN ? createRocca(scene, world, { shadows: !isTouch }) : null; // the open-air museum at Rocca al Mare (src/world/tln/rocca.js)
@@ -1420,6 +1420,7 @@ async function boot() {
     canStart: () => mode === 'drive' && !watch?.active && !race?.running && !raceMode?.ghost && !raceMode?.holding,
     onLap: (lap, info) => {
       timedOn('velo'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
+      stats.short('velo', 'finish', lap.car);
       if (info.send || info.record) mp.submitLap(lap, info.trace);
       // (the NEW LAP RECORD / NEW PERSONAL BEST banners of a Pirita-Kose lap: Martin 1 Dec 2026, "when lap finished show
       // all the diffs and times etc as in the end of the toomemäe timed lap"; no race is on while a velodrome lap runs; they chime themselves)
@@ -1428,6 +1429,8 @@ async function boot() {
     },
     onEvent: (k) => {
       if (k === 'lap') { mp.lapMark('s'); timedOn('velo'); if (car.rocket) refillTank(car.spec.id); }
+      // (the game stats: each lap clock started, a lap cancelled by its rules, a lap given penalty seconds)
+      if (k === 'lap' || k === 'cancel' || k === 'pen') stats.short('velo', k === 'lap' ? 'start' : k === 'cancel' ? 'x' : 'pen');
     },
     bestFor: (id) => mp.bestFor(id, 'velo'),
     refFor: (id, cp) => mp.refFor(id, cp, 'velo'),

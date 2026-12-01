@@ -7,6 +7,8 @@
 // To count different players (Martin 2026-11-29) the browser keeps one random number and each bundle carries
 // only a slot of 4096 and a small rank made from it (`u`), shared with thousands of others: see worker/uniq.js.
 
+import { CITY } from './city.js';
+
 const HEAT = 250;                // heat map squares, metres (the same as HEAT in worker/stats.js)
 
 const params = new URLSearchParams(location.search);
@@ -14,7 +16,7 @@ const params = new URLSearchParams(location.search);
 const on = params.get('off') !== '100' && (params.get('stats') === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver && params.get('stats') !== '0'));
 const EVERY = 300000;
 
-const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, err: [] });
+const fresh = () => ({ v: 1, menu: 0, drive: 0, km: 0, car: {}, inp: {}, view: {}, gfx: {}, fps: {}, heat: {}, laps: {}, quit: {}, lapCar: {}, lapTry: {}, smash: {}, misc: {}, trouble: {}, death: {}, frz: {}, hit: {}, hitT: {}, stage: {}, stageCar: {}, runT: {}, runKm: {}, ad: {}, tl: {}, tlCar: {}, err: [] });
 let b = fresh();
 
 // this browser's [slot, rank] for the different players count (worker/uniq.js): from a lasting random number, which
@@ -74,7 +76,7 @@ function device(isTouch) {
 }
 
 const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
-  && ['laps', 'smash', 'misc', 'death', 'frz', 'stage', 'ad'].every((k) => !Object.keys(o[k]).length)
+  && ['laps', 'smash', 'misc', 'death', 'frz', 'stage', 'ad', 'tl'].every((k) => !Object.keys(o[k]).length)
   && !(loadMs && !once.has('load')) && !(loaded && !once.has('loaded')) && !(drove && !once.has('drove'));
 
 function send(leaving = false, closing = false) {
@@ -92,6 +94,9 @@ function send(leaving = false, closing = false) {
   if (peak) out.peak = peak;
   out.dev = dev;
   out.u = uslot;
+  // Tallinn's bundles are kept apart on the server (worker/stats.js; Martin 1 Dec 2026, "make stats also reflect
+  // tallinn"): its lap is Pirita-Kose and its map squares are another map's. Tartu's carry no city, as before.
+  if (CITY === 'tallinn') out.city = 'tallinn';
   out.km = Math.round(out.km * 100) / 100;
   for (const k of ['menu', 'drive']) out[k] = Math.round(out[k] * 10) / 10;
   for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'hitT', 'runT', 'ad']) for (const [kk, v] of Object.entries(out[k])) out[k][kk] = Math.round(v * 10) / 10;
@@ -114,7 +119,7 @@ function send(leaving = false, closing = false) {
 // a bundle that did not get through goes out with the next one
 function putBack(o) {
   for (const k of ['menu', 'drive', 'km']) b[k] += o[k] || 0;
-  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
+  for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'laps', 'quit', 'lapCar', 'lapTry', 'smash', 'misc', 'trouble', 'death', 'frz', 'hit', 'hitT', 'stage', 'stageCar', 'runT', 'runKm', 'ad', 'tl', 'tlCar']) for (const [kk, v] of Object.entries(o[k] || {})) inc(b[k], kk, v);
   b.err.push(...(o.err || []));
   if (o.mp) b.mp = true;
 }
@@ -327,6 +332,15 @@ export const stats = {
         inc(b.stage, `x:${why}`);
       }
     } catch { /* never in the way of the game */ }
+  },
+  // Tallinn's two short laps (Martin 1 Dec 2026): the velodrome (src/race/velolap.js) and the TV tower's terrace
+  // (src/world/tln/teletornlift.js). In the bundle's `tl`: velo:start (a lap clock started on the line), velo:finish,
+  // velo:x (a lap cancelled by its rules), velo:pen (a lap given penalty seconds), tower:start, tower:finish; `tlCar`
+  // the finishes per "velo:<car>" and "tower:<car>".
+  short(track, k, car) {
+    if (!on) return;
+    inc(b.tl, `${track}:${k}`);
+    if (k === 'finish' && car) inc(b.tlCar, `${track}:${car}`);
   },
   error(msg) {
     if (!on || errSeen.size >= 10) return;

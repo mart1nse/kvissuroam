@@ -55,8 +55,9 @@ for (let round = 0; round < 3; round++) {
   clock += 300000;
 }
 const pairs1 = 300 + 200 + 60 + 40 + 12 + 25;
-// (a row only when a slot rises: at most once per browser and kind for the day and for the hour)
-assert.ok(uWrites <= pairs1 * 2, `rows written on day 1: ${uWrites} (no more than ${pairs1 * 2})`);
+// (a row only when a slot rises: at most once per browser and kind for the day and for the hour, and again for its
+// city's own sketch: 'tartu.drive' beside 'drive', from 1 Dec 2026)
+assert.ok(uWrites <= pairs1 * 4, `rows written on day 1: ${uWrites} (no more than ${pairs1 * 4})`);
 assert.ok(uWrites >= pairs1, `rows written on day 1: ${uWrites}`);
 // a bundle with no slot or a made-up one still counts its totals and no player
 const before = uWrites;

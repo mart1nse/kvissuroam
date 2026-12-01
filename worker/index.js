@@ -591,7 +591,8 @@ export class Lobby extends DurableObject {
     if (min === this.loadMin) return;
     this.loadMin = min;
     try { this.restOld(now); } catch (err) { console.error('restOld', err); }
-    const st = this.city === 'tartu' ? this.env?.STATS : null;      // (Tallinn's lobby: not on /stats yet)
+    // (both cities' lobbies: Tallinn's minutes say so, worker/stats.js keeps them apart; Martin 1 Dec 2026)
+    const st = this.env?.STATS;
     if (!st) return;
     this.waitClean(now);
     let on = 0, drv = 0;
@@ -610,7 +611,7 @@ export class Lobby extends DurableObject {
       if (a.name && (a.drv || a.w === 'map') && drivers.length < 150) drivers.push(a.name);
     }
     const max = Math.max(1, Math.min(MAX_SOCKETS, Number(this.env?.MAX_ONLINE) || MAX_SOCKETS));
-    const s = { v: 1, t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
+    const s = { v: 1, ...(this.city === 'tallinn' ? { city: 'tallinn' } : {}), t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
     this.load = { ref: 0, away: 0, joined: 0, waitMs: 0 };
     this.ghostNew = new Set(); this.ghc = 0;
     const p = st.get(st.idFromName('stats')).addLoad(s).catch(() => {});
@@ -806,9 +807,9 @@ export class Lobby extends DurableObject {
   // a race that closed (or start votes that lapsed) for the stats page: a call to the stats object,
   // not waited for, so a slow or failing stats object never holds the race up
   raceStat(r) {
-    const st = this.city === 'tartu' ? this.env?.STATS : null;      // (Tallinn's lobby: not on /stats yet)
+    const st = this.env?.STATS;
     if (!st) return;
-    const p = st.get(st.idFromName('stats')).addRace(r).catch(() => {});
+    const p = st.get(st.idFromName('stats')).addRace(this.city === 'tallinn' ? { ...r, city: 'tallinn' } : r).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
 
@@ -1115,7 +1116,15 @@ export class Lobby extends DurableObject {
   lapSummary() {
     const day = this.board().day;
     if (!this.lapSum) this.readBoardLaps(day);
-    if (!this.lapSumView || Date.now() - this.lapSumView.at > 60000) this.lapSumView = { at: Date.now(), v: sumView(this.lapSum) };
+    if (!this.lapSumView || Date.now() - this.lapSumView.at > 60000) {
+      const v = sumView(this.lapSum);
+      // (Tallinn: the TV tower terrace's board too, each name's best lap there, under 'tower')
+      if (this.city === 'tallinn') {
+        const rows = this.sql.exec('SELECT car, name, ms, at, inp FROM towerlaps WHERE hold IS NULL').toArray().map((r) => ({ ...r, track: 'tower' }));
+        if (rows.length) Object.assign(v, sumView(makeSum(rows)));
+      }
+      this.lapSumView = { at: Date.now(), v };
+    }
     return this.lapSumView.v;
   }
 

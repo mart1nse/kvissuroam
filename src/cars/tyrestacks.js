@@ -58,13 +58,15 @@ function cellAt(G, x, z) {
 }
 
 // The stacks a car meets: list of [x, z, r]. Their edges go into the ground heights at once.
-export function addTyreStacks(world, list) {
-  let T = world.tyreStacks;
-  if (!T) {
-    T = world.tyreStacks = { pts: [], segs: [], grid: null, sgrid: null, stamp: 0, seen: null, x0: 0, z0: 0, x1: 0, z1: 0 };
-    T.bump = { x0: 0, z0: 0, x1: 0, z1: 0, at: (x, z) => edgeAt(T, x, z) };
-    world.addBump(T.bump);
-  }
+// Each call is a set of its own (world.tyreStacks is the list of them), with its own grids: two places kilometres
+// apart in one grid would be millions of empty cells. `deck`: the stacks stand on a slab that high (a roof, the
+// Laagri kart track: src/world/tln/laagrideck.js) and not on the ground under it: only a car up at that height meets
+// them, and the slab adds the set's `bump.at(x, z)` to its own height for the wheels.
+export function addTyreStacks(world, list, { deck = null } = {}) {
+  const T = { pts: [], segs: [], grid: null, sgrid: null, stamp: 0, seen: null, x0: 0, z0: 0, x1: 0, z1: 0, deck };
+  T.bump = { x0: 0, z0: 0, x1: 0, z1: 0, at: (x, z) => edgeAt(T, x, z) };
+  world.addBump(T.bump);
+  (world.tyreStacks ||= []).push(T);
   const P = T.pts;
   // the barrier: a capsule from (ax, az) to (bx, bz), r wide (a stack on its own: both ends the same)
   const seg = (ax, az, bx, bz, r) => T.segs.push({ ax, az, bx, bz, r });
@@ -192,8 +194,14 @@ function boxCapsule(hl, hw, ax, ay, bx, by, r, vx, vy) {
 // as for a wall (the car put clear, its speed into it taken, the knock), and the hardest hit of the step throws the
 // car. (fx, fz) the car's forward, (rx, rz) its right.
 export function tyreContacts(world, car, fx, fz, rx, rz, hl, hwid, contact) {
-  const T = world.tyreStacks, reach = hl + hwid + 0.6;
+  const sets = world.tyreStacks;
+  for (let k = 0; k < sets.length; k++) setContacts(sets[k], world, car, fx, fz, rx, rz, hl, hwid, contact);
+}
+function setContacts(T, world, car, fx, fz, rx, rz, hl, hwid, contact) {
+  const reach = hl + hwid + 0.6;
   if (car.x < T.x0 - reach || car.x > T.x1 + reach || car.z < T.z0 - reach || car.z > T.z1 + reach) return;
+  // (stacks up on a slab: not for a car on the ground under it, nor for one flying well over them)
+  if (T.deck !== null && (car.hy < T.deck - 1 || car.hy - 0.11 > T.deck + PILE_H)) return;
   const G = T.sgrid, seen = T.seen, stamp = ++T.stamp;
   const c0 = Math.max(0, Math.floor((car.x - reach - G.x0) / SEG_CELL)), c1 = Math.min(G.nx - 1, Math.floor((car.x + reach - G.x0) / SEG_CELL));
   const r0 = Math.max(0, Math.floor((car.z - reach - G.z0) / SEG_CELL)), r1 = Math.min(G.nz - 1, Math.floor((car.z + reach - G.z0) / SEG_CELL));
@@ -208,7 +216,7 @@ export function tyreContacts(world, car, fx, fz, rx, rz, hl, hwid, contact) {
       const ax = s.ax - car.x, az = s.az - car.z, bx = s.bx - car.x, bz = s.bz - car.z;
       if ((ax > reach && bx > reach) || (ax < -reach && bx < -reach) || (az > reach && bz > reach) || (az < -reach && bz < -reach)) continue;
       // (a car in the air with its wheels above the stacks passes over them)
-      if (car.airborne && car.hy - 0.11 > world.heightAt(s.ax, s.az) - TYRE_KERB + PILE_H) continue;
+      if (T.deck === null && car.airborne && car.hy - 0.11 > world.heightAt(s.ax, s.az) - TYRE_KERB + PILE_H) continue;
       if (!boxCapsule(hl, hwid, ax * fx + az * fz, ax * rx + az * rz, bx * fx + bz * fz, bx * rx + bz * rz, s.r, car.vx, car.vy)) continue;
       const nx = fx * hit.nx + rx * hit.ny, nz = fz * hit.nx + rz * hit.ny, ox = fx * hit.px + rx * hit.py, oz = fz * hit.px + rz * hit.py;
       const wvx = car.vx * fx + car.vy * rx, wvz = car.vx * fz + car.vy * rz;

@@ -87,7 +87,7 @@ const TUN2 = {
 // short of the kiosk shelter's end, facing along the drive to the wide tunnel ("extend the road that comes from under
 // the velodrome right up to or under the car"). Two lanes from there, starting together and drifting apart, each a
 // see-through halo with a chevron now and then: the drive half left past the shelter's curved wall to the tunnel's top
-// (pink), and a link on to the road's left lane, the Pirita hotlap (blue), its halo carried on along that lane a while.
+// (pink), and a link on to the road, the Pirita hotlap (blue), merging into its right side and ending there.
 const LP = LAP.pts, LHW = LAP.hw, SPAWN_I = LAP.spawn;
 const roadDist = (x, z) => {                          // from the lap's middle line near the start, and its half width there
   let best = Infinity, hw = 4, at = 0;
@@ -134,8 +134,9 @@ const LINK = (() => {
   let i = i0, run = 0;
   while (run < 80) { run += Math.hypot(LP[i + 1][0] - LP[i][0], LP[i + 1][1] - LP[i][1]); i++; }
   const tl = Math.hypot(LP[i + 1][0] - LP[i - 1][0], LP[i + 1][1] - LP[i - 1][1]), tx = (LP[i + 1][0] - LP[i - 1][0]) / tl, tz = (LP[i + 1][1] - LP[i - 1][1]) / tl;
-  const Q = [LP[i][0] + tz * 1.9, LP[i][1] - tx * 1.9];
-  return { pts: laneOf(PAD, [PAD[0] + START.fx * 30, PAD[1] + START.fz * 30], [Q[0] - tx * 30, Q[1] - tz * 30], Q), hw: 3.0, endI: i };
+  // (its right edge on the road's right edge, Martin 1 Dec: "merge into the right hand side road border ... and then stop")
+  const off = LHW[i] - 3.0, Q = [LP[i][0] - tz * off, LP[i][1] + tx * off];
+  return { pts: laneOf(PAD, [PAD[0] + START.fx * 30, PAD[1] + START.fz * 30], [Q[0] - tx * 30, Q[1] - tz * 30], Q), hw: 3.0, endI: i, off };
 })();
 function nearLane(L, x, z, m) {
   for (let i = 0; i < L.pts.length; i += 2) { const q = L.pts[i]; if (Math.abs(x - q.x) < L.hw + m + 1 && Math.abs(z - q.z) < L.hw + m + 1 && Math.hypot(x - q.x, z - q.z) < L.hw + m) return true; }
@@ -465,7 +466,7 @@ function neonTexture() {
   };
   g.clearRect(0, 0, NEON_W, 512);
   pill(0, 1024, '#ff5fd6', 'VELODROME', -Math.PI / 4);      // (the velodrome is off to the left)
-  pill(256, NEON_W, '#53e6ff', 'PIRITA-KOSE-KLOOSTRIMETSA', Math.PI / 4);
+  pill(256, NEON_W, '#53e6ff', 'PIRITA-KOSE-KLOOSTRIMETSA', 0.3);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
@@ -705,7 +706,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const n = Math.min(A.length, B.length);
         for (let k = from; k + 1 < Math.min(n, to + 1); k++) {
           const o = into.length / 3;
-          for (const q of [A[k], B[k], A[k + 1], B[k + 1]]) { into.push(q[0], q[1], q[2]); uvs.push(q[0] / 4, q[1] / 4); if (colr) colr.push(...colr.c(q)); }
+          for (const q of [A[k], B[k], A[k + 1], B[k + 1]]) { into.push(q[0], q[2], q[1]); uvs.push(q[0] / 4, q[1] / 4); if (colr) colr.push(...colr.c(q)); }   // (q: [x, z, y, e])
           idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
         }
       };
@@ -1157,14 +1158,15 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     halo(drive.filter((q) => !q.tun), DRIVE.hw, PINK, (s) => ramp(s, 0, 4));
     halo(drive.filter((q) => q.tun), 3.0, PINK, (s) => 1 - ramp(s, dEnd - 8, dEnd));
     marks(drive, PINK, 24);
-    // the link, then on along the road's left lane for 50 m
+    // the link, then on along the road for 14 m, its right edge on the road's right edge, fading out
     const road = [...LINK.pts];
     {
       let s = road[road.length - 1].s;
-      for (let i = LINK.endI + 1; s < LINK.pts[LINK.pts.length - 1].s + 50; i++) {
+      for (let i = LINK.endI + 1; s < LINK.pts[LINK.pts.length - 1].s + 14; i++) {
         const a = LP[i - 1], b = LP[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
         s += Math.hypot(LP[i][0] - LP[i - 1][0], LP[i][1] - LP[i - 1][1]);
-        road.push({ x: LP[i][0] + tz * 1.9, z: LP[i][1] - tx * 1.9, tx, tz, s });
+        const off = LHW[i] - LINK.hw;
+        road.push({ x: LP[i][0] - tz * off, z: LP[i][1] + tx * off, tx, tz, s });
       }
     }
     // (Martin 1 Dec: "ideally the light blue halo road should be one continuous arc": the link and the road's lane after
@@ -1184,7 +1186,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       road[i].s = s; road[i].tx = (b.x - a.x) / l; road[i].tz = (b.z - a.z) / l;
     }
     const rEnd = road[road.length - 1].s;
-    halo(road, LINK.hw, BLUE, (s) => ramp(s, 0, 4) * (1 - ramp(s, rEnd - 20, rEnd)));
+    halo(road, LINK.hw, BLUE, (s) => ramp(s, 0, 4) * (1 - ramp(s, rEnd - 10, rEnd)));
     marks(road.filter((q) => q.s < rEnd - 15), BLUE, 24);
     yield;
     {

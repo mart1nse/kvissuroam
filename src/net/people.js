@@ -225,8 +225,9 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   // already), and the time is not cut off (Martin, 2026-11-23)
   const recTag = (r, tm) => {
     const words = tm && r.endsWith(` ${tm}`) ? r.slice(0, -tm.length - 1) : r;
-    const i = words.lastIndexOf('LAP RECORD');
-    const car = i > 0 ? words.slice(0, i) : '';
+    // ("22B STI · VELODROME RECORD": the car before the dot, left out on phones where the row shows it)
+    const i = words.indexOf(' · ');
+    const car = i > 0 ? words.slice(0, i + 3) : '';
     return `<small class="rec">${car ? `<span class="rc">${escapeHtml(car)}</span>` : ''}${escapeHtml(words.slice(car.length))}${tm ? ` <b>${tm}</b>` : ''}</small>`;
   };
   const elMe = box.querySelector('.me');

@@ -226,6 +226,7 @@ export function createPeetriSelver(scene, world, { shadows = true } = {}) {
   const ring = (o) => o.map(([s, v]) => at(s, v));
   const inStore = (s, v) => Object.values(PARTS).some((p) => inRing(p.o, s, v));
   world.addClearing({ test: (x, z) => {
+    if (x < -1995 || x > -1845 || z < 6735 || z > 6875) return false;            // (the whole place's box first: cheap)
     const [s, v] = F.sv(x, z);
     if (inStore(s, v) || (s > -1 && s < LEN + 1 && v > -3 && v < 0)) return true;   // (and the canopy's walk)
     const [a, b] = NF.sv(x, z);

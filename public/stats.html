@@ -266,6 +266,35 @@
     return card('Different players', 'How many different people played, not visits: one player on three days is one player in the week.', body, true);
   }
 
+  // Daily averages over the picked period for a quick glance (Martin 2026-12-01): the full days in it, today's unfinished
+  // day left out; on the 24 h tab the last 24 hours as they are. Online: each day's busiest minute (counted by the server
+  // since 24 Nov 2026), averaged; players: each day's different players (counted since 29 Nov 2026), averaged.
+  function perDay(d, t) {
+    var avg = function (rows, f) { var n = 0, s = 0; rows.forEach(function (r) { var v = f(r); if (v != null) { n++; s += v; } }); return n ? s / n : null; };
+    var show = function (v, f) { return v == null ? '–' : f(v); };
+    var whole = function (v) { return fmt(Math.round(v)); };
+    if (d.hours) {
+      var L = t.load || {}, last = 'the last 24 hours';
+      return [
+        [fmt(t.sessions || 0), 'visits a day', last],
+        [d.players && d.players.from ? fmt((d.players.n || {}).all) : '–', 'different players a day', last],
+        [dur(t.drive), 'hours driven a day', last],
+        [fmt(t.km || 0, 0) + ' km', 'distance a day', last],
+        [L.onMax != null ? fmt(L.onMax) : '–', 'online a day at the peak', L.on != null ? fmt(L.on, 1) + ' on average' : last],
+      ];
+    }
+    var today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
+    var rows = (d.daily || []).filter(function (r) { return r.day < today; });
+    var n = rows.length, of = n ? 'average of ' + n + ' full day' + (n === 1 ? '' : 's') : 'no full day yet';
+    var u = rows.filter(function (r) { return r.u && r.u.all; }), on = rows.filter(function (r) { return r.load && r.load.onMax != null; });
+    return [
+      [show(avg(rows, function (r) { return r.sessions || 0; }), whole), 'visits a day', of],
+      [show(avg(u, function (r) { return r.u.all; }), whole), 'different players a day', u.length ? 'average of ' + u.length + ' day' + (u.length === 1 ? '' : 's') : 'counted from 29 Nov 2026'],
+      [show(avg(rows, function (r) { return r.drive || 0; }), dur), 'hours driven a day', of],
+      [show(avg(rows, function (r) { return r.km || 0; }), function (v) { return fmt(v, 0) + ' km'; }), 'distance a day', of],
+      [show(avg(on, function (r) { return r.load.onMax; }), whole), 'online a day at the peak', on.length ? fmt(avg(on, function (r) { return r.load.on || 0; }), 1) + ' on average' : 'counted from 24 Nov 2026'],
+    ];
+  }
   function render(d) {
     carNames = d.names || carNames; renderOnline();
     var t = d.total || {}, misc = t.misc || {}, laps = t.laps || {};
@@ -281,7 +310,7 @@
       [fmt((t.stage || {}).finish), 'Majoraadi runs finished', fmt((t.stage || {}).start) + ' started'],
       [fmt(t.peak), 'most online at once', fmt(misc.mp || 0) + ' visits met another car'],
       [fmt((t.race || {}).n), 'online races', fmt((t.race || {}).racers) + ' racers on the grid'],
-    ].map(function (x) { return '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small></div>'; }).join('') + '</div>';
+    ].concat(perDay(d, t)).map(function (x) { return '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small></div>'; }).join('') + '</div>';
 
     h += '<div class="grid">';
     // visits per day, or per hour on the 24 h tab (Tartu time)
@@ -328,6 +357,7 @@
         driven('Hours driven', 'h', function (r) { return (r.drive || 0) / 3600; }, C.sun, function (v) { return dur(v * 3600); }) +
         driven('Kilometres driven', 'km', function (r) { return r.km || 0; }, C.hot, function (v) { return fmt(v, v < 100 ? 1 : 0) + ' km'; }) + '</div>', true);
     }
+    if (t.src) h += card('Where visits came from', 'The site that linked here, or direct (typed in, a bookmark, an app that hides where it came from). A link with ?ref=name counts as that name. Counted since 1 December 2026.', bars(rowsOf(t.src), { top: 12 }), true);
     h += demand(d);
     h += crashes(t);
     h += deaths(t);
@@ -360,7 +390,6 @@
     h += card('Browsers', null, bars(rowsOf(t.br)));
     h += card('Countries', null, bars(rowsOf(t.country, function (k) { try { return countries ? countries.of(k) : k; } catch (e) { return k; } }), { top: 10 }));
     h += card('Browser language', null, bars(rowsOf(t.lang, function (k) { return ({ et: 'Estonian', en: 'English', ru: 'Russian', fi: 'Finnish', lv: 'Latvian', de: 'German' })[k] || 'Other'; })));
-    if (t.src) h += card('Where visits came from', 'The site that linked here, or direct (typed in, a bookmark, an app that hides where it came from). A link with ?ref=name counts as that name. Counted since 1 December 2026.', bars(rowsOf(t.src), { top: 12 }));
     h += card('New or returning', 'Returning: the browser has played before (it has a driver name or car saved).', bars([['new', (t.ret || {}).new || 0], ['returning', (t.ret || {}).back || 0]], { keep: true }));
     h += card('Steering with', 'Share of driving time.', bars(rowsOf(t.inp, function (k) { return ({ kb: 'keyboard', pad: 'gamepad', wheel: 'steering wheel', touch: 'touch screen' })[k] || k; }), { show: dur }));
     h += card('Camera', 'Share of driving time.', bars(rowsOf(t.view, function (k) { return k === 'drone' ? 'drone view' : 'chase camera'; }), { show: dur }));

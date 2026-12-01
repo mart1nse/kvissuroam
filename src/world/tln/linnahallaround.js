@@ -7,7 +7,11 @@
 //     corner;
 //   - the Circle K station on Põhja puiestee (canopy base 868, shop 382 in '-8_4'): the canopy's red fascia, the pumps
 //     on their islands, the price pylon at the corner; the shop white with its red band;
-//   - Kultuurikatel (base 142 in '-8_4'): its grey limestone hall with the tall windows, and the brick chimney.
+//   - Kultuurikatel (base 142 in '-8_4'): its grey limestone hall with the tall windows, and the brick chimney;
+//   - the Kai tn offices (LOD2 base 149 in '-7_4', one block in the map): the black office on the Sadama corner with
+//     its vertical louvres from the first floor up and a band of green glass in each side, and the red brick of
+//     Kai 3 and its neighbours east of it;
+//   - the paved square between Linnahall's stairs and Sadama: its old trees, the lamps and the long benches.
 // All of it as one mesh of boxes and one small sign picture, built through the work queue when the car is within 600 m.
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
@@ -20,6 +24,8 @@ const COL = {
   frame: 0xf2f2ee, band: 0xe9e9e4, glass: 0x2b3e5f, roof: 0x6f747b,
   ckRed: 0xd2534a, ckWhite: 0xf1efea, ckGrey: 0x8d9096, pump: 0xe6e4df, pumpRed: 0xc8504a, island: 0xb9b6ae,
   stone: 0xb5b0a3, brick: 0x8c5a47,
+  kaiDark: 0x343c42, fin: 0x15181b, kaiGlass: 0x3f6e70, kaiBrick: 0x9a4f3b,
+  post: 0x8d9096, head: 0x6d7076, bench: 0xb8b3a8, seat: 0x8a6a4c,
 };
 
 // Tallink's walls: [ax, az, bx, bz, foot, top, outward x, outward z] (from the LOD2 block)
@@ -33,6 +39,19 @@ const TALLINK = [
 ];
 const CK = { x0: -5319.3, x1: -5308.3, z0: 2159.0, z1: 2178.0, top: 10.6 };   // the station's canopy
 const MID = [-5300, 2200];
+// the black office at Kai and Sadama: its walls [ax, az, bx, bz, outward x, outward z] (from the LOD2 block), top 26.1 m
+const KAI = [
+  [-5168.9, 2303.7, -5190.4, 2311.7, -0.35, -0.94],   // north, to Sadama and Tallink
+  [-5190.4, 2311.7, -5183.7, 2329.8, -0.94, 0.35],    // west, to Kai tn's corner
+  [-5179.1, 2328.2, -5175.4, 2338.3, -0.94, 0.35],
+  [-5175.4, 2338.3, -5158.4, 2331.9, 0.35, 0.94],     // south
+  [-5158.4, 2331.9, -5162.9, 2319.8, 0.94, -0.35],    // east
+];
+const KAI_TOP = 25.6;
+// the square south of Linnahall: its trees as on the air photo [x, z, height, crown], lamps, benches [x, z, yaw]
+const SQ_TREES = [[-5245, 2124, 13, 5], [-5236, 2137, 14, 5.5], [-5226, 2149, 12, 4.8], [-5232, 2157, 13, 5], [-5222, 2163, 11, 4.5], [-5248, 2142, 12, 4.6], [-5240, 2167, 11, 4.4]];
+const SQ_LAMPS = [[-5214, 2178], [-5214, 2140], [-5255, 2180]];
+const SQ_BENCH = [[-5236, 2122, 0.35], [-5229, 2145, 0.35], [-5245, 2160, 0.35], [-5219, 2155, 0.35]];
 
 export function aroundWalls(walls) {
   addHouseColours(walls, '-7_4', -5280, 1760, [{ base: 352, x: -5241, z: 2270, wall: COL.glass, roof: COL.roof, reach: 40, plain: true }]);
@@ -49,11 +68,27 @@ export function aroundWalls(walls) {
     { base: 142, x: -5410, z: 2110, wall: COL.stone, roof: 0x7a7c7e, reach: 70, style: 3.25 },
     { base: 142, x: -5410, z: 2178, wall: COL.stone, roof: 0x7a7c7e, reach: 70, style: 3.25 },
   ]);
+  // Kai tn: the black office plain dark behind its louvres, the rest of the block red brick with windows. The colour
+  // survey's own points on this block (light blue) would win the triangles nearer to them, so they take the same looks
+  const sv = walls?.sectors?.['-7_4'] || [], ex = sv.length ? ((walls.extra ||= {})['-7_4'] ||= {}) : {};
+  for (let i = 0; i < sv.length; i += 4) {
+    if (sv[i] !== 149) continue;
+    const x = sv[i + 1] / 10 - 5280, z = sv[i + 2] / 10 + 1760, dark = x < -5163;
+    sv[i + 3] = dark ? COL.kaiDark : COL.kaiBrick;
+    ex[i / 4] = dark ? { roof: COL.roof, reach: 16, plain: true } : { roof: COL.roof, reach: 40, style: 1.3 };
+  }
+  addHouseColours(walls, '-7_4', -5280, 1760, [
+    { base: 149, x: -5176, z: 2320, wall: COL.kaiDark, roof: COL.roof, reach: 16, plain: true },
+    { base: 149, x: -5185, z: 2316, wall: COL.kaiDark, roof: COL.roof, reach: 10, plain: true },
+    { base: 149, x: -5165, z: 2328, wall: COL.kaiDark, roof: COL.roof, reach: 10, plain: true },
+    ...[[-5145, 2305], [-5125, 2298], [-5105, 2296], [-5094, 2305], [-5118, 2310], [-5140, 2318], [-5121, 2309], [-5101, 2315], [-5092, 2311], [-5148, 2316], [-5112, 2311], [-5130, 2296]].map(([x, z]) => ({ base: 149, x, z, wall: COL.kaiBrick, roof: COL.roof, reach: 40, style: 1.3 })),
+  ]);
 }
 
 export function createLinnahallAround(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
+  world.addTrees(SQ_TREES.map(([x, z, h, c]) => [x, z, h, c, 0]));   // the old trees of the square (the map has none there)
 
   function* build() {
     const p = new Parts(), solids = [], geos = [];
@@ -76,6 +111,43 @@ export function createLinnahallAround(scene, world, { shadows = true } = {}) {
       }
       bar(at(0, top - 0.45), at(n, top - 0.45), 0.9, 0.5, nx, nz, COL.band);
       if (jobs.late()) yield;
+    }
+    yield;
+
+    // ---- Kai tn: the black office's louvres, a fin every 0.9 m from the first floor up, and a band of green glass
+    // in each side where the photos show one (a third of the way along)
+    for (const [ax, az, bx, bz, nx, nz] of KAI) {
+      const L = Math.hypot(bx - ax, bz - az), n = Math.floor(L / 0.9), yaw = Math.atan2(-(bz - az), bx - ax);
+      const g = world.heightAt((ax + bx) / 2, (az + bz) / 2), y0 = g + 4.2, H = KAI_TOP - y0;
+      const gap0 = L * 0.3, gap1 = gap0 + Math.min(5, L * 0.3);
+      for (let i = 1; i < n; i++) {
+        const t = (i * L) / n;
+        if (t > gap0 && t < gap1) continue;
+        const x = ax + ((bx - ax) * t) / L + nx * 0.3, z = az + ((bz - az) * t) / L + nz * 0.3;
+        p.box(0.12, H, 0.5, COL.fin, x, y0 + H / 2, z, yaw);
+      }
+      const tm = (gap0 + gap1) / 2;
+      p.box(gap1 - gap0, KAI_TOP - g - 0.5, 0.1, COL.kaiGlass, ax + ((bx - ax) * tm) / L + nx * 0.06, (g + KAI_TOP) / 2, az + ((bz - az) * tm) / L + nz * 0.06, yaw);
+      p.box(L, 0.5, 0.7, COL.fin, (ax + bx) / 2 + nx * 0.3, KAI_TOP + 0.25, (az + bz) / 2 + nz * 0.3, yaw);   // the top's dark rim
+      if (jobs.late()) yield;
+    }
+    yield;
+
+    // ---- the square: lamps with two heads, long concrete benches with a wooden seat
+    for (const [x, z] of SQ_LAMPS) {
+      const y = world.heightAt(x, z);
+      p.add(keep(new THREE.CylinderGeometry(0.07, 0.12, 10, 8)), COL.post, x, y + 5, z);
+      for (const s of [-1, 1]) {
+        p.box(1.2, 0.08, 0.08, COL.post, x + s * 0.6, y + 10, z);
+        p.box(0.6, 0.12, 0.28, COL.head, x + s * 1.2, y + 9.95, z);
+      }
+      solids.push({ x, z, yaw: 0, hx: 0.15, hz: 0.15 });
+    }
+    for (const [x, z, yaw] of SQ_BENCH) {
+      const y = world.heightAt(x, z);
+      p.box(4.5, 0.42, 0.6, COL.bench, x, y + 0.21, z, yaw);
+      p.box(4.3, 0.06, 0.5, COL.seat, x, y + 0.45, z, yaw);
+      solids.push({ x, z, yaw, hx: 2.25, hz: 0.3, tall: 0.5 });
     }
     yield;
 

@@ -175,7 +175,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // each on its own, and they stay as left while the page is open.
   const opened = new Set();
   // (a circuit's lists: this room's, or the other city's as its own room tells them, 'other-lap' / 'other-raadi')
-  const topOf = (track) => (track.startsWith('other-') ? otherTop?.[track === 'other-raadi' ? 'raadi' : 'toomemagi'] : top?.[track]);
+  const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo' };
+  const topOf = (track) => (track.startsWith('other-') ? otherTop?.[OTHER_SRV[track]] : top?.[track]);
   let top = null, topBusy = false, topAgain = false, topAt = -1e9, topTimer = 0;
   // own best per car as the server is asked about it: car.ms,car.ms
   const bests = (list) => {
@@ -244,6 +245,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     otherTopBusy = true; otherTopAt = performance.now();
     const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap')) });
     if (OTHER === 'tartu') q.set('raadi', bests(otherOwn('raadi')));
+    else q.set('velo', bests(otherOwn('velo')));
     fetch(apiOf(OTHER, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j?.toomemagi) { otherTop = j; render(); } }).catch(() => {})
       .finally(() => { otherTopBusy = false; });
@@ -275,17 +277,20 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   let otherList = null, otherKey = '', otherV = 0;
   const saved = (key) => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter((r) => r && Number.isFinite(r.ms)) : []; } catch { return []; } };
   // (the Majoraadi stage's own runs, as src/race/raadi.js keeps them: the ones that count carry their controller)
-  const otherOwn = (id) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : saved(LAPS_KEY[OTHER]));
-  const otherPart = (id) => (id === 'raadi' ? other?.raadi : other);
+  // (the velodrome's own laps as src/race/velolap.js keeps them)
+  const otherOwn = (id) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : saved(LAPS_KEY[OTHER]));
+  const otherPart = (id) => (id === 'raadi' ? other?.raadi : id === 'velo' ? other?.velo : other);
   function renderOther() {
-    const tracks = CITY_TRACKS[OTHER];
-    const t = tracks.find((x) => x.id === otab) || tracks[0], part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : 'other-lap';
+    // (Tallinn's results from Tartu: Pirita-Kose and the velodrome, a tab each; Martin 1 Dec 2026 "add pirita velodrome
+    // to the tallinn results page". The velodrome is no card in the garage, so only here)
+    const tracks = OTHER === 'tallinn' ? [...CITY_TRACKS.tallinn, VELO_CARD] : CITY_TRACKS[OTHER];
+    const t = tracks.find((x) => x.id === otab) || tracks[0], part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : 'other-lap';
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const meName = (mp.name || '').toLowerCase();
     const cell = (r, dated) => (r ? `<b>${fmtTime(r.ms / 1000)}</b><small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name || '')}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
     const pick = (list, id) => list?.find((r) => r.car === id);
     // (the other room's five a car once they are here; till then its board's one)
-    const lists = (id) => { if (otherTop?.[srvName === 'other-raadi' ? 'raadi' : 'toomemagi']) return [topList(srvName, id, 'all'), topList(srvName, id, 'today')]; const e = pick(part?.allTime, id), d = pick(part?.today, id); return [e ? [e] : [], d ? [d] : []]; };
+    const lists = (id) => { if (otherTop?.[OTHER_SRV[srvName]]) return [topList(srvName, id, 'all'), topList(srvName, id, 'today')]; const e = pick(part?.allTime, id), d = pick(part?.today, id); return [e ? [e] : [], d ? [d] : []]; };
     const rows = order.map((id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, () => '', srvName), cell); }).join('');
     const line = (l, who) => `<li><b>${fmtTime(l.ms / 1000)}</b> ${who ? `<i>${escapeHtml(l.name || '')}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)} <small>${l.at ? day(l.at) : ''}</small></li>`;
     const mine = own1.slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
@@ -294,7 +299,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${OTHER.toUpperCase()} · LAP TIMES</h2>
       ${bar}
-      <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · DRIVE with this track picked in the garage takes you there</p>
+      <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : 'DRIVE with this track picked in the garage takes you there'}</p>
       <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}</small>${r ? `<span class="rec"><u>RECORD</u><b>${fmtTime(r.ms / 1000)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
       <table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
       ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div></div>

@@ -33,12 +33,14 @@ import { liveCheck, liveOk, LIVE_MS, LIVE_MIN, LIVE_MAX, LIVE_MISS } from './liv
 import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
+import { veloCheck } from './velocheck.js';
+import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1 } from '../src/race/velorules.js';
 import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
 import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
-import { LINE_TRACK, LINES_MAX, lineWorth } from '../src/race/laplines.js';
+import { LINE_TRACK, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
@@ -63,13 +65,19 @@ const TOP_N = 10;                 // a lap among its car's ten best waits for it
 // made-up fast lap off the board is not this but the rest: a lap among its car's ten best waits for its drive, which
 // must pass the lap gates, the car check, the server's clock and the live check.
 const LAP_MIN = { tartu: 90000, tallinn: 96000 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s from the shape alone
-const MARK_MIN = 30000;      // a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap itself)
+// a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap
+// itself; 30 s until 1 Dec 2026, when the velodrome's laps of 11 to 20 s came)
+const MARK_MIN = 5000;
 // the other circuits whose times are kept, with that shortest time
-const STAGES = { raadi: 70000 };
+// (the Pirita velodrome's lap since 1 Dec 2026: 333 m round, the best about 11 s; src/race/velorules.js)
+const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN };
 // New laps from one address in an hour, and laps under one name in a Tartu day (a ticket saved up for hours could
 // post its laps all at once, 50 a request: thousands a minute from one script). A lap takes over 2 minutes, so one
 // player drives under 30 an hour; this leaves room for a household or a classroom behind one address.
+// (the velodrome's short laps are not counted against the day's: a page sends only its bests there, src/race/velolap.js)
 const LAPS_IP_HOUR = 120, LAPS_NAME_DAY = 300;
+// the velodrome's banking: a lap's sideways pull may be this share of the tyres' grip on the flat (src/race/plausible.js)
+const VELO_GRIP_K = 2.4;
 // A lap as the server's own clock timed it, from the page's marks at its start and finish (see lapMark), against
 // the lap time the page gives: the server's may be this much shorter (a mark slow on its way) or longer (the same,
 // and the 2 s of freezes a lap is forgiven: SLOW_FREE in src/race/race.js). Past that the lap was not driven in
@@ -186,7 +194,7 @@ const LOOSE_MS = 20 * 60000;
 // minute from one sender, and from one internet address to one receiver KUDOS_ADDR an hour (several tabs or
 // private windows, each a new player)
 const KUDOS_GAP = KUDOS_GAP_S * 1000, KUDOS_MAX = 8, KUDOS_ADDR = KUDOS_PAIR * 2;
-const BOARD_V = 5;                // raise when the stored lap board gets a new shape, so it is worked out afresh
+const BOARD_V = 6;                // raise when the stored lap board gets a new shape, so it is worked out afresh
 // what drove a lap: keyboard, gamepad, steering wheel, touch screen. Laps from before this was kept
 // have none and count as keyboard.
 const INPUTS = ['kb', 'pad', 'wheel', 'touch'];
@@ -316,11 +324,15 @@ async function gunzip(bytes, max) {
 // own, src/race/lapgates.js) and its start/finish line (the lap is flying: it starts and ends there); the Raadi
 // stage's start, a point every 80 along it, its finish
 const near = (i, P, r) => ({ x: P[i][0], z: P[i][1], r });
+// (a point across the velodrome's track at u, on the home straight for u > 0 and the far one else)
+const veloAt = (u, r) => { const [x, z] = veloXZ(u, Math.sign(u) * (FIN_V0 + FIN_V1) / 2); return { x, z, r }; };
 const lapGatesOf = (lap, gates) => ({ first: near(0, lap.pts, 30), pass: [...gates, near(0, lap.pts, 30)] });
 const GATES = {
   toomemagi: lapGatesOf(LAP, LAP_GATES),
   raadi: { first: near(STAGE.start, STAGE.pts, 30),
     pass: [...Array.from({ length: Math.floor((STAGE.finish - STAGE.start - 80) / 80) }, (_, k) => near(STAGE.start + 80 * (k + 1), STAGE.pts, STAGE.hw[STAGE.start + 80 * (k + 1)] + 45)), near(STAGE.finish, STAGE.pts, 30)] },
+  // the velodrome: from its line round the far straight and back to the line (its own rules judge the way: velocheck.js)
+  [VELO_TRACK]: { first: veloAt(FIN_U, 12), pass: [veloAt(-FIN_U, 20), veloAt(FIN_U, 12)] },
 };
 // the move from (ax, az) to (bx, bz) through a gate: across the line of a lap gate, or within a circle
 function thru(q, ax, az, bx, bz) {
@@ -440,6 +452,8 @@ export class Lobby extends DurableObject {
     // Where the fast drivers go round Toomemägi (src/race/laplines.js; Martin 27 Nov 2026): a lap's drive, as its
     // replay is packed, for a lap within 5 % of its car's record; one row a lap (lap: its id in laps), nameless
     this.sql.exec('CREATE TABLE IF NOT EXISTS lap_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, lap INTEGER NOT NULL UNIQUE, car TEXT NOT NULL, ms INTEGER NOT NULL, best INTEGER NOT NULL, n INTEGER NOT NULL, data BLOB NOT NULL)');
+    // (part: why a lap given up ended, src/race/laplines.js PART_KINDS: its drive so far; none for a finished lap)
+    if (!this.sql.exec('PRAGMA table_info(lap_lines)').toArray().some((c) => c.name === 'part')) this.sql.exec('ALTER TABLE lap_lines ADD COLUMN part TEXT');
     this.lineN = null;            // drives kept in lap_lines
     this.rpIndex = null;          // track -> { car: ms } of the replays kept (with the board)
     this.tops = null;             // the five best drivers per car, made when first asked for (worker/tops.js, topsNow)
@@ -1243,13 +1257,14 @@ export class Lobby extends DurableObject {
   // car's best (20 % for a while, no Rocket: laplines.js lineWorth); one drive a lap. 410 once LINES_MAX are kept (the page then sends no more).
   linesKept() { return (this.lineN ??= this.sql.exec('SELECT COUNT(*) AS n FROM lap_lines').one().n); }
   async takeLine(req, ip) {
-    if (this.over(`ln|${ip}`, 20, 3600000)) return json({ error: 'too many requests' }, 429);
     if (this.linesKept() >= LINES_MAX) return json({ error: 'enough' }, 410);
     const text = await req.text();
     if (text.length > 300000) return json({ error: 'too big' }, 413);
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
     if (b?.track === 'raadi') return json({ error: 'gone' }, 410);   // (a page from before 26 Nov 19:20: its Raadi logging stops)
+    if (b?.part !== undefined) return this.takePart(b, ip);
+    if (this.over(`ln|${ip}`, 20, 3600000)) return json({ error: 'too many requests' }, 429);
     const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
     if (!car || !tk || !(ms >= this.lapMin && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     const lap = this.sql.exec('SELECT id, pen, hold FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, LINE_TRACK).toArray()[0];
@@ -1267,7 +1282,28 @@ export class Lobby extends DurableObject {
       n = head[3];
       if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - (ms - (lap?.pen || 0) * 1000)) > 1000 || !(n >= 100 && n <= 9001)) throw new Error('head');
     } catch { return json({ error: 'invalid' }, 400); }
-    this.sql.exec('INSERT INTO lap_lines (at, lap, car, ms, best, n, data) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), lap ? lap.id : -Date.now(), car, ms, Math.min(best ?? ms, ms), n, bytes);   // (lap below 0: a lap the server did not keep, by when its drive came)
+    this.sql.exec('INSERT INTO lap_lines (at, lap, car, ms, best, n, data) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), lap ? lap.id : -(this.partAt = Math.max(Date.now(), (this.partAt || 0) + 1)), car, ms, Math.min(best ?? ms, ms), n, bytes);   // (lap below 0: a lap the server did not keep, by when its drive came)
+    this.lineN++;
+    return json({ ok: true });
+  }
+  // A Pirita-Kose lap given up (src/race/laplines.js PART_S, Martin 1 Dec 2026): { k, car, ms: how long it ran, part:
+  // why it ended, z }. Tallinn only, a ticket of this room, at least PART_S seconds, PART_HOUR an hour from an address.
+  async takePart(b, ip) {
+    if (this.city !== 'tallinn') return json({ error: 'gone' }, 410);
+    if (this.over(`lp|${ip}`, PART_HOUR, 3600000)) return json({ error: 'too many requests' }, 429);
+    const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
+    if (!car || !tk || !PART_KINDS.includes(b.part) || !(ms >= PART_S * 1000 - 200 && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    let bytes, n;
+    try {
+      bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
+      const head = (await gunzip(bytes, 1500000)).slice(0, 40).split(',').map(Number);
+      n = head[3];
+      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - ms) > 1000 || !(n >= PART_S * 10 - 2 && n <= 9001)) throw new Error('head');
+    } catch { return json({ error: 'invalid' }, 400); }
+    const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', LINE_TRACK, car).one().m;
+    // (lap below 0 as a finished lap the server did not keep, by when it came; one apart from another that came the same moment)
+    this.partAt = Math.max(Date.now(), (this.partAt || 0) + 1);
+    this.sql.exec('INSERT INTO lap_lines (at, lap, car, ms, best, n, data, part) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), -this.partAt, car, ms, best ?? 0, n, bytes, b.part);
     this.lineN++;
     return json({ ok: true });
   }
@@ -1281,12 +1317,12 @@ export class Lobby extends DurableObject {
       return json({ track: LINE_TRACK, total, max: LINES_MAX, cars, last });
     }
     const after = Math.max(0, Math.round(Number(url.searchParams.get('after'))) || 0), limit = Math.max(1, Math.min(60, Math.round(Number(url.searchParams.get('limit'))) || 40));
-    const rows = this.sql.exec('SELECT id, at, lap, car, ms, best, n, data FROM lap_lines WHERE id > ? ORDER BY id LIMIT ?', after, limit).toArray();
+    const rows = this.sql.exec('SELECT id, at, lap, car, ms, best, n, data, part FROM lap_lines WHERE id > ? ORDER BY id LIMIT ?', after, limit).toArray();
     return json({ track: LINE_TRACK, total, rows: rows.map((r) => {
       const u = new Uint8Array(r.data);
       let s = '';
       for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-      return { id: r.id, at: r.at, lap: r.lap, car: r.car, ms: r.ms, best: r.best, n: r.n, z: btoa(s) };
+      return { id: r.id, at: r.at, lap: r.lap, car: r.car, ms: r.ms, best: r.best, n: r.n, ...(r.part ? { part: r.part } : {}), z: btoa(s) };
     }) });
   }
 
@@ -1443,13 +1479,16 @@ export class Lobby extends DurableObject {
         // at 18 m/s2 on their launch suction, over the 14 any other car may)
         launch = lim?.full?.pull?.[0] || 0;
         if (track === 'raadi') stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch, where);
-        const j = judgeDrive(drive.xs, drive.zs, drive.ys, lim, { roll: drive.roll, loose: where.loose, noGas: true });
+        // (the velodrome's bends are banked: a car turns there far harder than its tyres would on the flat)
+        const j = judgeDrive(drive.xs, drive.zs, drive.ys, lim, { roll: drive.roll, loose: where.loose, noGas: true, ...(track === VELO_TRACK ? { grip: VELO_GRIP_K } : {}) });
         if (lim) this.margin('car', Math.max(j.pull, j.grip, j.stop, j.top));
         // (a car with thrusters: the gas its drive used over what its tank held, as a share of a full tank, and
         // the seconds it was turning over in the air, which is a kickflip inside the lap)
         if (j.why) { why = `car: ${j.why} (s over: pull ${j.pull}, grip ${j.grip}, stop ${j.stop}, top ${j.top}${lim?.gas ? `; ${j.air} s of a kickflip` : ''})`; told = 'car'; }
       }
       // a stage run by the stage's own rules: its start, its way, its penalty seconds (worker/stagecheck.js)
+      // a velodrome lap by its own rules: from the line round the oval, its penalty seconds (worker/velocheck.js)
+      if (!why && track === VELO_TRACK) { const v = veloCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen); if (v) { why = `velo: ${v}`; told = 'velo'; } }
       if (!why && track === 'raadi') { const st = stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch); if (st) { why = `stage: ${st}`; told = 'stage'; } }
       // its split times as the drive has them (they are only what other drivers' deltas are against, so ones that do
       // not hold are dropped, not the run): within 0.6 s, and the seconds for its crashes may be in them
@@ -1552,7 +1591,7 @@ export class Lobby extends DurableObject {
       if (this.over(`T|${ip}`, 40, 60000)) return busy();
       const t = this.topsNow(), me = cleanName(url.searchParams.get('me'));
       const out = { day: t.day };
-      for (const track of [TRACK, ...Object.keys(STAGES), DRAG_TRACK]) {
+      for (const track of [TRACK, ...Object.keys(STAGES), DRAG_TRACK, VELO_TRACK]) {
         const cars = t.tracks[track] || {}, top = {}, place = {};
         for (const [car, c] of Object.entries(cars)) {
           if (!cleanCar(car)) continue;                    // (a car not shown to anyone yet)
@@ -1642,7 +1681,7 @@ export class Lobby extends DurableObject {
         // (enough new laps from this address this hour, or under this name today: not kept, and not sent again)
         if (this.over(`L|${ip}`, LAPS_IP_HOUR, 3600000)) { ok.push(ms); continue; }
         const at = new Date(end), day = tartuDay(at);
-        if (this.sql.exec("SELECT COUNT(*) AS n FROM laps WHERE name = ? COLLATE NOCASE AND day = ? AND track <> 'drag'", name, day).one().n >= LAPS_NAME_DAY) { ok.push(ms); continue; }
+        if (this.sql.exec("SELECT COUNT(*) AS n FROM laps WHERE name = ? COLLATE NOCASE AND day = ? AND track NOT IN ('drag', ?)", name, day, VELO_TRACK).one().n >= LAPS_NAME_DAY) { ok.push(ms); continue; }
         ok.push(ms);
         // split times: rising whole milliseconds inside the lap, with the checkpoint list they are for
         const sp = Array.isArray(l?.splits) && l.splits.length && l.splits.length <= 12 ? l.splits.map((v) => Math.round(Number(v))) : null;

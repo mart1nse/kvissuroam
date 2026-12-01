@@ -360,6 +360,7 @@
     h += card('Browsers', null, bars(rowsOf(t.br)));
     h += card('Countries', null, bars(rowsOf(t.country, function (k) { try { return countries ? countries.of(k) : k; } catch (e) { return k; } }), { top: 10 }));
     h += card('Browser language', null, bars(rowsOf(t.lang, function (k) { return ({ et: 'Estonian', en: 'English', ru: 'Russian', fi: 'Finnish', lv: 'Latvian', de: 'German' })[k] || 'Other'; })));
+    if (t.src) h += card('Where visits came from', 'The site that linked here, or direct (typed in, a bookmark, an app that hides where it came from). A link with ?ref=name counts as that name. Counted since 1 December 2026.', bars(rowsOf(t.src), { top: 12 }));
     h += card('New or returning', 'Returning: the browser has played before (it has a driver name or car saved).', bars([['new', (t.ret || {}).new || 0], ['returning', (t.ret || {}).back || 0]], { keep: true }));
     h += card('Steering with', 'Share of driving time.', bars(rowsOf(t.inp, function (k) { return ({ kb: 'keyboard', pad: 'gamepad', wheel: 'steering wheel', touch: 'touch screen' })[k] || k; }), { show: dur }));
     h += card('Camera', 'Share of driving time.', bars(rowsOf(t.view, function (k) { return k === 'drone' ? 'drone view' : 'chase camera'; }), { show: dur }));

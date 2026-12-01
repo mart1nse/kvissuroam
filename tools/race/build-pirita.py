@@ -170,8 +170,10 @@ def near(p):
     return min(range(N), key=lambda i: math.dist(c[i], p))
 # checkpoints, at the lap's own places and not by distance (Martin 28 Nov 2026: "4 splits in some nice logical
 # places"; seven for half an hour that morning): over the Lükati bridge, onto Kloostrimetsa tee, out of the big S,
-# out of Rummu kurv onto the finish straight
-cps = [638, 1360, 1990, 2590]
+# out of Rummu kurv onto the finish straight. Moved 1 Dec 2026 (Martin: "bring the first split a bit forward, right
+# after the first pirita bridge has ended. move the last split a bit later, like 100m later"): the first from 638 to
+# 550, 8 m past the Lükati deck's end (546), the last from 2590 to 2640, 101 m on
+cps = [550, 1360, 1990, 2640]
 # spawn: back up Rummu tee, about 620 m before the line, past the setts by the Pirita tee lights, facing along the
 # lap (Martin 28 Nov 2026: "bring the spawning area back so i can get a faster speed right away over the line";
 # it was 200 m, as Toomemägi's is)

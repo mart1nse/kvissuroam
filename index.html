@@ -207,6 +207,11 @@
           if (e.length <= 12000) h = '#moved=' + e;
         }
       } catch (e) { /* storage blocked: just go */ }
+      // the site that linked here goes along too, by its name, for the game's own count of where visits come from
+      try {
+        var rh = new URL(document.referrer).hostname.toLowerCase();
+        if (/^[a-z0-9.-]{1,60}$/.test(rh) && !/(^|\.)linnaring\.com$|\.workers\.dev$/.test(rh)) h += (h ? '&' : '#') + 'ref=' + rh;
+      } catch (e) { /* no referrer */ }
       document.documentElement.style.display = 'none';
       location.replace(t + h);
     })();
@@ -289,7 +294,14 @@
     // Arriving from the old address (worker/moved.js): it hands over the driver name, car, queued
     // laps and best laps in the URL fragment, once. Only taken from our own old addresses.
     (function () {
-      var m = /^#moved=(.+)$/.exec(location.hash);
+      // the referrer the old address had (src/stats.js source())
+      var hash = location.hash, r = /(?:^#|&)ref=([a-z0-9.-]{1,60})$/.exec(hash);
+      if (r) {
+        window.__arrivedRef = r[1];
+        hash = hash.slice(0, r.index);
+        try { history.replaceState(null, '', location.pathname + location.search + hash); } catch (e) {}
+      }
+      var m = /^#moved=(.+)$/.exec(hash);
       if (!m) return;
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
       try {

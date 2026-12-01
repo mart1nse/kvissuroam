@@ -30,6 +30,29 @@ const uslot = !on ? null : (() => {
   }
   return [parseInt(v.slice(0, 8), 16) >>> 20, Math.min(32, Math.clz32(parseInt(v.slice(8), 16)) + 1)];
 })();
+// Where this visit came from (Martin 2026-12-01: Cloudflare's own count saw 6 visits in a day of over a thousand):
+// the site that linked here, by its name only ('google', 'facebook.com' ...), or 'direct'. A shared link's ?utm_source=
+// or ?ref= wins. Arriving through the bare linnaring.com, the referrer it had comes along (index.html, __arrivedRef).
+const APPS = { 'com.google.android.gm': 'gmail', 'com.google.android.googlequicksearchbox': 'google', 'org.telegram.messenger': 'telegram', 'com.whatsapp': 'whatsapp', 'com.discord': 'discord', 'com.reddit.frontpage': 'reddit.com' };
+function source() {
+  const clean = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9.-]/g, '').replace(/^[.-]+/, '').slice(0, 40);
+  const tag = clean(params.get('utm_source') || params.get('ref'));
+  if (tag) return tag;
+  let host = clean(window.__arrivedRef);
+  if (!host) {
+    try { host = new URL(document.referrer).hostname.toLowerCase(); } catch { return 'direct'; }
+  }
+  if (APPS[host]) return APPS[host];
+  if (/^(com|org)\.facebook\./.test(host) || /^com\.instagram\./.test(host)) return host.includes('instagram') ? 'instagram.com' : 'facebook.com';
+  host = host.replace(/^(www\d?|m|l|lm|mobile|out|old|new)\./, '');
+  if (!host || /(^|\.)linnaring\.com$|\.workers\.dev$|^localhost$/.test(host)) return 'direct';
+  if (/(^|\.)google\.[a-z.]+$/.test(host)) return 'google';
+  if (/(^|\.)bing\.com$/.test(host)) return 'bing';
+  if (/(^|\.)(fb\.com|facebook\.com|messenger\.com)$/.test(host)) return 'facebook.com';
+  if (host === 't.co' || host === 'twitter.com') return 'x.com';
+  return clean(host) || 'direct';
+}
+
 let first = null, sent = 0, loadMs = 0, loaded = false, drove = false, peak = 0, lapCp = -1, dev = '', wallAt = 0, perfAt = 0, driveAt = 0, frzN = 0, hitN = 0, onStage = false;
 const once = new Set();
 const errSeen = new Set();
@@ -217,7 +240,9 @@ export const stats = {
       const was = sessionStorage.getItem('kvissuroam.alive');
       crash = was === '1' ? 'drive' : ['load', 'menu', 'drive'].includes(was) ? was : '';
     } catch { /* storage blocked */ }
-    first = { ...device(isTouch), ret, crash, lite: !!lite, sw: !!software };
+    let src = 'direct';
+    try { src = source(); } catch { /* never in the way */ }
+    first = { ...device(isTouch), ret, crash, lite: !!lite, sw: !!software, src };
     dev = first.dev;
     // The graphics crash guard found that the last visit died on screen (src/quality.js): one line of
     // clues, so /stats can tell a phone out of memory from a page killed for something else (Martin

@@ -28,7 +28,7 @@ export const RB = { x: -2639.5, z: 5393.5 };                            // the r
 export const SIGN = { x: -2789, z: 5182 };                              // the letters on the grass by Tartu mnt
 export const FLAGS = [[-2623, 5386], [-2619, 5386], [-2615, 5386]];
 // the Concordes: where the nose is, and which way the nose points (unit vector)
-export const PLANES = [{ air: 'ba', nose: [-2537, 5263], dir: [0, -1] }, { air: 'af', nose: [-2456, 5325], dir: [0, 1] }];
+export const PLANES = [{ air: 'ee1', nose: [-2537, 5263], dir: [0, -1] }, { air: 'ee2', nose: [-2456, 5325], dir: [0, 1] }];
 // the stands round the pier (lead-in lines), their numbers
 export const STANDS_N = [[-2546, 3], [-2505, 4], [-2464, 5], [-2423, 6]], STANDS_S = [[-2537, 7], [-2497, 8], [-2456, 9], [-2416, 10]];
 

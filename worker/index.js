@@ -1591,7 +1591,7 @@ export class Lobby extends DurableObject {
       if (this.over(`T|${ip}`, 40, 60000)) return busy();
       const t = this.topsNow(), me = cleanName(url.searchParams.get('me'));
       const out = { day: t.day };
-      for (const track of [TRACK, ...Object.keys(STAGES), DRAG_TRACK]) {
+      for (const track of [TRACK, ...Object.keys(STAGES), DRAG_TRACK, VELO_TRACK]) {
         const cars = t.tracks[track] || {}, top = {}, place = {};
         for (const [car, c] of Object.entries(cars)) {
           if (!cleanCar(car)) continue;                    // (a car not shown to anyone yet)

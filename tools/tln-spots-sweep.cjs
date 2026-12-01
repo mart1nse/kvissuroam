@@ -21,7 +21,7 @@ const path = require('path');
 
 const arg = Object.fromEntries(process.argv.slice(2).filter((a) => a.includes('=')).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
 const TARTU = arg.city === 'tartu';
-const ALL = TARTU ? ['toome', 'raadi', 'erm'] : ['oldtown', 'lennusadam', 'kadriorg', 'lauluvaljak', 'lapstart', 'teletorn', 'airport', 'kopli', 'nomme', 'fkkart', 'linnahall'];
+const ALL = TARTU ? ['toome', 'raadi', 'erm'] : ['oldtown', 'lennusadam', 'kadriorg', 'lauluvaljak', 'lapstart', 'teletorn', 'airport', 'kopli', 'nomme', 'fkkart', 'linnahall', 'linnahallgate'];
 
 const INIT = () => {
   const G = WebGL2RenderingContext.prototype;

@@ -10,6 +10,8 @@
 // tools/spot-shots.mjs makes them again). The big map draws the markers (src/bigmap.js) and main.js `dropAt` puts the
 // car there as a map tap would, out of a race or a timed lap the same way.
 
+import { GATE } from './linnahallgate.js';
+
 const LAP = { x: -460.1, z: 336.6, to: [-443.5, 339.9] };     // the Pirita-Kose lap's start: 12 m before the line, on it
 
 export const SPOTS = [
@@ -33,4 +35,7 @@ export const SPOTS = [
   // (Martin 1 Dec: "perhaps linnahall to the POI list": up on the hall's top, on the east walkway near its sea end,
   // facing along it to the south, over the promenade to the Old Town; `y` the top's level, checked as a roof)
   { id: 'linnahall', name: 'Linnahall', sub: 'On the top', x: -5238.9, z: 1863.2, y: 20.5, to: [-5232.5, 1950.0] },
+  // (Martin 1 Dec: "add a new spawn place for linnahall. it is a bit back of linnahall on a junction and has two nice halo
+  // arrows": on Mere puiestee at Põhja puiestee and Sadama, facing the junction, the neon arrows over it, linnahallgate.js)
+  { id: 'linnahallgate', name: 'Linnahall', sub: 'Mere puiestee', x: GATE.x, z: GATE.z, to: GATE.to },
 ].map((s) => ({ ...s, yaw: Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z)), img: `${import.meta.env.BASE_URL}spots/${s.id}.webp` }));

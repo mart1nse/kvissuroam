@@ -664,6 +664,7 @@ const tmpT = [], tmpTT = [], tmpBB = [], tmpWV = [0, 0];
 // ROOF_STEP above the car's wheels there, and what it comes down into (a wall between two roofs, the wall of the
 // house it drove off) lets it out at ROOF_OUT m/s, not all at once.
 const ROOF_HIGH = 1.2, ROOF_STEP = 0.3, ROOF_OUT = 3;
+const DECK_HIGH = 2.5;   // a bridge's deck this far over the ground: what the obstacle field has under it is not in the way
 // A car on its way up past the edge of a roof flies on over it (Martin, 30 Nov 2026, the steep bank below the house
 // on the way from ERM: "if you come from an angle up the wall and brushing the edge of the roof, the car will fly
 // freely and will not be blocked"; the house's wall stopped it dead, 18 m/s to 4, a metre or two below the eave):
@@ -1798,7 +1799,11 @@ function substep(car, input, world, dt) {
   // has as house with its roof at the ground, it drives there, and the houses round the yard are its walls)
   const yRef = car.tip ? Math.max(car.hy, car.tip.hS) : car.hy;
   const inside = world.wallTop !== undefined && world.sdfAt(car.x, car.z) < -0.3;
-  const high = world.wallTop !== undefined && (onRoof || inside || yRef - world.floorAt(car.x, car.z, yRef + 0.4) > ROOF_HIGH);
+  // (and on a bridge well over the ground: the field's walls, fences and houses under it are not on it, Smuuli tee's
+  // viaduct over Laagna tee's walls, Tallinn, 1 Dec 2026; world.wallTop has them stand on the ground there)
+  const overDeck = world.wallTop !== undefined && world.deckUnder !== undefined && yRef - world.heightAt(car.x, car.z) > DECK_HIGH
+    && world.deckUnder(car.x, car.z, yRef + 0.4) !== null;
+  const high = world.wallTop !== undefined && (onRoof || inside || overDeck || yRef - world.floorAt(car.x, car.z, yRef + 0.4) > ROOF_HIGH);
   if (high) car.highAt = car.time;
   car.onHigh = high;
   const eased = car.highAt !== undefined && car.time - car.highAt < 1.5;

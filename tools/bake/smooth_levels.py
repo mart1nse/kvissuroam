@@ -512,7 +512,8 @@ def mend_decks():
     """A deck that lidar_decks.py laid partly on another structure's points: the bridge it crosses over, a lower
     road's bridge under a ramp (Muuga, Iru, Kadriorg, Paljassaare, Tallinn), so its top dropped 2 to 7 m for a few
     metres and a car flew off it. Where the top steps more than 0.5 m at over 15 %, it is laid to the highest of the
-    deck, the scan's bridge and unclassified points (the top of a ramp), median over 9 stations (no lamp post or lorry),
+    deck, the scan's bridge and unclassified points (the top of a ramp), median over 15 stations (no lamp post or lorry,
+    and a hole up to 7 stations long, Kroodi),
     wherever the deck is more than 0.6 m below that."""
     out = []
     for d in vec['decks']:
@@ -527,7 +528,7 @@ def mend_decks():
             continue
         b, u = lidar('b', xz[:, 0], xz[:, 1]), lidar('u', xz[:, 0], xz[:, 1])
         top = np.nanmax(np.stack([c, b, u]), axis=0)
-        rob = ndimage.median_filter(top, min(9, len(c) // 2 * 2 - 1), mode='nearest')
+        rob = ndimage.median_filter(top, min(15, len(c) // 2 * 2 - 1), mode='nearest')
         low = c < rob - 0.6
         if not low.any():
             continue

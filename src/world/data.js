@@ -1263,7 +1263,9 @@ export async function loadWorldData(onProgress = () => {}) {
       if (d <= -0.5) { r = this.roofAt(x, z); if (r > -1e8) return r; }
       const e = Math.max(d, 0) + 2;
       if (d <= -1.5 && !inMap(x - tmpN[0] * e, z - tmpN[1] * e)) return Infinity;
-      return this.floorAt(x, z, y) + NO_ROOF;
+      // (under a bridge's deck well over the ground: it stands on the ground, not on the deck)
+      const f = this.floorAt(x, z, y), g = this.heightAt(x, z);
+      return (f - g > 2.5 ? g : f) + NO_ROOF;
     },
 
     sdfAt(x, z) {

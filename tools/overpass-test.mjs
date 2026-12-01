@@ -113,7 +113,19 @@ if (process.argv.includes('--drive')) {
   const { createCar, stepCar } = await import('../src/cars/physics.js');
   const spec = Object.values(CARS)[0];
   const dt = 1 / 120;
+  // a drive that leaves the map's edge runs into the edge's wall: not a fault of the structure (29 Nov: Saku-Laagri)
+  const ring = world.meta.boundary;
+  const inMap = (x, z) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i], b = ring[j];
+      if ((a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+    }
+    return inside;
+  };
+  let offMap = 0;
   const drive = (line, y0, label) => {
+    if (ring && line.some((p, i) => i % 4 === 0 && !inMap(p[0], p[1]))) { offMap++; return true; }
     const p0 = line[0], yaw = Math.atan2(line[0][2], -line[0][3]);
     const car = createCar(spec, { x: p0[0], z: p0[1], yaw, y: y0 });
     car.vx = 50 / 3.6;
@@ -198,5 +210,5 @@ if (process.argv.includes('--drive')) {
       if (!drive(ln, world.topAt(ln[0][0], ln[0][1], -1), `${lab}: tunnel or cutting (${mid[0].toFixed(0)}, ${mid[1].toFixed(0)}) ${line.length} m`)) fails++;
     }
   }
-  console.log(fails ? `${fails} drives failed` : 'all drives fine');
+  console.log(fails ? `${fails} drives failed` : 'all drives fine', offMap ? `(${offMap} left out: they leave the map)` : '');
 }

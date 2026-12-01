@@ -19,6 +19,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { createKerb } from './kerb.js';
 import { RUMMU_IN, rummuBend } from '../../race/piritaedge.js';
+import { tyreWallMesh, roadSideOf, WHITE, BLACK } from './tyrewear.js';
 
 const H = 0.12;                                              // the kerb's height
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -35,35 +36,7 @@ const PINES = [[-1088.4, -4.4, 19, 6.5], [-1088.0, 0.5, 21, 7.5], [-1085.5, -6.5
 // (a conifer here is a pine or, one in seven, a spruce, by its place: scenery.js treeSpecies. These are pines.)
 const isPine = (x, z) => Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 < 0.85;
 
-// a stack of five tyres, a metre high: one shape, drawn once per stack. Its colours are a white stack's; paintStacks
-// makes every other stack black (Martin 30 Nov 2026: "change the all black tirewalls all over the track to black-white
-// alternating tires")
-const LIT = 14;                          // how much lighter a white stack is than a black one
-export function tyreStack() {
-  const pos = [], col = [], idx = [];
-  const SIDES = 10, R = 0.31, HOLE = 0.17, T = 0.2;
-  const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(Math.min(1, c * LIT), Math.min(1, c * LIT), Math.min(1, c * 1.06 * LIT)); } return o; };
-  const band = (a, b) => { for (let k = 0; k < SIDES; k++) { const k2 = (k + 1) % SIDES; idx.push(a + k, a + k2, b + k, b + k, a + k2, b + k2); } };
-  for (let t = 0; t < 5; t++) {
-    const y = t * T, tread = 0.055 + (t % 2) * 0.012;
-    // the shoulder, the tread, the shoulder: a tyre's side seen from the road
-    const a = ring(y + 0.01, R - 0.05, 0.03), b = ring(y + 0.05, R, tread), c = ring(y + T - 0.05, R, tread), d = ring(y + T - 0.01, R - 0.05, 0.03);
-    band(a, b); band(b, c); band(c, d);
-    if (t === 4) { const e = ring(y + T - 0.01, HOLE, 0.02), f = ring(y + T - 0.12, HOLE, 0.008); band(d, e); band(e, f); }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-// a wall's stacks white and black in turn along it, the first white
-const BLACK = new THREE.Color(1 / LIT, 1 / LIT, 1 / LIT), WHITE = new THREE.Color(1, 1, 1);
-export function paintStacks(im) {
-  for (let k = 0; k < im.count; k++) im.setColorAt(k, k % 2 ? BLACK : WHITE);
-  im.instanceColor.needsUpdate = true;
-}
+// the tyre stacks' shape and their weathering (scrapes, dirt, faded paint) are in tyrewear.js, shared by the lap's walls
 
 // The padded concrete lamp posts that lean when hit (here and at the Raiduri bend, raidurikurv.js). A post: { x, z,
 // yaw (its arm's way), tx: 0, tz: 0, hitT: -9, obj: null }; it is solid (the caller adds it, 0.17 m each way).
@@ -196,22 +169,13 @@ export function createRummuKurv(scene, world, lap, L) {
 
 
   function* buildWall() {
-    const im = new THREE.InstancedMesh(tyreStack(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), wall.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     let seed = 7;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-    wall.forEach(([x, z], k) => {
+    // white and black in turn along it, the first white
+    const im = tyreWallMesh(wall.map(([x, z], k) => {
       const jx = (rnd() - 0.5) * 0.06, jz = (rnd() - 0.5) * 0.06;
-      p.set(x + jx, world.heightAt(x, z) - 0.02, z + jz);
-      q.setFromAxisAngle(up, rnd() * 6.283);
-      s.set(1, rnd() < 0.12 ? 0.8 : 1, 1);                    // a stack of four here and there
-      im.setMatrixAt(k, m.compose(p, q, s));
-    });
-    im.instanceMatrix.needsUpdate = true;
-    paintStacks(im);
-    im.computeBoundingSphere();
-    im.castShadow = true;
-    im.matrixAutoUpdate = false;
+      return { x: x + jx, z: z + jz, y: world.heightAt(x, z) - 0.02, yaw: rnd() * 6.283, short: rnd() < 0.12, road: roadSideOf(wall, k, 1), colour: k % 2 ? BLACK : WHITE };
+    }), 7);
     yield;
     group.add(im);
   }

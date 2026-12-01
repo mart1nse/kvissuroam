@@ -1985,6 +1985,7 @@ function openGarage() {
   if (stage?.phase === 'run') stage.cancel('STAGE CANCELLED · GARAGE');
   drag?.cancel('DRAG RUN CANCELLED');
   fixBonnet(car);                               // (the garage puts a fresh bonnet on: Martin 27 Nov)
+  pirita?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
   // the track picker on the track the car is at, so that DRIVE leaves it there (a pick in the garage still moves it)
   if (stage && !trackPicked) { board?.follow(atRaadi() ? 'raadi' : atDrag() ? 'drag' : 'toome'); layoutMenu(); }
@@ -3160,6 +3161,7 @@ function frame(ts) {
       if (orident.info()) orident.update(hitCar, dt, audio);          // (built: its glass corner breaks, every frame)
       discgolf.update(hitCar, dt);
       updateFences(hitCar, dt, audio);                             // breakable picket fences (Jakobi to Lai turn, Veski 20): src/world/breakfence.js
+      pirita?.tick(hitCar, dt, audio, car);                           // the Pirita lap's tyre walls giving, the bridge's bollards flying (Tallinn)
     }
     // (a replay's slider being slid, src/spectate.js: nothing new is streamed in round each still frame it shows)
     const scrubbing = !!watch?.scrubbing;

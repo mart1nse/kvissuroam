@@ -29,7 +29,7 @@ function edgeAt(E, t, off) {
 // height(x, z): the ground with the banking (world.heightAt once the velodrome's bump is in)
 export function haloLines(height) {
   const pos = [], col = [], idx = [];
-  const W = 0.07;
+  const W = 0.1;
   // a band along edge E between offsets o (its middle) +- W, coloured by c(t) (black: none, the light is added)
   const band = (E, o, c) => {
     const base = pos.length / 3;
@@ -37,7 +37,7 @@ export function haloLines(height) {
       const t = (i / NT) * Math.PI * 2, k = c(t);
       for (const s of [-W, W]) {
         const [u, v] = edgeAt(E, t, o + s), [x, z] = toXZ(u, v);
-        pos.push(x, height(x, z) + 0.05, z); col.push(k.r, k.g, k.b);
+        pos.push(x, height(x, z) + 0.1, z); col.push(k.r, k.g, k.b);
       }
       if (i) { const a = base + (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
@@ -46,7 +46,7 @@ export function haloLines(height) {
   const dim = (c, f) => tmp.copy(c).multiplyScalar(f);
   // (the outer lines on the straights only, fading out over the last 4 m)
   const onStraight = (t, E) => { const u = Math.abs(se(t, E) * Math.cos(t)); return Math.max(0, Math.min(1, (STRAIGHT_U - u) / 4)); };
-  band(IN, 0, () => dim(CYAN, 1));
+  band(IN, 0.2, () => dim(CYAN, 1));                          // (just on the track: the kerb stones stand on the edge itself)
   band(IN, -NEAR_M, () => dim(CYAN, 0.45));
   band(OUT, 0, (t) => dim(PINK, onStraight(t, OUT)));
   band(OUT, NEAR_M, (t) => dim(PINK, 0.45 * onStraight(t, OUT)));

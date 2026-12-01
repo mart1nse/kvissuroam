@@ -20,6 +20,7 @@ import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { createTeletornLift, LIFT_AT } from './teletornlift.js';
 import { createTeletornFront } from './teletornfront.js';
+import { createTeletornJump } from './teletornjump.js';
 
 const C = [2307.2, -940.2];
 const KEY = '4_-1', BASE = 2413, X0 = 1760, Z0 = -1440;
@@ -39,12 +40,14 @@ export function teletornWalls(walls) {
 // a ring (open tube) between two heights, as a cylinder without its ends
 const tube = (r0, r1, h, n = 40, a0 = 0, al = Math.PI * 2) => new THREE.CylinderGeometry(r1, r0, h, n, 1, true, a0, al);
 const disc = (r, h, n = 40) => new THREE.CylinderGeometry(r, r, h, n);
-export function createTeletorn(scene, world, { shadows = true, note, busy = () => false } = {}) {
+export function createTeletorn(scene, world, { shadows = true, note, busy = () => false, onLap, onLapStart } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   // (and the car lift on the south-west side, src/world/tln/teletornlift.js, with room round it)
   world.addClearing({ test: (x, z) => Math.hypot(x - C[0], z - C[1]) < 27 || Math.hypot(x - LIFT_AT[0], z - LIFT_AT[1]) < 12 });
-  const lift = createTeletornLift(scene, world, { shadows, note });
+  const lift = createTeletornLift(scene, world, { shadows, note, onLap, onLapStart });
+  // the jump off the terrace: a board through the rail, a parachute, a target below (src/world/tln/teletornjump.js)
+  const jump = createTeletornJump(scene, world, { shadows, note });
   // the gateway, the playground and the car park in front, and the tower's near detail: built only near, never
   // while racing (the Pirita lap is 1.1 km away at its nearest), src/world/tln/teletornfront.js
   const front = createTeletornFront(scene, world, { shadows, busy, TOWER: C });
@@ -191,15 +194,19 @@ export function createTeletorn(scene, world, { shadows = true, note, busy = () =
     world.addSolids(solids);
     yield;
     yield* lift.build();
+    yield;
+    yield* jump.build();
   }
 
   let built = false;
   return {
     info: () => ({ built, ...front.info() }),
     lift,
+    jump,
     front,
     update(car) {
       front.update(car);
+      jump.update(car);
       if (built || !car || !world.ready(C[0], C[1]) || !world.ready(2285, -1050)) return;
       built = true;
       jobs.add(build, 'teletorn');

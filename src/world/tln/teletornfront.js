@@ -31,7 +31,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { grassTex, GRASS } from '../streetkit.js';
 import { flatPaint } from './culture.js';
-import { TERRACE, RAIL_GAP } from './teletornlift.js';
+import { TERRACE, RAIL_GAP, JUMP_GAP } from './teletornlift.js';
 
 const T = [2307.2, -940.2];
 const ZN = -1050, ZS = -958;                 // the gateway's north end (the plaza) and where it meets the podium
@@ -437,7 +437,10 @@ export function createTeletornFront(scene, world, { shadows = true, busy = () =>
   // ---- up the tower: the terrace's rail, the storey's glass, the net roof over the walk, the antennas
   function* buildTop() {
     const g = h(T[0], T[1]), [cx, cz] = T, p = new Parts(), gl = new Parts(), net = new Sheet(), F = g + TERRACE;
-    const inGap = (a) => { const th = Math.atan2(Math.cos(a), Math.sin(a)); let d = Math.abs(th - RAIL_GAP.at) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return d < RAIL_GAP.half + 0.02; };
+    const inGap = (a) => {
+      const th = Math.atan2(Math.cos(a), Math.sin(a));
+      return [RAIL_GAP, JUMP_GAP].some((G) => { let d = Math.abs(th - G.at) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; return d < G.half + 0.02; });
+    };
     const at = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
     // the rail: posts, the bar along their feet, the wooden handrail, the net between
     const NP = 60, RR = 21.42;

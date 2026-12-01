@@ -3131,10 +3131,12 @@ function frame(ts) {
     }
     if (mode === 'drive' && !watch?.active) {
       // (on the TV tower's lift, src/world/tln/teletornlift.js: gas and brake are the lift's, the car is carried)
-      const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running));
+      const liftBusy = !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running);
+      const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
       stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       carryOnTop(car);          // (up on another vehicle that moves: carried with it, src/cars/tops.js)
       teletorn?.lift.after(car, dt);
+      teletorn?.jump.after(car, dt, board?.open || setup.isOpen ? idle : ctl, liftBusy || !!raceMode?.ghost);   // (off the terrace: the parachute, the target)
       ermJump?.update(car, dt);
     } else {
       // choosing a car: let it settle on its springs but not roll or creep away

@@ -22,6 +22,7 @@ import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
+import { PART_S } from './laplines.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
 const OFF_LIMIT = 300;         // metres off the track before the lap is cancelled
@@ -361,7 +362,8 @@ function loadLocal() {
 }
 
 // rec: the lap's replay recorder (src/race/replay.js), or none
-export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFor, rec = null, racing = null }) {
+// onPart(trace, kind, car): a lap given up after PART_S seconds of it, its drive so far (src/race/laplines.js PART_S)
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, bestFor, refFor, rec = null, racing = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   if (!GATES) {
@@ -492,7 +494,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
     if (!st.running) return;
     onEvent?.(kind, st.cps.size);
     st.running = false;
-    rec?.cancel();
+    const part = rec?.cancel(onPart ? PART_S * 10 : Infinity);     // (10 samples a second)
+    if (part) onPart(part, kind, st.car);
     elMsg.textContent = why;
     // (with the offer the timer's line says why, red for a moment: no big notice over the road)
     if (!offer) toast(why, 2600);
@@ -654,7 +657,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, bestFor, refFo
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);
               onEvent?.('start');
-              st.running = true; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; elMsg.textContent = ''; elMsg.classList.remove('cancel');
+              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap
             }
           }

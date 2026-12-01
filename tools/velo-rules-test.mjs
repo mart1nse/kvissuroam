@@ -36,10 +36,13 @@ check(Math.abs(mid.m - 350) < 20, 'the mid line round is about 350 m', `${mid.m.
 let r = page(mid);
 check(r.done && r.pen === 0, 'a clean lap: round, no penalties', JSON.stringify(r));
 check(veloCheck(mid.xs, mid.zs, 0) === '', 'the server takes it', veloCheck(mid.xs, mid.zs, 0));
-const ins = lap(() => 0.02);
-check(page(ins).pen === 0, 'on the blue band all round: free');
+// (the inside line half a metre onto the track since Martin's 1 Dec ask: 0.08 of the way across is 0.8 m and more)
+const ins = lap(() => 0.08);
+check(page(ins).pen === 0, 'on the track past the inside line all round: free');
+r = page(lap(() => 0.02));
+check(r.pen === 2, 'within half a metre of the turf all round: charged', JSON.stringify(r));
 // a bend's inside half a metre into the turf (2 s), and one 2 m in (5 s)
-const cut1 = lap((t) => (Math.abs(Math.cos(t)) > 0.95 && Math.cos(t) > 0 ? -0.5 : 0.1));
+const cut1 = lap((t) => (Math.abs(Math.cos(t)) > 0.95 && Math.cos(t) > 0 ? -0.2 : 0.1));
 r = page(cut1);
 check(r.pen === 2 && r.done, 'half a metre over the inside line in the east bend: +2', JSON.stringify(r));
 check(veloCheck(cut1.xs, cut1.zs, 2) === '', 'the server takes it with its +2');

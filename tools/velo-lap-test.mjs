@@ -75,6 +75,8 @@ for (const [kmh, bend] of [[60, 60], [100, 62]]) {
   const r = await drive({ line: '0.45', kmh: `Math.abs(Math.cos(t)) > 0.55 ? ${bend} : ${kmh}`, secs: 45, t0: 1.3 });
   check(r.laps.length >= 1, `${kmh} km/h round the middle: laps timed`, r.laps.map((l) => (l.ms / 1000).toFixed(2) + (l.pen ? ` +${l.pen}` : '')).join(', '));
   check(r.laps.every((l) => !l.pen), `${kmh} km/h: no penalties`);
+  // (at the finish the time with its gaps to your best (ME) and the record (BEST), as a Pirita-Kose lap's)
+  { const fin = await p.evaluate(() => document.querySelector('#velosplit')?.textContent || ''); check(/^FINISH/.test(fin) && /ME/.test(fin), `${kmh} km/h: the finish shows its time and gaps`, fin); }
   // (the split at half the lap: its line is the finish line's mirror, so at an even pace it comes at half the time)
   check(r.laps.length && r.laps.every((l) => l.cp === '50' && l.splits?.length === 1 && Math.abs(l.splits[0] / l.ms - 0.5) < 0.03), `${kmh} km/h: the half-lap split at half the time`, r.laps.map((l) => `${l.splits?.[0]} of ${l.ms} ms`).join(', '));
   check(r.maxStep < 0.25, `${kmh} km/h: no steps in the surface`, `largest ${r.maxStep.toFixed(2)} m in a frame`);

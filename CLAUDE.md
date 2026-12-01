@@ -90,6 +90,14 @@ enough to make that happen at DRIVE.
   unseen by the warmer, so `sendAhead` sends its shaders, pictures and big models to the card a few frames' worth at a
   time while the map and GETTING READY are up, and the map loads round where the car goes (`dropTo`) meanwhile. GETTING
   READY stays over the first three frames drawn at a new spot. A new way of putting the car far away goes the same way.
+- Tallinn's two laps hotlapped (Martin, 1 Dec 2026: "there should not be things built or loaded ... which is not actually
+  visible, or more far away"; `node tools/pirita-audit.cjs` on a dev server: two timed laps of the Pirita-Kose lap and of
+  the velodrome, what each lap builds, loads and sends, with the file that did it and how near the lap it is). On a desktop
+  what the first Pirita-Kose lap loaded stays while lapping (`piritaHold` in `src/main.js`: map squares, sharp ground, the
+  worn line), so the second lap builds and sends nothing. A new place near the laps: what is seen from the lap may build as
+  the car comes, but what only matters up close or off the lap (a playground, the TV tower's jump) waits until no lap or
+  race runs (`busy` as `teletorn.js` gets it) or the car is near; anything that lets go of itself as the car leaves (a
+  distance drop) must keep it while lapping (`keep` as `src/race/lapline.js`). The perf check judges both laps.
 - GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options

@@ -928,15 +928,17 @@ export async function loadWorldData(onProgress = () => {}) {
     // Start loading sectors within rLoad of the point, drop those beyond rKeep
     // (but never those within hold.r of hold, e.g. the parked car while the intro drone flies elsewhere).
     // along: [[x, z], ...] or null, more points treated as the first one (the Majoraadi stage's line: what any spot of
-    // it would load is loaded and kept; s.d stays the distance from x, z)
-    update(x, z, rLoad, rKeep, hold = null, along = null) {
+    // it would load is loaded and kept; s.d stays the distance from x, z). keepOnly: the points only keep what a drive
+    // along them loaded (a hotlap of the Pirita-Kose lap, main.js groundHold: the first lap loads the map as any drive
+    // does, and from the second on nothing is let go and loaded again, Martin 1 Dec 2026)
+    update(x, z, rLoad, rKeep, hold = null, along = null, keepOnly = false) {
       const want = [];
       for (const s of sectors.values()) {
         s.d = rectDist(s, x, z);
         if (along && s.alongFor !== along) { s.alongFor = along; s.alongD = Math.min(...along.map(([px, pz]) => rectDist(s, px, pz))); }
-        const d = along ? Math.min(s.d, s.alongD) : s.d;
+        const d = along && !keepOnly ? Math.min(s.d, s.alongD) : s.d;
         if (s.state === 'idle' && d < rLoad) want.push(s);
-        else if (s.state === 'ready' && d > rKeep && !(hold && rectDist(s, hold.x, hold.z) < hold.r)) unload(s);
+        else if (s.state === 'ready' && d > rKeep && !(hold && rectDist(s, hold.x, hold.z) < hold.r) && !(keepOnly && along && s.alongD < rLoad)) unload(s);
       }
       want.sort((a, b) => a.d - b.d);
       for (const s of want) { if (loading >= 3) break; load(s); }

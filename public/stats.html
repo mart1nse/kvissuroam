@@ -113,6 +113,7 @@
   .who .st.drv { color: var(--cyan); }
   .who .st.race { color: var(--hot); font-weight: 700; }
   .who .st.stage { color: var(--orange); font-weight: 700; }
+  .who .st b.hot { color: var(--sun); font-weight: 700; }
   .who .more { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; opacity: .8; }
 </style>
 </head>
@@ -124,6 +125,9 @@
       <p class="sub">How the game is played. Anonymous totals: no addresses or cookies are kept, and no names but the driver names the game itself shows (online now, top 10). Days are Tartu time.</p>
     </div>
     <div class="pick">
+      <div class="range city" role="group" aria-label="City">
+        <button data-city="all">Both cities</button><button data-city="tartu">Tartu</button><button data-city="tallinn">Tallinn</button>
+      </div>
       <div class="range days" role="group" aria-label="Period">
         <button data-days="1">24 h</button><button data-days="7">7 days</button><button data-days="30">30 days</button><button data-days="90">90 days</button><button data-days="0">All time</button>
       </div>
@@ -138,11 +142,13 @@
 (function () {
   'use strict';
   var out = document.getElementById('out'), tip = document.getElementById('tip');
-  // Both cities on one page (Martin 1 Dec 2026: "the combined view just includes everything and adds them together ...
+  // Both cities (the default; Martin 1 Dec 2026: "the combined view just includes everything and adds them together ...
   // just leave different tallinn rows for the circuit specific stats"): the shared cards add Tartu and Tallinn together,
-  // each city's circuits have their own cards, and the map card has a button for each city's map. (The server still
-  // answers ?city=tartu|tallinn for one city; the page always asks for both.)
+  // each city's circuits have their own cards, and the map card has a button for each city's map. Tartu or Tallinn
+  // alone too ("still leave the toggle options"), as #city=tallinn beside the period.
   var city = 'all', mapPick = 'tartu';
+  try { var mc0 = /city=(tartu|tallinn)/.exec(location.hash); if (mc0) city = mc0[1]; } catch (e) {}
+  var mapOf = function () { return city === 'all' ? mapPick : city; };
   var C = { cyan: '#2ff3ff', pink: '#ff5fa2', hot: '#ff2bd6', sun: '#ffd45e', violet: '#8a3ffc', orange: '#ff8014' };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
   var fmt = function (n, dp) { return (n || 0).toLocaleString('en-GB', { maximumFractionDigits: dp || 0, minimumFractionDigits: dp || 0 }); };
@@ -210,6 +216,7 @@
   var ago = function (ms) { var m = Math.floor(ms / 60000); return m < 1 ? 'just joined' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
   // (Tallinn has its own room and its own list, Martin 1 Dec 2026: both cities' lists, or the picked city's)
   var CITY_NAME = { tartu: 'Tartu', tallinn: 'Tallinn' };
+  var HOT = { pirita: 'Pirita-Kose', velo: 'Velodrome', toome: 'Toomemägi' };
   function renderOnline() {
     var el = document.getElementById('online');
     var cs = (city === 'all' ? ['tartu', 'tallinn'] : [city]).filter(function (c) { return onlineData[c]; });
@@ -221,7 +228,7 @@
     // (those on a Majoraadi run at the top, Martin 26 Nov; the server sends them first too, this keeps an older answer in order)
     ps = ps.slice().sort(function (x, y) { return (y.at === 'stage') - (x.at === 'stage'); });
     var all = o.total != null ? o.total : ps.length + (o.more || 0);
-    var note = all ? fmt(all) + (all === 1 ? ' player' : ' players') + ' in ' + (tln ? 'Tallinn' : title ? 'Tartu' : 'the game') + ', ' + fmt(drv) + ' driving on the map.' : 'Nobody is playing ' + (title ? 'in ' + title + ' ' : '') + 'right now.';
+    var note = all ? fmt(all) + (all === 1 ? ' player' : ' players') + ' in ' + (tln ? 'Tallinn' : title ? 'Tartu' : 'the game') + ', ' + fmt(drv) + ' driving on the map' + ((o.at || {}).hot ? ' (' + fmt(o.at.hot) + ' on a hotlap)' : '') + '.' : 'Nobody is playing ' + (title ? 'in ' + title + ' ' : '') + 'right now.';
     // (the ones not driving, 25 Nov: Martin asked who the 40 of 96 not driving were)
     var at = o.at || {}, parts = [];
     [['stage', 'on the Majoraadi stage'], ['garage', 'in the garage or menu'], ['away', 'in a background tab'], ['watch', 'watching'], ['start', 'just opened']].forEach(function (x) { if (at[x[0]]) parts.push(fmt(at[x[0]]) + ' ' + x[1]); });
@@ -235,6 +242,8 @@
       if (p.race === 'in') return '<span class="st race">RACING</span>';
       if (p.race === 'fin') return '<span class="st race">FINISHED</span>';
       if (p.race === 'out') return '<span class="st">out of the race</span>';
+      // (on a timed lap: which one, Martin 1 Dec 2026; worker/index.js /api/online `hot`)
+      if (p.drv && HOT[p.hot]) return '<span class="st drv">driving · <b class="hot">' + HOT[p.hot] + ' hotlap</b></span>';
       if (p.drv) return '<span class="st drv">driving</span>';
       if (p.at === 'stage') return '<span class="st stage">Majoraadi stage</span>';
       return '<span class="st">' + ({ away: 'background tab', watch: 'watching', start: 'just opened' }[p.at] || 'in the garage') + '</span>';
@@ -387,7 +396,7 @@
     h += freezes(t);
     h += hitches(t);
     // where people drive
-    h += card('Where people drive in ' + (mapPick === 'tallinn' ? 'Tallinn' : 'Tartu'), 'Time driven in each ' + d.heat + ' m square. ' + (mapPick === 'tallinn' ? 'The pink line is the Pirita-Kose lap, the yellow dot the start.' : 'The pink line is the Toomemägi lap, the orange one the Majoraadi stage, the yellow dot the start.') + ' Scroll to zoom, drag to move, double-click to fit.', '<canvas id="map"></canvas><div class="scale"><span>less</span><i></i><span>more</span>' + (d.heatTln ? '<button id="mapcity" type="button">' + (mapPick === 'tallinn' ? 'Show Tartu' : 'Show Tallinn') + '</button>' : '') + '<button id="whole" type="button">' + (wholeMap ? 'Zoom to the driving' : 'Whole map') + '</button>' + (mapPick !== 'tallinn' && frzHeat(t) ? '<button id="frzmap" type="button">' + (frzMap ? 'Show driving' : 'Show freezes') + '</button>' : '') + '</div>', true);
+    h += card('Where people drive in ' + (mapOf() === 'tallinn' ? 'Tallinn' : 'Tartu'), 'Time driven in each ' + d.heat + ' m square. ' + (mapOf() === 'tallinn' ? 'The pink line is the Pirita-Kose lap, the yellow dot the start.' : 'The pink line is the Toomemägi lap, the orange one the Majoraadi stage, the yellow dot the start.') + ' Scroll to zoom, drag to move, double-click to fit.', '<canvas id="map"></canvas><div class="scale"><span>less</span><i></i><span>more</span>' + (city === 'all' && d.heatTln ? '<button id="mapcity" type="button">' + (mapPick === 'tallinn' ? 'Show Tartu' : 'Show Tallinn') + '</button>' : '') + '<button id="whole" type="button">' + (wholeMap ? 'Zoom to the driving' : 'Whole map') + '</button>' + (!(city === 'all' && mapPick === 'tallinn') && frzHeat(t) ? '<button id="frzmap" type="button">' + (frzMap ? 'Show driving' : 'Show freezes') + '</button>' : '') + '</div>', true);
 
     // the ten driver names with the most time driven online (Martin 2026-11-26; worker/stats.js addDrivers)
     var td = d.drivers || {}, tops = td.top || [];
@@ -462,7 +471,7 @@
 
     h += '</div>';
     out.innerHTML = h;
-    var tlnMap = mapPick === 'tallinn';
+    var tlnMap = city === 'all' && mapPick === 'tallinn';
     var heatNow = function () { return tlnMap ? d.heatTln || {} : frzMap && frzHeat(t) ? frzHeat(t) : t.heat || {}; };
     drawMap(heatNow(), d.heat);
     var cb = document.getElementById('mapcity');
@@ -906,7 +915,7 @@
     var cv = document.getElementById('map');
     if (!cv) return;
     // (each city its own outline: Tallinn's public/stats-map-tln.json, from CITY=tallinn node tools/stats-map.mjs)
-    var mc = city === 'tallinn' ? 'tallinn' : mapPick;
+    var mc = mapOf();
     if (mapCity !== mc) { mapCity = mc; mapData = null; mapReq = null; }
     if (!mapData) { (mapReq = mapReq || fetch(mc === 'tallinn' ? '/stats-map-tln.json' : '/stats-map.json').then(function (r) { return r.json(); })).then(function (m) { if (mapCity === mc) { mapData = m; drawMap(heat, cell); } }, function () {}); }
     var dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;

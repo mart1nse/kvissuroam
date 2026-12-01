@@ -48,7 +48,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, canS
     }
     return { mine, today };
   }
-  let bestKey = '';
+  let bestKey = '', lastTrace = null;
   function renderBest(id, short) {
     const net = bestFor?.(id), { mine } = best(id);
     const b = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms, name: 'YOU' } : null;
@@ -64,6 +64,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, canS
     // on the velodrome (the track, the turf, the top of the banking): the others pass through this car
     get on() { return st.on; },
     get laps() { return laps; },
+    get _lastTrace() { return lastTrace; },      // (the last lap's samples: tools/velo-lap-test.mjs)
     best,
     cancel(why = 'LAP CANCELLED') { cancel(why, false); },
     // the car was put somewhere (a jump, R, the map, the garage): the lap ends without a word
@@ -111,6 +112,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, canS
                 const lap = { ms: Math.round(total * 1000), car: carId, carShort, at: new Date().toISOString(), inp: used, track: VELO_TRACK };
                 if (pen) lap.pen = pen;
                 const trace = rec?.finish(tc, time, car);
+                lastTrace = trace;
                 const net = bestFor?.(carId), { mine, today } = best(carId);
                 const record = !net || lap.ms < net.ms;
                 const own = !mine || lap.ms < mine.ms, day = !today || lap.ms < today.ms;

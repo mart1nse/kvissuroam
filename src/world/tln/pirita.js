@@ -34,10 +34,11 @@ import { createPiritaKeskus } from './piritakeskus.js';
 import { createKoseKurv, koseKurvVectors } from './kosekurv.js';
 import { pitsVectors, pitsWorld, pitsAt, pitsOn } from './kosepits.js';
 import { createRaiduriKurv } from './raidurikurv.js';
+import { piritaTreeMoves } from './treemoves.js';
 import { createMerivaljaTyres } from './merivaljatyres.js';
 import { tickWalls, mendWalls } from './tyredraw.js';
 import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js';
-import { MERI_IN, meriIn } from '../../race/piritaedge.js';
+import { MERI_IN, meriIn, lapEdgeLine } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 import { lapTape } from './laptape.js';
 import { LUKATI, LUKATI_FACE, buildLukatiSpan, approachRail } from './lukati.js';
@@ -216,6 +217,8 @@ const iOf = (s) => at(s)[4];
 // The map: before it is painted (main.js, after snapRoadsToTrack)
 export function piritaVectors(vectors) {
   const L = lay(vectors);
+  // (the edge lines' place, below, for the lap's glow along Pirita tee: race.js)
+  lapEdgeLine.at = (i) => Math.max(zoneAt(i).edge, L.W[wrapI(i)] / 2 - 1.2);
   // the lap's pieces: their own tone, no generated lines, no kerb in the woods
   for (const r of L.lapRoads) {
     const mid = r.pts[Math.floor(r.pts.length / 2)];
@@ -249,6 +252,8 @@ export function piritaVectors(vectors) {
   // over the Pirita bridge and 10 m either side the edge lines run straight along the bridge's kerbs (Martin, 30 Nov:
   // "make the white line near the kerb follow the straight kerb line"; piritasild.js), not out with the map's widening
   const sild = sildSpan({ decks: vectors.decks }, { at, SS }), onSild = (s) => sild && s > sild.s0 - 10 && s < sild.s1 + 10;
+  // (the lap's glow along Pirita tee keeps to these lines from past the bridge's: race.js)
+  if (sild) lapEdgeLine.from = iOf(sild.s1 + 10) + 1;
   // (the whole of the Lükati bridge's deck, ends over the banks too, is drawn on: lines go on its top)
   const lvAt = (s) => (onLukati(s) ? 1 : L.LV[iOf(s)]);
   const half = (s) => L.W[iOf(s)] / 2;
@@ -503,6 +508,8 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
   const kose = createKoseKurv(scene, world, { shadows, wood });
   pitsWorld(world);
+  // single map trees set a little off the road (treemoves.js)
+  piritaTreeMoves(world);
   // the way out of the left bend before Raiduri tee: a kerb along the grass strip, tyres across the drive (raidurikurv.js)
   const raiduri = createRaiduriKurv(scene, world, { wood });
   // the tyre wall on the median at the way into Merivälja tee, the lap's outside there (merivaljatyres.js)

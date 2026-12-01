@@ -53,7 +53,7 @@ function trace(ms) {
   return gzipSync(out.join(',')).toString('base64');
 }
 
-// 1) a hand-made 61 s lap is not believed (the floor is 2:00 now)
+// 1) a hand-made 61 s lap is not believed (the floor is 1:30 now)
 let k = await ticket();
 clock += 10 * 60000;
 let r = await call('/api/lap', { name: 'Faker', car: 'f40', ms: 61000, k, ago: 0 });

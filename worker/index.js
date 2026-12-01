@@ -54,9 +54,14 @@ const TRACK = 'toomemagi';
 const TOP_N = 10;                 // a lap among its car's ten best waits for its drive to be judged (wouldLead)
 // The shortest time believed on each circuit (driving time, penalty seconds left out). Until 25 Nov 2026 these were
 // 60 s and 45 s, and a lap of 61 s posted by hand would have topped the board (security review: the record was
-// 2:40.25). Toomemägi, 4.9 km: 2:00 is 147 km/h on average through the town. Raadi's stage, 1.73 km of gravel:
-// 70 s is 89 km/h (the best so far is 3:16).
-const LAP_MIN = 120000;
+// 2:40.25). Raadi's stage, 1.73 km of gravel: 70 s is 89 km/h (the best on 1 Dec 2026: 1:40.95).
+// A circuit's least time is 1.3 times its pace from its shape alone (tools/race/pace-geometric.mjs: every bend at
+// 3 g, 342 km/h on the straights, nobody drives that). Until 1 Dec 2026 Toomemägi's was 2:00 and Pirita-Kose's 2:28 at
+// the same average pace, and the Rocket's record had come down to 2:00.24 (Martin: "check that potential lap records
+// are not limited by the allowed floor"): a quicker honest lap would have been dropped without a word. What holds a
+// made-up fast lap off the board is not this but the rest: a lap among its car's ten best waits for its drive, which
+// must pass the lap gates, the car check, the server's clock and the live check.
+const LAP_MIN = { tartu: 90000, tallinn: 96000 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s from the shape alone
 const MARK_MIN = 30000;      // a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap itself)
 // the other circuits whose times are kept, with that shortest time
 const STAGES = { raadi: 70000 };
@@ -485,11 +490,11 @@ export class Lobby extends DurableObject {
     // Tallinn's ('tallinn'). Each keeps its own laps, races, board and online list in its own storage; Tallinn's circuit
     // is Pirita-Kose-Kloostrimetsa, kept under the same track name ('toomemagi') in its own tables, so everything that
     // judges a Toomemägi lap judges it the same way against its own lap (follow.js courseOf, the replay gates, the least
-    // lap time: Toomemägi's 2:00 is 40.7 m/s on average, the same pace for Pirita-Kose's length).
+    // lap time LAP_MIN).
     this.city = env?.LOBBY && ctx.id && env.LOBBY.idFromName('tallinn').equals(ctx.id) ? 'tallinn' : 'tartu';
     this.course = courseOf(this.city);
     this.gates = this.city === 'tartu' ? GATES : { ...GATES, toomemagi: lapGatesOf(this.course.LAP, this.course.LAP_GATES) };
-    this.lapMin = this.city === 'tartu' ? LAP_MIN : Math.round(this.course.LAP.length / 40.7) * 1000;
+    this.lapMin = LAP_MIN[this.city];
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     this.initPoses();

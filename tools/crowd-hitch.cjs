@@ -1,5 +1,5 @@
 // Many players online: does the picture hitch?   node tools/crowd-hitch.cjs [n=60] [secs=30] [port=5198] [touch] [top=12] [churn=2]
-//                                                 [draw] [dry] [kinds=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150]
+//                                                 [draw] [dry] [kinds=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn]
 //
 // Martin 2026-11-24: with 55 to 78 online, desktop at 59 FPS and the top level, "late frames 1 per 2 s,
 // longest 67 ms". Needs the dev server (npx vite --port 5198). No game server: the page's WebSocket is a fake
@@ -25,7 +25,7 @@ const { stretches } = require('./freeze-profile.cjs');
 
 const CARS = ['impreza', 'f40', 'w201', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4', 'bz4x', 'crv', 'mazda6', 'focus'];   // (the Focus WRC since it went live, 30 Nov)
 
-async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2, draw = false, shot = '', race = 0, onlook = false, slowLink = 0, menu = false, fly = 0, dry = false, settle = -1, kinds = 0 } = {}) {
+async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2, draw = false, shot = '', race = 0, onlook = false, slowLink = 0, menu = false, fly = 0, dry = false, settle = -1, kinds = 0, city = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 } : { viewport: draw && !dry ? { width: 480, height: 270 } : { width: 1280, height: 720 } });
@@ -115,7 +115,11 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
         if (c && f.name === 'frame') { if (window.__rec && (c.px > 20000 || c.buf > 100000 || c.link)) __gl.push([Math.round(t0), +(c.px / 1e6).toFixed(2), +(c.buf / 1e6).toFixed(2), c.link, +((c.sub || 0) / 1e6).toFixed(2)]); c.px = c.buf = c.link = c.tex = c.sub = 0; }
       });
     });
-    const P = await (async () => JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../src/race/track.json'))).pts)();
+    // (city=tallinn: the crowd on Tallinn's lap, Pirita-Kose, whose start is its first point: the list is turned so that
+    // the start sits where Toomemägi's does, at point 1700)
+    const TLN = city === 'tallinn';
+    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : '../src/race/track.json'))).pts;
+    if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
     await p.addInitScript(([P, N, CARS, CHURN, RACE, KINDS, ONLOOK]) => {
       const I0 = 1700;
       let seq = 0;
@@ -206,7 +210,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
       }
       window.WebSocket = FakeWS;
     }, [P, n, CARS, churn, race, kinds, onlook]);
-    await p.goto(`http://localhost:${port}/`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     const I0 = 1700, yaw0 = Math.atan2(P[I0 + 1][0] - P[I0][0], -(P[I0 + 1][1] - P[I0][1]));
     // menu: as a player comes in, the menu's warm-up frames first, then DRIVE where the game puts the car
@@ -285,7 +289,7 @@ module.exports = { crowd, summarise, report };
 if (require.main === module) {
   const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
   (async () => {
-    const r = await crowd({ port: +arg('port', 5198), n: +arg('n', 60), secs: +arg('secs', 30), touch: process.argv.includes('touch'), churn: +arg('churn', 2), draw: process.argv.includes('draw'), shot: arg('shot', ''), race: +arg('race', 0), onlook: process.argv.includes('onlook'), slowLink: +arg('slowLink', 0), menu: process.argv.includes('menu'), fly: +arg('fly', 0), dry: process.argv.includes('dry'), settle: +arg('settle', -1), kinds: +arg('kinds', 0) });
+    const r = await crowd({ city: arg('city', ''), port: +arg('port', 5198), n: +arg('n', 60), secs: +arg('secs', 30), touch: process.argv.includes('touch'), churn: +arg('churn', 2), draw: process.argv.includes('draw'), shot: arg('shot', ''), race: +arg('race', 0), onlook: process.argv.includes('onlook'), slowLink: +arg('slowLink', 0), menu: process.argv.includes('menu'), fly: +arg('fly', 0), dry: process.argv.includes('dry'), settle: +arg('settle', -1), kinds: +arg('kinds', 0) });
     if (r.errs.length) console.log('PAGE ERRORS', r.errs.slice(0, 5));
     console.log(JSON.stringify({ online: r.online, ...summarise(r) }));
     console.log(report(r, +arg('top', 12)));

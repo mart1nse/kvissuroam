@@ -294,6 +294,9 @@ const cityCheck = async (name, city, e0, more = () => []) => {
   const want = { tartu: city === 'tartu' ? 2 : 1, tallinn: city === 'tallinn' ? 1 : 0 };
   let r = await rooms();
   for (let t0 = Date.now(); (r.tartu !== want.tartu || r.tallinn !== want.tallinn) && Date.now() - t0 < 12000; await sleep(1000)) r = await rooms();
+  // (come by the city button, the blur of the city left stays until this city's start is built, 17 s at most: #1153,
+  // 30 Nov 2026. It is waited out here; what is judged is that it goes)
+  await A.waitForFunction(() => !document.querySelector('#ghost, #cityfade') && !sessionStorage.getItem('kvissuroam.ghost'), null, { timeout: 30000 }).catch(() => {});
   const a = await A.evaluate(snap), x = await A.evaluate(() => ({ counts: __counts(), aside: window.__aside, ghost: !!sessionStorage.getItem('kvissuroam.ghost'), ghostEl: !!document.querySelector('#ghost, #cityfade'), ghosted: document.documentElement.classList.contains('ghosted'), url: location.search, on: !!__game.raceMode()?.view()?.on, knocked: __game.props().knockedCount() }));
   const bad = [];
   if (r.tartu !== want.tartu || r.tallinn !== want.tallinn) bad.push(`rooms ${JSON.stringify(r)}: ${JSON.stringify(await who())}`);

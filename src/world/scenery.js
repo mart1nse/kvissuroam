@@ -109,7 +109,7 @@ function* buildingGeometrySteps(sector, walls, hg) {
     }
     const key = e ? e.key : base[t] * 64;
     let g = groups.get(key);
-    if (!g) groups.set(key, (g = { b: base[t], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, top: -1e9, eaves: 1e9, real: e ? 1 : 0, plain: !!(e && e.plain), stone: !!(e && e.stone) }));
+    if (!g) groups.set(key, (g = { b: base[t], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, top: -1e9, eaves: 1e9, real: e ? 1 : 0, plain: !!(e && e.plain), stone: !!(e && e.stone), fix: e && e.style !== undefined ? e.style : -1 }));
     // cut: part of a house is modelled by hand (the triangles whose middle the test picks, given their top)
     const cut = !!(e && e.cut && e.cut(sector.x0 + (pq[t * 3] + pq[t * 3 + 3] + pq[t * 3 + 6]) * 0.05 / 3, sector.z0 + (pq[t * 3 + 2] + pq[t * 3 + 5] + pq[t * 3 + 8]) * 0.05 / 3,
       Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01));
@@ -166,6 +166,7 @@ function* buildingGeometrySteps(sector, walls, hg) {
     for (const L of looks) {
       if (L.x - sector.x0 > g.x0 && L.x - sector.x0 < g.x1 && L.z - sector.z0 > g.z0 && L.z - sector.z0 < g.z1) { g.look = L; g.style = L.style + 4; break; }
     }
+    if (g.fix >= 0) g.style = g.fix + 4;                                // (a look set by hand: style as above, the real colour; plain still means no windows)
     g.seed = g.plain ? 0 : Math.round(((Math.abs(Math.sin(b * 12.9898 + g.x0 * 78.233 + g.z0 * 37.719) * 43758.5453)) % 1) * 1023) / 1023;
   }
   const brick = new THREE.Color().setRGB(0.55, 0.25, 0.18, THREE.SRGBColorSpace);

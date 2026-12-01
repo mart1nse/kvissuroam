@@ -30,7 +30,7 @@ export function createLinnahallGate(scene, world) {
     yield 'frame';
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false });
     // the car's heading, and across it to the right
     const dx = GATE.to[0] - GATE.x, dz = GATE.to[1] - GATE.z, L = Math.hypot(dx, dz), f = [dx / L, dz / L], r = [-f[1], f[0]];
     const yaw = Math.atan2(-f[0], -f[1]);                                  // (a plane's face to the car)

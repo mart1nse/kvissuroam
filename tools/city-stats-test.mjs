@@ -72,6 +72,7 @@ assert.equal(tar.total.tl, undefined);
 assert.deepEqual(Object.keys(tar.total.heat), ['0,0']);
 assert.deepEqual(Object.keys(tln.total.heat), ['-3,-2']);
 assert.deepEqual(Object.keys(all.total.heat), ['0,0'], 'both cities: Tartu\'s map squares only');
+assert.deepEqual(all.heatTln, { '-3,-2': 2400 }, 'and Tallinn\'s apart, for the map card\'s button');
 assert.deepEqual([tar.total.race.n, tln.total.race.n, all.total.race.n], [1, 1, 2], 'races per city');
 assert.deepEqual([tar.total.raceBest.impreza, tln.total.raceBest.impreza], [75000, 82000]);
 assert.deepEqual([tar.load.onMax, tln.load.onMax, all.load.onMax], [30, 12, 42], 'the busiest minute of the two together');
@@ -122,24 +123,25 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
   p.on('pageerror', (e) => errors.push(`${dev}: ${e.message}`));
   await p.route('**/api/stats?**', (rt) => { const u = new URL(rt.request().url()); const cty = u.searchParams.get('city') || 'all'; rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answers[(u.searchParams.get('hours') ? 'h_' : '') + cty]) }); });
   await p.route('**/api/online**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: online(new URL(rt.request().url()).searchParams.get('city')) }));
-  for (const [cty, words] of [
-    ['all', ['TARTU AND TALLINN', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD', 'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE']],
-    ['tartu', ['TOOMEMÄGI LAP', 'MAJORAADI STAGE', 'TARTUTIIT']],
-    ['tallinn', ['PIRITA-KOSE LAP', 'HOW PIRITA-KOSE LAPS ENDED', 'VELODROME LAPS FINISHED PER CAR', 'WHERE PEOPLE DRIVE IN TALLINN', 'TALLINNTOM', 'PIRITA-KOSE LAPS FINISHED']],
-  ]) {
-    for (const per of ['7', '1']) {
-      await p.goto(`http://localhost:${port}/stats?r=${cty}${per}#${per === '1' ? '' : 'days=7&'}city=${cty}`, { waitUntil: 'domcontentloaded' });
-      await p.waitForSelector('.tiles', { timeout: 30000 });
-      await p.waitForFunction((w) => document.body.innerText.toUpperCase().includes(w), words.at(-1), { timeout: 10000 }).catch(() => {});
-      await p.waitForTimeout(400);
-      const txt = await p.evaluate(() => document.body.innerText.toUpperCase());
-      for (const w of words) assert.ok(txt.includes(w), `${dev} ${cty} ${per}: shows "${w}"`);
-      if (cty === 'tartu') for (const w of ['PIRITA-KOSE', 'VELODROME', 'TALLINNTOM']) assert.ok(!txt.includes(w), `${dev} tartu: no "${w}"`);
-      if (cty === 'tallinn') for (const w of ['MAJORAADI STAGE', 'TOOMEMÄGI LAP', 'TARTUTIIT']) assert.ok(!txt.includes(w), `${dev} tallinn: no "${w}"`);
-      const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      assert.ok(wide <= 0, `${dev} ${cty}: no sideways scroll (${wide} px)`);
-      if (out && per === '7') await p.screenshot({ path: `${out}/stats-${cty}-${dev}.png`, fullPage: true });
-    }
+  // one page for both cities (Martin 1 Dec 2026): shared cards added together, each city's circuits apart, a map button per city
+  const words = ['TARTU AND TALLINN', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
+    'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE', 'WHERE PEOPLE DRIVE IN TARTU'];
+  for (const per of ['7', '1']) {
+    await p.goto(`http://localhost:${port}/stats?r=${per}${per === '1' ? '' : '#days=7'}`, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('.tiles', { timeout: 30000 });
+    await p.waitForFunction((w) => document.body.innerText.toUpperCase().includes(w), 'TALLINNTOM', { timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    let txt = await p.evaluate(() => document.body.innerText.toUpperCase());
+    for (const w of words) assert.ok(txt.includes(w), `${dev} ${per}: shows "${w}"`);
+    assert.ok(txt.includes('42\nGAME VISITS'), `${dev} ${per}: visits of both cities added together`);
+    assert.equal(await p.locator('.range.city').count(), 0, 'no city switch');
+    await p.click('#mapcity');
+    await p.waitForFunction(() => document.body.innerText.toUpperCase().includes('WHERE PEOPLE DRIVE IN TALLINN'), null, { timeout: 5000 });
+    assert.equal(await p.evaluate(() => !document.getElementById('frzmap')), true, 'no freeze map on Tallinn\'s');
+    const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(wide <= 0, `${dev}: no sideways scroll (${wide} px)`);
+    if (out && per === '7') await p.screenshot({ path: `${out}/stats-${dev}.png`, fullPage: true });
+    await p.click('#mapcity');
   }
   await c.close();
 }

@@ -264,6 +264,52 @@ export function createAudio() {
     }
   }
 
+  // the Pirita lap's tyre walls and the bridge's bollards (src/world/tln/tyredraw.js, bollards.js; Martin 1 Dec 2026):
+  // 'thump' a car into the stacks, the dull boom of rubber and the squeak of it rubbing; 'bounce' a loose tyre hitting the
+  // road, a hollow bonk; 'post' a bollard snapping off, a hard metal clank and the crack of its foot; 'clank' a bollard
+  // landing. level 0..1.4 from how hard.
+  function rubber(kind, level = 1) {
+    if (!ctx || ctx.state !== 'running' || !noiseBuf) return;
+    const t = ctx.currentTime + 0.005, L = Math.max(0.15, Math.min(1.4, level));
+    const burst = (at, dur, type, freq, q, gain) => {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(gain, at + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      src.connect(f).connect(g).connect(bus);
+      src.start(at, Math.random()); src.stop(at + dur + 0.02);
+    };
+    const tone = (at, type, f0, f1, dur, gain) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, at);
+      o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(gain, at + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(bus);
+      o.start(at); o.stop(at + dur + 0.02);
+    };
+    if (kind === 'thump') {
+      tone(t, 'sine', 95 + Math.random() * 20, 48, 0.32, 0.5 * L);                       // the boom
+      burst(t, 0.22, 'lowpass', 380, 0.8, 0.35 * L);                                     // the stacks' weight
+      tone(t + 0.02, 'triangle', 150, 92, 0.14, 0.12 * L);                               // a hollow tyre
+      if (L > 0.5) burst(t + 0.04, 0.16, 'bandpass', 1400 + Math.random() * 400, 4, 0.05 * L);   // rubber on paint
+    } else if (kind === 'bounce') {
+      tone(t, 'triangle', 170 + Math.random() * 50, 105, 0.12, 0.16 * L);
+      burst(t, 0.06, 'lowpass', 600, 1, 0.1 * L);
+    } else if (kind === 'post') {
+      tone(t, 'square', 520 + Math.random() * 60, 380, 0.09, 0.05 * L);                  // the steel
+      tone(t, 'triangle', 1380 + Math.random() * 150, 1250, 0.16, 0.05 * L);
+      burst(t, 0.05, 'bandpass', 2600, 1.5, 0.16 * L);                                   // the foot giving
+      tone(t, 'sine', 120, 70, 0.12, 0.2 * L);                                           // the knock through the car
+    } else {
+      tone(t, 'triangle', 900 + Math.random() * 200, 700, 0.1, 0.05 * L);
+      burst(t, 0.04, 'bandpass', 1800, 2, 0.06 * L);
+    }
+  }
+
   // a wooden picket fence knocked down (src/world/breakfence.js; Martin 2026-11-22: a slight breaking sound):
   // 'snap' the dry crack of the panel tearing off its posts, a few splinters and the hollow knock of the
   // boards; 'land' the soft clack of a panel hitting the pavement. level 0..1.3 from the speed.
@@ -757,7 +803,7 @@ export function createAudio() {
   }
 
   return {
-    start, update, updateRemotes, updateSpace, chime, beep, putt, smash, wood, panel,
+    start, update, updateRemotes, updateSpace, chime, beep, putt, smash, wood, rubber, panel,
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     setCar(spec) {

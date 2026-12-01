@@ -19,7 +19,8 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { createKerb } from './kerb.js';
 import { RUMMU_IN, rummuBend } from '../../race/piritaedge.js';
-import { tyreWallMesh, roadSideOf, WHITE, BLACK } from './tyrewear.js';
+import { roadSideOf, WHITE, BLACK } from './tyrewear.js';
+import { wallRows, wallBack, givingWall, looseTyres } from './tyredraw.js';
 
 const H = 0.12;                                              // the kerb's height
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -148,17 +149,17 @@ export function createRummuKurv(scene, world, lap, L) {
       need -= l;
     }
   }
+  // what stops the car: a hard back just behind the stacks (Martin 1 Dec 2026: the stacks give when a car goes in,
+  // src/cars/tyrewall.js, so a car squeezes them against it; before, the wall's face was the tyres')
+  const backOf = (k) => { const [x, z] = roadSideOf(wall, k, 1); return [-x, -z]; };
+  const { stacks, depth } = wallRows(wall, backOf, () => 1);
+  world.addSolids(wallBack(wall, backOf, depth, 5));
   {
-    const solids = [];
-    for (let k = 0; k + 1 < wall.length; k += 5) {
-      const a = wall[k], b = wall[Math.min(wall.length - 1, k + 5)], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      // (half a metre thick, its face at the tyres' and the rest behind them: the cars' field of solid things is in
-      // half-metre cells, and a wall as thin as the tyres let a car through at 50 km/h)
-      const ux = (b[0] - a[0]) / (len || 1), uz = (b[1] - a[1]) / (len || 1);
-      solids.push({ x: (a[0] + b[0]) / 2 - uz * 0.2, z: (a[1] + b[1]) / 2 + ux * 0.2, yaw: Math.atan2(-uz, ux), hx: len / 2 + 0.3, hz: 0.52 });
-    }
-    world.addSolids(solids);
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+    for (const st of stacks) { st.jx = (rnd() - 0.5) * 0.06; st.jz = (rnd() - 0.5) * 0.06; st.yaw = rnd() * 6.283; st.short = rnd() < 0.12; }
   }
+  const giving = givingWall(world, stacks, 'rummu tyres');
 
   // ---- what is drawn
   const group = still(new THREE.Group());
@@ -169,13 +170,9 @@ export function createRummuKurv(scene, world, lap, L) {
 
 
   function* buildWall() {
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
     // white and black in turn along it, the first white
-    const im = tyreWallMesh(wall.map(([x, z], k) => {
-      const jx = (rnd() - 0.5) * 0.06, jz = (rnd() - 0.5) * 0.06;
-      return { x: x + jx, z: z + jz, y: world.heightAt(x, z) - 0.02, yaw: rnd() * 6.283, short: rnd() < 0.12, road: roadSideOf(wall, k, 1), colour: k % 2 ? BLACK : WHITE };
-    }), 7);
+    const im = giving.mesh(stacks.map((st, k) => ({ x: st.x + st.jx, z: st.z + st.jz, y: world.heightAt(st.x, st.z) - 0.02, yaw: st.yaw, short: st.short, road: roadSideOf(wall, k, 1), colour: k % 2 ? BLACK : WHITE })), 7);
+    looseTyres(scene);
     yield;
     group.add(im);
   }
@@ -192,7 +189,7 @@ export function createRummuKurv(scene, world, lap, L) {
   let cornerBuilt = false, clock = 0, last = 0;
   return {
     info: () => ({ runs: runs.length, kerb: pieces.filter((p) => p.built).length, of: pieces.length, corner: cornerBuilt, lean: posts.map((p) => +Math.hypot(p.tx, p.tz).toFixed(2)), wall: wall.length }),
-    posts, wall,
+    posts, wall, W: giving.W,
     update(car) {
       if (!car) return;
       const now = performance.now(), dt = Math.min(0.1, (now - (last || now)) / 1000);

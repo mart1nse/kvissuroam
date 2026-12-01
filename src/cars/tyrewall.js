@@ -1,0 +1,373 @@
+// Tyre walls that give (Martin, 1 Dec 2026, of the Pirita lap's walls: "make an animation and car reaction for hitting
+// the tire walls. Some tires can fly away, the tires slightly displace, car pops up and or sways to the side etc."; the
+// Kloostrimetsa and Merivälja walls made deeper "so there is room for it to deform"; the garage puts them back).
+//
+// Each stack of tyres is a small body of its own: a circle STACK_R round on the ground that a car's outline shoves
+// about. A car that meets a stack hands it some of its speed (as one body meeting a much lighter one), the stack slides
+// back and into the stacks behind it, which pass the shove on, and every stack slides to a stop on the ground. A stack
+// can only go so far back (`room`: the wall's back, where a hard stop behind the last row stands, world.addSolids, so
+// a car never goes through): stacks pressed against it are squeezed between the car and the back, and from there the
+// tyres are a stiff spring that takes the car's speed into them away fast (JAM_A, JAM_K). A stack hit hard loses its
+// top tyres, which fly (`flying`), tumble, bounce and lie where they land; a car that comes by kicks them on.
+// The hardest knock of a step throws the end or side of the car that met it up (tyrestacks.js tyreThrow: it rocks on its
+// springs, a hard one lifts it off the ground) and, met off its middle, the shove turns the car.
+//
+// Nothing here draws: src/world/tln/tyredraw.js puts the stacks' and the flying tyres' places into the meshes. The car's
+// part runs in the physics step (tyreWallContacts); the stacks' own sliding, the flying tyres and the kicks once a
+// frame (tickTyreWalls). Nothing runs while no car is near a wall and nothing of it moves. Only the own car moves them
+// (the others' cars do not: the walls are each player's own, until the garage).
+import { tyreThrow } from './tyrestacks.js';
+
+export const STACK_R = 0.31;            // m: a stack's radius (a tyre 0.62 m across)
+export const TYRE_H = 0.2;              // m: one tyre's height in a stack
+const MS = 90;                          // kg: a stack of five tyres (bolted together and to the next, sand in the bottom one)
+const E = 0.08;                         // how much a stack bounces off the car
+const MU = 6.5;                         // m/s²: a stack sliding on the ground slows this fast
+const FLY_V = 5;                        // m/s: a stack shoved faster than this loses its top tyre, more the faster
+const POP_V = 7;                        // m/s: a car still going this fast into a squeezed stack pops a tyre off its top
+const JAM = 0.03;                       // m: a stack pressed this far past its room is squeezed
+const JAM_A = 26, JAM_K = 150;          // m/s² (+ per metre squeezed): what a squeezed stack takes off the car's speed into it
+const MOST = 3.2;                       // m: no stack goes further than this from where it stood
+const FLY_MAX = 72;                     // flying or lying tyres at once (the oldest lying one is taken for a new one)
+const CELL = 2;                         // m: the grid the stacks are found in (by where they stood)
+const RC = 0.45;                        // m: the car's outline's corners rounded this much
+const NEAR = 1.4;                       // m: stacks that stood closer than this can push each other
+
+// stacks: [{ x, z, bx, bz, room, tyres }] where each stood, the way back from the road (unit), how far back it can go
+// before it is squeezed, how many tyres high (5, or 4). The order is the wall mesh's (tyredraw.js).
+export function addTyreWall(world, stacks, { name = 'tyre wall' } = {}) {
+  const n = stacks.length;
+  const f = () => new Float64Array(n);
+  const W = {
+    name, n, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(),
+    lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
+    tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
+    wake: [], nbStart: null, nbList: null, grid: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
+  };
+  let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
+  stacks.forEach((s, i) => {
+    W.rx[i] = s.x; W.rz[i] = s.z; W.bx[i] = s.bx; W.bz[i] = s.bz; W.room[i] = s.room;
+    W.tyres0[i] = W.tyres[i] = s.tyres || 5;
+    gx0 = Math.min(gx0, s.x); gz0 = Math.min(gz0, s.z); gx1 = Math.max(gx1, s.x); gz1 = Math.max(gz1, s.z);
+  });
+  W.x0 = gx0; W.z0 = gz0; W.x1 = gx1; W.z1 = gz1;
+  // the grid of where they stood
+  const nx = Math.floor((gx1 - gx0) / CELL) + 1, nz = Math.floor((gz1 - gz0) / CELL) + 1;
+  const start = new Int32Array(nx * nz + 1), cellOf = (i) => Math.floor((W.rz[i] - gz0) / CELL) * nx + Math.floor((W.rx[i] - gx0) / CELL);
+  for (let i = 0; i < n; i++) start[cellOf(i) + 1]++;
+  for (let k = 0; k < nx * nz; k++) start[k + 1] += start[k];
+  const fill = start.slice(0, -1), items = new Int32Array(n);
+  for (let i = 0; i < n; i++) items[fill[cellOf(i)]++] = i;
+  W.grid = { nx, nz, start, items };
+  // each stack's neighbours (by where they stood), for the shove passed on
+  const nb = [];
+  for (let i = 0; i < n; i++) {
+    const list = [], c = Math.floor((W.rx[i] - gx0) / CELL), r = Math.floor((W.rz[i] - gz0) / CELL);
+    for (let q = Math.max(0, r - 1); q <= Math.min(nz - 1, r + 1); q++) for (let p = Math.max(0, c - 1); p <= Math.min(nx - 1, c + 1); p++) {
+      const k = q * nx + p;
+      for (let j = start[k]; j < start[k + 1]; j++) { const o = items[j]; if (o !== i && Math.hypot(W.rx[o] - W.rx[i], W.rz[o] - W.rz[i]) < NEAR) list.push(o); }
+    }
+    nb.push(list);
+  }
+  W.nbStart = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) W.nbStart[i + 1] = W.nbStart[i] + nb[i].length;
+  W.nbList = Int32Array.from(nb.flat());
+  (world.tyreWalls ||= []).push(W);
+  return W;
+}
+
+// the tyres in the air or lying about, of every wall: { x, y, z, vx, vy, vz, ax, az (the axis it tumbles round), ang,
+// spin, yaw, lying, wall, stack (whose paint it has), t (when it last moved) }
+export const flying = [];
+let clock = 0;
+
+const wake = (W, i) => { if (!W.awake[i]) { W.awake[i] = 1; W.wake.push(i); } W.dirty[i] = 1; W.anyDirty = true; };
+
+// how far the stack's place is past its room, after a push: the push it could not take
+function clampRoom(W, i) {
+  const back = W.dx[i] * W.bx[i] + W.dz[i] * W.bz[i];
+  let over = 0;
+  if (back > W.room[i]) { over = back - W.room[i]; W.dx[i] -= W.bx[i] * over; W.dz[i] -= W.bz[i] * over; }
+  const d = Math.hypot(W.dx[i], W.dz[i]);
+  if (d > MOST) { W.dx[i] *= MOST / d; W.dz[i] *= MOST / d; }
+  return over;
+}
+
+// a tyre off the top of stack i, thrown at (vx, vy, vz)
+function launch(world, W, i, vx, vy, vz) {
+  if (W.tyres[i] <= 1) return false;
+  let slot = null;
+  if (flying.length >= FLY_MAX) {
+    // (the one lying longest goes)
+    let old = -1, t = Infinity;
+    for (let k = 0; k < flying.length; k++) if (flying[k].lying && flying[k].t < t) { t = flying[k].t; old = k; }
+    if (old < 0) return false;
+    slot = flying[old];
+  }
+  const top = W.tyres[i] - 0.5;
+  W.tyres[i]--;
+  wake(W, i);
+  const x = W.rx[i] + W.dx[i], z = W.rz[i] + W.dz[i];
+  const a = Math.random() * Math.PI * 2;
+  const T = slot || {};
+  Object.assign(T, {
+    x, y: world.heightAt(x, z) + top * TYRE_H, z, vx, vy, vz, ax: Math.cos(a), az: Math.sin(a), ang: 0,
+    spin: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 8), yaw: Math.random() * 6.283, lying: false, wall: W, stack: i, t: clock, landed: 0, slot: -1, drawn: -1, kickT: undefined,
+  });
+  if (!slot) flying.push(T);
+  return true;
+}
+
+// ---- the car against the stacks: in the physics step, after the car has moved and been put clear of the solid things.
+// wv: [vx, vz] the car's velocity on the map, changed here; m its mass. (fx, fz) its forward, (rx, rz) its right.
+const tmpHit = { v: 0, px: 0, py: 0 };
+export function tyreWallContacts(world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
+  const walls = world.tyreWalls;
+  tmpHit.v = 0;
+  for (let k = 0; k < walls.length; k++) wallContacts(walls[k], world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv);
+  if (tmpHit.v > 0) {
+    // (the end or side that met them thrown up, as off the FK kart track's rows: softer, tyres give)
+    tyreThrow(car, tmpHit.v * 0.75, tmpHit.px, tmpHit.py, hl, hwid);
+    car.hit = Math.max(car.hit || 0, tmpHit.v * 0.45);
+    car.tyreWallHit = Math.max(car.tyreWallHit || 0, tmpHit.v);
+  }
+}
+function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
+  const R = STACK_R, reach = hl + hwid + R + MOST;
+  if (car.x < W.x0 - reach || car.x > W.x1 + reach || car.z < W.z0 - reach || car.z > W.z1 + reach) return;
+  const G = W.grid;
+  const c0 = Math.max(0, Math.floor((car.x - reach - W.x0) / CELL)), c1 = Math.min(G.nx - 1, Math.floor((car.x + reach - W.x0) / CELL));
+  const r0 = Math.max(0, Math.floor((car.z - reach - W.z0) / CELL)), r1 = Math.min(G.nz - 1, Math.floor((car.z + reach - W.z0) / CELL));
+  const iz = car.iz;
+  for (let q = r0; q <= r1; q++) for (let c = c0; c <= c1; c++) {
+    const cell = q * G.nx + c;
+    for (let j = G.start[cell]; j < G.start[cell + 1]; j++) {
+      const i = G.items[j];
+      const px = W.rx[i] + W.dx[i], pz = W.rz[i] + W.dz[i];
+      const ex = px - car.x, ez = pz - car.z;
+      const lx = ex * fx + ez * fz, ly = ex * rx + ez * rz;
+      if (Math.abs(lx) >= hl + R || Math.abs(ly) >= hwid + R) continue;
+      // (a car up in the air over the stack passes over it)
+      if (car.airborne && car.hy - 0.11 > world.heightAt(px, pz) + W.tyres[i] * TYRE_H) continue;
+      // (the car's outline with rounded corners, RC round: a stack at a corner is met across the corner and goes off
+      // to the side, where with square corners a car going along a wall at a slant ploughs the row ahead of its nose)
+      const hc = hl - RC, wc = hwid - RC, RR = R + RC;
+      const cx = Math.max(-hc, Math.min(hc, lx)), cy = Math.max(-wc, Math.min(wc, ly));
+      let nlx, nly, pen, ox, oy;
+      if (cx !== lx || cy !== ly) {
+        const ddx = lx - cx, ddy = ly - cy, d = Math.hypot(ddx, ddy);
+        if (d >= RR) continue;
+        nlx = ddx / d; nly = ddy / d; pen = RR - d;
+        ox = cx + nlx * RC; oy = cy + nly * RC;
+      } else {
+        // (inside the outline, the car having gone on into a squeezed stack: out through the nearest side that faces
+        // the way back into the wall, where it can go; failing that the nearest side)
+        const ds = [hc - lx + RR, lx + hc + RR, wc - ly + RR, ly + wc + RR];
+        const bl = W.bx[i] * fx + W.bz[i] * fz, br = W.bx[i] * rx + W.bz[i] * rz, dir = [bl, -bl, br, -br];
+        let face = -1;
+        for (let k = 0; k < 4; k++) if (dir[k] > 0.2 && (face < 0 || ds[k] < ds[face])) face = k;
+        if (face < 0) face = ds.indexOf(Math.min(...ds));
+        pen = ds[face]; ox = lx; oy = ly;
+        if (face === 0) { nlx = 1; nly = 0; ox = hl; }
+        else if (face === 1) { nlx = -1; nly = 0; ox = -hl; }
+        else if (face === 2) { nlx = 0; nly = 1; oy = hwid; }
+        else { nlx = 0; nly = -1; oy = -hwid; }
+      }
+      // n: from the car to the stack, on the map; o: the car's point that met it, from its middle
+      const nx = fx * nlx + rx * nly, nz = fz * nlx + rz * nly;
+      const wox = fx * ox + rx * oy, woz = fz * ox + rz * oy;
+      // the stack out of the car's way, as far as its room lets it
+      W.dx[i] += nx * pen; W.dz[i] += nz * pen;
+      const over = clampRoom(W, i);
+      wake(W, i);
+      W.touched = true;
+      const pvx = wv[0] - car.yawRate * woz, pvz = wv[1] + car.yawRate * wox;
+      const vn = (pvx - W.vx[i]) * nx + (pvz - W.vz[i]) * nz;
+      if (over > JAM) {
+        // squeezed between the car and the wall's back: drawn pressed in along n
+        const s = Math.max(0.5, 1 - over / (2 * R));
+        if (s < W.sq[i]) { W.sq[i] = s; W.sqx[i] = nx; W.sqz[i] = nz; }
+      }
+      if (vn <= 0) continue;
+      const rn = wox * nz - woz * nx, k = 1 / m + (rn * rn) / iz;
+      let J;
+      if (over > JAM) {
+        // a squeezed stack: the tyres a stiff spring, taking the car's speed into them away (the stack keeps still)
+        J = Math.min(vn / k, m * (JAM_A + JAM_K * over) * dt);
+        if (vn > POP_V && W.tyres[i] > 2 && Math.random() < 0.25) launch(world, W, i, wv[0] * 0.4 + nx * 2 + (Math.random() - 0.5) * 2, 3 + vn * 0.25 + Math.random() * 2, wv[1] * 0.4 + nz * 2 + (Math.random() - 0.5) * 2);
+      } else {
+        J = ((1 + E) * vn) / (1 / MS + k);
+        const dv = J / MS;
+        W.vx[i] += nx * dv; W.vz[i] += nz * dv;
+        // (leant over by the shove, and left leaning a little)
+        W.tilt[i] = Math.max(W.tilt[i], Math.min(0.16, dv * 0.022));
+        // shoved hard: its top tyres fly, with it and up
+        if (dv > FLY_V) {
+          const nfly = Math.min(3, 1 + Math.floor((dv - FLY_V) / 6));
+          for (let t = 0; t < nfly; t++) {
+            if (t && Math.random() < 0.4) continue;
+            const sp = 0.55 + Math.random() * 0.6;
+            launch(world, W, i, W.vx[i] * sp + (Math.random() - 0.5) * 2.5, 1.8 + dv * (0.18 + Math.random() * 0.12), W.vz[i] * sp + (Math.random() - 0.5) * 2.5);
+          }
+        }
+      }
+      // the push on the car: back along n, through the point that met it (it turns a car met off its middle)
+      wv[0] -= (J * nx) / m; wv[1] -= (J * nz) / m;
+      car.yawRate -= (rn * J) / iz;
+      // the tyres' rubber along the car's side: some of its speed along them
+      const tx = -nz, tz = nx, vt = (pvx - W.vx[i]) * tx + (pvz - W.vz[i]) * tz, rt = wox * tz - woz * tx;
+      const jt = Math.sign(vt) * Math.min(Math.abs(vt) / (1 / m + (rt * rt) / iz), 0.3 * J);
+      wv[0] -= (jt * tx) / m; wv[1] -= (jt * tz) / m;
+      car.yawRate -= (rt * jt) / iz;
+      if (over <= JAM) { W.vx[i] += (tx * jt) / MS * 0.5; W.vz[i] += (tz * jt) / MS * 0.5; }
+      if (vn > tmpHit.v) { tmpHit.v = vn; tmpHit.px = ox; tmpHit.py = oy; }
+    }
+  }
+}
+
+// ---- once a frame: the stacks sliding and pushing each other, the tyres flying, a car kicking the lying ones.
+// car: the own car (for the kicks), or null. Returns what happened, for the sound: { shoved (fastest stack set going,
+// m/s), landed (hardest landing of a flying tyre, m/s), kicked }.
+const out = { shoved: 0, landed: 0, kicked: 0 };
+export function tickTyreWalls(world, car, dt) {
+  out.shoved = out.landed = out.kicked = 0;
+  const walls = world.tyreWalls;
+  if (!walls) return out;
+  dt = Math.min(dt || 0.016, 0.05);
+  clock += dt;
+  for (let w = 0; w < walls.length; w++) tickWall(walls[w], dt);
+  if (flying.length) tickFlying(world, car, dt);
+  return out;
+}
+
+function tickWall(W, dt) {
+  const A = W.wake;
+  if (!A.length) return;
+  const R2 = 2 * STACK_R;
+  // (the ones woken in this pass move from the next frame on)
+  let end = A.length;
+  for (let a = 0; a < end; a++) {
+    const i = A[a];
+    const sp = Math.hypot(W.vx[i], W.vz[i]);
+    if (sp > out.shoved) out.shoved = sp;
+    if (sp > 0) {
+      W.dx[i] += W.vx[i] * dt; W.dz[i] += W.vz[i] * dt;
+      const over = clampRoom(W, i);
+      // (against the back: its speed back is gone)
+      if (over > 0) { const vb = W.vx[i] * W.bx[i] + W.vz[i] * W.bz[i]; if (vb > 0) { W.vx[i] -= W.bx[i] * vb; W.vz[i] -= W.bz[i] * vb; } }
+      const s2 = Math.hypot(W.vx[i], W.vz[i]), keep = s2 > 0 ? Math.max(0, s2 - MU * dt) / s2 : 0;
+      W.vx[i] *= keep; W.vz[i] *= keep;
+    }
+    // into the stacks round it: they part, and the faster passes its speed on along the line between them
+    for (let k = W.nbStart[i]; k < W.nbStart[i + 1]; k++) {
+      const j = W.nbList[k];
+      const ex = W.rx[j] + W.dx[j] - W.rx[i] - W.dx[i], ez = W.rz[j] + W.dz[j] - W.rz[i] - W.dz[i];
+      const d = Math.hypot(ex, ez);
+      if (d >= R2 - 0.015 || d < 1e-6) continue;
+      const nx = ex / d, nz = ez / d, gap = R2 - 0.01 - d;
+      // (each takes half the parting, or all of it when the other is against the back)
+      W.dx[j] += nx * gap * 0.5; W.dz[j] += nz * gap * 0.5;
+      const oj = clampRoom(W, j);
+      const give = gap * 0.5 + oj;
+      W.dx[i] -= nx * give; W.dz[i] -= nz * give;
+      clampRoom(W, i);
+      const vn = (W.vx[i] - W.vx[j]) * nx + (W.vz[i] - W.vz[j]) * nz;
+      if (vn > 0) {
+        const jv = vn * (oj > 0 ? 1.1 : 0.55);
+        W.vx[i] -= nx * jv; W.vz[i] -= nz * jv;
+        if (oj <= 0) { W.vx[j] += nx * vn * 0.55; W.vz[j] += nz * vn * 0.55; W.tilt[j] = Math.max(W.tilt[j], Math.min(0.12, vn * 0.02)); }
+      }
+      if (gap > 0.004 || vn > 0) wake(W, j);
+    }
+    // the stack leaning the way it slides, a little left over; a squeeze easing back to a dent
+    const lt = Math.min(0.3, Math.hypot(W.vx[i], W.vz[i]) * 0.06), sp2 = Math.hypot(W.vx[i], W.vz[i]);
+    const wantX = sp2 > 0.01 ? (W.vx[i] / sp2) * Math.max(lt, W.tilt[i]) : W.lx[i] !== 0 || W.lz[i] !== 0 ? (W.lx[i] / Math.hypot(W.lx[i], W.lz[i])) * W.tilt[i] : 0;
+    const wantZ = sp2 > 0.01 ? (W.vz[i] / sp2) * Math.max(lt, W.tilt[i]) : W.lx[i] !== 0 || W.lz[i] !== 0 ? (W.lz[i] / Math.hypot(W.lx[i], W.lz[i])) * W.tilt[i] : 0;
+    const e = 1 - Math.exp(-dt * 9);
+    W.lx[i] += (wantX - W.lx[i]) * e; W.lz[i] += (wantZ - W.lz[i]) * e;
+    if (W.sq[i] < 1) {
+      const dent = 1 - (1 - W.sq[i]) * 0.35;
+      if (dent < W.sqDent[i]) W.sqDent[i] = dent;
+      W.sq[i] = Math.min(1, W.sq[i] + dt * 0.8);
+      if (W.sq[i] > W.sqDent[i]) W.sq[i] = W.sqDent[i];
+    }
+    W.dirty[i] = 1; W.anyDirty = true;
+    // asleep when it has stopped and settled
+    if (sp2 < 0.01 && Math.abs(W.lx[i] - wantX) + Math.abs(W.lz[i] - wantZ) < 0.002 && (W.sq[i] >= 1 || W.sq[i] <= W.sqDent[i] + 1e-4)) {
+      W.vx[i] = W.vz[i] = 0; W.awake[i] = 0;
+      A[a] = A[end - 1]; A[end - 1] = A[A.length - 1]; A.pop(); end--; a--;
+    }
+  }
+}
+
+function tickFlying(world, car, dt) {
+  let fxc = 0, fzc = 0, rxc = 0, rzc = 0, cvx = 0, cvz = 0, cs = 0;
+  if (car) {
+    fxc = Math.sin(car.yaw); fzc = -Math.cos(car.yaw); rxc = Math.cos(car.yaw); rzc = Math.sin(car.yaw);
+    cvx = car.vx * fxc + car.vy * rxc; cvz = car.vx * fzc + car.vy * rzc; cs = Math.hypot(cvx, cvz);
+  }
+  const hl = car ? (car.halfLen || 2.2) + 0.3 : 0, hw = car ? (car.halfWid || 0.9) + 0.3 : 0;
+  for (const T of flying) {
+    // a car coming through kicks it on (a tyre lying or still low)
+    if (car && cs > 1.5) {
+      const ex = T.x - car.x, ez = T.z - car.z, ax = ex * fxc + ez * fzc, ay = ex * rxc + ez * rzc;
+      if (Math.abs(ax) < hl && Math.abs(ay) < hw && T.y < (car.y ?? T.y) + 0.9 && (T.lying || T.kickT === undefined || clock - T.kickT > 0.3)) {
+        const side = ay >= 0 ? 1 : -1, k = 0.7 + Math.random() * 0.4;
+        T.vx = cvx * k + rxc * side * (1 + cs * 0.12); T.vz = cvz * k + rzc * side * (1 + cs * 0.12);
+        T.vy = 1.2 + Math.min(cs, 25) * 0.12 + Math.random();
+        T.spin = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 8);
+        T.lying = false; T.kickT = clock; T.t = clock;
+        out.kicked = Math.max(out.kicked, cs);
+      }
+    }
+    if (T.lying) continue;
+    T.vy -= 9.81 * dt;
+    T.x += T.vx * dt; T.y += T.vy * dt; T.z += T.vz * dt;
+    T.ang += T.spin * dt;
+    const g = world.heightAt(T.x, T.z) + 0.1;
+    if (T.y < g) {
+      T.y = g;
+      if (T.vy < -1.4) {
+        // a bounce: rubber, it comes up again a little and skids on
+        out.landed = Math.max(out.landed, -T.vy);
+        T.vy = -T.vy * 0.38; T.vx *= 0.72; T.vz *= 0.72; T.spin *= 0.55; T.landed++;
+      } else {
+        T.vy = 0;
+        const s = Math.hypot(T.vx, T.vz), keep = s > 0 ? Math.max(0, s - 5 * dt) / s : 0;
+        T.vx *= keep; T.vz *= keep;
+        // it falls flat: the nearest flat way round
+        const flat = Math.round(T.ang / Math.PI) * Math.PI;
+        T.ang += (flat - T.ang) * (1 - Math.exp(-dt * 10));
+        T.spin *= Math.exp(-dt * 6);
+        if (s < 0.15 && Math.abs(flat - T.ang) < 0.02) { T.ang = flat; T.vx = T.vz = 0; T.lying = true; }
+      }
+    }
+    // (into deep water: gone under)
+    if (T.y < -50) { T.lying = true; T.y = -100; }
+    T.t = clock;
+  }
+}
+
+// the garage: every stack back where it stood, whole, and no tyres about
+export function mendTyreWalls(world) {
+  for (const W of world.tyreWalls || []) {
+    for (let i = 0; i < W.n; i++) {
+      if (W.dx[i] === 0 && W.dz[i] === 0 && W.tyres[i] === W.tyres0[i] && W.sq[i] === 1 && W.lx[i] === 0 && W.lz[i] === 0 && W.tilt[i] === 0) continue;
+      W.dx[i] = W.dz[i] = W.vx[i] = W.vz[i] = W.lx[i] = W.lz[i] = W.tilt[i] = 0;
+      W.sq[i] = W.sqDent[i] = 1; W.tyres[i] = W.tyres0[i]; W.awake[i] = 0;
+      W.dirty[i] = 1; W.anyDirty = true;
+    }
+    W.wake.length = 0;
+  }
+  flying.length = 0;
+}
+
+// (for the tools)
+export function tyreWallInfo(world) {
+  return (world.tyreWalls || []).map((W) => {
+    let moved = 0, most = 0, lost = 0;
+    for (let i = 0; i < W.n; i++) { const d = Math.hypot(W.dx[i], W.dz[i]); if (d > 0.02) moved++; most = Math.max(most, d); lost += W.tyres0[i] - W.tyres[i]; }
+    return { name: W.name, stacks: W.n, moved, most: +most.toFixed(2), lost, awake: W.wake.length };
+  });
+}
+export const flyingInfo = () => ({ flying: flying.filter((t) => !t.lying).length, lying: flying.filter((t) => t.lying).length });

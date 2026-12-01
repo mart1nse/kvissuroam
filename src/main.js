@@ -224,7 +224,7 @@ import { patareiWalls, patareiClear, createPatarei } from './world/tln/patarei.j
 import { iglaClear, createIglupark } from './world/tln/iglupark.js';
 import { noblessnerWalls, noblessnerClear, createNoblessner } from './world/tln/noblessner.js';
 import { createMarinas } from './world/tln/marinas.js';
-import { velodroomWalls, createVelodroom } from './world/tln/velodroom.js';
+import { velodroomWalls, createVelodroom, START as veloStart } from './world/tln/velodroom.js';
 import { lauluvaljakWalls, createLauluvaljak } from './world/tln/lauluvaljak.js';
 import { teletornWalls, createTeletorn } from './world/tln/teletorn.js';
 import { piritaKloosterWalls, createPiritaKlooster } from './world/tln/piritaklooster.js';
@@ -1168,10 +1168,9 @@ async function boot() {
   });
   // the game starts on the race track, just before its last corner (Uueturu at the Ülikooli crossing)
   const sp = createTrack().spawn;
-  // (in Tallinn 1.5 m left of the line and turned a little left, between the hotlap straight on and the drive to the
-  // velodrome half left: Martin 1 Dec 2026; the guide lines on the ground start from here, src/world/tln/velodroom.js)
-  const spSide = TALLINN ? -1.5 : 1.5, spTurn = TALLINN ? -0.07 : 0;
-  world.meta.start = { x: sp.x + Math.cos(sp.yaw) * spSide, z: sp.z + Math.sin(sp.yaw) * spSide, heading: sp.yaw + spTurn };
+  // (in Tallinn on the paving left of Rummu tee, facing the drive to the velodrome, the link to the hotlap half right:
+  // Martin 1 Dec 2026, src/world/tln/velodroom.js START)
+  world.meta.start = TALLINN ? { x: veloStart.x, z: veloStart.z, heading: veloStart.yaw } : { x: sp.x + Math.cos(sp.yaw) * 1.5, z: sp.z + Math.sin(sp.yaw) * 1.5, heading: sp.yaw };
   const s0 = world.meta.start;
   const loads = [world.loadAround(s0.x, s0.z, 200)];
   if (resume?.pose) loads.push(world.loadAround(resume.pose.x, resume.pose.z, 200));

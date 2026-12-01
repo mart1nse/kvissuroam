@@ -37,7 +37,7 @@ export const LANDMARKS = [
   { x: -3114, z: 2771, style: 2.85, rgb: 0xc4705e, roof: 0x5fae90 },     // Kadrioru loss: red with white, green copper roofs (2.85: plaster, no clay tiles; its garden: kadriorg.js)
   { x: -3134.4, z: 2828.9, style: 2.85, rgb: 0xc4705e, roof: 0x5fae90 },   // its two pavilions on the garden's corners
   { x: -3095.8, z: 2716.0, style: 2.85, rgb: 0xc4705e, roof: 0x5fae90 },
-  { x: -5415, z: 3245, style: 3, rgb: 0xe6dcc2, roof: 0x3c3e42 },        // Rahvusooper Estonia: cream
+  { x: -5415, z: 3245, style: 3, rgb: 0xefe3c0, roof: 0x86b3a0 },        // Rahvusooper Estonia: cream, copper-green roofs (its fronts: estoniapst.js)
   // Balti Jaama turg (29 Nov, from the May 2024 obliques): pale stone and glass under zinc roofs, not the survey's purple
   { x: -6280, z: 2515, style: 2.85, rgb: 0xd3cfc6, roof: 0x7a8794 },     // Balti Jaama turg: pale stone and glass, zinc roofs
   { x: -5846, z: 3100, style: 3.4, rgb: 0xc9c6bd, roof: 0xb4613f },      // Niguliste kirik: limestone, orange tiles (its helm: niguliste.js)

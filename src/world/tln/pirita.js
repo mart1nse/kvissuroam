@@ -32,6 +32,7 @@ import { createPiritaLine } from './piritaline.js';
 import { createRummuKurv } from './rummukurv.js';
 import { createPiritaKeskus } from './piritakeskus.js';
 import { createKoseKurv, koseKurvVectors } from './kosekurv.js';
+import { pitsVectors, pitsWorld, pitsAt, pitsOn } from './kosepits.js';
 import { createRaiduriKurv } from './raidurikurv.js';
 import { createMerivaljaTyres } from './merivaljatyres.js';
 import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js';
@@ -227,6 +228,8 @@ export function piritaVectors(vectors) {
   }
   // the inside of Kose kurv: asphalt to its real edge, a strip of gravel round the apex (kosekurv.js)
   koseKurvVectors(vectors);
+  // the pit straight on Kose tee: its own measured lines and the pit strip's tarmac (kosepits.js)
+  pitsVectors(vectors);
   // a street that meets the lap in the woods (20 lap points either side) has no kerb either (Martin, 29 Nov 2026, where Kloostrimetsa tee's side
   // road joins at the Lükati link: "there are white lines from that street coming onto the main track"). The ground
   // draws a light band round a kerbed street's paint, and that paint goes on over the lap's to its round end at the
@@ -256,7 +259,7 @@ export function piritaVectors(vectors) {
     const line = (o, [on, gap], keep, w = 0.13) => {
       for (let s = s0; s + on <= end; s += on + gap) {
         const sm = s + on / 2, i = iOf(sm);
-        if (inBox(i) || !keep(sm, i)) continue;
+        if (inBox(i) || pitsAt(i) || !keep(sm, i)) continue;
         bar(at(s, o), at(s + on, o), w, lvAt(sm));
       }
     };
@@ -285,7 +288,7 @@ export function piritaVectors(vectors) {
       const walk = (on, gap) => {
         for (let s = s0; s + on <= end; s += on + gap) {
           const sm = s + on / 2, i = iOf(sm);
-          if (inBox(i) || !keep(sm)) continue;
+          if (inBox(i) || pitsAt(i) || !keep(sm)) continue;
           bar(at(s, off(sm)), at(s + on, off(sm)), 0.13, lvAt(sm));
         }
       };
@@ -372,7 +375,7 @@ export function piritaVectors(vectors) {
       let wave = R() * 10;
       for (let s = s0; s <= s1; s += 2.5) {
         const i = iOf(s), h = half(s);
-        if (inBox(i) || L.LV[i] === 1 || L.joins(s, side * (h + 0.6), 1.5)) { flush(); continue; }
+        if (inBox(i) || pitsAt(i) || L.LV[i] === 1 || L.joins(s, side * (h + 0.6), 1.5)) { flush(); continue; }
         wave += 0.25 + R() * 0.2;
         const w = 0.2 + 1.1 * Math.max(0, 0.5 + 0.35 * Math.sin(wave) + 0.25 * Math.sin(wave * 2.7 + 1.3));
         run.push([at(s, side * (h + 0.05)), at(s, side * (h + 0.05 + w))]);
@@ -498,6 +501,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   const line = createPiritaLine(group, { y: (x, z, i) => world.topAt(x, z, L.LV[i]), onRoad: L.onRoad });
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
   const kose = createKoseKurv(scene, world, { shadows, wood });
+  pitsWorld(world);
   // the way out of the left bend before Raiduri tee: a kerb along the grass strip, tyres across the drive (raidurikurv.js)
   const raiduri = createRaiduriKurv(scene, world, { wood });
   // the tyre wall on the median at the way into Merivälja tee, the lap's outside there (merivaljatyres.js)
@@ -624,7 +628,7 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
       while (s < SS[i1 === N ? N - 1 : i1]) {
         const i = iOf(s), zz = zoneAt(i);
         const p = at(s, side * (L.W[i] / 2 + 4.0 + R() * 0.6));
-        const off = !zz || !(zz.woods || zz.id === 'kloosU') || inBox(i) || L.LV[i] === 1 || (i >= 2540 && i < 2610) || L.onRoad(p[0], p[1], 0.8) || L.onPath(p[0], p[1], 0.6) || L.joins(s, side * (L.W[i] / 2 + 0.6), 1.5);
+        const off = !zz || !(zz.woods || zz.id === 'kloosU') || inBox(i) || L.LV[i] === 1 || (i >= 2540 && i < 2610) || pitsOn(p[0], p[1], 0.5) || L.onRoad(p[0], p[1], 0.8) || L.onPath(p[0], p[1], 0.6) || L.joins(s, side * (L.W[i] / 2 + 0.6), 1.5);
         if (off) flush(); else run.push([p[0], p[1]]);
         s += 5.5 + R() * 1.5;
         if (s > end) { flush(); s += 15 + R() * 45; end = s + 40 + R() * 120; }

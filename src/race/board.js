@@ -30,7 +30,7 @@ const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="
 // drag: the drag strip (src/race/drag.js) when its card is in the garage (?drag=1 on a desktop), else null
 // nearTrack(): the track LAP TIMES opens on ('toome', 'raadi', 'drag'; main.js boardTrack), or null for the garage's pick
 // velo: the Pirita velodrome's lap (Tallinn, src/race/velolap.js): a VELODROME tab beside PIRITA-KOSE
-export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, nearTrack = null, onAway = null, velo = null }) {
+export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, nearTrack = null, onAway = null, velo = null, onOtherRec = null }) {
   const menu = document.querySelector('#menu');
   const drive = document.querySelector('#drive');
 
@@ -271,6 +271,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
         .map((p) => ({ name: p.name.slice(0, 40), car: typeof p.car === 'string' ? p.car : '', drv: !!p.drv, at: p.at }));
       const k = `${otherOnline}|${list.map((p) => p.name + p.car + p.at).join('|')}`;
       if (k !== otherKey) { otherKey = k; otherList = { city: OTHER, n: otherOnline, list, v: ++otherV }; }
+      // (and its outright records, one a track, in the same answer: a new one is shown here, src/recnote.js)
+      if (j.rec && typeof j.rec === 'object') onOtherRec?.(OTHER, j.rec);
       picker?.render();
     }).catch(() => {});
   }
@@ -508,5 +510,5 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); e.stopImmediatePropagation(); } }, true);
 
-  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), askOnline: () => askOnline(), others: () => otherList, follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), askOnline: (now) => askOnline(!!now), others: () => otherList, follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

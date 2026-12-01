@@ -172,8 +172,11 @@ def near(p):
 # places"; seven for half an hour that morning): over the Lükati bridge, onto Kloostrimetsa tee, out of the big S,
 # out of Rummu kurv onto the finish straight. Moved 1 Dec 2026 (Martin: "bring the first split a bit forward, right
 # after the first pirita bridge has ended. move the last split a bit later, like 100m later"): the first from 638 to
-# 550, 8 m past the Lükati deck's end (546), the last from 2590 to 2640, 101 m on
-cps = [550, 1360, 1990, 2640]
+# 550, 8 m past the Lükati deck's end (546), the last from 2590 to 2640, 101 m on. Again 1 Dec 2026 (Martin, red lines
+# on a map: "Bring 2nd split earlier to the line before it. Move 3rd split later a bit, to the line. Remove the 4th
+# split and let's stay with the first 3"): the second from 1360 to 1243 (out of the hairpin off Lükati tee onto
+# Kloostrimetsa tee), the third from 1990 to 2048 (Kloostrimetsa tee by Metsniku/Raiduri), the fourth gone
+cps = [550, 1243, 2048]
 # spawn: back up Rummu tee, about 620 m before the line, past the setts by the Pirita tee lights, facing along the
 # lap (Martin 28 Nov 2026: "bring the spawning area back so i can get a faster speed right away over the line";
 # it was 200 m, as Toomemägi's is)

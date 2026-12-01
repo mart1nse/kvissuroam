@@ -1830,6 +1830,24 @@ body.touch #kudonote { top: auto; bottom: calc(max(14px, env(safe-area-inset-bot
 #kudonote b { font-weight: 800; }
 #kudonote small { font-size: .85em; opacity: .75; }
 
+/* a new outright record in the other city (?tln=1, src/recnote.js, Martin 1 Dec 2026): a small pill in the middle,
+   between the lap clock's lines and the car, no button; the city's name, the track, the time in gold, who */
+#recnote { left: 50%; top: 30%; pointer-events: none; color: #fff; white-space: nowrap; max-width: 62vw;
+  overflow: hidden; text-overflow: ellipsis; font-size: clamp(11px, 1vw, 14px); letter-spacing: .1em; font-weight: 600; padding: .45em 1.1em;
+  border-radius: 999px; background: rgba(18, 6, 43, .55); box-shadow: 0 0 0 1px rgba(255, 43, 214, .45), 0 0 14px rgba(255, 43, 214, .25);
+  text-shadow: 0 1px 2px rgba(18, 6, 43, .8); opacity: 0; transform: translate(-50%, -8px); transition: opacity .5s, transform .5s; }
+#recnote.on { opacity: .92; transform: translate(-50%, 0); transition-duration: .3s; }
+#recnote .c { color: var(--cyan, #2ff3ff); font-weight: 800; }
+#recnote .c::after { content: ' · '; color: #fff; opacity: .6; font-weight: 600; }
+#recnote .w { opacity: .85; }
+#recnote .t { color: #ffd23a; font-weight: 800; margin: 0 .5em; }
+#recnote .by { opacity: .7; font-size: .9em; }
+#recnote .n { font-weight: 800; }
+#recnote small { font-size: .85em; opacity: .7; }
+/* (phones: smaller, the car left out) */
+body.touch #recnote { top: 36%; font-size: 10px; max-width: 70vw; }
+body.touch #recnote small { display: none; }
+
 /* ---- the drag strip (src/race/drag.js, ?drag=1): the panel takes the lap panel's look (above), the shift light,
    the two cars' progress, the christmas tree with the launch revs, the question on the line, the timeslip */
 #drag .shift { display: flex; justify-content: center; gap: 6px; margin: 4px 0 3px; }

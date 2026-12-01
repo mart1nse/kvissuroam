@@ -23,7 +23,7 @@ export const SPOTS = [
   { id: 'teletorn', name: 'TV tower', sub: 'Teletorn', x: 2274, z: -1130, to: [2307, -940] },
   { id: 'airport', name: 'Airport', sub: 'Lennart Meri terminal', x: -2650, z: 5395, to: [-2612, 5230] },
   // (Martin 30 Nov: moved to Kopli liinid's seaside promenade: on the shore path, facing the playground and the square at the end of Sepa)
-  { id: 'kopli', name: 'Kopli', sub: 'Seaside promenade', x: -9598.7, z: 45.2, to: [-9559.4, 34.3] },
+  { id: 'kopli', name: 'Kopli', sub: 'Seaside promenade', x: -9526.0, z: 22.2, to: [-9559.4, 34.3] },
   // (Martin 30 Nov: on Turu plats by the market hall, facing up the road past it to the red footbridge)
   { id: 'nomme', name: 'Nõmme', sub: 'Turu plats', x: -9157.8, z: 8413.2, to: [-9203.3, 8292.2] },
   // (Martin 30 Nov: "maybe add FK Kart center also to the tallinn POI's": on the kart track, 12 m before its start line;

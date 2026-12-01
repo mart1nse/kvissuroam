@@ -20,7 +20,7 @@ import { warm } from '../warm.js';
 import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
-import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice } from './piritaedge.js';
+import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
@@ -194,6 +194,18 @@ function createEdges(track, world) {
       for (let i = a + 1; i < b; i++) L[i] = haloCurve(A, tan[a], B, tan[b], at[i - a] / len);
     }
   }
+  // ... and along Pirita tee: the right edge just inside the white edge line, straight past the tyre wall that stands
+  // on that line (piritaedge.js); these points are never slid aside (`fit`)
+  const fixed = new Set();
+  if (!TARTU && lapEdgeLine.at) {
+    const { i1, ease, inset } = PT_HALO, i0 = Math.max(PT_HALO.i0, lapEdgeLine.from);
+    for (let i = i0; i <= i1; i++) {
+      const f = Math.min(1, (i - i0) / ease, (i1 - i) / ease), e = f * f * (3 - 2 * f);
+      const o = HW[i] + (lapEdgeLine.at(i) - inset - HW[i]) * e;
+      kerbs[1][i] = [P[i][0] - tan[i][1] * o, P[i][1] + tan[i][0] * o];
+      fixed.add(i);
+    }
+  }
   // where the lap passes the same junction twice, a kerb band of one pass would run across the road of
   // the other: fade it out there, so the two passes share one outline
   const grid = new Map(), GC = 20;
@@ -231,6 +243,7 @@ function createEdges(track, world) {
     const R = 22, raw = new Map(), out = new Map();
     for (let i = i0 - R; i <= i1 + R; i++) {
       const k = (i + N) % N, [px, pz] = P[k], nx = -tan[k][1], nz = tan[k][0], hw = HW[k];
+      if (fixed.has(k)) { raw.set(i, [0, 0, 0, 0]); continue; }
       const free = (sg) => { let d = 0; while (d < hw + 1 && world.sdfAt(px + nx * sg * d, pz + nz * sg * d) > 0.6) d += 0.25; return d; };
       const paved = (sg) => { let d = 0; while (d < hw + 8 && world.surfaceAt(px + nx * sg * d, pz + nz * sg * d) === PAVED) d += 0.5; return d; };
       const fr = free(1), fl = free(-1);
@@ -244,7 +257,7 @@ function createEdges(track, world) {
       const e = [0, 0, 0, 0];
       for (let k = -R; k <= R; k++) { const r = raw.get(i + k), g = ease(k); for (let j = 0; j < 4; j++) e[j] = Math.max(e[j], r[j] * g); }
       const off = e[0] - e[1], cutR = -e[2], cutL = -e[3];
-      out.set((i + N) % N, [off - cutL, off + cutR]);          // shift of the left and right kerbs along the right-hand normal
+      out.set((i + N) % N, fixed.has((i + N) % N) ? [0, 0] : [off - cutL, off + cutR]);          // shift of the left and right kerbs along the right-hand normal
     }
     return out;
   }

@@ -44,13 +44,19 @@ const PAD = { s: -153, v: 7.5 };
 
 // the flights: from the foot (s0, h0) to the head (s1, h1), n steps of depth d; the car's ramp runs along the steps'
 // noses, so it starts one step before the foot and is up one step before the head
+// (Martin, 1 Dec 2026: "make the car tilt its nose down earlier when starting to drive off the stairs, it's somewhat
+// like a cliff edge just with an angle": the ramp's edge at the head of each flight is rounded, R metres either side of
+// it, so that a car going over starts down before its front wheels reach the top step's nose; R is up to 2.6 m where
+// the landing beyond is long, less on the short ones, never into the next flight)
 const FLIGHTS = [];
 for (const sp of SPINES) {
   for (let i = 0; i < sp.k.length; i += 2) {
     const a = sp.k[i], b = sp.k[i + 1], [foot, head] = a[1] < b[1] ? [a, b] : [b, a];
     const n = Math.max(2, Math.round((head[1] - foot[1]) / RISE)), L = Math.abs(head[0] - foot[0]), dir = Math.sign(head[0] - foot[0]);
     const wide = i === sp.k.length - 2;
-    FLIGHTS.push({ s0: foot[0], h0: foot[1], s1: head[0], h1: head[1], n, d: L / n, dir, v0: (wide ? sp.arm : sp.v)[0], v1: (wide ? sp.arm : sp.v)[1] });
+    const beyond = head === b ? sp.k[i + 2] : sp.k[i - 1];
+    const R = beyond ? Math.min(2.6, Math.abs(beyond[0] - head[0]) * 0.4) : 0;
+    FLIGHTS.push({ s0: foot[0], h0: foot[1], s1: head[0], h1: head[1], n, d: L / n, dir, R, v0: (wide ? sp.arm : sp.v)[0], v1: (wide ? sp.arm : sp.v)[1] });
   }
 }
 // what the car stands on at (s, v), or -Infinity
@@ -68,8 +74,9 @@ function topAt(s, v, pierFoot) {
     const f = FLIGHTS[i];
     if (v < f.v0 || v > f.v1) continue;
     const t = (s - f.s0) * f.dir + f.d;                                     // along the flight from one step before its foot
-    const L = (f.s1 - f.s0) * f.dir;
-    if (t < 0 || t > L + f.d + 0.3) continue;
+    const L = (f.s1 - f.s0) * f.dir, R = f.R;
+    if (t < 0 || t > L + Math.max(f.d + 0.3, R)) continue;
+    if (R > 0 && t > L - R) { const g = (f.h1 - f.h0) / L, e = Math.max(0, L + R - t); return f.h1 - (g * e * e) / (4 * R); }
     return t >= L ? f.h1 : f.h0 + ((f.h1 - f.h0) * t) / L;
   }
   return -Infinity;
@@ -169,6 +176,7 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     yield 'frame';
 
     // ---- the helipad deck between the wings, and what stands at its north end
+    const solids = [];
     const W = W0, E = E0, hw = SPINES[0].k[13][1] + 0.02, he = SPINES[1].k[13][1] + 0.02;
     box(DECK_N, DECK_S, W[1] - 0.3, E[0] + 0.3, 1.2, DECK_H, COL.deck);
     box(DECK_N + 2, DECK_S - 3, -3.6, 18.6, DECK_H - 0.2, DECK_H + 0.02, COL.pad);
@@ -181,6 +189,35 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
       p.add(keep(new THREE.RingGeometry(4.3, 5, 40).rotateX(-Math.PI / 2)), COL.yellow, px, y1, pz);
       for (const dv of [-1, 1]) box(PAD.s - 1.7, PAD.s + 1.7, PAD.v + dv - 0.25, PAD.v + dv + 0.25, y0, y1 + 0.005, COL.yellow);
       box(PAD.s - 0.25, PAD.s + 0.25, PAD.v - 1, PAD.v + 1, y0, y1 + 0.005, COL.yellow);
+    }
+    // the helicopter on the pad (Martin, 1 Dec 2026: "add a helicopter to the H launchpad"): a light twin-engine one
+    // of the kind that lands here, in pastel white with a soft blue band, nose to the sea, rotor still; its cabin and
+    // tail stand as solids for a car on the deck
+    {
+      const [px, pz] = xz(PAD.s, PAD.v), hy = DECK_H + 0.05, hyaw = YP + Math.PI;     // (nose to the north)
+      const H = { body: 0xe8e4ee, band: 0x9fb6d4, glass: 0x2f3a48, dark: 0x4c4e55, skid: 0x6e7076 };
+      const put = (g, col) => { p.add(keep(g.scale(1.2, 1.2, 1.2)), col, px, hy, pz, hyaw); };      // (drawn at 1/1.2 below)
+      const sph = (sx, sy, sz, x, y, z, col) => put(new THREE.SphereGeometry(1, 14, 10).scale(sx, sy, sz).translate(x, y, z), col);
+      const bx = (w, h, d, x, y, z, col, rz = 0, ry = 0) => put(new THREE.BoxGeometry(w, h, d).rotateZ(rz).rotateY(ry).translate(x, y, z), col);
+      sph(0.82, 0.78, 1.65, 0, 1.38, 0.15, H.body);                                   // the cabin
+      sph(0.84, 0.3, 1.5, 0, 1.18, 0.1, H.band);                                      // its band
+      sph(0.7, 0.55, 0.85, 0, 1.55, 1.05, H.glass);                                   // the windscreen
+      sph(0.55, 0.32, 1.0, 0, 2.08, -0.35, H.body);                                   // the engine cowl
+      put(new THREE.CylinderGeometry(0.1, 0.24, 4.6, 10).rotateX(Math.PI / 2).translate(0, 1.72, -3.4), H.body);   // the tail boom
+      bx(0.09, 1.2, 0.75, 0, 2.2, -5.6, H.band, 0, 0);                                // the fin
+      bx(1.6, 0.06, 0.4, 0, 1.75, -4.9, H.body);                                      // the stabiliser
+      bx(0.05, 1.25, 0.14, 0.12, 2.25, -5.75, H.dark); bx(0.05, 0.14, 1.25, 0.12, 2.25, -5.75, H.dark);   // the tail rotor
+      put(new THREE.CylinderGeometry(0.09, 0.12, 0.5, 8).translate(0, 2.55, -0.1), H.dark);              // the mast
+      for (const a of [0.35, 0.35 + Math.PI / 2]) bx(10.2, 0.05, 0.3, 0, 2.82, -0.1, H.dark, 0, a);       // the four blades
+      put(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 10).translate(0, 2.82, -0.1), H.dark);
+      for (const sx of [-1, 1]) {
+        put(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6).rotateX(Math.PI / 2).translate(sx * 0.85, 0.07, 0.15), H.skid);   // the skids
+        for (const z of [-0.55, 0.85]) bx(0.07, 0.7, 0.08, sx * 0.72, 0.4, z, H.skid, sx * 0.35);                          // their struts
+      }
+      for (const [a, b, w, top] of [[-1.9, 2.3, 1.1, 2.6], [-7.2, -1.9, 0.35, 3.3]]) {
+        const [x, z] = xz(PAD.s - (a + b) / 2, PAD.v);
+        solids.push({ x, z, yaw: YP, hx: w, hz: (b - a) / 2, tall: DECK_H + top - world.heightAt(x, z) });
+      }
     }
     // the dark felt on the west wing's north end, the paler east wing's; north of the deck the west corner with the
     // steel stair's slot, the terminal under its glass roof, the east block
@@ -203,7 +240,6 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
       box(s - 0.55, s + 0.55, v - 0.06, v + 0.06, g + 2.4, g + 2.65, COL.arch);
     }
     // the low walls along the wings' and the deck's edges
-    const solids = [];
     for (const [s0, s1, v0, v1] of EDGES) {
       box(s0, s1, v0, v1, DECK_H - 0.4, DECK_H + 0.95, COL.stone);
       for (let a = s0; a < s1 - 0.01; a += 28) {

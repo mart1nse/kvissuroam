@@ -109,10 +109,10 @@ function* buildingGeometrySteps(sector, walls, hg) {
     }
     const key = e ? e.key : base[t] * 64;
     let g = groups.get(key);
-    if (!g) groups.set(key, (g = { b: base[t], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, top: -1e9, eaves: 1e9, real: e ? 1 : 0, plain: !!(e && e.plain) }));
-    // cut: part of a house is modelled by hand (the triangles whose middle the test picks, given their top)
+    if (!g) groups.set(key, (g = { b: base[t], x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, top: -1e9, eaves: 1e9, real: e ? 1 : 0, plain: !!(e && e.plain), stone: !!(e && e.stone), fix: e && e.style !== undefined ? e.style : -1 }));
+    // cut: part of a house is modelled by hand (the triangles whose middle the test picks, given their top and foot)
     const cut = !!(e && e.cut && e.cut(sector.x0 + (pq[t * 3] + pq[t * 3 + 3] + pq[t * 3 + 6]) * 0.05 / 3, sector.z0 + (pq[t * 3 + 2] + pq[t * 3 + 5] + pq[t * 3 + 8]) * 0.05 / 3,
-      Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01));
+      Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01, Math.min(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01));
     // a post (one of its sides' triangles: two corners at its foot, one at its top or the other way round)
     const post = feet && kind[t] === 0 && cq[t * 3] === 60 && cq[t * 3 + 2] === 64;
     const pTop = post ? Math.max(pq[t * 3 + 1], pq[t * 3 + 4], pq[t * 3 + 7]) * 0.01 : 0;
@@ -146,6 +146,7 @@ function* buildingGeometrySteps(sector, walls, hg) {
     g.style = (h >= 10.5 ? 1 : area > 420 ? 2 : 0) + g.real * 4;      // +4: the wall colour is the real one
     if (g.brick) g.style = 5;                                           // red brick with a real colour
     if (g.plain) g.style = 4;                                           // smooth render in its real colour, windows added by hand
+    if (g.plain && g.stone) g.style = 7.25;                             // (or limestone courses in its real colour, no windows: Linnahall)
     if (oldTown && !g.plain && oldTown(sector.x0 + (g.x0 + g.x1) / 2, sector.z0 + (g.z0 + g.z1) / 2)) g.style = (h >= 24 && g.eavesH >= 12 ? 3.4 : 3) + g.real * 4;     // (24 m: the churches, towers and the town hall, not the tall 19th-century houses)
     if (TALLINN && h >= 45 && !g.plain && !(g.style >= 3 && g.style < 4) && !(g.style >= 7)) {
       g.style = 2.3 + g.real * 4;                                       // (Tallinn's high-rises: glass)
@@ -165,6 +166,7 @@ function* buildingGeometrySteps(sector, walls, hg) {
     for (const L of looks) {
       if (L.x - sector.x0 > g.x0 && L.x - sector.x0 < g.x1 && L.z - sector.z0 > g.z0 && L.z - sector.z0 < g.z1) { g.look = L; g.style = L.style + 4; break; }
     }
+    if (g.fix >= 0) g.style = g.fix + 4;                                // (a look set by hand: style as above, the real colour; plain still means no windows)
     g.seed = g.plain ? 0 : Math.round(((Math.abs(Math.sin(b * 12.9898 + g.x0 * 78.233 + g.z0 * 37.719) * 43758.5453)) % 1) * 1023) / 1023;
   }
   const brick = new THREE.Color().setRGB(0.55, 0.25, 0.18, THREE.SRGBColorSpace);

@@ -1,4 +1,4 @@
-// A new phone's first two minutes on AUTO: what stutters?   node tools/phone-first-minutes.cjs [secs=75] [n=18] [port=5198] [slow=40]
+// A new phone's first two minutes on AUTO: what stutters?   node tools/phone-first-minutes.cjs [secs=75] [n=18] [port=5198] [slow=40] [city=tallinn]
 //
 // A friend's iPhone 15 Pro Max, 29 Nov 2026 (Martin: "quite a lot of stutters"): AUTO, level 6 of 8, 60 FPS, game
 // code 3.6 of 16.7 ms, and 34 hitches in its first 65 s of driving, the longest 727 ms (15 graphics card or
@@ -30,7 +30,7 @@ const fs = require('fs');
 
 const CARS = ['impreza', 'f40', 'w201', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4', 'bz4x', 'crv', 'mazda6'];
 
-async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after = 10, step = 0.35 } = {}) {
+async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after = 10, step = 0.35, city = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const ctx = await b.newContext({ ...devices['iPhone 14 Pro Max landscape'], deviceScaleFactor: 1 });
@@ -83,7 +83,11 @@ async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after =
         cur.px = 0; cur.inDraw = 0;
       });
     }, slow);
-    const P = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/race/track.json'))).pts;
+    // (city=tallinn: the same on Tallinn's lap, Pirita-Kose, whose start is its first point: the list is turned so that
+    // the start sits where Toomemägi's does, at point 1700)
+    const TLN = city === 'tallinn';
+    let P = JSON.parse(fs.readFileSync(path.join(__dirname, TLN ? '../src/race/pirita.json' : '../src/race/track.json'))).pts;
+    if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
     // the others: a pack around us and the rest round the lap (as in tools/crowd-hitch.cjs, without the churn)
     await p.addInitScript(([P, N, CARS]) => {
       const I0 = 1700; let seq = 0; const bots = [];
@@ -116,7 +120,7 @@ async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after =
       }
       window.WebSocket = FakeWS;
     }, [P, n, CARS]);
-    await p.goto(`http://localhost:${port}/?gfx=auto`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/?gfx=auto${TLN ? '&city=tallinn' : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.waitForFunction(() => __game.warm >= 20, null, { timeout: 120000 }).catch(() => {});
     await p.waitForTimeout(4000);
@@ -184,7 +188,7 @@ module.exports = { firstMinutes };
 
 if (require.main === module) {
   const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
-  firstMinutes({ port: +(arg.port || 5198), secs: +(arg.secs || 75), n: +(arg.n || 18), slow: +(arg.slow ?? 40) }).then((r) => {
+  firstMinutes({ port: +(arg.port || 5198), secs: +(arg.secs || 75), n: +(arg.n || 18), slow: +(arg.slow ?? 40), city: arg.city || '' }).then((r) => {
     console.log(`a new phone on AUTO: started on level ${r.start.level + 1} of ${r.start.levels}; ${r.moves.join('; ') || 'no rung changed'}`);
     console.log(`while driving (${r.drivingS} s): the shadow setting switched ${r.shadowSwitchesDriving} times; new shader programs ${r.programs}, of them first used inside a drawing ${r.programsInDrawing}; pictures sent ${r.sentMP} MP, of them inside a drawing ${r.inDrawingMP} MP, the most in one ${r.mostMPInOneDrawing} MP; the biggest picture ${r.biggestMP} MP; frames of 29 ms and more ${r.lateFrames}`);
     console.log(`START pressed on level ${r.before.level + 1} (the rung with shadows waiting: ${r.before.eager}): GETTING READY for ${r.readyS} s, shadows ${r.tookShadows ? 'came on under it' : r.before.shadows ? 'were on already' : 'did not come on'}; level ${r.level + 1} at the end`);

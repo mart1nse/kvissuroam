@@ -355,7 +355,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   }
 
   // Tallinn's two: the Pirita-Kose lap and the velodrome's (Martin 1 Dec 2026), a tab each as Tartu's tracks have
-  const VELO_CARD = { id: 'velo', name: 'VELODROME', km: '0.33', surface: 'CONCRETE' };
+  const VELO_CARD = { id: 'velo', name: 'VELODROME', km: '0.333', surface: 'CONCRETE' };
   function veloTabs() {
     if (!velo) return;
     const tabs = [{ id: 'toome', name: TRACKS[0]?.name || 'PIRITA-KOSE' }, VELO_CARD];

@@ -61,7 +61,7 @@ const veloPath = () => {
   }
   return loopPath(pts, 1000, 60, 1, true, 9);
 };
-const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 'VELODROME'], km: '0.33', surface: 'CONCRETE', meta: 'BANKED OVAL', modes: [['', 'TIME ATTACK']], path: veloPath(), loop: true, secs: 3, fmt: (ms) => fmtTime(ms / 1000, 3) };
+const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 'VELODROME'], km: '0.333', surface: 'CONCRETE', meta: 'BANKED OVAL', modes: [['', 'TIME ATTACK']], path: veloPath(), loop: true, secs: 3, fmt: (ms) => fmtTime(ms / 1000, 3) };
 export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
 export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [] };

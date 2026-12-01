@@ -95,6 +95,33 @@ assert.equal(h24t.visits.at(-1).velo, 2);
 assert.ok(!/"u":\[/.test(JSON.stringify(all)), 'no slots in the answer');
 console.log('server: ok');
 
+// the online list's hotlap (Martin 1 Dec 2026: "add to driving if there is a hotlap ongoing. for both cities and specify
+// which one"): a lobby over node:sqlite with three cars on the map, their newest positions as the page sends them
+{
+  globalThis.Date = RealDate;
+  globalThis.WebSocketRequestResponsePair = class {};
+  const { Lobby } = await import(new URL('worker/index.js', root).href);
+  const { toXZ } = await import(new URL('src/race/velorules.js', root).href);
+  const mk = () => { const d = new DatabaseSync(':memory:'); return { exec: (q, ...a) => { const st = d.prepare(q); return cursor(/^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...a).map((r) => ({ ...r })) : (st.run(...a), [])); } }; };
+  const online = async (city, cars) => {
+    const now = RealDate.now();
+    const socks = cars.map(([name, , drv]) => ({ att: { id: name, name, car: 'focus', drv, w: drv ? 'map' : 'garage', at: now }, deserializeAttachment() { return this.att; } }));
+    const ctx = { id: city, storage: { sql: mk(), setAlarm: () => Promise.resolve() }, setWebSocketAutoResponse() {}, getWebSockets: () => socks, getWebSocketAutoResponseTimestamp: () => new RealDate(), waitUntil() {} };
+    const L = new Lobby(ctx, { LOBBY: { idFromName: (n) => ({ equals: (id) => id === n }) } });
+    cars.forEach(([name, [x, z, fl]]) => { const p = new Array(21).fill(0); p[0] = x; p[1] = z; p[20] = fl; L.poses.set(name, { p, t: now }); });
+    return (await (await L.fetch(new Request('https://x/api/online', { headers: { 'cf-connecting-ip': '1' } }))).json());
+  };
+  const [vx, vz] = toXZ(13, 20);
+  const t = await online('tallinn', [['Velo', [vx, vz, 8], true], ['Pirita', [-700, -300, 8], true], ['Plain', [-700, -300, 0], true]]);
+  const hot = Object.fromEntries(t.players.map((p) => [p.name, p.hot || null]));
+  assert.deepEqual(hot, { Velo: 'velo', Pirita: 'pirita', Plain: null }, 'Tallinn: velodrome, Pirita-Kose, none');
+  assert.equal(t.at.hot, 2);
+  const r = await online('lobby', [['Toome', [0, 0, 8], true], ['Stage', [2660, 470, 8], true]]);
+  assert.deepEqual(Object.fromEntries(r.players.map((p) => [p.name, p.hot || null])), { Toome: 'toome', Stage: null }, 'Tartu: Toomemägi; a Majoraadi run is not tagged so');
+  globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
+  console.log('online hotlaps: ok');
+}
+
 if (arg('browser', '1') === '0') process.exit(0);
 globalThis.Date = RealDate;
 const answers = { all, tartu: tar, tallinn: tln, h_all: h24, h_tallinn: h24t, h_tartu: await (async () => { globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } }; const r = await get('hours=24&city=tartu'); globalThis.Date = RealDate; return r; })() };
@@ -116,32 +143,40 @@ const srv = createServer((q, s) => {
 const port = srv.address().port;
 const errors = [];
 const pw = await chromium.launch();
-const online = (city) => JSON.stringify({ now: RealDate.now(), total: city === 'tallinn' ? 2 : 3, drv: 1, players: [{ name: city === 'tallinn' ? 'TallinnTom' : 'TartuTiit', car: 'focus', drv: true, since: RealDate.now() - 60000 }] });
+const online = (city) => JSON.stringify({ now: RealDate.now(), total: city === 'tallinn' ? 2 : 3, drv: 1, at: { hot: 1 }, players: [{ name: city === 'tallinn' ? 'TallinnTom' : 'TartuTiit', car: 'focus', drv: true, hot: city === 'tallinn' ? 'pirita' : 'toome', since: RealDate.now() - 60000 }] });
 for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 }, deviceScaleFactor: out ? 2 : 1 }], ['phone', { ...devices['iPhone 13'] }]]) {
   const c = await pw.newContext(opts);
   const p = await c.newPage();
   p.on('pageerror', (e) => errors.push(`${dev}: ${e.message}`));
   await p.route('**/api/stats?**', (rt) => { const u = new URL(rt.request().url()); const cty = u.searchParams.get('city') || 'all'; rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answers[(u.searchParams.get('hours') ? 'h_' : '') + cty]) }); });
   await p.route('**/api/online**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: online(new URL(rt.request().url()).searchParams.get('city')) }));
-  // one page for both cities (Martin 1 Dec 2026): shared cards added together, each city's circuits apart, a map button per city
-  const words = ['TARTU AND TALLINN', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
-    'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE', 'WHERE PEOPLE DRIVE IN TARTU'];
-  for (const per of ['7', '1']) {
-    await p.goto(`http://localhost:${port}/stats?r=${per}${per === '1' ? '' : '#days=7'}`, { waitUntil: 'domcontentloaded' });
+  // Both cities, the default (Martin 1 Dec 2026): shared cards added together, each city's circuits apart, a map button per
+  // city; and Tartu or Tallinn alone ("still leave the toggle options")
+  const views = [
+    ['all', ['TARTU AND TALLINN', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
+      'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE', 'WHERE PEOPLE DRIVE IN TARTU', 'DRIVING · PIRITA-KOSE HOTLAP', 'DRIVING · TOOMEMÄGI HOTLAP', '1 ON A HOTLAP', '42\nGAME VISITS']],
+    ['tartu', ['TOOMEMÄGI LAP', 'MAJORAADI STAGE', 'TARTUTIIT', 'WHERE PEOPLE DRIVE IN TARTU', '30\nGAME VISITS'], ['PIRITA-KOSE', 'VELODROME', 'TALLINNTOM']],
+    ['tallinn', ['PIRITA-KOSE LAP', 'HOW PIRITA-KOSE LAPS ENDED', 'VELODROME LAPS FINISHED PER CAR', 'WHERE PEOPLE DRIVE IN TALLINN', 'TALLINNTOM', '12\nGAME VISITS'], ['MAJORAADI STAGE', 'TOOMEMÄGI LAP', 'TARTUTIIT']],
+  ];
+  for (const [cty, words, not = []] of views) for (const per of ['7', '1']) {
+    const hash = [per === '1' ? '' : 'days=7', cty === 'all' ? '' : 'city=' + cty].filter(Boolean).join('&');
+    await p.goto(`http://localhost:${port}/stats?r=${cty}${per}${hash ? '#' + hash : ''}`, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('.tiles', { timeout: 30000 });
-    await p.waitForFunction((w) => document.body.innerText.toUpperCase().includes(w), 'TALLINNTOM', { timeout: 10000 }).catch(() => {});
+    await p.waitForFunction((w) => document.body.innerText.toUpperCase().includes(w), cty === 'tartu' ? 'TARTUTIIT' : 'TALLINNTOM', { timeout: 10000 }).catch(() => {});
     await p.waitForTimeout(400);
-    let txt = await p.evaluate(() => document.body.innerText.toUpperCase());
-    for (const w of words) assert.ok(txt.includes(w), `${dev} ${per}: shows "${w}"`);
-    assert.ok(txt.includes('42\nGAME VISITS'), `${dev} ${per}: visits of both cities added together`);
-    assert.equal(await p.locator('.range.city').count(), 0, 'no city switch');
-    await p.click('#mapcity');
-    await p.waitForFunction(() => document.body.innerText.toUpperCase().includes('WHERE PEOPLE DRIVE IN TALLINN'), null, { timeout: 5000 });
-    assert.equal(await p.evaluate(() => !document.getElementById('frzmap')), true, 'no freeze map on Tallinn\'s');
+    const txt = await p.evaluate(() => document.body.innerText.toUpperCase());
+    for (const w of words) assert.ok(txt.includes(w), `${dev} ${cty} ${per}: shows "${w}"`);
+    for (const w of not) assert.ok(!txt.includes(w), `${dev} ${cty} ${per}: no "${w}"`);
+    assert.equal(await p.locator('.range.city button[aria-pressed="true"]').getAttribute('data-city'), cty, 'the switch shows the city');
+    if (cty === 'all') {
+      await p.click('#mapcity');
+      await p.waitForFunction(() => document.body.innerText.toUpperCase().includes('WHERE PEOPLE DRIVE IN TALLINN'), null, { timeout: 5000 });
+      assert.equal(await p.evaluate(() => !document.getElementById('frzmap')), true, 'no freeze map on Tallinn\'s');
+    } else assert.equal(await p.locator('#mapcity').count(), 0, 'one city: its own map, no map button');
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    assert.ok(wide <= 0, `${dev}: no sideways scroll (${wide} px)`);
-    if (out && per === '7') await p.screenshot({ path: `${out}/stats-${dev}.png`, fullPage: true });
-    await p.click('#mapcity');
+    assert.ok(wide <= 0, `${dev} ${cty}: no sideways scroll (${wide} px)`);
+    if (out && per === '7') await p.screenshot({ path: `${out}/stats-${cty}-${dev}.png`, fullPage: true });
+    if (cty === 'all') await p.click('#mapcity');
   }
   await c.close();
 }

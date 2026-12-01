@@ -34,6 +34,7 @@ import { createPiritaKeskus } from './piritakeskus.js';
 import { createKoseKurv, koseKurvVectors } from './kosekurv.js';
 import { pitsVectors, pitsWorld, pitsAt, pitsOn } from './kosepits.js';
 import { createRaiduriKurv } from './raidurikurv.js';
+import { piritaTreeMoves } from './treemoves.js';
 import { createMerivaljaTyres } from './merivaljatyres.js';
 import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js';
 import { MERI_IN, meriIn } from '../../race/piritaedge.js';
@@ -502,6 +503,8 @@ export function createPirita(scene, world, { shadows = true, wood = null } = {})
   // the inside of the left from Kose tee onto Lükati tee: three trees and shrubbery (kosekurv.js)
   const kose = createKoseKurv(scene, world, { shadows, wood });
   pitsWorld(world);
+  // single map trees set a little off the road (treemoves.js)
+  piritaTreeMoves(world);
   // the way out of the left bend before Raiduri tee: a kerb along the grass strip, tyres across the drive (raidurikurv.js)
   const raiduri = createRaiduriKurv(scene, world, { wood });
   // the tyre wall on the median at the way into Merivälja tee, the lap's outside there (merivaljatyres.js)

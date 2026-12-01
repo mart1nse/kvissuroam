@@ -1,0 +1,21 @@
+// Single map trees by the Pirita-Kose lap moved a little off the road (each with Martin's words). A tree is found by
+// where the map put it and set down again `by` metres to the right of the lap's way (away from the road).
+//  - Kloostrimetsa tee, the first tree of the row on the right past the Raiduri tyre wall: it stood at the road's
+//    edge (Martin, 1 Dec 2026: "move the first tree of them to the right by 1m")
+import LAP from '../../race/pirita.json';
+
+const P = LAP.pts;
+const MOVES = [{ x: -393.37, z: -615.94, i: 2040, by: 1 }];
+
+export function piritaTreeMoves(world) {
+  if (!world.addTreeMove) return;
+  const to = MOVES.map(({ x, z, i, by }) => {
+    const a = P[i - 2], b = P[i + 2], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;       // the lap's way; its right is (-tz, tx)
+    return { x, z, nx: x - tz * by, nz: z + tx * by };
+  });
+  world.addTreeMove((x, z) => {
+    for (const m of to) if (Math.abs(x - m.x) < 0.05 && Math.abs(z - m.z) < 0.05) return [m.nx, m.nz];
+    return null;
+  });
+}

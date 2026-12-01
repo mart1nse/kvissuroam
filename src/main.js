@@ -3095,13 +3095,34 @@ if (/iPhone|iPod/.test(navigator.userAgent)) {
     if (!content.includes('cover') && notched && innerWidth > innerHeight && innerWidth >= long - 1) return 'wide';
     return '';
   };
+  // When setting the viewport anew does not help (Martin's iPhone 13 in Chrome, 1 Dec 2026: opened on its side,
+  // GAS and the top buttons cut off on the right until the phone was turned upright and back), the whole page is
+  // drawn smaller to fit the part that shows: laid out as wide as the browser says (so the sizes in vw still add
+  // up), zoomed down to what shows, and everything fixed on the page laid out in that box (layout containment
+  // makes the body their containing block). The browser shows the page from the notch's inset at the left, so the
+  // box keeps its top left corner. Turned upright and back, the browser lays the page out right and it is let go.
+  const INSET = { 812: 44, 896: 44, 844: 47, 926: 47, 852: 59, 932: 59, 874: 62, 956: 62 };
+  let held = '';
+  const hold = () => {
+    const why = off(), vv = window.visualViewport;
+    const sw = why === 'wide' ? long - 2 * (INSET[long] || 47) : why === 'zoom' && vv ? vv.width : 0;
+    const sh = why === 'wide' ? innerHeight : why === 'zoom' && vv ? vv.height : 0;
+    const z = sw > 200 && sh > 100 ? Math.round(sw / innerWidth * 1000) / 1000 : 1;
+    const key = z < 0.995 ? `${z} ${innerWidth} ${Math.floor(sh / z)}` : '';
+    if (key === held) return;
+    held = key;
+    const bs = document.body.style;
+    if (key) Object.assign(bs, { right: 'auto', bottom: 'auto', width: `${innerWidth}px`, height: `${Math.floor(sh / z)}px`, zoom: z, contain: 'layout' });
+    else Object.assign(bs, { right: '', bottom: '', width: '', height: '', zoom: '', contain: '' });
+  };
   const fit = () => {
     if (scrollX || scrollY) scrollTo(0, 0);
+    hold();
     if (busy || redo > 5 || total > 30 || !off()) return;   // (a browser it does not help is left alone)
     redo++; total++; busy = true;
     if (!told) { told = true; stats.trouble('vpWide'); }
     vp.content = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1';
-    requestAnimationFrame(() => requestAnimationFrame(() => { vp.content = content; scrollTo(0, 0); busy = false; }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { vp.content = content; scrollTo(0, 0); busy = false; hold(); }));
   };
   const soon = () => { redo = 0; for (const ms of [50, 300, 800, 1600, 3000]) setTimeout(fit, ms); };
   for (const ev of ['resize', 'orientationchange', 'pageshow', 'load']) addEventListener(ev, soon);

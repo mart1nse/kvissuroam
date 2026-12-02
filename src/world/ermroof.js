@@ -29,17 +29,24 @@ export const JUMP_BEFORE = 3;        // s of the run-up kept in a jump's replay
 export const JUMP_AFTER = 21.5;
 // the most samples a jump's replay may have (10 a second): the run-up, the longest flight the rules take and the
 // time after (3 + 5.1 + 21.5 s), with room; about 5 KB packed (a real one of 185 samples: 2.5 KB)
-export const JUMP_SAMPLES = 320;
+// A Rocket's flight on THRUST or FLIP is longer (Martin 2 Dec 2026, "let erm jump use thrust and jump aswell"): room
+// for the longest flight the rules take with thrusters too, up to the end of air < 30 s, about 10 KB at most
+export const JUMP_SAMPLES = 560;
 export const JUMP_TOP = 20;          // players on the board (one line each, their longest)
 export const G = 9.81;
+// the fastest a car goes, for the board's rules: its top speed, a Rocket's with THRUST held
+export const jumpTopSpeed = (spec) => Math.max(spec?.ref?.top || 330, spec?.thrusters ? spec.thrustTopNoFans || spec.thrustTop || 0 : 0);
+const RISE_THR = 15;                 // m: a Rocket's FLIP lifts the car 8 m and more over where it pressed it
 
 // Why a jump is not taken ('' when it is), from its replay's places, 10 a second (xs, zs, ys: the car's middle at
 // its wheels' bottom, src/net/multiplayer.js poseNow) and what the page says of it: m (metres along the ground),
 // air (s), drop (m), the car's top speed (km/h), and which samples are the take-off (i0: the last on the roof) and
 // the landing (i1: the first down). The replay holds the run-up on the roof, the flight and the landing.
-// fl: each sample's flags (src/net/multiplayer.js poseNow), when the car has thrusters: a Rocket's BOOST (128) from the
-// take-off to the landing is refused (Martin 1 Dec 2026, "enable tesla here": on the board by its motors and its leap)
-export function jumpRefused({ m, air, drop, top, i0, i1 }, xs, zs, ys, fl = null) {
+// thr: the car has thrusters (a Rocket): its BOOST and its FLIP in the air are taken (Martin 2 Dec 2026, "let erm jump use
+// thrust and jump aswell"; from 1 Dec until then they were refused), so its flight may be pushed on, rise, and last
+// longer than a fall; what is held is the car's top speed with THRUST, the roof, the drop and the distance.
+// lx, lz: where it came down (the first touch, between samples i1 - 1 and i1), when the page says so
+export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null }, xs, zs, ys, thr = false) {
   const n = xs.length;
   if (!(m > 0 && m < 400 && air > 0 && air < 30 && drop > 0 && drop < 60)) return 'figures';
   if (!(n >= 6 && n <= JUMP_SAMPLES && Number.isInteger(i0) && Number.isInteger(i1) && i0 >= 0 && i1 > i0 && i1 < n)) return 'samples';
@@ -55,15 +62,35 @@ export function jumpRefused({ m, air, drop, top, i0, i1 }, xs, zs, ys, fl = null
   if (Math.abs(ys[i0] - ys[i1] - drop) > 2) return 'landing';
   if (Math.abs((i1 - i0) * 0.1 - air) > 0.3) return 'air';
   const tFall = Math.sqrt(2 * drop / G);
-  if (air < tFall * 0.85 - 0.15 || air > tFall + 1.6) return 'air';
+  if (air < tFall * 0.85 - 0.15 || (!thr && air > tFall + 1.6)) return 'air';
   // in the air: nothing pushes it on (no thrusters: the samples are at their exact moments, so a steady flight's
   // steps along the ground only shrink, with the air's drag), and it rises no more than a kick off a skylight gives
-  for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
-  for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + 3) return 'rise';
-  if (fl) for (let i = i0; i <= i1; i++) if (fl[i] & 128) return 'thrust';
+  if (!thr) for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
+  for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + (thr ? RISE_THR : 3)) return 'rise';
+  // (the spot it came down on: on the line from the sample before the touch to the one after, give or take)
+  if (lx !== null || lz !== null) {
+    if (!(Number.isFinite(lx) && Number.isFinite(lz))) return 'spot';
+    const ax = xs[i1 - 1], az = zs[i1 - 1], bx = xs[i1], bz = zs[i1];
+    if (Math.hypot(lx - ax, lz - az) + Math.hypot(lx - bx, lz - bz) > Math.hypot(bx - ax, bz - az) + 2) return 'spot';
+  }
   // the distance
   // (the take-off is after sample i0 and the landing before i1, so the jump is no longer than the line between them)
   if (m > Math.hypot(xs[i1] - xs[i0], zs[i1] - zs[i0]) + 1.5) return 'distance';
   if (m / air > vmax) return 'speed';
   return '';
+}
+
+// Where a jump kept before its spot was sent came down (the board's longest gets a mark on the ground there, Martin
+// 2 Dec 2026): the take-off is the last sample on the roof before the car is JUMP_DROP below it, the landing air
+// seconds after it (half a sample on: the take-off is between two). Null when the replay shows no such take-off.
+export function jumpSpotGuess(xs, zs, ys, air) {
+  let on = -1, i0 = -1;
+  for (let i = 0; i < xs.length && i0 < 0; i++) {
+    const [s, v] = ermSv(xs[i], zs[i]);
+    if (overRoof(s, v) && (s > SM || Math.abs(ys[i] - ROOF(s)) <= 2)) on = i;
+    else if (on >= 0 && ys[i] < ys[on] - JUMP_DROP) i0 = on;
+  }
+  if (i0 < 0) return null;
+  const f = Math.min(xs.length - 1, i0 + air * 10 + 0.5), a = Math.floor(f), b = Math.min(xs.length - 1, a + 1), u = f - a;
+  return [xs[a] + (xs[b] - xs[a]) * u, zs[a] + (zs[b] - zs[a]) * u];
 }

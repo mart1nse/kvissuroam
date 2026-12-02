@@ -65,6 +65,7 @@ const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
 // lists them all, to everyone): 16 until 2 Dec 2026, when 30 racers in and out of races (tools/drag-crowd-test.mjs)
 // found it full 13 times in a minute, as lone waiters and kept pairs take one each
 export const PAIRS_MAX = 50;
+const SWAP_KEEP = 15000;        // a lane kept opposite one's last opponent while one's page moves over to it
 
 import { dragRefused, dragWinner, DRAG_NO_CARS, seenRun, stripDW, SEEN_MIN, DRAG_LANES } from '../src/race/dragrules.js';
 
@@ -169,7 +170,7 @@ export class DragDesk {
         const P = this.pairs[i], Q = this.pairs[j];
         for (let k = 0; k < 2; k++) {
           const a = lone(P, k), b = lone(Q, 1 - k);
-          if (!a || !b || a.id === b.id) continue;
+          if (!a || !b || a.id === b.id || a.avoid === b.id || b.avoid === a.id) continue;
           // (the newer one moves)
           const [to, from, kf] = a.at <= b.at ? [P, Q, 1 - k] : [Q, P, k];
           const e = from.l[kf];
@@ -263,6 +264,16 @@ export class DragDesk {
     this.tidy();
     return true;
   }
+  // our last opponent (and we theirs: nobody else raced since), on a line alone, idle, not kept for anyone: { p, k, e }
+  partner(id) {
+    const o = this.last.get(id)?.opp;
+    if (!o || this.last.get(o)?.opp !== id) return null;
+    const g = this.find(o);
+    if (!g || g.e.run || g.e.wait || g.p.l[1 - g.k] || g.e.avoid === id) return null;
+    return g;
+  }
+  // a page told to take lane l instead (its last opponent waits opposite): on the line in the wrong lane, it moves
+  swap(ws, l, o) { this.send(ws, { t: 'drag', op: 'swap', l, id: o?.id || '', name: o?.name || '' }); }
   // both lanes of a pair held and free: its race of two
   pair(p, now) {
     const [a, b] = p.l;
@@ -299,26 +310,52 @@ export class DragDesk {
         if (changed) this.tell();
         return true;
       }
-      // (kept for us in the other lane, with the other one coming: that lane is ours, not this)
-      if (f && f.e.wait && f.p.l[1 - f.k]) { this.send(ws, { t: 'drag', op: 'no', l: m.l }); if (changed) this.tell(); return true; }
+      // (kept for us in the other lane, with the other one there or coming: that lane is ours, the page is moved to it)
+      if (f && f.e.wait && f.p.l[1 - f.k]) { this.swap(ws, f.k, f.p.l[1 - f.k]); if (changed) this.tell(); return true; }
       // (off a run without its 'out' first: that run is over, its race judged without us)
       if (f) { if (f.e.run) this.quit(me.id); f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
+      // our last opponent waiting alone in this same lane (one pressed BACK TO THE LINE, the other REMATCH, which
+      // takes the other lane: both ended up in the left lane, Martin 2 Dec 2026): the other lane of their pair, kept
+      // for us, and the page moved there
+      // (NEW OPPONENT: m.x, the last one, is not to be raced now)
+      const avoid = typeof m.x === 'string' && m.x.length < 40 ? m.x : '';
+      const g = avoid ? null : this.partner(me.id);
+      if (g && g.k === m.l) {
+        g.p.l[1 - g.k] = { id: me.id, name: me.name, ws, run: '', at: now, go: 0, opp: '', wait: now + SWAP_KEEP };
+        this.mark(ws);
+        this.swap(ws, 1 - g.k, g.e);
+        this.tell();
+        return true;
+      }
       // the pair that has waited longest for somebody in this lane: a driver alone on the other line, idle (our last
       // opponent first: both back on their lines after a race, they race again, 2 Dec 2026)
       let p = null;
       const was = this.last.get(me.id)?.opp, rank = (o) => (o.id === was ? -Infinity : o.at);
       for (const x of this.pairs) {
         const o = x.l[1 - m.l];
-        if (x.l[m.l] || !o || o.run || o.wait || o.id === me.id) continue;
+        if (x.l[m.l] || !o || o.run || o.wait || o.id === me.id || o.id === avoid || o.avoid === me.id) continue;
         if (!p || rank(o) < rank(p.l[1 - m.l])) p = x;
       }
       p ||= this.make();
       if (!p) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
-      p.l[m.l] = { id: me.id, name: me.name, ws, run: '', at: now, go: 0, opp: '' };
+      p.l[m.l] = { id: me.id, name: me.name, ws, run: '', at: now, go: 0, opp: '', ...(avoid ? { avoid } : {}) };
       this.mark(ws);
       this.tell();
       this.pair(p, now);
       return true;
+    } else if (m.op === 'off' && typeof m.run === 'string' && m.run.startsWith('d')) {
+      // (a race of two that our page could not join: it was off on a practice run already, its 'solo' a moment late,
+      // 2 Dec 2026) called off: no history, the other back to waiting on their line, everyone told
+      const f = this.find(me.id);
+      if (f?.e.run === m.run) {
+        const o = f.p.l[1 - f.k];
+        this.open.delete(m.run);
+        f.p.l[f.k] = null; this.mark(f.e.ws);
+        if (o?.run === m.run) { o.run = ''; o.opp = ''; o.go = 0; o.at = now; o.kept = false; o.pts = null; this.mark(o.ws); }
+        this.tidy();
+        this.lobby.broadcast({ t: 'drag', op: 'off', run: m.run, id: me.id });
+        changed = true;
+      }
     } else if (m.op === 'out') {
       this.quit(me.id);
       changed = this.out(me.id) || changed;
@@ -343,7 +380,20 @@ export class DragDesk {
           // (the asker's lane, m.l, and the other kept for the one asked in the same pair, so nobody else pulls in
           // opposite the asker before they answer)
           const o = this.sock(m.id), k = m.l === 0 || m.l === 1 ? m.l : -1;
-          if (o && k >= 0 && !this.find(m.id)) {
+          const g = o && this.partner(me.id);
+          if (g && g.e.id === m.id) {
+            // (they are on a line already, alone, whatever they pressed: the asker kept opposite them, moved there if
+            // need be, and the race starts once the asker says 'in' there)
+            const f = this.find(me.id);
+            if (f && f.p !== g.p) { f.p.l[f.k] = null; this.mark(f.e.ws); }
+            if (!f || f.p !== g.p) {
+              g.p.l[1 - g.k] = { id: me.id, name: me.name, ws, run: '', at: now, go: 0, opp: '', wait: now + RE_KEEP };
+              this.mark(ws);
+              this.tidy();
+              changed = true;
+            }
+            if (k !== 1 - g.k) this.swap(ws, 1 - g.k, g.e);
+          } else if (o && k >= 0 && !this.find(m.id)) {
             const f = this.find(me.id);
             let p = f && !f.e.run && f.k === k && !f.p.l[1 - k] ? f.p : null;
             if (!p && !f?.e.run) { p = this.make(); if (p) { if (f) { f.p.l[f.k] = null; this.mark(f.e.ws); } this.keep(p, k, { ws, a: me }, now + RE_KEEP); } }

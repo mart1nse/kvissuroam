@@ -2009,6 +2009,8 @@ body.touch #recnote small { display: none; }
 #dragwin.sent button { padding: 7px 18px; font-size: 12px; }
 #dragwin .vs b { color: #fff; }
 #dragwin .btns { display: flex; gap: 10px; justify-content: center; }
+#dragwin .btns.col { flex-direction: column; align-items: center; gap: 8px; }
+#dragwin .btns.col button.no { padding: 8px 20px; font-size: 12px; }
 #dragwin button { padding: 11px 26px; border: none; border-radius: 999px; font-weight: 800; letter-spacing: .14em; font-size: 15px; color: #fff; cursor: pointer;
   background: linear-gradient(100deg, var(--hot), var(--violet)); box-shadow: 0 0 18px rgba(255, 43, 214, .45); }
 #dragwin button.no { background: rgba(255, 255, 255, .14); box-shadow: none; }

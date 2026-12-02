@@ -530,6 +530,123 @@ ok('Q9 the feed after a driver was moved into another pair goes to their new opp
   assert.deepEqual([A.got.filter((m) => m.t === 'dp').length, B.got.filter((m) => m.t === 'dp').length], [1, 0]);
 });
 
+// ---- mixed choices after a race (Martin 2 Dec 2026: "clicked back to the line on one car and rematch on the other. they
+// were taken to the same row ... check if the rematch partner is already standing on the line regardless what was chosen
+// and pair them up"). After raced(): Ann was in the right lane (0), Bob in the left (1).
+const swapTo = (ws) => ws.got.filter((m) => m.op === 'swap').at(-1);
+ok('S1 Ann BACK TO THE LINE (her lane), then Bob REMATCH (the other lane: hers): Bob moved across, the race', () => {
+  const { A, B } = raced();
+  say(A, { op: 'in', l: 0 });
+  say(B, { op: 're', id: 'a', l: 0 });
+  assert.deepEqual(swapTo(B), { t: 'drag', op: 'swap', l: 1, id: 'a', name: 'Ann' });
+  assert.deepEqual(lanes(), ['a', 'b~'], 'the lane opposite Ann kept for Bob');
+  say(B, { op: 'in', l: 0 });                   // (his page said in before it heard: moved again)
+  assert.equal(swapTo(B).l, 1);
+  say(B, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['a', 'b']);
+});
+ok('S2 Bob REMATCH first, then Ann BACK TO THE LINE into the lane Bob took: Ann moved to the lane kept for her', () => {
+  const { A, B } = raced();
+  say(B, { op: 're', id: 'a', l: 0 });
+  assert.deepEqual(lanes(), ['b~', 'a~']);
+  say(B, { op: 'in', l: 0 });
+  say(A, { op: 'in', l: 0 });
+  assert.equal(swapTo(A).l, 1, 'Ann told her lane');
+  assert.equal(A.got.some((m) => m.op === 'no'), false, 'no THAT LANE IS TAKEN');
+  say(A, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['b', 'a']);
+});
+ok('S3 no rematch asked: Ann back on her line, Bob into the same box (H, R, driving in): Bob moved across, the race', () => {
+  const { A, B, C } = raced();
+  say(A, { op: 'in', l: 0 });
+  say(B, { op: 'in', l: 0 });
+  assert.equal(swapTo(B).l, 1);
+  say(C, { op: 'in', l: 1 });
+  assert.deepEqual(lanes(), [['a', 'b~'], [null, 'c']], 'Cid does not take the lane kept for Bob');
+  say(B, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['a', 'b']);
+});
+ok('S4 both into the same lane at once after their race: the second moved across', () => {
+  const { A, B } = raced();
+  say(B, { op: 'in', l: 1 }); say(A, { op: 'in', l: 1 });
+  assert.equal(swapTo(A).l, 0);
+  say(A, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['a', 'b']);
+});
+ok('S5 Ann raced Cid since: Bob no longer her partner, no moving across', () => {
+  const { A, B, C } = raced();
+  say(A, { op: 'in', l: 0 }); say(C, { op: 'in', l: 1 });
+  const g = last('go');
+  say(A, { op: 'end', run: g.run, r: { rt: 0.3, et: 12, red: 0, foul: 0, dnf: 0 } }); say(A, { op: 'out' });
+  say(C, { op: 'end', run: g.run, r: { rt: 0.3, et: 12, red: 0, foul: 0, dnf: 0 } }); say(C, { op: 'out' });
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 0 });
+  assert.equal(swapTo(B), undefined);
+  assert.deepEqual(lanes(), [['a', null], ['b', null]]);
+});
+ok('S6 Bob REMATCH while Ann is on a practice run: kept for later; Ann back on a line in Bob\'s lane: moved across', () => {
+  const { A, B } = raced();
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+  say(B, { op: 're', id: 'a', l: 0 });
+  assert.equal(swapTo(B), undefined, 'nothing to move to: Ann is on a run');
+  say(B, { op: 'in', l: 0 });
+  assert.deepEqual(lanes(), [['a*', null], ['b', null]]);
+  say(A, { op: 'out' }); say(A, { op: 'in', l: 0 });       // (R after a practice: the other lane, here hers again)
+  assert.equal(swapTo(A).l, 1);
+  say(A, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['b', 'a']);
+});
+ok('S7 Ann waiting, but a lane kept opposite her for a challenge: Bob into her lane is not moved there', () => {
+  const { A, B, C } = raced();
+  say(A, { op: 'in', l: 0 });
+  say(C, { op: 'ch', id: 'a' }); say(A, { op: 'chok', id: 'c' });
+  say(B, { op: 'in', l: 0 });
+  assert.equal(swapTo(B), undefined);
+  assert.deepEqual(lanes(), [['a', 'c~'], ['b', null]]);
+});
+ok('S8 Bob REMATCH and Ann REMATCH at once, then both BACK TO THE LINE the same way: one race', () => {
+  const { A, B } = raced();
+  say(A, { op: 're', id: 'b', l: 1 }); say(B, { op: 're', id: 'a', l: 0 });
+  say(A, { op: 'in', l: 1 }); say(B, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['b', 'a']);
+  assert.equal(goes(), 2);
+});
+
+ok('S9 a race of two that one page could not join (off on its own practice run already): called off, the other waits again', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob'), C = sock('c', 'Cid'), hist = [];
+  lobby.dragHist = (e) => hist.push(e);
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+  const g = last('go');
+  say(C, { op: 'off', run: g.run });
+  assert.equal(L('a').run, g.run, 'not by somebody else');
+  say(A, { op: 'off', run: g.run });
+  assert.deepEqual(last('off'), { t: 'drag', op: 'off', run: g.run, id: 'a' });
+  assert.deepEqual(lanes(), [null, 'b'], 'Bob back to waiting, Ann off the strip');
+  assert.equal(desk.open.has(g.run), false, 'no history for it');
+  say(A, { op: 'end', run: g.run, r: { rt: 0.3, et: 12, red: 0, foul: 0, dnf: 0 } });
+  assert.equal(hist.length, 0);
+  say(A, { op: 'in', l: 0 });
+  assert.equal(last('go').l.join(), 'a,b', 'Ann back after her practice: the race');
+  delete lobby.dragHist;
+});
+ok('S10 NEW OPPONENT: not paired with the last one, whatever lanes; the next car races them', () => {
+  const { A, B, C } = raced();
+  say(A, { op: 'in', l: 0, x: 'b' });
+  say(B, { op: 'in', l: 1 });
+  assert.equal(goes(), 1, 'Bob opposite Ann: no race');
+  assert.deepEqual(lanes(), [['a', null], [null, 'b']]);
+  say(C, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['a', 'c'], 'Cid races Ann');
+  // and Bob into her lane, or asking her for a rematch: not moved across to her
+  const r = raced();
+  say(r.A, { op: 'in', l: 0, x: 'b' });
+  say(r.B, { op: 'in', l: 0 });
+  assert.equal(swapTo(r.B), undefined);
+  say(r.B, { op: 're', id: 'a', l: 1 });
+  assert.equal(swapTo(r.B), undefined);
+  assert.equal(goes(), 1);
+});
+
 // ---- ways to cheat (Martin 2 Dec 2026: "find cheat/hacking ways of drag"): the run's figures against where the server
 // saw the car (src/race/dragrules.js seenRun)
 // places ten a second from 2 s before green: f(t) gives [d, w] at t s after green

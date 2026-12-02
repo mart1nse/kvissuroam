@@ -202,6 +202,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (!b) return;
     b.blur();
     if (b.dataset.re === 'ask') rematch();
+    else if (b.dataset.re === 'new') newOpponent();
     else if (b.dataset.re === 'yes') acceptRematch();
     else if (b.dataset.re === 'no') declineRematch();
     else if (b.dataset.re === 'chyes') answerChallenge(true);
@@ -215,6 +216,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     b.blur();
     if (b.dataset.tab === 'open') openSlip(); else closeSlip();
   });
+  // (the race's result banner: a click anywhere else puts it away for that race and the drive goes on; the slip as it was,
+  // Martin 2 Dec 2026)
+  addEventListener('pointerdown', (e) => { if (wonKey[0] === 'w' && !won.contains(e.target)) { st.wonOff = st.run; showWon(performance.now()); } }, true);
   addEventListener('pointerdown', (e) => { if (!slip.classList.contains('hidden') && !slip.contains(e.target) && !slipTab.contains(e.target)) foldSlip(); }, true);
   for (const el of [ask, slip]) el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-drag]');
@@ -346,18 +350,33 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     hideAsk();
     mp?.dragSend({ t: 'drag', op: 'out' });
   }
+  // our 'in' for the server: the lane, and after NEW OPPONENT the one not to be paired with
+  function inMsg() { return { t: 'drag', op: 'in', l: st.lane, ...(st.avoid ? { x: st.avoid } : {}) }; }
+  // NEW OPPONENT under REMATCH (Martin 2 Dec 2026): back on the line for whoever waits or comes next, not the last one
+  function newOpponent() {
+    const o = st.duel;
+    if (!o || (st.phase !== 'done' && st.phase !== 'off') || !free()) return;
+    const id = o.id;
+    if (!(st.phase === 'done' ? again() : goLine(st.car, false))) return;
+    if (st.phase !== 'line') return;
+    st.avoid = id; st.reAsked = null; st.reFrom = null;
+    toast('BACK ON THE LINE · FOR A NEW OPPONENT', 1800);
+  }
   function practice() {
     if (st.phase !== 'line') return;
     if (!st.said) { toast('GETTING READY', 1500); return; }
     // (the other lane kept for a driver on their way, a challenge's or a rematch's: the race of two comes first)
     const o = st.lanes[1 - st.lane];
     if (o?.w) { toast(`${(o.name || 'THE OTHER DRIVER').toUpperCase()} IS ON THE WAY`, 2000); return; }
+    // (somebody in the other lane already: the race of two is about to start, not a practice, 2 Dec 2026)
+    if (o && o.id !== mp?.id) { toast(`${(o.name || 'SOMEBODY').toUpperCase()} IS IN THE OTHER LANE · THE RACE STARTS`, 2000); return; }
     const wait = PRACTICE_WAIT[0] + Math.random() * (PRACTICE_WAIT[1] - PRACTICE_WAIT[0]);
     startTree(performance.now() + (wait + 3 * AMBER_S) * 1000, null, `p${Date.now() % 1e8}`);
     // (the others see the tree run for this lane)
     if (mp) mp.dragSend({ t: 'drag', op: 'solo', go: Math.round(mp.serverNow() + (st.go - performance.now())) });
   }
   function startTree(go, duel, run) {
+    if (duel) st.avoid = '';
     st.phase = 'tree'; st.go = go; st.duel = duel; st.run = run; st.hinted = false;
     st.photoDue = false; st.photoTaken = false; st.photoMs = null;
     if (st.photoUrl) { URL.revokeObjectURL(st.photoUrl); st.photoUrl = ''; }
@@ -456,7 +475,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.verdict = win ? 'WIN' : me.red ? 'RED LIGHT' : 'LOSS';
     // (decided by a red light, a car out of its lane or one not finishing, rather than by the clock)
     const lost = win ? op : me;
-    st.why = bad(me) === bad(op) ? '' : `${win ? 'THEIR ' : ''}${lost.red ? 'RED LIGHT' : lost.foul ? 'OUT OF LANE' : 'NO FINISH'}`;
+    // (theirs said as a sentence, Martin 2 Dec: "THEIR OUT OF LANE")
+    st.why = bad(me) === bad(op) ? '' : win ? (lost.red ? 'THEY JUMPED THE START' : lost.foul ? 'THEY LEFT THEIR LANE' : 'THEY DID NOT FINISH')
+      : lost.red ? 'RED LIGHT' : lost.foul ? 'OUT OF LANE' : 'NO FINISH';
     // (neither finished: nobody won)
     st.none = !win && me.dnf && op.dnf && !me.red && !op.red;
     if (st.none) { st.verdict = 'NO WINNER'; st.why = 'NEITHER CAR FINISHED'; }
@@ -581,7 +602,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const chal = !!st.chIn && canDrive && !runs;
     const sent = !chal && !!st.chOut && canDrive && !runs;
     const asked = !chal && !sent && st.reFrom && canDrive && at && (st.phase === 'done' || st.phase === 'off') && !st.jump;
-    const over = !chal && !sent && !asked && st.phase === 'done' && st.duel?.res && !st.jump;
+    const over = !chal && !sent && !asked && st.phase === 'done' && st.duel?.res && !st.jump && st.wonOff !== st.run;
     const ready = holding();
     let key = '';
     if (ready) key = `r${st.run}`;
@@ -622,7 +643,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
     won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
       <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b></p>
-      <div class="btns"><button data-re="ask">↺ REMATCH</button></div>`;
+      <div class="btns col"><button data-re="ask">↺ REMATCH</button><button class="no" data-re="new">NEW OPPONENT</button></div>`;
   }
   function showAsk() {
     ask.classList.remove('hidden');
@@ -646,6 +667,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
     if (!canDrive || !st.car || !(sure || free())) return false;
     if (noCar()) return true;
+    st.avoid = '';                  // (NEW OPPONENT sets it again after)
     // (a lane kept for us, a challenge's or a rematch's: that one, whichever way we come, 2 Dec 2026)
     if (want !== 0 && want !== 1) want = keptLane();
     if ((want === 0 || want === 1) && st.phase === 'line' && st.lane === want) return true;   // (there already)
@@ -670,7 +692,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   function again(swap = !st.duel) {
     if (st.phase !== 'done' || !free()) return false;
     if (noCar()) return true;
-    const lane = swap ? 1 - st.lane : st.lane;
+    st.avoid = '';
+    // (a lane kept for us, a rematch asked of us: that one)
+    const k = keptLane(), lane = k >= 0 ? k : swap ? 1 - st.lane : st.lane;
     st.phase = 'off';
     toLine(lane);
     return true;
@@ -695,7 +719,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (m.op === 'welcome') {
       // (online again, or the server restarted: it hears the lanes from the pages again; who holds one comes next)
       st.lanes = [null, null]; st.pairs = []; paired.clear();
-      if (st.phase === 'line' && st.said) mp?.dragSend({ t: 'drag', op: 'in', l: st.lane });
+      if (st.phase === 'line' && st.said) mp?.dragSend(inMsg());
     } else if (m.op === 'lanes' && Array.isArray(m.p)) {
       // the races on the strip, a pair of lanes each; ours is st.lanes (none: both empty)
       const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w } : null);
@@ -704,6 +728,25 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       paired.clear();
       for (const p of st.pairs) for (const l of p) if (l && l.id !== mp?.id) paired.add(l.id);
       if (st.phase === 'line') otherText();
+    } else if (m.op === 'off' && typeof m.run === 'string') {
+      // (our race of two called off: the other driver was off on a practice run already) back to the line, or, run
+      // already, theirs counts as no finish
+      if (st.duel && st.run === m.run) {
+        const nm = (st.duel.name || 'THE OTHER DRIVER').toUpperCase();
+        if (st.phase === 'tree' && !st.tA) {
+          st.phase = 'line'; st.duel = null; st.go = 0; st.run = '';
+          elTime.textContent = '0.000'; elMsg.textContent = ''; showAsk();
+          toast(`RACE OFF · ${nm} WAS ON A PRACTICE RUN`, 2600);
+        } else if (!st.duel.res) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null }; if (st.phase === 'done') { judge(); showSlip(); } }
+      }
+    } else if (m.op === 'swap' && (m.l === 0 || m.l === 1)) {
+      // (our last opponent waits in the lane we took, or a lane is kept for us in the other: over to it, Martin 2 Dec
+      // 2026: one pressed BACK TO THE LINE, the other REMATCH, and both stood in the left lane)
+      if (st.phase === 'line' && st.lane !== m.l && free()) {
+        goLine(st.car, true, false, m.l);
+        const nm = String(m.name || mp?.nameOf(m.id) || '').toUpperCase();
+        toast(nm ? `TO THE OTHER LANE · ${nm} IS WAITING` : 'TO THE OTHER LANE', 2200);
+      }
     } else if (m.op === 'no') {
       // (an electric car, or the strip full: PAIRS_MAX races on at once)
       if (st.phase === 'line' && m.l === st.lane) { cancel(); toast(m.why === 'full' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : 'THAT LANE IS TAKEN', 2000); }
@@ -716,8 +759,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       if (ours) for (let k = 0; k < 2; k++) if (m.l[k] && m.l[k] !== mp?.id) shown[k] = { go, id: m.l[k], run: m.run, red: false, win: false };
       // (our practice as the server started it: its name for the run, which our figures go back under)
       if (mine >= 0 && !m.l[1 - mine] && (st.phase === 'tree' || st.phase === 'run') && !st.duel && mine === st.lane) st.run = m.run;
+      // a race of two that we are in, but we are off on a practice run already (both pressed at the same moment: the
+      // other page joined the race, ours ran on, and its slip waited for us, Martin 2 Dec 2026): the race called off
+      if (mine >= 0 && m.l[1 - mine] && st.run !== m.run && !(st.phase === 'line' || (st.phase === 'tree' && !st.duel && !st.tA))) mp?.dragSend({ t: 'drag', op: 'off', run: m.run });
       // a race of two that we are in: the tree runs for both of us
-      if (mine >= 0 && m.l[1 - mine] && (st.phase === 'line' || (st.phase === 'tree' && !st.duel && !st.tA)) && mine === st.lane) {
+      else if (mine >= 0 && m.l[1 - mine] && (st.phase === 'line' || (st.phase === 'tree' && !st.duel && !st.tA)) && mine === st.lane) {
         const id = m.l[1 - mine];
         st.reAsked = null; st.reFrom = null;
         startTree(go, { id, lane: 1 - mine, name: mp?.nameOf(id) || st.lanes[1 - mine]?.name || '', res: null }, m.run);
@@ -916,7 +962,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       // ---- on the line: the lane ours on the server once all round is ready
       if (st.phase === 'line' && !st.said && strip.built && ready() && world.ready(car.x, car.z)) {
         st.said = true;
-        mp?.dragSend({ t: 'drag', op: 'in', l: st.lane });
+        mp?.dragSend(inMsg());
       }
       // ---- the tree's beeps (Martin 27 Nov: "start light beeps too"): a pip as each amber lights and the long high one
       // of Majoraadi's start at green (none at green after a red light); once each, the latest only after a slow frame
@@ -934,7 +980,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         if (t > 1 && !st.hinted && st.car?.neutral) { st.hinted = true; toast(`${gearKey()} INTO FIRST · THE RUN STARTS WITH IT`, 2400, { small: true }); }
         if (t > NO_START_S) {
           if (st.duel) finishRun(true, `NO START · ${gearKey()} PUTS IT IN GEAR`);
-          else { toast('NO START · P FOR ANOTHER GO', 2400); st.phase = 'line'; st.go = 0; elTime.textContent = '0.000'; elMsg.textContent = ''; showAsk(); mp?.dragSend({ t: 'drag', op: 'in', l: st.lane }); }
+          else { toast('NO START · P FOR ANOTHER GO', 2400); st.phase = 'line'; st.go = 0; elTime.textContent = '0.000'; elMsg.textContent = ''; showAsk(); mp?.dragSend(inMsg()); }
         }
       }
       // ---- the run, timed on the car's own clock

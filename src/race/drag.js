@@ -107,7 +107,10 @@ const LINE_YAW = 2 * Math.PI / 180;
 // (2 Dec, Martin: "drag race screenshots are different": each page shot its own view, the other car where its laggy
 // feed had it. Now the picture waits for both runs' figures and puts both cars where those say they were the moment
 // the first nose reached the line, the same on both pages: see photoPoses)
-const PH_W = 480, PH_H = 160, PH_SPAN = 18, PH_LINE = 0.1;
+// (2 Dec, Martin: "use something similar that was in the final frame [of the replay]. just center the camera": now from
+// PH_PAST m past the line and PH_UP m up, looking back down the strip at the two cars, centred on them, as wide as
+// PH_SPAN m across them at their distance: the race at the line, both fronts coming)
+const PH_W = 480, PH_H = 160, PH_PAST = 16, PH_UP = 6.5, PH_SPAN = 20;
 // m from a car's place (car.x, z: its weight's) forward to its nose, as stripPos measures it
 const noseOff = (s) => { const L = s.wheelbase; return L * s.cgFront - L / 2 + (s.halfLen ?? L / 2 + 0.85); };
 // where a run's nose was t s after green, from its figures (the splits: from the car leaving the line), null if
@@ -597,7 +600,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const name = st.duel ? escapeHtml(st.duel.name || 'OTHER') : '';
     // the other run not in yet: theirs still to come
     // (the photo finish, once taken: the finish line down its middle, the gap in time under it)
-    const photo = st.duel && st.photoUrl ? `<figure class="photo"><img src="${st.photoUrl}" alt="Photo finish: the two cars at the finish line"><i></i><figcaption>PHOTO FINISH${!st.wait && st.margin != null ? ` · ${st.margin.toFixed(3)} S` : ''}</figcaption></figure>` : '';
+    const photo = st.duel && st.photoUrl ? `<figure class="photo"><img src="${st.photoUrl}" alt="Photo finish: the two cars at the finish line"><figcaption>PHOTO FINISH${!st.wait && st.margin != null ? ` · ${st.margin.toFixed(3)} S` : ''}</figcaption></figure>` : '';
     const waitFor = st.duel && st.wait ? `<p class="wait">WAITING FOR ${escapeHtml((st.duel.name || 'THE OTHER LANE').toUpperCase())}…</p>` : '';
     const q = (x) => `<b class="q">${x.dnf ? 'DNF' : fmt(x.et)}</b>`;
     const rt = (x) => (x.rt == null ? '–' : `${x.rt < 0 ? '−' : ''}${Math.abs(x.rt).toFixed(3)}`);
@@ -1018,19 +1021,37 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // into the bottom left corner of the picture, copied out at once (before the frame is drawn over it), then a small
   // JPEG for the slip (made off the frame, toBlob)
   let phCam = null, phCanvas = null;
+  const phV = new THREE.Vector3();
   // (around(poses, draw): draw() with the two cars put where photoPoses has them and every other car hidden, main.js)
   function takePhoto(renderer, scene, around = null) {
     st.photoDue = false;
     try {
       if (!phCam) {
-        const hh = PH_SPAN / 2, hw = hh * PH_W / PH_H;
-        phCam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 200);
+        phCam = new THREE.PerspectiveCamera(40, PH_W / PH_H, 0.5, 900);
         phCanvas = document.createElement('canvas');
       }
-      // (the picture's middle past the line by its width less PH_LINE, looking straight down, the right lane up)
-      const hw = (PH_SPAN / 2) * PH_W / PH_H, [cx, cz] = D.at(QUARTER - hw * (1 - 2 * PH_LINE), 0), [ux, uz] = D.at(0, 1), [ox, oz] = D.at(0, 0);
-      phCam.up.set(ux - ox, 0, uz - oz).normalize();      // (seen from above: the right lane up, the travel to the left)
-      phCam.position.set(cx, world.heightAt(cx, cz) + 80, cz); phCam.lookAt(cx, world.heightAt(cx, cz), cz); phCam.updateMatrixWorld();
+      // (the cars in the picture: where photoPoses has them, else ours; their middle is what the camera looks at)
+      const ps = [st.photoPoses?.me, st.photoPoses?.them].filter(Boolean);
+      if (!ps.length && st.car) ps.push({ x: st.car.x, z: st.car.z });
+      if (!ps.length) return;
+      const [ox, oz] = D.at(0, 0), [fx, fz] = D.at(1, 0), [ux, uz] = D.at(0, 1);
+      const along = (q) => (q.x - ox) * (fx - ox) + (q.z - oz) * (fz - oz), across = (q) => (q.x - ox) * (ux - ox) + (q.z - oz) * (uz - oz);
+      const mw = ps.reduce((a, q) => a + across(q), 0) / ps.length, md = ps.reduce((a, q) => a + along(q), 0) / ps.length;
+      const [lx, lz] = D.at(md, mw), [cx, cz] = D.at(Math.max(QUARTER, md) + PH_PAST, mw);
+      const ly = world.heightAt(lx, lz) + 0.75, cy = world.heightAt(cx, cz) + PH_UP;
+      const dist = Math.hypot(cx - lx, cy - ly, cz - lz), span = ps.length > 1 ? PH_SPAN : PH_SPAN * 0.6;
+      phCam.fov = 2 * Math.atan((span / 2) / dist / phCam.aspect) * 180 / Math.PI;
+      phCam.updateProjectionMatrix();
+      phCam.up.set(0, 1, 0);
+      phCam.position.set(cx, cy, cz); phCam.lookAt(lx, ly, lz); phCam.updateMatrixWorld();
+      // (a car far behind the other: wider until both are inside the picture's top and bottom, roofs and wheels)
+      for (let k = 0; k < 8; k++) {
+        let out = 0;
+        for (const q of ps) for (const y of [0, 1.6]) { phV.set(q.x, world.heightAt(q.x, q.z) + y, q.z).project(phCam); out = Math.max(out, Math.abs(phV.y)); }
+        if (out <= 0.85 || phCam.fov > 70) break;
+        phCam.fov = Math.min(72, phCam.fov * out / 0.8);
+        phCam.updateProjectionMatrix();
+      }
       const pr = renderer.getPixelRatio(), cw = Math.round(PH_W * pr), ch = Math.round(PH_H * pr);
       const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
       if (buf.x < cw || buf.y < ch) return;

@@ -53,6 +53,20 @@ await A.waitForFunction(() => !!document.querySelector('#dragwin [data-re="repla
 console.log('banner:', await A.evaluate(() => document.querySelector('#dragwin').innerText.replace(/\s+/g, ' ')));
 assert.ok(await A.evaluate(() => !!document.querySelector('#dragslip [data-drag="replay"]')), 'REPLAY on the slip too');
 if (shots) await A.screenshot({ path: `${shots}/replay-banner.png` });
+// the photo finish (Martin 2 Dec 2026: from past the line looking back, as the replay's last shot, centred on the cars)
+for (const [P, who] of [[A, 'ann'], [B, 'bob']]) {
+  const ok = await P.waitForFunction(() => !!document.querySelector('#dragslip figure.photo img'), null, { timeout: 20000 }).then(() => true, () => false);
+  console.log(`photo finish on ${who}'s slip:`, ok);
+  if (ok && shots) {
+    const src = await P.evaluate(() => document.querySelector('#dragslip figure.photo img').src);
+    const b64 = await P.evaluate(async (u) => { const r = await fetch(u); const a = new Uint8Array(await r.arrayBuffer()); let s = ''; for (const c of a) s += String.fromCharCode(c); return btoa(s); }, src);
+    (await import('node:fs')).writeFileSync(`${shots}/photo-${who}.jpg`, Buffer.from(b64, 'base64'));
+    await P.evaluate(() => document.querySelector('#dragsliptab')?.click());
+    await P.waitForTimeout(300);
+    await P.screenshot({ path: `${shots}/slip-${who}.png` });
+    await P.evaluate(() => document.querySelector('#dragsliptab')?.click());
+  }
+}
 
 await A.click('#dragwin [data-re="replay"]');
 await A.waitForFunction(() => document.body.classList.contains('dragrp') && __game.mp().remote('~replay')?.rp?.drag, null, { timeout: 10000 });

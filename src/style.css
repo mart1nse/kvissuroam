@@ -2042,7 +2042,6 @@ body.touch #dragslip { right: auto; left: 50%; top: 52%; transform: translate(-5
 /* (the photo finish, Martin 2 Dec: the finish line down its middle) */
 #dragslip figure.photo { position: relative; margin: 0 0 8px; border-radius: 4px; overflow: hidden; background: #111; }
 #dragslip figure.photo img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 160; object-fit: cover; }
-#dragslip figure.photo i { position: absolute; left: 10%; top: 0; bottom: 18px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .85); box-shadow: 0 0 4px rgba(0, 0, 0, .6); }
 #dragslip figure.photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; font-size: 10px; letter-spacing: .12em; text-align: center; color: #fff; background: rgba(0, 0, 0, .55); }
 #dragslip p.why { margin: -4px 0 8px; font-size: 11px; line-height: 1.4; letter-spacing: .06em; text-align: center; color: #c2129c; font-weight: 700; }
 #dragslip p.wait { margin: -4px 0 8px; font-size: 11px; letter-spacing: .08em; text-align: center; color: #666; }

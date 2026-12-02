@@ -40,7 +40,7 @@ import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
-import { LINE_TRACK, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX } from '../src/race/laplines.js';
+import { LINE_TRACK, LINE_TALLINN, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
@@ -1379,6 +1379,7 @@ export class Lobby extends DurableObject {
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
     if (b?.track === 'raadi') return json({ error: 'gone' }, 410);   // (a page from before 26 Nov 19:20: its Raadi logging stops)
+    if (this.city === 'tallinn' && !LINE_TALLINN) return json({ error: 'gone' }, 410);   // (Pirita-Kose's logging over, 2 Dec 2026: an older page stops)
     if (b?.part !== undefined) return this.takePart(b, ip);
     if (this.over(`ln|${ip}`, 20, 3600000)) return json({ error: 'too many requests' }, 429);
     const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);

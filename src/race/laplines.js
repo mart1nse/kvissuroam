@@ -25,6 +25,10 @@ export const LINE_SKIP = new Set(['rocket']);   // (the Tesla Roadster Rocket: i
 export const PART_S = 15;
 export const PART_HOUR = 30;
 export const PART_KINDS = ['off', 'cut', 'jump', 'reset'];
+// Pirita-Kose's logging is over (Martin 2 Dec 2026, after a day of Tallinn's players: "we now have had production data on
+// the racing line ... then we can perhaps disable the logging?"): 762 drives went into the line (tools/race/lap-line-bake.py
+// pirita). Tallinn's pages send nothing (finished or given up), and the server answers an older page 410, which stops it.
+export const LINE_TALLINN = false;
 // Drag launches at Ülenurme (Martin 2 Dec 2026: "start logging drag tire marks"): every run from the clutch drop
 // to the finish (or where it ended) goes as a replay-packed drive to Tartu's lobby (table drag_lines, GET
 // /api/draglines), DRAG_HOUR an hour from an address, at most DRAG_MAX kept; for laying the launches' rubber from later

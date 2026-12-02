@@ -124,7 +124,7 @@
 <div class="wrap">
   <header>
     <div>
-      <h1><a href="/">LINNARING</a> · STATS</h1>
+      <h1><a href="/">LINNARING</a> · STATS<span id="onl"></span></h1>
       <p class="sub">How the game is played. Anonymous totals: no addresses or cookies are kept, and no names but the driver names the game itself shows (online now, top 10). Days are Tartu time.</p>
     </div>
     <div class="pick">
@@ -224,6 +224,11 @@
     var el = document.getElementById('online');
     var cs = (city === 'all' ? ['tartu', 'tallinn'] : [city]).filter(function (c) { return onlineData[c]; });
     if (!cs.length) return;
+    // the total online at the top and in the tab's title (Martin 2 Dec 2026: "show on the top, total online as well ...
+    // linnaring . stats . online:"), of the cities shown: everyone in the game, as each list's first line counts them
+    var n = cs.reduce(function (a, c) { var o = onlineData[c]; return a + (o.total != null ? o.total : (o.players || []).length + (o.more || 0)); }, 0);
+    document.getElementById('onl').textContent = ' · ONLINE: ' + n;
+    document.title = 'LINNARING · STATS · ONLINE: ' + n;
     el.innerHTML = cs.map(function (c) { return onlineHtml(onlineData[c], cs.length > 1 ? CITY_NAME[c] : null, c === 'tallinn'); }).join('');
   }
   function onlineHtml(o, title, tln) {
@@ -246,7 +251,8 @@
       if (p.race === 'fin') return '<span class="st race">FINISHED</span>';
       if (p.race === 'out') return '<span class="st">out of the race</span>';
       // (on a timed lap: which one, Martin 1 Dec 2026; worker/index.js /api/online `hot`)
-      if (p.drv && HOT[p.hot]) return '<span class="st drv">driving · <b class="hot ' + esc(p.hot) + '">' + HOT[p.hot] + ' hotlap</b></span>';
+      // (Martin 2 Dec 2026: "leave driving for only those rows when somebody is not hotlapping")
+      if (p.drv && HOT[p.hot]) return '<span class="st"><b class="hot ' + esc(p.hot) + '">' + HOT[p.hot] + ' hotlap</b></span>';
       if (p.drv) return '<span class="st drv">driving</span>';
       if (p.at === 'stage') return '<span class="st stage">Majoraadi stage</span>';
       return '<span class="st">' + ({ away: 'background tab', watch: 'watching', start: 'just opened' }[p.at] || 'in the garage') + '</span>';

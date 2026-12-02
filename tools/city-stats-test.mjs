@@ -154,7 +154,7 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
   // city; and Tartu or Tallinn alone ("still leave the toggle options")
   const views = [
     ['all', ['TARTU AND TALLINN', 'PIRITA-KOSE LAP', 'TOOMEMÄGI LAP', 'VELODROME AND TV TOWER TERRACE', 'VELODROME BOARD, ALL TIME', 'TV TOWER TERRACE BOARD',
-      'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE', 'WHERE PEOPLE DRIVE IN TARTU', 'DRIVING · PIRITA-KOSE HOTLAP', 'DRIVING · TOOMEMÄGI HOTLAP', '1 ON A HOTLAP', '42\nGAME VISITS']],
+      'ONLINE RACES IN TALLINN', 'ONLINE NOW IN TALLINN', 'TALLINNTOM', 'TARTUTIIT', 'MAJORAADI STAGE', 'WHERE PEOPLE DRIVE IN TARTU', 'PIRITA-KOSE HOTLAP', 'TOOMEMÄGI HOTLAP', 'STATS · ONLINE: 5', '1 ON A HOTLAP', '42\nGAME VISITS']],
     ['tartu', ['TOOMEMÄGI LAP', 'MAJORAADI STAGE', 'TARTUTIIT', 'WHERE PEOPLE DRIVE IN TARTU', '30\nGAME VISITS'], ['PIRITA-KOSE', 'VELODROME', 'TALLINNTOM']],
     ['tallinn', ['PIRITA-KOSE LAP', 'HOW PIRITA-KOSE LAPS ENDED', 'VELODROME LAPS FINISHED PER CAR', 'WHERE PEOPLE DRIVE IN TALLINN', 'TALLINNTOM', '12\nGAME VISITS'], ['MAJORAADI STAGE', 'TOOMEMÄGI LAP', 'TARTUTIIT']],
   ];
@@ -167,6 +167,9 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
     const txt = await p.evaluate(() => document.body.innerText.toUpperCase());
     for (const w of words) assert.ok(txt.includes(w), `${dev} ${cty} ${per}: shows "${w}"`);
     for (const w of not) assert.ok(!txt.includes(w), `${dev} ${cty} ${per}: no "${w}"`);
+    // (a hotlap row says only its track, no "driving"; the total online at the top and in the title, Martin 2 Dec 2026)
+    assert.ok(!txt.includes('DRIVING · '), `${dev} ${cty}: no "driving ·" before a hotlap`);
+    assert.equal(await p.title(), `LINNARING · STATS · ONLINE: ${{ all: 5, tartu: 3, tallinn: 2 }[cty]}`);
     assert.equal(await p.locator('.range.city button[aria-pressed="true"]').getAttribute('data-city'), cty, 'the switch shows the city');
     if (cty === 'all') {
       // (each track's hotlap its own colour)

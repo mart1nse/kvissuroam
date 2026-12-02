@@ -39,7 +39,7 @@ const TIME_MAX = 120000;        // and no later than this after green
 const RUN_MAX = TIME_MAX + SOLO_MAX + 2000;
 const RE_GAP = 4000;            // ms between one driver's rematch questions
 
-import { dragRefused, dragWinner } from '../src/race/dragrules.js';
+import { dragRefused, dragWinner, DRAG_NO_CARS } from '../src/race/dragrules.js';
 
 const INPS = ['kb', 'pad', 'wheel', 'touch'];
 
@@ -135,6 +135,8 @@ export class DragDesk {
     let changed = this.sweep(now);
     if (m.op === 'in' && (m.l === 0 || m.l === 1)) {
       const held = this.lanes[m.l];
+      // (an electric car holds no lane: dragrules.js DRAG_NO_CARS)
+      if (DRAG_NO_CARS.has(me.car)) { try { ws.send(JSON.stringify({ t: 'drag', op: 'no', l: m.l })); } catch { /* closing */ } return true; }
       if (held && held.id !== me.id) { try { ws.send(JSON.stringify({ t: 'drag', op: 'no', l: m.l })); } catch { /* closing */ } }
       else if (held && !held.run && held.ws === ws) {
         // (said again: after a reconnect, or as the page's own check; nothing changes)

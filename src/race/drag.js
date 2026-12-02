@@ -25,6 +25,7 @@ import { stickShift, stickAt } from '../cars/physics.js';
 import { ringTex, beamTex } from './decor.js';
 import { escapeHtml } from './race.js';
 import { CARS } from '../cars/specs.js';
+import { DRAG_NO_CARS } from './dragrules.js';
 import { jobs } from '../jobs.js';
 
 const KEY = 'kvissuroam.drag';              // this browser's best run in each car
@@ -77,15 +78,18 @@ function stripPos(car) {
   return [d, w];
 }
 // the car's spot on the line of a lane: its nose 5 cm short of the line
+// (each time a little to one side or the other, up to LINE_JIT, so the launches' rubber covers a broader patch, Martin 2 Dec)
+const LINE_JIT = 0.3;
 function linePose(car, lane) {
   const off = car.a - car.spec.wheelbase / 2;
-  const [x, z] = D.at(-(off + car.halfLen) - 0.05, LANES[lane]);
+  const [x, z] = D.at(-(off + car.halfLen) - 0.05, LANES[lane] + (Math.random() * 2 - 1) * LINE_JIT);
   return { x, z, yaw: STRIP_YAW };
 }
 
 // inp(): what drives the car now ('kb', 'pad', 'wheel'), kept with a time on the board
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
-export function createDrag({ world, scene, place, toast, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {} }) {
+// rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
+export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {} }) {
   const strip = createDragStrip({ world, scene, shadows });
   const best = loadBest(), runs = loadRuns();
   const st = {
@@ -263,7 +267,14 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   }
 
   // ---- onto the line, off it
+  // an electric car: not on the strip (dragrules.js DRAG_NO_CARS); says so once, true when refused
+  function noCar(c = st.car) {
+    if (!c || !DRAG_NO_CARS.has(c.spec.id)) return false;
+    toast('DRAG STRIP · CARS WITH A GEARBOX ONLY, NO ELECTRIC CARS', 2600);
+    return true;
+  }
   function jumpTo(lane) {
+    if (noCar()) { st.cool = true; return; }
     st.jump = true;
     fader.style.opacity = '1';
     setTimeout(() => {
@@ -342,6 +353,8 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
       // (the red light, if any, comes as the car leaves the stage beam: see the run in update())
       st.tA = now; st.carA = c.time;
       st.phase = 'run'; st.pin = null;
+      // (the drive written down from here, for the launches' tyre marks: Martin 2 Dec, "start logging drag tire marks")
+      rec?.begin(c.time);
       return true;
     }
     stickShift(c, dir);
@@ -363,6 +376,11 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
       // (for the race: from green to the finish line, the reaction and the run, R/T + ET)
       tot: !st.dnf && st.leave ? rt + t.q : null };
     st.res = res;
+    // the drive to the server: to the finish line, or as far as the run went
+    if (rec?.on) {
+      const tr = res.dnf ? rec.cancel(5) : rec.finish(st.carA + (st.leave ? st.leave.t - st.carA + t.q : 0), st.car.time, st.car);
+      if (tr) sendLine?.(tr, st.car.spec.id, st.lane, pack(res));
+    }
     // this car's best: a clean run (no red light, in its lane)
     const id = st.car.spec.id;
     let pb = false;
@@ -539,6 +557,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   function goLine(car = st.car, sure = false) {
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
     if (!canDrive || !st.car || !(sure || free())) return false;
+    if (noCar()) return true;
     const ours = (l) => !st.lanes[l] || st.lanes[l].id === mp?.id;
     const lane = st.phase !== 'off' && ours(st.lane) ? st.lane : ours(0) ? 0 : ours(1) ? 1 : -1;
     if (lane < 0) { toast('BOTH LANES ARE TAKEN', 2000); return true; }
@@ -550,6 +569,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   // R after a run: straight back onto the line in the same lane (or the other, if that one is taken now)
   function again() {
     if (st.phase !== 'done' || !free()) return false;
+    if (noCar()) return true;
     let lane = st.lane;
     if (st.lanes[lane] && st.lanes[lane].id !== mp?.id) lane = 1 - lane;
     if (st.lanes[lane] && st.lanes[lane].id !== mp?.id) { toast('BOTH LANES ARE TAKEN', 2000); return true; }
@@ -735,6 +755,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
       // ---- the run, timed on the car's own clock
       if (st.phase === 'run') {
         const ct = car.time;
+        if (rec?.on) rec.frame(ct, car);
         if (st.prev && !st.leave && d - st.stagedD >= ROLL) {
           const f = (st.stagedD + ROLL - st.prev.d) / Math.max(1e-6, d - st.prev.d);
           st.leave = { t: st.prev.t + (ct - st.prev.t) * Math.max(0, Math.min(1, f)) };

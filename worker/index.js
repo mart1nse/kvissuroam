@@ -40,7 +40,7 @@ import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
-import { LINE_TRACK, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS } from '../src/race/laplines.js';
+import { LINE_TRACK, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
@@ -465,6 +465,10 @@ export class Lobby extends DurableObject {
     // (part: why a lap given up ended, src/race/laplines.js PART_KINDS: its drive so far; none for a finished lap)
     if (!this.sql.exec('PRAGMA table_info(lap_lines)').toArray().some((c) => c.name === 'part')) this.sql.exec('ALTER TABLE lap_lines ADD COLUMN part TEXT');
     this.lineN = null;            // drives kept in lap_lines
+    // Drag runs' drives (src/race/laplines.js DRAG_HOUR, Martin 2 Dec 2026: the launches' tyre marks), nameless:
+    // the car, the lane (0 right, 1 left), how long the drive is (ms), the run's figures as the page timed them (r, JSON)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS drag_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, car TEXT NOT NULL, lane INTEGER NOT NULL, ms INTEGER NOT NULL, n INTEGER NOT NULL, r TEXT, data BLOB NOT NULL)');
+    this.dragN = null;
     this.rpIndex = null;          // track -> { car: ms } of the replays kept (with the board)
     this.tops = null;             // the five best drivers per car, made when first asked for (worker/tops.js, topsNow)
     this.lapSum = null;           // the boards' laps in a few numbers for /stats, made with it (worker/lapsum.js, lapSummary)
@@ -1413,6 +1417,51 @@ export class Lobby extends DurableObject {
     this.lineN++;
     return json({ ok: true });
   }
+  // A drag run's drive (src/race/laplines.js DRAG_HOUR): { k, car, lane, ms: how long it ran, r: its figures, z }.
+  // Tartu only (the strip is there), a ticket of this room, DRAG_HOUR an hour from an address, DRAG_MAX kept.
+  async takeDrag(req, ip) {
+    if (this.city === 'tallinn') return json({ error: 'gone' }, 410);
+    if ((this.dragN ??= this.sql.exec('SELECT COUNT(*) AS n FROM drag_lines').one().n) >= DRAG_MAX) return json({ error: 'enough' }, 410);
+    if (this.over(`dl|${ip}`, DRAG_HOUR, 3600000)) return json({ error: 'too many requests' }, 429);
+    const text = await req.text();
+    if (text.length > 120000) return json({ error: 'too big' }, 413);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
+    if (!car || !tk || (b.lane !== 0 && b.lane !== 1) || !(ms >= 400 && ms <= 130000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    let bytes, n;
+    try {
+      bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
+      const head = (await gunzip(bytes, 600000)).slice(0, 40).split(',').map(Number);
+      n = head[3];
+      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - ms) > 1000 || !(n >= 5 && n <= 1302)) throw new Error('head');
+    } catch { return json({ error: 'invalid' }, 400); }
+    const r = {};
+    if (b.r && typeof b.r === 'object') for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'v8', 'vq', 'red', 'foul', 'dnf']) { const v = b.r[k]; if (Number.isFinite(v) && Math.abs(v) < 1000) r[k] = v; }
+    this.sql.exec('INSERT INTO drag_lines (at, car, lane, ms, n, r, data) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), car, b.lane, ms, n, JSON.stringify(r), bytes);
+    this.dragN++;
+    return json({ ok: true });
+  }
+  // GET /api/draglines: how many are kept (and per car); ?after=<id>&limit=<n>: the drives after that id, oldest first,
+  // each { id, at, car, lane, ms, n, r, z }
+  readDrag(url) {
+    const total = this.sql.exec('SELECT COUNT(*) AS n FROM drag_lines').one().n;
+    if (!url.searchParams.has('after')) {
+      const cars = Object.fromEntries(this.sql.exec('SELECT car, COUNT(*) AS n FROM drag_lines GROUP BY car').toArray().map((r) => [r.car, r.n]));
+      const last = this.sql.exec('SELECT MAX(at) AS at FROM drag_lines').one().at || null;
+      return json({ track: 'drag', total, max: DRAG_MAX, cars, last });
+    }
+    const after = Math.max(0, Math.round(Number(url.searchParams.get('after'))) || 0), limit = Math.max(1, Math.min(100, Math.round(Number(url.searchParams.get('limit'))) || 60));
+    const rows = this.sql.exec('SELECT id, at, car, lane, ms, n, r, data FROM drag_lines WHERE id > ? ORDER BY id LIMIT ?', after, limit).toArray();
+    return json({ track: 'drag', total, rows: rows.map((x) => {
+      const u = new Uint8Array(x.data);
+      let s = '';
+      for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      let r = null;
+      try { r = JSON.parse(x.r); } catch { /* none */ }
+      return { id: x.id, at: x.at, car: x.car, lane: x.lane, ms: x.ms, n: x.n, r, z: btoa(s) };
+    }) });
+  }
   // GET /api/lines: how many drives are kept (and per car); ?after=<id>&limit=<n>: the drives after that id, oldest
   // first, each { id, at, lap, car, ms, best, n, z }
   readLines(url) {
@@ -1855,6 +1904,8 @@ export class Lobby extends DurableObject {
 
     // (a Toomemägi lap's drive, src/race/laplines.js; a page from before 26 Nov 19:20 sending a Raadi run is told 410)
     if (path === '/api/line' && req.method === 'POST') return this.takeLine(req, ip);
+    if (path === '/api/dragline' && req.method === 'POST') return this.takeDrag(req, ip);
+    if (path === '/api/draglines') { if (this.over(`L|${ip}`, 40, 60000)) return busy(); return this.readDrag(url); }
     if (path === '/api/lines') { if (this.over(`L|${ip}`, 40, 60000)) return busy(); return this.readLines(url); }
     if (path === '/api/replay' && req.method === 'POST') return this.takeReplay(req, ip);
     if (path === '/api/jump' && req.method === 'POST') return this.takeJump(req, ip);

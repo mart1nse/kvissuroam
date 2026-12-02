@@ -1439,6 +1439,17 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // A Pirita-Kose lap given up (src/race/laplines.js PART_S): its drive so far, packed in the work queue's steps as a
   // finished lap's is, then one request; nameless, as the finished laps' drives are. Tallinn only, as long as the
   // server takes drives (410 stops them as it does the laps').
+  // A drag run's drive (src/race/laplines.js DRAG_HOUR): packed in the work queue's steps, one request, nameless;
+  // Tartu only (the strip is there), until the server says it has enough (410)
+  let dragOn = true;
+  async function sendDragLine(trace, car, lane, r) {
+    if (!dragOn || TALLINN || STEALTH || !trace || !ticket) return;
+    try {
+      const z = await pack(trace, jobs);
+      const res = await fetch(api('/api/dragline'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, car, lane, ms: trace.ms, r, z }) });
+      if (res.status === 410) dragOn = false;
+    } catch { /* lost: the next run counts as much */ }
+  }
   async function sendPart(trace, car, part) {
     if (!lineOn || !TALLINN || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
     try {
@@ -1900,7 +1911,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     recordOf,
     recordTime,
     lapMark,
-    sendPart,
+    sendPart, sendDragLine,
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
       if (STEALTH) return;                                       // kept in this browser only (race.js)

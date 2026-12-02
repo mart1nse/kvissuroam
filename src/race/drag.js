@@ -166,6 +166,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     <div class="bars"><div class="me"><i></i></div><div class="op hidden"><i></i><span></span></div></div>
     <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><div class="msg"></div>`;
   hudEl.appendChild(panel);
+  // (the panel's foot for the toasts to stay under it: A ON GREEN TO GO, 0–100 KM/H were drawn over its PRACTICE line,
+  // Martin 2 Dec; style.css #toast with --dragb)
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { const r = panel.getBoundingClientRect(); document.body.style.setProperty('--dragb', `${Math.round(r.bottom)}px`); }).observe(panel);
   // (the reaction time beside the clock once the car is out of the stage beam, Martin 27 Nov: "show the reaction time
   // you got already during the run too")
   const elRt = panel.querySelector('.lt .rt');

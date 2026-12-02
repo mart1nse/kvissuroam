@@ -440,7 +440,7 @@ export class DragDesk {
       if (c?.to === m.id) { this.ch.delete(me.id); this.to(m.id, { t: 'drag', op: 'chx', id: me.id }); }
     } else if (m.op === 'end' && typeof m.run === 'string' && m.run.length < 24 && m.r && typeof m.r === 'object') {
       const r = {};
-      for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'v8', 'vq', 'tot']) { const v = m.r[k]; r[k] = Number.isFinite(v) && Math.abs(v) < 1000 ? v : null; }
+      for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'v8', 'vq', 'tot', 'wq']) { const v = m.r[k]; r[k] = Number.isFinite(v) && Math.abs(v) < 1000 ? v : null; }
       for (const k of ['red', 'foul', 'dnf']) r[k] = m.r[k] ? 1 : 0;
       const f = this.find(me.id), l = f && f.e.ws === ws && f.e.run === m.run ? f.e : null;
       // (what the server saw of it: a red light, no finish or out of lane by the car's places, whatever the page said)
@@ -491,7 +491,7 @@ export class DragDesk {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     const a = m?.a;
-    if (!Array.isArray(a) || a.length > 6 || !a.every((v) => typeof v === 'number' && Number.isFinite(v))) return;
+    if (!Array.isArray(a) || a.length > 7 || !a.every((v) => typeof v === 'number' && Number.isFinite(v))) return;
     try { o.ws.send(JSON.stringify({ t: 'dp', id: me.id, a })); } catch { /* closing */ }
   }
   // a car's place, as it came (every position of every car: worker/index.js pose): kept for a run, and a lane held

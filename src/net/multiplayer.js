@@ -1531,7 +1531,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     for (const o of replay ? [...others.values(), replay] : others.values()) {
       o.pose = o.rp ? replayPose(o, dt) : sample(o, now);
       // (the other driver in a drag race: where their own feed says the car is now, src/race/drag.js)
-      if (o.pose && !o.rp && dragPose) dragPose(o.id, o.pose);
+      if (o.pose && !o.rp && dragPose) dragPose(o.id, o.pose, o.spec);
       if (o.spec.thrusters && !o.rp) jets(o, now, dt);
       // (the car we spectate, gone quiet (another tab, lost signal): parked where it was last heard of, engine
       // off, so the camera is not left on an empty road; spectate.js moves on after a while)
@@ -1725,11 +1725,27 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
 
   // fn() with only these cars of the others drawn (the drag strip's photo finish: the two racers, not the other pairs
   // crossing the line beside them), all as they were after
-  function only(ids, fn) {
-    const hid = [];
-    for (const o of others.values()) { const g = o.model?.group; if (g?.visible && o.near && !ids.has(o.id)) { g.visible = false; hid.push(g); } }
+  // (put: Map of id to { x, z, yaw }, a car's own place as its pose has it, or null: that car drawn there for fn, or
+  // not at all; the photo finish puts the other racer where the race's figures say, 2 Dec)
+  function only(ids, fn, put = null) {
+    const hid = [], moved = [];
+    for (const o of others.values()) {
+      const g = o.model?.group;
+      if (put?.has(o.id) && g) {
+        const q = put.get(o.id);
+        moved.push([g, g.position.clone(), g.rotation.clone(), g.visible]);
+        if (!q) { g.visible = false; continue; }
+        const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw);
+        g.position.set(q.x + fx * o.off, q.y ?? g.position.y, q.z + fz * o.off); g.rotation.set(0, -q.yaw, 0); g.visible = true;
+        continue;
+      }
+      if (g?.visible && o.near && !ids.has(o.id)) { g.visible = false; hid.push(g); }
+    }
     for (const m of far.all) if (m.visible) { m.visible = false; hid.push(m); }
-    try { return fn(); } finally { for (const g of hid) g.visible = true; }
+    try { return fn(); } finally {
+      for (const g of hid) g.visible = true;
+      for (const [g, p, r, v] of moved) { g.position.copy(p); g.rotation.copy(r); g.visible = v; }
+    }
   }
   return {
     update,

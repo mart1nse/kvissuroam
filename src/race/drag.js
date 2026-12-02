@@ -102,7 +102,29 @@ const LINE_YAW = 2 * Math.PI / 180;
 // every frame: a picture of its own would compile them all again) and copied out; shown on the timeslip
 // (from above since 2 Dec, Martin's sketch: a strip along the lanes, the finish line near its left edge, the cars
 // heading left towards it, the right lane on top; PH_SPAN m across the lanes, the line PH_LINE of the way in)
+// (2 Dec, Martin: "drag race screenshots are different": each page shot its own view, the other car where its laggy
+// feed had it. Now the picture waits for both runs' figures and puts both cars where those say they were the moment
+// the first nose reached the line, the same on both pages: see photoPoses)
 const PH_W = 480, PH_H = 160, PH_SPAN = 18, PH_LINE = 0.1;
+// m from a car's place (car.x, z: its weight's) forward to its nose, as stripPos measures it
+const noseOff = (s) => { const L = s.wheelbase; return L * s.cgFront - L / 2 + (s.halfLen ?? L / 2 + 0.85); };
+// where a run's nose was t s after green, from its figures (the splits: from the car leaving the line), null if
+// it never finished. Between the splits straight lines, but for the last stretch: halfway between that line and the
+// trap speed back from the finish, the car still gaining speed there.
+function noseAt(r, t) {
+  if (!r || r.dnf || r.rt == null || r.et == null) return null;
+  const u = t - r.rt;
+  if (u <= 0) return 0;
+  const k = [[0, ROLL], [r.t60, FT60], [r.t330, FT330], [r.t8, EIGHTH], [r.t1000, FT1000], [r.et, QUARTER]].filter((p) => Number.isFinite(p[0]));
+  for (let i = 1; i < k.length; i++) {
+    const [t0, d0] = k[i - 1], [t1, d1] = k[i];
+    if (u > t1 && i < k.length - 1) continue;
+    const line = d0 + (d1 - d0) * (u - t0) / Math.max(1e-3, t1 - t0);
+    if (i < k.length - 1 || !(r.vq > 0) || u > t1) return line;
+    return Math.max(d0, (line + QUARTER - (t1 - u) * r.vq / 3.6) / 2);
+  }
+  return QUARTER;
+}
 function linePose(car, lane) {
   const off = car.a - car.spec.wheelbase / 2;
   const [x, z] = D.at(-(off + car.halfLen) - 0.05, LANES[lane] + (Math.random() * 2 - 1) * LINE_JIT);
@@ -324,7 +346,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     place(pose);
     st.placing = false;
     st.phase = 'line'; st.lane = lane; st.pin = pose; st.cool = false;
-    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0;
+    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.wq = null; st.sv = null;
     c.stick = true; c.neutral = true; c.stickRev = false; c.free = c.rpm;
     st.stagedD = stripPos(c)[0];
     foldSlip();
@@ -383,7 +405,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (duel) duel.car = mp?.carIdOf?.(duel.id) || '';
     st.beepK = -1; showRt(null);
     foldSlip();                // (the tree where the slip was)
-    st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false;
+    st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.sv = null;
     hideAsk();
     elMsg.textContent = duel ? `VS ${duel.name || 'THE OTHER LANE'}` : 'PRACTICE';
     st.toldGo = false;
@@ -426,7 +448,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const rt = st.leave ? st.rt : null;
     const res = { rt, t60: t.f60, t330: t.f330, t8: t.e8, v8: v.e8, t1000: t.f1000, et: t.q, vq: v.q, red: st.red, foul: st.foul, dnf: st.dnf,
       // (for the race: from green to the finish line, the reaction and the run, R/T + ET)
-      tot: !st.dnf && st.leave ? rt + t.q : null };
+      tot: !st.dnf && st.leave ? rt + t.q : null, wq: st.dnf ? null : st.wq };
     st.res = res;
     // the drive to the server: to the finish line, or as far as the run went
     if (rec?.on) {
@@ -449,16 +471,19 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     judge();
     showSlip();
   }
+  // our run as the race takes it: the server's copy once back (in a race of two), our own till then
+  const mineRes = () => (st.duel && st.sv ? st.sv : st.res);
   const pack = (r) => {
     const o = { red: r.red ? 1 : 0, foul: r.foul ? 1 : 0, dnf: r.dnf ? 1 : 0 };
     for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'tot']) o[k] = r[k] == null ? null : +r[k].toFixed(3);
     for (const k of ['v8', 'vq']) o[k] = r[k] == null ? null : Math.round(r[k]);
+    o.wq = r.wq == null ? null : +r.wq.toFixed(2);
     return o;
   };
   // the race of two, once both runs are in: a red light loses (both red: the earlier one), then leaving the lane,
   // then not finishing; else the first over the line
   function judge() {
-    const me = st.res, op = st.duel?.res;
+    const me = mineRes(), op = st.duel?.res;
     st.why = ''; st.wait = false; st.none = false;
     if (!st.duel) { st.win = !me.dnf && !me.red; st.verdict = me.dnf ? 'NO TIME' : me.red ? 'RED LIGHT' : st.pb ? 'NEW BEST' : 'PRACTICE'; return; }
     // (the other run still on: our own outcome now, the race's once theirs comes, Martin 2 Dec: a slip that said only
@@ -491,7 +516,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     return `<tr><th>${lbl}</th>${st.lane === 1 ? me + other : other + me}</tr>`;
   }
   function showSlip() {
-    const r = st.res, o = st.duel?.res || {}, id = st.car.spec.id, b = best[id];
+    const r = mineRes(), o = st.duel?.res || {}, id = st.car.spec.id, b = best[id];
     // under each name the car it drove (Martin 2 Dec)
     const carOf = (cid) => (CARS[cid] ? `<small class="car">${escapeHtml(CARS[cid].short)}</small>` : '');
     const name = st.duel ? escapeHtml(st.duel.name || 'OTHER') : '';
@@ -504,7 +529,17 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // (the 1/4 mile's ET runs from the car leaving the line, as on a real slip; with the reaction: green to the finish,
     // what decides a race of two)
     const sum = (x) => (x.tot == null || x.dnf ? '–' : x.tot.toFixed(3));
-    slip.innerHTML = lastSlip = `<button class="x" data-drag="fold" aria-label="Fold the timeslip to the side" title="Fold to the right edge (its ✕ there puts it away)">✕</button><h3 class="${st.win ? 'win' : st.verdict === 'RED LIGHT' ? 'red' : ''}">${st.verdict}${!st.wait && st.margin != null ? ` <small>by ${st.margin.toFixed(3)} s</small>` : ''}</h3>${waitFor}${photo}
+    // (the race's winner by the clock, in a pill: first from green to the line)
+    const both = st.duel?.res && !st.wait && r.tot != null && o.tot != null && !r.dnf && !o.dnf;
+    const sumOf = (x, mine) => (both && !st.why && (mine ? st.win : !st.win) ? `<b class="q">${sum(x)}</b>` : sum(x));
+    // (the quicker 1/4 mile lost: the start decided it, Martin 2 Dec, an M3's 16.511 beaten by a 22.299 that left 5.8 s
+    // sooner. Said in so many words under the heading)
+    let why = '';
+    if (both && !st.why && r.et != null && o.et != null) {
+      const [w, l, lName] = st.win ? [r, o, name.toUpperCase()] : [o, r, 'YOU'];
+      if (l.et < w.et && l.rt != null && w.rt != null) why = `<p class="why">${lName} RAN THE QUICKER 1/4 MILE BUT LEFT ${(l.rt - w.rt).toFixed(3)} S LATER<br>FIRST FROM GREEN TO THE LINE WINS · R/T + ET</p>`;
+    }
+    slip.innerHTML = lastSlip = `<button class="x" data-drag="fold" aria-label="Fold the timeslip to the side" title="Fold to the right edge (its ✕ there puts it away)">✕</button><h3 class="${st.win ? 'win' : st.verdict === 'RED LIGHT' ? 'red' : ''}">${st.verdict}${!st.wait && st.margin != null ? ` <small>by ${st.margin.toFixed(3)} s</small>` : ''}</h3>${waitFor}${why}${photo}
       <table><thead>${slipRow('', `${laneName(st.lane)}<small>YOU</small>${carOf(id)}`, `${laneName(1 - st.lane)}<small>${name}</small>${carOf(st.duel?.car)}`).replace(/<(\/?)td/g, '<$1th')}</thead><tbody>
       ${slipRow('R/T', rt(r), rt(o))}
       ${slipRow('60 FT', fmt(r.t60), fmt(o.t60))}
@@ -514,7 +549,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       ${slipRow('1000 FT', fmt(r.t1000), fmt(o.t1000))}
       ${slipRow('1/4 MILE', q(r), st.duel?.res ? q(o) : '–')}
       ${slipRow('TRAP KM/H', `<b>${kmh(r.vq)}</b>`, `<b>${kmh(o.vq)}</b>`)}
-      </tbody><tbody class="sum">${slipRow('R/T + ET', sum(r), sum(o))}</tbody></table>
+      </tbody><tbody class="sum">${slipRow('R/T + ET', sumOf(r, true), sumOf(o, false))}</tbody></table>
       <p class="pb">${st.car.spec.short.toUpperCase()} BEST · ${b ? `${b.et.toFixed(3)} @ ${b.vq} KM/H` : 'NO CLEAN RUN YET'}${r.foul ? ' · OUT OF LANE' : ''}${r.dnf && st.dnfWhy ? ` · ${st.dnfWhy}` : ''}</p>
       <button data-drag="again">↺ BACK TO THE LINE <kbd>R</kbd></button>`;
     slip.classList.remove('hidden');
@@ -802,6 +837,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     } else if (m.op === 'res' && m.r && typeof m.r === 'object') {
       const k = shown.findIndex((s) => s && s.id === m.id && s.run === m.run);
       if (k >= 0) { shown[k].red = !!m.r.red; shown[k].res = m.r; }
+      // (our own figures back from the server, its checks on them (red light, out of lane, no finish by the car's places
+      // as the server saw them): what the race is judged and pictured by, the same on both pages, Martin 2 Dec: "what is
+      // the source of truth, the server results?")
+      if (st.duel && mp && m.id === mp.id && m.run === st.run) { st.sv = m.r; if (st.phase === 'done' && st.res) { judge(); showSlip(); } }
       if (st.duel && m.id === st.duel.id && m.run === st.run) {
         st.duel.res = m.r;
         if (!st.duel.car) st.duel.car = mp?.carIdOf?.(m.id) || '';
@@ -816,22 +855,42 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       }
     }
   }
-  // their place 30 times a second, in a race of two (or anyone's we hear): [d, w, speed, acceleration, server ms]
+  // their place 30 times a second, in a race of two (or anyone's we hear): [d, w, speed, acceleration, server ms, red light, yaw off the strip's]
   function heard(id, a) {
     if (!Array.isArray(a) || a.length < 5 || !a.every(Number.isFinite)) return;
-    feed.set(id, { d: a[0], w: a[1], v: a[2], acc: a[3], at: a[4], red: !!a[5], seen: performance.now() });
+    feed.set(id, { d: a[0], w: a[1], v: a[2], acc: a[3], at: a[4], red: !!a[5], yaw: Number.isFinite(a[6]) && Math.abs(a[6]) < 0.5 ? a[6] : 0, seen: performance.now() });
     if (a[5]) for (const s of shown) if (s && s.id === id) s.red = true;
     if (st.duel?.id === id && a[5] && !st.duel.red) st.duel.red = true;
   }
   // the other driver's car drawn where it is now on the strip, from the last feed and its speed (multiplayer.js)
-  function dragPose(id, p) {
+  // (the feed's d is the nose, the pose the car's own place: drawn at the nose it was a car's length ahead of the
+  // true gap, 2 Dec; spec: theirs)
+  function dragPose(id, p, spec = null) {
     const f = feed.get(id);
     if (!f || performance.now() - f.seen > 600 || !mp) return false;
     const age = Math.min(0.35, Math.max(0, (mp.serverNow() - f.at) / 1000));
-    const d = f.d + f.v * age + 0.5 * f.acc * age * age;
+    const d = f.d + f.v * age + 0.5 * f.acc * age * age - (spec?.wheelbase ? noseOff(spec) : 0);
     const [x, z] = D.at(d, f.w);
-    p[0] = x; p[1] = z; p[3] = STRIP_YAW;
+    // (turned as theirs is: on the line up to LINE_YAW either way, Martin 2 Dec "cars do not appear to be in the same line")
+    p[0] = x; p[1] = z; p[3] = STRIP_YAW + f.yaw;
     return true;
+  }
+  // The photo finish's two cars, from both runs' figures as both pages have them (ours as sent: the same numbers on
+  // both pages, so the same picture): the moment the first of the two (R/T + ET) reaches the line, each nose where its
+  // splits put it then, across the strip where it crossed the line (wq). { me, them }: { x, z, yaw } of the car's own
+  // place, or null (no time: not in the picture); null when neither finished.
+  function photoPoses(spec) {
+    const mine = st.sv || pack(st.res), theirs = st.duel?.res, ts = [mine.tot, theirs?.tot].filter((t) => Number.isFinite(t) && t > 0);
+    if (!ts.length) return null;
+    const t = Math.min(...ts);
+    const at = (r, lane, sp) => {
+      const n = r?.tot != null ? noseAt(r, t) : null;
+      if (n == null || !sp?.wheelbase) return null;
+      const w = Number.isFinite(r.wq) && Math.abs(r.wq - LANES[lane]) < 8 ? r.wq : LANES[lane];
+      const [x, z] = D.at(n - noseOff(sp), w);
+      return { x, z, yaw: STRIP_YAW };
+    };
+    return { me: at(mine, st.lane, spec), them: at(theirs, st.duel.lane, CARS[st.duel.car]) };
   }
   function oppD() {
     const f = st.duel && feed.get(st.duel.id);
@@ -843,7 +902,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // into the bottom left corner of the picture, copied out at once (before the frame is drawn over it), then a small
   // JPEG for the slip (made off the frame, toBlob)
   let phCam = null, phCanvas = null;
-  // (around: fn() with the other pairs' cars hidden, multiplayer.js only; several races at once cross the line together)
+  // (around(poses, draw): draw() with the two cars put where photoPoses has them and every other car hidden, main.js)
   function takePhoto(renderer, scene, around = null) {
     st.photoDue = false;
     try {
@@ -863,7 +922,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const auto = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;       // (the sun's shadows as this frame has them)
       renderer.setViewport(0, 0, PH_W, PH_H); renderer.setScissor(0, 0, PH_W, PH_H); renderer.setScissorTest(true);
-      try { if (around) around(() => renderer.render(scene, phCam)); else renderer.render(scene, phCam); } finally {
+      try { if (around) around(st.photoPoses, () => renderer.render(scene, phCam)); else renderer.render(scene, phCam); } finally {
         renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(scT); renderer.shadowMap.autoUpdate = auto;
       }
       phCanvas.width = cw; phCanvas.height = ch;
@@ -917,6 +976,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     get photoDue() { return st.photoDue; },
     get duelId() { return st.duel?.id || ''; },
     get photoUrl() { return st.photoUrl || ''; },
+    get photoCars() { return st.photoPoses || null; },
     takePhoto,
     get best() { return best; },
     get runs() { return runs; },
@@ -1002,12 +1062,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
           const cross = (at) => { if (d >= at && st.prev.d < at) { const f = (at - st.prev.d) / Math.max(1e-6, d - st.prev.d); return st.prev.t + (ct - st.prev.t) * f - st.leave.t; } return null; };
           const marks = [['f60', FT60], ['f330', FT330], ['e8a', EIGHTH - TRAP], ['e8', EIGHTH], ['f1000', FT1000], ['qa', QUARTER - TRAP], ['q', QUARTER]];
           for (const [k, at] of marks) if (st.t[k] == null) { const x = cross(at); if (x != null) st.t[k] = x; }
+          // (where across the strip the nose crossed the finish line, for the photo finish)
+          if (st.t.q != null && st.wq == null) { const f = (QUARTER - st.prev.d) / Math.max(1e-6, d - st.prev.d); st.wq = st.prev.w + (w - st.prev.w) * Math.max(0, Math.min(1, f)); }
           if (st.t.e8 != null && st.v.e8 == null && st.t.e8a != null) st.v.e8 = (TRAP / Math.max(1e-3, st.t.e8 - st.t.e8a)) * 3.6;
           if (st.t.q != null && st.v.q == null && st.t.qa != null) st.v.q = (TRAP / Math.max(1e-3, st.t.q - st.t.qa)) * 3.6;
           elTime.textContent = fmt(st.t.q ?? (ct - st.leave.t));
         } else elTime.textContent = '0.000';
         if (Math.abs(w - LANES[st.lane]) > LANE_OUT && d > 0 && !st.foul) { st.foul = true; toast('OUT OF YOUR LANE', 2000); }
-        st.prev = { d, t: ct };
+        st.prev = { d, w, t: ct };
         if (st.t.q != null) finishRun(false);
         // (stopped, turned back or gone off the strip before the line: no time)
         else if (st.leave && Math.abs(car.vx) < 0.5 && ct - st.leave.t > 4) finishRun(true, 'STOPPED');
@@ -1037,10 +1099,12 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const key = st.phase === 'done' ? 'R' : 'H';
       if (backOn && key !== backKey) { backKey = key; backBtn.innerHTML = `↺ BACK TO THE LINE <kbd>${key}</kbd>`; }
       showWon(now);
-      // ---- the photo finish: due the frame the first nose of the two is at the line (ours while we run, theirs as heard)
-      if (st.duel && !st.photoTaken && canDrive && (st.phase === 'run' || st.phase === 'done')) {
-        const mine = st.phase === 'run' || (st.res && !st.res.dnf) ? d : -1e9, od = oppD() ?? -1e9, lead = Math.max(mine, od);
-        if (lead >= QUARTER - 0.2) { st.photoTaken = true; if (lead < QUARTER + 6 && dm < 1200) st.photoDue = true; }
+      // ---- the photo finish: once both runs' figures are in, both cars put where those say (photoPoses)
+      // (both from the server: ours back from it too, or 5 s past the end without it)
+      if (st.duel && !st.photoTaken && canDrive && st.phase === 'done' && st.res && st.duel.res && (st.sv || now - st.doneAt > 5000)) {
+        st.photoTaken = true;
+        st.photoPoses = photoPoses(car.spec);
+        if (st.photoPoses && strip.built && dm < 1200) st.photoDue = true;
       }
       // ---- our place to the other driver, 30 times a second
       if (st.duel && (st.phase === 'tree' || st.phase === 'run' || (st.phase === 'done' && now - st.doneAt < 2500)) && mp) {
@@ -1048,7 +1112,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         if (st.feedT <= 0) {
           st.feedT = 1 / FEED_HZ;
           const v = car.vx, acc = dt > 0 ? (v - st.lastV) / dt : 0;
-          mp.dragFeed([+d.toFixed(2), +w.toFixed(2), +v.toFixed(2), +Math.max(-15, Math.min(15, acc)).toFixed(1), Math.round(mp.serverNow()), st.red ? 1 : 0]);
+          mp.dragFeed([+d.toFixed(2), +w.toFixed(2), +v.toFixed(2), +Math.max(-15, Math.min(15, acc)).toFixed(1), Math.round(mp.serverNow()), st.red ? 1 : 0, +(((car.yaw - STRIP_YAW + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI).toFixed(3)]);
         }
       }
       st.lastV = car.vx;

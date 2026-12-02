@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv.slice(2).find((v) => v.startsWith('http')) || 'http://localhost:8787/?drag=1&q=low&trees=old';
 const shots = process.argv.find((v) => v.startsWith('shots='))?.slice(6);
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function open(name) {
   const ctx = await browser.newContext({ viewport: { width: 800, height: 450 } });
   await ctx.addInitScript((n) => { try { localStorage.setItem('kvissuroam.name', n); } catch {} }, name);
@@ -69,9 +69,24 @@ console.log('replay cars:', JSON.stringify(both));
 assert.ok(both.a && both.b, 'both cars in the replay');
 // every shot seen, in order, and a picture of each
 const seen = [];
+// (Martin 2 Dec 2026: both cars whole on the long shots, not blocks; the sound the replay's, both cars in it, not ours)
+const ear = { n: 0, whole: 0, own: 0, voiced: 0, far: 0, farVoiced: 0, gains: [] };
 const t0 = Date.now();
 while (Date.now() - t0 < 400000) {
   const s = await A.evaluate(() => { const o = __game.mp().remote('~replay'), b = __game.mp().remote('~replay2'); return { on: document.body.classList.contains('dragrp'), shot: __game.dragShot, t: o?.rp.t, run: o?.rp.run, a: o?.pose && [o.pose[0], o.pose[1]], b: b?.pose && [b.pose[0], b.pose[1]], st: document.querySelector('#watch .st')?.textContent }; });
+  const h = await A.evaluate(() => {
+    const m = __game.mp(), a = m.remote('~replay'), b = m.remote('~replay2'), au = __game.audio, c = __game.camera.position;
+    if (!a?.rp.run || a.rp.ended || !a.pose) return null;
+    const vs = au.remoteVoices, d = Math.hypot(a.pose[0] - c.x, a.pose[1] - c.z);
+    return { whole: !!a.near && !!b?.near, own: au.ownOn, running: au.running, d, va: vs.find((v) => v.id === '~replay'), vb: vs.find((v) => v.id === '~replay2') };
+  });
+  if (h) {
+    ear.n++; if (h.whole) ear.whole++; if (h.own) ear.own++;
+    const ok = h.va && h.vb && h.va.delay < 0.1 && h.vb.delay < 0.1;
+    if (ok) { ear.voiced++; ear.gains.push(+((h.va.gain + h.vb.gain) / 2).toFixed(2)); }
+    if (h.d > 200) { ear.far++; if (ok && h.va.gain > 0.2) ear.farVoiced++; }
+    ear.running = h.running;
+  }
   if (!s.on) { console.log('replay over:', JSON.stringify(s), await A.evaluate(() => ({ toast: document.querySelector('#toast')?.textContent, watching: document.body.classList.contains('watching'), phase: __game.drag().phase }))); break; }
   if (s.shot != null && !seen.includes(s.shot)) {
     seen.push(s.shot);
@@ -82,6 +97,14 @@ while (Date.now() - t0 < 400000) {
   await A.waitForTimeout(150);
 }
 console.log('shots seen:', seen.join(' '));
+console.log('replay cars and sound:', JSON.stringify({ ...ear, gains: ear.gains.filter((_, i) => i % 6 === 0) }));
+assert.ok(ear.n > 20, 'the replay sampled');
+assert.equal(ear.whole, ear.n, 'both cars whole all through, never blocks');
+assert.equal(ear.own, 0, 'our own car silent while the replay plays');
+if (ear.running) {
+  assert.ok(ear.voiced >= ear.n - 2, 'both replay cars heard, with no delay');
+  assert.ok(ear.far > 0 && ear.farVoiced >= ear.far - 1, 'and heard on the long shots too');
+}
 assert.ok(seen.every((v, i) => !i || v > seen[i - 1]), 'the shots in order');
 assert.ok(seen.includes(7) && seen.length >= 6, 'most shots seen live, the finish one among them');
 await A.waitForFunction(() => !document.body.classList.contains('dragrp') && !__game.mp().remote('~replay'), null, { timeout: 20000 });

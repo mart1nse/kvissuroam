@@ -21,7 +21,13 @@ const VOICES = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)
 // setLite(true), from the graphics auto mode on a machine that can't keep up: no echoes or reverb
 // (the plain engine sound) and only the nearest other car is heard
 let lite = false;
+let ownOn = false;            // (for tests: our own car's engine heard last frame)
 const HEAR = 240;          // metres: further off than this a car is silent
+// A drag race's action replay (Martin 2 Dec 2026: "blend a bit both cars sounds into the stream as otherwise they seem
+// very silent and far"): its two cars (r.mix, src/net/multiplayer.js) are heard however far the camera is, as if no
+// further off than MIX_D metres, with no delay (the sound with the picture, also on the 380 m telephoto) and only a
+// little to the side, as a broadcast's mix would have them
+const MIX_D = 13, MIX_PAN = 0.35;
 const REF = 7;             // metres: at this distance another car is as loud as our own
 const SOUND = 343;         // m/s: the sound arrives late by distance / SOUND, which is also what bends its pitch
 // wheelspin howl: its gain at full spin (tools/engine-space-demo.mjs --tyres renders it in a burnout and donuts)
@@ -407,6 +413,7 @@ export function createAudio() {
     lastKerb = kerb;
     const v = Math.hypot(car.vx, car.vy);
     const dead = !active || car.inWater || !!car.crash?.onRoof;      // (on its roof after a crash, crash.js: the engine has stopped)
+    ownOn = !dead;
     const flying = car.airborne && car.airTime > 0.1;
     if (car.spec.airBrakes) {
       if (car.brake > 0 && v > 2) airArmed = true;
@@ -576,10 +583,11 @@ export function createAudio() {
     v.delay.delayTime.cancelScheduledValues(t); v.delay.delayTime.setValueAtTime(Math.min(0.95, d / SOUND), t);
     v.d = d;
   }
-  function drive(v, r, d, pan) {
+  function drive(v, r, d, pan, mix = false) {
     const t = ctx.currentTime, s = r.spec, e = s.engine;
-    // a jump across the map is not a car passing by: no pitch sweep for it
-    if (Math.abs(d - v.d) > 25) { v.delay.delayTime.cancelScheduledValues(t); v.delay.delayTime.setValueAtTime(Math.min(0.95, d / SOUND), t); }
+    // a jump across the map is not a car passing by: no pitch sweep for it (nor a replay's mixed-in car: no delay)
+    if (mix) v.delay.delayTime.setTargetAtTime(0, t, 0.05);
+    else if (Math.abs(d - v.d) > 25) { v.delay.delayTime.cancelScheduledValues(t); v.delay.delayTime.setValueAtTime(Math.min(0.95, d / SOUND), t); }
     else v.delay.delayTime.setTargetAtTime(Math.min(0.95, d / SOUND), t, 0.07);
     v.d = d;
     const fade = Math.max(0, Math.min(1, (HEAR - d) / 70));
@@ -661,10 +669,11 @@ export function createAudio() {
     if (active && ctx.state === 'running') for (const r of list) {
       if (!r.tyres || r.inWater) continue;
       const d = Math.hypot(r.x - c.x, r.y + 0.5 - c.y, r.z - c.z);
-      if (d < HEAR) near.push({ r, d });
+      if (d < HEAR || r.mix) near.push({ r, d });
     }
-    near.sort((a, b) => a.d - b.d);
-    if (near.length > (lite ? 1 : VOICES)) near.length = lite ? 1 : VOICES;
+    near.sort((a, b) => (b.r.mix ? 1 : 0) - (a.r.mix ? 1 : 0) || a.d - b.d);
+    const most = Math.max(lite ? 1 : VOICES, Math.min(2, VOICES, near.filter((n) => n.r.mix).length));
+    if (near.length > most) near.length = most;
     for (const v of voices) if (v.id !== null && !near.some((n) => n.r.id === v.id)) release(v);
     const m = cam.matrixWorld.elements;                            // (its first column is the camera's right)
     for (const { r, d } of near) {
@@ -682,7 +691,8 @@ export function createAudio() {
       v.at = ctx.currentTime;
       const dd = Math.max(d, 0.5);
       const side = ((r.x - c.x) * m[0] + (r.y + 0.5 - c.y) * m[1] + (r.z - c.z) * m[2]) / dd;
-      drive(v, r, dd, Math.max(-0.85, Math.min(0.85, side * 0.85 * Math.min(1, d / 4))));
+      if (r.mix) drive(v, r, Math.min(dd, MIX_D), Math.max(-MIX_PAN, Math.min(MIX_PAN, side * MIX_PAN)), true);
+      else drive(v, r, dd, Math.max(-0.85, Math.min(0.85, side * 0.85 * Math.min(1, d / 4))));
     }
   }
 
@@ -831,6 +841,7 @@ export function createAudio() {
     get motorKind() { return motor?.kind || null; },
     // (and whether its suction fans, src/audio-fan.js, have been made)
     get fanOn() { return !!fan; },
+    get ownOn() { return ownOn; },
     // (for tests: which other cars have a voice, how far off they are and how loud)
     get remoteVoices() { return voices.filter((v) => v.id !== null).map((v) => ({ id: v.id, car: v.carId, d: v.d, gain: v.out.gain.value, delay: v.delay.delayTime.value, pan: v.pan?.pan.value, synth: !!v.synth, motor: v.motor?.kind || null, fan: !!v.fan, node: v.out })); },
   };

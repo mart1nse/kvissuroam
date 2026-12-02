@@ -207,6 +207,7 @@ import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
+import { dragCam } from './race/dragreplay.js';
 import { LINE_TALLINN } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
@@ -1411,7 +1412,7 @@ async function boot() {
         car.vx = car.vy = car.yawRate = 0;
         race?.cancel('LAP CANCELLED');
         stage?.rest();
-        drag?.cancel();
+        if (!o.rp?.drag) drag?.cancel();           // (a drag race's own replay: the race stays as it was after, its banner and slip)
         closeOverlays();
       }
       shrinker?.jump(scene, o.pose[0], o.pose[1]);
@@ -1521,6 +1522,8 @@ async function boot() {
     beep: (kind) => audio.beep?.(kind),
     // (a challenge taken: onto lane l's line from anywhere, out of whatever else first)
     goStrip: (l) => goDrag(l),
+    // (REPLAY on the result banner or the timeslip: the action replay of the run, src/race/dragreplay.js)
+    onReplay: () => watchDragReplay(),
   });
   if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
@@ -2278,6 +2281,34 @@ async function watchReplay(track, carOf) {
   go();
 }
 
+// The drag race's action replay (src/race/dragreplay.js): both cars from 2 s before green to past the line, on this
+// page's copy of the race fitted to the timeslip's figures, watched as a lap record's replay is, with its own cameras
+// (dragView). Nothing loaded before REPLAY is pressed; the other driver's car is already this page's, ours is made
+// ready as another player's would be.
+let dragRp = null;
+function watchDragReplay() {
+  if (!watch || !drag || mode !== 'drive' || dropping || respawning) return;
+  const r = drag.replayData();
+  if (!r?.a) { hud.toast('NO REPLAY OF THIS RUN', 1800); return; }
+  const tag = (x) => (x?.res && !x.res.dnf && Number.isFinite(x.res.et) ? `R/T ${x.res.rt < 0 ? '−' : ''}${Math.abs(x.res.rt).toFixed(3)} · ET ${x.res.et.toFixed(3)}` : x?.res?.red ? 'RED LIGHT' : 'NO TIME');
+  const label = r.b ? 'DRAG RACE REPLAY' : 'DRAG RUN REPLAY';
+  const a = { ...r.a, track: 'drag', car: r.me.car, name: r.me.name, tag: tag(r.me), drag: true, label, endS: 1.2, inp: null };
+  const b = r.b && r.them?.car ? { ...r.b, track: 'drag', car: r.them.car, name: r.them.name, tag: tag(r.them), drag: true } : null;
+  closeOverlays();
+  dragRp = { t0: r.t0, specA: CARS[r.me.car], specB: b ? CARS[r.them.car] : null, view: {} };
+  watch.start(mp.playPair(a, b));
+  if (!watch.active) { mp.stopReplay(); dragRp = null; return; }
+  document.body.classList.add('dragrp');
+}
+// the replay's camera this frame (null: not playing one)
+function dragView() {
+  if (!dragRp) return null;
+  const A = mp.remote('~replay');
+  if (!watch?.active || !A?.rp?.drag) { dragRp = null; document.body.classList.remove('dragrp'); return null; }
+  const B = mp.remote('~replay2');
+  return dragCam(A.pose, B?.pose || null, dragRp.specA, dragRp.specB, dragRp.t0 + A.rp.t, (x, z) => world.heightAt(x, z), dragRp.view);
+}
+
 // JUMP TO PLAYER while watching someone (Martin 29 Nov 2026: "jump to the player which will take you then in a standstill
 // behind where the player just was"): your car, stopped, a car's length and a gap behind the watched car, facing their
 // way, on the same level as them (a bridge's deck, a roof); else the nearest dry street round them. No way into a race:
@@ -2511,6 +2542,7 @@ let respawning = false;
 async function goLastSpot() {
   if (respawning) return;
   if (drag?.again()) return;                       // (after a drag run: straight back onto the line)
+  if (drag?.lineAgain()) return;                   // (where the line is, off it after the garage or another car: onto it)
   if (drag?.pin) return;                           // (held on its line: nowhere to go back to; Backspace leaves the lane)
   respawning = true;
   try {
@@ -2977,7 +3009,11 @@ input.on('KeyZ', shiftBy(-1));
 // the drag strip (src/race/drag.js): P practice, Backspace off the line; with WASD driving its gears are E and Q
 // (A steers there; Q, BOOST's key, is read before the key list so it shifts down on the strip)
 if (DRAG) {
-  input.on('KeyP', () => { if (mode === 'drive') drag?.practice(); });
+  // (off the line: onto it, and the practice starts there by itself, Martin 2 Dec 2026)
+  input.on('KeyP', () => {
+    if (mode !== 'drive' || !drag || drag.practice() !== 'off') return;
+    if (drag.again() || drag.lineAgain() || goDrag()) drag.soon();
+  });
   input.on('Backspace', () => { if (mode === 'drive') drag?.leave(); });
   addEventListener('keydown', (e) => {
     if (e.repeat || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !drag?.stick || overlayOpen()) return;
@@ -3349,6 +3385,9 @@ function frame(ts) {
   lag.poll();
   clock.update(ts);
   const rawDt = clock.getDelta();
+  // (no time gone by: three's Timer gives 0 for a frame run while the page is hidden, and a step of 0 s broke the car
+  // into NaN, the speedo reading NaN and the car gone, 2 Dec 2026; such a frame has nothing to move or draw)
+  if (!(rawDt > 0)) return;
   const gapFrom = frameTs;
   frameTs = ts;
   let dt = Math.min(rawDt, 0.05);
@@ -3401,6 +3440,9 @@ function frame(ts) {
       const liftBusy = !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running);
       const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
       stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
+      // (the car's figures broke and the physics stood it back at its last whole spot, src/cars/physics.js saveCar:
+      // the camera and the rest put round it as for R)
+      if (car.saved > (car.savedSeen || 0)) { car.savedSeen = car.saved; stats.trouble('nan'); console.warn('car state was NaN: put back at its last good spot'); place({ x: car.x, z: car.z, yaw: car.yaw, y: car.y }, true); }
       carryOnTop(car);          // (up on another vehicle that moves: carried with it, src/cars/tops.js)
       towerLap?.update(car, dt);  // (written down for a terrace lap's replay before the lift counts the lap: towerlap.js)
       teletorn?.lift.after(car, dt);
@@ -3766,6 +3808,9 @@ function frame(ts) {
   }
   const tv = mode === 'drive' ? tunnel : 0;
   if (Math.abs(tv - tunnelShown) > 0.004) { tunnelShown = tv; tunnelEl.style.opacity = tv.toFixed(3); }
+  // (a drag race's action replay: its own cameras, src/race/dragreplay.js)
+  const dv = mode === 'drive' && WV ? dragView() : null;
+  if (dv) { camera.position.fromArray(dv.pos); camLook.fromArray(dv.look); camera.fov = dv.fov; tunnel = 0; }
   if (window.__cam) { camera.position.fromArray(window.__cam, 0); camLook.fromArray(window.__cam, 3); camera.fov = window.__cam[6] ?? 55; }   // test hook
   camera.updateProjectionMatrix();
   camera.lookAt(camLook);
@@ -3900,7 +3945,10 @@ function frame(ts) {
     gpuTimer.begin();
     if (drag?.photoDue) drag.takePhoto(renderer, scene, dragPhotoCars);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
     haze.begin(camera, scene.fog);                 // what the haze hides wholly is not drawn (src/still.js)
-    try { renderer.render(scene, camera); } finally { haze.end(); }
+    // (a drag race's replay: our own car, parked meanwhile, out of the picture; the replay has it)
+    const meOff = !!dragRp && model.group.visible;
+    if (meOff) model.group.visible = false;
+    try { renderer.render(scene, camera); } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end();
     lag.mark();
     lastFrame.draw = performance.now() - d0;
@@ -3951,7 +3999,7 @@ window.__game = !devHook ? { hitches } : {
   hitches,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get velo() { return velo; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, get velo() { return velo; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

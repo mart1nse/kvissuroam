@@ -23,6 +23,13 @@ const SV = [-STRIP_U[1], STRIP_U[0]];
 // [d, w] of a place on the map
 export const stripDW = (x, z) => [(x - STRIP_O[0]) * STRIP_U[0] + (z - STRIP_O[1]) * STRIP_U[1], (x - STRIP_O[0]) * SV[0] + (z - STRIP_O[1]) * SV[1]];
 export const DRAG_QUARTER = 402.336, DRAG_LANES = [5.5, -5.5];
+// Out of the lane (Martin 2 Dec 2026: "let me be 2m off the cones with the outer edge to be a line infringement"):
+// the lane runs 5.5 m to either side of its middle (the cones down the middle and along the outer edge), and a car is
+// out once its outer side is over 2 m past that line: its middle over 7.5 m less its half width from the lane's.
+export const DRAG_LANE_HALF = 5.5, DRAG_OUT_PAST = 2;
+export const dragOut = (w, lane, halfWid) => Math.abs(w - DRAG_LANES[lane]) > DRAG_LANE_HALF + DRAG_OUT_PAST - halfWid;
+// (the server knows no car's width: the narrowest car's half width, 0.8 m, and a little for places heard late)
+const SEEN_OUT = DRAG_LANE_HALF + DRAG_OUT_PAST - 0.8 + 0.3;
 
 // What the server saw of a run (2 Dec 2026, Martin: "find cheat/hacking ways of drag"): the page's figures alone
 // could be made up, a run never driven or a red light left out. pts: [t s after green as the server heard it, d, w,
@@ -41,7 +48,7 @@ export function seenRun(pts, lane, car) {
     const t = pts[i], d = pts[i + 1], w = pts[i + 2];
     if (t < -0.2 && d - d0 > 0.6) o.red = true;
     if (d >= DRAG_QUARTER - 25) o.reach = true;
-    if (d > 5 && d < DRAG_QUARTER - 5 && Math.abs(w - DRAG_LANES[lane]) > 7) o.out = true;
+    if (d > 5 && d < DRAG_QUARTER - 5 && Math.abs(w - DRAG_LANES[lane]) > SEEN_OUT) o.out = true;
     // (over a second or more: no faster than the car's trap speed allows, and a fifth more; places come in bunches)
     while (j + 3 < i && t - pts[j + 3] >= 1) j += 3;
     if (lim && j >= 0 && (d - pts[j + 1]) / (t - pts[j]) > (lim[1] / 3.6) * 1.2 + 3) o.fast = true;

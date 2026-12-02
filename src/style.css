@@ -1808,6 +1808,13 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
   background: rgba(18, 6, 43, .58); font-size: clamp(11px, .95vw, 15px); font-weight: 800; letter-spacing: .08em; color: #fff; text-shadow: 1px 1px 0 var(--ink); }
 #watch .scrub.hidden { display: none; }
 #watch .scrub > span { min-width: 4.4em; font-variant-numeric: tabular-nums; }
+/* its pause button (Martin 2 Dec 2026), small, on the slider's left */
+#watch .scrub .pp { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -.5em; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; }
+#watch .scrub .pp svg { width: 11px; height: 11px; fill: currentColor; }
+#watch .scrub .pp:hover, #watch.paused .scrub .pp { background: var(--cyan); color: var(--ink); }
+#watch .scrub:not(.ready) .pp { opacity: .45; cursor: default; }
+@media (pointer: coarse) { #watch .scrub .pp { width: 32px; height: 32px; } #watch .scrub .pp svg { width: 13px; height: 13px; } }
 #watch .scrub .end { text-align: right; opacity: .7; }
 #watch .scrub .rail { position: relative; flex: 1; height: 34px; cursor: pointer; touch-action: none; }
 #watch .scrub .rail::before, #watch .scrub .fill { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; }

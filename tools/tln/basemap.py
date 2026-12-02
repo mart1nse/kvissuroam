@@ -6,7 +6,8 @@ Usage:  python3 tools/tln/basemap.py TAR_aluskaart_gdb_20261027.gdb [--write]
 The base map is a survey of the city's ground at the kerb: every carriageway, footway, lawn and street lamp as it
 stands. Two things from it go into the game, in every map square the city's map covers, except the squares of the
 race tracks (RACES: the Pirita-Kose lap, the velodrome, the kart tracks, the TV tower's terrace; Martin 1 Dec: "do not
-modify the racetracks and do not impact their perf"):
+modify the racetracks and do not impact their perf"), nor any square within 1.2 km of one, so what a lap loads,
+paints and builds stays as it was:
 
 - the streets' real outline: per map square, `bm/{sx}_{sz}.json` holds the carriageways and the drivable areas that
   join them (car parks, bus bays) as one shape, and the lawns, verges and houses beside them as another.
@@ -101,14 +102,16 @@ RACES = [(-849.7, -10.0, 300),        # the velodrome (velodroom.js)
          (-12560, 6378, 320),         # FK Keskus kart track (fkkart.js)
          (-12987, 13419, 260),        # Laagri kart on the Rimi roof (laagrideck.js)
          (2274, -1130, 260)]          # the TV tower's terrace lap (teletorn*.js)
+# (1.2 km, 2 Dec: with the street outlines in the squares just past 150 m of the lap, four perf checks in a row read one
+# lap figure or another just over its budget; main read none)
 race = set()
 for sx, sz in squares:
     x0, z0 = G0 + sx * S, G0 + sz * S
     nx = np.clip(lap[:, 0], x0, x0 + S) - lap[:, 0]
     nz = np.clip(lap[:, 1], z0, z0 + S) - lap[:, 1]
-    if np.min(np.hypot(nx, nz)) < 150: race.add((sx, sz)); continue
+    if np.min(np.hypot(nx, nz)) < 1200: race.add((sx, sz)); continue
     for cx, cz, r in RACES:
-        if math.hypot(min(max(cx, x0), x0 + S) - cx, min(max(cz, z0), z0 + S) - cz) < r: race.add((sx, sz))
+        if math.hypot(min(max(cx, x0), x0 + S) - cx, min(max(cz, z0), z0 + S) - cz) < 1200: race.add((sx, sz))
 print('race squares left alone', len(race))
 # and no new lamp within 1200 m of a track: what is built and drawn round a lap stays as it was
 lap_tree = cKDTree(lap)

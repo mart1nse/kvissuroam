@@ -207,7 +207,7 @@ import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
-import { dragCam } from './race/dragreplay.js';
+import { dragCam, plan as dragPlan, checkShots as dragCheck } from './race/dragreplay.js';
 import { LINE_TALLINN } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
@@ -1524,6 +1524,8 @@ async function boot() {
     goStrip: (l) => goDrag(l),
     // (REPLAY on the result banner or the timeslip: the action replay of the run, src/race/dragreplay.js)
     onReplay: () => watchDragReplay(),
+    leaveReplay: () => { if (dragRp && watch?.active) watch.stop(); },
+    replaying: () => !!dragRp && !!watch?.active,
   });
   if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
@@ -2295,7 +2297,8 @@ function watchDragReplay() {
   const a = { ...r.a, track: 'drag', car: r.me.car, name: r.me.name, tag: tag(r.me), drag: true, label, endS: 1.2, inp: null };
   const b = r.b && r.them?.car ? { ...r.b, track: 'drag', car: r.them.car, name: r.them.name, tag: tag(r.them), drag: true } : null;
   closeOverlays();
-  dragRp = { t0: r.t0, specA: CARS[r.me.car], specB: b ? CARS[r.them.car] : null, view: {} };
+  const specA = CARS[r.me.car], specB = b ? CARS[r.them.car] : null;
+  dragRp = { t0: r.t0, specA, specB, view: {}, cuts: dragPlan(r.a, b ? r.b : null, r.t0, specA, specB), r: { a: r.a, b: b ? r.b : null } };
   watch.start(mp.playPair(a, b));
   if (!watch.active) { mp.stopReplay(); dragRp = null; return; }
   document.body.classList.add('dragrp');
@@ -2306,7 +2309,7 @@ function dragView() {
   const A = mp.remote('~replay');
   if (!watch?.active || !A?.rp?.drag) { dragRp = null; document.body.classList.remove('dragrp'); return null; }
   const B = mp.remote('~replay2');
-  return dragCam(A.pose, B?.pose || null, dragRp.specA, dragRp.specB, dragRp.t0 + A.rp.t, (x, z) => world.heightAt(x, z), dragRp.view);
+  return dragCam(dragRp.cuts, A.pose, B?.pose || null, dragRp.specA, dragRp.specB, dragRp.t0 + A.rp.t, (x, z) => world.heightAt(x, z), camera.aspect, dragRp.view);
 }
 
 // JUMP TO PLAYER while watching someone (Martin 29 Nov 2026: "jump to the player which will take you then in a standstill
@@ -3999,7 +4002,7 @@ window.__game = !devHook ? { hitches } : {
   hitches,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, get velo() { return velo; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

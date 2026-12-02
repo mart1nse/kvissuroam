@@ -137,7 +137,7 @@ function linePose(car, lane) {
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
 // onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
-export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null }) {
+export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false }) {
   const strip = createDragStrip({ world, scene, shadows });
   // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
   const lineGroup = new THREE.Group();
@@ -234,6 +234,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const b = e.target.closest('[data-re]');
     if (!b) return;
     b.blur();
+    // (pressed while the race's replay plays: one that puts us on a line ends the replay first; NO leaves it playing)
+    if (['ask', 'new', 'yes', 'chyes'].includes(b.dataset.re)) leaveReplay?.();
     if (b.dataset.re === 'ask') rematch();
     else if (b.dataset.re === 'new') newOpponent();
     else if (b.dataset.re === 'replay') onReplay?.();
@@ -252,7 +254,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   });
   // (the race's result banner: a click anywhere else puts it away for that race and the drive goes on; the slip as it was,
   // Martin 2 Dec 2026)
-  addEventListener('pointerdown', (e) => { if (wonKey[0] === 'w' && !won.contains(e.target)) { st.wonOff = st.run; showWon(performance.now()); } }, true);
+  addEventListener('pointerdown', (e) => { if (wonKey[0] === 'w' && !won.contains(e.target) && !document.body.classList.contains('dragrp')) { st.wonOff = st.run; showWon(performance.now()); } }, true);
   addEventListener('pointerdown', (e) => { if (!slip.classList.contains('hidden') && !slip.contains(e.target) && !slipTab.contains(e.target)) foldSlip(); }, true);
   for (const el of [ask, slip]) el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-drag]');
@@ -857,7 +859,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     } else if (m.op === 'ch' && typeof m.id === 'string') {
       // a challenge to us: asked big in the middle, or no at once when we cannot (on a run, in a race, watching, the garage)
       if (!canDrive) return;
-      const busy = !free() || st.phase === 'tree' || st.phase === 'run' || (st.chIn && st.chIn.id !== m.id && now - st.chIn.at < CH_WAIT);
+      // (watching our own race's replay is no reason: the question shows over it, Martin 2 Dec)
+      const busy = (!free() && !replaying()) || st.phase === 'tree' || st.phase === 'run' || (st.chIn && st.chIn.id !== m.id && now - st.chIn.at < CH_WAIT);
       if (busy) { mp?.dragSend({ t: 'drag', op: 'chno', id: m.id, why: 'busy' }); return; }
       st.chIn = { id: m.id, name: String(m.name || mp?.nameOf(m.id) || ''), car: typeof m.car === 'string' ? m.car : '', at: now };
     } else if (m.op === 'chx' && typeof m.id === 'string') {

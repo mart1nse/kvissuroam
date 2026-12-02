@@ -204,6 +204,7 @@ const BOARD_V = 6;                // raise when the stored lap board gets a new 
 // have none and count as keyboard.
 const INPUTS = ['kb', 'pad', 'wheel', 'touch'];
 const cleanInp = (s) => (INPUTS.includes(s) ? s : null);
+const DRAG_HIST = 30;           // drag races and practices kept for the strip's history (dragHist)
 
 // A car's position as the other browsers get it: numbers only, within sane bounds. One word where
 // a number belongs stopped every nearby player's picture, and a huge speed threw their cars away.
@@ -425,6 +426,8 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
     // the record lap of each car on each circuit as movement, to be watched (see "Replays"); one row a car and circuit
     this.sql.exec('CREATE TABLE IF NOT EXISTS replay_refused (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, track TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, name TEXT NOT NULL, why TEXT NOT NULL, bytes INTEGER NOT NULL)');
+    // the drag strip's last races and practices (worker/drag.js close, dragHist): the DRAG_HIST newest, each as JSON
+    this.sql.exec('CREATE TABLE IF NOT EXISTS drag_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, data TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS replays (track TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, name TEXT NOT NULL, at TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (track, car))');
     // laps as the server's clock timed them (see lapMark): the start of the lap a page is on, by its ticket, and the
     // laps it finished with what the server measured
@@ -739,6 +742,23 @@ export class Lobby extends DurableObject {
     this.addToBoard(row);
     this.saveBoard();
     if (lead) this.broadcast({ t: 'board', board: this.board() });
+  }
+  // A drag race or practice over, as worker/drag.js judged it (Martin 2 Dec 2026: the strip's history, in the game view
+  // and under the drag tab of LAP TIMES): the newest DRAG_HIST kept, and everyone told ('hist', a few hundred bytes a
+  // race; a page that never opened the history only keeps the newest for its chip). Pages ask for the list when they
+  // first open it (GET /api/draghist).
+  dragHist(e) {
+    const data = JSON.stringify(e);
+    if (data.length > 4000) return;
+    this.sql.exec('INSERT INTO drag_hist (at, data) VALUES (?, ?)', e.at, data);
+    const id = this.sql.exec('SELECT last_insert_rowid() AS id').one().id;
+    this.sql.exec('DELETE FROM drag_hist WHERE id <= ?', id - DRAG_HIST);
+    this.broadcast({ t: 'drag', op: 'hist', e: { id, ...e } });
+  }
+  dragHistList() {
+    return this.sql.exec('SELECT id, data FROM drag_hist ORDER BY id DESC LIMIT ?', DRAG_HIST).toArray().map((r) => {
+      try { return { id: r.id, ...JSON.parse(r.data) }; } catch { return null; }
+    }).filter(Boolean);
   }
   // a drag time the desk did not believe: kept with the refused replays (GET /api/replay?refused=1)
   dragRefused(me, r, why) {
@@ -1838,6 +1858,7 @@ export class Lobby extends DurableObject {
     if (path === '/api/lines') { if (this.over(`L|${ip}`, 40, 60000)) return busy(); return this.readLines(url); }
     if (path === '/api/replay' && req.method === 'POST') return this.takeReplay(req, ip);
     if (path === '/api/jump' && req.method === 'POST') return this.takeJump(req, ip);
+    if (path === '/api/draghist') { if (this.over(`dh|${ip}`, 30, 60000)) return busy(); return json({ list: this.dragHistList() }); }
     if (path === '/api/jumps') { if (this.over(`jb|${ip}`, 60, 60000)) return busy(); return json({ top: this.jumpTop() }); }
     if (path === '/api/jump') {
       // a jump's replay: the gzipped samples as they came, whose it is and how far in headers

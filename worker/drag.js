@@ -21,6 +21,10 @@
 // A clean quarter mile, practice or race, goes on the drag strip's board (the lobby's laps table, track 'drag'; Martin
 // 27 Nov 2026) when it is a run this desk started for that socket, the server's own clock has run at least its
 // R/T + ET since its green, and the car could have done it (src/race/dragrules.js).
+// Every race of two and every practice that got to its figures is kept in the strip's history (Martin 2 Dec 2026: "see
+// history of last drag races in some expandable form in the game view, like race results, and under drag lap times"):
+// once both runs are in (or the race is given up: a driver gone, RUN_MAX), the server judges it as the pages do
+// (dragWinner) and the lobby keeps it (worker/index.js dragHist, GET /api/draghist) and tells everyone ('hist').
 // a race of two: green this long after both are in (+ up to RAND_MS), the first amber 1.5 s before it; was 2.6 s until 28 Nov,
 // when the pages began to hold the start a few seconds over both cars first (src/race/drag.js HOLD_S)
 const LEAD_MS = 7000;
@@ -35,7 +39,9 @@ const TIME_MAX = 120000;        // and no later than this after green
 const RUN_MAX = TIME_MAX + SOLO_MAX + 2000;
 const RE_GAP = 4000;            // ms between one driver's rematch questions
 
-import { dragRefused } from '../src/race/dragrules.js';
+import { dragRefused, dragWinner } from '../src/race/dragrules.js';
+
+const INPS = ['kb', 'pad', 'wheel', 'touch'];
 
 export class DragDesk {
   constructor(lobby) {
@@ -44,6 +50,7 @@ export class DragDesk {
     this.n = 0;
     this.rate = new WeakMap();
     this.last = new Map();      // id: the id of the last driver they raced, and when they last asked for a rematch { opp, re }
+    this.open = new Map();      // run: its history entry until its runs are in { at, k: 'd' race / 'p' practice, l: [slot, slot] }
     // (woken from hibernation: the lanes as their sockets hold them)
     for (const ws of lobby.ctx?.getWebSockets?.() || []) {
       let a = null;
@@ -63,6 +70,36 @@ export class DragDesk {
       ws.serializeAttachment(a);
     } catch { /* closing */ }
   }
+  // a run's history entry begins (l: the lanes' holders, null for an empty lane)
+  begin(run, now, k, l) {
+    if (this.open.size > 50) this.open.clear();
+    const car = (x) => { try { return x.ws?.deserializeAttachment()?.car || ''; } catch { return ''; } };
+    this.open.set(run, { at: now, k, l: l.map((x) => x && { id: x.id, name: x.name || '', car: car(x), r: null }) });
+  }
+  // its runs are in, or never will be: judged and kept
+  close(run) {
+    const h = this.open.get(run);
+    if (!h) return;
+    this.open.delete(run);
+    const slots = h.l.filter(Boolean);
+    // (a practice that never got to its figures, or did not finish, is no history: driven off, no start)
+    if (h.k === 'p' && (!slots[0]?.r || slots[0].r.dnf)) return;
+    const res = (s) => s.r || { dnf: 1 };
+    const out = h.l.map((s) => {
+      if (!s) return null;
+      const r = res(s), nc = s.nc ? 1 : 0;
+      const o = { name: s.name, car: s.car, inp: s.inp || null, red: r.red ? 1 : 0, foul: r.foul ? 1 : 0, dnf: r.dnf ? 1 : 0, nc };
+      // (figures the server did not believe are not shown: the run counts as not finished)
+      for (const k of ['rt', 'et', 'vq', 'tot']) o[k] = !nc && Number.isFinite(r[k]) ? r[k] : null;
+      if (nc) o.dnf = 1;
+      return o;
+    });
+    if (h.k === 'd' && out[0] && out[1]) {
+      const w = dragWinner(out[0], out[1]);
+      out[0].win = w > 0 ? 1 : 0; out[1].win = w < 0 ? 1 : 0;
+    } else for (const o of out) if (o) o.win = !o.red && !o.foul && !o.dnf ? 1 : 0;
+    this.lobby.dragHist?.({ at: new Date(h.at).toISOString(), k: h.k, l: out });
+  }
   view() { return this.lanes.map((l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0 }); }
   tell() { this.lobby.broadcast({ t: 'drag', op: 'lanes', l: this.view() }); }
   sendTo(ws) { if (this.lanes.some(Boolean)) try { ws.send(JSON.stringify({ t: 'drag', op: 'lanes', l: this.view() })); } catch { /* closing */ } }
@@ -70,6 +107,7 @@ export class DragDesk {
   sweep(now) {
     let changed = false;
     for (let k = 0; k < 2; k++) { const l = this.lanes[k]; if (l?.run && now - l.at > RUN_MAX) { this.lanes[k] = null; this.mark(l.ws, -1); changed = true; } }
+    for (const [run, h] of this.open) if (now - h.at > RUN_MAX) this.close(run);
     return changed;
   }
   out(id) {
@@ -86,6 +124,7 @@ export class DragDesk {
     if (this.last.size > 500) this.last.clear();
     this.last.set(a.id, { opp: b.id, re: 0 }); this.last.set(b.id, { opp: a.id, re: 0 });
     this.mark(a.ws, 0); this.mark(b.ws, 1);
+    this.begin(run, now, 'd', [a, b]);
     this.lobby.broadcast({ t: 'drag', op: 'go', run, go, l: [a.id, b.id] });
   }
   // true when the message was a drag one
@@ -110,6 +149,7 @@ export class DragDesk {
         return true;
       }
     } else if (m.op === 'out') {
+      this.quit(me.id);
       changed = this.out(me.id) || changed;
     } else if (m.op === 'solo' && Number.isFinite(m.go)) {
       const k = this.lanes.findIndex((l) => l?.id === me.id);
@@ -120,6 +160,7 @@ export class DragDesk {
         this.mark(ws, k);
         const ids = [null, null];
         ids[k] = me.id;
+        this.begin(l.run, now, 'p', k === 0 ? [l, null] : [null, l]);
         this.lobby.broadcast({ t: 'drag', op: 'go', run: l.run, go, l: ids });
         changed = true;
       }
@@ -137,12 +178,21 @@ export class DragDesk {
       // (a race of two's figures to both pages: each judges the race from the two runs)
       if (m.run.startsWith('d')) this.lobby.broadcast({ t: 'drag', op: 'res', id: me.id, run: m.run, r });
       // the board: once a run, one this desk started for this socket, not sooner after its green than it took
+      let why = null;
       if (l && l.go && !l.kept) {
         l.kept = true;
         const took = now - l.go, need = ((r.rt ?? 0) + (r.et ?? 0)) * 1000;
-        const why = took < need - CLOCK_SLACK || took > TIME_MAX ? 'clock' : dragRefused(me.car, r);
+        why = took < need - CLOCK_SLACK || took > TIME_MAX ? 'clock' : dragRefused(me.car, r);
         if (!why) this.lobby.dragTime?.({ name: me.name, car: me.car, ip: me.ip, inp: m.inp, r });
         else if (why !== 'not clean') this.lobby.dragRefused?.(me, r, why);
+      }
+      // (the history: this driver's run in its entry, once; a time the board refused shows as not counted, and a
+      // run that is not the one this desk started for this socket gets nothing)
+      const h = l ? this.open.get(m.run) : null, s = h?.l.find((x) => x && x.id === me.id && !x.r);
+      if (s) {
+        s.r = r; s.car = me.car || s.car; s.inp = INPS.includes(m.inp) ? m.inp : null;
+        s.nc = !!why && why !== 'not clean' && why !== 'car';
+        if (h.l.every((x) => !x || x.r)) this.close(m.run);
       }
     }
     if (changed) this.tell();
@@ -176,7 +226,19 @@ export class DragDesk {
       if (a?.id === id && !a.ghost) { try { ws.send(s); } catch { /* closing */ } }
     }
   }
-  gone(me) { if (me?.id && this.out(me.id)) this.tell(); }
+  // a driver gone, or off their line, in the middle of a run (its figures go before 'out' at a run's end): theirs never
+  // comes, and the race is judged with what is in
+  quit(id) {
+    for (const [run, h] of this.open) {
+      const s = h.l.find((x) => x && x.id === id && !x.r);
+      if (s) { s.r = { dnf: 1 }; if (h.l.every((x) => !x || x.r)) this.close(run); }
+    }
+  }
+  gone(me) {
+    if (!me?.id) return;
+    this.quit(me.id);
+    if (this.out(me.id)) this.tell();
+  }
   // the same page on a new connection (a lost one taken over): its lane follows it
   back(id, ws) { for (let k = 0; k < 2; k++) { const l = this.lanes[k]; if (l?.id === id) { l.ws = ws; this.mark(ws, k); } } }
 }

@@ -1483,7 +1483,9 @@ async function boot() {
     },
   });
   if (DRAG) drag = createDrag({
-    world, scene, mp, canDrive: !isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
+    world, scene, mp,
+    // (each run's drive to the server, for the launches' tyre marks: src/race/laplines.js DRAG_HOUR)
+    rec: createRecorder(mp.pose), sendLine: (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r), canDrive: !isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
     place: (pose) => { const far = Math.hypot(car.x - pose.x, car.z - pose.z) > 900;   // (back from the far end: all still there)
       history.length = 0; place(pose); if (far && mode === 'drive') getReady(true); },
     free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),

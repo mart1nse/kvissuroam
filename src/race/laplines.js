@@ -25,6 +25,11 @@ export const LINE_SKIP = new Set(['rocket']);   // (the Tesla Roadster Rocket: i
 export const PART_S = 15;
 export const PART_HOUR = 30;
 export const PART_KINDS = ['off', 'cut', 'jump', 'reset'];
+// Drag launches at Ülenurme (Martin 2 Dec 2026: "start logging drag tire marks"): every run from the clutch drop
+// to the finish (or where it ended) goes as a replay-packed drive to Tartu's lobby (table drag_lines, GET
+// /api/draglines), DRAG_HOUR an hour from an address, at most DRAG_MAX kept; for laying the launches' rubber from later
+export const DRAG_HOUR = 60;
+export const DRAG_MAX = 4000;
 export const LINES_MAX = 4000;             // drives kept at most (35 to 40 KB each: about 150 MB); then the server says 410 and pages stop
 
 // a lap of ms (its board time, penalty seconds in) in car is worth keeping, its car's record being best (ms), or none

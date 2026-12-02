@@ -9,10 +9,14 @@
 // [quickest ET in s, fastest trap speed in km/h], from `node tools/drag-launch-test.mjs none limits`; a car not in
 // the list (a new one, the Rocket) puts no time on the board until it is added.
 export const DRAG_LIMITS = {
-  w201: [15.94, 146], crv: [17.97, 131], enyaq: [14.4, 165], rav4: [17.43, 137], passat: [17.46, 132], mazda6: [16.76, 138],
-  bz4x: [12.38, 189], f40: [11.42, 220], cgt: [11.16, 228], audi200: [14.27, 161], m3: [12.49, 199], impreza: [12.27, 186],
+  w201: [15.94, 146], crv: [17.97, 131], rav4: [17.43, 137], passat: [17.46, 132], mazda6: [16.76, 138],
+  f40: [11.42, 220], cgt: [11.16, 228], audi200: [14.27, 161], m3: [12.49, 199], impreza: [12.27, 186],
   focus: [11.36, 197], bus: [26.2, 85],
 };
+// The electric cars stay off the strip (Martin 2 Dec 2026: "remove the rocket as other EV's from the drag cars as no
+// real shifting except for RT"): the page does not put them on the line, the server holds no lane for one, and the
+// board takes no time from one (they are out of DRAG_LIMITS). A new electric car goes in here too.
+export const DRAG_NO_CARS = new Set(['rocket', 'enyaq', 'bz4x']);
 // the board's track name for the drag strip (the laps table's `track`)
 export const DRAG_TRACK = 'drag';
 

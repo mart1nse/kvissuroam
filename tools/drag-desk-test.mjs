@@ -68,9 +68,13 @@ assert.deepEqual(refused.slice(1), ['et', 'trap', 'splits', 'clock'], 'too quick
 practise(run1, 90000, true);
 assert.equal(kept.length, 2, 'a slow-motion run on the board');
 // a car with no limits worked out (a new one) puts nothing on the board
-A.serializeAttachment({ ...me(A), car: 'rocket' });
+A.serializeAttachment({ ...me(A), car: 'newcar' });
 practise(run1);
 assert.equal(kept.length, 2); assert.equal(refused.at(-1), 'car');
+// an electric car holds no lane at all (Martin 2 Dec: no EVs on the drag strip, dragrules.js DRAG_NO_CARS)
+A.serializeAttachment({ ...me(A), car: 'rocket' });
+say(A, { op: 'out' }); say(A, { op: 'in', l: 0 });
+assert.equal(A.got.filter((m) => m.op === 'no').at(-1)?.l, 0, 'a Rocket is told no'); assert.ok(!desk.lanes[0], 'and holds no lane');
 A.serializeAttachment({ ...me(A), car: 'f40' });
 // Bob back in the left lane, Ann out and in again: the race of two starts by itself
 say(A, { op: 'out' });

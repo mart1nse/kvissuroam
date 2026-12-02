@@ -2145,3 +2145,21 @@ body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; 
 #board .draghist .dhtab th { font-size: 9px; letter-spacing: .22em; color: var(--pink); opacity: 1; }
 #board .draghist .dhtab tr.top td { border-top: 1px solid rgba(255, 95, 162, .3); }
 #board .draghist .dhtab tbody tr:first-child td { border-top: none; }
+
+/* ---- a full room (Martin 2 Dec 2026): SERVER FULL on its city button in a warm red, and the pill that offers the
+   other city (src/fullnote.js) at the top, in the garage and while driving */
+#trackpick .tcity button.full small { color: #ff7a9c; }
+#trackpick .tcard .modes i.full { color: #ff7a9c; }
+#fullnote { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 40; display: none; align-items: center; gap: .8em;
+  max-width: calc(100vw - 32px); padding: .4em .5em .4em 1.2em; border-radius: 999px; background: rgba(18, 6, 43, .86);
+  box-shadow: 0 0 0 1px rgba(255, 122, 156, .45), 0 4px 18px rgba(0, 0, 0, .35); color: #fff; font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: .1em; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
+#fullnote.on { display: flex; }
+#fullnote .t { overflow: hidden; text-overflow: ellipsis; }
+#fullnote .t b { color: #ff7a9c; font-weight: 800; }
+#fullnote button { font: inherit; border: none; cursor: pointer; border-radius: 999px; }
+#fullnote .go { flex: none; padding: .45em 1.1em; color: #12062b; background: var(--cyan); font-weight: 800; }
+#fullnote .go:hover { filter: brightness(1.1); }
+#fullnote .x { flex: none; padding: .3em .6em; color: #fff; background: transparent; opacity: .6; }
+#fullnote .x:hover { opacity: 1; }
+body.touch #fullnote { font-size: 9px; }

@@ -122,7 +122,7 @@ export function pickedTrack(drag = false) {
 // (null: not known); onView(city): the city whose tracks are shown changed; onCount(): ask again how many are online
 // dragAway: Tartu's cards seen from Tallinn's garage with the drag strip's first, as in Tartu (?drag=1 in the address
 // is kept by the city change: Martin 2 Dec, "if i have chosen drag=1 then when navigating to tartu, the ülenurme track card is not shown")
-export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, onView = null, onCities = null, onCount = null }) {
+export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null }) {
   const own = drag ? [DRAG_CARD, ...TRACKS] : TRACKS;
   const cardsOf = (city) => (city === CITY ? own : city === 'tartu' && dragAway ? [DRAG_CARD, ...CITY_TRACKS.tartu] : CITY_TRACKS[city]);
   let view = CITY, awayPick = 'toome';           // the city whose tracks are shown, and the track picked of the other city's
@@ -150,7 +150,7 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
     const away = view !== CITY, cards = cardsOf(view), sel = away ? awayPick : picked;
     const html = cities ? CITIES.map((c) => { const n = online?.(c.id); return `<button class="tcard city${c.id === view ? ' on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}">
         <span class="in">${outline(c)}<span class="tx"><b class="nm">${c.name}</b><small class="meta">${c.meta}</small>
-        <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></span></button>`; }).join('')
+        <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${full?.(c.id) ? '<i class="full">SERVER FULL</i>' : n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></span></button>`; }).join('')
       : (TLN_FLAG ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.map((c) => `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}"><b>${c.name}</b><small data-n="${c.id}"></small></button>`).join('')}</span>` : '') + cards.map((t) => {
       const on = t.id === sel, r = away ? recordOf?.(view, t.id) : record(t.id), m = !on ? null : away ? mineOf?.(view, t.id) : mine?.(t.id), fmt = t.fmt || ((ms) => fmtTime(ms / 1000));
       return `<button class="tcard${on ? ' on' : ''}" data-track="${t.id}" role="radio" aria-checked="${on}">
@@ -170,8 +170,10 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // a new count does not draw the cards again (and start their dots' laps over)
   function counts() {
     for (const s of el.querySelectorAll('.tcity [data-n]')) {
-      const n = online?.(s.dataset.n), t = `ONLINE: ${n != null ? n : '–'}`;
+      // (a full room says so instead, on a warm red, so a newcomer picks the other city: Martin 2 Dec 2026)
+      const f = !!full?.(s.dataset.n), n = online?.(s.dataset.n), t = f ? 'SERVER FULL' : `ONLINE: ${n != null ? n : '–'}`;
       if (s.textContent !== t) s.textContent = t;
+      s.parentNode.classList.toggle('full', f);
     }
   }
   el.addEventListener('click', (e) => {

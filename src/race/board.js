@@ -235,7 +235,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // board and how many are online there, asked of its own room when its card or its times are looked at (at most
   // every 20 s), and this browser's own laps there from their own keys. Shown by the TARTU / TALLINN switch at the
   // top of LAP TIMES, a tab a track, one line a car.
-  let other = null, otherOnline = null, otherAt = -1e9, cityView = CITY, otab = null;
+  let other = null, otherOnline = null, otherFull = false, otherAt = -1e9, cityView = CITY, otab = null;
   // (and its five best a car, with the place of this browser's own bests there: asked of its room when its times are
   // looked at, at most every 3 s; Martin 1 Dec 2026: "no 5 best shown on laptimes anymore, at least when opening from
   // tallinn", the other city's tables had only ever had the one line a car)
@@ -264,6 +264,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (!j || !Number.isFinite(j.total)) return;
       otherOnline = Number.isFinite(j.here) ? j.here : j.total;
+      // (and whether its room is full: every place taken, or pages already waiting in its queue. Martin 2 Dec 2026:
+      // "show a warning that server is full on the city card, so people would be going to the other one")
+      otherFull = (Number.isFinite(j.cap) && j.total >= j.cap) || j.queue > 0;
       // (and who they are, from the same answer: the names the other city's room lists, but not those away in a
       // background tab, as its count; src/net/people.js shows them at the far end of the online list and on the big
       // map. Martin 30 Nov 2026: "it would actually be nice to see online players from the other room too")
@@ -530,9 +533,11 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (everyone connected to the room, in the garage too, not away in a background tab, as the other city's count from
   // its /api/online `here`: Martin 29 Nov)
   const online = (city) => (city !== CITY ? otherOnline : mp.online ? mp.present().length + (mp.stealth ? 0 : 1) : null);
+  // (a city's room full: this one's from our own connection refused, the other's from its /api/online answer above)
+  const full = (city) => (city !== CITY ? otherFull : !!mp.full);
   // (its cards looked at: its times asked for, its map's first files fetched ahead; the line under DRIVE follows)
   const onView = (city) => { if (city !== CITY) { loadOther(); fetchAhead(city); } onAway?.(); };
-  const picker = stage || TALLINN ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, dragAway: TALLINN && new URLSearchParams(location.search).get('drag') === '1' && !document.body.classList.contains('touch'), recordOf, mineOf, online, onView, onCities: loadOther, onCount: () => askOnline() }) : null;
+  const picker = stage || TALLINN ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, dragAway: TALLINN && new URLSearchParams(location.search).get('drag') === '1' && !document.body.classList.contains('touch'), recordOf, mineOf, online, full, onView, onCities: loadOther, onCount: () => askOnline() }) : null;
   // (the cities' cards say how many are online in each: asked when they are the first thing shown)
   if (TLN_FLAG && picker && !new URLSearchParams(location.search).get('city')) setTimeout(loadOther, 1500);
   if (!picker) createOutline({ after: menu.querySelector('.tag'), onOpen: show });
@@ -555,5 +560,5 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); e.stopImmediatePropagation(); } }, true);
 
-  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), askOnline: (now) => askOnline(!!now), others: () => otherList, follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => otherList, follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

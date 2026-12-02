@@ -172,6 +172,7 @@ import { createKudos } from './kudos.js';
 import { createCarLike } from './carlike.js';
 import { createKudoNote } from './kudonote.js';
 import { createRecNote } from './recnote.js';
+import { createFullNote } from './fullnote.js';
 import { createBoard } from './race/board.js';
 import { TRACK_ICON, DRAG_MARK } from './race/trackpick.js';
 import { createTrackside, clearProps, extraProps } from './race/trackside.js';
@@ -612,6 +613,17 @@ const kudoNote = createKudoNote($('#hud'));
 // clock of their own (a lap, a stage run, an online race, the velodrome, the terrace, the ERM roof) (src/recnote.js)
 const recNote = createRecNote($('#hud'), { cars: CARS, busy: () => !car || !!(race?.running || stage?.running || stage?.phase === 'count' || raceMode?.ghost
   || velo?.running || velo?.on || towerLap?.near(car) || (ermJump && ermJump.ago < 5)) });
+// this city's room full and the other's has room (Martin 2 Dec 2026): offered the other city, in the garage (DRIVE
+// there, as with its track picked) and while driving (the city button's way) (src/fullnote.js)
+if (TLN_FLAG) {
+  const OTHER_CITY = TALLINN ? 'tartu' : 'tallinn';
+  createFullNote(document.body, {
+    full: () => !!mp?.full, otherFull: () => !!board?.full(OTHER_CITY), otherOnline: () => board?.online(OTHER_CITY) ?? null,
+    queue: () => mp?.queuePos || 0, here: TALLINN ? 'TALLINN' : 'TARTU', other: OTHER_CITY.toUpperCase(),
+    visible: () => !document.hidden && (mode === 'menu' || (mode === 'drive' && !bigmap?.isOpen && !watch?.active)),
+    go: () => { if (mode === 'menu') offTo(OTHER_CITY, '', OTHER_CITY === 'tallinn' ? 'PIRITA-KOSE' : 'TOOMEMÄGI', true); else if (mode === 'drive') { if (bigmap?.isOpen) closeMap(); switchCity(); } },
+  });
+}
 const kudosColour = (id) => (id === mp?.id ? ME_COLOUR : mp?.colourOf(id) || '#ffffff');
 const kudos = createKudos({ bags: () => {
   kudosBags.length = 0;
@@ -2413,8 +2425,10 @@ function cityCounts() {
   board?.askOnline();
   recNote.tick();
   for (const el of document.querySelectorAll('#trackpills [data-n]')) {
-    const n = board?.online(el.dataset.n === 'here' ? (TALLINN ? 'tallinn' : 'tartu') : (TALLINN ? 'tartu' : 'tallinn'));
-    const t = n == null ? '' : ` (${n})`;
+    const c = el.dataset.n === 'here' ? (TALLINN ? 'tallinn' : 'tartu') : (TALLINN ? 'tartu' : 'tallinn');
+    const n = board?.online(c);
+    // (a full room: FULL in place of its count, Martin 2 Dec 2026)
+    const t = board?.full(c) ? ' (FULL)' : n == null ? '' : ` (${n})`;
     if (el.textContent !== t) el.textContent = t;
   }
 }

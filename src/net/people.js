@@ -94,9 +94,9 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   const box = document.createElement('div');
   box.id = 'people';
   // (Martin, 2026-11-23: the count on top, then you, then the others; no light before the count)
-  box.innerHTML = '<div class="count hidden"><span></span></div><div class="me"></div><ul class="who hidden"></ul><div class="up hidden"></div><ul class="feed"></ul><ul class="who st hidden"></ul>';
+  box.innerHTML = '<div class="count hidden"><span></span><small class="split hidden"></small></div><div class="me"></div><ul class="who hidden"></ul><div class="up hidden"></div><ul class="feed"></ul><ul class="who st hidden"></ul>';
   document.querySelector('#hud').appendChild(box);
-  const elCount = box.querySelector('.count'), elNum = elCount.querySelector('span'), feed = box.querySelector('.feed');
+  const elCount = box.querySelector('.count'), elNum = elCount.querySelector('span'), elSplit = elCount.querySelector('.split'), feed = box.querySelector('.feed');
   const elWho = box.querySelector('.who'), elUp = box.querySelector('.up');   // (desktop: "+N MORE" over the names)
   const elSt = box.querySelector('.who.st');      // (desktop: those on a Majoraadi run, under its pill: src/style.css)
 
@@ -280,14 +280,20 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const onRun = !touch && staged ? staged() : null;
     const run = (p) => !!onRun?.size && !idle(p) && onRun.has(p.id);
     const oc = otherCity();
-    const key = `${listMax}|${phoneRoom}|${n}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
+    // (both cities' rooms in the count, Martin 2 Dec 2026: "24 ONLINE / 13 TARTU 11 TLN, the other city name being
+    // clickable"; the other's from the answer its room already gives every half minute, none while offline here)
+    const o2 = mp.online ? others() : null;
+    const key = `${listMax}|${phoneRoom}|${n}|${o2 ? `${o2.city}${o2.n}` : ''}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
     if (myCar && rosterKey && rosterKey !== `${mp.online}|${mp.online ? mp.present().length : 0}|${vm?.key || ''}|${oc ? oc.v : 0}` && !list.classList.contains('hidden')) api.showRoster();
     elCount.classList.toggle('hidden', n === 0);
-    elNum.textContent = `${n} ONLINE`;
-    elCount.classList.toggle('solo', n === 1);
+    const all = n + (o2 ? o2.n : 0);
+    elNum.textContent = `${all} ONLINE`;
+    elSplit.innerHTML = o2 ? `<span>${n} ${o2.city === 'tallinn' ? 'TARTU' : 'TLN'}</span><b data-city="${o2.city}" title="Drive in ${o2.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">${o2.n} ${o2.city === 'tallinn' ? 'TLN' : 'TARTU'}</b>` : '';
+    elSplit.classList.toggle('hidden', !o2);
+    elCount.classList.toggle('solo', all === 1);
     // each name's dot has the colour of that player's arrow on the maps (Martin, 2026-11-21)
     const rowOf = (p) => {
       if (p.sep) return { id: SEP.id, cls: 'sep', html: '', nod: true };

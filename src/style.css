@@ -813,6 +813,14 @@ body.touch #lapback { padding: 6px 12px; font-size: 10px; }
 body:not(.touch) #people { top: auto; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(170px, 24vw, 280px) + 34px); }
 #people .count { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--cyan); }
 #people .count.solo { opacity: .6; }
+/* (both cities' rooms under the count, the other city's a button there: Martin 2 Dec 2026) */
+#people .count:has(.split:not(.hidden)) { flex-direction: column; align-items: flex-start; gap: 1px; }
+body.touch #people .count:has(.split:not(.hidden)) { align-items: flex-end; }
+#people .count .split { display: flex; gap: .4em; font-size: .82em; letter-spacing: .14em; color: #fff; }
+#people .count .split.hidden { display: none; }
+#people .count .split span { opacity: .75; padding: 0 .1em; }
+#people .count .split b { pointer-events: auto; cursor: pointer; font-weight: 800; color: var(--cyan); border-radius: 999px; padding: 0 .5em; background: rgba(47, 243, 255, .14); }
+#people .count .split b:hover { background: rgba(47, 243, 255, .3); }
 #people .feed { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 #people .feed li { color: #fff; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: notein .35s ease-out; transition: opacity .6s; }
 #people .feed li.join::before { content: '+ '; color: #5dff9b; font-weight: 800; }

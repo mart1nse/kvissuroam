@@ -3347,6 +3347,9 @@ function frame(ts) {
   lag.poll();
   clock.update(ts);
   const rawDt = clock.getDelta();
+  // (no time gone by: three's Timer gives 0 for a frame run while the page is hidden, and a step of 0 s broke the car
+  // into NaN, the speedo reading NaN and the car gone, 2 Dec 2026; such a frame has nothing to move or draw)
+  if (!(rawDt > 0)) return;
   const gapFrom = frameTs;
   frameTs = ts;
   let dt = Math.min(rawDt, 0.05);
@@ -3399,6 +3402,9 @@ function frame(ts) {
       const liftBusy = !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running);
       const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
       stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
+      // (the car's figures broke and the physics stood it back at its last whole spot, src/cars/physics.js saveCar:
+      // the camera and the rest put round it as for R)
+      if (car.saved > (car.savedSeen || 0)) { car.savedSeen = car.saved; stats.trouble('nan'); console.warn('car state was NaN: put back at its last good spot'); place({ x: car.x, z: car.z, yaw: car.yaw, y: car.y }, true); }
       carryOnTop(car);          // (up on another vehicle that moves: carried with it, src/cars/tops.js)
       towerLap?.update(car, dt);  // (written down for a terrace lap's replay before the lift counts the lap: towerlap.js)
       teletorn?.lift.after(car, dt);

@@ -858,6 +858,29 @@ function landDone(car) {
 // input: { up, down, left, right, handbrake } booleans or 0..1 values, steer optional (-1..1);
 // steerDirect: steer is a steering wheel's angle (full lock at +-1) instead of a share of the grip
 export function stepCar(car, input, world, dtFrame) {
+  // (no time gone by, or less: nothing to do. A step of 0 s divides by it and turns every figure of the car into NaN
+  // for good, the speedo reading NaN and the car gone from the picture: a frame the browser ran while the page was
+  // hidden, where three's Timer gives 0, 2 Dec 2026)
+  if (!(dtFrame > 0)) return;
+  stepInner(car, input, world, dtFrame);
+  // (whatever else breaks it: the car back where it last was whole, at a stop; carSaved tells the game)
+  if (Number.isFinite(car.x + car.z + car.hy + car.vx + car.vy + car.yaw + car.pitch + car.roll + car.vyUp + car.yawRate)) {
+    car.goodX = car.x; car.goodZ = car.z; car.goodYaw = car.yaw; car.goodY = car.hy;
+  } else saveCar(car);
+}
+
+// Every figure of the car that went NaN back to 0, the car stood back at its last whole pose (the spawn's while it has none).
+// car.saved counts it, for the game to set the camera and the rest round it (src/main.js) and for the stats.
+export function saveCar(car) {
+  for (const k in car) { const v = car[k]; if (typeof v === 'number' && !Number.isFinite(v)) car[k] = 0; }
+  car.landOn = false; car.landN = 0; car.landW?.fill(NaN); car.landG?.fill(NaN);
+  const ok = Number.isFinite(car.goodX);
+  resetCar(car, ok ? { x: car.goodX, z: car.goodZ, yaw: car.goodYaw, y: car.goodY + 0.3 } : { x: car.x, z: car.z, yaw: car.yaw, y: car.y });
+  car.pull = 0; car.vWas = 0;
+  car.saved = (car.saved || 0) + 1;
+}
+
+function stepInner(car, input, world, dtFrame) {
   if (car.bonnet) bonnetStep(car);          // (the Focus WRC's bonnet: up after a hard hit, off at speed, src/cars/bonnet.js)
   // (a car that met a wall too fast and too squarely is being thrown over, or lies where it came down: crash.js)
   if (car.crash) {

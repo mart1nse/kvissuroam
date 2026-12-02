@@ -193,6 +193,7 @@ import { createStage, onStage } from './race/raadi.js';
 import { createVeloLap } from './race/velolap.js';
 import { toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
 import { createDrag } from './race/drag.js';
+import { createDragHist } from './race/draghist.js';
 import { MID as DRAG_MID } from './race/dragstrip.js';
 import { stageGravel } from './race/raadi-edge.js';
 import { setUnrutted } from './world/roadtex.js';
@@ -629,6 +630,7 @@ const RAADI = TARTU && params.get('raadi') !== '0';     // (Tartu's only)
 // the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026
 const DRAG = TARTU && params.get('drag') === '1';
 let drag = null;
+let dragHist = null;             // the drag strip's last races: a chip at the strip and the ÜLENURME tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
 let onVelo = false;                     // (the car on it last frame: body.onvelo hides the Pirita-Kose lap's panel)
@@ -1354,7 +1356,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : drag?.message(m)),
+    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : drag?.message(m)),
     dragPose: DRAG ? (id, p) => drag?.dragPose(id, p) : null,
   });
   if (tabAside) mp.rest();                      // (taken over by another tab while this one loaded)
@@ -1489,6 +1491,7 @@ async function boot() {
     lost: () => lostMs,
     beep: (kind) => audio.beep?.(kind),
   });
+  if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
     // short buttons to either circuit's start, straight from the driving screen
     const tp = document.createElement('div');
@@ -1505,7 +1508,7 @@ async function boot() {
     if (TLN_FLAG) tp.insertAdjacentHTML('afterbegin', `<button data-act="city" class="city" title="Drive in ${TALLINN ? 'Tartu' : 'Tallinn'} (its own map, lap board and races)"><span>${TALLINN ? 'TARTU' : 'TALLINN'}<i data-n="there"></i></span></button>`);
     $('#hud').appendChild(tp);
   }
-  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: drag && !isTouch ? drag : null,
+  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: drag && !isTouch ? drag : null, dragHist,
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
@@ -3487,6 +3490,8 @@ function frame(ts) {
     cityCounts();
     if (stage) trackPills();
   }
+  // (the last drag races' chip: driving at the strip, off its line and runs, with nothing else in its place top left)
+  dragHist?.update(mode === 'drive' && atDrag() && !watch?.active && (drag.phase === 'off' || drag.phase === 'done') && !board?.open && !document.body.classList.contains('racelist'));
   stats.frame({ mode, dt, raw: rawDt, felt, car: carId, x: car.x, z: car.z, kmh: Math.abs(speedKmh(car)), inp: inpNow(), view: camView, gfx: gfx.level, others: mp.count, lapCp: race?.passed ?? -1,
     from: gapFrom, fz: lastFrame, uneven: hitches.uneven, doing: raceMode?.ghost ? 'race' : stage?.running || stage?.phase === 'count' ? 'stage' : race?.running ? 'hotlap' : 'free',
     // (on the clock: a Majoraadi run from green, a Toomemägi lap, the same in an online race; time and km on /stats)

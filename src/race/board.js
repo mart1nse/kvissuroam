@@ -30,7 +30,7 @@ const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="
 // drag: the drag strip (src/race/drag.js) when its card is in the garage (?drag=1 on a desktop), else null
 // nearTrack(): the track LAP TIMES opens on ('toome', 'raadi', 'drag'; main.js boardTrack), or null for the garage's pick
 // velo: the Pirita velodrome's lap (Tallinn, src/race/velolap.js): a VELODROME tab beside PIRITA-KOSE
-export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, nearTrack = null, onAway = null, velo = null, onOtherRec = null }) {
+export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, dragHist = null, nearTrack = null, onAway = null, velo = null, onOtherRec = null }) {
   const menu = document.querySelector('#menu');
   const drive = document.querySelector('#drive');
 
@@ -471,7 +471,11 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       const rows = order.filter((id) => DRAG_LIMITS[id]).map((id) => { const [e, t] = both('drag', id, pick(D0?.allTime, id), pick(D0?.today, id)); return carRows(id, 'drag', e, t, own(ownD, id, ic, 'drag'), cell); }).join('');
       const mine = (drag.runs || []).slice(0, 5).map((l) => line(l, 'drag')).join('');
       const recent = (D0?.recent || []).slice(0, 20).map((l) => line(l, 'drag', true)).join('');
-      body = `${head(DRAG_CARD, '1/4 MILE ET', least(D0?.allTime || []), 'drag')}${table(rows)}${lists(mine, recent, 'RUNS')}`;
+      // (the last races and practices, as the server judged them, under the runs: Martin 2 Dec 2026; asked for when
+      // this tab first shows, src/race/draghist.js)
+      dragHist?.load();
+      const races = dragHist ? `<div class="draghist"><span>LAST DRAG RACES · WINNER FIRST</span>${dragHist.table(30, true)}</div>` : '';
+      body = `${head(DRAG_CARD, '1/4 MILE ET', least(D0?.allTime || []), 'drag')}${table(rows)}${lists(mine, recent, 'RUNS')}${races}`;
       count = D0 ? `${D0.laps} clean quarter mile${D0.laps === 1 ? '' : 's'} at Ülenurme` : 'drag times are offline';
     }
     const bar = tabs.map((t) => `<button class="btab${t.id === tab ? ' on' : ''}" data-tab="${t.id}" role="tab" aria-selected="${t.id === tab}">${t.id === JUMP_TRACK ? JUMP_ICON : TRACK_ICON[t.id]}<span>${t.name}</span></button>`).join('');
@@ -498,6 +502,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     loadTop();
   }
   btn.addEventListener('click', show);
+  // (a drag race over while the ÜLENURME tab is up: its list again)
+  dragHist?.watch(() => { if (!panel.classList.contains('hidden') && cityView === CITY && tab === 'drag') render(); });
   const record = (id) => {
     if (id === 'raadi') {
       // (the server's, or this browser's own best while a run of its is still on the way there)

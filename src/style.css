@@ -2071,3 +2071,49 @@ svg.trk.ej path { stroke: var(--cyan); }
 
 /* ---- the Pirita velodrome's lap (src/race/velolap.js): on the oval its own panel stands where the Pirita-Kose lap's does */
 body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
+
+/* ---- the drag strip's last races (src/race/draghist.js, Martin 2 Dec 2026): a chip under the race button at the strip,
+   opening a list where the race results show; the same table under the ÜLENURME tab of LAP TIMES */
+#dhchip { position: static; pointer-events: auto; display: inline-flex; align-items: center; gap: .55em; border: none; border-radius: 999px; background: rgba(18, 6, 43, .62); color: #fff;
+  font: 800 clamp(10px, .85vw, 14.5px) var(--font); letter-spacing: .08em; padding: .6em 1.1em; white-space: nowrap; cursor: pointer; }
+#dhchip em, #dhlist em { font-style: normal; color: var(--sun); }
+#dhchip svg.trk, #dhlist h3 svg.trk { width: 1.2em; height: 1.2em; margin: 0; flex: none; vertical-align: middle; }
+#dhchip svg.trk path, #dhlist h3 svg.trk path { stroke: var(--cyan); stroke-width: 55; }
+#dhlist { pointer-events: auto; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + clamp(46px, 4.5vw, 80px) + clamp(12px, 1.15vw, 21px) + 26px);
+  max-width: min(720px, calc(50vw - 160px)); max-height: 52vh; display: flex; flex-direction: column; padding: 12px 18px; border-radius: 18px; background: rgba(18, 6, 43, .55);
+  font-size: clamp(11px, .95vw, 14px); font-variant-numeric: tabular-nums; color: #fff; }
+#dhlist.hidden { display: none; }
+#dhlist .hd { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex: none; }
+#dhlist h3 { margin: 0; flex: 1; display: flex; align-items: center; gap: .45em; font: 400 1.3em 'Russo One', var(--font); letter-spacing: .12em; color: var(--sun); }
+#dhlist .hd button { border: none; width: 1.9em; height: 1.9em; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-weight: 900; cursor: pointer; }
+#dhlist .tb { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(47, 243, 255, .5) transparent; }
+#dhlist .dhtab td { padding: .24em .38em; }
+#dhlist .dhtab td.car { max-width: 7em; overflow: hidden; text-overflow: ellipsis; }
+#dhlist .ft { flex: none; margin-top: 6px; font-size: .72em; letter-spacing: .12em; opacity: .6; }
+.dhtab { width: 100%; border-collapse: collapse; }
+.dhtab th { font-size: .68em; font-weight: 800; letter-spacing: .14em; opacity: .6; text-align: left; padding: 0 .45em .2em; }
+.dhtab td { padding: .26em .45em; white-space: nowrap; }
+.dhtab tr.top td { border-top: 1px solid rgba(255, 255, 255, .1); }
+.dhtab tbody tr:first-child td { border-top: none; }
+.dhtab td.at { opacity: .6; font-size: .85em; vertical-align: top; padding-top: .4em; }
+.dhtab td.nm { font-weight: 800; max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+.dhtab td.car { opacity: .75; font-size: .85em; }
+.dhtab td.rt, .dhtab td.vq { opacity: .8; }
+.dhtab td.rt.red { color: #ff4a5a; opacity: 1; }
+.dhtab td.et { font-weight: 800; color: var(--cyan); }
+.dhtab tr.w td.et { color: #39ff8c; text-shadow: 0 0 6px rgba(57, 255, 140, .6); }
+.dhtab td.gp { opacity: .8; font-size: .9em; }
+.dhtab .why { color: #ff8aa8; font-size: .85em; letter-spacing: .06em; }
+.dhtab .won, .dhtab .solo { font-size: .7em; font-weight: 900; letter-spacing: .12em; padding: .15em .5em; border-radius: 999px; }
+.dhtab .won { color: #12062b; background: var(--sun); }
+.dhtab .solo { color: var(--cyan); border: 1px solid rgba(47, 243, 255, .5); }
+.dhtab tr.me td.nm { color: #7dff5a; }
+.dhnone { opacity: .6; font-size: .9em; margin: .4em 0; }
+/* on LAP TIMES: under the runs, as wide as the table above */
+#board .draghist { margin-top: 18px; text-align: left; }
+#board .draghist > span { display: block; font-size: 9px; letter-spacing: .22em; color: var(--pink); margin-bottom: 4px; }
+#board .draghist .dhtab { min-width: 0; }
+#board .draghist .dhtab th, #board .draghist .dhtab td { border-bottom: none; padding: 4px 8px; font-size: clamp(11px, 1.3vw, 14px); }
+#board .draghist .dhtab th { font-size: 9px; letter-spacing: .22em; color: var(--pink); opacity: 1; }
+#board .draghist .dhtab tr.top td { border-top: 1px solid rgba(255, 95, 162, .3); }
+#board .draghist .dhtab tbody tr:first-child td { border-top: none; }

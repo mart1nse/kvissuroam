@@ -233,16 +233,16 @@
   <meta property="og:url" content="https://www.linnaring.com/" />
   <meta property="og:title" content="LINNARING – drive the streets of Tartu and Tallinn" />
   <meta property="og:description" content="Free 3D driving game in the browser: real-data Tartu and Tallinn, the Toomemägi and Pirita-Kose street circuits, a gravel rally stage and online racing. Sõida Tartu ja Tallinna tänavatel otse brauseris." />
-  <meta property="og:image" content="https://www.linnaring.com/og-image.jpg" />
+  <meta property="og:image" content="https://www.linnaring.com/og-tallinn-garage.jpg?v=20261202" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="LINNARING: the game's Tartu and Tallinn old towns from the air, with the outlines of the Toomemägi and Pirita-Kose race tracks" />
+  <meta property="og:image:alt" content="LINNARING start screen in Tallinn: the Pirita-Kose-Kloostrimetsa circuit and the Pirita velodrome over the Pirita woods, cars to pick and DRIVE" />
   <meta property="og:locale" content="en_GB" />
   <meta property="og:locale:alternate" content="et_EE" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="LINNARING – drive the streets of Tartu and Tallinn" />
   <meta name="twitter:description" content="Free 3D driving game in the browser: real-data Tartu and Tallinn, two street circuits, a gravel rally stage and online racing." />
-  <meta name="twitter:image" content="https://www.linnaring.com/og-image.jpg" />
+  <meta name="twitter:image" content="https://www.linnaring.com/og-tallinn-garage.jpg?v=20261202" />
   <meta name="application-name" content="LINNARING" />
   <meta name="apple-mobile-web-app-title" content="LINNARING" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
@@ -267,7 +267,7 @@
         "name": "LINNARING",
         "url": "https://www.linnaring.com/",
         "description": "A free 3D driving and racing game in the browser, set in Tartu and Tallinn, Estonia, built from real map, lidar and aerial photo data. Time-attack the Toomemägi street circuit and the Majoraadi gravel rally stage in Raadi manor park in Tartu, and the historic Pirita-Kose-Kloostrimetsa street circuit in Tallinn, roam both cities freely and drive with other players online.",
-        "image": "https://www.linnaring.com/og-image.jpg",
+        "image": "https://www.linnaring.com/og-tallinn-garage.jpg?v=20261202",
         "genre": ["Racing", "Driving", "Open world"],
         "gamePlatform": ["Web browser", "PC", "Mobile phone"],
         "applicationCategory": "GameApplication",
@@ -340,6 +340,19 @@
     // its own room does not know, so its first hello had to be given another)
     var __tq = new URLSearchParams(location.search), __tc = null;
     try { __tc = localStorage.getItem('kvissuroam.city'); } catch (e) { /* none */ }
+    // A first visit starts in Tallinn (Martin, 2 Dec 2026: "perhaps tallinn should be the default"). Decided here,
+    // before anything else is kept: a browser that already holds anything of the game's has played before (in Tartu,
+    // unless it picked a city) and stays in Tartu; one that holds nothing is new and is remembered as Tallinn. A link
+    // into Tartu's own places (?raadi, ?drag, ?city=) and a browser driven by a test tool (the tools' pages expect
+    // Tartu unless they say city=tallinn) keep the old default. src/city.js reads the city kept here.
+    try {
+      if (!__tc && __tq.get('tln') !== '0' && !__tq.has('city') && !__tq.has('raadi') && !__tq.has('drag') && !navigator.webdriver) {
+        var __old = false;
+        for (var __i = 0; __i < localStorage.length; __i++) if (/^kvissuroam\./.test(localStorage.key(__i))) { __old = true; break; }
+        __tc = __old ? 'tartu' : 'tallinn';
+        localStorage.setItem('kvissuroam.city', __tc);
+      }
+    } catch (e) { /* storage blocked: Tartu, as before */ }
     window.__lapTicket = fetch('/api/ticket' + (__tq.get('tln') !== '0' && (__tq.get('city') || __tc) === 'tallinn' ? '?city=tallinn' : ''), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && typeof j.key === 'string' ? j.key : null; })

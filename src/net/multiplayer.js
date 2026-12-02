@@ -1836,6 +1836,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     get counted() { return driving && !STEALTH; },
     poseOf(id) { const o = others.get(id); return o?.pose || null; },
     nameOf(id) { return others.get(id)?.name; },
+    // the kind of car another player drives (its id in src/cars/specs.js), '' when not heard
+    carIdOf(id) { return others.get(id)?.car || ''; },
     colourOf(id) { return others.get(id)?.colour; },
     // another player's car as drawn now (null when far: then nobody sees a sign on it), and its kind
     carOf(id) { const o = others.get(id); return o?.model && o.near ? { group: o.model.group, car: o.modelCar } : null; },

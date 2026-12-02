@@ -2113,6 +2113,8 @@ body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; 
 
 /* ---- the drag strip's last races (src/race/draghist.js, Martin 2 Dec 2026): a chip under the race button at the strip,
    opening a list where the race results show; the same table under the ÜLENURME tab of LAP TIMES */
+#chiprow { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(50vw - 200px); }
+#chiprow:not(:has(> :not(.hidden))) { display: none; }
 #dhchip { position: static; pointer-events: auto; display: inline-flex; align-items: center; gap: .55em; border: none; border-radius: 999px; background: rgba(18, 6, 43, .62); color: #fff;
   font: 800 clamp(10px, .85vw, 14.5px) var(--font); letter-spacing: .08em; padding: .6em 1.1em; white-space: nowrap; cursor: pointer; }
 #dhchip em, #dhlist em { font-style: normal; color: var(--sun); }

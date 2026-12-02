@@ -89,8 +89,15 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null }) {
     chip.id = 'dhchip'; chip.className = 'hidden';
     chip.title = 'The last drag races at Ülenurme';
     chip.addEventListener('click', () => { chip.blur(); setOpen(!open); });
-    // (under the race button and its chip, top left, when the race's box is there)
-    (document.querySelector('#racebox') || document.querySelector('#hud')).appendChild(chip);
+    // (top left, on one row with the race's LAST RACE chip, to its left: Martin 2 Dec 2026, it was under it; the row
+    // wraps when the two do not fit side by side)
+    const rchip = document.querySelector('#racebox #rchip');
+    if (rchip) {
+      const row = document.createElement('div');
+      row.id = 'chiprow';
+      rchip.before(row);
+      row.append(chip, rchip);
+    } else (document.querySelector('#racebox') || document.querySelector('#hud')).appendChild(chip);
     box = document.createElement('div');
     box.id = 'dhlist'; box.className = 'hidden';
     box.addEventListener('click', (e) => { if (e.target.closest('[data-dh="x"]')) setOpen(false); });

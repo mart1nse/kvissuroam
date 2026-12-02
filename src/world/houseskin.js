@@ -333,9 +333,13 @@ export function wallPlanes(world, secKey, base, pick) {
 //   belts [y]; attic { w, h }; doors [{ x, w, h, col, canopy }] (per wall via walls[].doors); draw(P, W, auto)
 // What each call painted, for tools/freeze-profile.cjs: { label, walls, px, pages, ms, longest (ms of one step), at }
 export const skinLog = [];
+// the houses given painted fronts so far, { x, z, r } (src/world/stores.js leaves a store with a front of its own as it is)
+export const skinned = [];
+
 export function skinHouses(world, group, houses, { faces = () => true, ppm = 26, far = 11, shadows = true, debug = false, label = 'house fronts' } = {}) {
   const log = { label, walls: 0, px: 0, pages: 0, ms: 0, longest: 0, at: null };
   skinLog.push(log);
+  for (const H of houses) if (H.at) skinned.push({ x: H.at[0], z: H.at[1], r: H.r || 16 });
   // (queued: a wall is painted at a time, a few milliseconds of it a frame, and the fronts are hung on the
   // houses when the last one is done. Painted in one go, a street of them was 0.1 to 0.3 s of standstill.)
   work.add(function* () {

@@ -5,10 +5,13 @@
 //                                                    { id, at, lap, car, ms, best, n, z } (z: the drive packed as a
 //                                                    replay; src/race/replay.js unpack reads it); the lap's id
 //                                                    matches /api/laps.json (name, splits, input)
+//   DRAG=1 node tools/race/lap-lines.mjs fetch [dir]  the drag strip's runs (GET /api/draglines, Tartu's room) to
+//                                                    /mnt/project-files/drag-lines/runs.ndjson: { id, at, car, lane, ms, n, r, z }
 import fs from 'node:fs';
 const base = process.env.BASE || 'https://www.linnaring.com', tln = process.env.CITY === 'tallinn';   // CITY=tallinn: Pirita-Kose's
-const [cmd = 'count', dir = tln ? '/mnt/project-files/pirita-lines' : '/mnt/project-files/toomemagi-lines'] = process.argv.slice(2);
-const get = async (q) => { const r = await fetch(`${base}/api/lines${q}${tln ? `${q ? '&' : '?'}city=tallinn` : ''}`); if (!r.ok) throw new Error(`${r.status} ${await r.text()}`); return r.json(); };
+const drag = !!process.env.DRAG;
+const [cmd = 'count', dir = drag ? '/mnt/project-files/drag-lines' : tln ? '/mnt/project-files/pirita-lines' : '/mnt/project-files/toomemagi-lines'] = process.argv.slice(2);
+const get = async (q) => { const r = await fetch(`${base}/api/${drag ? 'draglines' : 'lines'}${q}${tln ? `${q ? '&' : '?'}city=tallinn` : ''}`); if (!r.ok) throw new Error(`${r.status} ${await r.text()}`); return r.json(); };
 const c = await get('');
 console.log(JSON.stringify(c));
 if (cmd === 'fetch') {

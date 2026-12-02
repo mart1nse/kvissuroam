@@ -32,6 +32,7 @@
 //
 // Phones watch only (no A and Z there): the strip, the tree and the others' runs are there, the boxes do not take them.
 import * as THREE from 'three';
+import { createDragLine } from './dragline.js';
 import { createDragStrip, D, LANES, QUARTER, EIGHTH, FT60, FT330, FT1000, STRIP_YAW, MID } from './dragstrip.js';
 import { stickShift, stickAt } from '../cars/physics.js';
 import { ringTex, beamTex } from './decor.js';
@@ -137,6 +138,10 @@ function linePose(car, lane) {
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
 export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null }) {
   const strip = createDragStrip({ world, scene, shadows });
+  // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
+  const lineGroup = new THREE.Group();
+  scene.add(lineGroup);
+  const wear = createDragLine(lineGroup, world);
   const best = loadBest(), runs = loadRuns();
   const st = {
     phase: 'off',           // off, line (on the line, waiting), tree (the lights are running), run, done
@@ -982,6 +987,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     get runs() { return runs; },
     shift, practice, leave, again, cancel, message, heard, dragPose, closeSlip, challenge,
     // can challenge now / a challenge is out (the online list's marks)
+    wear,                   // (for the tests and the pictures)
     get canChallenge() { return canDrive && !!mp?.online; },
     // the DRAG STRIP button: straight onto the line of a free lane
     goLine,
@@ -991,6 +997,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       st.car = car;
       const now = performance.now();
       strip.update(car, look);
+      wear.update(look || car);
       const c = look || car;
       const dm = Math.hypot(c.x - MID[0], c.z - MID[1]);
       // the boxes (desktop only: phones watch)

@@ -282,11 +282,48 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (the velodrome's own laps as src/race/velolap.js keeps them)
   const otherOwn = (id) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : saved(LAPS_KEY[OTHER]));
   const otherPart = (id) => (id === 'raadi' ? other?.raadi : id === 'velo' ? other?.velo : other);
+  // The ERM jump board's table (the longest jump of each name, the top JUMP_TOP: worker/index.js jumpTop), on Tartu's
+  // own LAP TIMES and on Tartu's seen from Tallinn (Martin 2 Dec 2026: "show erm jump lap times also on lap times part
+  // of tallinn"). watch: the metres play the jump's replay (only in Tartu, whose map it needs)
+  function jumpBody(J, ic, day, watch) {
+    let own = 0;
+    try { own = +localStorage.getItem('kvissuroam.ermJumpBest') || 0; } catch { /* no storage */ }
+    const me = (mp.name || '').toLowerCase();
+    const m = (r) => (watch ? `<b class="rp" data-rp="${JUMP_TRACK}|${r.id}">${r.m.toFixed(1)} M</b>` : `<b>${r.m.toFixed(1)} M</b>`);
+    const rows = (J || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${m(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
+    return `<h3>${JUMP_ICON}ERM JUMP <small>OFF THE MUSEUM'S ROOF</small></h3>
+        ${J ? (rows ? `<table class="jumps"><thead><tr><th></th><th>DRIVER</th><th>METRES</th><th>CAR</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No jumps yet: drive up the plates at the museum\'s east end and off any edge.</p>') : '<p class="small">Loading…</p>'}
+        ${own ? `<p class="today">YOUR BEST ${own.toFixed(1)} M</p>` : ''}`;
+  }
+  // (Tartu's jumps seen from Tallinn: asked of Tartu's room when its ERM JUMP tab is looked at, at most every 20 s)
+  let otherJumps = null, otherJumpsAt = -1e9;
+  function loadOtherJumps() {
+    if (!TLN_FLAG || OTHER !== 'tartu' || performance.now() - otherJumpsAt < 20000) return;
+    otherJumpsAt = performance.now();
+    fetch(apiOf(OTHER, '/api/jumps'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (Array.isArray(j?.top)) { otherJumps = j.top; render(); } }).catch(() => {});
+  }
+  function renderOtherJumps(bar) {
+    loadOtherJumps();
+    const J = otherJumps;
+    const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
+    // (the controller marks once the board holds more than one kind, as the other city's laps have them)
+    const kinds = new Set((J || []).map((r) => r.inp || 'kb'));
+    const ic = (r) => (kinds.size > 1 && r ? inpIcon(r.inp || 'kb') : '');
+    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${OTHER.toUpperCase()} · LAP TIMES</h2>
+      ${bar}
+      <p class="small">${J ? `the ${JUMP_TOP} longest jumps off the ERM's roof, one a driver · in Tartu, at the museum` : 'asking for the jumps…'}</p>
+      <div class="boards"><div class="bcol">${jumpBody(J, ic, day, false)}</div></div>
+      <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
+  }
   function renderOther() {
     // (Tallinn's results from Tartu: Pirita-Kose and the velodrome, a tab each; Martin 1 Dec 2026 "add pirita velodrome
     // to the tallinn results page". The velodrome is no card in the garage, so only here)
-    const tracks = CITY_TRACKS[OTHER];
-    const t = tracks.find((x) => x.id === otab) || tracks[0], part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : 'other-lap';
+    const tracks = OTHER === 'tartu' ? [...CITY_TRACKS[OTHER], JUMP_CARD] : CITY_TRACKS[OTHER];
+    const t = tracks.find((x) => x.id === otab) || tracks[0];
+    const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
+    if (t.id === JUMP_TRACK) { renderOtherJumps(bar); return; }
+    const part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : 'other-lap';
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const meName = (mp.name || '').toLowerCase();
     // (what drove each lap, as on this room's own board: Martin 1 Dec 2026, the marks had never come to the other
@@ -302,7 +339,6 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const mine = own1.slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
     const recent = (part?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
     const r = least(part?.allTime || []), what = t.id === 'raadi' ? 'RUNS' : 'LAPS';
-    const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${OTHER.toUpperCase()} · LAP TIMES</h2>
       ${bar}
       <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : 'DRIVE with this track picked in the garage takes you there'}</p>
@@ -409,14 +445,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       // the longest jump of each name, the top JUMP_TOP (worker/index.js jumpTop); the metres play its replay
       const J = mp.jumps;
       if (!J) mp.loadJumps?.();
-      let own = 0;
-      try { own = +localStorage.getItem('kvissuroam.ermJumpBest') || 0; } catch { /* no storage */ }
-      const me = (mp.name || '').toLowerCase();
-      const m = (r) => (onWatch ? `<b class="rp" data-rp="${JUMP_TRACK}|${r.id}">${r.m.toFixed(1)} M</b>` : `<b>${r.m.toFixed(1)} M</b>`);
-      const rows = (J || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${m(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
-      body = `<h3>${JUMP_ICON}ERM JUMP <small>OFF THE MUSEUM'S ROOF</small></h3>
-        ${J ? (rows ? `<table class="jumps"><thead><tr><th></th><th>DRIVER</th><th>METRES</th><th>CAR</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No jumps yet: drive up the plates at the museum\'s east end and off any edge.</p>') : '<p class="small">Loading…</p>'}
-        ${own ? `<p class="today">YOUR BEST ${own.toFixed(1)} M</p>` : ''}`;
+      body = jumpBody(J, ic, day, !!onWatch);
       count = J ? `the ${JUMP_TOP} longest jumps off the ERM's roof, one a driver` : 'jumps are offline';
     } else if (tab === 'toome') {
       const rows = order.map((id) => { const [e, t] = both('toomemagi', id, pick(b?.allTime, id), pick(b?.today, id)); return carRows(id, 'toomemagi', e, t, own(race.laps, id, ic), cell); }).join('');

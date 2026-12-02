@@ -1969,6 +1969,29 @@ body.touch #recnote small { display: none; }
 #dragask p.how { color: #fff; opacity: .85; }
 @media (max-height: 560px) { #dragtree { font-size: 9px; top: 46%; } #dragask { padding: 10px 18px 9px; } #dragask p { margin-top: 6px; font-size: 11px; } }
 #dragask p b { color: var(--sun); }
+/* phones on the strip (Martin 2 Dec 2026): UP over DOWN above the right steering button, under START RACE, where he
+   drew them; the line's panel between the pedals, its keys and the long line of how-to left out */
+.pad.dragshift { left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) + clamp(10px, 2vw, 20px)); bottom: calc(var(--padh) + 8px); flex-direction: column; gap: 8px; }
+.pad.dragshift button { width: var(--padw); height: clamp(48px, 17vh, 80px); font-size: clamp(18px, 3vw, 28px); border-color: var(--sun); color: var(--sun); text-shadow: 0 0 10px var(--sun); }
+.pad.dragshift button.down { border-color: rgba(47, 243, 255, .75); color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+.pad.dragshift button.held { background: rgba(255, 212, 94, .35); }
+body.touch #dragask { width: calc(100vw - 4 * var(--padw) - 2 * max(18px, env(safe-area-inset-left)) - 4 * clamp(10px, 2vw, 20px) - 12px); max-width: 520px; bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 10px 8px; border-radius: 16px; }
+body.touch #dragask h3 { font-size: 13px; margin-bottom: 6px; }
+body.touch #dragask kbd, body.touch #dragask p.how { display: none; }
+body.touch #dragask .btns { gap: 6px; flex-wrap: wrap; }
+body.touch #dragask button { padding: 7px 11px; font-size: 11px; letter-spacing: .08em; }
+body.touch #dragask p { font-size: 10px; margin-top: 5px; }
+body.touch #dragask .pick .rows { max-height: 32vh; }
+/* (the tree left of BRAKE, clear of the pedals and the online list; the track pills off while in a lane: the strip's
+   shift lights sit where their row is) */
+body.touch #dragtree { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 6px); top: 44%; font-size: 8px; }
+body.touch.dragpad #trackpills { display: none; }
+body.touch #dragback kbd, body.touch #dragslip kbd { display: none; }
+body.touch #dragsliptab { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 4px); top: 60%; }
+body.touch #dragsliptab .open { border-radius: 8px; padding: 10px 6px; font-size: 10px; }
+body.touch #dragslip { right: auto; left: 50%; top: 52%; transform: translate(-50%, -50%) scale(.72); transform-origin: center; }
+@media (max-height: 340px) { body.touch #dragslip { transform: translate(-50%, -50%) scale(.6); } }
+@media (max-height: 340px) { body.touch #dragask p.other { display: none; } body.touch #dragask button { padding: 6px 9px; font-size: 10px; } body.touch #dragtree { top: 36%; } }
 /* (CHALLENGE on the line: the drivers to ask, the same car first, Martin 2 Dec 2026) */
 #dragask button[data-drag="pick"] { background: linear-gradient(100deg, #1aa6c4, var(--violet)); }
 #dragask button[data-drag="pick"].on { box-shadow: 0 0 0 2px var(--cyan) inset; }

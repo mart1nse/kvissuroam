@@ -1318,7 +1318,7 @@ async function boot() {
   mp = createMultiplayer({
     scene, camera, toast: (t, ms) => hud.toast(t, ms),
     // (this page can drive the drag strip: others may challenge it to a drag race, src/race/drag.js)
-    drags: (DRAG || DRAG_CALL) && !isTouch,
+    drags: DRAG || DRAG_CALL,             // (phones too since 2 Dec 2026: UP and DOWN buttons, src/race/drag.js touch)
     dragging: () => !!drag?.busy,
     faded: DRAG ? (id) => (drag?.busy ? drag.faded(id) : null) : null,
     // (a connection that went silent and was opened again: how often, on /stats)
@@ -1404,7 +1404,7 @@ async function boot() {
     others: () => (TLN_FLAG ? board?.others() : null),
     onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); },
     // (?drag=1, desktops: the drag mark beside a name challenges that driver to a drag race, src/race/drag.js)
-    onDrag: DRAG && !isTouch ? (id, name) => { if (bigmap?.isOpen) closeMap(); return drag?.challenge(id, name); } : null });
+    onDrag: DRAG ? (id, name) => { if (bigmap?.isOpen) closeMap(); return drag?.challenge(id, name); } : null });
   watch = createSpectate({
     touch: isTouch, mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
     busy: () => mode !== 'drive' || !!overlayOpen(),
@@ -1519,7 +1519,7 @@ async function boot() {
   if (DRAG) drag = createDrag({
     world, scene, mp,
     // (each run's drive to the server, for the launches' tyre marks: src/race/laplines.js DRAG_HOUR)
-    rec: createRecorder(mp.pose), sendLine: (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r), canDrive: !isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
+    rec: createRecorder(mp.pose), sendLine: (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r), canDrive: true, touch: isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
     place: (pose) => { const far = Math.hypot(car.x - pose.x, car.z - pose.z) > 900;   // (back from the far end: all still there)
       history.length = 0; place(pose); if (far && mode === 'drive') getReady(true); },
     free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
@@ -1537,7 +1537,7 @@ async function boot() {
     // (the other city's drivers for CHALLENGE on the line: names and cars, from the city button's answer)
     others: () => (TLN_FLAG ? board?.others() : null),
   });
-  if (DRAG_CALL && !isTouch) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
+  if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
     go: (city, k) => { raceMode?.out('map'); stage?.teleported(); goCity(city, { drive: true, dch: k }); } });
   if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
@@ -1550,13 +1550,13 @@ async function boot() {
     const mark = (id) => TRACK_ICON[id].replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">');
     tp.innerHTML = TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
-      : `${drag && !isTouch ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}`;
+      : `${drag ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}`;
     // (with ?tln=1, the other city a tap away, Martin 28 Nov: "push a button and go from one to another": the page
     // loads again in that city's world and server room, src/city.js goCity) (first in the row, Martin 1 Dec 2026)
     if (TLN_FLAG) tp.insertAdjacentHTML('afterbegin', `<button data-act="city" class="city" title="Drive in ${TALLINN ? 'Tartu' : 'Tallinn'} (its own map, lap board and races)"><span>${TALLINN ? 'TARTU' : 'TALLINN'}<i data-n="there"></i></span></button>`);
     $('#hud').appendChild(tp);
   }
-  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: drag && !isTouch ? drag : null, dragHist,
+  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
@@ -2401,7 +2401,7 @@ function homeHere() {
 }
 // the drag strip (?drag=1, desktops): at it, and onto its line from anywhere (the DRAG STRIP button, H there, DRIVE
 // with ÜLENURME picked), on road tyres
-function atDrag() { return !!drag && !isTouch && drag.here; }
+function atDrag() { return !!drag && drag.here; }
 // The track LAP TIMES opens on (Martin 27 Nov: "default open the track that is closest to you ... makes the lap times
 // when finished in raadi for instance more relevant"; 29 Nov: opened beside a driver on the Majoraadi stage, it showed
 // Toomemägi). A card just picked in the garage: that one (null, the board takes the pick). One's own stage run, drag
@@ -2411,7 +2411,7 @@ let lastTimed = null;                  // { id, t }: the track of the last lap o
 const timedOn = (id) => { lastTimed = { id, t: performance.now() }; };
 function boardTrack() {
   if (mode === 'menu' && trackPicked) return null;
-  const dragOn = !!drag && !isTouch;   // (the board's drag tab: desktops only)
+  const dragOn = !!drag;               // (the board's drag tab)
   const watching = !!watch?.active;
   if (!watching) {
     if (stageBusy()) return 'raadi';
@@ -2439,7 +2439,7 @@ function boardTrack() {
   return Object.keys(d).reduce((a, b) => (d[b] < d[a] ? b : a));
 }
 function goDrag(lane = -1) {
-  if (!drag || isTouch || mode !== 'drive') return false;
+  if (!drag || mode !== 'drive') return false;
   // (out of a race, off a stage run and back in one's own car first, and then onto the line whatever the strip's own
   // rule for driving into a lane says: a racer was put out of the race by this button and left standing where they
   // were, as the page still has them racing until the server answers, and a spectator's button did nothing, 29 Nov 2026)

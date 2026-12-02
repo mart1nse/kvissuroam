@@ -250,6 +250,7 @@ body.touch #flipnote { left: calc(50% + 50vw - max(18px, env(safe-area-inset-lef
   text-shadow: 2px 2px 0 var(--hot), 0 0 16px rgba(255, 200, 80, .7); opacity: 0; transition: opacity .4s; white-space: nowrap; }
 #toast.show { opacity: 1; }
 #toast.jump { color: var(--cyan); text-shadow: 2px 2px 0 var(--hot), 0 0 16px rgba(47, 243, 255, .6); }
+body:not(.touch):has(#drag:not(.hidden)) #toast:not(.jump) { top: max(16%, calc(var(--dragb, 0px) + 12px)); }
 #toast.small { font-size: clamp(11px, 1.3vw, 15px); letter-spacing: .14em; text-shadow: 1px 1px 0 var(--hot), 0 0 10px rgba(255, 200, 80, .6); }
 /* GETTING READY: the spot the car was just put on is still coming (also over the city map, right after the click) */
 #getready { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 9; pointer-events: none; padding: .35em 1em; border-radius: 999px;

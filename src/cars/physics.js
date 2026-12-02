@@ -830,6 +830,19 @@ function landWheels(car, L, hw, hFL, hFR, hRL, hRR, dt) {
   car.landN = wheels;
   return fy;
 }
+// in the air, any of the car down to the ground under it: a wheel hanging on its springs, or a corner of the body's box
+// (its floor at the bumpers' lips, its roof), as it lies turned; the ground under each corner is that wheel's
+function bodyTouch(car, L, hw, hFL, hFR, hRL, hRR) {
+  const sp = Math.sin(car.pitch), sr = Math.sin(car.roll), up = Math.cos(car.pitch) * Math.cos(car.roll);
+  const lo = Math.min(LIP * up, (car.spec.height || 1.4) * up);
+  for (let i = 0; i < 4; i++) {
+    const h = i === 0 ? hFL : i === 1 ? hFR : i === 2 ? hRL : hRR;
+    const f = i < 2 ? 1 : -1, r = i & 1 ? 1 : -1;
+    if (car.hy + f * (L / 2) * sp - r * hw * sr - STATIC * up <= h) return true;                       // the wheel
+    if (car.hy + f * car.halfLen * sp - r * car.halfWid * sr + lo <= h) return true;                  // the body's corner
+  }
+  return false;
+}
 function landOff(car) { if (car.landOn) { car.landOn = false; car.landW.fill(NaN); } car.landN = 0; }
 // (landWheels not asked this step: the ground it last saw under the wheels is no measure of how fast it rises)
 function landStale(car) { const G = car.landG; if (G && G[0] === G[0]) G.fill(NaN); }
@@ -849,6 +862,7 @@ export function stepCar(car, input, world, dtFrame) {
   // (a car that met a wall too fast and too squarely is being thrown over, or lies where it came down: crash.js)
   if (car.crash) {
     crashStep(car, world, dtFrame);
+    car.touch = true;                       // (its body lies on the ground, though no tyre is at work)
     if (car.crash.done) standUp(car);
     car.time += dtFrame;
     car.hit *= Math.exp(-dtFrame * 4); car.landed *= Math.exp(-dtFrame * 6);
@@ -859,12 +873,14 @@ export function stepCar(car, input, world, dtFrame) {
   // (a car with thrusters, thrust.js: its tank, its BOOST, and a kickflip in flight, which moves the car
   // along its plan instead of on its tyres)
   if (car.rocket && rocketStep(car, input, world, dtFrame, STATIC)) {
+    car.touch = !car.airborne;
     car.time += dtFrame;
     car.hit *= Math.exp(-dtFrame * 4); car.landed *= Math.exp(-dtFrame * 6);
     return;
   }
   const n = Math.max(1, Math.ceil(dtFrame / (1 / 240)));
   const dt = dtFrame / n;
+  car.touch = false;
   for (let i = 0; i < n && !car.crash; i++) substep(car, input, world, dt);
   car.time += dtFrame;
   car.hit *= Math.exp(-dtFrame * 4);
@@ -1178,6 +1194,10 @@ function substep(car, input, world, dt) {
     // turning it)
     if (car.hy < restY - FLOOR && !car.landOn) { car.hy = restY - FLOOR; if (car.vyUp < 0) car.vyUp = 0; }
   }
+  // (anything of the car on the ground, in the air too: a wheel, or the body's nose, tail, side or roof come down first;
+  // the ERM jump's landing is taken there, src/world/ermjump.js, Martin 2 Dec 2026)
+  if (!car.touch) car.touch = !car.airborne || car.landOn || bodyTouch(car, L, hw, hFL, hFR, hRL, hRR);
+  // (stepCar clears it before its substeps: a touch in any of them counts for the frame)
   // weight on the tyres: light over a crest, heavy in a dip, none in the air
   if (car.airborne) car.load = 0;
   else car.load += (Math.min(2.5, lift / G) - car.load) * Math.min(1, dt * 40);

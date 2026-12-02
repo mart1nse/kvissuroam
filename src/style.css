@@ -2078,11 +2078,13 @@ body.touch :is(#jumpbox, #towerbox) .c { display: none; }
 body.touch :is(#jumpbox, #towerbox) .n { max-width: 8em; }
 /* The TV tower terrace's best laps (src/world/tln/towerboard.js, Martin 1 Dec 2026): as the ERM jump board, and its
    title folds it to one line (+ opens it again) */
-#towerbox .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
-#towerbox .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
-#towerbox .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
-#towerbox.min { min-width: 0; padding-bottom: 6px; }
-#towerbox.min .hd { margin-bottom: 0; }
+:is(#jumpbox, #towerbox) .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+:is(#jumpbox, #towerbox) .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
+:is(#jumpbox, #towerbox) .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
+:is(#jumpbox, #towerbox).min { min-width: 0; padding-bottom: 6px; }
+:is(#jumpbox, #towerbox).min .hd { margin-bottom: 0; }
+#jumpbox .hd { justify-content: center; }   /* (the jump board sits top middle: its title too) */
+#jumpbox .hd i { margin-left: 0; }
 body.touch #towerbox .hd { font-size: 1.05em; }
 #board .jumps { min-width: min(480px, 92vw); }
 #board .jumps td.rk { color: var(--sun); font-weight: 900; font-style: italic; width: 2em; }

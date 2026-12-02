@@ -1380,7 +1380,7 @@ async function boot() {
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
     onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : drag?.message(m)),
-    dragPose: DRAG ? (id, p) => drag?.dragPose(id, p) : null,
+    dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
   if (tabAside) mp.rest();                      // (taken over by another tab while this one loaded)
   people = createPeople({ mp, onFocus: (x, z) => bigmap.focus(x, z), votes: () => raceMode?.voteMarks(),
@@ -3313,6 +3313,24 @@ const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();
 let highWas = false;
+// the drag strip's photo finish (src/race/drag.js): draw() with our car and the other racer's put where the race's
+// figures say they were as the first reached the line (poses.me, poses.them: a car's own place, or null: left out),
+// every other car of the others hidden, all as before after
+function dragPhotoCars(poses, draw) {
+  const g = model?.group, was = g && [g.position.clone(), g.rotation.clone(), g.visible];
+  if (g && poses) {
+    const q = poses.me;
+    if (!q) g.visible = false;
+    else {
+      const fx = Math.sin(q.yaw), fz = -Math.cos(q.yaw), off = car.a - car.spec.wheelbase / 2;
+      g.position.set(q.x + fx * off, world.heightAt(q.x, q.z), q.z + fz * off); g.rotation.set(0, -q.yaw, 0); g.visible = true;
+    }
+  }
+  const id = drag?.duelId, put = poses && id ? new Map([[id, poses.them && { ...poses.them, y: world.heightAt(poses.them.x, poses.them.z) }]]) : null;
+  try { return mp ? mp.only(new Set(id ? [id] : []), draw, put) : draw(); } finally {
+    if (was) { g.position.copy(was[0]); g.rotation.copy(was[1]); g.visible = was[2]; }
+  }
+}
 function frame(ts) {
   requestAnimationFrame(frame);
   if (tabAside) return;                       // (another tab plays: nothing drawn or worked out here, see standAside)
@@ -3878,7 +3896,7 @@ function frame(ts) {
     shrinker?.wake();                              // a picture of a place the car is coming back to (phonetex.js)
     onePass(scene);                                // see-through sheets in one go (src/still.js)
     gpuTimer.begin();
-    if (drag?.photoDue) drag.takePhoto(renderer, scene, mp ? (f) => mp.only(new Set([drag.duelId]), f) : null);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
+    if (drag?.photoDue) drag.takePhoto(renderer, scene, dragPhotoCars);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
     haze.begin(camera, scene.fog);                 // what the haze hides wholly is not drawn (src/still.js)
     try { renderer.render(scene, camera); } finally { haze.end(); }
     gpuTimer.end();

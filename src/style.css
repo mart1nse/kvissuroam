@@ -2017,6 +2017,11 @@ body.touch #recnote small { display: none; }
 #dragwin button.no { background: rgba(255, 255, 255, .14); box-shadow: none; }
 #dragwin button:hover { filter: brightness(1.12); }
 #dragwin button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+/* the drag race's action replay (src/race/dragreplay.js): its button cyan beside REMATCH; while it plays the strip's own
+   panels, banner and slip are away (they are as they were after) */
+#dragwin button.rp, #dragslip button.rp { background: linear-gradient(100deg, #18b6d8, var(--violet)); box-shadow: 0 0 14px rgba(47, 243, 255, .35); }
+#dragslip button.rp { margin-bottom: 8px; }
+body.dragrp #dragwin, body.dragrp #dragslip, body.dragrp #dragsliptab, body.dragrp #dragback, body.dragrp #drag, body.dragrp #dragtree, body.dragrp #dhchip, body.dragrp #dhlist { display: none !important; }
 #dragback { left: 50%; bottom: max(16px, 5%); transform: translateX(-50%); z-index: 6; pointer-events: auto; padding: 11px 24px; border: none; border-radius: 999px; cursor: pointer;
   font: 800 14px/1 var(--font); letter-spacing: .14em; color: #fff; white-space: nowrap; background: linear-gradient(100deg, var(--hot), var(--violet));
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45), 0 0 18px rgba(255, 43, 214, .35); }

@@ -39,6 +39,7 @@ import { escapeHtml } from './race.js';
 import { CARS } from '../cars/specs.js';
 import { DRAG_NO_CARS } from './dragrules.js';
 import { jobs } from '../jobs.js';
+import { createDragTape } from './dragreplay.js';
 
 const KEY = 'kvissuroam.drag';              // this browser's best run in each car
 // the boxes: where a car is taken onto the line, round its spot there (d along the strip, w across)
@@ -135,7 +136,8 @@ function linePose(car, lane) {
 // inp(): what drives the car now ('kb', 'pad', 'wheel'), kept with a time on the board
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
-export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null }) {
+// onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
+export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null }) {
   const strip = createDragStrip({ world, scene, shadows });
   const best = loadBest(), runs = loadRuns();
   const st = {
@@ -150,6 +152,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // the others' runs seen on the tree (anyone's: practice or a race), by lane: { go, red, done, win }
   const shown = [null, null];
   const paired = new Set();          // (the others in a lane on the strip, any pair)
+  // both cars as drawn from just before green to past the line, for the action replay (src/race/dragreplay.js)
+  const tape = createDragTape(), tapeMine = new Float64Array(21);
 
   // ---- the HUD: the panel (top middle), the tree beside it, the question on the line, the timeslip
   const hudEl = document.querySelector('#hud');
@@ -225,6 +229,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     b.blur();
     if (b.dataset.re === 'ask') rematch();
     else if (b.dataset.re === 'new') newOpponent();
+    else if (b.dataset.re === 'replay') onReplay?.();
     else if (b.dataset.re === 'yes') acceptRematch();
     else if (b.dataset.re === 'no') declineRematch();
     else if (b.dataset.re === 'chyes') answerChallenge(true);
@@ -249,6 +254,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (b.dataset.drag === 'practice') practice();
     else if (b.dataset.drag === 'leave') leave();
     else if (b.dataset.drag === 'again') again();
+    else if (b.dataset.drag === 'replay') onReplay?.();
     else if (b.dataset.drag === 'fold') foldSlip();          // (the open slip's ✕ folds it, Martin 28 Nov: only the tab's ✕ puts it away)
   });
   const fader = document.createElement('div');
@@ -403,6 +409,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.photoDue = false; st.photoTaken = false; st.photoMs = null;
     if (st.photoUrl) { URL.revokeObjectURL(st.photoUrl); st.photoUrl = ''; }
     if (duel) duel.car = mp?.carIdOf?.(duel.id) || '';
+    tape.begin(run || `p${go}`);
     st.beepK = -1; showRt(null);
     foldSlip();                // (the tree where the slip was)
     st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.sv = null;
@@ -440,7 +447,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (st.phase === 'done') return;
     st.dnf = dnf || !st.t.q;
     st.dnfWhy = st.dnf ? why || 'NO FINISH' : '';
-    st.phase = 'done'; st.pin = null; st.doneAt = performance.now();
+    st.phase = 'done'; st.pin = null; st.doneAt = performance.now(); st.tapeDone = st.tapeT;
     st.cool = true;          // (a run over in its box, a no-start: out of the box and back in to go again, the timeslip stays)
     ranHere = true;
     unstick();
@@ -515,6 +522,16 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const me = `<td class="me">${a}</td>`, other = st.duel ? `<td>${b}</td>` : '';
     return `<tr><th>${lbl}</th>${st.lane === 1 ? me + other : other + me}</tr>`;
   }
+  // the action replay of the run just over: written down (from just before green) and not yet given up
+  const canReplay = () => !!onReplay && canDrive && tape.n >= 10 && !!st.res && tape.run === (st.run || `p${st.go}`);
+  // its two cars' replays (dragreplay.js build): ours, and the other lane's in a race of two
+  function replayData() {
+    if (!canReplay()) return null;
+    tape.end();
+    const r = tape.build({ res: mineRes(), spec: st.car.spec }, st.duel ? { res: st.duel.res, spec: CARS[st.duel.car] } : null);
+    if (!r) return null;
+    return { ...r, me: { car: st.car.spec.id, name: mp?.name || 'YOU', res: mineRes() }, them: st.duel ? { car: st.duel.car, name: st.duel.name || 'THE OTHER LANE', res: st.duel.res } : null, lane: st.lane };
+  }
   function showSlip() {
     const r = mineRes(), o = st.duel?.res || {}, id = st.car.spec.id, b = best[id];
     // under each name the car it drove (Martin 2 Dec)
@@ -551,7 +568,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       ${slipRow('TRAP KM/H', `<b>${kmh(r.vq)}</b>`, `<b>${kmh(o.vq)}</b>`)}
       </tbody><tbody class="sum">${slipRow('R/T + ET', sumOf(r, true), sumOf(o, false))}</tbody></table>
       <p class="pb">${st.car.spec.short.toUpperCase()} BEST · ${b ? `${b.et.toFixed(3)} @ ${b.vq} KM/H` : 'NO CLEAN RUN YET'}${r.foul ? ' · OUT OF LANE' : ''}${r.dnf && st.dnfWhy ? ` · ${st.dnfWhy}` : ''}</p>
-      <button data-drag="again">↺ BACK TO THE LINE <kbd>R</kbd></button>`;
+      ${canReplay() ? '<button class="rp" data-drag="replay">▶ REPLAY</button>' : ''}<button data-drag="again">↺ BACK TO THE LINE <kbd>R</kbd></button>`;
     slip.classList.remove('hidden');
   }
   function foldSlip() { slip.classList.add('hidden'); }
@@ -644,7 +661,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     else if (chal) key = `c${st.chIn.id}`;
     else if (sent) key = `s${st.chOut.id}`;
     else if (asked) key = `q${st.reFrom.id}`;
-    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}`;     // (judged again when the other's figures come late)
+    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}`;     // (judged again when the other's figures come late)
     if (key === wonKey) return;
     wonKey = key;
     won.classList.toggle('hidden', !key);
@@ -678,7 +695,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
     won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
       <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b></p>
-      <div class="btns col"><button data-re="ask">↺ REMATCH</button><button class="no" data-re="new">NEW OPPONENT</button></div>`;
+      <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay">▶ REPLAY</button>' : ''}<button class="no" data-re="new">NEW OPPONENT</button></div>`;
   }
   function showAsk() {
     ask.classList.remove('hidden');
@@ -981,6 +998,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     get best() { return best; },
     get runs() { return runs; },
     shift, practice, leave, again, cancel, message, heard, dragPose, closeSlip, challenge,
+    // the action replay (src/race/dragreplay.js): can be played now / its data
+    get canReplay() { return canReplay(); },
+    replayData,
     // can challenge now / a challenge is out (the online list's marks)
     get canChallenge() { return canDrive && !!mp?.online; },
     // the DRAG STRIP button: straight onto the line of a free lane
@@ -1105,6 +1125,23 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         st.photoTaken = true;
         st.photoPoses = photoPoses(car.spec);
         if (st.photoPoses && strip.built && dm < 1200) st.photoDue = true;
+      }
+      // ---- both cars written down for the action replay, from just before green till a little past the last over the line
+      // (on the car's own clock, as the timeslip's figures are: a slow page drives in slow motion, 18 s of ET in 87 s)
+      if (tape.on && st.go && mp?.pose) {
+        // (the wall's clock till the clutch drop, the car's from there: as R/T is reckoned)
+        st.tapeT = st.tA && st.phase !== 'tree' ? (st.tA - st.go) / 1000 + (car.time - st.carA) : (now - st.go) / 1000;
+        const t = st.tapeT;
+        if (st.phase === 'tree' || st.phase === 'run' || st.phase === 'done') {
+          const o = st.duel ? mp.remote?.(st.duel.id) : null;
+          tape.frame(t, mp.pose(car, tapeMine), o?.pose || null);
+          if (st.phase === 'done') {
+            const ends = [mineRes()?.tot, st.duel?.res?.tot].filter(Number.isFinite);
+            const lastIn = !st.duel || !!st.duel.res;
+            if (lastIn && t > (ends.length ? Math.max(...ends) : st.tapeDone ?? t) + 3.2) tape.end();
+            if (now - st.doneAt > 30000) tape.end();
+          }
+        } else tape.end();
       }
       // ---- our place to the other driver, 30 times a second
       if (st.duel && (st.phase === 'tree' || st.phase === 'run' || (st.phase === 'done' && now - st.doneAt < 2500)) && mp) {

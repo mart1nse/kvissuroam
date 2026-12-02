@@ -1346,6 +1346,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // laps the server holds off the board until their replay has come (worker/index.js: a car's best of all time or of
   // today needs its drive since 25 Nov 2026), by lapKey
   const held = new Set();
+  const REPLAY_TRIES = 5, REPLAY_WAIT = 20000;    // a held lap's drive that did not get there: tries again, 20 s more apart each time
   // The lap timer started (e 's') or a lap of ms was finished (e 'f'), told to the server at that moment: it times
   // the lap by its own clock, and a lap that would be a record counts only if that agrees with the lap time
   // (worker/index.js lapMark). Over the connection, or by a request when there is none (the server full).
@@ -1373,14 +1374,38 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         const z = await pack(trace, jobs);
         if (line) sendLine(lap, z);
         if (!record) continue;
-        const r = await fetch(api('/api/replay'), { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, track: lap.track || undefined, z }) });
-        // (the server did not believe the drive: the driver is told, Martin 26 Nov: "just a 'time not saved'".
-        // Until then the page had shown its record and the board simply never got it.)
-        if (r.status === 400) { const j = await r.json().catch(() => null); if (/^replay refused/.test(j?.error || '')) onRefused?.(lap); }
-        refreshBoard();
+        await postReplay(lap, z, 0);
       } catch { /* the lap stands without a replay */ }
     }
+  }
+  // A held lap's drive to the server. The lap stays off the board until it comes, so one that did not get there (no
+  // answer, a deploy restarting the server, too many requests from this address: 6 a minute, which a velodrome's
+  // flying laps and a second player at the same address reach) is sent again a few times, as the laps themselves are.
+  // (2 Dec 2026: StenJ's Mazda 6 velodrome record of 1 Dec, 15.447, was held for good with no refusal: its drive was
+  // dropped after one try)
+  const replayAgain = [];
+  let replayTimer = 0;
+  async function postReplay(lap, z, tries) {
+    let r = null;
+    try {
+      r = await fetch(api('/api/replay'), { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, track: lap.track || undefined, z }) });
+    } catch { /* no answer: below */ }
+    if (!r || r.status === 408 || r.status === 429 || r.status >= 500) {
+      if (tries < REPLAY_TRIES) {
+        replayAgain.push({ lap, z, tries: tries + 1 });
+        clearTimeout(replayTimer);
+        replayTimer = setTimeout(retryReplays, REPLAY_WAIT * (tries + 1));
+      }
+      return;
+    }
+    // (the server did not believe the drive: the driver is told, Martin 26 Nov: "just a 'time not saved'".
+    // Until then the page had shown its record and the board simply never got it.)
+    if (r.status === 400) { const j = await r.json().catch(() => null); if (/^replay refused/.test(j?.error || '')) onRefused?.(lap); }
+    refreshBoard();
+  }
+  async function retryReplays() {
+    for (const { lap, z, tries } of replayAgain.splice(0)) await postReplay(lap, z, tries);
   }
   // Fast Toomemägi laps' drives (src/race/laplines.js): from the game's own address only (?linelog=1 anywhere,
   // ?linelog=0 nowhere); off for good on this page once the server has enough (410)
@@ -1861,7 +1886,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     submitLap(lap, trace) {
       if (STEALTH) return;                                       // kept in this browser only (race.js)
       const l = { name, car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
-      if (trace && l.k) { traces.push({ lap: l, trace }); if (traces.length > 3) traces.shift(); }
+      if (trace && l.k) {
+        traces.push({ lap: l, trace });
+        // (at most 3 kept: the oldest goes, one the server holds for its drive last; a velodrome's flying laps come every 12 s)
+        if (traces.length > 3) { const i = traces.findIndex((t) => !held.has(lapKey(t.lap))); traces.splice(i >= 0 ? i : 0, 1); }
+      }
       enqueue(l);
       saveQueue();
       flushLaps();

@@ -532,7 +532,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const online = (city) => (city !== CITY ? otherOnline : mp.online ? mp.present().length + (mp.stealth ? 0 : 1) : null);
   // (its cards looked at: its times asked for, its map's first files fetched ahead; the line under DRIVE follows)
   const onView = (city) => { if (city !== CITY) { loadOther(); fetchAhead(city); } onAway?.(); };
-  const picker = stage || TALLINN ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, recordOf, mineOf, online, onView, onCities: loadOther, onCount: () => askOnline() }) : null;
+  const picker = stage || TALLINN ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, dragAway: TALLINN && new URLSearchParams(location.search).get('drag') === '1' && !document.body.classList.contains('touch'), recordOf, mineOf, online, onView, onCities: loadOther, onCount: () => askOnline() }) : null;
   // (the cities' cards say how many are online in each: asked when they are the first thing shown)
   if (TLN_FLAG && picker && !new URLSearchParams(location.search).get('city')) setTimeout(loadOther, 1500);
   if (!picker) createOutline({ after: menu.querySelector('.tag'), onOpen: show });

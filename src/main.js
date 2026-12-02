@@ -3659,7 +3659,8 @@ function frame(ts) {
       // a little above the middle of the picture, clear of the map and the question at the bottom)
       const mx = (W.x + W.ox) / 2, mz = (W.z + W.oz) / 2, gy = world.heightAt(mx, mz);
       const a = W.yaw + Math.sin(W.t * 0.35) * 0.5, ax = Math.sin(a), az = -Math.cos(a);
-      dragWaitPos.set(mx - ax * 12.5, gy + 5.6 + Math.sin(W.t * 0.23) * 0.7, mz - az * 12.5);
+      // (6.6 m up, was 5.6: above the start arch's beam since it came down to 4.3 m clear, 2 Dec; the cars seen under it)
+      dragWaitPos.set(mx - ax * 12.5, gy + 6.6 + Math.sin(W.t * 0.23) * 0.5, mz - az * 12.5);
       dragWaitLook.set(mx + ax, gy - 1.2, mz + az);
       const k = smooth(W.k);
       camPos.lerp(dragWaitPos, k); camLook.lerp(dragWaitLook, k);

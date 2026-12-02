@@ -434,6 +434,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_name ON towerlaps (name COLLATE NOCASE)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_ms ON towerlaps (ms)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapmarks (sid TEXT PRIMARY KEY, t0 INTEGER NOT NULL)');
+    if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'p0')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN p0 INTEGER');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapseen (sid TEXT NOT NULL, ms INTEGER NOT NULL, took INTEGER NOT NULL, at INTEGER NOT NULL)');
     // how near play comes to each of the server's limits (margin(), GET /api/margins)
     this.sql.exec('CREATE TABLE IF NOT EXISTS margins (k TEXT NOT NULL, v REAL NOT NULL, at INTEGER NOT NULL)');
@@ -1149,18 +1150,31 @@ export class Lobby extends DurableObject {
   lapMark(sid, e, ms, now = Date.now(), id = null) {
     if (!sid) return;
     if (e === 's') {
-      this.sql.exec('INSERT INTO lapmarks (sid, t0) VALUES (?, ?) ON CONFLICT (sid) DO UPDATE SET t0 = excluded.t0', sid, now);
-      this.trails.set(sid, { t0: now, id, last: 0, pts: [] });
+      // (p0: the lap before's start, while its finish has not come: see below)
+      this.sql.exec('INSERT INTO lapmarks (sid, t0) VALUES (?, ?) ON CONFLICT (sid) DO UPDATE SET p0 = lapmarks.t0, t0 = excluded.t0', sid, now);
+      const prev = this.trails.get(sid) || null;
+      if (prev) prev.prev = null;                  // (one lap back only)
+      this.trails.set(sid, { t0: now, id, last: 0, pts: [], prev });
       const pe = id && this.poses.get(id);
       if (pe) pe.sid = sid;
       return;
     }
     if (e !== 'f') return;
-    const tr = this.trails.get(sid);
-    this.trails.delete(sid);
-    const t0 = this.sql.exec('SELECT t0 FROM lapmarks WHERE sid = ?', sid).toArray()[0]?.t0;
-    if (!t0) return;
-    this.sql.exec('DELETE FROM lapmarks WHERE sid = ?', sid);
+    const mk = this.sql.exec('SELECT t0, p0 FROM lapmarks WHERE sid = ?', sid).toArray()[0];
+    if (!mk?.t0) { this.trails.delete(sid); return; }
+    let t0 = mk.t0, tr = this.trails.get(sid);
+    if (now - t0 < MARK_MIN && mk.p0) {
+      // A finish that came just after the next lap's start: the two overtook each other on the way (two requests
+      // sent in the same frame by a page with no connection, during a deploy or a lost line). It is the finish of
+      // the lap before, and the lap just started keeps its start (2 Dec 2026: before, this finish took the new start
+      // away, and the next lap, a velodrome's flying lap above all, had no marks: "clock: no marks").
+      t0 = mk.p0;
+      this.sql.exec('UPDATE lapmarks SET p0 = NULL WHERE sid = ?', sid);
+      if (tr) { const prev = tr.prev; tr.prev = null; tr = prev; }
+    } else {
+      this.trails.delete(sid);
+      this.sql.exec('DELETE FROM lapmarks WHERE sid = ?', sid);
+    }
     ms = Math.round(Number(ms));
     if (!(ms >= MARK_MIN && ms <= 3600000)) return;
     this.sql.exec('INSERT INTO lapseen (sid, ms, took, at, trail, fl) VALUES (?, ?, ?, ?, ?, ?)', sid, ms, now - t0, now, tr?.t0 === t0 && tr.pts.length ? JSON.stringify(tr.pts) : null, tr?.t0 === t0 && tr.fl ? tr.fl : null);

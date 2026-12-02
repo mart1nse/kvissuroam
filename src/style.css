@@ -2022,7 +2022,16 @@ body.touch #recnote small { display: none; }
    panels, banner and slip are away (they are as they were after) */
 #dragwin button.rp, #dragslip button.rp { background: linear-gradient(100deg, #18b6d8, var(--violet)); box-shadow: 0 0 14px rgba(47, 243, 255, .35); }
 #dragslip button.rp { margin-bottom: 8px; }
-body.dragrp #dragwin, body.dragrp #dragslip, body.dragrp #dragsliptab, body.dragrp #dragback, body.dragrp #drag, body.dragrp #dragtree, body.dragrp #dhchip, body.dragrp #dhlist { display: none !important; }
+/* watching your own race's replay: its result small at the right with REMATCH / NEW OPPONENT, and a rematch asked of
+   you meanwhile there with ACCEPT / NO (Martin 2 Dec); either of those ends the replay as it puts you on your line */
+body.dragrp #dragwin { left: auto; right: max(14px, env(safe-area-inset-right)); top: 112px; transform: none; padding: 8px 12px 10px; border-radius: 16px; background: rgba(18, 6, 43, .72); max-width: 210px; }
+body.dragrp #dragwin h2 { font-size: 20px; }
+body.dragrp #dragwin .by { font-size: 13px; }
+body.dragrp #dragwin .vs { margin: 4px 0 8px; font-size: 11px; letter-spacing: .14em; white-space: normal; }
+body.dragrp #dragwin button { padding: 6px 14px; font-size: 11px; }
+body.dragrp #dragwin .btns.col { gap: 5px; }
+body.dragrp #dragwin button.rp { display: none; }
+body.dragrp #dragslip, body.dragrp #dragsliptab, body.dragrp #dragback, body.dragrp #drag, body.dragrp #dragtree, body.dragrp #dhchip, body.dragrp #dhlist { display: none !important; }
 #dragback { left: 50%; bottom: max(16px, 5%); transform: translateX(-50%); z-index: 6; pointer-events: auto; padding: 11px 24px; border: none; border-radius: 999px; cursor: pointer;
   font: 800 14px/1 var(--font); letter-spacing: .14em; color: #fff; white-space: nowrap; background: linear-gradient(100deg, var(--hot), var(--violet));
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45), 0 0 18px rgba(255, 43, 214, .35); }

@@ -57,6 +57,13 @@ if (shots) await A.screenshot({ path: `${shots}/replay-banner.png` });
 await A.click('#dragwin [data-re="replay"]');
 await A.waitForFunction(() => document.body.classList.contains('dragrp') && __game.mp().remote('~replay')?.rp?.drag, null, { timeout: 10000 });
 console.log('race:', JSON.stringify(await A.evaluate(() => ({ me: __game.drag().result, rd: (() => { const r = __game.drag().replayData?.(); return r && { t0: r.t0, end: r.end, an: r.a?.n, bn: r.b?.n }; })() }))));
+// every 0.05 s of the whole replay: at least one car in the picture (Martin 2 Dec: "check that always at least one car is shown")
+const chk = await A.evaluate(() => __game.dragCheck());
+if (shots) { const fs = await import('node:fs'); fs.writeFileSync(`${shots}/replay-data.json`, JSON.stringify(await A.evaluate(() => { const d = __game.dragData(); const fr = (r) => r && { ms: r.ms, n: r.n, frames: r.frames.map((f) => [...f]) }; return { ...d, a: fr(d.a), b: fr(d.b), aspect: __game.camera.aspect }; }))); }
+console.log('camera check:', JSON.stringify(chk));
+assert.equal(chk.none, 0, 'a car in every frame');
+assert.ok(chk.fixed / chk.n < 0.05, 'the planned shots show a car nearly always by themselves');
+assert.deepEqual(chk.shots.sort((x, y) => x - y), [0, 1, 2, 3, 4, 5, 6, 7], 'all eight shots');
 const both = await A.evaluate(() => ({ a: __game.mp().remote('~replay')?.car, b: __game.mp().remote('~replay2')?.car, ms: __game.mp().remote('~replay').rp.ms }));
 console.log('replay cars:', JSON.stringify(both));
 assert.ok(both.a && both.b, 'both cars in the replay');
@@ -75,7 +82,8 @@ while (Date.now() - t0 < 400000) {
   await A.waitForTimeout(150);
 }
 console.log('shots seen:', seen.join(' '));
-assert.deepEqual(seen, [0, 1, 2, 3, 4], 'the five shots in order');
+assert.ok(seen.every((v, i) => !i || v > seen[i - 1]), 'the shots in order');
+assert.ok(seen.includes(7) && seen.length >= 6, 'most shots seen live, the finish one among them');
 await A.waitForFunction(() => !document.body.classList.contains('dragrp') && !__game.mp().remote('~replay'), null, { timeout: 20000 });
 // the race's own banner (or the slip) back as it was, and the strip's phase untouched
 const after = await A.evaluate(() => ({ phase: __game.drag().phase, banner: !document.querySelector('#dragwin').classList.contains('hidden'), canReplay: __game.drag().canReplay }));
@@ -83,5 +91,24 @@ console.log('after:', JSON.stringify(after));
 assert.equal(after.phase, 'done', 'the run still over, not cancelled');
 assert.ok(after.canReplay, 'REPLAY can be pressed again');
 if (shots) await A.screenshot({ path: `${shots}/replay-after.png` });
-console.log('OK: the race of two, REPLAY, both cars through five shots, back to the result');
+// Bob watches the race's replay; the result is small at the side with REMATCH (Martin 2 Dec: "when watching replay of my
+// own last race, add the buttons to rematch and allow to see rematch request"). Ann asks for a rematch meanwhile: Bob
+// sees it over his replay, ACCEPT ends the replay and the race of two runs again.
+await B.waitForFunction(() => !!document.querySelector('#dragwin [data-re="replay"]') || !!document.querySelector('#dragslip [data-drag="replay"]'), null, { timeout: 20000 });
+await B.evaluate(() => (document.querySelector('#dragwin [data-re="replay"]') || document.querySelector('#dragslip [data-drag="replay"]')).click());
+await B.waitForFunction(() => document.body.classList.contains('dragrp'), null, { timeout: 10000 });
+const showsOn = (p, sel) => p.evaluate((q) => { const e = document.querySelector(q); return !!e && getComputedStyle(e).display !== 'none' && !e.closest('.hidden') && e.getBoundingClientRect().width > 0; }, sel);
+await B.waitForTimeout(1500);
+assert.ok(await showsOn(B, '#dragwin [data-re="ask"]'), 'REMATCH on the replay');
+if (shots) await B.screenshot({ path: `${shots}/replay-rematch-button.png` });
+await A.click('#dragwin [data-re="ask"]');
+await B.waitForFunction(() => /WANTS A REMATCH/.test(document.querySelector('#dragwin').innerText) && document.body.classList.contains('dragrp'), null, { timeout: 20000 });
+const yes = (await showsOn(B, '#dragwin [data-re="yes"]')) ? '#dragwin [data-re="yes"]' : '#dragwin [data-re="chyes"]';
+assert.ok(await showsOn(B, yes), 'the rematch ask with ACCEPT over the replay');
+if (shots) await B.screenshot({ path: `${shots}/replay-rematch-ask.png` });
+await B.click(yes);
+await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.drag().phase === 'tree' && __game.drag().duel, null, { timeout: 40000 })));
+assert.ok(await B.evaluate(() => !__game.mp().remote('~replay')), 'the replay ended for the rematch');
+console.log('rematch asked and accepted during the replay: both on the tree again');
+console.log('OK: the race of two, REPLAY, both cars through eight shots with a car always in view, back to the result');
 await browser.close();

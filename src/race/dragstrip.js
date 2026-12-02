@@ -168,8 +168,9 @@ export function createDragStrip({ world, scene, shadows = true }) {
     for (let i = 0; i < n; i++) {
       const da = d0 + (d1 - d0) * i / n, db = d0 + (d1 - d0) * (i + 1) / n;
       const q = [[da, w0], [db, w0], [da, w1], [db, w1]];
-      // (wound top up: d runs west, w north)
-      for (const k of [0, 1, 2, 2, 1, 3]) { out.pos.push(...pt(q[k][0], q[k][1])); if (uv) out.uv.push(...uv(q[k][0], q[k][1])); }
+      // (wound top up: d runs west, w north. It was wound the other way, facing down, and the strip's lines, rubber and
+      // finish checks were never drawn from above: found 2 Dec 2026 when Martin asked for a line at the finish)
+      for (const k of [0, 2, 1, 1, 2, 3]) { out.pos.push(...pt(q[k][0], q[k][1])); if (uv) out.uv.push(...uv(q[k][0], q[k][1])); }
     }
   }
   function flat(out, mat) {
@@ -206,7 +207,14 @@ export function createDragStrip({ world, scene, shadows = true }) {
       drape(white, -0.12, 0.12, lw - 4.4, lw + 4.4, 0.085, 1);                          // the start line
       for (const at of [FT60, FT330, EIGHTH, FT1000]) for (const s of [-1, 1]) drape(white, at - 0.1, at + 0.1, lw + s * 4.9 - 0.5, lw + s * 4.9 + 0.5, 0.085, 1);
     }
-    drape(chk, QUARTER - 0.75, QUARTER + 0.75, -EDGE_W, EDGE_W, 0.085, 2, (d, w) => [(w + EDGE_W) / 1.5, (d - QUARTER + 0.75) / 1.5]);
+    // the finish (Martin 2 Dec: "draw a line where the drag finish is"): a white line right across both lanes where the
+    // time stops, the noses' line, and a band of half-metre checks just past it (they were 9 cm, grey from afar)
+    // (in strips a metre across: one quad over the runway's crown sank under it in the middle, and the old checks with it)
+    for (let w = -EDGE_W; w < EDGE_W - 1e-6; w += 1) {
+      const w1 = Math.min(EDGE_W, w + 1);
+      drape(white, QUARTER - 0.2, QUARTER + 0.2, w, w1, 0.12, 1);
+      drape(chk, QUARTER + 0.2, QUARTER + 1.2, w, w1, 0.115, 2, (d, v) => [(v + EDGE_W) / 8, (d - QUARTER - 0.2) / 1]);
+    }
     if (jobs.late()) yield;
     const rubTex = yield* rubber();
     const rubMat = new THREE.MeshLambertMaterial({ map: rubTex, transparent: true, depthWrite: false, ...decal(-5) });

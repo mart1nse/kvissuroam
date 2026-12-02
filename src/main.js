@@ -1932,7 +1932,7 @@ function offTo(city, track, name, garage = false) {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' });
     };
     audio.setBackground?.(true);
     Promise.all(css.map((h) => fetch(h, { cache: 'force-cache' }).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => whole(t, h)))).then((t) => leave(t.join('\n')), () => leave(''));
@@ -1976,7 +1976,7 @@ function offTo(city, track, name, garage = false) {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' });
     }, 480);                                         // (the blur fades in first: .45 s, above)
     return;
   }
@@ -1987,7 +1987,7 @@ function offTo(city, track, name, garage = false) {
   $('#loadbar').style.width = '4%';
   L.classList.remove('hidden');
   audio.setBackground?.(true);
-  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' }), 60);     // (a frame for the screen to show)
+  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' }), 60);     // (a frame for the screen to show)
 }
 
 let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
@@ -2375,7 +2375,7 @@ function goDrag(lane = -1) {
   // were, as the page still has them racing until the server answers, and a spectator's button did nothing, 29 Nov 2026)
   watch?.stop();
   raceMode?.out('map'); stage?.teleported();
-  const ok = drag.goLine(car, true, lane);
+  const ok = drag.goLine(car, true, false, lane);
   if (ok && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
   return ok;
 }

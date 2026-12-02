@@ -500,7 +500,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const o = st.duel;
     if (!o || (st.phase !== 'done' && st.phase !== 'off') || !free()) return;
     const was = { id: o.id, name: o.name };
-    if (!(st.phase === 'done' ? again() : goLine())) return;
+    // (the sides swap at every rematch, Martin 2 Dec: "change sides every time a rematch happens with the same player";
+    // the other driver's ACCEPT swaps theirs too)
+    if (!(st.phase === 'done' ? again(true) : goLine(st.car, false, true))) return;
     if (st.phase !== 'line') return;
     st.reAsked = { ...was, at: performance.now() };
     st.reFrom = null;
@@ -513,7 +515,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const r = st.reFrom;
     st.reFrom = null;
     if (!r || !free()) return;
-    if (!again()) goLine();
+    if (!again(true)) goLine(st.car, false, true);
   }
   function declineRematch() {
     const r = st.reFrom;
@@ -615,14 +617,17 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   }
   // the DRAG STRIP button, H, DRIVE with ÜLENURME picked, BACK TO THE LINE away from the line: onto the line of a free lane
   // sure: the caller has seen to the rest of free() itself (out of a race, off a stage run, not watching: main.js goDrag)
+  // swap: the other lane than the last one (a rematch); with both lanes free and no lane of ours, either at random
+  // (Martin 2 Dec: "when nobody is on the start line waiting, put the player randomly to either left or right")
   // want: that lane (a challenge's, kept for us on the server)
-  function goLine(car = st.car, sure = false, want = -1) {
+  function goLine(car = st.car, sure = false, swap = false, want = -1) {
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
     if (!canDrive || !st.car || !(sure || free())) return false;
     if (noCar()) return true;
     const ours = (l) => !st.lanes[l] || st.lanes[l].id === mp?.id;
     if ((want === 0 || want === 1) && st.phase === 'line' && st.lane === want) return true;   // (there already)
-    const lane = (want === 0 || want === 1) && ours(want) ? want : st.phase !== 'off' && ours(st.lane) ? st.lane : ours(0) ? 0 : ours(1) ? 1 : -1;
+    const first = swap ? 1 - st.lane : !st.lanes[0] && !st.lanes[1] && st.phase === 'off' ? (Math.random() < 0.5 ? 0 : 1) : 0;
+    const lane = (want === 0 || want === 1) && ours(want) ? want : st.phase !== 'off' && !swap && ours(st.lane) ? st.lane : ours(first) ? first : ours(1 - first) ? 1 - first : -1;
     if (lane < 0) { toast('BOTH LANES ARE TAKEN', 2000); return true; }
     if (st.phase === 'run' || st.phase === 'tree') cancel();
     st.phase = 'off';
@@ -630,10 +635,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     return true;
   }
   // R after a run: straight back onto the line in the same lane (or the other, if that one is taken now)
-  function again() {
+  function again(swap = false) {
     if (st.phase !== 'done' || !free()) return false;
     if (noCar()) return true;
-    let lane = st.lane;
+    let lane = swap ? 1 - st.lane : st.lane;
     if (st.lanes[lane] && st.lanes[lane].id !== mp?.id) lane = 1 - lane;
     if (st.lanes[lane] && st.lanes[lane].id !== mp?.id) { toast('BOTH LANES ARE TAKEN', 2000); return true; }
     st.phase = 'off';
@@ -705,7 +710,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       st.lanes = lanes;
       // (busy since our challenge or our yes, a race or a stage run, watching, the garage: not pulled out of it)
       if (!free()) { mp?.dragSend({ t: 'drag', op: 'out' }); toast('DRAG CHALLENGE OFF · YOU ARE BUSY', 2400); return; }
-      const ok = goStrip ? goStrip(m.l) : goLine(st.car, false, m.l);
+      const ok = goStrip ? goStrip(m.l) : goLine(st.car, false, false, m.l);
       if (!ok || st.phase !== 'line' || st.lane !== m.l) mp?.dragSend({ t: 'drag', op: 'out' });
     } else if (m.op === 'reno' && typeof m.id === 'string') {
       if (st.reAsked?.id === m.id) { st.reAsked = null; toast(`${String(m.name || 'THE OTHER DRIVER').toUpperCase()} SAID NO TO A REMATCH`, 2400); if (st.phase === 'line') otherText(); }

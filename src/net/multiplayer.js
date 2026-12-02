@@ -1278,13 +1278,22 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     } catch { /* offline */ }
     return jumps;
   }
+  // A POST that did not get there (no answer, a deploy starting the server again, too many requests) is sent again a
+  // few times, 20 s more apart each time, as a held lap's drive is (2 Dec 2026); the answer of the one that got there
+  const postAgain = async (url, body) => {
+    for (let k = 0; ; k++) {
+      let r = null;
+      try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body }); } catch { /* no answer */ }
+      if ((r && r.status !== 408 && r.status !== 429 && r.status < 500) || k >= REPLAY_TRIES) return r;
+      await new Promise((go) => setTimeout(go, REPLAY_WAIT * (k + 1)));
+    }
+  };
   async function sendJump(j, trace, car) {
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await fetch(api('/api/jump'), { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }) });
-      return r.ok ? await r.json() : null;
+      const r = await postAgain(api('/api/jump'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }));
+      return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
   // a jump's replay by its id on the board, ready to play as a record lap's (playReplay)
@@ -1312,9 +1321,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await fetch(api('/api/towerlap'), { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }) });
-      return r.ok ? await r.json() : null;
+      const r = await postAgain(api('/api/towerlap'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }));
+      return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
   // a terrace lap's replay by its id on the board, ready to play as a record lap's (playReplay)

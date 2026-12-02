@@ -1295,6 +1295,7 @@ async function boot() {
     // (this page can drive the drag strip: others may challenge it to a drag race, src/race/drag.js)
     drags: DRAG && !isTouch,
     dragging: () => !!drag?.busy,
+    faded: DRAG ? (id) => (drag?.busy ? drag.faded(id) : null) : null,
     // (a connection that went silent and was opened again: how often, on /stats)
     onSilent: () => stats.count('silent'),
     // (the ERM jump board changed: the panel by the roof and LAP TIMES' tab, src/world/ermboard.js)

@@ -1,30 +1,34 @@
-// The drag strip at Ülenurme (src/race/drag.js; tried out behind ?drag=1 from 27 Nov 2026): its two lanes.
+// The drag strip at Ülenurme (src/race/drag.js; tried out behind ?drag=1 from 27 Nov 2026): its two lanes, shared.
 //
 // A driver who pulls into a lane's box on the strip says so ('in'), and leaves it again ('out', also at the end
-// of a run). Everyone is told who holds which lane ('lanes'), so a taken lane's box does not take a second car
-// and the tree's pre-stage and stage lamps show for it. When both lanes are held and neither is on a run, the
-// race of two starts by itself: 'go' with the moment of green on the server's clock (a little ahead, so that
-// both pages have it before the first amber), told to everyone, so that whoever is near sees the tree run.
-// A driver on the line alone may PRACTICE: 'solo' with their own green, passed on the same way, and their lane
-// is busy until they are done.
+// of a run). Any number of races go on at once on the same two lanes (Martin 2 Dec 2026, "shared lanes, faded pairs"):
+// each is a pair of lanes of its own, and each page draws the cars of the other pairs see-through. A driver who says
+// 'in' joins the pair that has waited longest for somebody in that lane (a driver alone on the other line, not on a
+// run, not kept for anyone), or starts a new pair (PAIRS_MAX at most). Everyone is told the pairs ('lanes', p), so the
+// tree's pre-stage and stage lamps show. When both lanes of a pair are held and neither is on a run, its race of two
+// starts by itself: 'go' with the moment of green on the server's clock (a little ahead, so that both pages have it
+// before the first amber), told to everyone, so that whoever is near sees the tree run.
+// A driver alone in their pair may PRACTICE: 'solo' with their own green, passed on the same way; a driver who pulls in
+// meanwhile starts a pair of their own.
 // Each runner sends their run's figures at its end ('end'), passed on to all as 'res': each page judges the race
 // from the two runs (the first over the line, each by their own reaction and run; a red light loses).
 // While the tree and the run are on, each sends its place on the strip about 30 times a second ('dp'), passed on
-// at once to the other driver only (feed): their car is drawn where it is on the other screen, not 0.1 s late as
-// the ordinary positions are. That stream has its own allowance and does not count against the socket's.
-// Who holds a lane (and its run) is also written on that driver's socket (dl, dr, da, dg, do in its attachment), so a
-// lobby woken from hibernation with its pages still connected has its lanes back; after a restart (every socket gone)
-// the pages say 'in' again when they are on a line (on 'welcome').
+// at once to the other driver of the pair only (feed): their car is drawn where it is on the other screen, not 0.1 s late
+// as the ordinary positions are. That stream has its own allowance and does not count against the socket's.
+// Who holds a lane (and its run) is also written on that driver's socket (dl, dq: the pair, dr, da, dg, do, dw in its
+// attachment), so a lobby woken from hibernation with its pages still connected has its pairs back; after a restart
+// (every socket gone) the pages say 'in' again when they are on a line (on 'welcome').
 // After a race of two either driver may ask the other for a rematch ('re'): passed on to that driver only, and only
 // when they were the asker's last opponent here, at most one a few seconds; 'reno' takes their no back the same way.
 // (The asker is back on their line by then; the other's yes is them pulling into their lane, and the race starts as any.)
-// The free lane is kept for the asked driver meanwhile (`wait`: until when), so a third car cannot pull in before them.
+// The other lane of the asker's pair is kept for the asked driver meanwhile (`wait`: until when), so nobody else pulls
+// in opposite the asker before them.
 // A challenge (Martin 2 Dec 2026: "add the challenge some player to a drag option"): 'ch' from the online list to one
 // driver anywhere on the map, passed on to them only ('ch'); 'chok' their yes, 'chno' their no (or their page's own,
-// when they are busy), 'chx' the asker taking it back. On a yes both lanes are kept for the two (a lane either already
-// holds stays theirs), both are told their lane ('chgo') and their pages put them on its line from wherever they
-// are; the race of two starts as any, once both have said 'in'. A strip in use by anyone else: 'chno' with why
-// 'strip' to both, nobody moved. Only pages that can drive the strip say so in their hello (`dg`, kept on the socket as `dc`: `dg` there is a lane's green).
+// when they are busy), 'chx' the asker taking it back. On a yes both lanes of a pair are kept for the two (a pair either
+// already holds alone stays theirs, else a new one), both are told their lane ('chgo') and their pages put them on its
+// line from wherever they are; the race of two starts as any, once both have said 'in'. Either on a run: 'chno' with
+// why 'busy'; PAIRS_MAX pairs already: why 'strip' (full) to both, nobody moved. Only pages that can drive the strip say so in their hello (`dg`, kept on the socket as `dc`: `dg` there is a lane's green).
 // Where each driver's car was on their run (seen, from the positions every page sends ten times a second; a page on
 // the strip sends them when alone online too): a run's figures are held against it (src/race/dragrules.js seenRun,
 // 2 Dec 2026, Martin: "find cheat/hacking ways of drag"). A car out of the stage beam before green is a red light
@@ -57,6 +61,7 @@ const CH_MAX = 32000;           // a challenge stands this long (30 s on the pag
 const CH_KEEP = 60000;          // the lanes kept for an accepted challenge's two drivers this long, while they get there
 const AWAY_MAX = 20000;         // a lane held while its car is this long away from its line (a page left, a socket kept open) is freed
 const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
+const PAIRS_MAX = 16;           // races on the strip at once (each 'lanes' message lists them all, to everyone)
 
 import { dragRefused, dragWinner, DRAG_NO_CARS, seenRun, stripDW, SEEN_MIN, DRAG_LANES } from '../src/race/dragrules.js';
 
@@ -65,32 +70,57 @@ const INPS = ['kb', 'pad', 'wheel', 'touch'];
 export class DragDesk {
   constructor(lobby) {
     this.lobby = lobby;
-    this.lanes = [null, null];  // { id, name, ws, run, at, go, opp, kept }
+    // the races on the strip: each a pair of lanes, [left's holder, right's], an entry { id, name, ws, run, at, go, opp, kept,
+    // wait } or null (Martin 2 Dec 2026, "shared lanes, faded pairs": any number of pairs at once on the same two lanes)
+    this.pairs = [];            // { q, l: [entry|null, entry|null] }
+    this.q = 1;
     this.n = 0;
     this.rate = new WeakMap();
     this.last = new Map();      // id: the id of the last driver they raced, and when they last asked for a rematch { opp, re }
     this.ch = new Map();        // asker's id: their challenge standing { to, at }
     this.chAt = new Map();      // id: when they last challenged
     this.open = new Map();      // run: its history entry until its runs are in { at, k: 'd' race / 'p' practice, l: [slot, slot] }
-    // (woken from hibernation: the lanes as their sockets hold them)
+    // (woken from hibernation: the pairs as their sockets hold them, dq the pair, dl its lane)
+    const byQ = new Map();
     for (const ws of lobby.ctx?.getWebSockets?.() || []) {
       let a = null;
       try { a = ws.deserializeAttachment(); } catch { /* closing */ }
-      if (a?.id && !a.x && (a.dl === 1 || a.dl === 2) && !this.lanes[a.dl - 1]) this.lanes[a.dl - 1] = { id: a.id, name: a.name, ws, run: a.dr || '', at: a.da || Date.now(), go: a.dg || 0, opp: a.do || '', wait: a.dw || 0 };
+      if (!a?.id || a.x || (a.dl !== 1 && a.dl !== 2) || this.find(a.id)) continue;
+      const q = a.dq || 0;
+      let p = byQ.get(q);
+      if (!p) { p = { q, l: [null, null] }; byQ.set(q, p); this.pairs.push(p); }
+      if (p.l[a.dl - 1]) continue;
+      p.l[a.dl - 1] = { id: a.id, name: a.name, ws, run: a.dr || '', at: a.da || Date.now(), go: a.dg || 0, opp: a.do || '', wait: a.dw || 0 };
+      this.q = Math.max(this.q, q + 1);
     }
   }
-  // a lane's holder written on their socket (k: the lane, or -1 for none)
-  mark(ws, k) {
+  // one driver's place on the strip: { p: their pair, k: their lane, e: their entry }, or null
+  find(id) {
+    for (const p of this.pairs) for (let k = 0; k < 2; k++) if (p.l[k]?.id === id) return { p, k, e: p.l[k] };
+    return null;
+  }
+  // a pair's holder written on their socket (dl: lane + 1, dq: the pair; nothing when they hold none)
+  mark(ws) {
     if (!ws) return;
     try {
       const a = ws.deserializeAttachment();
       if (!a?.id) return;
-      const l = this.lanes[k];
-      delete a.dl; delete a.dr; delete a.da; delete a.dg; delete a.do; delete a.dw;
-      if (l && l.ws === ws) { a.dl = k + 1; if (l.run) { a.dr = l.run; a.da = l.at; a.dg = l.go; } if (l.opp) a.do = l.opp; if (l.wait) a.dw = l.wait; }
+      delete a.dl; delete a.dq; delete a.dr; delete a.da; delete a.dg; delete a.do; delete a.dw;
+      const f = this.find(a.id);
+      const l = f?.e;
+      if (l && l.ws === ws) { a.dl = f.k + 1; a.dq = f.p.q; if (l.run) { a.dr = l.run; a.da = l.at; a.dg = l.go; } if (l.opp) a.do = l.opp; if (l.wait) a.dw = l.wait; }
       ws.serializeAttachment(a);
     } catch { /* closing */ }
   }
+  // a new pair, or null when there are PAIRS_MAX already
+  make() {
+    if (this.pairs.length >= PAIRS_MAX) return null;
+    const p = { q: this.q++, l: [null, null] };
+    this.pairs.push(p);
+    return p;
+  }
+  // pairs with nobody in them go
+  tidy() { this.pairs = this.pairs.filter((p) => p.l[0] || p.l[1]); }
   // a run's history entry begins (l: the lanes' holders, null for an empty lane)
   begin(run, now, k, l) {
     if (this.open.size > 50) this.open.clear();
@@ -122,22 +152,54 @@ export class DragDesk {
     this.lobby.dragHist?.({ at: new Date(h.at).toISOString(), k: h.k, l: out });
   }
   // (w: kept for a driver on their way, after a challenge or a rematch question)
-  view() { return this.lanes.map((l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1 } : {}) }); }
-  tell() { this.lobby.broadcast({ t: 'drag', op: 'lanes', l: this.view() }); }
-  sendTo(ws) { if (this.lanes.some(Boolean)) try { ws.send(JSON.stringify({ t: 'drag', op: 'lanes', l: this.view() })); } catch { /* closing */ } }
+  view() {
+    const v = (l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1 } : {}) };
+    return { t: 'drag', op: 'lanes', p: this.pairs.map((p) => p.l.map(v)) };
+  }
+  tell() { this.match(Date.now()); this.lobby.broadcast(this.view()); }
+  // two drivers alone in opposite lanes of two pairs (one's kept opponent never came, one's left): into one pair, the
+  // one who waited longer staying, and their race starts
+  match(now) {
+    const lone = (p, k) => { const e = p.l[k]; return e && !p.l[1 - k] && !e.run && !e.wait ? e : null; };
+    for (let i = 0; i < this.pairs.length; i++) {
+      for (let j = i + 1; j < this.pairs.length; j++) {
+        const P = this.pairs[i], Q = this.pairs[j];
+        for (let k = 0; k < 2; k++) {
+          const a = lone(P, k), b = lone(Q, 1 - k);
+          if (!a || !b || a.id === b.id) continue;
+          // (the newer one moves)
+          const [to, from, kf] = a.at <= b.at ? [P, Q, 1 - k] : [Q, P, k];
+          const e = from.l[kf];
+          from.l[kf] = null; to.l[kf] = e;
+          this.mark(e.ws);
+          this.pair(to, now);
+          this.tidy();
+          return this.match(now);
+        }
+      }
+    }
+  }
+  sendTo(ws) { if (this.pairs.length) this.send(ws, this.view()); }
   // lanes on a run for too long are freed, and lanes kept for a driver who did not come
   sweep(now) {
     let changed = false;
-    for (let k = 0; k < 2; k++) { const l = this.lanes[k]; if ((l?.run && now - l.at > RUN_MAX) || (l?.wait && now > l.wait)) { this.lanes[k] = null; this.mark(l.ws, -1); changed = true; } }
+    for (const p of this.pairs) {
+      for (let k = 0; k < 2; k++) { const l = p.l[k]; if ((l?.run && now - l.at > RUN_MAX) || (l?.wait && now > l.wait)) { p.l[k] = null; this.mark(l.ws); changed = true; } }
+    }
+    if (changed) this.tidy();
     for (const [run, h] of this.open) if (now - h.at > RUN_MAX) this.close(run);
     return changed;
   }
-  // a lane kept for a driver on their way (a challenge's yes, a rematch question); true when it was not theirs already
-  keep(k, s, until) {
-    const l = this.lanes[k];
-    if (l?.id === s.a.id) { if (l.wait) l.wait = Math.max(l.wait, until); return false; }
-    this.lanes[k] = { id: s.a.id, name: s.a.name, ws: s.ws, run: '', at: Date.now(), go: 0, opp: '', wait: until };
-    this.mark(s.ws, k);
+  // lane k of pair p kept for a driver on their way (a challenge's yes, a rematch question); false when it cannot be
+  keep(p, k, s, until) {
+    const l = p.l[k];
+    if (l?.id === s.a.id) { if (l.wait) l.wait = Math.max(l.wait, until); return true; }
+    if (l) return false;
+    const f = this.find(s.a.id);
+    if (f?.e.run) return false;
+    if (f) { f.p.l[f.k] = null; this.tidy(); }
+    p.l[k] = { id: s.a.id, name: s.a.name, ws: s.ws, run: '', at: Date.now(), go: 0, opp: '', wait: until };
+    this.mark(s.ws);
     return true;
   }
   // one driver's socket and attachment by their id (not a ghost's)
@@ -149,48 +211,67 @@ export class DragDesk {
     }
     return null;
   }
-  // the lanes for a race of a and b: [a's, b's], a lane either holds (not on a run) staying theirs; null when anyone
-  // else holds one, or either is on a run
+  // true while a driver is on a run (tree or strip)
+  running(id) { return !!this.find(id)?.e.run; }
+  // the pair for a race of a and b and its lanes: [pair, a's lane]. A pair either already holds alone (not on a run, the
+  // other lane free or the other's) stays theirs; else a new one. null when there is no room for one more pair.
   plan(a, b) {
-    const ok = (l) => !l || ((l.id === a || l.id === b) && !l.run);
-    if (!ok(this.lanes[0]) || !ok(this.lanes[1])) return null;
-    const ka = this.lanes[0]?.id === a ? 0 : this.lanes[1]?.id === a ? 1 : this.lanes[0]?.id === b ? 1 : this.lanes[1]?.id === b ? 0 : 0;
-    return [ka, 1 - ka];
+    for (const [x, y, flip] of [[a, b, false], [b, a, true]]) {
+      const f = this.find(x);
+      if (!f || f.e.run) continue;
+      const o = f.p.l[1 - f.k];
+      if (!o || o.id === y) return [f.p, flip ? 1 - f.k : f.k];
+    }
+    const p = this.make();
+    return p && [p, 0];
   }
   // a challenge answered yes (or two drivers challenging each other): both lanes kept for the two and both told theirs
   start(A, B, now) {
-    const pl = this.plan(A.a.id, B.a.id);
-    for (const [x, y] of [[A, B], [B, A]]) this.ch.delete(x.a.id);
+    for (const x of [A, B]) this.ch.delete(x.a.id);
+    const busy = [A, B].find((x) => this.running(x.a.id));
+    const pl = !busy && this.plan(A.a.id, B.a.id);
     if (!pl) {
-      for (const [x, y] of [[A, B], [B, A]]) this.send(x.ws, { t: 'drag', op: 'chno', id: y.a.id, name: y.a.name, why: 'strip' });
+      for (const [x, y] of [[A, B], [B, A]]) this.send(x.ws, { t: 'drag', op: 'chno', id: y.a.id, name: y.a.name, why: busy ? 'busy' : 'strip' });
+      this.tidy();
       return;
     }
     // (other challenges to or from either of the two are off: they are racing)
     for (const [asker, c] of [...this.ch]) {
       if (c.to === A.a.id || c.to === B.a.id) { this.ch.delete(asker); this.to(asker, { t: 'drag', op: 'chno', id: c.to, why: 'busy' }); }
     }
-    this.keep(pl[0], A, now + CH_KEEP); this.keep(pl[1], B, now + CH_KEEP);
-    this.send(A.ws, { t: 'drag', op: 'chgo', id: B.a.id, name: B.a.name, l: pl[0] });
-    this.send(B.ws, { t: 'drag', op: 'chgo', id: A.a.id, name: A.a.name, l: pl[1] });
+    const [p, ka] = pl;
+    // (each out of any other pair first: one place on the strip a driver)
+    for (const [x, k] of [[A, ka], [B, 1 - ka]]) {
+      const f = this.find(x.a.id);
+      if (f && (f.p !== p || f.k !== k)) { f.p.l[f.k] = null; this.mark(f.e.ws); }
+    }
+    this.keep(p, ka, A, now + CH_KEEP); this.keep(p, 1 - ka, B, now + CH_KEEP);
+    this.tidy();
+    this.send(A.ws, { t: 'drag', op: 'chgo', id: B.a.id, name: B.a.name, l: ka });
+    this.send(B.ws, { t: 'drag', op: 'chgo', id: A.a.id, name: A.a.name, l: 1 - ka });
     this.tell();
   }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch { /* closing */ } }
   out(id) {
-    let changed = false;
-    for (let k = 0; k < 2; k++) { const l = this.lanes[k]; if (l?.id === id) { this.lanes[k] = null; this.mark(l.ws, -1); changed = true; } }
-    return changed;
+    const f = this.find(id);
+    if (!f) return false;
+    f.p.l[f.k] = null;
+    this.mark(f.e.ws);
+    this.tidy();
+    return true;
   }
-  // both lanes held and free: the race of two
-  pair(now) {
-    const [a, b] = this.lanes;
+  // both lanes of a pair held and free: its race of two
+  pair(p, now) {
+    const [a, b] = p.l;
     if (!a || !b || a.run || b.run || a.wait || b.wait || a.id === b.id) return;
     const run = `d${++this.n}${now % 100000}`, go = now + LEAD_MS + Math.round(Math.random() * RAND_MS);
     a.run = b.run = run; a.at = b.at = now; a.go = b.go = go; a.kept = b.kept = false; a.opp = b.id; b.opp = a.id;
+    a.pts = b.pts = null;
     if (this.last.size > 500) this.last.clear();
     this.last.set(a.id, { opp: b.id, re: 0 }); this.last.set(b.id, { opp: a.id, re: 0 });
-    this.mark(a.ws, 0); this.mark(b.ws, 1);
+    this.mark(a.ws); this.mark(b.ws);
     this.begin(run, now, 'd', [a, b]);
-    this.lobby.broadcast({ t: 'drag', op: 'go', run, go, l: [a.id, b.id] });
+    this.lobby.broadcast({ t: 'drag', op: 'go', run, go, l: [a.id, b.id], q: p.q });
   }
   // true when the message was a drag one
   message(ws, me, m) {
@@ -199,43 +280,53 @@ export class DragDesk {
     const now = Date.now();
     let changed = this.sweep(now);
     if (m.op === 'in' && (m.l === 0 || m.l === 1)) {
-      const held = this.lanes[m.l];
       // (an electric car holds no lane: dragrules.js DRAG_NO_CARS)
-      if (DRAG_NO_CARS.has(me.car)) { try { ws.send(JSON.stringify({ t: 'drag', op: 'no', l: m.l })); } catch { /* closing */ } return true; }
-      if (held && held.id !== me.id) { try { ws.send(JSON.stringify({ t: 'drag', op: 'no', l: m.l })); } catch { /* closing */ } }
-      else if (held && held.wait) {
-        // (the driver a lane was kept for, there now: theirs, and the race of two may start)
-        held.wait = 0; held.ws = ws; held.at = now;
-        this.mark(ws, m.l);
+      if (DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'no', l: m.l }); return true; }
+      const f = this.find(me.id);
+      if (f && f.k === m.l && f.e.wait) {
+        // (the driver a lane was kept for, there now: theirs, and the pair's race of two may start)
+        f.e.wait = 0; f.e.ws = ws; f.e.at = now; f.e.away = 0;
+        this.mark(ws);
         this.tell();
-        this.pair(now);
+        this.pair(f.p, now);
         return true;
-      } else if (held && !held.run && held.ws === ws) {
+      }
+      if (f && f.k === m.l && !f.e.run && f.e.ws === ws) {
         // (said again: after a reconnect, or as the page's own check; nothing changes)
         if (changed) this.tell();
         return true;
-      } else {
-        this.out(me.id);
-        this.lanes[m.l] = { id: me.id, name: me.name, ws, run: '', at: now, go: 0, opp: '' };
-        this.mark(ws, m.l);
-        this.tell();
-        this.pair(now);
-        return true;
       }
+      // (kept for us in the other lane, with the other one coming: that lane is ours, not this)
+      if (f && f.e.wait && f.p.l[1 - f.k]) { this.send(ws, { t: 'drag', op: 'no', l: m.l }); if (changed) this.tell(); return true; }
+      if (f) { f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
+      // the pair that has waited longest for somebody in this lane: a driver alone on the other line, idle
+      let p = null;
+      for (const x of this.pairs) {
+        const o = x.l[1 - m.l];
+        if (x.l[m.l] || !o || o.run || o.wait || o.id === me.id) continue;
+        if (!p || o.at < p.l[1 - m.l].at) p = x;
+      }
+      p ||= this.make();
+      if (!p) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
+      p.l[m.l] = { id: me.id, name: me.name, ws, run: '', at: now, go: 0, opp: '' };
+      this.mark(ws);
+      this.tell();
+      this.pair(p, now);
+      return true;
     } else if (m.op === 'out') {
       this.quit(me.id);
       changed = this.out(me.id) || changed;
     } else if (m.op === 'solo' && Number.isFinite(m.go)) {
-      const k = this.lanes.findIndex((l) => l?.id === me.id);
-      const l = this.lanes[k];
-      if (l && !l.run) {
+      const f = this.find(me.id), l = f?.e;
+      // (alone in the pair: a driver kept for the other lane comes first)
+      if (l && !l.run && !l.wait && !f.p.l[1 - f.k]) {
         const go = Math.max(now + SOLO_MIN, Math.min(now + SOLO_MAX, Math.round(m.go)));
-        l.run = `p${++this.n}${now % 100000}`; l.at = now; l.go = go; l.kept = false; l.opp = '';
-        this.mark(ws, k);
+        l.run = `p${++this.n}${now % 100000}`; l.at = now; l.go = go; l.kept = false; l.opp = ''; l.pts = null;
+        this.mark(ws);
         const ids = [null, null];
-        ids[k] = me.id;
-        this.begin(l.run, now, 'p', k === 0 ? [l, null] : [null, l]);
-        this.lobby.broadcast({ t: 'drag', op: 'go', run: l.run, go, l: ids });
+        ids[f.k] = me.id;
+        this.begin(l.run, now, 'p', f.k === 0 ? [l, null] : [null, l]);
+        this.lobby.broadcast({ t: 'drag', op: 'go', run: l.run, go, l: ids, q: f.p.q });
         changed = true;
       }
     } else if ((m.op === 're' || m.op === 'reno') && typeof m.id === 'string') {
@@ -243,16 +334,19 @@ export class DragDesk {
       if (l && l.opp === m.id && (m.op === 'reno' || now - l.re > RE_GAP)) {
         if (m.op === 're') {
           l.re = now;
-          // (the asker's lane, l, and the other kept for the one asked, so a third car cannot pull in before they answer)
+          // (the asker's lane, m.l, and the other kept for the one asked in the same pair, so nobody else pulls in
+          // opposite the asker before they answer)
           const o = this.sock(m.id), k = m.l === 0 || m.l === 1 ? m.l : -1;
-          if (o && k >= 0 && (!this.lanes[k] || this.lanes[k].id === me.id) && !this.lanes[1 - k]) {
-            if (!this.lanes[k]) this.keep(k, { ws, a: me }, now + RE_KEEP);
-            this.keep(1 - k, o, now + RE_KEEP);
-            changed = true;
+          if (o && k >= 0 && !this.find(m.id)) {
+            const f = this.find(me.id);
+            let p = f && !f.e.run && f.k === k && !f.p.l[1 - k] ? f.p : null;
+            if (!p && !f?.e.run) { p = this.make(); if (p) { if (f) { f.p.l[f.k] = null; this.mark(f.e.ws); } this.keep(p, k, { ws, a: me }, now + RE_KEEP); } }
+            if (p) { this.keep(p, 1 - k, o, now + RE_KEEP); this.tidy(); changed = true; }
           }
         } else {
           // (their no: the lane kept for them is free again)
-          for (let k = 0; k < 2; k++) { const x = this.lanes[k]; if (x?.id === me.id && x.wait) { this.lanes[k] = null; this.mark(x.ws, -1); changed = true; } }
+          const f = this.find(me.id);
+          if (f?.e.wait) { f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); changed = true; }
         }
         this.to(m.id, { t: 'drag', op: m.op, id: me.id, name: me.name });
       }
@@ -265,7 +359,8 @@ export class DragDesk {
       if (!o || !o.a.dc || !me.dc) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o?.a.name || '', why: 'cannot' }); return true; }
       // (an electric car holds no lane: the one asked in one is told so; the asker's own page does not ask from one)
       if (DRAG_NO_CARS.has(o.a.car) || DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o.a.name, why: 'car' }); return true; }
-      if (!this.plan(me.id, m.id)) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o.a.name, why: 'strip' }); return true; }
+      // (either on a run: not now; the strip itself is never in use, every race its own pair)
+      if (this.running(me.id) || this.running(m.id)) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o.a.name, why: 'busy' }); return true; }
       // (they challenged us a moment ago: a yes from both)
       const back = this.ch.get(m.id);
       if (back?.to === me.id && now - back.at < CH_MAX) { this.start(o, { ws, a: me }, now); return true; }
@@ -291,9 +386,9 @@ export class DragDesk {
       const r = {};
       for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'v8', 'vq', 'tot']) { const v = m.r[k]; r[k] = Number.isFinite(v) && Math.abs(v) < 1000 ? v : null; }
       for (const k of ['red', 'foul', 'dnf']) r[k] = m.r[k] ? 1 : 0;
-      const k = this.lanes.findIndex((x) => x?.ws === ws && x.run === m.run), l = this.lanes[k];
+      const f = this.find(me.id), l = f && f.e.ws === ws && f.e.run === m.run ? f.e : null;
       // (what the server saw of it: a red light, no finish or out of lane by the car's places, whatever the page said)
-      const sv = l?.go ? seenRun(l.pts || [], k, me.car) : null;
+      const sv = l?.go ? seenRun(l.pts || [], f.k, me.car) : null;
       if (sv && sv.n >= SEEN_MIN) {
         if (sv.red) r.red = 1;
         if (!sv.reach) { r.dnf = 1; r.tot = null; }
@@ -332,10 +427,11 @@ export class DragDesk {
     if (!r) { r = { t: now, n: 0 }; this.rate.set(ws, r); }
     if (now - r.t > 1000) { r.t = now; r.n = 0; }
     if (++r.n > FEED_MAX) return;
-    const l = this.lanes.find((x) => x?.id === me.id);
-    if (!l?.opp) return;
-    const o = this.lanes.find((x) => x?.id === l.opp);
-    if (!o?.ws) return;
+    const f = this.find(me.id);
+    if (!f?.e.opp) return;
+    // (the other driver of the same pair only)
+    const o = f.p.l[1 - f.k];
+    if (!o?.ws || o.id !== f.e.opp) return;
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     const a = m?.a;
@@ -345,18 +441,18 @@ export class DragDesk {
   // a car's place, as it came (every position of every car: worker/index.js pose): kept for a run, and a lane held
   // by a car gone away from its line freed
   seen(id, x, z, now = Date.now()) {
-    for (let k = 0; k < 2; k++) {
-      const l = this.lanes[k];
-      if (!l || l.id !== id) continue;
-      const [d, w] = stripDW(x, z);
-      if (l.run && l.go) {
-        l.pts ||= [];
-        if (l.pts.length < PTS_MAX) l.pts.push(Math.round(now - l.go) / 1000, Math.round(d * 10) / 10, Math.round(w * 10) / 10);
-      } else if (!l.run && !l.wait) {
-        if (Math.abs(d) < 40 && Math.abs(w - DRAG_LANES[k]) < 20) l.away = 0;
-        else if (!l.away) l.away = now;
-        else if (now - l.away > AWAY_MAX) { this.lanes[k] = null; this.mark(l.ws, -1); this.tell(); }
-      }
+    if (!this.pairs.length) return;
+    const f = this.find(id);
+    if (!f) return;
+    const l = f.e, k = f.k;
+    const [d, w] = stripDW(x, z);
+    if (l.run && l.go) {
+      l.pts ||= [];
+      if (l.pts.length < PTS_MAX) l.pts.push(Math.round(now - l.go) / 1000, Math.round(d * 10) / 10, Math.round(w * 10) / 10);
+    } else if (!l.run && !l.wait) {
+      if (Math.abs(d) < 40 && Math.abs(w - DRAG_LANES[k]) < 20) l.away = 0;
+      else if (!l.away) l.away = now;
+      else if (now - l.away > AWAY_MAX) { f.p.l[k] = null; this.mark(l.ws); this.tidy(); this.tell(); }
     }
   }
   // a message to one driver, by their id
@@ -387,5 +483,5 @@ export class DragDesk {
     if (this.out(me.id)) this.tell();
   }
   // the same page on a new connection (a lost one taken over): its lane follows it
-  back(id, ws) { for (let k = 0; k < 2; k++) { const l = this.lanes[k]; if (l?.id === id) { l.ws = ws; this.mark(ws, k); } } }
+  back(id, ws) { const f = this.find(id); if (f) { f.e.ws = ws; this.mark(ws); } }
 }

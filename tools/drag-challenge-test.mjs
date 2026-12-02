@@ -113,6 +113,26 @@ await B.keyboard.press('Backspace');
 await bigIs(A, /NO WINNER/, 90000);
 await bigIs(B, /NO WINNER/, 90000);
 console.log('3) Bob left in GET READY, Ann did not start: Ann sees', await big(A), '| Bob sees', await big(B));
+// (a click away from the result banner puts it away, Martin 2 Dec; the slip as it was)
+assert.match(await big(A), /NEW OPPONENT/);
+await A.mouse.click(60, 500);
+await A.waitForFunction(() => document.querySelector('#dragwin').classList.contains('hidden'), null, { timeout: 10000 });
+console.log('   a click away from the banner put it away');
+
+// ---- 3a) Martin 2 Dec: Ann BACK TO THE LINE (R: her lane again), Bob REMATCH (the other lane than his: hers too). They
+// stood in the same lane in two pairs; now Bob is moved across and the two race
+await A.keyboard.press('r');
+await onLine(A);
+const annR = await A.evaluate(() => __game.drag().lane);
+await B.evaluate(() => document.querySelector('#dragwin [data-re="ask"]').click());
+await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.drag().phase === 'tree' && __game.drag().duel, null, { timeout: 300000, polling: 200 })))
+  .catch(async (e) => { await dump(); throw e; });
+assert.equal(await B.evaluate(() => __game.drag().lane), 1 - annR, 'Bob in the other lane');
+assert.equal(await A.evaluate(() => __game.drag().duel.name), 'Bob');
+console.log(`3a) Ann BACK TO THE LINE (lane ${annR}), Bob REMATCH: Bob moved to lane ${1 - annR}, the race on`);
+await B.keyboard.press('Backspace');
+await bigIs(A, /NO WINNER/, 90000);
+await A.waitForTimeout(4200);
 
 // ---- 3b) Ann asks for a rematch, Bob does not press ACCEPT but the DRAG STRIP button: his kept lane all the same, the race
 await A.evaluate(() => document.querySelector('#dragwin [data-re="ask"]').click());

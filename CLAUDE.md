@@ -92,9 +92,12 @@ enough to make that happen at DRIVE.
   READY stays over the first three frames drawn at a new spot. A new way of putting the car far away goes the same way.
 - Tallinn's two laps hotlapped (Martin, 1 Dec 2026: "there should not be things built or loaded ... which is not actually
   visible, or more far away"; `node tools/pirita-audit.cjs` on a dev server: two timed laps of the Pirita-Kose lap and of
-  the velodrome, what each lap builds, loads and sends, with the file that did it and how near the lap it is). On a desktop
-  what the first Pirita-Kose lap loaded stays while lapping (`piritaHold` in `src/main.js`: map squares, sharp ground, the
-  worn line), so the second lap builds and sends nothing. A new place near the laps: what is seen from the lap may build as
+  the velodrome, what each lap builds, loads and sends, with the file that did it and how near the lap it is; `touch` drives
+  it as a phone). What the first Pirita-Kose lap loaded stays while lapping (`piritaHold` in `src/main.js`: map squares and
+  the worn line; on phones too since 2 Dec, when the squares rebuilt each lap gave a phone a graphics card hitch every few
+  seconds through the Kloostrimetsa woods), so the second lap builds nothing and sends only the sharp ground's pictures.
+  Something seen only from near but built as one big piece (a tyre wall of hundreds of stacks) gets `userData.within` (m;
+  `src/still.js` leaves it out of the picture past that). A new place near the laps: what is seen from the lap may build as
   the car comes, but what only matters up close or off the lap (a playground, the TV tower's jump) waits until no lap or
   race runs (`busy` as `teletorn.js` gets it) or the car is near; anything that lets go of itself as the car leaves (a
   distance drop) must keep it while lapping (`keep` as `src/race/lapline.js`). The perf check judges both laps.

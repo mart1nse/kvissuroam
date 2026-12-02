@@ -25,6 +25,9 @@
 // 1x screen) are applied on top, and rungs that come out the same are merged.
 // (far: how far the camera sees, in metres; only the extra low rung pulls it in, the haze with it)
 const SHARP_HOLD = 0.55, SHARP_CLIMB = 0.45;    // the card's share of the frame on the sharpest rungs (see above)
+// card hitches where the card is not timed (see rough() in createGovernor): this many within this many ms of frames move
+// a rung down, never below this rung
+const ROUGH_N = 3, ROUGH_SPAN = 20000, ROUGH_LOW = 3;
 export const LADDER = [
   { dpr: 0.5,  shadow: 0,    trees: 40,  load: 340, far: 1500 },
   { dpr: 0.6,  shadow: 0,    trees: 45,  load: 420 },
@@ -162,7 +165,27 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     return null;
   }
 
+  // Card hitches where the card cannot be timed (phones, Safari). The frame rate's median says nothing of them: a phone
+  // at 60 FPS by every window, level 7 of 8 through the Kloostrimetsa woods on the Pirita lap (Martin, 2 Dec 2026), read
+  // 62 hitches in 5 minutes, 53 of them "graphics card or browser", longest 75 ms, and AUTO never moved. Three such
+  // hitches within 20 s of driving on a rung take it one rung down (not below ROUGH_LOW), and the rung left is barred
+  // as a rung that could not hold: two minutes, longer each time, for the session after the second.
+  let roughAt = [];
+  function rough() {
+    roughAt.push(clock);
+    while (roughAt.length && clock - roughAt[0] > ROUGH_SPAN) roughAt.shift();
+    if (roughAt.length < ROUGH_N || holdMs > 0 || level <= Math.max(floor, ROUGH_LOW)) return null;
+    roughAt = [];
+    fails[level]++;
+    barredUntil[level] = clock + 120000 * 4 ** (fails[level] - 1);
+    if (fails[level] >= 2) ceiling = Math.min(ceiling, level - 1);
+    flat = 0; preFlat = level - 1; judgeAfter = false;
+    return move(level - 1, 'rough');
+  }
+
   return {
+    // a hitch the graphics card (or the browser) caused, where the card is not timed: { from, to, why } when it moves
+    rough() { return rough(); },
     get level() { return level; }, get fps() { return fps; }, get ceiling() { return ceiling; }, get floor() { return floor; },
     // the frame rate something outside the game holds it at (a browser's or phone's battery saver gives
     // 30), found when three steps down in detail did not speed it up; 0 when there is no such cap
@@ -550,6 +573,14 @@ export function createQuality(hooks, caps, opts = {}) {
       const keep = stableMs > 120000 && current < savedLevel ? current : heldBest > savedLevel ? heldBest : -1;
       if (keep >= 0 && keep !== savedLevel) { savedLevel = keep; store(AUTOKEY, JSON.stringify({ ladder: ladderId, level: keep })); }
       return null;
+    },
+    // a hitch while driving that the page did not cause (src/hitches.js 'card'); gpuMs: the card's time when it can be
+    // timed, and then the frame rate's verdicts already see the card. Returns the change, if any.
+    rough(gpuMs = null) {
+      if (mode !== 'auto' || !auto || gpuMs != null || warmFor !== null || flipMs > 0) return null;
+      const ch = gov.rough();
+      if (ch) { apply(ch.to); stableMs = 0; }
+      return ch;
     },
     setMode(m) {
       if (!MODES.includes(m) || mode === 'locked') return;

@@ -100,6 +100,12 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   else { const g = o.geometry; if (g.boundingSphere === null) g.computeBoundingSphere(); hs.copy(g.boundingSphere); }
   hs.applyMatrix4(o.matrixWorld);
   if (!this.intersectsSphere(hs)) return false;
+  // (a thing that says how near it must be to be worth drawing, userData.within in metres from the camera to its
+  // bounding sphere: past that it is left out, its shadow too. The Pirita lap's tyre walls, hundreds of stacks of
+  // tyres in one mesh each, a metre high: a phone drew all 89k triangles of one 1.1 km off, through the
+  // Kloostrimetsa woods, 2 Dec 2026)
+  const within = o.userData.within;
+  if (within > 0 && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius > within) { hz.left++; return false; }
   const depth = (hs.center.x - hz.x) * hz.fx + (hs.center.y - hz.y) * hz.fy + (hs.center.z - hz.z) * hz.fz;
   if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }
   // (at speed, things small on the screen far off: see haze.small)

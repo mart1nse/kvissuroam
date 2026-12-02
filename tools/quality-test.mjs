@@ -273,4 +273,28 @@ function runSharp(start, card, seconds = 300, timed = true) {
   delete globalThis.localStorage;
 }
 
+// card hitches where the card is not timed (Martin's phone, 2 Dec 2026: 60 FPS, level 7 of 8, 53 card hitches in 5 min):
+// three within 20 s take a rung down and bar it; two do not; never below rung 3
+{
+  const g = createGovernor({ levels: 8, start: 6, top: 6, slow: true });
+  const frames = (s) => { let ch = null; for (let t = 0; t < s * 1000; t += 16.7) ch = g.feed(16.7) || ch; return ch; };
+  frames(10);
+  g.rough(); frames(8); g.rough(); frames(15);
+  check(g.level === 6, `two card hitches 23 s apart do not move a rung (level ${g.level})`);
+  g.rough(); frames(5); g.rough(); frames(5);
+  const ch = g.rough();
+  check(ch && ch.why === 'rough' && g.level === 5, `three within 20 s take a rung down (${ch ? `${ch.from}->${ch.to}` : 'none'})`);
+  frames(100);
+  check(g.level === 5, `the rung left is not climbed again within two minutes (level ${g.level})`);
+  frames(120);
+  check(g.level === 6, `after that, with room, it is tried again (level ${g.level})`);
+  for (let k = 0; k < 3; k++) { frames(3); g.rough(); }
+  frames(600);
+  check(g.level === 5 && g.ceiling === 5, `a second time the rung is barred for the session (level ${g.level}, ceiling ${g.ceiling})`);
+  const low = createGovernor({ levels: 8, start: 3, slow: true });
+  for (let t = 0; t < 10000; t += 16.7) low.feed(16.7);
+  for (let k = 0; k < 5; k++) low.rough();
+  check(low.level === 3, `never below rung 3 for card hitches (level ${low.level})`);
+}
+
 process.exit(failed ? 1 : 0);

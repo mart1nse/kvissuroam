@@ -1808,6 +1808,13 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
   background: rgba(18, 6, 43, .58); font-size: clamp(11px, .95vw, 15px); font-weight: 800; letter-spacing: .08em; color: #fff; text-shadow: 1px 1px 0 var(--ink); }
 #watch .scrub.hidden { display: none; }
 #watch .scrub > span { min-width: 4.4em; font-variant-numeric: tabular-nums; }
+/* its pause button (Martin 2 Dec 2026), small, on the slider's left */
+#watch .scrub .pp { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -.5em; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; }
+#watch .scrub .pp svg { width: 11px; height: 11px; fill: currentColor; }
+#watch .scrub .pp:hover, #watch.paused .scrub .pp { background: var(--cyan); color: var(--ink); }
+#watch .scrub:not(.ready) .pp { opacity: .45; cursor: default; }
+@media (pointer: coarse) { #watch .scrub .pp { width: 32px; height: 32px; } #watch .scrub .pp svg { width: 13px; height: 13px; } }
 #watch .scrub .end { text-align: right; opacity: .7; }
 #watch .scrub .rail { position: relative; flex: 1; height: 34px; cursor: pointer; touch-action: none; }
 #watch .scrub .rail::before, #watch .scrub .fill { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; }
@@ -1969,6 +1976,31 @@ body.touch #recnote small { display: none; }
 #dragask p.how { color: #fff; opacity: .85; }
 @media (max-height: 560px) { #dragtree { font-size: 9px; top: 46%; } #dragask { padding: 10px 18px 9px; } #dragask p { margin-top: 6px; font-size: 11px; } }
 #dragask p b { color: var(--sun); }
+/* phones on the strip (Martin 2 Dec 2026): UP over DOWN above the right steering button, under START RACE, where he
+   drew them; the line's panel between the pedals, its keys and the long line of how-to left out */
+.pad.dragshift { left: calc(max(18px, env(safe-area-inset-left)) + var(--padw) + clamp(10px, 2vw, 20px)); bottom: calc(var(--padh) + 8px); flex-direction: column; gap: 8px; }
+.pad.dragshift button { --c: #6dffb0; width: var(--padw); height: clamp(48px, 17vh, 80px); font-size: clamp(18px, 3vw, 28px); border-color: var(--c); color: var(--c); text-shadow: 0 0 10px var(--c); }
+/* (colours none of the other buttons has, Martin 2 Dec: mint up, lavender down) */
+.pad.dragshift button.down { --c: #c39bff; }
+.pad.dragshift button.held { background: rgba(109, 255, 176, .3); }
+.pad.dragshift button.down.held { background: rgba(195, 155, 255, .3); }
+body.touch #dragask { width: calc(100vw - 4 * var(--padw) - 2 * max(18px, env(safe-area-inset-left)) - 4 * clamp(10px, 2vw, 20px) - 12px); max-width: 520px; bottom: max(8px, env(safe-area-inset-bottom)); padding: 8px 10px 8px; border-radius: 16px; }
+body.touch #dragask h3 { font-size: 13px; margin-bottom: 6px; }
+body.touch #dragask kbd, body.touch #dragask p.how { display: none; }
+body.touch #dragask .btns { gap: 6px; flex-wrap: wrap; }
+body.touch #dragask button { padding: 7px 11px; font-size: 11px; letter-spacing: .08em; }
+body.touch #dragask p { font-size: 10px; margin-top: 5px; }
+body.touch #dragask .pick .rows { max-height: 32vh; }
+/* (the tree left of BRAKE, clear of the pedals and the online list; the track pills off while in a lane: the strip's
+   shift lights sit where their row is) */
+body.touch #dragtree { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 6px); top: 44%; font-size: 8px; }
+body.touch.dragpad #trackpills { display: none; }
+body.touch #dragback kbd, body.touch #dragslip kbd { display: none; }
+body.touch #dragsliptab { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 4px); top: 60%; }
+body.touch #dragsliptab .open { border-radius: 8px; padding: 10px 6px; font-size: 10px; }
+body.touch #dragslip { right: auto; left: 50%; top: 52%; transform: translate(-50%, -50%) scale(.72); transform-origin: center; }
+@media (max-height: 340px) { body.touch #dragslip { transform: translate(-50%, -50%) scale(.6); } }
+@media (max-height: 340px) { body.touch #dragask p.other { display: none; } body.touch #dragask button { padding: 6px 9px; font-size: 10px; } body.touch #dragtree { top: 36%; } }
 /* (CHALLENGE on the line: the drivers to ask, the same car first, Martin 2 Dec 2026) */
 #dragask button[data-drag="pick"] { background: linear-gradient(100deg, #1aa6c4, var(--violet)); }
 #dragask button[data-drag="pick"].on { box-shadow: 0 0 0 2px var(--cyan) inset; }

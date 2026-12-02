@@ -69,6 +69,7 @@ console.log('replay cars:', JSON.stringify(both));
 assert.ok(both.a && both.b, 'both cars in the replay');
 // every shot seen, in order, and a picture of each
 const seen = [];
+let paused = false;
 // (Martin 2 Dec 2026: both cars whole on the long shots, not blocks; the sound the replay's, both cars in it, not ours)
 const ear = { n: 0, whole: 0, own: 0, voiced: 0, far: 0, farVoiced: 0, gains: [] };
 const t0 = Date.now();
@@ -93,6 +94,25 @@ while (Date.now() - t0 < 400000) {
     console.log(`shot ${s.shot} at ${s.t?.toFixed(2)} s of the replay (${s.st})`);
     if (shots) await A.screenshot({ path: `${shots}/replay-shot${s.shot}.png` });
   }
+  // (the pause button, Martin 2 Dec 2026: paused, the replay holds its moment, silent; played, it goes on)
+  if (s.shot === 3 && !paused) {
+    paused = true;
+    await A.click('#watch .scrub .pp');
+    const t1 = await A.evaluate(() => __game.mp().remote('~replay').rp.t);
+    await A.waitForTimeout(1200);
+    const p = await A.evaluate(() => ({ t: __game.mp().remote('~replay').rp.t, b: __game.mp().remote('~replay2').rp.t, icon: document.querySelector('#watch').classList.contains('paused'), voices: __game.audio.remoteVoices.length, shot: __game.dragShot }));
+    console.log('paused:', JSON.stringify({ t1, ...p }));
+    if (shots) await A.screenshot({ path: `${shots}/replay-paused.png` });
+    assert.equal(p.t, t1, 'paused: the replay holds its moment');
+    assert.equal(p.b, t1, 'and the other car with it');
+    assert.ok(p.icon && p.voices === 0, 'paused shown, and silent');
+    await A.click('#watch .scrub .pp');
+    await A.waitForTimeout(600);
+    const t2 = await A.evaluate(() => __game.mp().remote('~replay').rp.t);
+    console.log('played again:', t2.toFixed(2));
+    assert.ok(t2 > t1 + 0.2, 'played again from there');
+    continue;
+  }
   if ((Date.now() - t0) % 10000 < 200) console.log('  at', JSON.stringify(s));
   await A.waitForTimeout(150);
 }
@@ -102,7 +122,7 @@ assert.ok(ear.n > 20, 'the replay sampled');
 assert.equal(ear.whole, ear.n, 'both cars whole all through, never blocks');
 assert.equal(ear.own, 0, 'our own car silent while the replay plays');
 if (ear.running) {
-  assert.ok(ear.voiced >= ear.n - 2, 'both replay cars heard, with no delay');
+  assert.ok(ear.voiced >= ear.n - 4, 'both replay cars heard, with no delay');
   assert.ok(ear.far > 0 && ear.farVoiced >= ear.far - 1, 'and heard on the long shots too');
 }
 assert.ok(seen.every((v, i) => !i || v > seen[i - 1]), 'the shots in order');

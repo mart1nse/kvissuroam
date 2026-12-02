@@ -12,8 +12,8 @@
 //   - Alexela: the white fascia with the blue line and alexela, the blue pylon;
 //   - Terminal: the black fascia with the yellow line and TERMINAL, the black pylon with the yellow head;
 //   and on each shop a band of the brand's colour round its top with the name on its longest side.
-// The stations dressed by hand already and every station near the Pirita-Kose lap and the velodrome are not in the
-// file (fuel.py). Light: one mesh of boxes and one of name boards a station, all sharing two materials and one small
+// The stations dressed by hand already are not in the file (fuel.py); the two near the Pirita-Kose lap and the
+// velodrome cost the laps nothing: they build only while no lap or race runs and stay while lapping. Light: one mesh of boxes and one of name boards a station, all sharing two materials and one small
 // picture painted once (paintScale), built through the work queue within 450 m and let go past 800 m. The plain pylon
 // signs.js would put up is left out where a kit stands (fuelSkip).
 import * as THREE from 'three';
@@ -59,7 +59,8 @@ export function fuelSkip(data) {
   return (x, z) => at.some((p) => Math.abs(p[0] - x) < 2 && Math.abs(p[1] - z) < 2);
 }
 
-export function createFuelStations(scene, world, { tallinn = false, shadows = true } = {}) {
+// busy: a lap or race runs (nothing new builds by a lap then); held: the Pirita lap is being lapped (what is built by it stays)
+export function createFuelStations(scene, world, { tallinn = false, shadows = true, busy = () => false, held = () => false } = {}) {
   // (Tallinn's places go pastel as they build, src/world/pastel.js; in Tartu the kits take the same soft colours here)
   const hex = (c) => { const h = parseInt(c.slice(1), 16); return tallinn ? h : softHex(h); };
   const css = (c) => (tallinn ? c : softStyle(c));
@@ -227,7 +228,10 @@ export function createFuelStations(scene, world, { tallinn = false, shadows = tr
       const moved = Math.abs(car.x - lastX) + Math.abs(car.z - lastZ) > 60;
       if (!moved && ++tick % 15) return;
       lastX = car.x; lastZ = car.z;
+      const b = busy(), h = b || held();
       for (const s of list) {
+        // (the two by the Pirita-Kose lap, `lap` in fuel.json: built only while no lap or race runs, kept while lapping)
+        if (s.lap && (s.state === 0 ? b : h)) continue;
         const d = Math.hypot(car.x - s.cx, car.z - s.cz);
         if (s.state === 0 && d < NEAR && world.ready(s.cx, s.cz) && world.ready(s.p[0], s.p[1])) {
           s.state = 1;

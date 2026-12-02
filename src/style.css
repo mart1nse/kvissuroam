@@ -1894,6 +1894,9 @@ body.touch #recnote small { display: none; }
 #dragask p.how { color: #fff; opacity: .85; }
 @media (max-height: 560px) { #dragtree { font-size: 9px; top: 46%; } #dragask { padding: 10px 18px 9px; } #dragask p { margin-top: 6px; font-size: 11px; } }
 #dragask p b { color: var(--sun); }
+/* (the line that starts a run, Martin 2 Dec) */
+#dragask p.go, #dragwin p.go { display: inline-block; margin: 8px auto 0; padding: 3px 12px; border-radius: 999px; background: rgba(0, 0, 0, .35); font-size: 12px; letter-spacing: .1em; }
+#dragwin p.go b, #dragask p.go b { color: var(--sun); }
 #dragslip { right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 6; pointer-events: auto; min-width: 230px;
   padding: 12px 16px 14px; border-radius: 6px; background: #f4f1e8; color: #1b1822; font: 500 13px/1.35 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
@@ -1905,12 +1908,19 @@ body.touch #recnote small { display: none; }
 #dragslip th, #dragslip td { padding: 2px 4px; text-align: right; border-bottom: 1px dashed rgba(0, 0, 0, .15); white-space: nowrap; }
 #dragslip th:first-child { text-align: left; font-weight: 700; letter-spacing: .06em; }
 #dragslip tbody.sum th, #dragslip tbody.sum td { border-bottom: none; border-top: 1px solid rgba(0, 0, 0, .35); padding-top: 4px; }
-#dragslip thead th { font-size: 11px; letter-spacing: .1em; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+#dragslip thead th { font-size: 11px; letter-spacing: .1em; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
 #dragslip thead th small { display: block; max-width: 8em; margin-left: auto; font-size: 10px; letter-spacing: .04em; font-weight: 500; color: #666; overflow: hidden; text-overflow: ellipsis; }
 /* (your own lane's column, Martin 28 Nov: "highlight which is you") */
 #dragslip th.me, #dragslip td.me { background: rgba(255, 43, 214, .1); }
 #dragslip thead th.me { color: #c2129c; }
 #dragslip thead th.me small { color: #c2129c; font-weight: 800; }
+/* (each lane's car under its name, Martin 2 Dec) */
+#dragslip thead th small.car, #dragslip thead th.me small.car { max-width: 11em; color: #666; font-weight: 500; font-style: italic; }
+/* (the quarter mile's time in a pill, Martin 2 Dec) */
+#dragslip b.q { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #1b1822; color: #f4f1e8; }
+#dragslip td.me b.q { background: #c2129c; color: #fff; }
+/* (the other run not in yet) */
+#dragslip p.wait { margin: -4px 0 8px; font-size: 11px; letter-spacing: .08em; text-align: center; color: #666; }
 #dragslip p.pb { margin: 8px 0 10px; font-size: 11px; letter-spacing: .06em; text-align: center; color: #444; }
 #dragslip button { display: block; width: 100%; font-size: 13px; }
 /* (the ✕ folds the slip into the tab on the right edge; the tab opens it again) */

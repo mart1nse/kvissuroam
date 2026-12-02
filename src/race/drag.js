@@ -99,7 +99,9 @@ const LINE_YAW = 2 * Math.PI / 180;
 // finish line, one picture across the line from a camera on the south side at a car's height (the fence and its
 // banners behind), drawn into a corner of the game's own picture just before that frame is drawn (the same shaders as
 // every frame: a picture of its own would compile them all again) and copied out; shown on the timeslip
-const PH_W = 480, PH_H = 160, PH_SIDE = 24, PH_FOV = 15;
+// (from above since 2 Dec, Martin's sketch: a strip along the lanes, the finish line near its left edge, the cars
+// heading left towards it, the right lane on top; PH_SPAN m across the lanes, the line PH_LINE of the way in)
+const PH_W = 480, PH_H = 160, PH_SPAN = 18, PH_LINE = 0.1;
 function linePose(car, lane) {
   const off = car.a - car.spec.wheelbase / 2;
   const [x, z] = D.at(-(off + car.halfLen) - 0.05, LANES[lane] + (Math.random() * 2 - 1) * LINE_JIT);
@@ -793,12 +795,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.photoDue = false;
     try {
       if (!phCam) {
-        phCam = new THREE.PerspectiveCamera(PH_FOV, PH_W / PH_H, 1, 600);
+        const hh = PH_SPAN / 2, hw = hh * PH_W / PH_H;
+        phCam = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 1, 200);
         phCanvas = document.createElement('canvas');
       }
-      const [cx, cz] = D.at(QUARTER, -PH_SIDE), [tx, tz] = D.at(QUARTER, 2);
-      const y = world.heightAt(cx, cz) + 1.0;
-      phCam.position.set(cx, y, cz); phCam.lookAt(tx, world.heightAt(tx, tz) + 0.7, tz); phCam.updateMatrixWorld();
+      // (the picture's middle past the line by its width less PH_LINE, looking straight down, the right lane up)
+      const hw = (PH_SPAN / 2) * PH_W / PH_H, [cx, cz] = D.at(QUARTER - hw * (1 - 2 * PH_LINE), 0), [ux, uz] = D.at(0, 1), [ox, oz] = D.at(0, 0);
+      phCam.up.set(ux - ox, 0, uz - oz).normalize();      // (seen from above: the right lane up, the travel to the left)
+      phCam.position.set(cx, world.heightAt(cx, cz) + 80, cz); phCam.lookAt(cx, world.heightAt(cx, cz), cz); phCam.updateMatrixWorld();
       const pr = renderer.getPixelRatio(), cw = Math.round(PH_W * pr), ch = Math.round(PH_H * pr);
       const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
       if (buf.x < cw || buf.y < ch) return;
@@ -858,6 +862,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     get result() { return st.res; },
     // the photo finish wanted this frame: takePhoto(renderer, scene) just before the frame is drawn (main.js)
     get photoDue() { return st.photoDue; },
+    get photoUrl() { return st.photoUrl || ''; },
     takePhoto,
     get best() { return best; },
     get runs() { return runs; },

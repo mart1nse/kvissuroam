@@ -94,6 +94,7 @@ function stripPos(car) {
 // the car's spot on the line of a lane: its nose 5 cm short of the line
 // (each time a little to one side or the other, up to LINE_JIT, so the launches' rubber covers a broader patch, Martin 2 Dec)
 const LINE_JIT = 0.3;
+const LINE_YAW = 2 * Math.PI / 180;
 // The photo finish (Martin 2 Dec 2026, from the first plan): in a race of two, the moment the first nose reaches the
 // finish line, one picture across the line from a camera on the south side at a car's height (the fence and its
 // banners behind), drawn into a corner of the game's own picture just before that frame is drawn (the same shaders as
@@ -102,7 +103,8 @@ const PH_W = 480, PH_H = 160, PH_SIDE = 24, PH_FOV = 15;
 function linePose(car, lane) {
   const off = car.a - car.spec.wheelbase / 2;
   const [x, z] = D.at(-(off + car.halfLen) - 0.05, LANES[lane] + (Math.random() * 2 - 1) * LINE_JIT);
-  return { x, z, yaw: STRIP_YAW };
+  // (and turned up to LINE_YAW either way, Martin 2 Dec: "a random tilt angle whether to the left or right within 2 degrees")
+  return { x, z, yaw: STRIP_YAW + (Math.random() * 2 - 1) * LINE_YAW };
 }
 
 // inp(): what drives the car now ('kb', 'pad', 'wheel'), kept with a time on the board
@@ -642,6 +644,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (!canDrive || !st.car || !(sure || free())) return false;
     if (noCar()) return true;
     if ((want === 0 || want === 1) && st.phase === 'line' && st.lane === want) return true;   // (there already)
+    // (H during or after a practice run: the other lane, as R after one, Martin 2 Dec: "clicking H after or during drag
+    // always puts me right")
+    if (!swap && !st.duel && (st.phase === 'tree' || st.phase === 'run' || st.phase === 'done')) swap = true;
     // (the lanes are shared, every race its own pair: a lane opposite somebody waiting alone races them)
     const lane = want === 0 || want === 1 ? want : st.phase !== 'off' && !swap ? st.lane : swap ? 1 - st.lane
       : waiting(0) ? 0 : waiting(1) ? 1 : st.phase === 'off' ? (Math.random() < 0.5 ? 0 : 1) : 0;

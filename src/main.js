@@ -1289,6 +1289,9 @@ async function boot() {
   const chimed = {};
   mp = createMultiplayer({
     scene, camera, toast: (t, ms) => hud.toast(t, ms),
+    // (this page can drive the drag strip: others may challenge it to a drag race, src/race/drag.js)
+    drags: DRAG && !isTouch,
+    dragging: () => !!drag?.busy,
     // (a connection that went silent and was opened again: how often, on /stats)
     onSilent: () => stats.count('silent'),
     // (the ERM jump board changed: the panel by the roof and LAP TIMES' tab, src/world/ermboard.js)
@@ -1370,7 +1373,9 @@ async function boot() {
     staged: () => (stage ? (mp.hotNear(2660, 470, 600, stageIds), stageIds) : null),
     // (?tln=1: the other city's players, from the answer its room gives the city button's count; its line takes you there)
     others: () => (TLN_FLAG ? board?.others() : null),
-    onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); } });
+    onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); },
+    // (?drag=1, desktops: the drag mark beside a name challenges that driver to a drag race, src/race/drag.js)
+    onDrag: DRAG && !isTouch ? (id, name) => { if (bigmap?.isOpen) closeMap(); return drag?.challenge(id, name); } : null });
   if (!isTouch) watch = createSpectate({
     mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
     busy: () => mode !== 'drive' || !!overlayOpen(),
@@ -1494,6 +1499,8 @@ async function boot() {
     inp: () => inpNow(),
     lost: () => lostMs,
     beep: (kind) => audio.beep?.(kind),
+    // (a challenge taken: onto lane l's line from anywhere, out of whatever else first)
+    goStrip: (l) => goDrag(l),
   });
   if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
@@ -2361,14 +2368,16 @@ function boardTrack() {
   if (!watching && lastTimed && performance.now() - lastTimed.t < 600000 && d[lastTimed.id] !== undefined) return lastTimed.id;
   return Object.keys(d).reduce((a, b) => (d[b] < d[a] ? b : a));
 }
-function goDrag() {
-  if (!drag || isTouch || mode !== 'drive') return;
+function goDrag(lane = -1) {
+  if (!drag || isTouch || mode !== 'drive') return false;
   // (out of a race, off a stage run and back in one's own car first, and then onto the line whatever the strip's own
   // rule for driving into a lane says: a racer was put out of the race by this button and left standing where they
   // were, as the page still has them racing until the server answers, and a spectator's button did nothing, 29 Nov 2026)
   watch?.stop();
   raceMode?.out('map'); stage?.teleported();
-  if (drag.goLine(car, true) && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+  const ok = drag.goLine(car, true, false, lane);
+  if (ok && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+  return ok;
 }
 // (after the name, in brackets, how many are on a timed stage run now, on the line or past green, ourselves too
 // (Martin 26 Nov: "After majoraadi text, show in brackets how many are on an active timed stage"); nothing when

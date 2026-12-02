@@ -771,6 +771,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // at the strip: on it in any way, or within 2 km of it (H puts the car back on the line from here, as at Majoraadi's start)
     get here() { const c = st.car; return !!c && (st.phase !== 'off' || Math.hypot(c.x - MID[0], c.z - MID[1]) < NEAR_M); },
     get lanes() { return st.lanes; },
+    get lane() { return st.lane; },
     // waiting on the line, before a tree (the camera rises and looks round meanwhile, src/main.js): our car's spot and
     // the other lane's [ox, oz], beside it across the strip, and the way the strip runs; null otherwise
     get waitView() {

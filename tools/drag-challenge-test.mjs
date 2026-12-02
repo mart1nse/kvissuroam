@@ -108,7 +108,8 @@ console.log('3) Bob left in GET READY, Ann did not start: Ann sees', await big(A
 await A.evaluate(() => document.querySelector('#dragwin [data-re="ask"]').click());
 await onLine(A);
 await bigIs(B, /WANTS A REMATCH/).catch(async (e) => { console.log('B', JSON.stringify(await B.evaluate(() => ({ p: __game.drag().phase, l: __game.drag().lanes, big: document.querySelector('#dragwin').className, t: window.__toasts })))); throw e; });
-await A.waitForFunction((b) => __game.drag().lanes[1]?.id === b, ib, { timeout: 10000 });
+// (a rematch swaps the sides: Ann in Bob's old lane, hers kept for him)
+await A.waitForFunction((b) => { const d = __game.drag(); return d.lanes[1 - d.lane]?.id === b && d.lanes[1 - d.lane].w; }, ib, { timeout: 10000 });
 console.log('4) rematch asked; the lanes:', JSON.stringify(await A.evaluate(() => __game.drag().lanes)));
 await C.evaluate(() => window.__toasts.length = 0);
 await C.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
@@ -117,7 +118,7 @@ console.log('   Cid: the lane kept for Bob is taken');
 assert.ok(/WAITING FOR/.test(await A.evaluate(() => document.querySelector('#dragask .other').innerText)), 'Ann waits for Bob');
 await B.evaluate(() => document.querySelector('#dragwin [data-re="no"]').click());
 await toasted(A, /BOB SAID NO TO A REMATCH/);
-await A.waitForFunction(() => !__game.drag().lanes[1], null, { timeout: 10000 });
+await A.waitForFunction(() => { const d = __game.drag(); return !d.lanes[1 - d.lane]; }, null, { timeout: 10000 });
 await C.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
 await Promise.all([A, C].map((p) => p.waitForFunction(() => __game.drag().phase === 'tree' && __game.drag().duel, null, { timeout: 30000 })));
 assert.equal(await C.evaluate(() => __game.drag().duel.name), 'Ann');

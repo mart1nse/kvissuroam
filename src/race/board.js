@@ -271,8 +271,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       // background tab, as its count; src/net/people.js shows them at the far end of the online list and on the big
       // map. Martin 30 Nov 2026: "it would actually be nice to see online players from the other room too")
       const list = (Array.isArray(j.players) ? j.players : []).filter((p) => p && p.at !== 'away' && typeof p.name === 'string')
-        .map((p) => ({ name: p.name.slice(0, 40), car: typeof p.car === 'string' ? p.car : '', drv: !!p.drv, at: p.at }));
-      const k = `${otherOnline}|${list.map((p) => p.name + p.car + p.at).join('|')}`;
+        .map((p) => ({ name: p.name.slice(0, 40), car: typeof p.car === 'string' ? p.car : '', drv: !!p.drv, at: p.at, dg: p.dg === 1 }));
+      const k = `${otherOnline}|${list.map((p) => p.name + p.car + p.at + (p.dg ? 'd' : '')).join('|')}`;
       if (k !== otherKey) { otherKey = k; otherList = { city: OTHER, n: otherOnline, list, v: ++otherV }; }
       // (and its outright records, one a track, in the same answer: a new one is shown here, src/recnote.js)
       if (j.rec && typeof j.rec === 'object') onOtherRec?.(OTHER, j.rec);

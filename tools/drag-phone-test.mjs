@@ -56,7 +56,14 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   const slip = await vis('#dragslip'), pedals = await vis('#touch .pad.right');
   console.log('   the slip:', JSON.stringify(slip), 'pedals', JSON.stringify(pedals));
   await shot('slip');
-  assert.ok(clear(slip, pedals), 'the slip clear of the pedals');
+  // (small screens: the slip folded into its tab after the run, Martin 2 Dec 2026; its tab opens the compact one)
+  assert.equal(slip, null, 'the slip folded on a phone');
+  await p.tap('#dragsliptab .open');
+  await p.waitForTimeout(400);
+  const open = await vis('#dragslip');
+  console.log('   the slip opened:', JSON.stringify(open), await p.evaluate(() => document.querySelector('#dragslip').className));
+  await shot('slip-open');
+  assert.ok(open && open.y >= 0 && open.y + open.h <= h, 'the opened slip on the screen');
   await ctx.close();
 }
 console.log('OK: drag racing on a phone, UP and DOWN by the left thumb');

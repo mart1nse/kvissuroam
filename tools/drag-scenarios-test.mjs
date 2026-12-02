@@ -49,6 +49,21 @@ ok('M6 challenge accepted, race starts when both are on the line', () => {
   assert.deepEqual(last('go').l, ['a', 'b']);
   assert.deepEqual(lanes(), ['a*', 'b*']);
 });
+// ---- G1 into the garage from the line (Martin 2 Dec: accepted, opened the garage waiting for the lights, pulled out)
+ok('G1 the garage from the line keeps the lane; back with in, the race starts', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'ch', id: 'b' });
+  say(B, { op: 'chok', id: 'a' });
+  say(A, { op: 'in', l: 0 });
+  say(A, { op: 'hold' });
+  assert.deepEqual(lanes(), ['a~', 'b~']);
+  say(B, { op: 'in', l: 1 });
+  assert.equal(goes(), 0, 'no race while Ann is in the garage');
+  assert.deepEqual(lanes(), ['a~', 'b']);
+  say(A, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['a', 'b']);
+});
 // ---- M7 declined, C14 spam, M8 taken back
 ok('M7 declined: the asker hears no; C14 one challenge in 3 s; M8 taken back', () => {
   fresh();

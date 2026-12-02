@@ -13,6 +13,41 @@ export const DRAG_LIMITS = {
   bz4x: [12.38, 189], f40: [11.42, 220], cgt: [11.16, 228], audi200: [14.27, 161], m3: [12.49, 199], impreza: [12.27, 186],
   focus: [11.36, 197], bus: [26.2, 85],
 };
+// The strip on the map, for the server's look at where a car was on its run (worker/drag.js `seenCheck`): the same
+// frame as src/race/dragstrip.js D (the runway's frame RW of src/world/lennujaam.js, its start line S_LINE, running
+// west), d down the strip from the start line and w across it; drag-scenarios-test.mjs holds the two together.
+const RW_O = [-1231.9, 11083.2], RW_U = [558.3 + 1231.9, 10962.2 - 11083.2], S_LINE = 1110;
+const ru = Math.hypot(RW_U[0], RW_U[1]), RU = [RW_U[0] / ru, RW_U[1] / ru];
+export const STRIP_O = [RW_O[0] + RU[0] * S_LINE, RW_O[1] + RU[1] * S_LINE], STRIP_U = [-RU[0], -RU[1]];
+const SV = [-STRIP_U[1], STRIP_U[0]];
+// [d, w] of a place on the map
+export const stripDW = (x, z) => [(x - STRIP_O[0]) * STRIP_U[0] + (z - STRIP_O[1]) * STRIP_U[1], (x - STRIP_O[0]) * SV[0] + (z - STRIP_O[1]) * SV[1]];
+export const DRAG_QUARTER = 402.336, DRAG_LANES = [5.5, -5.5];
+
+// What the server saw of a run (2 Dec 2026, Martin: "find cheat/hacking ways of drag"): the page's figures alone
+// could be made up, a run never driven or a red light left out. pts: [t s after green as the server heard it, d, w,
+// ...] of the car's places on its run (each page sends its place ten times a second while on the strip); lane 0 or 1.
+// { red: out of the stage beam before green, reach: the quarter mile reached, out: out of its lane, fast: quicker
+// than the car can go, n: places seen }
+export const SEEN_MIN = 8;                  // places a run needs to be judged by them (a run of 10 s sends ~100)
+export function seenRun(pts, lane, car) {
+  const o = { n: pts.length / 3, red: false, reach: false, out: false, fast: false };
+  if (o.n < SEEN_MIN) return o;
+  // (the car's middle on the line: its first place heard; a place heard is never earlier than it was, so one heard a
+  // quarter second before green really was before green)
+  const d0 = pts[1], lim = DRAG_LIMITS[car];
+  let j = -3;
+  for (let i = 0; i + 2 < pts.length; i += 3) {
+    const t = pts[i], d = pts[i + 1], w = pts[i + 2];
+    if (t < -0.2 && d - d0 > 0.6) o.red = true;
+    if (d >= DRAG_QUARTER - 25) o.reach = true;
+    if (d > 5 && d < DRAG_QUARTER - 5 && Math.abs(w - DRAG_LANES[lane]) > 7) o.out = true;
+    // (over a second or more: no faster than the car's trap speed allows, and a fifth more; places come in bunches)
+    while (j + 3 < i && t - pts[j + 3] >= 1) j += 3;
+    if (lim && j >= 0 && (d - pts[j + 1]) / (t - pts[j]) > (lim[1] / 3.6) * 1.2 + 3) o.fast = true;
+  }
+  return o;
+}
 // the board's track name for the drag strip (the laps table's `track`)
 export const DRAG_TRACK = 'drag';
 

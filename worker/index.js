@@ -658,6 +658,8 @@ export class Lobby extends DurableObject {
     const now = Date.now();
     // (a racer's lap is followed from these, as they came: worker/follow.js)
     try { this.race.seen(id, p, now); } catch (err) { console.error('follow', err); }
+    // (a drag racer's place on the strip: worker/drag.js seen)
+    this.drag.seen(id, p[0], p[1], now);
     if (p.length > STAMP + 1) p.length = STAMP + 1;          // (the page's lost time is for the race check only)
     let e = this.poses.get(id);
     // (act: when somebody was last at its controls, t0: on the map since; for idleCars)
@@ -876,7 +878,7 @@ export class Lobby extends DurableObject {
     const out = [], wn = this.watchCounts();
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a?.id && !a.ghost) out.push({ id: a.id, name: a.name, car: a.car, ...(a.pl ? { pl: a.pl } : {}), ...(a.w ? { w: a.w } : {}), ...(wn.get(a.id) ? { wn: wn.get(a.id) } : {}), ...(a.kn ? { kn: a.kn, kf: a.kf } : {}) });
+      if (a?.id && !a.ghost) out.push({ id: a.id, name: a.name, car: a.car, ...(a.pl ? { pl: a.pl } : {}), ...(a.w ? { w: a.w } : {}), ...(wn.get(a.id) ? { wn: wn.get(a.id) } : {}), ...(a.kn ? { kn: a.kn, kf: a.kf } : {}), ...(a.dc ? { dg: 1 } : {}) });
     }
     return out;
   }
@@ -1993,12 +1995,12 @@ export class Lobby extends DurableObject {
       })();
       // (the plate: the one sent, or the one this socket had; a page that sends none keeps its cars' own)
       const pl = 'pl' in m ? okPlate(m.pl) : me?.pl || '';
-      const a = { id, name, car: cleanCar(m.car) || 'w201', at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}) };
+      const a = { id, name, car: cleanCar(m.car) || 'w201', at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}), ...(m.dg === 1 ? { dc: 1 } : {}) };
       ws.serializeAttachment(a);
       // (tight: the server over 90 % full, so a car left standing goes to the garage, see room())
       ws.send(JSON.stringify({ t: 'welcome', id, key, players: this.players().filter((p) => p.id !== id), wn: this.watchCounts().get(id) || 0, ...(this.room() ? { tight: 1 } : {}), board: this.board() }));
       if (!me?.id && ghost) this.ghostHello(id);
-      if (!me?.id && !ghost) { this.broadcast({ t: 'join', id, name, car: a.car, ...(pl ? { pl } : {}), ...(w ? { w } : {}), ...(kn ? { kn, kf: a.kf } : {}) }, ws); this.race.back(a); }
+      if (!me?.id && !ghost) { this.broadcast({ t: 'join', id, name, car: a.car, ...(pl ? { pl } : {}), ...(w ? { w } : {}), ...(kn ? { kn, kf: a.kf } : {}), ...(a.dc ? { dg: 1 } : {}) }, ws); this.race.back(a); }
       // (a spectator back on: the count of whom they watch)
       if (!ghost && (me?.on || '') !== on) this.watchTold([me?.on, on]);
       this.race.sendTo(ws);

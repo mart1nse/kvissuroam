@@ -341,7 +341,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null, drags = false, dragging = () => false }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -468,7 +468,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // b: 1, everyone's positions in one message ten times a second (see TICK in worker/index.js)
       // (our day's thumbs up as the server keeps them: at most KUDOS_PAIR from one player, see src/net/kudosrules.js)
       Object.assign(myKudos, kudosFair(myKudos.kn, myKudos.kf));
-      send({ t: 'hello', b: 1, name, pl: plate, car: carId, k: ticket || undefined, ghost: STEALTH ? 1 : undefined, w: where || undefined, on: whereOn || undefined, kn: myKudos.kn || undefined, kf: myKudos.kn ? myKudos.kf : undefined });
+      send({ t: 'hello', b: 1, name, pl: plate, car: carId, k: ticket || undefined, ghost: STEALTH ? 1 : undefined, w: where || undefined, on: whereOn || undefined, kn: myKudos.kn || undefined, kf: myKudos.kn ? myKudos.kf : undefined, dg: drags && !STEALTH ? 1 : undefined });
       ping = setInterval(() => send('ping'), 25000);
       heardAt = dogAt = performance.now(); probeAt = 0;
       dog = setInterval(() => watch(sock), 1000);
@@ -589,7 +589,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     el.textContent = p.name;
     el.style.display = 'none';
     labels.appendChild(el);
-    const o = { id: p.id, name: p.name, colour: freeColour(), car: null, model: null, modelCar: null, el, tagOn: false, buf: [], pose: null, wheel: 0, w: typeof p.w === 'string' ? p.w : '', wn: Number.isInteger(p.wn) ? p.wn : 0,
+    const o = { id: p.id, name: p.name, colour: freeColour(), car: null, model: null, modelCar: null, el, tagOn: false, buf: [], pose: null, wheel: 0, w: typeof p.w === 'string' ? p.w : '', wn: Number.isInteger(p.wn) ? p.wn : 0, dg: p.dg === 1,
       ...kudosFair(Number.isInteger(p.kn) ? p.kn : 0, kudoList(p.kf)), plate: cleanPlate(p.pl) };
     others.set(p.id, o);
     setRemoteCar(o, p.car);
@@ -1473,7 +1473,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     cutHold = car && car.revCut > 0 ? 0.15 : cutHold - dt;
     // (in a race also with nobody else online: the server follows each racer's lap from these, worker/follow.js)
     // (and on a lap: the server holds a record's drive against where it saw the car meanwhile, worker/livecheck.js)
-    if (active && !STEALTH && (others.size || racing(myId) || hotlap()) && sendTimer <= 0 && ws && ws.readyState === 1) {
+    // (on the drag strip's line or a run there: sent alone online too, the server holds the run's figures against them)
+    if (active && !STEALTH && (others.size || racing(myId) || hotlap() || dragging()) && sendTimer <= 0 && ws && ws.readyState === 1) {
       // (a spectator follows our car: full rate for them, wherever the others are)
       sendTimer = 1 / (nearest < CLOSE || racing(myId) || watchedNow() ? SEND_HZ : nearest < LONELY ? SEND_HZ_MID : SEND_HZ_FAR);
       const p = poseNow(car, sendPose, hotlap(), fresh(), outlap());
@@ -1731,7 +1732,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     get count() { return others.size; },
     nameReady,
     // everyone else online, including those who have not sent a position yet
-    roster() { return [...others.entries()].map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car, x: o.pose?.[0], z: o.pose?.[1] })); },
+    roster() { return [...others.entries()].map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car, dg: o.dg, x: o.pose?.[0], z: o.pose?.[1] })); },
     // those counted as online (Martin 29 Nov): everyone connected, in the garage or watching too, but not one with the
     // game in a background tab or a minimised window ('away') once AWAY_S has passed (a quick switch away keeps them)
     present() { const now = performance.now() / 1000; return this.roster().filter((p) => { if (p.w !== 'away') return true; const o = others.get(p.id); return !!(o?.pose || (o?.seen && now - o.seen < AWAY_S - 1)); }); },
@@ -1739,7 +1740,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     remotes() { return fxList; },
     // everyone counted as online, as the server counts them for a race vote: on the map, or off it
     // (garage, menu, another tab) for less than AWAY_S
-    drivers() { return [...others.entries()].filter(([, o]) => o.pose || (o.seen && performance.now() / 1000 - o.seen < AWAY_S - 1)).map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car })); },
+    drivers() { return [...others.entries()].filter(([, o]) => o.pose || (o.seen && performance.now() / 1000 - o.seen < AWAY_S - 1)).map(([id, o]) => ({ id, w: o.w, wn: o.wn, name: o.name, colour: o.colour, car: o.car, dg: o.dg })); },
     // on a timed lap now (their car says so, flag 8), and where: hotTrack(x, z) names it ('PIRITA', 'VELODROME',
     // 'TOOMEMÄGI'; '' where the list shows it otherwise, the Majoraadi stage's runs); not in an online race (their place
     // shows there). For the online list's hotlap tag (Martin 1 Dec 2026)

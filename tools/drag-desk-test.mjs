@@ -4,6 +4,8 @@
 //   node tools/drag-desk-test.mjs
 import assert from 'node:assert/strict';
 import { DragDesk } from '../worker/drag.js';
+import { STRIP_O, STRIP_U } from '../src/race/dragrules.js';
+const STRIP = { at: (d, w) => [STRIP_O[0] + STRIP_U[0] * d - STRIP_U[1] * w, STRIP_O[1] + STRIP_U[1] * d + STRIP_U[0] * w] };
 
 const all = [], socks = [];
 const kept = [], refused = [];
@@ -48,7 +50,10 @@ assert.equal(refused.length, 1, 'a run is judged once');
 // the next practice, its figures after its R/T + ET has passed here: on the board (Bob out of his lane meanwhile, or
 // Ann back in hers would race him)
 say(B, { op: 'out' });
-const practise = (r, ago = 20000, slow = false) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); desk.lanes[0].go = Date.now() - ago; if (slow) desk.lanes[0].at = desk.lanes[0].go - 1000; say(A, { op: 'end', run: g.run, r, inp: 'pad' }); };
+// (the car's places on its run as the server hears them, ten a second: on the line until green, then to the quarter
+// mile in `et` s, as worker/drag.js seen keeps them)
+const drive = (id, k, et = 12.4) => { const l = desk.lanes[k]; for (let t = -2; t <= et + 1; t += 0.1) { const f = Math.max(0, t) / et; desk.seen(id, ...STRIP.at(-2.3 + 402.336 * f * f, k ? -5.5 : 5.5), l.go + t * 1000); } };
+const practise = (r, ago = 20000, slow = false, seen = true) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); desk.lanes[0].go = Date.now() - ago; if (slow) desk.lanes[0].at = desk.lanes[0].go - 1000; if (seen) drive('a', 0, r.et || 12.4); say(A, { op: 'end', run: g.run, r, inp: 'pad' }); };
 practise(run1);
 assert.equal(kept.length, 1, 'a clean run on the board');
 assert.deepEqual([kept[0].name, kept[0].car, kept[0].inp, kept[0].r.et, kept[0].r.vq], ['Ann', 'f40', 'pad', 12.4, 200]);

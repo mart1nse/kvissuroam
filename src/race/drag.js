@@ -194,7 +194,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const shiftPad = touch ? document.createElement('div') : null;
   if (shiftPad) {
     shiftPad.className = 'pad dragshift hidden';
-    shiftPad.innerHTML = '<button data-ds="1" class="up">▲<small>UP</small></button><button data-ds="-1" class="down">▼<small>DOWN</small></button>';
+    shiftPad.innerHTML = '<button data-ds="1" class="up">▲<small>SHIFT UP</small></button><button data-ds="-1" class="down">▼<small>SHIFT DOWN</small></button>';
     (document.querySelector('#touch') || hudEl).appendChild(shiftPad);
     shiftPad.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-ds]');
@@ -633,9 +633,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const laneName = (l) => (l === 1 ? 'LEFT LANE' : 'RIGHT LANE');
   // the key that puts the car into first on the strip
   // (a controller's: its gear-up button)
-  const gearKey = () => { const k = inp(); return touch ? 'UP' : k === 'pad' || k === 'wheel' ? 'GEAR UP' : wasd() ? 'E' : 'A'; };
+  const gearKey = () => { const k = inp(); return touch ? 'SHIFT UP' : k === 'pad' || k === 'wheel' ? 'GEAR UP' : wasd() ? 'E' : 'A'; };
   // the one line that starts a run (Martin 2 Dec: "a quick line on the drag waiting area: A to upshift and start on green")
-  const goLineText = () => { const k = gearKey(); return `<b>${k}</b> ON GREEN TO GO · <b>${k}</b> TO SHIFT UP`; };
+  const goLineText = () => { const k = gearKey(); return touch ? `<b>${k}</b> ON GREEN TO GO` : `<b>${k}</b> ON GREEN TO GO · <b>${k}</b> TO SHIFT UP`; };
   // a race of two about to start, still in its hold (see HOLD_S)
   const holding = () => st.phase === 'tree' && !!st.duel && performance.now() < st.go - HOLD_S * 1000;
   // put away for good: no tab either, until the next run's slip
@@ -783,7 +783,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     ask.classList.remove('hidden');
     const up = wasd() ? 'E' : 'A';
     elGo.innerHTML = goLineText();
-    if (touch) elHow.innerHTML = 'REV IT IN NEUTRAL WITH GAS · <b>UP</b> PUTS IT IN GEAR: ON GREEN, NOT BEFORE · THEN <b>UP</b> AND <b>DOWN</b>';
+    if (touch) elHow.innerHTML = 'REV IT IN NEUTRAL WITH GAS · <b>SHIFT UP</b> PUTS IT IN GEAR: ON GREEN, NOT BEFORE · THEN <b>SHIFT UP</b> AND <b>SHIFT DOWN</b>';
     else elHow.innerHTML = `REV IT IN NEUTRAL WITH THE THROTTLE · <b>${up}</b> PUTS IT IN GEAR: ON GREEN, NOT BEFORE · THEN <b>${up}</b> UP, <b>${wasd() ? 'Q' : 'Z'}</b> DOWN`;
     otherText();
   }

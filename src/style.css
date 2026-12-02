@@ -1968,6 +1968,11 @@ body.touch #recnote small { display: none; }
 #dragslip b.q { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #1b1822; color: #f4f1e8; }
 #dragslip td.me b.q { background: #c2129c; color: #fff; }
 /* (the other run not in yet) */
+/* (the photo finish, Martin 2 Dec: the finish line down its middle) */
+#dragslip figure.photo { position: relative; margin: 0 0 8px; border-radius: 4px; overflow: hidden; background: #111; }
+#dragslip figure.photo img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 160; object-fit: cover; }
+#dragslip figure.photo i { position: absolute; left: 50%; top: 0; bottom: 18px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .85); box-shadow: 0 0 4px rgba(0, 0, 0, .6); }
+#dragslip figure.photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; font-size: 10px; letter-spacing: .12em; text-align: center; color: #fff; background: rgba(0, 0, 0, .55); }
 #dragslip p.wait { margin: -4px 0 8px; font-size: 11px; letter-spacing: .08em; text-align: center; color: #666; }
 #dragslip p.pb { margin: 8px 0 10px; font-size: 11px; letter-spacing: .06em; text-align: center; color: #444; }
 #dragslip button { display: block; width: 100%; font-size: 13px; }
@@ -2078,11 +2083,13 @@ body.touch :is(#jumpbox, #towerbox) .c { display: none; }
 body.touch :is(#jumpbox, #towerbox) .n { max-width: 8em; }
 /* The TV tower terrace's best laps (src/world/tln/towerboard.js, Martin 1 Dec 2026): as the ERM jump board, and its
    title folds it to one line (+ opens it again) */
-#towerbox .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
-#towerbox .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
-#towerbox .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
-#towerbox.min { min-width: 0; padding-bottom: 6px; }
-#towerbox.min .hd { margin-bottom: 0; }
+:is(#jumpbox, #towerbox) .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+:is(#jumpbox, #towerbox) .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
+:is(#jumpbox, #towerbox) .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
+:is(#jumpbox, #towerbox).min { min-width: 0; padding-bottom: 6px; }
+:is(#jumpbox, #towerbox).min .hd { margin-bottom: 0; }
+#jumpbox .hd { justify-content: center; }   /* (the jump board sits top middle: its title too) */
+#jumpbox .hd i { margin-left: 0; }
 body.touch #towerbox .hd { font-size: 1.05em; }
 #board .jumps { min-width: min(480px, 92vw); }
 #board .jumps td.rk { color: var(--sun); font-weight: 900; font-style: italic; width: 2em; }

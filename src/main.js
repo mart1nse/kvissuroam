@@ -117,6 +117,7 @@ import { createArukula, arukulaWalls, arukulaSignSkip } from './world/arukula.js
 import { createLennujaam, lennujaamWalls } from './world/lennujaam.js';
 import { createErm, ermWalls } from './world/erm.js';
 import { createErmJump, jumpText } from './world/ermjump.js';
+import { createErmMark } from './world/ermmark.js';
 import { createJumpBoard, JUMP_SHOW_S } from './world/ermboard.js';
 import { createTowerLap } from './world/tln/towerlap.js';
 import { createTowerBoard } from './world/tln/towerboard.js';
@@ -696,7 +697,7 @@ let roadFix = null;                 // what src/world/roadprops.js moved and lef
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
 let SPOTS = [];                   // the big map's named spots (this city's)
 let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
-let ermJump = null, jumpBoard = null, towerLap = null, towerBoard = null;
+let ermJump = null, ermMark = null, jumpBoard = null, towerLap = null, towerBoard = null;
 const ordinalOf = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`;
 let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 'w201';
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
@@ -1156,7 +1157,7 @@ async function boot() {
   erm = hand(createErm)(scene, world, { shadows: !isTouch });
   // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
   // (and each jump to the server's board with its replay, src/world/ermroof.js; the Rocket too since Martin 1 Dec 2026,
-  // "enable tesla here", but not a jump it used THRUST or FLIP in the air for; the message then says the jump's place)
+  // "enable tesla here", with its THRUST and FLIP since 2 Dec; the message then says the jump's place)
   ermJump = TARTU ? createErmJump({
     roofAt: (x, z) => erm.roofAt(x, z),
     show: (j) => hud.toast(jumpText(j), 4000, { jump: true }),
@@ -1526,6 +1527,8 @@ async function boot() {
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
+  // (where the board's longest jump came down: a pastel ring on the ground there, src/world/ermmark.js)
+  ermMark = TARTU ? createErmMark({ scene, world, mp, warm: warmer }) : null;
   // the TV tower terrace's best laps, on the terrace (src/world/tln/towerboard.js)
   towerBoard = teletorn ? createTowerBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
   {
@@ -3365,6 +3368,7 @@ function frame(ts) {
       teletorn?.lift.after(car, dt);
       teletorn?.jump.after(car, dt, board?.open || setup.isOpen ? idle : ctl, liftBusy || !!raceMode?.ghost);   // (off the terrace: the parachute, the target)
       ermJump?.update(car, dt);
+      ermMark?.update(car, dt);
     } else {
       // choosing a car: let it settle on its springs but not roll or creep away
       const x = car.x, z = car.z, yaw = car.yaw;
@@ -3660,7 +3664,8 @@ function frame(ts) {
       // a little above the middle of the picture, clear of the map and the question at the bottom)
       const mx = (W.x + W.ox) / 2, mz = (W.z + W.oz) / 2, gy = world.heightAt(mx, mz);
       const a = W.yaw + Math.sin(W.t * 0.35) * 0.5, ax = Math.sin(a), az = -Math.cos(a);
-      dragWaitPos.set(mx - ax * 12.5, gy + 5.6 + Math.sin(W.t * 0.23) * 0.7, mz - az * 12.5);
+      // (6.6 m up, was 5.6: above the start arch's beam since it came down to 4.3 m clear, 2 Dec; the cars seen under it)
+      dragWaitPos.set(mx - ax * 12.5, gy + 6.6 + Math.sin(W.t * 0.23) * 0.5, mz - az * 12.5);
       dragWaitLook.set(mx + ax, gy - 1.2, mz + az);
       const k = smooth(W.k);
       camPos.lerp(dragWaitPos, k); camLook.lerp(dragWaitLook, k);
@@ -3855,6 +3860,7 @@ function frame(ts) {
     shrinker?.wake();                              // a picture of a place the car is coming back to (phonetex.js)
     onePass(scene);                                // see-through sheets in one go (src/still.js)
     gpuTimer.begin();
+    if (drag?.photoDue) drag.takePhoto(renderer, scene);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
     haze.begin(camera, scene.fog);                 // what the haze hides wholly is not drawn (src/still.js)
     try { renderer.render(scene, camera); } finally { haze.end(); }
     gpuTimer.end();

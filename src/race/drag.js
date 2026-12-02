@@ -94,6 +94,11 @@ function stripPos(car) {
 // the car's spot on the line of a lane: its nose 5 cm short of the line
 // (each time a little to one side or the other, up to LINE_JIT, so the launches' rubber covers a broader patch, Martin 2 Dec)
 const LINE_JIT = 0.3;
+// The photo finish (Martin 2 Dec 2026, from the first plan): in a race of two, the moment the first nose reaches the
+// finish line, one picture across the line from a camera on the south side at a car's height (the fence and its
+// banners behind), drawn into a corner of the game's own picture just before that frame is drawn (the same shaders as
+// every frame: a picture of its own would compile them all again) and copied out; shown on the timeslip
+const PH_W = 480, PH_H = 160, PH_SIDE = 24, PH_FOV = 15;
 function linePose(car, lane) {
   const off = car.a - car.spec.wheelbase / 2;
   const [x, z] = D.at(-(off + car.halfLen) - 0.05, LANES[lane] + (Math.random() * 2 - 1) * LINE_JIT);
@@ -349,6 +354,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   }
   function startTree(go, duel, run) {
     st.phase = 'tree'; st.go = go; st.duel = duel; st.run = run; st.hinted = false;
+    st.photoDue = false; st.photoTaken = false; st.photoMs = null;
+    if (st.photoUrl) { URL.revokeObjectURL(st.photoUrl); st.photoUrl = ''; }
     if (duel) duel.car = mp?.carIdOf?.(duel.id) || '';
     st.beepK = -1; showRt(null);
     foldSlip();                // (the tree where the slip was)
@@ -463,13 +470,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const carOf = (cid) => (CARS[cid] ? `<small class="car">${escapeHtml(CARS[cid].short)}</small>` : '');
     const name = st.duel ? escapeHtml(st.duel.name || 'OTHER') : '';
     // the other run not in yet: theirs still to come
+    // (the photo finish, once taken: the finish line down its middle, the gap in time under it)
+    const photo = st.duel && st.photoUrl ? `<figure class="photo"><img src="${st.photoUrl}" alt="Photo finish: the two cars at the finish line"><i></i><figcaption>PHOTO FINISH${!st.wait && st.margin != null ? ` · ${st.margin.toFixed(3)} S` : ''}</figcaption></figure>` : '';
     const waitFor = st.duel && st.wait ? `<p class="wait">WAITING FOR ${escapeHtml((st.duel.name || 'THE OTHER LANE').toUpperCase())}…</p>` : '';
     const q = (x) => `<b class="q">${x.dnf ? 'DNF' : fmt(x.et)}</b>`;
     const rt = (x) => (x.rt == null ? '–' : `${x.rt < 0 ? '−' : ''}${Math.abs(x.rt).toFixed(3)}`);
     // (the 1/4 mile's ET runs from the car leaving the line, as on a real slip; with the reaction: green to the finish,
     // what decides a race of two)
     const sum = (x) => (x.tot == null || x.dnf ? '–' : x.tot.toFixed(3));
-    slip.innerHTML = lastSlip = `<button class="x" data-drag="fold" aria-label="Fold the timeslip to the side" title="Fold to the right edge (its ✕ there puts it away)">✕</button><h3 class="${st.win ? 'win' : st.verdict === 'RED LIGHT' ? 'red' : ''}">${st.verdict}${!st.wait && st.margin != null ? ` <small>by ${st.margin.toFixed(3)} s</small>` : ''}</h3>${waitFor}
+    slip.innerHTML = lastSlip = `<button class="x" data-drag="fold" aria-label="Fold the timeslip to the side" title="Fold to the right edge (its ✕ there puts it away)">✕</button><h3 class="${st.win ? 'win' : st.verdict === 'RED LIGHT' ? 'red' : ''}">${st.verdict}${!st.wait && st.margin != null ? ` <small>by ${st.margin.toFixed(3)} s</small>` : ''}</h3>${waitFor}${photo}
       <table><thead>${slipRow('', `${laneName(st.lane)}<small>YOU</small>${carOf(id)}`, `${laneName(1 - st.lane)}<small>${name}</small>${carOf(st.duel?.car)}`).replace(/<(\/?)td/g, '<$1th')}</thead><tbody>
       ${slipRow('R/T', rt(r), rt(o))}
       ${slipRow('60 FT', fmt(r.t60), fmt(o.t60))}
@@ -644,7 +653,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // a pair with a driver alone on the other line, not on a run nor kept for anyone: pulling in at lane l races them
   function waiting(l) { return st.pairs.some((p) => !p[l] && p[1 - l] && !p[1 - l].run && !p[1 - l].w && p[1 - l].id !== mp?.id); }
   // R after a run: straight back onto the line in the same lane, or the other
-  function again(swap = false) {
+  // (after a practice run the other lane each time, Martin 2 Dec: "doing practice runs puts me in the same lane all the
+  // time, perhaps do one at a time there as well")
+  function again(swap = !st.duel) {
     if (st.phase !== 'done' || !free()) return false;
     if (noCar()) return true;
     const lane = swap ? 1 - st.lane : st.lane;
@@ -770,6 +781,42 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     return f.d + f.v * age + 0.5 * f.acc * age * age;
   }
 
+  // into the bottom left corner of the picture, copied out at once (before the frame is drawn over it), then a small
+  // JPEG for the slip (made off the frame, toBlob)
+  let phCam = null, phCanvas = null;
+  function takePhoto(renderer, scene) {
+    st.photoDue = false;
+    try {
+      if (!phCam) {
+        phCam = new THREE.PerspectiveCamera(PH_FOV, PH_W / PH_H, 1, 600);
+        phCanvas = document.createElement('canvas');
+      }
+      const [cx, cz] = D.at(QUARTER, -PH_SIDE), [tx, tz] = D.at(QUARTER, 2);
+      const y = world.heightAt(cx, cz) + 1.0;
+      phCam.position.set(cx, y, cz); phCam.lookAt(tx, world.heightAt(tx, tz) + 0.7, tz); phCam.updateMatrixWorld();
+      const pr = renderer.getPixelRatio(), cw = Math.round(PH_W * pr), ch = Math.round(PH_H * pr);
+      const buf = renderer.getDrawingBufferSize(new THREE.Vector2());
+      if (buf.x < cw || buf.y < ch) return;
+      const vp = renderer.getViewport(new THREE.Vector4()), sc = renderer.getScissor(new THREE.Vector4()), scT = renderer.getScissorTest();
+      const auto = renderer.shadowMap.autoUpdate;
+      renderer.shadowMap.autoUpdate = false;       // (the sun's shadows as this frame has them)
+      renderer.setViewport(0, 0, PH_W, PH_H); renderer.setScissor(0, 0, PH_W, PH_H); renderer.setScissorTest(true);
+      try { renderer.render(scene, phCam); } finally {
+        renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(scT); renderer.shadowMap.autoUpdate = auto;
+      }
+      phCanvas.width = cw; phCanvas.height = ch;
+      phCanvas.getContext('2d').drawImage(renderer.domElement, 0, buf.y - ch, cw, ch, 0, 0, cw, ch);
+      st.photoMs = performance.now();
+      const run = st.run;
+      phCanvas.toBlob((b) => {
+        if (!b || st.run !== run) return;
+        if (st.photoUrl) URL.revokeObjectURL(st.photoUrl);
+        st.photoUrl = URL.createObjectURL(b);
+        if (st.phase === 'done' && st.res) { const folded = slip.classList.contains('hidden'); showSlip(); if (folded) foldSlip(); }
+      }, 'image/jpeg', 0.82);
+    } catch { /* no photo this time */ }
+  }
+
   let lastShift = -1;
   const wv = { x: 0, z: 0, ox: 0, oz: 0, yaw: 0 };
   return {
@@ -804,6 +851,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       return wv;
     },
     get result() { return st.res; },
+    // the photo finish wanted this frame: takePhoto(renderer, scene) just before the frame is drawn (main.js)
+    get photoDue() { return st.photoDue; },
+    takePhoto,
     get best() { return best; },
     get runs() { return runs; },
     shift, practice, leave, again, cancel, message, heard, dragPose, closeSlip, challenge,
@@ -922,6 +972,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const key = st.phase === 'done' ? 'R' : 'H';
       if (backOn && key !== backKey) { backKey = key; backBtn.innerHTML = `↺ BACK TO THE LINE <kbd>${key}</kbd>`; }
       showWon(now);
+      // ---- the photo finish: due the frame the first nose of the two is at the line (ours while we run, theirs as heard)
+      if (st.duel && !st.photoTaken && canDrive && (st.phase === 'run' || st.phase === 'done')) {
+        const mine = st.phase === 'run' || (st.res && !st.res.dnf) ? d : -1e9, od = oppD() ?? -1e9, lead = Math.max(mine, od);
+        if (lead >= QUARTER - 0.2) { st.photoTaken = true; if (lead < QUARTER + 6 && dm < 1200) st.photoDue = true; }
+      }
       // ---- our place to the other driver, 30 times a second
       if (st.duel && (st.phase === 'tree' || st.phase === 'run' || (st.phase === 'done' && now - st.doneAt < 2500)) && mp) {
         st.feedT -= dt;

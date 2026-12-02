@@ -251,24 +251,43 @@ function poolTexture() {
   return t;
 }
 
+// (the numbers go straight into float arrays that double as they fill: a square of the centre holds over a
+// thousand lamps, posts and signs since Tallinn's base map, 1 Dec 2026, and plain arrays of them, eight bytes a
+// number and copied as they grew, made enough garbage to double the short hitches on a drive through it)
+class Grow {
+  constructor(n) { this.a = new Float32Array(n); this.length = 0; }
+  push3(x, y, z) {
+    if (this.length + 3 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+    const a = this.a, n = this.length;
+    a[n] = x; a[n + 1] = y; a[n + 2] = z;
+    this.length = n + 3;
+  }
+  push2(x, y) {
+    if (this.length + 2 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; }
+    this.a[this.length] = x; this.a[this.length + 1] = y;
+    this.length += 2;
+  }
+  done() { return this.a.slice(0, this.length); }
+}
 class Batch {
-  constructor() { this.pos = []; this.nor = []; this.col = []; this.uv = []; }
+  constructor() { this.pos = new Grow(768); this.nor = new Grow(768); this.col = new Grow(768); this.uv = new Grow(256); }
   add(p, x, y, z, cs, sn, uOff = 0, uScale = 1, tint = null) {
     const { pos, nor, uv } = p, col = tint || p.col;
+    const P = this.pos, N = this.nor, C = this.col;
     for (let i = 0; i < pos.length; i += 3) {
-      this.pos.push(x + pos[i] * cs + pos[i + 2] * sn, y + pos[i + 1], z - pos[i] * sn + pos[i + 2] * cs);
-      this.nor.push(nor[i] * cs + nor[i + 2] * sn, nor[i + 1], -nor[i] * sn + nor[i + 2] * cs);
-      this.col.push(col[0], col[1], col[2]);
+      P.push3(x + pos[i] * cs + pos[i + 2] * sn, y + pos[i + 1], z - pos[i] * sn + pos[i + 2] * cs);
+      N.push3(nor[i] * cs + nor[i + 2] * sn, nor[i + 1], -nor[i] * sn + nor[i + 2] * cs);
+      C.push3(col[0], col[1], col[2]);
     }
-    if (uv) for (let i = 0; i < uv.length; i += 2) this.uv.push(uOff + uv[i] * uScale, uv[i + 1]);
+    if (uv) for (let i = 0; i < uv.length; i += 2) this.uv.push2(uOff + uv[i] * uScale, uv[i + 1]);
   }
   mesh(mat, withUv) {
     if (!this.pos.length) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    if (withUv) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos.done(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.nor.done(), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col.done(), 3));
+    if (withUv) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.done(), 2));
     const m = new THREE.Mesh(g, mat);
     m.matrixAutoUpdate = false;
     return m;
@@ -325,8 +344,10 @@ export function createProps(world, opts = {}) {
   // processor and 100 on an old one. Null when the square was unloaded meanwhile.)
   function* buildSteps(sector) {
     // (a map square that brought its own props, src/world/data.js sv files: those first, then the hand-placed ones)
-    const own = sector.vec && sector.vec.props, hand = data.sectors[`${sector.sx}_${sector.sz}`];
-    const a = own ? (hand ? own.concat(hand) : own) : hand;
+    // (and last the street lamps from Tallinn's base map, src/world/data.js bm files, while the square is loaded)
+    const own = sector.vec && sector.vec.props, hand = data.sectors[`${sector.sx}_${sector.sz}`], bm = sector.bm && sector.bm.lamps;
+    let a = own ? (hand ? own.concat(hand) : own) : hand;
+    if (bm) a = a ? a.concat(bm) : bm;
     if (!a) return null;
     const H = sector.H;
     const solid = new Batch(), glow = new Batch(), pool = new Batch(), sign = new Batch(), paint = new Batch();
@@ -356,7 +377,7 @@ export function createProps(world, opts = {}) {
             const px = cx + fx * l - fz * t, pz = cz + fz * l + fx * t;
             return [px, hAt(px, pz) + 0.055, pz];
           });
-          for (const k of [0, 2, 1, 1, 2, 3]) { paint.pos.push(...q[k]); paint.nor.push(0, 1, 0); paint.col.push(1, 1, 1); }
+          for (const k of [0, 2, 1, 1, 2, 3]) { paint.pos.push3(q[k][0], q[k][1], q[k][2]); paint.nor.push3(0, 1, 0); paint.col.push3(1, 1, 1); }
         }
         continue;
       }

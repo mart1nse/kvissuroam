@@ -28,7 +28,12 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../')
 # (Pirita until 2 Dec 2026 kept every mark of its 30 drives; from Tallinn's first day of players, 727 drives, the most
 # and hardest where 30 % slid, spread along the lap: MARK_BIN)
 TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json', '/mnt/project-files/pirita-lines', 1.6, 0.55, 1000, 0.3),
-          'toome': ('src/race/track.json', 'public/data/toome-line.json', '/mnt/project-files/toomemagi-lines', 1.6, 0.4, 260, 0.25)}
+          'toome': ('src/race/track.json', 'public/data/toome-line.json', '/mnt/project-files/toomemagi-lines', 1.6, 0.4, 260, 0.25),
+          # the drag strip at Ülenurme (Martin 2 Dec 2026: "the first round of the drag strip darkened ideal line and the skid
+          # marks. use also the crash and spin tyre tracks over all the track"): its runs (`DRAG=1 node tools/race/lap-lines.mjs
+          # fetch`), every slide kept, launches and wheelspin too; its line is open (src/race/dragpath.json, -60 m to 520 m
+          # down the strip), drawn by src/race/dragline.js
+          'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
 MARK_BIN = (20.0, 12) if TRACK == 'pirita' else None   # (metres, marks) see pick()
@@ -36,6 +41,8 @@ LAP = json.load(open(ROOT + LAP_FILE))
 # drives left out (Martin 29 Nov 2026: "exclude all laps from tesla" on Toomemägi: the Rocket's line is not the others')
 # (and on Pirita since 2 Dec 2026: the Rocket flies over the lap's corners, its line is not the others' either)
 SKIP = {'rocket'}
+TAPER_M = 45.0
+OPEN = TRACK == 'drag'          # (an open line: its last point does not join its first; nothing is near either end)
 P = np.array(LAP['pts'], float); N = len(P); HW = np.array(LAP['hw'], float)
 SEG = np.roll(P, -1, 0) - P; SL = np.hypot(SEG[:, 0], SEG[:, 1])
 SS = np.r_[0, np.cumsum(SL)]; LEN = SS[-1]
@@ -50,7 +57,8 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
 
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
-E = 12.0                     # the band: metres either side of the lap's line (the fast laps use the pavements, tiles and cuts past
+E = 20.0 if TRACK == 'drag' else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
+                             # the band: metres either side of the lap's line (the fast laps use the pavements, tiles and cuts past
                              # the kerbs: Toomemägi 29 Nov; Pirita 1 Dec 2026, Martin: "make sure to check that they go on sidewalks,
                              # any painted other structures / parts of the tracks and small cutting areas"; it was 7 m there)
 DS, DD = 1.0, 0.25           # the wear grid: a row a metre along, a column every 0.25 m across
@@ -64,7 +72,7 @@ OFF = 4.0                    # a drive is off the lap where its middle is this f
 HARD_ONLY = TRACK == 'toome'
 # a lap given up (a drive with 'part', src/race/laplines.js PART_S): kept if this much of it is on the lap (its end
 # is often where it left it); a finished lap's drive needs ON_FULL
-ON_FULL, ON_PART = 0.9, 0.7
+ON_FULL, ON_PART = (0.5, 0.5) if TRACK == 'drag' else (0.9, 0.7)   # (the drag strip: a run that left the runway counts too)
 EDGE_M = 2.0                 # the band fades out over this at its sides
 MARK_MIN, MARK_SHOW, MARK_M = 0.1, 0.6, 5.0   # a mark is kept where the slide is over MARK_MIN, if it reaches MARK_SHOW
                              # and is MARK_M metres long; its ends fade in and out
@@ -72,7 +80,7 @@ LEAD_M, LEAD_SL = 6.0, 0.5   # a mark reaches back up to LEAD_M before its slide
 FADE_IN, FADE_OUT = 12.0, 5.0   # metres a mark grows over from its start, and dies over before its end
 # pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
 LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
-LAUNCHES = TRACK == 'pirita'
+LAUNCHES = TRACK == 'pirita'      # (not the drag strip: there the launches are the point)
 COARSE, CAND = 8, 3          # to_lap: every COARSE-th lap point looked at first, the CAND nearest of them searched round
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)
 
@@ -172,7 +180,9 @@ def to_lap(x, z, hint=None):
         sx = SEG[cand, 0]; sz = SEG[cand, 1]; sl = SL[cand]
         t = np.clip((px * sx + pz * sz) / (sl ** 2), 0, 1)
         ex = px - t * sx; ez = pz - t * sz
-        k = np.argmin(ex * ex + ez * ez, 1); r = np.arange(m)
+        e2 = ex * ex + ez * ez
+        if OPEN: e2[cand == N - 1] = np.inf            # (the open line's last piece back to its first is no piece)
+        k = np.argmin(e2, 1); r = np.arange(m)
         i = cand[r, k]; tt = t[r, k]
         s[q] = SS[i] + tt * SL[i]
         # right of the way it is driven: (-tz, tx)
@@ -238,7 +248,7 @@ def merge(runs):
         got = frames(r)
         if got is None: continue
         D = redraw(*got)
-        if len(D) < 200: continue
+        if len(D) < (20 if TRACK == 'drag' else 200): continue
         s, d, i = to_lap(D[:, 0], D[:, 1])
         on = np.abs(d) < HW[i] + OFF
         if on.mean() < (ON_PART if r.get('part') else ON_FULL): print(f"  drive {r['id']} ({r['car']}) left out: {100 * (1 - on.mean()):.0f} % of it off the lap"); continue
@@ -283,7 +293,16 @@ def merge(runs):
                     meta.append((len(used) - 1, int(ws[jb] / DS) % rows, int(ws[k] / DS) % rows, float((sl[j:k + 1] * step[j:k + 1]).sum())))
                 j = k + 1
     # per drive that came by, smoothed a little along and across
-    W = blur1(blur1(wear, BLUR_S, DS, 0, True), BLUR_D, DD, 1, False) / np.maximum(1, cover)[:, None] / DS
+    W = blur1(blur1(wear, BLUR_S, DS, 0, True), BLUR_D, DD, 1, False)
+    if OPEN:
+        # (an open line's drives all end at its ends: the count smoothed as the wear is, or the last metres read black)
+        W = W / np.maximum(0.5, blur1(cover, BLUR_S, DS, 0, False))[:, None] / DS
+        # the drag runs' drives end at the finish: the band thins out over the last TAPER_M before the last one does
+        reach = np.nonzero(cover > 0)[0]
+        if len(reach):
+            t = np.clip((reach[-1] - np.arange(len(cover))) * DS / TAPER_M, 0, 1)
+            W *= (t * t * (3 - 2 * t))[:, None]
+    else: W = W / np.maximum(1, cover)[:, None] / DS
     return W, used, marks, meta, cover
 
 
@@ -291,7 +310,7 @@ def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
     key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + inspect.getsource(launches) + repr(CARS) +
-                        repr([LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
+                        repr([OPEN, LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
     if os.path.exists(p): got = pickle.load(open(p, 'rb'))

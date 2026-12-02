@@ -82,7 +82,8 @@ const bandMaterial = (rubber, core) => bandMats.get(rubber.join() + core) || ban
 // (both multiply it); label: the work queue's name for it; ready(x, z): the ground there is in (a stretch waits for
 // its ends and middle, so it lies on the road's own heights)
 // (core: how the band's darkness grows towards its middle, w to that power: higher keeps the edges lighter)
-export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null }) {
+// (near, far, drop: in place of NEAR, FAR and DROP: the drag strip builds all of its line as the car comes, before a run)
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -228,7 +229,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
       if (!data) return;
       for (const st of stretches) {
         const d = Math.hypot(st.mid[0] - car.x, st.mid[1] - car.z);
-        if (!st.built && d < NEAR && (!ready || (ready(...st.a) && ready(...st.mid) && ready(...st.b)))) {
+        if (!st.built && d < near && (!ready || (ready(...st.a) && ready(...st.mid) && ready(...st.b)))) {
           st.built = true;
           jobs.add(function* lapLine() {
             const b = yield* buildBand(st);
@@ -238,12 +239,12 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
             if (m) group.add(st.marks = m);
           }, label);
         }
-        if ((st.band || st.marks) && d > DROP && !keep?.()) {
+        if ((st.band || st.marks) && d > drop && !keep?.()) {
           for (const m of [st.band, st.marks]) if (m) { group.remove(m); m.geometry.dispose(); }
           st.band = st.marks = null; st.built = false;
           continue;
         }
-        const show = d < FAR;
+        const show = d < far;
         if (st.band) st.band.visible = show;
         if (st.marks) st.marks.visible = show;
       }

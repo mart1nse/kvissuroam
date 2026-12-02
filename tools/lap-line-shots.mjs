@@ -13,6 +13,7 @@ mkdirSync(out, { recursive: true });
 const TRACKS = {
   pirita: { lap: '../src/race/pirita.json', q: '&tln=1&city=tallinn', line: () => __game.pirita()?.line, label: 'pirita line' },
   toome: { lap: '../src/race/track.json', q: '', line: () => __game.toomeLine?.(), label: 'toome line' },
+  drag: { lap: '../src/race/dragpath.json', q: '&drag=1', line: () => __game.drag?.()?.wear, label: 'drag line' },     // (points every 2 m from 60 m behind the start line)
 };
 const TR = TRACKS[process.env.TRACK || 'pirita'];
 const LAP = JSON.parse(readFileSync(new URL(TR.lap, import.meta.url))).pts, N = LAP.length;

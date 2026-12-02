@@ -138,7 +138,7 @@ function linePose(car, lane) {
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
 // onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
-export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null }) {
+export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false }) {
   const strip = createDragStrip({ world, scene, shadows });
   // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
   const lineGroup = new THREE.Group();
@@ -188,6 +188,22 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   hudEl.appendChild(treeEl);
   const treeCols = [0, 1].map((l) => treeEl.querySelector(`.col.l${l}`));
   const revEl = treeEl.querySelector('.rev'), bandEl = treeEl.querySelector('.band'), needleEl = treeEl.querySelector('.needle'), gearEl = treeEl.querySelector('.gear');
+  // phones: UP and DOWN under START RACE, by the left thumb, while the car has the strip's gearbox (Martin 2 Dec 2026:
+  // "Let's give a shot of adding drag to mobile too. See the two button placements under start race for upshift and
+  // downshift"); the place of the Roadster Rocket's BOOST, which never drag races
+  const shiftPad = touch ? document.createElement('div') : null;
+  if (shiftPad) {
+    shiftPad.className = 'pad dragshift hidden';
+    shiftPad.innerHTML = '<button data-ds="1" class="up">▲<small>UP</small></button><button data-ds="-1" class="down">▼<small>DOWN</small></button>';
+    (document.querySelector('#touch') || hudEl).appendChild(shiftPad);
+    shiftPad.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('[data-ds]');
+      if (!b) return;
+      e.preventDefault();
+      b.classList.add('held'); setTimeout(() => b.classList.remove('held'), 140);
+      shift(Number(b.dataset.ds));
+    });
+  }
   const ask = document.createElement('div');
   ask.id = 'dragask';
   ask.className = 'hidden';
@@ -286,7 +302,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // (the race's result banner: a click anywhere else puts it away for that race and the drive goes on; the slip as it was,
   // Martin 2 Dec 2026)
   addEventListener('pointerdown', (e) => { if (wonKey[0] === 'w' && !won.contains(e.target) && !document.body.classList.contains('dragrp')) { st.wonOff = st.run; showWon(performance.now()); } }, true);
-  addEventListener('pointerdown', (e) => { if (!slip.classList.contains('hidden') && !slip.contains(e.target) && !slipTab.contains(e.target)) foldSlip(); }, true);
+  addEventListener('pointerdown', (e) => { if (!slip.classList.contains('hidden') && !slip.contains(e.target) && !slipTab.contains(e.target) && !shiftPad?.contains(e.target)) foldSlip(); }, true);
   for (const el of [ask, slip]) el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-drag]');
     if (!b) return;
@@ -617,7 +633,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const laneName = (l) => (l === 1 ? 'LEFT LANE' : 'RIGHT LANE');
   // the key that puts the car into first on the strip
   // (a controller's: its gear-up button)
-  const gearKey = () => { const k = inp(); return k === 'pad' || k === 'wheel' ? 'GEAR UP' : wasd() ? 'E' : 'A'; };
+  const gearKey = () => { const k = inp(); return touch ? 'UP' : k === 'pad' || k === 'wheel' ? 'GEAR UP' : wasd() ? 'E' : 'A'; };
   // the one line that starts a run (Martin 2 Dec: "a quick line on the drag waiting area: A to upshift and start on green")
   const goLineText = () => { const k = gearKey(); return `<b>${k}</b> ON GREEN TO GO · <b>${k}</b> TO SHIFT UP`; };
   // a race of two about to start, still in its hold (see HOLD_S)
@@ -767,7 +783,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     ask.classList.remove('hidden');
     const up = wasd() ? 'E' : 'A';
     elGo.innerHTML = goLineText();
-    elHow.innerHTML = `REV IT IN NEUTRAL WITH THE THROTTLE · <b>${up}</b> PUTS IT IN GEAR: ON GREEN, NOT BEFORE · THEN <b>${up}</b> UP, <b>${wasd() ? 'Q' : 'Z'}</b> DOWN`;
+    if (touch) elHow.innerHTML = 'REV IT IN NEUTRAL WITH GAS · <b>UP</b> PUTS IT IN GEAR: ON GREEN, NOT BEFORE · THEN <b>UP</b> AND <b>DOWN</b>';
+    else elHow.innerHTML = `REV IT IN NEUTRAL WITH THE THROTTLE · <b>${up}</b> PUTS IT IN GEAR: ON GREEN, NOT BEFORE · THEN <b>${up}</b> UP, <b>${wasd() ? 'Q' : 'Z'}</b> DOWN`;
     otherText();
   }
   function hideAsk() { ask.classList.add('hidden'); }
@@ -1096,6 +1113,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     placed() { if (!st.placing && st.phase !== 'off') cancel(st.phase === 'done' ? '' : 'DRAG RUN CANCELLED'); },
     update(car, dt, look = null) {
       st.car = car;
+      if (shiftPad) { const on = !look && !!car?.stick && st.phase !== 'off'; if (on === shiftPad.classList.contains('hidden')) { shiftPad.classList.toggle('hidden', !on); document.body.classList.toggle('dragpad', on); } }
       const now = performance.now();
       strip.update(car, look);
       wear.update(look || car);

@@ -344,8 +344,10 @@ export function createProps(world, opts = {}) {
   // processor and 100 on an old one. Null when the square was unloaded meanwhile.)
   function* buildSteps(sector) {
     // (a map square that brought its own props, src/world/data.js sv files: those first, then the hand-placed ones)
-    const own = sector.vec && sector.vec.props, hand = data.sectors[`${sector.sx}_${sector.sz}`];
-    const a = own ? (hand ? own.concat(hand) : own) : hand;
+    // (and last the street lamps from Tallinn's base map, src/world/data.js bm files, while the square is loaded)
+    const own = sector.vec && sector.vec.props, hand = data.sectors[`${sector.sx}_${sector.sz}`], bm = sector.bm && sector.bm.lamps;
+    let a = own ? (hand ? own.concat(hand) : own) : hand;
+    if (bm) a = a ? a.concat(bm) : bm;
     if (!a) return null;
     const H = sector.H;
     const solid = new Batch(), glow = new Batch(), pool = new Batch(), sign = new Batch(), paint = new Batch();

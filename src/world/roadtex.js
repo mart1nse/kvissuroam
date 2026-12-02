@@ -121,8 +121,19 @@ export function createRoadPainter(world, size) {
     }
     // (a square with the city's own base map, src/world/data.js bm files: its streets are painted from that, below,
     // and the ones drawn from the national road lines inside it are left out; paths and squares stay)
-    const bm = s.bm, bx = bm && [s.x0 + bm.box[0] / 10, s.z0 + bm.box[1] / 10, s.x0 + bm.box[2] / 10, s.z0 + bm.box[3] / 10];
-    const byBm = bx ? (r) => STREET.has(r.type) && r.pts.every((p) => p[0] > bx[0] && p[0] < bx[2] && p[1] > bx[1] && p[1] < bx[3]) : () => false;
+    // (a square the base map covers only in part, at the city's edge, says where: `cov`, rings as the shapes')
+    const bm = s.bm && s.bm.drive ? s.bm : null;
+    const inCov = (x, z) => {
+      let inside = false;
+      for (const q of bm.cov) {
+        for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) {
+          const xi = s.x0 + q[i] / 10, zi = s.z0 + q[i + 1] / 10, xj = s.x0 + q[j] / 10, zj = s.z0 + q[j + 1] / 10;
+          if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+        }
+      }
+      return inside;
+    };
+    const byBm = bm ? (r) => STREET.has(r.type) && (!bm.cov || r.pts.every((p) => inCov(p[0], p[1]))) : () => false;
     const [cv, ctx] = canvas(size, s);
     ctx.fillStyle = '#000';
     ctx.fillRect(s.x0, s.z0, S, S);

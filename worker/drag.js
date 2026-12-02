@@ -61,7 +61,10 @@ const CH_MAX = 32000;           // a challenge stands this long (30 s on the pag
 const CH_KEEP = 60000;          // the lanes kept for an accepted challenge's two drivers this long, while they get there
 const AWAY_MAX = 20000;         // a lane held while its car is this long away from its line (a page left, a socket kept open) is freed
 const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
-const PAIRS_MAX = 16;           // races on the strip at once (each 'lanes' message lists them all, to everyone)
+// races on the strip at once, waiting pairs and pairs kept for a rematch or a challenge counted (each 'lanes' message
+// lists them all, to everyone): 16 until 2 Dec 2026, when 30 racers in and out of races (tools/drag-crowd-test.mjs)
+// found it full 13 times in a minute, as lone waiters and kept pairs take one each
+export const PAIRS_MAX = 50;
 
 import { dragRefused, dragWinner, DRAG_NO_CARS, seenRun, stripDW, SEEN_MIN, DRAG_LANES } from '../src/race/dragrules.js';
 

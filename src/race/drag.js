@@ -699,7 +699,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     } else if (m.op === 'lanes' && Array.isArray(m.p)) {
       // the races on the strip, a pair of lanes each; ours is st.lanes (none: both empty)
       const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w } : null);
-      st.pairs = m.p.slice(0, 40).filter(Array.isArray).map((p) => [one(p[0]), one(p[1])]);
+      st.pairs = m.p.slice(0, 100).filter(Array.isArray).map((p) => [one(p[0]), one(p[1])]);
       st.lanes = st.pairs.find((p) => p[0]?.id === mp?.id || p[1]?.id === mp?.id) || [null, null];
       paired.clear();
       for (const p of st.pairs) for (const l of p) if (l && l.id !== mp?.id) paired.add(l.id);

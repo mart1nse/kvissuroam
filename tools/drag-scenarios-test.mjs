@@ -4,7 +4,7 @@
 // online list, rematches, drivers leaving, the lobby waking from hibernation. Fast (node, no browser):
 //   node tools/drag-scenarios-test.mjs
 import assert from 'node:assert/strict';
-import { DragDesk } from '../worker/drag.js';
+import { DragDesk, PAIRS_MAX } from '../worker/drag.js';
 import { STRIP_O, STRIP_U } from '../src/race/dragrules.js';
 
 let all = [], socks = [], kept = [], refused = [];
@@ -377,10 +377,10 @@ ok('P2 one leaving mid-race ends only their race; out and back in, they wait for
   say(E, { op: 'in', l: 1 });
   assert.deepEqual(last('go').l, ['a', 'e']);
 });
-ok('P3 a full strip: the next car and the next challenge told so', () => {
+ok('P3 a full strip (PAIRS_MAX races): the next car and the next challenge told so', () => {
   fresh();
-  for (let i = 0; i < 32; i++) say(sock(`x${i}`, `X${i}`), { op: 'in', l: i % 2 });
-  assert.equal(goes(), 16);
+  for (let i = 0; i < 2 * PAIRS_MAX; i++) say(sock(`x${i}`, `X${i}`), { op: 'in', l: i % 2 });
+  assert.equal(goes(), PAIRS_MAX);
   const A = sock('a', 'Ann'), B = sock('b', 'Bob');
   say(A, { op: 'in', l: 0 });
   assert.deepEqual(got(A, 'no'), { t: 'drag', op: 'no', l: 0, why: 'full' });
@@ -484,9 +484,9 @@ ok('Q5 a car into the other lane during somebody\'s practice waits; the practice
   assert.equal(goes(), 1);
   assert.deepEqual(lanes(), [[null, 'd'], [null, 'c']]);
 });
-ok('Q6 sixteen waiting in one lane (the strip full): a car into the other lane still races the first of them', () => {
+ok('Q6 the strip full of drivers waiting in one lane (the strip full): a car into the other lane still races the first of them', () => {
   fresh();
-  for (let i = 0; i < 16; i++) say(sock(`x${i}`, `X${i}`), { op: 'in', l: 0 });
+  for (let i = 0; i < PAIRS_MAX; i++) say(sock(`x${i}`, `X${i}`), { op: 'in', l: 0 });
   const A = sock('a', 'Ann'), B = sock('b', 'Bob');
   say(A, { op: 'in', l: 0 });
   assert.equal(got(A, 'no').why, 'full');

@@ -1438,7 +1438,7 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
    the others 300 x 132 and plainer. Everything is sized from the row's own height, so a lower window gets
    the same cards smaller, and a high and wide one bigger (up to 310 px: "can you even make larger the track
    options on desktop?"). The outlines are the old track map's: thin neon tube, start line, a dot lapping. */
-#trackpick { z-index: 2; flex: 1 1 0; min-height: 128px; max-height: min(310px, 21vw); width: 100%; container-type: size; display: flex; gap: 1.1em; align-items: flex-end; justify-content: center; margin: 0 0 6px; }
+#trackpick { z-index: 2; flex: 1 1 0; min-height: 128px; max-height: min(310px, 21vw); width: 100%; container: trackrow / size; display: flex; gap: 1.1em; align-items: flex-end; justify-content: center; margin: 0 0 6px; }
 #trackpick .tcard { box-sizing: border-box; display: flex; align-items: center; gap: 1em; height: 61.7cqh; aspect-ratio: 300 / 132; padding: .75em 1.1em .75em .75em; border: none; border-radius: 1em;
   background: rgba(18, 6, 43, .55); backdrop-filter: blur(6px); color: #fff; font: 400 max(7px, calc(100cqh / 13.4)) var(--font); text-align: left; opacity: .82; touch-action: manipulation; transition: opacity .2s, background .2s; cursor: pointer; }
 #trackpick .tcard svg { height: 100%; width: auto; max-width: 42%; flex: none; overflow: visible; }
@@ -1492,6 +1492,40 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 #trackpick .tcard.on .dot.b .streak { filter: drop-shadow(0 0 14px var(--sun)); }
 @media (hover: hover) and (pointer: fine) { #trackpick .tcard:hover { opacity: 1; } }
 #trackpick .tcard:focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; }
+/* a card's inside (outline and words) in one piece, so the card can be the measure of its own name (Martin 2 Dec 2026:
+   in a narrow window "TOOMEMÄGI" was cut and the side cards read ÜLENURM, MAJORAAI). Where a card is a tile (a desktop
+   window over 520 px high, a touch screen's row from 46 px) it is a container of its own; once it grows too narrow for
+   the name beside the outline, the name moves up over the outline and the rest, from the card's left edge across its
+   whole width, and gets smaller should even that be too narrow. Not the pills (their width is their words) */
+#trackpick .tcard > .in { display: flex; align-items: center; gap: inherit; align-self: stretch; flex: 1 1 auto; min-width: 0; }
+@media (min-height: 521px) { body:not(.touch) #trackpick .tcard { container: tcard / size; } }
+@container trackrow (min-height: 46px) { body.touch #trackpick .tcard { container: tcard / size; } }
+/* (#trackpick twice: over the touch and three-track rules' own name sizes) */
+@container tcard (max-aspect-ratio: 1.8) {
+  #trackpick#trackpick .tcard:not(.on) .in { --nmf: min(15cqh, 10.4cqi); position: relative; padding-top: calc(var(--nmf) * 1.12 + 2.5cqh); }
+  #trackpick#trackpick .tcard:not(.on) .in:has(.nm.two) { --nmf: min(12cqh, 7.4cqi); padding-top: calc(var(--nmf) * 2.2 + 2.5cqh); }
+  #trackpick#trackpick .tcard:not(.on) .nm { position: absolute; top: 0; left: 0; max-width: 100%; font-size: var(--nmf); line-height: 1.12; overflow: hidden; text-overflow: ellipsis; }
+  #trackpick#trackpick .tcard:not(.on) .nm.two { line-height: 1.1; }
+  #trackpick#trackpick .tcard:not(.on) .in { gap: .7em; }
+  #trackpick#trackpick .tcard:not(.on) svg { max-width: 28%; }
+}
+@container tcard (max-aspect-ratio: 2.2) {
+  #trackpick#trackpick .tcard.on .in { --nmf: min(15.5cqh, 10.4cqi); position: relative; padding-top: calc(var(--nmf) * 1.12 + 2.5cqh); }
+  #trackpick#trackpick .tcard.on .in:has(.nm.two) { --nmf: min(12cqh, 7.4cqi); padding-top: calc(var(--nmf) * 2.2 + 2.5cqh); }
+  #trackpick#trackpick .tcard.on .nm { position: absolute; top: 0; left: 0; max-width: 100%; font-size: var(--nmf); line-height: 1.12; overflow: hidden; text-overflow: ellipsis; }
+  #trackpick#trackpick .tcard.on .nm.two { line-height: 1.1; }
+  #trackpick#trackpick .tcard.on .in { gap: .7em; }
+  #trackpick#trackpick .tcard.on svg { max-width: 28%; }
+}
+/* (a touch screen's tiles: one size for all, the outline up to 40 % of the tile, so a little sooner) */
+@container tcard (max-aspect-ratio: 2.2) {
+  body.touch #trackpick#trackpick .tcard .in { --nmf: min(17cqh, 10.4cqi); position: relative; padding-top: calc(var(--nmf) * 1.12 + 2.5cqh); }
+  body.touch #trackpick#trackpick .tcard .in:has(.nm.two) { --nmf: min(12cqh, 7.4cqi); padding-top: calc(var(--nmf) * 2.2 + 2.5cqh); }
+  body.touch #trackpick#trackpick .tcard .nm { position: absolute; top: 0; left: 0; max-width: 100%; font-size: var(--nmf); line-height: 1.12; overflow: hidden; text-overflow: ellipsis; }
+  body.touch #trackpick#trackpick .tcard .nm.two { line-height: 1.1; }
+  body.touch #trackpick#trackpick .tcard .in { gap: .7em; }
+  body.touch #trackpick#trackpick .tcard svg { max-width: 28%; }
+}
 /* the choice of city (?tln=1, src/race/trackpick.js): the toggle before a city's tracks, each city in two lines, its
    name and under it how many are online there (Martin 29 Nov 2026: "bigger and both are two lines with online: X below
    the city name", in the toggle's own first look) */
@@ -1511,6 +1545,11 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 @media (min-height: 521px) {
   body:not(.touch) #trackpick .tcity { margin: 0 auto 0 var(--city-x, 22px); }
   body:not(.touch) #trackpick:has(.tcity) .tcard { flex-shrink: 0; }
+  /* (and two tracks in a narrow window: once the empty end piece is gone, the cards narrow rather than run off the
+     window's edge, their names moving up as above, Martin 2 Dec 2026) */
+  body:not(.touch) #trackpick:has(.tcity) .tcard { flex-shrink: 1; min-width: 0; }
+  body:not(.touch) #trackpick:has(.tcity) .tx { min-width: 0; }
+  body:not(.touch) #trackpick:has(.tcity) .meta { overflow: hidden; text-overflow: ellipsis; }
   body:not(.touch) #trackpick:has(.tcity)::after { content: ''; margin-left: auto; flex: 0 1000 calc(var(--city-x, 22px) + var(--city-w, 0px)); }
   /* (three tracks in a city, the drag strip's too: the ones not picked narrower, their outline and name a little
      smaller, Martin 29 Nov 2026: "if there are 3 tracks under 1 city then perhaps make the not selected ones narrower",
@@ -1628,8 +1667,8 @@ body.touch #tyre::before { inset: -8px -8px -8px -10px; }
    row's own height, so a tight phone keeps its pills: tiles with the outline big on the left (the picked one with
    its dot lapping, as on desktop), the name, length and surface from 46 px, the mode tag (ONLINE RACES, RALLY
    STAGE) from 80 px, the record and, on the picked one, your best from 104 px. CSS only, nothing redrawn. */
-body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 100%; container-type: size; justify-content: center; align-items: center; gap: clamp(8px, 1.6vw, 18px); margin: 2px 0 0; }
-@container (min-height: 46px) {
+body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 100%; container: trackrow / size; justify-content: center; align-items: center; gap: clamp(8px, 1.6vw, 18px); margin: 2px 0 0; }
+@container trackrow (min-height: 46px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { height: 100cqh; width: min(38vw, 400px, 100cqh * 4.6); padding: .5em 1.4em .5em .7em; gap: 1.1em;
     font-size: clamp(7px, 100cqh / 4.4, 15px); border-radius: 1em; }
   body.touch #trackpick .tcard.on { background: linear-gradient(135deg, rgba(47, 243, 255, .3), rgba(90, 40, 170, .62)); box-shadow: 0 0 18px rgba(47, 243, 255, .3); }
@@ -1643,13 +1682,13 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
   body.touch #trackpick .tcard.on .tube { stroke-width: 26; } body.touch #trackpick .tcard.on .core { stroke-width: 8; }
   body.touch #trackpick .tcard.on .tail, body.touch #trackpick .tcard.on .dot { display: inline !important; }
 }
-@container (min-height: 80px) {
+@container trackrow (min-height: 80px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { font-size: clamp(7px, 100cqh / 6, 15px); padding: .6em 1.4em .6em .7em; }
   body.touch #trackpick .tcard .modes { display: flex !important; margin: .05em 0; }
   body.touch #trackpick .tcard .modes i:nth-child(n+2) { display: none; }
   body.touch #trackpick .tcity { flex-direction: column; font-size: clamp(8px, 100cqh / 9, 13px); }
 }
-@container (min-height: 104px) {
+@container trackrow (min-height: 104px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { font-size: clamp(7px, 100cqh / 8.4, 19px); padding: .7em 1.4em .7em .8em; gap: 1.2em; }
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { width: min(40vw, 480px, 100cqh * 4.6); }
   body.touch #trackpick .tcard .dl { display: grid !important; font-size: .9em; }

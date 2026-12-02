@@ -1422,6 +1422,7 @@ body.touch #stageagain { padding: 6px 12px; font-size: 10px; }
 #trackpills button { display: inline-flex; align-items: center; }
 #trackpills svg.trk { width: 1.5em; height: 1.5em; margin: -.3em .5em -.3em 0; flex: none; }
 #trackpills svg.trk path { stroke: currentColor; stroke-width: 80; }
+#trackpills svg.trk.dg path { stroke-width: 55; }      /* (the drag strip's two lanes: finer, or their far ends run together) */
 /* (?tln=1: the other city's pill, in pink so it reads as a way out of this map, not another circuit in it) */
 #trackpills button.city { color: var(--pink); }
 /* phones: right under the top buttons, the race button and its chip one row lower (Martin 23 Nov: "move the raadi
@@ -1438,7 +1439,7 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
    the others 300 x 132 and plainer. Everything is sized from the row's own height, so a lower window gets
    the same cards smaller, and a high and wide one bigger (up to 310 px: "can you even make larger the track
    options on desktop?"). The outlines are the old track map's: thin neon tube, start line, a dot lapping. */
-#trackpick { z-index: 2; flex: 1 1 0; min-height: 128px; max-height: min(310px, 21vw); width: 100%; container-type: size; display: flex; gap: 1.1em; align-items: flex-end; justify-content: center; margin: 0 0 6px; }
+#trackpick { z-index: 2; flex: 1 1 0; min-height: 128px; max-height: min(310px, 21vw); width: 100%; container: trackrow / size; display: flex; gap: 1.1em; align-items: flex-end; justify-content: center; margin: 0 0 6px; }
 #trackpick .tcard { box-sizing: border-box; display: flex; align-items: center; gap: 1em; height: 61.7cqh; aspect-ratio: 300 / 132; padding: .75em 1.1em .75em .75em; border: none; border-radius: 1em;
   background: rgba(18, 6, 43, .55); backdrop-filter: blur(6px); color: #fff; font: 400 max(7px, calc(100cqh / 13.4)) var(--font); text-align: left; opacity: .82; touch-action: manipulation; transition: opacity .2s, background .2s; cursor: pointer; }
 #trackpick .tcard svg { height: 100%; width: auto; max-width: 42%; flex: none; overflow: visible; }
@@ -1492,6 +1493,40 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 #trackpick .tcard.on .dot.b .streak { filter: drop-shadow(0 0 14px var(--sun)); }
 @media (hover: hover) and (pointer: fine) { #trackpick .tcard:hover { opacity: 1; } }
 #trackpick .tcard:focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; }
+/* a card's inside (outline and words) in one piece, so the card can be the measure of its own name (Martin 2 Dec 2026:
+   in a narrow window "TOOMEMÄGI" was cut and the side cards read ÜLENURM, MAJORAAI). Where a card is a tile (a desktop
+   window over 520 px high, a touch screen's row from 46 px) it is a container of its own; once it grows too narrow for
+   the name beside the outline, the name moves up over the outline and the rest, from the card's left edge across its
+   whole width, and gets smaller should even that be too narrow. Not the pills (their width is their words) */
+#trackpick .tcard > .in { display: flex; align-items: center; gap: inherit; align-self: stretch; flex: 1 1 auto; min-width: 0; }
+@media (min-height: 521px) { body:not(.touch) #trackpick .tcard { container: tcard / size; } }
+@container trackrow (min-height: 46px) { body.touch #trackpick .tcard { container: tcard / size; } }
+/* (#trackpick twice: over the touch and three-track rules' own name sizes) */
+@container tcard (max-aspect-ratio: 1.8) {
+  #trackpick#trackpick .tcard:not(.on) .in { --nmf: min(15cqh, 10.4cqi); position: relative; padding-top: calc(var(--nmf) * 1.12 + 2.5cqh); }
+  #trackpick#trackpick .tcard:not(.on) .in:has(.nm.two) { --nmf: min(12cqh, 7.4cqi); padding-top: calc(var(--nmf) * 2.2 + 2.5cqh); }
+  #trackpick#trackpick .tcard:not(.on) .nm { position: absolute; top: 0; left: 0; max-width: 100%; font-size: var(--nmf); line-height: 1.12; overflow: hidden; text-overflow: ellipsis; }
+  #trackpick#trackpick .tcard:not(.on) .nm.two { line-height: 1.1; }
+  #trackpick#trackpick .tcard:not(.on) .in { gap: .7em; }
+  #trackpick#trackpick .tcard:not(.on) svg { max-width: 28%; }
+}
+@container tcard (max-aspect-ratio: 2.2) {
+  #trackpick#trackpick .tcard.on .in { --nmf: min(15.5cqh, 10.4cqi); position: relative; padding-top: calc(var(--nmf) * 1.12 + 2.5cqh); }
+  #trackpick#trackpick .tcard.on .in:has(.nm.two) { --nmf: min(12cqh, 7.4cqi); padding-top: calc(var(--nmf) * 2.2 + 2.5cqh); }
+  #trackpick#trackpick .tcard.on .nm { position: absolute; top: 0; left: 0; max-width: 100%; font-size: var(--nmf); line-height: 1.12; overflow: hidden; text-overflow: ellipsis; }
+  #trackpick#trackpick .tcard.on .nm.two { line-height: 1.1; }
+  #trackpick#trackpick .tcard.on .in { gap: .7em; }
+  #trackpick#trackpick .tcard.on svg { max-width: 28%; }
+}
+/* (a touch screen's tiles: one size for all, the outline up to 40 % of the tile, so a little sooner) */
+@container tcard (max-aspect-ratio: 2.2) {
+  body.touch #trackpick#trackpick .tcard .in { --nmf: min(17cqh, 10.4cqi); position: relative; padding-top: calc(var(--nmf) * 1.12 + 2.5cqh); }
+  body.touch #trackpick#trackpick .tcard .in:has(.nm.two) { --nmf: min(12cqh, 7.4cqi); padding-top: calc(var(--nmf) * 2.2 + 2.5cqh); }
+  body.touch #trackpick#trackpick .tcard .nm { position: absolute; top: 0; left: 0; max-width: 100%; font-size: var(--nmf); line-height: 1.12; overflow: hidden; text-overflow: ellipsis; }
+  body.touch #trackpick#trackpick .tcard .nm.two { line-height: 1.1; }
+  body.touch #trackpick#trackpick .tcard .in { gap: .7em; }
+  body.touch #trackpick#trackpick .tcard svg { max-width: 28%; }
+}
 /* the choice of city (?tln=1, src/race/trackpick.js): the toggle before a city's tracks, each city in two lines, its
    name and under it how many are online there (Martin 29 Nov 2026: "bigger and both are two lines with online: X below
    the city name", in the toggle's own first look) */
@@ -1511,6 +1546,11 @@ body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
 @media (min-height: 521px) {
   body:not(.touch) #trackpick .tcity { margin: 0 auto 0 var(--city-x, 22px); }
   body:not(.touch) #trackpick:has(.tcity) .tcard { flex-shrink: 0; }
+  /* (and two tracks in a narrow window: once the empty end piece is gone, the cards narrow rather than run off the
+     window's edge, their names moving up as above, Martin 2 Dec 2026) */
+  body:not(.touch) #trackpick:has(.tcity) .tcard { flex-shrink: 1; min-width: 0; }
+  body:not(.touch) #trackpick:has(.tcity) .tx { min-width: 0; }
+  body:not(.touch) #trackpick:has(.tcity) .meta { overflow: hidden; text-overflow: ellipsis; }
   body:not(.touch) #trackpick:has(.tcity)::after { content: ''; margin-left: auto; flex: 0 1000 calc(var(--city-x, 22px) + var(--city-w, 0px)); }
   /* (three tracks in a city, the drag strip's too: the ones not picked narrower, their outline and name a little
      smaller, Martin 29 Nov 2026: "if there are 3 tracks under 1 city then perhaps make the not selected ones narrower",
@@ -1628,8 +1668,8 @@ body.touch #tyre::before { inset: -8px -8px -8px -10px; }
    row's own height, so a tight phone keeps its pills: tiles with the outline big on the left (the picked one with
    its dot lapping, as on desktop), the name, length and surface from 46 px, the mode tag (ONLINE RACES, RALLY
    STAGE) from 80 px, the record and, on the picked one, your best from 104 px. CSS only, nothing redrawn. */
-body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 100%; container-type: size; justify-content: center; align-items: center; gap: clamp(8px, 1.6vw, 18px); margin: 2px 0 0; }
-@container (min-height: 46px) {
+body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 100%; container: trackrow / size; justify-content: center; align-items: center; gap: clamp(8px, 1.6vw, 18px); margin: 2px 0 0; }
+@container trackrow (min-height: 46px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { height: 100cqh; width: min(38vw, 400px, 100cqh * 4.6); padding: .5em 1.4em .5em .7em; gap: 1.1em;
     font-size: clamp(7px, 100cqh / 4.4, 15px); border-radius: 1em; }
   body.touch #trackpick .tcard.on { background: linear-gradient(135deg, rgba(47, 243, 255, .3), rgba(90, 40, 170, .62)); box-shadow: 0 0 18px rgba(47, 243, 255, .3); }
@@ -1643,13 +1683,13 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
   body.touch #trackpick .tcard.on .tube { stroke-width: 26; } body.touch #trackpick .tcard.on .core { stroke-width: 8; }
   body.touch #trackpick .tcard.on .tail, body.touch #trackpick .tcard.on .dot { display: inline !important; }
 }
-@container (min-height: 80px) {
+@container trackrow (min-height: 80px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { font-size: clamp(7px, 100cqh / 6, 15px); padding: .6em 1.4em .6em .7em; }
   body.touch #trackpick .tcard .modes { display: flex !important; margin: .05em 0; }
   body.touch #trackpick .tcard .modes i:nth-child(n+2) { display: none; }
   body.touch #trackpick .tcity { flex-direction: column; font-size: clamp(8px, 100cqh / 9, 13px); }
 }
-@container (min-height: 104px) {
+@container trackrow (min-height: 104px) {
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { font-size: clamp(7px, 100cqh / 8.4, 19px); padding: .7em 1.4em .7em .8em; gap: 1.2em; }
   body.touch #trackpick .tcard, body.touch #trackpick .tcard.on { width: min(40vw, 480px, 100cqh * 4.6); }
   body.touch #trackpick .tcard .dl { display: grid !important; font-size: .9em; }
@@ -1799,6 +1839,14 @@ body:not(.touch) #people .me.back:hover { background: rgba(255, 212, 94, .16); }
 #people .ku.wait, #roster .ku.wait { opacity: .3; filter: none; cursor: default; }
 #people .ku.sent, #roster .ku.sent { animation: kusent .5s ease-out; }
 @keyframes kusent { 0% { transform: scale(1.7); color: #fff; } 100% { transform: scale(1); } }
+/* the drag race challenge (?drag=1, desktops, src/race/drag.js): a small start tree after the thumb, its ambers lit on hover */
+#people .dch, #roster .dch { display: inline-block; width: 1.05em; height: 1.05em; margin: 0 .3em .06em 0; vertical-align: middle; cursor: pointer; pointer-events: auto;
+  color: var(--sun); opacity: .55; transition: opacity .2s, transform .15s; }
+#people .dch svg, #roster .dch svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; }
+#people .dch .g, #roster .dch .g { stroke: var(--cyan); }
+#people .dch:hover, #roster .dch:hover { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 3px var(--sun)); }
+#people .dch:hover circle, #roster .dch:hover circle { fill: currentColor; }
+#people .dch.sent, #roster .dch.sent { animation: kusent .5s ease-out; }
 /* phones: a finger-sized target around the small thumb */
 body.touch #people .ku { width: 1.3em; height: 1.3em; padding: 7px 6px; margin: -7px .1em -7px -6px; box-sizing: content-box; }
 /* a player someone is watching: the count after their name, for everyone (no names: Martin 2026-11-23) */
@@ -1894,6 +1942,9 @@ body.touch #recnote small { display: none; }
 #dragask p.how { color: #fff; opacity: .85; }
 @media (max-height: 560px) { #dragtree { font-size: 9px; top: 46%; } #dragask { padding: 10px 18px 9px; } #dragask p { margin-top: 6px; font-size: 11px; } }
 #dragask p b { color: var(--sun); }
+/* (the line that starts a run, Martin 2 Dec) */
+#dragask p.go, #dragwin p.go { display: inline-block; margin: 8px auto 0; padding: 3px 12px; border-radius: 999px; background: rgba(0, 0, 0, .35); font-size: 12px; letter-spacing: .1em; }
+#dragwin p.go b, #dragask p.go b { color: var(--sun); }
 #dragslip { right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 6; pointer-events: auto; min-width: 230px;
   padding: 12px 16px 14px; border-radius: 6px; background: #f4f1e8; color: #1b1822; font: 500 13px/1.35 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
@@ -1905,12 +1956,19 @@ body.touch #recnote small { display: none; }
 #dragslip th, #dragslip td { padding: 2px 4px; text-align: right; border-bottom: 1px dashed rgba(0, 0, 0, .15); white-space: nowrap; }
 #dragslip th:first-child { text-align: left; font-weight: 700; letter-spacing: .06em; }
 #dragslip tbody.sum th, #dragslip tbody.sum td { border-bottom: none; border-top: 1px solid rgba(0, 0, 0, .35); padding-top: 4px; }
-#dragslip thead th { font-size: 11px; letter-spacing: .1em; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+#dragslip thead th { font-size: 11px; letter-spacing: .1em; max-width: 12em; overflow: hidden; text-overflow: ellipsis; }
 #dragslip thead th small { display: block; max-width: 8em; margin-left: auto; font-size: 10px; letter-spacing: .04em; font-weight: 500; color: #666; overflow: hidden; text-overflow: ellipsis; }
 /* (your own lane's column, Martin 28 Nov: "highlight which is you") */
 #dragslip th.me, #dragslip td.me { background: rgba(255, 43, 214, .1); }
 #dragslip thead th.me { color: #c2129c; }
 #dragslip thead th.me small { color: #c2129c; font-weight: 800; }
+/* (each lane's car under its name, Martin 2 Dec) */
+#dragslip thead th small.car, #dragslip thead th.me small.car { max-width: 11em; color: #666; font-weight: 500; font-style: italic; }
+/* (the quarter mile's time in a pill, Martin 2 Dec) */
+#dragslip b.q { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #1b1822; color: #f4f1e8; }
+#dragslip td.me b.q { background: #c2129c; color: #fff; }
+/* (the other run not in yet) */
+#dragslip p.wait { margin: -4px 0 8px; font-size: 11px; letter-spacing: .08em; text-align: center; color: #666; }
 #dragslip p.pb { margin: 8px 0 10px; font-size: 11px; letter-spacing: .06em; text-align: center; color: #444; }
 #dragslip button { display: block; width: 100%; font-size: 13px; }
 /* (the ✕ folds the slip into the tab on the right edge; the tab opens it again) */
@@ -1933,6 +1991,9 @@ body.touch #recnote small { display: none; }
 #dragwin .by { margin: 6px 0 0; font: 800 clamp(16px, 1.9vw, 26px) ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--sun); text-shadow: 0 0 10px rgba(255, 212, 94, .6); }
 #dragwin .vs { margin: 6px 0 12px; font-size: 13px; letter-spacing: .2em; color: #e8d9ff; }
 #dragwin.ask .vs { margin: 0 0 12px; font-size: clamp(15px, 1.6vw, 20px); letter-spacing: .14em; }
+#dragwin.sent { top: max(12%, 90px); padding: 8px 20px 10px; }
+#dragwin.sent .vs { font-size: 13px; margin-bottom: 8px; }
+#dragwin.sent button { padding: 7px 18px; font-size: 12px; }
 #dragwin .vs b { color: #fff; }
 #dragwin .btns { display: flex; gap: 10px; justify-content: center; }
 #dragwin button { padding: 11px 26px; border: none; border-radius: 999px; font-weight: 800; letter-spacing: .14em; font-size: 15px; color: #fff; cursor: pointer;
@@ -2033,3 +2094,49 @@ svg.trk.ej path { stroke: var(--cyan); }
 
 /* ---- the Pirita velodrome's lap (src/race/velolap.js): on the oval its own panel stands where the Pirita-Kose lap's does */
 body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; }
+
+/* ---- the drag strip's last races (src/race/draghist.js, Martin 2 Dec 2026): a chip under the race button at the strip,
+   opening a list where the race results show; the same table under the ÜLENURME tab of LAP TIMES */
+#dhchip { position: static; pointer-events: auto; display: inline-flex; align-items: center; gap: .55em; border: none; border-radius: 999px; background: rgba(18, 6, 43, .62); color: #fff;
+  font: 800 clamp(10px, .85vw, 14.5px) var(--font); letter-spacing: .08em; padding: .6em 1.1em; white-space: nowrap; cursor: pointer; }
+#dhchip em, #dhlist em { font-style: normal; color: var(--sun); }
+#dhchip svg.trk, #dhlist h3 svg.trk { width: 1.2em; height: 1.2em; margin: 0; flex: none; vertical-align: middle; }
+#dhchip svg.trk path, #dhlist h3 svg.trk path { stroke: var(--cyan); stroke-width: 55; }
+#dhlist { pointer-events: auto; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + clamp(46px, 4.5vw, 80px) + clamp(12px, 1.15vw, 21px) + 26px);
+  max-width: min(720px, calc(50vw - 160px)); max-height: 52vh; display: flex; flex-direction: column; padding: 12px 18px; border-radius: 18px; background: rgba(18, 6, 43, .55);
+  font-size: clamp(11px, .95vw, 14px); font-variant-numeric: tabular-nums; color: #fff; }
+#dhlist.hidden { display: none; }
+#dhlist .hd { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex: none; }
+#dhlist h3 { margin: 0; flex: 1; display: flex; align-items: center; gap: .45em; font: 400 1.3em 'Russo One', var(--font); letter-spacing: .12em; color: var(--sun); }
+#dhlist .hd button { border: none; width: 1.9em; height: 1.9em; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-weight: 900; cursor: pointer; }
+#dhlist .tb { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(47, 243, 255, .5) transparent; }
+#dhlist .dhtab td { padding: .24em .38em; }
+#dhlist .dhtab td.car { max-width: 7em; overflow: hidden; text-overflow: ellipsis; }
+#dhlist .ft { flex: none; margin-top: 6px; font-size: .72em; letter-spacing: .12em; opacity: .6; }
+.dhtab { width: 100%; border-collapse: collapse; }
+.dhtab th { font-size: .68em; font-weight: 800; letter-spacing: .14em; opacity: .6; text-align: left; padding: 0 .45em .2em; }
+.dhtab td { padding: .26em .45em; white-space: nowrap; }
+.dhtab tr.top td { border-top: 1px solid rgba(255, 255, 255, .1); }
+.dhtab tbody tr:first-child td { border-top: none; }
+.dhtab td.at { opacity: .6; font-size: .85em; vertical-align: top; padding-top: .4em; }
+.dhtab td.nm { font-weight: 800; max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+.dhtab td.car { opacity: .75; font-size: .85em; }
+.dhtab td.rt, .dhtab td.vq { opacity: .8; }
+.dhtab td.rt.red { color: #ff4a5a; opacity: 1; }
+.dhtab td.et { font-weight: 800; color: var(--cyan); }
+.dhtab tr.w td.et { color: #39ff8c; text-shadow: 0 0 6px rgba(57, 255, 140, .6); }
+.dhtab td.gp { opacity: .8; font-size: .9em; }
+.dhtab .why { color: #ff8aa8; font-size: .85em; letter-spacing: .06em; }
+.dhtab .won, .dhtab .solo { font-size: .7em; font-weight: 900; letter-spacing: .12em; padding: .15em .5em; border-radius: 999px; }
+.dhtab .won { color: #12062b; background: var(--sun); }
+.dhtab .solo { color: var(--cyan); border: 1px solid rgba(47, 243, 255, .5); }
+.dhtab tr.me td.nm { color: #7dff5a; }
+.dhnone { opacity: .6; font-size: .9em; margin: .4em 0; }
+/* on LAP TIMES: under the runs, as wide as the table above */
+#board .draghist { margin-top: 18px; text-align: left; }
+#board .draghist > span { display: block; font-size: 9px; letter-spacing: .22em; color: var(--pink); margin-bottom: 4px; }
+#board .draghist .dhtab { min-width: 0; }
+#board .draghist .dhtab th, #board .draghist .dhtab td { border-bottom: none; padding: 4px 8px; font-size: clamp(11px, 1.3vw, 14px); }
+#board .draghist .dhtab th { font-size: 9px; letter-spacing: .22em; color: var(--pink); opacity: 1; }
+#board .draghist .dhtab tr.top td { border-top: 1px solid rgba(255, 95, 162, .3); }
+#board .draghist .dhtab tbody tr:first-child td { border-top: none; }

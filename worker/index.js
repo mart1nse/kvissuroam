@@ -40,7 +40,7 @@ import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
-import { LINE_TRACK, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS } from '../src/race/laplines.js';
+import { LINE_TRACK, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
@@ -204,6 +204,7 @@ const BOARD_V = 6;                // raise when the stored lap board gets a new 
 // have none and count as keyboard.
 const INPUTS = ['kb', 'pad', 'wheel', 'touch'];
 const cleanInp = (s) => (INPUTS.includes(s) ? s : null);
+const DRAG_HIST = 30;           // drag races and practices kept for the strip's history (dragHist)
 
 // A car's position as the other browsers get it: numbers only, within sane bounds. One word where
 // a number belongs stopped every nearby player's picture, and a huge speed threw their cars away.
@@ -425,6 +426,8 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
     // the record lap of each car on each circuit as movement, to be watched (see "Replays"); one row a car and circuit
     this.sql.exec('CREATE TABLE IF NOT EXISTS replay_refused (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, track TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, name TEXT NOT NULL, why TEXT NOT NULL, bytes INTEGER NOT NULL)');
+    // the drag strip's last races and practices (worker/drag.js close, dragHist): the DRAG_HIST newest, each as JSON
+    this.sql.exec('CREATE TABLE IF NOT EXISTS drag_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, data TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS replays (track TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, name TEXT NOT NULL, at TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (track, car))');
     // laps as the server's clock timed them (see lapMark): the start of the lap a page is on, by its ticket, and the
     // laps it finished with what the server measured
@@ -466,6 +469,10 @@ export class Lobby extends DurableObject {
     // (part: why a lap given up ended, src/race/laplines.js PART_KINDS: its drive so far; none for a finished lap)
     if (!this.sql.exec('PRAGMA table_info(lap_lines)').toArray().some((c) => c.name === 'part')) this.sql.exec('ALTER TABLE lap_lines ADD COLUMN part TEXT');
     this.lineN = null;            // drives kept in lap_lines
+    // Drag runs' drives (src/race/laplines.js DRAG_HOUR, Martin 2 Dec 2026: the launches' tyre marks), nameless:
+    // the car, the lane (0 right, 1 left), how long the drive is (ms), the run's figures as the page timed them (r, JSON)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS drag_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, car TEXT NOT NULL, lane INTEGER NOT NULL, ms INTEGER NOT NULL, n INTEGER NOT NULL, r TEXT, data BLOB NOT NULL)');
+    this.dragN = null;
     this.rpIndex = null;          // track -> { car: ms } of the replays kept (with the board)
     this.tops = null;             // the five best drivers per car, made when first asked for (worker/tops.js, topsNow)
     this.lapSum = null;           // the boards' laps in a few numbers for /stats, made with it (worker/lapsum.js, lapSummary)
@@ -662,6 +669,8 @@ export class Lobby extends DurableObject {
     const now = Date.now();
     // (a racer's lap is followed from these, as they came: worker/follow.js)
     try { this.race.seen(id, p, now); } catch (err) { console.error('follow', err); }
+    // (a drag racer's place on the strip: worker/drag.js seen)
+    this.drag.seen(id, p[0], p[1], now);
     if (p.length > STAMP + 1) p.length = STAMP + 1;          // (the page's lost time is for the race check only)
     let e = this.poses.get(id);
     // (act: when somebody was last at its controls, t0: on the map since; for idleCars)
@@ -743,6 +752,23 @@ export class Lobby extends DurableObject {
     this.addToBoard(row);
     this.saveBoard();
     if (lead) this.broadcast({ t: 'board', board: this.board() });
+  }
+  // A drag race or practice over, as worker/drag.js judged it (Martin 2 Dec 2026: the strip's history, in the game view
+  // and under the drag tab of LAP TIMES): the newest DRAG_HIST kept, and everyone told ('hist', a few hundred bytes a
+  // race; a page that never opened the history only keeps the newest for its chip). Pages ask for the list when they
+  // first open it (GET /api/draghist).
+  dragHist(e) {
+    const data = JSON.stringify(e);
+    if (data.length > 4000) return;
+    this.sql.exec('INSERT INTO drag_hist (at, data) VALUES (?, ?)', e.at, data);
+    const id = this.sql.exec('SELECT last_insert_rowid() AS id').one().id;
+    this.sql.exec('DELETE FROM drag_hist WHERE id <= ?', id - DRAG_HIST);
+    this.broadcast({ t: 'drag', op: 'hist', e: { id, ...e } });
+  }
+  dragHistList() {
+    return this.sql.exec('SELECT id, data FROM drag_hist ORDER BY id DESC LIMIT ?', DRAG_HIST).toArray().map((r) => {
+      try { return { id: r.id, ...JSON.parse(r.data) }; } catch { return null; }
+    }).filter(Boolean);
   }
   // a drag time the desk did not believe: kept with the refused replays (GET /api/replay?refused=1)
   dragRefused(me, r, why) {
@@ -880,7 +906,7 @@ export class Lobby extends DurableObject {
     const out = [], wn = this.watchCounts();
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a?.id && !a.ghost) out.push({ id: a.id, name: a.name, car: a.car, ...(a.pl ? { pl: a.pl } : {}), ...(a.w ? { w: a.w } : {}), ...(wn.get(a.id) ? { wn: wn.get(a.id) } : {}), ...(a.kn ? { kn: a.kn, kf: a.kf } : {}) });
+      if (a?.id && !a.ghost) out.push({ id: a.id, name: a.name, car: a.car, ...(a.pl ? { pl: a.pl } : {}), ...(a.w ? { w: a.w } : {}), ...(wn.get(a.id) ? { wn: wn.get(a.id) } : {}), ...(a.kn ? { kn: a.kn, kf: a.kf } : {}), ...(a.dc ? { dg: 1 } : {}) });
     }
     return out;
   }
@@ -1397,6 +1423,51 @@ export class Lobby extends DurableObject {
     this.lineN++;
     return json({ ok: true });
   }
+  // A drag run's drive (src/race/laplines.js DRAG_HOUR): { k, car, lane, ms: how long it ran, r: its figures, z }.
+  // Tartu only (the strip is there), a ticket of this room, DRAG_HOUR an hour from an address, DRAG_MAX kept.
+  async takeDrag(req, ip) {
+    if (this.city === 'tallinn') return json({ error: 'gone' }, 410);
+    if ((this.dragN ??= this.sql.exec('SELECT COUNT(*) AS n FROM drag_lines').one().n) >= DRAG_MAX) return json({ error: 'enough' }, 410);
+    if (this.over(`dl|${ip}`, DRAG_HOUR, 3600000)) return json({ error: 'too many requests' }, 429);
+    const text = await req.text();
+    if (text.length > 120000) return json({ error: 'too big' }, 413);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
+    if (!car || !tk || (b.lane !== 0 && b.lane !== 1) || !(ms >= 400 && ms <= 130000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    let bytes, n;
+    try {
+      bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
+      const head = (await gunzip(bytes, 600000)).slice(0, 40).split(',').map(Number);
+      n = head[3];
+      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - ms) > 1000 || !(n >= 5 && n <= 1302)) throw new Error('head');
+    } catch { return json({ error: 'invalid' }, 400); }
+    const r = {};
+    if (b.r && typeof b.r === 'object') for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'v8', 'vq', 'red', 'foul', 'dnf']) { const v = b.r[k]; if (Number.isFinite(v) && Math.abs(v) < 1000) r[k] = v; }
+    this.sql.exec('INSERT INTO drag_lines (at, car, lane, ms, n, r, data) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), car, b.lane, ms, n, JSON.stringify(r), bytes);
+    this.dragN++;
+    return json({ ok: true });
+  }
+  // GET /api/draglines: how many are kept (and per car); ?after=<id>&limit=<n>: the drives after that id, oldest first,
+  // each { id, at, car, lane, ms, n, r, z }
+  readDrag(url) {
+    const total = this.sql.exec('SELECT COUNT(*) AS n FROM drag_lines').one().n;
+    if (!url.searchParams.has('after')) {
+      const cars = Object.fromEntries(this.sql.exec('SELECT car, COUNT(*) AS n FROM drag_lines GROUP BY car').toArray().map((r) => [r.car, r.n]));
+      const last = this.sql.exec('SELECT MAX(at) AS at FROM drag_lines').one().at || null;
+      return json({ track: 'drag', total, max: DRAG_MAX, cars, last });
+    }
+    const after = Math.max(0, Math.round(Number(url.searchParams.get('after'))) || 0), limit = Math.max(1, Math.min(100, Math.round(Number(url.searchParams.get('limit'))) || 60));
+    const rows = this.sql.exec('SELECT id, at, car, lane, ms, n, r, data FROM drag_lines WHERE id > ? ORDER BY id LIMIT ?', after, limit).toArray();
+    return json({ track: 'drag', total, rows: rows.map((x) => {
+      const u = new Uint8Array(x.data);
+      let s = '';
+      for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      let r = null;
+      try { r = JSON.parse(x.r); } catch { /* none */ }
+      return { id: x.id, at: x.at, car: x.car, lane: x.lane, ms: x.ms, n: x.n, r, z: btoa(s) };
+    }) });
+  }
   // GET /api/lines: how many drives are kept (and per car); ?after=<id>&limit=<n>: the drives after that id, oldest
   // first, each { id, at, lap, car, ms, best, n, z }
   readLines(url) {
@@ -1865,9 +1936,12 @@ export class Lobby extends DurableObject {
 
     // (a Toomemägi lap's drive, src/race/laplines.js; a page from before 26 Nov 19:20 sending a Raadi run is told 410)
     if (path === '/api/line' && req.method === 'POST') return this.takeLine(req, ip);
+    if (path === '/api/dragline' && req.method === 'POST') return this.takeDrag(req, ip);
+    if (path === '/api/draglines') { if (this.over(`L|${ip}`, 40, 60000)) return busy(); return this.readDrag(url); }
     if (path === '/api/lines') { if (this.over(`L|${ip}`, 40, 60000)) return busy(); return this.readLines(url); }
     if (path === '/api/replay' && req.method === 'POST') return this.takeReplay(req, ip);
     if (path === '/api/jump' && req.method === 'POST') return this.takeJump(req, ip);
+    if (path === '/api/draghist') { if (this.over(`dh|${ip}`, 30, 60000)) return busy(); return json({ list: this.dragHistList() }); }
     if (path === '/api/jumps') { if (this.over(`jb|${ip}`, 60, 60000)) return busy(); await this.jumpSpots(); return json({ top: this.jumpTop() }); }
     if (path === '/api/jump') {
       // a jump's replay: the gzipped samples as they came, whose it is and how far in headers
@@ -2023,12 +2097,12 @@ export class Lobby extends DurableObject {
       })();
       // (the plate: the one sent, or the one this socket had; a page that sends none keeps its cars' own)
       const pl = 'pl' in m ? okPlate(m.pl) : me?.pl || '';
-      const a = { id, name, car: cleanCar(m.car) || 'w201', at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}) };
+      const a = { id, name, car: cleanCar(m.car) || 'w201', at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}), ...(m.dg === 1 ? { dc: 1 } : {}) };
       ws.serializeAttachment(a);
       // (tight: the server over 90 % full, so a car left standing goes to the garage, see room())
       ws.send(JSON.stringify({ t: 'welcome', id, key, players: this.players().filter((p) => p.id !== id), wn: this.watchCounts().get(id) || 0, ...(this.room() ? { tight: 1 } : {}), board: this.board() }));
       if (!me?.id && ghost) this.ghostHello(id);
-      if (!me?.id && !ghost) { this.broadcast({ t: 'join', id, name, car: a.car, ...(pl ? { pl } : {}), ...(w ? { w } : {}), ...(kn ? { kn, kf: a.kf } : {}) }, ws); this.race.back(a); }
+      if (!me?.id && !ghost) { this.broadcast({ t: 'join', id, name, car: a.car, ...(pl ? { pl } : {}), ...(w ? { w } : {}), ...(kn ? { kn, kf: a.kf } : {}), ...(a.dc ? { dg: 1 } : {}) }, ws); this.race.back(a); }
       // (a spectator back on: the count of whom they watch)
       if (!ghost && (me?.on || '') !== on) this.watchTold([me?.on, on]);
       this.race.sendTo(ws);

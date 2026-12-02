@@ -103,6 +103,8 @@ const DRAG_PATH = { w: '800', h: '1000', draw: (secs) => `<svg viewBox="0 0 800 
     + `<path class="halo" d="${DRAG_LANES}"/><path class="tube" d="${DRAG_LANES}"/><path class="core" d="${DRAG_LANES}"/><line class="sf" x1="78" y1="860" x2="722" y2="860"/>`
     + dragCar('a', 'M222 860L342 120', 0.75, '0.4 0.08 0.75 0.75', secs)
     + dragCar('b', 'M578 860L458 120', 0.735, '0.55 0.02 0.7 0.68', secs) + '</svg>' };
+// (the same two lanes, still, as the drag strip's small mark on its pill in the driving screen's track bar, main.js)
+export const DRAG_MARK = `<svg class="trk dg" viewBox="0 0 800 1000" aria-hidden="true"><path d="${DRAG_LANES} M78 860H722"/></svg>`;
 export const DRAG_CARD = { id: 'drag', name: 'ÜLENURME', km: '0.4', surface: 'ASPHALT', meta: 'DRAG STRIP · 1/4 MILE', modes: [['race', 'DRAG RACE'], ['', 'PRACTICE']], path: DRAG_PATH, secs: 3.6,
   // (a drag strip's time is seconds and thousandths, not a lap's minutes)
   fmt: (ms) => (ms / 1000).toFixed(3) };
@@ -118,8 +120,11 @@ export function pickedTrack(drag = false) {
 // drag: the drag strip's card too, first in the row
 // recordOf(city, id), mineOf(city, id): the same of the other city's tracks; online(city): how many are online there
 // (null: not known); onView(city): the city whose tracks are shown changed; onCount(): ask again how many are online
-export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, recordOf = null, mineOf = null, online = null, onView = null, onCities = null, onCount = null }) {
+// dragAway: Tartu's cards seen from Tallinn's garage with the drag strip's first, as in Tartu (?drag=1 in the address
+// is kept by the city change: Martin 2 Dec, "if i have chosen drag=1 then when navigating to tartu, the ülenurme track card is not shown")
+export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, onView = null, onCities = null, onCount = null }) {
   const own = drag ? [DRAG_CARD, ...TRACKS] : TRACKS;
+  const cardsOf = (city) => (city === CITY ? own : city === 'tartu' && dragAway ? [DRAG_CARD, ...CITY_TRACKS.tartu] : CITY_TRACKS[city]);
   let view = CITY, awayPick = 'toome';           // the city whose tracks are shown, and the track picked of the other city's
   let picked = pickedTrack(drag);
   // the cities first (?tln=1 without a city in the address), else this city's tracks
@@ -142,19 +147,19 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   }
   function render() {
     // (the cities: this one lit, as a picked track is)
-    const away = view !== CITY, cards = away ? CITY_TRACKS[view] : own, sel = away ? awayPick : picked;
+    const away = view !== CITY, cards = cardsOf(view), sel = away ? awayPick : picked;
     const html = cities ? CITIES.map((c) => { const n = online?.(c.id); return `<button class="tcard city${c.id === view ? ' on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}">
-        ${outline(c)}<span class="tx"><b class="nm">${c.name}</b><small class="meta">${c.meta}</small>
-        <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></button>`; }).join('')
+        <span class="in">${outline(c)}<span class="tx"><b class="nm">${c.name}</b><small class="meta">${c.meta}</small>
+        <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></span></button>`; }).join('')
       : (TLN_FLAG ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.map((c) => `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}"><b>${c.name}</b><small data-n="${c.id}"></small></button>`).join('')}</span>` : '') + cards.map((t) => {
       const on = t.id === sel, r = away ? recordOf?.(view, t.id) : record(t.id), m = !on ? null : away ? mineOf?.(view, t.id) : mine?.(t.id), fmt = t.fmt || ((ms) => fmtTime(ms / 1000));
       return `<button class="tcard${on ? ' on' : ''}" data-track="${t.id}" role="radio" aria-checked="${on}">
-        ${outline(t)}
+        <span class="in">${outline(t)}
         <span class="tx">${t.rows ? `<b class="nm two">${t.rows.map((w) => `<span>${w}</span>`).join('')}</b>` : `<b class="nm">${t.name}</b>`}<small class="meta">${t.km} KM · <i>${t.surface}</i>${on ? `<u style="text-decoration:none"> · ${t.meta}</u>` : ''}</small>
         <span class="modes">${t.modes.map(([c, w]) => `<i class="${c}">${w}</i>`).join('')}</span>
         <span class="dl"><em>RECORD</em><span>${r ? `<b>${fmt(r.ms)}</b>${on ? `<small>${escapeHtml(r.name || '')}${r.car ? ` · ${escapeHtml(r.car)}` : ''}</small>` : ''}` : '<small>NO TIME YET</small>'}</span>
         ${on ? `<em>YOUR BEST</em><span>${m ? `<b>${fmt(m.ms)}</b>` : '<small>–</small>'}</span>` : ''}</span>
-        </span>
+        </span></span>
       </button>`;
     }).join('');
     if (html !== shown) { shown = html; el.innerHTML = html; }
@@ -214,5 +219,5 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // (back on this city's own tracks: the car drove on here with the other city's still shown, main.js startDriving)
   function home() { if (view !== CITY) { view = CITY; render(); onView?.(view); } }
   // away: the other city's track picked here, { city, track, name } (null: this city's tracks are the ones shown)
-  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (CITY_TRACKS[view].find((x) => x.id === awayPick) || CITY_TRACKS[view][0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, el };
+  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, el };
 }

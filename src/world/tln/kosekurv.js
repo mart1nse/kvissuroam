@@ -34,8 +34,6 @@ const SHRUBS = [[300.0, 485.3, 3.2, 2.0], [298.4, 484.4, 3.4, 2.2], [302.0, 483.
 // (KOSE_IN in src/race/piritaedge.js: the lap's pink glow follows it too)
 const EDGE_PTS = KOSE_IN.edge;
 const APEX_AT = [303.4, 485.7];                // the apex: the edge's point furthest into the corner
-// what throws a car up: each bush (a circle a little inside its leaves) and a ring round the tree's trunk
-const HOPS = [...SHRUBS.map(([x, z, w, h]) => [x, z, w * 0.42, h]), ...TREES.map(([x, z]) => [x, z, 1.3, 3])];
 // the tape: from the tree into the woods, along the line halfway between Kose tee's way in and Lükati tee's way out
 // (45 degrees from each), stakes 6.5 m apart. Going through the bushes costs 5 s on a lap, crossing the tape's line
 // inside the tree 20 s (src/race/piritacuts.js, KOSE_BUSHES and KOSE_TAPE: keep them with these).
@@ -65,6 +63,15 @@ function edgeLine() {
   });
 }
 const EDGE = edgeLine();
+// what throws a car up: each bush (a circle a little inside its leaves) and a ring round the tree's trunk, none of it
+// within HOP_CLEAR of the asphalt's edge (Martin, 2 Dec 2026: "check actually that within 1m from the edge of the
+// tarmac there are no lumps"; the tree's 1.3 m ring came to 0.3 m from it, so a car with its wheels on the asphalt
+// was thrown)
+const HOP_CLEAR = 1;
+const edgeDist = (x, z) => EDGE.reduce((m, e) => Math.min(m, Math.hypot(e[0] - x, e[1] - z)), Infinity);
+const hopR = (x, z, r) => Math.max(0, Math.min(r, edgeDist(x, z) - HOP_CLEAR));
+const HOPS = [...SHRUBS.map(([x, z, w, h]) => [x, z, hopR(x, z, w * 0.42), h]), ...TREES.map(([x, z]) => [x, z, hopR(x, z, 1.3), 3])]
+  .filter((b) => b[2] > 0.2);
 const APEX_S = EDGE.reduce((m, e) => (Math.hypot(e[0] - APEX_AT[0], e[1] - APEX_AT[1]) < Math.hypot(m[0] - APEX_AT[0], m[1] - APEX_AT[1]) ? e : m))[2];
 const gravelW = (s) => GRAVEL_W * Math.max(0, 1 - Math.abs(s - APEX_S) / GRAVEL_RUN);
 
@@ -85,7 +92,7 @@ export function koseKurvVectors(vectors) {
   over.push({ cover: 'rgb(0,0,255)', outer: GRAVEL.map(([x, z]) => [x, z]) });
 }
 // (for tests: the edge, the gravel's width along it)
-export const koseKurvEdge = { EDGE, APEX_S, gravelW };
+export const koseKurvEdge = { EDGE, APEX_S, gravelW, edgeDist, HOPS, HOP_CLEAR };
 
 export function createKoseKurv(scene, world, { shadows = true, wood = null } = {}) {
   world.addTrees(TREES.map(([x, z, h, c]) => [x, z, h, c, 0]));

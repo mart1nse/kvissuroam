@@ -15,6 +15,7 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   await ctx.addInitScript(() => { try { localStorage.setItem('kvissuroam.name', 'Pia'); } catch {} });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+  p.on('console', (m) => { if (/own car not drawn/.test(m.text())) console.log('WARN', m.text()); });
   const shot = async (n) => { if (shots) await p.screenshot({ path: `${shots}/phone-${w}x${h}-${n}.png` }); };
   await p.goto(`${base}?drag=1&q=low&trees=old`);
   await p.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });

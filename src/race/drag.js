@@ -794,7 +794,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (alone === pickBtn.classList.contains('hidden')) pickBtn.classList.toggle('hidden', !alone);
     if (!alone && !pickEl.classList.contains('hidden')) showPick(false);
     if ((!o || o.w) && r && (!o || o.id === r.id)) { elOther.innerHTML = `REMATCH ASKED · WAITING FOR <b>${escapeHtml(r.name || 'THE OTHER DRIVER')}</b>`; return; }
-    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : 'THE OTHER LANE IS FREE · ANYONE WHO PULLS IN THERE RACES YOU';
+    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : '<b>WAITING FOR AN OPPONENT</b> · ANYONE WHO PULLS IN THE OTHER LANE RACES YOU';
   }
   // the DRAG STRIP button, H, DRIVE with ÜLENURME picked, BACK TO THE LINE away from the line: onto the line of a free lane
   // sure: the caller has seen to the rest of free() itself (out of a race, off a stage run, not watching: main.js goDrag)

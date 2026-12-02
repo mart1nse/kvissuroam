@@ -21,7 +21,8 @@
 // While a race vote has votes in (Martin, 2026-11-23), each name that may vote gets a small mark in
 // front: a lit tick when voted, a faint ring when not. Gone again when the vote is over.
 // On desktop (Martin, 2026-11-23) a name in the list is a button: it follows that player's car as a spectator
-// (src/spectate.js); your own line takes you back to your car. Spectators are listed like those in the garage,
+// (src/spectate.js); your own line takes you back to your car. On phones too since 2 Dec 2026 (Martin): there a name
+// takes two taps (TAP AGAIN TO WATCH), as it stands beside the gas pedal; the big map's list works as on desktop. Spectators are listed like those in the garage,
 // as "(watching)", never whom (Martin, 2026-11-23: anonymous); a player being watched has "WATCHED · N" after
 // their name in everyone's list (their own line too), without names, and a spectator sees "WATCHING" on theirs.
 // In front of each colour dot of a player on the map (Martin, 2026-11-23) a small thumb: a thumbs up for them,
@@ -38,6 +39,7 @@ import { CARS } from '../cars/specs.js';
 import { KUDOS_PAIR } from './kudosrules.js';
 
 const NOTE_MS = 6000;
+const ARM_MS = 4000;              // phones: a name tapped once in the list waits this long for the second tap that watches
 const LIST_MAX = 60;              // rows of room on desktop at most (the list scrolls past them)
 const SEP_PX = 7;                 // desktop: the line between the liked players and the rest, its row's height
 const SEP_EM = 0.55;              // phones: the same, in the list's em (a name's row is 1.45em: src/style.css)
@@ -130,7 +132,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   let shown = [], myCar = null, rosterKey = '';
   let picked = null;                // big map, desktop: the row clicked once ('me' or a player id); a second click watches
   // (a second click watches a player on the map, or on your own line takes you back while watching)
-  const canWatch = (p) => !touch && !!onWatch && (p.me ? !!watching() : p.x !== undefined && !idle(p));
+  const canWatch = (p) => !!onWatch && (p.me ? !!watching() : p.x !== undefined && !idle(p));
   const touch = document.body.classList.contains('touch');
   // phones: the room for the names, from under your line down to the gas pedal, and a row's height (read from the
   // page once a second at most, at the start of a frame before anything is written; the pedal and the list stand still)
@@ -225,13 +227,20 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     e.stopImmediatePropagation(); e.preventDefault();
     onCity(c.dataset.city);
   });
-  // (desktop: click a name to watch that car, your own line to come back)
-  if (!touch && onWatch) box.addEventListener('click', (e) => {
+  // (click a name to watch that car, your own line to come back)
+  // (phones, Martin 2 Dec 2026: there too, but the names stand beside the gas pedal, so a name takes two taps: the
+  // first lights it and says TAP AGAIN TO WATCH for ARM_MS, the second goes. A thumb slipping off the pedal watches nobody.)
+  if (onWatch) box.addEventListener('click', (e) => {
     const li = e.target.closest('[data-id], .me');
-    if (!li) return;
+    if (!li || (touch && li.classList.contains('gar'))) return;
     e.stopPropagation();
-    onWatch(li.classList.contains('me') ? null : li.dataset.id);
+    if (li.classList.contains('me')) { onWatch(null); return; }
+    const id = li.dataset.id;
+    if (touch && !(armed === id && performance.now() < armedTill)) { armed = id; armedTill = performance.now() + ARM_MS; dirty = true; return; }
+    armed = null;
+    onWatch(id);
   });
+  let armed = null, armedTill = 0;
   // not on the map: in the garage, or watching somebody else's car
   const idle = (p) => p.w === 'garage' || p.w === 'watch';
 
@@ -283,7 +292,8 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     // (both cities' rooms in the count, Martin 2 Dec 2026: "24 ONLINE / 13 TARTU 11 TLN, the other city name being
     // clickable"; the other's from the answer its room already gives every half minute, none while offline here)
     const o2 = mp.online ? others() : null;
-    const key = `${listMax}|${phoneRoom}|${n}|${o2 ? `${o2.city}${o2.n}` : ''}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
+    if (armed && performance.now() > armedTill) armed = null;
+    const key = `${armed || ''}|${listMax}|${phoneRoom}|${n}|${o2 ? `${o2.city}${o2.n}` : ''}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
@@ -299,9 +309,9 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       if (p.sep) return { id: SEP.id, cls: 'sep', html: '', nod: true };
       if (p.head) return { id: p.id, cls: 'city', nod: true, html: `<b data-city="${p.city}" title="Drive in ${p.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">${p.city.toUpperCase()} · ${p.n} ⇄</b>` };
       if (p.oc) return { id: p.id, cls: 'gar oc', nod: true, html: row('', '', `${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : ` <small class="at">${p.at === 'watch' ? '(watching)' : '(garage)'}</small>`}`, '') };
-      const r = mp.recordOf(p.name), hot = !r && mp.hotOf?.(p.id), g = !onMap.has(p.id), cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}`.trim();
+      const r = mp.recordOf(p.name), hot = !r && mp.hotOf?.(p.id), g = !onMap.has(p.id), arm = armed === p.id && !g, cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}${arm ? ' arm' : ''}`.trim();
       const at = p.w === 'watch' ? '(watching)' : '(garage)';
-      return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p) + (touch ? '' : dchBtn(p))}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : hot && !g ? ` ${hotTag(hot)}` : '') };
+      return { id: p.id, cls, html: row(`${mark(vm, p.id)}${g ? '' : kuBtn(p) + (touch ? '' : dchBtn(p))}`, `<i style="--c:${p.colour}"></i>`, `${escapeHtml(p.name)}${arm ? ' <small class="go">TAP AGAIN TO WATCH</small>' : carTag(p.car)}${g ? ` <small class="at">${at}</small>` : ''}${p.wn && !g && !arm ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}`, r && !g ? ` ${recTag(r, mp.recordTime(p.name))}` : hot && !g ? ` ${hotTag(hot)}` : '') };
     };
     // (desktop: those on a Majoraadi run under its pill, A to Z down, out of the list here)
     const st = onRun?.size ? drive.filter(run) : [];
@@ -412,7 +422,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       const driving = others.filter(onMap), away = others.filter((p) => !onMap(p));
       shown = [{ id: mp.id, name: `${mp.name || 'YOU'} (you)`, me: true, car: mp.car, x: car?.x, z: car?.z }, ...driving.sort(byName), ...away.sort(byName)];
       const sel = (p) => picked === (p.me ? 'me' : p.id) && canWatch(p);
-      const tail = (p) => (sel(p) ? ` <small class="go">${p.me ? 'CLICK AGAIN TO DRIVE' : 'CLICK AGAIN TO WATCH'}</small>` : '');
+      const tail = (p) => (sel(p) ? ` <small class="go">${touch ? 'TAP' : 'CLICK'} AGAIN TO ${p.me ? 'DRIVE' : 'WATCH'}</small>` : '');
       const row = (p, i) => `<li data-i="${i}" class="${p.me ? 'me' : p.x === undefined || idle(p) ? 'idle' : ''}${sel(p) ? ' sel' : ''}"${sel(p) ? ` title="${p.me ? 'Click again to drive your car' : 'Click again to watch'}"` : ''}>${mark(vm, p.id)}${p.me ? '<b>▲</b>' : `${onMap(p) ? kuBtn(p) + (touch ? '' : dchBtn(p)) : ''}<b style="color:${p.colour}">●</b>`} ${escapeHtml(p.name)}${carTag(p.car)}${p.wn && !p.me && onMap(p) ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}${p.w === 'garage' && !p.me ? ' <small>GARAGE</small>' : p.w === 'watch' && !p.me ? ' <small>WATCHING</small>' : p.x === undefined && !p.me ? ' <small>AWAY</small>' : ''}${p.me && mp.stealth ? ' <small>HIDDEN</small>' : ''}${tail(p)}</li>`;
       const head = mp.online ? `${others.length + 1} ONLINE` : mp.full ? `SERVER FULL · ${mp.queuePos ? `QUEUE ${mp.queuePos} · ` : ''}DRIVING OFFLINE` : 'OFFLINE · RECONNECTING';
       // (the other city: its name and count, a button there, and its names, greyed: they are on another map)

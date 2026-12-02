@@ -639,7 +639,8 @@ const kudos = createKudos({ bags: () => {
   for (const b of kudosBags) if (!b.colours || b.colours.length !== b.from.length) b.colours = b.from.map((k) => kudosColour(k[0]));
   return kudosBags;
 } });
-let watch = null;                  // spectator mode, desktop only: the camera follows another player's car (src/spectate.js)
+const WATCH_KEEP = params.get('watchkeep') === '1';   // (?watchkeep=1: a phone keeps its own surroundings while watching, as a desktop does; for tools/watch-phone-memory.cjs)
+let watch = null;                  // spectator mode: the camera follows another player's car (src/spectate.js)
 let watchSpec = null;              // the car the HUD shows while watching
 const mapHits = [];                // the players' arrows on the minimap as last drawn (canvas pixels), to click
 const ownCar = () => car;          // (for the minimap's overlay, whose own "car" is the one the map follows)
@@ -1396,7 +1397,7 @@ async function boot() {
   people = createPeople({ mp, onFocus: (x, z) => bigmap.focus(x, z), votes: () => raceMode?.voteMarks(),
     onKudos: () => {},
     // (from the big map's list, a second click on a name: the map closes first, then the camera goes to them)
-    onWatch: isTouch ? null : (id) => { if (bigmap?.isOpen) closeMap(); if (id) watch?.start(id); else watch?.stop(); }, watching: () => watch?.id || null,
+    onWatch: (id) => { if (bigmap?.isOpen) closeMap(); if (id) watch?.start(id); else watch?.stop(); }, watching: () => watch?.id || null,
     // (desktop: those on a timed Majoraadi run, listed under the MAJORAADI pill, while watching a car too)
     staged: () => (stage ? (mp.hotNear(2660, 470, 600, stageIds), stageIds) : null),
     // (?tln=1: the other city's players, from the answer its room gives the city button's count; its line takes you there)
@@ -1404,8 +1405,8 @@ async function boot() {
     onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); },
     // (?drag=1, desktops: the drag mark beside a name challenges that driver to a drag race, src/race/drag.js)
     onDrag: DRAG && !isTouch ? (id, name) => { if (bigmap?.isOpen) closeMap(); return drag?.challenge(id, name); } : null });
-  if (!isTouch) watch = createSpectate({
-    mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
+  watch = createSpectate({
+    touch: isTouch, mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
     busy: () => mode !== 'drive' || !!overlayOpen(),
     // (not in the middle of your own race, nor while the car is being put somewhere)
     canStart: () => {
@@ -1587,8 +1588,8 @@ async function boot() {
     noRace: () => !!car.spec.thrusters,
     // ...but it may vote and join: it races in the last car driven before it (raceCar), swapped into on the grid
     swapTo: raceCar, swapCar: (id) => { setCar(id, true); return car; },
-    // (desktop: a name in the race list follows that car, like the online list)
-    onWatch: isTouch ? null : (id) => watch?.start(id), watching: () => watch?.id || null,
+    // (a name in the race list follows that car, like the online list)
+    onWatch: (id) => watch?.start(id), watching: () => watch?.id || null,
     // (on a stage run or the drag strip's line: the list of a race one is not racing in stays tucked into its chip)
     elsewhere: () => stageBusy() || !!drag?.busy,
   });
@@ -1664,7 +1665,7 @@ async function boot() {
   });
   // desktop: a click on a player's arrow on the minimap (or the pointer on its rim) watches that car; on
   // your own yellow one, back to your car; anywhere else it opens the city map as before
-  if (watch) $('#minimap').addEventListener('click', (e) => {
+  if (watch && !isTouch) $('#minimap').addEventListener('click', (e) => {
     if (mode !== 'drive' || !mapHits.length) return;
     const c = e.currentTarget, r = c.getBoundingClientRect(), k = c.width / r.width;
     const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
@@ -3426,7 +3427,7 @@ function frame(ts) {
   // (a freeze stands out from smooth driving: on a device crawling along at under 5 frames a second
   // every frame is slow, which the frame rate in the stats already shows)
   const felt = gapFrom > quietAt && crawl < 4;
-  // spectating (desktop, src/spectate.js): WV the watched car once the camera is on it, WF where the world
+  // spectating (src/spectate.js): WV the watched car once the camera is on it, WF where the world
   // streams in (the watched car, even before that); our own car waits, stopped
   const WV = watch?.view || null, WF = watch?.focus || car;
   jobs.setLive(mode === 'drive' && !dropping && !document.hidden && crawl < 4 && world.ready(WF.x, WF.z));
@@ -3884,7 +3885,10 @@ function frame(ts) {
     let sh = null;                 // (the Majoraadi stage's hold: see groundHold)
     if (intro) world.update(introFocus.x, introFocus.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
     // (spectating: around the watched car, and a little around our own, which is where we come back to)
-    else if (watch?.active) world.update(WF.x, WF.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });
+    // (a phone, Martin 2 Dec 2026: "the player's own world is loaded and then watching loads even more ... the older
+    // iphones might start restarting". It holds one place at a time: our own surroundings stay only until the camera
+    // is on the watched car, then they are let go as after a jump across the map, and GETTING READY brings them back)
+    else if (watch?.active) world.update(WF.x, WF.z, quality.loadRadius, quality.loadRadius + 500, isTouch && watch.away && !WATCH_KEEP ? null : { x: car.x, z: car.z, r: 300 });
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, quality.loadRadius, quality.loadRadius + 500, { x: car.x, z: car.z, r: 300 });

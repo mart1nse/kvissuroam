@@ -1,4 +1,4 @@
-// Spectator mode (Martin, 2026-11-23; desktop only, a phone's screen is too small for it): click a player in
+// Spectator mode (Martin, 2026-11-23; on phones since 2 Dec 2026, with tap buttons for the keys): click a player in
 // the online list or their arrow on the minimap and the camera follows their car, with the HUD (speed, rev
 // counter, street, minimap) showing theirs. A pill at the bottom takes you back to your own car (or Esc); the
 // arrow keys go through the others. Your own car waits where it stood, parked, and the others do not see it
@@ -20,8 +20,8 @@ const END_S = 10;                  // a replay's car waits this long past its en
 const JUMP = 60;                   // m between two frames: they were put somewhere else (map, R, H), the camera cuts
 const SCRUB_REST = 0.4;            // s the pointer rests on one spot of a replay's slider before the map comes in there
 
-export function createSpectate({ mp, world, toast, canStart, busy, onStart, onStop, onJump = null, racing = () => false }) {
-  let id = null, shown = false, lostAt = 0, uiTimer = 0, uiKey = '', snap = false;
+export function createSpectate({ touch = false, mp, world, toast, canStart, busy, onStart, onStop, onJump = null, racing = () => false }) {
+  let id = null, shown = false, away = false, lostAt = 0, uiTimer = 0, uiKey = '', snap = false;
   // a lap record replay's slider while it is held: { id: the pointer, x0, w: the bar on the page, x: where the pointer
   // is, still: since when it has stood there (ms) }; heldT the moment the camera was last cut to; held: the map stays
   // streamed in where it was meanwhile (see frame)
@@ -39,9 +39,10 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     + `<button class="ku" data-act="watch-ku" title="Thumbs up">${THUMB}</button></div>`
     // a lap record replay's slider (Martin, 2026-11-26): see scrubbing below
     + '<div class="scrub hidden"><span class="now"></span><div class="rail" title="Hold and slide to any moment of the lap"><i class="fill"></i><span class="run"><i class="knob"></i></span></div><span class="end"></span></div>'
-    + '<div class="acts"><button class="back" data-act="watch-back" title="Back to your own car (Esc)">BACK TO MY CAR <kbd>ESC</kbd></button>'
+    // (phones, Martin 2 Dec 2026: no keys there, so the other players are two arrow buttons either side of these)
+    + `<div class="acts">${touch ? '<button class="nextp" data-step="-1" title="The player before">◀</button>' : ''}<button class="back" data-act="watch-back" title="Back to your own car (Esc)">BACK TO MY CAR${touch ? '' : ' <kbd>ESC</kbd>'}</button>`
     // (Martin 29 Nov: your own car, stopped, just behind where the watched car is, facing their way; watching ends)
-    + '<button class="jump" data-act="watch-jump" title="Your car to a standstill just behind theirs (J)">JUMP TO PLAYER <kbd>J</kbd></button></div>'
+    + `<button class="jump" data-act="watch-jump" title="Your car to a standstill just behind theirs (J)">JUMP TO PLAYER${touch ? '' : ' <kbd>J</kbd>'}</button>${touch ? '<button class="nextp" data-step="1" title="The next player">▶</button>' : ''}</div>`
     + '<div class="hint"><kbd>←</kbd><kbd>→</kbd> OTHER PLAYERS</div>';
   document.querySelector('#hud').appendChild(el);
   const elDot = el.querySelector('.who i'), elName = el.querySelector('.who b'), elCar = el.querySelector('.who .car'), elDev = el.querySelector('.who .dev'), elSt = el.querySelector('.who .st');
@@ -49,6 +50,7 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
   el.querySelector('.back').addEventListener('click', (e) => { e.stopPropagation(); stop(); });
   const elJump = el.querySelector('.jump');
   elJump.addEventListener('click', (e) => { e.stopPropagation(); elJump.blur(); jump(); });
+  for (const b of el.querySelectorAll('.nextp')) b.addEventListener('click', (e) => { e.stopPropagation(); if (id && !busy()) step(+b.dataset.step); });
   const elKu = el.querySelector('.ku');
   elKu.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -141,7 +143,7 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     o?.el.classList.remove('watched');
     if (o?.rp) mp.stopReplay();                  // (a lap record's replay: gone with the watching)
     letGo(); held = false;
-    id = null; shown = false;
+    id = null; shown = away = false;
     mp.hold?.(null);
     el.classList.add('hidden');
     document.body.classList.remove('watching');
@@ -238,7 +240,7 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
         // (an electric car's power dial, from what it sends: pedal, brake light, motor revs and speed)
         view.kw = s.engine.type === 'ev' ? evKw(s, p[12] || 0, p[9] || 0, (view.rpm * Math.PI / 30 / s.gears[0]) * s.wheelRadius, Math.abs(view.vx), view.reversing) : 0;
         view.spec = s; view.halfLen = o.halfLen; view.halfWid = o.halfWid; view.mark = o.colour;
-        shown = true;
+        shown = away = true;
       }
     } else { view.vx = view.vy = view.rpm = view.kw = 0; }    // (nothing heard of them at all: the dial is not left at their speed)
     if (o.rp) {
@@ -271,7 +273,8 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     elDev.innerHTML = dev ? inpIcon(dev, (n) => `${o.rp ? 'DRIVEN' : 'DRIVING'} WITH A ${n}`) : '';
     elSt.textContent = st;
     elSt.classList.toggle('hot', !!(hot || race || o.rp));
-    elHint.classList.toggle('hidden', order().length < 2 || !!o.rp);
+    elHint.classList.toggle('hidden', touch || order().length < 2 || !!o.rp);
+    if (touch) el.classList.toggle('solo', order().length < 2 || !!o.rp);
     elKu.classList.toggle('wait', kuWait);
     elKu.classList.toggle('hidden', !!mp.stealth || !!o.rp);
     elJump.classList.toggle('hidden', !onJump || !!o.rp);
@@ -294,5 +297,7 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     // a replay's slider is being slid: what streams in round the camera (ground pictures, parked cars) stays where
     // `focus` is meanwhile
     get scrubbing() { return !!id && held; },
+    // the camera has left our own car for a watched one (and stays away as it goes from one watched car to the next)
+    get away() { return !!id && away; },
   };
 }

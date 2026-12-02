@@ -1422,6 +1422,7 @@ body.touch #stageagain { padding: 6px 12px; font-size: 10px; }
 #trackpills button { display: inline-flex; align-items: center; }
 #trackpills svg.trk { width: 1.5em; height: 1.5em; margin: -.3em .5em -.3em 0; flex: none; }
 #trackpills svg.trk path { stroke: currentColor; stroke-width: 80; }
+#trackpills svg.trk.dg path { stroke-width: 55; }      /* (the drag strip's two lanes: finer, or their far ends run together) */
 /* (?tln=1: the other city's pill, in pink so it reads as a way out of this map, not another circuit in it) */
 #trackpills button.city { color: var(--pink); }
 /* phones: right under the top buttons, the race button and its chip one row lower (Martin 23 Nov: "move the raadi

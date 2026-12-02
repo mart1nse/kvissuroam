@@ -90,7 +90,7 @@ ok('C12 not to oneself, not to a page without the strip, not from one', () => {
   assert.equal(P.got.length, 0);
   desk.chAt.clear();
   say(A, { op: 'ch', id: 'g' });
-  assert.equal(got(A, 'chno').why, 'cannot', 'a ghost is nobody');
+  assert.equal(got(A, 'chno').why, 'gone', 'a ghost is nobody: gone');
   desk.chAt.clear();
   say(P, { op: 'ch', id: 'a' });
   assert.equal(got(P, 'chno').why, 'cannot', 'a page without the strip cannot ask');

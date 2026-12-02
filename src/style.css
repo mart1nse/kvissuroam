@@ -1873,13 +1873,12 @@ body.touch #watch .scrub { width: clamp(250px, 56vw, 520px); }
 #people .ku.wait, #roster .ku.wait { opacity: .3; filter: none; cursor: default; }
 #people .ku.sent, #roster .ku.sent { animation: kusent .5s ease-out; }
 @keyframes kusent { 0% { transform: scale(1.7); color: #fff; } 100% { transform: scale(1); } }
-/* the drag race challenge (?drag=1, desktops, src/race/drag.js): a small start tree after the thumb, its ambers lit on hover */
-#people .dch, #roster .dch { display: inline-block; width: 1.05em; height: 1.05em; margin: 0 .3em .06em 0; vertical-align: middle; cursor: pointer; pointer-events: auto;
-  color: var(--sun); opacity: .55; transition: opacity .2s, transform .15s; }
-#people .dch svg, #roster .dch svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; }
-#people .dch .g, #roster .dch .g { stroke: var(--cyan); }
-#people .dch:hover, #roster .dch:hover { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 3px var(--sun)); }
-#people .dch:hover circle, #roster .dch:hover circle { fill: currentColor; }
+/* the drag race challenge (?drag=1, src/race/drag.js): the word DRAG in bold italic hi-viz neon green (Martin 2 Dec 2026:
+   "change the drag race challenge button to text DRAG in neon italic bold hiviz yellowish neongreen") */
+#people .dch, #roster .dch { display: inline-block; margin: 0 .35em 0 0; vertical-align: baseline; cursor: pointer; pointer-events: auto;
+  font: italic 900 .78em var(--font); letter-spacing: .06em; color: #d4ff3a; text-shadow: 0 0 4px rgba(212, 255, 58, .85), 0 0 10px rgba(170, 255, 40, .5);
+  transition: transform .15s, text-shadow .2s; }
+#people .dch:hover, #roster .dch:hover { transform: scale(1.12); text-shadow: 0 0 5px #d4ff3a, 0 0 14px rgba(170, 255, 40, .9); }
 #people .dch.sent, #roster .dch.sent { animation: kusent .5s ease-out; }
 /* phones: a finger-sized target around the small thumb */
 body.touch #people .ku { width: 1.3em; height: 1.3em; padding: 7px 6px; margin: -7px .1em -7px -6px; box-sizing: content-box; }
@@ -2000,6 +1999,18 @@ body.touch #dragsliptab { right: calc(max(18px, env(safe-area-inset-right)) + 2 
 body.touch #dragsliptab .open { border-radius: 8px; padding: 10px 6px; font-size: 10px; }
 body.touch #dragslip { right: auto; left: 50%; top: 52%; transform: translate(-50%, -50%) scale(.72); transform-origin: center; }
 @media (max-height: 340px) { body.touch #dragslip { transform: translate(-50%, -50%) scale(.6); } }
+/* the compact slip of a small screen (Martin 2 Dec 2026, src/race/drag.js smallScreen): the in-between splits left out,
+   smaller type, the photo narrower, the buttons side by side */
+#dragslip.small { min-width: 0; padding: 8px 12px 10px; font-size: 11px; line-height: 1.25; }
+#dragslip.small h3 { margin-bottom: 4px; font-size: 16px; }
+#dragslip.small tr.mn { display: none; }
+#dragslip.small figure.photo { max-width: 280px; margin: 0 auto 6px; }
+#dragslip.small p.pb { margin: 5px 0 6px; font-size: 10px; }
+#dragslip.small p.why, #dragslip.small p.wait { font-size: 10px; }
+#dragslip.small .bt { display: flex; gap: 6px; }
+#dragslip.small .bt button { flex: 1 1 0; margin: 0; padding: 7px 10px; font-size: 11px; white-space: nowrap; }
+body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.85); }
+@media (max-height: 340px) { body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.75); } }
 @media (max-height: 340px) { body.touch #dragask p.other { display: none; } body.touch #dragask button { padding: 6px 9px; font-size: 10px; } body.touch #dragtree { top: 36%; } }
 /* (CHALLENGE on the line: the drivers to ask, the same car first, Martin 2 Dec 2026) */
 #dragask button[data-drag="pick"] { background: linear-gradient(100deg, #1aa6c4, var(--violet)); }
@@ -2007,6 +2018,11 @@ body.touch #dragslip { right: auto; left: 50%; top: 52%; transform: translate(-5
 #dragask .pick { margin-top: 10px; }
 #dragask .pick p.t { margin: 0 0 6px; }
 #dragask .pick .rows { display: flex; flex-direction: column; gap: 4px; max-height: min(34vh, 240px); overflow-y: auto; padding: 2px; }
+/* (Martin 2 Dec 2026: "improve scrollbar") the slim neon one of LAP TIMES and the online list */
+@supports not selector(::-webkit-scrollbar) { #dragask .pick .rows { scrollbar-width: thin; scrollbar-color: rgba(255, 95, 162, .8) transparent; } }
+#dragask .pick .rows::-webkit-scrollbar { width: 5px; }
+#dragask .pick .rows::-webkit-scrollbar-track { background: transparent; margin: 6px 0; }
+#dragask .pick .rows::-webkit-scrollbar-thumb { border-radius: 3px; background: linear-gradient(var(--cyan), var(--pink)); box-shadow: 0 0 6px rgba(255, 95, 162, .6); }
 #dragask .pick .rows button { display: flex; justify-content: space-between; gap: 12px; padding: 6px 14px; font-size: 12px; letter-spacing: .08em; background: rgba(255, 255, 255, .1); text-align: left; }
 #dragask .pick .rows button:hover { background: rgba(255, 255, 255, .2); }
 #dragask .pick .rows button.same { background: rgba(255, 105, 180, .22); }
@@ -2057,6 +2073,10 @@ body.touch #dragslip { right: auto; left: 50%; top: 52%; transform: translate(-5
 #dragwin { left: 50%; top: max(24%, 180px); transform: translateX(-50%); z-index: 6; pointer-events: auto; text-align: center; color: #fff; padding: 10px 26px 14px; border-radius: 26px;
   background: radial-gradient(ellipse at center, rgba(18, 6, 43, .72), rgba(18, 6, 43, .35) 70%, rgba(18, 6, 43, 0)); animation: dragwin .35s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes dragwin { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+/* (the questions and notices, "CHALLENGE SENT · WAITING FOR", a challenge to us: below the lap timer, its checkpoint line
+   and the track pills, which reach about 210 px down on a desktop, Martin 2 Dec 2026: "a bit high in some cases") */
+#dragwin.ask { top: max(36%, 240px); }
+body.touch #dragwin.ask { top: max(30%, 112px); }
 #dragwin h2 { margin: 0; font: 400 clamp(40px, 6.4vw, 92px)/1 'Russo One', var(--font); letter-spacing: .08em; white-space: nowrap; }
 #dragwin.win h2 { color: #eafffb; text-shadow: 0 0 12px var(--cyan), 0 0 34px var(--cyan), 4px 4px 0 #0b7f99; }
 #dragwin.loss h2 { color: #ffe3f4; text-shadow: 0 0 12px var(--hot), 0 0 34px var(--hot), 4px 4px 0 #7a1066; }

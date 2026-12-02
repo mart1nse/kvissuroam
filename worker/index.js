@@ -1839,7 +1839,7 @@ export class Lobby extends DurableObject {
         // Toomemägi lap (a Majoraadi run has its own status). Not in an online race (its place shows there).
         const pe = a.drv && !r && this.poses.get(a.id), pp = pe && now - pe.t < 5000 && (pe.p[20] & 8) ? pe.p : null;
         const hot = !pp ? null : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
-        players.push({ name: a.name, car: a.car, drv: !!a.drv, at: k, since: a.at || now, race: r ? (r.ms != null ? 'fin' : r.out ? 'out' : 'in') : null, ...(hot ? { hot } : {}) });
+        players.push({ name: a.name, car: a.car, drv: !!a.drv, at: k, since: a.at || now, race: r ? (r.ms != null ? 'fin' : r.out ? 'out' : 'in') : null, ...(hot ? { hot } : {}), ...(a.dc ? { dg: 1 } : {}) });
         if (hot) at.hot = (at.hot || 0) + 1;
         // where the ones not driving are (Martin 25 Nov: 96 in the game, 54 driving: who are the rest?). On the
         // map and not driving: a Raadi stage run (not counted as driving for the race votes)

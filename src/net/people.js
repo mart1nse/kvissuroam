@@ -52,7 +52,6 @@ const byName = (a, b) => ABC.compare(a.name || '', b.name || '') || (a.id < b.id
 export const ME_COLOUR = '#ffd45e';
 // the thumbs up button (src/kudos.js), the same neon thumb as the sign in the back window
 // a drag strip's start tree, small: the challenge mark (dchBtn)
-const TREE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14"/><circle cx="4.5" cy="3.5" r="1.6"/><circle cx="11.5" cy="3.5" r="1.6"/><circle cx="4.5" cy="8" r="1.6"/><circle cx="11.5" cy="8" r="1.6"/><circle class="g" cx="4.5" cy="12.5" r="1.6"/><circle class="g" cx="11.5" cy="12.5" r="1.6"/></svg>';
 export const THUMB = '<svg viewBox="8 8 86 86" aria-hidden="true"><path d="M30 46L42 22Q46 11 53 15Q59 20 56 31L53 42L80 42Q88 42 87 49Q87 54 82 55Q87 57 86 62Q85 67 80 67Q85 69 84 73Q83 78 78 78Q82 80 81 84Q80 88 74 88L30 88ZM15 46L25 46L25 90L15 90Z"/></svg>';    // your own arrow on the maps         // rows on a phone, "+N MORE" included
 
 export function createPeople({ mp, onFocus, votes, onWatch, watching = () => null, onKudos, staged = null, others = () => null, onCity = null, onDrag = null }) {
@@ -73,7 +72,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   };
   // a drag race challenge for a driver on the map whose page can drive the drag strip (?drag=1, desktops; Martin 2 Dec
   // 2026: "add the challenge some player to a drag option"): a small start tree after the thumb, src/race/drag.js
-  const dchBtn = (p) => (onDrag && p.dg && mp.online && !mp.stealth ? `<b class="dch" data-dch="${escapeHtml(p.id)}" title="Challenge ${escapeHtml(p.name)} to a drag race">${TREE}</b>` : '');
+  const dchBtn = (p) => (onDrag && p.dg && mp.online && !mp.stealth ? `<b class="dch" data-dch="${escapeHtml(p.id)}" title="Challenge ${escapeHtml(p.name)} to a drag race">DRAG</b>` : '');
   const dchClick = (e) => {
     const b = e.target.closest('[data-dch]');
     if (!b) return false;

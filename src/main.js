@@ -2082,6 +2082,8 @@ function startDriving(forced) {
     goHome();
     trackPicked = false;
   }
+  // (out of the garage with our drag lane kept for us: back onto that line, src/race/drag.js garage)
+  if (drag?.held) goDrag();
   // (the car waits on the start's spot behind the menu: if somebody is standing there now, a free spot near it)
   if (!atRaadi() && Math.hypot(car.x - startPose.x, car.z - startPose.z) < 1) { const f = freeStart(); if (f !== startPose) place(f); lane?.begin(f.x, f.z); }
   parked.hold(8);                                   // phones: no parked car models built while the drive starts
@@ -2187,7 +2189,7 @@ function openGarage() {
   lapMove = 'garage';
   race?.cancel('LAP CANCELLED · GARAGE', false, 'jump');
   if (stage?.phase === 'run') stage.cancel('STAGE CANCELLED · GARAGE');
-  drag?.cancel('DRAG RUN CANCELLED');
+  if (!drag?.garage()) drag?.cancel('DRAG RUN CANCELLED');   // (waiting on the drag line: the lane is kept, src/race/drag.js garage)
   fixBonnet(car);                               // (the garage puts a fresh bonnet on: Martin 27 Nov)
   pirita?.mend();
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)

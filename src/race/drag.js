@@ -61,6 +61,7 @@ const NEAR_M = 2000;
 const STUCK_S = 4;                          // the clutch dropped and the car not off the line in this long (its own clock): the run is off
 const RE_WAIT = 30000;                       // ms a rematch question stands (asked, or to answer)
 const CH_WAIT = 30000;                       // ms a challenge stands (asked, or to answer)
+const HERE = 'TARTU';                        // (the strip's city: Tallinn has none)
 const AWAY_WAIT = 150000;                    // ms a yes from the other city has to get here (a new page, the map to load)
 // m away from the strip after a run: its figures on the panel and the race's outcome go (Martin 28 Nov: "let the drag
 // results stay for a longer time", it was 260 m, a few seconds' roll-out past the finish), and half a minute at least
@@ -88,9 +89,14 @@ function loadRuns() { try { const l = JSON.parse(localStorage.getItem(RUNS_KEY))
 function saveRuns(l) { try { localStorage.setItem(RUNS_KEY, JSON.stringify(l)); } catch { /* private window */ } }
 
 // where on the strip a car is: d of its nose down the strip, w of its middle across
+// (d: the car's corner furthest down the strip, so whatever part of it reaches a line first crosses it: sideways, rear
+// first or spinning, the finish counts as long as the car stays in its lane, Martin 2 Dec 2026: "allow me to finish
+// either side first, rear first, spinning like crazy but still crossing the line in some way". Straight on, the nose)
 function stripPos(car) {
   const off = car.a - car.spec.wheelbase / 2, fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
-  const [d] = D.sv(car.x + fx * (off + car.halfLen), car.z + fz * (off + car.halfLen));
+  const hl = car.halfLen, hw = car.halfWid ?? 0.9, cx = car.x + fx * off, cz = car.z + fz * off;
+  let d = -Infinity;
+  for (const [a, b] of [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw]]) d = Math.max(d, D.sv(cx + fx * a - fz * b, cz + fz * a + fx * b)[0]);
   const [, w] = D.sv(car.x, car.z);
   return [d, w];
 }
@@ -221,11 +227,12 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   function pickList() {
     const mine = st.car?.spec?.id || '';
     const here = (mp?.drivers?.() || []).filter((p) => p.dg && p.id !== mp.id && !DRAG_NO_CARS.has(p.car) && !st.pairs.some((q) => q.some((l) => l?.id === p.id && l.run)))
-      .map((p) => ({ k: `h:${p.id}`, name: p.name || '', car: p.car || '', city: '' }));
+      .map((p) => ({ k: `h:${p.id}`, name: p.name || '', car: p.car || '', city: HERE, home: 1 }));
     const o = mp?.online ? others() : null;
-    const away = (o?.list || []).filter((p) => p.name && !DRAG_NO_CARS.has(p.car) && p.at !== 'garage')
+    // (only pages that can take a drag race: the server says no to the rest, 'cannot')
+    const away = (o?.list || []).filter((p) => p.name && p.dg && !DRAG_NO_CARS.has(p.car) && p.at !== 'garage')
       .map((p) => ({ k: `x:${p.name}`, name: p.name, car: p.car || '', city: String(o.city || '').toUpperCase() }));
-    const by = (a, b) => (b.car === mine) - (a.car === mine) || (!!a.city - !!b.city) || a.name.localeCompare(b.name);
+    const by = (a, b) => (b.car === mine) - (a.car === mine) || (!!b.home - !!a.home) || a.name.localeCompare(b.name);
     return [...here, ...away].sort(by).slice(0, 40);
   }
   function showPick(on) {
@@ -306,6 +313,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // Martin 2 Dec 2026)
   addEventListener('pointerdown', (e) => { if (wonKey[0] === 'w' && !won.contains(e.target) && !document.body.classList.contains('dragrp')) { st.wonOff = st.run; showWon(performance.now()); } }, true);
   addEventListener('pointerdown', (e) => { if (!slip.classList.contains('hidden') && !slip.contains(e.target) && !slipTab.contains(e.target) && !shiftPad?.contains(e.target)) foldSlip(); }, true);
+  // (a click or tap anywhere outside the list and its button folds it: Martin 2 Dec 2026, "clicking somewhere outside the
+  // challenge area should also minimize the players list")
+  addEventListener('pointerdown', (e) => { if (!pickEl.classList.contains('hidden') && !pickEl.contains(e.target) && !pickBtn.contains(e.target)) showPick(false); }, true);
   for (const el of [ask, slip]) el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-drag]');
     if (!b) return;
@@ -537,7 +547,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (st.run) mp?.dragSend({ t: 'drag', op: 'end', run: st.run, r: pack(res), inp: inp() });
     mp?.dragSend({ t: 'drag', op: 'out' });
     judge();
+    st.slipFold = smallScreen();
     showSlip();
+    if (st.slipFold) toast(`${st.verdict}${res.dnf ? '' : ` · ${fmt(res.et)}`} · TIMESLIP ON THE RIGHT`, 2600, { small: true });
   }
   // our run as the race takes it: the server's copy once back (in a race of two), our own till then
   const mineRes = () => (st.duel && st.sv ? st.sv : st.res);
@@ -579,10 +591,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // The slip's columns are the lanes, the left lane's on the left (Martin 28 Nov: "always show left columns as LEFT LANE
   // and right column as RIGHT LANE (and highlight which is you)"); a run alone has its own lane's column only.
   // (lane 1 is the left lane, as the panel says)
-  function slipRow(lbl, a, b) {
+  function slipRow(lbl, a, b, cls = '') {
     const me = `<td class="me">${a}</td>`, other = st.duel ? `<td>${b}</td>` : '';
-    return `<tr><th>${lbl}</th>${st.lane === 1 ? me + other : other + me}</tr>`;
+    return `<tr${cls ? ` class="${cls}"` : ''}><th>${lbl}</th>${st.lane === 1 ? me + other : other + me}</tr>`;
   }
+  // a small screen (Martin 2 Dec 2026: "in smaller screens collapse the time slip in the finish as it is taking a lot of
+  // room. also find a way to format it for smaller screens a bit compactly"): the slip comes folded into its tab after a
+  // run, and opened it is the compact one (the in-between splits left out, src/style.css #dragslip.small)
+  const smallScreen = () => touch || innerHeight < 560;
   // the action replay of the run just over: written down (from just before green) and not yet given up
   const canReplay = () => !!onReplay && canDrive && tape.n >= 10 && !!st.res && tape.run === (st.run || `p${st.go}`);
   // its two cars' replays (dragreplay.js build): ours, and the other lane's in a race of two
@@ -621,18 +637,19 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       <table><thead>${slipRow('', `${laneName(st.lane)}<small>YOU</small>${carOf(id)}`, `${laneName(1 - st.lane)}<small>${name}</small>${carOf(st.duel?.car)}`).replace(/<(\/?)td/g, '<$1th')}</thead><tbody>
       ${slipRow('R/T', rt(r), rt(o))}
       ${slipRow('60 FT', fmt(r.t60), fmt(o.t60))}
-      ${slipRow('330 FT', fmt(r.t330), fmt(o.t330))}
+      ${slipRow('330 FT', fmt(r.t330), fmt(o.t330), 'mn')}
       ${slipRow('1/8 MILE', fmt(r.t8), fmt(o.t8))}
-      ${slipRow('KM/H', kmh(r.v8), kmh(o.v8))}
-      ${slipRow('1000 FT', fmt(r.t1000), fmt(o.t1000))}
+      ${slipRow('KM/H', kmh(r.v8), kmh(o.v8), 'mn')}
+      ${slipRow('1000 FT', fmt(r.t1000), fmt(o.t1000), 'mn')}
       ${slipRow('1/4 MILE', q(r), st.duel?.res ? q(o) : '–')}
       ${slipRow('TRAP KM/H', `<b>${kmh(r.vq)}</b>`, `<b>${kmh(o.vq)}</b>`)}
       </tbody><tbody class="sum">${slipRow('R/T + ET', sumOf(r, true), sumOf(o, false))}</tbody></table>
       <p class="pb">${st.car.spec.short.toUpperCase()} BEST · ${b ? `${b.et.toFixed(3)} @ ${b.vq} KM/H` : 'NO CLEAN RUN YET'}${r.foul ? ' · OUT OF LANE' : ''}${r.dnf && st.dnfWhy ? ` · ${st.dnfWhy}` : ''}</p>
-      ${canReplay() ? '<button class="rp" data-drag="replay">▶ REPLAY</button>' : ''}<button data-drag="again">↺ BACK TO THE LINE <kbd>R</kbd></button>`;
-    slip.classList.remove('hidden');
+      <div class="bt">${canReplay() ? '<button class="rp" data-drag="replay">▶ REPLAY</button>' : ''}<button data-drag="again">↺ BACK TO THE LINE <kbd>R</kbd></button></div>`;
+    slip.classList.toggle('small', smallScreen());
+    slip.classList.toggle('hidden', !!st.slipFold);
   }
-  function foldSlip() { slip.classList.add('hidden'); }
+  function foldSlip() { st.slipFold = true; slip.classList.add('hidden'); }
   const laneName = (l) => (l === 1 ? 'LEFT LANE' : 'RIGHT LANE');
   // the key that puts the car into first on the strip
   // (a controller's: its gear-up button)
@@ -647,6 +664,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   function openSlip() {
     if (!lastSlip) return;
     slip.innerHTML = lastSlip;
+    st.slipFold = false;
+    slip.classList.toggle('small', smallScreen());
     if (st.phase !== 'done') slip.querySelector('[data-drag="again"]')?.remove();
     slip.classList.remove('hidden');
   }
@@ -806,6 +825,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // want: that lane (a challenge's, kept for us on the server)
   function goLine(car = st.car, sure = false, swap = false, want = -1) {
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
+    st.held = false;
     if (!canDrive || !st.car || !(sure || free())) return false;
     if (noCar()) return true;
     st.avoid = '';                  // (NEW OPPONENT sets it again after)
@@ -849,7 +869,19 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     toLine(lane);
     return true;
   }
+  // The garage while on the line (Martin 2 Dec 2026: "when accepting a challenge and going to the garage waiting for
+  // lights, i am automatically pulled out of the race"): our lane kept on the server for a while (worker/drag.js 'hold',
+  // no race starts meanwhile), and DRIVE out of the garage puts the car back on that line (src/main.js startDriving)
+  function garage() {
+    if (st.phase !== 'line' || !st.said || !mp?.online || st.lanes[st.lane]?.id !== mp.id) return false;
+    mp.dragSend({ t: 'drag', op: 'hold' });
+    unstick();
+    st.phase = 'off'; st.held = true; st.autoP = 0;
+    hideAsk();
+    return true;
+  }
   function cancel(why) {
+    st.held = false;
     if (st.phase === 'off') return;
     const was = st.phase;
     // (a run left by a jump elsewhere, the garage or another car: its slip is folded into its tab, not opened over
@@ -1080,6 +1112,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   return {
     strip,
     get phase() { return st.phase; },
+    garage,
+    // (out of the garage: our lane still kept for us, see garage())
+    get held() { return !!st.held && st.phase === 'off' && keptLane() >= 0; },
     get go() { return st.go; },
     get duel() { return st.duel; },
     get pin() { return st.pin; },
@@ -1224,7 +1259,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         st.prev = { d, w, t: ct };
         if (st.t.q != null) finishRun(false);
         // (stopped, turned back or gone off the strip before the line: no time)
-        else if (st.leave && Math.abs(car.vx) < 0.5 && ct - st.leave.t > 4) finishRun(true, 'STOPPED');
+        else if (st.leave && Math.hypot(car.vx, car.vy || 0) < 0.5 && ct - st.leave.t > 4) finishRun(true, 'STOPPED');   // (sliding sideways is still going)
         else if (Math.abs(w) > 40) finishRun(true, 'OFF THE STRIP');
         else if (d < -30) finishRun(true, 'TURNED BACK');
         else if (!st.leave && ct - st.carA > STUCK_S) finishRun(true, 'DID NOT LEAVE THE LINE');

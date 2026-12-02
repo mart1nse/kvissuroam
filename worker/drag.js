@@ -72,7 +72,8 @@ const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
 // lists them all, to everyone): 16 until 2 Dec 2026, when 30 racers in and out of races (tools/drag-crowd-test.mjs)
 // found it full 13 times in a minute, as lone waiters and kept pairs take one each
 export const PAIRS_MAX = 50;
-const SWAP_KEEP = 15000;        // a lane kept opposite one's last opponent while one's page moves over to it
+const SWAP_KEEP = 15000;
+const GARAGE_KEEP = 180000;     // a lane kept for one gone into the garage from the line (src/race/drag.js garage)        // a lane kept opposite one's last opponent while one's page moves over to it
 
 import { dragRefused, dragWinner, DRAG_NO_CARS, seenRun, stripDW, SEEN_MIN, DRAG_LANES } from '../src/race/dragrules.js';
 
@@ -365,6 +366,10 @@ export class DragDesk {
         this.lobby.broadcast({ t: 'drag', op: 'off', run: m.run, id: me.id });
         changed = true;
       }
+    } else if (m.op === 'hold') {
+      // (into the garage from the line: the lane kept for us, no race starts until we are back with 'in', Martin 2 Dec 2026)
+      const f = this.find(me.id);
+      if (f && !f.e.run && f.e.ws === ws) { f.e.wait = now + GARAGE_KEEP; this.mark(ws); changed = true; }
     } else if (m.op === 'out') {
       this.quit(me.id);
       changed = this.out(me.id) || changed;

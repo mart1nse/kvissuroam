@@ -120,8 +120,11 @@ export function pickedTrack(drag = false) {
 // drag: the drag strip's card too, first in the row
 // recordOf(city, id), mineOf(city, id): the same of the other city's tracks; online(city): how many are online there
 // (null: not known); onView(city): the city whose tracks are shown changed; onCount(): ask again how many are online
-export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, recordOf = null, mineOf = null, online = null, onView = null, onCities = null, onCount = null }) {
+// dragAway: Tartu's cards seen from Tallinn's garage with the drag strip's first, as in Tartu (?drag=1 in the address
+// is kept by the city change: Martin 2 Dec, "if i have chosen drag=1 then when navigating to tartu, the ülenurme track card is not shown")
+export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, drag = false, dragAway = false, recordOf = null, mineOf = null, online = null, full = null, onView = null, onCities = null, onCount = null }) {
   const own = drag ? [DRAG_CARD, ...TRACKS] : TRACKS;
+  const cardsOf = (city) => (city === CITY ? own : city === 'tartu' && dragAway ? [DRAG_CARD, ...CITY_TRACKS.tartu] : CITY_TRACKS[city]);
   let view = CITY, awayPick = 'toome';           // the city whose tracks are shown, and the track picked of the other city's
   let picked = pickedTrack(drag);
   // the cities first (?tln=1 without a city in the address), else this city's tracks
@@ -144,10 +147,10 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   }
   function render() {
     // (the cities: this one lit, as a picked track is)
-    const away = view !== CITY, cards = away ? CITY_TRACKS[view] : own, sel = away ? awayPick : picked;
+    const away = view !== CITY, cards = cardsOf(view), sel = away ? awayPick : picked;
     const html = cities ? CITIES.map((c) => { const n = online?.(c.id); return `<button class="tcard city${c.id === view ? ' on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}">
         <span class="in">${outline(c)}<span class="tx"><b class="nm">${c.name}</b><small class="meta">${c.meta}</small>
-        <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></span></button>`; }).join('')
+        <span class="modes">${c.modes.map(([k, w]) => `<i class="${k}">${w}</i>`).join('')}${full?.(c.id) ? '<i class="full">SERVER FULL</i>' : n != null ? `<i>${n} ONLINE</i>` : ''}</span></span></span></button>`; }).join('')
       : (TLN_FLAG ? `<span class="tcity" role="radiogroup" aria-label="City">${CITIES.map((c) => `<button class="${c.id === view ? 'on' : ''}" data-city="${c.id}" role="radio" aria-checked="${c.id === view}"><b>${c.name}</b><small data-n="${c.id}"></small></button>`).join('')}</span>` : '') + cards.map((t) => {
       const on = t.id === sel, r = away ? recordOf?.(view, t.id) : record(t.id), m = !on ? null : away ? mineOf?.(view, t.id) : mine?.(t.id), fmt = t.fmt || ((ms) => fmtTime(ms / 1000));
       return `<button class="tcard${on ? ' on' : ''}" data-track="${t.id}" role="radio" aria-checked="${on}">
@@ -167,8 +170,10 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // a new count does not draw the cards again (and start their dots' laps over)
   function counts() {
     for (const s of el.querySelectorAll('.tcity [data-n]')) {
-      const n = online?.(s.dataset.n), t = `ONLINE: ${n != null ? n : '–'}`;
+      // (a full room says so instead, on a warm red, so a newcomer picks the other city: Martin 2 Dec 2026)
+      const f = !!full?.(s.dataset.n), n = online?.(s.dataset.n), t = f ? 'SERVER FULL' : `ONLINE: ${n != null ? n : '–'}`;
       if (s.textContent !== t) s.textContent = t;
+      s.parentNode.classList.toggle('full', f);
     }
   }
   el.addEventListener('click', (e) => {
@@ -216,5 +221,5 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // (back on this city's own tracks: the car drove on here with the other city's still shown, main.js startDriving)
   function home() { if (view !== CITY) { view = CITY; render(); onView?.(view); } }
   // away: the other city's track picked here, { city, track, name } (null: this city's tracks are the ones shown)
-  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (CITY_TRACKS[view].find((x) => x.id === awayPick) || CITY_TRACKS[view][0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, el };
+  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, el };
 }

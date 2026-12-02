@@ -29,6 +29,11 @@ export const PART_KINDS = ['off', 'cut', 'jump', 'reset'];
 // the racing line ... then we can perhaps disable the logging?"): 762 drives went into the line (tools/race/lap-line-bake.py
 // pirita). Tallinn's pages send nothing (finished or given up), and the server answers an older page 410, which stops it.
 export const LINE_TALLINN = false;
+// Drag launches at Ülenurme (Martin 2 Dec 2026: "start logging drag tire marks"): every run from the clutch drop
+// to the finish (or where it ended) goes as a replay-packed drive to Tartu's lobby (table drag_lines, GET
+// /api/draglines), DRAG_HOUR an hour from an address, at most DRAG_MAX kept; for laying the launches' rubber from later
+export const DRAG_HOUR = 60;
+export const DRAG_MAX = 4000;
 export const LINES_MAX = 4000;             // drives kept at most (35 to 40 KB each: about 150 MB); then the server says 410 and pages stop
 
 // a lap of ms (its board time, penalty seconds in) in car is worth keeping, its car's record being best (ms), or none

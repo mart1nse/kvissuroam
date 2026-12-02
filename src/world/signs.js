@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { paintScale } from './paintscale.js';
 import { DATA } from '../city.js';
 import { jobs } from '../jobs.js';
+import { loadFuel, fuelSkip } from './fuel.js';
 
 // [background, text, glow]: rough brand colours, a neon look for everything else
 const STYLES = [
@@ -119,6 +120,7 @@ export function createSigns(world) {
     };
     for (let i = 0; i < a.length; i += st) {
       if (world.signSkip && world.signSkip(a[i + 1], a[i + 3])) continue;   // drawn by hand instead (e.g. a name painted on the wall)
+      if (a[i] === 1 && a[i + 8] >= 7 && a[i + 8] <= 11 && data.fuelSkip(a[i + 1], a[i + 3])) continue;   // a dressed station's own pylon instead (fuel.js)
       one(a[i], a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], a[i + 6], texts[a[i + 7]], a[i + 8]);
     }
     // more of a shop's signs than the map has, put up by hand (world.signMore, e.g. kuuni.js: the taproom's on two
@@ -185,8 +187,9 @@ export function createSigns(world) {
     return group.children.length ? group : null;
   }
 
-  fetch(`${DATA}signs.json`).then((r) => r.json()).then((d) => {
+  Promise.all([fetch(`${DATA}signs.json`).then((r) => r.json()), loadFuel()]).then(([d, f]) => {
     data = d;
+    data.fuelSkip = fuelSkip(f);
     for (const f of waiting.splice(0)) f();
   }).catch(() => { /* no signs baked: play without them */ });
 

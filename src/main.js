@@ -117,6 +117,7 @@ import { createArukula, arukulaWalls, arukulaSignSkip } from './world/arukula.js
 import { createLennujaam, lennujaamWalls } from './world/lennujaam.js';
 import { createErm, ermWalls } from './world/erm.js';
 import { createErmJump, jumpText } from './world/ermjump.js';
+import { createErmMark } from './world/ermmark.js';
 import { createJumpBoard, JUMP_SHOW_S } from './world/ermboard.js';
 import { createTowerLap } from './world/tln/towerlap.js';
 import { createTowerBoard } from './world/tln/towerboard.js';
@@ -147,6 +148,7 @@ import { lounaPaintVectors } from './world/lounapaint.js';
 import { turuPaintVectors } from './world/turupaint.js';
 import { narvaPaintVectors } from './world/narvapaint.js';
 import { createSigns } from './world/signs.js';
+import { createFuelStations } from './world/fuel.js';
 import { mandelWalls, mandelProps, mandelSignSkip } from './race/mandel.js';
 import { veskiEndWalls, veskiEndProps } from './race/veskiend.js';
 import { kroonuaiaWalls, kroonuaiaProps, kroonuaiaClear, kroonuaiaRoads } from './race/kroonuaia.js';
@@ -170,6 +172,7 @@ import { createKudos } from './kudos.js';
 import { createCarLike } from './carlike.js';
 import { createKudoNote } from './kudonote.js';
 import { createRecNote } from './recnote.js';
+import { createFullNote } from './fullnote.js';
 import { createBoard } from './race/board.js';
 import { TRACK_ICON, DRAG_MARK } from './race/trackpick.js';
 import { createTrackside, clearProps, extraProps } from './race/trackside.js';
@@ -262,6 +265,7 @@ import { kangaWalls, createKanga } from './world/tln/kanga.js';
 import { liivalaiaWalls, createLiivalaia } from './world/tln/liivalaia.js';
 import { tpVectors, tpClear, tpProps, createTartuPronksi } from './world/tln/tartupronksi.js';
 import { ptVectors, ptProps, createPiritaTee } from './world/tln/piritatee.js';
+import { pfLoad, pfVectors, pfProps } from './world/tln/piritafar.js';
 import { tmLoad, tmVectors } from './world/tln/tartumnt.js';
 import { tmsClear, tmsProps, createTartuMntSide } from './world/tln/tartumntside.js';
 import { peetriRowWalls, createPeetriRow } from './world/tln/peetrirow.js';
@@ -610,6 +614,17 @@ const kudoNote = createKudoNote($('#hud'));
 // clock of their own (a lap, a stage run, an online race, the velodrome, the terrace, the ERM roof) (src/recnote.js)
 const recNote = createRecNote($('#hud'), { cars: CARS, busy: () => !car || !!(race?.running || stage?.running || stage?.phase === 'count' || raceMode?.ghost
   || velo?.running || velo?.on || towerLap?.near(car) || (ermJump && ermJump.ago < 5)) });
+// this city's room full and the other's has room (Martin 2 Dec 2026): offered the other city, in the garage (DRIVE
+// there, as with its track picked) and while driving (the city button's way) (src/fullnote.js)
+if (TLN_FLAG) {
+  const OTHER_CITY = TALLINN ? 'tartu' : 'tallinn';
+  createFullNote(document.body, {
+    full: () => !!mp?.full, otherFull: () => !!board?.full(OTHER_CITY), otherOnline: () => board?.online(OTHER_CITY) ?? null,
+    queue: () => mp?.queuePos || 0, here: TALLINN ? 'TALLINN' : 'TARTU', other: OTHER_CITY.toUpperCase(),
+    visible: () => !document.hidden && (mode === 'menu' || (mode === 'drive' && !bigmap?.isOpen && !watch?.active)),
+    go: () => { if (mode === 'menu') offTo(OTHER_CITY, '', OTHER_CITY === 'tallinn' ? 'PIRITA-KOSE' : 'TOOMEMÄGI', true); else if (mode === 'drive') { if (bigmap?.isOpen) closeMap(); switchCity(); } },
+  });
+}
 const kudosColour = (id) => (id === mp?.id ? ME_COLOUR : mp?.colourOf(id) || '#ffffff');
 const kudos = createKudos({ bags: () => {
   kudosBags.length = 0;
@@ -687,7 +702,7 @@ function groundHold() {
   return stageHold;
 }
 const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === 'run');
-let pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
+let fuel = null, pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
 const withStops = params.get('busstops') !== '0';      // (Tallinn's too since 30 Nov 2026: loadBusStops)
@@ -695,7 +710,7 @@ let roadFix = null;                 // what src/world/roadprops.js moved and lef
 let propThin = null;                // the crowded lights and poles src/world/propspacing.js left out (for tests)
 let SPOTS = [];                   // the big map's named spots (this city's)
 let dropping = false, dropHold = null;     // (dropHold: the map squares round a map drop's target, kept while it is read)
-let ermJump = null, jumpBoard = null, towerLap = null, towerBoard = null;
+let ermJump = null, ermMark = null, jumpBoard = null, towerLap = null, towerBoard = null;
 const ordinalOf = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`;
 let car = null, model = null, carId = localStorage.getItem('kvissuroam.car') || 'w201';
 // (cars not shown to anyone yet, HIDDEN_CARS in specs.js: only in stealth mode, ?off=100)
@@ -707,6 +722,7 @@ if (!CARS[carId] || !carShown(carId)) carId = 'w201';
 let mode = 'loading';            // loading | menu | drive
 let buildCarModel = null, carModels = null;
 let startPose;
+let pfData = null;               // Merivälja tee and Pirita tee's other carriageway by the lap (src/world/tln/piritafar.js)
 let startSpots = null;            // where the start puts the car when its spot is busy (src/race/startslots.js)
 let lane = null;                  // the start lane: a car just put on the start passes through the others in it (src/race/startlane.js)
 // the start's spot, or with other cars on it a free one near it (Martin 24 Nov: with ~70 online everyone was put on
@@ -962,7 +978,7 @@ async function boot() {
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
-  } else { lukatiDeck(world.decks); nommeDeck(world.decks); nommeWalls(world.walls); piritaVectors(world.vectors); const [cLines, tmData] = await Promise.all([centreLines(), tmLoad(DATA)]); centreVectors(world.vectors, cLines); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); piritaSildWorld(world); piritaSildWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kadripalaceWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); patareiWalls(world.walls); noblessnerWalls(world.walls); noblessnerFrontWalls(world.walls); velodroomWalls(world.walls); selverWalls(world.walls); peetriSouthWalls(world.walls); peetriEastWalls(world.walls); peetriNorthWalls(world.walls); peetriSelverWalls(world.walls); fahleWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); aroundWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); airportWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); ukVectors(world.vectors); ukWalls(world.walls); hbWalls(world.walls); krVectors(world.vectors); krWalls(world.walls); lpVectors(world.vectors); ptVectors(world.vectors); tmVectors(world.vectors, tmData); tpVectors(world.vectors); pkVectors(world.vectors); pyVectors(world.vectors); kdVectors(world.vectors); kdWalls(world.walls); peetriRowWalls(world.walls); lgWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); t1Walls(world.walls); estoniaPstWalls(world.walls); ravalaWalls(world.walls); kangaWalls(world.walls); liivalaiaWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); Tartu maantee's medians, islands and footways (tartumnt.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
+  } else { lukatiDeck(world.decks); nommeDeck(world.decks); nommeWalls(world.walls); piritaVectors(world.vectors); const [cLines, tmData, pfGot] = await Promise.all([centreLines(), tmLoad(DATA), pfLoad(DATA)]); pfData = pfGot; centreVectors(world.vectors, cLines); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); piritaSildWorld(world); piritaSildWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kadripalaceWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); patareiWalls(world.walls); noblessnerWalls(world.walls); noblessnerFrontWalls(world.walls); velodroomWalls(world.walls); selverWalls(world.walls); peetriSouthWalls(world.walls); peetriEastWalls(world.walls); peetriNorthWalls(world.walls); peetriSelverWalls(world.walls); fahleWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); aroundWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); airportWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); ukVectors(world.vectors); ukWalls(world.walls); hbWalls(world.walls); krVectors(world.vectors); krWalls(world.walls); lpVectors(world.vectors); ptVectors(world.vectors); pfVectors(world.vectors, pfData); tmVectors(world.vectors, tmData); tpVectors(world.vectors); pkVectors(world.vectors); pyVectors(world.vectors); kdVectors(world.vectors); kdWalls(world.walls); peetriRowWalls(world.walls); lgWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); t1Walls(world.walls); estoniaPstWalls(world.walls); ravalaWalls(world.walls); kangaWalls(world.walls); liivalaiaWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); Tartu maantee's medians, islands and footways (tartumnt.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   if (PLANTED.length) world.addBushes(PLANTED);    // hand-laid hedges and shrub beds as the map's leafy lumps (src/world/plantings.js)
   quality.coarseStep = coarseStep();
   terrain = createTerrain(world, renderer, quality);
@@ -992,7 +1008,7 @@ async function boot() {
       return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 };
     }),
   ];
-  const attachProps = props = createProps(world, { shadows: !isTouch, city: TALLINN ? 'tallinn' : '', skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : [])] });
+  const attachProps = props = createProps(world, { shadows: !isTouch, city: TALLINN ? 'tallinn' : '', skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -1003,6 +1019,7 @@ async function boot() {
   kuuniSigns(world);                            // the taproom's box sign on two more sides of its kiosk
   }
   const attachSigns = createSigns(world);
+  fuel = createFuelStations(scene, world, { tallinn: TALLINN, shadows: !isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running), held: () => piritaLapping() });   // (the stations by the Pirita lap)   // every fuel station in its brand's look: canopy, pumps, pylon, shop band (src/world/fuel.js)
   janese = hand(createJanese)(scene, world, { shadows: !isTouch, view: isTouch ? 240 : 520 });
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   parked = createParked(scene, world, { shadows: !isTouch, touch: lite });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
@@ -1153,7 +1170,7 @@ async function boot() {
   erm = hand(createErm)(scene, world, { shadows: !isTouch });
   // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
   // (and each jump to the server's board with its replay, src/world/ermroof.js; the Rocket too since Martin 1 Dec 2026,
-  // "enable tesla here", but not a jump it used THRUST or FLIP in the air for; the message then says the jump's place)
+  // "enable tesla here", with its THRUST and FLIP since 2 Dec; the message then says the jump's place)
   ermJump = TARTU ? createErmJump({
     roofAt: (x, z) => erm.roofAt(x, z),
     show: (j) => hud.toast(jumpText(j), 4000, { jump: true }),
@@ -1288,6 +1305,10 @@ async function boot() {
   const chimed = {};
   mp = createMultiplayer({
     scene, camera, toast: (t, ms) => hud.toast(t, ms),
+    // (this page can drive the drag strip: others may challenge it to a drag race, src/race/drag.js)
+    drags: DRAG && !isTouch,
+    dragging: () => !!drag?.busy,
+    faded: DRAG ? (id) => (drag?.busy ? drag.faded(id) : null) : null,
     // (a connection that went silent and was opened again: how often, on /stats)
     onSilent: () => stats.count('silent'),
     // (the ERM jump board changed: the panel by the roof and LAP TIMES' tab, src/world/ermboard.js)
@@ -1369,7 +1390,9 @@ async function boot() {
     staged: () => (stage ? (mp.hotNear(2660, 470, 600, stageIds), stageIds) : null),
     // (?tln=1: the other city's players, from the answer its room gives the city button's count; its line takes you there)
     others: () => (TLN_FLAG ? board?.others() : null),
-    onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); } });
+    onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); },
+    // (?drag=1, desktops: the drag mark beside a name challenges that driver to a drag race, src/race/drag.js)
+    onDrag: DRAG && !isTouch ? (id, name) => { if (bigmap?.isOpen) closeMap(); return drag?.challenge(id, name); } : null });
   if (!isTouch) watch = createSpectate({
     mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
     busy: () => mode !== 'drive' || !!overlayOpen(),
@@ -1482,7 +1505,9 @@ async function boot() {
     },
   });
   if (DRAG) drag = createDrag({
-    world, scene, mp, canDrive: !isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
+    world, scene, mp,
+    // (each run's drive to the server, for the launches' tyre marks: src/race/laplines.js DRAG_HOUR)
+    rec: createRecorder(mp.pose), sendLine: (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r), canDrive: !isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
     place: (pose) => { const far = Math.hypot(car.x - pose.x, car.z - pose.z) > 900;   // (back from the far end: all still there)
       history.length = 0; place(pose); if (far && mode === 'drive') getReady(true); },
     free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
@@ -1491,6 +1516,8 @@ async function boot() {
     inp: () => inpNow(),
     lost: () => lostMs,
     beep: (kind) => audio.beep?.(kind),
+    // (a challenge taken: onto lane l's line from anywhere, out of whatever else first)
+    goStrip: (l) => goDrag(l),
   });
   if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
@@ -1513,6 +1540,8 @@ async function boot() {
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
+  // (where the board's longest jump came down: a pastel ring on the ground there, src/world/ermmark.js)
+  ermMark = TARTU ? createErmMark({ scene, world, mp, warm: warmer }) : null;
   // the TV tower terrace's best laps, on the terrace (src/world/tln/towerboard.js)
   towerBoard = teletorn ? createTowerBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
   {
@@ -1922,7 +1951,7 @@ function offTo(city, track, name, garage = false) {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' });
     };
     audio.setBackground?.(true);
     Promise.all(css.map((h) => fetch(h, { cache: 'force-cache' }).then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => whole(t, h)))).then((t) => leave(t.join('\n')), () => leave(''));
@@ -1966,7 +1995,7 @@ function offTo(city, track, name, garage = false) {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' });
     }, 480);                                         // (the blur fades in first: .45 s, above)
     return;
   }
@@ -1977,7 +2006,7 @@ function offTo(city, track, name, garage = false) {
   $('#loadbar').style.width = '4%';
   L.classList.remove('hidden');
   audio.setBackground?.(true);
-  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' ? track : '' }), 60);     // (a frame for the screen to show)
+  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' }), 60);     // (a frame for the screen to show)
 }
 
 let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
@@ -2358,14 +2387,16 @@ function boardTrack() {
   if (!watching && lastTimed && performance.now() - lastTimed.t < 600000 && d[lastTimed.id] !== undefined) return lastTimed.id;
   return Object.keys(d).reduce((a, b) => (d[b] < d[a] ? b : a));
 }
-function goDrag() {
-  if (!drag || isTouch || mode !== 'drive') return;
+function goDrag(lane = -1) {
+  if (!drag || isTouch || mode !== 'drive') return false;
   // (out of a race, off a stage run and back in one's own car first, and then onto the line whatever the strip's own
   // rule for driving into a lane says: a racer was put out of the race by this button and left standing where they
   // were, as the page still has them racing until the server answers, and a spectator's button did nothing, 29 Nov 2026)
   watch?.stop();
   raceMode?.out('map'); stage?.teleported();
-  if (drag.goLine(car, true) && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+  const ok = drag.goLine(car, true, false, lane);
+  if (ok && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+  return ok;
 }
 // (after the name, in brackets, how many are on a timed stage run now, on the line or past green, ourselves too
 // (Martin 26 Nov: "After majoraadi text, show in brackets how many are on an active timed stage"); nothing when
@@ -2395,8 +2426,10 @@ function cityCounts() {
   board?.askOnline();
   recNote.tick();
   for (const el of document.querySelectorAll('#trackpills [data-n]')) {
-    const n = board?.online(el.dataset.n === 'here' ? (TALLINN ? 'tallinn' : 'tartu') : (TALLINN ? 'tartu' : 'tallinn'));
-    const t = n == null ? '' : ` (${n})`;
+    const c = el.dataset.n === 'here' ? (TALLINN ? 'tallinn' : 'tartu') : (TALLINN ? 'tartu' : 'tallinn');
+    const n = board?.online(c);
+    // (a full room: FULL in place of its count, Martin 2 Dec 2026)
+    const t = board?.full(c) ? ' (FULL)' : n == null ? '' : ` (${n})`;
     if (el.textContent !== t) el.textContent = t;
   }
 }
@@ -3350,6 +3383,7 @@ function frame(ts) {
       teletorn?.lift.after(car, dt);
       teletorn?.jump.after(car, dt, board?.open || setup.isOpen ? idle : ctl, liftBusy || !!raceMode?.ghost);   // (off the terrace: the parachute, the target)
       ermJump?.update(car, dt);
+      ermMark?.update(car, dt);
     } else {
       // choosing a car: let it settle on its springs but not roll or creep away
       const x = car.x, z = car.z, yaw = car.yaw;
@@ -3400,7 +3434,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi] : [toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa];
+      PLACES ||= !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel] : [fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa];
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];
@@ -3645,7 +3679,8 @@ function frame(ts) {
       // a little above the middle of the picture, clear of the map and the question at the bottom)
       const mx = (W.x + W.ox) / 2, mz = (W.z + W.oz) / 2, gy = world.heightAt(mx, mz);
       const a = W.yaw + Math.sin(W.t * 0.35) * 0.5, ax = Math.sin(a), az = -Math.cos(a);
-      dragWaitPos.set(mx - ax * 12.5, gy + 5.6 + Math.sin(W.t * 0.23) * 0.7, mz - az * 12.5);
+      // (6.6 m up, was 5.6: above the start arch's beam since it came down to 4.3 m clear, 2 Dec; the cars seen under it)
+      dragWaitPos.set(mx - ax * 12.5, gy + 6.6 + Math.sin(W.t * 0.23) * 0.5, mz - az * 12.5);
       dragWaitLook.set(mx + ax, gy - 1.2, mz + az);
       const k = smooth(W.k);
       camPos.lerp(dragWaitPos, k); camLook.lerp(dragWaitLook, k);
@@ -3840,6 +3875,7 @@ function frame(ts) {
     shrinker?.wake();                              // a picture of a place the car is coming back to (phonetex.js)
     onePass(scene);                                // see-through sheets in one go (src/still.js)
     gpuTimer.begin();
+    if (drag?.photoDue) drag.takePhoto(renderer, scene);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
     haze.begin(camera, scene.fog);                 // what the haze hides wholly is not drawn (src/still.js)
     try { renderer.render(scene, camera); } finally { haze.end(); }
     gpuTimer.end();
@@ -3893,7 +3929,7 @@ window.__game = !devHook ? { hitches } : {
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   get car() { return car; }, get velo() { return velo; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze };
+  skins: () => skinLog, fuel: () => fuel, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

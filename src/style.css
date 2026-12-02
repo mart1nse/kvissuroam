@@ -813,6 +813,14 @@ body.touch #lapback { padding: 6px 12px; font-size: 10px; }
 body:not(.touch) #people { top: auto; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(170px, 24vw, 280px) + 34px); }
 #people .count { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--cyan); }
 #people .count.solo { opacity: .6; }
+/* (both cities' rooms under the count, the other city's a button there: Martin 2 Dec 2026) */
+#people .count:has(.split:not(.hidden)) { flex-direction: column; align-items: flex-start; gap: 1px; }
+body.touch #people .count:has(.split:not(.hidden)) { align-items: flex-end; }
+#people .count .split { display: flex; gap: .4em; font-size: .82em; letter-spacing: .14em; color: #fff; }
+#people .count .split.hidden { display: none; }
+#people .count .split span { opacity: .75; padding: 0 .1em; }
+#people .count .split b { pointer-events: auto; cursor: pointer; font-weight: 800; color: var(--cyan); border-radius: 999px; padding: 0 .5em; background: rgba(47, 243, 255, .14); }
+#people .count .split b:hover { background: rgba(47, 243, 255, .3); }
 #people .feed { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 #people .feed li { color: #fff; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: notein .35s ease-out; transition: opacity .6s; }
 #people .feed li.join::before { content: '+ '; color: #5dff9b; font-weight: 800; }
@@ -1839,6 +1847,14 @@ body:not(.touch) #people .me.back:hover { background: rgba(255, 212, 94, .16); }
 #people .ku.wait, #roster .ku.wait { opacity: .3; filter: none; cursor: default; }
 #people .ku.sent, #roster .ku.sent { animation: kusent .5s ease-out; }
 @keyframes kusent { 0% { transform: scale(1.7); color: #fff; } 100% { transform: scale(1); } }
+/* the drag race challenge (?drag=1, desktops, src/race/drag.js): a small start tree after the thumb, its ambers lit on hover */
+#people .dch, #roster .dch { display: inline-block; width: 1.05em; height: 1.05em; margin: 0 .3em .06em 0; vertical-align: middle; cursor: pointer; pointer-events: auto;
+  color: var(--sun); opacity: .55; transition: opacity .2s, transform .15s; }
+#people .dch svg, #roster .dch svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4; }
+#people .dch .g, #roster .dch .g { stroke: var(--cyan); }
+#people .dch:hover, #roster .dch:hover { opacity: 1; transform: scale(1.2); filter: drop-shadow(0 0 3px var(--sun)); }
+#people .dch:hover circle, #roster .dch:hover circle { fill: currentColor; }
+#people .dch.sent, #roster .dch.sent { animation: kusent .5s ease-out; }
 /* phones: a finger-sized target around the small thumb */
 body.touch #people .ku { width: 1.3em; height: 1.3em; padding: 7px 6px; margin: -7px .1em -7px -6px; box-sizing: content-box; }
 /* a player someone is watching: the count after their name, for everyone (no names: Martin 2026-11-23) */
@@ -1960,6 +1976,11 @@ body.touch #recnote small { display: none; }
 #dragslip b.q { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #1b1822; color: #f4f1e8; }
 #dragslip td.me b.q { background: #c2129c; color: #fff; }
 /* (the other run not in yet) */
+/* (the photo finish, Martin 2 Dec: the finish line down its middle) */
+#dragslip figure.photo { position: relative; margin: 0 0 8px; border-radius: 4px; overflow: hidden; background: #111; }
+#dragslip figure.photo img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 160; object-fit: cover; }
+#dragslip figure.photo i { position: absolute; left: 50%; top: 0; bottom: 18px; width: 2px; margin-left: -1px; background: rgba(255, 255, 255, .85); box-shadow: 0 0 4px rgba(0, 0, 0, .6); }
+#dragslip figure.photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; font-size: 10px; letter-spacing: .12em; text-align: center; color: #fff; background: rgba(0, 0, 0, .55); }
 #dragslip p.wait { margin: -4px 0 8px; font-size: 11px; letter-spacing: .08em; text-align: center; color: #666; }
 #dragslip p.pb { margin: 8px 0 10px; font-size: 11px; letter-spacing: .06em; text-align: center; color: #444; }
 #dragslip button { display: block; width: 100%; font-size: 13px; }
@@ -1983,6 +2004,9 @@ body.touch #recnote small { display: none; }
 #dragwin .by { margin: 6px 0 0; font: 800 clamp(16px, 1.9vw, 26px) ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--sun); text-shadow: 0 0 10px rgba(255, 212, 94, .6); }
 #dragwin .vs { margin: 6px 0 12px; font-size: 13px; letter-spacing: .2em; color: #e8d9ff; }
 #dragwin.ask .vs { margin: 0 0 12px; font-size: clamp(15px, 1.6vw, 20px); letter-spacing: .14em; }
+#dragwin.sent { top: max(12%, 90px); padding: 8px 20px 10px; }
+#dragwin.sent .vs { font-size: 13px; margin-bottom: 8px; }
+#dragwin.sent button { padding: 7px 18px; font-size: 12px; }
 #dragwin .vs b { color: #fff; }
 #dragwin .btns { display: flex; gap: 10px; justify-content: center; }
 #dragwin button { padding: 11px 26px; border: none; border-radius: 999px; font-weight: 800; letter-spacing: .14em; font-size: 15px; color: #fff; cursor: pointer;
@@ -2067,11 +2091,13 @@ body.touch :is(#jumpbox, #towerbox) .c { display: none; }
 body.touch :is(#jumpbox, #towerbox) .n { max-width: 8em; }
 /* The TV tower terrace's best laps (src/world/tln/towerboard.js, Martin 1 Dec 2026): as the ERM jump board, and its
    title folds it to one line (+ opens it again) */
-#towerbox .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
-#towerbox .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
-#towerbox .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
-#towerbox.min { min-width: 0; padding-bottom: 6px; }
-#towerbox.min .hd { margin-bottom: 0; }
+:is(#jumpbox, #towerbox) .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+:is(#jumpbox, #towerbox) .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
+:is(#jumpbox, #towerbox) .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
+:is(#jumpbox, #towerbox).min { min-width: 0; padding-bottom: 6px; }
+:is(#jumpbox, #towerbox).min .hd { margin-bottom: 0; }
+#jumpbox .hd { justify-content: center; }   /* (the jump board sits top middle: its title too) */
+#jumpbox .hd i { margin-left: 0; }
 body.touch #towerbox .hd { font-size: 1.05em; }
 #board .jumps { min-width: min(480px, 92vw); }
 #board .jumps td.rk { color: var(--sun); font-weight: 900; font-style: italic; width: 2em; }
@@ -2127,3 +2153,21 @@ body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; 
 #board .draghist .dhtab th { font-size: 9px; letter-spacing: .22em; color: var(--pink); opacity: 1; }
 #board .draghist .dhtab tr.top td { border-top: 1px solid rgba(255, 95, 162, .3); }
 #board .draghist .dhtab tbody tr:first-child td { border-top: none; }
+
+/* ---- a full room (Martin 2 Dec 2026): SERVER FULL on its city button in a warm red, and the pill that offers the
+   other city (src/fullnote.js) at the top, in the garage and while driving */
+#trackpick .tcity button.full small { color: #ff7a9c; }
+#trackpick .tcard .modes i.full { color: #ff7a9c; }
+#fullnote { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); z-index: 40; display: none; align-items: center; gap: .8em;
+  max-width: calc(100vw - 32px); padding: .4em .5em .4em 1.2em; border-radius: 999px; background: rgba(18, 6, 43, .86);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .35); color: #fff; font-size: clamp(11px, 1vw, 14px);
+  letter-spacing: .1em; font-weight: 600; white-space: nowrap; transform: translateX(-50%); }
+#fullnote.on { display: flex; }
+#fullnote .t { overflow: hidden; text-overflow: ellipsis; }
+#fullnote .t b { color: #ff7a9c; font-weight: 800; }
+#fullnote button { font: inherit; border: none; cursor: pointer; border-radius: 999px; }
+#fullnote .go { flex: none; padding: .45em 1.1em; color: #12062b; background: var(--cyan); font-weight: 800; }
+#fullnote .go:hover { filter: brightness(1.1); }
+#fullnote .x { flex: none; padding: .3em .6em; color: #fff; background: transparent; opacity: .6; }
+#fullnote .x:hover { opacity: 1; }
+body.touch #fullnote { font-size: 9px; }

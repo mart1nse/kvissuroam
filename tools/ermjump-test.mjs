@@ -14,7 +14,7 @@ const check = (ok, what, got) => { if (!ok) fails++; console.log(`${ok ? 'ok  ' 
 function flight(kmh, drop, { push = 0, rise = 0, s0 = S0 + 0.5 } = {}) {
   const v = kmh / 3.6, xs = [], zs = [], ys = [];
   let s = s0 + v * 3, i0 = -1, i1 = -1, y = 0, vy = 0, air = false, vs = v;
-  for (let k = 0; k < 60; k++) {
+  for (let k = 0; k < 90; k++) {
     if (!air && s - vs * 0.1 < s0) { air = true; i0 = k - 1; vy = rise; }
     if (air) { vy -= G * 0.1; y += vy * 0.1; vs += push * 0.1; }
     const yRoof = ROOF(Math.max(s, S0)), yy = air ? Math.max(yRoof - drop, yRoof + y) : yRoof;
@@ -39,18 +39,25 @@ const r = flight(100, 16, { rise: 9 });
 check(['rise', 'air'].includes(run(r)), 'flying up 4 m over the roof', run(r));
 const o = flight(100, 16, { s0: S0 - 60 });
 check(run(o) === 'roof', 'taking off 60 m before the roof', run(o));
-// a Rocket (Martin 1 Dec 2026, "enable tesla here"): taken off its motors alone, refused with BOOST (flag 128) in the air
-const flags = (fx, from, to) => fx.xs.map((_, i) => (i >= from && i <= to ? 128 : 0));
-check(jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, -1, -1)) === '', 'a Rocket, no BOOST', jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, -1, -1)));
-check(jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, 0, f.j.i0 - 2)) === '', 'a Rocket, BOOST on the run-up only', jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, 0, f.j.i0 - 2)));
-check(jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, f.j.i0 + 2, f.j.i0 + 3)) === 'thrust', 'a Rocket, BOOST a moment in the air', jumpRefused(f.j, f.xs, f.zs, f.ys, flags(f, f.j.i0 + 2, f.j.i0 + 3)));
+// a Rocket (Martin 2 Dec 2026, "let erm jump use thrust and jump aswell"): its BOOST pushing on in the air and its FLIP's
+// rise are taken; a car without thrusters is still held to a plain fall
+check(jumpRefused(p.j, p.xs, p.zs, p.ys, true) === '', 'a Rocket pushed on in the air by BOOST', jumpRefused(p.j, p.xs, p.zs, p.ys, true));
+const flip = flight(100, 16, { rise: 10.3 });
+check(jumpRefused(flip.j, flip.xs, flip.zs, flip.ys, true) === '', 'a Rocket\'s FLIP off the edge (5 m up first)', jumpRefused(flip.j, flip.xs, flip.zs, flip.ys, true));
+check(run(flip) !== '', 'the same in a car without thrusters', run(flip));
+// where it came down (the mark under the longest): between the samples either side of the touch
+{
+  const { i1 } = f.j, lx = (f.xs[i1 - 1] + f.xs[i1]) / 2, lz = (f.zs[i1 - 1] + f.zs[i1]) / 2;
+  check(run(f, { lx, lz }) === '', 'the spot it came down on', run(f, { lx, lz }));
+  check(run(f, { lx: lx + 10, lz }) === 'spot', 'a spot 10 m to the side', run(f, { lx: lx + 10, lz }));
+}
 const fast = flight(200, 16);
 check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
 
 // ---- the page's meter: off the west edge at 100 km/h, down 16 m, then on along the ground for `after` s (a hop
 // halfway), a stop, or R; frames of 1/60 s
 const roofAt = (x, z) => { const [s, v] = ermSv(x, z); return s >= S0 && s <= 170 && Math.abs(v) < 38 ? ROOF(s) : -Infinity; };
-async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60 } = {}) {
+async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0 } = {}) {
   const sent = [];
   const ej = createErmJump({ roofAt, show: () => {}, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec) => sent.push({ j, tr, spec: spec || car.spec }) });
   const v = 100 / 3.6, ux = ermAt(-1, 0)[0] - ermAt(0, 0)[0], uz = ermAt(-1, 0)[1] - ermAt(0, 0)[1];
@@ -62,6 +69,8 @@ async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 6
       s -= v * dt;
       if (s < S0) { vy -= G * dt; y += vy * dt; } else y = ROOF(s);
       car.airborne = s < S0 && y > ground;
+      // (nose first: its body touches the ground while its middle is still `nose` m up, physics.js car.touch)
+      car.touch = !car.airborne || (nose > 0 && y <= ground + nose);
       if (y <= ground) { y = ground; landT = t; [gx, gz] = ermAt(s, 0); }
       [car.x, car.z] = ermAt(s, 0); car.y = y; car.vx = v * ux; car.vz = v * uz;
     } else {
@@ -69,7 +78,7 @@ async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 6
       gx += ux * v * dt * go; gz += uz * v * dt * go;
       if (a > rAt) { gx += 500; rAt = Infinity; }
       hop = a > 8 && a < 9 ? 1.2 * Math.sin((a - 8) * Math.PI) : 0;
-      car.x = gx; car.z = gz; car.y = ground + hop; car.airborne = hop > 0.01;
+      car.x = gx; car.z = gz; car.y = ground + hop; car.airborne = hop > 0.01; car.touch = !car.airborne;
     }
     ej.update(car, dt);
     if (landT >= 0 && t - landT > after) break;
@@ -91,6 +100,13 @@ for (const [what, opt, lo, hi] of [
   const why = one ? jumpRefused({ ...one.j, top: one.spec.ref.top }, X, Z, Y) : 'nothing sent';
   const kb = one ? (await pack(one.tr)).length / 1024 : 0;
   check(one && after >= lo && after <= hi && one.tr.n <= JUMP_SAMPLES && !why, `${what}: ${after.toFixed(1)} s after, ${one?.tr.n} samples, ${kb.toFixed(1)} KB packed`, why);
+}
+{
+  // the first touch by any part of the car is the landing (Martin 2 Dec 2026): a nose 1.2 m under the middle lands it sooner
+  const [a] = await drive({ after: 5 }), [b] = await drive({ after: 5, nose: 1.2 });
+  const [X, Z, Y] = b ? xs(b.tr) : [[], [], []];
+  const why = b ? jumpRefused({ ...b.j, top: 210 }, X, Z, Y) : 'nothing sent';
+  check(a && b && b.j.m < a.j.m - 0.5 && b.j.air < a.j.air && b.j.lx != null && !why, `nose first: ${b?.j.m.toFixed(1)} m against ${a?.j.m.toFixed(1)} m on the wheels`, why);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

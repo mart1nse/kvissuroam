@@ -114,7 +114,7 @@ const drive = async () => { if (await A.evaluate(() => __game.mode === 'menu')) 
 const garage = async () => { if (await A.evaluate(() => __game.mode === 'drive')) await A.keyboard.press('KeyG'); await until(A, () => __game.mode === 'menu', 5000); await sleep(500); };
 const lapNear = (p) => p.evaluate(async () => { const T = __game.race().track, i = T.N - 12; await __game.dropAt(T.P[i][0], T.P[i][1]); });
 // what the other player sees of ours
-const seenByB = () => B.evaluate((id) => { const mp = __game.mp(), p = mp.poseOf(id); return p ? { x: Math.round(p[0]), z: Math.round(p[1]), racing: !!__game.raceMode().racing(id), lane: !!__game.drag()?.lanes?.some((l) => l && l.id === id) } : null; }, idA);
+const seenByB = () => B.evaluate((id) => { const mp = __game.mp(), p = mp.poseOf(id); return p ? { x: Math.round(p[0]), z: Math.round(p[1]), racing: !!__game.raceMode().racing(id), lane: !!__game.drag()?.pairs?.some((p) => p.some((l) => l && l.id === id)) } : null; }, idA);
 // does the car move when driven
 const moves = async () => {
   const p0 = await A.evaluate(() => [__game.car.x, __game.car.z]);

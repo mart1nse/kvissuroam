@@ -16,7 +16,7 @@ const LOST_S = 30;                 // a watched player in the garage this long: 
 const QUIET_S = 6;                 // and gone quiet any other way (another tab, app or lost signal; Martin 2026-11-24:
                                    // a bus stopped being drawn and the HUD stood at 52 km/h): their car waits parked
                                    // where it was last heard of (multiplayer.js `hold`), at 0 km/h, this long
-const END_S = 2.5;                 // a replay's car waits this long past the finish before the camera comes back
+const END_S = 10;                  // a replay's car waits this long past its end before the camera comes back (Martin, 2 Dec: "roughly 10s")
 const JUMP = 60;                   // m between two frames: they were put somewhere else (map, R, H), the camera cuts
 const SCRUB_REST = 0.4;            // s the pointer rests on one spot of a replay's slider before the map comes in there
 

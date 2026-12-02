@@ -61,6 +61,7 @@ const NEAR_M = 2000;
 const STUCK_S = 4;                          // the clutch dropped and the car not off the line in this long (its own clock): the run is off
 const RE_WAIT = 30000;                       // ms a rematch question stands (asked, or to answer)
 const CH_WAIT = 30000;                       // ms a challenge stands (asked, or to answer)
+const AWAY_WAIT = 150000;                    // ms a yes from the other city has to get here (a new page, the map to load)
 // m away from the strip after a run: its figures on the panel and the race's outcome go (Martin 28 Nov: "let the drag
 // results stay for a longer time", it was 260 m, a few seconds' roll-out past the finish), and half a minute at least
 const DONE_GONE = 1200, DONE_MS = 30000;
@@ -137,7 +138,7 @@ function linePose(car, lane) {
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
 // onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
-export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false }) {
+export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null }) {
   const strip = createDragStrip({ world, scene, shadows });
   // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
   const lineGroup = new THREE.Group();
@@ -190,10 +191,40 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const ask = document.createElement('div');
   ask.id = 'dragask';
   ask.className = 'hidden';
-  ask.innerHTML = `<h3>READY FOR A DRAG RACE?</h3><div class="btns"><button data-drag="practice">PRACTICE <kbd>P</kbd></button><button data-drag="leave">LEAVE <kbd>⌫</kbd></button></div>
-    <p class="go"></p><p class="other"></p><p class="how"></p>`;
+  ask.innerHTML = `<h3>READY FOR A DRAG RACE?</h3><div class="btns"><button data-drag="practice">PRACTICE <kbd>P</kbd></button><button data-drag="pick" class="hidden">CHALLENGE</button><button data-drag="leave">LEAVE <kbd>⌫</kbd></button></div>
+    <div class="pick hidden"></div><p class="go"></p><p class="other"></p><p class="how"></p>`;
   hudEl.appendChild(ask);
   const elOther = ask.querySelector('.other'), elHow = ask.querySelector('.how'), elGo = ask.querySelector('.go');
+  // CHALLENGE while alone on the line (Martin 2 Dec 2026: "on the popup, add a button: CHALLENGE, which will popup the
+  // tartu drivers (and perhaps actually also show tallinn ones ...) and you can choose from the list whom to challenge,
+  // show which car they have and sort according to the same car first"): who can be asked, here and in the other city
+  const pickBtn = ask.querySelector('[data-drag="pick"]'), pickEl = ask.querySelector('.pick');
+  function pickList() {
+    const mine = st.car?.spec?.id || '';
+    const here = (mp?.drivers?.() || []).filter((p) => p.dg && p.id !== mp.id && !DRAG_NO_CARS.has(p.car) && !st.pairs.some((q) => q.some((l) => l?.id === p.id && l.run)))
+      .map((p) => ({ k: `h:${p.id}`, name: p.name || '', car: p.car || '', city: '' }));
+    const o = mp?.online ? others() : null;
+    const away = (o?.list || []).filter((p) => p.name && !DRAG_NO_CARS.has(p.car) && p.at !== 'garage')
+      .map((p) => ({ k: `x:${p.name}`, name: p.name, car: p.car || '', city: String(o.city || '').toUpperCase() }));
+    const by = (a, b) => (b.car === mine) - (a.car === mine) || (!!a.city - !!b.city) || a.name.localeCompare(b.name);
+    return [...here, ...away].sort(by).slice(0, 40);
+  }
+  function showPick(on) {
+    pickEl.classList.toggle('hidden', !on);
+    pickBtn.classList.toggle('on', on);
+    if (!on) return;
+    const l = pickList(), mine = st.car?.spec?.id || '';
+    pickEl.innerHTML = l.length ? `<p class="t">WHOM TO CHALLENGE · THE SAME CAR FIRST</p><div class="rows">${l.map((p) => `<button data-pk="${escapeHtml(p.k)}" data-nm="${escapeHtml(p.name)}"${p.car === mine ? ' class="same"' : ''}><b>${escapeHtml(p.name)}</b><span>${escapeHtml(CARS[p.car]?.short?.toUpperCase() || '')}${p.city ? ` · <i>${escapeHtml(p.city)}</i>` : ''}</span></button>`).join('')}</div>`
+      : '<p class="t">NOBODY ELSE ONLINE TO CHALLENGE NOW</p>';
+  }
+  pickEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pk]');
+    if (!b) return;
+    b.blur();
+    const k = b.dataset.pk, nm = b.dataset.nm || '';
+    showPick(false);
+    if (k.startsWith('h:')) challenge(k.slice(2), nm); else challengeAway(nm);
+  });
   // after a run, while the car is at the strip and the slip is folded: one button back onto the start line (Martin 27
   // Nov: "if you have finished a run on the drag strip, then leave a nice clean button on the page to go back to
   // startline"); R does the same just after the run, H from anywhere within 2 km
@@ -260,7 +291,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const b = e.target.closest('[data-drag]');
     if (!b) return;
     b.blur();
-    if (b.dataset.drag === 'practice') practice();
+    if (b.dataset.drag === 'pick') showPick(pickEl.classList.contains('hidden'));
+    else if (b.dataset.drag === 'practice') practice();
     else if (b.dataset.drag === 'leave') leave();
     else if (b.dataset.drag === 'again') again();
     else if (b.dataset.drag === 'replay') onReplay?.();
@@ -649,6 +681,17 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     mp.dragSend({ t: 'drag', op: 'ch', id });
     return true;
   }
+  // ours to a driver in the other city, by name: on their yes they come over to this city's strip (worker/drag.js cht)
+  function challengeAway(name) {
+    if (!canDrive || !mp?.online || !name) return false;
+    if (!free() || st.phase === 'tree' || st.phase === 'run') { toast('FINISH WHAT YOU ARE DOING FIRST', 2000); return false; }
+    if (noCar()) return false;
+    const k = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(0, 12).padEnd(8, '0');
+    const city = String(others()?.city || '').toUpperCase();
+    st.chOut = { id: `x:${k}`, name, at: performance.now(), city };
+    mp.dragSend({ t: 'drag', op: 'cht', name, k });
+    return true;
+  }
   function takeBack() {
     const c = st.chOut;
     st.chOut = null;
@@ -669,7 +712,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (st.reFrom && now - st.reFrom.at > RE_WAIT) st.reFrom = null;
     if (st.reAsked && now - st.reAsked.at > RE_WAIT) st.reAsked = null;
     if (st.chIn && now - st.chIn.at > CH_WAIT) st.chIn = null;
-    if (st.chOut && now - st.chOut.at > CH_WAIT) { toast(`NO ANSWER FROM ${(st.chOut.name || 'THEM').toUpperCase()}`, 2200); st.chOut = null; }
+    if (st.chOut && now - st.chOut.at > (st.chOut.way ? AWAY_WAIT : CH_WAIT)) { toast(`NO ANSWER FROM ${(st.chOut.name || 'THEM').toUpperCase()}`, 2200); st.chOut = null; }
     const at = st.car && Math.hypot(st.car.x - MID[0], st.car.z - MID[1]) < NEAR_M;
     const runs = st.phase === 'tree' || st.phase === 'run' || st.jump;
     const chal = !!st.chIn && canDrive && !runs;
@@ -680,7 +723,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     let key = '';
     if (ready) key = `r${st.run}`;
     else if (chal) key = `c${st.chIn.id}`;
-    else if (sent) key = `s${st.chOut.id}`;
+    else if (sent) key = `s${st.chOut.id}${st.chOut.way ? 'w' : ''}`;
     else if (asked) key = `q${st.reFrom.id}`;
     else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}`;     // (judged again when the other's figures come late)
     if (key === wonKey) return;
@@ -703,7 +746,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     }
     if (sent) {
       won.className = 'ask sent';
-      won.innerHTML = `<p class="vs">${st.chOut.re ? 'REMATCH ASKED' : 'DRAG RACE CHALLENGE SENT'} · WAITING FOR <b>${escapeHtml(st.chOut.name || 'THEM')}</b></p>
+      const c = st.chOut;
+      won.innerHTML = `<p class="vs">${c.way ? `<b>${escapeHtml(c.name || 'THEY')}</b> SAID YES · ON THE WAY FROM ${escapeHtml(c.city || 'THE OTHER CITY')}` : `${c.re ? 'REMATCH ASKED' : 'DRAG RACE CHALLENGE SENT'} · WAITING FOR <b>${escapeHtml(c.name || 'THEM')}</b>${c.city ? ` · ${escapeHtml(c.city)}` : ''}`}</p>
         <div class="btns"><button data-re="chx" class="no">TAKE IT BACK</button></div>`;
       return;
     }
@@ -729,6 +773,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   function hideAsk() { ask.classList.add('hidden'); }
   function otherText() {
     const o = st.lanes[1 - st.lane], r = st.reAsked;
+    const alone = !o && !r && canDrive && !!mp?.online;
+    if (alone === pickBtn.classList.contains('hidden')) pickBtn.classList.toggle('hidden', !alone);
+    if (!alone && !pickEl.classList.contains('hidden')) showPick(false);
     if ((!o || o.w) && r && (!o || o.id === r.id)) { elOther.innerHTML = `REMATCH ASKED · WAITING FOR <b>${escapeHtml(r.name || 'THE OTHER DRIVER')}</b>`; return; }
     elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : 'THE OTHER LANE IS FREE · ANYONE WHO PULLS IN THERE RACES YOU';
   }
@@ -863,6 +910,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const busy = (!free() && !replaying()) || st.phase === 'tree' || st.phase === 'run' || (st.chIn && st.chIn.id !== m.id && now - st.chIn.at < CH_WAIT);
       if (busy) { mp?.dragSend({ t: 'drag', op: 'chno', id: m.id, why: 'busy' }); return; }
       st.chIn = { id: m.id, name: String(m.name || mp?.nameOf(m.id) || ''), car: typeof m.car === 'string' ? m.car : '', at: now };
+    } else if (m.op === 'chway' && typeof m.id === 'string') {
+      // our challenge to the other city taken: they are on their way here
+      if (st.chOut?.id === m.id) { st.chOut.way = true; st.chOut.at = now; toast(`${String(m.name || st.chOut.name || 'THEY').toUpperCase()} SAID YES · ON THE WAY`, 2400); }
     } else if (m.op === 'chx' && typeof m.id === 'string') {
       if (st.chIn?.id === m.id) { toast(`${(st.chIn.name || 'THEY').toUpperCase()} TOOK THE CHALLENGE BACK`, 2200); st.chIn = null; }
     } else if (m.op === 'chno' && typeof m.id === 'string') {

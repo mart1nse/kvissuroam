@@ -75,7 +75,7 @@ export function fetchAhead(city) {
 // drive: straight onto the road there, no start screen (DRIVE in the garage with the other city's track picked, and
 // the city button while driving): the loading screen says where to (index.html, ?go=1) and the car is put on the
 // track's start (track: 'raadi' for the Majoraadi stage).
-export function goCity(city, { drive = false, track = '' } = {}) {
+export function goCity(city, { drive = false, track = '', dch = '' } = {}) {
   try { localStorage.setItem(KEY, city); } catch { /* private mode: the address carries it */ }
   const u = new URL(location.href);
   if (u.searchParams.get('tln') === '1') u.searchParams.delete('tln');
@@ -83,5 +83,8 @@ export function goCity(city, { drive = false, track = '' } = {}) {
   u.searchParams.delete('track'); u.searchParams.delete('drive'); u.searchParams.delete('go');
   if (drive) { u.searchParams.set('go', '1'); u.searchParams.set('drive', '1'); }
   if (track) u.searchParams.set('track', track);
+  // (a drag challenge from the other city taken: its key, said to this city's room on arrival, src/race/dragcall.js)
+  u.searchParams.delete('dch');
+  if (dch) u.searchParams.set('dch', dch);
   location.href = u.toString();
 }

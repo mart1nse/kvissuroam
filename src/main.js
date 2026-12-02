@@ -3878,7 +3878,7 @@ function frame(ts) {
     shrinker?.wake();                              // a picture of a place the car is coming back to (phonetex.js)
     onePass(scene);                                // see-through sheets in one go (src/still.js)
     gpuTimer.begin();
-    if (drag?.photoDue) drag.takePhoto(renderer, scene);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
+    if (drag?.photoDue) drag.takePhoto(renderer, scene, mp ? (f) => mp.only(new Set([drag.duelId]), f) : null);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
     haze.begin(camera, scene.fog);                 // what the haze hides wholly is not drawn (src/still.js)
     try { renderer.render(scene, camera); } finally { haze.end(); }
     gpuTimer.end();

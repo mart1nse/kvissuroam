@@ -26,6 +26,8 @@ const lanes = () => (pairs().length <= 1 ? pairs()[0] || [null, null] : pairs())
 const L = (id) => desk.find(id).e;
 const goes = () => all.filter((m) => m.op === 'go').length;
 const fresh = () => { all = []; socks = []; kept = []; refused = []; desk = new DragDesk(lobby); };
+// a place on the strip: d along it from the line, w across (left lane -5.5)
+const at = (d, w) => [STRIP_O[0] + STRIP_U[0] * d - STRIP_U[1] * w, STRIP_O[1] + STRIP_U[1] * d + STRIP_U[0] * w];
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log(`  ok ${name}`); };
 
@@ -413,9 +415,123 @@ ok('P5 a challenge between two who wait in different pairs: one pair, the race',
   assert.deepEqual(last('go').l, ['a', 'b']);
 });
 
+// ---- second round (Martin 2 Dec 2026: "Now that the multiple drag races at once is possible, do some more testing")
+ok('Q1 a rematch nobody answers: the kept lane runs out by itself (no other message), the asker races the next car', () => {
+  const { A, C } = raced();
+  say(A, { op: 're', id: 'b', l: 1 }); say(A, { op: 'in', l: 1 });
+  assert.deepEqual(lanes(), ['b~', 'a']);
+  const t0 = Date.now() + 33000;
+  desk.seen('a', ...at(-2.3, -5.5), t0);
+  assert.deepEqual(lanes(), [null, 'a'], 'freed by a car\'s place alone');
+  assert.deepEqual(last('lanes').p.map((p) => p.map((x) => x?.id || null)), [[null, 'a']], 'and everyone told');
+  say(C, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['c', 'a']);
+});
+ok('Q2 both back on their lines after a race (no rematch asked): they race again, before an older waiter', () => {
+  const { A, B, C } = raced();
+  say(C, { op: 'in', l: 0 });          // (Cid waits first)
+  say(A, { op: 'in', l: 0 });
+  say(B, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['a', 'b'], 'Bob races Ann, his last opponent');
+  assert.deepEqual(lanes(), [['c', null], ['a*', 'b*']]);
+  const D = sock('d', 'Dee');
+  say(D, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['c', 'd'], 'the next car races Cid');
+});
+ok('Q3 a racer back on a line without saying out (a lost message): their race judged at once, without them', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob'), hist = [];
+  lobby.dragHist = (e) => hist.push(e);
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+  const g = last('go');
+  say(B, { op: 'end', run: g.run, r: { rt: 0.3, et: 12, red: 0, foul: 0, dnf: 0, tot: 12.3 } });
+  say(A, { op: 'in', l: 1 });
+  assert.equal(hist.length, 1, 'judged at once, not two minutes later');
+  assert.deepEqual(hist[0].l.map((x) => [x.name, x.win]), [['Ann', 0], ['Bob', 0]], "Ann no finish (Bob's own figures are not counted here: no drive seen)");
+  assert.equal(hist[0].l[0].dnf, 1);
+  delete lobby.dragHist;
+});
+ok('Q4 a practice asked for in the middle of a race of two: refused', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+  const run = L('a').run;
+  say(A, { op: 'solo', go: Date.now() + 1000 });
+  assert.equal(L('a').run, run, 'still the race');
+  assert.equal(goes(), 1);
+  // nor while waiting for a driver on the way
+  fresh();
+  const C = sock('c', 'Cid'), D = sock('d', 'Dee');
+  say(C, { op: 'ch', id: 'd' }); say(D, { op: 'chok', id: 'c' }); say(C, { op: 'in', l: 0 });
+  say(C, { op: 'solo', go: Date.now() + 1000 });
+  assert.equal(goes(), 0, 'no practice while Dee is on the way');
+});
+ok('Q5 a car into the other lane during somebody\'s practice waits; the practice over, the two race', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+  say(B, { op: 'in', l: 1 });
+  assert.deepEqual(lanes(), [['a*', null], [null, 'b']]);
+  say(A, { op: 'out' }); say(A, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['a', 'b']);
+  assert.deepEqual(lanes(), ['a*', 'b*'], 'one pair');
+  // and the practice driver back in the same lane as the waiting one: two waiting side by side, no race
+  fresh();
+  const C = sock('c', 'Cid'), D = sock('d', 'Dee');
+  say(C, { op: 'in', l: 1 }); say(C, { op: 'solo', go: Date.now() + 1000 });
+  say(D, { op: 'in', l: 1 });
+  say(C, { op: 'out' }); say(C, { op: 'in', l: 1 });
+  assert.equal(goes(), 1);
+  assert.deepEqual(lanes(), [[null, 'd'], [null, 'c']]);
+});
+ok('Q6 sixteen waiting in one lane (the strip full): a car into the other lane still races the first of them', () => {
+  fresh();
+  for (let i = 0; i < 16; i++) say(sock(`x${i}`, `X${i}`), { op: 'in', l: 0 });
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'in', l: 0 });
+  assert.equal(got(A, 'no').why, 'full');
+  say(B, { op: 'in', l: 1 });
+  assert.deepEqual(last('go').l, ['x0', 'b']);
+});
+ok('Q7 woken from hibernation: a new pair never takes a number still in use', () => {
+  fresh();
+  const [A, B, C] = ['a', 'b', 'c'].map((c) => sock(c, c.toUpperCase()));
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 0 }); say(C, { op: 'in', l: 0 });
+  say(B, { op: 'out' });
+  desk = new DragDesk(lobby);
+  const D = sock('d', 'D');
+  say(D, { op: 'in', l: 0 });
+  const qs = desk.pairs.map((p) => p.q);
+  assert.equal(new Set(qs).size, qs.length, `pair numbers ${qs}`);
+  desk = new DragDesk(lobby);
+  assert.deepEqual(pairs(), [['a', null], ['c', null], ['d', null]], 'and woken again: the same three');
+});
+ok('Q8 a challenge to one waiting alone while the challenger waits in the same lane: the challenger is moved across', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob'), C = sock('c', 'Cid');
+  say(A, { op: 'in', l: 1 }); say(C, { op: 'in', l: 1 });
+  say(C, { op: 'ch', id: 'a' }); say(A, { op: 'chok', id: 'c' });
+  assert.deepEqual([got(A, 'chgo').l, got(C, 'chgo').l], [0, 1], 'Cid keeps his lane, Ann is moved across');
+  say(A, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['a', 'c']);
+  say(B, { op: 'in', l: 0 });
+  assert.deepEqual(lanes(), [['a*', 'c*'], ['b', null]]);
+});
+ok('Q9 the feed after a driver was moved into another pair goes to their new opponent only', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob'), C = sock('c', 'Cid');
+  say(A, { op: 'ch', id: 'b' }); say(B, { op: 'chok', id: 'a' });
+  say(C, { op: 'in', l: 1 });
+  say(A, { op: 'in', l: 0 });
+  L('b').wait = Date.now() - 1;
+  desk.seen('c', ...at(-2.3, -5.5), Date.now() + 2000);
+  assert.deepEqual(last('go').l, ['a', 'c']);
+  desk.feed(C, JSON.stringify({ t: 'dp', a: [1, -5.5, 2, 3, 4] }));
+  assert.deepEqual([A.got.filter((m) => m.t === 'dp').length, B.got.filter((m) => m.t === 'dp').length], [1, 0]);
+});
+
 // ---- ways to cheat (Martin 2 Dec 2026: "find cheat/hacking ways of drag"): the run's figures against where the server
 // saw the car (src/race/dragrules.js seenRun)
-const at = (d, w) => [STRIP_O[0] + STRIP_U[0] * d - STRIP_U[1] * w, STRIP_O[1] + STRIP_U[1] * d + STRIP_U[0] * w];
 // places ten a second from 2 s before green: f(t) gives [d, w] at t s after green
 const drive = (id, k, f, until = 14) => { const l = L(id); for (let t = -2; t <= until; t += 0.1) { const [d, w] = f(t); desk.seen(id, ...at(d, w), l.go + t * 1000); } };
 const honest = (et, lane = 0) => (t) => { const g = Math.max(0, t - 0.3) / et; return [-2.3 + 402.336 * g * g, lane ? -5.5 : 5.5]; };

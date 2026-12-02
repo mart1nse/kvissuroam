@@ -298,13 +298,16 @@ export class DragDesk {
       }
       // (kept for us in the other lane, with the other one coming: that lane is ours, not this)
       if (f && f.e.wait && f.p.l[1 - f.k]) { this.send(ws, { t: 'drag', op: 'no', l: m.l }); if (changed) this.tell(); return true; }
-      if (f) { f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
-      // the pair that has waited longest for somebody in this lane: a driver alone on the other line, idle
+      // (off a run without its 'out' first: that run is over, its race judged without us)
+      if (f) { if (f.e.run) this.quit(me.id); f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
+      // the pair that has waited longest for somebody in this lane: a driver alone on the other line, idle (our last
+      // opponent first: both back on their lines after a race, they race again, 2 Dec 2026)
       let p = null;
+      const was = this.last.get(me.id)?.opp, rank = (o) => (o.id === was ? -Infinity : o.at);
       for (const x of this.pairs) {
         const o = x.l[1 - m.l];
         if (x.l[m.l] || !o || o.run || o.wait || o.id === me.id) continue;
-        if (!p || o.at < p.l[1 - m.l].at) p = x;
+        if (!p || rank(o) < rank(p.l[1 - m.l])) p = x;
       }
       p ||= this.make();
       if (!p) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
@@ -442,6 +445,8 @@ export class DragDesk {
   // by a car gone away from its line freed
   seen(id, x, z, now = Date.now()) {
     if (!this.pairs.length) return;
+    // (kept lanes run out, and runs gone quiet are freed, with nobody saying anything: once a second here)
+    if (now - (this.swept || 0) > 1000) { this.swept = now; if (this.sweep(now)) this.tell(); }
     const f = this.find(id);
     if (!f) return;
     const l = f.e, k = f.k;

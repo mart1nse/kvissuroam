@@ -338,6 +338,8 @@ export async function loadWorldData(onProgress = () => {}) {
     const bp = BM.has(`${s.sx}_${s.sz}`) ? fetchJson(`bm/${s.sx}_${s.sz}.json`).catch((err) => { console.warn(err); return null; }) : null;
     s.promise = Promise.all([fetchBuf(`sec/${s.sx}_${s.sz}.kvs`), vp, bp]).then(([buf, vec, bm]) => {
       s.vec = vec ? sectorVec(vec) : null;
+      // (its shapes kept as 16-bit numbers: a phone's script engine holds a plain array's number in 8 bytes)
+      if (bm) for (const k of ['drive', 'beside', 'cov']) if (bm[k]) bm[k] = bm[k].map((q) => Int16Array.from(q));
       s.bm = bm || null;
       const head = new Uint32Array(buf, 0, 8);
       const nv = head[4], nt = head[5], nb = head[6], nf = head[7];

@@ -33,7 +33,6 @@ import { escapeHtml } from './race.js';
 import { CARS } from '../cars/specs.js';
 import { DRAG_NO_CARS } from './dragrules.js';
 import { jobs } from '../jobs.js';
-import { CARS } from '../cars/specs.js';
 
 const KEY = 'kvissuroam.drag';              // this browser's best run in each car
 // the boxes: where a car is taken onto the line, round its spot there (d along the strip, w across)

@@ -190,6 +190,7 @@ import { carry as carryOnTop } from './cars/tops.js';
 import { pickFromHistory, searchDry, dryLevel, roofLevel } from './respawn.js';
 import { createQuality, probeGpu, createGpuTimer, createLag, weakDesktop } from './quality.js';
 import { stats } from './stats.js';
+import { watchFresh } from './fresh.js';
 import { createAdViews } from './adviews.js';
 import { createRaceMode } from './race/racemode.js';
 import { createStage, onStage } from './race/raadi.js';
@@ -1699,6 +1700,8 @@ async function boot() {
   $('#menu').classList.remove('hidden');
   mode = 'menu';
   window.__gameUp = true; $('#retrybtn')?.remove();          // (index.html's start watch: up after all, its TRY AGAIN goes)
+  // (a tab left open across a deploy loads the new build when it comes back to the garage: src/fresh.js)
+  watchFresh({ idle: () => mode === 'menu' && !raceMode?.holding && !raceMode?.ghost && !board?.open && !$('#cityfade'), onStale: () => stats.count('newBuild') });
   stats.ready();
   // (come by the city button: the blurred last frame of the city left is still up, index.html)
   const fade = arriving && $('#cityfade');

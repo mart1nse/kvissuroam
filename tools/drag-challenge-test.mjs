@@ -3,10 +3,11 @@
 //  1) Ann's list has the small start tree beside Bob's name (not beside her own line); a click asks Bob, who gets the
 //     question big in the middle; his NO reaches Ann.
 //  2) Asked again: Bob's ACCEPT puts both on their lines from the start of the game, kilometres away, and the race of
-//     two starts; Cid's DRAG STRIP button meanwhile finds both lanes taken.
+//     two starts; Cid's DRAG STRIP button meanwhile puts him on a line too, in a pair of his own (shared lanes, Martin
+//     2 Dec 2026), and Ann's page draws his car see-through, Bob's not.
 //  3) Bob leaves the line during GET READY, Ann never launches: NO WINNER on both pages.
-//  4) Ann asks Bob for a rematch: Bob's lane is kept while he answers (Cid cannot take it), Bob says NO, Ann hears it,
-//     and Cid can take the lane: the race of Ann and Cid starts. Bob's challenge to Ann then: the strip is in use.
+//  4) Ann asks Bob for a rematch: Bob's lane is kept while he answers, Bob says NO, Ann hears it, and Cid pulls in
+//     opposite her: the race of Ann and Cid starts. Bob's challenge to Ann then: she is busy.
 // Needs the game served with its server: npm run build && npx wrangler dev --port 8787 --persist-to <empty dir>
 //   node tools/drag-challenge-test.mjs [url] [shots=dir]
 import { createRequire } from 'module';
@@ -92,9 +93,15 @@ console.log('2) both on their lines, the race on; Ann\'s lane, Bob\'s:', JSON.st
 assert.deepEqual(lanes, [0, 1], 'Ann in the right lane, Bob in the left');
 assert.equal(await A.evaluate(() => __game.drag().duel.name), 'Bob');
 await C.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
-await toasted(C, /BOTH LANES ARE TAKEN/);
-assert.notEqual(await C.evaluate(() => __game.drag().phase), 'line');
-console.log('   the race of two on; Cid: both lanes taken');
+await onLine(C);
+assert.ok(await C.evaluate(() => !__game.drag().lanes[1 - __game.drag().lane]), 'Cid alone in his pair');
+assert.ok(await A.waitForFunction((c) => __game.drag().pairs.some((p) => p.some((l) => l?.id === c)), ic, { timeout: 10000 }));
+assert.equal(await A.evaluate((c) => __game.drag().faded(c), ic), 0.25, "Cid's car see-through on Ann's page");
+assert.equal(await A.evaluate((b) => __game.drag().faded(b), ib), null, "Bob's car solid on Ann's page");
+assert.equal(await A.evaluate(() => __game.drag().duel.name), 'Bob', 'Ann still races Bob');
+console.log('   the race of two on; Cid on a line of his own beside it, faded for Ann');
+await C.keyboard.press('Backspace');
+await C.waitForFunction(() => __game.drag().phase !== 'line', null, { timeout: 10000 });
 if (shots) await A.screenshot({ path: `${shots}/challenge-ready.png` });
 
 // ---- 3) Bob leaves in GET READY, Ann never launches (this machine draws a few frames a second with three browsers open:
@@ -111,10 +118,6 @@ await bigIs(B, /WANTS A REMATCH/).catch(async (e) => { console.log('B', JSON.str
 // (a rematch swaps the sides: Ann in Bob's old lane, hers kept for him)
 await A.waitForFunction((b) => { const d = __game.drag(); return d.lanes[1 - d.lane]?.id === b && d.lanes[1 - d.lane].w; }, ib, { timeout: 10000 });
 console.log('4) rematch asked; the lanes:', JSON.stringify(await A.evaluate(() => __game.drag().lanes)));
-await C.evaluate(() => window.__toasts.length = 0);
-await C.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
-await toasted(C, /BOTH LANES ARE TAKEN/);
-console.log('   Cid: the lane kept for Bob is taken');
 assert.ok(/WAITING FOR/.test(await A.evaluate(() => document.querySelector('#dragask .other').innerText)), 'Ann waits for Bob');
 await B.evaluate(() => document.querySelector('#dragwin [data-re="no"]').click());
 await toasted(A, /BOB SAID NO TO A REMATCH/);
@@ -126,7 +129,7 @@ console.log('   Bob said no; Cid took the lane; Ann races Cid');
 await B.evaluate(() => window.__toasts.length = 0);
 await B.waitForTimeout(3200);
 await challenge(B, ia);
-await toasted(B, /STRIP IS IN USE/);
-console.log('   Bob challenging Ann during that race: the strip is in use');
-console.log('OK: a drag race challenge from the online list: asked, said no to, said yes to from afar, raced, a rematch said no to with the lane kept');
+await toasted(B, /ANN IS BUSY/);
+console.log('   Bob challenging Ann during that race: she is busy');
+console.log('OK: a drag race challenge from the online list: asked, said no to, said yes to from afar, raced beside another driver, a rematch said no to with the lane kept');
 await browser.close();

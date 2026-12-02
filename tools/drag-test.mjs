@@ -214,7 +214,7 @@ await toLine(A);
 
 // ---- 3) a second page pulls into the other lane: the race of two
 const B = await open('Bob');
-await B.waitForFunction(() => __game.drag().lanes[0]?.name === 'Ann', null, { timeout: 15000 });
+await B.waitForFunction(() => __game.drag().pairs.some((p) => p[0]?.name === 'Ann'), null, { timeout: 15000 });
 await toLine(B);
 s = await state(B);
 assert.equal(s.lanes[1]?.name, 'Bob', 'Bob in the left lane');

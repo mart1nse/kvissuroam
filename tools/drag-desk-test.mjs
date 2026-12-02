@@ -22,21 +22,26 @@ const A = sock('a', 'Ann'), B = sock('b', 'Bob'), C = sock('c', 'Cid');
 const me = (ws) => ws.deserializeAttachment();
 const say = (ws, m) => desk.message(ws, me(ws), { t: 'drag', ...m });
 const last = (op) => all.filter((m) => m.op === op).at(-1);
+// (the races on the strip are pairs of lanes, Martin 2 Dec 2026; here there is one at most: its two lanes)
+const one = (m) => { assert.ok(m.p.length <= 1, JSON.stringify(m.p)); return m.p[0] || [null, null]; };
+const L = (id) => desk.find(id).e;
 
 assert.equal(desk.message(A, me(A), { t: 'race', op: 'x' }), false, 'not a drag message');
 // Ann into the right lane: everyone told
 say(A, { op: 'in', l: 0 });
-assert.deepEqual(last('lanes').l, [{ id: 'a', name: 'Ann', run: 0 }, null]);
-// Cid cannot take Ann's lane
+assert.deepEqual(one(last('lanes')), [{ id: 'a', name: 'Ann', run: 0 }, null]);
+// Cid into Ann's lane too: shared, a pair of his own (waiting for somebody in the other lane); out again
 say(C, { op: 'in', l: 0 });
-assert.deepEqual(C.got.at(-1), { t: 'drag', op: 'no', l: 0 });
+assert.equal(C.got.filter((m) => m.op === 'no').length, 0);
+assert.deepEqual(last('lanes').p.map((p) => p.map((x) => x?.id || null)), [['a', null], ['c', null]]);
+say(C, { op: 'out' });
 // Ann practises: her own green, clamped to 0.4..6 s ahead, her lane busy
 const t0 = Date.now();
 say(A, { op: 'solo', go: t0 + 60000 });
 const solo = last('go');
 assert.ok(solo.go - t0 <= 6100 && solo.go - t0 >= 5900, 'a practice green no later than 6 s');
 assert.deepEqual(solo.l, ['a', null]);
-assert.equal(last('lanes').l[0].run, 1, 'lane on a run');
+assert.equal(one(last('lanes'))[0].run, 1, 'lane on a run');
 // Bob pulls in beside: no race while Ann is on her practice run
 const goes = all.filter((m) => m.op === 'go').length;
 say(B, { op: 'in', l: 1 });
@@ -53,8 +58,8 @@ assert.equal(refused.length, 1, 'a run is judged once');
 say(B, { op: 'out' });
 // (the car's places on its run as the server hears them, ten a second: on the line until green, then to the quarter
 // mile in `et` s, as worker/drag.js seen keeps them)
-const drive = (id, k, et = 12.4) => { const l = desk.lanes[k]; for (let t = -2; t <= et + 1; t += 0.1) { const f = Math.max(0, t) / et; desk.seen(id, ...STRIP.at(-2.3 + 402.336 * f * f, k ? -5.5 : 5.5), l.go + t * 1000); } };
-const practise = (r, ago = 20000, slow = false, seen = true) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); desk.lanes[0].go = Date.now() - ago; if (slow) desk.lanes[0].at = desk.lanes[0].go - 1000; if (seen) drive('a', 0, r.et || 12.4); say(A, { op: 'end', run: g.run, r, inp: 'pad' }); };
+const drive = (id, k, et = 12.4) => { const l = L(id); for (let t = -2; t <= et + 1; t += 0.1) { const f = Math.max(0, t) / et; desk.seen(id, ...STRIP.at(-2.3 + 402.336 * f * f, k ? -5.5 : 5.5), l.go + t * 1000); } };
+const practise = (r, ago = 20000, slow = false, seen = true) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); L('a').go = Date.now() - ago; if (slow) L('a').at = L('a').go - 1000; if (seen) drive('a', 0, r.et || 12.4); say(A, { op: 'end', run: g.run, r, inp: 'pad' }); };
 practise(run1);
 assert.equal(kept.length, 1, 'a clean run on the board');
 assert.deepEqual([kept[0].name, kept[0].car, kept[0].inp, kept[0].r.et, kept[0].r.vq], ['Ann', 'f40', 'pad', 12.4, 200]);
@@ -79,13 +84,13 @@ assert.equal(kept.length, 2); assert.equal(refused.at(-1), 'car');
 // an electric car holds no lane at all (Martin 2 Dec: no EVs on the drag strip, dragrules.js DRAG_NO_CARS)
 A.serializeAttachment({ ...me(A), car: 'rocket' });
 say(A, { op: 'out' }); say(A, { op: 'in', l: 0 });
-assert.equal(A.got.filter((m) => m.op === 'no').at(-1)?.l, 0, 'a Rocket is told no'); assert.ok(!desk.lanes[0], 'and holds no lane');
+assert.equal(A.got.filter((m) => m.op === 'no').at(-1)?.l, 0, 'a Rocket is told no'); assert.ok(!desk.find('a'), 'and holds no lane');
 A.serializeAttachment({ ...me(A), car: 'f40' });
 // Bob back in the left lane, Ann out and in again: the race of two starts by itself
 say(A, { op: 'out' });
 say(B, { op: 'in', l: 1 });
 say(A, { op: 'out' });
-assert.equal(last('lanes').l[0], null);
+assert.equal(one(last('lanes'))[0], null);
 say(A, { op: 'in', l: 0 });
 const duel = last('go');
 assert.deepEqual(duel.l, ['a', 'b']);
@@ -112,31 +117,31 @@ assert.ok(B.got.length - n <= 45, `feed held to 45 a second (${B.got.length - n}
 // the lobby hibernates mid-race and wakes with both pages still connected: the lanes and the race as they were
 const woke = new DragDesk(lobby);
 assert.deepEqual(woke.view(), desk.view(), 'lanes back after hibernation');
-assert.equal(woke.lanes[0].opp, 'b'); assert.equal(woke.lanes[1].run, duel.run);
+assert.equal(woke.find('a').e.opp, 'b'); assert.equal(woke.find('b').e.run, duel.run); assert.equal(woke.find('b').k, 1);
 const nb = B.got.length;
 woke.feed(A, JSON.stringify({ t: 'dp', a: [20, 5.5, 9, 9, Date.now(), 0] }));
 assert.equal(B.got.length, nb + 1, 'the feed goes on after hibernation');
 // Bob's page goes: his lane free
 desk.gone(me(B));
-assert.equal(last('lanes').l[1], null);
+assert.equal(one(last('lanes'))[1], null);
 // a ghost (spectator) cannot take a lane
 desk.message(C, { id: 'c', ghost: true }, { t: 'drag', op: 'in', l: 1 });
-assert.equal(last('lanes').l[1], null);
+assert.equal(one(last('lanes'))[1], null);
 // a lane on a run for over two minutes is freed by the next message
-desk.lanes[0].at -= 129000;
+L('a').at -= 129000;
 say(C, { op: 'in', l: 1 });
-assert.equal(last('lanes').l[0], null, 'a run gone quiet is freed');
+assert.equal(one(last('lanes'))[0], null, 'a run gone quiet is freed');
 // a late joiner hears who holds the lanes
 const D = sock('d', 'Dee');
 desk.sendTo(D);
-assert.deepEqual(D.got.at(-1).l, [null, { id: 'c', name: 'Cid', run: 0 }]);
+assert.deepEqual(one(D.got.at(-1)), [null, { id: 'c', name: 'Cid', run: 0 }]);
 // saying 'in' again for a lane already held, not on a run, changes nothing (said again after a reconnect)
 const nl = all.length;
 say(C, { op: 'in', l: 1 });
 assert.equal(all.length, nl, 'nothing new to tell');
 // a lane let go is wiped from its socket: a later wake-up does not bring it back
 say(C, { op: 'out' });
-assert.deepEqual(new DragDesk(lobby).view(), [null, null], 'no lanes after all are out');
+assert.deepEqual(new DragDesk(lobby).view().p, [], 'no lanes after all are out');
 assert.equal(C.deserializeAttachment().dl, undefined);
 // a rematch: Ann asks Bob, whom she raced last; only Bob hears it, with her name; Cid, who never raced Ann, cannot ask her
 const reN = all.length;
@@ -162,7 +167,7 @@ assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
   const race = (ra, rb, inp = ['kb', 'wheel']) => {
     say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
     const g = last('go');
-    for (const l of desk.lanes) l.go = Date.now() - 30000;
+    L('a').go = L('b').go = Date.now() - 30000;
     // (the cars seen driving their runs, as the server holds the figures against that)
     if (ra) drive('a', 0, ra.et); if (rb) drive('b', 1, rb.et);
     if (ra) say(A, { op: 'end', run: g.run, r: ra, inp: inp[0] });
@@ -191,7 +196,7 @@ assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
   const n0 = hist.length;
   say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
   const g = last('go');
-  desk.lanes[0].go = Date.now() - 30000;
+  L('a').go = Date.now() - 30000;
   drive('a', 0, run.et);
   say(A, { op: 'end', run: g.run, r: run, inp: 'pad' });
   assert.equal(hist.length, n0, 'waits for the other run');
@@ -202,7 +207,7 @@ assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
   // practices: one that finished (kept, its win = clean), one driven off before its figures (not kept)
   say(A, { op: 'in', l: 1 }); say(A, { op: 'solo', go: Date.now() + 1000 });
   let p = last('go');
-  desk.lanes[1].go = Date.now() - 30000;
+  L('a').go = Date.now() - 30000;
   drive('a', 1, run.et);
   say(A, { op: 'end', run: p.run, r: run, inp: 'kb' });
   assert.equal(hist.at(-1).k, 'p');

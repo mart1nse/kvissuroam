@@ -24,6 +24,12 @@
 // by itself), and on a yes the server keeps both lanes for the two and both are put on their lines from wherever they
 // are (worker/drag.js). The race of two then starts as any does, once both places are ready.
 //
+// Several races at once (Martin 2 Dec 2026, "shared lanes, faded pairs"): the two lanes are shared, every race a pair of
+// its own on the server. A box always takes a car; DRAG STRIP and H pick the lane opposite somebody waiting alone, if
+// anyone is. While on a line, a tree or a run, the other pairs' cars are drawn see-through (faded, src/net/multiplayer.js;
+// every car near is driven through then anyway), one's own opponent solid, and the strip's tree and panel show one's own
+// race only.
+//
 // Phones watch only (no A and Z there): the strip, the tree and the others' runs are there, the boxes do not take them.
 import * as THREE from 'three';
 import { createDragStrip, D, LANES, QUARTER, EIGHTH, FT60, FT330, FT1000, STRIP_YAW, MID } from './dragstrip.js';
@@ -43,6 +49,7 @@ const TRAP = 20.1168;                       // 66 ft: the trap speed is the aver
 const AMBER_S = 0.5;                        // the sportsman's tree: each amber half a second, then green
 const PRACTICE_WAIT = [1.4, 2.4];           // s from PRACTICE to the first amber (a random wait, as the tree's own)
 const NO_START_S = 8;                       // past green with no clutch drop: the run is off
+const FADED = 0.25;                         // the other pairs' cars on the strip: this far towards solid (multiplayer.js k: 0.1 + 0.9 k opaque)
 const ROLLOUT_MS = 10000;                   // after the finish: others still pass through the car this long
 // 'at the strip' within this of its middle: H puts the car back on the line from anywhere in it (Martin 27 Nov: "put to
 // the drag strip if i am in a 2km circle around it"; at 250 m past the ends a car rolled out after a quick run was out
@@ -103,13 +110,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     phase: 'off',           // off, line (on the line, waiting), tree (the lights are running), run, done
     lane: 0, pin: null, go: 0, run: '', duel: null, cool: false, jump: false,
     said: false,            // the server told that we hold the lane (once the place around the line is ready)
-    tA: 0, carA: 0, red: false, leave: null, prev: null, t: {}, v: {}, foul: false, dnf: false, res: null, lanes: [null, null],
+    tA: 0, carA: 0, red: false, leave: null, prev: null, t: {}, v: {}, foul: false, dnf: false, res: null, lanes: [null, null], pairs: [],
     feedT: 0, lastD: 0, lastV: 0, stagedD: 0,
   };
   // (a race of two: { id, lane, name, res } of the other driver; feed: their place as last heard, see dragPose)
   const feed = new Map();
   // the others' runs seen on the tree (anyone's: practice or a race), by lane: { go, red, done, win }
   const shown = [null, null];
+  const paired = new Set();          // (the others in a lane on the strip, any pair)
 
   // ---- the HUD: the panel (top middle), the tree beside it, the question on the line, the timeslip
   const hudEl = document.querySelector('#hud');
@@ -247,7 +255,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const mine = lane === st.lane && st.phase !== 'off';
     const sh = shown[lane];
     const go = mine && (st.phase === 'tree' || st.phase === 'run' || st.phase === 'done') ? st.go : sh?.go;
-    const held = mine ? st.phase === 'line' || st.phase === 'tree' : !!st.lanes[lane];
+    const held = mine ? st.phase === 'line' || st.phase === 'tree' : st.phase !== 'off' && st.phase !== 'done' ? !!st.lanes[lane] : st.pairs.some((p) => p[lane]);
     o.pre = o.stage = held || (!!go && now < go + 1500);
     if (go) {
       const t = (now - go) / 1000;
@@ -291,7 +299,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       st.jump = false;
       requestAnimationFrame(() => { fader.style.opacity = '0'; });
       const c = st.car;
-      if (!c || !free() || (st.phase !== 'off' && st.phase !== 'done') || (st.lanes[lane] && st.lanes[lane].id !== mp?.id)) return;
+      if (!c || !free() || (st.phase !== 'off' && st.phase !== 'done')) return;
       st.phase = 'off';
       toLine(lane);
     }, FADE_S * 1000 + 20);
@@ -624,23 +632,22 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
     if (!canDrive || !st.car || !(sure || free())) return false;
     if (noCar()) return true;
-    const ours = (l) => !st.lanes[l] || st.lanes[l].id === mp?.id;
     if ((want === 0 || want === 1) && st.phase === 'line' && st.lane === want) return true;   // (there already)
-    const first = swap ? 1 - st.lane : !st.lanes[0] && !st.lanes[1] && st.phase === 'off' ? (Math.random() < 0.5 ? 0 : 1) : 0;
-    const lane = (want === 0 || want === 1) && ours(want) ? want : st.phase !== 'off' && !swap && ours(st.lane) ? st.lane : ours(first) ? first : ours(1 - first) ? 1 - first : -1;
-    if (lane < 0) { toast('BOTH LANES ARE TAKEN', 2000); return true; }
+    // (the lanes are shared, every race its own pair: a lane opposite somebody waiting alone races them)
+    const lane = want === 0 || want === 1 ? want : st.phase !== 'off' && !swap ? st.lane : swap ? 1 - st.lane
+      : waiting(0) ? 0 : waiting(1) ? 1 : st.phase === 'off' ? (Math.random() < 0.5 ? 0 : 1) : 0;
     if (st.phase === 'run' || st.phase === 'tree') cancel();
     st.phase = 'off';
     toLine(lane);
     return true;
   }
-  // R after a run: straight back onto the line in the same lane (or the other, if that one is taken now)
+  // a pair with a driver alone on the other line, not on a run nor kept for anyone: pulling in at lane l races them
+  function waiting(l) { return st.pairs.some((p) => !p[l] && p[1 - l] && !p[1 - l].run && !p[1 - l].w && p[1 - l].id !== mp?.id); }
+  // R after a run: straight back onto the line in the same lane, or the other
   function again(swap = false) {
     if (st.phase !== 'done' || !free()) return false;
     if (noCar()) return true;
-    let lane = swap ? 1 - st.lane : st.lane;
-    if (st.lanes[lane] && st.lanes[lane].id !== mp?.id) lane = 1 - lane;
-    if (st.lanes[lane] && st.lanes[lane].id !== mp?.id) { toast('BOTH LANES ARE TAKEN', 2000); return true; }
+    const lane = swap ? 1 - st.lane : st.lane;
     st.phase = 'off';
     toLine(lane);
     return true;
@@ -664,18 +671,25 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const local = (t) => now + (t - (mp ? mp.serverNow() : Date.now()));
     if (m.op === 'welcome') {
       // (online again, or the server restarted: it hears the lanes from the pages again; who holds one comes next)
-      st.lanes = [null, null];
+      st.lanes = [null, null]; st.pairs = []; paired.clear();
       if (st.phase === 'line' && st.said) mp?.dragSend({ t: 'drag', op: 'in', l: st.lane });
-    } else if (m.op === 'lanes' && Array.isArray(m.l)) {
-      st.lanes = [0, 1].map((k) => (m.l[k] && typeof m.l[k].id === 'string' ? { id: m.l[k].id, name: String(m.l[k].name || ''), run: m.l[k].run || '', w: !!m.l[k].w } : null));
+    } else if (m.op === 'lanes' && Array.isArray(m.p)) {
+      // the races on the strip, a pair of lanes each; ours is st.lanes (none: both empty)
+      const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w } : null);
+      st.pairs = m.p.slice(0, 40).filter(Array.isArray).map((p) => [one(p[0]), one(p[1])]);
+      st.lanes = st.pairs.find((p) => p[0]?.id === mp?.id || p[1]?.id === mp?.id) || [null, null];
+      paired.clear();
+      for (const p of st.pairs) for (const l of p) if (l && l.id !== mp?.id) paired.add(l.id);
       if (st.phase === 'line') otherText();
     } else if (m.op === 'no') {
-      // (the lane was taken by somebody else a moment before us)
-      if (st.phase === 'line' && m.l === st.lane) { cancel(); toast('THAT LANE IS TAKEN', 2000); }
+      // (an electric car, or the strip full: PAIRS_MAX races on at once)
+      if (st.phase === 'line' && m.l === st.lane) { cancel(); toast(m.why === 'full' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : 'THAT LANE IS TAKEN', 2000); }
     } else if (m.op === 'go' && Array.isArray(m.l) && Number.isFinite(m.go)) {
       const go = local(m.go);
       const mine = m.l.indexOf(mp?.id);
-      for (let k = 0; k < 2; k++) if (m.l[k] && m.l[k] !== mp?.id) shown[k] = { go, id: m.l[k], run: m.run, red: false, win: false };
+      // (the strip's tree shows our own race while we are on a line, else whichever started last)
+      const ours = st.phase === 'off' || st.phase === 'done' || mine >= 0;
+      if (ours) for (let k = 0; k < 2; k++) if (m.l[k] && m.l[k] !== mp?.id) shown[k] = { go, id: m.l[k], run: m.run, red: false, win: false };
       // (our practice as the server started it: its name for the run, which our figures go back under)
       if (mine >= 0 && !m.l[1 - mine] && (st.phase === 'tree' || st.phase === 'run') && !st.duel && mine === st.lane) st.run = m.run;
       // a race of two that we are in: the tree runs for both of us
@@ -699,14 +713,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       if (st.chIn?.id === m.id) { toast(`${(st.chIn.name || 'THEY').toUpperCase()} TOOK THE CHALLENGE BACK`, 2200); st.chIn = null; }
     } else if (m.op === 'chno' && typeof m.id === 'string') {
       const nm = String(m.name || mp?.nameOf(m.id) || st.chOut?.name || 'THEY').toUpperCase();
-      const why = m.why === 'strip' ? 'THE DRAG STRIP IS IN USE · TRY AGAIN SOON' : m.why === 'busy' ? `${nm} IS BUSY · TRY AGAIN SOON` : m.why === 'cannot' ? `${nm} CANNOT DRAG RACE HERE` : m.why === 'car' ? `${nm} IS IN AN ELECTRIC CAR · NO DRAG RACE` : m.why === 'gone' ? `${nm} IS GONE` : `${nm} SAID NO`;
+      const why = m.why === 'strip' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : m.why === 'busy' ? `${nm} IS BUSY · TRY AGAIN SOON` : m.why === 'cannot' ? `${nm} CANNOT DRAG RACE HERE` : m.why === 'car' ? `${nm} IS IN AN ELECTRIC CAR · NO DRAG RACE` : m.why === 'gone' ? `${nm} IS GONE` : `${nm} SAID NO`;
       if (st.chOut?.id === m.id) { st.chOut = null; toast(why, 2600); }
       else if (m.why === 'strip' || m.why === 'gone') toast(why, 2600);         // (our yes, too late or with the strip in use)
     } else if (m.op === 'chgo' && typeof m.id === 'string' && (m.l === 0 || m.l === 1)) {
       // a challenge taken: the server keeps lane l for us, onto its line from wherever we are
       st.chIn = null; st.chOut = null; st.reAsked = null; st.reFrom = null;
-      const lanes = st.lanes.slice();
+      const lanes = [null, null];
       lanes[m.l] = { id: mp?.id, name: '', run: '', w: true };
+      lanes[1 - m.l] = { id: m.id, name: String(m.name || ''), run: '', w: true };
       st.lanes = lanes;
       // (busy since our challenge or our yes, a race or a stage run, watching, the garage: not pulled out of it)
       if (!free()) { mp?.dragSend({ t: 'drag', op: 'out' }); toast('DRAG CHALLENGE OFF · YOU ARE BUSY', 2400); return; }
@@ -771,6 +786,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // at the strip: on it in any way, or within 2 km of it (H puts the car back on the line from here, as at Majoraadi's start)
     get here() { const c = st.car; return !!c && (st.phase !== 'off' || Math.hypot(c.x - MID[0], c.z - MID[1]) < NEAR_M); },
     get lanes() { return st.lanes; },
+    get pairs() { return st.pairs; },
+    // the other pairs' cars drawn see-through while we are on a line, the tree or a run (they share our lanes;
+    // multiplayer.js; everyone near is driven through meanwhile anyway): all in a lane but our own opponent. A fade
+    // level (0 to 1), or null
+    faded(id) {
+      if (!paired.has(id) || (st.phase !== 'line' && st.phase !== 'tree' && st.phase !== 'run' && !(st.phase === 'done' && performance.now() - st.doneAt < ROLLOUT_MS))) return null;
+      return st.duel?.id === id || (st.phase === 'line' && st.lanes[1 - st.lane]?.id === id) ? null : FADED;
+    },
     get lane() { return st.lane; },
     // waiting on the line, before a tree (the camera rises and looks round meanwhile, src/main.js): our car's spot and
     // the other lane's [ox, oz], beside it across the strip, and the way the strip runs; null otherwise
@@ -802,7 +825,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         for (let l = 0; l < 2; l++) {
           const b = boxes[l];
           if (!b) continue;
-          const taken = !!st.lanes[l] && st.lanes[l].id !== mp?.id;
+          const taken = false;           // (shared lanes: a box always takes a car, Martin 2 Dec 2026)
           const mine = st.phase !== 'off' && st.lane === l;
           // (after a run too: driving back into a box is one way to go again, Martin 27 Nov, R the other)
           const open = st.phase === 'off' || st.phase === 'done';
@@ -818,8 +841,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         let l = inBox(0) ? 0 : inBox(1) ? 1 : -1;
         if (st.cool && l < 0) st.cool = false;
         if (l >= 0 && !st.cool && along && slow) {
-          if (st.lanes[l] && st.lanes[l].id !== mp?.id) { st.cool = true; toast(`THIS LANE IS TAKEN · ${(st.lanes[l].name || '').toUpperCase()}`, 2000); }
-          else jumpTo(l);
+          jumpTo(l);
         }
       }
       // ---- on the line: the lane ours on the server once all round is ready
@@ -884,7 +906,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         // (the other driver's figures never came: they left, or their page lost its connection)
         // (not while the server still has them on their run, their lane held: on a slow page a run takes long, and their
         // figures came after this had called it NO FINISH, 2 Dec; the server frees a lane on a run after 128 s)
-        if (st.duel && !st.duel.res && now - st.doneAt > 20000 && !st.lanes.some((l) => l?.id === st.duel.id && l.run)) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null }; judge(); showSlip(); }
+        if (st.duel && !st.duel.res && now - st.doneAt > 20000 && !st.pairs.some((p) => p.some((l) => l?.id === st.duel.id && l.run))) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null }; judge(); showSlip(); }
         // (and not before half a minute: a car let roll after the finish is far down the runway in a few seconds)
         const far = Math.hypot(car.x - MID[0], car.z - MID[1]);
         if ((far > QUARTER / 2 + DONE_GONE && now - st.doneAt > DONE_MS) || far > NEAR_M) st.phase = 'off';      // (the slip stays up till closed)

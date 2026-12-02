@@ -38,7 +38,7 @@ import { stickShift, stickAt } from '../cars/physics.js';
 import { ringTex, beamTex } from './decor.js';
 import { escapeHtml } from './race.js';
 import { CARS } from '../cars/specs.js';
-import { DRAG_NO_CARS } from './dragrules.js';
+import { DRAG_NO_CARS, dragOut } from './dragrules.js';
 import { jobs } from '../jobs.js';
 import { createDragTape } from './dragreplay.js';
 
@@ -59,7 +59,6 @@ const DONE_TREE_MS = 8000;                  // after one's run the strip's tree 
 // of it, and H took it to Toomemägi). The garage's card and LAP TIMES's tab follow the same circle.
 const NEAR_M = 2000;
 const STUCK_S = 4;                          // the clutch dropped and the car not off the line in this long (its own clock): the run is off
-const LANE_OUT = 4.9;                       // m from the lane's middle: out of the lane (over the centre line or the edge)
 const RE_WAIT = 30000;                       // ms a rematch question stands (asked, or to answer)
 const CH_WAIT = 30000;                       // ms a challenge stands (asked, or to answer)
 // m away from the strip after a run: its figures on the panel and the race's outcome go (Martin 28 Nov: "let the drag
@@ -399,6 +398,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     toast('BACK ON THE LINE · FOR A NEW OPPONENT', 1800);
   }
   function practice() {
+    if (st.phase === 'off' || st.phase === 'done') return 'off';     // (main.js puts the car on the line, then soon())
     if (st.phase !== 'line') return;
     if (!st.said) { toast('GETTING READY', 1500); return; }
     // (the other lane kept for a driver on their way, a challenge's or a rematch's: the race of two comes first)
@@ -412,7 +412,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (mp) mp.dragSend({ t: 'drag', op: 'solo', go: Math.round(mp.serverNow() + (st.go - performance.now())) });
   }
   function startTree(go, duel, run) {
-    if (duel) st.avoid = '';
+    if (duel) { st.avoid = ''; st.lastOpp = duel.id; }
     st.phase = 'tree'; st.go = go; st.duel = duel; st.run = run; st.hinted = false;
     st.photoDue = false; st.photoTaken = false; st.photoMs = null;
     if (st.photoUrl) { URL.revokeObjectURL(st.photoUrl); st.photoUrl = ''; }
@@ -603,6 +603,17 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const o = st.duel;
     if (!o || (st.phase !== 'done' && st.phase !== 'off') || !free()) return;
     const was = { id: o.id, name: o.name };
+    // (they are not on a line: off driving somewhere, even far away, Martin 2 Dec 2026: "clicked rematch like 2 min after
+    // the race and the other player drove somewhere away already, so it put me to the start ... if rematch is clicked,
+    // then it is asked from the old driver still"): asked as a challenge, wherever they are, both put on the lines on
+    // their yes, and we told of a no, no answer or their being gone
+    // (still round the strip: the rematch question as before, us on the line at once and their lane kept)
+    const pose = mp?.poseOf?.(was.id);
+    const round = pose && Math.hypot(pose[0] - MID[0], pose[1] - MID[1]) < QUARTER / 2 + 400;
+    if (mp?.online && !round && !st.pairs.some((p) => p.some((l) => l?.id === was.id))) {
+      if (challenge(was.id, was.name)) { st.chOut.re = true; st.wonOff = st.run; }
+      return;
+    }
     // (the sides swap at every rematch, Martin 2 Dec: "change sides every time a rematch happens with the same player";
     // the other driver's ACCEPT swaps theirs too)
     if (!(st.phase === 'done' ? again(true) : goLine(st.car, false, true))) return;
@@ -683,13 +694,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (chal) {
       won.className = 'ask';
       const cn = CARS[st.chIn.car]?.short?.toUpperCase() || '';
-      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.chIn.name || 'SOMEBODY')}</b> CHALLENGES YOU TO A DRAG RACE${cn ? ` · ${escapeHtml(cn)}` : ''}</p>
+      const re = st.lastOpp === st.chIn.id;      // (the one we last raced: their REMATCH from wherever we are)
+      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.chIn.name || 'SOMEBODY')}</b> ${re ? 'WANTS A REMATCH' : 'CHALLENGES YOU TO A DRAG RACE'}${cn && !re ? ` · ${escapeHtml(cn)}` : ''}</p>
         <div class="btns"><button data-re="chyes">ACCEPT</button><button data-re="chno" class="no">NO</button></div>`;
       return;
     }
     if (sent) {
       won.className = 'ask sent';
-      won.innerHTML = `<p class="vs">DRAG RACE CHALLENGE SENT · WAITING FOR <b>${escapeHtml(st.chOut.name || 'THEM')}</b></p>
+      won.innerHTML = `<p class="vs">${st.chOut.re ? 'REMATCH ASKED' : 'DRAG RACE CHALLENGE SENT'} · WAITING FOR <b>${escapeHtml(st.chOut.name || 'THEM')}</b></p>
         <div class="btns"><button data-re="chx" class="no">TAKE IT BACK</button></div>`;
       return;
     }
@@ -746,6 +758,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   function keptLane() { return st.phase === 'line' ? -1 : st.lanes.findIndex((l) => l?.id === mp?.id && l.w); }
   // a pair with a driver alone on the other line, not on a run nor kept for anyone: pulling in at lane l races them
   function waiting(l) { return st.pairs.some((p) => !p[l] && p[1 - l] && !p[1 - l].run && !p[1 - l].w && p[1 - l].id !== mp?.id); }
+  // R on the strip but off its line (the garage, another car, a jump put us out of the lane where we stood, Martin
+  // 2 Dec 2026: "started a drag, went to garage chose a different car and then pressed R which put me to some gravel
+  // road", the car's way back being empty after the change): back onto the line, the same lane
+  function lineAgain() {
+    if (st.phase !== 'off' || !canDrive || !st.car || !free() || st.jump) return false;
+    const [d, w] = stripPos(st.car);
+    if (d < -80 || d > QUARTER + 400 || Math.abs(w) > 30 || Math.abs(st.car.vx) > 8) return false;
+    return goLine(st.car, false, false, st.lane === 0 || st.lane === 1 ? st.lane : -1);
+  }
   // R after a run: straight back onto the line in the same lane, or the other
   // (after a practice run the other lane each time, Martin 2 Dec: "doing practice runs puts me in the same lane all the
   // time, perhaps do one at a time there as well")
@@ -843,7 +864,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       if (st.chIn?.id === m.id) { toast(`${(st.chIn.name || 'THEY').toUpperCase()} TOOK THE CHALLENGE BACK`, 2200); st.chIn = null; }
     } else if (m.op === 'chno' && typeof m.id === 'string') {
       const nm = String(m.name || mp?.nameOf(m.id) || st.chOut?.name || 'THEY').toUpperCase();
-      const why = m.why === 'strip' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : m.why === 'busy' ? `${nm} IS BUSY · TRY AGAIN SOON` : m.why === 'cannot' ? `${nm} CANNOT DRAG RACE HERE` : m.why === 'car' ? `${nm} IS IN AN ELECTRIC CAR · NO DRAG RACE` : m.why === 'gone' ? `${nm} IS GONE` : `${nm} SAID NO`;
+      const why = m.why === 'strip' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : m.why === 'busy' ? `${nm} IS BUSY · TRY AGAIN SOON` : m.why === 'cannot' ? `${nm} CANNOT DRAG RACE HERE` : m.why === 'car' ? `${nm} IS IN AN ELECTRIC CAR · NO DRAG RACE` : m.why === 'gone' ? `${nm} IS GONE` : `${nm} SAID NO${st.chOut?.re ? ' TO A REMATCH' : ''}`;
       if (st.chOut?.id === m.id) { st.chOut = null; toast(why, 2600); }
       else if (m.why === 'strip' || m.why === 'gone') toast(why, 2600);         // (our yes, too late or with the strip in use)
     } else if (m.op === 'chgo' && typeof m.id === 'string' && (m.l === 0 || m.l === 1)) {
@@ -1005,7 +1026,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     takePhoto,
     get best() { return best; },
     get runs() { return runs; },
-    shift, practice, leave, again, cancel, message, heard, dragPose, closeSlip, challenge,
+    // P off the line (Martin 2 Dec 2026: "if i am not in the start line and clicking P i can go straight to doing a
+    // practice start without the additional P confirm"): put on the line, the practice starts once the lane is ours
+    soon() { if (st.phase === 'line') st.autoP = performance.now(); },
+    shift, practice, leave, again, rematch, cancel, message, heard, dragPose, closeSlip, challenge,
     // the action replay (src/race/dragreplay.js): can be played now / its data
     get canReplay() { return canReplay(); },
     replayData,
@@ -1014,6 +1038,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     get canChallenge() { return canDrive && !!mp?.online; },
     // the DRAG STRIP button: straight onto the line of a free lane
     goLine,
+    lineAgain,
     // the car was put somewhere (place() in main.js): unless it was onto our line, the run is off
     placed() { if (!st.placing && st.phase !== 'off') cancel(st.phase === 'done' ? '' : 'DRAG RUN CANCELLED'); },
     update(car, dt, look = null) {
@@ -1053,6 +1078,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       if (st.phase === 'line' && !st.said && strip.built && ready() && world.ready(car.x, car.z)) {
         st.said = true;
         mp?.dragSend(inMsg());
+      }
+      // ---- P pressed off the line: its practice, once the server has our lane (somebody waiting opposite: the race)
+      if (st.autoP) {
+        if (st.phase !== 'line' || now - st.autoP > 30000) st.autoP = 0;
+        else if (st.said && (!mp?.online || st.lanes[st.lane]?.id === mp.id) && now - st.autoP > 400) { st.autoP = 0; practice(); }
       }
       // ---- the tree's beeps (Martin 27 Nov: "start light beeps too"): a pip as each amber lights and the long high one
       // of Majoraadi's start at green (none at green after a red light); once each, the latest only after a slow frame
@@ -1098,7 +1128,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
           if (st.t.q != null && st.v.q == null && st.t.qa != null) st.v.q = (TRAP / Math.max(1e-3, st.t.q - st.t.qa)) * 3.6;
           elTime.textContent = fmt(st.t.q ?? (ct - st.leave.t));
         } else elTime.textContent = '0.000';
-        if (Math.abs(w - LANES[st.lane]) > LANE_OUT && d > 0 && !st.foul) { st.foul = true; toast('OUT OF YOUR LANE', 2000); }
+        if (dragOut(w, st.lane, st.car.halfWid ?? 0.9) && d > 0 && !st.foul) { st.foul = true; toast('OUT OF YOUR LANE', 2000); }
         st.prev = { d, w, t: ct };
         if (st.t.q != null) finishRun(false);
         // (stopped, turned back or gone off the strip before the line: no time)

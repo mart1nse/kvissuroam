@@ -2540,6 +2540,7 @@ let respawning = false;
 async function goLastSpot() {
   if (respawning) return;
   if (drag?.again()) return;                       // (after a drag run: straight back onto the line)
+  if (drag?.lineAgain()) return;                   // (where the line is, off it after the garage or another car: onto it)
   if (drag?.pin) return;                           // (held on its line: nowhere to go back to; Backspace leaves the lane)
   respawning = true;
   try {
@@ -3006,7 +3007,11 @@ input.on('KeyZ', shiftBy(-1));
 // the drag strip (src/race/drag.js): P practice, Backspace off the line; with WASD driving its gears are E and Q
 // (A steers there; Q, BOOST's key, is read before the key list so it shifts down on the strip)
 if (DRAG) {
-  input.on('KeyP', () => { if (mode === 'drive') drag?.practice(); });
+  // (off the line: onto it, and the practice starts there by itself, Martin 2 Dec 2026)
+  input.on('KeyP', () => {
+    if (mode !== 'drive' || !drag || drag.practice() !== 'off') return;
+    if (drag.again() || drag.lineAgain() || goDrag()) drag.soon();
+  });
   input.on('Backspace', () => { if (mode === 'drive') drag?.leave(); });
   addEventListener('keydown', (e) => {
     if (e.repeat || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !drag?.stick || overlayOpen()) return;

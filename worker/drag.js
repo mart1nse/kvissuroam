@@ -412,7 +412,7 @@ export class DragDesk {
       if (this.chAt.size > 500) this.chAt.clear();
       this.chAt.set(me.id, now);
       const o = this.sock(m.id);
-      if (!o || !o.a.dc || !me.dc) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o?.a.name || '', why: 'cannot' }); return true; }
+      if (!o || !o.a.dc || !me.dc) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o?.a.name || '', why: o ? 'cannot' : 'gone' }); return true; }
       // (an electric car holds no lane: the one asked in one is told so; the asker's own page does not ask from one)
       if (DRAG_NO_CARS.has(o.a.car) || DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o.a.name, why: 'car' }); return true; }
       // (either on a run: not now; the strip itself is never in use, every race its own pair)

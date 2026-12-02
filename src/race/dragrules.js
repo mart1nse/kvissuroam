@@ -9,13 +9,13 @@
 // [quickest ET in s, fastest trap speed in km/h], from `node tools/drag-launch-test.mjs none limits`; a car not in
 // the list (a new one, the Rocket) puts no time on the board until it is added.
 export const DRAG_LIMITS = {
-  w201: [15.94, 146], crv: [17.97, 131], enyaq: [14.4, 165], rav4: [17.43, 137], passat: [17.46, 132], mazda6: [16.76, 138],
-  bz4x: [12.38, 189], f40: [11.42, 220], cgt: [11.16, 228], audi200: [14.27, 161], m3: [12.49, 199], impreza: [12.27, 186],
+  w201: [15.94, 146], crv: [17.97, 131], rav4: [17.43, 137], passat: [17.46, 132], mazda6: [16.76, 138],
+  f40: [11.42, 220], cgt: [11.16, 228], audi200: [14.27, 161], m3: [12.49, 199], impreza: [12.27, 186],
   focus: [11.36, 197], bus: [26.2, 85],
 };
 // The strip on the map, for the server's look at where a car was on its run (worker/drag.js `seenCheck`): the same
 // frame as src/race/dragstrip.js D (the runway's frame RW of src/world/lennujaam.js, its start line S_LINE, running
-// west), d down the strip from the start line and w across it; drag-scenarios-test.mjs holds the two together.
+// west), d down the strip from the start line and w across it; tools/drag-challenge-test.mjs holds the two together.
 const RW_O = [-1231.9, 11083.2], RW_U = [558.3 + 1231.9, 10962.2 - 11083.2], S_LINE = 1110;
 const ru = Math.hypot(RW_U[0], RW_U[1]), RU = [RW_U[0] / ru, RW_U[1] / ru];
 export const STRIP_O = [RW_O[0] + RU[0] * S_LINE, RW_O[1] + RU[1] * S_LINE], STRIP_U = [-RU[0], -RU[1]];
@@ -48,6 +48,10 @@ export function seenRun(pts, lane, car) {
   }
   return o;
 }
+// The electric cars stay off the strip (Martin 2 Dec 2026: "remove the rocket as other EV's from the drag cars as no
+// real shifting except for RT"): the page does not put them on the line, the server holds no lane for one, and the
+// board takes no time from one (they are out of DRAG_LIMITS). A new electric car goes in here too.
+export const DRAG_NO_CARS = new Set(['rocket', 'enyaq', 'bz4x']);
 // the board's track name for the drag strip (the laps table's `track`)
 export const DRAG_TRACK = 'drag';
 
@@ -65,4 +69,15 @@ export function dragRefused(car, r) {
   const sp = [t60, t330, t8, t1000].filter((v) => v != null);
   if (!sp.every(Number.isFinite) || sp.some((v, i) => v <= 0 || v >= et || (i && v <= sp[i - 1]))) return 'splits';
   return null;
+}
+
+// A race of two's outcome from its two runs (as src/race/drag.js judges it on each page): a red light loses (both red:
+// the earlier one), then leaving the lane, then not finishing; else the first over the line, by R/T + ET. 1 when a
+// wins, -1 when b does, 0 when neither (both out the same way). A run that never came is no finish ({ dnf: 1 }).
+export function dragWinner(a, b) {
+  const bad = (r) => (r.red ? 3 : 0) + (r.foul ? 2 : 0) + (r.dnf ? 1 : 0);
+  if (a.red && b.red) return Number.isFinite(a.rt) && Number.isFinite(b.rt) && a.rt !== b.rt ? (a.rt > b.rt ? 1 : -1) : 0;
+  if (bad(a) !== bad(b)) return bad(a) < bad(b) ? 1 : -1;
+  if (Number.isFinite(a.tot) && Number.isFinite(b.tot)) return a.tot <= b.tot ? 1 : -1;
+  return 0;
 }

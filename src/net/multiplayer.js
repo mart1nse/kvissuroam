@@ -1278,13 +1278,22 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     } catch { /* offline */ }
     return jumps;
   }
+  // A POST that did not get there (no answer, a deploy starting the server again, too many requests) is sent again a
+  // few times, 20 s more apart each time, as a held lap's drive is (2 Dec 2026); the answer of the one that got there
+  const postAgain = async (url, body) => {
+    for (let k = 0; ; k++) {
+      let r = null;
+      try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body }); } catch { /* no answer */ }
+      if ((r && r.status !== 408 && r.status !== 429 && r.status < 500) || k >= REPLAY_TRIES) return r;
+      await new Promise((go) => setTimeout(go, REPLAY_WAIT * (k + 1)));
+    }
+  };
   async function sendJump(j, trace, car) {
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await fetch(api('/api/jump'), { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }) });
-      return r.ok ? await r.json() : null;
+      const r = await postAgain(api('/api/jump'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }));
+      return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
   // a jump's replay by its id on the board, ready to play as a record lap's (playReplay)
@@ -1312,9 +1321,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await fetch(api('/api/towerlap'), { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }) });
-      return r.ok ? await r.json() : null;
+      const r = await postAgain(api('/api/towerlap'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }));
+      return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
   // a terrace lap's replay by its id on the board, ready to play as a record lap's (playReplay)
@@ -1431,6 +1439,17 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // A Pirita-Kose lap given up (src/race/laplines.js PART_S): its drive so far, packed in the work queue's steps as a
   // finished lap's is, then one request; nameless, as the finished laps' drives are. Tallinn only, as long as the
   // server takes drives (410 stops them as it does the laps').
+  // A drag run's drive (src/race/laplines.js DRAG_HOUR): packed in the work queue's steps, one request, nameless;
+  // Tartu only (the strip is there), until the server says it has enough (410)
+  let dragOn = true;
+  async function sendDragLine(trace, car, lane, r) {
+    if (!dragOn || TALLINN || STEALTH || !trace || !ticket) return;
+    try {
+      const z = await pack(trace, jobs);
+      const res = await fetch(api('/api/dragline'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, car, lane, ms: trace.ms, r, z }) });
+      if (res.status === 410) dragOn = false;
+    } catch { /* lost: the next run counts as much */ }
+  }
   async function sendPart(trace, car, part) {
     if (!lineOn || !TALLINN || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
     try {
@@ -1829,6 +1848,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     get counted() { return driving && !STEALTH; },
     poseOf(id) { const o = others.get(id); return o?.pose || null; },
     nameOf(id) { return others.get(id)?.name; },
+    // the kind of car another player drives (its id in src/cars/specs.js), '' when not heard
+    carIdOf(id) { return others.get(id)?.car || ''; },
     colourOf(id) { return others.get(id)?.colour; },
     // another player's car as drawn now (null when far: then nobody sees a sign on it), and its kind
     carOf(id) { const o = others.get(id); return o?.model && o.near ? { group: o.model.group, car: o.modelCar } : null; },
@@ -1891,7 +1912,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     recordOf,
     recordTime,
     lapMark,
-    sendPart,
+    sendPart, sendDragLine,
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
       if (STEALTH) return;                                       // kept in this browser only (race.js)

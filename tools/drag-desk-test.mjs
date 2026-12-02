@@ -9,7 +9,8 @@ const STRIP = { at: (d, w) => [STRIP_O[0] + STRIP_U[0] * d - STRIP_U[1] * w, STR
 
 const all = [], socks = [];
 const kept = [], refused = [];
-const lobby = { broadcast: (m) => all.push(m), ctx: { getWebSockets: () => socks }, dragTime: (t) => kept.push(t), dragRefused: (m, r, why) => refused.push(why) };
+const hist = [];
+const lobby = { broadcast: (m) => all.push(m), ctx: { getWebSockets: () => socks }, dragTime: (t) => kept.push(t), dragRefused: (m, r, why) => refused.push(why), dragHist: (e) => hist.push(e) };
 const sock = (id, name) => {
   let att = JSON.stringify({ id, name, car: 'f40', ip: `ip-${id}` });
   const ws = { got: [], send: (s) => ws.got.push(JSON.parse(s)), deserializeAttachment: () => JSON.parse(att), serializeAttachment: (a) => { att = JSON.stringify(a); } };
@@ -72,9 +73,13 @@ assert.deepEqual(refused.slice(1), ['et', 'trap', 'splits', 'clock'], 'too quick
 practise(run1, 90000, true);
 assert.equal(kept.length, 2, 'a slow-motion run on the board');
 // a car with no limits worked out (a new one) puts nothing on the board
-A.serializeAttachment({ ...me(A), car: 'rocket' });
+A.serializeAttachment({ ...me(A), car: 'newcar' });
 practise(run1);
 assert.equal(kept.length, 2); assert.equal(refused.at(-1), 'car');
+// an electric car holds no lane at all (Martin 2 Dec: no EVs on the drag strip, dragrules.js DRAG_NO_CARS)
+A.serializeAttachment({ ...me(A), car: 'rocket' });
+say(A, { op: 'out' }); say(A, { op: 'in', l: 0 });
+assert.equal(A.got.filter((m) => m.op === 'no').at(-1)?.l, 0, 'a Rocket is told no'); assert.ok(!desk.lanes[0], 'and holds no lane');
 A.serializeAttachment({ ...me(A), car: 'f40' });
 // Bob back in the left lane, Ann out and in again: the race of two starts by itself
 say(A, { op: 'out' });
@@ -147,4 +152,71 @@ say(A, { op: 're', id: 'b' });
 assert.equal(B.got.length, nB, 'one question in a few seconds');
 say(B, { op: 'reno', id: 'a' });
 assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
-console.log('OK: the drag desk holds the lanes, starts the race of two, passes on results, the feed and the rematch question, and puts clean runs on the board');
+
+// ---- the history (Martin 2 Dec 2026): each race of two judged by the server once both runs are in, practices that
+// got to their figures; a time the board refused shows as not counted
+{
+  const run = { rt: 0.4, et: 12.5, vq: 198, red: 0, foul: 0, dnf: 0, tot: 12.9 };
+  for (const ws of [A, B, C, D]) say(ws, { op: 'out' });
+  hist.length = 0;
+  const race = (ra, rb, inp = ['kb', 'wheel']) => {
+    say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+    const g = last('go');
+    for (const l of desk.lanes) l.go = Date.now() - 30000;
+    // (the cars seen driving their runs, as the server holds the figures against that)
+    if (ra) drive('a', 0, ra.et); if (rb) drive('b', 1, rb.et);
+    if (ra) say(A, { op: 'end', run: g.run, r: ra, inp: inp[0] });
+    if (rb) say(B, { op: 'end', run: g.run, r: rb, inp: inp[1] });
+    say(A, { op: 'out' }); say(B, { op: 'out' });
+    return g;
+  };
+  // Bob quicker by R/T + ET: his win, the lanes as they were, cars and controllers kept
+  race(run, { ...run, rt: 0.35, tot: 12.85 });
+  assert.equal(hist.length, 1, 'a race of two kept once both runs are in');
+  const [h] = hist;
+  assert.equal(h.k, 'd');
+  assert.deepEqual(h.l.map((x) => [x.name, x.car, x.inp, x.win, x.tot]), [['Ann', 'f40', 'kb', 0, 12.9], ['Bob', 'f40', 'wheel', 1, 12.85]]);
+  // a red light loses whatever the clock says; leaving the lane loses to a clean run
+  race({ ...run, red: 1, rt: -0.1, tot: 12.4 }, { ...run, tot: 13.5 });
+  assert.deepEqual(hist.at(-1).l.map((x) => x.win), [0, 1], 'a red light loses');
+  race({ ...run, foul: 1 }, { ...run, tot: 14 });
+  assert.deepEqual(hist.at(-1).l.map((x) => x.win), [0, 1], 'out of lane loses');
+  // Bob drives off his line in the middle of the run (no figures): no finish, Ann wins once hers is in
+  race(run, null);
+  assert.deepEqual(hist.at(-1).l.map((x) => [x.win, x.dnf]), [[1, 0], [0, 1]], 'a run that never came is no finish');
+  // a time the board did not believe (quicker than an F40 can): not counted, no figures shown, and it loses
+  race({ ...run, et: 9, tot: 9.4 }, run);
+  assert.deepEqual(hist.at(-1).l.map((x) => [x.win, x.nc, x.et]), [[0, 1, null], [1, 0, 12.5]], 'a refused time is not counted');
+  // a page gone mid-race: judged at once with what is in
+  const n0 = hist.length;
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+  const g = last('go');
+  desk.lanes[0].go = Date.now() - 30000;
+  drive('a', 0, run.et);
+  say(A, { op: 'end', run: g.run, r: run, inp: 'pad' });
+  assert.equal(hist.length, n0, 'waits for the other run');
+  desk.gone(me(B));
+  assert.equal(hist.length, n0 + 1, 'judged when the other driver goes');
+  assert.deepEqual(hist.at(-1).l.map((x) => x.win), [1, 0]);
+  say(A, { op: 'out' });
+  // practices: one that finished (kept, its win = clean), one driven off before its figures (not kept)
+  say(A, { op: 'in', l: 1 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+  let p = last('go');
+  desk.lanes[1].go = Date.now() - 30000;
+  drive('a', 1, run.et);
+  say(A, { op: 'end', run: p.run, r: run, inp: 'kb' });
+  assert.equal(hist.at(-1).k, 'p');
+  assert.equal(hist.at(-1).l[0], null); assert.equal(hist.at(-1).l[1].win, 1);
+  const n1 = hist.length;
+  say(A, { op: 'out' }); say(A, { op: 'in', l: 1 }); say(A, { op: 'solo', go: Date.now() + 1000 });
+  say(A, { op: 'out' });
+  assert.equal(hist.length, n1, 'a practice with no figures is no history');
+  // a race whose runs never come is judged when it has run too long (the next message sweeps it)
+  say(A, { op: 'in', l: 0 }); say(C, { op: 'in', l: 1 });
+  p = last('go');
+  for (const [, o] of desk.open) o.at -= 200000;
+  say(D, { op: 'in', l: 5 });
+  assert.equal(hist.length, n1 + 1, 'a stale race judged');
+  assert.deepEqual(hist.at(-1).l.map((x) => [x.dnf, x.win]), [[1, 0], [1, 0]], 'nobody finished: no winner');
+}
+console.log('OK: the drag desk holds the lanes, starts the race of two, passes on results, the feed and the rematch question, puts clean runs on the board and keeps the history of the races');

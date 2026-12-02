@@ -11,6 +11,7 @@
 //   node tools/drag-challenge-test.mjs [url] [shots=dir]
 import { createRequire } from 'module';
 import assert from 'node:assert/strict';
+import { STRIP_O, STRIP_U } from '../src/race/dragrules.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const base = process.argv.slice(2).find((v) => v.startsWith('http')) || 'http://localhost:8787/?drag=1&q=low&trees=old';
 const shots = process.argv.find((v) => v.startsWith('shots='))?.slice(6);
@@ -59,6 +60,9 @@ const A = await open('Ann'), B = await open('Bob'), C = await open('Cid');
 const [ia, ib, ic] = [await idOf(A), await idOf(B), await idOf(C)];
 const far = await A.evaluate(() => { const c = __game.car, m = __game.drag().strip.frame.at(0, 0); return Math.round(Math.hypot(c.x - m[0], c.z - m[1])); });
 console.log(`the cars start ${far} m from the strip's line`);
+// (the server's own copy of the strip's place, src/race/dragrules.js, the same as the page's src/race/dragstrip.js)
+const fr = await A.evaluate(() => { const f = __game.drag().strip.frame; return [...f.O, ...f.U]; });
+assert.ok([...STRIP_O, ...STRIP_U].every((v, i) => Math.abs(v - fr[i]) < 1e-6), `the strip's frame the same on both sides: ${fr} / ${[...STRIP_O, ...STRIP_U]}`);
 
 // ---- 1) the mark, the question, a no
 await challenge(A, ib);

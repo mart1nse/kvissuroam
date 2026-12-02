@@ -1723,8 +1723,17 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
 
   connect();
 
+  // fn() with only these cars of the others drawn (the drag strip's photo finish: the two racers, not the other pairs
+  // crossing the line beside them), all as they were after
+  function only(ids, fn) {
+    const hid = [];
+    for (const o of others.values()) { const g = o.model?.group; if (g?.visible && o.near && !ids.has(o.id)) { g.visible = false; hid.push(g); } }
+    for (const m of far.all) if (m.visible) { m.visible = false; hid.push(m); }
+    try { return fn(); } finally { for (const g of hid) g.visible = true; }
+  }
   return {
     update,
+    only,
     collide,
     get tops() { return tops; },
     carsNear,

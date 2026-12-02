@@ -146,5 +146,20 @@ E[1].ws.send(JSON.stringify({ t: 'dp', a: [1, 5.5, 2, 3, Date.now()] }));
 await sleep(400);
 assert.deepEqual(E.map((x, i) => x.got.slice(fm[i]).filter((m) => m.t === 'dp').length), [0, 0, 0, 0, 0, 1, 0, 0]);
 ok('P1 four races starting together, each its own feed');
+// all four end, in a jumble: each race judged once with its own two runs, told to all as its own history entry
+const http = base.replace(/^ws/, 'http');
+const h0 = (await (await fetch(`${http}/api/draghist`)).json()).list.length;
+const hm = E[0].got.length;
+const rr = (et) => ({ rt: 0.3, et, t60: 2, t330: 5, t8: 8, t1000: 10, v8: 150, vq: 200, red: 0, foul: 0, dnf: 0, tot: et + 0.3 });
+for (const i of [3, 4, 1, 6, 0, 7, 2, 5]) { const g = gos[i % 4]; say(E[i], { op: 'end', run: g.run, r: rr(12 + i / 10) }); say(E[i], { op: 'out' }); }
+const t5 = Date.now();
+let hs = [];
+while (Date.now() - t5 < 4000 && hs.length < 4) { hs = E[0].got.slice(hm).filter(op('hist')); await sleep(50); }
+assert.equal(hs.length, 4, 'four history entries');
+assert.deepEqual(hs.map((h) => h.e.l.map((x) => x.name).join(' ')).sort(), ['Q0 Q4', 'Q1 Q5', 'Q2 Q6', 'Q3 Q7']);
+const h1 = (await (await fetch(`${http}/api/draghist`)).json()).list.length;
+assert.equal(h1 - h0, 4, 'kept by the lobby too');
+assert.ok(await wait(E[0], (m) => op('lanes')(m) && m.p.length === 0, 3000, hm), 'the strip empty again');
+ok('P1b four races ending in a jumble: each judged once, four history entries, the strip empty');
 for (const x of E) x.ws.close();
 console.log(`OK: ${n} drag scenarios through the server with bots`);

@@ -114,6 +114,24 @@ await bigIs(A, /NO WINNER/, 90000);
 await bigIs(B, /NO WINNER/, 90000);
 console.log('3) Bob left in GET READY, Ann did not start: Ann sees', await big(A), '| Bob sees', await big(B));
 
+// ---- 3b) Ann asks for a rematch, Bob does not press ACCEPT but the DRAG STRIP button: his kept lane all the same, the race
+await A.evaluate(() => document.querySelector('#dragwin [data-re="ask"]').click());
+await onLine(A);
+await bigIs(B, /WANTS A REMATCH/);
+await A.waitForFunction((b) => { const d = __game.drag(); return d.lanes[1 - d.lane]?.id === b && d.lanes[1 - d.lane].w; }, ib, { timeout: 10000 });
+const annLane = await A.evaluate(() => __game.drag().lane);
+await B.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
+await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.drag().phase === 'tree' && __game.drag().duel, null, { timeout: 300000, polling: 200 })));
+assert.equal(await B.evaluate(() => __game.drag().lane), 1 - annLane, 'Bob in the lane kept for him');
+console.log(`3b) rematch taken with the DRAG STRIP button: Bob in lane ${1 - annLane}, the race on`);
+// (the photo finish's way of drawing only the two racers: everything back as it was after)
+const shown0 = await A.evaluate(() => __game.scene?.children?.filter((c) => c.visible).length ?? -1);
+assert.equal(await A.evaluate(() => __game.mp().only(new Set(), () => 7)), 7);
+assert.equal(await A.evaluate(() => __game.scene?.children?.filter((c) => c.visible).length ?? -1), shown0, 'all shown again after');
+await B.keyboard.press('Backspace');
+await bigIs(A, /NO WINNER/, 90000);
+await A.waitForTimeout(4200);
+
 // ---- 4) the rematch, Bob's lane kept, his no, Cid then
 await A.evaluate(() => document.querySelector('#dragwin [data-re="ask"]').click());
 await onLine(A);

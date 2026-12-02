@@ -50,7 +50,8 @@ const AMBER_S = 0.5;                        // the sportsman's tree: each amber 
 const PRACTICE_WAIT = [1.4, 2.4];           // s from PRACTICE to the first amber (a random wait, as the tree's own)
 const NO_START_S = 8;                       // past green with no clutch drop: the run is off
 const FADED = 0.25;                         // the other pairs' cars on the strip: this far towards solid (multiplayer.js k: 0.1 + 0.9 k opaque)
-const ROLLOUT_MS = 10000;                   // after the finish: others still pass through the car this long
+const ROLLOUT_MS = 10000;
+const DONE_TREE_MS = 8000;                  // after one's run the strip's tree shows its lights this long before another pair's                   // after the finish: others still pass through the car this long
 // 'at the strip' within this of its middle: H puts the car back on the line from anywhere in it (Martin 27 Nov: "put to
 // the drag strip if i am in a 2km circle around it"; at 250 m past the ends a car rolled out after a quick run was out
 // of it, and H took it to Toomemägi). The garage's card and LAP TIMES's tab follow the same circle.
@@ -645,6 +646,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
     if (!canDrive || !st.car || !(sure || free())) return false;
     if (noCar()) return true;
+    // (a lane kept for us, a challenge's or a rematch's: that one, whichever way we come, 2 Dec 2026)
+    if (want !== 0 && want !== 1) want = keptLane();
     if ((want === 0 || want === 1) && st.phase === 'line' && st.lane === want) return true;   // (there already)
     // (H during or after a practice run: the other lane, as R after one, Martin 2 Dec: "clicking H after or during drag
     // always puts me right")
@@ -657,6 +660,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     toLine(lane);
     return true;
   }
+  // the lane kept for us on the server (a challenge taken, a rematch asked of us), or -1
+  function keptLane() { return st.phase === 'line' ? -1 : st.lanes.findIndex((l) => l?.id === mp?.id && l.w); }
   // a pair with a driver alone on the other line, not on a run nor kept for anyone: pulling in at lane l races them
   function waiting(l) { return st.pairs.some((p) => !p[l] && p[1 - l] && !p[1 - l].run && !p[1 - l].w && p[1 - l].id !== mp?.id); }
   // R after a run: straight back onto the line in the same lane, or the other
@@ -706,7 +711,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const go = local(m.go);
       const mine = m.l.indexOf(mp?.id);
       // (the strip's tree shows our own race while we are on a line, else whichever started last)
-      const ours = st.phase === 'off' || st.phase === 'done' || mine >= 0;
+      // (just after our own race: its lights a while yet, not the next pair's ambers, 2 Dec 2026)
+      const ours = st.phase === 'off' || (st.phase === 'done' && now - st.doneAt > DONE_TREE_MS) || mine >= 0;
       if (ours) for (let k = 0; k < 2; k++) if (m.l[k] && m.l[k] !== mp?.id) shown[k] = { go, id: m.l[k], run: m.run, red: false, win: false };
       // (our practice as the server started it: its name for the run, which our figures go back under)
       if (mine >= 0 && !m.l[1 - mine] && (st.phase === 'tree' || st.phase === 'run') && !st.duel && mine === st.lane) st.run = m.run;
@@ -791,7 +797,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // into the bottom left corner of the picture, copied out at once (before the frame is drawn over it), then a small
   // JPEG for the slip (made off the frame, toBlob)
   let phCam = null, phCanvas = null;
-  function takePhoto(renderer, scene) {
+  // (around: fn() with the other pairs' cars hidden, multiplayer.js only; several races at once cross the line together)
+  function takePhoto(renderer, scene, around = null) {
     st.photoDue = false;
     try {
       if (!phCam) {
@@ -810,7 +817,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const auto = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;       // (the sun's shadows as this frame has them)
       renderer.setViewport(0, 0, PH_W, PH_H); renderer.setScissor(0, 0, PH_W, PH_H); renderer.setScissorTest(true);
-      try { renderer.render(scene, phCam); } finally {
+      try { if (around) around(() => renderer.render(scene, phCam)); else renderer.render(scene, phCam); } finally {
         renderer.setViewport(vp); renderer.setScissor(sc); renderer.setScissorTest(scT); renderer.shadowMap.autoUpdate = auto;
       }
       phCanvas.width = cw; phCanvas.height = ch;
@@ -862,6 +869,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     get result() { return st.res; },
     // the photo finish wanted this frame: takePhoto(renderer, scene) just before the frame is drawn (main.js)
     get photoDue() { return st.photoDue; },
+    get duelId() { return st.duel?.id || ''; },
     get photoUrl() { return st.photoUrl || ''; },
     takePhoto,
     get best() { return best; },
@@ -901,7 +909,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         let l = inBox(0) ? 0 : inBox(1) ? 1 : -1;
         if (st.cool && l < 0) st.cool = false;
         if (l >= 0 && !st.cool && along && slow) {
-          jumpTo(l);
+          const k = keptLane();
+          jumpTo(k >= 0 ? k : l);
         }
       }
       // ---- on the line: the lane ours on the server once all round is ready

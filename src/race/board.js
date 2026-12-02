@@ -25,7 +25,7 @@ const TOP_SHOW = 5;              // the lines an opened car shows (worker/tops.j
 const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5 3 8.5"/></svg>';
 
 // stage: the Raadi rally stage (on unless ?raadi=0): then a track picker in place of the outline, and both circuits' times
-// onWatch(track, car): watch a record's replay (desktop; none on phones)
+// onWatch(track, car): watch a record's replay (on phones too since 2 Dec 2026)
 // carNow(): the car picked in the garage, whose row is open when the board opens
 // drag: the drag strip (src/race/drag.js) when its card is in the garage (?drag=1 on a desktop), else null
 // nearTrack(): the track LAP TIMES opens on ('toome', 'raadi', 'drag'; main.js boardTrack), or null for the garage's pick

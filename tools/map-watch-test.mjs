@@ -61,15 +61,18 @@ ok(!s.watching && !s.map, 'own line twice: back in own car, map closed');
 await A.evaluate(() => __game.openMap()); await A.waitForTimeout(400);
 s = await st(A);
 ok(!s.rows.some((r) => /sel/.test(r)), 'reopened map: nothing picked');
-// phones: a second tap only centres (no watching on phones)
+// phones: the same two taps (watching on phones since 2 Dec 2026)
 for (const vp of [{ width: 844, height: 390 }, { width: 800, height: 304 }]) {
   const [bp, Ph] = await open('w201', 'Phone', vp, true);
   await place(Ph, 300); await Ph.waitForTimeout(4000);
   await Ph.evaluate(() => __game.openMap());
   await Ph.waitForSelector(row('Driver'));
-  await Ph.tap(row('Driver')); await Ph.waitForTimeout(300); await Ph.tap(row('Driver')); await Ph.waitForTimeout(800);
+  await Ph.tap(row('Driver')); await Ph.waitForTimeout(400);
   s = await st(Ph);
-  ok(s.map && !s.watching && !s.rows.some((r) => /CLICK AGAIN/.test(r)), `phone ${vp.width}x${vp.height}: second tap only centres, no hint`);
+  ok(s.map && !s.watching && s.rows.some((r) => /TAP AGAIN TO WATCH/.test(r)), `phone ${vp.width}x${vp.height}: first tap centres, says TAP AGAIN TO WATCH`);
+  await Ph.tap(row('Driver')); await Ph.waitForTimeout(800);
+  s = await st(Ph);
+  ok(!s.map && !!s.watching, `phone ${vp.width}x${vp.height}: second tap closes the map and watches`);
   await Ph.screenshot({ path: `${dir}/map-watch-phone-${vp.width}.png` });
   await bp.close();
 }

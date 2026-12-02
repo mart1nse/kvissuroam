@@ -103,6 +103,8 @@ const DRAG_PATH = { w: '800', h: '1000', draw: (secs) => `<svg viewBox="0 0 800 
     + `<path class="halo" d="${DRAG_LANES}"/><path class="tube" d="${DRAG_LANES}"/><path class="core" d="${DRAG_LANES}"/><line class="sf" x1="78" y1="860" x2="722" y2="860"/>`
     + dragCar('a', 'M222 860L342 120', 0.75, '0.4 0.08 0.75 0.75', secs)
     + dragCar('b', 'M578 860L458 120', 0.735, '0.55 0.02 0.7 0.68', secs) + '</svg>' };
+// (the same two lanes, still, as the drag strip's small mark on its pill in the driving screen's track bar, main.js)
+export const DRAG_MARK = `<svg class="trk dg" viewBox="0 0 800 1000" aria-hidden="true"><path d="${DRAG_LANES} M78 860H722"/></svg>`;
 export const DRAG_CARD = { id: 'drag', name: 'ÜLENURME', km: '0.4', surface: 'ASPHALT', meta: 'DRAG STRIP · 1/4 MILE', modes: [['race', 'DRAG RACE'], ['', 'PRACTICE']], path: DRAG_PATH, secs: 3.6,
   // (a drag strip's time is seconds and thousandths, not a lap's minutes)
   fmt: (ms) => (ms / 1000).toFixed(3) };

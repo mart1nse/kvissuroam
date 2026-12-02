@@ -5,7 +5,7 @@
 // 2) With the dev server (npx vite --port 5198), unless browser=0: a page with ?linelog=1 drives two Toomemägi laps
 //    through the lap's own timer against a made-up server, one fast and one slow: only the fast one's drive is sent,
 //    once the lap is stored; how long the page was busy packing it.
-//    With city=tallinn the page is Tallinn's: both laps' drives go, to Tallinn's lobby.
+//    With city=tallinn the page is Tallinn's: since 2 Dec 2026 (LINE_TALLINN false) it sends nothing; before, both laps' drives went to Tallinn's lobby.
 //   node tools/laplines-test.mjs [base=http://localhost:5198] [browser=0] [city=tallinn]
 import assert from 'node:assert/strict';
 import { register, createRequire } from 'node:module';
@@ -23,7 +23,7 @@ const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`${k}=`)
 const root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { Lobby } = await import(root + '/worker/index.js');
 const { pack, unpack, unb64, FIELDS } = await import(root + '/src/race/replay.js');
-const { LINES_MAX, lineWorth, PART_HOUR } = await import(root + '/src/race/laplines.js');
+const { LINES_MAX, LINE_TALLINN, lineWorth, PART_HOUR } = await import(root + '/src/race/laplines.js');
 
 // ---- 1) the server
 globalThis.WebSocketRequestResponsePair = class {};
@@ -86,27 +86,33 @@ assert.ok(lineWorth(164850, 157000, 'w201', LATER) && !lineWorth(164851, 157000,
 assert.ok(lineWorth(188400, 157000, 'w201', WIDE) && !lineWorth(188401, 157000, 'w201', WIDE) && !lineWorth(157000, 157000, 'rocket', WIDE) && !lineWorth(157000, 157000, 'rocket', LATER));
 // Tallinn's lobby (Pirita-Kose, Martin 28 Nov: every lap of his test runs): a slow lap too, and one the server did not keep
 L.city = 'tallinn';
-assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }), [200, 'ok'], 'Tallinn: 25 % slower');
-assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z: await pack(drive(200000)) }), [200, 'ok'], 'Tallinn: a lap not kept');
-assert.deepEqual(await post({ k: await ticket(4), car: 'impreza', ms: 150000, z: await pack(drive(150000)) }), [400, 'no such lap'], 'Tallinn: off the board still not');
-assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z: await pack(drive(190000)) }), [400, 'invalid'], 'Tallinn: a drive of another length');
-assert.deepEqual((await get('?after=0&limit=60')).rows.slice(-2).map((r) => [r.ms, r.lap < 0]), [[197000, false], [200000, true]]);
-// laps given up there (Martin 1 Dec 2026: "log pirita trajectori info from non completed laps"): their drive so far
-const partOf = async (ms, part = 'off', ip = 'driver') => post({ k: await ticket(9), car: 'impreza', ms, part, z: await pack(drive(ms)) }, ip);
-assert.deepEqual(await partOf(42000), [200, 'ok'], 'Tallinn: a lap given up after 42 s');
-assert.deepEqual(await partOf(42000, 'jump'), [200, 'ok'], 'Tallinn: the same length again (another one)');
-assert.deepEqual(await partOf(9000), [400, 'invalid'], 'Tallinn: under PART_S');
-assert.deepEqual(await partOf(42000, 'lunch'), [400, 'invalid'], 'Tallinn: an unknown reason');
-assert.deepEqual(await post({ car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver'), [400, 'invalid'], 'Tallinn: no ticket');
-assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(30000)) }, 'driver'), [400, 'invalid'], 'Tallinn: a drive of another length');
-const parts = (await get('?after=0&limit=60')).rows.filter((r) => r.part);
-assert.deepEqual(parts.map((r) => [r.part, r.ms, r.lap < 0, r.n]), [['off', 42000, true, 421], ['jump', 42000, true, 421]]);
-// their own hourly count, apart from the finished laps'
-for (let i = 0; i < PART_HOUR; i++) assert.equal((await partOf(20000, 'cut', 'driver2'))[0], 200);
-assert.deepEqual(await partOf(20000, 'cut', 'driver2'), [429, 'too many requests'], 'Tallinn: PART_HOUR an hour');
-assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }, 'driver2'), [200, 'ok'], 'Tallinn: a finished lap still goes');
+if (LINE_TALLINN) {
+  assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }), [200, 'ok'], 'Tallinn: 25 % slower');
+  assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z: await pack(drive(200000)) }), [200, 'ok'], 'Tallinn: a lap not kept');
+  assert.deepEqual(await post({ k: await ticket(4), car: 'impreza', ms: 150000, z: await pack(drive(150000)) }), [400, 'no such lap'], 'Tallinn: off the board still not');
+  assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 200000, z: await pack(drive(190000)) }), [400, 'invalid'], 'Tallinn: a drive of another length');
+  assert.deepEqual((await get('?after=0&limit=60')).rows.slice(-2).map((r) => [r.ms, r.lap < 0]), [[197000, false], [200000, true]]);
+  // laps given up there (Martin 1 Dec 2026: "log pirita trajectori info from non completed laps"): their drive so far
+  const partOf = async (ms, part = 'off', ip = 'driver') => post({ k: await ticket(9), car: 'impreza', ms, part, z: await pack(drive(ms)) }, ip);
+  assert.deepEqual(await partOf(42000), [200, 'ok'], 'Tallinn: a lap given up after 42 s');
+  assert.deepEqual(await partOf(42000, 'jump'), [200, 'ok'], 'Tallinn: the same length again (another one)');
+  assert.deepEqual(await partOf(9000), [400, 'invalid'], 'Tallinn: under PART_S');
+  assert.deepEqual(await partOf(42000, 'lunch'), [400, 'invalid'], 'Tallinn: an unknown reason');
+  assert.deepEqual(await post({ car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver'), [400, 'invalid'], 'Tallinn: no ticket');
+  assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(30000)) }, 'driver'), [400, 'invalid'], 'Tallinn: a drive of another length');
+  const parts = (await get('?after=0&limit=60')).rows.filter((r) => r.part);
+  assert.deepEqual(parts.map((r) => [r.part, r.ms, r.lap < 0, r.n]), [['off', 42000, true, 421], ['jump', 42000, true, 421]]);
+  // their own hourly count, apart from the finished laps'
+  for (let i = 0; i < PART_HOUR; i++) assert.equal((await partOf(20000, 'cut', 'driver2'))[0], 200);
+  assert.deepEqual(await partOf(20000, 'cut', 'driver2'), [429, 'too many requests'], 'Tallinn: PART_HOUR an hour');
+  assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }, 'driver2'), [200, 'ok'], 'Tallinn: a finished lap still goes');
+} else {
+  // (Pirita-Kose's logging over, Martin 2 Dec 2026: an older page's finished laps and laps given up are both turned away)
+  assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }), [410, 'gone'], 'Tallinn: logging over');
+  assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver'), [410, 'gone'], 'Tallinn: logging over (given up)');
+}
 L.city = 'tartu';
-assert.deepEqual(await partOf(42000, 'off', 'driver3'), [410, 'gone'], 'Tartu: no laps given up');
+assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver3'), [410, 'gone'], 'Tartu: no laps given up');
 console.log('OK: the server side');
 
 // ---- 2) a page
@@ -164,6 +170,13 @@ if (arg('browser', '1') !== '0') {
   }
   const jobsBusy = await pg.evaluate(() => __game.jobs?.stats?.() || null);
   console.log(JSON.stringify({ laps: out, stored: laps, lines: lines.map((l) => [l.car, l.ms, l.part, l.z.length]), given, sent: await pg.evaluate(() => __game.mp().linesSent), jobs: jobsBusy, errors: errs.slice(0, 4) }));
+  if (TLN && !LINE_TALLINN) {
+    assert.deepEqual(lines, [], 'Tallinn: logging over, nothing sent');
+    assert.deepEqual(errs, []);
+    await b.close();
+    console.log('OK: a Tallinn page sends no drives (Pirita-Kose logging over)');
+    process.exit(0);
+  }
   const done = lines.filter((l) => !l.part), part = lines.filter((l) => l.part);
   assert.equal(done.length, TLN ? 2 : 1, TLN ? 'Tallinn: both laps\' drives' : 'one drive sent: the fast lap\'s');
   if (TLN) {

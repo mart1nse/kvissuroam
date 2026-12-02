@@ -30,7 +30,10 @@ export function createPiritaLine(group, world, { y, onRoad, keep = null }) {
   };
   const share = (x, z) => { read(x, z); return h; };
   const soil = (x, z) => { read(x, z); return g; };
-  const line = createLapLine(group, { lap: LAP, url: `${DATA}pirita-line.json`, y, share, soil, ready: (x, z) => world.ready(x, z), label: 'pirita line', keep });
+  // (Martin 2 Dec 2026, re-baked from Tallinn's first day of players: "lets make it a bit darker, add some tiremarks": the
+  // middle to 0.6 (it was 0.68), the marks to 0.56 (0.62))
+  const line = createLapLine(group, { lap: LAP, url: `${DATA}pirita-line.json`, y, share, soil, ready: (x, z) => world.ready(x, z), label: 'pirita line', keep,
+    rubber: [0.6, 0.6, 0.62], tyre: [0.56, 0.56, 0.58] });
   line.ground = (x, z) => [groundLook(x, z), world.surfaceAt(x, z), share(x, z), soil(x, z)];      // (for the tests: what is laid where)
   return line;
 }

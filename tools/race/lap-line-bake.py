@@ -25,13 +25,17 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../')
 # per lap: its points, where the bake goes, where the drives are, how strong (Martin wants Toomemägi's "slight")
 # (and the marks: at most MARKS_N, where at least MARK_SHARE of the drives slid)
-TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json', '/mnt/project-files/pirita-lines', 1.6, 0.5, None, 0),
+# (Pirita until 2 Dec 2026 kept every mark of its 30 drives; from Tallinn's first day of players, 727 drives, the most
+# and hardest where 30 % slid, spread along the lap: MARK_BIN)
+TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json', '/mnt/project-files/pirita-lines', 1.6, 0.55, 1000, 0.3),
           'toome': ('src/race/track.json', 'public/data/toome-line.json', '/mnt/project-files/toomemagi-lines', 1.6, 0.4, 260, 0.25)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
+MARK_BIN = (20.0, 12) if TRACK == 'pirita' else None   # (metres, marks) see pick()
 LAP = json.load(open(ROOT + LAP_FILE))
 # drives left out (Martin 29 Nov 2026: "exclude all laps from tesla" on Toomemägi: the Rocket's line is not the others')
-SKIP = {'rocket'} if TRACK == 'toome' else set()
+# (and on Pirita since 2 Dec 2026: the Rocket flies over the lap's corners, its line is not the others' either)
+SKIP = {'rocket'}
 P = np.array(LAP['pts'], float); N = len(P); HW = np.array(LAP['hw'], float)
 SEG = np.roll(P, -1, 0) - P; SL = np.hypot(SEG[:, 0], SEG[:, 1])
 SS = np.r_[0, np.cumsum(SL)]; LEN = SS[-1]
@@ -64,9 +68,12 @@ ON_FULL, ON_PART = 0.9, 0.7
 EDGE_M = 2.0                 # the band fades out over this at its sides
 MARK_MIN, MARK_SHOW, MARK_M = 0.1, 0.6, 5.0   # a mark is kept where the slide is over MARK_MIN, if it reaches MARK_SHOW
                              # and is MARK_M metres long; its ends fade in and out
+LEAD_M, LEAD_SL = 6.0, 0.5   # a mark reaches back up to LEAD_M before its slide (as LEAD_SL of its hardest), fading in
+FADE_IN, FADE_OUT = 12.0, 5.0   # metres a mark grows over from its start, and dies over before its end
 # pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
 LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
 LAUNCHES = TRACK == 'pirita'
+COARSE, CAND = 8, 3          # to_lap: every COARSE-th lap point looked at first, the CAND nearest of them searched round
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)
 
 
@@ -151,7 +158,32 @@ def to_band(x, z):
 
 
 def to_lap(x, z, hint=None):
-    """points into the lap's frame: (s metres along, d metres right of the line, i the lap point before)"""
+    """points into the lap's frame: (s metres along, d metres right of the line, i the lap point before): the nearest of
+    the lap's pieces, looked for near the COARSE nearest of every 8th lap point (a drive of 10 000 points against 3000
+    pieces at once was 9 s a drive; 2 Dec 2026, 762 drives)"""
+    s = np.empty(len(x)); dd = np.empty(len(x)); ii = np.empty(len(x), int)
+    cpts = P[::COARSE]; win = np.arange(-2 * COARSE, 2 * COARSE + 1)
+    for c in range(0, len(x), 4000):
+        q = slice(c, c + 4000); qx = x[q]; qz = z[q]; m = len(qx)
+        g2 = (qx[:, None] - cpts[None, :, 0]) ** 2 + (qz[:, None] - cpts[None, :, 1]) ** 2
+        top = np.argsort(g2, 1)[:, :CAND] * COARSE
+        cand = np.mod(top[:, :, None] + win[None, None, :], N).reshape(m, -1)
+        px = qx[:, None] - P[cand, 0]; pz = qz[:, None] - P[cand, 1]
+        sx = SEG[cand, 0]; sz = SEG[cand, 1]; sl = SL[cand]
+        t = np.clip((px * sx + pz * sz) / (sl ** 2), 0, 1)
+        ex = px - t * sx; ez = pz - t * sz
+        k = np.argmin(ex * ex + ez * ez, 1); r = np.arange(m)
+        i = cand[r, k]; tt = t[r, k]
+        s[q] = SS[i] + tt * SL[i]
+        # right of the way it is driven: (-tz, tx)
+        tx = SEG[i, 0] / SL[i]; tz = SEG[i, 1] / SL[i]
+        dd[q] = ex[r, k] * -tz + ez[r, k] * tx
+        ii[q] = i
+    return s, dd, ii
+
+
+def to_lap_all(x, z):
+    """(to_lap against every piece: what the coarse look must agree with, for a check)"""
     s = np.empty(len(x)); dd = np.empty(len(x)); ii = np.empty(len(x), int)
     for c in range(0, len(x), 4000):
         q = slice(c, c + 4000)
@@ -161,7 +193,6 @@ def to_lap(x, z, hint=None):
         e2 = ex * ex + ez * ez
         i = np.argmin(e2, 1); tt = t[np.arange(len(i)), i]
         s[q] = SS[i] + tt * SL[i]
-        # right of the way it is driven: (-tz, tx)
         tx = SEG[i, 0] / SL[i]; tz = SEG[i, 1] / SL[i]
         dd[q] = ex[np.arange(len(i)), i] * -tz + ez[np.arange(len(i)), i] * tx
         ii[q] = i
@@ -236,11 +267,20 @@ def merge(runs):
                 if not live[j]: j += 1; continue
                 k = j
                 while k + 1 < n and live[k + 1] and step[k] < 3: k += 1
-                if sl[j:k + 1].max() >= MARK_SHOW and step[j:k].sum() >= MARK_M:
-                    pts = list(range(j, k, 3)) + [k]
-                    marks.append([int(wi[j])] + [v for q in pts for v in (int(round((wx[q] - P[0, 0]) * 100)), int(round((wz[q] - P[0, 1]) * 100)),
-                                                                          int(round(wdt[q] * 100)), int(round(MARK_MAX * min(1, sl[q] / 0.8) * 100)) if j < q < k else 0)])
-                    meta.append((len(used) - 1, int(ws[j] / DS) % rows, int(ws[k] / DS) % rows, float((sl[j:k + 1] * step[j:k + 1]).sum())))
+                peak = sl[j:k + 1].max()
+                if peak >= MARK_SHOW and step[j:k].sum() >= MARK_M:
+                    # (a mark comes in gradually, Martin 2 Dec 2026 before the first Pirita bridge corner: "should perhaps the
+                    # brake lines start earlier? currently a bit abrupt": it starts up to LEAD_M before the slide, faint, and
+                    # grows over FADE_IN metres; it goes out over FADE_OUT. Before, both ends faded over one metre)
+                    jb = j; run = 0.0
+                    while jb > 0 and run < LEAD_M and ok[jb - 1] and not live[jb - 1] and step[jb - 1] < 3: jb -= 1; run += step[jb]
+                    pts = list(range(jb, k, 3)) + [k]
+                    cd = np.r_[0, np.cumsum(step[jb:k])][np.array(pts) - jb]; tot = cd[-1]
+                    def ease(t): t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
+                    strength = [MARK_MAX * min(1, max(sl[q], LEAD_SL * peak) / 0.8) * ease(c / FADE_IN) * ease((tot - c) / FADE_OUT) for q, c in zip(pts, cd)]
+                    marks.append([int(wi[jb])] + [v for q, a in zip(pts, strength) for v in (int(round((wx[q] - P[0, 0]) * 100)), int(round((wz[q] - P[0, 1]) * 100)),
+                                                                                             int(round(wdt[q] * 100)), int(round(a * 100)))])
+                    meta.append((len(used) - 1, int(ws[jb] / DS) % rows, int(ws[k] / DS) % rows, float((sl[j:k + 1] * step[j:k + 1]).sum())))
                 j = k + 1
     # per drive that came by, smoothed a little along and across
     W = blur1(blur1(wear, BLUR_S, DS, 0, True), BLUR_D, DD, 1, False) / np.maximum(1, cover)[:, None] / DS
@@ -251,7 +291,7 @@ def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
     key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + inspect.getsource(launches) + repr(CARS) +
-                        repr([STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
+                        repr([LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
     if os.path.exists(p): got = pickle.load(open(p, 'rb'))
@@ -265,7 +305,7 @@ def pick(marks, meta, rows, cover):
     "a bit of skid marks"), the longest and hardest slides first"""
     if MARKS_N is None: return marks
     # per metre of the lap: the share of the drives that came by with a slide over it
-    slid = np.zeros((len(cover), max(1, len({m[0] for m in meta}))), bool)
+    slid = np.zeros((len(cover), 1 + max((m[0] for m in meta), default=0)), bool)
     def rows_of(a, b):
         if (b - a) % rows > rows // 2: a, b = b, a                    # (a spin: the slide went back along the lap)
         return np.arange(a, a + (b - a) % rows + 1) % rows
@@ -274,6 +314,14 @@ def pick(marks, meta, rows, cover):
     score = [(share[rows_of(a, b)].mean(), w) for (_, a, b, w) in meta]
     keep = [i for i, (sh, w) in enumerate(score) if sh >= MARK_SHARE]
     keep.sort(key=lambda i: -score[i][1])
+    if MARK_BIN:
+        # (spread along the lap: at most MARK_BIN[1] marks starting in each MARK_BIN[0] metres, so a corner where hundreds
+        # of drives slid does not take them all; Pirita 2 Dec 2026, 727 drives, 8894 slides)
+        per = {}; spread = []
+        for i in keep:
+            b = meta[i][1] * DS // MARK_BIN[0]
+            if per.get(b, 0) < MARK_BIN[1]: per[b] = per.get(b, 0) + 1; spread.append(i)
+        keep = spread
     keep = sorted(keep[:MARKS_N])
     print(f"  marks: {len(marks)} slides, {sum(1 for sh, _ in score if sh >= MARK_SHARE)} where {MARK_SHARE * 100:.0f} % of the drives slid, kept {len(keep)}")
     return [marks[i] for i in keep]

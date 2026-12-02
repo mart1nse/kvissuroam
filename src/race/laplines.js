@@ -25,6 +25,10 @@ export const LINE_SKIP = new Set(['rocket']);   // (the Tesla Roadster Rocket: i
 export const PART_S = 15;
 export const PART_HOUR = 30;
 export const PART_KINDS = ['off', 'cut', 'jump', 'reset'];
+// Pirita-Kose's logging is over (Martin 2 Dec 2026, after a day of Tallinn's players: "we now have had production data on
+// the racing line ... then we can perhaps disable the logging?"): 762 drives went into the line (tools/race/lap-line-bake.py
+// pirita). Tallinn's pages send nothing (finished or given up), and the server answers an older page 410, which stops it.
+export const LINE_TALLINN = false;
 export const LINES_MAX = 4000;             // drives kept at most (35 to 40 KB each: about 150 MB); then the server says 410 and pages stop
 
 // a lap of ms (its board time, penalty seconds in) in car is worth keeping, its car's record being best (ms), or none

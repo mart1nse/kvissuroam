@@ -18,7 +18,7 @@ import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair
 import { jobs } from '../jobs.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
-import { LINE_TRACK, lineWorth, PART_KINDS } from '../race/laplines.js';
+import { LINE_TRACK, LINE_TALLINN, lineWorth, PART_KINDS } from '../race/laplines.js';
 import { flightPose, flightPath, flightNozzles, touchTime, packPlan, unpackPlan, NOZ, NOZ_DOWN } from '../cars/thrust.js';
 import { CRASH_FLAG } from '../cars/crash.js';
 import { settleWheels, settleShare } from '../cars/suspension.js';
@@ -1384,7 +1384,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       const best = (lap.track ? board?.[lap.track] : board)?.allTime?.find((r) => r.car === lap.car);
       // (a fast Toomemägi lap's drive goes as well, for the painted racing line: src/race/laplines.js; in Tallinn every
       // Pirita-Kose lap's, Martin 28 Nov: only his test laps there for now)
-      const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (TALLINN || lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms), lap.car));
+      const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (TALLINN ? LINE_TALLINN : lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms), lap.car));
       const record = held.delete(lapKey(lap)) || (best && best.ms === lap.ms && best.name === name);
       if (!record && !line) continue;
       try {
@@ -1440,7 +1440,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // finished lap's is, then one request; nameless, as the finished laps' drives are. Tallinn only, as long as the
   // server takes drives (410 stops them as it does the laps').
   async function sendPart(trace, car, part) {
-    if (!lineOn || !TALLINN || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
+    if (!lineOn || !TALLINN || !LINE_TALLINN || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
     try {
       const z = await pack(trace, jobs);
       const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, car, ms: trace.ms, part, z }) });

@@ -198,6 +198,7 @@ import { createStage, onStage } from './race/raadi.js';
 import { createVeloLap } from './race/velolap.js';
 import { toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
 import { createDrag } from './race/drag.js';
+import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
 import { MID as DRAG_MID } from './race/dragstrip.js';
 import { stageGravel } from './race/raadi-edge.js';
@@ -648,7 +649,13 @@ const spot = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, yawRate: 0, hit: 0, halfL
 const RAADI = TARTU && params.get('raadi') !== '0';     // (Tartu's only)
 // the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026
 const DRAG = TARTU && params.get('drag') === '1';
-let drag = null;
+// (Tallinn has no strip, but with ?drag=1 on a desktop a challenge from Tartu's may come: src/race/dragcall.js)
+const DRAG_CALL = TALLINN && params.get('drag') === '1';
+// (here after a yes to a challenge from the other city: its key, said to the room on arrival; out of the address so a
+// reload does not say it again)
+let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
+if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
+let drag = null, dragCall = null;
 let dragHist = null;             // the drag strip's last races: a chip at the strip and the ÜLENURME tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
@@ -1310,7 +1317,7 @@ async function boot() {
   mp = createMultiplayer({
     scene, camera, toast: (t, ms) => hud.toast(t, ms),
     // (this page can drive the drag strip: others may challenge it to a drag race, src/race/drag.js)
-    drags: DRAG && !isTouch,
+    drags: (DRAG || DRAG_CALL) && !isTouch,
     dragging: () => !!drag?.busy,
     faded: DRAG ? (id) => (drag?.busy ? drag.faded(id) : null) : null,
     // (a connection that went silent and was opened again: how often, on /stats)
@@ -1382,7 +1389,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : drag?.message(m)),
+    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : drag ? drag.message(m) : dragCall?.message(m)),
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
   if (tabAside) mp.rest();                      // (taken over by another tab while this one loaded)
@@ -1526,7 +1533,11 @@ async function boot() {
     onReplay: () => watchDragReplay(),
     leaveReplay: () => { if (dragRp && watch?.active) watch.stop(); },
     replaying: () => !!dragRp && !!watch?.active,
+    // (the other city's drivers for CHALLENGE on the line: names and cars, from the city button's answer)
+    others: () => (TLN_FLAG ? board?.others() : null),
   });
+  if (DRAG_CALL && !isTouch) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
+    go: (city, k) => { raceMode?.out('map'); stage?.teleported(); goCity(city, { drive: true, dch: k }); } });
   if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
     // short buttons to either circuit's start, straight from the driving screen
@@ -3588,6 +3599,8 @@ function frame(ts) {
     }
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);
+    // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
+    if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; }
     // (the drag strip's timeslip goes with the car until its ✕, or until a timed lap, a stage run or a race starts: Martin 27 Nov)
     if (race?.running || stage?.running || raceMode?.ghost) drag?.closeSlip();
     cityCounts();

@@ -59,6 +59,13 @@ const RE_KEEP = 32000;          // a lane kept for the one asked for a rematch t
 const CH_GAP = 3000;            // ms between one driver's challenges
 const CH_MAX = 32000;           // a challenge stands this long (30 s on the pages)
 const CH_KEEP = 60000;          // the lanes kept for an accepted challenge's two drivers this long, while they get there
+// A challenge to a driver in the other city (Martin 2 Dec 2026: "also show tallinn ones, because tallinn does not have
+// the drag strip and they might want to drag still"): asked by name through that city's room (Lobby.dragCall), the
+// page's own key `k` its name on both sides ('x:' + k as the id the pages see); on a yes their page comes over to this
+// city and says 'chin' with k on its new connection, and the race of two starts as a challenge's does.
+const AWAY_ASK = 32000;         // the question stands this long in the other city
+const AWAY_COME = 150000;       // and a yes this long for its page to come over (a new page, the map to load)
+const AWAY_K = /^[a-z0-9]{8,16}$/;
 const AWAY_MAX = 20000;         // a lane held while its car is this long away from its line (a page left, a socket kept open) is freed
 const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
 // races on the strip at once, waiting pairs and pairs kept for a rematch or a challenge counted (each 'lanes' message
@@ -84,6 +91,8 @@ export class DragDesk {
     this.ch = new Map();        // asker's id: their challenge standing { to, at }
     this.chAt = new Map();      // id: when they last challenged
     this.open = new Map();      // run: its history entry until its runs are in { at, k: 'd' race / 'p' practice, l: [slot, slot] }
+    // (a challenge across the cities is kept on the sockets, as the room may restart while the other city's driver
+    // makes up their mind or loads this city: xa on the asker's { k, name, at, ok }, xc on the one asked { k, at })
     // (woken from hibernation: the pairs as their sockets hold them, dq the pair, dl its lane)
     const byQ = new Map();
     for (const ws of lobby.ctx?.getWebSockets?.() || []) {
@@ -425,7 +434,7 @@ export class DragDesk {
       if (was && was.to !== m.id) this.to(was.to, { t: 'drag', op: 'chx', id: me.id });
       this.ch.set(me.id, { to: m.id, at: now });
       this.send(o.ws, { t: 'drag', op: 'ch', id: me.id, name: me.name, car: me.car });
-    } else if ((m.op === 'chok' || m.op === 'chno') && typeof m.id === 'string') {
+    } else if ((m.op === 'chok' || m.op === 'chno') && typeof m.id === 'string' && !m.id.startsWith('x:')) {
       const c = this.ch.get(m.id);
       const fresh = c?.to === me.id && now - c.at < CH_MAX;
       if (m.op === 'chno') {
@@ -435,6 +444,35 @@ export class DragDesk {
         if (!o) { this.ch.delete(m.id); this.send(ws, { t: 'drag', op: 'chno', id: m.id, why: 'gone' }); }
         else this.start(o, { ws, a: me }, now);
       }
+    } else if (m.op === 'cht' && typeof m.name === 'string' && typeof m.k === 'string' && AWAY_K.test(m.k)) {
+      // our driver challenges one in the other city, by name
+      const id = `x:${m.k}`, name = m.name.slice(0, 40);
+      if (now - (this.chAt.get(me.id) || 0) < CH_GAP) return true;
+      this.chAt.set(me.id, now);
+      if (!me.dc || !this.lobby.dragCall) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'cannot' }); return true; }
+      if (DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'car' }); return true; }
+      if (this.running(me.id)) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'busy' }); return true; }
+      if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k);      // (one at a time: a new one takes the last back)
+      this.setA(ws, 'xa', { k: m.k, name, at: now, ok: 0 });
+      Promise.resolve(this.lobby.dragCall(m.k, me, name)).then((r) => r, () => 'cannot').then((r) => {
+        if (r === 'sent') return;
+        if (this.askerOf(m.k)) this.setA(ws, 'xa', null);
+        this.send(ws, { t: 'drag', op: 'chno', id, name, why: r === 'gone' || r === 'busy' ? r : 'cannot' });
+      });
+    } else if (m.op === 'chin' && typeof m.k === 'string' && AWAY_K.test(m.k)) {
+      // a driver come over from the other city after their yes: the race of two with the one who asked
+      const A = this.askerOf(m.k);
+      if (!A?.a.xa.ok || now - A.a.xa.at > AWAY_COME || A.a.id === me.id) { this.send(ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: '', why: 'gone' }); return true; }
+      this.setA(A.ws, 'xa', null);
+      A.a = A.ws.deserializeAttachment();
+      if (DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'chno', id: A.a.id, name: A.a.name, why: 'car' }); this.send(A.ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: me.name, why: 'car' }); return true; }
+      this.start(A, { ws, a: me }, now);
+    } else if ((m.op === 'chok' || m.op === 'chno') && typeof m.id === 'string' && m.id.startsWith('x:')) {
+      // our driver's answer to the other city's challenge
+      if (me.xc?.k === m.id.slice(2)) { this.setA(ws, 'xc', null); this.lobby.dragAnswer?.(me.xc.k, m.op === 'chok', me.name, m.why === 'busy' ? 'busy' : 'no'); }
+    } else if (m.op === 'chx' && typeof m.id === 'string' && m.id.startsWith('x:')) {
+      // our driver takes back their challenge to one in the other city
+      if (me.xa?.k === m.id.slice(2)) { this.setA(ws, 'xa', null); if (!me.xa.ok) this.lobby.dragCancel?.(me.xa.k); }
     } else if (m.op === 'chx' && typeof m.id === 'string') {
       const c = this.ch.get(me.id);
       if (c?.to === m.id) { this.ch.delete(me.id); this.to(m.id, { t: 'drag', op: 'chx', id: me.id }); }
@@ -538,7 +576,55 @@ export class DragDesk {
       if (asker === me.id) { this.ch.delete(asker); this.to(c.to, { t: 'drag', op: 'chx', id: me.id }); }
       else if (c.to === me.id) { this.ch.delete(asker); this.to(asker, { t: 'drag', op: 'chno', id: me.id, name: me.name, why: 'gone' }); }
     }
+    // (and those across the cities: theirs off, the other city told; a question to them from there answered as gone)
+    if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k);
+    if (me.xc && Date.now() - me.xc.at < AWAY_ASK) this.lobby.dragAnswer?.(me.xc.k, false, me.name, 'gone');
     if (this.out(me.id)) this.tell();
+  }
+  // the other city's room: its driver's question to ours (Lobby.dragAsk), 'sent' or why not
+  ask(k, from, car, name) {
+    const want = String(name).toLowerCase();
+    let o = null;
+    for (const ws of this.lobby.ctx?.getWebSockets?.() || []) {
+      let a = null;
+      try { a = ws.deserializeAttachment(); } catch { /* closing */ }
+      if (!a?.id || a.ghost || String(a.name || '').toLowerCase() !== want) continue;
+      o = { ws, a };
+      if (a.dc) break;
+    }
+    if (!o) return 'gone';
+    if (!o.a.dc) return 'cannot';
+    if (this.running(o.a.id)) return 'busy';
+    if (o.a.xc && Date.now() - o.a.xc.at < AWAY_ASK) return 'busy';
+    this.setA(o.ws, 'xc', { k, at: Date.now() });
+    this.send(o.ws, { t: 'drag', op: 'ch', id: `x:${k}`, name: String(from).slice(0, 40), car: String(car || ''), city: this.lobby.city === 'tallinn' ? 'tartu' : 'tallinn' });   // (the asker's city)
+    return 'sent';
+  }
+  // the other city's answer to our driver's question: a yes, and they are on their way; else why not
+  answered(k, ok, name, why) {
+    const A = this.askerOf(k);
+    if (!A || A.a.xa.ok) return;
+    const id = `x:${k}`, nm = String(name || A.a.xa.name).slice(0, 40);
+    if (ok) { this.setA(A.ws, 'xa', { ...A.a.xa, ok: 1, at: Date.now() }); this.send(A.ws, { t: 'drag', op: 'chway', id, name: nm }); }
+    else { this.setA(A.ws, 'xa', null); this.send(A.ws, { t: 'drag', op: 'chno', id, name: nm, why: why === 'busy' || why === 'gone' ? why : 'no' }); }
+  }
+  // the other city's question to ours taken back
+  cancelled(k) {
+    for (const [ws, a] of this.socks()) if (a.xc?.k === k) { this.setA(ws, 'xc', null); this.send(ws, { t: 'drag', op: 'chx', id: `x:${k}` }); }
+  }
+  // the sockets and their attachments (not ghosts')
+  *socks() {
+    for (const ws of this.lobby.ctx?.getWebSockets?.() || []) {
+      let a = null;
+      try { a = ws.deserializeAttachment(); } catch { continue; }
+      if (a?.id && !a.ghost) yield [ws, a];
+    }
+  }
+  // the one whose challenge to the other city has key k: { ws, a }
+  askerOf(k) { for (const [ws, a] of this.socks()) if (a.xa?.k === k) return { ws, a }; return null; }
+  // one field of a socket's attachment (null: off)
+  setA(ws, f, v) {
+    try { const a = ws.deserializeAttachment(); if (!a?.id) return; if (v == null) delete a[f]; else a[f] = v; ws.serializeAttachment(a); } catch { /* closing */ }
   }
   // the same page on a new connection (a lost one taken over): its lane follows it
   back(id, ws) { const f = this.find(id); if (f) { f.e.ws = ws; this.mark(ws); } }

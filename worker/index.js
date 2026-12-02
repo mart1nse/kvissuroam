@@ -757,6 +757,15 @@ export class Lobby extends DurableObject {
   // and under the drag tab of LAP TIMES): the newest DRAG_HIST kept, and everyone told ('hist', a few hundred bytes a
   // race; a page that never opened the history only keeps the newest for its chip). Pages ask for the list when they
   // first open it (GET /api/draghist).
+  // the other city's room, for a drag challenge across the cities (worker/drag.js cht, Martin 2 Dec 2026)
+  otherLobby() { return this.env?.LOBBY ? this.env.LOBBY.get(this.env.LOBBY.idFromName(this.city === 'tallinn' ? 'lobby' : 'tallinn')) : null; }
+  dragCall(k, me, name) { const o = this.otherLobby(); return o ? o.dragAsk(k, me.name, me.car, name) : 'cannot'; }
+  dragAnswer(k, ok, name, why) { this.otherLobby()?.dragAnswered(k, ok, name, why).catch(() => {}); }
+  dragCancel(k) { this.otherLobby()?.dragCancelled(k).catch(() => {}); }
+  // (called from the other city's room)
+  dragAsk(k, from, car, name) { return this.drag.ask(String(k), from, car, name); }
+  dragAnswered(k, ok, name, why) { this.drag.answered(String(k), !!ok, name, why); }
+  dragCancelled(k) { this.drag.cancelled(String(k)); }
   dragHist(e) {
     const data = JSON.stringify(e);
     if (data.length > 4000) return;

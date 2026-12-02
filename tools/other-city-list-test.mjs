@@ -61,6 +61,8 @@ async function open(ctx, query) {
   await p.waitForTimeout(4000);
   return { p, asked };
 }
+// (gone to Tallinn: the new page drops ?city= from its address, the city it is in is kept in the browser)
+const inTallinn = (p) => p.evaluate(() => localStorage.getItem('kvissuroam.city') === 'tallinn').catch(() => false);
 const shot = async (p, name) => {
   if (!out) return;
   await p.evaluate(() => { __game.renderer.render = window.__draw; });
@@ -71,9 +73,9 @@ const shot = async (p, name) => {
 const hud = (p) => p.evaluate(() => [...document.querySelectorAll('#people .who:not(.st) li')]
   .map((li) => ({ t: li.textContent.trim(), cls: li.className, top: li.getBoundingClientRect().top, id: li.dataset.id || '' })).sort((a, b) => a.top - b.top));
 
-// ---- Tartu without ?tln=1: as before
+// ---- Tartu with ?tln=0 (Tallinn off; since the launch, 1 Dec, the flag is on unless it says 0): as before
 {
-  const { p, asked } = await open({ viewport: { width: 1440, height: 900 } }, '');
+  const { p, asked } = await open({ viewport: { width: 1440, height: 900 } }, '&tln=0');
   const rows = await hud(p);
   check('no flag: nothing asked of the other room', !asked.some((u) => u.includes('city=tallinn')), asked.join(' '));
   check('no flag: no other city in the list', !rows.some((r) => /city|oc/.test(r.cls)), rows.map((r) => r.t).join(', '));
@@ -101,8 +103,18 @@ for (const [kind, ctx] of [['desktop 1440x900', { viewport: { width: 1440, heigh
     check(`${kind}: the other city at the far end from YOU (on top, over this city's greyed)`, ci === 0 && rows.findIndex((r) => r.t.startsWith('CrystalKoi')) > oc.length, names.join(' | '));
   } else check(`${kind}: phones: the HUD list stays this city's (no room; the city button has the count)`, !rows.some((r) => /city|oc/.test(r.cls)), names.join(' | '));
   check(`${kind}: its rows are not buttons to watch`, rows.filter((r) => /city|oc/.test(r.cls)).every((r) => !r.id));
-  const n = await p.evaluate(() => document.querySelector('#people .count span').textContent);
-  check(`${kind}: the count is still this city's`, n === '5 ONLINE', n);
+  // (both cities in the count, this one's and the other's under it, the other's a button: Martin 2 Dec 2026)
+  const n = await p.evaluate(() => [document.querySelector('#people .count span').textContent, document.querySelector('#people .count .split').textContent, !!document.querySelector('#people .count .split b[data-city="tallinn"]')]);
+  check(`${kind}: the count is both cities', split under it, TLN a button`, n[0] === '8 ONLINE' && n[1] === '5 TARTU3 TLN' && n[2], n.join(' | '));
+  if (kind === 'phone 800x304') {
+    await shot(p, `${kind.replace(' ', '-')}-hud`);
+    // the TLN under the count, tapped
+    await p.locator('#people .count .split b').tap();
+    await p.waitForURL(/drive=1/, { timeout: 15000 }).catch(() => {});
+    check(`${kind}: TLN under the count, tapped, goes to Tallinn`, await inTallinn(p), p.url());
+    await p.context().close();
+    continue;
+  }
   await shot(p, `${kind.replace(' ', '-')}-hud`);
   // big map
   await p.evaluate(() => __game.openMap());
@@ -113,22 +125,22 @@ for (const [kind, ctx] of [['desktop 1440x900', { viewport: { width: 1440, heigh
   if (kind === 'desktop 1440x900') {
     // GO: off to Tallinn, the way the city button goes
     await p.click('#roster h4.oc button');
-    await p.waitForURL(/city=tallinn/, { timeout: 15000 }).catch(() => {});
-    check(`${kind}: GO on the big map goes to Tallinn`, /city=tallinn/.test(p.url()), p.url());
+    await p.waitForURL(/drive=1/, { timeout: 15000 }).catch(() => {});
+    check(`${kind}: GO on the big map goes to Tallinn`, await inTallinn(p), p.url());
   }
   if (kind === 'phone 844x390') {
     // GO on the big map, tapped
     await p.locator('#roster h4.oc button').tap();
-    await p.waitForURL(/city=tallinn/, { timeout: 15000 }).catch(() => {});
-    check(`${kind}: GO on the big map, tapped, goes to Tallinn`, /city=tallinn/.test(p.url()), p.url());
+    await p.waitForURL(/drive=1/, { timeout: 15000 }).catch(() => {});
+    check(`${kind}: GO on the big map, tapped, goes to Tallinn`, await inTallinn(p), p.url());
   }
   if (kind === 'desktop 1280x720') {
     // the TALLINN line in the HUD list, clicked
     await p.keyboard.press('KeyM');
     await p.waitForTimeout(500);
     await p.locator('#people li.city b').click();
-    await p.waitForURL(/city=tallinn/, { timeout: 15000 }).catch(() => {});
-    check(`${kind}: the TALLINN line in the list goes to Tallinn`, /city=tallinn/.test(p.url()), p.url());
+    await p.waitForURL(/drive=1/, { timeout: 15000 }).catch(() => {});
+    check(`${kind}: the TALLINN line in the list goes to Tallinn`, await inTallinn(p), p.url());
   }
   await p.context().close();
 }

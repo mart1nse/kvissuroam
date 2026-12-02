@@ -80,11 +80,20 @@ await toasted(A, /BOB SAID NO/);
 await A.waitForFunction(() => document.querySelector('#dragwin').classList.contains('hidden'), null, { timeout: 10000 });
 console.log('1) asked from the list, Bob said no, Ann told');
 
-// ---- 2) a yes: both on their lines from afar, the race of two; Cid finds both lanes taken
+// ---- 2) a yes: both on their lines from afar, the race of two; Cid on a line of his own meanwhile (shared lanes)
+await C.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
+await onLine(C);
+assert.ok(await C.evaluate(() => !__game.drag().lanes[1 - __game.drag().lane]), 'Cid alone in his pair');
 await A.waitForTimeout(3200);
 await challenge(A, ib);
 await bigIs(B, /CHALLENGES YOU/);
 await B.evaluate(() => document.querySelector('#dragwin [data-re="chyes"]').click());
+// (as soon as Ann is on her line: Cid's car see-through on her page, Bob's solid, and Ann's on Cid's)
+const fades = await A.waitForFunction((c, ) => { const d = __game.drag(); return ['line', 'tree'].includes(d.phase) && d.pairs.some((p) => p.some((l) => l?.id === c)) && d.lanes.some((l) => l?.id === __game.mp().id && !l.w); }, ic, { timeout: 300000, polling: 200 })
+  .then(() => A.evaluate(([c, b]) => [__game.drag().faded(c), __game.drag().faded(b)], [ic, ib]));
+assert.deepEqual(fades, [0.25, null], "on Ann's page: Cid's car faded, Bob's solid");
+assert.equal(await C.evaluate((a) => __game.drag().faded(a), ia), 0.25, "on Cid's page: Ann's car faded");
+console.log('   Ann on her line: Cid faded, Bob solid on her page; Ann faded on Cid\'s');
 const dump = async () => { for (const [n, p] of [['A', A], ['B', B], ['C', C]]) console.log(n, JSON.stringify(await p.evaluate(() => ({ p: __game.drag().phase, l: __game.drag().lanes, big: document.querySelector('#dragwin').innerText, t: window.__toasts })))); };
 // (the race of two starts as soon as both are there: the tree, in its hold)
 await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.drag().phase === 'tree' && __game.drag().duel, null, { timeout: 300000, polling: 200 }))).catch(async (e) => { await dump(); throw e; });
@@ -92,14 +101,8 @@ const lanes = await A.evaluate(() => [__game.drag().duel.lane === 1 ? 0 : 1, __g
 console.log('2) both on their lines, the race on; Ann\'s lane, Bob\'s:', JSON.stringify(lanes));
 assert.deepEqual(lanes, [0, 1], 'Ann in the right lane, Bob in the left');
 assert.equal(await A.evaluate(() => __game.drag().duel.name), 'Bob');
-await C.evaluate(() => document.querySelector('[data-act="track-drag"]').click());
-await onLine(C);
-assert.ok(await C.evaluate(() => !__game.drag().lanes[1 - __game.drag().lane]), 'Cid alone in his pair');
-assert.ok(await A.waitForFunction((c) => __game.drag().pairs.some((p) => p.some((l) => l?.id === c)), ic, { timeout: 10000 }));
-assert.equal(await A.evaluate((c) => __game.drag().faded(c), ic), 0.25, "Cid's car see-through on Ann's page");
-assert.equal(await A.evaluate((b) => __game.drag().faded(b), ib), null, "Bob's car solid on Ann's page");
-assert.equal(await A.evaluate(() => __game.drag().duel.name), 'Bob', 'Ann still races Bob');
-console.log('   the race of two on; Cid on a line of his own beside it, faded for Ann');
+assert.ok(await C.evaluate(() => __game.drag().phase === 'line' && !__game.drag().lanes[1 - __game.drag().lane]), 'Cid still alone in his pair, not in their race');
+console.log('   the race of two on; Cid on a line of his own beside it');
 await C.keyboard.press('Backspace');
 await C.waitForFunction(() => __game.drag().phase !== 'line', null, { timeout: 10000 });
 if (shots) await A.screenshot({ path: `${shots}/challenge-ready.png` });

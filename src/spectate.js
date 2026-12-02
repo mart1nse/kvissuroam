@@ -19,6 +19,9 @@ const QUIET_S = 6;                 // and gone quiet any other way (another tab,
 const END_S = 10;                  // a replay's car waits this long past its end before the camera comes back (Martin, 2 Dec: "roughly 10s")
 const JUMP = 60;                   // m between two frames: they were put somewhere else (map, R, H), the camera cuts
 const SCRUB_REST = 0.4;            // s the pointer rests on one spot of a replay's slider before the map comes in there
+// (the replay's pause button's two faces)
+const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".8"/><rect x="7" y="1.5" width="3" height="9" rx=".8"/></svg>';
+const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z"/></svg>';
 
 export function createSpectate({ touch = false, mp, world, toast, canStart, busy, onStart, onStop, onJump = null, racing = () => false }) {
   let id = null, shown = false, away = false, lostAt = 0, uiTimer = 0, uiKey = '', snap = false;
@@ -26,6 +29,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   // is, still: since when it has stood there (ms) }; heldT the moment the camera was last cut to; held: the map stays
   // streamed in where it was meanwhile (see frame)
   let scrub = null, heldT = -1, held = false, barF = -1, barTxt = '';
+  let paused = false;               // a replay paused with its button (Martin 2 Dec 2026): a still frame, silent
   // the watched car as the camera and the HUD want a car: the fields of our own after its physics step
   const view = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vy: 0, yawRate: 0, hit: 0, rpm: 0, gear: '', manual: false,
     reversing: false, airborne: false, inWater: false, waterTime: 0, spec: null, halfLen: 2.2, halfWid: 0.9, mark: '#2ff3ff' };
@@ -38,7 +42,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     // a thumbs up for the watched player (Martin, 2026-11-24), as the one in front of their name in the list
     + `<button class="ku" data-act="watch-ku" title="Thumbs up">${THUMB}</button></div>`
     // a lap record replay's slider (Martin, 2026-11-26): see scrubbing below
-    + '<div class="scrub hidden"><span class="now"></span><div class="rail" title="Hold and slide to any moment of the lap"><i class="fill"></i><span class="run"><i class="knob"></i></span></div><span class="end"></span></div>'
+    + `<div class="scrub hidden"><button class="pp" data-act="watch-pause" title="Pause">${PAUSE}</button><span class="now"></span><div class="rail" title="Hold and slide to any moment of the lap"><i class="fill"></i><span class="run"><i class="knob"></i></span></div><span class="end"></span></div>`
     // (phones, Martin 2 Dec 2026: no keys there, so the other players are two arrow buttons either side of these)
     + `<div class="acts">${touch ? '<button class="nextp" data-step="-1" title="The player before">◀</button>' : ''}<button class="back" data-act="watch-back" title="Back to your own car (Esc)">BACK TO MY CAR${touch ? '' : ' <kbd>ESC</kbd>'}</button>`
     // (Martin 29 Nov: your own car, stopped, just behind where the watched car is, facing their way; watching ends)
@@ -97,9 +101,30 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (!scrub || (e && e.pointerId !== scrub.id)) return;
     scrub = null;
     const o = replayCar();
-    if (o) o.rp.hold = false;
+    if (o) o.rp.hold = paused;
     el.classList.remove('scrubbing');
   }
+  // ---- A replay's pause button (Martin 2 Dec 2026: "add small pause button to replays"), on the slider's left: paused,
+  // the replay holds its moment as the slider does while held (a still frame, silent, the drag replay's camera too);
+  // played, it goes on from there, or from the start once it has ended. The slider still slides while it is paused.
+  const elPP = elScrub.querySelector('.pp');
+  function setPaused(on) {
+    if (paused === on) return;
+    paused = on;
+    elPP.innerHTML = on ? PLAY : PAUSE;
+    elPP.title = on ? 'Play' : 'Pause';
+    el.classList.toggle('paused', on);
+  }
+  elPP.addEventListener('pointerdown', (e) => e.stopPropagation());
+  elPP.addEventListener('click', (e) => {
+    e.stopPropagation(); elPP.blur();
+    const o = replayCar();
+    if (!o || !shown || !built(o) || scrub) return;
+    if (!paused && o.rp.ended) { o.rp.t = 0; o.rp.ended = 0; o.rp.hold = false; return; }
+    setPaused(!paused);
+    o.rp.hold = paused;
+    heldT = o.rp.t;                                   // (paused where it is: the camera stays as it was, no cut)
+  });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) elBar.addEventListener(k, letGo);
   // the slider's fill, knob and clock: moved, not laid out again (only when they change)
   function showBar(o) {
@@ -126,7 +151,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (!id && !canStart()) return;
     const was = id;
     if (was) { const w = mp.remote(was); w?.el.classList.remove('watched'); if (w?.rp) mp.stopReplay(); }
-    letGo(); held = false; heldT = -1; barF = -1; barTxt = '';
+    letGo(); setPaused(false); held = false; heldT = -1; barF = -1; barTxt = '';
     id = to; lostAt = 0; uiKey = ''; uiTimer = 0;
     mp.hold?.(to);
     o.el.classList.add('watched');                // (their name is in the pill)
@@ -142,7 +167,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     const o = mp.remote(id);
     o?.el.classList.remove('watched');
     if (o?.rp) mp.stopReplay();                  // (a lap record's replay: gone with the watching)
-    letGo(); held = false;
+    letGo(); setPaused(false); held = false;
     id = null; shown = away = false;
     mp.hold?.(null);
     el.classList.add('hidden');

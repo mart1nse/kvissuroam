@@ -110,6 +110,10 @@ for sx, sz in squares:
     for cx, cz, r in RACES:
         if math.hypot(min(max(cx, x0), x0 + S) - cx, min(max(cz, z0), z0 + S) - cz) < r: race.add((sx, sz))
 print('race squares left alone', len(race))
+# and no new lamp within 1200 m of a track: what is built and drawn round a lap stays as it was
+lap_tree = cKDTree(lap)
+def near_race(x, z):
+    return lap_tree.query((x, z))[0] < 1200 or any(math.hypot(x - cx, z - cz) < 1200 for cx, cz, _ in RACES)
 
 # ---------------------------------------------------------------- the ground
 g, f = read('t02_51_maakate')
@@ -201,6 +205,7 @@ for (x, z), lk, h, t in zip(P, liik, hgt, typ):
     if any(math.hypot(x - kx, z - kz) < r for kx, kz, r in KEEP_OUT): continue
     if not in_box(x, z, BOX) and any(in_box(x, z, b) for b in HAND): continue
     if any(in_box(x, z, b) for b in HAND_ALL): continue
+    if near_race(x, z): continue
     if kt.query((x, z))[0] < 4: continue
     c = (round(x / 5), round(z / 5))
     if any((c[0] + i, c[1] + j) in taken and math.hypot(*(np.subtract(taken[(c[0] + i, c[1] + j)], (x, z)))) < 2.5

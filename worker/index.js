@@ -41,7 +41,7 @@ import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX } from '../src/race/laplines.js';
-import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused } from '../src/world/ermroof.js';
+import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
@@ -436,6 +436,10 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS jumps (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, cm INTEGER NOT NULL, air INTEGER NOT NULL, dr INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS jumps_name ON jumps (name COLLATE NOCASE)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS jumps_cm ON jumps (cm)');
+    // (lx, lz: where it came down, the map's metres, for the mark on the ground under the longest; Martin 2 Dec 2026.
+    // A jump from before then gets it worked out from its replay once, jumpSpots; 1e9 there: none could be)
+    const jcols = this.sql.exec('PRAGMA table_info(jumps)').toArray().map((c) => c.name);
+    if (!jcols.includes('lx')) { this.sql.exec('ALTER TABLE jumps ADD COLUMN lx REAL'); this.sql.exec('ALTER TABLE jumps ADD COLUMN lz REAL'); }
     // laps of the TV tower's terrace in Tallinn (Martin 1 Dec 2026, src/world/tln/towerrules.js): each name's best, with
     // its replay (data: gzipped as a lap's), hold as the laps' (2 takes one off the board)
     this.sql.exec('CREATE TABLE IF NOT EXISTS towerlaps (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
@@ -1501,12 +1505,35 @@ export class Lobby extends DurableObject {
 
   // ---- The ERM jump board (src/world/ermjump.js, src/world/ermroof.js): each name's longest jump, the top JUMP_TOP
   jumpTop() {
-    return (this.jtop ??= this.sql.exec('SELECT id, name, car, cm, at, inp FROM jumps WHERE hold IS NULL ORDER BY cm DESC, id LIMIT ?', JUMP_TOP).toArray()
-      .map((r) => ({ id: r.id, name: r.name, car: r.car, m: r.cm / 100, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
+    return (this.jtop ??= this.sql.exec('SELECT id, name, car, cm, at, inp, lx, lz FROM jumps WHERE hold IS NULL ORDER BY cm DESC, id LIMIT ?', JUMP_TOP).toArray()
+      .map((r) => ({ id: r.id, name: r.name, car: r.car, m: r.cm / 100, at: r.at, ...(r.inp ? { inp: r.inp } : {}), ...(r.lx !== null && Math.abs(r.lx) < 1e6 ? { lx: r.lx, lz: r.lz } : {}) })));
+  }
+  // a jump's replay as places: [xs, zs, ys, fl] (fl: the flags, each sample's), or a reason it is not one
+  static jumpTrack(a) {
+    const [v, f, , n] = a;
+    if (v !== 1 || f !== 21 || !Number.isInteger(n) || n < 2 || n > JUMP_SAMPLES || a.length !== 4 + n * f || !a.every(Number.isInteger)) return null;
+    const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n), fl = new Int32Array(n);
+    let x = 0, z = 0, y = 0, g = 0;
+    for (let i = 0; i < n; i++) { x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; g += a[4 + i * f + 20]; xs[i] = x; zs[i] = z; ys[i] = y; fl[i] = g; }
+    return [xs, zs, ys, fl];
+  }
+  // the board's jumps from before their spot was sent: where they came down, worked out once from their replays
+  async jumpSpots() {
+    const rows = this.sql.exec('SELECT id, air, data FROM jumps WHERE hold IS NULL AND lx IS NULL ORDER BY cm DESC, id LIMIT ?', JUMP_TOP).toArray();
+    if (!rows.length) return;
+    for (const r of rows) {
+      let at = null;
+      try {
+        const tr = Lobby.jumpTrack((await gunzip(new Uint8Array(r.data), 200000)).split(',').map(Number));
+        if (tr) at = jumpSpotGuess(tr[0], tr[1], tr[2], r.air / 1000);
+      } catch { /* not readable */ }
+      this.sql.exec('UPDATE jumps SET lx = ?, lz = ? WHERE id = ?', at ? Math.round(at[0] * 10) / 10 : 1e9, at ? Math.round(at[1] * 10) / 10 : 1e9, r.id);
+    }
+    this.jtop = null;
   }
   // POST /api/jump { k, name, car, m, air, drop, i0, i1, inp?, z }: z the jump's replay packed as a lap's (gzipped,
   // base64), held against the roof and the figures (jumpRefused); a name's jump is kept only when it is that name's
-  // longest. A car with thrusters is on it (Martin 1 Dec 2026, "enable tesla here"), but not with BOOST in the air (jumpRefused).
+  // longest. A car with thrusters is on it (Martin 1 Dec 2026, "enable tesla here"), its BOOST and FLIP in the air too since 2 Dec.
   async takeJump(req, ip) {
     if (this.over(`j|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
     const text = await req.text();
@@ -1526,12 +1553,13 @@ export class Lobby extends DurableObject {
       bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
       a = (await gunzip(bytes, 200000)).split(',').map(Number);
     } catch { return json({ error: 'invalid' }, 400); }
-    const [v, f, , n] = a;
-    if (v !== 1 || f !== 21 || !Number.isInteger(n) || n < 2 || n > JUMP_SAMPLES || a.length !== 4 + n * f || !a.every(Number.isInteger)) return refuse('shape', bytes.length);
-    const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n), fl = new Int32Array(n);
-    let x = 0, z = 0, y = 0, g = 0;
-    for (let i = 0; i < n; i++) { x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; g += a[4 + i * f + 20]; xs[i] = x; zs[i] = z; ys[i] = y; fl[i] = g; }
-    const why = jumpRefused({ m, air, drop, top: CARS[car].ref?.top, i0: b?.i0, i1: b?.i1 }, xs, zs, ys, CARS[car].thrusters ? fl : null);
+    const tr = Lobby.jumpTrack(a);
+    if (!tr) return refuse('shape', bytes.length);
+    const [xs, zs, ys] = tr;
+    // (a Rocket's THRUST and FLIP are taken since Martin 2 Dec 2026, "let erm jump use thrust and jump aswell"; lx, lz
+    // where it came down, from pages since then)
+    const lx = b?.lx == null ? null : Number(b.lx), lz = b?.lz == null ? null : Number(b.lz);
+    const why = jumpRefused({ m, air, drop, top: jumpTopSpeed(CARS[car]), i0: b?.i0, i1: b?.i1, lx, lz }, xs, zs, ys, !!CARS[car].thrusters);
     if (why) return refuse(why, bytes.length);
     // (a name under a racist slur: answered as kept, and not kept)
     if (badName(name)) return json({ ok: true });
@@ -1540,7 +1568,9 @@ export class Lobby extends DurableObject {
     if (had != null && had >= cm) return json({ ok: true, kept: false });
     if (this.over(`J|${ip}`, 30, 3600000)) return json({ ok: true, kept: false });
     const inp = typeof b?.inp === 'string' && /^[a-z]{1,12}$/.test(b.inp) ? b.inp : null;
-    this.sql.exec('INSERT INTO jumps (name, car, cm, air, dr, at, sid, ip, inp, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', name, car, cm, Math.round(air * 1000), Math.round(drop * 100), new Date().toISOString(), tk.sid, ip, inp, bytes);
+    const spot = lx !== null ? [lx, lz] : jumpSpotGuess(xs, zs, ys, air);
+    this.sql.exec('INSERT INTO jumps (name, car, cm, air, dr, at, sid, ip, inp, data, lx, lz) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', name, car, cm, Math.round(air * 1000), Math.round(drop * 100), new Date().toISOString(), tk.sid, ip, inp, bytes,
+      spot ? Math.round(spot[0] * 10) / 10 : 1e9, spot ? Math.round(spot[1] * 10) / 10 : 1e9);
     // (one line a name: the shorter ones of that name go, and the table keeps its longest 500 names)
     this.sql.exec('DELETE FROM jumps WHERE name = ? COLLATE NOCASE AND cm < ? AND hold IS NULL', name, cm);
     this.sql.exec('DELETE FROM jumps WHERE hold IS NULL AND id NOT IN (SELECT id FROM jumps WHERE hold IS NULL ORDER BY cm DESC LIMIT 500)');
@@ -1912,7 +1942,7 @@ export class Lobby extends DurableObject {
     if (path === '/api/replay' && req.method === 'POST') return this.takeReplay(req, ip);
     if (path === '/api/jump' && req.method === 'POST') return this.takeJump(req, ip);
     if (path === '/api/draghist') { if (this.over(`dh|${ip}`, 30, 60000)) return busy(); return json({ list: this.dragHistList() }); }
-    if (path === '/api/jumps') { if (this.over(`jb|${ip}`, 60, 60000)) return busy(); return json({ top: this.jumpTop() }); }
+    if (path === '/api/jumps') { if (this.over(`jb|${ip}`, 60, 60000)) return busy(); await this.jumpSpots(); return json({ top: this.jumpTop() }); }
     if (path === '/api/jump') {
       // a jump's replay: the gzipped samples as they came, whose it is and how far in headers
       if (this.over(`jr|${ip}`, 30, 60000)) return busy();

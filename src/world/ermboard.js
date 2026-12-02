@@ -3,11 +3,15 @@
 // something see-through and minimal perhaps like the ongoing race info"). The board is the server's (worker/index.js
 // jumpTop, one line a driver), asked for once when the panel first shows and kept up by its 'jb' messages. On a
 // phone the five longest, beside the minimap (the right side there is the online list and the pedals). The metres
-// play the jump's replay. Nothing is drawn in the scene: a small list in the page, written only when it changes.
+// play the jump's replay. Its title folds it to one line and opens it again (Martin 2 Dec 2026: "give an option to
+// collapse it"; kept in this browser, as the terrace lap board's). Nothing is drawn in the scene: a small list in the
+// page, written only when it changes.
 import { escapeHtml } from '../race/race.js';
 import { inpIcon } from '../race/inpicons.js';
 
 const SHOW_S = 120;       // s after the car was last on the roof
+const MIN_KEY = 'kvissuroam.jumpBoardMin';
+const BEST_KEY = 'kvissuroam.ermJumpBest';   // (this browser's own longest, src/world/ermjump.js)
 
 export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
   const el = document.createElement('div');
@@ -15,7 +19,8 @@ export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
   el.className = 'hidden';
   el.setAttribute('aria-live', 'off');
   document.body.appendChild(el);
-  let shown = false, top = null, asked = false, name = '';
+  let shown = false, top = null, asked = false, name = '', min = false;
+  try { min = localStorage.getItem(MIN_KEY) === '1'; } catch { /* private mode */ }
   const ROWS = touch ? 5 : 10;
   function render() {
     top = mp.jumps;
@@ -25,11 +30,22 @@ export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
     const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span>${r.inp ? inpIcon(r.inp) : ''}<b class="m${onWatch ? ' rp' : ''}" data-j="${r.id}">${r.m.toFixed(1)}<small>M</small></b></li>`;
     let rows = list.slice(0, ROWS).map(row).join('');
     if (mine >= ROWS) rows += row(list[mine], mine);
-    el.innerHTML = `<div class="hd">ERM JUMP <small>LONGEST</small></div>${top ? (rows ? `<ol>${rows}</ol>` : '<p>No jumps yet: off any edge!</p>') : '<p>…</p>'}`;
+    // (folded: the title and the player's own longest, from the board or this browser)
+    let own = mine >= 0 ? list[mine].m : 0;
+    if (!own) try { own = +localStorage.getItem(BEST_KEY) || 0; } catch { /* private mode */ }
+    const hd = `<button class="hd" data-fold aria-expanded="${!min}" title="${min ? 'Open the board' : 'Fold the board'}">ERM JUMP <small>LONGEST</small><i>${min ? '+' : '–'}</i>${min && own ? `<em>${mine >= 0 ? `${mine + 1}. ` : ''}${own.toFixed(1)} M</em>` : ''}</button>`;
+    el.classList.toggle('min', min);
+    el.innerHTML = min ? hd : `${hd}${top ? (rows ? `<ol>${rows}</ol>` : '<p>No jumps yet: off any edge!</p>') : '<p>…</p>'}`;
     // (its height, so the jump's message goes under the board in the top middle: style.css; read only when it is written)
     if (!touch && shown) document.body.style.setProperty('--jbh', `${el.offsetHeight}px`);
   }
   el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-fold]')) {
+      min = !min;
+      try { localStorage.setItem(MIN_KEY, min ? '1' : '0'); } catch { /* private mode */ }
+      render();
+      return;
+    }
     const b = e.target.closest('[data-j]');
     if (b && onWatch) onWatch('ermjump', b.dataset.j);
   });

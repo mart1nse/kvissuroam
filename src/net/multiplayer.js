@@ -341,7 +341,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -754,6 +754,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         onPeople?.('count');
         if (m.board) setBoard(m.board);
         onDrag?.({ t: 'drag', op: 'welcome' });       // (on the drag strip's line: say so again, src/race/drag.js)
+        if (lapAt != null && lapOn()) lapMark('s', 0, true);   // (the lap still on: its start again, see lapMark)
         break;
       case 'room':
         tight = m.tight === 1;
@@ -1351,11 +1352,19 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // the lap by its own clock, and a lap that would be a record counts only if that agrees with the lap time
   // (worker/index.js lapMark). Over the connection, or by a request when there is none (the server full).
   let marksDone = Promise.resolve();
-  function lapMark(e, ms) {
+  // A start carries its moment by the server's clock as this page reckons it (at; none until a clock question was
+  // answered), so a mark held up on its way is timed from then; and once a lost connection is back, the start of the
+  // lap still on is told again (re), as a deploy drops every connection and a start sent just then is lost (2 Dec
+  // 2026: "clock: no marks", and a velodrome record 1.8 s short by the server's clock).
+  let lapAt = null;
+  function lapMark(e, ms, re = false) {
     if (STEALTH) return;
-    if (ws && ws.readyState === 1 && myId) { send(e === 'f' ? { t: 'lm', e, ms } : { t: 'lm', e }); return; }
+    const at = e === 's' ? (re ? lapAt : clockRtt < Infinity ? Date.now() + clockOff : null) : null;
+    if (e === 's' && !re) lapAt = at; else if (e === 'f') lapAt = null;
+    const m = e === 'f' ? { e, ms } : { e, ...(at != null ? { at: Math.round(at) } : {}), ...(re ? { re: 1 } : {}) };
+    if (ws && ws.readyState === 1 && myId) { send({ t: 'lm', ...m }); return; }
     if (!ticket) return;
-    const p = fetch(api('/api/mark'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, e, ms }) }).catch(() => {});
+    const p = fetch(api('/api/mark'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, ...m }) }).catch(() => {});
     marksDone = marksDone.then(() => p);
   }
   async function sendReplays() {

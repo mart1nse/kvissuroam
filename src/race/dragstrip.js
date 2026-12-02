@@ -341,7 +341,8 @@ export function createDragStrip({ world, scene, shadows = true }) {
 
     // ---- the start arch over both lanes, plain black
     const [ax, az] = D.at(ARCH_D, 0);
-    buildArch({ group, world, x: ax, z: az, tx: D.U[0], tz: D.U[1], half: 12.4, clear: 5.6 });
+    // (lower than the 5.6 m it was: Martin 2 Dec, "make the start arc height lower in drag"; a bus is 3.2 m)
+    buildArch({ group, world, x: ax, z: az, tx: D.U[0], tz: D.U[1], half: 12.4, clear: 4.3 });
     built = true;
   }
 

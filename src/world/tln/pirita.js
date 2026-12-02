@@ -38,7 +38,7 @@ import { piritaTreeMoves } from './treemoves.js';
 import { createMerivaljaTyres } from './merivaljatyres.js';
 import { tickWalls, mendWalls } from './tyredraw.js';
 import { createPiritaSild, sildSpan, sildLine, EDGE_LINE } from './piritasild.js';
-import { MERI_IN, meriIn, lapEdgeLine } from '../../race/piritaedge.js';
+import { MERI_IN, meriIn, lapEdgeLine, RUMMU_IN, KOSE_IN } from '../../race/piritaedge.js';
 import { race2005Parts, merivaljaBarriers } from './race2005.js';
 import { lapTape } from './laptape.js';
 import { nearDrive } from './velodroom.js';
@@ -482,7 +482,30 @@ export function piritaPropsFor(vectors) {
       out.push([z.lamps === 'ROADLAMP' ? ROADLAMP : LIGHT, p[0], p[1], b, 0]);
     }
   }
-  return (propsMade = out);
+  // no post on the inside of the two tight corners where the asphalt runs far in from the lap's edge, and no sign
+  // within SIGN_CLEAR of the lap's edge through them (Martin, 2 Dec 2026: "when turning from pirita tee to rummu, there
+  // is now a cross road sign in the apex trajectory. Remove that sign": the crossing's sign stood on the kerb at Rummu's
+  // apex, clear of the lap's own width but not of its line; the one at Kose kurv's crossing stood where the line swings
+  // out before turning in)
+  return (propsMade = out.filter(([k, x, z]) => k === ZEBRA || !(APEX_LINES.some((l) => nearLine(l, x, z) < APEX_CLEAR)
+    || (k >= SIGN0 && k < SIGN0 + 24 && cornerEdge(x, z) < SIGN_CLEAR))));
+}
+const APEX_LINES = [RUMMU_IN.arc, KOSE_IN.edge], APEX_CLEAR = 3;       // m from the inside's edge
+const CORNERS = [[KOSE_IN.i0 - 20, KOSE_IN.i1 + 20], [RUMMU_IN.from - 20, RUMMU_IN.end + 20]], SIGN_CLEAR = 2.5;
+// how far a spot is beyond the lap's edge, through the two corners (Infinity elsewhere)
+function cornerEdge(x, z) {
+  let m = Infinity;
+  for (const [a, b] of CORNERS) for (let i = a; i <= b; i++) m = Math.min(m, Math.hypot(LAP.pts[i][0] - x, LAP.pts[i][1] - z) - LAP.hw[i]);
+  return m;
+}
+function nearLine(l, x, z) {
+  let m = Infinity;
+  for (let k = 0; k < l.length - 1; k++) {
+    const [ax, az] = l[k], dx = l[k + 1][0] - ax, dz = l[k + 1][1] - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    m = Math.min(m, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return m;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

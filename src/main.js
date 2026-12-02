@@ -1314,6 +1314,8 @@ async function boot() {
     // (where another car's timed lap is, for its tag in the online list: Martin 1 Dec 2026, "PIRITA and VELODROME and
     // then some icon which would indicate hotlapping"; the Majoraadi stage's runs have their own group there)
     hotTrack: (x, z) => (TALLINN ? (veloOval(x, z) ? 'VELODROME' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
+    // (a timed lap or stage run on: its start is told to the server again after a lost connection, multiplayer.js lapMark)
+    lapOn: () => !!race?.running || !!velo?.running || !!stage?.running,
     hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running) && mode === 'drive') || !!raceMode?.ghost,
     // (on the Pirita velodrome, lap clock running or not, Martin 1 Dec 2026: "being on the track makes you invisible so
     // you can always hotlap")

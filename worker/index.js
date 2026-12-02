@@ -68,6 +68,11 @@ const LAP_MIN = { tartu: 90000, tallinn: 96000 };     // Toomemägi 69.2 s, Piri
 // a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap
 // itself; 30 s until 1 Dec 2026, when the velodrome's laps of 11 to 20 s came)
 const MARK_MIN = 5000;
+// a lap's start mark taken from the page's own moment (lapMark's at): at most this long before it came (a mark held up
+// on its way), or with a mark told again after a lost connection, this long (an hour, the longest lap); and a start
+// told again within RE_SAME of the one the server has is that one
+const START_LATE = 10000, START_RE = 3600000, RE_SAME = 5000;
+const LIVE_KEEP = 5;              // a lap's seen places kept in storage every so many (10 s)
 // the other circuits whose times are kept, with that shortest time
 // (the Pirita velodrome's lap since 1 Dec 2026: 333 m round, the best about 11 s; src/race/velorules.js)
 const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN };
@@ -435,6 +440,7 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_ms ON towerlaps (ms)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapmarks (sid TEXT PRIMARY KEY, t0 INTEGER NOT NULL)');
     if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'p0')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN p0 INTEGER');
+    if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'pts')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN pts TEXT');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapseen (sid TEXT NOT NULL, ms INTEGER NOT NULL, took INTEGER NOT NULL, at INTEGER NOT NULL)');
     // how near play comes to each of the server's limits (margin(), GET /api/margins)
     this.sql.exec('CREATE TABLE IF NOT EXISTS margins (k TEXT NOT NULL, v REAL NOT NULL, at INTEGER NOT NULL)');
@@ -1147,22 +1153,47 @@ export class Lobby extends DurableObject {
   // clock. A lap that would be a car's best counts only if the two agree (lapClock). A drive that was not driven
   // but made up or copied has to be played out in real time for this, too.
   // (id: the connection the mark came over, none for a request)
-  lapMark(sid, e, ms, now = Date.now(), id = null) {
+  lapMark(sid, e, ms, now = Date.now(), id = null, at = null, re = false) {
     if (!sid) return;
     if (e === 's') {
+      // (at: when the lap started, by the server's clock as the page reckons it from its clock questions. A mark held
+      // up on its way, by a stalled line or the server starting again after a deploy, is taken from then: 2 Dec 2026,
+      // Kompott's velodrome record of 15.620 was refused as 13.787 by the server's clock, its start mark 1.8 s late.
+      // Only ever earlier than now: an earlier start makes the lap longer by the server's clock, never shorter, so a
+      // page cannot gain by it.)
+      let t0 = now;
+      if (Number.isFinite(at) && at < now && at >= now - (re ? START_RE : START_LATE)) t0 = Math.round(at);
+      if (re) {
+        // the page tells again, once its connection is back, of the lap it is on (2 Dec 2026: a deploy drops every
+        // connection, and a start sent just then was lost: "clock: no marks"). The start the server has, if it is
+        // this lap's, stays, taken back to the page's moment if that is earlier; else (none, or an older lap's,
+        // given up since) this is the lap's start.
+        const mk = this.sql.exec('SELECT t0 FROM lapmarks WHERE sid = ?', sid).toArray()[0];
+        if (mk && Math.abs(mk.t0 - t0) < RE_SAME) {
+          if (t0 < mk.t0) { this.sql.exec('UPDATE lapmarks SET t0 = ? WHERE sid = ?', t0, sid); this.trailFrom(sid, mk.t0, t0); }
+          return;
+        }
+        this.sql.exec('INSERT INTO lapmarks (sid, t0) VALUES (?, ?) ON CONFLICT (sid) DO UPDATE SET p0 = NULL, t0 = excluded.t0, pts = NULL', sid, t0);
+        this.trails.set(sid, { t0, id, last: 0, pts: [], prev: null, kept: 0 });
+        const pe = id && this.poses.get(id);
+        if (pe) pe.sid = sid;
+        return;
+      }
       // (p0: the lap before's start, while its finish has not come: see below)
-      this.sql.exec('INSERT INTO lapmarks (sid, t0) VALUES (?, ?) ON CONFLICT (sid) DO UPDATE SET p0 = lapmarks.t0, t0 = excluded.t0', sid, now);
+      this.sql.exec('INSERT INTO lapmarks (sid, t0) VALUES (?, ?) ON CONFLICT (sid) DO UPDATE SET p0 = lapmarks.t0, t0 = excluded.t0, pts = NULL', sid, t0);
       const prev = this.trails.get(sid) || null;
       if (prev) prev.prev = null;                  // (one lap back only)
-      this.trails.set(sid, { t0: now, id, last: 0, pts: [], prev });
+      this.trails.set(sid, { t0, id, last: 0, pts: [], prev, kept: 0 });
       const pe = id && this.poses.get(id);
       if (pe) pe.sid = sid;
       return;
     }
     if (e !== 'f') return;
-    const mk = this.sql.exec('SELECT t0, p0 FROM lapmarks WHERE sid = ?', sid).toArray()[0];
+    const mk = this.sql.exec('SELECT t0, p0, pts FROM lapmarks WHERE sid = ?', sid).toArray()[0];
     if (!mk?.t0) { this.trails.delete(sid); return; }
     let t0 = mk.t0, tr = this.trails.get(sid);
+    // (the server started again during the lap, and its places since are not in memory: those kept, below)
+    if (!tr || tr.t0 !== t0) tr = this.trailOf(mk);
     if (now - t0 < MARK_MIN && mk.p0) {
       // A finish that came just after the next lap's start: the two overtook each other on the way (two requests
       // sent in the same frame by a page with no connection, during a deploy or a lost line). It is the finish of
@@ -1185,6 +1216,20 @@ export class Lobby extends DurableObject {
       this.trailAsked.clear();
     }
   }
+  // a lap's places as kept in lapmarks (the server started again during the lap: the trail in memory was lost)
+  trailOf(mk) {
+    let pts = [];
+    try { pts = JSON.parse(mk.pts || '[]'); } catch { /* none */ }
+    return { t0: mk.t0, id: null, last: 0, pts: Array.isArray(pts) ? pts : [], prev: null, kept: Array.isArray(pts) ? pts.length : 0 };
+  }
+  // a lap's start taken back from t0 to t1: its places so far are that much later into the lap
+  trailFrom(sid, t0, t1) {
+    const tr = this.trails.get(sid), d = Math.round((t0 - t1) / 100);
+    if (!tr || tr.t0 !== t0) return;
+    tr.t0 = t1;
+    for (let i = 0; i < tr.pts.length; i += 3) tr.pts[i] += d;
+    if (tr.kept) this.sql.exec('UPDATE lapmarks SET pts = ? WHERE sid = ?', JSON.stringify(tr.pts), sid);
+  }
   // A Rocket told the others of a kickflip (the 'jmp' message) while its lap or stage run was on. The game allows
   // none then (src/main.js flipOff, and no BOOST either: "no flip when hotlap has started", Martin 26 Nov 2026), so the page is a changed
   // one: the lap is marked, and cannot become a record (lapClock). A flight begun before the start line is told
@@ -1201,15 +1246,22 @@ export class Lobby extends DurableObject {
     if (!tr) {
       if (this.trailAsked.has(sid)) return;
       this.trailAsked.add(sid);
-      const t0 = this.sql.exec('SELECT t0 FROM lapmarks WHERE sid = ?', sid).toArray()[0]?.t0;
-      if (!t0) return;
-      this.trails.set(sid, tr = { t0, id, last: 0, pts: [] });
+      const mk = this.sql.exec('SELECT t0, pts FROM lapmarks WHERE sid = ?', sid).toArray()[0];
+      if (!mk?.t0) return;
+      this.trails.set(sid, tr = { ...this.trailOf(mk), id });
     }
     // (a second window of the same browser has the same ticket: only the connection the lap was started over counts)
     if (tr.id && id && tr.id !== id) return;
     if (now - tr.last < LIVE_MS || tr.pts.length >= 3 * LIVE_MAX || !Number.isFinite(x) || !Number.isFinite(z)) return;
     tr.last = now;
     tr.pts.push(Math.round((now - tr.t0) / 100), Math.round(x), Math.round(z));
+    // (kept in storage every LIVE_KEEP places too: a deploy starts the server again, and a lap's places in memory were
+    // lost with it, so a lap finished just after one was refused, "the car was not seen driving the lap", 2 Dec 2026.
+    // One small write a lapping car every 10 s.)
+    if (tr.pts.length / 3 - tr.kept / 3 >= LIVE_KEEP) {
+      tr.kept = tr.pts.length;
+      this.sql.exec('UPDATE lapmarks SET pts = ? WHERE sid = ? AND t0 = ?', JSON.stringify(tr.pts), sid, tr.t0);
+    }
   }
   // what is wrong with a lap's time by the server's clock ('' for nothing)
   // (drive: the lap's replay { xs, zs }, held against where the car was seen while it was driven: livecheck.js. A
@@ -1777,7 +1829,7 @@ export class Lobby extends DurableObject {
       if (!tk) return json({ error: 'invalid' }, 400);
       // (e 'p': where its car is, every few seconds of a lap: lapPlace)
       if (body.e === 'p') this.lapPlace(tk.sid, Number(body.x), Number(body.z));
-      else this.lapMark(tk.sid, body.e, body.ms);
+      else this.lapMark(tk.sid, body.e, body.ms, Date.now(), null, Number(body.at), body.re === 1);
       return json({ ok: true });
     }
 
@@ -1958,7 +2010,7 @@ export class Lobby extends DurableObject {
     if (this.race.message(ws, me, m)) return;
     if (this.drag.message(ws, me, m)) return;
     // a lap's start or finish, as it happens (see lapMark)
-    if (m.t === 'lm') { this.lapMark(me.sid, m.e, m.ms, now, me.id); return; }
+    if (m.t === 'lm') { this.lapMark(me.sid, m.e, m.ms, now, me.id, Number(m.at), m.re === 1); return; }
     if (m.t === 'name') {
       const name = okName(m.name);                                         // (a slur: silently not taken)
       if (!name || name === me.name || now - (me.nt || 0) < 1500) return;   // (and not a stream of renames)

@@ -65,6 +65,14 @@ DS, DD = 1.0, 0.25           # the wear grid: a row a metre along, a column ever
 OS, OD = 1.0, 0.5            # what the game gets: a row a metre along, a column every half metre across
 ROLL, BRAKE, SLIDE = 1.0, 0.6, 2.0
 BLUR_S, BLUR_D = 3.0, 0.75    # the wear smoothed over this along and across (one broad band, not each car's wheels)
+TOP_PCT = 97                 # the wear the band is measured against: this percentile of it
+if TRACK == 'drag':
+    # (Martin 2 Dec 2026, the first round: "might there be something wrong with the tire marks / dark patch?": one broad band
+    # over each lane, as dark all the way down as at the launch. A drag lane is worn as two tyre lines, darkest where the
+    # cars pull away: the wheels' own paths, half as wide a grid, measured against the launch, not the lane's middle)
+    BLUR_S, BLUR_D = 2.0, 0.18
+    OD = 0.25
+    TOP_PCT = 99.7
 OFF = 4.0                    # a drive is off the lap where its middle is this far past the lap's half width (Pirita 2.5 until 1 Dec)
 # wear counted only where the car's middle was on hard ground (replay flag 4)? Not on Pirita since 1 Dec 2026: its kerbs'
 # footways and its cuts are grass to the map's grid, so the footways and cut corners got none; the game draws worn soil
@@ -310,7 +318,7 @@ def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
     key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + inspect.getsource(launches) + repr(CARS) +
-                        repr([OPEN, LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
+                        repr([TOP_PCT, OD, OPEN, LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
     if os.path.exists(p): got = pickle.load(open(p, 'rb'))
@@ -347,7 +355,7 @@ def pick(marks, meta, rows, cover):
 
 
 def band(W):
-    top = float(np.percentile(W[W > 0.05], 97)) if (W > 0.05).any() else 1.0
+    top = float(np.percentile(W[W > 0.05], TOP_PCT)) if (W > 0.05).any() else 1.0
     return 1 - np.exp(-K * W / top), top
 
 

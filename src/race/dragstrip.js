@@ -117,8 +117,12 @@ function* rubber() {
   for (let y = 0; y < H; y++) {
     const t = 1 - y / H;                                // 0 behind the line ... 1 at the far end
     // the burnouts behind the line are black all over; past it the rubber thins out down the lane
-    const burn = t < line ? 0.55 + 0.35 * (t / line) : 0;
-    const fade = t < line ? 1 : Math.max(0, 1 - (t - line) / (1 - line)) ** 1.4;
+    // (since 2 Dec 2026 the lanes past the line are worn where the logged runs really went, src/race/dragline.js: this
+    // picture keeps only the burnout box behind the line, lighter, and its streaks die within a few metres of it; with
+    // the strip's paint facing up (#1337) the two together read as one black smear, Martin: "something wrong with the
+    // tire marks / dark patch?")
+    const burn = t < line ? 0.25 + 0.2 * (t / line) : 0;
+    const fade = t < line ? 0.6 : Math.max(0, 1 - (t - line) / (6 / (RUB_D1 - RUB_D0))) ** 1.4 * 0.6;
     for (let x = 0; x < W; x++) row[x] = burn * burnAcross[x];
     for (const st of streaks) {
       if (t > line + st.len * (1 - line) || fade <= 0) continue;

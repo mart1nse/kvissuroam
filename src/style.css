@@ -2127,7 +2127,14 @@ body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; 
 #dhlist .hd { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex: none; }
 #dhlist h3 { margin: 0; flex: 1; display: flex; align-items: center; gap: .45em; font: 400 1.3em 'Russo One', var(--font); letter-spacing: .12em; color: var(--sun); }
 #dhlist .hd button { border: none; width: 1.9em; height: 1.9em; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-weight: 900; cursor: pointer; }
-#dhlist .tb { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: rgba(47, 243, 255, .5) transparent; }
+#dhlist .tb { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 6px; overscroll-behavior: contain; }
+/* (Martin 2 Dec 2026: a better looking scrollbar) the slim neon one of LAP TIMES and the online list, in a clear track;
+   Firefox has no ::-webkit-scrollbar, and Chrome drops the styled one when scrollbar-width is set */
+@supports not selector(::-webkit-scrollbar) { #dhlist .tb { scrollbar-width: thin; scrollbar-color: rgba(255, 95, 162, .8) transparent; } }
+#dhlist .tb::-webkit-scrollbar { width: 5px; }
+#dhlist .tb::-webkit-scrollbar-track { background: transparent; margin: 4px 0; }
+#dhlist .tb::-webkit-scrollbar-thumb { border-radius: 3px; background: linear-gradient(var(--cyan), var(--pink)); box-shadow: 0 0 6px rgba(255, 95, 162, .6); }
+#dhlist .tb::-webkit-scrollbar-corner { background: transparent; }
 #dhlist .dhtab td { padding: .24em .38em; }
 #dhlist .dhtab td.car { max-width: 7em; overflow: hidden; text-overflow: ellipsis; }
 #dhlist .ft { flex: none; margin-top: 6px; font-size: .72em; letter-spacing: .12em; opacity: .6; }

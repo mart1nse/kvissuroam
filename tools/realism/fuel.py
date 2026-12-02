@@ -13,8 +13,9 @@ baked as dark grey slabs) and its buildings, and writes public/data[/tln]/fuel.j
             (cos yaw, -sin yaw)), its underside and top,
          s: { y: band top, w: [[ax, az, bx, bz, nx, nz], ...] } or absent: the shop's walls (outward normals) }]
 src/world/fuel.js builds the kit at each on approach, and signs.js leaves out the plain pylon of a dressed station.
-Stations already dressed by hand are left out (HAND below), and so is every station near a race line (the Pirita-Kose
-lap and the velodrome by 900 m: nothing off the lap may build there while lapping; the other lines by 300 m).
+Stations already dressed by hand are left out (HAND below). A station near a race line (the Pirita-Kose lap and the
+velodrome by 900 m, the other lines by 300 m) is marked `lap: 1`: fuel.js builds it only while no lap or race runs and
+keeps it while lapping (Martin, 2 Dec 2026: "you can modify pirita ones as well, just with no cost").
 Run it again after signs.py.
 """
 import glob, json, math, os, sys
@@ -129,9 +130,10 @@ def main():
     for x, z, yaw, b in sorted(pyl):
         if any(math.hypot(x - u[0], z - u[1]) < 35 for u in used): skipped['twice'] += 1; continue
         if len(hand) and np.hypot(hand[:, 0] - x, hand[:, 1] - z).min() < 90: skipped['hand'] += 1; continue
-        if any(np.hypot(L[:, 0] - x, L[:, 1] - z).min() < r for L, r in lines): skipped['race'] += 1; continue
+        lap = any(np.hypot(L[:, 0] - x, L[:, 1] - z).min() < r for L, r in lines)
         used.append((x, z))
         e = {'b': b, 'p': [round(x, 2), round(z, 2), round(yaw, 1)]}
+        if lap: e['lap'] = 1; skipped['race'] += 1
         # the canopy: the nearest roofed area of a forecourt's size
         best = None
         for P in around(x, z, roofs):
@@ -173,7 +175,7 @@ def main():
     path = os.path.join(world.DATA, 'fuel.json')
     json.dump({'brands': BRANDS, 'st': out}, open(path, 'w'), separators=(',', ':'))
     n_c = sum(1 for e in out if 'c' in e); n_s = sum(1 for e in out if 's' in e)
-    print(f'{world.CITY}: {len(out)} stations ({n_c} with a canopy, {n_s} with a shop), left out {skipped}; {os.path.getsize(path)} bytes')
+    print(f'{world.CITY}: {len(out)} stations ({n_c} with a canopy, {n_s} with a shop), left out {skipped} (race: kept, marked lap); {os.path.getsize(path)} bytes')
 
 
 if __name__ == '__main__':

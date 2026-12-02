@@ -202,7 +202,7 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     // a lap record's replay (src/race/replay.js) needs no connection; after the finish line the car waits there a
     // moment before the camera comes back to yours (not while the slider is held there)
     if (o?.rp) {
-      if (o.rp.ended && !o.rp.hold && performance.now() / 1000 - o.rp.ended > END_S) return stop('REPLAY FINISHED');
+      if (o.rp.ended && !o.rp.hold && performance.now() / 1000 - o.rp.ended > (o.rp.endS ?? END_S)) return stop('REPLAY FINISHED');
     } else if (!mp.online) return stop('CONNECTION LOST');
     if (!o) {
       // gone offline: on to the next one, if there is anyone left to watch
@@ -251,8 +251,8 @@ export function createSpectate({ mp, world, toast, canStart, busy, onStart, onSt
     const hot = p && o.live && (p[20] & 8), race = racing(id);
     const lap = mp.lastLap(o.name);
     // (a replay's moment and length are on its slider)
-    const wait = o.rp && (!shown || !built(o) || (!o.rp.run && !o.rp.hold && !o.rp.ended));
-    const st = o.rp ? (wait ? 'LOADING…' : `${o.rp.track === 'raadi' ? 'STAGE' : 'LAP'} RECORD REPLAY`) : !p || o.held ? (o.w === 'garage' ? 'IN THE GARAGE' : o.w === 'away' ? 'AWAY' : o.w === 'watch' ? 'WATCHING TOO' : 'NO SIGNAL') : !shown ? 'LOADING…' : race ? 'IN THE RACE' : hot ? (Math.hypot(p[0] - 2660, p[1] - 470) < 600 ? 'ON THE STAGE' : 'ON A HOTLAP')
+    const wait = o.rp && (!shown || !built(o) || (o.rp.mate && !built(o.rp.mate)) || (!o.rp.run && !o.rp.hold && !o.rp.ended));
+    const st = o.rp ? (wait ? 'LOADING…' : o.rp.label || `${o.rp.track === 'raadi' ? 'STAGE' : 'LAP'} RECORD REPLAY`) : !p || o.held ? (o.w === 'garage' ? 'IN THE GARAGE' : o.w === 'away' ? 'AWAY' : o.w === 'watch' ? 'WATCHING TOO' : 'NO SIGNAL') : !shown ? 'LOADING…' : race ? 'IN THE RACE' : hot ? (Math.hypot(p[0] - 2660, p[1] - 470) < 600 ? 'ON THE STAGE' : 'ON A HOTLAP')
       : lap ? `LAST LAP ${fmt(lap.ms)}` : '';
     const kuWait = mp.kudosWait(id) > 0;
     // what drives the car: a record's lap by the board (multiplayer.js loadReplay), a player by their car's flags

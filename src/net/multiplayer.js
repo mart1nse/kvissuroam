@@ -632,6 +632,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (!best || !worst || bn < wn + LEAN_MARGIN) return;
     for (const o of others.values()) if (o.modelCar === worst) unModel(o);
     if (replay?.modelCar === worst) unModel(replay);
+    if (replay2?.modelCar === worst) unModel(replay2);
     unFade(worst);
     kinds.delete(worst);
     dropModel(worst);
@@ -1227,13 +1228,17 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // ---- Lap record replays (src/race/replay.js): one car at a time, drawn like another player's (not in the online
   // list, the map or the race; nobody bumps it), its pose read from the recorded lap instead of the network.
   const REPLAY_ID = '~replay';           // (not a server id: those are letters and digits, see cleanOn in worker/index.js)
-  let replay = null;
+  // (a drag race's action replay has two cars, src/race/dragreplay.js: the second one's clock follows the first's)
+  const REPLAY2_ID = '~replay2';
+  let replay = null, replay2 = null;
+  const rpBuilt = (o) => !!(o && o.model && o.modelCar === o.car && o.model.warmed !== false);
   // seconds into the lap: they run once the camera is on it and the car is built (spectate.js sets rp.run)
   // (rp.hold: the replay's slider is held, spectate.js, and rp.t is where it points: a still frame, silent, with no
   // smoke or tyre marks, until it is let go and the lap plays on from there)
   function replayPose(o, dt) {
     const r = o.rp, dur = r.ms / 1000;
-    if (r.run && !r.hold && o.model && o.modelCar === o.car && o.model.warmed !== false && !r.ended) {
+    if (r.follow) { r.t = Math.min(dur, r.follow.t); r.ended = r.follow.ended; r.hold = r.follow.hold; }
+    else if (r.run && !r.hold && rpBuilt(o) && (!r.mate || rpBuilt(r.mate)) && !r.ended) {
       r.t += Math.min(dt, 0.25);
       if (r.t >= dur) { r.t = dur; r.ended = performance.now() / 1000; }
     }
@@ -1242,28 +1247,46 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (r.ended) { r.out[6] = r.out[7] = 0; for (let k = 9; k < STAMP; k++) r.out[k] = 0; }    // (stopped past the line, engine off)
     return r.out;
   }
-  function stopReplay() {
-    if (!replay) return;
-    const o = replay;
-    replay = null;
+  function dropReplay(o) {
+    if (!o) return;
     if (o.model) { scene.remove(o.model.group); dropFade(o); }
     o.el.remove();
     o.dropped = true;
   }
+  function stopReplay() {
+    const a = replay, b = replay2;
+    replay = replay2 = null;
+    dropReplay(a); dropReplay(b);
+  }
   // a replay to watch: { track, car, ms, name, frames } (loadReplay); its car is mp.remote(REPLAY_ID)
   function playReplay(rp) {
     stopReplay();
+    replay = replayCar(REPLAY_ID, rp);
+    return REPLAY_ID;
+  }
+  // a drag race's two cars (src/race/dragreplay.js): a and b on one clock, the camera's car a; b null: a alone.
+  // While they play nobody else's car is drawn or heard (the two racers alone, as on the photo finish)
+  function playPair(a, b) {
+    stopReplay();
+    replay = replayCar(REPLAY_ID, { ...a, solo: true });
+    if (b) {
+      replay2 = replayCar(REPLAY2_ID, { ...b, colour: b.colour || '#2ff3ff' });
+      replay2.rp.follow = replay.rp;
+      replay.rp.mate = replay2;
+    }
+    return REPLAY_ID;
+  }
+  function replayCar(id, rp) {
     const el = document.createElement('div');
     el.className = 'pname';
     el.textContent = rp.name;
     el.style.display = 'none';
     labels.appendChild(el);
-    const o = { id: REPLAY_ID, name: rp.name, colour: '#ff9a3c', car: null, model: null, modelCar: null, el, tagOn: false, buf: [], pose: null, wheel: 0, w: '', wn: 0, kn: 0, kf: [],
+    const o = { id, name: rp.name, colour: rp.colour || '#ff9a3c', car: null, model: null, modelCar: null, el, tagOn: false, buf: [], pose: null, wheel: 0, w: '', wn: 0, kn: 0, kf: [],
       rp: { ...rp, t: 0, run: false, hold: false, ended: 0, out: new Array(STAMP).fill(0), tag: rp.tag || `REPLAY · ${fmtTime((rp.lapMs || rp.ms) / 1000)}` } };
     setRemoteCar(o, rp.car);
     o.pose = replayAt(o.rp, 0, o.rp.out);
-    replay = o;
-    return REPLAY_ID;
+    return o;
   }
   // ---- The ERM jump board (src/world/ermjump.js): the top names' longest jumps, asked for when the panel by the roof
   // or the board's tab first shows (then kept up by 'jb' messages), and a jump sent with its replay
@@ -1528,8 +1551,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const cam = camera.position, detail = low() ? DETAIL_LOW : DETAIL, farMax = Math.min(FAR, camera.far);
     let near2 = Infinity, copied = false;
     const ds = dsBuf;
-    for (const o of replay ? [...others.values(), replay] : others.values()) {
+    const solo = !!replay?.rp.solo;
+    for (const o of replay ? [...others.values(), replay, ...(replay2 ? [replay2] : [])] : others.values()) {
       o.pose = o.rp ? replayPose(o, dt) : sample(o, now);
+      // (a drag race's replay: the two racers alone, nobody else drawn or heard meanwhile)
+      if (solo && !o.rp) o.pose = null;
       // (the other driver in a drag race: where their own feed says the car is now, src/race/drag.js)
       if (o.pose && !o.rp && dragPose) dragPose(o.id, o.pose, o.spec);
       if (o.spec.thrusters && !o.rp) jets(o, now, dt);
@@ -1840,7 +1866,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (!STEALTH) send({ t: 'at', w, ...(on ? { on } : {}) });
     },
     // another player as this page holds them (pose, car, colour, name tag), for the spectator camera
-    remote(id) { return id === REPLAY_ID ? replay : others.get(id) || null; },
+    remote(id) { return id === REPLAY_ID ? replay : id === REPLAY2_ID ? replay2 : others.get(id) || null; },
     // the car we spectate (null: none): kept drawn, parked, while it is quiet
     hold(id) { holdId = id || null; },
     // somebody is watching our car as a spectator
@@ -1966,6 +1992,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     loadTowerReplay,
     get towerLaps() { return towerLaps; },
     playReplay,
+    playPair,
     stopReplay,
     get replay() { return replay; },
     get linesSent() { return linesSent; },

@@ -3369,6 +3369,24 @@ let highWas = false;
 // the drag strip's photo finish (src/race/drag.js): draw() with our car and the other racer's put where the race's
 // figures say they were as the first reached the line (poses.me, poses.them: a car's own place, or null: left out),
 // every other car of the others hidden, all as before after
+// Our own car drawn, whatever happened (Martin 2 Dec 2026, a phone on the drag strip: "Car disappeared on drag in
+// mobile at some point", the speedo going on; not found in tests): its place and lean whole numbers, shown, in the
+// scene, put right at once and told to /stats once a page with what was wrong
+let carHid = false;
+function ownCarDrawn() {
+  const g = model.group, p = g.position, r = g.rotation;
+  const why = !Number.isFinite(p.x + p.y + p.z) ? 'place' : !Number.isFinite(r.x + r.y + r.z) ? 'lean' : !g.visible ? 'hidden' : !g.parent ? 'out of the scene'
+    : !(g.scale.x > 0 && g.scale.y > 0 && g.scale.z > 0) ? 'scale' : '';
+  if (!why) return;
+  if (!Number.isFinite(p.x + p.y + p.z)) p.set(car.x, car.y, car.z);
+  if (!Number.isFinite(r.x + r.y + r.z)) { r.set(0, -car.yaw, 0); susK = 1; }
+  g.visible = true; g.scale.set(1, 1, 1);
+  if (!carHid) {
+    carHid = true;
+    stats.trouble('carhide'); console.warn('own car not drawn:', why);
+    stats.error(`own car not drawn (${why}): ${carId}, drag ${drag?.phase || '-'}, watch ${watch?.active ? 1 : 0}, race ${raceMode?.ghost ? 1 : 0}, touch ${isTouch ? 1 : 0}`);
+  }
+}
 function dragPhotoCars(poses, draw) {
   const g = model?.group, was = g && [g.position.clone(), g.rotation.clone(), g.visible];
   if (g && poses) {
@@ -3633,6 +3651,7 @@ function frame(ts) {
   settleWheels(w, -leanP * (1 - cut) * susK, leanR * (1 - cut) * susK, car.steer);
   w.fl.spin.rotation.x = w.fr.spin.rotation.x = -car.wheelSpinF;
   w.rl.spin.rotation.x = w.rr.spin.rotation.x = -car.wheelSpinR;
+  if (mode === 'drive' && !dropping && !respawning) ownCarDrawn();
   model.setLights({ brake: car.brake > 0, reverse: car.reversing, headlights: true });
   if (model.bonnet) bonnetView(model, car, dt, scene, world, audio.panel);   // (the Focus WRC's bonnet: src/cars/bonnet.js)
   // a diesel with a failing DPF sooting up its tail: clean at the start, bad by 5 km, clean again on a respawn

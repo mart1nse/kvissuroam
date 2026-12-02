@@ -130,7 +130,7 @@ export function addBundle(t, b, { country = '', hour = 0 } = {}) {
   const dev = FIRST.dev(b.dev) ? b.dev : 'other';
   const tr = b.trouble;
   if (tr && typeof tr === 'object' && !Array.isArray(tr)) {
-    for (const k of ['glLost', 'stall', 'frz1', 'frz3', 'err', 'cap', 'vpWide', 'nan']) { const v = num(tr[k], N); if (v) add((t.trouble ||= {}), `${dev}:${k}`, v); }
+    for (const k of ['glLost', 'stall', 'frz1', 'frz3', 'err', 'cap', 'vpWide', 'nan', 'carhide']) { const v = num(tr[k], N); if (v) add((t.trouble ||= {}), `${dev}:${k}`, v); }
   }
   // the seconds driven per kind of device (every bundle names its device), for the Devices card on /stats
   // (Martin 2026-11-25: devices by time spent driving, not only by visits)

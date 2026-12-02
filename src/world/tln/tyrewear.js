@@ -48,6 +48,10 @@ function tyreShape(N, y0 = 0) {
   return g;
 }
 
+// how near the camera must come to a wall for it to be drawn (m, to the wall's bounding sphere): a metre-high stack 300 m
+// off is under two pixels on a phone, and a wall is hundreds of stacks of 340 triangles each
+export const WALL_SEEN = 300;
+
 export const BLACK = new THREE.Color(1 / LIT, 1 / LIT, 1 / LIT), WHITE = new THREE.Color(1, 1, 1), RED = new THREE.Color(0.95, 0.07, 0.06);
 
 // the noise is 3D (round the tyre and up it, so no seam), cheap value noise of a hash
@@ -169,6 +173,7 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
   im.computeBoundingSphere();
   im.castShadow = true;
   im.matrixAutoUpdate = false;
+  im.userData.within = WALL_SEEN;       // (past that a stack is a pixel or two: not drawn, src/still.js)
   im.userData.stacks = stacks;          // (where each stood and how it was turned: tyredraw.js moves them)
   return im;
 }

@@ -107,7 +107,8 @@
 //            one. Why: what the spot's part of the map built as it loaded was in the scene at once and all went to the
 //            card in the first drawing there, just after GETTING READY: in the Old Town 29 megapixels of shop-sign pages
 //            and 35 MB of houses, 0.35 s in this check. Now it is sent ahead under GETTING READY (main.js sendAhead).
-//   Tallinn's two laps hotlapped (tools/pirita-audit.cjs, as a desktop, drawing off), added 1 Dec 2026 when Martin asked
+//   Tallinn's two laps hotlapped (tools/pirita-audit.cjs, as a desktop, drawing off; the Pirita-Kose lap also as a phone
+//   since 2 Dec 2026), added 1 Dec 2026 when Martin asked
 //            that nothing new near Pirita build, load or hold memory that the laps cannot see ("like some parts of the tv
 //            tower and to the other side aswell"): two timed laps of the Pirita-Kose lap and two of the velodrome. Judged:
 //            the building jobs queued on the second lap (it should need nothing new: before the fix each lap rebuilt some 30
@@ -591,6 +592,10 @@ async function waitForServer(url, ms) {
       try { out.hotlap[lap] = hotlapJudge(await hotlapAudit({ port: PORT, lap, laps: 2, step: lap === 'velo' ? 0.5 : 0.8 })); }
       catch (e) { out.hotlap[lap] = null; console.warn(`the ${lap} hotlap audit failed: ${e.message}`); }
     }
+    // (and the Pirita-Kose lap as a phone, added 2 Dec 2026: Martin's phone hitched through the Kloostrimetsa woods while
+    // each lap built some 21 map squares again there, which only desktops kept)
+    try { out.hotlap.kosePhone = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'kose', laps: 2, step: 0.8, touch: true })); }
+    catch (e) { out.hotlap.kosePhone = null; console.warn(`the phone's kose hotlap audit failed: ${e.message}`); }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -773,7 +778,7 @@ async function waitForServer(url, ms) {
         ['Pirita lap drive as a phone: times the game was busy for over 16 ms, not judged', D?.busy16, null],
       );
     }
-    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome']]) {
+    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome'], ['kosePhone', 'Pirita-Kose (a phone)']]) {
       // Tallinn's laps hotlapped (see the top)
       const H = out.hotlap?.[lap], B = budget.hotlap;
       checks.push(
@@ -783,7 +788,8 @@ async function waitForServer(url, ms) {
         [`${name} hotlap: pieces added to the scene on the second lap`, H?.laterAdds, B.laterAdds],
         [`${name} hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view`, H?.farTris, B.farTris],
         [`${name} hotlap: the timed lap running on the second lap (share), not judged`, H?.running?.[1], null],
-        [`${name} hotlap: on the graphics card after two laps (MB, a desktop), not judged`, H?.card?.[1]?.MB, null],
+        [`${name} hotlap: on the graphics card after two laps (MB${lap === 'kosePhone' ? '' : ', a desktop'}), not judged`, H?.card?.[1]?.MB, null],
+        ...(lap === 'kosePhone' ? [[`${name} hotlap: page memory (scripts) after two laps (MB), not judged`, H?.card?.[1]?.heapMB, null]] : []),
       );
     }
     const T = out.tlnSpots, C = budget.tlnSpots;

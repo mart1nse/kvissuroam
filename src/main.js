@@ -682,7 +682,9 @@ let stageHold = null;
 // (tools/pirita-audit.cjs). That costs next to nothing on the graphics card (338 MB after two laps against 343); the sharp
 // ground is not kept (all of it round the lap was 290 MB more), so its pictures still come back one a frame as the car
 // nears them. Kept while a timed lap or a race runs and for two minutes after it, while the car is near the lap. Phones
-// and the extra low setup keep to their memory: the line only.)
+// and the extra low setup too since 2 Dec 2026 (Martin's phone, full speed through the Kloostrimetsa woods: "hitchy", 53
+// of 62 hitches in 5 minutes the graphics card's; each lap there built some 21 map squares again, 1.4 M triangles and
+// 56 MP of pictures, the graphics card's work after the page's; kept: 27 MB more page memory, 3 MB more on the card.)
 let lapHold = null, lapHoldTill = 0;
 function piritaLapping() {
   if (!TALLINN || !race?.track?.P) return false;
@@ -698,9 +700,9 @@ function piritaLapping() {
   if (!lapHold.pts.some(([x, z]) => Math.abs(car.x - x) < 300 && Math.abs(car.z - z) < 300)) { lapHoldTill = 0; return false; }
   return true;
 }
-// (?laphold=0: never, for comparing; ?laphold=1: on phones and the extra low setup too)
+// (?laphold=0: never, for comparing)
 const LAP_HOLD = params.get('laphold');
-const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || (!isTouch && !xlow)) && piritaLapping() ? lapHold : null);
+const piritaHold = () => (LAP_HOLD !== '0' && piritaLapping() ? lapHold : null);
 function groundHold() {
   if (!stage) return piritaHold();
   if (isTouch || xlow || !atRaadi()) return null;
@@ -3633,7 +3635,9 @@ function frame(ts) {
     run: stage?.running ? 'stage' : velo?.running ? 'velo' : race?.running ? (raceMode?.ghost ? 'race' : 'lap') : '' });
   // short hitches (src/hitches.js): was the frame before late, and what was it busy with
   // (since: the time since the drive began or the car was last put somewhere, a race's grid or a stage's start)
-  hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, placedAt || 0)) / 1000 : 0 }, rafMs, every);
+  const hit = hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, placedAt || 0)) / 1000 : 0 }, rafMs, every);
+  // (and AUTO, where the card cannot be timed, takes a row of card hitches for a rung too heavy: src/quality.js rough)
+  if (hit?.why === 'card') { const ch = gfx.rough(gpuTimer.ms); if (ch) console.info(`graphics level ${ch.from + 1} -> ${ch.to + 1} (hitches from the graphics card)`); }
   lastFrame.net = netMs; lastFrame.car = 0;
 
   // ---- car visuals

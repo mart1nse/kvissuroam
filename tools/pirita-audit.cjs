@@ -133,7 +133,7 @@ const HOOKS = () => {
       const g = m.geometry, n = g.index ? g.index.count : g.attributes.position?.count || 0;
       const inst = m.isInstancedMesh ? m.count : 1;
       if (m.isMesh) tris += (n / 3) * inst;
-      if (!seen.has(g)) { seen.add(g); for (const a of Object.values(g.attributes)) geo += a.array?.byteLength || 0; if (g.index) geo += g.index.array.byteLength; }
+      if (!seen.has(g)) { seen.add(g); for (const a of Object.values(g.attributes)) geo += a.array?.byteLength || 0; if (g.index) geo += g.index.array?.byteLength || 0; }
       for (const mat of [].concat(m.material || [])) for (const v of Object.values(mat)) {
         if (v && v.isTexture && !seen.has(v)) { seen.add(v); const im = v.image; if (im && im.width) tex += im.width * im.height * 4 * (v.generateMipmaps !== false ? 1.33 : 1); }
       }
@@ -182,7 +182,7 @@ function seen(P, S) {
 }
 
 async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = false, extra = '' } = {}) {
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });
   try {
     const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 } : { viewport: { width: 640, height: 360 } });
     const p = await ctx.newPage();
@@ -214,7 +214,7 @@ async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = 
         await p.waitForTimeout(1000);
       }
       running.push(rr.length ? +(rr.filter(Boolean).length / rr.length).toFixed(2) : 0);
-      card.push(await p.evaluate(() => { const M = __card, r = { MB: Math.round((M.tex + M.buf) / 1e6), peakMB: Math.round(M.peak / 1e6) }; M.peak = M.tex + M.buf; return r; }));
+      card.push(await p.evaluate(() => { const M = __card, r = { MB: Math.round((M.tex + M.buf) / 1e6), peakMB: Math.round(M.peak / 1e6) }; try { window.gc?.(); } catch {} r.heapMB = Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6); M.peak = M.tex + M.buf; return r; }));
     }
     await p.waitForTimeout(1500);
     const raw = await p.evaluate(() => {
@@ -264,7 +264,7 @@ function judge(r) {
 function report(r) {
   const L = [], J = judge(r);
   const MB = (n) => (n / 1e6).toFixed(2);
-  L.push(`${r.lap === 'velo' ? 'the velodrome lap' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
+  L.push(`${r.lap === 'velo' ? 'the velodrome lap' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
   L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles), ${J.laterMP} megapixels sent; ` +
     `places' pieces too far and small to be seen (over ${FAR_M} m and under ${FAR_SIZE * 100}% of the view): ${J.farAdds} (${J.farTris} triangles, ${J.farMB} MB${J.farBy.length ? ': ' + J.farBy.join(', ') : ''})`);
   const by = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); const o = m.get(k) || []; o.push(x); m.set(k, o); } return [...m]; };

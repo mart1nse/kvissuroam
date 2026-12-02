@@ -4,7 +4,7 @@
 // for all the loose tyres, drawn with the walls' own material: no new pictures and no new shader.
 import * as THREE from 'three';
 import { addTyreWall, tickTyreWalls, mendTyreWalls, flying, STACK_R, TYRE_H } from '../../cars/tyrewall.js';
-import { tyreMaterial, tyreOne, tyreWallMesh, WHITE } from './tyrewear.js';
+import { tyreMaterial, tyreOne, tyreWallMesh, WHITE, WALL_SEEN } from './tyrewear.js';
 import { Parts } from '../../race/landmarks.js';
 
 export const ROW = 0.6;                 // m: a row behind the one in front of it
@@ -107,6 +107,7 @@ export function backBoards(front, back, depth, y, every = 3, chunk = 6) {
   const m = p.mesh(boardMat ||= new THREE.MeshLambertMaterial({ vertexColors: true }));
   if (!m) return null;
   m.name = 'tyre wall boards';
+  m.userData.within = WALL_SEEN;
   m.castShadow = true; m.receiveShadow = true;
   m.matrixAutoUpdate = false;
   return m;

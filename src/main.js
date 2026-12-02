@@ -172,7 +172,7 @@ import { createCarLike } from './carlike.js';
 import { createKudoNote } from './kudonote.js';
 import { createRecNote } from './recnote.js';
 import { createBoard } from './race/board.js';
-import { TRACK_ICON } from './race/trackpick.js';
+import { TRACK_ICON, DRAG_MARK } from './race/trackpick.js';
 import { createTrackside, clearProps, extraProps } from './race/trackside.js';
 import { pavedPatches, cornerOverPaint } from './race/corners.js';
 import { junctionOverPaint } from './race/junctionkerbs.js';
@@ -194,6 +194,7 @@ import { createStage, onStage } from './race/raadi.js';
 import { createVeloLap } from './race/velolap.js';
 import { toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
 import { createDrag } from './race/drag.js';
+import { createDragHist } from './race/draghist.js';
 import { MID as DRAG_MID } from './race/dragstrip.js';
 import { stageGravel } from './race/raadi-edge.js';
 import { setUnrutted } from './world/roadtex.js';
@@ -630,6 +631,7 @@ const RAADI = TARTU && params.get('raadi') !== '0';     // (Tartu's only)
 // the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026
 const DRAG = TARTU && params.get('drag') === '1';
 let drag = null;
+let dragHist = null;             // the drag strip's last races: a chip at the strip and the ÜLENURME tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
 let onVelo = false;                     // (the car on it last frame: body.onvelo hides the Pirita-Kose lap's panel)
@@ -1316,6 +1318,8 @@ async function boot() {
     // (where another car's timed lap is, for its tag in the online list: Martin 1 Dec 2026, "PIRITA and VELODROME and
     // then some icon which would indicate hotlapping"; the Majoraadi stage's runs have their own group there)
     hotTrack: (x, z) => (TALLINN ? (veloOval(x, z) ? 'VELODROME' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
+    // (a timed lap or stage run on: its start is told to the server again after a lost connection, multiplayer.js lapMark)
+    lapOn: () => !!race?.running || !!velo?.running || !!stage?.running,
     hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running) && mode === 'drive') || !!raceMode?.ghost,
     // (on the Pirita velodrome, lap clock running or not, Martin 1 Dec 2026: "being on the track makes you invisible so
     // you can always hotlap")
@@ -1354,7 +1358,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : drag?.message(m)),
+    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : drag?.message(m)),
     dragPose: DRAG ? (id, p) => drag?.dragPose(id, p) : null,
   });
   if (tabAside) mp.rest();                      // (taken over by another tab while this one loaded)
@@ -1479,7 +1483,7 @@ async function boot() {
     },
   });
   if (DRAG) drag = createDrag({
-    world, scene, mp, canDrive: !isTouch, shadows: !isTouch, toast: (t, ms) => hud.toast(t, ms), wasd: () => input.wasd,
+    world, scene, mp, canDrive: !isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
     place: (pose) => { const far = Math.hypot(car.x - pose.x, car.z - pose.z) > 900;   // (back from the far end: all still there)
       history.length = 0; place(pose); if (far && mode === 'drive') getReady(true); },
     free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
@@ -1489,6 +1493,7 @@ async function boot() {
     lost: () => lostMs,
     beep: (kind) => audio.beep?.(kind),
   });
+  if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
   if (stage || TLN_FLAG) {
     // short buttons to either circuit's start, straight from the driving screen
     const tp = document.createElement('div');
@@ -1498,13 +1503,14 @@ async function boot() {
     // the button's cyan, left out of what a screen reader says (the name follows)
     const mark = (id) => TRACK_ICON[id].replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">');
     tp.innerHTML = TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>`
-      : `<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}${drag && !isTouch ? '<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)"><span>DRAG STRIP</span></button>' : ''}`;
+      // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
+      : `${drag && !isTouch ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}`;
     // (with ?tln=1, the other city a tap away, Martin 28 Nov: "push a button and go from one to another": the page
     // loads again in that city's world and server room, src/city.js goCity) (first in the row, Martin 1 Dec 2026)
     if (TLN_FLAG) tp.insertAdjacentHTML('afterbegin', `<button data-act="city" class="city" title="Drive in ${TALLINN ? 'Tartu' : 'Tallinn'} (its own map, lap board and races)"><span>${TALLINN ? 'TARTU' : 'TALLINN'}<i data-n="there"></i></span></button>`);
     $('#hud').appendChild(tp);
   }
-  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: drag && !isTouch ? drag : null,
+  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag: drag && !isTouch ? drag : null, dragHist,
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
@@ -3486,6 +3492,8 @@ function frame(ts) {
     cityCounts();
     if (stage) trackPills();
   }
+  // (the last drag races' chip: driving at the strip, off its line and runs, with nothing else in its place top left)
+  dragHist?.update(mode === 'drive' && atDrag() && !watch?.active && (drag.phase === 'off' || drag.phase === 'done') && !board?.open && !document.body.classList.contains('racelist'));
   stats.frame({ mode, dt, raw: rawDt, felt, car: carId, x: car.x, z: car.z, kmh: Math.abs(speedKmh(car)), inp: inpNow(), view: camView, gfx: gfx.level, others: mp.count, lapCp: race?.passed ?? -1,
     from: gapFrom, fz: lastFrame, uneven: hitches.uneven, doing: raceMode?.ghost ? 'race' : stage?.running || stage?.phase === 'count' ? 'stage' : race?.running ? 'hotlap' : 'free',
     // (on the clock: a Majoraadi run from green, a Toomemägi lap, the same in an online race; time and km on /stats)

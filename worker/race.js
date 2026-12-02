@@ -475,7 +475,10 @@ export class RaceDesk {
   }
   left(me) {
     const s = this.s, now = Date.now();
-    delete s.votes[me.id];
+    // (a start vote stays: it counts only while its voter is on the map, so it is gone from the count meanwhile, and it
+    // is back when the page is, as after a deploy, which drops every connection at once; it lapses as any vote does.
+    // Martin 2 Dec 2026: "votes start again from 0 time to time". A restart vote goes with its racer.)
+    if (s.votes[me.id]?.k !== 'start') delete s.votes[me.id];
     if (s.phase === 'on') {
       const i = s.racers.findIndex((r) => r.id === me.id);
       if (i >= 0) { if (this.phase(now) === 'race') { if (s.racers[i].ms == null && !s.racers[i].out) { s.racers[i].out = 'left'; s.racers[i].lt = now; } } else s.racers.splice(i, 1); }

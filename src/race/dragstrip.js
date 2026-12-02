@@ -31,6 +31,9 @@ export const LANE_W = 5.5;                  // each lane's middle, either side o
 export const LANES = [LANE_W, -LANE_W];     // 0: the right lane (north), 1: the left
 export const EDGE_W = 10.4;                 // the lanes' outer edges
 const TREE_D = 3.2;                         // the christmas tree, just past the line on the centre line
+// the tree this much lower than it stood until 2 Dec (Martin: "lower a bit ... so it will be visible when the hover
+// of the cars is tilting around": the waiting view's swing took its top out of the picture), on a lower pyramid
+const TREE_DROP = 0.6;
 const ARCH_D = -5;                          // the start arch, just behind the line
 const FENCE_W = 24, FENCE_D0 = -45, FENCE_D1 = 215;
 export const MID = D.at(QUARTER / 2, 0);    // the strip's middle on the map
@@ -224,12 +227,13 @@ export function createDragStrip({ world, scene, shadows = true }) {
     // the christmas tree: a black tarp pyramid, a post, the lamp housing (its lamps below)
     {
       const [x, g, z] = at(TREE_D, 0);
-      p.add(new THREE.ConeGeometry(0.95, 1.25, 4, 1).rotateY(Math.PI / 4), 0x141417, x, g + 0.62, z, D.YAW);
-      box(TREE_D, 0, 0.12, 0.12, 1.2, 1.5, 0x1b1c20);
-      box(TREE_D, 0, 0.22, 0.66, 1.45, 3.35, 0x121215);
-      box(TREE_D - 0.12, 0, 0.02, 0.6, 1.5, 3.3, 0x1e1f24);
+      const y = -TREE_DROP;
+      p.add(new THREE.ConeGeometry(0.95, 1.25 + y, 4, 1).rotateY(Math.PI / 4), 0x141417, x, g + (1.25 + y) / 2, z, D.YAW);
+      box(TREE_D, 0, 0.12, 0.12, 1.2 + y - 0.05, 1.5 + y, 0x1b1c20);
+      box(TREE_D, 0, 0.22, 0.66, 1.45 + y, 3.35 + y, 0x121215);
+      box(TREE_D - 0.12, 0, 0.02, 0.6, 1.5 + y, 3.3 + y, 0x1e1f24);
       solid(TREE_D, 0, 0.6, 0.6);
-      board(boards, TREE_D - 0.14, 0, 0.62, 3.36, 3.52, CELL.tree);
+      board(boards, TREE_D - 0.14, 0, 0.62, 3.36 + y, 3.52 + y, CELL.tree);
     }
     // the fence on the north side: panels on feet, a banner along each
     for (let d = FENCE_D0; d < FENCE_D1; d += 3.5) {
@@ -286,19 +290,35 @@ export function createDragStrip({ world, scene, shadows = true }) {
     jobs.upload(atl);
     yield;
 
-    // ---- the cones along the lanes' outer edges: two instanced meshes, the orange and the white band
+    // ---- the cones along the lanes' outer edges and down the middle between the lanes (Martin 2 Dec: "add cones to the
+    // middle of the lanes too, make all the cones a bit larger, add a bit of detail, the lower wider part on the
+    // bottom"): 70 cm road cones, the orange body with a rounded tip, two white reflective bands, the square black base;
+    // three instanced meshes (the two bands one mesh, two instances a cone)
     const cones = [];
     for (let d = -24; d <= QUARTER + 30; d += d < 120 ? 15 : 40) for (const s of [-1, 1]) cones.push([d, s * (EDGE_W + 0.6)]);
     for (const lw of LANES) for (const s of [-1, 1]) cones.push([0.6, lw + s * 4.6]);
-    const coneO = new THREE.InstancedMesh(new THREE.ConeGeometry(0.15, 0.52, 10, 1), new THREE.MeshLambertMaterial({ color: 0xff5a14 }), cones.length);
-    const coneW = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.093, 0.12, 0.11, 10, 1, true), new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }), cones.length);
-    const m4 = new THREE.Matrix4();
+    // (the middle ones start past the tree and its pyramid)
+    for (let d = 15; d <= QUARTER + 30; d += d < 120 ? 15 : 40) cones.push([d, 0]);
+    const CB = 0.05, CH = 0.66;                // the base's height, the body's above it
+    const body = new THREE.CylinderGeometry(0.025, 0.17, CH, 12, 1, true).translate(0, CB + CH / 2, 0);
+    const coneO = new THREE.InstancedMesh(body, new THREE.MeshLambertMaterial({ color: 0xff5a14 }), cones.length);
+    // (a band: a short ring just proud of the body, at its radius there)
+    const bandR = (y) => 0.17 - (0.17 - 0.025) * ((y - CB) / CH) + 0.004;
+    const band = new THREE.CylinderGeometry(bandR(0.5), bandR(0.4), 0.1, 12, 1, true);
+    const coneW = new THREE.InstancedMesh(band, new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }), cones.length * 2);
+    const base = new THREE.BoxGeometry(0.42, CB, 0.42).translate(0, CB / 2, 0);
+    const coneB = new THREE.InstancedMesh(base, new THREE.MeshLambertMaterial({ color: 0x1b1b1e }), cones.length);
+    const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4().makeRotationY(D.YAW);
+    // (the second band: the same ring scaled to its height up the cone)
+    const bandAt = (x, y, z, k) => m4.makeScale(k, 1, k).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
     cones.forEach(([d, w], i) => {
       const [x, g, z] = at(d, w);
-      coneO.setMatrixAt(i, m4.makeTranslation(x, g + 0.26, z));
-      coneW.setMatrixAt(i, m4.makeTranslation(x, g + 0.3, z));
+      coneO.setMatrixAt(i, m4.makeTranslation(x, g, z));
+      coneB.setMatrixAt(i, m4.makeTranslation(x, g, z).multiply(rot));
+      coneW.setMatrixAt(2 * i, bandAt(x, g + 0.45, z, 1));
+      coneW.setMatrixAt(2 * i + 1, bandAt(x, g + 0.29, z, bandR(0.29) / bandR(0.45)));
     });
-    group.add(coneO, coneW);
+    group.add(coneO, coneW, coneB);
 
     // ---- the lamps: the tree's, facing the cars on the line, and the finish's win lights
     const lampGeo = new THREE.CircleGeometry(1, 14);
@@ -308,11 +328,11 @@ export function createDragStrip({ world, scene, shadows = true }) {
     const put = (i, d, w, y, r) => { const [x, g, z] = at(d, w); pos.set(x, g + y, z); sc.set(r, r, r); lamps.setMatrixAt(i, m4.compose(pos, q, sc)); };
     for (let l = 0; l < 2; l++) {
       // (each lane's lamps on its own side of the tree, as the drivers see it: the right lane's on the right)
-      const w = LANES[l] > 0 ? 0.16 : -0.16, d = TREE_D - 0.135, o = l * PER_LANE;
-      put(o + 0, d, w - 0.07, 3.22, 0.045); put(o + 1, d, w + 0.07, 3.22, 0.045);
-      put(o + 2, d, w - 0.07, 3.08, 0.045); put(o + 3, d, w + 0.07, 3.08, 0.045);
-      put(o + 4, d, w, 2.83, 0.085); put(o + 5, d, w, 2.6, 0.085); put(o + 6, d, w, 2.37, 0.085);
-      put(o + 7, d, w, 2.08, 0.1); put(o + 8, d, w, 1.78, 0.085);
+      const w = LANES[l] > 0 ? 0.16 : -0.16, d = TREE_D - 0.135, o = l * PER_LANE, y = -TREE_DROP;
+      put(o + 0, d, w - 0.07, 3.22 + y, 0.045); put(o + 1, d, w + 0.07, 3.22 + y, 0.045);
+      put(o + 2, d, w - 0.07, 3.08 + y, 0.045); put(o + 3, d, w + 0.07, 3.08 + y, 0.045);
+      put(o + 4, d, w, 2.83 + y, 0.085); put(o + 5, d, w, 2.6 + y, 0.085); put(o + 6, d, w, 2.37 + y, 0.085);
+      put(o + 7, d, w, 2.08 + y, 0.1); put(o + 8, d, w, 1.78 + y, 0.085);
       put(WIN0 + l, QUARTER - 0.05, LANES[l] > 0 ? 12.2 : -12.2, 4.0, 0.2);
     }
     for (let i = 0; i < WIN0 + 2; i++) lamps.setColorAt(i, col.setHex(OFF[lampKind[i]]));

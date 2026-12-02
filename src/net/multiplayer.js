@@ -341,7 +341,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -754,6 +754,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         onPeople?.('count');
         if (m.board) setBoard(m.board);
         onDrag?.({ t: 'drag', op: 'welcome' });       // (on the drag strip's line: say so again, src/race/drag.js)
+        if (lapAt != null && lapOn()) lapMark('s', 0, true);   // (the lap still on: its start again, see lapMark)
         break;
       case 'room':
         tight = m.tight === 1;
@@ -1277,13 +1278,22 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     } catch { /* offline */ }
     return jumps;
   }
+  // A POST that did not get there (no answer, a deploy starting the server again, too many requests) is sent again a
+  // few times, 20 s more apart each time, as a held lap's drive is (2 Dec 2026); the answer of the one that got there
+  const postAgain = async (url, body) => {
+    for (let k = 0; ; k++) {
+      let r = null;
+      try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body }); } catch { /* no answer */ }
+      if ((r && r.status !== 408 && r.status !== 429 && r.status < 500) || k >= REPLAY_TRIES) return r;
+      await new Promise((go) => setTimeout(go, REPLAY_WAIT * (k + 1)));
+    }
+  };
   async function sendJump(j, trace, car) {
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await fetch(api('/api/jump'), { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }) });
-      return r.ok ? await r.json() : null;
+      const r = await postAgain(api('/api/jump'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }));
+      return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
   // a jump's replay by its id on the board, ready to play as a record lap's (playReplay)
@@ -1311,9 +1321,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await fetch(api('/api/towerlap'), { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }) });
-      return r.ok ? await r.json() : null;
+      const r = await postAgain(api('/api/towerlap'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }));
+      return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
   // a terrace lap's replay by its id on the board, ready to play as a record lap's (playReplay)
@@ -1346,15 +1355,24 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // laps the server holds off the board until their replay has come (worker/index.js: a car's best of all time or of
   // today needs its drive since 25 Nov 2026), by lapKey
   const held = new Set();
+  const REPLAY_TRIES = 5, REPLAY_WAIT = 20000;    // a held lap's drive that did not get there: tries again, 20 s more apart each time
   // The lap timer started (e 's') or a lap of ms was finished (e 'f'), told to the server at that moment: it times
   // the lap by its own clock, and a lap that would be a record counts only if that agrees with the lap time
   // (worker/index.js lapMark). Over the connection, or by a request when there is none (the server full).
   let marksDone = Promise.resolve();
-  function lapMark(e, ms) {
+  // A start carries its moment by the server's clock as this page reckons it (at; none until a clock question was
+  // answered), so a mark held up on its way is timed from then; and once a lost connection is back, the start of the
+  // lap still on is told again (re), as a deploy drops every connection and a start sent just then is lost (2 Dec
+  // 2026: "clock: no marks", and a velodrome record 1.8 s short by the server's clock).
+  let lapAt = null;
+  function lapMark(e, ms, re = false) {
     if (STEALTH) return;
-    if (ws && ws.readyState === 1 && myId) { send(e === 'f' ? { t: 'lm', e, ms } : { t: 'lm', e }); return; }
+    const at = e === 's' ? (re ? lapAt : clockRtt < Infinity ? Date.now() + clockOff : null) : null;
+    if (e === 's' && !re) lapAt = at; else if (e === 'f') lapAt = null;
+    const m = e === 'f' ? { e, ms } : { e, ...(at != null ? { at: Math.round(at) } : {}), ...(re ? { re: 1 } : {}) };
+    if (ws && ws.readyState === 1 && myId) { send({ t: 'lm', ...m }); return; }
     if (!ticket) return;
-    const p = fetch(api('/api/mark'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, e, ms }) }).catch(() => {});
+    const p = fetch(api('/api/mark'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, ...m }) }).catch(() => {});
     marksDone = marksDone.then(() => p);
   }
   async function sendReplays() {
@@ -1373,14 +1391,38 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         const z = await pack(trace, jobs);
         if (line) sendLine(lap, z);
         if (!record) continue;
-        const r = await fetch(api('/api/replay'), { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, track: lap.track || undefined, z }) });
-        // (the server did not believe the drive: the driver is told, Martin 26 Nov: "just a 'time not saved'".
-        // Until then the page had shown its record and the board simply never got it.)
-        if (r.status === 400) { const j = await r.json().catch(() => null); if (/^replay refused/.test(j?.error || '')) onRefused?.(lap); }
-        refreshBoard();
+        await postReplay(lap, z, 0);
       } catch { /* the lap stands without a replay */ }
     }
+  }
+  // A held lap's drive to the server. The lap stays off the board until it comes, so one that did not get there (no
+  // answer, a deploy restarting the server, too many requests from this address: 6 a minute, which a velodrome's
+  // flying laps and a second player at the same address reach) is sent again a few times, as the laps themselves are.
+  // (2 Dec 2026: StenJ's Mazda 6 velodrome record of 1 Dec, 15.447, was held for good with no refusal: its drive was
+  // dropped after one try)
+  const replayAgain = [];
+  let replayTimer = 0;
+  async function postReplay(lap, z, tries) {
+    let r = null;
+    try {
+      r = await fetch(api('/api/replay'), { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, track: lap.track || undefined, z }) });
+    } catch { /* no answer: below */ }
+    if (!r || r.status === 408 || r.status === 429 || r.status >= 500) {
+      if (tries < REPLAY_TRIES) {
+        replayAgain.push({ lap, z, tries: tries + 1 });
+        clearTimeout(replayTimer);
+        replayTimer = setTimeout(retryReplays, REPLAY_WAIT * (tries + 1));
+      }
+      return;
+    }
+    // (the server did not believe the drive: the driver is told, Martin 26 Nov: "just a 'time not saved'".
+    // Until then the page had shown its record and the board simply never got it.)
+    if (r.status === 400) { const j = await r.json().catch(() => null); if (/^replay refused/.test(j?.error || '')) onRefused?.(lap); }
+    refreshBoard();
+  }
+  async function retryReplays() {
+    for (const { lap, z, tries } of replayAgain.splice(0)) await postReplay(lap, z, tries);
   }
   // Fast Toomemägi laps' drives (src/race/laplines.js): from the game's own address only (?linelog=1 anywhere,
   // ?linelog=0 nowhere); off for good on this page once the server has enough (410)
@@ -1794,6 +1836,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     get counted() { return driving && !STEALTH; },
     poseOf(id) { const o = others.get(id); return o?.pose || null; },
     nameOf(id) { return others.get(id)?.name; },
+    // the kind of car another player drives (its id in src/cars/specs.js), '' when not heard
+    carIdOf(id) { return others.get(id)?.car || ''; },
     colourOf(id) { return others.get(id)?.colour; },
     // another player's car as drawn now (null when far: then nobody sees a sign on it), and its kind
     carOf(id) { const o = others.get(id); return o?.model && o.near ? { group: o.model.group, car: o.modelCar } : null; },
@@ -1861,7 +1905,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     submitLap(lap, trace) {
       if (STEALTH) return;                                       // kept in this browser only (race.js)
       const l = { name, car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
-      if (trace && l.k) { traces.push({ lap: l, trace }); if (traces.length > 3) traces.shift(); }
+      if (trace && l.k) {
+        traces.push({ lap: l, trace });
+        // (at most 3 kept: the oldest goes, one the server holds for its drive last; a velodrome's flying laps come every 12 s)
+        if (traces.length > 3) { const i = traces.findIndex((t) => !held.has(lapKey(t.lap))); traces.splice(i >= 0 ? i : 0, 1); }
+      }
       enqueue(l);
       saveQueue();
       flushLaps();

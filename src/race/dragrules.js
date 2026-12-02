@@ -31,3 +31,14 @@ export function dragRefused(car, r) {
   if (!sp.every(Number.isFinite) || sp.some((v, i) => v <= 0 || v >= et || (i && v <= sp[i - 1]))) return 'splits';
   return null;
 }
+
+// A race of two's outcome from its two runs (as src/race/drag.js judges it on each page): a red light loses (both red:
+// the earlier one), then leaving the lane, then not finishing; else the first over the line, by R/T + ET. 1 when a
+// wins, -1 when b does, 0 when neither (both out the same way). A run that never came is no finish ({ dnf: 1 }).
+export function dragWinner(a, b) {
+  const bad = (r) => (r.red ? 3 : 0) + (r.foul ? 2 : 0) + (r.dnf ? 1 : 0);
+  if (a.red && b.red) return Number.isFinite(a.rt) && Number.isFinite(b.rt) && a.rt !== b.rt ? (a.rt > b.rt ? 1 : -1) : 0;
+  if (bad(a) !== bad(b)) return bad(a) < bad(b) ? 1 : -1;
+  if (Number.isFinite(a.tot) && Number.isFinite(b.tot)) return a.tot <= b.tot ? 1 : -1;
+  return 0;
+}

@@ -24,6 +24,7 @@ import { createDragStrip, D, LANES, QUARTER, EIGHTH, FT60, FT330, FT1000, STRIP_
 import { stickShift, stickAt } from '../cars/physics.js';
 import { ringTex, beamTex } from './decor.js';
 import { escapeHtml } from './race.js';
+import { CARS } from '../cars/specs.js';
 import { jobs } from '../jobs.js';
 
 const KEY = 'kvissuroam.drag';              // this browser's best run in each car
@@ -128,9 +129,9 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   ask.id = 'dragask';
   ask.className = 'hidden';
   ask.innerHTML = `<h3>READY FOR A DRAG RACE?</h3><div class="btns"><button data-drag="practice">PRACTICE <kbd>P</kbd></button><button data-drag="leave">LEAVE <kbd>⌫</kbd></button></div>
-    <p class="other"></p><p class="how"></p>`;
+    <p class="go"></p><p class="other"></p><p class="how"></p>`;
   hudEl.appendChild(ask);
-  const elOther = ask.querySelector('.other'), elHow = ask.querySelector('.how');
+  const elOther = ask.querySelector('.other'), elHow = ask.querySelector('.how'), elGo = ask.querySelector('.go');
   // after a run, while the car is at the strip and the slip is folded: one button back onto the start line (Martin 27
   // Nov: "if you have finished a run on the drag strip, then leave a nice clean button on the page to go back to
   // startline"); R does the same just after the run, H from anywhere within 2 km
@@ -300,7 +301,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   }
   function leave() {
     if (st.phase !== 'line' && st.phase !== 'tree') return;
-    if (st.phase === 'tree' && st.duel) { finishRun(true); return; }
+    if (st.phase === 'tree' && st.duel) { finishRun(true, 'LEFT THE LINE'); return; }
     st.phase = 'off'; st.pin = null; st.cool = true;
     unstick();
     hideAsk();
@@ -315,12 +316,14 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
     if (mp) mp.dragSend({ t: 'drag', op: 'solo', go: Math.round(mp.serverNow() + (st.go - performance.now())) });
   }
   function startTree(go, duel, run) {
-    st.phase = 'tree'; st.go = go; st.duel = duel; st.run = run;
+    st.phase = 'tree'; st.go = go; st.duel = duel; st.run = run; st.hinted = false;
+    if (duel) duel.car = mp?.carIdOf?.(duel.id) || '';
     st.beepK = -1; showRt(null);
     foldSlip();                // (the tree where the slip was)
     st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false;
     hideAsk();
     elMsg.textContent = duel ? `VS ${duel.name || 'THE OTHER LANE'}` : 'PRACTICE';
+    st.toldGo = false;
   }
   // A on the line: into first, the clutch dropped (before green: a red light). Returns true when it was taken.
   function shift(dir) {
@@ -346,9 +349,10 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   }
 
   // ---- the run's end, the timeslip
-  function finishRun(dnf = false) {
+  function finishRun(dnf = false, why = '') {
     if (st.phase === 'done') return;
     st.dnf = dnf || !st.t.q;
+    st.dnfWhy = st.dnf ? why || 'NO FINISH' : '';
     st.phase = 'done'; st.pin = null; st.doneAt = performance.now();
     st.cool = true;          // (a run over in its box, a no-start: out of the box and back in to go again, the timeslip stays)
     ranHere = true;
@@ -385,9 +389,11 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   // then not finishing; else the first over the line
   function judge() {
     const me = st.res, op = st.duel?.res;
-    st.why = '';
+    st.why = ''; st.wait = false; st.none = false;
     if (!st.duel) { st.win = !me.dnf && !me.red; st.verdict = me.dnf ? 'NO TIME' : me.red ? 'RED LIGHT' : st.pb ? 'NEW BEST' : 'PRACTICE'; return; }
-    if (!op) { st.verdict = me.red ? 'RED LIGHT' : 'WAITING FOR THE OTHER LANE'; st.win = false; return; }
+    // (the other run still on: our own outcome now, the race's once theirs comes, Martin 2 Dec: a slip that said only
+    // WAITING FOR THE OTHER LANE, its column empty, read as the race not having started)
+    if (!op) { st.verdict = me.red ? 'RED LIGHT' : me.dnf ? 'NO TIME' : 'FINISHED'; st.wait = true; st.win = false; return; }
     const bad = (r) => (r.red ? 3 : 0) + (r.foul ? 2 : 0) + (r.dnf ? 1 : 0);
     let win;
     if (me.red && op.red) win = me.rt > op.rt;
@@ -399,6 +405,9 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
     // (decided by a red light, a car out of its lane or one not finishing, rather than by the clock)
     const lost = win ? op : me;
     st.why = bad(me) === bad(op) ? '' : `${win ? 'THEIR ' : ''}${lost.red ? 'RED LIGHT' : lost.foul ? 'OUT OF LANE' : 'NO FINISH'}`;
+    // (neither finished: nobody won)
+    st.none = !win && me.dnf && op.dnf && !me.red && !op.red;
+    if (st.none) { st.verdict = 'NO WINNER'; st.why = 'NEITHER CAR FINISHED'; }
     st.margin = me.tot != null && op.tot != null ? Math.abs(me.tot - op.tot) : null;
   }
   // The slip's columns are the lanes, the left lane's on the left (Martin 28 Nov: "always show left columns as LEFT LANE
@@ -410,28 +419,38 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
   }
   function showSlip() {
     const r = st.res, o = st.duel?.res || {}, id = st.car.spec.id, b = best[id];
+    // under each name the car it drove (Martin 2 Dec)
+    const carOf = (cid) => (CARS[cid] ? `<small class="car">${escapeHtml(CARS[cid].short)}</small>` : '');
     const name = st.duel ? escapeHtml(st.duel.name || 'OTHER') : '';
+    // the other run not in yet: theirs still to come
+    const waitFor = st.duel && st.wait ? `<p class="wait">WAITING FOR ${escapeHtml((st.duel.name || 'THE OTHER LANE').toUpperCase())}…</p>` : '';
+    const q = (x) => `<b class="q">${x.dnf ? 'DNF' : fmt(x.et)}</b>`;
     const rt = (x) => (x.rt == null ? '–' : `${x.rt < 0 ? '−' : ''}${Math.abs(x.rt).toFixed(3)}`);
     // (the 1/4 mile's ET runs from the car leaving the line, as on a real slip; with the reaction: green to the finish,
     // what decides a race of two)
     const sum = (x) => (x.tot == null || x.dnf ? '–' : x.tot.toFixed(3));
-    slip.innerHTML = lastSlip = `<button class="x" data-drag="fold" aria-label="Fold the timeslip to the side" title="Fold to the right edge (its ✕ there puts it away)">✕</button><h3 class="${st.win ? 'win' : st.verdict === 'RED LIGHT' ? 'red' : ''}">${st.verdict}${st.margin != null ? ` <small>by ${st.margin.toFixed(3)} s</small>` : ''}</h3>
-      <table><thead>${slipRow('', `${laneName(st.lane)}<small>YOU</small>`, `${laneName(1 - st.lane)}<small>${name}</small>`).replace(/<(\/?)td/g, '<$1th')}</thead><tbody>
+    slip.innerHTML = lastSlip = `<button class="x" data-drag="fold" aria-label="Fold the timeslip to the side" title="Fold to the right edge (its ✕ there puts it away)">✕</button><h3 class="${st.win ? 'win' : st.verdict === 'RED LIGHT' ? 'red' : ''}">${st.verdict}${!st.wait && st.margin != null ? ` <small>by ${st.margin.toFixed(3)} s</small>` : ''}</h3>${waitFor}
+      <table><thead>${slipRow('', `${laneName(st.lane)}<small>YOU</small>${carOf(id)}`, `${laneName(1 - st.lane)}<small>${name}</small>${carOf(st.duel?.car)}`).replace(/<(\/?)td/g, '<$1th')}</thead><tbody>
       ${slipRow('R/T', rt(r), rt(o))}
       ${slipRow('60 FT', fmt(r.t60), fmt(o.t60))}
       ${slipRow('330 FT', fmt(r.t330), fmt(o.t330))}
       ${slipRow('1/8 MILE', fmt(r.t8), fmt(o.t8))}
       ${slipRow('KM/H', kmh(r.v8), kmh(o.v8))}
       ${slipRow('1000 FT', fmt(r.t1000), fmt(o.t1000))}
-      ${slipRow('1/4 MILE', `<b>${r.dnf ? 'DNF' : fmt(r.et)}</b>`, `<b>${o.dnf ? 'DNF' : fmt(o.et)}</b>`)}
+      ${slipRow('1/4 MILE', q(r), st.duel?.res ? q(o) : '–')}
       ${slipRow('TRAP KM/H', `<b>${kmh(r.vq)}</b>`, `<b>${kmh(o.vq)}</b>`)}
       </tbody><tbody class="sum">${slipRow('R/T + ET', sum(r), sum(o))}</tbody></table>
-      <p class="pb">${st.car.spec.short.toUpperCase()} BEST · ${b ? `${b.et.toFixed(3)} @ ${b.vq} KM/H` : 'NO CLEAN RUN YET'}${r.foul ? ' · OUT OF LANE' : ''}</p>
+      <p class="pb">${st.car.spec.short.toUpperCase()} BEST · ${b ? `${b.et.toFixed(3)} @ ${b.vq} KM/H` : 'NO CLEAN RUN YET'}${r.foul ? ' · OUT OF LANE' : ''}${r.dnf && st.dnfWhy ? ` · ${st.dnfWhy}` : ''}</p>
       <button data-drag="again">↺ BACK TO THE LINE <kbd>R</kbd></button>`;
     slip.classList.remove('hidden');
   }
   function foldSlip() { slip.classList.add('hidden'); }
   const laneName = (l) => (l === 1 ? 'LEFT LANE' : 'RIGHT LANE');
+  // the key that puts the car into first on the strip
+  // (a controller's: its gear-up button)
+  const gearKey = () => { const k = inp(); return k === 'pad' || k === 'wheel' ? 'GEAR UP' : wasd() ? 'E' : 'A'; };
+  // the one line that starts a run (Martin 2 Dec: "a quick line on the drag waiting area: A to upshift and start on green")
+  const goLineText = () => { const k = gearKey(); return `<b>${k}</b> ON GREEN TO GO · <b>${k}</b> TO SHIFT UP`; };
   // a race of two about to start, still in its hold (see HOLD_S)
   const holding = () => st.phase === 'tree' && !!st.duel && performance.now() < st.go - HOLD_S * 1000;
   // put away for good: no tab either, until the next run's slip
@@ -479,7 +498,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
     let key = '';
     if (ready) key = `r${st.run}`;
     else if (asked) key = `q${st.reFrom.id}`;
-    else if (over) key = `w${st.run}${st.win}`;
+    else if (over) key = `w${st.run}${st.win}${st.verdict}`;
     if (key === wonKey) return;
     wonKey = key;
     won.classList.toggle('hidden', !key);
@@ -487,7 +506,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
     if (ready) {
       won.className = 'ready';
       won.innerHTML = `<h2>GET READY</h2><p class="by">START PROCEDURE</p>
-        <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b> · REV IT UP IN NEUTRAL</p>`;
+        <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b> · REV IT UP IN NEUTRAL</p><p class="go">${goLineText()}</p>`;
       return;
     }
     if (asked) {
@@ -498,13 +517,14 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
     }
     won.className = st.win ? 'win' : 'loss';
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
-    won.innerHTML = `<h2>${st.win ? 'YOU WON' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
+    won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
       <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b></p>
       <div class="btns"><button data-re="ask">↺ REMATCH</button></div>`;
   }
   function showAsk() {
     ask.classList.remove('hidden');
     const up = wasd() ? 'E' : 'A';
+    elGo.innerHTML = goLineText();
     elHow.innerHTML = `REV IT IN NEUTRAL WITH THE THROTTLE · <b>${up}</b> PUTS IT IN GEAR: ON GREEN, NOT BEFORE · THEN <b>${up}</b> UP, <b>${wasd() ? 'Q' : 'Z'}</b> DOWN`;
     otherText();
   }
@@ -542,7 +562,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
     const was = st.phase;
     // (a run left by a jump elsewhere, the garage or another car: its slip is folded into its tab, not opened over
     // wherever the car was put, the Majoraadi line's lights say, 29 Nov 2026)
-    if (was === 'run' || (was === 'tree' && st.duel)) { finishRun(true); foldSlip(); return; }
+    if (was === 'run' || (was === 'tree' && st.duel)) { finishRun(true, 'RUN LEFT'); foldSlip(); return; }
     st.pin = null;
     if (was !== 'done') { unstick(); mp?.dragSend({ t: 'drag', op: 'out' }); }
     st.phase = 'off';
@@ -588,6 +608,7 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
       if (k >= 0) { shown[k].red = !!m.r.red; shown[k].res = m.r; }
       if (st.duel && m.id === st.duel.id && m.run === st.run) {
         st.duel.res = m.r;
+        if (!st.duel.car) st.duel.car = mp?.carIdOf?.(m.id) || '';
         if (st.phase === 'done') { judge(); showSlip(); }
       }
       // (a race of two seen from outside: the winner's light, once both are in)
@@ -702,8 +723,12 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
       if (st.phase === 'tree') {
         const t = (now - st.go) / 1000;
         elTime.textContent = t < 0 ? '0.000' : fmt(t);
+        // (the lights about to run, after a race's hold: the line again, small, Martin 2 Dec)
+        if (!st.toldGo && !holding()) { st.toldGo = true; toast(`${gearKey()} ON GREEN TO GO`, 2600, { small: true }); }
+        // (green a second ago and still in neutral: what starts the run, once; Martin 2 Dec drove off at the throttle alone)
+        if (t > 1 && !st.hinted && st.car?.neutral) { st.hinted = true; toast(`${gearKey()} INTO FIRST · THE RUN STARTS WITH IT`, 2400, { small: true }); }
         if (t > NO_START_S) {
-          if (st.duel) finishRun(true);
+          if (st.duel) finishRun(true, `NO START · ${gearKey()} PUTS IT IN GEAR`);
           else { toast('NO START · P FOR ANOTHER GO', 2400); st.phase = 'line'; st.go = 0; elTime.textContent = '0.000'; elMsg.textContent = ''; showAsk(); mp?.dragSend({ t: 'drag', op: 'in', l: st.lane }); }
         }
       }
@@ -733,13 +758,18 @@ export function createDrag({ world, scene, place, toast, mp = null, canDrive = t
         st.prev = { d, t: ct };
         if (st.t.q != null) finishRun(false);
         // (stopped, turned back or gone off the strip before the line: no time)
-        else if ((st.leave && Math.abs(car.vx) < 0.5 && ct - st.leave.t > 4) || Math.abs(w) > 40 || d < -30 || (!st.leave && ct - st.carA > STUCK_S)) finishRun(true);
+        else if (st.leave && Math.abs(car.vx) < 0.5 && ct - st.leave.t > 4) finishRun(true, 'STOPPED');
+        else if (Math.abs(w) > 40) finishRun(true, 'OFF THE STRIP');
+        else if (d < -30) finishRun(true, 'TURNED BACK');
+        else if (!st.leave && ct - st.carA > STUCK_S) finishRun(true, 'DID NOT LEAVE THE LINE');
       }
       // ---- after the run
       if (st.phase === 'done') {
         elTime.textContent = st.res?.dnf ? 'DNF' : fmt(st.res?.et);
         // (the other driver's figures never came: they left, or their page lost its connection)
-        if (st.duel && !st.duel.res && now - st.doneAt > 20000) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null }; judge(); showSlip(); }
+        // (not while the server still has them on their run, their lane held: on a slow page a run takes long, and their
+        // figures came after this had called it NO FINISH, 2 Dec; the server frees a lane on a run after 128 s)
+        if (st.duel && !st.duel.res && now - st.doneAt > 20000 && !st.lanes.some((l) => l?.id === st.duel.id && l.run)) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null }; judge(); showSlip(); }
         // (and not before half a minute: a car let roll after the finish is far down the runway in a few seconds)
         const far = Math.hypot(car.x - MID[0], car.z - MID[1]);
         if ((far > QUARTER / 2 + DONE_GONE && now - st.doneAt > DONE_MS) || far > NEAR_M) st.phase = 'off';      // (the slip stays up till closed)

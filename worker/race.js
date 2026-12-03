@@ -392,7 +392,10 @@ export class RaceDesk {
     const b = this.ballot(now);
     if (b.kind === 'none' || !b.of) return false;
     const ids = Object.entries(this.s.votes).filter(([id, v]) => v.k === b.kind && b.voters.has(id) && now - v.t < VOTE_MS).map(([id]) => id);
-    if (ids.length < b.need || (by ? !ids.includes(by) : ids.length < 2)) return false;
+    // (Martin 3 Dec 2026, trying the velodrome's races out: "allow me to test with one vote". A start vote from a page
+    // with ?vrace=1, in Tallinn's room, starts a velodrome race by itself; the others get the countdown and JOIN)
+    const solo = b.kind === 'start' && by && this.lobby.city === 'tallinn' && this.s.votes[by]?.trk === 'velo' && ids.includes(by);
+    if (!solo && (ids.length < b.need || (by ? !ids.includes(by) : ids.length < 2))) return false;
     this.start(ids, now);
     return true;
   }

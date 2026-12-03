@@ -1721,8 +1721,9 @@ async function boot() {
   $('#menu').classList.remove('hidden');
   mode = 'menu';
   window.__gameUp = true; $('#retrybtn')?.remove();          // (index.html's start watch: up after all, its TRY AGAIN goes)
-  // (a tab left open across a deploy loads the new build when it comes back to the garage: src/fresh.js)
-  watchFresh({ idle: () => mode === 'menu' && !raceMode?.holding && !raceMode?.ghost && !board?.open && !$('#cityfade'), onStale: () => stats.count('newBuild') });
+  // (a tab left open across a deploy loads the new build after 5 minutes untouched in the garage: src/fresh.js)
+  watchFresh({ idle: () => mode === 'menu' && !raceMode?.holding && !raceMode?.ghost && !board?.open && !$('#cityfade'), since: () => idlePark.here,
+    quiet: params.has('freshq') ? +params.get('freshq') * 1000 : undefined, onStale: () => stats.count('newBuild') });
   stats.ready();
   // (come by the city button: the blurred last frame of the city left is still up, index.html)
   const fade = arriving && $('#cityfade');

@@ -227,11 +227,13 @@ export function createHud(world) {
       // (clear below the Raadi stage's time panel at the top middle: it grows a line for its messages, and the
       // penalty note sat over it; Martin 23 Nov: "leaving off the track a touch lower")
       // (a small note goes below the timed lap's panel too, clear of its checkpoint line)
-      const panel = !document.body.classList.contains('touch') && document.querySelector(small ? ':is(#stage, #lap):not(.hidden)' : '#stage:not(.hidden)');
+      // (the velodrome's lap panel the same, Martin 3 Dec 2026: "all the notification texts about penalties etc are behind
+      // the lap time part. move them down a bit")
+      const panel = !document.body.classList.contains('touch') && document.querySelector(small ? ':is(#stage, #lap, #velo):not(.hidden)' : ':is(#stage, #velo):not(.hidden)');
       // (and room for that line when it is not there yet: a penalty puts it up in the same moment)
       const below = panel?.offsetParent ? panel.getBoundingClientRect().bottom + (panel.id === 'lap' ? 8 : 12 + (panel.querySelector('.msg')?.textContent ? 0 : 28)) : 0;
       // (and below the stage's split pill while it shows there, 30 Nov)
-      const pill = panel?.id === 'stage' && document.querySelector('#stagesplit:not(.hidden)');
+      const pill = panel && (panel.id === 'stage' || panel.id === 'velo') && document.querySelector(`#${panel.id}split:not(.hidden)`);
       let under = pill ? Math.max(below, pill.getBoundingClientRect().bottom + 8) : below;
       // (and below BACK TO STAGE START while it shows under the panel, on phones too: at a finish the stage time sat
       // over it, Martin 30 Nov)

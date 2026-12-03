@@ -1219,6 +1219,7 @@ body:not(.touch) #rlist.live { width: max-content; min-width: min(340px, 26vw); 
 #rlist .hd button.ask { width: auto; padding: 0 .9em; border-radius: 99px; background: rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .9); font: 400 .8em 'Russo One', var(--font); letter-spacing: .06em; white-space: nowrap; }
 #rcount { left: 0; right: 0; top: 20%; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 #rcount .big { display: flex; align-items: baseline; gap: .4em; }
+#rcount .rlaps { font: 400 clamp(13px, 1.3vw, 20px) 'Russo One', var(--font); letter-spacing: .22em; color: #fff; text-shadow: .08em .08em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); }
 #rcount .t1 { font: 400 clamp(16px, 1.6vw, 26px) 'Russo One', var(--font); letter-spacing: .25em; color: var(--sun); text-shadow: 2px 2px 0 var(--hot); }
 #rcount .t2 { font: 400 clamp(56px, 7vw, 130px) 'Russo One', var(--font); line-height: .9; color: #fff; text-shadow: 4px 4px 0 var(--hot), 0 0 26px rgba(255, 43, 214, .8); }
 /* the join card fits its buttons (Martin 2026-11-24: they spilled out of it); the buttons are the soft pills of
@@ -2306,9 +2307,9 @@ body.touch #fullnote { font-size: 9px; }
 #vlapc b { font-weight: 400; font-size: 2.4em; line-height: .9; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
 #vlapc .of { font-size: 1.3em; }
 #vlapc .pen { margin-left: .5em; font-size: .9em; color: var(--sun); letter-spacing: .08em; }
-body.velorace #trackpills { display: none; }
+body:not(.touch) #vlapc { right: auto; left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + clamp(46px, 4.5vw, 80px) + clamp(12px, 1.15vw, 21px) + 26px); }
 body.touch #vlapc { right: var(--tbr); top: calc(var(--tbh) + 4px); font-size: 12px; }
 body.touch.velorace { --rbt: calc(var(--tbh) + 48px); }
 /* (phones in a velodrome race: the lap timer stays up top, the place and race time under it) */
 body.touch.racelist.velorace:not(.racegrid) #velo { visibility: visible; }
-body.touch.velorace #rlist.live .hd { top: calc(max(6px, env(safe-area-inset-top)) + 66px); }
+body.touch.velorace #rlist.live .hd { top: var(--vbot, calc(max(6px, env(safe-area-inset-top)) + 66px)); }

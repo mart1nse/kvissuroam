@@ -37,7 +37,7 @@ console.log(`${out}/loop-ahead.png`);
 await p.evaluate(() => { window.__ahead.loop.reset(); window.__ahead = null; });
 await p.evaluate(async () => {
   const g = __game, car = g.car, L = await import('/src/race/veloline.js'), PL = await import('/src/race/penaltyloop.js');
-  const q = L.at(L.LEN - 15, 0);
+  const q = L.at(L.LEN - 15, 3);
   g.place({ x: q.x, z: q.z, yaw: q.yaw });
   car.vx = 20;
   const loop = PL.createPenaltyLoop({ scene: g.scene });
@@ -45,7 +45,7 @@ await p.evaluate(async () => {
   const l = loop.start(car);
   window.__shot = { loop, l, e: 0, pose: {} };
   // (after each of the game's frames: the car where the loop has it, at the share e of the way round)
-  const hold = () => { const s = window.__shot; PL.loopPose(s.l, s.e, s.pose); car.x = s.pose.x; car.z = s.pose.z; car.y = car.hy = s.pose.y; car.pitch = s.pose.pitch; car.roll = 0; car.yaw = s.l.yaw; car.vx = s.pose.fwd; car.vy = car.yawRate = car.vyUp = 0; car.airborne = true; requestAnimationFrame(hold); };
+  const hold = () => { const s = window.__shot; PL.loopPose(s.l, s.e, s.pose); car.x = s.pose.x; car.z = s.pose.z; car.y = car.hy = s.pose.y; car.pitch = s.pose.pitch; car.roll = s.pose.roll; car.yaw = s.pose.yaw; car.vx = s.pose.fwd; car.vy = car.yawRate = car.vyUp = 0; car.airborne = true; requestAnimationFrame(hold); };
   hold();
 });
 for (const e of [0.18, 0.38, 0.5, 0.7]) {

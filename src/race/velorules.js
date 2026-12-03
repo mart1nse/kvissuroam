@@ -83,8 +83,15 @@ export function onOval(x, z) {
   const [u, v] = toUV(x, z), t = Math.atan2(v, u);
   return Math.hypot(u, v) < se(t, OUT) + OVAL_R;
 }
+// In front of the two grandstands the outside border lies STAND_ROOM further out (Martin 3 Dec 2026: "be more lax on
+// the penalty border on the outside of the track near the spectator stools. add 0,5 m allowed track width in front of
+// both grandstands"): the stands' stretches along u, the side they are on (sign of v), as src/world/tln/velodroom.js
+// STANDS has them. The lap's and the race's judges, page and server, all go by depth.
+export const STAND_ROOM = 0.5;
+export const STAND_U = [[-1, -38, 41], [1, -26, 31]];
+const byStand = (w) => STAND_U.some(([sv, u0, u1]) => Math.sign(w.v) === sv && w.u > u0 && w.u < u1);
 // how deep in a penalty zone (m; <= 0 on the track or over the top in a bend)
-const depth = (w) => Math.max(w.din + IN_LINE, w.straight ? w.dout : -Infinity);
+const depth = (w) => Math.max(w.din + IN_LINE, w.straight ? w.dout - (byStand(w) ? STAND_ROOM : 0) : -Infinity);
 
 export function newLap(ease = 0) {
   return { ease, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, clean: REARM, back: 0 };

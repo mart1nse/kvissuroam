@@ -826,6 +826,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     // map's ground and a little past it (the map's own triangles there are left out: patchHoles). Before a stand the
     // lip runs down to its walkway; over a tunnel the bank stops short of it. And the kerb stones inside.
     const p = new Parts();
+    const bankQuads = [];                                   // (the lip's and the bank's quads, x z round: what they cover, fillGaps)
     const meet = new Float32Array(NT + 1);                  // how far past the top the bank is drawn, by the way round
     {
       // (the first LIPN rows share out the lip, the concrete, up to its crest, whatever its width at that angle; the rest
@@ -886,6 +887,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
           const o = into.length / 3;
           for (const q of [A[k], B[k], A[k + 1], B[k + 1]]) { into.push(q[0], q[2], q[1]); uvs.push(q[0] / 4, q[1] / 4); if (colr) colr.push(...colr.c(q)); }   // (q: [x, z, y, e])
           idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
+          bankQuads.push(A[k][0], A[k][1], B[k][0], B[k][1], B[k + 1][0], B[k + 1][1], A[k + 1][0], A[k + 1][1]);
         }
       };
       const gcolr = gcol; gcolr.c = (q) => { const f = Math.min(1, q[3] / 6); cL.setRGB(1.02 - 0.06 * f, 1.0 - 0.03 * f, 0.92 - 0.04 * f); return [cL.r, cL.g, cL.b]; };
@@ -1353,6 +1355,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     yield 'frame';
     jobs.upload(way.tex);
     yield;
+    yield* fillGaps(bankQuads);
     yield* tun.dig();                                    // (last: everything above was laid on the undug ground)
     yield* tun2.dig();
   }
@@ -1465,6 +1468,97 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   // mouths, rails along the open ramps, lamps inside. Drivable: the ground in it is lowered (a bump the kerbs leave
   // out), the track and the path over its covered part are a slab a car up there stands on, and the map's own ground
   // is left out over the open ramps (holes, put back on each new drawing of that ground in update).
+  // The map's own ground is left out a whole triangle at a time (2 m, more further off) wherever one corner is on the
+  // track, under the bank or a stand (DROP, patchHoles), but the velodrome's own ground stops at its own edges: in the
+  // gaps between them the map's coarse ground showed, the low-detail backdrop drawn first under everything, pale
+  // triangles at another height (Martin 3 Dec 2026: "quite a lot of weird see through places around the velodrome edge
+  // ... there should not be a possibility to see anywhere underground unless it is a tunnel"): the bank's ragged outer
+  // edge, the combs of short and long rows by the east terraces, the stands' ends and backs, round the arch's feet. So
+  // a grass sheet a few centimetres under the ground the cars feel, in 1 m squares, wherever such a triangle may have
+  // been left out and nothing of the velodrome's own covers the ground (under the map's kept ground it is out of sight);
+  // not on the track or the field, nor at the tunnels' ramps and walls, which draw their own. Built once, one mesh.
+  function* fillGaps(bankQuads) {
+    // what the velodrome's own ground covers, on a 0.5 m grid over DROP's square: the lip and the bank (their quads),
+    // the stands (their steps), the track and the field (all inside the top)
+    const N2 = DROP.n * 2, cov = new Uint8Array(N2 * N2);
+    const cell = (x, z) => [Math.floor((x - DROP.x0) * 2), Math.floor((z - DROP.z0) * 2)];
+    const inTri = (px, pz, ax, az, bx, bz, cx, cz) => {
+      const d1 = (px - bx) * (az - bz) - (ax - bx) * (pz - bz), d2 = (px - cx) * (bz - cz) - (bx - cx) * (pz - cz), d3 = (px - ax) * (cz - az) - (cx - ax) * (pz - az);
+      return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+    };
+    for (let q = 0; q < bankQuads.length; q += 8) {
+      const Q = bankQuads;
+      const [c0, r0] = cell(Math.min(Q[q], Q[q + 2], Q[q + 4], Q[q + 6]), Math.min(Q[q + 1], Q[q + 3], Q[q + 5], Q[q + 7]));
+      const [c1, r1] = cell(Math.max(Q[q], Q[q + 2], Q[q + 4], Q[q + 6]), Math.max(Q[q + 1], Q[q + 3], Q[q + 5], Q[q + 7]));
+      for (let r = Math.max(0, r0); r <= Math.min(N2 - 1, r1); r++) {
+        for (let c = Math.max(0, c0); c <= Math.min(N2 - 1, c1); c++) {
+          // (a half-metre square counts as covered when its middle is: the sheet's 1 m squares need all four)
+          const x = DROP.x0 + (c + 0.5) / 2, z = DROP.z0 + (r + 0.5) / 2;
+          if (inTri(x, z, Q[q], Q[q + 1], Q[q + 2], Q[q + 3], Q[q + 4], Q[q + 5]) || inTri(x, z, Q[q], Q[q + 1], Q[q + 4], Q[q + 5], Q[q + 6], Q[q + 7])) cov[r * N2 + c] = 1;
+        }
+      }
+      if ((q & 2047) === 0 && jobs.late()) yield;
+    }
+    // where the map's ground may be left out: within RE m of a DROP cell (its triangles reach that far from a corner;
+    // further off the map's ground is drawn coarser, in bigger triangles) or of a tunnel's walls (holes.tests)
+    const RE = 5, n = DROP.n, near = new Uint8Array(n * n), tmp = new Uint8Array(n * n);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      let on = DROP.m[r * n + c] === 1;
+      if (!on) { const x = DROP.x0 + c + 0.5, z = DROP.z0 + r + 0.5; for (const t of holes.tests) if (t(x, z)) { on = true; break; } }
+      if (on) for (let k = Math.max(0, c - RE); k <= Math.min(n - 1, c + RE); k++) tmp[r * n + k] = 1;
+      if (c === n - 1 && (r & 15) === 15 && jobs.late()) yield;
+    }
+    for (let c = 0; c < n; c++) for (let r = 0; r < n; r++) if (tmp[r * n + c]) for (let k = Math.max(0, r - RE); k <= Math.min(n - 1, r + RE); k++) near[k * n + c] = 1;
+    yield;
+    const pos = [], uv = [], col = [], idx = [], vAt = new Map(), cL = new THREE.Color();
+    const vert = (c, r) => {
+      const key = r * (n + 1) + c;
+      let i = vAt.get(key);
+      if (i === undefined) {
+        const x = DROP.x0 + c, z = DROP.z0 + r, [u, v] = toUV(x, z), t = Math.atan2(v, u), f = Math.min(1, Math.max(0, Math.hypot(u, v) - se(t, OUT)) / 6);
+        i = pos.length / 3; vAt.set(key, i);
+        // (under a stand's steps the map's own ground, inside their boxes: the cars' ground there is the slope over the rows)
+        const st = standOf(u, v), e = Math.hypot(u, v) - se(t, OUT), under = st && e > APRON.walk && e < standBack(st);
+        const h = world.heightAt(x, z);
+        pos.push(x, (under ? Math.min(h - ownAt(x, z), h - 0.55) : h) - 0.06, z); uv.push(x / 4, z / 4);
+        cL.setRGB(1.02 - 0.06 * f, 1.0 - 0.03 * f, 0.92 - 0.04 * f); col.push(cL.r, cL.g, cL.b);    // (as the bank's grass)
+      }
+      return i;
+    };
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!near[r * n + c]) continue;
+        const x = DROP.x0 + c, z = DROP.z0 + r;
+        // (all four half-metre squares covered: nothing to fill)
+        const k = r * 2 * N2 + c * 2;
+        if (cov[k] && cov[k + 1] && cov[k + N2] && cov[k + N2 + 1]) continue;
+        let skip = false, inStand = 0;
+        for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) {
+          const [u, v] = toUV(x + dx, z + dz);
+          // (inside the top: the track and the field; a tunnel's ramp, walls and verges; the drive)
+          if (Math.hypot(u, v) < se(Math.atan2(v, u), OUT) + 0.05 || openNearUV(u, v, 0.02)) { skip = true; break; }
+          const st = standOf(u, v), e = Math.hypot(u, v) - se(Math.atan2(v, u), OUT);
+          if (st && e > APRON.walk && e < standBack(st) - 0.6) inStand++;
+        }
+        if (skip || inStand === 5) continue;                 // (wholly under a stand's steps)
+        const a = vert(c, r), b = vert(c + 1, r), d = vert(c + 1, r + 1), e = vert(c, r + 1);
+        const hs = [a, b, d, e].map((i) => pos[i * 3 + 1]);
+        if (Math.max(...hs) - Math.min(...hs) > 1.2) continue;   // (a step: a wall's foot, not ground)
+        idx.push(a, e, b, b, e, d);
+      }
+      if ((r & 7) === 7 && jobs.late()) yield;
+    }
+    if (!idx.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true }));
+    m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'velodrome gap fill';
+    group.add(m); owned.push(g, m.material);                // (the grass picture is shared: not ours to free)
+  }
+
   function* tunnel(TUN, p, glow, solids, { raw, fieldAt, trackMat }) {
     const { DEPTH, CLEAR } = TUN, HW = Math.max(...TUN.hw) + Math.max(TUN.flare || 0, TUN.flareR || 0), WALL = Math.max(...TUN.wall);   // (the widest, for boxes round it)
     // the middle line: a Catmull-Rom curve through the points, a sample every 0.5 m with its way along (s)

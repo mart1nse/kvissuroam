@@ -900,7 +900,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const title = !o && !r ? 'WAITING FOR AN OPPONENT' : 'READY FOR A DRAG RACE?';
     if (elTitle.textContent !== title) elTitle.textContent = title;
     if ((!o || o.w) && r && (!o || o.id === r.id)) { elOther.innerHTML = `REMATCH ASKED · WAITING FOR <b>${escapeHtml(r.name || 'THE OTHER DRIVER')}</b>`; return; }
-    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : 'ANYONE WHO PULLS IN THE OTHER LANE RACES YOU';
+    // (alone on the line: no line under the hint, Martin 3 Dec 2026, "remove the two bottom rows of text in the waiting
+    // for opponent pill"; the title says it already)
+    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : '';
   }
   // the DRAG STRIP button, H, DRIVE with ÜLENURME picked, BACK TO THE LINE away from the line: onto the line of a free lane
   // sure: the caller has seen to the rest of free() itself (out of a race, off a stage run, not watching: main.js goDrag)

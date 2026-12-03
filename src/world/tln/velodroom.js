@@ -1047,8 +1047,22 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(guv, 2));
       g.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-      g.setIndex(gi); g.computeVertexNormals(); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      // (every piece turned to face up and drawn from above only, and the slivers left out: where the squares are cut to
+      // the field ramp's curved hole, pieces a hair wide with corners a centimetre apart in height tilted steeply, and from
+      // the ramp coming up out of the underpass, a metre or two away and above the eye, one hung across the view as a
+      // thin dark line, Martin 3 Dec 2026)
+      const gi2 = [];
+      for (let t = 0; t + 2 < gi.length; t += 3) {
+        const a = gi[t] * 3, b = gi[t + 1] * 3, c = gi[t + 2] * 3;
+        const ux = gp[b] - gp[a], uy = gp[b + 1] - gp[a + 1], uz = gp[b + 2] - gp[a + 2];
+        const vx = gp[c] - gp[a], vy = gp[c + 1] - gp[a + 1], vz = gp[c + 2] - gp[a + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const n = Math.hypot(nx, ny, nz), e = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(vx - ux, vy - uy, vz - uz));
+        if (Math.abs(ny) < 0.5 * n || n < 0.05 * e) continue;    // (on edge, or under 5 cm wide)
+        if (ny < 0) gi2.push(gi[t], gi[t + 2], gi[t + 1]); else gi2.push(gi[t], gi[t + 1], gi[t + 2]);
+      }
+      g.setIndex(gi2); g.computeVertexNormals(); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'velodrome field';
       group.add(m); owned.push(g, m.material);              // (the grass picture is shared: not ours to free)
       // the pitch's lines, 12 cm

@@ -342,7 +342,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null, drags = false, dragging = () => false, faded = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -689,7 +689,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     let best = null, bn = 0, worst = null, wn = Infinity;
     for (const [id, n] of kindCount) if (!kinds.has(id) && n > bn) { best = id; bn = n; }
     // (not the kind we drive: its scanned body's pictures are our car's too, and would be sent to the card again)
-    for (const id of kinds) { const n = kindCount.get(id) || 0; if (id !== carId && n < wn) { worst = id; wn = n; } }
+    // (nor our drag opponent's: it is always drawn whole, see foeId)
+    const foeCar = foeId ? others.get(foeId)?.car : '';
+    for (const id of kinds) { const n = kindCount.get(id) || 0; if (id !== carId && id !== foeCar && n < wn) { worst = id; wn = n; } }
     if (!best || !worst || bn < wn + LEAN_MARGIN) return;
     for (const o of others.values()) if (o.modelCar === worst) unModel(o);
     if (replay?.modelCar === worst) unModel(replay);
@@ -699,6 +701,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     dropModel(worst);
     kinds.add(best);
   }
+  // our opponent on the drag strip (src/race/drag.js foe): its own car, whole, from the moment the pair is made, however
+  // far and on a phone too, never the block (Martin 3 Dec 2026: "do not show bricks as opponents, always try to show
+  // actual car"); a phone holds its kind beside the LEAN_KINDS, as a drag replay's
+  let foeId = '';
   function kindOk(id) {
     if (!lean() || kinds.has(id)) return true;
     if (kinds.size >= LEAN_KINDS) return false;
@@ -1636,6 +1642,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const pulse = 0.7 + 0.3 * Math.sin(now * 4.5);
     const ghostMe = hotlap() || fresh(), me = active && car, racingMe = !!myId && racing(myId);
     const cam = camera.position, detail = low() ? DETAIL_LOW : DETAIL, farMax = Math.min(FAR, camera.far);
+    foeId = foe ? foe() || '' : '';
     let near2 = Infinity, copied = false;
     const ds = dsBuf;
     const solo = !!replay?.rp.solo;
@@ -1653,18 +1660,28 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (o.pose && o.live) o.seen = now;                            // (its last news, not the coasting after it)
       const p = o.pose;
       const d = p ? Math.hypot(p[0] - cam.x, p[1] - cam.z, p[2] - cam.y) : Infinity;
+      // (on the drag strip, another pair's car while we stand on the line or have just left it: not drawn at all, nor
+      // its smoke, src/race/drag.js faded 0; Martin 3 Dec 2026)
+      const fd = p && faded && me ? faded(o.id) : null;
       // (one car copied a frame: when the first car of a kind is ready, everybody driving one is waiting for it)
       // (a drag replay's two cars are built however far, on a phone too: the replay waits for them, see replayPose)
-      if (p && o.live && o.modelCar !== o.car && !copied && (!lean() || o.rp?.drag || (d < LEAN_NEAR && kindOk(o.car))) && modelReady(o.car, true)) { showModel(o); copied = true; }
+      if (p && o.live && o.modelCar !== o.car && !copied && (!lean() || o.rp?.drag || o.id === foeId || (d < LEAN_NEAR && kindOk(o.car))) && modelReady(o.car, true)) { showModel(o); copied = true; }
       if (p && car) near2 = Math.min(near2, (p[0] - car.x) ** 2 + (p[1] - car.z) ** 2);
       // (heard, and smoking, even while their car is still being built; past 400 m neither is heard or seen)
       // (a drag replay's two cars always: their sound is blended into the replay's, src/audio.js updateRemotes)
-      if (p && o.live && (d < 400 || o.rp?.drag)) { const r = effects(o, p, Math.sin(p[3]), -Math.cos(p[3])); r.mix = !!o.rp?.drag; fxList.push(r); }
+      if (p && o.live && fd !== 0 && (d < 400 || o.rp?.drag)) { const r = effects(o, p, Math.sin(p[3]), -Math.cos(p[3])); r.mix = !!o.rp?.drag; fxList.push(r); }
       if (p && lean() && o.live && (racingMe ? racing(o.id) : d < LEAN_POOL)) kindCount.set(o.car, (kindCount.get(o.car) || 0) + 1);
       // (a phone: someone changed to a kind it does not build: the stand-in, not their old car)
-      if (o.model && o.modelCar !== o.car && lean() && !kinds.has(o.car)) unModel(o);
+      if (o.model && o.modelCar !== o.car && lean() && !kinds.has(o.car) && o.id !== foeId) unModel(o);
       const g = o.model?.group;
       if (!p) { if (g) setNear(o, false); showTag(o, false); continue; }
+      if (fd === 0) {
+        // (fades in from nothing when shown again; its see-through shaders made ready meanwhile, not in that frame)
+        o.fa = 0;
+        if (g) { setNear(o, false); if (o.model.warmed !== false && !fadeWarm.has(o.car)) warmFade(o); }
+        showTag(o, false);
+        continue;
+      }
       const fx = Math.sin(p[3]), fz = -Math.cos(p[3]);
       // passing through each other and close: see-through, FADE_MIN on our spot, solid FADE_AHEAD ahead or behind or
       // FADE_SIDE to the side (k 1 and over: solid), the whole car and the stand-in alike
@@ -1677,7 +1694,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         }
       }
       // (on the drag strip, the other pairs' cars in our lanes: see-through wherever they are, src/race/drag.js faded)
-      if (faded && me) { const f = faded(o.id); if (f != null && f < k) k = f; }
+      if (fd != null && fd < k) k = fd;
       // whole car near, a block further out (a little either way before it changes: no flicker at the edge);
       // a block too while its car is not built (yet, or on a phone not at all: see LEAN_NEAR)
       const built = !!g && o.model.warmed !== false;
@@ -1688,7 +1705,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (whole && d < detail * 1.15) ds.push(d);
       // (Martin 2 Dec 2026: a drag replay's two cars turned into blocks on the long shots, the telephoto 380 m off: they
       // are the only cars drawn then, so they stay whole however far)
-      const near = whole && (!!o.rp?.drag || d < (o.near ? Math.min(detail * 1.15, wholeCut * 1.08) : Math.min(detail, wholeCut)));
+      const near = whole && (!!o.rp?.drag || o.id === foeId || d < (o.near ? Math.min(detail * 1.15, wholeCut * 1.08) : Math.min(detail, wholeCut)));
       if (g) setNear(o, near);
       if (!near) {
         // see-through as its whole car would be (eased the same way; the stand-ins' shader is ready from the start)

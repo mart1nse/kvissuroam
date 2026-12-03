@@ -28,7 +28,8 @@
 // its own on the server. A box always takes a car; DRAG STRIP and H pick the lane opposite somebody waiting alone, if
 // anyone is. While on a line, a tree or a run, the other pairs' cars are drawn see-through (faded, src/net/multiplayer.js;
 // every car near is driven through then anyway), one's own opponent solid, and the strip's tree and panel show one's own
-// race only.
+// race only. On the line and in the tree's wait the other pairs' cars are not drawn at all; they fade in once our car is
+// 5 m down the strip (Martin 3 Dec 2026), and the tree never shows another pair's lights while we are in a lane.
 //
 // Phones watch only (no A and Z there): the strip, the tree and the others' runs are there, the boxes do not take them.
 import * as THREE from 'three';
@@ -52,9 +53,9 @@ const AMBER_S = 0.5;                        // the sportsman's tree: each amber 
 const PRACTICE_WAIT = [1.4, 2.4];           // s from PRACTICE to the first amber (a random wait, as the tree's own)
 const NO_START_S = 20;                      // past green with no clutch drop: the run is off (8 until Martin 2 Dec 2026: "give more time")
 const FADED = 0.25;                         // the other pairs' cars on the strip: this far towards solid (multiplayer.js k: 0.1 + 0.9 k opaque)
+const HIDE_D = 5;                           // m down the strip our car goes before the other pairs' cars fade in (not drawn till then)
 const ROLLOUT_MS = 10000;
 const SLOW_FREE = 2;                         // s a run may fall behind real time before its clock follows real time
-const DONE_TREE_MS = 8000;                  // after one's run the strip's tree shows its lights this long before another pair's                   // after the finish: others still pass through the car this long
 // 'at the strip' within this of its middle: H puts the car back on the line from anywhere in it (Martin 27 Nov: "put to
 // the drag strip if i am in a 2km circle around it"; at 250 m past the ends a car rolled out after a quick run was out
 // of it, and H took it to Toomemägi). The garage's card and LAP TIMES's tab follow the same circle.
@@ -402,9 +403,12 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   function lampsFor(lane, now) {
     const o = { pre: false, stage: false, amber: [false, false, false], green: false, red: false };
     const mine = lane === st.lane && st.phase !== 'off';
-    const sh = shown[lane];
+    // (in a lane ourselves: the other lane's lights only for our own opponent, never another pair's, Martin 3 Dec 2026:
+    // "do not show the other pairings lights")
+    const opp = st.phase !== 'off' && !mine ? st.duel?.id || st.lanes[lane]?.id : null;
+    const sh = st.phase === 'off' || mine || (opp && shown[lane]?.id === opp) ? shown[lane] : null;
     const go = mine && (st.phase === 'tree' || st.phase === 'run' || st.phase === 'done') ? st.go : sh?.go;
-    const held = mine ? st.phase === 'line' || st.phase === 'tree' : st.phase !== 'off' && st.phase !== 'done' ? !!st.lanes[lane] : st.pairs.some((p) => p[lane]);
+    const held = mine ? st.phase === 'line' || st.phase === 'tree' : st.phase !== 'off' ? !!st.lanes[lane] : st.pairs.some((p) => p[lane]);
     o.pre = o.stage = held || (!!go && now < go + 1500);
     if (go) {
       const t = (now - go) / 1000;
@@ -1044,8 +1048,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const go = local(m.go);
       const mine = m.l.indexOf(mp?.id);
       // (the strip's tree shows our own race while we are on a line, else whichever started last)
-      // (just after our own race: its lights a while yet, not the next pair's ambers, 2 Dec 2026)
-      const ours = st.phase === 'off' || (st.phase === 'done' && now - st.doneAt > DONE_TREE_MS) || mine >= 0;
+      // (after our own race too: its lights, never the next pair's ambers, Martin 3 Dec 2026)
+      const ours = st.phase === 'off' || mine >= 0;
       if (ours) for (let k = 0; k < 2; k++) if (m.l[k] && m.l[k] !== mp?.id) shown[k] = { go, id: m.l[k], run: m.run, red: false, win: false };
       // (our practice as the server started it: its name for the run, which our figures go back under)
       if (mine >= 0 && !m.l[1 - mine] && (st.phase === 'tree' || st.phase === 'run') && !st.duel && mine === st.lane) { if (tape.run === (st.run || `p${st.go}`)) tape.rename(m.run); st.run = m.run; }
@@ -1247,11 +1251,18 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // the other pairs' cars drawn see-through while we are on a line, the tree or a run (they share our lanes;
     // multiplayer.js; everyone near is driven through meanwhile anyway): all in a lane but our own opponent. A fade
     // level (0 to 1), or null
+    // Not drawn at all (0) while we stand on the line or wait for the tree, and on a run until our car is HIDE_D down
+    // the strip, then faded in (Martin 3 Dec 2026: "try to not show the other pairing on the line at the same time, fade
+    // them in from 5m after the start").
     faded(id) {
       if (!paired.has(id) || (st.phase !== 'line' && st.phase !== 'tree' && st.phase !== 'run' && !(st.phase === 'done' && performance.now() - st.doneAt < ROLLOUT_MS))) return null;
-      return st.duel?.id === id || (st.phase === 'line' && st.lanes[1 - st.lane]?.id === id) ? null : FADED;
+      if (st.duel?.id === id || (st.phase === 'line' && st.lanes[1 - st.lane]?.id === id)) return null;
+      return st.phase === 'line' || st.phase === 'tree' || !(st.dNow >= HIDE_D) ? 0 : FADED;
     },
     get lane() { return st.lane; },
+    // our opponent in our pair, from the pair's making to the run's end: drawn as its own car, never the block
+    // (multiplayer.js foe, Martin 3 Dec 2026)
+    get foe() { return st.phase === 'off' ? '' : st.duel?.id || st.lanes[1 - st.lane]?.id || ''; },
     // waiting on the line, before a tree (the camera rises and looks round meanwhile, src/main.js): our car's spot and
     // the other lane's [ox, oz], beside it across the strip, and the way the strip runs; null otherwise
     get waitView() {
@@ -1314,6 +1325,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       }
       // ---- into a box
       const [d, w] = stripPos(car);
+      st.dNow = d;
       if ((st.phase === 'off' || st.phase === 'done') && canDrive && !st.jump && strip.built && free()) {
         // (the car's front past the line by up to 3 m, or its middle up to 5 m: Martin 3 Dec 2026, after a practice he
         // stopped on the line inside the box's tall walls, his car just over the white line, and was not put on it; the

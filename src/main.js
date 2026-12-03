@@ -1336,6 +1336,7 @@ async function boot() {
     drags: DRAG || DRAG_CALL,             // (phones too since 2 Dec 2026: UP and DOWN buttons, src/race/drag.js touch)
     dragging: () => !!drag?.busy,
     faded: DRAG ? (id) => (drag?.busy ? drag.faded(id) : null) : null,
+    foe: DRAG ? () => drag?.foe || '' : null,
     // (a connection that went silent and was opened again: how often, on /stats)
     onSilent: () => stats.count('silent'),
     // (the ERM jump board changed: the panel by the roof and LAP TIMES' tab, src/world/ermboard.js)

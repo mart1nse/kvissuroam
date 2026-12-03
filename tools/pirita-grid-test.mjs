@@ -1,3 +1,5 @@
+// NOTE (3 Dec 2026): Tallinn races are on the velodrome now (tools/velo-race-live-test.mjs); this test of the old
+// Pirita-Kose race grid no longer applies while that holds.
 // Pirita-Kose's race grid stands where the hotlap starts (Martin 30 Nov 2026: "move the race start to the same place
 // where the hotlap starts"; src/race/grid.js gridOf). Two Tallinn pages vote a race: both are held on the grid, the
 // front row level with the spot H / START puts a car on (the lap's spawn point on Rummu tee, 610 m before the line),

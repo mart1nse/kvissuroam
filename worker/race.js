@@ -90,9 +90,9 @@ export class RaceDesk {
     this.boot = lobby.ctx.getWebSockets().length ? 0 : Date.now();
   }
   save() { this.lobby.setMeta('race', JSON.stringify(this.s)); this.savedAt = Date.now(); }
-  // The course of the race that is on (Martin 3 Dec 2026): Tallinn's races on the Pirita velodrome, five laps, while it is
-  // tried out only those started by a vote from a page with ?vrace=1 (s.trk 'velo', worker/velofollow.js); else the
-  // lobby's own circuit. And that race's clock: closed after maxMs, late joins up to lateMs, out after stillMs standing
+  // The course of the race that is on (Martin 3 Dec 2026): Tallinn's races on the Pirita velodrome, five laps (s.trk
+  // 'velo', worker/velofollow.js; live for everyone since 3 Dec: "races now only happen on velodrome and not pirita kose
+  // track"); Tartu's on the lobby's own circuit. And that race's clock: closed after maxMs, late joins up to lateMs, out after stillMs standing
   // or idleMs not getting on once the winner is through, no finish under minMs.
   get course() { return this.s.trk === 'velo' ? VELO_COURSE : this.home; }
   get rules() { return this.s.trk === 'velo' ? VELO_RACE : { maxMs: MAX_RACE_MS, lateMs: LATE_MS, stillMs: STILL_MS, idleMs: IDLE_MS, minMs: this.lobby.lapMin ?? RACE_MIN_MS }; }
@@ -225,8 +225,7 @@ export class RaceDesk {
 
   start(ids, now) {
     const s = this.s;
-    // (a race nobody is still on ends as done, not called off; a restart is on the same course)
-    const again = s.phase === 'on' ? s.trk || null : undefined;
+    // (a race nobody is still on ends as done, not called off)
     if (s.phase === 'on') this.close(this.through() ? 'done' : 'restart', now);
     const d = new Map([...this.watchers(), ...this.drivers()]);
     s.id = (s.id || 0) + 1;
@@ -234,8 +233,8 @@ export class RaceDesk {
     s.tGrid = now + COUNT_MS;
     s.tGreen = s.tGrid + GRID_MS + HOLD_MIN + Math.floor(Math.random() * (HOLD_MAX - HOLD_MIN));
     s.seed = Math.floor(Math.random() * 1e9);
-    // (on the velodrome when a vote that started it asked for it, in Tallinn's room: see course)
-    s.trk = this.lobby.city !== 'tallinn' ? null : again !== undefined ? again : [...ids].some((id) => s.votes[id]?.trk === 'velo') ? 'velo' : null;
+    // (Tallinn's room races on the velodrome: see course)
+    s.trk = this.lobby.city === 'tallinn' ? 'velo' : null;
     s.racers = [...ids].map((id) => ({ id, name: d.get(id)?.name || '?', car: this.raceCar(d.get(id)?.car || 'w201', s.votes[id]?.sw), ...(this.noRace(d.get(id)?.car) ? { sw: 1 } : {}), ...(s.trk ? { gk: this.gridKey(id) } : {}) }))
       .filter((r) => r.car).slice(0, MAX_RACERS);
     s.votes = {};

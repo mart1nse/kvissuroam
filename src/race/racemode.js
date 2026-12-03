@@ -24,16 +24,16 @@ const STALE_MS = 3000;            // a racer not followed this long (a hidden ta
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const OUT_TEXT = { velo: 'off the velodrome', off: 'off track', cut: 'short cut', jump: 'reset', car: 'car change', start: 'START', map: 'map drop', left: 'left', time: 'out of time', quit: 'retired', ref: 'not counted', still: 'stood still', idle: 'idle' };
 
-export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false, vrace = false, loop = null }) {
+export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false, vrace = false, veloCity = false, loop = null }) {
   const { P, N, s: S, length: LEN } = track;
-  // Tallinn's races on the Pirita velodrome (Martin 3 Dec 2026, behind ?vrace=1 while tried out: a vote from such a page
-  // asks for it, and the server's race says trk 'velo'): five laps, the grid on the course behind the finish line
+  // Tallinn's races on the Pirita velodrome (Martin 3 Dec 2026, for everyone since that afternoon; the server's race says
+  // trk 'velo'; a start vote from a page with ?vrace=1 starts one alone, for trying things out): five laps, the grid on the course behind the finish line
   // (src/race/veloline.js), the order the last velodrome race's turned round, penalties served in a loop
   // (src/race/penaltyloop.js), closed after three minutes. Every page follows such a race, flag or not.
   const isVelo = () => r?.trk === 'velo';
   const rules = () => (isVelo() ? VELO_RACE : { maxMs: MAX_MS, lateMs: LATE_MS, laps: 1 });
   const maxClock = () => clock(rules().maxMs);
-  const trackTag = () => (isVelo() || (vrace && !r?.on) ? 'VELODROME' : RACE_TRACK);
+  const trackTag = () => (isVelo() || (veloCity && !r?.on) ? 'VELODROME' : RACE_TRACK);
   // the grid: on Toomemägi Küüni carries on straight behind the corner into the start straight, so the line is on
   // that line, ~95 m before the start/finish (Martin's green line, 21 Nov), cars facing up it; on Pirita-Kose where the
   // hotlap starts (Martin 30 Nov 2026). The places: src/race/grid.js, the same for the server's look at the grid. On
@@ -158,7 +158,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   // the Tesla: "vote, then swap car")
   const send = (m) => {
     if (noRace() && m.on && (m.t === 'rv' || m.t === 'rj')) m = { ...m, sw: swapTo() };
-    // (?vrace=1: a start vote asks for the velodrome)
+    // (?vrace=1: a start vote that starts the race alone)
     if (vrace && m.on && m.t === 'rv') m = { ...m, trk: 'velo' };
     mp.raceSend(m);
   };

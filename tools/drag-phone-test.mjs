@@ -12,7 +12,7 @@ const shots = process.argv.find((v) => v.startsWith('shots='))?.slice(6) || '';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [w, h] of [[844, 390], [800, 304]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => { try { localStorage.setItem('kvissuroam.name', 'Pia'); } catch {} });
+  await ctx.addInitScript(() => { try { localStorage.setItem('kvissuroam.name', 'Pia'); localStorage.setItem('kvissuroam.drag', JSON.stringify({ m3: { et: 15, vq: 150, rt: 0.5 } })); } catch {} });   // (a best of 15.000 in the M3: the slip's gap to it, 3 Dec)
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
   p.on('console', (m) => { if (/own car not drawn/.test(m.text())) console.log('WARN', m.text()); });
@@ -47,6 +47,11 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   console.log('   UP again, then DOWN:', g2, g3);
   assert.equal(g2, 2); assert.equal(g3, 1);
   await shot('run');
+  // (on the limiter in first a while: a small SHIFT UP!, Martin 3 Dec 2026)
+  await p.keyboard.down('ArrowUp');
+  const lim = await p.waitForFunction(() => /SHIFT UP!/.test(document.querySelector('#toast')?.textContent || ''), null, { timeout: 16000, polling: 100 }).then(() => true, () => false);
+  console.log('   on the limiter:', lim ? 'SHIFT UP! shown' : 'nothing shown', lim ? '' : JSON.stringify(await p.evaluate(async () => { const o = []; for (let k = 0; k < 20; k++) { const c = __game.car; o.push([Math.round(c.rpm), +c.cutAgo.toFixed(2), c.gear, Math.round(c.vx * 3.6)]); await new Promise((r) => setTimeout(r, 100)); } return o; })));
+  assert.ok(lim, 'SHIFT UP! after 2 s on the limiter');
   // (the rest of the run on the gas, UP now and then, to the slip; then a tap away folds it)
   await p.keyboard.down('ArrowUp');
   for (let i = 0; i < 40 && (await p.evaluate(() => __game.drag().phase)) === 'run'; i++) { await p.waitForTimeout(1200); if ((await p.evaluate(() => __game.drag().phase)) === 'run') await p.tap('.pad.dragshift [data-ds="1"]').catch(() => {}); }
@@ -62,6 +67,7 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   await p.waitForTimeout(400);
   const open = await vis('#dragslip');
   console.log('   the slip opened:', JSON.stringify(open), await p.evaluate(() => document.querySelector('#dragslip').className));
+  console.log('   its gaps:', await p.evaluate(() => document.querySelector('#dragslip p.gap')?.textContent || 'none'));
   await shot('slip-open');
   assert.ok(open && open.y >= 0 && open.y + open.h <= h, 'the opened slip on the screen');
   await ctx.close();

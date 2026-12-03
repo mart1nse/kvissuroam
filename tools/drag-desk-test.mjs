@@ -59,7 +59,7 @@ say(B, { op: 'out' });
 // (the car's places on its run as the server hears them, ten a second: on the line until green, then to the quarter
 // mile in `et` s, as worker/drag.js seen keeps them)
 const drive = (id, k, et = 12.4) => { const l = L(id); for (let t = -2; t <= et + 1; t += 0.1) { const f = Math.max(0, t) / et; desk.seen(id, ...STRIP.at(-2.3 + 402.336 * f * f, k ? -5.5 : 5.5), l.go + t * 1000); } };
-const practise = (r, ago = 20000, slow = false, seen = true) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); L('a').go = Date.now() - ago; if (slow) L('a').at = L('a').go - 1000; if (seen) drive('a', 0, r.et || 12.4); say(A, { op: 'end', run: g.run, r, inp: 'pad' }); };
+const practise = (r, ago = 13500, slow = false, seen = true) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); L('a').go = Date.now() - ago; if (slow) L('a').at = L('a').go - 1000; if (seen) drive('a', 0, r.et || 12.4); say(A, { op: 'end', run: g.run, r, inp: 'pad' }); };
 practise(run1);
 assert.equal(kept.length, 1, 'a clean run on the board');
 assert.deepEqual([kept[0].name, kept[0].car, kept[0].inp, kept[0].r.et, kept[0].r.vq], ['Ann', 'f40', 'pad', 12.4, 200]);
@@ -73,10 +73,13 @@ practise({ ...run1, dnf: 1, et: null });
 practise(run1, 150000);
 assert.equal(kept.length, 1, 'nothing more on the board');
 assert.deepEqual(refused.slice(1), ['et', 'trap', 'splits', 'clock'], 'too quick, too fast through the trap, splits out of order, figures far too late');
-// a page under 20 frames a second drives in slow motion: a run whose green was 90 s ago (an 18 s quarter mile took 87 s
-// on a test machine) still has its lane, and goes on the board
+// a page under 20 frames a second drives in slow motion and its run's clock follows real time (3 Dec 2026): a run whose
+// green was 90 s ago, 88 s by its figures, still has its lane and goes on the board; called 12.4 s it does not
+practise({ ...run1, et: 88, tot: 88.31 }, 90000, true);
+assert.equal(kept.length, 2, 'a slow page\'s run on the board');
 practise(run1, 90000, true);
-assert.equal(kept.length, 2, 'a slow-motion run on the board');
+assert.equal(kept.length, 2, 'slow motion called a quick run: not on the board');
+assert.equal(refused.pop(), 'clock');
 // a car with no limits worked out (a new one) puts nothing on the board
 A.serializeAttachment({ ...me(A), car: 'newcar' });
 practise(run1);
@@ -167,7 +170,7 @@ assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
   const race = (ra, rb, inp = ['kb', 'wheel']) => {
     say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
     const g = last('go');
-    L('a').go = L('b').go = Date.now() - 30000;
+    L('a').go = L('b').go = Date.now() - 14500;
     // (the cars seen driving their runs, as the server holds the figures against that)
     if (ra) drive('a', 0, ra.et); if (rb) drive('b', 1, rb.et);
     if (ra) say(A, { op: 'end', run: g.run, r: ra, inp: inp[0] });
@@ -196,7 +199,7 @@ assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
   const n0 = hist.length;
   say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
   const g = last('go');
-  L('a').go = Date.now() - 30000;
+  L('a').go = Date.now() - 14500;
   drive('a', 0, run.et);
   say(A, { op: 'end', run: g.run, r: run, inp: 'pad' });
   assert.equal(hist.length, n0, 'waits for the other run');
@@ -207,7 +210,7 @@ assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
   // practices: one that finished (kept, its win = clean), one driven off before its figures (not kept)
   say(A, { op: 'in', l: 1 }); say(A, { op: 'solo', go: Date.now() + 1000 });
   let p = last('go');
-  L('a').go = Date.now() - 30000;
+  L('a').go = Date.now() - 14500;
   drive('a', 1, run.et);
   say(A, { op: 'end', run: p.run, r: run, inp: 'kb' });
   assert.equal(hist.at(-1).k, 'p');

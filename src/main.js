@@ -1723,8 +1723,9 @@ async function boot() {
   $('#menu').classList.remove('hidden');
   mode = 'menu';
   window.__gameUp = true; $('#retrybtn')?.remove();          // (index.html's start watch: up after all, its TRY AGAIN goes)
-  // (a tab left open across a deploy loads the new build when it comes back to the garage: src/fresh.js)
-  watchFresh({ idle: () => mode === 'menu' && !raceMode?.holding && !raceMode?.ghost && !board?.open && !$('#cityfade'), onStale: () => stats.count('newBuild') });
+  // (a tab left open across a deploy loads the new build after 5 minutes untouched in the garage: src/fresh.js)
+  watchFresh({ idle: () => mode === 'menu' && !raceMode?.holding && !raceMode?.ghost && !board?.open && !$('#cityfade'), since: () => idlePark.here,
+    quiet: params.has('freshq') ? +params.get('freshq') * 1000 : undefined, onStale: () => stats.count('newBuild') });
   stats.ready();
   // (come by the city button: the blurred last frame of the city left is still up, index.html)
   const fade = arriving && $('#cityfade');
@@ -3478,6 +3479,7 @@ function frame(ts) {
       // (on the TV tower's lift, src/world/tln/teletornlift.js: gas and brake are the lift's, the car is carried)
       const liftBusy = !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running);
       const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
+      car.analogIn = ctl === pads.state;     // (a pad's trigger or a wheel's pedal: the drag launch leaves the feathering to it, physics.js dragSlack)
       stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       // (the car's figures broke and the physics stood it back at its last whole spot, src/cars/physics.js saveCar:
       // the camera and the rest put round it as for R)

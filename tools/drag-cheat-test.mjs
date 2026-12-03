@@ -131,6 +131,21 @@ ok('H12b the longest car (the bus, its middle 6 m behind the line) starts on the
   drive('a', 0, g.go, { et: 27, d0: -6 }); T = g.go + 27400; say(A, { op: 'end', run: g.run, r: { rt: 0.3, et: 27, vq: 80 } });
   assert.equal(kept.length, 1);
 });
+ok('H5 H13 slow motion or a shaved time: a run much longer in real time than its figures say is refused, and no finish in a race of two', () => {
+  const s = solo();
+  drive('a', 0, s.g.go, { et: 60 }); T = s.g.go + 60500; say(s.A, { op: 'end', run: s.g.run, r: { rt: 0.05, et: 11.5, vq: 215 } });
+  assert.equal(kept.length, 0); assert.deepEqual(refused, ['clock']);
+  const { A, B, g } = duel();
+  both(g, 17, 12);
+  T = g.go + 12400; say(B, { op: 'end', run: g.run, r: { rt: 0.3, et: 12, vq: 200, tot: 12.3 } });
+  T = g.go + 17400; say(A, { op: 'end', run: g.run, r: { rt: 0.3, et: 11.6, vq: 215, tot: 11.9 } });
+  assert.equal(res('a').dnf, 1);
+  assert.deepEqual(hist.at(-1).l.map((x) => x.win), [0, 1]);
+  // (an honest slow page: its clock 2 s behind real time, heard a second late)
+  const h = solo();
+  drive('a', 0, h.g.go, { et: 16 }); T = h.g.go + 17300; say(h.A, { op: 'end', run: h.g.run, r: { rt: 0.3, et: 14, vq: 200 } });
+  assert.equal(kept.length, 1, refused.join());
+});
 ok('H21 lanes from one address: eight at most', () => {
   fresh();
   const got = [];

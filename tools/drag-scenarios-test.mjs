@@ -669,7 +669,7 @@ const drive = (id, k, f, until = 14) => { const l = L(id); for (let t = -2; t <=
 const honest = (et, lane = 0) => (t) => { const g = Math.max(0, t - 0.3) / et; return [-2.3 + 402.336 * g * g, lane ? -5.5 : 5.5]; };
 const fig = { rt: 0.3, et: 12.4, t60: 2.4, t330: 5.2, t8: 8.1, t1000: 10.1, v8: 160, vq: 200, red: 0, foul: 0, dnf: 0, tot: 12.7 };
 // a practice whose green was 20 s ago, its places as `f`, its figures `r`
-const practice = (A, f, r = fig) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); L('a').go = Date.now() - 20000; if (f) drive('a', 0, f); say(A, { op: 'end', run: g.run, r, inp: 'kb' }); };
+const practice = (A, f, r = fig) => { say(A, { op: 'out' }); say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go'); L('a').go = Date.now() - 13500; if (f) drive('a', 0, f); say(A, { op: 'end', run: g.run, r, inp: 'kb' }); };
 ok('H0 an honest run goes on the board', () => {
   fresh(); const A = sock('a', 'Ann');
   practice(A, honest(12.4));
@@ -689,7 +689,7 @@ ok('H3 the car left before green, the page said no red light: red on both pages,
   fresh(); const A = sock('a', 'Ann'), B = sock('b', 'Bob');
   say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
   const g = last('go');
-  L('a').go = L('b').go = Date.now() - 20000;
+  L('a').go = L('b').go = Date.now() - 13500;
   drive('a', 0, (t) => honest(12.4)(t + 1.2));          // (off 0.9 s before green)
   say(A, { op: 'end', run: g.run, r: fig });
   assert.equal(last('res').r.red, 1, 'told as a red light');
@@ -699,7 +699,7 @@ ok('H4 out of the lane, the page said not: fouled', () => {
   fresh(); const A = sock('a', 'Ann'), B = sock('b', 'Bob');
   say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
   const g = last('go');
-  L('a').go = Date.now() - 20000;
+  L('a').go = Date.now() - 13500;
   drive('a', 0, (t) => [honest(12.4)(t)[0], t > 5 && t < 7 ? -5.5 : 5.5]);
   say(A, { op: 'end', run: g.run, r: fig });
   assert.equal(last('res').r.foul, 1);
@@ -720,12 +720,20 @@ ok('H6 a lane held by a car gone 500 m away: freed after 20 s', () => {
   desk.seen('a', ...at(-500, 5.5), t0 + 22000);
   assert.deepEqual(lanes(), [null, null]);
 });
-ok('H7 a slow-motion page (honest, 18 s run taking 80 s): still judged by its places, on the board', () => {
+ok('H7 a slow page (honest, a run of 80 s by the clock that follows real time): judged by its places, on the board', () => {
   fresh(); const A = sock('a', 'Ann');
   say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go');
-  L('a').go = Date.now() - 90000;
+  L('a').go = Date.now() - 82000;
+  drive('a', 0, (t) => honest(18)(t / 4.4), 80);
+  say(A, { op: 'end', run: g.run, r: { ...fig, et: 80, tot: 80.3, vq: 130 } });
+  assert.equal(kept.length, 1, refused.join());
+});
+ok('H7b slow motion (a run of 80 s of real time called 18 s): not on the board', () => {
+  fresh(); const A = sock('a', 'Ann');
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go');
+  L('a').go = Date.now() - 82000;
   drive('a', 0, (t) => honest(18)(t / 4.4), 80);
   say(A, { op: 'end', run: g.run, r: { ...fig, et: 18, tot: 18.3, vq: 130 } });
-  assert.equal(kept.length, 1, refused.join());
+  assert.equal(kept.length, 0); assert.deepEqual(refused, ['clock']);
 });
 console.log(`OK: ${n} drag scenarios on the server's side`);

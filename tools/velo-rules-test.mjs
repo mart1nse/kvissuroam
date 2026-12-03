@@ -54,7 +54,7 @@ check(r.pen === 5 && r.done, '2 m over: +5', JSON.stringify(r));
 const top = lap((t) => (Math.abs(Math.cos(t)) > 0.97 ? 1.2 : 0.8));
 r = page(top);
 check(r.pen === 0 && r.done, 'over the top in both bends: free', JSON.stringify(r));
-const out = lap((t) => (Math.abs(Math.sin(t)) > 0.995 && Math.sin(t) < 0 ? 1.5 : 0.8));
+const out = lap((t) => (Math.abs(Math.sin(t)) > 0.995 && Math.sin(t) < 0 ? 2.0 : 0.8));
 r = page(out);
 check(r.pen === 2, 'over the outside line on the far straight: +2', JSON.stringify(r));
 // a long way round on the turf: cancelled
@@ -90,9 +90,9 @@ check(veloCheck(long.xs, long.zs, 5) !== '', 'the server refuses it too', veloCh
 {
   const past = (u, sv, d) => { let v = sv * 38; for (let i = 0; i < 400; i++) { const w = where(...toXZ(u, v)); if (Math.abs(w.dout - d) < 0.01) break; v += sv * (d - w.dout) * 0.8; } return toXZ(u, v); };
   const pen = (u, sv, d) => { const st = newLap(0); let ev = null; const p = past(u, sv, d); for (let i = 0; i < 6; i++) ev = judgeStep(st, p[0], p[1], 0.05) || ev; return st.pen; };
-  check(pen(0, 1, STAND_ROOM - 0.15) === 0, 'by the main stand: 0.35 m past the top is still the track');
+  check(pen(0, 1, STAND_ROOM - 0.15) === 0, `by the main stand: ${STAND_ROOM - 0.15} m past the top is still the track`);
   check(pen(0, -1, STAND_ROOM - 0.15) === 0, 'by the far stand: the same');
-  check(pen(0, 1, STAND_ROOM + 0.3) > 0, 'by the main stand: 0.8 m past the top is charged');
+  check(pen(0, 1, STAND_ROOM + 0.3) > 0, `by the main stand: ${STAND_ROOM + 0.3} m past the top is charged`);
   check(pen(-31, 1, 0.35) > 0, 'on the home straight short of the main stand: 0.35 m past the top is charged as before');
 }
 console.log(fails ? `${fails} FAILED` : 'all ok');

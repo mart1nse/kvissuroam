@@ -1442,6 +1442,12 @@ body.touch #trackpills { right: var(--tbr); top: calc(var(--tbh) + 6px); }
 body.touch:has(#trackpills):not(.racelist):not(.racegrid) { --rbt: calc(var(--tbh) + 34px); }
 body.touch.racelist #trackpills, body.touch.racegrid #trackpills { display: none; }
 body.touch #trackpills button { padding: 5px 10px; font-size: 9px; }
+/* (the drag strip's pill, open to everyone since 3 Dec 2026, made the row a pill longer: on phones its outline alone, and
+   the letters a little closer, or TALLINN ran over the lap's CROSS THE LINE line at 844x390 and 800x304) */
+body.touch #trackpills { gap: 5px; }
+body.touch #trackpills button { letter-spacing: .1em; }
+body.touch #trackpills [data-act="track-drag"] span { display: none; }
+body.touch #trackpills [data-act="track-drag"] svg.trk { margin-right: 0; }
 
 /* the start screen's track picker (src/race/trackpick.js), after the plan's mockup desk-pick-surface (Martin, 23 Nov): a row
    of cards under the tag line in the room above the cars, the picked one 520 x 210 at a 900 px high window

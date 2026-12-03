@@ -549,6 +549,19 @@ export class Lobby extends DurableObject {
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('cleanup-tallinn-launch', '1');
     }
+    // One-off (Martin, 3 Dec 2026, as the drag strip opened to everyone: "Delete drag race lap data and history of drag
+    // races and put drag live"): every drag time kept so far was a test run while the strip was tried out behind ?drag=1
+    // (149 quarter miles of five drivers, the 30 LAST DRAG RACES and their 10 replays; a copy is in the project's
+    // drag-launch/backup-2026-12-03 folder). Only the strip's: the other tracks' laps, replays and boards stay as they are.
+    // The logged drives behind the strip's worn lanes and tyre marks (drag_lines) stay too: they are no times.
+    if (!this.meta('cleanup-drag-launch')) {
+      this.sql.exec("DELETE FROM laps WHERE track = 'drag'");
+      this.sql.exec("DELETE FROM replays WHERE track = 'drag'");
+      this.sql.exec('DELETE FROM drag_hist');
+      this.sql.exec('DELETE FROM drag_rp');
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('cleanup-drag-launch', '1');
+    }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     this.initPoses();

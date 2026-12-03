@@ -650,10 +650,11 @@ const spot = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, yawRate: 0, hit: 0, halfL
 // the Raadi rally stage (src/race/raadi.js), MAJORAADI to the players: tried out behind ?raadi=1 from 23 Nov 2026 and
 // open to everyone since 26 Nov (Martin: "merge to prod"). ?raadi=0 leaves it out (the old single-circuit game).
 const RAADI = TARTU && params.get('raadi') !== '0';     // (Tartu's only)
-// the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026
-const DRAG = TARTU && params.get('drag') === '1';
-// (Tallinn has no strip, but with ?drag=1 on a desktop a challenge from Tartu's may come: src/race/dragcall.js)
-const DRAG_CALL = TALLINN && params.get('drag') === '1';
+// the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026, open to everyone since
+// 3 Dec 2026 (Martin: "put drag live"). ?drag=0 leaves it out.
+const DRAG = TARTU && params.get('drag') !== '0';
+// (Tallinn has no strip, but a challenge from Tartu's may come: src/race/dragcall.js)
+const DRAG_CALL = TALLINN && params.get('drag') !== '0';
 // (here after a yes to a challenge from the other city: its key, said to the room on arrival; out of the address so a
 // reload does not say it again)
 let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';

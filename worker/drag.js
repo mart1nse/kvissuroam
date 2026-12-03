@@ -158,6 +158,13 @@ export class DragDesk {
     if (!h) return;
     this.open.delete(run);
     const slots = h.l.filter(Boolean);
+    // (every race of two and every practice started, for /stats: how each run ended, with no time kept beside a name)
+    this.stat({ k: h.k === 'd' ? 'race' : 'prac', l: slots.map((s) => {
+      const r = s.r;
+      const o = { name: s.name, car: s.car, inp: s.inp || null, gone: r ? 0 : 1, red: r?.red ? 1 : 0, foul: r?.foul ? 1 : 0, dnf: !r || r.dnf ? 1 : 0, nc: s.nc ? 1 : 0 };
+      for (const k of ['rt', 'et', 'vq']) o[k] = r && Number.isFinite(r[k]) ? r[k] : null;
+      return o;
+    }) });
     // (a practice that never got to its figures, or did not finish, is no history: driven off, no start)
     if (h.k === 'p' && (!slots[0]?.r || slots[0].r.dnf)) return;
     const res = (s) => s.r || { dnf: 1 };
@@ -173,6 +180,8 @@ export class DragDesk {
     if (h.k === 'd' && out[0] && out[1]) {
       const w = dragWinner(out[0], out[1]);
       out[0].win = w > 0 ? 1 : 0; out[1].win = w < 0 ? 1 : 0;
+      const won = out[w > 0 ? 0 : 1];
+      if (w) this.stat({ k: 'win', car: won.car, red: out[w > 0 ? 1 : 0].red ? 1 : 0 });
     } else for (const o of out) if (o) o.win = !o.red && !o.foul && !o.dnf ? 1 : 0;
     // (each driver of it gets a key to send its action replay with, Martin 3 Dec 2026: the first one sent is kept for
     // the replay button on LAST DRAG RACES, worker/index.js dragReplayTake)
@@ -278,11 +287,15 @@ export class DragDesk {
     }
     this.keep(p, ka, A, now + CH_KEEP); this.keep(p, 1 - ka, B, now + CH_KEEP);
     this.tidy();
+    this.stat({ k: 'ask', a: 'chgo' });
     this.send(A.ws, { t: 'drag', op: 'chgo', id: B.a.id, name: B.a.name, l: ka });
     this.send(B.ws, { t: 'drag', op: 'chgo', id: A.a.id, name: A.a.name, l: 1 - ka });
     this.tell();
   }
   send(ws, m) { try { ws.send(JSON.stringify(m)); } catch { /* closing */ } }
+  // a count for /stats (Martin 3 Dec 2026, "add drag race stats"): the lobby passes it on to worker/stats.js addDrag,
+  // never waited for, so a slow or failing stats object never holds the strip up
+  stat(e) { try { this.lobby.dragStat?.({ v: 1, ...e }); } catch { /* stats are never worth a run */ } }
   out(id) {
     const f = this.find(id);
     if (!f) return false;
@@ -403,6 +416,7 @@ export class DragDesk {
         if (o?.run === m.run) { o.run = ''; o.opp = ''; o.go = 0; o.at = now; o.kept = false; o.pts = o.ps = null; this.mark(o.ws); }
         this.tidy();
         this.lobby.broadcast({ t: 'drag', op: 'off', run: m.run, id: me.id });
+        this.stat({ k: 'off' });
         changed = true;
       }
     } else if (m.op === 'hold') {
@@ -439,6 +453,7 @@ export class DragDesk {
       if (mutual && (m.op === 'reno' || now - l.re > RE_GAP)) {
         if (m.op === 're') {
           l.re = now;
+          this.stat({ k: 'ask', a: 're' });
           // (the asker's lane, m.l, and the other kept for the one asked in the same pair, so nobody else pulls in
           // opposite the asker before they answer)
           const o = this.sock(m.id), k = m.l === 0 || m.l === 1 ? m.l : -1;
@@ -487,6 +502,7 @@ export class DragDesk {
       if (was && was.to !== m.id) this.to(was.to, { t: 'drag', op: 'chx', id: me.id });
       this.ch.set(me.id, { to: m.id, at: now });
       this.send(o.ws, { t: 'drag', op: 'ch', id: me.id, name: me.name, car: me.car });
+      this.stat({ k: 'ask', a: 'ch' });
     } else if ((m.op === 'chok' || m.op === 'chno') && typeof m.id === 'string' && !m.id.startsWith('x:')) {
       const c = this.ch.get(m.id);
       const fresh = c?.to === me.id && now - c.at < CH_MAX;
@@ -508,7 +524,7 @@ export class DragDesk {
       if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k);      // (one at a time: a new one takes the last back)
       this.setA(ws, 'xa', { k: m.k, name, at: now, ok: 0 });
       Promise.resolve(this.lobby.dragCall(m.k, me, name)).then((r) => r, () => 'cannot').then((r) => {
-        if (r === 'sent') return;
+        if (r === 'sent') { this.stat({ k: 'ask', a: 'cht' }); return; }
         if (this.askerOf(m.k)) this.setA(ws, 'xa', null);
         this.send(ws, { t: 'drag', op: 'chno', id, name, why: r === 'gone' || r === 'busy' ? r : 'cannot' });
       });
@@ -564,6 +580,7 @@ export class DragDesk {
         if (m.run.startsWith('d') && not) { r.dnf = 1; r.tot = null; }
         if (!why) this.lobby.dragTime?.({ name: me.name, car: me.car, ip: me.ip, inp: m.inp, r });
         else if (why !== 'not clean') this.lobby.dragRefused?.(me, r, why);
+        if (why !== 'not clean') this.stat(!why ? { k: 'board' } : { k: 'ref', why });
       }
       // (a race of two's figures to both pages: each judges the race from the two runs)
       if (m.run.startsWith('d')) this.lobby.broadcast({ t: 'drag', op: 'res', id: me.id, run: m.run, r });

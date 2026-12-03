@@ -5,12 +5,16 @@
 //
 // When the tab comes back after a while, or the garage has stood open a long time, the page asks for index.html
 // again (a static file: no Worker run) and compares the game's script named in it with the one it runs. A newer one
-// loads at once if the garage is up and nothing is going on there; a page that is driving is left alone, and the
-// check runs again when it next comes back.
+// loads only once the garage has stood up with nobody touching anything for QUIET (Martin, 3 Dec 2026: reloaded
+// while looking through the garage, "do it only in case of a longer inactivity in the garage, like 5 min, otherwise
+// let players play"). A page that is driving, or where somebody is there, is left alone and plays on the old build.
 const AWAY = 3 * 60e3;          // hidden this long before the check (a glance at another app is not worth a request)
 const SITTING = 15 * 60e3;      // and every so often while the garage stays up in view
+const QUIET = 5 * 60e3;         // a newer build loads after this long in the garage with no key, touch, mouse or pad
+const LOOK = 30e3;              // how often a page that knows of a newer build looks whether that time has come
 
-export function watchFresh({ idle, onStale }) {
+// idle(): the garage is up with nothing going on there; since(): when somebody was last there (Date.now(), any input)
+export function watchFresh({ idle, since, onStale, quiet = QUIET }) {
   if (import.meta.env.DEV) return;
   const mine = document.querySelector('script[type="module"][src*="/assets/"]')?.getAttribute('src');
   if (!mine) return;
@@ -22,11 +26,11 @@ export function watchFresh({ idle, onStale }) {
       const r = await fetch(location.pathname, { cache: 'no-store', credentials: 'same-origin' });
       if (!r.ok) return;
       const m = /<script[^>]*type="module"[^>]*src="(\/assets\/[^"]+\.js)"/.exec(await r.text());
-      if (m && m[1] !== mine) { stale = true; go(); }
+      if (m && m[1] !== mine) { stale = true; setInterval(go, LOOK); go(); }
     } catch { /* offline or blocked: the page goes on as it is */ } finally { asking = false; }
   }
   function go() {
-    if (!stale || document.hidden || !idle()) return;
+    if (!stale || document.hidden || !idle() || Date.now() - since() < quiet) return;
     onStale?.();
     location.reload();
   }
@@ -37,6 +41,6 @@ export function watchFresh({ idle, onStale }) {
   });
   // (a page brought back from the browser's back-forward cache)
   addEventListener('pageshow', (e) => { if (e.persisted) check(); });
-  setInterval(() => { if (!document.hidden && idle()) { if (stale) go(); else check(); } }, SITTING);
+  setInterval(() => { if (!stale && !document.hidden && idle()) check(); }, SITTING);
   return { go };
 }

@@ -42,6 +42,8 @@ LAP = json.load(open(ROOT + LAP_FILE))
 # (and on Pirita since 2 Dec 2026: the Rocket flies over the lap's corners, its line is not the others' either)
 SKIP = {'rocket'}
 TAPER_M = 45.0
+QUARTER_M = 402.336
+FADE_TO = 1.0
 OPEN = TRACK == 'drag'          # (an open line: its last point does not join its first; nothing is near either end)
 P = np.array(LAP['pts'], float); N = len(P); HW = np.array(LAP['hw'], float)
 SEG = np.roll(P, -1, 0) - P; SL = np.hypot(SEG[:, 0], SEG[:, 1])
@@ -70,9 +72,12 @@ if TRACK == 'drag':
     # (Martin 2 Dec 2026, the first round: "might there be something wrong with the tire marks / dark patch?": one broad band
     # over each lane, as dark all the way down as at the launch. A drag lane is worn as two tyre lines, darkest where the
     # cars pull away: the wheels' own paths, half as wide a grid, measured against the launch, not the lane's middle)
-    BLUR_S, BLUR_D = 2.0, 0.18
-    OD = 0.25
-    TOP_PCT = 99.7
+    # (3 Dec 2026, #1352 took the band off: "still looks heavy"; then, the same morning: "make the track a bit darker from
+    # the middle ... like a wider line that has seen many starts, it can fade out a bit to the end": one wide soft band
+    # a lane again, light (src/race/dragline.js), its wear thinning down the strip, FADE_TO of the launch's at the finish)
+    BLUR_S, BLUR_D = 5.0, 0.8
+    TOP_PCT = 99.0
+    FADE_TO = 0.35
 OFF = 4.0                    # a drive is off the lap where its middle is this far past the lap's half width (Pirita 2.5 until 1 Dec)
 # wear counted only where the car's middle was on hard ground (replay flag 4)? Not on Pirita since 1 Dec 2026: its kerbs'
 # footways and its cuts are grass to the map's grid, so the footways and cut corners got none; the game draws worn soil
@@ -310,6 +315,9 @@ def merge(runs):
         if len(reach):
             t = np.clip((reach[-1] - np.arange(len(cover))) * DS / TAPER_M, 0, 1)
             W *= (t * t * (3 - 2 * t))[:, None]
+            # (and thinning from the start line to the finish: the start line is lap metre 60, the finish 462)
+            f = np.clip((np.arange(len(cover)) * DS - 60) / QUARTER_M, 0, 1)
+            W *= (1 - (1 - FADE_TO) * f)[:, None]
     else: W = W / np.maximum(1, cover)[:, None] / DS
     return W, used, marks, meta, cover
 
@@ -318,7 +326,7 @@ def merged(runs):
     """merge(runs), kept beside the drives while neither they nor merge's code change (a bake of 50 drives is minutes)"""
     import hashlib, inspect, pickle
     key = hashlib.sha1((inspect.getsource(merge) + inspect.getsource(wheels) + inspect.getsource(redraw) + inspect.getsource(launches) + repr(CARS) +
-                        repr([TOP_PCT, OD, OPEN, LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
+                        repr([FADE_TO, TOP_PCT, OD, OPEN, LEAD_M, LEAD_SL, FADE_IN, FADE_OUT, STEP, E, DS, DD, ROLL, BRAKE, SLIDE, BLUR_S, BLUR_D, OFF, MARK_MIN, MARK_SHOW, MARK_M, MARK_MAX, PATCH, TURN_M, HARD_ONLY, ON_FULL, ON_PART, LAUNCH_V0, LAUNCH_V1, LAUNCH_M, LAUNCHES]) +
                         ','.join(str(r['id']) for r in runs)).encode()).hexdigest()[:12]
     p = os.path.join('/tmp', f'lap-line-{TRACK}-{key}.pkl')
     if os.path.exists(p): got = pickle.load(open(p, 'rb'))

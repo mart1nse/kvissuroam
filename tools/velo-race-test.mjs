@@ -36,7 +36,7 @@ function world(n, cars = []) {
   const w = { L, refused, sockets, desk: new RaceDesk(L) };
   w.msg = (i, m) => { sockets[i].a.at = clock; w.desk.message(sockets[i], sockets[i].a, m); };
   w.racer = (i) => w.desk.s.racers.find((r) => r.id === `p${i}`) || w.desk.s.last?.racers.find((r) => r.id === `p${i}`);
-  w.begin = (trk = 'velo') => { for (let i = 0; i < n; i++) w.msg(i, i < 2 ? { t: 'rv', on: 1, ...(trk ? { trk } : {}) } : { t: 'rj', on: 1 }); assert.equal(w.desk.s.phase, 'on'); clock = w.desk.s.tGrid; };
+  w.begin = (trk = 'velo') => { for (let i = 0; i < n; i++) w.msg(i, i < (trk ? 1 : 2) ? { t: 'rv', on: 1, ...(trk ? { trk } : {}) } : { t: 'rj', on: 1 }); assert.equal(w.desk.s.phase, 'on'); clock = w.desk.s.tGrid; };
   w.pose = (i, p) => { const a = new Array(22).fill(0); a[0] = p[0]; a[1] = p[1]; a[2] = p[2] || 0; a[21] = clock % 60000; w.desk.seen(`p${i}`, a, clock); };
   return w;
 }
@@ -179,7 +179,7 @@ const cutIn = (s, lap) => (lap === 1 && s > 150 && s < 158 ? -(at(s).hw + 0.2) :
   assert.equal(w2.desk.rules.maxMs, 7 * 60000);
   assert.equal(w.desk.rules.maxMs, 3 * 60000);
   // (and never in Tartu's room)
-  const w3 = world(2); w3.L.city = 'tartu'; w3.desk = new RaceDesk(w3.L); w3.begin();
+  const w3 = world(2); w3.L.city = 'tartu'; w3.desk = new RaceDesk(w3.L); w3.msg(0, { t: 'rv', on: 1, trk: 'velo' }); w3.msg(1, { t: 'rv', on: 1, trk: 'velo' });
   assert.equal(w3.desk.s.trk, null);
   console.log('restart stays on the velodrome; without the flag, and in Tartu, the race is the circuit\'s');
 }
@@ -201,5 +201,17 @@ const cutIn = (s, lap) => (lap === 1 && s > 150 && s < 158 ? -(at(s).hw + 0.2) :
     deep = Math.min(deep, g.t - GRID_LINE);
   }
   console.log(`grid of 30: all on the track, ${(-deep).toFixed(0)} m deep`);
+}
+// 9) one flagged vote among many drivers starts a velodrome race at once; a plain vote still waits for its share
+{
+  const w = world(8);
+  w.msg(0, { t: 'rv', on: 1 });
+  assert.equal(w.desk.s.phase, 'idle', 'a plain vote of 1 in 8 waits');
+  w.msg(1, { t: 'rv', on: 1, trk: 'velo' });
+  assert.equal(w.desk.s.phase, 'on'); assert.equal(w.desk.s.trk, 'velo');
+  const w2 = world(8); w2.L.city = 'tartu'; w2.desk = new RaceDesk(w2.L);
+  w2.msg(0, { t: 'rv', on: 1, trk: 'velo' });
+  assert.equal(w2.desk.s.phase, 'idle', 'not in Tartu');
+  console.log('one ?vrace=1 vote starts a velodrome race');
 }
 console.log('velo race: all good');

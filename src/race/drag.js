@@ -1474,6 +1474,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       panel.classList.toggle('hidden', !on);
       if (!on) showGap(null);
       treeEl.classList.toggle('hidden', !(st.phase === 'line' || st.phase === 'tree' || (st.phase === 'run' && now - st.go < 2500)));
+      // (on a phone, waiting on the line: the tree and LAUNCH REVS above BRAKE, out of the middle, Martin 3 Dec 2026; the
+      // tree's own place again from the start procedure on)
+      if (touch && treeEl.classList.contains('wait') !== (st.phase === 'line')) treeEl.classList.toggle('wait', st.phase === 'line');
       if (on) {
         elLane.textContent = st.lane === 0 ? 'RIGHT LANE' : 'LEFT LANE';
         const id = car.spec.id, b = best[id];

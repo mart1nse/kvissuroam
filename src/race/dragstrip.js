@@ -19,6 +19,7 @@ import { buildArch } from './arch.js';
 import { paintScale } from '../world/paintscale.js';
 import { still } from '../still.js';
 import { jobs } from '../jobs.js';
+import { createCones } from './dragcones.js';
 
 export const S_LINE = 1110;                 // the start line on the runway (m from its west threshold)
 export const QUARTER = 402.336;             // the quarter mile (m)
@@ -113,12 +114,12 @@ const PER_LANE = 9, WIN0 = PER_LANE * 2;
 const ON = { pre: 0xfff3c4, stage: 0xfff3c4, amber: 0xffa51f, green: 0x3dff6a, red: 0xff2a2a, win: 0xffe14a };
 const OFF = { pre: 0x3a372c, stage: 0x3a372c, amber: 0x3d2a10, green: 0x123a1c, red: 0x3a1212, win: 0x3a3418 };
 
-export function createDragStrip({ world, scene, shadows = true }) {
+export function createDragStrip({ world, scene, shadows = true, sound = null }) {
   const group = still(new THREE.Group());
   group.visible = false;
   scene.add(group);
   const h = (x, z) => world.heightAt(x, z);
-  let built = false, lamps = null;
+  let built = false, lamps = null, cones = null, seenD = 1e9;
   const lampState = new Array(WIN0 + 2).fill(false);
   const lampKind = [];
   for (let l = 0; l < 2; l++) for (const [k, ids] of Object.entries(LAMP)) for (const i of ids) lampKind[l * PER_LANE + i] = k;
@@ -257,37 +258,17 @@ export function createDragStrip({ world, scene, shadows = true }) {
     yield;
 
     // ---- the cones along the lanes' outer edges and down the middle between the lanes (Martin 2 Dec: "add cones to the
-    // middle of the lanes too, make all the cones a bit larger, add a bit of detail, the lower wider part on the
-    // bottom"): 70 cm road cones, the orange body with a rounded tip, two white reflective bands, the square black base;
-    // three instanced meshes (the two bands one mesh, two instances a cone)
-    const cones = [];
-    for (let d = -24; d <= QUARTER + 30; d += d < 120 ? 15 : 40) for (const s of [-1, 1]) cones.push([d, s * (EDGE_W + 0.6)]);
-    for (const lw of LANES) for (const s of [-1, 1]) cones.push([0.6, lw + s * 4.6]);
+    // middle of the lanes too"); 90 cm on their broad square feet, and a car knocks them flying (3 Dec: src/race/dragcones.js)
+    const spots = [];
+    const spot = (d, w) => { const [x, z] = D.at(d, w); spots.push([x, z, D.YAW]); };
+    for (let d = -24; d <= QUARTER + 30; d += d < 120 ? 15 : 40) for (const s of [-1, 1]) spot(d, s * (EDGE_W + 0.6));
+    for (const lw of LANES) for (const s of [-1, 1]) spot(0.6, lw + s * 4.6);
     // (the middle ones start past the tree and its pyramid)
-    for (let d = 15; d <= QUARTER + 30; d += d < 120 ? 15 : 40) cones.push([d, 0]);
-    const CB = 0.05, CH = 0.66;                // the base's height, the body's above it
-    const body = new THREE.CylinderGeometry(0.025, 0.17, CH, 12, 1, true).translate(0, CB + CH / 2, 0);
-    const coneO = new THREE.InstancedMesh(body, new THREE.MeshLambertMaterial({ color: 0xff5a14 }), cones.length);
-    // (a band: a short ring just proud of the body, at its radius there)
-    const bandR = (y) => 0.17 - (0.17 - 0.025) * ((y - CB) / CH) + 0.004;
-    const band = new THREE.CylinderGeometry(bandR(0.5), bandR(0.4), 0.1, 12, 1, true);
-    const coneW = new THREE.InstancedMesh(band, new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }), cones.length * 2);
-    const base = new THREE.BoxGeometry(0.42, CB, 0.42).translate(0, CB / 2, 0);
-    const coneB = new THREE.InstancedMesh(base, new THREE.MeshLambertMaterial({ color: 0x1b1b1e }), cones.length);
-    const m4 = new THREE.Matrix4(), rot = new THREE.Matrix4().makeRotationY(D.YAW);
-    // (the second band: the same ring scaled to its height up the cone)
-    const bandAt = (x, y, z, k) => m4.makeScale(k, 1, k).premultiply(new THREE.Matrix4().makeTranslation(x, y, z));
-    cones.forEach(([d, w], i) => {
-      const [x, g, z] = at(d, w);
-      coneO.setMatrixAt(i, m4.makeTranslation(x, g, z));
-      coneB.setMatrixAt(i, m4.makeTranslation(x, g, z).multiply(rot));
-      coneW.setMatrixAt(2 * i, bandAt(x, g + 0.45, z, 1));
-      coneW.setMatrixAt(2 * i + 1, bandAt(x, g + 0.29, z, bandR(0.29) / bandR(0.45)));
-    });
-    group.add(coneO, coneW, coneB);
+    for (let d = 15; d <= QUARTER + 30; d += d < 120 ? 15 : 40) spot(d, 0);
+    cones = createCones({ group, spots, groundY: h, mid: MID, sound });
 
     // ---- the lamps: the tree's, facing the cars on the line, and the finish's win lights
-    const lampGeo = new THREE.CircleGeometry(1, 14);
+    const lampGeo = new THREE.CircleGeometry(1, 14), m4 = new THREE.Matrix4();
     lamps = new THREE.InstancedMesh(lampGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), WIN0 + 2);
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(D.U[0], D.U[1]));
     const sc = new THREE.Vector3(), pos = new THREE.Vector3();
@@ -326,11 +307,19 @@ export function createDragStrip({ world, scene, shadows = true }) {
       set(o + 7, st.green); set(o + 8, st.red);
       if ('win' in st) set(WIN0 + lane, st.win);
     },
+    // the cones: knocked by our car and the others drawn near (src/race/dragcones.js), all up again for a new run
+    // (others: a function giving them, asked only while the cones are near enough to be seen knocked)
+    cones(car, dt, others) { if (cones && group.visible) cones.update(car, dt, seenD < 700 ? others?.() : null); },
+    standCones() { cones?.reset(); },
+    get knocked() { return cones?.knocked || 0; },
     update(car, look = null) {
       if (!car) return;
       const c = look || car;
       const dm = Math.hypot(c.x - MID[0], c.z - MID[1]);
-      group.visible = built && dm < SHOW_R;
+      const vis = built && dm < SHOW_R;
+      seenD = dm;
+      if (!vis && group.visible) cones?.reset();
+      group.visible = vis;
       if (built || wanted || dm > BUILD_R) return;
       // (the runway's ground under the whole strip first)
       for (const d of [-40, 0, 100, 200, 300, QUARTER + 30]) { const [x, z] = D.at(d, 0); if (!world.ready(x, z)) return; }

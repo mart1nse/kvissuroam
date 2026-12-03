@@ -5,9 +5,10 @@
 // All of them are three instanced meshes (body, bands, foot) sharing one matrix a cone, so a knocked cone only moves:
 // nothing is built, compiled or sent to the card when it is hit. A car (ours, or anybody else's drawn near the strip)
 // that touches one sends it off with the car's speed and a tumble (the ground step of src/race/knock.js); a cone
-// lying about can be kicked again. They are light things: the car does not feel them, so a run's figures and its
-// lane judging (src/race/dragrules.js: the car's own place across the strip) are as they were. reset() stands them
-// all up again: each time a car is put on the line, and when the strip is left far behind.
+// lying about can be kicked again. They are light things: our car loses a very little speed to each (more for a
+// square hit than a brush along its side), and lane judging (src/race/dragrules.js: the car's own place across the
+// strip) is as it was. reset() stands them all up again: each time a car is put on the line,
+// and when the strip is left far behind.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { settle } from './knock.js';
@@ -93,14 +94,21 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
     c.v.set(k.vx * kk + k.rx * side * s * (0.12 + Math.random() * 0.12), Math.min(5, 0.8 + s * 0.13) * (0.6 + Math.random() * 0.7), k.vz * kk + k.rz * side * s * (0.12 + Math.random() * 0.12));
     v3.set(k.vz, 0, -k.vx).normalize().multiplyScalar(-(2 + s * 0.3) * (0.7 + Math.random() * 0.6));
     c.w.copy(v3).add(w3.set(0, (Math.random() - 0.5) * s * 0.4, 0));
+    const lying = c.down;
     if (!c.down) stats.smash('prop');
     c.down = true; c.sleep = false; c.rest = 0; c.hitT = clock;
+    // what it costs the car (Martin 3 Dec: "add a very slight penalty for hitting the cone. brushing vs hitting
+    // different"): how square the hit was, 0 for the cone just touching the car's side, 1 for one well inside its width
+    // (the nose or tail into it); a standing cone takes 0.2 % of the speed brushed and up to 1.2 % squarely (about
+    // 1.7 km/h at 140), one already lying about a third of that
+    const sq = Math.min(1, Math.max(0, (k.hw + r - Math.abs(dx * k.rx + dz * k.rz)) / (r + 0.35)));
+    k.loss += (0.002 + 0.01 * sq) * (lying ? 0.33 : 1);
     return true;
   }
 
   // the remote cars' speeds, from where they were drawn the frame before
   const last = new Map();
-  const pose = { x: 0, z: 0, y: 0, fx: 0, fz: 0, rx: 0, rz: 0, vx: 0, vz: 0, speed: 0, hl: 2.3, hw: 0.95 };
+  const pose = { x: 0, z: 0, y: 0, fx: 0, fz: 0, rx: 0, rz: 0, vx: 0, vz: 0, speed: 0, hl: 2.3, hw: 0.95, loss: 0 };
   function test(k) {
     if (k.speed < 1) return 0;
     let n = 0;
@@ -116,8 +124,10 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
     if (car && Math.hypot(car.x - mid[0], car.z - mid[1]) < NEAR) {
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
       Object.assign(pose, { x: car.x, z: car.z, y: car.y, fx, fz, rx, rz, vx: car.vx * fx + car.vy * rx, vz: car.vx * fz + car.vy * rz,
-        speed: Math.hypot(car.vx, car.vy), hl: car.halfLen || 2.3, hw: car.halfWid || 0.95 });
+        speed: Math.hypot(car.vx, car.vy), hl: car.halfLen || 2.3, hw: car.halfWid || 0.95, loss: 0 });
       test(pose);
+      // (our own car only: the others' pages take their own)
+      if (pose.loss > 0) { const f = Math.max(0.95, 1 - pose.loss); car.vx *= f; car.vy *= f; }
     }
     if (others && dt > 0) {
       for (const o of others) {
@@ -128,7 +138,7 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
           // (a jump of the drawn car, not a drive: no knock)
           if (s < 120) {
             const fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw);
-            Object.assign(pose, { x: o.x, z: o.z, y: groundY(o.x, o.z) + 0.5, fx, fz, rx: -fz, rz: fx, vx, vz, speed: s, hl: 2.3, hw: 0.95 });
+            Object.assign(pose, { x: o.x, z: o.z, y: groundY(o.x, o.z) + 0.5, fx, fz, rx: -fz, rz: fx, vx, vz, speed: s, hl: 2.3, hw: 0.95, loss: 0 });
             test(pose);
           }
           was.x = o.x; was.z = o.z;

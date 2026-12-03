@@ -1492,7 +1492,9 @@ function substep(car, input, world, dt) {
   // the tyres take, all of it from a standstill and in a bend: the wheels roll, they do not light up. Martin 27 Nov:
   // "when I click only on boost, it sometimes shows some wheelspin". With the gas pedal too, the drive is the driver's)
   const thrustOnly = car.thrustN > 0 && !(+input.up);
-  const tcWant = s.tc && thrustOnly && !hb && !car.burn ? s.tc
+  // (none at all on the drag strip's gearbox, car.stick, at any speed or revs: the launch and the run are the driver's,
+  // Martin 2026-12-03)
+  const tcWant = car.stick ? 0 : s.tc && thrustOnly && !hb && !car.burn ? s.tc
     : s.tc && (Math.abs(steerIn) < 0.1 || bendK) && !hb && !car.burn ? s.tc * tcLow * (bendK && (s.tcEven || Math.abs(steerIn) >= 0.1) ? bendK : 1) : 0;
   const tcNow = car.tcK ?? tcWant;
   car.tcK = Math.max(0, Math.min(1, tcNow + Math.max(-dt * 8, Math.min(dt * 4, tcWant - tcNow))));

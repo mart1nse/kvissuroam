@@ -366,6 +366,19 @@ export class DragDesk {
         this.pair(f.p, now);
         return true;
       }
+      // (RACE on a driver waiting alone, from the live drag list, Martin 3 Dec 2026: src/race/draglive.js) their pair,
+      // whatever pair we were in, as long as they still wait alone on the other line
+      const to = typeof m.to === 'string' && m.to.length < 40 ? m.to : '';
+      const tg = to && to !== me.id && !(f && f.e.wait) ? this.find(to) : null;
+      if (tg && tg.k === 1 - m.l && !tg.e.run && !tg.e.wait && !tg.p.l[m.l] && tg.e.avoid !== me.id && tg.p !== f?.p) {
+        if (f) { if (f.e.run) this.quit(me.id); f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
+        if (this.held(me.ip) >= IP_LANES) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
+        tg.p.l[m.l] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '' };
+        this.mark(ws);
+        this.tell();
+        this.pair(tg.p, now);
+        return true;
+      }
       if (f && f.k === m.l && !f.e.run && f.e.ws === ws) {
         // (said again: after a reconnect, or as the page's own check; nothing changes)
         if (changed) this.tell();

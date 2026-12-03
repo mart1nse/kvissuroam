@@ -224,7 +224,7 @@ function farCars(scene, max) {
     m.count = 0;
     m.frustumCulled = false;
     m.visible = false;
-    m.userData.paint = new THREE.Color(sd.paint);
+    m.userData.paint = new THREE.Color((TALLINN && sd.paintTln) || sd.paint);   // (Tallinn's buses are teal)
     scene.add(m);
     kinds.set(id, m);
     all.push(m);

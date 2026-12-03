@@ -14,7 +14,7 @@ const LOCAL_KEY = 'kvissuroam.veloLaps.tallinn';
 const SLOW_FREE = 2;
 const NEAR = 140;              // m from the oval's middle: the panel shows (on it, or round it in the stands)
 
-export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refFor = null, canStart = () => true }) {
+export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refFor = null, canStart = () => true, hidden = () => false }) {
   let laps = [];
   try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
@@ -198,7 +198,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
       st.prevT = time;
       rec?.frame(time, car);
 
-      const show = st.on || st.running;
+      const show = (st.on || st.running) && !hidden();
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);

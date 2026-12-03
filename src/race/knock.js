@@ -65,46 +65,7 @@ export function createKnocks({ world, group }) {
     return made.reduce((a, b) => a + b.mass, 0);
   }
 
-  function step(b, dt) {
-    const p = b.piv.position, q = b.piv.quaternion;
-    b.v.y -= G * dt;
-    p.addScaledVector(b.v, dt);
-    const wl = b.w.length();
-    if (wl > 1e-4) { q3.setFromAxisAngle(w3.copy(b.w).divideScalar(wl), wl * dt); q.premultiply(q3).normalize(); }
-    // the ground under each corner: push out of it, bounce a little, rub along it
-    let touched = false;
-    for (const c of b.corners) {
-      r3.copy(c).applyQuaternion(q);
-      const cx = p.x + r3.x, cy = p.y + r3.y, cz = p.z + r3.z, gy = groundY(cx, cz), dep = gy - cy;
-      if (dep <= 0) continue;
-      touched = true;
-      p.y += dep;
-      // the corner's speed: the body's plus the turn's
-      v3.copy(b.w).cross(r3).add(b.v);
-      if (v3.y < 0) {
-        const rn = w3.set(0, 1, 0).cross(r3);             // r x n
-        const j = -(1 + BOUNCE) * v3.y / (1 / b.mass + rn.lengthSq() / b.I);
-        b.v.y += j / b.mass;
-        b.w.addScaledVector(t3.copy(r3).cross(w3.set(0, j, 0)), 1 / b.I);
-        // friction: along the ground, up to MU of the push
-        const tx = v3.x, tz = v3.z, tl = Math.hypot(tx, tz);
-        if (tl > 1e-3) {
-          const jt = Math.min(MU * j, tl / (1 / b.mass + r3.lengthSq() / b.I));
-          w3.set(-tx / tl * jt, 0, -tz / tl * jt);
-          b.v.addScaledVector(w3, 1 / b.mass);
-          b.w.addScaledVector(t3.copy(r3).cross(w3), 1 / b.I);
-        }
-      }
-    }
-    if (touched) {
-      // (grass and gravel hold it: slow things settle quickly, nothing rocks on for ever)
-      const slow = b.v.lengthSq() < 2.25;
-      const k = Math.exp(-dt * (slow ? 8 : 3));
-      b.v.x *= k; b.v.z *= k; b.w.multiplyScalar(Math.exp(-dt * (slow ? 8 : 2.5)));
-      b.rest = b.v.lengthSq() < 0.09 && b.w.lengthSq() < 0.25 ? b.rest + dt : 0;
-      if (b.rest > 0.4) { b.sleep = true; b.v.set(0, 0, 0); b.w.set(0, 0, 0); }
-    }
-  }
+  const step = (b, dt) => settle(b, b.piv.position, b.piv.quaternion, dt, groundY);
 
   function update(car, dt) {
     if (!items.length || !car) return;
@@ -156,4 +117,46 @@ export function createKnocks({ world, group }) {
   }
 
   return { add, update, reset, items, bodies };
+}
+
+// One step of a loose body on the ground (shared with the drag strip's cones, src/race/dragcones.js): b has v, w (world),
+// mass, I, corners (from its pivot, in its own axes), rest, sleep; p and q its pivot's place and turn.
+export function settle(b, p, q, dt, groundY) {
+  b.v.y -= G * dt;
+  p.addScaledVector(b.v, dt);
+  const wl = b.w.length();
+  if (wl > 1e-4) { q3.setFromAxisAngle(w3.copy(b.w).divideScalar(wl), wl * dt); q.premultiply(q3).normalize(); }
+  // the ground under each corner: push out of it, bounce a little, rub along it
+  let touched = false;
+  for (const c of b.corners) {
+    r3.copy(c).applyQuaternion(q);
+    const cx = p.x + r3.x, cy = p.y + r3.y, cz = p.z + r3.z, gy = groundY(cx, cz), dep = gy - cy;
+    if (dep <= 0) continue;
+    touched = true;
+    p.y += dep;
+    // the corner's speed: the body's plus the turn's
+    v3.copy(b.w).cross(r3).add(b.v);
+    if (v3.y < 0) {
+      const rn = w3.set(0, 1, 0).cross(r3);             // r x n
+      const j = -(1 + BOUNCE) * v3.y / (1 / b.mass + rn.lengthSq() / b.I);
+      b.v.y += j / b.mass;
+      b.w.addScaledVector(t3.copy(r3).cross(w3.set(0, j, 0)), 1 / b.I);
+      // friction: along the ground, up to MU of the push
+      const tx = v3.x, tz = v3.z, tl = Math.hypot(tx, tz);
+      if (tl > 1e-3) {
+        const jt = Math.min(MU * j, tl / (1 / b.mass + r3.lengthSq() / b.I));
+        w3.set(-tx / tl * jt, 0, -tz / tl * jt);
+        b.v.addScaledVector(w3, 1 / b.mass);
+        b.w.addScaledVector(t3.copy(r3).cross(w3), 1 / b.I);
+      }
+    }
+  }
+  if (touched) {
+    // (grass and gravel hold it: slow things settle quickly, nothing rocks on for ever)
+    const slow = b.v.lengthSq() < 2.25;
+    const k = Math.exp(-dt * (slow ? 8 : 3));
+    b.v.x *= k; b.v.z *= k; b.w.multiplyScalar(Math.exp(-dt * (slow ? 8 : 2.5)));
+    b.rest = b.v.lengthSq() < 0.09 && b.w.lengthSq() < 0.25 ? b.rest + dt : 0;
+    if (b.rest > 0.4) { b.sleep = true; b.v.set(0, 0, 0); b.w.set(0, 0, 0); }
+  }
 }

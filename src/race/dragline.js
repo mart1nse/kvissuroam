@@ -1,4 +1,4 @@
-// The drag strip's tyre marks (its worn lanes went on 3 Dec 2026: too heavy) (Martin 2 Dec 2026: "the first round of the drag strip darkened ideal
+// The drag strip's worn lanes (a light band a lane since 3 Dec 2026) and its tyre marks (Martin 2 Dec 2026: "the first round of the drag strip darkened ideal
 // line and the skid marks. use also the crash and spin tyre tracks over all the track"): made from the strip's logged
 // runs (src/race/laplines.js DRAG_HOUR) by `python3 tools/race/lap-line-bake.py drag bake` into public/data/drag-line.json
 // along an open line down the strip (src/race/dragpath.json), drawn as the laps' lines are (src/race/lapline.js).
@@ -26,11 +26,12 @@ export function createDragLine(group, world) {
     y: (x, z) => world.heightAt(x, z) + 0.05,            // (under the strip's lines, 0.085 over the runway)
     share: (x, z) => { read(x, z); return h; }, soil: (x, z) => { read(x, z); return g; },
     ready: (x, z) => world.ready(x, z),
-    rubber: [0.6, 0.6, 0.62], tyre: [0.56, 0.56, 0.58],
+    tyre: [0.56, 0.56, 0.58],
     near: 1000, far: 1700, drop: 2200,                   // (the strip itself: built within 900 m of its middle, shown within 1600)
-    // (only the tyre marks since 3 Dec 2026, Martin: "remove the current way of how the darkened patch is added to the drag
-    // strip it still looks heavy": no worn band)
-    withBand: false,
+    // (3 Dec 2026, Martin: the black band "still looks heavy", then "make the track a bit darker from the middle ... like a
+    // wider line that has seen many starts, it can fade out a bit to the end": one wide soft band a lane, light: at its
+    // darkest, at the launch, the runway to 0.74 of its colour, against 0.6 before)
+    rubber: [0.74, 0.74, 0.76], core: 1.0,
   });
   line.ground = (x, z) => [groundLook(x, z), world.surfaceAt(x, z)];
   return line;

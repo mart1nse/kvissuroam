@@ -196,6 +196,7 @@ import { createAdViews } from './adviews.js';
 import { createRaceMode } from './race/racemode.js';
 import { createStage, onStage } from './race/raadi.js';
 import { createVeloLap } from './race/velolap.js';
+import { createPenaltyLoop } from './race/penaltyloop.js';
 import { toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
 import { createDrag } from './race/drag.js';
 import { createDragCall } from './race/dragcall.js';
@@ -663,6 +664,19 @@ let velo = null;                        // the Pirita velodrome's timed lap (Tal
 let onVelo = false;                     // (the car on it last frame: body.onvelo hides the Pirita-Kose lap's panel)
 let veloAt = -1e9;                 // when the car was last on the velodrome (its track, turf or top: onOval), since put elsewhere
 let veloRedo = false;              // put there before the velodrome was built: put again once it is (its bank under the car)
+let veloGridRedo = false;          // (the same for a velodrome race's grid: put on the pin again once it is built)
+// Tallinn's races on the Pirita velodrome (Martin 3 Dec 2026: "do not put the race moving from pirita kose to velodrome
+// live yet, give me a short custom key/flag for it"): ?vrace=1 makes this browser's start votes ask for a velodrome race
+// (kept in the browser until ?vrace=0), src/race/racemode.js. A race on the velodrome is followed by every page.
+const VRACE = (() => {
+  if (!TALLINN && !params.has('vrace')) return false;
+  try {
+    if (params.get('vrace') === '1') localStorage.setItem('kvissuroam.vrace', '1');
+    else if (params.get('vrace') === '0') localStorage.removeItem('kvissuroam.vrace');
+    return TALLINN && localStorage.getItem('kvissuroam.vrace') === '1';
+  } catch { return TALLINN && params.get('vrace') === '1'; }
+})();
+if (VRACE) console.info('velodrome races: a start vote asks for one (?vrace=1; ?vrace=0 off)');
 let droveOnce = false;                  // DRIVE pressed since the page opened: the first puts the car at a circuit,
                                         // so that circuit's tyres go on (the stored choice of a last visit, gravel, had
                                         // started Toomemägi on gravel; Martin 23 Nov: "any other cases ... both circuits")
@@ -1468,6 +1482,8 @@ async function boot() {
     rec: createRecorder(mp.pose),
     // (not while a Pirita-Kose lap or a race is on)
     canStart: () => mode === 'drive' && !watch?.active && !race?.running && !raceMode?.ghost && !raceMode?.holding,
+    // (in a velodrome race its own laps and list are shown, not the time attack's panel)
+    hidden: () => !!raceMode?.veloRace,
     onLap: (lap, info) => {
       timedOn('velo'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
       stats.short('velo', 'finish', lap.car);
@@ -1530,6 +1546,8 @@ async function boot() {
     inp: () => inpNow(),
     lost: () => lostMs,
     beep: (kind) => audio.beep?.(kind),
+    // (a cone knocked flying: the hollow plastic bonk)
+    knock: (level) => audio.rubber?.('bounce', level),
     // (a challenge taken: onto lane l's line from anywhere, out of whatever else first)
     goStrip: (l) => goDrag(l),
     // (REPLAY on the result banner or the timeslip: the action replay of the run, src/race/dragreplay.js)
@@ -1578,7 +1596,9 @@ async function boot() {
   raceMode = createRaceMode({
     mp, track: race.track, cars: CARS, isTouch, toast: (t, ms) => hud.toast(t, ms), chime: (k) => audio.chime?.(k),
     // (put on Toomemägi's grid from the Raadi stage: the circuit's road tyres, as the TOOMEMÄGI button would)
-    place: (pose) => { const from = atRaadi(); place(pose); if (from && !atRaadi()) tyrePending = { k: 'road', t: performance.now() }; },
+    place: (pose) => { const from = atRaadi(); place(pose); if (from && !atRaadi()) tyrePending = { k: 'road', t: performance.now() };
+      // (onto the velodrome's grid before it was built: put there again once its banking is under the car)
+      if (velo && raceMode?.view()?.trk === 'velo') { veloGridRedo = !velodroom?.info().built; if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() }; } },
     isDriving: () => mode === 'drive',
     halo: (on) => race.finishHalo(on),
     // on a Raadi time attack: not pulled into a race or counted in its vote, only offered a small JOIN
@@ -1594,6 +1614,7 @@ async function boot() {
     onWatch: (id) => watch?.start(id), watching: () => watch?.id || null,
     // (on a stage run or the drag strip's line: the list of a race one is not racing in stays tucked into its chip)
     elsewhere: () => stageBusy() || !!drag?.busy,
+    vrace: VRACE, loop: TALLINN ? createPenaltyLoop({ scene, warm: warmer }) : null,
   });
   // (the lap's line is put together once: its 2,400 points were walked again each time the small map was
   // drawn, sixteen times a second)
@@ -3481,7 +3502,8 @@ function frame(ts) {
       const liftBusy = !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running);
       const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
       car.analogIn = ctl === pads.state;     // (a pad's trigger or a wheel's pedal: the drag launch leaves the feathering to it, physics.js dragSlack)
-      stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
+      // (a velodrome race's penalty loop takes the car round instead of its physics: src/race/penaltyloop.js)
+      if (!raceMode?.loopDrive(car, dt)) stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       // (the car's figures broke and the physics stood it back at its last whole spot, src/cars/physics.js saveCar:
       // the camera and the rest put round it as for R)
       if (car.saved > (car.savedSeen || 0)) { car.savedSeen = car.saved; stats.trouble('nan'); console.warn('car state was NaN: put back at its last good spot'); place({ x: car.x, z: car.z, yaw: car.yaw, y: car.y }, true); }
@@ -3624,6 +3646,7 @@ function frame(ts) {
       if (on || veloOval(car.x, car.z)) veloAt = performance.now();
       // (put onto the back straight before the velodrome had built itself: again on its bank once it has)
       if (veloRedo && velodroom?.info().built) { veloRedo = false; place(veloSpawn()); veloAt = performance.now(); }
+      if (veloGridRedo && velodroom?.info().built) { veloGridRedo = false; if (raceMode?.pin) place(raceMode.pin, true); }
     }
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);

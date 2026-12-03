@@ -31,6 +31,15 @@ for (const [w, h] of [[844, 390], [800, 304]]) {
   assert.ok(pad, 'UP and DOWN shown on the line');
   const clear = (a, b) => !a || !b || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
   assert.ok(clear(ask, gas) && clear(ask, steer) && clear(pad, steer) && clear(ask, pad), 'nothing over the pedals or each other');
+  // (Martin 3 Dec 2026: UP/DOWN over the left steering button, the rev counter over the right one)
+  const tach = await vis('#tach'), btnL = await vis('#touch .pad.left button'), mid = (r) => r.x + r.w / 2;
+  console.log(`${w}x${h} rev counter`, JSON.stringify(tach));
+  assert.ok(tach && clear(tach, pad) && clear(tach, ask), 'rev counter clear of UP/DOWN and the panel');
+  const mm = await vis('#minimap');   // (round: UP's top edge outside its circle)
+  console.log(`${w}x${h} round map`, JSON.stringify(mm));
+  const inMap = (x, y) => mm && Math.hypot(x - mm.x - mm.w / 2, y - mm.y - mm.h / 2) < mm.w / 2;
+  assert.ok(![pad.x, pad.x + pad.w / 2, pad.x + pad.w].some((x) => inMap(x, pad.y)), 'UP clear of the round map');
+  assert.ok(mid(pad) < mid(tach) && Math.abs(mid(pad) - mid(btnL)) < 4, 'UP/DOWN on the left, the rev counter right of them');
   await p.tap('#dragask [data-drag="practice"]');
   await p.waitForFunction(() => __game.drag().phase === 'tree', null, { timeout: 20000 });
   await shot('tree');

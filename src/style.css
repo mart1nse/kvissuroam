@@ -1994,6 +1994,14 @@ body.touch #dragask .pick .rows { max-height: 32vh; }
    shift lights sit where their row is) */
 body.touch #dragtree { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 6px); top: 44%; font-size: 8px; }
 body.touch.dragpad #trackpills { display: none; }
+/* (Martin 3 Dec 2026: the shift buttons and the rev counter change places on the strip: UP over DOWN above the left
+   steering button, the rev counter over the right one) */
+body.touch.dragpad .pad.dragshift { left: max(18px, env(safe-area-inset-left)); }
+body.touch.dragpad #dash { left: calc(max(18px, env(safe-area-inset-left)) + 1.5 * var(--padw) + clamp(10px, 2vw, 20px)); }
+/* (the round map off meanwhile: UP reaches into it, 800x304, or touches it, 844x390; it shows only the strip, and MAP
+   is in the top row) */
+body.touch.dragpad #minimap { display: none; }
+body.touch.dragpad #flipnote { left: calc(50% + 50vw - max(18px, env(safe-area-inset-left)) - 1.5 * var(--padw) - clamp(10px, 2vw, 20px)); }
 body.touch #dragback kbd, body.touch #dragslip kbd { display: none; }
 body.touch #dragsliptab { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 4px); top: 60%; }
 body.touch #dragsliptab .open { border-radius: 8px; padding: 10px 6px; font-size: 10px; }

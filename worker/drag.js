@@ -49,7 +49,7 @@ const RAND_MS = 900;
 const SOLO_MIN = 400, SOLO_MAX = 6000;     // a practice's green: this soon and no later
 const FEED_MAX = 45;            // place messages a second a socket may send (it sends 30)
 const CLOCK_SLACK = 1500;       // a run's figures may come this much before its R/T + ET after green has passed here (the page's estimate of this clock)
-const CLOCK_OVER = 3500;        // ... and no later than this after it: a run's clock follows real time once it is 2 s behind (src/race/drag.js SLOW_FREE, 3 Dec 2026), and 1.5 s for the way here; a page in slow motion took a minute over a run it called 11.5 s
+const CLOCK_OVER = 6500;        // ... and no later than this after it: a run's clock follows real time once it is 2 s behind (src/race/drag.js SLOW_FREE, 3 Dec 2026), and 1.5 s for the way here, and 3 s for the room standing still meanwhile (Ott's 11.767 refused 'clock' through one, 3 Dec 2026); a page in slow motion took a minute over a run it called 11.5 s
 const TIME_MAX = 120000;        // and no later than this after green
 // a lane on a run longer than this is freed (a page gone quiet): not before its figures could still come, since a page
 // under 20 frames a second drives in slow motion (a quarter mile of 18 s took 87 s on a test machine, 27 Nov 2026,
@@ -364,6 +364,19 @@ export class DragDesk {
         this.mark(ws);
         this.tell();
         this.pair(f.p, now);
+        return true;
+      }
+      // (RACE on a driver waiting alone, from the live drag list, Martin 3 Dec 2026: src/race/draglive.js) their pair,
+      // whatever pair we were in, as long as they still wait alone on the other line
+      const to = typeof m.to === 'string' && m.to.length < 40 ? m.to : '';
+      const tg = to && to !== me.id && !(f && f.e.wait) ? this.find(to) : null;
+      if (tg && tg.k === 1 - m.l && !tg.e.run && !tg.e.wait && !tg.p.l[m.l] && tg.e.avoid !== me.id && tg.p !== f?.p) {
+        if (f) { if (f.e.run) this.quit(me.id); f.p.l[f.k] = null; this.mark(f.e.ws); this.tidy(); }
+        if (this.held(me.ip) >= IP_LANES) { this.send(ws, { t: 'drag', op: 'no', l: m.l, why: 'full' }); this.tell(); return true; }
+        tg.p.l[m.l] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '' };
+        this.mark(ws);
+        this.tell();
+        this.pair(tg.p, now);
         return true;
       }
       if (f && f.k === m.l && !f.e.run && f.e.ws === ws) {

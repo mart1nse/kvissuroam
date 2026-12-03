@@ -5,6 +5,7 @@ import { setCarPlate } from '../plate.js';
 import { deserializeCar } from './serial.js';
 import { useGlbBody } from './glbbody.js';
 import { outside } from '../../hitches.js';
+import { CITY } from '../../city.js';
 import { buildW201 } from './w201.js';
 import { buildCRV } from './crv.js';
 import { buildEnyaq } from './enyaq.js';
@@ -40,11 +41,15 @@ const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buil
 // { group, wheels: { fl, fr, rl, rr: { steer, spin } }, wheelRadius, wheelbase, track,
 //   size: { length, width, height }, setLights({ brake, reverse, headlights }) }
 // opts are for the builder (the Enyaq takes { rack: false } and { paint: hex } for a parked one).
+// The bus wears its city's livery (Tartu's red, Tallinn's teal, Martin 3 Dec 2026). The page knows its city; the car
+// worker is told it when it starts (it cannot read the page's address or storage).
+let city = typeof window !== 'undefined' ? CITY : 'tartu';
+export function setCarCity(c) { city = c; }
 export function buildCarModel(id, opts) {
   const build = BUILDERS[id];
   if (!build) throw new Error(`Unknown car model "${id}"`);
   forgetPlates();                                    // (any left by a build that failed)
-  return build(opts);
+  return build(id === 'bus' ? { city, ...opts } : opts);
 }
 
 // ---------------------------------------------------------------- copies of a built car
@@ -93,6 +98,7 @@ function startWorker() {
   try {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   } catch (e) { console.warn('car worker unavailable', e); workerOk = false; return null; }
+  worker.postMessage({ city });
   worker.onmessage = (e) => {
     const t0 = performance.now();
     try { carMessage(e); } finally { outside.note('car', t0); }      // (time outside the game's frame: src/hitches.js)

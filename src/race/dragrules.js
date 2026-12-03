@@ -44,8 +44,9 @@ export const SEEN_MIN = 8;                  // places a run needs to be judged b
 // no time. Martin's winning Focus WRC run of 11.922 at 181 km/h and R2ssu's F40 beside it were both refused as "fast"
 // that way on 3 Dec 2026 and the race showed NO WINNER, neither car finished; Kompott's practice too, seen live. The
 // page's stamp says when each place was taken; it is set on the server's clock by the run's usual gap between the two
-// and held within this of when the place was heard, so a made-up clock cannot hide a leap of more.
-export const SEEN_LAG = 2;
+// and held within this of when the place was heard, so a made-up clock cannot hide a leap of more. (6 s: after the first
+// fix the room was seen standing still for 1.5 to 5 s about once a minute, and runs through a 3 s stand were still refused.)
+export const SEEN_LAG = 6;
 // the moment each place was taken, s after green: the page's clock `ps` (s from the run's first place) set on the
 // server's by the middle of their differences, held inside [heard - SEEN_LAG, heard + SEEN_LAG] and in order
 function takenAt(pts, ps) {

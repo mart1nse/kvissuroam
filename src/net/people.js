@@ -54,7 +54,7 @@ export const ME_COLOUR = '#ffd45e';
 // a drag strip's start tree, small: the challenge mark (dchBtn)
 export const THUMB = '<svg viewBox="8 8 86 86" aria-hidden="true"><path d="M30 46L42 22Q46 11 53 15Q59 20 56 31L53 42L80 42Q88 42 87 49Q87 54 82 55Q87 57 86 62Q85 67 80 67Q85 69 84 73Q83 78 78 78Q82 80 81 84Q80 88 74 88L30 88ZM15 46L25 46L25 90L15 90Z"/></svg>';    // your own arrow on the maps         // rows on a phone, "+N MORE" included
 
-export function createPeople({ mp, onFocus, votes, onWatch, watching = () => null, onKudos, staged = null, others = () => null, onCity = null, onDrag = null }) {
+export function createPeople({ mp, onFocus, votes, onWatch, watching = () => null, onKudos, staged = null, others = () => null, onCity = null, onDrag = null, dragRoster = null, dragVer = () => 0 }) {
   // The other city's players (?tln=1 only, Martin 30 Nov 2026: "it would actually be nice to see online players from
   // the other room too ... on map you can show it just as a list of tallinn, you can navigate to tallinn from that
   // part"): {city, n, list, v} from the answer its room already gives the city button's count every half minute
@@ -99,7 +99,8 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   document.querySelector('#hud').appendChild(box);
   const elCount = box.querySelector('.count'), elNum = elCount.querySelector('span'), elSplit = elCount.querySelector('.split'), feed = box.querySelector('.feed');
   const elWho = box.querySelector('.who'), elUp = box.querySelector('.up');   // (desktop: "+N MORE" over the names)
-  const elSt = box.querySelector('.who.st');      // (desktop: those on a Majoraadi run, under its pill: src/style.css)
+  const elSt = box.querySelector('.who.st');
+  const elDl = box.querySelector('.dl');          // (phones: who drag races at Ülenurme now, one line: src/race/draglive.js)      // (desktop: those on a Majoraadi run, under its pill: src/style.css)
 
   const list = document.createElement('div');
   list.id = 'roster';
@@ -296,7 +297,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
-    if (myCar && rosterKey && rosterKey !== `${mp.shown}|${mp.shown ? mp.present().length : 0}|${vm?.key || ''}|${oc ? oc.v : 0}` && !list.classList.contains('hidden')) api.showRoster();
+    if (myCar && rosterKey && rosterKey !== `${mp.shown}|${mp.shown ? mp.present().length : 0}|${vm?.key || ''}|${oc ? oc.v : 0}|${dragVer()}` && !list.classList.contains('hidden')) api.showRoster();
     elCount.classList.toggle('hidden', n === 0);
     const all = n + (o2 ? o2.n : 0);
     elNum.textContent = `${all} ONLINE`;
@@ -428,9 +429,11 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       const oc = otherCity();
       const ocName = oc ? (oc.city === 'tallinn' ? 'TALLINN' : 'TARTU') : '';
       const ocHtml = oc ? `<h4 class="oc">${ocName} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${oc.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">GO ⇄</button></h4><ul>${[...oc.list].sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name)).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>` : '';
-      list.innerHTML = `<h4 class="hd${mp.shown ? '' : ' off'}" title="Fold or open the list">${head}<i></i></h4><ul>${shown.map(row).join('')}</ul>${ocHtml}`;
+      // (who drag races at Ülenurme now, under the players: src/race/draglive.js)
+      const dl = mp.shown ? dragRoster?.() || '' : '';
+      list.innerHTML = `<h4 class="hd${mp.shown ? '' : ' off'}" title="Fold or open the list">${head}<i></i></h4><ul>${shown.map(row).join('')}</ul>${dl ? `<div class="dlr">${dl}</div>` : ''}${ocHtml}`;
       list.classList.remove('hidden');
-      rosterKey = `${mp.shown}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}`;
+      rosterKey = `${mp.shown}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}|${dragVer()}`;
     },
     hideRoster() { list.classList.add('hidden'); picked = null; },
   };

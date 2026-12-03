@@ -202,7 +202,8 @@ import { VELO_RACE } from './race/veloline.js';
 import { createDrag } from './race/drag.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
-import { MID as DRAG_MID } from './race/dragstrip.js';
+import { createDragLive } from './race/draglive.js';
+import { MID as DRAG_MID, D as DRAG_FRAME, QUARTER } from './race/dragstrip.js';
 import { stageGravel } from './race/raadi-edge.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
@@ -660,6 +661,7 @@ const DRAG_CALL = TALLINN && params.get('drag') !== '0';
 let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
 if (params.has('dch')) { try { const u = new URL(location.href); u.searchParams.delete('dch'); history.replaceState(null, '', u); } catch { /* as it is */ } }
 let drag = null, dragCall = null;
+let dragLive = null;             // who drag races at Ülenurme now, seen from anywhere in Tartu (src/race/draglive.js)
 let dragHist = null;             // the drag strip's last races: a chip at the strip and the ÜLENURME tab of LAP TIMES (src/race/draghist.js)
 let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
@@ -1404,7 +1406,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
+    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
       : m.op === 'rpk' ? (dragRpKey = { run: String(m.run || ''), id: m.id, k: String(m.k || ''), at: performance.now() }) : drag ? drag.message(m) : dragCall?.message(m)),
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
@@ -1419,7 +1421,9 @@ async function boot() {
     others: () => (TLN_FLAG ? board?.others() : null),
     onCity: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); switchCity(); },
     // (?drag=1, desktops: the drag mark beside a name challenges that driver to a drag race, src/race/drag.js)
-    onDrag: DRAG ? (id, name) => { if (bigmap?.isOpen) closeMap(); return drag?.challenge(id, name); } : null });
+    onDrag: DRAG ? (id, name) => { if (bigmap?.isOpen) closeMap(); return drag?.challenge(id, name); } : null,
+    // (the big map's list: who drag races at Ülenurme now, under the players, src/race/draglive.js)
+    dragRoster: () => dragLive?.html(true) || '', dragVer: () => dragLive?.ver || 0 });
   watch = createSpectate({
     touch: isTouch, mp, world, toast: (t, ms) => hud.toast(t, ms), racing: (id) => !!raceMode?.racing(id),
     busy: () => mode !== 'drive' || !!overlayOpen(),
@@ -1561,6 +1565,16 @@ async function boot() {
   });
   if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
     go: (city, k) => { raceMode?.out('map'); stage?.teleported(); goCity(city, { drive: true, dch: k }); } });
+  // (desktop only: Martin 3 Dec 2026, "mobile does not need it")
+  if (drag && !isTouch) {
+    dragLive = createDragLive({ mp, cars: CARS, mark: DRAG_MARK, finish: DRAG_FRAME.at(QUARTER, 0), mine: () => (mode === 'drive' ? car : null),
+      // (RACE on a driver waiting: onto the other line of their pair, out of whatever else first; the big map closes)
+      onRace: (id) => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); drag.raceWith(id); },
+      onWatch: (id) => { if (mode !== 'drive' || id === mp.id) return; if (bigmap?.isOpen) closeMap(); watch?.start(id); },
+      // (the strip's best ET as the board has it, ms: a run under it glows as a new STRIP BEST)
+      record: () => { const l = mp.board?.drag?.allTime || []; return l.length ? Math.min(...l.map((r) => r.ms)) : null; } });
+    dragLive.pairs = () => drag.pairs;
+  }
   if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name, onWatch: watch ? (e) => watchDragHist(e) : null });
   if (stage || TLN_FLAG) {
     // short buttons to either circuit's start, straight from the driving screen
@@ -2553,6 +2567,22 @@ function trackPills() {
   b.lastChild.textContent = (at ? '↺ MAJORAADI' : 'MAJORAADI') + (n ? ` (${n})` : '');
   b.classList.toggle('here', at);
   b.title = (at ? 'Back to the stage start (H)' : 'Majoraadi rally stage start') + (n ? ` · ${n} on a timed run now` : '');
+}
+
+// the ÜLENURME pill: how many hold a lane on the drag strip now, in brackets, as MAJORAADI's (Martin 3 Dec 2026); a dot
+// on it while somebody waits for an opponent; the phone's line over the online list (src/race/draglive.js)
+let dragPillV = -1;
+function dragPill() {
+  if (dragLive.ver === dragPillV) return;
+  dragPillV = dragLive.ver;
+  const n = dragLive.count, wt = dragLive.rows.wait.some((w) => !w.me);
+  const b = document.querySelector('#trackpills [data-act="track-drag"]');
+  if (b) {
+    b.lastChild.textContent = `ÜLENURME${n ? ` (${n})` : ''}`;
+    b.classList.toggle('dlw', wt);
+    b.title = `Drag strip at Ülenurme (H there: back on the line)${n ? ` · ${n} on the strip now` : ''}${wt ? ' · somebody waiting for an opponent' : ''}`;
+  }
+  if (bigmap?.isOpen) people.showRoster();
 }
 
 // How many are online in each city, in brackets on the city button (Martin 28 Nov 2026: "would be cool to see how many
@@ -3661,6 +3691,8 @@ function frame(ts) {
   raceMode?.update(car, dt);
   tyreDefaults();
   people.update();
+  // (who drag races at Ülenurme now: desktop's column on the right, the phone's line over the online list, the pill's count)
+  if (dragLive) { dragLive.update(mode === 'drive' && mp.online && drag.phase !== 'tree' && drag.phase !== 'run'); dragPill(); }
   const netMs = performance.now() - n0;       // (the other players' part of the frame, for the hitch account)
   if (bigmap.isOpen && mp.count && (mapTimer -= dt) <= 0) { mapTimer = 0.5; bigmap.redraw(); }
 

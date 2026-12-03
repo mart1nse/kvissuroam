@@ -162,9 +162,34 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
         </span></span>
       </button>`;
     }).join('');
-    if (html !== shown) { shown = html; el.innerHTML = html; }
+    if (html !== shown) { shown = html; el.innerHTML = html; fit(); }
     counts();
   }
+  // a name (and its KM · SURFACE line) too long for its card gets smaller letters instead of being cut or running into
+  // the next card (Martin 3 Dec 2026, a phone: ÜLENURM, TOOMEMÄGI over MAJORAADI's card, GRAV). Measured against the
+  // card's inner right edge, again when the row changes size and when the fonts have come; the line's extra words on a
+  // picked card (· OLD TOWN · ...) are left out of the measure and may still end in "…" as before.
+  // (a phone's short row has each card as a pill with name and line side by side: there the two shrink together)
+  const fitRO = window.ResizeObserver ? new ResizeObserver(() => fit()) : null;
+  let fitSeen = null;
+  function fit() {
+    if (!el.offsetParent) return;
+    const cards = [...el.querySelectorAll('.tcard')];
+    if (fitRO && fitSeen !== cards[0]) { fitSeen = cards[0]; fitRO.disconnect(); fitRO.observe(el); for (const c of cards) fitRO.observe(c); }
+    for (const t of el.querySelectorAll('.tcard .tx, .tcard .nm, .tcard .meta')) if (t.style.fontSize) t.style.fontSize = '';
+    const shrink = (t, right, floor) => {
+      const u = t.querySelector('u'), w = t.scrollWidth - (u ? u.offsetWidth : 0), room = right - t.getBoundingClientRect().left;
+      if (room > 0 && w > room + .5) t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * Math.max(floor, room / w) * .97).toFixed(2)}px`;
+    };
+    for (const c of cards) {
+      const r = c.getBoundingClientRect(), tx = c.querySelector('.tx');
+      if (!r.width || !tx) continue;
+      const right = Math.min(r.right - parseFloat(getComputedStyle(c).paddingRight || 0), document.documentElement.clientWidth - 6);   // (a card that runs past the screen's edge: the words stay on it)
+      if (getComputedStyle(tx).flexDirection === 'row') shrink(tx, right, .6);
+      else for (const t of c.querySelectorAll('.nm, .meta')) shrink(t, right, t.classList.contains('nm') ? .5 : .6);
+    }
+  }
+  document.fonts?.ready.then(() => fit());
   // how many are online in each city, under its name on the city buttons (Martin 29 Nov 2026: "bigger letters: the
   // city, smaller letter below online x", then "online: X", both cities): written into the buttons, not into the html compared above, so
   // a new count does not draw the cards again (and start their dots' laps over)
@@ -221,5 +246,5 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // (back on this city's own tracks: the car drove on here with the other city's still shown, main.js startDriving)
   function home() { if (view !== CITY) { view = CITY; render(); onView?.(view); } }
   // away: the other city's track picked here, { city, track, name } (null: this city's tracks are the ones shown)
-  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, el };
+  return { get picked() { return picked; }, get view() { return view; }, get away() { const t = view !== CITY && (cardsOf(view).find((x) => x.id === awayPick) || cardsOf(view)[0]); return t ? { city: view, track: t.id, name: t.name } : null; }, follow, home, render, fit, el };
 }

@@ -181,7 +181,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
                 const top = net && (!mine || net.ms <= mine.ms) ? net : mine ? { ms: mine.ms } : null;
                 const record = !top || lap.ms < top.ms;
                 const own = !mine || lap.ms < mine.ms, day = !today || lap.ms < today.ms;
-                showSplit('FINISH', total, st.ref || refLaps(carId), 'ms');
+                showSplit('LAP', total, st.ref || refLaps(carId), 'ms');
                 laps.push(lap);
                 if (laps.length > 300) laps.splice(0, laps.length - 300);
                 try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }

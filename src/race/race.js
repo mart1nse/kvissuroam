@@ -642,7 +642,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   const trace = rec?.finish(tc, time, car);
                   if ((st.tyT.gravel || 0) > (st.tyT.road || 0)) lap.ty = 'gravel';
                   if (st.pen) lap.pen = st.pen;
-                  showSplit('FINISH', total, refAt(ref || refLaps(carId), null));
+                  // (LAP, not FINISH: a hotlap's end, not to be taken for a race's; Martin 3 Dec 2026)
+                  showSplit('LAP', total, refAt(ref || refLaps(carId), null));
                   // the best before this lap (it counted itself once it was in the list, so no lap was ever a record)
                   const b = bestFor(carId);
                   const pb = !b || lap.ms < b.ms;

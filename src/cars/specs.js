@@ -564,6 +564,7 @@ export const CARS = {
       idle: 1800,               // a hot rally engine's high, lumpy idle (Martin's Goodwood recording of a WRC 04, 27 Nov: about 1820 rpm)
       redline: 7500,            // (no source gives the limit: about where a restricted 2.0 WRC engine's power ends)
       shiftRpm: 7300,
+      dragShift: 6000,          // (the drag strip's quickest shift point: its power is flat 4000-6000 and falls past 6500, Martin 2026-12-03)
       brakeDown: 0.9,           // braking into a corner it comes down early and keeps the revs up
       pulses: 2,
       revDrop: 5200,            // a light flywheel and a carbon clutch (rallycars): the revs fall fast

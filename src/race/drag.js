@@ -34,7 +34,7 @@
 import * as THREE from 'three';
 import { createDragLine } from './dragline.js';
 import { createDragStrip, D, LANES, QUARTER, EIGHTH, FT60, FT330, FT1000, STRIP_YAW, MID } from './dragstrip.js';
-import { stickShift, stickAt } from '../cars/physics.js';
+import { stickShift, stickAt, dragWindow } from '../cars/physics.js';
 import { ringTex, beamTex } from './decor.js';
 import { escapeHtml } from './race.js';
 import { CARS } from '../cars/specs.js';
@@ -77,7 +77,7 @@ const HOLD_S = 3.2;
 const FEED_HZ = 30;                         // our place to the other driver, in a race of two
 // Launch revs (tools/drag-launch-test.mjs band): the revs whose quarter mile is within 0.05 s of the car's best
 // launch, shown green on the panel's rev bar
-const LAUNCH = { w201: [2250, 3650], crv: [3650, 5950], rav4: [3650, 6350], passat: [2050, 4750], mazda6: [2400, 4500], f40: [3300, 3400], cgt: [2000, 3000], audi200: [2700, 4700], m3: [2200, 3100], impreza: [2950, 6050], focus: [3000, 6800], bus: [1200, 1700] };
+const LAUNCH = { w201: [2250, 3650], crv: [3650, 5950], rav4: [3550, 6350], passat: [2050, 4650], mazda6: [2400, 4600], f40: [3300, 3400], cgt: [1900, 3200], audi200: [2600, 4800], m3: [2100, 3400], impreza: [2950, 6050], focus: [3000, 6900], bus: [1200, 1600] };
 
 const fmt = (s, n = 3) => (s == null || !Number.isFinite(s) ? '–' : s.toFixed(n));
 const kmh = (v) => (v == null ? '–' : `${Math.round(v)}`);
@@ -1393,13 +1393,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         const id = car.spec.id, b = best[id];
         elCar.textContent = car.spec.short.toUpperCase();
         elBest.innerHTML = b ? `${b.et.toFixed(3)} <small>@ ${b.vq} KM/H</small>` : '<small>NO TIME YET</small>';
-        // the shift light: five lamps filling up to the shift point, all flashing at it
+        // the shift light: five lamps filling up to the car's shift window, all flashing in it (dragWindow in physics.js:
+        // an upshift from under the window takes longer, Martin 2026-12-03)
         const e = car.spec.engine, ev = e.type === 'ev';
-        const r = ev || !car.stick || car.neutral || car.stickRev ? 0 : car.rpm / e.shiftRpm;
-        const n = r < 0.75 ? 0 : Math.min(5, Math.floor((r - 0.75) / 0.05) + 1);
-        const flash = r >= 0.97 && (now / 90 | 0) % 2 === 0;
-        const key = r >= 0.97 ? (flash ? 6 : 7) : n;
-        if (key !== lastShift) { lastShift = key; leds.forEach((l, k) => { l.className = r >= 0.97 ? (flash ? 'on max' : '') : k < n ? `on k${k}` : ''; }); }
+        const r = ev || !car.stick || car.neutral || car.stickRev ? 0 : car.rpm / dragWindow(car.spec)[0];
+        const n = r < 0.78 ? 0 : Math.min(5, Math.floor((r - 0.78) / 0.044) + 1);
+        const flash = r >= 1 && (now / 90 | 0) % 2 === 0;
+        const key = r >= 1 ? (flash ? 6 : 7) : n;
+        if (key !== lastShift) { lastShift = key; leds.forEach((l, k) => { l.className = r >= 1 ? (flash ? 'on max' : '') : k < n ? `on k${k}` : ''; }); }
         barMe.style.width = `${Math.max(0, Math.min(100, (d / QUARTER) * 100)).toFixed(1)}%`;
         const od = oppD();
         barOp.classList.toggle('hidden', !st.duel);

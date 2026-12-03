@@ -3,16 +3,16 @@
 //
 // A quarter mile goes on the board when it was clean (no red light, in its lane, to the finish) and the car could
 // have done it: no quicker than the game's own physics drives that car over the quarter mile from its best launch
-// revs with the shifts at the shift light, less 5 %, and no faster through the trap than it does there, and 8 %
+// revs with the shifts in its shift window (dragWindow in physics.js), less 5 %, and no faster through the trap than it does there, and 8 %
 // more. (A drag run has no replay as a lap has: these limits, the server's own clock from green and the run being
 // one the server started are what hold a made-up time off the board.)
 // [quickest ET in s, fastest trap speed in km/h], from `node tools/drag-launch-test.mjs none limits`; a car not in
 // the list (a new one, the Rocket) puts no time on the board until it is added. (3 Dec 2026, launch revs mattering: each
-// figure the looser of the old and the new, so no run the board took before is refused now)
+// figure the looser of the old and the new, so no run the board took before is refused now; again with the shift window)
 export const DRAG_LIMITS = {
-  w201: [15.94, 146], crv: [17.97, 131], rav4: [17.43, 137], passat: [17.46, 132], mazda6: [16.76, 138],
-  f40: [11.42, 220], cgt: [11.03, 228], audi200: [14.27, 161], m3: [12.36, 199], impreza: [12.27, 186],
-  focus: [11.36, 197], bus: [26.2, 85],
+  w201: [15.73, 150], crv: [17.73, 134], rav4: [17.21, 140], passat: [17.19, 133], mazda6: [16.54, 141],
+  f40: [11.37, 225], cgt: [11.03, 233], audi200: [14.1, 162], m3: [12.28, 202], impreza: [12.19, 186],
+  focus: [11.36, 198], bus: [25.96, 86],
 };
 // The strip on the map, for the server's look at where a car was on its run (worker/drag.js `seenCheck`): the same
 // frame as src/race/dragstrip.js D (the runway's frame RW of src/world/lennujaam.js, its start line S_LINE, running

@@ -38,9 +38,34 @@ const SEEN_OUT = DRAG_LANE_HALF + DRAG_OUT_PAST - 0.8 + 0.3;
 // { red: out of the stage beam before green, reach: the quarter mile reached, out: out of its lane, fast: quicker
 // than the car can go, n: places seen }
 export const SEEN_MIN = 8;                  // places a run needs to be judged by them (a run of 10 s sends ~100)
-export function seenRun(pts, lane, car) {
+// How far the page's own clock may move a place from the moment the server heard it (s). The room stands still now and
+// then (a deploy, a busy moment: 1.4 s with nothing sent to anyone on 3 Dec 2026), and the places held up meanwhile
+// are then heard all at once, read by a clock that had stood still: by the server's clock alone the car leapt 50 m in
+// no time. Martin's winning Focus WRC run of 11.922 at 181 km/h and R2ssu's F40 beside it were both refused as "fast"
+// that way on 3 Dec 2026 and the race showed NO WINNER, neither car finished; Kompott's practice too, seen live. The
+// page's stamp says when each place was taken; it is set on the server's clock by the run's usual gap between the two
+// and held within this of when the place was heard, so a made-up clock cannot hide a leap of more.
+export const SEEN_LAG = 2;
+// the moment each place was taken, s after green: the page's clock `ps` (s from the run's first place) set on the
+// server's by the middle of their differences, held inside [heard - SEEN_LAG, heard + SEEN_LAG] and in order
+function takenAt(pts, ps) {
+  const n = pts.length / 3, out = new Array(n);
+  const ok = Array.isArray(ps) && ps.length === n && ps.every(Number.isFinite);
+  let off = 0;
+  if (ok) { const g = []; for (let i = 0; i < n; i++) g.push(pts[i * 3] - ps[i]); g.sort((x, y) => x - y); off = g[n >> 1]; }
+  let prev = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const t = pts[i * 3];
+    let u = ok ? Math.min(t + SEEN_LAG, Math.max(t - SEEN_LAG, ps[i] + off)) : t;
+    u = Math.max(u, prev);
+    out[i] = prev = u;
+  }
+  return out;
+}
+export function seenRun(pts, lane, car, ps = null) {
   const o = { n: pts.length / 3, red: false, reach: false, out: false, fast: false };
   if (o.n < SEEN_MIN) return o;
+  const tk = takenAt(pts, ps);
   // (the car's middle on the line: its first place heard; a place heard is never earlier than it was, so one heard a
   // quarter second before green really was before green)
   const d0 = pts[1], lim = DRAG_LIMITS[car];
@@ -50,9 +75,11 @@ export function seenRun(pts, lane, car) {
     if (t < -0.2 && d - d0 > 0.6) o.red = true;
     if (d >= DRAG_QUARTER - 25) o.reach = true;
     if (d > 5 && d < DRAG_QUARTER - 5 && Math.abs(w - DRAG_LANES[lane]) > SEEN_OUT) o.out = true;
-    // (over a second or more: no faster than the car's trap speed allows, and a fifth more; places come in bunches)
-    while (j + 3 < i && t - pts[j + 3] >= 1) j += 3;
-    if (lim && j >= 0 && (d - pts[j + 1]) / (t - pts[j]) > (lim[1] / 3.6) * 1.2 + 3) o.fast = true;
+    // (over a second or more: no faster than the car's trap speed allows, and a fifth more; by when the places were
+    // taken, as places come in bunches)
+    const u = tk[i / 3];
+    while (j + 3 < i && u - tk[(j + 3) / 3] >= 1) j += 3;
+    if (lim && j >= 0 && u - tk[j / 3] >= 1 && (d - pts[j + 1]) / (u - tk[j / 3]) > (lim[1] / 3.6) * 1.2 + 3) o.fast = true;
   }
   return o;
 }

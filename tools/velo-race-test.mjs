@@ -215,4 +215,16 @@ const cutIn = (s, lap) => (lap === 1 && s > 150 && s < 158 ? -(at(s).hw + 0.2) :
   assert.equal(w2.desk.s.phase, 'idle', 'not in Tartu');
   console.log('one ?vrace=1 vote starts a velodrome race');
 }
+// 10) no bus on the velodrome (Martin 3 Dec 2026): a bus driver's vote races them in the car they send (sw), or not at all
+{
+  const w = world(2, ['bus', 'w201']);
+  w.msg(0, { t: 'rv', on: 1 });
+  assert.equal(w.desk.s.votes.p0, undefined, 'a bus with no other car named cannot vote');
+  w.msg(0, { t: 'rv', on: 1, sw: 'f40' }); w.msg(1, { t: 'rv', on: 1 });
+  assert.equal(w.desk.s.phase, 'on', 'a race with the bus driver who named another car');
+  assert.deepEqual(w.desk.s.racers.map((r) => r.car).sort(), ['f40', 'w201'], 'the bus driver races in the F40');
+  const t = world(2, ['bus', 'bus']); t.L.city = 'tartu'; t.desk = new RaceDesk(t.L);
+  assert.equal(t.desk.noRace('bus'), false, 'buses still race in Tartu');
+  console.log('no bus on the velodrome: its driver races in the car named');
+}
 console.log('velo race: all good');

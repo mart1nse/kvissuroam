@@ -1193,7 +1193,7 @@ function substep(car, input, world, dt) {
       if (!car.sunk && car.y <= Math.max(bedY + 0.2, car.waterLevel - 1.3) + 0.01 && car.waterTime > sinkStart + 0.8) car.sunk = true;
       if (!car.sunk && car.waterTime > 9) car.sunk = true;
     }
-    car.ax = 0; car.ay = 0;
+    car.ax = 0; car.ay = 0; car.ayLean = 0;
     car.hy = car.y; car.vyUp = 0; car.lastGround = null; car.load = 1; car.airborne = false; car.airTime = 0;
     return;
   }
@@ -1871,6 +1871,10 @@ function substep(car, input, world, dt) {
   const ax = FX / m, ay = FY / m;
   car.ax += (ax - car.ax) * Math.min(1, dt * 20);
   car.ay += (ay - car.ay) * Math.min(1, dt * 20);
+  // (what the body leans by, tRoll: the tyres' side push, not the slope's. With the slope's in it, a car standing or
+  // driving along a banked straight leaned 15 % less than the track under it, Martin 3 Dec 2026 on the velodrome's
+  // grid: "the tilt of the car is not so great as the tilt of the track")
+  car.ayLean = (car.ayLean ?? 0) + ((FY - slopeY) / m - (car.ayLean ?? 0)) * Math.min(1, dt * 20);
   car.vx += (ax + car.vy * car.yawRate) * dt;
   car.vy += (ay - car.vx * car.yawRate) * dt;
   car.yawRate += (MZ / car.iz) * dt;
@@ -2249,7 +2253,7 @@ function substep(car, input, world, dt) {
   const axBody = pull * (car.ax - (car.thrustN || 0) / (car.spec.mass - (car.gasOut || 0))) * (car.spec.squat ?? 1);
   const tPitch = car.groundPitch + axBody * 0.0075 + bump * 0.012 * Math.sin(car.time * 31 + car.x) + (car.bite || 0) * 0.026 * shud + (car.stone ? car.stone.kP : 0);
   // (s.lean: how much of the usual body roll in a bend a car's springs let through)
-  const tRoll = car.groundRoll - pull * car.ay * 0.011 * (s.lean ?? 1) + bump * 0.014 * Math.sin(car.time * 27 + car.z * 1.3) + (car.stone ? car.stone.kR : 0);
+  const tRoll = car.groundRoll - pull * (car.ayLean ?? car.ay) * 0.011 * (s.lean ?? 1) + bump * 0.014 * Math.sin(car.time * 27 + car.z * 1.3) + (car.stone ? car.stone.kR : 0);
   if (car.airborne || car.landOn) {
     // nothing to turn the body in flight: it keeps the rotation it left the ground with
     // (and coming down leaning, its wheels' springs turn it, landWheels)
@@ -2312,7 +2316,7 @@ export function resetCar(car, pose) {
   car.vx = car.vy = car.yawRate = 0;
   car.steer = 0; car.slipV = car.slipVF = car.slipVR = 0; car.spin = 0; car.useF = car.useR = 0; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false; car.reversing = false; car.burnHold = false; car.yawPrev = undefined; car.yawAcc = 0; car.bandT = 0; car.inDonut = false; car.bog = 0; car.donutVmax = 0; car.liftSoft = 0; car.donutYaw = undefined; car.kickSoft = 0; car.boost = 0; car.shaft = 0; car.carry = 0; car.revCut = 0; car.csHold = 0; car.slipRPrev = 0; car.evSlide = 0; car.tcK = undefined; car.stabV = 0; car.sootKm = 0; car.free = undefined; car.dump = 0; car.hbOpen = false; car.giveT = 0; car.giveDur = undefined; car.inT = 0; car.inDir = 0;
   car.inWater = false; car.sunk = false; car.waterTime = 0;
-  car.pitch = car.roll = 0; car.ax = car.ay = 0; car.hit = 0; car.crash = null; car.kerbHit = 0; car.jolt = 0; car.bite = 0; car.kerbS = null; car.stone = null; car.bushIn = null;
+  car.pitch = car.roll = 0; car.ax = car.ay = car.ayLean = 0; car.hit = 0; car.crash = null; car.kerbHit = 0; car.jolt = 0; car.bite = 0; car.kerbS = null; car.stone = null; car.bushIn = null;
   car.rpm = car.spec.engine.idle ?? 0; car.kw = 0; car.regenIn = car.pedalIn = 0;
   if (car.rocket) { car.rocket.flight = null; car.thrustN = 0; }
 }

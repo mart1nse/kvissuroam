@@ -812,7 +812,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     loopDrive(car, dt) { return !!loop?.active && loop.drive(car, dt); },
     get veloRace() { const m = me(); return isVelo() && !!m && active(m) && phaseFor(m) !== 'count'; },
     // what is owed in penalty seconds, and the lap we are on (the HUD; tests)
-    get velo() { return isVelo() ? { laps: vj?.laps ?? 0, owed: loop?.owed ?? 0, looping: !!loop?.active, started: !!vj?.started } : null; },
+    get velo() { return isVelo() ? { laps: vj && vjFor === r?.id ? vj.laps : 0, owed: loop?.owed ?? 0, looping: !!loop?.active, started: !!(vj && vjFor === r?.id && vj.started), done: finishedMs != null } : null; },
     update(car, dt) {
       if (!r) return;
       const t = now(), ph = phaseOf(t), m = me(), mph = phaseFor(m, t);

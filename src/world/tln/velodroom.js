@@ -581,9 +581,52 @@ function sharpSign(mat) {
   return mat;
 }
 
+// The laps to go on the line's arch, on the beam's face the cars come up to (Martin 3 Dec 2026: "if a race is going on,
+// show on the gantry as a text how many laps to go when you are approaching it"): white letters with the pink neon
+// shadow, all the lines painted once into one picture, a line shown by moving the picture (never painted again).
+export const SIGN_ROWS = ['5 LAPS', '4 LAPS TO GO', '3 LAPS TO GO', '2 LAPS TO GO', 'LAST LAP', 'FINISH'];
+function signFor(arch, half, clear) {
+  const k = paintScale(), W = Math.round(768 * k), RH = Math.round(104 * k), n = SIGN_ROWS.length;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = RH * n;
+  const c = cv.getContext('2d');
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  // (as big as the longest line lets the letters be)
+  let fs = Math.round(RH * 0.86);
+  c.font = `${fs}px 'Russo One', 'Arial Black', sans-serif`;
+  const wide = Math.max(...SIGN_ROWS.map((t) => c.measureText(t).width));
+  if (wide > W * 0.94) { fs = Math.floor(fs * W * 0.94 / wide); c.font = `${fs}px 'Russo One', 'Arial Black', sans-serif`; }
+  SIGN_ROWS.forEach((t, i) => {
+    const y = RH * (i + 0.53);
+    c.shadowColor = 'rgba(255, 43, 214, 0.9)'; c.shadowBlur = RH * 0.18;
+    c.fillStyle = '#ff2bd6'; c.fillText(t, W / 2 + RH * 0.05, y + RH * 0.05);
+    c.shadowBlur = 0; c.fillStyle = '#fff'; c.fillText(t, W / 2, y);
+  });
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.repeat.set(1, 1 / n);
+  const BH = 1.6, w = Math.min(2 * half * 0.8, 11), h = w * RH / W;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+  // (the beam's face toward the cars coming up to the line: the arch's -z side)
+  mesh.position.set(0, clear + BH / 2, -0.9 / 2 - 0.04);
+  mesh.rotation.y = Math.PI;
+  mesh.visible = false;
+  mesh.renderOrder = 2;
+  arch.add(mesh);
+  mesh.updateMatrix(); mesh.updateMatrixWorld(true);
+  const sign = { mesh, tex, row: -1, show(row) {
+    if (row === sign.row) return;
+    sign.row = row;
+    mesh.visible = row >= 0;
+    if (row >= 0) tex.offset.y = (n - 1 - row) / n;
+  } };
+  return sign;
+}
+
 export function createVelodroom(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group()), near = still(new THREE.Group());
   let archNeon = null;                                  // (the line's arch: its neon lines move while near)
+  let lapSign = null;                                   // (and the laps to go on its beam in a race: signFor)
   scene.add(group); group.add(near);
   // the map's "Snack Point" (OpenStreetMap) sign: the kiosk has its own SB sign here
   const prevSkip = world.signSkip;
@@ -1271,6 +1314,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
         const V0 = FIN_V0 - 2.6, V1 = FIN_V1 + 1.3, [mx, mz] = toXZ(FIN_U, (V0 + V1) / 2);
         const arch = buildArch({ group, world, x: mx, z: mz, tx: CS, tz: SN, half: (V1 - V0) / 2 - 0.725, clear: 4.6, glow: true, neon: true });
         archNeon = arch;
+        lapSign = signFor(arch.group, (V1 - V0) / 2 - 0.725, 4.6);
+        owned.push(lapSign.mesh.geometry, lapSign.mesh.material, lapSign.tex);
         arch.group.traverse((o) => { if (o.isMesh) owned.push(o.geometry); });
         if (arch.lights) owned.push(arch.lights.mesh.material, arch.lights.tex);
         if (arch.glow) owned.push(arch.glow.material);
@@ -1868,7 +1913,9 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   const pills = { mat: null, x: 0, z: 0 };
   const MID = C, SPOTS = [[-945, 40], [-850, -10], [-905, -10], [-795, -10], [-850, 45], [-850, -65], [-880, 70]];
   return {
-    info: () => ({ built, children: group.children.length, neon: archNeon?.lights ? archNeon.lights.tex.offset.x : null }),
+    info: () => ({ built, children: group.children.length, neon: archNeon?.lights ? archNeon.lights.tex.offset.x : null, sign: lapSign?.row ?? -1 }),
+    // the laps to go on the line's arch (signFor: SIGN_ROWS' row, -1 none)
+    lapSign(row) { lapSign?.show(row); },
     update(car) {
       if (!car) return;
       const d = Math.hypot(car.x - MID[0], car.z - MID[1]);

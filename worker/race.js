@@ -138,7 +138,9 @@ export class RaceDesk {
   // in instead (sw, the last one their page had before), which goes on the list and their page swaps into on the grid.
   // Without a car to race in they are left off; one who takes such a car before their lights is off the list again
   // (changed), and one still in it at their lights is out (check).
-  noRace(car) { return !!CARS[car]?.thrusters; }
+  // (no Rocket in a race; on Tallinn's velodrome no bus either, Martin 3 Dec 2026: "roadster and bus not allowed on
+  // velodroom race". Such a driver races in their last other car, as the Rocket's: swapCar)
+  noRace(car) { const s = CARS[car]; return !!s?.thrusters || (this.lobby.city === 'tallinn' && (s?.halfLen ?? 0) > 4); }
   swapCar(sw) { return typeof sw === 'string' && Object.hasOwn(CARS, sw) && !this.noRace(sw) && !HIDDEN_CARS.includes(sw) ? sw : null; }
   // the car a driver goes on the list in: their own, or for one that does not race the one they named
   raceCar(car, sw) { return this.noRace(car) ? this.swapCar(sw) : car; }

@@ -197,7 +197,8 @@ import { createRaceMode } from './race/racemode.js';
 import { createStage, onStage } from './race/raadi.js';
 import { createVeloLap } from './race/velolap.js';
 import { createPenaltyLoop } from './race/penaltyloop.js';
-import { toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
+import { FIN_U as VELO_FIN_U, toXZ as veloXZ, where as veloWhere, onOval as veloOval, se as veloSe, IN as VELO_IN, OUT as VELO_OUT } from './race/velorules.js';
+import { VELO_RACE } from './race/veloline.js';
 import { createDrag } from './race/drag.js';
 import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
@@ -1602,7 +1603,8 @@ async function boot() {
     staged: (id) => { const p = mp.poseOf(id); return !!p && !!(p[20] & 8) && Math.hypot(p[0] - 2660, p[1] - 470) < 600; },
     // (a car with thrusters does not race: Martin 26 Nov, "do not allow the tesla to take part in races". It
     // laps on its own, without BOOST and FLIP once the lap is on: ctl.flipOff and ctl.boostOff below)
-    noRace: () => !!car.spec.thrusters,
+    // (nor a bus on Tallinn's velodrome, Martin 3 Dec 2026: "roadster and bus not allowed on velodroom race")
+    noRace: () => !!car.spec.thrusters || (TALLINN && (car.spec.halfLen ?? 0) > 4),
     // ...but it may vote and join: it races in the last car driven before it (raceCar), swapped into on the grid
     swapTo: raceCar, swapCar: (id) => { setCar(id, true); return car; },
     // (a name in the race list follows that car, like the online list)
@@ -1855,13 +1857,14 @@ function freeModel(group) {
 function raceCar() {
   let id = null;
   try { id = localStorage.getItem('kvissuroam.raceCar'); } catch { /* no storage */ }
-  return id && CARS[id] && carShown(id) && !CARS[id].thrusters ? id : 'w201';
+  return id && CARS[id] && carShown(id) && !CARS[id].thrusters && !(TALLINN && (CARS[id].halfLen ?? 0) > 4) ? id : 'w201';
 }
 function setCar(id, now = false) {
   if (!CARS[id] || !carShown(id)) return;
   carId = id;
   localStorage.setItem('kvissuroam.car', id);
-  if (!CARS[id].thrusters) try { localStorage.setItem('kvissuroam.raceCar', id); } catch { /* no storage */ }
+  // (the car a Rocket's or a bus's driver races in: not those; Martin 3 Dec 2026, no bus on the velodrome)
+  if (!CARS[id].thrusters && !((CARS[id].halfLen ?? 0) > 4)) try { localStorage.setItem('kvissuroam.raceCar', id); } catch { /* no storage */ }
   // (behind the opening drone flight the car isn't on screen, so picking one only marks it: it is built
   // when DRIVE is pressed, and choosing stays instant. In the garage later it is swapped as you see it.)
   clearTimeout(pickTimer);
@@ -3642,6 +3645,19 @@ function frame(ts) {
       // (put onto the back straight before the velodrome had built itself: again on its bank once it has)
       if (veloRedo && velodroom?.info().built) { veloRedo = false; place(veloSpawn()); veloAt = performance.now(); }
       if (veloGridRedo && velodroom?.info().built) { veloGridRedo = false; if (raceMode?.pin) place(raceMode.pin, true); }
+      // (racing on the velodrome, coming up to the line: the laps to go on its arch; src/world/tln/velodroom.js signFor)
+      if (velodroom) {
+        const vr = raceMode?.veloRace && raceMode.velo;
+        let row = -1;
+        if (vr && !vr.done) {
+          const w = veloWhere(car.x, car.z);
+          if (w.v > 0 && w.u > -70 && w.u < VELO_FIN_U + 1) {
+            const left = VELO_RACE.laps - vr.laps - 1;
+            row = !vr.started ? 0 : left <= 0 ? 5 : left === 1 ? 4 : Math.max(1, 5 - left);
+          }
+        }
+        velodroom.lapSign(row);
+      }
     }
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);

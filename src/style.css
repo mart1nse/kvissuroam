@@ -2061,6 +2061,16 @@ body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.85); }
 #dragslip figure.photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; font-size: 10px; letter-spacing: .12em; text-align: center; color: #fff; background: rgba(0, 0, 0, .55); }
 #dragslip p.why { margin: -4px 0 8px; font-size: 11px; line-height: 1.4; letter-spacing: .06em; text-align: center; color: #c2129c; font-weight: 700; }
 #dragslip p.wait { margin: -4px 0 8px; font-size: 11px; letter-spacing: .08em; text-align: center; color: #666; }
+/* (the gaps to this car's best and the strip's record, Martin 3 Dec 2026) */
+#dragslip p.gap { display: flex; flex-direction: column; gap: 2px; margin: 8px 0 0; font-size: 11px; letter-spacing: .04em; color: #333; }
+#dragslip p.gap span { display: flex; align-items: baseline; gap: 6px; }
+#dragslip p.gap i { font-style: normal; color: #666; }
+#dragslip p.gap small { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: #888; }
+#dragslip p.gap b { margin-left: auto; font-variant-numeric: tabular-nums; }
+#dragslip p.gap b.up { color: #12a04a; }
+#dragslip p.gap b.dn { color: #c2129c; }
+#dragslip.small p.gap { margin-top: 5px; font-size: 10px; }
+#dragslip.small p.gap small { display: none; }
 #dragslip p.pb { margin: 8px 0 10px; font-size: 11px; letter-spacing: .06em; text-align: center; color: #444; }
 #dragslip button { display: block; width: 100%; font-size: 13px; }
 /* (the ✕ folds the slip into the tab on the right edge; the tab opens it again) */

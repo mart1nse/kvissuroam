@@ -89,6 +89,13 @@
 //            freeze of 1 s or more, 172 of 235 of them drawing new shaders, 80% iPhones, mostly at the busy start in
 //            the first minutes (src/stats.js freeze()). Before the fix 9 programs, 4 in one frame (the start boards);
 //            after it 2, never two in one frame (src/warm.js firstUse, the scene's shaders behind the menu).
+//   a car change at the velodrome (tools/velo-car-change.cjs, as a phone on AUTO in Tallinn with the iPhone-like driver
+//            above, five others round the velodrome): VELODROME, a timed lap's worth round it (the others fade as
+//            ghosts), the garage, the 22B to the F40, DRIVE, 20 s more. Judged: shader programs first used inside a
+//            drawing while driving, and the megapixels of pictures sent inside drawings from the car change on. Why:
+//            Martin's Xiaomi, 3 Dec 2026, 21 hitches in 54 s after that path, the longest 724 ms. Before the fix 8
+//            programs (6 in one 300 ms stop as a ghost faded, 2 in the first frame after DRIVE) and 4.1 MP (the 22B's
+//            scanned body freed by the change and sent again while others drove one); after it 0 and 1.1.
 //   a new phone's first minutes (tools/phone-first-minutes.cjs, as a phone on AUTO, 18 online, an iPhone-like
 //            driver that waits 40 ms for each new shader program, draw calls that do nothing): DRIVE at the lap's
 //            start, 75 s round the lap, START pressed, 10 s more. Judged, while driving (not under GETTING READY):
@@ -148,6 +155,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, devices } = require('playwright');
 const { firstMinutes } = require('./phone-first-minutes.cjs');
+const { carChange } = require('./velo-car-change.cjs');
 const { sweepSpot } = require('./tln-spots-sweep.cjs');
 const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
@@ -647,6 +655,11 @@ async function waitForServer(url, ms) {
       out.firstMinutes = { shadowSwitchesDriving: r.shadowSwitchesDriving, programsInDrawing: r.programsInDrawing, programs: r.programs, mostMPInOneDrawing: r.mostMPInOneDrawing, inDrawingMP: r.inDrawingMP, sentMP: r.sentMP, biggestMP: r.biggestMP,
         lateFrames: r.lateFrames, drivingS: r.drivingS, moves: r.moves, tookShadows: r.tookShadows, readyS: r.readyS, errors: r.errs.slice(0, 5) };
     } catch (e) { out.firstMinutes = null; console.warn(`the new phone's first minutes failed: ${e.message}`); }
+    // ---- a car change at the velodrome with others about, as a phone (see the top)
+    try {
+      const r = await carChange({ port: PORT });
+      out.carChange = { programsInDrawing: r.programsInDrawing, programsWhere: r.programsWhere, changeMPInDrawing: r.changeMPInDrawing, lateAfter: r.lateAfter, longestAfter: r.longestAfter, errors: r.errs.slice(0, 5) };
+    } catch (e) { out.carChange = null; console.warn(`the car change at the velodrome failed: ${e.message}`); }
   } finally {
     await browser?.close();
     vite.kill();
@@ -860,6 +873,16 @@ async function waitForServer(url, ms) {
       ["a new phone's first minutes: page errors", F ? F.errors.length : null, 0],
     );
   }
+  {
+    // a car change at the velodrome with others about, as a phone (see the top)
+    const C = out.carChange, B = budget.carChange;
+    checks.push(
+      ['a car change at the velodrome, as a phone: shader programs first used inside a drawing while driving', C?.programsInDrawing, B.programsInDrawing],
+      ['a car change at the velodrome: megapixels of pictures sent inside drawings from the change on', C?.changeMPInDrawing, B.changeMPInDrawing],
+      ['a car change at the velodrome: frames of 29 ms and more after DRIVE, not judged', C?.lateAfter, null],
+      ['a car change at the velodrome: page errors', C ? C.errors.length : null, 0],
+    );
+  }
   out.machine = await watch.stop();
   if (out.machine) checks.push(['the machine: processor cores taken by other work during the check, on average (over 0.5: run it again alone), not judged', out.machine.othersAvg, null]);
   console.log(`perf budget, commit ${out.commit}, ${out.when}`);
@@ -885,6 +908,7 @@ async function waitForServer(url, ms) {
   if (out.crowdRace) console.log(`a race of 30 ${JSON.stringify(out.crowdRace)}`);
   if (out.newCars) console.log(`new kinds of car in a crowd ${JSON.stringify(out.newCars)}`);
   if (out.firstMinutes) console.log(`a new phone's first minutes ${JSON.stringify(out.firstMinutes)}`);
+  if (out.carChange) console.log(`a car change at the velodrome ${JSON.stringify(out.carChange)}`);
   if (out.over.some((n) => n.startsWith('a race of 30')) && out.crowdRaceReport) console.log(`what the page was busy with, a race of 30:\n${out.crowdRaceReport}`);
   if (out.over.some((n) => n.startsWith('60 players')) && out.crowdReport) console.log(`what the page was busy with, 60 players online:\n${out.crowdReport}`);
   if (out.phone.errors?.length) console.log('page errors:', out.phone.errors.slice(0, 5).join(' | '));

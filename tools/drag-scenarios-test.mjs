@@ -297,6 +297,43 @@ ok('a rematch with somebody else waiting in the other lane: the two kept in a pa
   say(B, { op: 'reno', id: 'a' });
   assert.deepEqual(last('go').l, ['a', 'c'], 'Bob said no: Ann and Cid, alone in opposite lanes, race');
 });
+// ---- R1 Martin 3 Dec 2026: a deploy between the race and the REMATCH (the room forgot who raced whom): Bob back on his
+// line, Ann's REMATCH went nowhere and the two stood in the same lane in pairs of their own, faded to each other
+ok('R1 rematch after a restart of the room: both pages tell whom they raced, the rematch races', () => {
+  raced();
+  socks = []; desk = new DragDesk(lobby);
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'last', id: 'b' }); say(B, { op: 'last', id: 'a' });
+  say(B, { op: 'in', l: 1 });
+  say(A, { op: 're', id: 'b', l: 1 });
+  assert.equal(got(B, 're')?.id, 'a', 'Bob asked');
+  assert.equal(got(A, 'swap')?.l, 0, 'Ann over to the other lane');
+  say(A, { op: 'in', l: 0 });
+  assert.deepEqual(last('go').l, ['a', 'b']);
+});
+ok('R2 a rematch the room cannot pass on: the asker told at once (their page asks it as a challenge)', () => {
+  raced();
+  socks = []; desk = new DragDesk(lobby);
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(B, { op: 'in', l: 1 });
+  say(A, { op: 're', id: 'b', l: 1 });
+  assert.equal(got(B, 're'), undefined);
+  assert.deepEqual(got(A, 'reno'), { t: 'drag', op: 'reno', id: 'b', why: 'lost' });
+  say(A, { op: 'ch', id: 'b' });
+  assert.equal(got(B, 'ch')?.id, 'a', 'the challenge reaches Bob');
+});
+ok('R3 a page cannot make up whom it raced: a rematch on its word alone is not passed on', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'last', id: 'b' });
+  say(A, { op: 're', id: 'b', l: 0 });
+  assert.equal(got(B, 're'), undefined);
+  assert.equal(got(A, 'reno')?.why, 'lost');
+  raced();
+  const A2 = socks[0];
+  say(A2, { op: 'last', id: 'c' });
+  assert.equal(desk.last.get('a').opp, 'b', 'the room\'s own word stands');
+});
 // ---- C1 the same box at once, C2 a third car during a race, C3 a practice beside (shared lanes: every one races)
 ok('C1 C2 C3 several drivers at once: the same box, a third car during a race, a practice beside', () => {
   fresh();

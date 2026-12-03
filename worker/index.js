@@ -19,7 +19,7 @@ export { Stats } from './stats.js';
 import { CARS, HIDDEN_CARS } from '../src/cars/specs.js';
 import { RaceDesk, SEEN_EARLY } from './race.js';
 import { DragDesk } from './drag.js';
-import { DRAG_TRACK } from '../src/race/dragrules.js';
+import { DRAG_TRACK, stripDW } from '../src/race/dragrules.js';
 import LAP from '../src/race/track.json';
 import STAGE from '../src/race/raadi.json';
 import { throughGate } from '../src/race/lapgates.js';
@@ -204,6 +204,8 @@ const BOARD_V = 6;                // raise when the stored lap board gets a new 
 // have none and count as keyboard.
 const INPUTS = ['kb', 'pad', 'wheel', 'touch'];
 const cleanInp = (s) => (INPUTS.includes(s) ? s : null);
+const DRAG_RP_WAIT = 10 * 60000;  // ms after a drag race its replay may still come (dragReplayTake)
+const DRAG_RP_SAMPLES = 520;     // samples in one car's drag replay at most (2 s before green, 45 s after, 10 a second)
 const DRAG_HIST = 30;           // drag races and practices kept for the strip's history (dragHist)
 
 // A car's position as the other browsers get it: numbers only, within sane bounds. One word where
@@ -428,6 +430,9 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS replay_refused (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, track TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, name TEXT NOT NULL, why TEXT NOT NULL, bytes INTEGER NOT NULL)');
     // the drag strip's last races and practices (worker/drag.js close, dragHist): the DRAG_HIST newest, each as JSON
     this.sql.exec('CREATE TABLE IF NOT EXISTS drag_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, data TEXT NOT NULL)');
+    // each of those races' action replay (Martin 3 Dec 2026, a replay button on LAST DRAG RACES): the keys the race's
+    // drivers were given to send it with, and once one of them has, the replay (dragReplayTake); goes with its race
+    this.sql.exec('CREATE TABLE IF NOT EXISTS drag_rp (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, keys TEXT NOT NULL, data TEXT)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS replays (track TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, name TEXT NOT NULL, at TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (track, car))');
     // laps as the server's clock timed them (see lapMark): the start of the lap a page is on, by its ticket, and the
     // laps it finished with what the server measured
@@ -766,18 +771,57 @@ export class Lobby extends DurableObject {
   dragAsk(k, from, car, name) { return this.drag.ask(String(k), from, car, name); }
   dragAnswered(k, ok, name, why) { this.drag.answered(String(k), !!ok, name, why); }
   dragCancelled(k) { this.drag.cancelled(String(k)); }
-  dragHist(e) {
+  // (keys: one for each driver of it, to send its action replay with: dragReplayTake. Returns its id.)
+  dragHist(e, keys = []) {
     const data = JSON.stringify(e);
-    if (data.length > 4000) return;
+    if (data.length > 4000) return null;
     this.sql.exec('INSERT INTO drag_hist (at, data) VALUES (?, ?)', e.at, data);
     const id = this.sql.exec('SELECT last_insert_rowid() AS id').one().id;
     this.sql.exec('DELETE FROM drag_hist WHERE id <= ?', id - DRAG_HIST);
+    this.sql.exec('DELETE FROM drag_rp WHERE id <= ?', id - DRAG_HIST);
+    if (keys.length) this.sql.exec('INSERT OR REPLACE INTO drag_rp (id, at, keys, data) VALUES (?, ?, ?, NULL)', id, Date.now(), keys.join(','));
     this.broadcast({ t: 'drag', op: 'hist', e: { id, ...e } });
+    return id;
   }
   dragHistList() {
+    const rp = new Set(this.sql.exec('SELECT id FROM drag_rp WHERE data IS NOT NULL').toArray().map((r) => r.id));
     return this.sql.exec('SELECT id, data FROM drag_hist ORDER BY id DESC LIMIT ?', DRAG_HIST).toArray().map((r) => {
-      try { return { id: r.id, ...JSON.parse(r.data) }; } catch { return null; }
+      try { return { id: r.id, ...JSON.parse(r.data), ...(rp.has(r.id) ? { rp: 1 } : {}) }; } catch { return null; }
     }).filter(Boolean);
+  }
+  // A race's action replay from one of its drivers' pages (src/race/dragreplay.js, sent by main.js dragReplaySend): the
+  // two cars from 2 s before green to past the line, as the page fitted them to the race's figures, each packed as a
+  // record lap's replay is (src/race/replay.js pack, a few KB). The first of its drivers to send it is kept, with the key
+  // the desk gave them when the race was judged (worker/drag.js close); every sample has to be on the strip.
+  async dragReplayTake(req, ip) {
+    if (this.over(`drp|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
+    const text = await req.text();
+    if (text.length > 120000) return json({ error: 'too big' }, 413);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    const id = Math.round(Number(b?.id)), t0 = Number(b?.t0), la = b?.la;
+    const z = (v) => typeof v === 'string' && v.length <= 50000 && /^H4sI[A-Za-z0-9+/]+=*$/.test(v);
+    if (!(id > 0) || typeof b?.k !== 'string' || !Number.isFinite(t0) || t0 < -3 || t0 > 0 || (la !== 0 && la !== 1) || !z(b.a) || (b.b != null && !z(b.b))) return json({ error: 'invalid' }, 400);
+    const row = this.sql.exec('SELECT at, keys, data FROM drag_rp WHERE id = ?', id).toArray()[0];
+    if (!row || !row.keys.split(',').some((k) => k && sameText(k, b.k))) return json({ error: 'no such race' }, 404);
+    if (row.data != null) return json({ ok: true, kept: false });
+    if (Date.now() - row.at > DRAG_RP_WAIT) return json({ error: 'too late' }, 410);
+    for (const v of [b.a, b.b]) {
+      if (v == null) continue;
+      let a;
+      try { a = (await gunzip(Uint8Array.from(atob(v), (c) => c.charCodeAt(0)), 400000)).split(',').map(Number); } catch { return json({ error: 'invalid' }, 400); }
+      const [ver, f, ms, n] = a;
+      if (ver !== 1 || f !== 21 || !Number.isInteger(n) || n < 10 || n > DRAG_RP_SAMPLES || !Number.isFinite(ms) || Math.abs(ms - (n - 1) * 100) > 150 || a.length !== 4 + n * f || !a.every(Number.isInteger)) return json({ error: 'shape' }, 400);
+      let x = 0, zz = 0;
+      for (let i = 0; i < n; i++) {
+        x += a[4 + i * f] / 100; zz += a[4 + i * f + 1] / 100;
+        const [d, w] = stripDW(x, zz);
+        if (d < -120 || d > 1300 || Math.abs(w) > 60) return json({ error: 'off the strip' }, 400);
+      }
+    }
+    this.sql.exec('UPDATE drag_rp SET data = ? WHERE id = ? AND data IS NULL', JSON.stringify({ t0, la, a: b.a, b: b.b || null }), id);
+    this.broadcast({ t: 'drag', op: 'histrp', id });
+    return json({ ok: true, kept: true });
   }
   // a drag time the desk did not believe: kept with the refused replays (GET /api/replay?refused=1)
   dragRefused(me, r, why) {
@@ -1951,6 +1995,14 @@ export class Lobby extends DurableObject {
     if (path === '/api/lines') { if (this.over(`L|${ip}`, 40, 60000)) return busy(); return this.readLines(url); }
     if (path === '/api/replay' && req.method === 'POST') return this.takeReplay(req, ip);
     if (path === '/api/jump' && req.method === 'POST') return this.takeJump(req, ip);
+    if (path === '/api/dragreplay' && req.method === 'POST') return this.dragReplayTake(req, ip);
+    if (path === '/api/dragreplay') {
+      if (this.over(`drg|${ip}`, 30, 60000)) return busy();
+      const id = Math.round(Number(url.searchParams.get('id')));
+      const r = id > 0 && this.sql.exec('SELECT data FROM drag_rp WHERE id = ? AND data IS NOT NULL', id).toArray()[0];
+      if (!r) return json({ error: 'no replay' }, 404);
+      return new Response(r.data, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (path === '/api/draghist') { if (this.over(`dh|${ip}`, 30, 60000)) return busy(); return json({ list: this.dragHistList() }); }
     if (path === '/api/jumps') { if (this.over(`jb|${ip}`, 60, 60000)) return busy(); await this.jumpSpots(); return json({ top: this.jumpTop() }); }
     if (path === '/api/jump') {

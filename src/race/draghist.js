@@ -24,7 +24,7 @@ const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : '–');
 // why a run lost, or was no run: the slip's words
 const why = (s) => (s.red ? 'RED LIGHT' : s.foul ? 'OUT OF LANE' : s.nc ? 'NOT COUNTED' : s.dnf ? 'NO FINISH' : '');
 
-export function createDragHist({ cars = {}, me = () => '', onChange = null }) {
+export function createDragHist({ cars = {}, me = () => '', onChange = null, onWatch = null }) {
   let list = null, asked = -1e9, latest = null, busy = false;
   const name = (id) => (cars[id]?.short || id || '').toUpperCase();
 
@@ -46,6 +46,20 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null }) {
     if (list && !list.some((x) => x.id === e.id)) { list.unshift(e); list.length = Math.min(list.length, KEPT); }
     changed();
   }
+  // its replay kept on the server ('histrp', worker/index.js dragReplayTake): the race gets its ▶
+  function hasReplay(id) {
+    const e = list?.find((x) => x.id === id) || (latest?.id === id ? latest : null);
+    if (!e || e.rp) return;
+    e.rp = 1;
+    changed();
+  }
+  // (▶ on a race, here or on LAP TIMES: main.js watchDragHist plays it)
+  if (onWatch) document.addEventListener('click', (ev) => {
+    const b = ev.target.closest?.('[data-dhrp]');
+    if (!b) return;
+    const e = list?.find((x) => String(x.id) === b.dataset.dhrp);
+    if (e?.rp) { b.blur(); onWatch(e); }
+  });
   const subs = new Set(onChange ? [onChange] : []);
   function changed() { for (const f of subs) f(); }
 
@@ -73,13 +87,16 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null }) {
         // of its own; else the loser's gap)
         const tail = out ? `<span class="why">${out}</span>` : i === 1 && gap != null ? `+${gap.toFixed(3)}` : '';
         const cls = [i === 0 ? 'top' : '', i === 0 && !solo ? 'pr' : '', s.name.toLowerCase() === mine ? 'me' : '', s.win ? 'w' : ''].filter(Boolean).join(' ');
-        rows += `<tr class="${cls}">${i === 0 ? `<td class="at" rowspan="${l.length}">${when(e.at, long)}</td>` : ''}<td class="tg">${tag}</td>`
+        // (its replay, where one was kept, Martin 3 Dec 2026: at the end of the row on LAP TIMES, first in the game view's
+        // narrower list, whose right end may be cut off)
+        const rp = i === 0 ? `<td class="rp" rowspan="${l.length}">${e.rp && onWatch ? `<button data-dhrp="${e.id}" title="Watch the replay" aria-label="Watch the replay">▶</button>` : ''}</td>` : '';
+        rows += `<tr class="${cls}">${long ? '' : rp}${i === 0 ? `<td class="at" rowspan="${l.length}">${when(e.at, long)}</td>` : ''}<td class="tg">${tag}</td>`
           + `<td class="nm">${inpIcon(s.inp || 'kb')}${escapeHtml(s.name)}</td><td class="car">${escapeHtml(name(s.car))}</td>`
           + `<td class="rt${s.red ? ' red' : ''}">${s.rt == null ? '–' : `${s.rt < 0 ? '−' : ''}${Math.abs(s.rt).toFixed(3)}`}</td><td class="et">${f3(s.et)}</td>`
-          + `<td class="vq">${Number.isFinite(s.vq) ? Math.round(s.vq) : '–'}</td><td class="gp">${tail}</td></tr>`;
+          + `<td class="vq">${Number.isFinite(s.vq) ? Math.round(s.vq) : '–'}</td><td class="gp">${tail}</td>${long ? rp : ''}</tr>`;
       });
     }
-    return `<table class="dhtab"><thead><tr><th></th><th></th><th>DRIVER</th><th>CAR</th><th>R/T</th><th>ET</th><th>KM/H</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="dhtab"><thead><tr>${long ? '' : '<th></th>'}<th></th><th></th><th>DRIVER</th><th>CAR</th><th>R/T</th><th>ET</th><th>KM/H</th><th></th>${long ? '<th></th>' : ''}</tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   // ---- the game view: the chip and its list
@@ -131,7 +148,7 @@ export function createDragHist({ cars = {}, me = () => '', onChange = null }) {
   }
 
   return {
-    load, add, table,
+    load, add, table, hasReplay,
     get list() { return list; },
     get latest() { return latest; },
     // after the board has its own: re-drawn when the list changes

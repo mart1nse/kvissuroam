@@ -1,5 +1,5 @@
-// Pictures of the velodrome race's penalty loop (src/race/penaltyloop.js, Martin 3 Dec 2026): a car on the home straight
-// taken round the see-through loop, at a quarter, half and three quarters of the way, from the chase camera.
+// Pictures of the velodrome race's penalty loop (src/race/penaltyloop.js, Martin 3 Dec 2026): the loop waiting ahead in
+// the home straight's middle, then a car taken round the see-through loop, at a quarter, half and three quarters of the way, from the chase camera.
 //   node tools/velo-loop-shots.mjs [outdir]      (vite dev server on :5173, Playwright; about 3 minutes)
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -15,14 +15,29 @@ await p.waitForFunction(() => window.__game?.world && window.__game.car && __gam
 await p.evaluate(async () => {
   const g = __game, L = await import('/src/race/veloline.js');
   await g.world.loadAround(-849, -10, 300);
-  const q = L.at(L.LEN - 40, 0);
+  const q = L.at(L.LEN - 70, 0);
   g.place({ x: q.x, z: q.z, yaw: q.yaw });
 });
 await p.waitForFunction(() => __game.velodroom()?.info().built, null, { timeout: 180000 }).catch(() => console.log('velodrome not built'));
 await p.waitForTimeout(6000);
+// first the loop waiting ahead in the straight's middle, the car coming onto the straight a little off its line
 await p.evaluate(async () => {
   const g = __game, car = g.car, L = await import('/src/race/veloline.js'), PL = await import('/src/race/penaltyloop.js');
-  const q = L.at(L.LEN - 40, 0);
+  const loop = PL.createPenaltyLoop({ scene: g.scene });
+  loop.owe(2);
+  const q = L.at(L.LEN - 40, 1.2);
+  window.__ahead = { loop, q };
+  g.place({ x: q.x, z: q.z, yaw: q.yaw + 0.05 });
+  const hold = () => { const s = window.__ahead; if (!s) return; car.x = s.q.x; car.z = s.q.z; car.yaw = s.q.yaw + 0.05; car.vx = 20; car.vy = car.yawRate = 0; s.loop.ready(car); requestAnimationFrame(hold); };
+  hold();
+});
+await p.waitForTimeout(4000);
+await p.screenshot({ path: `${out}/loop-ahead.png` });
+console.log(`${out}/loop-ahead.png`);
+await p.evaluate(() => { window.__ahead.loop.reset(); window.__ahead = null; });
+await p.evaluate(async () => {
+  const g = __game, car = g.car, L = await import('/src/race/veloline.js'), PL = await import('/src/race/penaltyloop.js');
+  const q = L.at(L.LEN - 15, 0);
   g.place({ x: q.x, z: q.z, yaw: q.yaw });
   car.vx = 20;
   const loop = PL.createPenaltyLoop({ scene: g.scene });

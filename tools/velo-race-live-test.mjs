@@ -31,8 +31,8 @@ for (let t0 = Date.now(); ; await sleep(500)) {
   if (Date.now() - t0 > 180000) throw new Error('wrangler dev did not start');
 }
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function open(car, name, q = '') {
-  const ctx = await b.newContext({ viewport: { width: 900, height: 500 } });
+async function open(car, name, q = '', phone = false) {
+  const ctx = await b.newContext(phone ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true } : { viewport: { width: 900, height: 500 } });
   const p = await ctx.newPage();
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
@@ -46,11 +46,16 @@ async function open(car, name, q = '') {
   await p.addScriptTag({ content: LIB });
   return p;
 }
-const a = await open('w201', 'VeloA', '&vrace=1'), c = await open('m3', 'VeloB');
+// (A as a phone: the lap counter and the lap timer where a phone has them)
+const a = await open('w201', 'VeloA', '&vrace=1', true), c = await open('m3', 'VeloB');
 const r = { flagA: !!a.flag, flagB: !!c.flag };
-for (const p of [a, c]) await p.evaluate(() => __game.raceMode().act());
-await a.waitForFunction(() => !!__game.raceMode().pin, null, { timeout: 60000 });
-await c.waitForFunction(() => !!__game.raceMode().pin, null, { timeout: 60000 });
+// (A's vote starts it alone; B joins in the countdown)
+await a.evaluate(() => __game.raceMode().act());
+await c.waitForFunction(() => __game.raceMode().view().on, null, { timeout: 60000 });
+await c.evaluate(() => __game.raceMode().act());
+await c.waitForFunction(() => __game.raceMode().view().racers?.some((x) => x.name === 'VeloB'), null, { timeout: 30000 });
+await a.waitForFunction(() => !!__game.raceMode().pin, null, { timeout: 90000 });
+await c.waitForFunction(() => !!__game.raceMode().pin, null, { timeout: 90000 });
 await sleep(1500);
 r.trk = await a.evaluate(() => __game.raceMode().view().trk);
 r.label = await c.evaluate(() => document.querySelector('#rbtn .rtrack')?.textContent);
@@ -87,6 +92,15 @@ const bot = (p, v, cut) => p.evaluate(({ v, cut }) => {
 await c.waitForFunction(() => !__game.raceMode().pin, null, { timeout: 60000 });
 await bot(a, 21, '(lap === 1 && s > 150 && s < 157) ? -(hw + 0.2) : null');
 await bot(c, 17, 'null');
+// (the counter and the lap timer up during the race; pictures of both pages a lap in)
+await sleep(22000);
+r.hud = await Promise.all([a, c].map((p) => p.evaluate(() => {
+  const el = (q) => { const e = document.querySelector(q); return !!e && !e.classList.contains('hidden') && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0; };
+  return { counter: el('#vlapc') ? document.querySelector('#vlapc').textContent : null, timer: el('#velo') };
+})));
+const shots = process.env.SHOTS || '/tmp';
+await a.screenshot({ path: `${shots}/velo-race-phone.png` });
+await c.screenshot({ path: `${shots}/velo-race-desktop.png` });
 // until both are through (five laps of ~345 m: 85 s and 105 s), or 160 s
 await c.waitForFunction(() => { const v = __game.raceMode().view(); return !v.on || v.racers.every((x) => x.ms != null || x.out); }, null, { timeout: 170000, polling: 1000 }).catch(() => {});
 await sleep(3000);
@@ -105,6 +119,10 @@ for (const g of r.grid) {
   if (!g.held) bad.push('a car not held on its grid spot');
 }
 if (Math.abs(r.grid[0].back - r.grid[1].back) < 0.5 && Math.abs(r.grid[0].lat - r.grid[1].lat) < 2) bad.push('two racers on one spot');
+for (const h of r.hud) {
+  if (!/^LAP[12]\/5/.test(h.counter || '')) bad.push(`lap counter ${h.counter}`);
+  if (!h.timer) bad.push('the lap timer hidden in the race');
+}
 if (r.botA.owedMax !== 2) bad.push(`A owed ${r.botA.owedMax} s (2 expected)`);
 if (r.botA.loops !== 1) bad.push(`A went round ${r.botA.loops} loops (1 expected)`);
 if (!(r.botA.maxY > 5)) bad.push(`the loop did not go up (${r.botA.maxY} m)`);

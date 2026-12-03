@@ -1481,13 +1481,13 @@ async function boot() {
   if (TALLINN) velo = createVeloLap({
     rec: createRecorder(mp.pose),
     // (not while a Pirita-Kose lap or a race is on)
-    canStart: () => mode === 'drive' && !watch?.active && !race?.running && !raceMode?.ghost && !raceMode?.holding,
-    // (in a velodrome race its own laps and list are shown, not the time attack's panel)
-    hidden: () => !!raceMode?.veloRace,
+    // (and in a velodrome race its laps are timed as ever, Martin 3 Dec 2026: "show still the timer on top during races")
+    canStart: () => mode === 'drive' && !watch?.active && !race?.running && (!raceMode?.ghost || !!raceMode?.veloRace) && !raceMode?.holding,
+    looping: () => !!raceMode?.velo?.looping,
     onLap: (lap, info) => {
       timedOn('velo'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
       stats.short('velo', 'finish', lap.car);
-      if (info.send || info.record) mp.submitLap(lap, info.trace);
+      if ((info.send || info.record) && !lap.loop) mp.submitLap(lap, info.trace);
       // (the NEW LAP RECORD / NEW PERSONAL BEST banners of a Pirita-Kose lap: Martin 1 Dec 2026, "when lap finished show
       // all the diffs and times etc as in the end of the toomemäe timed lap"; no race is on while a velodrome lap runs; they chime themselves)
       if (raceMode) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });

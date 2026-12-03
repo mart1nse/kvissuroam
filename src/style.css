@@ -2297,3 +2297,18 @@ body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; 
 #fullnote .x { flex: none; padding: .3em .6em; color: #fff; background: transparent; opacity: .6; }
 #fullnote .x:hover { opacity: 1; }
 body.touch #fullnote { font-size: 9px; }
+/* the velodrome race's lap counter, top right under the buttons (Martin 3 Dec 2026): white with the pink neon shadow
+   of the record splash, from the grid to the line */
+#vlapc { right: max(12px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + clamp(44px, 6vw, 60px) + 10px);
+  display: flex; align-items: baseline; gap: .18em; pointer-events: none; font-family: 'Russo One', var(--font); font-size: clamp(14px, 1.5vw, 24px);
+  color: #fff; text-shadow: .08em .08em 0 var(--hot), 0 0 .3em rgba(255, 43, 214, .8); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#vlapc .w { font-size: 1em; letter-spacing: .14em; margin-right: .2em; }
+#vlapc b { font-weight: 400; font-size: 2.4em; line-height: .9; text-shadow: .05em .05em 0 var(--hot), 0 0 .25em rgba(255, 43, 214, .8); }
+#vlapc .of { font-size: 1.3em; }
+#vlapc .pen { margin-left: .5em; font-size: .9em; color: var(--sun); letter-spacing: .08em; }
+body.velorace #trackpills { display: none; }
+body.touch #vlapc { right: var(--tbr); top: calc(var(--tbh) + 4px); font-size: 12px; }
+body.touch.velorace { --rbt: calc(var(--tbh) + 48px); }
+/* (phones in a velodrome race: the lap timer stays up top, the place and race time under it) */
+body.touch.racelist.velorace:not(.racegrid) #velo { visibility: visible; }
+body.touch.velorace #rlist.live .hd { top: calc(max(6px, env(safe-area-inset-top)) + 66px); }

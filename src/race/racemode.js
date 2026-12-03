@@ -82,6 +82,12 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   const splash = document.createElement('div');
   splash.id = 'rsplash'; splash.className = 'hidden';
   hud.appendChild(splash);
+  // the velodrome race's lap counter: always up from the grid to the line, top right (Martin 3 Dec 2026: "always show
+  // the lap counter, make it the white with neon shadows, like the lap record etc and put it to the right corner")
+  const lapc = document.createElement('div');
+  lapc.id = 'vlapc'; lapc.className = 'hidden';
+  hud.appendChild(lapc);
+  let lapcWas = '';
   let splashTimer = 0;
   function showSplash(html, ms, kind) {
     splash.innerHTML = html;
@@ -428,7 +434,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     halo?.(!!r && mp.online && r.on && !isVelo() && ph === 'race' && t - r.tGreen > 25000);
     // (offline: the marks the lights and the list put on the page go with them. A connection lost on the grid left
     // the lap's panel hidden until the next word from the server, 29 Nov 2026)
-    if (!r || !mp.online) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); document.body.classList.remove('racegrid', 'racelist'); return; }
+    if (!r || !mp.online) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); document.body.classList.remove('racegrid', 'racelist', 'velorace'); show(lapc, false); lapcWas = ''; return; }
     const v = r.vote, voted = v.ids.includes(mp.id), n = v.ids.length;
     const pips = (k, of) => `<span class="pips">${Array.from({ length: Math.min(of, 8) }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>`;
     const key = isTouch ? 'TAP' : 'PRESS 1';
@@ -556,6 +562,11 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     // (gone to a stage run or the drag strip, out of the race or never in it: the list waits in its chip. It stayed
     // open over the Majoraadi line for a racer who left by the MAJORAADI button, 29 Nov 2026)
     if (rows && elsewhere() && !(live && active(mine) && finishedMs == null)) rows = null;
+    // (the lap counter: in a velodrome race of ours, on the grid and racing, until through the line)
+    const lc = isVelo() && !!mine && active(mine) && (mph === 'grid' || mph === 'race') && finishedMs == null
+      ? `<span class="w">LAP</span><b>${Math.min(VELO_RACE.laps, (vj && vjFor === r.id ? vj.laps : 0) + 1)}</b><span class="of">/${VELO_RACE.laps}</span>${loop?.owed ? `<span class="pen">+${loop.owed} S</span>` : ''}`
+      : '';
+    if (lc !== lapcWas) { lapcWas = lc; if (lc) lapc.innerHTML = lc; show(lapc, !!lc); document.body.classList.toggle('velorace', !!lc); }
     show(list, !!rows);
     document.body.classList.toggle('racelist', !!rows);
     list.classList.toggle('live', compact);
@@ -620,11 +631,12 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     if (d > VJ_HOP) return;
     const ev = raceStep(vj, prev.x, prev.z, car.x, car.z, dt);
     if (ev?.cancel) { api.out(ev.cancel === 'OFF THE VELODROME' ? 'velo' : 'cut', ev.cancel); return; }
-    if (ev?.pen) { loop?.owe(ev.pen); toast(`${ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S · PENALTY LOOP ON THE NEXT STRAIGHT`, 3000); chime?.('join'); }
+    if (ev?.pen) { loop?.owe(ev.pen, car); toast(`${ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S · PENALTY LOOP MID-STRAIGHT`, 3000); chime?.('join'); }
     if (ev?.finish) { finishVelo(m, t); return; }
     if (ev?.lap) toast(vj.laps === VELO_RACE.laps - 1 ? 'LAST LAP' : `LAP ${vj.laps + 1} / ${VELO_RACE.laps}`, 1600);
-    // (a moment to serve what is owed: into the loop, and the server told where and how long)
-    if (loop && loop.owed > 0 && !loop.active && vj.started && loop.ready(car)) {
+    // (the loop ahead follows our line; at a straight's middle with something owed: into it, and the server told where
+    // and how long)
+    if (loop && !loop.active && vj.started && loop.ready(car)) {
       const l = loop.start(car);
       mp.raceSend({ t: 'rl', ...l });
       toast(`PENALTY LOOP · ${(l.T / 1000).toFixed(0)} S`, Math.max(1500, l.T));
@@ -715,6 +727,11 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       const gap = pb ? recGap(lap, info.prev) : '';
       const m = me();
       if (!r || !m || !active(m) || phaseFor(m) !== 'race' || finishedMs != null || isVelo()) {
+        // (the velodrome race's last lap: the finish splash stays up, the record goes in a line under the timer)
+        if (isVelo() && finishedMs != null && now() - finAt < 6000) {
+          if (rec || pb) toast(`${rec ? 'NEW LAP RECORD' : 'NEW PERSONAL BEST'} · ${ft(lap.ms)}`, 3000);
+          return;
+        }
         if (rec) showSplash(`<div class="k">NEW LAP RECORD</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${rec.car} <em>${rec.gain}</em></div>`, 3600, 'rec');
         else if (pb) showSplash(`<div class="k">NEW PERSONAL BEST</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${pb.car} <em>${pb.gain}</em></div>${gap ? `<div class="t gap">${gap}</div>` : ''}`, 3600, 'pb');
         return;

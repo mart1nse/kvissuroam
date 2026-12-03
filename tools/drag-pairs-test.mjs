@@ -3,6 +3,7 @@
 // as opponents, always try to show actual car"):
 //  1) Ann (desktop) on the line in lane 0, Cid (desktop) on the line in lane 0 too, a pair of his own: neither page draws
 //     the other's car, nor its name.
+//  1b) Cid's practice run while Ann waits on the line: faded in on Ann's page once his car is 5 m down the strip.
 //  2) Pia (a phone) into lane 1: Ann's opponent. Each page draws the other as its whole car (not the block), Pia's phone too.
 //  3) Ann's run: Cid still not drawn until Ann's car is 5 m down the strip, then faded in.
 //  4) After Ann's run, a bot joins Cid's pair and their race starts: Ann's tree shows none of its lights.
@@ -45,7 +46,7 @@ async function until(fn, ms, what) {
 }
 
 const A = await page('Ann', 'm3');
-const C = await page('Cid', 'f40');
+let C = await page('Cid', 'f40');
 await onLine(A, 0);
 await onLine(C, 0);
 const pairsA = await A.evaluate(() => __game.drag().pairs.length);
@@ -54,6 +55,35 @@ assert.ok(pairsA >= 2, 'two pairs on the strip');
 await until(async () => { const s = await seen(A, C.id); return s.pose && s.faded === 0 && !s.near && !s.tag && s.fa === 0; }, 60000, 'Ann does not draw Cid');
 await until(async () => { const s = await seen(C, A.id); return s.pose && s.faded === 0 && !s.near && !s.tag && s.fa === 0; }, 60000, 'Cid does not draw Ann');
 ok('on the line: the other pair\'s car and name not drawn, both ways');
+
+// 1b) Cid's practice run while Ann still stands on the line: Cid faded in on Ann's page once his car is 5 m down the strip
+await C.keyboard.press('p');
+await C.waitForFunction(() => __game.drag().go > 0 && __game.drag().phase === 'tree', null, { timeout: 30000, polling: 250 });
+await C.keyboard.down('ArrowUp');
+await C.waitForFunction(() => performance.now() >= __game.drag().go - 50, null, { timeout: 30000, polling: 'raf' });
+await C.keyboard.press('a');
+const clog = [];
+const c0 = Date.now();
+while (Date.now() - c0 < 240000) {
+  const s = await A.evaluate((i) => { const g = __game.drag(), o = __game.mp().remote(i); return { phase: g.phase, d: o?.pose ? g.strip.frame.sv(o.pose[0], o.pose[1])[0] : null, f: g.faded(i), fa: o?.fa ?? 1 }; }, C.id);
+  clog.push(s);
+  if (s.d > 40) break;
+  const up = await C.evaluate(() => { const c = __game.car; return !c.neutral && c.rpm > c.spec.engine.shiftRpm * 0.97 && c.shiftTimer <= 0; });
+  if (up) await C.keyboard.press('a');
+  await sleep(60);
+}
+await C.keyboard.up('ArrowUp');
+const cb = clog.filter((s) => s.d != null && s.d < 2), ca = clog.filter((s) => s.d > 12);
+console.log('  Cid\'s run seen from the line', clog.length, 'before', cb.length, 'past 12 m', ca.length, 'last', JSON.stringify(clog.at(-1)));
+assert.ok(clog.every((s) => s.phase === 'line'), 'Ann stayed on the line');
+assert.ok(cb.length > 0 && cb.every((s) => s.f === 0), 'Cid not drawn before 5 m');
+assert.ok(ca.length > 0 && ca.every((s) => s.f > 0) && ca.some((s) => s.fa > 0.2), 'Cid faded in past 5 m while Ann waits');
+ok('Ann on the line: Cid hidden until his car is 5 m down the strip, faded in after');
+// (Cid again on lane 0 in a pair of his own: a fresh page, as R after a practice takes the other lane, opposite Ann)
+await C.context().close();
+C = await page('Cid', 'f40');
+await onLine(C, 0);
+await until(async () => { const s = await seen(A, C.id); return s.faded === 0 && !s.near && s.fa === 0; }, 60000, 'Cid back on the line not drawn');
 
 // 2) the opponent: a phone into lane 1, Ann's pair
 const P = await page('Pia', 'impreza', true);

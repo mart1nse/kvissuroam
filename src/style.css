@@ -2009,6 +2009,10 @@ body.touch #dragask .pick .rows button span { flex: 0 0 auto; }
 /* (the tree left of BRAKE, clear of the pedals and the online list; the track pills off while in a lane: the strip's
    shift lights sit where their row is) */
 body.touch #dragtree { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 6px); top: 44%; font-size: 8px; }
+/* (waiting on the line: above BRAKE, its middle over the button's middle, Martin 3 Dec 2026) */
+body.touch #dragtree.wait { top: auto; transform: translateX(50%); right: calc(max(18px, env(safe-area-inset-right)) + 1.5 * var(--padw) + clamp(10px, 2vw, 20px));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + clamp(60px, 14vh, 110px) + clamp(72px, 24vh, 118px) + 6px); }
+@media (max-height: 340px) { body.touch #dragtree.wait { font-size: 5.5px; } }
 body.touch.dragpad #trackpills { display: none; }
 /* (Martin 3 Dec 2026: the shift buttons and the rev counter change places on the strip: UP over DOWN above the left
    steering button, the rev counter over the right one) */

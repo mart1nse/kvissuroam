@@ -233,6 +233,7 @@ export function addDrag(t, e, now = Date.now()) {
   const D = (t.drag ||= {});
   const car = (c) => (typeof c === 'string' && Object.hasOwn(CARS, c) ? c : null);
   if (e.k === 'off') add(D, 'off', 1);
+  else if (e.k === 'back') add(D, 'back', 1);           // (a run told again after the room restarted mid-race, worker/drag.js resume)
   else if (e.k === 'board') add(D, 'board', 1);
   else if (e.k === 'ref') add((D.ref ||= {}), typeof e.why === 'string' && /^[a-z]{1,12}$/.test(e.why) ? e.why : 'other', 1);
   else if (e.k === 'ask') { if (!DRAG_ASK.includes(e.a)) return false; add((D.ask ||= {}), e.a, 1); }

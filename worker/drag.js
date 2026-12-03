@@ -419,9 +419,18 @@ export class DragDesk {
         this.lobby.broadcast({ t: 'drag', op: 'go', run: l.run, go, l: ids, q: f.p.q });
         changed = true;
       }
+    } else if (m.op === 'last' && typeof m.id === 'string' && m.id.length < 40 && m.id !== me.id) {
+      // (whom the page last raced, told again after a restart of the room (a deploy): kept only in memory here, it was
+      // gone, and a REMATCH asked then went nowhere while the asker's panel waited on, Martin 3 Dec 2026: "elvajonn asked
+      // for rematch and it shows it is waiting for rematch, but hondajee did not get the request". Only when the room
+      // has no word of its own; a rematch on such a word alone needs the other page to have said the same of us)
+      if (!this.last.has(me.id)) { if (this.last.size > 500) this.last.clear(); this.last.set(me.id, { opp: m.id, re: 0, said: 1 }); }
     } else if ((m.op === 're' || m.op === 'reno') && typeof m.id === 'string') {
       const l = this.last.get(me.id);
-      if (l && l.opp === m.id && (m.op === 'reno' || now - l.re > RE_GAP)) {
+      const mutual = l && l.opp === m.id && (!l.said || this.last.get(m.id)?.opp === me.id);
+      // (a rematch the room cannot pass on: the asker told at once, and their page asks it as a challenge instead)
+      if (m.op === 're' && !mutual && m.id.length < 40) this.send(ws, { t: 'drag', op: 'reno', id: m.id, why: 'lost' });
+      if (mutual && (m.op === 'reno' || now - l.re > RE_GAP)) {
         if (m.op === 're') {
           l.re = now;
           // (the asker's lane, m.l, and the other kept for the one asked in the same pair, so nobody else pulls in

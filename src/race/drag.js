@@ -53,6 +53,7 @@ const PRACTICE_WAIT = [1.4, 2.4];           // s from PRACTICE to the first ambe
 const NO_START_S = 20;                      // past green with no clutch drop: the run is off (8 until Martin 2 Dec 2026: "give more time")
 const FADED = 0.25;                         // the other pairs' cars on the strip: this far towards solid (multiplayer.js k: 0.1 + 0.9 k opaque)
 const ROLLOUT_MS = 10000;
+const SLOW_FREE = 2;                         // s a run may fall behind real time before its clock follows real time
 const DONE_TREE_MS = 8000;                  // after one's run the strip's tree shows its lights this long before another pair's                   // after the finish: others still pass through the car this long
 // 'at the strip' within this of its middle: H puts the car back on the line from anywhere in it (Martin 27 Nov: "put to
 // the drag strip if i am in a 2km circle around it"; at 250 m past the ends a car rolled out after a quick run was out
@@ -503,7 +504,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const now = performance.now();
       stickShift(c, 1);
       // (the red light, if any, comes as the car leaves the stage beam: see the run in update())
-      st.tA = now; st.carA = c.time;
+      st.tA = now; st.carA = c.time; st.slow = 0; st.ct = c.time;
       st.phase = 'run'; st.pin = null;
       // (the drive written down from here, for the launches' tyre marks: Martin 2 Dec, "start logging drag tire marks")
       rec?.begin(c.time);
@@ -530,7 +531,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.res = res;
     // the drive to the server: to the finish line, or as far as the run went
     if (rec?.on) {
-      const tr = res.dnf ? rec.cancel(5) : rec.finish(st.carA + (st.leave ? st.leave.t - st.carA + t.q : 0), st.car.time, st.car);
+      const tr = res.dnf ? rec.cancel(5) : rec.finish(st.carA + (st.leave ? st.leave.t - st.carA + t.q : 0), st.ct ?? st.car.time, st.car);
       if (tr) sendLine?.(tr, st.car.spec.id, st.lane, pack(res));
     }
     // this car's best: a clean run (no red light, in its lane)
@@ -1230,9 +1231,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
           else { toast('NO START · P FOR ANOTHER GO', 2400); st.phase = 'line'; st.go = 0; elTime.textContent = '0.000'; elMsg.textContent = ''; showAsk(); mp?.dragSend(inMsg()); }
         }
       }
-      // ---- the run, timed on the car's own clock
+      // ---- the run, timed on the car's own clock; once the game has fallen SLOW_FREE s behind real time on this run
+      // (slow frames, a page made to run slowly, a debugger's pause) the clock keeps real time, as a lap's does
+      // (src/race/race.js; Martin 3 Dec 2026: "clock follows real time, as on laps"). The server holds the run's
+      // figures against its own clock (worker/drag.js CLOCK_OVER).
       if (st.phase === 'run') {
-        const ct = car.time;
+        const over = (now - st.tA) / 1000 - (car.time - st.carA) - SLOW_FREE;
+        if (over > st.slow) st.slow = over;
+        const ct = st.ct = car.time + st.slow;
         if (rec?.on) rec.frame(ct, car);
         if (st.prev && !st.leave && d - st.stagedD >= ROLL) {
           const f = (st.stagedD + ROLL - st.prev.d) / Math.max(1e-6, d - st.prev.d);

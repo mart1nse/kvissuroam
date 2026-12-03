@@ -49,6 +49,7 @@ const RAND_MS = 900;
 const SOLO_MIN = 400, SOLO_MAX = 6000;     // a practice's green: this soon and no later
 const FEED_MAX = 45;            // place messages a second a socket may send (it sends 30)
 const CLOCK_SLACK = 1500;       // a run's figures may come this much before its R/T + ET after green has passed here (the page's estimate of this clock)
+const CLOCK_OVER = 3500;        // ... and no later than this after it: a run's clock follows real time once it is 2 s behind (src/race/drag.js SLOW_FREE, 3 Dec 2026), and 1.5 s for the way here; a page in slow motion took a minute over a run it called 11.5 s
 const TIME_MAX = 120000;        // and no later than this after green
 // a lane on a run longer than this is freed (a page gone quiet): not before its figures could still come, since a page
 // under 20 frames a second drives in slow motion (a quarter mile of 18 s took 87 s on a test machine, 27 Nov 2026,
@@ -534,7 +535,7 @@ export class DragDesk {
         const took = now - l.go, need = ((r.rt ?? 0) + (r.et ?? 0)) * 1000;
         // (the car's middle first heard on the line: a run begun down the strip is no quarter mile)
         const d0 = sv.n >= SEEN_MIN ? l.pts[1] : null;
-        why = took < need - CLOCK_SLACK || took > TIME_MAX ? 'clock' : DRAG_NO_CARS.has(me.car) ? 'car' : dragRefused(me.car, r)
+        why = took < need - CLOCK_SLACK || took > TIME_MAX || (!r.dnf && Number.isFinite(r.et) && took > need + CLOCK_OVER) ? 'clock' : DRAG_NO_CARS.has(me.car) ? 'car' : dragRefused(me.car, r)
           || (sv.n < SEEN_MIN ? 'unseen' : sv.fast ? 'fast' : d0 < LINE_D[0] || d0 > LINE_D[1] ? 'start' : null);
         // (a race of two: figures the server does not believe are no finish on the pages too, as in the history)
         const not = NOT_BELIEVED.has(why) || DRAG_NO_CARS.has(me.car);

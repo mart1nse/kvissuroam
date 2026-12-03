@@ -755,6 +755,35 @@ export function createAudio() {
     o.start(t); o.stop(t + len + 0.02);
   }
 
+  // a short, quiet fanfare when our own car wins a race (Martin 3 Dec 2026: "if i win a race then add a small fanfara
+  // sound, not too loud though"): three quick soft brass notes rising to a held major chord, about 1.4 s. Synthesised
+  // (a few oscillators made only for it, gone when it ends, nothing loaded). Game sound like the start beeps: it
+  // follows the sound switch (through master), and stays under the engine.
+  function fanfare() {
+    if (!ctx || ctx.state !== 'running') return;
+    const t0 = ctx.currentTime + 0.02, out = ctx.createGain(), lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.5;
+    out.gain.value = 0.055;
+    lp.connect(out); out.connect(master);
+    const horn = (f, t, dur, level = 1) => {
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.025);
+      g.gain.setValueAtTime(level * 0.85, t + Math.max(0.04, dur - 0.06));
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur + (dur > 0.4 ? 0.35 : 0.05));
+      g.connect(lp);
+      for (const [type, mul, det] of [['sawtooth', 0.6, -4], ['sawtooth', 0.6, 4], ['triangle', 0.8, 0]]) {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = type; o.frequency.value = f; o.detune.value = det; og.gain.value = mul;
+        o.connect(og); og.connect(g);
+        o.start(t); o.stop(t + dur + 0.45);
+      }
+    };
+    // G4 G4 G4 then C5 with E5 and G5 under it: ta-ta-ta-taaa
+    [0, 0.13, 0.26].forEach((dt) => horn(392, t0 + dt, 0.1, 0.8));
+    for (const [f, l] of [[523.25, 1], [659.25, 0.7], [783.99, 0.6]]) horn(f, t0 + 0.4, 0.9, l);
+  }
+
   // disc golf putts on the Sireli lawn: 'chains' (the disc rattles into the chains and drops into the cage),
   // 'clang' (it glances off the cage or the top band), 'thud' (it lands on the grass). level 0..1 by distance.
   function putt(kind, level = 1) {
@@ -813,7 +842,7 @@ export function createAudio() {
   }
 
   return {
-    start, update, updateRemotes, updateSpace, chime, beep, putt, smash, wood, rubber, panel,
+    start, update, updateRemotes, updateSpace, chime, beep, fanfare, putt, smash, wood, rubber, panel,
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     setCar(spec) {

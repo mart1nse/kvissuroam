@@ -1736,7 +1736,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (won !== !!o.won) { o.won = won; o.el.classList.toggle('won', won); }
       const ta = Math.round((o.tagA ?? 1) * 50) / 50;
       if (ta !== (o.ta ?? 1)) { o.ta = ta; o.el.style.opacity = ta === 1 ? '' : ta; }
-      const rec = o.rp ? o.rp.tag : recs.size ? recordOf(o.name) : '';
+      // (not while we race: a racer close ahead had the record line under its place across a phone's screen, 3 Dec 2026)
+      const rec = o.rp ? o.rp.tag : recs.size && !racing() ? recordOf(o.name) : '';
       if (rec !== (o.rec || '')) { o.rec = rec; if (rec) o.el.dataset.rec = rec; else delete o.el.dataset.rec; }
       v3.set(p[0], p[2] + 3.0, p[1]);
       v3.project(camera);

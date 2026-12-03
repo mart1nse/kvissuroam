@@ -192,6 +192,23 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const showRt = (rt) => { elRt.textContent = rt == null ? '' : `R/T ${rt < 0 ? '−' : ''}${Math.abs(rt).toFixed(3)}`; elRt.classList.toggle('red', rt != null && rt < 0); };
   const elTime = panel.querySelector('.lt b'), elLane = panel.querySelector('.ln'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg');
   const leds = [...panel.querySelectorAll('.shift i')], barMe = panel.querySelector('.bars .me i'), barOp = panel.querySelector('.bars .op'), barOpI = barOp.querySelector('i'), barOpN = barOp.querySelector('span');
+  // the gap back to the other car while ours leads a race of two (Martin 3 Dec 2026: "When i am leading in a drag race,
+  // show me how far back the opponent is. like an arrow to 45 degrees back and to the other lane and meters"): beside
+  // our car on their lane's side, the arrow down and over to it; its text written only when the shown figure changes
+  const gapEl = document.createElement('div');
+  gapEl.id = 'draggap';
+  gapEl.className = 'hidden';
+  gapEl.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 35V7M9 18 20 7l11 11"/></svg><span><b>0</b><small>M</small></span>';
+  hudEl.appendChild(gapEl);
+  const gapN = gapEl.querySelector('b');
+  let gapShown = '', gapSide = '';
+  function showGap(m, side) {
+    if (m == null) { if (gapShown) { gapShown = ''; gapEl.classList.add('hidden'); } return; }
+    const t = m < 10 ? m.toFixed(1) : String(Math.round(m));
+    if (side !== gapSide) { gapSide = side; gapEl.className = side; }
+    else if (!gapShown) gapEl.classList.remove('hidden');
+    if (t !== gapShown) { gapShown = t; gapN.textContent = t; }
+  }
   const treeEl = document.createElement('div');
   treeEl.id = 'dragtree';
   treeEl.className = 'hidden';
@@ -1421,6 +1438,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const on = st.phase !== 'off';
       if (strip.built && dm < 1200) showLamps(now);
       panel.classList.toggle('hidden', !on);
+      if (!on) showGap(null);
       treeEl.classList.toggle('hidden', !(st.phase === 'line' || st.phase === 'tree' || (st.phase === 'run' && now - st.go < 2500)));
       if (on) {
         elLane.textContent = st.lane === 0 ? 'RIGHT LANE' : 'LEFT LANE';
@@ -1438,6 +1456,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         barMe.style.width = `${Math.max(0, Math.min(100, (d / QUARTER) * 100)).toFixed(1)}%`;
         const od = oppD();
         barOp.classList.toggle('hidden', !st.duel);
+        // (leading: from leaving the line to our finish, the other car still coming and heard of lately; both d noses)
+        const fo = st.duel && feed.get(st.duel.id);
+        const lead = !look && st.phase === 'run' && st.leave && od != null && fo && now - fo.seen < 600 && od < QUARTER ? d - od : 0;
+        // (our lane 0 is the right one: theirs to the left, the arrow down and to the left)
+        showGap(lead >= 1 ? lead : null, st.lane === 0 ? 'l' : 'r');
         if (st.duel) { barOpI.style.width = `${Math.max(0, Math.min(100, ((od ?? 0) / QUARTER) * 100)).toFixed(1)}%`; barOpN.textContent = st.duel.name || ''; }
         // the rev bar on the line: where the revs are and the launch's good band
         if (!treeEl.classList.contains('hidden')) {

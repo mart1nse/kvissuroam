@@ -46,8 +46,10 @@ async function open(car, name, q = '', phone = false) {
   await p.addScriptTag({ content: LIB });
   return p;
 }
-// (A as a phone: the lap counter and the lap timer where a phone has them)
-const a = await open('w201', 'VeloA', '&vrace=1', true), c = await open('m3', 'VeloB');
+// (A as a phone: the lap counter and the lap timer where a phone has them; AD=1: A on a desktop, ahead of B, with the
+// gap to B under its car)
+const AD = process.env.AD === '1';
+const a = await open('w201', 'VeloA', '&vrace=1', !AD), c = await open('m3', 'VeloB');
 const r = { flagA: !!a.flag, flagB: !!c.flag };
 // (A's vote starts it alone; B joins in the countdown)
 await a.evaluate(() => __game.raceMode().act());
@@ -96,10 +98,10 @@ await bot(c, 17, 'null');
 await sleep(22000);
 r.hud = await Promise.all([a, c].map((p) => p.evaluate(() => {
   const el = (q) => { const e = document.querySelector(q); return !!e && !e.classList.contains('hidden') && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0; };
-  return { counter: el('#vlapc') ? document.querySelector('#vlapc').textContent : null, timer: el('#velo') };
+  return { counter: el('#vlapc') ? document.querySelector('#vlapc').textContent : null, timer: el('#velo'), behind: el('#rbehind') ? document.querySelector('#rbehind b').textContent : null, behindWho: document.querySelector('#rbehind span')?.textContent };
 })));
 const shots = process.env.SHOTS || '/tmp';
-await a.screenshot({ path: `${shots}/velo-race-phone.png` });
+await a.screenshot({ path: `${shots}/velo-race-${AD ? 'desktop-a' : 'phone'}.png` });
 await c.screenshot({ path: `${shots}/velo-race-desktop.png` });
 // until both are through (five laps of ~345 m: 85 s and 105 s), or 160 s
 await c.waitForFunction(() => { const v = __game.raceMode().view(); return !v.on || v.racers.every((x) => x.ms != null || x.out); }, null, { timeout: 170000, polling: 1000 }).catch(() => {});
@@ -123,6 +125,9 @@ for (const h of r.hud) {
   if (!/^LAP[12]\/5/.test(h.counter || '')) bad.push(`lap counter ${h.counter}`);
   if (!h.timer) bad.push('the lap timer hidden in the race');
 }
+// (the gap behind: A, ahead, on a desktop shows B's a few seconds back; B, last, and a phone show none)
+if (AD) { const g = parseFloat(r.hud[0].behind); if (!(g > 1 && g < 15) || r.hud[0].behindWho !== 'VELOB') bad.push(`A's gap behind ${r.hud[0].behind} ${r.hud[0].behindWho}`); } else if (r.hud[0].behind != null) bad.push('a gap behind on a phone');
+if (r.hud[1].behind != null) bad.push(`a gap behind for the last car (${r.hud[1].behind})`);
 if (r.botA.owedMax !== 2) bad.push(`A owed ${r.botA.owedMax} s (2 expected)`);
 if (r.botA.loops !== 1) bad.push(`A went round ${r.botA.loops} loops (1 expected)`);
 if (!(r.botA.maxY > 5)) bad.push(`the loop did not go up (${r.botA.maxY} m)`);

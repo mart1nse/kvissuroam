@@ -16,9 +16,9 @@
 // WAITING FOR OPPONENT: a driver alone on a line, not on a run nor kept for anyone, with RACE: onto the other line of
 // their pair (worker/drag.js 'in' with `to`, so the server pairs us with them and not with whoever waited longest).
 //
-// Desktop: a column under the MAJORAADI pill's runners on the right (src/style.css #draglive), the ÜLENURME pill with
-// how many hold a lane in brackets. Phones: one row over the online list ("2 RACING · 1 WAITING", a tap: RACE the
-// waiter, or onto the strip). The big map's list: the same rows as the desktop's, under the players.
+// Desktop only (Martin 3 Dec 2026: "mobile does not need it"): a table under the MAJORAADI pill's runners on the right
+// (src/style.css #draglive), the ÜLENURME pill with how many hold a lane in brackets, and the same table on the big
+// map's list under the players.
 // (nothing imported: the rows are worked out in node too, tools/draglive-test.mjs; the strip's mark comes from main.js)
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -58,7 +58,7 @@ export function dragRows(pairs, runs, now, me, near) {
   return { prog: [...prog, ...done], wait, n: new Set(pairs.flatMap((p) => p.filter(Boolean).map((x) => x.id))).size };
 }
 
-export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null, onWatch = null, onStrip = null, record = () => null, mine = () => null }) {
+export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null, onWatch = null, record = () => null, mine = () => null }) {
   const runs = [];                // { run, ids, names, at, e, doneAt, best }
   let pairsOf = () => [];
   let lookAt = 0, dirty = true, rows = { prog: [], wait: [], n: 0 }, ver = 0, key = '';
@@ -106,56 +106,52 @@ export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null
   }
 
   // ---- the rows' HTML (desktop column, big map)
-  const nameOf = (x) => escapeHtml(x.name || '?');
+  // (Martin 3 Dec 2026: "format this more like a table": one driver a row, in columns: what it is (once for a pair),
+  // the driver, the car, the time, and the gap or RACE; each race or practice its own group, a click on it watches)
+  const carOf = (id) => short(id === mp.id ? mp.car : mp.carIdOf(id));
+  const cell = (v, c = '') => `<td${c ? ` class="${c}"` : ''}>${v}</td>`;
+  function group(cls, tag, watch, lines) {
+    const w = watch ? ` data-dlw="${escapeHtml(watch.id)}" title="Watch ${escapeHtml(watch.name)}"` : '';
+    return `<tbody class="${cls}"${w}>${lines.map((l, i) => `<tr${l.w ? ' class="w"' : ''}>${i === 0 ? `<td class="tg" rowspan="${lines.length}"><em>${tag}</em></td>` : ''}${cell(l.name, 'nm')}${cell(l.car, 'car')}${cell(l.t, 'et')}${cell(l.x, 'x')}</tr>`).join('')}</tbody>`;
+  }
   function progRow(r) {
     if (r.k === 'done') {
-      const l = r.e.l.map((s, k) => s && { ...s, k }).filter(Boolean);
+      const l = r.e.l.filter(Boolean).slice().sort((a, b) => (b.win || 0) - (a.win || 0));
       const solo = r.e.k === 'p' || l.length < 2;
-      l.sort((a, b) => (b.win || 0) - (a.win || 0));
-      const one = (s) => `<span class="${s.win ? 'w' : ''}">${escapeHtml(s.name)} <b>${s.nc ? 'NOT COUNTED' : why(s) || f3(s.et)}</b></span>`;
-      const tag = solo ? 'PRACTICE' : l[0].win ? 'WON' : 'NO WINNER';
+      const tag = r.best ? 'STRIP BEST' : solo ? 'PRACTICE' : l[0].win ? 'FINISHED' : 'NO WINNER';
       const id = r.ids.find((x) => x && x !== mp.id) || '';
-      return `<li class="done${r.best ? ' best' : ''}"${id ? ` data-dlw="${escapeHtml(id)}" title="Watch ${escapeHtml(l[0].name)}"` : ''}><em>${r.best ? 'STRIP BEST' : tag}</em> ${one(l[0])}${l[1] ? ` <i>·</i> ${one(l[1])}` : ''}</li>`;
+      const gap = !solo && l[0].win && Number.isFinite(l[0].tot) && Number.isFinite(l[1]?.tot) ? `+${(l[1].tot - l[0].tot).toFixed(3)}` : '';
+      return group(`done${r.best ? ' best' : ''}`, tag, id ? { id, name: l[0].name } : null, l.map((x, i) => ({
+        name: escapeHtml(x.name), car: escapeHtml(short(x.car)), w: !!x.win,
+        t: x.nc ? '' : why(x) ? '' : f3(x.et),
+        x: x.nc ? '<i>NOT COUNTED</i>' : why(x) ? `<i>${why(x)}</i>` : i === 1 ? gap : '' })));
     }
     const tag = r.k === 'run' ? 'RACING' : r.k === 'solo' ? 'PRACTICE' : r.k === 'line' ? 'LINED UP' : 'REMATCH';
     const w = r.l.find((x) => x.id !== mp.id && !x.w) || r.l.find((x) => x.id !== mp.id);
-    const names = r.l.map(nameOf).join(' <i>vs</i> ');
-    return `<li class="${r.k}"${w ? ` data-dlw="${escapeHtml(w.id)}" title="Watch ${escapeHtml(w.name)}"` : ''}><em>${tag}</em> ${names}</li>`;
+    return group(r.k, tag, w, r.l.map((x) => ({ name: escapeHtml(x.name || '?') + (x.id === mp.id ? ' <small>(YOU)</small>' : ''), car: escapeHtml(carOf(x.id)), t: '', x: x.w ? '<i>ON THE WAY</i>' : '' })));
   }
   function waitRow(w) {
-    const car = short(w.me ? mp.car : mp.carIdOf(w.id));
-    return `<li class="wt${w.me ? ' me' : ''}">${nameOf(w)}${w.me ? ' <small>(YOU)</small>' : ''}${car ? ` <small>${escapeHtml(car)}</small>` : ''}${w.me ? '' : ` <button data-dlr="${escapeHtml(w.id)}" title="Race ${escapeHtml(w.name)} on the drag strip">RACE</button>`}</li>`;
+    return group(`wt${w.me ? ' me' : ''}`, w.me ? 'YOU' : 'WAITING', null, [{ name: escapeHtml(w.name || '?'), car: escapeHtml(carOf(w.id)), t: '',
+      x: w.me ? '' : `<button data-dlr="${escapeHtml(w.id)}" title="Race ${escapeHtml(w.name)} on the drag strip">RACE</button>` }]);
   }
-  const more = (n) => (n > 0 ? `<li class="more">+${n} MORE</li>` : '');
+  const more = (n) => (n > 0 ? `<tbody class="more"><tr><td colspan="5">+${n} MORE</td></tr></tbody>` : '');
+  const sec = (t) => `<tbody class="sec"><tr><th colspan="5">${t}</th></tr></tbody>`;
   function html(big = false) {
     const { prog, wait } = rows;
     if (!prog.length && !wait.length) return '';
     const p = prog.slice(0, ROWS_MAX).map(progRow).join('') + more(prog.length - ROWS_MAX);
     const w = wait.slice(0, ROWS_MAX).map(waitRow).join('') + more(wait.length - ROWS_MAX);
     const head = big ? `<h4 class="dl">${mark} ÜLENURME DRAG</h4>` : `<h5>${mark} ÜLENURME DRAG</h5>`;
-    return `${head}${prog.length ? `<div class="sec">IN PROGRESS</div><ul>${p}</ul>` : ''}${wait.length ? `<div class="sec">WAITING FOR OPPONENT</div><ul>${w}</ul>` : ''}`;
+    return `${head}<table class="dlt">${prog.length ? sec('IN PROGRESS') + p : ''}${wait.length ? sec('WAITING FOR OPPONENT') + w : ''}</table>`;
   }
-  // phones: one line, or ''
-  function line() {
-    const run = rows.prog.filter((r) => r.k !== 'done').reduce((n, r) => n + r.l.length, 0);
-    const wt = rows.wait.filter((w) => !w.me).length;
-    if (!run && !wt) return '';
-    const bits = [run ? `${run} RACING` : '', wt ? `<b>${wt} WAITING</b>` : ''].filter(Boolean).join(' · ');
-    return `<button data-dlgo="1" title="${wt ? 'Race the driver waiting at Ülenurme' : 'To the drag strip at Ülenurme'}">${mark}<span>${bits}</span></button>`;
-  }
-
-  // the clicks, wherever the rows are (the desktop column, the phone's line, the big map)
+  // the clicks, wherever the rows are (the column on the right, the big map)
   document.addEventListener('click', (ev) => {
-    const t = ev.target.closest?.('[data-dlr],[data-dlw],[data-dlgo]');
+    const t = ev.target.closest?.('[data-dlr],[data-dlw]');
     if (!t) return;
     ev.stopPropagation();
     t.blur?.();
     if (t.dataset.dlr) onRace?.(t.dataset.dlr);
-    else if (t.dataset.dlw) onWatch?.(t.dataset.dlw);
-    else {
-      const w = rows.wait.find((x) => !x.me);
-      if (w) onRace?.(w.id); else onStrip?.();
-    }
+    else onWatch?.(t.dataset.dlw);
   }, true);
 
   // ---- the desktop column, under the Majoraadi runners
@@ -176,16 +172,14 @@ export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null
     get rows() { return rows; },
     get ver() { return ver; },
     html,
-    line,
     // the ÜLENURME pill's count: those holding a lane (ourselves too)
     get count() { return rows.n; },
     // each frame: on (the column may show: desktop, driving) or not
-    update(on, touch) {
+    update(on) {
       const now = performance.now();
       if (!dirty && now < lookAt) return;
       dirty = false; lookAt = now + LOOK_MS;
       look(now);
-      if (touch) return;
       const h = on ? html() : '';
       if (!col) { if (!h) return; col = document.createElement('div'); col.id = 'draglive'; document.querySelector('#hud').appendChild(col); }
       if (h !== drawn) { drawn = h; col.innerHTML = h; }

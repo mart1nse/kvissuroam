@@ -95,7 +95,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   const box = document.createElement('div');
   box.id = 'people';
   // (Martin, 2026-11-23: the count on top, then you, then the others; no light before the count)
-  box.innerHTML = '<div class="count hidden"><span></span><small class="split hidden"></small></div><div class="me"></div><div class="dl hidden"></div><ul class="who hidden"></ul><div class="up hidden"></div><ul class="feed"></ul><ul class="who st hidden"></ul>';
+  box.innerHTML = '<div class="count hidden"><span></span><small class="split hidden"></small></div><div class="me"></div><ul class="who hidden"></ul><div class="up hidden"></div><ul class="feed"></ul><ul class="who st hidden"></ul>';
   document.querySelector('#hud').appendChild(box);
   const elCount = box.querySelector('.count'), elNum = elCount.querySelector('span'), elSplit = elCount.querySelector('.split'), feed = box.querySelector('.feed');
   const elWho = box.querySelector('.who'), elUp = box.querySelector('.up');   // (desktop: "+N MORE" over the names)
@@ -146,7 +146,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     if (!g || !g.height) return;
     phoneRh = (parseFloat(getComputedStyle(elWho).fontSize) || 10) * 1.45;
     // (the names start under the count and your line; on a short phone those two share a row)
-    let under = Math.max(elCount.getBoundingClientRect().bottom, elMe.getBoundingClientRect().bottom, elDl.classList.contains('hidden') ? 0 : elDl.getBoundingClientRect().bottom);
+    let under = Math.max(elCount.getBoundingClientRect().bottom, elMe.getBoundingClientRect().bottom);
     // (Martin 2026-11-25: the race button stands a little into the list's width on a taller phone; the names go
     // under it, only the count and your line beside it)
     const b = document.getElementById('rbtn')?.getBoundingClientRect(), bx = box.getBoundingClientRect();
@@ -436,13 +436,6 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       rosterKey = `${mp.shown}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}|${dragVer()}`;
     },
     hideRoster() { list.classList.add('hidden'); picked = null; },
-    // phones: the drag strip's line over the names ('' none); the room for the names is measured again
-    dragLine(html) {
-      if (elDl.innerHTML === html) return;
-      elDl.innerHTML = html;
-      elDl.classList.toggle('hidden', !html);
-      phoneAt = 0;
-    },
   };
   return api;
 }

@@ -1564,12 +1564,12 @@ async function boot() {
   });
   if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
     go: (city, k) => { raceMode?.out('map'); stage?.teleported(); goCity(city, { drive: true, dch: k }); } });
-  if (drag) {
+  // (desktop only: Martin 3 Dec 2026, "mobile does not need it")
+  if (drag && !isTouch) {
     dragLive = createDragLive({ mp, cars: CARS, mark: DRAG_MARK, finish: DRAG_FRAME.at(QUARTER, 0), mine: () => (mode === 'drive' ? car : null),
       // (RACE on a driver waiting: onto the other line of their pair, out of whatever else first; the big map closes)
       onRace: (id) => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); drag.raceWith(id); },
       onWatch: (id) => { if (mode !== 'drive' || id === mp.id) return; if (bigmap?.isOpen) closeMap(); watch?.start(id); },
-      onStrip: () => { if (mode !== 'drive') return; if (bigmap?.isOpen) closeMap(); goDrag(); },
       // (the strip's best ET as the board has it, ms: a run under it glows as a new STRIP BEST)
       record: () => { const l = mp.board?.drag?.allTime || []; return l.length ? Math.min(...l.map((r) => r.ms)) : null; } });
     dragLive.pairs = () => drag.pairs;
@@ -2581,7 +2581,6 @@ function dragPill() {
     b.classList.toggle('dlw', wt);
     b.title = `Drag strip at Ülenurme (H there: back on the line)${n ? ` · ${n} on the strip now` : ''}${wt ? ' · somebody waiting for an opponent' : ''}`;
   }
-  if (isTouch) people.dragLine(dragLive.line());
   if (bigmap?.isOpen) people.showRoster();
 }
 
@@ -3692,7 +3691,7 @@ function frame(ts) {
   tyreDefaults();
   people.update();
   // (who drag races at Ülenurme now: desktop's column on the right, the phone's line over the online list, the pill's count)
-  if (dragLive) { dragLive.update(mode === 'drive' && mp.online && drag.phase !== 'tree' && drag.phase !== 'run', isTouch); dragPill(); }
+  if (dragLive) { dragLive.update(mode === 'drive' && mp.online && drag.phase !== 'tree' && drag.phase !== 'run'); dragPill(); }
   const netMs = performance.now() - n0;       // (the other players' part of the frame, for the hitch account)
   if (bigmap.isOpen && mp.count && (mapTimer -= dt) <= 0) { mapTimer = 0.5; bigmap.redraw(); }
 

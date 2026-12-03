@@ -1,5 +1,5 @@
 // Who drag races at Ülenurme now, on the page (src/race/draglive.js, Martin 3 Dec 2026): the desktop column under the
-// track pills, the ÜLENURME pill's count and dot, the big map's rows, the phone's line, and RACE on a waiting driver
+// track pills, the ÜLENURME pill's count and dot, the big map's rows (desktop only; phones show none), and RACE on a waiting driver
 // putting the car on the other line of their pair and telling the server whom it came for.
 // Needs the dev server: npx vite --port 5198, then node tools/draglive-shots.mjs [port=5198] [out=dir]
 // No game server: the page's WebSocket is a fake lobby that says what the strip's pairs are.
@@ -12,13 +12,13 @@ if (out) fs.mkdirSync(out, { recursive: true });
 let bad = 0;
 const check = (n, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}${note ? `  (${note})` : ''}`); if (!ok) bad++; };
 
-const HERE = [['ChromeLynx', 'f40'], ['CosmicSwan', 'm3'], ['NeonWalrus', 'impreza'], ['PixelHeron', 'cgt'], ['SolarBadger', 'e30'], ['VelvetMoose', 'f40']];
+const HERE = [['ChromeLynx', 'f40'], ['CosmicSwan', 'm3'], ['NeonWalrus', 'impreza'], ['PixelHeron', 'cgt'], ['SolarBadger', 'w201'], ['VelvetMoose', 'f40']];
 const players = HERE.map(([name, car], k) => ({ id: `d${k}`, name, car, w: 'map', dg: 1 }));
 const P = (k, run = 0, w = 0) => ({ id: `d${k}`, name: HERE[k][0], run, ...(w ? { w: 1 } : {}) });
 // Lynx and Swan racing, Walrus waiting alone in the right lane, Heron's practice
 const LANES = { t: 'drag', op: 'lanes', p: [[P(0, 1), P(1, 1)], [P(2), null], [null, P(3, 1)]] };
 // Badger beat Moose a moment ago (a new strip best)
-const HIST = { t: 'drag', op: 'hist', e: { id: 9, at: new Date().toISOString(), k: 'd', l: [{ name: 'SolarBadger', car: 'e30', et: 11.204, rt: 0.21, tot: 11.414, win: 1 }, { name: 'VelvetMoose', car: 'f40', et: 11.87, rt: 0.35, tot: 12.22, win: 0, red: 0 }] } };
+const HIST = { t: 'drag', op: 'hist', e: { id: 9, at: new Date().toISOString(), k: 'd', l: [{ name: 'SolarBadger', car: 'w201', et: 11.204, rt: 0.21, tot: 11.414, win: 1 }, { name: 'VelvetMoose', car: 'f40', et: 11.87, rt: 0.35, tot: 12.22, win: 0, red: 0 }] } };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function open(ctx) {
@@ -87,10 +87,12 @@ for (const [kind, ctx] of [['desktop 1440x900', { viewport: { width: 1440, heigh
   const phone = kind.startsWith('phone');
   const p = await open({ ...ctx, deviceScaleFactor: out ? 2 : ctx.deviceScaleFactor });
   const tag = kind.replace(' ', '-');
+  if (!phone) {
   const pill = await p.evaluate(() => { const b = document.querySelector('#trackpills [data-act="track-drag"]'); return b ? [b.textContent, b.classList.contains('dlw')] : null; });
   check(`${kind}: the ÜLENURME pill: 4 hold a lane, a dot for Walrus waiting`, pill && pill[0].includes('ÜLENURME (4)') && pill[1], JSON.stringify(pill));
+  }
   if (!phone) {
-    const col = await p.evaluate(() => { const c = document.getElementById('draglive'); return c && !c.classList.contains('hidden') ? { t: c.innerText, r: c.getBoundingClientRect().toJSON(), pills: document.getElementById('trackpills').getBoundingClientRect().bottom, race: !!c.querySelector('[data-dlr="d2"]') } : null; });
+    const col = await p.evaluate(() => { const c = document.getElementById('draglive'); return c && !c.classList.contains('hidden') ? { t: c.innerText, r: c.getBoundingClientRect().toJSON(), pills: document.getElementById('trackpills').getBoundingClientRect().bottom, race: !!c.querySelector('table.dlt [data-dlr="d2"]') } : null; });
     check(`${kind}: the column: racing, practice, the result (strip best), Walrus waiting with RACE`, col && /RACING/.test(col.t) && /ChromeLynx/.test(col.t) && /PRACTICE/.test(col.t) && /STRIP BEST/.test(col.t) && /11\.204/.test(col.t) && /WAITING FOR OPPONENT/.test(col.t) && col.race, col?.t);
     check(`${kind}: under the track pills, on the right`, col && col.r.top >= col.pills && col.r.right > 1200 * (ctx.viewport.width / 1440), JSON.stringify(col?.r));
     await shot(p, `${tag}-column`);
@@ -105,13 +107,9 @@ for (const [kind, ctx] of [['desktop 1440x900', { viewport: { width: 1440, heigh
     await raced(p, kind);
     await shot(p, `${tag}-raced`);
   } else {
-    const ln = await p.evaluate(() => { const d = document.querySelector('#people .dl'); return d && !d.classList.contains('hidden') ? d.innerText : null; });
-    check(`${kind}: one line over the online list`, ln && /3 RACING/.test(ln) && /1 WAITING/.test(ln), ln);
-    check(`${kind}: no desktop column`, await p.evaluate(() => { const c = document.getElementById('draglive'); return !c || getComputedStyle(c).display === 'none'; }));
-    await shot(p, `${tag}-line`);
-    await p.locator('#people .dl button').tap();
-    await raced(p, kind);
-    await shot(p, `${tag}-raced`);
+    // (Martin 3 Dec 2026: "mobile does not need it")
+    check(`${kind}: phones: no drag column, no line`, await p.evaluate(() => { const c = document.getElementById('draglive'); return (!c || getComputedStyle(c).display === 'none') && !document.querySelector('#people .dl'); }));
+    await shot(p, `${tag}-none`);
   }
   await p.context().close();
 }

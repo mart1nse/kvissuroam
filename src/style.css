@@ -2357,7 +2357,7 @@ body.touch #rbehind { display: none; }
    speedometer at most; IN PROGRESS rows watch on a click, a waiting driver has RACE. Phones: one line over the online
    list. The big map: the same rows under the players. The ÜLENURME pill: a pink dot while somebody waits. */
 #draglive { position: fixed; z-index: 3; right: max(10px, env(safe-area-inset-right)); top: var(--dlt, 110px); display: flex; flex-direction: column; align-items: flex-end;
-  max-width: min(360px, 34vw); max-height: min(44vh, calc(100vh - var(--dlt, 110px) - clamp(170px, 24vw, 280px) - 70px)); overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain;
+  width: max-content; max-height: min(44vh, calc(100vh - var(--dlt, 110px) - clamp(170px, 24vw, 280px) - 70px)); overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain;
   pointer-events: auto; font-size: clamp(9px, 1.2vw, 12px); letter-spacing: .08em; text-align: right; color: #fff; text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
 #draglive::-webkit-scrollbar { display: none; }
 #draglive.hidden, body.touch #draglive { display: none; }
@@ -2365,38 +2365,43 @@ body.touch #rbehind { display: none; }
 :is(#draglive, #roster) svg.trk { width: 1.3em; height: 1.3em; flex: none; overflow: visible; }
 :is(#draglive, #roster, #people) svg.trk path { fill: none; stroke: currentColor; stroke-width: 70; stroke-linecap: round; }
 :is(#draglive, #roster) .sec { margin: 4px 0 1px; font-size: .8em; font-weight: 800; letter-spacing: .22em; color: var(--sun); opacity: .9; }
-:is(#draglive, #roster) .dlr ul, #draglive ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-#draglive ul { align-items: flex-end; }
-:is(#draglive, #roster) li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-#draglive li[data-dlw] { cursor: pointer; }
-@media (hover: hover) and (pointer: fine) { #draglive li[data-dlw]:hover { color: var(--cyan); } }
-:is(#draglive, #roster) li em { font-style: normal; font-size: .78em; font-weight: 800; letter-spacing: .16em; padding: .1em .55em; border-radius: 999px; margin-right: .35em;
-  background: rgba(47, 243, 255, .16); color: var(--cyan); text-shadow: none; vertical-align: .08em; }
-:is(#draglive, #roster) li.run em { background: rgba(255, 43, 214, .3); color: #ffd0f1; }
-:is(#draglive, #roster) li i { font-style: normal; opacity: .6; margin: 0 .25em; }
-:is(#draglive, #roster) li.done em { background: rgba(255, 212, 94, .18); color: var(--sun); }
-:is(#draglive, #roster) li.done b { font: 400 1em 'Russo One', var(--font); letter-spacing: .04em; margin-left: .25em; }
-:is(#draglive, #roster) li.done span.w { color: #ffb8ec; text-shadow: 1px 1px 0 var(--hot), 0 0 6px var(--hot); }
-:is(#draglive, #roster) li.done span.w b { color: #ffe46b; }
-:is(#draglive, #roster) li.done.best em { background: rgba(255, 43, 214, .45); color: #fff; box-shadow: 0 0 10px var(--hot); }
-:is(#draglive, #roster) li.done.best span.w b { color: #fff; text-shadow: 0 0 6px #ffe46b, 0 0 14px var(--hot); }
-:is(#draglive, #roster) li.wt small { margin-left: .4em; font-size: .82em; opacity: .7; letter-spacing: .1em; }
-:is(#draglive, #roster) li.wt.me { opacity: .6; }
-:is(#draglive, #roster) li.more { opacity: .6; }
-:is(#draglive, #roster) li button { margin-left: .6em; font: 800 .82em var(--font); letter-spacing: .16em; padding: .25em .8em; border: none; border-radius: 999px; cursor: pointer;
-  background: rgba(255, 43, 214, .55); color: #fff; text-shadow: 0 0 6px var(--hot); box-shadow: 0 0 10px rgba(255, 43, 214, .45); vertical-align: .05em; }
-@media (hover: hover) and (pointer: fine) { :is(#draglive, #roster) li button:hover { background: rgba(255, 43, 214, .8); } }
+/* (Martin 3 Dec 2026: "format this more like a table ... with pill aesthetic") one driver a row in columns, each race or
+   practice a rounded pill-dark block as the track pills, its kind in a coloured pill on the left */
+table.dlt { border-collapse: separate; border-spacing: 0; margin-left: auto; font-size: 1em; }
+table.dlt th { padding: 7px 4px 3px; text-align: right; font-size: .8em; font-weight: 800; letter-spacing: .22em; color: var(--sun); opacity: .95; }
+table.dlt tbody.sec:first-child th { padding-top: 1px; }
+table.dlt td { padding: .32em .55em; background: rgba(18, 6, 43, .55); white-space: nowrap; background-clip: padding-box; }
+table.dlt tbody:not(.sec) + tbody:not(.sec) tr:first-child td { border-top: 3px solid transparent; }
+table.dlt td.tg { border-radius: 1.2em 0 0 1.2em; padding-left: .35em; vertical-align: middle; text-align: center; }
+table.dlt tr:first-child td:last-child { border-top-right-radius: 1.2em; }
+table.dlt tr:last-child td:last-child { border-bottom-right-radius: 1.2em; }
+table.dlt td.nm { max-width: 9em; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+table.dlt td.car { font-size: .82em; opacity: .7; letter-spacing: .1em; }
+table.dlt td.et { text-align: right; font: 400 1em 'Russo One', var(--font); letter-spacing: .04em; }
+table.dlt td.x { text-align: right; padding-right: .4em; font-size: .85em; }
+table.dlt td.x:empty { padding: 0 .2em; }
+table.dlt td.x i { font-style: normal; font-weight: 800; letter-spacing: .12em; color: #ff9a8a; }
+table.dlt td.x b { font-weight: 800; letter-spacing: .14em; color: #ffd0f1; }
+table.dlt tbody.more td { background: none; opacity: .6; text-align: right; font-size: .85em; }
+table.dlt em { display: inline-block; font-style: normal; font-size: .78em; font-weight: 800; letter-spacing: .16em; padding: .22em .7em; border-radius: 999px;
+  background: rgba(47, 243, 255, .16); color: var(--cyan); text-shadow: none; }
+table.dlt tbody.run em { background: rgba(255, 43, 214, .3); color: #ffd0f1; }
+table.dlt tbody.done em { background: rgba(255, 212, 94, .18); color: var(--sun); }
+table.dlt tbody.done tr.w td.nm { color: #ffb8ec; text-shadow: 1px 1px 0 var(--hot), 0 0 6px var(--hot); }
+table.dlt tbody.done tr.w td.et { color: #ffe46b; }
+table.dlt tbody.best em { background: rgba(255, 43, 214, .5); color: #fff; box-shadow: 0 0 10px var(--hot); }
+table.dlt tbody.best tr.w td.et { color: #fff; text-shadow: 0 0 6px #ffe46b, 0 0 14px var(--hot); }
+table.dlt tbody.wt em { background: rgba(255, 212, 94, .14); color: #ffe7a8; }
+table.dlt tbody.me { opacity: .6; }
+table.dlt tbody[data-dlw] { cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { table.dlt tbody[data-dlw]:hover td { background-color: rgba(26, 84, 120, .75); } }
+table.dlt button { font: 800 .9em var(--font); letter-spacing: .16em; padding: .28em .9em; border: none; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 43, 214, .6); color: #fff; text-shadow: 0 0 6px var(--hot); box-shadow: 0 0 10px rgba(255, 43, 214, .45); }
+@media (hover: hover) and (pointer: fine) { table.dlt button:hover { background: rgba(255, 43, 214, .85); } }
+#roster table.dlt { margin-left: 0; font-size: 12px; }
+#roster table.dlt td { font-weight: 700; }
 #roster .dlr { margin: 10px 0 4px; }
 #roster .dlr h4.dl { margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
-#roster .dlr li { cursor: default; }
-#roster .dlr li[data-dlw] { cursor: pointer; }
-#people .dl { display: none; }
-body.touch #people .dl:not(.hidden) { display: block; margin: 1px 0 2px; pointer-events: auto; }
-body.touch #people .dl button { display: inline-flex; align-items: center; gap: .45em; padding: .2em .75em; border: none; border-radius: 999px; font: 800 .92em var(--font); letter-spacing: .12em;
-  background: rgba(18, 6, 43, .55); color: var(--cyan); text-shadow: none; white-space: nowrap; }
-body.touch #people .dl button svg.trk { width: 1.25em; height: 1.25em; flex: none; }
-body.touch #people .dl button b { color: #ffb8ec; }
 #trackpills button.dlw { position: relative; }
 #trackpills button.dlw::after { content: ''; position: absolute; top: 2px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 6px var(--hot); animation: dlpulse 1.4s ease-in-out infinite; }
 @keyframes dlpulse { 50% { opacity: .25; } }
-@media (max-height: 340px) { body.touch #people .dl { flex: 0 0 100%; text-align: right; } }

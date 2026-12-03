@@ -11,7 +11,7 @@
 //   out            the lap's own cancels still put a racer out: across the turf (a short cut), the wrong way, too long
 //                  off the track, off the velodrome
 // While a loop runs the car is not judged (it goes up and comes down where it went in).
-import { newLap, judgeStep, crossed, lapDone } from './velorules.js';
+import { newLap, judgeStep, crossed, lapDone, where, SECTORS } from './velorules.js';
 import { VELO_RACE } from './veloline.js';
 
 // ease: metres in the car's favour (the server's: ten places a second cut the bends)
@@ -45,4 +45,15 @@ export function raceStep(st, ax, az, bx, bz, dt) {
 export function loopsFor(sec) {
   const n = Math.max(1, Math.round(sec / 2.5));
   return { n, dur: sec };
+}
+
+// R in a race (the game's own: back to a spot a few seconds before, src/main.js goLastSpot) puts the car back along the
+// course. The race goes on from there (racemode.js does not judge the move itself), so the judge's way round goes back
+// with it: the sectors gone back are to be driven again. Judged on as it was, the next step read as a car going the
+// wrong way and put the racer out (3 Dec 2026 test round). A lap counted over the line before the R is not counted
+// twice: the way round starts again short of the sectors the next one needs.
+export function hopBack(st, x, z) {
+  if (!st.started) return;
+  const s = where(x, z).sec, k = (st.j.sec - s + SECTORS) % SECTORS;
+  if (k > 0 && k < SECTORS / 2) { st.j.secs = Math.max(1, st.j.secs - k); st.j.sec = s; }
 }

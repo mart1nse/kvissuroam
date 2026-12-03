@@ -37,6 +37,14 @@ const DRAG_CREEP = 0.25;
 const DRAG_EASE_T = 1.8, DRAG_EASE_SLIP = [1, 6];
 // ...and the pedal going down in first under this speed (m/s; the idle's creep is about 2-3) is a launch too
 const DRAG_ROLL_V = 4;
+// The drag strip's shift window (Martin 2026-12-03: "emphasize this a bit more so the skill would come out", option A of the
+// shift-point sims): each car's quickest shift point (engine.dragShift, else the redline: off the limiter is quickest in the
+// rear-drive cars, the Focus WRC's restricted engine is quickest near 6000) and the DRAG_WIN rpm under it. An upshift from
+// under the window takes DRAG_EARLY s longer for each DRAG_EARLY_STEP rpm it was early (at most DRAG_EARLY_MAX): a shift
+// 500 rpm early costs about 0.1-0.15 s over the quarter mile, 1000 rpm about 0.25-0.45 s (was 0.1-0.6 s on its own).
+// Drag strip only (car.stick). The shift light shows the window (src/race/drag.js).
+const DRAG_WIN = 300, DRAG_EARLY = 0.08, DRAG_EARLY_STEP = 250, DRAG_EARLY_MAX = 0.5;
+export const dragWindow = (spec) => { const top = spec.engine.dragShift ?? spec.engine.redline; return [top - DRAG_WIN, top]; };
 const RECOVER = 0.8;             // how much of the automatic opposite lock goes once a slide starts coming back
 const CASTER = 0.45;             // how far a released wheel follows the slide
 const HB_REV_UP = 9000;         // rpm/s: how fast a free engine (clutch in on the race grid's launch control) revs up at full throttle
@@ -297,8 +305,10 @@ export function stickShift(car, dir) {
       return ev ? 'D' : 1;
     }
     if (ev || car.gear >= s.gears.length) return false;
+    // (a needle bouncing off the limiter dips under the window between cuts: that is not an early shift)
+    const w0 = dragWindow(s)[0], early = car.rpm < w0 && car.revCut <= 0 && (car.cutAgo ?? 9) > 0.15 ? Math.min(DRAG_EARLY_MAX, DRAG_EARLY * Math.ceil((w0 - car.rpm) / DRAG_EARLY_STEP)) : 0;
     car.gear++; car.shiftUp = true; car.locked = true; car.carry = 0;
-    car.shiftTimer = Math.min(s.shiftTime, SHIFT_TIME); car.shiftLen = car.shiftTimer;
+    car.shiftTimer = Math.min(s.shiftTime, SHIFT_TIME) + early; car.shiftLen = car.shiftTimer; car.shiftEarly = early;
     return car.gear;
   }
   if (car.stickRev) return false;

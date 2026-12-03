@@ -4,7 +4,7 @@
 // launch off the limiter (unless the car is four-wheel drive with grip to spare, where more revs only ever help a little).
 // Run: node tools/drag-launch-test.mjs [car]   (band: the launch revs' green arc; limits: the board's limits per car)
 import { CARS } from '../src/cars/specs.js';
-import { createCar, stepCar, speedKmh, stickShift } from '../src/cars/physics.js';
+import { createCar, stepCar, speedKmh, stickShift, dragWindow } from '../src/cars/physics.js';
 const world = { meta: { riverLevel: -10 }, heightAt: () => 0, surfaceAt: () => 1, sdfAt: () => 100, sdfGrad: (x, z, o) => o };
 const dt = 1 / 120;
 const only = process.argv[2];
@@ -32,7 +32,9 @@ function run(spec, rpm) {
     const road = (Math.abs(car.vx) / spec.wheelRadius) * spec.gears[car.gear - 1] * spec.finalDrive * (60 / (2 * Math.PI));
     // (or, with the tyres lit and the needle on the limiter, once the road is most of the way there: as a player does at SHIFT UP!)
     const lit = car.rpm >= spec.engine.redline - 150 && road >= spec.engine.shiftRpm * 0.75;
-    if (!ev && car.shiftTimer <= 0 && (road >= spec.engine.shiftRpm * 0.9 || (LIT && lit)) && car.gear < spec.gears.length) stickShift(car, 1);
+    // (at the car's shift window on the needle, once the road is most of the way there: an upshift from under the window
+    // takes longer, dragWindow in physics.js, 3 Dec 2026)
+    if (!ev && car.shiftTimer <= 0 && ((car.rpm >= dragWindow(spec)[0] && road >= dragWindow(spec)[0] * 0.75) || (LIT && lit)) && car.gear < spec.gears.length) stickShift(car, 1);
     d = Math.hypot(car.x - x0, car.z - z0);
     if (!t60 && d >= FT60) t60 = t;
     if (!t8 && d >= EIGHTH) { t8 = t; v8 = speedKmh(car); }

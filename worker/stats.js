@@ -219,6 +219,69 @@ export function addRace(t, r, now = Date.now()) {
   return true;
 }
 
+// The drag strip at Ülenurme (Martin 3 Dec 2026, "add drag race stats"): every race of two and every practice the strip's
+// desk started, how each run ended, the cars, the board's takes and refusals (by why), challenges and rematches, into
+// the day's totals t.drag. It comes from the lobby (worker/drag.js stat), never from a browser. The driver names of a
+// period are only counted (t.dragWho, a name once a row; the answer gives their number, see dragView), and each car's
+// best ET of the period is kept in t.dragBest. Counted from the evening of 3 Dec 2026 (the strip went live that day).
+const DRAG_ASK = ['ch', 'cht', 'chgo', 're'];
+const DRAG_END = ['fin', 'red', 'foul', 'dnf', 'nc', 'gone'];
+const DRAG_WHO_MAX = 3000;
+export function addDrag(t, e, now = Date.now()) {
+  if (!e || typeof e !== 'object' || e.v !== 1) return false;
+  if (e.city === 'tallinn') t = (t.tln ||= {});
+  const D = (t.drag ||= {});
+  const car = (c) => (typeof c === 'string' && Object.hasOwn(CARS, c) ? c : null);
+  if (e.k === 'off') add(D, 'off', 1);
+  else if (e.k === 'board') add(D, 'board', 1);
+  else if (e.k === 'ref') add((D.ref ||= {}), typeof e.why === 'string' && /^[a-z]{1,12}$/.test(e.why) ? e.why : 'other', 1);
+  else if (e.k === 'ask') { if (!DRAG_ASK.includes(e.a)) return false; add((D.ask ||= {}), e.a, 1); }
+  else if (e.k === 'win') {
+    const c = car(e.car);
+    if (c) add((D.carWin ||= {}), c, 1);
+    if (e.red) add(D, 'winRed', 1);
+  } else if (e.k === 'race' || e.k === 'prac') {
+    const race = e.k === 'race', l = Array.isArray(e.l) ? e.l.slice(0, 2).filter((x) => x && typeof x === 'object') : [];
+    if (!l.length) return false;
+    add(D, race ? 'races' : 'prac', 1);
+    add((D.hour ||= {}), String(tartuHour(new Date(now))), 1);
+    const who = (t.dragWho ||= {});
+    for (const x of l) {
+      const c = car(x.car), p = race ? 'r:' : 'p:';
+      add(D, 'runs', 1);
+      const end = x.gone ? 'gone' : x.nc ? 'nc' : x.red ? 'red' : x.foul ? 'foul' : x.dnf ? 'dnf' : 'fin';
+      add((D.end ||= {}), p + end, 1);
+      if (c) add((D.car ||= {}), c, 1);
+      if (['kb', 'pad', 'wheel', 'touch'].includes(x.inp)) add((D.inp ||= {}), x.inp, 1);
+      const n = typeof x.name === 'string' ? x.name.trim().toLowerCase().slice(0, 40) : '';
+      if (n && (who[n] || Object.keys(who).length < DRAG_WHO_MAX)) who[n] = 1;
+      // reaction times of the runs not jumped (a red light's is below zero), and the finished runs' figures
+      const rt = typeof x.rt === 'number' && x.rt >= 0 && x.rt < 5 ? x.rt : null;
+      if (rt != null && !x.red) { add(D, 'rtSum', rt); add(D, 'rtN', 1); if (rt < 0.5) add(D, 'rtFast', 1); }
+      const et = typeof x.et === 'number' && x.et > 4 && x.et < 120 ? x.et : null;
+      if (end === 'fin' && et != null) {
+        add(D, 'fin', 1);
+        add(D, 'etSum', et);
+        if (c) {
+          add((D.carFin ||= {}), c, 1);
+          const best = (t.dragBest ||= {}), ms = Math.round(et * 1000);
+          if (!best[c] || ms < best[c]) best[c] = ms;
+          const vq = typeof x.vq === 'number' && x.vq > 0 && x.vq < 600 ? Math.round(x.vq * 10) / 10 : 0;
+          const top = (t.dragTrap ||= {});
+          if (vq && (!top[c] || vq > top[c])) top[c] = vq;
+        }
+      }
+    }
+  } else return false;
+  return true;
+}
+// a period's drag figures as the page gets them: the driver names only as their number
+export const dragView = (t) => {
+  if (!t || !t.dragWho) return t;
+  const { dragWho, ...rest } = t;
+  return { ...rest, dragDrivers: Object.keys(dragWho).length };
+};
+
 // One minute of the online lobby (worker/index.js loadTick, Martin 2026-11-24: how many would play online
 // if the cap let them in): online, of them driving, pages waiting outside after SERVER FULL, and since the
 // last minute the refusals, new players turned away, and those who got in after waiting (and how long).
@@ -334,6 +397,9 @@ export function sumDays(rows) {
       else if (k === 'load') mergeLoad((dst.load ||= {}), v);
       else if (k === 'both') { const b = (dst.both ||= {}); for (const [kk, x] of Object.entries(v)) b[kk] = Math.max(b[kk] || 0, x); }
       else if (k === 'raceBest') { const b = (dst.raceBest ||= {}); for (const [c, ms] of Object.entries(v)) if (!b[c] || ms < b[c]) b[c] = ms; }
+      else if (k === 'dragBest') { const b = (dst.dragBest ||= {}); for (const [c, ms] of Object.entries(v)) if (!b[c] || ms < b[c]) b[c] = ms; }
+      else if (k === 'dragTrap') { const b = (dst.dragTrap ||= {}); for (const [c, x] of Object.entries(v)) if (!b[c] || x > b[c]) b[c] = x; }
+      else if (k === 'dragWho') { const b = (dst.dragWho ||= {}); for (const n of Object.keys(v)) b[n] = 1; }
       else if (typeof v === 'number') add(dst, k, v);
       else if (v && typeof v === 'object') merge((dst[k] ||= {}), v);
     }
@@ -360,11 +426,11 @@ export function cityView(d, city) {
 }
 // what of a city's totals the page needs for that city's own cards when both are shown together: its tracks, its races
 // and its headline figures (the map squares, devices and the rest are left out)
-const SPLIT_KEYS = ['sessions', 'loaded', 'drove', 'drive', 'km', 'peak', 'laps', 'quit', 'lapCar', 'lapTry', 'runT', 'runKm', 'stage', 'stageCar', 'race', 'raceBest', 'tl', 'tlCar', 'misc'];
-export const splitOf = (t) => Object.fromEntries(SPLIT_KEYS.filter((k) => t[k] != null).map((k) => [k, t[k]]));
+const SPLIT_KEYS = ['sessions', 'loaded', 'drove', 'drive', 'km', 'peak', 'laps', 'quit', 'lapCar', 'lapTry', 'runT', 'runKm', 'stage', 'stageCar', 'race', 'raceBest', 'tl', 'tlCar', 'misc', 'drag', 'dragBest', 'dragTrap', 'dragWho'];
+export const splitOf = (t) => dragView(Object.fromEntries(SPLIT_KEYS.filter((k) => t[k] != null).map((k) => [k, t[k]])));
 // a day's or an hour's figures for the page's columns
 export const colOf = (v) => ({ sessions: v.sessions || 0, drove: v.drove || 0, drive: v.drive || 0, km: v.km || 0, laps: v.laps?.finish || 0, ls: v.laps?.start || 0, stage: v.stage?.finish || 0, races: v.race?.n || 0,
-  velo: v.tl?.['velo:finish'] || 0, tower: v.tl?.['tower:finish'] || 0 });
+  velo: v.tl?.['velo:finish'] || 0, tower: v.tl?.['tower:finish'] || 0, drag: v.drag?.runs || 0 });
 const cityOf = (s) => (CITIES.includes(s) ? s : 'all');
 
 export class Stats extends DurableObject {
@@ -441,6 +507,13 @@ export class Stats extends DurableObject {
   // a race from the lobby (worker/index.js raceStat): Durable Object RPC, so no browser can call it
   addRace(r) {
     if (!this.addNow((d) => addRace(d, r))) return false;
+    this.cache.clear();
+    return true;
+  }
+
+  // a drag strip count from the lobby (worker/index.js dragStat): RPC like addRace
+  addDrag(e) {
+    if (!this.addNow((d) => addDrag(d, e))) return false;
     this.cache.clear();
     return true;
   }
@@ -580,7 +653,7 @@ export class Stats extends DurableObject {
         }
         // (stealth pages: how many different ones, not which)
         const { err, ghostIds, ...total } = body.total;
-        return json({ ...body, total: { ...total, ghosts: Object.keys(ghostIds || {}).length } });
+        return json({ ...body, total: dragView({ ...total, ghosts: Object.keys(ghostIds || {}).length }) });
       };
       if (url.searchParams.get('ads')) {
         // the adverts' pages /ads and /winbaum (public/ads.html, winbaum.html): per day each advert's views, seconds on

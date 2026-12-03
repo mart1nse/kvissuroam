@@ -10,7 +10,7 @@ const STRIP = { at: (d, w) => [STRIP_O[0] + STRIP_U[0] * d - STRIP_U[1] * w, STR
 const all = [], socks = [];
 const kept = [], refused = [];
 const hist = [];
-const lobby = { broadcast: (m) => all.push(m), ctx: { getWebSockets: () => socks }, dragTime: (t) => kept.push(t), dragRefused: (m, r, why) => refused.push(why), dragHist: (e) => hist.push(e) };
+const lobby = { broadcast: (m) => all.push(m), ctx: { getWebSockets: () => socks }, dragTime: (t) => kept.push(t), dragRefused: (m, r, why) => refused.push(why), dragHist: (e) => hist.push(e), dragStat: (e) => (globalThis.__dragStats ||= []).push(e) };
 const sock = (id, name) => {
   let att = JSON.stringify({ id, name, car: 'f40', ip: `ip-${id}` });
   const ws = { got: [], send: (s) => ws.got.push(JSON.parse(s)), deserializeAttachment: () => JSON.parse(att), serializeAttachment: (a) => { att = JSON.stringify(a); } };

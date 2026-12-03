@@ -937,6 +937,14 @@ export class Lobby extends DurableObject {
     this.ctx.waitUntil?.(p);
   }
 
+  // a drag strip count (worker/drag.js stat) for the stats page, the same way
+  dragStat(e) {
+    const st = this.env?.STATS;
+    if (!st) return;
+    const p = st.get(st.idFromName('stats')).addDrag(this.city === 'tallinn' ? { ...e, city: 'tallinn' } : e).catch(() => {});
+    this.ctx.waitUntil?.(p);
+  }
+
   meta(k) { return this.sql.exec('SELECT v FROM meta WHERE k = ?', k).toArray()[0]?.v ?? null; }
   setMeta(k, v) { this.sql.exec('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, v); }
 

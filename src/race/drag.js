@@ -222,9 +222,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   ask.className = 'hidden';
   // (leaving is the round ✕ in the corner, Backspace on a keyboard: Martin 3 Dec 2026, a LEAVE button wrapped onto a row
   // of its own on phones)
-  ask.innerHTML = `<button class="x" data-drag="leave" title="Leave the line (Backspace)" aria-label="Leave the line">✕</button><h3>READY FOR A DRAG RACE?</h3><div class="btns"><button data-drag="practice">PRACTICE <kbd>P</kbd></button><button data-drag="pick" class="hidden">CHALLENGE</button></div>
+  ask.innerHTML = `<button class="x" data-drag="leave" title="Leave the line (Backspace)" aria-label="Leave the line">✕</button><h3>WAITING FOR AN OPPONENT</h3><div class="btns"><button data-drag="practice">PRACTICE <kbd>P</kbd></button><button data-drag="pick" class="hidden">CHALLENGE</button></div>
     <div class="pick hidden"></div><p class="go"></p><p class="other"></p><p class="how"></p>`;
   hudEl.appendChild(ask);
+  const elTitle = ask.querySelector('h3');
   const elOther = ask.querySelector('.other'), elHow = ask.querySelector('.how'), elGo = ask.querySelector('.go');
   // CHALLENGE while alone on the line (Martin 2 Dec 2026: "on the popup, add a button: CHALLENGE, which will popup the
   // tartu drivers (and perhaps actually also show tallinn ones ...) and you can choose from the list whom to challenge,
@@ -779,6 +780,24 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     mp?.dragSend({ t: 'drag', op: yes ? 'chok' : 'chno', id: c.id });
     if (yes) toast('TO THE DRAG STRIP', 1600);
   }
+  // a question or notice ("CHALLENGE SENT · WAITING FOR", a challenge to us, a rematch asked) under whatever lap timer is up:
+  // its best lines and CROSS THE LINE reach lower than the card's own place on a phone (Martin 3 Dec 2026: "bring lower").
+  // Looked at again a few times a second while it shows, as the timer's lines come and go.
+  let fitAt = 0;
+  function fitAsk(now) {
+    fitAt = now;
+    let low = 0;
+    for (const id of ['lap', 'lapsplit', 'velo', 'velosplit']) {
+      const el = document.getElementById(id);
+      if (!el || el.classList.contains('hidden') || !el.offsetParent) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && r.bottom > low) low = r.bottom;
+    }
+    won.style.top = '';
+    if (!low || document.body.classList.contains('dragrp')) return;
+    const r = won.getBoundingClientRect();
+    if (r.top < low + 14) won.style.top = `${Math.round(Math.max(8, Math.min(low + 14, innerHeight - r.height - 8)))}px`;
+  }
   // the banner: the race just over (YOU WON / YOU LOST, by how much, REMATCH), or the other driver's question
   function showWon(now) {
     if (st.reFrom && now - st.reFrom.at > RE_WAIT) st.reFrom = null;
@@ -798,9 +817,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     else if (sent) key = `s${st.chOut.id}${st.chOut.way ? 'w' : ''}`;
     else if (asked) key = `q${st.reFrom.id}`;
     else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}`;     // (judged again when the other's figures come late)
-    if (key === wonKey) return;
+    if (key === wonKey) { if (key && 'csq'.includes(key[0]) && now - fitAt > 400) fitAsk(now); return; }
     wonKey = key;
     won.classList.toggle('hidden', !key);
+    won.style.top = '';
     // (the outcome up: BACK TO THE LINE away under it, and on phones the folded slip's tab, which sat over the card: the
     // card has a TIMESLIP button there instead. Martin 3 Dec 2026: the buttons were on top of one another on a phone)
     document.body.classList.toggle('dragres', key[0] === 'w');
@@ -817,6 +837,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const re = st.lastOpp === st.chIn.id;      // (the one we last raced: their REMATCH from wherever we are)
       won.innerHTML = `<p class="vs"><b>${escapeHtml(st.chIn.name || 'SOMEBODY')}</b> ${re ? 'WANTS A REMATCH' : 'CHALLENGES YOU TO A DRAG RACE'}${cn && !re ? ` · ${escapeHtml(cn)}` : ''}</p>
         <div class="btns"><button data-re="chyes">ACCEPT</button><button data-re="chno" class="no">NO</button></div>`;
+      fitAsk(now);
       return;
     }
     if (sent) {
@@ -824,12 +845,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const c = st.chOut;
       won.innerHTML = `<p class="vs">${c.way ? `<b>${escapeHtml(c.name || 'THEY')}</b> SAID YES · ON THE WAY FROM ${escapeHtml(c.city || 'THE OTHER CITY')}` : `${c.re ? 'REMATCH ASKED' : 'DRAG RACE CHALLENGE SENT'} · WAITING FOR <b>${escapeHtml(c.name || 'THEM')}</b>${c.city ? ` · ${escapeHtml(c.city)}` : ''}`}</p>
         <div class="btns"><button data-re="chx" class="no">TAKE IT BACK</button></div>`;
+      fitAsk(now);
       return;
     }
     if (asked) {
       won.className = 'ask';
       won.innerHTML = `<p class="vs"><b>${escapeHtml(st.reFrom.name || 'THE OTHER DRIVER')}</b> WANTS A REMATCH</p>
         <div class="btns"><button data-re="yes">ACCEPT</button><button data-re="no" class="no">NO</button></div>`;
+      fitAsk(now);
       return;
     }
     won.className = st.win ? 'win' : 'loss';
@@ -852,8 +875,12 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const alone = !o && !r && canDrive && !!mp?.online;
     if (alone === pickBtn.classList.contains('hidden')) pickBtn.classList.toggle('hidden', !alone);
     if (!alone && !pickEl.classList.contains('hidden')) showPick(false);
+    // (the title says what the line is waiting for, Martin 3 Dec 2026: "change ready for a drag race to waiting for opponent";
+    // with somebody in or on the way to the other lane, or a rematch asked, it is a race about to be)
+    const title = !o && !r ? 'WAITING FOR AN OPPONENT' : 'READY FOR A DRAG RACE?';
+    if (elTitle.textContent !== title) elTitle.textContent = title;
     if ((!o || o.w) && r && (!o || o.id === r.id)) { elOther.innerHTML = `REMATCH ASKED · WAITING FOR <b>${escapeHtml(r.name || 'THE OTHER DRIVER')}</b>`; return; }
-    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : '<b>WAITING FOR AN OPPONENT</b> · ANYONE WHO PULLS IN THE OTHER LANE RACES YOU';
+    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : 'ANYONE WHO PULLS IN THE OTHER LANE RACES YOU';
   }
   // the DRAG STRIP button, H, DRIVE with ÜLENURME picked, BACK TO THE LINE away from the line: onto the line of a free lane
   // sure: the caller has seen to the rest of free() itself (out of a race, off a stage run, not watching: main.js goDrag)

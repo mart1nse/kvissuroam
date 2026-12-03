@@ -1091,6 +1091,30 @@ export class Lobby extends DurableObject {
     return on.has(name.toLowerCase());
   }
 
+  // Is this name online already, under another player (Martin 3 Dec 2026: two "Kompott" drove at once)? Not
+  // counted: ws itself, a socket of the same id (the same page come back), one the server has shut, a ghost.
+  nameOnline(name, ws, id) {
+    const n = name.toLowerCase();
+    for (const o of this.ctx.getWebSockets()) {
+      if (o === ws) continue;
+      const a = o.deserializeAttachment();
+      if (a?.id && !a.x && !a.ghost && a.id !== id && a.name && a.name.toLowerCase() === n) return true;
+    }
+    return false;
+  }
+
+  // the name a player drives under: the one asked for, or while somebody else online has it, the same with a
+  // number after it (Kompott2), so the others never see two of one name. The page keeps the one asked for and
+  // asks for it again on its next connection.
+  freeName(name, ws, id) {
+    if (!this.nameOnline(name, ws, id)) return name;
+    for (let k = 2; k < 100; k++) {
+      const n = `${name.slice(0, 20 - String(k).length).trim()}${k}`;
+      if (!badName(n) && !this.nameOnline(n, ws, id)) return n;
+    }
+    return this.freshName();
+  }
+
   freshName() {
     const on = new Set();
     for (const ws of this.ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a?.id && !a.ghost && a.name) on.add(a.name.toLowerCase()); }
@@ -2156,9 +2180,11 @@ export class Lobby extends DurableObject {
         }
       }
       // (a slur as a name: the others see the name this socket had, or a random one; the page is not told)
-      const name = okName(m.name) || me?.name || this.freshName();
       // (once a ghost, always a ghost on this socket: a later hello cannot announce it)
       const ghost = !!m.ghost || !!me?.ghost;
+      // (one somebody else online already drives under: with a number after it, and the page is told, see freeName)
+      const want = okName(m.name) || me?.name || this.freshName();
+      const name = ghost ? want : this.freeName(want, ws, id);
       const w = cleanWhere(m.w) || me?.w;
       const on = w === 'watch' ? cleanOn(m.on) || me?.on || '' : '';
       const b = m.b === 1 || !!me?.b;              // takes positions in bundles (see TICK)
@@ -2175,7 +2201,7 @@ export class Lobby extends DurableObject {
       const a = { id, name, car: cleanCar(m.car) || 'w201', at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}), ...(m.dg === 1 ? { dc: 1 } : {}) };
       ws.serializeAttachment(a);
       // (tight: the server over 90 % full, so a car left standing goes to the garage, see room())
-      ws.send(JSON.stringify({ t: 'welcome', id, key, players: this.players().filter((p) => p.id !== id), wn: this.watchCounts().get(id) || 0, ...(this.room() ? { tight: 1 } : {}), board: this.board() }));
+      ws.send(JSON.stringify({ t: 'welcome', id, key, name, players: this.players().filter((p) => p.id !== id), wn: this.watchCounts().get(id) || 0, ...(this.room() ? { tight: 1 } : {}), board: this.board() }));
       if (!me?.id && ghost) this.ghostHello(id);
       if (!me?.id && !ghost) { this.broadcast({ t: 'join', id, name, car: a.car, ...(pl ? { pl } : {}), ...(w ? { w } : {}), ...(kn ? { kn, kf: a.kf } : {}), ...(a.dc ? { dg: 1 } : {}) }, ws); this.race.back(a); }
       // (a spectator back on: the count of whom they watch)
@@ -2193,6 +2219,8 @@ export class Lobby extends DurableObject {
     if (m.t === 'name') {
       const name = okName(m.name);                                         // (a slur: silently not taken)
       if (!name || name === me.name || now - (me.nt || 0) < 1500) return;   // (and not a stream of renames)
+      // (another player online has it: not taken, and the page is told, so its name box goes back)
+      if (!me.ghost && this.nameOnline(name, ws, me.id)) { ws.send(JSON.stringify({ t: 'nametaken', name, keep: me.name })); return; }
       me.name = name; me.nt = now; ws.serializeAttachment(me);
       if (!me.ghost) { this.broadcast({ t: 'name', id: me.id, name }, ws); this.race.changed(me); }
     } else if (m.t === 'plate') {

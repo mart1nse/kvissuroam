@@ -49,7 +49,7 @@ const RAND_MS = 900;
 const SOLO_MIN = 400, SOLO_MAX = 6000;     // a practice's green: this soon and no later
 const FEED_MAX = 45;            // place messages a second a socket may send (it sends 30)
 const CLOCK_SLACK = 1500;       // a run's figures may come this much before its R/T + ET after green has passed here (the page's estimate of this clock)
-const CLOCK_OVER = 3500;        // ... and no later than this after it: a run's clock follows real time once it is 2 s behind (src/race/drag.js SLOW_FREE, 3 Dec 2026), and 1.5 s for the way here; a page in slow motion took a minute over a run it called 11.5 s
+const CLOCK_OVER = 6500;        // ... and no later than this after it: a run's clock follows real time once it is 2 s behind (src/race/drag.js SLOW_FREE, 3 Dec 2026), and 1.5 s for the way here, and 3 s for the room standing still meanwhile (Ott's 11.767 refused 'clock' through one, 3 Dec 2026); a page in slow motion took a minute over a run it called 11.5 s
 const TIME_MAX = 120000;        // and no later than this after green
 // a lane on a run longer than this is freed (a page gone quiet): not before its figures could still come, since a page
 // under 20 frames a second drives in slow motion (a quarter mile of 18 s took 87 s on a test machine, 27 Nov 2026,

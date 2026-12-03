@@ -583,6 +583,17 @@ export class Lobby extends DurableObject {
       if (rows.length) this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('restore-drag-fast', '1');
     }
+    // ... and again for those refused after that fix went live (#1393's 2 s was too little: the room stood still for up
+    // to 5 s), with Ott's CGT 11.767 refused 'clock' through one of those stands.
+    if (!this.meta('restore-drag-fast-2')) {
+      const rows = this.sql.exec("SELECT at, car, ms, name FROM replay_refused WHERE track = ? AND at > '2026-12-03T19:59:00Z' AND (why = 'drag: fast' OR (why = 'drag: clock' AND at = '2026-12-03T20:07:32.537Z'))", DRAG_TRACK).toArray();
+      for (const r of rows) {
+        if (!(r.ms > 0) || !cleanCar(r.car) || !r.name) continue;
+        this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, splits, inp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', DRAG_TRACK, r.name, r.car, r.ms, r.at, tartuDay(new Date(r.at)), '{}', null);
+      }
+      if (rows.length) this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('restore-drag-fast-2', '1');
+    }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     this.initPoses();

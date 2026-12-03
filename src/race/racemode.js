@@ -460,12 +460,12 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
   // ---- drawn four times a second (and at once after a click or a message)
   function render() {
     const t = now(), mine = me(), ph = phaseOf(t), mph = phaseFor(mine, t);
-    show(btn, !!r && mp.online);
+    show(btn, !!r && mp.shown);
     // the finish glows for everyone once the racers are away from the start (not at their first pass)
-    halo?.(!!r && mp.online && r.on && !isVelo() && ph === 'race' && t - r.tGreen > 25000);
+    halo?.(!!r && mp.shown && r.on && !isVelo() && ph === 'race' && t - r.tGreen > 25000);
     // (offline: the marks the lights and the list put on the page go with them. A connection lost on the grid left
     // the lap's panel hidden until the next word from the server, 29 Nov 2026)
-    if (!r || !mp.online) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); document.body.classList.remove('racegrid', 'racelist', 'velorace'); show(lapc, false); lapcWas = ''; setBehind('', ''); return; }
+    if (!r || !mp.shown) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); document.body.classList.remove('racegrid', 'racelist', 'velorace'); show(lapc, false); lapcWas = ''; setBehind('', ''); return; }
     const v = r.vote, voted = v.ids.includes(mp.id), n = v.ids.length;
     const pips = (k, of) => `<span class="pips">${Array.from({ length: Math.min(of, 8) }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>`;
     const key = isTouch ? 'TAP' : 'PRESS 1';

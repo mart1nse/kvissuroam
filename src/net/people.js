@@ -62,7 +62,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   // cut off, under a line with the city's name that takes you there (desktop); on the big map under this city's names
   // with a GO button (phones too). Names
   // only: their cars are on another map, so no dot, no thumb, no watching.
-  const otherCity = () => { const o = mp.online ? others() : null; return o && o.n > 0 ? o : null; };
+  const otherCity = () => { const o = mp.shown ? others() : null; return o && o.n > 0 ? o : null; };
   // a thumbs up button for a player on the map: lit, or faint while the last one to them is under 30 s old or
   // they had their share from us today
   const kuBtn = (p) => {
@@ -184,7 +184,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     // about 60% of the room (it scrolls to your row); the names fill what is left under it
     if (raceList) {
       const room = bottom - under - rl.getBoundingClientRect().top - 10;
-      rl.style.maxHeight = `${Math.max(fs * 10, mp.online && mp.count > 0 ? room * 0.6 : room)}px`;
+      rl.style.maxHeight = `${Math.max(fs * 10, mp.shown && mp.count > 0 ? room * 0.6 : room)}px`;
     }
     const top = raceList ? rl.getBoundingClientRect().bottom + 10 : rb ? rb.getBoundingClientRect().bottom + 12 : 12;
     // (whole rows with the 1px gaps between them, so no row stands half cut at rest and "+N MORE" counts them all:
@@ -266,19 +266,19 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     // (stealth, ?off=100: a reminder that nobody else can see us)
     const myRec = mp.name ? mp.recordOf(mp.name) : '';
     const nm = mp.name ? `YOU: ${mp.name}` : '';
-    const wn = mp.online ? mp.watchers() : 0, sp = watching();
-    const nmMore = `${mp.stealth ? ' · HIDDEN' : ''}${mp.online ? '' : mp.full ? (mp.queuePos ? ` · SERVER FULL · QUEUE ${mp.queuePos}` : ' · SERVER FULL') : ' · OFFLINE'}${wn ? ` · WATCHED · ${wn}` : ''}${sp ? ' · WATCHING' : ''}`;
-    const vm = mp.online ? votes?.() : null;
+    const wn = mp.shown ? mp.watchers() : 0, sp = watching();
+    const nmMore = `${mp.stealth ? ' · HIDDEN' : ''}${mp.shown ? '' : mp.full ? (mp.queuePos ? ` · SERVER FULL · QUEUE ${mp.queuePos}` : ' · SERVER FULL') : ' · OFFLINE'}${wn ? ` · WATCHED · ${wn}` : ''}${sp ? ' · WATCHING' : ''}`;
+    const vm = mp.shown ? votes?.() : null;
     // (phones, Martin 2026-11-24: the list is lined up on the right, so the colour dot goes at the right end of the
     // name; the thumb stays in front of it. The name in its own box, cut short there, so the dot is never cut off.)
     const row = (lead, dot, words, rec) => (touch ? `${lead}<span class="nm">${words}</span>${dot}${rec}` : `${lead}${dot}${words}${rec}`);
     const meHtml = nm ? row(mark(vm, mp.id), `<i style="--c:${ME_COLOUR}"></i>`, `${escapeHtml(nm)}${carTag(mp.car)}${escapeHtml(nmMore)}`, myRec ? ` ${recTag(myRec, mp.recordTime(mp.name))}` : '') : '';
     if (meHtml !== meLast) { meLast = meHtml; elMe.innerHTML = meHtml; }
     elMe.classList.toggle('back', !!sp);
-    const drivers = mp.online ? mp.drivers() : [];
+    const drivers = mp.shown ? mp.drivers() : [];
     // (everyone connected counts, Martin 29 Nov; those not on the map are listed greyed at the far end)
-    const everyone = mp.online ? mp.present() : [];
-    const n = mp.online ? everyone.length + 1 : 0;
+    const everyone = mp.shown ? mp.present() : [];
+    const n = mp.shown ? everyone.length + 1 : 0;
     const drive = drivers.filter((p) => !idle(p)).sort(byName);
     const onMap = new Set(drive.map((p) => p.id));
     const grey = everyone.filter((p) => !onMap.has(p.id)).sort(byName);
@@ -290,13 +290,13 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const oc = otherCity();
     // (both cities' rooms in the count, Martin 2 Dec 2026: "24 ONLINE / 13 TARTU 11 TLN, the other city name being
     // clickable"; the other's from the answer its room already gives every half minute, none while offline here)
-    const o2 = mp.online ? others() : null;
+    const o2 = mp.shown ? others() : null;
     if (armed && performance.now() > armedTill) armed = null;
     const key = `${armed || ''}|${listMax}|${phoneRoom}|${n}|${o2 ? `${o2.city}${o2.n}` : ''}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
-    if (myCar && rosterKey && rosterKey !== `${mp.online}|${mp.online ? mp.present().length : 0}|${vm?.key || ''}|${oc ? oc.v : 0}` && !list.classList.contains('hidden')) api.showRoster();
+    if (myCar && rosterKey && rosterKey !== `${mp.shown}|${mp.shown ? mp.present().length : 0}|${vm?.key || ''}|${oc ? oc.v : 0}` && !list.classList.contains('hidden')) api.showRoster();
     elCount.classList.toggle('hidden', n === 0);
     const all = n + (o2 ? o2.n : 0);
     elNum.textContent = `${all} ONLINE`;
@@ -415,22 +415,22 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       myCar = car;
       // always listed, alone too (Martin, 2026-11-23: alone on the map the list was hidden, so it looked
       // as if he had dropped out); with the connection down it says so instead of a count
-      const others = mp.online ? mp.present() : [];
-      const vm = mp.online ? votes?.() : null;
+      const others = mp.shown ? mp.present() : [];
+      const vm = mp.shown ? votes?.() : null;
       const onMap = (p) => p.x !== undefined && !idle(p);
       const driving = others.filter(onMap), away = others.filter((p) => !onMap(p));
       shown = [{ id: mp.id, name: `${mp.name || 'YOU'} (you)`, me: true, car: mp.car, x: car?.x, z: car?.z }, ...driving.sort(byName), ...away.sort(byName)];
       const sel = (p) => picked === (p.me ? 'me' : p.id) && canWatch(p);
       const tail = (p) => (sel(p) ? ` <small class="go">${touch ? 'TAP' : 'CLICK'} AGAIN TO ${p.me ? 'DRIVE' : 'WATCH'}</small>` : '');
       const row = (p, i) => `<li data-i="${i}" class="${p.me ? 'me' : p.x === undefined || idle(p) ? 'idle' : ''}${sel(p) ? ' sel' : ''}"${sel(p) ? ` title="${p.me ? 'Click again to drive your car' : 'Click again to watch'}"` : ''}>${mark(vm, p.id)}${p.me ? '<b>▲</b>' : `${onMap(p) ? kuBtn(p) + (touch ? '' : dchBtn(p)) : ''}<b style="color:${p.colour}">●</b>`} ${escapeHtml(p.name)}${carTag(p.car)}${p.wn && !p.me && onMap(p) ? ` <small class="wn">WATCHED · ${p.wn}</small>` : ''}${p.w === 'garage' && !p.me ? ' <small>GARAGE</small>' : p.w === 'watch' && !p.me ? ' <small>WATCHING</small>' : p.x === undefined && !p.me ? ' <small>AWAY</small>' : ''}${p.me && mp.stealth ? ' <small>HIDDEN</small>' : ''}${tail(p)}</li>`;
-      const head = mp.online ? `${others.length + 1} ONLINE` : mp.full ? `SERVER FULL · ${mp.queuePos ? `QUEUE ${mp.queuePos} · ` : ''}DRIVING OFFLINE` : 'OFFLINE · RECONNECTING';
+      const head = mp.shown ? `${others.length + 1} ONLINE` : mp.full ? `SERVER FULL · ${mp.queuePos ? `QUEUE ${mp.queuePos} · ` : ''}DRIVING OFFLINE` : 'OFFLINE · RECONNECTING';
       // (the other city: its name and count, a button there, and its names, greyed: they are on another map)
       const oc = otherCity();
       const ocName = oc ? (oc.city === 'tallinn' ? 'TALLINN' : 'TARTU') : '';
       const ocHtml = oc ? `<h4 class="oc">${ocName} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${oc.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">GO ⇄</button></h4><ul>${[...oc.list].sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name)).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>` : '';
-      list.innerHTML = `<h4 class="hd${mp.online ? '' : ' off'}" title="Fold or open the list">${head}<i></i></h4><ul>${shown.map(row).join('')}</ul>${ocHtml}`;
+      list.innerHTML = `<h4 class="hd${mp.shown ? '' : ' off'}" title="Fold or open the list">${head}<i></i></h4><ul>${shown.map(row).join('')}</ul>${ocHtml}`;
       list.classList.remove('hidden');
-      rosterKey = `${mp.online}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}`;
+      rosterKey = `${mp.shown}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}`;
     },
     hideRoster() { list.classList.add('hidden'); picked = null; },
   };

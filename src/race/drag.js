@@ -483,7 +483,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     tape.begin(run || `p${go}`);
     st.beepK = -1; showRt(null);
     foldSlip();                // (the tree where the slip was)
-    st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.sv = null;
+    st.limT = 0; st.limGear = 0; st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.sv = null;
     hideAsk();
     elMsg.textContent = duel ? `VS ${duel.name || 'THE OTHER LANE'}` : 'PRACTICE';
     st.toldGo = false;
@@ -535,6 +535,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     }
     // this car's best: a clean run (no red light, in its lane)
     const id = st.car.spec.id;
+    // (what this run is set against on its slip, before it changes them: this car's best here and the strip's record,
+    // Martin 3 Dec 2026: "show also the diff to the best my time with this car and diff to the best in general time")
+    const rec0 = (mp?.board?.drag?.allTime || []).reduce((m, x) => (Number.isFinite(x?.ms) && (!m || x.ms < m.ms) ? x : m), null);
+    st.gaps = { own: best[id]?.et ?? null, rec: rec0 ? { et: rec0.ms / 1000, name: String(rec0.name || ''), car: rec0.car } : null };
     let pb = false;
     if (!res.dnf && !res.red && !res.foul && (!best[id] || res.et < best[id].et)) {
       best[id] = { et: +res.et.toFixed(3), vq: Math.round(res.vq), rt: +rt.toFixed(3), at: new Date().toISOString() };
@@ -591,6 +595,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // The slip's columns are the lanes, the left lane's on the left (Martin 28 Nov: "always show left columns as LEFT LANE
   // and right column as RIGHT LANE (and highlight which is you)"); a run alone has its own lane's column only.
   // (lane 1 is the left lane, as the panel says)
+  // this run's 1/4 mile against this car's best before it and the strip's record (green quicker, pink slower)
+  function gapLine(r) {
+    const g = st.gaps;
+    if (!g || r.dnf || !Number.isFinite(r.et)) return '';
+    const d = (x) => { const v = r.et - x, c = v < 0 ? 'up' : v > 0 ? 'dn' : ''; return `<b class="${c}">${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(3)}</b>`; };
+    const own = g.own != null ? `<span>YOUR ${escapeHtml(st.car.spec.short.toUpperCase())} BEST <i>${g.own.toFixed(3)}</i> ${d(g.own)}</span>` : '';
+    const rec = g.rec ? `<span>RECORD <i>${g.rec.et.toFixed(3)}</i><small> ${escapeHtml(g.rec.name)}${CARS[g.rec.car] ? ` · ${escapeHtml(CARS[g.rec.car].short)}` : ''}</small> ${d(g.rec.et)}</span>` : '';
+    return own || rec ? `<p class="gap">${own}${rec}</p>` : '';
+  }
   function slipRow(lbl, a, b, cls = '') {
     const me = `<td class="me">${a}</td>`, other = st.duel ? `<td>${b}</td>` : '';
     return `<tr${cls ? ` class="${cls}"` : ''}><th>${lbl}</th>${st.lane === 1 ? me + other : other + me}</tr>`;
@@ -644,7 +657,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       ${slipRow('1/4 MILE', q(r), st.duel?.res ? q(o) : '–')}
       ${slipRow('TRAP KM/H', `<b>${kmh(r.vq)}</b>`, `<b>${kmh(o.vq)}</b>`)}
       </tbody><tbody class="sum">${slipRow('R/T + ET', sumOf(r, true), sumOf(o, false))}</tbody></table>
-      <p class="pb">${st.car.spec.short.toUpperCase()} BEST · ${b ? `${b.et.toFixed(3)} @ ${b.vq} KM/H` : 'NO CLEAN RUN YET'}${r.foul ? ' · OUT OF LANE' : ''}${r.dnf && st.dnfWhy ? ` · ${st.dnfWhy}` : ''}</p>
+      ${gapLine(r)}<p class="pb">${st.car.spec.short.toUpperCase()} BEST · ${b ? `${b.et.toFixed(3)} @ ${b.vq} KM/H` : 'NO CLEAN RUN YET'}${r.foul ? ' · OUT OF LANE' : ''}${r.dnf && st.dnfWhy ? ` · ${st.dnfWhy}` : ''}</p>
       <div class="bt">${canReplay() ? '<button class="rp" data-drag="replay">▶ REPLAY</button>' : ''}<button data-drag="again">↺ BACK TO THE LINE <kbd>R</kbd></button></div>`;
     slip.classList.toggle('small', smallScreen());
     slip.classList.toggle('hidden', !!st.slipFold);
@@ -1233,6 +1246,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       // ---- the run, timed on the car's own clock
       if (st.phase === 'run') {
         const ct = car.time;
+        // (2 s on the rev limiter: a small SHIFT UP! once for that gear, Martin 3 Dec 2026: "perhaps if i have been on the
+        // limiter for 2 sec in drag show a small remind shift up!")
+        if ((car.cutAgo ?? 9) < 0.6 && !car.neutral && car.gear < (car.spec.gears?.length || 9)) st.limT = (st.limT || 0) + dt; else st.limT = 0;
+        if (st.limT > 2 && st.limGear !== car.gear) { st.limGear = car.gear; toast(touch ? 'SHIFT UP!' : `SHIFT UP! · ${gearKey()}`, 1600, { small: true }); }
         if (rec?.on) rec.frame(ct, car);
         if (st.prev && !st.leave && d - st.stagedD >= ROLL) {
           const f = (st.stagedD + ROLL - st.prev.d) / Math.max(1e-6, d - st.prev.d);

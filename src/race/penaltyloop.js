@@ -5,23 +5,39 @@
 // itself is as straight as possible. this will ensure the racer who finishes first actually is first. loop time is
 // then the current penalty time. 2s one loop, 5 sec 2 loops").
 //
-// The seconds owed (src/race/veloracerules.js) wait for a moment on a straight where the car runs straight on the track
-// (ready). Then the car is taken out of the driver's hands: up a see-through loop of track that stands there for it, round
-// once (twice for 5 s) in exactly the seconds owed, and down onto the spot where it went in, at the speed it went in with,
-// facing the same way. Its physics do not run meanwhile; the others see it go round by its positions (pitch is sent as
-// any car's) and the loop's ring from the race's state ('rl', worker/race.js), and the server serves the seconds when it
-// sees the car come back down there (worker/velofollow.js).
+// Where (Martin 3 Dec 2026, a second go: "lets define that the penalty lap will always come in the middle of the lap ...
+// it is always know that it will happen and you could already show the loop infront of you when you turn onto the
+// straigth. the loop adjust pased on your trajectory constantly"): always half way along a straight (u = 0, the home
+// straight's middle is 13 m short of the finish line). Whatever is owed when the car gets there is served there in one
+// go, whatever the car is doing (straight or not, on the track or a wheel off it). From the moment something is owed
+// the loop stands faint ahead in the middle of the next straight, where the car's way meets it, and follows the car's
+// line until the car is in it. Then the car is taken out of the driver's hands: up the loop, round once (twice for
+// 5 s) in exactly the seconds owed, and down onto the spot where it went in, at the speed it went in with, facing the
+// same way. Its physics do not run meanwhile; the others see it go round by its positions (pitch is sent as any car's)
+// and the loop's ring from the race's state ('rl', worker/race.js), and the server serves the seconds when it sees
+// the car come back down there (worker/velofollow.js).
+//
+// The edge cases: a penalty earned before a straight's middle (wide out of the bend onto it, over the line on the
+// straight itself) is served at that middle with what was owed before, as long as there are LEAD metres left to see
+// the loop come; less than that, or past the middle, at the next straight's. Nothing is judged in the loop. A car in
+// the air, crashed or on its side as it reaches the middle goes round as soon as it is fit again on that straight;
+// not before its end (or 4 m short of the finish line's reach), the next straight's middle. On the last lap what is
+// left after the home straight's middle is added to the time at the finish (worker/race.js r.pa).
 //
 // Light: one ring of two thin neon hoops and a faint see-through band, made once and moved, a few more for the others'
 // loops (as many as loop at the same moment); no pictures.
 import * as THREE from 'three';
-import { where, FIN_U, STRAIGHT_U } from './velorules.js';
-import { nearest, at as courseAt, LEN } from './veloline.js';
+import { where, toXZ, FIN_U, STRAIGHT_U } from './velorules.js';
+import { nearest, at as courseAt } from './veloline.js';
 import { loopsFor } from './veloracerules.js';
 
 const R_MIN = 3.6, R_MAX = 9;          // m: the loop's size, from the speed it is entered at (one turn in its time)
 const FLAT_U = 24;                     // |u| under this the straight is flat (the banking rises past 26 m)
 const W = 3.4;                         // m across the loop's track
+const LEAD = 6;                        // m before a middle: a penalty earned closer waits for the next straight's
+const SHOW_U = STRAIGHT_U + 10;        // |u| under this (coming onto the straight) the loop ahead shows
+// the middles of the two straights on the course's middle line (s), and the middle line's v there
+const S_MID = [1, -1].map((sg) => nearest(...toXZ(0, sg * 35.7)).s);
 
 // The pose on a loop: e from 0 to 1 over the whole of it; into out { x, y, z, pitch, fwd (m/s along), up (m/s) }
 export function loopPose(l, e, out) {
@@ -37,7 +53,7 @@ function ring(scene) {
   const g = new THREE.Group();
   const neon = (hex) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.9, depthWrite: false });
   // two hoops at the track's edges (a hoop of radius 1, made bigger by the group's scale) and the band between
-  const hoop = new THREE.TorusGeometry(1, 0.012, 6, 64);
+  const hoop = new THREE.TorusGeometry(1, 0.02, 6, 64);
   const a = new THREE.Mesh(hoop, neon(0x7ff3ff)), b = new THREE.Mesh(hoop, neon(0xff9be6));
   a.position.x = -W / 2; b.position.x = W / 2;
   a.rotation.y = b.rotation.y = Math.PI / 2;
@@ -61,48 +77,104 @@ function setRing(g, l) {
   band.scale.set(l.R, 1, l.R);
   g.visible = true;
 }
+// a ring's look: in a loop, or waiting ahead
+function fade(g, k) {
+  if (g.userData.k === k) return;
+  g.userData.k = k;
+  const [a, b, band] = g.userData.parts;
+  // (ahead the band a little stronger: from behind, the way the car comes, the hoops are edge on)
+  a.material.opacity = b.material.opacity = 0.9; band.material.opacity = k < 1 ? 0.34 : 0.22;
+}
 
 export function createPenaltyLoop({ scene, warm = null }) {
-  let owed = 0;               // s still to serve
-  let wait = false;           // owed on this straight: the loop waits for the next one (past a bend)
+  let owed = 0;               // s to serve at the next straight's middle
+  let later = 0;              // s earned too near or past a middle: the one after
+  let prevU = null;           // the car's u last frame (the middle is u = 0, crossed the way the cars go)
+  let late = false;           // at the middle, not fit to go round: as soon as it is, on this straight
   let cur = null;             // the loop going on: { x, y, z, yaw, R, n, T (ms), t (s gone), sec, keep: car state }
-  let mine = null;            // our ring
+  let mine = null;            // our ring (ahead, faint; then the loop)
+  let ahead = null;           // where it stands ahead: { x, y, z, yaw, R } (eased toward the car's line)
   const others = new Map();   // racer id -> their ring
   const pose = {};
   const make = () => (warm ? warm.scope(() => ring(scene)) : ring(scene));
+  // (along the straight the way the cars go: u grows on the home straight (v > 0), falls on the far one)
+  const along = (w) => (w.v > 0 ? w.u : -w.u);
+  const fit = (car) => !(car.crash || car.tipped || car.airborne || car.inWater);
+  // the last place on this straight a late loop may start: short of the finish line's reach, or the banking
+  const lastAlong = (w, R) => (w.v > 0 ? FIN_U - R - 4 : FLAT_U);
+  const hide = () => { if (mine && !cur) mine.visible = false; ahead = null; };
 
   return {
-    get owed() { return owed; },
+    // all that is owed (the HUD, the finish)
+    get owed() { return owed + later; },
     get active() { return !!cur; },
-    owe(sec) { owed += sec; wait = true; },
+    owe(sec, car = null) {
+      // (too near a middle to see it come, or past it on this straight: the next one's)
+      const w = car && where(car.x, car.z), a = w && along(w);
+      if (w && Math.abs(w.u) < STRAIGHT_U && a > -LEAD && !(late && a < lastAlong(w, R_MAX))) later += sec;
+      else owed += sec;
+    },
     // a new race, or out of it: nothing owed, no loop
     reset(car = null) {
       if (cur && car) this.end(car);
-      owed = 0; cur = null; wait = false;
-      if (mine) mine.visible = false;
+      owed = later = 0; cur = null; prevU = null; late = false;
+      hide();
     },
-    // Is this a moment to go round? On a straight, the car on the track and running straight along it, fast enough,
-    // and not so near the line that the loop would reach over it. strict: the first half of the straight asks for a
-    // straighter car than the second (there it takes the best it gets before the bend).
+    // Each frame out of a loop: the loop ahead follows the car's line; true when the car is at the middle and goes
+    // round now
     ready(car) {
-      if (owed <= 0 || cur) return false;
-      if (car.crash || car.tipped || car.airborne || car.inWater) return false;
-      const w = where(car.x, car.z);
-      // ("on the next straight": not the one it was owed on; a bend in between)
-      if (wait) { if (Math.abs(w.u) >= STRAIGHT_U) wait = false; else return false; }
-      if (Math.abs(w.u) > FLAT_U || w.din > -1.2 || w.dout > -1.2) return false;
-      if (!(car.vx > 6)) return false;
-      const n = nearest(car.x, car.z), tan = courseAt(n.s).yaw;
-      let d = car.yaw - tan; d = Math.atan2(Math.sin(d), Math.cos(d));
-      // (the way along the straight: u grows on the home straight, falls on the far one; the half still ahead)
-      const along = w.v > 0 ? w.u : -w.u, late = along > 2;
-      const lim = late ? 0.22 : 0.09;
-      if (Math.abs(d) > lim || Math.abs(car.steer) > (late ? 0.18 : 0.07) || Math.abs(car.yawRate) > (late ? 0.25 : 0.1)) return false;
-      // (the loop goes R ahead and back: not over the line)
-      const R = this.size(car.vx);
-      if (w.v > 0 && w.u < FIN_U + 1 && w.u > FIN_U - R - 4) return false;
-      if (n.s > LEN - R - 6 || n.s < 1) return false;
-      return Math.abs(w.u) < STRAIGHT_U;
+      if (cur) return false;
+      const w = where(car.x, car.z), a = along(w), was = prevU;
+      prevU = a;
+      const onStraight = Math.abs(w.u) < STRAIGHT_U;
+      // (crossed a middle the way the cars go, on a straight: what was earned too late for this one is due next)
+      const crossed = onStraight && was != null && was < 0 && a >= 0 && a - was < 12;
+      let go = false;
+      if (crossed) {
+        if (owed > 0) { if (fit(car)) go = true; else late = true; }
+      } else if (late) {
+        if (!onStraight || a >= lastAlong(w, this.size(car.vx))) late = false;
+        else if (fit(car)) go = true;
+      }
+      // (off the straight, into the bend: what was earned too late for its middle is the next one's)
+      if (!onStraight && later > 0 && !late) { owed += later; later = 0; }
+      if (go) { late = false; return true; }
+      this.aim(car, w, a);
+      return false;
+    },
+    // the loop ahead: in the middle of the straight coming, where the car's way meets it, as big as its speed makes it
+    aim(car, w, a) {
+      if (owed <= 0 && !late) { hide(); return; }
+      if (!late && !(a < 0 && Math.abs(w.u) < SHOW_U)) { hide(); return; }
+      const sMid = S_MID[w.v > 0 ? 0 : 1];
+      const R = this.size(Math.max(car.vx, 8));
+      let x, z, yaw;
+      if (late) { x = car.x; z = car.z; yaw = car.yaw; }
+      else {
+        const mid = courseAt(sMid), fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
+        const tx = Math.sin(mid.yaw), tz = -Math.cos(mid.yaw), c = fx * tx + fz * tz;
+        // (headed along the straight: where its way meets the middle; still turning onto it: across from where it is)
+        let lat = nearest(car.x, car.z).lat;
+        if (c > 0.8) { const d = -a / c; lat = nearest(car.x + fx * d, car.z + fz * d).lat; }
+        const hw = mid.hw + 1;
+        lat = Math.max(-hw, Math.min(hw, lat));
+        const q = courseAt(sMid, lat);
+        x = q.x; z = q.z;
+        // (facing the way the car will go in: its heading, as far as it is along the straight)
+        let d = car.yaw - mid.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        yaw = mid.yaw + Math.max(-0.35, Math.min(0.35, d));
+      }
+      const y = car.y;
+      if (!ahead) ahead = { x, y, z, yaw, R };
+      else {
+        const k = 0.15;
+        let d = yaw - ahead.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+        ahead.x += (x - ahead.x) * k; ahead.z += (z - ahead.z) * k; ahead.y += (y - ahead.y) * k;
+        ahead.yaw += d * k; ahead.R += (R - ahead.R) * k;
+      }
+      mine ||= make();
+      setRing(mine, ahead);
+      fade(mine, 0.8);
     },
     size(v) { const { n, dur } = loopsFor(Math.max(owed, 1)); return Math.max(R_MIN, Math.min(R_MAX, (v * (dur / n)) / (Math.PI * 2))); },
     // Into the loop: the car's state kept, what is owed now served (all of it, in one go). Returns the loop's figures
@@ -112,10 +184,11 @@ export function createPenaltyLoop({ scene, warm = null }) {
       const R = this.size(car.vx);
       cur = { x: car.x, y: car.y, z: car.z, yaw: car.yaw, R, n, T: dur * 1000, t: 0, sec: owed,
         keep: { vx: car.vx, vy: car.vy, yawRate: car.yawRate, pitch: car.pitch, roll: car.roll, y: car.y, hy: car.hy } };
-      owed = 0;
+      owed = 0; ahead = null;
       car.looping = true;
       mine ||= make();
       setRing(mine, cur);
+      fade(mine, 1);
       return { x: cur.x, z: cur.z, y: cur.y, yaw: cur.yaw, R, n, T: cur.T };
     },
     // One frame of it (instead of the car's physics). true while it goes on.
@@ -141,7 +214,7 @@ export function createPenaltyLoop({ scene, warm = null }) {
       car.vx = k.vx; car.vy = k.vy; car.yawRate = k.yawRate; car.pitch = k.pitch; car.roll = k.roll; car.vyUp = 0;
       car.airborne = false; car.airTime = 0;
       car.looping = false;
-      cur = null;
+      cur = null; prevU = null;
       if (mine) mine.visible = false;
     },
     // the others' loops, from the race's state: racer id -> their loop (worker/race.js r.lp) and the server's clock
@@ -152,7 +225,7 @@ export function createPenaltyLoop({ scene, warm = null }) {
         let g = others.get(id);
         if (!on) { if (g) g.visible = false; continue; }
         if (!g) others.set(id, (g = make()));
-        if (g.userData.at !== l.at) { g.userData.at = l.at; setRing(g, l); }
+        if (g.userData.at !== l.at) { g.userData.at = l.at; setRing(g, l); fade(g, 1); }
         g.visible = true;
       }
     },

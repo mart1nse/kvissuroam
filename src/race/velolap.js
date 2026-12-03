@@ -14,7 +14,7 @@ const LOCAL_KEY = 'kvissuroam.veloLaps.tallinn';
 const SLOW_FREE = 2;
 const NEAR = 140;              // m from the oval's middle: the panel shows (on it, or round it in the stands)
 
-export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refFor = null, canStart = () => true, hidden = () => false }) {
+export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
   let laps = [];
   try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
@@ -131,6 +131,14 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
       }
       st.wall = wall; st.carT = car.time;
       const time = st.clk;
+      // (a velodrome race's penalty loop, src/race/penaltyloop.js: the lap's clock and its rules wait while the car goes
+      // round, and it comes back down where it went in, st.prev. Such a lap is timed but not sent to the board: its drive
+      // has the loop in it, which no lap's check would take)
+      if (looping()) {
+        if (st.running) { st.loopT += Math.max(0, time - st.prevT); st.looped = true; }
+        st.prevT = time;
+        return;
+      }
       if (st.running && st.inpAt != null && Math.abs(car.vx) > 2) st.inpT[inp] = (st.inpT[inp] || 0) + Math.max(0, Math.min(0.1, time - st.inpAt));
       st.inpAt = time;
       if (!st.near) { if (st.running) cancel('OFF THE VELODROME'); st.prev = null; panel.classList.add('hidden'); return; }
@@ -145,7 +153,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
             if (st.half == null && st.j.secs >= SECTORS / 4) {
               const g = crossedSplit(st.prev.x, st.prev.z, x, z);
               if (g >= 0) {
-                const t = st.prevT + (time - st.prevT) * g - st.t0 + st.j.pen;
+                const t = st.prevT + (time - st.prevT) * g - st.t0 - st.loopT + st.j.pen;
                 st.half = Math.round(t * 1000);
                 st.ref ||= refLaps(carId);
                 showSplit('CHECKPOINT', t, st.ref, 'cp');
@@ -159,11 +167,12 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
           if (f >= 0) {
             const tc = st.prevT + (time - st.prevT) * f;
             if (st.running && lapDone(st.j)) {
-              const lapT = tc - st.t0, pen = st.j.pen, total = lapT + pen;
+              const lapT = tc - st.t0 - st.loopT, pen = st.j.pen, total = lapT + pen;
               if (lapT * 1000 >= LAP_MIN_MS) {
                 const used = Object.entries(st.inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || inp;
                 const lap = { ms: Math.round(total * 1000), car: carId, carShort, at: new Date().toISOString(), inp: used, track: VELO_TRACK };
                 if (pen) lap.pen = pen;
+                if (st.looped) lap.loop = 1;
                 if (st.half > 0 && st.half < lap.ms) { lap.splits = [st.half]; lap.cp = SPLIT_KEY; }
                 const trace = rec?.finish(tc, time, car);
                 lastTrace = trace;
@@ -188,7 +197,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
             else if (canStart()) {
               if (!st.running) onEvent?.('start');
               onEvent?.('lap');
-              st.running = true; st.t0 = tc; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.half = null; st.ref = null;
+              st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.half = null; st.ref = null;
               rec?.begin(tc);
             }
           }
@@ -202,7 +211,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
       panel.classList.toggle('hidden', !show);
       if (!show) return;
       panel.classList.toggle('idle', !st.running);
-      elTime.textContent = st.running ? fmtTime(time - st.t0 + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.000';
+      elTime.textContent = st.running ? fmtTime(time - st.t0 - st.loopT + st.j.pen) : st.last ? fmtTime(st.last.ms / 1000) : '0:00.000';
       renderBest(carId, carShort);
       let m = '';
       if (wall < st.msgUntil) m = st.msg;

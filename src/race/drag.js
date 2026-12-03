@@ -423,7 +423,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     place(pose);
     st.placing = false;
     st.phase = 'line'; st.lane = lane; st.pin = pose; st.cool = false;
-    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.wq = null; st.sv = null;
+    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.wq = null; st.sv = null;
     c.stick = true; c.neutral = true; c.stickRev = false; c.free = c.rpm;
     st.stagedD = stripPos(c)[0];
     foldSlip();
@@ -484,7 +484,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     tape.begin(run || `p${go}`);
     st.beepK = -1; showRt(null);
     foldSlip();                // (the tree where the slip was)
-    st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.sv = null;
+    st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.sv = null;
     hideAsk();
     elMsg.textContent = duel ? `VS ${duel.name || 'THE OTHER LANE'}` : 'PRACTICE';
     st.toldGo = false;
@@ -861,6 +861,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // (after a practice run the other lane each time, Martin 2 Dec: "doing practice runs puts me in the same lane all the
   // time, perhaps do one at a time there as well")
   function again(swap = !st.duel) {
+    // (R in a run or its tree, 3 Dec 2026 test flow F74: the run ends as no finish and back on the line, not to the
+    // last spot on the road, which put the car off the strip with its run cancelled)
+    if ((st.phase === 'run' || (st.phase === 'tree' && st.go && performance.now() > st.go - 200)) && free()) finishRun(true, 'BACK TO THE LINE');
     if (st.phase !== 'done' || !free()) return false;
     if (noCar()) return true;
     st.avoid = '';
@@ -1193,7 +1196,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       // ---- into a box
       const [d, w] = stripPos(car);
       if ((st.phase === 'off' || st.phase === 'done') && canDrive && !st.jump && strip.built && free()) {
-        const inBox = (l) => d > BOX_D0 && d < BOX_D1 + 3 && Math.abs(w - LANES[l]) < BOX_HW;
+        // (the car's front past the line by up to 3 m, or its middle up to 5 m: Martin 3 Dec 2026, after a practice he
+        // stopped on the line inside the box's tall walls, his car just over the white line, and was not put on it; the
+        // walls seen from behind look as if they run on past the line)
+        const dc = D.sv(car.x, car.z)[0];
+        const inBox = (l) => d > BOX_D0 && (d < BOX_D1 + 3 || dc < BOX_D1 + 5) && Math.abs(w - LANES[l]) < BOX_HW + 0.5;
         const along = Math.cos(car.yaw - STRIP_YAW) > 0.5, slow = Math.abs(car.vx) < 22;
         let l = inBox(0) ? 0 : inBox(1) ? 1 : -1;
         if (st.cool && l < 0) st.cool = false;
@@ -1254,15 +1261,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
           // a line's moment: the time between this frame and the last at which the nose crossed it
           const cross = (at) => { if (d >= at && st.prev.d < at) { const f = (at - st.prev.d) / Math.max(1e-6, d - st.prev.d); return st.prev.t + (ct - st.prev.t) * f - st.leave.t; } return null; };
           const marks = [['f60', FT60], ['f330', FT330], ['e8a', EIGHTH - TRAP], ['e8', EIGHTH], ['f1000', FT1000], ['qa', QUARTER - TRAP], ['q', QUARTER]];
-          for (const [k, at] of marks) if (st.t[k] == null) { const x = cross(at); if (x != null) st.t[k] = x; }
+          for (const [k, at] of marks) if (st.t[k] == null) { const x = cross(at); if (x != null) { st.t[k] = x; st.tc[k] = st.prev.c + (car.time - st.prev.c) * (at - st.prev.d) / Math.max(1e-6, d - st.prev.d); } }
           // (where across the strip the nose crossed the finish line, for the photo finish)
           if (st.t.q != null && st.wq == null) { const f = (QUARTER - st.prev.d) / Math.max(1e-6, d - st.prev.d); st.wq = st.prev.w + (w - st.prev.w) * Math.max(0, Math.min(1, f)); }
-          if (st.t.e8 != null && st.v.e8 == null && st.t.e8a != null) st.v.e8 = (TRAP / Math.max(1e-3, st.t.e8 - st.t.e8a)) * 3.6;
-          if (st.t.q != null && st.v.q == null && st.t.qa != null) st.v.q = (TRAP / Math.max(1e-3, st.t.q - st.t.qa)) * 3.6;
+          if (st.t.e8 != null && st.v.e8 == null && st.t.e8a != null) st.v.e8 = (TRAP / Math.max(1e-3, st.tc.e8 - st.tc.e8a)) * 3.6;
+          if (st.t.q != null && st.v.q == null && st.t.qa != null) st.v.q = (TRAP / Math.max(1e-3, st.tc.q - st.tc.qa)) * 3.6;
           elTime.textContent = fmt(st.t.q ?? (ct - st.leave.t));
         } else elTime.textContent = '0.000';
         if (dragOut(w, st.lane, st.car.halfWid ?? 0.9) && d > 0 && !st.foul) { st.foul = true; toast('OUT OF YOUR LANE', 2000); }
-        st.prev = { d, w, t: ct };
+        st.prev = { d, w, t: ct, c: car.time };
         if (st.t.q != null) finishRun(false);
         // (stopped, turned back or gone off the strip before the line: no time)
         else if (st.leave && Math.hypot(car.vx, car.vy || 0) < 0.5 && ct - st.leave.t > 4) finishRun(true, 'STOPPED');   // (sliding sideways is still going)

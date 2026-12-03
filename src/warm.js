@@ -14,6 +14,7 @@
 // (jobs.js). Smoke, skid marks, broken glass and whatever else must be there at once are not touched.
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
+import { onePassOf } from './still.js';
 
 let renderer = null, scene = null, camera = null, depth = 0, off = false, send = null, sendBuf = null;
 const held = new Map();        // object -> the layers it is drawn in (0 while held)
@@ -162,7 +163,8 @@ export const warm = {
   firstUse,
   // compile the shaders of everything under `obj` (in the background where the browser can) and make their
   // first use ahead (see firstUse): a promise for when it can be drawn without waiting for them
-  ready(obj) { return Promise.resolve(renderer.compileAsync(obj, camera, scene)).then(() => firstUse(obj)); },
+  // (see-through sheets turned to one go first, src/still.js, so that the program compiled is the one drawn)
+  ready(obj) { onePassOf(obj); return Promise.resolve(renderer.compileAsync(obj, camera, scene)).then(() => firstUse(obj)); },
   // what `fn` adds to the scene is held back until it is ready to be drawn
   scope(fn) { depth++; try { return fn(); } finally { depth--; } },
   get waiting() { return held.size; },
@@ -194,6 +196,7 @@ export const warm = {
       const list = fresh.splice(0, Math.round(40 * k)).filter((o) => { if (attached(o)) return true; show(o); return false; });
       if (!list.length) return;
       let mats = [];
+      for (const o of list) onePassOf(o);
       try { mats = [...renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const o of list) f(o); } }, camera, scene)]; } catch (err) { console.warn(err); }
       stage = { list, mats, tex: null, k: 0, t0: now(), shown: 0 };
       return;

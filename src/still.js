@@ -71,11 +71,20 @@ export function onePass(scene, n = 2) {
   const kids = scene.children;
   for (let k = 0; k < n && kids.length; k++) { at = (at + 1) % kids.length; kids[at].traverse(visit); }
 }
+// The same at once for everything under `root`, before its shaders are compiled (src/warm.js, the scene-wide
+// compiles): three.js builds a see-through two-sided material's program for each of its two goes, and the turn to
+// one go needs a third, which onePass's turn then brought into the next drawing, built there and then (3 Dec 2026,
+// Martin's Xiaomi at the velodrome after a car change: the rocket jets' and a sign's programs built inside the first
+// frame after DRIVE, 40 ms and more each on a phone).
+export function onePassOf(root) { root?.traverse?.(visit); }
 function visit(o) {
   if (!o.isMesh) return;
   const m = o.material;
   if (Array.isArray(m)) { for (const q of m) one(q); } else if (m) one(m);
 }
+// one material, as soon as it is made see-through (a ghost car fading near ours, src/net/multiplayer.js), so that the
+// shader made ready for it ahead is the one it is drawn with
+export function oneGo(m) { one(m); }
 function one(m) {
   if (m.transparent === true && m.side === THREE.DoubleSide && m.forceSinglePass !== true && !m.userData.twoPass) m.forceSinglePass = true;
 }

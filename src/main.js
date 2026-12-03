@@ -133,7 +133,7 @@ import { createRaadiPark, raadiParkTrees, raadiParkProps } from './world/raadipa
 import { createRaadiStart, raadiStartProps, raadiStartClear, raadiStartVectors } from './world/raadistart.js';
 import { createIsaJaPoeg } from './world/isapoeg.js';
 import { createRiia2, riia2Walls } from './world/riia2.js';
-import { skipHidden, onePass, haze } from './still.js';
+import { skipHidden, onePass, onePassOf, haze } from './still.js';
 import { createSpeedCut, TREE_CUT, SMALL_CUT, COARSE_CUT } from './speedcut.js';
 import { createRiia3, riia3Walls, riia3Clear } from './world/riia3.js';
 import { createRiia4, riia4Walls } from './world/riia4.js';
@@ -1845,13 +1845,18 @@ function playerArrow(ctx, k, colour = '#2ff3ff') {
 // The car being swapped out is freed from the graphics card (its geometry, materials and pictures).
 // Each car change used to keep the old car's model there: a few cars tried in the garage on a phone
 // added up. Anything it shared with another car is simply uploaded again when that car is drawn.
-function freeModel(group) {
+// What every car on the page wears is not freed (Martin's Xiaomi, 3 Dec 2026, hitches at the velodrome after a car
+// change): the cars' shared paint, glass and palette (src/cars/models/kit.js) and the arch liners, nor, with `keepScan`
+// (other players' cars of the kind are on the page), the scanned body's model, materials and pictures (glbbody.js).
+// Freed, they went to the graphics card again inside the next drawing that showed any car wearing them.
+function freeModel(group, keepScan = false) {
+  const kept = (x) => !!x && (x.userData.shared || (keepScan && x.userData.glb));
   group.traverse((o) => {
     if (!o.isMesh) return;
-    o.geometry?.dispose();
+    if (!kept(o.geometry)) o.geometry?.dispose();
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-      if (!m) continue;
-      for (const k in m) if (m[k]?.isTexture) m[k].dispose();
+      if (!m || kept(m)) continue;
+      for (const k in m) if (m[k]?.isTexture && !kept(m[k])) m[k].dispose();
       m.dispose();
     }
   });
@@ -1879,11 +1884,12 @@ function setCar(id, now = false) {
     return;
   }
   const spec = CARS[id];
+  const car0 = car?.spec?.id;                       // (the car left: see freeModel)
   const pose = car ? { x: car.x, z: car.z, yaw: car.yaw, y: car.y } : startPose;
   car = createCar(spec, pose);
   car.tyres = tyres;
   car.fanOff = fansOff && !!spec.fanDown;
-  if (model) { dropBonnet(model); scene.remove(model.group); freeModel(model.group); }
+  if (model) { dropBonnet(model); scene.remove(model.group); freeModel(model.group, !!carModels?.hasCarModel(car0)); }
   try {
     model = buildCarModel ? buildCarModel(id) : buildPlaceholder(spec);
   } catch (err) {
@@ -2716,6 +2722,7 @@ async function aheadPass(x, z, t0) {
   if (objs.length) {
     try {
       const list = { traverseVisible() {}, traverse: (f) => { for (const o of objs) f(o); } };
+      for (const o of objs) onePassOf(o);       // (see-through sheets in one go before their shaders are built: src/still.js)
       await Promise.race([renderer.compileAsync(list, camera, scene).then(() => warmer.firstUse(new Set(objs.flatMap((o) => [o.material].flat())))), new Promise((go) => setTimeout(go, 1500))]);
     } catch (err) { console.warn(err); }
   }

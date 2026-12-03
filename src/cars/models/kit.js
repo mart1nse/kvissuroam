@@ -159,6 +159,7 @@ function sharedMaterials() {
   const col = mk((e) => e[0]); col.colorSpace = THREE.SRGBColorSpace;
   const orm = mk((e) => `rgb(255,${Math.round(e[1] * 255)},${Math.round(e[2] * 255)})`);
   orm.colorSpace = THREE.NoColorSpace;
+  col.userData.shared = orm.userData.shared = true;
   _shared = {
     paint: new THREE.MeshPhysicalMaterial({
       color: 0x060607, metalness: 0.55, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.035,
@@ -171,6 +172,9 @@ function sharedMaterials() {
       map: col, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1,
     }),
   };
+  // (every car built on the page wears these, other players' too, and the tinted copies below are kept for the next
+  // build of that car: a car change must not free them, see freeModel in main.js)
+  for (const m of Object.values(_shared)) m.userData.shared = true;
   return _shared;
 }
 

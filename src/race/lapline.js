@@ -82,8 +82,9 @@ const bandMaterial = (rubber, core) => bandMats.get(rubber.join() + core) || ban
 // (both multiply it); label: the work queue's name for it; ready(x, z): the ground there is in (a stretch waits for
 // its ends and middle, so it lies on the road's own heights)
 // (core: how the band's darkness grows towards its middle, w to that power: higher keeps the edges lighter)
-// (near, far, drop: in place of NEAR, FAR and DROP: the drag strip builds all of its line as the car comes, before a run)
-export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP }) {
+// (near, far, drop: in place of NEAR, FAR and DROP: the drag strip builds all of its line as the car comes, before a run;
+// withBand false: the tyre marks only, the drag strip since 3 Dec 2026)
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -232,7 +233,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
         if (!st.built && d < near && (!ready || (ready(...st.a) && ready(...st.mid) && ready(...st.b)))) {
           st.built = true;
           jobs.add(function* lapLine() {
-            const b = yield* buildBand(st);
+            const b = withBand ? yield* buildBand(st) : null;
             yield;
             const m = yield* buildMarks(st);
             if (b) group.add(st.band = b);

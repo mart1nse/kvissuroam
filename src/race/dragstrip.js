@@ -5,12 +5,12 @@
 //
 // What stands there (his photos in drag-strip-refs/, 26 Nov): the black start arch over both lanes, its faces left
 // plain for adverts later (the Majoraadi gantry, src/race/arch.js); the christmas tree on the centre line just
-// past the line, on its black tarp pyramid; black rubber laid down at the launch in both lanes; cones along the
+// past the line, on its black tarp pyramid; the launches' tyre marks (src/race/dragline.js); cones along the
 // lanes' outer edges; the finish line with its boards and the win lights; on the north side a fence hung with
 // banners, feather flags and two tents.
 //
 // All of it is built in one queued job once the car is near and the runway's ground is in, and it is light: one
-// small picture for the banners and boards, one for the rubber, the lamps one instanced mesh.
+// small picture for the banners and boards, the lamps one instanced mesh.
 import * as THREE from 'three';
 import { RW } from '../world/lennujaam.js';
 import { frame } from '../world/handbuilt.js';
@@ -95,49 +95,9 @@ function atlas() {
 }
 const uvOf = ([x, y, w, h]) => [x / ATLAS, 1 - (y + h) / ATLAS, (x + w) / ATLAS, 1 - y / ATLAS];
 
-// the rubber laid down at the launch: across a lane (u) and down it from 16 m behind the line to 110 m past (v)
-// (painted a few rows at a time in the work queue, each streak only over the pixels it darkens: done in one go it
-// held the page for 160 ms, tools/freeze-profile.cjs route=airport q=drag=1, 27 Nov)
-const RUB_D0 = -16, RUB_D1 = 110, RUB_W = 2.6;
-function* rubber() {
-  const k = paintScale(), W = Math.round(128 * k), H = Math.round(512 * k), c = canvas(W, H), g = c.getContext('2d');
-  const img = g.createImageData(W, H), a = img.data;
-  let seed = 11;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  // a few dozen streaks, each a gaussian across with its own darkness and wander, the darkest on the wheels' lines
-  const streaks = [];
-  for (let i = 0; i < 46; i++) {
-    const wheel = i < 20, side = i % 2 ? 1 : -1;
-    const u0 = wheel ? 0.5 + side * (0.3 + (rnd() - 0.5) * 0.08) : 0.5 + (rnd() - 0.5) * 0.9;
-    streaks.push({ u0, wid: wheel ? 0.035 + rnd() * 0.05 : 0.01 + rnd() * 0.03, dark: wheel ? 0.5 + rnd() * 0.4 : 0.15 + rnd() * 0.3, len: wheel ? 0.25 + rnd() * 0.75 : 0.15 + rnd() * 0.6, wav: (rnd() - 0.5) * 0.06, ph: rnd() * 6 });
-  }
-  const line = (RUB_D0 * -1) / (RUB_D1 - RUB_D0);      // the start line's place along the picture
-  const burnAcross = new Float32Array(W), row = new Float32Array(W);
-  for (let x = 0; x < W; x++) burnAcross[x] = Math.exp(-((((x + 0.5) / W - 0.5) / 0.32) ** 6));
-  for (let y = 0; y < H; y++) {
-    const t = 1 - y / H;                                // 0 behind the line ... 1 at the far end
-    // the burnouts behind the line are black all over; past it the rubber thins out down the lane
-    // (since 2 Dec 2026 the lanes past the line are worn where the logged runs really went, src/race/dragline.js: this
-    // picture keeps only the burnout box behind the line, lighter, and its streaks die within a few metres of it; with
-    // the strip's paint facing up (#1337) the two together read as one black smear, Martin: "something wrong with the
-    // tire marks / dark patch?")
-    const burn = t < line ? 0.25 + 0.2 * (t / line) : 0;
-    const fade = t < line ? 0.6 : Math.max(0, 1 - (t - line) / (6 / (RUB_D1 - RUB_D0))) ** 1.4 * 0.6;
-    for (let x = 0; x < W; x++) row[x] = burn * burnAcross[x];
-    for (const st of streaks) {
-      if (t > line + st.len * (1 - line) || fade <= 0) continue;
-      const mid = st.u0 + st.wav * Math.sin(t * 9 + st.ph), x0 = Math.max(0, Math.floor((mid - 3 * st.wid) * W)), x1 = Math.min(W - 1, Math.ceil((mid + 3 * st.wid) * W));
-      for (let x = x0; x <= x1; x++) { const du = (x + 0.5) / W - mid; row[x] += st.dark * Math.exp(-((du / st.wid) ** 2)) * fade; }
-    }
-    for (let x = 0; x < W; x++) {
-      const o = (y * W + x) * 4;
-      a[o] = 18; a[o + 1] = 16; a[o + 2] = 19; a[o + 3] = Math.min(235, row[x] * 255 * (0.85 + 0.15 * Math.sin(y * 1.4 + x * 0.3)));
-    }
-    if (jobs.late()) yield;
-  }
-  g.putImageData(img, 0, 0);
-  return tex(c);
-}
+// (the rubber once painted at the launch, a picture 16 m behind the line to 110 m past, went on 3 Dec 2026, Martin: "remove
+// the current way of how the darkened patch is added to the drag strip it still looks heavy": what is left are the tyre
+// marks of the logged runs, src/race/dragline.js)
 function checker() {
   const c = canvas(64, 8), g = c.getContext('2d');
   for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#111114' : '#ecece6'; g.fillRect(i * 4, j * 4, 4, 4); }
@@ -203,9 +163,8 @@ export function createDragStrip({ world, scene, shadows = true }) {
   }
 
   function* build() {
-    const ground = { pos: [], uv: [] }, white = { pos: [], uv: [] }, chk = { pos: [], uv: [] }, rub = { pos: [], uv: [] };
-    // ---- on the runway: the rubber, the lines
-    for (const lw of LANES) drape(rub, RUB_D0, RUB_D1, lw - RUB_W, lw + RUB_W, 0.075, 4, (d, w) => [(w - lw + RUB_W) / (2 * RUB_W), (d - RUB_D0) / (RUB_D1 - RUB_D0)]);
+    const ground = { pos: [], uv: [] }, white = { pos: [], uv: [] }, chk = { pos: [], uv: [] };
+    // ---- on the runway: the lines
     for (const s of [-1, 1]) drape(white, -30, QUARTER + 40, s * EDGE_W - 0.15, s * EDGE_W + 0.15, 0.085, 10);
     for (const lw of LANES) {
       drape(white, -0.12, 0.12, lw - 4.4, lw + 4.4, 0.085, 1);                          // the start line
@@ -220,11 +179,6 @@ export function createDragStrip({ world, scene, shadows = true }) {
       drape(chk, QUARTER + 0.2, QUARTER + 1.2, w, w1, 0.115, 2, (d, v) => [(v + EDGE_W) / 8, (d - QUARTER - 0.2) / 1]);
     }
     if (jobs.late()) yield;
-    const rubTex = yield* rubber();
-    const rubMat = new THREE.MeshLambertMaterial({ map: rubTex, transparent: true, depthWrite: false, ...decal(-5) });
-    jobs.upload(rubTex);
-    yield 'frame';
-    const rm = flat(rub, rubMat); rm.renderOrder = 1; group.add(rm);
     group.add(flat(white, new THREE.MeshLambertMaterial({ color: 0xeaeae4, ...decal(-7) })));
     const ct = checker(); ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(1, 1);
     group.add(flat(chk, new THREE.MeshLambertMaterial({ map: ct, ...decal(-8) })));

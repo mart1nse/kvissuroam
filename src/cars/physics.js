@@ -557,7 +557,10 @@ function engineForce(car, throttle, dt) {
   // engine, so the tread runs at most at those revs and the tyres spin only as hard as the revs picked. Too many: the
   // tread races far ahead of the road and goes up in smoke (DRAG_SMOKE in stepCar); too few: the engine bogs.)
   car.dragCapV = car.dropRpm !== undefined && car.stick && car.gear === 1 && !car.reversing && throttle >= 0.5 && car.launchT !== undefined && car.launchT < CLUTCH_SLIP_T + CLUTCH_FADE_T
-    ? stall / ratioOf(1) * (2 * Math.PI / 60) * s.wheelRadius : undefined;
+    ? Math.max(stall, car.dropRpm) / ratioOf(1) * (2 * Math.PI / 60) * s.wheelRadius : undefined;
+  // (held at the drop revs all through the window, not the revs the clutch is easing down to: as the clutch came in the
+  // cap followed them down, the tyres hooked up for a moment with the revs falling, then lit again; Martin 3 Dec, the M3
+  // launched at the redline)
   // (The handbrake no longer takes the drive off here (engine.hbRevs, 22 Nov to 26 Nov 2026): on a
   // four-wheel-drive car it opens the centre coupling instead and the engine keeps driving the fronts, see
   // `open` in substep.)

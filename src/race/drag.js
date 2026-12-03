@@ -270,6 +270,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   function showPick(on) {
     pickEl.classList.toggle('hidden', !on);
     pickBtn.classList.toggle('on', on);
+    ask.classList.toggle('picking', on);
     if (!on) return;
     const l = pickList(), mine = st.car?.spec?.id || '';
     pickSig = l.map((p) => p.k + p.car).join();

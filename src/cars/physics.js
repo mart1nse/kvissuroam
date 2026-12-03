@@ -26,6 +26,13 @@ const TC_BEND_NOFANS_KMH = 60, TC_NOFANS_SPAN = 60;   // ...and with the fans of
 const FAST_KEEP_KMH = 150;   // ...and from this speed its stability control keeps the fronts to what the rears balance (see latCapF)
 const TC_FLOOR_KMH = 40;          // traction control lets the floored tyres spin below this speed (fully back 10 km/h higher)
 const LAUNCH_FAN_KMH = 40, LAUNCH_FAN_STEER = [0.01, 0.04], LAUNCH_FAN_SLIP = [0.03, 0.08];   // spec.fanLaunch: up to this speed; all of it with the wheel inside the first, none past the second (steer share; body slip, rad)
+// Drag strip launches (src/race/drag.js, car.dropRpm; Martin 2026-12-03: a rear-driven car launched the same off any revs):
+// a spinning tread's grip falls by up to DRAG_SMOKE as its slide over the road grows across DRAG_SMOKE_V (m/s)
+const DRAG_SMOKE = 0.25, DRAG_SMOKE_V = [5, 20];
+// ...and the clutch dropped under DRAG_LUG of the way from idle to the shift point bogs, down to DRAG_LUG_LOW of the pull off idle
+const DRAG_LUG = 0.35, DRAG_LUG_LOW = 0.45;
+// ...and in first off the throttle the idle pulls it along at up to this much throttle
+const DRAG_CREEP = 0.25;
 const RECOVER = 0.8;             // how much of the automatic opposite lock goes once a slide starts coming back
 const CASTER = 0.45;             // how far a released wheel follows the slide
 const HB_REV_UP = 9000;         // rpm/s: how fast a free engine (clutch in on the race grid's launch control) revs up at full throttle
@@ -545,6 +552,12 @@ function engineForce(car, throttle, dt) {
     // idle, Martin 2026-11-23)
     if (car.reversing && throttle > 0) stall = Math.max(stall, e.idle + (L - e.idle) * throttle);
   }
+  // (the drag strip's launch, car.dropRpm, Martin 2026-12-03: floored off the line in first the driver holds the engine at
+  // the revs the clutch was dropped at and lets the clutch slip; a slipping clutch can't turn the wheels faster than the
+  // engine, so the tread runs at most at those revs and the tyres spin only as hard as the revs picked. Too many: the
+  // tread races far ahead of the road and goes up in smoke (DRAG_SMOKE in stepCar); too few: the engine bogs.)
+  car.dragCapV = car.dropRpm !== undefined && car.stick && car.gear === 1 && !car.reversing && throttle >= 0.5 && car.launchT !== undefined && car.launchT < CLUTCH_SLIP_T + CLUTCH_FADE_T
+    ? stall / ratioOf(1) * (2 * Math.PI / 60) * s.wheelRadius : undefined;
   // (The handbrake no longer takes the drive off here (engine.hbRevs, 22 Nov to 26 Nov 2026): on a
   // four-wheel-drive car it opens the centre coupling instead and the engine keeps driving the fronts, see
   // `open` in substep.)
@@ -650,6 +663,9 @@ function engineForce(car, throttle, dt) {
   const base = tb ? lerpTable(tb.torqueOff, rq) : full;
   const kick = 1 + 0.5 * Math.min(1, Math.max(0, (car.carry - rpm) / rpm));
   let tq = (base + (full - base) * (tb ? car.boost : 1)) * gain * throttle * cut * kick;
+  // (the drag launch's clutch taking up the car's weight off low revs: the engine can't hold them, it droops and lugs, so
+  // a launch just off idle bogs; full pull from DRAG_LUG of the way from idle to the shift point)
+  if (car.dragCapV !== undefined) { const u = Math.min(1, Math.max(0, ((car.dropRpm ?? rpm) - e.idle) / (DRAG_LUG * (e.shiftRpm - e.idle)))); tq *= DRAG_LUG_LOW + (1 - DRAG_LUG_LOW) * u * u * (3 - 2 * u); }
   // electronic speed limiter
   if (s.limiter && !car.reversing && vAbs * 3.6 > s.limiter - 2) tq *= Math.max(0, (s.limiter - vAbs * 3.6) / 2);
   return (dir * tq * ratioOf(car.gear) * s.efficiency) / s.wheelRadius;
@@ -956,6 +972,12 @@ function substep(car, input, world, dt) {
     car.reversing = !!car.stickRev;
     throttle = up;
     if (down > 0) brake = down;
+    // (Martin 2026-12-03: put into first off the throttle, the clutch out at idle, the car moves off at once as a real
+    // one does, the idle holding its revs: up to DRAG_CREEP of the throttle while the wheels turn under idle)
+    if (!car.neutral && !car.reversing && car.gear === 1 && s.engine.type === 'ice' && throttle < DRAG_CREEP && !(down > 0)) {
+      const idle = s.engine.idle ?? 750, wr = (Math.abs(car.vx) + (car.slipV || 0)) / s.wheelRadius * s.gears[0] * s.finalDrive * (60 / (2 * Math.PI));
+      throttle = Math.max(throttle, DRAG_CREEP * Math.min(1, Math.max(0, (idle * 1.1 - wr) / (0.3 * idle))));
+    }
   } else if (!car.reversing) {
     throttle = up;
     if (down > 0) {
@@ -1506,9 +1528,13 @@ function substep(car, input, world, dt) {
       const sig = Math.hypot(sx, sy) + 1e-6;
       // (a burnout's tread scrubbing on one spot heats and melts the rubber, which then grips far less)
       const melt = 1 - BURN_MELT * (front ? car.heatF || 0 : car.heatR || 0);
+      // (a drag launch, car.dropRpm: rubber sliding fast over the road heats and smears and grips less the faster it
+      // slides, so lighting the tyres off the limiter loses to a launch that keeps them just past their peak)
+      const smoke = car.dragCapV !== undefined ? 1 - DRAG_SMOKE * Math.min(1, Math.max(0, (slipV - DRAG_SMOKE_V[0]) / (DRAG_SMOKE_V[1] - DRAG_SMOKE_V[0]))) : 1;
       const g = (sig < 1 ? sig * (2 - sig) : surf.tail + (1 - surf.tail) * Math.exp(-(sig - 1) / 3)) * melt;
       const f = cap * g;
-      const sent = (f * sx) / sig;
+      // (the smoke takes from the drive only: the car still holds its line)
+      const sent = (f * sx) / sig * smoke;
       fx = dir * sent;
       // (a little sideways bite always remains, so slides stay catchable)
       // (but not on the fronts of a hairpin pivot: spinning flat out on the spot, their tread is dragged sideways round
@@ -1547,6 +1573,9 @@ function substep(car, input, world, dt) {
       fx = Math.max(-cap, Math.min(cap, fx));
     }
 
+    // (the drag launch's slipping clutch: the driven tread no faster than the engine's held revs, see car.dragCapV)
+    // (never below the tyre's peak slip: once the road catches the held revs up the clutch is in and the wheels pull the engine on)
+    if (share > 0 && car.dragCapV !== undefined) slipV = Math.min(slipV, Math.max(car.dragCapV - Math.abs(car.vx), surf.kp * Math.max(Math.abs(car.vx), 3)));
     // (how hard the fronts pull, for the hairpin pivot: all of it once they spin)
     if (front) car.pullF = spinning ? 1 : share > 0 && lon > 0 ? Math.max(0, Math.min(1, demand / lon)) : 0;
     if (front) { car.slipVF = slipV; fxF = fx; fySpinF = fy; askF = ask; }

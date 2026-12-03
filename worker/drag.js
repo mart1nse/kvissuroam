@@ -174,7 +174,13 @@ export class DragDesk {
       const w = dragWinner(out[0], out[1]);
       out[0].win = w > 0 ? 1 : 0; out[1].win = w < 0 ? 1 : 0;
     } else for (const o of out) if (o) o.win = !o.red && !o.foul && !o.dnf ? 1 : 0;
-    this.lobby.dragHist?.({ at: new Date(h.at).toISOString(), k: h.k, l: out });
+    // (each driver of it gets a key to send its action replay with, Martin 3 Dec 2026: the first one sent is kept for
+    // the replay button on LAST DRAG RACES, worker/index.js dragReplayTake)
+    // (a run with no finish too: what happened in it is worth a look, and the other lane's page has both cars)
+    const drivers = h.l.filter(Boolean);
+    const keys = drivers.map(() => crypto.randomUUID());
+    const id = this.lobby.dragHist?.({ at: new Date(h.at).toISOString(), k: h.k, l: out }, keys);
+    if (id) drivers.forEach((s, i) => this.to(s.id, { t: 'drag', op: 'rpk', run, id, k: keys[i] }));
   }
   // (w: kept for a driver on their way, after a challenge or a rematch question)
   view() {

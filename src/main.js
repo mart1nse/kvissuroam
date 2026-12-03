@@ -210,12 +210,12 @@ import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
-import { dragCam, plan as dragPlan, checkShots as dragCheck } from './race/dragreplay.js';
+import { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from './race/dragreplay.js';
 import { LINE_TALLINN } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
-import { TARTU, TALLINN, TLN_FLAG, goCity, DATA } from './city.js';
+import { TARTU, TALLINN, TLN_FLAG, goCity, DATA, api } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
@@ -1402,7 +1402,8 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : drag ? drag.message(m) : dragCall?.message(m)),
+    onDrag: (m) => (m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
+      : m.op === 'rpk' ? (dragRpKey = { run: String(m.run || ''), id: m.id, k: String(m.k || ''), at: performance.now() }) : drag ? drag.message(m) : dragCall?.message(m)),
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });
   if (tabAside) mp.rest();                      // (taken over by another tab while this one loaded)
@@ -1558,7 +1559,7 @@ async function boot() {
   });
   if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
     go: (city, k) => { raceMode?.out('map'); stage?.teleported(); goCity(city, { drive: true, dch: k }); } });
-  if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name });
+  if (drag && !isTouch) dragHist = createDragHist({ cars: CARS, me: () => mp.name, onWatch: watch ? (e) => watchDragHist(e) : null });
   if (stage || TLN_FLAG) {
     // short buttons to either circuit's start, straight from the driving screen
     const tp = document.createElement('div');
@@ -2341,6 +2342,60 @@ function watchDragReplay() {
   watch.start(mp.playPair(a, b));
   if (!watch.active) { mp.stopReplay(); dragRp = null; return; }
   document.body.classList.add('dragrp');
+}
+// A race's replay for the strip's history (Martin 3 Dec 2026: "replay button to last drag races"): once the server has
+// judged the race it gives this page a key (worker/drag.js close, 'rpk'); when the run's tape is written down (a few
+// seconds past the line) its two cars go to the server packed (dragreplay.js packPair, a few KB), in the work queue.
+// The other driver's page sends it too, and the first one is kept. Given up after 90 s or another run.
+let dragRpKey = null;
+function dragReplaySend() {
+  const k = dragRpKey;
+  if (!drag || performance.now() - k.at > 90000) { dragRpKey = null; return; }
+  const ok = drag.replayFor(k.run);
+  if (ok === 'wait') return;
+  dragRpKey = null;
+  if (ok !== 'yes') return;
+  const r = drag.replayData();
+  if (!r?.a) return;
+  dragPack(r, jobs).then((p) => fetch(api('/api/dragreplay'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: k.id, k: k.k, ...p }) }))
+    .catch(() => { /* offline: no replay of it on the list */ });
+}
+// REPLAY on a race of LAST DRAG RACES (draghist.js): its two cars from the server, played as the race's own replay is,
+// with the names, cars and what drove them as the list has them
+let dragHistAsk = 0;
+async function watchDragHist(e) {
+  if (!watch || !e?.rp) return;
+  if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
+  if (drag && (drag.phase === 'tree' || drag.phase === 'run')) { hud.toast('NOT ON A RUN', 1800); return; }
+  const ask = ++dragHistAsk;
+  let r = null;
+  try {
+    const res = await fetch(api(`/api/dragreplay?id=${encodeURIComponent(e.id)}`), { cache: 'no-store' });
+    if (res.ok) r = await dragUnpack(await res.json());
+  } catch { /* none */ }
+  if (ask !== dragHistAsk) return;
+  if (!r?.a) { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
+  const sa = e.l[r.la], sb = e.l[1 - r.la];
+  if (!sa || !CARS[sa.car]) { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
+  const tag = (s) => (s.red ? 'RED LIGHT' : s.foul ? 'OUT OF LANE' : s.nc ? 'NOT COUNTED' : Number.isFinite(s.et) ? `R/T ${s.rt < 0 ? '−' : ''}${Math.abs(s.rt).toFixed(3)} · ET ${s.et.toFixed(3)}` : 'NO TIME');
+  const two = !!(r.b && sb && CARS[sb.car]);
+  const a = { ...r.a, track: 'drag', car: sa.car, name: sa.name, tag: tag(sa), drag: true, label: two ? 'DRAG RACE REPLAY' : 'DRAG RUN REPLAY', endS: 1.2, inp: sa.inp || 'kb' };
+  const b = two ? { ...r.b, track: 'drag', car: sb.car, name: sb.name, tag: tag(sb), drag: true, inp: sb.inp || 'kb' } : null;
+  board?.hide();
+  closeOverlays();
+  if (mode !== 'drive') startDriving(true);
+  const t0 = performance.now();
+  const go = () => {
+    if (ask !== dragHistAsk) return;
+    if (mode !== 'drive' || dropping || respawning || bigmap.isOpen) { if (performance.now() - t0 < 60000) requestAnimationFrame(go); return; }
+    if (watch.active) watch.stop();
+    const specA = CARS[a.car], specB = b ? CARS[b.car] : null;
+    dragRp = { t0: r.t0, specA, specB, view: {}, cuts: dragPlan(r.a, b ? r.b : null, r.t0, specA, specB), r: { a: r.a, b: b ? r.b : null }, hist: e.id };
+    watch.start(mp.playPair(a, b));
+    if (!watch.active) { mp.stopReplay(); dragRp = null; return; }
+    document.body.classList.add('dragrp');
+  };
+  go();
 }
 // the replay's camera this frame (null: not playing one)
 function dragView() {
@@ -3672,6 +3727,7 @@ function frame(ts) {
     if (stage) trackPills();
   }
   // (the last drag races' chip: driving at the strip, off its line and runs, with nothing else in its place top left)
+  if (dragRpKey) dragReplaySend();
   dragHist?.update(mode === 'drive' && atDrag() && !watch?.active && (drag.phase === 'off' || drag.phase === 'done') && !board?.open && !document.body.classList.contains('racelist'));
   stats.frame({ mode, dt, raw: rawDt, felt, car: carId, x: car.x, z: car.z, kmh: Math.abs(speedKmh(car)), inp: inpNow(), view: camView, gfx: gfx.level, others: mp.count, lapCp: race?.passed ?? -1,
     from: gapFrom, fz: lastFrame, uneven: hitches.uneven, doing: raceMode?.ghost ? 'race' : stage?.running || stage?.phase === 'count' ? 'stage' : race?.running ? 'hotlap' : 'free',

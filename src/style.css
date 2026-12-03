@@ -1970,7 +1970,9 @@ body.touch #recnote small { display: none; }
 #dragask .btns { display: flex; gap: 10px; justify-content: center; }
 #dragask button, #dragslip button { padding: 9px 18px; border: none; border-radius: 999px; font-weight: 800; letter-spacing: .12em; font-size: 14px; color: #fff; cursor: pointer;
   background: linear-gradient(100deg, var(--hot), var(--violet)); }
-#dragask button[data-drag="leave"] { background: rgba(255, 255, 255, .12); }
+#dragask button.x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); font-size: 14px; letter-spacing: 0; line-height: 30px; }
+#dragask button.x:hover { background: rgba(255, 255, 255, .26); }
+body.touch #dragask button.x { top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; font-size: 11px; line-height: 24px; letter-spacing: 0; }
 #dragask kbd, #dragslip kbd { margin-left: 6px; padding: 0 5px; border-radius: 4px; font: inherit; font-size: .8em; background: rgba(0, 0, 0, .3); }
 #dragask p { margin: 10px 0 0; font-size: 12px; letter-spacing: .1em; line-height: 1.5; color: var(--cyan); }
 #dragask p.how { color: #fff; opacity: .85; }
@@ -2265,6 +2267,10 @@ body.onvelo :is(#lap, #lapsplit, #lapmsg, #lapback) { display: none !important; 
 .dhtab td.rt.red { color: #ff4a5a; opacity: 1; }
 .dhtab td.et { font-weight: 800; color: var(--cyan); }
 .dhtab tr.w td.et { color: #39ff8c; text-shadow: 0 0 6px rgba(57, 255, 140, .6); }
+.dhtab td.rp { vertical-align: middle; padding-left: .2em; padding-right: 0; text-align: right; }
+#dhlist .dhtab td.rp { padding: 0 .3em 0 0; text-align: left; }
+.dhtab td.rp button { width: 1.9em; height: 1.9em; padding: 0 0 0 .14em; border: none; border-radius: 50%; background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; font-size: .8em; line-height: 1.9em; cursor: pointer; box-shadow: 0 0 8px rgba(255, 95, 162, .45); }
+.dhtab td.rp button:hover { filter: brightness(1.2); box-shadow: 0 0 12px rgba(255, 95, 162, .75); }
 .dhtab td.gp { opacity: .8; font-size: .9em; }
 .dhtab .why { color: #ff8aa8; font-size: .85em; letter-spacing: .06em; }
 .dhtab .won, .dhtab .solo { font-size: .7em; font-weight: 900; letter-spacing: .12em; padding: .15em .5em; border-radius: 999px; }

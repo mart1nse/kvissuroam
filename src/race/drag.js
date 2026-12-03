@@ -217,7 +217,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const ask = document.createElement('div');
   ask.id = 'dragask';
   ask.className = 'hidden';
-  ask.innerHTML = `<h3>READY FOR A DRAG RACE?</h3><div class="btns"><button data-drag="practice">PRACTICE <kbd>P</kbd></button><button data-drag="pick" class="hidden">CHALLENGE</button><button data-drag="leave">LEAVE <kbd>⌫</kbd></button></div>
+  // (leaving is the round ✕ in the corner, Backspace on a keyboard: Martin 3 Dec 2026, a LEAVE button wrapped onto a row
+  // of its own on phones)
+  ask.innerHTML = `<button class="x" data-drag="leave" title="Leave the line (Backspace)" aria-label="Leave the line">✕</button><h3>READY FOR A DRAG RACE?</h3><div class="btns"><button data-drag="practice">PRACTICE <kbd>P</kbd></button><button data-drag="pick" class="hidden">CHALLENGE</button></div>
     <div class="pick hidden"></div><p class="go"></p><p class="other"></p><p class="how"></p>`;
   hudEl.appendChild(ask);
   const elOther = ask.querySelector('.other'), elHow = ask.querySelector('.how'), elGo = ask.querySelector('.go');
@@ -973,7 +975,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const ours = st.phase === 'off' || (st.phase === 'done' && now - st.doneAt > DONE_TREE_MS) || mine >= 0;
       if (ours) for (let k = 0; k < 2; k++) if (m.l[k] && m.l[k] !== mp?.id) shown[k] = { go, id: m.l[k], run: m.run, red: false, win: false };
       // (our practice as the server started it: its name for the run, which our figures go back under)
-      if (mine >= 0 && !m.l[1 - mine] && (st.phase === 'tree' || st.phase === 'run') && !st.duel && mine === st.lane) st.run = m.run;
+      if (mine >= 0 && !m.l[1 - mine] && (st.phase === 'tree' || st.phase === 'run') && !st.duel && mine === st.lane) { if (tape.run === (st.run || `p${st.go}`)) tape.rename(m.run); st.run = m.run; }
       // a race of two that we are in, but we are off on a practice run already (both pressed at the same moment: the
       // other page joined the race, ours ran on, and its slip waited for us, Martin 2 Dec 2026): the race called off
       if (mine >= 0 && m.l[1 - mine] && st.run !== m.run && !(st.phase === 'line' || (st.phase === 'tree' && !st.duel && !st.tA))) mp?.dragSend({ t: 'drag', op: 'off', run: m.run });
@@ -1201,6 +1203,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // the action replay (src/race/dragreplay.js): can be played now / its data
     get canReplay() { return canReplay(); },
     replayData,
+    // the run `run`'s replay for the strip's history (main.js dragReplaySend): 'yes' ready, 'wait' still being written
+    // down, 'no' none here (another run since, or too little of it)
+    replayFor(run) { return !run || tape.run !== run ? 'no' : tape.on ? 'wait' : canReplay() ? 'yes' : 'no'; },
     // can challenge now / a challenge is out (the online list's marks)
     wear,                   // (for the tests and the pictures)
     get canChallenge() { return canDrive && !!mp?.online; },

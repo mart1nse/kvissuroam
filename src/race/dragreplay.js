@@ -14,7 +14,7 @@
 // moment its nose passed each mark on this page's copy is moved to the moment the timeslip has for it, so the cars
 // cross the line in the replay as the result says, even where the other car's feed came late.
 import { D, QUARTER, EIGHTH, FT60, FT330, FT1000, EDGE_W } from './dragstrip.js';
-import { FIELDS, STEP, replayAt } from './replay.js';
+import { FIELDS, STEP, POSE_DEC, replayAt, pack, unpack, unb64 } from './replay.js';
 
 const HZ = 30;                       // samples a second at most
 const PRE_S = 2.0;                   // the replay starts this long before green
@@ -41,6 +41,8 @@ export function createDragTape() {
     begin(id) { buf ||= new Float32Array(ROWS * ROW); n = 0; on = true; lastT = -Infinity; run = id; },
     end() { on = false; },
     drop() { on = false; n = 0; run = ''; },
+    // (a practice's name as the server gave it, after the page's own: drag.js)
+    rename(id) { run = id; },
     // t: s from green; mine, theirs: pose arrays (theirs null: not seen)
     frame(t, mine, theirs) {
       if (!on || t < -REC_PRE_S) return;
@@ -143,6 +145,24 @@ function sampled(buf, n, r, t0, end) {
     frames.push(out);
   }
   return { n: frames.length, ms: Math.round((N - 1) * STEP * 1000), frames };
+}
+
+// ---- kept with the strip's history (Martin 3 Dec 2026: "replay button to last drag races"). Once the server has judged
+// a race it gives each driver's page a key (worker/drag.js close), and the first page to send the replay with it has it
+// kept beside the race (worker/index.js dragReplayTake, GET /api/dragreplay?id): the two cars as REPLAY plays them
+// here, each packed as a record lap's replay (replay.js pack: about 4 to 8 KB a car), a in lane `la` (0 left, 1 right).
+const flat = (x) => {
+  const SC = POSE_DEC.map((d) => 10 ** d), data = new Int32Array(x.n * FIELDS);
+  x.frames.forEach((f, i) => { for (let k = 0; k < FIELDS; k++) data[i * FIELDS + k] = Math.round(f[k] * SC[k]); });
+  return { n: x.n, ms: x.ms, data };
+};
+export async function packPair(r, jobs = null) {
+  return { t0: r.t0, la: r.lane === 1 ? 1 : 0, a: await pack(flat(r.a), jobs), b: r.b ? await pack(flat(r.b), jobs) : null };
+}
+// the server's copy back: { t0, la, a, b } with a and b as REPLAY's ({ ms, n, frames }, b null: one car)
+export async function unpackPair(j) {
+  if (!j || typeof j.a !== 'string') return null;
+  return { t0: Number(j.t0) || 0, la: j.la === 1 ? 1 : 0, a: await unpack(unb64(j.a)), b: typeof j.b === 'string' ? await unpack(unb64(j.b)) : null };
 }
 
 // ---- the cameras (Martin 2 Dec, second round: "add more different angles and they can move around, make it

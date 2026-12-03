@@ -784,4 +784,45 @@ ok('H7b slow motion (a run of 80 s of real time called 18 s): not on the board',
   say(A, { op: 'end', run: g.run, r: { ...fig, et: 18, tot: 18.3, vq: 130 } });
   assert.equal(kept.length, 0); assert.deepEqual(refused, ['clock']);
 });
+// the room standing still and its clock with it (Martin 3 Dec 2026: his winning Focus WRC run and R2ssu's F40 beside it
+// both refused as "fast", NO WINNER; Kompott's practice seen live with nothing sent for 1.4 s): each place with the
+// page's stamp (ms within the minute, here across its wrap); those taken from `a` to `b` s after green all read as
+// heard at `a` (or a made-up stamp: `stamp(t)`)
+const bunched = (id, f, a, b, stamp = (t) => (59000 + t * 1000) % 60000, until = 14) => {
+  const l = L(id);
+  for (let t = -2; t <= until; t += 0.1) { const [d, w] = f(t); desk.seen(id, ...at(d, w), l.go + (t >= a && t < b ? a : t) * 1000, Math.round(stamp(t))); }
+};
+const fig13 = { ...fig, et: 13, tot: 13.3, vq: 190 };
+ok('H8 an honest run whose places came in while the room stood still for 1.5 s: judged by the page\'s stamps, on the board', () => {
+  fresh(); const A = sock('a', 'Ann');
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go');
+  L('a').go = Date.now() - 14500;
+  bunched('a', honest(13), 9, 10.5);
+  say(A, { op: 'end', run: g.run, r: fig13, inp: 'kb' });
+  assert.equal(kept.length, 1, refused.join());
+});
+ok('H8b the same bunch with no stamps (an old page): still read as fast by the server\'s clock alone', () => {
+  fresh(); const A = sock('a', 'Ann');
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go');
+  L('a').go = Date.now() - 14500;
+  bunched('a', honest(13), 9, 10.5, () => NaN);
+  say(A, { op: 'end', run: g.run, r: fig13, inp: 'kb' });
+  assert.deepEqual(refused, ['fast']);
+});
+ok('H8c a leap of 200 m with honest stamps: fast', () => {
+  fresh(); const A = sock('a', 'Ann');
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go');
+  L('a').go = Date.now() - 14500;
+  bunched('a', (t) => { const [d, w] = honest(13)(t); return [d + (t > 6 ? 200 : 0), w]; }, 0, 0);
+  say(A, { op: 'end', run: g.run, r: fig13, inp: 'kb' });
+  assert.deepEqual(refused, ['fast']);
+});
+ok('H8d a leap of 200 m with stamps made up to hide it (2 s more before the leap): still fast', () => {
+  fresh(); const A = sock('a', 'Ann');
+  say(A, { op: 'in', l: 0 }); say(A, { op: 'solo', go: Date.now() + 1000 }); const g = last('go');
+  L('a').go = Date.now() - 14500;
+  bunched('a', (t) => { const [d, w] = honest(13)(t); return [d + (t > 6 ? 200 : 0), w]; }, 0, 0, (t) => (59000 + (t > 6 ? t : t - 2) * 1000) % 60000);
+  say(A, { op: 'end', run: g.run, r: fig13, inp: 'kb' });
+  assert.deepEqual(refused, ['fast']);
+});
 console.log(`OK: ${n} drag scenarios on the server's side`);

@@ -224,7 +224,7 @@ function farCars(scene, max) {
     m.count = 0;
     m.frustumCulled = false;
     m.visible = false;
-    m.userData.paint = new THREE.Color(sd.paint);
+    m.userData.paint = new THREE.Color((TALLINN && sd.paintTln) || sd.paint);   // (Tallinn's buses are teal)
     scene.add(m);
     kinds.set(id, m);
     all.push(m);
@@ -354,6 +354,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // (a racist slur kept from before the server refused them: the browser gets a fresh random name)
   let name = lsGet(NAME_KEY) || '';
   if (badName(name)) name = '';
+  // (Martin 3 Dec 2026, two "Kompott" online at once: the server gives a name somebody else online already has a
+  // number after it, Kompott2, for this connection. Ours stays saved and is asked for again on the next one.)
+  let asName = '', namePrev = '';
+  const myName = () => asName || name;
+  let onNameTaken = null;            // (the garage's name box: src/race/board.js)
   let plate = cleanPlate(lsGet(PLATE_KEY) || '');
   if (plate && (badName(plate) || badName(plate.slice(4)))) plate = '';
   // the server's clock (the online race: src/race/racemode.js): offset from Date.now(), from the
@@ -803,6 +808,12 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         full = false;
         myId = m.id;
         tight = m.tight === 1;
+        {
+          const was = asName;
+          asName = typeof m.name === 'string' && m.name && m.name !== name ? m.name : '';
+          if (asName && asName !== was) { toast(`${name.toUpperCase()} IS ALREADY ONLINE · YOU DRIVE AS ${asName.toUpperCase()} FOR NOW`, 6000); onNameTaken?.(name); }
+          else if (was && !asName) onNameTaken?.('');     // (ours again: the box shows it)
+        }
         myWn = Number.isInteger(m.wn) ? m.wn : 0;
         if (typeof m.id === 'string') mine.add(m.id);
         // the lap ticket: proof of when this browser came online, sent along with every lap (see
@@ -834,6 +845,14 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         drop(m.id);
         break;
       }
+      case 'nametaken': {     // the name we asked for: somebody else online drives under it, ours stays as it was
+        if (typeof m.name !== 'string') break;
+        if (m.name === name && namePrev) { name = namePrev; lsSet(NAME_KEY, name); }
+        namePrev = '';
+        asName = typeof m.keep === 'string' && m.keep && m.keep !== name ? m.keep : '';
+        if (onNameTaken) onNameTaken(m.name); else toast(`${m.name.toUpperCase()} IS ALREADY ONLINE · PICK ANOTHER NAME`, 4000);
+        break;
+      }
       case 'name': {
         const o = others.get(m.id);
         if (o && typeof m.name === 'string') { onPeople?.('rename', m.name, o.name); o.name = m.name; o.el.textContent = m.name; }
@@ -852,14 +871,14 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 'ku': {          // a thumbs up, from id to `to` (either may be us): see src/kudos.js
         if (typeof m.id !== 'string' || typeof m.to !== 'string') break;
         const o = m.to === myId ? myKudos : others.get(m.to);
-        if (o) { o.kn = (o.kn || 0) + 1; o.kf = [...(o.kf || []), [m.id, m.id === myId ? name : others.get(m.id)?.name || '', Date.now()]].slice(-KUDOS_KEEP); if (o === myKudos) saveKudos(); }
+        if (o) { o.kn = (o.kn || 0) + 1; o.kf = [...(o.kf || []), [m.id, m.id === myId ? myName() : others.get(m.id)?.name || '', Date.now()]].slice(-KUDOS_KEEP); if (o === myKudos) saveKudos(); }
         onKudos?.(m.id, m.to);
         break;
       }
       case 'kx': {          // a thumbs up taken back (src/carlike.js): the sender's newest one to `to`
         if (typeof m.id !== 'string' || typeof m.to !== 'string') break;
         const o = m.to === myId ? myKudos : others.get(m.to);
-        const from = m.id === myId ? name : others.get(m.id)?.name || '';
+        const from = m.id === myId ? myName() : others.get(m.id)?.name || '';
         if (o) {
           const i = kudosLast(o.kf, m.id, from, Date.now(), 1e12);
           if (i >= 0) { o.kf = o.kf.filter((_, j) => j !== i); o.kn = Math.max(0, (o.kn || 0) - 1); }
@@ -947,7 +966,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   function enqueue(l) {
     if (!l?.car || !(l.ms > 0) || sent.has(lapKey(l)) || queue.some((q) => lapKey(q) === lapKey(l))) return;
     // (track: 'raadi' on a time of the Raadi stage, none on a lap of Toomemägi; pen: its penalty seconds)
-    queue.push({ name: l.name || name, car: l.car, ms: l.ms, at: l.at, splits: l.splits, cp: l.cp, k: l.k, inp: l.inp, ty: l.ty, track: l.track, pen: l.pen });
+    queue.push({ name: l.name || myName(), car: l.car, ms: l.ms, at: l.at, splits: l.splits, cp: l.cp, k: l.k, inp: l.inp, ty: l.ty, track: l.track, pen: l.pen });
   }
   function saveQueue() { lsSet(PENDING_KEY, JSON.stringify(queue.slice(-200))); }
   function markSent(list) {
@@ -965,7 +984,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     let failed = false;
     while (queue.length && !failed) {
       // (ago: how long since the lap ended by this browser's clock, which is what the server goes by)
-      const batch = queue.slice(0, 50).map((l) => ({ ...l, name: l.name || name, ago: Math.max(0, Date.now() - Date.parse(l.at)) || 0 }));
+      const batch = queue.slice(0, 50).map((l) => ({ ...l, name: l.name || myName(), ago: Math.max(0, Date.now() - Date.parse(l.at)) || 0 }));
       try {
         // (keepalive: a lap sent as the page is left, for the other city or a reload, still gets there; the browser
         // carries only small bodies that way, and what it did not confirm waits here for the next visit as before)
@@ -1383,7 +1402,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await postAgain(api('/api/jump'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...j, z }));
+      const r = await postAgain(api('/api/jump'), JSON.stringify({ k: ticket, name: myName(), car, inp: inp() || undefined, ...j, z }));
       return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
@@ -1412,7 +1431,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (STEALTH || !ticket) return null;
     try {
       const z = await pack(trace, jobs);
-      const r = await postAgain(api('/api/towerlap'), JSON.stringify({ k: ticket, name, car, inp: inp() || undefined, ...l, z }));
+      const r = await postAgain(api('/api/towerlap'), JSON.stringify({ k: ticket, name: myName(), car, inp: inp() || undefined, ...l, z }));
       return r?.ok ? await r.json() : null;
     } catch { return null; }
   }
@@ -1852,7 +1871,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     collide,
     get tops() { return tops; },
     carsNear,
-    get name() { return name; },
+    // (the name we drive under: the one the server gave while somebody else online has ours, see 'welcome')
+    get name() { return myName(); },
+    // (told when a name typed is one somebody else online drives under: the box goes back, src/race/board.js)
+    set onNameTaken(f) { onNameTaken = f; },
     get online() { return online; },
     // the others listed as online: online, or the connection lost a moment ago and being taken up again (LOST_MS)
     get shown() { return online || !!lostAt; },
@@ -1916,8 +1938,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     setName(n) {
       n = cleanName(n);
       if (badName(n)) return null;           // a racist slur: not taken, the box flashes (race/board.js)
-      if (!n || n === name) return name;
-      name = n; lsSet(NAME_KEY, n);
+      if (!n || n === myName()) return myName();
+      if (n === name && asName) return myName();     // (ours, still taken by the other one: asked for again on the next connection)
+      namePrev = name; name = n; asName = ''; lsSet(NAME_KEY, n);
       send({ t: 'name', name: n });
       return name;
     },
@@ -1988,7 +2011,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     kudos(id) {
       if (STEALTH || !online || !others.has(id)) return false;
       const t = performance.now() / 1000;
-      if (t - (kudosAt.get(id) ?? -1e9) < KUDOS_GAP_S || kudosFrom(others.get(id).kf, myId, name) >= KUDOS_PAIR) return false;
+      if (t - (kudosAt.get(id) ?? -1e9) < KUDOS_GAP_S || kudosFrom(others.get(id).kf, myId, myName()) >= KUDOS_PAIR) return false;
       kudosAt.set(id, t);
       send({ t: 'ku', to: id });
       const nm = others.get(id).name;
@@ -2037,7 +2060,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     },
     // seconds until another thumbs up may go to this player (0: now; Infinity: we gave them KUDOS_PAIR today,
     // their collection's share for one player)
-    kudosWait(id) { return kudosFrom(others.get(id)?.kf, myId, name) >= KUDOS_PAIR ? Infinity : Math.max(0, KUDOS_GAP_S - (performance.now() / 1000 - (kudosAt.get(id) ?? -1e9))); },
+    kudosWait(id) { return kudosFrom(others.get(id)?.kf, myId, myName()) >= KUDOS_PAIR ? Infinity : Math.max(0, KUDOS_GAP_S - (performance.now() / 1000 - (kudosAt.get(id) ?? -1e9))); },
     // "M3 LAP RECORD 1:23.45" for a driver who set a record lately (and still holds it), else ''
     recordOf,
     recordTime,
@@ -2046,7 +2069,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
       if (STEALTH) return;                                       // kept in this browser only (race.js)
-      const l = { name, car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
+      const l = { name: myName(), car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
       if (trace && l.k) {
         traces.push({ lap: l, trace });
         // (at most 3 kept: the oldest goes, one the server holds for its drive last; a velodrome's flying laps come every 12 s)

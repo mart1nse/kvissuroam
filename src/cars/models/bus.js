@@ -29,6 +29,98 @@ const A_DEST = uvr(0, 520, 1024, 112), A_PLATE = uvr(0, 650, 832, 181), A_RDEST 
 const A_GREEN = uvr(1460, 520, 560, 150), A_SCANIA = uvr(1040, 700, 500, 90), A_NUM = uvr(1560, 700, 220, 90), A_CNG = uvr(1800, 700, 90, 90);
 const A_GOBUS = uvr(860, 850, 520, 150), A_LOUVRE = uvr(1400, 850, 300, 150);
 const RED = '#d81c2a';
+// Tallinn: TLT's teal, from Martin's photos of the buses (lit: about #4ccac6, in shade #2bb3ad)
+export const TLT_TEAL = '#33c2bc';
+const A_TLT = uvr(860, 850, 300, 150), A_TEAL = uvr(1740, 870, 40, 40);
+
+// the tlt mark: 'tlt' in dark grey with a teal dot over the last t and a small teal arrow under the first
+function drawTlt(g, cx, cy, h) {
+  g.save();
+  g.fillStyle = '#3c4144'; g.font = `600 ${h}px "Helvetica Neue", Helvetica, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText('tlt', cx, cy);
+  const w = g.measureText('tlt').width;
+  g.fillStyle = TLT_TEAL;
+  g.beginPath(); g.arc(cx + w * 0.5 + h * 0.06, cy - h * 0.86, h * 0.14, 0, 7); g.fill();
+  // the arrow: a chevron pointing up and right, under the first t
+  const ax = cx - w * 0.5 + h * 0.02, ay = cy + h * 0.32, a = h * 0.3;
+  g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + a, ay - a); g.lineTo(ax + a * 0.95, ay + a * 0.2); g.lineTo(ax + a * 0.55, ay - a * 0.18); g.closePath(); g.fill();
+  g.restore();
+}
+
+// Tallinn's atlas: the pieces Tartu's has, in the same places (the side band is not used: the sides are white with
+// teal panels laid on as shapes, A_TEAL)
+function tallinnAtlasTex() {
+  return canvasTex(AW, AH, (g) => {
+    g.clearRect(0, 0, AW, AH);
+    const W = '#f4f5f3', DARK = '#2a2e31';
+    // --- front lower panel (x +1.3 .. -1.3, y 0.28..1.1): all teal, the dark grille across the middle with SCANIA on it,
+    // Tallinna Transport and its round T badge low on the left
+    {
+      const x0 = 0, y0 = 180, w = 1024, h = 323, X = (m) => x0 + (m + 1.3) / 2.6 * w, Y = (m) => y0 + (1.1 - m) / 0.82 * h;
+      g.fillStyle = TLT_TEAL; g.fillRect(x0, y0, w, h);
+      g.fillStyle = DARK; g.beginPath(); g.roundRect(X(-0.68), Y(1.02), X(0.68) - X(-0.68), Y(0.76) - Y(1.02), 18); g.fill();
+      g.fillStyle = '#3d4347'; for (let i = 0; i < 5; i++) g.fillRect(X(-0.6), Y(0.9) + i * 10, X(0.6) - X(-0.6), 4);
+      g.fillStyle = '#c9ced2'; g.font = 'bold 40px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(X(0), Y(0.95)); g.scale(1.35, 1); g.fillText('SCANIA', 0, 0); g.restore();
+      // a slightly darker skirt along the bottom
+      g.fillStyle = '#2aa9a4'; g.fillRect(x0, Y(0.36), w, Y(0.28) - Y(0.36));
+      // round T badge and the name
+      const bx = X(-0.62), by = Y(0.66);
+      g.fillStyle = DARK; g.beginPath(); g.arc(bx, by, 15, 0, 7); g.fill();
+      g.fillStyle = TLT_TEAL; g.fillRect(bx - 8, by - 8, 16, 4); g.fillRect(bx - 2, by - 8, 4, 17);
+      g.fillStyle = DARK; g.font = '600 22px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'left';
+      g.fillText('Tallinna Transport', bx + 24, by + 1);
+    }
+    // --- rear panel (x -1.3..1.3, y 0.3..1.12): white, the fleet number on the left, the tlt mark on the right, a teal bumper
+    {
+      const x0 = 1040, y0 = 180, w = 1000, h = 316, X = (m) => x0 + (m + 1.3) / 2.6 * w, Y = (m) => y0 + (1.12 - m) / 0.82 * h;
+      g.fillStyle = W; g.fillRect(x0, y0, w, h);
+      g.fillStyle = TLT_TEAL; g.fillRect(x0, Y(0.55), w, Y(0.3) - Y(0.55));
+      g.fillStyle = '#26292b'; g.font = 'bold 44px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('1408', X(-0.78), Y(0.98));
+      drawTlt(g, X(0.42), Y(0.7), 110);
+    }
+    // --- front destination display: amber LEDs on black
+    {
+      const x0 = 0, y0 = 520, w = 1024, h = 112;
+      g.fillStyle = '#060606'; g.fillRect(x0, y0, w, h);
+      g.fillStyle = '#ff9a1a'; g.textBaseline = 'middle';
+      g.font = 'bold 84px "DIN Alternate", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.fillText('38', x0 + 110, y0 + h / 2 + 4);
+      g.font = 'bold 54px "DIN Alternate", "Arial Narrow", Arial, sans-serif'; g.fillText('Muuga', x0 + 560, y0 + h / 2 + 3);
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      for (let y = y0; y < y0 + h; y += 6) g.fillRect(x0, y, w, 2);
+      for (let x = x0; x < x0 + w; x += 6) g.fillRect(x, y0, 2, h);
+    }
+    drawPlate(g, 0, 650, 832, 181, '408 TAK');
+    // --- rear route number display
+    {
+      const x0 = 1040, y0 = 520, w = 400, h = 150;
+      g.fillStyle = '#060606'; g.fillRect(x0, y0, w, h);
+      g.fillStyle = '#ff9a1a'; g.font = 'bold 120px "DIN Alternate", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('38', x0 + w / 2, y0 + h / 2 + 6);
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      for (let y = y0; y < y0 + h; y += 7) g.fillRect(x0, y, w, 2);
+      for (let x = x0; x < x0 + w; x += 7) g.fillRect(x, y0, 2, h);
+    }
+    // --- SCANIA in chrome for the rear, the fleet number for the sides
+    {
+      const gr = g.createLinearGradient(0, 710, 0, 780); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#a9adb2'); gr.addColorStop(1, '#eceef0');
+      g.fillStyle = gr; g.strokeStyle = '#222'; g.lineWidth = 3; g.font = 'bold 66px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(1290, 745); g.scale(1.3, 1); g.strokeText('SCANIA', 0, 0); g.fillText('SCANIA', 0, 0); g.restore();
+      // (on nothing: the white of the body shows round it)
+      g.fillStyle = '#26292b'; g.font = 'bold 66px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.fillText('1408', 1670, 748);
+    }
+    // --- the tlt mark for the sides (on white)
+    drawTlt(g, 1010, 958, 90);
+    // --- engine louvres (dark slats) for the rear corner
+    {
+      g.fillStyle = '#1a1b1d'; g.fillRect(1400, 850, 300, 150);
+      for (let i = 0; i < 9; i++) { g.fillStyle = '#050505'; g.fillRect(1408, 858 + i * 16, 284, 9); }
+    }
+    // --- plain teal, for the panels on the sides and the chequer along the roof edge
+    g.fillStyle = TLT_TEAL; g.fillRect(1730, 860, 60, 60);
+  });
+}
 
 function atlasTex() {
   return canvasTex(AW, AH, (g) => {
@@ -244,7 +336,23 @@ function busWheel(R, width, rimR, twin) {
 }
 
 // ---------------------------------------------------------------- the bus
-export function buildBus() {
+// a polygon (z, y) cut to the part with a <= z <= b (null if nothing is left)
+function clipZ(poly, a, b) {
+  let out = poly;
+  for (const [lim, keep] of [[a, (z) => z >= a], [b, (z) => z <= b]]) {
+    const src = out; out = [];
+    for (let i = 0; i < src.length; i++) {
+      const P = src[i], Q = src[(i + 1) % src.length], pin = keep(P[0]), qin = keep(Q[0]);
+      if (pin) out.push(P);
+      if (pin !== qin) { const t = (lim - P[0]) / (Q[0] - P[0]); out.push([lim, P[1] + t * (Q[1] - P[1])]); }
+    }
+  }
+  return out.length >= 3 ? out : null;
+}
+
+// opts.city: 'tallinn' wears TLT's white and teal, anything else GoBus's red (Tartu)
+export function buildBus(opts = {}) {
+  const TLN = opts?.city === 'tallinn';
   // --- body: side profile with the raked windscreen, a rounded roof edge and the wheel arches
   const prof = (s, P) => {
     const m = (z, y) => s.moveTo(...P(z, y)), l = (z, y) => s.lineTo(...P(z, y)), q = (cz, cy, z, y) => s.quadraticCurveTo(...P(cz, cy), ...P(z, y));
@@ -294,7 +402,7 @@ export function buildBus() {
     pal.add(sideL(panes.map((p) => { const zs = p.map((q) => q[0]); return rect(Math.min(...zs), WIN1 - 0.42, Math.max(...zs), WIN1 - 0.4); }), { offset: 0.0065 }).pal('plastic').sym());
   }
   // --- red lower band with the skyline, continuous along each side (the doors are glass over it)
-  {
+  if (!TLN) {
     const bx = { box: [ZF - 0.05, YB, ZR, WIN0 - 0.02] };
     const segs = [];
     let z = ZF - 0.05;   // (round the front corner, to meet the red of the nose)
@@ -315,12 +423,41 @@ export function buildBus() {
     pal.add(sideL(rect(a + 0.1, y0 + 0.02, b - 0.1, y0 + 0.04), { offset: 0.01 }).pal('lens'));
     pal.add(sideL(rect(b + 0.06, 1.1, b + 0.13, 1.2, 0.02), { offset: 0.009 }).pal('amber'));
   }
-  // fleet number, CNG diamond and GoBus logo by the front door, on both sides
+  // --- Tallinn: teal panels on the white lower sides (from the photos: the nose's teal running back to the front
+  // wheel, a wide panel leaning back over the middle door, a narrow one behind the rear wheel and the rear corner),
+  // cut round the doors on the right; the fleet number and the tlt mark behind the front wheel
+  if (TLN) {
+    const y0 = YB + 0.01, y1 = WIN0 - 0.02;
+    const panels = [
+      [[ZF - 0.05, y0], [-3.72, y0], [-3.3, y1], [ZF - 0.05, y1]],
+      [[-1.0, y0], [0.3, y0], [2.25, y1], [0.3, y1]],
+      [[4.0, y0], [4.95, y0], [5.25, y1], [4.45, y1]],
+      [[5.7, y0], [ZR - 0.1, y0], [ZR - 0.1, y1], [5.95, y1]],
+    ];
+    const tealOn = (polys) => sideL(polys, { offset: 0.004, minFacing: 0.2 }).uvRect(A_TEAL);
+    const gaps = [-99, ...DOORS.flatMap(([a, b]) => [a - 0.04, b + 0.04]), 99];
+    const right = [];
+    for (const poly of panels) for (let i = 0; i < gaps.length; i += 2) { const c = clipZ(poly, gaps[i], gaps[i + 1]); if (c) right.push(c); }
+    atlas.add(tealOn(right));
+    atlas.add(tealOn(panels).mirrored());
+    // fleet number just behind the front wheel arch, under the windows; the tlt mark under and behind it
+    atlas.add(sideL(rect(-2.28, 0.93, -1.98, 1.05), { offset: 0.008 }).uvRect(flipU(A_NUM)));
+    atlas.add(sideL(rect(-2.28, 0.93, -1.98, 1.05), { offset: 0.008 }).uvRect(A_NUM).mirrored());
+    atlas.add(sideL(rect(-1.95, 0.5, -1.25, 0.85), { offset: 0.008 }).uvRect(flipU(A_TLT)));
+    atlas.add(sideL(rect(-1.95, 0.5, -1.25, 0.85), { offset: 0.008 }).uvRect(A_TLT).mirrored());
+    // the teal and white chequer along the roof edge, over the black band
+    const cq = [];
+    for (let z = ZF + 0.55; z + 0.16 < ZR - 0.5; z += 0.32) cq.push(rect(z, YR - 0.085, z + 0.16, YR - 0.01));
+    atlas.add(sideL(cq, { offset: 0.005, minFacing: 0.1 }).uvRect(A_TEAL).sym());
+  }
+  // fleet number, CNG diamond and GoBus logo by the front door, on both sides (Tartu)
+  if (!TLN) {
   atlas.add(sideL(rect(ZF + 1.62, 0.92, ZF + 1.92, 1.04), { offset: 0.008 }).uvRect(flipU(A_NUM)));
   atlas.add(sideL(rect(ZF + 1.62, 0.92, ZF + 1.92, 1.04), { offset: 0.008 }).uvRect(A_NUM).mirrored());
   atlas.add(sideL(rect(ZF + 2.0, 0.92, ZF + 2.12, 1.04), { offset: 0.008 }).uvRect(flipU(A_CNG)));
   atlas.add(sideL(rect(-1.0, WIN1 - 0.05, 0.2, WIN1 - 0.07 + 0.32), { offset: 0.0075, minFacing: 0.1 }).uvRect(flipU(A_GOBUS)));
   atlas.add(sideL(rect(-1.0, WIN1 - 0.05, 0.2, WIN1 - 0.07 + 0.32), { offset: 0.0075, minFacing: 0.1 }).uvRect(A_GOBUS).mirrored());
+  }
   // engine louvres at the back of the left side, behind the last window
   atlas.add(sideL(rect(ZR - 1.2, YB + 0.18, ZR - 0.3, YB + 0.62, 0.03), { offset: 0.008 }).uvRect(A_LOUVRE).mirrored());
   // side marker lights along the skirt
@@ -393,16 +530,19 @@ export function buildBus() {
     const fair = extrudeSide(fprof, 2.2, 0.11, 4);
     paint.add(fair);
     const dcFa = decals(part(fair, (x) => x > 0.6));
-    atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(flipU(A_GREEN)));
-    atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(A_GREEN).mirrored());
+    if (!TLN) {
+      atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(flipU(A_GREEN)));
+      atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(A_GREEN).mirrored());
+    }
     // shut lines of the fairing panels
     for (const z of [-3.0, -0.65, 2.1, 4.2]) pal.add(dcFa.side(rect(z, YR - 0.03, z + 0.012, YR + 0.3), { offset: 0.004, minFacing: 0.2 }).pal('line').sym());
     // the black band above the windows, up to the roof edge under the fairing
-    pal.add(sideL(rect(ZF + 0.16, WIN1 - 0.02, ZR - 0.45, YR - 0.02, 0.02), { offset: 0.003 }).pal('gloss').sym());
+    // (Tallinn: it stops under the chequer, which lies on the white)
+    pal.add(sideL(rect(ZF + 0.16, WIN1 - 0.02, ZR - 0.45, TLN ? YR - 0.1 : YR - 0.02, 0.02), { offset: 0.003 }).pal('gloss').sym());
   }
 
   const wheelFront = { soup: busWheel(0.478, 0.275, 0.2858, false) };
   const wheel = { soup: busWheel(0.478, 0.27, 0.2858, true) };
-  const car = assembleCar({ id: 'bus', dims: DIMS, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel, wheelFront });
+  const car = assembleCar({ id: 'bus', dims: DIMS, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: TLN ? tallinnAtlasTex() : atlasTex() }, wheel, wheelFront });
   return tintPaint(car, 'bus', PAINT, { metalness: 0.05, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.12 });
 }

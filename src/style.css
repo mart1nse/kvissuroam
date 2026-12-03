@@ -2000,6 +2000,12 @@ body.touch #dragask .btns { gap: 6px; flex-wrap: wrap; }
 body.touch #dragask button { padding: 7px 11px; font-size: 11px; letter-spacing: .08em; }
 body.touch #dragask p { font-size: 10px; margin-top: 5px; }
 body.touch #dragask .pick .rows { max-height: 32vh; }
+/* (the player list open: the card a little wider, into its gaps to the pads, and smaller rows, so the names fit instead of
+  "Aba…": Martin 3 Dec 2026) */
+body.touch #dragask.picking { width: calc(100vw - 4 * var(--padw) - 2 * max(18px, env(safe-area-inset-left)) - 2 * clamp(10px, 2vw, 20px) - 4px); max-width: 560px; padding-left: 6px; padding-right: 6px; }
+body.touch #dragask .pick .rows button { gap: 6px; padding: 5px 9px; font-size: 10px; letter-spacing: .03em; }
+body.touch #dragask .pick .rows button b { flex: 1 1 auto; min-width: 0; }
+body.touch #dragask .pick .rows button span { flex: 0 0 auto; }
 /* (the tree left of BRAKE, clear of the pedals and the online list; the track pills off while in a lane: the strip's
    shift lights sit where their row is) */
 body.touch #dragtree { right: calc(max(18px, env(safe-area-inset-right)) + 2 * var(--padw) + 2 * clamp(10px, 2vw, 20px) + 6px); top: 44%; font-size: 8px; }

@@ -492,14 +492,16 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       clearInterval(ping); clearInterval(dog);
       if (ws !== sock && ws) return;            // (an old one closing after a new one opened: changes nothing)
       clearInterval(clockTimer);
+      const was = online;
       online = false;
       if (ws === sock) ws = null;
-      for (const id of [...others.keys()]) drop(id);
       // the server was full and we sat in the garage, the menu or another tab for over 30 s: our place
       // went to someone waiting, and we join again the moment we are back on the map (see setWhere)
       released = e?.code === 4002 && where !== 'map' && where !== 'watch';
       // (Martin 25 Nov: said so once back on the map and still kept out; the garage hides messages)
       if (e?.code === 4002) { full = true; kickNote = true; }
+      // a lost connection that will be taken up again by itself (a deploy, a blip): the others are kept (see LOST_MS)
+      if (!released && !resting && !full && (was || lostAt)) lose(); else forget();
       onPeople?.('count');
       if (released || resting) clearTimeout(wsRetry); else schedule();
     };
@@ -542,6 +544,55 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // (as the close does: the others are dropped and come back with the new welcome)
     closed({ code: 4000 });
   }
+  // A connection lost by chance (Martin 3 Dec 2026: "quite often the online list goes blank and it shows offline", 3 or
+  // 4 times that day; it was the day's 30 merges, each deploy restarting the lobby and closing every socket, and a
+  // network blip does the same). The pages are back within a few seconds, so the others are not dropped meanwhile:
+  // the online list keeps them (`shown`), their cars stay built (they go out of sight after 5 s with no news, see
+  // sample), and none is told as joined again when they come back. Only after LOST_MS without the server is it
+  // OFFLINE. Back online, those of them the server does not know yet are given REJOIN_MS to come back too (after a
+  // deploy every page reconnects on its own), then dropped as left.
+  const LOST_MS = 20000, REJOIN_MS = 15000;
+  let lostAt = 0, lostTimer = 0, rejoinTimer = 0;
+  const kept = new Set();            // ids of the others kept from the lost connection, not heard of again yet
+  function lose() {
+    if (!lostAt) {
+      lostAt = performance.now();
+      clearTimeout(lostTimer);
+      lostTimer = setTimeout(() => { lostTimer = 0; if (!online) { forget(); onPeople?.('count'); } }, LOST_MS);
+    }
+    clearTimeout(rejoinTimer); rejoinTimer = 0;
+    for (const id of others.keys()) kept.add(id);
+  }
+  // given up: the others go (offline for real, or on purpose)
+  function forget() {
+    lostAt = 0; clearTimeout(lostTimer); lostTimer = 0; clearTimeout(rejoinTimer); rejoinTimer = 0;
+    kept.clear();
+    for (const id of [...others.keys()]) drop(id);
+  }
+  // back online: who the welcome named is here; the rest have REJOIN_MS to come back
+  function found(players) {
+    lostAt = 0; clearTimeout(lostTimer); lostTimer = 0;
+    for (const p of players) kept.delete(p?.id);
+    clearTimeout(rejoinTimer); rejoinTimer = 0;
+    if (!kept.size) return;
+    rejoinTimer = setTimeout(() => {
+      rejoinTimer = 0;
+      if (!online) return;
+      for (const id of kept) { const o = others.get(id); if (o) onPeople?.('leave', o.name); drop(id); }
+      kept.clear();
+      onPeople?.('count');
+    }, REJOIN_MS);
+  }
+  // a kept one back: what may have changed while we were away
+  function renew(o, p) {
+    if (typeof p.name === 'string' && p.name !== o.name) { o.name = p.name; o.el.textContent = p.name; }
+    o.w = typeof p.w === 'string' ? p.w : '';
+    o.wn = Number.isInteger(p.wn) ? p.wn : 0;
+    o.dg = p.dg === 1;
+    const pl = cleanPlate(p.pl);
+    if (pl !== o.plate) { o.plate = pl; if (o.model) setCarPlate(o.model, pl); }
+    setRemoteCar(o, p.car);
+  }
   // back again soon after a lost connection (a deploy cuts everyone off for a few seconds): waits of 2,
   // 4, 8 and then 15 s, and at once when the network or the tab comes back (Martin, 2026-11-23: offline
   // for up to a minute after a deploy, while the game looked as if nothing was wrong)
@@ -563,12 +614,15 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   function schedule() {
     // (2, 4, 8, 16, 32 s, then about a minute, spread: a server swamped by a surge is not asked by everyone at once
     // every 15 s, 25 Nov; a deploy is over within the first few)
+    // (the first try after a connection lost by chance: within a second or so, spread over the pages that all lost
+    // theirs in one deploy)
+    const first = retry === 1 && lostAt && !full;
     retry = Math.min(retry * 2, 64);
     clearTimeout(wsRetry);
     // (near the front of the queue it asks sooner: a place is kept for the front, Martin 25 Nov)
     // (far back, once a minute or so: 10,000 waiting after a surge must not swamp the one server, 25 Nov)
     const r = Math.random(), q = qPos || 999;
-    const wait = !full ? retry * (retry > 8 ? 750 + r * 500 : 1000) : q <= 3 ? 4000 + r * 2000 : q <= 10 ? 8000 + r * 4000 : q <= 30 ? 20000 + r * 10000 : 60000 + r * 30000;
+    const wait = first ? 400 + r * 1000 : !full ? retry * (retry > 8 ? 750 + r * 500 : 1000) : q <= 3 ? 4000 + r * 2000 : q <= 10 ? 8000 + r * 4000 : q <= 30 ? 20000 + r * 10000 : 60000 + r * 30000;
     wsRetry = setTimeout(() => { wsRetry = 0; connect(); }, wait);
   }
   const soon = () => { if (wsRetry && !document.hidden) { clearTimeout(wsRetry); wsRetry = 0; connect(); } };
@@ -686,6 +740,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     o.el.remove();
     o.dropped = true;
     others.delete(id);
+    kept.delete(id);
   }
 
   // A position into a car's list, never before the last one. Where it belongs in time (Martin 2026-11-24: cars very
@@ -752,7 +807,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         // the lap ticket: proof of when this browser came online, sent along with every lap (see
         // "Lap tickets" in worker/index.js); kept across reconnects
         if (typeof m.key === 'string') ticket = m.key;
-        for (const p of Array.isArray(m.players) ? m.players : []) add(p);
+        {
+          const ps = Array.isArray(m.players) ? m.players : [];
+          for (const p of ps) { if (kept.has(p?.id) && others.has(p.id)) renew(others.get(p.id), p); else add(p); }
+          found(ps);
+        }
         onPeople?.('count');
         if (m.board) setBoard(m.board);
         onDrag?.({ t: 'drag', op: 'welcome' });       // (on the drag strip's line: say so again, src/race/drag.js)
@@ -762,6 +821,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         tight = m.tight === 1;
         break;
       case 'join':
+        // (one kept from a lost connection, back on the server too: quietly, they never left for us)
+        if (kept.has(m.id) && others.has(m.id)) { kept.delete(m.id); renew(others.get(m.id), m); onPeople?.('count'); break; }
         if (!add(m)) break;
         if (onPeople) onPeople('join', m.name); else toast(`${m.name.toUpperCase()} JOINED`, 2600);
         break;
@@ -1792,6 +1853,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     carsNear,
     get name() { return name; },
     get online() { return online; },
+    // the others listed as online: online, or the connection lost a moment ago and being taken up again (LOST_MS)
+    get shown() { return online || !!lostAt; },
+    // lost a moment ago and not back yet: since when, ms (0: not so)
+    get lostFor() { return !online && lostAt ? performance.now() - lostAt : 0; },
     // the server was full: driving offline until a place frees (see schedule)
     get full() { return full; },
     // the server is over 90 % full: a car left standing is sent to the garage (src/idlepark.js)

@@ -30,9 +30,13 @@ const LAUNCH_FAN_KMH = 40, LAUNCH_FAN_STEER = [0.01, 0.04], LAUNCH_FAN_SLIP = [0
 // a spinning tread's grip falls by up to DRAG_SMOKE as its slide over the road grows across DRAG_SMOKE_V (m/s)
 const DRAG_SMOKE = 0.25, DRAG_SMOKE_V = [5, 20];
 // ...and the clutch dropped under DRAG_LUG of the way from idle to the shift point bogs, down to DRAG_LUG_LOW of the pull off idle
-const DRAG_LUG = 0.35, DRAG_LUG_LOW = 0.45;
+const DRAG_LUG = 0.35, DRAG_LUG_LOW = 0.4;   // (on the engine's revs at the moment, so a car already in first and floored off idle lugs until they climb)
 // ...and in first off the throttle the idle pulls it along at up to this much throttle
 const DRAG_CREEP = 0.25;
+// ...and once the clutch is in, the spin let back over this long (s) from this much tread over the road to this much (m/s)
+const DRAG_EASE_T = 1.8, DRAG_EASE_SLIP = [1, 6];
+// ...and the pedal going down in first under this speed (m/s; the idle's creep is about 2-3) is a launch too
+const DRAG_ROLL_V = 4;
 const RECOVER = 0.8;             // how much of the automatic opposite lock goes once a slide starts coming back
 const CASTER = 0.45;             // how far a released wheel follows the slide
 const HB_REV_UP = 9000;         // rpm/s: how fast a free engine (clutch in on the race grid's launch control) revs up at full throttle
@@ -289,7 +293,7 @@ export function stickShift(car, dir) {
     if (car.stickRev) { car.stickRev = false; car.reversing = false; car.neutral = true; return 'N'; }
     if (car.neutral) {
       car.neutral = false; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false;
-      if (!ev) car.dropRpm = car.free ?? car.rpm;
+      if (!ev) { car.dropRpm = car.free ?? car.rpm; car.dropIn = false; }
       return ev ? 'D' : 1;
     }
     if (ev || car.gear >= s.gears.length) return false;
@@ -510,7 +514,10 @@ function engineForce(car, throttle, dt) {
   // torque converter: engine speed never drops below stall while the throttle is open
   // (rollStallRpm: once rolling, a flat-out stab lets the engine flare higher before the converter takes
   // hold, like dropping the clutch in a manual; a standing start keeps the gentler stallRpm)
-  if (throttle < 0.5) car.stabV = vAbs;     // (the road speed when the pedal went down)
+  // (the drag strip's gearbox, car.stick, Martin 2026-12-03: a pad's trigger or a wheel's pedal feathered under half
+  // way is still the launch, only a lift ends it; the idle's own pull, car.creep, is no launch at all)
+  const lift = car.stick ? (car.creep ? 1.01 : 0.05) : 0.5;
+  if (throttle < lift) car.stabV = vAbs;     // (the road speed when the pedal went down)
   const stallMax = e.rollStallRpm ? e.stallRpm + (e.rollStallRpm - e.stallRpm) * Math.min(1, (car.stabV ?? 0) / 3) ** 2 : e.stallRpm;
   // Once it has shifted up the gearbox drives like a manual with the clutch in: the engine turns with the
   // wheels, so an upshift drops the revs straight to the next gear's, with no converter slip holding them
@@ -525,12 +532,18 @@ function engineForce(car, throttle, dt) {
     const third = e.idle + (e.redline - e.idle) * LAUNCH_SHARE;
     // (on the drag strip the driver revs it in neutral and drops the clutch at the lights: the clutch slips at the
     // revs it was dropped at, car.dropRpm, so the launch is as good as the revs picked; see stickShift)
+    // (already in first on the strip when the pedal goes down, the clutch out: it is a launch off the revs the engine
+    // turns at, idle or the creep's, so it bogs; Martin 2026-12-03)
+    if (car.stick && !car.neutral && !car.reversing && car.gear === 1 && throttle >= lift && car.launchT === undefined &&
+      (car.stabV ?? 0) < DRAG_ROLL_V && car.dropRpm === undefined) { car.dropRpm = Math.max(e.idle ?? 750, Math.min(car.rpm, e.redline)); car.dropIn = true; }
+    // (dropped from neutral the clutch slips; floored with it already in, it doesn't: no cap on the tread, see dragCapV)
+    if (car.dropRpm === undefined) car.dropIn = false;
     const L = car.dropRpm ?? launchRpm ?? third, Lslip = car.dropRpm ?? launchRpm ?? Math.max(third, e.turbo?.fullRpm ?? 0);
     // (held on the race grid the driver keeps the clutch slipping at those revs, wheels spinning as they did
     // with the converter, and drops it at the lights; four-wheel-drive cars wait clutch in, car.free below)
     if (car.gridHold || car.neutral) { car.launchT = undefined; if (car.gridHold && throttle > 0.5) stall = Math.max(stall, Lslip); }
-    else if (throttle < 0.5 || car.reversing || car.gear !== 1) { car.launchT = undefined; car.dropRpm = undefined; }
-    else if (car.launchT === undefined && (car.stabV ?? 0) < 2) {
+    else if (throttle < lift || car.reversing || car.gear !== 1) { car.launchT = undefined; car.dropRpm = undefined; }
+    else if (car.launchT === undefined && (car.stabV ?? 0) < (car.stick ? DRAG_ROLL_V : 2)) {
       car.launchT = 0;
       if (L > wheelRpm) car.dump = Math.min(HB_DUMP_MAX, HB_DUMP * throttle * (L - wheelRpm) / ratioOf(car.gear) * (2 * Math.PI / 60) * s.wheelRadius);
     }
@@ -556,11 +569,22 @@ function engineForce(car, throttle, dt) {
   // the revs the clutch was dropped at and lets the clutch slip; a slipping clutch can't turn the wheels faster than the
   // engine, so the tread runs at most at those revs and the tyres spin only as hard as the revs picked. Too many: the
   // tread races far ahead of the road and goes up in smoke (DRAG_SMOKE in stepCar); too few: the engine bogs.)
-  car.dragCapV = car.dropRpm !== undefined && car.stick && car.gear === 1 && !car.reversing && throttle >= 0.5 && car.launchT !== undefined && car.launchT < CLUTCH_SLIP_T + CLUTCH_FADE_T
+  car.dragCapV = car.dropRpm !== undefined && car.stick && car.gear === 1 && !car.reversing && throttle >= lift && car.launchT !== undefined && car.launchT < CLUTCH_SLIP_T + CLUTCH_FADE_T
     ? Math.max(stall, car.dropRpm) / ratioOf(1) * (2 * Math.PI / 60) * s.wheelRadius : undefined;
   // (held at the drop revs all through the window, not the revs the clutch is easing down to: as the clutch came in the
   // cap followed them down, the tyres hooked up for a moment with the revs falling, then lit again; Martin 3 Dec, the M3
   // launched at the redline)
+  // (and after that window, Martin 3 Dec 2026, no traction control on the strip: the driver eases the throttle in rather
+  // than the tyres slamming open at once as the revs pass 5,000; the tread may run ahead of the road by a slack growing
+  // from DRAG_EASE_SLIP[0] to [1] m/s over DRAG_EASE_T)
+  const dragW = CLUTCH_SLIP_T + CLUTCH_FADE_T;
+  car.dragT = car.dropRpm !== undefined && car.stick && car.gear === 1 && !car.reversing && throttle >= lift ? (car.dragT ?? 0) + dt : undefined;
+  // (only on keys, car.analogIn false: on/off keys can't feather; a pad's trigger or a wheel's pedal is the driver's own)
+  car.dragSlack = !car.analogIn && car.dragCapV === undefined && car.dragT !== undefined && car.dragT >= dragW && car.dragT < dragW + DRAG_EASE_T
+    ? Math.max(DRAG_EASE_SLIP[0], car.dragSlip0 ?? 0) + (DRAG_EASE_SLIP[1] - DRAG_EASE_SLIP[0]) * (car.dragT - dragW) / DRAG_EASE_T : undefined;
+  // (from however fast the tread was already running ahead at the end of the window: a launch off the redline keeps spinning
+  // high until the road catches up, it is not pulled down to grip there; Martin 3 Dec 2026)
+  if (car.dragCapV !== undefined || car.dragT === undefined) car.dragSlip0 = car.dragCapV !== undefined ? car.slipV : undefined;
   // (The handbrake no longer takes the drive off here (engine.hbRevs, 22 Nov to 26 Nov 2026): on a
   // four-wheel-drive car it opens the centre coupling instead and the engine keeps driving the fronts, see
   // `open` in substep.)
@@ -981,6 +1005,7 @@ function substep(car, input, world, dt) {
       const idle = s.engine.idle ?? 750, wr = (Math.abs(car.vx) + (car.slipV || 0)) / s.wheelRadius * s.gears[0] * s.finalDrive * (60 / (2 * Math.PI));
       throttle = Math.max(throttle, DRAG_CREEP * Math.min(1, Math.max(0, (idle * 1.1 - wr) / (0.3 * idle))));
     }
+    car.creep = !car.neutral && up < DRAG_CREEP;
   } else if (!car.reversing) {
     throttle = up;
     if (down > 0) {
@@ -1580,7 +1605,8 @@ function substep(car, input, world, dt) {
 
     // (the drag launch's slipping clutch: the driven tread no faster than the engine's held revs, see car.dragCapV)
     // (never below the tyre's peak slip: once the road catches the held revs up the clutch is in and the wheels pull the engine on)
-    if (share > 0 && car.dragCapV !== undefined) slipV = Math.min(slipV, Math.max(car.dragCapV - Math.abs(car.vx), surf.kp * Math.max(Math.abs(car.vx), 3)));
+    if (share > 0 && car.dragCapV !== undefined && !car.dropIn) slipV = Math.min(slipV, Math.max(car.dragCapV - Math.abs(car.vx), surf.kp * Math.max(Math.abs(car.vx), 3)));
+    else if (share > 0 && car.dragSlack !== undefined) slipV = Math.min(slipV, Math.max(car.dragSlack, surf.kp * Math.max(Math.abs(car.vx), 3)));
     // (how hard the fronts pull, for the hairpin pivot: all of it once they spin)
     if (front) car.pullF = spinning ? 1 : share > 0 && lon > 0 ? Math.max(0, Math.min(1, demand / lon)) : 0;
     if (front) { car.slipVF = slipV; fxF = fx; fySpinF = fy; askF = ask; }

@@ -3477,6 +3477,7 @@ function frame(ts) {
       // (on the TV tower's lift, src/world/tln/teletornlift.js: gas and brake are the lift's, the car is carried)
       const liftBusy = !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running);
       const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
+      car.analogIn = ctl === pads.state;     // (a pad's trigger or a wheel's pedal: the drag launch leaves the feathering to it, physics.js dragSlack)
       stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);
       // (the car's figures broke and the physics stood it back at its last whole spot, src/cars/physics.js saveCar:
       // the camera and the rest put round it as for R)

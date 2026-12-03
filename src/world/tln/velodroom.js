@@ -1326,7 +1326,9 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       // past the top, the line's sheet of light in its opening)
       {
         const V0 = FIN_V0 - 2.6, V1 = FIN_V1 + 1.3, [mx, mz] = toXZ(FIN_U, (V0 + V1) / 2);
-        const arch = buildArch({ group, world, x: mx, z: mz, tx: CS, tz: SN, half: (V1 - V0) / 2 - 0.725, clear: 4.6, glow: true, neon: true });
+        // (the outer tower, by the main stand, -1 across the arch: 20 cm of give on its inner face, Martin 3 Dec 2026: "add some
+        // leeway when pushing against it, give like 20cm deformation room")
+        const arch = buildArch({ group, world, x: mx, z: mz, tx: CS, tz: SN, half: (V1 - V0) / 2 - 0.725, clear: 4.6, glow: true, neon: true, give: [0.2, 0] });
         archNeon = arch;
         lapSign = signFor(arch.group, (V1 - V0) / 2 - 0.725, 4.6);
         owned.push(lapSign.mesh.geometry, lapSign.mesh.material, lapSign.tex);

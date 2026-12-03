@@ -317,7 +317,9 @@ function flameMesh(jets) {
 // to the inside of each tower; clear: the height under the beam; glow: a sheet of light in the opening. Returns
 // the group, `panels` (the free faces, [x0, y0, x1, y1] in the arch's own metres: x across the road from its middle, y up from its foot, on both faces), `glow` (that
 // sheet's mesh, or null) and `flames` (its fire).
-export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false }) {
+// give: for each tower (-1 side, +1 side), how far a car may press into its inner face before it stops (a brush slides
+// on instead of stopping dead: the velodrome's outer tower, Martin 3 Dec 2026, "give like 20cm deformation room")
+export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false, give = [0, 0] }) {
   const yaw = Math.atan2(tx, tz), a = half, rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const b = gather();
   // (it stands on the highest ground under its feet and its middle; the feet reach down into a slope)
@@ -364,7 +366,7 @@ export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow 
   }
 
   group.add(g);
-  world.addSolids(it.solids.map((s) => ({ x: x + rx * s.x, z: z + rz * s.x, yaw, hx: s.hx, hz: s.hz })));
+  world.addSolids(it.solids.map((s, k) => { const g = Math.min(give[k] || 0, s.hx), sx = s.x + Math.sign(s.x) * g / 2; return { x: x + rx * sx, z: z + rz * sx, yaw, hx: s.hx - g / 2, hz: s.hz }; }));
   return { group: g, glow: sheet, flames, panels: it.panels, top: y + it.top, update: (dt) => { flames.update(dt); lights?.update(dt); }, lights };
 }
 

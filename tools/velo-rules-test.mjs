@@ -1,7 +1,7 @@
 // The Pirita velodrome lap's rules (src/race/velorules.js) and the server's check of a drive (worker/velocheck.js),
 // on made-up drives round the oval: a clean lap, laps over the inside and outside lines, over the top in a bend,
 // across the turf, the wrong way.   node tools/velo-rules-test.mjs
-import { se, IN, OUT, toXZ, toUV, FIN_U, newLap, judgeStep, crossed, lapDone } from '../src/race/velorules.js';
+import { se, IN, OUT, toXZ, toUV, FIN_U, newLap, judgeStep, crossed, lapDone, where, STAND_ROOM } from '../src/race/velorules.js';
 import { veloCheck } from '../worker/velocheck.js';
 let fails = 0;
 const check = (ok, what, d = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${d ? `  (${d})` : ''}`); };
@@ -85,6 +85,15 @@ check(veloCheck(long.xs, long.zs, 5) !== '', 'the server refuses it too', veloCh
   check(crossed(ax, az, bx, bz) > 0 && crossed(bx, bz, ax, az) < 0, 'the line counts forwards only');
   const [cx, cz] = toXZ(FIN_U - 1, -35), [dx, dz] = toXZ(FIN_U + 1, -35);
   check(crossed(cx, cz, dx, dz) < 0, 'not on the far straight');
+}
+// in front of the grandstands the outside border is STAND_ROOM further out (Martin 3 Dec 2026)
+{
+  const past = (u, sv, d) => { let v = sv * 38; for (let i = 0; i < 400; i++) { const w = where(...toXZ(u, v)); if (Math.abs(w.dout - d) < 0.01) break; v += sv * (d - w.dout) * 0.8; } return toXZ(u, v); };
+  const pen = (u, sv, d) => { const st = newLap(0); let ev = null; const p = past(u, sv, d); for (let i = 0; i < 6; i++) ev = judgeStep(st, p[0], p[1], 0.05) || ev; return st.pen; };
+  check(pen(0, 1, STAND_ROOM - 0.15) === 0, 'by the main stand: 0.35 m past the top is still the track');
+  check(pen(0, -1, STAND_ROOM - 0.15) === 0, 'by the far stand: the same');
+  check(pen(0, 1, STAND_ROOM + 0.3) > 0, 'by the main stand: 0.8 m past the top is charged');
+  check(pen(-31, 1, 0.35) > 0, 'on the home straight short of the main stand: 0.35 m past the top is charged as before');
 }
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

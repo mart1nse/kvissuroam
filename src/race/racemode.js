@@ -570,7 +570,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     if (rows && elsewhere() && !(live && active(mine) && finishedMs == null)) rows = null;
     // (the lap counter: in a velodrome race of ours, on the grid and racing, until through the line)
     const lc = isVelo() && !!mine && active(mine) && (mph === 'grid' || mph === 'race') && finishedMs == null
-      ? `<span class="w">LAP</span><b>${Math.min(VELO_RACE.laps, (vj && vjFor === r.id ? vj.laps : 0) + 1)}</b><span class="of">/${VELO_RACE.laps}</span>${loop?.owed ? `<span class="pen">+${loop.owed} S</span>` : ''}`
+      ? `<span class="ln"><span class="w">LAP</span><b>${Math.min(VELO_RACE.laps, (vj && vjFor === r.id ? vj.laps : 0) + 1)}</b><span class="of">/${VELO_RACE.laps}</span></span>${loop?.owed ? `<span class="pen">+${loop.owed} S</span>` : ''}`
       : '';
     if (lc !== lapcWas) { lapcWas = lc; if (lc) lapc.innerHTML = lc; show(lapc, !!lc); document.body.classList.toggle('velorace', !!lc); }
     // (desktop, Martin 3 Dec 2026: "move the lap counter on desktop to the left side, just right of the race progress
@@ -586,15 +586,19 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     if (lc && !isTouch && t > lapcAt) {
       lapcAt = t + 500;
       const b = rows ? list.getBoundingClientRect() : null;
-      let x = '', y = '';
+      let x = '', y = '', k = 1;
       if (b && b.width) {
-        // (a narrow window, where the lap timer in the middle leaves no room beside the card: under it)
-        const tm = document.getElementById('velo')?.getBoundingClientRect(), w = lapc.getBoundingClientRect().width;
-        if (tm && tm.width && b.right + 14 + w > tm.left - 8) { x = `${Math.round(b.left)}px`; y = `${Math.round(b.bottom + 8)}px`; }
-        else { x = `${Math.round(b.right + 14)}px`; y = `${Math.round(b.top)}px`; }
+        // (always beside the card, Martin 3 Dec 2026: "not below but to the right of the race progress card". Where
+        // the lap timer in the middle leaves less room, it shrinks to the room there is)
+        const tm = document.getElementById('velo')?.getBoundingClientRect(), w = lapc.offsetWidth;
+        x = `${Math.round(b.right + 14)}px`; y = `${Math.round(b.top)}px`;
+        const room = tm && tm.width && tm.left > b.right ? tm.left - 10 - (b.right + 14) : Infinity;
+        k = w > room ? Math.max(0.45, room / w) : 1;
       }
       if (lapc.style.left !== x) lapc.style.left = x;
       if (lapc.style.top !== y) lapc.style.top = y;
+      const sc = k < 1 ? `scale(${k.toFixed(3)})` : '';
+      if (lapc.style.transform !== sc) lapc.style.transform = sc;
     }
     show(list, !!rows);
     document.body.classList.toggle('racelist', !!rows);

@@ -40,18 +40,17 @@ const SHOW_U = STRAIGHT_U + 10;        // |u| under this (coming onto the straig
 const S_MID = [1, -1].map((sg) => nearest(...toXZ(0, sg * 35.7)).s);
 
 // The pose on a loop: e from 0 to 1 over the whole of it; into out { x, y, z, pitch, yaw, roll, fwd (m/s along the
-// path) }. The loop stands as the track under where it went in leans (l.roll, the ground's roll there: Martin 3 Dec 2026,
-// "make the loop lower side be aligned with the track so it should be tilted"): its plane turned about the car's way,
-// up leaning toward the low side as the car's own up did. The car's attitude in it: the way it went in (yaw, kept: the
-// chase camera follows it), the way round (pitch) and the lean, turned over with it (upside down at the top, the lean
-// is the other way round in the game's angles; off by at most the lean itself half way up).
+// path) }. The loop stands upright (Martin 3 Dec 2026, a second look: "make the loop straight again, however the left
+// hand loop's border will have to extend lower as it is lower on the banking"): the car's middle goes round in a
+// vertical circle; across the loop's track its floor slopes as the track under where it went in leans (l.roll, the
+// ground's roll there), the hoop on the low side lower, the other higher (setRing: the ring sheared, not turned). The
+// car's attitude in it: the way it went in (yaw, kept: the chase camera follows it), the way round (pitch) and that
+// lean, turned over with it (upside down at the top, the other way round in the game's angles).
 export function loopPose(l, e, out) {
   const turns = l.n, phi = Math.PI * 2 * turns * Math.max(0, Math.min(1, e)), w = (Math.PI * 2 * turns) / l.T;
   const fx = Math.sin(l.yaw), fz = -Math.cos(l.yaw), R = l.R, r = l.roll || 0;
-  // (the loop's up: straight up turned toward the car's right by the lean)
-  const ux = Math.cos(l.yaw) * Math.sin(r), uy = Math.cos(r), uz = Math.sin(l.yaw) * Math.sin(r);
   const a = R * Math.sin(phi), b = R * (1 - Math.cos(phi));
-  out.x = l.x + fx * a + ux * b; out.z = l.z + fz * a + uz * b; out.y = l.y + uy * b;
+  out.x = l.x + fx * a; out.z = l.z + fz * a; out.y = l.y + b;
   out.yaw = l.yaw; out.pitch = phi; out.roll = r * Math.cos(phi);
   out.fwd = R * w;
   return out;
@@ -75,10 +74,15 @@ function ring(scene) {
   return g;
 }
 // put a ring where loop l stands: its middle R over where it went in, its hoops across the car's way
+const SM = new THREE.Matrix4();
 function setRing(g, l) {
   const r = l.roll || 0;
-  g.position.set(l.x + Math.cos(l.yaw) * Math.sin(r) * l.R, l.y + Math.cos(r) * l.R, l.z + Math.sin(l.yaw) * Math.sin(r) * l.R);
-  g.rotation.set(0, -l.yaw, -r, 'YXZ');
+  // (upright, its middle R over where the car went in; sheared across the car's way so each hoop's foot is where the
+  // track is: the right side (local +x) lower by tan(roll) a metre for a positive roll, as physics.js's groundRoll)
+  g.matrixAutoUpdate = false;
+  SM.set(1, 0, 0, 0, -Math.tan(r), 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  g.matrix.makeRotationY(-l.yaw).multiply(SM).setPosition(l.x, l.y + l.R, l.z);
+  g.matrixWorldNeedsUpdate = true;
   // (the hoops' and the band's radius: R, scaled on the two axes across the car's way; the band's length stays W)
   const [a, b, band] = g.userData.parts;
   a.scale.setScalar(l.R); b.scale.setScalar(l.R);

@@ -329,7 +329,16 @@ export class DragDesk {
     if (m.op === 'in' && (m.l === 0 || m.l === 1)) {
       // (an electric car holds no lane: dragrules.js DRAG_NO_CARS)
       if (DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'no', l: m.l }); return true; }
-      const f = this.find(me.id);
+      let f = this.find(me.id);
+      // (NEW OPPONENT: m.x, the last one, is not to be raced now)
+      const avoid = typeof m.x === 'string' && m.x.length < 40 ? m.x : '';
+      // (NEW OPPONENT pressed as the last one asked for a rematch, 3 Dec 2026 test flow F48: the lane kept for us
+      // opposite them was taken and the two raced again; it is given up instead, as a no to the question)
+      if (f && f.e.wait && avoid && f.p.l[1 - f.k]?.id === avoid) {
+        f.p.l[f.k] = null; this.tidy(); changed = true;
+        this.to(avoid, { t: 'drag', op: 'reno', id: me.id, name: me.name });
+        f = null;
+      }
       if (f && f.k === m.l && f.e.wait) {
         // (the driver a lane was kept for, there now: theirs, and the pair's race of two may start)
         f.e.wait = 0; f.e.ws = ws; f.e.at = now; f.e.away = 0;
@@ -350,8 +359,6 @@ export class DragDesk {
       // our last opponent waiting alone in this same lane (one pressed BACK TO THE LINE, the other REMATCH, which
       // takes the other lane: both ended up in the left lane, Martin 2 Dec 2026): the other lane of their pair, kept
       // for us, and the page moved there
-      // (NEW OPPONENT: m.x, the last one, is not to be raced now)
-      const avoid = typeof m.x === 'string' && m.x.length < 40 ? m.x : '';
       const g = avoid ? null : this.partner(me.id);
       if (g && g.k === m.l) {
         g.p.l[1 - g.k] = { id: me.id, name: me.name, ip: me.ip, ws, run: '', at: now, go: 0, opp: '', wait: now + SWAP_KEEP };

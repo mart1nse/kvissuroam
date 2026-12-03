@@ -593,6 +593,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.none = !win && me.dnf && op.dnf && !me.red && !op.red;
     if (st.none) { st.verdict = 'NO WINNER'; st.why = 'NEITHER CAR FINISHED'; }
     st.margin = me.tot != null && op.tot != null ? Math.abs(me.tot - op.tot) : null;
+    // (their figures never came and the server never echoed ours either: the connection was gone, not they; both pages
+    // said YOU WON when both lost theirs in the same race, 3 Dec 2026 test flow F100, and the server counted neither)
+    if (op.lost && !st.sv && mp) { st.win = false; st.none = true; st.verdict = 'NO RESULT'; st.why = 'THE CONNECTION WAS LOST'; st.margin = null; }
   }
   // The slip's columns are the lanes, the left lane's on the left (Martin 28 Nov: "always show left columns as LEFT LANE
   // and right column as RIGHT LANE (and highlight which is you)"); a run alone has its own lane's column only.
@@ -812,7 +815,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     }
     won.className = st.win ? 'win' : 'loss';
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
-    won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
+    won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.verdict === 'NO RESULT' ? 'NO RESULT' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
       <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b></p>
       <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay">▶ REPLAY</button>' : ''}<button class="no" data-re="new">NEW OPPONENT</button></div>`;
   }
@@ -1301,7 +1304,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         // (the other driver's figures never came: they left, or their page lost its connection)
         // (not while the server still has them on their run, their lane held: on a slow page a run takes long, and their
         // figures came after this had called it NO FINISH, 2 Dec; the server frees a lane on a run after 128 s)
-        if (st.duel && !st.duel.res && now - st.doneAt > 20000 && !st.pairs.some((p) => p.some((l) => l?.id === st.duel.id && l.run))) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null }; judge(); showSlip(); }
+        if (st.duel && !st.duel.res && now - st.doneAt > 20000 && !st.pairs.some((p) => p.some((l) => l?.id === st.duel.id && l.run))) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null, lost: 1 }; judge(); showSlip(); }
         // (and not before half a minute: a car let roll after the finish is far down the runway in a few seconds)
         const far = Math.hypot(car.x - MID[0], car.z - MID[1]);
         if ((far > QUARTER / 2 + DONE_GONE && now - st.doneAt > DONE_MS) || far > NEAR_M) st.phase = 'off';      // (the slip stays up till closed)

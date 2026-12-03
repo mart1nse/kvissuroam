@@ -168,20 +168,21 @@ const cutIn = (s, lap) => (lap === 1 && s > 150 && s < 158 ? -(at(s).hw + 0.2) :
   assert.equal(rb.out, null);
   console.log(`across the turf: out (${w.desk.s.last ? 'race closed' : ''})`);
 }
-// 6) a restart vote keeps the race on the velodrome; a race voted without ?vrace=1 is Pirita-Kose's as before
+// 6) a restart vote keeps the race on the velodrome; since 3 Dec every Tallinn race is the velodrome's, flag or not
 {
   const w = fresh(2);
   clock = w.desk.s.tGreen + 5000;
   w.msg(0, { t: 'rv', on: 1 }); w.msg(1, { t: 'rv', on: 1 });
   assert.equal(w.desk.s.trk, 'velo', 'restarted on the velodrome');
   const w2 = world(2); w2.begin(null);
-  assert.equal(w2.desk.s.trk, null); assert.equal(w2.desk.course.velo, undefined);
-  assert.equal(w2.desk.rules.maxMs, 7 * 60000);
+  assert.equal(w2.desk.s.trk, 'velo', 'a Tallinn race without the flag is on the velodrome');
+  assert.equal(w2.desk.rules.maxMs, 3 * 60000);
   assert.equal(w.desk.rules.maxMs, 3 * 60000);
   // (and never in Tartu's room)
   const w3 = world(2); w3.L.city = 'tartu'; w3.desk = new RaceDesk(w3.L); w3.msg(0, { t: 'rv', on: 1, trk: 'velo' }); w3.msg(1, { t: 'rv', on: 1, trk: 'velo' });
   assert.equal(w3.desk.s.trk, null);
-  console.log('restart stays on the velodrome; without the flag, and in Tartu, the race is the circuit\'s');
+  assert.equal(w3.desk.rules.maxMs, 7 * 60000);
+  console.log('every Tallinn race on the velodrome; Tartu\'s on its circuit');
 }
 // 7) the race closes three minutes after the lights
 {

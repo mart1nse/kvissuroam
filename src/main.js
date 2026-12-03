@@ -665,9 +665,9 @@ let onVelo = false;                     // (the car on it last frame: body.onvel
 let veloAt = -1e9;                 // when the car was last on the velodrome (its track, turf or top: onOval), since put elsewhere
 let veloRedo = false;              // put there before the velodrome was built: put again once it is (its bank under the car)
 let veloGridRedo = false;          // (the same for a velodrome race's grid: put on the pin again once it is built)
-// Tallinn's races on the Pirita velodrome (Martin 3 Dec 2026: "do not put the race moving from pirita kose to velodrome
-// live yet, give me a short custom key/flag for it"): ?vrace=1 makes this browser's start votes ask for a velodrome race
-// (kept in the browser until ?vrace=0), src/race/racemode.js. A race on the velodrome is followed by every page.
+// Tallinn's races are on the Pirita velodrome (Martin 3 Dec 2026, live for everyone that afternoon). ?vrace=1, the flag
+// it was tried out behind, now only makes this browser's start vote start the race by itself, for trying things out
+// alone (kept in the browser until ?vrace=0), src/race/racemode.js.
 const VRACE = (() => {
   if (!TALLINN && !params.has('vrace')) return false;
   try {
@@ -676,7 +676,7 @@ const VRACE = (() => {
     return TALLINN && localStorage.getItem('kvissuroam.vrace') === '1';
   } catch { return TALLINN && params.get('vrace') === '1'; }
 })();
-if (VRACE) console.info('velodrome races: a start vote asks for one (?vrace=1; ?vrace=0 off)');
+if (VRACE) console.info('velodrome races: a start vote starts one alone (?vrace=1; ?vrace=0 off)');
 let droveOnce = false;                  // DRIVE pressed since the page opened: the first puts the car at a circuit,
                                         // so that circuit's tyres go on (the stored choice of a last visit, gravel, had
                                         // started Toomemägi on gravel; Martin 23 Nov: "any other cases ... both circuits")
@@ -1614,7 +1614,7 @@ async function boot() {
     onWatch: (id) => watch?.start(id), watching: () => watch?.id || null,
     // (on a stage run or the drag strip's line: the list of a race one is not racing in stays tucked into its chip)
     elsewhere: () => stageBusy() || !!drag?.busy,
-    vrace: VRACE, loop: TALLINN ? createPenaltyLoop({ scene, warm: warmer }) : null,
+    vrace: VRACE, veloCity: TALLINN, loop: TALLINN ? createPenaltyLoop({ scene, warm: warmer }) : null,
   });
   // (the lap's line is put together once: its 2,400 points were walked again each time the small map was
   // drawn, sixteen times a second)

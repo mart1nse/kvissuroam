@@ -467,7 +467,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     mp?.dragSend({ t: 'drag', op: 'out' });
   }
   // our 'in' for the server: the lane, and after NEW OPPONENT the one not to be paired with
-  function inMsg() { return { t: 'drag', op: 'in', l: st.lane, ...(st.avoid ? { x: st.avoid } : {}) }; }
+  // (and RACE on a driver waiting, from the live drag list (src/race/draglive.js): their pair, not the one waiting longest)
+  function inMsg() { return { t: 'drag', op: 'in', l: st.lane, ...(st.avoid ? { x: st.avoid } : {}), ...(st.to ? { to: st.to } : {}) }; }
   // NEW OPPONENT under REMATCH (Martin 2 Dec 2026): back on the line for whoever waits or comes next, not the last one
   function newOpponent() {
     const o = st.duel;
@@ -893,6 +894,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (!canDrive || !st.car || !(sure || free())) return false;
     if (noCar()) return true;
     st.avoid = '';                  // (NEW OPPONENT sets it again after)
+    st.to = '';                     // (and RACE on a waiting driver: raceWith)
     // (a lane kept for us, a challenge's or a rematch's: that one, whichever way we come, 2 Dec 2026)
     if (want !== 0 && want !== 1) want = keptLane();
     if ((want === 0 || want === 1) && st.phase === 'line' && st.lane === want) return true;   // (there already)
@@ -905,6 +907,21 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (st.phase === 'run' || st.phase === 'tree') cancel();
     st.phase = 'off';
     toLine(lane);
+    return true;
+  }
+  // RACE on a driver waiting alone on a line (the live drag list, src/race/draglive.js, Martin 3 Dec 2026): onto the other
+  // line of their pair from wherever we are, and the server told whom we came for
+  function raceWith(id) {
+    if (!canDrive || id === mp?.id) return false;
+    const p = st.pairs.find((x) => (x[0]?.id === id && !x[1]) || (x[1]?.id === id && !x[0]));
+    const w = p && (p[0] || p[1]);
+    if (!w || w.run || w.w) { toast('NOBODY WAITING THERE NOW', 1800); return false; }
+    const k = p[0] ? 0 : 1;
+    const ok = goStrip ? goStrip(1 - k) : goLine(st.car, false, false, 1 - k);
+    if (!ok) return false;
+    st.to = id;
+    // (on that line already, our lane held: said again, now with whom we came for)
+    if (st.phase === 'line' && st.lane === 1 - k && st.said) mp?.dragSend(inMsg());
     return true;
   }
   // the lane kept for us on the server (a challenge taken, a rematch asked of us), or -1
@@ -1233,7 +1250,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // P off the line (Martin 2 Dec 2026: "if i am not in the start line and clicking P i can go straight to doing a
     // practice start without the additional P confirm"): put on the line, the practice starts once the lane is ours
     soon() { if (st.phase === 'line') st.autoP = performance.now(); },
-    shift, practice, leave, again, rematch, cancel, message, heard, dragPose, closeSlip, challenge,
+    shift, practice, leave, again, rematch, cancel, message, heard, dragPose, closeSlip, challenge, raceWith,
     // the action replay (src/race/dragreplay.js): can be played now / its data
     get canReplay() { return canReplay(); },
     replayData,

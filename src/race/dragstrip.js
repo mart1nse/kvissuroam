@@ -39,6 +39,9 @@ const ARCH_D = -5;                          // the start arch, just behind the l
 const FENCE_W = 24, FENCE_D0 = -45, FENCE_D1 = 215;
 export const MID = D.at(QUARTER / 2, 0);    // the strip's middle on the map
 const BUILD_R = 900, SHOW_R = 1600;
+// the painted lines' height over the runway: low, as a car's tyres stand on them (they were 8.5 cm up and the finish
+// 12 cm until 3 Dec 2026, Martin: "cars seem sunken a bit on the drag strip"); the worn band lies under them (dragline.js)
+const LINE_Y = 0.03;
 
 // The strip keeps the runway's crown on purpose (Martin 27 Nov 2026: "the tilt was actually good ... it's there in
 // real life, this will make the starts and direction holding important"): each lane falls 1 to 2 % to its outer edge,
@@ -166,18 +169,18 @@ export function createDragStrip({ world, scene, shadows = true, sound = null }) 
   function* build() {
     const ground = { pos: [], uv: [] }, white = { pos: [], uv: [] }, chk = { pos: [], uv: [] };
     // ---- on the runway: the lines
-    for (const s of [-1, 1]) drape(white, -30, QUARTER + 40, s * EDGE_W - 0.15, s * EDGE_W + 0.15, 0.085, 10);
+    for (const s of [-1, 1]) drape(white, -30, QUARTER + 40, s * EDGE_W - 0.15, s * EDGE_W + 0.15, LINE_Y, 10);
     for (const lw of LANES) {
-      drape(white, -0.12, 0.12, lw - 4.4, lw + 4.4, 0.085, 1);                          // the start line
-      for (const at of [FT60, FT330, EIGHTH, FT1000]) for (const s of [-1, 1]) drape(white, at - 0.1, at + 0.1, lw + s * 4.9 - 0.5, lw + s * 4.9 + 0.5, 0.085, 1);
+      drape(white, -0.12, 0.12, lw - 4.4, lw + 4.4, LINE_Y, 1);                          // the start line
+      for (const at of [FT60, FT330, EIGHTH, FT1000]) for (const s of [-1, 1]) drape(white, at - 0.1, at + 0.1, lw + s * 4.9 - 0.5, lw + s * 4.9 + 0.5, LINE_Y, 1);
     }
     // the finish (Martin 2 Dec: "draw a line where the drag finish is"): a white line right across both lanes where the
     // time stops, the noses' line, and a band of half-metre checks just past it (they were 9 cm, grey from afar)
     // (in strips a metre across: one quad over the runway's crown sank under it in the middle, and the old checks with it)
     for (let w = -EDGE_W; w < EDGE_W - 1e-6; w += 1) {
       const w1 = Math.min(EDGE_W, w + 1);
-      drape(white, QUARTER - 0.2, QUARTER + 0.2, w, w1, 0.12, 1);
-      drape(chk, QUARTER + 0.2, QUARTER + 1.2, w, w1, 0.115, 2, (d, v) => [(v + EDGE_W) / 8, (d - QUARTER - 0.2) / 1]);
+      drape(white, QUARTER - 0.2, QUARTER + 0.2, w, w1, LINE_Y + 0.01, 1);
+      drape(chk, QUARTER + 0.2, QUARTER + 1.2, w, w1, LINE_Y + 0.005, 2, (d, v) => [(v + EDGE_W) / 8, (d - QUARTER - 0.2) / 1]);
     }
     if (jobs.late()) yield;
     group.add(flat(white, new THREE.MeshLambertMaterial({ color: 0xeaeae4, ...decal(-7) })));

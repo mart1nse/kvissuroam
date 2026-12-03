@@ -23,7 +23,10 @@ export function createDragLine(group, world) {
   };
   const line = createLapLine(group, {
     lap: PATH, url: `${import.meta.env.BASE_URL}data/drag-line.json`, label: 'drag line',
-    y: (x, z) => world.heightAt(x, z) + 0.05,            // (under the strip's lines, 0.085 over the runway)
+    // (1 cm over the runway with lapline's own 2.5 cm, depth-tested 1.5 cm higher, not 10: Martin 3 Dec 2026, "cars seem
+    // sunken a bit on the drag strip": the band at 7.5 cm, tested 10 cm higher, hid the bottom of every tyre on it.
+    // The plain runway has no laid paving to clear; the strip's lines lie over it, at 3 cm)
+    y: (x, z) => world.heightAt(x, z) - 0.015, depthLift: 0.015,
     share: (x, z) => { read(x, z); return h; }, soil: (x, z) => { read(x, z); return g; },
     ready: (x, z) => world.ready(x, z),
     tyre: [0.56, 0.56, 0.58],

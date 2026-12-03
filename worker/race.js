@@ -20,6 +20,8 @@
 // the racer's word, and one sent two minutes after the lights won any race.)
 import { CARS, HIDDEN_CARS } from '../src/cars/specs.js';
 import { driven, TOOME } from './follow.js';
+import { VELO_COURSE } from './velofollow.js';
+import { VELO_RACE } from '../src/race/veloline.js';
 import { OLD_PAGES_UNTIL } from './cutover.js';
 import { judgeDrive } from '../src/race/plausible.js';
 
@@ -75,7 +77,7 @@ export const needRestart = (n) => Math.floor(n / 2) + 1;
 export class RaceDesk {
   // lobby: the Durable Object (its sockets, meta storage and broadcast)
   constructor(lobby) {
-    this.course = lobby.course || TOOME;     // the lobby's circuit as the server follows it (follow.js: Toomemägi or Pirita-Kose)
+    this.home = lobby.course || TOOME;       // the lobby's circuit as the server follows it (follow.js: Toomemägi or Pirita-Kose)
     this.lobby = lobby;
     let s = null;
     try { s = JSON.parse(lobby.meta('race')); } catch { s = null; }
@@ -88,6 +90,20 @@ export class RaceDesk {
     this.boot = lobby.ctx.getWebSockets().length ? 0 : Date.now();
   }
   save() { this.lobby.setMeta('race', JSON.stringify(this.s)); this.savedAt = Date.now(); }
+  // The course of the race that is on (Martin 3 Dec 2026): Tallinn's races on the Pirita velodrome, five laps, while it is
+  // tried out only those started by a vote from a page with ?vrace=1 (s.trk 'velo', worker/velofollow.js); else the
+  // lobby's own circuit. And that race's clock: closed after maxMs, late joins up to lateMs, out after stillMs standing
+  // or idleMs not getting on once the winner is through, no finish under minMs.
+  get course() { return this.s.trk === 'velo' ? VELO_COURSE : this.home; }
+  get rules() { return this.s.trk === 'velo' ? VELO_RACE : { maxMs: MAX_RACE_MS, lateMs: LATE_MS, stillMs: STILL_MS, idleMs: IDLE_MS, minMs: this.lobby.lapMin ?? RACE_MIN_MS }; }
+  // The velodrome's grid order (Martin 3 Dec 2026: "always reverse order for last race results and newcomers come after
+  // the previous race people"): the last velodrome race's finishers, the winner at the back of them, those who did not
+  // finish in front of them all; anyone new behind (in the race's own random order, src/race/grid.js gridLayout).
+  gridKey(id) {
+    const o = this.s.lastV;
+    const i = Array.isArray(o) ? o.indexOf(id) : -1;
+    return i < 0 ? 1000 : i;
+  }
 
   // Race stats for /stats (Martin 2026-11-22): votes are counted here and sent to the stats object
   // with each race as it closes, or with the votes that lapsed. One small message per race, no names.
@@ -201,7 +217,7 @@ export class RaceDesk {
     return {
       id: s.id, on: s.phase === 'on', tGrid: s.tGrid, tGreen: s.tGreen, seed: s.seed,
       // (without what the server keeps of each racer's lap for itself: gates, grid, the line, gaps, a finish not yet seen)
-      racers: s.racers.map(({ gt, gs, arm, fs, sk, skm, jp, cl, still, lt, ...r }) => r), vote: { kind: b.kind, ids: votes, need: b.need, of: b.of }, last: s.last, now,
+      racers: s.racers.map(({ gt, gs, arm, fs, sk, skm, jp, cl, still, lt, vj, vs, vc, ...r }) => r), trk: s.trk || null, laps: s.trk === 'velo' ? VELO_RACE.laps : 1, vote: { kind: b.kind, ids: votes, need: b.need, of: b.of }, last: s.last, now,
     };
   }
   send() { this.lobby.broadcast({ t: 'race', r: this.view() }); }
@@ -209,7 +225,8 @@ export class RaceDesk {
 
   start(ids, now) {
     const s = this.s;
-    // (a race nobody is still on ends as done, not called off)
+    // (a race nobody is still on ends as done, not called off; a restart is on the same course)
+    const again = s.phase === 'on' ? s.trk || null : undefined;
     if (s.phase === 'on') this.close(this.through() ? 'done' : 'restart', now);
     const d = new Map([...this.watchers(), ...this.drivers()]);
     s.id = (s.id || 0) + 1;
@@ -217,7 +234,9 @@ export class RaceDesk {
     s.tGrid = now + COUNT_MS;
     s.tGreen = s.tGrid + GRID_MS + HOLD_MIN + Math.floor(Math.random() * (HOLD_MAX - HOLD_MIN));
     s.seed = Math.floor(Math.random() * 1e9);
-    s.racers = [...ids].map((id) => ({ id, name: d.get(id)?.name || '?', car: this.raceCar(d.get(id)?.car || 'w201', s.votes[id]?.sw), ...(this.noRace(d.get(id)?.car) ? { sw: 1 } : {}) }))
+    // (on the velodrome when a vote that started it asked for it, in Tallinn's room: see course)
+    s.trk = this.lobby.city !== 'tallinn' ? null : again !== undefined ? again : [...ids].some((id) => s.votes[id]?.trk === 'velo') ? 'velo' : null;
+    s.racers = [...ids].map((id) => ({ id, name: d.get(id)?.name || '?', car: this.raceCar(d.get(id)?.car || 'w201', s.votes[id]?.sw), ...(this.noRace(d.get(id)?.car) ? { sw: 1 } : {}), ...(s.trk ? { gk: this.gridKey(id) } : {}) }))
       .filter((r) => r.car).slice(0, MAX_RACERS);
     s.votes = {};
     this.fol.clear();
@@ -237,7 +256,12 @@ export class RaceDesk {
     for (const r of s.racers) if (r.ms == null && !r.out) r.out = why === 'restart' ? 'quit' : 'time';
     const results = s.racers.filter((r) => s.tGreen && now >= s.tGreen);
     // (a race nobody finished, e.g. cancelled by its only driver, leaves the last results as they were)
-    s.last = results.some((r) => r.ms != null) ? { id: s.id, at: now, racers: results.map((r) => ({ id: r.id, name: r.name, car: r.car, ms: r.ms ?? null, out: r.out || null })) } : s.last;
+    s.last = results.some((r) => r.ms != null) ? { id: s.id, at: now, trk: s.trk || null, racers: results.map((r) => ({ id: r.id, name: r.name, car: r.car, ms: r.ms ?? null, out: r.out || null, ...(r.pa ? { pa: r.pa } : {}) })) } : s.last;
+    // (the velodrome's next grid: this race's order turned round, those who did not finish first, see gridKey)
+    if (s.trk === 'velo' && results.length) {
+      const fin = results.filter((r) => r.ms != null).sort((p, q) => p.ms - q.ms).map((r) => r.id);
+      s.lastV = [...results.filter((r) => r.ms == null).map((r) => r.id), ...fin.reverse()];
+    }
     s.phase = 'idle';
     s.racers = [];
     s.votes = {};
@@ -246,7 +270,7 @@ export class RaceDesk {
   check(now) {
     const s = this.s;
     if (s.phase !== 'on') return;
-    if (now >= s.tGreen + MAX_RACE_MS) { this.close('time', now); return; }
+    if (now >= s.tGreen + this.rules.maxMs) { this.close('time', now); return; }
     // (on the list from a car that does not race, sw, and still in it at their lights: the page never swapped, out;
     // looked at once, at the lights)
     let d = null;
@@ -276,7 +300,7 @@ export class RaceDesk {
     for (const r of s.racers) {
       if (r.out || r.ms != null || now < (r.go || s.tGreen) + 10000) continue;
       // (the last gate passed, else the racer's own lights; not once seen over the line or with a finish waiting)
-      if (r.fs == null && !r.cl && now - Math.max(winAt, r.gs || 0, r.go || s.tGreen) > IDLE_MS) { r.out = 'idle'; continue; }
+      if (r.fs == null && !r.cl && now - Math.max(winAt, r.gs || 0, r.go || s.tGreen) > this.rules.idleMs) { r.out = 'idle'; continue; }
       on ||= this.online(); d ||= this.drivers();
       if (!on.has(r.id) || !d.has(r.id)) r.out = 'left';
     }
@@ -294,13 +318,15 @@ export class RaceDesk {
     else {
       w[3] = now;
       // (not once the car was seen over the line, or its "finished" is waiting for that: the finish is settled first)
-      if (r.fs == null && !r.cl && now - Math.max(w[2], r.go || s.tGreen) > STILL_MS) { r.out = 'still'; this.check(now); this.save(); this.send(); return; }
+      if (r.fs == null && !r.cl && now - Math.max(w[2], r.go || s.tGreen) > this.rules.stillMs) { r.out = 'still'; this.check(now); this.save(); this.send(); return; }
     }
     let f = this.fol.get(id);
     // (and what the racer's car can do is worked out meanwhile, for the judging of its drive at the finish)
     if (!f || f.race !== s.id) { this.fol.set(id, f = this.course.newFollow(s.id)); this.lobby.carLimit?.(r.car)?.catch?.(() => {}); }
     const ev = this.course.follow(r, f, p[0], p[1], now, r.go || s.tGreen, !!CARS[r.car]?.thrusters, Number.isFinite(p[21]) ? p[21] : null, Number(p[2]) || 0, Number.isFinite(p[22]) ? p[22] : null);
     if (!ev) return;
+    // (the velodrome: what cancels a lap there puts the racer out of the race; a penalty owed is written down at once)
+    if (ev === 'out') { r.out = 'cut'; this.check(now); this.save(); this.send(); return; }
     // (over the line with its "finished" already here: that is the finish)
     if (ev === 'finish' && r.cl) { this.settle(r, now); this.check(now); this.save(); this.send(); }
     // (the grid, the start and a jump are written down at once: a deploy right after must not lose them)
@@ -336,7 +362,7 @@ export class RaceDesk {
     if (fin != null && r.fs != null) {
       try {
         const f = this.fol.get(r.id), lim = this.lobby.limitNow?.get(r.car), d = lim && f?.race === s.id ? driven(f) : null;
-        const j = d ? judgeDrive(d.xs, d.zs, d.ys, lim, { hop: d.hop }) : null;
+        const j = d ? judgeDrive(d.xs, d.zs, d.ys, lim, { hop: d.hop, ...(this.course.judge || {}) }) : null;
         // (a line in the log for each finish judged: how near honest racers come to the limits is worth knowing)
         if (j) console.log(`race judged ${r.car} ${Math.round(fin)} ms, ${d.xs.length} samples, s over: pull ${j.pull} grip ${j.grip} stop ${j.stop} top ${j.top}${j.why ? ' REFUSED' : ''}`);
         if (j) this.lobby.margin?.('rcar', Math.max(j.pull, j.grip, j.stop, j.top));
@@ -345,13 +371,16 @@ export class RaceDesk {
     }
     if (fin == null) {
       r.out = 'ref';
-      this.lobby.raceRefused?.(r, c.ms, car || (r.jp ? `jumped ${r.jp} times` : r.gt == null ? (r.arm ? 'never over the start line' : 'not seen standing on the grid') : `gates ${r.gt} of ${this.course.PASS.length}`));
+      this.lobby.raceRefused?.(r, c.ms, car || (r.jp ? `jumped ${r.jp} times` : r.gt == null ? (r.arm ? 'never over the start line' : 'not seen standing on the grid') : this.course.velo ? `laps ${r.vj?.laps ?? 0} of ${VELO_RACE.laps}` : `gates ${r.gt} of ${this.course.PASS.length}`));
       return true;
     }
     // (a late joiner's own time plus how late their lights went out: the race's clock, so a late joiner is
     // placed where they crossed the line, Martin 2026-11-23, not ahead of those who started earlier)
     this.lobby.margin?.('gaps', r.sk || 0);
-    r.ms = Math.round(Math.min(fin, MAX_RACE_MS)) + (r.go ? Math.max(0, r.go - s.tGreen) : 0);
+    // (the velodrome: penalty seconds owed and not served by a loop on the track are added, pa)
+    const pa = this.course.unserved?.(r) || 0;
+    if (pa) r.pa = Math.round(pa / 1000);
+    r.ms = Math.round(Math.min(fin + pa, this.rules.maxMs)) + (r.go ? Math.max(0, r.go - s.tGreen) : 0);
     return true;
   }
   // A vote (by: who voted) starts the race once enough are in. When drivers leave (by: none) and the
@@ -394,7 +423,7 @@ export class RaceDesk {
         this.lapse(now);
         if (m.on && this.s.votes[me.id]?.k !== b.kind) this.count(b.kind);
         // (sw: the car the vote races in, theirs or the one named from a car that does not race, should they be in one at the start)
-        if (m.on) { const sw = this.raceCar(me.car, m.sw); this.s.votes[me.id] = { k: b.kind, t: now, ...(sw ? { sw } : {}) }; } else delete this.s.votes[me.id];
+        if (m.on) { const sw = this.raceCar(me.car, m.sw); this.s.votes[me.id] = { k: b.kind, t: now, ...(sw ? { sw } : {}), ...(m.trk === 'velo' ? { trk: 'velo' } : {}) }; } else delete this.s.votes[me.id];
         if (m.on) this.tally(now, me.id);
         this.save(); this.send();
         return true;
@@ -404,11 +433,12 @@ export class RaceDesk {
         const ph = this.phase(now), i = this.s.racers.findIndex((r) => r.id === me.id);
         const car = this.raceCar(me.car, m.sw), sw = this.noRace(me.car) ? { sw: 1 } : {};
         const room = i < 0 && this.s.racers.length < MAX_RACERS && (me.drv || me.w === 'watch') && !!car;
-        if (m.on && ph === 'count' && room) this.s.racers.push({ id: me.id, name: me.name, car, ...sw });
+        const gk = this.s.trk ? { gk: this.gridKey(me.id) } : {};
+        if (m.on && ph === 'count' && room) this.s.racers.push({ id: me.id, name: me.name, car, ...sw, ...gk });
         // missed the countdown: on the grid at the back; once the race is on, a start of one's own there
         // (g on the grid, go lights out: the race time is counted from go)
         else if (m.on && ph === 'grid' && room) this.s.racers.push({ id: me.id, name: me.name, car, late: 1, ...sw });
-        else if (m.on && ph === 'race' && room && now < this.s.tGreen + LATE_MS && !this.openForStart()) this.s.racers.push({ id: me.id, name: me.name, car, late: 1, g: now - 5000, go: now + LATE_GO, ...sw });
+        else if (m.on && ph === 'race' && room && now < this.s.tGreen + this.rules.lateMs && !this.openForStart()) this.s.racers.push({ id: me.id, name: me.name, car, late: 1, g: now - 5000, go: now + LATE_GO, ...sw });
         else if (!m.on && i >= 0 && (ph !== 'race' || now < (this.s.racers[i].go || 0))) this.s.racers.splice(i, 1);
         else if (!m.on && i >= 0 && !this.s.racers[i].out && this.s.racers[i].ms == null) this.s.racers[i].out = 'quit';
         this.check(now); this.save(); this.send();
@@ -421,10 +451,23 @@ export class RaceDesk {
         // racer's lights went out, and not under a believable lap. And since 26 Nov against the lap as the server
         // followed it (settle): the word waits a moment for the position that shows the car over the line.
         const ms = Math.round(Number(m.ms)), since = now - (r ? r.go || this.s.tGreen : now);
-        if (!r || r.ms != null || r.out || !(ms >= (this.lobby.lapMin ?? RACE_MIN_MS) && ms <= MAX_RACE_MS) || ms > since + FINISH_EARLY) return true;
+        if (!r || r.ms != null || r.out || !(ms >= this.rules.minMs && ms <= this.rules.maxMs) || ms > since + FINISH_EARLY) return true;
         r.cl ||= { ms, at: now };
         if (!this.settle(r, now)) this.lobby.ctx.storage.setAlarm(now + CLAIM_WAIT + 100).catch?.(() => {});
         this.check(now); this.save(); this.send();
+        return true;
+      }
+      case 'rl': {          // a penalty loop on the velodrome (src/race/penaltyloop.js): where it went in, its size, how long
+        const r = this.s.phase === 'on' && this.s.trk === 'velo' && this.s.racers.find((x) => x.id === me.id);
+        const n = (k) => Number(m[k]);
+        if (!r || r.ms != null || r.out || ![n('x'), n('z'), n('y'), n('yaw'), n('R'), n('T')].every(Number.isFinite)) return true;
+        // (one at a time, no bigger than a loop is made, and no longer than what is owed: worker/velofollow.js serves it)
+        if (r.lp && !r.lp.done && now < r.lp.at + r.lp.T) return true;
+        const owed = Math.max(0, (r.vj?.pen || 0) * 1000 - (r.vs || 0));
+        const T = Math.round(Math.min(n('T'), 30000, owed + 3000));
+        if (!(T >= 1000) || !(n('R') > 1 && n('R') <= 12)) return true;
+        r.lp = { x: Math.round(n('x') * 100) / 100, z: Math.round(n('z') * 100) / 100, y: Math.round(n('y') * 100) / 100, yaw: Math.round(n('yaw') * 1000) / 1000, R: Math.round(n('R') * 100) / 100, n: Math.max(1, Math.min(12, Math.round(n('n')) || 1)), T, at: now };
+        this.save(); this.send();
         return true;
       }
       case 'rd': {          // out of the race (off the track, a jump, another car)
@@ -491,7 +534,7 @@ export class RaceDesk {
     const now = Date.now(), s = this.s, was = `${s.phase}${s.id}${JSON.stringify(s.racers)}`;
     this.check(now);
     // (every 15 s while the race runs, so racers gone quiet are found without anyone else's message)
-    if (s.phase === 'on') this.lobby.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(now + 15000, s.tGreen + MAX_RACE_MS)));
+    if (s.phase === 'on') this.lobby.ctx.storage.setAlarm(Math.max(now + 1000, Math.min(now + 15000, s.tGreen + this.rules.maxMs)));
     // (told to all at the lights, and whenever it changed something)
     if (now < s.tGreen + 5000 || was !== `${s.phase}${s.id}${JSON.stringify(s.racers)}`) { this.save(); this.send(); }
   }

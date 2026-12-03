@@ -27,10 +27,16 @@ export const KUUNI = { row: ROW, colGap: COL_GAP, busRow: BUS_ROW, busColGap: BU
 // where the hotlap starts"), a road of two lanes 9 m across between the trees and the velodrome's lamp posts: three cars
 // abreast, two buses, all on the tarmac.
 export const RUMMU = { row: 3, colGap: 2.8, busRow: 2, busColGap: 3.6 };
+// The velodrome's (Martin 3 Dec 2026, its races behind ?vrace=1): behind the finish line on the home straight, along the
+// course's middle line round into the bend behind it (src/race/veloline.js), on a track 10 m across: four cars abreast
+// in rows a little closer than a street grid's ("perhaps move each row a bit closer"), three buses. No cap below the
+// race's own thirty: the last rows stand in the bend.
+export const VELO_GRID = { row: 4, colGap: 2.3, busRow: 3, busColGap: 2.9, rowGap: 6 };
 // how far behind the line a car's middle can stand at most (one car and the rest in buses): the server's box
 export const depthOf = (sh) => Math.max(...Array.from({ length: MAX_ON_GRID + 1 }, (_, c) => {
   const b = MAX_ON_GRID - c;
-  return NOSE + Math.ceil(c / sh.row) * ROW_GAP + (b ? (Math.ceil(b / sh.busRow) - 1) * BUS_PITCH + BUS_HALF : -ROW_GAP + 2.5);
+  const rg = sh.rowGap ?? ROW_GAP;
+  return NOSE + Math.ceil(c / sh.row) * rg + (b ? (Math.ceil(b / sh.busRow) - 1) * BUS_PITCH + BUS_HALF : -rg + 2.5);
 })) + 1;
 export const GRID_DEPTH = depthOf(KUUNI);
 
@@ -75,7 +81,9 @@ export const gridHash = (seed, id) => {
 export function gridLayout(racers, seed, halfLen, shape = KUUNI) {
   const COLS = fill(shape.row), BUS_COLS = fill(shape.busRow);
   const isLong = (x) => (halfLen(x.car) ?? 2.2) > LONG;
-  const early = racers.filter((x) => !x.late).sort((p, q) => gridHash(seed, p.id) - gridHash(seed, q.id) || (p.id < q.id ? -1 : 1));
+  // (gk: a place the server gave, the velodrome's: the last race's order turned round, newcomers behind; src/race/veloline.js)
+  const gk = (x) => (Number.isFinite(x.gk) ? x.gk : 1e9);
+  const early = racers.filter((x) => !x.late).sort((p, q) => gk(p) - gk(q) || gridHash(seed, p.id) - gridHash(seed, q.id) || (p.id < q.id ? -1 : 1));
   const late = racers.filter((x) => x.late);
   const order = [...early.filter((x) => !isLong(x)), ...late.filter((x) => !isLong(x)), ...early.filter(isLong), ...late.filter(isLong)];
   const out = new Map();
@@ -83,7 +91,7 @@ export function gridLayout(racers, seed, halfLen, shape = KUUNI) {
   for (const x of order) {
     const long = isLong(x), per = long ? shape.busRow : shape.row;
     if (kind === null) kind = long;
-    else if (kind !== long || n >= per) { front += kind ? BUS_PITCH : ROW_GAP; kind = long; n = 0; }
+    else if (kind !== long || n >= per) { front += kind ? BUS_PITCH : shape.rowGap ?? ROW_GAP; kind = long; n = 0; }
     const lat = long ? BUS_COLS[n] * shape.busColGap : COLS[n] * shape.colGap;
     const half = halfLen(x.car) ?? 2.2;
     out.set(x.id, { k: out.size, t: GRID_LINE - front - half, lat, long });

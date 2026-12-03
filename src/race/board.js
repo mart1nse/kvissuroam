@@ -85,8 +85,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     field.classList.add('fresh');
   }
   const unfresh = () => { fresh = false; field.classList.remove('fresh'); };
-  mp.nameReady.then((n) => {
-    if (document.activeElement !== input || fresh) { input.value = n; if (fresh) preselect(); }
+  mp.nameReady.then(() => {
+    // (the name we drive under: ours, or with a number after it while somebody else online has ours)
+    if (document.activeElement !== input || fresh) { input.value = mp.name; if (fresh) preselect(); }
   });
   // (a name the server would refuse, a racist slur, Martin 25 Nov: the box goes back to the old name and
   // blinks pink once, with no message)
@@ -97,6 +98,19 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   };
   const label = row.querySelector('#driver');
   label.addEventListener('animationend', (e) => { if (e.animationName === 'nameblink') label.classList.remove('nope'); });
+  // (a name somebody else online drives under, Martin 3 Dec 2026: the server says so a moment later; the box goes
+  // back, blinks pink as for a refused one, and DRIVER reads NAME IN USE for a few seconds)
+  const lbl = row.querySelector('#driver .lbl');
+  let inUse = 0;
+  // (also when the server gives us ours with a number after it on connecting, and '' when ours is back)
+  mp.onNameTaken = (n) => {
+    if (document.activeElement !== input || fresh) { input.value = mp.name; if (fresh) preselect(); }
+    if (!n) return;
+    label.classList.remove('nope'); void label.offsetWidth; label.classList.add('nope');
+    lbl.textContent = 'NAME IN USE';
+    clearTimeout(inUse);
+    inUse = setTimeout(() => { lbl.textContent = 'DRIVER'; }, 3500);
+  };
   input.addEventListener('change', commit);
   input.addEventListener('blur', () => { unfresh(); commit(); });
   input.addEventListener('pointerdown', unfresh);

@@ -12,7 +12,7 @@
 //   out         what cancels a velodrome lap puts a racer out of the race ('cut'), and a jump no car drives keeps its
 //               finish from being taken (r.jp), as on a circuit
 import { VELO_RACE, nearest, LEN, ahead } from '../src/race/veloline.js';
-import { newRaceJudge, raceStep } from '../src/race/veloracerules.js';
+import { newRaceJudge, raceStep, hopBack } from '../src/race/veloracerules.js';
 import { VELO_TRACK, where } from '../src/race/velorules.js';
 import { GRID_LINE, VELO_GRID, depthOf } from '../src/race/grid.js';
 
@@ -109,7 +109,8 @@ export function makeVeloCourse() {
     if (far) {
       let back = false;
       if (f.hops < MAX_HOPS) for (let k = f.xs.length - 1 - BACK_AGE; k >= 0; k--) if (Math.hypot(f.xs[k] - x, f.zs[k] - z) < BACK_R) { back = true; break; }
-      if (back) { f.hops++; f.back.push(f.xs.length - 1); return ''; }
+      // (R: back along the course, the judge's way round with it, see veloracerules.js hopBack)
+      if (back) { f.hops++; f.back.push(f.xs.length - 1); hopBack(j, x, z); j.lastS = here.s; j.at = now; return ''; }
       if (!(f.re && f.n < 100)) { r.jp = (r.jp || 0) + 1; return 'jump'; }
       return '';
     }

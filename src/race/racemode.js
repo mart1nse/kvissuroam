@@ -10,7 +10,7 @@ import { TALLINN } from '../city.js';
 import { KUDOS_PAIR } from '../net/kudosrules.js';
 import { gridLayout, gridOf, GRID_LINE, VELO_GRID } from './grid.js';
 import { VELO_RACE, at as veloAt, nearest as veloNearest, LEN as VELO_LEN } from './veloline.js';
-import { newRaceJudge, raceStep } from './veloracerules.js';
+import { newRaceJudge, raceStep, hopBack } from './veloracerules.js';
 import { where as veloWhere, STRAIGHT_U } from './velorules.js';
 
 const STEP = 100;                 // metres between the timing points the gaps are measured at
@@ -646,7 +646,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
 
   // ---- a velodrome race on this page (src/race/veloracerules.js): the laps, the penalties owed and their loops
   let vj = null, vjFor = 0, vPrev = null, vLoopWas = false;
-  const VJ_HOP = 12, VJ_JUMP = 60;      // m in a frame: R (not judged across), a jump (out)
+  const VJ_HOP = 12, VJ_JUMP = 150;     // m in a frame: R (not judged across; 3 s back at 25 m/s is 75 m), a jump (out)
   function veloStep(car, m, t, dt) {
     if (vjFor !== r.id) { vjFor = r.id; vj = newRaceJudge(0); vPrev = null; loop?.reset(); }
     // (in the loop: not judged; out of it the car is where it went in)
@@ -657,7 +657,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     if (!prev) return;
     const d = Math.hypot(car.x - prev.x, car.z - prev.z);
     if (d > VJ_JUMP) { api.out('jump'); return; }
-    if (d > VJ_HOP) return;
+    if (d > VJ_HOP) { hopBack(vj, car.x, car.z); return; }
     const ev = raceStep(vj, prev.x, prev.z, car.x, car.z, dt);
     if (ev?.cancel) { api.out(ev.cancel === 'OFF THE VELODROME' ? 'velo' : 'cut', ev.cancel); return; }
     if (ev?.pen) {

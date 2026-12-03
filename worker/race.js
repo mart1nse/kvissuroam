@@ -63,7 +63,7 @@ const IDLE_MS = 60000;
 // the race open for BACK_MS, so a page that comes back in that time (back()) is in the race again. (One put out by
 // quiet() has had its time already: asleep 80 s, or off the map past the page's own 30 s.)
 const BACK_MS = 45000;
-const OUT = ['off', 'cut', 'jump', 'car', 'start', 'map', 'left', 'time', 'quit'];   // (what a page may say; 'ref': the server did not take the finish)
+const OUT = ['off', 'cut', 'jump', 'car', 'start', 'map', 'left', 'time', 'quit', 'velo'];   // (what a page may say; 'ref': the server did not take the finish)
 
 // votes needed: start = half of the drivers (at least 2 when 2 or more), restart = half of the racers plus one.
 // With many on the map half was too many to get a race going (Martin 2026-11-23): never more than 5 up to
@@ -329,7 +329,8 @@ export class RaceDesk {
     // (the velodrome's judge goes sector by sector: what a deploy finds written down must be fresh, see velofollow.js)
     if (!ev) { if (this.course.velo && now - this.savedAt > SAVE_V_MS) this.save(); return; }
     // (the velodrome: what cancels a lap there puts the racer out of the race; a penalty owed is written down at once)
-    if (ev === 'out') { r.out = 'cut'; this.check(now); this.save(); this.send(); return; }
+    // ('velo': off the velodrome, as the page says it; the rest of the lap's cancels are a cut there)
+    if (ev === 'out') { r.out = r.vc === 'OFF THE VELODROME' ? 'velo' : 'cut'; this.check(now); this.save(); this.send(); return; }
     // (over the line with its "finished" already here: that is the finish)
     if (ev === 'finish' && r.cl) { this.settle(r, now); this.check(now); this.save(); this.send(); }
     // (the grid, the start and a jump are written down at once: a deploy right after must not lose them)

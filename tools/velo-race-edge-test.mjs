@@ -112,7 +112,7 @@ function run2(w, plans, { skip = () => false, at: hook = () => {} } = {}) {
 const report = [];
 function check(name, fn) {
   try { const r = fn(); report.push(['ok  ', name, r || '']); }
-  catch (e) { report.push(['FAIL', name, e.message.split('\n')[0]]); }
+  catch (e) { report.push(['FAIL', name, e.message.replace(/\n/g, ' ').slice(0, 400)]); }
 }
 
 // A) a gap of 1 s in the positions at speed (the network or a page hitch), mid-lap: still in
@@ -250,6 +250,123 @@ for (const [g, nm] of [[10, '2 s'], [25, '5 s']]) check(`${nm} gap across the li
   const [ra] = run2(w, [a, b], { skip: (i, k) => i === 0 && k >= kl - g && k < kl + g });
   assert.equal(ra.out, null, `out ${ra.out} ${ra.vc || ''} ${JSON.stringify(w.refused)}`);
   return `${ra.ms} ms (line at step ${kl})`;
+});
+
+// K) a deploy while a racer is in a penalty loop: the loop still served once seen back down
+check('deploy during a penalty loop', () => {
+  const w = fresh(2);
+  const cut = (s, lap) => (lap === 1 && s > 150 && s < 158 ? -(at(s).hw + 0.2) : null);
+  const base = drive(gridSpot(w, 'p0'), { ex: cut }), b = drive(gridSpot(w, 'p1'), { v: 18 });
+  const kIn = base.path.findIndex((p, k) => { const n = nearest(p[0], p[1]); return n.s > 320 && n.s < 330 && k > 250; });
+  const p0 = base.path[kIn], p1 = base.path[kIn + 1], yaw = Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1]));
+  const l = { x: p0[0], z: p0[1], y: 0, yaw, R: 6, n: 1, T: 2000 }, o = {};
+  const loopPath = [];
+  for (let t = 100; t < l.T; t += 100) { loopPose(l, t / l.T, o); loopPath.push([o.x, o.z, o.y]); }
+  loopPath.push([p0[0], p0[1], 0]);
+  const path = [...base.path.slice(0, kIn + 1), ...loopPath, ...base.path.slice(kIn + 1)];
+  const kd = kIn + 8;
+  const [ra] = run2(w, [{ path, fin: base.fin + loopPath.length, loops: [[kIn + 1, l]] }, b], { at: (k) => { if (k === kd) w.desk = new RaceDesk(w.L); } });
+  assert.equal(ra.out, null, `${ra.out} ${JSON.stringify(w.refused)}`);
+  assert.equal(ra.pa, undefined, `loop served across the deploy (added ${ra.pa})`);
+});
+// L) +2 that goes deeper (+5 in all), one loop of 5 s (two times round): nothing added
+check('+2 deepened to +5, one 5 s loop', () => {
+  const w = fresh(2);
+  const cut = (s, lap) => (lap === 1 && s > 150 && s < 158 ? -(at(s).hw + 1 + (s - 150) * 0.15) : null);
+  const base = drive(gridSpot(w, 'p0'), { ex: cut }), b = drive(gridSpot(w, 'p1'), { v: 18 });
+  const kIn = base.path.findIndex((p, k) => { const n = nearest(p[0], p[1]); return n.s > 320 && n.s < 330 && k > 250; });
+  const p0 = base.path[kIn], p1 = base.path[kIn + 1], yaw = Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1]));
+  const l = { x: p0[0], z: p0[1], y: 0, yaw, R: 6, n: 2, T: 5000 }, o = {};
+  const loopPath = [];
+  for (let t = 100; t < l.T; t += 100) { loopPose(l, t / l.T, o); loopPath.push([o.x, o.z, o.y]); }
+  loopPath.push([p0[0], p0[1], 0]);
+  const path = [...base.path.slice(0, kIn + 1), ...loopPath, ...base.path.slice(kIn + 1)];
+  const [ra] = run2(w, [{ path, fin: base.fin + loopPath.length, loops: [[kIn + 1, l]] }, b]);
+  assert.equal(ra.out, null, `${ra.out} ${JSON.stringify(w.refused)}`);
+  assert.equal(w.desk.s.last.racers.find((x) => x.id === 'p0').pa, undefined, `added ${ra.pa}`);
+  return `server owed ${ra.vj?.pen ?? '?'}`;
+});
+// M) the race at 3:00 with one through and one still going: results kept, the one going out of time, next grid
+check('closed at 3:00 with one through', () => {
+  const w = fresh(2);
+  const a = drive(gridSpot(w, 'p0'), { v: 24 }), b = drive(gridSpot(w, 'p1'), { v: 8 });
+  run2(w, [a, b]);
+  clock = w.desk.s.tGreen + 3 * 60000 + 100; w.desk.alarm();
+  const L = w.desk.s.last;
+  assert.equal(w.desk.s.phase, 'idle');
+  assert.ok(L.racers.find((x) => x.id === 'p0').ms > 0);
+  assert.equal(L.racers.find((x) => x.id === 'p1').out, 'time');
+  assert.deepEqual(w.desk.s.lastV, ['p1', 'p0']);
+  return `p1 ${L.racers.find((x) => x.id === 'p1').out}`;
+});
+// N) a restart vote mid-race: the new race on the velodrome, its grid in the order it had
+check('restart vote mid-race', () => {
+  const w = fresh(3);
+  clock = w.desk.s.tGreen + 20000;
+  const id0 = w.desk.s.id;
+  for (let i = 0; i < 3 && w.desk.s.id === id0; i++) w.msg(i, { t: 'rv', on: 1 });
+  assert.equal(w.desk.s.id, id0 + 1, JSON.stringify({ ph: w.desk.s.phase, r: w.desk.s.racers.map((r) => [r.id, r.out]), v: w.desk.view().vote }));
+  for (let i = 0; i < 3; i++) if (!w.desk.s.racers.some((r) => r.id === `p${i}`)) w.msg(i, { t: 'rj', on: 1 });
+  assert.equal(w.desk.s.racers.length, 3);
+  assert.ok(w.desk.s.racers.every((r) => Number.isFinite(r.gk)), 'grid places from the race restarted');
+});
+// O) standing still 20 s mid-race: out ('still'); the other finishes and the race closes
+check('stood still mid-race', () => {
+  const w = fresh(2);
+  const a = drive(gridSpot(w, 'p0'), { v: 22 }), b = drive(gridSpot(w, 'p1'), { v: 18 });
+  const k = 300, stop = Array.from({ length: 230 }, () => a.path[k]);
+  const pa = [...a.path.slice(0, k), ...stop];
+  const [ra, rb] = run2(w, [{ path: pa, fin: -1 }, b]);
+  assert.equal(ra.out, 'still'); assert.ok(rb.ms > 0);
+  assert.equal(w.desk.s.phase, 'idle');
+});
+// P) wrong way: turned round and 30 m back: out
+check('turned round, 30 m back: out', () => {
+  const w = fresh(2);
+  const a = drive(gridSpot(w, 'p0'), { v: 20 }), b = drive(gridSpot(w, 'p1'), { v: 18 });
+  const k = 300, back = Array.from({ length: 15 }, (_, j) => a.path[k - j]);
+  const [ra] = run2(w, [{ path: [...a.path.slice(0, k), ...back, ...a.path.slice(k - 15)], fin: a.fin + 30 }, b]);
+  assert.equal(ra.out, 'cut');
+  return ra.vc;
+});
+// Q) the racer leaves (rd quit) mid-race; the other finishes and the race closes at once
+check('quit mid-race, the other finishes', () => {
+  const w = fresh(2);
+  const a = drive(gridSpot(w, 'p0'), { v: 22 }), b = drive(gridSpot(w, 'p1'), { v: 18 });
+  const [ra, rb] = run2(w, [{ path: a.path.slice(0, 200), fin: -1 }, b], { at: (k) => { if (k === 201) w.msg(0, { t: 'rd', why: 'quit' }); } });
+  assert.equal(ra.out, 'quit'); assert.ok(rb.ms > 0);
+  assert.equal(w.desk.s.phase, 'idle');
+});
+// R) a page that reloaded mid-race: its car back at the garage spot far away, the server's laps run on; it must not
+// hold the race open to 3:00 once the rest are through
+check('page reloaded mid-race (car far away, no finish word)', () => {
+  const w = fresh(2);
+  const a = drive(gridSpot(w, 'p0'), { v: 22 }), b = drive(gridSpot(w, 'p1'), { v: 18 });
+  const away = Array.from({ length: 900 }, () => [-962, 52.5, 0]);
+  const pa = [...a.path.slice(0, 200), ...away];
+  const [ra, rb] = run2(w, [{ path: pa, fin: -1 }, b]);
+  const closedAt = w.desk.s.phase === 'idle' ? 'closed' : 'still open';
+  assert.ok(rb.ms > 0);
+  assert.equal(ra.out, 'velo', 'out as off the velodrome');
+  assert.equal(w.desk.s.phase, 'idle', `race ${closedAt}, p0 ${ra.out}`);
+  return `p0 ${ra.out}`;
+});
+// S) the page's own word for off the velodrome is kept as that (it was taken as retired)
+check('rd velo kept', () => {
+  const w = fresh(2);
+  clock = w.desk.s.tGreen + 5000;
+  w.msg(0, { t: 'rd', why: 'velo' });
+  assert.equal(w.racer(0).out, 'velo');
+});
+// T) R mid-race: back to a spot about 3 s before (the game's own R), and on from there: still racing (page: R is not
+// judged across, racemode.js VJ_HOP), nothing gained
+for (const [k0, nm] of [[300, 'on a straight'], [345, 'in a bend'], [420, 'other bend']]) check(`R back 3 s ${nm}`, () => {
+  const w = fresh(2);
+  const a = drive(gridSpot(w, 'p0'), { v: 20 }), b = drive(gridSpot(w, 'p1'), { v: 18 });
+  const path = [...a.path.slice(0, k0), ...a.path.slice(k0 - 30)];
+  const [ra] = run2(w, [{ path, fin: a.fin + 30 }, b]);
+  assert.equal(ra.out, null, `out ${ra.out} ${ra.vc || ''} ${JSON.stringify(w.refused)}`);
+  return `${ra.ms} ms`;
 });
 console.log(report.map((r) => r.join('  ')).join('\n'));
 if (report.some((r) => r[0] === 'FAIL')) process.exit(1);

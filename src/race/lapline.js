@@ -15,7 +15,7 @@
 // stretch is two meshes, the band's quads only where there is any wear, and none of it is a picture.
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
-import { multiplySlopeMaterial, SLOPE_LIFT } from '../world/tln/multiply.js';
+import { multiplySlopeMaterial, slopeLift } from '../world/tln/multiply.js';
 
 const TURN_M = 8;                    // (as tools/race/lap-line-bake.py TURN_M)
 const STRETCH = 200;                 // metres of the lap a mesh covers
@@ -28,7 +28,7 @@ const DROP = 900;                    // let go beyond this (built again when the
 function letArrayGo() { this.array = null; }
 const onCard = (geo) => { for (const a of [...Object.values(geo.attributes), geo.index]) a?.onUpload(letArrayGo); return geo; };
 
-const VERT = /* glsl */ `
+const vert = (lift) => /* glsl */ `
 #include <common>
 #include <fog_pars_vertex>
 attribute float w;
@@ -41,7 +41,7 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   #include <fog_vertex>
   // (drawn where it lies but depth-tested 0.1 m higher, however low the camera looks: over a pavement's laid paving too)
-${SLOPE_LIFT}  gl_Position = projectionMatrix * mvPosition;
+${slopeLift(lift)}  gl_Position = projectionMatrix * mvPosition;
 }`;
 const FRAG = /* glsl */ `
 #include <common>
@@ -68,12 +68,12 @@ void main() {
   gl_FragColor = vec4(max(f - 1.0 + al, 0.0), al);
 }`;
 const bandMats = new Map();
-const bandMaterial = (rubber, core) => bandMats.get(rubber.join() + core) || bandMats.set(rubber.join() + core, new THREE.ShaderMaterial({
-  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) }, core: { value: core } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
+const bandMaterial = (rubber, core, lift) => bandMats.get(rubber.join() + core + '/' + lift) || bandMats.set(rubber.join() + core + '/' + lift, new THREE.ShaderMaterial({
+  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) }, core: { value: core } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide,
   fog: true, transparent: true, depthWrite: false, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-})).get(rubber.join() + core);
+})).get(rubber.join() + core + '/' + lift);
 
 // lap: the lap's points ({ pts }); url: the baked JSON; y(x, z, i): the road's top at (x, z) near lap point i;
 // onRoad(x, z, margin): on a carriageway, or share(x, z): how much of the wear the ground there takes, 0..1 (in its
@@ -84,7 +84,9 @@ const bandMaterial = (rubber, core) => bandMats.get(rubber.join() + core) || ban
 // (core: how the band's darkness grows towards its middle, w to that power: higher keeps the edges lighter)
 // (near, far, drop: in place of NEAR, FAR and DROP: the drag strip builds all of its line as the car comes, before a run;
 // withBand false: the tyre marks only, the drag strip since 3 Dec 2026)
-export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true }) {
+// (depthLift: how much higher, in metres, the band and marks are depth-tested than they lie (0.1: over a pavement's laid
+// paving); a car's tyres sink into the picture by about that, so the drag strip, where cars stand on them, takes little)
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true, depthLift = 0.1 }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -163,7 +165,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     if (jobs.late()) yield;
     geo.setIndex(idx);
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core));
+    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core, depthLift));
     let wt = 0, wh = 0;
     for (let k = 0; k < wa.length; k++) { wt += wa[k]; if (wa[k] > wh) wh = wa[k]; }
     mesh.userData.w = [wt, wa.length, wh];       // (for info())
@@ -212,7 +214,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     geo.setAttribute('k', new THREE.Float32BufferAttribute(ka, 1));
     geo.setIndex(idx);
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(onCard(geo), multiplySlopeMaterial());
+    const mesh = new THREE.Mesh(onCard(geo), multiplySlopeMaterial(depthLift));
     mesh.renderOrder = 1.6;
     mesh.matrixAutoUpdate = false;
     return mesh;

@@ -28,10 +28,11 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
 }`;
 // (a depth lift that follows how low the camera looks: 0.1 m straight up, moved along the line of sight)
-export const SLOPE_LIFT = `  vec3 ray = normalize(mvPosition.xyz);
+export const slopeLift = (m = 0.1) => `  vec3 ray = normalize(mvPosition.xyz);
   float sl = max(abs(dot(ray, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))), 0.04);
-  mvPosition.xyz -= ray * (0.1 / sl);
+  mvPosition.xyz -= ray * (${m.toFixed(3)} / sl);
 `;
+export const SLOPE_LIFT = slopeLift(0.1);
 const FRAG = /* glsl */ `
 #include <common>
 #include <fog_pars_fragment>
@@ -95,17 +96,19 @@ const MULTIPLY = {
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
 };
-let markMat = null, slopeMat = null;
+let markMat = null;
+const slopeMats = new Map();
 export const multiplyMaterial = () => (markMat ||= new THREE.ShaderMaterial({
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), vertexShader: VERT, fragmentShader: FRAG, ...MULTIPLY,
 }));
 // the same, lifted for depth as the game's own tyre marks are (src/skidmarks.js): 0.1 m higher however low the camera
 // looks along the ground, so a mark on a pavement whose paving is laid a few centimetres over it shows from far off
 // too, not only once the camera is nearly over it (Martin 29 Nov 2026, the lap's line on Toomemägi, src/race/lapline.js)
-export const multiplySlopeMaterial = () => (slopeMat ||= new THREE.ShaderMaterial({
+// (lift: that height in metres; the drag strip's marks take less, 3 Dec 2026: a car's tyres stand on them)
+export const multiplySlopeMaterial = (lift = 0.1) => slopeMats.get(lift) || slopeMats.set(lift, new THREE.ShaderMaterial({
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), fragmentShader: FRAG, ...MULTIPLY,
-  vertexShader: VERT.replace(/  mvPosition\.xyz \*= max\(0\.05[^\n]*\n/, SLOPE_LIFT),
-}));
+  vertexShader: VERT.replace(/  mvPosition\.xyz \*= max\(0\.05[^\n]*\n/, slopeLift(lift)),
+})).get(lift);
 
 // a growing array of floats (or indices), so a mesh's numbers are not first held as JS arrays (less for the garbage
 // collector: the centre's squares build tens of thousands of corners)

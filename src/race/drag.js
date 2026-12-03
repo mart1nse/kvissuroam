@@ -56,6 +56,7 @@ const AMBER_S = 0.5;                        // the sportsman's tree: each amber 
 const PRACTICE_WAIT = [1.4, 2.4];           // s from PRACTICE to the first amber (a random wait, as the tree's own)
 const NO_START_S = 20;                      // past green with no clutch drop: the run is off (8 until Martin 2 Dec 2026: "give more time")
 const FADED = 0.25;                         // the other pairs' cars on the strip: this far towards solid (multiplayer.js k: 0.1 + 0.9 k opaque)
+const FEED_LOST = 4;                        // s the other driver's car is carried on at its last speed when its feed stops on the way down the strip
 const HIDE_D = 5;                           // m down the strip our car goes before the other pairs' cars fade in (not drawn till then)
 const ROLLOUT_MS = 10000;
 const SLOW_FREE = 2;                         // s a run may fall behind real time before its clock follows real time
@@ -467,7 +468,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.placing = false;
     strip.standCones();
     st.phase = 'line'; st.lane = lane; st.pin = pose; st.cool = false;
-    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.wq = null; st.sv = null;
+    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.endMsg = null; st.wq = null; st.sv = null;
     c.stick = true; c.neutral = true; c.stickRev = false; c.free = c.rpm;
     st.stagedD = stripPos(c)[0];
     foldSlip();
@@ -595,7 +596,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.pb = pb;
     if (!res.dnf && !res.red && !res.foul) { runs.unshift({ car: id, ms: Math.round(res.et * 1000), at: new Date().toISOString(), inp: inp() }); runs.length = Math.min(runs.length, RUNS_KEPT); saveRuns(runs); }
     // (every run's figures to the server: a race of two's to the other page, a clean one onto the board, worker/drag.js)
-    if (st.run) mp?.dragSend({ t: 'drag', op: 'end', run: st.run, r: pack(res), inp: inp() });
+    // (kept: said again with the run if the room restarts before it has judged the race, see 'welcome')
+    st.endMsg = st.run ? { t: 'drag', op: 'end', run: st.run, r: pack(res), inp: inp() } : null;
+    if (st.endMsg) mp?.dragSend(st.endMsg);
     mp?.dragSend({ t: 'drag', op: 'out' });
     judge();
     st.slipFold = smallScreen();
@@ -1017,6 +1020,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       if (st.phase === 'line' && st.said) mp?.dragSend(inMsg());
       // (and whom we last raced: a restart forgets it, and a REMATCH asked after went nowhere, 3 Dec 2026)
       if (st.lastOpp) mp?.dragSend({ t: 'drag', op: 'last', id: st.lastOpp });
+      // (and our run, when the room restarted in the middle of it (a deploy): it forgot the pair, the run and its history
+      // entry, and the other driver's feed and figures stopped coming; Martin 3 Dec 2026, TurboHedgehog's car vanished just
+      // before the finish and the slip waited for him: worker/drag.js resume puts it back. After the line too while the
+      // race is not judged yet: our figures, sent while there was no connection, again)
+      const open = st.phase === 'tree' || st.phase === 'run' || (st.phase === 'done' && st.duel && st.endMsg && (!st.duel.res || !st.sv) && now - st.doneAt < 60000);
+      if (open && st.run && mp) {
+        mp.dragSend({ t: 'drag', op: 'back', run: st.run, l: st.lane, go: Math.round(mp.serverNow() + (st.go - now)), opp: st.duel?.id || '', on: st.duel?.name || '' });
+        if (st.phase === 'done') { mp.dragSend(st.endMsg); mp.dragSend({ t: 'drag', op: 'out' }); }
+      }
     } else if (m.op === 'lanes' && Array.isArray(m.p)) {
       // the races on the strip, a pair of lanes each; ours is st.lanes (none: both empty)
       const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w } : null);
@@ -1142,9 +1154,12 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // true gap, 2 Dec; spec: theirs)
   function dragPose(id, p, spec = null) {
     const f = feed.get(id);
-    if (!f || performance.now() - f.seen > 600 || !mp) return false;
-    const age = Math.min(0.35, Math.max(0, (mp.serverNow() - f.at) / 1000));
-    const d = f.d + f.v * age + 0.5 * f.acc * age * age - (spec?.wheelbase ? noseOff(spec) : 0);
+    // (their feed gone quiet halfway down the strip (a deploy or a blip, theirs or ours): carried on at its last speed
+    // for up to FEED_LOST s, not stood still and left behind until it comes again, Martin 3 Dec 2026)
+    const off = !!f && f.d < QUARTER && f.v > 5;
+    if (!f || performance.now() - f.seen > (off ? FEED_LOST * 1000 : 600) || !mp) return false;
+    const age = Math.min(off ? FEED_LOST : 0.35, Math.max(0, (mp.serverNow() - f.at) / 1000)), a = Math.min(0.35, age);
+    const d = f.d + f.v * age + f.acc * a * (age - a / 2) - (spec?.wheelbase ? noseOff(spec) : 0);
     const [x, z] = D.at(d, f.w);
     // (turned as theirs is: on the line up to LINE_YAW either way, Martin 2 Dec "cars do not appear to be in the same line")
     p[0] = x; p[1] = z; p[3] = STRIP_YAW + f.yaw;

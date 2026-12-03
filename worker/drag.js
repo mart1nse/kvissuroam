@@ -76,6 +76,11 @@ export const PAIRS_MAX = 50;
 const SWAP_KEEP = 15000;
 const GARAGE_KEEP = 180000;     // a lane kept for one gone into the garage from the line (src/race/drag.js garage)        // a lane kept opposite one's last opponent while one's page moves over to it
 // Cheats closed 2 Dec 2026 (Martin: "continue on hacking and cheat cases"; tools/drag-cheat-test.mjs):
+// a room restarted (a deploy: every socket closed, the pairs and the runs forgotten) in the middle of a race: its two
+// pages say 'back' with their run when they are welcomed again, this long after the room began at most (Martin 3 Dec
+// 2026: TurboHedgehog's car vanished just before the finish, his figures never came and the race was in no history;
+// the room had restarted for #1404 halfway down the strip)
+const BACK_MS = 60000;
 const OFF_MS = 5000;            // a race of two may be called off ('off': its page was on a practice run) only this soon after it was paired, well before its green
 const IP_LANES = 8;             // lanes held from one address at once (a household, a LAN party): fifty bare sockets from two addresses filled the strip
 const TOT_EPS = 0.0025;         // a run's total is its R/T + ET, to the rounding of the three figures
@@ -103,6 +108,7 @@ export class DragDesk {
     this.chAt = new Map();      // id: when they last challenged
     this.fin = new Map();       // id: the run they last ended or left (its figures are taken once, and not after leaving it)
     this.open = new Map();      // run: its history entry until its runs are in { at, k: 'd' race / 'p' practice, l: [slot, slot] }
+    this.born = Date.now();     // (a run told 'back' only this soon after: see BACK_MS)
     // (a challenge across the cities is kept on the sockets, as the room may restart while the other city's driver
     // makes up their mind or loads this city: xa on the asker's { k, name, at, ok }, xc on the one asked { k, at })
     // (woken from hibernation: the pairs as their sockets hold them, dq the pair, dl its lane)
@@ -432,6 +438,8 @@ export class DragDesk {
         this.stat({ k: 'off' });
         changed = true;
       }
+    } else if (m.op === 'back' && typeof m.run === 'string' && /^[dp]\d{1,16}$/.test(m.run) && (m.l === 0 || m.l === 1) && Number.isFinite(m.go)) {
+      changed = this.resume(ws, me, m, now) || changed;
     } else if (m.op === 'hold') {
       // (into the garage from the line: the lane kept for us, no race starts until we are back with 'in', Martin 2 Dec 2026)
       const f = this.find(me.id);
@@ -566,7 +574,9 @@ export class DragDesk {
       // (once a run: not a second time, and not for a run they left or that was judged without them)
       if (l ? l.kept : this.fin.get(me.id) === m.run) return true;
       // (what the server saw of it: a red light, no finish or out of lane by the car's places, whatever the page said)
-      const sv = l?.go ? seenRun(l.pts || [], f.k, me.car, l.ps) : null;
+      // (a run told 'back' after a restart: the room heard only its end, so it is not held against those places, and it
+      // goes on no board, 'back' below; the race of two is judged by its figures as the pages have them)
+      const sv = l?.go && !l.back ? seenRun(l.pts || [], f.k, me.car, l.ps) : null;
       if (sv && sv.n >= SEEN_MIN) {
         if (sv.red) r.red = 1;
         if (!sv.reach) { r.dnf = 1; r.tot = null; }
@@ -585,9 +595,9 @@ export class DragDesk {
         this.fin.set(me.id, m.run);
         const took = now - l.go, need = ((r.rt ?? 0) + (r.et ?? 0)) * 1000;
         // (the car's middle first heard on the line: a run begun down the strip is no quarter mile)
-        const d0 = sv.n >= SEEN_MIN ? l.pts[1] : null;
+        const d0 = sv && sv.n >= SEEN_MIN ? l.pts[1] : null;
         why = took < need - CLOCK_SLACK || took > TIME_MAX || (!r.dnf && Number.isFinite(r.et) && took > need + CLOCK_OVER) ? 'clock' : DRAG_NO_CARS.has(me.car) ? 'car' : dragRefused(me.car, r)
-          || (sv.n < SEEN_MIN ? 'unseen' : sv.fast ? 'fast' : d0 < LINE_D[0] || d0 > LINE_D[1] ? 'start' : null);
+          || (!sv ? 'back' : sv.n < SEEN_MIN ? 'unseen' : sv.fast ? 'fast' : d0 < LINE_D[0] || d0 > LINE_D[1] ? 'start' : null);
         // (a race of two: figures the server does not believe are no finish on the pages too, as in the history)
         const not = NOT_BELIEVED.has(why) || DRAG_NO_CARS.has(me.car);
         if (m.run.startsWith('d') && not) { r.dnf = 1; r.tot = null; }
@@ -602,11 +612,43 @@ export class DragDesk {
       const h = l ? this.open.get(m.run) : null, s = h?.l.find((x) => x && x.id === me.id && !x.r);
       if (s) {
         s.r = r; s.car = me.car || s.car; s.inp = INPS.includes(m.inp) ? m.inp : null;
-        s.nc = !!why && why !== 'not clean' && why !== 'car';
+        s.nc = !!why && why !== 'not clean' && why !== 'car' && why !== 'back';
         if (h.l.every((x) => !x || x.r)) this.close(m.run);
       }
     }
     if (changed) this.tell();
+    return true;
+  }
+  // A page on a run (the tree, the strip, or just past the line with its figures not yet taken) welcomed again: the
+  // room restarted meanwhile and forgot the pair, the run and its history entry. They are put back as the page tells
+  // them (its lane, the run's name and green, its opponent), so the other driver's place feed, both runs' figures
+  // ('res') and the race's history entry come as if nothing had happened. Only in the room's first BACK_MS, for a
+  // driver holding no lane, a run not already ended here, a green that could be this run's; the opponent's pair is
+  // joined when they are back already. True when the pairs changed.
+  resume(ws, me, m, now) {
+    if (this.find(me.id) || now - this.born > BACK_MS || this.fin.get(me.id) === m.run || DRAG_NO_CARS.has(me.car)) return false;
+    const go = Math.round(m.go);
+    if (go > now + LEAD_MS + RAND_MS + 1000 || now - go > TIME_MAX) return false;
+    const race = m.run[0] === 'd';
+    const opp = race && typeof m.opp === 'string' && m.opp && m.opp.length < 40 && m.opp !== me.id ? m.opp : '';
+    if (race && !opp) return false;
+    const g = opp ? this.find(opp) : null;
+    // (the opponent back already with the same run, in the other lane: their pair; else a pair of our own)
+    let p = g && g.e.run === m.run && g.e.opp === me.id && g.k === 1 - m.l && !g.p.l[m.l] ? g.p : null;
+    if (!p) p = this.make();
+    if (!p) return false;
+    p.l[m.l] = { id: me.id, name: me.name, ip: me.ip, ws, run: m.run, at: now, go, opp, kept: false, back: 1, pts: null, ps: null };
+    this.mark(ws);
+    let h = this.open.get(m.run);
+    if (!h) {
+      if (this.open.size > 50) this.open.clear();
+      h = { at: go - LEAD_MS, k: race ? 'd' : 'p', l: [null, null] };
+      // (the opponent's slot from the start: one run in first does not close the race on its own)
+      if (opp) { const o = this.sock(opp); h.l[1 - m.l] = { id: opp, name: String(m.on || o?.a.name || '').slice(0, 40), car: o?.a.car || '', r: null }; }
+      this.open.set(m.run, h);
+    }
+    if (!h.l[m.l]) h.l[m.l] = { id: me.id, name: me.name || '', car: me.car || '', r: null };
+    this.stat({ k: 'back' });
     return true;
   }
   // a place on the strip, 30 times a second, from a driver on a race of two: on to the other driver at once

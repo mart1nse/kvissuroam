@@ -16,6 +16,7 @@ import { escapeHtml, fmtTime } from '../race/race.js';
 import { STEALTH } from './stealth.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from './kudosrules.js';
 import { jobs } from '../jobs.js';
+import { oneGo } from '../still.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
 import { LINE_TRACK, LINE_TALLINN, lineWorth, PART_KINDS } from '../race/laplines.js';
@@ -1219,7 +1220,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (cover) {
       if (on) m.defines = { ...m.defines, COVER_FADE: (1 / samples).toFixed(4) }; else delete m.defines.COVER_FADE;
       m.alphaToCoverage = on;
-    } else m.transparent = on;
+    } else { m.transparent = on; oneGo(m); }   // (in one go at once: its warmed shader, src/still.js)
     m.needsUpdate = true;
   };
   see(far.ghost, true);              // (the stand-ins' see-through twins: see farCars)

@@ -34,6 +34,12 @@ function load(url) {
       // mode the picture shrinker (phonetex.js) must not swap their image for its small stand-in, or the
       // body comes back as a smear of the scan's 256 px pieces (Martin, 2026-11-21).
       for (const m of meshes) for (const v of Object.values(m.material)) if (v?.isTexture) v.userData.keepImage = true;
+      // (and they are worn by other players' cars of this kind as well: a car change frees them only when no other
+      // car of the kind is on the page, see freeModel in main.js)
+      for (const m of meshes) {
+        m.geometry.userData.glb = m.material.userData.glb = true;
+        for (const v of Object.values(m.material)) if (v?.isTexture) v.userData.glb = true;
+      }
       return meshes;
     }));
   }
@@ -87,7 +93,7 @@ const liners = new Map();
 function archLiner(meshes, p, opts, rMin) {
   const key = `${meshes[0]?.geometry.uuid}|${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}|${JSON.stringify(opts)}|${rMin.toFixed(4)}`;
   let geo = liners.get(key);
-  if (!geo) liners.set(key, (geo = archLinerGeometry(meshes, p, opts, rMin)));
+  if (!geo) { liners.set(key, (geo = archLinerGeometry(meshes, p, opts, rMin))); geo.userData.shared = true; }
   return new THREE.Mesh(geo, linerMat);
 }
 function archLinerGeometry(meshes, p, { r, len, inset, steps = 28 }, rMin) {
@@ -121,6 +127,7 @@ function archLinerGeometry(meshes, p, { r, len, inset, steps = 28 }, rMin) {
   return g;
 }
 const linerMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 1, metalness: 0, side: THREE.DoubleSide });
+linerMat.userData.shared = true;
 // tail: emissive intensity with { brake, tail (headlights on) }
 // wheelOut: { front, rear } metres to push the visible wheels outward to sit flush with the scanned arches
 // lower: metres to drop the scanned body (and its arch liners) relative to the wheels
@@ -150,6 +157,7 @@ export function useGlbBody(car, file, opts = {}) {
     for (const src of meshes) {
       const lit = !!src.material.emissiveMap;
       const m = new THREE.Mesh(src.geometry, lit ? src.material.clone() : src.material);
+      if (lit) delete m.material.userData.glb;      // (the lamps' own copy is this car's: freed with it)
       if (lit) car.lit[src.material.name === 'lamps' ? 'glbLamps' : 'glb'] = m.material;
       m.name = `${car.group.name}_glb`; m.position.y = -lower; m.castShadow = true; m.receiveShadow = true;
       car.group.add(m);

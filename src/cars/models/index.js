@@ -207,6 +207,8 @@ export function requestCarModel(id, now = false) {
 
 // A phone lets go of a kind of car no other player near it drives any more (multiplayer.js, LEAN_KINDS), once
 // every copy of it is gone: free(group) frees its geometry, materials and pictures (freeModel in main.js).
+// is a car of this kind kept for other players' copies? (our own car change leaves its shared scanned body alone then)
+export const hasCarModel = (id) => !!templates.get(id);
 export function dropCarModel(id, free) {
   if (pending.has(id)) unwanted.add(id);
   const T = templates.get(id);
@@ -243,6 +245,7 @@ function fill(car, T) {
   const own = (m) => {
     if (!mats.has(m)) {
       const c = m.clone();
+      delete c.userData.shared; delete c.userData.glb;   // (this copy's own: freed with it, see freeModel in main.js)
       // (onBeforeCompile is not copied by clone(); those used here read their uniforms from this.userData)
       if (Object.hasOwn(m, 'onBeforeCompile')) c.onBeforeCompile = m.onBeforeCompile;
       if (Object.hasOwn(m, 'customProgramCacheKey')) c.customProgramCacheKey = m.customProgramCacheKey;

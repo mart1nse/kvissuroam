@@ -24,6 +24,7 @@
 // Rungs from the bottom (0) to the top. Every rung is a whole setting; the device caps (phones, a
 // 1x screen) are applied on top, and rungs that come out the same are merged.
 // (far: how far the camera sees, in metres; only the extra low rung pulls it in, the haze with it)
+import { onePassOf } from './still.js';
 const SHARP_HOLD = 0.55, SHARP_CLIMB = 0.45;    // the card's share of the frame on the sharpest rungs (see above)
 // card hitches where the card is not timed (see rough() in createGovernor): this many within this many ms of frames move
 // a rung down, never below this rung
@@ -484,6 +485,7 @@ export function createQuality(hooks, caps, opts = {}) {
       });
     } catch { unlit.length = 0; }
     let ready;
+    onePassOf(scene);                        // (see-through sheets in one go first: the program built is the one drawn)
     try { renderer.shadowMap.enabled = want; sun.castShadow = want; ready = renderer.compileAsync(scene, camera); }
     catch { ready = Promise.resolve(); }
     finally {

@@ -82,6 +82,9 @@ const LAUNCH = { w201: [2250, 3650], crv: [3650, 5950], rav4: [3550, 6350], pass
 const fmt = (s, n = 3) => (s == null || !Number.isFinite(s) ? '–' : s.toFixed(n));
 const kmh = (v) => (v == null ? '–' : `${Math.round(v)}`);
 
+// (the strip opened to everyone on 3 Dec 2026 with a clean slate, Martin: "Delete drag race lap data": a browser that
+// tried it out behind ?drag=1 forgets its own bests and runs of then, once, as the server forgot its times)
+try { if (!localStorage.getItem('kvissuroam.dragclean')) { localStorage.removeItem(KEY); localStorage.removeItem('kvissuroam.dragruns'); localStorage.setItem('kvissuroam.dragclean', '1'); } } catch { /* private window */ }
 function loadBest() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function saveBest(b) { try { localStorage.setItem(KEY, JSON.stringify(b)); } catch { /* private window */ } }
 // this browser's last clean runs, newest first, for LAP TIMES' Ülenurme tab: { car, ms (ET), at, inp }

@@ -12,7 +12,7 @@ const shots = process.argv.find((v) => v.startsWith('shots='))?.slice(6) || '';
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [w, h] of [[844, 390], [800, 304]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => { try { localStorage.setItem('kvissuroam.name', 'Pia'); localStorage.setItem('kvissuroam.drag', JSON.stringify({ m3: { et: 15, vq: 150, rt: 0.5 } })); } catch {} });   // (a best of 15.000 in the M3: the slip's gap to it, 3 Dec)
+  await ctx.addInitScript(() => { try { localStorage.setItem('kvissuroam.name', 'Pia'); localStorage.setItem('kvissuroam.dragclean', '1'); localStorage.setItem('kvissuroam.drag', JSON.stringify({ m3: { et: 15, vq: 150, rt: 0.5 } })); } catch {} });   // (a best of 15.000 in the M3: the slip's gap to it, 3 Dec)
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
   p.on('console', (m) => { if (/own car not drawn/.test(m.text())) console.log('WARN', m.text()); });

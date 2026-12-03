@@ -1440,6 +1440,9 @@ async function boot() {
     onJump: (p, o) => jumpBehind(p, o),
     onStop: () => {
       watchSpec = null;
+      // (a drag race's replay ends with the watching, whichever way out: START, R, Esc, the garage. Left set, our own car
+      // stayed out of every frame drawn after, Martin 3 Dec 2026: "watched replay twice, then START, blank car")
+      if (dragRp) { dragRp = null; document.body.classList.remove('dragrp'); }
       hud.setCar(car.spec); hud.setTyres(tyres);
       if (watchJump) return;                     // (JUMP TO PLAYER: place() puts the camera and the pictures there itself)
       camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
@@ -2343,7 +2346,7 @@ function watchDragReplay() {
 function dragView() {
   if (!dragRp) return null;
   const A = mp.remote('~replay');
-  if (!watch?.active || !A?.rp?.drag) { dragRp = null; document.body.classList.remove('dragrp'); return null; }
+  if (!watch?.active || watch.id !== '~replay' || !A?.rp?.drag) { dragRp = null; document.body.classList.remove('dragrp'); return null; }
   const B = mp.remote('~replay2');
   return dragCam(dragRp.cuts, A.pose, B?.pose || null, dragRp.specA, dragRp.specB, dragRp.t0 + A.rp.t, (x, z) => world.heightAt(x, z), camera.aspect, dragRp.view);
 }
@@ -4030,7 +4033,7 @@ function frame(ts) {
     if (drag?.photoDue) drag.takePhoto(renderer, scene, dragPhotoCars);     // (the drag strip's photo finish: before the frame, src/race/drag.js)
     haze.begin(camera, scene.fog);                 // what the haze hides wholly is not drawn (src/still.js)
     // (a drag race's replay: our own car, parked meanwhile, out of the picture; the replay has it)
-    const meOff = !!dragRp && model.group.visible;
+    const meOff = !!dragRp && watch?.id === '~replay' && model.group.visible;
     if (meOff) model.group.visible = false;
     try { renderer.render(scene, camera); } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end();

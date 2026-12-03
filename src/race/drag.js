@@ -933,6 +933,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       // (online again, or the server restarted: it hears the lanes from the pages again; who holds one comes next)
       st.lanes = [null, null]; st.pairs = []; paired.clear();
       if (st.phase === 'line' && st.said) mp?.dragSend(inMsg());
+      // (and whom we last raced: a restart forgets it, and a REMATCH asked after went nowhere, 3 Dec 2026)
+      if (st.lastOpp) mp?.dragSend({ t: 'drag', op: 'last', id: st.lastOpp });
     } else if (m.op === 'lanes' && Array.isArray(m.p)) {
       // the races on the strip, a pair of lanes each; ours is st.lanes (none: both empty)
       const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w } : null);
@@ -1014,6 +1016,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       if (!free()) { mp?.dragSend({ t: 'drag', op: 'out' }); toast('DRAG CHALLENGE OFF · YOU ARE BUSY', 2400); return; }
       const ok = goStrip ? goStrip(m.l) : goLine(st.car, false, false, m.l);
       if (!ok || st.phase !== 'line' || st.lane !== m.l) mp?.dragSend({ t: 'drag', op: 'out' });
+    } else if (m.op === 'reno' && typeof m.id === 'string' && m.why === 'lost') {
+      // (the room could not pass our REMATCH on, as after a restart it did not know we raced: asked as a challenge, which
+      // reaches them wherever they are, Martin 3 Dec 2026)
+      if (st.reAsked?.id === m.id) {
+        const r = st.reAsked;
+        st.reAsked = null;
+        if (challenge(r.id, r.name)) st.chOut.re = true;
+        if (st.phase === 'line') otherText();
+      }
     } else if (m.op === 'reno' && typeof m.id === 'string') {
       if (st.reAsked?.id === m.id) { st.reAsked = null; toast(`${String(m.name || 'THE OTHER DRIVER').toUpperCase()} SAID NO TO A REMATCH`, 2400); if (st.phase === 'line') otherText(); }
     } else if (m.op === 'res' && m.r && typeof m.r === 'object') {

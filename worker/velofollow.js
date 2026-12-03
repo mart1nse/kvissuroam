@@ -13,7 +13,7 @@
 //               finish from being taken (r.jp), as on a circuit
 import { VELO_RACE, nearest, LEN, ahead } from '../src/race/veloline.js';
 import { newRaceJudge, raceStep } from '../src/race/veloracerules.js';
-import { VELO_TRACK } from '../src/race/velorules.js';
+import { VELO_TRACK, where } from '../src/race/velorules.js';
 import { GRID_LINE, VELO_GRID, depthOf } from '../src/race/grid.js';
 
 export const EASE = 0.4;
@@ -97,7 +97,7 @@ export function makeVeloCourse() {
     if (l && !l.done) {
       if (inLoop(r, x, z, now)) {
         keep(true);
-        if (now >= l.at + l.T - 200 && Math.hypot(x - l.x, z - l.z) <= LOOP_ROOM && f.lin) { l.done = 1; r.vs = (r.vs || 0) + l.T; }
+        if (now >= l.at + l.T - 200 && Math.hypot(x - l.x, z - l.z) <= LOOP_ROOM && f.lin) { l.done = 1; r.vs = Math.min((r.vs || 0) + l.T, (j.pen || 0) * 1000); }
         f.lin = true;
         return '';
       }
@@ -115,21 +115,26 @@ export function makeVeloCourse() {
     }
     if (first || da > GAP_MS) {
       // found again after a gap: on the way round, no further than a car gets meanwhile, the sectors between taken
-      // as driven (at most MAX_SKIPS gaps); a line crossed in the gap with the oval driven is a lap
-      if ((r.sk || 0) >= MAX_SKIPS || first) return '';
+      // as driven (at most MAX_SKIPS gaps); a line crossed in the gap with the oval driven is a lap. The first place
+      // after a restart of the server (a deploy) is such a gap from the last place written down (j.at): the judge's
+      // sectors are as old as that, and judged straight on they put every racer out (3 Dec 2026, a SHORT CUT each)
+      if ((r.sk || 0) >= MAX_SKIPS || (first && j.at == null)) return '';
+      const gap = first ? now - j.at : da;
       const fromS = j.lastS ?? here.s;
       const gone = ((here.s - fromS) % LEN + LEN) % LEN;
-      if (gone > GAP_V * (da / 1000)) return '';
+      if (gone > GAP_V * (gap / 1000)) return '';
       r.sk = (r.sk || 0) + 1;
-      const sec = Math.floor((here.s / LEN) * 24) % 24;
-      if (fromS + gone >= LEN && j.j.secs + Math.round((gone / LEN) * 24) >= 24) { j.laps++; j.j.secs = 1; }
+      // (the judge's own sectors, by the angle round the oval; past the line in the gap: those from the line to here
+      // driven already, or the next lap would come up short of them and not count)
+      const sec = where(x, z).sec;
+      if (fromS + gone >= LEN && j.j.secs + Math.round((gone / LEN) * 24) >= 24) { j.laps++; j.j.secs = 1 + sec; }
       else j.j.secs += Math.max(0, ((sec - j.j.sec) + 24) % 24);
-      j.j.sec = sec; j.lastS = here.s; r.gs = now;
+      j.j.sec = sec; j.lastS = here.s; j.at = now; r.gs = now;
       if (j.laps >= VELO_RACE.laps) { r.fs = now; return 'finish'; }
       return 'gate';
     }
     const e = raceStep(j, px, pz, x, z, dt / 1000);
-    j.lastS = here.s;
+    j.lastS = here.s; j.at = now;
     if (!e) { if (ahead(f.ls0 ?? here.s, here.s) > 20) { f.ls0 = here.s; r.gs = now; } return ''; }
     if (e.cancel) { r.vc = e.cancel; return 'out'; }
     if (e.finish) { r.fs = now; return 'finish'; }

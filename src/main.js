@@ -1590,7 +1590,7 @@ async function boot() {
   }
   showTyres();
   raceMode = createRaceMode({
-    mp, track: race.track, cars: CARS, isTouch, toast: (t, ms) => hud.toast(t, ms), chime: (k) => audio.chime?.(k),
+    mp, track: race.track, cars: CARS, isTouch, toast: (t, ms) => hud.toast(t, ms), chime: (k) => audio.chime?.(k), fanfare: () => audio.fanfare?.(),
     // (put on Toomemägi's grid from the Raadi stage: the circuit's road tyres, as the TOOMEMÄGI button would)
     place: (pose) => { const from = atRaadi(); place(pose); if (from && !atRaadi()) tyrePending = { k: 'road', t: performance.now() };
       // (onto the velodrome's grid before it was built: put there again once its banking is under the car)

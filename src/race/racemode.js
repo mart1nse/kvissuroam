@@ -25,7 +25,7 @@ const STALE_MS = 3000;            // a racer not followed this long (a hidden ta
 const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const OUT_TEXT = { velo: 'off the velodrome', off: 'off track', cut: 'short cut', jump: 'reset', car: 'car change', start: 'START', map: 'map drop', left: 'left', time: 'out of time', quit: 'retired', ref: 'not counted', still: 'stood still', idle: 'idle' };
 
-export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false, vrace = false, veloCity = false, loop = null }) {
+export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare = null, place, isDriving, halo, busy = () => false, unbusy, noRace = () => false, swapTo = () => 'w201', swapCar = null, staged = () => false, onWatch = null, watching = () => null, elsewhere = () => false, vrace = false, veloCity = false, loop = null }) {
   const { P, N, s: S, length: LEN } = track;
   // Tallinn's races on the Pirita velodrome (Martin 3 Dec 2026, for everyone since that afternoon; the server's race says
   // trk 'velo'; a start vote from a page with ?vrace=1 starts one alone, for trying things out): five laps, the grid on the course behind the finish line
@@ -694,6 +694,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     const ahead = r.racers.filter((x) => x.id !== mp.id && x.ms != null && x.ms < finishedMs).length;
     const pos = ahead + 1, n = r.racers.length;
     const word = pos === 1 ? (n > 1 ? 'WINNER!' : 'RACE COMPLETE') : `${pos}${['ST', 'ND', 'RD'][pos - 1] || 'TH'} OF ${n}`;
+    if (pos === 1 && n > 1) fanfare?.();   // (a won race: a short quiet fanfare, Martin 3 Dec 2026)
     showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${owe ? `<div class="k lt">INCL. +${owe} S PENALTY NOT SERVED</div>` : ''}`, 4800, '');
   }
 
@@ -788,6 +789,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       const ahead = r.racers.filter((x) => x.id !== mp.id && x.ms != null && x.ms < finishedMs).length;
       const pos = ahead + 1, n = r.racers.length;
       const word = pos === 1 ? (n > 1 ? 'WINNER!' : 'RACE COMPLETE') : `${pos}${['ST', 'ND', 'RD'][pos - 1] || 'TH'} OF ${n}`;
+      if (pos === 1 && n > 1) fanfare?.();   // (a won race: a short quiet fanfare, Martin 3 Dec 2026)
       // (the race is timed from lights out on the grid, a standing start; the lap timer from the line at speed, so the
       // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
       // "show both times in the finish". A record or best below shows the lap time big already.)

@@ -47,6 +47,9 @@ const KEY = 'kvissuroam.drag';              // this browser's best run in each c
 // the boxes: where a car is taken onto the line, round its spot there (d along the strip, w across)
 const BOX_D0 = -12, BOX_D1 = 1, BOX_HW = 2.7, BOX_H = 1.6, BEAM_H = 180;
 const FADE_S = 0.2;
+// a box takes a car driven in under this (m/s): 100 km/h (Martin 3 Dec 2026: "if I drive into the start halo under
+// 100kmh, fade me to the start line"; it was 22 m/s, 79 km/h, and a car in a bit quicker drove through the halo)
+const BOX_V = 100 / 3.6;
 const ROLL = 0.2;                           // m the car's nose moves before it has left the line (the stage beam)
 const TRAP = 20.1168;                       // 66 ft: the trap speed is the average over the last of it
 const AMBER_S = 0.5;                        // the sportsman's tree: each amber half a second, then green
@@ -1336,7 +1339,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         // walls seen from behind look as if they run on past the line)
         const dc = D.sv(car.x, car.z)[0];
         const inBox = (l) => d > BOX_D0 && (d < BOX_D1 + 3 || dc < BOX_D1 + 5) && Math.abs(w - LANES[l]) < BOX_HW + 0.5;
-        const along = Math.cos(car.yaw - STRIP_YAW) > 0.5, slow = Math.abs(car.vx) < 22;
+        const along = Math.cos(car.yaw - STRIP_YAW) > 0.5, slow = Math.abs(car.vx) < BOX_V;
         let l = inBox(0) ? 0 : inBox(1) ? 1 : -1;
         if (st.cool && l < 0) st.cool = false;
         if (l >= 0 && !st.cool && along && slow) {

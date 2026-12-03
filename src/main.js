@@ -2582,7 +2582,10 @@ let roofPut = null;                // where R last put the car back on a roof
 let respawning = false;
 async function goLastSpot() {
   if (respawning) return;
-  if (drag?.again()) return;                       // (after a drag run: straight back onto the line)
+  // (R while watching our drag race's replay, 3 Dec 2026 test flow F56: the replay ends and the car goes back onto the
+  // line; it went to the last spot on the road with the race's banner gone)
+  if (dragRp && watch?.active) watch.stop();
+  if (drag?.again()) return;                     // (after a drag run: straight back onto the line)
   if (drag?.lineAgain()) return;                   // (where the line is, off it after the garage or another car: onto it)
   if (drag?.pin) return;                           // (held on its line: nowhere to go back to; Backspace leaves the lane)
   respawning = true;

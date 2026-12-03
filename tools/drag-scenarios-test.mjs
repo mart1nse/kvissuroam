@@ -662,6 +662,17 @@ ok('S10 NEW OPPONENT: not paired with the last one, whatever lanes; the next car
   assert.equal(goes(), 1);
 });
 
+ok('S11 Ann REMATCH as Bob presses NEW OPPONENT (3 Dec 2026 flow F48): no race between them, Ann told no', () => {
+  const { A, B } = raced();
+  say(A, { op: 'in', l: 1 });
+  say(A, { op: 're', id: 'b', l: 1 });
+  assert.ok(pairs().some((p) => p[0] === 'b~'), 'a lane kept for Bob opposite Ann');
+  say(B, { op: 'in', l: 0, x: 'a' });
+  assert.equal(goes(), 1, 'no second race between them');
+  assert.equal(got(A, 'reno')?.id, 'b', 'Ann told Bob said no');
+  assert.ok(!pairs().some((p) => p[0]?.startsWith('b') && p[1]?.startsWith('a')), 'not opposite each other');
+});
+
 // ---- ways to cheat (Martin 2 Dec 2026: "find cheat/hacking ways of drag"): the run's figures against where the server
 // saw the car (src/race/dragrules.js seenRun)
 // places ten a second from 2 s before green: f(t) gives [d, w] at t s after green

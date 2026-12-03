@@ -344,8 +344,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (b.dataset.tab === 'open') openSlip(); else closeSlip();
   });
   // (the race's result banner: a click anywhere else puts it away for that race and the drive goes on; the slip as it was,
-  // Martin 2 Dec 2026)
-  addEventListener('pointerdown', (e) => { if (wonKey[0] === 'w' && !won.contains(e.target) && !document.body.classList.contains('dragrp')) { st.wonOff = st.run; showWon(performance.now()); } }, true);
+  // Martin 2 Dec 2026. Not the phone's own driving pads, though: a tap on BRAKE or GAS after the finish took REMATCH,
+  // REPLAY, SLIP and NEW away with it, Martin 3 Dec 2026, "clicked on brake and the options to rematch etc disappeared")
+  const touchPads = document.getElementById('touch');
+  addEventListener('pointerdown', (e) => { if (wonKey[0] === 'w' && !won.contains(e.target) && !touchPads?.contains(e.target) && !document.body.classList.contains('dragrp')) { st.wonOff = st.run; showWon(performance.now()); } }, true);
   addEventListener('pointerdown', (e) => { if (!slip.classList.contains('hidden') && !slip.contains(e.target) && !slipTab.contains(e.target) && !shiftPad?.contains(e.target)) foldSlip(); }, true);
   // (a click or tap anywhere outside the list and its button folds it: Martin 2 Dec 2026, "clicking somewhere outside the
   // challenge area should also minimize the players list")

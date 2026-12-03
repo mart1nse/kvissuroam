@@ -41,6 +41,7 @@ const FINISH_LATE = 10000;      // and at most this much less (the message on it
 export const SEEN_EARLY = 1500; // a finish may be this much before the server saw the car over the line (ten positions a second, and their way here)
 const CLAIM_WAIT = 3000;        // "finished" waits this long for the position that shows it
 const SAVE_MS = 5000;           // what the server has seen of the racers is written down this often (a deploy restarts it mid-race)
+const SAVE_V_MS = 2000;          // the same in a velodrome race, positions or not (a lap there is 15 s: worker/velofollow.js)
 const VOTE_MS = 120000;          // a vote lapses after two minutes
 const MAX_RACERS = 30;
 // Standing still (Martin 2026-11-26: all through but one who started and then stood, and the race stayed open for the
@@ -323,7 +324,8 @@ export class RaceDesk {
     // (and what the racer's car can do is worked out meanwhile, for the judging of its drive at the finish)
     if (!f || f.race !== s.id) { this.fol.set(id, f = this.course.newFollow(s.id)); this.lobby.carLimit?.(r.car)?.catch?.(() => {}); }
     const ev = this.course.follow(r, f, p[0], p[1], now, r.go || s.tGreen, !!CARS[r.car]?.thrusters, Number.isFinite(p[21]) ? p[21] : null, Number(p[2]) || 0, Number.isFinite(p[22]) ? p[22] : null);
-    if (!ev) return;
+    // (the velodrome's judge goes sector by sector: what a deploy finds written down must be fresh, see velofollow.js)
+    if (!ev) { if (this.course.velo && now - this.savedAt > SAVE_V_MS) this.save(); return; }
     // (the velodrome: what cancels a lap there puts the racer out of the race; a penalty owed is written down at once)
     if (ev === 'out') { r.out = 'cut'; this.check(now); this.save(); this.send(); return; }
     // (over the line with its "finished" already here: that is the finish)

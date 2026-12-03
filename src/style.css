@@ -2315,3 +2315,13 @@ body.touch.velorace { --rbt: calc(var(--tbh) + 48px); }
 body.touch.racelist.velorace:not(.racegrid) #velo { visibility: visible; }
 body.touch.velorace #rlist.live .hd { top: var(--vbot, calc(max(6px, env(safe-area-inset-top)) + 66px)); }
 body:not(.touch) #vlapc .pen { margin: .1em 0 0; }   /* (desktop: the seconds owed under the lap, narrower beside the card) */
+/* the gap to the car behind in a race, desktop, bottom middle (Martin 3 Dec 2026): a small cyan arrow pointing back,
+   the seconds since we were where that car is now, and its driver */
+#rbehind { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: 'Russo One', var(--font); color: #fff; white-space: nowrap;
+  text-shadow: .07em .07em 0 rgba(0, 120, 140, .9), 0 0 .35em rgba(0, 240, 255, .7); font-variant-numeric: tabular-nums; }
+#rbehind i { width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 11px solid var(--cyan);
+  filter: drop-shadow(0 0 5px rgba(0, 240, 255, .8)); order: 3; margin-top: 1px; }
+#rbehind b { font-weight: 400; font-size: clamp(16px, 1.45vw, 24px); line-height: 1; }
+#rbehind span { font-size: clamp(9px, .7vw, 11px); letter-spacing: .12em; opacity: .8; }
+body.touch #rbehind { display: none; }

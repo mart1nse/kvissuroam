@@ -89,6 +89,20 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   lapc.id = 'vlapc'; lapc.className = 'hidden';
   hud.appendChild(lapc);
   let lapcWas = '', lapcAt = 0;
+  // the gap to the car behind (Martin 3 Dec 2026: "show a small arrow with the time gap to the nearest follower on
+  // desktop on the bottom middle"): how long ago we were where the next car is now, from our own trail
+  const behindEl = document.createElement('div');
+  behindEl.id = 'rbehind'; behindEl.className = 'hidden';
+  behindEl.innerHTML = '<i></i><b></b><span></span>';
+  hud.appendChild(behindEl);
+  let behindWas = '';
+  function setBehind(txt, name) {
+    const k = txt ? `${txt}|${name}` : '';
+    if (k === behindWas) return;
+    behindWas = k;
+    if (txt) { behindEl.children[1].textContent = txt; behindEl.children[2].textContent = name; }
+    show(behindEl, !!txt);
+  }
   let splashTimer = 0;
   function showSplash(html, ms, kind) {
     splash.innerHTML = html;
@@ -284,6 +298,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       }
     }
     p.prog = prog; p.t = t;
+    if (id === mp.id) trailAdd(p, prog, t);
     return p;
   }
   // The same on the velodrome: the distance along its course, laps and all (prog: m since the line at the start, < 0
@@ -314,7 +329,22 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     }
     p.crossed = prog > 0;
     p.prog = prog; p.t = t;
+    if (id === mp.id) trailAdd(p, prog, t);
     return p;
+  }
+  // our own way along the course, ten points a second for the last three minutes: when we were at a distance
+  function trailAdd(p, prog, t) {
+    const tr = (p.trail ||= []);
+    if (tr.length && prog <= tr[tr.length - 1][0]) return;   // (only forward: a step back is not where we were first)
+    tr.push([prog, t]);
+    if (tr.length > 1800) tr.splice(0, tr.length - 1800);
+  }
+  function trailAt(tr, prog) {
+    if (!tr || tr.length < 2 || prog < tr[0][0] || prog > tr[tr.length - 1][0]) return null;
+    let lo = 0, hi = tr.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] <= prog) lo = m; else hi = m; }
+    const [p0, t0] = tr[lo], [p1, t1] = tr[hi];
+    return t0 + ((prog - p0) / (p1 - p0 || 1)) * (t1 - t0);
   }
   // when the leader passed timing point k (server clock): their own mark, or, for a point they passed before
   // we saw them (we joined late), from their average pace since their lights
@@ -435,7 +465,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     halo?.(!!r && mp.online && r.on && !isVelo() && ph === 'race' && t - r.tGreen > 25000);
     // (offline: the marks the lights and the list put on the page go with them. A connection lost on the grid left
     // the lap's panel hidden until the next word from the server, 29 Nov 2026)
-    if (!r || !mp.online) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); document.body.classList.remove('racegrid', 'racelist', 'velorace'); show(lapc, false); lapcWas = ''; return; }
+    if (!r || !mp.online) { show(list, false); show(count, false); show(lights, false); show(chip, false); setText(sub, ''); sub.classList.remove('tap'); document.body.classList.remove('racegrid', 'racelist', 'velorace'); show(lapc, false); lapcWas = ''; setBehind('', ''); return; }
     const v = r.vote, voted = v.ids.includes(mp.id), n = v.ids.length;
     const pips = (k, of) => `<span class="pips">${Array.from({ length: Math.min(of, 8) }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>`;
     const key = isTouch ? 'TAP' : 'PRESS 1';
@@ -858,9 +888,23 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
         const score = (x) => (x.ms != null ? 3e9 - x.ms : (track_.get(x.id)?.prog ?? -1000));
         const on = r.racers.filter((x) => !x.out).sort((p, q) => score(q) - score(p));
         for (let i = 0; i < on.length; i++) places.set(on[i].id, i + 1);
+        // (the next car behind ours, still on the course: the time since we were where it is now)
+        let gapTxt = '', gapName = '';
+        const me_ = on.findIndex((x) => x.id === mp.id), meR = on[me_];
+        if (!isTouch && meR && meR.ms == null && finishedMs == null && active(meR)) {
+          const nx = on.slice(me_ + 1).find((x) => x.ms == null && active(x));
+          const fp = nx && track_.get(nx.id), at = fp?.prog != null ? trailAt(track_.get(mp.id)?.trail, fp.prog) : null;
+          if (at != null) {
+            const ms = Math.max(0, fp.t - at);
+            gapTxt = ms < 60000 ? `+${(ms / 1000).toFixed(1)}` : gapText(ms);
+            gapName = String(nx.name || '').toUpperCase().slice(0, 16);
+          }
+        }
+        setBehind(gapTxt, gapName);
         // (the others' penalty loops: a ring where each goes round, from the race's state)
         if (loop && isVelo()) { const ls = new Map(); for (const x of r.racers) if (x.lp && x.id !== mp.id) ls.set(x.id, x.lp); loop.show(ls, t); }
       } else if (places.size && ph !== 'race') places.clear();
+      if (ph !== 'race' && behindWas) setBehind('', '');
       // (no race on the velodrome running: no ring of anyone's loop left standing)
       if (loop && !(isVelo() && ph === 'race')) loop.show(NO_LOOPS, t);
       tick -= dt;

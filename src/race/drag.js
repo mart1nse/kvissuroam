@@ -147,8 +147,8 @@ function linePose(car, lane) {
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
 // onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
-export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false }) {
-  const strip = createDragStrip({ world, scene, shadows });
+export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false, knock = null }) {
+  const strip = createDragStrip({ world, scene, shadows, sound: knock });
   // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
   const lineGroup = new THREE.Group();
   scene.add(lineGroup);
@@ -421,6 +421,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.placing = true;
     place(pose);
     st.placing = false;
+    strip.standCones();
     st.phase = 'line'; st.lane = lane; st.pin = pose; st.cool = false;
     st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.wq = null; st.sv = null;
     c.stick = true; c.neutral = true; c.stickRev = false; c.free = c.rpm;
@@ -1172,6 +1173,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       if (shiftPad) { const on = !look && !!car?.stick && st.phase !== 'off'; if (on === shiftPad.classList.contains('hidden')) { shiftPad.classList.toggle('hidden', !on); document.body.classList.toggle('dragpad', on); } }
       const now = performance.now();
       strip.update(car, look);
+      // (the cones: our car, and any other drawn near the strip, a duel's other lane or a replay's car)
+      strip.cones(look ? null : car, dt, mp ? () => mp.players() : null);
       wear.update(look || car);
       const c = look || car;
       const dm = Math.hypot(c.x - MID[0], c.z - MID[1]);

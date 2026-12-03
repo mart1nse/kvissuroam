@@ -1251,13 +1251,17 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // the other pairs' cars drawn see-through while we are on a line, the tree or a run (they share our lanes;
     // multiplayer.js; everyone near is driven through meanwhile anyway): all in a lane but our own opponent. A fade
     // level (0 to 1), or null
-    // Not drawn at all (0) while we stand on the line or wait for the tree, and on a run until our car is HIDE_D down
-    // the strip, then faded in (Martin 3 Dec 2026: "try to not show the other pairing on the line at the same time, fade
-    // them in from 5m after the start").
+    // Not drawn at all (0) while we stand on the line or wait for the tree, and on a run until our car (or theirs) is
+    // HIDE_D down the strip, then faded in (Martin 3 Dec 2026: "try to not show the other pairing on the line at the
+    // same time, fade them in from 5m after the start").
     faded(id) {
       if (!paired.has(id) || (st.phase !== 'line' && st.phase !== 'tree' && st.phase !== 'run' && !(st.phase === 'done' && performance.now() - st.doneAt < ROLLOUT_MS))) return null;
       if (st.duel?.id === id || (st.phase === 'line' && st.lanes[1 - st.lane]?.id === id)) return null;
-      return st.phase === 'line' || st.phase === 'tree' || !(st.dNow >= HIDE_D) ? 0 : FADED;
+      // (or once THEIR car is HIDE_D down the strip, while ours still stands on the line: Martin 3 Dec 2026, "also when I
+      // am still at the line and they have moved 5m after their start, fade them in"; d of their nose, as stripPos)
+      if (st.phase !== 'line' && st.phase !== 'tree' && st.dNow >= HIDE_D) return FADED;
+      const o = mp?.remote(id), p = o?.pose;
+      return p && D.sv(p[0], p[1])[0] + (o.halfLen ?? 2.2) >= HIDE_D ? FADED : 0;
     },
     get lane() { return st.lane; },
     // our opponent in our pair, from the pair's making to the run's end: drawn as its own car, never the block

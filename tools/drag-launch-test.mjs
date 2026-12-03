@@ -8,6 +8,8 @@ import { createCar, stepCar, speedKmh, stickShift } from '../src/cars/physics.js
 const world = { meta: { riverLevel: -10 }, heightAt: () => 0, surfaceAt: () => 1, sdfAt: () => 100, sdfGrad: (x, z, o) => o };
 const dt = 1 / 120;
 const only = process.argv[2];
+const KEEP = -1;
+const RWD_GAIN = 0.08, LIT = process.argv.includes("lit");
 const FT60 = 18.288, EIGHTH = 201.168, QUARTER = 402.336;
 
 function run(spec, rpm) {
@@ -21,12 +23,16 @@ function run(spec, rpm) {
   let t = 0, d = 0, t60 = 0, t8 = 0, tq = 0, v8 = 0, vq = 0, x0 = car.x, z0 = car.z;
   const ev = spec.engine.type === 'ev';
   while (t < 40 && !tq) {
-    stepCar(car, { up: 1 }, world, dt);
+    // (a driver keeping it in the lane: a touch of opposite lock as the tail steps out, as a player does)
+    const steer = Math.max(-1, Math.min(1, KEEP * (car.yaw * 3 + car.yawRate)));
+    stepCar(car, { up: 1, steer }, world, dt);
     t += dt;
     // shift up at the shift point (a driver watching the shift light)
     // (on the road's revs, not the spinning tyres': with the tyres lit the revs fly up long before the gear is used)
     const road = (Math.abs(car.vx) / spec.wheelRadius) * spec.gears[car.gear - 1] * spec.finalDrive * (60 / (2 * Math.PI));
-    if (!ev && car.shiftTimer <= 0 && road >= spec.engine.shiftRpm * 0.9 && car.gear < spec.gears.length) stickShift(car, 1);
+    // (or, with the tyres lit and the needle on the limiter, once the road is most of the way there: as a player does at SHIFT UP!)
+    const lit = car.rpm >= spec.engine.redline - 150 && road >= spec.engine.shiftRpm * 0.75;
+    if (!ev && car.shiftTimer <= 0 && (road >= spec.engine.shiftRpm * 0.9 || (LIT && lit)) && car.gear < spec.gears.length) stickShift(car, 1);
     d = Math.hypot(car.x - x0, car.z - z0);
     if (!t60 && d >= FT60) t60 = t;
     if (!t8 && d >= EIGHTH) { t8 = t; v8 = speedKmh(car); }
@@ -47,8 +53,27 @@ for (const spec of Object.values(CARS)) {
   const lo = res[0], hi = res[res.length - 1];
   const line = res.map((x) => `${ev ? 'EV' : x.r}:${x.t60.toFixed(2)}/${x.tq.toFixed(2)}`).join(' ');
   const sweet = !ev && best.r > lo.r && best.r < hi.r;
+  // (a rear-driven car, Martin 2026-12-03: the launch revs must matter: a sweet spot, and off the limiter at least
+  // RWD_GAIN s slower to 60 ft than at the best revs, and every launch must finish)
+  let bad = '';
+  if (res.some((x) => !x.tq)) bad = 'a launch never finished';
+  else if (!ev && spec.drive === 'rwd' && spec.engine.redline > 3000) {
+    const b60 = Math.min(...res.map((x) => x.t60));
+    if (!sweet) bad = 'no sweet spot';
+    else if (hi.t60 < b60 + RWD_GAIN) bad = `off the limiter only ${(hi.t60 - b60).toFixed(2)} s slower to 60 ft`;
+  }
+  if (bad) { ok = false; console.log(`FAIL ${spec.id}: ${bad}`); }
   console.log(`${spec.short.padEnd(14)} ${spec.drive} best ${ev ? '' : `${best.r} rpm `}60ft ${best.t60.toFixed(2)} 1/8 ${best.t8.toFixed(2)} @${best.v8.toFixed(0)} 1/4 ${best.tq.toFixed(2)} @${best.vq.toFixed(0)} km/h ${ev ? '' : sweet ? 'sweet spot' : 'edge'}\n   ${line}`);
 }
+
+// with `sweep=from:to:step` (and a car): its 60 ft / 1/4 mile at those revs
+const sw = process.argv.find((a) => a.startsWith('sweep='));
+if (sw && only) {
+  const [a, b, st] = sw.slice(6).split(':').map(Number);
+  for (let r = a; r <= b; r += st) { const x = run(CARS[only], r); console.log(`${r}: 60ft ${x.t60.toFixed(3)} 1/4 ${x.tq.toFixed(3)}`); }
+}
+if (!ok) process.exitCode = 1;
+console.log(ok ? 'drag launch: ok' : 'drag launch: FAIL');
 
 // with `band`: the revs whose quarter mile is within 0.05 s of the best, for the dial's green arc (LAUNCH in src/race/drag.js)
 if (process.argv.includes('band')) {
@@ -57,7 +82,7 @@ if (process.argv.includes('band')) {
     const e = spec.engine;
     if (spec.thrusters || e.type === 'ev') continue;
     const res = [];
-    for (let r = e.idle; r <= e.redline; r += 250) res.push({ r, ...run(spec, r) });
+    for (let r = e.idle; r <= e.redline; r += 100) res.push({ r, ...run(spec, r) });
     const best = Math.min(...res.map((x) => x.tq));
     const good = res.filter((x) => x.tq <= best + 0.05).map((x) => x.r);
     out[spec.id] = [Math.min(...good), Math.max(...good)];

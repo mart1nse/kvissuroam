@@ -7,10 +7,11 @@
 // more. (A drag run has no replay as a lap has: these limits, the server's own clock from green and the run being
 // one the server started are what hold a made-up time off the board.)
 // [quickest ET in s, fastest trap speed in km/h], from `node tools/drag-launch-test.mjs none limits`; a car not in
-// the list (a new one, the Rocket) puts no time on the board until it is added.
+// the list (a new one, the Rocket) puts no time on the board until it is added. (3 Dec 2026, launch revs mattering: each
+// figure the looser of the old and the new, so no run the board took before is refused now)
 export const DRAG_LIMITS = {
   w201: [15.94, 146], crv: [17.97, 131], rav4: [17.43, 137], passat: [17.46, 132], mazda6: [16.76, 138],
-  f40: [11.42, 220], cgt: [11.16, 228], audi200: [14.27, 161], m3: [12.49, 199], impreza: [12.27, 186],
+  f40: [11.42, 220], cgt: [11.03, 228], audi200: [14.27, 161], m3: [12.36, 199], impreza: [12.27, 186],
   focus: [11.36, 197], bus: [26.2, 85],
 };
 // The strip on the map, for the server's look at where a car was on its run (worker/drag.js `seenCheck`): the same

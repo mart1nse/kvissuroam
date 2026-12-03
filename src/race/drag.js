@@ -76,7 +76,7 @@ const HOLD_S = 3.2;
 const FEED_HZ = 30;                         // our place to the other driver, in a race of two
 // Launch revs (tools/drag-launch-test.mjs band): the revs whose quarter mile is within 0.05 s of the car's best
 // launch, shown green on the panel's rev bar
-const LAUNCH = { w201: [1250, 2750], crv: [3500, 5750], rav4: [3750, 6250], passat: [2100, 4600], mazda6: [1950, 6450], f40: [3250, 7750], cgt: [900, 8400], audi200: [2300, 4800], m3: [800, 8300], impreza: [2850, 6100], focus: [2750, 5500], bus: [1350, 1600] };
+const LAUNCH = { w201: [2250, 4050], crv: [3650, 5950], rav4: [3650, 6350], passat: [2050, 4750], mazda6: [2300, 6600], f40: [3300, 3400], cgt: [1800, 3400], audi200: [2700, 4700], m3: [2000, 4000], impreza: [2950, 6050], focus: [3000, 6800], bus: [1200, 1700] };
 
 const fmt = (s, n = 3) => (s == null || !Number.isFinite(s) ? '–' : s.toFixed(n));
 const kmh = (v) => (v == null ? '–' : `${Math.round(v)}`);
@@ -488,7 +488,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     elMsg.textContent = duel ? `VS ${duel.name || 'THE OTHER LANE'}` : 'PRACTICE';
     st.toldGo = false;
   }
-  // A on the line: into first, the clutch dropped (before green: a red light). Returns true when it was taken.
+  // A on the line: into first, the clutch dropped (before green, the hold too: a red light once it rolls out). Returns true when it was taken.
   function shift(dir) {
     const c = st.car;
     if (!c?.stick) return false;
@@ -499,7 +499,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     }
     if (st.phase === 'tree') {
       if (dir < 0 || !c.neutral) return true;
-      if (holding()) { toast('GET READY · WAIT FOR THE LIGHTS', 1600); return true; }
+      // (in the start procedure's hold too, Martin 3 Dec 2026: the car goes into gear and moves off at once, idle revs or
+      // whatever it was revved to, and rolling out of the stage beam before green is a red light)
       const now = performance.now();
       stickShift(c, 1);
       // (the red light, if any, comes as the car leaves the stage beam: see the run in update())

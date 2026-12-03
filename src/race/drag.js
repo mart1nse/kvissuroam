@@ -308,6 +308,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (b.dataset.re === 'ask') rematch();
     else if (b.dataset.re === 'new') newOpponent();
     else if (b.dataset.re === 'replay') onReplay?.();
+    else if (b.dataset.re === 'slip') { st.wonOff = st.run; showWon(performance.now()); openSlip(); }
     else if (b.dataset.re === 'yes') acceptRematch();
     else if (b.dataset.re === 'no') declineRematch();
     else if (b.dataset.re === 'chyes') answerChallenge(true);
@@ -793,10 +794,13 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     else if (chal) key = `c${st.chIn.id}`;
     else if (sent) key = `s${st.chOut.id}${st.chOut.way ? 'w' : ''}`;
     else if (asked) key = `q${st.reFrom.id}`;
-    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}`;     // (judged again when the other's figures come late)
+    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}`;     // (judged again when the other's figures come late)
     if (key === wonKey) return;
     wonKey = key;
     won.classList.toggle('hidden', !key);
+    // (the outcome up: BACK TO THE LINE away under it, and on phones the folded slip's tab, which sat over the card: the
+    // card has a TIMESLIP button there instead. Martin 3 Dec 2026: the buttons were on top of one another on a phone)
+    document.body.classList.toggle('dragres', key[0] === 'w');
     if (!key) return;
     if (ready) {
       won.className = 'ready';
@@ -829,7 +833,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
     won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.verdict === 'NO RESULT' ? 'NO RESULT' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
       <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b></p>
-      <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay">▶ REPLAY</button>' : ''}<button class="no" data-re="new">NEW OPPONENT</button></div>`;
+      <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay" aria-label="Replay">▶<i> REPLAY</i></button>' : ''}${touch && lastSlip ? '<button class="no sl" data-re="slip">SLIP</button>' : ''}<button class="no" data-re="new" aria-label="New opponent">NEW<i> OPPONENT</i></button></div>`;
   }
   function showAsk() {
     ask.classList.remove('hidden');

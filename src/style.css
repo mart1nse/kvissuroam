@@ -2150,6 +2150,20 @@ body.dragrp #dragslip, body.dragrp #dragsliptab, body.dragrp #dragback, body.dra
   background: #f4f1e8; color: #1b1822; font: 700 12px/1 var(--font); box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 #dragsliptab .x:hover { background: #fff; }
 #dragsliptab button:focus-visible, #dragslip button.x:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+/* the outcome up (body.dragres): BACK TO THE LINE away under it (Martin 3 Dec 2026, it showed through below the card),
+   and on phones the folded slip's tab too (the card's TIMESLIP opens the slip there). On phones the card lower and
+   smaller, under the lap timer and the pills, with its buttons in one compact row */
+body.dragres #dragback, body.touch.dragres #dragsliptab { display: none !important; }
+#dragwin button.sl { display: none; }
+body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) { top: auto; bottom: max(8px, 3%); padding: 6px 18px 10px; }
+body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) h2 { font-size: clamp(30px, 11vh, 48px); }
+body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) .by { margin-top: 2px; font-size: 15px; }
+body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) .vs { margin: 3px 0 8px; font-size: 11px; }
+body.touch:not(.dragrp) #dragwin .btns.col { flex-direction: row; align-items: center; gap: 6px; }
+body.touch:not(.dragrp) #dragwin .btns.col button, body.touch:not(.dragrp) #dragwin .btns.col button.no { padding: 8px 14px; font-size: 11px; letter-spacing: .1em; white-space: nowrap; }
+body.touch:not(.dragrp) #dragwin button.sl { display: inline-block; }
+#dragwin button i { font-style: normal; }
+body.touch:not(.dragrp) #dragwin .btns.col button i { display: none; }   /* (▶ and NEW: the row fits between the thumbs' pads) */
 #trackpills [data-act="track-drag"] span { letter-spacing: .1em; }
 /* a thumbs up by pointing at a player's car (src/carlike.js, Martin 2026-11-29): the neon thumb on a dark round badge
    over its roof, half see-through while the mouse is on the car, solid once given (click or tap again takes it

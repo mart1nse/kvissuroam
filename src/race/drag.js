@@ -236,11 +236,20 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const by = (a, b) => (b.car === mine) - (a.car === mine) || (!!b.home - !!a.home) || a.name.localeCompare(b.name);
     return [...here, ...away].sort(by).slice(0, 40);
   }
+  // (the list follows the drivers while it is open, 3 Dec 2026 test flow F36: a driver gone to an EV or onto a run
+  // stayed on it; checked once a second, drawn again only when it changed)
+  let pickSig = '', pickAt = 0;
+  function pickTick(now) {
+    if (now - pickAt < 1000 || pickEl.classList.contains('hidden')) return;
+    pickAt = now;
+    if (pickList().map((p) => p.k + p.car).join() !== pickSig) showPick(true);
+  }
   function showPick(on) {
     pickEl.classList.toggle('hidden', !on);
     pickBtn.classList.toggle('on', on);
     if (!on) return;
     const l = pickList(), mine = st.car?.spec?.id || '';
+    pickSig = l.map((p) => p.k + p.car).join();
     pickEl.innerHTML = l.length ? `<p class="t">WHOM TO CHALLENGE · THE SAME CAR FIRST</p><div class="rows">${l.map((p) => `<button data-pk="${escapeHtml(p.k)}" data-nm="${escapeHtml(p.name)}"${p.car === mine ? ' class="same"' : ''}><b>${escapeHtml(p.name)}</b><span>${escapeHtml(CARS[p.car]?.short?.toUpperCase() || '')}${p.city ? ` · <i>${escapeHtml(p.city)}</i>` : ''}</span></button>`).join('')}</div>`
       : '<p class="t">NOBODY ELSE ONLINE TO CHALLENGE NOW</p>';
   }
@@ -1193,6 +1202,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       st.car = car;
       if (shiftPad) { const on = !look && !!car?.stick && st.phase !== 'off'; if (on === shiftPad.classList.contains('hidden')) { shiftPad.classList.toggle('hidden', !on); document.body.classList.toggle('dragpad', on); } }
       const now = performance.now();
+      pickTick(now);
       strip.update(car, look);
       // (the cones: our car, and any other drawn near the strip, a duel's other lane or a replay's car)
       strip.cones(look ? null : car, dt, mp ? () => mp.players() : null);

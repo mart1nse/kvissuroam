@@ -319,7 +319,7 @@ export class DragDesk {
     }
     const run = `d${++this.n}${now % 100000}`, go = now + LEAD_MS + Math.round(Math.random() * RAND_MS);
     a.run = b.run = run; a.at = b.at = now; a.go = b.go = go; a.kept = b.kept = false; a.opp = b.id; b.opp = a.id;
-    a.pts = b.pts = null;
+    a.pts = b.pts = a.ps = b.ps = null;
     if (this.last.size > 500) this.last.clear();
     this.last.set(a.id, { opp: b.id, re: 0 }); this.last.set(b.id, { opp: a.id, re: 0 });
     this.mark(a.ws); this.mark(b.ws);
@@ -400,7 +400,7 @@ export class DragDesk {
         const o = f.p.l[1 - f.k];
         this.open.delete(m.run);
         f.p.l[f.k] = null; this.mark(f.e.ws);
-        if (o?.run === m.run) { o.run = ''; o.opp = ''; o.go = 0; o.at = now; o.kept = false; o.pts = null; this.mark(o.ws); }
+        if (o?.run === m.run) { o.run = ''; o.opp = ''; o.go = 0; o.at = now; o.kept = false; o.pts = o.ps = null; this.mark(o.ws); }
         this.tidy();
         this.lobby.broadcast({ t: 'drag', op: 'off', run: m.run, id: me.id });
         changed = true;
@@ -417,7 +417,7 @@ export class DragDesk {
       // (alone in the pair: a driver kept for the other lane comes first)
       if (l && !l.run && !l.wait && !f.p.l[1 - f.k] && !DRAG_NO_CARS.has(me.car)) {
         const go = Math.max(now + SOLO_MIN, Math.min(now + SOLO_MAX, Math.round(m.go)));
-        l.run = `p${++this.n}${now % 100000}`; l.at = now; l.go = go; l.kept = false; l.opp = ''; l.pts = null;
+        l.run = `p${++this.n}${now % 100000}`; l.at = now; l.go = go; l.kept = false; l.opp = ''; l.pts = l.ps = null;
         this.mark(ws);
         const ids = [null, null];
         ids[f.k] = me.id;
@@ -537,7 +537,7 @@ export class DragDesk {
       // (once a run: not a second time, and not for a run they left or that was judged without them)
       if (l ? l.kept : this.fin.get(me.id) === m.run) return true;
       // (what the server saw of it: a red light, no finish or out of lane by the car's places, whatever the page said)
-      const sv = l?.go ? seenRun(l.pts || [], f.k, me.car) : null;
+      const sv = l?.go ? seenRun(l.pts || [], f.k, me.car, l.ps) : null;
       if (sv && sv.n >= SEEN_MIN) {
         if (sv.red) r.red = 1;
         if (!sv.reach) { r.dnf = 1; r.tot = null; }
@@ -601,7 +601,9 @@ export class DragDesk {
   }
   // a car's place, as it came (every position of every car: worker/index.js pose): kept for a run, and a lane held
   // by a car gone away from its line freed
-  seen(id, x, z, now = Date.now()) {
+  // stamp: when the page took that place (ms within the minute, its own clock: worker/index.js STAMP), for how fast
+  // the car went between places that came in bunches (seenRun)
+  seen(id, x, z, now = Date.now(), stamp) {
     if (!this.pairs.length) return;
     // (kept lanes run out, and runs gone quiet are freed, with nobody saying anything: once a second here)
     if (now - (this.swept || 0) > 1000) { this.swept = now; if (this.sweep(now)) this.tell(); }
@@ -611,7 +613,18 @@ export class DragDesk {
     const [d, w] = stripDW(x, z);
     if (l.run && l.go) {
       l.pts ||= [];
-      if (l.pts.length < PTS_MAX) l.pts.push(Math.round(now - l.go) / 1000, Math.round(d * 10) / 10, Math.round(w * 10) / 10);
+      if (l.pts.length < PTS_MAX) {
+        l.pts.push(Math.round(now - l.go) / 1000, Math.round(d * 10) / 10, Math.round(w * 10) / 10);
+        // (the page's clock beside it, from the run's first place: ms within the minute unwrapped; none, none kept)
+        if (!Number.isFinite(stamp)) l.ps = false;
+        else if (l.ps !== false) {
+          if (!l.ps) { l.ps = [0]; l.sp = stamp; l.su = 0; } else {
+            let ds = (((stamp - l.sp) % 60000) + 60000) % 60000;
+            if (ds > 30000) ds -= 60000;
+            l.su += ds; l.sp = stamp; l.ps.push(l.su / 1000);
+          }
+        }
+      }
     } else if (!l.run && !l.wait) {
       if (Math.abs(d) < 40 && Math.abs(w - DRAG_LANES[k]) < 20) l.away = 0;
       else if (!l.away) l.away = now;

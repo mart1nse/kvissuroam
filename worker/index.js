@@ -562,6 +562,27 @@ export class Lobby extends DurableObject {
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('cleanup-drag-launch', '1');
     }
+    // One-off (Martin, 3 Dec 2026, "why dnf? i won"): honest quarter miles refused as "fast" after the strip opened,
+    // read by the room's clock while the room stood still (src/race/dragrules.js SEEN_LAG). Each such time from the
+    // launch on goes on the board as it was refused (its ET; reaction, splits and control not kept with a refusal),
+    // and Martin's race against R2ssu, shown as NO WINNER, gets the figures his timeslip showed: he won.
+    if (!this.meta('restore-drag-fast')) {
+      const rows = this.sql.exec("SELECT at, car, ms, name FROM replay_refused WHERE track = ? AND why = 'drag: fast' AND at > '2026-12-03T19:20:00Z'", DRAG_TRACK).toArray();
+      for (const r of rows) {
+        if (!(r.ms > 0) || !cleanCar(r.car) || !r.name) continue;
+        this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, splits, inp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', DRAG_TRACK, r.name, r.car, r.ms, r.at, tartuDay(new Date(r.at)), '{}', null);
+      }
+      for (const h of this.sql.exec("SELECT id, data FROM drag_hist WHERE at = '2026-12-03T19:45:23.199Z'").toArray()) {
+        let e;
+        try { e = JSON.parse(h.data); } catch { continue; }
+        const fix = { ElvaJonn: { rt: 0.03, et: 11.922, vq: 181, tot: 11.952, win: 1 }, R2ssu: { rt: 0.231, et: 12.407, vq: 193, tot: 12.638, win: 0 } };
+        if (!Array.isArray(e.l) || !e.l.every((x) => x && fix[x.name])) continue;
+        e.l = e.l.map((x) => ({ ...x, dnf: 0, nc: 0, ...fix[x.name] }));
+        this.sql.exec('UPDATE drag_hist SET data = ? WHERE id = ?', JSON.stringify(e), h.id);
+      }
+      if (rows.length) this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('restore-drag-fast', '1');
+    }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     this.initPoses();
@@ -688,7 +709,7 @@ export class Lobby extends DurableObject {
     // (a racer's lap is followed from these, as they came: worker/follow.js)
     try { this.race.seen(id, p, now); } catch (err) { console.error('follow', err); }
     // (a drag racer's place on the strip: worker/drag.js seen)
-    this.drag.seen(id, p[0], p[1], now);
+    this.drag.seen(id, p[0], p[1], now, p[STAMP]);
     if (p.length > STAMP + 1) p.length = STAMP + 1;          // (the page's lost time is for the race check only)
     let e = this.poses.get(id);
     // (act: when somebody was last at its controls, t0: on the map since; for idleCars)

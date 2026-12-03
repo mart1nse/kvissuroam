@@ -39,13 +39,21 @@ const SHOW_U = STRAIGHT_U + 10;        // |u| under this (coming onto the straig
 // the middles of the two straights on the course's middle line (s), and the middle line's v there
 const S_MID = [1, -1].map((sg) => nearest(...toXZ(0, sg * 35.7)).s);
 
-// The pose on a loop: e from 0 to 1 over the whole of it; into out { x, y, z, pitch, fwd (m/s along), up (m/s) }
+// The pose on a loop: e from 0 to 1 over the whole of it; into out { x, y, z, pitch, yaw, roll, fwd (m/s along the
+// path) }. The loop stands as the track under where it went in leans (l.roll, the ground's roll there: Martin 3 Dec 2026,
+// "make the loop lower side be aligned with the track so it should be tilted"): its plane turned about the car's way,
+// up leaning toward the low side as the car's own up did. The car's attitude in it: the way it went in (yaw, kept: the
+// chase camera follows it), the way round (pitch) and the lean, turned over with it (upside down at the top, the lean
+// is the other way round in the game's angles; off by at most the lean itself half way up).
 export function loopPose(l, e, out) {
   const turns = l.n, phi = Math.PI * 2 * turns * Math.max(0, Math.min(1, e)), w = (Math.PI * 2 * turns) / l.T;
-  const fx = Math.sin(l.yaw), fz = -Math.cos(l.yaw), R = l.R;
-  out.x = l.x + fx * R * Math.sin(phi); out.z = l.z + fz * R * Math.sin(phi); out.y = l.y + R * (1 - Math.cos(phi));
-  out.pitch = phi;
-  out.fwd = R * w * Math.cos(phi); out.up = R * w * Math.sin(phi);
+  const fx = Math.sin(l.yaw), fz = -Math.cos(l.yaw), R = l.R, r = l.roll || 0;
+  // (the loop's up: straight up turned toward the car's right by the lean)
+  const ux = Math.cos(l.yaw) * Math.sin(r), uy = Math.cos(r), uz = Math.sin(l.yaw) * Math.sin(r);
+  const a = R * Math.sin(phi), b = R * (1 - Math.cos(phi));
+  out.x = l.x + fx * a + ux * b; out.z = l.z + fz * a + uz * b; out.y = l.y + uy * b;
+  out.yaw = l.yaw; out.pitch = phi; out.roll = r * Math.cos(phi);
+  out.fwd = R * w;
   return out;
 }
 
@@ -68,8 +76,9 @@ function ring(scene) {
 }
 // put a ring where loop l stands: its middle R over where it went in, its hoops across the car's way
 function setRing(g, l) {
-  g.position.set(l.x, l.y + l.R, l.z);
-  g.rotation.set(0, -l.yaw, 0, 'YXZ');
+  const r = l.roll || 0;
+  g.position.set(l.x + Math.cos(l.yaw) * Math.sin(r) * l.R, l.y + Math.cos(r) * l.R, l.z + Math.sin(l.yaw) * Math.sin(r) * l.R);
+  g.rotation.set(0, -l.yaw, -r, 'YXZ');
   // (the hoops' and the band's radius: R, scaled on the two axes across the car's way; the band's length stays W)
   const [a, b, band] = g.userData.parts;
   a.scale.setScalar(l.R); b.scale.setScalar(l.R);
@@ -77,6 +86,8 @@ function setRing(g, l) {
   band.scale.set(l.R, 1, l.R);
   g.visible = true;
 }
+// the lean of the ground under a car (its wheels' contact; physics.js groundRoll), as far as a loop leans
+const lean = (car) => Math.max(-0.4, Math.min(0.4, car.groundRoll ?? car.roll ?? 0));
 // a ring's look: in a loop, or waiting ahead
 function fade(g, k) {
   if (g.userData.k === k) return;
@@ -165,12 +176,13 @@ export function createPenaltyLoop({ scene, warm = null }) {
         yaw = mid.yaw + Math.max(-0.35, Math.min(0.35, d));
       }
       const y = car.y;
-      if (!ahead) ahead = { x, y, z, yaw, R };
+      const roll = lean(car);
+      if (!ahead) ahead = { x, y, z, yaw, R, roll };
       else {
         const k = 0.15;
         let d = yaw - ahead.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
         ahead.x += (x - ahead.x) * k; ahead.z += (z - ahead.z) * k; ahead.y += (y - ahead.y) * k;
-        ahead.yaw += d * k; ahead.R += (R - ahead.R) * k;
+        ahead.yaw += d * k; ahead.R += (R - ahead.R) * k; ahead.roll += (roll - ahead.roll) * k;
       }
       mine ||= make();
       setRing(mine, ahead);
@@ -182,14 +194,14 @@ export function createPenaltyLoop({ scene, warm = null }) {
     start(car) {
       const { n, dur } = loopsFor(owed);
       const R = this.size(car.vx);
-      cur = { x: car.x, y: car.y, z: car.z, yaw: car.yaw, R, n, T: dur * 1000, t: 0, sec: owed,
+      cur = { x: car.x, y: car.y, z: car.z, yaw: car.yaw, roll: lean(car), R, n, T: dur * 1000, t: 0, sec: owed,
         keep: { vx: car.vx, vy: car.vy, yawRate: car.yawRate, pitch: car.pitch, roll: car.roll, y: car.y, hy: car.hy } };
       owed = 0; ahead = null;
       car.looping = true;
       mine ||= make();
       setRing(mine, cur);
       fade(mine, 1);
-      return { x: cur.x, z: cur.z, y: cur.y, yaw: cur.yaw, R, n, T: cur.T };
+      return { x: cur.x, z: cur.z, y: cur.y, yaw: cur.yaw, roll: Math.round(cur.roll * 1000) / 1000, R, n, T: cur.T };
     },
     // One frame of it (instead of the car's physics). true while it goes on.
     drive(car, dt) {
@@ -199,8 +211,10 @@ export function createPenaltyLoop({ scene, warm = null }) {
       if (e >= 1) { this.end(car); return false; }
       loopPose(cur, e, pose);
       car.x = pose.x; car.z = pose.z; car.y = car.hy = pose.y;
-      car.pitch = pose.pitch; car.roll = 0; car.yaw = cur.yaw;
-      // (the speed along the ground the others' pages draw it between its positions with; up, for its sound)
+      car.pitch = pose.pitch; car.roll = pose.roll; car.yaw = pose.yaw;
+      // (its speed along the loop, all the way round: the engine, the speedometer and the others' pages keep the pace it
+      // went in with; the revs and the throttle stay as they were, the physics not running. Martin 3 Dec 2026: "keep my
+      // car sound when on the loops")
       car.vx = pose.fwd; car.vy = 0; car.yawRate = 0; car.vyUp = 0;
       // (drawn as the physics has it, not leaned over its wheels: main.js settles the lean only on the ground)
       car.airborne = true;

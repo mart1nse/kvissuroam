@@ -410,6 +410,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     for (const [n, r] of recs) { const best = (r.track && r.track !== 'lap' ? b[r.track] : b)?.allTime?.find((x) => x.car === r.car); if (!best || best.name !== n) recs.delete(n); }
     onBoard?.(b);
   }
+  // (not while racing: across the race and the online lists on a phone, 3 Dec 2026; the list and the car's tag carry it)
   // somebody else's car record here, with the track it is on (Martin 1 Dec 2026: "when somebody sets a lap record
   // then it does not show on which track"): "ALPHAWAVE · F40 RECORD ON THE VELODROME 0:16.187"
   const TRACK_ON = { lap: TALLINN ? 'PIRITA-KOSE' : 'TOOMEMÄGI', velo: 'THE VELODROME', raadi: 'MAJORAADI' };
@@ -857,7 +858,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
           if (Number.isFinite(m.lap.ms)) lastLaps.set(m.lap.name, { ms: m.lap.ms, car: m.lap.car, t: Date.now() });
           if (best && best.ms === m.lap.ms && best.name === m.lap.name) {
             recs.set(m.lap.name, { car: m.lap.car, ms: m.lap.ms, t: Date.now(), track: 'lap' });
-            if (m.lap.name !== name) { toast(recToast(m.lap.name, short, 'lap', m.lap.ms), 4000); onRecord?.(m.lap.name, m.lap.car); }
+            if (m.lap.name !== name) { if (!racing()) toast(recToast(m.lap.name, short, 'lap', m.lap.ms), 4000); onRecord?.(m.lap.name, m.lap.car); }
           }
         }
         // a time of the Raadi stage that is now the car's best there
@@ -865,7 +866,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         if ((stage || m.run?.track === 'velo') && m.run && typeof m.run.name === 'string' && m.run.name !== name) {
           const best = m.board[m.run.track]?.allTime?.find((b) => b.car === m.run.car);
           const short = Object.hasOwn(CARS, m.run.car) ? CARS[m.run.car].short.toUpperCase() : '';
-          if (best && best.ms === m.run.ms && best.name === m.run.name) { recs.set(m.run.name, { car: m.run.car, ms: m.run.ms, t: Date.now(), track: m.run.track }); toast(recToast(m.run.name, short, m.run.track, m.run.ms), 4000); onRecord?.(m.run.name, m.run.car); }
+          if (best && best.ms === m.run.ms && best.name === m.run.name) { recs.set(m.run.name, { car: m.run.car, ms: m.run.ms, t: Date.now(), track: m.run.track }); if (!racing()) toast(recToast(m.run.name, short, m.run.track, m.run.ms), 4000); onRecord?.(m.run.name, m.run.car); }
         }
         break;
       default:

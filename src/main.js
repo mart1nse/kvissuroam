@@ -665,18 +665,13 @@ let onVelo = false;                     // (the car on it last frame: body.onvel
 let veloAt = -1e9;                 // when the car was last on the velodrome (its track, turf or top: onOval), since put elsewhere
 let veloRedo = false;              // put there before the velodrome was built: put again once it is (its bank under the car)
 let veloGridRedo = false;          // (the same for a velodrome race's grid: put on the pin again once it is built)
-// Tallinn's races are on the Pirita velodrome (Martin 3 Dec 2026, live for everyone that afternoon). ?vrace=1, the flag
-// it was tried out behind, now only makes this browser's start vote start the race by itself, for trying things out
-// alone (kept in the browser until ?vrace=0), src/race/racemode.js.
-const VRACE = (() => {
-  if (!TALLINN && !params.has('vrace')) return false;
-  try {
-    if (params.get('vrace') === '1') localStorage.setItem('kvissuroam.vrace', '1');
-    else if (params.get('vrace') === '0') localStorage.removeItem('kvissuroam.vrace');
-    return TALLINN && localStorage.getItem('kvissuroam.vrace') === '1';
-  } catch { return TALLINN && params.get('vrace') === '1'; }
-})();
-if (VRACE) console.info('velodrome races: a start vote starts one alone (?vrace=1; ?vrace=0 off)');
+// Tallinn's races are on the Pirita velodrome (Martin 3 Dec 2026, live for everyone that afternoon). ?vrace=1 in the
+// address, the flag it was tried out behind, now only makes this page's start vote start the race by itself, for trying
+// things out alone: no longer kept in the browser (Martin: "i am still able to start the race for myself with one vote,
+// launching even without the vrace flag"), and the key it was kept under goes.
+const VRACE = TALLINN && params.get('vrace') === '1';
+try { localStorage.removeItem('kvissuroam.vrace'); } catch { /* no storage */ }
+if (VRACE) console.info('velodrome races: a start vote starts one alone (?vrace=1)');
 let droveOnce = false;                  // DRIVE pressed since the page opened: the first puts the car at a circuit,
                                         // so that circuit's tyres go on (the stored choice of a last visit, gravel, had
                                         // started Toomemägi on gravel; Martin 23 Nov: "any other cases ... both circuits")

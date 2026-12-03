@@ -11,6 +11,7 @@ import { KUDOS_PAIR } from '../net/kudosrules.js';
 import { gridLayout, gridOf, GRID_LINE, VELO_GRID } from './grid.js';
 import { VELO_RACE, at as veloAt, nearest as veloNearest, LEN as VELO_LEN } from './veloline.js';
 import { newRaceJudge, raceStep } from './veloracerules.js';
+import { where as veloWhere, STRAIGHT_U } from './velorules.js';
 
 const STEP = 100;                 // metres between the timing points the gaps are measured at
 const LIST_MS = 10000;            // results shown this long, then tucked into the LAST RACE chip
@@ -72,7 +73,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   hud.appendChild(list);
   const count = document.createElement('div');
   count.id = 'rcount'; count.className = 'hidden';
-  count.innerHTML = `<div class="big"><span class="t1">TO RACE START</span><span class="t2"></span></div><div class="rcard"><div class="btns"><button data-r="join"></button><button data-r="no">✕ NOT INTERESTED${isTouch ? '' : ' <small>ESC</small>'}</button></div><div class="names"></div></div>`;
+  count.innerHTML = `<div class="big"><span class="t1">TO RACE START</span><span class="t2"></span></div><div class="rlaps hidden"></div><div class="rcard"><div class="btns"><button data-r="join"></button><button data-r="no">✕ NOT INTERESTED${isTouch ? '' : ' <small>ESC</small>'}</button></div><div class="names"></div></div>`;
   hud.appendChild(count);
   const lights = document.createElement('div');
   lights.id = 'rlights'; lights.className = 'hidden';
@@ -87,7 +88,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
   const lapc = document.createElement('div');
   lapc.id = 'vlapc'; lapc.className = 'hidden';
   hud.appendChild(lapc);
-  let lapcWas = '';
+  let lapcWas = '', lapcAt = 0;
   let splashTimer = 0;
   function showSplash(html, ms, kind) {
     splash.innerHTML = html;
@@ -505,6 +506,10 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     show(count, cnt);
     if (cnt) {
       setText(count.querySelector('.t2'), String(Math.max(1, Math.ceil((r.tGrid - t) / 1000))));
+      // (how long a race it is, already before it starts: Martin 3 Dec 2026, "already show somewhere that its 5 laps")
+      const rl = count.querySelector('.rlaps');
+      setText(rl, isVelo() ? `PIRITA VELODROME · ${VELO_RACE.laps} LAPS` : '');
+      show(rl, isVelo());
       setText(count.querySelector('.names'), r.racers.map((x) => `<span class="${x.id === mp.id ? 'me' : ''}">${escapeHtml(x.name)}${x.id === mp.id ? ' (you)' : ''}</span>`).join('') + (mine ? '' : '<span class="wait">+ you?</span>'));
       const j = count.querySelector('[data-r="join"]');
       setText(j, mine ? "<span>✓ YOU'RE IN</span>" : '<span>JOIN RACE</span>');
@@ -524,7 +529,8 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       lamps.forEach((l, i) => l.classList.toggle('on', i < n5));
       // (a late joiner, Martin 2026-11-23: told it is the race that is on, not a new one starting)
       const wait = mine.go ? (isTouch ? 'JOINING · WAIT FOR LIGHTS OUT' : 'JOINING THE RACE · WAIT FOR LIGHTS OUT') : 'WAIT FOR LIGHTS OUT';
-      setText(lCap, mph === 'race' ? 'GO!' : n5 ? wait : `LIGHTS IN ${Math.max(1, Math.ceil((5000 - e) / 1000))}`);
+      const laps = isVelo() && mph !== 'race' ? `${VELO_RACE.laps} LAPS · ` : '';
+      setText(lCap, mph === 'race' ? 'GO!' : laps + (n5 ? wait : `LIGHTS IN ${Math.max(1, Math.ceil((5000 - e) / 1000))}`));
       lights.classList.toggle('go', mph === 'race');
     }
 
@@ -567,6 +573,29 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       ? `<span class="w">LAP</span><b>${Math.min(VELO_RACE.laps, (vj && vjFor === r.id ? vj.laps : 0) + 1)}</b><span class="of">/${VELO_RACE.laps}</span>${loop?.owed ? `<span class="pen">+${loop.owed} S</span>` : ''}`
       : '';
     if (lc !== lapcWas) { lapcWas = lc; if (lc) lapc.innerHTML = lc; show(lapc, !!lc); document.body.classList.toggle('velorace', !!lc); }
+    // (desktop, Martin 3 Dec 2026: "move the lap counter on desktop to the left side, just right of the race progress
+    // card": beside the race list, measured twice a second, not every frame)
+    // (phones: the place and race time go under the lap panel, whatever its height: it covered the panel's BEST and
+    // RECORD lines, 3 Dec 2026)
+    if (lc && isTouch && t > lapcAt) {
+      lapcAt = t + 500;
+      const vb = document.getElementById('velo')?.getBoundingClientRect();
+      const y = vb && vb.height ? `${Math.round(vb.bottom + 4)}px` : '';
+      if (document.body.style.getPropertyValue('--vbot') !== y) { if (y) document.body.style.setProperty('--vbot', y); else document.body.style.removeProperty('--vbot'); }
+    }
+    if (lc && !isTouch && t > lapcAt) {
+      lapcAt = t + 500;
+      const b = rows ? list.getBoundingClientRect() : null;
+      let x = '', y = '';
+      if (b && b.width) {
+        // (a narrow window, where the lap timer in the middle leaves no room beside the card: under it)
+        const tm = document.getElementById('velo')?.getBoundingClientRect(), w = lapc.getBoundingClientRect().width;
+        if (tm && tm.width && b.right + 14 + w > tm.left - 8) { x = `${Math.round(b.left)}px`; y = `${Math.round(b.bottom + 8)}px`; }
+        else { x = `${Math.round(b.right + 14)}px`; y = `${Math.round(b.top)}px`; }
+      }
+      if (lapc.style.left !== x) lapc.style.left = x;
+      if (lapc.style.top !== y) lapc.style.top = y;
+    }
     show(list, !!rows);
     document.body.classList.toggle('racelist', !!rows);
     list.classList.toggle('live', compact);
@@ -631,7 +660,14 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     if (d > VJ_HOP) return;
     const ev = raceStep(vj, prev.x, prev.z, car.x, car.z, dt);
     if (ev?.cancel) { api.out(ev.cancel === 'OFF THE VELODROME' ? 'velo' : 'cut', ev.cancel); return; }
-    if (ev?.pen) { loop?.owe(ev.pen, car); toast(`${ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S · PENALTY LOOP MID-STRAIGHT`, 3000); chime?.('join'); }
+    if (ev?.pen) {
+      loop?.owe(ev.pen, car);
+      // (on the last lap, from 6 m short of the home straight's middle on, no loop is left before the line: the seconds
+      // go on the time at the finish)
+      const w = veloWhere(car.x, car.z), late = vj.laps >= VELO_RACE.laps - 1 && w.v > 0 && Math.abs(w.u) < STRAIGHT_U && w.u > -6;
+      toast(`${ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S · ${late ? 'ADDED AT THE FINISH' : 'PENALTY LOOP MID-STRAIGHT'}`, 3000);
+      chime?.('join');
+    }
     if (ev?.finish) { finishVelo(m, t); return; }
     if (ev?.lap) toast(vj.laps === VELO_RACE.laps - 1 ? 'LAST LAP' : `LAP ${vj.laps + 1} / ${VELO_RACE.laps}`, 1600);
     // (the loop ahead follows our line; at a straight's middle with something owed: into it, and the server told where
@@ -649,6 +685,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
     loop?.reset();
     finishedMs = own + Math.max(0, greenT(m) - r.tGreen) + Math.round(owe * 1000);
     finAt = now();
+    toast('', 1);                    // (a notice still up, a penalty's, would sit across the finish splash)
     listOpen = true; showLast = false; listUntil = Infinity; hidFor = 0;
     const ahead = r.racers.filter((x) => x.id !== mp.id && x.ms != null && x.ms < finishedMs).length;
     const pos = ahead + 1, n = r.racers.length;
@@ -727,11 +764,9 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, place, 
       const gap = pb ? recGap(lap, info.prev) : '';
       const m = me();
       if (!r || !m || !active(m) || phaseFor(m) !== 'race' || finishedMs != null || isVelo()) {
-        // (the velodrome race's last lap: the finish splash stays up, the record goes in a line under the timer)
-        if (isVelo() && finishedMs != null && now() - finAt < 6000) {
-          if (rec || pb) toast(`${rec ? 'NEW LAP RECORD' : 'NEW PERSONAL BEST'} · ${ft(lap.ms)}`, 3000);
-          return;
-        }
+        // (in a velodrome race of ours, from the lights to a few seconds after the line: no banner across the race; the
+        // lap panel shows the time, the board takes it. Mid-race they ran across the race and online lists on phones)
+        if (isVelo() && m && active(m) && (finishedMs == null ? phaseFor(m) === 'race' : now() - finAt < 6000)) return;
         if (rec) showSplash(`<div class="k">NEW LAP RECORD</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${rec.car} <em>${rec.gain}</em></div>`, 3600, 'rec');
         else if (pb) showSplash(`<div class="k">NEW PERSONAL BEST</div><div class="p tm">${ft(lap.ms)}</div><div class="t">${pb.car} <em>${pb.gain}</em></div>${gap ? `<div class="t gap">${gap}</div>` : ''}`, 3600, 'pb');
         return;

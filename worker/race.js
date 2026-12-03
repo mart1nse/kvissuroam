@@ -470,7 +470,7 @@ export class RaceDesk {
         const owed = Math.max(0, (r.vj?.pen || 0) * 1000 - (r.vs || 0));
         const T = Math.round(Math.min(n('T'), 30000, owed + 3000));
         if (!(T >= 1000) || !(n('R') > 1 && n('R') <= 12)) return true;
-        r.lp = { x: Math.round(n('x') * 100) / 100, z: Math.round(n('z') * 100) / 100, y: Math.round(n('y') * 100) / 100, yaw: Math.round(n('yaw') * 1000) / 1000, R: Math.round(n('R') * 100) / 100, n: Math.max(1, Math.min(12, Math.round(n('n')) || 1)), T, at: now };
+        r.lp = { x: Math.round(n('x') * 100) / 100, z: Math.round(n('z') * 100) / 100, y: Math.round(n('y') * 100) / 100, yaw: Math.round(n('yaw') * 1000) / 1000, roll: Math.max(-0.4, Math.min(0.4, Math.round((Number(m.roll) || 0) * 1000) / 1000)), R: Math.round(n('R') * 100) / 100, n: Math.max(1, Math.min(12, Math.round(n('n')) || 1)), T, at: now };
         this.save(); this.send();
         return true;
       }

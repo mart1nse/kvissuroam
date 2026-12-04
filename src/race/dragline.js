@@ -25,8 +25,10 @@ export function createDragLine(group, world) {
     lap: PATH, url: `${import.meta.env.BASE_URL}data/drag-line.json`, label: 'drag line',
     // (1 cm over the runway with lapline's own 2.5 cm, depth-tested 1.5 cm higher, not 10: Martin 3 Dec 2026, "cars seem
     // sunken a bit on the drag strip": the band at 7.5 cm, tested 10 cm higher, hid the bottom of every tyre on it.
-    // The plain runway has no laid paving to clear; the strip's lines lie over it, at 3 cm)
-    y: (x, z) => world.heightAt(x, z) - 0.015, depthLift: 0.015,
+    // The plain runway has no laid paving to clear; the strip's lines lie over it, at 3 cm. Then 4 Dec 2026, Martin:
+    // "skid marks have disappeared on drag": at 1 cm, tested 1.5 cm higher, the band and its marks sank under the drawn
+    // runway. Now as high as the strip's lines (3 cm) and tested 2 cm higher: the marks show, the tyres still stand on it)
+    y: (x, z) => world.heightAt(x, z) + 0.005, depthLift: 0.02,
     share: (x, z) => { read(x, z); return h; }, soil: (x, z) => { read(x, z); return g; },
     ready: (x, z) => world.ready(x, z),
     tyre: [0.56, 0.56, 0.58],

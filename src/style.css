@@ -2071,6 +2071,8 @@ body.touch #dragslip.small { transform: translate(-50%, -50%) scale(.85); }
 #dragslip { right: max(18px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); z-index: 6; pointer-events: auto; min-width: 230px;
   padding: 12px 16px 14px; border-radius: 6px; background: #f4f1e8; color: #1b1822; font: 500 13px/1.35 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+/* desktop: sits low on the right so more of the ÜLENURME DRAG list above it shows (Martin 4 Dec 2026), kept on screen */
+body:not(.touch) #dragslip { top: auto; bottom: 14px; transform: none; max-height: calc(100% - 28px); overflow-y: auto; }
 #dragslip h3 { margin: 0 0 8px; font: 400 20px 'Russo One', var(--font); letter-spacing: .12em; color: #1b1822; text-align: center; }
 #dragslip h3.win { color: #12a04a; }
 #dragslip h3.red { color: #d0161e; }

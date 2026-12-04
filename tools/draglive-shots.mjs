@@ -17,8 +17,11 @@ const players = HERE.map(([name, car], k) => ({ id: `d${k}`, name, car, w: 'map'
 const P = (k, run = 0, w = 0) => ({ id: `d${k}`, name: HERE[k][0], run, ...(w ? { w: 1 } : {}) });
 // Lynx and Swan racing, Walrus waiting alone in the right lane, Heron's practice
 const LANES = { t: 'drag', op: 'lanes', p: [[P(0, 1), P(1, 1)], [P(2), null], [null, P(3, 1)]] };
-// Badger beat Moose a moment ago (a new strip best)
-const HIST = { t: 'drag', op: 'hist', e: { id: 9, at: new Date().toISOString(), k: 'd', l: [{ name: 'SolarBadger', car: 'w201', et: 11.204, rt: 0.21, tot: 11.414, win: 1 }, { name: 'VelvetMoose', car: 'f40', et: 11.87, rt: 0.35, tot: 12.22, win: 0, red: 0 }] } };
+// Lynx and Swan raced before (Lynx leads their series 2-1: Martin 4 Dec 2026, two numbers a pair when they rematch)
+const GO0 = { t: 'drag', op: 'go', run: 'r0', l: ['d0', 'd1'] };
+const HIST0 = { t: 'drag', op: 'hist', e: { id: 8, at: new Date().toISOString(), k: 'd', sc: [2, 1], l: [{ name: 'ChromeLynx', car: 'f40', et: 11.5, rt: 0.2, tot: 11.7, win: 1 }, { name: 'CosmicSwan', car: 'm3', et: 12.1, rt: 0.3, tot: 12.4, win: 0 }] } };
+// Badger beat Moose a moment ago (a new strip best), Moose leading their series 3-2 (lanes swapped: Moose's count second)
+const HIST = { t: 'drag', op: 'hist', e: { id: 9, at: new Date().toISOString(), k: 'd', sc: [2, 3], l: [{ name: 'SolarBadger', car: 'w201', et: 11.204, rt: 0.21, tot: 11.414, win: 1 }, { name: 'VelvetMoose', car: 'f40', et: 11.87, rt: 0.35, tot: 12.22, win: 0, red: 0 }] } };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function open(ctx) {
@@ -58,7 +61,7 @@ async function open(ctx) {
   await p.waitForTimeout(3000);
   // (the board's strip best: just over Badger's ET, so his run glows)
   await p.evaluate(() => __ws.onmessage({ data: JSON.stringify({ t: 'board', board: { allTime: [], today: [], drag: { allTime: [{ ms: 11290, name: 'Someone', car: 'f40' }] } } }) }));
-  await p.evaluate(({ LANES, HIST }) => { __ws.onmessage({ data: JSON.stringify(LANES) }); __ws.onmessage({ data: JSON.stringify(HIST) }); }, { LANES, HIST });
+  await p.evaluate(({ LANES, HIST, GO0, HIST0 }) => { for (const m of [GO0, HIST0, LANES, HIST]) __ws.onmessage({ data: JSON.stringify(m) }); }, { LANES, HIST, GO0, HIST0 });
   await p.waitForTimeout(1200);
   return p;
 }
@@ -94,6 +97,8 @@ for (const [kind, ctx] of [['desktop 1440x900', { viewport: { width: 1440, heigh
   if (!phone) {
     const col = await p.evaluate(() => { const c = document.getElementById('draglive'); return c && !c.classList.contains('hidden') ? { t: c.innerText, r: c.getBoundingClientRect().toJSON(), pills: document.getElementById('trackpills').getBoundingClientRect().bottom, race: !!c.querySelector('table.dlt [data-dlr="d2"]') } : null; });
     check(`${kind}: the column: racing, practice, the result (strip best), Walrus waiting with RACE`, col && /RACING/.test(col.t) && /ChromeLynx/.test(col.t) && /PRACTICE/.test(col.t) && /STRIP BEST/.test(col.t) && /11\.204/.test(col.t) && /WAITING FOR OPPONENT/.test(col.t) && col.race, col?.t);
+    const sc = await p.evaluate(() => [...document.querySelectorAll('#draglive tbody')].map((b) => [b.className, [...b.querySelectorAll('td.sc')].map((t) => t.textContent).join('-')]).filter((x) => x[1].replace(/-/g, '')));
+    check(`${kind}: series scores, two numbers a pair: racing Lynx 2 Swan 1, done Badger 2 Moose 3`, JSON.stringify(sc) === JSON.stringify([['run', '2-1'], ['done best', '2-3']]), JSON.stringify(sc));
     check(`${kind}: under the track pills, on the right`, col && col.r.top >= col.pills && col.r.right > 1200 * (ctx.viewport.width / 1440), JSON.stringify(col?.r));
     await shot(p, `${tag}-column`);
     await p.evaluate(() => __game.openMap());

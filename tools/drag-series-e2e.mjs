@@ -1,5 +1,5 @@
 // The running score of drag rematches between the same two drivers (Martin 4 Dec 2026): two pages race, REMATCH, race
-// again; the result card and the line show SERIES with the room's count (src/race/dragrules.js dragSeries). Bob is a
+// again; the result card shows ME and their name over the score (the line, the question: SERIES) with the room's count (src/race/dragrules.js dragSeries). Bob is a
 // phone (844x390, then 800x304 for the second card).
 // Needs the game served with its server: npm run build && npx wrangler dev --port 8787 --persist-to <empty dir>
 //   node tools/drag-series-e2e.mjs [url] [shots=dir]
@@ -51,7 +51,7 @@ async function result(P) {
 // the card inside the screen, buttons not overlapping
 const fits = (P) => P.evaluate(() => {
   const r = document.querySelector('#dragwin').getBoundingClientRect();
-  const sc = document.querySelector('#dragwin b.sc')?.getBoundingClientRect();
+  const sc = document.querySelector('#dragwin .score')?.getBoundingClientRect();
   return { in: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, w: Math.round(r.width), h: Math.round(r.height), sc: !!sc && sc.right <= r.right };
 });
 
@@ -81,8 +81,9 @@ for (let round = 1; round <= 2; round++) {
   if (round === 2) await (await B.context().newCDPSession(B)).send('Emulation.setDeviceMetricsOverride', { width: 800, height: 304, deviceScaleFactor: 1, mobile: false });
   await B.waitForTimeout(300);
   console.log('  phone card', JSON.stringify(await fits(B)));
-  assert.match(await card(A), /SERIES \d+–\d+/);
-  assert.match(await card(B), /SERIES \d+–\d+/);
+  // (Martin 4 Dec 2026: no SERIES word on the outcome card: ME and the opponent's name over the two big numbers)
+  assert.match(await card(A), /ME Bob \d+ – \d+/i);
+  assert.match(await card(B), /ME Ann \d+ – \d+/i);
   if (shots) { await A.screenshot({ path: `${shots}/card-ann-${round}.png` }); await B.screenshot({ path: `${shots}/card-bob-${round}-${round === 1 ? '844x390' : '800x304'}.png` }); }
   if (round === 2) break;
   // REMATCH from Ann; Bob sees the question with the score, accepts

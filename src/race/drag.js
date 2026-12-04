@@ -889,6 +889,15 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     return s.me + s.them ? `${s.me}–${s.them}` : '';      // (0-0 after a race nobody won: nothing to say yet)
   }
   const seriesTag = (name) => { const sc = seriesWith(name); return sc ? ` · SERIES <b class="sc">${sc}</b>` : ''; };
+  // the score on the race's outcome card (Martin 4 Dec 2026: "make the series number bigger with that white text with
+  // neon shading ... remove the text series and show me and my score and then the name of my opponent and their score":
+  // ME over ours on the left, their name (and the thumbs up) over theirs on the right, a dash between the two numbers)
+  function scoreBlock(name) {
+    if (!seriesWith(name)) return '';
+    const s = st.series;
+    return `<div class="vs score"><span class="nm me">ME</span><span class="nm op"><b>${escapeHtml(name)}</b>${kuBtn()}</span>
+      <b class="n me">${s.me}</b><i class="n">–</i><b class="n op">${s.them}</b></div>`;
+  }
   // a thumbs up for the one we just raced, after their name on the outcome (Martin 4 Dec 2026: "allow me to give thumbs
   // up after drag finish to opponent"): the same as the online list's and the race results' (src/kudos.js, the sign in
   // their back window), for a driver still online and never in stealth; faint for 30 s after one, and for the rest of
@@ -962,7 +971,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     won.className = st.win ? 'win' : 'loss';
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
     won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.verdict === 'NO RESULT' ? 'NO RESULT' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
-      <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${kuBtn()}${seriesTag(st.duel.name)}</p>
+      ${scoreBlock(st.duel.name) || `<p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${kuBtn()}</p>`}
       <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay" aria-label="Replay">▶<i> REPLAY</i></button>' : ''}${touch && lastSlip ? '<button class="no sl" data-re="slip">SLIP</button>' : ''}<button class="no" data-re="new" aria-label="New opponent">NEW<i> OPPONENT</i></button></div>`;
   }
   function showAsk() {

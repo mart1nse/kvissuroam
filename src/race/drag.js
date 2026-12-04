@@ -39,7 +39,7 @@ import { stickShift, stickAt, dragWindow } from '../cars/physics.js';
 import { ringTex, beamTex } from './decor.js';
 import { escapeHtml } from './race.js';
 import { CARS } from '../cars/specs.js';
-import { DRAG_NO_CARS, dragOut } from './dragrules.js';
+import { DRAG_NO_CARS, dragOut, SERIES_GAP } from './dragrules.js';
 import { jobs } from '../jobs.js';
 import { createDragTape } from './dragreplay.js';
 import { THUMB } from '../net/people.js';
@@ -170,6 +170,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     said: false,            // the server told that we hold the lane (once the place around the line is ready)
     tA: 0, carA: 0, red: false, leave: null, prev: null, t: {}, v: {}, foul: false, dnf: false, res: null, lanes: [null, null], pairs: [],
     feedT: 0, lastD: 0, lastV: 0, stagedD: 0,
+    series: null,           // the running score with the one we last raced: { opp (name, lower case), name, me, them, at }
   };
   // (a race of two: { id, lane, name, res } of the other driver; feed: their place as last heard, see dragPose)
   const feed = new Map();
@@ -836,6 +837,30 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const r = won.getBoundingClientRect();
     if (r.top < low + 14) won.style.top = `${Math.round(Math.max(8, Math.min(low + 14, innerHeight - r.height - 8)))}px`;
   }
+  // The running score of back-to-back races with the same driver (Martin 4 Dec 2026: "show the score too. like 1-0 then
+  // 2-0 then 3-1"), as the room kept it in the race's history entry (src/race/dragrules.js dragSeries, 'hist'): ours
+  // first. Any race of two we are in sets it (a new opponent starts at 1-0 or 0-1); one our opponent drives with somebody
+  // else ends it, as the room's own count does.
+  function heardHist(e) {
+    if (e?.k !== 'd' || !e.l?.[0] || !e.l?.[1]) return;
+    const n = (x) => String(x?.name || '').toLowerCase(), me = n({ name: mp?.name });
+    const k = n(e.l[0]) === me ? 0 : n(e.l[1]) === me ? 1 : -1;
+    if (k < 0) {
+      if (st.series && (n(e.l[0]) === st.series.opp || n(e.l[1]) === st.series.opp)) st.series = null;
+      return;
+    }
+    if (!Array.isArray(e.sc) || !me) return;
+    const o = e.l[1 - k];
+    st.series = { opp: n(o), name: o.name, me: e.sc[k] | 0, them: e.sc[1 - k] | 0, at: performance.now() };
+    if (st.phase === 'line') otherText();
+  }
+  // the score with this driver (by name), while the series goes on; '' when there is none
+  function seriesWith(name) {
+    const s = st.series;
+    if (!s || !name || String(name).toLowerCase() !== s.opp || performance.now() - s.at > SERIES_GAP) return '';
+    return s.me + s.them ? `${s.me}–${s.them}` : '';      // (0-0 after a race nobody won: nothing to say yet)
+  }
+  const seriesTag = (name) => { const sc = seriesWith(name); return sc ? ` · SERIES <b class="sc">${sc}</b>` : ''; };
   // a thumbs up for the one we just raced, after their name on the outcome (Martin 4 Dec 2026: "allow me to give thumbs
   // up after drag finish to opponent"): the same as the online list's and the race results' (src/kudos.js, the sign in
   // their back window), for a driver still online and never in stealth; faint for 30 s after one, and for the rest of
@@ -867,7 +892,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     else if (chal) key = `c${st.chIn.id}`;
     else if (sent) key = `s${st.chOut.id}${st.chOut.way ? 'w' : ''}`;
     else if (asked) key = `q${st.reFrom.id}`;
-    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}${kuState()}`;     // (judged again when the other's figures come late)
+    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}${kuState()}${seriesWith(st.duel.name)}`;     // (judged again when the other's figures come late)
     if (key === wonKey) { if (key && 'csq'.includes(key[0]) && now - fitAt > 400) fitAsk(now); return; }
     wonKey = key;
     won.classList.toggle('hidden', !key);
@@ -879,14 +904,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (ready) {
       won.className = 'ready';
       won.innerHTML = `<h2>GET READY</h2><p class="by">START PROCEDURE</p>
-        <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b> · REV IT UP IN NEUTRAL</p><p class="go">${goLineText()}</p>`;
+        <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${seriesTag(st.duel.name)} · REV IT UP IN NEUTRAL</p><p class="go">${goLineText()}</p>`;
       return;
     }
     if (chal) {
       won.className = 'ask';
       const cn = CARS[st.chIn.car]?.short?.toUpperCase() || '';
       const re = st.lastOpp === st.chIn.id;      // (the one we last raced: their REMATCH from wherever we are)
-      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.chIn.name || 'SOMEBODY')}</b> ${re ? 'WANTS A REMATCH' : 'CHALLENGES YOU TO A DRAG RACE'}${cn && !re ? ` · ${escapeHtml(cn)}` : ''}</p>
+      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.chIn.name || 'SOMEBODY')}</b> ${re ? `WANTS A REMATCH${seriesTag(st.chIn.name)}` : 'CHALLENGES YOU TO A DRAG RACE'}${cn && !re ? ` · ${escapeHtml(cn)}` : ''}</p>
         <div class="btns"><button data-re="chyes">ACCEPT</button><button data-re="chno" class="no">NO</button></div>`;
       fitAsk(now);
       return;
@@ -901,7 +926,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     }
     if (asked) {
       won.className = 'ask';
-      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.reFrom.name || 'THE OTHER DRIVER')}</b> WANTS A REMATCH</p>
+      won.innerHTML = `<p class="vs"><b>${escapeHtml(st.reFrom.name || 'THE OTHER DRIVER')}</b> WANTS A REMATCH${seriesTag(st.reFrom.name)}</p>
         <div class="btns"><button data-re="yes">ACCEPT</button><button data-re="no" class="no">NO</button></div>`;
       fitAsk(now);
       return;
@@ -909,7 +934,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     won.className = st.win ? 'win' : 'loss';
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
     won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.verdict === 'NO RESULT' ? 'NO RESULT' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
-      <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${kuBtn()}</p>
+      <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${kuBtn()}${seriesTag(st.duel.name)}</p>
       <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay" aria-label="Replay">▶<i> REPLAY</i></button>' : ''}${touch && lastSlip ? '<button class="no sl" data-re="slip">SLIP</button>' : ''}<button class="no" data-re="new" aria-label="New opponent">NEW<i> OPPONENT</i></button></div>`;
   }
   function showAsk() {
@@ -930,10 +955,10 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // with somebody in or on the way to the other lane, or a rematch asked, it is a race about to be)
     const title = !o && !r ? 'WAITING FOR AN OPPONENT' : 'READY FOR A DRAG RACE?';
     if (elTitle.textContent !== title) elTitle.textContent = title;
-    if ((!o || o.w) && r && (!o || o.id === r.id)) { elOther.innerHTML = `REMATCH ASKED · WAITING FOR <b>${escapeHtml(r.name || 'THE OTHER DRIVER')}</b>`; return; }
+    if ((!o || o.w) && r && (!o || o.id === r.id)) { elOther.innerHTML = `REMATCH ASKED · WAITING FOR <b>${escapeHtml(r.name || 'THE OTHER DRIVER')}</b>${seriesTag(r.name)}`; return; }
     // (alone on the line: no line under the hint, Martin 3 Dec 2026, "remove the two bottom rows of text in the waiting
     // for opponent pill"; the title says it already)
-    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}` : '';
+    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}${seriesTag(o.name)}` : '';
   }
   // the DRAG STRIP button, H, DRIVE with ÜLENURME picked, BACK TO THE LINE away from the line: onto the line of a free lane
   // sure: the caller has seen to the rest of free() itself (out of a race, off a stage run, not watching: main.js goDrag)
@@ -1270,6 +1295,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const wv = { x: 0, z: 0, ox: 0, oz: 0, yaw: 0 };
   return {
     strip,
+    heardHist,
+    get series() { return st.series; },
     get phase() { return st.phase; },
     garage,
     // (out of the garage: our lane still kept for us, see garage())

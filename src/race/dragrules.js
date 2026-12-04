@@ -117,3 +117,28 @@ export function dragWinner(a, b) {
   if (Number.isFinite(a.tot) && Number.isFinite(b.tot)) return a.tot <= b.tot ? 1 : -1;
   return 0;
 }
+
+// The running score of back-to-back races between the same two drivers (Martin 4 Dec 2026: "when multiple rematches
+// between same players, show the score too. like 1-0 then 2-0 then 3-1"): the room works it out as it keeps a race of
+// two (worker/index.js dragHist) and puts it in the race's history entry, sc: [left lane's wins, right lane's], so both
+// pages show the same, also after a reload or a room restart (the history is kept). The series goes on while the last
+// race of two each of them drove was against the other and within SERIES_GAP; a practice between does not break it,
+// a race against somebody else does. A race with no winner leaves the score as it was. hist: the kept entries, newest
+// first; e: the race just judged, its slots' win set. Names are unique online since 3 Dec (#1392), not accounts, so a
+// series is no more than that: two names racing one after the other.
+export const SERIES_GAP = 30 * 60000;
+export function dragSeries(hist, e) {
+  const n = (s) => String(s?.name || '').toLowerCase();
+  if (e?.k !== 'd' || !e.l?.[0] || !e.l?.[1]) return null;
+  const a = n(e.l[0]), b = n(e.l[1]);
+  if (!a || !b || a === b) return null;
+  const race = (x) => x?.k === 'd' && x.l?.[0] && x.l?.[1];
+  const lastOf = (who) => (hist || []).find((x) => race(x) && (n(x.l[0]) === who || n(x.l[1]) === who));
+  const pa = lastOf(a), pb = lastOf(b);
+  let sc = [0, 0];
+  if (pa && pa === pb && Array.isArray(pa.sc) && Date.parse(e.at) - Date.parse(pa.at) < SERIES_GAP) {
+    // (their lanes may have swapped since: a rematch takes the other lane)
+    sc = n(pa.l[0]) === a ? [pa.sc[0] | 0, pa.sc[1] | 0] : [pa.sc[1] | 0, pa.sc[0] | 0];
+  }
+  return [sc[0] + (e.l[0].win ? 1 : 0), sc[1] + (e.l[1].win ? 1 : 0)];
+}

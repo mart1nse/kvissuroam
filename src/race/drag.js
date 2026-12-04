@@ -53,7 +53,10 @@ const FADE_S = 0.2;
 const BOX_V = 100 / 3.6;
 const ROLL = 0.2;                           // m the car's nose moves before it has left the line (the stage beam)
 const TRAP = 20.1168;                       // 66 ft: the trap speed is the average over the last of it
-const AMBER_S = 0.5;                        // the sportsman's tree: each amber half a second, then green
+const AMBER_S = 0.5;
+// the garage from a race of two's start procedure: until this long before green (the server's own cut is closer to it,
+// worker/drag.js HOLD_LATE, so the message gets there in time)
+const GARAGE_LATE_S = 0.5;                        // the sportsman's tree: each amber half a second, then green
 const PRACTICE_WAIT = [1.4, 2.4];           // s from PRACTICE to the first amber (a random wait, as the tree's own)
 const NO_START_S = 20;                      // past green with no clutch drop: the run is off (8 until Martin 2 Dec 2026: "give more time")
 const FADED = 0.25;                         // the other pairs' cars on the strip: this far towards solid (multiplayer.js k: 0.1 + 0.9 k opaque)
@@ -534,7 +537,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (!st.said) { toast('GETTING READY', 1500); return; }
     // (the other lane kept for a driver on their way, a challenge's or a rematch's: the race of two comes first)
     const o = st.lanes[1 - st.lane];
-    if (o?.w) { toast(`${(o.name || 'THE OTHER DRIVER').toUpperCase()} IS ON THE WAY`, 2000); return; }
+    if (o?.w) { toast(`${(o.name || 'THE OTHER DRIVER').toUpperCase()} ${o.g ? 'IS CHANGING CAR' : 'IS ON THE WAY'}`, 2000); return; }
     // (somebody in the other lane already: the race of two is about to start, not a practice, 2 Dec 2026)
     if (o && o.id !== mp?.id) { toast(`${(o.name || 'SOMEBODY').toUpperCase()} IS IN THE OTHER LANE · THE RACE STARTS`, 2000); return; }
     const wait = PRACTICE_WAIT[0] + Math.random() * (PRACTICE_WAIT[1] - PRACTICE_WAIT[0]);
@@ -971,7 +974,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if ((!o || o.w) && r && (!o || o.id === r.id)) { elOther.innerHTML = `REMATCH ASKED · WAITING FOR <b>${escapeHtml(r.name || 'THE OTHER DRIVER')}</b>${seriesTag(r.name)}`; return; }
     // (alone on the line: no line under the hint, Martin 3 Dec 2026, "remove the two bottom rows of text in the waiting
     // for opponent pill"; the title says it already)
-    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}${seriesTag(o.name)}` : '';
+    elOther.innerHTML = o ? `<b>${escapeHtml(o.name || 'SOMEBODY')}</b> ${o.g ? 'IS CHANGING CAR' : o.w ? 'IS ON THE WAY TO THE OTHER LANE' : 'IS IN THE OTHER LANE'}${seriesTag(o.name)}` : '';
   }
   // the DRAG STRIP button, H, DRIVE with ÜLENURME picked, BACK TO THE LINE away from the line: onto the line of a free lane
   // sure: the caller has seen to the rest of free() itself (out of a race, off a stage run, not watching: main.js goDrag)
@@ -982,7 +985,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (car) st.car = car;          // (DRIVE with ÜLENURME picked: before the first frame of driving)
     st.held = false;
     if (!canDrive || !st.car || !(sure || free())) return false;
-    if (noCar()) return true;
+    if (noCar()) {
+      // (out of the garage in an electric car with a lane kept for us: given up, so the other does not wait on for it)
+      if (keptLane() >= 0) mp?.dragSend({ t: 'drag', op: 'out' });
+      return true;
+    }
     st.avoid = '';                  // (NEW OPPONENT sets it again after)
     st.to = '';                     // (and RACE on a waiting driver: raceWith)
     // (a lane kept for us, a challenge's or a rematch's: that one, whichever way we come, 2 Dec 2026)
@@ -1046,10 +1053,23 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // The garage while on the line (Martin 2 Dec 2026: "when accepting a challenge and going to the garage waiting for
   // lights, i am automatically pulled out of the race"): our lane kept on the server for a while (worker/drag.js 'hold',
   // no race starts meanwhile), and DRIVE out of the garage puts the car back on that line (src/main.js startDriving)
+  // (and in a race of two's start procedure until just before green, Martin 4 Dec 2026: "if i agree rematch then allow me
+  // to change car until lights out": the race is called off on the server, both lanes kept, the other waits on their line
+  // with "<name> IS CHANGING CAR", and the race starts again, its series going on, once we are back in whatever car)
   function garage() {
-    if (st.phase !== 'line' || !st.said || !mp?.online || st.lanes[st.lane]?.id !== mp.id) return false;
-    mp.dragSend({ t: 'drag', op: 'hold' });
+    if (!mp?.online || st.lanes[st.lane]?.id !== mp.id) return false;
+    const line = st.phase === 'line' && (st.said || !!st.lanes[st.lane]?.w);
+    const tree = st.phase === 'tree' && !!st.duel && !!st.run && !st.tA && performance.now() < st.go - GARAGE_LATE_S * 1000;
+    if (!line && !tree) return false;
+    mp.dragSend({ t: 'drag', op: 'hold', ...(tree ? { run: st.run } : {}) });
     unstick();
+    if (tree) {
+      for (let k = 0; k < 2; k++) if (shown[k]?.run === st.run) shown[k] = null;
+      tape.end();
+      st.lastOpp = st.duel.id;
+      st.go = 0; st.run = ''; st.duel = null; st.pin = null;
+      elTime.textContent = '0.000'; elMsg.textContent = ''; showRt(null);
+    }
     st.phase = 'off'; st.held = true; st.autoP = 0;
     hideAsk();
     return true;
@@ -1089,21 +1109,23 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       }
     } else if (m.op === 'lanes' && Array.isArray(m.p)) {
       // the races on the strip, a pair of lanes each; ours is st.lanes (none: both empty)
-      const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w } : null);
+      const one = (x) => (x && typeof x.id === 'string' ? { id: x.id, name: String(x.name || ''), run: x.run || '', w: !!x.w, g: !!x.g } : null);
       st.pairs = m.p.slice(0, 100).filter(Array.isArray).map((p) => [one(p[0]), one(p[1])]);
       st.lanes = st.pairs.find((p) => p[0]?.id === mp?.id || p[1]?.id === mp?.id) || [null, null];
       paired.clear();
       for (const p of st.pairs) for (const l of p) if (l && l.id !== mp?.id) paired.add(l.id);
       if (st.phase === 'line') otherText();
     } else if (m.op === 'off' && typeof m.run === 'string') {
+      // (the strip's tree: that race's lights gone)
+      for (let k = 0; k < 2; k++) if (shown[k]?.run === m.run) shown[k] = null;
       // (our race of two called off: the other driver was off on a practice run already) back to the line, or, run
       // already, theirs counts as no finish
       if (st.duel && st.run === m.run) {
         const nm = (st.duel.name || 'THE OTHER DRIVER').toUpperCase();
         if (st.phase === 'tree' && !st.tA) {
           st.phase = 'line'; st.duel = null; st.go = 0; st.run = '';
-          elTime.textContent = '0.000'; elMsg.textContent = ''; showAsk();
-          toast(`RACE OFF · ${nm} WAS ON A PRACTICE RUN`, 2600);
+          elTime.textContent = '0.000'; elMsg.textContent = ''; showRt(null); showAsk();
+          toast(m.why === 'garage' ? `START HELD · ${nm} IS CHANGING CAR` : `RACE OFF · ${nm} WAS ON A PRACTICE RUN`, 2600);
         } else if (!st.duel.res) { st.duel.res = { dnf: 1, red: 0, foul: 0, rt: null, tot: null }; if (st.phase === 'done') { judge(); showSlip(); } }
       }
     } else if (m.op === 'swap' && (m.l === 0 || m.l === 1)) {

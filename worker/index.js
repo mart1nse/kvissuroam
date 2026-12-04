@@ -19,7 +19,7 @@ export { Stats } from './stats.js';
 import { CARS, HIDDEN_CARS } from '../src/cars/specs.js';
 import { RaceDesk, SEEN_EARLY } from './race.js';
 import { DragDesk } from './drag.js';
-import { DRAG_TRACK, stripDW } from '../src/race/dragrules.js';
+import { DRAG_TRACK, stripDW, dragSeries } from '../src/race/dragrules.js';
 import LAP from '../src/race/track.json';
 import STAGE from '../src/race/raadi.json';
 import { throughGate } from '../src/race/lapgates.js';
@@ -818,6 +818,12 @@ export class Lobby extends DurableObject {
   dragCancelled(k) { this.drag.cancelled(String(k)); }
   // (keys: one for each driver of it, to send its action replay with: dragReplayTake. Returns its id.)
   dragHist(e, keys = []) {
+    // (a race of two: the running score of the two drivers' back-to-back races, src/race/dragrules.js dragSeries)
+    if (e.k === 'd') {
+      const recent = this.sql.exec('SELECT data FROM drag_hist ORDER BY id DESC LIMIT ?', DRAG_HIST).toArray().map((r) => { try { return JSON.parse(r.data); } catch { return null; } }).filter(Boolean);
+      const sc = dragSeries(recent, e);
+      if (sc) e = { ...e, sc };
+    }
     const data = JSON.stringify(e);
     if (data.length > 4000) return null;
     this.sql.exec('INSERT INTO drag_hist (at, data) VALUES (?, ?)', e.at, data);

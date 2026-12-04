@@ -1406,7 +1406,7 @@ async function boot() {
     dropModel: (id) => carModels?.dropCarModel(id, freeModel),
     onPlate: (p) => { if (model) setCarPlate(model, p); },
     // the drag strip: its lanes and runs, and the other driver's place 30 times a second (src/race/drag.js)
-    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? dragHist?.add(m.e) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
+    onDrag: (m) => (m.t !== 'dp' && dragLive?.message(m), m.t === 'dp' ? drag?.heard(m.id, m.a) : m.op === 'hist' ? (dragHist?.add(m.e), drag?.heardHist(m.e)) : m.op === 'histrp' ? dragHist?.hasReplay(m.id)
       : m.op === 'rpk' ? (dragRpKey = { run: String(m.run || ''), id: m.id, k: String(m.k || ''), at: performance.now() }) : drag ? drag.message(m) : dragCall?.message(m)),
     dragPose: DRAG ? (id, p, s) => drag?.dragPose(id, p, s) : null,
   });

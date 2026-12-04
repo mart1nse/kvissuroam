@@ -1564,7 +1564,11 @@ async function boot() {
     others: () => (TLN_FLAG ? board?.others() : null),
   });
   if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
-    go: (city, k) => { raceMode?.out('map'); stage?.teleported(); goCity(city, { drive: true, dch: k }); } });
+    // (as the city button does: the road blurs over and the new page wakes on the strip's line, Martin 4 Dec 2026: "show
+    // here also the fadeout last screen not the main loader ... spawn directly to the line")
+    go: (city, k) => { raceMode?.out('map'); stage?.teleported(); offTo(city, 'drag', 'ÜLENURME', false, k); } });
+  // (come over after a yes to a challenge: on the line under the blur, our lane said only once the challenge has its answer)
+  if (drag && dchKey) drag.expectCall(12000);
   // (desktop only: Martin 3 Dec 2026, "mobile does not need it")
   if (drag && !isTouch) {
     dragLive = createDragLive({ mp, cars: CARS, mark: DRAG_MARK, finish: DRAG_FRAME.at(QUARTER, 0), mine: () => (mode === 'drive' ? car : null),
@@ -1815,7 +1819,8 @@ function cityWake(fade) {
         return;
       }
       fade.set(1, '');
-      const set = !readyOn && !flyIn && drawnSincePlaced >= 3 && world.ready(car.x, car.z) && now - driveT > 900;
+      // (come over for a drag challenge: also until its answer has put the car on its lane's line, drag.expectCall)
+      const set = !readyOn && !flyIn && drawnSincePlaced >= 3 && world.ready(car.x, car.z) && now - driveT > 900 && !drag?.calling;
       if (set || now - driveT > 17000) wake();
     }, 100);
   };
@@ -1993,7 +1998,7 @@ let softwareTold = false;
 // DRIVE says LOADING, and the new page puts the same garage up from its first paint (index.html: a copy of the
 // menu as it stood and a picture of what was behind it, kept for the one page load) with the load's progress on
 // DRIVE, until the car is on the road. The city button while driving keeps the loading screen.
-function offTo(city, track, name, garage = false) {
+function offTo(city, track, name, garage = false, dch = '') {
   if (garage) {
     $('#drive b').textContent = 'LOADING 0%';
     $('#menu').style.pointerEvents = 'none';
@@ -2065,7 +2070,7 @@ function offTo(city, track, name, garage = false) {
       const vt = document.createElement('style');
       vt.textContent = '@view-transition { navigation: auto; } ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .12s; }';
       document.head.appendChild(vt);
-      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' });
+      goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '', dch });
     }, 480);                                         // (the blur fades in first: .45 s, above)
     return;
   }
@@ -2076,7 +2081,7 @@ function offTo(city, track, name, garage = false) {
   $('#loadbar').style.width = '4%';
   L.classList.remove('hidden');
   audio.setBackground?.(true);
-  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '' }), 60);     // (a frame for the screen to show)
+  setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'drag' ? track : '', dch }), 60);     // (a frame for the screen to show)
 }
 
 let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
@@ -3761,7 +3766,7 @@ function frame(ts) {
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);
     // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
-    if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; }
+    if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; drag.expectCall(6000); }
     // (the drag strip's timeslip goes with the car until its ✕, or until a timed lap, a stage run or a race starts: Martin 27 Nov)
     if (race?.running || stage?.running || raceMode?.ghost) drag?.closeSlip();
     cityCounts();

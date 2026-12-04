@@ -849,12 +849,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   }
   // a question or notice ("CHALLENGE SENT · WAITING FOR", a challenge to us, a rematch asked) under whatever lap timer is up:
   // its best lines and CROSS THE LINE reach lower than the card's own place on a phone (Martin 3 Dec 2026: "bring lower").
-  // Looked at again a few times a second while it shows, as the timer's lines come and go.
+  // Looked at again a few times a second while it shows, as the timer's lines come and go. The strip's own panel (clock,
+  // BEST, RECORD) counts too: CHALLENGE SENT · WAITING FOR sat over its BEST and RECORD lines (Martin 4 Dec 2026: "bring
+  // the drag challenge sent lower in case there are other elements up").
   let fitAt = 0;
   function fitAsk(now) {
     fitAt = now;
     let low = 0;
-    for (const id of ['lap', 'lapsplit', 'velo', 'velosplit']) {
+    for (const id of ['lap', 'lapsplit', 'velo', 'velosplit', 'drag']) {
       const el = document.getElementById(id);
       if (!el || el.classList.contains('hidden') || !el.offsetParent) continue;
       const r = el.getBoundingClientRect();

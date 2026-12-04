@@ -7,6 +7,8 @@
 //  3) Ann on the line, the garage with the same car, DRIVE, then the DRAG STRIP button: on the line again.
 //  4) Ann off the line, P: on the line and the practice tree running, no second P.
 //  5) Ann at Toomemägi, Bob presses REMATCH: Ann asked where she is, ACCEPT, both on the lines, the race of two.
+//  1b) Ann on the line, the garage, an electric car (the Rocket), DRIVE, TOOMEMÄGI: at Toomemägi and stays there (Martin
+//     4 Dec 2026: the car was held on the line it had left and snapped back to the strip after every jump).
 //   npm run build && npx wrangler dev --port 8787 --persist-to <empty dir>
 //   node tools/drag-garage-test.mjs [url]
 import { createRequire } from 'module';
@@ -54,6 +56,20 @@ console.log('1) waiting, garage, another car, R:', JSON.stringify(w0), '->', JSO
 assert.equal(w.lane, w0.lane, 'the same lane');
 assert.ok(Math.hypot(w.x - w0.x, w.z - w0.z) < 3, 'on the line, not on a gravel road');
 
+// ---- 1b) on the line, the garage, an electric car, DRIVE, TOOMEMÄGI: there, not held on the line it left
+await garage(A, 'rocket');
+const w6 = await where(A);
+console.log('   out of the garage in the Rocket:', JSON.stringify(w6));
+assert.equal(w6.phase, 'off');
+await A.evaluate(() => document.querySelector('#trackpills [data-act="track-toome"]').click());
+await A.waitForTimeout(3000);
+const w7 = await where(A);
+const away = Math.hypot(w7.x - w6.x, w7.z - w6.z);
+console.log('1b) the Rocket out of the garage, TOOMEMÄGI:', JSON.stringify(w7), `${Math.round(away)} m from the strip's line`);
+assert.ok(away > 1000, 'at Toomemägi, not held on the drag line');
+await garage(A, 'impreza');
+await toStrip(A);
+
 // ---- 2) in a race of two, its tree on
 const B = await open('Bob', 'f40');
 await B.evaluate(() => document.querySelector('[data-act="track-drag"]').click());   // (opposite Ann: the race at once)
@@ -99,5 +115,6 @@ await A.waitForFunction(() => document.querySelector('[data-re="chyes"]') && /RE
 await A.evaluate(() => document.querySelector('[data-re="chyes"]').click());
 await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.drag().phase === 'tree' && __game.drag().duel, null, { timeout: 120000, polling: 300 })));
 console.log('5) REMATCH with Ann away: she was asked, said yes, the race of two is on');
-console.log('OK: back on the line after the garage (R, the DRAG STRIP button), P off the line, REMATCH with the other driver away');
+
+console.log('OK: back on the line after the garage (R, the DRAG STRIP button), P off the line, REMATCH with the other driver away, an electric car free to go');
 await browser.close();

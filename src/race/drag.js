@@ -149,6 +149,17 @@ function noseAt(r, t) {
   }
   return QUARTER;
 }
+// a heading's turn off the strip's, -π..π
+const offYaw = (y) => (((y - STRIP_YAW + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+// A car of spec sp, turned yq off the strip and its own place wq across it, whose foremost point (its nose, or the
+// corner of a car crossing sideways: as stripPos measures it) is n m down the strip: { x, z, yaw } of its own place
+// (Martin 4 Dec 2026: "if i drift over the line sideways, then show the timeslip finish line still also accordingly")
+export function crossPose(n, wq, yq, sp) {
+  const L = sp.wheelbase, yaw = STRIP_YAW + yq, [x0, z0] = D.at(0, wq);
+  const lead = stripPos({ x: x0, z: z0, yaw, a: L * sp.cgFront, spec: sp, halfLen: sp.halfLen ?? L / 2 + 0.85, halfWid: sp.halfWid ?? (sp.track ?? 1.6) / 2 + 0.13 })[0];
+  const [x, z] = D.at(n - lead, wq);
+  return { x, z, yaw };
+}
 function linePose(car, lane) {
   const off = car.a - car.spec.wheelbase / 2;
   const [x, z] = D.at(-(off + car.halfLen) - 0.05, LANES[lane] + (Math.random() * 2 - 1) * LINE_JIT);
@@ -492,7 +503,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     st.placing = false;
     strip.standCones();
     st.phase = 'line'; st.lane = lane; st.pin = pose; st.cool = false;
-    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.endMsg = null; st.wq = null; st.sv = null;
+    st.go = 0; st.run = ''; st.duel = null; st.red = false; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.tA = 0; st.endMsg = null; st.wq = null; st.yq = null; st.sv = null;
     c.stick = true; c.neutral = true; c.stickRev = false; c.free = c.rpm;
     st.stagedD = stripPos(c)[0];
     foldSlip();
@@ -554,7 +565,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     tape.begin(run || `p${go}`);
     st.beepK = -1; showRt(null);
     foldSlip();                // (the tree where the slip was)
-    st.limT = 0; st.limGear = 0; st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.sv = null;
+    st.limT = 0; st.limGear = 0; st.red = false; st.tA = 0; st.rt = null; st.leave = null; st.prev = null; st.t = {}; st.tc = {}; st.v = {}; st.foul = false; st.dnf = false; st.res = null; st.win = false; st.wq = null; st.yq = null; st.sv = null;
     hideAsk();
     elMsg.textContent = duel ? `VS ${duel.name || 'THE OTHER LANE'}` : 'PRACTICE';
     st.toldGo = false;
@@ -598,7 +609,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const rt = st.leave ? st.rt : null;
     const res = { rt, t60: t.f60, t330: t.f330, t8: t.e8, v8: v.e8, t1000: t.f1000, et: t.q, vq: v.q, red: st.red, foul: st.foul, dnf: st.dnf,
       // (for the race: from green to the finish line, the reaction and the run, R/T + ET)
-      tot: !st.dnf && st.leave ? rt + t.q : null, wq: st.dnf ? null : st.wq };
+      tot: !st.dnf && st.leave ? rt + t.q : null, wq: st.dnf ? null : st.wq, yq: st.dnf ? null : st.yq };
     st.res = res;
     // the drive to the server: to the finish line, or as far as the run went
     if (rec?.on) {
@@ -636,6 +647,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'tot']) o[k] = r[k] == null ? null : +r[k].toFixed(3);
     for (const k of ['v8', 'vq']) o[k] = r[k] == null ? null : Math.round(r[k]);
     o.wq = r.wq == null ? null : +r.wq.toFixed(2);
+    o.yq = r.yq == null ? null : +r.yq.toFixed(3);
     return o;
   };
   // the race of two, once both runs are in: a red light loses (both red: the earlier one), then leaving the lane,
@@ -1227,7 +1239,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // their place 30 times a second, in a race of two (or anyone's we hear): [d, w, speed, acceleration, server ms, red light, yaw off the strip's]
   function heard(id, a) {
     if (!Array.isArray(a) || a.length < 5 || !a.every(Number.isFinite)) return;
-    feed.set(id, { d: a[0], w: a[1], v: a[2], acc: a[3], at: a[4], red: !!a[5], yaw: Number.isFinite(a[6]) && Math.abs(a[6]) < 0.5 ? a[6] : 0, seen: performance.now() });
+    feed.set(id, { d: a[0], w: a[1], v: a[2], acc: a[3], at: a[4], red: !!a[5], yaw: Number.isFinite(a[6]) && Math.abs(a[6]) <= 3.2 ? a[6] : 0, seen: performance.now() });
     if (a[5]) for (const s of shown) if (s && s.id === id) s.red = true;
     if (st.duel?.id === id && a[5] && !st.duel.red) st.duel.red = true;
   }
@@ -1241,10 +1253,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     const off = !!f && f.d < QUARTER && f.v > 5;
     if (!f || performance.now() - f.seen > (off ? FEED_LOST * 1000 : 600) || !mp) return false;
     const age = Math.min(off ? FEED_LOST : 0.35, Math.max(0, (mp.serverNow() - f.at) / 1000)), a = Math.min(0.35, age);
-    const d = f.d + f.v * age + f.acc * a * (age - a / 2) - (spec?.wheelbase ? noseOff(spec) : 0);
-    const [x, z] = D.at(d, f.w);
-    // (turned as theirs is: on the line up to LINE_YAW either way, Martin 2 Dec "cars do not appear to be in the same line")
-    p[0] = x; p[1] = z; p[3] = STRIP_YAW + f.yaw;
+    const n = f.d + f.v * age + f.acc * a * (age - a / 2);
+    // (turned as theirs is: on the line up to LINE_YAW either way, Martin 2 Dec "cars do not appear to be in the same line";
+    // sideways in a drift too, its foremost corner where the feed says, 4 Dec)
+    const q = spec?.wheelbase ? crossPose(n, f.w, f.yaw, spec) : (([x, z]) => ({ x, z, yaw: STRIP_YAW + f.yaw }))(D.at(n, f.w));
+    p[0] = q.x; p[1] = q.z; p[3] = q.yaw;
     return true;
   }
   // The photo finish's two cars, from both runs' figures as both pages have them (ours as sent: the same numbers on
@@ -1259,8 +1272,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       const n = r?.tot != null ? noseAt(r, t) : null;
       if (n == null || !sp?.wheelbase) return null;
       const w = Number.isFinite(r.wq) && Math.abs(r.wq - LANES[lane]) < 8 ? r.wq : LANES[lane];
-      const [x, z] = D.at(n - noseOff(sp), w);
-      return { x, z, yaw: STRIP_YAW };
+      // (turned as it crossed the line, sideways in a drift, Martin 4 Dec 2026; a run from before yq: straight)
+      return crossPose(n, w, Number.isFinite(r.yq) && Math.abs(r.yq) <= Math.PI ? r.yq : 0, sp);
     };
     return { me: at(mine, st.lane, spec), them: at(theirs, st.duel.lane, CARS[st.duel.car]) };
   }
@@ -1511,13 +1524,13 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
           const marks = [['f60', FT60], ['f330', FT330], ['e8a', EIGHTH - TRAP], ['e8', EIGHTH], ['f1000', FT1000], ['qa', QUARTER - TRAP], ['q', QUARTER]];
           for (const [k, at] of marks) if (st.t[k] == null) { const x = cross(at); if (x != null) { st.t[k] = x; st.tc[k] = st.prev.c + (car.time - st.prev.c) * (at - st.prev.d) / Math.max(1e-6, d - st.prev.d); } }
           // (where across the strip the nose crossed the finish line, for the photo finish)
-          if (st.t.q != null && st.wq == null) { const f = (QUARTER - st.prev.d) / Math.max(1e-6, d - st.prev.d); st.wq = st.prev.w + (w - st.prev.w) * Math.max(0, Math.min(1, f)); }
+          if (st.t.q != null && st.wq == null) { const f = (QUARTER - st.prev.d) / Math.max(1e-6, d - st.prev.d); const k = Math.max(0, Math.min(1, f)); st.wq = st.prev.w + (w - st.prev.w) * k; const y0 = st.prev.y ?? offYaw(car.yaw); st.yq = offYaw(STRIP_YAW + y0 + offYaw(STRIP_YAW + offYaw(car.yaw) - y0) * k); }
           if (st.t.e8 != null && st.v.e8 == null && st.t.e8a != null) st.v.e8 = (TRAP / Math.max(1e-3, st.tc.e8 - st.tc.e8a)) * 3.6;
           if (st.t.q != null && st.v.q == null && st.t.qa != null) st.v.q = (TRAP / Math.max(1e-3, st.tc.q - st.tc.qa)) * 3.6;
           elTime.textContent = fmt(st.t.q ?? (ct - st.leave.t));
         } else elTime.textContent = '0.000';
         if (dragOut(w, st.lane, st.car.halfWid ?? 0.9) && d > 0 && !st.foul) { st.foul = true; toast('OUT OF YOUR LANE', 2000); }
-        st.prev = { d, w, t: ct, c: car.time };
+        st.prev = { d, w, t: ct, c: car.time, y: offYaw(car.yaw) };
         if (st.t.q != null) finishRun(false);
         // (stopped, turned back or gone off the strip before the line: no time)
         else if (st.leave && Math.hypot(car.vx, car.vy || 0) < 0.5 && ct - st.leave.t > 4) finishRun(true, 'STOPPED');   // (sliding sideways is still going)

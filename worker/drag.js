@@ -602,7 +602,7 @@ export class DragDesk {
       if (c?.to === m.id) { this.ch.delete(me.id); this.to(m.id, { t: 'drag', op: 'chx', id: me.id }); }
     } else if (m.op === 'end' && typeof m.run === 'string' && m.run.length < 24 && m.r && typeof m.r === 'object') {
       const r = {};
-      for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'v8', 'vq', 'tot', 'wq']) { const v = m.r[k]; r[k] = Number.isFinite(v) && Math.abs(v) < 1000 ? v : null; }
+      for (const k of ['rt', 'et', 't60', 't330', 't8', 't1000', 'v8', 'vq', 'tot', 'wq', 'yq']) { const v = m.r[k]; r[k] = Number.isFinite(v) && Math.abs(v) < 1000 ? v : null; }
       for (const k of ['red', 'foul', 'dnf']) r[k] = m.r[k] ? 1 : 0;
       const f = this.find(me.id), l = f && f.e.ws === ws && f.e.run === m.run ? f.e : null;
       // (once a run: not a second time, and not for a run they left or that was judged without them)

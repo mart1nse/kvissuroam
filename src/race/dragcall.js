@@ -22,8 +22,9 @@ export function createDragCall({ mp, toast, free = () => true, go }) {
     if (b.dataset.re === 'chyes' && free()) {
       mp.dragSend({ t: 'drag', op: 'chok', id: c.id });
       toast(`TO THE DRAG STRIP IN ${c.city.toUpperCase()}`, 2000);
-      // (a moment for the yes to leave before this page does: a page going away may drop what it last sent)
-      setTimeout(() => go(c.city, c.id.slice(2)), 600);
+      // (a moment for the yes to leave before this page does: a page going away may drop what it last sent; the road's
+      // blur then takes another half second to come over before the page goes, main.js offTo)
+      setTimeout(() => go(c.city, c.id.slice(2)), 150);
     } else mp.dragSend({ t: 'drag', op: 'chno', id: c.id, why: b.dataset.re === 'chyes' ? 'busy' : 'no' });
   });
   return {

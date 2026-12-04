@@ -168,6 +168,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     phase: 'off',           // off, line (on the line, waiting), tree (the lights are running), run, done
     lane: 0, pin: null, go: 0, run: '', duel: null, cool: false, jump: false,
     said: false,            // the server told that we hold the lane (once the place around the line is ready)
+    callUntil: 0,           // come over from the other city after a yes to its challenge: our lane not said until its answer
     tA: 0, carA: 0, red: false, leave: null, prev: null, t: {}, v: {}, foul: false, dnf: false, res: null, lanes: [null, null], pairs: [],
     feedT: 0, lastD: 0, lastV: 0, stagedD: 0,
     series: null,           // the running score with the one we last raced: { opp (name, lower case), name, me, them, at }
@@ -1140,12 +1141,14 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     } else if (m.op === 'chx' && typeof m.id === 'string') {
       if (st.chIn?.id === m.id) { toast(`${(st.chIn.name || 'THEY').toUpperCase()} TOOK THE CHALLENGE BACK`, 2200); st.chIn = null; }
     } else if (m.op === 'chno' && typeof m.id === 'string') {
+      st.callUntil = 0;           // (the challenge we came over for is gone: on the line as for a practice)
       const nm = String(m.name || mp?.nameOf(m.id) || st.chOut?.name || 'THEY').toUpperCase();
       const why = m.why === 'strip' ? 'THE DRAG STRIP IS FULL · TRY AGAIN SOON' : m.why === 'busy' ? `${nm} IS BUSY · TRY AGAIN SOON` : m.why === 'cannot' ? `${nm} CANNOT DRAG RACE HERE` : m.why === 'car' ? `${nm} IS IN AN ELECTRIC CAR · NO DRAG RACE` : m.why === 'gone' ? `${nm} IS GONE` : `${nm} SAID NO${st.chOut?.re ? ' TO A REMATCH' : ''}`;
       if (st.chOut?.id === m.id) { st.chOut = null; toast(why, 2600); }
       else if (m.why === 'strip' || m.why === 'gone') toast(why, 2600);         // (our yes, too late or with the strip in use)
     } else if (m.op === 'chgo' && typeof m.id === 'string' && (m.l === 0 || m.l === 1)) {
       // a challenge taken: the server keeps lane l for us, onto its line from wherever we are
+      st.callUntil = 0;
       st.chIn = null; st.chOut = null; st.reAsked = null; st.reFrom = null;
       const lanes = [null, null];
       lanes[m.l] = { id: mp?.id, name: '', run: '', w: true };
@@ -1362,6 +1365,11 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     // can challenge now / a challenge is out (the online list's marks)
     wear,                   // (for the tests and the pictures)
     get canChallenge() { return canDrive && !!mp?.online; },
+    // come over from the other city after a yes to its challenge (main.js, ?dch): the line's lane is not said to the server
+    // for ms, or until the challenge's answer (chgo: its lane; chno: gone), so the page is put on the right line under the
+    // city change's blur and pairs with nobody else meanwhile (Martin 4 Dec 2026)
+    expectCall(ms) { st.callUntil = ms > 0 ? performance.now() + ms : 0; },
+    get calling() { return performance.now() < st.callUntil; },
     // the DRAG STRIP button: straight onto the line of a free lane
     goLine,
     lineAgain,
@@ -1410,7 +1418,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         }
       }
       // ---- on the line: the lane ours on the server once all round is ready
-      if (st.phase === 'line' && !st.said && strip.built && ready() && world.ready(car.x, car.z)) {
+      // (not while the challenge we came over for is still being asked for: saying 'in' first could pair us with a stranger
+      // waiting on the other line, expectCall below)
+      if (st.phase === 'line' && !st.said && now >= st.callUntil && strip.built && ready() && world.ready(car.x, car.z)) {
         st.said = true;
         mp?.dragSend(inMsg());
       }

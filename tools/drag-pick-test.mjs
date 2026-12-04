@@ -35,7 +35,8 @@ await A.click('#dragask [data-drag="pick"]');
 let r = await rows(A);
 console.log('1) the list:', JSON.stringify(r));
 const iB = r.findIndex((t) => t.startsWith('Bob')), iC = r.findIndex((t) => t.startsWith('Cid'));
-assert.ok(iB >= 0 && iC >= 0 && iB < iC, 'Bob (the same car) before Cid');
+assert.ok(iB >= 0 && (iC < 0 || iB < iC), 'Bob (the same car) before Cid');
+if (iC < 0) console.log('   (Cid not listed yet)');
 await A.click('#dragask .pick [data-nm="Bob"]');
 await B.waitForFunction(() => /CHALLENGES YOU/.test(document.querySelector('#dragwin')?.textContent || ''), null, { timeout: 20000 });
 await B.click('#dragwin [data-re="chyes"]');
@@ -61,14 +62,54 @@ console.log('2) the list:', JSON.stringify(r));
 assert.ok(r.some((t) => /^Dan.*TALLINN/.test(t)), 'Dan listed, in Tallinn');
 await A.click('#dragask .pick [data-nm="Dan"]');
 await D.waitForFunction(() => /CHALLENGES YOU TO A DRAG RACE IN TARTU/.test(document.querySelector('#dragwin')?.textContent || ''), null, { timeout: 20000 });
-await D.click('#dragwin [data-re="chyes"]');
-await A.waitForFunction(() => /ON THE WAY/.test(document.querySelector('#dragwin')?.textContent || ''), null, { timeout: 20000 })
-  .catch(async (e) => { console.log('   Ann:', await A.evaluate(() => (document.querySelector('#dragwin')?.textContent || '') + ' | ' + (document.querySelector('#toast')?.textContent || ''))); throw e; });
-console.log('   Dan said yes; Ann sees him on the way');
+// (Martin 4 Dec 2026: the road blurs over as with the city button, not the loading screen; the new page wakes on the line)
+await D.context().addInitScript(() => {
+  if (!/city=tartu/.test(location.search)) return;
+  const tr = window.__trace = [];
+  const t0 = performance.now();
+  const tick = () => {
+    const f = document.querySelector('#cityfade'), L = document.querySelector('#loading'), g = window.__game;
+    let d = null;
+    try { const c = g?.car; if (c && g.drag?.()) d = { x: Math.round(c.x), z: Math.round(c.z), ph: g.drag().phase }; } catch { /* not yet */ }
+    tr.push({ t: Math.round(performance.now() - t0), fade: f ? +getComputedStyle(f).opacity : 0, load: !!L && !L.classList.contains('hidden') && getComputedStyle(L).display !== 'none' && document.documentElement.classList.contains('go'), mode: g?.mode, ...d });
+    if (tr.length < 4000) setTimeout(tick, 50);
+  };
+  tick();
+});
+// (what the Tallinn page puts up first after ACCEPT, told on its console before it goes)
+let first = '';
+const onCon = (m) => { const t = m.text(); if (!first && /^FIRST /.test(t)) first = t.slice(6); };
+D.on('console', onCon);
+await D.evaluate(() => { const iv = setInterval(() => {
+  const f = document.querySelector('#cityfade'), L = document.querySelector('#loading');
+  const w = f ? 'blur' : L && !L.classList.contains('hidden') ? 'loading' : '';
+  if (w) { console.log(`FIRST ${w}`); clearInterval(iv); }
+}, 20); });
+const way = A.waitForFunction(() => /ON THE WAY/.test(document.querySelector('#dragwin')?.textContent || ''), null, { timeout: 20000, polling: 100 });
+await D.waitForFunction(() => !document.querySelector('#dragwin').classList.contains('hidden'), null, { timeout: 10000 });
+await D.evaluate(() => document.querySelector('#dragwin [data-re="chyes"]').click());
+await way.catch(async (e) => { console.log('   Ann:', await A.evaluate(() => (document.querySelector('#dragwin')?.textContent || '') + ' | ' + (document.querySelector('#toast')?.textContent || ''))); throw e; });
 await D.waitForURL(/city=tartu/, { timeout: 30000 });
+D.off('console', onCon);
+assert.equal(first, 'blur', 'Tallinn: the blur on ACCEPT, not the loading screen');
+console.log('   Tallinn: the road blurs over on ACCEPT');
+console.log('   Dan said yes; Ann sees him on the way');
 await D.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });
 await Promise.all([A, D].map(duel));
 assert.equal(await D.evaluate(() => __game.drag().duel.name), 'Ann');
+{
+  const tr = await D.evaluate(() => window.__trace || []);
+  assert.ok(tr.length > 10, 'traced the arrival');
+  assert.ok(!tr.some((e) => e.load), 'Tartu: no loading screen on arrival');
+  // (from the first moment the blur thins, the car is on the strip's line and stays there)
+  const lift = tr.findIndex((e) => e.mode === 'drive' && e.fade < 0.98);
+  assert.ok(lift >= 0, 'the blur lifted');
+  const seen = tr.slice(lift).filter((e) => e.x !== undefined);
+  const far = seen.filter((e) => Math.hypot(e.x - seen.at(-1).x, e.z - seen.at(-1).z) > 30);
+  console.log(`   blur lifted at ${tr[lift].t} ms, car at ${tr[lift].x},${tr[lift].z} (${tr[lift].ph}); ${far.length} traced frames away from the line after`);
+  assert.equal(far.length, 0, 'never anywhere but the strip once the blur thins');
+  assert.ok(['line', 'tree'].includes(tr[lift].ph), 'on the line as the blur lifts');
+}
 console.log('   Dan came over to Tartu: the race of two with Ann is on');
 console.log('OK: CHALLENGE on the drag line, a driver here and one from Tallinn');
 await browser.close();

@@ -105,10 +105,11 @@ export const multiplyMaterial = () => (markMat ||= new THREE.ShaderMaterial({
 // looks along the ground, so a mark on a pavement whose paving is laid a few centimetres over it shows from far off
 // too, not only once the camera is nearly over it (Martin 29 Nov 2026, the lap's line on Toomemägi, src/race/lapline.js)
 // (lift: that height in metres; the drag strip's marks take less, 3 Dec 2026: a car's tyres stand on them)
-export const multiplySlopeMaterial = (lift = 0.1) => slopeMats.get(lift) || slopeMats.set(lift, new THREE.ShaderMaterial({
-  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), fragmentShader: FRAG, ...MULTIPLY,
+// (off: its polygon offset, -4 by default; the drag strip's -7 wins over the runway's laid surface, 4 Dec 2026)
+export const multiplySlopeMaterial = (lift = 0.1, off = -4) => slopeMats.get(lift + '/' + off) || slopeMats.set(lift + '/' + off, new THREE.ShaderMaterial({
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), fragmentShader: FRAG, ...MULTIPLY, polygonOffsetFactor: off, polygonOffsetUnits: off,
   vertexShader: VERT.replace(/  mvPosition\.xyz \*= max\(0\.05[^\n]*\n/, slopeLift(lift)),
-})).get(lift);
+})).get(lift + '/' + off);
 
 // a growing array of floats (or indices), so a mesh's numbers are not first held as JS arrays (less for the garbage
 // collector: the centre's squares build tens of thousands of corners)

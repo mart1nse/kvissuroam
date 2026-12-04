@@ -1091,7 +1091,9 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
       st.go = 0; st.run = ''; st.duel = null; st.pin = null;
       elTime.textContent = '0.000'; elMsg.textContent = ''; showRt(null);
     }
-    st.phase = 'off'; st.held = true; st.autoP = 0;
+    // (off the line now: the car no longer held on it. An electric car picked meanwhile does not go back onto the line, and
+    // the pin left over held it there through TOOMEMÄGI, H and every jump, Martin 4 Dec 2026)
+    st.phase = 'off'; st.held = true; st.autoP = 0; st.pin = null;
     hideAsk();
     return true;
   }
@@ -1362,7 +1364,8 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     get held() { return !!st.held && st.phase === 'off' && keptLane() >= 0; },
     get go() { return st.go; },
     get duel() { return st.duel; },
-    get pin() { return st.pin; },
+    // (only while on the line or its tree: never a leftover holding the car somewhere after)
+    get pin() { return st.phase === 'line' || st.phase === 'tree' ? st.pin : null; },
     // the strip's gearbox is in: A and Z go to shift(), not the automatic's hand shifts
     get stick() { return !!st.car?.stick && st.phase !== 'off'; },
     // on the line or on a run: the others' cars pass through ours (and ours through theirs)

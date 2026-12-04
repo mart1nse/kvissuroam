@@ -11,6 +11,8 @@ register('data:text/javascript,' + encodeURIComponent(`export async function res
 }
 export async function load(u, c, n) {
   if (u.endsWith('.json')) return { format: 'json', source: (await import('node:fs')).readFileSync(new URL(u)), shortCircuit: true };
+  // (the game's own modules use Vite's import.meta.env: none here)
+  if (u.includes('/src/') && u.endsWith('.js')) return { format: 'module', source: String((await import('node:fs')).readFileSync(new URL(u))).replace(/import\.meta\.env/g, '({})'), shortCircuit: true };
   return n(u, c);
 }`));
 const root = new URL('..', import.meta.url).href.replace(/\/$/, '');
@@ -32,7 +34,7 @@ clock = RealDate.UTC(2026, 10, 26, 18, 0, 0);
 assert.equal((await post({ laps: { start: 30 } })).status, 200);
 // the counter's first day: 20:xx and 21:xx Tallinn
 clock = RealDate.UTC(2026, 10, 27, 18, 10, 0);
-await post({ laps: { start: 5 }, ad: { 'wb:v': 4, 'wb:s': 12.4, 'wb:u': 1, 'wb:c': 2, 'an:v': 3, 'tp:c': 1 } });
+await post({ laps: { start: 5 }, ad: { 'wb:v': 4, 'wb:s': 12.4, 'wb:u': 1, 'wb:c': 2, 'an:v': 3, 'tp:c': 1, 'da:v': 2, 'da:c': 1 } });
 await post({ ad: { 'wb:v': 2, 'wb:s': 6, 'wb:x': 99, 'other': 5 } });         // made-up keys are dropped
 clock = RealDate.UTC(2026, 10, 27, 19, 30, 0);
 await post({ ad: { 'wb:v': 9999, 'wb:s': 3 } });                           // one bundle adds at most 400
@@ -41,9 +43,10 @@ const D26 = r.days.find((d) => d.day === '2026-11-26'), D27 = r.days.find((d) =>
 assert.equal(d26.v, 0); assert.equal(D26.ls, 30);
 assert.equal(d27.v, 406); assert.equal(d27.u, 1); assert.equal(d27.s, 21); assert.equal(D27.ls, 5);
 assert.equal(D27.ads.an.v, 3); assert.equal(D27.ads.an.h[20], 3); assert.equal(D27.ads.tp.c, 1); assert.equal(D27.ads.tp.v, 0);
+assert.equal(D27.ads.da.v, 2); assert.equal(D27.ads.da.c, 1); assert.equal(D27.ads.da.hc[20], 1);
 assert.equal(d27.h[20], 6); assert.equal(d27.h[21], 400); assert.equal(d27.h.reduce((a, b) => a + b), 406);
 assert.equal(d27.hs[20], 18); assert.equal(d27.c, 2); assert.equal(d27.hc[20], 2);
-assert.deepEqual(r.counted, { wb: '2026-11-27', an: '2026-11-27', tp: null });
+assert.deepEqual(r.counted, { wb: '2026-11-27', an: '2026-11-27', tp: null, da: '2026-11-27' });
 assert.equal(r.hours.reduce((a, h) => a + h.ads.wb.v, 0), 406);
 assert.ok(!JSON.stringify(r).includes('wb:x'));
 
@@ -98,4 +101,8 @@ lookT(3040); assert.equal(seen['tp:v'], 1);
 // taps: by the site opened
 window.open('https://www.winbaum.ee/', '_blank'); window.open('https://andersonbeer.com/'); window.open('https://www.yaga.ee/torepood-2'); window.open('https://example.com/');
 assert.equal(seen['wb:c'], 1); assert.equal(seen['an:c'], 1); assert.equal(seen['tp:c'], 1); assert.equal(opened.length, 4);
+// the drag arch banner opens the same site as the hologram, but its taps are its own
+av.open('da', 'https://andersonbeer.com/');
+assert.equal(seen['da:c'], 1); assert.equal(seen['an:c'], 1); assert.equal(opened.length, 5);
+window.open('https://andersonbeer.com/'); assert.equal(seen['an:c'], 2); assert.equal(seen['da:c'], 1);
 console.log('ad views: OK', JSON.stringify(seen));

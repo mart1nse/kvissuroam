@@ -367,7 +367,7 @@ export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow 
 
   group.add(g);
   world.addSolids(it.solids.map((s, k) => { const g = Math.min(give[k] || 0, s.hx), sx = s.x + Math.sign(s.x) * g / 2; return { x: x + rx * sx, z: z + rz * sx, yaw, hx: s.hx - g / 2, hz: s.hz }; }));
-  return { group: g, glow: sheet, flames, panels: it.panels, top: y + it.top, update: (dt) => { flames.update(dt); lights?.update(dt); }, lights };
+  return { group: g, glow: sheet, flames, panels: it.panels, depth: GA.BEAM_D, top: y + it.top, update: (dt) => { flames.update(dt); lights?.update(dt); }, lights };
 }
 
 // ---- the neon lines of the velodrome's arch

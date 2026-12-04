@@ -71,4 +71,14 @@ export function groundLook(x, z) {
   return a[(Math.floor(z) - cz * C) * C + (Math.floor(x) - cx * C)] & 7;
 }
 
+// How high (metres) the hand-laid layer there lies over the terrain, 0 where nothing was laid (for what is laid over
+// it: the drag strip's worn rubber lies on the runway's laid surface, not under it, Martin 4 Dec 2026)
+export function groundLift(x, z) {
+  if (squares.size === 0) return 0;
+  const cx = Math.floor(x / C), cz = Math.floor(z / C);
+  const a = squares.get(key(cx, cz));
+  if (a === undefined) return 0;
+  return (a[(Math.floor(z) - cz * C) * C + (Math.floor(x) - cx * C)] >> 3) / 100;
+}
+
 export const groundLookStats = () => ({ squares: squares.size, kb: squares.size * C * C / 1024 });

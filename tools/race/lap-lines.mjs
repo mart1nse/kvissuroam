@@ -11,7 +11,15 @@ import fs from 'node:fs';
 const base = process.env.BASE || 'https://www.linnaring.com', tln = process.env.CITY === 'tallinn';   // CITY=tallinn: Pirita-Kose's
 const drag = !!process.env.DRAG;
 const [cmd = 'count', dir = drag ? '/mnt/project-files/drag-lines' : tln ? '/mnt/project-files/pirita-lines' : '/mnt/project-files/toomemagi-lines'] = process.argv.slice(2);
-const get = async (q) => { const r = await fetch(`${base}/api/${drag ? 'draglines' : 'lines'}${q}${tln ? `${q ? '&' : '?'}city=tallinn` : ''}`); if (!r.ok) throw new Error(`${r.status} ${await r.text()}`); return r.json(); };
+// (the server's flood limit answers 429 to a long fetch: wait and ask again)
+const get = async (q) => {
+  for (let wait = 10000; ; wait = Math.min(wait * 1.5, 60000)) {
+    const r = await fetch(`${base}/api/${drag ? 'draglines' : 'lines'}${q}${tln ? `${q ? '&' : '?'}city=tallinn` : ''}`);
+    if (r.status === 429) { await new Promise((ok) => setTimeout(ok, wait)); continue; }
+    if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+    return r.json();
+  }
+};
 const c = await get('');
 console.log(JSON.stringify(c));
 if (cmd === 'fetch') {

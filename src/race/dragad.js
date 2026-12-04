@@ -1,11 +1,12 @@
 // The Anderson's banner along the drag strip's start arch (Martin 4 Dec 2026: "an andersons banner on both sides of the
 // drag start arc upper portion, clickable to their site"). It covers the arch's beam on both its faces, the one the
-// cars drive up to and the one seen from down the strip: the taproom's drop in neon and ANDERSON'S TAPROOM, once over
-// each lane. A tap on it opens andersonbeer.com, as the hologram on Küüni does (src/world/hologram.js); its views and
+// cars drive up to and the one seen from down the strip: the taproom's drop in neon and ANDERSON'S, once in the middle
+// (Martin 4 Dec: "just one in the center and remove taproom text"). A tap on it opens andersonbeer.com, as the hologram on Küüni does (src/world/hologram.js); its views and
 // taps are counted apart from the hologram's (id 'da', src/adviews.js).
 //
 // Cost: one mesh of two quads in the arch's own group (built in the strip's queued build, nothing while driving), one
-// small picture (a half face, 1024 x 104 at full paint, repeated over the two lanes), an unlit material.
+// small picture (the face's middle half, 1024 x 104 at full paint; its plain edges stretch on to the beam's ends), an
+// unlit material.
 import * as THREE from 'three';
 import { paintScale } from '../world/paintscale.js';
 import { DROP, FONT, drawMark, loadFont } from '../world/hologram.js';
@@ -28,17 +29,14 @@ function picture() {
   g.fillStyle = f; g.fillRect(0, 0, W, H);
   // a thin neon rule along the top and the foot
   for (const y of [5, H - 6]) { g.fillStyle = 'rgba(60,255,206,0.55)'; g.fillRect(0, y, W, 1.5); }
-  // the lettering first, measured, so the drop and the words sit together in the middle
-  const size = 60, gap = 26;
+  // the lettering first, measured, so the drop and the word sit together in the middle
+  const size = 72, gap = 26;
   const font = (wt) => `${wt} ${size}px ${FONT}, "Montserrat", "Avenir Next", "Futura", "Century Gothic", Arial, sans-serif`;
   g.font = font(800);
   if ('letterSpacing' in g) g.letterSpacing = '3px';
-  const w1 = g.measureText("ANDERSON'S ").width;
-  g.font = font(600);
-  if ('letterSpacing' in g) g.letterSpacing = '6px';
-  const w2 = g.measureText('TAPROOM').width;
+  const w1 = g.measureText("ANDERSON'S").width;
   const s = (H - 22) / (1120 - DROP.tip), markW = 2 * DROP.R * s * 1.05;
-  const x0 = (W - (markW + gap + w1 + w2)) / 2;
+  const x0 = (W - (markW + gap + w1)) / 2;
   g.save();
   g.translate(x0 + markW / 2 - DROP.cx * s, 11 - DROP.tip * s * 0.9);
   g.scale(s, s);
@@ -54,10 +52,9 @@ function picture() {
   };
   const xt = x0 + markW + gap;
   word("ANDERSON'S", xt, 800, 3, '#bffff0');
-  word('TAPROOM', xt + w1, 600, 6, '#f2fffb');
   tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapS = THREE.ClampToEdgeWrapping;     // (the picture's plain edge columns carry on to the beam's ends)
   tex.anisotropy = 4;
   return tex;
 }
@@ -76,7 +73,7 @@ export function dragBanner(arch, depth) {
   const face = (back) => {
     const p = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
     const uv = p.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 2);       // (the picture once over each lane)
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 2 - 0.5);   // (the picture over the middle half)
     if (back) p.rotateY(Math.PI);
     p.translate((x0 + x1) / 2, (y0 + y1) / 2, (back ? -1 : 1) * (depth / 2 + 0.012));
     return p;

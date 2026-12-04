@@ -2129,6 +2129,13 @@ body.touch #dragwin.ask { top: max(30%, 112px); }
 #dragwin.sent .vs { font-size: 13px; margin-bottom: 8px; }
 #dragwin.sent button { padding: 7px 18px; font-size: 12px; }
 #dragwin .vs b { color: #fff; }
+/* the thumbs up for the opponent after their name on the outcome (Martin 4 Dec 2026), as the WATCHING pill's */
+#dragwin .vs button.ku { display: inline-block; vertical-align: middle; width: 2em; height: 2em; padding: .15em; margin: -.6em -.4em -.5em .35em; border: none; border-radius: 0;
+  background: none; box-shadow: none; color: var(--hot); filter: drop-shadow(0 0 4px var(--hot)); transition: opacity .3s, transform .15s; }
+#dragwin .vs button.ku svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 7; stroke-linejoin: round; }
+#dragwin .vs button.ku:hover { transform: scale(1.15); color: #fff; filter: drop-shadow(0 0 4px var(--hot)); }
+#dragwin .vs button.ku.wait { opacity: .3; filter: none; cursor: default; transform: none; }
+#dragwin .vs button.ku.sent { animation: kusent .5s ease-out; }
 #dragwin .btns { display: flex; gap: 10px; justify-content: center; }
 #dragwin .btns.col { flex-direction: column; align-items: center; gap: 8px; }
 #dragwin .btns.col button.no { padding: 8px 20px; font-size: 12px; }
@@ -2179,6 +2186,7 @@ body.touch:not(.dragrp) #dragwin:not(.ask):not(.ready) .vs { margin: 3px 0 8px; 
 body.touch:not(.dragrp) #dragwin .btns.col { flex-direction: row; align-items: center; gap: 6px; }
 body.touch:not(.dragrp) #dragwin .btns.col button, body.touch:not(.dragrp) #dragwin .btns.col button.no { padding: 8px 14px; font-size: 11px; letter-spacing: .1em; white-space: nowrap; }
 body.touch:not(.dragrp) #dragwin button.sl { display: inline-block; }
+body.touch:not(.dragrp) #dragwin .vs button.ku { width: 2.6em; height: 2.6em; padding: .55em; margin: -1em -.6em -.9em .2em; }
 #dragwin button i { font-style: normal; }
 body.touch:not(.dragrp) #dragwin .btns.col button i { display: none; }   /* (▶ and NEW: the row fits between the thumbs' pads) */
 #trackpills [data-act="track-drag"] span { letter-spacing: .1em; }

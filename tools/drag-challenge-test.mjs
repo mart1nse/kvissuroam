@@ -8,6 +8,7 @@
 //  3) Bob leaves the line during GET READY, Ann never launches: NO WINNER on both pages.
 //  4) Ann asks Bob for a rematch: Bob's lane is kept while he answers, Bob says NO, Ann hears it, and Cid pulls in
 //     opposite her: the race of Ann and Cid starts. Bob's challenge to Ann then: she is busy.
+//  (in 3, Ann's thumbs up after Bob's name on the outcome reaches Bob)
 // Needs the game served with its server: npm run build && npx wrangler dev --port 8787 --persist-to <empty dir>
 //   node tools/drag-challenge-test.mjs [url] [shots=dir]
 import { createRequire } from 'module';
@@ -31,7 +32,7 @@ async function open(name) {
   await page.evaluate(() => { window.__toasts = []; const t = document.querySelector('#toast'); new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true }); });
   return page;
 }
-const toasted = (page, re) => page.waitForFunction((s) => window.__toasts.some((t) => new RegExp(s).test(t)), re.source, { timeout: 20000 });
+const toasted = (page, re) => page.waitForFunction((s) => window.__toasts.some((t) => new RegExp(s).test(t)), re.source, { timeout: 20000 }).catch(async (e) => { console.log("toasts:", JSON.stringify(await page.evaluate(() => window.__toasts))); throw e; });
 const big = (p) => p.evaluate(() => { const w = document.querySelector('#dragwin'); return w.classList.contains('hidden') ? '' : w.innerText.replace(/\s+/g, ' '); });
 const bigIs = (p, re, timeout = 20000) => p.waitForFunction((s) => { const w = document.querySelector('#dragwin'); return !w.classList.contains('hidden') && new RegExp(s).test(w.innerText); }, re.source, { timeout })
   .catch(async (e) => { console.log('waiting for', re.source, JSON.stringify(await p.evaluate(() => { const d = __game.drag(); return { phase: d.phase, duel: d.duel, res: d.result, lanes: d.lanes, won: document.querySelector('#dragwin').className + ' | ' + document.querySelector('#dragwin').innerText, slip: document.querySelector('#dragslip h3')?.innerText, t: window.__toasts }; }))); throw e; });
@@ -91,8 +92,9 @@ await B.evaluate(() => document.querySelector('#dragwin [data-re="chyes"]').clic
 // (as soon as Ann is on her line: Cid's car see-through on her page, Bob's solid, and Ann's on Cid's)
 const fades = await A.waitForFunction((c, ) => { const d = __game.drag(); return ['line', 'tree'].includes(d.phase) && d.pairs.some((p) => p.some((l) => l?.id === c)) && d.lanes.some((l) => l?.id === __game.mp().id && !l.w); }, ic, { timeout: 300000, polling: 200 })
   .then(() => A.evaluate(([c, b]) => [__game.drag().faded(c), __game.drag().faded(b)], [ic, ib]));
-assert.deepEqual(fades, [0.25, null], "on Ann's page: Cid's car faded, Bob's solid");
-assert.equal(await C.evaluate((a) => __game.drag().faded(a), ia), 0.25, "on Cid's page: Ann's car faded");
+// (other pairs are hidden on the line until their car is 5 m down the strip, #1406: 0 there, 0.25 past it)
+assert.deepEqual(fades, [0, null], "on Ann's page: Cid's car hidden (other pair on its line), Bob's solid");
+assert.equal(await C.evaluate((a) => __game.drag().faded(a), ia), 0, "on Cid's page: Ann's car hidden");
 console.log('   Ann on her line: Cid faded, Bob solid on her page; Ann faded on Cid\'s');
 const dump = async () => { for (const [n, p] of [['A', A], ['B', B], ['C', C]]) console.log(n, JSON.stringify(await p.evaluate(() => ({ p: __game.drag().phase, l: __game.drag().lanes, big: document.querySelector('#dragwin').innerText, t: window.__toasts })))); };
 // (the race of two starts as soon as both are there: the tree, in its hold)
@@ -115,6 +117,13 @@ await bigIs(B, /NO WINNER/, 90000);
 console.log('3) Bob left in GET READY, Ann did not start: Ann sees', await big(A), '| Bob sees', await big(B));
 // (a click away from the result banner puts it away, Martin 2 Dec; the slip as it was)
 assert.match(await big(A), /NEW OPPONENT/);
+// (a thumbs up for Bob after his name on the outcome, Martin 4 Dec 2026: it reaches Bob, and Ann's thumb goes faint)
+const kuBob = await B.evaluate(() => __game.mp().myKudos.kn);
+await A.evaluate(() => document.querySelector('#dragwin .vs [data-re="ku"]').click());
+await B.waitForFunction((n) => __game.mp().myKudos.kn > n, kuBob, { timeout: 20000 });
+assert.ok(await A.evaluate(() => document.querySelector('#dragwin .vs [data-re="ku"]').classList.contains('wait')), 'Ann\'s thumb faint after it went');
+assert.ok(!(await A.evaluate(() => document.querySelector('#dragwin').classList.contains('hidden'))), 'the outcome stays up after the thumb');
+console.log('   Ann\'s thumbs up on the outcome reached Bob');
 await A.mouse.click(60, 500);
 await A.waitForFunction(() => document.querySelector('#dragwin').classList.contains('hidden'), null, { timeout: 10000 });
 console.log('   a click away from the banner put it away');

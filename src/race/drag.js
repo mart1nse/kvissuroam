@@ -189,7 +189,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   panel.innerHTML = `<div class="lt"><span class="lbl">DRAG · <span class="ln"></span></span><b>0.000</b><span class="rt"></span></div>
     <div class="shift"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="bars"><div class="me"><i></i></div><div class="op hidden"><i></i><span></span></div></div>
-    <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><div class="msg"></div>`;
+    <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><div class="lr hidden"></div><div class="msg"></div>`;
   hudEl.appendChild(panel);
   // (the panel's foot for the toasts to stay under it: A ON GREEN TO GO, 0–100 KM/H were drawn over its PRACTICE line,
   // Martin 2 Dec; style.css #toast with --dragb)
@@ -199,6 +199,18 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   const elRt = panel.querySelector('.lt .rt');
   const showRt = (rt) => { elRt.textContent = rt == null ? '' : `R/T ${rt < 0 ? '−' : ''}${Math.abs(rt).toFixed(3)}`; elRt.classList.toggle('red', rt != null && rt < 0); };
   const elTime = panel.querySelector('.lt b'), elLane = panel.querySelector('.ln'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg');
+  // under this car's best, the strip's record in the same car and who holds it (Martin 4 Dec 2026: "show perhaps also the
+  // record here in addition to my own best"); written only when it changes
+  const elRec = panel.querySelector('.lr');
+  let recShown = null;
+  function showCarRec(id) {
+    const r = (mp?.board?.drag?.allTime || []).find((x) => x?.car === id && Number.isFinite(x.ms));
+    const h = r ? `<span class="lbl">RECORD</span><b>${(r.ms / 1000).toFixed(3)}</b><small>${escapeHtml(String(r.name || ''))}</small>` : '';
+    if (h === recShown) return;
+    recShown = h;
+    elRec.innerHTML = h;
+    elRec.classList.toggle('hidden', !h);
+  }
   const leds = [...panel.querySelectorAll('.shift i')], barMe = panel.querySelector('.bars .me i'), barOp = panel.querySelector('.bars .op'), barOpI = barOp.querySelector('i'), barOpN = barOp.querySelector('span');
   // the gap back to the other car while ours leads a race of two (Martin 3 Dec 2026: "When i am leading in a drag race,
   // show me how far back the opponent is. like an arrow to 45 degrees back and to the other lane and meters"): beside
@@ -1561,6 +1573,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
         const id = car.spec.id, b = best[id];
         elCar.textContent = car.spec.short.toUpperCase();
         elBest.innerHTML = b ? `${b.et.toFixed(3)} <small>@ ${b.vq} KM/H</small>` : '<small>NO TIME YET</small>';
+        showCarRec(id);
         // the shift light: five lamps filling up to the car's shift window, all flashing in it (dragWindow in physics.js:
         // an upshift from under the window takes longer, Martin 2026-12-03)
         const e = car.spec.engine, ev = e.type === 'ev';

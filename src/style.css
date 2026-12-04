@@ -1956,6 +1956,11 @@ body.touch #recnote small { display: none; }
 #drag .bars i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--hot), var(--cyan)); }
 #drag .bars .op i { background: linear-gradient(90deg, var(--violet), var(--sun)); }
 #drag .bars .op span { position: absolute; right: 4px; top: -1px; font-size: 7px; letter-spacing: .12em; color: #fff; opacity: .8; }
+#drag .lr { font-size: clamp(10px, 1.2vw, 13px); color: var(--sun); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#drag .lr b { font-weight: 800; }
+#drag .lr small { display: inline; max-width: 12em; }
+body:not(.touch) #drag .lr { font-size: clamp(12px, 1.4vw, 15px); }
+body.touch #drag .lr { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
 #drag .msg { font-size: clamp(11px, 1.2vw, 14px); font-weight: 800; letter-spacing: .14em; color: var(--sun); margin-top: 3px; }
 #dragtree { right: max(18px, env(safe-area-inset-right)); top: 42%; transform: translateY(-50%); z-index: 2; pointer-events: none;
   display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; gap: .5em 1em; align-items: center; padding: .6em 1.1em;

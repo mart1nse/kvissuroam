@@ -227,4 +227,22 @@ assert.deepEqual(A.got.at(-1), { t: 'drag', op: 'reno', id: 'b', name: 'Bob' });
   assert.equal(hist.length, n1 + 1, 'a stale race judged');
   assert.deepEqual(hist.at(-1).l.map((x) => [x.dnf, x.win]), [[1, 0], [1, 0]], 'nobody finished: no winner');
 }
+// /stats' drag group (Martin 4 Dec 2026): on a run or a line, or done with a run under a minute ago (worker/drag.js pool)
+{
+  const now = Date.now();
+  for (const ws of [A, B, C]) say(ws, { op: 'out' });
+  const E = sock('e', 'Eve'), F = sock('f', 'Fay');
+  assert.equal(desk.pool(me(E), now), null, 'not at the strip: no drag group');
+  say(E, { op: 'in', l: 0 });
+  assert.equal(desk.pool(me(E)), 'line', 'on a line');
+  say(E, { op: 'solo', go: Date.now() + 1000 });
+  assert.equal(desk.pool(me(E)), 'prac', 'on a practice run');
+  say(E, { op: 'out' });
+  assert.ok(Date.now() - me(E).dd < 1000, 'a run ended: when, on the socket');
+  assert.equal(desk.pool(me(E)), 'done', 'done under a minute ago');
+  assert.equal(desk.pool(me(E), Date.now() + 61000), null, 'a minute later: out of the group');
+  say(E, { op: 'in', l: 0 }); say(F, { op: 'in', l: 1 });
+  assert.equal(desk.pool(me(E)), 'race', 'on a race of two');
+  assert.equal(desk.pool(me(F)), 'race');
+}
 console.log('OK: the drag desk holds the lanes, starts the race of two, passes on results, the feed and the rematch question, puts clean runs on the board and keeps the history of the races');

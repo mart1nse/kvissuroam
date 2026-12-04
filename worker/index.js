@@ -1999,15 +1999,19 @@ export class Lobby extends DurableObject {
         // Toomemägi lap (a Majoraadi run has its own status). Not in an online race (its place shows there).
         const pe = a.drv && !r && this.poses.get(a.id), pp = pe && now - pe.t < 5000 && (pe.p[20] & 8) ? pe.p : null;
         const hot = !pp ? null : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
-        players.push({ name: a.name, car: a.car, drv: !!a.drv, at: k, since: a.at || now, race: r ? (r.ms != null ? 'fin' : r.out ? 'out' : 'in') : null, ...(hot ? { hot } : {}), ...(a.dc ? { dg: 1 } : {}) });
-        if (hot) at.hot = (at.hot || 0) + 1;
+        // (at the Ülenurme drag strip: on a run or a line, or done with a run under a minute ago, one group at the top
+        // under the Majoraadi runs, Martin 4 Dec 2026; worker/drag.js pool)
+        const dp = !r && this.drag.pool(a, now);
+        players.push({ name: a.name, car: a.car, drv: !!a.drv, at: k, since: a.at || now, race: r ? (r.ms != null ? 'fin' : r.out ? 'out' : 'in') : null, ...(hot && !dp ? { hot } : {}), ...(dp ? { drag: dp } : {}), ...(a.dc ? { dg: 1 } : {}) });
+        if (hot && !dp) at.hot = (at.hot || 0) + 1;
+        if (dp) at.drag = (at.drag || 0) + 1;
         // where the ones not driving are (Martin 25 Nov: 96 in the game, 54 driving: who are the rest?). On the
         // map and not driving: a Raadi stage run (not counted as driving for the race votes)
         at[k] = (at[k] || 0) + 1;
       }
       // (those on a Majoraadi run first, then the drivers, then the rest; Martin 26 Nov: "on stats page bring majoraadi
       // to the top", and the list is cut at 60, so the order is set here)
-      const rank = (p) => (p.at === 'stage' ? 0 : p.drv ? 1 : 2);
+      const rank = (p) => (p.at === 'stage' ? 0 : p.drag ? 1 : p.drv ? 2 : 3);
       players.sort((x, y) => (rank(x) - rank(y)) || (x.since - y.since));
       const ph = race.phase(now);
       // (here: those the game counts as online, all but the ones away in a background tab, Martin 29 Nov)

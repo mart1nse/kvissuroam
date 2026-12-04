@@ -16,6 +16,7 @@ import { RW } from '../world/lennujaam.js';
 import { frame } from '../world/handbuilt.js';
 import { Parts } from './landmarks.js';
 import { buildArch } from './arch.js';
+import { dragBanner, dragAdReady } from './dragad.js';
 import { paintScale } from '../world/paintscale.js';
 import { still } from '../still.js';
 import { jobs } from '../jobs.js';
@@ -122,7 +123,7 @@ export function createDragStrip({ world, scene, shadows = true, sound = null }) 
   group.visible = false;
   scene.add(group);
   const h = (x, z) => world.heightAt(x, z);
-  let built = false, lamps = null, cones = null, seenD = 1e9;
+  let built = false, lamps = null, cones = null, seenD = 1e9, banner = null;
   const lampState = new Array(WIN0 + 2).fill(false);
   const lampKind = [];
   for (let l = 0; l < 2; l++) for (const [k, ids] of Object.entries(LAMP)) for (const i of ids) lampKind[l * PER_LANE + i] = k;
@@ -292,7 +293,10 @@ export function createDragStrip({ world, scene, shadows = true, sound = null }) 
     // ---- the start arch over both lanes, plain black
     const [ax, az] = D.at(ARCH_D, 0);
     // (lower than the 5.6 m it was: Martin 2 Dec, "make the start arc height lower in drag"; a bus is 3.2 m)
-    buildArch({ group, world, x: ax, z: az, tx: D.U[0], tz: D.U[1], half: 12.4, clear: 4.3 });
+    const arch = buildArch({ group, world, x: ax, z: az, tx: D.U[0], tz: D.U[1], half: 12.4, clear: 4.3 });
+    // the Anderson's banner along its beam, both faces (src/race/dragad.js; its font first)
+    for (let i = 0; i < 400 && !dragAdReady(); i++) yield;
+    banner = dragBanner(arch, arch.depth);
     built = true;
   }
 
@@ -314,6 +318,7 @@ export function createDragStrip({ world, scene, shadows = true, sound = null }) 
     // (others: a function giving them, asked only while the cones are near enough to be seen knocked)
     cones(car, dt, others) { if (cones && group.visible) cones.update(car, dt, seenD < 700 ? others?.() : null); },
     standCones() { cones?.reset(); },
+    get banner() { return banner; },
     get knocked() { return cones?.knocked || 0; },
     update(car, look = null) {
       if (!car) return;

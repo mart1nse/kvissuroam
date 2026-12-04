@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Anderson's in LINNARING</title>
-<meta name="description" content="How often the Anderson's Taproom hologram is seen in LINNARING: views per hour and per day, peaks, time on screen and taps to andersonbeer.com." />
+<meta name="description" content="How often the Anderson's Taproom hologram and the Anderson's banner on the drag strip's start arch are seen in LINNARING: views per hour and per day, peaks, time on screen and taps to andersonbeer.com." />
 <meta name="robots" content="noindex" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <style>
@@ -67,7 +67,7 @@
 <body>
 <div class="wrap">
   <h1>ANDERSON'S × <a href="/">LINNARING</a></h1>
-  <p class="sub">LINNARING is a free driving game in the browser, set in the streets of Tartu, where up to a hundred people drive online together. Over the Anderson's Taproom on Küüni hangs a 13 by 16 m hologram of its logo, at the end of the race circuit's start and finish straight: every lap starts by driving straight at it. This page shows how often it is seen, counted by the game itself and anonymously (no names, addresses or cookies). Hours and days are Tallinn time; the figures refresh every minute.</p>
+  <p class="sub">LINNARING is a free driving game in the browser, set in the streets of Tartu, where up to a hundred people drive online together. Over the Anderson's Taproom on Küüni hangs a 13 by 16 m hologram of its logo, at the end of the race circuit's start and finish straight: every lap starts by driving straight at it. Since 4 December an Anderson's banner also runs along both faces of the start arch over the drag strip at Ülenurme airfield, counted on its own further down. This page shows how often they are seen, counted by the game itself and anonymously (no names, addresses or cookies). Hours and days are Tallinn time; the figures refresh every minute.</p>
   <section id="top" class="card big"><p class="note">Loading…</p></section>
   <section id="live" class="card" hidden></section>
   <div class="hero">
@@ -75,11 +75,13 @@
     <figure><img src="/adpics/andersons-close.webp" alt="The Anderson's Taproom hologram up close over the taproom on Küüni" width="1280" height="720" loading="lazy" /><figcaption>Up close on Küüni: a tap on the hologram opens andersonbeer.com</figcaption></figure>
   </div>
   <main id="out"><p class="note">Loading…</p></main>
-  <footer>The views are counted from 27 November 2026; the days before that are estimates. <a href="https://andersonbeer.com/" rel="noopener">andersonbeer.com</a> · <a href="/">Play LINNARING</a></footer>
+  <section id="drag" class="card" hidden></section>
+  <footer>The hologram's views are counted from 27 November 2026 (the days before that are estimates), the drag arch banner's from the day it went up. <a href="https://andersonbeer.com/" rel="noopener">andersonbeer.com</a> · <a href="/">Play LINNARING</a></footer>
 </div>
 <div id="tip"></div>
 <script>
 (() => {
+  const drag = document.getElementById('drag');
   const out = document.getElementById('out'), top = document.getElementById('top'), live = document.getElementById('live'), tip = document.getElementById('tip');
   const fmt = (n) => Math.round(n).toLocaleString('en-GB');
   const hrs = (s) => s >= 3600 ? `${(s / 3600).toFixed(1)} h` : `${Math.round(s / 60)} min`;
@@ -196,6 +198,34 @@
       </section>`;
   }
 
+  // The banner on the drag strip's start arch (id da, from 4 Dec 2026): only counted figures, no estimate before them
+  function drawDrag(all) {
+    const today = all.today;
+    const days = all.days.map((x) => ({ day: x.day, ...x.ads.da, part: x.day === today })).filter((x) => x.v > 0 || x.s > 0 || x.c > 0);
+    const hours = all.hours.map((x) => ({ at: x.at, ...x.ads.da }));
+    const sum = (k) => hours.reduce((a, x) => a + (x[k] || 0), 0);
+    const v24 = sum('v'), s24 = sum('s'), u24 = sum('u'), c24 = sum('c'), cAll = days.reduce((a, x) => a + (x.c || 0), 0);
+    const full = days.filter((x) => !x.part), avgDay = full.length ? full.reduce((a, x) => a + x.v, 0) / full.length : 0;
+    const peakDay = full.reduce((a, x) => (!a || x.v > a.v ? x : a), null);
+    let peakHour = null;
+    for (const x of days) x.h.forEach((v, h) => { if (v && (!peakHour || v > peakHour.v)) peakHour = { v, h, day: x.day }; });
+    drag.hidden = false;
+    drag.innerHTML = `
+      <h2>The banner on the drag strip's start arch</h2>
+      <p class="note">The Anderson's drop and ANDERSON'S in neon, in the middle of both faces of the black start arch over the drag strip at Ülenurme airfield: every driver who lines up for a run drives up to it and stages under it, and it faces down the strip too. A view is the banner on screen within 150 m for half a second in all, again after 5 seconds out of sight; a tap on it opens andersonbeer.com and counts here, apart from the hologram's taps.${days.length ? ` Counted since ${dayName(days[0].day)}.` : ' No views counted yet.'}</p>
+      <div class="tiles">
+        <div class="tile"><span>Last 24 hours</span><b>${fmt(v24)}</b><small>views</small></div>
+        <div class="tile"><span>Average day</span><b>${avgDay ? fmt(avgDay) : '–'}</b><small>${avgDay ? `about ${fmt(avgDay / 24)} an hour, over ${full.length} full day${full.length > 1 ? 's' : ''}` : 'after its first full day'}</small></div>
+        <div class="tile"><span>Peak hour</span><b>${peakHour ? fmt(peakHour.v) : '–'}</b><small>${peakHour ? `${hh(peakHour.h)}–${hh((peakHour.h + 1) % 24)}, ${dayName(peakHour.day)}` : ''}</small></div>
+        <div class="tile"><span>Peak day</span><b>${peakDay ? fmt(peakDay.v) : '–'}</b><small>${peakDay ? dayName(peakDay.day) : ''}</small></div>
+        <div class="tile"><span>On screen, 24 h</span><b>${s24 ? hrs(s24) : '–'}</b><small>${u24 ? `in ${fmt(u24)} visits that saw it${v24 ? `, about ${Math.round(s24 / v24)} s a view` : ''}` : 'time in view while driving'}</small></div>
+        <div class="tile"><span>Taps to andersonbeer.com</span><b>${fmt(c24)}</b><small>in the last 24 hours${cAll ? `, ${fmt(cAll)} in all` : ''}</small></div>
+      </div>
+      <h3>The last 24 hours, hour by hour</h3>
+      ${chart(hours.map((x) => { const h = hourOf(x.at); return { v: x.v, label: hh(h).slice(0, 2), tip: `${hh(h)}–${hh((h + 1) % 24)}: ${fmt(x.v)} views${x.s ? `, ${hrs(x.s)} on screen` : ''}${x.c ? `, ${x.c} taps` : ''}` }; }), 3)}
+      ${days.length ? `<h3>Per day</h3>${chart(days.slice(-30).map((x) => ({ v: x.v, label: x.day.slice(8), tip: `${dayName(x.day)}: ${fmt(x.v)} views${x.c ? `, ${x.c} taps` : ''}${x.part ? ', so far today' : ''}` })), 1)}` : ''}`;
+  }
+
   addEventListener('pointermove', (e) => {
     const c = e.target.closest?.('[data-tip]');
     if (!c) { tip.style.display = 'none'; return; }
@@ -203,7 +233,7 @@
     const w = tip.offsetWidth;
     tip.style.left = Math.min(innerWidth - w - 6, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
   });
-  const load = () => fetch('/api/stats?ads=1').then((r) => r.json()).then(draw).catch(() => { top.innerHTML = ''; out.innerHTML = '<p class="note">The figures could not be loaded. Try again in a minute.</p>'; });
+  const load = () => fetch('/api/stats?ads=1').then((r) => r.json()).then((d) => { draw(d); if (d.days?.[0]?.ads?.da) drawDrag(d); }).catch(() => { top.innerHTML = ''; out.innerHTML = '<p class="note">The figures could not be loaded. Try again in a minute.</p>'; });
   load();
   setInterval(() => { if (!document.hidden) load(); }, 60000);
 })();

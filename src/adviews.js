@@ -5,6 +5,8 @@
 //   wb  the WINBAUM.EE roof sign on the Winbaum cabin by LAP START (src/world/winbaum.js), only while it is shown
 //   an  the Anderson's hologram over the taproom on Küüni (src/world/kuuni.js, hologram.js)
 //   tp  the TOREPOOD banner on Tasku over the Narva mnt junction (src/world/keskus.js, a posterPlane)
+//   da  the Anderson's banner along the drag strip's start arch at Ülenurme, both faces (src/race/dragad.js, 4 Dec 2026);
+//       its taps are its own (open('da', url)), not the hologram's, though both open andersonbeer.com
 // An advert is seen while the camera is within its reach, by its size (the Winbaum sign
 // 150 m (100 m until Martin's shots of 27 Nov read it from the Vanemuise lawn and Turuhoone), the 9 x 12.8 m Tasku banner 200 m (130 m until Martin read it from Vabaduse pst by Raeplats, ~190 m, 27 Nov), the 13 x 16 m Anderson's hologram over the roofs 200 m: Martin 27 Nov, it reads
 // well from the Winbaum cabin, 203 m away) and its middle is inside the picture (for the one-sided Tasku banner, from its front). One view: on screen
@@ -26,7 +28,7 @@ const SITES = [['wb', /(^|\.)winbaum\.ee$/], ['an', /(^|\.)andersonbeer\.com$/],
 // is it in the scene and shown (its parents too)?
 const shown = (o) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o.isScene) return true; } return false; };
 
-export function createAdViews({ winbaum, holo, posters }) {
+export function createAdViews({ winbaum, holo, posters, drag = () => null }) {
   const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3();
   // each: where its middle is now (into p; false while it is not there), the reach in metres, a front (into n) or none
   const ads = [
@@ -38,16 +40,25 @@ export function createAdViews({ winbaum, holo, posters }) {
       if (!m || !shown(m)) return false;
       m.getWorldPosition(p); n.set(0, 0, 1).transformDirection(m.matrixWorld); return true;
     } },
+    // (the beam's middle, between the lanes; 24.6 x 1.25 m, both faces printed, lettering about half a metre tall)
+    { id: 'da', reach: 150, at: () => { const m = drag()?.strip?.banner; if (!m || !shown(m)) return false; m.getWorldPosition(p); p.y += 5.1; return true; } },
   ].map((a) => ({ ...a, onT: 0, offT: GAP, counted: false, seenOnce: false, secs: 0 }));
 
   // taps: whatever opens an advert's site (left as it was for anything else)
   const open = window.open.bind(window);
+  let as = null;      // (a tap that says whose it is: open(id, url) below)
   window.open = (url, ...rest) => {
-    try { const h = new URL(url, location.href).hostname; const s = SITES.find(([, re]) => re.test(h)); if (s) stats.ad(`${s[0]}:c`); } catch { /* never in the way */ }
+    try {
+      const h = new URL(url, location.href).hostname, s = SITES.find(([, re]) => re.test(h));
+      if (as) stats.ad(`${as}:c`); else if (s) stats.ad(`${s[0]}:c`);
+    } catch { /* never in the way */ }
+    as = null;
     return open(url, ...rest);
   };
 
   return {
+    // a tap on an advert whose site another advert opens too: counted as this one's
+    open(id, url) { as = id; return window.open(url, '_blank', 'noopener'); },
     // each frame while driving (dt in seconds)
     update(camera, dt, driving) {
       const ok = driving && dt > 0 && dt <= 0.5;

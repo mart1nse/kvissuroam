@@ -204,6 +204,7 @@ import { createDragCall } from './race/dragcall.js';
 import { createDragHist } from './race/draghist.js';
 import { createDragLive } from './race/draglive.js';
 import { MID as DRAG_MID, D as DRAG_FRAME, QUARTER } from './race/dragstrip.js';
+import { bindDragBanner } from './race/dragad.js';
 import { stageGravel } from './race/raadi-edge.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
@@ -1064,7 +1065,7 @@ async function boot() {
   winbaum = hand(createWinbaum)(scene, world, { shadows: !isTouch });        // the Winbaum cabin advert by LAP START (?winbaum=0 hides it)
   winbaum.bindClicks(camera, canvas, () => (mode === 'drive' ? car : null));   // tapping the cabin or its sign opens winbaum.ee (after the posters: hover)
   keskus = hand(createKeskus)(scene, world, { shadows: !isTouch });
-  adViews = !TARTU ? null : createAdViews({ winbaum, holo: kuuni.holo, posters: extraPosters });   // how often the adverts are seen and tapped, for /ads (src/adviews.js)
+  adViews = !TARTU ? null : createAdViews({ winbaum, holo: kuuni.holo, posters: extraPosters, drag: () => drag });   // how often the adverts are seen and tapped, for /ads (src/adviews.js)
   keskusTee = hand(createKeskusTee)(scene, world, { shadows: !isTouch });
   orident = hand(createOrident)(scene, world, { shadows: !isTouch });
   delta = hand(createDelta)(scene, world, { shadows: !isTouch });
@@ -1563,6 +1564,8 @@ async function boot() {
     // (the other city's drivers for CHALLENGE on the line: names and cars, from the city button's answer)
     others: () => (TLN_FLAG ? board?.others() : null),
   });
+  // the Anderson's banner on the strip's start arch opens the taproom's site, its taps counted as its own (src/race/dragad.js)
+  if (drag) bindDragBanner(() => drag.strip.banner, camera, canvas, (url) => (adViews ? adViews.open('da', url) : window.open(url, '_blank', 'noopener')));
   if (DRAG_CALL) dragCall = createDragCall({ mp, toast: (t, ms) => hud.toast(t, ms), free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),
     // (as the city button does: the road blurs over and the new page wakes on the strip's line, Martin 4 Dec 2026: "show
     // here also the fadeout last screen not the main loader ... spawn directly to the line")

@@ -83,7 +83,8 @@ const MAPS = {
     'ty:gravel', 'ty:road', 'pen:0', 'pen:1-4', 'pen:5-9', 'pen:10+'), N],
   stageCar: [(k) => Object.hasOwn(CARS, k), N],               // finished stage runs per car
   // the adverts in the world (src/adviews.js, from 27 Nov 2026), by id: wb the Winbaum roof sign, an the Anderson's
-  // hologram, tp the TOREPOOD banner on Tasku (its taps: every TOREPOOD poster). v views, s seconds on screen, u visits
+  // hologram, tp the TOREPOOD banner on Tasku (its taps: every TOREPOOD poster), da the Anderson's banner on the drag
+  // strip's start arch (from 4 Dec 2026). v views, s seconds on screen, u visits
   // that saw it, c taps that opened its site; views, seconds and taps also go per Tartu hour into adH (/ads, /winbaum)
   ad: [(k) => AD_KEY.test(k), SEC],
   // Tallinn's two short laps (src/stats.js short(), from 1 Dec 2026): the velodrome and the TV tower's terrace
@@ -91,8 +92,8 @@ const MAPS = {
   tlCar: [(k) => /^(velo|tower):/.test(k) && Object.hasOwn(CARS, k.slice(k.indexOf(':') + 1)), N],
 };
 const TIMES = { menu: SEC, drive: SEC, km: KM };
-const ADS = ['wb', 'an', 'tp'];
-const AD_KEY = /^(wb|an|tp):(v|s|u|c)$/;
+const ADS = ['wb', 'an', 'tp', 'da'];
+const AD_KEY = /^(wb|an|tp|da):(v|s|u|c)$/;
 
 // keep the numbers in a bundle sane: v rounded, between 0 and max
 const num = (v, max, dp = 0) => {

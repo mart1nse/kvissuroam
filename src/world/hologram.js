@@ -17,7 +17,7 @@ export function loadFont() {
 
 // the picture: black ground (the material adds it onto the scene, so black is see-through)
 const CW = 1280, CH = 1600;
-const DROP = { cx: 640, tip: 70, cy: 800, R: 320 };               // the drop: tip, bulb centre and radius (px)
+export const DROP = { cx: 640, tip: 70, cy: 800, R: 320 };               // the drop: tip, bulb centre and radius (px)
 const TEXT = { y1: 1300, y2: 1475 };                             // the two lines of lettering (px, centres)
 // the parts that answer a click, as uv boxes [u0, v0, u1, v1] (v up)
 const HIT = [[(640 - 360) / CW, 1 - 1140 / CH, (640 + 360) / CW, 1 - 40 / CH], [60 / CW, 1 - 1560 / CH, 1220 / CW, 1 - 1200 / CH]];
@@ -37,15 +37,16 @@ function dropPath(g, s = 1, cut = false) {
   }
 }
 
-function drawLogo(c) {
-  const g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, CW, CH);
+// The drop with its A and C in neon, in the logo's own pixels (DROP): the hologram draws it at full size, the
+// drag strip's start arch banner (src/race/dragad.js) scaled down under g's transform, with k its scale (a shadow's blur
+// is in the canvas's own pixels, whatever the transform).
+export function drawMark(g, k = 1) {
   g.lineJoin = 'round'; g.lineCap = 'round';
   const glow = 'rgba(60,255,206,0.9)', core = '#eafff8', mid = '#7dffe0';
   // every stroke twice: a wide soft glow, then the bright tube
   const neon = (path, w) => {
     for (const [lw, col, blur] of [[w * 2.6, 'rgba(40,240,190,0.22)', 60], [w * 1.5, glow, 34], [w * 0.8, mid, 12], [w * 0.38, core, 0]]) {
-      g.save(); g.shadowColor = 'rgba(40,255,200,1)'; g.shadowBlur = blur; g.strokeStyle = col; g.lineWidth = lw; path(); g.stroke(); g.restore();
+      g.save(); g.shadowColor = 'rgba(40,255,200,1)'; g.shadowBlur = blur * k; g.strokeStyle = col; g.lineWidth = lw; path(); g.stroke(); g.restore();
     }
   };
   // the drop's own faint glass body
@@ -63,9 +64,16 @@ function drawLogo(c) {
   const xb = legAt(0.6, yb);
   neon(() => { g.beginPath(); g.moveTo(xb, yb); g.lineTo(2 * DROP.cx - xb, yb); }, 22);
   // the C: three rings open to the right in the bulb
-  for (const k of [0.66, 0.5, 0.34]) {
-    neon(() => { g.beginPath(); g.arc(DROP.cx, DROP.cy + DROP.R * 0.12, DROP.R * k, 0.75, Math.PI * 2 - 0.75, false); }, 20);
+  for (const r of [0.66, 0.5, 0.34]) {
+    neon(() => { g.beginPath(); g.arc(DROP.cx, DROP.cy + DROP.R * 0.12, DROP.R * r, 0.75, Math.PI * 2 - 0.75, false); }, 20);
   }
+}
+
+function drawLogo(c) {
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, CW, CH);
+  drawMark(g);
+  const glow = 'rgba(60,255,206,0.9)';
   // the lettering
   const word = (txt, y, size, weight, spacing, fill) => {
     g.save();

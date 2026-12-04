@@ -239,7 +239,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const watchable = (track, r) => !!(onWatch && r && mp.board?.rp?.[track]?.[r.car] === r.ms);
   // (a drag strip's time in seconds and thousandths, as on its timeslip)
   const fmtOf = (track, ms) => (track === 'drag' ? (ms / 1000).toFixed(3) : track === 'velo' || track === 'other-velo' ? fmtTime(ms / 1000, 3) : fmtTime(ms / 1000));
-  const time = (track, r) => (watchable(track, r) ? `<b class="rp" data-rp="${track}|${escapeHtml(r.car)}">${fmtOf(track, r.ms)}</b>` : `<b>${fmtOf(track, r.ms)}</b>`);
+  // (a best drag time's: a ▶ after it as on LAST DRAG RACES, Martin 4 Dec 2026 "add replays to best drag times")
+  const time = (track, r) => (watchable(track, r) ? `<b class="rp${track === 'drag' ? ' dbp' : ''}" data-rp="${track}|${escapeHtml(r.car)}"${track === 'drag' ? ' title="Watch the replay"' : ''}>${fmtOf(track, r.ms)}${track === 'drag' ? '<i aria-hidden="true">▶</i>' : ''}</b>` : `<b>${fmtOf(track, r.ms)}</b>`);
   const srv = (t) => (t === 'raadi' ? 'raadi' : 'toomemagi');
   const least = (list) => list.reduce((m, r) => (!m || r.ms < m.ms ? r : m), null);
   // a circuit's record over all cars: the time (its replay where there is one), the driver and the car

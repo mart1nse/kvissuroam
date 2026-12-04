@@ -756,6 +756,9 @@ body.touch #driver .plate { display: none; }     /* (phones keep each car's own 
 /* a record with a replay (src/race/replay.js): only the pointer and a soft glow on hover give it away */
 #board b.rp { cursor: pointer; border-radius: 4px; transition: text-shadow .15s, color .15s; }
 #board b.rp:hover { color: #fff; text-shadow: 0 0 8px var(--cyan), 0 0 16px rgba(47, 243, 255, .5); }
+/* a best drag time's replay: a small round ▶ after the time, as on LAST DRAG RACES (.dhtab td.rp button) */
+#board b.rp.dbp { white-space: nowrap; }
+#board b.rp.dbp i { display: inline-block; width: 1.55em; height: 1.55em; margin-left: .35em; padding-left: .12em; box-sizing: border-box; border-radius: 50%; background: linear-gradient(135deg, var(--pink), var(--violet)); color: #fff; font-size: .7em; font-style: normal; line-height: 1.55em; text-align: center; vertical-align: .15em; box-shadow: 0 0 8px rgba(255, 95, 162, .45); }
 #board td small { opacity: .8; }
 #board td .date { opacity: .55; margin-left: 8px; font-size: .82em; white-space: nowrap; }
 #board .none { opacity: .4; }

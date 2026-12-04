@@ -27,6 +27,7 @@ const NEAR_M = 1000;            // ... while one of its drivers is within this o
 const RUNS_KEPT = 40;
 const LOOK_MS = 500;            // worked out again at most this often (and at once after a message)
 const ROWS_MAX = 8;             // rows of each part on desktop and the big map (the rest: "+N MORE")
+const SERIES_GAP = 30 * 60000;  // a pair's series score is told this long after their last race (src/race/dragrules.js)
 
 const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : '–');
 const why = (s) => (s.red ? 'RED LIGHT' : s.foul ? 'OUT OF LANE' : s.dnf ? 'NO FINISH' : '');
@@ -60,6 +61,25 @@ export function dragRows(pairs, runs, now, me, near) {
 
 export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null, onWatch = null, record = () => null, mine = () => null }) {
   const runs = [];                // { run, ids, names, at, e, doneAt, best }
+  // The series of back-to-back races between two names (Martin 4 Dec 2026: "show the series standing as just two numbers
+  // in the summary pill on the right side that everyone can see, in case there are rematches"): the room's own count,
+  // `sc` in each race's 'hist' entry (dragSeries), kept by the pair's names; a race either drives with somebody else
+  // ends it, as the room's count does. Lowercase names -> { [name]: wins, at }.
+  const series = new Map();
+  const low = (v) => String(v || '').toLowerCase();
+  const pairKey = (a, b) => (a < b ? `${a}\n${b}` : `${b}\n${a}`);
+  function heardSeries(e, now) {
+    if (e.k !== 'd' || !e.l[0]?.name || !e.l[1]?.name) return;
+    const a = low(e.l[0].name), b = low(e.l[1].name);
+    for (const k of [...series.keys()]) { const [x, y] = k.split('\n'); if (x === a || x === b || y === a || y === b) series.delete(k); }
+    if (Array.isArray(e.sc)) series.set(pairKey(a, b), { [a]: e.sc[0] | 0, [b]: e.sc[1] | 0, at: now });
+  }
+  // the two names' wins, in their order; null with no series (nothing won yet, or over)
+  function scoreOf(na, nb, now) {
+    const a = low(na), b = low(nb), s = a && b && series.get(pairKey(a, b));
+    if (!s || now - s.at > SERIES_GAP || !(s[a] + s[b])) return null;
+    return [s[a], s[b]];
+  }
   let pairsOf = () => [];
   let lookAt = 0, dirty = true, rows = { prog: [], wait: [], n: 0 }, ver = 0, key = '';
   const short = (id) => (cars[id]?.short || '').toUpperCase();
@@ -91,6 +111,7 @@ export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null
       let r = runs.find((x) => !x.e && x.names[0] === nm[0] && x.names[1] === nm[1]);
       if (!r) { r = { run: '', ids: [null, null], names: nm, at: now, e: null, doneAt: 0, best: false }; runs.unshift(r); runs.length = Math.min(runs.length, RUNS_KEPT); }
       r.e = e; r.doneAt = now;
+      heardSeries(e, now);
       // (a new strip best: the quickest clean ET of it under, or at, the board's best before it)
       const rec = record();
       const ets = e.l.filter((s) => s && s.win && !s.nc && Number.isFinite(s.et)).map((s) => s.et * 1000);
@@ -112,7 +133,7 @@ export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null
   const cell = (v, c = '') => `<td${c ? ` class="${c}"` : ''}>${v}</td>`;
   function group(cls, tag, watch, lines) {
     const w = watch ? ` data-dlw="${escapeHtml(watch.id)}" title="Watch ${escapeHtml(watch.name)}"` : '';
-    return `<tbody class="${cls}"${w}>${lines.map((l, i) => `<tr${l.w ? ' class="w"' : ''}>${i === 0 ? `<td class="tg" rowspan="${lines.length}"><em>${tag}</em></td>` : ''}${cell(l.name, 'nm')}${cell(l.car, 'car')}${cell(l.t, 'et')}${cell(l.x, 'x')}</tr>`).join('')}</tbody>`;
+    return `<tbody class="${cls}"${w}>${lines.map((l, i) => `<tr${l.w ? ' class="w"' : ''}>${i === 0 ? `<td class="tg" rowspan="${lines.length}"><em>${tag}</em></td>` : ''}${cell(l.name, 'nm')}${cell(l.car, 'car')}${cell(l.sc ?? '', 'sc')}${cell(l.t, 'et')}${cell(l.x, 'x')}</tr>`).join('')}</tbody>`;
   }
   function progRow(r) {
     if (r.k === 'done') {
@@ -121,21 +142,25 @@ export function createDragLive({ mp, finish, mark = '', cars = {}, onRace = null
       const tag = r.best ? 'STRIP BEST' : solo ? 'PRACTICE' : l[0].win ? 'FINISHED' : 'NO WINNER';
       const id = r.ids.find((x) => x && x !== mp.id) || '';
       const gap = !solo && l[0].win && Number.isFinite(l[0].tot) && Number.isFinite(l[1]?.tot) ? `+${(l[1].tot - l[0].tot).toFixed(3)}` : '';
+      // (the series after this race, once it is a rematch: two races or more counted)
+      const sc = !solo && Array.isArray(r.e.sc) && (r.e.sc[0] | 0) + (r.e.sc[1] | 0) >= 2 ? r.e.sc : null;
       return group(`done${r.best ? ' best' : ''}`, tag, id ? { id, name: l[0].name } : null, l.map((x, i) => ({
-        name: escapeHtml(x.name), car: escapeHtml(short(x.car)), w: !!x.win,
+        name: escapeHtml(x.name), car: escapeHtml(short(x.car)), w: !!x.win, sc: sc ? String(sc[r.e.l.indexOf(x)] | 0) : '',
         t: x.nc ? '' : why(x) ? '' : f3(x.et),
         x: x.nc ? '<i>NOT COUNTED</i>' : why(x) ? `<i>${why(x)}</i>` : i === 1 ? gap : '' })));
     }
     const tag = r.k === 'run' ? 'RACING' : r.k === 'solo' ? 'PRACTICE' : r.k === 'line' ? 'LINED UP' : 'REMATCH';
     const w = r.l.find((x) => x.id !== mp.id && !x.w) || r.l.find((x) => x.id !== mp.id);
-    return group(r.k, tag, w, r.l.map((x) => ({ name: escapeHtml(x.name || '?') + (x.id === mp.id ? ' <small>(YOU)</small>' : ''), car: escapeHtml(carOf(x.id)), t: '', x: x.w ? '<i>ON THE WAY</i>' : '' })));
+    // (two drivers again after a race of theirs: the series so far)
+    const sc = r.l.length === 2 ? scoreOf(r.l[0].name, r.l[1].name, performance.now()) : null;
+    return group(r.k, tag, w, r.l.map((x, i) => ({ sc: sc ? String(sc[i]) : '', name: escapeHtml(x.name || '?') + (x.id === mp.id ? ' <small>(YOU)</small>' : ''), car: escapeHtml(carOf(x.id)), t: '', x: x.w ? '<i>ON THE WAY</i>' : '' })));
   }
   function waitRow(w) {
     return group(`wt${w.me ? ' me' : ''}`, w.me ? 'YOU' : 'WAITING', null, [{ name: escapeHtml(w.name || '?'), car: escapeHtml(carOf(w.id)), t: '',
       x: w.me ? '' : `<button data-dlr="${escapeHtml(w.id)}" title="Race ${escapeHtml(w.name)} on the drag strip">RACE</button>` }]);
   }
-  const more = (n) => (n > 0 ? `<tbody class="more"><tr><td colspan="5">+${n} MORE</td></tr></tbody>` : '');
-  const sec = (t) => `<tbody class="sec"><tr><th colspan="5">${t}</th></tr></tbody>`;
+  const more = (n) => (n > 0 ? `<tbody class="more"><tr><td colspan="6">+${n} MORE</td></tr></tbody>` : '');
+  const sec = (t) => `<tbody class="sec"><tr><th colspan="6">${t}</th></tr></tbody>`;
   function html(big = false) {
     const { prog, wait } = rows;
     if (!prog.length && !wait.length) return '';

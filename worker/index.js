@@ -594,6 +594,12 @@ export class Lobby extends DurableObject {
       if (rows.length) this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('restore-drag-fast-2', '1');
     }
+    // One-off (Martin, 4 Dec 2026, "add replays to best drag times"): the races still on LAST DRAG RACES with a replay
+    // give their cars' best quarter miles theirs (dragBestKeep), for the times driven before the best ones were kept.
+    if (!this.meta('drag-best-rp')) {
+      for (const r of this.sql.exec('SELECT id, data FROM drag_rp WHERE data IS NOT NULL ORDER BY id').toArray()) this.dragBestKeep(r.id, r.data);
+      this.setMeta('drag-best-rp', '1');
+    }
     this.race = new RaceDesk(this);   // the online race (worker/race.js)
     this.drag = new DragDesk(this);   // the drag strip's two lanes (worker/drag.js)
     this.initPoses();
@@ -864,9 +870,36 @@ export class Lobby extends DurableObject {
         if (d < -120 || d > 1300 || Math.abs(w) > 60) return json({ error: 'off the strip' }, 400);
       }
     }
-    this.sql.exec('UPDATE drag_rp SET data = ? WHERE id = ? AND data IS NULL', JSON.stringify({ t0, la, a: b.a, b: b.b || null }), id);
+    const data = JSON.stringify({ t0, la, a: b.a, b: b.b || null });
+    this.sql.exec('UPDATE drag_rp SET data = ? WHERE id = ? AND data IS NULL', data, id);
     this.broadcast({ t: 'drag', op: 'histrp', id });
+    if (this.dragBestKeep(id, data)) this.broadcast({ t: 'board', board: this.board() });
     return json({ ok: true, kept: true });
+  }
+  // The best drag times' replays (Martin 4 Dec 2026: "add replays to best drag times"): a race's replay (above) whose
+  // quarter mile is now its car's best on the board is kept with the board's replays too (replays, track 'drag', a few
+  // KB a car), with the race's entry for its names and figures, so the ▶ stays on that time after the race has left
+  // LAST DRAG RACES. The board offers it as a lap record's (board.rp.drag[car] = ms; GET /api/replay?track=drag).
+  // Returns true when one was kept.
+  dragBestKeep(id, data) {
+    let e;
+    try { e = JSON.parse(this.sql.exec('SELECT data FROM drag_hist WHERE id = ?', id).toArray()[0]?.data); } catch { return false; }
+    if (!Array.isArray(e?.l)) return false;
+    let kept = false;
+    for (const s of e.l) {
+      if (!s || s.nc || s.dnf || !Number.isFinite(s.et) || !cleanCar(s.car) || !s.name) continue;
+      const ms = Math.round(s.et * 1000);
+      const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', DRAG_TRACK, s.car).one().m;
+      if (best !== ms) continue;
+      const lap = this.sql.exec('SELECT name, at FROM laps WHERE track = ? AND car = ? AND ms = ? AND name = ? AND hold IS NULL LIMIT 1', DRAG_TRACK, s.car, ms, s.name).toArray()[0];
+      if (!lap) continue;
+      const had = this.sql.exec('SELECT ms FROM replays WHERE track = ? AND car = ?', DRAG_TRACK, s.car).toArray()[0];
+      if (had && had.ms <= ms) continue;
+      this.sql.exec('INSERT OR REPLACE INTO replays (track, car, ms, name, at, data) VALUES (?, ?, ?, ?, ?, ?)', DRAG_TRACK, s.car, ms, lap.name, lap.at, JSON.stringify({ ...JSON.parse(data), e }));
+      kept = true;
+    }
+    if (kept) this.rpIndex = null;
+    return kept;
   }
   // a drag time the desk did not believe: kept with the refused replays (GET /api/replay?refused=1)
   dragRefused(me, r, why) {
@@ -2108,6 +2141,14 @@ export class Lobby extends DurableObject {
       const key = this.env.ADMIN_KEY, all = !!key && sameText(req.headers.get('authorization') || '', `Bearer ${key}`);
       const rows = this.sql.exec('SELECT at, track, car, ms, name, why, bytes FROM replay_refused ORDER BY id DESC').toArray();
       return json(all ? rows : rows.map((r) => (r.why.startsWith('car') ? { ...r, why: 'car' } : r.why.startsWith('race: car') ? { ...r, why: 'race: car' } : r)));
+    }
+    if (path === '/api/replay' && url.searchParams.get('track') === DRAG_TRACK) {
+      // a best drag time's replay (dragBestKeep): the race's two cars and its entry on LAST DRAG RACES, as JSON
+      if (this.over(`drg|${ip}`, 30, 60000)) return busy();
+      const car = cleanCar(url.searchParams.get('car'));
+      const r = car && this.sql.exec('SELECT ms, data FROM replays WHERE track = ? AND car = ?', DRAG_TRACK, car).toArray()[0];
+      if (!r) return json({ error: 'no replay' }, 404);
+      return new Response(r.data, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-ms': String(r.ms) } });
     }
     if (path === '/api/replay') {
       // a record's replay: the gzipped samples as they came, with whose lap it is and its time in headers

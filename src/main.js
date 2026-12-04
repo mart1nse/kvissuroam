@@ -2322,6 +2322,7 @@ setInterval(() => { if (tabAside && !document.hidden && document.hasFocus()) con
 // car to the stage's start first, so the stage's bales and tape are there around it.
 let replayAsk = 0;
 async function watchReplay(track, carOf) {
+  if (track === 'drag') { watchDragHist(null, carOf); return; }
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
   const ask = ++replayAsk;
   let rp = null;
@@ -2385,17 +2386,20 @@ function dragReplaySend() {
 // REPLAY on a race of LAST DRAG RACES (draghist.js): its two cars from the server, played as the race's own replay is,
 // with the names, cars and what drove them as the list has them
 let dragHistAsk = 0;
-async function watchDragHist(e) {
-  if (!watch || !e?.rp) return;
+// (best: a car's best quarter mile on LAP TIMES, Martin 4 Dec 2026 "add replays to best drag times": the replay of the
+// race it was driven in, kept with the board's replays (worker/index.js dragBestKeep) with that race's entry for e)
+async function watchDragHist(e, best = null) {
+  if (!watch || !(e?.rp || best)) return;
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
   if (drag && (drag.phase === 'tree' || drag.phase === 'run')) { hud.toast('NOT ON A RUN', 1800); return; }
   const ask = ++dragHistAsk;
   let r = null;
   try {
-    const res = await fetch(api(`/api/dragreplay?id=${encodeURIComponent(e.id)}`), { cache: 'no-store' });
-    if (res.ok) r = await dragUnpack(await res.json());
+    const res = await fetch(api(best ? `/api/replay?track=drag&car=${encodeURIComponent(best)}` : `/api/dragreplay?id=${encodeURIComponent(e.id)}`), { cache: 'no-store' });
+    if (res.ok) { const j = await res.json(); if (best) e = j.e; r = await dragUnpack(j); }
   } catch { /* none */ }
   if (ask !== dragHistAsk) return;
+  if (!Array.isArray(e?.l)) r = null;
   if (!r?.a) { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
   const sa = e.l[r.la], sb = e.l[1 - r.la];
   if (!sa || !CARS[sa.car]) { hud.toast('REPLAY NOT AVAILABLE', 2200); return; }
@@ -2412,7 +2416,7 @@ async function watchDragHist(e) {
     if (mode !== 'drive' || dropping || respawning || bigmap.isOpen) { if (performance.now() - t0 < 60000) requestAnimationFrame(go); return; }
     if (watch.active) watch.stop();
     const specA = CARS[a.car], specB = b ? CARS[b.car] : null;
-    dragRp = { t0: r.t0, specA, specB, view: {}, cuts: dragPlan(r.a, b ? r.b : null, r.t0, specA, specB), r: { a: r.a, b: b ? r.b : null }, hist: e.id };
+    dragRp = { t0: r.t0, specA, specB, view: {}, cuts: dragPlan(r.a, b ? r.b : null, r.t0, specA, specB), r: { a: r.a, b: b ? r.b : null }, hist: e.id ?? null };
     watch.start(mp.playPair(a, b));
     if (!watch.active) { mp.stopReplay(); dragRp = null; return; }
     document.body.classList.add('dragrp');

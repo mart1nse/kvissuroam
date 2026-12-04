@@ -64,6 +64,56 @@ ok('G1 the garage from the line keeps the lane; back with in, the race starts', 
   say(A, { op: 'in', l: 0 });
   assert.deepEqual(last('go').l, ['a', 'b']);
 });
+// ---- G2 the garage in a race's start procedure, before green (Martin 4 Dec 2026: "if i agree rematch then allow me to
+// change car until lights out"): the race off with no history, both lanes kept, the other told why, a new car, a new go
+ok('G2 the garage before green holds the start; back in another car, the race starts again', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'in', l: 0 });
+  say(B, { op: 'in', l: 1 });
+  const g1 = last('go');
+  assert.deepEqual(lanes(), ['a*', 'b*']);
+  say(A, { op: 'hold', run: g1.run });
+  assert.deepEqual(last('off'), { t: 'drag', op: 'off', run: g1.run, id: 'a', why: 'garage' }, 'everyone told the start is held');
+  assert.deepEqual(lanes(), ['a~', 'b'], 'Ann kept, Bob waits on his line');
+  assert.equal(desk.view().p[0][0].g, 1, 'Ann shown as changing car');
+  assert.ok(!desk.open.has(g1.run), 'the called-off race has no history');
+  // (woken from hibernation meanwhile: still kept, still in the garage)
+  desk = new DragDesk(lobby);
+  assert.deepEqual(lanes(), ['a~', 'b']);
+  assert.equal(desk.view().p[0][0].g, 1);
+  // (another driver cannot take Bob's race meanwhile)
+  const C = sock('c', 'Cid');
+  say(C, { op: 'in', l: 0 });
+  assert.equal(goes(), 1, 'no race for anyone else in that pair');
+  say(C, { op: 'out' });
+  // back in a different car
+  A.serializeAttachment({ ...me(A), car: 'm3' });
+  say(A, { op: 'in', l: 0 });
+  const g2 = last('go');
+  assert.equal(goes(), 2, 'a new start');
+  assert.deepEqual(g2.l, ['a', 'b']);
+  assert.ok(!desk.view().p[0][0].g, 'no longer changing car');
+  assert.equal(desk.open.get(g2.run).l[0].car, 'm3', 'the race goes down with the new car');
+});
+ok('G3 the garage too close to green, or a practice: leaving the run, nothing held', () => {
+  fresh();
+  const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'in', l: 0 });
+  say(B, { op: 'in', l: 1 });
+  const g = last('go');
+  L('a').go = L('b').go = Date.now() + 50;
+  say(A, { op: 'hold', run: g.run });
+  assert.equal(all.filter((m) => m.op === 'off').length, 0, 'not called off');
+  assert.deepEqual(lanes(), [null, 'b*'], 'Ann off her run, Bob races on');
+  // a stale run name does nothing
+  fresh();
+  const C = sock('c', 'Cid'), D = sock('d', 'Dee');
+  say(C, { op: 'in', l: 0 });
+  say(D, { op: 'in', l: 1 });
+  say(C, { op: 'hold', run: 'd999' });
+  assert.deepEqual(lanes(), ['c*', 'd*']);
+});
 // ---- M7 declined, C14 spam, M8 taken back
 ok('M7 declined: the asker hears no; C14 one challenge in 3 s; M8 taken back', () => {
   fresh();

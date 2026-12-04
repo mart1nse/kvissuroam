@@ -75,6 +75,9 @@ const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
 export const PAIRS_MAX = 50;
 const DONE_POOL = 60000;       // a driver whose run ended this recently is still in the drag group on /stats (pool)
 const SWAP_KEEP = 15000;
+// the garage from a race of two's start procedure (src/race/drag.js garage) is taken until this long before its green;
+// later the race is on, and leaving it is leaving the run
+const HOLD_LATE = 150;
 const GARAGE_KEEP = 180000;     // a lane kept for one gone into the garage from the line (src/race/drag.js garage)        // a lane kept opposite one's last opponent while one's page moves over to it
 // Cheats closed 2 Dec 2026 (Martin: "continue on hacking and cheat cases"; tools/drag-cheat-test.mjs):
 // a room restarted (a deploy: every socket closed, the pairs and the runs forgotten) in the middle of a race: its two
@@ -122,7 +125,7 @@ export class DragDesk {
       let p = byQ.get(q);
       if (!p) { p = { q, l: [null, null] }; byQ.set(q, p); this.pairs.push(p); }
       if (p.l[a.dl - 1]) continue;
-      p.l[a.dl - 1] = { id: a.id, name: a.name, ip: a.ip, ws, run: a.dr || '', at: a.da || Date.now(), go: a.dg || 0, opp: a.do || '', wait: a.dw || 0 };
+      p.l[a.dl - 1] = { id: a.id, name: a.name, ip: a.ip, ws, run: a.dr || '', at: a.da || Date.now(), go: a.dg || 0, opp: a.do || '', wait: a.dw || 0, ...(a.dk ? { gar: 1 } : {}) };
       this.q = Math.max(this.q, q + 1);
     }
   }
@@ -137,10 +140,10 @@ export class DragDesk {
     try {
       const a = ws.deserializeAttachment();
       if (!a?.id) return;
-      delete a.dl; delete a.dq; delete a.dr; delete a.da; delete a.dg; delete a.do; delete a.dw;
+      delete a.dl; delete a.dq; delete a.dr; delete a.da; delete a.dg; delete a.do; delete a.dw; delete a.dk;
       const f = this.find(a.id);
       const l = f?.e;
-      if (l && l.ws === ws) { a.dl = f.k + 1; a.dq = f.p.q; if (l.run) { a.dr = l.run; a.da = l.at; a.dg = l.go; } if (l.opp) a.do = l.opp; if (l.wait) a.dw = l.wait; }
+      if (l && l.ws === ws) { a.dl = f.k + 1; a.dq = f.p.q; if (l.run) { a.dr = l.run; a.da = l.at; a.dg = l.go; } if (l.opp) a.do = l.opp; if (l.wait) { a.dw = l.wait; if (l.gar) a.dk = 1; } }
       ws.serializeAttachment(a);
     } catch { /* closing */ }
   }
@@ -204,7 +207,7 @@ export class DragDesk {
   }
   // (w: kept for a driver on their way, after a challenge or a rematch question)
   view() {
-    const v = (l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1 } : {}) };
+    const v = (l) => l && { id: l.id, name: l.name, run: l.run ? 1 : 0, ...(l.wait ? { w: 1, ...(l.gar ? { g: 1 } : {}) } : {}) };
     return { t: 'drag', op: 'lanes', p: this.pairs.map((p) => p.l.map(v)) };
   }
   tell() { this.match(Date.now()); this.lobby.broadcast(this.view()); }
@@ -381,7 +384,7 @@ export class DragDesk {
       }
       if (f && f.k === m.l && f.e.wait) {
         // (the driver a lane was kept for, there now: theirs, and the pair's race of two may start)
-        f.e.wait = 0; f.e.ws = ws; f.e.at = now; f.e.away = 0;
+        f.e.wait = 0; f.e.gar = 0; f.e.ws = ws; f.e.at = now; f.e.away = 0;
         this.mark(ws);
         this.tell();
         this.pair(f.p, now);
@@ -458,7 +461,23 @@ export class DragDesk {
     } else if (m.op === 'hold') {
       // (into the garage from the line: the lane kept for us, no race starts until we are back with 'in', Martin 2 Dec 2026)
       const f = this.find(me.id);
-      if (f && !f.e.run && f.e.ws === ws) { f.e.wait = now + GARAGE_KEEP; this.mark(ws); changed = true; }
+      if (f && !f.e.run && (f.e.ws === ws || f.e.wait)) { f.e.ws = ws; f.e.wait = now + GARAGE_KEEP; f.e.gar = 1; this.mark(ws); changed = true; }
+      else if (f && f.e.run && f.e.ws === ws && typeof m.run === 'string' && m.run === f.e.run && m.run.startsWith('d')) {
+        // (in a race of two's start procedure, Martin 4 Dec 2026: "if i agree rematch then allow me to change car until
+        // lights out") before green: the race called off with no history, both lanes kept, the other back to waiting on
+        // their line; our 'in' when we are back starts it again. After it: the run left, as 'out'.
+        const o = f.p.l[1 - f.k];
+        if (now < f.e.go - HOLD_LATE && o?.run === m.run) {
+          this.open.delete(m.run);
+          const e = f.e;
+          e.run = ''; e.opp = ''; e.go = 0; e.at = now; e.kept = false; e.pts = e.ps = null; e.wait = now + GARAGE_KEEP; e.gar = 1;
+          o.run = ''; o.opp = ''; o.go = 0; o.at = now; o.kept = false; o.pts = o.ps = null;
+          this.mark(e.ws); this.mark(o.ws);
+          this.lobby.broadcast({ t: 'drag', op: 'off', run: m.run, id: me.id, why: 'garage' });
+          this.stat({ k: 'off' });
+        } else { this.quit(me.id); this.out(me.id); }
+        changed = true;
+      }
     } else if (m.op === 'out') {
       this.quit(me.id);
       changed = this.out(me.id) || changed;

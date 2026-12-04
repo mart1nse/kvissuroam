@@ -1931,7 +1931,9 @@ function setCar(id, now = false) {
   raceMode?.out('car');                            // after the lights another car means out of the race
   race?.cancel('LAP CANCELLED');
   stage?.cancel('STAGE CANCELLED');
-  drag?.cancel('DRAG RUN CANCELLED');
+  // (a car picked in the garage with our drag lane kept for us, from the line or a race's start procedure: kept, and
+  // DRIVE puts the new car on that line, Martin 4 Dec 2026 "allow me to change car until lights out"; cancel forgot it)
+  if (drag?.phase !== 'off') drag?.cancel('DRAG RUN CANCELLED');
   layoutMenu();
 }
 

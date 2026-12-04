@@ -73,6 +73,7 @@ const PTS_MAX = 1500 * 3;       // places of a run kept (150 s at ten a second)
 // lists them all, to everyone): 16 until 2 Dec 2026, when 30 racers in and out of races (tools/drag-crowd-test.mjs)
 // found it full 13 times in a minute, as lone waiters and kept pairs take one each
 export const PAIRS_MAX = 50;
+const DONE_POOL = 60000;       // a driver whose run ended this recently is still in the drag group on /stats (pool)
 const SWAP_KEEP = 15000;
 const GARAGE_KEEP = 180000;     // a lane kept for one gone into the garage from the line (src/race/drag.js garage)        // a lane kept opposite one's last opponent while one's page moves over to it
 // Cheats closed 2 Dec 2026 (Martin: "continue on hacking and cheat cases"; tools/drag-cheat-test.mjs):
@@ -171,6 +172,10 @@ export class DragDesk {
       for (const k of ['rt', 'et', 'vq']) o[k] = r && Number.isFinite(r[k]) ? r[k] : null;
       return o;
     }) });
+    // (when each of them last ended a run (any run, given up too), on their socket for /stats' online list: Martin 4 Dec 2026, those drag
+    // racing or done with a run under a minute ago are one drag group there, see pool())
+    const t = Date.now();
+    for (const s of slots) { const k = this.sock(s.id); if (k) { k.a.dd = t; try { k.ws.serializeAttachment(k.a); } catch { /* closing */ } } }
     // (a practice that never got to its figures, or did not finish, is no history: driven off, no start)
     if (h.k === 'p' && (!slots[0]?.r || slots[0].r.dnf)) return;
     const res = (s) => s.r || { dnf: 1 };
@@ -256,6 +261,16 @@ export class DragDesk {
       if (a?.id === id && !a.ghost && !a.x) return { ws, a };
     }
     return null;
+  }
+  // which drag group a player online is in, for /stats' online list (Martin 4 Dec 2026: "show if they are draging or
+  // finished draging until a minute ago to the same one drag pool"): 'race' on a race of two, 'prac' on a practice run,
+  // 'line' on a line (or a lane kept for them while they are out driving to it), 'done' a run ended under DONE_POOL ago;
+  // null for the rest (a lane kept while they sit in the garage is not drag racing)
+  pool(a, now = Date.now()) {
+    const f = a?.id && this.find(a.id);
+    if (f && f.e.run) return f.e.run[0] === 'd' ? 'race' : 'prac';
+    if (f && (!f.e.wait || a.drv)) return 'line';
+    return a?.dd && now - a.dd < DONE_POOL ? 'done' : null;
   }
   // true while a driver is on a run (tree or strip)
   running(id) { return !!this.find(id)?.e.run; }

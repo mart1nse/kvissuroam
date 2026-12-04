@@ -113,6 +113,9 @@
   .who .st.drv { color: var(--cyan); }
   .who .st.race { color: var(--hot); font-weight: 700; }
   .who .st.stage { color: var(--orange); font-weight: 700; }
+  /* the Ülenurme drag strip's group (Martin 4 Dec 2026), a finished run a quieter shade of it */
+  .who .st.drag { color: #c8a8ff; font-weight: 700; }
+  .who .st.drag.done { font-weight: 400; opacity: .8; }
   /* each track's hotlap in its own pastel (Martin 1 Dec 2026: "colorcode ... the pirita kose and velodroom hotlap parts") */
   .who .st b.hot { color: #ffe08a; font-weight: 700; }
   .who .st b.hot.pirita { color: #ffa8d2; }
@@ -220,6 +223,7 @@
   // (Tallinn has its own room and its own list, Martin 1 Dec 2026: both cities' lists, or the picked city's)
   var CITY_NAME = { tartu: 'Tartu', tallinn: 'Tallinn' };
   var HOT = { pirita: 'Pirita-Kose', velo: 'Velodrome', toome: 'Toomemägi' };
+  var DRAG = { race: 'drag race', prac: 'drag practice', line: 'on the drag line', done: 'drag run done' };
   function renderOnline() {
     var el = document.getElementById('online');
     var cs = (city === 'all' ? ['tartu', 'tallinn'] : [city]).filter(function (c) { return onlineData[c]; });
@@ -234,11 +238,16 @@
   function onlineHtml(o, title, tln) {
     var ps = o.players || [], drv = o.drv != null ? o.drv : ps.filter(function (p) { return p.drv; }).length;
     // (those on a Majoraadi run at the top, Martin 26 Nov; the server sends them first too, this keeps an older answer in order)
-    ps = ps.slice().sort(function (x, y) { return (y.at === 'stage') - (x.at === 'stage'); });
+    // (then the drag strip's group: on a run or a line, or done with a run under a minute ago, Martin 4 Dec 2026:
+    // "show if they are draging or finished draging until a minute ago to the same one drag pool")
+    // (in it the races first, then practice runs, those on a line, and those done)
+    var rank = function (p) { return p.at === 'stage' ? 0 : p.drag ? 1 + ['race', 'prac', 'line', 'done'].indexOf(p.drag) / 10 : 2; };
+    ps = ps.slice().sort(function (x, y) { return rank(x) - rank(y); });
     var all = o.total != null ? o.total : ps.length + (o.more || 0);
     var note = all ? fmt(all) + (all === 1 ? ' player' : ' players') + ' in ' + (tln ? 'Tallinn' : title ? 'Tartu' : 'the game') + ', ' + fmt(drv) + ' driving on the map' + ((o.at || {}).hot ? ' (' + fmt(o.at.hot) + ' on a hotlap)' : '') + '.' : 'Nobody is playing ' + (title ? 'in ' + title + ' ' : '') + 'right now.';
     // (the ones not driving, 25 Nov: Martin asked who the 40 of 96 not driving were)
     var at = o.at || {}, parts = [];
+    if (at.drag) note = note.replace(/\.$/, '') + ', ' + fmt(at.drag) + ' at the Ülenurme drag strip.';
     [['stage', 'on the Majoraadi stage'], ['garage', 'in the garage or menu'], ['away', 'in a background tab'], ['watch', 'watching'], ['start', 'just opened']].forEach(function (x) { if (at[x[0]]) parts.push(fmt(at[x[0]]) + ' ' + x[1]); });
     if (parts.length && all > drv) note = note.replace(/\.$/, '') + ', ' + parts.join(', ') + '.';
     if (o.waiting) note += ' <b style="color:' + C.pink + '">Server full: ' + fmt(o.waiting) + ' more waiting outside</b>' + (o.queue ? ' (' + fmt(o.queue) + ' in the queue now)' : '') + ', driving offline until a place frees (' + fmt(all + o.waiting) + ' want to play online, the cap is ' + fmt(o.cap) + ').';
@@ -250,6 +259,7 @@
       if (p.race === 'in') return '<span class="st race">RACING</span>';
       if (p.race === 'fin') return '<span class="st race">FINISHED</span>';
       if (p.race === 'out') return '<span class="st">out of the race</span>';
+      if (DRAG[p.drag]) return '<span class="st drag' + (p.drag === 'done' ? ' done' : '') + '">' + DRAG[p.drag] + '</span>';
       // (on a timed lap: which one, Martin 1 Dec 2026; worker/index.js /api/online `hot`)
       // (Martin 2 Dec 2026: "leave driving for only those rows when somebody is not hotlapping")
       if (p.drv && HOT[p.hot]) return '<span class="st"><b class="hot ' + esc(p.hot) + '">' + HOT[p.hot] + ' hotlap</b></span>';

@@ -42,6 +42,7 @@ import { CARS } from '../cars/specs.js';
 import { DRAG_NO_CARS, dragOut, SERIES_GAP } from './dragrules.js';
 import { jobs } from '../jobs.js';
 import { createDragTape } from './dragreplay.js';
+import { THUMB } from '../net/people.js';
 
 const KEY = 'kvissuroam.drag';              // this browser's best run in each car
 // the boxes: where a car is taken onto the line, round its spot there (d along the strip, w across)
@@ -342,6 +343,12 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     else if (b.dataset.re === 'chyes') answerChallenge(true);
     else if (b.dataset.re === 'chno') answerChallenge(false);
     else if (b.dataset.re === 'chx') takeBack();
+    else if (b.dataset.re === 'ku') {
+      const id = st.duel?.id;
+      if (!id || !mp?.kudos(id)) return;
+      b.classList.add('wait');
+      b.classList.remove('sent'); void b.offsetWidth; b.classList.add('sent');
+    }
   });
   let lastSlip = '';
   slipTab.addEventListener('click', (e) => {
@@ -854,6 +861,19 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     return s.me + s.them ? `${s.me}–${s.them}` : '';      // (0-0 after a race nobody won: nothing to say yet)
   }
   const seriesTag = (name) => { const sc = seriesWith(name); return sc ? ` · SERIES <b class="sc">${sc}</b>` : ''; };
+  // a thumbs up for the one we just raced, after their name on the outcome (Martin 4 Dec 2026: "allow me to give thumbs
+  // up after drag finish to opponent"): the same as the online list's and the race results' (src/kudos.js, the sign in
+  // their back window), for a driver still online and never in stealth; faint for 30 s after one, and for the rest of
+  // the day once KUDOS_PAIR went to them (src/net/kudosrules.js, the server holds to the same). '' none, 'w' faint, 'k'
+  function kuState() {
+    const id = st.duel?.id;
+    if (!id || !mp?.online || mp.stealth || mp.nameOf(id) == null) return '';
+    return mp.kudosWait(id) > 0 ? 'w' : 'k';
+  }
+  function kuBtn() {
+    const k = kuState();
+    return k ? `<button class="ku${k === 'w' ? ' wait' : ''}" data-re="ku" aria-label="Thumbs up" title="Thumbs up">${THUMB}</button>` : '';
+  }
   // the banner: the race just over (YOU WON / YOU LOST, by how much, REMATCH), or the other driver's question
   function showWon(now) {
     if (st.reFrom && now - st.reFrom.at > RE_WAIT) st.reFrom = null;
@@ -872,7 +892,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     else if (chal) key = `c${st.chIn.id}`;
     else if (sent) key = `s${st.chOut.id}${st.chOut.way ? 'w' : ''}`;
     else if (asked) key = `q${st.reFrom.id}`;
-    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}${seriesWith(st.duel.name)}`;     // (judged again when the other's figures come late)
+    else if (over) key = `w${st.run}${st.win}${st.verdict}${st.why}${canReplay()}${!!lastSlip}${kuState()}${seriesWith(st.duel.name)}`;     // (judged again when the other's figures come late)
     if (key === wonKey) { if (key && 'csq'.includes(key[0]) && now - fitAt > 400) fitAsk(now); return; }
     wonKey = key;
     won.classList.toggle('hidden', !key);
@@ -914,7 +934,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     won.className = st.win ? 'win' : 'loss';
     const by = st.why || (st.margin != null ? `BY ${st.margin.toFixed(3)} S` : '');
     won.innerHTML = `<h2>${st.win ? 'YOU WON' : st.verdict === 'NO RESULT' ? 'NO RESULT' : st.none ? 'NO WINNER' : 'YOU LOST'}</h2>${by ? `<p class="by">${by}</p>` : ''}
-      <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${seriesTag(st.duel.name)}</p>
+      <p class="vs">VS <b>${escapeHtml(st.duel.name || 'THE OTHER LANE')}</b>${kuBtn()}${seriesTag(st.duel.name)}</p>
       <div class="btns col"><button data-re="ask">↺ REMATCH</button>${canReplay() ? '<button class="rp" data-re="replay" aria-label="Replay">▶<i> REPLAY</i></button>' : ''}${touch && lastSlip ? '<button class="no sl" data-re="slip">SLIP</button>' : ''}<button class="no" data-re="new" aria-label="New opponent">NEW<i> OPPONENT</i></button></div>`;
   }
   function showAsk() {

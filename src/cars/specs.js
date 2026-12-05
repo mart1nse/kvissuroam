@@ -604,6 +604,70 @@ export const CARS = {
     limiter: null,              // 6th runs out of revs at about 200
     ref: { zeroTo100: 3.6, top: 200, powerKw: 224 },   // (no published 0-100: Ford's 0-60 mph 4.2 s is a gravel figure; tarmac works cars ran about 3.5)
   },
+  murcielago: {
+    // Lamborghini Murciélago 6.2 (Martin 2026-12-05): the 2001 car, the first of the Audi years. Sources cross-checked:
+    // Lamborghini's figures as lambocars.com and Wikipedia give them (dimensions, 580 PS @ 7500, 650 Nm @ 5400, 6192 cc,
+    // gear ratios, 245/35 and 335/30 ZR18, 42 : 58 weight), road tests on ferrarichat's list (0-60 mph 3.5 to 3.9 s,
+    // the quarter mile 11.5 to 12.3 s at 120 to 124 mph, 330 km/h at Nardo). Estimated and marked so: the rev limit,
+    // the torque curve between its two points, the viscous coupling's split under slip.
+    tyreWidth: [0.245, 0.335],   // m, front and rear (for the tyre marks)
+    id: 'murcielago',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
+    name: 'Lamborghini Murciélago',
+    short: 'Murciélago',
+    tag: 'Murciélago',          // the online lists
+    year: 2001,
+    blurb: '6.2 V12 · 426 kW (580 PS) · 650 Nm · 6 speeds, driven as an automatic · four-wheel drive',
+    mass: 1830,                 // 1650 kg dry (Lamborghini), about 1750 at the kerb with fluids, + driver
+    wheelbase: 2.665,
+    track: 1.665,               // 1635 front / 1695 rear
+    height: 1.135,
+    cgFront: 0.58,              // V12 behind the cabin, gearbox ahead of it: 42 % front, 58 % rear
+    cgHeight: 0.46,
+    wheelRadius: 0.329,         // 335/30 ZR18 rear (245/35 ZR18 front, 0.315)
+    cdA: 0.33 * 2.05,           // Cd 0.33 with the intakes and the wing out, as it runs at speed
+    drive: 'awd',
+    // permanent four-wheel drive through a viscous coupling ahead of the gearbox: about 70 % to the rear in the dry
+    // (Lamborghini), more to the front only as the rears slip (estimated as a fixed split: the physics moves drive
+    // rearward on front slip, not forward)
+    rearShare: 0.7,
+    grip: 1.12,                 // Pirelli P Zero Rosso, 245 front and 335 rear, under 1.8 tonnes
+    abs: 0.35,                  // Bosch ABS with the DRP brake split (Lamborghini): a road car's, set as the M3's era of cars
+    // two pipes side by side in the middle of the tail, under the plate: the crackle's flame shows at the left one
+    exhaust: { x: 0.11, y: 0.28, back: 0.98, flame: true },
+    engine: {
+      type: 'ice',
+      idle: 900,
+      redline: 7700,            // (power peaks at 7500; the limiter is a little past it, estimated)
+      shiftRpm: 7500,
+      brakeDown: 0.86,          // braking into a corner it comes down early and keeps the revs up
+      pulses: 6,                // V12: six firing pulses per revolution
+      revDrop: 3600,            // a big flywheel and a twin-plate clutch for 650 Nm: the revs fall slower than the Carrera GT's
+      revCut: 0.045, revCutDrop: 450,
+      // off the throttle: 6.2 litres of twelve cylinders pumping against shut throttles, their friction and three
+      // differentials, about 130 Nm at 6000 rpm: a straight lift from 100 slows it 0.25 g, and lifting in a bend at
+      // 60 or 100 eases the tail out, more than on a gentle drag (tools/lift-test.mjs)
+      brakeTorque: [60, 0.012],
+      // L535 6192 cc 60 degree V12 (87 x 86.6 mm, 10.7 : 1, variable intake and valve timing): 650 Nm @ 5400 and
+      // 426 kW (580 PS) @ 7500 (Lamborghini); the shape between them estimated from the dyno sheets' usual form
+      torque: [[900, 430], [2000, 520], [3000, 575], [4000, 615], [5000, 645], [5400, 650], [6000, 640], [6500, 618], [7000, 578], [7500, 542], [7700, 520], [8100, 380]],
+      stallRpm: 4200,           // a launch slips the clutch high, all four wheels biting
+      rollStallRpm: 5200,       // floored on the move the clutch bites higher, like a manual
+      converterGain: 1.6,
+    },
+    // 6-speed manual, 2.941, 2.056, 1.520, 1.179, 1.030, 0.914 and a 2.53 final drive (supercars.net, lambocars.com).
+    // On those alone 1st would run to 128 km/h and 6th to 413, and no 3.8 s to 100 comes out of 650 Nm through them:
+    // the box sits ahead of the engine and its drive runs back through a reduction of its own that the lists leave out.
+    // Taken as 1.22 (estimated) so that 6th meets 330 km/h near the power peak: about 105, 150, 203, 262, 300 and 338
+    // km/h at 7700 rpm, 1st carrying it past 100 as on the road tests' launches.
+    gears: [2.941, 2.056, 1.52, 1.179, 1.03, 0.914],
+    reverse: 2.592,
+    finalDrive: 3.09,           // 2.53 x the drop of 1.22 (estimated)
+    efficiency: 0.84,           // three differentials and the viscous coupling
+    shiftTime: 0.3,
+    limiter: null,
+    ref: { zeroTo100: 3.8, top: 330, powerKw: 426 },   // Lamborghini's 3.8 s and 330 km/h (Nardo: 330); road tests 0-60 mph 3.5 to 3.9
+  },
   rocket: {
     // 2028 Tesla Roadster Rocket (Martin 2026-11-25): drives like the Roadster Performance (0-100 km/h in 1.6 s on
     // four underbody suction fans), plus ten cold-gas thrusters fed from one tank: BOOST and the kickflip
@@ -747,18 +811,18 @@ export const CARS = {
 // per car: it follows drive: 'awd' (`open` in substep, physics.js). It replaced the handbrake clutch
 // (engine.hbRevs, 22 Nov), which took the drive off all four wheels.
 
-export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'rocket', 'bus'];
+export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'murcielago', 'rocket', 'bus'];
 
 // Cars nobody is shown yet (Martin 2026-11-25: the Rocket is hidden from all until he says): not in the garage,
 // not on the lap board, not accepted by the server. Stealth mode (?off=100, src/net/stealth.js) drives them.
 // (none now: the Rocket live for everyone since 27 Nov, the Focus WRC since 30 Nov, Martin: "its perfect now. Lets
 // launch it for all players now!")
-export const HIDDEN_CARS = [];
+export const HIDDEN_CARS = ['murcielago'];   // (the Murciélago until Martin says launch, 5 Dec 2026)
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [
   { name: 'EVERYDAY', ids: ['passat', 'crv', 'mazda6', 'rav4'] },
   { name: 'ELECTRIC', ids: ['enyaq', 'bz4x', 'rocket'] },
-  { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'impreza', 'focus'] },
+  { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'impreza', 'focus', 'murcielago'] },
   { name: 'LOCAL HEROES', ids: ['w201', 'audi200', 'bus'] },   // the old Merc, the Audi wagon and the line 8 bus
 ];

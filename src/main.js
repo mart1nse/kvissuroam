@@ -1255,7 +1255,11 @@ async function boot() {
   ravila = hand(createRavila)(scene, world, { shadows: !isTouch });
   ravila2 = hand(createRavila2)(scene, world, { shadows: !isTouch });
   ravila3 = hand(createRavila3)(scene, world, { shadows: !isTouch });
-  levelTrackShoulders(world);                      // before the ground of a sector is built from its heights
+  // (not in Pärnu: it lays the ground at each edge of the lap level with the lap's middle, right for a street the map
+  // has levelled, but the Audru circuit keeps the lidar's banking and crossfall, so each edge's height nodes stood 10
+  // to 60 cm off the tarmac beside them: waves along both edges and a bumpy line by the pit wall, Martin 5 Dec 2026.
+  // The circuit's shoulders are in its map squares already, tools/race/audru-ground.py)
+  if (!PARNU) levelTrackShoulders(world);          // before the ground of a sector is built from its heights
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.

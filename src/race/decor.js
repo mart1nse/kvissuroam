@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { TARTU, PARNU } from '../city.js';
 
 // Audru (Pärnu): the game's black gantry stands over the line there (src/world/prn/audru.js; Martin 5 Dec 2026: "Also add
-// our black gantry"), so the line gets no posts of light, and START · FINISH is on the gantry's beam, on both its faces
-// (clear: m under the beam, beam: its height, depth: its thickness along the lap, as buildArch makes it)
-const ON_ARCH = PARNU ? { clear: 4.6, beam: 1.6, depth: 0.9 } : null;
+// our black gantry"), so the line gets no posts of light, and no START · FINISH banner either ("you can remove ... the
+// start finish text with the racing checkers"): the chequered band on the road and the race's finish halo stay
+// (clear: m under the gantry's beam, as buildArch makes it)
+const ON_ARCH = PARNU ? { clear: 4.6 } : null;
 
 const TURN = 0.5;              // radians of heading change over ~30 m that count as a corner
 
@@ -317,13 +318,11 @@ export function createDecor(track, world) {
     st.halo.renderOrder = 4;
     st.halo.visible = st.haloOn;
     fixed.add(st.halo);
-    const bt = bannerTex();
-    // (on the gantry's beam between its two neon lines, a little off each face)
-    const bw = ON_ARCH ? 7.2 : width + 0.6, by = ON_ARCH ? ON_ARCH.clear + ON_ARCH.beam / 2 : H - 0.6, off = ON_ARCH ? ON_ARCH.depth / 2 + 0.03 : 0.05;
-    for (const back of [0, 1]) {
-      const b = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw / 8), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, fog: true }));
+    const bt = ON_ARCH ? null : bannerTex();
+    for (const back of ON_ARCH ? [] : [0, 1]) {
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.6, (width + 0.6) / 8), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, fog: true }));
       b.rotation.y = yaw + (back ? 0 : Math.PI);
-      b.position.set(st.x - st.t[0] * (back ? -off : off), y0 + by, st.z - st.t[1] * (back ? -off : off));
+      b.position.set(st.x - st.t[0] * (back ? -0.05 : 0.05), y0 + H - 0.6, st.z - st.t[1] * (back ? -0.05 : 0.05));
       b.renderOrder = 3;
       fixed.add(b);
     }

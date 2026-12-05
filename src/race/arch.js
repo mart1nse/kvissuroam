@@ -319,7 +319,9 @@ function flameMesh(jets) {
 // sheet's mesh, or null) and `flames` (its fire).
 // give: for each tower (-1 side, +1 side), how far a car may press into its inner face before it stops (a brush slides
 // on instead of stopping dead: the velodrome's outer tower, Martin 3 Dec 2026, "give like 20cm deformation room")
-export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false, give = [0, 0] }) {
+// lines: false with neon leaves the neon lines out too: the bare black gantry (the Audru circuit's, Martin 5 Dec 2026:
+// "you can remove the neon light effects from the ganry")
+export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false, lines = true, give = [0, 0] }) {
   const yaw = Math.atan2(tx, tz), a = half, rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const b = gather();
   // (it stands on the highest ground under its feet and its middle; the feet reach down into a slope)
@@ -358,8 +360,10 @@ export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow 
   if (neon) {
     // (down to the ground under each tower, where a tower reaches down a slope: Martin 1 Dec, "extend the light all the
     // way to the grass")
-    lights = neonLines(a, clear, feet.map((f) => y - f));
-    g.add(lights.mesh);
+    if (lines) {
+      lights = neonLines(a, clear, feet.map((f) => y - f));
+      g.add(lights.mesh);
+    }
   } else {
     flames = flameMesh(it.jets);
     g.add(flames.mesh);

@@ -47,5 +47,23 @@ for (const mode of ['straight', 'turn']) {
     }
   }
 }
-console.log(ok ? '\nstraight-line braking stable' : '\nstraight-line braking UNSTABLE');
+// A car with stability control under brakes at speed (spec.brakeKeep, the LFA; Martin 2026-12-05: at the slightest
+// steering angle the brakes stamped on at speed brought the tail round): the steering key held down as in a fast
+// bend, then full brakes with the key kept down. The body may not slide more than 12 degrees in the first 1.5 s.
+console.log('\nthe steering key held, then full brakes at speed: body slip after 0.5, 1 and 1.5 s');
+for (const spec of Object.values(CARS)) {
+  if (!spec.brakeKeep) continue;
+  for (const kmh of [250, 200]) {
+    const w = world(1), car = createCar(spec, { x: 0, z: 0, yaw: 0 });
+    car.vx = kmh / 3.6;
+    for (let t = 0; t < 1.5; t += dt) { stepCar(car, { up: 1 }, w, dt); car.vx = kmh / 3.6; car.vy = 0; car.yawRate = 0; }
+    for (let t = 0; t < 0.3; t += dt) stepCar(car, { up: 1, right: 1 }, w, dt);
+    const slips = []; let t = 0;
+    for (const m of [0.5, 1, 1.5]) { while (t < m) { stepCar(car, { down: 1, right: 1 }, w, dt); t += dt; } slips.push(Math.abs(Math.atan2(car.vy, Math.max(Math.abs(car.vx), 2))) * 180 / Math.PI); }
+    const bad = slips[2] > 12;
+    if (bad) ok = false;
+    console.log(`  ${spec.short.padEnd(10)} from ${kmh} km/h: ${slips.map((v) => v.toFixed(0)).join(', ')} deg, ${Math.round(speedKmh(car))} km/h then${bad ? ' | THE TAIL COMES ROUND' : ''}`);
+  }
+}
+console.log(ok ? '\nstraight-line braking stable' : '\nbraking UNSTABLE');
 process.exit(ok ? 0 : 1);

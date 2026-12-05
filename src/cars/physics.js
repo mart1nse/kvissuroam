@@ -1656,9 +1656,14 @@ function substep(car, input, world, dt) {
   // turn still rotates the car as before.
   if (brake > 0 && !hb) {
     // (anti-lock brakes keep the rear tyres rolling, so the tail stays put even with the wheel turned)
-    const straight = Math.max(0, 1 - Math.abs(car.steer) / (0.5 * lock), 0.85 * car.abs);
+    // (s.brakeKeep [km/h, km/h]: a car with stability control keeps that balance at speed whatever the wheel does,
+    // from the first speed on and wholly by the second. The steering's lock shrinks with speed, to about half a
+    // degree at 200 km/h, so there the slightest turn of the wheel counted as steering into a corner: the fronts
+    // got all their grip back, and on the brakes the tail came round within a second, Martin 2026-12-05 in the LFA)
+    const fastKeep = s.brakeKeep ? Math.min(1, Math.max(0, (speed * 3.6 - s.brakeKeep[0]) / (s.brakeKeep[1] - s.brakeKeep[0]))) : 0;
+    const straight = Math.max(0, 1 - Math.abs(car.steer) / (0.5 * lock), 0.85 * car.abs, fastKeep);
     const balanced = (latCapR * car.b) / car.a;
-    if (balanced < latCapF) latCapF += (balanced - latCapF) * straight * brake;
+    if (balanced < latCapF) latCapF += (balanced - latCapF) * straight * (fastKeep > 0 ? Math.max(brake, fastKeep * Math.min(1, brake * 4)) : brake);
   }
   // The same at speed under power for a car with a light traction control in bends (s.tcBend, the Roadster Rocket: a
   // thousand kW on the rear tyres alone leaves them little sideways bite, and from about 270 km/h with the fans off the

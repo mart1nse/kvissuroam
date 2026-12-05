@@ -147,6 +147,9 @@ function rowSpots(rows, models) {
 
 // every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
 function allSpots() {
+  // (Pärnu has none of its own yet. It was getting Tartu's 566, at Tartu's places on Pärnu's map: three cars and a bus
+  // stood on the Audru circuit, two of them at its line. Martin 5 Dec 2026: "remove parked cars from the track")
+  if (PARNU) return [];
   if (TALLINN) {
     const out = rowSpots(TLN_ROWS, TLN_MODELS).filter((s) => !s.drop);
     LAIKE_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `lk${i}`, x, z, yaw, id, paint }));

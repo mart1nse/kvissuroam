@@ -20,7 +20,7 @@ import { jobs } from '../jobs.js';
 import { oneGo } from '../still.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
-import { LINE_TRACK, LINE_TALLINN, lineWorth, PART_KINDS } from '../race/laplines.js';
+import { LINE_TRACK, lineAll, lineWorth, PART_KINDS } from '../race/laplines.js';
 import { flightPose, flightPath, flightNozzles, touchTime, packPlan, unpackPlan, NOZ, NOZ_DOWN } from '../cars/thrust.js';
 import { CRASH_FLAG } from '../cars/crash.js';
 import { settleWheels, settleShare } from '../cars/suspension.js';
@@ -1501,7 +1501,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       const best = (lap.track ? board?.[lap.track] : board)?.allTime?.find((r) => r.car === lap.car);
       // (a fast Toomemägi lap's drive goes as well, for the painted racing line: src/race/laplines.js; in Tallinn every
       // Pirita-Kose lap's, Martin 28 Nov: only his test laps there for now)
-      const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (TALLINN ? LINE_TALLINN : lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms), lap.car));
+      const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (!TARTU ? lineAll(CITY) : lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms), lap.car));
       const record = held.delete(lapKey(lap)) || (best && best.ms === lap.ms && best.name === name);
       if (!record && !line) continue;
       try {
@@ -1568,7 +1568,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     } catch { /* lost: the next run counts as much */ }
   }
   async function sendPart(trace, car, part) {
-    if (!lineOn || !TALLINN || !LINE_TALLINN || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
+    if (!lineOn || !lineAll(CITY) || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
     try {
       const z = await pack(trace, jobs);
       const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, car, ms: trace.ms, part, z }) });

@@ -1,7 +1,12 @@
 // Track furniture: glowing chevron boards hovering over each corner (pointing the way to turn)
 // and a start/finish gantry with a chequered line across Küüni. Built as the ground loads.
 import * as THREE from 'three';
-import { TARTU } from '../city.js';
+import { TARTU, PARNU } from '../city.js';
+
+// Audru (Pärnu): the game's black gantry stands over the line there (src/world/prn/audru.js; Martin 5 Dec 2026: "Also add
+// our black gantry"), so the line gets no posts of light, and START · FINISH is on the gantry's beam, on both its faces
+// (clear: m under the beam, beam: its height, depth: its thickness along the lap, as buildArch makes it)
+const ON_ARCH = PARNU ? { clear: 4.6, beam: 1.6, depth: 0.9 } : null;
 
 const TURN = 0.5;              // radians of heading change over ~30 m that count as a corner
 
@@ -293,7 +298,7 @@ export function createDecor(track, world) {
     const postMat = new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
     const H = 6.2;
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);           // across the road
-    for (const s of [-1, 1]) {
+    for (const s of ON_ARCH ? [] : [-1, 1]) {
       const px = st.x + rx * (width / 2 + 0.3) * s, pz = st.z + rz * (width / 2 + 0.3) * s;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, H, 0.35), postMat);
       post.position.set(px, world.topAt(px, pz, 0) + H / 2, pz);
@@ -303,7 +308,7 @@ export function createDecor(track, world) {
     // banner, shown while a race is on its way to the finish; one small texture, one plane
     const ht = haloTex();
     // up to the underside of the black START · FINISH banner (its centre H - 0.6, its height (width + 0.6) / 8)
-    const hh = H - 0.6 - (width + 0.6) / 16;
+    const hh = ON_ARCH ? ON_ARCH.clear - 0.05 : H - 0.6 - (width + 0.6) / 16;
     st.halo = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.6, hh), new THREE.MeshBasicMaterial({
       map: ht, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true,
     }));
@@ -313,10 +318,12 @@ export function createDecor(track, world) {
     st.halo.visible = st.haloOn;
     fixed.add(st.halo);
     const bt = bannerTex();
+    // (on the gantry's beam between its two neon lines, a little off each face)
+    const bw = ON_ARCH ? 7.2 : width + 0.6, by = ON_ARCH ? ON_ARCH.clear + ON_ARCH.beam / 2 : H - 0.6, off = ON_ARCH ? ON_ARCH.depth / 2 + 0.03 : 0.05;
     for (const back of [0, 1]) {
-      const b = new THREE.Mesh(new THREE.PlaneGeometry(width + 0.6, (width + 0.6) / 8), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, fog: true }));
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw / 8), new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false, fog: true }));
       b.rotation.y = yaw + (back ? 0 : Math.PI);
-      b.position.set(st.x - st.t[0] * (back ? -0.05 : 0.05), y0 + H - 0.6, st.z - st.t[1] * (back ? -0.05 : 0.05));
+      b.position.set(st.x - st.t[0] * (back ? -off : off), y0 + by, st.z - st.t[1] * (back ? -off : off));
       b.renderOrder = 3;
       fixed.add(b);
     }

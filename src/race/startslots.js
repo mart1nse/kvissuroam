@@ -13,21 +13,22 @@ const STEP = 7;              // metres between spots one behind the other
 // centre line (src/race/startlane.js counts the bays as the start lane for a car put there, until it is on the road)
 export const BAYS = { from: -STEP, to: 3 * STEP, right: 5.9 };
 // along the lap from its spawn point: [metres along (minus is back up the street), metres to the right]
-function layout() {
+function layout(bays) {
   const out = [];
   // the bays by the theatre park: their middle is 5.9 m right of the lap's centre line (the bollards stand at
   // 7.9, the lap's edge at 3.8), flat from 10 m back up the street to 25 m on (further back the ground there
   // humps where the kerb bends in to the Vanemuine steps, and further on it bends in to the corner)
-  for (let a = BAYS.from; a <= BAYS.to; a += STEP) out.push([a, BAYS.right]);
+  // (bays: false where the start has none beside it: the Audru circuit's, on a 12 m track between grass)
+  if (bays) for (let a = BAYS.from; a <= BAYS.to; a += STEP) out.push([a, BAYS.right]);
   // the lap road back up the street, two side by side (the wall of the park above is 4 m left of the line)
   for (let a = -STEP; a >= -70; a -= STEP) out.push([a, -1.7], [a, 1.7]);
   return out;
 }
 
-export function slots(track, start) {
+export function slots(track, start, bays = true) {
   const { P, tan, N, spawnI } = track;
   const list = [{ ...start, d: 0 }];
-  for (const [a, side] of layout()) {
+  for (const [a, side] of layout(bays)) {
     // (track points are ~2 m apart: walk to the one at that distance along)
     let i = spawnI, left = Math.abs(a);
     const dir = a < 0 ? -1 : 1;

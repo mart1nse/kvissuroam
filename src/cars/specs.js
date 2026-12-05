@@ -414,6 +414,11 @@ export const CARS = {
     shiftTime: 0.3,             // a manual change: clutch, lever, clutch (the real ASG: 0.2 s, 0.15 in its quickest mode)
     limiter: null,
     abs: 0.2,                   // a touch of anti-lock, as the other sports cars (Martin 2026-11-22)
+    // its stability control (VDIM) under brakes at speed: the fronts are kept to what the rear tyres can balance from
+    // 90 km/h on, wholly from 150, so a little steering and the brakes stamped on at speed no longer bring the tail
+    // round (Martin 2026-12-05: "the hrear always wants to step out, even it seesm at the slightest of angles, causing
+    // often a spin"); under 90 km/h braking into a turn rotates the car as on every other car
+    brakeKeep: [90, 150],
     ref: { zeroTo100: 3.7, top: 325, powerKw: 412 },
   },
   audi200: {

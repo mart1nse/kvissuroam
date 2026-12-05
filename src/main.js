@@ -1149,7 +1149,7 @@ async function boot() {
   fahle = TALLINN ? createFahle(scene, world, { shadows: !isTouch }) : null;   // Fahle by Tartu mnt: the tower and its glass box, the limestone quarter, the old wall, the chimneys, Tartu mnt 85 (src/world/tln/fahle.js)
   sikupilli = TALLINN ? createSikupilli(scene, world, { shadows: !isTouch }) : null;   // Sikupilli Prisma's front to Tartu mnt, its roof name and pylon (src/world/tln/sikupilli.js)
   jarvevana = TALLINN ? createJarvevana(scene, world, { shadows: !isTouch }) : null;   // Tartu mnt past the Peterburi tee viaduct: the Peugeot and Lexus dealers, the mural, the railway bridge's signs (src/world/tln/jarvevana.js)
-  audruPlace = PARNU ? createAudru(scene, world) : null;   // the Audru circuit's white edge lines and kerbs (src/world/prn/audru.js)
+  audruPlace = PARNU ? createAudru(scene, world, { shadows: !isTouch }) : null;   // the Audru circuit's white edge lines, kerbs, pit wall and tyre walls (src/world/prn/audru.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)
   kopliLiinid = TALLINN ? createKopliLiinid(scene, world, { shadows: !isTouch }) : null;   // Kopli liinid's houses and lanes and the seaside promenade (src/world/tln/kopliliinid.js)
   laike = TALLINN ? createLaike(scene, world, { shadows: !isTouch }) : null;     // the Mercedes and Tesla dealers on Läike tee in Peetri (src/world/tln/laike.js)

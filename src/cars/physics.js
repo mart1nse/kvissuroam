@@ -90,6 +90,8 @@ export function setLaunch(on, rpm = null) { launchManual = !!on; launchRpm = rpm
 export function setTurnIn(mode) { turnInHigh = mode === 'high'; }
 const LON_SHARE = 0.7;           // how much cornering eats into traction (1 = full friction circle)
 const SPIN_YAW = 0.04;          // left/right traction imbalance while the wheels spin
+const LSD_K = 1, LSD_SLIDE = 0.15;   // ...all of the push its locking share gives, gone at this body slip (rad)
+const LSD_FROM = 0.3;          // a limited-slip differential works from this share of the tyres' grip used sideways (spec.lsd)
 const DONUT = 0.4;              // how firmly a held donut is kept going (share of m*g*L as yaw moment)
 const DONUT_LO = 0.6, DONUT_HI = 1.1;    // ...the slide angle band it keeps the car in (rad)
 const DONUT_WAIT = 0.3;          // ...and only starts pushing a car round this long after it is floored (s)
@@ -1713,6 +1715,19 @@ function substep(car, input, world, dt) {
   car.fxOwn = FX - (car.thrustN || 0);     // (the push along the car without its thrusters: thrust.js gives what is missing near the top)
   const FY = fyF * cd + fxF * sd + fyR + slopeY - 0.5 * RHO * s.cdA * 1.6 * car.vy * Math.abs(car.vy);
   let MZ = car.a * (fyF * cd + fxF * sd) - car.b * fyR;
+  // Limited-slip differentials (spec.lsd = [front, rear], each the share of an axle's drive its differential can send
+  // to one side; Martin 2026-12-05 on the Murciélago, 25 % front and 45 % rear: "the understeery nature on throttle can
+  // perhaps be alleviated with limited slip differential modelling"). The single-track model has no left and right
+  // wheels, so this is what an LSD adds on the power through a bend: as the weight leaves the inside wheels, an open
+  // differential would let the inner one spin away; the LSD sends the drive to the loaded outer wheels instead, and
+  // their push, half a track out from the middle, turns the car into the bend. Nothing at low cornering load (there a
+  // locked differential would push straight on, which is left out) and nothing off the throttle or on the handbrake.
+  if (s.lsd && throttle > 0 && car.vx > 3 && !open) {
+    const load = Math.min(1, Math.max(0, (Math.abs(car.ay) / (G * (s.grip ?? 1)) - LSD_FROM) / (1 - LSD_FROM)));
+    // (and less of it as the car slides: then both rear wheels spin together whatever the differential does)
+    const grip = Math.max(0, 1 - bodySlip / LSD_SLIDE);
+    MZ += Math.sign(car.yawRate) * load * grip * LSD_K * hw * (s.lsd[0] * Math.max(0, fxF) * cd + s.lsd[1] * Math.max(0, fxR));
+  }
   // Spinning wheels never bite evenly left and right, so a hard launch tugs
   // the car a touch off line, more so on rough ground.
   if (car.spin > 0) {

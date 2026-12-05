@@ -298,6 +298,10 @@ def water(hN):
     if CITY == 'tallinn':
         # Tallinn: the sea and the Pirita river (sea level from its mouth up past the Lükati bridge) are one water
         main = [g for p, g in streams if 'Pirita' in (p.get('nimetus') or '')] + [g for p, g in feats('E_201_meri_a', detail_box.buffer(2000))]
+    if CITY == 'parnu':
+        # Pärnu (5 Dec 2026): the bay, the Pärnu river through the town and the Sauga river that joins it by the harbour
+        # are one water at sea level
+        main = [g for p, g in streams if (p.get('nimetus') or '') in ('Pärnu jõgi', 'Sauga jõgi')] + [g for p, g in feats('E_201_meri_a', detail_box.buffer(2000))]
     if not main and not os.environ.get('BAKE_ONLY'):
         main = [max((g for p, g in streams), key=lambda g: g.area)]
     # (a partial bake far from the Emajõgi has no river: RIVER_LEVEL gives its level for meta.json)

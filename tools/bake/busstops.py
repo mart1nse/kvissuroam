@@ -26,13 +26,13 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 CITY = os.environ.get('CITY', 'tartu')
 TLN = CITY == 'tallinn'
-DATA = os.path.join(ROOT, 'public', 'data', *(['tln'] if TLN else []))
-OUT = os.path.join(DATA, 'busstops.json') if TLN else os.path.join(ROOT, 'src', 'world', 'busstops.json')
+DATA = os.path.join(ROOT, 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn']}.get(CITY, [])))
+OUT = os.path.join(DATA, 'busstops.json') if CITY != 'tartu' else os.path.join(ROOT, 'src', 'world', 'busstops.json')      # (Pärnu's too, 5 Dec 2026)
 MAIN = {'Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste'}
 D = 1.55            # shelter depth
 LENS = [4.6, 3.6]   # tried in turn
 # the hand-built shelters already standing: no second one there (Emajõe, Lai, Kroonuaia)
-HAND = [] if TLN else [(1416.2, 2277.6), (1205.4, 2493.9), (1228.4, 2302.6)]
+HAND = [] if CITY != 'tartu' else [(1416.2, 2277.6), (1205.4, 2493.9), (1228.4, 2302.6)]
 HAND_R = 30
 # Tallinn's hand-built places (src/world/tln/): no shelter there, they build their own ground and fronts. (x, z, r)
 TLN_HAND = [
@@ -201,8 +201,8 @@ def main(pbf):
         return pts
 
     lap = None
-    if TLN:
-        P = np.array(json.load(open(os.path.join(ROOT, 'src', 'race', 'pirita.json')))['pts'], float)[:, :2]
+    if CITY != 'tartu':
+        P = np.array(json.load(open(os.path.join(ROOT, 'src', 'race', 'pirita.json' if TLN else 'audru.json')))['pts'], float)[:, :2]
         lap = P
 
     def near_lap(x, z, r):

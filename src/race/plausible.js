@@ -26,7 +26,7 @@
 //   gas    the most the tank was overdrawn by, as a share of a full one: refused past GAS_OVER
 //   air    seconds the car was turning over while in free flight: a kickflip, which the game does not allow
 //          once a lap or a stage run is on (refused at any: AIR_MAX)
-import { createCar, stepCar, TYRE_GRIP, FAN_LOOSE } from '../cars/physics.js';
+import { createCar, stepCar, stickShift, TYRE_GRIP, FAN_LOOSE } from '../cars/physics.js';
 import { GAS_V, REFILL_S, FADE, TANK_S, refillTank } from '../cars/thrust.js';
 
 const G = 9.81;
@@ -86,9 +86,12 @@ const LOOSE_PATCH = 1.13;            // loose ground's best patches (physics.js:
 const cache = new Map();
 // (one run: flat out from a standstill to its top speed, then a full stop. fanOff: with the suction fans off;
 // a car with thrusters is run with its tank held empty, the gas's weight off it, or with full: held full, as it is
-// all through a timed run now that there is no BOOST on one; gravel: on flat gravel, on these tyres)
-function* flatOut(spec, every, fanOff, full = false, gravel = null) {
+// all through a timed run now that there is no BOOST on one; gravel: on flat gravel, on these tyres; lever: with the
+// options' MANUAL gearbox, car.hand, moved up once the road speed turns the engine at this share of its redline)
+function* flatOut(spec, every, fanOff, full = false, gravel = null, lever = 0) {
   const car = createCar(spec, { x: 0, z: 0, yaw: 0 });
+  if (lever) car.hand = true;
+  const rpmOf = (g) => Math.abs(car.vx) / spec.wheelRadius * spec.gears[g - 1] * spec.finalDrive * (60 / (2 * Math.PI));
   const ground = gravel ? flatGravel : flat;
   if (gravel) car.tyres = gravel;
   const dt = 1 / 60, W = 30;                             // (half-second spans)
@@ -99,6 +102,7 @@ function* flatOut(spec, every, fanOff, full = false, gravel = null) {
   let top = 0, still = 0;
   for (let i = 0; i < 60 * 150 && still < 60 * 6; i++) {
     light();
+    if (lever && car.shiftTimer <= 0 && car.gear < spec.gears.length && rpmOf(car.gear) >= spec.engine.redline * lever - 1) stickShift(car, 1);
     // (a car with thrusters is held straight: the rear-driven Rocket with its fans off spins on a floored wheel left
     // alone, and its limits then read ~265 km/h; judged by its motors alone on a timed run that was 1.7 s over at 405)
     stepCar(car, steady ? { up: 1, steer: Math.max(-1, Math.min(1, -car.yaw * 2 - car.yawRate * 0.3)) } : { up: 1 }, ground, dt);
@@ -126,6 +130,19 @@ export function* carLimitsSteps(spec, every = 0) {
   if (lim) return lim;
   const T = spec.thrusters, light = spec.mass - (T?.gasKg || 0);
   let { top, pull, stop } = yield* flatOut(spec, every, false);
+  // (and with the MANUAL gearbox (Martin 5 Dec 2026), each gear held to the redline or changed a little earlier: holding a
+  // gear past the automatic's shift point pulls more at those speeds (the Passat 1.10, the bus 1.08 of the automatic's
+  // run), and a change made by hand before the tyres have spun up leaves them spinning less in the next gear (the F40 up
+  // to 1.3 at 137 km/h, the CR-V 1.3; the automatic with one A does the same). At each speed the best of the runs.
+  // tools/manual-gearbox-test.mjs)
+  if (spec.engine.type !== 'ev' && !T) {
+    for (const lever of [1, 0.9]) {
+      const o = yield* flatOut(spec, every, false, false, null, lever);
+      const both = new Float64Array(Math.max(pull.length, o.pull.length));
+      for (let k = 0; k < both.length; k++) both[k] = Math.max(pull[k] || 0, o.pull[k] || 0);
+      pull = both; top = Math.max(top, o.top);
+    }
+  }
   if (T && spec.fanDown) {
     // (with the fans off it grips less and runs on to a higher top speed: at each speed the better of the two)
     const o = yield* flatOut(spec, every, true);

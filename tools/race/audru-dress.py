@@ -93,7 +93,8 @@ for s in (1, -1):
         wh = (~gr) & (l - b0 > 28)
         bl = (~gr) & (~wh) & ((bb - rr) - tn > 9) & (l > b0 - 25)
         pt = wh | bl
-        op[i] = int(gr[8:].mean() < 0.3 and pt[8:].mean() < 0.3)      # asphalt on from 0.7 m past the edge
+        wall = (l < b0 - 55)[8:].sum() >= 3                           # (a black band within 4 m: the pit wall and its shadow, 2 m past the line)
+        op[i] = int(gr[8:].mean() < 0.3 and pt[8:].mean() < 0.3 and not wall)      # asphalt on from 0.7 m past the edge
     op = ndimage.binary_opening(np.concatenate([op[-4:], op, op[:4]]).astype(bool), np.ones(3))[4:-4]
     open_[s] = op.astype(int)
 
@@ -184,7 +185,7 @@ img = np.clip(GREY * tone, 0, 255).astype(np.uint8)
 dstd = os.path.join(HERE, '../../public/data/prn/audru')
 if os.environ.get('TARMAC'): os.makedirs(dstd, exist_ok=True)
 per = N // STRIPS
-assert per * STRIPS == N, 'the lap\'s points do not divide into the strips: change STRIPS'
+if os.environ.get('TARMAC'): assert per * STRIPS == N, 'the lap\'s points do not divide into the strips: change STRIPS'
 ring = np.concatenate([img, img[:1]])
 size = 0
 # (not laid in the game: Martin 5 Dec 2026 "remove the tarmac layer ... just leave the initial tarmac". Written only
@@ -196,7 +197,7 @@ for k in range(STRIPS if os.environ.get('TARMAC') else 0):
 
 dst = os.path.join(HERE, '../../src/world/prn/audru-dress.json')
 old = json.load(open(dst)) if os.path.exists(dst) else {}
-res = {'strips': {'n': STRIPS, 'per': per, 'px': PX, 'half': HALF, 'cols': cols}, 'openL': open_[1].tolist(), 'openR': open_[-1].tolist(), 'vergeL': verge[1].tolist(), 'vergeR': verge[-1].tolist(), 'kerbs': kerbs, 'walls': old.get('walls', [])}
+res = {'openL': open_[1].tolist(), 'openR': open_[-1].tolist(), 'vergeL': verge[1].tolist(), 'vergeR': verge[-1].tolist(), 'kerbs': kerbs, 'walls': old.get('walls', [])}
 json.dump(res, open(dst, 'w'), separators=(',', ':'))
 print('verge m2', int((verge[1].sum() + verge[-1].sum()) * 2), 'kerbs', len(kerbs), 'm', sum(k['n'] for k in kerbs) * 2, '· open', int(open_[1].sum() * 2), int(open_[-1].sum() * 2), 'm · pictures', STRIPS, 'x', cols, 'x', per * PX + 1, size // 1024, 'KB ·', os.path.getsize(dst) // 1024, 'KB')
 if len(sys.argv) > 2:                                # a look: the unwrapped photo with the edges and kerbs found, the pictures beside it

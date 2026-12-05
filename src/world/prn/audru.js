@@ -31,6 +31,7 @@ const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE 
 const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
 const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
 const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pit wall's thickness, a tyre across, a belt barrier's
+const LINE_IN = 0.02, LINE_OUT = 0.18;    // m: the painted edge line from just inside the lap's edge out over the photo's line
 const GANTRY_AT = 5;                     // lap points past the line (10 m), as the photo has it
 
 const P = LAP.pts, HW = LAP.hw, N = P.length;
@@ -99,7 +100,7 @@ export function createAudru(scene, world, { shadows = true } = {}) {
         for (let i = 0; i <= N; i++) {
           const k = i % N, v = V[k];
           if (!(v > 0)) { open = false; continue; }
-          const d0 = HW[k] + (kerbW[s][k] ? kerbW[s][k] - 0.05 : -0.02), d1 = HW[k] + v, mid = d0 + (d1 - d0) * 0.6;
+          const d0 = HW[k] + (kerbW[s][k] ? kerbW[s][k] - 0.05 : LINE_OUT - 0.01), d1 = HW[k] + v, mid = d0 + (d1 - d0) * 0.6;
           const n0 = pos.length / 3;
           for (const [d, f] of [[d0, 1], [mid, 1], [d1, 0]]) { const [x, z] = at(k, s * d); pos.push(x, h(x, z) + 0.03, z); fade.push(f); }
           if (open) idx.push(o, o + 1, n0, n0, o + 1, n0 + 1, o + 1, o + 2, n0 + 1, n0 + 1, o + 2, n0 + 2);
@@ -118,7 +119,10 @@ export function createAudru(scene, world, { shadows = true } = {}) {
       }
     }
     yield;
-    // ---- the white edge lines (15 cm, just inside each edge, none across a link road's mouth)
+    // ---- the white edge lines, laid on the photo's own (Martin 5 Dec 2026: "make the your side painted white lines follow
+    // the white lines that are visible from looking above"): the lap's edge is the inner side of the photo's line, read
+    // off it as one smooth curve (tools/race/build-audru.py), and the line covers it from there out, 20 cm; none across
+    // a link road's mouth
     {
       const pos = [], col = [], idx = [];
       const cl = new THREE.Color(LINE);
@@ -128,7 +132,7 @@ export function createAudru(scene, world, { shadows = true } = {}) {
         for (let i = 0; i < N; i++) {
           const j = (i + 1) % N;
           if (O[i] || O[j]) continue;
-          quad(pos, col, idx, [y(at(i, s * (HW[i] - 0.19))), y(at(i, s * (HW[i] - 0.04))), y(at(j, s * (HW[j] - 0.19))), y(at(j, s * (HW[j] - 0.04)))], cl);
+          quad(pos, col, idx, [y(at(i, s * (HW[i] - LINE_IN))), y(at(i, s * (HW[i] + LINE_OUT))), y(at(j, s * (HW[j] - LINE_IN))), y(at(j, s * (HW[j] + LINE_OUT)))], cl);
         }
         if (jobs.late()) yield;
       }

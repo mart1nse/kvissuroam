@@ -14,7 +14,12 @@ parts, and a steel rail beside the start. So:
     (a ditch or a shadow has none), or along a good part of a long one;
   - many lidar points a metre means stacked tyres ('t', as high as the lidar found them), few a belt ('b');
   - the one within 8 m of the track is the steel rail by the start line ('r');
-  - the pit wall ('p', found the first time from the lidar along the lap) is kept as it is in the file.
+  - the pit wall ('p') is read off the photo beside the lap's edge (Martin 5 Dec 2026: "make the start finish
+    straight right hand side barrier also follow the nice smooth arc of that bend and the white line of it"; the
+    wall first found from the lidar's points zigzagged from one half metre to the next). The photo shows the wall as a
+    light foot and a black band behind it (the wall's and its fence's shadow) some 2 m past the edge line: where that
+    band begins is read every half metre along the pit side, smoothed over some 12 m as a distance from the edge line
+    (which is itself a smooth curve on the photo's white line), and the wall is laid there, as long as the band goes.
 """
 import json, os, sys
 import numpy as np
@@ -56,7 +61,46 @@ lap = json.load(open(os.path.join(HERE, '../../src/race/audru.json')))
 L = np.array(lap['pts'], float)[:, :2]; HW = np.array(lap['hw'], float); LT = cKDTree(L)
 dst = os.path.join(HERE, '../../src/world/prn/audru-dress.json')
 d = json.load(open(dst))
-pit = [w for w in d.get('walls', []) if w['k'] == 'p']
+
+def pit_wall():
+    full = np.load(sys.argv[1]); lumf = full.astype(np.float32).mean(-1)
+    n = len(L); SUB = 4
+    T = np.roll(L, -1, 0) - np.roll(L, 1, 0); T /= np.hypot(*T.T)[:, None]
+    NL = np.stack([T[:, 1], -T[:, 0]], 1)
+    a = np.arange(n * SUB) / SUB; i0 = a.astype(int); i1 = (i0 + 1) % n; f = (a - i0)[:, None]
+    pc = L[i0] * (1 - f) + L[i1] * f; nn = NL[i0] * (1 - f) + NL[i1] * f; hw = HW[i0] * (1 - f[:, 0]) + HW[i1] * f[:, 0]
+    ds = np.arange(-3.0, 4.0, 0.1); k0 = int(round((1.2 + 3.0) / 0.1))                    # the band is looked for from 1.2 m past the edge
+    best = None
+    for s in (1, -1):
+        q = pc[:, None, :] + s * nn[:, None, :] * (hw[:, None] + ds[None, :])[:, :, None]
+        v = ndi.map_coordinates(lumf, [(q[..., 1] - Z0) / 0.125, (q[..., 0] - X0) / 0.125], order=1, mode='nearest')
+        dark = v < np.median(v[:, :20], axis=1)[:, None] - 55
+        run = ndi.uniform_filter1d(dark.astype(np.float32), 5, axis=1, origin=-2) >= 0.8    # 4 of the next 5 (0.5 m)
+        off = np.where(run[:, k0:].any(1), ds[k0 + np.argmax(run[:, k0:], axis=1)], np.nan)
+        if best is None or np.isfinite(off).sum() > np.isfinite(best[1]).sum(): best = (s, off)
+    s, off = best
+    has = np.isfinite(off)
+    has = ndi.binary_opening(ndi.binary_closing(np.concatenate([has[-80:], has, has[:80]]), np.ones(31)), np.ones(61))[80:-80]    # gaps under 15 m closed, under 30 m of band is no wall
+    # the longest run (the ring opened where there is no band)
+    st = int(np.argmin(has)); idx = (st + np.arange(len(has))) % len(has); hh = has[idx]
+    runs = []; j = 0
+    while j < len(hh):
+        if hh[j]:
+            a0 = j
+            while j < len(hh) and hh[j]: j += 1
+            runs.append((a0, j))
+        else: j += 1
+    a0, a1 = max(runs, key=lambda r: r[1] - r[0]); rows = idx[a0:a1]
+    v = off[rows]; w = np.isfinite(v).astype(float); v = np.where(w > 0, v, 0)
+    g = lambda x: ndi.gaussian_filter1d(x, 24, mode='nearest')
+    for it in range(4):
+        sm = g(v * w) / np.maximum(g(w), 1e-6)
+        w = np.where(np.abs(v - sm) > 0.35, 0, w)
+    sm = g(v * w) / np.maximum(g(w), 1e-6) + 0.05                                        # (the wall's middle, just inside where its shadow begins)
+    pts = (pc[rows] + s * nn[rows] * (hw[rows] + sm)[:, None])[::SUB]
+    return [{'k': 'p', 'h': 1.0, 'pts': [[round(float(x), 2), round(float(z), 2)] for x, z in pts]}], float(np.median(sm))
+
+pit, pit_off = pit_wall()
 PT = cKDTree(np.concatenate([np.array(w['pts']) for w in pit])) if pit else None
 
 # the photo's thin black lines, at 0.25 m
@@ -109,5 +153,6 @@ for k, sl in enumerate(ndi.find_objects(lab)):
 d['walls'] = pit + walls
 json.dump(d, open(dst, 'w'), separators=(',', ':'))
 ln = lambda kk: int(sum(len(w['pts']) * 2 for w in d['walls'] if w['k'] == kk))
+print('the pit wall', round(pit_off, 2), 'm past the edge line')
 print(len(d['walls']), 'walls · pit', ln('p'), 'm · tyres', ln('t'), 'm · belt', ln('b'), 'm · rail', ln('r'), 'm ·', os.path.getsize(dst) // 1024, 'KB')
 print([(w['k'], len(w['pts']) * 2) for w in walls])

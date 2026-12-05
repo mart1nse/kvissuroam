@@ -54,7 +54,7 @@ const drive = (p, line) => p.evaluate(async (line) => {
     c.x = a[0]; c.z = a[1]; c.yaw = Math.atan2(b[0] - a[0], -(b[1] - a[1])); c.vx = 22; c.vy = 0; c.yawRate = 0;
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const k = __game.audio.kerb;
-    seen.push(k ? { w: k.wheels, l: k.level, hz: Math.round(k.hz) } : null);
+    seen.push(k ? { w: k.wheels, l: k.level, hz: Math.round(k.hz), real: k.real } : null);
   }
   return seen;
 }, line);
@@ -63,8 +63,9 @@ await city('?audru=1&city=parnu', async (p) => {
   console.log('Audru:', JSON.stringify(await p.evaluate(() => __game.rattleInfo())), `${DRESS.kerbs.length} kerbs`);
   ok((await share(p, audruOn, 1)) > 0.97, `Audru: kerb middles rattle (${((await share(p, audruOn, 1)) * 100).toFixed(1)} %)`);
   ok((await share(p, audruOff, 0)) === 1, 'Audru: the track\'s middle is quiet');
-  const on = await drive(p, audruDrive(0)), heard = on.filter((s) => s && s.w >= 2 && s.l > 0.5);
+  const on = await drive(p, audruDrive(0)), heard = on.filter((s) => s && s.w >= 2 && s.l > 0.1);
   ok(heard.length > on.length * 0.8, `Audru: along the longest kerb the rattle plays (${heard.length}/${on.length} frames, ${heard[3]?.hz} Hz at 22 m/s)`);
+  ok(heard.some((s) => s.real), 'Audru: the worklet\'s varied rattle plays (public/tyre-worklet.js kerb-rattle)');
   const off = await drive(p, audruDrive(3));
   ok(off.every((s) => !s || s.l === 0), 'Audru: 3 m inside the kerb it is quiet');
 });

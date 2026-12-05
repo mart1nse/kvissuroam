@@ -406,17 +406,17 @@ export function createAudio() {
   // the rattle of a race track's kerb under our own wheels (src/audio-kerb.js; where the kerbs are: src/race/rattle.js)
   let rattle = null;
   function kerbRattle(car, on, v, t) {
-    let n = 0, kind = 0;
+    let n = 0, kind = 0, mask = 0;
     if (on && v > 1.5) {
       const sY = Math.sin(car.yaw), cY = Math.cos(car.yaw), hw = (car.spec.track || 1.5) / 2;
       for (let k = 0; k < 4; k++) {
         const lx = k < 2 ? car.a : -car.b, ly = k % 2 ? hw : -hw;
         const r = rattleAt(car.x + sY * lx + cY * ly, car.z - cY * lx + sY * ly);
-        if (r) { n++; kind = r; }
+        if (r) { n++; kind = r; mask |= 1 << k; }
       }
     }
     if (!rattle) { if (!n || !noiseBuf) return; rattle = createKerbRattle(ctx, noiseBuf, bus); }
-    rattle.step(t, n, v, kind);
+    rattle.step(t, mask, v, kind);
   }
 
   function update(car, active) {

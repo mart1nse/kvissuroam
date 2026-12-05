@@ -39,7 +39,7 @@ export function beachWalls(walls) {
 }
 
 // ---- painted bays
-const BAYS = {
+export const BAYS = {
   // an upper floor of ribbon windows
   rib: [3.2, 3.25, '#f3f1eb', (P) => { P.win(0.2, 1.0, 3.0, 2.45, { frame: '#fbfaf6', glass: '#56697f', bars: 3, fw: 0.06, sill: 0.06, sc: '#d9d6cd' }); P.r(0, 3.17, 3.2, 3.25, '#e6e3db'); }],
   // the hotel's tall ground floor
@@ -58,17 +58,19 @@ const BAYS = {
   hg: [3.2, 3.2, '#2e3238', (P) => { P.win(0.1, 0.1, 3.1, 3.05, { frame: '#22262b', glass: '#3d4c59', bars: 1, fw: 0.08, sill: 0 }); }],
 };
 
-function kit(world, group, shadows) {
+export function kit(world, group, shadows) {
   const CK = cellKit(group, { shadows, size: 512 }), p = new Parts(), geos = [], solids = [];
   const keep = (g) => (geos.push(g), g);
-  const use = (key) => { const [w, h, base, draw] = BAYS[key]; return CK.cell(key, w, 0, h, base, draw, 40); };
-  // bays of `key` along the wall a..b whose outside is on n's side, their foot at gy
-  function face(a, b, n, gy, key) {
+  const use = (key) => { const [w, h, base, draw, ppm = 40] = BAYS[key]; return CK.cell(key, w, 0, h, base, draw, ppm); };
+  // bays of `key` along the wall a..b whose outside is on n's side, their foot at gy (with an outline: one piece, cut to it)
+  function face(a, b, n, gy, key, outline = null) {
     const C = use(key);
     let ux = b[0] - a[0], uz = b[1] - a[1];
     if (-uz * n[0] + ux * n[1] < 0) { [a, b] = [b, a]; ux = -ux; uz = -uz; }
-    const len = Math.hypot(ux, uz), k = Math.max(1, Math.round(len / C.w));
-    for (let i = 0; i < k; i++) CK.put([a[0] + (ux * i) / k, a[1] + (uz * i) / k], [a[0] + (ux * (i + 1)) / k, a[1] + (uz * (i + 1)) / k], gy, key);
+    const len = Math.hypot(ux, uz), k = outline ? 1 : Math.max(1, Math.round(len / C.w));
+    const ox = (-uz / len) * 0.07, oz = (ux / len) * 0.07;         // (clear of the block's wall, whose corners sit on a 5 cm grid)
+    a = [a[0] + ox, a[1] + oz];
+    for (let i = 0; i < k; i++) CK.put([a[0] + (ux * i) / k, a[1] + (uz * i) / k], [a[0] + (ux * (i + 1)) / k, a[1] + (uz * (i + 1)) / k], gy, key, outline);
   }
   // a box lying along a..b, moved `out` metres to n's side
   function bar(a, b, n, out, y0, y1, depth, hex) {

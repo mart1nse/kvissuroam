@@ -17,7 +17,7 @@ from config import *  # noqa
 MIN_BUILDINGS = 12
 SRC = sys.argv[1]
 here = os.path.dirname(os.path.abspath(__file__))
-ortho = os.path.join(here, '..', '..', 'public', 'data', *(['tln'] if CITY == 'tallinn' else []), 'ortho')
+ortho = os.path.join(here, '..', '..', 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn']}.get(CITY, [])), 'ortho')
 n = Counter()
 for f in json.load(open(f'{SRC}/etak_bbox.json'))['E_401_hoone_ka']:
     c = shape(f['g']).representative_point()

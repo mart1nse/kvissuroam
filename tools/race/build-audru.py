@@ -123,35 +123,23 @@ for it in range(6):
 p, L = resample(p, STEP)
 
 # ---- the edges off the air photo (Martin 5 Dec 2026: "make all the track edges smooth, currently there is quite a bit
-# of zigzagginess"): the map's asphalt outline is drawn by hand in half metre steps, the photo shows the paint. With
-# the photo's mosaic given (sys.argv[1], the one tools/race/audru-dress.py reads), each side's edge is read off it at
-# every point (the white line's outer side, or where the grass begins), the gaps (link roads' mouths, the pit
-# straight's wide asphalt) are bridged, both are smoothed over some 25 m, and the line is moved to their middle: the
-# lap's width is then the same either side and every edge that hangs on it (the halo, the laid tarmac, the lines,
-# the kerbs) is one smooth curve.
-MOS = np.load(sys.argv[1]).astype(np.int16) if len(sys.argv) > 1 else None
+# of zigzagginess", and later that day, of the painted edge lines: "make them follow the white lines that are visible
+# from looking above. they usually arc smoothly and do not do rough edges that much. currently they wander around").
+# The map's asphalt outline is drawn by hand in half metre steps; the photo shows the paint. With the photo's mosaic
+# given (sys.argv[1], the one tools/race/audru-dress.py reads), the photo is unwrapped along the line for each side
+# (a row every 0.5 m, a column every 0.1 m out from the line) and the white edge line is followed through it as one
+# way: the inner side of the paint (the white line, a kerb's blocks, the dashes across a link road's mouth), or
+# where the grass begins when there is no paint, chosen so that the way never steps sideways more than the paint
+# is worth. So a mouth with nothing across it is crossed straight, and a car, a shadow or the Land Board's letters
+# on the photo do not pull it aside. What is left is smoothed over some 16 m (readings that stand off it by over
+# 0.3 m count for nothing), the line is moved to the middle of the two sides, and that is done again until both
+# sides are as far from it: the lap's width is then the same either side and every edge that hangs on it (the halo,
+# the painted lines, the kerbs, the cones) is one smooth curve on the photo's own white line.
+MOS = np.load(sys.argv[1]) if len(sys.argv) > 1 else None
 MX0, MZ0, MRES = -352.0, -232.0, 0.125
-DD = np.arange(1.5, 12.0, 0.125)
-
-def photo_edge(q, t, n):
-    al = np.array([-0.5, -0.25, 0, 0.25, 0.5])
-    pts = q[None, None, :] + n[None, None, :] * DD[:, None, None] + t[None, None, :] * al[None, :, None]
-    c = np.median(MOS[np.clip(((pts[..., 1] - MZ0) / MRES).astype(int), 0, MOS.shape[0] - 1), np.clip(((pts[..., 0] - MX0) / MRES).astype(int), 0, MOS.shape[1] - 1)], axis=1)
-    r, g, b = c[:, 0], c[:, 1], c[:, 2]
-    lum = (r + g + b) / 3; base = np.median(lum[:16]); tint = np.median((b - r)[:16])
-    grass = ((r - g) > 7) & ((r - b) > 30)
-    paint = (~grass) & ((lum - base > 28) | (((b - r) - tint > 12) & (lum > base - 25)))
-    e = next((k for k in range(len(DD) - 12) if grass[k:k + 12].mean() > 0.75), -1)
-    if e < 0: return np.nan
-    k1 = next((k for k in range(min(e + 4, len(DD) - 1), max(e - 24, 0), -1) if paint[k]), -1)
-    if k1 < 0: return DD[e] - 0.3
-    k0 = k1
-    while k0 - 1 >= 0 and (paint[k0 - 1] or (k0 - 2 >= 0 and paint[k0 - 2])) and k1 - k0 < 16: k0 -= 1      # (the whole band: a kerb lies outside the edge)
-    return DD[k0] + 0.2
-
-def ring_fill(v):
-    ok = ~np.isnan(v); i = np.arange(len(v))
-    return np.interp(i, np.concatenate([i[ok] - len(v), i[ok], i[ok] + len(v)]), np.tile(v[ok], 3))
+SUB, DA = 4, 0.1                      # rows for each lap point, m across a column
+DS = np.arange(1.5, 13.0, DA)         # m out from the line
+SIG = 16                              # rows (8 m): the smoothing of a side's readings
 
 def ring_smooth(v, k):
     ker = np.hanning(2 * k + 1); ker /= ker.sum()
@@ -161,31 +149,90 @@ def frame(p):
     t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.hypot(*t.T)[:, None]
     return t, np.stack([t[:, 1], -t[:, 0]], 1)
 
-def sides(p):
-    t, nL = frame(p)
-    out = []
-    for s in (1, -1):
-        v = np.array([photo_edge(q, tt, s * nn) for q, tt, nn in zip(p, t, nL)])
-        v[v > TRACK_W / 2 + 2.5] = np.nan                      # (wider than a track: a mouth or the pit straight)
-        m5 = ndimage.median_filter(np.concatenate([ring_fill(v)[-5:], ring_fill(v), ring_fill(v)[:5]]), 11, mode='nearest')[5:-5]
-        v = np.where(np.abs(v - m5) > 1.0, np.nan, v)          # (a stray reading: a car, a shadow)
-        # (a link road's mouth: where its corner rounds away the grass begins a metre or three further out for 10 to
-        # 30 m, and the edge bulged into every mouth. What stands out of the readings 60 m round it for under 44 m
-        # is no edge: the lowest then the highest of 22 points takes such bumps off and keeps a hairpin's wide exit)
-        f = ring_fill(v); k = 11
-        q = np.concatenate([f[-2 * k:], f, f[:2 * k]])
-        op = ndimage.grey_opening(q, size=2 * k + 1, mode='nearest')[2 * k:-2 * k]
-        v = np.where(f > op + 0.3, np.nan, v)
-        out.append(ring_smooth(ring_fill(v), 12))
-    return nL, out[0], out[1]
+def fine(p):
+    n = len(p); a = np.arange(n * SUB) / SUB; i0 = a.astype(int); i1 = (i0 + 1) % n; f = (a - i0)[:, None]
+    nL = frame(p)[1]
+    nn = nL[i0] * (1 - f) + nL[i1] * f
+    return p[i0] * (1 - f) + p[i1] * f, nn / np.hypot(*nn.T)[:, None]
+
+def ring_med(v, k):
+    return ndimage.median_filter(np.concatenate([v[-k:], v, v[:k]]), 2 * (k // 2) + 1)[k:-k]
+
+def read_side(pc, nn, s, hw_f, stiff):
+    """one side's edge at every row: (m from the line, how sure: 1 paint, 0.35 the grass's beginning, 0 nothing)"""
+    q = pc[:, None, :] + s * nn[:, None, :] * DS[None, :, None]
+    U = np.stack([ndimage.map_coordinates(MF[c], [(q[..., 1] - MZ0) / MRES, (q[..., 0] - MX0) / MRES], order=1, mode='nearest') for c in range(3)], -1)
+    r, g, b = U[..., 0], U[..., 1], U[..., 2]; lum = U.mean(-1)
+    M, C = lum.shape
+    inner = DS[None, :] < (hw_f[:, None] - 1.5)
+    base = ring_med(np.array([np.median(lum[a][inner[a]]) for a in range(M)]), 80)        # the tarmac's own light there
+    tint = ring_med(np.array([np.median((b - r)[a][inner[a]]) for a in range(M)]), 80)
+    grass = ((r - g) > 7) & ((r - b) > 30)
+    # (the pit straight's worn line is lighter than the dark tarmac either side of it, not than the middle's: a thin
+    # line stands out of what is 0.3 to 1.1 m before it and after it; a new patch's end is lighter than one side only)
+    md = ndimage.median_filter(lum, size=(1, 9), mode='nearest')
+    ridge = lum - np.maximum(np.concatenate([np.repeat(md[:, :1], 7, 1), md[:, :-7]], 1), np.concatenate([md[:, 7:], np.repeat(md[:, -1:], 7, 1)], 1))
+    white = (~grass) & ((lum - base[:, None] > 26) | (ridge > 14))
+    faint = (~grass) & (~white) & (lum - base[:, None] > 15)                                 # (a thin or worn line, blurred in the photo)
+    blue = (~grass) & (~white) & (((b - r) - tint[:, None]) > 12) & (lum > base[:, None] - 25)
+    tar = (~grass) & (~white) & (~blue) & (~faint)
+    before = np.zeros((M, C), np.float32)
+    for k in (1, 2, 3): before[:, k:] += tar[:, :-k]                                        # tarmac in the 0.3 m before
+    S = np.maximum(ndimage.maximum_filter1d(((white | blue) & (before >= 2.5)).astype(np.float32), 3, axis=1),
+                   ndimage.maximum_filter1d(np.maximum((faint & (before >= 2.5)) * 0.7, (grass & (before >= 2.5)) * 0.35).astype(np.float32), 3, axis=1))
+    # (a light strip with something black within the next metre is the foot of a wall and its shadow, not a line: along
+    # the pit wall the worn edge line runs 1.75 m before the wall's light foot)
+    dark = (lum < base[:, None] - 55).astype(np.float32)
+    foot = ndimage.maximum_filter1d(np.concatenate([dark[:, 6:], np.zeros((M, 6), np.float32)], 1), 11, axis=1) > 0     # dark 0.1 to 1.1 m on
+    S = np.where(foot, S * 0.5, S)                                                           # (still an edge where there is no other: a belt barrier close behind a line)
+    cost = -S + np.clip(np.abs(DS[None, :] - hw_f[:, None]) - 1.5, 0, None) * 0.25            # (not far from where the edge was taken to be)
+    idx = np.concatenate([np.arange(M // 2, M), np.arange(M), np.arange(0, M // 2)])        # the ring: twice round, the middle kept
+    cst = cost[idx]; R = len(idx)
+    acc = np.zeros((R, C), np.float32); bk = np.zeros((R, C), np.int8); acc[0] = cst[0]
+    for a in range(1, R):
+        prev = acc[a - 1]; best = prev.copy(); arg = np.zeros(C, np.int8)
+        for dl in (-1, 1):
+            sh = np.full(C, np.inf, np.float32)
+            if dl == 1: sh[1:] = prev[:-1] + stiff
+            else: sh[:-1] = prev[1:] + stiff
+            m_ = sh < best; best = np.where(m_, sh, best); arg = np.where(m_, dl, arg)
+        acc[a] = best + cst[a]; bk[a] = arg
+    path = np.zeros(R, int); path[-1] = int(np.argmin(acc[-1]))
+    for a in range(R - 1, 0, -1): path[a - 1] = path[a] - bk[a, path[a]]
+    pth = path[M - M // 2:2 * M - M // 2]
+    return DS[pth].astype(float), S[np.arange(M), pth].astype(float)
+
+def ring_fit(v, w):
+    k = SIG * 4
+    g = lambda x: ndimage.gaussian_filter1d(np.concatenate([x[-k:], x, x[:k]]), SIG, mode='nearest')[k:-k]
+    w = w + 0.02
+    for it in range(5):
+        sm = g(v * w) / g(w)
+        w = np.where(np.abs(v - sm) > 0.3, 0.02, w)
+    return g(v * w) / g(w)
+
+def sides(p, hw, stiff):
+    pc, nn = fine(p); hw_f = np.repeat(hw, SUB)
+    l, r = (ring_fit(*read_side(pc, nn, s, hw_f, stiff)) for s in (1, -1))
+    return frame(p)[1], l.reshape(-1, SUB).mean(1), r.reshape(-1, SUB).mean(1)
 
 if MOS is not None:
-    for it in range(3):
-        nL, l, r = sides(p)
-        p = smooth(p + nL * ((l - r) / 2)[:, None], 5)
-        p, L = resample(p, STEP)
-    nL, l, r = sides(p)
-    hw = np.clip((l + r) / 2, 4.5, TRACK_W / 2 + 1.5)
+    MF = [MOS[..., c].astype(np.float32) for c in range(3)]
+    hw = np.full(len(p), TRACK_W / 2)
+    # (what a step of one column sideways costs, a row on the paint being worth 1; and how much the line itself is
+    # smoothed, in points either way. The first line, down the middle of the map's asphalt, leans into every mouth
+    # and crossing, and seen from a leaning line a straight white line bends: so the first passes follow the paint
+    # loosely and straighten the line a good deal, the last ones hold to what is then a steady distance)
+    PASSES = [(0.4, 8)] * 4 + [(0.6, 4)] * 3 + [(1.0, 2)] * 6
+    for it, (stiff, k) in enumerate(PASSES):
+        nL, l, r = sides(p, hw, stiff)
+        print('pass', it, 'the two sides differ by', round(float(np.abs(l - r).mean()), 3), 'm on average, at most', round(float(np.abs(l - r).max()), 2), 'at', int(np.argmax(np.abs(l - r))), file=sys.stderr)
+        if it == len(PASSES) - 1: break
+        p = smooth(p + nL * ((l - r) / 2)[:, None], k)
+        n0 = len(p); p, L = resample(p, STEP)
+        hw = np.interp(np.arange(len(p)) * n0 / len(p), np.arange(n0 + 1), np.append((l + r) / 2, (l[0] + r[0]) / 2))
+    hw = np.clip((l + r) / 2, 4.0, 9.0)
+    if os.environ.get('LOOK'): np.save(os.environ['LOOK'], np.stack([p[:, 0], p[:, 1], l, r], 1))
 else:
     t, nL = frame(p)
     hw = np.minimum(TRACK_W / 2, np.minimum(med(np.array([edge(q, n) for q, n in zip(p, nL)])), med(np.array([edge(q, -n) for q, n in zip(p, nL)])))) - 0.3

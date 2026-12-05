@@ -37,6 +37,13 @@ export const G = 9.81;
 // the fastest a car goes, for the board's rules: its top speed, a Rocket's with THRUST held
 export const jumpTopSpeed = (spec) => Math.max(spec?.ref?.top || 330, spec?.thrusters ? spec.thrustTopNoFans || spec.thrustTop || 0 : 0);
 const RISE_THR = 15;                 // m: a Rocket's FLIP lifts the car 8 m and more over where it pressed it
+// the longest jump the figures take: 400 m for a car on its wheels (the best real ones are under 90), and far more for
+// a Rocket (Martin 5 Dec 2026, "Somebody said they got over 400m and record is 399. Allow for Tesla physics": a FLIP
+// off the roof's edge at 400 km/h flies on at that speed through the lift, the fall and the let-down, 700 m and more;
+// the server refused dozens of them, 400 to 713 m, on 5 Dec alone). What holds a Rocket's distance is the rest of the rules: no
+// step faster than its THRUST top speed, the distance no longer than the line between the samples either side, nor
+// than that speed for the time in the air
+const JUMP_MAX = 400, JUMP_MAX_THR = 2500;
 
 // Why a jump is not taken ('' when it is), from its replay's places, 10 a second (xs, zs, ys: the car's middle at
 // its wheels' bottom, src/net/multiplayer.js poseNow) and what the page says of it: m (metres along the ground),
@@ -48,7 +55,7 @@ const RISE_THR = 15;                 // m: a Rocket's FLIP lifts the car 8 m and
 // lx, lz: where it came down (the first touch, between samples i1 - 1 and i1), when the page says so
 export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null }, xs, zs, ys, thr = false) {
   const n = xs.length;
-  if (!(m > 0 && m < 400 && air > 0 && air < 30 && drop > 0 && drop < 60)) return 'figures';
+  if (!(m > 0 && m < (thr ? JUMP_MAX_THR : JUMP_MAX) && air > 0 && air < 30 && drop > 0 && drop < 60)) return 'figures';
   if (!(n >= 6 && n <= JUMP_SAMPLES && Number.isInteger(i0) && Number.isInteger(i1) && i0 >= 0 && i1 > i0 && i1 < n)) return 'samples';
   if (air < JUMP_AIR || drop < JUMP_DROP) return 'small';
   // nothing moves faster than the car can go (with room for the slope's pull and a sample's rounding)

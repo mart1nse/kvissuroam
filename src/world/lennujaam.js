@@ -153,6 +153,10 @@ const PAINT = { term, termw: term, vest, hangar, lhall, garage };
 // s along the runway from the west threshold to the east, v across it (+ = south)
 export const RW = frame([-1231.9, 11083.2], [558.3 + 1231.9, 10962.2 - 11083.2]);
 export const RL = 1794.3, RH = 15.5;
+// how high the runway's asphalt is laid over the ground: 2 cm (5 cm until 5 Dec 2026, Martin: "car should not be sunken
+// inside the asphalt" on the drag strip: a car's tyres stand on the ground's own height, so 5 cm of each was under it;
+// the 4 m cut follows the 2 m ground to 2 cm, and the polygon offset covers the rest). The paint lies 1 cm over it.
+export const RUNWAY_LIFT = 0.02;
 const S_IN = 0;                       // (196 while the map's edge crossed the runway, before 23 Nov)
 // draped strips: quads s0..s1 x v0..v1 cut every ds and dv metres, onto the ground
 function strip(out, s0, s1, v0, v1, ds, dv, lift, h, uv = null) {
@@ -226,13 +230,13 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
   function* runway(sa, sb, tag) {
     const surf = { pos: [], uv: [] }, white = { pos: [], uv: [] }, nums = { pos: [], uv: [] }, nums08 = { pos: [], uv: [] };
     // (the 4 m cut along it follows the 2 m ground closely enough: the ground there bends by 2 cm at most)
-    for (let s = sa; s < sb; s += 100) { strip(surf, s, Math.min(sb, s + 100), -RH, RH, 4, RH / 3, 0.05, h, (S, V) => [V / 16, S / 16]); if (jobs.late()) yield; }
+    for (let s = sa; s < sb; s += 100) { strip(surf, s, Math.min(sb, s + 100), -RH, RH, 4, RH / 3, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]); if (jobs.late()) yield; }
     if (sb >= RL) {                                                    // the turning bay on the north side of the east end, and the end strip
-      strip(surf, RL - 85, RL + 8, -38, -RH, 4, 4.5, 0.05, h, (S, V) => [V / 16, S / 16]);
-      strip(surf, RL - 110, RL - 85, (S) => -RH - (S - RL + 110) / 25 * 22.5, -RH, 2.5, 4.5, 0.05, h, (S, V) => [V / 16, S / 16]);
-      strip(surf, RL, RL + 8, -RH, RH, 4, RH / 3, 0.05, h, (S, V) => [V / 16, S / 16]);
+      strip(surf, RL - 85, RL + 8, -38, -RH, 4, 4.5, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]);
+      strip(surf, RL - 110, RL - 85, (S) => -RH - (S - RL + 110) / 25 * 22.5, -RH, 2.5, 4.5, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]);
+      strip(surf, RL, RL + 8, -RH, RH, 4, RH / 3, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]);
     }
-    const W = (s0, s1, v0, v1) => { const a = Math.max(s0, sa), b = Math.min(s1, sb); if (b > a) strip(white, a, b, v0, v1, 6, 50, 0.07, h); };
+    const W = (s0, s1, v0, v1) => { const a = Math.max(s0, sa), b = Math.min(s1, sb); if (b > a) strip(white, a, b, v0, v1, 6, 50, RUNWAY_LIFT + 0.01, h); };
     // the edge lines
     W(sa, sb, -RH, -RH + 0.9); W(sa, sb, RH - 0.9, RH);
     // the centre line: 30 m stripes, 20 m gaps, from past the numbers at one end to the numbers at the other
@@ -249,14 +253,14 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
     if (sb > RL - 60) {
       const s1 = RL - 36.5, s0 = RL - 46.5;
       const corners = [[s0, -4.6, 0, 1], [s1, -4.6, 0, 0], [s0, 4.6, 1, 1], [s1, 4.6, 1, 0]];
-      const pt = ([s, v]) => { const [x, z] = RW.at(s, v); return [x, h(x, z) + 0.075, z]; };
+      const pt = ([s, v]) => { const [x, z] = RW.at(s, v); return [x, h(x, z) + RUNWAY_LIFT + 0.015, z]; };
       for (const k of [0, 2, 1, 1, 2, 3]) { nums.pos.push(...pt(corners[k])); nums.uv.push(1 - corners[k][2], corners[k][3]); }
     }
     // the 08 at the west end, read by a plane landing eastward: its foot to the west threshold
     if (sa < 60) {
       const s0 = 36.5, s1 = 46.5;
       const corners = [[s0, -4.6, 0, 1], [s1, -4.6, 0, 0], [s0, 4.6, 1, 1], [s1, 4.6, 1, 0]];
-      const pt = ([s, v]) => { const [x, z] = RW.at(s, v); return [x, h(x, z) + 0.075, z]; };
+      const pt = ([s, v]) => { const [x, z] = RW.at(s, v); return [x, h(x, z) + RUNWAY_LIFT + 0.015, z]; };
       for (const k of [0, 2, 1, 1, 2, 3]) { nums08.pos.push(...pt(corners[k])); nums08.uv.push(corners[k][2], corners[k][3]); }
     }
     const asphalt = new THREE.MeshLambertMaterial({ map: runwayTex(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });

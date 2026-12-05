@@ -1,12 +1,12 @@
 // Lexus LFA (LFA10, 2012): the carbon-fibre coupé with the 4.8 litre V10 that Yamaha helped tune by ear, three
-// tailpipes stacked in a triangle in the middle of the tail. Pearl yellow, silver forged 20-inch BBS wheels.
+// tailpipes stacked in a triangle in the middle of the tail. Pearl yellow, gunmetal forged 20-inch BBS wheels.
 // The body is Martin's scanned model (public/models/lfa.glb, cleaned with glb-tools/generic/build2.py + lfa.json:
 // scaled to the real car, paint evened, glass darkened, the model's two tailpipes side by side replaced by the
 // real three in a matt black surround, plates). What is built here is the light stand-in that shows until the
 // scan has loaded (and stands in for it where scans are not loaded), plus the wheels.
 import { Soup, buildBody, cutArches, decals, probe, rpoly, rect, stroke, grow, blob, cyl, canvasTex, drawPlate, plate, assembleCar, frontYaw, tintPaint } from './kit.js';
 import { useGlbBody } from './glbbody.js';
-import { lathe, spokeFace, tyreAndRim } from './parts.js';
+import { lathe, forkFace, tyreAndRim } from './parts.js';
 
 // real car: 4505 x 1895 x 1220 mm, wheelbase 2605, track 1580 front / 1570 rear, overhangs 940 / 960,
 // 265/35 ZR20 on 9.5J front, 305/30 ZR20 on 11.5J rear. (the scan is 4.48 m long at this wheelbase)
@@ -15,17 +15,27 @@ const HZ = DIMS.wheelbase / 2, ZF = -HZ - 0.903, ZR = HZ + 0.975;
 const PAINT = 0xf0c808;                      // pearl yellow
 
 // ---------------------------------------------------------------- wheel
-// forged BBS: five spokes, each forking in a Y on its way to the rim, painted silver; big carbon-ceramic discs.
+// forged BBS: five spokes, each forking in a Y on its way to the rim, in gunmetal (Martin 2026-12-05: as in his
+// photos, "just change the color to a bit more gunmetal"); big dark carbon-ceramic discs, silver calipers.
 // Axis on X, outer face +X.
 function lfaWheel(R, width, rimR, dish) {
-  const s = tyreAndRim(R, width, rimR, { lip: 'silver', caliper: 'darkalloy', disc: 0.84 });
-  const hw = width / 2, rf = rimR - 0.012, x1 = hw * 0.8, x0 = x1 - dish;
-  s.add(spokeFace({ n: 5, rf, r1: rf * 0.32, r2: rf * 0.92, big: 0.41, slit: 0.115, slitR1: rf * 0.5, round: 0.014, depth: 0.022, x0, x1, pal: 'silver' }));
-  s.add(lathe([[rf * 0.28, x0 - 0.012], [rf * 0.28, x0 + 0.012], [rf * 0.2, x0 + 0.016], [rf * 0.15, x0 + 0.01]], 'silver', 28));
-  s.add(lathe([[rf * 0.14, x0 + 0.008], [rf * 0.14, x0 + 0.014], [rf * 0.11, x0 + 0.018], [0.001, x0 + 0.019]], 'gloss', 24));
+  const C = 'gunmetal';
+  const hw = width / 2, rf = rimR - 0.012, x1 = hw * 0.8, x0 = x1 - dish, bow = 1.25;
+  const s = tyreAndRim(R, width, rimR, { lip: C, caliper: 'silver', disc: 0.8, discPal: 'darkalloy', hubTo: x0 - 0.008 });
+  // five spokes, measured on Martin's side-on photo (the wheel unwrapped, angle against radius): each a broad wedge from
+  // the hub between two wheel nuts that opens into a V, the window inside it a straight-sided V of 19 degrees a side from just
+  // under halfway out; between neighbouring spokes a slot of even angle, 12 degrees a side, with a nut under its round
+  // foot. The blades are 5 or 6 degrees wide at the rim and broaden evenly to where they part.
+  s.add(forkFace({ n: 5, rf, r1: rf * 0.355, r2: rf * 0.965, slot: 0.207, apex: rf * 0.43, open: 0.327, curve: 1.6, round: 0.006, depth: 0.028, x0, x1, pal: C, dish: bow }));
+  // the hub: nuts in dark pockets under the slots, the black cap with its bright rim and emblem ring
+  const xc = x0 + 0.018 + dish * Math.pow(0.355, bow);         // (the face's front at the hub: flat inside the slots' feet)
+  s.add(lathe([[rf * 0.125, xc - 0.004], [rf * 0.12, xc + 0.003], [rf * 0.11, xc + 0.004]], 'chrome', 24));
+  s.add(lathe([[rf * 0.11, xc + 0.004], [rf * 0.1, xc + 0.0055], [0.001, xc + 0.006]], 'gloss', 22));
+  s.add(lathe([[rf * 0.078, xc + 0.0062], [rf * 0.066, xc + 0.007], [rf * 0.054, xc + 0.0062]], 'chrome', 18));
   for (let i = 0; i < 5; i++) {
-    const a = (i + 0.5) * Math.PI * 2 / 5 + Math.PI / 2;
-    s.add(cyl(0.009, 0.009, 0.012, 8, { p: [x0 + 0.012, Math.sin(a) * rf * 0.215, Math.cos(a) * rf * 0.215], r: [0, 0, Math.PI / 2] }, 'darkalloy'));
+    const a = (i + 0.5) * Math.PI * 2 / 5 + Math.PI / 2, y = Math.sin(a) * rf * 0.22, z = Math.cos(a) * rf * 0.22, xn = xc;
+    s.add(cyl(0.0175, 0.0175, 0.002, 14, { p: [xn + 0.002, y, z], r: [0, 0, Math.PI / 2] }, 'gloss'));
+    s.add(cyl(0.0105, 0.0105, 0.009, 6, { p: [xn + 0.0055, y, z], r: [0, 0, Math.PI / 2] }, 'alloy'));
   }
   return s;
 }
@@ -112,8 +122,8 @@ export function buildLFA({ scan = true } = {}) {
   const mx = pr.sideX(-0.25, 0.97);
   paint.add(blob(0.2, 0.1, 0.09, { p: [mx + 0.08, 1.0, -0.25] }, null, 3.5).sym());
 
-  const wheel = { soup: lfaWheel(D.wheelRadius, 0.305, 0.254 + 0.012, 0.03) };
-  const wheelFront = { soup: lfaWheel(D.wheelRadiusFront, 0.265, 0.254 + 0.012, 0.025) };
+  const wheel = { soup: lfaWheel(D.wheelRadius, 0.305, 0.254 + 0.012, 0.042) };
+  const wheelFront = { soup: lfaWheel(D.wheelRadiusFront, 0.265, 0.254 + 0.012, 0.028) };
   const car = assembleCar({ id: 'lfa', dims: D, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel, wheelFront });
   tintPaint(car, 'lfa', PAINT, { metalness: 0.25, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06 });
   if (!scan) return car;

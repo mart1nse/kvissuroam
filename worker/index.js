@@ -64,7 +64,7 @@ const TOP_N = 10;                 // a lap among its car's ten best waits for it
 // are not limited by the allowed floor"): a quicker honest lap would have been dropped without a word. What holds a
 // made-up fast lap off the board is not this but the rest: a lap among its car's ten best waits for its drive, which
 // must pass the lap gates, the car check, the server's clock and the live check.
-const LAP_MIN = { tartu: 90000, tallinn: 96000, parnu: 59900 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s, Audru 46.1 s from the shape alone
+const LAP_MIN = { tartu: 90000, tallinn: 96000, parnu: 59000 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s, Audru 45.4 s from the shape alone
 // a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap
 // itself; 30 s until 1 Dec 2026, when the velodrome's laps of 11 to 20 s came)
 const MARK_MIN = 5000;

@@ -19,6 +19,8 @@ import LAP from '../src/race/track.json';
 import PACE from './pace.json';
 import PIRITA_LAP from '../src/race/pirita.json';
 import PIRITA_PACE from './pace-pirita.json';
+import AUDRU_LAP from '../src/race/audru.json';
+import AUDRU_PACE from './pace-audru.json';
 import { lapGates, throughGate } from '../src/race/lapgates.js';
 import { finishLine, overLine } from './lapline.js';
 import { GRID_LINE, gridOf } from '../src/race/grid.js';
@@ -201,9 +203,10 @@ export function makeCourse(LAP, PACE) {
 }
 export const TOOME = makeCourse(LAP, PACE);
 export const { LAP_GATES, PASS, PT, newFollow, finishInGap, follow } = TOOME;
-let pirita = null;
+let pirita = null, audru = null;
 // (made when Tallinn's lobby first wakes: Tartu's never pays for it)
-export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : TOOME);
+// (Pärnu's lobby: the Audru circuit, Martin 5 Dec 2026)
+export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= makeCourse(AUDRU_LAP, AUDRU_PACE)) : TOOME);
 
 // A page's stamp is taken a few ms after the moment its position is of (27 Nov 2026: the car check refused 142 of 958
 // race finishes in three days, 15 in 100, whole races at once, where the record drives of the same cars read nothing).

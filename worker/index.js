@@ -64,7 +64,7 @@ const TOP_N = 10;                 // a lap among its car's ten best waits for it
 // are not limited by the allowed floor"): a quicker honest lap would have been dropped without a word. What holds a
 // made-up fast lap off the board is not this but the rest: a lap among its car's ten best waits for its drive, which
 // must pass the lap gates, the car check, the server's clock and the live check.
-const LAP_MIN = { tartu: 90000, tallinn: 96000 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s from the shape alone
+const LAP_MIN = { tartu: 90000, tallinn: 96000, parnu: 61500 };     // Toomemägi 69.2 s, Pirita-Kose 73.9 s from the shape alone
 // a lap or stage run timed by the server's clock is at least this long (each track's own least time is asked of the lap
 // itself; 30 s until 1 Dec 2026, when the velodrome's laps of 11 to 20 s came)
 const MARK_MIN = 5000;
@@ -283,7 +283,9 @@ export default {
       return env.STATS.get(env.STATS.idFromName('stats')).fetch(fwd);
     }
     // the city's lobby (src/city.js api(): ?city=tallinn on every call from a Tallinn page; Tartu's is 'lobby', as ever)
-    const room = url.searchParams.get('city') === 'tallinn' ? 'tallinn' : 'lobby';
+    // (Pärnu's, the Audru circuit behind ?audru=1, is 'parnu': Martin 5 Dec 2026)
+    const cityQ = url.searchParams.get('city');
+    const room = cityQ === 'tallinn' || cityQ === 'parnu' ? cityQ : 'lobby';
     if (url.pathname === '/api/ticket') {
       try { return await edgeTicket(env, ip, room); } catch { tkKeys.delete(room); /* the lobby makes it then */ }
     }
@@ -534,7 +536,7 @@ export class Lobby extends DurableObject {
     // is Pirita-Kose-Kloostrimetsa, kept under the same track name ('toomemagi') in its own tables, so everything that
     // judges a Toomemägi lap judges it the same way against its own lap (follow.js courseOf, the replay gates, the least
     // lap time LAP_MIN).
-    this.city = env?.LOBBY && ctx.id && env.LOBBY.idFromName('tallinn').equals(ctx.id) ? 'tallinn' : 'tartu';
+    this.city = !(env?.LOBBY && ctx.id) ? 'tartu' : env.LOBBY.idFromName('tallinn').equals(ctx.id) ? 'tallinn' : env.LOBBY.idFromName('parnu').equals(ctx.id) ? 'parnu' : 'tartu';
     this.course = courseOf(this.city);
     this.gates = this.city === 'tartu' ? GATES : { ...GATES, toomemagi: lapGatesOf(this.course.LAP, this.course.LAP_GATES) };
     this.lapMin = LAP_MIN[this.city];
@@ -688,6 +690,7 @@ export class Lobby extends DurableObject {
     const s = { v: 1, ...(this.city === 'tallinn' ? { city: 'tallinn' } : {}), t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
     this.load = { ref: 0, away: 0, joined: 0, waitMs: 0 };
     this.ghostNew = new Set(); this.ghc = 0;
+    if (this.city === 'parnu') return;      // (Pärnu is behind ?audru=1: not on /stats yet)
     const p = st.get(st.idFromName('stats')).addLoad(s).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -814,7 +817,7 @@ export class Lobby extends DurableObject {
   // race; a page that never opened the history only keeps the newest for its chip). Pages ask for the list when they
   // first open it (GET /api/draghist).
   // the other city's room, for a drag challenge across the cities (worker/drag.js cht, Martin 2 Dec 2026)
-  otherLobby() { return this.env?.LOBBY ? this.env.LOBBY.get(this.env.LOBBY.idFromName(this.city === 'tallinn' ? 'lobby' : 'tallinn')) : null; }
+  otherLobby() { return this.env?.LOBBY && this.city !== 'parnu' ? this.env.LOBBY.get(this.env.LOBBY.idFromName(this.city === 'tallinn' ? 'lobby' : 'tallinn')) : null; }
   dragCall(k, me, name) { const o = this.otherLobby(); return o ? o.dragAsk(k, me.name, me.car, name) : 'cannot'; }
   dragAnswer(k, ok, name, why) { this.otherLobby()?.dragAnswered(k, ok, name, why).catch(() => {}); }
   dragCancel(k) { this.otherLobby()?.dragCancelled(k).catch(() => {}); }
@@ -983,6 +986,7 @@ export class Lobby extends DurableObject {
   raceStat(r) {
     const st = this.env?.STATS;
     if (!st) return;
+    if (this.city === 'parnu') return;
     const p = st.get(st.idFromName('stats')).addRace(this.city === 'tallinn' ? { ...r, city: 'tallinn' } : r).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -991,6 +995,7 @@ export class Lobby extends DurableObject {
   dragStat(e) {
     const st = this.env?.STATS;
     if (!st) return;
+    if (this.city === 'parnu') return;
     const p = st.get(st.idFromName('stats')).addDrag(this.city === 'tallinn' ? { ...e, city: 'tallinn' } : e).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -1998,7 +2003,7 @@ export class Lobby extends DurableObject {
         // game's own online list tags it (src/main.js hotTrack): Tallinn's velodrome oval or the Pirita-Kose lap, Tartu's
         // Toomemägi lap (a Majoraadi run has its own status). Not in an online race (its place shows there).
         const pe = a.drv && !r && this.poses.get(a.id), pp = pe && now - pe.t < 5000 && (pe.p[20] & 8) ? pe.p : null;
-        const hot = !pp ? null : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
+        const hot = !pp ? null : this.city === 'parnu' ? 'audru' : this.city === 'tallinn' ? (veloOval(pp[0], pp[1]) ? 'velo' : 'pirita') : Math.hypot(pp[0] - 2660, pp[1] - 470) < 600 ? null : 'toome';
         // (at the Ülenurme drag strip: on a run or a line, or done with a run under a minute ago, one group at the top
         // under the Majoraadi runs, Martin 4 Dec 2026; worker/drag.js pool)
         const dp = !r && this.drag.pool(a, now);

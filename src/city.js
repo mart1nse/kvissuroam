@@ -25,7 +25,12 @@ try {
     localStorage.setItem(LAUNCH_KEY, LAUNCH);
   }
 } catch { /* private mode: nothing kept */ }
-export const CITY = TLN_FLAG && (q.get('city') || stored()) === 'tallinn' ? 'tallinn' : 'tartu';
+// Pärnu, the third city (Martin 5 Dec 2026: "Add it as a 3rd city and the same flow of choosing track in garage ...
+// Audru Circuit under city Pärnu ... under Audru=1"): the Audru circuit (Porsche Ring) on its own small map
+// (public/data/prn/) with its own room, behind ?audru=1 until it opens. Without the flag no page knows of it.
+export const AUDRU_FLAG = TLN_FLAG && q.get('audru') === '1';
+const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
+export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
 // the city a change of city put there, and the ?tln=1 of the time before the launch, come off once this browser
 // remembers the city by itself, so www.linnaring.com is what shows, is shared and is bookmarked. A link with
@@ -43,31 +48,40 @@ try {
 } catch { /* the address stays as it came */ }
 export const TARTU = CITY === 'tartu';
 export const TALLINN = CITY === 'tallinn';
-export const CITY_NAME = TALLINN ? 'TALLINN' : 'TARTU';
+export const PARNU = CITY === 'parnu';
+// every city a page may be in or go to, in the order they are shown, and how each is written
+export const CITIES = AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
+export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU' };
+export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU' };
+export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu' };
+export const CITY_NAME = NAMES[CITY];
+const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/' };
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)
 // (on the dev server, ?mapdir=name reads public/data/name/ instead: a test copy of a map, such as one cut into
 // squares by tools/bake/split_sv.py)
 const DEV_DIR = import.meta.env.DEV && /^[a-z0-9_-]+$/.test(q.get('mapdir') || '') ? q.get('mapdir') : null;
-export const DATA = `${import.meta.env.BASE_URL}data/${DEV_DIR ? `${DEV_DIR}/` : TALLINN ? 'tln/' : ''}`;
+export const DATA = `${import.meta.env.BASE_URL}data/${DEV_DIR ? `${DEV_DIR}/` : DIR[CITY]}`;
 
 // an address of the game's server, in this city's room (worker/index.js: ?city=tallinn goes to the Tallinn lobby)
 export function api(path) {
-  return TALLINN ? `${path}${path.includes('?') ? '&' : '?'}city=tallinn` : path;
+  return apiOf(CITY, path);
 }
 
 // The other city, seen from this one's garage (Martin 28 Nov 2026: "up until you click drive ... visually sort of the
 // same ... laptimes also could be seen from both garages"): its lap board and online count are asked of its own room
 // with plain requests, its saved laps are in this browser under its own keys. Nothing of its world is loaded.
-export const OTHER = TALLINN ? 'tartu' : 'tallinn';
-export const apiOf = (city, path) => (city === 'tallinn' ? `${path}${path.includes('?') ? '&' : '?'}city=tallinn` : path);
-export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn' };
+// (OTHERS: every other city, three cities since Pärnu; OTHER, the first of them, is what a page of two cities knew)
+export const OTHERS = CITIES.filter((c) => c !== CITY);
+export const OTHER = OTHERS[0];
+export function apiOf(city, path) { return city === 'tartu' ? path : `${path}${path.includes('?') ? '&' : '?'}city=${city}`; }
+export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu' };
 // its map's first files, fetched quietly once it is picked in the garage, so the load after DRIVE has them at hand
-let fetched = false;
+const fetched = new Set();
 export function fetchAhead(city) {
-  if (fetched || city === CITY) return;
-  fetched = true;
-  const dir = `${import.meta.env.BASE_URL}data/${city === 'tallinn' ? 'tln/' : ''}`;
+  if (fetched.has(city) || city === CITY) return;
+  fetched.add(city);
+  const dir = `${import.meta.env.BASE_URL}data/${DIR[city] || ''}`;
   for (const f of ['meta.json', 'vectors.json', 'coarse.bin', 'props.json', 'signs.json']) fetch(dir + f, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {});
 }
 

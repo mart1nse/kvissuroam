@@ -5,8 +5,8 @@
 // Each outline is drawn as the old Toomemägi map was (src/race/outline.js: a thin neon tube, the start line
 // across it) with its bright dot and tail going round, Raadi's from the start to the finish and again
 // (Martin 23 Nov: "the same old animation should be there going through the lap ... also the raadi one").
-import { TOOME as TRACK, PIRITA } from './circuit.js';
-import { TALLINN, TLN_FLAG, CITY } from '../city.js';
+import { TOOME as TRACK, PIRITA, AUDRU } from './circuit.js';
+import { TALLINN, PARNU, TLN_FLAG, AUDRU_FLAG, CITY } from '../city.js';
 import { stagePath, STAGE_KM } from './raadi.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
@@ -31,10 +31,13 @@ const toome = loopPath(TRACK.pts);
 const raadi = stagePath();
 // Tallinn's circuit (src/city.js): its card there, and its outline on the TALLINN card of the choice of city (?tln=1)
 const pirita = TLN_FLAG ? loopPath(PIRITA.pts) : null;
+// Pärnu's (?audru=1, Martin 5 Dec 2026)
+const audru = AUDRU_FLAG ? loopPath(AUDRU.pts, 1000, 60, 2) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
-  toome: TALLINN ? `<svg class="trk" viewBox="0 0 ${pirita.w} ${pirita.h}" role="img" aria-label="PIRITA-KOSE"><title>PIRITA-KOSE</title><path d="${pirita.d}"/></svg>`
+  toome: PARNU ? `<svg class="trk" viewBox="0 0 ${audru.w} ${audru.h}" role="img" aria-label="AUDRU CIRCUIT"><title>AUDRU CIRCUIT</title><path d="${audru.d}"/></svg>`
+    : TALLINN ? `<svg class="trk" viewBox="0 0 ${pirita.w} ${pirita.h}" role="img" aria-label="PIRITA-KOSE"><title>PIRITA-KOSE</title><path d="${pirita.d}"/></svg>`
     : `<svg class="trk" viewBox="0 0 ${toome.w} ${toome.h}" role="img" aria-label="TOOMEMÄGI"><title>TOOMEMÄGI</title><path d="${toome.d}"/></svg>`,
   raadi: `<svg class="trk rd" viewBox="0 0 ${raadi.w} ${raadi.h}" role="img" aria-label="MAJORAADI"><title>MAJORAADI</title><path d="${raadi.d}"/></svg>`,
   // (the drag strip: its quarter mile, the start line across its foot)
@@ -62,9 +65,11 @@ const veloPath = () => {
   return loopPath(pts, 1000, 60, 1, true, 9);
 };
 const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 'VELODROME'], km: '0.333', surface: 'CONCRETE', meta: 'BANKED OVAL', modes: [['', 'TIME ATTACK']], path: veloPath(), loop: true, secs: 3, fmt: (ms) => fmtTime(ms / 1000, 3) };
-export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : [TOOME_CARD, RAADI_CARD];
+// Pärnu's one circuit (?audru=1): the Audru circuit, Porsche Ring, under Toomemägi's id as Pirita-Kose is
+const AUDRU_CARD = AUDRU_FLAG && { id: 'toome', name: 'AUDRU CIRCUIT', rows: ['AUDRU', 'CIRCUIT'], km: (AUDRU.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'PAPSAARE · START ON THE PIT STRAIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: audru, loop: true, secs: 6 };
+export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : PARNU ? [AUDRU_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [], parnu: AUDRU_CARD ? [AUDRU_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose
@@ -80,6 +85,7 @@ export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CA
 const CITIES = TLN_FLAG ? [
   { id: 'tartu', name: 'TARTU', meta: 'TOOMEMÄGI · MAJORAADI', modes: [['race', '2 CIRCUITS']], path: toome, secs: 7 },
   { id: 'tallinn', name: 'TALLINN', meta: 'PIRITA-KOSE', modes: [['race', 'NEW CIRCUIT']], path: pirita, secs: 8 },
+  ...(AUDRU_FLAG ? [{ id: 'parnu', name: 'PÄRNU', meta: 'AUDRU CIRCUIT', modes: [['race', 'NEW CIRCUIT']], path: audru, secs: 6 }] : []),
 ] : [];
 
 // The drag strip at Ülenurme (?drag=1, desktop only, Martin 27 Nov 2026: "ÜLENURME TOOMEMÄE MAJORAADI, toomemäe in
@@ -207,6 +213,7 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
       c.blur();
       if (c.dataset.city === view) return;
       view = c.dataset.city;
+      if (!cardsOf(view).some((x) => x.id === awayPick)) awayPick = 'toome';       // (three cities: a track the last one had and this has not)
       render();
       onView?.(view);
       return;

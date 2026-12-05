@@ -62,7 +62,8 @@ export function pepleriVectors(vectors) {
 // a point beside the lap at track index i, `lat` metres to the right of the direction of travel, and the heading there
 function beside(i, lat) {
   TRACK ||= createTrack();
-  const k = Math.floor(i), f = i - k, a = TRACK.P[k], b = TRACK.P[k + 1], [tx, tz] = TRACK.tan[k];
+  // (in another city this module's lists are made too, unused: its shorter lap must not break them, Audru's has 1585 points)
+  const k = Math.min(Math.floor(i), TRACK.P.length - 2), f = i - Math.floor(i), a = TRACK.P[k], b = TRACK.P[k + 1], [tx, tz] = TRACK.tan[k];
   return { x: a[0] + (b[0] - a[0]) * f - tz * lat, z: a[1] + (b[1] - a[1]) * f + tx * lat, yaw: Math.atan2(tx, -tz), deg: Math.atan2(tx, -tz) * 180 / Math.PI };
 }
 

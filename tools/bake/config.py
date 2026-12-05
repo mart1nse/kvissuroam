@@ -42,6 +42,14 @@ if CITY == 'tallinn':
     COARSE_RES = 48.0
     OVERVIEW_PX = (2976, 3136)
     START_E, START_N = 547300.0, 6592300.0
+if CITY == 'parnu':
+    # Audru Circuit (Porsche Ring) at Papsaare by Pärnu (Martin 5 Dec 2026: "Audru Circuit under city Pärnu"): the origin
+    # by the pit straight, sea level 0; 16 squares round the circuit, the far scenery 5.8 km each way
+    E0, N0, H0 = 526300.0, 6473800.0, 0.0
+    CX0, CX1, CZ0, CZ1 = -5920.0, 5600.0, -5920.0, 5600.0
+    COARSE_RES = 32.0
+    OVERVIEW_PX = (2304, 2304)
+    START_E, START_N = 526330.0, 6473560.0
 
 _here = os.path.dirname(os.path.abspath(__file__))
 BOUNDARY = json.load(open(os.path.join(_here, f'boundary{SFX}.json')))
@@ -74,6 +82,8 @@ def _detail():
 HI_SECTORS, XTILES = _detail()
 if CITY == 'tartu':
     HI_SECTORS |= {(0, 0), (1, 0), (0, 1), (1, 1)}
+if CITY == 'parnu':
+    HI_SECTORS |= {(sx, sz) for sx in (0, 1) for sz in (0, 1, 2)}      # the circuit's six squares
 # open-country sectors (hardly any buildings) get a single tile (0.63 m/px); written by rural.py
 _rural = os.path.join(_here, f'rural_sectors{SFX}.json')
 RURAL_SECTORS = {tuple(s) for s in json.load(open(_rural))} if os.path.exists(_rural) else set()

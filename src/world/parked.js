@@ -54,7 +54,7 @@ import { VAKSALI_CARS } from './vaksali.js';
 import { LENNUAKADEEMIA_CARS } from './lennuakadeemia.js';
 import { ULENURME_KONSUM_CARS } from './ulenurmekonsum.js';
 import { still, stir } from '../still.js';
-import { TALLINN } from '../city.js';
+import { TALLINN, PARNU } from '../city.js';
 import { TLN_ROWS } from './tln/parkedtln.js';
 import { LAIKE_CARS } from './tln/laike.js';
 import { FK_CARS } from './tln/fkkart.js';
@@ -415,7 +415,7 @@ function contact(a, b) {
   return n ? [cx / n, cz / n] : [(a.x + b.x) / 2, (a.z + b.z) / 2];
 }
 
-const KEY = TALLINN ? 'streetlap.parked.tallinn' : 'streetlap.parked';     // (where they were pushed to, per city)
+const KEY = TALLINN ? 'streetlap.parked.tallinn' : PARNU ? 'streetlap.parked.parnu' : 'streetlap.parked';     // (where they were pushed to, per city)
 const MU_G = 4.2;                 // handbrake on, in gear: scrubs to a stop at about 0.43 g
 const SPIN_DECEL = 3.0;           // rad/s^2 of scrub when it is twisted round
 const E = 0.15;                   // bounce

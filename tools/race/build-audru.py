@@ -254,8 +254,10 @@ out = {
     'hw': [round(float(max(4.0, v)), 2) for v in hw],
     # three split times: the far end of the west side, the end of the east straight, out of the north loop into the infield
     'checkpoints': [at(-200, 250), at(318, 180), at(-30, 5)],
-    # where a visit starts: on the pit straight, 150 m before the line
-    'spawn': n - int(150 / STEP),
+    # where a visit starts (Martin 5 Dec 2026, a blue line he drew across the lap on the big map: "create a new spawn
+    # point ... not the arrow, but the blue line"): on the short straight before the last corner, 404 m before the line
+    # (x 203, z 226). It was on the pit straight, 150 m before the line
+    'spawn': n - int(404 / STEP),
 }
 json.dump(out, open(os.path.join(ROOT, 'src/race/audru.json'), 'w'), separators=(',', ':'))
 print('length', out['length'], 'points', n, 'checkpoints', out['checkpoints'], 'spawn', out['spawn'], 'hw', round(min(out['hw']), 1), round(max(out['hw']), 1))

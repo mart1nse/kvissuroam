@@ -213,7 +213,7 @@ import { createSideCam } from './sidecam.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
 import { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from './race/dragreplay.js';
-import { LINE_TALLINN } from './race/laplines.js';
+import { lineAll } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
@@ -1323,9 +1323,9 @@ async function boot() {
   const s = world.meta.start;
   startPose = { x: s.x, z: s.z, yaw: s.heading, y: world.heightAt(s.x, s.z) };
   const startTrack = createTrack();
-  startSpots = startSlots(startTrack, startPose);
+  startSpots = startSlots(startTrack, startPose, !PARNU);
   // (Tallinn: the paving from the start pad onto the lap counts as the start's, as Tartu's bays do)
-  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : null);
+  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), PARNU ? null : BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : null);
   hud = createHud(world);
   if (otherTab) { otherTab = false; tellOtherTab(); }    // (heard before there was a screen to say it on)
   rocketUi = createRocketUi({ pad: $('#rocketpad'), dial: $('#rocketdial'), bar: $('#thrust'), fan: $('#fan'), touch: isTouch, keys: () => {
@@ -1477,7 +1477,7 @@ async function boot() {
     // (the lap's finish and each start of the lap timer are told to the server as they happen: it times the lap itself)
     onLap: (lap, info) => { timedOn('toome'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
     // (Pirita-Kose: a lap given up after 15 s sends its drive so far, for the worn line; Martin 1 Dec 2026, src/race/laplines.js)
-    onPart: TALLINN && LINE_TALLINN ? (trace, kind, car) => mp.sendPart(trace, car || carId, kind) : null,
+    onPart: lineAll(CITY) ? (trace, kind, car) => mp.sendPart(trace, car || carId, kind) : null,
     onEvent: (k, cps) => {
       if (k === 'start') { mp.lapMark('s'); lapMove = ''; timedOn('toome'); }
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)

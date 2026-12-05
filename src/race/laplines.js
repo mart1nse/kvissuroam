@@ -29,6 +29,12 @@ export const PART_KINDS = ['off', 'cut', 'jump', 'reset'];
 // the racing line ... then we can perhaps disable the logging?"): 762 drives went into the line (tools/race/lap-line-bake.py
 // pirita). Tallinn's pages send nothing (finished or given up), and the server answers an older page 410, which stops it.
 export const LINE_TALLINN = false;
+// The Audru circuit (Pärnu, behind ?audru=1; Martin 5 Dec 2026: "also start logging tire marks"): as Pirita-Kose's was
+// while only he drove there, every lap's drive, kept on the board or not, and the laps given up, to Pärnu's own
+// lobby (GET /api/lines?city=parnu; `CITY=parnu node tools/race/lap-lines.mjs fetch`). false ends it as Tallinn's ended.
+export const LINE_PARNU = true;
+// a city where every lap's drive and the laps given up are logged
+export const lineAll = (city) => (city === 'tallinn' ? LINE_TALLINN : city === 'parnu' ? LINE_PARNU : false);
 // Drag launches at Ülenurme (Martin 2 Dec 2026: "start logging drag tire marks"): every run from the clutch drop
 // to the finish (or where it ended) goes as a replay-packed drive to Tartu's lobby (table drag_lines, GET
 // /api/draglines), DRAG_HOUR an hour from an address, at most DRAG_MAX kept; for laying the launches' rubber from later

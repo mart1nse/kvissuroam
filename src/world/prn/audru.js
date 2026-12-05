@@ -15,12 +15,15 @@
 //  - what stands (tools/race/audru-walls.py: the photo's thin black lines that the 2024 lidar finds standing): the pit
 //    wall with its catch fence, stacks of black tyres, long barriers of black conveyor belt on posts, the steel rail
 //    by the start with its red and white end; the white truss of the start gantry 10 m past the line (plain: no name
-//    on it), the row of flags before the line (plain), orange cones across the link roads' mouths.
+//    on it), the row of flags before the line (plain), orange cones across the link roads' mouths;
+//  - at the line itself the game's own black gantry with its running neon lines (Martin 5 Dec 2026: "Also add our black
+//    gantry"; src/race/arch.js, as at the velodrome's line), START · FINISH on its beam (src/race/decor.js).
 // Built once through the work queue when the car is at the circuit; what stops a car is known from the start.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { tyrePile, instanced } from '../tln/culture.js';
+import { buildArch } from '../../race/arch.js';
 import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
 
@@ -33,6 +36,8 @@ const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, FLAG = 0xf1eee8, GANTR
 const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pit wall's thickness, a tyre across, a belt barrier's
 const LINE_IN = 0.02, LINE_OUT = 0.18;    // m: the painted edge line from just inside the lap's edge out over the photo's line
 const GANTRY_AT = 5;                     // lap points past the line (10 m), as the photo has it
+const FOOT_W = 0.3, FOOT_H = 0.09;       // m: the pit wall's concrete footing, out from each face and up from the ground
+const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at the line (src/race/decor.js hangs START · FINISH on it)
 
 const P = LAP.pts, HW = LAP.hw, N = P.length;
 // each lap point's way across: NX, NZ to one side ("L", the python scripts' +1), the other its opposite
@@ -57,7 +62,7 @@ export function createAudru(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   group.name = 'audru';
   scene.add(group);
-  let built = false, done = false;
+  let built = false, done = false, arch = null, archT = 0;
   // what stops a car, known at once: a box a wall's stretch between two of its points
   {
     const solids = [];
@@ -75,6 +80,18 @@ export function createAudru(scene, world, { shadows = true } = {}) {
 
   function* build() {
     const h = (x, z) => world.heightAt(x, z);
+    // a wall's own heights: the ground's under each of its points, evened out along it (the lidar's ground wobbles 3 to
+    // 5 cm from one 2 m point to the next beside a wall, and a wall standing on that had a wavy foot and top, plain to see
+    // on the simple ground of the low graphics: Martin 5 Dec 2026, "wavy edge to the barrier on the right")
+    const wallYs = new Map();
+    const wallY = (w) => {
+      let Y = wallYs.get(w);
+      if (Y) return Y;
+      const raw = w.pts.map((q) => h(q[0], q[1])), n = raw.length, R = w.k === 'p' ? 5 : 3;
+      Y = raw.map((_, j) => { const r = Math.min(R, j, n - 1 - j); let t = 0; for (let k = j - r; k <= j + r; k++) t += raw[k]; return t / (2 * r + 1); });
+      wallYs.set(w, Y);
+      return Y;
+    };
     const mesh = (pos, col, idx, mat, uv = null) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -181,11 +198,11 @@ export function createAudru(scene, world, { shadows = true } = {}) {
       const belt = new THREE.Color(BELT), beltTop = new THREE.Color(BELT_TOP), red = new THREE.Color(RED);
       for (const w of DRESS.walls || []) {
         if (w.k === 't') continue;
-        const T = w.k === 'p' ? PIT_T : BELT_T;
+        const T = w.k === 'p' ? PIT_T : BELT_T, Y = wallY(w);
         for (let j = 0; j + 1 < w.pts.length; j++) {
           const a = w.pts[j], b = w.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
           if (len > 6 || len < 0.01) continue;
-          const ya = h(a[0], a[1]), yb = h(b[0], b[1]);
+          const ya = Y[j], yb = Y[j + 1];
           if (w.k === 'r') {
             // the steel rail: three rails on posts; its last 2 m at the gantry's end red and white
             const last = j >= w.pts.length - 2 || j === 0;
@@ -194,7 +211,8 @@ export function createAudru(scene, world, { shadows = true } = {}) {
             continue;
           }
           const nx = -dz / len * T / 2, nz = dx / len * T / 2;
-          const al = [a[0] + nx, ya - 0.1, a[1] + nz], ar = [a[0] - nx, ya - 0.1, a[1] - nz], bl = [b[0] + nx, yb - 0.1, b[1] + nz], br = [b[0] - nx, yb - 0.1, b[1] - nz];
+          // (down into the ground: the ground drawn wobbles under the evened line)
+          const al = [a[0] + nx, ya - 0.4, a[1] + nz], ar = [a[0] - nx, ya - 0.4, a[1] - nz], bl = [b[0] + nx, yb - 0.4, b[1] + nz], br = [b[0] - nx, yb - 0.4, b[1] - nz];
           const up = (q, yy) => [q[0], yy + w.h, q[2]];
           if (w.k === 'b') {
             // a belt barrier: black conveyor belt a metre high, a post behind it every other stretch
@@ -209,6 +227,14 @@ export function createAudru(scene, world, { shadows = true } = {}) {
           const tl = Math.hypot(tx, tz) || 1, lt = tx * nx + tz * nz > 0;
           quad(pos, col, idx, [al, bl, up(al, ya), up(bl, yb)], lt ? white : side); quad(pos, col, idx, [br, ar, up(br, yb), up(ar, ya)], lt ? side : white);
           quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], topc);
+          // its footing: a low concrete step along both faces, its top a straight line over the ground's wobble and its
+          // outer face steep, so where it meets the ground does not wander
+          for (const e of [1, -1]) {
+            const fx = e * nx / (T / 2), fz = e * nz / (T / 2);
+            const pt = (q, yy, out, up) => [q[0] + fx * (T / 2 + out), yy + up, q[1] + fz * (T / 2 + out)];
+            quad(pos, col, idx, [pt(a, ya, 0, FOOT_H), pt(b, yb, 0, FOOT_H), pt(a, ya, FOOT_W, FOOT_H), pt(b, yb, FOOT_W, FOOT_H)], topc);
+            quad(pos, col, idx, [pt(a, ya, FOOT_W, FOOT_H), pt(b, yb, FOOT_W, FOOT_H), pt(a, ya, FOOT_W + 0.08, -0.4), pt(b, yb, FOOT_W + 0.08, -0.4)], side);
+          }
           // (the catch fence's posts, one every other stretch: up 2.6 m over the wall, the top leaning to the track)
           if (j % 2 === 0) {
             box(a[0], ya + w.h, a[1], 0.05, 2.6, 0.05, 0, post);
@@ -257,7 +283,7 @@ export function createAudru(scene, world, { shadows = true } = {}) {
         for (let j = 0; j + 1 < w.pts.length; j++) {
           const a = w.pts[j], b = w.pts[j + 1];
           if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 6) continue;
-          const ya = h(a[0], a[1]) + w.h, yb = h(b[0], b[1]) + w.h;
+          const ya = wallY(w)[j] + w.h, yb = wallY(w)[j + 1] + w.h;
           quad(pos, null, idx, [[a[0], ya, a[1]], [b[0], yb, b[1]], [a[0], ya + 2.6, a[1]], [b[0], yb + 2.6, b[1]]], null);
         }
       }
@@ -298,12 +324,23 @@ export function createAudru(scene, world, { shadows = true } = {}) {
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
       for (const im of instanced(coneShape(), mat, list, 80)) { im.castShadow = shadows; im.userData.within = 350; group.add(im); }
     }
+    yield;
+    // ---- the game's black gantry over the line (Martin 5 Dec 2026: "Also add our black gantry"): the one of the Majoraadi
+    // stage and the velodrome, with the velodrome's running neon lines; one tower on the grass across from the pits, in
+    // front of the steel rail, the other behind the pit wall
+    {
+      const far = HW[0] + 1.0, pit = PIT.off + PIT_T / 2 + 0.15;
+      const [x, z] = at(0, (FAR * far + PIT_SIDE * pit) / 2);
+      arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true });
+    }
     done = true;
   }
 
   return {
     info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: (DRESS.walls || []).length }),
     update(car) {
+      // (the gantry's neon lines run while it is near)
+      if (arch && car) { const t = performance.now(), dt = archT ? Math.min(0.1, (t - archT) / 1000) : 0; archT = t; if (Math.hypot(car.x - P[0][0], car.z - P[0][1]) < 500) arch.update(dt); }
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;
       built = true;

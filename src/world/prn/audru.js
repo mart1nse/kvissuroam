@@ -27,6 +27,7 @@ import { tyrePile, instanced } from '../tln/culture.js';
 import { buildArch } from '../../race/arch.js';
 import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
+import { addRattle, RIB } from '../../race/rattle.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both)
@@ -64,6 +65,9 @@ export function createAudru(scene, world, { shadows = true } = {}) {
   group.name = 'audru';
   scene.add(group);
   let built = false, done = false;
+  // where the tyres rattle: every kerb, from a tyre's half width inside its edge to just past its far side
+  // (src/race/rattle.js; positions only, a few hundred flat pieces)
+  for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) addRattle([atF(k.a + j, 0, -0.15, k.s), atF(k.a + j, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, -0.15, k.s)], RIB);
   // what stops a car, known at once: a box a wall's stretch between two of its points
   {
     const solids = [];

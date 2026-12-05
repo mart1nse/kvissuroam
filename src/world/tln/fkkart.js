@@ -31,6 +31,7 @@ import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
 import { plainColours, inRing, boxOf, painterFor, corrugated, wallQuads, tyrePile, instanced } from './culture.js';
 import { TRACK, YARD, PATCHES, BARS, TYRES, STACKS, KERBS, SOLIDS } from './fkdata.js';
+import { addRattleStrip, RIB } from '../../race/rattle.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
 
 const SEC = '-19_11', SX0 = -12960, SZ0 = 6240;
@@ -243,6 +244,8 @@ export function createFkKart(scene, world, { shadows = true } = {}) {
   const TER = frame(MAIN.NW, [MAIN.NE[0] - MAIN.NW[0], MAIN.NE[1] - MAIN.NW[1]]);     // s east along the long house's yard wall, v south
   { const [x, z] = TER.at(-2.5, 4.0); solids.push({ x, z, yaw: mainYaw, hx: 2.3, hz: 4.2 }); }
   world.addSolids(solids);
+  // the painted kerbs rattle under the tyres (src/race/rattle.js)
+  for (const run of KERBS) addRattleStrip(run, run.map((q) => [q[2], q[3]]), -0.18, 0.6, RIB);
 
   function* build() {
     // (the ground without the tyres' edges, which are in the heights for the wheels)

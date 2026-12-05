@@ -31,6 +31,9 @@
 //          and each with its own depth, a soft cut now and then (every other firing let through), pops and bark;
 //          limGap (s): no bounce heard quicker; limLong: the share held two to three times that; limEarly (rpm): now
 //          and then a cut heard up to this far under the redline. All only in the sound.
+//          limLongX: [from, to] x limGap, how long a long one is held (default 1.5 to 2.5). limFall (rpm a second):
+//          through a cut held on the revs heard sink at about this rate (each cut its own), at most limSag (rpm,
+//          default 1600) under the redline, and climb back at limRise (default twice limFall) before the next cut.
 // antilag: a rally car's anti-lag on a lift (from alsRpm, default 3000, fully 1500 above): the chance of a bang
 //          per firing, the bangs coming in runs with a crack on each, the firings between them spitting; alsRattle
 //          (default 1): the metallic rattle and clicking between the bangs, rattleF its pitch (Hz, default 2500).
@@ -186,7 +189,9 @@ export const ENGINE_SOUNDS = {
   // under, most of the energy between 200 and 1000 Hz). Idle to 9000 in 0.6 s: it revs and lets go at once.
   lfa: {
     revUp: 62000, blipLag: 0.011,
-    firstRise: 9000,              // (as the Carrera GT: floored in 1st the revs are heard winding up, not at the limiter at once)
+    // (as the Carrera GT: floored in 1st the revs are heard winding up, not at the limiter at once; 9000 at first, then
+    // Martin 2026-12-05: "a bit slower rev up on lfa in first gear when flooring it with wheelspin")
+    firstRise: 7200,
     // Martin 2026-12-05, after the first version (a clean wail, nearly all of it on the firing order): "less tinny
     // and sharp in the lower ranges (audible when revs come down to lower revs especially) and ... more robust and
     // raw". The banks a tenth apart in strength (cylGain) and their pipes further apart: each bank's own note, half
@@ -212,6 +217,12 @@ export const ENGINE_SOUNDS = {
     jitter: 0.5, lope: 8, drive: 1.7, gain: 0.88, idleVol: 0.3,
     edge: 0.5, rasp: 0.8, raspF: 1900, raspTop: 5200,
     pops: 0.015, smoothTop: true,
+    // (on the limiter with the tyres spinning, Martin 2026-12-05: "make the limiter bounces some a bit more longer or
+    // lower to the range or birng more variety to the olength etc of the bounces". They were all much alike, a cut of
+    // 30 to 80 ms and the revs 400 to 570 under the redline. Now each its own: about a third are held longer, up to
+    // 0.19 s, the revs sinking meanwhile as far as 1600 under the redline and climbing back before the next, and now
+    // and then one comes a little early. Only the sound: the car's own limiter and its needle are as they were.)
+    limVary: 0.012, limGap: 0.08, limLong: 0.35, limLongX: [0.8, 2.4], limEarly: 250, limFall: 6500, limRise: 12000,
   },
   // Audi 3B: 2.2 litre DOHC 20-valve inline five with a KKK K24 turbo, firing order 1-2-4-5-3. Five pulses
   // every two turns through one manifold and one turbine: the off-beat, warbling five-cylinder howl of the

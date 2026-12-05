@@ -11,7 +11,7 @@ the perimeter alone is 1.85 km). The direction: the starting grid's boxes on the
 line (the air photo of 2025), so the cars start to the south-east and turn left after the line.
 Run: python3 tools/race/build-audru.py     (needs numpy, scipy, pillow)
 """
-import heapq, json, os
+import heapq, json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
@@ -121,11 +121,71 @@ for it in range(6):
         p[i] += nL[i] * off * 0.7
     p = smooth(p, 6)
 p, L = resample(p, STEP)
-t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.hypot(*t.T)[:, None]
-nL = np.stack([t[:, 1], -t[:, 0]], 1)
-hw = np.minimum(TRACK_W / 2, np.minimum(med(np.array([edge(q, n) for q, n in zip(p, nL)])), med(np.array([edge(q, -n) for q, n in zip(p, nL)]))))
-ker = np.hanning(21); ker /= ker.sum()
-hw = np.convolve(np.concatenate([hw[-10:], hw, hw[:10]]), ker, 'valid')
+
+# ---- the edges off the air photo (Martin 5 Dec 2026: "make all the track edges smooth, currently there is quite a bit
+# of zigzagginess"): the map's asphalt outline is drawn by hand in half metre steps, the photo shows the paint. With
+# the photo's mosaic given (sys.argv[1], the one tools/race/audru-dress.py reads), each side's edge is read off it at
+# every point (the white line's outer side, or where the grass begins), the gaps (link roads' mouths, the pit
+# straight's wide asphalt) are bridged, both are smoothed over some 25 m, and the line is moved to their middle: the
+# lap's width is then the same either side and every edge that hangs on it (the halo, the laid tarmac, the lines,
+# the kerbs) is one smooth curve.
+MOS = np.load(sys.argv[1]).astype(np.int16) if len(sys.argv) > 1 else None
+MX0, MZ0, MRES = -352.0, -232.0, 0.125
+DD = np.arange(1.5, 12.0, 0.125)
+
+def photo_edge(q, t, n):
+    al = np.array([-0.5, -0.25, 0, 0.25, 0.5])
+    pts = q[None, None, :] + n[None, None, :] * DD[:, None, None] + t[None, None, :] * al[None, :, None]
+    c = np.median(MOS[np.clip(((pts[..., 1] - MZ0) / MRES).astype(int), 0, MOS.shape[0] - 1), np.clip(((pts[..., 0] - MX0) / MRES).astype(int), 0, MOS.shape[1] - 1)], axis=1)
+    r, g, b = c[:, 0], c[:, 1], c[:, 2]
+    lum = (r + g + b) / 3; base = np.median(lum[:16]); tint = np.median((b - r)[:16])
+    grass = ((r - g) > 7) & ((r - b) > 30)
+    paint = (~grass) & ((lum - base > 28) | (((b - r) - tint > 12) & (lum > base - 25)))
+    e = next((k for k in range(len(DD) - 12) if grass[k:k + 12].mean() > 0.75), -1)
+    if e < 0: return np.nan
+    k1 = next((k for k in range(min(e + 4, len(DD) - 1), max(e - 24, 0), -1) if paint[k]), -1)
+    if k1 < 0: return DD[e] - 0.3
+    k0 = k1
+    while k0 - 1 >= 0 and (paint[k0 - 1] or (k0 - 2 >= 0 and paint[k0 - 2])) and k1 - k0 < 16: k0 -= 1      # (the whole band: a kerb lies outside the edge)
+    return DD[k0] + 0.2
+
+def ring_fill(v):
+    ok = ~np.isnan(v); i = np.arange(len(v))
+    return np.interp(i, np.concatenate([i[ok] - len(v), i[ok], i[ok] + len(v)]), np.tile(v[ok], 3))
+
+def ring_smooth(v, k):
+    ker = np.hanning(2 * k + 1); ker /= ker.sum()
+    return np.convolve(np.concatenate([v[-k:], v, v[:k]]), ker, 'valid')
+
+def frame(p):
+    t = np.roll(p, -1, 0) - np.roll(p, 1, 0); t /= np.hypot(*t.T)[:, None]
+    return t, np.stack([t[:, 1], -t[:, 0]], 1)
+
+def sides(p):
+    t, nL = frame(p)
+    out = []
+    for s in (1, -1):
+        v = np.array([photo_edge(q, tt, s * nn) for q, tt, nn in zip(p, t, nL)])
+        v[v > TRACK_W / 2 + 2.5] = np.nan                      # (wider than a track: a mouth or the pit straight)
+        m5 = ndimage.median_filter(np.concatenate([ring_fill(v)[-5:], ring_fill(v), ring_fill(v)[:5]]), 11, mode='nearest')[5:-5]
+        v = np.where(np.abs(v - m5) > 1.0, np.nan, v)          # (a stray reading: a car, a shadow)
+        out.append(ring_smooth(ring_fill(v), 12))
+    return nL, out[0], out[1]
+
+if MOS is not None:
+    for it in range(3):
+        nL, l, r = sides(p)
+        p = smooth(p + nL * ((l - r) / 2)[:, None], 5)
+        p, L = resample(p, STEP)
+    nL, l, r = sides(p)
+    hw = np.clip((l + r) / 2, 4.5, TRACK_W / 2 + 1.5)
+else:
+    t, nL = frame(p)
+    hw = np.minimum(TRACK_W / 2, np.minimum(med(np.array([edge(q, n) for q, n in zip(p, nL)])), med(np.array([edge(q, -n) for q, n in zip(p, nL)])))) - 0.3
+    hw = ring_smooth(hw, 10)
+# the direction (Martin's onboard video, 5 Dec 2026: the pit wall is on the right at the line): from the line to the
+# north-west along the pit straight, so the points drawn the other way round are turned
+p, hw = p[::-1].copy(), hw[::-1].copy()
 # the line: point 0 where the painted line crosses (the air photo: E 526378, N 6473498)
 i0 = int(np.argmin(np.hypot(p[:, 0] - 78, p[:, 1] - 302)))
 p, hw = np.roll(p, -i0, 0), np.roll(hw, -i0)
@@ -135,9 +195,9 @@ out = {
     'name': 'Audru',
     'length': round(float(L), 1),
     'pts': [[round(float(x), 2), round(float(z), 2)] for x, z in p],
-    'hw': [round(float(max(4.0, v - 0.3)), 2) for v in hw],
-    # three split times: out of the infield onto the north loop, the end of the east straight, the far end of the west side
-    'checkpoints': [at(-30, 5), at(318, 180), at(-200, 250)],
+    'hw': [round(float(max(4.0, v)), 2) for v in hw],
+    # three split times: the far end of the west side, the end of the east straight, out of the north loop into the infield
+    'checkpoints': [at(-200, 250), at(318, 180), at(-30, 5)],
     # where a visit starts: on the pit straight, 150 m before the line
     'spawn': n - int(150 / STEP),
 }

@@ -122,5 +122,5 @@ export function buildMurcielago({ scan = true } = {}) {
   const car = assembleCar({ id: 'murcielago', dims: D, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel, wheelFront });
   tintPaint(car, 'murcielago', PAINT, { metalness: 0.4, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.06 });
   if (!scan) return car;
-  return useGlbBody(car, 'murcielago.glb', { liner: false, wheelOut: { front: 0.0, rear: 0.0 }, tail: 0.16, brake: 2.2 });
+  return useGlbBody(car, 'murcielago.glb', { liner: false, wheelOut: { front: 0.10, rear: 0.03 }, tail: 0.16, brake: 2.2 });
 }

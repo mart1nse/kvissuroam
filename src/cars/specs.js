@@ -415,10 +415,12 @@ export const CARS = {
     limiter: null,
     abs: 0.2,                   // a touch of anti-lock, as the other sports cars (Martin 2026-11-22)
     // its stability control (VDIM) under brakes at speed: the fronts are kept to what the rear tyres can balance from
-    // 90 km/h on, wholly from 150, so a little steering and the brakes stamped on at speed no longer bring the tail
+    // 70 km/h on, wholly from 130, so a little steering and the brakes stamped on at speed no longer bring the tail
     // round (Martin 2026-12-05: "the hrear always wants to step out, even it seesm at the slightest of angles, causing
-    // often a spin"); under 90 km/h braking into a turn rotates the car as on every other car
-    brakeKeep: [90, 150],
+    // often a spin"); under 70 km/h braking into a turn rotates the car as on every other car (first from 90, wholly
+    // from 150; Martin the same evening: "bring the brake in turn transition limit from 90kmh to 70kmh": the whole
+    // rise moved down by 20, so that the speed at which a held key lets the tail go moves by as much)
+    brakeKeep: [70, 130],
     ref: { zeroTo100: 3.7, top: 325, powerKw: 412 },
   },
   audi200: {
@@ -690,11 +692,11 @@ export const CARS = {
     grip: 1.12,                 // Pirelli P Zero Rosso, 245 front and 335 rear, under 1.8 tonnes
     abs: 0.35,                  // Bosch ABS with the DRP brake split (Lamborghini): a road car's, set as the M3's era of cars
     // that DRP (the rear brakes' share set by the wheels' own slip) with 58 % of the weight on 335 rear tyres: under
-    // brakes at speed the fronts are kept to what the rears can balance from 90 km/h on, wholly from 150, as on the
+    // brakes at speed the fronts are kept to what the rears can balance from 70 km/h on, wholly from 130, as on the
     // LFA (Martin 2026-12-05, after the LFA's: "review the breaking situation with the unreleased murcielago too":
-    // the key held and the brakes stamped on brought its tail round in about a second from any speed); under 90 km/h
-    // braking into a turn rotates the car as on every other car
-    brakeKeep: [90, 150],
+    // the key held and the brakes stamped on brought its tail round in about a second from any speed); under 70 km/h
+    // braking into a turn rotates the car as on every other car (90 and 150 at first, moved down with the LFA's)
+    brakeKeep: [70, 130],
     // two pipes side by side in the middle of the tail, under the plate: the crackle's flame shows at the left one
     exhaust: { x: 0.11, y: 0.28, back: 0.98, flame: true, twin: true },   // (its two pipes side by side in the middle)
     engine: {

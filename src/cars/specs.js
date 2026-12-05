@@ -696,7 +696,7 @@ export const CARS = {
     // braking into a turn rotates the car as on every other car
     brakeKeep: [90, 150],
     // two pipes side by side in the middle of the tail, under the plate: the crackle's flame shows at the left one
-    exhaust: { x: 0.11, y: 0.28, back: 0.98, flame: true },
+    exhaust: { x: 0.11, y: 0.28, back: 0.98, flame: true, twin: true },   // (its two pipes side by side in the middle)
     engine: {
       type: 'ice',
       idle: 900,

@@ -173,7 +173,9 @@ export function createSmoke(world) {
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), sx = Math.cos(car.yaw), sz = Math.sin(car.yaw);
     const cp = Math.cos(car.pitch || 0), sp = Math.sin(car.pitch || 0), lz = car.spec.wheelbase / 2 + ex.back;
     const along = car.a - car.spec.wheelbase / 2 - (ex.y * sp + lz * cp);
-    const x = car.x + fx * along + sx * ex.x, z = car.z + fz * along + sz * ex.x, y = car.y + ex.y * cp - lz * sp;
+    // (spec.exhaust.twin: a pipe either side of the middle, ex.x out, each blowing its own flame; Martin 2026-12-05 on
+    // the Murciélago: "flame comes out only from one of the exhaust pipes")
+    const sides = ex.twin ? [ex.x, -ex.x] : [ex.x], y = car.y + ex.y * cp - lz * sp;
     const wvx = fx * car.vx + sx * car.vy, wvz = fz * car.vx + sz * car.vy;
     while (popOwed >= 1 || bangOwed >= 1) {
       // (a bang: the size of the burp, give or take, and blown out harder)
@@ -182,7 +184,8 @@ export function createSmoke(world) {
       const burp = start || bang;
       const big = fs * (bang ? 1.25 + 0.45 * Math.random() : start ? 1.5 : 0.75 + 0.5 * Math.random()), n = burp ? 4 : 2;
       const jet = (bang ? 2.5 : 1.5) + 1.5 * Math.random();
-      for (let k = 0; k < n; k++) {
+      for (const side of sides) for (let k = 0; k < n; k++) {
+        const x = car.x + fx * along + sx * side, z = car.z + fz * along + sz * side;
         const i = next; next = (next + 1) % MAX; fresh = true;
         const r = () => (Math.random() - 0.5) * 0.02, back = 0.02 + k * 0.03 * big;
         shade[i] = 3 - 0.3 * k; rise[i] = 0; gy[i] = -1e9;

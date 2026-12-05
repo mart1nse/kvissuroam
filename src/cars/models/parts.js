@@ -205,16 +205,59 @@ export function spokeFace({ n, rf, r1, r2, big, slit = 0, slitR1 = null, round =
   for (let i = 0; i < P.length; i += 3) { const q = Math.min(1, Math.hypot(P[i + 1], P[i + 2]) / rf); P[i] += x0 + (x1 - x0) * Math.pow(q, 1.4) - depth / 2; }
   return f;
 }
+// Wheel face with n spokes that each fork in a V on the way to the rim (the Lexus LFA's forged BBS, measured on a
+// side-on photo unwrapped round its centre), as an extruded, dished disc. Two kinds of window: a slot between
+// neighbouring spokes, a wedge of half-angle `slot` (rad) from r1 to r2 with a wheel nut at its foot, and the
+// window inside each fork, a pointed arch from `apex` (radius) opening to half-angle `open` at r2 (`curve` 2: how
+// quickly it opens). rf: face radius; x0 / x1: face position at the hub and at the rim; phase: a spoke's angle.
+export function forkFace({ n, rf, r1, r2, slot, apex, open, curve = 2, round = 0.008, depth = 0.02, x0, x1, pal = 'alloy', phase = Math.PI / 2, dish = 1.4 }) {
+  const sp = new THREE.Shape(); sp.absarc(0, 0, rf, 0, Math.PI * 2, false);
+  const hole = (pts) => {
+    const out = [], m = pts.length;
+    for (let i = 0; i < m; i++) {
+      const A = pts[(i + m - 1) % m], Pt = pts[i], B = pts[(i + 1) % m];
+      const la = Math.hypot(A[0] - Pt[0], A[1] - Pt[1]), lb = Math.hypot(B[0] - Pt[0], B[1] - Pt[1]), dd = Math.min(round, 0.45 * la, 0.45 * lb);
+      if (dd < 1e-5) { out.push(Pt); continue; }
+      const p0 = [Pt[0] + (A[0] - Pt[0]) / la * dd, Pt[1] + (A[1] - Pt[1]) / la * dd], p1 = [Pt[0] + (B[0] - Pt[0]) / lb * dd, Pt[1] + (B[1] - Pt[1]) / lb * dd];
+      for (let k = 0; k <= 3; k++) { const t = k / 3, w = 1 - t; out.push([w * w * p0[0] + 2 * w * t * Pt[0] + t * t * p1[0], w * w * p0[1] + 2 * w * t * Pt[1] + t * t * p1[1]]); }
+    }
+    const path = new THREE.Path();
+    out.forEach((q, k) => (k ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1])));
+    path.closePath(); sp.holes.push(path);
+  };
+  const at = (r, a) => [r * Math.cos(a), r * Math.sin(a)], step = Math.PI * 2 / n;
+  const half = (r) => open * (1 - Math.pow((r2 - r) / (r2 - apex), curve));     // the fork window's half-angle at radius r
+  for (let i = 0; i < n; i++) {
+    const a = phase + i * step, b = a + step / 2, pts = [at(apex, a)];
+    // the window inside the fork: up one side of the arch, round the rim, down the other
+    for (let k = 1; k <= 5; k++) { const r = apex + (r2 - apex) * k / 5; pts.push(at(r, a - half(r))); }
+    for (let k = 1; k < 5; k++) pts.push(at(r2, a - open + 2 * open * k / 5));
+    for (let k = 5; k >= 1; k--) { const r = apex + (r2 - apex) * k / 5; pts.push(at(r, a + half(r))); }
+    hole(pts);
+    // the slot between this spoke and the next: an arched foot over the nut, straight sides, the rim
+    const q = [at(r1 * 1.18, b - slot), at(r1 * 1.06, b - slot * 0.8), at(r1, b - slot * 0.36), at(r1, b + slot * 0.36), at(r1 * 1.06, b + slot * 0.8), at(r1 * 1.18, b + slot), at(r2, b + slot)];
+    for (let k = 1; k < 4; k++) q.push(at(r2, b + slot - 2 * slot * k / 4));
+    q.push(at(r2, b - slot));
+    hole(q);
+  }
+  const g = new THREE.ExtrudeGeometry(sp, { depth, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 1, curveSegments: 12 });
+  g.rotateY(Math.PI / 2);
+  const f = fromGeo(g, null, pal), P = f.p;
+  for (let i = 0; i < P.length; i += 3) { const q = Math.min(1, Math.hypot(P[i + 1], P[i + 2]) / rf); P[i] += x0 + (x1 - x0) * Math.pow(q, dish) - depth / 2; }
+  return f;
+}
 // Tyre with a rim barrel, flange and brake disc behind the face: the common part of every detailed wheel.
-export function tyreAndRim(R, width, rimR, { lip = 'alloy', disc = 0.74, caliper = null } = {}) {
+export function tyreAndRim(R, width, rimR, { lip = 'alloy', disc = 0.74, caliper = null, discPal = 'disc', hubTo = null } = {}) {
   const s = new Soup(), hw = width / 2, sh = R - rimR;
   s.add(lathe([[rimR - 0.006, -hw * 0.8], [rimR + sh * 0.3, -hw * 0.98], [rimR + sh * 0.7, -hw], [R - 0.014, -hw * 0.93], [R - 0.003, -hw * 0.8], [R, -hw * 0.55],
     [R, hw * 0.55], [R - 0.003, hw * 0.8], [R - 0.014, hw * 0.93], [rimR + sh * 0.7, hw], [rimR + sh * 0.3, hw * 0.98], [rimR - 0.006, hw * 0.8]], 'rubber', 48));
   s.add(lathe([[rimR - 0.012, hw * 0.78], [rimR - 0.012, -hw * 0.7]], 'darkalloy', 36));
   s.add(lathe([[rimR - 0.004, hw * 0.74], [rimR + 0.005, hw * 0.85], [rimR, hw * 0.91], [rimR - 0.01, hw * 0.89], [rimR - 0.015, hw * 0.6]], lip, 48));
   s.add(fromGeo(new THREE.CircleGeometry(rimR - 0.01, 32), { p: [-hw * 0.5, 0, 0], r: [0, Math.PI / 2, 0] }, 'well'));
-  s.add(fromGeo(new THREE.CylinderGeometry(rimR * disc, rimR * disc, 0.028, 36), { p: [hw * 0.1, 0, 0], r: [0, 0, Math.PI / 2] }, 'disc'));
-  s.add(fromGeo(new THREE.CylinderGeometry(rimR * 0.3, rimR * 0.34, hw * 0.8, 20), { p: [hw * 0.3, 0, 0], r: [0, 0, -Math.PI / 2] }, 'darkalloy'));
+  s.add(fromGeo(new THREE.CylinderGeometry(rimR * disc, rimR * disc, 0.028, 36), { p: [hw * 0.1, 0, 0], r: [0, 0, Math.PI / 2] }, discPal));
+  // (hubTo: where the hub's drum ends, for a face dished in further than the usual hw * 0.7)
+  const hubEnd = hubTo ?? hw * 0.7, hubLen = hubEnd + hw * 0.1;
+  s.add(fromGeo(new THREE.CylinderGeometry(rimR * 0.3, rimR * 0.34, hubLen, 20), { p: [hubEnd - hubLen / 2, 0, 0], r: [0, 0, -Math.PI / 2] }, 'darkalloy'));
   // brake caliper (palette name) clamped over the disc
   if (caliper) {
     // (an arc of blocks round the back of the disc)

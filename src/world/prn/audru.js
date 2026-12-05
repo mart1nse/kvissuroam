@@ -71,7 +71,7 @@ export function createAudru(scene, world, { shadows = true } = {}) {
   // what stops a car, known at once: a box a wall's stretch between two of its points
   {
     const solids = [];
-    const T = { p: PIT_T, t: TYRE_D, b: BELT_T, r: 0.24 };
+    const T = { p: PIT_T, t: TYRE_D, b: BELT_T, r: 0.24, g: 0.24 };
     for (const w of DRESS.walls || []) {
       for (let j = 0; j + 1 < w.pts.length; j++) {
         const a = w.pts[j], b = w.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
@@ -208,6 +208,15 @@ export function createAudru(scene, world, { shadows = true } = {}) {
           const a = w.pts[j], b = w.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
           if (len > 6 || len < 0.01) continue;
           const ya = Y[j], yb = Y[j + 1];
+          if (w.k === 'g') {
+            // the guardrail after the pit wall's end (tools/race/audru-pitexit.py): one steel beam on posts, its two
+            // folds as two bands, low along the grass to the pit exit (Martin 5 Dec 2026: "the lower metal barrier")
+            quad(pos, col, idx, [[a[0], ya + 0.42, a[1]], [b[0], yb + 0.42, b[1]], [a[0], ya + 0.57, a[1]], [b[0], yb + 0.57, b[1]]], steel);
+            quad(pos, col, idx, [[a[0], ya + 0.57, a[1]], [b[0], yb + 0.57, b[1]], [a[0], ya + 0.72, a[1]], [b[0], yb + 0.72, b[1]]], white);
+            box(a[0], ya - 0.1, a[1], 0.07, 0.82, 0.07, 0, post);
+            if (j === w.pts.length - 2) box(b[0], yb - 0.1, b[1], 0.07, 0.82, 0.07, 0, post);
+            continue;
+          }
           if (w.k === 'r') {
             // the steel rail: three rails on posts; its last 2 m at the gantry's end red and white
             const last = j >= w.pts.length - 2 || j === 0;

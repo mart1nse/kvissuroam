@@ -374,7 +374,7 @@ export const CARS = {
     short: 'LFA',
     tag: 'LFA',                 // the online lists
     year: 2012,
-    blurb: 'LFA10 · 4.8 V10 · 412 kW (560 PS) · 9000 rpm · 6-speed ASG · rear-wheel drive',
+    blurb: '4.8 V10 · 412 kW · 9000 rpm · 6 speeds, driven as an automatic · rear-wheel drive',   // (two lines on the garage card at 1100 to 1920 px wide: no room for LFA10 and 560 PS beside the gearbox's words)
     mass: 1555,                 // kerb 1480 kg + driver (Lexus press data)
     wheelbase: 2.605,
     track: 1.57,                // 1580 front / 1570 rear
@@ -402,14 +402,16 @@ export const CARS = {
       converterGain: 1.6,
       brakeTorque: [36, 0.0046],   // off the throttle: 4.8 litres of ten-cylinder friction and pumping at 12 : 1, about 64 Nm at 6000 rpm (an estimate)
     },
-    // six-speed automated sequential gearbox in the rear transaxle; the engine turns it through a 1.259 counter
-    // gear at the front, so the final drive here is 3.417 x 1.259 (press data: the gears top out at 83, 123,
-    // 167, 218 and 277 km/h, top speed 325 in 6th)
+    // six-speed gearbox in the rear transaxle; the engine turns it through a 1.259 counter gear at the front, so
+    // the final drive here is 3.417 x 1.259 (press data: the gears top out at 83, 123, 167, 218 and 277 km/h, top
+    // speed 325 in 6th). The real car's is an automated single-clutch box with paddles (ASG); here it is a manual
+    // that the game shifts, as the Carrera GT's and the F40's (Martin 2026-12-05: "ake the two new cars gearboxes
+    // manual, but just shifted automatically in the game"), so a change takes a manual's time.
     gears: [3.231, 2.188, 1.609, 1.233, 0.970, 0.795],
     reverse: 3.0,               // (not in the press data: an estimate)
     finalDrive: 4.302,
     efficiency: 0.88,
-    shiftTime: 0.2,             // 0.2 s upshifts (0.15 in its quickest mode)
+    shiftTime: 0.3,             // a manual change: clutch, lever, clutch (the real ASG: 0.2 s, 0.15 in its quickest mode)
     limiter: null,
     abs: 0.2,                   // a touch of anti-lock, as the other sports cars (Martin 2026-11-22)
     ref: { zeroTo100: 3.7, top: 325, powerKw: 412 },

@@ -94,6 +94,8 @@ export function loadTyreWorklet(ctx, url) {
   if (!loaded.has(ctx)) loaded.set(ctx, ctx.audioWorklet.addModule(url).then(() => true, () => false));
   return loaded.get(ctx);
 }
+// (the same promise for other sounds in the worklet: the kerb rattle, src/audio-kerb.js)
+export const tyreWorklet = (ctx) => loaded.get(ctx) || Promise.resolve(false);
 let kind = 'real';          // (B is the default since 2026-11-23; A plays until the worklet has loaded)
 export function setSquealKind(k) { kind = k === 'real' ? 'real' : 'note'; }
 export function squealKind() { return kind; }

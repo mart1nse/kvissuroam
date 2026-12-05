@@ -317,6 +317,88 @@ export class GravelCore {
 }
 
 
+// ---- the rattle of the tyres over a race track's ribbed kerb (Martin 5 Dec 2026: "when driving over track kerbs, make
+// the rattling sounds as it does in circuit racing kerbs", then "make the kerb rattle more varied and make it a lot
+// louder"). Each of the four wheels keeps its own clock: a rib every `pitch` metres, so speed / pitch bumps a second,
+// each one a little early or late, the ribs' spacing itself wandering along the kerb, and the front and rear wheels
+// never in step. Every bump is its own: how hard (now and then a hard one), a thump of the wheel and the body (55 to
+// 90 Hz, ringing a few hundredths of a second), the slap of the tread on the rib (a burst of noise in a band that
+// changes from bump to bump), and on a hard one the clatter of something loose in the car. At a crawl they are single
+// knocks; at racing speed they run into the hard, uneven "brrrr". mask: which wheels are on a kerb (bit 0 front left,
+// 1 front right, 2 rear left, 3 rear right). Nothing runs while no wheel is on one.
+export class KerbCore {
+  constructor(sr, seed = 7) {
+    this.sr = sr; this.seed = seed >>> 0 || 7;
+    this.p = { mask: 0, speed: 0, pitch: 0.5, rough: 0, level: 1 };
+    this.w = [0, 1, 2, 3].map(() => ({ ph: this.rnd(), next: 1, env: 0 }));
+    this.wander = 0; this.wanderT = 0;
+    // voices: a small pool of bumps sounding at once (body ring, slap burst, clatter ring)
+    this.v = Array.from({ length: 12 }, () => ({ on: false, t: 0, a: 0, c1: 0, c2: 0, y1: 0, y2: 0, ns: 0, nd: 0, bp: new Bq(), r1: 0, r2: 0, rc1: 0, rc2: 0, ra: 0 }));
+    this.vi = 0;
+    this.hp = new Bq().set('hp', 32, 0.7, sr);
+    this.lp = new Bq().set('lp', 6000, 0.6, sr);
+    this.gain = 0; this.idle = 0; this.share = 1;
+  }
+  rnd() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
+  set(q) { Object.assign(this.p, q); }
+  bump(hard, front) {
+    const sr = this.sr, v = this.v[this.vi]; this.vi = (this.vi + 1) % this.v.length;
+    const a = (0.55 + 0.75 * this.rnd()) * (hard ? 1.7 : 1) * (front ? 1 : 0.85) * this.share;
+    // the body: a two-pole ring, 55-90 Hz, decaying in 20-45 ms
+    const f = 55 + 35 * this.rnd(), dec = Math.exp(-1 / ((0.02 + 0.025 * this.rnd()) * sr)), w = TAU * f / sr;
+    v.c1 = 2 * dec * Math.cos(w); v.c2 = -dec * dec; v.y1 = a * Math.sin(w) * 0.9; v.y2 = 0;
+    // the slap: noise in a band of its own, 3-7 ms
+    v.bp.set('bp', 700 + 1700 * this.rnd() * this.rnd() + this.p.rough * 900 * this.rnd(), 0.9 + this.rnd(), sr);
+    v.ns = a * (0.8 + 0.6 * this.rnd()); v.nd = Math.exp(-1 / ((0.003 + 0.004 * this.rnd()) * sr));
+    // the clatter of something loose: only on a hard one, a ring of 280-620 Hz
+    if (hard || this.rnd() < 0.12) {
+      const fr = 280 + 340 * this.rnd(), dr = Math.exp(-1 / ((0.012 + 0.02 * this.rnd()) * sr)), wr = TAU * fr / sr;
+      v.rc1 = 2 * dr * Math.cos(wr); v.rc2 = -dr * dr; v.r1 = a * 0.35 * Math.sin(wr); v.r2 = 0; v.ra = 1;
+    } else v.ra = 0;
+    v.on = true; v.t = 0;
+  }
+  process(out) {
+    const n = out.length, p = this.p, sr = this.sr;
+    const want = p.mask && p.speed > 1.5 ? 1 : 0;
+    if (!want && this.idle > sr * 0.3) { out.fill(0); return; }
+    this.idle = want ? 0 : this.idle + n;
+    // the ribs' spacing wanders along the kerb (a slow random walk, +-10 %)
+    this.wander += (this.rnd() * 2 - 1) * 0.08 - this.wander * 0.02;
+    const pitch = Math.max(0.05, p.pitch * (1 + 0.1 * Math.max(-1, Math.min(1, this.wander))));
+    const rate = want ? p.speed / pitch / sr : 0;          // bumps per sample per wheel
+    const gTarget = want ? p.level * Math.min(1, (p.speed - 1.5) / 6) : 0, kg = 1 - Math.exp(-1 / (0.01 * sr));
+    const W = this.w;
+    // (all four on it: louder than two, but not twice as loud)
+    const nw = (p.mask & 1) + ((p.mask >> 1) & 1) + ((p.mask >> 2) & 1) + ((p.mask >> 3) & 1);
+    this.share = nw > 2 ? Math.sqrt(2 / nw) : 1;
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 4; k++) {
+        if (!(p.mask & (1 << k))) continue;
+        const wk = W[k];
+        wk.ph += rate;
+        if (wk.ph >= wk.next) {
+          wk.ph -= wk.next;
+          wk.next = 0.82 + 0.36 * this.rnd() * (1 + p.rough);         // the next rib a little early or late
+          this.bump(this.rnd() < 0.07, k < 2);
+        }
+      }
+      let y = 0;
+      for (let j = 0; j < this.v.length; j++) {
+        const v = this.v[j];
+        if (!v.on) continue;
+        const b = v.c1 * v.y1 + v.c2 * v.y2; v.y2 = v.y1; v.y1 = b;
+        const ns = v.bp.run((this.rnd() * 2 - 1) * v.ns); v.ns *= v.nd;
+        let r = 0;
+        if (v.ra) { r = v.rc1 * v.r1 + v.rc2 * v.r2; v.r2 = v.r1; v.r1 = r; }
+        y += b * 1.1 + ns * 2.2 + r;
+        if (++v.t > sr * 0.12) v.on = false;
+      }
+      this.gain += (gTarget - this.gain) * kg;
+      out[i] = this.lp.run(this.hp.run(y)) * this.gain;
+    }
+  }
+}
+
 if (typeof AudioWorkletProcessor === 'function') {
   class TyreProcessor extends AudioWorkletProcessor {
     static get parameterDescriptors() {
@@ -372,4 +454,32 @@ if (typeof AudioWorkletProcessor === 'function') {
     }
   }
   registerProcessor('gravel-spin', GravelProcessor);
+
+  class KerbProcessor extends AudioWorkletProcessor {
+    static get parameterDescriptors() {
+      return [
+        { name: 'mask', defaultValue: 0, minValue: 0, maxValue: 15, automationRate: 'k-rate' },
+        { name: 'speed', defaultValue: 0, minValue: 0, maxValue: 200, automationRate: 'k-rate' },
+        { name: 'pitch', defaultValue: 0.5, minValue: 0.05, maxValue: 5, automationRate: 'k-rate' },
+        { name: 'rough', defaultValue: 0, minValue: 0, maxValue: 2, automationRate: 'k-rate' },
+        { name: 'level', defaultValue: 1, minValue: 0, maxValue: 10, automationRate: 'k-rate' },
+      ];
+    }
+    constructor(opts) {
+      super();
+      const po = (opts && opts.processorOptions) || {};
+      this.core = new KerbCore(sampleRate, po.seed || ((Math.random() * 1e9) | 0));
+      this.q = {};
+    }
+    process(_in, outputs, P) {
+      const o = outputs[0], q = this.q;
+      q.mask = Math.round(P.mask[0]); q.speed = P.speed[0]; q.pitch = P.pitch[0]; q.rough = P.rough[0]; q.level = P.level[0];
+      this.core.set(q);
+      this.core.process(o[0]);
+      for (let ch = 1; ch < o.length; ch++) o[ch].set(o[0]);
+      return true;
+    }
+  }
+  registerProcessor('kerb-rattle', KerbProcessor);
 }
+

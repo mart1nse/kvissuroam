@@ -1467,7 +1467,9 @@ function substep(car, input, world, dt) {
   // the axle with grip to spare, so a rear-biased car that floors it on a
   // loaded rear axle can break the tail loose while the front still grips.
   const base = s.drive === 'rwd' ? 1 : s.drive === 'fwd' ? 0 : s.rearShare ?? 0.5;
-  let shareR = s.rearShareMax ? base + (s.rearShareMax - base) * Math.min(1, car.slipVF / 2) : base;
+  // (a rear-biased viscous coupling, rearShareMax under rearShare, works the other way round: as the rear wheels
+  // spin faster than the fronts it sends the excess forward, the Murciélago's 70 : 30 going towards 50 : 50)
+  let shareR = s.rearShareMax ? base + (s.rearShareMax - base) * Math.min(1, (s.rearShareMax < base ? car.slipVR : car.slipVF) / 2) : base;
   // A two-motor EV sets its split in software. Floored in a slide at modest
   // speed it lets the rear motor do more of the work, so the front wheels stop
   // dragging the car straight and the slide can be held on the throttle

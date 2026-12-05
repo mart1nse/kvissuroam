@@ -676,9 +676,11 @@ export const CARS = {
     cdA: 0.33 * 2.05,           // Cd 0.33 with the intakes and the wing out, as it runs at speed
     drive: 'awd',
     // permanent four-wheel drive through a viscous coupling ahead of the gearbox: about 70 % to the rear in the dry
-    // (Lamborghini), more to the front only as the rears slip (estimated as a fixed split: the physics moves drive
-    // rearward on front slip, not forward)
-    rearShare: 0.7,
+    // (Lamborghini), the excess sent to the front as the rears slip (Viscous Traction System: Martin 2026-12-05, "excess
+    // torque on the primary axle (rear) is automatically transferred to the secondary axle (front)"); how far it goes
+    // is estimated, to 50 : 50 at 2 m/s of rear slip. Its limited-slip differentials (45 % rear, 25 % front) are not
+    // modelled apart: no car's axle differentials are.
+    rearShare: 0.7, rearShareMax: 0.6,
     grip: 1.12,                 // Pirelli P Zero Rosso, 245 front and 335 rear, under 1.8 tonnes
     abs: 0.35,                  // Bosch ABS with the DRP brake split (Lamborghini): a road car's, set as the M3's era of cars
     // two pipes side by side in the middle of the tail, under the plate: the crackle's flame shows at the left one

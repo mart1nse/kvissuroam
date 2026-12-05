@@ -1509,8 +1509,12 @@ async function boot() {
     // (and in a velodrome race its laps are timed as ever, Martin 3 Dec 2026: "show still the timer on top during races")
     canStart: () => mode === 'drive' && !watch?.active && !race?.running && (!raceMode?.ghost || !!raceMode?.veloRace) && !raceMode?.holding,
     looping: () => !!raceMode?.velo?.looping,
+    // (every lap's drive and the laps given up, for the velodrome's skid marks and worn line later: src/race/laplines.js
+    // LINE_VELO; a race's penalty loops left out of the drive)
+    onPart: (trace, kind, id) => mp.sendVeloLine(trace, id || carId, { part: kind }),
     onLap: (lap, info) => {
       timedOn('velo'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
+      if (info.trace) mp.sendVeloLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
       stats.short('velo', 'finish', lap.car);
       if ((info.send || info.record) && !lap.loop) mp.submitLap(lap, info.trace);
       // (the NEW LAP RECORD / NEW PERSONAL BEST banners of a Pirita-Kose lap: Martin 1 Dec 2026, "when lap finished show

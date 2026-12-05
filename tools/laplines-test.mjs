@@ -23,7 +23,7 @@ const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`${k}=`)
 const root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { Lobby } = await import(root + '/worker/index.js');
 const { pack, unpack, unb64, FIELDS } = await import(root + '/src/race/replay.js');
-const { LINES_MAX, LINE_TALLINN, lineWorth, PART_HOUR } = await import(root + '/src/race/laplines.js');
+const { LINES_MAX, LINE_TALLINN, lineWorth, PART_HOUR, LINE_VELO, VELO_HOUR } = await import(root + '/src/race/laplines.js');
 
 // ---- 1) the server
 globalThis.WebSocketRequestResponsePair = class {};
@@ -111,7 +111,26 @@ if (LINE_TALLINN) {
   assert.deepEqual(await post({ k: await ticket(3), car: 'impreza', ms: 197000, z: await pack(drive(197000)) }), [410, 'gone'], 'Tallinn: logging over');
   assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver'), [410, 'gone'], 'Tallinn: logging over (given up)');
 }
+// the Pirita velodrome (Martin 5 Dec 2026: "yes add logging to velodrome"): every lap and laps given up, marked 'velo'
+if (LINE_VELO) {
+  const v = async (b, ip = 'velo1') => post({ k: await ticket(9), track: 'velo', car: 'impreza', ...b }, ip);
+  assert.deepEqual(await v({ ms: 15400, z: await pack(drive(15400)) }), [200, 'ok'], 'velo: a lap');
+  assert.deepEqual(await v({ ms: 17400, pen: 2, z: await pack(drive(15400)) }), [200, 'ok'], 'velo: a lap with +2 (the drive is the clock\'s 15.4)');
+  assert.deepEqual(await v({ ms: 17400, z: await pack(drive(15400)) }), [400, 'invalid'], 'velo: a drive of another length');
+  assert.deepEqual(await v({ ms: 4000, z: await pack(drive(4000)) }), [400, 'invalid'], 'velo: under the lap floor');
+  assert.deepEqual(await v({ ms: 5200, part: 'cut', z: await pack(drive(5200)) }), [200, 'ok'], 'velo: given up after 5 s');
+  assert.deepEqual(await v({ ms: 1500, part: 'off', z: await pack(drive(1500)) }), [400, 'invalid'], 'velo: given up too soon');
+  assert.deepEqual(await post({ track: 'velo', car: 'impreza', ms: 15400, z: await pack(drive(15400)) }), [400, 'invalid'], 'velo: no ticket');
+  const rows = (await get('?track=velo&after=0&limit=60')).rows;
+  assert.deepEqual(rows.map((r) => [r.ms, r.part || null, r.lap < 0]), [[15400, null, true], [17400, null, true], [5200, 'cut', true]]);
+  assert.ok((await get('?after=0&limit=60')).rows.every((r) => r.ms > 100000), 'the room\'s own lap\'s rows leave the velodrome\'s out');
+  const c = await get('?track=velo');
+  assert.deepEqual([c.track, c.total, c.cars.impreza], ['velo', 3, 3]);
+  for (let i = 0; i < VELO_HOUR; i++) assert.equal((await v({ ms: 5000, part: 'off', z: await pack(drive(5000)) }, 'velo2'))[0], 200);
+  assert.deepEqual(await v({ ms: 5000, part: 'off', z: await pack(drive(5000)) }, 'velo2'), [429, 'too many requests'], 'velo: VELO_HOUR an hour');
+}
 L.city = 'tartu';
+assert.deepEqual(await post({ k: await ticket(9), track: 'velo', car: 'impreza', ms: 15400, z: await pack(drive(15400)) }, 'velo3'), [410, 'gone'], 'Tartu: no velodrome');
 assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver3'), [410, 'gone'], 'Tartu: no laps given up');
 console.log('OK: the server side');
 

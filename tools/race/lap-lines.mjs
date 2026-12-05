@@ -5,12 +5,14 @@
 //                                                    { id, at, lap, car, ms, best, n, z } (z: the drive packed as a
 //                                                    replay; src/race/replay.js unpack reads it); the lap's id
 //                                                    matches /api/laps.json (name, splits, input)
+//   CITY=tallinn TRACK=velo node tools/race/lap-lines.mjs fetch [dir]   the Pirita velodrome's laps and laps given up
+//                                                    (since 5 Dec 2026) to /mnt/project-files/velo-lines/runs.ndjson
 //   DRAG=1 node tools/race/lap-lines.mjs fetch [dir]  the drag strip's runs (GET /api/draglines, Tartu's room) to
 //                                                    /mnt/project-files/drag-lines/runs.ndjson: { id, at, car, lane, ms, n, r, z }
 import fs from 'node:fs';
 const base = process.env.BASE || 'https://www.linnaring.com', tln = process.env.CITY === 'tallinn', prn = process.env.CITY === 'parnu';   // CITY=tallinn: Pirita-Kose's
-const drag = !!process.env.DRAG;
-const [cmd = 'count', dir = drag ? '/mnt/project-files/drag-lines' : tln ? '/mnt/project-files/pirita-lines' : prn ? '/mnt/project-files/audru-lines' : '/mnt/project-files/toomemagi-lines'] = process.argv.slice(2);
+const drag = !!process.env.DRAG, velo = tln && process.env.TRACK === 'velo';
+const [cmd = 'count', dir = drag ? '/mnt/project-files/drag-lines' : velo ? '/mnt/project-files/velo-lines' : tln ? '/mnt/project-files/pirita-lines' : prn ? '/mnt/project-files/audru-lines' : '/mnt/project-files/toomemagi-lines'] = process.argv.slice(2);
 // (the server's flood limit answers 429 to a long fetch: wait and ask again)
 const get = async (q) => {
   for (let wait = 10000; ; wait = Math.min(wait * 1.5, 60000)) {

@@ -20,7 +20,7 @@ import { jobs } from '../jobs.js';
 import { oneGo } from '../still.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
-import { LINE_TRACK, lineAll, lineWorth, PART_KINDS } from '../race/laplines.js';
+import { LINE_TRACK, lineAll, lineWorth, PART_KINDS, LINE_VELO } from '../race/laplines.js';
 import { flightPose, flightPath, flightNozzles, touchTime, packPlan, unpackPlan, NOZ, NOZ_DOWN } from '../cars/thrust.js';
 import { CRASH_FLAG } from '../cars/crash.js';
 import { settleWheels, settleShare } from '../cars/suspension.js';
@@ -1576,6 +1576,20 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       linesSent += r.ok ? 1 : 0;
     } catch { /* lost: the next one counts as much */ }
   }
+  // A velodrome lap's drive (src/race/laplines.js LINE_VELO): every lap, finished (ms: its board time, pen: its penalty
+  // seconds) or given up (part: why), packed in the work queue's steps, one request, nameless; Tallinn only, from the
+  // game's own address as the others (lineQ), until the server says it has enough (410)
+  let veloOn = LINE_VELO;
+  async function sendVeloLine(trace, car, { ms, pen = 0, part } = {}) {
+    if (!veloOn || !lineOn || !TALLINN || STEALTH || !trace || !ticket || (part && !PART_KINDS.includes(part))) return;
+    try {
+      const z = await pack(trace, jobs);
+      const body = { k: ticket, track: 'velo', car, ms: part ? trace.ms : ms, ...(pen && !part ? { pen } : {}), ...(part ? { part } : {}), z };
+      const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.status === 410) veloOn = false;
+      linesSent += r.ok ? 1 : 0;
+    } catch { /* lost: the next lap counts as much */ }
+  }
   function refreshBoard() {
     fetch(api('/api/board'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (b) setBoard(b); }).catch(() => {});
   }
@@ -2083,7 +2097,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     recordOf,
     recordTime,
     lapMark,
-    sendPart, sendDragLine,
+    sendPart, sendDragLine, sendVeloLine,
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
       if (STEALTH) return;                                       // kept in this browser only (race.js)

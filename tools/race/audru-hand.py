@@ -3,7 +3,8 @@
 
 KERBS. "first corner missing majority of its kerbs (see the bw area inside the aperx)" and "second to last corner inside
 missing the kerbs": tools/race/audru-dress.py found only short pieces of the kerbs inside the hairpin (lap points 143 to
-176, the photo's worn white and blue band) and inside the second to last corner (1324 to 1357). They are laid over the
+176, the photo's worn white and blue band) and inside the second to last corner (1324 to 1357); and inside the right
+after the start/finish bend, by the guardrail ("Longer kerb", 113 to 135). They are laid over the
 whole band (HAND_KERBS), each stripe white or blue as the photo shows it every 0.6 m, and their cells paved.
 
 THE PIT WALL'S END. The end of the Audru pit wall after the start/finish bend, and what follows it (Martin, on a drone view of
@@ -48,7 +49,7 @@ WALL_END = 108                   # lap point where the photo's pit wall ends (it
 RAIL_END = 137                   # lap point where the guardrail meets the pit exit's wall
 IN = 0.15                        # m the rail stands in from the dark line's middle (the shadow falls outward)
 RAIL_H = 0.75
-HAND_KERBS = [(1, 143, 176, 1.2), (-1, 1324, 1357, 1.0)]       # side, first and last lap point, width (m)
+HAND_KERBS = [(-1, 113, 135, 1.0), (1, 143, 176, 1.2), (-1, 1324, 1357, 1.0)]       # side, first and last lap point, width (m)
 
 mos = sys.argv[1]
 CHECK = len(sys.argv) > 2 and sys.argv[2] == 'check'

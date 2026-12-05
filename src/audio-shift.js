@@ -145,7 +145,7 @@ export function createShiftSound() {
       dClunk = 0; bOn = true; dAt = t; caught = topped = false; shutAt = -9; open = 0;
     }
     if (lastGear && car.gear < lastGear && !car.reversing && v > 3 && car.throttle < 0.5) {
-      const byHand = car.manual < 0;
+      const byHand = car.manual < 0 || !!car.hand;   // (car.hand: the options' MANUAL gearbox, every change by hand)
       run = t - at < 0.6 ? run + 1 : 0;           // another one straight after the last: Z Z Z
       k = Math.min(1, (byHand ? 1 : 0.75) + 0.1 * run);
       at = t;
@@ -161,10 +161,10 @@ export function createShiftSound() {
     // Martin 2026-11-19), so the drive itself comes back (car.bite) a moment after the sound of it.
     const bite = car.bite || 0;
     const soon = cut && bAt < cutAt && t - cutAt >= BITE_HEARD && car.throttle > 0.3;
-    const again = car.gear === upGear && t - bAt < KICK_AGAIN && !(car.manual > 0);
+    const again = car.gear === upGear && t - bAt < KICK_AGAIN && !(car.manual > 0 || car.hand);
     if (!clunk && !again && t - bAt > 0.2 && (soon || bite > lastBite + 0.05)) {
       const first = car.gear === 2;
-      bAt = t; upGear = car.gear; hookUp = car.gear; bk = KICK * (first ? FIRST_KICK : 1) * Math.min(1, (soon ? car.throttle : bite) * (car.manual > 0 ? 1 : 0.85) * (0.6 + 0.4 * Math.min(1, car.rpm / e.shiftRpm)));
+      bAt = t; upGear = car.gear; hookUp = car.gear; bk = KICK * (first ? FIRST_KICK : 1) * Math.min(1, (soon ? car.throttle : bite) * (car.manual > 0 || car.hand ? 1 : 0.85) * (0.6 + 0.4 * Math.min(1, car.rpm / e.shiftRpm)));
       clunk = { k: bk, after: 0, up: true };
       // how far above the new gear's speed the revs still are when it bites (as far as they would have
       // sunk by the end of the change, so the swing is as big as it is with the bite heard at the end):

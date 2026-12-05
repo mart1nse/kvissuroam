@@ -15,7 +15,7 @@ import { createBuildings, createTrees, updateTrees, setTreeDistance, setTreeSpee
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
-import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
+import { createCar, stepCar, resetCar, standUp, speedKmh, shiftGear, stickShift, setDonutHelp, setTurnIn, setInward, setLaunch } from './cars/physics.js';
 import { buildPlaceholder } from './cars/placeholder.js';
 import { settleWheels, settleShare } from './cars/suspension.js';
 import { createInput } from './input.js';
@@ -614,6 +614,28 @@ fitView();
 }
 
 const input = createInput(document.body);
+// GEARBOX (options, CONTROLS; Martin 5 Dec 2026: "LEave the automatic gearshift option as default and as is ... but add a
+// fully manual option too. R N 1 2 etc with A and Z"): AUTOMATIC as before, A / Z picking a gear the automatic takes back
+// at the shift point; or MANUAL, a lever R - N - 1 - 2 - ... on A / Z (E / Q with WASD) that never shifts by itself
+// (car.hand, stickShift in src/cars/physics.js; the drag strip keeps its own lever, car.stick). Desktop only: phones stay
+// automatic. Remembered per browser in kvissuroam.gearbox. A car with thrusters keeps the automatic with WASD, where Q is
+// its THRUST.
+let manualBox = false;
+try { manualBox = !isTouch && localStorage.getItem('kvissuroam.gearbox') === 'manual'; } catch {}
+function fitBox(c = car) {
+  if (!c) return;
+  const on = manualBox && !(input.wasd && c.spec.thrusters);
+  if (on === !!c.hand) return;
+  c.hand = on; c.manual = 0;
+  if (!on && !c.stick) { if (c.neutral) c.gear = 1; c.neutral = false; c.stickRev = false; c.reversing = false; }
+}
+// a gear up / down from a key, a pad's button or a wheel's paddle: the drag strip's lever, the MANUAL lever, or a gear
+// picked for the automatic
+function gearBy(dir) {
+  if (drag?.stick) drag.shift(dir);
+  else if (car.hand) stickShift(car, dir);
+  else shiftGear(car, dir);
+}
 // Game controllers (desktop only): gradual throttle, brake and steering from a pad or a wheel. The one
 // touched last drives unless the options say KEYBOARD or CONTROLLER (src/controls/pads.js).
 const pads = createPads({ enabled: !isTouch, toast: (t, ms) => hud?.toast(t, ms) });
@@ -1944,6 +1966,7 @@ function setCar(id, now = false) {
   const car0 = car?.spec?.id;                       // (the car left: see freeModel)
   const pose = car ? { x: car.x, z: car.z, yaw: car.yaw, y: car.y } : startPose;
   car = createCar(spec, pose);
+  fitBox(car);
   car.tyres = tyres;
   car.fanOff = fansOff && !!spec.fanDown;
   if (model) { dropBonnet(model); scene.remove(model.group); freeModel(model.group, !!carModels?.hasCarModel(car0)); }
@@ -3015,10 +3038,11 @@ input.on('Escape', () => (overlayOpen() ? closeOverlays() : openGarage()));
 input.on('KeyN', toggleSound);
 input.on('KeyF', () => { if (canFull) toggleFull(); });
 input.on('KeyL', () => showOverlay('laps'));
-// A / Z: one gear up / down by hand; the automatic takes over again at the shift point
+// A / Z: one gear up / down by hand; the automatic takes over again at the shift point (with the MANUAL gearbox, the
+// lever: see gearBy)
 const shiftBy = (dir) => unlessMap(() => {
   if (mode !== 'drive' || board.open || input.wasd) return;
-  if (drag?.stick) drag.shift(dir); else shiftGear(car, dir);       // (the drag strip's gearbox: src/race/drag.js)
+  gearBy(dir);
 });
 // Options (O): WASD driving, which turns the A / Z gear keys off. Off by default; remembered per browser.
 const optEl = $('#options'), optKeys = $('#opt-keys');
@@ -3052,7 +3076,7 @@ const keyListEl = $('#opt-keylist');
 let keyListShown = '';
 function showKeyList() {
   if (isTouch || !keyListEl || !optOpen.has('keys') || optEl.classList.contains('hidden')) return;
-  const html = keyListHtml({ wasd: input.wasd, drag: DRAG, boost: !!car?.spec.thrusters, fans: !!car?.spec.fanDown, full: canFull });
+  const html = keyListHtml({ wasd: input.wasd, manual: manualBox, drag: DRAG, boost: !!car?.spec.thrusters, fans: !!car?.spec.fanDown, full: canFull });
   if (html !== keyListShown) keyListEl.innerHTML = keyListShown = html;
 }
 showSections();
@@ -3066,7 +3090,25 @@ optKeys.addEventListener('click', (e) => {
   input.setWasd(on);
   try { localStorage.setItem('kvissuroam.wasd', on ? '1' : '0'); } catch {}
   showKeys();
-  hud.toast(on ? 'WASD DRIVING · AUTOMATIC GEARBOX' : 'ARROWS DRIVE · A / Z SHIFT GEARS', 2200);
+  fitBox();
+  hud.toast(on ? (car?.hand ? 'WASD DRIVING · E / Q SHIFT GEARS' : 'WASD DRIVING · AUTOMATIC GEARBOX') : 'ARROWS DRIVE · A / Z SHIFT GEARS', 2200);
+});
+// GEARBOX: AUTOMATIC or MANUAL (see manualBox)
+const optBox = $('#opt-box');
+const showBox = () => { for (const b of optBox.children) b.classList.toggle('on', (b.dataset.box === 'manual') === manualBox); };
+showBox();
+optBox.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-box]');
+  if (!b) return;
+  b.blur();
+  const on = b.dataset.box === 'manual';
+  if (on === manualBox) return;
+  manualBox = on;
+  try { localStorage.setItem('kvissuroam.gearbox', on ? 'manual' : 'auto'); } catch {}
+  fitBox();
+  showBox(); showKeyList();
+  const up = input.wasd ? 'E / Q' : 'A / Z';
+  hud.toast(!on ? 'AUTOMATIC GEARBOX' : car?.hand ? `MANUAL GEARBOX · ${up} · R N 1 2 …` : 'MANUAL GEARBOX · THIS CAR STAYS AUTOMATIC WITH WASD', 2400);
 });
 // Tyre squeal: the modelled squeal of public/tyre-worklet.js (B) is the only one since Martin 2026-11-23 took the
 // A/B choice out of the options; ?squeal=note still brings the held note of src/audio-tyres.js back for comparing.
@@ -3191,8 +3233,7 @@ input.on('Digit1', () => raceMode?.act());
 input.on('Numpad1', () => raceMode?.act());
 input.on('KeyA', shiftBy(1));
 input.on('KeyZ', shiftBy(-1));
-// the drag strip (src/race/drag.js): P practice, Backspace off the line; with WASD driving its gears are E and Q
-// (A steers there; Q, BOOST's key, is read before the key list so it shifts down on the strip)
+// the drag strip (src/race/drag.js): P practice, Backspace off the line (its gears with WASD: below)
 if (DRAG) {
   // (off the line: onto it, and the practice starts there by itself, Martin 2 Dec 2026)
   input.on('KeyP', () => {
@@ -3200,18 +3241,20 @@ if (DRAG) {
     if (drag.again() || drag.lineAgain() || goDrag()) drag.soon();
   });
   input.on('Backspace', () => { if (mode === 'drive') drag?.leave(); });
-  addEventListener('keydown', (e) => {
-    if (e.repeat || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !drag?.stick || overlayOpen()) return;
-    drag.shift(e.code === 'KeyE' ? 1 : -1);
-    e.preventDefault();
-  }, true);
 }
+// with WASD driving the gears of a lever (the drag strip's, the MANUAL gearbox's) are E and Q (A steers there; Q, BOOST's
+// key, is read before the key list so it shifts down; a car with thrusters keeps the automatic then, see fitBox)
+addEventListener('keydown', (e) => {
+  if (e.repeat || (e.code !== 'KeyE' && e.code !== 'KeyQ') || !input.wasd || mode !== 'drive' || !(drag?.stick || car?.hand) || board.open || overlayOpen()) return;
+  gearBy(e.code === 'KeyE' ? 1 : -1);
+  e.preventDefault();
+}, true);
 
 // ---- controllers: the buttons do what the keys do (gears work in WASD mode too: a pad has no A key
 // to clash with), the garage can be driven with the d-pad or the stick, and the options pick the input
 const padDrive = (fn) => () => { if (mode === 'drive' && !setup.isOpen) fn(); };
-pads.on('gearUp', padDrive(unlessMap(() => { if (!board.open) { if (drag?.stick) drag.shift(1); else shiftGear(car, 1); } })));
-pads.on('gearDown', padDrive(unlessMap(() => { if (!board.open) { if (drag?.stick) drag.shift(-1); else shiftGear(car, -1); } })));
+pads.on('gearUp', padDrive(unlessMap(() => { if (!board.open) gearBy(1); })));
+pads.on('gearDown', padDrive(unlessMap(() => { if (!board.open) gearBy(-1); })));
 pads.on('view', padDrive(() => input.press('KeyC')));
 pads.on('reset', padDrive(() => input.press('KeyR')));
 pads.on('home', padDrive(() => input.press('KeyH')));

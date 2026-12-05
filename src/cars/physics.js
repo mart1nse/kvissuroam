@@ -297,18 +297,22 @@ export function shiftGear(car, dir) {
 // has then (car.dropRpm): too few and it bogs, too many and the tyres go up in smoke. An electric car's lever is
 // R - N - D. Returns the lever's new place ('R', 'N', 'D' or the gear), or false when it cannot go there (reverse
 // only at a crawl).
+// The same lever is the game-wide MANUAL gearbox of the options (car.hand, Martin 5 Dec 2026: "add a fully manual option
+// too. R N 1 2 etc with A and Z"): the automatic never shifts, but none of the strip's own launch rules (the drop revs'
+// tread cap, the early-shift cost, the idle's creep, traction control off) apply off the strip: first from neutral is the
+// clutch dropped at the revs the engine was turning (car.free's kick), then the ordinary launch.
 export function stickShift(car, dir) {
   const s = car.spec, e = s.engine, ev = e.type === 'ev';
   if (dir > 0) {
     if (car.stickRev) { car.stickRev = false; car.reversing = false; car.neutral = true; return 'N'; }
     if (car.neutral) {
       car.neutral = false; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false;
-      if (!ev) { car.dropRpm = car.free ?? car.rpm; car.dropIn = false; }
+      if (!ev && car.stick) { car.dropRpm = car.free ?? car.rpm; car.dropIn = false; }
       return ev ? 'D' : 1;
     }
     if (ev || car.gear >= s.gears.length) return false;
     // (a needle bouncing off the limiter dips under the window between cuts: that is not an early shift)
-    const w0 = dragWindow(s)[0], early = car.rpm < w0 && car.revCut <= 0 && (car.cutAgo ?? 9) > 0.15 ? Math.min(DRAG_EARLY_MAX, DRAG_EARLY * Math.ceil((w0 - car.rpm) / DRAG_EARLY_STEP)) : 0;
+    const w0 = dragWindow(s)[0], early = car.stick && car.rpm < w0 && car.revCut <= 0 && (car.cutAgo ?? 9) > 0.15 ? Math.min(DRAG_EARLY_MAX, DRAG_EARLY * Math.ceil((w0 - car.rpm) / DRAG_EARLY_STEP)) : 0;
     car.gear++; car.shiftUp = true; car.locked = true; car.carry = 0;
     car.shiftTimer = Math.min(s.shiftTime, SHIFT_TIME) + early; car.shiftLen = car.shiftTimer; car.shiftEarly = early;
     return car.gear;
@@ -433,7 +437,7 @@ function engineForce(car, throttle, dt) {
   // shift point, so second or third can be picked mid burnout or donut and kept while the tyres spin.
   // A downshift on the engine brake waits for the throttle. The gear is given up a second after the car
   // has come to a stop off the throttle.
-  if (car.manual && !car.stick) {
+  if (car.manual && !car.stick && !car.hand) {
     const road = rpmAt(car.gear);
     // (stopped off the throttle for a second, the gearbox goes back to automatic)
     car.manualStop = throttle <= 0 && vAbs < 1.5 ? (car.manualStop || 0) + dt : 0;
@@ -452,7 +456,7 @@ function engineForce(car, throttle, dt) {
   car.pull = (car.pull ?? 0) + ((vAbs - (car.vWas ?? vAbs)) / dt - (car.pull ?? 0)) * Math.min(1, dt * 6);
   car.vWas = vAbs;
   if (car.reversing) car.gear = 1;
-  else if (car.shiftTimer <= 0 && !car.manual && !car.stick) {
+  else if (car.shiftTimer <= 0 && !car.manual && !car.stick && !car.hand) {
     // kick-down automatic: lowest gear that stays below the shift point
     let g = car.gear;
     // (it also shifts a little early rather than run into the rev limiter when the tyres are only just slipping)
@@ -1005,19 +1009,21 @@ function substep(car, input, world, dt) {
   // (held on the race grid or the stage's start, car.gridHold: the pedal only brakes, no reverse; Martin 30 Nov, a car
   // on the grid seen going into reverse and back, its nose dipping and rising, read as creeping back and forth)
   car.revWait = !car.reversing && !car.gridHold && down > 0 && up === 0 && car.vx <= 0.6 ? (car.revWait || 0) + dt : 0;
-  if (car.gridHold && car.reversing && !car.stick) car.reversing = false;
-  // (the drag strip's gearbox, car.stick: the pedal drives whichever way the lever is, the brake only brakes)
-  if (car.stick) {
+  const lever = car.stick || car.hand;
+  if (car.gridHold && car.reversing && !lever) car.reversing = false;
+  // (the drag strip's gearbox, car.stick, and the options' MANUAL gearbox, car.hand: the pedal drives whichever way the
+  // lever is, the brake only brakes)
+  if (lever) {
     car.reversing = !!car.stickRev;
     throttle = up;
     if (down > 0) brake = down;
     // (Martin 2026-12-03: put into first off the throttle, the clutch out at idle, the car moves off at once as a real
     // one does, the idle holding its revs: up to DRAG_CREEP of the throttle while the wheels turn under idle)
-    if (!car.neutral && !car.reversing && car.gear === 1 && s.engine.type === 'ice' && throttle < DRAG_CREEP && !(down > 0)) {
+    if (car.stick && !car.neutral && !car.reversing && car.gear === 1 && s.engine.type === 'ice' && throttle < DRAG_CREEP && !(down > 0)) {
       const idle = s.engine.idle ?? 750, wr = (Math.abs(car.vx) + (car.slipV || 0)) / s.wheelRadius * s.gears[0] * s.finalDrive * (60 / (2 * Math.PI));
       throttle = Math.max(throttle, DRAG_CREEP * Math.min(1, Math.max(0, (idle * 1.1 - wr) / (0.3 * idle))));
     }
-    car.creep = !car.neutral && up < DRAG_CREEP;
+    car.creep = car.stick && !car.neutral && up < DRAG_CREEP;
   } else if (!car.reversing) {
     throttle = up;
     if (down > 0) {
@@ -1027,14 +1033,14 @@ function substep(car, input, world, dt) {
       else if (up === 0) { if (!car.burnHold && !car.gridHold && (car.revWait > REV_WAIT || s.drive !== 'rwd')) car.reversing = true; else brake = down; }
     }
   }
-  if (car.reversing && !car.stick) {
+  if (car.reversing && !lever) {
     throttle = down;
     if (up > 0) {
       if (car.vx < -0.6) brake = up;
       else if (down === 0) { car.reversing = false; throttle = 0; }
     }
   }
-  if (car.reversing && !car.stick && down === 0 && up === 0 && Math.abs(car.vx) < 0.2) car.reversing = false;
+  if (car.reversing && !lever && down === 0 && up === 0 && Math.abs(car.vx) < 0.2) car.reversing = false;
   // (a burnout's brake is squeezed on rather than stamped: pressed together with the throttle the car jumps
   // forward a little before the fronts take hold, and on the move it comes to a halt gradually, rears
   // smoking; a brake already held when the throttle goes down holds at once)
@@ -2348,6 +2354,8 @@ export function resetCar(car, pose) {
   car.vx = car.vy = car.yawRate = 0;
   car.steer = 0; car.slipV = car.slipVF = car.slipVR = 0; car.spin = 0; car.useF = car.useR = 0; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false; car.reversing = false; car.burnHold = false; car.yawPrev = undefined; car.yawAcc = 0; car.bandT = 0; car.inDonut = false; car.bog = 0; car.donutVmax = 0; car.liftSoft = 0; car.donutYaw = undefined; car.kickSoft = 0; car.boost = 0; car.shaft = 0; car.carry = 0; car.revCut = 0; car.csHold = 0; car.slipRPrev = 0; car.evSlide = 0; car.tcK = undefined; car.stabV = 0; car.sootKm = 0; car.free = undefined; car.dump = 0; car.hbOpen = false; car.giveT = 0; car.giveDur = undefined; car.inT = 0; car.inDir = 0;
   car.inWater = false; car.sunk = false; car.waterTime = 0;
+  // (the options' MANUAL gearbox, car.hand: put somewhere, the lever is in first; the drag strip keeps its own, car.stick)
+  if (!car.stick) { car.neutral = false; car.stickRev = false; }
   car.pitch = car.roll = 0; car.ax = car.ay = car.ayLean = 0; car.hit = 0; car.crash = null; car.kerbHit = 0; car.jolt = 0; car.bite = 0; car.kerbS = null; car.stone = null; car.bushIn = null;
   car.rpm = car.spec.engine.idle ?? 0; car.kw = 0; car.regenIn = car.pedalIn = 0;
   if (car.rocket) { car.rocket.flight = null; car.thrustN = 0; }

@@ -3,18 +3,22 @@
 // src/input.js (driving), the input.on(...) list and the garage's own keys in src/main.js, src/race/racemode.js (1, Esc
 // on the race call), src/spectate.js (watching a player), src/race/drag.js (the drag strip). A key added there gets a
 // line here. What only some cars or ?drag=1 have is listed only then.
-//   o: { wasd: WASD drives (the options' KEYS), drag: the drag strip is on, boost: the car has thrusters (BOOST and
+//   o: { wasd: WASD drives (the options' KEYS), manual: the MANUAL gearbox (the options' GEARBOX), drag: the drag strip is on, boost: the car has thrusters (BOOST and
 //        the kickflip), fans: the car has suction fans, full: the browser can go full screen }
 const k = (s) => s.split(' ').map((x) => `<kbd>${x}</kbd>`).join('');
 
 export function keyListHtml(o) {
   const groups = [];
+  // (the MANUAL gearbox: the pedal drives the way the lever is, the brake only brakes)
+  const gas = o.manual ? 'gas, forward or back as the lever is' : 'gas', brake = o.manual ? 'brake' : 'brake; held at a stop, reverse';
+  const lever = 'gear up / down: R, N, 1, 2 …; never changes by itself';
   const drive = o.wasd
-    ? [['W ↑', 'gas'], ['S ↓', 'brake; held at a stop, reverse'], ['A D ← →', 'steer'], ['Space', 'handbrake'],
-      ['B', 'look back while held'], ['Y', 'road or gravel tyres']]
-    : [['↑', 'gas'], ['↓', 'brake; held at a stop, reverse'], ['← →', 'steer'], ['Space', 'handbrake'],
-      ['A Z', 'one gear up / down by hand'], ['B', 'look back while held'], ['Y', 'road or gravel tyres']];
-  groups.push(['DRIVING', drive, o.wasd ? 'WASD drives with an automatic gearbox (CONTROLS, KEYS).' : '']);
+    ? [['W ↑', gas], ['S ↓', brake], ['A D ← →', 'steer'], ['Space', 'handbrake'],
+      ...(o.manual ? [['E Q', lever]] : []), ['B', 'look back while held'], ['Y', 'road or gravel tyres']]
+    : [['↑', gas], ['↓', brake], ['← →', 'steer'], ['Space', 'handbrake'],
+      ['A Z', o.manual ? lever : 'one gear up / down by hand'], ['B', 'look back while held'], ['Y', 'road or gravel tyres']];
+  groups.push(['DRIVING', drive, o.manual ? `MANUAL gearbox (CONTROLS, GEARBOX)${o.wasd && o.boost ? '; this car stays automatic with WASD, Q is its THRUST' : ''}.`
+    : o.wasd ? 'WASD drives with an automatic gearbox (CONTROLS, KEYS).' : '']);
   if (o.boost || o.fans) {
     const c = [];
     if (o.boost) c.push(['Shift Q', 'THRUST while held'], ['X', 'kickflip']);

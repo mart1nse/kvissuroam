@@ -60,7 +60,7 @@ def buildings(sx, sz):
             d = np.linalg.norm(xs[:, None] - xs[None], axis=2)
             i, j = np.unravel_index(d.argmax(), d.shape)
             a, c2 = xs[i], xs[j]
-            if d[i, j] < 0.3: return
+            if d[i, j] < 0.3: continue          # (a sliver: skip it. It used to drop the whole building, Rannahotell and Mai Selver in Pärnu)
             l = np.hypot(nn[0], nn[2])
             key = (round(float(min(a[0], c2[0])), 1), round(float(min(a[1], c2[1])), 1), round(float(max(a[0], c2[0])), 1), round(float(max(a[1], c2[1])), 1))
             segs[key] = (a[0] + x0s, a[1] + z0s, c2[0] + x0s, c2[1] + z0s, nn[0] / l, nn[2] / l, t[:, 1].max() - by)

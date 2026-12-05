@@ -25,7 +25,8 @@ import world
 
 ROOT = world.ROOT
 S, G0 = world.S, world.G0
-BRAND = [(re.compile(r'^selver', re.I), 0), (re.compile(r'^(coop|konsum|maksimarket)', re.I), 1)]
+# (a word before the name is a store's own name: 'Mai Selver', 'Ranna Selver ABC'; 'Selveri apteek' is not a Selver)
+BRAND = [(re.compile(r'^([\w-]+ )?selver(?!i)', re.I), 0), (re.compile(r'^([\w-]+ )?(coop|konsum|maksimarket)', re.I), 1)]
 
 # dressed by hand already: [x, z] of the store
 HAND = {
@@ -37,6 +38,10 @@ HAND = {
     'tartu': [
         [550.0, 500.0],        # Coop Konsum Kvissentali (coop.js)
     ],
+}
+# stores the map has no wall sign for: [x, y, z, yaw (deg), w, h, text], the sign as signs.py would put it
+EXTRA = {
+    'parnu': [[5664.2, 9.0, 3878.9, -134.2, 6.0, 1.4, 'Mai Selver']],       # Mai Selver, its front to the car park
 }
 LINES = {'parnu': [('audru.json', 300)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
@@ -78,6 +83,7 @@ def main():
         own = json.load(open(f)).get('signs')
         if own: lists.append((own['list'], own['texts']))
     walls_signs, pylons, stores = [], [], []
+    for e in EXTRA.get(world.CITY, []): walls_signs.append((e[0], e[2], e[6], [0] + e[:6]))
     for a, T in lists:
         for i in range(0, len(a), st):
             text = T[a[i + 7]]
@@ -120,7 +126,8 @@ def main():
         # (a café or a pizza kiosk inside is fine; a shopping centre or a row of shops is not)
         if len(others) > 2 or any(re.search(r'keskus|park|lidl|rimi|maxima|prisma|decathlon|sportland|euronics|rademar|hemtex|sinsay', o) for o in others):
             skipped['shared'] += 1; continue
-        if not (2.8 <= B['eaves'] <= 12 and 150 <= B['area'] <= 12000) or len(B['walls']) > 80: skipped['size'] += 1; continue
+        # (a low hall whose flat roof reads its eaves a little low counts too: two Konsums in Pärnu, 5 Dec)
+        if not ((2.8 <= B['eaves'] <= 12 or (2.2 <= B['eaves'] and B['h'] <= 8)) and 150 <= B['area'] <= 12000) or len(B['walls']) > 80: skipped['size'] += 1; continue
         x, z, text, raw, k = max(mine, key=lambda s: s[3][5])          # the biggest of its signs
         cx, cz = (B['x0'] + B['x1']) / 2, (B['z0'] + B['z1']) / 2
         if len(hand) and np.hypot(hand[:, 0] - cx, hand[:, 1] - cz).min() < 120: skipped['hand'] += 1; continue

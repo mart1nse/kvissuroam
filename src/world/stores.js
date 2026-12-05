@@ -96,7 +96,7 @@ export function createStores(scene, world, { tallinn = false, shadows = true, bu
     const black = (s) => `900 ${s}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
     const italic = (s) => `800 italic ${s}px Arial, sans-serif`, plain = (s) => `600 ${s}px Arial, sans-serif`;
     texts.forEach((t, i) => {
-      const K = KITS[/^selver/i.test(t) ? 0 : 1], x = (i % 3) * (W_B + 2), y = Math.floor(i / 3) * (H_B + 2);
+      const K = KITS[list.find((s) => s.t === t)?.b ?? (/selver/i.test(t) ? 0 : 1)], x = (i % 3) * (W_B + 2), y = Math.floor(i / 3) * (H_B + 2);
       c.fillStyle = css(K.board); c.fillRect(x, y, W_B, H_B);
       if (K.name === 'selver') {
         const abc = /abc/i.test(t);

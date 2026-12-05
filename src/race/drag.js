@@ -86,7 +86,7 @@ const HOLD_S = 3.2;
 const FEED_HZ = 30;                         // our place to the other driver, in a race of two
 // Launch revs (tools/drag-launch-test.mjs band): the revs whose quarter mile is within 0.05 s of the car's best
 // launch, shown green on the panel's rev bar
-const LAUNCH = { w201: [2250, 3650], crv: [3650, 5950], rav4: [3550, 6350], passat: [2050, 4650], mazda6: [2400, 4600], f40: [3300, 3400], cgt: [1900, 3200], audi200: [2600, 4800], m3: [2100, 3400], impreza: [2950, 6050], focus: [3000, 6900], bus: [1200, 1600] };
+const LAUNCH = { w201: [2250, 3650], crv: [3650, 5950], rav4: [3550, 6350], passat: [2050, 4650], mazda6: [2400, 4600], f40: [3300, 3400], cgt: [1900, 3200], lfa: [2300, 3500], audi200: [2600, 4800], m3: [2100, 3400], impreza: [2950, 6050], focus: [3000, 6900], bus: [1200, 1600] };
 
 const fmt = (s, n = 3) => (s == null || !Number.isFinite(s) ? '–' : s.toFixed(n));
 const kmh = (v) => (v == null ? '–' : `${Math.round(v)}`);

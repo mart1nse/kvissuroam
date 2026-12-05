@@ -12,7 +12,7 @@
 export const DRAG_LIMITS = {
   w201: [15.73, 150], crv: [17.73, 134], rav4: [17.21, 140], passat: [17.19, 133], mazda6: [16.54, 141],
   f40: [11.37, 225], cgt: [11.03, 233], audi200: [14.1, 162], m3: [12.28, 202], impreza: [12.19, 186],
-  focus: [11.36, 198], bus: [25.96, 86],
+  focus: [11.36, 198], lfa: [11.43, 222], bus: [25.96, 86],
 };
 // The strip on the map, for the server's look at where a car was on its run (worker/drag.js `seenCheck`): the same
 // frame as src/race/dragstrip.js D (the runway's frame RW of src/world/lennujaam.js, its start line S_LINE, running

@@ -84,6 +84,13 @@ export function createRecorder(pose) {
       if (n < 2) return null;
       return { n, ms: Math.round((tc - t0) * 1000), data: buf.slice(0, n * FIELDS) };
     },
+    // dt seconds of the lap clock that are not the lap (a velodrome race's penalty loop, src/race/velolap.js): the
+    // drive goes on from where it stopped as if they had not passed
+    skip(dt) {
+      if (!on || !(dt > 0)) return;
+      t0 += dt;
+      if (prevT != null) prevT += dt;
+    },
     // every frame (time: the lap clock), after begin / finish
     frame(time, car) {
       pose(car, cur);

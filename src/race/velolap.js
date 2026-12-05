@@ -8,13 +8,14 @@
 // Laps go to the server only when they beat this browser's best in that car of all time or of the day: a lap is
 // 11 to 20 s, and the board wants the bests (the server keeps a record's replay and judges it: worker/velocheck.js).
 import { fmtVelo as fmtTime } from './race.js';             // (to the thousandth: race.js fmtVelo)
+import { VELO_PART_S } from './laplines.js';
 import { VELO_TRACK, onOval, where, newLap, judgeStep, crossed, crossedSplit, SPLIT_KEY, lapDone, OFF_LONG, LAP_MIN_MS, SECTORS } from './velorules.js';
 
 const LOCAL_KEY = 'kvissuroam.veloLaps.tallinn';
 const SLOW_FREE = 2;
 const NEAR = 140;              // m from the oval's middle: the panel shows (on it, or round it in the stands)
 
-export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
+export function createVeloLap({ toast, rec = null, onLap, onEvent, onPart = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
   let laps = [];
   try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
@@ -71,10 +72,12 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
   const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, inpT: {}, msg: '', msgUntil: 0, last: null };
   const say = (t, s = 2.2) => { st.msg = t; st.msgUntil = performance.now() / 1000 + s; };
 
+  // onPart(trace, kind, car): a lap given up after VELO_PART_S seconds of it, its drive so far (src/race/laplines.js)
   function cancel(why, loud = true) {
     if (!st.running) return;
     st.running = false;
-    rec?.cancel();
+    const part = rec?.cancel(onPart ? VELO_PART_S * 10 : Infinity);     // (10 samples a second)
+    if (part) onPart(part, /SHORT CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
     hideSplit();
     if (loud) { say(`${why} · LAP CANCELLED`, 2.6); onEvent?.('cancel', why); }
   }
@@ -135,7 +138,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
       // round, and it comes back down where it went in, st.prev. Such a lap is timed but not sent to the board: its drive
       // has the loop in it, which no lap's check would take)
       if (looping()) {
-        if (st.running) { st.loopT += Math.max(0, time - st.prevT); st.looped = true; }
+        if (st.running) { st.loopT += Math.max(0, time - st.prevT); st.looped = true; rec?.skip(Math.max(0, time - st.prevT)); }
         st.prevT = time;
         return;
       }
@@ -198,7 +201,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, bestFor, refF
               if (!st.running) onEvent?.('start');
               onEvent?.('lap');
               st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.half = null; st.ref = null;
-              rec?.begin(tc);
+              rec?.begin(tc); st.lapCar = carId;
             }
           }
         }

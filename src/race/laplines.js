@@ -33,6 +33,17 @@ export const LINE_TALLINN = false;
 // while only he drove there, every lap's drive, kept on the board or not, and the laps given up, to Pärnu's own
 // lobby (GET /api/lines?city=parnu; `CITY=parnu node tools/race/lap-lines.mjs fetch`). false ends it as Tallinn's ended.
 export const LINE_PARNU = true;
+// The Pirita velodrome (Tallinn, track 'velo'; Martin 5 Dec 2026: "yes add logging to velodrome", for its skid marks and
+// worn line later): every velodrome lap's drive, hotlap or race lap, kept on the board or not, and the laps given up
+// once VELO_PART_S seconds were driven (a lap is 11 to 23 s), to Tallinn's lobby beside Pirita-Kose's old drives,
+// marked track 'velo' (GET /api/lines?city=tallinn&track=velo; `CITY=tallinn TRACK=velo node tools/race/lap-lines.mjs
+// fetch`). A race's penalty loop is left out of the drive, its time too (src/race/velolap.js, replay.js skip), so a lap
+// with loops is logged as the car drove the oval. VELO_HOUR drives an hour from an address, VELO_MAX kept (5 to 9 KB
+// each); false ends it as Tallinn's Pirita-Kose logging ended.
+export const LINE_VELO = true;
+export const VELO_PART_S = 3;
+export const VELO_HOUR = 300;
+export const VELO_MAX = 30000;
 // a city where every lap's drive and the laps given up are logged
 export const lineAll = (city) => (city === 'tallinn' ? LINE_TALLINN : city === 'parnu' ? LINE_PARNU : false);
 // Drag launches at Ülenurme (Martin 2 Dec 2026: "start logging drag tire marks"): every run from the clutch drop

@@ -161,14 +161,22 @@ export const ENGINE_SOUNDS = {
   lfa: {
     revUp: 62000, blipLag: 0.011,
     firstRise: 9000,              // (as the Carrera GT: floored in 1st the revs are heard winding up, not at the limiter at once)
+    // Martin 2026-12-05, after the first version (a clean wail, nearly all of it on the firing order): "less tinny
+    // and sharp in the lower ranges (audible when revs come down to lower revs especially) and ... more robust and
+    // raw". The banks a tenth apart in strength (cylGain) and their pipes further apart: each bank's own note, half
+    // the firing order, now 9 to 16 dB under it as in his recording (it was 30 under), which is the body under the
+    // wail at low revs. More drive: the quiet parts (a lift, part throttle) come up and the overrun's pops stand
+    // less sharply over them. A low resonance, wider pulses, a darker closed throttle, the ticks down; rougher,
+    // with more rasp between 2 and 4 kHz under load and its fizz above 5 kHz held back.
     seed: 4805, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], banks: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
-    pipes: [{ len: 0.55, fb: -0.3, damp: 0.75 }, { len: 0.565, fb: -0.3, damp: 0.75 }],
-    res: [[260, 1.3, 0.28], [600, 1.6, 0.5], [1300, 1.8, 0.45], [2600, 2.4, 0.12]], dry: 0.55,
-    lp0: 950, lpRpm: 380, lpLoad: 2600, hp: 42,
-    base: 0.4, overrun: 0.7, pulseDeg: 18, noise: 0.07, rough: 0.05, bias: 0.05,
-    intake: 0.55, intakeF: 1250, intakeQ: 1.5, tick: 0.035, tickF: 3600,
-    jitter: 0.5, lope: 8, drive: 1.0, gain: 0.85, idleVol: 0.3,
-    edge: 0.5, rasp: 0.62, raspF: 2300,
+    cylGain: [1.1, 1.1, 1.1, 1.1, 1.1, 0.9, 0.9, 0.9, 0.9, 0.9],
+    pipes: [{ len: 0.54, fb: -0.34, damp: 0.72 }, { len: 0.58, fb: -0.34, damp: 0.72 }],
+    res: [[135, 1.1, 0.5], [260, 1.3, 0.36], [600, 1.6, 0.5], [1300, 1.8, 0.45], [2600, 2.4, 0.12]], dry: 0.55,
+    lp0: 800, lpRpm: 380, lpLoad: 2300, hp: 32,
+    base: 0.44, overrun: 0.8, pulseDeg: 21, noise: 0.1, rough: 0.08, bias: 0.1,
+    intake: 0.55, intakeF: 1250, intakeQ: 1.5, tick: 0.015, tickF: 3000,
+    jitter: 0.5, lope: 8, drive: 1.7, gain: 0.88, idleVol: 0.3,
+    edge: 0.5, rasp: 0.8, raspF: 1900, raspTop: 5200,
     pops: 0.015, smoothTop: true,
   },
   // Audi 3B: 2.2 litre DOHC 20-valve inline five with a KKK K24 turbo, firing order 1-2-4-5-3. Five pulses

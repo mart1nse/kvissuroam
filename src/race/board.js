@@ -1,6 +1,6 @@
 // Garage additions: the driver name (changeable, never required) and the lap times board,
 // best lap per car of all time and of today, plus this browser's last laps.
-import { api, TALLINN, TLN_FLAG, CITY, OTHER, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
+import { api, TARTU, TALLINN, PARNU, TLN_FLAG, CITY, CITIES, NAMES, OTHERS, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
 import { CIRCUIT_NAME } from './circuit.js';
 import { tyreIcon } from '../hud.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -190,7 +190,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const opened = new Set();
   // (a circuit's lists: this room's, or the other city's as its own room tells them, 'other-lap' / 'other-raadi')
   const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo' };
-  const topOf = (track) => (track.startsWith('other-') ? otherTop?.[OTHER_SRV[track]] : top?.[track]);
+  const topOf = (track) => (track.startsWith('other-') ? oc[VC()].top?.[OTHER_SRV[track]] : top?.[track]);
   let top = null, topBusy = false, topAgain = false, topAt = -1e9, topTimer = 0;
   // own best per car as the server is asked about it: car.ms,car.ms
   const bests = (list) => {
@@ -250,56 +250,70 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // board and how many are online there, asked of its own room when its card or its times are looked at (at most
   // every 20 s), and this browser's own laps there from their own keys. Shown by the TARTU / TALLINN switch at the
   // top of LAP TIMES, a tab a track, one line a car.
-  let other = null, otherOnline = null, otherFull = false, otherAt = -1e9, cityView = CITY, otab = null;
+  // (three cities since Pärnu, 5 Dec 2026: what is known of each other city is kept apart, and VC is the one whose
+  // times are looked at)
+  const oc = Object.fromEntries(OTHERS.map((c) => [c, { board: null, online: null, full: false, at: -1e9, top: null, topAt: -1e9, topBusy: false, list: null, key: '', v: 0 }]));
+  let cityView = CITY, otab = null;
+  const VC = () => (oc[cityView] ? cityView : OTHERS[0]);
   // (and its five best a car, with the place of this browser's own bests there: asked of its room when its times are
   // looked at, at most every 3 s; Martin 1 Dec 2026: "no 5 best shown on laptimes anymore, at least when opening from
   // tallinn", the other city's tables had only ever had the one line a car)
-  let otherTop = null, otherTopAt = -1e9, otherTopBusy = false;
-  function loadOtherTop() {
-    if (!TLN_FLAG || otherTopBusy || performance.now() - otherTopAt < 3000) return;
-    otherTopBusy = true; otherTopAt = performance.now();
-    const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap')) });
-    if (OTHER === 'tartu') q.set('raadi', bests(otherOwn('raadi')));
-    else q.set('velo', bests(otherOwn('velo')));
-    fetch(apiOf(OTHER, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (j?.toomemagi) { otherTop = j; render(); } }).catch(() => {})
-      .finally(() => { otherTopBusy = false; });
+  function loadOtherTop(c = VC()) {
+    const o = oc[c];
+    if (!TLN_FLAG || !o || o.topBusy || performance.now() - o.topAt < 3000) return;
+    o.topBusy = true; o.topAt = performance.now();
+    const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap', c)) });
+    if (c === 'tartu') q.set('raadi', bests(otherOwn('raadi', c)));
+    else if (c === 'tallinn') q.set('velo', bests(otherOwn('velo', c)));
+    fetch(apiOf(c, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j?.toomemagi) { o.top = j; render(); } }).catch(() => {})
+      .finally(() => { o.topBusy = false; });
   }
-  function loadOther() {
-    if (!TLN_FLAG || performance.now() - otherAt < 20000) return;
-    otherAt = performance.now();
-    fetch(apiOf(OTHER, '/api/board'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (b) { other = b; picker?.render(); render(); } }).catch(() => {});
-    askOnline(true);
+  // (one city's board, or with none named every other city's: the cities' cards show a record each)
+  function loadOther(c) {
+    if (!TLN_FLAG) return;
+    let asked = false;
+    for (const k of typeof c === 'string' && oc[c] ? [c] : OTHERS) {
+      const o = oc[k];
+      if (performance.now() - o.at < 20000) continue;
+      o.at = performance.now(); asked = true;
+      fetch(apiOf(k, '/api/board'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (b) { o.board = b; picker?.render(); render(); } }).catch(() => {});
+    }
+    if (asked) askOnline(true);
   }
   // (the count alone, at most every 30 s: the city button while driving shows it, main.js cityCounts)
   let onlineAt = -1e9;
   function askOnline(now = false) {
     if (!TLN_FLAG || (!now && performance.now() - onlineAt < 30000)) return;
     onlineAt = performance.now();
-    fetch(apiOf(OTHER, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+    for (const c of OTHERS) askOnlineOf(c);
+  }
+  function askOnlineOf(c) {
+    const o = oc[c];
+    fetch(apiOf(c, '/api/online'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
       if (!j || !Number.isFinite(j.total)) return;
-      otherOnline = Number.isFinite(j.here) ? j.here : j.total;
+      o.online = Number.isFinite(j.here) ? j.here : j.total;
       // (and whether its room is full: every place taken, or pages already waiting in its queue. Martin 2 Dec 2026:
       // "show a warning that server is full on the city card, so people would be going to the other one")
-      otherFull = (Number.isFinite(j.cap) && j.total >= j.cap) || j.queue > 0;
+      o.full = (Number.isFinite(j.cap) && j.total >= j.cap) || j.queue > 0;
       // (and who they are, from the same answer: the names the other city's room lists, but not those away in a
       // background tab, as its count; src/net/people.js shows them at the far end of the online list and on the big
       // map. Martin 30 Nov 2026: "it would actually be nice to see online players from the other room too")
       const list = (Array.isArray(j.players) ? j.players : []).filter((p) => p && p.at !== 'away' && typeof p.name === 'string')
         .map((p) => ({ name: p.name.slice(0, 40), car: typeof p.car === 'string' ? p.car : '', drv: !!p.drv, at: p.at, dg: p.dg === 1 }));
-      const k = `${otherOnline}|${list.map((p) => p.name + p.car + p.at + (p.dg ? 'd' : '')).join('|')}`;
-      if (k !== otherKey) { otherKey = k; otherList = { city: OTHER, n: otherOnline, list, v: ++otherV }; }
+      const k = `${o.online}|${list.map((p) => p.name + p.car + p.at + (p.dg ? 'd' : '')).join('|')}`;
+      if (k !== o.key) { o.key = k; o.list = { city: c, n: o.online, list, v: ++otherV }; }
       // (and its outright records, one a track, in the same answer: a new one is shown here, src/recnote.js)
-      if (j.rec && typeof j.rec === 'object') onOtherRec?.(OTHER, j.rec);
+      if (j.rec && typeof j.rec === 'object') onOtherRec?.(c, j.rec);
       picker?.render();
     }).catch(() => {});
   }
-  let otherList = null, otherKey = '', otherV = 0;
+  let otherV = 0;
   const saved = (key) => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter((r) => r && Number.isFinite(r.ms)) : []; } catch { return []; } };
   // (the Majoraadi stage's own runs, as src/race/raadi.js keeps them: the ones that count carry their controller)
   // (the velodrome's own laps as src/race/velolap.js keeps them)
-  const otherOwn = (id) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : saved(LAPS_KEY[OTHER]));
-  const otherPart = (id) => (id === 'raadi' ? other?.raadi : id === 'velo' ? other?.velo : other);
+  const otherOwn = (id, c = VC()) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : saved(LAPS_KEY[c]));
+  const otherPart = (id, c = VC()) => { const b = oc[c]?.board; return id === 'raadi' ? b?.raadi : id === 'velo' ? b?.velo : b; };
   // The ERM jump board's table (the longest jump of each name, the top JUMP_TOP: worker/index.js jumpTop), on Tartu's
   // own LAP TIMES and on Tartu's seen from Tallinn (Martin 2 Dec 2026: "show erm jump lap times also on lap times part
   // of tallinn"). watch: the metres play the jump's replay (only in Tartu, whose map it needs)
@@ -316,9 +330,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (Tartu's jumps seen from Tallinn: asked of Tartu's room when its ERM JUMP tab is looked at, at most every 20 s)
   let otherJumps = null, otherJumpsAt = -1e9;
   function loadOtherJumps() {
-    if (!TLN_FLAG || OTHER !== 'tartu' || performance.now() - otherJumpsAt < 20000) return;
+    if (!TLN_FLAG || TARTU || performance.now() - otherJumpsAt < 20000) return;
     otherJumpsAt = performance.now();
-    fetch(apiOf(OTHER, '/api/jumps'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+    fetch(apiOf('tartu', '/api/jumps'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (Array.isArray(j?.top)) { otherJumps = j.top; render(); } }).catch(() => {});
   }
   function renderOtherJumps(bar) {
@@ -328,7 +342,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     // (the controller marks once the board holds more than one kind, as the other city's laps have them)
     const kinds = new Set((J || []).map((r) => r.inp || 'kb'));
     const ic = (r) => (kinds.size > 1 && r ? inpIcon(r.inp || 'kb') : '');
-    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${OTHER.toUpperCase()} · LAP TIMES</h2>
+    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${NAMES[VC()]} · LAP TIMES</h2>
       ${bar}
       <p class="small">${J ? `the ${JUMP_TOP} longest jumps off the ERM's roof, one a driver · in Tartu, at the museum` : 'asking for the jumps…'}</p>
       <div class="boards"><div class="bcol">${jumpBody(J, ic, day, false)}</div></div>
@@ -337,7 +351,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   function renderOther() {
     // (Tallinn's results from Tartu: Pirita-Kose and the velodrome, a tab each; Martin 1 Dec 2026 "add pirita velodrome
     // to the tallinn results page". The velodrome is no card in the garage, so only here)
-    const tracks = OTHER === 'tartu' ? [...CITY_TRACKS[OTHER], JUMP_CARD] : CITY_TRACKS[OTHER];
+    const O = VC(), other = oc[O].board, otherTop = oc[O].top;
+    const tracks = O === 'tartu' ? [...CITY_TRACKS[O], JUMP_CARD] : CITY_TRACKS[O];
     const t = tracks.find((x) => x.id === otab) || tracks[0];
     const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
     if (t.id === JUMP_TRACK) { renderOtherJumps(bar); return; }
@@ -357,7 +372,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const mine = own1.slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
     const recent = (part?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
     const r = least(part?.allTime || []), what = t.id === 'raadi' ? 'RUNS' : 'LAPS';
-    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${OTHER.toUpperCase()} · LAP TIMES</h2>
+    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${NAMES[VC()]} · LAP TIMES</h2>
       ${bar}
       <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : 'DRIVE with this track picked in the garage takes you there'}</p>
       <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}</small>${r ? `<span class="rec"><u>RECORD</u>${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
@@ -368,7 +383,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // the switch between the cities' times, under the board's title
   function citySwitch() {
     if (!TLN_FLAG) return;
-    panel.querySelector('h2')?.insertAdjacentHTML('afterend', `<div class="btabs bcity" role="tablist" aria-label="City">${['tartu', 'tallinn'].map((c) => `<button class="btab${c === cityView ? ' on' : ''}" data-bcity="${c}" role="tab" aria-selected="${c === cityView}"><span>${c.toUpperCase()}</span></button>`).join('')}</div>`);
+    panel.querySelector('h2')?.insertAdjacentHTML('afterend', `<div class="btabs bcity" role="tablist" aria-label="City">${CITIES.map((c) => `<button class="btab${c === cityView ? ' on' : ''}" data-bcity="${c}" role="tab" aria-selected="${c === cityView}"><span>${NAMES[c]}</span></button>`).join('')}</div>`);
   }
   function render() {
     if (panel.classList.contains('hidden')) return;
@@ -403,7 +418,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     if (velo && tab === 'velo') { renderVelo({ b, pick, day, ic, cell, when, both }); return; }
     // (a close button that stays in the corner while the board scrolls; BACK is at the very bottom)
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${CIRCUIT_NAME} · LAP TIMES</h2>
-      <p class="small">${(race.track.length / 1000).toFixed(1)} km ${TALLINN ? 'round Pirita, Kose and Kloostrimetsa · start and finish on Rummu tee' : 'around Toomemägi · start and finish on Küüni'}${b ? ` · ${b.laps} lap${b.laps === 1 ? "" : "s"} driven` : ' · lap times are offline'}</p>
+      <p class="small">${(race.track.length / 1000).toFixed(1)} km ${TALLINN ? 'round Pirita, Kose and Kloostrimetsa · start and finish on Rummu tee' : PARNU ? 'round the Audru circuit at Papsaare · start and finish on the pit straight' : 'around Toomemägi · start and finish on Küüni'}${b ? ` · ${b.laps} lap${b.laps === 1 ? "" : "s"} driven` : ' · lap times are offline'}</p>
       ${b?.allTime?.length ? `<p class="today lr">${rec(least(b.allTime), 'toomemagi', ic, 'LAP RECORD')}</p>` : ''}
       ${todayBest ? `<p class="today">FASTEST TODAY ${ic(todayBest)}${time('toomemagi', todayBest)} ${escapeHtml(todayBest.name)} · ${escapeHtml(cars[todayBest.car]?.short || todayBest.car)}</p>` : ''}
       <div class="tablelaps"><table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
@@ -513,7 +528,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const aw = picker?.away;
     cityView = aw ? aw.city : CITY;
     if (aw) otab = aw.track;
-    if (TLN_FLAG) { loadOther(); if (cityView !== CITY) loadOtherTop(); }
+    if (TLN_FLAG) { loadOther(cityView !== CITY ? cityView : undefined); if (cityView !== CITY) loadOtherTop(); }
     panel.classList.remove('hidden');
     render();
     mp?.refreshBoard?.();        // the live updates may have missed a lap (a dropped connection)
@@ -543,25 +558,25 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const mine = (id) => (id === 'raadi' ? stage.best().any : id === 'drag' ? dragBest() : id === 'velo' ? least(velo?.laps || []) : least(race.laps));
   // (Tallinn, src/city.js: its one circuit's card, with the way back to the choice of city)
   // the other city's tracks, shown in this garage too: its records from its own room, your best from this browser
-  const recordOf = (city, id) => { const r = least(otherPart(id)?.allTime || []); return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null; };
-  const mineOf = (city, id) => least(otherOwn(id));
+  const recordOf = (city, id) => { const r = least(otherPart(id, city)?.allTime || []); return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null; };
+  const mineOf = (city, id) => least(otherOwn(id, city));
   // (everyone connected to the room, in the garage too, not away in a background tab, as the other city's count from
   // its /api/online `here`: Martin 29 Nov)
-  const online = (city) => (city !== CITY ? otherOnline : mp.online ? mp.present().length + (mp.stealth ? 0 : 1) : null);
+  const online = (city) => (city !== CITY ? oc[city]?.online ?? null : mp.online ? mp.present().length + (mp.stealth ? 0 : 1) : null);
   // (a city's room full: this one's from our own connection refused, the other's from its /api/online answer above)
-  const full = (city) => (city !== CITY ? otherFull : !!mp.full);
+  const full = (city) => (city !== CITY ? !!oc[city]?.full : !!mp.full);
   // (its cards looked at: its times asked for, its map's first files fetched ahead; the line under DRIVE follows)
-  const onView = (city) => { if (city !== CITY) { loadOther(); fetchAhead(city); } onAway?.(); };
-  const picker = stage || TALLINN ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, dragAway: TALLINN && new URLSearchParams(location.search).get('drag') !== '0', recordOf, mineOf, online, full, onView, onCities: loadOther, onCount: () => askOnline() }) : null;
+  const onView = (city) => { if (city !== CITY) { loadOther(city); fetchAhead(city); } onAway?.(); };
+  const picker = stage || !TARTU ? createTrackPicker({ after: menu.querySelector('.tag'), record, mine, onOpenBoard: show, onPick: onTrack, drag: !!drag, dragAway: !TARTU && new URLSearchParams(location.search).get('drag') !== '0', recordOf, mineOf, online, full, onView, onCities: () => loadOther(), onCount: () => askOnline() }) : null;
   // (the cities' cards say how many are online in each: asked when they are the first thing shown)
-  if (TLN_FLAG && picker && !new URLSearchParams(location.search).get('city')) setTimeout(loadOther, 1500);
+  if (TLN_FLAG && picker && !new URLSearchParams(location.search).get('city')) setTimeout(() => loadOther(), 1500);
   if (!picker) createOutline({ after: menu.querySelector('.tag'), onOpen: show });
   panel.addEventListener('click', (e) => {
     if (e.target.closest('[data-board="close"]')) panel.classList.add('hidden');
     const tb = e.target.closest('[data-tab]');
     if (tb) { tab = tb.dataset.tab; render(); return; }
     const bc = e.target.closest('[data-bcity]');
-    if (bc) { cityView = bc.dataset.bcity; if (cityView !== CITY) { loadOther(); loadOtherTop(); } else loadTop(); render(); return; }
+    if (bc) { cityView = bc.dataset.bcity; if (cityView !== CITY) { loadOther(cityView); loadOtherTop(); } else loadTop(); render(); return; }
     const ot = e.target.closest('[data-otab]');
     if (ot) { otab = ot.dataset.otab; render(); return; }
     const rp = e.target.closest('[data-rp]');
@@ -575,5 +590,5 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   });
   addEventListener('keydown', (e) => { if (e.code === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); e.stopImmediatePropagation(); } }, true);
 
-  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => otherList, follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
+  return { render: () => { render(); picker?.render(); topSoon(); }, get track() { return picker?.picked || 'toome'; }, get away() { return picker?.away || null; }, online: (city) => online(city), full: (city) => full(city), askOnline: (now) => askOnline(!!now), others: () => OTHERS.map((c) => oc[c].list).filter(Boolean), follow: (id) => picker?.follow(id), home: () => picker?.home(), show, hide: () => panel.classList.add('hidden'), get open() { return !panel.classList.contains('hidden'); } };
 }

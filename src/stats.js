@@ -96,7 +96,7 @@ function send(leaving = false, closing = false) {
   out.u = uslot;
   // Tallinn's bundles are kept apart on the server (worker/stats.js; Martin 1 Dec 2026, "make stats also reflect
   // tallinn"): its lap is Pirita-Kose and its map squares are another map's. Tartu's carry no city, as before.
-  if (CITY === 'tallinn') out.city = 'tallinn';
+  if (CITY !== 'tartu') out.city = CITY;      // ('tallinn'; 'parnu' since ?audru=1)
   out.km = Math.round(out.km * 100) / 100;
   for (const k of ['menu', 'drive']) out[k] = Math.round(out[k] * 10) / 10;
   for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'hitT', 'runT', 'ad']) for (const [kk, v] of Object.entries(out[k])) out[k][kk] = Math.round(v * 10) / 10;

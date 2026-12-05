@@ -5,11 +5,12 @@
 // over V_MAX, with no time lost braking or speeding up. Checked against Toomemägi, where the record drives give the
 // real table (tools/make-pace.mjs): this is quicker on every stretch there.
 //   node tools/race/pace-geometric.mjs pirita       (writes worker/pace-pirita.json)
+//   node tools/race/pace-geometric.mjs audru        (worker/pace-audru.json: Pärnu's Audru circuit, 5 Dec 2026)
 //   node tools/race/pace-geometric.mjs toome        (only compares with worker/pace.json)
 import { readFileSync, writeFileSync } from 'node:fs';
 const here = (p) => new URL(p, import.meta.url);
 const which = process.argv[2] || 'pirita';
-const LAP = JSON.parse(readFileSync(here(which === 'toome' ? '../../src/race/track.json' : '../../src/race/pirita.json')));
+const LAP = JSON.parse(readFileSync(here(which === 'toome' ? '../../src/race/track.json' : `../../src/race/${which}.json`)));     // (pirita, audru)
 const { lapGates } = await import(here('../../src/race/lapgates.js').href);
 const { finishLine } = await import(here('../../worker/lapline.js').href);
 const LAT = 30, V_MAX = 95;
@@ -38,5 +39,5 @@ if (which === 'toome') {
   for (let k = 1; k < t.length; k++) if (t[k] - t[k - 1] > real.t[k] - real.t[k - 1]) slower++;
   console.log('real record pace', real.t.at(-1) / 1000, 's; stretches where this is slower than the records:', slower);
 } else {
-  writeFileSync(here('../../worker/pace-pirita.json'), JSON.stringify({ gates: gates.length, at, t, from: 'tools/race/pace-geometric.mjs' }));
+  writeFileSync(here(`../../worker/pace-${which}.json`), JSON.stringify({ gates: gates.length, at, t, from: 'tools/race/pace-geometric.mjs' }));
 }

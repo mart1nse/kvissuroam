@@ -6,7 +6,7 @@
 // second at most), positions looked up ten times a second with a hint, no canvas, no 3D.
 import { fmtTime, escapeHtml } from './race.js';
 import { CIRCUIT_NAME, TRACK } from './circuit.js';
-import { TALLINN } from '../city.js';
+import { TALLINN, PARNU } from '../city.js';
 import { KUDOS_PAIR } from '../net/kudosrules.js';
 import { gridLayout, gridOf, GRID_LINE, VELO_GRID } from './grid.js';
 import { VELO_RACE, at as veloAt, nearest as veloNearest, LEN as VELO_LEN } from './veloline.js';
@@ -18,7 +18,7 @@ const LIST_MS = 10000;            // results shown this long, then tucked into t
 const MAX_MS = 7 * 60000;
 const LATE_MS = 150000;           // a late joiner may come in up to this long after the lights (worker/race.js)
 const MAX_RACERS = 30;
-const RACE_TRACK = TALLINN ? 'PIRITA' : 'TOOMEMÄGI';   // the small name in the race button (the circuit's full name on the board)
+const RACE_TRACK = TALLINN ? 'PIRITA' : PARNU ? 'AUDRU' : 'TOOMEMÄGI';   // the small name in the race button (the circuit's full name on the board)
 const NO_LOOPS = new Map();
 const STALE_MS = 3000;            // a racer not followed this long (a hidden tab, no word from their car): found afresh
 

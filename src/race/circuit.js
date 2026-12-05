@@ -5,8 +5,10 @@
 // Tallinn's own lobby, so the names never meet. Only what the players read is the circuit's own (CIRCUIT_NAME).
 import TOOME from './track.json';
 import PIRITA from './pirita.json';
-import { TALLINN } from '../city.js';
+import AUDRU from './audru.json';
+import { TALLINN, PARNU } from '../city.js';
 
-export { TOOME, PIRITA };
-export const TRACK = TALLINN ? PIRITA : TOOME;
-export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : 'TOOMEMÄGI';
+export { TOOME, PIRITA, AUDRU };
+// (Pärnu's is the Audru circuit, tools/race/build-audru.py, Martin 5 Dec 2026; under Toomemägi's ids in its own room too)
+export const TRACK = TALLINN ? PIRITA : PARNU ? AUDRU : TOOME;
+export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : PARNU ? 'AUDRU CIRCUIT' : 'TOOMEMÄGI';

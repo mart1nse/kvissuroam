@@ -637,6 +637,8 @@ export class Stats extends DurableObject {
       if (text.length > 16000) return json({ error: 'too big' }, 413);
       let b;
       try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+      // (Pärnu's pages, behind ?audru=1 since 5 Dec 2026: not counted until it opens, so its test drives are in no city's figures)
+      if (b?.city === 'parnu') return json({ ok: true });
       const now = new Date();
       const opt = { country: req.headers.get('x-country') || '', hour: tartuHour(now) };
       if (!this.addNow((d) => addBundle(d, b, opt), now)) return json({ error: 'bad bundle' }, 400);

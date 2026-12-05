@@ -12,7 +12,7 @@
 // Near the track its edges glow faintly so the way is clear.
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
-import { TARTU } from '../city.js';
+import { TARTU, TALLINN, CITY, LAPS_KEY } from '../city.js';
 import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
 import { jobs } from '../jobs.js';
@@ -37,7 +37,7 @@ const SLOW_FREE = 2;
 const CUT_TEXT = 'SHORT CUT · LAP CANCELLED';
 const BACK_LIMIT = 100;        // metres driven the wrong way along the lap before it is cancelled (Martin, 24 Nov)
 const BACK_WARN = 25;          // ... and from this far on the panel says WRONG WAY
-const LOCAL_KEY = TARTU ? 'kvissuroam.laps' : 'kvissuroam.laps.tallinn';     // (each city's circuit its own)
+const LOCAL_KEY = LAPS_KEY[CITY];     // (each city's circuit its own)
 const CP_KEY = TRACK.checkpoints.join(',');      // which checkpoints a lap's split times belong to
 
 // dp: decimals, 2; the Pirita velodrome's laps 3 (Martin 1 Dec 2026: "the times will be logged 3 places ater the
@@ -161,7 +161,7 @@ function createEdges(track, world) {
     }
   }
   // the Pirita-Kose lap's inside of the turn onto Merivälja tee: its round kerb, not the lap line's sharp corner
-  if (!TARTU) for (let i = MERI_IN.i0; i <= MERI_IN.i1; i++) kerbs[0][i] = meriIn((i - MERI_IN.i0) / (MERI_IN.i1 - MERI_IN.i0), 0.3).slice(0, 2);
+  if (TALLINN) for (let i = MERI_IN.i0; i <= MERI_IN.i1; i++) kerbs[0][i] = meriIn((i - MERI_IN.i0) / (MERI_IN.i1 - MERI_IN.i0), 0.3).slice(0, 2);
   // the left edge's points i0 to i1 spread evenly along a line (in the lap's direction), each `off` metres out into the road
   const leftAlong = (i0, i1, line, off) => {
     const at = [0];
@@ -178,18 +178,18 @@ function createEdges(track, world) {
   const leftEdge = (i, out = 0) => [P[i][0] + tan[i][1] * (HW[i] + out), P[i][1] - tan[i][0] * (HW[i] + out)];
   // ... and of the corner onto Rummu tee: the kerb round the slip road's inner edge (rummukurv.js), not the lap line's
   // corner (the kerb stands where the road's paint ends, 0.3 m further out than the lap's own width)
-  if (!TARTU) {
+  if (TALLINN) {
     const { from, rummu, end } = RUMMU_IN, after = [];
     for (let i = rummu; i <= end; i++) after.push(leftEdge(i, 0.3));
     leftAlong(from - 2, end, rummuBend([leftEdge(from - 2, 0.3), leftEdge(from, 0.3)], after), 0.3);
   }
   // ... and of Kose kurv: the asphalt's real inside edge (kosekurv.js), joined smoothly to the lap's edge either side
-  if (!TARTU) {
+  if (TALLINN) {
     const { edge, i0, i1 } = KOSE_IN;
     leftAlong(i0, i1, roundTwice([leftEdge(i0, 0.3), leftEdge(i0 + 2, 0.3), ...edge.slice().reverse(), leftEdge(i1 - 2, 0.3), leftEdge(i1, 0.3)]), 0.3);
   }
   // ... and where the lap line jogs at the Lükati link's end: both edges one smooth curve over the jog (piritaedge.js)
-  if (!TARTU) for (const [a, b] of HALO_SMOOTH) {
+  if (TALLINN) for (const [a, b] of HALO_SMOOTH) {
     // (along the lap's own length, so the uneven spacing of the points over the jog does not bunch the curve)
     let len = 0;
     const at = [0];
@@ -202,7 +202,7 @@ function createEdges(track, world) {
   // ... and along Pirita tee: the right edge just inside the white edge line, straight past the tyre wall that stands
   // on that line (piritaedge.js); these points are never slid aside (`fit`)
   const fixed = new Set();
-  if (!TARTU && lapEdgeLine.at) {
+  if (TALLINN && lapEdgeLine.at) {
     const { i1, ease, inset } = PT_HALO, i0 = Math.max(PT_HALO.i0, lapEdgeLine.from);
     for (let i = i0; i <= i1; i++) {
       const f = Math.min(1, (i - i0) / ease, (i1 - i) / ease), e = f * f * (3 - 2 * f);
@@ -567,7 +567,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       const x = car.x, z = car.z;
       // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): its seconds, each corner's once a lap
       // (a line that counts when crossed is looked at from where the car was the frame before)
-      if (st.running && !TARTU) {
+      if (st.running && TALLINN) {
         const m = cutsAt(x, z, 0, st.cutX, st.cutZ) & ~st.cut;
         for (let k = 0; m >> k; k++) if (m & (1 << k)) { st.cut |= 1 << k; st.pen += CUT_PENS[k]; toast(`${CUT_NAMES[k]} · +${CUT_PENS[k]} S`, 2600); }
       }

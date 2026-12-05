@@ -37,6 +37,7 @@
 import { escapeHtml } from '../race/race.js';
 import { CARS } from '../cars/specs.js';
 import { KUDOS_PAIR } from './kudosrules.js';
+import { CITY, NAMES, SHORT, TITLE } from '../city.js';
 
 const NOTE_MS = 6000;
 const ARM_MS = 4000;              // phones: a name tapped once in the list waits this long for the second tap that watches
@@ -62,7 +63,11 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
   // cut off, under a line with the city's name that takes you there (desktop); on the big map under this city's names
   // with a GO button (phones too). Names
   // only: their cars are on another map, so no dot, no thumb, no watching.
-  const otherCity = () => { const o = mp.shown ? others() : null; return o && o.n > 0 ? o : null; };
+  // (three cities since Pärnu, 5 Dec 2026: others() gives a list, one of each other city heard from)
+  const allOthers = () => { const o = mp.shown ? others() : null; return Array.isArray(o) ? o : o ? [o] : []; };
+  const otherCity = () => allOthers().filter((o) => o.n > 0);
+  const ocV = (l) => l.map((o) => o.v).join('.');
+  const ocSort = (l) => [...l].sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name));
   // a thumbs up button for a player on the map: lit, or faint while the last one to them is under 30 s old or
   // they had their share from us today
   const kuBtn = (p) => {
@@ -291,23 +296,23 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     const oc = otherCity();
     // (both cities' rooms in the count, Martin 2 Dec 2026: "24 ONLINE / 13 TARTU 11 TLN, the other city name being
     // clickable"; the other's from the answer its room already gives every half minute, none while offline here)
-    const o2 = mp.shown ? others() : null;
+    const o2 = allOthers();
     if (armed && performance.now() > armedTill) armed = null;
-    const key = `${armed || ''}|${listMax}|${phoneRoom}|${n}|${o2 ? `${o2.city}${o2.n}` : ''}|${oc ? oc.v : 0}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
+    const key = `${armed || ''}|${listMax}|${phoneRoom}|${n}|${o2.map((o) => o.city + o.n).join(',')}|${ocV(oc)}|${mp.name}|${kuKey}|${lkKey}|${vm?.key || ''}|${sp}|${onRun?.size ? [...onRun].join(',') : ''}|${drivers.map((p) => p.name + p.colour + p.car + p.w + p.wn + (p.dg ? 'd' : '') + mp.recordOf(p.name) + (mp.hotOf?.(p.id) || '')).join('|')}|${grey.map((p) => p.id + p.w + p.name + p.car).join(',')}`;
     if (key === last) return;
     last = key;
     // the city map's list follows the connection (lost, back) and the vote while the map is open
-    if (myCar && rosterKey && rosterKey !== `${mp.shown}|${mp.shown ? mp.present().length : 0}|${vm?.key || ''}|${oc ? oc.v : 0}|${dragVer()}` && !list.classList.contains('hidden')) api.showRoster();
+    if (myCar && rosterKey && rosterKey !== `${mp.shown}|${mp.shown ? mp.present().length : 0}|${vm?.key || ''}|${ocV(oc)}|${dragVer()}` && !list.classList.contains('hidden')) api.showRoster();
     elCount.classList.toggle('hidden', n === 0);
-    const all = n + (o2 ? o2.n : 0);
+    const all = n + o2.reduce((a, o) => a + o.n, 0);
     elNum.textContent = `${all} ONLINE`;
-    elSplit.innerHTML = o2 ? `<span>${n} ${o2.city === 'tallinn' ? 'TARTU' : 'TLN'}</span><b data-city="${o2.city}" title="Drive in ${o2.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">${o2.n} ${o2.city === 'tallinn' ? 'TLN' : 'TARTU'}</b>` : '';
-    elSplit.classList.toggle('hidden', !o2);
+    elSplit.innerHTML = o2.length ? `<span>${n} ${SHORT[CITY]}</span>${o2.map((o) => `<b data-city="${o.city}" title="Drive in ${TITLE[o.city]}">${o.n} ${SHORT[o.city]}</b>`).join('')}` : '';
+    elSplit.classList.toggle('hidden', !o2.length);
     elCount.classList.toggle('solo', all === 1);
     // each name's dot has the colour of that player's arrow on the maps (Martin, 2026-11-21)
     const rowOf = (p) => {
       if (p.sep) return { id: SEP.id, cls: 'sep', html: '', nod: true };
-      if (p.head) return { id: p.id, cls: 'city', nod: true, html: `<b data-city="${p.city}" title="Drive in ${p.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">${p.city.toUpperCase()} · ${p.n} ⇄</b>` };
+      if (p.head) return { id: p.id, cls: 'city', nod: true, html: `<b data-city="${p.city}" title="Drive in ${TITLE[p.city]}">${NAMES[p.city]} · ${p.n} ⇄</b>` };
       if (p.oc) return { id: p.id, cls: 'gar oc', nod: true, html: row('', '', `${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : ` <small class="at">${p.at === 'watch' ? '(watching)' : '(garage)'}</small>`}`, '') };
       const r = mp.recordOf(p.name), hot = !r && mp.hotOf?.(p.id), g = !onMap.has(p.id), arm = armed === p.id && !g, cls = `${g ? 'gar' : ''}${p.id === sp ? ' on' : ''}${liked(p) ? ' lk' : ''}${arm ? ' arm' : ''}`.trim();
       const at = p.w === 'watch' ? '(watching)' : '(garage)';
@@ -328,7 +333,7 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
     // (Martin 30 Nov: "sort garage people higher up"), then the drivers; ids of their own, as a name may be in
     // both. Not on phones: their list has room for two or three names, and the city button up top has the count; the
     // big map lists them there)
-    const ocRows = oc && !touch ? [{ id: ' city', head: true, city: oc.city, n: oc.n }, ...oc.list.map((p, i) => ({ ...p, oc: true, id: ` oc${i}` })).sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name))] : [];
+    const ocRows = touch ? [] : oc.flatMap((o) => [{ id: ` city${o.city}`, head: true, city: o.city, n: o.n }, ...ocSort(o.list.map((p, i) => ({ ...p, oc: true, id: ` oc${o.city}${i}` })))]);
     const sorted = touch ? [...lk, ...sep, ...rest, ...grey, ...ocRows] : [...lk].reverse().concat(sep, [...rest].reverse(), [...grey].reverse(), [...ocRows].reverse());
     // the list of drivers, shown once somebody else is driving
     if (!sorted.length || !listMax) { elWho.classList.add('hidden'); clearRows(); scrolled = 0; if (!touch) edges(); return; }
@@ -427,13 +432,12 @@ export function createPeople({ mp, onFocus, votes, onWatch, watching = () => nul
       const head = mp.shown ? `${others.length + 1} ONLINE` : mp.full ? `SERVER FULL · ${mp.queuePos ? `QUEUE ${mp.queuePos} · ` : ''}DRIVING OFFLINE` : 'OFFLINE · RECONNECTING';
       // (the other city: its name and count, a button there, and its names, greyed: they are on another map)
       const oc = otherCity();
-      const ocName = oc ? (oc.city === 'tallinn' ? 'TALLINN' : 'TARTU') : '';
-      const ocHtml = oc ? `<h4 class="oc">${ocName} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${oc.city === 'tallinn' ? 'Tallinn' : 'Tartu'}">GO ⇄</button></h4><ul>${[...oc.list].sort((a, b) => ((a.drv || a.at === 'stage') - (b.drv || b.at === 'stage')) || ABC.compare(a.name, b.name)).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>` : '';
+      const ocHtml = oc.map((oc) => `<h4 class="oc">${NAMES[oc.city]} · ${oc.n} ONLINE <button data-city="${oc.city}" title="Drive in ${TITLE[oc.city]}">GO ⇄</button></h4><ul>${ocSort(oc.list).map((p) => `<li class="idle oc">${escapeHtml(p.name)}${carTag(p.car)}${p.drv || p.at === 'stage' ? '' : p.at === 'watch' ? ' <small>WATCHING</small>' : ' <small>GARAGE</small>'}</li>`).join('')}${oc.n > oc.list.length ? `<li class="idle oc">+${oc.n - oc.list.length} MORE</li>` : ''}</ul>`).join('');
       // (who drag races at Ülenurme now, under the players: src/race/draglive.js)
       const dl = mp.shown ? dragRoster?.() || '' : '';
       list.innerHTML = `<h4 class="hd${mp.shown ? '' : ' off'}" title="Fold or open the list">${head}<i></i></h4><ul>${shown.map(row).join('')}</ul>${dl ? `<div class="dlr">${dl}</div>` : ''}${ocHtml}`;
       list.classList.remove('hidden');
-      rosterKey = `${mp.shown}|${others.length}|${vm?.key || ''}|${oc ? oc.v : 0}|${dragVer()}`;
+      rosterKey = `${mp.shown}|${others.length}|${vm?.key || ''}|${ocV(oc)}|${dragVer()}`;
     },
     hideRoster() { list.classList.add('hidden'); picked = null; },
   };

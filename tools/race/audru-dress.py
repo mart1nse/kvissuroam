@@ -112,6 +112,14 @@ for s in (1, -1):
     sd = np.sqrt(np.maximum(0, ringf(bl * bl, lambda v: ndimage.uniform_filter1d(v, 2 * k + 1), k) - mean * mean))
     anyb = ringf(pb, lambda v: ndimage.maximum_filter1d(v, 2 * k + 1), k) > 0.4
     kb = (frac >= 0.45) & (((sd >= 12) & anyb) | (sd >= 20))
+    # (and where the squares are too worn or too dark to read as white or blue: no grass in the band and light and dark
+    # taking turns along it within 3 m either way. Half of each kerb's length was left to the photo alone, and to the
+    # map's grass under it: Martin 5 Dec 2026, "it might be the kerbs but they are not painted as such perhaps")
+    k3 = 15
+    hardf = ringf((pg < 0.5).astype(float), lambda v: ndimage.uniform_filter1d(v, 2 * k3 + 1), k3)
+    m3 = ringf(bl, lambda v: ndimage.uniform_filter1d(v, 2 * k3 + 1), k3)
+    sd3 = np.sqrt(np.maximum(0, ringf(bl * bl, lambda v: ndimage.uniform_filter1d(v, 2 * k3 + 1), k3) - m3 * m3))
+    kb |= (hardf >= 0.7) & (sd3 >= 18)
     kb = ringf(kb, lambda v: ndimage.binary_opening(ndimage.binary_closing(v, np.ones(30)), np.ones(30)), 60)      # gaps under 6 m closed
     # (how far out the paint goes)
     ext = np.zeros(M)

@@ -665,7 +665,7 @@ export const CARS = {
     short: 'Murciélago',
     tag: 'Murciélago',          // the online lists
     year: 2001,
-    blurb: '6.2 V12 · 426 kW (580 PS) · 650 Nm · 6 speeds, driven as an automatic · four-wheel drive',
+    blurb: '6.2 V12 · 426 kW (580 PS) · 650 Nm · 6-speed manual, shifted for you · four-wheel drive',
     mass: 1830,                 // 1650 kg dry (Lamborghini), about 1750 at the kerb with fluids, + driver
     wheelbase: 2.665,
     track: 1.665,               // 1635 front / 1695 rear
@@ -703,6 +703,9 @@ export const CARS = {
       rollStallRpm: 5200,       // floored on the move the clutch bites higher, like a manual
       converterGain: 1.6,
     },
+    // (Martin 2026-12-05: "make the two new cars gearboxes manual, but just shifted automatically in the game": it drives
+    // as every engine car does, a manual with the clutch dropped at the start and the revs falling straight to the next
+    // gear, the game choosing when to shift)
     // 6-speed manual, 2.941, 2.056, 1.520, 1.179, 1.030, 0.914 and a 2.53 final drive (supercars.net, lambocars.com).
     // On those alone 1st would run to 128 km/h and 6th to 413, and no 3.8 s to 100 comes out of 650 Nm through them:
     // the box sits ahead of the engine and its drive runs back through a reduction of its own that the lists leave out.

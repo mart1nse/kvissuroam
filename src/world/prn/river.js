@@ -20,7 +20,6 @@ export function riverWalls(walls) {
   ]);
   addHouseColours(walls, '5_5', 2400, 2400, [
     ...[2463, 2478, 2492].flatMap((x) => [2570, 2588].map((z) => ({ base: 180, x, z, wall: 0xc9906f, roof: 0xdfe2e4, reach: 20 }))),
-    ...[2572, 2594, 2616].flatMap((x) => [2990, 3012, 3034].map((z) => ({ base: 212, x, z, wall: 0xefe3b4, roof: 0x9fb0bf, reach: 24 }))),
   ]);
 }
 

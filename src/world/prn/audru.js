@@ -4,25 +4,22 @@
 // where there are patches ... do not use the porsche logo anywhere", and "rework fully the realism, no often repeating
 // patterns on the ground on tarmac, grass etc ... make it complex and real looking, with still keeping some of the
 // vaporwave aesthetic").
-// Nothing on the ground repeats, because the ground is the air photo itself:
-//  - the tarmac is the photo's own tarmac, unwrapped along the lap into eight grey pictures (tools/race/audru-dress.py:
-//    public/data/prn/audru/tarmac-N.jpg, 0.2 m a pixel) and laid on the lap's smooth edges: the darker new patches, the
-//    rubbered line, the tyre marks, the grid's boxes are the real ones. A fine grain is multiplied over it from one
-//    small sheet of noise read at three sizes and turns that never line up, so no tile shows;
+// The ground is the map's own air photo and nothing is laid over its tarmac (Martin 5 Dec 2026, on the tarmac laid
+// from the photo unwrapped along the lap, with a grain and tar lines: "remove the tarmac layer, it currently makes it
+// a bit more unrealistic. just leave the initial tarmac"):
 //  - the grass is the map's photo (its straw of an early spring flight turned green by tools/bake/green_grass.py, the
-//    mowing lines, dry and wet places and sand as they are), with fine blades multiplied over it beside the track;
-//  - white edge lines, left out at link roads' mouths; the kerbs where the photo has them, each with its own stripes
-//    as the photo shows them (worn, uneven), ribbed; thin tar lines over cracks (their places made up);
+//    mowing lines, dry and wet places and sand as they are), with fine blades multiplied over it beside the track
+//    from one small sheet of noise read at sizes and turns that never line up, so no tile shows;
+//  - white edge lines on the lap's smooth edges, left out at link roads' mouths; the kerbs where the photo has them,
+//    each with its own stripes as the photo shows them (worn, uneven), ribbed;
 //  - what stands (tools/race/audru-walls.py: the photo's thin black lines that the 2024 lidar finds standing): the pit
 //    wall with its catch fence, stacks of black tyres, long barriers of black conveyor belt on posts, the steel rail
 //    by the start with its red and white end; the white truss of the start gantry 10 m past the line (plain: no name
 //    on it), the row of flags before the line (plain), orange cones across the link roads' mouths.
-// Built once through the work queue when the car is at the circuit and the tarmac's pictures have arrived; what stops
-// a car is known from the start.
+// Built once through the work queue when the car is at the circuit; what stops a car is known from the start.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { DATA } from '../../city.js';
 import { tyrePile, instanced } from '../tln/culture.js';
 import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
@@ -30,8 +27,6 @@ import DRESS from './audru-dress.json';
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both)
 const BLUE = 0x5672b4, WHITE = 0xe6e3dc, LINE = 0xe9e6df;
-const TAR = 0x4b4c53;                    // the black tar lines poured over the tarmac's cracks and seams
-const TARMAC = 0xf2f4ff;                 // over the photo's grey: a touch of the evening's blue
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
 const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
 const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
@@ -77,7 +72,7 @@ export function createAudru(scene, world, { shadows = true } = {}) {
     world.addSolids(solids);
   }
 
-  function* build(pics) {
+  function* build() {
     const h = (x, z) => world.heightAt(x, z);
     const mesh = (pos, col, idx, mat, uv = null) => {
       const g = new THREE.BufferGeometry();
@@ -93,26 +88,6 @@ export function createAudru(scene, world, { shadows = true } = {}) {
     const flat = (order) => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order });
     const quad = (pos, col, idx, pts, c) => { const o = pos.length / 3; for (const q of pts) { pos.push(q[0], q[1], q[2]); if (col) col.push(c.r, c.g, c.b); } idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); };
 
-    // ---- the tarmac: the photo's own, a picture for each eighth of the lap, five points across at every lap point
-    {
-      const S = DRESS.strips, C = 5, rows = S.per * S.px + 1;
-      for (let k = 0; k < S.n; k++) {
-        const pos = [], uv = [], idx = [], a = k * S.per;
-        for (let j = 0; j <= S.per; j++) {
-          const i = wrap(a + j);
-          for (let c = 0; c < C; c++) {
-            const d = (-1 + 2 * c / (C - 1)) * HW[i], [x, z] = at(i, d);
-            pos.push(x, h(x, z) + 0.02, z);
-            uv.push((d + S.half) / (2 * S.half), (j * S.px + 0.5) / rows);
-          }
-          if (j) for (let c = 0; c + 1 < C; c++) { const p0 = (j - 1) * C + c, p1 = j * C + c; idx.push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1); }
-        }
-        const mat = new THREE.MeshLambertMaterial({ color: pics[k] ? TARMAC : 0x666a74, map: pics[k] || null, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-        grained(mat);
-        mesh(pos, null, idx, mat, uv);
-        yield;
-      }
-    }
     // ---- the grass's blades beside the track, multiplied over the photo as far as its grass goes (fading out to its far side)
     {
       const pos = [], fade = [], idx = [];
@@ -180,32 +155,6 @@ export function createAudru(scene, world, { shadows = true } = {}) {
       const km = flat(4);
       km.map = ribTex();
       if (idx.length) mesh(pos, col, idx, km, uv);
-    }
-    yield;
-    // ---- the tar lines: thin wandering ones along the track where cracks were sealed, short ones across at seams
-    // (their places are made up, the same every time; the photo from the air is too coarse to show each)
-    {
-      const pos = [], col = [], idx = [], c = new THREE.Color(TAR);
-      let seed = 71;
-      const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-      const y = (q) => [q[0], h(q[0], q[1]) + 0.026, q[1]];
-      for (let n = 0; n < 120; n++) {
-        const i0 = (rnd() * N) | 0, len = 3 + ((rnd() * 14) | 0), w = 0.012 + rnd() * 0.014;
-        let f = (rnd() * 2 - 1) * 0.85, drift = (rnd() - 0.5) * 0.05;
-        for (let j = 0; j < len; j++) {
-          const a = (i0 + j) % N, b = (a + 1) % N, f2 = Math.max(-0.92, Math.min(0.92, f + drift + (rnd() - 0.5) * 0.09));
-          quad(pos, col, idx, [y(at(a, f * HW[a] - w)), y(at(a, f * HW[a] + w)), y(at(b, f2 * HW[b] - w)), y(at(b, f2 * HW[b] + w))], c);
-          f = f2;
-        }
-        if ((n & 31) === 31 && jobs.late()) yield;
-      }
-      for (let n = 0; n < 50; n++) {
-        const i = (rnd() * N) | 0, f0 = rnd() * 1.4 - 0.95, f1 = Math.min(0.95, f0 + 0.3 + rnd() * 1.2), t0 = rnd() * 0.9, t1 = t0 + 0.02;
-        const p = (k, f, t) => { const A = at(k, f * HW[k]), B = at((k + 1) % N, f * HW[(k + 1) % N]); return y([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); };
-        quad(pos, col, idx, [p(i, f0, t0), p(i, f0, t1), p(i, f1, t0 + (rnd() - 0.5) * 0.06), p(i, f1, t1 + (rnd() - 0.5) * 0.06)], c);
-      }
-      const m = mesh(pos, col, idx, flat(3));
-      m.userData.within = 260;
     }
     yield;
     // ---- upright things in one mesh of plain colours: the pit wall, the belt barriers, the steel rail, the gantry, the flag poles
@@ -354,39 +303,13 @@ export function createAudru(scene, world, { shadows = true } = {}) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;
       built = true;
-      // the tarmac's pictures first (unpacked away from the game's own thread), then the build in the work queue; a
-      // picture that does not come leaves its stretch plain grey
-      loadPictures((pics) => jobs.add(function* () { yield* build(pics); }, 'audru circuit'));
+      jobs.add(build, 'audru circuit');
     },
   };
 }
 
-// the tarmac's pictures: tarmac-0.jpg ... beside the map's files
-function loadPictures(done) {
-  const n = DRESS.strips.n, pics = new Array(n).fill(null);
-  let left = n;
-  const dress = (tex) => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.flipY = false;                         // (a picture's first row is its stretch's first metres)
-    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
-    return tex;
-  };
-  const got = (k, tex) => { pics[k] = tex; if (--left === 0) done(pics); };
-  for (let k = 0; k < n; k++) {
-    const url = `${DATA}audru/tarmac-${k}.jpg`;
-    const plain = () => new THREE.TextureLoader().load(url, (tex) => got(k, dress(tex)), undefined, () => got(k, null));
-    if (typeof createImageBitmap !== 'function') { plain(); continue; }
-    fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
-      .then((blob) => createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
-      .then((bmp) => { const tex = new THREE.Texture(bmp); tex.addEventListener('dispose', () => bmp.close && bmp.close()); got(k, dress(tex)); }, plain);
-  }
-}
-
 // one small sheet of noise for the whole circuit: red a fine grain, green soft blotches. Read at sizes and turns that
-// never line up, it gives the tarmac its stones and the grass its blades without a tile showing
+// never line up, it gives the grass its blades without a tile showing
 let noise = null;
 function noiseTex() {
   if (noise) return noise;
@@ -423,26 +346,6 @@ const READ = `
     float c = texture2D(uAudruNoise, mat2(0.342, 0.94, -0.94, 0.342) * w * 0.0437 + 0.11).g;
     return vec3(a, b, c);
   }`;
-
-// a tarmac material gets its grain: stones a centimetre or two across near the car, mottling a metre across, and
-// broad lighter and darker stretches of some 20 m, all multiplied over the photo's tarmac
-function grained(mat) {
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uAudruNoise = { value: noiseTex() };
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vAudruW;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAudruW = position.xz;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uAudruNoise;\nvarying vec2 vAudruW;${READ}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>
-        {
-          vec3 n = audruNoise(vAudruW, 0.61);
-          diffuseColor.rgb *= (0.74 + 0.52 * n.x) * (0.8 + 0.4 * n.y) * (0.94 + 0.12 * n.z);
-        }`);
-  };
-  mat.customProgramCacheKey = () => 'audru-grain';
-  return mat;
-}
 
 // the grass's blades: nothing of its own colour, only light and shade multiplied twice over what is under it (the
 // photo's grass with its mowing lines, dry places and sand), fading out with distance and toward the strip's far side

@@ -182,12 +182,14 @@ tone = ndimage.gaussian_filter(tone, (0.9, 0.6), mode='wrap')        # (the phot
 tone = np.clip(1 + (tone - 1) * 1.2, 0.4, 2.2)
 img = np.clip(GREY * tone, 0, 255).astype(np.uint8)
 dstd = os.path.join(HERE, '../../public/data/prn/audru')
-os.makedirs(dstd, exist_ok=True)
+if os.environ.get('TARMAC'): os.makedirs(dstd, exist_ok=True)
 per = N // STRIPS
 assert per * STRIPS == N, 'the lap\'s points do not divide into the strips: change STRIPS'
 ring = np.concatenate([img, img[:1]])
 size = 0
-for k in range(STRIPS):
+# (not laid in the game: Martin 5 Dec 2026 "remove the tarmac layer ... just leave the initial tarmac". Written only
+# when asked for with TARMAC=1, to look at)
+for k in range(STRIPS if os.environ.get('TARMAC') else 0):
     f = os.path.join(dstd, f'tarmac-{k}.jpg')
     Image.fromarray(ring[k * per * PX:(k + 1) * per * PX + 1]).save(f, quality=90)
     size += os.path.getsize(f)

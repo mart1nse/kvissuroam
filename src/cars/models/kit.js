@@ -135,6 +135,7 @@ const PALETTE = {
   gold: ['#c9a452', 0.34, 1.0],
   polished: ['#cfd2d6', 0.2, 1.0],
   whitealloy: ['#eceeee', 0.32, 0.15],     // (painted white rally wheels: the Focus WRC's OZs)
+  gunmetal: ['#868a90', 0.3, 0.95],        // (the LFA's wheels, Martin 2026-12-05: "a bit more gunmetal" than the silver of his photos)
 };
 const PAL_NAMES = Object.keys(PALETTE);
 export function palUV(name) {

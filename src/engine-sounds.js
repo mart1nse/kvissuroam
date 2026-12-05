@@ -152,6 +152,25 @@ export const ENGINE_SOUNDS = {
     edge: 0.6, rasp: 0.55,
     pops: 0.02, smoothTop: true,
   },
+  // Lexus LFA, 1LR-GUE: 4.8 litre 72 degree V10 built with Yamaha, whose musical instrument people tuned the
+  // intake's surge tank and the exhaust by ear. Even firing every 72 degrees (1-6-5-10-2-7-3-8-4-9), equal-length
+  // manifolds into a titanium silencer and three tailpipes: nearly all of the sound sits on the firing order and
+  // its octaves, with next to nothing between them, a clean wail more than a growl (the recording Martin sent,
+  // two pulls to about 8000 rpm: the half orders 15 to 25 dB under the firing order, its octave about 11 dB
+  // under, most of the energy between 200 and 1000 Hz). Idle to 9000 in 0.6 s: it revs and lets go at once.
+  lfa: {
+    revUp: 62000, blipLag: 0.011,
+    firstRise: 9000,              // (as the Carrera GT: floored in 1st the revs are heard winding up, not at the limiter at once)
+    seed: 4805, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], banks: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+    pipes: [{ len: 0.55, fb: -0.3, damp: 0.75 }, { len: 0.565, fb: -0.3, damp: 0.75 }],
+    res: [[260, 1.3, 0.28], [600, 1.6, 0.5], [1300, 1.8, 0.45], [2600, 2.4, 0.12]], dry: 0.55,
+    lp0: 950, lpRpm: 380, lpLoad: 2600, hp: 42,
+    base: 0.4, overrun: 0.7, pulseDeg: 18, noise: 0.07, rough: 0.05, bias: 0.05,
+    intake: 0.55, intakeF: 1250, intakeQ: 1.5, tick: 0.035, tickF: 3600,
+    jitter: 0.5, lope: 8, drive: 1.0, gain: 0.85, idleVol: 0.3,
+    edge: 0.5, rasp: 0.62, raspF: 2300,
+    pops: 0.015, smoothTop: true,
+  },
   // Audi 3B: 2.2 litre DOHC 20-valve inline five with a KKK K24 turbo, firing order 1-2-4-5-3. Five pulses
   // every two turns through one manifold and one turbine: the off-beat, warbling five-cylinder howl of the
   // quattro rally cars, rounded off by the turbo.

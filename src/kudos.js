@@ -36,6 +36,7 @@ const SPOTS = {
   focus: { y: 1.05, z: 1.69, s: 0.42, tilt: 0.69 },   // (on the scan's rear glass, 30 Nov: it was the stand-in's, on the roof's back edge)
   f40: { y: 1.06, z: 1.15, s: 0.72, tilt: 1.47 },
   cgt: { y: 0.99, z: 1.35, s: 0.72, tilt: 1.45, dark: true },
+  lfa: { y: 1.125, z: 1.3, s: 0.6, tilt: 1.34, grid: [5, 2] },   // (on the scan's long rear glass)
   rocket: { y: 1.054, z: 1.389, s: 0.52, tilt: 1.14, grid: [4, 2] },   // (on the scan's rear glass since 27 Nov: it was the stand-in's engine cover, and sank half into the glass; 10 cm up the glass so the name clears its lower edge, Martin 27 Nov)
   bus: { y: 1.95, z: 6.36, s: 1.0, tilt: 0, grid: [6, 3] },
 };

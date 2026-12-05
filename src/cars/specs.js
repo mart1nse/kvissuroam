@@ -689,6 +689,12 @@ export const CARS = {
     lsd: [0.25, 0.45],          // limited-slip differentials, 25 % front and 45 % rear (Lamborghini), see LSD_FROM in physics.js
     grip: 1.12,                 // Pirelli P Zero Rosso, 245 front and 335 rear, under 1.8 tonnes
     abs: 0.35,                  // Bosch ABS with the DRP brake split (Lamborghini): a road car's, set as the M3's era of cars
+    // that DRP (the rear brakes' share set by the wheels' own slip) with 58 % of the weight on 335 rear tyres: under
+    // brakes at speed the fronts are kept to what the rears can balance from 90 km/h on, wholly from 150, as on the
+    // LFA (Martin 2026-12-05, after the LFA's: "review the breaking situation with the unreleased murcielago too":
+    // the key held and the brakes stamped on brought its tail round in about a second from any speed); under 90 km/h
+    // braking into a turn rotates the car as on every other car
+    brakeKeep: [90, 150],
     // two pipes side by side in the middle of the tail, under the plate: the crackle's flame shows at the left one
     exhaust: { x: 0.11, y: 0.28, back: 0.98, flame: true },
     engine: {

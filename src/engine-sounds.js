@@ -194,7 +194,8 @@ export const ENGINE_SOUNDS = {
     // cylinders were alike but for their bank, so it had almost nothing there (30 under): a pure tone, a whine.
     // stagger: each cylinder's pulse a few degrees off the even beat, as ten runners of ten lengths; the cylinders
     // and their firings a little more unlike; the banks a touch further apart and the low resonance up, for the
-    // notes under the firing order. The ladder is now 12 to 21 dB under it, and no noise or hiss is added.
+    // notes under the firing order. The ladder is now 12 to 21 dB under it; the noise setting is untouched (the
+    // floor between the notes rose 1 to 3 dB, from the firings being more unlike).
     seed: 4805, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], banks: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1], stagger: 7,
     cylGain: [1.13, 1.13, 1.13, 1.13, 1.13, 0.87, 0.87, 0.87, 0.87, 0.87],
     pipes: [{ len: 0.54, fb: -0.34, damp: 0.72 }, { len: 0.58, fb: -0.34, damp: 0.72 }],

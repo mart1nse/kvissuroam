@@ -16,8 +16,9 @@
 //    wall with its catch fence, stacks of black tyres, long barriers of black conveyor belt on posts, the steel rail
 //    by the start with its red and white end; the white truss of the start gantry 10 m past the line (plain: no name
 //    on it), the row of flags before the line (plain), orange cones across the link roads' mouths;
-//  - at the line itself the game's own black gantry with its running neon lines (Martin 5 Dec 2026: "Also add our black
-//    gantry"; src/race/arch.js, as at the velodrome's line), START · FINISH on its beam (src/race/decor.js).
+//  - at the line itself the game's own black gantry (Martin 5 Dec 2026: "Also add our black gantry"; src/race/arch.js),
+//    bare: no neon lines, no START · FINISH on it ("you can remove the neon light effects from the ganry and the start
+//    finish text with the racing checkers").
 // Built once through the work queue when the car is at the circuit; what stops a car is known from the start.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
@@ -37,7 +38,7 @@ const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pi
 const LINE_IN = 0.02, LINE_OUT = 0.18;    // m: the painted edge line from just inside the lap's edge out over the photo's line
 const GANTRY_AT = 5;                     // lap points past the line (10 m), as the photo has it
 const FOOT_W = 0.3, FOOT_H = 0.09;       // m: the pit wall's concrete footing, out from each face and up from the ground
-const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at the line (src/race/decor.js hangs START · FINISH on it)
+const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at the line (src/race/decor.js: the finish halo reaches up to it)
 
 const P = LAP.pts, HW = LAP.hw, N = P.length;
 // each lap point's way across: NX, NZ to one side ("L", the python scripts' +1), the other its opposite
@@ -62,7 +63,7 @@ export function createAudru(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   group.name = 'audru';
   scene.add(group);
-  let built = false, done = false, arch = null, archT = 0;
+  let built = false, done = false;
   // what stops a car, known at once: a box a wall's stretch between two of its points
   {
     const solids = [];
@@ -326,12 +327,12 @@ export function createAudru(scene, world, { shadows = true } = {}) {
     }
     yield;
     // ---- the game's black gantry over the line (Martin 5 Dec 2026: "Also add our black gantry"): the one of the Majoraadi
-    // stage and the velodrome, with the velodrome's running neon lines; one tower on the grass across from the pits, in
+    // stage and the velodrome, bare (no flame cannons, no neon lines); one tower on the grass across from the pits, in
     // front of the steel rail, the other behind the pit wall
     {
       const far = HW[0] + 1.0, pit = PIT.off + PIT_T / 2 + 0.15;
       const [x, z] = at(0, (FAR * far + PIT_SIDE * pit) / 2);
-      arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true });
+      buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
     }
     done = true;
   }
@@ -339,8 +340,6 @@ export function createAudru(scene, world, { shadows = true } = {}) {
   return {
     info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: (DRESS.walls || []).length }),
     update(car) {
-      // (the gantry's neon lines run while it is near)
-      if (arch && car) { const t = performance.now(), dt = archT ? Math.min(0.1, (t - archT) / 1000) : 0; archT = t; if (Math.hypot(car.x - P[0][0], car.z - P[0][1]) < 500) arch.update(dt); }
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;
       built = true;

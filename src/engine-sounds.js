@@ -152,6 +152,26 @@ export const ENGINE_SOUNDS = {
     edge: 0.6, rasp: 0.55,
     pops: 0.02, smoothTop: true,
   },
+  // Lamborghini L535: 6.2 litre 60 degree V12, firing order 1-7-4-10-2-8-6-12-3-9-5-11 (1-6 the right bank, 7-12 the
+  // left), a firing every 60 degrees, each bank an even six with its own manifold into a silencer either side of the
+  // gearbox and out through the two pipes in the middle. Martin's two clips are SVs on an IPE straight-through system
+  // (measured: the firing tone climbs from about 230 Hz to 740, so the pulls run up to about 7400 rpm, the mids carrying
+  // most of it, the top 4 to 10 kHz 12 to 15 dB under them on full song, a low growl as it idles off at about 85 Hz):
+  // the 2001 car is the same engine family with the factory silencers, so the same smooth, dense wail, a deeper
+  // body under it, less rasp and fewer pops than the SV's open pipes.
+  murcielago: {
+    revUp: 36000, blipLag: 0.025,
+    firstRise: 11000,             // (floored in 1st the revs are heard winding up, not slammed onto the limiter)
+    seed: 535, order: [1, 7, 4, 10, 2, 8, 6, 12, 3, 9, 5, 11], banks: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+    pipes: [{ len: 0.98, fb: -0.5, damp: 0.6 }, { len: 1.03, fb: -0.5, damp: 0.6 }],
+    res: [[120, 1.2, 0.55], [330, 1.5, 0.5], [740, 1.9, 0.4], [1500, 2.4, 0.18]], dry: 0.55,
+    lp0: 620, lpRpm: 320, lpLoad: 2700, hp: 28,
+    base: 0.4, overrun: 0.8, pulseDeg: 24, noise: 0.1, rough: 0.04, bias: 0.03,
+    intake: 0.58, intakeF: 900, intakeQ: 1.2, tick: 0.035, tickF: 3300,
+    jitter: 1.0, lope: 9, drive: 2.1, gain: 0.85, idleVol: 0.32,
+    edge: 0.55, rasp: 0.5,
+    pops: 0.03, smoothTop: true,
+  },
   // Lexus LFA, 1LR-GUE: 4.8 litre 72 degree V10 built with Yamaha, whose musical instrument people tuned the
   // intake's surge tank and the exhaust by ear. Even firing every 72 degrees (1-6-5-10-2-7-3-8-4-9), equal-length
   // manifolds into a titanium silencer and three tailpipes: nearly all of the sound sits on the firing order and

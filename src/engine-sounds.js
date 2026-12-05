@@ -188,12 +188,19 @@ export const ENGINE_SOUNDS = {
     // wail at low revs. More drive: the quiet parts (a lift, part throttle) come up and the overrun's pops stand
     // less sharply over them. A low resonance, wider pulses, a darker closed throttle, the ticks down; rougher,
     // with more rasp between 2 and 4 kHz under load and its fizz above 5 kHz held back.
-    seed: 4805, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], banks: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
-    cylGain: [1.1, 1.1, 1.1, 1.1, 1.1, 0.9, 0.9, 0.9, 0.9, 0.9],
+    // Martin 2026-12-05, later: "try to find a bit of the mechanical engine note from undernesath the high whining".
+    // In his recording a ladder of fainter notes stands between the firing order's own, one at every half turn of
+    // the crank (each cylinder a little unlike the next), 12 to 21 dB under the firing order; the synth's ten
+    // cylinders were alike but for their bank, so it had almost nothing there (30 under): a pure tone, a whine.
+    // stagger: each cylinder's pulse a few degrees off the even beat, as ten runners of ten lengths; the cylinders
+    // and their firings a little more unlike; the banks a touch further apart and the low resonance up, for the
+    // notes under the firing order. The ladder is now 12 to 21 dB under it, and no noise or hiss is added.
+    seed: 4805, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], banks: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1], stagger: 7,
+    cylGain: [1.13, 1.13, 1.13, 1.13, 1.13, 0.87, 0.87, 0.87, 0.87, 0.87],
     pipes: [{ len: 0.54, fb: -0.34, damp: 0.72 }, { len: 0.58, fb: -0.34, damp: 0.72 }],
-    res: [[135, 1.1, 0.5], [260, 1.3, 0.36], [600, 1.6, 0.5], [1300, 1.8, 0.45], [2600, 2.4, 0.12]], dry: 0.55,
+    res: [[135, 1.1, 0.5], [260, 1.3, 0.46], [600, 1.6, 0.5], [1300, 1.8, 0.45], [2600, 2.4, 0.12]], dry: 0.55,
     lp0: 800, lpRpm: 380, lpLoad: 2300, hp: 32,
-    base: 0.44, overrun: 0.8, pulseDeg: 21, noise: 0.1, rough: 0.08, bias: 0.1,
+    base: 0.44, overrun: 0.8, pulseDeg: 21, noise: 0.1, rough: 0.12, bias: 0.14,
     intake: 0.55, intakeF: 1250, intakeQ: 1.5, tick: 0.015, tickF: 3000,
     jitter: 0.5, lope: 8, drive: 1.7, gain: 0.88, idleVol: 0.3,
     edge: 0.5, rasp: 0.8, raspF: 1900, raspTop: 5200,

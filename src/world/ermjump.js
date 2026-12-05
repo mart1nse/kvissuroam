@@ -94,7 +94,9 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
       still = land && !car.airborne && moved < dt * 1 ? still + dt : 0;
       px = car.x; pz = car.z;
       const round = Math.abs(car.x - ERM_O[0]) + Math.abs(car.z - ERM_O[1]) < ROUND;
-      if (round || land) sample(car); else { prevT = -1; if (ts.length) clear(); }
+      // (and on while it is in the air: a Rocket's FLIP off the edge flies on 700 m and more, Martin 5 Dec 2026; until then
+      // a flight out past ROUND lost its samples and was never sent)
+      if (round || land || fly) sample(car); else { prevT = -1; if (ts.length) clear(); }
       if (land && (t >= land.t1 + JUMP_AFTER || still > STILL)) finish();
       // (the board by the roof shows there, and on the runway and the car park leading up to the plates at the east
       // end: Martin 30 Nov, "already show the best times on the wide road/parking lot that leads up to erm"; the

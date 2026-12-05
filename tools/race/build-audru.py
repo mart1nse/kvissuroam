@@ -169,6 +169,13 @@ def sides(p):
         v[v > TRACK_W / 2 + 2.5] = np.nan                      # (wider than a track: a mouth or the pit straight)
         m5 = ndimage.median_filter(np.concatenate([ring_fill(v)[-5:], ring_fill(v), ring_fill(v)[:5]]), 11, mode='nearest')[5:-5]
         v = np.where(np.abs(v - m5) > 1.0, np.nan, v)          # (a stray reading: a car, a shadow)
+        # (a link road's mouth: where its corner rounds away the grass begins a metre or three further out for 10 to
+        # 30 m, and the edge bulged into every mouth. What stands out of the readings 60 m round it for under 44 m
+        # is no edge: the lowest then the highest of 22 points takes such bumps off and keeps a hairpin's wide exit)
+        f = ring_fill(v); k = 11
+        q = np.concatenate([f[-2 * k:], f, f[:2 * k]])
+        op = ndimage.grey_opening(q, size=2 * k + 1, mode='nearest')[2 * k:-2 * k]
+        v = np.where(f > op + 0.3, np.nan, v)
         out.append(ring_smooth(ring_fill(v), 12))
     return nL, out[0], out[1]
 
@@ -186,8 +193,10 @@ else:
 # the direction (Martin's onboard video, 5 Dec 2026: the pit wall is on the right at the line): from the line to the
 # north-west along the pit straight, so the points drawn the other way round are turned
 p, hw = p[::-1].copy(), hw[::-1].copy()
-# the line: point 0 where the painted line crosses (the air photo: E 526378, N 6473498)
-i0 = int(np.argmin(np.hypot(p[:, 0] - 78, p[:, 1] - 302)))
+# the line: point 0 where the painted start and finish line crosses, 10 m before the gantry, ahead of the grid's boxes
+# (the air photo unwrapped along the lap: E 526190.6, N 6473630.6; the line first taken, 240 m back at the pit
+# building's other end, was another painted bar)
+i0 = int(np.argmin(np.hypot(p[:, 0] + 109.36, p[:, 1] - 169.40)))
 p, hw = np.roll(p, -i0, 0), np.roll(hw, -i0)
 n = len(p)
 at = lambda x, z: int(np.argmin(np.hypot(p[:, 0] - x, p[:, 1] - z)))

@@ -80,6 +80,8 @@ export class EngineCore {
     // cutSt is this cut's character)
     this.cutS = 0; this.cutW = 0; this.cutAt = 0; this.cutSt = { amp: 0.35, soft: 0, pop: 1, bark: 0.5 };
     this.cutN0 = 0; this.cutN1 = 0; this.cutHold = 0; this.early = 0; this.rpmWas = 0; this.fireTo = 0;
+    // (limFall: the revs as heard through a cut that is held on, sinking by themselves, and climbing back after it)
+    this.ownOn = 0; this.own = 0; this.fallK = 1;
     // anti-lag (cfg.antilag): how long the throttle has been shut, the run of bangs going, the crack of the
     // last one and the rattle's tick; bangs counts the big ones (the processor tells the page: a flame each)
     this.liftT = 0; this.alsRun = 0; this.alsK = 0; this.crack = 0; this.rtl = 0; this.bangs = 0;
@@ -230,8 +232,11 @@ export class EngineCore {
       // while before the next, whatever the page does meanwhile)
       if (go && this.cutS && low && this.n - this.cutN0 < this.cutHold) go = false;
       if (go && !this.cutS && low && this.n < this.fireTo) go = false;
+      // (limFall: nor before the revs heard have climbed back up to the engine's after a bounce that sank low)
+      const back = !this.ownOn || I.rpm - this.own <= 150;
+      if (go && !this.cutS && low && !back) go = false;
       // (heard early: revs near the redline, rising, on the throttle, and not straight after a cut)
-      if (!go && !this.cutS && low && c.limEarly && I.throttle > 0.5 && I.rpm >= I.redline - this.early && I.rpm > this.rpmWas && this.n >= this.fireTo) go = true;
+      if (!go && !this.cutS && low && c.limEarly && I.throttle > 0.5 && I.rpm >= I.redline - this.early && I.rpm > this.rpmWas && this.n >= this.fireTo && back) go = true;
       if (go) {
         this.cutS = this.cutS ? 0 : 1;
         if (this.cutS) {
@@ -239,11 +244,30 @@ export class EngineCore {
           st.amp = k * (0.35 + 1.1 * n()); st.soft = n() < 0.3 ? 0.45 + 0.35 * n() : 0;
           st.pop = 0.4 + 1.8 * n() * n(); st.bark = (c.limBark ?? 0.5) * (0.4 + 1.3 * n());
           this.cutN0 = this.n;
-          this.cutHold = (c.limGap || 0) * sec * (n() < (c.limLong || 0) ? 1.5 + n() : 0.35 + 0.25 * n());
+          // (limLongX: how long a long one holds, from and to, x limGap; default 1.5 to 2.5)
+          const lx = c.limLongX || [1.5, 2.5];
+          this.cutHold = (c.limGap || 0) * sec * (n() < (c.limLong || 0) ? lx[0] + (lx[1] - lx[0]) * n() : 0.35 + 0.25 * n());
           this.early = c.limEarly ? c.limEarly * n() * n() : 0;
+          if (c.limFall && low) { this.own = this.ownOn ? Math.min(I.rpm, this.own) : I.rpm; this.ownOn = 1; this.fallK = 0.7 + 0.6 * n(); }
         } else { this.cutN1 = this.n; this.fireTo = this.n + (c.limGap || 0) * sec * (0.4 + 0.35 * n()); }
       }
       this.rpmWas = I.rpm;
+      // limFall (rpm a second): a cut held on in the sound (limGap, limLong) goes on after the car's own has let go, and
+      // with the ignition off that long the revs sink: while a cut is heard they fall at about this rate from where
+      // it began (each cut its own, 0.7 to 1.3 of it), never above the car's own revs, at most limSag (rpm, default
+      // 1600) under the redline; when it fires again they climb back at limRise (rpm a second, default twice limFall)
+      // and the next cut waits for them. So a long bounce is also a low one, and no two reach as far down (Martin
+      // 2026-12-05 of the LFA: "make the limiter bounces some a bit more longer or lower to the range or birng more
+      // variety to the olength etc of the bounces"). Only the sound, and only in the low gears as the hold.
+      if (c.limFall) {
+        const dtb = len / sr;
+        if (!low) this.ownOn = 0;
+        else if (this.cutS) { if (this.ownOn) this.own = Math.max(I.redline - (c.limSag ?? 1600), this.own - c.limFall * this.fallK * dtb); }
+        else if (this.ownOn) {
+          this.own += (c.limRise ?? 2 * c.limFall) * dtb;
+          if (this.own >= I.rpm) this.ownOn = 0;
+        }
+      }
     }
     // an upshift's gear going in with the revs still above its speed (src/audio-shift.js): the revs are
     // wrenched down at once, past the new gear's, and swing back about 8 times a second, dying out in a
@@ -252,7 +276,7 @@ export class EngineCore {
       this.yId = I.yankId; this.yA = I.yank || 0; this.yT = 0; this.yTi = I.yankTight || 0;
       if (this.yA > 0) this.rpm = Math.max(300, I.rpm);
     }
-    this.rpm += (Math.max(300, I.rpm + lope) - this.rpm) * kr;
+    this.rpm += (Math.max(300, (this.ownOn ? Math.min(I.rpm, this.own) : I.rpm) + lope) - this.rpm) * kr;
     let yOff = 0; this.yk = 0;
     if (this.yA > 0 && this.yT < 0.45) {
       // (per car: yank, the size of the swing, and yankHz, how fast it swings; it dies away over the same

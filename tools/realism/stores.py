@@ -29,6 +29,7 @@ BRAND = [(re.compile(r'^selver', re.I), 0), (re.compile(r'^(coop|konsum|maksimar
 
 # dressed by hand already: [x, z] of the store
 HAND = {
+    'parnu': [],
     'tallinn': [
         [-1090.0, 90.0],       # Pirita Selver (selver.js)
         [-1950.0, 6850.0],     # Peetri Selver (peetriselver.js)
@@ -37,7 +38,7 @@ HAND = {
         [550.0, 500.0],        # Coop Konsum Kvissentali (coop.js)
     ],
 }
-LINES = {'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'parnu': [('audru.json', 300)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def brand_of(text):

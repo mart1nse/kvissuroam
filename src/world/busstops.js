@@ -12,7 +12,7 @@
 // with the stop's name on the fascia; undamaged copies go back into the merged mesh when the car is gone.
 import * as THREE from 'three';
 import DATA from './busstops.json';
-import { TALLINN, DATA as MAP_DIR } from '../city.js';
+import { TARTU, DATA as MAP_DIR } from '../city.js';
 import { breakableShelter, shelterSolids } from './shelter.js';
 import { adAtlas, adCell, TIMETABLE, POSTER, POSTER_URL, extraPosters } from './adverts.js';
 import { jobs } from '../jobs.js';
@@ -43,7 +43,7 @@ const stopsOf = (data) => data.stops.map(([x, z, yaw, L, gap, side, hw, name, si
   };
 });
 
-export const STOPS = TALLINN ? [] : stopsOf(DATA);
+export const STOPS = TARTU ? stopsOf(DATA) : [];
 
 // the stop whose footprint (plus pad) holds the point, if any
 const CELL = 64;
@@ -60,9 +60,10 @@ function index() {
   }
 }
 index();
-// Tallinn's stops (none in Tartu: they come with the page). A failed fetch leaves the city without shelters.
+// Tallinn's and Pärnu's stops (none in Tartu: they come with the page; Pärnu's since the town was baked, 5 Dec 2026:
+// until then its page had Tartu's stops at Tartu's places). A failed fetch leaves the city without shelters.
 export async function loadBusStops() {
-  if (!TALLINN || STOPS.length) return;
+  if (TARTU || STOPS.length) return;
   try {
     const r = await fetch(`${MAP_DIR}busstops.json`);
     if (!r.ok) return;

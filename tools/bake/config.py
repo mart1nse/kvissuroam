@@ -44,11 +44,15 @@ if CITY == 'tallinn':
     START_E, START_N = 547300.0, 6592300.0
 if CITY == 'parnu':
     # Audru Circuit (Porsche Ring) at Papsaare by Pärnu (Martin 5 Dec 2026: "Audru Circuit under city Pärnu"): the origin
-    # by the pit straight, sea level 0; 16 squares round the circuit, the far scenery 5.8 km each way
+    # by the pit straight, sea level 0; 16 squares round the circuit at first, the far scenery 5.8 km each way.
+    # The town itself since (Martin 5 Dec 2026: "add pärnu itself aswell to the map", his cyan outline: Papsaare and
+    # Audru's road end, Sauga and the airport, the bog's edge, the E67 down to Reiu, the whole beach; the bay's open
+    # water past 350 m from the shore is left to the far scenery): 178 squares, the far scenery 3.2 km round them
+    # (terrain sheets 5362-5383)
     E0, N0, H0 = 526300.0, 6473800.0, 0.0
-    CX0, CX1, CZ0, CZ1 = -5920.0, 5600.0, -5920.0, 5600.0
+    CX0, CX1, CZ0, CZ1 = -5920.0, 12640.0, -7200.0, 12640.0
     COARSE_RES = 32.0
-    OVERVIEW_PX = (2304, 2304)
+    OVERVIEW_PX = (2320, 2480)
     START_E, START_N = 526330.0, 6473560.0
 
 _here = os.path.dirname(os.path.abspath(__file__))

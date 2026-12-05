@@ -366,6 +366,54 @@ export const CARS = {
     abs: 0.2,                   // a touch of anti-lock (Martin 2026-11-22)
     ref: { zeroTo100: 3.9, top: 330, powerKw: 450 },
   },
+  lfa: {
+    tyreWidth: [0.265, 0.305],   // m, front and rear (for the tyre marks)
+    id: 'lfa',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll, the physics as before
+    name: 'Lexus LFA',
+    short: 'LFA',
+    tag: 'LFA',                 // the online lists
+    year: 2012,
+    blurb: 'LFA10 · 4.8 V10 · 412 kW (560 PS) · 9000 rpm · 6-speed ASG · rear-wheel drive',
+    mass: 1555,                 // kerb 1480 kg + driver (Lexus press data)
+    wheelbase: 2.605,
+    track: 1.57,                // 1580 front / 1570 rear
+    cgFront: 0.52,              // front mid engine, rear transaxle: 48 % front, 52 % rear
+    cgHeight: 0.45,             // (an estimate: dry sump, carbon tub)
+    wheelRadius: 0.346,         // 305/30 ZR20 rear (265/35 ZR20 front), 20 inch forged BBS
+    cdA: 0.745,                 // (Cd 0.31 on paper with the wing down; set so that it tops out at the real 325 km/h, drag and not the redline ending 6th)
+    drive: 'rwd',
+    grip: 1.18,                 // Bridgestone Potenza S001, 265 front / 305 rear, and launch control that works (an estimate: its 0-100 comes out 0.2 s behind the Carrera GT's here, as far behind over 400 m as the real cars)
+    tc: 1,                      // traction control: holds the tyres at their grip limit while the wheel is straight
+    tcSlip: 2,                  // ...but floored on the move it lets them spin up a little first
+    engine: {
+      type: 'ice',
+      idle: 900,
+      redline: 9000,
+      shiftRpm: 8850,
+      brakeDown: 0.86,          // braking into a corner it comes down early and keeps the revs up
+      pulses: 5,                // V10: five firing pulses per revolution
+      revDrop: 6000,            // idle to the redline in 0.6 s on the real one (why its rev counter is a screen): forged everything, titanium rods and valves; it lets go of its revs nearly as quickly
+      revCut: 0.04, revCutDrop: 400,
+      // 1LR-GUE, 4.8 litre 72 degree V10: 480 Nm @ 6800 (nine tenths of it from 3700 to 9000), 412 kW @ 8700
+      torque: [[900, 300], [2000, 378], [3000, 414], [3700, 434], [5000, 456], [6000, 472], [6800, 480], [8000, 468], [8700, 452], [9000, 440], [9500, 330]],
+      stallRpm: 4200,           // (a launch slips the clutch high, so it pulls clear of the bog)
+      rollStallRpm: 5600,       // floored on the move the clutch bites higher, like a manual
+      converterGain: 1.6,
+      brakeTorque: [36, 0.0046],   // off the throttle: 4.8 litres of ten-cylinder friction and pumping at 12 : 1, about 64 Nm at 6000 rpm (an estimate)
+    },
+    // six-speed automated sequential gearbox in the rear transaxle; the engine turns it through a 1.259 counter
+    // gear at the front, so the final drive here is 3.417 x 1.259 (press data: the gears top out at 83, 123,
+    // 167, 218 and 277 km/h, top speed 325 in 6th)
+    gears: [3.231, 2.188, 1.609, 1.233, 0.970, 0.795],
+    reverse: 3.0,               // (not in the press data: an estimate)
+    finalDrive: 4.302,
+    efficiency: 0.88,
+    shiftTime: 0.2,             // 0.2 s upshifts (0.15 in its quickest mode)
+    limiter: null,
+    abs: 0.2,                   // a touch of anti-lock, as the other sports cars (Martin 2026-11-22)
+    ref: { zeroTo100: 3.7, top: 325, powerKw: 412 },
+  },
   audi200: {
     id: 'audi200',
     name: 'Audi 200 Avant quattro 20V',
@@ -811,18 +859,18 @@ export const CARS = {
 // per car: it follows drive: 'awd' (`open` in substep, physics.js). It replaced the handbrake clutch
 // (engine.hbRevs, 22 Nov), which took the drive off all four wheels.
 
-export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'murcielago', 'rocket', 'bus'];
+export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'rocket', 'bus'];
 
 // Cars nobody is shown yet (Martin 2026-11-25: the Rocket is hidden from all until he says): not in the garage,
 // not on the lap board, not accepted by the server. Stealth mode (?off=100, src/net/stealth.js) drives them.
-// (none now: the Rocket live for everyone since 27 Nov, the Focus WRC since 30 Nov, Martin: "its perfect now. Lets
-// launch it for all players now!")
-export const HIDDEN_CARS = ['murcielago'];   // (the Murciélago until Martin says launch, 5 Dec 2026)
+// (the Rocket live for everyone since 27 Nov, the Focus WRC since 30 Nov, Martin: "its perfect now. Lets
+// launch it for all players now!"; the Lexus LFA hidden since 5 Dec until he says launch)
+export const HIDDEN_CARS = ['lfa', 'murcielago'];   // (and the Murciélago, 5 Dec 2026)
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [
   { name: 'EVERYDAY', ids: ['passat', 'crv', 'mazda6', 'rav4'] },
   { name: 'ELECTRIC', ids: ['enyaq', 'bz4x', 'rocket'] },
-  { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'impreza', 'focus', 'murcielago'] },
+  { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'lfa', 'impreza', 'focus', 'murcielago'] },
   { name: 'LOCAL HEROES', ids: ['w201', 'audi200', 'bus'] },   // the old Merc, the Audi wagon and the line 8 bus
 ];

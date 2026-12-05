@@ -35,6 +35,7 @@ CARPORT = (70, 70, 74)
 
 # dressed by hand already (their own canopies, pumps and pylons): [x, z] of the station
 HAND = {
+    'parnu': [],
     'tallinn': [
         [-5317.5, 2138.5],     # Circle K, Põhja pst (linnahallaround.js)
         [-11288.5, 4478.5],    # Circle K, Haabersti (haabersti.js)
@@ -55,7 +56,7 @@ HAND = {
         [6135.0, -4810.0],     # Olerex Aovere (aovere2.js)
     ],
 }
-LINES = {'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'parnu': [('audru.json', 300)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def line_pts():

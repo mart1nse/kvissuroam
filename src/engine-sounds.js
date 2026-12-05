@@ -162,14 +162,20 @@ export const ENGINE_SOUNDS = {
   murcielago: {
     revUp: 36000, blipLag: 0.025,
     firstRise: 11000,             // (floored in 1st the revs are heard winding up, not slammed onto the limiter)
-    seed: 535, order: [1, 7, 4, 10, 2, 8, 6, 12, 3, 9, 5, 11], banks: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+    // Martin 2026-12-05: "add some of the raw and mechanical sound changes you did for the lfa" (#1430, #1440): each
+    // cylinder's pulse a few degrees off the even beat (stagger) and the cylinders and firings more unlike (bias), the
+    // banks a tenth apart in strength (cylGain), for the ladder of fainter notes between
+    // the firing order's own and each bank's half order under it; the low resonance up, rougher, more rasp between 2
+    // and 4 kHz under load with its fizz above 5 kHz held back, the ticks down.
+    seed: 535, order: [1, 7, 4, 10, 2, 8, 6, 12, 3, 9, 5, 11], banks: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1], stagger: 6,
+    cylGain: [1.05, 1.05, 1.05, 1.05, 1.05, 1.05, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95],
     pipes: [{ len: 0.98, fb: -0.5, damp: 0.6 }, { len: 1.03, fb: -0.5, damp: 0.6 }],
-    res: [[120, 1.2, 0.55], [330, 1.5, 0.5], [740, 1.9, 0.4], [1500, 2.4, 0.18]], dry: 0.55,
+    res: [[120, 1.2, 0.64], [330, 1.5, 0.5], [740, 1.9, 0.4], [1500, 2.4, 0.18]], dry: 0.55,
     lp0: 620, lpRpm: 320, lpLoad: 2700, hp: 28,
-    base: 0.4, overrun: 0.8, pulseDeg: 24, noise: 0.1, rough: 0.04, bias: 0.03,
-    intake: 0.58, intakeF: 900, intakeQ: 1.2, tick: 0.035, tickF: 3300,
+    base: 0.4, overrun: 0.8, pulseDeg: 24, noise: 0.1, rough: 0.1, bias: 0.12,
+    intake: 0.58, intakeF: 900, intakeQ: 1.2, tick: 0.02, tickF: 3300,
     jitter: 1.0, lope: 9, drive: 2.1, gain: 0.85, idleVol: 0.32,
-    edge: 0.55, rasp: 0.5,
+    edge: 0.55, rasp: 0.7, raspF: 1900, raspTop: 5200,
     pops: 0.03, smoothTop: true,
   },
   // Lexus LFA, 1LR-GUE: 4.8 litre 72 degree V10 built with Yamaha, whose musical instrument people tuned the

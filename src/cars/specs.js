@@ -678,9 +678,10 @@ export const CARS = {
     cdA: 0.33 * 2.05,           // Cd 0.33 with the intakes and the wing out, as it runs at speed
     drive: 'awd',
     // permanent four-wheel drive through a viscous coupling ahead of the gearbox: about 70 % to the rear in the dry
-    // (Lamborghini), more to the front only as the rears slip (estimated as a fixed split: the physics moves drive
-    // rearward on front slip, not forward)
+    // (Lamborghini), more to the front only as the rears slip (a fixed split here for now: Martin 2026-12-05, "lets
+    // perhaps try the LSD options first and then decide on the adaptive front to back ratio")
     rearShare: 0.7,
+    lsd: [0.25, 0.45],          // limited-slip differentials, 25 % front and 45 % rear (Lamborghini), see LSD_FROM in physics.js
     grip: 1.12,                 // Pirelli P Zero Rosso, 245 front and 335 rear, under 1.8 tonnes
     abs: 0.35,                  // Bosch ABS with the DRP brake split (Lamborghini): a road car's, set as the M3's era of cars
     // two pipes side by side in the middle of the tail, under the plate: the crackle's flame shows at the left one
@@ -695,9 +696,9 @@ export const CARS = {
       revDrop: 3600,            // a big flywheel and a twin-plate clutch for 650 Nm: the revs fall slower than the Carrera GT's
       revCut: 0.045, revCutDrop: 450,
       // off the throttle: 6.2 litres of twelve cylinders pumping against shut throttles, their friction and three
-      // differentials, about 130 Nm at 6000 rpm: a straight lift from 100 slows it 0.25 g, and lifting in a bend at
+      // differentials, about 140 Nm at 6000 rpm: a straight lift from 100 slows it 0.27 g, and lifting in a bend at
       // 60 or 100 eases the tail out, more than on a gentle drag (tools/lift-test.mjs)
-      brakeTorque: [60, 0.012],
+      brakeTorque: [70, 0.012],
       // L535 6192 cc 60 degree V12 (87 x 86.6 mm, 10.7 : 1, variable intake and valve timing): 650 Nm @ 5400 and
       // 426 kW (580 PS) @ 7500 (Lamborghini); the shape between them estimated from the dyno sheets' usual form
       torque: [[900, 430], [2000, 520], [3000, 575], [4000, 615], [5000, 645], [5400, 650], [6000, 640], [6500, 618], [7000, 578], [7500, 542], [7700, 520], [8100, 380]],

@@ -1,5 +1,5 @@
 // The Audru circuit's corner cuts and cones (Martin, 6 Dec 2026: "let the cones on the track fly away. add cutting penalty
-// when going more than 2m inside the apex with center of car. also check for cutting options and make sure not possible").
+// when going more than 2m inside the apex with center of car" (1 m since that morning: "reduce the inside apex cutting by 1m"). "also check for cutting options and make sure not possible").
 // Drives made-up paths through the lap timer (race.js, as tools/shortcut-test.mjs does) and reads each lap's penalty
 // seconds (src/race/audrucuts.js), runs the same paths through the server's count (cutPenIn with its 0.4 m leeway, at the
 // replay's 10 a second), and drives a car through a row of cones at a link road's mouth to see them fly.
@@ -38,13 +38,14 @@ const inside = (a, b, s, m) => along(a, b, (i) => s * (HW[((i % N) + N) % N] + m
 
 const cases = [
   { name: 'clean lap on the line', path: lap(along(0, N)), expect: 'lap', pen: 0 },
-  { name: 'hugging the hairpin 1.5 m inside its line', path: lap(along(0, 150), inside(150, 180, 1, 1.5), along(180, N)), expect: 'lap', pen: 0 },
+  { name: 'hugging the hairpin 0.8 m inside its line', path: lap(along(0, 150), inside(150, 180, 1, 0.8), along(180, N)), expect: 'lap', pen: 0 },
+  { name: 'hairpin 1.5 m inside (over the 1 m since 6 Dec)', path: lap(along(0, 150), inside(150, 180, 1, 1.5), along(180, N)), expect: 'lap', pen: 5 },
   { name: 'hairpin apex 3 m inside', path: lap(along(0, 150), inside(150, 180, 1, 3), along(180, N)), expect: 'lap', pen: 5 },
   { name: 'hairpin cut twice (once a lap)', path: lap(along(0, 150), inside(150, 165, 1, 3), along(165, 172), inside(172, 185, 1, 3), along(185, N)), expect: 'lap', pen: 5 },
   { name: 'hairpin and long left both 3 m inside', path: lap(along(0, 150), inside(150, 180, 1, 3), along(180, 560), inside(560, 600, 1, 3), along(600, N)), expect: 'lap', pen: 10 },
   { name: 'right hander 2.5 m inside', path: lap(along(0, 1330), inside(1330, 1350, -1, 2.5), along(1350, N)), expect: 'lap', pen: 5 },
   { name: 'wide on the outside of the long left, 6 m', path: lap(along(0, 560), inside(560, 600, -1, 6), along(600, N)), expect: 'lap', pen: 0 },
-  { name: 'the long west side straight across the grass (lap 252 to 488)', path: lap(along(0, 252), straight(side(252, HW[252] + 1.9), P[488]), along(488, N)), expect: 'cut or pen' },
+  { name: 'the long west side straight across the grass (lap 252 to 488)', path: lap(along(0, 252), straight(side(252, HW[252] + 0.9), P[488]), along(488, N)), expect: 'cut or pen' },
   { name: 'infield road from the start to the west side (lap 20 to 430)', path: lap(along(0, 20), straight(P[20], side(20, -40)), straight(side(20, -40), P[430]), along(430, N)), expect: 'cut' },
   { name: 'link road across from the south loop to the last corner (lap 730 to 1450)', path: lap(along(0, 730), straight(P[730], P[1450]), along(1450, N)), expect: 'cut' },
   { name: 'hairpin skipped through the pit exit (lap 100 to 250)', path: lap(along(0, 100), straight(P[100], P[250]), along(250, N)), expect: 'cut or pen' },

@@ -6,7 +6,7 @@
 // smaller copies), the same kind of material as the car's badges (no new shader), and nothing at all on a car
 // that keeps its own plate. Stand-ins and the far cars carry none.
 import * as THREE from 'three';
-import { drawPlate } from './drawplate.js';
+import { drawPlate, drawOldPlate } from './drawplate.js';
 import { paintScale } from '../world/paintscale.js';
 
 // each car's own plate, for the box's grey hint in the garage
@@ -46,12 +46,13 @@ function spots(car) {
   let layers = null;
   if (car.glbLoaded) {
     for (const m of g.children) {
-      if (!m.isMesh || m.material?.name !== 'ov_plate') continue;
+      const old = m.material?.name === 'ov_plate_old';     // (an older-style plate, the 190E's front: drawn so)
+      if (!m.isMesh || (m.material?.name !== 'ov_plate' && !old)) continue;
       m.updateMatrix();
       for (const q of quadsOfScan(m)) {
         const v = new THREE.Vector3(), p = [];
         for (let k = 0; k < 4; k++) { v.fromArray(q.p, k * 3).applyMatrix4(m.matrix); p.push(v.x, v.y, v.z); }
-        out.push({ p, uv: q.uv });
+        out.push({ p, uv: q.uv, old });
       }
       layers = m.layers.mask;
     }
@@ -70,7 +71,7 @@ function spots(car) {
 }
 
 function sheet(list) {
-  const pos = [], uv = [], nor = [], idx = [];
+  const pos = [], uv = [], nor = [], idx = [], two = list.some((q) => q.old);   // two: the picture holds both styles, the usual on top
   const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), n = new THREE.Vector3();
   for (const q of list) {
     a.fromArray(q.p, 0); b.fromArray(q.p, 3); d.fromArray(q.p, 9);
@@ -83,7 +84,7 @@ function sheet(list) {
     const o = OUT;
     for (let k = 0; k < 4; k++) {
       pos.push(q.p[k * 3] + n.x * o, q.p[k * 3 + 1] + n.y * o, q.p[k * 3 + 2] + n.z * o);
-      nor.push(n.x, n.y, n.z); uv.push(q.uv[k * 2], q.uv[k * 2 + 1]);
+      nor.push(n.x, n.y, n.z); uv.push(q.uv[k * 2], two ? (q.old ? 0.5 : 0) + q.uv[k * 2 + 1] * 0.5 : q.uv[k * 2 + 1]);
     }
     if (flip) idx.push(base, base + 3, base + 2, base, base + 2, base + 1);
     else idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -97,10 +98,11 @@ function sheet(list) {
   return g;
 }
 
-function picture(text) {
+function picture(text, two) {
   const s = paintScale(), w = Math.round(512 * s), h = Math.round(112 * s);
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const c = document.createElement('canvas'); c.width = w; c.height = two ? h * 2 : h;
   drawPlate(c.getContext('2d'), 0, 0, w, h, text);
+  if (two) drawOldPlate(c.getContext('2d'), 0, h, w, h, text);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false;
   return t;
@@ -128,7 +130,7 @@ export function setCarPlate(car, text) {
   }
   const { list, layers } = spots(car);
   if (!list.length) return;
-  const mat = new THREE.MeshStandardMaterial({ map: picture(text), alphaTest: 0.5, roughness: 0.45, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const mat = new THREE.MeshStandardMaterial({ map: picture(text, list.some((q) => q.old)), alphaTest: 0.5, roughness: 0.45, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const mesh = new THREE.Mesh(sheet(list), mat);
   mesh.name = `${car.group.name}_myplate`;
   mesh.castShadow = false; mesh.receiveShadow = false;

@@ -122,6 +122,7 @@ const PALETTE = {
   rubber: ['#0a0a0a', 0.92, 0.0],
   chrome: ['#eeeeee', 0.07, 1.0],
   alloy: ['#c2c5c9', 0.28, 1.0],
+  mirroralloy: ['#d3d6da', 0.24, 1.0],      // (polished alloy: the 190E's 15-spoke wheels)
   darkalloy: ['#34363a', 0.4, 1.0],
   steel: ['#8d8f92', 0.22, 1.0],
   line: ['#000000', 1.0, 0.0],

@@ -45,7 +45,8 @@ function gulliWheel(R, width, rimR) {
   s.add(cyl(rimR * 0.72, rimR * 0.72, 0.02, 32, { p: [-hw * 0.05, 0, 0], r: [0, 0, Math.PI / 2] }, 'disc'));
   // face: flat disc with 15 round holes at 72 % radius
   const rf = rimR - 0.022, xf = hw * 0.42;
-  const face = new THREE.Shape(); face.absarc(0, 0, rf, 0, Math.PI * 2, false);
+  const face = new THREE.Shape(), ring = (path, x0, y0, r, n, cw) => { for (let k = 0; k < n; k++) { const t = (cw ? -1 : 1) * k / n * Math.PI * 2, x = x0 + Math.cos(t) * r, y = y0 + Math.sin(t) * r; if (k) path.lineTo(x, y); else path.moveTo(x, y); } };
+  ring(face, 0, 0, rf, 90, false);
   for (let i = 0; i < 15; i++) {
     const a = (i + 0.5) * Math.PI * 2 / 15, h = new THREE.Path();
     h.absarc(Math.cos(a) * rf * 0.74, Math.sin(a) * rf * 0.74, rf * 0.112, 0, Math.PI * 2, true);
@@ -64,48 +65,66 @@ function gulliWheel(R, width, rimR) {
   return s;
 }
 
-// The wheel on Martin's own lowered 190E (his photo of 6 Dec 2026, plate 333 ALJ): a silver 15-slot alloy, its
-// face domed and cut by fifteen long teardrop slots (round outer end, narrow inner end), a flat centre with five
-// bolt holes round a star cap, a polished outer lip. Worn with the scanned body. Axis on X, outer face toward +X.
+// The wheel on Martin's own lowered 190E (his close photo of 6 Dec 2026): a polished 15-spoke alloy. A big, slightly
+// domed centre disc with five bolt holes, five small holes between them and the star cap; from its edge fifteen narrow
+// spokes, a little wider outward, run to a flat outer ring; between them big rounded windows. Narrow polished lip.
+// 18 inch, low tyre. Axis on X, outer face toward +X.
 function slotWheel(R, width, rimR) {
   const s = new Soup(), hw = width / 2, sh = R - rimR;
-  s.add(lathe([[rimR - 0.006, -hw * 0.8], [rimR + sh * 0.3, -hw * 0.98], [rimR + sh * 0.7, -hw], [R - 0.016, -hw * 0.92], [R - 0.004, -hw * 0.76], [R, -hw * 0.45],
-    [R, hw * 0.45], [R - 0.004, hw * 0.76], [R - 0.016, hw * 0.92], [rimR + sh * 0.7, hw], [rimR + sh * 0.3, hw * 0.98], [rimR - 0.006, hw * 0.8]], 'rubber', 48));
-  s.add(lathe([[rimR - 0.012, hw * 0.78], [rimR - 0.012, -hw * 0.7]], 'darkalloy', 36));
-  // polished lip: a bright rolled edge, a short step down to the face
-  s.add(lathe([[rimR - 0.004, hw * 0.74], [rimR + 0.006, hw * 0.86], [rimR + 0.001, hw * 0.93], [rimR - 0.01, hw * 0.9], [rimR - 0.016, hw * 0.74], [rimR - 0.024, hw * 0.6]], 'chrome', 48));
-  s.add(fromGeo(new THREE.CircleGeometry(rimR - 0.01, 32), { p: [-hw * 0.3, 0, 0], r: [0, Math.PI / 2, 0] }, 'well'));
-  s.add(cyl(rimR * 0.72, rimR * 0.72, 0.02, 32, { p: [-hw * 0.1, 0, 0], r: [0, 0, Math.PI / 2] }, 'disc'));
-  // face: fifteen teardrop slots from 44 % to 90 % of the face's radius, the face domed toward the middle
-  const rf = rimR - 0.02, xf = hw * 0.36, N = 15, pitch = Math.PI * 2 / N;
-  const face = new THREE.Shape(); face.absarc(0, 0, rf, 0, Math.PI * 2, false);
-  for (let i = 0; i < N; i++) {
-    const a = i * pitch, ca = Math.cos(a), sa = Math.sin(a), r0 = rf * 0.44, r1 = rf * 0.9;
-    const w1 = rf * 0.068, w0 = rf * 0.024, c1 = r1 - w1, c0 = r0 + w0;
-    const pts = [];
-    for (let k = 0; k <= 8; k++) { const t = -Math.PI / 2 + Math.PI * k / 8; pts.push([c1 + Math.cos(t) * w1, Math.sin(t) * w1]); }      // round outer end
-    for (let k = 0; k <= 6; k++) { const t = Math.PI / 2 + Math.PI * k / 6; pts.push([c0 + Math.cos(t) * w0, Math.sin(t) * w0]); }      // narrow inner end
-    const h = new THREE.Path();
-    pts.reverse().forEach(([u, v], k) => { const x = u * ca - v * sa, y = u * sa + v * ca; if (k) h.lineTo(x, y); else h.moveTo(x, y); });
-    face.holes.push(h);
+  s.add(lathe([[rimR - 0.006, -hw * 0.8], [rimR + sh * 0.3, -hw * 0.98], [rimR + sh * 0.7, -hw], [R - 0.01, -hw * 0.95], [R - 0.002, -hw * 0.8], [R, -hw * 0.5],
+    [R, hw * 0.5], [R - 0.002, hw * 0.8], [R - 0.01, hw * 0.95], [rimR + sh * 0.7, hw], [rimR + sh * 0.3, hw * 0.98], [rimR - 0.006, hw * 0.8]], 'rubber', 40));
+  s.add(lathe([[rimR - 0.012, hw * 0.78], [rimR - 0.012, -hw * 0.7]], 'darkalloy', 30));
+  // polished lip: a rolled edge and a short step down to the face
+  s.add(lathe([[rimR - 0.004, hw * 0.74], [rimR + 0.005, hw * 0.86], [rimR + 0.001, hw * 0.93], [rimR - 0.008, hw * 0.88], [rimR - 0.014, hw * 0.6]], 'mirroralloy', 40));
+  s.add(fromGeo(new THREE.CircleGeometry(rimR - 0.01, 24), { p: [-hw * 0.3, 0, 0], r: [0, Math.PI / 2, 0] }, 'well'));
+  s.add(cyl(rimR * 0.72, rimR * 0.72, 0.02, 24, { p: [-hw * 0.1, 0, 0], r: [0, 0, Math.PI / 2] }, 'darkalloy'));
+  const rf = rimR - 0.012, xf = hw * 0.46, N = 15, pitch = Math.PI * 2 / N;
+  const R0 = 0.53, R1 = 0.885;                                          // windows: from the disc's edge to the outer ring (share of rf)
+  const s0 = 0.03, s1 = 0.046, c = 0.05, ci = 0.1;                     // spoke half width at the disc and at the ring, outer and inner corner radius
+  const face = new THREE.Shape(), ring = (path, x0, y0, r, n, cw) => { for (let k = 0; k < n; k++) { const t = (cw ? -1 : 1) * k / n * Math.PI * 2, x = x0 + Math.cos(t) * r, y = y0 + Math.sin(t) * r; if (k) path.lineTo(x, y); else path.moveTo(x, y); } };
+  ring(face, 0, 0, rf, 90, false);
+  const win = (a) => {                                                  // the window between two spokes, as (radius, angle) points
+    const side = (r, sgn) => sgn * (pitch / 2 - Math.asin((s0 + (s1 - s0) * (r - R0) / (R1 - R0)) / r));
+    const tO = side(R1 - c, 1) * 0.9, tI = side(R0 + ci, 1) * 0.3, out = [], h = new THREE.Path();
+    const ease = (q) => [1 - Math.cos(q * Math.PI / 2), Math.sin(q * Math.PI / 2)];
+    // one loop: outer arc, right side in, inner arc, left side out; corners blend each end arc into its side
+    for (let k = 0; k <= 6; k++) out.push([R1, -tO + 2 * tO * k / 6]);
+    for (let k = 1; k <= 3; k++) { const [e, f] = ease(k / 3), rr = R1 - c * e; out.push([rr, tO + (side(rr, 1) - tO) * f]); }
+    for (let k = 5; k >= 0; k--) { const [e, f] = ease(k / 5), rr = R0 + ci * e; out.push([rr, tI + (side(rr, 1) - tI) * f]); }
+    for (let k = 1; k < 2; k++) out.push([R0, 0]);
+    for (let k = 0; k <= 5; k++) { const [e, f] = ease(k / 5), rr = R0 + ci * e; out.push([rr, -tI + (side(rr, -1) + tI) * f]); }
+    for (let k = 3; k >= 1; k--) { const [e, f] = ease(k / 3), rr = R1 - c * e; out.push([rr, -tO + (side(rr, -1) + tO) * f]); }
+    out.reverse().forEach(([r, t], k) => { const x = Math.cos(a + t) * r * rf, y = Math.sin(a + t) * r * rf; if (k) h.lineTo(x, y); else h.moveTo(x, y); });
+    return h;
+  };
+  for (let i = 0; i < N; i++) face.holes.push(win(i * pitch));
+  for (let i = 0; i < 5; i++) {                                         // bolt holes, and the small holes between them
+    const a = i * Math.PI * 2 / 5 + Math.PI / 2, h = new THREE.Path(), g = new THREE.Path();
+    ring(h, Math.cos(a) * rf * 0.2, Math.sin(a) * rf * 0.2, rf * 0.05, 10, true); face.holes.push(h);
+    const b = a + Math.PI / 5; ring(g, Math.cos(b) * rf * 0.25, Math.sin(b) * rf * 0.25, rf * 0.016, 6, true); face.holes.push(g);
   }
-  for (let i = 0; i < 5; i++) {                                         // bolt holes in the flat centre
-    const a = i * Math.PI * 2 / 5 + Math.PI / 2, h = new THREE.Path();
-    h.absarc(Math.cos(a) * rf * 0.27, Math.sin(a) * rf * 0.27, rf * 0.055, 0, Math.PI * 2, true);
-    face.holes.push(h);
-  }
-  const fg = new THREE.ExtrudeGeometry(face, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 1, curveSegments: 6 });
-  const fp = fg.attributes.position, fn = fg.attributes.normal, DOME = 0.01;
-  for (let i = 0; i < fp.count; i++) {
-    const x = fp.getX(i), y = fp.getY(i), rr = Math.hypot(x, y), r = rr / rf, t = (0.95 - r) / 0.5;
-    fp.setZ(i, fp.getZ(i) + DOME * Math.max(0, Math.min(1, t)));   // the dome: up 10 mm from the lip to the centre
-    // the face's own normals from the dome's slope (normals worked out from its long thin triangles came out in bands)
-    if (fn.getZ(i) > 0.9 && t > 0 && t < 1 && rr > 1e-6) { const k = DOME / (0.5 * rf); const n = new THREE.Vector3(k * x / rr, k * y / rr, 1).normalize(); fn.setXYZ(i, n.x, n.y, n.z); }
-  }
-  fg.rotateY(Math.PI / 2); fg.translate(xf, 0, 0);
-  s.add(fromGeo(fg, null, 'alloy'));
-  s.add(lathe([[rf * 0.13, xf + 0.02], [rf * 0.13, xf + 0.03], [rf * 0.1, xf + 0.035], [rf * 0.04, xf + 0.037], [0.001, xf + 0.037]], 'chrome', 24));
-  s.add(star3d(rf * 0.085, 'darkalloy', false).xform(new THREE.Matrix4().makeRotationY(Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(xf + 0.038, 0, 0))));
+  // the face's height: a low dome over the disc, the spokes falling a little toward the ring, the ring level
+  const H = 0.01;
+  const ht = (r) => r < R0 ? H * (1 - 0.35 * (r / R0) ** 2) : r < R1 ? H * 0.65 * (1 - ((r - R0) / (R1 - R0)) ** 1.5 * 0.7) : H * 0.2;
+  const bend = (g) => {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + ht(Math.hypot(p.getX(i), p.getY(i)) / rf));
+    g.computeVertexNormals();
+    const n = g.attributes.normal, d = 0.002;                           // caps: normals from the dome's slope, not the big flat triangles
+    for (let i = 0; i < p.count; i++) {
+      if (Math.abs(n.getZ(i)) < 0.9) continue;
+      const x = p.getX(i), y = p.getY(i), rr = Math.hypot(x, y); if (rr < 1e-6) continue;
+      const k = (ht((rr + d) / rf) - ht((rr - d) / rf)) / (2 * d), v = new THREE.Vector3(-k * x / rr, -k * y / rr, 1).normalize();
+      n.setXYZ(i, v.x, v.y, Math.sign(n.getZ(i)) * v.z);
+    }
+    g.rotateY(Math.PI / 2); g.translate(xf, 0, 0); return g;
+  };
+  const fg = new THREE.ExtrudeGeometry(face, { depth: 0.026, bevelEnabled: false, curveSegments: 4 });
+  s.add(fromGeo(bend(fg), null, 'mirroralloy'));
+  // centre: flat star cap
+  const xc = xf + 0.026 + H;
+  s.add(lathe([[rf * 0.13, xc - 0.002], [rf * 0.13, xc + 0.003], [rf * 0.115, xc + 0.005], [0.001, xc + 0.006]], 'chrome', 20));
+  s.add(star3d(rf * 0.09, 'darkalloy', false).xform(new THREE.Matrix4().makeRotationY(Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(xc + 0.007, 0, 0))));
   return s;
 }
 
@@ -189,7 +208,7 @@ function atlasTex() {
 // ---------------------------------------------------------------- the car
 // Martin's scanned body (public/models/w201.glb, from his Tripo model, cleaned with glb-tools/generic/build2.py +
 // w201.json). Lowered as his own car in his photo: the tyres fill the arches. The scan has its own dark wells.
-const SCAN = { liner: false, wheelOut: { front: 0, rear: 0 }, lower: 0.02, tail: 0.16, brake: 2.2 };
+const SCAN = { liner: false, wheelOut: { front: 0, rear: 0 }, lower: 0.035, tail: 0.16, brake: 2.2 };
 
 export function buildW201({ scan = true } = {}) {
   const scanned = scan && offScan;      // Martin's scanned body (only with ?off=100 for now)
@@ -421,8 +440,8 @@ export function buildW201({ scan = true } = {}) {
     pal.add(cyl(0.002, 0.0035, 0.34, 6, { p: [ax, ay + 0.18, az] }, 'chrome'));
   }
 
-  // the scanned body wears the 15-slot wheels of Martin's own car (his photo), 16 inch on 205/55 R16
-  const wheel = { soup: scanned ? slotWheel(0.315, 0.2, 0.2032) : gulliWheel(0.311, 0.19, 0.1905) };
+  // the scanned body wears the 15-slot wheels of Martin's own car (his photos), 17 inch on 215/45 R17
+  const wheel = { soup: scanned ? slotWheel(0.315, 0.215, 0.2286) : gulliWheel(0.311, 0.19, 0.1905) };
   const car = assembleCar({ id: 'w201', dims: DIMS, parts: { paint, glass, pal, tail, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel });
   if (!scanned) return car;
   return useGlbBody(car, 'w201.glb', SCAN);

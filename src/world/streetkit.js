@@ -263,9 +263,11 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
 
   // ground cover between t0..t1 along the road and lat0..lat1 across it; not laid inside buildings unless forced
   // (lat0 and lat1 may be functions of t, for a strip whose edges move smoothly along the road)
-  function ribbon(F, t0, t1, lat0, lat1, kind = 'lawn', force = false) {
+  // (sub: cells that many times smaller each way, for a strip laid on a steep crease of the 2 m height grid, where big
+  // cells let the ground's triangles poke through in teeth: the Vallikraavi pavement under Toomemägi, 6 Dec 2026)
+  function ribbon(F, t0, t1, lat0, lat1, kind = 'lawn', force = false, sub = 1) {
     const A = typeof lat0 === 'function' ? lat0 : () => lat0, B = typeof lat1 === 'function' ? lat1 : () => lat1;
-    const G = ground[kind], n = Math.max(1, Math.round(Math.abs(t1 - t0))), m = Math.max(1, Math.round(Math.abs(B((t0 + t1) / 2) - A((t0 + t1) / 2)) / 1.25));
+    const G = ground[kind], n = Math.max(1, Math.round(Math.abs(t1 - t0) * sub)), m = Math.max(1, Math.round(Math.abs(B((t0 + t1) / 2) - A((t0 + t1) / 2)) * sub / 1.25));
     const L = (t, j) => A(t) + (B(t) - A(t)) * j / m;
     let R = null;
     if (offRoads && GRASS[kind]) {

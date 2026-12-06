@@ -6,8 +6,9 @@ line) to the concrete wall").
 The pit wall ('p' in src/world/prn/audru-dress.json) came in to 1.5 m past the track's edge by lap point 99 and then bent back
 out to 2.2 m at its end (lap point 108, tools/race/audru-hand.py carried it there); the guardrail ('g') began a little
 outside the wall's end and wavered in and out before it left the track. Now:
-  - the wall runs on straight from lap point OFF_AT, closing in on the track's edge to END_OFF m past it at its end, WALL_END
-    (his blue line, drawn from where the wall was nearest the track on toward the edge);
+  - the wall runs in one straight line from lap point OFF_AT, closing in on the track's edge to END_OFF m past it at its end,
+    WALL_END (his blue line, drawn from where the wall was nearest the track on toward the edge; then 12:20, "end of first
+    straight. let the concrete wall be straight as the green line": straight from before the wall's inward wobble at 90-99);
   - the guardrail starts inside the wall's end (TUCK m back, so the beam comes out of the concrete) and leaves the track in
     one smooth curve, along the wall at first, to the line it already has from JOIN on (his green line);
   - the grass blades beside it (vergeR) reach out to it there, no further.
@@ -30,7 +31,7 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 DRESS = os.path.join(ROOT, 'src/world/prn/audru-dress.json')
 SIDE = -1                        # the pit side (right in the driving direction)
-OFF_AT = 99                      # lap point from which the wall keeps its distance from the edge
+OFF_AT = 88                      # lap point from which the wall runs straight to its end (99 in #1483; 88 from Martin's green line, 12:20)
 WALL_END = 108                   # lap point of the wall's end (audru-hand.py)
 JOIN = 117                       # lap point from which the guardrail keeps its traced line
 END_OFF = 0.8                    # m past the edge, the wall's middle at its end (its face 0.65 m from the white line)
@@ -77,36 +78,22 @@ d = json.load(open(DRESS))
 pit = next(w for w in d['walls'] if w['k'] == 'p')
 rail = next(w for w in d['walls'] if w['k'] == 'g')
 
-# ---- the wall: as it is to OFF_AT, then on at that distance from the edge to its end
+# ---- the wall: as it is to OFF_AT, then one straight line from there to its end, END_OFF m past the edge at WALL_END
 pw = [np.array(q) for q in pit['pts']]
 st = [where(q) for q in pw]
 keep = [k for k, (s, _) in enumerate(st) if s <= OFF_AT]
-near = [o for s, o in st if OFF_AT - 3 <= s <= OFF_AT]
-off0 = float(np.mean(near))
-s_last = st[keep[-1]][0]
-woff = lambda s: off0 + (END_OFF - off0) * (s - s_last) / (WALL_END - s_last)      # (straight: the edge runs straight there)
-off = END_OFF
-# (stations every STEP m along the edge line from the last kept point to the end)
-ss = [s_last]
-while True:
-    s, lo = ss[-1], 0.0
-    hi = 3.0
-    for _ in range(40):
-        mid = (lo + hi) / 2
-        if np.hypot(*(at(s + mid, woff(s + mid)) - at(s, woff(s)))) < STEP:
-            lo = mid
-        else:
-            hi = mid
-    if s + lo >= WALL_END - 0.3:
-        ss.append(float(WALL_END))
-        break
-    ss.append(s + lo)
-new_pw = [pw[k] for k in keep] + [at(s, woff(s)) for s in ss[1:]]
-pit['pts'] = [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in new_pw]
+s_last, off0 = st[keep[-1]]
+A, off = pw[keep[-1]], END_OFF
 end = at(WALL_END, off)
-dirn = at(WALL_END, off) - at(WALL_END - 1, woff(WALL_END - 1))
-dirn /= np.hypot(*dirn)
-print(f'pit wall: kept to lap point {s_last:.1f} ({off0:.2f} m past the edge), then straight in to {off:.2f} m at {WALL_END} ({len(ss) - 1} points)')
+n_seg = max(1, int(round(np.hypot(*(end - A)) / STEP)))
+new_pw = [pw[k] for k in keep] + [A + (end - A) * (k / n_seg) for k in range(1, n_seg + 1)]
+pit['pts'] = [[round(float(q[0]), 2), round(float(q[1]), 2)] for q in new_pw]
+dirn = (end - A) / np.hypot(*(end - A))
+# (its distance past the edge along the lap, for the photo below)
+line = [where(A + (end - A) * f) for f in np.linspace(0, 1, 200)]
+woff = lambda s: float(np.interp(s, [q[0] for q in line], [q[1] for q in line]))
+print(f'pit wall: kept to lap point {s_last:.1f} ({off0:.2f} m past the edge), then straight in to {off:.2f} m at {WALL_END}: ' +
+      ' '.join(f'{k}:{woff(k):.2f}' for k in range(int(np.ceil(s_last)), WALL_END + 1, 2)) + f' ({n_seg} points)')
 
 # ---- the guardrail: out of the wall's end in one curve to its own line from JOIN
 rp = [np.array(q) for q in rail['pts']]

@@ -39,6 +39,7 @@ import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
 import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
+import { audruCuts } from '../src/race/audrucuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, lineAll, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
@@ -1873,7 +1874,10 @@ export class Lobby extends DurableObject {
       if (!why && crashPen > (lap.pen || 0)) { why = `crash: the drive has ${drive.crashes} of them, its time ${lap.pen || 0} s of penalty`; told = 'crash'; }
       // and on Tallinn's lap the seconds for its penalty corners (src/race/piritacuts.js; 0.4 m past the line here, so
       // a drive the page saw stay just inside is not refused over a centimetre)
-      const cutPen = !why && this.city === 'tallinn' && track === 'toomemagi' && drive.xs ? cutPenIn(drive.xs, drive.zs, 0.4) : 0;
+      // (and the Audru circuit's bends, src/race/audrucuts.js: the car's middle over 2 m past a bend's inside line)
+      const cutPen = why || track !== 'toomemagi' || !drive.xs ? 0
+        : this.city === 'tallinn' ? cutPenIn(drive.xs, drive.zs, 0.4)
+        : this.city === 'parnu' ? (this.audruCuts ||= audruCuts(this.course.LAP)).cutPenIn(drive.xs, drive.zs, 0.4) : 0;
       if (!why && crashPen + cutPen > (lap.pen || 0)) { why = `cut: the drive has ${cutPen} s of corner cuts and ${drive.crashes || 0} crashes, its time ${lap.pen || 0} s of penalty`; told = 'cut'; }
       if (!why) {
         // the car itself: seconds of the drive over what this car can do (the list of refusals gets the figures,

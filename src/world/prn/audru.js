@@ -15,7 +15,7 @@
 //  - what stands (tools/race/audru-walls.py: the photo's thin black lines that the 2024 lidar finds standing): the pit
 //    wall with its catch fence, stacks of black tyres, long barriers of black conveyor belt on posts, the steel rail
 //    by the start with its red and white end; the white truss of the start gantry 10 m past the line (plain: no name
-//    on it), the row of flags before the line (plain), orange cones across the link roads' mouths;
+//    on it), the row of flags before the line (plain), orange cones across the link roads' mouths (a car knocks them flying);
 //  - at the line itself the game's own black gantry (Martin 5 Dec 2026: "Also add our black gantry"; src/race/arch.js),
 //    bare: no neon lines, no START · FINISH on it ("you can remove the neon light effects from the ganry and the start
 //    finish text with the racing checkers").
@@ -28,17 +28,19 @@ import { buildArch } from '../../race/arch.js';
 import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
 import { addRattle, RIB } from '../../race/rattle.js';
+import { createCones } from '../../race/dragcones.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both)
 const BLUE = 0x5672b4, WHITE = 0xe6e3dc, LINE = 0xe9e6df;
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
 const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
-const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
+const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, CONE_FOOT = 0x3a3a40, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
 const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pit wall's thickness, a tyre across, a belt barrier's
 const LINE_IN = 0.02, LINE_OUT = 0.18;    // m: the painted edge line from just inside the lap's edge out over the photo's line
 const GANTRY_AT = 5;                     // lap points past the line (10 m), as the photo has it
 const FOOT_W = 0.3, FOOT_H = 0.09;       // m: the pit wall's concrete footing, out from each face and up from the ground
+const CONE_SIZE = 0.56;                  // of the drag strip's 90 cm cone: these are 50 cm
 const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at the line (src/race/decor.js: the finish halo reaches up to it)
 
 const P = LAP.pts, HW = LAP.hw, N = P.length;
@@ -60,11 +62,11 @@ const PIT_SIDE = PIT.side, FAR = -PIT_SIDE;
 // the gantry's two feet: on the grass across from the pits, and behind the pit wall
 const FEET = [at(GANTRY_AT, FAR * (HW[GANTRY_AT] + 1.7)), at(GANTRY_AT, PIT_SIDE * (PIT.off + 2.6))];
 
-export function createAudru(scene, world, { shadows = true } = {}) {
+export function createAudru(scene, world, { shadows = true, sound = null } = {}) {
   const group = still(new THREE.Group());
   group.name = 'audru';
   scene.add(group);
-  let built = false, done = false;
+  let built = false, done = false, cones = null;
   // where the tyres rattle: every kerb, from a tyre's half width inside its edge to just past its far side
   // (src/race/rattle.js; positions only, a few hundred flat pieces)
   for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) addRattle([atF(k.a + j, 0, -0.15, k.s), atF(k.a + j, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, -0.15, k.s)], RIB);
@@ -323,20 +325,22 @@ export function createAudru(scene, world, { shadows = true } = {}) {
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
       for (const im of instanced(tyrePile(), mat, list, 120)) { im.castShadow = shadows; im.userData.within = 420; group.add(im); yield; }
     }
-    // ---- orange cones: a row across each link road's mouth, as the photos show them closed off
+    // ---- orange cones: a row across each link road's mouth, as the photos show them closed off; a car knocks them flying
+    // (Martin 6 Dec 2026: "let the cones on the track fly away"): the drag strip's cones (src/race/dragcones.js) at the
+    // size of these, three instanced meshes that only move when hit; stood up again when the car is put somewhere
     {
-      const list = [];
+      const spots = [];
       for (const s of [1, -1]) {
         const O = s === 1 ? DRESS.openL : DRESS.openR;
         for (let i = 0; i < N; i++) {
           if (!O[i] || i % 2) continue;
           if (s === PIT_SIDE && (i > N - 150 || i < 110)) continue;        // (the pit straight's own wide tarmac is no mouth)
           const [x, z] = at(i, s * (HW[i] + 0.35));
-          list.push([x, h(x, z), z, 0, 1, null]);
+          spots.push([x, z, Math.atan2(NX[i], -NZ[i]) + (i % 6) * 0.13]);
         }
       }
-      const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-      for (const im of instanced(coneShape(), mat, list, 80)) { im.castShadow = shadows; im.userData.within = 350; group.add(im); }
+      cones = createCones({ group, spots, groundY: h, mid: CENTRE, near: NEAR, size: CONE_SIZE, color: CONE, footColor: CONE_FOOT, sound });
+      for (const m of cones.meshes) m.castShadow = shadows;
     }
     yield;
     // ---- the game's black gantry over the line (Martin 5 Dec 2026: "Also add our black gantry"): the one of the Majoraadi
@@ -351,7 +355,11 @@ export function createAudru(scene, world, { shadows = true } = {}) {
   }
 
   return {
-    info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: (DRESS.walls || []).length }),
+    info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: (DRESS.walls || []).length, cones: cones ? cones.meshes[0].count : 0, knocked: cones ? cones.knocked : 0 }),
+    // every frame: our car (null while watching somebody) and the others drawn near (src/net/multiplayer.js players())
+    cones(car, dt, others) { if (cones) cones.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
+    // (all of them up again: the car put somewhere, src/main.js place)
+    resetCones() { cones?.reset(); },
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;
@@ -436,20 +444,6 @@ function bladesMaterial() {
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   return blades;
-}
-
-// a traffic cone, 0.5 m: orange with two white bands and a dark foot, 8 sides
-function coneShape() {
-  const pos = [], col = [], idx = [];
-  const S = 8, o = new THREE.Color(CONE), w = new THREE.Color(0xf3f0ea), d = new THREE.Color(0x3a3a40);
-  const ring = (y, r, c) => { const a0 = pos.length / 3; for (let k = 0; k < S; k++) { const a = (k / S) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(c.r, c.g, c.b); } return a0; };
-  const rows = [ring(0, 0.2, d), ring(0.035, 0.2, d), ring(0.035, 0.14, o), ring(0.14, 0.112, o), ring(0.14, 0.112, w), ring(0.21, 0.094, w), ring(0.21, 0.094, o), ring(0.28, 0.076, o), ring(0.28, 0.076, w), ring(0.35, 0.058, w), ring(0.35, 0.058, o), ring(0.5, 0.025, o)];
-  for (let r = 0; r + 1 < rows.length; r++) for (let k = 0; k < S; k++) { const k2 = (k + 1) % S; idx.push(rows[r] + k, rows[r + 1] + k, rows[r] + k2, rows[r] + k2, rows[r + 1] + k, rows[r + 1] + k2); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx); g.computeVertexNormals();
-  return g;
 }
 
 // a kerb's ribs: light and shade across the slab, one pair a tile (multiplied with the stripe's colour)

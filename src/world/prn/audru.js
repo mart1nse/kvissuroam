@@ -29,6 +29,7 @@ import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
 import { addRattle, RIB } from '../../race/rattle.js';
 import { createCones } from '../../race/dragcones.js';
+import { createAudruLine } from './audruline.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -69,6 +70,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   group.name = 'audru';
   scene.add(group);
   let built = false, done = false, cones = null;
+  const line = createAudruLine(group, world);      // (the worn racing line and tyre marks, src/world/prn/audruline.js)
   // The circuit is dressed in one go as the car comes, but its map squares come one by one: where a square's ground was
   // not in yet, the ground's height was the far coarse grid's, 5 to 15 cm under the real ground on the north and south
   // ends, and the kerbs and white lines laid on it were under the ground that came later. From afar they showed (their
@@ -221,7 +223,14 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       const yk = (q) => [q[0], h(q[0], q[1]) + 0.045, q[1]];
       let seed = 31;
       const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+      // (how near a piece is to its corner's apex, 0..1: the lap's bend there against the sharpest of that kerb, each piece's own)
+      const wear = [];
+      const bend = (i) => { const a = P[wrap(i - 2)], b = P[wrap(i)], c = P[wrap(i + 2)]; return Math.abs(Math.atan2((c[0] - b[0]) * (b[1] - a[1]) - (c[1] - b[1]) * (b[0] - a[0]), (c[0] - b[0]) * (b[0] - a[0]) + (c[1] - b[1]) * (b[1] - a[1]))); };
       for (const k of DRESS.kerbs) {
+        const bs = []; for (let j = -2; j <= k.n + 2; j++) bs.push(bend(k.a + j));
+        const sm = bs.map((_, j) => { let t = 0, n = 0; for (let q = Math.max(0, j - 3); q <= Math.min(bs.length - 1, j + 3); q++) { t += bs[q]; n++; } return t / n; });
+        const top = Math.max(...sm) || 1;
+        const apexAt = (f) => { const j = Math.min(sm.length - 1, Math.max(0, Math.round(f) + 2)); return Math.pow(sm[j] / top, 1.5); };
         for (let e = 0; e < k.p.length; e++) {
           const f0 = e * E, f1 = Math.min(k.n, f0 + E);
           if (f1 <= f0) break;
@@ -230,11 +239,14 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           const c = (k.p[e] === '1' ? cw : cb).clone().multiplyScalar(0.86 + rnd() * 0.2);
           quad(pos, col, idx, [yk(atF(i0, f0 - Math.floor(f0), -0.02, k.s)), yk(atF(i0, f0 - Math.floor(f0), k.w, k.s)), yk(atF(i1, f1 - (i1 - k.a), -0.02, k.s)), yk(atF(i1, f1 - (i1 - k.a), k.w, k.s))], c);
           uv.push(0, f0 * 4, 1, f0 * 4, 0, f1 * 4, 1, f1 * 4);            // (a rib every 50 cm along the kerb)
+          const w0 = apexAt(f0), w1 = apexAt(f1);
+          wear.push(w0, w0, w1, w1);
         }
       }
       const km = flat(4);
       km.map = ribTex();
-      if (idx.length) mesh(pos, col, idx, km, uv, true);
+      wornKerbs(km);
+      if (idx.length) mesh(pos, col, idx, km, uv, true).geometry.setAttribute('wear', new THREE.Float32BufferAttribute(wear, 1));
     }
     yield;
     // ---- upright things in one mesh of plain colours: the pit wall, the belt barriers, the steel rail, the gantry, the flag poles
@@ -414,7 +426,9 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
     cones(car, dt, others) { if (cones) cones.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
     // (all of them up again: the car put somewhere, src/main.js place)
     resetCones() { cones?.reset(); },
+    line,
     update(car) {
+      if (car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR + 600) line.update(car);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;
       built = true;
@@ -502,6 +516,42 @@ function bladesMaterial() {
 
 // a kerb's ribs: light and shade across the slab, one pair a tile (multiplied with the stripe's colour)
 let ribs = null;
+// Kerbs that have seen racing, not fresh paint (Martin 6 Dec 2026: "add some texture and realism to the kerbs. first of all
+// they should not look pristine and then most likely around the edges and apexes they are a touch more worn"): over the
+// painted stripes and ribs, grime in soft blotches everywhere, rubber laid on from the track's side (the cars' inside wheels
+// ride its first half metre) and heavier toward the corner's apex (`wear`, 0..1 a vertex), the paint chipped through to
+// grey concrete in small flakes, more where it is worn, and a fine grain. All from the circuit's one noise sheet, read at
+// the ground's own place: no picture of its own, one shader program as before. (The worn line and the tyre marks lie over
+// the kerbs as well: src/world/prn/audruline.js.)
+function wornKerbs(m) {
+  m.customProgramCacheKey = () => 'audru-kerb-worn';
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uAudruNoise = { value: noiseTex() };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float wear;\nvarying float vWear;\nvarying vec2 vKerbW;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWear = wear;\nvKerbW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uAudruNoise;\nvarying float vWear;\nvarying vec2 vKerbW;' + READ)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    vec3 n = audruNoise(vKerbW, 0.12);                          // (fine: flakes of 3 cm, middling: 11 cm, broad: metres)
+    float blot = texture2D(uAudruNoise, vKerbW * 0.31 + 0.53).g;  // (soft blotches of a few tens of cm)
+    float streak = texture2D(uAudruNoise, vec2(vMapUv.x * 0.35, vMapUv.y * 0.011) + 0.21).g;   // (long along the kerb)
+    float across = vMapUv.x;                                     // 0 at the track's edge, 1 at the grass
+    float ride = 1.0 - smoothstep(0.0, 0.6, across);             // where the wheels run up on it
+    float worn = clamp(0.3 * ride + 0.5 * ride * vWear + 0.25 * vWear, 0.0, 1.0);
+    // grime everywhere in blotches; rubber where it is worn, in streaks along the kerb
+    float grime = 0.1 + 0.3 * smoothstep(0.3, 0.85, blot) + 0.1 * n.z + 0.6 * worn * smoothstep(0.2, 0.75, streak);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.4, 0.39, 0.4), clamp(grime, 0.0, 0.85));
+    // chips: the paint gone to the concrete in small flakes, more where it is worn
+    float chip = smoothstep(0.66 - 0.12 * worn, 0.74 - 0.12 * worn, n.x * 0.6 + n.y * 0.4);
+    float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.55, 0.53) * (0.7 + 0.5 * lum), chip * 0.75);
+    diffuseColor.rgb *= 0.9 + 0.2 * n.y;                         // (grain)
+  }`);
+  };
+}
+
 function ribTex() {
   if (ribs) return ribs;
   const cv = document.createElement('canvas');

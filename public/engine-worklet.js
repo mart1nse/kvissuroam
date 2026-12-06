@@ -71,7 +71,7 @@ export class EngineCore {
   constructor(sr) {
     this.sr = sr;
     this.in = { gear: 0, rpm: 800, throttle: 0, boost: 0, shaft: -1, on: 0, redline: 6500, idle: 800, cut: 0, free: 0, shift: 0, blip: 0, crackle: 0, over: 0, bark: 0, yank: 0, yankId: 0, yankTight: 0, growl: 0, hook: 0 };
-    this.rpm = 800; this.load = 0; this.ld = 0; this.blip = 0; this.crk = 0; this.ovr = 0; this.hp0 = 0; this.brk = 0; this.grw = 0;
+    this.rpm = 800; this.load = 0; this.ld = 0; this.ovS = 0; this.blip = 0; this.crk = 0; this.ovr = 0; this.hp0 = 0; this.brk = 0; this.grw = 0;
     this.rpmE = 800; this.hPh = 0; this.hHz = 11; this.hA = 1; this.hL = 0; this.yId = 0; this.yA = 0; this.yT = 9; this.yk = 0; this.boost = 0; this.shaft = 0; this.on = 0; this.theta = 0;
     this.wp0 = 0; this.wp1 = 0; this.wp2 = 0; this.wjit = 0; this.wgPh = 0; this.wgRate = 4.5; this.wspin = 0;
     this.pulses = []; this.clicks = 0; this.clickAmp = 0; this.noise = rng(12345);
@@ -136,9 +136,12 @@ export class EngineCore {
     const idle = this.idleS, overrun = ld < 0.05 && rpm > idle + 500;
     // (dragged past the redline the valves float: every firing comes out different; and a race engine's wild
     // cams make its idle lumpy, roughIdle: no two firings alike until the revs come up)
-    const rgh = c.rough * (1 + 5 * ov) + (c.roughIdle || 0) * (1 - ld) * clamp(1 - (rpm - idle) / 1500, 0, 1);
+    // (ovRough, ovNoise, ovJitter: on the overrun, revs falling with the throttle shut, the firings come out unlike each other,
+    // with more air in them and less on the beat; os is how far into the overrun, faded in and out)
+    const os = this.ovS;
+    const rgh = c.rough * (1 + 5 * ov) + (c.roughIdle || 0) * (1 - ld) * clamp(1 - (rpm - idle) / 1500, 0, 1) + (c.ovRough || 0) * os;
     let amp = (c.base + (1 - c.base) * ld) * this.bias[ev.cyl - 1] * (1 + (n() * 2 - 1) * rgh);
-    let nz = c.noise * (0.6 + 0.8 * ld), tauDeg = c.pulseDeg * (0.85 + 0.3 * ld);
+    let nz = c.noise * (0.6 + 0.8 * ld) + (c.ovNoise || 0) * os, tauDeg = c.pulseDeg * (0.85 + 0.3 * ld);
     // an upshift biting: the first firings in the new gear bark, harder and sharper (src/audio-shift.js)
     const bk = this.brk;
     if (bk > 0.02) { amp *= 1 + 1.6 * bk; tauDeg *= 1 - 0.25 * bk; }
@@ -181,7 +184,7 @@ export class EngineCore {
     // (pulseMax: an open race exhaust's pulse stays short at low revs too, s; so its idle is hard and bright)
     const tau = clamp(tauDeg / (rpm * 6) * this.sr, this.sr * 0.00022, this.sr * (c.pulseMax || 0.004));
     // no two combustions are alike: the pulse also lands a fraction of a degree early or late
-    const late = Math.max(0, (n() * 2 - 1) * c.jitter * (1 + 3 * ov) / (rpm * 6) * this.sr);
+    const late = Math.max(0, (n() * 2 - 1) * c.jitter * (1 + 3 * ov + (c.ovJitter || 0) * os) / (rpm * 6) * this.sr);
     // (edge: the pulse rises in a fraction of its blowdown time, the front of a near-shock wave; louder and
     // more so under load)
     const rise = tau * (1 - this.edge * (0.55 + 0.3 * ld));
@@ -311,6 +314,8 @@ export class EngineCore {
     // growl: the chase camera dropped back at speed hears a grittier engine (src/audio.js, Martin 2026-11-20)
     this.grw += ((I.growl || 0) - this.grw) * (1 - Math.exp(-len / (sr * 0.3)));
     this.ld = Math.max(this.load, this.blip);
+    // (the overrun as the firings hear it, ovRough etc.: throttle shut and the revs well over idle, in over about 80 ms)
+    if (c.ovRough || c.ovNoise || c.ovJitter) this.ovS += ((this.ld < 0.05 && this.rpmE > I.idle + 500 ? 1 : 0) - this.ovS) * (1 - Math.exp(-len / (sr * 0.08)));
     this.boost += (I.boost - this.boost) * kl;
     this.shaft += ((I.shaft >= 0 ? I.shaft : I.boost) - this.shaft) * kl;
     this.on += ((I.on ? 1 : 0) - this.on) * (1 - Math.exp(-len / (sr * 0.05)));

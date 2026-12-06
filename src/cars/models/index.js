@@ -13,6 +13,8 @@ import { buildRAV4 } from './rav4.js';
 import { buildMazda6 } from './mazda6.js';
 import { buildBZ4X } from './bz4x.js';
 import { buildF40 } from './f40.js';
+import { setOffScan } from './offscan.js';
+import { STEALTH } from '../../net/stealth.js';
 import { buildAudi200 } from './audi200.js';
 import { buildM3 } from './m3.js';
 import { buildImpreza } from './impreza.js';
@@ -47,6 +49,8 @@ const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buil
 // worker is told it when it starts (it cannot read the page's address or storage).
 let city = typeof window !== 'undefined' ? CITY : 'tartu';
 export function setCarCity(c) { city = c; }
+// (scanned bodies shown only in stealth mode for now, offscan.js: the worker is told as it is told the city)
+export { setOffScan };
 export function buildCarModel(id, opts) {
   const build = BUILDERS[id];
   if (!build) throw new Error(`Unknown car model "${id}"`);
@@ -100,7 +104,7 @@ function startWorker() {
   try {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   } catch (e) { console.warn('car worker unavailable', e); workerOk = false; return null; }
-  worker.postMessage({ city });
+  worker.postMessage({ city, offScan: STEALTH });
   worker.onmessage = (e) => {
     const t0 = performance.now();
     try { carMessage(e); } finally { outside.note('car', t0); }      // (time outside the game's frame: src/hitches.js)

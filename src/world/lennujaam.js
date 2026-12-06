@@ -195,9 +195,11 @@ function runwayTex() {
   if (RTEX) return RTEX;
   // a 16 m square of runway asphalt, tiled: worn dark grey, a few long seams, darker repairs and lighter worn patches.
   // (#7d7c80 until 6 Dec 2026, Martin on the drag strip: "Drag tarmac": pale, flat and blurred under the sunset light;
+  // then #5f5e63 that morning, and #6a696e by the afternoon, Martin: "a touch lighter, so it would not be such a contrast
+  // between the edges that come after it";
   // the stone's grain is no longer painted here at 16 px a metre but laid by the material up close, runwayMaterial)
   const t = paintTexture(16, 0, 16, 16, (P) => {
-    P.r(0, 0, 16, 16, '#5f5e63');
+    P.r(0, 0, 16, 16, '#6a696e');
     const c = P.c, W = c.canvas.width;
     let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let k = 0; k < 40; k++) {                                      // soft blotches: the asphalt is not one shade

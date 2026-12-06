@@ -17,7 +17,7 @@ function load(url) {
       // the textured body gets a clear coat like the procedural paint; the glass keeps its own material
       for (const m of meshes) {
         if (!m.material.map) continue;
-        const s = m.material, matt = s.name.startsWith('ov_') || s.name === 'bay';   // (bay: the Focus WRC's engine bay, seen with its bonnet up)
+        const s = m.material, matt = s.name.startsWith('ov_') || s.name === 'bay' || s.name === 'matt';   // (bay: the Focus WRC's engine bay, seen with its bonnet up; matt: the F40's black mesh and grilles on its lamp picture)
         m.material = new THREE.MeshPhysicalMaterial({
           map: s.map, metalnessMap: s.metalnessMap, roughnessMap: s.roughnessMap, normalMap: s.normalMap,
           emissiveMap: s.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0,

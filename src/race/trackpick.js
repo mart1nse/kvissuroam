@@ -233,13 +233,13 @@ export function createTrackPicker({ after, record, mine, onOpenBoard, onPick, dr
   // (and kept fresh while the garage shows: this city's from the players in the room, the other's asked of its room
   // at most every 30 s, board.js askOnline)
   if (TLN_FLAG) setInterval(() => { if (!document.hidden && el.offsetParent) { onCount?.(); counts(); align(); } }, 3000);
-  // (the toggle's left side in line with the first car column below, EVERYDAY: Martin 29 Nov 2026, "the city selector to
+  // (the toggle's left side in line with the car picker below, its picked car's panel since 6 Dec; Martin 29 Nov 2026, "the city selector to
   // lock in with the left hand side of the first car selector". The car row is centred and stops growing on a wide
   // screen, so where that column starts is measured, when the garage or the car row changes size, and handed to the
   // style sheet as --city-x (its width as --city-w); the scroll of the car row on a phone does not count)
   let alignX = null, alignW = null, watched = null;
   function align() {
-    const g = document.querySelector('#cards > .group');
+    const g = document.querySelector('#cards > .gcol');
     if (TLN_FLAG && g && watched !== g && window.ResizeObserver) { watched = g; new ResizeObserver(() => align()).observe(g); }
     if (!g || !el.offsetParent) return;
     const x = Math.max(0, Math.round(g.getBoundingClientRect().left + g.parentElement.scrollLeft - el.getBoundingClientRect().left));

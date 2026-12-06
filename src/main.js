@@ -1997,7 +1997,7 @@ function setCar(id, now = false) {
   layoutMenu();
 }
 
-// ---- garage menu: the groups side by side, each a reel of cards (see garage.js)
+// ---- garage menu: the picked car and every car's tile beside it (see garage.js)
 let garage = null;
 function layoutMenu() {
   garage?.sync(carId);

@@ -16,7 +16,7 @@ const [cmd = 'count', dir = drag ? '/mnt/project-files/drag-lines' : velo ? '/mn
 // (the server's flood limit answers 429 to a long fetch: wait and ask again)
 const get = async (q) => {
   for (let wait = 10000; ; wait = Math.min(wait * 1.5, 60000)) {
-    const r = await fetch(`${base}/api/${drag ? 'draglines' : 'lines'}${q}${tln || prn ? `${q ? '&' : '?'}city=${tln ? 'tallinn' : 'parnu'}` : ''}`);
+    const r = await fetch(`${base}/api/${drag ? 'draglines' : 'lines'}${q}${tln || prn ? `${q ? '&' : '?'}city=${tln ? 'tallinn' : 'parnu'}` : ''}${velo ? '&track=velo' : ''}`);
     if (r.status === 429) { await new Promise((ok) => setTimeout(ok, wait)); continue; }
     if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
     return r.json();

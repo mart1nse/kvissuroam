@@ -34,6 +34,7 @@ import LAP from '../../race/pirita.json';
 import { TALLINN } from '../../city.js';
 import { surfaceStrip, surfaceArea, SURFACE } from '../data.js';
 import { haloLines } from './velohalo.js';
+import { createVeloLine } from './veloline.js';
 import { buildArch } from '../../race/arch.js';
 import { FIN_U, FIN_V0, FIN_V1 } from '../../race/velorules.js';
 
@@ -627,6 +628,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group()), near = still(new THREE.Group());
   let archNeon = null;                                  // (the line's arch: its neon lines move while near)
   let lapSign = null;                                   // (and the laps to go on its beam in a race: signFor)
+  let veloLine = null;                                  // (the worn line and tyre marks: veloline.js, made in the build)
   scene.add(group); group.add(near);
   // the map's "Snack Point" (OpenStreetMap) sign: the kiosk has its own SB sign here
   const prevSkip = world.signSkip;
@@ -1322,6 +1324,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       };
       const hl = haloLines(trackY);
       group.add(hl); owned.push(hl.geometry, hl.material);
+      // the worn line and tyre marks baked from the laps driven here (src/world/tln/veloline.js), on the same surface
+      veloLine = createVeloLine(group, trackY);
       yield;
       // (the Majoraadi stage's black gantry, with moving neon lines instead of its flames: Martin 1 Dec, "change the start
       // arc to the same one as in majoraadi, no flames but some vapor wave neon lights moving"; its towers on the turf and
@@ -2023,7 +2027,8 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
   const pills = { mat: null, x: 0, z: 0 };
   const MID = C, SPOTS = [[-945, 40], [-850, -10], [-905, -10], [-795, -10], [-850, 45], [-850, -65], [-880, 70]];
   return {
-    info: () => ({ built, children: group.children.length, neon: archNeon?.lights ? archNeon.lights.tex.offset.x : null, sign: lapSign?.row ?? -1 }),
+    info: () => ({ built, children: group.children.length, neon: archNeon?.lights ? archNeon.lights.tex.offset.x : null, sign: lapSign?.row ?? -1, line: veloLine?.info() ?? null }),
+    line: () => veloLine,
     // the laps to go on the line's arch (signFor: SIGN_ROWS' row, -1 none)
     lapSign(row) { lapSign?.show(row); },
     update(car) {
@@ -2032,6 +2037,7 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       if (built) {
         near.visible = d < 420; group.visible = d < 1200;
         if (pills.mat) pills.mat.depthTest = Math.hypot(car.x - pills.x, car.z - pills.z) > 260;
+        veloLine?.update(car);
         if (archNeon && near.visible) { const t = performance.now(), dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t; archNeon.update(dt); }
         if (holes.tri && d < 1500 && ++holes.every >= 6) { holes.every = 0; patchHoles(); }
         return;

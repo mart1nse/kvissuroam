@@ -212,7 +212,11 @@ export const ENGINE_SOUNDS = {
     seed: 4805, order: [1, 6, 5, 10, 2, 7, 3, 8, 4, 9], banks: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1], stagger: 7,
     cylGain: [1.13, 1.13, 1.13, 1.13, 1.13, 0.87, 0.87, 0.87, 0.87, 0.87],
     pipes: [{ len: 0.54, fb: -0.34, damp: 0.72 }, { len: 0.58, fb: -0.34, damp: 0.72 }],
-    res: [[135, 1.1, 0.5], [260, 1.3, 0.46], [600, 1.6, 0.5], [1300, 1.8, 0.45], [2600, 2.4, 0.12]], dry: 0.55,
+    // (Martin 2026-12-06: "add a bit of meatiness ... bringing a touch up the lower mids and lows": the two low resonances
+    // stronger, a third between them and the upper one moved down a little. About 3 dB more from 40 to 500 Hz, 1 to 2 dB
+    // more round the firing order at 500 to 1000 Hz and the same above 1000 Hz; the ladder of notes under the firing
+    // order as it was, so it is no droning.)
+    res: [[135, 1.1, 0.85], [200, 1.0, 0.4], [320, 1.3, 0.75], [600, 1.6, 0.5], [1300, 1.8, 0.45], [2600, 2.4, 0.12]], dry: 0.55,
     lp0: 800, lpRpm: 380, lpLoad: 2300, hp: 32,
     base: 0.44, overrun: 0.8, pulseDeg: 21, noise: 0.1, rough: 0.12, bias: 0.14,
     intake: 0.55, intakeF: 1250, intakeQ: 1.5, tick: 0.015, tickF: 3000,

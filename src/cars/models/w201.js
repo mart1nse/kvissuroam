@@ -74,10 +74,13 @@ function slotWheel(R, width, rimR) {
     [R, hw * 0.5], [R - 0.002, hw * 0.8], [R - 0.01, hw * 0.95], [rimR + sh * 0.7, hw], [rimR + sh * 0.3, hw * 0.98], [rimR - 0.006, hw * 0.8]], 'rubber', 40));
   s.add(lathe([[rimR - 0.012, hw * 0.78], [rimR - 0.012, -hw * 0.7]], 'darkalloy', 30));
   // polished lip: a rolled edge and a short step down to the face
-  s.add(lathe([[rimR - 0.004, hw * 0.74], [rimR + 0.005, hw * 0.86], [rimR + 0.001, hw * 0.93], [rimR - 0.008, hw * 0.88], [rimR - 0.014, hw * 0.6]], 'mirroralloy', 40));
+  // (Martin 6 Dec: "the rims should not be with an edge ... the rim edge and the inner part on the same level": the lip's
+  // top is flat and the face's outer ring sits level with it, no step between them)
+  const xl = hw * 0.9;
+  s.add(lathe([[rimR - 0.004, hw * 0.74], [rimR + 0.004, hw * 0.85], [rimR + 0.002, xl], [rimR - 0.011, xl], [rimR - 0.014, hw * 0.6]], 'mirroralloy', 40));
   s.add(fromGeo(new THREE.CircleGeometry(rimR - 0.01, 24), { p: [-hw * 0.3, 0, 0], r: [0, Math.PI / 2, 0] }, 'well'));
   s.add(cyl(rimR * 0.72, rimR * 0.72, 0.02, 24, { p: [-hw * 0.1, 0, 0], r: [0, 0, Math.PI / 2] }, 'darkalloy'));
-  const rf = rimR - 0.012, xf = hw * 0.46, N = 15, pitch = Math.PI * 2 / N;
+  const rf = rimR - 0.0105, xf = xl - 0.026 - 0.002, N = 15, pitch = Math.PI * 2 / N;
   const R0 = 0.53, R1 = 0.885;                                          // windows: from the disc's edge to the outer ring (share of rf)
   const s0 = 0.03, s1 = 0.046, c = 0.05, ci = 0.1;                     // spoke half width at the disc and at the ring, outer and inner corner radius
   const face = new THREE.Shape(), ring = (path, x0, y0, r, n, cw) => { for (let k = 0; k < n; k++) { const t = (cw ? -1 : 1) * k / n * Math.PI * 2, x = x0 + Math.cos(t) * r, y = y0 + Math.sin(t) * r; if (k) path.lineTo(x, y); else path.moveTo(x, y); } };

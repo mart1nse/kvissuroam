@@ -80,88 +80,71 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 @media (max-height: 430px) { #loading .about p.safe { margin-top: .4em; padding: .25em .8em; border-radius: 8px; background: rgba(18, 6, 43, .6); opacity: .85; } }
 @media (max-height: 430px) { #loading .about p[lang="et"] { display: none; } }
 
-/* ---- garage: the groups side by side, each a reel of cards of one size (garage.js). The group's
-   current car is the full card in the middle slot, the car before it is the slim tab above and the
-   next one the tab below. garage.js moves the cards between the slots; the sizes are set here: --H the
-   card, --T a tab, --G the gap, all in the garage's own em, which follows the window. */
+/* ---- garage: the car picker (garage.js; Martin 6 Dec 2026, mockup 3g). The picked car on the left, every car as a
+   tile in three columns on the right with the group chips over them, all in lilac (the rest of the garage keeps its
+   own look). Sizes are in the garage's own em, which follows the window; --band is the picker's height. */
 #cards {
-  --H: 13.4em; --T: 3em; --G: .55em;
+  --band: 22.4em;
   font-size: clamp(10px, min(1.1vw, 1.9vh), 18px);
-  display: flex; flex: none; gap: clamp(12px, 2vw, 30px); align-items: flex-start; justify-content: safe center; width: 100%; margin-top: auto;
-  overflow-x: auto; overflow-y: hidden; padding: 8px 22px 12px; box-sizing: border-box; scrollbar-width: none; overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+  display: grid; grid-template-columns: 26em minmax(0, 1fr); gap: 1.1em; flex: none; width: 100%; max-width: calc(132em + 44px); height: calc(var(--band) + 14px);
+  margin: auto auto 0; padding: 4px 22px 10px; box-sizing: border-box; overflow: hidden; text-align: left; color: #fff;
 }
-/* (touch is switched off everywhere else on the page; the row may still be dragged sideways) */
-#cards, #cards * { touch-action: pan-x; }
-.group { flex: 1 1 0; min-width: clamp(150px, 20vw, 190px); max-width: max(21em, 300px); display: flex; flex-direction: column; gap: .5em; }
-.group h4 {
-  display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 0 .2em;
-  font-size: .8em; letter-spacing: .26em; font-weight: 800; color: var(--pink); text-shadow: 0 1px 0 var(--ink), 0 0 8px var(--ink), 0 0 14px var(--ink);
+/* (touch is switched off everywhere else on the page; the tiles scroll up and down) */
+#cards, #cards * { touch-action: pan-y; }
+#cards button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; text-align: inherit; cursor: pointer; }
+#cards img { display: block; object-fit: contain; filter: drop-shadow(0 .6em .8em rgba(10, 2, 30, .55)); }
+/* the picked car */
+.gpick {
+  position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; padding: 1em 1.2em 1em; overflow: hidden; border-radius: 1em;
+  background: radial-gradient(ellipse 70% 40% at 50% 70%, rgba(255, 214, 240, .3), transparent 70%), linear-gradient(165deg, rgba(150, 120, 225, .84), rgba(72, 50, 146, .9) 62%);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 .5em 1.6em rgba(8, 2, 24, .45);
 }
-.group.sel h4 { color: var(--cyan); text-shadow: 0 1px 0 var(--ink), 0 0 8px var(--ink), 0 0 12px rgba(47, 243, 255, .6); }
-/* one dot per car in the group, the current one lit */
-.pips { display: flex; gap: .5em; }
-.pips b { width: .55em; height: .55em; border-radius: 50%; background: currentColor; opacity: .3; transition: opacity .2s, box-shadow .2s; }
-.pips b.on { opacity: 1; box-shadow: 0 0 6px currentColor; }
-/* Sliding is ours to handle, so the reel takes touches itself. */
-.reel { position: relative; height: calc(var(--H) + 2 * var(--T) + 2 * var(--G)); row-gap: var(--G); touch-action: none; }
-.reel, .reel * { touch-action: none; }
-.card {
-  position: absolute; left: 0; right: 0; top: 0; height: var(--T); padding: 0; overflow: hidden; text-align: left; font-size: 1em;
-  background: linear-gradient(165deg, rgba(52, 18, 104, .86), rgba(18, 6, 43, .9) 62%); border: none; border-radius: 1em;   /* no border, round (Martin 22 Nov; a touch less round 23 Nov) */
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  --f: 0; --two: 0; --rest: 0; transition: background .2s, box-shadow .2s;
+.gpick .gyr { font-size: .8em; letter-spacing: .25em; color: #fff1a8; }
+.gpick h3 { margin: .15em 0 0; font-size: 1.4em; font-style: italic; font-weight: 800; line-height: 1.12; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a short line about a change to the car (spec.note: Martin 30 Nov, "now with speed limiter removed") */
+.gpick .gnote { display: block; margin-top: .25em; font-size: .72em; font-weight: 700; letter-spacing: .08em; color: var(--sun); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gpick .gnote[hidden] { display: none; }
+.gpick .gimg { min-height: 0; display: flex; align-items: center; justify-content: center; padding: .2em 1em; }
+.gpick .gimg img { height: 100%; max-width: 100%; }
+.gfigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; margin: 0; }
+.gfigs div { min-width: 0; }
+.gfigs dt { font-size: max(.68em, 7px); letter-spacing: .14em; color: #ffd6f0; }
+.gfigs dd { margin: .1em 0 .4em; font-size: 1.16em; font-weight: 800; white-space: nowrap; }
+.gfigs dd small { margin-left: .25em; font-size: .58em; font-weight: 700; letter-spacing: .06em; opacity: .6; }
+.gfigs u { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .13); overflow: hidden; }
+.gfigs u i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #9dffd8, #ffd6f0); transition: width .25s; }
+/* every car: the group chips over three columns of tiles */
+.glist { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 1em; overflow: hidden; background: rgba(84, 62, 156, .74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.gchips { display: flex; gap: .4em; padding: .7em .8em .5em; flex-wrap: nowrap; overflow: hidden; flex: none; }
+#cards .gchip { padding: .45em .95em; border-radius: 99px; font-size: .7em; font-weight: 800; letter-spacing: .16em; background: rgba(255, 255, 255, .07); color: var(--c, #fff); white-space: nowrap; transition: background .15s, box-shadow .15s; }
+#cards .gchip.on { background: rgba(157, 255, 216, .26); color: #c4ffe8; box-shadow: 0 0 .8em rgba(157, 255, 216, .26); }
+.ggrid {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 5.5em; gap: .45em; align-content: start;
+  padding: .1em .6em 1.6em; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 .4em, #000 calc(100% - 2.2em), transparent); mask-image: linear-gradient(to bottom, transparent, #000 .4em, #000 calc(100% - 2.2em), transparent);
 }
-/* without borders the picked card shows by its colour: a cyan wash over the card and a soft cyan glow round it */
-.card.front { background: linear-gradient(165deg, rgba(74, 24, 132, .9), rgba(18, 6, 43, .9) 62%); box-shadow: 0 .5em 1.6em rgba(8, 2, 24, .45); }
-.card.sel { background: linear-gradient(165deg, rgba(26, 138, 186, .88), rgba(36, 14, 92, .92) 66%); box-shadow: 0 0 1.8em rgba(47, 243, 255, .6), 0 .5em 1.6em rgba(8, 2, 24, .45); }
-.card:focus-visible, .step:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
-/* The card's text: year, name and what it is at the top, the three figures with their bars along the
-   bottom. As a tab the card is cut down to its name: garage.js shifts and shrinks this block so the name
-   lies beside the arrow, and sets --f (0 a tab, 1 the full card), --two and --rest for the fades. */
-.card .full {
-  position: absolute; left: 0; right: 0; top: 0; height: calc(var(--H) - 3px); padding: 1em 1.15em 1em;
-  display: flex; flex-direction: column; transform-origin: 0 0;
+.ggrid::-webkit-scrollbar { display: none; }
+#cards .gcell {
+  display: grid; grid-template-columns: 8em minmax(0, 1fr); align-items: center; gap: .55em; padding: .35em .7em .35em .4em; min-width: 0;
+  border-radius: .9em; background: rgba(255, 255, 255, .09); transition: background .15s, box-shadow .15s;
 }
-.card .full::before {
-  content: attr(data-yr); position: absolute; right: .1em; top: -.06em; font-size: 4.6em; line-height: 1; font-style: italic; font-weight: 900;
-  color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .1); pointer-events: none; opacity: var(--rest);
-}
-.card .yr { font-size: .8em; letter-spacing: .25em; color: var(--sun); opacity: var(--rest); }
-/* the name, twice in one place: on one line for the tab, on two for the card; they swap as the card grows */
-.card .nm { position: relative; display: block; margin: .2em 0 .35em; font-size: 1.36em; opacity: calc(.84 + .16 * var(--f)); }
-.card h3 { margin: 0; font-size: 1em; line-height: 1.16; font-style: italic; font-weight: 800; }
-.card .one { position: absolute; left: 0; top: 0; width: calc(100% / .8 - 1.4em); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: calc(1 - var(--two)); }
-.card .two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; opacity: var(--two); }
-.card p {
-  margin: 0; font-size: .8em; color: rgba(255, 255, 255, .78); letter-spacing: .04em; line-height: 1.38; position: relative; opacity: var(--rest);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-}
-/* a short line about a change to the car (spec.note: Martin 30 Nov, "now with speed limiter removed"); unlike the
-   line above it, it stays on a low window */
-.card .note { display: block; margin-top: .3em; font-size: .72em; font-weight: 700; letter-spacing: .08em; color: var(--sun); opacity: var(--rest); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
-.card dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; margin: auto 0 0; opacity: var(--rest); }
-.card dl div { min-width: 0; }
-.card dt { font-size: max(.68em, 7px); letter-spacing: .14em; color: var(--pink); }
-.card dd { margin: .1em 0 .4em; font-size: 1.16em; font-weight: 800; white-space: nowrap; }
-.card dd small { margin-left: .25em; font-size: .58em; font-weight: 700; letter-spacing: .06em; opacity: .6; }
-.card u { display: block; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .13); overflow: hidden; }
-.card u i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--hot), var(--sun)); }
-/* the arrows: each lies over a tab and takes the tap for all of it */
-.step {
-  position: absolute; left: 0; right: 0; z-index: 5; height: var(--T); padding: 0 0 0 .95em; display: flex; align-items: center; font-size: 1em;
-  background: none; border: 0; border-radius: 1em; color: var(--pink); transition: background .15s;
-}
-.step.up { top: 0; }
-.step.dn { bottom: 0; }
-.step svg { width: 1.05em; height: .63em; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px currentColor); transition: transform .15s; }
-.step.dn svg { transform: rotate(180deg); }
-.group.sel .step { color: var(--cyan); }
-.step.up:active svg { transform: translateY(-2px); }
-.step.dn:active svg { transform: rotate(180deg) translateY(-2px); }
+#cards .gcell[hidden] { display: none; }
+.gcell img { width: 100%; height: 4.4em; }
+.gcell .gtx { min-width: 0; display: flex; flex-direction: column; gap: .45em; }
+.gcell b { font-size: 1em; font-style: italic; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gmini { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: .7em; }
+.gmini > span { font-size: .84em; font-weight: 800; white-space: nowrap; }
+.gmini small { font-size: .62em; opacity: .6; margin-left: .15em; }
+.gmini u { display: block; height: 3px; margin-top: .3em; border-radius: 2px; background: rgba(255, 255, 255, .13); overflow: hidden; }
+.gmini u i { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #9dffd8, #ffd6f0); }
+/* without borders the picked car shows by its colour: mint, with a soft glow and dark letters */
+#cards .gcell.sel { background: linear-gradient(100deg, rgba(160, 255, 222, .92), rgba(130, 214, 236, .9) 85%); box-shadow: 0 0 1.2em rgba(157, 255, 216, .55); color: #24104e; }
+.gcell.sel .gmini u { background: rgba(36, 16, 78, .18); }
+.gcell.sel .gmini u i { background: linear-gradient(90deg, #8a3ffc, #ff5fa2); }
+#cards .gcell:focus-visible, #cards .gchip:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .step:hover { background: rgba(255, 255, 255, .1); }
-  .card.front:not(.sel):hover { background: linear-gradient(165deg, rgba(98, 30, 150, .92), rgba(24, 8, 56, .9) 62%); }
+  #cards .gcell:not(.sel):hover { background: rgba(255, 255, 255, .17); }
+  #cards .gchip:not(.on):hover { background: rgba(255, 255, 255, .14); }
 }
 
 .neon {
@@ -468,10 +451,9 @@ body.touch #topbar button[data-act="laps"] { display: none; }   /* (#topbar butt
 #rotate .phone { font-size: 64px; color: var(--cyan); text-shadow: 0 0 18px var(--cyan); animation: spin 2.4s ease-in-out infinite; }
 @keyframes spin { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
-/* a low window: the cards lose the line that says what the car is */
+/* a low window: a lower car picker */
 @media (max-height: 560px) {
-  #cards { --H: 10.6em; }
-  .card p { display: none; }
+  #cards { --band: 19.4em; }
 }
 @media (max-height: 430px) {
   #menu { gap: 4px; }
@@ -480,21 +462,29 @@ body.touch #topbar button[data-act="laps"] { display: none; }   /* (#topbar butt
   #menu .logo { font-size: min(9vw, 13vh); }
   #menu .tag { display: none; }
   #menu .attribution { font-size: 8px; }
-  #cards { --H: 9em; --T: 3em; --G: .4em; font-size: 10px; padding-top: 2px; padding-bottom: 6px; }
-  .group { gap: .3em; }
-  .card .yr { display: none; }
-  .card .full { padding: .75em 1em .8em; }
-  .card .full::before { display: none; }
-  .card .nm { margin-top: 0; font-size: 1.3em; }
-  /* (room for the note under a name on two lines) */
-  .card .full:has(.note) .nm { margin-bottom: .1em; }
-  .card .note { margin-top: 0; }
+  /* phones on their side: the picked car without its year, smaller tiles */
+  #cards { --band: 17.6em; font-size: 10px; grid-template-columns: 25em minmax(0, 1fr); gap: .7em; padding-top: 2px; padding-bottom: 6px; height: calc(var(--band) + 8px); }
+  .gpick { padding: .7em .9em .7em; }
+  .gpick .gyr { display: none; }
+  .gpick h3 { font-size: 1.3em; margin: 0; }
+  .gpick .gnote { margin-top: .1em; }
+  .gfigs dd { font-size: 1.05em; }
+  .gchips { padding: .5em .6em .3em; gap: .3em; }
+  #cards .gchip { padding: .4em .7em; font-size: .64em; letter-spacing: .1em; }
+  .ggrid { grid-auto-rows: 5.2em; gap: .35em; padding: 0 .4em 1.4em; }
+  #cards .gcell { grid-template-columns: 7em minmax(0, 1fr); gap: .4em; padding: .3em .55em .3em .25em; border-radius: .7em; }
+  .gcell img { height: 4.3em; }
+  .gcell .gtx { gap: .35em; }
+  .gcell b { font-size: .9em; }
+  .gmini { gap: .45em; }
+  .gmini > span { font-size: .8em; }
+  .gmini small { font-size: .6em; margin-left: .1em; }
 }
 /* a phone browser that keeps its address bar on screen (before the first tap takes the game full screen) */
 @media (max-height: 340px) {
   #menu .logo { font-size: min(8vw, 12vh); }
   #menu .attribution { display: none; }
-  #cards { --H: 8.6em; --T: 2.9em; font-size: 9px; }
+  #cards { --band: 17em; font-size: 9px; }
 }
 
 /* Ko-fi (Martin 25 Nov, for everyone; src/kofi.js). It sits in the row under the cars: LAP TIMES

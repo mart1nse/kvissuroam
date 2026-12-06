@@ -12,7 +12,7 @@
 // Near the track its edges glow faintly so the way is clear.
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
-import { TARTU, TALLINN, CITY, LAPS_KEY } from '../city.js';
+import { TARTU, TALLINN, PARNU, CITY, LAPS_KEY } from '../city.js';
 import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
 import { jobs } from '../jobs.js';
@@ -20,6 +20,7 @@ import { warm } from '../warm.js';
 import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
+import { audruCuts, CUT_PEN as AUDRU_PEN } from './audrucuts.js';
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 import { PART_S } from './laplines.js';
@@ -370,6 +371,7 @@ function loadLocal() {
 export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, bestFor, refFor, rec = null, racing = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
+  const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
   if (!GATES) {
     const out = [];
     jobs.add(function* () { yield* lapGatesSteps(TRACK, out); GATES ||= out; }, 'lap gates');
@@ -443,7 +445,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   const st = {
     running: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, t: 0, off: 0, cps: new Set(), gate: 0, back: 0, along: null, hint: -1, onTrack: false, near: false,
     prev: null, prevTime: 0, splits: [], ref: null, inpT: {}, inpAt: null, tyT: {},
-    cut: 0,           // which of the lap's penalty corners were cut in this lap (bits, piritacuts.js)
+    cut: 0,           // which of the lap's penalty corners were cut in this lap (bits, piritacuts.js / audrucuts.js)
+    cutH: -1,         // (the lap point nearest the car when the Audru cuts last looked)
     pen: 0,           // penalty seconds in this lap's time: CRASH_PEN for each hard crash into a wall (cars/crash.js)
   };
   const start = { x: track.P[0][0], z: track.P[0][1], tx: track.tan[0][0], tz: track.tan[0][1], hw: track.HW[0] };
@@ -571,6 +574,14 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
         const m = cutsAt(x, z, 0, st.cutX, st.cutZ) & ~st.cut;
         for (let k = 0; m >> k; k++) if (m & (1 << k)) { st.cut |= 1 << k; st.pen += CUT_PENS[k]; toast(`${CUT_NAMES[k]} · +${CUT_PENS[k]} S`, 2600); }
       }
+      // the Audru circuit's (audrucuts.js, Martin 6 Dec 2026): the car's middle over 2 m past a bend's inside line, each
+      // bend's once a lap (the nearest lap point looked for round the last one while the car moves on)
+      if (st.running && audru) {
+        const jumped = st.cutX == null || Math.hypot(x - st.cutX, z - st.cutZ) > 40;
+        const m = audru.cutsAt(x, z, 0, jumped ? -1 : st.cutH) & ~st.cut;
+        st.cutH = audru.last;
+        if (m) { st.cut |= m; st.pen += AUDRU_PEN; toast(`CORNER CUT · +${AUDRU_PEN} S`, 2600); }
+      } else st.cutH = -1;
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
       // city map, another tab) counts at the wall clock's pace, so a stop on a lap costs its time (Martin,

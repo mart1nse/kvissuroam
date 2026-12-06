@@ -1544,10 +1544,14 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   // Fast Toomemägi laps' drives (src/race/laplines.js): from the game's own address only (?linelog=1 anywhere,
   // ?linelog=0 nowhere); off for good on this page once the server has enough (410)
   const lineQ = new URLSearchParams(location.search).get('linelog');
-  let lineOn = !STEALTH && lineQ !== '0' && (lineQ === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver));
+  // (Pärnu's Audru circuit logs its drives in stealth mode too, ?off=100: Martin 6 Dec 2026, "I am driving the new cars in
+  // audru, but they come with off=100 only, so this means that they do not log the tire data right?". Only the drive goes,
+  // nameless, as every drive does: the lap stays in this browser and off the board, and nobody online sees the page)
+  const STEALTH_LINES = STEALTH && CITY === 'parnu';
+  let lineOn = (!STEALTH || STEALTH_LINES) && lineQ !== '0' && (lineQ === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver));
   async function sendLine(lap, z) {
     try {
-      const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, z }) });
+      const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, pen: lap.pen || undefined, z }) });
       if (r.status === 410) lineOn = false;
       linesSent += r.ok ? 1 : 0;
     } catch { /* that lap's drive is lost: the next one counts as much */ }
@@ -1568,7 +1572,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     } catch { /* lost: the next run counts as much */ }
   }
   async function sendPart(trace, car, part) {
-    if (!lineOn || !lineAll(CITY) || STEALTH || !trace || !ticket || !PART_KINDS.includes(part)) return;
+    if (!lineOn || !lineAll(CITY) || (STEALTH && !STEALTH_LINES) || !trace || !ticket || !PART_KINDS.includes(part)) return;
     try {
       const z = await pack(trace, jobs);
       const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: ticket, car, ms: trace.ms, part, z }) });
@@ -2100,7 +2104,8 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     sendPart, sendDragLine, sendVeloLine,
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
-      if (STEALTH) return;                                       // kept in this browser only (race.js)
+      // kept in this browser only (race.js); in Pärnu its drive still goes to the lines, nameless (STEALTH_LINES)
+      if (STEALTH) { if (STEALTH_LINES && lineOn && lineAll(CITY) && !lap.track && trace && ticket) pack(trace, jobs).then((z) => sendLine({ k: ticket, car: lap.car, ms: lap.ms, pen: lap.pen }, z)).catch(() => {}); return; }
       const l = { name: myName(), car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
       if (trace && l.k) {
         traces.push({ lap: l, trace });

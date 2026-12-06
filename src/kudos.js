@@ -16,7 +16,6 @@
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
 import { paintScale } from './world/paintscale.js';
-import { STEALTH } from './net/stealth.js';
 
 export const KUDOS_S = 5;              // how long the sign shows
 export { KUDOS_GAP_S } from './net/kudosrules.js';   // one sender to one receiver: once in this long (the server holds to it too)

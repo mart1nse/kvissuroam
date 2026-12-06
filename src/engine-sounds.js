@@ -224,6 +224,25 @@ export const ENGINE_SOUNDS = {
     // and then one comes a little early. Only the sound: the car's own limiter and its needle are as they were.)
     limVary: 0.012, limGap: 0.08, limLong: 0.35, limLongX: [0.8, 2.4], limEarly: 250, limFall: 6500, limRise: 12000,
   },
+  // Porsche 911 GT3 RS (992), MA1.75/9A1 family: 4.0 litre flat six, firing order 1-6-2-4-3-5 (1-3 one bank, 4-6 the
+  // other), a firing every 120 degrees; six individual throttle bodies with the intake's howl right behind the cabin,
+  // equal-length headers into a light silencer and two big tips in the middle. Revs to 9000: the metallic, rasping
+  // shriek of the race-derived sixes, a hard mechanical edge under it (valvetrain, gears), barely any burble.
+  gt3rs: {
+    revUp: 56000, blipLag: 0.012,
+    firstRise: 8000,              // (floored in 1st the revs are heard winding up, not slammed onto the limiter)
+    seed: 9922, order: [1, 6, 2, 4, 3, 5], banks: [0, 0, 0, 1, 1, 1], stagger: 5,
+    cylGain: [1.06, 1.06, 1.06, 0.94, 0.94, 0.94],
+    pipes: [{ len: 0.62, fb: -0.4, damp: 0.66 }, { len: 0.66, fb: -0.4, damp: 0.66 }],
+    res: [[150, 1.2, 0.5], [380, 1.5, 0.5], [900, 1.8, 0.48], [1900, 2.2, 0.3], [3400, 2.6, 0.12]], dry: 0.55,
+    lp0: 850, lpRpm: 420, lpLoad: 2600, hp: 34,
+    base: 0.42, overrun: 0.8, pulseDeg: 20, noise: 0.11, rough: 0.1, bias: 0.1,
+    intake: 0.75, intakeF: 1500, intakeQ: 1.3, tick: 0.03, tickF: 3600,
+    jitter: 0.6, lope: 9, drive: 1.9, gain: 0.86, idleVol: 0.3,
+    edge: 0.6, rasp: 0.85, raspF: 2100, raspTop: 5600,
+    pops: 0.02, smoothTop: true,
+    limVary: 0.012, limGap: 0.08, limLong: 0.3, limLongX: [0.8, 2.2], limEarly: 250, limFall: 6500, limRise: 12000,
+  },
   // Audi 3B: 2.2 litre DOHC 20-valve inline five with a KKK K24 turbo, firing order 1-2-4-5-3. Five pulses
   // every two turns through one manifold and one turbine: the off-beat, warbling five-cylinder howl of the
   // quattro rally cars, rounded off by the turbo.

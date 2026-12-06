@@ -122,7 +122,9 @@ for (const spec of Object.values(CARS)) {
   // grip as suction fans give it, the car's own weight again pressing on the tyres: bends and stops at 2 g, and
   // the keyboard's steering follows it (the tuned record of 26 Nov read 2 to 2.3 g in both)
   // (a car that has fans already, the Rocket: twice the weight on its tyres that it has with them)
-  const sticky = copy(spec, (s) => { s.fanDown = 2 * (s.fanDown || 0) + s.mass * 9.81; });
+  // (a car with a wing, the GT3 RS: its downforce twice as well, so that the grip is twice at every speed; the fans'
+  // weight alone is only 1.8 times its grip at 200 km/h, where this drive holds full lock, and its wing is in its limits)
+  const sticky = copy(spec, (s) => { s.fanDown = 2 * (s.fanDown || 0) + s.mass * 9.81; if (s.aeroDown) s.aeroDown *= 2; });
   // and with that grip twice the engine or the motors (alone it only spins the wheels of the strong cars)
   const strong = copy(sticky, (s) => {
     for (const e of [s.engine, s.engine.turbo]) for (const k of ['torque', 'torqueOff']) if (e?.[k]) e[k] = e[k].map(([r, t]) => [r, t * 2]);

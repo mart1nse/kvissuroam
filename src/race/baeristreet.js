@@ -498,7 +498,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
         list.push([[T(i, a(i)), T(j, a(j)), T(j, b(j)), T(i, b(i))]]);
       }
     };
-    const pave = (i0, i1, a, b, kind = 'paver') => K.ribbon(F, i0, i1, a, b, kind);       // edges follow a(i), b(i) smoothly
+    const pave = (i0, i1, a, b, kind = 'paver', sub = 1) => K.ribbon(F, i0, i1, a, b, kind, false, sub);       // edges follow a(i), b(i) smoothly
     // a see-through pastel lane on the ground along a line of [x, z] points: fades in and out over `fade`
     // metres at the ends and over the outer 0.25 m at the sides, so it lies on the paving like paint
     const soft = { paint: [], brick: [], grass: [] };
@@ -739,7 +739,8 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
         const { a, b, c, d, gap } = VRIGHT, sm = (u) => u * u * (3 - 2 * u);
         return i <= a || i >= d ? 0 : i < b ? gap * sm((i - a) / (b - a)) : i <= c ? gap : gap * sm((d - i) / (d - c));
       };
-      pave(205, 290, (i) => hw(i) + 0.2 + vOff(i), (i) => hw(i) + 2.0 + vOff(i));
+      // (in cells of half a metre: it runs along the foot of the bank, whose steep crease poked through 2 m cells in teeth)
+      pave(205, 290, (i) => hw(i) + 0.2 + vOff(i), (i) => hw(i) + 2.0 + vOff(i), 'paver', 4);
       pave(VRIGHT.a, VRIGHT.d, (i) => hw(i) + 0.2, (i) => hw(i) + 0.25 + vOff(i), 'verge');        // the streets' shared grass
     }
 

@@ -3,6 +3,8 @@
 // tail lamps, anthracite bumpers, narrow black rubbing strips, chrome-framed grille and star.
 import * as THREE from 'three';
 import { Soup, buildBody, cutArches, decals, probe, clipSoup, rpoly, rect, stroke, grow, box, blob, cyl, tube, fromGeo, keyed, canvasTex, drawPlate, plate, assembleCar, arcPts } from './kit.js';
+import { useGlbBody } from './glbbody.js';
+import { offScan } from './offscan.js';
 import { part, planLine, sideLine, pushTri, sweep, plateShape, clip2, foldFlanks, lathe } from './parts.js';
 
 // real car (factory data): 4428 x 1678 x 1390 mm, wheelbase 2665, track 1437 front / 1418 rear,
@@ -59,6 +61,51 @@ function gulliWheel(R, width, rimR) {
     s.add(cyl(0.0095, 0.0095, 0.014, 6, { p: [xf + 0.026, Math.sin(a) * rf * 0.3, Math.cos(a) * rf * 0.3], r: [0, 0, -Math.PI / 2] }, 'chrome'));
   }
   s.add(lathe([[rf * 0.2, xf + 0.014], [rf * 0.2, xf + 0.028], [rf * 0.16, xf + 0.036], [rf * 0.06, xf + 0.04], [0.001, xf + 0.041]], 'chrome', 28));
+  return s;
+}
+
+// The wheel on Martin's own lowered 190E (his photo of 6 Dec 2026, plate 333 ALJ): a silver 15-slot alloy, its
+// face domed and cut by fifteen long teardrop slots (round outer end, narrow inner end), a flat centre with five
+// bolt holes round a star cap, a polished outer lip. Worn with the scanned body. Axis on X, outer face toward +X.
+function slotWheel(R, width, rimR) {
+  const s = new Soup(), hw = width / 2, sh = R - rimR;
+  s.add(lathe([[rimR - 0.006, -hw * 0.8], [rimR + sh * 0.3, -hw * 0.98], [rimR + sh * 0.7, -hw], [R - 0.016, -hw * 0.92], [R - 0.004, -hw * 0.76], [R, -hw * 0.45],
+    [R, hw * 0.45], [R - 0.004, hw * 0.76], [R - 0.016, hw * 0.92], [rimR + sh * 0.7, hw], [rimR + sh * 0.3, hw * 0.98], [rimR - 0.006, hw * 0.8]], 'rubber', 48));
+  s.add(lathe([[rimR - 0.012, hw * 0.78], [rimR - 0.012, -hw * 0.7]], 'darkalloy', 36));
+  // polished lip: a bright rolled edge, a short step down to the face
+  s.add(lathe([[rimR - 0.004, hw * 0.74], [rimR + 0.006, hw * 0.86], [rimR + 0.001, hw * 0.93], [rimR - 0.01, hw * 0.9], [rimR - 0.016, hw * 0.74], [rimR - 0.024, hw * 0.6]], 'chrome', 48));
+  s.add(fromGeo(new THREE.CircleGeometry(rimR - 0.01, 32), { p: [-hw * 0.3, 0, 0], r: [0, Math.PI / 2, 0] }, 'well'));
+  s.add(cyl(rimR * 0.72, rimR * 0.72, 0.02, 32, { p: [-hw * 0.1, 0, 0], r: [0, 0, Math.PI / 2] }, 'disc'));
+  // face: fifteen teardrop slots from 44 % to 90 % of the face's radius, the face domed toward the middle
+  const rf = rimR - 0.02, xf = hw * 0.36, N = 15, pitch = Math.PI * 2 / N;
+  const face = new THREE.Shape(); face.absarc(0, 0, rf, 0, Math.PI * 2, false);
+  for (let i = 0; i < N; i++) {
+    const a = i * pitch, ca = Math.cos(a), sa = Math.sin(a), r0 = rf * 0.44, r1 = rf * 0.9;
+    const w1 = rf * 0.068, w0 = rf * 0.024, c1 = r1 - w1, c0 = r0 + w0;
+    const pts = [];
+    for (let k = 0; k <= 8; k++) { const t = -Math.PI / 2 + Math.PI * k / 8; pts.push([c1 + Math.cos(t) * w1, Math.sin(t) * w1]); }      // round outer end
+    for (let k = 0; k <= 6; k++) { const t = Math.PI / 2 + Math.PI * k / 6; pts.push([c0 + Math.cos(t) * w0, Math.sin(t) * w0]); }      // narrow inner end
+    const h = new THREE.Path();
+    pts.reverse().forEach(([u, v], k) => { const x = u * ca - v * sa, y = u * sa + v * ca; if (k) h.lineTo(x, y); else h.moveTo(x, y); });
+    face.holes.push(h);
+  }
+  for (let i = 0; i < 5; i++) {                                         // bolt holes in the flat centre
+    const a = i * Math.PI * 2 / 5 + Math.PI / 2, h = new THREE.Path();
+    h.absarc(Math.cos(a) * rf * 0.27, Math.sin(a) * rf * 0.27, rf * 0.055, 0, Math.PI * 2, true);
+    face.holes.push(h);
+  }
+  const fg = new THREE.ExtrudeGeometry(face, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.0025, bevelSegments: 1, curveSegments: 6 });
+  const fp = fg.attributes.position, fn = fg.attributes.normal, DOME = 0.01;
+  for (let i = 0; i < fp.count; i++) {
+    const x = fp.getX(i), y = fp.getY(i), rr = Math.hypot(x, y), r = rr / rf, t = (0.95 - r) / 0.5;
+    fp.setZ(i, fp.getZ(i) + DOME * Math.max(0, Math.min(1, t)));   // the dome: up 10 mm from the lip to the centre
+    // the face's own normals from the dome's slope (normals worked out from its long thin triangles came out in bands)
+    if (fn.getZ(i) > 0.9 && t > 0 && t < 1 && rr > 1e-6) { const k = DOME / (0.5 * rf); const n = new THREE.Vector3(k * x / rr, k * y / rr, 1).normalize(); fn.setXYZ(i, n.x, n.y, n.z); }
+  }
+  fg.rotateY(Math.PI / 2); fg.translate(xf, 0, 0);
+  s.add(fromGeo(fg, null, 'alloy'));
+  s.add(lathe([[rf * 0.13, xf + 0.02], [rf * 0.13, xf + 0.03], [rf * 0.1, xf + 0.035], [rf * 0.04, xf + 0.037], [0.001, xf + 0.037]], 'chrome', 24));
+  s.add(star3d(rf * 0.085, 'darkalloy', false).xform(new THREE.Matrix4().makeRotationY(Math.PI / 2).premultiply(new THREE.Matrix4().makeTranslation(xf + 0.038, 0, 0))));
   return s;
 }
 
@@ -140,7 +187,12 @@ function atlasTex() {
 }
 
 // ---------------------------------------------------------------- the car
-export function buildW201() {
+// Martin's scanned body (public/models/w201.glb, from his Tripo model, cleaned with glb-tools/generic/build2.py +
+// w201.json). Lowered as his own car in his photo: the tyres fill the arches. The scan has its own dark wells.
+const SCAN = { liner: false, wheelOut: { front: 0, rear: 0 }, lower: 0.02, tail: 0.16, brake: 2.2 };
+
+export function buildW201({ scan = true } = {}) {
+  const scanned = scan && offScan;      // Martin's scanned body (only with ?off=100 for now)
   const body = buildBody({
     top: [[ZFB, 0.44], [ZFB + 0.001, 0.55, 0.01], [ZFB + 0.006, 0.765, 0.015], [ZFB + 0.035, 0.787, 0.03], [-1.6, 0.852, 0.4],
       [-1.0, 0.922, 0.25], [-0.78, 0.94, 0.04], [-0.17, 1.362, 0.16], [0.28, 1.39, 0.6], [0.84, 1.35, 0.16],
@@ -369,6 +421,9 @@ export function buildW201() {
     pal.add(cyl(0.002, 0.0035, 0.34, 6, { p: [ax, ay + 0.18, az] }, 'chrome'));
   }
 
-  const wheel = { soup: gulliWheel(0.311, 0.19, 0.1905) };
-  return assembleCar({ id: 'w201', dims: DIMS, parts: { paint, glass, pal, tail, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel });
+  // the scanned body wears the 15-slot wheels of Martin's own car (his photo), 16 inch on 205/55 R16
+  const wheel = { soup: scanned ? slotWheel(0.315, 0.2, 0.2032) : gulliWheel(0.311, 0.19, 0.1905) };
+  const car = assembleCar({ id: 'w201', dims: DIMS, parts: { paint, glass, pal, tail, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel });
+  if (!scanned) return car;
+  return useGlbBody(car, 'w201.glb', SCAN);
 }

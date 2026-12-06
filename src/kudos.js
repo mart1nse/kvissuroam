@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
 import { paintScale } from './world/paintscale.js';
+import { STEALTH } from './net/stealth.js';
 
 export const KUDOS_S = 5;              // how long the sign shows
 export { KUDOS_GAP_S } from './net/kudosrules.js';   // one sender to one receiver: once in this long (the server holds to it too)
@@ -38,9 +39,15 @@ const SPOTS = {
   cgt: { y: 0.99, z: 1.35, s: 0.72, tilt: 1.45, dark: true },
   lfa: { y: 1.125, z: 1.3, s: 0.6, tilt: 1.34, grid: [5, 2] },   // (on the scan's long rear glass)
   murcielago: { y: 1.075, z: 1.45, s: 0.62, tilt: 1.35, dark: true },   // (on the louvred engine cover, measured on the scan: its rear window is a slot under the roof's end)
+  gt3rs: { y: 1.17, z: 1.2, s: 0.55, tilt: 1.16, grid: [5, 2] },   // (on the scan's rear window, under the wing)
   rocket: { y: 1.054, z: 1.389, s: 0.52, tilt: 1.14, grid: [4, 2] },   // (on the scan's rear glass since 27 Nov: it was the stand-in's engine cover, and sank half into the glass; 10 cm up the glass so the name clears its lower edge, Martin 27 Nov)
   bus: { y: 1.95, z: 6.36, s: 1.0, tilt: 0, grid: [6, 3] },
 };
+// the F40's scanned body (6 Dec 2026: only in stealth mode until Martin says so, cars/models/f40.js): its engine cover is
+// 5 cm lower and less steep than the modelled one's, measured on the scan
+if (STEALTH) Object.assign(SPOTS.f40, { y: 1.02, tilt: 1.36 });
+// the 190E's scanned body (6 Dec 2026, stealth only as the F40's): its rear glass sits 12 cm further back and leans more
+if (STEALTH) Object.assign(SPOTS.w201, { y: 1.1, z: 1.25, tilt: 1.08 });
 // small thumbs in a row across the top of the window, rows downwards: [columns, rows] (default 6 x 2)
 for (const k of ['cgt', 'f40', 'murcielago']) { SPOTS[k].grid = [3, 1]; SPOTS[k].c = 0.2; SPOTS[k].low = true; }   // (engine cover, no window: a few only, a little bigger, at its back edge: the front one hides behind the roll hoops)
 SPOTS.m3.grid = [5, 2]; SPOTS.audi200.grid = [5, 2]; SPOTS.w201.grid = [5, 2]; SPOTS.impreza.grid = [5, 2];

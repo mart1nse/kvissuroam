@@ -735,6 +735,73 @@ export const CARS = {
     limiter: null,
     ref: { zeroTo100: 3.8, top: 330, powerKw: 426 },   // Lamborghini's 3.8 s and 330 km/h (Nardo: 330); road tests 0-60 mph 3.5 to 3.9
   },
+  gt3rs: {
+    // Porsche 911 GT3 RS (992, model year 2023; Martin 2026-12-06: "lets build the car 2023 porsche 911 gt3 rs", "the
+    // target car", stock and on its own tyres). Porsche's technical data: 4.0 litre flat six, 386 kW (525 PS) @ 8500,
+    // 465 Nm @ 6300, 9000 rpm; 7-speed PDK 3.75 / 2.38 / 1.72 / 1.34 / 1.11 / 0.96 / 0.84 on 4.27 (the GT3's gears, a
+    // shorter final drive); DIN 1450 kg, 4572 x 1900 x 1322 mm, wheelbase 2457; 275/35 ZR20 + 335/30 ZR21 Michelin
+    // Pilot Sport Cup 2 (Pirelli P Zero Trofeo R and Corsa as options); Cd 0.39 (cd x A 0.862); downforce 409 kg at 200
+    // km/h and 860 kg at 285 in the road setting; 0-100 3.2 s, top 296. Estimated and marked so: the torque curve
+    // between its two points, the weight split and height of its centre, the grip.
+    tyreWidth: [0.275, 0.335],   // m, front and rear (for the tyre marks)
+    id: 'gt3rs',
+    bodyLean: 0.6,   // drawn only: the body shows this much of its dive, squat and roll (Martin 30 Nov), the physics as before
+    name: 'Porsche 911 GT3 RS',
+    short: 'GT3 RS',
+    tag: 'GT3 RS',              // the online lists
+    year: 2023,
+    blurb: '4.0 flat six · 386 kW · 9000 rpm · 7-speed PDK · 860 kg of downforce',
+    mass: 1525,                 // DIN 1450 kg + driver
+    wheelbase: 2.457,
+    track: 1.606,               // (Porsche gives none for the RS: the GT3's 1584 / 1550 widened as the RS's bodywork is)
+    cgFront: 0.6,               // the flat six behind the rear axle: about 40 % front, 60 % rear (estimated)
+    cgHeight: 0.45,             // (estimated)
+    wheelRadius: 0.367,         // 335/30 ZR21 rear (275/35 ZR20 front, 0.350)
+    cdA: 0.862,                 // Porsche's own cd x A: it tops out at 296 as the real one, on drag
+    drive: 'rwd',
+    // Cup 2 tyres, wide, under a light car: 1.26 on its own (an estimate, the GT3's 1.24 a step up) and then x 1.1 with
+    // its brakes and the steering's limit (lockG) as well, the real car's grip on real road tyres being more than the
+    // game's (Martin 2026-12-06: "lets go perhaps with 1.1 for the rs": Audru in about 1:25 against the Carrera GT's
+    // 1:32.8, 8.4 % behind, as the two are at the Nordschleife, 6:49 and 7:30)
+    grip: 1.386,
+    brakeG: 1.155,              // (1.05 x 1.1)
+    lockG: 1.375,               // (1.25 x 1.1)
+    // its wing and floor (Porsche: 409 kg at 200 km/h, 860 kg at 285, in N per (m/s)^2): on the tyres as weight is, so
+    // it corners and brakes harder the faster it goes; physics.js aeroDown, and the server's check knows it
+    aeroDown: (860 * 9.81) / (285 / 3.6) ** 2,
+    tc: 1,                      // traction control: holds the tyres at their grip limit while the wheel is straight
+    tcSlip: 2,                  // ...but floored on the move it lets them spin up a little first
+    abs: 0.2,                   // a touch of anti-lock, as the other sports cars
+    // its stability control (PSM) under brakes at speed, as on the LFA and the Murciélago: the fronts kept to what the
+    // rears can balance from 70 km/h, wholly from 130, so the key held and the brakes stamped on do not bring the tail round
+    brakeKeep: [70, 130],
+    exhaust: { x: 0.075, y: 0.32, back: 1.0, flame: true, twin: true },   // its two big tips side by side in the middle of the diffuser
+    engine: {
+      type: 'ice',
+      idle: 900,
+      redline: 9000,
+      shiftRpm: 8900,
+      brakeDown: 0.86,          // braking into a corner it comes down early and keeps the revs up
+      pulses: 3,                // flat six: three firing pulses per revolution
+      revDrop: 6000,            // light flywheel, dry sump, titanium rods: the revs fall almost as quickly as the LFA's
+      revCut: 0.04, revCutDrop: 400,
+      // off the throttle: 4 litres of six cylinders at 13.3 : 1, about 55 Nm at 6000 rpm (an estimate)
+      brakeTorque: [30, 0.004],
+      // 4.0 litre flat six (102 x 81.5 mm, individual throttles): 465 Nm @ 6300, 386 kW @ 8500 (Porsche); the shape
+      // between them estimated from the 992 GT3's published curve
+      torque: [[900, 300], [2000, 335], [3000, 375], [4000, 405], [5000, 436], [6300, 465], [7000, 461], [8000, 446], [8500, 434], [9000, 405], [9400, 300]],
+      stallRpm: 4200,           // (a launch slips the clutch high, so it pulls clear of the bog)
+      rollStallRpm: 5600,       // floored on the move the clutch bites higher
+      converterGain: 1.6,
+    },
+    gears: [3.75, 2.38, 1.72, 1.34, 1.11, 0.96, 0.84],
+    reverse: 3.42,
+    finalDrive: 4.27,
+    efficiency: 0.88,
+    shiftTime: 0.1,             // PDK: the next gear is already in (the physics' own change takes its least)
+    limiter: null,
+    ref: { zeroTo100: 3.2, top: 296, powerKw: 386 },
+  },
   rocket: {
     // 2028 Tesla Roadster Rocket (Martin 2026-11-25): drives like the Roadster Performance (0-100 km/h in 1.6 s on
     // four underbody suction fans), plus ten cold-gas thrusters fed from one tank: BOOST and the kickflip
@@ -878,7 +945,7 @@ export const CARS = {
 // per car: it follows drive: 'awd' (`open` in substep, physics.js). It replaced the handbrake clutch
 // (engine.hbRevs, 22 Nov), which took the drive off all four wheels.
 
-export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'rocket', 'bus'];
+export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'gt3rs', 'rocket', 'bus'];
 
 // Cars nobody is shown yet (Martin 2026-11-25: the Rocket is hidden from all until he says): not in the garage,
 // not on the lap board, not accepted by the server. Stealth mode (?off=100, src/net/stealth.js) drives them.
@@ -886,12 +953,12 @@ export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', '
 // launch it for all players now!"; the Lexus LFA hidden from 5 Dec, live since 6 Dec, Martin: "lets release the lfa
 // perhaps? delete laps and put it live": the server held no lap, drag time or replay of it, and a browser that drove
 // it in stealth forgets its own once, src/race/forget.js)
-export const HIDDEN_CARS = ['murcielago'];   // (the Murciélago, hidden since 5 Dec 2026)
+export const HIDDEN_CARS = ['murcielago', 'gt3rs'];   // (the Murciélago, hidden since 5 Dec 2026; the GT3 RS, 6 Dec)
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [
   { name: 'EVERYDAY', ids: ['passat', 'crv', 'mazda6', 'rav4'] },
   { name: 'ELECTRIC', ids: ['enyaq', 'bz4x', 'rocket'] },
-  { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'lfa', 'impreza', 'focus', 'murcielago'] },
+  { name: 'PERFORMANCE', ids: ['f40', 'm3', 'cgt', 'lfa', 'impreza', 'focus', 'murcielago', 'gt3rs'] },
   { name: 'LOCAL HEROES', ids: ['w201', 'audi200', 'bus'] },   // the old Merc, the Audi wagon and the line 8 bus
 ];

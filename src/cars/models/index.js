@@ -13,11 +13,14 @@ import { buildRAV4 } from './rav4.js';
 import { buildMazda6 } from './mazda6.js';
 import { buildBZ4X } from './bz4x.js';
 import { buildF40 } from './f40.js';
+import { setOffScan } from './offscan.js';
+import { STEALTH } from '../../net/stealth.js';
 import { buildAudi200 } from './audi200.js';
 import { buildM3 } from './m3.js';
 import { buildImpreza } from './impreza.js';
 import { buildFocus } from './focus.js';
 import { buildLFA } from './lfa.js';
+import { buildGT3RS } from './gt3rs.js';
 import { buildMurcielago } from './murcielago.js';
 import { buildCGT } from './cgt.js';
 import { buildBus } from './bus.js';
@@ -28,8 +31,8 @@ import { buildModel3, buildAccord } from './saloons.js';
 import { buildCeedSW } from './ceed.js';
 import { buildModelY, buildMercE, buildMercGLC } from './dealers.js';
 
-export const CAR_IDS = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'rocket', 'bus'];
-const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buildRAV4, mazda6: buildMazda6, bz4x: buildBZ4X, f40: buildF40, audi200: buildAudi200, m3: buildM3, impreza: buildImpreza, focus: buildFocus, cgt: buildCGT, lfa: buildLFA, murcielago: buildMurcielago, bus: buildBus, rocket: buildRocket, passat: buildPassat,
+export const CAR_IDS = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', 'mazda6', 'bz4x', 'm3', 'impreza', 'focus', 'f40', 'cgt', 'lfa', 'murcielago', 'gt3rs', 'rocket', 'bus'];
+const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buildRAV4, mazda6: buildMazda6, bz4x: buildBZ4X, f40: buildF40, audi200: buildAudi200, m3: buildM3, impreza: buildImpreza, focus: buildFocus, cgt: buildCGT, lfa: buildLFA, gt3rs: buildGT3RS, murcielago: buildMurcielago, bus: buildBus, rocket: buildRocket, passat: buildPassat,
   // not drivable: the parked BMW on Jänese tänav (src/world/janese.js)
   f31: buildF31,
   // not drivable: parked saloons (src/world/parked.js)
@@ -47,6 +50,8 @@ const BUILDERS = { w201: buildW201, crv: buildCRV, enyaq: buildEnyaq, rav4: buil
 // worker is told it when it starts (it cannot read the page's address or storage).
 let city = typeof window !== 'undefined' ? CITY : 'tartu';
 export function setCarCity(c) { city = c; }
+// (scanned bodies shown only in stealth mode for now, offscan.js: the worker is told as it is told the city)
+export { setOffScan };
 export function buildCarModel(id, opts) {
   const build = BUILDERS[id];
   if (!build) throw new Error(`Unknown car model "${id}"`);
@@ -100,7 +105,7 @@ function startWorker() {
   try {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   } catch (e) { console.warn('car worker unavailable', e); workerOk = false; return null; }
-  worker.postMessage({ city });
+  worker.postMessage({ city, offScan: STEALTH });
   worker.onmessage = (e) => {
     const t0 = performance.now();
     try { carMessage(e); } finally { outside.note('car', t0); }      // (time outside the game's frame: src/hitches.js)

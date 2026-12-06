@@ -1318,9 +1318,14 @@ function substep(car, input, world, dt) {
     car.sealF = (car.sealF ?? 1) + ((surfF === 1 ? 1 : FAN_LOOSE) - (car.sealF ?? 1)) * k;
     car.sealR = (car.sealR ?? 1) + ((surfR === 1 ? 1 : FAN_LOOSE) - (car.sealR ?? 1)) * k;
   }
-  const fanF = fanN * (car.sealF ?? 1) * (car.b / L), fanR = fanN * (car.sealR ?? 1) * (car.a / L);
+  let fanF = fanN * (car.sealF ?? 1) * (car.b / L), fanR = fanN * (car.sealR ?? 1) * (car.a / L);
+  // (wings and floor, spec.aeroDown [N per (m/s)^2]: downforce growing with the square of the speed, split as the weight; the
+  // GT3 RS's 860 kg at 285 km/h, 6 Dec 2026)
+  if (s.aeroDown) { const d = s.aeroDown * car.vx * car.vx; fanF += d * (car.b / L); fanR += d * (car.a / L); }
   const fanK = 1 + (fanF + fanR) / (m * G);
-  const gripLock = Math.atan((1.25 * fanK * G * L) / (vS * vS));
+  // (spec.lockG: the lateral g the steering's limit allows, 1.25 unless a car's tyres hold more: the GT3 RS's x 1.1 with
+  // its grip, Martin 6 Dec 2026)
+  const gripLock = Math.atan(((s.lockG ?? 1.25) * fanK * G * L) / (vS * vS));
   const lock = Math.min(maxLock, gripLock);
   // In a slide the front wheels need the slide angle on top of the usual lock
   // to point where the car is going, so the limit is centred on that angle;

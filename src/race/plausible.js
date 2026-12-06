@@ -185,6 +185,9 @@ export function* carLimitsSteps(spec, every = 0) {
   const gripLoose = G * Math.max(TYRE_GRIP('gravel', 2) * Math.min(1, wide), TYRE_GRIP('road', 2) * looseWide) * (spec.looseGrip ?? 1) * 1.13 * fansLoose;
   const stopAll = Math.max(stop, 0.5 * G);
   lim = { top, pull, stop: stopAll, grip, loose: { grip: gripLoose, stop: Math.max(0.4 * G, stopAll * (gripLoose / grip)) } };
+  // (a wing's downforce, spec.aeroDown, grows with the square of the speed: the grip at speed v is grip x (1 + aero v^2);
+  // the GT3 RS holds 1.27 times its grip at 200 km/h, 1.56 at 285, 6 Dec 2026. Its brakes' share is in the measured stop.)
+  if (spec.aeroDown) lim.aero = spec.aeroDown / (light * G);
   // thrusters: dv, the speed a full tank can add (m/s: all its gas out at GAS_V, the car growing lighter as it
   // goes); a, the most the tail nozzles push the car at its lightest (m/s2); fill, seconds an empty tank takes to
   // fill; launch, the hardest it leaves a standstill (m/s2, for a stage's start: worker/stagecheck.js; the motors'
@@ -231,7 +234,7 @@ export function judgeDrive(xs, zs, ys, lim, k = {}) {
   const loose = k.loose && lim.loose ? k.loose : null;
   const looseK = k.looseGrip ?? Math.min(gripK, full ? THRUST_LOOSE_K : LOOSE_GRIP_K);
   // (the grip a half second may use, its leeway in)
-  const gripAt = (a, b) => (loose && loose[a] && loose[b] ? lim.loose.grip * looseK : lim.grip * gripK);
+  const gripAt = (a, b) => (loose && loose[a] && loose[b] ? lim.loose.grip * looseK : lim.grip * gripK) * (lim.aero ? 1 + lim.aero * Math.max(vh[a], vh[b]) ** 2 : 1);
   const stopAt = (a, b) => (loose && loose[a] && loose[b] ? lim.loose.stop : lim.stop);
   // speed at each sample from the places on both sides of it (level, and with the climb), its heading, and
   // whether a hop is near (those samples are not driving)

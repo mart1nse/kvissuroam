@@ -38,6 +38,7 @@ const SPOTS = {
   cgt: { y: 0.99, z: 1.35, s: 0.72, tilt: 1.45, dark: true },
   lfa: { y: 1.125, z: 1.3, s: 0.6, tilt: 1.34, grid: [5, 2] },   // (on the scan's long rear glass)
   murcielago: { y: 1.075, z: 1.45, s: 0.62, tilt: 1.35, dark: true },   // (on the louvred engine cover, measured on the scan: its rear window is a slot under the roof's end)
+  gt3rs: { y: 1.17, z: 1.2, s: 0.55, tilt: 1.16, grid: [5, 2] },   // (on the scan's rear window, under the wing)
   rocket: { y: 1.054, z: 1.389, s: 0.52, tilt: 1.14, grid: [4, 2] },   // (on the scan's rear glass since 27 Nov: it was the stand-in's engine cover, and sank half into the glass; 10 cm up the glass so the name clears its lower edge, Martin 27 Nov)
   bus: { y: 1.95, z: 6.36, s: 1.0, tilt: 0, grid: [6, 3] },
 };

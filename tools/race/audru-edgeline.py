@@ -55,6 +55,7 @@ FOLLOW = 0.35                              # m the paint's side may move from on
 
 mos = sys.argv[1]
 CHECK = len(sys.argv) > 2 and sys.argv[2] == 'check'
+PASSES = os.environ.get('PASSES', '123')           # which passes run (PASSES=3: only the straights, on a lap 1-2 already did)
 lap = json.load(open(LAPF))
 P, HW = np.array(lap['pts'], float), np.array(lap['hw'], float)
 N = len(P)
@@ -73,7 +74,7 @@ before = {s: E[s].copy() for s in E}
 M = np.load(mos, mmap_mode='r')
 u = np.arange(-1.6, 1.6001, 1 / 32)
 
-for SIDE, a, b, none, hold, win, ramp in STRETCHES:
+for SIDE, a, b, none, hold, win, ramp in (STRETCHES if '1' in PASSES else ()):
     ii = np.arange(a, b + 1)
     X = E[SIDE][ii, 0, None] + NRM[ii, 0, None] * SIDE * u
     Z = E[SIDE][ii, 1, None] + NRM[ii, 1, None] * SIDE * u
@@ -115,7 +116,7 @@ FIXED = {1: [], -1: [(80, 116)]}
 dress0 = json.load(open(DRESS))
 ut = np.arange(-1.2, 1.2001, 1 / 32)
 KT = int(0.22 * 32)                        # (the sides of a line: 0.22 m either way)
-for SIDE in (1, -1):
+for SIDE in ((1, -1) if '2' in PASSES else ()):
     mouth = np.array(dress0['openL' if SIDE == 1 else 'openR']).astype(bool)
     kerb = np.zeros(N, bool)
     for k in dress0['kerbs']:
@@ -156,6 +157,58 @@ for SIDE in (1, -1):
     mv = np.einsum('ij,ij->i', E[SIDE] - was, NRM * SIDE)
     print(f'whole lap, {"left" if SIDE == 1 else "right"}: photo line read at {int(ok.sum())} of {N} points; edge moved '
           f'over 0.1 m at {int((np.abs(mv) > 0.1).sum())}, over 0.2 m at {int((np.abs(mv) > 0.2).sum())}, most {np.abs(mv).max():.2f} m at {int(np.abs(mv).argmax())}')
+
+# ---- 3. straights laid straight (Martin 6 Dec 2026, evening: "after the first hard lefthander and in the end of that straight.
+# the cones are in good position, but the painted white line should track the straight white line from the map pic"). Pass 2
+# follows the photo only where it reads a line; past the mouth on the straight after the hairpin the paint is faint and the
+# edge bulged 0.7 m out. On a STRAIGHT the photo's line is one straight line: fitted (trimmed least squares) to the strong
+# readings of its middle, and the edge laid LINE_MID m inside it, eased in over RAMP3 points at both ends.
+STRAIGHTS = [(1, 396, 472)]
+RAMP3, STRONG = 4, 14
+for SIDE, a, b in (STRAIGHTS if '3' in PASSES else ()):
+    ii = np.arange(a, b + 1)
+    mouth = np.array(dress0['openL' if SIDE == 1 else 'openR']).astype(bool)
+    n = NRM[ii] * SIDE
+    X = E[SIDE][ii, 0, None] + n[:, 0, None] * ut
+    Z = E[SIDE][ii, 1, None] + n[:, 1, None] * ut
+    r, c = (Z - MZ0) / MPX - 0.5, (X - MX0) / MPX - 0.5
+    I = np.stack([ndimage.map_coordinates(np.asarray(M[..., ch], np.float32), [r.ravel(), c.ravel()], order=1).reshape(X.shape)
+                  for ch in range(3)], -1)
+    g = ndimage.gaussian_filter1d(I.mean(-1), 1.0, axis=1)
+    stand = g - np.maximum(np.roll(g, KT, 1), np.roll(g, -KT, 1))
+    stand[:, :KT] = stand[:, -KT:] = 0
+    stand[(I.max(-1) - I.min(-1)) > 40] = 0
+    peak = (stand >= np.roll(stand, 1, 1)) & (stand >= np.roll(stand, -1, 1)) & (stand >= STRONG)
+    Q = []
+    for k, i in enumerate(ii):
+        if mouth[i % N]:
+            continue
+        ks = np.nonzero(peak[k] & (np.abs(ut - LINE_MID) <= 1.0))[0]
+        if len(ks):
+            j = ks[np.argmin(np.abs(ut[ks] - LINE_MID))]
+            Q.append(E[SIDE][i] + n[k] * ut[j])
+    Q = np.array(Q)
+    o = E[SIDE][a]
+    d = (E[SIDE][b] - o) / np.hypot(*(E[SIDE][b] - o))
+    sq, dq = (Q - o) @ d, (Q - o) @ np.array([-d[1], d[0]])
+    keep = np.ones(len(Q), bool)
+    for _ in range(4):
+        k1, k0 = np.polyfit(sq[keep], dq[keep], 1)
+        res = dq - (k0 + k1 * sq)
+        keep = np.abs(res) < max(0.06, 2.5 * np.median(np.abs(res[keep])))
+    q0 = o + np.array([-d[1], d[0]]) * k0
+    dl = d + np.array([-d[1], d[0]]) * k1
+    dl /= np.hypot(*dl)
+    x = np.array([cross(dl, q0 - E[SIDE][i]) / cross(dl, nn) for i, nn in zip(ii, n)])
+    T = E[SIDE][ii] + n * (x - LINE_MID)[:, None]
+    w = np.clip(np.minimum(ii - a, b - ii) / RAMP3, 0, 1)
+    w = (w * w * (3 - 2 * w))[:, None]
+    was = E[SIDE][ii].copy()
+    E[SIDE][ii] = was * (1 - w) + T * w
+    mv = np.einsum('ij,ij->i', E[SIDE][ii] - was, n)
+    print("  kept along the chord (m):", " ".join(f"{v:.0f}" for v in np.sort(sq[keep])))
+    print(f'straight {"left" if SIDE == 1 else "right"} {a}-{b}: {len(Q)} readings, {int(keep.sum())} kept, spread '
+          f'{np.std(res[keep]) * 100:.1f} cm; edge moved ' + ' '.join(f'{i}:{m:+.2f}' for i, m in zip(ii[::4], mv[::4])))
 
 P2 = (E[1] + E[-1]) / 2
 HW2 = np.hypot(*(E[1] - E[-1]).T) / 2

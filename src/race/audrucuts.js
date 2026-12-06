@@ -1,6 +1,7 @@
 // Corner cuts on the Audru circuit (Pärnu) that cost time, shared by the page (race.js) and the server (worker/index.js).
 //
-// Martin, 6 Dec 2026: "add cutting penalty when going more than 2m inside the apex with center of car". Each corner of the
+// Martin, 6 Dec 2026: "add cutting penalty when going more than 2m inside the apex with center of car", then "reduce the
+// inside apex cutting by 1m": 1 m. Each corner of the
 // lap has its inside: a car whose middle goes more than APEX_OVER metres past the inside white line (the lap's edge on the
 // corner's inside, HW from the lap's line), up to APEX_DEEP metres past it, has CUT_PEN seconds on its lap, once a lap
 // for each corner (as Pirita's cuts, src/race/piritacuts.js: race.js st.pen and the lap's `pen`; the server counts them
@@ -14,7 +15,7 @@
 // straight line down it across the grass saved 11 m before the gentle bends counted). The sides as the lap's normal
 // (t.z, -t.x) counts them: 1 left, -1 right (tools/race/build-audru.py, src/world/prn/audru.js).
 export const CUT_PEN = 5;
-export const APEX_OVER = 1;            // m past the inside line before it counts (2 until Martin, 6 Dec 2026: "reduce the inside apex cutting by 1m")
+export const APEX_OVER = 1;            // m past the inside line before it counts (2 until Martin 6 Dec 2026 10:47: "reduce the inside apex cutting by 1m")
 export const APEX_DEEP = 30;           // m past it, and no further (a car out there is on another part of the lap's ground)
 const W = 25;                          // lap points either side for the chord
 const BOW = 1;                         // m the chord's middle lies to one side before that side is a bend's inside

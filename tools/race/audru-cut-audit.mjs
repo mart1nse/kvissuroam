@@ -1,6 +1,6 @@
 // The Audru circuit's short cuts, all of them (Martin, 6 Dec 2026: "check for cutting options and make sure not possible.
 // there are a few tarmac roads inbetween the area"): every straight drive from one place of the lap to another further
-// on (from its line, or from just inside the 2 m the corner cut rule leaves free, src/race/audrucuts.js, on either side),
+// on (from its line, or from just inside the metre the corner cut rule leaves free, src/race/audrucuts.js, on either side),
 // through the lap timer's rules as race.js judges them: the hidden gates in order (src/race/lapgates.js; two or more left
 // out cancel the lap at a strict gate, else it is not counted at the line), metres off the track (300 cancel), and the
 // corner cut seconds. A drive through a wall (the pit wall, tyre walls, belts, rails: src/world/prn/audru-dress.json) or
@@ -10,7 +10,7 @@
 import fs from 'fs';
 import zlib from 'zlib';
 import { lapGates, throughGate } from '../../src/race/lapgates.js';
-import { audruCuts } from '../../src/race/audrucuts.js';
+import { audruCuts, APEX_OVER } from '../../src/race/audrucuts.js';
 
 const R = new URL('../../', import.meta.url).pathname;
 const LAP = JSON.parse(fs.readFileSync(R + 'src/race/audru.json'));
@@ -91,13 +91,14 @@ function judge(a, b, i, j) {
   // on along the lap from j: its gates in order
   const m = firstGateFrom(j);
   if (m > gate + 1) return { why: G[m]?.strict ? 'cancel' : 'not counted' };
-  // (a drive that never leaves the track by more than the free 2 m (and a little: the line drawn between lap points) is a racing line, not a short cut)
-  if (out <= 2.3) return { why: 'on track' };
+  // (a drive that never leaves the track by more than the free APEX_OVER (and a little: the line drawn between lap points) is a racing line, not a short cut)
+  if (out <= APEX_OVER + 0.3) return { why: 'on track' };
   return { why: '', out };
 }
 
 const found = [];
-const ends = (i) => [[P[i][0], P[i][1], 'line'], ...[1, -1].map((sd) => [P[i][0] + NX[i] * sd * (HW[i] + 1.9), P[i][1] + NZ[i] * sd * (HW[i] + 1.9), sd > 0 ? 'L+1.9' : 'R+1.9'])];
+const IN = APEX_OVER - 0.1;
+const ends = (i) => [[P[i][0], P[i][1], 'line'], ...[1, -1].map((sd) => [P[i][0] + NX[i] * sd * (HW[i] + IN), P[i][1] + NZ[i] * sd * (HW[i] + IN), sd > 0 ? `L+${IN}` : `R+${IN}`])];
 const tally = {};
 for (let i = 0; i < N; i += 2) {
   for (let dj = 6; dj <= 500; dj += 2) {

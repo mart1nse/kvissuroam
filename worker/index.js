@@ -1881,7 +1881,7 @@ export class Lobby extends DurableObject {
       if (!why && crashPen > (lap.pen || 0)) { why = `crash: the drive has ${drive.crashes} of them, its time ${lap.pen || 0} s of penalty`; told = 'crash'; }
       // and on Tallinn's lap the seconds for its penalty corners (src/race/piritacuts.js; 0.4 m past the line here, so
       // a drive the page saw stay just inside is not refused over a centimetre)
-      // (and the Audru circuit's bends, src/race/audrucuts.js: the car's middle over APEX_OVER (1 m) past a bend's inside line)
+      // (and the Audru circuit's bends, src/race/audrucuts.js: the car's middle over 1 m past a bend's inside line)
       const cutPen = why || track !== 'toomemagi' || !drive.xs ? 0
         : this.city === 'tallinn' ? cutPenIn(drive.xs, drive.zs, 0.4)
         : this.city === 'parnu' ? (this.audruCuts ||= audruCuts(this.course.LAP)).cutPenIn(drive.xs, drive.zs, 0.4) : 0;

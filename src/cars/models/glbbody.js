@@ -159,7 +159,7 @@ export function useGlbBody(car, file, opts = {}) {
       const m = new THREE.Mesh(src.geometry, lit ? src.material.clone() : src.material);
       if (lit) delete m.material.userData.glb;      // (the lamps' own copy is this car's: freed with it)
       if (lit) car.lit[src.material.name === 'lamps' ? 'glbLamps' : 'glb'] = m.material;
-      m.name = `${car.group.name}_glb`; m.position.y = -lower; m.castShadow = true; m.receiveShadow = true;
+      m.name = `${car.group.name}_glb`; m.position.y = -lower; m.castShadow = m.material.name !== 'lensglass'; m.receiveShadow = true;   // (lensglass: the F40's see-through headlamp covers, no shadow on the lamps under them)
       car.group.add(m);
       car.triangles = (car.triangles || 0) + src.geometry.index.count / 3;
     }

@@ -324,7 +324,9 @@ export class GravelCore {
 // never in step. Every bump is its own: how hard (now and then a hard one), a thump of the wheel and the body (75 to
 // 125 Hz, ringing a few hundredths of a second), the slap of the tread on the rib (a burst of noise in a band that
 // changes from bump to bump), and on a hard one the clatter of something loose in the car. At a crawl they are single
-// knocks; at racing speed they run into the hard, uneven "brrrr". mask: which wheels are on a kerb (bit 0 front left,
+// knocks; at racing speed they run into the hard, uneven "brrrr". Since Martin's "less rattly and more solid vibration" (6 Dec 2026)
+// the bumps are near even and drive the body's two short resonances and a low buzz at their own rate; the tread's slap
+// is low and quiet and the clatter rare. mask: which wheels are on a kerb (bit 0 front left,
 // 1 front right, 2 rear left, 3 rear right). Nothing runs while no wheel is on one.
 export class KerbCore {
   constructor(sr, seed = 7) {
@@ -336,24 +338,30 @@ export class KerbCore {
     this.v = Array.from({ length: 12 }, () => ({ on: false, t: 0, a: 0, c1: 0, c2: 0, y1: 0, y2: 0, ns: 0, nd: 0, bp: new Bq(), r1: 0, r2: 0, rc1: 0, rc2: 0, ra: 0 }));
     this.vi = 0;
     this.hp = new Bq().set('hp', 32, 0.7, sr);
-    this.lp = new Bq().set('lp', 6000, 0.6, sr);
+    this.lp = new Bq().set('lp', 2400, 0.6, sr);
     this.gain = 0; this.idle = 0; this.share = 1;
+    // the car's body and suspension: two resonances that every bump sets ringing, and that keep ringing into the next
+    // (Martin, 6 Dec 2026: "less rattly and more solid vibration"): a steady drone at the bump rate, not single knocks
+    const ring = (f, t) => { const d = Math.exp(-1 / (t * sr)), w = TAU * f / sr; return { c1: 2 * d * Math.cos(w), c2: -d * d, y1: 0, y2: 0, g: 1 - d }; };
+    this.body = [ring(88 + 10 * this.rnd(), 0.018), ring(172 + 16 * this.rnd(), 0.012)];
+    this.kick = 0; this.kickLp = new Bq().set('lp', 260, 0.7, sr); this.kickLp2 = new Bq().set('lp', 320, 0.6, sr);
   }
   rnd() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   set(q) { Object.assign(this.p, q); }
   bump(hard, front) {
     const sr = this.sr, v = this.v[this.vi]; this.vi = (this.vi + 1) % this.v.length;
-    const a = (0.55 + 0.75 * this.rnd()) * (hard ? 1.7 : 1) * (front ? 1 : 0.85) * this.share;
+    const a = (0.85 + 0.3 * this.rnd()) * (hard ? 1.3 : 1) * (front ? 1 : 0.9) * this.share;
+    this.kick += a;                                       // (into the body's two resonances)
     // the body: a two-pole ring, 75-125 Hz (55-90 until Martin wanted it a bit higher, 6 Dec), decaying in 15-35 ms
     const f = 75 + 50 * this.rnd(), dec = Math.exp(-1 / ((0.015 + 0.02 * this.rnd()) * sr)), w = TAU * f / sr;
     v.c1 = 2 * dec * Math.cos(w); v.c2 = -dec * dec; v.y1 = a * Math.sin(w) * 0.9; v.y2 = 0;
     // the slap: noise in a band of its own, 3-7 ms
-    v.bp.set('bp', 950 + 2100 * this.rnd() * this.rnd() + this.p.rough * 900 * this.rnd(), 0.9 + this.rnd(), sr);
+    v.bp.set('bp', 450 + 500 * this.rnd() + this.p.rough * 700 * this.rnd(), 0.8, sr);
     v.ns = a * (0.8 + 0.6 * this.rnd()); v.nd = Math.exp(-1 / ((0.003 + 0.004 * this.rnd()) * sr));
     // the clatter of something loose: only on a hard one, a ring of 280-620 Hz
-    if (hard || this.rnd() < 0.12) {
+    if (hard && this.rnd() < 0.3) {
       const fr = 280 + 340 * this.rnd(), dr = Math.exp(-1 / ((0.012 + 0.02 * this.rnd()) * sr)), wr = TAU * fr / sr;
-      v.rc1 = 2 * dr * Math.cos(wr); v.rc2 = -dr * dr; v.r1 = a * 0.35 * Math.sin(wr); v.r2 = 0; v.ra = 1;
+      v.rc1 = 2 * dr * Math.cos(wr); v.rc2 = -dr * dr; v.r1 = a * 0.12 * Math.sin(wr); v.r2 = 0; v.ra = 1;
     } else v.ra = 0;
     v.on = true; v.t = 0;
   }
@@ -378,8 +386,8 @@ export class KerbCore {
         wk.ph += rate;
         if (wk.ph >= wk.next) {
           wk.ph -= wk.next;
-          wk.next = 0.82 + 0.36 * this.rnd() * (1 + p.rough);         // the next rib a little early or late
-          this.bump(this.rnd() < 0.07, k < 2);
+          wk.next = 0.94 + 0.12 * this.rnd() * (1 + p.rough);         // the next rib a touch early or late (0.82-1.18 when it rattled)
+          this.bump(this.rnd() < 0.03, k < 2);
         }
       }
       let y = 0;
@@ -390,9 +398,12 @@ export class KerbCore {
         const ns = v.bp.run((this.rnd() * 2 - 1) * v.ns); v.ns *= v.nd;
         let r = 0;
         if (v.ra) { r = v.rc1 * v.r1 + v.rc2 * v.r2; v.r2 = v.r1; v.r1 = r; }
-        y += b * 1.1 + ns * 2.2 + r;
+        y += b * 0.35 + ns * 0.45 + r;
         if (++v.t > sr * 0.12) v.on = false;
       }
+      const x = this.kickLp.run(this.kick); this.kick = 0;
+      for (let r = 0; r < 2; r++) { const R = this.body[r], z = R.c1 * R.y1 + R.c2 * R.y2 + x * R.g; R.y2 = R.y1; R.y1 = z; y += z * (r ? 3 : 5); }
+      y += this.kickLp2.run(x) * 40;                     // (and the bumps themselves, a buzz at their rate)
       this.gain += (gTarget - this.gain) * kg;
       out[i] = this.lp.run(this.hp.run(y)) * this.gain;
     }

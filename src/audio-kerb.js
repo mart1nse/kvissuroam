@@ -21,7 +21,7 @@ const KIND = {
 export const KERB_LEVEL = 1;
 // the worklet's output gain: with one side's wheels on a kerb at speed about 0.09 RMS, 10-11 dB over the first
 // version and a little over the engine's own level in the car's bus (~0.07)
-export const KERB_REAL_LEVEL = 0.11;
+export const KERB_REAL_LEVEL = 0.135;   // (0.11 while it rattled; the solid vibration of 6 Dec at the same loudness)
 const ROUGH = { [RIB]: 0, [COBBLE]: 1 };
 const bits = (m) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1);
 

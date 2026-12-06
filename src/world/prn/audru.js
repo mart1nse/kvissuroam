@@ -68,6 +68,45 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   group.name = 'audru';
   scene.add(group);
   let built = false, done = false, cones = null;
+  // The circuit is dressed in one go as the car comes, but its map squares come one by one: where a square's ground was
+  // not in yet, the ground's height was the far coarse grid's, 5 to 15 cm under the real ground on the north and south
+  // ends, and the kerbs and white lines laid on it were under the ground that came later. From afar they showed (their
+  // depth pulled forward a little), and as the car came near the ground covered them (Martin 6 Dec 2026: "some kerbs
+  // keep disappearing before me when i aproach them"). So the whole build reads the heights as they were when it began
+  // (`rough`: the squares not in then, read on the coarse grid all through), and when such a square comes, whatever was
+  // laid on it is lifted by the difference, once, in the work queue (settle). Nothing is done in a frame meanwhile.
+  const SEC = world.meta.sector, rough = new Set(), laid = [], laidInst = [];
+  const sectorAt = (x, z) => world.sectors.get((Math.floor((x - SEC.grid0) / SEC.size) + 512) * 4096 + (Math.floor((z - SEC.grid0) / SEC.size) + 512));
+  function* settle(s) {
+    if (s.state !== 'ready') { rough.add(s); return; }
+    const lift = (x, z) => world.heightAt(x, z) - world.coarseHeight(x, z);
+    const inS = (x, z) => x >= s.x0 && x < s.x1 && z >= s.z0 && z < s.z1;
+    for (const m of laid) {
+      const pa = m.geometry.attributes.position, a = pa.array;
+      let moved = false;
+      for (let i = 0; i < a.length; i += 3) {
+        if (!inS(a[i], a[i + 2])) continue;
+        a[i + 1] += lift(a[i], a[i + 2]); moved = true;
+        if ((i & 3071) === 0 && jobs.late()) yield;
+      }
+      if (moved) { pa.needsUpdate = true; m.geometry.computeBoundingSphere(); }
+    }
+    const mx = new THREE.Matrix4();
+    for (const im of laidInst) {
+      let moved = false;
+      for (let k = 0; k < im.count; k++) {
+        im.getMatrixAt(k, mx);
+        const e = mx.elements;
+        if (!inS(e[12], e[14])) continue;
+        e[13] += lift(e[12], e[14]); im.setMatrixAt(k, mx); moved = true;
+      }
+      if (moved) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); }
+      if (jobs.late()) yield;
+    }
+    cones?.reground();
+  }
+  const settleSoon = (s) => { if (!done || !rough.delete(s)) return; jobs.add(function* () { yield* settle(s); }, 'audru circuit: ground came'); };
+  world.onSectorLoad(settleSoon);
   // where the tyres rattle: every kerb, from a tyre's half width inside its edge to just past its far side
   // (src/race/rattle.js; positions only, a few hundred flat pieces)
   for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) addRattle([atF(k.a + j, 0, -0.15, k.s), atF(k.a + j, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, -0.15, k.s)], RIB);
@@ -87,7 +126,8 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   }
 
   function* build() {
-    const h = (x, z) => world.heightAt(x, z);
+    for (const s of world.sectors.values()) if (s.state !== 'ready') rough.add(s);
+    const h = (x, z) => { const s = sectorAt(x, z); return s && rough.has(s) ? world.coarseHeight(x, z) : world.heightAt(x, z); };
     // a wall's own heights: the ground's under each of its points, evened out along it (the lidar's ground wobbles 3 to
     // 5 cm from one 2 m point to the next beside a wall, and a wall standing on that had a wavy foot and top, plain to see
     // on the simple ground of the low graphics: Martin 5 Dec 2026, "wavy edge to the barrier on the right")
@@ -108,7 +148,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, mat);
       m.receiveShadow = true; m.matrixAutoUpdate = false;
-      group.add(m);
+      group.add(m); laid.push(m);
       return m;
     };
     const flat = (order) => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order });
@@ -140,7 +180,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         g.setIndex(idx);
         const m = new THREE.Mesh(g, bladesMaterial());
         m.matrixAutoUpdate = false; m.renderOrder = 1;
-        group.add(m);
+        group.add(m); laid.push(m);
       }
     }
     yield;
@@ -333,7 +373,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         if (jobs.late()) yield;
       }
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-      for (const im of instanced(tyrePile(), mat, list, 120)) { im.castShadow = shadows; im.userData.within = 420; group.add(im); yield; }
+      for (const im of instanced(tyrePile(), mat, list, 120)) { im.castShadow = shadows; im.userData.within = 420; group.add(im); laidInst.push(im); yield; }
     }
     // ---- orange cones: a row across each link road's mouth, as the photos show them closed off; a car knocks them flying
     // (Martin 6 Dec 2026: "let the cones on the track fly away"): the drag strip's cones (src/race/dragcones.js) at the
@@ -349,7 +389,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           spots.push([x, z, Math.atan2(NX[i], -NZ[i]) + (i % 6) * 0.13]);
         }
       }
-      cones = createCones({ group, spots, groundY: h, mid: CENTRE, near: NEAR, size: CONE_SIZE, color: CONE, footColor: CONE_FOOT, sound });
+      cones = createCones({ group, spots, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: NEAR, size: CONE_SIZE, color: CONE, footColor: CONE_FOOT, sound });
       for (const m of cones.meshes) m.castShadow = shadows;
     }
     yield;
@@ -362,6 +402,8 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
     }
     done = true;
+    // (the squares that came while it was being built: lifted now)
+    for (const s of [...rough]) if (s.state === 'ready') settleSoon(s);
   }
 
   return {

@@ -166,5 +166,17 @@ export function createCones({ group, spots, groundY, mid, sound = null, size = 1
     last.clear();
   }
 
-  return { update, reset, meshes, get knocked() { return cones.filter((c) => c.down).length; } };
+  // the ground under them read again (it came after they were stood: the Audru circuit's, src/world/prn/audru.js)
+  function reground() {
+    let any = false;
+    for (let i = 0; i < n; i++) {
+      const c = cones[i], y = groundY(c.x, c.z);
+      if (Math.abs(y - c.y) < 0.005) continue;
+      c.y = y;
+      if (!c.down) { stand(i); any = true; }
+    }
+    if (any) dirty();
+  }
+
+  return { update, reset, reground, meshes, get knocked() { return cones.filter((c) => c.down).length; } };
 }

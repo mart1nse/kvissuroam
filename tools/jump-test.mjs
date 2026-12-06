@@ -82,5 +82,33 @@ for (const spec of Object.values(CARS)) {
     check(Math.abs(r.car.y - h(-r.car.z)) < 0.02 && Math.abs(r.car.yaw) < 0.05, 'should be settled and straight afterwards');
   }
 }
+
+// Sharp-topped hills (Martin, 6 Dec 2026, Pärnu: fast over a hill with a sharp top the car "is in some sense stuck to the
+// mountain and brings it quickly back, ignoring the logical jump arc"). The edge tipping of src/cars/tip.js took the
+// rear wheels still on the climb for a car driving slowly off an edge and held the body to them, over the top and down
+// the far side. A short steep hump must throw the car on its arc, and a flat top that ends in a steep bank must let it
+// fly off, not carry it down the bank. Up: 50 % over 4 m, a sharp top, 50 % down; flat: a 30 m top, then 50 % down.
+const hump = (s) => { const d = s - 150; return d < -4 ? 0 : d < -0.5 ? (d + 4) * 0.5 : d < 0.5 ? 1.75 + 0.5 * (d + 0.5) - (d + 0.5) ** 2 / 2 : Math.max(0, 2 - (d - 0.5) * 0.5); };
+const bank = (s) => (s < 90 ? 0 : s < 120 ? (s - 90) * 0.2 : s < 150 ? 6 : Math.max(0, 6 - (s - 150) * 0.5));
+console.log('\nsharp-topped hills');
+for (const spec of Object.values(CARS)) {
+  if (spec.id === 'bus' || spec.id === 'rocket') continue;
+  for (const [name, h, kmh, top, least] of [['steep hump', hump, 100, 150, 0.6], ['flat top to a bank', bank, 70, 150, 0.9]]) {
+    const w = world(h);
+    const car = createCar(spec, { x: 0, z: 0, yaw: 0, y: 0 });
+    car.vx = kmh / 3.6;
+    let t = 0, held = 0, air = 0, peak = 0;
+    while (-car.z < top + 60 && t < 20) {
+      stepCar(car, { up: Math.max(0, Math.min(0.6, (kmh / 3.6 + 0.5 - car.vx) * 0.6)) }, w, dt);
+      t += dt;
+      if (car.tip) held += dt;
+      if (car.airborne) air += dt;
+      if (-car.z > top) peak = Math.max(peak, car.hy - h(top));
+    }
+    console.log(`  ${spec.short.padEnd(10)} ${name} at ${kmh} km/h: held ${held.toFixed(2)} s, ${air.toFixed(2)} s in the air, ${peak.toFixed(2)} m over the top`);
+    check(held < 0.2, `${spec.short} ${name}: held to the ground over the top for ${held.toFixed(2)} s`);
+    check(air > least, `${spec.short} ${name}: only ${air.toFixed(2)} s in the air`);
+  }
+}
 console.log(ok ? '\njumps OK' : '\njumps FAILED');
 process.exit(ok ? 0 : 1);

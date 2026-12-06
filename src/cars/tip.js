@@ -28,6 +28,7 @@ export const CLEAR = 0.16;                          // m from the ground to the 
 const LET_GO = 0.08;                         // m of car still over the edge when it is let go
 const D_MAX = 1.3, W_MAX = 3.5;              // most it tips before the air has it (rad), fastest (rad/s)
 export const TIPPED = 0.3;                   // car.tipped as it is let go (physics.js: and the pace it starts to fall back at)
+const OVER = 0.1;                            // m the carrying wheels lie below the plane of the top they were on: gone over it
 const STEEP = 1.0;                           // the top's steepest slope along the car (a 45 degree roof)
 
 const at = (world, x, z, y) => (world.groundAt ? world.groundAt(x, z, y) : world.heightAt(x, z));
@@ -69,7 +70,8 @@ export function edgeStart(car, world, h, fx, fz, rx, rz, gy, landing = false) {
     const d = pitchAx ? sg * (ref - car.pitch) : sg * (car.roll - ref);
     // (a body that lies quite otherwise than the top does, on the facets of a roof: no edge it is driving off)
     if (d < -0.15 || d > 0.4) continue;
-    car.tip = { ax: pitchAx ? 0 : 1, sg, ref, d: Math.max(-0.1, Math.min(0.3, d)), w: 0, hS, h1: h[c1], h2: h[c2], dm: 0, last: car.time };
+    // (ox, oz, oh: where the carrying wheels stood on the top, to tell when they have gone over it too)
+    car.tip = { ax: pitchAx ? 0 : 1, sg, ref, d: Math.max(-0.1, Math.min(0.3, d)), w: 0, hS, h1: h[c1], h2: h[c2], dm: 0, last: car.time, ox: mx - ux * m, oz: mz - uz * m, oh: hS, over: false };
     return;
   }
   // one wheel alone: the lowest, HANG below the plane of the other three, which the middle lies in too
@@ -92,6 +94,21 @@ function letGo(car, t, below) {
   if (t.ax === 0) car.pitchRate = -t.sg * w; else car.rollRate = t.sg * w;
   car.tipped = TIPPED;
   return null;
+}
+
+// The car is thrown off the top it was tipping over (physics.js, FLY_GAP): the wheels still on it no longer hold the
+// body up, it flies on as it left with the turning it has, a jump and not a fall, so it comes down on its wheels as
+// from any jump (Martin, 6 Dec 2026, Pärnu: fast over a sharp-topped hill the car "is in some sense stuck to the
+// mountain and brings it quickly back, ignoring the logical jump arc").
+// (a car gone over the top and down its far side with the hanging end turned down, not thrown up off it, is let go
+// as off an edge: it comes down on that end, unless the dip is small)
+export function edgeFly(car) {
+  const t = car.tip;
+  car.tip = null; car.lastGround = null; car.tipped = 0;
+  if (!t) return;
+  const w = Math.min(W_MAX, Math.max(0, t.w));
+  if (t.ax === 0) car.pitchRate = -t.sg * w; else car.rollRate = t.sg * w;
+  if (car.vyUp <= 0) car.tipped = TIPPED;
 }
 
 // A step of a car that has an end over an edge. Returns null when that is over (the hanging wheels have met
@@ -117,6 +134,9 @@ export function edgeStep(car, world, h, fx, fz, rx, rz, dt) {
   const sx = mx - ux * m, sz = mz - uz * m;
   // where the edge is, from the carrying wheels towards the hanging ones
   const beta = pitchAx ? t.sg * t.ref : -t.sg * t.ref, tb = Math.tan(beta), gy = hS + 0.4;
+  // (the carrying wheels gone down below the top they were on, the far side of a crest or a flat top's bank: they
+  // follow that ground, but the body they carry falls no faster than gravity has it, physics.js FLY_GAP)
+  t.over = hS < t.oh + ((sx - t.ox) * ux + (sz - t.oz) * uz) * tb - OVER;
   const onTop = (d) => at(world, sx + ux * d, sz + uz * d, gy) > hS + d * tb - HANG / 2;
   if (!onTop(0)) return letGo(car, t, below);
   let se = span;

@@ -92,7 +92,7 @@ const AUDIS = [[9, 'lilac'], [37, 'silver'], [61, 'black']];
 // at Kaubamaja, the cross street north of the spawn, two in the river car park, Vallikraavi. (More stand
 // outside Elva 35b and at the Coop in Kvissentali, see elva.js and coop.js.)
 const KIAS = [14, 46, 70, 104, 117];
-const OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false }, w201: { scan: false } };   // (the 190E's scanned body: the player's car only, ?off=100 for now)
+const OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false }, w201: { scan: false } };   // (the 190E's scanned body: players' cars only, parked ones keep the modelled body)
 // models with a scanned body (a GLB): a parked one wears it on a desktop and the lighter drawn body on a phone;
 // TINT: the scan's paint is plain white in its picture, so it can be given any colour
 const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };

@@ -18,7 +18,8 @@ const DRESS = JSON.parse(readFileSync(new URL('../src/world/prn/audru-dress.json
 const P = LAP.pts, HW = LAP.hw, N = P.length;
 const nrm = (i) => { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
 const audruOn = [], audruOff = [];
-for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j += 2) {
+// (from the kerb's second lap point: its first lies on the rattle's very start, where rounding decides in or out)
+for (const k of DRESS.kerbs) for (let j = 1; j < k.n; j += 2) {
   const i = (k.a + j) % N, [nx, nz] = nrm(i), d = k.s * (HW[i] + k.w / 2);
   audruOn.push([P[i][0] + nx * d, P[i][1] + nz * d]);
   audruOff.push([P[i][0], P[i][1]]);

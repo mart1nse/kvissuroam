@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { Soup, buildBody, cutArches, decals, probe, clipSoup, rpoly, rect, stroke, grow, box, blob, cyl, tube, fromGeo, keyed, canvasTex, drawPlate, plate, assembleCar, arcPts } from './kit.js';
 import { useGlbBody } from './glbbody.js';
-import { offScan } from './offscan.js';
 import { part, planLine, sideLine, pushTri, sweep, plateShape, clip2, foldFlanks, lathe } from './parts.js';
 
 // real car (factory data): 4428 x 1678 x 1390 mm, wheelbase 2665, track 1437 front / 1418 rear,
@@ -211,7 +210,7 @@ function atlasTex() {
 const SCAN = { liner: false, wheelOut: { front: 0, rear: 0 }, lower: 0.035, tail: 0.16, brake: 2.2 };
 
 export function buildW201({ scan = true } = {}) {
-  const scanned = scan && offScan;      // Martin's scanned body (only with ?off=100 for now)
+  const scanned = scan;                 // Martin's scanned body (live for everyone since 6 Dec 2026)
   const body = buildBody({
     top: [[ZFB, 0.44], [ZFB + 0.001, 0.55, 0.01], [ZFB + 0.006, 0.765, 0.015], [ZFB + 0.035, 0.787, 0.03], [-1.6, 0.852, 0.4],
       [-1.0, 0.922, 0.25], [-0.78, 0.94, 0.04], [-0.17, 1.362, 0.16], [0.28, 1.39, 0.6], [0.84, 1.35, 0.16],
@@ -440,7 +439,7 @@ export function buildW201({ scan = true } = {}) {
     pal.add(cyl(0.002, 0.0035, 0.34, 6, { p: [ax, ay + 0.18, az] }, 'chrome'));
   }
 
-  // the scanned body wears the 15-slot wheels of Martin's own car (his photos), 17 inch on 215/45 R17
+  // the scanned body wears the polished 15-spoke wheels of Martin's own car (his photos), 18 inch on a low tyre
   const wheel = { soup: scanned ? slotWheel(0.315, 0.215, 0.2286) : gulliWheel(0.311, 0.19, 0.1905) };
   const car = assembleCar({ id: 'w201', dims: DIMS, parts: { paint, glass, pal, tail, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel });
   if (!scanned) return car;

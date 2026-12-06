@@ -28,6 +28,7 @@ PX, STEP = 10, 0.2              # pixels of the strip per lap point (2 m), metre
 HALF, FAR = 8.8, 14.0           # m either side in a tarmac picture; m either side read
 STRIPS = 8
 GREY = 104                      # the tarmac's middle grey in the pictures
+WIDER = 0.3                     # m each kerb is laid wider than the paint the photo shows, out into the grass (Martin 6 Dec 2026)
 HERE = os.path.dirname(os.path.abspath(__file__))
 m = np.load(sys.argv[1])
 H, W = m.shape[:2]
@@ -136,7 +137,7 @@ for s in (1, -1):
         w = (bl[idx] - base[idx] > 22).astype(float)
         w = ndimage.median_filter(w, 5, mode='nearest')
         pat = ''.join('1' if w[j:j + 3].mean() >= 0.5 else '0' for j in range(0, len(w), 3))     # every 0.6 m
-        kerbs.append({'s': s, 'a': a2, 'n': n2, 'w': round(wd, 2), 'p': pat})
+        kerbs.append({'s': s, 'a': a2, 'n': n2, 'w': round(wd + WIDER, 2), 'p': pat})
 
 # ---- the verge: how far the grass goes on from each edge (m, at most VERGE)
 VERGE = 16.0

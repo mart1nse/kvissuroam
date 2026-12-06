@@ -24,7 +24,7 @@ export { KUDOS_GAP_S } from './net/kudosrules.js';   // one sender to one receiv
 // where the sign sits on each car: centre (y up, z back, metres in the car's own frame), size, and its lean
 // back from upright (radians). Measured on the game's car models in the car viewer.
 const SPOTS = {
-  w201: { y: 1.17, z: 1.13, s: 0.5, tilt: 1.0 },
+  w201: { y: 1.1, z: 1.25, s: 0.5, tilt: 1.08 },     // (on the scanned body's rear glass, live since 6 Dec 2026)
   audi200: { y: 1.2, z: 2.0, s: 0.55, tilt: 1.1 },
   passat: { y: 1.28, z: 2.09, s: 0.44, tilt: 0.54 },
   crv: { y: 1.32, z: 2.19, s: 0.42, tilt: 0.38 },
@@ -44,7 +44,6 @@ const SPOTS = {
   bus: { y: 1.95, z: 6.36, s: 1.0, tilt: 0, grid: [6, 3] },
 };
 // the 190E's scanned body (6 Dec 2026, stealth only as the F40's): its rear glass sits 12 cm further back and leans more
-if (STEALTH) Object.assign(SPOTS.w201, { y: 1.1, z: 1.25, tilt: 1.08 });
 // small thumbs in a row across the top of the window, rows downwards: [columns, rows] (default 6 x 2)
 for (const k of ['cgt', 'f40', 'murcielago']) { SPOTS[k].grid = [3, 1]; SPOTS[k].c = 0.2; SPOTS[k].low = true; }   // (engine cover, no window: a few only, a little bigger, at its back edge: the front one hides behind the roll hoops)
 SPOTS.m3.grid = [5, 2]; SPOTS.audi200.grid = [5, 2]; SPOTS.w201.grid = [5, 2]; SPOTS.impreza.grid = [5, 2];

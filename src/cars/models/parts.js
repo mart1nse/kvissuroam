@@ -246,6 +246,64 @@ export function forkFace({ n, rf, r1, r2, slot, apex, open, curve = 2, round = 0
   for (let i = 0; i < P.length; i += 3) { const q = Math.min(1, Math.hypot(P[i + 1], P[i + 2]) / rf); P[i] += x0 + (x1 - x0) * Math.pow(q, dish) - depth / 2; }
   return f;
 }
+// A forged face of slim Y spokes (the Porsche 911 GT3 RS's bronze centre-lock wheels, Martin's close-up photo, 6 Dec
+// 2026): n slender stems leave a small hub, each splitting about halfway out into two thin prongs that run to the
+// rim. Unlike forkFace the spokes keep their width in metres, not in angle, so the openings between them are wide
+// right down to the hub and the face reads as blades, not as a slotted plate. rh: the hub's radius, rfk: where the
+// stem forks, r2: the windows' outer edge, spread: a prong's angle from its spoke's line at the rim, ws: the stem's
+// half-width at the hub and at the fork, wp: a prong's half-width, bend (1 = straight prongs, less = a wishbone). Dished as forkFace.
+export function ySpokeFace({ n, rf, rh, rfk, r2, spread, ws = [0.02, 0.013], wp = 0.008, bend = 0.8, round = 0.006, depth = 0.03, x0, x1, pal = 'alloy', phase = Math.PI / 2, dish = 1.1 }) {
+  const sp = new THREE.Shape(); sp.absarc(0, 0, rf, 0, Math.PI * 2, false);
+  const hole = (pts) => {
+    const out = [], m = pts.length;
+    for (let i = 0; i < m; i++) {
+      const A = pts[(i + m - 1) % m], Pt = pts[i], B = pts[(i + 1) % m];
+      const la = Math.hypot(A[0] - Pt[0], A[1] - Pt[1]), lb = Math.hypot(B[0] - Pt[0], B[1] - Pt[1]), dd = Math.min(round, 0.45 * la, 0.45 * lb);
+      // (only real corners are rounded: a point on a gently bending edge stays one point, or the face costs thousands of triangles)
+      const cs = ((A[0] - Pt[0]) * (B[0] - Pt[0]) + (A[1] - Pt[1]) * (B[1] - Pt[1])) / Math.max(la * lb, 1e-12);
+      if (dd < 1e-5 || cs < -0.88) { out.push(Pt); continue; }
+      const p0 = [Pt[0] + (A[0] - Pt[0]) / la * dd, Pt[1] + (A[1] - Pt[1]) / la * dd], p1 = [Pt[0] + (B[0] - Pt[0]) / lb * dd, Pt[1] + (B[1] - Pt[1]) / lb * dd];
+      for (let k = 0; k <= 3; k++) { const t = k / 3, w = 1 - t; out.push([w * w * p0[0] + 2 * w * t * Pt[0] + t * t * p1[0], w * w * p0[1] + 2 * w * t * Pt[1] + t * t * p1[1]]); }
+    }
+    const path = new THREE.Path();
+    out.forEach((q, k) => (k ? path.lineTo(q[0], q[1]) : path.moveTo(q[0], q[1])));
+    path.closePath(); sp.holes.push(path);
+  };
+  const at = (r, a) => [r * Math.cos(a), r * Math.sin(a)], step = Math.PI * 2 / n;
+  const d0 = (ws[1] - wp) / rfk;                                       // the prongs' lines start this far apart: the stem ends wider than one prong
+  // a prong's line as an angle from its spoke's: bend 1 = a straight line on the wheel from the fork to the rim, less
+  // = it parts quicker and then runs more nearly along the radius
+  const m = (r2 * Math.sin(spread)) / (r2 * Math.cos(spread) - rfk), ma = Math.atan(m), mk = (m * rfk) / Math.hypot(1, m);
+  const line = (r) => ma - Math.asin(Math.min(1, mk / r));
+  const off = (r) => { if (r <= rfk) return 0; const t = (r - rfk) / (r2 - rfk); return d0 * (1 - t) + line(r) * bend + spread * Math.pow(t, 0.6) * (1 - bend); };
+  const stem = (r) => (ws[0] + (ws[1] - ws[0]) * Math.min(1, (r - rh) / (rfk - rh))) / r;
+  const outer = (r) => (r <= rfk ? stem(r) : off(r) + wp / r);          // the spoke's outer edge, as an angle from its line
+  const inner = (r) => off(r) - wp / r;                                 // a prong's inner edge (the fork window where it is > 0)
+  // the fork window starts where the prongs' inner edges part
+  let ra = rfk; while (ra < r2 && inner(ra) <= 0.004 / ra) ra += (r2 - rfk) / 200;
+  const K = 5;
+  for (let i = 0; i < n; i++) {
+    const a = phase + i * step, b = a + step, pts = [at(ra - 0.004, a)];
+    for (let k = 0; k <= K; k++) { const r = ra + (r2 - ra) * k / K; pts.push(at(r, a - inner(r))); }
+    for (let k = 1; k < 3; k++) pts.push(at(r2, a - inner(r2) + 2 * inner(r2) * k / 3));
+    for (let k = K; k >= 0; k--) { const r = ra + (r2 - ra) * k / K; pts.push(at(r, a + inner(r))); }
+    hole(pts);
+    // the opening between this spoke and the next: up this one's edge from the hub, round the rim, down the next one's
+    const q = [], lo = rh * 1.04;
+    for (let k = 0; k <= K + 2; k++) { const r = lo + (r2 - lo) * Math.pow(k / (K + 2), 1.25); q.push(at(r, a + outer(r))); }
+    const e2 = b - outer(r2), e1 = a + outer(r2);
+    for (let k = 1; k < 5; k++) q.push(at(r2, e1 + (e2 - e1) * k / 5));
+    for (let k = K + 2; k >= 0; k--) { const r = lo + (r2 - lo) * Math.pow(k / (K + 2), 1.25); q.push(at(r, b - outer(r))); }
+    const f1 = b - outer(lo), f0 = a + outer(lo);
+    for (let k = 1; k < 3; k++) q.push(at(rh, f1 + (f0 - f1) * k / 3));
+    hole(q);
+  }
+  const g = new THREE.ExtrudeGeometry(sp, { depth, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.0035, bevelSegments: 1, curveSegments: 10 });
+  g.rotateY(Math.PI / 2);
+  const f = fromGeo(g, null, pal), P = f.p;
+  for (let i = 0; i < P.length; i += 3) { const q = Math.min(1, Math.hypot(P[i + 1], P[i + 2]) / rf); P[i] += x0 + (x1 - x0) * Math.pow(q, dish) - depth / 2; }
+  return f;
+}
 // Tyre with a rim barrel, flange and brake disc behind the face: the common part of every detailed wheel.
 export function tyreAndRim(R, width, rimR, { lip = 'alloy', disc = 0.74, caliper = null, discPal = 'disc', hubTo = null } = {}) {
   const s = new Soup(), hw = width / 2, sh = R - rimR;

@@ -8,7 +8,7 @@
 // until the scan has loaded (and stands in for it where scans are not loaded), plus the wheels.
 import { Soup, buildBody, cutArches, decals, probe, rpoly, rect, stroke, grow, blob, box, cyl, canvasTex, drawPlate, plate, assembleCar, frontYaw, tintPaint } from './kit.js';
 import { useGlbBody } from './glbbody.js';
-import { lathe, forkFace, tyreAndRim } from './parts.js';
+import { lathe, ySpokeFace, tyreAndRim } from './parts.js';
 
 // real car: 4572 x 1900 x 1322 mm (2027 with the mirrors), wheelbase 2457; 275/35 ZR20 front on 10J, 335/30 ZR21
 // rear on 13J (Porsche data). The scan is 4.49 m long at this wheelbase (its overhangs 1.0 / 1.03 m).
@@ -17,19 +17,23 @@ const HZ = DIMS.wheelbase / 2, ZF = -HZ - 0.997, ZR = HZ + 1.034;
 const PAINT = 0x686e76;                      // Arctic Grey
 
 // ---------------------------------------------------------------- wheel
-// forged, satin bronze: seven spokes, each splitting in a Y about halfway out, thin twin blades at the rim; a black
-// centre-lock nut; yellow calipers over big discs (Martin's two wheel photos). Axis on X, outer face +X.
+// forged, satin bronze, as on Martin's close-up of the car (6 Dec 2026): seven slim spokes from a small hub, each
+// splitting about halfway out into two thin prongs to the rim, the face dished in deep to the hub; a black centre-lock
+// nut with a knurled ring and a grey cap; yellow calipers over big dark discs. Axis on X, outer face +X.
 function rsWheel(R, width, rimR, dish) {
   const C = 'bronze';
-  const hw = width / 2, rf = rimR - 0.012, x1 = hw * 0.8, x0 = x1 - dish, bow = 1.3;
-  const s = tyreAndRim(R, width, rimR, { lip: C, caliper: 'caliperyellow', disc: 0.82, discPal: 'darkalloy', hubTo: x0 - 0.008 });
-  s.add(forkFace({ n: 7, rf, r1: rf * 0.32, r2: rf * 0.965, slot: 0.2, apex: rf * 0.5, open: 0.14, curve: 1.3, round: 0.005, depth: 0.026, x0, x1, pal: C, dish: bow }));
-  // the centre lock: a black nut with its flats, a dark cap in it
-  const xc = x0 + 0.016 + dish * Math.pow(0.3, bow);
-  s.add(lathe([[rf * 0.3, xc - 0.006], [rf * 0.3, xc + 0.002], [rf * 0.27, xc + 0.004]], C, 28));
-  s.add(cyl(rf * 0.2, rf * 0.2, 0.026, 12, { p: [xc + 0.012, 0, 0], r: [0, 0, Math.PI / 2] }, 'satinblack'));
-  s.add(lathe([[rf * 0.2, xc + 0.025], [rf * 0.12, xc + 0.03], [0.001, xc + 0.031]], 'satinblack', 24));
-  s.add(lathe([[rf * 0.075, xc + 0.0312], [rf * 0.06, xc + 0.0322], [0.001, xc + 0.0325]], 'darkalloy', 16));
+  const hw = width / 2, rf = rimR - 0.012, x1 = hw * 0.8, x0 = x1 - dish, bow = 1.05;
+  const s = tyreAndRim(R, width, rimR, { lip: C, caliper: 'caliperyellow', disc: 0.84, discPal: 'darkalloy', hubTo: x0 - 0.012 });
+  s.add(ySpokeFace({ n: 7, rf, rh: rf * 0.19, rfk: rf * 0.43, r2: rf * 0.955, spread: 0.255, ws: [0.021, 0.015], wp: 0.0085, bend: 0.9, round: 0.012, depth: 0.03, x0, x1, pal: C, dish: bow }));
+  // the wide flat flange round the face
+  s.add(lathe([[rf * 0.95, x1 + 0.008], [rf * 0.99, x1 + 0.014], [rimR - 0.003, x1 + 0.014]], C, 48));
+  // the hub: a low bronze boss, the black nut with its knurled ring, the grey cap
+  const xc = x0 + 0.015 + dish * Math.pow(0.19, bow);
+  s.add(lathe([[rf * 0.2, xc - 0.008], [rf * 0.2, xc + 0.001], [rf * 0.18, xc + 0.004]], C, 28));
+  s.add(lathe([[rf * 0.18, xc + 0.004], [rf * 0.178, xc + 0.009], [rf * 0.165, xc + 0.011]], 'satinblack', 28));
+  s.add(cyl(rf * 0.158, rf * 0.158, 0.022, 16, { p: [xc + 0.019, 0, 0], r: [0, 0, Math.PI / 2] }, 'satinblack'));
+  s.add(lathe([[rf * 0.158, xc + 0.03], [rf * 0.118, xc + 0.032]], 'satinblack', 16));
+  s.add(lathe([[rf * 0.112, xc + 0.0322], [rf * 0.1, xc + 0.0345], [0.001, xc + 0.035]], 'darkalloy', 20));
   return s;
 }
 
@@ -37,7 +41,7 @@ function rsWheel(R, width, rimR, dish) {
 const AW = 1024, AH = 256;
 const A_PLATE = [0, 1 - 181 / AH, 832 / AW, 1];
 function atlasTex() {
-  return canvasTex(AW, AH, (g) => { g.clearRect(0, 0, AW, AH); drawPlate(g, 0, 0, 832, 181, '296 GTR'); });
+  return canvasTex(AW, AH, (g) => { g.clearRect(0, 0, AW, AH); drawPlate(g, 0, 0, 832, 181, '911 GTR'); });
 }
 function lampTextures() {
   const tail = (glow) => (g, w, h) => {
@@ -118,8 +122,8 @@ export function buildGT3RS({ scan = true } = {}) {
   const mx = pr.sideX(-0.6, 1.0);
   paint.add(blob(0.2, 0.1, 0.12, { p: [mx + 0.08, 1.02, -0.6] }, null, 3.5).sym());
 
-  const wheel = { soup: rsWheel(D.wheelRadius, 0.335, 0.2667 + 0.012, 0.05) };
-  const wheelFront = { soup: rsWheel(D.wheelRadiusFront, 0.275, 0.254 + 0.012, 0.034) };
+  const wheel = { soup: rsWheel(D.wheelRadius, 0.335, 0.2667 + 0.012, 0.082) };
+  const wheelFront = { soup: rsWheel(D.wheelRadiusFront, 0.275, 0.254 + 0.012, 0.05) };
   const car = assembleCar({ id: 'gt3rs', dims: D, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel, wheelFront });
   tintPaint(car, 'gt3rs', PAINT, { metalness: 0.05, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.05 });
   if (!scan) return car;

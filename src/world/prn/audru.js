@@ -37,6 +37,7 @@ const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE 
 const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
 const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, CONE_FOOT = 0x3a3a40, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
 const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pit wall's thickness, a tyre across, a belt barrier's
+export const STRAIGHT_R = [86, 110];      // lap points: the right edge's line and glow straight between (the pit wall's straight end)
 const LINE_IN = 0.02, LINE_OUT = 0.18;    // m: the painted edge line from just inside the lap's edge out over the photo's line
 const GANTRY_AT = 5;                     // lap points past the line (10 m), as the photo has it
 const FOOT_W = 0.3, FOOT_H = 0.09;       // m: the pit wall's concrete footing, out from each face and up from the ground
@@ -151,12 +152,21 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       const pos = [], col = [], idx = [];
       const cl = new THREE.Color(LINE);
       const y = (q) => [q[0], h(q[0], q[1]) + 0.03, q[1]];
+      // (beside the pit wall's straight end the right line runs straight, as the wall and the edge glow do: race.js,
+      // tools/race/audru-pitend.py; Martin 6 Dec 2026, "also the white line could use some better trajectory")
+      const [sa, sb] = STRAIGHT_R, along = [0];
+      for (let i = sa + 1; i <= sb; i++) along.push(along[along.length - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      const lineAt = (i, s, out) => {
+        if (s === 1 || i < sa || i > sb) return at(i, s * (HW[i] + out));
+        const A = at(sa, -(HW[sa] + out)), B = at(sb, -(HW[sb] + out)), f = along[i - sa] / along[sb - sa];
+        return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
+      };
       for (const s of [1, -1]) {
         const O = s === 1 ? DRESS.openL : DRESS.openR;
         for (let i = 0; i < N; i++) {
           const j = (i + 1) % N;
           if (O[i] || O[j]) continue;
-          quad(pos, col, idx, [y(at(i, s * (HW[i] - LINE_IN))), y(at(i, s * (HW[i] + LINE_OUT))), y(at(j, s * (HW[j] - LINE_IN))), y(at(j, s * (HW[j] + LINE_OUT)))], cl);
+          quad(pos, col, idx, [y(lineAt(i, s, -LINE_IN)), y(lineAt(i, s, LINE_OUT)), y(lineAt(j, s, -LINE_IN)), y(lineAt(j, s, LINE_OUT))], cl);
         }
         if (jobs.late()) yield;
       }

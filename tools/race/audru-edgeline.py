@@ -20,7 +20,9 @@ curve (a cubic fitted over WIN points) and eased into the lap's edge over the la
 edge stays; the lap's middle is put half way between, as audru-edgefix.py does. The grass blades beside the left edge
 (vergeL in src/world/prn/audru-dress.json) keep their far side.
 
-  python3 tools/race/audru-leftedge.py <mosaic.npy> [check]
+Then (2.) the whole lap's both edges on the photo's line and smoothed: see below.
+
+  python3 tools/race/audru-edgeline.py <mosaic.npy> [check]
 
 Run after audru-edgefix.py, before audru-dress.py (then the rest of the order in the circuit's notes: audru-walls.py,
 audru-hand.py, audru-pitend.py, audru-ground.py, pace-geometric.mjs audru). Running it again moves the edge by a few cm at
@@ -101,6 +103,60 @@ for SIDE, a, b, none, hold, win, ramp in STRETCHES:
     mv = np.einsum('ij,ij->i', E[SIDE][ii] - before[SIDE][ii], NRM[ii] * SIDE)
     print(f'{"left" if SIDE == 1 else "right"} {a}-{b}: edge moved ' + ' '.join(f'{i}:{m:+.2f}' for i, m in zip(ii[::3], mv[::3])))
 
+# ---- 2. the whole lap, both edges, on the photo's own line (Martin 6 Dec 2026, 17:44: "if you can do it in a way that the
+# result will be smooth white lines and halos then i think we should go for it"): the game's line (LINE_MID m past the edge
+# in its middle) is laid on the middle of the photo's line wherever the photo shows one (a thin light line standing out of
+# what is on either side of it, the nearest to where the game's is, at most READ_MAX m off), and the whole edge is then
+# smoothed: the offsets (a median over 7 points, then a gaussian of SIGMA points), then the edge itself (a cubic over WIN2
+# points). Where nothing is read (mouths, kerbs, worn paint) the offset fades to nothing within 6 points of the last reading.
+# The right edge beside the pit wall's straight end (FIXED, eased over 6 points) stays: race.js and audru.js draw it straight.
+LINE_MID, READ_MAX, SIGMA, WIN2 = 0.09, 0.6, 3, 11
+FIXED = {1: [], -1: [(80, 116)]}
+dress0 = json.load(open(DRESS))
+ut = np.arange(-1.2, 1.2001, 1 / 32)
+KT = int(0.22 * 32)                        # (the sides of a line: 0.22 m either way)
+for SIDE in (1, -1):
+    mouth = np.array(dress0['openL' if SIDE == 1 else 'openR']).astype(bool)
+    kerb = np.zeros(N, bool)
+    for k in dress0['kerbs']:
+        if k['s'] == SIDE:
+            kerb[np.arange(k['a'] - 2, k['a'] + k['n'] + 3) % N] = True
+    held = np.zeros(N)
+    for a, b in FIXED[SIDE]:
+        for i in range(a - 6, b + 7):
+            held[i % N] = max(held[i % N], np.clip(min(i - (a - 6), (b + 6) - i) / 6, 0, 1))
+    X = E[SIDE][:, 0, None] + NRM[:, 0, None] * SIDE * ut
+    Z = E[SIDE][:, 1, None] + NRM[:, 1, None] * SIDE * ut
+    r, c = (Z - MZ0) / MPX - 0.5, (X - MX0) / MPX - 0.5
+    I = np.stack([ndimage.map_coordinates(np.asarray(M[..., ch], np.float32), [r.ravel(), c.ravel()], order=1).reshape(X.shape)
+                  for ch in range(3)], -1)
+    g = ndimage.gaussian_filter1d(I.mean(-1), 1.0, axis=1)
+    stand = g - np.maximum(np.roll(g, KT, 1), np.roll(g, -KT, 1))
+    stand[:, :KT] = stand[:, -KT:] = 0
+    stand[(I.max(-1) - I.min(-1)) > 40] = 0                        # (white paint is grey; the straw of the grass is not)
+    peak = (stand >= np.roll(stand, 1, 1)) & (stand >= np.roll(stand, -1, 1)) & (stand > 10)
+    dev = np.full(N, np.nan)
+    for i in range(N):
+        if mouth[i] or kerb[i] or held[i] > 0:
+            continue
+        ks = np.nonzero(peak[i])[0]
+        if len(ks):
+            j = ks[np.argmin(np.abs(ut[ks] - LINE_MID))]
+            if abs(ut[j] - LINE_MID) <= READ_MAX:
+                dev[i] = ut[j] - LINE_MID
+    ok = np.isfinite(dev)
+    full = np.interp(np.arange(N), np.nonzero(ok)[0], dev[ok], period=N)
+    gap = ndimage.distance_transform_edt(np.tile(~ok, 3))[N:2 * N]
+    full *= np.clip(1 - (gap - 2) / 4, 0, 1)
+    full = ndimage.gaussian_filter1d(ndimage.median_filter(full, 7, mode='wrap'), SIGMA, mode='wrap')
+    T = savgol_filter(E[SIDE] + NRM * SIDE * np.clip(full, -0.5, 0.5)[:, None], WIN2, 3, axis=0, mode='wrap')
+    w = (1 - held)[:, None]
+    was = E[SIDE].copy()
+    E[SIDE] = E[SIDE] * (1 - w) + T * w
+    mv = np.einsum('ij,ij->i', E[SIDE] - was, NRM * SIDE)
+    print(f'whole lap, {"left" if SIDE == 1 else "right"}: photo line read at {int(ok.sum())} of {N} points; edge moved '
+          f'over 0.1 m at {int((np.abs(mv) > 0.1).sum())}, over 0.2 m at {int((np.abs(mv) > 0.2).sum())}, most {np.abs(mv).max():.2f} m at {int(np.abs(mv).argmax())}')
+
 P2 = (E[1] + E[-1]) / 2
 HW2 = np.hypot(*(E[1] - E[-1]).T) / 2
 seg = np.hypot(*(np.roll(P2, -1, 0) - P2).T)
@@ -144,6 +200,8 @@ if len(came_in):
     i0, f = np.floor(Is).astype(int), (Is - np.floor(Is))[:, None]
     Cn, Co = after[i0] * (1 - f) + after[i0 + 1] * f, before[i0] * (1 - f) + before[i0 + 1] * f
     Nn = N2[i0] * (1 - f) + N2[i0 + 1] * f
+    moved_in = np.einsum('ij,ij->i', Cn - Co, Nn * SIDE) < -0.2      # (only beside the points that came in, off any mouth)
+    moved_in &= ~np.array(dress['openL'], bool)[i0 % N]
     tree = cKDTree(Cn)
     x0, z0 = np.minimum(Cn.min(0), Co.min(0)) - 3
     x1, z1 = np.maximum(Cn.max(0), Co.max(0)) + 3
@@ -161,7 +219,7 @@ if len(came_in):
             e_new = np.einsum('ij,ij->i', q - Cn[k], Nn[k] * SIDE)          # (m past the new edge)
             e_old = np.einsum('ij,ij->i', q - Co[k], Nn[k] * SIDE)          # (... and past the old one)
             cells = S[box]
-            flip = (dist < 3) & (e_new > REACH) & (e_old < REACH + 0.3) & (cells == 1)
+            flip = (dist < 3) & moved_in[k] & (e_new > REACH) & (e_old < REACH + 0.3) & (cells == 1)
             turned += int(flip.sum())
             cells[flip] = 0
             S[box] = cells

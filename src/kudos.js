@@ -45,6 +45,8 @@ const SPOTS = {
 // the F40's scanned body (6 Dec 2026: only in stealth mode until Martin says so, cars/models/f40.js): its engine cover is
 // 5 cm lower and less steep than the modelled one's, measured on the scan
 if (STEALTH) Object.assign(SPOTS.f40, { y: 1.02, tilt: 1.36 });
+// the 190E's scanned body (6 Dec 2026, stealth only as the F40's): its rear glass sits 12 cm further back and leans more
+if (STEALTH) Object.assign(SPOTS.w201, { y: 1.1, z: 1.25, tilt: 1.08 });
 // small thumbs in a row across the top of the window, rows downwards: [columns, rows] (default 6 x 2)
 for (const k of ['cgt', 'f40', 'murcielago']) { SPOTS[k].grid = [3, 1]; SPOTS[k].c = 0.2; SPOTS[k].low = true; }   // (engine cover, no window: a few only, a little bigger, at its back edge: the front one hides behind the roll hoops)
 SPOTS.m3.grid = [5, 2]; SPOTS.audi200.grid = [5, 2]; SPOTS.w201.grid = [5, 2]; SPOTS.impreza.grid = [5, 2];

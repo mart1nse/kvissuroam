@@ -49,7 +49,8 @@ WALL_END = 108                   # lap point where the photo's pit wall ends (it
 RAIL_END = 137                   # lap point where the guardrail meets the pit exit's wall
 IN = 0.15                        # m the rail stands in from the dark line's middle (the shadow falls outward)
 RAIL_H = 0.75
-HAND_KERBS = [(-1, 113, 135, 1.0), (1, 143, 176, 1.2), (-1, 1324, 1357, 1.0)]       # side, first and last lap point, width (m)
+# (each 0.3 m wider than the paint, out into the grass, Martin 6 Dec 2026; the hairpin's from 140, where the photo's kerb begins)
+HAND_KERBS = [(-1, 113, 135, 1.3), (1, 140, 176, 1.5), (-1, 1324, 1357, 1.3)]       # side, first and last lap point, width (m)
 
 mos = sys.argv[1]
 CHECK = len(sys.argv) > 2 and sys.argv[2] == 'check'

@@ -133,23 +133,38 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     // (the last stretch reaches round to the first row, so the band closes over the line)
     const row = (r) => ((r % rows) + rows) % rows;
     const vid = new Int32Array((nr + 1) * cols).fill(-1);
+    // (each grid point's wear as drawn, the ground's share taken: worked out once)
+    const wq = new Float32Array((nr + 1) * cols).fill(-1), sq = new Float32Array((nr + 1) * cols);
     const pos = [], wa = [], sa = [], idx = [];
     let n = 0;
+    const wOf = (q, c) => {
+      const k = q * cols + c;
+      if (wq[k] >= 0) return wq[k];
+      const bv = band[row(r0 + q) * cols + c];
+      if (bv < 4) return (wq[k] = 0);
+      const s = (r0 + q) * os, d = -e + c * od, [cx, cz] = centre(s), [tx, tz] = frame(s);
+      const x = cx - tz * d, z = cz + tx * d;
+      const hs = roadShare(x, z), ss = soil ? soil(x, z) : 0;
+      sq[k] = hs + ss > 0 ? ss / (hs + ss) : 0;
+      return (wq[k] = (bv / 255) * Math.min(1, hs + SOIL_W * ss));
+    };
     const vert = (q, c) => {
       const k = q * cols + c;
       if (vid[k] >= 0) return vid[k];
       const s = (r0 + q) * os, d = -e + c * od, [cx, cz, i] = centre(s), [tx, tz] = frame(s);
       const x = cx - tz * d, z = cz + tx * d;
       pos.push(x, y(x, z, i) + 0.025, z);
-      const hs = roadShare(x, z), ss = soil ? soil(x, z) : 0;
-      wa.push((band[row(r0 + q) * cols + c] / 255) * Math.min(1, hs + SOIL_W * ss));
-      sa.push(hs + ss > 0 ? ss / (hs + ss) : 0);
+      wa.push(wq[k]); sa.push(sq[k]);
       return (vid[k] = n++);
     };
+    // (a quad is drawn only where its wear shows: none where the ground there takes none, off the velodrome's track or
+    // the drag strip's runway, Martin 6 Dec 2026 "a few hitches on the new skid mark baked velodrome" on his Xiaomi: every
+    // quad is a see-through layer the graphics card fills, and a third of them were over the turf and past the top)
+    const SHOW = 0.015;
     for (let q = 0; q < nr; q++) {
-      const a = row(r0 + q) * cols, b = row(r0 + q + 1) * cols;
       for (let c = 0; c < cols - 1; c++) {
-        if (band[a + c] < 4 && band[a + c + 1] < 4 && band[b + c] < 4 && band[b + c + 1] < 4) continue;
+        const w0 = wOf(q, c), w1 = wOf(q, c + 1), w2 = wOf(q + 1, c), w3 = wOf(q + 1, c + 1);     // (all four: vert() reads them)
+        if (w0 < SHOW && w1 < SHOW && w2 < SHOW && w3 < SHOW) continue;
         const v0 = vert(q, c), v1 = vert(q, c + 1), v2 = vert(q + 1, c), v3 = vert(q + 1, c + 1);
         idx.push(v0, v2, v1, v1, v2, v3);
       }

@@ -116,6 +116,7 @@ function main() {
   for (const id of ids) {
     const spec = { ...ALL[id] };
     const m = measure({ ...spec }, 1, 'road');
+    if (arg('steady')) m.grip = steadyGrip(spec);
     const r = lapTime(T, [m]);
     const s = straight(spec);
     const g = m.grip.map((o) => `${(o.v * 3.6).toFixed(0)}:${o.g.toFixed(2)}`).join(' ');
@@ -126,10 +127,29 @@ function main() {
 }
 if (process.argv[1]?.endsWith("gt3-audru.mjs") && !arg("split")) main();
 export { main, ALL };
+export const track = () => { const line = resample(heights(racingLine())); return { name: 'audru', P: line, closed: true, start: 0, finish: line.length, surf: () => 1, tyres: 'road', record: 0, surfAt: () => 0 }; };
+// the sideways g a car holds in a steady bend at each speed, the wheel held still (0.7, 0.85 or full) and the speed held
+// by the throttle: what the physics gives a driver who does not wobble (car-pace's robot loses the line at speed and reads less)
+export function steadyGrip(spec, speeds = [40, 60, 80, 100, 130, 160, 190, 220]) {
+  const out = [];
+  for (const kmh of speeds) {
+    let best = 0; const vt = kmh / 3.6;
+    for (const steer of [0.7, 0.85, 1]) {
+      const car = createCar({ ...spec }, { x: 0, z: 0, yaw: 0 }), dt = 1 / 120;
+      let n = 0; while (car.vx < vt && n++ < 20000) stepCar(car, { up: 1 }, flat, dt);
+      if (car.vx < vt) break;
+      let acc = 0, k = 0;
+      for (let t = 0; t < 5; t += dt) { stepCar(car, { up: Math.max(0, Math.min(1, (vt - car.vx) * 1.5 + 0.2)), steer }, flat, dt); if (t > 3.5) { acc += car.vx * car.yawRate; k++; } }
+      if (Math.abs(car.vx - vt) < 2) best = Math.max(best, Math.abs(acc / k) / G);
+    }
+    if (best) out.push({ R: 0, v: vt, g: best });
+  }
+  return out;
+}
 
 // with `split=a,b`: where b gains or loses on a, metre by metre round the flying lap, by what a is doing there
 export function split(T, a, b) {
-  const run = (id) => lapTime(T, [measure({ ...ALL[id] }, 1, 'road')]);
+  const run = (id) => { const m = measure({ ...ALL[id] }, 1, 'road'); if (arg('steady')) m.grip = steadyGrip(ALL[id]); return lapTime(T, [m]); };
   const A = run(a), B = run(b), n = A.n, out = { brake: [0, 0, 0], corner: [0, 0, 0], throttle: [0, 0, 0] };
   const sum = { corner: 0, brake: 0, throttle: 0 };
   for (let j = n; j < 2 * n; j++) {

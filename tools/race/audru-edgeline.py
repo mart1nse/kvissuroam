@@ -55,7 +55,7 @@ FOLLOW = 0.35                              # m the paint's side may move from on
 
 mos = sys.argv[1]
 CHECK = len(sys.argv) > 2 and sys.argv[2] == 'check'
-PASSES = os.environ.get('PASSES', '123')           # which passes run (PASSES=3: only the straights, on a lap 1-2 already did)
+PASSES = os.environ.get('PASSES', '1234')           # which passes run (PASSES=3: only the straights, on a lap 1-2 already did)
 lap = json.load(open(LAPF))
 P, HW = np.array(lap['pts'], float), np.array(lap['hw'], float)
 N = len(P)
@@ -209,6 +209,23 @@ for SIDE, a, b in (STRAIGHTS if '3' in PASSES else ()):
     print("  kept along the chord (m):", " ".join(f"{v:.0f}" for v in np.sort(sq[keep])))
     print(f'straight {"left" if SIDE == 1 else "right"} {a}-{b}: {len(Q)} readings, {int(keep.sum())} kept, spread '
           f'{np.std(res[keep]) * 100:.1f} cm; edge moved ' + ' '.join(f'{i}:{m:+.2f}' for i, m in zip(ii[::4], mv[::4])))
+
+# ---- 4. lines Martin drew (6 Dec 2026, 19:06, on a picture from above with our kerb and halo hidden: "do you feel as well
+# that this should be our actual white line? i painted over the map white line in blue"). The hairpin's inside: inside its
+# kerb pass 2 reads nothing (kerb points are skipped) and the photo's paint there is the kerb's, so his line is the guide.
+# His drawing taken back to the ground through the game's camera: where the middle of our line should go, m past it
+# (+ = out past our line, into the corner), by lap point; smoothed, eased in and out over the first and last points of each.
+DRAWN = [(1, {134: 0.0, 136: 0.40, 138: 0.74, 140: 0.97, 142: 1.02, 144: 0.87, 146: 0.69, 148: 0.51, 150: 0.46, 152: 0.42,
+              154: 0.39, 156: 0.42, 158: 0.39, 160: 0.35, 162: 0.28, 164: 0.23, 166: 0.15, 168: 0.03, 170: 0.0})]
+for SIDE, tab in (DRAWN if '4' in PASSES else ()):
+    ks = sorted(tab)
+    ii = np.arange(ks[0], ks[-1] + 1)
+    off = np.interp(ii, ks, [tab[k] for k in ks])
+    off = ndimage.gaussian_filter1d(off, 1.0, mode='nearest')
+    off[0] = off[-1] = 0
+    was = E[SIDE][ii].copy()
+    E[SIDE][ii] = was + NRM[ii] * SIDE * off[:, None]          # (+ = out past the edge, into the corner's grass)
+    print(f'drawn {"left" if SIDE == 1 else "right"} {ks[0]}-{ks[-1]}: edge moved out ' + ' '.join(f'{i}:{m:.2f}' for i, m in zip(ii[::2], off[::2])))
 
 P2 = (E[1] + E[-1]) / 2
 HW2 = np.hypot(*(E[1] - E[-1]).T) / 2

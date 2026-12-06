@@ -595,5 +595,6 @@ export function buildF40({ scan = true } = {}) {
   if (!scan || !offScan) return car;
   return useGlbBody(car, 'f40.glb', SCAN);
 }
-// the scan's wheel wells, stance and lamps (see f40.json)
-const SCAN = { liner: { r: 0.5, len: 0.42, inset: 0.12, gap: 0.035 }, wheelOut: { front: 0, rear: 0 }, tail: 0.16, brake: 2.2 };
+// the scan's wheel wells, stance and lamps (see f40.json). No liner: since round 3 the GLB has closed dark wells of its
+// own (a tube round each tyre from the arch's lip inward, f40_wells.py), as the 22B and the LFA
+const SCAN = { liner: false, wheelOut: { front: 0, rear: 0 }, tail: 0.16, brake: 2.2 };

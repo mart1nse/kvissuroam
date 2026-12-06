@@ -19,6 +19,9 @@ outside the wall's end and wavered in and out before it left the track. Now:
     line: from the wall's pit side face out to PAINT_TO m past the edge its pixels take the pit lane's tarmac SHIFT m further
     out (the same distance along the lap).
 
+  - and the photo's own white edge line from lap point 86 to 110, where the game's line now runs straight, takes the track's
+    tarmac (Martin 12:45, "also the white line could use some better trajectory").
+
 Needs no photo of its own. Run after audru-hand.py (which writes the wall's end and the guardrail afresh). Running it again
 changes nothing in the dress file (it reads the wall up to OFF_AT and the guardrail from JOIN on, which it leaves as they
 are); the ground photo is painted again from the same tarmac, which changes nothing but the JPEG's loss.
@@ -195,6 +198,43 @@ for f, (im, tx0, tz0, px, _) in list(tiles.items()):
     im[near] = cur * (1 - wgt[:, None]) + src * wgt[:, None]
     tiles[f][4] = True
     painted += int((wgt > 0.5).sum())
+# ---- and the photo's own white edge line there: the game draws that line straight now (STRAIGHT_R in src/world/prn/audru.js),
+# so the photo's, which wobbles 0.44 m either side of it, takes the track's tarmac LINE_SHIFT m further in
+SA, SB, LINE_SHIFT = 86, 110, 1.2
+Il = np.arange(SA - 2.0, SB + 2.0, 0.05)
+Cl = np.array([at(s, 0.0) for s in Il])
+Nl = np.array([(at(s, 1.0) - at(s, 0.0)) for s in Il])
+tl = cKDTree(Cl)
+lx0, lz0 = (Cl - 4).min(0)
+lx1, lz1 = (Cl + 4).max(0)
+for xs_ in np.arange(lx0, lx1, 4.0):
+    for zs_ in np.arange(lz0, lz1, 4.0):
+        tile_of(xs_, zs_)
+line_px = 0
+for f, (im, tx0, tz0, px, _) in list(tiles.items()):
+    yy, xx = np.mgrid[0:im.shape[0], 0:im.shape[1]]
+    wx, wz = tx0 + (xx + 0.5) / px, tz0 + (yy + 0.5) / px
+    near = (wx > lx0) & (wx < lx1) & (wz > lz0) & (wz < lz1)
+    if not near.any():
+        continue
+    q = np.stack([wx[near], wz[near]], 1)
+    dist, k = tl.query(q)
+    e = ((q - Cl[k]) * Nl[k]).sum(1)
+    wgt = np.clip(np.minimum(e + 0.12, 0.32 - e) / 0.08, 0, 1) * (dist < 3)
+    wgt *= np.clip(np.minimum(Il[k] - (SA - 2.0), SB + 2.0 - Il[k]) / 1.5, 0, 1)
+    if not (wgt > 0).any():
+        continue
+    src_xy = q - Nl[k] * LINE_SHIFT
+    src = np.zeros((len(q), 3))
+    for j_ in np.flatnonzero(wgt > 0):
+        g = tile_of(*src_xy[j_])
+        sim, sx0, sz0, spx, _ = tiles[g]
+        src[j_] = sim[min(int((src_xy[j_, 1] - sz0) * spx), sim.shape[0] - 1), min(int((src_xy[j_, 0] - sx0) * spx), sim.shape[1] - 1)]
+    cur = im[near]
+    im[near] = cur * (1 - wgt[:, None]) + src * wgt[:, None]
+    tiles[f][4] = True
+    line_px += int((wgt > 0.5).sum())
+print(f'photo: {line_px} pixels of its own white edge line painted over with the track, lap points {SA} to {SB}')
 for f, (im, *_r, dirty) in tiles.items():
     if dirty:
         Image.fromarray(np.clip(im, 0, 255).astype('uint8')).save(f, quality=88)

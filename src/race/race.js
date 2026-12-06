@@ -21,6 +21,7 @@ import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
 import { audruCuts, CUT_PEN as AUDRU_PEN, CUT_LIGHT as AUDRU_LIGHT } from './audrucuts.js';
+const AUDRU_STRAIGHT = [86, 110];        // (lap points; src/world/prn/audru.js STRAIGHT_R draws the white line the same)
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 import { PART_S } from './laplines.js';
@@ -213,10 +214,10 @@ function createEdges(track, world) {
     }
   }
   // ... and on the Audru circuit, the right edge's glow beside the pit wall's straight end (tools/race/audru-pitend.py):
-  // one straight line from lap point 86 to 110, as the wall (Martin 6 Dec 2026: "align the halo too"; the lap's edge
+  // one straight line from lap point 86 to 110 (AUDRU_STRAIGHT), as the wall (Martin 6 Dec 2026: "align the halo too"; the lap's edge
   // wobbles 0.44 m either side of it there); never slid aside (`fit`)
   if (PARNU) {
-    const [a, b] = [86, 110], A = kerbs[1][a], B = kerbs[1][b];
+    const [a, b] = AUDRU_STRAIGHT, A = kerbs[1][a], B = kerbs[1][b];
     let len = 0;
     const at = [0];
     for (let i = a + 1; i <= b; i++) at.push((len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])));

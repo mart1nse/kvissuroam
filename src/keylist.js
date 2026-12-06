@@ -17,6 +17,7 @@ export function keyListHtml(o) {
       ...(o.manual ? [['E Q', lever]] : []), ['B', 'look back while held'], ['Y', 'road or gravel tyres']]
     : [['↑', gas], ['↓', brake], ['← →', 'steer'], ['Space', 'handbrake'],
       ['A Z', o.manual ? lever : 'one gear up / down by hand'], ['B', 'look back while held'], ['Y', 'road or gravel tyres']];
+  drive.push(['K', 'gearbox AUTOMATIC / MANUAL']);
   groups.push(['DRIVING', drive, o.manual ? `MANUAL gearbox (CONTROLS, GEARBOX)${o.wasd && o.boost ? '; this car stays automatic with WASD, Q is its THRUST' : ''}.`
     : o.wasd ? 'WASD drives with an automatic gearbox (CONTROLS, KEYS).' : '']);
   if (o.boost || o.fans) {

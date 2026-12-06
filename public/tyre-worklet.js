@@ -321,8 +321,8 @@ export class GravelCore {
 // the rattling sounds as it does in circuit racing kerbs", then "make the kerb rattle more varied and make it a lot
 // louder"). Each of the four wheels keeps its own clock: a rib every `pitch` metres, so speed / pitch bumps a second,
 // each one a little early or late, the ribs' spacing itself wandering along the kerb, and the front and rear wheels
-// never in step. Every bump is its own: how hard (now and then a hard one), a thump of the wheel and the body (55 to
-// 90 Hz, ringing a few hundredths of a second), the slap of the tread on the rib (a burst of noise in a band that
+// never in step. Every bump is its own: how hard (now and then a hard one), a thump of the wheel and the body (75 to
+// 125 Hz, ringing a few hundredths of a second), the slap of the tread on the rib (a burst of noise in a band that
 // changes from bump to bump), and on a hard one the clatter of something loose in the car. At a crawl they are single
 // knocks; at racing speed they run into the hard, uneven "brrrr". mask: which wheels are on a kerb (bit 0 front left,
 // 1 front right, 2 rear left, 3 rear right). Nothing runs while no wheel is on one.
@@ -344,11 +344,11 @@ export class KerbCore {
   bump(hard, front) {
     const sr = this.sr, v = this.v[this.vi]; this.vi = (this.vi + 1) % this.v.length;
     const a = (0.55 + 0.75 * this.rnd()) * (hard ? 1.7 : 1) * (front ? 1 : 0.85) * this.share;
-    // the body: a two-pole ring, 55-90 Hz, decaying in 20-45 ms
-    const f = 55 + 35 * this.rnd(), dec = Math.exp(-1 / ((0.02 + 0.025 * this.rnd()) * sr)), w = TAU * f / sr;
+    // the body: a two-pole ring, 75-125 Hz (55-90 until Martin wanted it a bit higher, 6 Dec), decaying in 15-35 ms
+    const f = 75 + 50 * this.rnd(), dec = Math.exp(-1 / ((0.015 + 0.02 * this.rnd()) * sr)), w = TAU * f / sr;
     v.c1 = 2 * dec * Math.cos(w); v.c2 = -dec * dec; v.y1 = a * Math.sin(w) * 0.9; v.y2 = 0;
     // the slap: noise in a band of its own, 3-7 ms
-    v.bp.set('bp', 700 + 1700 * this.rnd() * this.rnd() + this.p.rough * 900 * this.rnd(), 0.9 + this.rnd(), sr);
+    v.bp.set('bp', 950 + 2100 * this.rnd() * this.rnd() + this.p.rough * 900 * this.rnd(), 0.9 + this.rnd(), sr);
     v.ns = a * (0.8 + 0.6 * this.rnd()); v.nd = Math.exp(-1 / ((0.003 + 0.004 * this.rnd()) * sr));
     // the clatter of something loose: only on a hard one, a ring of 280-620 Hz
     if (hard || this.rnd() < 0.12) {

@@ -439,14 +439,14 @@
       h += lapCards(SP.tartu, name, d.board || {}, part('tartu'), d.hours, LAPS.toomemagi);
       h += stageCards(SP.tartu, name, d.board || {});
       h += dragCards(SP.tartu, name, d.board || {}, days, d.hours);
-      h += races(SP.tartu, name, city === 'all' ? LAPS.toomemagi : null);
+      h += races(SP.tartu, name, LAPS.toomemagi, city === 'all');
     }
     if (city !== 'tartu') {
       if (city === 'all') h += '<h2 class="city">Tallinn</h2>';
       var BT = d.boardTln || {};
       h += lapCards(SP.tallinn, name, { toomemagi: BT.toomemagi }, part('tallinn'), d.hours, LAPS.pirita);
       h += shortCards(SP.tallinn, name, BT);
-      h += races(SP.tallinn, name, city === 'all' ? LAPS.pirita : null);
+      h += races(SP.tallinn, name, LAPS.pirita, city === 'all');
     }
 
     // devices by visits and by time spent driving, in the same order so the two can be compared at a glance
@@ -588,8 +588,12 @@
   // the two cities' circuits (Tallinn's Pirita-Kose lap is the same lap code, counted apart from 1 Dec 2026)
   var LAPS = {
     toomemagi: { name: 'Toomemägi', line: 'on Küüni', button: 'TOOMEMÄGI', cps: 4, city: 'Tartu', race: 'one lap of the Toomemägi circuit from the grid on Küüni',
+      rc: { limit: '7:00', late: '2:30', still: 'a minute', idle: 'a minute' }, onRace: 'online races too',
       about: 'The 4.9 km circuit over Toomemägi, a flying lap from the line on Küüni. Counted since 20 November 2026; driving time and km, R and crashes in a lap since ' + NEW + '.' },
-    pirita: { name: 'Pirita-Kose', line: 'at the Pirita-Kose start', button: 'PIRITA-KOSE', cps: 3, city: 'Tallinn', race: 'one lap of the Pirita-Kose circuit',
+    // (Tallinn's online races are on the Pirita velodrome since 3 Dec 2026, worker/race.js VELO_RACE; Pirita-Kose stays for hotlaps)
+    pirita: { name: 'Pirita-Kose', line: 'at the Pirita-Kose start', button: 'PIRITA-KOSE', cps: 3, city: 'Tallinn',
+      race: 'five laps of the Pirita velodrome, the grid in the last race\'s order turned round. Until 3 December 2026 they were one lap of the Pirita-Kose circuit; those are counted here too',
+      rc: { limit: '3:00', late: '20 s', still: '20 s', idle: '30 s', older: ' (7:00 on Pirita-Kose until 3 December)' }, onRace: 'and online races on it until 3 December 2026',
       about: 'The 6 km Pirita-Kose-Kloostrimetsa circuit in Tallinn, a flying lap from its line. Counted since Tallinn opened on 1 December 2026.' },
   };
   function lapCards(t, name, board, days, hourly, X) {
@@ -604,8 +608,8 @@
       [fmt(start), 'laps started', 'The lap clock started at the line ' + X.line + '. Driving over the line starts a lap too, and every finish starts the next one.'],
       [fmt(past), 'past the first checkpoint', 'Laps that got going: finished, or ended after the first of the four checkpoints.'],
       [fmt(fin), 'laps finished', pct(fin, past) + ' of the laps past the first checkpoint, ' + pct(fin, start) + ' of all started.'],
-      [secs ? dur(secs) : '–', 'driven on laps', 'Time on a running lap, online races too (' + dur(T.race || 0) + ' of it in races). Counted from ' + NEW + '.'],
-      [dist ? km(dist) : '–', 'on laps', 'Distance on a running lap, online races too. Counted from ' + NEW + '.'],
+      [secs ? dur(secs) : '–', 'driven on laps', 'Time on a running lap, ' + X.onRace + ' (' + dur(T.race || 0) + ' of it in races). Counted from ' + NEW + '.'],
+      [dist ? km(dist) : '–', 'on laps', 'Distance on a running lap, ' + X.onRace + '. Counted from ' + NEW + '.'],
       [fmt(L.r), 'R in a lap', 'Times a driver went back a few seconds with R; the lap goes on. Counted from ' + NEW + '.'],
       [fmt(L.crash), 'hard crashes in a lap', 'Crashes into a wall that cost 5 s on the lap. Counted from ' + NEW + '.'],
     ];
@@ -777,7 +781,7 @@
       [fmt(vf), 'velodrome laps finished', pct(vf, vs) + ' of the laps started.'],
       [fmt(S['velo:x']), 'velodrome laps cancelled', 'Off the velodrome, or cancelled by its other rules.'],
       [fmt(S['velo:pen']), 'velodrome penalties', 'Times a lap got penalty seconds for leaving the line.'],
-      [T.velo ? dur(T.velo) : '–', 'driven on the velodrome', 'Time on a running velodrome lap, ' + (K.velo ? km(K.velo) : 'no km') + '.'],
+      [T.velo ? dur(T.velo) : '–', 'driven on the velodrome', 'Time on a running velodrome lap, online races on the velodrome too, ' + (K.velo ? km(K.velo) : 'no km') + '.'],
       [fmt(ts), 'terrace laps started', 'The car came off the lift\'s bridge onto the terrace ring, or finished a lap and went on.'],
       [fmt(tf), 'terrace laps finished', 'Whole laps round the terrace.'],
     ]), true);
@@ -790,29 +794,30 @@
 
   // ---- online races (worker/race.js tells worker/stats.js how each race went: cars, times, no names)
   var lapTime = function (ms) { var s = ms / 1000, m = Math.floor(s / 60); return m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'); };
-  function races(t, name, X) {
-    var R = t.race || {}, votes = R.votes || {}, n = R.n || 0, racers = R.racers || 0, fin = R.fin || 0;
+  function races(t, name, X, both) {
+    X = X || LAPS.toomemagi;
+    var rc = X.rc, R = t.race || {}, votes = R.votes || {}, n = R.n || 0, racers = R.racers || 0, fin = R.fin || 0;
     var h = '';
     var nums = [
       [fmt(n), 'races run', 'Races that reached the lights. Each one counts on the day it closed.'],
       [n ? fmt(racers / n, 1) : '–', 'racers per race', 'Everyone on the grid, late joiners included.'],
       [pct(fin, racers), 'of racers finished', fmt(fin) + ' of ' + fmt(racers) + ' racers crossed the line.'],
-      [fmt(R.late), 'joined late', 'Joined on the grid after the countdown, or up to 2:30 after the lights with a start of their own. ' + fmt(R.lateFin) + ' of them finished.'],
+      [fmt(R.late), 'joined late', 'Joined on the grid after the countdown, or up to ' + rc.late + ' after the lights with a start of their own. ' + fmt(R.lateFin) + ' of them finished.'],
       [R.wins ? lapTime(R.winMs / R.wins) : '–', 'average winning time', 'The winner\'s time from lights out, averaged over the races someone finished.'],
       [fmt(R.cancel), 'called off before the lights', 'Started by a vote, but everyone left before the lights went out.'],
       [fmt(votes.start), 'START votes', 'Votes to start a race (each driver once per vote).'],
       [fmt(votes.lapsed), 'START votes lapsed', 'Votes that waited 2 minutes without enough others joining in.'],
       [fmt(votes.restart), 'RESTART votes', 'Votes by racers to restart a race in progress.'],
     ];
-    h += card(X ? 'Online races in ' + X.city : 'Online races', 'Races voted for with START: ' + (X || LAPS.toomemagi).race + '.', '<div class="nums">' + nums.map(function (x) {
+    h += card(both ? 'Online races in ' + X.city : 'Online races', 'Races voted for with START: ' + X.race + '.', '<div class="nums">' + nums.map(function (x) {
       return '<div data-tip="' + esc(x[2]) + '"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>', true);
     if (!n && !R.cancel && !votes.start) return h;
     h += card('Racers per race', null, bars(['1', '2', '3', '4-5', '6-9', '10+'].map(function (k) { return [k === '1' ? '1 (alone)' : k + ' racers', (R.size || {})[k] || 0]; }), { keep: true, colour: C.hot }));
     var end = R.end || {};
     h += card('How races ended', null, bars([
-      ['all finished or out', end.done || 0], ['7:00 limit reached', end.time || 0],
-      ['restarted by vote', end.restart || 0], ['all dropped out', end.empty || 0]], { keep: true, colour: C.hot }));
-    var OUT = { off: 'off the track', cut: 'short cut', jump: 'reset', car: 'changed car', start: 'pressed START', map: 'map jump', left: 'left the game', time: 'still racing at 7:00', quit: 'retired', restart: 'race restarted', still: 'stood still a minute', idle: 'idle a minute after the winner', velo: 'off the velodrome' };
+      ['all finished or out', end.done || 0], [rc.limit + ' limit reached', end.time || 0],
+      ['restarted by vote', end.restart || 0], ['all dropped out', end.empty || 0]], { keep: true, colour: C.hot }) + (rc.older ? '<p class="note foot">The limit is ' + rc.limit + rc.older + '.</p>' : ''));
+    var OUT = { off: 'off the track', cut: 'short cut', jump: 'reset', car: 'changed car', start: 'pressed START', map: 'map jump', left: 'left the game', time: 'still racing at ' + rc.limit, quit: 'retired', restart: 'race restarted', still: 'stood still ' + rc.still, idle: 'idle ' + rc.idle + ' after the winner', velo: 'off the velodrome' };
     h += card('Why racers did not finish', fmt(racers - fin) + ' racers did not cross the line.', bars(rowsOf(R.out, function (k) { return OUT[k] || k; }), { colour: C.hot }));
     // cars on the grid, with how many of them finished and won
     var cars = Object.keys(R.car || {}).sort(function (a, b) { return R.car[b] - R.car[a]; }).slice(0, 12);

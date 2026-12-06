@@ -8,6 +8,14 @@ import PATH from './dragpath.json';
 import { createLapLine } from './lapline.js';
 import { groundLook, LOOK } from '../world/groundlook.js';
 import { RW, RL, RH, RUNWAY_LIFT } from '../world/lennujaam.js';
+import { D, QUARTER } from './dragstrip.js';
+
+// No marks or wear by the finish (Martin 6 Dec 2026: "the last ~70m where i some times pull the handbrake to make the slide
+// over finish line, lets not record those skid marks. fade the tire marks out from 70m before the finish to 50m"): full
+// strength until 70 m before the line, none from 50 m before it on, through the shutdown area too. A factor on the
+// ground's share, so a later bake of the logged runs is cut the same way.
+const FADE0 = QUARTER - 70, FADE1 = QUARTER - 50;
+const byFinish = (x, z) => { const d = D.sv(x, z)[0]; return d <= FADE0 ? 1 : d >= FADE1 ? 0 : (FADE1 - d) / (FADE1 - FADE0); };
 
 export function createDragLine(group, world) {
   // the runway's tarmac takes the wear as rubber; the grass beside it (a run that left the runway) as worn soil
@@ -18,10 +26,13 @@ export function createDragLine(group, world) {
   const read = (x, z) => {
     if (x === lx && z === lz) return;
     lx = x; lz = z; h = 0; g = 0;
+    const f = byFinish(x, z);
+    if (!f) return;
     for (let k = 0; k < 4; k++) {
       const l = look(x + (k & 1 ? 0.25 : -0.25), z + (k & 2 ? 0.25 : -0.25));
       if (l === LOOK.PAVED || l === LOOK.SETTS) h += 0.25; else if (l === LOOK.GRASS || l === LOOK.GRAVEL || l === LOOK.DIRT) g += 0.25;
     }
+    h *= f; g *= f;
   };
   const line = createLapLine(group, {
     lap: PATH, url: `${import.meta.env.BASE_URL}data/drag-line.json`, label: 'drag line',

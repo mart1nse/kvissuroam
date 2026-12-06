@@ -24,7 +24,7 @@ const NEAR = 320;                             // a car this near the strip's mid
 
 const bodyR = (y) => R0 - (R0 - R1) * ((y - CB) / CH);
 
-function geometries() {
+function geometries(size) {
   const body = mergeGeometries([
     new THREE.CylinderGeometry(R1, R0, CH, 14, 1, true).translate(0, CB + CH / 2, 0),
     new THREE.SphereGeometry(R1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, CB + CH, 0),
@@ -38,31 +38,34 @@ function geometries() {
     new THREE.CylinderGeometry(FOOT * Math.SQRT2 * 0.8, FOOT * Math.SQRT2 * 0.86, CB * 0.25, 4, 1, true).rotateY(Math.PI / 4).translate(0, CB * 0.875, 0),
     new THREE.CylinderGeometry(R0 + 0.012, R0 + 0.03, 0.045, 14, 1, true).translate(0, CB + 0.0225, 0),
   ].map((g) => g.index ? g.toNonIndexed() : g).map((g) => { g.deleteAttribute('uv'); return g; }));
+  if (size !== 1) for (const g of [body, bands, foot]) g.scale(size, size, size);
   return { body, bands, foot };
 }
 
-// spots: [[x, z, yaw]]; groundY(x, z)
-export function createCones({ group, spots, groundY, mid, sound = null }) {
-  const n = spots.length, g = geometries();
-  const body = new THREE.InstancedMesh(g.body, new THREE.MeshLambertMaterial({ color: 0xff5a14 }), n);
+// spots: [[x, z, yaw]]; groundY(x, z); size: of the drag strip's 90 cm cone (the Audru circuit's are smaller, 0.6);
+// near: metres from mid within which a car is looked at
+export function createCones({ group, spots, groundY, mid, sound = null, size = 1, near = NEAR, color = 0xff5a14, footColor = 0xc8400c }) {
+  const n = spots.length, g = geometries(size);
+  const k3 = size * size * size, CBs = CB * size, CHs = CH * size, FOOTs = FOOT * size, R1s = R1 * size, COMs = COM * size;
+  const body = new THREE.InstancedMesh(g.body, new THREE.MeshLambertMaterial({ color }), n);
   const bands = new THREE.InstancedMesh(g.bands, new THREE.MeshLambertMaterial({ color: 0xf4f4f0 }), n);
   // (the foot a darker orange than the body: it reads on the grey runway, as the black one did not)
-  const foot = new THREE.InstancedMesh(g.foot, new THREE.MeshLambertMaterial({ color: 0xc8400c }), n);
+  const foot = new THREE.InstancedMesh(g.foot, new THREE.MeshLambertMaterial({ color: footColor }), n);
   const meshes = [body, bands, foot];
   // (they fly about, and the strip's own box is far bigger than where a cone can land)
   for (const m of meshes) { m.frustumCulled = false; group.add(m); }
 
   // the points of a cone that meet the ground, from its middle of weight: the foot's eight corners and the tip
   const corners = [];
-  for (const y of [0, CB]) for (const a of [-1, 1]) for (const b of [-1, 1]) corners.push(new THREE.Vector3(a * FOOT * (y ? 0.86 : 1), y - COM, b * FOOT * (y ? 0.86 : 1)));
-  corners.push(new THREE.Vector3(0, CB + CH + R1 - COM, 0));
-  const I = MASS * (FOOT * FOOT * 2 + (CB + CH) * (CB + CH)) / 12 + 0.02;
+  for (const y of [0, CBs]) for (const a of [-1, 1]) for (const b of [-1, 1]) corners.push(new THREE.Vector3(a * FOOTs * (y ? 0.86 : 1), y - COMs, b * FOOTs * (y ? 0.86 : 1)));
+  corners.push(new THREE.Vector3(0, CBs + CHs + R1s - COMs, 0));
+  const mass = MASS * k3, I = mass * (FOOTs * FOOTs * 2 + (CBs + CHs) * (CBs + CHs)) / 12 + 0.02 * k3;
 
   const cones = spots.map(([x, z, yaw]) => ({
     x, z, yaw, y: groundY(x, z), down: false, sleep: true, hitT: -9,
-    p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(), mass: MASS, I, corners, rest: 0,
+    p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3(), mass, I, corners, rest: 0,
   }));
-  const m4 = new THREE.Matrix4(), off = new THREE.Matrix4().makeTranslation(0, -COM, 0), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  const m4 = new THREE.Matrix4(), off = new THREE.Matrix4().makeTranslation(0, -COMs, 0), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
   const v3 = new THREE.Vector3(), w3 = new THREE.Vector3();
   function put(i) {
     const c = cones[i];
@@ -71,7 +74,7 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
   }
   function stand(i) {
     const c = cones[i];
-    c.p.set(c.x, c.y + COM, c.z); c.q.setFromAxisAngle(up, c.yaw);
+    c.p.set(c.x, c.y + COMs, c.z); c.q.setFromAxisAngle(up, c.yaw);
     c.v.set(0, 0, 0); c.w.set(0, 0, 0); c.down = false; c.sleep = true; c.rest = 0; c.hitT = -9;
     put(i);
   }
@@ -83,7 +86,7 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
   function hit(c, k) {
     const dx = c.p.x - k.x, dz = c.p.z - k.z;
     if (dx * dx + dz * dz > 36 || Math.abs(c.p.y - k.y) > 2.5) return false;
-    const r = c.down ? 0.4 : REACH;
+    const r = (c.down ? 0.4 : REACH) * size;
     if (Math.abs(dx * k.fx + dz * k.fz) > k.hl + r || Math.abs(dx * k.rx + dz * k.rz) > k.hw + r) return false;
     if (clock - c.hitT < (c.down ? 0.5 : 0)) return false;
     const along = c.v.x * k.fx + c.v.z * k.fz;
@@ -102,7 +105,7 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
     // (the nose or tail into it); a standing cone takes 0.2 % of the speed brushed and up to 1.2 % squarely (about
     // 1.7 km/h at 140), one already lying about a third of that
     const sq = Math.min(1, Math.max(0, (k.hw + r - Math.abs(dx * k.rx + dz * k.rz)) / (r + 0.35)));
-    k.loss += (0.002 + 0.01 * sq) * (lying ? 0.33 : 1);
+    k.loss += (0.002 + 0.01 * sq) * (lying ? 0.33 : 1) * Math.min(1, size * 1.4);
     return true;
   }
 
@@ -121,7 +124,7 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
   function update(car, dt, others = null) {
     dt = Math.min(dt || 0.016, 0.05);
     clock += dt;
-    if (car && Math.hypot(car.x - mid[0], car.z - mid[1]) < NEAR) {
+    if (car && Math.hypot(car.x - mid[0], car.z - mid[1]) < near) {
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
       Object.assign(pose, { x: car.x, z: car.z, y: car.y, fx, fz, rx, rz, vx: car.vx * fx + car.vy * rx, vz: car.vx * fz + car.vy * rz,
         speed: Math.hypot(car.vx, car.vy), hl: car.halfLen || 2.3, hw: car.halfWid || 0.95, loss: 0 });
@@ -131,7 +134,7 @@ export function createCones({ group, spots, groundY, mid, sound = null }) {
     }
     if (others && dt > 0) {
       for (const o of others) {
-        if (o.x == null || Math.hypot(o.x - mid[0], o.z - mid[1]) > NEAR) { last.delete(o.id); continue; }
+        if (o.x == null || Math.hypot(o.x - mid[0], o.z - mid[1]) > near) { last.delete(o.id); continue; }
         const was = last.get(o.id);
         if (was) {
           const vx = (o.x - was.x) / dt, vz = (o.z - was.z) / dt, s = Math.hypot(vx, vz);

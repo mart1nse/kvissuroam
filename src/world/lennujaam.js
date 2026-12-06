@@ -193,17 +193,79 @@ function runwayFigures(P, str) {
 let RTEX = null;
 function runwayTex() {
   if (RTEX) return RTEX;
-  // a 16 m square of runway asphalt, tiled: light grey, fine grain, a few long seams and darker patches
+  // a 16 m square of runway asphalt, tiled: worn dark grey, a few long seams, darker repairs and lighter worn patches.
+  // (#7d7c80 until 6 Dec 2026, Martin on the drag strip: "Drag tarmac": pale, flat and blurred under the sunset light;
+  // the stone's grain is no longer painted here at 16 px a metre but laid by the material up close, runwayMaterial)
   const t = paintTexture(16, 0, 16, 16, (P) => {
-    P.r(0, 0, 16, 16, '#7d7c80');
+    P.r(0, 0, 16, 16, '#5f5e63');
     const c = P.c, W = c.canvas.width;
     let seed = 7; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let k = 0; k < W * W * 0.12; k++) { const v = 0.86 + r() * 0.28; c.fillStyle = `rgb(${125 * v | 0},${124 * v | 0},${128 * v | 0})`; c.fillRect(r() * W, r() * W, 1 + r(), 1 + r()); }
-    for (let k = 0; k < 6; k++) { c.fillStyle = `rgba(60,60,64,${0.06 + r() * 0.06})`; c.fillRect(r() * W, 0, 1 + r() * W * 0.08, W); }
-    c.fillStyle = 'rgba(70,70,74,0.25)'; c.fillRect(W * 0.5 - 1, 0, 2, W);
+    for (let k = 0; k < 40; k++) {                                      // soft blotches: the asphalt is not one shade
+      const x = r() * W, y = r() * W, rad = W * (0.04 + r() * 0.12), g = c.createRadialGradient(x, y, 0, x, y, rad);
+      const dark = r() < 0.55, a = 0.05 + r() * 0.07;
+      g.addColorStop(0, dark ? `rgba(40,40,44,${a})` : `rgba(140,139,144,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; for (const ox of [-W, 0, W]) for (const oy of [-W, 0, W]) { c.save(); c.translate(ox, oy); c.fillRect(x - rad, y - rad, rad * 2, rad * 2); c.restore(); }
+    }
+    for (let k = 0; k < 5; k++) { c.fillStyle = `rgba(45,45,49,${0.06 + r() * 0.07})`; c.fillRect(r() * W, 0, 1 + r() * W * 0.08, W); }
+    for (let k = 0; k < 2; k++) { c.fillStyle = 'rgba(48,48,52,0.22)'; const x = r() * W * 0.8, y = r() * W * 0.8; c.fillRect(x, y, W * (0.06 + r() * 0.1), W * (0.08 + r() * 0.18)); }
+    c.fillStyle = 'rgba(38,38,42,0.35)'; c.fillRect(W * 0.5 - 1, 0, 2, W);       // the paving joint along it
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return (RTEX = t);
+}
+// the stone's grain: 128 x 128 of value noise (64 KB), tiled every 1.4 m and laid only within ~100 m of the camera
+let GRAIN = null;
+function grainTex() {
+  if (GRAIN) return GRAIN;
+  const n = 128, px = new Uint8Array(n * n * 4), base = new Float32Array(n * n);
+  let seed = 4242; const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < n * n; i++) base[i] = r();
+  const at = (x, y) => base[((y + n) % n) * n + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const b = (at(x >> 2 << 2, y >> 2 << 2) + at((x >> 2 << 2) + 4, y >> 2 << 2) + at(x >> 2 << 2, (y >> 2 << 2) + 4) + at((x >> 2 << 2) + 4, (y >> 2 << 2) + 4)) / 4;
+    const v = 0.5 + 0.42 * (at(x, y) - 0.5) + 0.5 * (b - 0.5);
+    const i = (y * n + x) * 4; px[i] = px[i + 1] = px[i + 2] = Math.max(0, Math.min(255, Math.round(255 * v))); px[i + 3] = 255;
+  }
+  const t = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 4; t.needsUpdate = true;
+  return (GRAIN = t);
+}
+// The drag strip's start line on the runway (src/race/dragstrip.js S_LINE, which reads RW from here): the cars run west
+// from it, so down the strip is s falling.
+const DRAG_LINE = 1110;
+let RMAT = null;
+function runwayMaterial() {
+  if (RMAT) return RMAT;
+  const mat = new THREE.MeshLambertMaterial({ map: runwayTex(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uGrain = { value: grainTex() };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vRw;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRw = uv * 16.0;');      // (v across, s along) in m
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uGrain;\nvarying vec2 vRw;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          float near = 1.0 - smoothstep(18.0, 110.0, length(vViewPosition));
+          // the stone's grain, sharp up close, and a coarser mottle under it
+          float gA = texture2D(uGrain, vRw * 0.71).r;
+          float gB = texture2D(uGrain, vRw.yx * 0.19 + 0.31).r;
+          diffuseColor.rgb *= mix(1.0, (0.45 + 1.1 * gA) * (0.86 + 0.28 * gB), near * 0.9);
+          // the drag strip: rubber laid in each lane's two wheel tracks and smeared wider round them, heaviest from the
+          // burnouts behind the line through the launch, fading out down the strip; lengthwise streaks in it
+          float d = ${DRAG_LINE.toFixed(1)} - vRw.y, lw = abs(abs(vRw.x) - 5.5);
+          float along = smoothstep(-26.0, -4.0, d) * mix(1.0, 0.3, smoothstep(25.0, 300.0, d)) * (1.0 - smoothstep(380.0, 460.0, d));
+          float track = exp(-pow((lw - 0.8) / 0.42, 2.0));
+          float lane = 1.0 - smoothstep(1.1, 2.6, lw);
+          float streak = texture2D(uGrain, vec2(vRw.x * 0.9, vRw.y * 0.035)).r;
+          float rub = along * (track * (0.32 + 0.36 * streak) + lane * 0.16);
+          diffuseColor.rgb *= 1.0 - clamp(rub, 0.0, 0.6);
+        }`);
+  };
+  mat.customProgramCacheKey = () => 'runway-asphalt';
+  return (RMAT = mat);
 }
 
 // ---------------------------------------------------------------- the frames on the ground
@@ -263,8 +325,7 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
       const pt = ([s, v]) => { const [x, z] = RW.at(s, v); return [x, h(x, z) + RUNWAY_LIFT + 0.015, z]; };
       for (const k of [0, 2, 1, 1, 2, 3]) { nums08.pos.push(...pt(corners[k])); nums08.uv.push(corners[k][2], corners[k][3]); }
     }
-    const asphalt = new THREE.MeshLambertMaterial({ map: runwayTex(), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-    group.add(mesh(surf, asphalt));
+    group.add(mesh(surf, runwayMaterial()));
     yield;
     group.add(mesh(white, new THREE.MeshLambertMaterial({ color: 0xe9e9e4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })));
     if (nums.pos.length) {

@@ -71,7 +71,7 @@ function judge(a, b, i, j) {
   for (let k = 0; k <= n; k++) pts.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
   if (wallOn(a, b)) return { why: 'wall' };
   for (const p of pts) if (surf(p[0], p[1]) === 4) return { why: 'water' };
-  let gate = gateAt(i), pen = 0, off = 0, h = i, out = 0;
+  let gate = gateAt(i), pen = 0, deep = 0, off = 0, h = i, out = 0;
   for (let k = 1; k < pts.length; k++) {
     const p = pts[k], q = pts[k - 1];
     for (let g = gate; g < G.length; g++) {
@@ -81,16 +81,17 @@ function judge(a, b, i, j) {
       gate++;
     }
     const m = cuts.cutsAt(p[0], p[1], 0, h); h = cuts.last;
-    if (m) pen |= m;
+    if (m) { pen |= m; deep |= cuts.deep; }
     const d = Math.hypot(p[0] - P[h][0], p[1] - P[h][1]);
     if (d > HW[h] + 9) off += 2;
     out = Math.max(out, d - HW[h]);
   }
-  if (pen) return { why: 'penalty' };
+  if (pen && deep) return { why: 'penalty' };
   if (off > 300) return { why: 'off' };
   // on along the lap from j: its gates in order
   const m = firstGateFrom(j);
   if (m > gate + 1) return { why: G[m]?.strict ? 'cancel' : 'not counted' };
+  if (pen) return { why: 'light' };          // (only the +2 s metre: counts, with its seconds; how much it saves is shown)
   // (a drive that never leaves the track by more than the free APEX_OVER (and a little: the line drawn between lap points) is a racing line, not a short cut)
   if (out <= APEX_OVER + 0.3) return { why: 'on track' };
   return { why: '', out };
@@ -99,7 +100,7 @@ function judge(a, b, i, j) {
 const found = [];
 const IN = APEX_OVER - 0.1;
 const ends = (i) => [[P[i][0], P[i][1], 'line'], ...[1, -1].map((sd) => [P[i][0] + NX[i] * sd * (HW[i] + IN), P[i][1] + NZ[i] * sd * (HW[i] + IN), sd > 0 ? `L+${IN}` : `R+${IN}`])];
-const tally = {};
+const tally = {}, lightBest = { saved: 0 };
 for (let i = 0; i < N; i += 2) {
   for (let dj = 6; dj <= 500; dj += 2) {
     const j = (i + dj) % N;
@@ -110,6 +111,7 @@ for (let i = 0; i < N; i += 2) {
       if (saved < MIN) continue;
       const r = judge(A, B, i, j);
       tally[r.why || 'COUNTS'] = (tally[r.why || 'COUNTS'] || 0) + 1;
+      if (r.why === 'light' && saved > lightBest.saved) Object.assign(lightBest, { saved: +saved.toFixed(1), i, j, from: A[2], to: B[2] });
       if (!r.why) found.push({ i, j, from: A[2], to: B[2], saved: +saved.toFixed(1), out: +r.out.toFixed(1) });
     }
   }
@@ -120,6 +122,7 @@ const shown = [];
 for (const f of found) if (!shown.some((g) => Math.abs(g.i - f.i) < 15 && Math.abs(g.j - f.j) < 15)) shown.push(f);
 console.log('drives tried that save over', MIN, 'm:', JSON.stringify(tally));
 console.log(shown.length ? `${shown.length} places a short cut counts:` : 'NO SHORT CUT COUNTS');
+if (lightBest.saved) console.log(`most saved by a drive with only +2 s cuts: ${lightBest.saved} m (lap ${lightBest.i} ${lightBest.from} to ${lightBest.j} ${lightBest.to})`);
 for (const f of shown.slice(0, 40)) console.log(`  lap ${f.i} (${f.from}) to ${f.j} (${f.to}): ${f.saved} m saved, ${f.out} m off the track`);
 if (process.argv.includes('json')) fs.writeFileSync('/tmp/audru-cuts.json', JSON.stringify(shown));
 process.exitCode = shown.length ? 1 : 0;

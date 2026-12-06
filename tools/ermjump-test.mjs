@@ -64,6 +64,18 @@ check(run(flip) !== '', 'the same in a car without thrusters', run(flip));
   check(thr(warp) === 'speed', `pushed on in the air past its THRUST top speed (${warp.j.m.toFixed(0)} m)`, thr(warp));
   check(thr(far, { m: 2600 }) === 'figures', 'a Rocket said to fly 2600 m', thr(far, { m: 2600 }));
 }
+// a Rocket skimming low at 380 km/h into the rising bank west of Raadi (Martin 6 Dec 2026, ElvaJonn's 650 m refused
+// 'landing'): it touches the bank's foot just after a sample and is 3 m up it by the next; a drop said 3 m more is not
+{
+  const thr = (f, edit = {}) => jumpRefused({ ...f.j, top: 405, ...edit }, f.xs, f.zs, f.ys, true);
+  const bank = flight(380, 20, { rise: 4, g: G * 0.3, n: 140 });
+  const { i1 } = bank.j, ys = bank.ys.slice();
+  ys[i1 - 1] = ys[i1] + 0.1;                         // (down at the bank's foot the moment after this sample)
+  for (let i = i1; i < ys.length; i++) ys[i] += Math.min(6, 3 * (i - i1 + 1));
+  const b = { ...bank, ys };
+  check(thr(b) === '', `a Rocket touching a bank and 3 m up it by the next sample (${bank.j.m.toFixed(0)} m)`, thr(b));
+  check(thr(b, { drop: bank.j.drop + 3 }) === 'landing', 'the same, said to drop 3 m more', thr(b, { drop: bank.j.drop + 3 }));
+}
 const fast = flight(200, 16);
 check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
 

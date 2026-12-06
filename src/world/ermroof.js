@@ -65,8 +65,12 @@ export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null },
   // the take-off: over the roof, at its height (the plates down to the runway: over them)
   const [s0, v0] = ermSv(xs[i0], zs[i0]);
   if (!overRoof(s0, v0) || (s0 <= SM && Math.abs(ys[i0] - ROOF(s0)) > 2)) return 'roof';
-  // the landing: the drop it says, the time it says
-  if (Math.abs(ys[i0] - ys[i1] - drop) > 2) return 'landing';
+  // the landing: the drop it says, the time it says. The touch is between samples i1 - 1 and i1, so the height it came
+  // down at is between theirs, give or take 2 m (Martin 6 Dec 2026, "why elvajonn 650m erm jump did not appear on
+  // board": a Rocket skimming low at 380 km/h touches the foot of the bank west of Raadi and is 3 m up it by the next
+  // sample; held to sample i1 alone, ten Rocket jumps of 620 to 655 m were refused 'landing' that day)
+  const yl = ys[i0] - drop;
+  if (yl < Math.min(ys[i1 - 1], ys[i1]) - 2 || yl > Math.max(ys[i1 - 1], ys[i1]) + 2) return 'landing';
   if (Math.abs((i1 - i0) * 0.1 - air) > 0.3) return 'air';
   const tFall = Math.sqrt(2 * drop / G);
   if (air < tFall * 0.85 - 0.15 || (!thr && air > tFall + 1.6)) return 'air';

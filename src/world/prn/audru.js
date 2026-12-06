@@ -31,8 +31,9 @@ import { addRattle, RIB } from '../../race/rattle.js';
 import { createCones } from '../../race/dragcones.js';
 
 const CENTRE = [20, 220], NEAR = 900;
-// (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both)
-const BLUE = 0x5672b4, WHITE = 0xe6e3dc, LINE = 0xe9e6df;
+// (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
+// as painted, past src/world/pastel.js, which made it #8c9ec5: Martin 6 Dec 2026, "add just a touch of blue back to the pastel kerbs")
+const BLUE = 0x7b91c0, WHITE = 0xe6e3dc, LINE = 0xe9e6df;
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
 const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
 const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, CONE_FOOT = 0x3a3a40, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
@@ -140,10 +141,11 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       wallYs.set(w, Y);
       return Y;
     };
-    const mesh = (pos, col, idx, mat, uv = null) => {
+    const mesh = (pos, col, idx, mat, uv = null, asPainted = false) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      if (col && asPainted) (g.attributes.color.userData ||= {}).pastel = true;      // (src/world/pastel.js leaves these colours)
       if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, mat);
@@ -232,7 +234,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       }
       const km = flat(4);
       km.map = ribTex();
-      if (idx.length) mesh(pos, col, idx, km, uv);
+      if (idx.length) mesh(pos, col, idx, km, uv, true);
     }
     yield;
     // ---- upright things in one mesh of plain colours: the pit wall, the belt barriers, the steel rail, the gantry, the flag poles

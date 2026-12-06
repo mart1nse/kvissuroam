@@ -13,6 +13,9 @@ mkdirSync(out, { recursive: true });
 const TRACKS = {
   pirita: { lap: '../src/race/pirita.json', q: '&tln=1&city=tallinn', line: () => __game.pirita()?.line, label: 'pirita line' },
   toome: { lap: '../src/race/track.json', q: '', line: () => __game.toomeLine?.(), label: 'toome line' },
+  // (the Pirita velodrome: its line is made once the velodrome is built, so the car goes there first; points every ~0.5 m
+  // round the oval from the middle of the home straight's far end, src/race/velopath.json)
+  velo: { lap: '../src/race/velopath.json', q: '&tln=1&city=tallinn', line: () => __game.velodroom()?.line(), label: 'velo line', go: [-850, -10] },
   drag: { lap: '../src/race/dragpath.json', q: '&drag=1', line: () => __game.drag?.()?.wear, label: 'drag line' },     // (points every 2 m from 60 m behind the start line)
 };
 const TR = TRACKS[process.env.TRACK || 'pirita'];
@@ -24,6 +27,11 @@ for (const [tag, q] of [['', ''], ['off-', '&pline=0']]) {
   p.on('pageerror', (e) => console.log('PAGEERR', e.message));
   p.on('console', (m) => { if (m.type() === 'error' && /shader|program|WebGL/i.test(m.text())) console.log('CONSOLE', m.text().slice(0, 600)); });
   await p.goto(`${base}/?drive&nointro${TR.q}${q}${EXTRA}`, { timeout: 240000 });
+  if (TR.go) {
+    await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
+    await p.evaluate(async ([x, z]) => { await __game.world.loadAround(x, z, 500); __game.place({ x, z, yaw: 0 }); }, TR.go);
+    await p.waitForFunction(`window.__game.velodroom()?.info().built`, null, { timeout: 400000, polling: 1000 });
+  }
   await p.waitForFunction(`window.__game?.world && window.__game.car && (${TR.line})()`, null, { timeout: 240000 });
   await p.waitForTimeout(4000);
   await p.addStyleTag({ content: 'body * { visibility: hidden !important; } canvas { visibility: visible !important; }' });

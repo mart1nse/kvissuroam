@@ -41,7 +41,7 @@ function rsWheel(R, width, rimR, dish) {
 const AW = 1024, AH = 256;
 const A_PLATE = [0, 1 - 181 / AH, 832 / AW, 1];
 function atlasTex() {
-  return canvasTex(AW, AH, (g) => { g.clearRect(0, 0, AW, AH); drawPlate(g, 0, 0, 832, 181, '296 GTR'); });
+  return canvasTex(AW, AH, (g) => { g.clearRect(0, 0, AW, AH); drawPlate(g, 0, 0, 832, 181, '911 GTR'); });
 }
 function lampTextures() {
   const tail = (glow) => (g, w, h) => {

@@ -13,7 +13,7 @@ import { rocketState, rocketStep } from './thrust.js';
 import { swims, swim, swimFloor, swimSunk } from './swim.js';
 import { bonnetStep } from './bonnet.js';
 import { crashHit, crashStep } from './crash.js';
-import { HANG, CLEAR, TIPPED, edgeStart, edgeStep } from './tip.js';
+import { HANG, CLEAR, TIPPED, edgeStart, edgeStep, edgeFly } from './tip.js';
 
 const G = 9.81;
 const LAT_KEEP = 0.4;            // sideways grip a spinning tyre always keeps (share of peak)
@@ -153,6 +153,8 @@ const FLOOR = 0.13;              // the body never sits lower than this below it
 const TIP_AIR_T = 0.6;           // its turning in the air dies away in this time (s)
 const TIP_AIR_MAX = 1.25;        // and it leans no further than this (rad)
 const TIP_BACK = 3.5, TIP_BACK_A = 7;   // down on its nose, it falls back onto its wheels: fastest (rad/s), gathering pace (rad/s2)
+const FLY_GAP = 0.04;            // m a body tipping over an edge may rise clear of the line its wheels on top give before it flies on
+const FLY_V = 1;                 // m/s up the body must be going for that (a car tipping slowly off a roof's edge is held as ever)
 const TIP_SMALL = 0.2;          // come down leaning less than this (rad), the small dip of a fast car: it lands as from any jump
 const RAIL_IN = 2.5;              // a car come onto a deck from beside it, past its railing, is eased inside it at this pace (m/s)
 const TIP_WALL = 2.5;             // falling past the wall it went over, its tail is eased clear of it at this pace (m/s)
@@ -1238,12 +1240,30 @@ function substep(car, input, world, dt) {
   let lift = 0;                               // upward acceleration from the suspension
   if (tip) {
     // (tipping over an edge: the body lies as the wheels on top and the edge hold it, the springs at rest)
-    const y0 = car.hy;
-    landOff(car); landStale(car);
-    car.hy += (groundY - car.hy) * Math.min(1, dt * 40);
-    car.vyUp = Math.max(-12, Math.min(4, (car.hy - y0) / dt));
-    lift = G;
-    car.airborne = false; car.airTime = 0;
+    // (the wheels on top hold the body up, they do not pull it down: where the line they give falls away under a
+    // body going faster than gravity would take it, over a sharp crest at speed where the car was still climbing, the
+    // body flies on as it left, FLY_GAP. Held to the line, a car thrown up the last of a steep hill at 100 km/h went
+    // over the top 4 m/s up and was carried down the far side on its rear wheels, nose up: Pärnu, 6 Dec 2026)
+    const y0 = car.hy, v0 = car.vyUp;
+    const vFree = v0 - G * dt, yFree = y0 + vFree * dt;
+    // (rising, or its carrying wheels gone over the top as well; a car tipping slowly off a roof's edge is neither and
+    // goes on as before)
+    const rising = v0 > FLY_V || car.tip.over;
+    if (rising && yFree > groundY + FLY_GAP) {
+      edgeFly(car); tip = null;              // (and gravity alone moves it, below)
+      car.airborne = true; car.airTime = dt;
+    } else {
+      landOff(car); landStale(car);
+      if (rising && yFree >= groundY) { car.hy = yFree; car.vyUp = vFree; }
+      else {
+        car.hy = y0 + (groundY - y0) * Math.min(1, dt * 40);
+        if (rising) car.hy = Math.max(car.hy, yFree);
+        // (the line lifts the body no faster than it was already rising, or 4 m/s: a step in it is no throw)
+        car.vyUp = Math.max(-12, Math.min(Math.max(4, v0), (car.hy - y0) / dt));
+      }
+      lift = G;
+      car.airborne = false; car.airTime = 0;
+    }
   } else if (car.landOn || (comp <= 0 && car.airborne && car.airTime > LAND_AIR && (!car.tipped || dipOnly))) {
     // (coming down leaning, nose, tail or a side first: the wheels nearest the ground meet it first, their springs
     // hold that end up and turn the body down onto the others, landWheels; once it is down on all four the middle's

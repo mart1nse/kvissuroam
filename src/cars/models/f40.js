@@ -4,11 +4,10 @@
 import * as THREE from 'three';
 import { Soup, keyed, cutArches, clipSoup, decals, probe, rpoly, rect, stroke, grow, box, blob, cyl, fromGeo, canvasTex, drawPlate, plate, assembleCar, tintPaint } from './kit.js';
 import { useGlbBody } from './glbbody.js';
-import { offScan } from './offscan.js';
 
 // The scanned body (Martin's Tripo scan, 6 Dec 2026: public/models/f40.glb, cleaned with glb-tools/generic/build2.py +
-// f40.json and its hooks) shows only in stealth mode (?off=100) until Martin says it is ready (offscan.js); everywhere
-// else the modelled body below stays.
+// f40.json and its hooks) is the F40's look for everyone since 6 Dec 2026 (it was in stealth mode only, ?off=100, for
+// three rounds); the modelled body below is its stand-in while the scan loads, if it fails, and as a parked car.
 
 // real car: 4358 x 1970 x 1124 mm, wheelbase 2450, track 1594 front / 1606 rear, overhang 1048 front / 860 rear,
 // ground clearance 125 mm; 245/40 ZR17 on 8J front, 335/35 ZR17 on 13J rear, centre-lock five-spoke wheels
@@ -592,7 +591,7 @@ export function buildF40({ scan = true } = {}) {
   const wheelFront = { soup: starWheel({ R: DIMS.wheelRadiusFront, width: 0.245, rimR: 0.2159, face: 0.086, hub: 0.055 }) };
   const car = assembleCar({ id: 'f40', dims: DIMS, parts: { paint, glass, pal, tail, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel, wheelFront });
   tintPaint(car, 'f40', 0xc4100f, { metalness: 0.0, roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.06, envMapIntensity: 0.6 });
-  if (!scan || !offScan) return car;
+  if (!scan) return car;
   return useGlbBody(car, 'f40.glb', SCAN);
 }
 // the scan's wheel wells, stance and lamps (see f40.json). No liner: since round 3 the GLB has closed dark wells of its

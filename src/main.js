@@ -1,5 +1,6 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
 import { gfxLoss } from './gfxloss.js';
+import './race/forget.js';   // (before the lap lists are read: a car gone live starts clean in this browser)
 import { PLANTED } from './world/plantings.js';
 import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';

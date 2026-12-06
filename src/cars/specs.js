@@ -950,8 +950,10 @@ export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', '
 // Cars nobody is shown yet (Martin 2026-11-25: the Rocket is hidden from all until he says): not in the garage,
 // not on the lap board, not accepted by the server. Stealth mode (?off=100, src/net/stealth.js) drives them.
 // (the Rocket live for everyone since 27 Nov, the Focus WRC since 30 Nov, Martin: "its perfect now. Lets
-// launch it for all players now!"; the Lexus LFA hidden since 5 Dec until he says launch)
-export const HIDDEN_CARS = ['lfa', 'murcielago', 'gt3rs'];   // (and the Murciélago, 5 Dec 2026; the GT3 RS, 6 Dec)
+// launch it for all players now!"; the Lexus LFA hidden from 5 Dec, live since 6 Dec, Martin: "lets release the lfa
+// perhaps? delete laps and put it live": the server held no lap, drag time or replay of it, and a browser that drove
+// it in stealth forgets its own once, src/race/forget.js)
+export const HIDDEN_CARS = ['murcielago', 'gt3rs'];   // (the Murciélago, hidden since 5 Dec 2026; the GT3 RS, 6 Dec)
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [

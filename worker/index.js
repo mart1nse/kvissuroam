@@ -1550,6 +1550,10 @@ export class Lobby extends DurableObject {
   // packed as a replay }. Only for a lap the server has from that ticket, on the board, at most 5 % slower than its
   // car's best (20 % for a while, no Rocket: laplines.js lineWorth); one drive a lap. 410 once LINES_MAX are kept (the page then sends no more).
   linesKept() { return (this.lineN ??= this.sql.exec('SELECT COUNT(*) AS n FROM lap_lines WHERE track IS NULL').one().n); }
+  // a drive's car: any of the game's cars; in Pärnu the hidden ones too (Martin's own test laps in the cars not shown yet,
+  // ?off=100: 6 Dec 2026, "I am driving the new cars in audru ... do they log the tire data right?"). Drives are nameless
+  // and only feed the painted racing line, never a board
+  lineCar(s) { return this.city === 'parnu' && typeof s === 'string' && Object.hasOwn(CARS, s) ? s : cleanCar(s); }
   async takeLine(req, ip) {
     const text = await req.text();
     if (text.length > 300000) return json({ error: 'too big' }, 413);
@@ -1561,9 +1565,12 @@ export class Lobby extends DurableObject {
     if (this.city !== 'tartu' && !lineAll(this.city)) return json({ error: 'gone' }, 410);   // (Pirita-Kose's logging over, 2 Dec 2026: an older page stops)
     if (b?.part !== undefined) return this.takePart(b, ip);
     if (this.over(`ln|${ip}`, 20, 3600000)) return json({ error: 'too many requests' }, 429);
-    const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
+    const car = this.lineCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
     if (!car || !tk || !(ms >= this.lapMin && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     const lap = this.sql.exec('SELECT id, pen, hold FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, LINE_TRACK).toArray()[0];
+    // (the drive is the lap's clock: its board time less its penalty seconds, the server's lap's or, for a lap the server
+    // does not have, the page's own: Audru's corner cuts, src/race/audrucuts.js)
+    const pen = lap ? lap.pen || 0 : Math.max(0, Math.min(600, Math.round(Number(b?.pen)) || 0));
     // (Tallinn, Martin 28 Nov 2026: "log all the time as my test runs only currently": every lap's drive, kept or not)
     const all = lineAll(this.city);                             // (and Pärnu's Audru circuit since 5 Dec 2026)
     if (lap?.hold === 2 || (!lap && !all)) return json({ error: 'no such lap' }, 400);
@@ -1576,7 +1583,7 @@ export class Lobby extends DurableObject {
       bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
       const head = (await gunzip(bytes, 1500000)).slice(0, 40).split(',').map(Number);
       n = head[3];
-      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - (ms - (lap?.pen || 0) * 1000)) > 1000 || !(n >= 100 && n <= 9001)) throw new Error('head');
+      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - (ms - pen * 1000)) > 1000 || !(n >= 100 && n <= 9001)) throw new Error('head');
     } catch { return json({ error: 'invalid' }, 400); }
     this.sql.exec('INSERT INTO lap_lines (at, lap, car, ms, best, n, data) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), lap ? lap.id : -(this.partAt = Math.max(Date.now(), (this.partAt || 0) + 1)), car, ms, Math.min(best ?? ms, ms), n, bytes);   // (lap below 0: a lap the server did not keep, by when its drive came)
     this.lineN++;
@@ -1587,7 +1594,7 @@ export class Lobby extends DurableObject {
   async takePart(b, ip) {
     if (!lineAll(this.city)) return json({ error: 'gone' }, 410);
     if (this.over(`lp|${ip}`, PART_HOUR, 3600000)) return json({ error: 'too many requests' }, 429);
-    const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
+    const car = this.lineCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
     if (!car || !tk || !PART_KINDS.includes(b.part) || !(ms >= PART_S * 1000 - 200 && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     let bytes, n;
     try {

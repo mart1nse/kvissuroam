@@ -212,6 +212,20 @@ function createEdges(track, world) {
       fixed.add(i);
     }
   }
+  // ... and on the Audru circuit, the right edge's glow beside the pit wall's straight end (tools/race/audru-pitend.py):
+  // one straight line from lap point 86 to 110, as the wall (Martin 6 Dec 2026: "align the halo too"; the lap's edge
+  // wobbles 0.44 m either side of it there); never slid aside (`fit`)
+  if (PARNU) {
+    const [a, b] = [86, 110], A = kerbs[1][a], B = kerbs[1][b];
+    let len = 0;
+    const at = [0];
+    for (let i = a + 1; i <= b; i++) at.push((len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])));
+    for (let i = a; i <= b; i++) {
+      const f = at[i - a] / len;
+      kerbs[1][i] = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
+      fixed.add(i);
+    }
+  }
   // where the lap passes the same junction twice, a kerb band of one pass would run across the road of
   // the other: fade it out there, so the two passes share one outline
   const grid = new Map(), GC = 20;

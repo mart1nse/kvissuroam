@@ -21,7 +21,7 @@
 // pictures sent inside a drawing from the car change to the end.
 const { chromium, devices } = require('playwright');
 
-async function carChange({ port = 5198, from = 'impreza', to = 'f40', slow = 40, bots = ['impreza', 'impreza', 'm3', 'impreza', 'f40'], lapS = 25, afterS = 20 } = {}) {
+async function carChange({ port = 5198, from = 'impreza', to = 'f40', slow = 40, bots = ['impreza', 'impreza', 'm3', 'impreza', 'f40'], lapS = 25, afterS = 20, q = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   try {
     const ctx = await b.newContext({ ...devices['Pixel 7 landscape'], deviceScaleFactor: 1 });
@@ -92,7 +92,7 @@ async function carChange({ port = 5198, from = 'impreza', to = 'f40', slow = 40,
       }
       window.WebSocket = FakeWS;
     }, slow);
-    await p.goto(`http://localhost:${port}/?gfx=auto&city=tallinn`, { timeout: 240000 });
+    await p.goto(`http://localhost:${port}/?gfx=auto&city=tallinn${q ? `&${q}` : ''}`, { timeout: 240000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 240000 });
     await p.waitForFunction(() => __game.warm >= 20, null, { timeout: 120000 }).catch(() => {});
     await p.waitForTimeout(4000);
@@ -149,8 +149,8 @@ async function carChange({ port = 5198, from = 'impreza', to = 'f40', slow = 40,
 module.exports = { carChange };
 
 if (require.main === module) {
-  const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('=')));
-  carChange({ port: +(arg.port || 5198), from: arg.from || 'impreza', to: arg.to || 'f40', slow: +(arg.slow ?? 40) }).then((r) => {
+  const arg = Object.fromEntries(process.argv.slice(2).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
+  carChange({ port: +(arg.port || 5198), from: arg.from || 'impreza', to: arg.to || 'f40', slow: +(arg.slow ?? 40), ...(arg.bots ? { bots: arg.bots.split(',') } : {}), q: arg.q || '' }).then((r) => {
     console.log(`while driving (${r.drivingS} s): shader programs first used inside a drawing ${r.programsInDrawing}${r.programsWhere.length ? `:\n  ${r.programsWhere.join('\n  ')}` : ''}`);
     console.log(`from the car change on: pictures sent inside drawings ${r.changeMPInDrawing} MP; after DRIVE ${r.lateAfter} frames of 29 ms and more, the longest ${r.longestAfter} ms`);
     console.log(`the game's own line: ${r.line}`);

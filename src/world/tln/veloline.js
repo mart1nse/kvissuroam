@@ -25,9 +25,9 @@ export function createVeloLine(group, trackY) {
   return createLapLine(group, {
     lap: PATH, url: `${DATA}velo-line.json`, label: 'velo line',
     y: (x, z) => trackY(x, z), share: onTrack,
-    // (a single drawn surface: depth-tested 2 cm higher than it lies, not Pirita's 10 cm over laid paving, so a car's
-    // tyres are not cut by it)
-    depthLift: 0.02,
+    // (depth-tested 10 cm higher than it lies, as Pirita's: the same materials and shader programs as Pirita's line, so
+    // a phone builds no new ones for it. With 2 cm, two programs of their own; Martin 6 Dec 2026 on his Xiaomi: "a few
+    // hitches on the new skid mark baked velodrome")
     // (as Pirita's since 2 Dec 2026: the middle to 0.6 of the track's colour, the marks to 0.56)
     rubber: [0.6, 0.6, 0.62], tyre: [0.56, 0.56, 0.58],
     near: 600, far: 1300, drop: Infinity,

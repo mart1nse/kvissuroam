@@ -14,7 +14,7 @@
 // straight line down it across the grass saved 11 m before the gentle bends counted). The sides as the lap's normal
 // (t.z, -t.x) counts them: 1 left, -1 right (tools/race/build-audru.py, src/world/prn/audru.js).
 export const CUT_PEN = 5;
-export const APEX_OVER = 2;            // m past the inside line before it counts
+export const APEX_OVER = 1;            // m past the inside line before it counts (2 until Martin, 6 Dec 2026: "reduce the inside apex cutting by 1m")
 export const APEX_DEEP = 30;           // m past it, and no further (a car out there is on another part of the lap's ground)
 const W = 25;                          // lap points either side for the chord
 const BOW = 1;                         // m the chord's middle lies to one side before that side is a bend's inside

@@ -574,7 +574,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
         const m = cutsAt(x, z, 0, st.cutX, st.cutZ) & ~st.cut;
         for (let k = 0; m >> k; k++) if (m & (1 << k)) { st.cut |= 1 << k; st.pen += CUT_PENS[k]; toast(`${CUT_NAMES[k]} · +${CUT_PENS[k]} S`, 2600); }
       }
-      // the Audru circuit's (audrucuts.js, Martin 6 Dec 2026): the car's middle over 2 m past a bend's inside line, each
+      // the Audru circuit's (audrucuts.js, Martin 6 Dec 2026): the car's middle over APEX_OVER (1 m) past a bend's inside line, each
       // bend's once a lap (the nearest lap point looked for round the last one while the car moves on)
       if (st.running && audru) {
         const jumped = st.cutX == null || Math.hypot(x - st.cutX, z - st.cutZ) > 40;

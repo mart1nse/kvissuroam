@@ -1,5 +1,5 @@
 // The Audru circuit's corner cuts and cones (Martin, 6 Dec 2026: "let the cones on the track fly away. add cutting penalty
-// when going more than 2m inside the apex with center of car. also check for cutting options and make sure not possible").
+// when going more than 2m inside the apex with center of car" (1 m since 6 Dec: "reduce the inside apex cutting by 1m"). also check for cutting options and make sure not possible").
 // Drives made-up paths through the lap timer (race.js, as tools/shortcut-test.mjs does) and reads each lap's penalty
 // seconds (src/race/audrucuts.js), runs the same paths through the server's count (cutPenIn with its 0.4 m leeway, at the
 // replay's 10 a second), and drives a car through a row of cones at a link road's mouth to see them fly.
@@ -38,7 +38,9 @@ const inside = (a, b, s, m) => along(a, b, (i) => s * (HW[((i % N) + N) % N] + m
 
 const cases = [
   { name: 'clean lap on the line', path: lap(along(0, N)), expect: 'lap', pen: 0 },
-  { name: 'hugging the hairpin 1.5 m inside its line', path: lap(along(0, 150), inside(150, 180, 1, 1.5), along(180, N)), expect: 'lap', pen: 0 },
+  { name: 'hugging the hairpin 0.6 m inside its line', path: lap(along(0, 150), inside(150, 180, 1, 0.6), along(180, N)), expect: 'lap', pen: 0 },
+  // (1 m since Martin, 6 Dec 2026: "reduce the inside apex cutting by 1m"; 1.5 m was free before)
+  { name: 'hairpin 1.5 m inside its line', path: lap(along(0, 150), inside(150, 180, 1, 1.5), along(180, N)), expect: 'lap', pen: 5 },
   { name: 'hairpin apex 3 m inside', path: lap(along(0, 150), inside(150, 180, 1, 3), along(180, N)), expect: 'lap', pen: 5 },
   { name: 'hairpin cut twice (once a lap)', path: lap(along(0, 150), inside(150, 165, 1, 3), along(165, 172), inside(172, 185, 1, 3), along(185, N)), expect: 'lap', pen: 5 },
   { name: 'hairpin and long left both 3 m inside', path: lap(along(0, 150), inside(150, 180, 1, 3), along(180, 560), inside(560, 600, 1, 3), along(600, N)), expect: 'lap', pen: 10 },

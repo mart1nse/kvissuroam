@@ -9,7 +9,8 @@
 export const RIB = 1;           // a racing kerb: ribs across it every RIB_PITCH metres, the classic "brrrr"
 export const COBBLE = 2;        // a raised kerb of stone sets: a rougher, finer judder (none placed yet: Tartu has no circuit kerbs, Martin 5 Dec)
 // metres from one bump to the next for each kind (the tyre meets one at speed / pitch a second)
-export const PITCH = { [RIB]: 0.5, [COBBLE]: 0.13 };
+// (RIB 0.5 m until Martin, 6 Dec 2026: "perhaps a bit higher pitched or more frequent bumps")
+export const PITCH = { [RIB]: 0.32, [COBBLE]: 0.13 };
 
 const CELL = 8;
 const cells = new Map();         // cell key -> list of pieces in it

@@ -19,3 +19,17 @@ export function drawPlate(g, x, y, w, h, text) {
   g.save(); g.translate(tx, h * 0.54); g.scale(0.86, 1); g.fillText(text, 0, 0); g.restore();
   g.restore();
 }
+
+// Estonia's older plate (before the EU strip, still common; Martin's own 190E's front plate, 333 ALJ): white, a thin
+// black frame line, no strip, narrow black lettering, the digits left and the letters right with a wide gap between.
+export function drawOldPlate(g, x, y, w, h, text) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = '#111'; g.beginPath(); g.roundRect(0, 0, w, h, h * 0.08); g.fill();
+  const b = h * 0.03, i = h * 0.07;
+  g.fillStyle = '#f2f2ee'; g.beginPath(); g.roundRect(b, b, w - 2 * b, h - 2 * b, h * 0.06); g.fill();
+  g.strokeStyle = '#141414'; g.lineWidth = Math.max(1, h * 0.022); g.beginPath(); g.roundRect(i, i, w - 2 * i, h - 2 * i, h * 0.05); g.stroke();
+  g.fillStyle = '#0e0e0e'; g.font = `${h * 0.74}px "DIN Alternate", "Arial Narrow", Arial, Helvetica, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const sp = text.indexOf(' '), parts = sp > 0 ? [[text.slice(0, sp), 0.285], [text.slice(sp + 1), 0.705]] : [[text, 0.5]];
+  for (const [t, cx] of parts) { g.save(); g.translate(w * cx, h * 0.54); g.scale(0.8, 1); g.fillText(t, 0, 0); g.restore(); }
+  g.restore();
+}

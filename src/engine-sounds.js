@@ -45,6 +45,8 @@
 // hook, hookSwing: rpm: the tyres finding grip under power (src/audio-shift.js hookTrack): at a launch, now and then with the
 //          foot down hard in 1st and as a low gear bites, the revs shudder about 11 times a second by up to hook either way
 //          (the worklet), and at a launch swing by up to hookSwing about twice a second, dying out (only the sound)
+// ovRough, ovNoise, ovJitter: on the overrun (throttle shut, revs well over idle) extra firing-to-firing variation, extra
+//          turbulent share of each pulse and x more timing jitter, so the falling note is not a clean synth whine (default 0)
 // firstRise: rpm a second: in 1st gear the revs are heard climbing at most this fast, so spinning tyres wind the
 //          engine up to its limiter instead of putting it there at once (src/audio-shift.js heardFirst; only the sound)
 
@@ -242,6 +244,10 @@ export const ENGINE_SOUNDS = {
     edge: 0.6, rasp: 0.85, raspF: 2100, raspTop: 5600,
     pops: 0.02, smoothTop: true,
     limVary: 0.012, limGap: 0.08, limLong: 0.3, limLongX: [0.8, 2.2], limEarly: 250, limFall: 6500, limRise: 12000,
+    // (off the throttle, revs falling, it was a clean whine, a stack of pure lines with nothing between them, Martin
+    // 2026-12-06: "when revs are dropping the slightly not quite real sounding whine": on the overrun the firings come out
+    // unlike each other, airier and less on the beat, a little stronger so the note does not sink as much)
+    overrun: 0.92, ovRough: 0.35, ovNoise: 0.35, ovJitter: 4,
   },
   // Audi 3B: 2.2 litre DOHC 20-valve inline five with a KKK K24 turbo, firing order 1-2-4-5-3. Five pulses
   // every two turns through one manifold and one turbine: the off-beat, warbling five-cylinder howl of the

@@ -3100,11 +3100,7 @@ optKeys.addEventListener('click', (e) => {
 const optBox = $('#opt-box');
 const showBox = () => { for (const b of optBox.children) b.classList.toggle('on', (b.dataset.box === 'manual') === manualBox); };
 showBox();
-optBox.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-box]');
-  if (!b) return;
-  b.blur();
-  const on = b.dataset.box === 'manual';
+function setBox(on) {
   if (on === manualBox) return;
   manualBox = on;
   try { localStorage.setItem('kvissuroam.gearbox', on ? 'manual' : 'auto'); } catch {}
@@ -3112,7 +3108,16 @@ optBox.addEventListener('click', (e) => {
   showBox(); showKeyList();
   const up = input.wasd ? 'E / Q' : 'A / Z';
   hud.toast(!on ? 'AUTOMATIC GEARBOX' : car?.hand ? `MANUAL GEARBOX · ${up} · R N 1 2 …` : 'MANUAL GEARBOX · THIS CAR STAYS AUTOMATIC WITH WASD', 2400);
+}
+optBox.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-box]');
+  if (!b) return;
+  b.blur();
+  setBox(b.dataset.box === 'manual');
 });
+// K flips the gearbox between AUTOMATIC and MANUAL from the road too (Martin 6 Dec 2026: "any keyboard shortcut for the
+// manual option?"); desktop only, as the option. The drag strip's lever stays its own (gearBy asks it first).
+input.on('KeyK', () => { if (!isTouch) setBox(!manualBox); });
 // Tyre squeal: the modelled squeal of public/tyre-worklet.js (B) is the only one since Martin 2026-11-23 took the
 // A/B choice out of the options; ?squeal=note still brings the held note of src/audio-tyres.js back for comparing.
 audio.setSquealKind(params.get('squeal') === 'note' ? 'note' : 'real');

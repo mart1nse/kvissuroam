@@ -111,6 +111,17 @@ const closeOptions = (p) => p.evaluate(() => document.querySelector('[data-act="
   await hold(p, 'ArrowUp', 6);
   c = await car(p);
   if (c.gear >= 2) pass(`automatic changes up by itself (gear ${c.gear})`); else fail(`automatic stayed in ${c.gear}`);
+  // K flips the gearbox from the road (Martin 6 Dec 2026), the options' buttons and the saved key with it
+  const boxNow = () => p.evaluate(() => ({ hand: !!window.__game.car.hand, saved: localStorage.getItem('kvissuroam.gearbox'),
+    btn: document.querySelector('#opt-box .on')?.dataset.box, toast: document.querySelector('#hud')?.innerText || '' }));
+  await tap(p, 'KeyK');
+  let k = await boxNow();
+  if (k.hand && k.saved === 'manual' && k.btn === 'manual' && /MANUAL GEARBOX/.test(k.toast)) pass('K: MANUAL (button, saved, toast)'); else fail(`K to manual ${JSON.stringify({ ...k, toast: k.toast.slice(0, 120) })}`);
+  await tap(p, 'KeyA');
+  if (/^[2-9]$/.test(await gear(p))) pass(`K then A: the lever moves (${await gear(p)})`); else fail('K then A: ' + (await gear(p)));
+  await tap(p, 'KeyK');
+  k = await boxNow();
+  if (!k.hand && k.saved === 'auto' && k.btn === 'auto' && /AUTOMATIC GEARBOX/.test(k.toast)) pass('K again: AUTOMATIC'); else fail(`K to auto ${JSON.stringify({ ...k, toast: k.toast.slice(0, 120) })}`);
   await ctx.close();
 }
 

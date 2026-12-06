@@ -83,7 +83,10 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
     send({ m: j.m, air: Math.round((j.t1 - j.t0) * 1000) / 1000, drop: j.drop, i0: i0 - a, i1: i1 - a, lx: j.lx, lz: j.lz }, { n, ms: Math.round((n - 1) * STEP * 1000), data }, j.spec);
   }
   return {
-    reset() { finish(); on = fly = null; px = pz = NaN; prevT = -1; clear(); },
+    // (put elsewhere, by any way: H, R, the map, START, the garage, place in main.js. The board by the roof goes with
+    // it, Martin 6 Dec 2026: "if i respawn somewhere in tartu when coming from erm jump, then remove the erm jump top
+    // board"; put back on the roof or its approach, this frame's update brings it straight back)
+    reset() { finish(); on = fly = null; px = pz = NaN; prevT = -1; clear(); seen = -Infinity; },
     // seconds since the car was last on the roof (the board by the roof shows for a while after)
     get ago() { return t - seen; },
     update(car, dt) {

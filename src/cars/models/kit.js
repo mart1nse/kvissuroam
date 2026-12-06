@@ -138,6 +138,8 @@ const PALETTE = {
   gunmetal: ['#868a90', 0.3, 0.95],        // (the LFA's wheels, Martin 2026-12-05: "a bit more gunmetal" than the silver of his photos)
   satinblack: ['#18191c', 0.42, 0.5],      // (the Murciélago's black wheels)
   limegreen: ['#74c22c', 0.35, 0.1],       // (its green calipers)
+  bronze: ['#7a6142', 0.45, 0.8],         // (the GT3 RS's satin bronze wheels, Martin's photos 6 Dec 2026)
+  caliperyellow: ['#e2b80c', 0.35, 0.1],   // (its yellow calipers)
 };
 const PAL_NAMES = Object.keys(PALETTE);
 export function palUV(name) {

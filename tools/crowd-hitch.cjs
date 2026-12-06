@@ -124,6 +124,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
       const I0 = 1700;
       let seq = 0;
       const bots = [];
+      const STRIDE = [7, 5, 11, 13].find((k) => CARS.length % k) || 1;
       const mk = (k) => {
         const id = `bot${seq++}`;
         // a pack around us (16 to 130 m), the rest spread round the lap
@@ -131,7 +132,11 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
         // (kinds: everybody starts in the first `kinds` kinds of car, and the others arrive one by one in the pack
         // as its drivers change cars: what a kind of car first met while playing costs)
         // (each with a number plate of their own, 25 Nov: a picture per car on the page)
-        return { id, name: `Driver${String(seq).padStart(3, '0')}`, car: CARS[(seq * 7) % (KINDS || CARS.length)], pl: `${String(100 + (seq % 900))} ÄBC`, w: 'map', pack, at, speed: pack ? 6 : 12 + (seq % 5) * 3, ph: Math.random() * 6 };
+        // (STRIDE: the drivers go through the kinds in steps of 7, so every kind is there from the start; with 14 kinds,
+        // the LFA added on 6 Dec, steps of 7 gave all sixty one of two kinds, and the other twelve arrived one by one
+        // inside the measured half minute, each sending its pictures to the graphics card then: a step with no
+        // factor in common with the number of kinds, 7 as long as that holds)
+        return { id, name: `Driver${String(seq).padStart(3, '0')}`, car: CARS[(seq * STRIDE) % (KINDS || CARS.length)], pl: `${String(100 + (seq % 900))} ÄBC`, w: 'map', pack, at, speed: pack ? 6 : 12 + (seq % 5) * 3, ph: Math.random() * 6 };
       };
       for (let k = 0; k < N; k++) bots.push(mk(k));
       const pub = (o) => ({ id: o.id, name: o.name, car: o.car, pl: o.pl, w: o.w });

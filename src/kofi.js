@@ -44,7 +44,7 @@ if (a && menu) {
   // the left side does not fit, TYRES shows only its icon.
   const fit = () => {
     if (!row || menu.classList.contains('hidden')) return;
-    const gs = [...document.querySelectorAll('#cards .group')].map((g) => g.getBoundingClientRect()).filter((r) => r.width);
+    const gs = [...document.querySelectorAll('#cards .gcol')].map((g) => g.getBoundingClientRect()).filter((r) => r.width);
     if (!gs.length) return;
     const pad = Math.max(14, Math.min(38, gs[0].left));
     const span = Math.min(gs[gs.length - 1].right - gs[0].left, innerWidth - 2 * pad);

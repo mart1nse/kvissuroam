@@ -89,6 +89,11 @@ if TRACK == 'drag':
     BLUR_S, BLUR_D = 5.0, 0.8
     TOP_PCT = 99.0
     FADE_TO = 0.35
+# The velodrome's whole track is driven on (472 drives over a track 10 to 13 m wide), so its band was the whole track made
+# a little darker, a see-through layer over half the picture of a phone, with the line in it; Martin 6 Dec 2026 on his
+# Xiaomi: hitches "on the new skid mark baked velodrome", the frame rate uneven. Only the wear over this percentile of the
+# worn grid is drawn there: the line as a band, about half the track's area.
+FLOOR_PCT = float(os.environ.get('FLOOR', 45)) if TRACK == 'velo' else 0
 OFF = 4.0                    # a drive is off the lap where its middle is this far past the lap's half width (Pirita 2.5 until 1 Dec)
 # wear counted only where the car's middle was on hard ground (replay flag 4)? Not on Pirita since 1 Dec 2026: its kerbs'
 # footways and its cuts are grass to the map's grid, so the footways and cut corners got none; the game draws worn soil
@@ -376,6 +381,10 @@ def pick(marks, meta, rows, cover):
 
 def band(W):
     top = float(np.percentile(W[W > 0.05], TOP_PCT)) if (W > 0.05).any() else 1.0
+    if FLOOR_PCT:
+        # (only the wear over the track's ordinary level: the line itself, the rest of the track left clean)
+        floor = float(np.percentile(W[W > 0.05], FLOOR_PCT))
+        return 1 - np.exp(-K * np.maximum(0, W - floor) / (top - floor)), top
     return 1 - np.exp(-K * W / top), top
 
 

@@ -58,8 +58,12 @@ float vn(vec2 p) {
   return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + 1.0), f.x), f.y);
 }
 void main() {
-  // rubber does not lie evenly: blotchy over metres, grainy close by
-  float g = 0.7 + 0.45 * vn(vP * 0.55) + 0.25 * (vn(vP * 3.7) - 0.5);
+  // rubber does not lie evenly: blotchy over metres, grainy close by (not on phones: an even band, see GRAIN)
+  #ifdef GRAIN
+    float g = 0.7 + 0.45 * vn(vP * 0.55) + 0.25 * (vn(vP * 3.7) - 0.5);
+  #else
+    float g = 0.92;
+  #endif
   vec3 f = exp(clamp(pow(vW, core) * g, 0.0, 1.3) * mix(rubberLog, soilLog, vS));     // (rubber on hard ground, worn soil on grass)
   #ifdef USE_FOG
     f = mix(f, vec3(1.0), smoothstep(fogNear, fogFar, vFogDepth));
@@ -67,9 +71,12 @@ void main() {
   float al = clamp(max(max(1.0 - f.r, 1.0 - f.g), 1.0 - f.b), 0.0, 1.0);
   gl_FragColor = vec4(max(f - 1.0 + al, 0.0), al);
 }`;
+// On a phone the band is drawn even, without the blotches and grain worked out for every pixel: on the velodrome it lies
+// over a quarter to a half of the picture (Martin 6 Dec 2026, his Xiaomi there: the frame rate uneven 69% of the time)
+const GRAIN = !(typeof window !== 'undefined' && typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window));
 const bandMats = new Map();
 const bandMaterial = (rubber, core, lift, off = -3) => bandMats.get(rubber.join() + core + '/' + lift + '/' + off) || bandMats.set(rubber.join() + core + '/' + lift + '/' + off, new THREE.ShaderMaterial({
-  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) }, core: { value: core } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide,
+  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) }, core: { value: core } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide, defines: GRAIN ? { GRAIN: 1 } : {},
   fog: true, transparent: true, depthWrite: false, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off,

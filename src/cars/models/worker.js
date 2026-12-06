@@ -12,14 +12,14 @@ self.document = {
   },
 };
 
-const ready = import('./index.js').then(async (m) => ({ build: m.buildCarModel, setCity: m.setCarCity, setF40Scan: m.setF40Scan, ...(await import('./serial.js')) }));
+const ready = import('./index.js').then(async (m) => ({ build: m.buildCarModel, setCity: m.setCarCity, setOffScan: m.setOffScan, ...(await import('./serial.js')) }));
 // (the parked cars' share: loaded only when one is asked for)
 let bake = null;
 
 self.onmessage = async (e) => {
   const { id, key, opts, parked, thin } = e.data;
   // (the page's city, first of all: the bus's livery)
-  if (id == null && e.data.city) { const r = await ready; r.setCity(e.data.city); r.setF40Scan(e.data.f40scan); return; }
+  if (id == null && e.data.city) { const r = await ready; r.setCity(e.data.city); r.setOffScan(e.data.offScan); return; }
   try {
     if (thin) {
       // a triangle list to thin for the page: a scanned body's far version (bakeLodSteps in src/world/parkedbake.js)

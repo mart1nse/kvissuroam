@@ -6,8 +6,8 @@
 //   - Rannahotell: ribbon windows floor by floor, the glazed restaurant wing with its pergola and roof rail, the
 //     round sea end as a half drum with its rings of balconies, the balconies over the sea, the terrace steps of
 //     the east wing, the glass stair drum at the entrance, flagpoles;
-//   - Mud Baths: the old house cream with white roofs, its portico columns and dome, the courtyard pool; the Hedon
-//     wing dark-roofed, glass and white balcony frames on every side;
+//   - Mud Baths: the Hedon wing dark-roofed, glass and white balcony frames on every side (the old house, its garden
+//     and Suve Steffani: src/world/prn/mudbaths.js);
 //   - Rannakohvik: white with ribbon windows, the gallery along the sea side, the wooden deck, the mushroom's stem
 //     and rails, the long white changing-cabin row.
 // Each place builds itself in steps through the work queue when the car comes within 450 m.
@@ -27,9 +27,8 @@ export function beachWalls(walls) {
     { base: 146, x: 3125, z: 3352, wall: WHITE, roof: ROOFW, reach: 62, plain: true },
     { base: 616, x: 3134, z: 3346, wall: WHITE, roof: ROOFW, reach: 14, plain: true },
   ]);
-  const old = { wall: 0xf0e7d6, roof: 0xe9ebec, reach: 26 }, hed = { wall: 0xe6e9eb, roof: 0x3b3e44, reach: 30, plain: true };
+  const hed = { wall: 0xe6e9eb, roof: 0x3b3e44, reach: 30, plain: true };
   addHouseColours(walls, MB, MBX, MBZ, [
-    ...[[2700, 3088], [2722, 3090], [2737, 3092], [2752, 3112], [2740, 3127], [2725, 3118], [2710, 3115], [2690, 3110], [2681, 3120]].map(([x, z]) => ({ base: -862, x, z, ...old })),
     ...[[2664, 3142], [2684, 3150], [2700, 3158], [2716, 3166], [2724, 3164]].map(([x, z]) => ({ base: -862, x, z, ...hed })),
     { base: 182, x: 2866, z: 3290, wall: WHITE, roof: 0xb7c4d0, reach: 48, plain: true },
     { base: 182, x: 2894, z: 3276, wall: WHITE, roof: 0xb7c4d0, reach: 16, plain: true },
@@ -220,30 +219,7 @@ function* mudaravila(world, group, shadows) {
     for (let k = 0; k < 5; k++) { const x = a[0] + (b[0] - a[0]) * (0.12 + k * 0.19) + n[0] * 6, z = a[1] + (b[1] - a[1]) * (0.12 + k * 0.19) + n[1] * 6; p.box(4.6, 0.1, 3.6, 0x4b4f55, x, gy + 2.9, z, Math.atan2(-0.32, 0.95)); for (const [dx, dz] of [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5]]) p.box(0.1, 2.6, 0.1, 0x4b4f55, x + dx * 0.95 + dz * 0.32, gy + 1.6, z + dz * 0.95 - dx * 0.32); }
   }
   yield;
-  // the old house's entrance on the roundabout side: four columns under a plain entablature, the low dome over it
-  {
-    const a = [2730.2, 3082.4], b = [2744.8, 3091.4], n = [0.52, -0.85], u = [0.85, 0.52], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], gy = K.ground(a, b, n);
-    const col = K.keep(new THREE.CylinderGeometry(0.42, 0.48, 7.0, 10));
-    for (let k = 0; k < 4; k++) {
-      const s = (k - 1.5) * 2.7, x = c[0] + u[0] * s + n[0] * 1.1, z = c[1] + u[1] * s + n[1] * 1.1;
-      p.add(col, STONE, x, gy + 3.9, z); p.box(1.1, 0.4, 1.1, STONE, x, gy + 0.2, z, Math.atan2(-u[1], u[0])); p.box(1.05, 0.3, 1.05, STONE, x, gy + 7.5, z, Math.atan2(-u[1], u[0]));
-      K.solids.push({ x, z, yaw: 0, hx: 0.5, hz: 0.5, tall: 7 });
-    }
-    bar([c[0] - u[0] * 5.6, c[1] - u[1] * 5.6], [c[0] + u[0] * 5.6, c[1] + u[1] * 5.6], n, 0.85, gy + 7.65, gy + 8.7, 1.9, STONE);
-    bar([c[0] - u[0] * 4.2, c[1] - u[1] * 4.2], [c[0] + u[0] * 4.2, c[1] + u[1] * 4.2], n, 0.04, gy + 0.3, gy + 6.6, 0.06, 0x4d5b68);     // the dark doorway behind
-    bar([c[0] - u[0] * 5.6, c[1] - u[1] * 5.6], [c[0] + u[0] * 5.6, c[1] + u[1] * 5.6], n, 1.6, gy - 0.2, gy + 0.22, 2.6, 0xdcd8ce);     // its step
-    p.add(K.keep(new THREE.SphereGeometry(3.3, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2)), 0xdfe3e6, 2732.2, 13.1, 3095.4);
-    p.box(0.12, 1.6, 0.12, 0xd5d7da, 2732.2, 17.1, 3095.4);
-  }
-  // the courtyard pool and its pale deck
-  {
-    const u = [0.52, -0.85], yaw = Math.atan2(-u[1], u[0]);
-    p.box(22, 0.2, 10, 0xe6e1d6, 2697.6, G + 0.12, 3110.5, yaw);
-    p.box(14, 0.08, 4.2, 0x7fb6c9, 2698.4, G + 0.25, 3111.0, yaw);
-    for (let k = 0; k < 6; k++) p.box(0.7, 0.3, 1.9, STONE, 2693.0 + u[0] * (k * 1.5 - 4) , G + 0.4, 3108.6 + u[1] * (k * 1.5 - 4), yaw);
-  }
-  // the bay with tall windows at the south-west corner (the old bath hall's rounded end)
-  drum([2682.6, 3100.4], [-0.85, -0.52], 4.0, G + 1.2, G + 4.0, 0x6f8296, { open: true, arc: 2.6, seg: 10 });
+  // (the old house in front of it, its garden and Suve Steffani: src/world/prn/mudbaths.js)
   yield* K.finish();
 }
 

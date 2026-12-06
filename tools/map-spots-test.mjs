@@ -153,12 +153,12 @@ ok(Math.hypot(s.x - old.x, s.z - old.z) < 3, `phone: a tap on the card's picture
 await p.close();
 }
 
-// Pärnu (src/world/prn/spots.js): the town's star on the beach in front of Rannahotell, and the Audru circuit's start;
+// Pärnu (src/world/prn/spots.js): the town's star in the Mud Baths' garden, and the Audru circuit's start;
 // a click on each puts the car there facing on, the town one on the spot itself (not the nearest street)
 if (part('parnu')) {
   p = await open('parnu', { width: 1280, height: 720 }, false);
   const ps = await p.evaluate(() => __game.spots.map(({ id, name, x, z, yaw, go }) => ({ id, name, x, z, yaw, go })));
-  ok(ps.map((t) => t.id).join() === 'prnbeach,audru', `Pärnu: two spots (${ps.map((t) => t.id).join()})`);
+  ok(ps.map((t) => t.id).join() === 'prnmud,audru', `Pärnu: two spots (${ps.map((t) => t.id).join()})`);
   for (const t of ps) {
     await p.evaluate(() => __game.openMap());
     await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [t.x, t.z]);
@@ -169,7 +169,7 @@ if (part('parnu')) {
     await p.waitForTimeout(1200);
     const c = await state(p);
     ok(c.card && c.title === t.name && c.img > 0, `Pärnu: hover shows ${t.name}'s card with its picture (${c.img} px)`);
-    if (t.id === 'prnbeach') await p.screenshot({ path: `${dir}/spots-parnu-card.png` });
+    if (t.id === 'prnmud') await p.screenshot({ path: `${dir}/spots-parnu-card.png` });
     await p.mouse.click(mx + 1, my - 1);
     await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
     await p.waitForTimeout(1500);
@@ -181,7 +181,7 @@ if (part('parnu')) {
   // phones held sideways: the card on a first tap, the car there on a tap on its picture
   for (const vp of [{ width: 844, height: 390 }, { width: 800, height: 304 }]) {
     p = await open('parnu', vp, true);
-    const t = (await p.evaluate(() => __game.spots.map(({ id, name, x, z }) => ({ id, name, x, z })))).find((q) => q.id === 'prnbeach');
+    const t = (await p.evaluate(() => __game.spots.map(({ id, name, x, z }) => ({ id, name, x, z })))).find((q) => q.id === 'prnmud');
     await p.evaluate(() => __game.openMap());
     await p.waitForTimeout(500);
     await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [t.x, t.z]);
@@ -199,7 +199,7 @@ if (part('parnu')) {
     await p.waitForFunction(() => !__game.bigmap().isOpen, null, { timeout: 60000 });
     await p.waitForTimeout(500);
     s = await state(p);
-    ok(Math.hypot(s.x - t.x, s.z - t.z) < 1, `Pärnu ${vp.width}x${vp.height}: a tap on the picture puts the car on the beach spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
+    ok(Math.hypot(s.x - t.x, s.z - t.z) < 1, `Pärnu ${vp.width}x${vp.height}: a tap on the picture puts the car on the Mud Baths spot (${s.x.toFixed(1)}, ${s.z.toFixed(1)})`);
     await p.waitForTimeout(8000);
     await p.screenshot({ path: `${dir}/spots-parnu-${vp.width}x${vp.height}-arrived.png` });
     await p.close();

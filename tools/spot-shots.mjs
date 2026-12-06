@@ -23,6 +23,8 @@ const CAM = {
   kopli: { eye: [-9514.7, 5, 18.1], look: [-9559.4, 0, 34.3] },
   // Tartu: the museum from over the runway, its roof plates and the long roof up to the west edge
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
+  // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)
+  prnmud: { eye: [2748, 4, 3046], look: [2737, 6, 3088], fov: 62 },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });

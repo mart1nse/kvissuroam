@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
 import { paintScale } from './world/paintscale.js';
+import { STEALTH } from './net/stealth.js';
 
 export const KUDOS_S = 5;              // how long the sign shows
 export { KUDOS_GAP_S } from './net/kudosrules.js';   // one sender to one receiver: once in this long (the server holds to it too)
@@ -41,6 +42,9 @@ const SPOTS = {
   rocket: { y: 1.054, z: 1.389, s: 0.52, tilt: 1.14, grid: [4, 2] },   // (on the scan's rear glass since 27 Nov: it was the stand-in's engine cover, and sank half into the glass; 10 cm up the glass so the name clears its lower edge, Martin 27 Nov)
   bus: { y: 1.95, z: 6.36, s: 1.0, tilt: 0, grid: [6, 3] },
 };
+// the F40's scanned body (6 Dec 2026: only in stealth mode until Martin says so, cars/models/f40.js): its engine cover is
+// 5 cm lower and less steep than the modelled one's, measured on the scan
+if (STEALTH) Object.assign(SPOTS.f40, { y: 1.02, tilt: 1.36 });
 // small thumbs in a row across the top of the window, rows downwards: [columns, rows] (default 6 x 2)
 for (const k of ['cgt', 'f40', 'murcielago']) { SPOTS[k].grid = [3, 1]; SPOTS[k].c = 0.2; SPOTS[k].low = true; }   // (engine cover, no window: a few only, a little bigger, at its back edge: the front one hides behind the roll hoops)
 SPOTS.m3.grid = [5, 2]; SPOTS.audi200.grid = [5, 2]; SPOTS.w201.grid = [5, 2]; SPOTS.impreza.grid = [5, 2];

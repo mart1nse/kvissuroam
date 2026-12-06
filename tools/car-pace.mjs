@@ -129,7 +129,7 @@ export function lapTime(T, m) {
   if (!closed) tEnd = t;
   let vmax = 0, sum = 0;
   for (const x of v) { vmax = Math.max(vmax, x); sum += x; }
-  return { time: tEnd - t0, top: vmax * 3.6, avg: (sum / N) * 3.6 };
+  return { time: tEnd - t0, top: vmax * 3.6, avg: (sum / N) * 3.6, v, vc, ds, n };
 }
 
 function main() {

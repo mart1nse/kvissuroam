@@ -1318,7 +1318,9 @@ function substep(car, input, world, dt) {
     car.sealF = (car.sealF ?? 1) + ((surfF === 1 ? 1 : FAN_LOOSE) - (car.sealF ?? 1)) * k;
     car.sealR = (car.sealR ?? 1) + ((surfR === 1 ? 1 : FAN_LOOSE) - (car.sealR ?? 1)) * k;
   }
-  const fanF = fanN * (car.sealF ?? 1) * (car.b / L), fanR = fanN * (car.sealR ?? 1) * (car.a / L);
+  let fanF = fanN * (car.sealF ?? 1) * (car.b / L), fanR = fanN * (car.sealR ?? 1) * (car.a / L);
+  // (wings and floor, spec.aeroDown [N per (m/s)^2]: downforce growing with the square of the speed, split as the weight; test specs only)
+  if (s.aeroDown) { const d = s.aeroDown * car.vx * car.vx; fanF += d * (car.b / L); fanR += d * (car.a / L); }
   const fanK = 1 + (fanF + fanR) / (m * G);
   const gripLock = Math.atan((1.25 * fanK * G * L) / (vS * vS));
   const lock = Math.min(maxLock, gripLock);

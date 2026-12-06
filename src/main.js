@@ -254,6 +254,7 @@ import { olevisteWalls, createOleviste } from './world/tln/oleviste.js';
 import { nigulisteWalls, createNiguliste } from './world/tln/niguliste.js';
 import { SPOTS as TLN_SPOTS } from './world/tln/spots.js';
 import { tartuSpots } from './world/spots.js';
+import { parnuSpots } from './world/prn/spots.js';
 import { peetriKopliWalls, peetriKopliProps, peetriKopliSkip, createPeetriKopli } from './world/tln/peetrikopli.js';
 import { laikeWalls, createLaike } from './world/tln/laike.js';
 import { airportWalls, airportClear, createAirport } from './world/tln/airport.js';
@@ -1779,10 +1780,10 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? [] : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
+  SPOTS = PARNU ? parnuSpots({ audru: startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
-    spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js)
+    spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
     drawUnder: (ctx, k) => { ctx.strokeStyle = 'rgba(255,43,214,.6)'; ctx.lineWidth = Math.max(5, 3 / k); strokeLap(ctx); strokeStage(ctx, 0.72, Math.max(5, 3 / k)); },
     drawOver: (ctx, mark) => {
       const st = race.track.P[0], tg = race.track.tan[0];

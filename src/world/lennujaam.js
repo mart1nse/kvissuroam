@@ -286,10 +286,18 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
   const h = (x, z) => world.heightAt(x, z);
   // the windsock's pole and the runway lights' masts are not to be driven through
   { const [x, z] = RW.at(RL - 350, -75); world.addSolids([{ x, z, yaw: 0, hx: 0.15, hz: 0.15 }]); }
-  const done = { term: false, east: false, west: false };
+  // the runway in pieces of 200 m, each when its own ground is in (in two halves until 6 Dec 2026, Martin: "half of it
+  // was one and half of it another": a half waited for the ground at both its ends, and a phone loads the map 340 to
+  // 880 m round the car, so on the drag line, 1110 m from the west end, the strip past its first 110 m was the map's
+  // own road)
+  const PIECE = 200, pieces = [];
+  for (let a = S_IN; a < RL; a += PIECE) pieces.push([a, Math.min(RL, a + PIECE)]);
+  const done = { term: false, runway: pieces.map(() => false) };
+  const inPiece = (x, z, sa, sb) => { const s = RW.sv(x, z)[0]; return s >= sa && (s < sb || sb >= RL); };
 
-  // ---- the runway, in two halves, each when its ground is in
-  function* runway(sa, sb, tag) {
+  let paintMat = null;                  // the white paint's material, shared by the pieces
+  // ---- a piece of the runway
+  function* runway(sa, sb) {
     const surf = { pos: [], uv: [] }, white = { pos: [], uv: [] }, nums = { pos: [], uv: [] }, nums08 = { pos: [], uv: [] };
     // (the 4 m cut along it follows the 2 m ground closely enough: the ground there bends by 2 cm at most)
     for (let s = sa; s < sb; s += 100) { strip(surf, s, Math.min(sb, s + 100), -RH, RH, 4, RH / 3, RUNWAY_LIFT, h, (S, V) => [V / 16, S / 16]); if (jobs.late()) yield; }
@@ -327,7 +335,7 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
     }
     group.add(mesh(surf, runwayMaterial()));
     yield;
-    group.add(mesh(white, new THREE.MeshLambertMaterial({ color: 0xe9e9e4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })));
+    group.add(mesh(white, paintMat || (paintMat = new THREE.MeshLambertMaterial({ color: 0xe9e9e4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }))));
     if (nums.pos.length) {
       const tex = paintTexture(9.2, 0, 9.5, 14, (P) => runwayFigures(P, '26'), { alpha: true });
       group.add(mesh(nums, new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })));
@@ -345,15 +353,14 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
     for (let s = RL; s > sa; s -= 60) if (s < sb) for (const v of [-RH - 0.8, RH + 0.8]) light(s, v, 0xfff2c2);
     if (sb >= RL) for (let v = -RH + 0.5; v <= RH; v += 3) light(RL + 0.8, v, 0x37c25a);
     const papi = (x, z) => { const y = h(x, z); p.box(0.9, 0.45, 0.6, 0x3a3c40, x, y + 0.45, z, RW.YAW); p.box(0.92, 0.2, 0.62, 0xf2f2ee, x, y + 0.55, z, RW.YAW); p.box(0.2, 0.3, 0.2, 0xc8c8c4, x, y + 0.15, z); };
-    if (tag === 'east') for (const z of [11011, 11020, 11030, 11039]) papi(280, z);
-    else for (const z of [11002, 11011, 11020, 11028]) papi(-884, z);
-    if (tag === 'east') {                                              // the windsock north of the runway
+    for (const [x, zs] of [[280, [11011, 11020, 11030, 11039]], [-884, [11002, 11011, 11020, 11028]]]) if (inPiece(x, zs[0], sa, sb)) for (const z of zs) papi(x, z);
+    if (sa <= RL - 350 && RL - 350 < sb) {                             // the windsock north of the runway
       const [x, z] = RW.at(RL - 350, -75), y = h(x, z);
       p.add(new THREE.CylinderGeometry(0.06, 0.09, 6, 8), 0xe9e9e4, x, y + 3, z);
       for (let k = 0; k < 5; k++) p.add(new THREE.CylinderGeometry(0.42 - k * 0.05, 0.37 - k * 0.05, 0.75, 10, 1, true).rotateZ(Math.PI / 2 - 0.12), k % 2 ? 0xf3f3f0 : 0xff6a1f, x + 0.45 + k * 0.74, y + 5.85 - k * 0.09, z);
     }
     A.finish();
-    if (DEBUG) console.log('runway', tag, surf.pos.length / 9, 'tris');
+    if (DEBUG) console.log('runway', sa, sb, surf.pos.length / 9, 'tris');
   }
 
   // ---- the terminal, the car park, the hangars
@@ -493,9 +500,15 @@ export function createLennujaam(scene, world, { shadows = true } = {}) {
       const dRun = Math.hypot(Math.max(0, S_IN - s, s - RL), Math.max(0, Math.abs(v) - RH));
       if (!done.term && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 650 && [[-100, 10698], [-255, 10706], [-349, 10674], [-460, 10640]].every((q) => world.ready(q[0], q[1]))) { done.term = true; jobs.add(terminal, 'lennujaam'); }
       if (dRun > 900) return;
-      const pts = (a, b) => [a, (a + b) / 2, b].map((q) => RW.at(q, 0));
-      if (!done.east && pts(1000, RL).every((q) => world.ready(q[0], q[1]))) { done.east = true; jobs.add(function* () { yield* runway(1000, RL, 'east'); }, 'runway east'); }
-      if (!done.west && pts(S_IN, 1000).every((q) => world.ready(q[0], q[1]))) { done.west = true; jobs.add(function* () { yield* runway(S_IN, 1000, 'west'); }, 'runway west'); }
+      // (its ends and middle on both edges; the east piece also its turning bay)
+      for (let i = 0; i < pieces.length; i++) {
+        if (done.runway[i]) continue;
+        const [a, b] = pieces[i];
+        if (Math.abs(s - (a + b) / 2) > PIECE / 2 + 900) continue;
+        const ok = [a, (a + b) / 2, b].every((q) => [-RH, RH].every((w) => { const [x, z] = RW.at(q, w); return world.ready(x, z); }))
+          && (b < RL || [RW.at(RL - 60, -38), RW.at(RL + 8, 0)].every(([x, z]) => world.ready(x, z)));
+        if (ok) { done.runway[i] = true; jobs.add(function* () { yield* runway(a, b); }, 'runway'); }
+      }
     },
   };
 }

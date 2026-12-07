@@ -2,7 +2,7 @@
 // Martin's lines and its blends (look: the ground's paint; feel: world.gravelAt and the car's surface), the tyre rows
 // (src/world/prn/rallycross.js), no circuit cones on the course, and laps driven by a bot round the course's middle
 // line through the lap clock and rules (src/race/rxlap.js, rxrules.js).
-//   node tools/rx-lap-test.mjs [car] [shots dir]        (vite dev server on :5173, Playwright)
+//   node tools/rx-lap-test.mjs [car] [shots dir]        (vite dev server on :5173, Playwright; Q='&off=100': as a stealth page)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const carId = process.argv[2] || 'focus';
@@ -10,9 +10,19 @@ const shots = process.argv[3] || '';
 let fails = 0;
 const check = (ok, what, d = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${d ? `  (${d})` : ''}`); };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const p = await b.newPage({ viewport: { width: 960, height: 540 } });
+const ctx = await b.newContext({ viewport: { width: 960, height: 540 } });
+// (a made-up server: the drives the page logs, src/race/laplines.js LINE_RX, are caught here)
+const lines = [];
+await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
+await ctx.route('**/api/**', async (r) => {
+  const u = new URL(r.request().url()), q = u.pathname;
+  if (q === '/api/ticket') return r.fulfill({ json: { key: `${Date.now().toString(36)}.0123456789abcdef.${'a'.repeat(27)}` } });
+  if (q === '/api/line') { lines.push(r.request().postDataJSON()); return r.fulfill({ json: { ok: true } }); }
+  return r.fulfill({ json: {} });
+});
+const p = await ctx.newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto('http://127.0.0.1:5173/?drive&nointro&audru=1&city=parnu', { timeout: 240000 });
+await p.goto(`http://127.0.0.1:5173/?drive&nointro&audru=1&city=parnu&linelog=1${process.env.Q || ''}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car && window.__game.mode === 'drive', null, { timeout: 240000 });
 await p.evaluate(async (id) => { if (__game.car.spec.id !== id) await __game.setCar?.(id); }, carId).catch(() => {});
 await p.waitForTimeout(3000);
@@ -125,6 +135,18 @@ const ty = await p.evaluate(async () => {
   return { minD, roll: roll * 57.3, v: Math.abs(car.vx) * 3.6 };
 });
 check(ty.minD > 1.2, 'tyre row stops a car driven into it at 30 km/h', `nearest ${ty.minD.toFixed(2)} m to the row's middle, rocked ${ty.roll.toFixed(1)} deg, ${ty.v.toFixed(0)} km/h after`);
+
+// the drives logged: each timed lap's, track 'rx', its own length; the lap running when the car was put at the tyres, given up
+await p.waitForTimeout(3000);
+{
+  const { unpack, unb64 } = await import(new URL('../src/race/replay.js', import.meta.url).href);
+  const rx = lines.filter((l) => l.track === 'rx'), full = rx.filter((l) => !l.part), part = rx.filter((l) => l.part);
+  for (const l of full) l.d = await unpack(unb64(l.z));
+  const lens = full.map((l) => `${(l.ms / 1000).toFixed(2)} s, drive ${(l.d.ms / 1000).toFixed(2)} s, ${l.d.n} samples`);
+  check(full.length >= 2 && full.every((l) => Math.abs(l.d.ms - (l.ms - (l.pen || 0) * 1000)) < 1000 && l.d.n > 400), 'each lap\'s drive logged as track rx', lens.join(' · '));
+  check(part.length >= 1 && part.every((l) => l.ms >= 5000), 'the lap given up logged with why', part.map((l) => `${l.part} ${(l.ms / 1000).toFixed(1)} s`).join(', '));
+  check(lines.every((l) => l.track === 'rx'), 'nothing else sent', lines.map((l) => l.track || 'lap').join(','));
+}
 
 // pictures
 if (shots) {

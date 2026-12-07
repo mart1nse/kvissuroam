@@ -3,6 +3,7 @@
 // hotlap's, a lap starts at the line and the next starts as one ends (flying laps), a checkpoint half way, and the
 // laps are kept in this browser (no board on the server yet).
 import { fmtTime } from './race.js';
+import { RX_PART_S } from './laplines.js';
 
 import { RX_TRACK, onCourse, where, newLap, judgeStep, crossed, crossedSplit, SPLIT_KEY, lapDone, OFF_LONG, LAP_MIN_MS, SECTORS, inBox, inCorridor } from './rxrules.js';
 
@@ -66,11 +67,11 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, inpT: {}, msg: '', msgUntil: 0, last: null };
   const say = (t, s = 2.2) => { st.msg = t; st.msgUntil = performance.now() / 1000 + s; };
 
-  // onPart(trace, kind, car): a lap given up, its last 8 s of drive (none asked for yet)
+  // onPart(trace, kind, car): a lap given up after RX_PART_S seconds of it, its drive so far (src/race/laplines.js LINE_RX)
   function cancel(why, loud = true) {
     if (!st.running) return;
     st.running = false;
-    const part = rec?.cancel(onPart ? 8 * 10 : Infinity);     // (10 samples a second)
+    const part = rec?.cancel(onPart ? RX_PART_S * 10 : Infinity);     // (10 samples a second)
     if (part) onPart(part, /SHORT CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
     hideSplit();
     if (loud) { say(`${why} · LAP CANCELLED`, 2.6); onEvent?.('cancel', why); }

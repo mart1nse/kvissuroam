@@ -44,6 +44,17 @@ export const LINE_VELO = true;
 export const VELO_PART_S = 3;
 export const VELO_HOUR = 300;
 export const VELO_MAX = 30000;
+// The Audru rallycross (Pärnu, track 'rx'; Martin 7 Dec 2026: "Start logging the ideal line too", for its racing line
+// later): as the velodrome's, every lap's drive and the laps given up once RX_PART_S seconds were driven (a lap is
+// 45 to 80 s), to Pärnu's lobby marked track 'rx' (GET /api/lines?city=parnu&track=rx; `CITY=parnu TRACK=rx node
+// tools/race/lap-lines.mjs fetch`). Stealth pages too, as the circuit's in Pärnu (his own drives in the hidden cars).
+// RX_MIN: the least lap the server takes (rxrules.js LAP_MIN_MS); RX_HOUR drives an hour from an address, RX_MAX kept
+// (25 to 45 KB each). false ends it.
+export const LINE_RX = true;
+export const RX_PART_S = 5;
+export const RX_MIN = 30000;
+export const RX_HOUR = 120;
+export const RX_MAX = 20000;
 // a city where every lap's drive and the laps given up are logged
 export const lineAll = (city) => (city === 'tallinn' ? LINE_TALLINN : city === 'parnu' ? LINE_PARNU : false);
 // Drag launches at Ülenurme (Martin 2 Dec 2026: "start logging drag tire marks"): every run from the clutch drop

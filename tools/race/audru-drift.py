@@ -86,8 +86,8 @@ CLIPS = [[near(-158, 166), near(-155, 184), -1],        # 1 the link's first lef
          [near(-103.5, 338), near(-85.6, 337.7), 1],    # 5 the way in to the loop's right: its north (outer) edge
          [near(-53.6, 362), near(-54.9, 382), 1],       # 6 the loop's leg back down: its east edge
          [near(-38.9, 442.3), near(-40.9, 462.2), 1]]   # 7 the east edge after the right kink, before the last left
-# a zone on the lap's own road gets a 1 after its side: no cones or flags are stood there (Martin 7 Dec 2026: "remove ...
-# all cones flags etc on the main circuit track")
+# a zone on the lap's own road gets a 1 after its side: no flag there and its cones on the edge line (Martin 7 Dec 2026: "remove ...
+# all cones flags etc on the main circuit track", then "the cones would be on the line of the track not on it ... add those cones back")
 lapoff = lambda i: float(np.min(np.hypot(P[:, 0] - R[i, 0], P[:, 1] - R[i, 1])))
 for c in CLIPS: c.append(int(min(lapoff(c[0]), lapoff(c[1])) < 7))
 out = {'name': 'AUDRU DRIFT', 'step': 2, 'pts': [[round(float(x), 2), round(float(z), 2)] for x, z in R],

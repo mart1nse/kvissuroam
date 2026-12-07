@@ -30,6 +30,7 @@ import DRESS from './audru-dress.json';
 import { addRattle, RIB } from '../../race/rattle.js';
 import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
+import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -65,6 +66,9 @@ const PIT_SIDE = PIT.side, FAR = -PIT_SIDE;
 // the gantry's two feet: on the grass across from the pits, and behind the pit wall
 const FEET = [at(GANTRY_AT, FAR * (HW[GANTRY_AT] + 1.7)), at(GANTRY_AT, PIT_SIDE * (PIT.off + 2.6))];
 
+// inside the rallycross course's borders or its start corridor (src/race/audrurx.json): no cones there (a mouth the
+// course goes through; a mouth beside the stretch it shares with the lap lies just past its border and keeps its cones)
+const onRallycross = (x, z) => inRxBox(x, z) && (rxWhere(x, z).out < 0 || inCorridor(x, z));
 export function createAudru(scene, world, { shadows = true, sound = null } = {}) {
   const group = still(new THREE.Group());
   group.name = 'audru';
@@ -400,6 +404,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           if (!O[i] || i % 2) continue;
           if (s === PIT_SIDE && (i > N - 150 || i < 110)) continue;        // (the pit straight's own wide tarmac is no mouth)
           const [x, z] = at(i, s * (HW[i] + 0.35));
+          if (onRallycross(x, z)) continue;                                 // (the rallycross goes through this mouth: left open)
           spots.push([x, z, Math.atan2(NX[i], -NZ[i]) + (i % 6) * 0.13]);
         }
       }

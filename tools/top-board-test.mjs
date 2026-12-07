@@ -91,6 +91,17 @@ async function open(name, ctxOpts, { raadi = false, city = null } = {}) {
   return { ctx, p, errors, name };
 }
 const state = (p) => p.evaluate(() => [...document.querySelectorAll('#board table')].map((t) => [...t.querySelectorAll('tbody.car')].map((g) => `${g.dataset.car}${g.classList.contains('open') ? '+' : ''}${g.classList.contains('nomore') ? '.' : ''}`).join(' ')));
+// (the everyday cars' row at the bottom, Martin 7 Dec 2026: opened when shut, before one of its cars is clicked)
+const openGroup = async (p, tap = (sel) => p.click(sel)) => { if (await p.$('#board tbody.grp:not(.open)')) await tap('#board tbody.grp:not(.open) tr.gmain th'); };
+const EVERYDAY = ['crv', 'enyaq', 'rav4', 'mazda6', 'bz4x'];
+// each table: whether its group row comes after every other car, and which cars show
+const groupState = (p) => p.evaluate(() => [...document.querySelectorAll('#board table')].map((t) => {
+  const kids = [...t.querySelectorAll(':scope > tbody')];
+  const gi = kids.findIndex((k) => k.classList.contains('grp'));
+  return { gi, last: gi >= 0 && kids.slice(gi + 1).every((k) => k.classList.contains('ing')) && kids.slice(0, gi).every((k) => !k.classList.contains('ing')),
+    open: gi >= 0 && kids[gi].classList.contains('open'), inside: kids.slice(gi + 1).map((k) => k.dataset.car),
+    shown: kids.filter((k) => k.dataset.car && getComputedStyle(k).display !== 'none').map((k) => k.dataset.car) };
+}));
 const shot = async (p, file, sel) => {
   if (!out) return;
   if (sel) await p.evaluate((s) => { const bd = document.querySelector('#board'), el = document.querySelector(s); bd.scrollTop = el.getBoundingClientRect().top + bd.scrollTop - 36; }, sel);
@@ -113,6 +124,19 @@ const fastest = (track) => fmt(db.prepare("SELECT MIN(ms) m FROM laps WHERE trac
   assert.ok(pills.length >= 10, `a place after your best (${pills.join(' ')})`);
   const lr = await p.$eval('#board .today.lr', (e) => e.innerText.replace(/\s+/g, ' ').trim());
   assert.ok(lr.startsWith('LAP RECORD') && lr.includes(fastest('toomemagi')), `the lap record over all cars (${lr})`);
+  // the everyday cars: one row after all the others, shut, its cars hidden; a click shows them, again hides them
+  let g = (await groupState(p))[0];
+  assert.ok(g.last && !g.open, `the group row at the bottom, shut (${JSON.stringify(g)})`);
+  assert.deepEqual(g.inside, EVERYDAY, 'the five everyday cars in it');
+  assert.ok(EVERYDAY.every((id) => !g.shown.includes(id)), 'hidden while shut');
+  await shot(p, '18-desktop-group-shut.png', 'tbody.grp');
+  await p.click('#board tbody.grp tr.gmain th');
+  g = (await groupState(p))[0];
+  assert.ok(g.open && EVERYDAY.every((id) => g.shown.includes(id)), 'a click shows them');
+  await p.click('#board tbody.grp tr.gmain th');
+  g = (await groupState(p))[0];
+  assert.ok(!g.open && EVERYDAY.every((id) => !g.shown.includes(id)), 'a second click hides them');
+  await openGroup(p);
   // a click on a car opens it (and on a time without a replay too), again closes it; the picked car stays open
   await p.click('#board tbody[data-car="bz4x"] tr.main th');
   s = await state(p);
@@ -121,6 +145,7 @@ const fastest = (track) => fmt(db.prepare("SELECT MIN(ms) m FROM laps WHERE trac
   const plain = await p.$('#board tbody[data-car="m3"] tr.main td.td b:not(.rp)');
   if (plain) { await plain.click(); assert.match((await state(p))[0], /m3\+/, 'a click on a time with no replay opens the row'); await plain.click(); }
   await shot(p, '11-desktop-toomemagi.png');
+  await shot(p, '19-desktop-group-open.png', 'tbody.grp');
   await p.click('#board tbody[data-car="bz4x"] tr.main th');
   assert.doesNotMatch((await state(p))[0], /bz4x\+/, 'a second click closes it');
   // shown again: the rows as left, the picked car open
@@ -138,6 +163,7 @@ const fastest = (track) => fmt(db.prepare("SELECT MIN(ms) m FROM laps WHERE trac
 // 2) both circuits (?raadi=1), a tab each since 27 Nov: the stage's tab opens the picked car there too, with its record
 {
   const { ctx, p, errors } = await open('both', { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 }, { raadi: true });
+  await openGroup(p);
   await p.click('#board tbody[data-car="bz4x"] tr.main th');
   assert.match((await state(p))[0], /bz4x\+/, 'opened on Toomemägi');
   const rec1 = await p.$eval('#board .bcol h3 .rec', (e) => e.innerText.replace(/\s+/g, ' ').trim());
@@ -146,6 +172,8 @@ const fastest = (track) => fmt(db.prepare("SELECT MIN(ms) m FROM laps WHERE trac
   await p.waitForTimeout(300);
   const s = await state(p);
   assert.match(s[0], /impreza\+/, 'the picked car open in the stage table too');
+  const gr = (await groupState(p))[0];
+  assert.ok(gr.last && gr.open, `the group at the bottom of the stage table, still open (${JSON.stringify(gr)})`);
   assert.ok((await p.$$('#board tbody.car.open tr.more')).length > 0, 'with its five');
   const rec2 = await p.$eval('#board .bcol h3 .rec', (e) => e.innerText.replace(/\s+/g, ' ').trim());
   assert.ok(rec2.includes(fastest('raadi')), `the stage's record (${rec2})`);
@@ -161,6 +189,12 @@ for (const [file, dev] of [['13-phone-844x390.png', { ...devices['iPhone 13 land
   const fits = await p.$$eval('#board .bcol h3 .rec', (e) => e.length === 1 && e.every((x) => x.getBoundingClientRect().right <= innerWidth));
   assert.ok(fits, 'the record within the screen');
   await shot(p, file.replace('.png', '-top.png'));
+  await shot(p, file.replace('.png', '-group-shut.png'), 'tbody.grp');
+  const gw = await p.$eval('#board tbody.grp tr.gmain', (e) => e.getBoundingClientRect().right <= innerWidth);
+  assert.ok(gw, 'the group row within the screen');
+  await openGroup(p, (sel) => p.tap(sel));
+  assert.ok((await groupState(p))[0].open, 'a tap opens the group');
+  await shot(p, file.replace('.png', '-group-open.png'), 'tbody.grp');
   await p.tap('#board tbody[data-car="bz4x"] tr.main th');
   assert.match((await state(p))[0], /bz4x\+/, 'a tap opens a row');
   const wide = await p.evaluate(() => document.querySelector('#board table').getBoundingClientRect().width <= innerWidth);
@@ -186,6 +220,8 @@ for (const [file, opts] of [['15-tallinn-sees-tartu.png', { viewport: { width: 1
   assert.ok(asked.some((q) => !q.includes('city=tallinn') && q.includes('impreza.168060')), "Tartu's room asked, with your Tartu bests");
   const pills = await p.$$eval('#board em.pl', (e) => e.length);
   assert.ok(pills >= 10, `your places there (${pills})`);
+  assert.ok((await groupState(p))[0].last, "the group at the bottom of Tartu's table too");
+  await openGroup(p, tap);
   await tap('#board tbody[data-car="bz4x"] tr.main th');
   assert.match((await state(p))[0], /bz4x\+/, 'a click opens a row');
   await shot(p, file, 'tbody[data-car="impreza"]');
@@ -221,6 +257,7 @@ for (const [file, opts] of [['15-tallinn-sees-tartu.png', { viewport: { width: 1
     assert.ok(h3.includes(best), `its record from Tallinn's room (${best})`);
   }
   assert.ok(asked.some((q) => q.includes('city=tallinn') && q.includes('velo=')), "Tallinn's room asked for the velodrome's five");
+  assert.ok((await groupState(p))[0].last, "the group at the bottom of the velodrome's table");
   await shot(p, '17-tartu-sees-tallinn-velodrome.png');
   assert.deepEqual(errors, [], 'no page errors');
   console.log('velodrome from Tartu:', h3);

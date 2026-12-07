@@ -684,10 +684,12 @@ export const CARS = {
     wheelRadius: 0.329,         // 335/30 ZR18 rear (245/35 ZR18 front, 0.315)
     cdA: 0.33 * 2.05,           // Cd 0.33 with the intakes and the wing out, as it runs at speed
     drive: 'awd',
-    // permanent four-wheel drive through a viscous coupling ahead of the gearbox: about 70 % to the rear in the dry
-    // (Lamborghini), more to the front only as the rears slip (a fixed split here for now: Martin 2026-12-05, "lets
-    // perhaps try the LSD options first and then decide on the adaptive front to back ratio")
-    rearShare: 0.7,
+    // permanent four-wheel drive through a viscous coupling (VT): the fronts take a small share while both axles turn
+    // alike and up to about 30 % as the rears run ahead, as Audi gives for the same kind of coupling on the R8 (15 %,
+    // and 15 % more almost at once when the rears slip; the 30 : 70 usually quoted for the Murciélago is that second
+    // figure). A fixed 30 % (5 Dec) pulled the car straight when floored in a bend, Martin 2026-12-07 on the
+    // velodrome; the coupling's working is in physics.js at VC_V
+    rearShare: 0.85, rearShareMax: 0.7,
     lsd: [0.25, 0.45],          // limited-slip differentials, 25 % front and 45 % rear (Lamborghini), see LSD_FROM in physics.js
     grip: 1.12,                 // Pirelli P Zero Rosso, 245 front and 335 rear, under 1.8 tonnes
     abs: 0.35,                  // Bosch ABS with the DRP brake split (Lamborghini): a road car's, set as the M3's era of cars

@@ -111,6 +111,7 @@ const DONUT_SETTLE = 0.15;       // ...a donut being under way once the tail has
 const KICK_A = 2.2, KICK_BAND = 1.0, KICK_TAU = 0.04;   // ...and it eases off while the car already swings its way faster than KICK_A, gone at KICK_A + KICK_BAND (rad/s2)
 const DONUT_EASE = 4;            // ...its moment changing at most this much a second (share of DONUT)
 const EV_SLIDE_REAR = 0.7;
+const VC_V = 2;                 // a viscous coupling has made its whole shift once one axle runs this far ahead (m/s)
 const PIVOT_KMH = [10, 20];      // a four-wheel-drive hairpin pivot (handbrake, full lock, floored) is all there with the rear axle slower than this, gone past the second (km/h)
 const PIVOT_PUSH = 0.16, PIVOT_YAW = 2.8, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
 const PIVOT_FROM = 0.3, PIVOT_REVS = 0.85, PIVOT_RISE = 1.2;   // ...starting at this share of it, then coming in at up to 1.5 x this much a second with the revs up to this share of the shift point, half that from idle
@@ -1500,9 +1501,18 @@ function substep(car, input, world, dt) {
   // the axle with grip to spare, so a rear-biased car that floors it on a
   // loaded rear axle can break the tail loose while the front still grips.
   const base = s.drive === 'rwd' ? 1 : s.drive === 'fwd' ? 0 : s.rearShare ?? 0.5;
-  // (a rear-biased viscous coupling, rearShareMax under rearShare, works the other way round: as the rear wheels
-  // spin faster than the fronts it sends the excess forward, the Murciélago's 70 : 30 going towards 50 : 50)
-  let shareR = s.rearShareMax ? base + (s.rearShareMax - base) * Math.min(1, (s.rearShareMax < base ? car.slipVR : car.slipVF) / 2) : base;
+  let shareR = s.rearShareMax && s.rearShareMax > base ? base + (s.rearShareMax - base) * Math.min(1, car.slipVF / 2) : base;
+  // A rear-biased viscous coupling (rearShareMax under rearShare, the Murciélago) works on the difference between the
+  // axles: as the rear wheels run ahead of the fronts it sends drive forward, towards rearShareMax, and when the fronts
+  // run ahead it sends theirs back, because the coupling stiffens and ties the two axles together either way. Before
+  // (Martin 2026-12-07 on the velodrome: lifting into a bend let the tail out, flooring it "wants to very much pull it
+  // straight violently and understeer") its fronts had a fixed 30 % whatever they did: in 1st and 2nd that was 4 kN of
+  // drive on tyres that had just lost a third of their weight to the squat, they spun up on their own, faster than the
+  // rears, and with their grip gone the yaw fell from 40 deg/s to nothing within a second.
+  if (s.rearShareMax && s.rearShareMax < base) {
+    const d = car.slipVR - car.slipVF;
+    shareR = d > 0 ? base + (s.rearShareMax - base) * Math.min(1, d / VC_V) : base + (1 - base) * Math.min(1, -d / VC_V);
+  }
   // A two-motor EV sets its split in software. Floored in a slide at modest
   // speed it lets the rear motor do more of the work, so the front wheels stop
   // dragging the car straight and the slide can be held on the throttle

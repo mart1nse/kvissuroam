@@ -343,7 +343,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -934,6 +934,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 'jb':             // the ERM jump board changed (worker/index.js takeJump): its top, longest first
         if (Array.isArray(m.top)) { jumps = m.top; onJumps?.(jumps); }
         break;
+      case 'db':             // the Audru drift run's board changed (worker/index.js takeDrift): its top, most points first
+        if (Array.isArray(m.top)) { drifts = m.top; onDrifts?.(drifts); }
+        break;
       case 'tb':             // the TV tower terrace's lap board changed (worker/index.js takeTowerLap): its top, quickest first
         if (Array.isArray(m.top)) { towerLaps = m.top; onTowerLaps?.(towerLaps); }
         break;
@@ -1450,6 +1453,37 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const row = towerLaps?.find((x) => String(x.id) === String(id));
     const ms = Number(r.headers.get('x-ms'));
     return { ...rp, track: 'towerlap', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, tag: `REPLAY · TERRACE LAP ${(ms / 1000).toFixed(2)} S` };
+  }
+  // ---- The Audru drift run's board (src/race/drift.js, driftrules.js): each name's best run, asked for when the panel
+  // by the course first shows (then kept up by 'db' messages), and a run sent with its replay: the server counts the
+  // points from the replay itself
+  let drifts = null, driftAsked = -Infinity;
+  async function loadDrifts(force = false) {
+    if (!force && (drifts || performance.now() - driftAsked < 20000)) return drifts;
+    driftAsked = performance.now();
+    try {
+      const r = await fetch(api('/api/drifts'), { cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      if (Array.isArray(j?.top)) { drifts = j.top; onDrifts?.(drifts); }
+    } catch { /* offline */ }
+    return drifts;
+  }
+  async function sendDrift(run, trace, car) {
+    if (STEALTH || !ticket) return null;
+    try {
+      const z = await pack(trace, jobs);
+      const r = await postAgain(api('/api/drift'), JSON.stringify({ k: ticket, name: myName(), car, inp: inp() || undefined, pts: run.score, z }));
+      return r?.ok ? await r.json() : null;
+    } catch { return null; }
+  }
+  // a drift run's replay by its id on the board, ready to play as a record lap's (playReplay)
+  async function loadDriftReplay(id) {
+    const r = await fetch(api(`/api/drift?id=${encodeURIComponent(id)}`), { cache: 'no-store' });
+    if (!r.ok) return null;
+    const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
+    const row = drifts?.find((x) => String(x.id) === String(id));
+    const pts = Number(r.headers.get('x-pts'));
+    return { ...rp, track: 'drift', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: rp.ms, inp: row?.inp || null, tag: `REPLAY · DRIFT RUN ${String(pts).replace(/\B(?=(\d{3})+$)/g, ' ')}` };
   }
   // the record lap of a car on a circuit, from the server (null: none kept)
   async function loadReplay(track, car) {
@@ -2128,6 +2162,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     sendTowerLap,
     loadTowerReplay,
     get towerLaps() { return towerLaps; },
+    sendDrift,
+    loadDriftReplay,
+    loadDrifts,
+    get drifts() { return drifts; },
     playReplay,
     playPair,
     stopReplay,

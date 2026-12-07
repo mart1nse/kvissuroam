@@ -30,6 +30,7 @@ import DRESS from './audru-dress.json';
 import { addRattle, RIB } from '../../race/rattle.js';
 import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
+import DRIFT from '../../race/audrudrift.json';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -64,6 +65,17 @@ const PIT = (() => {
 const PIT_SIDE = PIT.side, FAR = -PIT_SIDE;
 // the gantry's two feet: on the grass across from the pits, and behind the pit wall
 const FEET = [at(GANTRY_AT, FAR * (HW[GANTRY_AT] + 1.7)), at(GANTRY_AT, PIT_SIDE * (PIT.off + 2.6))];
+
+// ---- the drift run's course (Martin 7 Dec 2026; src/race/driftrules.js, tools/race/audru-drift.py): a spot at course
+// point i, off metres past the tarmac's edge to the side (1 left, -1 right), and how near a spot is to its tarmac
+const DP = DRIFT.pts, DN = DP.length;
+const dNorm = (i) => { const a = DP[Math.max(0, i - 1)], b = DP[Math.min(DN - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
+const dAt = (i, side, off) => { const [nx, nz] = dNorm(i), w = (side > 0 ? DRIFT.wl[i] : DRIFT.wr[i]) + off; return [DP[i][0] + nx * side * w, DP[i][1] + nz * side * w]; };
+function onDrift(x, z, more) {
+  for (let i = DRIFT.start; i < Math.min(DN, DRIFT.finish + 12); i++) if (Math.hypot(DP[i][0] - x, DP[i][1] - z) < Math.max(DRIFT.wl[i], DRIFT.wr[i]) + more) return true;
+  return false;
+}
+const CLIP_FLAG = [0xe9a9cf, 0x9fd6e0];   // the clips' feather flags: a soft pink and a soft cyan in turn
 
 export function createAudru(scene, world, { shadows = true, sound = null } = {}) {
   const group = still(new THREE.Group());
@@ -351,6 +363,18 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         const yaw = Math.atan2(-NZ[i], NX[i]) + Math.PI / 2;
         box(x + Math.cos(yaw) * 0.5, y0 + 3.3, z - Math.sin(yaw) * 0.5, 0.45, 4.1, 0.015, yaw, flag);
       }
+      // the drift run's feather flags (as the event's photos show them at the clips): one on the grass behind each outer
+      // clip, and a taller plain pair at the finish on the diagonal road. Plain colours, in this same mesh.
+      const feather = (x, z, yaw, tall, c) => {
+        const y0 = h(x, z);
+        box(x, y0, z, 0.025, tall, 0.025, 0, post);
+        box(x + Math.cos(yaw) * 0.36, y0 + tall * 0.24, z - Math.sin(yaw) * 0.36, 0.33, tall * 0.74, 0.012, yaw, c);
+      };
+      DRIFT.clips.forEach(([a, b, sd], k) => {
+        const i = Math.round((a + b) / 2), [x, z] = dAt(i, sd, 2.4), [nx, nz] = dNorm(i);
+        feather(x, z, Math.atan2(-nz, nx) + Math.PI / 2, 3.6, new THREE.Color(CLIP_FLAG[k % 2]));
+      });
+      for (const sd of [1, -1]) { const [x, z] = dAt(DRIFT.finish, sd, 2.2), [nx, nz] = dNorm(DRIFT.finish); feather(x, z, Math.atan2(-nz, nx), 4.6, flag); }
       const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
       m.castShadow = shadows;
     }
@@ -400,9 +424,14 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           if (!O[i] || i % 2) continue;
           if (s === PIT_SIDE && (i > N - 150 || i < 110)) continue;        // (the pit straight's own wide tarmac is no mouth)
           const [x, z] = at(i, s * (HW[i] + 0.35));
+          if (onDrift(x, z, 1.2)) continue;                                 // (the drift run goes through this mouth: left open)
           spots.push([x, z, Math.atan2(NX[i], -NZ[i]) + (i % 6) * 0.13]);
         }
       }
+      // the drift run's eight outer clips, as the event stood them: a few cones on the grass just past the tarmac's
+      // edge along each zone (a rear that hangs over the edge sends them flying), and two each side of the finish
+      for (const [a, b, sd] of DRIFT.clips) for (let k = 0; k < 4; k++) { const i = Math.round(a + (b - a) * k / 3), [x, z] = dAt(i, sd, 0.45); spots.push([x, z, k * 0.7]); }
+      for (const sd of [1, -1]) for (const off of [0.5, 1.3]) { const [x, z] = dAt(DRIFT.finish, sd, off); spots.push([x, z, off]); }
       cones = createCones({ group, spots, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: NEAR, size: CONE_SIZE, color: CONE, footColor: CONE_FOOT, sound });
       for (const m of cones.meshes) m.castShadow = shadows;
     }

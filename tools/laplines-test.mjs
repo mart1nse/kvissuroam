@@ -128,6 +128,10 @@ if (LINE_VELO) {
   assert.deepEqual([c.track, c.total, c.cars.impreza], ['velo', 3, 3]);
   for (let i = 0; i < VELO_HOUR; i++) assert.equal((await v({ ms: 5000, part: 'off', z: await pack(drive(5000)) }, 'velo2'))[0], 200);
   assert.deepEqual(await v({ ms: 5000, part: 'off', z: await pack(drive(5000)) }, 'velo2'), [429, 'too many requests'], 'velo: VELO_HOUR an hour');
+} else {
+  // (the velodrome's logging over, Martin 8 Dec 2026: an older page's laps are turned away, which stops it)
+  assert.deepEqual(await post({ k: await ticket(9), track: 'velo', car: 'impreza', ms: 15400, z: await pack(drive(15400)) }, 'velo1'), [410, 'gone'], 'velo: logging over');
+  assert.deepEqual(await post({ k: await ticket(9), track: 'velo', car: 'impreza', ms: 5200, part: 'cut', z: await pack(drive(5200)) }, 'velo1'), [410, 'gone'], 'velo: logging over (given up)');
 }
 // the Audru rallycross (Martin 7 Dec 2026: "Start logging the ideal line too"): Pärnu's room, every lap and laps given up, 'rx'
 if (LINE_RX) {

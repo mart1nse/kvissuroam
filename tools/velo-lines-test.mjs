@@ -1,7 +1,7 @@
 // The Pirita velodrome's drives logged (src/race/laplines.js LINE_VELO; Martin 5 Dec 2026: "yes add logging to velodrome"):
 // a Tallinn page with ?linelog=1 against a made-up server drives two laps and a part of a third through the velodrome's
 // own lap clock (src/race/velolap.js), then is put elsewhere: both laps' drives go to /api/line as track 'velo', the
-// third as a lap given up ('reset'), each of the drive's own length. The server side: node tools/laplines-test.mjs browser=0.
+// third as a lap given up ('reset'), each of the drive's own length; with LINE_VELO false (8 Dec 2026) nothing is sent. The server side: node tools/laplines-test.mjs browser=0.
 //   node tools/velo-lines-test.mjs [base=http://localhost:5198]
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -9,6 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`${k}=`)); return a ? a.slice(k.length + 1) : d; };
 const base = arg('base', 'http://localhost:5198');
 const { unpack, unb64 } = await import(new URL('../src/race/replay.js', import.meta.url).href);
+const { LINE_VELO } = await import(new URL('../src/race/laplines.js', import.meta.url).href);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: 900, height: 500 } });
 const lines = [];
@@ -50,6 +51,8 @@ for (const l of lines) l.tr = await unpack(unb64(l.z));
 console.log(lines.map((l) => ({ track: l.track, ms: l.ms, part: l.part, n: l.tr.n, trMs: l.tr.ms, city: l.city })));
 assert.equal(res.laps.length, 2, 'two laps timed');
 assert.ok(res.running, 'a third lap on when put elsewhere');
+// (the logging over since 8 Dec 2026, LINE_VELO false: the laps are timed as ever and nothing is sent)
+if (!LINE_VELO) { assert.deepEqual(lines, [], 'nothing sent'); assert.deepEqual(errs, []); console.log('OK: the velodrome\'s logging is off, nothing sent'); await b.close(); process.exit(0); }
 assert.deepEqual(lines.map((l) => [l.track, l.part || null, l.city]), [['velo', null, 'tallinn'], ['velo', null, 'tallinn'], ['velo', 'reset', 'tallinn']]);
 for (const [i, ms] of res.laps.entries()) assert.ok(Math.abs(lines[i].ms - ms) < 2 && Math.abs(lines[i].tr.ms - ms) < 50, 'a lap\'s drive is its length');
 assert.ok(lines[2].tr.ms >= 3000 && Math.abs(lines[2].tr.ms - lines[2].ms) < 2, 'the part: its own length');

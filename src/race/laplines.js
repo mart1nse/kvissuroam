@@ -40,7 +40,9 @@ export const LINE_PARNU = true;
 // fetch`). A race's penalty loop is left out of the drive, its time too (src/race/velolap.js, replay.js skip), so a lap
 // with loops is logged as the car drove the oval. VELO_HOUR drives an hour from an address, VELO_MAX kept (5 to 9 KB
 // each); false ends it as Tallinn's Pirita-Kose logging ended.
-export const LINE_VELO = true;
+// Over since 8 Dec 2026 (Martin: "line logging is not needed anymore"): 472 of the 534 drives logged by 6 Dec went into
+// the velodrome's line (tools/race/lap-line-bake.py velo). The pages send nothing, the server answers an older page 410.
+export const LINE_VELO = false;
 export const VELO_PART_S = 3;
 export const VELO_HOUR = 300;
 export const VELO_MAX = 30000;

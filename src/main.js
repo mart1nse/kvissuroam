@@ -215,7 +215,7 @@ import { createSideCam } from './sidecam.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
 import { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from './race/dragreplay.js';
-import { lineAll } from './race/laplines.js';
+import { lineAll, LINE_VELO } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
@@ -1557,10 +1557,10 @@ async function boot() {
     looping: () => !!raceMode?.velo?.looping,
     // (every lap's drive and the laps given up, for the velodrome's skid marks and worn line later: src/race/laplines.js
     // LINE_VELO; a race's penalty loops left out of the drive)
-    onPart: (trace, kind, id) => mp.sendVeloLine(trace, id || carId, { part: kind }),
+    onPart: LINE_VELO ? (trace, kind, id) => mp.sendVeloLine(trace, id || carId, { part: kind }) : null,
     onLap: (lap, info) => {
       timedOn('velo'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
-      if (info.trace) mp.sendVeloLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
+      if (LINE_VELO && info.trace) mp.sendVeloLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
       stats.short('velo', 'finish', lap.car);
       if ((info.send || info.record) && !lap.loop) mp.submitLap(lap, info.trace);
       // (the NEW LAP RECORD / NEW PERSONAL BEST banners of a Pirita-Kose lap: Martin 1 Dec 2026, "when lap finished show

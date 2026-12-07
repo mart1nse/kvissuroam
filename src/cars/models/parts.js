@@ -317,12 +317,17 @@ export function tyreAndRim(R, width, rimR, { lip = 'alloy', disc = 0.74, caliper
   const hubEnd = hubTo ?? hw * 0.7, hubLen = hubEnd + hw * 0.1;
   s.add(fromGeo(new THREE.CylinderGeometry(rimR * 0.3, rimR * 0.34, hubLen, 20), { p: [hubEnd - hubLen / 2, 0, 0], r: [0, 0, -Math.PI / 2] }, 'darkalloy'));
   // brake caliper (palette name) clamped over the disc
-  if (caliper) {
-    // (an arc of blocks round the back of the disc)
-    for (let k = -2; k <= 2; k++) {
-      const a = k * 0.2, r = rimR * 0.7;
-      s.add(fromGeo(new THREE.BoxGeometry(0.07, rimR * 0.3, rimR * 0.17), { p: [hw * 0.1 + 0.012, Math.sin(a) * r, Math.cos(a) * r], r: [-a, 0, 0] }, caliper));
-    }
+  if (caliper) s.add(caliperSoup(width, rimR, caliper));
+  return s;
+}
+// The caliper alone: an arc of blocks round the back of the disc. Inside `tyreAndRim` it is part of the wheel and
+// turns with it; a car that wants it to stand still (the Murciélago's green ones, Martin 7 Dec 2026: "the green
+// calipers should be stationary") builds its wheel without one and hands this to assembleCar as `wheel.fixed`.
+export function caliperSoup(width, rimR, caliper) {
+  const s = new Soup(), hw = width / 2;
+  for (let k = -2; k <= 2; k++) {
+    const a = k * 0.2, r = rimR * 0.7;
+    s.add(fromGeo(new THREE.BoxGeometry(0.07, rimR * 0.3, rimR * 0.17), { p: [hw * 0.1 + 0.012, Math.sin(a) * r, Math.cos(a) * r], r: [-a, 0, 0] }, caliper));
   }
   return s;
 }

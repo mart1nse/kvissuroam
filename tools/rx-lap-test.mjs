@@ -98,7 +98,7 @@ const lap = await p.evaluate(async ({ secs }) => {
     if (rx.running) sawRun = true;
     const m = document.querySelector('#rxlap .msg')?.textContent; if (m) msgs.add(m);
   }
-  out.laps = rx.laps.slice(laps0).map((l) => (l.ms / 1000).toFixed(2) + (l.splits ? ` (cp ${(l.splits[0] / 1000).toFixed(2)})` : ''));
+  out.laps = rx.laps.slice(laps0).map((l) => (l.ms / 1000).toFixed(2) + (l.splits ? ` (cp ${l.splits.map((v) => (v / 1000).toFixed(2)).join(' / ')})` : ''));
   out.sawRun = sawRun; out.msgs = [...msgs].slice(0, 8);
   out.panel = !document.querySelector('#rxlap').classList.contains('hidden');
   out.lapHidden = getComputedStyle(document.querySelector('#lap')).display === 'none';
@@ -109,12 +109,12 @@ check(lap.panel && lap.lapHidden, 'RALLYCROSS panel shows, the circuit panel hid
 check(lap.hit === 0, 'no wall or tyre met along the middle', `${lap.hit}`);
 console.log('     surfaces (frames):', JSON.stringify(lap.surf), ' messages:', lap.msgs.join(' | '));
 
-// a short cut: from the start of the gravel straight to the top bend across the grass
+// a short cut: from the gravel straight past the finish line to the top bend across the grass
 const cut = await p.evaluate(async () => {
   const R = await import('/src/race/rxrules.js');
-  const st = R.newLap(); st.i = 0; st.sec = 0; st.secs = 1;
+  const st = R.newLap(), a = R.P[160], c = R.P[400]; st.i = 160; st.sec = R.where(a[0], a[1]).sec; st.secs = 1;
   let ev = null;
-  for (let s = 0; s <= 1; s += 0.002) { const a = R.P[60], c = R.P[400]; ev = R.judgeStep(st, a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, 0.02); if (ev) break; }
+  for (let s = 0; s <= 1; s += 0.002) { ev = R.judgeStep(st, a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, 0.02); if (ev) break; }
   return ev;
 });
 check(!!cut?.cancel, 'straight across the infield: lap cancelled', cut?.cancel);

@@ -131,8 +131,15 @@ for sd in ('L', 'R'):
     rim[sd] = v.round(2).tolist()
     B = L1 if sd == 'L' else R1; ii = np.arange(RIM0, E1 + 1); u = B[ii] - C1[ii]; u /= np.hypot(u[:, 0], u[:, 1])[:, None]
     red[sd] = (on_road(B[ii] - u * 0.5).astype(int) + 2 * on_road(B[ii] + u * 1.2).astype(int)).tolist()
+# the timing / finish line (Martin 7 Dec 2026 23:41, his red line on a screenshot: "new finish / timing line"): across the
+# gravel just after the hook's hairpin, 3 stacks short of where the old island row ended (course metre 123). Point 0 stays
+# where it was (the course's indexes, the gravel range and the rim count from it); the lap's rules count from FINISH.
+FINISH = 123
+# the two checkpoints (Martin 23:46, his yellow lines on the map; the old half-lap one removed): the gravel's neck by the
+# pond's north-east tip, and the circuit's west side after the long left-hander
+CHECKPOINTS = [398, 797]
 cor = {'pts': CO['C'], 'L': CO['CL'], 'R': CO['CR'], 'spawn': CO['spawn']}
 out = {'name': 'AUDRU RALLYCROSS', 'step': 1, 'length': round(float(n), 1), 'pts': C1.round(2).tolist(), 'L': L1.round(2).tolist(), 'R': R1.round(2).tolist(),
-       'gravel': [round(gs[0], 1), round(gs[1], 1)], 'blend': BLEND, 'corridor': cor, 'walls': walls, 'tractor': tractor, 'rim': {'i0': RIM0, 'L': rim['L'], 'R': rim['R'], 'road': red}}
+       'gravel': [round(gs[0], 1), round(gs[1], 1)], 'blend': BLEND, 'corridor': cor, 'walls': walls, 'tractor': tractor, 'rim': {'i0': RIM0, 'L': rim['L'], 'R': rim['R'], 'road': red}, 'finish': FINISH, 'checkpoints': CHECKPOINTS}
 json.dump(out, open(os.path.join(ROOT, 'src/race/audrurx.json'), 'w'), separators=(',', ':'))
 print(n, 'm, gravel', out['gravel'], 'walls', len(walls), sum(len(w['pts']) for w in walls), 'stacks; tractor tyre', tractor)

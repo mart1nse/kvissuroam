@@ -32,6 +32,8 @@ const RED = '#d81c2a';
 // Tallinn: TLT's teal, from Martin's photos of the buses (lit: about #4ccac6, in shade #2bb3ad)
 export const TLT_TEAL = '#33c2bc';
 const A_TLT = uvr(860, 850, 300, 150), A_TEAL = uvr(1740, 870, 40, 40);
+// Tallinna Transport (round T badge and the name) for the upper rear of the sides, in the side band's row (unused in Tallinn)
+const A_TTNAME = uvr(0, 4, 1000, 152);
 
 // the tlt mark: 'tlt' in dark grey with a teal dot over the last t and a small teal arrow under the first
 function drawTlt(g, cx, cy, h) {
@@ -45,6 +47,28 @@ function drawTlt(g, cx, cy, h) {
   const ax = cx - w * 0.5 + h * 0.02, ay = cy + h * 0.32, a = h * 0.3;
   g.beginPath(); g.moveTo(ax, ay); g.lineTo(ax + a, ay - a); g.lineTo(ax + a * 0.95, ay + a * 0.2); g.lineTo(ax + a * 0.55, ay - a * 0.18); g.closePath(); g.fill();
   g.restore();
+}
+
+// Tallinna Transport, from the real one: a black disc with a teal T drawn in double lines (two bars over a hollow stem),
+// then the name in bold black. h = the disc's diameter; (x, cy) = its left edge and middle. Returns the width drawn.
+function drawTltName(g, x, cy, h, ink = '#141617') {
+  g.save();
+  const r = h / 2, bx = x + r;
+  g.fillStyle = ink; g.beginPath(); g.arc(bx, cy, r, 0, 7); g.fill();
+  // the T: a teal bar and stem, each split down its length by a dark line
+  const bw = h * 0.6, bt = h * 0.17, sw = h * 0.2, top = cy - h * 0.25, bot = cy + h * 0.3, ln = Math.max(1, h * 0.045);
+  g.fillStyle = TLT_TEAL;
+  g.fillRect(bx - bw / 2, top, bw, bt); g.fillRect(bx - sw / 2, top, sw, bot - top);
+  g.fillStyle = ink;
+  g.fillRect(bx - bw / 2 + ln, top + bt / 2 - ln / 2, bw - 2 * ln, ln);
+  g.fillRect(bx - ln / 2, top + bt / 2, ln, bot - top - bt / 2 - ln * 1.5);
+  g.fillStyle = ink; g.font = `bold ${Math.round(h * 0.62)}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  g.textAlign = 'left'; g.textBaseline = 'middle';
+  const t = 'Tallinna Transport', tx = x + h * 1.28;
+  g.fillText(t, tx, cy + h * 0.03);
+  const w = tx + g.measureText(t).width - x;
+  g.restore();
+  return w;
 }
 
 // Tallinn's atlas: the pieces Tartu's has, in the same places (the side band is not used: the sides are white with
@@ -65,20 +89,19 @@ function tallinnAtlasTex() {
       // a slightly darker skirt along the bottom
       g.fillStyle = '#2aa9a4'; g.fillRect(x0, Y(0.36), w, Y(0.28) - Y(0.36));
       // round T badge and the name
-      const bx = X(-0.62), by = Y(0.66);
-      g.fillStyle = DARK; g.beginPath(); g.arc(bx, by, 15, 0, 7); g.fill();
-      g.fillStyle = TLT_TEAL; g.fillRect(bx - 8, by - 8, 16, 4); g.fillRect(bx - 2, by - 8, 4, 17);
-      g.fillStyle = DARK; g.font = '600 22px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'left';
-      g.fillText('Tallinna Transport', bx + 24, by + 1);
+      drawTltName(g, X(-0.62) - 15, Y(0.66), 30, DARK);
     }
-    // --- rear panel (x -1.3..1.3, y 0.3..1.12): white, the fleet number on the left, the tlt mark on the right, a teal bumper
+    // --- rear panel (x -1.3..1.3, y 0.3..1.12): white over a teal bumper; from TLT's livery drawing (Martin, 7 Dec): the
+    // fleet number high on the right, Tallinna Transport in the middle low down, just over the bumper (no tlt mark)
     {
       const x0 = 1040, y0 = 180, w = 1000, h = 316, X = (m) => x0 + (m + 1.3) / 2.6 * w, Y = (m) => y0 + (1.12 - m) / 0.82 * h;
       g.fillStyle = W; g.fillRect(x0, y0, w, h);
       g.fillStyle = TLT_TEAL; g.fillRect(x0, Y(0.55), w, Y(0.3) - Y(0.55));
-      g.fillStyle = '#26292b'; g.font = 'bold 44px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('1408', X(-0.78), Y(0.98));
-      drawTlt(g, X(0.42), Y(0.7), 110);
+      // (1.2 m across: measured once at size 100, then scaled to fit)
+      const w100 = drawTltName(g, -9999, -9999, 100), d = 100 * (X(0.6) - X(-0.6)) / w100;
+      drawTltName(g, X(0) - d / 100 * w100 / 2, Y(0.71), d);
+      g.fillStyle = '#26292b'; g.font = 'bold 40px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillText('1408', X(0.94), Y(1.02));
     }
     // --- front destination display: amber LEDs on black
     {
@@ -112,6 +135,11 @@ function tallinnAtlasTex() {
     }
     // --- the tlt mark for the sides (on white)
     drawTlt(g, 1010, 958, 90);
+    // --- Tallinna Transport for the upper rear of the sides (on nothing: the white fairing shows round it)
+    {
+      const d = Math.min(140, 100 * 990 / drawTltName(g, -9999, -9999, 100));
+      drawTltName(g, 5, 80, d);
+    }
     // --- engine louvres (dark slats) for the rear corner
     {
       g.fillStyle = '#1a1b1d'; g.fillRect(1400, 850, 300, 150);
@@ -533,6 +561,14 @@ export function buildBus(opts = {}) {
     if (!TLN) {
       atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(flipU(A_GREEN)));
       atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(A_GREEN).mirrored());
+    }
+    // Tallinn: Tallinna Transport along the last fairing panel, between its shut line and the slope down to the tail
+    // (the panel's side shows from the roof, y 2.95, to 3.09)
+    if (TLN) {
+      const hh = 0.17, ww = hh * 1000 / 152, zc = 4.97;
+      const r = rect(zc - ww / 2, YR + 0.005, zc + ww / 2, YR + 0.005 + hh);
+      atlas.add(dcFa.side(r, { offset: 0.005, minFacing: 0.2 }).uvRect(flipU(A_TTNAME)));
+      atlas.add(dcFa.side(r, { offset: 0.005, minFacing: 0.2 }).uvRect(A_TTNAME).mirrored());
     }
     // shut lines of the fairing panels
     for (const z of [-3.0, -0.65, 2.1, 4.2]) pal.add(dcFa.side(rect(z, YR - 0.03, z + 0.012, YR + 0.3), { offset: 0.004, minFacing: 0.2 }).pal('line').sym());

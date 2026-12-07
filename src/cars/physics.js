@@ -121,6 +121,7 @@ const VC_V = 2;                 // a viscous coupling has made its whole shift o
 const PIVOT_KMH = [10, 20];      // a four-wheel-drive hairpin pivot (handbrake, full lock, floored) is all there with the rear axle slower than this, gone past the second (km/h)
 const PIVOT_PUSH = 0.16, PIVOT_YAW = 2.8, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
 const PIVOT_FROM = 0.3, PIVOT_REVS = 0.85, PIVOT_RISE = 1.2;   // ...starting at this share of it, then coming in at up to 1.5 x this much a second with the revs up to this share of the shift point, half that from idle
+const PIVOT_HOLD = 15, PIVOT_HOLD_KMH = [2, 12];   // ...about the inside rear wheel: its tread held still at this rate (1/s) once it moves slower than the first (km/h), until the pivot ends or it is dragged past the second
 // The donut helper (the yaw push that holds a donut in its band, with its ease-in, softening and wander, and the
 // twin-motor EVs' rear shift in a slide) is off for every car since Martin drove them without it (2026-11-22: the
 // manual cars light their tyres up, so the driver modulates a donut himself, and it felt more natural). ?donut=1
@@ -1990,6 +1991,22 @@ function substep(car, input, world, dt) {
   car.vx += (ax + car.vy * car.yawRate) * dt;
   car.vy += (ay - car.vx * car.yawRate) * dt;
   car.yawRate += (MZ / car.iz) * dt;
+  // The hairpin pivot turns about the inside rear wheel (Martin 2026-12-07: "the pivot point when doing this to the
+  // left should be the left rear tire. the right rear will then be dragged around"): the inside one, with the car's
+  // weight leaning on it and nothing driving it, stays planted where it is and the outer one is dragged round it, where
+  // the tyre model alone swung the car about the middle of its rear axle and walked the inside wheel about. Its tread is
+  // held still (both ways) from when it is all but standing (from a standstill, or once a car rolling in has slowed
+  // to one) until the pivot ends; rolling in faster it is the handbrake turn on the move as before.
+  {
+    const side = Math.sign(steerIn) * s.track / 2;
+    const pvx = car.vx - side * car.yawRate, pvy = car.vy - car.b * car.yawRate, vIn = Math.hypot(pvx, pvy) * 3.6;
+    if (!(pivot > 0) || load <= 0.2 || vIn > PIVOT_HOLD_KMH[1]) car.pivotHold = 0;
+    else if (vIn < PIVOT_HOLD_KMH[0]) car.pivotHold = 1;
+    if (car.pivotHold) {
+      const k = 1 - Math.exp(-dt * PIVOT_HOLD * pivot);
+      car.vx -= k * pvx; car.vy -= k * pvy;
+    }
+  }
 
   // ---- come to a clean stop instead of creeping on rounding noise
   if (load > 0.2 && throttle === 0 && Math.abs(car.vx) < 0.25 && Math.abs(car.vy) < 0.25 && Math.abs(slopeX) < crr + brakeTotal + 0.02 * m * G) {

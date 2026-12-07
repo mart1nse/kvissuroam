@@ -20,7 +20,7 @@ import { jobs } from '../jobs.js';
 import { oneGo } from '../still.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
-import { LINE_TRACK, lineAll, lineWorth, PART_KINDS, LINE_VELO } from '../race/laplines.js';
+import { LINE_TRACK, lineAll, lineWorth, PART_KINDS, LINE_VELO, LINE_RX } from '../race/laplines.js';
 import { flightPose, flightPath, flightNozzles, touchTime, packPlan, unpackPlan, NOZ, NOZ_DOWN } from '../cars/thrust.js';
 import { CRASH_FLAG } from '../cars/crash.js';
 import { settleWheels, settleShare } from '../cars/suspension.js';
@@ -1594,6 +1594,19 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       linesSent += r.ok ? 1 : 0;
     } catch { /* lost: the next lap counts as much */ }
   }
+  // An Audru rallycross lap's drive (src/race/laplines.js LINE_RX, Martin 7 Dec 2026): as a velodrome lap's, track 'rx',
+  // to Pärnu's lobby; from a stealth page too (STEALTH_LINES: his own drives in the hidden cars)
+  let rxOn = LINE_RX;
+  async function sendRxLine(trace, car, { ms, pen = 0, part } = {}) {
+    if (!rxOn || !lineOn || CITY !== 'parnu' || (STEALTH && !STEALTH_LINES) || !trace || !ticket || (part && !PART_KINDS.includes(part))) return;
+    try {
+      const z = await pack(trace, jobs);
+      const body = { k: ticket, track: 'rx', car, ms: part ? trace.ms : ms, ...(pen && !part ? { pen } : {}), ...(part ? { part } : {}), z };
+      const r = await fetch(api('/api/line'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.status === 410) rxOn = false;
+      linesSent += r.ok ? 1 : 0;
+    } catch { /* lost: the next lap counts as much */ }
+  }
   function refreshBoard() {
     fetch(api('/api/board'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (b) setBoard(b); }).catch(() => {});
   }
@@ -2101,7 +2114,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     recordOf,
     recordTime,
     lapMark,
-    sendPart, sendDragLine, sendVeloLine,
+    sendPart, sendDragLine, sendVeloLine, sendRxLine,
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
       // kept in this browser only (race.js); in Pärnu its drive still goes to the lines, nameless (STEALTH_LINES)

@@ -1580,10 +1580,13 @@ async function boot() {
   // in this browser (no board on the server yet)
   if (PARNU) rx = createRxLap({
     rec: createRecorder(mp.pose),
+    // (every lap's drive and the laps given up, for the course's racing line later: src/race/laplines.js LINE_RX)
+    onPart: (trace, kind, id) => mp.sendRxLine(trace, id || carId, { part: kind }),
     canStart: () => mode === 'drive' && !watch?.active && !race?.running && !raceMode?.ghost && !raceMode?.holding,
     hidden: () => !!race?.running,
     // (the banners of a record or a personal best; never during a race of ours, where a lap is the race's finish)
     onLap: (lap, info) => {
+      if (info.trace) mp.sendRxLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
       if (raceMode && !raceMode.ghost) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
       else if (info.record) audio.chime?.('record');
     },

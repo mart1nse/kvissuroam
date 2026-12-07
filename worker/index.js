@@ -41,7 +41,7 @@ import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { audruCuts } from '../src/race/audrucuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
-import { LINE_TRACK, lineAll, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX } from '../src/race/laplines.js';
+import { LINE_TRACK, lineAll, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
@@ -478,7 +478,7 @@ export class Lobby extends DurableObject {
     if (!this.sql.exec('PRAGMA table_info(lap_lines)').toArray().some((c) => c.name === 'part')) this.sql.exec('ALTER TABLE lap_lines ADD COLUMN part TEXT');
     // (the track a drive is of when it is not the room's own lap: 'velo', the Pirita velodrome, since 5 Dec 2026)
     if (!this.sql.exec('PRAGMA table_info(lap_lines)').toArray().some((c) => c.name === 'track')) this.sql.exec('ALTER TABLE lap_lines ADD COLUMN track TEXT');
-    this.veloN = null;            // velodrome drives kept in lap_lines
+    this.trackN = null;           // velodrome and rallycross drives kept in lap_lines, by track
     this.lineN = null;            // drives kept in lap_lines
     // Drag runs' drives (src/race/laplines.js DRAG_HOUR, Martin 2 Dec 2026: the launches' tyre marks), nameless:
     // the car, the lane (0 right, 1 left), how long the drive is (ms), the run's figures as the page timed them (r, JSON)
@@ -1559,7 +1559,7 @@ export class Lobby extends DurableObject {
     if (text.length > 300000) return json({ error: 'too big' }, 413);
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-    if (b?.track === 'velo') return this.takeVelo(b, ip);
+    if (b?.track === 'velo' || b?.track === 'rx') return this.takeVelo(b, ip);
     if (this.linesKept() >= LINES_MAX) return json({ error: 'enough' }, 410);
     if (b?.track === 'raadi') return json({ error: 'gone' }, 410);   // (a page from before 26 Nov 19:20: its Raadi logging stops)
     if (this.city !== 'tartu' && !lineAll(this.city)) return json({ error: 'gone' }, 410);   // (Pirita-Kose's logging over, 2 Dec 2026: an older page stops)
@@ -1614,25 +1614,28 @@ export class Lobby extends DurableObject {
   // for a lap finished (ms: its board time, penalty seconds in; the drive is the lap's clock, ms - pen), or { k, track,
   // car, ms: how long it ran, part: why it ended, z } for one given up after VELO_PART_S seconds. Tallinn only, a ticket of
   // this room, VELO_HOUR an hour from an address, VELO_MAX kept; nameless, lap below 0 by when it came.
+  // The Audru rallycross's the same (LINE_RX, Martin 7 Dec 2026), track 'rx', Pärnu only, hidden cars too (lineCar).
   async takeVelo(b, ip) {
-    if (this.city !== 'tallinn' || !LINE_VELO) return json({ error: 'gone' }, 410);
-    if ((this.veloN ??= this.sql.exec("SELECT COUNT(*) AS n FROM lap_lines WHERE track = 'velo'").one().n) >= VELO_MAX) return json({ error: 'enough' }, 410);
-    if (this.over(`lv|${ip}`, VELO_HOUR, 3600000)) return json({ error: 'too many requests' }, 429);
+    const rx = b.track === 'rx', T = rx ? { city: 'parnu', on: LINE_RX, max: RX_MAX, hour: RX_HOUR, partS: RX_PART_S, min: RX_MIN, k: 'lr' } : { city: 'tallinn', on: LINE_VELO, max: VELO_MAX, hour: VELO_HOUR, partS: VELO_PART_S, min: VELO_MIN, k: 'lv' };
+    if (this.city !== T.city || !T.on) return json({ error: 'gone' }, 410);
+    this.trackN ||= {};
+    if ((this.trackN[b.track] ??= this.sql.exec('SELECT COUNT(*) AS n FROM lap_lines WHERE track = ?', b.track).one().n) >= T.max) return json({ error: 'enough' }, 410);
+    if (this.over(`${T.k}|${ip}`, T.hour, 3600000)) return json({ error: 'too many requests' }, 429);
     const part = b.part !== undefined;
-    const car = cleanCar(b?.car), ms = Math.round(Number(b?.ms)), pen = part ? 0 : Math.round(Number(b?.pen) || 0), tk = await this.readTicket(b?.k);
-    const minMs = part ? VELO_PART_S * 1000 - 200 : VELO_MIN;
+    const car = rx ? this.lineCar(b?.car) : cleanCar(b?.car), ms = Math.round(Number(b?.ms)), pen = part ? 0 : Math.round(Number(b?.pen) || 0), tk = await this.readTicket(b?.k);
+    const minMs = part ? T.partS * 1000 - 200 : T.min;
     if (!car || !tk || (part && !PART_KINDS.includes(b.part)) || !(pen >= 0 && pen <= 120) || !(ms >= minMs && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     let bytes, n;
     try {
       bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
       const head = (await gunzip(bytes, 1500000)).slice(0, 40).split(',').map(Number);
       n = head[3];
-      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - (ms - pen * 1000)) > 1000 || !(n >= (part ? VELO_PART_S * 10 - 2 : 40) && n <= 9001)) throw new Error('head');
+      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - (ms - pen * 1000)) > 1000 || !(n >= (part ? T.partS * 10 - 2 : 40) && n <= 9001)) throw new Error('head');
     } catch { return json({ error: 'invalid' }, 400); }
-    const best = this.sql.exec("SELECT MIN(ms) AS m FROM laps WHERE track = 'velo' AND car = ? AND hold IS NULL", car).one().m;
+    const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', b.track, car).one().m;
     this.partAt = Math.max(Date.now(), (this.partAt || 0) + 1);
-    this.sql.exec('INSERT INTO lap_lines (at, lap, car, ms, best, n, data, part, track) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), -this.partAt, car, ms, best ?? 0, n, bytes, part ? b.part : null, 'velo');
-    this.veloN++;
+    this.sql.exec('INSERT INTO lap_lines (at, lap, car, ms, best, n, data, part, track) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), -this.partAt, car, ms, best ?? 0, n, bytes, part ? b.part : null, b.track);
+    this.trackN[b.track]++;
     return json({ ok: true });
   }
   // A drag run's drive (src/race/laplines.js DRAG_HOUR): { k, car, lane, ms: how long it ran, r: its figures, z }.
@@ -1682,14 +1685,16 @@ export class Lobby extends DurableObject {
   }
   // GET /api/lines: how many drives are kept (and per car); ?after=<id>&limit=<n>: the drives after that id, oldest
   // first, each { id, at, lap, car, ms, best, n, z }
-  // ?track=velo: the Pirita velodrome's drives instead (Tallinn's room, since 5 Dec 2026)
+  // ?track=velo: the Pirita velodrome's drives instead (Tallinn's room, since 5 Dec 2026); ?track=rx the Audru
+  // rallycross's (Pärnu's room, since 7 Dec 2026)
   readLines(url) {
-    const velo = url.searchParams.get('track') === 'velo', W = velo ? "track = 'velo'" : 'track IS NULL', track = velo ? 'velo' : LINE_TRACK;
+    const tq = url.searchParams.get('track'), own = tq === 'velo' || tq === 'rx' ? tq : null;
+    const velo = !!own, W = own ? `track = '${own}'` : 'track IS NULL', track = own || LINE_TRACK;
     const total = velo ? this.sql.exec(`SELECT COUNT(*) AS n FROM lap_lines WHERE ${W}`).one().n : this.linesKept();
     if (!url.searchParams.has('after')) {
       const cars = Object.fromEntries(this.sql.exec(`SELECT car, COUNT(*) AS n FROM lap_lines WHERE ${W} GROUP BY car`).toArray().map((r) => [r.car, r.n]));
       const last = this.sql.exec(`SELECT MAX(at) AS at FROM lap_lines WHERE ${W}`).one().at || null;
-      return json({ track, total, max: velo ? VELO_MAX : LINES_MAX, cars, last });
+      return json({ track, total, max: own === 'rx' ? RX_MAX : velo ? VELO_MAX : LINES_MAX, cars, last });
     }
     const after = Math.max(0, Math.round(Number(url.searchParams.get('after'))) || 0), limit = Math.max(1, Math.min(60, Math.round(Number(url.searchParams.get('limit'))) || 40));
     const rows = this.sql.exec(`SELECT id, at, lap, car, ms, best, n, data, part FROM lap_lines WHERE id > ? AND ${W} ORDER BY id LIMIT ?`, after, limit).toArray();

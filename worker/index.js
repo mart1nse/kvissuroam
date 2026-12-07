@@ -43,6 +43,8 @@ import { audruCuts } from '../src/race/audrucuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, lineAll, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
+import { DRIFT_TRACK, DRIFT_TOP, RUN_SAMPLES, driftJudge } from '../src/race/driftrules.js';
+import DRIFT_COURSE from '../src/race/audrudrift.json';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
@@ -453,6 +455,10 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS towerlaps (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_name ON towerlaps (name COLLATE NOCASE)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_ms ON towerlaps (ms)');
+    // the Audru drift run's board (Pärnu's room; src/race/driftrules.js): each name's best run with its replay
+    this.sql.exec('CREATE TABLE IF NOT EXISTS drifts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, pts INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS drifts_name ON drifts (name COLLATE NOCASE)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS drifts_pts ON drifts (pts)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapmarks (sid TEXT PRIMARY KEY, t0 INTEGER NOT NULL)');
     if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'p0')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN p0 INTEGER');
     if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'pts')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN pts TEXT');
@@ -1846,6 +1852,74 @@ export class Lobby extends DurableObject {
     return json({ ok: true, kept: true, place: top.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()) + 1 || null });
   }
 
+  // ---- The Audru drift run's board (src/race/drift.js, driftrules.js; Martin 7 Dec 2026): each name's best run, the top
+  // DRIFT_TOP. One board for all cars, the car beside each name.
+  driftTop() {
+    return (this.dtop ??= this.sql.exec('SELECT id, name, car, pts, at, inp FROM drifts WHERE hold IS NULL ORDER BY pts DESC, id LIMIT ?', DRIFT_TOP).toArray()
+      .map((r) => ({ id: r.id, name: r.name, car: r.car, pts: r.pts, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
+  }
+  // POST /api/drift { k, name, car, pts, inp?, z }: z the run's replay packed as a lap's (gzipped, base64), from the
+  // sample before the gantry's line to the first past the finish. The points are counted here from the replay
+  // (driftJudge, the page's own count with the same file): what the page says of them is only held against it. The
+  // drive is held against the car too (src/race/plausible.js), as a lap's is. Kept only when it is that name's best.
+  // Pärnu's room only (the course is there).
+  async takeDrift(req, ip) {
+    if (this.city !== 'parnu') return json({ error: 'no drift run here' }, 404);
+    if (this.over(`dr|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
+    const text = await req.text();
+    if (text.length > 250000) return json({ error: 'too big' }, 413);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    const name = cleanName(b?.name), car = cleanCar(b?.car), tk = await this.readTicket(b?.k), said = Math.round(Number(b?.pts));
+    if (!name || !car || !tk || !Number.isFinite(said) || typeof b?.z !== 'string' || b.z.length > 200000 || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    const refuse = (why, n = 0) => {
+      this.sql.exec('INSERT INTO replay_refused (at, track, car, ms, name, why, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), DRIFT_TRACK, car, said || 0, name, `drift: ${why}`, n);
+      this.sql.exec('DELETE FROM replay_refused WHERE id <= (SELECT MAX(id) FROM replay_refused) - 50');
+      return json({ error: `run refused: ${why}` }, 400);
+    };
+    // (a car with thrusters holds the road with its fans and blows itself round: not on this board)
+    if (CARS[car].thrusters) return json({ ok: true, kept: false });
+    let bytes, a;
+    try {
+      bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
+      a = (await gunzip(bytes, 1200000)).split(',').map(Number);
+    } catch { return json({ error: 'invalid' }, 400); }
+    const [v, f, , n] = a;
+    if (v !== 1 || f !== 21 || !Number.isInteger(n) || n < 2 || n > RUN_SAMPLES || a.length !== 4 + n * f || !a.every(Number.isInteger)) return refuse('shape', bytes.length);
+    // (the samples as the page counted them: whole numbers summed, then to metres and radians)
+    const xs = new Float64Array(n), zs = new Float64Array(n), ys = new Float64Array(n), yaws = new Float64Array(n);
+    let x = 0, z = 0, y = 0, w = 0;
+    for (let i = 0; i < n; i++) { x += a[4 + i * f]; z += a[4 + i * f + 1]; y += a[4 + i * f + 2]; w += a[4 + i * f + 3]; xs[i] = x / 100; zs[i] = z / 100; ys[i] = y / 100; yaws[i] = w / 1000; }
+    const j = driftJudge(DRIFT_COURSE, xs, zs, yaws);
+    if (j.why) return refuse(j.why, bytes.length);
+    if (Math.abs(j.score - said) > 1) return refuse(`points (said ${said}, counted ${j.score})`, bytes.length);
+    if (!(j.score > 0)) return json({ ok: true, kept: false });
+    // the circuit is flat: a run that leaves its ground by metres was not driven there
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) { if (ys[i] < lo) lo = ys[i]; if (ys[i] > hi) hi = ys[i]; }
+    if (hi - lo > 6) return refuse('height', bytes.length);
+    let lim = null;
+    try { lim = await this.carLimit(car); } catch (err) { console.error('car limits', car, err); }
+    const d = judgeDrive(xs, zs, ys, lim, { noGas: true });
+    if (d.why) return refuse(`car: ${d.why} (s over: pull ${d.pull}, grip ${d.grip}, stop ${d.stop}, top ${d.top})`, bytes.length);
+    const pts = j.score;
+    // (a name under a racist slur: answered as kept, and not kept)
+    if (badName(name)) return json({ ok: true });
+    const had = this.sql.exec('SELECT MAX(pts) AS pts FROM drifts WHERE name = ? COLLATE NOCASE AND hold IS NULL', name).one().pts;
+    if (had != null && had >= pts) return json({ ok: true, kept: false, pts });
+    if (this.over(`DR|${ip}`, 30, 3600000)) return json({ ok: true, kept: false, pts });
+    const inp = typeof b?.inp === 'string' && /^[a-z]{1,12}$/.test(b.inp) ? b.inp : null;
+    this.sql.exec('INSERT INTO drifts (name, car, pts, at, sid, ip, inp, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', name, car, pts, new Date().toISOString(), tk.sid, ip, inp, bytes);
+    // (one line a name: the lesser ones of that name go, and the table keeps its best 500 names)
+    this.sql.exec('DELETE FROM drifts WHERE name = ? COLLATE NOCASE AND pts < ? AND hold IS NULL', name, pts);
+    this.sql.exec('DELETE FROM drifts WHERE hold IS NULL AND id NOT IN (SELECT id FROM drifts WHERE hold IS NULL ORDER BY pts DESC LIMIT 500)');
+    const before = JSON.stringify(this.dtop || null);
+    this.dtop = null;
+    const top = this.driftTop();
+    if (JSON.stringify(top) !== before) this.broadcast({ t: 'db', top });
+    return json({ ok: true, kept: true, pts, place: top.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()) + 1 || null });
+  }
+
   async takeReplay(req, ip) {
     if (this.over(`r|${ip}`, 6, 60000)) return json({ error: 'too many requests' }, 429);
     const text = await req.text();
@@ -2179,6 +2253,16 @@ export class Lobby extends DurableObject {
       const r = id > 0 && this.sql.exec('SELECT name, car, cm, data FROM jumps WHERE id = ? AND hold IS NULL', id).toArray()[0];
       if (!r) return json({ error: 'no replay' }, 404);
       return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-cm': String(r.cm), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
+    }
+    if (path === '/api/drift' && req.method === 'POST') return this.takeDrift(req, ip);
+    if (path === '/api/drifts') { if (this.over(`dlb|${ip}`, 60, 60000)) return busy(); return json({ top: this.city === 'parnu' ? this.driftTop() : [] }); }
+    if (path === '/api/drift') {
+      // a drift run's replay: the gzipped samples as they came, whose it is and its points in headers
+      if (this.over(`dlr|${ip}`, 30, 60000)) return busy();
+      const id = Math.round(Number(url.searchParams.get('id')));
+      const r = id > 0 && this.sql.exec('SELECT name, car, pts, data FROM drifts WHERE id = ? AND hold IS NULL', id).toArray()[0];
+      if (!r) return json({ error: 'no replay' }, 404);
+      return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-pts': String(r.pts), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
     }
     if (path === '/api/towerlap' && req.method === 'POST') return this.takeTowerLap(req, ip);
     if (path === '/api/towerlaps') { if (this.over(`tlb|${ip}`, 60, 60000)) return busy(); return json({ top: this.city === 'tallinn' ? this.towerTop() : [] }); }

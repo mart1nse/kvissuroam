@@ -7,7 +7,7 @@
 // stand-in that shows until the scan has loaded, plus the wheels.
 import { Soup, buildBody, cutArches, decals, probe, rpoly, stroke, grow, blob, cyl, canvasTex, drawPlate, plate, assembleCar, frontYaw, tintPaint } from './kit.js';
 import { useGlbBody } from './glbbody.js';
-import { lathe, spokeFace, tyreAndRim } from './parts.js';
+import { lathe, spokeFace, tyreAndRim, caliperSoup } from './parts.js';
 
 // real car: 4580 x 2045 x 1135 mm, wheelbase 2665, track 1635 front / 1695 rear, 245/35 ZR18 on 8.5J front,
 // 335/30 ZR18 on 13J rear. Overhangs as the scan has them at the real length: about 940 front, 970 rear.
@@ -20,7 +20,7 @@ const PAINT = 0x76cc22;                      // Verde Ithaca
 // Lamborghini centre cap, the bolts between the spokes' roots, green calipers on big cross-drilled discs.
 // Axis on X, outer face +X.
 function fiveSpoke(R, width, rimR) {
-  const s = tyreAndRim(R, width, rimR, { lip: 'satinblack', caliper: 'limegreen', disc: 0.8 });
+  const s = tyreAndRim(R, width, rimR, { lip: 'satinblack', disc: 0.8 });   // (the green calipers stand still: `fixed` below)
   const hw = width / 2, rf = rimR - 0.012, x1 = hw * 0.82, x0 = x1 - 0.03;
   s.add(spokeFace({ n: 5, rf, r1: rf * 0.34, r2: rf * 0.93, big: 0.42, round: 0.03, depth: 0.026, x0, x1, pal: 'satinblack' }));
   s.add(lathe([[rf * 0.3, x0 - 0.012], [rf * 0.3, x0 + 0.012], [rf * 0.22, x0 + 0.02], [rf * 0.16, x0 + 0.018]], 'satinblack', 24));
@@ -117,8 +117,8 @@ export function buildMurcielago({ scan = true } = {}) {
   const mx = pr.sideX(-0.62, 0.88);
   paint.add(blob(0.2, 0.08, 0.1, { p: [mx + 0.12, 0.92, -0.62] }, null, 3.5).sym());
 
-  const wheel = { soup: fiveSpoke(D.wheelRadius, 0.335, 0.2286 + 0.012) };
-  const wheelFront = { soup: fiveSpoke(D.wheelRadiusFront, 0.245, 0.2286 + 0.012) };
+  const wheel = { soup: fiveSpoke(D.wheelRadius, 0.335, 0.2286 + 0.012), fixed: caliperSoup(0.335, 0.2286 + 0.012, 'limegreen') };
+  const wheelFront = { soup: fiveSpoke(D.wheelRadiusFront, 0.245, 0.2286 + 0.012), fixed: caliperSoup(0.245, 0.2286 + 0.012, 'limegreen') };
   const car = assembleCar({ id: 'murcielago', dims: D, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel, wheelFront });
   tintPaint(car, 'murcielago', PAINT, { metalness: 0.4, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.06 });
   if (!scan) return car;

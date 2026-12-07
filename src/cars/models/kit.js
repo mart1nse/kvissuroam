@@ -778,7 +778,7 @@ export function assembleCar({ id, dims, parts, tex = {}, wheel, wheelFront = nul
   // dims.wheelRadius / dims.track are the rear (and the default for both axles).
   const wgeo = wheel.soup.toGeometry();
   const wgeoF = wheelFront ? wheelFront.soup.toGeometry() : wgeo;
-  const wheels = {};
+  const wheels = {}, fixedGeo = new Map();
   const hz = dims.wheelbase / 2, hx = dims.track / 2, hxF = (dims.trackFront || dims.track) / 2;
   const rF = dims.wheelRadiusFront || dims.wheelRadius;
   for (const [name, x, z] of [['fl', -hxF, -hz], ['fr', hxF, -hz], ['rl', -hx, hz], ['rr', hx, hz]]) {
@@ -790,6 +790,16 @@ export function assembleCar({ id, dims, parts, tex = {}, wheel, wheelFront = nul
     spin.add(mesh); steer.add(spin); group.add(steer);
     wheels[name] = { steer, spin };
     triangles += (front && wheelFront ? wheelFront : wheel).soup.tris;
+    // (`fixed`: a soup that steers with the wheel but does not turn with it, the brake caliper: behind the axle
+    // at the front, ahead of it at the rear)
+    const fx = (front && wheelFront ? wheelFront : wheel).fixed;
+    if (fx) {
+      const geo = fixedGeo.get(fx) || fixedGeo.set(fx, fx.toGeometry()).get(fx);
+      const cal = new THREE.Mesh(geo, sh.pal); cal.name = `${id}_caliper_${name}`;
+      if (x < 0) cal.rotation.y = Math.PI;
+      if ((x < 0) === front) cal.rotation.x = Math.PI;
+      steer.add(cal); triangles += fx.tris;
+    }
   }
   const car = {
     group, wheels,

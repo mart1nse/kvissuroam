@@ -108,7 +108,8 @@ for (const id of cars) {
     const steer = Math.max(-1, Math.min(1, err / 0.55));
     // the pedal: floored until the tail is out as far as wanted, eased past it; slowed for the bends by lifting
     const vmax = VT[Math.min(n - 1, hint + 2)], out = Math.abs(beta);
-    const up = sp > vmax + 1 ? 0 : out < TARGET ? 1 : Math.max(0.25, 1 - (out - TARGET) * 3);
+    // (gently from walking pace: floored in first gear the tail goes right round)
+    const up = (sp > vmax + 1 ? 0 : out < TARGET ? 1 : Math.max(0.25, 1 - (out - TARGET) * 3)) * (sp < 8 ? 0.55 : 1);
     const down = sp > vmax + 2 ? Math.min(1, (sp - vmax) * 0.3) : 0;
     stepCar(car, { steer, steerDirect: true, up: down ? 0 : up, down }, world, 1 / 60);
     t += 1 / 60;

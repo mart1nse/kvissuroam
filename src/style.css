@@ -1749,6 +1749,22 @@ body.touch #trackpick { flex: 1 1 0; min-height: 28px; max-height: 40vh; width: 
 #board tr.more.first > td.side:last-child::after { left: 0; background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--well) 12px); }
 #board tr.gap > td { height: 8px; padding: 0; border: none; }
 #board tbody.car.open + tbody.car > tr.main > * { border-top: 1px solid rgba(255, 95, 162, .3); }
+/* the everyday cars' row at the bottom of every car table (board.js, Martin 7 Dec 2026): shut until clicked; its
+   cars under it set in a little, each opening as any other */
+#board tbody.grp > tr.gmain { cursor: pointer; }
+#board tbody.grp > tr.gmain > th { font-style: normal; font-weight: 800; letter-spacing: .16em; font-size: clamp(10px, 1.2vw, 13px); color: var(--pink); padding-top: 9px; padding-bottom: 9px; }
+#board tbody.grp > tr.gmain:hover > th { background: var(--band); }
+#board tbody.grp.open > tr.gmain > th { background: var(--band); }
+#board tbody.grp.open .chev { transform: rotate(90deg); }
+#board tbody.grp small { font-weight: 600; letter-spacing: .04em; color: #fff; opacity: .55; margin-left: 1em; font-size: .86em; }
+#board tbody.grp small.gn { display: none; }
+#board tbody.car.ing.shut { display: none; }
+#board tbody.car.ing > tr.main > th { padding-left: 26px; }
+@media (max-width: 760px), (max-height: 430px) {
+  #board tbody.grp small.gl { display: none; }
+  #board tbody.grp small.gn { display: inline; }
+  #board tbody.car.ing > tr.main > th { padding-left: 18px; }
+}
 /* your place among the car's drivers, after your best: filled in the top five */
 #board em.pl { font-style: normal; font-weight: 800; font-size: .7em; letter-spacing: .08em; padding: .18em .6em; border-radius: 999px; color: var(--cyan); background: rgba(47, 243, 255, .14); margin-left: -2px; vertical-align: .12em; white-space: nowrap; }
 #board em.pl.top { color: var(--ink); background: var(--cyan); box-shadow: 0 0 10px rgba(47, 243, 255, .45); }

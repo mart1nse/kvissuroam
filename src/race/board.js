@@ -22,6 +22,8 @@ const tyreMark = (k) => `<i class="tymark ${k}" title="${k === 'gravel' ? 'Grave
 // a place as the board says it: 1ST, 2ND, 3RD, 4TH ... 11TH, 12TH, 13TH ... 21ST
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`;
 const TOP_SHOW = 5;              // the lines an opened car shows (worker/tops.js)
+// the everyday cars, tucked into one row at the bottom of every car table (Martin 7 Dec 2026)
+const EVERYDAY = new Set(['crv', 'enyaq', 'rav4', 'mazda6', 'bz4x']);
 const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5L7 5 3 8.5"/></svg>';
 
 // stage: the Raadi rally stage (on unless ?raadi=0): then a track picker in place of the outline, and both circuits' times
@@ -188,6 +190,19 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // opens when the board does; a click on any row opens or closes it (a click on a time with a replay plays it),
   // each on its own, and they stay as left while the page is open.
   const opened = new Set();
+  // The everyday cars (Martin 7 Dec 2026: "group these cars into one collapsable and expandable section. move this
+  // row to the bottom in all lap times lists ... the more boring cars which are not that popular and make room for
+  // new ones"): one EVERYDAY CARS row at the bottom of every car table, shut until clicked; inside, each car opens as
+  // any other. Open in every table at once and kept as left while the page is open; it opens by itself when the
+  // car picked in the garage is one of them.
+  let everyOpen = false;
+  // (a car list's rows: the rest in their order, then the group's row and its cars)
+  const listed = (ids, rowOf) => {
+    const rest = ids.filter((id) => !EVERYDAY.has(id)), tuck = ids.filter((id) => EVERYDAY.has(id));
+    if (!tuck.length) return rest.map(rowOf).join('');
+    const names = tuck.map((id) => escapeHtml(cars[id]?.short || id)).join(' · ');
+    return `${rest.map(rowOf).join('')}<tbody class="grp${everyOpen ? ' open' : ''}"><tr class="gmain" title="${names}"><th colspan="5">${CHEV}<span>EVERYDAY CARS</span><small class="gl">${names}</small><small class="gn">${tuck.length} CARS</small></th></tr></tbody>${tuck.map(rowOf).join('')}`;
+  };
   // (a circuit's lists: this room's, or the other city's as its own room tells them, 'other-lap' / 'other-raadi')
   const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo' };
   const topOf = (track) => (track.startsWith('other-') ? oc[VC()].top?.[OTHER_SRV[track]] : top?.[track]);
@@ -222,7 +237,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   function carRows(id, track, ever, today, mine, cell) {
     const n = Math.min(TOP_SHOW, Math.max(1, ever.length, today.length));
     const open = n > 1 && opened.has(id);
-    let h = `<tbody class="car${open ? ' open' : ''}${n === 1 ? ' nomore' : ''}${id === carNow() ? ' cur' : ''}" data-car="${id}"><tr class="main"><th>${CHEV}${escapeHtml(cars[id].short)}</th><td class="rk0"></td><td class="ev">${cell(ever[0], true, track)}</td><td class="td">${cell(today[0], false, track)}</td><td class="you">${mine}</td></tr>`;
+    const ing = EVERYDAY.has(id) ? ` ing${everyOpen ? '' : ' shut'}` : '';
+    let h = `<tbody class="car${ing}${open ? ' open' : ''}${n === 1 ? ' nomore' : ''}${id === carNow() ? ' cur' : ''}" data-car="${id}"><tr class="main"><th>${CHEV}${escapeHtml(cars[id].short)}</th><td class="rk0"></td><td class="ev">${cell(ever[0], true, track)}</td><td class="td">${cell(today[0], false, track)}</td><td class="you">${mine}</td></tr>`;
     for (let i = 1; i < n; i++) {
       const a = ever[i], t = today[i];
       h += `<tr class="more${i === 1 ? ' first' : ''}${i === n - 1 ? ' last' : ''}"><td class="side"></td><td class="rk">${a || t ? i + 1 : ''}</td><td class="dw">${a ? cell(a, true, track) : '&nbsp;'}</td><td class="dw">${t ? cell(t, false, track) : '&nbsp;'}</td><td class="side"></td></tr>`;
@@ -367,7 +383,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const pick = (list, id) => list?.find((r) => r.car === id);
     // (the other room's five a car once they are here; till then its board's one)
     const lists = (id) => { if (otherTop?.[OTHER_SRV[srvName]]) return [topList(srvName, id, 'all'), topList(srvName, id, 'today')]; const e = pick(part?.allTime, id), d = pick(part?.today, id); return [e ? [e] : [], d ? [d] : []]; };
-    const rows = order.map((id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, ic, srvName), cell); }).join('');
+    const rows = listed(order, (id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, ic, srvName), cell); });
     const line = (l, who) => `<li>${ic(l)}<b>${fmtOf(t.id, l.ms)}</b> ${who ? `<i>${escapeHtml(l.name || '')}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)} <small>${l.at ? day(l.at) : ''}</small></li>`;
     const mine = own1.slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
     const recent = (part?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
@@ -406,7 +422,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const cell = (r, dated, track = 'toomemagi') => (r ? `${ic(r)}${time(track, r)}<small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name)}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
     // (the server's five a car once they are here; till then the board's one)
     const both = (track, id, ever1, today1, fix) => (top?.[track] ? [topList(track, id, 'all', fix), topList(track, id, 'today', fix)] : [ever1 ? [ever1] : [], today1 ? [today1] : []]);
-    const rows = order.map((id) => { const [e, t] = both('toomemagi', id, pick(b?.allTime, id), pick(b?.today, id)); return carRows(id, 'toomemagi', e, t, own(race.laps, id, ic), cell); }).join('');
+    const rows = listed(order, (id) => { const [e, t] = both('toomemagi', id, pick(b?.allTime, id), pick(b?.today, id)); return carRows(id, 'toomemagi', e, t, own(race.laps, id, ic), cell); });
     const todayBest = (b?.today || []).reduce((m, r) => (!m || r.ms < m.ms ? r : m), null);
     const when = (at) => new Date(at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const mine = race.laps.slice(-5).reverse()
@@ -437,7 +453,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   }
   function renderVelo({ b, pick, day, ic, cell, when, both }) {
     const V0 = b?.velo, ownL = velo.laps;
-    const rows = order.map((id) => { const [e, t] = both('velo', id, pick(V0?.allTime, id), pick(V0?.today, id)); return carRows(id, 'velo', e, t, own(ownL, id, ic, 'velo'), cell); }).join('');
+    const rows = listed(order, (id) => { const [e, t] = both('velo', id, pick(V0?.allTime, id), pick(V0?.today, id)); return carRows(id, 'velo', e, t, own(ownL, id, ic, 'velo'), cell); });
     const line = (l, who) => `<li>${ic(l)}${time('velo', l)} ${who ? `<i>${escapeHtml(l.name)}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)}${l.pen ? ` <small>+${l.pen} S</small>` : ''} <small>${who ? day(l.at) : when(l.at)}</small></li>`;
     const mine = ownL.slice(-5).reverse().map((l) => line(l)).join('');
     const recent = (V0?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
@@ -481,7 +497,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       body = jumpBody(J, ic, day, !!onWatch);
       count = J ? `the ${JUMP_TOP} longest jumps off the ERM's roof, one a driver` : 'jumps are offline';
     } else if (tab === 'toome') {
-      const rows = order.map((id) => { const [e, t] = both('toomemagi', id, pick(b?.allTime, id), pick(b?.today, id)); return carRows(id, 'toomemagi', e, t, own(race.laps, id, ic), cell); }).join('');
+      const rows = listed(order, (id) => { const [e, t] = both('toomemagi', id, pick(b?.allTime, id), pick(b?.today, id)); return carRows(id, 'toomemagi', e, t, own(race.laps, id, ic), cell); });
       const mine = race.laps.slice(-5).reverse().map((l) => line(l, 'toomemagi')).join('');
       const recent = (b?.recent || []).slice(0, 20).map((l) => line(l, 'toomemagi', true)).join('');
       body = `${head(T, 'LAP', least(b?.allTime || []), 'toomemagi')}${table(rows)}${lists(mine, recent, 'LAPS')}`;
@@ -490,10 +506,10 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       const kept = runs.filter((r) => r.inp);                      // (the ones that count: see best() in raadi.js)
       const everR = R0 ? net(R0.allTime) : kept, todayR = R0 ? net(R0.today) : kept.filter((r) => new Date(r.at).toDateString() === today);
       // (the server's lists of the stage only while it can be reached: offline the table is this browser's own runs)
-      const rows = order.map((id) => {
+      const rows = listed(order, (id) => {
         const [e, t] = R0 && top?.raadi ? both('raadi', id, null, null, (r) => net([r])[0]) : [[bestOf(everR, id)].filter(Boolean), [bestOf(todayR, id)].filter(Boolean)];
         return carRows(id, 'raadi', e, t, own(kept, id, ic, 'raadi'), cell);
-      }).join('');
+      });
       const mine = [...runs].sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l, 'raadi')).join('');
       const recent = (R0 ? net(R0.recent) : runs).slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 20).map((l) => line(l, 'raadi', true)).join('');
       body = `${head(R, 'STAGE', R0 ? least(net(R0.allTime)) : null, 'raadi')}${table(rows)}${lists(mine, recent, 'RUNS')}`;
@@ -501,7 +517,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     } else {
       // the drag strip: the quarter mile's ET (from the car leaving the line, as a timeslip has it), clean runs only
       const ownD = dragOwn();
-      const rows = order.filter((id) => DRAG_LIMITS[id]).map((id) => { const [e, t] = both('drag', id, pick(D0?.allTime, id), pick(D0?.today, id)); return carRows(id, 'drag', e, t, own(ownD, id, ic, 'drag'), cell); }).join('');
+      const rows = listed(order.filter((id) => DRAG_LIMITS[id]), (id) => { const [e, t] = both('drag', id, pick(D0?.allTime, id), pick(D0?.today, id)); return carRows(id, 'drag', e, t, own(ownD, id, ic, 'drag'), cell); });
       const mine = (drag.runs || []).slice(0, 5).map((l) => line(l, 'drag')).join('');
       const recent = (D0?.recent || []).slice(0, 20).map((l) => line(l, 'drag', true)).join('');
       // (the last races and practices, as the server judged them, under the runs: Martin 2 Dec 2026; asked for when
@@ -523,6 +539,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
 
   function show() {
     opened.add(carNow());
+    if (EVERYDAY.has(carNow())) everyOpen = true;
     tab = nearTrack?.() || picker?.picked || 'toome';     // (the track the car is at, else the one picked in the garage)
     // (with the other city's track picked in the garage: on that city's times, on that track)
     const aw = picker?.away;
@@ -581,6 +598,13 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     if (ot) { otab = ot.dataset.otab; render(); return; }
     const rp = e.target.closest('[data-rp]');
     if (rp) { const [track, car] = rp.dataset.rp.split('|'); onWatch(track, car); return; }
+    // the everyday cars' row opens or closes the group, in every table at once
+    if (e.target.closest('tr.gmain')) {
+      everyOpen = !everyOpen;
+      for (const t of panel.querySelectorAll('tbody.grp')) t.classList.toggle('open', everyOpen);
+      for (const t of panel.querySelectorAll('tbody.ing')) t.classList.toggle('shut', !everyOpen);
+      return;
+    }
     // a car's row opens or closes, in both circuits' tables at once
     const g = e.target.closest('tr.main')?.parentNode;
     if (!g?.dataset.car) return;

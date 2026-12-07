@@ -49,19 +49,32 @@ function drawTlt(g, cx, cy, h) {
   g.restore();
 }
 
-// Tallinna Transport, from the real one: a black disc with a teal T drawn in double lines (two bars over a hollow stem),
-// then the name in bold black. h = the disc's diameter; (x, cy) = its left edge and middle. Returns the width drawn.
-function drawTltName(g, x, cy, h, ink = '#141617') {
+// Tallinna Transport, from the real one: a black disc with TLT's double T inside (two T's, the upper one's bar curving
+// down into the right stem and passing over the lower one, whose bar curves into the left stem), then the name in bold
+// black. The T's are holes in the disc: `inside` is the colour behind it (white on the back, teal on the front), or
+// null to cut them out of the picture so the body's own white shows through (Martin, 7 Dec: "empty from the inside").
+// h = the disc's diameter; (x, cy) = its left edge and middle. Returns the width drawn.
+function drawTltName(g, x, cy, h, ink = '#000', inside = '#f4f5f3') {
   g.save();
   const r = h / 2, bx = x + r;
   g.fillStyle = ink; g.beginPath(); g.arc(bx, cy, r, 0, 7); g.fill();
-  // the T: a teal bar and stem, each split down its length by a dark line
-  const bw = h * 0.6, bt = h * 0.17, sw = h * 0.2, top = cy - h * 0.25, bot = cy + h * 0.3, ln = Math.max(1, h * 0.045);
-  g.fillStyle = TLT_TEAL;
-  g.fillRect(bx - bw / 2, top, bw, bt); g.fillRect(bx - sw / 2, top, sw, bot - top);
-  g.fillStyle = ink;
-  g.fillRect(bx - bw / 2 + ln, top + bt / 2 - ln / 2, bw - 2 * ln, ln);
-  g.fillRect(bx - ln / 2, top + bt / 2, ln, bot - top - bt / 2 - ln * 1.5);
+  // the double T, in the units of TLT's 960 px drawing (the T spans 215..770 x 265..735 of it)
+  g.save();
+  g.translate(bx, cy); g.scale(h / 900, h / 900); g.translate(-492, -500);
+  const hole = () => { if (inside) { g.globalCompositeOperation = 'source-over'; g.fillStyle = g.strokeStyle = inside; } else { g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.strokeStyle = '#000'; } };
+  const black = () => { g.globalCompositeOperation = 'source-over'; g.fillStyle = g.strokeStyle = ink; };
+  const bar = (yt, yb, xl, xr, sl) => { g.beginPath(); g.moveTo(xl + sl, yt); g.lineTo(xr + sl, yt); g.lineTo(xr, yb); g.lineTo(xl, yb); g.closePath(); g.fill(); };
+  // the lower T: its bar, then its band curving down into the left stem
+  const lowBand = () => { g.beginPath(); g.moveTo(300, 399); g.lineTo(325, 399); g.quadraticCurveTo(417, 399, 417, 485); g.lineTo(417, 735); };
+  const highBand = () => { g.beginPath(); g.moveTo(330, 292.5); g.lineTo(350, 292.5); g.quadraticCurveTo(530, 292.5, 530, 475); g.lineTo(530, 735); };
+  g.lineCap = 'butt'; g.lineJoin = 'round';
+  hole(); bar(373, 425, 215, 700, 55); g.lineWidth = 54; lowBand(); g.stroke();
+  // the upper T's band passes over it, with a thin black edge where they cross
+  black(); g.lineWidth = 56 + 2 * 15; highBand(); g.stroke();
+  hole(); bar(373, 425, 500, 700, 55);
+  hole(); g.lineWidth = 56; highBand(); g.stroke();
+  bar(265, 320, 215, 712, 55);
+  g.restore();
   g.fillStyle = ink; g.font = `bold ${Math.round(h * 0.62)}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
   g.textAlign = 'left'; g.textBaseline = 'middle';
   const t = 'Tallinna Transport', tx = x + h * 1.28;
@@ -89,7 +102,7 @@ function tallinnAtlasTex() {
       // a slightly darker skirt along the bottom
       g.fillStyle = '#2aa9a4'; g.fillRect(x0, Y(0.36), w, Y(0.28) - Y(0.36));
       // round T badge and the name
-      drawTltName(g, X(-0.62) - 15, Y(0.66), 30, DARK);
+      drawTltName(g, X(-0.62) - 15, Y(0.66), 30, '#000', TLT_TEAL);
     }
     // --- rear panel (x -1.3..1.3, y 0.3..1.12): white over a teal bumper; from TLT's livery drawing (Martin, 7 Dec): the
     // fleet number high on the right, Tallinna Transport in the middle low down, just over the bumper (no tlt mark)
@@ -138,7 +151,7 @@ function tallinnAtlasTex() {
     // --- Tallinna Transport for the upper rear of the sides (on nothing: the white fairing shows round it)
     {
       const d = Math.min(140, 100 * 990 / drawTltName(g, -9999, -9999, 100));
-      drawTltName(g, 5, 80, d);
+      drawTltName(g, 5, 80, d, '#000', null);
     }
     // --- engine louvres (dark slats) for the rear corner
     {

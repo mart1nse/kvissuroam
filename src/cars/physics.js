@@ -222,8 +222,9 @@ const SURF_G = SURF.map((o, i) => ({
 export const TYRE_GRIP = (tyres, cls) => (tyres === 'gravel' ? SURF_G : SURF)[cls]?.mu ?? 0;
 // the grip of a point on a soft gravel edge: the gravel eased into the surface beside it (tarmac and water kept)
 const EDGE_F = { ...SURF[2] }, EDGE_R = { ...SURF[2] };
+// (world.gravelOverPaved: the gravel also eases over tarmac, the Audru rallycross's tarmac to gravel, src/world/prn/rallycross.js)
 function gravelEdge(world, x, z, cls, own, o, table) {
-  if (cls === 1 || cls === WATER) return own;
+  if ((cls === 1 && !world.gravelOverPaved) || cls === WATER) return own;
   const t = world.gravelAt(x, z);
   if (t <= 0) return own;
   const g = table[2];
@@ -1199,7 +1200,7 @@ function substep(car, input, world, dt) {
   if (world.gravelAt) {
     sf = gravelEdge(world, car.x + fx * car.a, car.z + fz * car.a, surfF, sf, EDGE_F, table);
     sr = gravelEdge(world, car.x - fx * car.b, car.z - fz * car.b, surfR, sr, EDGE_R, table);
-    if (car.surface !== 1 && car.surface !== WATER && world.gravelAt(car.x, car.z) > 0.5) car.surface = 2;
+    if ((car.surface !== 1 || world.gravelOverPaved) && car.surface !== WATER && world.gravelAt(car.x, car.z) > 0.5) car.surface = 2;
   }
 
   // ---- water

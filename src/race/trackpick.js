@@ -6,6 +6,7 @@
 // across it) with its bright dot and tail going round, Raadi's from the start to the finish and again
 // (Martin 23 Nov: "the same old animation should be there going through the lap ... also the raadi one").
 import { TOOME as TRACK, PIRITA, AUDRU } from './circuit.js';
+import RX from './audrurx.json';
 import { TALLINN, PARNU, TLN_FLAG, AUDRU_FLAG, CITY } from '../city.js';
 import { stagePath, STAGE_KM } from './raadi.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -33,6 +34,8 @@ const raadi = stagePath();
 const pirita = TLN_FLAG ? loopPath(PIRITA.pts) : null;
 // Pärnu's (?audru=1, Martin 5 Dec 2026)
 const audru = AUDRU_FLAG ? loopPath(AUDRU.pts, 1000, 60, 2) : null;
+// ... and its rallycross (Martin 7 Dec 2026)
+const rxPath = AUDRU_FLAG ? loopPath(RX.pts, 1000, 60, 2) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
@@ -42,6 +45,7 @@ export const TRACK_ICON = {
   raadi: `<svg class="trk rd" viewBox="0 0 ${raadi.w} ${raadi.h}" role="img" aria-label="MAJORAADI"><title>MAJORAADI</title><path d="${raadi.d}"/></svg>`,
   // (the drag strip: its quarter mile, the start line across its foot)
   // (the Pirita velodrome's oval, Tallinn: src/race/velolap.js)
+  rx: rxPath ? `<svg class="trk" viewBox="0 0 ${rxPath.w} ${rxPath.h}" role="img" aria-label="RALLYCROSS"><title>RALLYCROSS</title><path d="${rxPath.d}"/></svg>` : '',
   velo: '<svg class="trk vl" viewBox="0 0 1000 1000" role="img" aria-label="VELODROME"><title>VELODROME</title><path d="M330 220H670A280 280 0 0 1 670 780H330A280 280 0 0 1 330 220Z"/></svg>',
   drag: '<svg class="trk dg" viewBox="0 0 1000 1000" role="img" aria-label="ÜLENURME"><title>ÜLENURME</title><path d="M500 940L500 60M330 940H670"/></svg>',
 };

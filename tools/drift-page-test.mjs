@@ -1,7 +1,7 @@
 // The Audru drift run in the page (src/race/drift.js; Martin, 7 Dec 2026): the DRIFT RUN button puts the car on the
 // run-up, the course's ground is tarmac all the way, the clips' cones stand, and a car slid down the course (moved
 // along it by hand, 30 degrees out, its rear by the outer edge in each zone) is counted as the rules say: the pill
-// shows, the eight clips light, the run ends at the finish with its points, and a lap driven straight past the gantry
+// shows, the clips light, the run ends at the finish with its points, and a lap driven straight past the gantry
 // shows nothing. With a server behind the page (npm run build; npx wrangler dev --port 8787; port=8787) the run goes
 // to the board, counted there again from its replay, and its replay plays.
 // Needs the dev server (npx vite --port 5198) and Playwright. Usage: node tools/drift-page-test.mjs [port=5198] [shots=dir]
@@ -24,7 +24,7 @@ ok(await page.evaluate(() => !!document.querySelector('[data-act="track-drift"]'
 await page.click('[data-act="track-drift"]');
 await page.waitForFunction(() => __game.audru()?.info().done && __game.world.ready(__game.car.x, __game.car.z), null, { timeout: 240000 });
 const put = await page.evaluate(() => ({ x: __game.car.x, z: __game.car.z }));
-const e0 = COURSE.pts[COURSE.start - 55];
+const e0 = COURSE.pts[COURSE.gantry - 55];
 ok(Math.hypot(put.x - e0[0], put.z - e0[1]) < 3, `the button puts the car on the run-up, 110 m before the gantry (${put.x.toFixed(0)}, ${put.z.toFixed(0)})`);
 const surf = await page.evaluate((C) => { const bad = []; for (let i = C.start; i <= C.finish + 10; i++) if (__game.world.surfaceAt(C.pts[i][0], C.pts[i][1]) !== 1) bad.push(i); return bad; }, COURSE);
 ok(surf.length === 0, `the course's middle is tarmac from the gantry to past the finish${surf.length ? `: not at points ${surf.join(' ')}` : ''}`);
@@ -55,14 +55,14 @@ const slide = (opts) => page.evaluate(async ([C, o]) => {
 }, [COURSE, opts]);
 
 await page.setViewportSize({ width: 480, height: 270 });      // (a small picture: the software renderer keeps its frames under a quarter second)
-const past = await slide({ from: COURSE.start - 20, to: COURSE.start + 6, v: 30 });
+const past = await slide({ from: COURSE.gantry - 20, to: COURSE.gantry + 10, v: 30 });
 await page.evaluate(() => __game.place({ x: __game.car.x + 300, z: __game.car.z, yaw: 0 }));
 ok(!past.pill && !past.last, 'a car driven straight over the gantry\'s line sees no pill');
 await page.evaluate(() => __game.goDrift());
 await page.waitForTimeout(500);
 const run = await slide({ from: COURSE.start - 8, to: COURSE.finish + 4, v: 18, ang: 30, clips: true });
 ok(run.pill, `the pill shows during the run (${run.max})`);
-ok(run.last && run.last.score > 2000 && run.last.clips === 255, `the run ends at the finish (${run.ended}): ${run.last?.score} points, clips ${run.last?.clips?.toString(2)}, best x${run.last?.combo?.toFixed(2)}`);
+ok(run.last && run.last.score > 2000 && run.last.clips === (1 << COURSE.clips.length) - 1, `the run ends at the finish (${run.ended}): ${run.last?.score} points, clips ${run.last?.clips?.toString(2)}, best x${run.last?.combo?.toFixed(2)}`);
 ok(run.hidden === false && /DRIFT RUN/.test(run.hud) && /AGAIN/.test(run.hud), `its result stays up with AGAIN (${run.hud})`);
 if (shots) { await page.setViewportSize({ width: 960, height: 540 }); await page.waitForTimeout(600); await page.screenshot({ path: `${shots}/result.png` }); await page.setViewportSize({ width: 480, height: 270 }); }
 await page.evaluate(() => document.querySelector('#drifthud [data-again]').click());

@@ -2753,7 +2753,7 @@ function goVelo() {
 }
 
 // The Audru drift run's run-up (Martin 7 Dec 2026: "there is a logical drive back ... however respawn makes sense too"):
-// on the pit straight 110 m before the gantry's line, facing it. The DRIFT RUN button and the run's AGAIN go there.
+// on the pit straight 110 m before the gantry, facing it (the start line is in the first corner, 40 m past the gantry). The DRIFT RUN button and the run's AGAIN go there.
 function goDrift() {
   if (!drift || mode !== 'drive') return;
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
@@ -2764,6 +2764,7 @@ function goDrift() {
   history.length = 0;
   wetAt = null;
   place(driftEntry());
+  drift.arm();
   if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
 }
 
@@ -3736,6 +3737,8 @@ function frame(ts) {
       // (on the TV tower's lift, src/world/tln/teletornlift.js: gas and brake are the lift's, the car is carried)
       const liftBusy = !!(raceMode?.pin || raceMode?.holding || stage?.pin || race?.running || stage?.running);
       const lifted = !!teletorn?.lift.before(car, board?.open || setup.isOpen ? idle : ctl, dt, liftBusy);
+      // (the drift run's steering help for on/off steering, keys and touch: only there, src/race/drift.js aid; Martin 7 Dec 2026)
+      ctl.driftAid = !!drift?.aid && ctl !== pads.state;
       car.analogIn = ctl === pads.state;     // (a pad's trigger or a wheel's pedal: the drag launch leaves the feathering to it, physics.js dragSlack)
       // (a velodrome race's penalty loop takes the car round instead of its physics: src/race/penaltyloop.js)
       if (!raceMode?.loopDrive(car, dt)) stepCar(car, board?.open || setup.isOpen || lifted ? idle : ctl, world, dt);

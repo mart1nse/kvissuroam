@@ -69,6 +69,17 @@ const INWARD_WAIT = 0.6, INWARD_T = 1.2;
 const INWARD_CAP = [[0, 34.4], [15, 34.4], [25, 34], [30, 33.7], [40, 32.8], [50, 31.5], [55, 30.6], [60, 29.2], [65, 27.9], [70, 26.1], [75, 24.4], [80, 22.5], [85, 20.6], [90, 18.2], [95, 15.4], [100, 12.5], [105, 9.4], [110, 6.6], [115, 4.8], [120, 3.5], [125, 2.6], [131, 1.5], [400, 0.5]];
 const INWARD_BACK = 2;     // ...and the wheels come back from it this many times faster than from a crawl's full lock
 const inwardCap = (kmh) => { for (let i = 1; i < INWARD_CAP.length; i++) { const [v1, a1] = INWARD_CAP[i]; if (kmh <= v1) { const [v0, a0] = INWARD_CAP[i - 1]; return (a0 + (a1 - a0) * (kmh - v0) / (v1 - v0)) * Math.PI / 180; } } return 0; };
+// The drift run's help for keys and touch (Martin 7 Dec 2026: "lets try #1 and #2 but yes make it activate only when on
+// the drift lap"; input.driftAid, set by the page only there and only for on/off steering). The tyres and the engine
+// are untouched: only how far and how fast the front wheels follow a key while the tail is out.
+//  1. softer steering in: a key held into the turn no longer winds the wheels on towards full lock while the car slides
+//     (DRIFT_IN of that growth is left), which at 60 to 80 km/h spun it;
+//  2. finer steering: while it slides the wheels move at DRIFT_AID.rate of their speed towards a key held into the turn,
+//     so a short tap is a small step and the angles in between that a stick can hold are within reach; let go, they come
+//     back DRIFT_AID.back times as fast, so a tap's end is felt at once. Opposite lock keeps its own speed.
+// The figures from a key driver on an open pad (a decision each 0.1 to 0.16 s, six cars, 60 to 100 km/h): the share of 20 s
+// spent in a slide of 15 to 60 degrees from 49 to 59 %, spins from 0.49 to 0.26 a go. Martin's feel decides.
+export const DRIFT_AID = { in: 0.3, rate: 0.6, back: 2 };
 let inwardOn = true;     // (the default since 2026-11-23, Martin; ?inward=0 turns it off)
 export function setInward(on) { inwardOn = !!on; }
 // Manual starts (Martin 2026-11-22, the default since he tried them as ?launch=1; ?launch=0 brings back the
@@ -1419,6 +1430,7 @@ function substep(car, input, world, dt) {
     else car.inT = Math.max(0, (car.inT || 0) + (steerIn * car.yawRate < -0.1 ? -2 * dt : dt));
     car.inDir = dirIn;
     lockIn = lock + Math.max(0, Math.min(maxLock, inwardCap(Math.abs(car.vx) * 3.6)) - lock) * Math.min(1, Math.max(0, (car.inT - INWARD_WAIT) / INWARD_T));
+    if (input.driftAid) lockIn = lock + (lockIn - lock) * (1 - (1 - DRIFT_AID.in) * sliding);
   }
   // Catching a slide: held opposite lock points the wheels past the direction
   // of travel, and once the tail swings back that extra lock keeps rotating
@@ -1459,6 +1471,11 @@ function substep(car, input, world, dt) {
   // (?inward=1: the wheels wound in past the grip lock come back as quickly as from a normal full lock: the
   // unwinding speed is that of full lock at a crawl, not the slower one of the speed's grip lock, Martin 2026-11-22)
   if (inwardOn && Math.abs(target) < Math.abs(car.steer)) rate = Math.max(rate, INWARD_BACK * ((2.6 - 0.9 * held) * maxLock + 0.25) * (1 + 2 * catchK));
+  if (input.driftAid && !input.steerDirect && sliding > 0) {
+    // (into the turn or let go: slower, so a tap is a small step; against the slide: as quick as ever)
+    const k = steerIn === 0 ? DRIFT_AID.back : steerIn * align > 0 ? 1 : DRIFT_AID.rate;
+    rate *= 1 - (1 - k) * sliding;
+  }
   if (input.steerDirect) {
     // A steering wheel: the front wheels follow its angle (about 13:1 over a wheel calibrated stop to
     // stop), with a little of the slide's caster since the wheel cannot push back, and kept within a

@@ -72,9 +72,10 @@ const DP = DRIFT.pts, DN = DP.length;
 const dNorm = (i) => { const a = DP[Math.max(0, i - 1)], b = DP[Math.min(DN - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; };
 const dAt = (i, side, off) => { const [nx, nz] = dNorm(i), w = (side > 0 ? DRIFT.wl[i] : DRIFT.wr[i]) + off; return [DP[i][0] + nx * side * w, DP[i][1] + nz * side * w]; };
 function onDrift(x, z, more) {
-  for (let i = DRIFT.start; i < Math.min(DN, DRIFT.finish + 12); i++) if (Math.hypot(DP[i][0] - x, DP[i][1] - z) < Math.max(DRIFT.wl[i], DRIFT.wr[i]) + more) return true;
+  for (let i = DRIFT.gantry; i < Math.min(DN, DRIFT.finish + 12); i++) if (Math.hypot(DP[i][0] - x, DP[i][1] - z) < Math.max(DRIFT.wl[i], DRIFT.wr[i]) + more) return true;
   return false;
 }
+const START_FLAG = new THREE.Color(0x17161c);   // the start line's feather flags: black, as the event's
 const CLIP_FLAG = [0xe9a9cf, 0x9fd6e0];   // the clips' feather flags: a soft pink and a soft cyan in turn
 
 export function createAudru(scene, world, { shadows = true, sound = null } = {}) {
@@ -370,11 +371,15 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         box(x, y0, z, 0.025, tall, 0.025, 0, post);
         box(x + Math.cos(yaw) * 0.36, y0 + tall * 0.24, z - Math.sin(yaw) * 0.36, 0.33, tall * 0.74, 0.012, yaw, c);
       };
-      DRIFT.clips.forEach(([a, b, sd], k) => {
+      DRIFT.clips.forEach(([a, b, sd, lap], k) => {
+        if (lap) return;                                                    // (on the lap's own road: nothing stood there, Martin 7 Dec 2026)
         const i = Math.round((a + b) / 2), [x, z] = dAt(i, sd, 2.4), [nx, nz] = dNorm(i);
         feather(x, z, Math.atan2(-nz, nx) + Math.PI / 2, 3.6, new THREE.Color(CLIP_FLAG[k % 2]));
       });
       for (const sd of [1, -1]) { const [x, z] = dAt(DRIFT.finish, sd, 2.2), [nx, nz] = dNorm(DRIFT.finish); feather(x, z, Math.atan2(-nz, nx), 4.6, flag); }
+      // the start line in the link's mouth, 2 m off the lap's edge: a pair of tall black feather flags (the event's own are
+      // black; no lettering on ours)
+      for (const sd of [1, -1]) { const [x, z] = dAt(DRIFT.start, sd, 1.3), [nx, nz] = dNorm(DRIFT.start); feather(x, z, Math.atan2(-nz, nx), 4.6, START_FLAG); }
       const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
       m.castShadow = shadows;
     }
@@ -430,7 +435,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       }
       // the drift run's eight outer clips, as the event stood them: a few cones on the grass just past the tarmac's
       // edge along each zone (a rear that hangs over the edge sends them flying), and two each side of the finish
-      for (const [a, b, sd] of DRIFT.clips) for (let k = 0; k < 4; k++) { const i = Math.round(a + (b - a) * k / 3), [x, z] = dAt(i, sd, 0.45); spots.push([x, z, k * 0.7]); }
+      for (const [a, b, sd, lap] of DRIFT.clips) if (!lap) for (let k = 0; k < 4; k++) { const i = Math.round(a + (b - a) * k / 3), [x, z] = dAt(i, sd, 0.45); spots.push([x, z, k * 0.7]); }
       for (const sd of [1, -1]) for (const off of [0.5, 1.3]) { const [x, z] = dAt(DRIFT.finish, sd, off); spots.push([x, z, off]); }
       cones = createCones({ group, spots, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: NEAR, size: CONE_SIZE, color: CONE, footColor: CONE_FOOT, sound });
       for (const m of cones.meshes) m.castShadow = shadows;

@@ -13,14 +13,15 @@ import COURSE from './audrudrift.json';
 
 const SC = POSE_DEC.map((d) => 10 ** d);
 const NEAR = 60;                 // m outside the course's box: the car is written down, and the board shows
-const SHOW_AT = 12;              // course points past the start line: a run shows from there without a slide (turned in)
+const SHOW_AT = 0;               // course points past the start line: a run shows from there (the line is in the link's mouth: crossing it is the run)
 const MIN_KEY = 'kvissuroam.driftBoardMin';
 const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export const DRIFT_COURSE = COURSE;
-// where a run-up starts: on the pit straight, back from the gantry's line, facing along the course
-export function driftEntry(back = 110) {
+// where a run-up starts: on the pit straight, 110 m before the gantry (150 m before the start line in the first corner),
+// facing along the course
+export function driftEntry(back = 150) {
   const P = COURSE.pts, i = Math.max(1, COURSE.start - Math.round(back / COURSE.step)), a = P[i - 1], b = P[i + 1];
   return { x: P[i][0], z: P[i][1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };
 }
@@ -31,6 +32,8 @@ export function driftEntry(back = 110) {
 export function createDrift({ pose = null, send = null, toast = null, net = null, cars = {}, touch = false, onWatch = null, onAgain = null }) {
   const C = driftCourse(COURSE), count = driftCount(C);
   const mp = { get drifts() { return net?.()?.drifts; }, get name() { return net?.()?.name; }, loadDrifts: () => net?.()?.loadDrifts?.(), get there() { return !!net?.(); } };
+  const LINE = COURSE.pts[COURSE.start];
+  let armed = false, minD = Infinity;
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const [x, z] of COURSE.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   const inBox = (x, z, m) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m;
@@ -122,7 +125,7 @@ export function createDrift({ pose = null, send = null, toast = null, net = null
     if (mine >= ROWS) list10 += row(list[mine], mine);
     const hd = `<button class="hd" data-fold aria-expanded="${!min}" title="${min ? 'Open the board' : 'Fold the board'}">DRIFT RUN <small>BEST</small><i>${min ? '+' : '–'}</i>${min && mine >= 0 ? `<em>${mine + 1}. ${fmt(list[mine].pts)}</em>` : ''}</button>`;
     el.classList.toggle('min', min);
-    el.innerHTML = min ? hd : `${hd}${top ? (list10 ? `<ol>${list10}</ol>` : '<p>No runs yet: slide in at the gantry!</p>') : '<p>…</p>'}`;
+    el.innerHTML = min ? hd : `${hd}${top ? (list10 ? `<ol>${list10}</ol>` : '<p>No runs yet: slide in between the black flags!</p>') : '<p>…</p>'}`;
   }
   el.addEventListener('click', (e) => {
     if (e.target.closest('[data-fold]')) {
@@ -149,7 +152,12 @@ export function createDrift({ pose = null, send = null, toast = null, net = null
     get running() { return count.on && hudOn; },
     near(car) { return inBox(car.x, car.z, NEAR); },
     // put somewhere, a race begun: no run, and the last one's pill goes
-    reset() { clear(); px = pz = NaN; shownRun = false; lastRun = null; },
+    reset() { clear(); px = pz = NaN; shownRun = false; lastRun = null; armed = false; },
+    // the car was put on the run-up (DRIFT RUN, AGAIN): the key steering's help is on from there, until the run ends or the
+    // car drives on past the first corner (a lap begun from the run-up gets none of it past there)
+    arm() { armed = true; minD = Infinity; },
+    // the drift run's steering help for keys and touch (src/cars/physics.js DRIFT_AID): during a run, and on the run-up
+    get aid() { return count.on || armed; },
     // every frame after the car's physics step. free: no race, stage run or replay is on (a run counts only then)
     update(car, dt, free = true) {
       t += dt;
@@ -161,14 +169,18 @@ export function createDrift({ pose = null, send = null, toast = null, net = null
         if (!near) { if (hudOn) drawHud(performance.now()); board(false); return; }
       }
       board(mp.there);
+      if (armed && !count.on) {
+        const d = Math.hypot(car.x - LINE[0], car.z - LINE[1]);
+        if (d < minD) minD = d; else if (d > minD + 25) armed = false;
+      }
       if (sample(car)) {
         const r = rows[rows.length - 1], was = count.on;
         count.push(r[0] / 100, r[1] / 100, r[3] / 1000);
         if (count.on && !was) { startRow = rows.length - 2; spec = car.spec; shownRun = false; lastRun = null; }
         if (count.lost) flashAt = performance.now() + 700;
         if (count.got && toast && hudOn) toast(`CLIP ${count.got}`, 900);
-        if (count.done) { ended = 'done'; finish(); clear(); }
-        else if (count.dead) { ended = count.dead; clear(); }
+        if (count.done) { ended = 'done'; armed = false; finish(); clear(); }
+        else if (count.dead) { ended = count.dead; armed = false; clear(); }
         else if (!count.on) { if (rows.length > 2) drop(rows.length - 2); }
         else if (rows.length - startRow > RUN_SAMPLES) clear();
       }

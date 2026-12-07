@@ -204,7 +204,9 @@
         <p class="note" style="margin-top:10px">Estimates: before the counter, a day's views are the laps started on the Toomemägi circuit, each of which begins by driving down the straight at the hologram, times the views per lap started that the counter has measured since (now ${K.toFixed(2)}, as cars also see it while passing by on Küüni and the streets around).</p>
       </section>`;
     const hour = Array(24).fill(0); typ.forEach((x) => { hour[x.h] = x.v; });
-    return { avgDay, est: !fullM.length || typEst, hour, sec24, c24, cAll };
+    // seconds on screen per Tallinn hour of an average counted day
+    const secs = Array.from({ length: 24 }, (_, h) => fullM.length ? fullM.reduce((a, x) => a + (x.hs?.[h] || 0), 0) / fullM.length : 0);
+    return { avgDay, est: !fullM.length || typEst, hour, secs, sec24, c24, cAll };
   }
 
   // The banner on the drag strip's start arch (id da, from 4 Dec 2026): only counted figures, no estimate before them
@@ -236,17 +238,21 @@
       ${chart(hours.map((x) => { const h = hourOf(x.at); return { v: x.v, label: hh(h).slice(0, 2), tip: `${hh(h)}–${hh((h + 1) % 24)}: ${fmt(x.v)} views${x.s ? `, ${hrs(x.s)} on screen` : ''}${x.c ? `, ${x.c} taps` : ''}` }; }), 3)}
       ${days.length ? `<h3>Per day</h3>${chart(days.slice(-30).map((x) => ({ v: x.v, label: x.day.slice(8), tip: `${dayName(x.day)}: ${fmt(x.v)} views${x.c ? `, ${x.c} taps` : ''}${x.part ? ', so far today' : ''}` })), 1)}` : ''}`;
     const hour = Array.from({ length: 24 }, (_, h) => full.length ? full.reduce((a, x) => a + (x.h[h] || 0), 0) / full.length : 0);
-    return { avgDay, hour, sec24: s24, c24, cAll };
+    const secs = Array.from({ length: 24 }, (_, h) => full.length ? full.reduce((a, x) => a + (x.hs?.[h] || 0), 0) / full.length : 0);
+    return { avgDay, hour, secs, sec24: s24, c24, cAll };
   }
 
   // The first card (Martin, 6 Dec: "lead with the total and then the breakdown"): both ads together, the hologram
   // (an) and the drag arch banner (da), each one's average day over its own counted days, so the two below add up to it
   function drawTop(all, H, D) {
-    D = D || { avgDay: 0, hour: Array(24).fill(0), sec24: 0, c24: 0, cAll: 0 };
+    D = D || { avgDay: 0, hour: Array(24).fill(0), secs: Array(24).fill(0), sec24: 0, c24: 0, cAll: 0 };
     const day = H.avgDay + D.avgDay, pct = (v) => day ? `${Math.round((v / day) * 100)}%` : '';
     const hour = H.hour.map((v, h) => ({ h, a: v, b: D.hour[h] }));
     const eve = hour.filter((x) => x.h >= 18 && x.h <= 22), eveAvg = eve.reduce((a, x) => a + x.a + x.b, 0) / eve.length;
     const E = H.est ? ' (estimate)' : '';
+    // (Martin 7 Dec: the same typical day as time on screen, in minutes an hour)
+    const onH = H.secs.map((v, h) => ({ h, a: v / 60, b: D.secs[h] / 60 }));
+    const onDay = onH.reduce((a, x) => a + x.a + x.b, 0) * 60, mins = (m) => m >= 1 ? `${fmt(m)} min` : `${Math.round(m * 60)} s`;
     // the last 24 hours as counted (the hologram's card below fills a quiet hour from the laps started)
     const v24 = all.hours.reduce((a, x) => a + (x.ads.an?.v || 0) + (x.ads.da?.v || 0), 0);
     const perDay = all.days.filter((x) => x.day >= '2026-11-27').map((x) => ({ day: x.day, a: x.ads.an?.v || 0, b: x.ads.da?.v || 0 })).filter((x) => x.a + x.b > 0).slice(-30);
@@ -266,6 +272,9 @@
       <h3>A typical day, hour by hour${E ? ' <span style="text-transform:none;letter-spacing:0">(estimate)</span>' : ''}</h3>
       <div class="legend"><span><i class="holo"></i>the hologram</span><span><i class="arch"></i>the drag arch banner</span></div>
       ${chart2(hour.map((x) => ({ ...x, label: hh(x.h).slice(0, 2), tip: `${hh(x.h)}–${hh((x.h + 1) % 24)}: about ${fmt(x.a + x.b)} views (hologram ${fmt(x.a)}, banner ${fmt(x.b)})` })), 3)}
+      <h3>A typical day, time on screen hour by hour</h3>
+      <p class="note">Minutes on screen in each hour, both ads together: about ${hrs(onDay)} a day (the hologram ${hrs(H.secs.reduce((a, v) => a + v, 0))}, the banner ${hrs(D.secs.reduce((a, v) => a + v, 0))}).</p>
+      ${chart2(onH.map((x) => ({ ...x, label: hh(x.h).slice(0, 2), tip: `${hh(x.h)}–${hh((x.h + 1) % 24)}: about ${mins(x.a + x.b)} on screen (hologram ${mins(x.a)}, banner ${mins(x.b)})` })), 3)}
       <h3>Day by day, counted</h3>
       ${chart2(perDay.map((x) => ({ ...x, label: x.day.slice(8), tip: `${dayName(x.day)}: ${fmt(x.a + x.b)} views (hologram ${fmt(x.a)}, banner ${fmt(x.b)})${x.day === all.today ? ', so far today' : ''}` })), 1)}`;
   }

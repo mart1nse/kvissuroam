@@ -2,7 +2,7 @@
 // not (far away, past the nearest few, or on a phone a kind it does not build). Measured from the cars' own
 // models (Martin 2026-11-24: "so you could somewhat tell what cars others are driving", in their own colour,
 // which is fixed per car): z, the car's front and back (front is -z, 0 the middle of the wheelbase); w, half
-// its width; wb and wr, wheelbase and wheel radius; paint (paintTln: in Tallinn, the bus's teal); top, the height of its outline in 20 even steps
+// its width; wb and wr, wheelbase and wheel radius; paint (paintTln: in Tallinn, the bus's teal; paintPrn: in Pärnu, its blue); top, the height of its outline in 20 even steps
 // front to back; belt, where the side windows begin, over the steps glass[0] to glass[1] (glassTop: where
 // they end, when a roof sits above them); cabin, the cabin's width against the body's (0.86 when left out); wing, a rear wing [front, back, height].
 export const STANDINS = {
@@ -40,6 +40,6 @@ export const STANDINS = {
     top: [0.57, 0.7, 0.77, 0.82, 0.85, 0.91, 0.94, 1.07, 1.21, 1.32, 1.34, 1.34, 1.34, 1.32, 1.3, 1.14, 1.07, 1.1, 1.11, 0.92] },
   rocket: { z: [-2.1, 2.2], w: 0.98, wb: 2.65, wr: 0.34, paint: '#c3c7cc', belt: 0.84, glass: [7, 15],
     top: [0.47, 0.59, 0.66, 0.7, 0.74, 0.78, 0.83, 0.91, 0.99, 1.07, 1.12, 1.13, 1.11, 1.08, 1.06, 1.02, 0.98, 0.93, 0.89, 0.6] },
-  bus: { z: [-6.1, 6.34], w: 1.27, wb: 5.95, wr: 0.48, paint: '#c8232c', paintTln: '#33c2bc', belt: 0.95, glass: [0, 19], glassTop: 2.9, cabin: 0.99,
+  bus: { z: [-6.1, 6.34], w: 1.27, wb: 5.95, wr: 0.48, paint: '#c8232c', paintTln: '#33c2bc', paintPrn: '#0670cc', belt: 0.95, glass: [0, 19], glassTop: 2.9, cabin: 0.99,
     top: [2.75, 3.05, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.12, 3.05] },
 };

@@ -163,6 +163,184 @@ function tallinnAtlasTex() {
   });
 }
 
+// Pärnu: the city's buses (Mercedes Conecto, Martin's photos 7 Dec 2026) are bright blue all over, with white line
+// drawings of linden (pärn, the town's tree) along the lower sides and big on the back: the long veined bracts, the
+// five-petal blossoms with their stamens (yellow-tipped on the back), round buds. Body paint PRN_BLUE.
+export const PRN_BLUE = '#0670cc';
+const PRN_INK = '#fbfdff', PRN_POLLEN = '#e3cf4a', PRN_PANEL = '#0562bc';   // (the back's picture reads lighter than the paint)
+const A_SESE = uvr(860, 860, 330, 120), A_ROHE = uvr(0, 850, 840, 120);
+// a linden bract: a long leaf from (x0, y0) to (x1, y1), bowed by `bow` (share of its length, + to the left of the way
+// it points), w wide, outlined, with its middle vein and slanting side veins
+function lindenBract(g, x0, y0, x1, y1, w, bow = 0.12, lw = 2.4) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const P = (t, o) => [x0 + dx * t + nx * (o + bow * L * 4 * t * (1 - t)), y0 + dy * t + ny * (o + bow * L * 4 * t * (1 - t))];
+  const half = (t) => w / 2 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.8);
+  g.strokeStyle = PRN_INK; g.lineWidth = lw; g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath();
+  for (let i = 0; i <= 24; i++) { const t = i / 24, [x, y] = P(t, half(t)); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  for (let i = 24; i >= 0; i--) { const t = i / 24, [x, y] = P(t, -half(t)); g.lineTo(x, y); }
+  g.closePath(); g.stroke();
+  g.beginPath(); for (let i = 0; i <= 20; i++) { const [x, y] = P(i / 20 * 0.96, 0); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  g.lineWidth = lw * 0.7;
+  for (let t = 0.12; t < 0.9; t += 0.085) for (const sd of [1, -1]) {
+    const [ax, ay] = P(t, 0), [bx, by] = P(t + 0.06, sd * half(t + 0.06) * 0.8);
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+  }
+}
+// a linden blossom at (x, y): five pointed white petals of length r turned by rot, stamens fanning out between them
+function lindenBlossom(g, x, y, r, rot = 0, pollen = null, lw = 2) {
+  g.save(); g.translate(x, y); g.rotate(rot);
+  g.strokeStyle = PRN_INK; g.lineWidth = lw * 0.6; g.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.3, l = r * (1.05 + 0.25 * ((i * 5) % 3) / 2);
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.stroke();
+    g.fillStyle = pollen || PRN_INK; g.beginPath(); g.arc(Math.cos(a) * l, Math.sin(a) * l, Math.max(1.5, r * 0.1), 0, 7); g.fill();
+  }
+  g.fillStyle = PRN_INK;
+  for (let i = 0; i < 5; i++) {
+    g.save(); g.rotate((i / 5) * Math.PI * 2);
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(r * 0.38, -r * 0.62, r, 0); g.quadraticCurveTo(r * 0.38, r * 0.62, 0, 0); g.fill();
+    g.restore();
+  }
+  g.fillStyle = PRN_BLUE; g.beginPath(); g.arc(0, 0, r * 0.14, 0, 7); g.fill();
+  g.restore();
+}
+function lindenBud(g, x, y, r) {
+  g.fillStyle = PRN_INK; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.strokeStyle = PRN_BLUE; g.lineWidth = Math.max(1, r * 0.25); g.beginPath(); g.arc(x - r * 0.15, y, r * 0.5, -1.2, 1.6); g.stroke();
+}
+// a stem: a white curve through the points (quadratic through the middle ones)
+function lindenStem(g, pts, lw) {
+  g.strokeStyle = PRN_INK; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(...pts[0]);
+  if (pts.length === 2) g.lineTo(...pts[1]);
+  else for (let i = 1; i < pts.length - 1; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1]; const e = i === pts.length - 2 ? [c, d] : [(a + c) / 2, (b + d) / 2]; g.quadraticCurveTo(a, b, ...e); }
+  g.stroke();
+}
+// one spray of linden at (x, base) on the side band, h tall: a bract, a stem branching to blossoms and buds;
+// k picks one of a few arrangements, flip turns it round
+function lindenSpray(g, x, base, h, k, flip) {
+  const f = flip ? -1 : 1, X = (v) => x + v * f * h * 1.25, Y = (v) => base - v * h;
+  g.strokeStyle = PRN_INK;
+  if (k === 0) {
+    lindenBract(g, X(-0.35), Y(0.82), X(0.45), Y(0.98), h * 0.2, 0.1 * f, h * 0.036);
+    lindenStem(g, [[X(0.05), Y(0.86)], [X(0.0), Y(0.55)], [X(-0.12), Y(0.3)]], h * 0.032);
+    lindenStem(g, [[X(0.0), Y(0.55)], [X(0.22), Y(0.4)]], h * 0.03);
+    lindenBlossom(g, X(-0.14), Y(0.24), h * 0.27, 0.3, null, h * 0.045);
+    lindenBlossom(g, X(0.26), Y(0.36), h * 0.25, 1.1, null, h * 0.045);
+    lindenBud(g, X(0.08), Y(0.14), h * 0.05);
+  } else if (k === 1) {
+    lindenStem(g, [[X(0.0), Y(0.02)], [X(0.05), Y(0.4)], [X(-0.05), Y(0.7)]], h * 0.032);
+    lindenStem(g, [[X(0.05), Y(0.4)], [X(0.28), Y(0.62)]], h * 0.03);
+    lindenBlossom(g, X(-0.06), Y(0.76), h * 0.27, 0.7, null, h * 0.045);
+    lindenBlossom(g, X(0.3), Y(0.68), h * 0.26, 0.1, null, h * 0.045);
+    lindenBud(g, X(0.14), Y(0.86), h * 0.05);
+    lindenBract(g, X(0.02), Y(0.36), X(0.22), Y(0.0), h * 0.19, -0.12 * f, h * 0.036);
+  } else {
+    lindenBract(g, X(-0.05), Y(0.02), X(0.02), Y(0.78), h * 0.18, 0.14 * f, h * 0.036);
+    lindenStem(g, [[X(0.0), Y(0.5)], [X(0.2), Y(0.62)], [X(0.32), Y(0.7)]], h * 0.03);
+    lindenBlossom(g, X(0.34), Y(0.74), h * 0.26, 0.5, null, h * 0.045);
+    lindenBlossom(g, X(0.18), Y(0.3), h * 0.25, 1.3, null, h * 0.045);
+    lindenStem(g, [[X(0.06), Y(0.42)], [X(0.18), Y(0.3)]], h * 0.028);
+    lindenBud(g, X(0.38), Y(0.48), h * 0.045);
+  }
+}
+
+// Pärnu's atlas: the same layout (the regions the shapes use), blue where Tartu's is red, the linden drawings in white
+function parnuAtlasTex() {
+  return canvasTex(AW, AH, (g) => {
+    g.clearRect(0, 0, AW, AH);
+    // --- side band (z along it, 12.05 m; y 0.3..1.08): the drawings only, on nothing (the body's blue shows through).
+    // Drawn in metre-true units: the band has 170 px a metre along and 205 up, so the picture is squeezed upright
+    {
+      const sy = 205 / 170, H = 160 / sy;
+      g.save(); g.scale(1, sy);
+      for (let i = 0, x = 50; x < 2030; i++, x += 148 + ((i * 37) % 3) * 14) lindenSpray(g, x, H - 4, H - 10, i % 3, (i * 5) % 4 > 1);
+      g.restore();
+    }
+    // --- front lower panel (x +1.3 .. -1.3, y 0.28..1.1): all blue, SCANIA in white across the middle
+    {
+      const x0 = 0, y0 = 180, w = 1024, h = 323, X = (m) => x0 + (m + 1.3) / 2.6 * w, Y = (m) => y0 + (1.1 - m) / 0.82 * h;
+      g.fillStyle = PRN_BLUE; g.fillRect(x0, y0, w, h);
+      g.fillStyle = '#0562bc'; g.fillRect(x0, Y(0.36), w, Y(0.28) - Y(0.36));
+      g.fillStyle = '#e8f2fa'; g.font = 'bold 34px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(X(0), Y(0.82)); g.scale(1.35, 1); g.fillText('SCANIA', 0, 0); g.restore();
+    }
+    // --- rear panel (x -1.3..1.3, y 0.3..1.12): blue with the big linden drawing (from the photo of 613): a bract across
+    // the top left with its stalk down to two blossoms, a spray of blossom, bud and bract on the right; the fleet number top right
+    {
+      const x0 = 1040, y0 = 180, w = 1000, h = 316, X = (m) => x0 + (m + 1.3) / 2.6 * w, Y = (m) => y0 + (1.12 - m) / 0.82 * h;
+      g.fillStyle = PRN_PANEL; g.fillRect(x0, y0, w, h);
+      g.fillStyle = '#0458a8'; g.fillRect(x0, Y(0.42), w, Y(0.3) - Y(0.42));
+      // left: the bract across the top, its stalk down to two blossoms
+      lindenBract(g, X(-0.96), Y(0.9), X(-0.08), Y(1.07), 50, 0.08, 5);
+      lindenStem(g, [[X(-0.46), Y(0.97)], [X(-0.52), Y(0.84)], [X(-0.58), Y(0.76)]], 4.5);
+      lindenStem(g, [[X(-0.58), Y(0.76)], [X(-0.7), Y(0.7)], [X(-0.76), Y(0.64)]], 4);
+      lindenStem(g, [[X(-0.58), Y(0.76)], [X(-0.48), Y(0.68)], [X(-0.42), Y(0.62)]], 4);
+      lindenBlossom(g, X(-0.78), Y(0.62), 36, 0.2, PRN_POLLEN, 5);
+      lindenBlossom(g, X(-0.4), Y(0.6), 32, 1.0, PRN_POLLEN, 5);
+      // right: a big bract low down, the stem rising from it to a blossom, a bud on a side shoot and one by itself
+      lindenBract(g, X(0.1), Y(0.66), X(0.97), Y(0.5), 44, -0.1, 5);
+      lindenStem(g, [[X(0.64), Y(0.6)], [X(0.54), Y(0.74)], [X(0.42), Y(0.88)]], 4.5);
+      lindenStem(g, [[X(0.56), Y(0.72)], [X(0.68), Y(0.8)], [X(0.76), Y(0.86)]], 4);
+      lindenBlossom(g, X(0.4), Y(0.9), 36, 0.9, PRN_POLLEN, 5);
+      lindenBud(g, X(0.78), Y(0.88), 11); lindenBud(g, X(0.2), Y(0.76), 10);
+      g.fillStyle = PRN_INK; g.font = 'bold 40px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+      g.fillText('606', X(0.96), Y(1.04));
+    }
+    // --- front destination display: amber LEDs on black (line 6, Turg - Vana-Sauga)
+    {
+      const x0 = 0, y0 = 520, w = 1024, h = 112;
+      g.fillStyle = '#060606'; g.fillRect(x0, y0, w, h);
+      g.fillStyle = '#ff9a1a'; g.textBaseline = 'middle';
+      g.font = 'bold 84px "DIN Alternate", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.fillText('6', x0 + 90, y0 + h / 2 + 4);
+      g.font = 'bold 50px "DIN Alternate", "Arial Narrow", Arial, sans-serif'; g.fillText('Turg - Vana-Sauga', x0 + 580, y0 + h / 2 + 3);
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      for (let y = y0; y < y0 + h; y += 6) g.fillRect(x0, y, w, 2);
+      for (let x = x0; x < x0 + w; x += 6) g.fillRect(x, y0, 2, h);
+    }
+    drawPlate(g, 0, 650, 832, 181, '446 BTH');
+    // --- rear route number display
+    {
+      const x0 = 1040, y0 = 520, w = 400, h = 150;
+      g.fillStyle = '#060606'; g.fillRect(x0, y0, w, h);
+      g.fillStyle = '#ff9a1a'; g.font = 'bold 120px "DIN Alternate", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('6', x0 + w / 2, y0 + h / 2 + 6);
+      g.fillStyle = 'rgba(0,0,0,0.45)';
+      for (let y = y0; y < y0 + h; y += 7) g.fillRect(x0, y, w, 2);
+      for (let x = x0; x < x0 + w; x += 7) g.fillRect(x, y0, 2, h);
+    }
+    // --- SCANIA in chrome for the rear; the fleet number for the sides (white, on nothing)
+    {
+      const gr = g.createLinearGradient(0, 710, 0, 780); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.5, '#a9adb2'); gr.addColorStop(1, '#eceef0');
+      g.fillStyle = gr; g.strokeStyle = '#222'; g.lineWidth = 3; g.font = 'bold 66px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(1290, 745); g.scale(1.3, 1); g.strokeText('SCANIA', 0, 0); g.fillText('SCANIA', 0, 0); g.restore();
+      g.fillStyle = PRN_INK; g.font = 'bold 70px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.fillText('606', 1670, 748);
+    }
+    // --- 'sese' (the operator's mark) in white for the sides, on nothing
+    {
+      g.save(); g.translate(1025, 922); g.scale(1.15, 1);
+      g.fillStyle = PRN_INK; g.font = '800 86px "Arial Rounded MT Bold", "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('sese', 0, 0); g.restore();
+    }
+    // --- ROHEGAAS (biogas) for the roof fairing: a blossom, the word, BIO / GAAS small beside it; on nothing
+    {
+      const cy = 910;
+      g.strokeStyle = PRN_INK; lindenBlossom(g, 60, cy, 40, 0.3, null, 6);
+      g.fillStyle = PRN_INK; g.font = 'bold 74px "Helvetica Neue", Helvetica, Arial, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('ROHEGAAS', 130, cy + 3);
+      const wd = g.measureText('ROHEGAAS').width;
+      g.font = 'bold 30px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      g.fillText('BIO', 150 + wd, cy - 17); g.fillText('GAAS', 150 + wd, cy + 19);
+      g.fillRect(142 + wd, cy - 34, 3, 70);
+    }
+    // --- engine louvres (dark slats) for the rear corner
+    {
+      g.fillStyle = '#1a1b1d'; g.fillRect(1400, 850, 300, 150);
+      for (let i = 0; i < 9; i++) { g.fillStyle = '#050505'; g.fillRect(1408, 858 + i * 16, 284, 9); }
+    }
+  });
+}
+
 function atlasTex() {
   return canvasTex(AW, AH, (g) => {
     g.clearRect(0, 0, AW, AH);
@@ -393,7 +571,7 @@ function clipZ(poly, a, b) {
 
 // opts.city: 'tallinn' wears TLT's white and teal, anything else GoBus's red (Tartu)
 export function buildBus(opts = {}) {
-  const TLN = opts?.city === 'tallinn';
+  const TLN = opts?.city === 'tallinn', PRN = opts?.city === 'parnu';
   // --- body: side profile with the raked windscreen, a rounded roof edge and the wheel arches
   const prof = (s, P) => {
     const m = (z, y) => s.moveTo(...P(z, y)), l = (z, y) => s.lineTo(...P(z, y)), q = (cz, cy, z, y) => s.quadraticCurveTo(...P(cz, cy), ...P(z, y));
@@ -491,8 +669,15 @@ export function buildBus(opts = {}) {
     for (let z = ZF + 0.55; z + 0.16 < ZR - 0.5; z += 0.32) cq.push(rect(z, YR - 0.085, z + 0.16, YR - 0.01));
     atlas.add(sideL(cq, { offset: 0.005, minFacing: 0.1 }).uvRect(A_TEAL).sym());
   }
+  // Pärnu: the fleet number by the front door and 'sese' just behind the front wheel, white on the blue, both sides
+  if (PRN) {
+    atlas.add(sideL(rect(ZF + 1.62, 0.93, ZF + 1.92, 1.05), { offset: 0.008 }).uvRect(flipU(A_NUM)));
+    atlas.add(sideL(rect(ZF + 1.62, 0.93, ZF + 1.92, 1.05), { offset: 0.008 }).uvRect(A_NUM).mirrored());
+    atlas.add(sideL(rect(-2.3, 0.94, -1.97, 1.06), { offset: 0.008 }).uvRect(flipU(A_SESE)));
+    atlas.add(sideL(rect(-2.3, 0.94, -1.97, 1.06), { offset: 0.008 }).uvRect(A_SESE).mirrored());
+  }
   // fleet number, CNG diamond and GoBus logo by the front door, on both sides (Tartu)
-  if (!TLN) {
+  if (!TLN && !PRN) {
   atlas.add(sideL(rect(ZF + 1.62, 0.92, ZF + 1.92, 1.04), { offset: 0.008 }).uvRect(flipU(A_NUM)));
   atlas.add(sideL(rect(ZF + 1.62, 0.92, ZF + 1.92, 1.04), { offset: 0.008 }).uvRect(A_NUM).mirrored());
   atlas.add(sideL(rect(ZF + 2.0, 0.92, ZF + 2.12, 1.04), { offset: 0.008 }).uvRect(flipU(A_CNG)));
@@ -571,9 +756,15 @@ export function buildBus(opts = {}) {
     const fair = extrudeSide(fprof, 2.2, 0.11, 4);
     paint.add(fair);
     const dcFa = decals(part(fair, (x) => x > 0.6));
-    if (!TLN) {
+    if (!TLN && !PRN) {
       atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(flipU(A_GREEN)));
       atlas.add(dcFa.side(rect(-4.2, YR + 0.03, -2.6, YR + 0.25), { offset: 0.005, minFacing: 0.3 }).uvRect(A_GREEN).mirrored());
+    }
+    // Pärnu: ROHEGAAS (biogas) with a blossom on the front fairing panel
+    if (PRN) {
+      const r = rect(-4.1, YR + 0.05, -3.05, YR + 0.05 + 1.05 * 120 / 840);
+      atlas.add(dcFa.side(r, { offset: 0.005, minFacing: 0.2 }).uvRect(flipU(A_ROHE)));
+      atlas.add(dcFa.side(r, { offset: 0.005, minFacing: 0.2 }).uvRect(A_ROHE).mirrored());
     }
     // Tallinn: Tallinna Transport along the last fairing panel, between its shut line and the slope down to the tail
     // (the panel's side shows from the roof, y 2.95, to 3.09)
@@ -592,6 +783,6 @@ export function buildBus(opts = {}) {
 
   const wheelFront = { soup: busWheel(0.478, 0.275, 0.2858, false) };
   const wheel = { soup: busWheel(0.478, 0.27, 0.2858, true) };
-  const car = assembleCar({ id: 'bus', dims: DIMS, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: TLN ? tallinnAtlasTex() : atlasTex() }, wheel, wheelFront });
-  return tintPaint(car, 'bus', PAINT, { metalness: 0.05, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.12 });
+  const car = assembleCar({ id: 'bus', dims: DIMS, parts: { paint, glass, pal, tail, chmsl, reverse, head, atlas }, tex: { ...lampTextures(), atlas: TLN ? tallinnAtlasTex() : PRN ? parnuAtlasTex() : atlasTex() }, wheel, wheelFront });
+  return tintPaint(car, 'bus', PRN ? PRN_BLUE : PAINT, { metalness: 0.05, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.12 }, PRN ? 'bus.parnu' : 'bus');
 }

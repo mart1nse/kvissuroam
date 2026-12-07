@@ -837,11 +837,11 @@ export function rearWiper(pr, x0, y0, x1, y1) {
 // Per-car paint colour: swaps the shared paint material on an assembled car for a tinted clone
 // (one clone per car id, reused across rebuilds). props are extra material properties.
 const _tints = new Map();
-export function tintPaint(car, id, color, props = {}) {
+export function tintPaint(car, id, color, props = {}, key = id) {
   const mesh = car.group.getObjectByName(`${id}_paint`);
   if (!mesh) return car;
-  let m = _tints.get(id);
-  if (!m) { m = mesh.material.clone(); m.color.set(color); Object.assign(m, props); _tints.set(id, m); }
+  let m = _tints.get(key);
+  if (!m) { m = mesh.material.clone(); m.color.set(color); Object.assign(m, props); _tints.set(key, m); }
   mesh.material = m;
   return car;
 }

@@ -253,7 +253,8 @@ out = {
     'pts': [[round(float(x), 2), round(float(z), 2)] for x, z in p],
     'hw': [round(float(max(4.0, v)), 2) for v in hw],
     # three split times: the far end of the west side, the end of the east straight, out of the north loop into the infield
-    'checkpoints': [at(-200, 250), at(318, 180), at(-30, 5)],
+    # (the circuit's own sectors, S1 1277 m, S2 972 m, S3 923 m: Martin 7 Dec 2026)
+    'checkpoints': [at(125.07, 541.1), at(35.65, -73.41)],
     # where a visit starts (Martin 5 Dec 2026, a blue line he drew across the lap on the big map: "create a new spawn
     # point ... not the arrow, but the blue line"): on the short straight before the last corner, 404 m before the line
     # (x 203, z 226). It was on the pit straight, 150 m before the line

@@ -246,6 +246,9 @@ export const CARS = {
     drive: 'awd',
     // two equal 268.6 Nm motors (Toyota UK tech specs, 2026)
     rearShare: 0.5,
+    // its turning control (Toyota: more to the front turning in, more to the rear through the bend and more again out of
+    // it, stability first on wheel slip; Martin 7 Dec 2026). Rear shares; Toyota gives no figures, these are estimates
+    split: { turnIn: 0.4, mid: 0.7, exit: 0.75, slip: 0.5 },
     engine: {
       type: 'ev',
       maxPowerKw: 280,

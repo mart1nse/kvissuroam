@@ -6,7 +6,6 @@
 // across it) with its bright dot and tail going round, Raadi's from the start to the finish and again
 // (Martin 23 Nov: "the same old animation should be there going through the lap ... also the raadi one").
 import { TOOME as TRACK, PIRITA, AUDRU } from './circuit.js';
-import DRIFT from './audrudrift.json';
 import { TALLINN, PARNU, TLN_FLAG, AUDRU_FLAG, CITY } from '../city.js';
 import { stagePath, STAGE_KM } from './raadi.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -34,8 +33,6 @@ const raadi = stagePath();
 const pirita = TLN_FLAG ? loopPath(PIRITA.pts) : null;
 // Pärnu's (?audru=1, Martin 5 Dec 2026)
 const audru = AUDRU_FLAG ? loopPath(AUDRU.pts, 1000, 60, 2) : null;
-// ... and its drift run (Martin 7 Dec 2026): from the gantry's line to the finish, open
-const drift = AUDRU_FLAG ? loopPath(DRIFT.pts.slice(DRIFT.start, DRIFT.finish + 1), 1000, 60, 2, false, 14) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
@@ -43,7 +40,6 @@ export const TRACK_ICON = {
     : TALLINN ? `<svg class="trk" viewBox="0 0 ${pirita.w} ${pirita.h}" role="img" aria-label="PIRITA-KOSE"><title>PIRITA-KOSE</title><path d="${pirita.d}"/></svg>`
     : `<svg class="trk" viewBox="0 0 ${toome.w} ${toome.h}" role="img" aria-label="TOOMEMÄGI"><title>TOOMEMÄGI</title><path d="${toome.d}"/></svg>`,
   raadi: `<svg class="trk rd" viewBox="0 0 ${raadi.w} ${raadi.h}" role="img" aria-label="MAJORAADI"><title>MAJORAADI</title><path d="${raadi.d}"/></svg>`,
-  drift: drift ? `<svg class="trk" viewBox="0 0 ${drift.w} ${drift.h}" role="img" aria-label="DRIFT RUN"><title>DRIFT RUN</title><path d="${drift.d}"/></svg>` : '',
   // (the drag strip: its quarter mile, the start line across its foot)
   // (the Pirita velodrome's oval, Tallinn: src/race/velolap.js)
   velo: '<svg class="trk vl" viewBox="0 0 1000 1000" role="img" aria-label="VELODROME"><title>VELODROME</title><path d="M330 220H670A280 280 0 0 1 670 780H330A280 280 0 0 1 330 220Z"/></svg>',

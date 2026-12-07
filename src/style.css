@@ -2234,29 +2234,29 @@ body.touch:not(.dragrp) #dragwin .btns.col button i { display: none; }   /* (▶
 /* The longest jumps off the ERM's roof, by the roof (src/world/ermboard.js; Martin 30 Nov 2026: "on desktop on the right
    side, something see-through and minimal perhaps like the ongoing race info"). Under the track buttons on a computer;
    on a phone the five longest beside the minimap. */
-:is(#jumpbox, #towerbox, #driftbox) { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 122px);
+:is(#jumpbox, #towerbox) { position: absolute; z-index: 3; right: max(14px, env(safe-area-inset-right)); top: calc(max(8px, env(safe-area-inset-top)) + 122px);
   width: max-content; min-width: 210px; max-width: min(340px, 30vw); max-height: calc(100% - 122px - clamp(200px, 27vw, 320px)); overflow: hidden;
   padding: 9px 14px 10px; border-radius: 16px; background: rgba(18, 6, 43, .55); color: #fff; pointer-events: auto;
   font-size: clamp(11px, 1vw, 14px); font-variant-numeric: tabular-nums; }
-:is(#jumpbox, #towerbox, #driftbox).hidden { display: none; }
-:is(#jumpbox, #towerbox, #driftbox) .hd { font: 400 1.15em 'Russo One', var(--font); letter-spacing: .12em; color: var(--cyan); text-shadow: 1px 1px 0 var(--hot); margin-bottom: 4px; }
-:is(#jumpbox, #towerbox, #driftbox) .hd small { font-size: .62em; letter-spacing: .2em; color: var(--pink); text-shadow: none; margin-left: .4em; }
-:is(#jumpbox, #towerbox, #driftbox) ol { list-style: none; margin: 0; padding: 0; }
-:is(#jumpbox, #towerbox, #driftbox) li { display: flex; align-items: baseline; gap: .55em; padding: .2em 0; white-space: nowrap; }
-:is(#jumpbox, #towerbox, #driftbox) li + li { border-top: 1px solid rgba(255, 255, 255, .08); }
-:is(#jumpbox, #towerbox, #driftbox) .p { width: 1.4em; text-align: right; font-weight: 900; font-style: italic; color: var(--sun); }
-:is(#jumpbox, #towerbox, #driftbox) .n { flex: 1; min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
-:is(#jumpbox, #towerbox, #driftbox) .c { font-size: .78em; opacity: .55; }
-:is(#jumpbox, #towerbox, #driftbox) .m { font-weight: 800; color: #fff; }
-:is(#jumpbox, #towerbox, #driftbox) .m small { font-size: .7em; margin-left: .15em; opacity: .7; }
-:is(#jumpbox, #towerbox, #driftbox) .m.rp { cursor: pointer; }
-:is(#jumpbox, #towerbox, #driftbox) .inp { flex: none; align-self: center; margin: 0 -.25em 0 0; }   /* (what drove it: src/race/inpicons.js) */
-@media (hover: hover) and (pointer: fine) { :is(#jumpbox, #towerbox, #driftbox) .m.rp:hover { color: var(--cyan); } }
-:is(#jumpbox, #towerbox, #driftbox) li.me .n { color: var(--cyan); }
-:is(#jumpbox, #towerbox, #driftbox) p { margin: 2px 0 0; opacity: .7; font-size: .9em; }
+:is(#jumpbox, #towerbox).hidden { display: none; }
+:is(#jumpbox, #towerbox) .hd { font: 400 1.15em 'Russo One', var(--font); letter-spacing: .12em; color: var(--cyan); text-shadow: 1px 1px 0 var(--hot); margin-bottom: 4px; }
+:is(#jumpbox, #towerbox) .hd small { font-size: .62em; letter-spacing: .2em; color: var(--pink); text-shadow: none; margin-left: .4em; }
+:is(#jumpbox, #towerbox) ol { list-style: none; margin: 0; padding: 0; }
+:is(#jumpbox, #towerbox) li { display: flex; align-items: baseline; gap: .55em; padding: .2em 0; white-space: nowrap; }
+:is(#jumpbox, #towerbox) li + li { border-top: 1px solid rgba(255, 255, 255, .08); }
+:is(#jumpbox, #towerbox) .p { width: 1.4em; text-align: right; font-weight: 900; font-style: italic; color: var(--sun); }
+:is(#jumpbox, #towerbox) .n { flex: 1; min-width: 0; max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+:is(#jumpbox, #towerbox) .c { font-size: .78em; opacity: .55; }
+:is(#jumpbox, #towerbox) .m { font-weight: 800; color: #fff; }
+:is(#jumpbox, #towerbox) .m small { font-size: .7em; margin-left: .15em; opacity: .7; }
+:is(#jumpbox, #towerbox) .m.rp { cursor: pointer; }
+:is(#jumpbox, #towerbox) .inp { flex: none; align-self: center; margin: 0 -.25em 0 0; }   /* (what drove it: src/race/inpicons.js) */
+@media (hover: hover) and (pointer: fine) { :is(#jumpbox, #towerbox) .m.rp:hover { color: var(--cyan); } }
+:is(#jumpbox, #towerbox) li.me .n { color: var(--cyan); }
+:is(#jumpbox, #towerbox) p { margin: 2px 0 0; opacity: .7; font-size: .9em; }
 /* (on a phone beside the rev counter, under the minimap's race button: the top right is the online list, the top
    middle the buttons; out of the way of the jump's own message while that shows) */
-body.touch :is(#jumpbox, #towerbox, #driftbox) { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15vw, 170px) + 14px); top: calc(max(8px, env(safe-area-inset-top)) + 92px);
+body.touch :is(#jumpbox, #towerbox) { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + clamp(96px, 15vw, 170px) + 14px); top: calc(max(8px, env(safe-area-inset-top)) + 92px);
   min-width: 0; max-width: 30vw; max-height: none; padding: 5px 9px 6px; border-radius: 12px; font-size: 10px; }
 body.touch:has(#toast.jump.show) #jumpbox { visibility: hidden; }
 /* (the ERM jump board in the top middle, where a lap's timer is (Martin 1 Dec 2026, "center the erm jump lap board"); the
@@ -2266,18 +2266,18 @@ body.touch:has(#toast.jump.show) #jumpbox { visibility: hidden; }
 body.touch #jumpbox { top: calc(var(--tbh) + 6px); }   /* (a phone's top middle is its buttons: under them) */
 #jumpbox .hd { text-align: center; }
 body:not(.touch):has(#jumpbox:not(.hidden)) #toast.jump { top: calc(max(8px, env(safe-area-inset-top)) + var(--jbh, 0px) + 14px); }
-body.touch :is(#jumpbox, #towerbox, #driftbox) .c { display: none; }
-body.touch :is(#jumpbox, #towerbox, #driftbox) .n { max-width: 8em; }
+body.touch :is(#jumpbox, #towerbox) .c { display: none; }
+body.touch :is(#jumpbox, #towerbox) .n { max-width: 8em; }
 /* The TV tower terrace's best laps (src/world/tln/towerboard.js, Martin 1 Dec 2026): as the ERM jump board, and its
    title folds it to one line (+ opens it again) */
-:is(#jumpbox, #towerbox, #driftbox) .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
-:is(#jumpbox, #towerbox, #driftbox) .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
-:is(#jumpbox, #towerbox, #driftbox) .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
-:is(#jumpbox, #towerbox, #driftbox).min { min-width: 0; padding-bottom: 6px; }
-:is(#jumpbox, #towerbox, #driftbox).min .hd { margin-bottom: 0; }
+:is(#jumpbox, #towerbox) .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }
+:is(#jumpbox, #towerbox) .hd i { font-style: normal; margin-left: auto; padding-left: .7em; color: #fff; opacity: .7; }
+:is(#jumpbox, #towerbox) .hd em { font: 800 .8em var(--font); font-style: normal; letter-spacing: 0; color: #fff; text-shadow: none; margin-left: .7em; }
+:is(#jumpbox, #towerbox).min { min-width: 0; padding-bottom: 6px; }
+:is(#jumpbox, #towerbox).min .hd { margin-bottom: 0; }
 #jumpbox .hd { justify-content: center; }   /* (the jump board sits top middle: its title too) */
 #jumpbox .hd i { margin-left: 0; }
-body.touch :is(#towerbox, #driftbox) .hd { font-size: 1.05em; }
+body.touch #towerbox .hd { font-size: 1.05em; }
 #board .jumps { min-width: min(480px, 92vw); }
 #board .jumps td.rk { color: var(--sun); font-weight: 900; font-style: italic; width: 2em; }
 #board .jumps tr.me th { color: var(--cyan); }
@@ -2465,24 +2465,3 @@ body.touch #draggap { top: 64%; font-size: 17px; }
 body.touch #draggap.l { transform: translateX(calc(-50% - 12vw)); }
 body.touch #draggap.r { transform: translateX(calc(-50% + 12vw)); }
 body.touch #draggap svg { width: 26px; height: 26px; }
-
-/* ---- The Audru drift run (src/race/drift.js, Martin 7 Dec 2026): its pill at the bottom middle (the top middle is the lap timer's, which starts at the same gantry) while a run is counted
-   and for a while after its finish (points, combo, angle, a dot for each of the eight clips); its board is the TV
-   tower terrace's panel (#driftbox above) */
-#drifthud { position: absolute; z-index: 3; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 6px); transform: translateX(-50%); display: flex; align-items: baseline; gap: .7em;
-  padding: .45em 1.1em; border-radius: 999px; background: rgba(18, 6, 43, .6); color: #fff; font: 800 clamp(12px, 1.05vw, 18px) var(--font); letter-spacing: .06em; white-space: nowrap; pointer-events: none; }
-#drifthud.hidden { display: none; }
-#drifthud .t { font: 400 .8em 'Russo One', var(--font); letter-spacing: .16em; color: var(--pink); }
-#drifthud .s { font-size: 1.5em; font-weight: 900; font-style: italic; min-width: 3.2em; text-align: right; color: #fff; font-variant-numeric: tabular-nums; }
-#drifthud.slide .s { color: var(--cyan); }
-#drifthud .x { color: var(--sun); font-variant-numeric: tabular-nums; }
-#drifthud .x.max { color: var(--hot); }
-#drifthud.lost .x { color: #fff; opacity: .5; }
-#drifthud .a { opacity: .75; min-width: 2.2em; font-variant-numeric: tabular-nums; }
-#drifthud .k { display: inline-flex; gap: .22em; align-self: center; }
-#drifthud .k i { width: .5em; height: .5em; border-radius: 50%; background: rgba(255, 255, 255, .22); }
-#drifthud .k i.on { background: var(--cyan); }
-#drifthud .again { pointer-events: auto; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-size: .8em; padding: .35em .9em; cursor: pointer; }
-#drifthud .again.hidden { display: none; }
-#drifthud.done .s { color: var(--sun); }
-body.touch #drifthud { font-size: 11px; bottom: calc(max(6px, env(safe-area-inset-bottom)) + 2px); padding: .3em .9em; }

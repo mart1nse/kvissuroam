@@ -5,21 +5,37 @@
 //  - the gravel: the ground's own loose gravel (src/world/terrain.js, the road texture's blue: world.vectors.overPaint)
 //    between his blue and yellow lines; over BLEND metres at each end it comes onto the tarmac in patches, fewer and
 //    smaller towards the tarmac. Under the car the same (world.gravelAt, eased over the same metres, over tarmac too:
-//    world.gravelOverPaved, src/cars/physics.js gravelEdge), so its grip, sound and dust are gravel's.
-//  - the tyres: rows of black tyres on the inside of the gravel's bends, and the barrier on the hairpin's inside, as the
-//    photos show them; each a stack the car's wheels ride onto and its body meets (src/cars/tyrestacks.js: up to 20 cm a
-//    kerb, deeper a barrier that throws the car). Known to the physics from the start, drawn when the car comes near.
+//    world.gravelOverPaved, src/cars/physics.js gravelEdge), so its grip, sound and dust are gravel's. Its edges fade
+//    out onto the grass, and on the hairpin the photo's bare light rim between the course's edge and the map's tarmac
+//    is gravel too, fading out both ways (Martin 22:59: "gravel sort of fading around the edges").
+//  - the tyre walls (Martin 22:34: "Triple stack the tire walls, use a bit bigger, lorry tyres. Add a bit of landmass
+//    with a bit of grass ontop to support the tire wall from the other side. Also currently they are like a brick wall
+//    and you can ride the wall and it carries you. As it is rubber it should give some resistance and also deform on
+//    impact"): where his oblique photos show them, stacks of three lorry tyres that give (src/cars/tyrewall.js, the
+//    Pirita lap's walls: shoved back, squeezed against what holds them, their top tyres thrown by a hard hit; no edge
+//    to ride on), an earth bank behind each (ground heights for the wheels, drawn by the ground tiles in their own
+//    look, world.addBump top; a hard stop inside it), the island's held by the island's barrier. The garage stands
+//    them up again. Known to the physics from the start, drawn when the car comes near.
+//  - a big tractor tyre lying at the hairpin island's tip (Martin 22:59: "bouncy and will move on very hard impact
+//    just a bit").
 //  - the finish line: a white line across the course at point 0.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { tyrePile, instanced } from '../tln/culture.js';
-import { addTyreStacks } from '../../cars/tyrestacks.js';
+import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
+import { lorryStack, tractorTyre, BLACK, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 
 const P = RX.pts, N = P.length, [G0, G1] = RX.gravel, BLEND = RX.blend;
-const TYRE_R = 0.31, TYRE = [0x232228, 0x2b2a31, 0x1f1e24];
 const CENTRE = [210, 20], NEAR = 650;
+// a stack of three lorry tyres, each about 65 kg and filled with earth as such walls are: heavy, so a slow knock only
+// shoves it into the bank and squeezes it, and its top tyre flies off only in a hard hit (over 9 m/s given to it, or a
+// car still going 12 m/s into it squeezed); pressed against the bank it hardly slides along it
+const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 3, mass: 420, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3 };
+// the tractor tyre: a car bounces off it, and only a hit over 9 m/s into it shoves it, a tenth of the rest
+const TRACTOR = { r: TRACTOR_R, h: TRACTOR_T, tyres: 1, mass: 600, bounce: 0.45, slide: 5, most: 0.8, hold: 9, give: 0.1 };
+// the bank's cross-section, from the back of the stacks: its steep earth face, the top, the slope down at the back
+const FACE = 0.3, TOP = 0.65, SLOPE = 2.1, CREST = 0.8, BANK_W = FACE + TOP + SLOPE, BANK_END = 1.4;
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 // how much gravel at metre s along the course: 1 on his gravel, easing to 0 over BLEND metres centred on each end
@@ -58,6 +74,45 @@ export function rxVectors(vectors) {
       const rad = 0.3 + share * 0.7 + rnd() * 0.35, sides = 7, rot = rnd() * 6.28, blob = [];
       for (let j = 0; j < sides; j++) { const t = rot + (j / sides) * Math.PI * 2, rr = rad * (0.7 + rnd() * 0.5); blob.push([cx + Math.cos(t) * rr, cz + Math.sin(t) * rr]); }
       over.push({ cover: '#00f', outer: blob, rx: 1 });
+    }
+  }
+  // The gravel's edges fade out onto the grass, and on the hairpin the photo's bare light rim inside the course's edges
+  // (where the map's tarmac stops short of them, RX.rim) is gravel that fades out onto the tarmac too: bands along each
+  // edge, a step less gravel each (the ground's shader eases gravel in from cover blue 0.44 to 0.56), the outer edge
+  // wavering. On the blend the tarmac is the strips' red: there the bands fade the red back in instead.
+  const out = (B, i, d) => { const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1; return [e[0] + ((e[0] - p[0]) / l) * d, e[1] + ((e[1] - p[1]) / l) * d]; };
+  const band = (B, i0, i1, da, db, cover) => {
+    const ring = [];
+    for (let i = i0; i <= i1; i++) ring.push(out(B, i, da(i)));
+    for (let i = i1; i >= i0; i--) ring.push(out(B, i, db(i)));
+    over.push({ cover, outer: ring, rx: 1 });
+  };
+  const K = 5, blue = (t) => `rgb(0,0,${Math.round(255 * (0.555 - 0.11 * t))})`;
+  const wob = (i, k) => 0.5 + 0.5 * Math.sin(i * 0.31 + k * 2.3) * Math.cos(i * 0.117 + k * 0.7);
+  const R0 = RX.rim.i0, rimAt = (side, i) => RX.rim[side][Math.max(0, Math.min(RX.rim[side].length - 1, i - R0))];
+  const road = (side, i) => RX.rim.road[side][Math.max(0, Math.min(RX.rim.road[side].length - 1, i - R0))] || 0;
+  const e0 = Math.ceil(G0 - BLEND / 2), e1 = Math.floor(G1 + BLEND / 2);
+  // (the runs of points from a to b where ok(i))
+  const runs = (a, b, ok) => { const r = []; let s0 = -1; for (let i = a; i <= b + 1; i++) { if (i <= b && ok(i)) { if (s0 < 0) s0 = i; } else if (s0 >= 0) { if (i - 1 > s0) r.push([s0, i - 1]); s0 = -1; } } return r; };
+  for (const side of ['L', 'R']) {
+    const B = RX[side], k = side === 'L' ? 0 : 1;
+    // (the hairpin: from where its edges leave the diagonal road, round to the gravel)
+    const h0 = side === 'L' ? 55 : 63;
+    // outwards onto the grass, from the hairpin to the gravel's far blend (thinning out with the gravel there), never
+    // out over a road's tarmac
+    const wOut = (i) => (0.8 + 0.8 * wob(i, k)) * (i > G1 - BLEND / 2 ? gravelShare(i) : 1);
+    for (const [a, b] of runs(h0, e1, (i) => !(road(side, i) & 2))) {
+      for (let q = 0; q < K; q++) band(B, a, b, (i) => (wOut(i) * q) / K, (i) => (wOut(i) * (q + 1)) / K, blue((q + 0.5) / K));
+    }
+    // inwards over the rim: all gravel to a little past it, then fading onto the tarmac: the bare ground's (blue
+    // easing out), a road's or the blend strips' (their red easing back in)
+    const full = (i) => -(rimAt(side, i) + 0.25), wIn = (i) => 0.9 + 0.6 * wob(i, k + 2);
+    band(B, h0, e0 + 10, () => 0, full, '#00f');
+    const redAt = (i) => (road(side, i) & 1 ? 1 : i >= e0 ? 0.4 + 0.2 * ease(1 - gravelShare(i + 0.5)) : 0);
+    for (let q = 0; q < K; q++) {
+      const t = (q + 0.5) / K, da = (i) => full(i) - (wIn(i) * q) / K, db = (i) => full(i) - (wIn(i) * (q + 1)) / K;
+      for (const [a, b] of runs(h0, e0 - 1, (i) => !redAt(i))) band(B, a, b, da, db, blue(t));
+      for (let i = h0; i < e0 + 10; i++) if (redAt(i)) band(B, i, i + 1, da, db, `rgb(${Math.round(255 * redAt(i) * t)},0,255)`);
     }
   }
 }
@@ -110,7 +165,91 @@ export function rxWorld(world) {
     const w = find(x, z);
     return w.i >= 0 && w.out < 0 && (w.i < lo || w.i > hi) ? 1 : s;
   };
-  addTyreStacks(world, RX.tyres.flat().map(([x, z]) => [x, z, TYRE_R]));
+  // the tyre walls: their stacks to the physics, the hard stop inside each bank, the banks' ground
+  for (const w of RX.walls) {
+    const stacks = w.pts.map(([x, z], k) => ({ x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k) }));
+    walls.push({ w, g: givingWall(world, stacks, `rallycross ${w.name}`, LORRY) });
+  }
+  walls.push({ tractor: true, g: givingWall(world, [{ x: RX.tractor[0], z: RX.tractor[1], bx: 1, bz: 0, room: 9 }], 'rallycross tractor tyre', TRACTOR) });
+  world.addSolids(backs());
+  for (const w of RX.walls) if (w.bank) bank(world, w);
+}
+
+const walls = [];
+const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
+// The hard stop behind a wall: boxes 1.3 m thick, every three stacks, their faces as far behind the stacks as they can be
+// shoved (in the bank's earth, or at the island's barrier); as tyredraw.js wallBack
+function backs() {
+  const out = [], R = LORRY.r;
+  for (const w of RX.walls) {
+    const n = w.pts.length;
+    for (let k = 0; k + 1 < n; k += 3) {
+      const k2 = Math.min(n - 1, k + 3), a = w.pts[k], b = w.pts[k2];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+      let room = 0;
+      for (let j = k; j <= k2; j++) room = Math.max(room, roomOf(w, j));
+      const sg = Math.sign(-uz * w.back[k][0] + ux * w.back[k][1]) || 1, nx = -uz * sg, nz = ux * sg, d = R + room + 0.65;
+      out.push({ x: (a[0] + b[0]) / 2 + nx * d, z: (a[1] + b[1]) / 2 + nz * d, yaw: Math.atan2(-uz, ux), hx: len / 2 + 0.35, hz: 0.65 });
+    }
+  }
+  return out;
+}
+
+// The earth bank behind a wall: its height over the ground on a 25 cm grid (from the back of the stacks: the steep earth
+// face, the top, the slope down behind; rounded off past the end stacks), for the wheels (world.addBump) and drawn by the
+// ground tiles in their own look, the photo's grass (its top).
+const BC = 0.25;
+function profile(e) {
+  if (e <= 0.02 || e >= BANK_W) return 0;
+  if (e < FACE) return CREST * Math.pow(smooth((e - 0.02) / (FACE - 0.02)), 0.6);
+  if (e < FACE + TOP) return CREST * (1 - 0.06 * ((e - FACE) / TOP));
+  return CREST * 0.94 * (1 - smooth((e - FACE - TOP) / SLOPE));
+}
+function bank(world, w) {
+  const R = LORRY.r, n = w.pts.length;
+  const ext = (a, b, d) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + ((a[0] - b[0]) / l) * d, a[1] + ((a[1] - b[1]) / l) * d]; };
+  const line = [ext(w.pts[0], w.pts[1], BANK_END), ...w.pts, ext(w.pts[n - 1], w.pts[n - 2], BANK_END)];
+  const back = [w.back[0], ...w.back, w.back[n - 1]];
+  const S = [0];
+  for (let j = 1; j < line.length; j++) S.push(S[j - 1] + Math.hypot(line[j][0] - line[j - 1][0], line[j][1] - line[j - 1][1]));
+  const ST = S[S.length - 1], reach = R + BANK_W + 0.5;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of line) { x0 = Math.min(x0, x - reach); z0 = Math.min(z0, z - reach); x1 = Math.max(x1, x + reach); z1 = Math.max(z1, z + reach); }
+  x0 = Math.floor(x0); z0 = Math.floor(z0);
+  const nx = Math.ceil((x1 - x0) / BC) + 1, nz = Math.ceil((z1 - z0) / BC) + 1, H = new Float32Array(nx * nz);
+  for (let j = 0; j + 1 < line.length; j++) {
+    const a = line[j], b = line[j + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l;
+    const sg = Math.sign(-uz * (back[j][0] + back[j + 1][0]) + ux * (back[j][1] + back[j + 1][1])) || 1, vx = -uz * sg, vz = ux * sg;
+    const c0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - reach - x0) / BC)), c1 = Math.min(nx - 1, Math.ceil((Math.max(a[0], b[0]) + reach - x0) / BC));
+    const r0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - reach - z0) / BC)), r1 = Math.min(nz - 1, Math.ceil((Math.max(a[1], b[1]) + reach - z0) / BC));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const px = x0 + c * BC - a[0], pz = z0 + r * BC - a[1], t = px * ux + pz * uz;
+      if (t < -0.3 || t > l + 0.3) continue;
+      const s = S[j] + Math.max(0, Math.min(l, t)), e = px * vx + pz * vz - R;
+      const v = profile(e) * smooth(Math.min(s, ST - s) / BANK_END);
+      if (v > H[r * nx + c]) H[r * nx + c] = v;
+    }
+  }
+  const at = (x, z) => {
+    const fx = (x - x0) / BC, fz = (z - z0) / BC, c = Math.floor(fx), r = Math.floor(fz);
+    if (c < 0 || r < 0 || c >= nx - 1 || r >= nz - 1) return 0;
+    const u = fx - c, v = fz - r, i = r * nx + c;
+    return (H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + nx] * (1 - u) + H[i + nx + 1] * u) * v;
+  };
+  world.addBump({
+    x0, z0, x1: x0 + (nx - 1) * BC, z1: z0 + (nz - 1) * BC, noKerb: true, smooth: true, at,
+    // (its top for the ground tiles: half-metre quads where the bank stands, in this tile)
+    top(tx0, tz0, size, o) {
+      if (tx0 > x0 + nx * BC || tx0 + size < x0 || tz0 > z0 + nz * BC || tz0 + size < z0) return;
+      const Q = 0.5, y = (x, z) => world.heightAt(x, z) + 0.012;
+      const q0 = Math.max(tx0, Math.floor(x0 / Q) * Q), q1 = Math.min(tx0 + size, x0 + nx * BC), p0 = Math.max(tz0, Math.floor(z0 / Q) * Q), p1 = Math.min(tz0 + size, z0 + nz * BC);
+      for (let z = p0; z < p1 - 1e-6; z += Q) for (let x = q0; x < q1 - 1e-6; x += Q) {
+        if (Math.max(at(x, z), at(x + Q, z), at(x, z + Q), at(x + Q, z + Q)) < 0.004) continue;
+        const A = [x, y(x, z), z], B = [x + Q, y(x + Q, z), z], C = [x, y(x, z + Q), z + Q], D = [x + Q, y(x + Q, z + Q), z + Q];
+        o.push(...A, ...C, ...B, ...B, ...C, ...D);
+      }
+    },
+  });
 }
 
 export function createRallycross(scene, world, { shadows = true } = {}) {
@@ -119,17 +258,23 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
   scene.add(group);
   let built = false, done = false;
   function* build() {
-    // (the ground without the tyres' own edges, which are in the heights for the wheels)
+    // (the ground without the kerbs' rises in the heights; the banks start behind the stacks)
     const h = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
+    // the tyre walls (each one instanced mesh of the lorry stack, as the Pirita lap's walls are drawn) and the tractor tyre
     let seed = 23;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-    const cols = TYRE.map((c) => new THREE.Color(c)), list = [];
-    for (const row of RX.tyres) {
-      for (const [x, z] of row) list.push([x + (rnd() - 0.5) * 0.05, h(x, z) - 0.03, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, rnd() < 0.25 ? 0.55 : 1, cols[(rnd() * cols.length) | 0]]);
-      if (jobs.late()) yield;
+    for (const { w, g, tractor } of walls) {
+      let im;
+      if (tractor) {
+        const [x, z] = RX.tractor;
+        im = g.mesh([{ x, y: h(x, z) - 0.03, z, road: [1, 0], colour: BLACK, hit: 0.2 }], 91, tractorTyre());
+      } else {
+        im = g.mesh(w.pts.map(([x, z], k) => ({ x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7 })), (seed += 17), lorryStack());
+      }
+      im.castShadow = shadows;
+      group.add(im);
+      yield;
     }
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    for (const im of instanced(tyrePile(), mat, list, 120)) { im.castShadow = shadows; im.userData.within = 420; group.add(im); yield; }
+    looseTyres(scene);
     // the finish line: white, 40 cm wide, across the course from border to border, laid in pieces on the ground
     {
       const pos = [], idx = [];
@@ -149,8 +294,23 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
     }
     done = true;
   }
+  let clock = 0, tThump = -1, tBounce = -1;
   return {
-    info: () => ({ built, done, tyres: RX.tyres.reduce((t, r) => t + r.length, 0), rows: RX.tyres.length }),
+    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0) }),
+    // every frame after the car has moved (main.js): the tyre walls giving, their loose tyres, and the sound of it
+    // (as the Pirita lap's, src/world/tln/pirita.js tick). own: the car itself
+    tick(car, dt, sound, own = car) {
+      if (!car) return;
+      clock += dt;
+      const r = tickWalls(world, car, dt), hit = own.tyreWallHit || 0;
+      own.tyreWallHit = 0;
+      if (!sound?.rubber) return;
+      if (hit > 1.2 && clock - tThump > 0.15) { tThump = clock; sound.rubber('thump', Math.min(1.4, 0.25 + hit / 9)); }
+      if (r.landed > 2.2 && clock - tBounce > 0.07) { tBounce = clock; sound.rubber('bounce', Math.min(1, r.landed / 9)); }
+      if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
+    },
+    // the garage: the walls stood up again, the loose tyres picked up
+    mend() { mendWalls(world); },
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;

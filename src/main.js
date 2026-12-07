@@ -2336,6 +2336,7 @@ function openGarage() {
   if (!drag?.garage()) drag?.cancel('DRAG RUN CANCELLED');   // (waiting on the drag line: the lane is kept, src/race/drag.js garage)
   fixBonnet(car);                               // (the garage puts a fresh bonnet on: Martin 27 Nov)
   pirita?.mend();
+  rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
   // the track picker on the track the car is at, so that DRIVE leaves it there (a pick in the garage still moves it)
@@ -3794,6 +3795,7 @@ function frame(ts) {
       discgolf.update(hitCar, dt);
       updateFences(hitCar, dt, audio);                             // breakable picket fences (Jakobi to Lai turn, Veski 20): src/world/breakfence.js
       pirita?.tick(hitCar, dt, audio, car);
+      rxPlace?.tick(hitCar, dt, audio, car);                         // the Audru rallycross's lorry tyre walls giving (Pärnu)
       tartuPronksi?.tick(hitCar, dt, audio);                         // the bollards by the tram strip at the junction by Stockmann (Tallinn)                           // the Pirita lap's tyre walls giving, the bridge's bollards flying (Tallinn)
       teletorn?.tick(hitCar, dt, audio);                             // the TV tower's glass breaking: the gateway's, the storey's up on the terrace
     }

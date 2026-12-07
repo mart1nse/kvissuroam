@@ -1,0 +1,99 @@
+// The Audru rallycross's lorry tyre walls and tractor tyre in the real game (Pärnu, ?audru=1; Martin 7 Dec 2026: "currently
+// they are like a brick wall and you can ride the wall and it carries you. As it is rubber it should give some resistance
+// and also deform on impact"; the tractor tyre "bouncy and will move on very hard impact just a bit"). A car coasting into
+// them square on and at a slant, slow and fast (src/world/prn/rallycross.js, src/cars/tyrewall.js):
+//  - it never ends up on or over a wall (no riding: the body never higher than a kerb's knock over the ground) and is
+//    stopped on the course's side of it, at the latest by the bank behind;
+//  - the stacks give (shoved back, squeezed) and the garage stands them up again;
+//  - the tractor tyre throws a slow car back and stays put; a very hard hit shoves it, a little.
+//   node tools/rx-tyre-wall-test.mjs [car]        (vite dev server on :5173, Playwright)
+import { createRequire } from 'module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const carId = process.argv[2] || 'focus';
+let fails = 0;
+const check = (ok, what, d = '') => { if (!ok) fails++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${d ? `  (${d})` : ''}`); };
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 640, height: 360 } });
+await ctx.routeWebSocket('**/api/ws**', (ws) => ws.close({ code: 1006 }));
+await ctx.route('**/api/**', (r) => r.fulfill({ json: {} }));
+const p = await ctx.newPage();
+p.on('pageerror', (e) => console.log('PAGEERR', e.message));
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5173}/?drive&nointro&audru=1&city=parnu`, { timeout: 240000 });
+await p.waitForFunction(() => window.__game?.world && window.__game.car && window.__game.mode === 'drive', null, { timeout: 240000 });
+await p.evaluate(async (id) => { if (__game.car.spec.id !== id) await __game.setCar?.(id); }, carId).catch(() => {});
+await p.click('[data-act="track-rx"]');
+await p.waitForFunction(() => __game.rxPlace()?.info().done, null, { timeout: 120000 }).catch(() => {});
+const info = await p.evaluate(() => __game.rxPlace().info());
+check(info.done && info.walls === 7 && info.stacks > 120, 'walls and finish line built', JSON.stringify(info));
+
+// a drive into a wall: from the course, `ang` degrees off square, coasting in at kmh
+const into = (wall, frac, kmh, ang) => p.evaluate(async ([wall, frac, kmh, ang]) => {
+  const RX = (await import('/src/race/audrurx.json')).default, g = __game, car = g.car, w = g.world;
+  const { tyreWallInfo } = await import('/src/cars/tyrewall.js');
+  g.rxPlace().mend();
+  const W = RX.walls.find((q) => q.name === wall), k = Math.round((W.pts.length - 1) * frac), m = W.pts[k], [bx, bz] = W.back[k];
+  // the way in: towards the wall (along its back), turned by ang
+  const a = (ang * Math.PI) / 180, dx = bx * Math.cos(a) - bz * Math.sin(a), dz = bx * Math.sin(a) + bz * Math.cos(a);
+  const x0 = m[0] - dx * 9, z0 = m[1] - dz * 9;
+  g.place({ x: x0, z: z0, yaw: Math.atan2(dx, -dz) });
+  for (let t = 0; t < 30; t++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); }
+  const v0 = kmh / 3.6;
+  car.vx = v0; car.vy = 0; car.yawRate = 0;
+  let over = -Infinity, rise = 0, vAfter = 0, back = -Infinity;
+  const wallInfo = () => tyreWallInfo(w).find((q) => q.name === `rallycross ${wall}`);
+  for (let t = 0; t < 180; t++) {
+    g.sim(1 / 60, {});
+    g.rxPlace().tick(car, 1 / 60);
+    // how far past the stacks' line the car's middle went (along the wall's back), how high its body rose over the ground
+    back = Math.max(back, (car.x - m[0]) * bx + (car.z - m[1]) * bz);
+    rise = Math.max(rise, car.y - w.heightAt(car.x, car.z));
+    if (t === 60) vAfter = Math.hypot(car.vx, car.vy) * 3.6;
+  }
+  const wi = wallInfo();
+  const end = (car.x - m[0]) * bx + (car.z - m[1]) * bz;
+  // the garage stands them up
+  g.rxPlace().mend();
+  const after = wallInfo();
+  return { back, end, rise, vAfter, moved: wi.moved, most: wi.most, lost: wi.lost, mended: after.moved === 0 && after.lost === 0 };
+}, [wall, frac, kmh, ang]);
+
+for (const [wall, frac, kmh, ang] of [['esses right', 0.5, 30, 0], ['esses right', 0.5, 80, 0], ['pond corner', 0.5, 60, 35], ['top left', 0.4, 110, 0], ['hairpin island', 0.5, 50, 20]]) {
+  const r = await into(wall, frac, kmh, ang);
+  const d = `${kmh} km/h ${ang} deg: car's middle at most ${r.back.toFixed(2)} m past the stacks' line, ends ${r.end.toFixed(2)}, body up ${r.rise.toFixed(2)} m, ${r.vAfter.toFixed(0)} km/h 1 s on, ${r.moved} stacks moved (most ${r.most} m), ${r.lost} tyres thrown`;
+  check(r.back < 0 && r.end < 0, `${wall}: stopped on the course's side, never on the wall`, d);
+  check(r.rise < 0.9, `${wall}: not carried up on it`, d);
+  check(r.moved > 0, `${wall}: the stacks give`, d);
+  check(r.mended, `${wall}: the garage stands them up again`);
+}
+
+// the tractor tyre: slow, the car bounces back off it and it stays; very hard, it shifts a little
+const tractor = (kmh) => p.evaluate(async (kmh) => {
+  const RX = (await import('/src/race/audrurx.json')).default, g = __game, car = g.car, w = g.world;
+  const { tyreWallInfo } = await import('/src/cars/tyrewall.js');
+  g.rxPlace().mend();
+  const [tx, tz] = RX.tractor, W0 = RX.walls[0].pts;
+  // (from the hairpin's middle, square at it)
+  let best = Infinity, bi = 0; for (let i = 40; i < 100; i++) { const d = Math.hypot(RX.pts[i][0] - tx, RX.pts[i][1] - tz); if (d < best) { best = d; bi = i; } }
+  const sx = RX.pts[bi][0], sz = RX.pts[bi][1], l = Math.hypot(tx - sx, tz - sz), dx = (tx - sx) / l, dz = (tz - sz) / l;
+  g.place({ x: tx - dx * 8, z: tz - dz * 8, yaw: Math.atan2(dx, -dz) });
+  for (let t = 0; t < 30; t++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); }
+  car.vx = kmh / 3.6; car.vy = 0; car.yawRate = 0;
+  let back = -Infinity, vBack = 0;
+  for (let t = 0; t < 150; t++) {
+    g.sim(1 / 60, {});
+    g.rxPlace().tick(car, 1 / 60);
+    back = Math.max(back, (car.x - tx) * dx + (car.z - tz) * dz);
+    const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), vx = car.vx * fx + car.vy * Math.cos(car.yaw), vz = car.vx * fz + car.vy * Math.sin(car.yaw);
+    vBack = Math.min(vBack, vx * dx + vz * dz);
+  }
+  const ti = tyreWallInfo(w).find((q) => q.name === 'rallycross tractor tyre');
+  g.rxPlace().mend();
+  return { back, vBack: vBack * 3.6, most: ti.most };
+}, kmh);
+const t1 = await tractor(20);
+check(t1.most < 0.01 && t1.vBack < -2, 'tractor tyre at 20 km/h: the car bounces back, the tyre stays', `back at ${(-t1.vBack).toFixed(1)} km/h, tyre moved ${t1.most} m`);
+const t2 = await tractor(85);
+check(t2.most > 0.02 && t2.most <= 0.8 && t2.back < 0, 'tractor tyre at 85 km/h: shoved a little, the car stopped short of it', `tyre moved ${t2.most} m, car's middle ${t2.back.toFixed(2)} m to it`);
+console.log(fails ? `${fails} FAILED` : 'all ok');
+await b.close();
+process.exit(fails ? 1 : 0);

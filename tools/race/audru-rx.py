@@ -12,8 +12,11 @@ left, blue right, pink either), eased into round 1's border over 5 m at each end
 Writes: pts (the middle, 1 m apart, driving order, point 0 on the finish line: his red line on the diagonal just past
 the junction), L / R (the borders, left and right as driven), gravel [s0, s1] (m along: his blue line's ends; the
 surface eases between tarmac and gravel over BLEND m centred on each), corridor { pts, L, R, spawn } (the start corridor
-from the paddock, spawn on its painted grid line his pink box marks), tyres: rows [[x, z], ...] of tyre stacks (the inside of each gravel bend as
-the 2024 oblique photos show them, and the tyre barrier on the hairpin's inside the air photo has).
+from the paddock, spawn on its painted grid line his pink box marks), walls: the lorry tyre walls [{ name, pts (stack
+middles), back (each one's way away from the course), room (m it can be shoved back), bank (1: an earth bank behind) }]
+as his oblique photos show them, tractor: [x, z] the big tractor tyre at the hairpin island's tip, rim: { i0, L, R }
+how far in from each edge the hairpin's bare light rim goes (m, from point i0 on), and road (from i0 to past the
+gravel's far blend): 1 where a map road's tarmac paint lies just inside the edge, 2 where it lies just outside, 3 both.
 Usage: python3 tools/race/audru-rx.py   (numpy, scipy; the steps in tools/race/audru-rx/ ran first: recentre, rays)"""
 import json, os
 import numpy as np
@@ -33,32 +36,103 @@ def rs(P):
 C1, L1, R1 = rs(C), rs(L), rs(R)
 n = len(C1)
 gs = [float(s[g0]), float(s[g1])]
-# curvature of the middle (signed: + bends left)
-t = np.gradient(gf(C1, 3, axis=0, mode='wrap'), axis=0); t /= np.hypot(t[:, 0], t[:, 1])[:, None]
-ang = np.unwrap(np.arctan2(t[:, 1], t[:, 0])); k = gf(np.gradient(ang), 3, mode='wrap')
-NL = np.c_[t[:, 1], -t[:, 0]]           # (tz, -tx): the left
-# tyre rows on the inside of each gravel bend
-TY = 0.62; rows = []
-lo, hi = int(gs[0] + BLEND), int(gs[1] - BLEND)
-peaks = [i for i in range(lo + 1, hi - 1) if abs(k[i]) >= abs(k[i - 1]) and abs(k[i]) > abs(k[i + 1]) and abs(k[i]) > 1 / 35]
-for p in peaks:
-    a = p; b = p
-    while a > lo and abs(k[a - 1]) > 0.6 * abs(k[p]) and np.sign(k[a - 1]) == np.sign(k[p]): a -= 1
-    while b < hi and abs(k[b + 1]) > 0.6 * abs(k[p]) and np.sign(k[b + 1]) == np.sign(k[p]): b += 1
-    half = min(max((b - a) / 2, 4), 10)
-    a, b = int(p - half), int(p + half)
-    side = L1 if k[p] > 0 else R1; sg = 1 if k[p] > 0 else -1
-    line = np.array([side[i] + NL[i] * sg * 0.75 for i in range(a, b + 1)])
+# The tyre walls (Martin 7 Dec 2026, 22:34 Tallinn: "Triple stack the tire walls, use a bit bigger, lorry tyres. Add a bit
+# of landmass with a bit of grass ontop to support the tire wall from the other side ... Review my initial kaldaerofotod
+# for the locations of the tyre walls"). Where they stand was read off his eleven Land Board oblique screenshots
+# (20:43 to 20:48), each lined up with the game's air photo (a rough turn and scale, then ECC on the grey of the roads
+# and tracks: within a metre over the course) and the dark tyre arcs traced in game metres: every one stands on the
+# inside of its bend, a metre or so past the course's edge. (The rows of 7 Dec's first build stood on the outside: their
+# bend sign was turned round.) Each: the side, the first and last middle point it runs along, as the photos show it.
+# The island's wall stands in front of the island's barrier (the map's belt, src/world/prn/audru-dress.json), which
+# holds it from behind; the others have an earth bank behind them (src/world/prn/rallycross.js).
+LORRY_R, GAP = 0.5, 0.4                 # m: a lorry tyre's radius; from the course's edge to the front of the tyres
+STEP = 2 * LORRY_R + 0.04               # m: stack to stack along a wall
+WALLS = [('L', 98, 134, 'hairpin island'),        # 20.44.58, 20.48.30: tyres down the island in front of its barrier
+         ('L', 155, 167, 'gravel left kink'),      # 20.44.58: a short arc on the kink's inside
+         ('R', 187, 208, 'pond corner'),           # 20.44.58, 20.45.20: the arc inside the right-hander by the pond
+         ('L', 270, 293, 'pond left'),             # 20.45.20, 20.45.26: inside the left-hander past the pond
+         ('R', 323, 331, 'esses in'),              # 20.45.33: before the straw bales
+         ('R', 342, 383, 'esses right'),           # 20.45.26, 20.45.33, 20.48.38: the long arc round the right-hander
+         ('L', 420, 442, 'top left')]              # 20.45.26, 20.45.33, 20.48.42: inside the left-hander to the top
+NL = np.c_[np.gradient(gf(C1, 3, axis=0, mode='wrap'), axis=0)[:, 1], -np.gradient(gf(C1, 3, axis=0, mode='wrap'), axis=0)[:, 0]]
+NL /= np.hypot(NL[:, 0], NL[:, 1])[:, None]       # (tz, -tx): the left
+DR = json.load(open(os.path.join(ROOT, 'src/world/prn/audru-dress.json')))
+belt = [np.array(w['pts']) for w in DR['walls'] if w['k'] == 'b' and np.hypot(*(np.array(w['pts'])[0] - [290, 140])) < 40][0]
+def seg_dist(P, A):
+    # distance from each point of P to the polyline A
+    d = np.full(len(P), np.inf)
+    for a, b in zip(A[:-1], A[1:]):
+        ab = b - a; t = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1)
+        d = np.minimum(d, np.hypot(*(P - a - t[:, None] * ab).T))
+    return d
+walls = []
+for side, i0, i1, name in WALLS:
+    B = L1 if side == 'L' else R1; sg = 1 if side == 'L' else -1
+    out = NL[i0:i1 + 1] * sg
+    off = np.full(i1 - i0 + 1, GAP + LORRY_R)
+    if name == 'hairpin island':
+        # (up to the barrier: the tyres' backs 5 cm off it, never nearer the course than GAP)
+        bd = seg_dist(B[i0:i1 + 1], belt)
+        off = np.clip(bd - LORRY_R - 0.05, 0.15 + LORRY_R, GAP + LORRY_R)
+    line = B[i0:i1 + 1] + out * off[:, None]
     ls = np.r_[0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]
-    m = np.arange(0, ls[-1], TY)
-    rows.append(np.c_[np.interp(m, ls, line[:, 0]), np.interp(m, ls, line[:, 1])].round(2).tolist())
-# the barrier on the hairpin's inside: along the left from the gravel's start, as far as the air photo's dark line goes
-a = int(gs[0]) - 2; b = a + 37
-line = np.array([L1[i] + NL[i] * 0.75 for i in range(a, b + 1)])
-ls = np.r_[0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]; m = np.arange(0, ls[-1], TY)
-rows.append(np.c_[np.interp(m, ls, line[:, 0]), np.interp(m, ls, line[:, 1])].round(2).tolist())
+    m = np.linspace(0, ls[-1], max(2, int(round(ls[-1] / STEP)) + 1))
+    pts = np.c_[np.interp(m, ls, line[:, 0]), np.interp(m, ls, line[:, 1])]
+    bk = np.c_[np.interp(m, ls, out[:, 0]), np.interp(m, ls, out[:, 1])]; bk /= np.hypot(bk[:, 0], bk[:, 1])[:, None]
+    w = {'name': name, 'pts': pts.round(2).tolist(), 'back': bk.round(3).tolist()}
+    if name == 'hairpin island':
+        w['room'] = np.clip(seg_dist(pts, belt) - LORRY_R - 0.02, 0.03, 0.3).round(2).tolist(); w['bank'] = 0
+    else:
+        w['room'] = 0.3; w['bank'] = 1
+    walls.append(w)
+# the big tractor tyre at the island's tip (Martin 22:59, his pink ring: "big tractor tire. bouncy and will move on very
+# hard impact just a bit"): 3.5 m on from the island wall's end towards the tip, as his ring sits, then clear of the
+# course's edge and the barrier's curled end
+W0 = np.array(walls[0]['pts']); tip = W0[0]; ax = (W0[0] - W0[4]) / np.hypot(*(W0[0] - W0[4]))
+want = tip + ax * 3.5
+cand = np.array([(x, z) for x in np.arange(want[0] - 4, want[0] + 4, 0.25) for z in np.arange(want[1] - 4, want[1] + 4, 0.25)])
+dl = seg_dist(cand, L1[40:100]); db = seg_dist(cand, belt); dw = np.min(np.hypot(*(cand[:, None, :] - W0[None, :, :]).transpose(2, 0, 1)), axis=1)
+ok = (dl > 0.9 + 1.0) & (db > 0.9 + 0.3) & (dw > 0.9 + 0.5 + 0.3)
+score = np.where(ok, -np.hypot(*(cand - want).T), -np.inf)
+tractor = cand[np.argmax(score)].round(2).tolist()
+# (what stands near: nothing of a wall's bank on the course or the circuit)
+LAP = json.load(open(os.path.join(ROOT, 'src/race/audru.json'))); LP = np.array(LAP['pts']); LHW = np.array(LAP['hw'])
+for w in walls:
+    P = np.array(w['pts']); Bk = np.array(w['back'])
+    reach = P + Bk * (LORRY_R + (3.0 if w['bank'] else 0.3))
+    dc = np.min(np.hypot(*(reach[:, None, :] - C1[None, :, :]).transpose(2, 0, 1)), axis=1)
+    k = np.argmin(np.hypot(*(reach[:, None, :] - LP[None, :, :]).transpose(2, 0, 1)), axis=1)
+    dlap = np.hypot(*(reach - LP[k]).T) - LHW[k]
+    print('wall', w['name'], len(P), 'stacks; its back nearest the course middle %.1f m, the circuit edge %.1f m' % (dc.min(), dlap.min()))
+# The hairpin's light rims (Martin 22:59, his blue rings: "gravel sort of fading around the edges"): between the course's
+# edge and where the map's tarmac (its surface grid's paved class) begins, the photo's own road edge shows bare and
+# light, with a hard edge. rallycross.js lays gravel over it that fades out onto the tarmac and the grass. How wide it is
+# at each point was measured in the game (audru-rx/rim.json); here smoothed, 0 where the tarmac reaches the edge.
+from scipy.ndimage import median_filter
+RIM = json.load(open(os.path.join(HERE, 'audru-rx', 'rim.json')))
+RIM0, RIM1 = 40, 100
+# (and where the hairpin meets the diagonal the photo's light concrete lies on the tarmac inside the edges, at least as
+# wide as given here: seen from above in the game)
+LIGHT = {'L': (55, 60, 1.3), 'R': (63, 68, 2.0)}
+# Where a map road's paint (its red: tarmac) lies at each edge point, half a metre in and a metre out: there the gravel
+# fades back into the road's red instead of the bare ground, and no band goes out over it.
+ROADS = [r for r in json.load(open(os.path.join(ROOT, 'public/data/prn/vectors.json')))['roads'] if r.get('s') != 4 and len(r['pts']) > 1]
+ROADS = [(np.array(r['pts']), r['w'] / 2) for r in ROADS if any(abs(p[0] - 250) < 400 and abs(p[1]) < 400 for p in r['pts'])]
+def on_road(Q):
+    hit = np.zeros(len(Q), bool)
+    for A, hw in ROADS: hit |= seg_dist(Q, A) < hw
+    return hit
+rim, red = {}, {}
+E1 = int(gs[1] + BLEND / 2) + 2
+for sd in ('L', 'R'):
+    v = np.array([max(0.0, RIM[sd][i] if RIM[sd][i] is not None else 2.0) for i in range(RIM0, RIM1 + 1)])
+    v = gf(median_filter(v, 5, mode='nearest'), 1.5, mode='nearest')
+    a, b, w = LIGHT[sd]; v[a - RIM0:b - RIM0 + 1] = np.maximum(v[a - RIM0:b - RIM0 + 1], w)
+    rim[sd] = v.round(2).tolist()
+    B = L1 if sd == 'L' else R1; ii = np.arange(RIM0, E1 + 1); u = B[ii] - C1[ii]; u /= np.hypot(u[:, 0], u[:, 1])[:, None]
+    red[sd] = (on_road(B[ii] - u * 0.5).astype(int) + 2 * on_road(B[ii] + u * 1.2).astype(int)).tolist()
 cor = {'pts': CO['C'], 'L': CO['CL'], 'R': CO['CR'], 'spawn': CO['spawn']}
 out = {'name': 'AUDRU RALLYCROSS', 'step': 1, 'length': round(float(n), 1), 'pts': C1.round(2).tolist(), 'L': L1.round(2).tolist(), 'R': R1.round(2).tolist(),
-       'gravel': [round(gs[0], 1), round(gs[1], 1)], 'blend': BLEND, 'corridor': cor, 'tyres': rows}
+       'gravel': [round(gs[0], 1), round(gs[1], 1)], 'blend': BLEND, 'corridor': cor, 'walls': walls, 'tractor': tractor, 'rim': {'i0': RIM0, 'L': rim['L'], 'R': rim['R'], 'road': red}}
 json.dump(out, open(os.path.join(ROOT, 'src/race/audrurx.json'), 'w'), separators=(',', ':'))
-print(n, 'm, gravel', out['gravel'], 'tyre rows', len(rows), sum(len(r) for r in rows), 'tyres; bends at', [int(p) for p in peaks])
+print(n, 'm, gravel', out['gravel'], 'walls', len(walls), sum(len(w['pts']) for w in walls), 'stacks; tractor tyre', tractor)

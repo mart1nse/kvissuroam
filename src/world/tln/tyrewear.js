@@ -26,19 +26,37 @@ let ONE = null;
 export function tyreOne() {
   return ONE || (ONE = tyreShape(1, -0.1));
 }
-function tyreShape(N, y0 = 0) {
+// lorry tyres (a metre across, 28 cm wide), three high: the Audru rallycross's walls (Martin 7 Dec 2026: "Triple stack
+// the tire walls, use a bit bigger, lorry tyres"), and one lorry tyre on its own (one off such a stack)
+let LORRY = null, LORRY_ONE = null;
+export const LORRY_R = 0.5, LORRY_T = 0.28;
+export function lorryStack() { return LORRY || (LORRY = tyreShape(3, 0, LORRY_R, 0.29, LORRY_T, 14)); }
+export function lorryOne() { return LORRY_ONE || (LORRY_ONE = tyreShape(1, -LORRY_T / 2, LORRY_R, 0.29, LORRY_T, 14)); }
+// a big tractor tyre lying flat (1.8 m across, 60 cm high), its lugs a ring of blocks round the tread
+let TRACTOR = null;
+export const TRACTOR_R = 0.9, TRACTOR_T = 0.6;
+export function tractorTyre() { return TRACTOR || (TRACTOR = tyreShape(1, 0, TRACTOR_R, 0.5, TRACTOR_T, 24, 0.07)); }
+function tyreShape(N, y0 = 0, R = 0.31, HOLE = 0.17, T = 0.2, SIDES = 10, lugs = 0) {
   const pos = [], col = [], idx = [];
-  const SIDES = 10, R = 0.31, HOLE = 0.17, T = 0.2;
   const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(Math.min(1, c * LIT), Math.min(1, c * LIT), Math.min(1, c * 1.06 * LIT)); } return o; };
   const band = (a, b) => { for (let k = 0; k < SIDES; k++) { const k2 = (k + 1) % SIDES; idx.push(a + k, a + k2, b + k, b + k, a + k2, b + k2); } };
   for (let t = 0; t < N; t++) {
     const y = y0 + t * T, tread = 0.055 + (t % 2) * 0.012;
     // the shoulder, the tread, the shoulder: a tyre's side seen from the road
-    const a = ring(y + 0.01, R - 0.05, 0.03), b = ring(y + 0.05, R, tread), c = ring(y + T - 0.05, R, tread), d = ring(y + T - 0.01, R - 0.05, 0.03);
+    const sh = T / 4;
+    const a = ring(y + 0.01, R - sh, 0.03), b = ring(y + sh, R, tread), c = ring(y + T - sh, R, tread), d = ring(y + T - 0.01, R - sh, 0.03);
     band(a, b); band(b, c); band(c, d);
     if (t === N - 1) { const e = ring(y + T - 0.01, HOLE, 0.02), f = ring(y + T - 0.12, HOLE, 0.008); band(d, e); band(e, f); }
     // (a tyre on its own shows its underside too: the hole from below)
     if (N === 1) { const e = ring(y + 0.01, HOLE, 0.02), f = ring(y + 0.12, HOLE, 0.008); band(e, a); band(f, e); }
+    // (a tractor tyre's lugs: a block standing out of the tread at every other side, slanted up the tyre)
+    if (lugs) for (let k = 0; k < SIDES; k += 2) {
+      const a0 = (k / SIDES) * Math.PI * 2, a1 = ((k + 0.7) / SIDES) * Math.PI * 2, o = pos.length / 3;
+      for (const [aa, yy] of [[a0, y + sh], [a1, y + T - sh]]) for (const rr of [R - 0.005, R + lugs]) { pos.push(Math.cos(aa) * rr, yy, Math.sin(aa) * rr); col.push(0.05 * LIT, 0.05 * LIT, 0.053 * LIT); }
+      for (const [aa, yy] of [[a0 + 0.12, y + sh], [a1 + 0.12, y + T - sh]]) for (const rr of [R - 0.005, R + lugs]) { pos.push(Math.cos(aa) * rr, yy, Math.sin(aa) * rr); col.push(0.05 * LIT, 0.05 * LIT, 0.053 * LIT); }
+      // (o: one edge's foot in, foot out, top in, top out; o + 4 the other edge's: the outer face and the two edges' sides)
+      idx.push(o + 1, o + 3, o + 5, o + 5, o + 3, o + 7, o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 4, o + 6, o + 5, o + 5, o + 6, o + 7);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

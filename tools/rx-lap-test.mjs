@@ -1,5 +1,5 @@
 // The Audru rallycross in the real game (Pärnu, ?audru=1): the spawn on the start corridor's line, the gravel between
-// Martin's lines and its blends (look: the ground's paint; feel: world.gravelAt and the car's surface), the tyre rows
+// Martin's lines and its blends (look: the ground's paint; feel: world.gravelAt and the car's surface), the tyre walls
 // (src/world/prn/rallycross.js), no circuit cones on the course, and laps driven by a bot round the course's middle
 // line through the lap clock and rules (src/race/rxlap.js, rxrules.js).
 //   node tools/rx-lap-test.mjs [car] [shots dir]        (vite dev server on :5173, Playwright; Q='&off=100': as a stealth page)
@@ -34,7 +34,7 @@ const sp = await p.evaluate(async () => { const R = await import('/src/race/rxru
 check(Math.hypot(sp.x - sp.s.x, sp.z - sp.s.z) < 0.5 && Math.abs(sp.yaw - sp.s.yaw) < 0.05, 'RALLYCROSS button: on the corridor line, facing the course', `${sp.x.toFixed(1)}, ${sp.z.toFixed(1)} yaw ${sp.yaw.toFixed(2)}`);
 await p.waitForFunction(() => __game.rxPlace()?.info().done, null, { timeout: 120000 }).catch(() => {});
 const info = await p.evaluate(() => __game.rxPlace().info());
-check(info.done && info.tyres > 200, 'tyres and finish line built', JSON.stringify(info));
+check(info.done && info.stacks > 120, 'tyre walls and finish line built', JSON.stringify(info));
 {
   await p.waitForTimeout(1500);
   const pn = await p.evaluate(() => ({ rx: !document.querySelector('#rxlap').classList.contains('hidden'), lap: getComputedStyle(document.querySelector('#lap')).display }));
@@ -119,10 +119,10 @@ const cut = await p.evaluate(async () => {
 });
 check(!!cut?.cancel, 'straight across the infield: lap cancelled', cut?.cancel);
 
-// a tyre row: into it at 30 km/h square on
+// a tyre wall: into it at 30 km/h square on (more of the walls: tools/rx-tyre-wall-test.mjs)
 const ty = await p.evaluate(async () => {
   const RX = (await import('/src/race/audrurx.json')).default, g = __game, car = g.car;
-  const row = RX.tyres[2], m = row[row.length >> 1], a = row[0], c = row[row.length - 1];
+  const row = RX.walls[2].pts, m = row[row.length >> 1], a = row[0], c = row[row.length - 1];
   const tx = c[0] - a[0], tz = c[1] - a[1], l = Math.hypot(tx, tz), nx = -tz / l, nz = tx / l;
   // from the side the course is on (the middle line's nearer side)
   let best = Infinity, bi = 0; for (let i = 0; i < RX.pts.length; i++) { const d = Math.hypot(RX.pts[i][0] - m[0], RX.pts[i][1] - m[1]); if (d < best) { best = d; bi = i; } }
@@ -134,7 +134,7 @@ const ty = await p.evaluate(async () => {
   for (let k = 0; k < 120; k++) { g.sim(1 / 60, {}); minD = Math.min(minD, Math.hypot(car.x - m[0], car.z - m[1])); roll = Math.max(roll, Math.abs(car.roll), Math.abs(car.pitch)); top = Math.max(top, car.y); }
   return { minD, roll: roll * 57.3, v: Math.abs(car.vx) * 3.6 };
 });
-check(ty.minD > 1.2, 'tyre row stops a car driven into it at 30 km/h', `nearest ${ty.minD.toFixed(2)} m to the row's middle, rocked ${ty.roll.toFixed(1)} deg, ${ty.v.toFixed(0)} km/h after`);
+check(ty.minD > 1.2, 'tyre wall stops a car driven into it at 30 km/h', `nearest ${ty.minD.toFixed(2)} m to the row's middle, rocked ${ty.roll.toFixed(1)} deg, ${ty.v.toFixed(0)} km/h after`);
 
 // the drives logged: each timed lap's, track 'rx', its own length; the lap running when the car was put at the tyres, given up
 await p.waitForTimeout(3000);

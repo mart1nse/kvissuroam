@@ -71,19 +71,27 @@ for k in (0, 1):                                                      # gaps: ca
     W[:, k] = np.interp(np.arange(n), idx, W[idx, k])
 W = np.clip(gaussian_filter1d(W, 1.5, axis=0), 3, 9)
 near = lambda x, z: int(np.argmin(np.hypot(R[:, 0] - x, R[:, 1] - z)))
-start = near(*P[0])                                                   # the black gantry at the lap's line
+# the start line: in the first corner, where the course is 2 m past the lap's own edge (Martin 7 Dec 2026, a blue line
+# drawn across the link's mouth: "start in the middle of the first corner, then it would not hinder ... a quick lap")
+off = lambda i: float(np.min(np.hypot(P[:60, 0] - R[i, 0], P[:60, 1] - R[i, 1])))
+gantry = near(*P[0])
+start = next(i for i in range(gantry, n) if off(i) >= HW[0] + 2)
 finish = near(21.6, 452.2)
-# the event's OUTER CLIP 1-8: the outside of each bend, the rear of the car within BAND of the edge while sliding
-CLIPS = [[near(-131, 150), near(-146, 147), -1],        # 1 the pit wall's side, turning in to the link
-         [near(-158, 166), near(-155, 184), -1],        # 2 the link's first left: its west edge
-         [near(-148, 222), near(-161, 235), 1],         # 3 after the link's right, the east edge of the stretch to the next left
-         [near(-153, 304), near(-141, 317), 1],         # 4 on the west side, the infield's edge
-         [near(-133, 325), near(-119, 336), -1],        # 5 the outside of the left into the loop
-         [near(-103.5, 338), near(-85.6, 337.7), 1],    # 6 the way in to the loop's right: its north (outer) edge
-         [near(-53.6, 362), near(-54.9, 382), 1],       # 7 the loop's leg back down: its east edge
-         [near(-38.9, 442.3), near(-40.9, 462.2), 1]]   # 8 the east edge after the right kink, before the last left
+# the event's OUTER CLIP zones: the rear of the car within BAND of the edge while sliding. The event's first (the pit
+# wall's side of the start straight) is left out: nothing of the run is on the start straight (Martin 7 Dec 2026)
+CLIPS = [[near(-158, 166), near(-155, 184), -1],        # 1 the link's first left: its west edge
+         [near(-148, 222), near(-161, 235), 1],         # 2 after the link's right, the east edge of the stretch to the next left
+         [near(-153, 304), near(-141, 317), 1],         # 3 on the west side, the infield's edge
+         [near(-133, 325), near(-119, 336), -1],        # 4 the outside of the left into the loop
+         [near(-103.5, 338), near(-85.6, 337.7), 1],    # 5 the way in to the loop's right: its north (outer) edge
+         [near(-53.6, 362), near(-54.9, 382), 1],       # 6 the loop's leg back down: its east edge
+         [near(-38.9, 442.3), near(-40.9, 462.2), 1]]   # 7 the east edge after the right kink, before the last left
+# a zone on the lap's own road gets a 1 after its side: no cones or flags are stood there (Martin 7 Dec 2026: "remove ...
+# all cones flags etc on the main circuit track")
+lapoff = lambda i: float(np.min(np.hypot(P[:, 0] - R[i, 0], P[:, 1] - R[i, 1])))
+for c in CLIPS: c.append(int(min(lapoff(c[0]), lapoff(c[1])) < 7))
 out = {'name': 'AUDRU DRIFT', 'step': 2, 'pts': [[round(float(x), 2), round(float(z), 2)] for x, z in R],
        'wl': [round(float(w), 2) for w in W[:, 0]], 'wr': [round(float(w), 2) for w in W[:, 1]],
-       'start': start, 'finish': finish, 'clips': CLIPS}
+       'gantry': gantry, 'start': start, 'finish': finish, 'clips': CLIPS}
 json.dump(out, open(os.path.join(ROOT, 'src/race/audrudrift.json'), 'w'), separators=(',', ':'))
 print(n, 'points', 'start', start, 'finish', finish, 'length', (finish - start) * 2, 'm', CLIPS)

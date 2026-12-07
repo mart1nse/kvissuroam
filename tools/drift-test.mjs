@@ -58,7 +58,7 @@ const run = (d) => {
   // the same slide with the car's rear near the outside edge in every zone
   const zone = (i) => COURSE.clips.find(([a, b]) => i >= a - 2 && i <= b + 2);
   const { r } = run(drive(S - 3, F + 3, 20, () => 30, (i) => { const z = zone(i); return z ? z[2] * ((z[2] > 0 ? COURSE.wl[i] : COURSE.wr[i]) - 1.2) : 0; }));
-  ok('the rear near the outer edge in all eight zones: eight clips', r.why === '' && r.clips === 255, `clips ${r.clips?.toString(2)} score ${r.score}`);
+  ok(`the rear near the outer edge in all ${COURSE.clips.length} zones: every clip`, r.why === '' && r.clips === (1 << COURSE.clips.length) - 1, `clips ${r.clips?.toString(2)} score ${r.score}`);
 }
 {
   const { c } = run(drive(S - 3, F + 3, 20, (i) => (i > 150 && i < 150 + Math.ceil((GRACE + 0.6) * 20 / 2) ? 0 : 30)));
@@ -130,6 +130,26 @@ for (const id of cars) {
   const j = judgeDrive(Float64Array.from(a), Float64Array.from(b), Float64Array.from(h), carLimits(spec), { noGas: true });
   ok(`${id}: the robot's run counts the same from its replay`, r.why === '' && r.score === c.score, `${r.score} points in ${r.t.toFixed(1)} s, ${r.clips.toString(2).replace(/0/g, '').length} clips, best x${r.combo.toFixed(2)}, ${Math.round(r.angle)} deg`);
   ok(`${id}: ... and holds against the car`, !j.why, j.why || `s over: pull ${j.pull}, grip ${j.grip}, stop ${j.stop}, top ${j.top}`);
+}
+// ---- 3. the drift run's steering help for keys (physics.js DRIFT_AID): the tail flicked out at 70 km/h and the key held
+// into the turn for 2 s. With the help the wheels are wound in less far and less fast; without the flag nothing changes.
+{
+  const held = (aid) => {
+    const car = createCar(CARS.m3, { x: 0, z: 0, y: 0, yaw: 0 });
+    let t = 0, on = -1, most = 0, at03 = 0;
+    for (let k = 0; k < 60 * 30; k++) {
+      const sp = Math.hypot(car.vx, car.vy);
+      if (on < 0 && sp * 3.6 >= 70) on = t;
+      const go = on >= 0, since = t - on;
+      stepCar(car, { left: go, right: false, up: 1, down: 0, handbrake: go && since < 0.3, driftAid: aid }, world, 1 / 60);
+      t += 1 / 60;
+      if (go && Math.abs(car.slipR || 0) > 0.2) { most = Math.max(most, -car.steer); }
+      if (go && since > 2) break;
+    }
+    return most * 180 / Math.PI;
+  };
+  const plain = held(false), aid = held(true);
+  ok('keys, the key held into a slide: the help winds the wheels in less far', aid < plain - 2, `${aid.toFixed(1)} against ${plain.toFixed(1)} deg`);
 }
 console.log(fail ? `${fail} FAILED` : 'all passed');
 process.exit(fail ? 1 : 0);

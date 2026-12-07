@@ -435,7 +435,8 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       }
       // the drift run's eight outer clips, as the event stood them: a few cones on the grass just past the tarmac's
       // edge along each zone (a rear that hangs over the edge sends them flying), and two each side of the finish
-      for (const [a, b, sd, lap] of DRIFT.clips) if (!lap) for (let k = 0; k < 4; k++) { const i = Math.round(a + (b - a) * k / 3), [x, z] = dAt(i, sd, 0.45); spots.push([x, z, k * 0.7]); }
+      // (a zone on the lap's own road: its cones on the edge line itself, not on the road; no flag there. Martin 7 Dec 2026)
+      for (const [a, b, sd, lap] of DRIFT.clips) for (let k = 0; k < 4; k++) { const i = Math.round(a + (b - a) * k / 3), [x, z] = dAt(i, sd, lap ? 0.1 : 0.45); spots.push([x, z, k * 0.7]); }
       for (const sd of [1, -1]) for (const off of [0.5, 1.3]) { const [x, z] = dAt(DRIFT.finish, sd, off); spots.push([x, z, off]); }
       cones = createCones({ group, spots, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: NEAR, size: CONE_SIZE, color: CONE, footColor: CONE_FOOT, sound });
       for (const m of cones.meshes) m.castShadow = shadows;

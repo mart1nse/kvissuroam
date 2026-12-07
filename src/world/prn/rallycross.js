@@ -18,7 +18,7 @@
 //    them up again. Known to the physics from the start, drawn when the car comes near.
 //  - a big tractor tyre lying at the hairpin island's tip (Martin 22:59: "bouncy and will move on very hard impact
 //    just a bit").
-//  - the finish line: a white line across the course at point 0.
+//  - the finish line: a white line across the course at point RX.finish (his red line after the hairpin, 7 Dec 23:41).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
@@ -278,7 +278,7 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
     // the finish line: white, 40 cm wide, across the course from border to border, laid in pieces on the ground
     {
       const pos = [], idx = [];
-      const i = 0, a = RX.L[i], b = RX.R[i], tx = P[1][0] - P[0][0], tz = P[1][1] - P[0][1], tl = Math.hypot(tx, tz), ux = (tx / tl) * 0.2, uz = (tz / tl) * 0.2;
+      const i = RX.finish || 0, a = RX.L[i], b = RX.R[i], tx = P[i + 1][0] - P[i][0], tz = P[i + 1][1] - P[i][1], tl = Math.hypot(tx, tz), ux = (tx / tl) * 0.2, uz = (tz / tl) * 0.2;
       const n = 12;
       for (let k = 0; k <= n; k++) {
         const [x, z] = lerp(a, b, k / n);

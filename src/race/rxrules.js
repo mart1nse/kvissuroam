@@ -1,6 +1,7 @@
 // The Audru rallycross lap's rules (Pärnu, ?audru=1; Martin 7 Dec 2026: "red is then the timing / finish line"). The
 // course is src/race/audrurx.json (tools/race/audru-rx.py: his painted borders): a middle line 1 m a point in driving
-// order, point 0 on the finish line, and the left and right borders beside each point.
+// order, and the left and right borders beside each point. The finish line is across point FINISH_I (RX.finish: Martin
+// 7 Dec 2026 23:41, "new finish / timing line", on the gravel just after the hook's hairpin); sectors count from it.
 // A lap runs from the line round to the line; its way round is counted in SECTORS, each reached in turn on the course
 // or a little off it. Off the course (the car's middle past a border by more than OUT_ROOM) for OFF_LONG seconds, or
 // FAR_OUT metres away, or a sector skipped, and the lap is cancelled. No penalty seconds.
@@ -14,8 +15,13 @@ export const OUT_ROOM = 1.0;               // m past a border still on the cours
 export const OFF_LONG = 3;                 // s off the course before the lap is cancelled
 export const FAR_OUT = 20;                 // m past a border: away from the course, the lap is cancelled
 export const LAP_MIN_MS = 30000;           // the least lap believed (~1060 m; about 45 s is quick)
-export const SPLIT_KEY = '50';
+// the checkpoints (RX.checkpoints, Martin 7 Dec 2026 23:46: his two yellow lines; before them one at half the lap with the
+// line at point 0, key '50': those laps' splits no longer compare)
+export const CPS = RX.checkpoints || [Math.round(N / 2)];
+export const SPLIT_KEY = `f${RX.finish || 0}c${CPS.join('c')}`;
 const wrap = (i) => ((i % N) + N) % N;
+export const FINISH_I = RX.finish || 0;
+const sectorOf = (i) => Math.floor((wrap(i - FINISH_I) / N) * SECTORS) % SECTORS;
 // each point's way to the left (NX, NZ) and its borders' distances (WL to the left, WR to the right)
 export const NX = new Float32Array(N), NZ = new Float32Array(N), WL = new Float32Array(N), WR = new Float32Array(N);
 for (let i = 0; i < N; i++) {
@@ -39,7 +45,7 @@ export function where(x, z, hint = -1) {
   if (hint < 0 || best > 30 * 30) for (let i = 0; i < N; i++) look(i);
   const off = (x - P[bi][0]) * NX[bi] + (z - P[bi][1]) * NZ[bi];
   const out = off >= 0 ? off - WL[bi] : -off - WR[bi];
-  return { i: bi, off, out, d: Math.sqrt(best), sec: Math.floor((bi / N) * SECTORS) % SECTORS };
+  return { i: bi, off, out, d: Math.sqrt(best), sec: sectorOf(bi) };
 }
 // on the course or just beside it (the panel shows, the others pass through)
 export function onCourse(x, z, hint = -1) {
@@ -85,11 +91,14 @@ function cross(ax, az, bx, bz, [cx, cz, dx, dz], tx, tz) {
   if (t < 0 || t > 1 || u < 0 || u > 1) return -1;
   return ex * tx + ez * tz > 0 ? t : -1;          // (forwards only)
 }
-const FIN = across(0), TX0 = -NZ[0], TZ0 = NX[0];     // (the way the course goes at the line: the left turned back)
-const HALF = Math.round(N / 2), MID = across(HALF), TXM = -NZ[HALF], TZM = NX[HALF];
+const FIN = across(FINISH_I), TX0 = -NZ[FINISH_I], TZ0 = NX[FINISH_I];     // (the way the course goes at the line: the left turned back)
+const CPL = CPS.map((i) => ({ seg: across(i), tx: -NZ[i], tz: NX[i] }));
 export const FINISH = FIN;
 export function crossed(ax, az, bx, bz) { return cross(ax, az, bx, bz, FIN, TX0, TZ0); }
-export function crossedSplit(ax, az, bx, bz) { return cross(ax, az, bx, bz, MID, TXM, TZM); }
+// checkpoint k: crossed (the share of the move, or -1), and how many sectors of the lap must be done before it counts
+// (two short of its own: a car that starts a lap near it does not count it)
+export function crossedCp(k, ax, az, bx, bz) { const c = CPL[k]; return cross(ax, az, bx, bz, c.seg, c.tx, c.tz); }
+export const cpSecs = (k) => Math.floor((wrap(CPS[k] - FINISH_I) / N) * SECTORS) - 2;
 export const lapDone = (st) => st.secs >= SECTORS - 1;
 // the start corridor's spawn: on its painted line, facing along it (the corridor runs east to the circuit)
 export function spawnPose() {

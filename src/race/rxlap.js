@@ -5,7 +5,7 @@
 import { fmtTime } from './race.js';
 import { RX_PART_S } from './laplines.js';
 
-import { RX_TRACK, onCourse, where, newLap, judgeStep, crossed, crossedSplit, SPLIT_KEY, lapDone, OFF_LONG, LAP_MIN_MS, SECTORS, inBox, inCorridor } from './rxrules.js';
+import { RX_TRACK, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, LAP_MIN_MS, inBox, inCorridor } from './rxrules.js';
 
 const LOCAL_KEY = 'kvissuroam.rxLaps.parnu';
 const SLOW_FREE = 2;
@@ -24,7 +24,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol><div class="msg"></div>`;
   hud?.appendChild(panel);
   const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg'), elMine = panel.querySelector('.mine');
-  // the checkpoint at half the lap (rxrules.js crossedSplit), and the finish: the time and, side by side, +/- against this
+  // the checkpoints (rxrules.js crossedCp: his two yellow lines, 7 Dec 2026 23:46), and the finish: the time and, side by side, +/- against this
   // browser's best lap in the car (ME) and the car's record (BEST), as a timed lap's on a circuit (src/race/race.js),
   // under the panel (as the velodrome's, Martin 1 Dec 2026: "on velodrom rename half lap to checkpoint. also when lap finished show all the diffs and
   // times etc as in the end of the toomemäe timed lap")
@@ -44,15 +44,16 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   // the record is yours: one figure, ME · BEST.
   function refLaps(carId) {
     const b = best(carId).mine;
-    const own = b ? { ms: b.ms, cp: b.cp === SPLIT_KEY && b.splits?.length === 1 ? b.splits[0] : null } : null;
+    const own = b ? { ms: b.ms, cps: b.cp === SPLIT_KEY && b.splits?.length === CPS.length ? b.splits : null } : null;
     const tp = bestFor?.(carId), r = refFor?.(carId, SPLIT_KEY);
     if (own && (!tp || b.ms <= tp.ms) && (!r || b.ms <= r.ms)) return { own, rec: own };
-    const rcp = r && r.splits?.length === 1 ? r.splits[0] : null;
-    return { own, rec: tp || r ? { ms: Math.min(tp?.ms ?? Infinity, r?.ms ?? Infinity), cp: rcp } : null };
+    const rcp = r && r.splits?.length === CPS.length ? r.splits : null;
+    return { own, rec: tp || r ? { ms: Math.min(tp?.ms ?? Infinity, r?.ms ?? Infinity), cps: rcp } : null };
   }
-  // k: 'cp' at the checkpoint, 'ms' at the finish
+  // k: the checkpoint's number (0, 1), or 'ms' at the finish
   function showSplit(label, t, ref, k) {
-    const own = ref?.own?.[k] ?? null, recT = ref?.rec?.[k] ?? null;
+    const at = (l) => (k === 'ms' ? l?.ms : l?.cps?.[k]) ?? null;
+    const own = at(ref?.own), recT = at(ref?.rec);
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
     const r = panel.getBoundingClientRect();
@@ -64,7 +65,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   }
   function hideSplit() { clearTimeout(splitTimer); split.classList.add('hidden'); }
 
-  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, inpT: {}, msg: '', msgUntil: 0, last: null };
+  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, cps: [], inpT: {}, msg: '', msgUntil: 0, last: null };
   const say = (t, s = 2.2) => { st.msg = t; st.msgUntil = performance.now() / 1000 + s; };
 
   // onPart(trace, kind, car): a lap given up after RX_PART_S seconds of it, its drive so far (src/race/laplines.js LINE_RX)
@@ -104,7 +105,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     get on() { return st.on; },
     get laps() { return laps; },
     get _lastTrace() { return lastTrace; },
-    get half() { return st.half; },              // (this lap's split, ms: tests)
+    get cps() { return st.cps; },                // (this lap's checkpoint times, ms: tests)
     best,
     cancel(why = 'LAP CANCELLED') { cancel(why, false); },
     // the car was put somewhere (a jump, R, the map, the garage): the lap ends without a word
@@ -145,15 +146,16 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
         if (moved > 40) { cancel('', false); st.prev = null; }
         else {
           if (st.running) {
-            // (the half way line, once a lap, after a quarter of it: a car on the back straight as the lap starts
-            // from a spot there does not count it)
-            if (st.half == null && st.j.secs >= SECTORS / 4) {
-              const g = crossedSplit(st.prev.x, st.prev.z, x, z);
+            // (the next checkpoint, in turn, once the lap has come near it by the sectors: a lap started from a spot
+            // just before one does not count it)
+            const k = st.cps.length;
+            if (k < CPS.length && st.j.secs >= cpSecs(k)) {
+              const g = crossedCp(k, st.prev.x, st.prev.z, x, z);
               if (g >= 0) {
                 const t = st.prevT + (time - st.prevT) * g - st.t0 - st.loopT + st.j.pen;
-                st.half = Math.round(t * 1000);
+                st.cps.push(Math.round(t * 1000));
                 st.ref ||= refLaps(carId);
-                showSplit('CHECKPOINT', t, st.ref, 'cp');
+                showSplit(CPS.length > 1 ? `CHECKPOINT ${k + 1}` : 'CHECKPOINT', t, st.ref, k);
               }
             }
             const ev = judgeStep(st.j, x, z, Math.max(0, time - st.prevT));
@@ -170,7 +172,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
                 const lap = { ms: Math.round(total * 1000), car: carId, carShort, at: new Date().toISOString(), inp: used, track: RX_TRACK };
                 if (pen) lap.pen = pen;
                 if (st.looped) lap.loop = 1;
-                if (st.half > 0 && st.half < lap.ms) { lap.splits = [st.half]; lap.cp = SPLIT_KEY; }
+                if (st.cps.length === CPS.length && st.cps.every((v, i) => v > (st.cps[i - 1] || 0)) && st.cps[st.cps.length - 1] < lap.ms) { lap.splits = st.cps.slice(); lap.cp = SPLIT_KEY; }
                 const trace = rec?.finish(tc, time, car);
                 lastTrace = trace;
                 const net = bestFor?.(carId), { mine, today } = best(carId);
@@ -194,7 +196,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
             else if (canStart()) {
               if (!st.running) onEvent?.('start');
               onEvent?.('lap');
-              st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.half = null; st.ref = null;
+              st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.cps = []; st.ref = null;
               rec?.begin(tc); st.lapCar = carId;
             }
           }

@@ -76,12 +76,12 @@ finish = near(21.6, 452.2)
 # the event's OUTER CLIP 1-8: the outside of each bend, the rear of the car within BAND of the edge while sliding
 CLIPS = [[near(-131, 150), near(-146, 147), -1],        # 1 the pit wall's side, turning in to the link
          [near(-158, 166), near(-155, 184), -1],        # 2 the link's first left: its west edge
-         [near(-143, 198), near(-145, 216), 1],         # 3 the link's right: its east edge
+         [near(-148, 222), near(-161, 235), 1],         # 3 after the link's right, the east edge of the stretch to the next left
          [near(-153, 304), near(-141, 317), 1],         # 4 on the west side, the infield's edge
          [near(-133, 325), near(-119, 336), -1],        # 5 the outside of the left into the loop
-         [near(-104, 338), near(-88, 338), -1],         # 6 the loop's first part, the south edge
-         [near(-58, 350), near(-54, 370), 1],           # 7 the loop's right: its east edge
-         [near(-39, 448), near(-41, 466), -1]]          # 8 the outside of the last left
+         [near(-103.5, 338), near(-85.6, 337.7), 1],    # 6 the way in to the loop's right: its north (outer) edge
+         [near(-53.6, 362), near(-54.9, 382), 1],       # 7 the loop's leg back down: its east edge
+         [near(-38.9, 442.3), near(-40.9, 462.2), 1]]   # 8 the east edge after the right kink, before the last left
 out = {'name': 'AUDRU DRIFT', 'step': 2, 'pts': [[round(float(x), 2), round(float(z), 2)] for x, z in R],
        'wl': [round(float(w), 2) for w in W[:, 0]], 'wr': [round(float(w), 2) for w in W[:, 1]],
        'start': start, 'finish': finish, 'clips': CLIPS}

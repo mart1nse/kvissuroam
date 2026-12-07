@@ -6,7 +6,7 @@
 // down (wheel, finger); the left and right keys step to the car before or after, up and down a row.
 // The pictures are renders of the game's own car models (public/cars/: a small one for the tiles, a bigger one only
 // for the picked car), loaded with the garage and let go with it.
-import { TALLINN } from './city.js';
+import { TALLINN, PARNU } from './city.js';
 const BASE = import.meta.env.BASE_URL;
 const HUE = { EVERYDAY: '#9dffd8', ELECTRIC: '#2ff3ff', PERFORMANCE: '#ff8fc4', 'LOCAL HEROES': '#ffd45e' };
 
@@ -62,7 +62,7 @@ export function createGarage({ root, cars, groups: defs, picked, onPick }) {
     const note = panel.querySelector('.gnote');
     note.textContent = s.note || '';
     note.hidden = !s.note;
-    panel.title = TALLINN && id === 'bus' ? s.blurb.replace('GoBus line 8', 'TLT line 38') : s.blurb;
+    panel.title = id !== 'bus' ? s.blurb : TALLINN ? s.blurb.replace('GoBus line 8', 'TLT line 38') : PARNU ? s.blurb.replace('GoBus line 8', 'Pärnu line 6') : s.blurb;
     const [dl0, dl1, dl2] = panel.querySelectorAll('.gfigs > div');
     const b = bars(r);
     dl0.querySelector('dd').innerHTML = `${r.powerKw}<small>kW</small>`;

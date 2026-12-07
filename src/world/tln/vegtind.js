@@ -8,7 +8,7 @@
 //     behind the bow's bulwark, the saloon's blue front with its windows, the saloon roof sloping up to the bridge;
 //   - the saloon's big dark windows (five, then two), a row of small square black windows under the upper edge all along;
 //   - VEGTIND in big black letters on the bow, the Tallinna Transport logo (the black disc with the white double-lined T)
-//     and name aft of the windows, VEGTIND and TALLINN at the stern, on both sides;
+//     and name aft of the windows, VEGTIND and TALLINN at the stern, on both sides (the badge and name drawn as on the buses, drawTltName);
 //   - the bridge with its raked windows, the small cabin behind it, the radar arch and mast with its antennas, the
 //     liferaft canisters, the tall boarding ladder frame, an equipment box and the little crane at the stern, railings
 //     all round, orange lifebuoys; two mooring lines to the quay.
@@ -19,6 +19,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { shapes } from './piritasild.js';
+import { drawTltName } from '../../cars/models/bus.js';
 
 // where it lies: the middle on the water, the way the bow points (along the quay's edge, measured on the air photo); the
 // map's ground slopes into the sea over the last two metres of the quay, so the hull lies just off where it meets the water
@@ -34,23 +35,6 @@ const COL = {
   glass: 0x262e36, frame: 0x14171b, black: 0x111316, rail: 0xe9ebea, grey: 0x9aa0a4, dark: 0x3a3f44, buoy: 0xe0662e,
   raft: 0xeeeeea, rope: 0xcfc3a3, tyre: 0x1c1d1f,
 };
-
-// Tallinna Transport's badge (Martin's picture of it, 7 Dec): a round black disc, inside it two T's in white, one inside
-// the other: two bars across, one under the other, and two stems side by side that turn out into the lower bar
-export function drawTltBadge(g, cx, cy, r, ink = '#15171b') {
-  g.save();
-  g.fillStyle = ink; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#ffffff'; g.lineWidth = r * 0.11; g.lineCap = 'butt'; g.lineJoin = 'round';
-  const X = (v) => cx + v * r, Y = (v) => cy + v * r;
-  g.beginPath(); g.moveTo(X(-0.56), Y(-0.44)); g.lineTo(X(0.56), Y(-0.44)); g.stroke();       // the upper T's bar
-  g.beginPath(); g.moveTo(X(-0.52), Y(-0.22)); g.lineTo(X(0.52), Y(-0.22)); g.stroke();       // the lower T's bar
-  for (const s of [-1, 1]) {
-    // a stem from the upper bar down, bending out into the lower bar where it crosses it
-    g.beginPath(); g.moveTo(X(s * 0.13), Y(-0.44)); g.lineTo(X(s * 0.13), Y(0.64)); g.stroke();
-    g.beginPath(); g.moveTo(X(s * 0.13), Y(0.02)); g.quadraticCurveTo(X(s * 0.13), Y(-0.22), X(s * 0.36), Y(-0.22)); g.stroke();
-  }
-  g.restore();
-}
 
 export function createVegtind(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
@@ -263,14 +247,9 @@ export function createVegtind(scene, world, { shadows = true } = {}) {
     g.fillStyle = INK; g.textBaseline = 'middle'; g.textAlign = 'center';
     g.font = `bold 84px ${FONT}`;
     g.save(); g.translate(256, 52); g.scale(Math.min(1, 500 / g.measureText('VEGTIND').width), 1); g.fillText('VEGTIND', 0, 0); g.restore();
-    // the logo: the round black badge with Tallinna Transport's two intertwined T's in white, the name beside it
-    {
-      const cx = 34, cy = 136, r = 30;
-      drawTltBadge(g, cx, cy, r, INK);
-      g.fillStyle = INK; g.textAlign = 'left'; g.font = `bold 46px ${FONT}`;
-      const w = g.measureText('Tallinna Transport').width;
-      g.save(); g.translate(78, cy + 2); g.scale(Math.min(1, 426 / w), 1); g.fillText('Tallinna Transport', 0, 0); g.restore();
-    }
+    // the logo: the round black badge with Tallinna Transport's two intertwined T's in white and the name beside it,
+    // drawn as on the buses (Martin, 7 Dec: "round black circle with white double T logo inside")
+    drawTltName(g, 4, 137, 60, INK, '#ffffff');
     g.textAlign = 'center';
     g.font = `bold 44px ${FONT}`; g.fillText('VEGTIND', 128, 196);
     g.font = `bold 28px ${FONT}`; g.fillText('TALLINN', 128, 238);

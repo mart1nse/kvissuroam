@@ -54,7 +54,7 @@ function drawTlt(g, cx, cy, h) {
 // black. The T's are holes in the disc: `inside` is the colour behind it (white on the back, teal on the front), or
 // null to cut them out of the picture so the body's own white shows through (Martin, 7 Dec: "empty from the inside").
 // h = the disc's diameter; (x, cy) = its left edge and middle. Returns the width drawn.
-function drawTltName(g, x, cy, h, ink = '#000', inside = '#f4f5f3') {
+export function drawTltName(g, x, cy, h, ink = '#000', inside = '#f4f5f3') {
   g.save();
   const r = h / 2, bx = x + r;
   g.fillStyle = ink; g.beginPath(); g.arc(bx, cy, r, 0, 7); g.fill();

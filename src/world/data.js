@@ -1027,9 +1027,13 @@ export async function loadWorldData(onProgress = () => {}) {
     kerbAt(x, z) { return bumps.length === 0 ? 0 : bumpAt(x, z, true); },
     // The raised ground of those shapes that draw it as ground (a bump with top(x0, z0, size, out)
     // pushes triangles [x, y, z, ...] in that square), for the ground tiles to draw with their own look.
+    // (a bump marked smooth, a rounded shape such as the Audru rallycross's earth banks, after the others, from
+    // out.smoothFrom: the tiles give its triangles shared normals, not flat facets)
     bumpTops(x0, z0, size) {
       const out = [];
-      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) b.top(x0, z0, size, out);
+      let sm = null;
+      for (const b of bumps) if (b.top && !(b.x1 < x0 || b.x0 > x0 + size || b.z1 < z0 || b.z0 > z0 + size)) b.top(x0, z0, size, b.smooth ? (sm ||= []) : out);
+      if (sm?.length) { out.smoothFrom = out.length; for (let i = 0; i < sm.length; i++) out.push(sm[i]); }
       return out.length ? out : null;
     },
 

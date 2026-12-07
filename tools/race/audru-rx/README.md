@@ -21,3 +21,19 @@ The scripts here are one-off working scripts from the rounds on pictures. They r
 
 In `borders.json`, `gravel` holds the index range of the gravel part. `audru-rx.py` turns it into metres along the
 course and adds the 10 m blends, the tyre rows and the start corridor.
+
+## Tyre walls, banks, tractor tyre and the hairpin's gravel fade (Martin, 7 Dec 2026 evening)
+
+- Where the walls stand comes from his 2024 kaldaerofotod (the screenshots in /mnt/project-files/), registered to the
+  game frame (template search over angle and scale, then ECC affine, then a homography on the grey road masks). The
+  black tyre rows seen there are the `WALLS` list in `audru-rx.py`: side, course index range, and the name, each with
+  the screenshot that shows it. Two black strips by the start corridor were left out (not sure what they are).
+- Each wall is lorry tyres three high (`LORRY_R` 0.5 m), with a grass bank behind it (`rallycross.js` `bank()`,
+  a smooth bump drawn with the ground's own grass). The hairpin island's wall is held off the belt barrier
+  (read from `src/world/prn/audru-dress.json`) and has no bank.
+- `tractor` is the big tractor tyre at the island's tip (his pink ring), 3.5 m past the island wall's end.
+- `rim.json` holds the light rim widths that I measured on the photo inside and along the hairpin (course points 0-110,
+  his blue outlines). `audru-rx.py` smooths them into `rim` with road flags from `vectors.json`, so that no gravel fade
+  goes over painted road. `rallycross.js` `rxVectors` paints the fade bands.
+- Tests: `node tools/rx-tyre-wall-test.mjs` (crashes into the walls and the tractor tyre, and the garage mend),
+  `node tools/rx-lap-test.mjs`. Pictures: `node tools/rx-wall-shots.mjs`.

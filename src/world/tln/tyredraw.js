@@ -116,15 +116,17 @@ export function backBoards(front, back, depth, y, every = 3, chunk = 6) {
 // A wall that gives: its stacks to the physics (tyrewall.js) at once, so the cars meet them before they are drawn;
 // mesh(list) makes its instanced mesh (in the place's queued job), list: the stacks as tyreWallMesh takes them, in the
 // order of `stacks`.
-export function givingWall(world, stacks, name) {
-  const W = addTyreWall(world, stacks.map((s) => ({ x: s.x, z: s.z, bx: s.bx, bz: s.bz, room: s.room, tyres: s.short ? 4 : 5 })), { name });
+// opts: addTyreWall's (the tyres' size and weight; tyres: how many high a stack is, 5 by default)
+export function givingWall(world, stacks, name, opts = {}) {
+  const high = opts.tyres || 5;
+  const W = addTyreWall(world, stacks.map((s) => ({ x: s.x, z: s.z, bx: s.bx, bz: s.bz, room: s.room, tyres: s.short ? high - 1 : high })), { name, ...opts });
   return {
     W,
-    mesh(list, seed) {
-      const im = tyreWallMesh(list, seed);
+    mesh(list, seed, shape) {
+      const im = tyreWallMesh(list, seed, shape);
       // (its stacks may slide a few metres: the bounds take that in)
       im.boundingSphere.radius += 4;
-      walls.push({ W, im, base: list.map((s) => ({ x: s.x, y: s.y, z: s.z, yaw: s.yaw, sy: s.short ? 0.8 : 1 })) });
+      walls.push({ W, im, base: list.map((s) => ({ x: s.x, y: s.y, z: s.z, yaw: s.yaw, sy: s.short ? (high - 1) / high : 1 })) });
       W.anyDirty = true;
       W.dirty.fill(1);
       return im;
@@ -173,7 +175,7 @@ function stackMatrix(W, i, b) {
   }
   const lx = W.lx[i], lz = W.lz[i], la = Math.hypot(lx, lz);
   if (la > 1e-4) _m.premultiply(_a.makeRotationAxis(_ax.set(lz / la, 0, -lx / la), la));
-  const sink = (W.tyres0[i] - W.tyres[i]) * TYRE_H * b.sy;
+  const sink = (W.tyres0[i] - W.tyres[i]) * W.H * b.sy;
   _m.setPosition(b.x + W.dx[i], b.y - sink, b.z + W.dz[i]);
   return _m;
 }
@@ -206,7 +208,10 @@ export function tickWalls(world, car, dt) {
         const w = walls.find((q) => q.W === T.wall);
         if (w) { w.im.getColorAt(T.stack, _c); loose.setColorAt(k, _c); loose.instanceColor.needsUpdate = true; }
       }
-      _m.makeRotationY(T.yaw);
+      // (a tyre of another size than Pirita's: the one shape scaled to it)
+      const W = T.wall, sr = W.R / STACK_R;
+      _m.makeScale(sr, W.H / TYRE_H, sr);
+      _m.premultiply(_a.makeRotationY(T.yaw));
       _m.premultiply(_a.makeRotationAxis(_ax.set(T.ax, 0, T.az), T.ang));
       _m.setPosition(T.x, T.y, T.z);
       loose.setMatrixAt(k, _m);

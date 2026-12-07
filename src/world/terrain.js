@@ -615,6 +615,7 @@ export function createTerrain(world, renderer, opts) {
           kg.setAttribute('position', new THREE.Float32BufferAttribute(kt, 3));
           kg.setAttribute('uv', new THREE.BufferAttribute(kuv, 2));
           kg.computeVertexNormals();
+          if (kt.smoothFrom !== undefined) smoothNormals(kg, kt.smoothFrom / 3);
           const km = new THREE.Mesh(kg, matLow);
           km.receiveShadow = true;
           km.matrixAutoUpdate = false;
@@ -784,4 +785,21 @@ export function createTerrain(world, renderer, opts) {
   }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
   return { group, update, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
+}
+
+// The triangles from vertex v0 on (a bump's rounded top, world.bumpTops smoothFrom): each corner the mean of the normals of
+// the faces that meet there (by position), so a curved bank is shaded smooth, not in facets
+function smoothNormals(g, v0) {
+  const pos = g.attributes.position.array, nor = g.attributes.normal.array, sum = new Map();
+  const key = (i) => Math.round(pos[i] * 200) * 4194304 + Math.round(pos[i + 2] * 200);
+  for (let i = v0 * 3; i < pos.length; i += 3) {
+    const k = key(i);
+    let a = sum.get(k);
+    if (!a) sum.set(k, (a = [0, 0, 0]));
+    a[0] += nor[i]; a[1] += nor[i + 1]; a[2] += nor[i + 2];
+  }
+  for (let i = v0 * 3; i < pos.length; i += 3) {
+    const a = sum.get(key(i)), l = Math.hypot(a[0], a[1], a[2]) || 1;
+    nor[i] = a[0] / l; nor[i + 1] = a[1] / l; nor[i + 2] = a[2] / l;
+  }
 }

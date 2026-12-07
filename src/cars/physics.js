@@ -111,6 +111,12 @@ const DONUT_SETTLE = 0.15;       // ...a donut being under way once the tail has
 const KICK_A = 2.2, KICK_BAND = 1.0, KICK_TAU = 0.04;   // ...and it eases off while the car already swings its way faster than KICK_A, gone at KICK_A + KICK_BAND (rad/s2)
 const DONUT_EASE = 4;            // ...its moment changing at most this much a second (share of DONUT)
 const EV_SLIDE_REAR = 0.7;
+// A two-motor EV that sets its split from the line it expects the car to take (spec.split, the bZ4X: Martin 7 Dec 2026)
+const SPLIT_G = [0.1, 0.5];      // ...a bend counts from this sideways g the wheel and the speed ask for, all of it from the second
+const SPLIT_RATE = 0.12;         // ...the wheel turned in (or out) this fast is all of a turn-in (an exit) (rad/s of road wheel)
+const SPLIT_EASE = 10;           // ...the motors' torque follows the wanted split this quickly (1/s: 0.1 s)
+const SPLIT_HOLD = 1.2;          // ...the exit's share lasts this long out of the bend, as the car pulls away (s)
+const SPLIT_SLIP = [0.4, 1.5];   // ...the rear tread running this much faster than the front's (m/s) begins, and is all of, wheel slip
 const VC_V = 2;                 // a viscous coupling has made its whole shift once one axle runs this far ahead (m/s)
 const PIVOT_KMH = [10, 20];      // a four-wheel-drive hairpin pivot (handbrake, full lock, floored) is all there with the rear axle slower than this, gone past the second (km/h)
 const PIVOT_PUSH = 0.16, PIVOT_YAW = 2.8, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
@@ -407,6 +413,37 @@ export function evKw(s, throttle, brake, wAbs, vAbs, reversing, use = 0, inK = 1
   let f = evRegen(s, vAbs, use, inK);
   if (brake > 0 && e.regenG) f += Math.max(0, Math.min(REGEN_PEDAL_G, e.regenG + brake * (s.brakeG ?? 1.05)) * s.mass * G * regenFade(vAbs) - f) * pedalK;
   return -Math.min(e.regenKw ?? 1e9, (f * vAbs * s.efficiency) / 1000);
+}
+
+// The bZ4X's turning control (spec.split, Toyota's own description, Martin 7 Dec 2026): it reads the line the driver
+// means to take from the speed and the steering wheel's angle and sets each motor's torque to suit. As the wheel is
+// turned in, more of the drive goes to the front wheels for a quicker turn-in; through the bend more to the rear, so
+// the car follows the line the driver set rather than being pulled wide by its front tyres; out of the bend, the wheel
+// unwinding with the throttle on, more to the rear again for traction; and when a wheel slips it puts stability first.
+// Before, the split was 50:50 whatever happened (as the two motors are equal): floored in a 0.9 g bend at 60 km/h the
+// fronts were asked for 7 kN while holding the car in the bend on 40 % of its weight, and the car stopped turning,
+// 30 deg/s to 9 in half a second. sp: rear shares { turnIn, mid, exit, slip } (base, the motors' own, on a straight).
+function splitShare(car, sp, base, throttle, L, dt) {
+  const cl = (x) => Math.min(1, Math.max(0, x));
+  const st = Math.abs(car.steer);
+  const rate = (st - (car.splitSt ?? st)) / dt;
+  car.splitSt = st;
+  car.splitRate = (car.splitRate ?? 0) + (rate - (car.splitRate ?? 0)) * Math.min(1, dt * 15);
+  // (the sideways g the line asks for: the wheel's angle at this speed, as on a car that grips)
+  const v = Math.max(0, car.vx);
+  const bend = cl((v * v * Math.tan(st) / (L * G) - SPLIT_G[0]) / (SPLIT_G[1] - SPLIT_G[0]));
+  const turnIn = cl(car.splitRate / SPLIT_RATE) * bend;
+  // (the exit: the wheel unwinding out of a bend with the throttle on, kept up while the car pulls away)
+  const out = cl(-car.splitRate / SPLIT_RATE) * cl(throttle / 0.5) * cl(bend * 3);
+  car.splitOut = Math.max(out, (car.splitOut ?? 0) - (throttle > 0.3 ? dt / SPLIT_HOLD : dt * 4));
+  let want = base + (sp.mid - base) * bend;
+  want += (sp.turnIn - want) * turnIn;
+  want += (sp.exit - want) * car.splitOut;
+  // (wheel slip: the rear tread spinning up ahead of the front's takes the rear's extra share back for stability)
+  const slip = cl((car.slipVR - car.slipVF - SPLIT_SLIP[0]) / (SPLIT_SLIP[1] - SPLIT_SLIP[0]));
+  if (want > sp.slip) want += (sp.slip - want) * slip;
+  car.splitR = (car.splitR ?? base) + (want - (car.splitR ?? base)) * Math.min(1, dt * SPLIT_EASE);
+  return car.splitR;
 }
 
 function engineForce(car, throttle, dt) {
@@ -1496,7 +1533,7 @@ function substep(car, input, world, dt) {
   // brakes grip like static friction at a standstill, see bSign)
   const brakeF = brakeTotal * 0.66, brakeR = brakeTotal * 0.34 * (1 - BURN_REAR * car.burn * Math.min(1, car.burnT / BURN_FEEL));
   // Share of the drive sent to the rear axle. Two-motor EVs have a fixed
-  // split set by their motors; an on-demand coupling sends more to the rear
+  // split set by their motors (the bZ4X's own turning control moves it, spec.split); an on-demand coupling sends more to the rear
   // only once the front wheels start to spin. Nothing moves torque towards
   // the axle with grip to spare, so a rear-biased car that floors it on a
   // loaded rear axle can break the tail loose while the front still grips.
@@ -1517,6 +1554,7 @@ function substep(car, input, world, dt) {
   // speed it lets the rear motor do more of the work, so the front wheels stop
   // dragging the car straight and the slide can be held on the throttle
   // (as the drift modes of powerful twin-motor cars do).
+  if (s.split && s.drive === 'awd' && !car.reversing) shareR = splitShare(car, s.split, base, throttle, L, dt);
   const bodySlip = Math.abs(Math.atan2(car.vy, Math.max(car.vx, 1)));
   if (donutHelp && s.drive === 'awd' && s.engine.type === 'ev' && throttle > 0.5 && !car.reversing) {
     const kSlide = Math.min(1, Math.max(0, (bodySlip - 0.08) / 0.15)) * Math.min(1, Math.max(0, (110 - speed * 3.6) / 30));
@@ -2387,7 +2425,7 @@ export function resetCar(car, pose) {
   car.airborne = false; car.airTime = 0; car.landed = 0; car.pitchRate = car.rollRate = 0;
   car.tip = null; car.tipped = 0; car.roofG?.fill(NaN); car.highAt = undefined; car.onHigh = false; car.rise = 0; car.onTop = car.carriedBy = null;
   car.vx = car.vy = car.yawRate = 0;
-  car.steer = 0; car.slipV = car.slipVF = car.slipVR = 0; car.spin = 0; car.useF = car.useR = 0; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false; car.reversing = false; car.burnHold = false; car.yawPrev = undefined; car.yawAcc = 0; car.bandT = 0; car.inDonut = false; car.bog = 0; car.donutVmax = 0; car.liftSoft = 0; car.donutYaw = undefined; car.kickSoft = 0; car.boost = 0; car.shaft = 0; car.carry = 0; car.revCut = 0; car.csHold = 0; car.slipRPrev = 0; car.evSlide = 0; car.tcK = undefined; car.stabV = 0; car.sootKm = 0; car.free = undefined; car.dump = 0; car.hbOpen = false; car.giveT = 0; car.giveDur = undefined; car.inT = 0; car.inDir = 0;
+  car.steer = 0; car.slipV = car.slipVF = car.slipVR = 0; car.spin = 0; car.useF = car.useR = 0; car.gear = 1; car.shiftTimer = 0; car.manual = 0; car.locked = false; car.reversing = false; car.burnHold = false; car.yawPrev = undefined; car.yawAcc = 0; car.bandT = 0; car.inDonut = false; car.bog = 0; car.donutVmax = 0; car.liftSoft = 0; car.donutYaw = undefined; car.kickSoft = 0; car.boost = 0; car.shaft = 0; car.carry = 0; car.revCut = 0; car.csHold = 0; car.slipRPrev = 0; car.evSlide = 0; car.tcK = undefined; car.stabV = 0; car.sootKm = 0; car.free = undefined; car.dump = 0; car.hbOpen = false; car.giveT = 0; car.giveDur = undefined; car.inT = 0; car.inDir = 0; car.splitR = car.splitSt = car.splitRate = car.splitOut = undefined;
   car.inWater = false; car.sunk = false; car.waterTime = 0;
   // (the options' MANUAL gearbox, car.hand: put somewhere, the lever is in first; the drag strip keeps its own, car.stick)
   if (!car.stick) { car.neutral = false; car.stickRev = false; }

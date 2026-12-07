@@ -35,7 +35,14 @@ import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrul
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
 // as painted, past src/world/pastel.js, which made it #8c9ec5: Martin 6 Dec 2026, "add just a touch of blue back to the pastel kerbs")
-const BLUE = 0x7b91c0, WHITE = 0xe6e3dc, LINE = 0xe9e6df;
+const BLUE = 0x7b91c0, WHITE = 0xdcd9d2, BLACK = 0x34353c, LINE = 0xe9e6df;
+// (the black a soft charcoal, as the photo's worn black reads: Martin's pastel rule keeps strong colours out)
+// a kerb's shape across, from 2 cm inside the track's edge (u 0) to its grass side (u 1), as Martin's close-up of 7 Dec
+// 2026 shows it: a foot rising from the tarmac, a rounded crown past the middle, a short face down to the grass.
+// [u, m over the ground, a face (shaded), 1 where no surface goes on to the next point (the face is its own: the crown's
+// shading stays round)]
+const KERB_SHAPE = [[0, 0.004, 0], [0.12, 0.03, 0], [0.34, 0.06, 0], [0.56, 0.073, 0], [0.78, 0.069, 0], [1, 0.05, 0, 1], [1, 0.05, 1], [1, 0, 1]];
+const KERB_SLABS = 6;                    // slabs a flag band (his close-up)
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
 const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
 const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, CONE_FOOT = 0x3a3a40, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
@@ -209,48 +216,85 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         const A = at(sa, -(HW[sa] + out)), B = at(sb, -(HW[sb] + out)), f = along[i - sa] / along[sb - sa];
         return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
       };
+      // (none under a kerb either: the kerb's foot slopes up from the track's edge over it)
+      const under = { 1: new Uint8Array(N), '-1': new Uint8Array(N) };
+      for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) under[k.s][(k.a + j) % N] = 1;
       for (const s of [1, -1]) {
         const O = s === 1 ? DRESS.openL : DRESS.openR;
         for (let i = 0; i < N; i++) {
           const j = (i + 1) % N;
-          if (O[i] || O[j]) continue;
+          if (O[i] || O[j] || under[s][i]) continue;
           quad(pos, col, idx, [y(lineAt(i, s, -LINE_IN)), y(lineAt(i, s, LINE_OUT)), y(lineAt(j, s, -LINE_IN)), y(lineAt(j, s, LINE_OUT))], cl);
         }
         if (jobs.late()) yield;
       }
       mesh(pos, col, idx, flat(4));
     }
-    // ---- the kerbs: each with the stripes the photo shows on it (a white or a blue piece every 0.6 m), ribbed
+    // ---- the kerbs: the Estonian flag's bands as the photo shows them (Martin 7 Dec 2026: "btw the kerbs have the estonian
+    // flag theme in the audru circuit"): white, black and blue, each about 2.4 m, in the order and from the place each kerb's
+    // own photo has (`f`, tools/race/audru-kerbflag.py). Each band is six concrete slabs with a rounded top, as his close-up
+    // from the track shows them: a low lip at the track's edge rising to a crown past the middle and down a little to the
+    // grass, and a dark joint between slabs (the joints and the slabs' rounded ends are in the rib picture, the crown in
+    // the shape). 7.5 cm at the crown: the worn line and the tyre marks still lie over it (src/world/prn/audruline.js).
     {
-      const pos = [], col = [], idx = [], uv = [];
-      const cb = new THREE.Color(BLUE), cw = new THREE.Color(WHITE), E = 0.3;      // (a piece is 0.3 of a lap point)
-      const yk = (q) => [q[0], h(q[0], q[1]) + 0.045, q[1]];
+      const pos = [], col = [], idx = [], uv = [], wear = [];
+      const FLAGC = [new THREE.Color(WHITE), new THREE.Color(BLACK), new THREE.Color(BLUE)];
       let seed = 31;
       const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-      // (how near a piece is to its corner's apex, 0..1: the lap's bend there against the sharpest of that kerb, each piece's own)
-      const wear = [];
+      // (how near a place on a kerb is to its corner's apex, 0..1: the lap's bend there against the sharpest of that kerb)
       const bend = (i) => { const a = P[wrap(i - 2)], b = P[wrap(i)], c = P[wrap(i + 2)]; return Math.abs(Math.atan2((c[0] - b[0]) * (b[1] - a[1]) - (c[1] - b[1]) * (b[0] - a[0]), (c[0] - b[0]) * (b[0] - a[0]) + (c[1] - b[1]) * (b[1] - a[1]))); };
       for (const k of DRESS.kerbs) {
         const bs = []; for (let j = -2; j <= k.n + 2; j++) bs.push(bend(k.a + j));
         const sm = bs.map((_, j) => { let t = 0, n = 0; for (let q = Math.max(0, j - 3); q <= Math.min(bs.length - 1, j + 3); q++) { t += bs[q]; n++; } return t / n; });
         const top = Math.max(...sm) || 1;
         const apexAt = (f) => { const j = Math.min(sm.length - 1, Math.max(0, Math.round(f) + 2)); return Math.pow(sm[j] / top, 1.5); };
-        for (let e = 0; e < k.p.length; e++) {
-          const f0 = e * E, f1 = Math.min(k.n, f0 + E);
-          if (f1 <= f0) break;
-          const i0 = k.a + Math.floor(f0), i1 = k.a + Math.floor(f1 - 1e-6);
-          // (every piece a shade of its own: paint worn by tyres and weather)
-          const c = (k.p[e] === '1' ? cw : cb).clone().multiplyScalar(0.86 + rnd() * 0.2);
-          quad(pos, col, idx, [yk(atF(i0, f0 - Math.floor(f0), -0.02, k.s)), yk(atF(i0, f0 - Math.floor(f0), k.w, k.s)), yk(atF(i1, f1 - (i1 - k.a), -0.02, k.s)), yk(atF(i1, f1 - (i1 - k.a), k.w, k.s))], c);
-          uv.push(0, f0 * 4, 1, f0 * 4, 0, f1 * 4, 1, f1 * 4);            // (a rib every 50 cm along the kerb)
-          const w0 = apexAt(f0), w1 = apexAt(f1);
-          wear.push(w0, w0, w1, w1);
+        // the kerb's own length along its middle (on a bend's outside longer than the lap's 2 m a point), every 10 cm of lap
+        const F = [], A = [];
+        for (let f = 0, last = null; f <= k.n + 1e-6; f += 0.05) {
+          const q = atF(k.a + Math.floor(f), f - Math.floor(f), k.w / 2, k.s);
+          A.push(last ? A[A.length - 1] + Math.hypot(q[0] - last[0], q[1] - last[1]) : 0); F.push(f); last = q;
         }
+        const L = A[A.length - 1];
+        const fAt = (t) => { let lo = 0, hi = A.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m] <= t) lo = m; else hi = m; } return F[lo] + (F[hi] - F[lo]) * ((t - A[lo]) / ((A[hi] - A[lo]) || 1)); };
+        const [band, off, order] = k.f || [2.42, 0, 0];
+        const slab = band / KERB_SLABS, step = slab * 2;          // (a row of the shape every second joint)
+        // the rows: every second joint, and both ends
+        const ts = [0];
+        for (let j = Math.ceil(off / step + 1e-6); j * step - off < L - 0.05; j++) if (j * step - off > 0.05) ts.push(j * step - off);
+        ts.push(L);
+        for (let r = 0; r + 1 < ts.length; r++) {
+          const t0 = ts[r], t1 = ts[r + 1], bi = Math.floor(((t0 + t1) / 2 + off) / band) % 3;
+          const c = FLAGC[order ? [0, 2, 1][bi] : bi].clone().multiplyScalar(0.9 + rnd() * 0.14);   // (each pair of slabs worn its own way)
+          const o = pos.length / 3;
+          for (const t of [t0, t1]) {
+            const f = fAt(t), i = k.a + Math.min(k.n - 1, Math.floor(f)), fr = f - (i - k.a), w = apexAt(f), v = (t + off) / slab;
+            for (const [u, y, face] of KERB_SHAPE) {
+              const q = atF(i, fr, -0.02 + u * (k.w + 0.02), k.s);
+              pos.push(q[0], h(q[0], q[1]) + y, q[1]);
+              const sh = face ? 0.8 : 1; col.push(c.r * sh, c.g * sh, c.b * sh);
+              uv.push(u, v); wear.push(w);
+            }
+          }
+          const S = KERB_SHAPE.length;
+          // (wound to face up on either side of the track: a face seen from behind gets its light from below)
+          for (let j = 0; j + 1 < S; j++) if (KERB_SHAPE[j][3] !== 1) {
+            if (k.s < 0) idx.push(o + j, o + j + 1, o + S + j, o + S + j, o + j + 1, o + S + j + 1);
+            else idx.push(o + j, o + S + j, o + j + 1, o + S + j, o + S + j + 1, o + j + 1);
+          }
+        }
+        if (jobs.late()) yield;
       }
-      const km = flat(4);
+      const km = flat(4);         // (as before: over the edge line where its lip lies on it)
       km.map = ribTex();
       wornKerbs(km);
-      if (idx.length) mesh(pos, col, idx, km, uv, true).geometry.setAttribute('wear', new THREE.Float32BufferAttribute(wear, 1));
+      if (idx.length) {
+        const g = mesh(pos, col, idx, km, uv, true).geometry;
+        g.setAttribute('wear', new THREE.Float32BufferAttribute(wear, 1));
+        // (the crown's light kept near the flat ground's: a low sun on a slope that faces it lit the kerb twice as bright,
+        // washed out to plain white with its dirt gone; the shape shows in the light still, a third of it)
+        const nr = g.attributes.normal.array;
+        for (let j = 0; j < nr.length; j += 3) { const x = nr[j] * 0.35, y = Math.abs(nr[j + 1]) * 0.35 + 0.65, z = nr[j + 2] * 0.35, l = Math.hypot(x, y, z); nr[j] = x / l; nr[j + 1] = y / l; nr[j + 2] = z / l; }
+      }
     }
     yield;
     // ---- upright things in one mesh of plain colours: the pit wall, the belt barriers, the steel rail, the gantry, the flag poles
@@ -519,7 +563,8 @@ function bladesMaterial() {
   return blades;
 }
 
-// a kerb's ribs: light and shade across the slab, one pair a tile (multiplied with the stripe's colour)
+// a kerb's slabs along it, one a tile: the dark joint between two, the ends rounded down into it (multiplied with the band's
+// colour; Martin's close-up of 7 Dec 2026)
 let ribs = null;
 // Kerbs that have seen racing, not fresh paint (Martin 6 Dec 2026: "add some texture and realism to the kerbs. first of all
 // they should not look pristine and then most likely around the edges and apexes they are a touch more worn"): over the
@@ -541,18 +586,25 @@ function wornKerbs(m) {
   {
     vec3 n = audruNoise(vKerbW, 0.12);                          // (fine: flakes of 3 cm, middling: 11 cm, broad: metres)
     float blot = texture2D(uAudruNoise, vKerbW * 0.31 + 0.53).g;  // (soft blotches of a few tens of cm)
-    float streak = texture2D(uAudruNoise, vec2(vMapUv.x * 0.35, vMapUv.y * 0.011) + 0.21).g;   // (long along the kerb)
+    float streak = texture2D(uAudruNoise, vec2(vMapUv.x * 0.35, vMapUv.y * 0.009) + 0.21).g;   // (long along the kerb)
     float across = vMapUv.x;                                     // 0 at the track's edge, 1 at the grass
     float ride = 1.0 - smoothstep(0.0, 0.6, across);             // where the wheels run up on it
     float worn = clamp(0.3 * ride + 0.5 * ride * vWear + 0.25 * vWear, 0.0, 1.0);
     // grime everywhere in blotches; rubber where it is worn, in streaks along the kerb
-    float grime = 0.1 + 0.3 * smoothstep(0.3, 0.85, blot) + 0.1 * n.z + 0.6 * worn * smoothstep(0.2, 0.75, streak);
-    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.4, 0.39, 0.4), clamp(grime, 0.0, 0.85));
+    float grime = 0.18 + 0.5 * smoothstep(0.25, 0.85, blot) + 0.14 * n.z + 0.65 * worn * smoothstep(0.2, 0.75, streak);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.36, 0.35, 0.36), clamp(grime, 0.0, 0.85));
     // chips: the paint gone to the concrete in small flakes, more where it is worn
     float chip = smoothstep(0.66 - 0.12 * worn, 0.74 - 0.12 * worn, n.x * 0.6 + n.y * 0.4);
     float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.55, 0.53) * (0.7 + 0.5 * lum), chip * 0.75);
     diffuseColor.rgb *= 0.9 + 0.2 * n.y;                         // (grain)
+    // dust: the grass side's soil thrown and blown onto it, and a film of it all over (lighter than grime: on the black
+    // bands it shows grey)
+    float dirt = texture2D(uAudruNoise, vKerbW * 0.173 + 0.71).g;
+    float dust = (0.16 + 0.4 * smoothstep(0.45, 1.0, across)) * smoothstep(0.15, 0.7, dirt + 0.25 * n.x);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.25, 0.21), clamp(dust, 0.0, 0.5));        // (linear: a light soil)
+    // (every slab a little its own: laid at another time, washed another way)
+    diffuseColor.rgb *= 0.93 + 0.12 * fract(sin(floor(vMapUv.y) * 12.9898) * 43758.5453);
   }`);
   };
 }
@@ -560,11 +612,13 @@ function wornKerbs(m) {
 function ribTex() {
   if (ribs) return ribs;
   const cv = document.createElement('canvas');
-  cv.width = 4; cv.height = 16;
+  cv.width = 2; cv.height = 32;
   const g = cv.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 4, 16);
-  g.fillStyle = '#c9c9c9'; g.fillRect(0, 9, 4, 4);
-  g.fillStyle = '#9d9d9d'; g.fillRect(0, 13, 4, 3);
+  for (let y = 0; y < 32; y++) {
+    const e = Math.min(y + 0.5, 31.5 - y) / 32;             // 0 at a joint, 0.5 mid slab
+    const v = e < 0.03 ? 70 : e < 0.06 ? 150 : Math.round(255 - 70 * Math.pow(Math.max(0, 1 - (e - 0.06) / 0.16), 2));
+    g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, 2, 1);
+  }
   ribs = new THREE.CanvasTexture(cv);
   ribs.colorSpace = THREE.SRGBColorSpace;
   ribs.wrapS = ribs.wrapT = THREE.RepeatWrapping;

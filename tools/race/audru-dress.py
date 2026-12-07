@@ -15,7 +15,8 @@ lap down the picture, across it from side -1 to side +1) and read there:
           Grass, kerbs and the edge lines are taken out of it (the game lays crisp ones), and so are cars and their shadows
   open    per side, 1 where the asphalt goes on past the edge (a link road's mouth, the pit straight): no edge line
   kerbs   runs of blue and white kerb outside an edge: side, first lap point, count, width, and `p`, the kerb's own
-          stripes read off the photo every half metre (1 white, 0 blue)
+          stripes read off the photo every half metre (1 white, 0 blue); the flag's bands
+          (blue, black, white) are read by tools/race/audru-kerbflag.py, run after audru-hand.py
   verge   per side how far the grass goes on from the edge (m): where the grass's fine blades are laid
 """
 import json, sys, os
@@ -28,7 +29,8 @@ PX, STEP = 10, 0.2              # pixels of the strip per lap point (2 m), metre
 HALF, FAR = 8.8, 14.0           # m either side in a tarmac picture; m either side read
 STRIPS = 8
 GREY = 104                      # the tarmac's middle grey in the pictures
-WIDER = 0.3                     # m each kerb is laid wider than the paint the photo shows, out into the grass (Martin 6 Dec 2026)
+WIDER = 0.1                     # m each kerb is laid wider than the paint the photo shows, out into the grass (Martin 6 Dec 2026: 0.3;
+                                # 7 Dec 2026: "make the kerb narrower again, lets say by 20cm")
 HERE = os.path.dirname(os.path.abspath(__file__))
 m = np.load(sys.argv[1])
 H, W = m.shape[:2]

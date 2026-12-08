@@ -958,7 +958,9 @@ export const CAR_ORDER = ['w201', 'audi200', 'passat', 'crv', 'enyaq', 'rav4', '
 // launch it for all players now!"; the Lexus LFA hidden from 5 Dec, live since 6 Dec, Martin: "lets release the lfa
 // perhaps? delete laps and put it live": the server held no lap, drag time or replay of it, and a browser that drove
 // it in stealth forgets its own once, src/race/forget.js)
-export const HIDDEN_CARS = ['murcielago', 'gt3rs'];   // (the Murciélago, hidden since 5 Dec 2026; the GT3 RS, 6 Dec)
+// (the Murciélago hidden from 5 Dec, live since 8 Dec, Martin: "do the perf and lets release the car after all looks
+// good!": the server held nothing of it, and a stealth browser forgets its own once, as for the LFA)
+export const HIDDEN_CARS = ['gt3rs'];   // (the GT3 RS, hidden since 6 Dec 2026)
 
 // The garage menu shows these side by side, each as a stack the player slides through.
 export const CAR_GROUPS = [

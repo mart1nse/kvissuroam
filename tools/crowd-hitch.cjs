@@ -23,7 +23,7 @@
 const { chromium, devices } = require('playwright');
 const { stretches } = require('./freeze-profile.cjs');
 
-const CARS = ['impreza', 'f40', 'w201', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4', 'bz4x', 'crv', 'mazda6', 'focus', 'lfa'];   // (the Focus WRC since it went live, 30 Nov; the LFA, 6 Dec)
+const CARS = ['impreza', 'f40', 'w201', 'm3', 'cgt', 'audi200', 'enyaq', 'passat', 'rav4', 'bz4x', 'crv', 'mazda6', 'focus', 'lfa', 'murcielago'];   // (the Focus WRC since it went live, 30 Nov; the LFA, 6 Dec; the Murciélago, 8 Dec)
 
 async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2, draw = false, shot = '', race = 0, onlook = false, slowLink = 0, menu = false, fly = 0, dry = false, settle = -1, kinds = 0, city = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });

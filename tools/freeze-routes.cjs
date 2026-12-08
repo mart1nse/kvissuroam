@@ -27,6 +27,7 @@ const ROUTES = {
   // Papiniidu sild (q=audru=1&city=parnu; src/world/prn/papiniidu.js, 8 Dec 2026): the Via Baltica south over the bridge and
   // back, then Tammiste tee west under it past the footpath ramp and east again
   prnpapiniidu: [[6247,2470],[6232,2600],[6218,2706],[6169,3004],[6142,3127],[6137,3219],[6142,3127],[6169,3004],[6207,2714],[6072,2669],[6207,2714],[6304,2733]],
+  prnhaigla: [[5180,1645],[5535,1799],[5672,1860],[5739,1889],[5738,1850],[5733,1815],[5738,1850],[5739,1889],[5802,1916],[5900,1960]],
   // Pärnu's Riia mnt and Papiniidu tn (q=audru=1&city=parnu; src/world/prn/riiamnt.js and on, 8 Dec 2026): down Riia mnt from
   // the Tammsaare corner past Maxima, the Alevi cemetery and Lidl to Kaubamajakas and on, back to the junction and down Papiniidu to Mai tn
   prnriia: [[4782,2857],[4872,2924],[4952,2983],[5043,3057],[5101,3111],[5229,3233],[5279,3277],[5354,3344],[5435,3429],[5556,3540],[5649,3628],[5738,3707],[5814,3782],[5900,3866],[5974,3937],[5900,3866],[5814,3782],[5738,3707],[5647,3812],[5599,3872],[5565,3909],[5491,3988],[5467,4015],[5415,4071]],

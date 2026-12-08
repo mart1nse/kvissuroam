@@ -121,7 +121,7 @@ const VC_V = 2;                 // a viscous coupling has made its whole shift o
 const PIVOT_KMH = [10, 20];      // a four-wheel-drive hairpin pivot (handbrake, full lock, floored) is all there with the rear axle slower than this, gone past the second (km/h)
 const PIVOT_PUSH = 0.16, PIVOT_YAW = 2.8, PIVOT_EASE = 0.8;   // ...its push (share of m*g*L as yaw moment), easing off over the last this much (rad/s) before the rate it turns towards
 const PIVOT_FROM = 0.3, PIVOT_REVS = 0.85, PIVOT_RISE = 1.2;   // ...starting at this share of it, then coming in at up to 1.5 x this much a second with the revs up to this share of the shift point, half that from idle
-const PIVOT_HOLD = 15, PIVOT_HOLD_KMH = [2, 12];   // ...about the inside rear wheel: its tread held still at this rate (1/s) once it moves slower than the first (km/h), until the pivot ends or it is dragged past the second
+const PIVOT_HOLD = 15, PIVOT_HOLD_KMH = [10, 20], PIVOT_HOLD_ACC = 12;   // ...about the inside rear wheel: its tread held still at this rate (1/s), slowed at most this much (m/s2), once it moves slower than the first (km/h), until the pivot ends or it is dragged past the second
 // The donut helper (the yaw push that holds a donut in its band, with its ease-in, softening and wander, and the
 // twin-motor EVs' rear shift in a slide) is off for every car since Martin drove them without it (2026-11-22: the
 // manual cars light their tyres up, so the driver modulates a donut himself, and it felt more natural). ?donut=1
@@ -1521,7 +1521,9 @@ function substep(car, input, world, dt) {
   // the wheel at full lock and the throttle floored, the locked rear wheels stay about where they are and the spinning
   // fronts drag the nose round them, as a rally driver turns the car about in a hairpin or a narrow road. The rear axle
   // barely moving is what tells it from a handbrake turn on the move, which is left as it was.
-  const vRear = Math.hypot(car.vx, car.vy - car.b * car.yawRate) * 3.6;
+  // (or its middle, whichever is slower: from a donut, where the middle all but stands while the tail swings round it,
+  // Martin 2026-12-08)
+  const vRear = Math.min(Math.hypot(car.vx, car.vy - car.b * car.yawRate), speed) * 3.6;
   const pivot = s.drive === 'awd' && hb > 0 && !car.reversing ? Math.min(1, Math.max(0, (throttle - 0.5) / 0.4)) * Math.min(1, Math.max(0, (Math.abs(steerIn) - 0.6) / 0.3)) * Math.min(1, Math.max(0, (PIVOT_KMH[1] - vRear) / (PIVOT_KMH[1] - PIVOT_KMH[0]))) : 0;
   car.pivot = pivot;
   const drive = engineForce(car, throttle, dt);
@@ -1995,16 +1997,28 @@ function substep(car, input, world, dt) {
   // left should be the left rear tire. the right rear will then be dragged around"): the inside one, with the car's
   // weight leaning on it and nothing driving it, stays planted where it is and the outer one is dragged round it, where
   // the tyre model alone swung the car about the middle of its rear axle and walked the inside wheel about. Its tread is
-  // held still (both ways) from when it is all but standing (from a standstill, or once a car rolling in has slowed
-  // to one) until the pivot ends; rolling in faster it is the handbrake turn on the move as before.
+  // held still (both ways) from when it moves slower than PIVOT_HOLD_KMH (from a standstill, rolling in at up to
+  // 10 km/h, or once a faster car has slowed to that) until the pivot ends; rolling in faster it is the handbrake turn on
+  // the move as before. (Martin 8 Dec: "if i start donuts before, then pull the handbrake ... the back kicks out again, as
+  // the handbrake is engaged and there is no momentum it should not be the case. also increase from 5 kmh to 10 kmh":
+  // in a donut the inside rear moves at about 10 km/h as the tail swings, so it is taken from there too. It is brought
+  // to a stop no harder than PIVOT_HOLD_ACC, about what locked tyres do, so a car rolling in at 10 does not halt dead.)
   {
     const side = Math.sign(steerIn) * s.track / 2;
     const pvx = car.vx - side * car.yawRate, pvy = car.vy - car.b * car.yawRate, vIn = Math.hypot(pvx, pvy) * 3.6;
-    if (!(pivot > 0) || load <= 0.2 || vIn > PIVOT_HOLD_KMH[1]) car.pivotHold = 0;
-    else if (vIn < PIVOT_HOLD_KMH[0]) car.pivotHold = 1;
+    // (car.pivotHold: 1 while it is being brought to a stop, 2 once it has stopped and stays planted, held as firmly as
+    // the fronts pull)
+    // (how fast the car goes is the slower of its middle and that wheel: in a donut the middle all but stands while the
+    // tail swings round it, the inside rear wheel at 12 km/h and more)
+    const vLow = Math.min(vIn, Math.hypot(car.vx, car.vy) * 3.6);
+    if (!(pivot > 0) || load <= 0.2 || (car.pivotHold === 2 ? vIn : vLow) > PIVOT_HOLD_KMH[1]) car.pivotHold = 0;
+    else if (vIn < 4) car.pivotHold = 2;
+    else if (vLow < PIVOT_HOLD_KMH[0] && !car.pivotHold) car.pivotHold = 1;
     if (car.pivotHold) {
-      const k = 1 - Math.exp(-dt * PIVOT_HOLD * pivot);
-      car.vx -= k * pvx; car.vy -= k * pvy;
+      const k = 1 - Math.exp(-dt * PIVOT_HOLD * Math.min(1, 2 * pivot)), most = car.pivotHold === 1 ? PIVOT_HOLD_ACC * dt : Infinity;
+      let dx = k * pvx, dy = k * pvy; const d = Math.hypot(dx, dy);
+      if (d > most) { dx *= most / d; dy *= most / d; }
+      car.vx -= dx; car.vy -= dy;
     }
   }
 

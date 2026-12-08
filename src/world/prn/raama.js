@@ -11,6 +11,9 @@
 //   - Tallinna mnt 11 on the north-east corner: the two-storey green board house with the posters on its end and a shop
 //     in its side;
 //   - Tallinna mnt 1 and 2 by the bridge: pale yellow and white with pale green bands;
+//   - Jannseni 7a west of Rimi: white, three grey bands up its front with ERAKOOL over them, Ülejõe Apteek under a canopy;
+//   - Jannseni 9 on the Uus-Sauga corner: green boards, brown frames with white sashes, red diamonds under the first
+//     floor's windows, the red metal roof's skirt and the mansard storey above it;
 //   - the four signal masts with their arms over the approaches, the lane signs on them; the concrete flower bowls on
 //     the medians of Tallinna mnt north and of Jannseni; the Neste pylon moved to where it stands (public/data/prn/fuel.json).
 // Fronts through skinHouses (a wall at a time in the work queue), parts in one plain-colour mesh, the pylon's face one
@@ -36,6 +39,8 @@ export function raamaWalls(walls) {
     ...[1298, 1316].map((z) => ({ base: 522, x: 2678, z, wall: 0x8cba7a, roof: 0x9aa6ad, reach: 14, plain: true })),
     ...[1415, 1445].map((z) => ({ base: 357, x: 2702, z, wall: 0xe8deb0, roof: 0x8a8d92, reach: 18, plain: true })),
     ...[1420, 1452].map((z) => ({ base: 307, x: 2648, z, wall: 0xeeeee8, roof: 0x8a8d92, reach: 18, plain: true })),
+    ...[1315, 1338].map((z) => ({ base: 510, x: 2499, z, wall: 0xefefea, roof: 0x8d9095, reach: 16, plain: true })),
+    { base: 562, x: 2432, z: 1361, wall: 0x92aa62, roof: 0xb0554c, reach: 16, plain: true },
   ]);
 }
 
@@ -275,6 +280,75 @@ function* parts(world, group, shadows) {
 }
 
 const wallsAll = (only) => [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.5, only }];
+function office(P, W) {                          // Jannseni 7a: white, the three grey bands up the front, the pharmacy under a canopy
+  const len = W.len, top = P.y1, white = '#f1f1ec', grey = '#7d7f7b', glass = '#6f8783';
+  P.r(0, P.y0, len, P.y1, white);
+  P.r(0, P.y0, len, 0.35, '#9a9a94');
+  P.r(0, top - 0.25, len, top, '#dcdcd6');
+  const front = W.nz > 0.6 && len > 9;
+  if (front) {
+    for (let k = 0; k < 3; k++) {
+      const x = len * (0.2 + k * 0.29), a = x - 0.8, b = x + 0.8;
+      P.r(a, 3.6, b, top - 3.2, grey);
+      P.win(a, top - 3.2, b, top - 1.5, { frame: '#d9dcdc', glass: GLASS, bars: 1, rails: 1, fw: 0.06 });
+      P.r(a, top - 1.45, b, top - 1.15, '#3b5f9a'); P.text('ERAKOOL', x, top - 1.3, 0.18, '#f2f2ee', '800 %px Arial, sans-serif');
+      P.win(a, 0.55, b, 3.0, { frame: '#3e6a66', glass, bars: 1, fw: 0.06 });
+    }
+    P.r(len * 0.12, 3.1, len * 0.92, 3.3, '#5f6466');                 // the canopy's edge
+    P.text('ÜLEJÕE APTEEK', len * 0.27, 0.72, 0.16, '#2f6a62', '800 %px Arial, sans-serif');
+    P.text('ÜLEJÕE APTEEK', len * 0.56, 0.72, 0.16, '#2f6a62', '800 %px Arial, sans-serif');
+    P.arc(len * 0.29, 1.95, 0.3, '#d85c58'); P.r(len * 0.29 - 0.17, 1.9, len * 0.29 + 0.17, 2.0, '#fff'); P.r(len * 0.29 - 0.05, 1.78, len * 0.29 + 0.05, 2.12, '#fff');
+    P.door(len * 0.86 - 0.7, len * 0.86 + 0.7, 2.6, '#3e6a66', { frame: '#3e6a66', panels: 0, light: 0, glass });
+    return;
+  }
+  const storeys = Math.max(1, Math.round((top - 0.6) / 3.6)), sh = (top - 0.6) / storeys;
+  const pitch = len > 20 ? 2.3 : 2.8;
+  for (let f = 0; f < storeys; f++) {
+    const ya = 0.6 + f * sh + 0.5, yb = ya + sh - 1.1;
+    for (let k = 0, m = n(len, pitch); k < m; k++) {
+      const x = ((k + 0.5) * len) / m;
+      P.win(x - 0.35, ya, x + 0.35, yb, { frame: '#e3e5e2', glass: GLASS, bars: 0, rails: 1, fw: 0.05, surround: 0.06, sc: '#c9cbc6' });
+    }
+  }
+}
+
+function woodHouse(P, W) {                       // Jannseni 9: green boards, brown frames with white sashes, red diamonds, the mansard
+  const len = W.len, green = [146, 170, 98], frame = { frame: '#f4f1ea', glass: '#55606a', bars: 1, rails: 1, surround: 0.12, sc: '#6b4636', sill: 0.07, fw: 0.06 };
+  P.boards(0, P.y0, len, P.y1, green, 0.15, false);
+  P.weather(0, P.y0, len, P.y1, 0.1, 562);
+  if (P.y0 > 6) {                                // a dormer or the mansard's upper walls: one or two windows
+    for (let k = 0, m = Math.max(1, Math.floor(len / 2.6)); k < m && len > 1.8; k++) {
+      const x = ((k + 0.5) * len) / m;
+      P.win(x - 0.5, P.y0 + 0.5, x + 0.5, Math.min(P.y1 - 0.3, P.y0 + 1.9), frame);
+    }
+    return;
+  }
+  const top = P.y1, end = len < 14;
+  P.r(0, P.y0, len, 0.55, '#6f6a5e');            // the plinth
+  P.r(0, 0, 0.14, top, '#6b4636'); P.r(len - 0.14, 0, len, top, '#6b4636');      // corner boards, the gutters' brown
+  const m = end ? n(len, 3.4) : n(len, 3.9);
+  for (let k = 0; k < m; k++) {
+    const x = ((k + 0.5) * len) / m, wd = end ? 0.5 : 0.62;
+    P.win(x - wd, 1.05, x + wd, 2.6, frame);                    // ground floor
+    P.win(x - wd + 0.08, 4.0, x + wd - 0.08, 5.55, frame);      // first floor
+    P.r(x - 0.55, 3.35, x + 0.55, 3.85, '#7a5a3e');             // the carved board under it with its two red diamonds
+    for (const dx of [-0.22, 0.22]) P.poly([[x + dx, 3.4], [x + dx + 0.16, 3.6], [x + dx, 3.8], [x + dx - 0.16, 3.6]], '#a8463c');
+  }
+  if (top > 7.5) {                               // the red roof's skirt round the house, then the mansard storey
+    P.grad(0, 6.2, len, 7.0, '#b9574c', '#9a4740');
+    P.r(0, 6.15, len, 6.3, '#7c3a34');
+    for (let k = 0, mm = n(len, 2.9); k < mm; k++) {
+      const x = ((k + 0.5) * len) / mm;
+      P.win(x - 0.48, 7.35, x + 0.48, Math.min(top - 0.35, 8.9), frame);
+    }
+    P.r(0, top - 0.25, len, top, '#9a4740');
+  } else P.r(0, top - 0.25, len, top, '#6b4636');
+  if (W.nx > 0.8) {                              // the porch roof over the side door and the house plate
+    P.door(len * 0.7 - 0.5, len * 0.7 + 0.5, 2.2, '#6b4636', { frame: '#6b4636', panels: 2, light: 0.3 });
+    P.r(len * 0.62, 2.5, len * 0.78 + 0.3, 2.75, '#8f9497');
+    P.r(len * 0.08, 2.9, len * 0.08 + 1.0, 3.1, '#f4f2ec'); P.text('J.V. JANNSENI', len * 0.08 + 0.5, 3.0, 0.1, '#2c3a52', '700 %px Arial, sans-serif');
+  }
+}
 const FRONTS = [
   { name: 'tallinna 4', sec: '5_3', base: 444, at: [2639, 1374], r: 26, spec: {}, walls: wallsAll(tallinna4) },
   { name: 'tallinna 3', sec: '5_3', base: 464, at: [2691, 1366], r: 26, spec: {}, walls: wallsAll(tallinna3) },
@@ -283,6 +357,8 @@ const FRONTS = [
   { name: 'tallinna 11', sec: '5_3', base: 522, at: [2678, 1307], r: 22, spec: {}, walls: wallsAll(greenHouse) },
   { name: 'tallinna 1', sec: '5_3', base: 357, at: [2702, 1430], r: 36, spec: {}, walls: wallsAll(flats('#ebe2b8', null)) },
   { name: 'tallinna 2', sec: '5_3', base: 307, at: [2648, 1437], r: 36, spec: {}, walls: wallsAll(flats('#f1f0ea', '#c9d8b4')) },
+  { name: 'jannseni 7a', sec: '5_3', base: 510, at: [2499, 1326], r: 24, spec: {}, walls: wallsAll(office) },
+  { name: 'jannseni 9', sec: '5_3', base: 562, at: [2432, 1361], r: 16, spec: {}, walls: wallsAll(woodHouse) },
 ];
 
 export function createRaama(scene, world, { shadows = true } = {}) {
@@ -290,7 +366,7 @@ export function createRaama(scene, world, { shadows = true } = {}) {
   return {
     info: () => ({ built }),
     update(car) {
-      if (built || !car || Math.hypot(car.x - AT[0], car.z - AT[1]) > NEAR || !world.ready(...AT) || !world.ready(2580, 1315) || !world.ready(2700, 1435)) return;
+      if (built || !car || Math.hypot(car.x - AT[0], car.z - AT[1]) > NEAR || !world.ready(...AT) || !world.ready(2580, 1315) || !world.ready(2700, 1435) || !world.ready(2432, 1361)) return;
       built = true;
       const group = still(new THREE.Group());
       scene.add(group);

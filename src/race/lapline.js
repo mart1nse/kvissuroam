@@ -75,12 +75,12 @@ void main() {
 // over a quarter to a half of the picture (Martin 6 Dec 2026, his Xiaomi there: the frame rate uneven 69% of the time)
 const GRAIN = !(typeof window !== 'undefined' && typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window));
 const bandMats = new Map();
-const bandMaterial = (rubber, core, lift, off = -3) => bandMats.get(rubber.join() + core + '/' + lift + '/' + off) || bandMats.set(rubber.join() + core + '/' + lift + '/' + off, new THREE.ShaderMaterial({
-  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...SOIL.map(Math.log)) }, core: { value: core } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide, defines: GRAIN ? { GRAIN: 1 } : {},
+const bandMaterial = (rubber, core, lift, off = -3, soil = SOIL) => bandMats.get(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join()) || bandMats.set(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join(), new THREE.ShaderMaterial({
+  uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), rubberLog: { value: new THREE.Vector3(...rubber.map(Math.log)) }, soilLog: { value: new THREE.Vector3(...soil.map(Math.log)) }, core: { value: core } }, vertexShader: vert(lift), fragmentShader: FRAG, side: THREE.DoubleSide, defines: GRAIN ? { GRAIN: 1 } : {},
   fog: true, transparent: true, depthWrite: false, toneMapped: false,
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off,
-})).get(rubber.join() + core + '/' + lift + '/' + off);
+})).get(rubber.join() + core + '/' + lift + '/' + off + '/' + soil.join());
 
 // lap: the lap's points ({ pts }); url: the baked JSON; y(x, z, i): the road's top at (x, z) near lap point i;
 // onRoad(x, z, margin): on a carriageway, or share(x, z): how much of the wear the ground there takes, 0..1 (in its
@@ -94,7 +94,9 @@ const bandMaterial = (rubber, core, lift, off = -3) => bandMats.get(rubber.join(
 // (depthLift: how much higher, in metres, the band and marks are depth-tested than they lie (0.1: over a pavement's laid
 // paving); a car's tyres sink into the picture by about that, so the drag strip, where cars stand on them, takes little)
 // (offset: the band's and marks' polygon offset in place of -3 and -4: more wins over a laid surface they lie close to)
-export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true, depthLift = 0.1, offset = null }) {
+// (soilTint, soilW: in place of SOIL and SOIL_W, the worn soil's colour and how much of the wear it takes: the Audru
+// rallycross's line lies on gravel only, src/world/prn/rxline.js)
+export function createLapLine(group, { lap, url, y, onRoad, share = null, soil = null, rubber = [0.68, 0.68, 0.7], tyre = [0.62, 0.62, 0.64], core = 1.4, label = 'lap line', ready = null, keep = null, near = NEAR, far = FAR, drop = DROP, withBand = true, depthLift = 0.1, offset = null, soilTint = SOIL, soilW = SOIL_W }) {
   const P = lap.pts, N = P.length;
   const SS = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = P[i], b = P[(i + 1) % N]; SS[i + 1] = SS[i] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -153,7 +155,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
       const x = cx - tz * d, z = cz + tx * d;
       const hs = roadShare(x, z), ss = soil ? soil(x, z) : 0;
       sq[k] = hs + ss > 0 ? ss / (hs + ss) : 0;
-      return (wq[k] = (bv / 255) * Math.min(1, hs + SOIL_W * ss));
+      return (wq[k] = (bv / 255) * Math.min(1, hs + soilW * ss));
     };
     const vert = (q, c) => {
       const k = q * cols + c;
@@ -168,7 +170,10 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     // the drag strip's runway, Martin 6 Dec 2026 "a few hitches on the new skid mark baked velodrome" on his Xiaomi: every
     // quad is a see-through layer the graphics card fills, and a third of them were over the turf and past the top)
     const SHOW = 0.015;
-    for (let q = 0; q < nr; q++) {
+    // (rows r0 to r1: the next stretch starts at r1, so its first row of quads is not drawn here too, twice as dark; the
+    // last stretch's reach round to the first row, so the band closes over the line)
+    const nq = st.s1 >= LEN ? nr : nr - 1;
+    for (let q = 0; q < nq; q++) {
       for (let c = 0; c < cols - 1; c++) {
         const w0 = wOf(q, c), w1 = wOf(q, c + 1), w2 = wOf(q + 1, c), w3 = wOf(q + 1, c + 1);     // (all four: vert() reads them)
         if (w0 < SHOW && w1 < SHOW && w2 < SHOW && w3 < SHOW) continue;
@@ -188,7 +193,7 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
     if (jobs.late()) yield;
     geo.setIndex(idx);
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core, depthLift, offset ?? -3));
+    const mesh = new THREE.Mesh(onCard(geo), bandMaterial(rubber, core, depthLift, offset ?? -3, soilTint));
     let wt = 0, wh = 0;
     for (let k = 0; k < wa.length; k++) { wt += wa[k]; if (wa[k] > wh) wh = wa[k]; }
     mesh.userData.w = [wt, wa.length, wh];       // (for info())
@@ -214,12 +219,12 @@ export function createLapLine(group, { lap, url, y, onRoad, share = null, soil =
         // (on hard ground rubber; where the slide ran over grass, gravel or dirt (a cut, a verge) worn soil, lighter: Martin
         // 1 Dec 2026, the marks too go on "sidewalks, any painted other structures / parts of the tracks and small cutting areas")
         const sh = roadShare(x, z), so = soil ? soil(x, z) : 0, sf = sh + so > 0 ? so / (sh + so) : 0;
-        const tint = [0, 1, 2].map((c) => TYRE[c] + (SOIL[c] - TYRE[c]) * sf);
+        const tint = [0, 1, 2].map((c) => TYRE[c] + (soilTint[c] - TYRE[c]) * sf);
         for (const sd of [-1, 1]) {
           const vx = x - (dz / l) * hw * sd, vz = z + (dx / l) * hw * sd;
           pos.push(vx, y(vx, vz, i) + 0.03, vz);
           uv.push(sd < 0 ? 0 : 1, along + 3);              // (+3: no fade-in of its own, the strength does that)
-          const t = a * Math.min(1, sh + SOIL_W * so);
+          const t = a * Math.min(1, sh + soilW * so);
           fa.push(1 + (tint[0] - 1) * t, 1 + (tint[1] - 1) * t, 1 + (tint[2] - 1) * t); ka.push(2);
         }
         if (k) idx.push(n - 2, n - 1, n, n, n - 1, n + 1);

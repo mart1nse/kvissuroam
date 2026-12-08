@@ -25,6 +25,8 @@ import { still } from '../../still.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
 import { lorryStack, tractorTyre, BLACK, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
+import { createRxLine } from './rxline.js';
+import RUTS from '../../race/rxruts.json';
 
 const P = RX.pts, N = P.length, [G0, G1] = RX.gravel, BLEND = RX.blend;
 const CENTRE = [210, 20], NEAR = 650;
@@ -56,6 +58,28 @@ export function rxVectors(vectors) {
   for (let i = b; i >= a; i--) ring.push(RX.R[i]);
   over.push({ cover: '#00f', outer: ring, rx: 1 });
   const side = (B, s) => { const i = Math.max(0, Math.min(N - 2, Math.floor(s))); return lerp(B[i], B[i + 1], s - i); };
+  // damp and dry stretches (Martin 8 Dec 2026: "make the initial current base down more uneven in some places. like slow
+  // merges over longer stretches, where it might be a bit more dry, soem places more wet"): the ground's tone (its red, which
+  // on gravel says how much of it is bare earth, src/world/terrain.js `dirt`) laid in cells 2 m along by a sixth of the
+  // width, from a slow field: tens of metres along, a few across; none near the blends, so the tarmac keeps its tone
+  {
+    const tone = (vectors.toneOver ||= []);
+    const wave = (s, d) => {
+      const v = 0.55 * Math.sin(s / 41 + 1.3) + 0.35 * Math.sin(s / 17.3 + d / 5.1 + 4.1) + 0.25 * Math.sin(s / 7.9 - d / 3.3 + 2.2) + 0.2 * Math.sin(s / 113 + 0.4);
+      return Math.max(0, Math.min(0.65, (v - 0.1) * 0.55)) * smooth((s - a) / 8) * smooth((b - s) / 8);
+    };
+    const COLS = 6;
+    for (let s0 = a; s0 < b; s0 += 2) {
+      const s1 = Math.min(b, s0 + 2), sm = (s0 + s1) / 2;
+      const l0 = side(RX.L, s0), l1 = side(RX.L, s1), r0 = side(RX.R, s0), r1 = side(RX.R, s1);
+      for (let c = 0; c < COLS; c++) {
+        const wet = wave(sm, (c + 0.5) / COLS * 10 - 5);
+        if (wet < 0.02) continue;
+        const ta = c / COLS, tb = (c + 1) / COLS;
+        tone.push({ tone: `rgb(${Math.round(31 - wet * 16)},136,0)`, outer: [lerp(l0, r0, ta), lerp(l1, r1, ta), lerp(l1, r1, tb), lerp(l0, r0, tb)] });
+      }
+    }
+  }
   for (const [s0, dir, road] of [[G0 - BLEND / 2, 1, true], [G1 + BLEND / 2, -1, false]]) {
     for (let u = 0; u < BLEND; u += 0.5) {
       const sa = s0 + dir * u, sb = s0 + dir * (u + 0.5), share = gravelShare((sa + sb) / 2);
@@ -173,6 +197,7 @@ export function rxWorld(world) {
   walls.push({ tractor: true, g: givingWall(world, [{ x: RX.tractor[0], z: RX.tractor[1], bx: 1, bz: 0, room: 9 }], 'rallycross tractor tyre', TRACTOR) });
   world.addSolids(backs());
   for (const w of RX.walls) if (w.bank) bank(world, w);
+  for (const r of RUTS.runs) ruts(world, r, find);
 }
 
 const walls = [];
@@ -205,6 +230,60 @@ function profile(e) {
   if (e < FACE + TOP) return CREST * (1 - 0.06 * ((e - FACE) / TOP));
   return CREST * 0.94 * (1 - smooth((e - FACE - TOP) / SLOPE));
 }
+// A corner's line worn into the gravel (Martin 8 Dec 2026: "check in some corners where the ideal line has gone and make the
+// idel line a bit lower form elevation perspective as it has had cars going over and scraping into the ground a bit and
+// throwing the gravel aside a bit from the ideal line"): src/race/rxruts.json (tools/race/lap-line-bake.py rx bake) gives,
+// a metre at a time through each corner, the line's middle, how deep it is worn (0..1) and how wide. The ground cannot be
+// dug where it is drawn, so the corner's loose gravel is laid RUT_BED higher (as the banks are, a bump drawn with the
+// ground's own look) and the line sunk into it by up to RUT_DIP; the stone it threw aside lies in a low ridge RUT_RIDGE beside
+// it. All of it on the gravel only (world.gravelAt: it eases off at the borders), easing in and out over the run's ends.
+const RUT_BED = 0.07, RUT_DIP = 0.06, RUT_RIDGE = 0.035, RC = 0.5;
+function ruts(world, run, find) {
+  const L = run.pts, n = L.length, reach = 9;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of L) { x0 = Math.min(x0, x - reach); z0 = Math.min(z0, z - reach); x1 = Math.max(x1, x + reach); z1 = Math.max(z1, z + reach); }
+  x0 = Math.floor(x0); z0 = Math.floor(z0);
+  const nx = Math.ceil((x1 - x0) / RC) + 1, nz = Math.ceil((z1 - z0) / RC) + 1, H = new Float32Array(nx * nz);
+  for (let r = 0; r < nz; r++) for (let c = 0; c < nx; c++) {
+    const x = x0 + c * RC, z = z0 + r * RC, gv = world.gravelAt(x, z);
+    if (gv <= 0) continue;
+    // (only the course's own metres of this run: another stretch of gravel inside the same box is left as it is)
+    const ci = find(x, z).i - run.s0;
+    if (ci < 0 || ci > n - 1) continue;
+    // the nearest piece of the line: how far from it (e), and its depth and width there
+    let best = Infinity, bk = 0, bw = 1;
+    for (let j = 0; j + 1 < n; j++) {
+      const a = L[j], b = L[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], ll = dx * dx + dz * dz || 1;
+      const u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / ll)), ex = x - a[0] - dx * u, ez = z - a[1] - dz * u, e2 = ex * ex + ez * ez;
+      if (e2 < best) { best = e2; bk = a[2] + (b[2] - a[2]) * u; bw = a[3] + (b[3] - a[3]) * u; }
+    }
+    const e = Math.sqrt(best), ends = smooth(Math.min(ci, n - 1 - ci) / 6);
+    const sg = 0.55 * bw;
+    const dip = RUT_DIP * bk * Math.exp(-((e / sg) ** 2)), ridge = RUT_RIDGE * bk * Math.exp(-(((e - 1.9 * sg) / (0.5 * sg)) ** 2));
+    H[r * nx + c] = (RUT_BED - dip + ridge) * ends * smooth(gv);
+  }
+  const at = (x, z) => {
+    const fx = (x - x0) / RC, fz = (z - z0) / RC, c = Math.floor(fx), r = Math.floor(fz);
+    if (c < 0 || r < 0 || c >= nx - 1 || r >= nz - 1) return 0;
+    const u = fx - c, v = fz - r, i = r * nx + c;
+    return (H[i] * (1 - u) + H[i + 1] * u) * (1 - v) + (H[i + nx] * (1 - u) + H[i + nx + 1] * u) * v;
+  };
+  world.addBump({
+    x0, z0, x1: x0 + (nx - 1) * RC, z1: z0 + (nz - 1) * RC, noKerb: true, smooth: true, at,
+    // (its top for the ground tiles, as the banks': half-metre quads where the gravel is raised, in this tile)
+    top(tx0, tz0, size, o) {
+      if (tx0 > x0 + nx * RC || tx0 + size < x0 || tz0 > z0 + nz * RC || tz0 + size < z0) return;
+      const Q = 0.5, y = (x, z) => world.heightAt(x, z) + 0.012;
+      const q0 = Math.max(tx0, Math.floor(x0 / Q) * Q), q1 = Math.min(tx0 + size, x0 + nx * RC), p0 = Math.max(tz0, Math.floor(z0 / Q) * Q), p1 = Math.min(tz0 + size, z0 + nz * RC);
+      for (let z = p0; z < p1 - 1e-6; z += Q) for (let x = q0; x < q1 - 1e-6; x += Q) {
+        if (Math.max(at(x, z), at(x + Q, z), at(x, z + Q), at(x + Q, z + Q)) < 0.004) continue;
+        const A = [x, y(x, z), z], B = [x + Q, y(x + Q, z), z], C = [x, y(x, z + Q), z + Q], D = [x + Q, y(x + Q, z + Q), z + Q];
+        o.push(...A, ...C, ...B, ...B, ...C, ...D);
+      }
+    },
+  });
+}
+
 function bank(world, w) {
   const R = LORRY.r, n = w.pts.length;
   const ext = (a, b, d) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + ((a[0] - b[0]) / l) * d, a[1] + ((a[1] - b[1]) / l) * d]; };
@@ -303,8 +382,11 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
     done = true;
   }
   let clock = 0, tThump = -1, tBounce = -1;
+  // the racing line on the gravel, built a stretch at a time as the car comes (src/world/prn/rxline.js)
+  const line = createRxLine(group, world);
   return {
-    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0) }),
+    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info() }),
+    line,
     // every frame after the car has moved (main.js): the tyre walls giving, their loose tyres, and the sound of it
     // (as the Pirita lap's, src/world/tln/pirita.js tick). own: the car itself
     tick(car, dt, sound, own = car) {
@@ -320,6 +402,7 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
     // the garage: the walls stood up again, the loose tyres picked up
     mend() { mendWalls(world); },
     update(car) {
+      line.update(car);
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;
       built = true;

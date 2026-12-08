@@ -574,16 +574,17 @@ export class DragDesk {
         else this.start(o, { ws, a: me }, now);
       }
     } else if (m.op === 'cht' && typeof m.name === 'string' && typeof m.k === 'string' && AWAY_K.test(m.k)) {
-      // our driver challenges one in the other city, by name
-      const id = `x:${m.k}`, name = m.name.slice(0, 40);
+      // our driver challenges one in another city, by name (city: which, since there are two others with Pärnu, 8 Dec
+      // 2026; a page from before says none and means the one there was, Lobby.otherLobby)
+      const id = `x:${m.k}`, name = m.name.slice(0, 40), city = typeof m.city === 'string' ? m.city.slice(0, 12) : '';
       if (now - (this.chAt.get(me.id) || 0) < CH_GAP) return true;
       this.chAt.set(me.id, now);
       if (!me.dc || !this.lobby.dragCall) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'cannot' }); return true; }
       if (DRAG_NO_CARS.has(rides(me))) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'car' }); return true; }
       if (this.running(me.id)) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'busy' }); return true; }
-      if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k);      // (one at a time: a new one takes the last back)
-      this.setA(ws, 'xa', { k: m.k, name, at: now, ok: 0 });
-      Promise.resolve(this.lobby.dragCall(m.k, me, name)).then((r) => r, () => 'cannot').then((r) => {
+      if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k, me.xa.city);      // (one at a time: a new one takes the last back)
+      this.setA(ws, 'xa', { k: m.k, name, at: now, ok: 0, city });
+      Promise.resolve(this.lobby.dragCall(m.k, me, name, city)).then((r) => r, () => 'cannot').then((r) => {
         if (r === 'sent') { this.stat({ k: 'ask', a: 'cht' }); return; }
         if (this.askerOf(m.k)) this.setA(ws, 'xa', null);
         this.send(ws, { t: 'drag', op: 'chno', id, name, why: r === 'gone' || r === 'busy' ? r : 'cannot' });
@@ -598,10 +599,10 @@ export class DragDesk {
       this.start(A, { ws, a: me }, now);
     } else if ((m.op === 'chok' || m.op === 'chno') && typeof m.id === 'string' && m.id.startsWith('x:')) {
       // our driver's answer to the other city's challenge
-      if (me.xc?.k === m.id.slice(2)) { this.setA(ws, 'xc', null); this.lobby.dragAnswer?.(me.xc.k, m.op === 'chok', me.name, m.why === 'busy' ? 'busy' : 'no'); }
+      if (me.xc?.k === m.id.slice(2)) { this.setA(ws, 'xc', null); this.lobby.dragAnswer?.(me.xc.k, m.op === 'chok', me.name, m.why === 'busy' ? 'busy' : 'no', me.xc.city); }
     } else if (m.op === 'chx' && typeof m.id === 'string' && m.id.startsWith('x:')) {
       // our driver takes back their challenge to one in the other city
-      if (me.xa?.k === m.id.slice(2)) { this.setA(ws, 'xa', null); if (!me.xa.ok) this.lobby.dragCancel?.(me.xa.k); }
+      if (me.xa?.k === m.id.slice(2)) { this.setA(ws, 'xa', null); if (!me.xa.ok) this.lobby.dragCancel?.(me.xa.k, me.xa.city); }
     } else if (m.op === 'chx' && typeof m.id === 'string') {
       const c = this.ch.get(me.id);
       if (c?.to === m.id) { this.ch.delete(me.id); this.to(m.id, { t: 'drag', op: 'chx', id: me.id }); }
@@ -774,12 +775,14 @@ export class DragDesk {
       else if (c.to === me.id) { this.ch.delete(asker); this.to(asker, { t: 'drag', op: 'chno', id: me.id, name: me.name, why: 'gone' }); }
     }
     // (and those across the cities: theirs off, the other city told; a question to them from there answered as gone)
-    if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k);
-    if (me.xc && Date.now() - me.xc.at < AWAY_ASK) this.lobby.dragAnswer?.(me.xc.k, false, me.name, 'gone');
+    if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k, me.xa.city);
+    if (me.xc && Date.now() - me.xc.at < AWAY_ASK) this.lobby.dragAnswer?.(me.xc.k, false, me.name, 'gone', me.xc.city);
     if (this.out(me.id)) this.tell();
   }
-  // the other city's room: its driver's question to ours (Lobby.dragAsk), 'sent' or why not
-  ask(k, from, car, name) {
+  // another city's room: its driver's question to ours (Lobby.dragAsk), 'sent' or why not
+  // (city: the asker's, where the answer goes and where our driver is asked to; a room from before Pärnu says none)
+  ask(k, from, car, name, city) {
+    const fromCity = city === 'tartu' || city === 'tallinn' || city === 'parnu' ? city : this.lobby.city === 'tartu' ? 'tallinn' : 'tartu';
     const want = String(name).toLowerCase();
     let o = null;
     for (const ws of this.lobby.ctx?.getWebSockets?.() || []) {
@@ -793,8 +796,8 @@ export class DragDesk {
     if (!o.a.dc) return 'cannot';
     if (this.running(o.a.id)) return 'busy';
     if (o.a.xc && Date.now() - o.a.xc.at < AWAY_ASK) return 'busy';
-    this.setA(o.ws, 'xc', { k, at: Date.now() });
-    this.send(o.ws, { t: 'drag', op: 'ch', id: `x:${k}`, name: String(from).slice(0, 40), car: String(car || ''), city: this.lobby.city === 'tallinn' ? 'tartu' : 'tallinn' });   // (the asker's city)
+    this.setA(o.ws, 'xc', { k, at: Date.now(), city: fromCity });
+    this.send(o.ws, { t: 'drag', op: 'ch', id: `x:${k}`, name: String(from).slice(0, 40), car: String(car || ''), city: fromCity });   // (the asker's city)
     return 'sent';
   }
   // the other city's answer to our driver's question: a yes, and they are on their way; else why not

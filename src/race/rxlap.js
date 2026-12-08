@@ -20,7 +20,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   const panel = document.createElement('div');
   panel.id = 'rxlap';
   panel.className = 'hidden idle';
-  panel.innerHTML = `<div class="lt"><span class="lbl">RALLYCROSS</span><b>0:00.00</b></div>
+  panel.innerHTML = `<div class="lt"><span class="lbl"><span class="lg">RALLYCROSS</span><span class="sm">RX</span></span><b>0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol><div class="msg"></div>`;
   hud?.appendChild(panel);
   const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg'), elMine = panel.querySelector('.mine');

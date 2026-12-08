@@ -390,9 +390,11 @@
       var q = new URLSearchParams(location.search);
       if (q.get('go') !== '1') return;
       var tln = q.get('tln') !== '0' && q.get('city') === 'tallinn';
+      // (Pärnu, behind ?audru=1: it said "Off to Tartu" on the way there until 8 Dec 2026)
+      var prn = q.get('tln') !== '0' && q.get('audru') === '1' && q.get('city') === 'parnu';
       document.documentElement.classList.add('go');
-      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE-KLOOSTRIMETSA' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
-      document.getElementById('loadmsg').textContent = 'Off to ' + (tln ? 'Tallinn' : 'Tartu') + '…';
+      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE-KLOOSTRIMETSA' : prn ? 'PÄRNU · AUDRU CIRCUIT' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
+      document.getElementById('loadmsg').textContent = 'Off to ' + (tln ? 'Tallinn' : prn ? 'Pärnu' : 'Tartu') + '…';
     })();
   </script>
   </div>

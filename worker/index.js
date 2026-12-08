@@ -833,12 +833,18 @@ export class Lobby extends DurableObject {
   // race; a page that never opened the history only keeps the newest for its chip). Pages ask for the list when they
   // first open it (GET /api/draghist).
   // the other city's room, for a drag challenge across the cities (worker/drag.js cht, Martin 2 Dec 2026)
-  otherLobby() { return this.env?.LOBBY && this.city !== 'parnu' ? this.env.LOBBY.get(this.env.LOBBY.idFromName(this.city === 'tallinn' ? 'lobby' : 'tallinn')) : null; }
-  dragCall(k, me, name) { const o = this.otherLobby(); return o ? o.dragAsk(k, me.name, me.car, name) : 'cannot'; }
-  dragAnswer(k, ok, name, why) { this.otherLobby()?.dragAnswered(k, ok, name, why).catch(() => {}); }
-  dragCancel(k) { this.otherLobby()?.dragCancelled(k).catch(() => {}); }
-  // (called from the other city's room)
-  dragAsk(k, from, car, name) { return this.drag.ask(String(k), from, car, name); }
+  // (three cities since Pärnu, 8 Dec 2026: the challenge says which city it goes to, and the room asked keeps which
+  // it came from. One that does not say, a page or a room from before: the one other city there was, Tallinn from
+  // Tartu and Tartu from the others.)
+  otherLobby(city) {
+    const c = city === 'tartu' || city === 'tallinn' || city === 'parnu' ? city : this.city === 'tartu' ? 'tallinn' : 'tartu';
+    return this.env?.LOBBY && c !== this.city ? this.env.LOBBY.get(this.env.LOBBY.idFromName(c === 'tartu' ? 'lobby' : c)) : null;
+  }
+  dragCall(k, me, name, city) { const o = this.otherLobby(city); return o ? o.dragAsk(k, me.name, me.car, name, this.city) : 'cannot'; }
+  dragAnswer(k, ok, name, why, city) { this.otherLobby(city)?.dragAnswered(k, ok, name, why).catch(() => {}); }
+  dragCancel(k, city) { this.otherLobby(city)?.dragCancelled(k).catch(() => {}); }
+  // (called from another city's room)
+  dragAsk(k, from, car, name, city) { return this.drag.ask(String(k), from, car, name, city); }
   dragAnswered(k, ok, name, why) { this.drag.answered(String(k), !!ok, name, why); }
   dragCancelled(k) { this.drag.cancelled(String(k)); }
   // (keys: one for each driver of it, to send its action replay with: dragReplayTake. Returns its id.)
@@ -1653,7 +1659,7 @@ export class Lobby extends DurableObject {
   // A drag run's drive (src/race/laplines.js DRAG_HOUR): { k, car, lane, ms: how long it ran, r: its figures, z }.
   // Tartu only (the strip is there), a ticket of this room, DRAG_HOUR an hour from an address, DRAG_MAX kept.
   async takeDrag(req, ip) {
-    if (this.city === 'tallinn') return json({ error: 'gone' }, 410);
+    if (this.city !== 'tartu') return json({ error: 'gone' }, 410);
     if ((this.dragN ??= this.sql.exec('SELECT COUNT(*) AS n FROM drag_lines').one().n) >= DRAG_MAX) return json({ error: 'enough' }, 410);
     if (this.over(`dl|${ip}`, DRAG_HOUR, 3600000)) return json({ error: 'too many requests' }, 429);
     const text = await req.text();

@@ -1444,6 +1444,10 @@ body.touch #trackpills [data-act="track-drag"] span { display: none; }
 body.touch #trackpills [data-act="track-drag"] svg.trk { margin-right: 0; }
 /* (the Audru rallycross, Pärnu: RX on a narrow phone, where its full name runs into the lap panel's line) */
 #trackpills .sm { display: none; }
+/* (its clock on a phone too: RALLYCROSS before the time pushed the time over the LAST SPOT button, 8 Dec 2026) */
+#rxlap .lbl .sm { display: none; }
+body.touch #rxlap .lbl .lg { display: none; }
+body.touch #rxlap .lbl .sm { display: inline; }
 @media (max-width: 820px) { body.touch #trackpills [data-act="track-rx"] .lg { display: none; } body.touch #trackpills [data-act="track-rx"] .sm { display: inline; } }
 
 /* the start screen's track picker (src/race/trackpick.js), after the plan's mockup desk-pick-surface (Martin, 23 Nov): a row

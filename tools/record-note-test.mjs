@@ -15,14 +15,16 @@ const check = (n, ok, note = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${n}$
 
 const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
 let rec = {};
-const answer = () => ({ now: Date.now(), total: 1, here: 1, drv: 1, at: { drv: 1 }, waiting: 0, queue: 0, cap: 100, players: [{ name: 'kose', car: 'm3', drv: true, at: 'drv' }], more: 0, race: null, rec });
+// (recOf: with three cities, ?audru=1, each other room its own records; a city it does not name answers `rec`)
+let recOf = null;
+const answer = (city = '') => ({ now: Date.now(), total: 1, here: 1, drv: 1, at: { drv: 1 }, waiting: 0, queue: 0, cap: 100, players: [{ name: 'kose', car: 'm3', drv: true, at: 'drv' }], more: 0, race: null, rec: recOf?.[city] || rec });
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function open(ctx, query) {
   const p = await (await browser.newContext(ctx)).newPage();
   p.on('pageerror', (e) => check(`no page error: ${e.message}`, false));
   const asked = [];
-  await p.route('**/api/online*', (r) => { asked.push(r.request().url()); return r.fulfill({ json: answer() }); });
+  await p.route('**/api/online*', (r) => { asked.push(r.request().url()); return r.fulfill({ json: answer(new URL(r.request().url()).searchParams.get('city') || 'tartu') }); });
   await p.addInitScript(() => {
     try { localStorage.setItem('kvissuroam.name', 'tester'); localStorage.removeItem('kvissuroam.city'); } catch {}
     class FakeWS {
@@ -127,6 +129,57 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   await shot(p, 'tallinn-desktop-jump');
   await p.context().close();
 }
+// ---- three cities (?audru=1, 8 Dec 2026): Pärnu's record shown in Tartu, and Tartu's and Tallinn's shown in Pärnu
+{
+  const old = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) } };
+  recOf = { tallinn: old, parnu: old };
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&audru=1');
+  await ask(p);
+  check('three cities, Tartu: Pärnu\'s room asked beside Tallinn\'s', asked.some((u) => u.includes('city=parnu')) && asked.some((u) => u.includes('city=tallinn')), asked.slice(-4).join(' '));
+  check('three cities, Tartu: old ones not shown', !(await pill(p)).on);
+  recOf = { tallinn: old, parnu: { lap: { ms: 92276, name: 'ElvaJonn', car: 'f40', at: ago(0.2) } } };
+  await ask(p);
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 8000 }).catch(() => {});
+  let s = await pill(p);
+  check('three cities, Tartu: a new Audru circuit record shows, the city spelled PÄRNU', s.on && s.t.includes('PÄRNU') && s.t.includes('AUDRU CIRCUIT RECORD') && s.t.includes('1:32.2') && /ELVAJONN/.test(s.t), s.t);
+  check('three cities, Tartu: inside the screen, not cut', s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, JSON.stringify(s));
+  await shot(p, 'tartu-desktop-parnu-record');
+  await p.context().close();
+}
+{
+  // (without the flag a Tartu page never asks Pärnu's room: nothing of it can show)
+  recOf = { parnu: { lap: { ms: 90000, name: 'Hidden', car: 'f40', at: ago(0.2) } } };
+  rec = {};
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '');
+  await ask(p);
+  check('no ?audru=1: Pärnu\'s room not asked, no pill', !asked.some((u) => u.includes('city=parnu')) && !(await pill(p)).on, asked.slice(-3).join(' '));
+  await p.context().close();
+}
+for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }]]) {
+  const t0 = { lap: { ms: 70000, name: 'A', car: 'm3', at: ago(500) }, raadi: { ms: 300000, name: 'B', car: 'impreza', at: ago(500) } };
+  const l0 = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) }, velo: { ms: 16100, name: 'Slowpoke', car: 'f40', at: ago(120) } };
+  recOf = { tartu: t0, tallinn: l0 };
+  const { p, asked } = await open(ctx, '&audru=1&city=parnu');
+  await ask(p);
+  check(`three cities, Pärnu ${kind}: Tartu's and Tallinn's rooms asked`, asked.some((u) => u.includes('/api/online') && !u.includes('city=')) && asked.some((u) => u.includes('city=tallinn')), asked.slice(-4).join(' '));
+  check(`three cities, Pärnu ${kind}: old ones not shown`, !(await pill(p)).on);
+  recOf = { tartu: { ...t0, raadi: { ms: 289120, name: 'Gravel', car: 'focus', at: ago(0.2) } }, tallinn: l0 };
+  await ask(p);
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 8000 }).catch(() => {});
+  let s = await pill(p);
+  const hits = await p.evaluate(() => { const r = document.querySelector('#recnote').getBoundingClientRect(); return [...document.querySelectorAll('#hud *, #touch *, #trackpills *, #racebox, #racebox *')].filter((e) => !e.closest('#recnote') && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05).map((e) => [e, e.getBoundingClientRect()]).filter(([e, b]) => b.width > 2 && b.height > 2 && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top && e.children.length === 0 && (e.textContent || '').trim()).map(([e]) => `${e.tagName}#${e.id}.${e.className} "${e.textContent.trim().slice(0, 20)}"`); });
+  check(`three cities, Pärnu ${kind}: Tartu's new Majoraadi record shows`, s.on && s.t.includes('TARTU') && s.t.includes('MAJORAADI RECORD') && s.t.includes('4:49.12') && /GRAVEL/.test(s.t), s.t);
+  check(`three cities, Pärnu ${kind}: inside the screen, covers no text of the HUD`, s.l >= 0 && s.r <= s.w && !hits.length, `${JSON.stringify(s)} ${hits.join(', ')}`);
+  await shot(p, `parnu-${kind.replace(' ', '-')}-tartu-record`);
+  await p.waitForTimeout(7000);
+  recOf = { tartu: recOf.tartu, tallinn: { ...l0, velo: { ms: 15462, name: 'ElvaJonn', car: 'f40', at: ago(0.2) } } };
+  await ask(p);
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 8000 }).catch(() => {});
+  s = await pill(p);
+  check(`three cities, Pärnu ${kind}: then Tallinn's new velodrome record`, s.on && s.t.includes('TALLINN') && s.t.includes('VELODROME RECORD') && s.t.includes('0:15.462'), s.t);
+  await p.context().close();
+}
+recOf = null;
 await browser.close();
 console.log(bad ? `${bad} FAILED` : 'all ok');
 process.exit(bad ? 1 : 0);

@@ -4,6 +4,7 @@
 // Tartu, whose page says 'chin' with the challenge's key on arrival and is put on its line (worker/drag.js); NO says no.
 import { escapeHtml } from './race.js';
 import { CARS } from '../cars/specs.js';
+import { NAMES } from '../city.js';
 
 const ASK_MS = 30000;      // the question stands this long (as the server's)
 
@@ -21,7 +22,7 @@ export function createDragCall({ mp, toast, free = () => true, go }) {
     hide();
     if (b.dataset.re === 'chyes' && free()) {
       mp.dragSend({ t: 'drag', op: 'chok', id: c.id });
-      toast(`TO THE DRAG STRIP IN ${c.city.toUpperCase()}`, 2000);
+      toast(`TO THE DRAG STRIP IN ${NAMES[c.city]}`, 2000);
       // (a moment for the yes to leave before this page does: a page going away may drop what it last sent; the road's
       // blur then takes another half second to come over before the page goes, main.js offTo)
       setTimeout(() => go(c.city, c.id.slice(2)), 150);
@@ -31,9 +32,9 @@ export function createDragCall({ mp, toast, free = () => true, go }) {
     message(m) {
       if (m.op === 'ch' && typeof m.id === 'string' && m.id.startsWith('x:')) {
         if (!free() || q) { mp.dragSend({ t: 'drag', op: 'chno', id: m.id, why: 'busy' }); return; }
-        q = { id: m.id, name: String(m.name || ''), city: m.city === 'tallinn' ? 'tallinn' : 'tartu' };
+        q = { id: m.id, name: String(m.name || ''), city: NAMES[m.city] ? m.city : 'tartu' };     // (the asker's city: the strip's)
         const cn = CARS[m.car]?.short?.toUpperCase() || '';
-        el.innerHTML = `<p class="vs"><b>${escapeHtml(q.name || 'SOMEBODY')}</b> CHALLENGES YOU TO A DRAG RACE IN ${q.city.toUpperCase()}${cn ? ` · ${escapeHtml(cn)}` : ''}</p>
+        el.innerHTML = `<p class="vs"><b>${escapeHtml(q.name || 'SOMEBODY')}</b> CHALLENGES YOU TO A DRAG RACE IN ${NAMES[q.city]}${cn ? ` · ${escapeHtml(cn)}` : ''}</p>
           <div class="btns"><button data-re="chyes">ACCEPT</button><button data-re="chno" class="no">NO</button></div>`;
         el.classList.remove('hidden');
         clearTimeout(timer);

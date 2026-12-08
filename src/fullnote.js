@@ -26,11 +26,13 @@ export function createFullNote(parent, { full, otherFull, otherOnline, queue, he
     const want = f && !put && !otherFull() && n != null && visible();
     if (want) {
       if (!el) make();
-      const q = queue(), k = `${n}|${q}`;
+      // (other: a name, or with more than one other city the name of the one with room now, asked each time)
+      const o = typeof other === 'function' ? other() : other;
+      const q = queue(), k = `${n}|${q}|${o}`;
       if (k !== key) {
         key = k;
-        textEl.innerHTML = `<b>${here} IS FULL</b>${q ? ` · ${ordinal(q)} IN QUEUE` : ''} · ${other} HAS ROOM, ${n} ONLINE`;
-        goEl.textContent = `GO TO ${other} ⇄`;
+        textEl.innerHTML = `<b>${here} IS FULL</b>${q ? ` · ${ordinal(q)} IN QUEUE` : ''} · ${o} HAS ROOM, ${n} ONLINE`;
+        goEl.textContent = `GO TO ${o} ⇄`;
       }
     }
     if (want !== shown && el) { shown = want; el.classList.toggle('on', want); }

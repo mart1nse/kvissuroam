@@ -3112,3 +3112,5 @@ Commits on main since the previous run (26):
 - 9eb8766 Murciélago: the viscous coupling works on the axles' speed difference, no more pull straight when floored in a bend (#1522)
 - 2a644c3 Anderson's page: a typical day as time on screen, both ads stacked (#1521)
 Of these, the Pirita woods top-level figures (1979 of 2100 thousand triangles, 275 pieces) sit inside their usual swing (1984 and 285 on 2 Dec). The lap drive's most megapixels in one frame, 1.98 of 2, is the highest yet (1.25 to 1.76 before): no Tartu lap change in the 24 h commits explains it, but it is the figure nearest its budget; watch it.
+
+Boards: Tartu 32 records, 10534 laps compared, 1 worth a look: Majoraadi Passat 1:53.99 BmwKätlin (lap 19207, 7 Dec), part 2 of 4 in 21.2 s against the best of 150 other Passat laps 23.2 s; race finish car check at most 2.9 s over, of 3; refused in 24 h jump 24, drag 26. Tallinn 32 records, 4313 laps compared, 1 worth a look: the race finish leeway nearly used by ordinary finishes (99 in 100 within +1.19 s of +1.50); record drives sent at most 6.4 s over a limit, of 3; lap clock 41 of 4921 outside the leeway; refused race finish 1.

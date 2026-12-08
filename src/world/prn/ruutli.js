@@ -19,7 +19,7 @@ const GLASS = '#58677a';
 // what a front is made of: wall colour, trim, floors above the shop floor, shop (frame colour, band colour) or none
 // [name, square, base, x from, x to, z of the front, side (1: faces south, the north row), roof, style]
 const HOUSES = [
-  ['nik7', '5_4', 480, 2874.5, 2914.3, 2117.1, 1, TIN, { wall: '#f1f0ec', trim: '#dedcd5', floors: 2, shop: { frame: '#4a4f57', band: '#d9d7d0' }, win: { w: 1.3, h: 1.6, pitch: 2.7 } }],
+  ['nik7', '5_4', 480, 2874.5, 2914.3, 2117.1, 1, TIN, { wall: '#e9cf7a', trim: '#f8f0d8', floors: 2, shop: { frame: '#4f7d6a', band: '#f4f1ea' }, win: { w: 1.2, h: 1.6, pitch: 2.5, surround: 0.1 }, extra: apotheka }],     // (yellow with the Apotheka on its corner: Martin's Street View shot of July 2014, 8 Dec)
   ['r16', '5_4', 492, 2921.0, 2947.2, 2112.9, 1, BROWN, { wall: '#ecd98c', trim: '#f6f1e2', floors: 1, shop: { frame: '#f3efe4', band: null }, win: { w: 1.05, h: 1.65, pitch: 2.4, surround: 0.1 } }],
   ['r18', '5_4', 507, 2947.2, 2963.3, 2113.0, 1, TILE, { wall: '#f0e2a8', trim: '#f6f1e2', floors: 1, shop: { frame: '#6b4a3a', band: null }, win: { w: 1.0, h: 1.6, pitch: 2.3, surround: 0.1 } }],
   ['r20', '5_4', 515, 2963.3, 2970.2, 2110.5, 1, TILE, { brick: [128, 82, 68], trim: '#9c6a58', floors: 2, shop: { frame: '#3f3430', band: '#5a443c' }, win: { w: 0.95, h: 1.6, pitch: 2.1, frame: '#e9e4d8' } }],
@@ -117,6 +117,12 @@ function bay(P, W, o, g, top) {                      // a shallow bay over the d
 }
 function awnings(P, W) {                             // 38: the café's dark awnings along the shop floor
   for (let x = 0.6; x + 3.4 < W.len; x += 4.2) { P.poly([[x, 2.75], [x + 3.4, 2.75], [x + 3.4, 2.25], [x, 2.25]], '#5f626a'); P.r(x, 2.2, x + 3.4, 2.27, '#e9e6dc'); }
+}
+function apotheka(P, W, o, g) {                     // Nikolai 7's corner to Nikolai: the pharmacy's sign (its oriel turret: raekoda.js)
+  if (W.len < 12) return;
+  const x = W.len - 3.2;
+  P.r(x - 1.9, 2.82, x + 1.9, 3.22, '#f4f1ea'); P.r(x - 1.9, 2.82, x - 1.5, 3.22, '#c8453c');
+  P.text('Apotheka', x + 0.2, 3.02, 0.3, '#3f6f5c', '700 %px Arial, sans-serif');
 }
 function balcony(P, W, o, g) {                       // 19, the court house: the balcony over the door on its consoles
   const x = W.len / 2;

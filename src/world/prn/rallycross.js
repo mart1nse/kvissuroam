@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
-import { lorryStack, tractorTyre, BLACK, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
+import { lorryStack, tractorTyre, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
 import { createRxLine } from './rxline.js';
@@ -218,6 +218,8 @@ export function rxWorld(world) {
   for (const r of RUTS.runs) ruts(world, r, find);
 }
 
+// (a wall's stacks black, or red and white in turn: the fork nose's, Martin 8 Dec 2026 "add a red and white tire wall here")
+const paint = (w, k) => (w.paint === 'rw' ? (k % 2 ? WHITE : RED) : BLACK);
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
 const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6, FIN_OUT_L = 2.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high (FIN_OUT_L: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier)
 const walls = [];
@@ -407,7 +409,7 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
         im = g.mesh(w.pts.map(([x0, z0], k) => {
           const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
           const o = foot(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
-          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7, lean: [a + o, b + o] };
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.7, lean: [a + o, b + o] };
         }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;

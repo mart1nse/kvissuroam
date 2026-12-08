@@ -107,6 +107,14 @@ _pts = np.c_[np.interp(_m, _ls, _line[:, 0]), np.interp(_m, _ls, _line[:, 1])]
 _bk = -_sg * np.c_[np.interp(_m, _ls, _NL[_ks, 0]), np.interp(_m, _ls, _NL[_ks, 1])]
 _bk /= np.hypot(*_bk.T)[:, None]
 walls.append({'name': 'spur wedge', 'pts': _pts.round(2).tolist(), 'back': _bk.round(3).tolist(), 'room': 0.5, 'bank': 0, 'free': 1})
+# The fork's red and white wall (Martin 8 Dec 2026 19:03 Tallinn, his red ring on a screenshot from the spawn: "add a red and
+# white tire wall here"): round the tip of the grass nose between the diagonal (the course) and the circuit, facing the
+# spawn junction, from the diagonal's side round to the circuit's. Read off the game's own ground (world.surfaceAt, the
+# nose's grass), its middles ~1.5 m in from the grass's edge (the stacks' fronts ~1 m in), smoothed, a stack a STEP;
+# their backs into the nose. Free standing as the spur wedge's (the nose is narrow: no bank); stacks red and white in turn.
+FORK = {'pts': [[243.75, 149.27], [243.47, 148.27], [243.53, 147.24], [243.95, 146.29], [244.59, 145.47], [245.43, 144.86], [246.37, 144.42], [247.38, 144.21], [248.4, 144.39], [249.35, 144.81], [250.28, 145.28]],
+        'back': [[0.952, -0.307], [0.989, -0.147], [0.964, 0.264], [0.861, 0.508], [0.691, 0.723], [0.501, 0.865], [0.336, 0.942], [0.019, 1.0], [-0.326, 0.945], [-0.444, 0.896], [-0.45, 0.893]]}
+walls.append({'name': 'fork nose', **FORK, 'room': 0.5, 'bank': 0, 'free': 1, 'paint': 'rw'})
 # the big tractor tyre (Martin 7 Dec 22:59, his pink ring: "big tractor tire. bouncy and will move on very hard impact just
 # a bit"; 8 Dec 08:34, his red ring: "put the tractor tire to the inside of the last corner"): on the grass inside the
 # hook's hairpin (the last corner before the line), where his ring sits on the screenshot (~x 302, z 173.8), kept 2.6 m

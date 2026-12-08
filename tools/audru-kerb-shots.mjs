@@ -25,6 +25,7 @@ const SHOTS = {
   above2: () => shot(kerb(880, -1), 18, (h) => h + 0.6, 14, 24, (h) => h + 0.6, 0, 45),
   corner: () => shot(kerb(1364, 1), 3, (h) => h - 4, 1.6, 10, (h) => h + 0.5, 0, 50),
   corner2: () => shot(kerb(1062, -1), 3, (h) => h - 4, 1.6, 10, (h) => h + 0.5, 0, 50),
+  top: () => shot(kerb(140, 1), 16, (h) => h + 1.5, 22, 17, (h) => h + 1.5, 0, 50),
   hairpin: () => shot(kerb(140, 1), 2, (h) => h - 6, 9, 16, (h) => h + 0.6, 0, 55),
 };
 const [out, ...names] = process.argv.slice(2);

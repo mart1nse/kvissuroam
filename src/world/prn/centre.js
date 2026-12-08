@@ -1,7 +1,7 @@
 // Pärnu centre (Martin, 5 Dec 2026: "high definition replicas of the top10"): Endla theatre, the Concert Hall, Port
 // Artur and the Koidula monument, from the Land Board's oblique air photos of 2023 and 2024 (measured, never pasted).
 // As beach.js: the map's blocks in their colours, painted bays on them, the parts they lack by hand.
-//   - Endla: pale concrete with dark flat roofs, the tall glazed front between concrete fins, ribbon windows on the wings;
+//   - Endla: its colours here; its walls, front and canopy are painted in src/world/prn/akadeemia.js (8 Dec 2026);
 //   - Concert Hall: the rounded glass hall under its white roof, glass all the way round in slim bays;
 //   - Port Artur 2: dark panels over a muted red shop floor on all four sides, its name on both long sides;
 //   - Koidula: the bronze figure on its granite plinth at the head of the garden.
@@ -25,12 +25,6 @@ export function centreWalls(walls) {
 }
 
 Object.assign(BAYS, {
-  // Endla's front: glass from the foyer up between concrete fins, a band of concrete at each floor
-  eglass: [3.0, 19.6, '#d3d3d0', (P) => {
-    P.r(0.28, 0.5, 2.72, 18.4, '#3f4a57'); P.grad(0.28, 0.5, 2.72, 5.2, '#55687a', '#34404c');
-    for (const y of [5.2, 9.6, 14.0]) P.r(0.28, y, 2.72, y + 0.5, '#bfc0bd');
-    P.r(1.47, 0.5, 1.53, 18.4, '#7c8791'); P.r(0, 18.4, 3.0, 19.6, '#c6c6c3'); P.r(0, 18.35, 3.0, 18.5, '#a9aaa8');
-  }, 22],
   // the Concert Hall: dark glass in slim panes, a pale line at each floor
   kglass: [2.4, 24.6, '#55626e', (P) => {
     P.grad(0, 0, 2.4, 24.6, '#6b7c8a', '#44525e');
@@ -45,19 +39,6 @@ Object.assign(BAYS, {
   }, 22],
   pasign: [15, 2.4, '#4c4f57', (P) => { P.text('PORT ARTUR', 7.5, 1.2, 1.5, '#f1efe9', '300 %px Georgia, serif'); }, 24],
 });
-
-function* endla(world, group, shadows) {
-  const K = kit(world, group, shadows), { p, face, bar } = K, G = 2.1, N = [-0.09, -0.99], S = [0.09, 0.99], E = [0.99, -0.09], W = [-0.99, 0.09];
-  face([2740.6, 2083.5], [2767.8, 2081.0], S, G, 'eglass'); face([2729.8, 2060.5], [2731.1, 2075.7], W, G, 'eglass'); face([2774.0, 2056.8], [2775.4, 2071.4], E, G, 'eglass');
-  // the canopy over the doors and the broad steps to the square
-  bar([2742, 2083.4], [2766.4, 2081.2], S, 2.2, G + 3.6, G + 3.95, 4.4, 0xc6c6c3);
-  for (let k = 0; k < 3; k++) bar([2741, 2083.5], [2767.4, 2081.1], S, 1.6 + k * 0.5, G - 0.4, G + 0.45 - k * 0.15, 3.2 + k, 0xbdbbb6);
-  for (const f of [0.1, 0.37, 0.63, 0.9]) p.box(0.3, 3.6, 0.3, 0xc6c6c3, 2742 + 24.4 * f + S[0] * 4.2, G + 1.8, 2083.4 - 2.2 * f + S[1] * 4.2);
-  yield;
-  for (const y of [2.5, 5.75]) { face([2778.2, 2011.0], [2782.0, 2052.8], E, y, 'rib'); face([2759.0, 2012.8], [2778.2, 2011.0], N, y, 'rib'); face([2719.2, 2017.4], [2735.2, 2016.0], N, y, 'rib'); }
-  for (const y of [2.5, 5.75, 9.0]) face([2719.2, 2017.4], [2722.8, 2057.6], W, y, 'rib');
-  yield* K.finish();
-}
 
 function* kontserdimaja(world, group, shadows) {
   const K = kit(world, group, shadows), { face, drum, p } = K;
@@ -104,7 +85,6 @@ function* koidula(world, group, shadows) {
 }
 
 const SITES = [
-  { name: 'endla', at: [2750, 2046], build: endla },
   { name: 'kontserdimaja', at: [2935, 1816], build: kontserdimaja },
   { name: 'port artur', at: [3205, 1798], build: portArtur },
   { name: 'koidula', at: [3164, 2252], build: koidula },

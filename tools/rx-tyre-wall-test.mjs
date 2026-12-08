@@ -36,6 +36,8 @@ const into = (wall, frac, kmh, ang) => p.evaluate(async ([wall, frac, kmh, ang])
   const a = (ang * Math.PI) / 180, dx = bx * Math.cos(a) - bz * Math.sin(a), dz = bx * Math.sin(a) + bz * Math.cos(a);
   const x0 = m[0] - dx * 9, z0 = m[1] - dz * 9;
   g.place({ x: x0, z: z0, yaw: Math.atan2(dx, -dz) });
+  await w.loadAround?.(x0, z0, 150);
+  g.rxPlace().update(car);                  // (the stops behind the walls go in once the ground there is in)
   for (let t = 0; t < 30; t++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); }
   const v0 = kmh / 3.6;
   car.vx = v0; car.vy = 0; car.yawRate = 0;
@@ -64,6 +66,32 @@ for (const [wall, frac, kmh, ang] of [['esses right', 0.5, 30, 0], ['esses right
   check(r.rise < 0.9, `${wall}: not carried up on it`, d);
   check(r.moved > 0, `${wall}: the stacks give`, d);
   check(r.mended, `${wall}: the garage stands them up again`);
+}
+
+// over the bank from behind (Martin 8 Dec 2026: "make the earth wall behind tire stacks liek an actual bump, so i can drive
+// over it"): from the grass 10 m behind a wall, square at it, at kmh: the car climbs the bank to its top
+const over = (wall, kmh) => p.evaluate(async ([wall, kmh]) => {
+  const RX = (await import('/src/race/audrurx.json')).default, g = __game, car = g.car, w = g.world;
+  g.rxPlace().mend();
+  const W = RX.walls.find((q) => q.name === wall), k = W.pts.length >> 1, m = W.pts[k], [bx, bz] = W.back[k];
+  const x0 = m[0] + bx * 10, z0 = m[1] + bz * 10;
+  await w.loadAround?.(x0, z0, 150);
+  g.place({ x: x0, z: z0, yaw: Math.atan2(-bx, bz) });
+  g.rxPlace().update(car);
+  for (let t = 0; t < 30; t++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); }
+  car.vx = kmh / 3.6; car.vy = 0; car.yawRate = 0;
+  let near = Infinity, up = 0;
+  const ground = (x, z) => w.heightAt(x, z) - w.kerbAt(x, z);
+  for (let t = 0; t < 150; t++) {
+    g.sim(1 / 60, { up: t < 90 }); g.rxPlace().tick(car, 1 / 60);
+    near = Math.min(near, (car.x - m[0]) * bx + (car.z - m[1]) * bz);
+    up = Math.max(up, w.heightAt(car.x, car.z) - Math.max(ground(m[0] + bx * 6, m[1] + bz * 6), ground(m[0] - bx * 3, m[1] - bz * 3)));
+  }
+  return { near, up };
+}, [wall, kmh]);
+for (const wall of ['esses right', 'pond corner']) {
+  const r = await over(wall, 45);
+  check(r.near < 1.6 && r.up > 0.5, `${wall}: driven over its bank from behind`, `car's middle came to ${r.near.toFixed(2)} m from the stacks' line (- past it), up the bank ${r.up.toFixed(2)} m over the ground either side`);
 }
 
 // the tractor tyre: slow, the car bounces back off it and it stays; very hard, it shifts a little

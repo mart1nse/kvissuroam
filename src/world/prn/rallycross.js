@@ -195,7 +195,19 @@ export function rxWorld(world) {
     walls.push({ w, g: givingWall(world, stacks, `rallycross ${w.name}`, LORRY) });
   }
   walls.push({ tractor: true, g: givingWall(world, [{ x: RX.tractor[0], z: RX.tractor[1], bx: 1, bz: 0, room: 9 }], 'rallycross tractor tyre', TRACTOR) });
-  world.addSolids(backs());
+  // (the hard stop behind each wall, added once the ground there is in: its top is the ground's height at the stacks + STOP_UP)
+  pendingStops = backs();
+  readyStops = () => {
+    if (!pendingStops.length) return;
+    const left = [], add = [];
+    for (const b of pendingStops) {
+      if (!world.ready(b.x, b.z) || !world.ready(b.gx, b.gz)) { left.push(b); continue; }
+      add.push({ ...b, top: world.heightAt(b.gx, b.gz) - world.kerbAt(b.gx, b.gz) + STOP_UP, give: oneWay });
+    }
+    if (add.length) world.addLedges(add);
+    pendingStops = left;
+  };
+  readyStops();
   for (const w of RX.walls) if (w.bank) bank(world, w);
   for (const r of RUTS.runs) ruts(world, r, find);
 }
@@ -203,7 +215,19 @@ export function rxWorld(world) {
 const walls = [];
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
 // The hard stop behind a wall: boxes 1.3 m thick, every three stacks, their faces as far behind the stacks as they can be
-// shoved (in the bank's earth, or at the island's barrier); as tyredraw.js wallBack
+// shoved (in the bank's earth, or at the island's barrier); as tyredraw.js wallBack. Since 8 Dec 2026 a ledge (world.addLedges),
+// not a solid: it stops only what comes at it from the course's side below its top (a car shoving the stacks), and a car
+// coming over the bank from behind drives up it and over (Martin 11:53, "make the earth wall behind tire stacks liek an
+// actual bump, so i can drive over it")
+// (its top over the ground at the stacks, not over the bank: a car's top (its body + 0.4 m) on the flat, even thrown up a
+// little in a crash, is under it; one up on the bank's crest is over it and drives along the bank or off it freely)
+const STOP_UP = 0.9;
+let pendingStops = [], readyStops = () => {};
+// (one way: a ledge pushes whatever is inside it out of its face, so a car coming over the bank from behind would be put
+// through to the course in one step. It is hard only for a car closing on its face (from the course, shoving the stacks)
+// and not already deep in it; a car going the course's way, or in past its middle, passes)
+const PASS = { depth: 0, dv: 0, hit: 0 };
+const oneWay = (b, speed, pen) => (speed < 0 || pen > b.hz + 0.75 ? PASS : null);
 function backs() {
   const out = [], R = LORRY.r;
   for (const w of RX.walls) {
@@ -214,7 +238,8 @@ function backs() {
       let room = 0;
       for (let j = k; j <= k2; j++) room = Math.max(room, roomOf(w, j));
       const sg = Math.sign(-uz * w.back[k][0] + ux * w.back[k][1]) || 1, nx = -uz * sg, nz = ux * sg, d = R + room + 0.65;
-      out.push({ x: (a[0] + b[0]) / 2 + nx * d, z: (a[1] + b[1]) / 2 + nz * d, yaw: Math.atan2(-uz, ux), hx: len / 2 + 0.35, hz: 0.65 });
+      // (its local -z, the face that stops, towards the course: local z is (nx, nz) back into the bank)
+      out.push({ x: (a[0] + b[0]) / 2 + nx * d, z: (a[1] + b[1]) / 2 + nz * d, gx: (a[0] + b[0]) / 2, gz: (a[1] + b[1]) / 2, yaw: Math.atan2(nx, nz), hx: len / 2 + 0.35, hz: 0.65 });
     }
   }
   return out;
@@ -350,10 +375,11 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
       } else {
         // (the 2nd and 3rd tyres set back from the road, unevenly: Martin 8 Dec 2026, "move the 2nd and 3rd row a bit more
         // inside, so the lowest level ... sticking out ever so slightly more ... sometimes make the 3rd tire more inward than
-        // the 2nd in one stack and sometimes the opposite")
+        // the 2nd in one stack and sometimes the opposite"; 11:52 "move the middle row and the highest tyre rows even a bit more
+        // to the inside": 2nd 7-17 cm, 3rd 5-26 cm)
         const r = lean(seed + 5);
         im = g.mesh(w.pts.map(([x, z], k) => {
-          const a = 0.03 + r() * 0.09, b = Math.min(0.16, Math.max(0.02, a + (r() - 0.45) * 0.12));
+          const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
           return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7, lean: [a, b] };
         }), (seed += 17), lorryStack());
       }
@@ -403,6 +429,7 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
     mend() { mendWalls(world); },
     update(car) {
       line.update(car);
+      readyStops();
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;
       built = true;

@@ -104,10 +104,12 @@ export function inCorridor(x, z) {
   }
   return inside;
 }
-export function newLap() { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, cut: {} }; }
+// (ease: metres every measure is taken in the car's favour, the server's check of a replay: worker/rxcheck.js)
+export function newLap(ease = 0) { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, cut: {}, ease }; }
 // one step of a lap: the car now at (x, z), dt s after the step before; null or { cancel: why }
 export function judgeStep(st, x, z, dt) {
   const w = where(x, z, st.i);
+  if (st.ease) w.out -= st.ease;
   st.i = w.i;
   if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
   if (w.out > OUT_ROOM) { st.exc = 1; st.off += dt; if (st.off > OFF_LONG) return { cancel: 'TOO LONG OFF THE TRACK' }; }

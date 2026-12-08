@@ -292,7 +292,7 @@ import { createAudruEntry } from './world/prn/audruentry.js';
 import { HOME as AUDRU_HOME, HOME_SLOTS as AUDRU_SLOTS, homeApron as audruApron, createAudruHome } from './world/prn/audruhome.js';
 import { rxVectors, rxWorld, createRallycross } from './world/prn/rallycross.js';
 import { createRxLap } from './race/rxlap.js';
-import { spawnPose as rxSpawn, inBox as rxBox, onCourse as rxOnCourse } from './race/rxrules.js';
+import { spawnPose as rxSpawn, inBox as rxBox, onCourse as rxOnCourse, CPS as RX_CPS } from './race/rxrules.js';
 import { rkVectors, rkWalls, createRoccaKeskus } from './world/tln/roccakeskus.js';
 import { klVectors, klWalls, createKopliLiinid } from './world/tln/kopliliinid.js';
 import { ukVectors, ukWalls, createUlemisteKeskus } from './world/tln/ulemistekeskus.js';
@@ -1629,8 +1629,10 @@ async function boot() {
     bestFor: (id) => mp.bestFor(id, 'velo'),
     refFor: (id, cp) => mp.refFor(id, cp, 'velo'),
   });
-  // the Audru rallycross's lap (Martin 7 Dec 2026: "red is then the timing / finish line"): over its line, timed, kept
-  // in this browser (no board on the server yet)
+  // the Audru rallycross's lap (Martin 7 Dec 2026: "red is then the timing / finish line"): over its line, timed, to
+  // the server under the track 'rx' since 8 Dec 2026 ("add rallycross to the lap times board under pärnu"), as the
+  // velodrome's: its start and finish marks for the server's clock, only your bests sent, the record's drive checked
+  // again there (worker/rxcheck.js)
   if (PARNU) rx = createRxLap({
     rec: createRecorder(mp.pose),
     // (every lap's drive and the laps given up, for the course's racing line later: src/race/laplines.js LINE_RX)
@@ -1639,12 +1641,18 @@ async function boot() {
     hidden: () => !!race?.running,
     // (the banners of a record or a personal best; never during a race of ours, where a lap is the race's finish)
     onLap: (lap, info) => {
+      timedOn('rx'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
       if (info.trace) mp.sendRxLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
+      // (its split times under the server's way of naming checkpoints: their points, comma between)
+      if ((info.send || info.record) && !lap.loop) mp.submitLap({ ...lap, cp: lap.splits ? RX_CPS.join(',') : undefined }, info.trace);
       if (raceMode && !raceMode.ghost) raceMode.lap(lap, { rec: info.record, prev: info.prev, own: info.mine });
       else if (info.record) audio.chime?.('record');
     },
-    onEvent: (k) => { if (k === 'lap' && car.rocket) refillTank(car.spec.id); },
-    bestFor: () => null,
+    onEvent: (k) => {
+      if (k === 'lap') { mp.lapMark('s'); timedOn('rx'); if (car.rocket) refillTank(car.spec.id); }
+    },
+    bestFor: (id) => mp.bestFor(id, 'rx'),
+    refFor: (id) => mp.refFor(id, RX_CPS.join(','), 'rx'),
   });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({
@@ -1739,7 +1747,7 @@ async function boot() {
     if (TLN_FLAG) tp.insertAdjacentHTML('afterbegin', OTHERS.map((c) => `<button data-act="city" data-city="${c}" class="city" title="Drive in ${TITLE[c]} (its own map, lap board and races)"><span>${NAMES[c]}<i data-n="${c}"></i></span></button>`).join(''));
     $('#hud').appendChild(tp);
   }
-  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
+  board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
   jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
@@ -2681,6 +2689,7 @@ function boardTrack() {
   if (!watching) {
     if (stageBusy()) return 'raadi';
     if (velo?.running || velo?.on) return 'velo';          // (on the Pirita velodrome: its own tab)
+    if (rx?.running || rx?.on) return 'rx';                // (on the Audru rallycross: its own tab)
     if (ermJump && ermJump.ago < JUMP_SHOW_S && mode === 'drive') return 'ermjump';     // (on the ERM's roof, or just off it)
     if (dragOn && drag.busy) return 'drag';
     if (race.running || raceMode?.holding || raceMode?.ghost) return 'toome';

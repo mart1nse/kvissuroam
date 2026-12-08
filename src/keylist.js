@@ -47,7 +47,7 @@ export function keyListHtml(o) {
   if (o.drag) {
     groups.push(['DRAG STRIP', [
       [o.wasd ? 'E Q' : 'A Z', 'gear up / down'], ['P', 'practice run'], ['Backspace', 'leave the line'],
-      ['R', 'back onto the line after a run'],
+      ['R', 'back onto the line after a run'], ['Enter', 'REMATCH after a race of two; ACCEPT when asked for one'],
     ]]);
   }
   groups.push(['IN THE GARAGE', [

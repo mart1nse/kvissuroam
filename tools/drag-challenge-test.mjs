@@ -88,6 +88,10 @@ assert.ok(await C.evaluate(() => !__game.drag().lanes[1 - __game.drag().lane]), 
 await A.waitForTimeout(3200);
 await challenge(A, ib);
 await bigIs(B, /CHALLENGES YOU/);
+// (Enter takes only a rematch: a challenge from somebody new stays a question, Martin 8 Dec 2026)
+await B.keyboard.press('Enter');
+await B.waitForTimeout(600);
+await bigIs(B, /CHALLENGES YOU/);
 await B.evaluate(() => document.querySelector('#dragwin [data-re="chyes"]').click());
 // (as soon as Ann is on her line: Cid's car see-through on her page, Bob's solid, and Ann's on Cid's)
 const fades = await A.waitForFunction((c, ) => { const d = __game.drag(); return ['line', 'tree'].includes(d.phase) && d.pairs.some((p) => p.some((l) => l?.id === c)) && d.lanes.some((l) => l?.id === __game.mp().id && !l.w); }, ic, { timeout: 300000, polling: 200 })
@@ -133,12 +137,12 @@ console.log('   a click away from the banner put it away');
 await A.keyboard.press('r');
 await onLine(A);
 const annR = await A.evaluate(() => __game.drag().lane);
-await B.evaluate(() => document.querySelector('#dragwin [data-re="ask"]').click());
+await B.keyboard.press('Enter');                  // (Enter is REMATCH on the outcome card, Martin 8 Dec 2026)
 await Promise.all([A, B].map((p) => p.waitForFunction(() => __game.drag().phase === 'tree' && __game.drag().duel, null, { timeout: 300000, polling: 200 })))
   .catch(async (e) => { await dump(); throw e; });
 assert.equal(await B.evaluate(() => __game.drag().lane), 1 - annR, 'Bob in the other lane');
 assert.equal(await A.evaluate(() => __game.drag().duel.name), 'Bob');
-console.log(`3a) Ann BACK TO THE LINE (lane ${annR}), Bob REMATCH: Bob moved to lane ${1 - annR}, the race on`);
+console.log(`3a) Ann BACK TO THE LINE (lane ${annR}), Bob REMATCH with Enter: Bob moved to lane ${1 - annR}, the race on`);
 await B.keyboard.press('Backspace');
 await bigIs(A, /NO WINNER/, 90000);
 await A.waitForTimeout(4200);
@@ -161,8 +165,8 @@ await B.keyboard.press('Backspace');
 await bigIs(A, /NO WINNER/, 90000);
 await A.waitForTimeout(4200);
 
-// ---- 4) the rematch, Bob's lane kept, his no, Cid then
-await A.evaluate(() => document.querySelector('#dragwin [data-re="ask"]').click());
+// ---- 4) the rematch (Enter), Bob's lane kept, his no, Cid then
+await A.keyboard.press('NumpadEnter');
 await onLine(A);
 await bigIs(B, /WANTS A REMATCH/).catch(async (e) => { console.log('B', JSON.stringify(await B.evaluate(() => ({ p: __game.drag().phase, l: __game.drag().lanes, big: document.querySelector('#dragwin').className, t: window.__toasts })))); throw e; });
 // (a rematch swaps the sides: Ann in Bob's old lane, hers kept for him)

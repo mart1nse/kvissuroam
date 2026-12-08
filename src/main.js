@@ -3391,6 +3391,14 @@ if (DRAG) {
     if (drag.again() || drag.lineAgain() || goDrag()) drag.soon();
   });
   input.on('Backspace', () => { if (mode === 'drive') drag?.leave(); });
+  // (Enter on the race's outcome card: REMATCH; on the other driver's rematch question: ACCEPT, Martin 8 Dec 2026. Its
+  // own listener, not the driving keys', so it works while the race's replay plays too; not while a screen is open over
+  // the road or a field is typed in)
+  addEventListener('keydown', (e) => {
+    if (e.repeat || (e.code !== 'Enter' && e.code !== 'NumpadEnter') || e.ctrlKey || e.metaKey || e.altKey || mode !== 'drive' || overlayOpen()) return;
+    if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (drag?.enter()) e.preventDefault();
+  });
 }
 // with WASD driving the gears of a lever (the drag strip's, the MANUAL gearbox's) are E and Q (A steers there; Q, BOOST's
 // key, is read before the key list so it shifts down; a car with thrusters keeps the automatic then, see fitBox)

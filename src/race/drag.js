@@ -1359,6 +1359,17 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   return {
     strip,
     heardHist,
+    // Enter on the race's outcome card is REMATCH, and on the other driver's rematch question ACCEPT (Martin 8 Dec 2026:
+    // "let enter be rematch"); the card's own button is pressed, so it does just what a click does. True when it acted.
+    enter() {
+      if (won.classList.contains('hidden')) return false;
+      const k = wonKey[0];
+      const re = k === 'w' ? 'ask' : k === 'q' ? 'yes' : k === 'c' && st.lastOpp === st.chIn?.id ? 'chyes' : '';
+      const b = re && won.querySelector(`[data-re="${re}"]`);
+      if (!b) return false;
+      b.click();
+      return true;
+    },
     get series() { return st.series; },
     get phase() { return st.phase; },
     garage,

@@ -4,7 +4,7 @@
 // the car check of src/race/plausible.js; the lap's gates), a drive cut through a bend without its seconds or given up
 // halfway does not, Pärnu's room (a Lobby over node:sqlite) keeps an 'rx' part on its board that Tartu's and Tallinn's
 // rooms refuse, the board shows a RALLYCROSS tab beside AUDRU CIRCUIT in Pärnu and from Tartu's garage, and the garage
-// has a RALLYCROSS card whose DRIVE puts the car on the start corridor's line.
+// has a RALLYCROSS card whose DRIVE puts the car on its spawn on the gravel.
 //   vite dev server on :5198 (PORT=...), then node tools/rx-board-test.mjs [shots dir]
 import { register, createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
@@ -100,13 +100,15 @@ const lap = await p.evaluate(async ({ secs }) => {
   g.place({ x: P[start][0], z: P[start][1], yaw: Math.atan2(P[start + 3][0] - P[start][0], -(P[start + 3][1] - P[start][1])) });
   const laps0 = rx.laps.length, traces = [];
   let i = start, seen = null;
+  // (gravel tyres since 8 Dec 2026: slower bends, softer steering, as rx-lap-test's bot)
+  const bend = car.tyres === 'gravel' ? 1.8 : 2.2, gain = car.tyres === 'gravel' ? 1.6 : 2.4;
   for (let k = 0; k < secs / dt; k++) {
     i = R.where(car.x, car.z, i).i;
-    let sp = 24; for (let j = 0; j < 60; j += 2) sp = Math.min(sp, Math.sqrt(2.2 / Math.max(curv(i + j), 1e-3) + 2 * 3 * j));
+    let sp = 24; for (let j = 0; j < 60; j += 2) sp = Math.min(sp, Math.sqrt(bend / Math.max(curv(i + j), 1e-3) + 2 * 3 * j));
     sp = Math.max(5, sp);
     const t = P[(i + 5 + Math.round(Math.abs(car.vx) * 0.3)) % N], want = Math.atan2(t[0] - car.x, -(t[1] - car.z));
     let d = want - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-    g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: car.vx > sp + 1.5 ? 0.9 : 0, steer: Math.max(-1, Math.min(1, d * 2.4)) });
+    g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: car.vx > sp + 1.5 ? 0.9 : 0, steer: Math.max(-1, Math.min(1, d * gain)) });
     rx.update(car, car.spec.id, car.spec.short, 'kb');
     const tr = rx._lastTrace;
     if (tr && tr !== seen) {
@@ -208,7 +210,7 @@ check(!errs.length, 'no page errors', errs.slice(0, 3).join(' | '));
 await ctx.close();
 
 // the garage in Pärnu (Martin 8 Dec 2026: "add rallycross to the pärnu garage section as an additional card"): a
-// RALLYCROSS card beside AUDRU CIRCUIT with the board's record, and DRIVE with it picked onto the corridor's line
+// RALLYCROSS card beside AUDRU CIRCUIT with the board's record, and DRIVE with it picked onto its spawn on the gravel
 {
   const c3 = await b.newContext({ viewport: { width: 1280, height: 720 } });
   await serve(c3);
@@ -229,8 +231,8 @@ await ctx.close();
   await g.evaluate(() => __game.startDriving ? __game.startDriving(true) : document.querySelector('#drive').click());
   await g.waitForFunction(() => __game.mode === 'drive', null, { timeout: 120000 }).catch(() => {});
   await g.waitForTimeout(1500);
-  const at = await g.evaluate(async () => { const R = await import('/src/race/rxrules.js'); const s = R.spawnPose(), c = __game.car; return { d: Math.hypot(c.x - s.x, c.z - s.z), yaw: Math.abs(c.yaw - s.yaw), mode: __game.mode }; });
-  check(at.mode === 'drive' && at.d < 1 && at.yaw < 0.1, 'DRIVE puts the car on the corridor\'s line', JSON.stringify(at));
+  const at = await g.evaluate(async () => { const R = await import('/src/race/rxrules.js'); const s = R.spawnPose(), c = __game.car; return { d: Math.hypot(c.x - s.x, c.z - s.z), yaw: Math.abs(c.yaw - s.yaw), mode: __game.mode, ty: c.tyres }; });
+  check(at.mode === 'drive' && at.d < 1 && at.yaw < 0.1 && at.ty === 'gravel', 'DRIVE puts the car on the rallycross spawn, gravel tyres on', JSON.stringify(at));
   check(!e3.length, 'no page errors in the garage', e3.slice(0, 3).join(' | '));
   await c3.close();
 }

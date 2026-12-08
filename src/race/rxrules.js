@@ -153,8 +153,20 @@ export function crossed(ax, az, bx, bz) { return cross(ax, az, bx, bz, FIN, TX0,
 export function crossedCp(k, ax, az, bx, bz) { const c = CPL[k]; return cross(ax, az, bx, bz, c.seg, c.tx, c.tz); }
 export const cpSecs = (k) => Math.floor((wrap(CPS[k] - FINISH_I) / N) * SECTORS) - 2;
 export const lapDone = (st) => st.secs >= SECTORS - 1;
-// the start corridor's spawn: on its painted line, facing along it (the corridor runs east to the circuit)
+// The RALLYCROSS spawn (Martin 8 Dec 2026 19:05, his screenshot: "lets change the rallycross spawn point here, in this
+// case it makes sense that the gravel tires are on by default"): on the course's middle at the hook hairpin's exit, where
+// the gravel begins, facing straight down the gravel to the finish line 36 m on (a flying lap from there); main.js goRx
+// puts the gravel tyres on.
+export const SPAWN_I = 87;
 export function spawnPose() {
+  const a = P[SPAWN_I], b = P[FINISH_I];
+  return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };      // (yaw as main.js has it: atan2(forward x, -forward z))
+}
+// near it (m): the rallycross's own halo shows there before a lap starts, as in the start corridor
+export const nearSpawn = (x, z) => Math.hypot(x - P[SPAWN_I][0], z - P[SPAWN_I][1]) < 45;
+// the start corridor's line (the spawn until 8 Dec 2026, kept for races from its grid): on its painted line, facing along
+// it (the corridor runs east to the circuit)
+export function corridorPose() {
   const C = RX.corridor.pts, i = RX.corridor.spawn, a = C[i], b = C[Math.min(i + 3, C.length - 1)];
   return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };      // (yaw as main.js has it: atan2(forward x, -forward z))
 }

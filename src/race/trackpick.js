@@ -72,8 +72,8 @@ const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 
 // Pärnu's one circuit (?audru=1): the Audru circuit, Porsche Ring, under Toomemägi's id as Pirita-Kose is
 const AUDRU_CARD = AUDRU_FLAG && { id: 'toome', name: 'AUDRU CIRCUIT', rows: ['AUDRU', 'CIRCUIT'], km: (AUDRU.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'PAPSAARE · START ON THE PIT STRAIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: audru, loop: true, secs: 6 };
 // and its rallycross (Martin 8 Dec 2026: "add rallycross to the pärnu garage section as an additional card"): DRIVE with
-// it picked puts the car on the start corridor's line (main.js goRx); the dot goes round as fast as on the circuit's card
-const RX_CARD = AUDRU_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['AUDRU', 'RALLYCROSS'], km: (RX.pts.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL AND TARMAC · START IN THE CORRIDOR', modes: [['', 'TIME ATTACK']], path: rxPath, loop: true, secs: 3 };
+// it picked puts the car on the gravel before its finish line, gravel tyres on (main.js goRx); the dot goes round as fast as on the circuit's card
+const RX_CARD = AUDRU_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['AUDRU', 'RALLYCROSS'], km: (RX.pts.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL AND TARMAC · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: rxPath, loop: true, secs: 3 };
 export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : PARNU ? [AUDRU_CARD, RX_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
 export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [] };

@@ -16,15 +16,20 @@
 //    to ride on), an earth bank behind each (ground heights for the wheels, drawn by the ground tiles in their own
 //    look, world.addBump top; a hard stop inside it), the island's held by the island's barrier. The garage stands
 //    them up again. Known to the physics from the start, drawn when the car comes near.
+//    A free-standing row of 8 on the grass wedge where the light concrete link meets the circuit (Martin 8 Dec 17:20, "add
+//    tyre wall to the light blue area. 3 high and 8 long or so"; `free`: no bank, no stop behind it).
 //  - a big tractor tyre lying at the hairpin island's tip (Martin 22:59: "bouncy and will move on very hard impact
 //    just a bit").
 //  - the finish line: a white line across the course at point RX.finish (his red line after the hairpin, 7 Dec 23:41).
+//  - the game's black gantry over the start corridor's line (Martin 8 Dec 2026: "Please add the famous black arc to the
+//    rallycross start"): bare, as the circuit's at its line (src/race/arch.js), its towers 0.6 m outside his borders, clear of the belt barriers.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
 import { lorryStack, tractorTyre, BLACK, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
+import { buildArch } from '../../race/arch.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import RUTS from '../../race/rxruts.json';
@@ -213,8 +218,21 @@ export function rxWorld(world) {
   for (const r of RUTS.runs) ruts(world, r, find);
 }
 
-const walls = [];
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
+const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high
+const walls = [];
+// how far a stack's lowest tyre stands out towards the course (+) or back from it (-), m: Martin 8 Dec 2026, "regarding
+// the lowest tire in the 3fold bariiers. move some a bit out and some in"). The drawn stack moves and its 2nd and 3rd
+// tyres are set back by as much again, so they stay where they were: only the foot goes in or out. Most a little, a few
+// up to 8 cm; never back into what holds it (the island's barrier: its room, less 2 cm). The physics' stacks stay where
+// they stood (moved with them, a 150 km/h crash into the top left wall got through its bank's face).
+function foot(w, k) {
+  let h = Math.imul(k + 1, 2654435761);
+  for (let i = 0; i < w.name.length; i++) h = Math.imul(h ^ w.name.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13;
+  const u = (h >>> 0) / 4294967296 * 2 - 1;               // -1..1
+  return Math.max(-(roomOf(w, k) - 0.02), Math.sign(u) * Math.pow(Math.abs(u), 0.8) * 0.08);
+}
 // The hard stop behind a wall: boxes 1.3 m thick, every three stacks, their faces as far behind the stacks as they can be
 // shoved (in the bank's earth, or at the island's barrier); as tyredraw.js wallBack. Since 8 Dec 2026 a ledge (world.addLedges),
 // not a solid: it stops only what comes at it from the course's side below its top (a car shoving the stacks), and a car
@@ -237,7 +255,7 @@ const oneWay = (b, speed, pen) => (speed < 0 || pen > b.hz + 0.75 ? PASS : null)
 function backs() {
   const out = [], R = LORRY.r;
   for (const w of RX.walls) {
-    if (w.bank) continue;
+    if (w.bank || w.free) continue;              // (the spur wedge's row stands free: the circuit's road behind it)
     const n = w.pts.length;
     for (let k = 0; k + 1 < n; k += 3) {
       const k2 = Math.min(n - 1, k + 3), a = w.pts[k], b = w.pts[k2];
@@ -384,10 +402,12 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
         // inside, so the lowest level ... sticking out ever so slightly more ... sometimes make the 3rd tire more inward than
         // the 2nd in one stack and sometimes the opposite"; 11:52 "move the middle row and the highest tyre rows even a bit more
         // to the inside": 2nd 7-17 cm, 3rd 5-26 cm)
+        // (and the lowest one out or in by foot(): the stack moved, its upper tyres back by as much)
         const r = lean(seed + 5);
-        im = g.mesh(w.pts.map(([x, z], k) => {
+        im = g.mesh(w.pts.map(([x0, z0], k) => {
           const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
-          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7, lean: [a, b] };
+          const o = foot(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7, lean: [a + o, b + o] };
         }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;
@@ -411,6 +431,17 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xe9e6df, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
       m.receiveShadow = true; m.matrixAutoUpdate = false;
       group.add(m);
+    }
+    yield;
+    // the black gantry over the start corridor's line (the line the RALLYCROSS button puts the car on): its two towers
+    // 0.6 m outside the corridor's borders (the belt barriers 3-4 m out), the beam square across the corridor's way there
+    {
+      const C = RX.corridor, a = C.pts[C.spawn], b = C.pts[C.spawn + 3], tl = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const tx = (b[0] - a[0]) / tl, tz = (b[1] - a[1]) / tl, nx = -tz, nz = tx;
+      // (each border's distance from the line's point, sideways: the nearest of its points along the way)
+      const side = (pts) => { let best = null, bd = Infinity; for (const p of pts) { const d = Math.abs((p[0] - a[0]) * tx + (p[1] - a[1]) * tz); if (d < bd) { bd = d; best = p; } } return (best[0] - a[0]) * nx + (best[1] - a[1]) * nz; };
+      const l = side(C.L) - ARCH_OUT, r = side(C.R) + ARCH_OUT, mid = (l + r) / 2;
+      buildArch({ group, world, x: a[0] + nx * mid, z: a[1] + nz * mid, tx, tz, half: (r - l) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
     }
     done = true;
   }

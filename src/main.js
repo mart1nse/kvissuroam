@@ -32,7 +32,7 @@ import { createRoadMarkings } from './world/roads.js';
 import { buildDeckBodies } from './world/decks.js';
 import { createWalls } from './world/walls.js';
 import { createProps } from './world/props.js';
-import { fixRoadProps } from './world/roadprops.js';
+import { fixRoadProps, AUDRU_AREA } from './world/roadprops.js';
 import { thinProps, handZones } from './world/propspacing.js';
 import { createJanese } from './world/janese.js';
 import { createParked } from './world/parked.js';
@@ -1085,7 +1085,16 @@ async function boot() {
       return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 40 };
     }),
   ];
-  const attachProps = props = createProps(world, { shadows: !isTouch, city: TARTU ? '' : CITY, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? sildClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : [])] });
+  // Pärnu's surveyed signs, lamps and benches standing in the road or in the middle of a cycle path go to the
+  // pavement or are left out (src/world/roadprops.js, 8 Dec 2026); the Audru circuit and rallycross keep theirs
+  const parnuClear = (d) => {
+    const out = sildClear(d);                     // Kesklinna sild's own lamps and rails are built by hand (src/world/prn/kesklinnasild.js)
+    if (params.get('roadprops') === 'old') return out;
+    roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: AUDRU_AREA });
+    for (const id of roadFix.cleared) out.add(id);
+    return out;
+  };
+  const attachProps = props = createProps(world, { shadows: !isTouch, city: TARTU ? '' : CITY, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls
@@ -1209,8 +1218,8 @@ async function boot() {
   prnRuutli = PARNU ? createRuutli(scene, world, { shadows: !isTouch }) : null;   // Rüütli street's house fronts (src/world/prn/ruutli.js)
   prnVillas = PARNU ? createVillas(scene, world, { shadows: !isTouch }) : null;   // Ammende villa, the promenade's benches, Vallikäär (src/world/prn/villas.js)
   prnPlaces = PARNU ? createPlaces(scene, world, { shadows: !isTouch }) : null;   // Pärnu Keskus, bus station, Kesklinna sild, Tervise Paradiis, Kuursaal (src/world/prn/places.js)
-  prnSild = PARNU ? createSild(scene, world, { shadows: !isTouch }) : null;
-  prnRaama = PARNU ? createRaama(scene, world, { shadows: !isTouch }) : null;   // the Tallinna mnt / Rääma / Jannseni junction (src/world/prn/raama.js)   // Kesklinna sild: pavements, rails, pylons, lamps (src/world/prn/kesklinnasild.js)
+  prnSild = PARNU ? createSild(scene, world, { shadows: !isTouch }) : null;   // Kesklinna sild: pavements, rails, pylons, lamps (src/world/prn/kesklinnasild.js)
+  prnRaama = PARNU ? createRaama(scene, world, { shadows: !isTouch }) : null;   // the Tallinna mnt / Rääma / Jannseni junction (src/world/prn/raama.js)
   prnPlaces2 = PARNU ? createPlaces2(scene, world, { shadows: !isTouch }) : null;   // Estonia spas, Ravispaa, Rannastaadion, museums, market, Koidula museum, Strand, Tervis, song bowl (src/world/prn/places2.js)
   prnFronts = PARNU ? createRoadFronts(scene, world, { shadows: !isTouch }) : null;   // house fronts along the main roads and the centre's streets (src/world/prn/roadfronts.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)

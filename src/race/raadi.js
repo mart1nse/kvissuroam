@@ -30,7 +30,7 @@ import { createStartKit } from './startkit.js';
 import { createTape } from './tape.js';
 import { SURFACE } from '../world/data.js';
 // (the stage's rules, its tables and what a run is: src/race/raadirules.js, which the server runs too)
-import { OFF_LIMIT, BACK_LIMIT, BACK_WARN, FIN_FLAG, SHORT_M, P, HW, N, START, FIN, TAN, S, side, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND, yawAt, LINES, ARCS, penText, resetText, judgeStep, markRun, resetRun, SPLITS, SPLIT_KEY } from './raadirules.js';
+import { OFF_LIMIT, BACK_LIMIT, BACK_WARN, FIN_FLAG, SHORT_M, P, HW, N, START, FIN, TAN, S, side, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND, yawAt, LINES, ARCS, penText, judgeStep, markRun, resetRun, SPLITS, SPLIT_KEY } from './raadirules.js';
 import { buildLine, LINE_TAIL } from './raadi-line.js';
 import { buildArch } from './arch.js';
 import { CRASH_PEN } from '../cars/crash.js';
@@ -965,10 +965,10 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     // and the run is where it was then: its place along the stage and the checks crossed (a bale passed after
     // that spot is to be passed again). What was counted stays: the seconds, the metres off the stage. The hop
     // itself is no driving: no line is crossed by it and it is no metres the wrong way. True when the run goes on.
+    // (No text for it on the screen: Martin 8 Dec, "do not show the +5 for a reset text". The seconds still count.)
     reset(t) {
       if (st.phase !== 'run') return false;
       resetRun(st, t);
-      toast(resetText, 2600);
       return true;
     },
     // a hard crash into a wall or a tree (cars/crash.js) in a run: CRASH_PEN seconds, as on a lap of Toomemägi

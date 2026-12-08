@@ -383,7 +383,9 @@ function loadLocal() {
 
 // rec: the lap's replay recorder (src/race/replay.js), or none
 // onPart(trace, kind, car): a lap given up after PART_S seconds of it, its drive so far (src/race/laplines.js PART_S)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, bestFor, refFor, rec = null, racing = null }) {
+// edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
+// src/world/prn/rxhalo.js)
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
@@ -738,7 +740,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
 
       const show = st.running || st.near;
       edges.update(x, z);
-      edges.group.visible = show;
+      edges.group.visible = show && !edgesOff();
       // (the boards, gantry and landmarks built as the car comes near: let into the picture once their shaders
       // are ready, src/warm.js; on an iPhone the start boards' first frame waited for four new shaders)
       warm.scope(() => { decor.update(x, z, performance.now() / 1000); landmarks.update(x, z); });

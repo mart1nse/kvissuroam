@@ -48,8 +48,9 @@ export function createAudruHome(scene, world) {
   function* build() {
     const tex = pillTexture();
     yield;
-    // drawn over everything near the spawn (as Tallinn's: seen through the trees), in the scene's depth further off
-    mat = sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    // drawn over everything near the spawn (as Tallinn's: seen through the trees), in the scene's depth further off;
+    // only their faces (from the rallycross behind them they read backwards)
+    mat = sharpSign(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.FrontSide }));
     const gap = 1.2;
     for (const [right, v0, v1] of [[-(PW / 2 + gap / 2), 0.5, 1], [PW / 2 + gap / 2, 0, 0.5]]) {
       const [x, z] = at(AL, right), y = world.heightAt(x, z) + LIFT + PH / 2;

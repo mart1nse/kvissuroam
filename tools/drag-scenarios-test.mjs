@@ -875,4 +875,41 @@ ok('H8d a leap of 200 m with stamps made up to hide it (2 s more before the leap
   say(A, { op: 'end', run: g.run, r: fig13, inp: 'kb' });
   assert.deepEqual(refused, ['fast']);
 });
+// ---- a car's release (8 Dec 2026): the new page drove the Murciélago some minutes before the room restarted on the new
+// code; the room, still hiding it, had put Martin in a 190E and refused his winning 11.572 at 197 km/h as too quick
+// for one: NO WINNER. Now judged as the car it is (worker/index.js hiddenCar, `hc`), the race stands, no board.
+ok('H9 a car the room still hides: judged as that car, the race stands, not on the board', () => {
+  fresh(); const A = sock('a', 'Ann', { dc: 1, car: 'w201', hc: 'murcielago' }), B = sock('b', 'Bob', { dc: 1, car: 'cgt' });
+  let hist = null; lobby.dragHist = (e) => { hist = e; return 0; };
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+  const g = last('go');
+  L('a').go = L('b').go = Date.now() - 13500;
+  drive('a', 0, honest(11.6), 12); drive('b', 1, honest(12.2, 1), 12);
+  const mr = { rt: 0.31, et: 11.572, t60: 1.931, t330: 5.023, t8: 7.555, t1000: 9.743, v8: 156, vq: 197, red: 0, foul: 0, dnf: 0, tot: 11.882 };
+  say(A, { op: 'end', run: g.run, r: mr, inp: 'kb' });
+  assert.equal(last('res').r.dnf, 0, 'a finish on both pages');
+  say(B, { op: 'end', run: g.run, r: { ...fig, et: 12.2, tot: 12.5, vq: 200 }, inp: 'kb' });
+  delete lobby.dragHist;
+  assert.deepEqual([kept.length, refused], [0, ['car']], 'off the board, as a car not shown yet');
+  assert.equal(hist.l[0].car, 'murcielago');
+  assert.deepEqual([hist.l[0].nc, hist.l[0].dnf, hist.l[0].win, hist.l[1].win], [0, 0, 1, 0], 'the Murciélago won');
+});
+ok('H9b the same run in the 190E the room took (no hidden car): too quick for one, no finish', () => {
+  fresh(); const A = sock('a', 'Ann', { dc: 1, car: 'w201' }), B = sock('b', 'Bob', { dc: 1, car: 'cgt' });
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+  const g = last('go');
+  L('a').go = L('b').go = Date.now() - 13500;
+  drive('a', 0, honest(11.6), 12);
+  say(A, { op: 'end', run: g.run, r: { ...fig, et: 11.572, tot: 11.882, vq: 197, t1000: 9.743 }, inp: 'kb' });
+  assert.equal(last('res').r.dnf, 1);
+  assert.deepEqual(refused, ['et']);
+});
+ok('H10 a run given up before green (no R/T, no ET): no finish, not refused for its clock', () => {
+  fresh(); const A = sock('a', 'Ann'), B = sock('b', 'Bob');
+  say(A, { op: 'in', l: 0 }); say(B, { op: 'in', l: 1 });
+  const g = last('go');
+  say(B, { op: 'end', run: g.run, r: { rt: null, et: null, red: 0, foul: 0, dnf: 1 }, inp: 'kb' });
+  assert.deepEqual(refused, []);
+  assert.equal(desk.open.get(g.run).l[1].nc, false);
+});
 console.log(`OK: ${n} drag scenarios on the server's side`);

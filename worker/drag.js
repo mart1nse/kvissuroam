@@ -97,6 +97,11 @@ const NOT_BELIEVED = new Set(['clock', 'figures', 'et', 'trap', 'rt', 'splits', 
 import { dragRefused, dragWinner, DRAG_NO_CARS, seenRun, stripDW, SEEN_MIN, DRAG_LANES } from '../src/race/dragrules.js';
 
 const INPS = ['kb', 'pad', 'wheel', 'touch'];
+// the car a driver is on the strip in: the one the room took, or one it still hides that the page drives (`hc`, worker/
+// index.js hiddenCar: a car's release, the new page served minutes before the room restarts on the new code; 8 Dec 2026,
+// Martin's Murciélago run of 11.572 at 197 km/h, the race's winner, refused as too quick for the 190E the room had
+// put him in, and the race shown as NO WINNER). Its run is judged by that car's own limits; it goes on no board.
+const rides = (a) => (a && (a.hc || a.car)) || '';
 
 export class DragDesk {
   constructor(lobby) {
@@ -159,7 +164,7 @@ export class DragDesk {
   // a run's history entry begins (l: the lanes' holders, null for an empty lane)
   begin(run, now, k, l) {
     if (this.open.size > 50) this.open.clear();
-    const car = (x) => { try { return x.ws?.deserializeAttachment()?.car || ''; } catch { return ''; } };
+    const car = (x) => { try { return rides(x.ws?.deserializeAttachment()); } catch { return ''; } };
     this.open.set(run, { at: now, k, l: l.map((x) => x && { id: x.id, name: x.name || '', car: car(x), r: null }) });
   }
   // its runs are in, or never will be: judged and kept
@@ -338,7 +343,7 @@ export class DragDesk {
   }
   // a page told to take lane l instead (its last opponent waits opposite): on the line in the wrong lane, it moves
   swap(ws, l, o) { this.send(ws, { t: 'drag', op: 'swap', l, id: o?.id || '', name: o?.name || '' }); }
-  carOf(e) { try { return e?.ws?.deserializeAttachment()?.car || ''; } catch { return ''; } }
+  carOf(e) { try { return rides(e?.ws?.deserializeAttachment()); } catch { return ''; } }
   // lanes held from one address
   held(ip) { let n = 0; if (ip) for (const p of this.pairs) for (const l of p.l) if (l?.ip === ip) n++; return n; }
   // both lanes of a pair held and free: its race of two
@@ -371,7 +376,7 @@ export class DragDesk {
     let changed = this.sweep(now);
     if (m.op === 'in' && (m.l === 0 || m.l === 1)) {
       // (an electric car holds no lane: dragrules.js DRAG_NO_CARS)
-      if (DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'no', l: m.l }); return true; }
+      if (DRAG_NO_CARS.has(rides(me))) { this.send(ws, { t: 'drag', op: 'no', l: m.l }); return true; }
       let f = this.find(me.id);
       // (NEW OPPONENT: m.x, the last one, is not to be raced now)
       const avoid = typeof m.x === 'string' && m.x.length < 40 ? m.x : '';
@@ -484,7 +489,7 @@ export class DragDesk {
     } else if (m.op === 'solo' && Number.isFinite(m.go)) {
       const f = this.find(me.id), l = f?.e;
       // (alone in the pair: a driver kept for the other lane comes first)
-      if (l && !l.run && !l.wait && !f.p.l[1 - f.k] && !DRAG_NO_CARS.has(me.car)) {
+      if (l && !l.run && !l.wait && !f.p.l[1 - f.k] && !DRAG_NO_CARS.has(rides(me))) {
         const go = Math.max(now + SOLO_MIN, Math.min(now + SOLO_MAX, Math.round(m.go)));
         l.run = `p${++this.n}${now % 100000}`; l.at = now; l.go = go; l.kept = false; l.opp = ''; l.pts = l.ps = null;
         this.mark(ws);
@@ -546,7 +551,7 @@ export class DragDesk {
       const o = this.sock(m.id);
       if (!o || !o.a.dc || !me.dc) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o?.a.name || '', why: o ? 'cannot' : 'gone' }); return true; }
       // (an electric car holds no lane: the one asked in one is told so; the asker's own page does not ask from one)
-      if (DRAG_NO_CARS.has(o.a.car) || DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o.a.name, why: 'car' }); return true; }
+      if (DRAG_NO_CARS.has(rides(o.a)) || DRAG_NO_CARS.has(rides(me))) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o.a.name, why: 'car' }); return true; }
       // (either on a run: not now; the strip itself is never in use, every race its own pair)
       if (this.running(me.id) || this.running(m.id)) { this.send(ws, { t: 'drag', op: 'chno', id: m.id, name: o.a.name, why: 'busy' }); return true; }
       // (they challenged us a moment ago: a yes from both)
@@ -556,7 +561,7 @@ export class DragDesk {
       const was = this.ch.get(me.id);
       if (was && was.to !== m.id) this.to(was.to, { t: 'drag', op: 'chx', id: me.id });
       this.ch.set(me.id, { to: m.id, at: now });
-      this.send(o.ws, { t: 'drag', op: 'ch', id: me.id, name: me.name, car: me.car });
+      this.send(o.ws, { t: 'drag', op: 'ch', id: me.id, name: me.name, car: rides(me) });
       this.stat({ k: 'ask', a: 'ch' });
     } else if ((m.op === 'chok' || m.op === 'chno') && typeof m.id === 'string' && !m.id.startsWith('x:')) {
       const c = this.ch.get(m.id);
@@ -574,7 +579,7 @@ export class DragDesk {
       if (now - (this.chAt.get(me.id) || 0) < CH_GAP) return true;
       this.chAt.set(me.id, now);
       if (!me.dc || !this.lobby.dragCall) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'cannot' }); return true; }
-      if (DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'car' }); return true; }
+      if (DRAG_NO_CARS.has(rides(me))) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'car' }); return true; }
       if (this.running(me.id)) { this.send(ws, { t: 'drag', op: 'chno', id, name, why: 'busy' }); return true; }
       if (me.xa && !me.xa.ok) this.lobby.dragCancel?.(me.xa.k);      // (one at a time: a new one takes the last back)
       this.setA(ws, 'xa', { k: m.k, name, at: now, ok: 0 });
@@ -589,7 +594,7 @@ export class DragDesk {
       if (!A?.a.xa.ok || now - A.a.xa.at > AWAY_COME || A.a.id === me.id) { this.send(ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: '', why: 'gone' }); return true; }
       this.setA(A.ws, 'xa', null);
       A.a = A.ws.deserializeAttachment();
-      if (DRAG_NO_CARS.has(me.car)) { this.send(ws, { t: 'drag', op: 'chno', id: A.a.id, name: A.a.name, why: 'car' }); this.send(A.ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: me.name, why: 'car' }); return true; }
+      if (DRAG_NO_CARS.has(rides(me))) { this.send(ws, { t: 'drag', op: 'chno', id: A.a.id, name: A.a.name, why: 'car' }); this.send(A.ws, { t: 'drag', op: 'chno', id: `x:${m.k}`, name: me.name, why: 'car' }); return true; }
       this.start(A, { ws, a: me }, now);
     } else if ((m.op === 'chok' || m.op === 'chno') && typeof m.id === 'string' && m.id.startsWith('x:')) {
       // our driver's answer to the other city's challenge
@@ -610,7 +615,7 @@ export class DragDesk {
       // (what the server saw of it: a red light, no finish or out of lane by the car's places, whatever the page said)
       // (a run told 'back' after a restart: the room heard only its end, so it is not held against those places, and it
       // goes on no board, 'back' below; the race of two is judged by its figures as the pages have them)
-      const sv = l?.go && !l.back ? seenRun(l.pts || [], f.k, me.car, l.ps) : null;
+      const sv = l?.go && !l.back ? seenRun(l.pts || [], f.k, rides(me), l.ps) : null;
       if (sv && sv.n >= SEEN_MIN) {
         if (sv.red) r.red = 1;
         if (!sv.reach) { r.dnf = 1; r.tot = null; }
@@ -630,13 +635,17 @@ export class DragDesk {
         const took = now - l.go, need = ((r.rt ?? 0) + (r.et ?? 0)) * 1000;
         // (the car's middle first heard on the line: a run begun down the strip is no quarter mile)
         const d0 = sv && sv.n >= SEEN_MIN ? l.pts[1] : null;
-        why = took < need - CLOCK_SLACK || took > TIME_MAX || (!r.dnf && Number.isFinite(r.et) && took > need + CLOCK_OVER) ? 'clock' : DRAG_NO_CARS.has(me.car) ? 'car' : dragRefused(me.car, r)
-          || (!sv ? 'back' : sv.n < SEEN_MIN ? 'unseen' : sv.fast ? 'fast' : d0 < LINE_D[0] || d0 > LINE_D[1] ? 'start' : null);
+        // (a run given up before it began, no R/T and no ET (pulled out of the box under the tree): no finish, not a
+        // clock the server doubts; it was 'clock' and NOT COUNTED, g00ga's side of that same race on 8 Dec 2026)
+        const none = r.dnf && r.rt == null && r.et == null;
+        why = !none && (took < need - CLOCK_SLACK || took > TIME_MAX || (!r.dnf && Number.isFinite(r.et) && took > need + CLOCK_OVER)) ? 'clock' : DRAG_NO_CARS.has(rides(me)) ? 'car' : dragRefused(rides(me), r)
+          || (!sv ? 'back' : sv.n < SEEN_MIN ? 'unseen' : sv.fast ? 'fast' : d0 < LINE_D[0] || d0 > LINE_D[1] ? 'start' : null)
+          || (me.hc ? 'car' : null);
         // (a race of two: figures the server does not believe are no finish on the pages too, as in the history)
-        const not = NOT_BELIEVED.has(why) || DRAG_NO_CARS.has(me.car);
+        const not = NOT_BELIEVED.has(why) || DRAG_NO_CARS.has(rides(me));
         if (m.run.startsWith('d') && not) { r.dnf = 1; r.tot = null; }
         if (!why) this.lobby.dragTime?.({ name: me.name, car: me.car, ip: me.ip, inp: m.inp, r });
-        else if (why !== 'not clean') this.lobby.dragRefused?.(me, r, why);
+        else if (why !== 'not clean') this.lobby.dragRefused?.({ ...me, car: rides(me) }, r, why);
         if (why !== 'not clean') this.stat(!why ? { k: 'board' } : { k: 'ref', why });
       }
       // (a race of two's figures to both pages: each judges the race from the two runs)
@@ -645,7 +654,7 @@ export class DragDesk {
       // run that is not the one this desk started for this socket gets nothing)
       const h = l ? this.open.get(m.run) : null, s = h?.l.find((x) => x && x.id === me.id && !x.r);
       if (s) {
-        s.r = r; s.car = me.car || s.car; s.inp = INPS.includes(m.inp) ? m.inp : null;
+        s.r = r; s.car = rides(me) || s.car; s.inp = INPS.includes(m.inp) ? m.inp : null;
         s.nc = !!why && why !== 'not clean' && why !== 'car' && why !== 'back';
         if (h.l.every((x) => !x || x.r)) this.close(m.run);
       }
@@ -660,7 +669,7 @@ export class DragDesk {
   // driver holding no lane, a run not already ended here, a green that could be this run's; the opponent's pair is
   // joined when they are back already. True when the pairs changed.
   resume(ws, me, m, now) {
-    if (this.find(me.id) || now - this.born > BACK_MS || this.fin.get(me.id) === m.run || DRAG_NO_CARS.has(me.car)) return false;
+    if (this.find(me.id) || now - this.born > BACK_MS || this.fin.get(me.id) === m.run || DRAG_NO_CARS.has(rides(me))) return false;
     const go = Math.round(m.go);
     if (go > now + LEAD_MS + RAND_MS + 1000 || now - go > TIME_MAX) return false;
     const race = m.run[0] === 'd';
@@ -681,7 +690,7 @@ export class DragDesk {
       if (opp) { const o = this.sock(opp); h.l[1 - m.l] = { id: opp, name: String(m.on || o?.a.name || '').slice(0, 40), car: o?.a.car || '', r: null }; }
       this.open.set(m.run, h);
     }
-    if (!h.l[m.l]) h.l[m.l] = { id: me.id, name: me.name || '', car: me.car || '', r: null };
+    if (!h.l[m.l]) h.l[m.l] = { id: me.id, name: me.name || '', car: rides(me) || '', r: null };
     this.stat({ k: 'back' });
     return true;
   }

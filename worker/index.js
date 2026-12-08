@@ -113,6 +113,11 @@ const cleanName = (s) => String(s ?? '').normalize('NFC')
 // in a local test server's variables lets them in, for tools/rocket-online-test.mjs)
 let showHidden = false;
 const cleanCar = (s) => (typeof s === 'string' && Object.hasOwn(CARS, s) && (showHidden || !HIDDEN_CARS.includes(s)) ? s : '');
+// A car this room still hides but a page drives (8 Dec 2026: the Murciélago's release; the new page was served some
+// minutes before the room restarted on the new code, so the room took Martin's car for a 190E and refused his winning
+// 11.572 at 197 km/h as too quick for one, NO WINNER): kept on the socket as `hc` beside the car the room took, so the
+// drag strip judges the run by the car it was (worker/drag.js), off the board as a car not shown yet.
+const hiddenCar = (s) => (typeof s === 'string' && Object.hasOwn(CARS, s) && !cleanCar(s) ? s : '');
 const cleanWhere = (w) => (w === 'map' || w === 'garage' || w === 'away' || w === 'watch' ? w : '');
 // whom a spectator watches (Martin, 2026-11-23): another player's id, short letters and digits only
 // one received thumbs up: [sender id, their name then, when (ms)]; a bare id from pages before 24 Nov
@@ -2353,7 +2358,7 @@ export class Lobby extends DurableObject {
       })();
       // (the plate: the one sent, or the one this socket had; a page that sends none keeps its cars' own)
       const pl = 'pl' in m ? okPlate(m.pl) : me?.pl || '';
-      const a = { id, name, car: cleanCar(m.car) || 'w201', at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}), ...(m.dg === 1 ? { dc: 1 } : {}) };
+      const a = { id, name, car: cleanCar(m.car) || 'w201', ...(hiddenCar(m.car) ? { hc: m.car } : {}), at: Date.now(), ip, ...(pl ? { pl } : {}), ...(tk ? { sid: tk.sid } : {}), ...(me?.pw ? { pw: me.pw } : {}), ...(me?.i ? { i: 1 } : {}), ...(me?.r ? { r: 1 } : {}), ...(kn ? { kn, kf: kf || [] } : {}), ...(b ? { b: 1 } : {}), ...(ghost ? { ghost: true } : {}), ...(me?.drv ? { drv: true } : {}), ...(w ? { w, wt: w === me?.w && me?.wt ? me.wt : Date.now() } : {}), ...(on ? { on } : {}), ...(m.dg === 1 ? { dc: 1 } : {}) };
       ws.serializeAttachment(a);
       // (tight: the server over 90 % full, so a car left standing goes to the garage, see room())
       ws.send(JSON.stringify({ t: 'welcome', id, key, name, players: this.players().filter((p) => p.id !== id), wn: this.watchCounts().get(id) || 0, ...(this.room() ? { tight: 1 } : {}), board: this.board() }));
@@ -2386,7 +2391,8 @@ export class Lobby extends DurableObject {
       me.pt = now; ws.serializeAttachment(me);
       if (!me.ghost) this.broadcast({ t: 'plate', id: me.id, pl }, ws);
     } else if (m.t === 'car') {
-      const car = cleanCar(m.car);
+      const car = cleanCar(m.car), hc = hiddenCar(m.car);
+      if (hc !== (me.hc || '')) { if (hc) me.hc = hc; else delete me.hc; ws.serializeAttachment(me); }
       if (!car || car === me.car) return;
       me.car = car; ws.serializeAttachment(me);
       { const e = this.poses.get(me.id); if (e) { e.car = car; e.vm = 0; } }        // (another car's top speed: pose)

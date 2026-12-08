@@ -2438,7 +2438,9 @@ function substep(car, input, world, dt) {
   const roll1 = (car.vx / s.wheelRadius) * dt, k1 = ((car.reversing ? -1 : 1) / s.wheelRadius) * dt;
   car.wheelSpin += roll1;
   car.wheelSpinF += roll1 + car.slipVF * k1;
-  car.wheelSpinR += roll1 + car.slipVR * k1;
+  // (with the handbrake on the rear wheels are locked, as the tyre model has them: they stand still on the screen too,
+  // where they turned with the car's speed, Martin 2026-12-08)
+  if (!(hb > 0)) car.wheelSpinR += roll1 + car.slipVR * k1;
 }
 
 // A crashed car that has come back down onto its wheels (crash.js) is the driver's again: where it stands, as it

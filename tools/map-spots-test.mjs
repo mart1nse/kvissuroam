@@ -153,12 +153,12 @@ ok(Math.hypot(s.x - old.x, s.z - old.z) < 3, `phone: a tap on the card's picture
 await p.close();
 }
 
-// Pärnu (src/world/prn/spots.js): the town's star in the Mud Baths' garden, and the Audru circuit's start;
+// Pärnu (src/world/prn/spots.js): the town's stars in the Mud Baths' garden and before Endla, and the Audru circuit's start;
 // a click on each puts the car there facing on, the town one on the spot itself (not the nearest street)
 if (part('parnu')) {
   p = await open('parnu', { width: 1280, height: 720 }, false);
   const ps = await p.evaluate(() => __game.spots.map(({ id, name, x, z, yaw, go }) => ({ id, name, x, z, yaw, go })));
-  ok(ps.map((t) => t.id).join() === 'prnmud,audru', `Pärnu: two spots (${ps.map((t) => t.id).join()})`);
+  ok(ps.map((t) => t.id).join() === 'prnmud,endla,audru', `Pärnu: three spots (${ps.map((t) => t.id).join()})`);
   for (const t of ps) {
     await p.evaluate(() => __game.openMap());
     await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [t.x, t.z]);

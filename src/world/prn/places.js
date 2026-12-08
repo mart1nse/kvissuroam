@@ -4,9 +4,11 @@
 //     lane the long row on Lai/Aia: ochre with dark window bands, the brick stair tower, the white block, the glass end;
 //   - the bus station: the long low hall, pale grey with a teal band over dark glass, doors along the platform side;
 //   - (Kesklinna sild's obelisks were here; the whole bridge is src/world/prn/kesklinnasild.js since 8 Dec 2026);
-//   - Tervise Paradiis: the white hotel slab with its window columns, the orange water park front with its glass band,
-//     the round hall's glass ribbon, and the orange slides winding out of it;
-//   - the Kuursaal: pale yellow boards, white trim and tall windows all round.
+//   - Tervise Paradiis: the white hotel slab (balconies floor by floor to the sea, tall black slits to the car park, its
+//     north end on slanted legs, its name on the roof box), the orange water park front with its glass band and name,
+//     the round hall's glass ribbon and its west door's columns, and the orange slides winding out of it (redone from
+//     Martin's shots, 8 Dec 2026);
+//   - (the Kuursaal was here; it is src/world/prn/kuursaal.js since 8 Dec 2026).
 // Fronts are painted a wall at a time through skinHouses (18 px a metre), parts in one plain-colour mesh a place, each
 // place when the car comes within 420 m. Window counts and door places are fitted to each wall (guessed).
 import * as THREE from 'three';
@@ -77,36 +79,44 @@ function bussijaam(P, W) {                           // the bus station's long l
   edges(P, W, top, '#eef0f0');
 }
 function spa(P, W) {                                 // Tervise Paradiis
-  const len = W.len, top = Math.min(P.y1, W.eaves);
-  if (W.mid[0] > 3612 && top > 14) {                 // the hotel slab: white, columns of dark windows
-    P.r(0, P.y0, len, P.y1, '#f2f2ef');
-    for (let k = 0, m = n(len, 3.2); k < m; k++) { const x = ((k + 0.5) * len) / m; for (let y = 4.2; y + 1.6 < top - 0.6; y += 3.0) P.r(x - 0.85, y, x + 0.85, y + 1.6, DGLASS); }
-    P.r(0, P.y0, len, 4.0, '#e2e3e1');
-    for (let k = 0, m = n(len, 4); k < m; k++) { const x = ((k + 0.5) * len) / m; P.win(x - 1.6, 0.4, x + 1.6, 3.4, { frame: '#cfd2d5', glass: GLASS, T: false, bars: 1, sill: 0 }); }
-  } else if (W.nz < -0.4 || W.nx > 0.6) {            // the water park's front: orange with the glass band
-    P.r(0, P.y0, len, P.y1, '#e9a24a');
+  const len = W.len, top = Math.min(P.y1, W.eaves), BLUE = '#5f80d8';
+  if (W.foot > 26 && len > 6) {                      // the box on the roof with the name on it
+    P.r(0, P.y0, len, P.y1, '#f3f3f1');
+    if (Math.abs(W.nx) > 0.9) P.text('tervise paradiis', len / 2, (P.y0 + P.y1) / 2 + 0.6, Math.min(2.4, len / 9), BLUE, '700 %px Arial, sans-serif');
+    return;
+  }
+  if (W.mid[0] > 3612 && top > 14) {                 // the hotel slab
+    if (W.nx < -0.9) {                               // to the sea: glass doors behind the balconies, floor by floor
+      P.r(0, P.y0, len, P.y1, '#e6e9eb');
+      for (let y = 1.2; y + 2.4 < top; y += 3.0) {
+        P.r(0, y - 0.25, len, y, '#f7f7f5');
+        for (let k = 0, m = n(len, 3.0); k < m; k++) { const x = ((k + 0.5) * len) / m; P.win(x - 1.25, y + 0.1, x + 1.25, y + 2.5, { frame: '#d4d8dc', glass: '#5f7488', bars: 1, fw: 0.06, sill: 0 }); }
+      }
+    } else if (W.nx > 0.9) {                         // to the car park: white, the tall black slits, two ribbons of windows low down
+      P.r(0, P.y0, len, P.y1, '#f2f2ef');
+      P.weather(0, P.y0, len, P.y1, 0.12, 164);
+      for (let x = 3; x < len - 1; x += 7.2) P.r(x, 7.0, x + 0.75, top - 1.0, '#2f3338');
+      P.r(0, 2.0, len, 3.4, DGLASS); P.r(0, 4.8, len, 5.9, DGLASS);
+      for (let x = 0; x < len; x += 1.5) { P.r(x, 2.0, x + 0.05, 3.4, '#b9bec4'); P.r(x, 4.8, x + 0.05, 5.9, '#b9bec4'); }
+    } else {                                         // its ends: white, a blue glass band, the name on the north end
+      P.r(0, P.y0, len, P.y1, '#f2f2ef');
+      P.r(0.5, 1.0, 1.7, top - 0.8, '#58719a');
+      if (W.nz < -0.9 && len > 8) P.text('tervise paradiis', len * 0.55, 11.5, 1.1, BLUE, '700 %px Arial, sans-serif');
+    }
+  } else if (W.nz < -0.4 || W.nx > 0.6) {            // the water park's front: orange panels with the glass band, its name in blue
+    P.r(0, P.y0, len, P.y1, '#efb377');
+    for (let x = 0; x < len; x += 2.6) P.r(x, P.y0, x + 0.05, P.y1, '#dba066');
+    for (let y = 1.6; y < top; y += 1.6) P.r(0, y, len, y + 0.05, '#dba066');
     P.r(0, 3.2, len, 5.0, '#46586b'); for (let x = 0; x < len; x += 1.8) P.r(x, 3.2, x + 0.06, 5.0, '#c9cfd4');
-    P.r(0, 0.4, len, 2.9, '#d48f3c');
-  } else {                                           // the round hall: pale, a ribbon of glass
+    P.r(0, 0.4, len, 2.9, '#a9b0b8');
+    if (len > 25 && top > 8) P.text('VEEKESKUS  ~  WATERPARK', len / 2, 6.6, 1.5, BLUE, '700 %px Arial, sans-serif');
+  } else {                                           // the round hall: pale, a ribbon of glass, its name over the west door
     P.r(0, P.y0, len, P.y1, '#dadcde');
     P.r(0, 2.0, len, Math.min(top - 1.2, 7.5), '#4c5e70'); for (let x = 0; x < len; x += 2.0) P.r(x, 2.0, x + 0.07, Math.min(top - 1.2, 7.5), '#c3c9ce');
+    if (W.nx < -0.8 && len > 8 && top > 10) P.text('VEEKESKUS', len / 2, Math.min(top - 1.2, 7.5) + 1.0, 1.1, BLUE, '700 %px Arial, sans-serif');
   }
   edges(P, W, top, '#f4f4f2');
 }
-function kuursaal(P, W) {                            // the Kuursaal: pale yellow boards, white trim, tall windows
-  const len = W.len, top = Math.min(P.y1, W.eaves);
-  P.boards(0, P.y0, len, P.y1, [239, 227, 180], 0.14, true);
-  P.r(0, P.y0, len, 0.6, '#b7ab8c');
-  P.r(0, 0, 0.18, top, '#f7f4ea'); P.r(len - 0.18, 0, len, top, '#f7f4ea');
-  if (len > 2.5 && top > 2.6) for (let k = 0, m = n(len, 2.4); k < m; k++) {
-    const x = ((k + 0.5) * len) / m, y1 = Math.min(top - 0.7, 3.6);
-    if (y1 - 0.8 < 1) continue;
-    P.win(x - 0.65, 0.8, x + 0.65, y1, { frame: '#f7f4ea', glass: GLASS, T: true, bars: 1, rails: 2, surround: 0.12, sc: '#f7f4ea', sill: 0.08 });
-  }
-  if (top > 6) for (let k = 0, m = n(len, 2.4); k < m; k++) { const x = ((k + 0.5) * len) / m; P.win(x - 0.5, top - 2.6, x + 0.5, top - 1.0, { frame: '#f7f4ea', glass: GLASS, bars: 1 }); }
-  edges(P, W, top, '#f7f4ea');
-}
-
 // ------------------------------------------------------------------------------------------------ parts
 function mesh(K, group, shadows, within) {
   const m = K.mesh(shadows);
@@ -129,6 +139,26 @@ function* slides(world, group, shadows) {
   K.bar(e1, [e1[0] - 4, g + 1.0, e1[2] + 4], 1.2, 0xe58a2f);
   helix(3542, 3342, 4.2, g + 1.5, g + 9.5, 1.3, 2.2, 0xf0a640);
   yield;
+  // the hotel's balconies to the sea: a slab and a pale glass rail each floor, the upper floors over the hall, all of
+  // them south of it
+  const line = (x0, z0, k, za, zb, ys) => {
+    for (const y of ys) {
+      const xa = x0 + k * (za - z0) - 1.0, xb = x0 + k * (zb - z0) - 1.0, yaw = Math.atan2(-(zb - za), xb - xa), L = Math.hypot(xb - xa, zb - za);
+      K.box((xa + xb) / 2, (za + zb) / 2, y - 0.2, y, L, 2.0, yaw, 0xf1f1ef);
+      K.box((xa + xb) / 2 - 0.95, (za + zb) / 2, y, y + 1.0, L, 0.06, yaw, 0xb3c2cf);
+    }
+  };
+  line(3613.9, 3356.8, 0.128, 3347, 3430, [16.2, 19.2, 22.2, 25.2, 28.2]);
+  line(3619.4, 3392.8, 0.117, 3398, 3444, [4.2, 7.2, 10.2, 13.2]);
+  yield;
+  // the slab's north end on its slanted concrete legs over the water park's door
+  for (const x of [3616.0, 3622.0]) {
+    const z = 3341.2, gl = world.heightAt(x, z);
+    K.bar([x, gl, z], [x - 1.8, gl + 6.5, z + 0.3], 0.5, 0xcfd1d3); K.bar([x, gl, z], [x + 1.8, gl + 6.5, z + 0.3], 0.5, 0xcfd1d3);
+  }
+  // the round hall's west door: four columns under the curved canopy
+  { const gw = world.heightAt(3524, 3375); for (let k = 0; k < 4; k++) K.post(3523.6 + Math.abs(k - 1.5) * 0.5, 3366 + k * 6, gw, gw + 8.6, 0.32, 0xe6e8ea, 8); K.box(3525.5, 3375, gw + 8.6, gw + 9.5, 24, 4.6, Math.PI / 2, 0xd9dcdf); }
+  yield;
   mesh(K, group, shadows, 700);
 }
 
@@ -142,9 +172,6 @@ const SITES = [
   ] },
   { name: 'tervise paradiis', ppm: 10, at: [3590, 3375], need: [[3530, 3320], [3640, 3440]], build: slides, fronts: [
     { name: 'spa', sec: '6_6', base: 164, at: [3585, 3384], r: 72, spec: {}, walls: [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.5, only: spa }] },
-  ] },
-  { name: 'kuursaal', at: [2600, 3010], need: [[2560, 2980], [2630, 3045]], fronts: [
-    { name: 'kuursaal', sec: '5_5', base: 212, at: [2594, 3012], r: 50, spec: {}, walls: [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.2, only: kuursaal }] },
   ] },
 ];
 

@@ -31,7 +31,13 @@ const STYLES = [
 
 // (Tallinn's stops, 30 Nov 2026, Martin: "Are bus stops missing in tallinn? if yes then add them": baked the same way into
 // public/data/tln/busstops.json, fetched by loadBusStops before the props are made, so Tartu's page does not carry them)
-const stopsOf = (data) => data.stops.map(([x, z, yaw, L, gap, side, hw, name, sign, bin], i) => {
+// (stops that keep only their sign at the kerb: Pärnu's Hedon stop before Suve Steffani, Martin 8 Dec 2026: "remove the
+// large bus stop from infront of the suve steffani, just leave the bus stop sign only")
+const BARE = [['Hedon', 2788.5, 3136.9]];
+const BARE_STOPS = [];
+const isBare = (st) => BARE.some(([n, x, z]) => st.name === n && Math.hypot(st.x - x, st.z - z) < 30);
+const keepShelters = (list) => list.filter((st) => (isBare(st) ? (BARE_STOPS.push(st), false) : true));
+const stopsOf = (data) => keepShelters(data.stops.map(([x, z, yaw, L, gap, side, hw, name, sign, bin], i) => {
   const ux = Math.cos(yaw), uz = -Math.sin(yaw), nx = Math.sin(yaw), nz = Math.cos(yaw);
   const h = ((i * 2654435761) >>> 0) / 4294967296;
   return {
@@ -41,7 +47,7 @@ const stopsOf = (data) => data.stops.map(([x, z, yaw, L, gap, side, hw, name, si
     W: (s, n) => [x + ux * s + nx * n, z + uz * s + nz * n],
     box: { x, z, yaw, hx: L / 2 + 0.1, hz: D / 2 + 0.1 },
   };
-});
+}));
 
 export const STOPS = TARTU ? stopsOf(DATA) : [];
 
@@ -83,13 +89,13 @@ function stopAt(x, z, pad) {
 // the sign at the kerb before the shelter (facing the buses that come) and a bin by its far end
 export function busStopProps() {
   const out = [];
-  for (const st of STOPS) {
+  for (const st of [...STOPS, ...BARE_STOPS]) {
     // (the bake found a free spot for each, off roads and paths: tools/bake/busstops.py)
     if (st.sign) {
       const [sx, sz] = st.W(st.sign[0], st.sign[1]);
       out.push([BUS_SIGN, Math.round(sx * 100) / 100, Math.round(sz * 100) / 100, (Math.atan2(-st.ux, st.uz) * 180) / Math.PI]);
     }
-    if (st.bin) {
+    if (st.bin && !BARE_STOPS.includes(st)) {
       const [bx, bz] = st.W(st.L / 2 + 0.55, D / 2 - 0.35);
       out.push([BIN, Math.round(bx * 100) / 100, Math.round(bz * 100) / 100, 0]);
     }

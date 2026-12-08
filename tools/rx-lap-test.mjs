@@ -31,14 +31,16 @@ await p.waitForTimeout(3000);
 await p.click('[data-act="track-rx"]');
 await p.waitForTimeout(500);
 const sp = await p.evaluate(async () => { const R = await import('/src/race/rxrules.js'); const s = R.spawnPose(), c = __game.car; return { s, x: c.x, z: c.z, yaw: c.yaw }; });
-check(Math.hypot(sp.x - sp.s.x, sp.z - sp.s.z) < 0.5 && Math.abs(sp.yaw - sp.s.yaw) < 0.05, 'RALLYCROSS button: on the corridor line, facing the course', `${sp.x.toFixed(1)}, ${sp.z.toFixed(1)} yaw ${sp.yaw.toFixed(2)}`);
+check(Math.hypot(sp.x - sp.s.x, sp.z - sp.s.z) < 0.5 && Math.abs(sp.yaw - sp.s.yaw) < 0.05, 'RALLYCROSS button: on the gravel before the line, facing it', `${sp.x.toFixed(1)}, ${sp.z.toFixed(1)} yaw ${sp.yaw.toFixed(2)}`);
+// (gravel tyres on there, Martin 8 Dec 2026)
+{ await p.waitForTimeout(1500); const ty = await p.evaluate(() => __game.car.tyres); check(ty === 'gravel', 'RALLYCROSS button: gravel tyres on', ty); }
 await p.waitForFunction(() => __game.rxPlace()?.info().done, null, { timeout: 120000 }).catch(() => {});
 const info = await p.evaluate(() => __game.rxPlace().info());
 check(info.done && info.stacks > 120, 'tyre walls and finish line built', JSON.stringify(info));
 {
   await p.waitForTimeout(1500);
   const pn = await p.evaluate(() => ({ rx: !document.querySelector('#rxlap').classList.contains('hidden'), lap: getComputedStyle(document.querySelector('#lap')).display }));
-  check(pn.rx && pn.lap === 'none', 'on the corridor line: the RALLYCROSS panel, not the circuit\'s', JSON.stringify(pn));
+  check(pn.rx && pn.lap === 'none', 'at the spawn: the RALLYCROSS panel, not the circuit\'s', JSON.stringify(pn));
 }
 // the circuit's mouth cones (79 before the rallycross): none inside the course or the corridor
 await p.waitForFunction(() => __game.audru()?.info?.().cones > 0, null, { timeout: 120000 }).catch(() => {});
@@ -83,14 +85,16 @@ const lap = await p.evaluate(async ({ secs }) => {
   const laps0 = rx.laps.length, out = { cancels: [], surf: {}, hit: 0, pens: 0 };
   let i = start, prevSp = 0, sawRun = false;
   const msgs = new Set();
+  // (gravel tyres since 8 Dec 2026: they squirm on the tarmac, so the bot takes the bends a little slower and steers softer)
+  const bend = car.tyres === 'gravel' ? 1.8 : 2.2, gain = car.tyres === 'gravel' ? 1.6 : 2.4;
   for (let k = 0; k < secs / dt; k++) {
     i = R.where(car.x, car.z, i).i;
     // (each point ahead: the speed its bend allows on gravel's grip, and what braking at 3 m/s2 from here leaves)
-    let sp = 24; for (let j = 0; j < 60; j += 2) sp = Math.min(sp, Math.sqrt(2.2 / Math.max(curv(i + j), 1e-3) + 2 * 3 * j));
+    let sp = 24; for (let j = 0; j < 60; j += 2) sp = Math.min(sp, Math.sqrt(bend / Math.max(curv(i + j), 1e-3) + 2 * 3 * j));
     sp = Math.max(5, sp);
     const t = P[(i + 5 + Math.round(Math.abs(car.vx) * 0.3)) % N], want = Math.atan2(t[0] - car.x, -(t[1] - car.z));
     let d = want - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-    g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: car.vx > sp + 1.5 ? 0.9 : 0, steer: Math.max(-1, Math.min(1, d * 2.4)) });
+    g.sim(dt, { up: Math.max(0, Math.min(1, (sp - car.vx) * 0.5)), down: car.vx > sp + 1.5 ? 0.9 : 0, steer: Math.max(-1, Math.min(1, d * gain)) });
     rx.update(car, car.spec.id, car.spec.short, 'kb');
     out.surf[car.surface] = (out.surf[car.surface] || 0) + 1;
     if (Math.abs(car.vx) < prevSp - 4) out.hit++;

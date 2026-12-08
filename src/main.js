@@ -294,7 +294,7 @@ import { createAudruEntry } from './world/prn/audruentry.js';
 import { HOME as AUDRU_HOME, HOME_SLOTS as AUDRU_SLOTS, homeApron as audruApron, createAudruHome } from './world/prn/audruhome.js';
 import { rxVectors, rxWorld, createRallycross } from './world/prn/rallycross.js';
 import { createRxLap } from './race/rxlap.js';
-import { spawnPose as rxSpawn, inBox as rxBox, onCourse as rxOnCourse, CPS as RX_CPS } from './race/rxrules.js';
+import { spawnPose as rxSpawn, inBox as rxBox, nearSpawn as rxNear, onCourse as rxOnCourse, CPS as RX_CPS } from './race/rxrules.js';
 import { rkVectors, rkWalls, createRoccaKeskus } from './world/tln/roccakeskus.js';
 import { klVectors, klWalls, createKopliLiinid } from './world/tln/kopliliinid.js';
 import { ukVectors, ukWalls, createUlemisteKeskus } from './world/tln/ulemistekeskus.js';
@@ -2838,8 +2838,8 @@ function goVelo() {
 
 // The Audru rallycross (Pärnu): H goes back to its start when the car left its course under 10 s ago or is still on it
 function rxBack() { return !!rx && (performance.now() - rxAt < 10000 || rxOnCourse(car.x, car.z)); }
-// onto the start corridor's painted line, facing along it to the course (Martin 7 Dec 2026: "the spawn being the pink
-// area line")
+// onto the course where the gravel begins after the hook's hairpin, facing down it to the finish line (Martin 8 Dec 2026;
+// the start corridor's painted line until then: rxrules.js spawnPose)
 function goRx() {
   if (!rx || mode !== 'drive') return;
   if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
@@ -2851,6 +2851,8 @@ function goRx() {
   wetAt = null;
   place(rxSpawn());
   rxAt = performance.now();
+  // (on the gravel: its tyres on, Martin 8 Dec 2026)
+  tyrePending = { k: 'gravel', t: performance.now() };
 }
 
 // Pärnu's AUDRU CIRCUIT button: the circuit's own spot before its last corner (the start is the junction by the rallycross)
@@ -3982,7 +3984,7 @@ function frame(ts) {
       if (rx.on) rxAt = performance.now();
       // the rallycross's halo (Martin 8 Dec 2026): all round on a rallycross lap, none on a circuit lap or in a race,
       // otherwise its own stretches beside the circuit's (src/world/prn/rxhalo.js)
-      rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !rxBox(car.x, car.z) ? 'off' : 'own');
+      rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
     }
     if (velo) {
       velo.update(car, carId, s0Short(), inpNow());

@@ -160,7 +160,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
             }
             const ev = judgeStep(st.j, x, z, Math.max(0, time - st.prevT));
             if (ev?.cancel) cancel(ev.cancel);
-            else if (ev?.pen) { say(`${ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
+            else if (ev?.pen) { say(`${ev.cut ? 'CUT' : ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
           }
           const f = crossed(st.prev.x, st.prev.z, x, z);
           if (f >= 0) {

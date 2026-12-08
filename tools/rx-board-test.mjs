@@ -3,7 +3,8 @@
 // the lap passes the server's own checks (worker/rxcheck.js: from the line, round the course, its corner cuts' seconds;
 // the car check of src/race/plausible.js; the lap's gates), a drive cut through a bend without its seconds or given up
 // halfway does not, Pärnu's room (a Lobby over node:sqlite) keeps an 'rx' part on its board that Tartu's and Tallinn's
-// rooms refuse, and the board shows a RALLYCROSS tab beside AUDRU CIRCUIT in Pärnu and from Tartu's garage.
+// rooms refuse, the board shows a RALLYCROSS tab beside AUDRU CIRCUIT in Pärnu and from Tartu's garage, and the garage
+// has a RALLYCROSS card whose DRIVE puts the car on the start corridor's line.
 //   vite dev server on :5198 (PORT=...), then node tools/rx-board-test.mjs [shots dir]
 import { register, createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
@@ -206,6 +207,34 @@ for (const [k, t] of lap.traces.entries()) {
 check(!errs.length, 'no page errors', errs.slice(0, 3).join(' | '));
 await ctx.close();
 
+// the garage in Pärnu (Martin 8 Dec 2026: "add rallycross to the pärnu garage section as an additional card"): a
+// RALLYCROSS card beside AUDRU CIRCUIT with the board's record, and DRIVE with it picked onto the corridor's line
+{
+  const c3 = await b.newContext({ viewport: { width: 1280, height: 720 } });
+  await serve(c3);
+  const g = await c3.newPage();
+  const e3 = [];
+  g.on('pageerror', (e) => e3.push(e.message));
+  await g.goto(`http://127.0.0.1:${port}/?fixedintro&shot=0.3&audru=1&city=parnu`, { timeout: 240000 });
+  await g.waitForFunction(() => window.__game?.board?.() && document.querySelector('#trackpick [data-track]'), null, { timeout: 240000 });
+  const cards = await g.$$eval('#trackpick [data-track]', (e) => e.map((x) => `${x.dataset.track}:${x.querySelector('.nm')?.innerText.replace(/\s+/g, ' ')}`));
+  check(cards.length === 2 && cards[1].startsWith('rx:AUDRU RALLYCROSS'), 'Pärnu\'s garage: AUDRU CIRCUIT and RALLYCROSS cards', cards.join(' | '));
+  await g.click('#trackpick [data-track="rx"]');
+  await g.waitForFunction(() => /1:09\.87/.test(document.querySelector('#trackpick [data-track="rx"]')?.innerText || ''), null, { timeout: 15000 }).catch(() => {});
+  const card = await g.$eval('#trackpick [data-track="rx"]', (e) => e.innerText.replace(/\s+/g, ' '));
+  check(/1\.06 KM/.test(card) && /1:09\.87/.test(card) && /Lumi/.test(card), 'the card: its length and the board\'s record', card);
+  const under = await g.$eval('#drive', (e) => e.innerText.replace(/\s+/g, ' '));
+  check(/RALLYCROSS/.test(under), 'DRIVE says where it goes', under);
+  if (out) await g.screenshot({ path: `${out}/4-parnu-garage-rx-card.png` });
+  await g.evaluate(() => __game.startDriving ? __game.startDriving(true) : document.querySelector('#drive').click());
+  await g.waitForFunction(() => __game.mode === 'drive', null, { timeout: 120000 }).catch(() => {});
+  await g.waitForTimeout(1500);
+  const at = await g.evaluate(async () => { const R = await import('/src/race/rxrules.js'); const s = R.spawnPose(), c = __game.car; return { d: Math.hypot(c.x - s.x, c.z - s.z), yaw: Math.abs(c.yaw - s.yaw), mode: __game.mode }; });
+  check(at.mode === 'drive' && at.d < 1 && at.yaw < 0.1, 'DRIVE puts the car on the corridor\'s line', JSON.stringify(at));
+  check(!e3.length, 'no page errors in the garage', e3.slice(0, 3).join(' | '));
+  await c3.close();
+}
+
 // from Tartu's garage: Pärnu's times with a RALLYCROSS tab
 {
   const c2 = await b.newContext({ viewport: { width: 1280, height: 720 } });
@@ -231,6 +260,16 @@ await ctx.close();
       if (out) await q.screenshot({ path: `${out}/3-tartu-sees-parnu-rx.png` });
     }
   }
+  // (and Tartu's garage with Pärnu's tracks: the rallycross card there too)
+  await q.evaluate(() => __game.board().hide());
+  const city = await q.$('#trackpick [data-city="parnu"]');
+  if (city) {
+    await city.click();
+    await q.waitForSelector('#trackpick [data-track="rx"]', { timeout: 10000 }).catch(() => {});
+    const cards = await q.$$eval('#trackpick [data-track]', (e) => e.map((x) => x.dataset.track));
+    check(cards.join() === 'toome,rx', 'Tartu\'s garage, Pärnu\'s tracks: both cards', cards.join());
+    if (out) await q.screenshot({ path: `${out}/5-tartu-garage-parnu-cards.png` });
+  } else check(false, 'Tartu\'s garage: a Pärnu pill');
   check(!e2.length, 'no page errors in Tartu', e2.slice(0, 3).join(' | '));
   await c2.close();
 }

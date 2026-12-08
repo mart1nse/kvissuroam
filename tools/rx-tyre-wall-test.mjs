@@ -59,7 +59,7 @@ const into = (wall, frac, kmh, ang) => p.evaluate(async ([wall, frac, kmh, ang])
   return { back, end, rise, vAfter, moved: wi.moved, most: wi.most, lost: wi.lost, mended: after.moved === 0 && after.lost === 0 };
 }, [wall, frac, kmh, ang]);
 
-for (const [wall, frac, kmh, ang] of [['esses right', 0.5, 30, 0], ['esses right', 0.5, 80, 0], ['pond corner', 0.5, 60, 35], ['top left', 0.4, 110, 0], ['hairpin island', 0.5, 50, 20]]) {
+for (const [wall, frac, kmh, ang] of [['esses right', 0.5, 30, 0], ['esses right', 0.5, 80, 0], ['pond corner', 0.5, 60, 35], ['top left', 0.4, 110, 0], ['hairpin island', 0.5, 50, 20], ['esses right', 0.5, 140, 0], ['esses right', 0.3, 120, 45], ['top left', 0.7, 150, 10]]) {
   const r = await into(wall, frac, kmh, ang);
   const d = `${kmh} km/h ${ang} deg: car's middle at most ${r.back.toFixed(2)} m past the stacks' line, ends ${r.end.toFixed(2)}, body up ${r.rise.toFixed(2)} m, ${r.vAfter.toFixed(0)} km/h 1 s on, ${r.moved} stacks moved (most ${r.most} m), ${r.lost} tyres thrown`;
   check(r.back < 0 && r.end < 0, `${wall}: stopped on the course's side, never on the wall`, d);
@@ -92,6 +92,36 @@ const over = (wall, kmh) => p.evaluate(async ([wall, kmh]) => {
 for (const wall of ['esses right', 'pond corner']) {
   const r = await over(wall, 45);
   check(r.near < 1.6 && r.up > 0.5, `${wall}: driven over its bank from behind`, `car's middle came to ${r.near.toFixed(2)} m from the stacks' line (- past it), up the bank ${r.up.toFixed(2)} m over the ground either side`);
+}
+
+// onto the bank round a wall's end (Martin 8 Dec 2026 15:34: "i would liek to drive over the earth heaps from every
+// side"): from 12 m out past an end stack, aimed 2 m behind the stacks' line, along the wall and at 25 degrees in
+// towards its back, at 30 km/h: the car gets onto the bank and on along it (no stop throws it back to the course)
+const roundEnd = (wall, which, ang, kmh) => p.evaluate(async ([wall, which, ang, kmh]) => {
+  const RX = (await import('/src/race/audrurx.json')).default, g = __game, car = g.car, w = g.world;
+  g.rxPlace().mend();
+  const W = RX.walls.find((q) => q.name === wall), n = W.pts.length, k = which ? n - 1 : 0, k2 = which ? n - 4 : 3;
+  const m = W.pts[k], o = W.pts[k2], l = Math.hypot(m[0] - o[0], m[1] - o[1]), ux = (m[0] - o[0]) / l, uz = (m[1] - o[1]) / l;
+  const [bx, bz] = W.back[k], a = (ang * Math.PI) / 180, dx = -ux * Math.cos(a) + bx * Math.sin(a), dz = -uz * Math.cos(a) + bz * Math.sin(a);
+  const x0 = m[0] + bx * 2 - dx * 12, z0 = m[1] + bz * 2 - dz * 12;
+  await w.loadAround?.(x0, z0, 150);
+  g.place({ x: x0, z: z0, yaw: Math.atan2(dx, -dz) });
+  g.rxPlace().update(car);
+  for (let t = 0; t < 30; t++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); }
+  car.vx = kmh / 3.6; car.vy = 0; car.yawRate = 0;
+  let up = 0, along = -1e9, back = 0;
+  for (let t = 0; t < 150; t++) {
+    g.sim(1 / 60, { up: 0.5 }); g.rxPlace().tick(car, 1 / 60);
+    // (how high the ground under the car stands over the ground 6 m further behind the wall, off the bank)
+    up = Math.max(up, w.heightAt(car.x, car.z) - w.heightAt(car.x + bx * 6, car.z + bz * 6));
+    along = Math.max(along, (car.x - m[0]) * -ux + (car.z - m[1]) * -uz);
+    back = (car.x - m[0]) * bx + (car.z - m[1]) * bz;
+  }
+  return { up, along, back, v: Math.hypot(car.vx, car.vy) * 3.6 };
+}, [wall, which, ang, kmh]);
+for (const wall of ['esses right', 'pond corner', 'top left']) for (const which of [0, 1]) for (const ang of [0, 25]) {
+  const r = await roundEnd(wall, which, ang, 30);
+  check(r.up > 0.3 && r.along > 5 && r.back > 0, `${wall}: onto its bank round its ${which ? 'far' : 'near'} end at ${ang} deg`, `up ${r.up.toFixed(2)} m, ${r.along.toFixed(1)} m in past the end stack, ${r.back.toFixed(1)} m behind the stacks' line, ${r.v.toFixed(0)} km/h`);
 }
 
 // the tractor tyre: slow, the car bounces back off it and it stays; very hard, it shifts a little

@@ -229,9 +229,15 @@ let pendingStops = [], readyStops = () => {};
 // and not already deep in it; a car going the course's way, or in past its middle, passes)
 const PASS = { depth: 0, dv: 0, hit: 0 };
 const oneWay = (b, speed, pen) => (speed < 0 || pen > b.hz + 0.75 ? PASS : null);
+// Only walls without a bank have it (the hairpin island's, against its barrier) since Martin 8 Dec 2026 15:34, "i would
+// liek to drive over the earth heaps from every side": a ledge along a bank stopped a car coming round a wall's end
+// onto the bank (it put the car back out to the course). Behind the stacks the bank's own steep face holds them and the
+// car: cars driven into those walls at up to 150 km/h, square and at 45 degrees, stay on the course's side without it
+// (tools/rx-tyre-wall-test.mjs).
 function backs() {
   const out = [], R = LORRY.r;
   for (const w of RX.walls) {
+    if (w.bank) continue;
     const n = w.pts.length;
     for (let k = 0; k + 1 < n; k += 3) {
       const k2 = Math.min(n - 1, k + 3), a = w.pts[k], b = w.pts[k2];

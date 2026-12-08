@@ -129,9 +129,11 @@ const ty = await p.evaluate(async () => {
   const s = (RX.pts[bi][0] - m[0]) * nx + (RX.pts[bi][1] - m[1]) * nz > 0 ? 1 : -1;
   const x0 = m[0] + nx * s * 8, z0 = m[1] + nz * s * 8;
   g.place({ x: x0, z: z0, yaw: Math.atan2(-nx * s, nz * s) });
+  // (the stacks as the game has them each frame: rallycross.js tick)
+  g.rxPlace().mend();
   car.vx = 30 / 3.6;
   let minD = Infinity, roll = 0, top = car.y;
-  for (let k = 0; k < 120; k++) { g.sim(1 / 60, {}); minD = Math.min(minD, Math.hypot(car.x - m[0], car.z - m[1])); roll = Math.max(roll, Math.abs(car.roll), Math.abs(car.pitch)); top = Math.max(top, car.y); }
+  for (let k = 0; k < 120; k++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); minD = Math.min(minD, Math.hypot(car.x - m[0], car.z - m[1])); roll = Math.max(roll, Math.abs(car.roll), Math.abs(car.pitch)); top = Math.max(top, car.y); }
   return { minD, roll: roll * 57.3, v: Math.abs(car.vx) * 3.6 };
 });
 check(ty.minD > 1.2, 'tyre wall stops a car driven into it at 30 km/h', `nearest ${ty.minD.toFixed(2)} m to the row's middle, rocked ${ty.roll.toFixed(1)} deg, ${ty.v.toFixed(0)} km/h after`);

@@ -114,7 +114,7 @@ const cut = await p.evaluate(async () => {
   const R = await import('/src/race/rxrules.js');
   const st = R.newLap(), a = R.P[160], c = R.P[400]; st.i = 160; st.sec = R.where(a[0], a[1]).sec; st.secs = 1;
   let ev = null;
-  for (let s = 0; s <= 1; s += 0.002) { ev = R.judgeStep(st, a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, 0.02); if (ev) break; }
+  for (let s = 0; s <= 1; s += 0.002) { ev = R.judgeStep(st, a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, 0.02); if (ev?.cancel) break; }
   return ev;
 });
 check(!!cut?.cancel, 'straight across the infield: lap cancelled', cut?.cancel);

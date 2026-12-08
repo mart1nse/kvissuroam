@@ -434,11 +434,16 @@ def off_circuit(rs):
     au = json.load(open(ROOT + 'src/race/audru.json')); A = np.array(au['pts']); ahw = np.array(au['hw'])
     cx, cz = centre(rs); d, i = cKDTree(A).query(np.c_[cx, cz])
     on = (d < ahw[i] + 0.5).astype(float)
+    # (but from CIRCUIT_OWN on, the braking for the diagonal's mouth, the band is laid on the circuit's tarmac too: Martin
+    # 8 Dec 2026 17:24, his green ring, "you can start the tarmac trajectory daerkening already from this hreen area. it is
+    # the braking point of the asphalt section")
+    on[(rs >= CIRCUIT_OWN[0]) & (rs <= CIRCUIT_OWN[1])] = 0
     f = blur1(on, CIRCUIT_FADE / 2, OS, 0, True)
     return 1 - np.clip(np.maximum(on, f * 1.6), 0, 1)
 
 
 CIRCUIT_FADE = 8.0
+CIRCUIT_OWN = (1000.0, 1040.0)       # course metres (from point 0's 1 m points) where it leaves the circuit for the diagonal
 RUT_TURN = 0.028                 # rad a metre (smoothed over RUT_SMOOTH m): a corner where the course turns this hard
 RUT_SMOOTH, RUT_PAD, RUT_MIN = 6.0, 6, 14
 

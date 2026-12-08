@@ -4,7 +4,12 @@
 // 7 Dec 2026 23:41, "new finish / timing line", on the gravel just after the hook's hairpin); sectors count from it.
 // A lap runs from the line round to the line; its way round is counted in SECTORS, each reached in turn on the course
 // or a little off it. Off the course (the car's middle past a border by more than OUT_ROOM) for OFF_LONG seconds, or
-// FAR_OUT metres away, or a sector skipped, and the lap is cancelled. No penalty seconds.
+// FAR_OUT metres away, or a sector skipped, and the lap is cancelled.
+// Corner cuts cost seconds (Martin 8 Dec 2026 17:57, "ok lets go for it without any markers on track", on the plan of
+// 17:43 with its maps): the Audru circuit's numbers (src/race/audrucuts.js) on the inside of every bend of the course:
+// the car's middle up to CUT_FREE m past the inside border is free, to CUT_FREE + CUT_STEP m +CUT_LIGHT s, further
+// +CUT_DEEP s; once a lap for each bend, the bigger counts. Outside a bend and on the straights no seconds. Some bends'
+// areas moved out by his notes on the maps (17:56, MOVED). Nothing of it is drawn on the ground.
 import RX from './audrurx.json';
 
 export const RX_TRACK = 'rx';
@@ -30,6 +35,42 @@ for (let i = 0; i < N; i++) {
   WL[i] = Math.hypot(RX.L[i][0] - P[i][0], RX.L[i][1] - P[i][1]);
   WR[i] = Math.hypot(RX.R[i][0] - P[i][0], RX.R[i][1] - P[i][1]);
 }
+// ---- the bends: at each point the side of its bend's inside (1 left, -1 right, 0 none) and which bend it is. A point's
+// bend: the chord between the points BEND_W either side passes BEND_BOW m or more from it (its inside the chord's side),
+// padded BEND_PAD points either way into the straights (tools: /mnt/project-files/audru-rallycross/penalty-plan/rxzones.py)
+export const CUT_FREE = 1.5, CUT_STEP = 1, CUT_LIGHT = 2, CUT_DEEP = 5;
+const BEND_W = 20, BEND_BOW = 1, BEND_PAD = 6;
+// (his notes on the maps, 8 Dec 2026 17:56: [first point, last point, m further out])
+const MOVED = [[103, 117, 1.5], [0, 31, 1], [575, 599, 1], [545, 557, 1]];
+export const BEND = new Int8Array(N), BEND_K = new Int16Array(N).fill(-1), SHIFT = new Float32Array(N);
+{
+  const T = (i) => { const a = P[wrap(i + 1)], b = P[wrap(i - 1)], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[0] - b[0]) / l, (a[1] - b[1]) / l]; };
+  const raw = new Int8Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = P[wrap(i + BEND_W)], b = P[wrap(i - BEND_W)], ab = [a[0] - b[0], a[1] - b[1]], l = Math.hypot(ab[0], ab[1]) || 1;
+    const cr = (ab[0] * (P[i][1] - b[1]) - ab[1] * (P[i][0] - b[0])) / l;
+    const [tx, tz] = T(i), mx = (a[0] + b[0]) / 2 - P[i][0], mz = (a[1] + b[1]) / 2 - P[i][1];
+    raw[i] = Math.abs(cr) >= BEND_BOW ? Math.sign(mx * tz - mz * tx) : 0;
+  }
+  BEND.set(raw);
+  for (let k = 1; k <= BEND_PAD; k++) {
+    const was = BEND.slice();
+    for (let i = 0; i < N; i++) if (!was[i]) BEND[i] = raw[wrap(i - k)] || raw[wrap(i + k)];
+  }
+  let k = -1;
+  for (let i = 0; i < N; i++) if (BEND[i]) BEND_K[i] = i && BEND[i - 1] === BEND[i] ? k : ++k;
+  if (BEND[0] && BEND[N - 1] === BEND[0]) for (let i = 0; BEND_K[i] === 0; i++) BEND_K[i] = BEND_K[N - 1];   // (one bend over point 0)
+  for (const [a, b, m] of MOVED) for (let i = a; i <= b; i++) SHIFT[i] = m;
+}
+export const BENDS = Math.max(...BEND_K) + 1;
+// the cut at a place: 0 none, 1 light, 2 deep, and its bend
+export function cutAt(w) {
+  const sd = BEND[w.i];
+  if (!sd || (w.off >= 0 ? 1 : -1) !== sd || w.out > FAR_OUT) return 0;
+  const o = w.out - SHIFT[w.i];
+  return o > CUT_FREE + CUT_STEP ? 2 : o > CUT_FREE ? 1 : 0;
+}
+
 // the course's box (with room): nothing to look at outside it
 let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
 for (const q of [...RX.L, ...RX.R]) { bx0 = Math.min(bx0, q[0]); bx1 = Math.max(bx1, q[0]); bz0 = Math.min(bz0, q[1]); bz1 = Math.max(bz1, q[1]); }
@@ -63,7 +104,7 @@ export function inCorridor(x, z) {
   }
   return inside;
 }
-export function newLap() { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0 }; }
+export function newLap() { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, cut: {} }; }
 // one step of a lap: the car now at (x, z), dt s after the step before; null or { cancel: why }
 export function judgeStep(st, x, z, dt) {
   const w = where(x, z, st.i);
@@ -76,6 +117,16 @@ export function judgeStep(st, x, z, dt) {
     if (k === 1) { st.sec = w.sec; st.secs++; }
     else if (k >= 2 && k <= SECTORS / 2) return { cancel: 'SHORT CUT' };
     else if (k > SECTORS / 2 && SECTORS - k >= 2) return { cancel: 'WRONG WAY' };
+  }
+  // a corner cut: its seconds, once a bend (light then deep: the rest of the deep's)
+  const c = cutAt(w);
+  if (c) {
+    const b = BEND_K[w.i], had = (st.cut ||= {})[b] || 0;
+    if (c > had) {
+      const pen = (c === 2 ? CUT_DEEP : CUT_LIGHT) - (had === 1 ? CUT_LIGHT : 0);
+      st.cut[b] = c; st.pen += pen;
+      return { pen, zone: c, cut: true };
+    }
   }
   return null;
 }

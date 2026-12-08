@@ -85,6 +85,28 @@ for side, i0, i1, name in WALLS:
     else:
         w['room'] = 0.3; w['bank'] = 1
     walls.append(w)
+# The spur wedge (Martin 8 Dec 2026 17:20, his light blue ring: "add tyre wall to the light blue area. 3 high and 8 long or
+# so"): on the grass wedge between the light concrete link and the circuit, before they meet, a free-standing row of 8
+# lorry stacks along the circuit's edge line, SPUR_IN m (their middles) into the grass from it; a car cutting across from
+# the concrete shoves it towards the circuit (its back), up to 0.5 m, then is held. No bank and no stop behind it (the
+# circuit's road is there): `free`.
+SPUR = (574.0, 8)                       # where its first stack is beside (course metres, the course's own R border) and how many
+SPUR_IN = 1.25
+_lap = json.load(open(os.path.join(ROOT, 'src/race/audru.json'))); _A = np.array(_lap['pts']); _hw = np.array(_lap['hw'])
+_T = np.gradient(_A, axis=0); _T /= np.hypot(*_T.T)[:, None]; _NL = np.c_[_T[:, 1], -_T[:, 0]]
+_k0 = int(np.argmin(np.hypot(*(_A - R1[int(SPUR[0])]).T)))
+_sg = 1 if np.dot(R1[int(SPUR[0])] - _A[_k0], _NL[_k0]) > 0 else -1          # (the circuit's side the wedge is on)
+_ks = np.arange(_k0 - 12, _k0 + 12)
+_line = _A[_ks] + _NL[_ks] * (_sg * (_hw[_ks] + SPUR_IN))[:, None]
+_ls = np.r_[0, np.cumsum(np.hypot(*np.diff(_line, axis=0).T))]
+_s0 = _ls[np.argmin(np.hypot(*(_line - R1[int(SPUR[0])]).T))]
+_m = _s0 + np.arange(SPUR[1]) * STEP
+_d = np.sign(np.dot(_line[-1] - _line[0], R1[int(SPUR[0]) + 5] - R1[int(SPUR[0])]))   # (the way the course goes along it)
+_m = _s0 + _d * np.arange(SPUR[1]) * STEP
+_pts = np.c_[np.interp(_m, _ls, _line[:, 0]), np.interp(_m, _ls, _line[:, 1])]
+_bk = -_sg * np.c_[np.interp(_m, _ls, _NL[_ks, 0]), np.interp(_m, _ls, _NL[_ks, 1])]
+_bk /= np.hypot(*_bk.T)[:, None]
+walls.append({'name': 'spur wedge', 'pts': _pts.round(2).tolist(), 'back': _bk.round(3).tolist(), 'room': 0.5, 'bank': 0, 'free': 1})
 # the big tractor tyre (Martin 7 Dec 22:59, his pink ring: "big tractor tire. bouncy and will move on very hard impact just
 # a bit"; 8 Dec 08:34, his red ring: "put the tractor tire to the inside of the last corner"): on the grass inside the
 # hook's hairpin (the last corner before the line), where his ring sits on the screenshot (~x 302, z 173.8), kept 2.6 m

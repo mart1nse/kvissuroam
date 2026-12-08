@@ -27,9 +27,10 @@ import { tyrePile, instanced } from '../tln/culture.js';
 import { buildArch } from '../../race/arch.js';
 import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
-import { addRattle, RIB } from '../../race/rattle.js';
+import { addRattle, RIB, quadLookup } from '../../race/rattle.js';
 import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
+import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
 
 const CENTRE = [20, 220], NEAR = 900;
@@ -55,6 +56,9 @@ const CONE_SIZE = 0.56;                  // of the drag strip's 90 cm cone: thes
 const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at the line (src/race/decor.js: the finish halo reaches up to it)
 
 const P = LAP.pts, HW = LAP.hw, N = P.length;
+// the walls the photo reading found, less those the first hairpin's outside barrier stands in for (src/world/prn/audruentry.js:
+// its tyres, planks and boards, Martin 8 Dec 2026)
+const WALLS = (DRESS.walls || []).filter((w) => !ownsWall(w));
 // each lap point's way across: NX, NZ to one side ("L", the python scripts' +1), the other its opposite
 const NX = new Float32Array(N), NZ = new Float32Array(N);
 for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; NX[i] = (b[1] - a[1]) / l; NZ[i] = -(b[0] - a[0]) / l; }
@@ -66,7 +70,7 @@ const atF = (i, f, out, s) => { const a = wrap(i), b = wrap(i + 1), h = HW[a] + 
 const PIT = (() => {
   let best = 1e9, s = -1;
   const g = P[GANTRY_AT];
-  for (const w of DRESS.walls || []) if (w.k === 'p') for (const q of w.pts) { const d = Math.hypot(q[0] - g[0], q[1] - g[1]); if (d < best) { best = d; s = (q[0] - g[0]) * NX[GANTRY_AT] + (q[1] - g[1]) * NZ[GANTRY_AT] > 0 ? 1 : -1; } }
+  for (const w of WALLS) if (w.k === 'p') for (const q of w.pts) { const d = Math.hypot(q[0] - g[0], q[1] - g[1]); if (d < best) { best = d; s = (q[0] - g[0]) * NX[GANTRY_AT] + (q[1] - g[1]) * NZ[GANTRY_AT] > 0 ? 1 : -1; } }
   return { side: s, off: best < 40 ? best : HW[GANTRY_AT] + 3 };
 })();
 const PIT_SIDE = PIT.side, FAR = -PIT_SIDE;
@@ -124,11 +128,20 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   // where the tyres rattle: every kerb, from a tyre's half width inside its edge to just past its far side
   // (src/race/rattle.js; positions only, a few hundred flat pieces)
   for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) addRattle([atF(k.a + j, 0, -0.15, k.s), atF(k.a + j, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, -0.15, k.s)], RIB);
+  // A kerb is hard ground under the wheels (Martin 5 Dec 2026: "bumping over kerbs ... shown as tarmac"), but the map's 1 m
+  // surface grid is grass under and behind it: paved cells there reached up to 0.7 m past the kerb's grass side, and the
+  // ground drew them as asphalt, a grey strip of teeth between kerb and grass (Martin 8 Dec 2026: "fill the area right
+  // after the kerbs with grass where it seems grass is missing"; tools/race/audru-kerbgrass.py). So the kerb's own band,
+  // from 0.8 m inside the track's edge (the last paved cell's reach) to just past its grass side, is paved here.
+  const hard = quadLookup();
+  for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) hard.add([atF(k.a + j, 0, -0.8, k.s), atF(k.a + j, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, -0.8, k.s)], 1);
+  const surfaceAt = world.surfaceAt;
+  world.surfaceAt = function (x, z, y) { const s = surfaceAt.call(this, x, z, y); return s === 0 && hard.at(x, z) ? 1 : s; };
   // what stops a car, known at once: a box a wall's stretch between two of its points
   {
     const solids = [];
     const T = { p: PIT_T, t: TYRE_D, b: BELT_T, r: 0.24, g: 0.24 };
-    for (const w of DRESS.walls || []) {
+    for (const w of WALLS) {
       for (let j = 0; j + 1 < w.pts.length; j++) {
         const a = w.pts[j], b = w.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
         if (len > 6 || len < 0.01) continue;
@@ -315,7 +328,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       };
       const side = new THREE.Color(CONCRETE), white = new THREE.Color(WALL_WHITE), topc = new THREE.Color(CONCRETE_TOP), steel = new THREE.Color(STEEL), post = new THREE.Color(POST), gan = new THREE.Color(GANTRY);
       const belt = new THREE.Color(BELT), beltTop = new THREE.Color(BELT_TOP), red = new THREE.Color(RED);
-      for (const w of DRESS.walls || []) {
+      for (const w of WALLS) {
         if (w.k === 't') continue;
         const T = w.k === 'p' ? PIT_T : BELT_T, Y = wallY(w);
         for (let j = 0; j + 1 < w.pts.length; j++) {
@@ -406,7 +419,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
     // ---- the catch fence's mesh over the pit wall: one see-through sheet
     {
       const pos = [], idx = [];
-      for (const w of DRESS.walls || []) {
+      for (const w of WALLS) {
         if (w.k !== 'p') continue;
         for (let j = 0; j + 1 < w.pts.length; j++) {
           const a = w.pts[j], b = w.pts[j + 1];
@@ -423,7 +436,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       const list = [], cols = TYRE.map((c) => new THREE.Color(c));
       let seed = 11;
       const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-      for (const w of DRESS.walls || []) {
+      for (const w of WALLS) {
         if (w.k !== 't') continue;
         let carry = 0;
         for (let j = 0; j + 1 < w.pts.length; j++) {
@@ -470,7 +483,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   }
 
   return {
-    info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: (DRESS.walls || []).length, cones: cones ? cones.meshes[0].count : 0, knocked: cones ? cones.knocked : 0 }),
+    info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: WALLS.length, cones: cones ? cones.meshes[0].count : 0, knocked: cones ? cones.knocked : 0 }),
     // every frame: our car (null while watching somebody) and the others drawn near (src/net/multiplayer.js players())
     cones(car, dt, others) { if (cones) cones.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
     // (all of them up again: the car put somewhere, src/main.js place)

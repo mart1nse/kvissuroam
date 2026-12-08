@@ -376,8 +376,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     // (Tallinn's results from Tartu: Pirita-Kose and the velodrome, a tab each; Martin 1 Dec 2026 "add pirita velodrome
     // to the tallinn results page". The velodrome is no card in the garage, so only here)
     const O = VC(), other = oc[O].board, otherTop = oc[O].top;
-    // (Pärnu's rallycross: no card in the garage, a tab here)
-    const tracks = O === 'tartu' ? [...CITY_TRACKS[O], JUMP_CARD] : O === 'parnu' && CITY_TRACKS[O].length ? [...CITY_TRACKS[O], RX_CARD] : CITY_TRACKS[O];
+    // (Pärnu's rallycross has its card in the garage since 8 Dec 2026, and so its tab here)
+    const tracks = O === 'tartu' ? [...CITY_TRACKS[O], JUMP_CARD] : CITY_TRACKS[O];
     const t = tracks.find((x) => x.id === otab) || tracks[0];
     const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
     if (t.id === JUMP_TRACK) { renderOtherJumps(bar); return; }

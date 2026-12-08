@@ -14,7 +14,7 @@ the junction), L / R (the borders, left and right as driven), gravel [s0, s1] (m
 surface eases between tarmac and gravel over BLEND m centred on each), corridor { pts, L, R, spawn } (the start corridor
 from the paddock, spawn on its painted grid line his pink box marks), walls: the lorry tyre walls [{ name, pts (stack
 middles), back (each one's way away from the course), room (m it can be shoved back), bank (1: an earth bank behind) }]
-as his oblique photos show them, tractor: [x, z] the big tractor tyre at the hairpin island's tip, rim: { i0, L, R }
+as his oblique photos show them, tractor: [x, z] the big tractor tyre inside the hook's hairpin, rim: { i0, L, R }
 how far in from each edge the hairpin's bare light rim goes (m, from point i0 on), and road (from i0 to past the
 gravel's far blend): 1 where a map road's tarmac paint lies just inside the edge, 2 where it lies just outside, 3 both.
 Usage: python3 tools/race/audru-rx.py   (numpy, scipy; the steps in tools/race/audru-rx/ ran first: recentre, rays)"""
@@ -85,14 +85,15 @@ for side, i0, i1, name in WALLS:
     else:
         w['room'] = 0.3; w['bank'] = 1
     walls.append(w)
-# the big tractor tyre at the island's tip (Martin 22:59, his pink ring: "big tractor tire. bouncy and will move on very
-# hard impact just a bit"): 3.5 m on from the island wall's end towards the tip, as his ring sits, then clear of the
-# course's edge and the barrier's curled end
-W0 = np.array(walls[0]['pts']); tip = W0[0]; ax = (W0[0] - W0[4]) / np.hypot(*(W0[0] - W0[4]))
-want = tip + ax * 3.5
+# the big tractor tyre (Martin 7 Dec 22:59, his pink ring: "big tractor tire. bouncy and will move on very hard impact just
+# a bit"; 8 Dec 08:34, his red ring: "put the tractor tire to the inside of the last corner"): on the grass inside the
+# hook's hairpin (the last corner before the line), where his ring sits on the screenshot (~x 302, z 173.8), kept 2.6 m
+# (its middle) from the course's inner edge and clear of the island's wall and the barrier
+W0 = np.array(walls[0]['pts'])
+want = np.array([302.0, 173.8])
 cand = np.array([(x, z) for x in np.arange(want[0] - 4, want[0] + 4, 0.25) for z in np.arange(want[1] - 4, want[1] + 4, 0.25)])
 dl = seg_dist(cand, L1[40:100]); db = seg_dist(cand, belt); dw = np.min(np.hypot(*(cand[:, None, :] - W0[None, :, :]).transpose(2, 0, 1)), axis=1)
-ok = (dl > 0.9 + 1.0) & (db > 0.9 + 0.3) & (dw > 0.9 + 0.5 + 0.3)
+ok = (dl > 2.6) & (db > 0.9 + 0.3) & (dw > 0.9 + 0.5 + 0.3)
 score = np.where(ok, -np.hypot(*(cand - want).T), -np.inf)
 tractor = cand[np.argmax(score)].round(2).tolist()
 # (what stands near: nothing of a wall's bank on the course or the circuit)

@@ -148,6 +148,7 @@ export function looseTyres(scene) {
   const wear = new THREE.InstancedBufferAttribute(new Float32Array(LOOSE_N * 4), 4);
   for (let k = 0; k < LOOSE_N; k++) { const a = k * 2.4; wear.setXYZW(k, Math.cos(a), Math.sin(a), 0.6, 0.7); }
   g.setAttribute('aWear', wear);
+  g.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(LOOSE_N * 2), 2));
   loose = new THREE.InstancedMesh(g, tyreMaterial(), LOOSE_N);
   for (let k = 0; k < LOOSE_N; k++) loose.setColorAt(k, WHITE);
   loose.count = 0;

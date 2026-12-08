@@ -25,6 +25,8 @@ const CAM = {
   erm: { eye: [3020, 14, 880], look: [2800, 10, 1020], fov: 60 },
   // Pärnu: the Mud Baths from the garden (behind the spot stand the park's trees)
   prnmud: { eye: [2748, 4, 3046], look: [2737, 6, 3088], fov: 62 },
+  // Endla over the flag lawn, the two towers at the edges
+  endla: { eye: [2730, 7, 1790], look: [2744, 5, 2048], fov: 36 },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });

@@ -271,6 +271,7 @@ import { placesWalls, createPlaces } from './world/prn/places.js';
 import { places2Walls, createPlaces2 } from './world/prn/places2.js';
 import { createRoadFronts } from './world/prn/roadfronts.js';
 import { audruPitsWalls, createAudruPits } from './world/prn/audrupits.js';
+import { HOME as AUDRU_HOME, HOME_SLOTS as AUDRU_SLOTS, homeApron as audruApron, createAudruHome } from './world/prn/audruhome.js';
 import { rxVectors, rxWorld, createRallycross } from './world/prn/rallycross.js';
 import { createRxLap } from './race/rxlap.js';
 import { spawnPose as rxSpawn, inBox as rxBox, onCourse as rxOnCourse } from './race/rxrules.js';
@@ -774,7 +775,7 @@ function groundHold() {
   return stageHold;
 }
 const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === 'run');
-let audruPlace = null, prnPits = null, prnBeach = null, prnMud = null, prnOldTown = null, prnCentre = null, prnRiver = null, prnRuutli = null, prnVillas = null, prnPlaces = null, prnPlaces2 = null, prnFronts = null, fuel = null, stores = null, pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, vegtind = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
+let audruPlace = null, prnHome = null, prnPits = null, prnBeach = null, prnMud = null, prnOldTown = null, prnCentre = null, prnRiver = null, prnRuutli = null, prnVillas = null, prnPlaces = null, prnPlaces2 = null, prnFronts = null, fuel = null, stores = null, pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, vegtind = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
 const withStops = params.get('busstops') !== '0';      // (Tallinn's too since 30 Nov 2026: loadBusStops)
@@ -795,7 +796,8 @@ let mode = 'loading';            // loading | menu | drive
 let buildCarModel = null, carModels = null;
 let startPose;
 let pfData = null;               // Merivälja tee and Pirita tee's other carriageway by the lap (src/world/tln/piritafar.js)
-let startSpots = null;            // where the start puts the car when its spot is busy (src/race/startslots.js)
+let startSpots = null;
+let circuitPose = null;            // Pärnu: the AUDRU CIRCUIT button's spot, before the circuit's last corner (the start is the junction)            // where the start puts the car when its spot is busy (src/race/startslots.js)
 let lane = null;                  // the start lane: a car just put on the start passes through the others in it (src/race/startlane.js)
 // the start's spot, or with other cars on it a free one near it (Martin 24 Nov: with ~70 online everyone was put on
 // the one spot and the pushing apart sent cars up the park wall)
@@ -1195,6 +1197,7 @@ async function boot() {
   jarvevana = TALLINN ? createJarvevana(scene, world, { shadows: !isTouch }) : null;   // Tartu mnt past the Peterburi tee viaduct: the Peugeot and Lexus dealers, the mural, the railway bridge's signs (src/world/tln/jarvevana.js)
   rxPlace = PARNU ? createRallycross(scene, world, { shadows: !isTouch }) : null;   // the Audru rallycross's tyres and finish line (src/world/prn/rallycross.js)
   audruPlace = PARNU ? createAudru(scene, world, { shadows: !isTouch, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // the Audru circuit's white edge lines, kerbs, pit wall and tyre walls (src/world/prn/audru.js)
+  prnHome = PARNU ? createAudruHome(scene, world) : null;   // the floating pills over Audru's spawn (src/world/prn/audruhome.js)
   prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
   prnBeach = PARNU ? createBeach(scene, world, { shadows: !isTouch }) : null;   // Rannahotell, the Mud Baths, the beach café (src/world/prn/beach.js)
   prnMud = PARNU ? createMudBaths(scene, world, { shadows: !isTouch }) : null;   // the Mud Baths' old house, its garden and Suve Steffani (src/world/prn/mudbaths.js)
@@ -1357,7 +1360,10 @@ async function boot() {
   const sp = createTrack().spawn;
   // (in Tallinn on the paving left of Rummu tee, facing the drive to the velodrome, the link to the hotlap half right:
   // Martin 1 Dec 2026, src/world/tln/velodroom.js START)
-  world.meta.start = TALLINN ? { x: veloStart.x, z: veloStart.z, heading: veloStart.yaw } : { x: sp.x + Math.cos(sp.yaw) * 1.5, z: sp.z + Math.sin(sp.yaw) * 1.5, heading: sp.yaw };
+  // (in Pärnu where the rallycross's diagonal leaves the circuit, both tracks right ahead: Martin 8 Dec 2026,
+  // src/world/prn/audruhome.js; the AUDRU CIRCUIT button keeps the circuit's own spot before its last corner)
+  circuitPose = { x: sp.x + Math.cos(sp.yaw) * 1.5, z: sp.z + Math.sin(sp.yaw) * 1.5, yaw: sp.yaw };
+  world.meta.start = TALLINN ? { x: veloStart.x, z: veloStart.z, heading: veloStart.yaw } : PARNU ? { x: AUDRU_HOME.x, z: AUDRU_HOME.z, heading: AUDRU_HOME.yaw } : { x: circuitPose.x, z: circuitPose.z, heading: sp.yaw };
   const s0 = world.meta.start;
   const loads = [world.loadAround(s0.x, s0.z, 200)];
   if (resume?.pose) loads.push(world.loadAround(resume.pose.x, resume.pose.z, 200));
@@ -1376,9 +1382,9 @@ async function boot() {
   const s = world.meta.start;
   startPose = { x: s.x, z: s.z, yaw: s.heading, y: world.heightAt(s.x, s.z) };
   const startTrack = createTrack();
-  startSpots = startSlots(startTrack, startPose, !PARNU);
+  startSpots = PARNU ? [{ ...startPose, d: 0 }, ...AUDRU_SLOTS] : startSlots(startTrack, startPose, true);
   // (Tallinn: the paving from the start pad onto the lap counts as the start's, as Tartu's bays do)
-  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), PARNU ? null : BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : null);
+  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), PARNU ? null : BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : PARNU ? audruApron : null);
   hud = createHud(world);
   if (otherTab) { otherTab = false; tellOtherTab(); }    // (heard before there was a screen to say it on)
   rocketUi = createRocketUi({ pad: $('#rocketpad'), dial: $('#rocketdial'), bar: $('#thrust'), fan: $('#fan'), touch: isTouch, keys: () => {
@@ -1809,7 +1815,7 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? parnuSpots({ audru: startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
+  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
     spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
@@ -2728,7 +2734,7 @@ function switchCity(btn, city) {
 
 // the TOOMEMÄGI (PIRITA-KOSE) and MAJORAADI buttons, and Tartu's map spots of the same names (src/world/spots.js)
 function trackStart(which) {
-  if (which === 'toome') { goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
+  if (which === 'toome') { if (PARNU) goCircuit(); else goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
   else if (which === 'raadi' && mode === 'drive' && stage) { raceMode?.out('map'); stage.goStart(); tyrePending = { k: 'gravel', t: performance.now() }; }
 }
 
@@ -2776,6 +2782,18 @@ function goRx() {
   wetAt = null;
   place(rxSpawn());
   rxAt = performance.now();
+}
+
+// Pärnu's AUDRU CIRCUIT button: the circuit's own spot before its last corner (the start is the junction by the rallycross)
+function goCircuit() {
+  if (!circuitPose) return goHome();
+  lapMove = 'home';
+  raceMode?.out('start');
+  stage?.teleported();
+  history.length = 0;
+  wetAt = null;
+  place(circuitPose);
+  lane?.begin(circuitPose.x, circuitPose.z);
 }
 
 function goHome() {
@@ -3810,7 +3828,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= PARNU ? [audruPlace, rxPlace, prnPits, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnVillas, prnPlaces, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores] : [fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
+      PLACES ||= PARNU ? [audruPlace, rxPlace, prnHome, prnPits, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnVillas, prnPlaces, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores] : [fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];

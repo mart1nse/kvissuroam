@@ -47,8 +47,18 @@ KW = {1: np.zeros(len(I)), -1: np.zeros(len(I))}
 for k in D['kerbs']:
     for j in range(k['n'] * 10 + 1):
         KW[k['s']][(k['a'] * 10 + j) % len(I)] = k['w']
-tree = cKDTree(C)
 OPEN = {1: np.array(D['openL']), -1: np.array(D['openR'])}
+# (and END lap points past each end of a kerb, as a kerb of no width: Martin 8 Dec 2026, on a grey square just past the
+# end of the kerb at 476, "fill this square w grass too". audru.js paves the edge's band there too, `hard`)
+END = 4
+for k in D['kerbs']:
+    for j in list(range(-END * 10, 0)) + list(range(k['n'] * 10 + 1, (k['n'] + END) * 10 + 1)):
+        jj = (k['a'] * 10 + j) % len(I)
+        if KW[k['s']][jj] == 0: KW[k['s']][jj] = 0.01
+for s_ in (1, -1):     # (the ends not within 6 m of a link road's mouth: its tarmac curves out of the edge there)
+    near = np.convolve((OPEN[s_] > 0).astype(float), np.ones(7), 'same') > 0
+    KW[s_][(KW[s_] == 0.01) & np.repeat(near, 10)[:len(I)]] = 0
+tree = cKDTree(C)
 
 photos = {}
 def photo_rgb(x, z):

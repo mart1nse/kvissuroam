@@ -4,9 +4,10 @@ strips behind it: "review all the kerbs. in many places the kerb to grass transi
 aerophoto it has not shown grass for some reason, fill the area right after the kerbs with grass where it seems grass
 is missing. go around the track").
 
-  python3 tools/race/audru-kerbfill.py [check] [look dir]     -> public/data/prn/ortho/*.jpg (the tiles it touches)
+  python3 tools/race/audru-kerbfill.py [check] [ends] [look dir]     -> public/data/prn/ortho/*.jpg (the tiles it touches)
 
-RUN ONCE on the photo as it is in git (a second run would copy over its own copy: harmless, but it re-encodes the
+`ends` (run once after the first pass): the same along the edge for 8 m past each end of a kerb, from 0.15 m past the
+edge (Martin's grey square past the end of the kerb at 476). RUN ONCE on the photo as it is in git (a second run would copy over its own copy: harmless, but it re-encodes the
 tiles again), then tools/race/audru-kerbgrass.py, which reads this photo to decide what is grass.
 
 In the photo the first metre or two behind a kerb is often pale: the kerb's own paint spread a little past where the game
@@ -29,10 +30,13 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 OUT = os.path.join(ROOT, 'public/data/prn')
 args = sys.argv[1:]
 CHECK = 'check' in args
-LOOK = next((a for a in args if a != 'check'), None)
+ENDS = 'ends' in args               # only the edge past each kerb's ends (the second pass, 8 Dec: the kerbs were done)
+LOOK = next((a for a in args if a not in ('check', 'ends')), None)
 UNDER, NEAR, NEAR_END, FILL, FILL_END = 0.3, 0.45, 1.1, 2.6, 3.6   # m from a kerb's grass side
 SHIFTS = [4.2, 5.2, 6.4, 7.8]       # m further out the grass is copied from
 TAPER = 1.6                         # m past each end of a kerb
+END, END_W = 8.0, 0.45              # `ends`: m past each end, laid as a kerb this wide (from 0.15 m past the edge: the
+                                    # game's white edge line covers 0.18 m)
 lap = json.load(open(os.path.join(ROOT, 'src/race/audru.json')))
 D = json.load(open(os.path.join(ROOT, 'src/world/prn/audru-dress.json')))
 RX = json.load(open(os.path.join(ROOT, 'src/race/audrurx.json')))
@@ -63,7 +67,24 @@ for n_, k in enumerate(D['kerbs']):
         t = 1.0 if j0 <= j <= j1 else 1 - min(abs(j - j0), abs(j - j1)) / tp
         jj = j % M
         if t > KT[k['s']][jj]: KT[k['s']][jj], KW[k['s']][jj], KID[k['s']][jj] = t, k['w'], n_
+if ENDS:
+    # (Martin 8 Dec 2026, on a grey square just past the end of the kerb at 476: "fill this square w grass too")
+    te = int(round(END / seg / STEP))
+    on = {s: KT[s] >= 1 for s in (1, -1)}
+    for s_ in (1, -1): KT[s_][:] = 0; KW[s_][:] = 0
+    for n_, k in enumerate(D['kerbs']):
+        j0, j1 = k['a'] * 10, (k['a'] + k['n']) * 10
+        for j in list(range(j0 - te, j0)) + list(range(j1 + 1, j1 + te + 1)):
+            d = min(abs(j - j0), abs(j - j1))
+            t = min(1.0, (te - d) / tp)
+            jj = j % M
+            if on[k['s']][jj] or t <= KT[k['s']][jj]: continue
+            KT[k['s']][jj], KW[k['s']][jj], KID[k['s']][jj] = t, END_W, n_
 OPEN = {s: np.repeat(np.array(D['openL' if s == 1 else 'openR']) > 0, 10)[:M] for s in (1, -1)}
+if ENDS:
+    # (not within 6 m of a link road's mouth: its tarmac curves out of the edge there)
+    from scipy.ndimage import binary_dilation
+    for s_ in (1, -1): KT[s_][binary_dilation(OPEN[s_], iterations=int(round(6 / seg / STEP)))] = 0
 tree = cKDTree(C)
 
 # what the grass may not be copied from, nor laid on: the rallycross gravel and its blends, walls and barriers

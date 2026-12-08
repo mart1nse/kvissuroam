@@ -8,8 +8,12 @@
 //     the east wing, the glass stair drum at the entrance, flagpoles;
 //   - Mud Baths: the Hedon wing dark-roofed, glass and white balcony frames on every side (the old house, its garden
 //     and Suve Steffani: src/world/prn/mudbaths.js);
-//   - Rannakohvik: white with ribbon windows, the gallery along the sea side, the wooden deck, the mushroom's stem
-//     and rails, the long white changing-cabin row.
+//   - the Rannahoone (Club Sunset to the land, the Lounge at its east end; redone from Martin's shots, 8 Dec 2026): the
+//     round citrus murals between the columns to the sea, the gallery of portholes in pale brick, the clock on the east
+//     corner, the mushroom platform with its thick rim, spiral stair and the railed round terrace at its foot; to the
+//     land the porch of four columns with round windows, square windows along the low wing, the summer's banner and
+//     the name on the roof, the curved purple lamps and the little stone elephants on the square; the long white
+//     changing-cabin row and the lifeguards' flag.
 // Each place builds itself in steps through the work queue when the car comes within 450 m.
 import * as THREE from 'three';
 import { Parts } from '../../race/landmarks.js';
@@ -55,6 +59,62 @@ export const BAYS = {
   }],
   // and its dark glazed ground floor, set back under the rooms
   hg: [3.2, 3.2, '#2e3238', (P) => { P.win(0.1, 0.1, 3.1, 3.05, { frame: '#22262b', glass: '#3d4c59', bars: 1, fw: 0.08, sill: 0 }); }],
+  // Hedon's name over its door
+  hsn: [3.8, 0.9, '#2b2f35', (P) => { P.text('HEDON', 1.9, 0.5, 0.5, '#eef0f2', '600 %px Georgia, serif'); P.text('SPA & HOTEL', 1.9, 0.16, 0.13, '#c9ced4'); }],
+  // Rannahotell's round window high on its stair tower
+  rwo: [1.5, 1.5, '#f3f1eb', (P) => { P.arc(0.75, 0.75, 0.62, '#e2dfd7'); P.arc(0.75, 0.75, 0.52, '#56697f'); P.arc(0.85, 0.85, 0.14, 'rgba(225,235,242,0.4)'); }],
+  // the Rannahoone to the sea: the ground floor's white bays with the big round citrus murals between slim columns
+  rhm: [4.4, 5.6, '#f4f2ec', (P) => {
+    P.r(0, 0, 4.4, 0.35, '#d9d5cb'); P.r(0, 0, 0.32, 5.6, '#fbfbf8'); P.r(0, 5.2, 4.4, 5.6, '#fbfbf8');
+    for (const [x, y, r] of [[1.55, 2.5, 1.15], [3.1, 3.1, 0.95], [2.6, 1.3, 0.6]]) {
+      P.arc(x, y, r, '#e59c89'); P.arc(x, y, r * 0.86, '#f2c4ad');
+      for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; P.poly([[x, y], [x + Math.cos(a + 0.06) * r * 0.8, y + Math.sin(a + 0.06) * r * 0.8], [x + Math.cos(a + 0.7) * r * 0.8, y + Math.sin(a + 0.7) * r * 0.8]], '#e8907c'); }
+      P.arc(x, y, r * 0.1, '#f6dccb');
+    }
+  }],
+  // and its plain east bays: glass doors, the posters
+  rhd: [4.4, 5.6, '#f4f2ec', (P) => {
+    P.r(0, 0, 4.4, 0.35, '#d9d5cb'); P.r(0, 0, 0.32, 5.6, '#fbfbf8'); P.r(0, 5.2, 4.4, 5.6, '#fbfbf8');
+    P.win(0.7, 0.35, 2.1, 2.7, { frame: '#fbfbf8', glass: '#5f7890', bars: 1, fw: 0.06, sill: 0 });
+    P.r(2.5, 1.5, 4.0, 2.5, '#8ea7cf'); P.r(2.58, 1.58, 3.92, 2.42, '#a9bde0'); P.text('SMILES', 3.25, 2.0, 0.26, '#f6f4f0');
+  }],
+  // the gallery above: pale brick, a porthole a bay, the white piers
+  rhp: [3.0, 3.9, '#e4d8c4', (P) => {
+    P.brick(0, 0, 3.0, 3.9, [226, 214, 194], 182); P.r(0, 0, 0.3, 3.9, '#fbfbf8'); P.r(0, 3.4, 3.0, 3.9, '#fbfbf8');
+    P.arc(1.6, 1.85, 0.66, '#fbfbf8'); P.arc(1.6, 1.85, 0.52, '#3d4a58'); P.arc(1.75, 2.0, 0.16, 'rgba(220,232,240,0.35)');
+  }],
+  // and its east end: the LOUNGE sign
+  rhl: [3.0, 3.9, '#e4d8c4', (P) => {
+    P.brick(0, 0, 3.0, 3.9, [226, 214, 194], 183); P.r(0, 0, 0.3, 3.9, '#fbfbf8'); P.r(0, 3.4, 3.0, 3.9, '#fbfbf8');
+    P.r(0.5, 1.2, 2.8, 2.9, '#2f3440'); P.r(0.6, 1.3, 2.7, 2.8, '#3a404d');
+    P.text('LOUNGE', 1.65, 2.25, 0.42, '#f3f1ec'); P.text('COCKTAIL BAR', 1.65, 1.7, 0.17, '#e9b8c4');
+  }],
+  // the west block to the sea: the upstairs glass, the round window over it
+  rhw: [9.1, 5.35, '#f4f2ec', (P) => {
+    P.win(0.35, 0.4, 8.75, 2.9, { frame: '#fbfbf8', glass: '#5f7890', bars: 5, rails: 1, fw: 0.08, sill: 0 });
+    P.arc(4.55, 4.15, 0.55, '#e9e6de'); P.arc(4.55, 4.15, 0.44, '#4d5c6b');
+  }],
+  // to the land (Club Sunset): the low wing's white bays with square windows
+  snr: [3.2, 6.4, '#f4f2ec', (P) => {
+    P.r(0, 0, 3.2, 0.7, '#d9d5cb');
+    for (const x of [0.25, 1.75]) P.win(x, 2.2, x + 1.2, 3.55, { frame: '#fbfbf8', glass: '#6d8590', bars: 1, fw: 0.07, sill: 0.06, sc: '#e4e1d9' });
+    P.r(0, 5.9, 3.2, 6.4, '#fbfbf8');
+  }],
+  // its porch: deep, round windows either side of the glass doors
+  snp: [8.8, 4.2, '#d9d7d1', (P) => {
+    P.r(0, 0, 8.8, 0.3, '#bdb9b0'); P.r(0, 3.6, 8.8, 4.2, '#fbfbf8');
+    for (const x of [1.4, 7.4]) { P.arc(x, 2.2, 0.62, '#fbfbf8'); P.arc(x, 2.2, 0.5, '#3d4a58'); }
+    P.win(3.2, 0.3, 5.6, 2.8, { frame: '#e9e6de', glass: '#45586a', bars: 1, rails: 1, fw: 0.08, sill: 0 });
+    P.r(2.2, 1.4, 2.8, 2.4, '#8ea7cf');
+  }],
+  // the tall west block to the land: its tall stair window, the summer's banner
+  snt: [6.2, 11.0, '#f4f2ec', (P) => {
+    P.win(2.5, 4.6, 3.9, 9.7, { frame: '#fbfbf8', glass: '#5f7890', bars: 1, rails: 4, fw: 0.07, sill: 0.06, sc: '#e4e1d9' });
+    P.grad(0.4, 1.0, 5.8, 2.4, '#c8b6e6', '#f0bfd0'); P.r(0.4, 1.0, 1.6, 2.4, 'rgba(160,210,220,0.55)'); P.r(4.6, 1.0, 5.8, 2.4, 'rgba(244,222,150,0.6)');
+    P.text('CLUB SUNSET', 3.1, 1.95, 0.4, '#f8f6f2'); P.text('SUVEHOOAEG', 3.1, 1.4, 0.24, '#f8f6f2');
+  }],
+  // Club Sunset's name on the roof
+  sns: [3.0, 1.3, '#f6f4ef', (P) => { P.text('Sunset', 1.5, 0.66, 0.85, '#3e4a86', 'italic 700 %px Georgia, serif'); P.r(0, 0, 3.0, 0.08, '#c9c5bb'); }],
 };
 
 export function kit(world, group, shadows) {
@@ -161,6 +221,7 @@ function* rannahotell(world, group, shadows) {
       const x = c[0] + LAND[0] * 17 + EAST[0] * (k * 2.6 - 3.9), z = c[1] + LAND[1] * 17 + EAST[1] * (k * 2.6 - 3.9), y = world.heightAt(x, z);
       p.box(0.09, 9, 0.09, 0xd5d7da, x, y + 4.5, z); p.box(1.5, 0.9, 0.03, [0x8fb4d9, 0xf1efe8, 0x8fb4d9, 0xe9d28f][k], x + 0.78, y + 8.4, z);
     }
+    face([c[0] + EAST[0] * 4.0, c[1] + EAST[1] * 4.0], [c[0] + EAST[0] * 5.5, c[1] + EAST[1] * 5.5], LAND, 16.9, 'rwo');
   }
   yield;
   // the round sea end: a wide ground drum under a terrace, two floors of windows above, a roof deck with a rail
@@ -204,13 +265,21 @@ function* mudaravila(world, group, shadows) {
     [[2719.4, 3181.0], [2733.6, 3157.5], E], [[2654.4, 3152.2], [2671.4, 3125.1], W],
     [[2680.4, 3131.2], [2696.7, 3141.4], N], [[2707.5, 3147.7], [2724.8, 3152.2], N2], [[2724.8, 3152.2], [2733.6, 3157.5], N], [[2671.4, 3125.1], [2680.4, 3131.2], N],
   ];
+  // (the rooms' white fins lean one way and the other, so that the glass front looks folded as it does)
+  const fins = [K.keep(new THREE.BoxGeometry(0.1, 10.5, 0.55).rotateZ(0.2)), K.keep(new THREE.BoxGeometry(0.1, 10.5, 0.55).rotateZ(-0.2))];
   for (const [a, b, n] of wing) {
     face(a, b, n, G, 'hg');
     for (let f = 0; f < 3; f++) face(a, b, n, G + 3.2 + f * 2.8, 'hb');
     bar(a, b, n, 0.5, G + 3.1, G + 3.22, 1.2, STONE);                   // the rooms stand out over the ground floor
     bar(a, b, n, 0.25, 13.5, 13.75, 0.7, 0x3b3e44);                     // the roof's dark edge
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(len / 3.2)), yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+    for (let i = 0; i <= m; i++) p.add(fins[i % 2], 0xf3f5f6, a[0] + ((b[0] - a[0]) * i) / m + n[0] * 0.45, G + 3.15 + 5.25, a[1] + ((b[1] - a[1]) * i) / m + n[1] * 0.45, yaw);
+    for (let f = 1; f < 3; f++) bar(a, b, n, 0.45, G + 3.2 + f * 2.8 - 0.06, G + 3.2 + f * 2.8 + 0.06, 0.5, 0xf3f5f6);
     if (jobs.late()) yield;
   }
+  // its name over the door to the car park
+  { const a = [2719.4, 3181.0], b = [2733.6, 3157.5], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u = [(b[0] - a[0]) / 27.45, (b[1] - a[1]) / 27.45];
+    face([m[0] - u[0] * 1.9, m[1] - u[1] * 1.9], [m[0] + u[0] * 1.9, m[1] + u[1] * 1.9], E, G + 2.15, 'hsn'); }
   yield;
   // the terrace before it on the sea side: a wooden deck with dark sun shades
   {
@@ -223,24 +292,67 @@ function* mudaravila(world, group, shadows) {
   yield* K.finish();
 }
 
-// ------------------------------------------------------------------------------------------------ Rannakohvik
-function* rannakohvik(world, group, shadows) {
+// ------------------------------------------------------------------------------------------------ the Rannahoone
+// (the white 1930s beach house; Club Sunset to the land, the Lounge at its east end: Martin's shots of 8 Dec 2026)
+function* rannahoone(world, group, shadows) {
   const K = kit(world, group, shadows), { p, face, bar, rail, drum } = K;
-  const S = [-0.46, 0.89], N = [0.46, -0.89], W = [-0.89, -0.46], E = [0.89, 0.46];
+  const S = [-0.46, 0.89], N = [0.46, -0.89], W = [-0.89, -0.46], E = [0.89, 0.46], yawE = Math.atan2(-E[1], E[0]);
   const a = [2840.7, 3289.3], b = [2887.8, 3313.6], gy = K.ground(a, b, S), F = 5.75;
-  // the long sea side: glass below, a gallery with a rail above and the ribbon windows behind it
-  face(a, b, S, gy - 0.05, 'cafe'); face(a, b, S, F, 'rib');
+  const on = (q, k) => [q[0] + E[0] * k, q[1] + E[1] * k];
+  // the sea side: the murals' bays below, the plain bays at the east end; the gallery of portholes over them
+  face(a, on(a, 35.2), S, gy - 0.05, 'rhm'); face(on(a, 35.2), b, S, gy - 0.05, 'rhd');
+  face(a, on(a, 48), S, F, 'rhp'); face(on(a, 48), on(a, 51), S, F, 'rhl'); face(on(a, 51), b, S, F, 'rhp');
   bar(a, b, S, 1.0, F - 0.16, F, 2.0, WHITE); rail(a, b, S, 1.95, F, 0xe9e7e0, 1.0);
   for (let k = 0; k <= 8; k++) p.box(0.22, F - gy, 0.22, WHITE, a[0] + ((b[0] - a[0]) * k) / 8 + S[0] * 1.9, (F + gy) / 2, a[1] + ((b[1] - a[1]) * k) / 8 + S[1] * 1.9);
-  // the tall west end
-  for (const [q0, q1, n] of [[[2832.6, 3285.1], [2840.7, 3289.3], S], [[2832.6, 3285.1], [2840.7, 3269.5], W], [[2840.7, 3269.5], [2848.3, 3268.4], N]]) {
-    face(q0, q1, n, gy - 0.05, 'cafe'); face(q0, q1, n, F - 0.6, 'rib'); if (n !== N) face(q0, q1, n, F + 2.4, 'rib');
+  bar(a, b, S, 0.9, 9.45, 9.7, 1.9, WHITE);                              // the roof's deep white edge over the gallery
+  for (let k = 0; k <= 12; k++) p.box(0.18, 9.45 - F, 0.18, WHITE, a[0] + ((b[0] - a[0]) * k) / 12 + S[0] * 1.75, (F + 9.45) / 2, a[1] + ((b[1] - a[1]) * k) / 12 + S[1] * 1.75);
+  // the clock on the east corner, looking along the beach
+  {
+    const c = [b[0] + S[0] * 1.6 + E[0] * 0.6, b[1] + S[1] * 1.6 + E[1] * 0.6], g = K.keep(new THREE.CylinderGeometry(0.48, 0.48, 0.1, 16).rotateZ(Math.PI / 2));
+    p.add(g, 0xf7f6f2, c[0], 8.6, c[1], yawE); p.box(0.06, 0.6, 0.06, RAIL, c[0], 9.15, c[1]);
+    p.box(0.03, 0.3, 0.03, 0x22262b, c[0] + E[0] * 0.06, 8.67, c[1] + E[1] * 0.06); p.box(0.03, 0.03, 0.38, 0x22262b, c[0] + E[0] * 0.06 + S[0] * 0.1, 8.6, c[1] + E[1] * 0.06 + S[1] * 0.1, yawE);
+  }
+  // the tall west end: glass upstairs and its round window to the sea, ribbon windows to the west
+  face([2832.6, 3285.1], a, S, gy - 0.05, 'cafe'); face([2832.6, 3285.1], a, S, F - 0.2, 'rhw');
+  face([2832.6, 3285.1], [2840.7, 3269.5], W, gy - 0.05, 'cafe'); face([2832.6, 3285.1], [2840.7, 3269.5], W, F - 0.6, 'rib'); face([2832.6, 3285.1], [2840.7, 3269.5], W, F + 2.4, 'rib');
+  yield;
+  // the land side: Club Sunset's porch by the tall block, the low wing's square windows, the kitchen wing
+  {
+    const l0 = [2848.3, 3268.4], l1 = [2883.7, 3286.8], g = K.ground(l0, l1, N), pe = on(l0, 8.8);
+    face([2840.7, 3269.5], [2846.2, 3272.4], N, g - 0.05, 'snt');
+    face(l0, pe, N, g - 0.05, 'snp');
+    face(pe, l1, N, g - 0.05, 'snr');
+    face([2883.7, 3286.8], [2895.6, 3263.8], W, g + 0.9, 'rib'); face([2896.3, 3283.2], [2904.1, 3268.2], E, g + 0.9, 'rib');
+    // the porch: four white columns, its slab, the steps; the name on the roof; a flagpole
+    for (let k = 0; k < 4; k++) { const q = on(l0, 1.0 + k * 2.27); p.box(0.3, 3.9, 0.3, WHITE, q[0] + N[0] * 2.3, g + 1.95, q[1] + N[1] * 2.3); }
+    { const q = on(l0, 4.4); p.box(9.4, 0.32, 2.9, WHITE, q[0] + N[0] * 1.3, g + 4.06, q[1] + N[1] * 1.3, yawE); for (let k = 0; k < 3; k++) p.box(9.0, 0.17 * (3 - k), 0.45, 0xdedbd3, q[0] + N[0] * (2.8 + k * 0.4), g + 0.085 * (3 - k), q[1] + N[1] * (2.8 + k * 0.4), yawE); }
+    { const q = on(l0, 4.4); for (const t of [0, Math.PI]) face([q[0] - E[0] * 1.5 + N[0] * (t ? 0.04 : -0.04), q[1] - E[1] * 1.5 + N[1] * (t ? 0.04 : -0.04)], [q[0] + E[0] * 1.5, q[1] + E[1] * 1.5], t ? N : S, 6.45, 'sns'); }
+    { const q = on(l0, -1.2), fx = q[0] + N[0] * 4.5, fz = q[1] + N[1] * 4.5, fy = world.heightAt(fx, fz); p.box(0.1, 12, 0.1, 0xd5d7da, fx, fy + 6, fz); p.box(1.6, 1.0, 0.03, 0x6f86c9, fx + 0.82, fy + 11.3, fz); }
   }
   yield;
-  // the land side and the kitchen wing
-  face([2848.3, 3268.4], [2883.7, 3286.8], N, gy + 0.9, 'rib');
-  face([2883.7, 3286.8], [2895.6, 3263.8], W, gy + 0.9, 'rib');
-  face([2896.3, 3283.2], [2904.1, 3268.2], E, gy + 0.9, 'rib');
+  // a round rod from point q to point r
+  const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), qq = new THREE.Quaternion();
+  const rod = (q, r, t, hex) => {
+    dir.set(r[0] - q[0], r[1] - q[1], r[2] - q[2]); const l = dir.length(); dir.normalize(); qq.setFromUnitVectors(up, dir);
+    p.add(K.keep(new THREE.CylinderGeometry(t, t, l, 5).applyQuaternion(qq)), hex, (q[0] + r[0]) / 2, (q[1] + r[1]) / 2, (q[2] + r[2]) / 2);
+  };
+  // the square before it: three curved purple lamps over a wooden bench on its deck, two little stone elephants
+  {
+    const c = [2857.0, 3256.0], g = world.heightAt(...c);
+    for (const [dx, dz, h, lean] of [[-2.4, 0.4, 7.2, 0.9], [-0.9, 1.2, 6.2, -0.7], [1.2, 0.2, 7.6, 1.2]]) {
+      let q = [c[0] + dx, g, c[1] + dz];
+      for (let k = 1; k <= 6; k++) { const t = k / 6, r = [c[0] + dx + lean * t * t * E[0], g + h * t, c[1] + dz + lean * t * t * E[1]]; rod(q, r, 0.07, 0x5b4a78); q = r; }
+      p.add(K.keep(new THREE.CylinderGeometry(0.45, 0.25, 0.14, 10)), 0x5b4a78, q[0] + E[0] * 0.3, q[1], q[2] + E[1] * 0.3);
+    }
+    p.box(3.8, 0.12, 2.6, WOOD, c[0], g + 0.06, c[1] + 3.2, yawE); p.box(2.4, 0.45, 0.6, 0x7a5a46, c[0], g + 0.35, c[1] + 3.2, yawE); p.box(2.4, 0.5, 0.1, 0x7a5a46, c[0] - S[0] * 0.3, g + 0.75, c[1] + 3.2 - S[1] * 0.3, yawE);
+    for (const [dx, dz, s] of [[4.6, 6.2, 1], [5.4, 7.0, 0.8]]) {
+      const x = c[0] + dx, z = c[1] + dz, y = world.heightAt(x, z);
+      p.box(0.9 * s, 0.6 * s, 0.6 * s, 0x9a9690, x, y + 0.45 * s, z, yawE); p.box(0.45 * s, 0.45 * s, 0.4 * s, 0x9a9690, x + E[0] * 0.55 * s, y + 0.75 * s, z + E[1] * 0.55 * s, yawE);
+      p.box(0.12 * s, 0.5 * s, 0.12 * s, 0x9a9690, x + E[0] * 0.82 * s, y + 0.5 * s, z + E[1] * 0.82 * s); p.box(0.06 * s, 0.42 * s, 0.4 * s, 0x8c8882, x + E[0] * 0.5 * s, y + 0.8 * s, z + E[1] * 0.5 * s, yawE);
+      for (const [u, v] of [[-0.3, -0.2], [-0.3, 0.2], [0.3, -0.2], [0.3, 0.2]]) p.box(0.16 * s, 0.3 * s, 0.16 * s, 0x9a9690, x + (E[0] * u + S[0] * v) * s, y + 0.15 * s, z + (E[1] * u + S[1] * v) * s);
+    }
+  }
+  yield;
   // the wooden deck on the sand before the café, its rail to the sea
   {
     const d0 = [2852, 3295.2], d1 = [2887.8, 3313.6];
@@ -248,19 +360,34 @@ function* rannakohvik(world, group, shadows) {
     rail(d0, d1, S, 10.3, gy + 0.22, 0xe9e7e0, 1.0);
     K.solids.push({ x: (d0[0] + d1[0]) / 2 + S[0] * 6.2, z: (d0[1] + d1[1]) / 2 + S[1] * 6.2, yaw: Math.atan2(-0.46, 0.89), hx: 20.1, hz: 4.2, tall: 0.25, low: true });
   }
-  // the mushroom: its stem under the round balcony, a ring rail on top, the round terrace at its foot
+  // the mushroom: its stem under the round platform, a thick rim, a ring rail on top, the spiral stair up to it, the
+  // round terrace at its foot with its own rail
   {
-    const c = [2840.1, 3296.3], g0 = world.heightAt(c[0], c[1] + 9);
-    p.add(K.keep(new THREE.CylinderGeometry(1.9, 0.75, 5.2 - g0 - 1.4, 14)), WHITE, c[0], (5.2 - 1.4 + g0) / 2 + 0.0, c[1]);
-    drum(c, S, 7.45, 5.16, 5.26, WHITE2, { arc: Math.PI * 2, seg: 24 });            // the balcony's pale floor
-    drum(c, S, 7.3, 6.2, 6.26, 0xe9e7e0, { open: true, arc: Math.PI * 2, seg: 24 });
-    drum(c, S, 7.3, 5.7, 5.73, 0xe9e7e0, { open: true, arc: Math.PI * 2, seg: 24 });
-    for (let k = 0; k < 16; k++) p.box(0.05, 1.0, 0.05, 0xe9e7e0, c[0] + Math.sin(k * 0.3927) * 7.3, 5.7, c[1] + Math.cos(k * 0.3927) * 7.3);
-    drum(c, S, 11.5, g0 - 0.5, g0 + 0.3, 0xdcd8ce, { arc: Math.PI * 1.25, seg: 20 });
+    const c = [2840.1, 3296.3], g0 = world.heightAt(c[0], c[1] + 9), top = 5.26;
+    p.add(K.keep(new THREE.CylinderGeometry(1.9, 0.75, top - 0.3 - g0, 14)), WHITE, c[0], (top - 0.3 + g0) / 2, c[1]);
+    p.add(K.keep(new THREE.CylinderGeometry(0.9, 0.9, 0.5, 14)), 0x5d636b, c[0], g0 + 0.85, c[1]);
+    drum(c, S, 7.45, top - 0.45, top, WHITE2, { arc: Math.PI * 2, seg: 24 });          // the platform, thick at its edge
+    drum(c, S, 7.3, top + 1.0, top + 1.06, 0xe9e7e0, { open: true, arc: Math.PI * 2, seg: 24 });
+    drum(c, S, 7.3, top + 0.5, top + 0.53, 0xe9e7e0, { open: true, arc: Math.PI * 2, seg: 24 });
+    for (let k = 0; k < 18; k++) p.box(0.05, 1.05, 0.05, 0xe9e7e0, c[0] + Math.sin(k * 0.349) * 7.3, top + 0.52, c[1] + Math.cos(k * 0.349) * 7.3);
+    // the spiral stair between the platform and the tall block
+    const st = [c[0] + N[0] * 4 + W[0] * 7, c[1] + N[1] * 4 + W[1] * 7], gs = world.heightAt(...st), steps = 18;
+    p.box(0.22, top + 1.2 - gs, 0.22, WHITE, st[0], (top + 1.2 + gs) / 2, st[1]);
+    for (let k = 0; k < steps; k++) {
+      const t = (k / steps) * Math.PI * 1.7 + 0.4, y = gs + ((k + 1) * (top - gs)) / steps;
+      p.box(1.25, 0.08, 0.38, 0xf1efe9, st[0] + Math.cos(t) * 0.68, y, st[1] + Math.sin(t) * 0.68, -t);
+      if (k % 2 === 0) p.box(0.04, 1.0, 0.04, 0xe9e7e0, st[0] + Math.cos(t) * 1.3, y + 0.5, st[1] + Math.sin(t) * 1.3);
+    }
+    drum(st, S, 1.32, top + 0.95, top + 1.0, 0xe9e7e0, { open: true, arc: Math.PI * 2, seg: 10 });
+    drum(c, S, 11.5, g0 - 0.5, g0 + 0.6, 0xdcd8ce, { arc: Math.PI * 1.25, seg: 20 });
+    drum(c, S, 11.35, g0 + 1.5, g0 + 1.55, 0xe9e7e0, { open: true, arc: Math.PI * 1.25, seg: 20 });
+    drum(c, S, 11.35, g0 + 1.05, g0 + 1.08, 0xe9e7e0, { open: true, arc: Math.PI * 1.25, seg: 20 });
+    for (let k = -9; k <= 9; k++) { const t = Math.atan2(S[0], S[1]) + k * 0.218; p.box(0.05, 0.95, 0.05, 0xe9e7e0, c[0] + Math.sin(t) * 11.35, g0 + 1.08, c[1] + Math.cos(t) * 11.35); }
     K.solids.push({ x: c[0], z: c[1], yaw: 0, hx: 0.8, hz: 0.8, tall: 4 });
+    K.solids.push({ x: st[0], z: st[1], yaw: 0, hx: 0.25, hz: 0.25, tall: 4 });
   }
   yield;
-  // the long white row of changing cabins east of the café: doors along the beach side, the block at its end
+  // the long white row of changing cabins east of it: doors along the beach side, the lifeguards' block at its end
   {
     const q0 = [2908.5, 3313.3], q1 = [2956.2, 3338.0], g1 = K.ground(q0, q1, S);
     for (let k = 0; k < 20; k++) {
@@ -268,6 +395,8 @@ function* rannakohvik(world, group, shadows) {
       p.box(0.95, 2.1, 0.06, k % 2 ? 0x9fb6cc : 0xc9d6e2, x, g1 + 1.1, z, Math.atan2(-0.46, 0.89));
     }
     face([2961.1, 3349.2], [2968.0, 3335.9], E, g1 + 0.6, 'rib'); face([2952.6, 3344.9], [2961.1, 3349.2], S, g1 + 0.6, 'rib');
+    const fx = 2964.5, fz = 3349.5, fy = world.heightAt(fx, fz);
+    p.box(0.1, 13, 0.1, 0xd5d7da, fx, fy + 6.5, fz); p.box(1.5, 0.9, 0.03, 0x9fc7a0, fx + 0.78, fy + 12.4, fz);
   }
   yield* K.finish();
 }
@@ -275,7 +404,7 @@ function* rannakohvik(world, group, shadows) {
 const SITES = [
   { name: 'rannahotell', at: [3125, 3352], build: rannahotell },
   { name: 'mudaravila', at: [2700, 3130], build: mudaravila },
-  { name: 'rannakohvik', at: [2880, 3295], build: rannakohvik },
+  { name: 'rannahoone', at: [2880, 3295], build: rannahoone },
 ];
 
 export function createBeach(scene, world, { shadows = true } = {}) {

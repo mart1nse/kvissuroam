@@ -1540,6 +1540,8 @@ async function boot() {
     rec: createRecorder(mp.pose),
     // (in a race the tree-gap cut at the start of Baeri gets its NICE CUT! too, src/race/nicecut.js)
     racing: () => !!raceMode?.ghost,
+    // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
+    edgesOff: () => !!rx?.running,
     // (the lap's finish and each start of the lap timer are told to the server as they happen: it times the lap itself)
     onLap: (lap, info) => { timedOn('toome'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
     // (Pirita-Kose: a lap given up after 15 s sends its drive so far, for the worn line; Martin 1 Dec 2026, src/race/laplines.js)
@@ -3918,6 +3920,9 @@ function frame(ts) {
       const on = (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
       if (rx.on) rxAt = performance.now();
+      // the rallycross's halo (Martin 8 Dec 2026): all round on a rallycross lap, none on a circuit lap or in a race,
+      // otherwise its own stretches beside the circuit's (src/world/prn/rxhalo.js)
+      rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !rxBox(car.x, car.z) ? 'off' : 'own');
     }
     if (velo) {
       velo.update(car, carId, s0Short(), inpNow());

@@ -1,0 +1,125 @@
+// The Audru rallycross's halo lines (Martin 8 Dec 2026: "add the halo lines to the rallycross track. with a little bit
+// specifc behaviour this time as the tracks cross. If I am on the race track and I have an active lap ongoign or
+// racing, then show me just the halo of the race track as currently. However if i have an active lap going in
+// rallycross show me the halos of th rallycross track. if i spaw, show them both"): the circuit's glowing edge bands
+// (src/race/race.js createEdges: pink on the left, cyan on the right, a flat band inside each border and a low
+// see-through fence on it) along the rallycross's own borders (audrurx.json L, R).
+//
+// The course runs on the circuit for some 400 m, where the circuit's own bands already stand. Those stretches are a
+// mesh of their own (`shared`), shown only during a rallycross lap, when the circuit's bands are hidden; the rest
+// (`own`) shows whenever the rallycross's halo does, faded out where a band would cross the circuit's road.
+// mode(m): 'off' (a circuit lap or a race), 'own' (no lap: both tracks' halos, the circuit's on the shared stretches),
+// 'all' (a rallycross lap: only the rallycross's, all round). Built a stretch at a time in jobs within 700 m.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import RX from '../../race/audrurx.json';
+import LAP from '../../race/audru.json';
+
+const P = RX.pts, N = P.length, CH = 60, NEAR = 700;
+const COLOURS = [new THREE.Color(0xff2bd6), new THREE.Color(0x2ff3ff)];   // (left, right: as the circuit's)
+const BAND = 1.1, FENCE = 0.6;
+
+// the circuit's road: how far (x, z) is inside its edge (m, + inside), from its lap points on a 20 m grid
+const CP = LAP.pts, CHW = LAP.hw, GC = 20, grid = new Map();
+CP.forEach(([x, z], i) => { const k = `${Math.floor(x / GC)},${Math.floor(z / GC)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); });
+function inCircuit(x, z) {
+  let v = -Infinity;
+  const cx = Math.floor(x / GC), cz = Math.floor(z / GC);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const i of grid.get(`${cx + dx},${cz + dz}`) || []) {
+    v = Math.max(v, CHW[i] - Math.hypot(CP[i][0] - x, CP[i][1] - z));
+  }
+  return v;
+}
+// each course point: how much it is on the circuit (its middle on the circuit's road), eased along the course over 8 m
+const ON = (() => {
+  const raw = P.map(([x, z]) => (inCircuit(x, z) > 0 ? 1 : 0)), out = new Float32Array(N), W = 8;
+  for (let i = 0; i < N; i++) { let a = 0; for (let k = -W; k <= W; k++) a += raw[(i + k + N) % N]; out[i] = a / (2 * W + 1); }
+  return out;
+})();
+
+export function createRxHalo(scene, world) {
+  const own = new THREE.Group(), shared = new THREE.Group();
+  own.name = 'rallycross halo'; shared.name = 'rallycross halo on the circuit';
+  own.visible = shared.visible = false;
+  scene.add(own, shared);
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, forceSinglePass: true });
+  // (as the circuit's bands: their depth pulled half a metre towards the camera, so the ground never bites notches out)
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      mvPosition.xyz *= max(0.05, 1.0 - 0.5 / max(length(mvPosition.xyz), 0.6));
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
+  const B = [RX.L, RX.R];
+  const chunks = [];
+  for (let i0 = 0; i0 < N; i0 += CH) chunks.push({ i0, i1: Math.min(N, i0 + CH), cx: P[i0][0], cz: P[i0][1], queued: false });
+  let mode = 'off', built = 0;
+
+  const topNear = (x, z) => {
+    let y = -1e9;
+    for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) y = Math.max(y, world.topAt ? world.topAt(x + a, z + b, 0) : world.heightAt(x + a, z + b));
+    return y + 0.09;
+  };
+  const level = (raw) => {
+    const n = raw.length;
+    const mx = raw.map((_, j) => { let m = -1e9; for (let q = Math.max(0, j - 2); q <= Math.min(n - 1, j + 2); q++) m = Math.max(m, raw[q]); return m; });
+    return mx.map((_, j) => { let a = 0, w = 0; for (let q = Math.max(0, j - 2); q <= Math.min(n - 1, j + 2); q++) { a += mx[q]; w++; } return Math.max(raw[j], Math.min(raw[j] + 0.2, a / w)); });
+  };
+
+  function build(ch) {
+    const n = ch.i1 - ch.i0 + 1;           // one past, to close the gap to the next stretch
+    const meshes = [{ pos: [], col: [], idx: [], to: own }, { pos: [], col: [], idx: [], to: shared }];
+    for (let k = 0; k < 2; k++) {
+      const outer = [], inner = [];
+      for (let j = 0; j < n; j++) {
+        const i = (ch.i0 + j) % N, [x, z] = B[k][i], dx = P[i][0] - x, dz = P[i][1] - z, l = Math.hypot(dx, dz) || 1;
+        outer.push([x, z, i]); inner.push([x + (dx / l) * BAND, z + (dz / l) * BAND]);
+      }
+      const yo = level(outer.map(([x, z]) => topNear(x, z))), yi = level(inner.map(([x, z]) => topNear(x, z)));
+      // (own: faded where the band would run over the circuit's road, at the mouths where the course leaves it)
+      const fade = outer.map(([x, z]) => Math.min(1, Math.max(0, -inCircuit(x, z) + 0.6) / 1.5));
+      for (let s = 0; s < 2; s++) {
+        const M = meshes[s], c = COLOURS[k];
+        for (const [inBand, a0, a1] of [[true, 0.42, 0], [false, 0.5, 0]]) {
+          const base = M.pos.length / 3;
+          for (let j = 0; j < n; j++) {
+            const [x, z, i] = outer[j], y = yo[j];
+            const w = s === 0 ? (1 - ON[i]) * fade[j] : ON[i];
+            if (inBand) M.pos.push(x, y, z, inner[j][0], yi[j], inner[j][1]);
+            else M.pos.push(x, y, z, x, y + FENCE, z);
+            M.col.push(c.r, c.g, c.b, a0 * w, c.r, c.g, c.b, a1 * w);
+            if (j) { const a = base + (j - 1) * 2; M.idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+          }
+        }
+      }
+    }
+    for (const M of meshes) {
+      // (a stretch with nothing to show in one of the two: no mesh)
+      if (!M.col.some((v, q) => q % 4 === 3 && v > 0.004)) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(M.col, 4));
+      g.setIndex(M.idx);
+      const m = new THREE.Mesh(g, mat);
+      m.renderOrder = 2; m.matrixAutoUpdate = false; m.name = M.to.name;
+      M.to.add(m);
+    }
+    built++;
+  }
+
+  return {
+    info: () => ({ mode, built, chunks: chunks.length, own: own.children.length, shared: shared.children.length }),
+    mode(m) {
+      mode = m;
+      own.visible = m !== 'off';
+      shared.visible = m === 'all';
+    },
+    update(x, z) {
+      for (const ch of chunks) {
+        if (ch.queued || Math.hypot(ch.cx - x, ch.cz - z) > NEAR) continue;
+        let ok = true;
+        for (let i = ch.i0; i < ch.i1 && ok; i += 6) ok = world.ready(...RX.L[i]) && world.ready(...RX.R[i]);
+        if (ok) { ch.queued = true; jobs.add(() => build(ch), 'rallycross halo'); }
+      }
+    },
+  };
+}

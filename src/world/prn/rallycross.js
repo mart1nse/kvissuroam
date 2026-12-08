@@ -26,6 +26,7 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, tractorTyre, BLACK, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { createRxLine } from './rxline.js';
+import { createRxHalo } from './rxhalo.js';
 import RUTS from '../../race/rxruts.json';
 
 const P = RX.pts, N = P.length, [G0, G1] = RX.gravel, BLEND = RX.blend;
@@ -410,7 +411,10 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
   let clock = 0, tThump = -1, tBounce = -1;
   // the racing line on the gravel, built a stretch at a time as the car comes (src/world/prn/rxline.js)
   const line = createRxLine(group, world);
+  // the halo lines along its borders (src/world/prn/rxhalo.js; main.js sets which show)
+  const halo = createRxHalo(scene, world);
   return {
+    halo,
     info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info() }),
     line,
     // every frame after the car has moved (main.js): the tyre walls giving, their loose tyres, and the sound of it
@@ -429,6 +433,7 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
     mend() { mendWalls(world); },
     update(car) {
       line.update(car);
+      if (car) halo.update(car.x, car.z);
       readyStops();
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > NEAR) return;
       if (!world.ready(car.x, car.z)) return;

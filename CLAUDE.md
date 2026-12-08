@@ -155,6 +155,15 @@ runs its parts one by one) takes one player through every place by every way out
 through the two cities there and back, and through many rounds of all of it on one page counting what the page
 holds. Run the part a change touches when it adds a place to be in (a new track, stage, mode) or a way out of one,
 and give the new place a line in the test's `setup` and the new way a line in its `ways`.
+Pärnu, the third city (`?audru=1`, 8 Dec 2026), has the same in `node tools/parnu-city-test.mjs` (after `npm run build`;
+about 45 minutes, `only=flag,garage,trips,places,race,board,lap,stats`): the flag off, every trip between the three
+cities, every place at Audru by every way out, a race, the boards, a lap to Pärnu's room, /stats. A new place or way
+in Pärnu gets its line there. Run it from a copy that nothing edits (`git worktree add`): `wrangler dev` builds again
+and restarts the rooms when a source file changes under it.
+- What passes between cities must know every city in `CITIES` (`src/city.js`), not "the other one": the record pill
+  (`src/recnote.js`), the full room's offer (`src/fullnote.js`), a drag challenge (`worker/drag.js` carries the
+  city it came from and goes to), the other cities' counts, names and boards. `node tools/record-note-test.mjs`,
+  `node tools/full-room-test.mjs` and `node tools/drag-pick-test.mjs` each have a three-city part.
 - What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
   options): a key for a map's things or a room's laps carries the city (`streetlap.knocked.tallinn`,
   `kvissuroam.pendingLaps.tallinn`; Tartu's keep their old names). Both cities number their map squares and their

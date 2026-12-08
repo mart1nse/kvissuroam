@@ -687,12 +687,14 @@ const recNote = createRecNote($('#hud'), { cars: CARS, busy: () => !car || !!(ra
 // this city's room full and the other's has room (Martin 2 Dec 2026): offered the other city, in the garage (DRIVE
 // there, as with its track picked) and while driving (the city button's way) (src/fullnote.js)
 if (TLN_FLAG) {
-  const OTHER_CITY = OTHERS[0];     // (the big one of the others: Tartu from Tallinn and Pärnu, Tallinn from Tartu)
+  // (the city offered: the first of the others, in the order they are shown, whose room is heard from and has room;
+  // with two other cities since Pärnu a full Tallinn next to a full Tartu still leaves one to go to, 8 Dec 2026)
+  const roomy = () => OTHERS.find((c) => board?.online(c) != null && !board.full(c)) || OTHERS[0];
   createFullNote(document.body, {
-    full: () => !!mp?.full, otherFull: () => !!board?.full(OTHER_CITY), otherOnline: () => board?.online(OTHER_CITY) ?? null,
-    queue: () => mp?.queuePos || 0, here: NAMES[CITY], other: NAMES[OTHER_CITY],
+    full: () => !!mp?.full, otherFull: () => !!board?.full(roomy()), otherOnline: () => board?.online(roomy()) ?? null,
+    queue: () => mp?.queuePos || 0, here: NAMES[CITY], other: () => NAMES[roomy()],
     visible: () => !document.hidden && (mode === 'menu' || (mode === 'drive' && !bigmap?.isOpen && !watch?.active)),
-    go: () => { if (mode === 'menu') offTo(OTHER_CITY, '', CITY_LAP[OTHER_CITY], true); else if (mode === 'drive') { if (bigmap?.isOpen) closeMap(); switchCity(null, OTHER_CITY); } },
+    go: () => { const to = roomy(); if (mode === 'menu') offTo(to, '', CITY_LAP[to], true); else if (mode === 'drive') { if (bigmap?.isOpen) closeMap(); switchCity(null, to); } },
   });
 }
 // each city's own circuit, as the loading screen names it on the way there
@@ -719,8 +721,8 @@ const RAADI = TARTU && params.get('raadi') !== '0';     // (Tartu's only)
 // the drag strip at Ülenurme (src/race/drag.js): tried out behind ?drag=1 from 27 Nov 2026, open to everyone since
 // 3 Dec 2026 (Martin: "put drag live"). ?drag=0 leaves it out.
 const DRAG = TARTU && params.get('drag') !== '0';
-// (Tallinn has no strip, but a challenge from Tartu's may come: src/race/dragcall.js)
-const DRAG_CALL = TALLINN && params.get('drag') !== '0';
+// (Tallinn has no strip, but a challenge from Tartu's may come: src/race/dragcall.js; and Pärnu the same, 8 Dec 2026)
+const DRAG_CALL = !TARTU && params.get('drag') !== '0';
 // (here after a yes to a challenge from the other city: its key, said to the room on arrival; out of the address so a
 // reload does not say it again)
 let dchKey = DRAG && /^[a-z0-9]{8,16}$/.test(params.get('dch') || '') ? params.get('dch') : '';
@@ -1711,8 +1713,9 @@ async function boot() {
     onReplay: () => watchDragReplay(),
     leaveReplay: () => { if (dragRp && watch?.active) watch.stop(); },
     replaying: () => !!dragRp && !!watch?.active,
-    // (the other city's drivers for CHALLENGE on the line: names and cars, from the city button's answer)
-    others: () => (TLN_FLAG ? board?.others().find((o) => o.city === OTHERS[0]) || null : null),
+    // (the other cities' drivers for CHALLENGE on the line: names and cars, from the city buttons' answers; a list
+    // a city heard from)
+    others: () => (TLN_FLAG ? board?.others() || [] : []),
   });
   // the Anderson's banner on the strip's start arch opens the taproom's site, its taps counted as its own (src/race/dragad.js)
   if (drag) bindDragBanner(() => drag.strip.banner, camera, canvas, (url) => (adViews ? adViews.open('da', url) : window.open(url, '_blank', 'noopener')));
@@ -1771,7 +1774,8 @@ async function boot() {
   raceMode = createRaceMode({
     mp, track: race.track, cars: CARS, isTouch, toast: (t, ms) => hud.toast(t, ms), chime: (k) => audio.chime?.(k), fanfare: () => audio.fanfare?.(),
     // (put on Toomemägi's grid from the Raadi stage: the circuit's road tyres, as the TOOMEMÄGI button would)
-    place: (pose) => { const from = atRaadi(); place(pose); if (from && !atRaadi()) tyrePending = { k: 'road', t: performance.now() };
+    // (and onto the Audru circuit's grid from the rallycross, whose button puts gravel tyres on, 8 Dec 2026)
+    place: (pose) => { const from = atRaadi() || (tyres === 'gravel' && rxBack()); place(pose); if (from && !atRaadi()) tyrePending = { k: 'road', t: performance.now() };
       // (onto the velodrome's grid before it was built: put there again once its banking is under the car)
       if (velo && raceMode?.view()?.trk === 'velo') { veloGridRedo = !velodroom?.info().built; if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() }; } },
     isDriving: () => mode === 'drive',
@@ -2842,7 +2846,8 @@ function rxBack() { return !!rx && (performance.now() - rxAt < 10000 || rxOnCour
 // the start corridor's painted line until then: rxrules.js spawnPose)
 function goRx() {
   if (!rx || mode !== 'drive') return;
-  if (raceMode?.holding || raceMode?.ghost) { hud.toast('NOT DURING YOUR RACE', 1800); return; }
+  // (out of a race first, as every track's button: it said NOT DURING YOUR RACE and stayed, the one way out of a
+  // race that refused, until 8 Dec 2026)
   lapMove = 'home';
   watch?.stop();
   raceMode?.out('start');

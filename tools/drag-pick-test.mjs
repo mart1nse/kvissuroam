@@ -4,6 +4,8 @@
 //  1) Ann alone on the line (M3): CHALLENGE lists Bob (M3) before Cid (F40); Bob picked, his ACCEPT, the race of two.
 //  2) Ann alone again: Dan, driving in Tallinn, is in the list; picked, his page asks him, ACCEPT takes him to Tartu,
 //     and there both are put on the lines and the race of two starts.
+//  3) Ann alone once more: Eve, driving in Pärnu (?audru=1, the third city, 8 Dec 2026), is in the list beside the
+//     Tallinn drivers, each with their city; picked, it is Pärnu's room that asks her, and her yes brings her to Tartu.
 //   npm run build && npx wrangler dev --port 8787 --persist-to <empty dir>
 //   node tools/drag-pick-test.mjs [url]
 import { createRequire } from 'module';
@@ -17,7 +19,8 @@ async function open(name, car, city = '') {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(name, 'PAGEERR', e.message));
   if (process.env.WSDBG) page.on('websocket', (ws) => { ws.on('framereceived', (f) => { const d = String(f.payload); if (/"op":"(ch|chno|chgo|chx|chway|chok)"/.test(d)) console.log(name, '<-', d.slice(0, 200)); }); ws.on('framesent', (f) => { const d = String(f.payload); if (/"op":"(ch|chno|chok|chx|cht|chin)"/.test(d)) console.log(name, '->', d.slice(0, 200)); }); });
-  await page.goto(`${base}?drag=1&q=low&trees=old${city ? `&city=${city}` : ''}`);
+  // (?audru=1 on every page: Tartu's knows of Pärnu's drivers only with it, and Pärnu is a city only with it)
+  await page.goto(`${base}?drag=1&audru=1&q=low&trees=old${city ? `&city=${city}` : ''}`);
   await page.waitForFunction(() => window.__game?.mp?.(), null, { timeout: 240000 });
   await page.evaluate((c) => { __game.setCar(c, true); __game.startDriving(); }, car);
   await page.waitForFunction(() => __game.mode === 'drive' && __game.mp().online, null, { timeout: 180000 });
@@ -111,5 +114,46 @@ assert.equal(await D.evaluate(() => __game.drag().duel.name), 'Ann');
   assert.ok(['line', 'tree'].includes(tr[lift].ph), 'on the line as the blur lifts');
 }
 console.log('   Dan came over to Tartu: the race of two with Ann is on');
-console.log('OK: CHALLENGE on the drag line, a driver here and one from Tallinn');
+await D.keyboard.press('Backspace');
+await A.waitForFunction(() => __game.drag().phase === 'done', null, { timeout: 120000, polling: 500 });
+await D.close();
+
+// ---- 3) a driver in Pärnu, and one in Tallinn of the same name beside her
+const E = await open('Eve', 'm3', 'parnu'), F = await open('Eve', 'f40', 'tallinn');
+await A.keyboard.press('KeyR');
+await onLine(A);
+await A.waitForFunction(() => !document.querySelector('#dragask [data-drag="pick"]').classList.contains('hidden'), null, { timeout: 30000 });
+for (let i = 0; i < 40; i++) {
+  await A.evaluate(() => { const p = document.querySelector('#dragask .pick'); if (!p.classList.contains('hidden')) document.querySelector('#dragask [data-drag="pick"]').click(); document.querySelector('#dragask [data-drag="pick"]').click(); });
+  r = await rows(A);
+  if (r.some((t) => /^Eve.*PÄRNU/.test(t)) && r.some((t) => /^Eve.*TALLINN/.test(t))) break;
+  await A.waitForTimeout(3000);
+}
+console.log('3) the list:', JSON.stringify(r));
+assert.ok(r.some((t) => /^Eve.*PÄRNU/.test(t)), 'Eve listed, in Pärnu');
+assert.ok(r.some((t) => /^Eve.*TALLINN/.test(t)), 'and the Eve of Tallinn, as her own line');
+await A.click('#dragask .pick [data-nm="Eve"][data-ct="parnu"]');
+await E.waitForFunction(() => /CHALLENGES YOU TO A DRAG RACE IN TARTU/.test(document.querySelector('#dragwin')?.textContent || ''), null, { timeout: 20000 });
+assert.ok(!(await F.evaluate(() => /CHALLENGES YOU/.test(document.querySelector('#dragwin:not(.hidden)')?.textContent || ''))), 'the Eve of Tallinn is not asked');
+assert.ok(await A.evaluate(() => /WAITING FOR.*EVE|EVE/i.test(document.querySelector('#dragwin')?.textContent || '')), 'Ann waits for Eve');
+{
+  const way3 = A.waitForFunction(() => /ON THE WAY FROM PÄRNU/.test(document.querySelector('#dragwin')?.textContent || ''), null, { timeout: 20000, polling: 100 });
+  await E.evaluate(() => document.querySelector('#dragwin [data-re="chyes"]').click());
+  await way3.catch(async (e) => { console.log('   Ann:', await A.evaluate(() => (document.querySelector('#dragwin')?.textContent || '') + ' | ' + (document.querySelector('#toast')?.textContent || ''))); throw e; });
+}
+// (the address is enough: with seven pages open the new one's load can take over half a minute)
+await E.waitForURL(/city=tartu/, { timeout: 120000, waitUntil: 'commit' });
+console.log('   Eve said yes in Pärnu; Ann sees her on the way from Pärnu');
+await E.waitForFunction(() => window.__game?.drag?.(), null, { timeout: 240000 });
+{
+  const say = (p) => p.evaluate(() => { const d = __game.drag(); return `${d.phase} duel:${d.duel?.name || '-'} lanes:${JSON.stringify((d.lanes || []).map((l) => l && [l.id === __game.mp().id ? 'me' : l.name || l.id, l.w ? 'w' : '']))} online:${__game.mp().online} win:"${(document.querySelector('#dragwin:not(.hidden)')?.textContent || '').slice(0, 90)}" toast:"${document.querySelector('#toast')?.textContent || ''}" ready:${!!document.querySelector('#getready.show')}`; }).catch((e) => String(e));
+  await Promise.all([A, E].map(duel)).catch(async (e) => { console.log('   Ann:', await say(A)); console.log('   Eve:', await say(E)); throw e; });
+}
+assert.equal(await E.evaluate(() => __game.drag().duel.name), 'Ann');
+assert.ok(await E.evaluate(() => /[?&]audru=1/.test(location.search)), 'the flag came along to Tartu');
+console.log('   Eve came over to Tartu: the race of two with Ann is on');
+// Eve backs out: the race ends for Ann
+await E.keyboard.press('Backspace');
+await A.waitForFunction(() => __game.drag().phase === 'done', null, { timeout: 120000, polling: 500 });
+console.log('OK: CHALLENGE on the drag line, a driver here, one from Tallinn and one from Pärnu');
 await browser.close();

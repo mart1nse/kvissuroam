@@ -47,6 +47,13 @@ jobs:
           curl -fsS --retry 4 --retry-delay 20 --retry-all-errors -A 'linnaring-lap-backup' -o laps-tallinn.csv "$SITE/api/laps.csv?city=tallinn"
           jq -e 'type == "array"' laps-tallinn.json > /dev/null
           head -1 laps-tallinn.csv | grep -q '^track,driver,car,'
+          # Pärnu's room too (?city=parnu; its pages are behind ?audru=1, its room has held real laps since 5 Dec 2026)
+          sleep 3
+          curl -fsS --retry 4 --retry-delay 20 --retry-all-errors -A 'linnaring-lap-backup' -o laps-parnu.json "$SITE/api/laps.json?city=parnu"
+          sleep 3
+          curl -fsS --retry 4 --retry-delay 20 --retry-all-errors -A 'linnaring-lap-backup' -o laps-parnu.csv "$SITE/api/laps.csv?city=parnu"
+          jq -e 'type == "array"' laps-parnu.json > /dev/null
+          head -1 laps-parnu.csv | grep -q '^track,driver,car,'
       - name: Commit
         run: |
           cd backup
@@ -59,12 +66,18 @@ jobs:
           tnow=$(jq length ../laps-tallinn.json)
           jq -c '.[]' ../laps-tallinn.json > laps-tallinn.ndjson
           cp ../laps-tallinn.json ../laps-tallinn.csv .
+          pbefore=0; [ -f laps-parnu.json ] && pbefore=$(jq length laps-parnu.json)
+          pnow=$(jq length ../laps-parnu.json)
+          jq -c '.[]' ../laps-parnu.json > laps-parnu.ndjson
+          cp ../laps-parnu.json ../laps-parnu.csv .
           git add -A
-          if git diff --cached --quiet; then echo "No change: $now laps, Tallinn $tnow"; else
-            git -c user.name='lap-backup' -c user.email='lap-backup@users.noreply.github.com' commit -q -m "Laps $(date -u +%F): $now (was $before), Tallinn $tnow (was $tbefore)"
+          if git diff --cached --quiet; then echo "No change: $now laps, Tallinn $tnow, Pärnu $pnow"; else
+            git -c user.name='lap-backup' -c user.email='lap-backup@users.noreply.github.com' commit -q -m "Laps $(date -u +%F): $now (was $before), Tallinn $tnow (was $tbefore), Pärnu $pnow (was $pbefore)"
             git push -q origin lap-backups
-            echo "Saved $now laps (was $before), Tallinn $tnow (was $tbefore)"
+            echo "Saved $now laps (was $before), Tallinn $tnow (was $tbefore), Pärnu $pnow (was $pbefore)"
           fi
           if [ "$now" -lt $(( before * 4 / 5 )) ]; then echo "::error::Laps dropped from $before to $now. The earlier state is in the history of the lap-backups branch."; exit 1; fi
           # (Tallinn's test laps are wiped once at its launch: a drop there fails the job only once its board is a real one)
           if [ "$tbefore" -ge 100 ] && [ "$tnow" -lt $(( tbefore * 4 / 5 )) ]; then echo "::error::Tallinn laps dropped from $tbefore to $tnow. The earlier state is in the history of the lap-backups branch."; exit 1; fi
+          # (Pärnu's the same: test laps may be wiped at its launch)
+          if [ "$pbefore" -ge 100 ] && [ "$pnow" -lt $(( pbefore * 4 / 5 )) ]; then echo "::error::Pärnu laps dropped from $pbefore to $pnow. The earlier state is in the history of the lap-backups branch."; exit 1; fi

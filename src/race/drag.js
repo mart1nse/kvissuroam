@@ -43,6 +43,7 @@ import { DRAG_NO_CARS, dragOut, SERIES_GAP } from './dragrules.js';
 import { jobs } from '../jobs.js';
 import { createDragTape } from './dragreplay.js';
 import { THUMB } from '../net/people.js';
+import { NAMES } from '../city.js';
 
 const KEY = 'kvissuroam.drag';              // this browser's best run in each car
 // the boxes: where a car is taken onto the line, round its spot there (d along the strip, w across)
@@ -282,14 +283,16 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
   // tartu drivers (and perhaps actually also show tallinn ones ...) and you can choose from the list whom to challenge,
   // show which car they have and sort according to the same car first"): who can be asked, here and in the other city
   const pickBtn = ask.querySelector('[data-drag="pick"]'), pickEl = ask.querySelector('.pick');
+  const awayLists = () => { const o = mp?.online ? others() : null; return Array.isArray(o) ? o : o ? [o] : []; };
+  const cityWord = (c) => NAMES[c] || String(c || '').toUpperCase();
   function pickList() {
     const mine = st.car?.spec?.id || '';
     const here = (mp?.drivers?.() || []).filter((p) => p.dg && p.id !== mp.id && !DRAG_NO_CARS.has(p.car) && !st.pairs.some((q) => q.some((l) => l?.id === p.id && l.run)))
       .map((p) => ({ k: `h:${p.id}`, name: p.name || '', car: p.car || '', city: HERE, home: 1 }));
-    const o = mp?.online ? others() : null;
     // (only pages that can take a drag race: the server says no to the rest, 'cannot')
-    const away = (o?.list || []).filter((p) => p.name && p.dg && !DRAG_NO_CARS.has(p.car) && p.at !== 'garage')
-      .map((p) => ({ k: `x:${p.name}`, name: p.name, car: p.car || '', city: String(o.city || '').toUpperCase() }));
+    // (every other city heard from: two since Pärnu, 8 Dec 2026, each driver with the city to ask in)
+    const away = awayLists().flatMap((o) => (o.list || []).filter((p) => p.name && p.dg && !DRAG_NO_CARS.has(p.car) && p.at !== 'garage')
+      .map((p) => ({ k: `x:${o.city}:${p.name}`, name: p.name, car: p.car || '', city: cityWord(o.city), ct: o.city })));
     const by = (a, b) => (b.car === mine) - (a.car === mine) || (!!b.home - !!a.home) || a.name.localeCompare(b.name);
     return [...here, ...away].sort(by).slice(0, 40);
   }
@@ -308,7 +311,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     if (!on) return;
     const l = pickList(), mine = st.car?.spec?.id || '';
     pickSig = l.map((p) => p.k + p.car).join();
-    pickEl.innerHTML = l.length ? `<p class="t">WHOM TO CHALLENGE · THE SAME CAR FIRST</p><div class="rows">${l.map((p) => `<button data-pk="${escapeHtml(p.k)}" data-nm="${escapeHtml(p.name)}"${p.car === mine ? ' class="same"' : ''}><b>${escapeHtml(p.name)}</b><span>${escapeHtml(CARS[p.car]?.short?.toUpperCase() || '')}${p.city ? ` · <i>${escapeHtml(p.city)}</i>` : ''}</span></button>`).join('')}</div>`
+    pickEl.innerHTML = l.length ? `<p class="t">WHOM TO CHALLENGE · THE SAME CAR FIRST</p><div class="rows">${l.map((p) => `<button data-pk="${escapeHtml(p.k)}" data-nm="${escapeHtml(p.name)}"${p.ct ? ` data-ct="${escapeHtml(p.ct)}"` : ''}${p.car === mine ? ' class="same"' : ''}><b>${escapeHtml(p.name)}</b><span>${escapeHtml(CARS[p.car]?.short?.toUpperCase() || '')}${p.city ? ` · <i>${escapeHtml(p.city)}</i>` : ''}</span></button>`).join('')}</div>`
       : '<p class="t">NOBODY ELSE ONLINE TO CHALLENGE NOW</p>';
   }
   pickEl.addEventListener('click', (e) => {
@@ -317,7 +320,7 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     b.blur();
     const k = b.dataset.pk, nm = b.dataset.nm || '';
     showPick(false);
-    if (k.startsWith('h:')) challenge(k.slice(2), nm); else challengeAway(nm);
+    if (k.startsWith('h:')) challenge(k.slice(2), nm); else challengeAway(nm, b.dataset.ct || '');
   });
   // after a run, while the car is at the strip and the slip is folded: one button back onto the start line (Martin 27
   // Nov: "if you have finished a run on the drag strip, then leave a nice clean button on the page to go back to
@@ -821,15 +824,16 @@ export function createDrag({ world, scene, place, toast, rec = null, sendLine = 
     mp.dragSend({ t: 'drag', op: 'ch', id });
     return true;
   }
-  // ours to a driver in the other city, by name: on their yes they come over to this city's strip (worker/drag.js cht)
-  function challengeAway(name) {
+  // ours to a driver in another city, by name: on their yes they come over to this city's strip (worker/drag.js cht)
+  // (ct: which city, as the list had them; none: the first city heard from, as before there were two others)
+  function challengeAway(name, ct = '') {
     if (!canDrive || !mp?.online || !name) return false;
     if (!free() || st.phase === 'tree' || st.phase === 'run') { toast('FINISH WHAT YOU ARE DOING FIRST', 2000); return false; }
     if (noCar()) return false;
     const k = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g, '').slice(0, 12).padEnd(8, '0');
-    const city = String(others()?.city || '').toUpperCase();
+    const to = ct || awayLists()[0]?.city || '', city = cityWord(to);
     st.chOut = { id: `x:${k}`, name, at: performance.now(), city };
-    mp.dragSend({ t: 'drag', op: 'cht', name, k });
+    mp.dragSend({ t: 'drag', op: 'cht', name, k, ...(to ? { city: to } : {}) });
     return true;
   }
   function takeBack() {

@@ -1,6 +1,6 @@
 // Audru's general spawn (Pärnu, ?audru=1; Martin 8 Dec 2026: one spawn where both the rallycross and the circuit are
 // right ahead, with Tallinn's floating pills and arrows; src/world/prn/audruhome.js): DRIVE, START and H put the car
-// there, the AUDRU CIRCUIT button on the circuit's own spot before its last corner, RALLYCROSS on the start corridor;
+// there, the AUDRU CIRCUIT button on the circuit's own spot before its last corner, RALLYCROSS on the gravel before its finish;
 // the two pills are built near the spawn; the spare start spots are on paved ground off the circuit's road.
 //   node tools/audru-home-test.mjs        (vite dev server on PORT, 5198 by default; Playwright)
 import { createRequire } from 'module';
@@ -28,7 +28,9 @@ const c = await where();
 check(Math.hypot(c.x - 203, c.z - 226) < 8, 'AUDRU CIRCUIT: the circuit\'s own spot before its last corner', `${c.x.toFixed(1)}, ${c.z.toFixed(1)}`);
 await p.click('[data-act="track-rx"]'); await p.waitForTimeout(500);
 const r = await where();
-check(Math.hypot(r.x - 111.8, r.z - 136.9) < 2, 'RALLYCROSS: the start corridor', `${r.x.toFixed(1)}, ${r.z.toFixed(1)}`);
+// (on the gravel before the finish since Martin's 8 Dec 2026 19:05 ask, rxrules.js spawnPose; the start corridor's line until then)
+const rs = await p.evaluate(async () => (await import('/src/race/rxrules.js')).spawnPose());
+check(Math.hypot(r.x - rs.x, r.z - rs.z) < 2 && Math.hypot(r.x - 111.8, r.z - 136.9) > 50, 'RALLYCROSS: on the gravel before its finish', `${r.x.toFixed(1)}, ${r.z.toFixed(1)}`);
 // H far from the rallycross: back to the junction (on the rallycross or just off it H goes to its corridor, rxBack)
 await p.evaluate(() => __game.place({ x: -60, z: 300, yaw: 0 })); await p.waitForTimeout(11000);
 await p.keyboard.press('h'); await p.waitForTimeout(500);

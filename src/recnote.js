@@ -17,7 +17,9 @@ const GAP_MS = 1200;                     // between two records shown one after 
 const TRACKS = {
   tartu: { lap: 'TOOMEMÄGI', raadi: 'MAJORAADI', jump: 'ERM JUMP' },
   tallinn: { lap: 'PIRITA-KOSE', velo: 'VELODROME', tower: 'TV TOWER TERRACE' },
+  parnu: { lap: 'AUDRU CIRCUIT' },        // (behind ?audru=1: only a page with the flag asks Pärnu's room at all)
 };
+const CITY_WORD = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU' };
 const figure = (track, r) => (track === 'jump' ? `${r.m.toFixed(1)} M` : track === 'tower' ? `${(r.ms / 1000).toFixed(2)} S` : fmtTime(r.ms / 1000, track === 'velo' ? 3 : 2));
 // (a jump is better longer, all else quicker)
 const value = (track, r) => (track === 'jump' ? -r.m : r.ms);
@@ -40,7 +42,7 @@ export function createRecNote(parent, { cars = {}, busy = () => false } = {}) {
       [cityEl, whatEl, timeEl, whoEl, carEl] = ['.c', '.w', '.t', '.n', 'small'].map((s) => el.querySelector(s));
       parent.appendChild(el);
     }
-    cityEl.textContent = city.toUpperCase();
+    cityEl.textContent = CITY_WORD[city] || city.toUpperCase();
     whatEl.textContent = `${TRACKS[city][track]} RECORD`;
     timeEl.textContent = figure(track, r);
     whoEl.textContent = r.name.toUpperCase();
@@ -48,10 +50,17 @@ export function createRecNote(parent, { cars = {}, busy = () => false } = {}) {
     // (high up, just under the lap clock's lines, out of the way of the road ahead: Martin 1 Dec 2026, "move higher
     // away from sight a bit". Measured once as it shows, under whichever clock panel is up)
     let top = 0;
-    for (const p of document.querySelectorAll('#lap, #stage, #velo, #drag')) {
+    for (const p of document.querySelectorAll('#lap, #stage, #velo, #drag, #rxlap')) {
       if (!p.offsetParent) continue;
       const r = p.getBoundingClientRect();
       if (r.height > 0 && r.left < innerWidth / 2 && r.right > innerWidth / 2) top = Math.max(top, r.bottom);
+    }
+    // (and under the row of track and city buttons where it reaches in under the pill: on a Pärnu phone the rallycross
+    // clock is a line shorter and the row a button longer, and the pill lay over the city buttons, 8 Dec 2026)
+    const tp = document.querySelector('#trackpills');
+    if (top && tp?.offsetParent) {
+      const r = tp.getBoundingClientRect(), half = (el.getBoundingClientRect().width || innerWidth * 0.46) / 2;
+      if (r.height > 0 && r.left < innerWidth / 2 + half && r.right > innerWidth / 2 - half && r.top < top + 20) top = Math.max(top, r.bottom);
     }
     el.style.top = top ? `${Math.round(top + 2)}px` : '';
     on = true;

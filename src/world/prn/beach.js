@@ -115,6 +115,22 @@ export const BAYS = {
   }],
   // Club Sunset's name on the roof
   sns: [3.0, 1.3, '#f6f4ef', (P) => { P.text('Sunset', 1.5, 0.66, 0.85, '#3e4a86', 'italic 700 %px Georgia, serif'); P.r(0, 0, 3.0, 0.08, '#c9c5bb'); }],
+  // the curved kiosk on the square at the promenade's east end (Street View 2014): yellow and pale blue stripes, its
+  // round lamps, the serving hatches with striped awnings, the BOAT TRIP board at its north end
+  kis: [3.4, 3.0, '#f1e7b6', (P) => {
+    const cs = ['#f0dc8a', '#93b6e2', '#f0dc8a', '#bcd0ec', '#e9d273', '#93b6e2'];
+    for (let k = 0; k < 6; k++) P.r(k * 0.57, 0, k * 0.57 + 0.57, 3.0, cs[k]);
+    P.arc(0.9, 2.45, 0.1, '#8c8f94'); P.arc(2.6, 2.45, 0.1, '#8c8f94');
+  }],
+  kiw: [3.4, 3.0, '#93b6e2', (P) => {
+    P.r(0, 0, 0.5, 3.0, '#f0dc8a'); P.r(2.9, 0, 3.4, 3.0, '#e9d273');
+    P.r(0.7, 0.95, 2.7, 2.1, '#e8e5de'); P.r(0.8, 1.05, 2.6, 2.05, '#3d4652'); P.r(0.85, 1.15, 1.6, 1.95, '#e3b56b'); P.r(1.8, 1.2, 2.5, 1.9, '#d9e2ea');
+    for (let k = 0; k < 8; k++) P.r(0.7 + k * 0.25, 2.12, 0.95 + k * 0.25, 2.4, k % 2 ? '#3b4048' : '#f4f2ec');
+  }],
+  kib: [3.4, 3.0, '#f0dc8a', (P) => {
+    P.r(0.25, 1.75, 3.15, 2.75, '#f7f5ef'); P.text('BOAT TRIP', 1.7, 2.45, 0.34, '#3f62a8', '800 %px sans-serif'); P.text('PAADISÕIT', 1.7, 2.02, 0.34, '#3f62a8', '800 %px sans-serif');
+    P.r(0.9, 0.35, 2.4, 1.6, '#e7a35a'); for (let k = 0; k < 6; k++) P.r(1.0 + (k % 3) * 0.47, 0.5 + Math.floor(k / 3) * 0.55, 1.37 + (k % 3) * 0.47, 0.95 + Math.floor(k / 3) * 0.55, '#f4f2ec');
+  }],
 };
 
 export function kit(world, group, shadows) {
@@ -401,11 +417,143 @@ function* rannahoone(world, group, shadows) {
   yield* K.finish();
 }
 
+// ------------------------------------------------------------------------------------------------ the sand
+// Beach details (Martin's photos, 8 Dec 2026): the lifeguards' red towers (white cabin, red side board, red stair, a
+// slatted roof, the day's flag), white changing booths with blue doors, the yellow and red picnic sets ("ladybug"
+// benches), volleyball nets on yellow posts before the Rannahoone, and at the east end the striped boat-trip kiosk
+// on its paved square with the compass disc, the round flower planters and the beach bar's umbrellas.
+// All in one Parts mesh a site (a few hundred boxes), the kiosk's sign the only painted cell.
+const RED = 0xc9615a, YEL = 0xe6c95c, BLUE = 0x6f93c8;
+function* sands(world, group, shadows, spec) {
+  const K = kit(world, group, shadows), { p } = K;
+  const E = [0.89, 0.46], S = [-0.46, 0.89], yawE = Math.atan2(-E[1], E[0]);
+  // a frame at (x, z) whose a runs along the beach and s to the sea
+  const fr = (x, z, turn = 0) => {
+    const c = Math.cos(turn), sn = Math.sin(turn), u = [E[0] * c - S[0] * sn, E[1] * c - S[1] * sn], n = [S[0] * c + E[0] * sn, S[1] * c + E[1] * sn];
+    const g = world.heightAt(x, z), yaw = Math.atan2(-u[1], u[0]);
+    const at = (a, s) => [x + u[0] * a + n[0] * s, z + u[1] * a + n[1] * s];
+    const box = (w, h, d, hex, a, y, s) => { const q = at(a, s); p.box(w, h, d, hex, q[0], g + y, q[1], yaw); };
+    return { g, at, box, yaw, u, n };
+  };
+  for (const [x, z] of spec.towers || []) {
+    const { g, box, at } = fr(x, z), F = 3.1, C = 0xf2f0ea;
+    for (const a of [-1.15, 1.15]) for (const s of [-1.15, 1.15]) {
+      box(0.12, F, 0.12, RED, a, F / 2, s); const q = at(a, s); K.solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.12, hz: 0.12, tall: 3 });
+    }
+    for (const y of [0.9, 2.0]) { box(2.42, 0.08, 0.08, RED, 0, y, -1.15); box(2.42, 0.08, 0.08, RED, 0, y, 1.15); box(0.08, 0.08, 2.42, RED, -1.15, y, 0); }
+    box(2.7, 0.14, 3.3, RED, 0, F, 0.3);                                  // the floor, reaching out to the sea as a balcony
+    box(2.3, 2.25, 2.0, C, 0, F + 1.2, -0.25);                            // the white cabin
+    box(0.95, 1.05, 0.04, GLASS, -0.55, F + 1.55, 0.77); box(0.95, 1.05, 0.04, GLASS, 0.55, F + 1.55, 0.77);
+    box(0.04, 0.9, 1.3, GLASS, -1.17, F + 1.6, -0.25);
+    box(0.08, F + 2.3, 2.3, RED, 1.2, (F + 2.3) / 2 + 0.15, -0.2);       // the tall red board on its east side
+    box(1.4, 0.45, 0.05, 0xf4f2ec, -0.4, F + 0.45, 1.97);                 // the day's board on the rail
+    for (const a of [-1.3, 1.3]) box(0.05, 1.0, 0.05, RED, a, F + 0.55, 1.95);
+    box(2.65, 0.05, 0.05, RED, 0, F + 1.05, 1.95); box(0.05, 0.05, 1.0, RED, -1.3, F + 1.05, 1.45);
+    for (const a of [-1.2, 1.2]) for (const s of [-1.25, 0.75]) box(0.07, 0.75, 0.07, RED, a, F + 2.7, s);
+    box(3.2, 0.1, 3.4, RED, 0, F + 3.12, -0.25);                          // the slatted roof
+    for (let k = 0; k < 6; k++) box(3.2, 0.12, 0.07, 0xb75751, 0, F + 3.02, -1.8 + k * 0.62);
+    for (let k = 0; k < 13; k++) box(0.8, 0.05, 0.26, RED, -1.95, F - 0.24 * (k + 1) + 0.05, -1.3 - k * 0.24); // the stair down to the land
+    for (const a of [-2.35, -1.55]) { box(0.05, 1.0, 0.05, RED, a, F + 0.5, -1.2); box(0.05, 1.0, 0.05, RED, a, 1.0, -4.3); }
+    { const q = at(1.25, -1.35); p.box(0.07, 6.5, 0.07, 0xd5d7da, q[0], g + F + 3.25, q[1]); p.box(1.1, 0.7, 0.03, 0xe8d36a, q[0] + 0.57, g + F + 6.0, q[1]); }
+    yield;
+  }
+  // changing booths: white, a blue door on the land side and a blue band under the roof
+  for (const [x, z, t] of spec.booths || []) {
+    const { box } = fr(x, z, t || 0);
+    box(1.2, 2.0, 1.2, 0xf3f1eb, 0, 1.0, 0); box(0.8, 1.75, 0.04, BLUE, 0, 0.95, -0.62); box(1.26, 0.18, 1.26, BLUE, 0, 2.0, 0);
+  }
+  // the yellow picnic sets on red frames
+  for (const [x, z, t] of spec.benches || []) {
+    const { box } = fr(x, z, t || 0);
+    box(1.8, 0.05, 0.75, YEL, 0, 0.76, 0); for (const s of [-0.62, 0.62]) box(1.8, 0.05, 0.3, YEL, 0, 0.45, s);
+    for (const a of [-0.75, 0.75]) { box(0.06, 0.74, 0.06, RED, a, 0.37, 0); box(0.06, 0.06, 1.55, RED, a, 0.42, 0); box(0.06, 0.06, 1.4, RED, a, 0.04, 0); }
+  }
+  yield;
+  // volleyball nets on yellow posts, the court's rope on the sand
+  for (const [x, z, t] of spec.nets || []) {
+    const { box, at, g } = fr(x, z, t || 0);
+    for (const a of [-5, 5]) { box(0.11, 2.6, 0.11, YEL, a, 1.3, 0); const q = at(a, 0); K.solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.08, hz: 0.08, tall: 2.6 }); }
+    box(9.5, 0.07, 0.025, 0xf6f5f1, 0, 2.4, 0); box(9.5, 0.04, 0.02, 0xf6f5f1, 0, 1.45, 0);
+    for (let k = 1; k < 4; k++) box(9.5, 0.012, 0.012, 0x4a4f57, 0, 1.45 + k * 0.24, 0);
+    for (let k = -18; k <= 18; k++) box(0.012, 0.95, 0.012, 0x4a4f57, k * 0.25, 1.92, 0);
+    for (const s of [-8, 8]) box(8.2, 0.025, 0.05, 0x2f6f9a, 0, 0.01, s); for (const a of [-4.1, 4.1]) box(0.05, 0.025, 16, 0x2f6f9a, a, 0.01, 0);
+    void g;
+  }
+  yield;
+  // the square at the promenade's east end: the curved kiosk round its east side (concave to the square, its north end
+  // the boat-trip board), the flat round pavings with their flower towers, white umbrellas and a table set
+  if (spec.square) {
+    const q = spec.square, [cx, cz] = q.c, r0 = q.r, r1 = q.r + 3.4, n = 8, gy = world.heightAt(cx + r0, cz);
+    const pt = (r, t) => [cx + Math.cos(t) * r, cz + Math.sin(t) * r];
+    for (let k = 0; k < n; k++) {
+      const t0 = q.t0 + ((q.t1 - q.t0) * k) / n, t1 = q.t0 + ((q.t1 - q.t0) * (k + 1)) / n, tm = (t0 + t1) / 2;
+      const a = pt(r0, t0), b = pt(r0, t1), o0 = pt(r1, t0), o1 = pt(r1, t1), m = pt((r0 + r1) / 2, tm), inw = [-Math.cos(tm), -Math.sin(tm)];
+      const w = Math.hypot(o1[0] - o0[0], o1[1] - o0[1]) + 0.1, yaw = Math.atan2(-Math.cos(tm), -Math.sin(tm));
+      p.box(w, 2.9, r1 - r0, 0xf1efe9, m[0], gy + 1.45, m[1], yaw);
+      p.box(w + 0.3, 0.16, r1 - r0 + 0.9, 0xe9e7e0, m[0] + inw[0] * 0.3, gy + 2.98, m[1] + inw[1] * 0.3, yaw);
+      K.face(a, b, inw, gy - 0.02, k === 0 ? 'kib' : k === 2 || k === 3 || k === 5 ? 'kiw' : 'kis');
+      K.face(o0, o1, [-inw[0], -inw[1]], gy - 0.02, 'kis');
+      if (k % 2 === 0) K.solids.push({ x: m[0], z: m[1], yaw: 0, hx: 1.7, hz: 1.7, tall: 3 });
+    }
+    const blob = K.keep(new THREE.IcosahedronGeometry(0.17, 0));
+    for (const [x, z, flowers] of q.discs) {
+      const g = world.heightAt(x, z);
+      p.add(K.keep(new THREE.CylinderGeometry(3.3, 3.3, 0.1, 28)), 0xd9d5cd, x, g + 0.05, z);
+      if (flowers) {
+        // the petunia tower: a dark stand, clusters of white and red flowers round it, narrower to the top
+        p.add(K.keep(new THREE.CylinderGeometry(0.3, 0.45, 1.3, 8)), 0x4f4a44, x, g + 0.7, z);
+        for (let k = 0; k < 70; k++) {
+          const h = (k % 10) / 10, t = k * 2.39996, rr = 0.62 - h * 0.32, red = Math.sin(t * 0.5 + h * 3) > 0.15;
+          p.add(blob, red ? 0xd8545a : 0xf6f3ee, x + Math.cos(t) * rr, g + 0.25 + h * 1.35, z + Math.sin(t) * rr);
+        }
+        K.solids.push({ x, z, yaw: 0, hx: 0.6, hz: 0.6, tall: 1.6 });
+      } else if (!flowers) {
+        p.add(K.keep(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 12)), 0x5d4535, x, g + 0.78, z); p.box(0.06, 0.7, 0.06, 0x5d4535, x, g + 0.43, z);
+        for (let k = 0; k < 4; k++) { const t = k * Math.PI / 2 + 0.4, sx = x + Math.cos(t) * 0.85, sz = z + Math.sin(t) * 0.85; p.box(0.45, 0.04, 0.45, 0x5d4535, sx, g + 0.48, sz, t); p.box(0.45, 0.5, 0.04, 0x5d4535, sx + Math.cos(t) * 0.22, g + 0.75, sz + Math.sin(t) * 0.22, t + Math.PI / 2); }
+      }
+    }
+    for (const [x, z] of q.umbrellas) {
+      const g = world.heightAt(x, z);
+      p.box(0.06, 2.4, 0.06, 0xeeeeea, x, g + 1.2, z);
+      p.add(K.keep(new THREE.CylinderGeometry(0.05, 1.5, 0.5, 8, 1, true)), 0xf3f1ec, x, g + 2.3, z);
+    }
+  }
+  yield* K.finish();
+}
+
 const SITES = [
   { name: 'rannahotell', at: [3125, 3352], build: rannahotell },
   { name: 'mudaravila', at: [2700, 3130], build: mudaravila },
   { name: 'rannahoone', at: [2880, 3295], build: rannahoone },
+  // the sand: [x, z] or [x, z, turn]; spots read off the Land Board's air photo of May 2023 (booths and picnic sets
+  // stand where it shows small things on the sand, volleyball nets where Martin's photo has them, before the Rannahoone)
+  { name: 'sand west', at: [2700, 3280], build: (w, g, sh) => sands(w, g, sh, {
+    towers: [[2688, 3274]], booths: [[2702.5, 3286], [2739, 3304]], benches: [[2716, 3294], [2719, 3255, 0.3], [2710, 3264]],
+  }) },
+  { name: 'sand mid', at: [2890, 3360], build: (w, g, sh) => sands(w, g, sh, {
+    nets: [[2824.2, 3316.9], [2838.5, 3324.2]],
+    booths: [[2820.9, 3341.9], [2853.8, 3355.9], [2888.1, 3372.2], [2931.3, 3391.3], [2975.6, 3410.6]],
+    benches: [[2835, 3348.1], [2870.9, 3363.8], [2906.9, 3380.9], [2952.2, 3399.7]],
+  }) },
+  { name: 'sand east', at: [3300, 3530], build: (w, g, sh) => sands(w, g, sh, {
+    towers: [[3191, 3496]],
+    booths: [[3161.6, 3489.7], [3225, 3517], [3267, 3536], [3319, 3561], [3369, 3579]],
+    benches: [[3204.7, 3507.5], [3250, 3528], [3294, 3546], [3350, 3571.5], [3387.5, 3587]],
+    square: { c: [3414, 3566], r: 15.6, t0: -0.98, t1: 0.8, discs: [[3413.5, 3561, true], [3412, 3568.5, false], [3416, 3576, true]], umbrellas: [[3420.5, 3555.2], [3407.5, 3570.5]] },
+  }) },
 ];
+
+// the map's own things that stood where the beach details now are (Mapillary read the lifeguard tower as a lamp and a
+// booth as a cabinet)
+const SAND_CLEAR = [[3193.6, 3495.8], [3226.4, 3515.5]];
+export function sandClear(data) {
+  const out = new Set();
+  for (const [key, arr] of Object.entries(data.sectors)) {
+    if (key !== '6_6') continue;
+    for (let k = 0; k < arr.length; k += data.stride) if (SAND_CLEAR.some(([x, z]) => Math.hypot(arr[k + 1] - x, arr[k + 2] - z) < 2)) out.add(`${key}:${k / data.stride}`);
+  }
+  return out;
+}
 
 export function createBeach(scene, world, { shadows = true } = {}) {
   const sites = SITES.map((s) => ({ ...s, built: false, group: null }));

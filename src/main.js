@@ -260,7 +260,7 @@ import { laikeWalls, createLaike } from './world/tln/laike.js';
 import { airportWalls, airportClear, createAirport } from './world/tln/airport.js';
 import { fkVectors, fkWalls, createFkKart } from './world/tln/fkkart.js';
 import { createAudru } from './world/prn/audru.js';
-import { beachWalls, createBeach } from './world/prn/beach.js';
+import { beachWalls, createBeach, sandClear } from './world/prn/beach.js';
 import { mudWalls, createMudBaths } from './world/prn/mudbaths.js';
 import { oldTownWalls, createOldTown } from './world/prn/oldtown.js';
 import { centreWalls, createCentre } from './world/prn/centre.js';
@@ -1095,6 +1095,7 @@ async function boot() {
   // pavement or are left out (src/world/roadprops.js, 8 Dec 2026); the Audru circuit and rallycross keep theirs
   const parnuClear = (d) => {
     const out = sildClear(d);                     // Kesklinna sild's own lamps and rails are built by hand (src/world/prn/kesklinnasild.js)
+    for (const id of sandClear(d)) out.add(id);   // the beach's lifeguard tower and a booth (src/world/prn/beach.js)
     if (params.get('roadprops') === 'old') return out;
     roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: AUDRU_AREA });
     for (const id of roadFix.cleared) out.add(id);

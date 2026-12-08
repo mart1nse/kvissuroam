@@ -42,13 +42,22 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           # the kerbs too"): its drives logged since 5 Dec (`CITY=parnu node tools/race/lap-lines.mjs fetch`), along its lap
           # (src/race/audru.json), drawn by src/world/prn/audruline.js; marks where a fifth of the drives slid, spread along
           'audru': ('src/race/audru.json', 'public/data/prn/audru-line.json', '/mnt/project-files/audru-lines', 1.6, 0.55, 400, 0.2),
+          # the Audru rallycross (Martin 8 Dec 2026: "start baking the first ideal line also to the gravel ... build the ideal
+          # line darker patching ontop of it"): its drives logged since 7 Dec (`CITY=parnu TRACK=rx node tools/race/lap-lines.mjs
+          # fetch`), along the course's middle (src/race/audrurx.json, its half width the wider side), drawn on the gravel only
+          # by src/world/prn/rxline.js; a few light marks where a third slid (on gravel nearly every drive slides). Also writes
+          # src/race/rxruts.json: the line's middle through the gravel's corners, sunk there (src/world/prn/rallycross.js)
+          'rx': ('src/race/audrurx.json', 'public/data/prn/rx-line.json', '/mnt/project-files/rx-lines', 2.2, 0.25, 40, 0.35),
           'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
-MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 8) if TRACK == 'audru' else (20.0, 4) if TRACK == 'velo' else None   # (metres, marks) see pick()
+MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 8) if TRACK == 'audru' else (20.0, 4) if TRACK in ('velo', 'rx') else None   # (metres, marks) see pick()
 # (the velodrome: nearly every drive slides round both bends, a mark often 80 m long; 140 marks were a black field there,
 # so at most 4 starting in 20 m, 60 in all)
 LAP = json.load(open(ROOT + LAP_FILE))
+if 'hw' not in LAP:                # (the rallycross: borders either side of its middle; the wider side counts)
+    _P, _L, _R = (np.array(LAP[k], float) for k in ('pts', 'L', 'R'))
+    LAP['hw'] = np.maximum(np.hypot(*(_L - _P).T), np.hypot(*(_R - _P).T)).tolist()
 # drives left out (Martin 29 Nov 2026: "exclude all laps from tesla" on Toomemägi: the Rocket's line is not the others')
 # (and on Pirita since 2 Dec 2026: the Rocket flies over the lap's corners, its line is not the others' either)
 SKIP = {'rocket'}
@@ -70,7 +79,7 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
 
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
-E = 20.0 if TRACK == 'drag' else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
+E = 20.0 if TRACK == 'drag' else 9.0 if TRACK == 'rx' else 12.0   # the band (the drag strip: its spins and crashes off the lanes, the runway is 31 m wide)
                              # the band: metres either side of the lap's line (the fast laps use the pavements, tiles and cuts past
                              # the kerbs: Toomemägi 29 Nov; Pirita 1 Dec 2026, Martin: "make sure to check that they go on sidewalks,
                              # any painted other structures / parts of the tracks and small cutting areas"; it was 7 m there)
@@ -109,7 +118,7 @@ LEAD_M, LEAD_SL = 6.0, 0.5   # a mark reaches back up to LEAD_M before its slide
 FADE_IN, FADE_OUT = 12.0, 5.0   # metres a mark grows over from its start, and dies over before its end
 # pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
 LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
-LAUNCHES = TRACK in ('pirita', 'velo', 'audru')   # (not the drag strip: there the launches are the point; the velodrome's
+LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rx')   # (not the drag strip: there the launches are the point; the velodrome's
                                   # race starts from its grid and pulling away after a spin leave none, as on Pirita)
 COARSE, CAND = 8, 3          # to_lap: every COARSE-th lap point looked at first, the CAND nearest of them searched round
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)
@@ -407,10 +416,52 @@ def bake(d):
          'band': base64.b64encode(b8.tobytes()).decode(), 'marks': marks}
     p = ROOT + OUT
     json.dump(o, open(p, 'w'), separators=(',', ':'))
+    if TRACK == 'rx': ruts(W)
     z = len(gzip.compress(open(p, 'rb').read()))
     print(f"{len(used)} drives of {len(runs)} (the last at {when}); full wear {top:.2f} a drive; band {len(rs)}x{len(cs)}, "
           f"{(b8 > 3).mean() * 100:.0f} % of it on; {len(marks)} marks of {sum((len(m) - 1) // 4 for m in marks)} points; "
           f"{os.path.getsize(p) // 1024} KB, {z // 1024} KB gzipped")
+
+
+RUT_TURN = 0.028                 # rad a metre (smoothed over RUT_SMOOTH m): a corner where the course turns this hard
+RUT_SMOOTH, RUT_PAD, RUT_MIN = 6.0, 6, 14
+
+
+def ruts(W):
+    """the rallycross's corners on its gravel, where the line has been worn into the ground (Martin 8 Dec 2026: "check in
+    some corners where the ideal line has gone and make the idel line a bit lower form elevation perspective as it has had
+    cars going over and scraping into the ground a bit and throwing the gravel aside"): each corner's run of course metres,
+    for each the line's middle (where the wear across is centred) and how deep it is worn (the corner's turn and how many
+    of the drives kept to it), to src/race/rxruts.json; src/world/prn/rallycross.js sinks the line there"""
+    g0, g1 = LAP['gravel']; bl = LAP['blend']
+    rows = W.shape[0]; cs = np.arange(W.shape[1]) * DD - E
+    # the line across each row: the wear's weighted middle, how wide (its spread), and how much it stands out
+    tot = W.sum(1) + 1e-9; mid = (W * cs[None]).sum(1) / tot
+    spread = np.sqrt((W * (cs[None] - mid[:, None]) ** 2).sum(1) / tot)
+    mid = blur1(mid, 3.0, DS, 0, True)
+    keep = W.max(1) / (W.max(1).max() + 1e-9)
+    # how hard the course turns, per metre
+    t = np.roll(P, -2, 0) - np.roll(P, 2, 0); a = np.unwrap(np.arctan2(t[:, 1], t[:, 0]))
+    turn = np.abs(blur1(np.gradient(a), RUT_SMOOTH, 1.0, 0, True))
+    out = []
+    i = int(math.ceil(g0 + bl + 4))
+    while i < g1 - bl - 4:
+        if turn[i] < RUT_TURN: i += 1; continue
+        j = i
+        while j < g1 - bl - 4 and turn[j] >= RUT_TURN * 0.7: j += 1
+        a0, a1 = max(int(g0 + bl + 2), i - RUT_PAD), min(int(g1 - bl - 2), j + RUT_PAD)
+        if a1 - a0 >= RUT_MIN:
+            pts = []
+            for r in range(a0, a1 + 1):
+                cx, cz = centre(r); tx, tz = frame(r); d = mid[r % rows]
+                k = min(1.0, turn[r] / (2.2 * RUT_TURN)) * min(1.0, 0.4 + keep[r % rows])
+                pts.append([round(float(cx - tz * d), 2), round(float(cz + tx * d), 2), round(float(k), 2), round(float(np.clip(spread[r % rows], 0.8, 2.2)), 2)])
+            out.append({'s0': a0, 'pts': pts})
+        i = j + 1
+    p = ROOT + 'src/race/rxruts.json'
+    json.dump({'v': 1, 'runs': out}, open(p, 'w'), separators=(',', ':'))
+    spans = ', '.join('%d-%d' % (r['s0'], r['s0'] + len(r['pts']) - 1) for r in out)
+    print(f"  ruts: {len(out)} corners, {sum(len(r['pts']) for r in out)} m, {spans}; {os.path.getsize(p) // 1024} KB")
 
 
 def draw_map(d, out):

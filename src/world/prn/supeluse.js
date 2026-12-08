@@ -54,6 +54,16 @@ export function supeluseWalls(walls) {
     e(175, 2692, 2814, 0xeeede6, 0xa86a58, 14),                                              // Sõprus
     e(161, 2579, 2837, 0xdedcae, 0x8a5a48, 9), e(164, 2591, 2838, 0xdedcae, 0x8a5a48, 9),   // Villa Johanna
     e(160, 2546, 2788, 0x96604c, 0xa87560, 16),                                              // Mere pst 14
+    // the north half (batch 2)
+    e(322, 3039, 2628, 0xe0b858, 0x8c98a8, 13),                                              // Karusselli café
+    e(328, 3016, 2676, 0xb8d8c0, 0x6a5a52, 18),                                              // Supeluse 14, HØØD
+    e(341, 3034, 2652, 0xece4ce, 0x8c9094, 15),                                              // Supeluse 12/1
+    e(279, 2936, 2730, 0xb2beb0, 0x8d9490, 12),                                              // Supeluse 15
+    e(320, 3026, 2584, 0xf0eee8, 0xb87a68, 11),                                              // Supelsaksad
+  ]);
+  addHouseColours(walls, '6_5', 3040, 2400, [
+    e(299, 3041, 2558, 0xb06250, 0x5a5450, 14),                                              // Supeluse 3
+    e(318, 3057, 2507, 0xc48c70, 0x6a5048, 13),                                              // Supeluse 1, the bicycle hire
   ]);
 }
 // the clipped thujas along Supeluse 22's front, the hedge round Villa Johanna's garden (the map's own leafy lumps)
@@ -318,6 +328,24 @@ const JOHANNA = wood({ rgb: [222, 220, 172], trim: '#f6f4e8', rows: [1.1, 4.2], 
 const JOHANNA2 = wood({ rgb: [222, 220, 172], trim: '#f6f4e8', rows: [1.1, 4.2], pitch: 2.3, ww: 1.0, wh: 1.45, st: SUV_S, round: true });
 const MERE14 = wood({ rgb: [150, 96, 76], trim: '#f1e8d8', rows: [1.2, 4.4], pitch: 2.4, ww: 1.05, wh: 1.6, st: MERE_E, arch: true });
 
+// the north half (batch 2)
+const KARU = wood({ rgb: [224, 184, 88], trim: '#8a5a48', frame: '#f3eee2', rows: [1.2, 4.4], pitch: 2.4, ww: 1.05, wh: 1.6, st: SUP_E, veranda: true, vc: '#8a5a48', name: 'Karusselli' });
+const HOODW = wood({ rgb: [184, 216, 192], trim: '#eef3ec', frame: '#6f9c7e', rows: [0.75], pitch: 2.6, ww: 1.05, wh: 1.3, st: SUP_E });   // (its LOD eaves are 2.7 m: low windows)
+function hood(P, W) {                                               // mint boards below, brown boarded gables above, the shop's name
+  if (W.foot > 1.6) {
+    P.boards(0, P.y0, W.len, P.y1, [132, 92, 64], 0.16, true);
+    dormer(P, W, { frame: '#eef3ec', glass: GLASS, T: true, surround: 0.1, sc: '#eef3ec', sill: 0.06 });
+    return;
+  }
+  HOODW(P, W);
+  if (faces(W, SUP_E) && W.len > 12) P.text('HØØD', W.len * 0.3, Math.min(2.7, W.eaves - 0.5), 0.55, '#2a2a2a', '700 %px Arial, sans-serif');
+}
+const S121 = wood({ rgb: [236, 228, 206], trim: '#7a5a44', frame: '#f4efe2', rows: [1.2, 4.4, 7.6], pitch: 2.3, ww: 1.0, wh: 1.6, st: SUP_E, loggia: true });
+const S15 = wood({ rgb: [178, 190, 176], trim: '#f4f4ef', rows: [1.1, 4.1], pitch: 2.4, ww: 1.1, wh: 1.5, st: SUP_W });
+const SAKSAD = wood({ rgb: [240, 238, 232], trim: '#d9a0a6', frame: '#d48f98', rows: [1.1], pitch: 2.4, ww: 1.0, wh: 1.5, st: [0.86, 0.52], name: 'Supelsaksad' });
+const S3 = wood({ rgb: [176, 98, 78], trim: '#efe6d8', rows: [1.2, 4.4], pitch: 2.4, ww: 1.05, wh: 1.6, st: SUP_W });
+const RATTA = wood({ rgb: [196, 140, 112], trim: '#e8d6c4', rows: [1.2, 4.6], pitch: 2.4, ww: 1.05, wh: 1.7, st: [0.98, -0.18], veranda: true, vc: '#e8e2d6', name: 'RATTARENT' });
+
 // ------------------------------------------------------------------------------------------------ parts
 // a run of fence from p to q: posts every `step`, `fill` draws the panel between two posts
 function run(K, h, p, q, step, post, fill) {
@@ -391,8 +419,19 @@ function* parts(world, group, shadows) {
   if (mesh) { mesh.userData.within = 500; group.add(mesh); }
 }
 
+// the white picket fences in front of Supeluse 3 and Supeluse 1
+function* partsNorth(world, group, shadows) {
+  const K = shapes(), h = (x, z) => world.heightAt(x, z);
+  picket(K, h, [3045.6, 2573.1], [3055.9, 2555.9], 0xf3f2ed, 1.1, 2.4);
+  picket(K, h, [3069.6, 2496.6], [3073.4, 2517.2], 0xf3f2ed, 1.1, 2.4);
+  yield;
+  const mesh = K.mesh(shadows);
+  if (mesh) { mesh.userData.within = 500; group.add(mesh); }
+}
+
 // ------------------------------------------------------------------------------------------------ the place
 const F = (name, base, x, z, r, only) => ({ name, sec: SQ, base, at: [x, z], r, spec: {}, walls: [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.0, only }] });
+const F6 = (...a) => ({ ...F(...a), sec: '6_5' });
 const SITES = [
   { name: 'supeluse 21-26', ppm: 14, at: [2915, 2790], need: [[2924, 2839], [2963, 2800], [2892, 2775]], build: parts, fronts: [
     F('supeluse 26', 226, 2924, 2839, 26, S26),
@@ -415,6 +454,15 @@ const SITES = [
     F('sopruse', 175, 2692, 2814, 16, SOPRUS),
     F('villa johanna', 161, 2579, 2837, 10, JOHANNA), F('villa johanna wing', 164, 2591, 2838, 10, JOHANNA2),
     F('mere 14', 160, 2546, 2788, 19, MERE14),
+  ] },
+  { name: 'supeluse north', ppm: 14, at: [3020, 2610], need: [[2936, 2730], [3057, 2507]], build: partsNorth, fronts: [
+    F('karusselli', 322, 3039, 2628, 13, KARU),
+    F('supeluse 14', 328, 3016, 2676, 18, hood),
+    F('supeluse 12/1', 341, 3034, 2652, 15, S121),
+    F('supeluse 15', 279, 2936, 2730, 12, S15),
+    F('supelsaksad', 320, 3026, 2584, 11, SAKSAD),
+    F6('supeluse 3', 299, 3041, 2558, 14, S3),
+    F6('supeluse 1', 318, 3057, 2507, 13, RATTA),
   ] },
 ];
 

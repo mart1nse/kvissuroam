@@ -64,6 +64,16 @@ export function supeluseWalls(walls) {
   addHouseColours(walls, '6_5', 3040, 2400, [
     e(299, 3041, 2558, 0xb06250, 0x5a5450, 14),                                              // Supeluse 3
     e(318, 3057, 2507, 0xc48c70, 0x6a5048, 13),                                              // Supeluse 1, the bicycle hire
+    e(244, 3115, 2948, 0xc9c4bb, 0x77797c, 12),                                              // Tammsaare 8
+  ]);
+  // Tammsaare puiestee (batch 4)
+  addHouseColours(walls, SQ, SX, SZ, [e(239, 2936, 2861, 0xd6a848, 0x7a6a86, 12)]);         // Tammsaare 2
+  addHouseColours(walls, '6_6', 3040, 3040, [
+    e(227, 3208, 3067, 0xc4d6b8, 0x8fa48a, 13),                                              // Tammsaare 9
+    e(214, 3245, 3079, 0xe8e0cc, 0x6e5048, 16),                                              // Tammsaare 11/2, Kaks Peika
+    e(192, 3263, 3100, 0xeeeeea, 0x9aa0a6, 18),                                              // Tammsaare 11/1
+    e(235, 3379, 3070, 0xf2f2f0, 0x77797c, 10),                                              // Tammsaare 22
+    e(201, 3523, 3127, 0xaaacaa, 0x8a8c90, 14), e(205, 3548, 3133, 0xeef0f2, 0x77797c, 16),  // Tammsaare 24, its hotel
   ]);
 }
 // the clipped thujas along Supeluse 22's front, the hedge round Villa Johanna's garden (the map's own leafy lumps)
@@ -346,6 +356,33 @@ const SAKSAD = wood({ rgb: [240, 238, 232], trim: '#d9a0a6', frame: '#d48f98', r
 const S3 = wood({ rgb: [176, 98, 78], trim: '#efe6d8', rows: [1.2, 4.4], pitch: 2.4, ww: 1.05, wh: 1.6, st: SUP_W });
 const RATTA = wood({ rgb: [196, 140, 112], trim: '#e8d6c4', rows: [1.2, 4.6], pitch: 2.4, ww: 1.05, wh: 1.7, st: [0.98, -0.18], veranda: true, vc: '#e8e2d6', name: 'RATTARENT' });
 
+// Tammsaare puiestee (batch 4): TS = a house on the north side looking south over the boulevard, TN = on the south side
+const TS = [-0.42, 0.9], TN = [0.43, -0.9];
+// modern render with storey-high glass in light frames
+function glassy(o) {
+  return (P, W) => {
+    const len = W.len, top = Math.min(P.y1, W.eaves);
+    P.r(0, P.y0, len, P.y1, o.wall);
+    if (W.foot > 1.6 || len < 2) return;
+    P.r(0, P.y0, len, 0.4, '#7a7d82');
+    const a = 0.5, b = len - 0.5;
+    for (let y = 0.6; y + 2.2 < top - 0.2; y += 3.1) {
+      P.grad(a, y, b, y + 2.4, '#9fb4c6', DGLASS);
+      const k = Math.max(1, Math.round((b - a) / 1.4));
+      for (let i = 0; i <= k; i++) { const x = a + ((b - a) * i) / k; P.r(x - 0.04, y, x + 0.04, y + 2.4, o.frame || '#d8dadc'); }
+      P.r(a, y + 2.4, b, y + 2.62, o.wall);
+    }
+  };
+}
+const T2 = wood({ rgb: [214, 168, 72], trim: '#f3efe4', rows: [1.1, 4.2], pitch: 2.4, ww: 1.0, wh: 1.5, st: TS });
+const T8 = func({ wall: '#c9c4bb', plinth: '#8f8b86', st: TS });
+const T9 = wood({ rgb: [196, 214, 184], trim: '#f6f6f0', rows: [1.1, 4.1], pitch: 2.4, ww: 1.0, wh: 1.5, st: TN, veranda: true, vc: '#f2f2ec' });
+const PEIKA = wood({ rgb: [232, 224, 204], trim: '#8a4a3c', frame: '#8a4a3c', rows: [0.9], pitch: 2.6, ww: 1.2, wh: 1.5, st: TN, name: 'Kaks Peika' });
+const T111 = wood({ rgb: [238, 238, 234], trim: '#ffffff', frame: '#8a8f96', rows: [1.2, 4.4], pitch: 2.3, ww: 1.0, wh: 1.6, st: TN, loggia: true });
+const T22 = glassy({ wall: '#f2f2f0' });
+const T24 = wood({ rgb: [170, 172, 170], trim: '#f4f4f2', rows: [1.1, 4.2], pitch: 2.4, ww: 1.0, wh: 1.5, st: TS });
+const T241 = glassy({ wall: '#eef0f2', frame: '#3c4a5c' });
+
 // ------------------------------------------------------------------------------------------------ parts
 // a run of fence from p to q: posts every `step`, `fill` draws the panel between two posts
 function run(K, h, p, q, step, post, fill) {
@@ -432,6 +469,7 @@ function* partsNorth(world, group, shadows) {
 // ------------------------------------------------------------------------------------------------ the place
 const F = (name, base, x, z, r, only) => ({ name, sec: SQ, base, at: [x, z], r, spec: {}, walls: [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.0, only }] });
 const F6 = (...a) => ({ ...F(...a), sec: '6_5' });
+const F66 = (...a) => ({ ...F(...a), sec: '6_6' });
 const SITES = [
   { name: 'supeluse 21-26', ppm: 14, at: [2915, 2790], need: [[2924, 2839], [2963, 2800], [2892, 2775]], build: parts, fronts: [
     F('supeluse 26', 226, 2924, 2839, 26, S26),
@@ -463,6 +501,20 @@ const SITES = [
     F('supelsaksad', 320, 3026, 2584, 11, SAKSAD),
     F6('supeluse 3', 299, 3041, 2558, 14, S3),
     F6('supeluse 1', 318, 3057, 2507, 13, RATTA),
+  ] },
+  { name: 'tammsaare west', ppm: 14, at: [3025, 2900], need: [[2936, 2861], [3115, 2948]], fronts: [
+    F('tammsaare 2', 239, 2936, 2861, 12, T2),
+    F6('tammsaare 8', 244, 3115, 2948, 12, T8),
+  ] },
+  { name: 'tammsaare 9-11', ppm: 14, at: [3240, 3085], need: [[3208, 3067], [3263, 3100]], fronts: [
+    F66('tammsaare 9', 227, 3208, 3067, 13, T9),
+    F66('kaks peika', 214, 3245, 3079, 16, PEIKA),
+    F66('tammsaare 11/1', 192, 3263, 3100, 18, T111),
+  ] },
+  { name: 'tammsaare 22-24', ppm: 14, at: [3460, 3100], need: [[3379, 3070], [3548, 3133]], fronts: [
+    F66('tammsaare 22', 235, 3379, 3070, 10, T22),
+    F66('tammsaare 24', 201, 3523, 3127, 14, T24),
+    F66('tammsaare 24 hotel', 205, 3548, 3133, 16, T241),
   ] },
 ];
 

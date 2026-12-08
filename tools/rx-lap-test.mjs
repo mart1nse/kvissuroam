@@ -22,7 +22,7 @@ await ctx.route('**/api/**', async (r) => {
 });
 const p = await ctx.newPage();
 p.on('pageerror', (e) => console.log('PAGEERR', e.message));
-await p.goto(`http://127.0.0.1:5173/?drive&nointro&audru=1&city=parnu&linelog=1${process.env.Q || ''}`, { timeout: 240000 });
+await p.goto(`http://127.0.0.1:${process.env.PORT || 5173}/?drive&nointro&audru=1&city=parnu&linelog=1${process.env.Q || ''}`, { timeout: 240000 });
 await p.waitForFunction(() => window.__game?.world && window.__game.car && window.__game.mode === 'drive', null, { timeout: 240000 });
 await p.evaluate(async (id) => { if (__game.car.spec.id !== id) await __game.setCar?.(id); }, carId).catch(() => {});
 await p.waitForTimeout(3000);

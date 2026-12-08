@@ -44,10 +44,11 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           'audru': ('src/race/audru.json', 'public/data/prn/audru-line.json', '/mnt/project-files/audru-lines', 1.6, 0.55, 400, 0.2),
           # the Audru rallycross (Martin 8 Dec 2026: "start baking the first ideal line also to the gravel ... build the ideal
           # line darker patching ontop of it"): its drives logged since 7 Dec (`CITY=parnu TRACK=rx node tools/race/lap-lines.mjs
-          # fetch`), along the course's middle (src/race/audrurx.json, its half width the wider side), drawn on the gravel only
-          # by src/world/prn/rxline.js; a few light marks where a third slid (on gravel nearly every drive slides). Also writes
+          # fetch`), along the course's middle (src/race/audrurx.json, its half width the wider side),
+          # drawn by src/world/prn/rxline.js, on the gravel and on its own tarmac (not where it runs on the circuit: off_circuit); light
+          # marks where 30 % slid (on gravel nearly every drive slides), on the circuit too. Also writes
           # src/race/rxruts.json: the line's middle through the gravel's corners, sunk there (src/world/prn/rallycross.js)
-          'rx': ('src/race/audrurx.json', 'public/data/prn/rx-line.json', '/mnt/project-files/rx-lines', 2.2, 0.25, 40, 0.35),
+          'rx': ('src/race/audrurx.json', 'public/data/prn/rx-line.json', '/mnt/project-files/rx-lines', 2.2, 0.3, 70, 0.3),
           'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
@@ -410,6 +411,7 @@ def bake(d):
     # (faded out over the band's last EDGE_M either side: no edge where a corner's cut reaches past it)
     t = np.clip((E - np.abs(cs)) / EDGE_M, 0, 1)
     out *= (t * t * (3 - 2 * t))[None]
+    if TRACK == 'rx': out *= off_circuit(rs)[:, None]
     b8 = np.round(np.clip(out, 0, 1) * 255).astype(np.uint8)
     when = max(r['at'] for r in used)
     o = {'v': 1, 'runs': len(used), 'until': when, 'os': OS, 'od': OD, 'e': E, 'rows': len(rs), 'cols': len(cs),
@@ -423,6 +425,20 @@ def bake(d):
           f"{os.path.getsize(p) // 1024} KB, {z // 1024} KB gzipped")
 
 
+def off_circuit(rs):
+    """the rallycross's rows off the Audru circuit's own lap (Martin 8 Dec 2026: "log the ideal line and skid marks perhaps for
+    the tarmac section aswell"): 1 on its gravel and its own tarmac (the diagonal, the hook, the link), 0 where it runs on the
+    circuit, which has its line from the circuit's laps (public/data/prn/audru-line.json; both there would be twice as
+    dark), easing over CIRCUIT_FADE m. The slide marks stay everywhere"""
+    from scipy.spatial import cKDTree
+    au = json.load(open(ROOT + 'src/race/audru.json')); A = np.array(au['pts']); ahw = np.array(au['hw'])
+    cx, cz = centre(rs); d, i = cKDTree(A).query(np.c_[cx, cz])
+    on = (d < ahw[i] + 0.5).astype(float)
+    f = blur1(on, CIRCUIT_FADE / 2, OS, 0, True)
+    return 1 - np.clip(np.maximum(on, f * 1.6), 0, 1)
+
+
+CIRCUIT_FADE = 8.0
 RUT_TURN = 0.028                 # rad a metre (smoothed over RUT_SMOOTH m): a corner where the course turns this hard
 RUT_SMOOTH, RUT_PAD, RUT_MIN = 6.0, 6, 14
 

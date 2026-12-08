@@ -27,7 +27,7 @@ import { tyrePile, instanced } from '../tln/culture.js';
 import { buildArch } from '../../race/arch.js';
 import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
-import { addRattle, RIB } from '../../race/rattle.js';
+import { addRattle, RIB, quadLookup } from '../../race/rattle.js';
 import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
@@ -124,6 +124,15 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   // where the tyres rattle: every kerb, from a tyre's half width inside its edge to just past its far side
   // (src/race/rattle.js; positions only, a few hundred flat pieces)
   for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) addRattle([atF(k.a + j, 0, -0.15, k.s), atF(k.a + j, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, -0.15, k.s)], RIB);
+  // A kerb is hard ground under the wheels (Martin 5 Dec 2026: "bumping over kerbs ... shown as tarmac"), but the map's 1 m
+  // surface grid is grass under and behind it: paved cells there reached up to 0.7 m past the kerb's grass side, and the
+  // ground drew them as asphalt, a grey strip of teeth between kerb and grass (Martin 8 Dec 2026: "fill the area right
+  // after the kerbs with grass where it seems grass is missing"; tools/race/audru-kerbgrass.py). So the kerb's own band,
+  // from 0.8 m inside the track's edge (the last paved cell's reach) to just past its grass side, is paved here.
+  const hard = quadLookup();
+  for (const k of DRESS.kerbs) for (let j = 0; j < k.n; j++) hard.add([atF(k.a + j, 0, -0.8, k.s), atF(k.a + j, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, k.w + 0.08, k.s), atF(k.a + j + 1, 0, -0.8, k.s)], 1);
+  const surfaceAt = world.surfaceAt;
+  world.surfaceAt = function (x, z, y) { const s = surfaceAt.call(this, x, z, y); return s === 0 && hard.at(x, z) ? 1 : s; };
   // what stops a car, known at once: a box a wall's stretch between two of its points
   {
     const solids = [];

@@ -3,8 +3,7 @@
 //   - Pärnu Keskus: the white mall with dark glass shop floors, its glass top floor and its name in red, and across the
 //     lane the long row on Lai/Aia: ochre with dark window bands, the brick stair tower, the white block, the glass end;
 //   - the bus station: the long low hall, pale grey with a teal band over dark glass, doors along the platform side;
-//   - Kesklinna sild: the two granite obelisks with their lamps on both parapets over the middle piers (the road itself
-//     is not touched);
+//   - (Kesklinna sild's obelisks were here; the whole bridge is src/world/prn/kesklinnasild.js since 8 Dec 2026);
 //   - Tervise Paradiis: the white hotel slab with its window columns, the orange water park front with its glass band,
 //     the round hall's glass ribbon, and the orange slides winding out of it;
 //   - the Kuursaal: pale yellow boards, white trim and tall windows all round.
@@ -113,22 +112,6 @@ function mesh(K, group, shadows, within) {
   const m = K.mesh(shadows);
   if (m) { m.userData.within = within; group.add(m); }
 }
-// Kesklinna sild: the obelisks over the two middle piers, both sides
-const SILD = [[2685.3, 1501.4], [2723.8, 1762.0]];
-function* sild(world, group, shadows) {
-  const K = shapes(), [a, b] = SILD, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, nx = -uz, nz = ux;
-  for (const t of [0.44, 0.56]) for (const sd of [-1, 1]) {
-    const x = a[0] + ux * L * t + nx * sd * 7.6, z = a[1] + uz * L * t + nz * sd * 7.6, y = world.topAt(a[0] + ux * L * t, a[1] + uz * L * t, 1);
-    const yaw = Math.atan2(-uz, ux);
-    K.box(x, z, y - 0.2, y + 1.3, 1.9, 1.9, yaw, 0xb4aca3, 0xc2bbb2);
-    K.box(x, z, y + 1.3, y + 1.55, 1.5, 1.5, yaw, 0xc9c2b9);
-    K.post(x, z, y + 1.55, y + 6.6, 0.42, 0xbcb5ac, 4, 0.22);
-    K.post(x, z, y + 6.6, y + 7.4, 0.2, 0x3c3f45, 6);
-    K.post(x, z, y + 7.4, y + 7.75, 0.28, 0xf3efd8, 8, 0.16);
-  }
-  yield;
-  mesh(K, group, shadows, 700);
-}
 // the slides out of the water park's round hall: orange tubes winding down on white legs
 function* slides(world, group, shadows) {
   const K = shapes(), g = world.heightAt(3548, 3330);
@@ -157,7 +140,6 @@ const SITES = [
   { name: 'bussijaam', at: [3236, 1963], need: [[3195, 1963], [3275, 1963]], fronts: [
     { name: 'bussijaam', sec: '6_4', base: 363, at: [3234, 1963], r: 46, spec: {}, walls: [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.5, only: bussijaam }] },
   ] },
-  { name: 'kesklinna sild', at: [2705, 1632], need: SILD, build: sild },
   { name: 'tervise paradiis', ppm: 10, at: [3590, 3375], need: [[3530, 3320], [3640, 3440]], build: slides, fronts: [
     { name: 'spa', sec: '6_6', base: 164, at: [3585, 3384], r: 72, spec: {}, walls: [{ near: [0, 0], within: 1e9, skip: (W) => W.len < 1.5, only: spa }] },
   ] },

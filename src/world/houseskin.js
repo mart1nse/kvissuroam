@@ -144,7 +144,7 @@ export function paintBricks(c, X, Y, ppm, lim, x0, ya, x1, yb, rgb, seed = 1) {
 export function painter(c, px, py, wm, y0, y1, ppm) {
   const X = (x) => px + x * ppm, Y = (y) => py + (y1 - y) * ppm;
   const P = {
-    w: wm, y0, y1, c, ppm,
+    w: wm, y0, y1, c, ppm, X, Y,
     r(x0, ya, x1, yb, col) { c.fillStyle = col; c.fillRect(X(x0), Y(yb), (x1 - x0) * ppm, (yb - ya) * ppm); },
     grad(x0, ya, x1, yb, top, bottom) {
       const g = c.createLinearGradient(0, Y(yb), 0, Y(ya));

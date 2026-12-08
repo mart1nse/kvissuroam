@@ -154,7 +154,8 @@ function nik13(P, W) {
 function* parts(world, group, shadows) {
   const K = shapes(), h = (x, z) => world.heightAt(x, z);
   // Steffani's terrace: the orange slatted fence with its flower tiles along Nikolai and Lõuna, the two white tent roofs
-  const runs = [[[2936.6, 2252.5], [2936.6, 2278.4]], [[2936.6, 2278.4], [2958.0, 2276.6]]];
+  // on the pavement, 0.4 m inside the kerbs (x 2938.9 on Nikolai, z ~2275.5 on Lõuna), from the covered terrace's corner
+  const runs = [[[2939.4, 2264.6], [2939.4, 2275.0]], [[2939.4, 2275.0], [2957.5, 2274.9]]];
   for (const [p, q] of runs) {
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / l, uz = (q[1] - p[1]) / l, nx = uz, nz = -ux;
     const g = Math.min(h(...p), h(...q));

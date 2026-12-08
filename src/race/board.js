@@ -192,7 +192,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const opened = new Set();
   // The everyday cars (Martin 7 Dec 2026: "group these cars into one collapsable and expandable section. move this
   // row to the bottom in all lap times lists ... the more boring cars which are not that popular and make room for
-  // new ones"): one REGULAR EVERYDAY NORMAL CARS row (white since 7 Dec 22:17) at the bottom of every car table, shut until clicked; inside, each car opens as
+  // new ones"): one "Regular everyday normal cars" row (white, written as the car names: 7 and 8 Dec) at the bottom of every car table, shut until clicked; inside, each car opens as
   // any other. Open in every table at once and kept as left while the page is open; it opens by itself when the
   // car picked in the garage is one of them.
   let everyOpen = false;
@@ -201,7 +201,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const rest = ids.filter((id) => !EVERYDAY.has(id)), tuck = ids.filter((id) => EVERYDAY.has(id));
     if (!tuck.length) return rest.map(rowOf).join('');
     const names = tuck.map((id) => escapeHtml(cars[id]?.short || id)).join(' · ');
-    return `${rest.map(rowOf).join('')}<tbody class="grp${everyOpen ? ' open' : ''}"><tr class="gmain" title="${names}"><th colspan="5">${CHEV}<span>REGULAR EVERYDAY NORMAL CARS</span><small class="gl">${names}</small><small class="gn">${tuck.length} CARS</small></th></tr></tbody>${tuck.map(rowOf).join('')}`;
+    return `${rest.map(rowOf).join('')}<tbody class="grp${everyOpen ? ' open' : ''}"><tr class="gmain" title="${names}"><th colspan="5">${CHEV}<span>Regular everyday normal cars</span><small class="gl">${names}</small><small class="gn">${tuck.length} cars</small></th></tr></tbody>${tuck.map(rowOf).join('')}`;
   };
   // (a circuit's lists: this room's, or the other city's as its own room tells them, 'other-lap' / 'other-raadi')
   const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo' };

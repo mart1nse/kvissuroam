@@ -253,7 +253,8 @@ for (const [file, opts] of [['15-tallinn-sees-tartu.png', { viewport: { width: 1
   assert.match(h3, /VELODROME/, `the velodrome's table (${h3})`);
   const velo = lapsTln.filter((l) => l.track === 'velo' && !l.hold);
   if (velo.length) {
-    const best = fmt(Math.min(...velo.map((l) => l.ms)));
+    // (the velodrome's times to the thousandth: rounded to hundredths a 0:10.896 read 0:10.90, 8 Dec 2026)
+    const ms = Math.min(...velo.map((l) => l.ms)), best = `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(3).padStart(6, '0')}`;
     assert.ok(h3.includes(best), `its record from Tallinn's room (${best})`);
   }
   assert.ok(asked.some((q) => q.includes('city=tallinn') && q.includes('velo=')), "Tallinn's room asked for the velodrome's five");

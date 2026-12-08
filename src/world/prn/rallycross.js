@@ -262,13 +262,21 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
     const h = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
     // the tyre walls (each one instanced mesh of the lorry stack, as the Pirita lap's walls are drawn) and the tractor tyre
     let seed = 23;
+    const lean = (sd) => () => ((sd = (Math.imul(sd, 1103515245) + 12345) >>> 0) / 4294967296);
     for (const { w, g, tractor } of walls) {
       let im;
       if (tractor) {
         const [x, z] = RX.tractor;
         im = g.mesh([{ x, y: h(x, z) - 0.03, z, road: [1, 0], colour: BLACK, hit: 0.2 }], 91, tractorTyre());
       } else {
-        im = g.mesh(w.pts.map(([x, z], k) => ({ x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7 })), (seed += 17), lorryStack());
+        // (the 2nd and 3rd tyres set back from the road, unevenly: Martin 8 Dec 2026, "move the 2nd and 3rd row a bit more
+        // inside, so the lowest level ... sticking out ever so slightly more ... sometimes make the 3rd tire more inward than
+        // the 2nd in one stack and sometimes the opposite")
+        const r = lean(seed + 5);
+        im = g.mesh(w.pts.map(([x, z], k) => {
+          const a = 0.03 + r() * 0.09, b = Math.min(0.16, Math.max(0.02, a + (r() - 0.45) * 0.12));
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7, lean: [a, b] };
+        }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;
       group.add(im);

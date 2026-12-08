@@ -37,10 +37,11 @@ let TRACTOR = null;
 export const TRACTOR_R = 0.9, TRACTOR_T = 0.6;
 export function tractorTyre() { return TRACTOR || (TRACTOR = tyreShape(1, 0, TRACTOR_R, 0.5, TRACTOR_T, 24, 0.07)); }
 function tyreShape(N, y0 = 0, R = 0.31, HOLE = 0.17, T = 0.2, SIDES = 10, lugs = 0) {
-  const pos = [], col = [], idx = [];
-  const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(Math.min(1, c * LIT), Math.min(1, c * LIT), Math.min(1, c * 1.06 * LIT)); } return o; };
+  const pos = [], col = [], idx = [], tier = [];
+  let t = 0;
+  const ring = (y, r, c) => { const o = pos.length / 3; for (let k = 0; k < SIDES; k++) { const a = (k / SIDES) * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); tier.push(t); col.push(Math.min(1, c * LIT), Math.min(1, c * LIT), Math.min(1, c * 1.06 * LIT)); } return o; };
   const band = (a, b) => { for (let k = 0; k < SIDES; k++) { const k2 = (k + 1) % SIDES; idx.push(a + k, a + k2, b + k, b + k, a + k2, b + k2); } };
-  for (let t = 0; t < N; t++) {
+  for (t = 0; t < N; t++) {
     const y = y0 + t * T, tread = 0.055 + (t % 2) * 0.012;
     // the shoulder, the tread, the shoulder: a tyre's side seen from the road
     const sh = T / 4;
@@ -52,8 +53,8 @@ function tyreShape(N, y0 = 0, R = 0.31, HOLE = 0.17, T = 0.2, SIDES = 10, lugs =
     // (a tractor tyre's lugs: a block standing out of the tread at every other side, slanted up the tyre)
     if (lugs) for (let k = 0; k < SIDES; k += 2) {
       const a0 = (k / SIDES) * Math.PI * 2, a1 = ((k + 0.7) / SIDES) * Math.PI * 2, o = pos.length / 3;
-      for (const [aa, yy] of [[a0, y + sh], [a1, y + T - sh]]) for (const rr of [R - 0.005, R + lugs]) { pos.push(Math.cos(aa) * rr, yy, Math.sin(aa) * rr); col.push(0.05 * LIT, 0.05 * LIT, 0.053 * LIT); }
-      for (const [aa, yy] of [[a0 + 0.12, y + sh], [a1 + 0.12, y + T - sh]]) for (const rr of [R - 0.005, R + lugs]) { pos.push(Math.cos(aa) * rr, yy, Math.sin(aa) * rr); col.push(0.05 * LIT, 0.05 * LIT, 0.053 * LIT); }
+      for (const [aa, yy] of [[a0, y + sh], [a1, y + T - sh]]) for (const rr of [R - 0.005, R + lugs]) { pos.push(Math.cos(aa) * rr, yy, Math.sin(aa) * rr); tier.push(t); col.push(0.05 * LIT, 0.05 * LIT, 0.053 * LIT); }
+      for (const [aa, yy] of [[a0 + 0.12, y + sh], [a1 + 0.12, y + T - sh]]) for (const rr of [R - 0.005, R + lugs]) { pos.push(Math.cos(aa) * rr, yy, Math.sin(aa) * rr); tier.push(t); col.push(0.05 * LIT, 0.05 * LIT, 0.053 * LIT); }
       // (o: one edge's foot in, foot out, top in, top out; o + 4 the other edge's: the outer face and the two edges' sides)
       idx.push(o + 1, o + 3, o + 5, o + 5, o + 3, o + 7, o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 4, o + 6, o + 5, o + 5, o + 6, o + 7);
     }
@@ -61,6 +62,8 @@ function tyreShape(N, y0 = 0, R = 0.31, HOLE = 0.17, T = 0.2, SIDES = 10, lugs =
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  // (which tyre of the stack a vertex is on, from the bottom: the upper ones lean back by aLean, see tyreMaterial)
+  g.setAttribute('aTier', new THREE.Float32BufferAttribute(tier, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -89,10 +92,16 @@ export function tyreMaterial() {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aWear;
+        attribute float aTier;
+        attribute vec2 aLean;
         varying vec3 vTyP;
         varying vec4 vWear;
         varying vec3 vTyRub;
         varying float vTySeed;`)
+      // (a stack's 2nd and 3rd tyres set back from the road by aLean.x and aLean.y m: Martin 8 Dec 2026, Audru's lorry
+      // stacks, "the lowest level of the tires is sort of sticking out ever so slightly more"; 0 for everything else)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed.xz -= aWear.xy / max(length(aWear.xy), 1e-4) * (aTier > 1.5 ? aLean.y : aTier > 0.5 ? aLean.x : 0.0);`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         vTyP = position;
         vWear = aWear;
@@ -141,7 +150,7 @@ export function tyreMaterial() {
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.13, 0.115, 0.09) + dust, clamp(grime, 0.0, 0.85));
         }`);
   };
-  mat.customProgramCacheKey = () => 'tyrewear1';
+  mat.customProgramCacheKey = () => 'tyrewear2';
   return (MAT = mat);
 }
 
@@ -157,6 +166,8 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
   g.setIndex(base.index);
   for (const a in base.attributes) g.setAttribute(a, base.attributes[a]);
   g.setAttribute('aWear', wear);
+  const lean = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+  g.setAttribute('aLean', lean);
   const im = new THREE.InstancedMesh(g, tyreMaterial(), n);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   let sd = seed >>> 0 || 1;
@@ -185,6 +196,7 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
     else c.lerp(new THREE.Color(0.93, 0.89, 0.79), age * 0.6);
     c.multiplyScalar(st.colour === BLACK ? 0.9 + rnd() * 0.12 : 0.55 + rnd() * 0.45);
     im.setColorAt(k, c);
+    if (st.lean) lean.setXY(k, st.lean[0], st.lean[1]);
   }
   im.instanceMatrix.needsUpdate = true;
   im.instanceColor.needsUpdate = true;

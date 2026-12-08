@@ -1,0 +1,34 @@
+// A recorded lap of the Audru rallycross (Pärnu, src/race/rxrules.js; on the board since Martin 8 Dec 2026 18:35, "add
+// rallycross to the lap times board under pärnu"), judged again by the lap's own rules over the replay's places, ten a
+// second: from the finish line, every sector of the course in turn, nothing that cancels a lap on the page (too long
+// off the course, a short cut, the wrong way, too far out), over the line again at the end, and the corner cuts'
+// seconds counted again (every measure EASE metres in the car's favour, so an honest lap is never charged more than
+// the page charged it), as worker/velocheck.js does the velodrome's.
+import { newLap, judgeStep, crossed, lapDone, where, FINISH_I, N } from '../src/race/rxrules.js';
+
+export const EASE = 0.4;
+const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
+const NEAR_LINE = 6;             // m: how near the line (along the course) the first and last places are
+
+// xs, zs: the lap's places 0.1 s apart from the line to the line; pen: the penalty seconds its time carries.
+// '' when it holds, else what is wrong with it.
+export function rxCheck(xs, zs, pen = 0) {
+  const n = xs.length;
+  if (n < 50) return 'too short';
+  const along = (k) => { const w = where(xs[k], zs[k]); return { d: Math.min(Math.abs(w.i - FINISH_I), Math.abs(w.i - FINISH_I + N), Math.abs(w.i - FINISH_I - N)), w }; };
+  const a = along(0);
+  if (a.d > NEAR_LINE || a.w.out > 3) return 'not from the line';
+  const st = newLap(EASE);
+  st.i = a.w.i;
+  for (let i = 1; i < n; i++) {
+    if (Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]) > HOP) return 'a jump';
+    // (the line crossed again before the course was driven: the page starts the lap there again)
+    if (i > 1 && i < n - 1 && crossed(xs[i - 1], zs[i - 1], xs[i], zs[i]) >= 0 && !lapDone(st)) return 'over the line early';
+    const ev = judgeStep(st, xs[i], zs[i], 0.1);
+    if (ev?.cancel) return `the lap ends at ${(i / 10).toFixed(1)} s: ${ev.cancel.toLowerCase()}`;
+  }
+  if (along(n - 1).d > NEAR_LINE) return 'not over the line';
+  if (!lapDone(st)) return 'not round the course';
+  if (st.pen > pen) return `penalties: the drive has ${st.pen} s of corner cuts, its time ${pen}`;
+  return '';
+}

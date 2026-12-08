@@ -353,7 +353,10 @@
         localStorage.setItem('kvissuroam.city', __tc);
       }
     } catch (e) { /* storage blocked: Tartu, as before */ }
-    window.__lapTicket = fetch('/api/ticket' + (__tq.get('tln') !== '0' && (__tq.get('city') || __tc) === 'tallinn' ? '?city=tallinn' : ''), { cache: 'no-store' })
+    // (Pärnu's room, behind ?audru=1 as src/city.js has it, signs its own tickets: until 8 Dec 2026 a Pärnu page asked
+    // Tartu's here and had a lap ticket only once its first hello was answered)
+    var __pc = __tq.get('tln') !== '0' ? (__tq.get('city') || __tc) : '';
+    window.__lapTicket = fetch('/api/ticket' + (__pc === 'tallinn' ? '?city=tallinn' : __pc === 'parnu' && __tq.get('audru') === '1' ? '?city=parnu' : ''), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && typeof j.key === 'string' ? j.key : null; })
       .catch(function () { return null; });

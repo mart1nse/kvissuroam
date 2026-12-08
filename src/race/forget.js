@@ -4,7 +4,7 @@
 // each circuit, the stage, the velodrome, the drag strip's best and last runs). Once, a browser forgets what it holds
 // of a car on this list; whatever is driven in it after that stays. (The keys are those of src/city.js LAPS_KEY,
 // src/race/raadi.js, src/race/velolap.js and src/race/drag.js.)
-const LAUNCHED = ['lfa'];
+const LAUNCHED = ['lfa', 'murcielago'];   // (the Murciélago, 8 Dec)
 const DONE = 'kvissuroam.forgot';
 const LISTS = ['kvissuroam.laps', 'kvissuroam.laps.tallinn', 'kvissuroam.laps.parnu', 'kvissuroam.raadi', 'kvissuroam.veloLaps.tallinn', 'kvissuroam.dragruns'];
 const BESTS = ['kvissuroam.drag'];   // (an object, a car to its best)

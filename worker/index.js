@@ -34,6 +34,8 @@ import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
 import { veloCheck } from './velocheck.js';
+import { rxCheck } from './rxcheck.js';
+import { RX_TRACK, LAP_MIN_MS as RX_LAP_MIN, P as RX_P, FINISH_I as RX_FIN, CPS as RX_CPS } from '../src/race/rxrules.js';
 import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1, onOval as veloOval } from '../src/race/velorules.js';
 import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
 import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
@@ -76,7 +78,8 @@ const START_LATE = 10000, START_RE = 3600000, RE_SAME = 5000;
 const LIVE_KEEP = 5;              // a lap's seen places kept in storage every so many (10 s)
 // the other circuits whose times are kept, with that shortest time
 // (the Pirita velodrome's lap since 1 Dec 2026: 333 m round, the best about 11 s; src/race/velorules.js)
-const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN };
+// (and the Audru rallycross's since 8 Dec 2026, Pärnu's room only: src/race/rxrules.js, about 1060 m, a lap over 30 s)
+const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN, [RX_TRACK]: RX_LAP_MIN };
 // New laps from one address in an hour, and laps under one name in a Tartu day (a ticket saved up for hours could
 // post its laps all at once, 50 a request: thousands a minute from one script). A lap takes over 2 minutes, so one
 // player drives under 30 an hour; this leaves room for a household or a classroom behind one address.
@@ -200,7 +203,8 @@ const LOOSE_MS = 20 * 60000;
 // minute from one sender, and from one internet address to one receiver KUDOS_ADDR an hour (several tabs or
 // private windows, each a new player)
 const KUDOS_GAP = KUDOS_GAP_S * 1000, KUDOS_MAX = 8, KUDOS_ADDR = KUDOS_PAIR * 2;
-const BOARD_V = 6;                // raise when the stored lap board gets a new shape, so it is worked out afresh
+const BOARD_V = 7;                // raise when the stored lap board gets a new shape, so it is worked out afresh
+// (7: the Audru rallycross's part, 8 Dec 2026)
 // what drove a lap: keyboard, gamepad, steering wheel, touch screen. Laps from before this was kept
 // have none and count as keyboard.
 const INPUTS = ['kb', 'pad', 'wheel', 'touch'];
@@ -344,6 +348,9 @@ const GATES = {
     pass: [...Array.from({ length: Math.floor((STAGE.finish - STAGE.start - 80) / 80) }, (_, k) => near(STAGE.start + 80 * (k + 1), STAGE.pts, STAGE.hw[STAGE.start + 80 * (k + 1)] + 45)), near(STAGE.finish, STAGE.pts, 30)] },
   // the velodrome: from its line round the far straight and back to the line (its own rules judge the way: velocheck.js)
   [VELO_TRACK]: { first: veloAt(FIN_U, 12), pass: [veloAt(-FIN_U, 20), veloAt(FIN_U, 12)] },
+  // the Audru rallycross: from its finish line by its two checkpoints back to the line (its own rules judge the way:
+  // worker/rxcheck.js)
+  [RX_TRACK]: { first: near(RX_FIN, RX_P, 16), pass: [...RX_CPS.map((i) => near(i, RX_P, 25)), near(RX_FIN, RX_P, 16)] },
 };
 // the move from (ax, az) to (bx, bz) through a gate: across the line of a lap gate, or within a circle
 function thru(q, ax, az, bx, bz) {
@@ -1882,7 +1889,8 @@ export class Lobby extends DurableObject {
       const drive = {}, where = {};
       why = checkTrace(await gunzip(bytes, 2000000), track, ms - (lap.pen || 0) * 1000, drive, this.gates);
       // the seconds for its hard crashes into walls must be in its time (the page adds them; one that left them out)
-      const crashPen = (drive.crashes || 0) * CRASH_PEN;
+      // (not on the rallycross, whose lap adds none: a car thrown at its tyres is slowed by them)
+      const crashPen = track === RX_TRACK ? 0 : (drive.crashes || 0) * CRASH_PEN;
       if (!why && crashPen > (lap.pen || 0)) { why = `crash: the drive has ${drive.crashes} of them, its time ${lap.pen || 0} s of penalty`; told = 'crash'; }
       // and on Tallinn's lap the seconds for its penalty corners (src/race/piritacuts.js; 0.4 m past the line here, so
       // a drive the page saw stay just inside is not refused over a centimetre)
@@ -1914,6 +1922,8 @@ export class Lobby extends DurableObject {
       // a stage run by the stage's own rules: its start, its way, its penalty seconds (worker/stagecheck.js)
       // a velodrome lap by its own rules: from the line round the oval, its penalty seconds (worker/velocheck.js)
       if (!why && track === VELO_TRACK) { const v = veloCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen); if (v) { why = `velo: ${v}`; told = 'velo'; } }
+      // a rallycross lap by its own rules: from the line round the course, its corner cuts' seconds (worker/rxcheck.js)
+      if (!why && track === RX_TRACK) { const v = rxCheck(drive.xs, drive.zs, lap.pen || 0); if (v) { why = `rx: ${v}`; told = 'rx'; } }
       if (!why && track === 'raadi') { const st = stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch); if (st) { why = `stage: ${st}`; told = 'stage'; } }
       // its split times as the drive has them (they are only what other drivers' deltas are against, so ones that do
       // not hold are dropped, not the run): within 0.6 s, and the seconds for its crashes may be in them
@@ -2101,6 +2111,8 @@ export class Lobby extends DurableObject {
         // (a stage's own, and on any track CRASH_PEN for each hard crash into a wall: the replay is asked again)
         const pen = Number.isInteger(l?.pen) && l.pen > 0 && l.pen <= 600 ? l.pen : 0;
         if (!name || !car || !(ms - pen * 1000 >= (STAGES[track] || this.lapMin) && ms <= 3600000)) continue;
+        // (a rallycross lap only in Pärnu's room, where its course is)
+        if (track === RX_TRACK && this.city !== 'parnu') continue;
         // a time under a racist slur: answered as saved, so the browser stops sending it, and not kept
         if (badName(name)) { ok.push(ms); continue; }
         if (!tickets.has(l.k)) tickets.set(l.k, await this.readTicket(l.k));

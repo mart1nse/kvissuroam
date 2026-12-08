@@ -24,7 +24,7 @@ await p.evaluate(async (id) => { if (__game.car.spec.id !== id) await __game.set
 await p.click('[data-act="track-rx"]');
 await p.waitForFunction(() => __game.rxPlace()?.info().done, null, { timeout: 120000 }).catch(() => {});
 const info = await p.evaluate(() => __game.rxPlace().info());
-check(info.done && info.walls === 8 && info.stacks > 120, 'walls and finish line built', JSON.stringify(info));
+check(info.done && info.walls === 9 && info.stacks > 120, 'walls and finish line built', JSON.stringify(info));
 
 // a drive into a wall: from the course, `ang` degrees off square, coasting in at kmh
 const into = (wall, frac, kmh, ang) => p.evaluate(async ([wall, frac, kmh, ang]) => {
@@ -59,7 +59,7 @@ const into = (wall, frac, kmh, ang) => p.evaluate(async ([wall, frac, kmh, ang])
   return { back, end, rise, vAfter, moved: wi.moved, most: wi.most, lost: wi.lost, mended: after.moved === 0 && after.lost === 0 };
 }, [wall, frac, kmh, ang]);
 
-for (const [wall, frac, kmh, ang] of [['esses right', 0.5, 30, 0], ['esses right', 0.5, 80, 0], ['pond corner', 0.5, 60, 35], ['top left', 0.4, 110, 0], ['hairpin island', 0.5, 50, 20], ['esses right', 0.5, 140, 0], ['esses right', 0.3, 120, 45], ['top left', 0.7, 150, 10], ['spur wedge', 0.5, 50, 0], ['spur wedge', 0.3, 90, 20], ['spur wedge', 0.6, 120, 0]]) {
+for (const [wall, frac, kmh, ang] of [['esses right', 0.5, 30, 0], ['esses right', 0.5, 80, 0], ['pond corner', 0.5, 60, 35], ['top left', 0.4, 110, 0], ['hairpin island', 0.5, 50, 20], ['esses right', 0.5, 140, 0], ['esses right', 0.3, 120, 45], ['top left', 0.7, 150, 10], ['spur wedge', 0.5, 50, 0], ['spur wedge', 0.3, 90, 20], ['spur wedge', 0.6, 120, 0], ['fork nose', 0.5, 40, 0], ['fork nose', 0.2, 80, 15], ['fork nose', 0.8, 120, 0]]) {
   const r = await into(wall, frac, kmh, ang);
   const d = `${kmh} km/h ${ang} deg: car's middle at most ${r.back.toFixed(2)} m past the stacks' line, ends ${r.end.toFixed(2)}, body up ${r.rise.toFixed(2)} m, ${r.vAfter.toFixed(0)} km/h 1 s on, ${r.moved} stacks moved (most ${r.most} m), ${r.lost} tyres thrown`;
   check(r.back < 0 && r.end < 0, `${wall}: stopped on the course's side, never on the wall`, d);

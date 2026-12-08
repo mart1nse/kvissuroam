@@ -9,8 +9,13 @@ tools/race/audru-ground.py and audru-hand.py pave under every kerb and a little 
 grass side, and hard ground past the edge as the photo showed it before the grass was greened), and the ground's shader
 lays asphalt on paved cells. Here every paved cell behind a kerb, its middle more than PAST m beyond the kerb's grass side
 and less than FAR m, along the kerb's own stretch of the lap, goes back to grass where the photo shows grass or dry ground there (not across a link road's mouth).
-Cells under the kerb stay paved (a wheel on the kerb is on hard ground: the "bumping on what is shown as tarmac" of
-5 Dec). Run after audru-ground.py and audru-kerbflag.py, and again after either.
+Since 8 Dec (Martin: "in many places the kerb to grass transition is not that good ... fill the area right after the
+kerbs with grass ... go around the track") the cells under the kerb go to grass as well, every cell whose middle is past
+the track's edge: a paved cell there reached up to 0.7 m past the kerb's grass side, its corner a grey tooth of asphalt
+on the grass. Under the wheels the kerb is still hard ground: src/world/prn/audru.js paves the kerb's band from 0.8 m
+inside the edge (the reach of the last paved cells, whose middles are inside) to just past its grass side (`hard`, the
+"bumping on what is shown as tarmac" of 5 Dec). Run after audru-ground.py, audru-kerbflag.py and audru-kerbfill.py (the
+photo's grass behind the kerbs), and again after any of them.
 """
 import gzip, json, os, sys
 import numpy as np
@@ -20,7 +25,8 @@ from scipy.spatial import cKDTree
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 OUT = os.path.join(ROOT, 'public/data/prn')
 CHECK = len(sys.argv) > 1 and sys.argv[1] == 'check'
-PAST, FAR = 0.2, 4.0            # m past a kerb's grass side: the cells whose middles lie between go to grass
+PAST, FAR = 0.2, 4.0            # m past a kerb's grass side: the cells whose middles lie between go to grass where the photo is
+UNDER = 0.0                     # m past the track's edge: cells whose middles lie further out, under the kerb, go to grass too
 lap = json.load(open(os.path.join(ROOT, 'src/race/audru.json')))
 D = json.load(open(os.path.join(ROOT, 'src/world/prn/audru-dress.json')))
 P, HW = np.array(lap['pts'], float)[:, :2], np.array(lap['hw'], float)
@@ -41,8 +47,18 @@ KW = {1: np.zeros(len(I)), -1: np.zeros(len(I))}
 for k in D['kerbs']:
     for j in range(k['n'] * 10 + 1):
         KW[k['s']][(k['a'] * 10 + j) % len(I)] = k['w']
-tree = cKDTree(C)
 OPEN = {1: np.array(D['openL']), -1: np.array(D['openR'])}
+# (and END lap points past each end of a kerb, as a kerb of no width: Martin 8 Dec 2026, on a grey square just past the
+# end of the kerb at 476, "fill this square w grass too". audru.js paves the edge's band there too, `hard`)
+END = 4
+for k in D['kerbs']:
+    for j in list(range(-END * 10, 0)) + list(range(k['n'] * 10 + 1, (k['n'] + END) * 10 + 1)):
+        jj = (k['a'] * 10 + j) % len(I)
+        if KW[k['s']][jj] == 0: KW[k['s']][jj] = 0.01
+for s_ in (1, -1):     # (the ends not within 6 m of a link road's mouth: its tarmac curves out of the edge there)
+    near = np.convolve((OPEN[s_] > 0).astype(float), np.ones(7), 'same') > 0
+    KW[s_][(KW[s_] == 0.01) & np.repeat(near, 10)[:len(I)]] = 0
+tree = cKDTree(C)
 
 photos = {}
 def photo_rgb(x, z):
@@ -89,11 +105,12 @@ for sx in range(int(np.floor((x0 - G0) / SIZE)), int(np.floor((x1 - G0) / SIZE))
         w = np.where(s == 1, KW[1][k], KW[-1][k])
         e = np.abs(across) - H[k]                              # m past the edge on that side
         mouth = np.where(s == 1, OPEN[1][a0[k]], OPEN[-1][a0[k]]) > 0          # (a link road's mouth: its tarmac stays)
-        hit = (w > 0) & ~mouth & (e > w + PAST) & (e < w + FAR) & (dist < H[k] + FAR + 2)
+        hit = (w > 0) & ~mouth & (e > UNDER) & (e < w + FAR) & (dist < H[k] + FAR + 2)
         if not hit.any(): continue
         rgb = photo_rgb(q[hit, 0], q[hit, 1])
-        # (the spring photo's grass and dry ground are olive to dark; its tarmac and concrete lighter and grey)
-        grass = ((rgb[:, 1] - rgb[:, 0] > 3) & (rgb.mean(1) < 150)) | (rgb.mean(1) < 128)
+        # (the spring photo's grass and dry ground are olive to dark; its tarmac and concrete lighter and grey. Under the
+        # kerb itself always grass: the game paves the kerb's band, src/world/prn/audru.js `hard`)
+        grass = ((rgb[:, 1] - rgb[:, 0] > 3) & (rgb.mean(1) < 150)) | (rgb.mean(1) < 128) | (e[hit] <= w[hit] + PAST)
         kept_grey += int((~grass).sum())
         idx = np.flatnonzero(cand)[np.flatnonzero(hit)[grass]]
         S.reshape(-1)[idx] = 0

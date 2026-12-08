@@ -279,7 +279,6 @@ const ARCS = STAGE.apex.filter(([k]) => WRAP[k] && SPUR[k] == null).map(([k, , b
 }));
 // one text for every one of them (Martin 23 Nov: "a general one for all crossings", "for leaving the track")
 const penText = (s) => `+${s} S FOR LEAVING THE TRACK`;
-const resetText = `+${RESET_PEN} S FOR THE RESET`;
 
 // nearest point of the stage between indices lo and hi: { i, d, lat } (lat: sideways, + right of travel)
 function nearestIn(x, z, lo, hi) {
@@ -493,4 +492,4 @@ export function backToSplit(st, sp) {
   if (Array.isArray(st.splits) && st.splits.length > st.sp) st.splits.length = st.sp;
 }
 
-export { SPLITS, SPLIT_KEY, STAGE, OFF_LIMIT, BACK_LIMIT, RESET_PEN, BACK_WARN, FIN_WIDE, FIN_FLAG, FIN_TAPE, SHORT_M, APEX_PEN, WIDE_PEN, GATE_IN, GATE_OUT, GATE_NEXT, GATE_FROM, GATE_HOLD, P, HW, N, START, FIN, TAN, S, side, ADD_APEX, BALE_IN, BALE_ON, BALE_UP, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND_R, ROUND_W, NO_ROUND, ROUND, TAPE_OUT, NO_WIDE, NO_APEX, WIDE_AT, ENTRY, CUT_IN, BEND_PEN, BENDS, BEND, BEND_OF, yawAt, WRAP, FREE, ROOM, JOIN, roomAt, afterOf, SPUR, SPUR_LEN, SPUR_DIR, TWIN, ENTRY_ALL, CHECKS, LINK, LINK_AT, LINES, ARCS, penText, resetText, nearestIn };
+export { SPLITS, SPLIT_KEY, STAGE, OFF_LIMIT, BACK_LIMIT, RESET_PEN, BACK_WARN, FIN_WIDE, FIN_FLAG, FIN_TAPE, SHORT_M, APEX_PEN, WIDE_PEN, GATE_IN, GATE_OUT, GATE_NEXT, GATE_FROM, GATE_HOLD, P, HW, N, START, FIN, TAN, S, side, ADD_APEX, BALE_IN, BALE_ON, BALE_UP, MORE_BALES, TRACK_ROUND, TRACK_W, ROUND_R, ROUND_W, NO_ROUND, ROUND, TAPE_OUT, NO_WIDE, NO_APEX, WIDE_AT, ENTRY, CUT_IN, BEND_PEN, BENDS, BEND, BEND_OF, yawAt, WRAP, FREE, ROOM, JOIN, roomAt, afterOf, SPUR, SPUR_LEN, SPUR_DIR, TWIN, ENTRY_ALL, CHECKS, LINK, LINK_AT, LINES, ARCS, penText, nearestIn };

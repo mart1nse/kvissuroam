@@ -1,6 +1,7 @@
 // Tallinn's map spots: what does arriving at each, and the first half minute of driving from it, send to the graphics card
-// in one frame?   node tools/tln-spots-sweep.cjs [spots=oldtown,lauluvaljak] [secs=30] [step=0.35] [port=5198] [out=file.json]
-// city=tartu: Tartu's spots instead (src/world/spots.js: toome, raadi, erm); city=parnu: Pärnu's (src/world/prn/spots.js).
+// in one frame?   node tools/tln-spots-sweep.cjs [spots=oldtown,lauluvaljak] [secs=30] [step=0.35] [port=5198] [out=file.json] [touch]
+// city=tartu: Tartu's spots instead (src/world/spots.js: toome, raadi, erm); city=parnu: Pärnu's (src/world/prn/spots.js: prnmud, endla, audru).
+// touch: as a phone held sideways (844x390, touch, light mode and small pictures), as tools/freeze-profile.cjs touch.
 //
 // Martin 29 Nov 2026 (Mac, MEDIUM, level 6 of 9): started driving in front of the song festival stage (the Lauluväljak
 // spot) and got a hitch of 817 ms, three in the first 30 s, two of them "graphics card or browser", one "drawing". The
@@ -15,13 +16,13 @@
 //   - model buffers sent (MB), of them inside the drawing
 //   - the page's own time in the frame (game code and the calls into the browser)
 // The frames that stand out are listed with what was sent in them, and the run's worst of each.
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
 const arg = Object.fromEntries(process.argv.slice(2).filter((a) => a.includes('=')).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
-const TARTU = arg.city === 'tartu', PARNU = arg.city === 'parnu';
-const ALL = TARTU ? ['toome', 'raadi', 'erm'] : PARNU ? ['prnmud', 'audru'] : ['oldtown', 'lennusadam', 'kadriorg', 'lauluvaljak', 'lapstart', 'teletorn', 'airport', 'kopli', 'nomme', 'fkkart', 'linnahall', 'tartumnt'];
+const TARTU = arg.city === 'tartu', PARNU = arg.city === 'parnu', TOUCH = 'touch' in arg || process.argv.includes('touch');
+const ALL = TARTU ? ['toome', 'raadi', 'erm'] : PARNU ? ['prnmud', 'endla', 'audru'] : ['oldtown', 'lennusadam', 'kadriorg', 'lauluvaljak', 'lapstart', 'teletorn', 'airport', 'kopli', 'nomme', 'fkkart', 'linnahall', 'tartumnt'];
 
 const INIT = () => {
   const G = WebGL2RenderingContext.prototype;
@@ -133,7 +134,7 @@ function busyRuns(profile) {
 }
 
 async function sweepSpot(b, id, { port, secs, step }) {
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  const ctx = await b.newContext(TOUCH ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));

@@ -83,3 +83,34 @@ for (const [surf, name] of [[1, 'tarmac'], [2, 'gravel']]) {
   }
 }
 if (badPivot) { console.log(`\n${badPivot} pivots too slow or too far`); process.exitCode = 1; }
+
+// From a donut (Martin 2026-12-08: "if i start donuts before, then pull the handbrake and the car is essentially doing
+// stationary burnouts/donuts, then the back kicks out again, as the handbrake is engaged and there is no momentum it
+// should not be the case"): 8 s of full lock and full throttle on gravel and grass, then the handbrake too for 2 s. The
+// middle all but stands while the tail swings, so the car must come to pivot about its inside rear wheel: on the rally
+// cars that wheel's tread must go slower than DONUT_PLANT km/h on average over the last half second (it swung round at
+// 12 km/h and more before).
+const DONUT_PLANT = 5;
+let badDonut = 0;
+for (const [surf, name] of [[2, 'gravel'], [0, 'grass']]) {
+  console.log(`\nfrom a donut, ${name}: 8 s full lock floored, then the handbrake on for 2 s`);
+  for (const spec of Object.values(CARS)) {
+    if (spec.drive !== 'awd' || (only && spec.id !== only)) continue;
+    const car = createCar(spec, { x: 0, z: 0, yaw: 0 });
+    const w = world(surf);
+    for (let t = 0; t < 8; t += dt) stepCar(car, { up: 1, steer: 1 }, w, dt);
+    const v0 = speedKmh(car), y = car.spec.track / 2;
+    const inSpeed = () => Math.hypot(car.vx - y * car.yawRate, car.vy - car.b * car.yawRate) * 3.6;
+    const in0 = inSpeed();
+    let late = 0, n = 0;
+    for (let i = 1; i <= 240; i++) {
+      stepCar(car, { up: 1, steer: 1, handbrake: 1 }, w, dt);
+      if (i > 180) { late += inSpeed(); n++; }
+    }
+    late /= n;
+    const bad = RALLY.includes(spec.id) && late > DONUT_PLANT;
+    if (bad) badDonut++;
+    console.log(`  ${spec.short.padEnd(13)}${spec.engine.type.padEnd(4)} | donut ${v0.toFixed(0).padStart(2)} km/h, inside rear ${in0.toFixed(0).padStart(2)} km/h | handbrake, last 0.5 s: inside rear ${late.toFixed(1)} km/h, turning ${deg(car.yawRate).toFixed(0)} deg/s${bad ? '  TAIL STILL SWINGS' : ''}`);
+  }
+}
+if (badDonut) { console.log(`\n${badDonut} cars whose tail still swings with the handbrake pulled in a donut`); process.exitCode = 1; }

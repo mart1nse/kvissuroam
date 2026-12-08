@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
-import { lorryStack, tractorTyre, BLACK, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
+import { lorryStack, tractorTyre, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
 import { createRxLine } from './rxline.js';
@@ -218,8 +218,10 @@ export function rxWorld(world) {
   for (const r of RUTS.runs) ruts(world, r, find);
 }
 
+// (a wall's stacks black, or red and white in turn: the fork nose's, Martin 8 Dec 2026 "add a red and white tire wall here")
+const paint = (w, k) => (w.paint === 'rw' ? (k % 2 ? WHITE : RED) : BLACK);
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
-const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high
+const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6, FIN_OUT_L = 2.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high (FIN_OUT_L: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier)
 const walls = [];
 // how far a stack's lowest tyre stands out towards the course (+) or back from it (-), m: Martin 8 Dec 2026, "regarding
 // the lowest tire in the 3fold bariiers. move some a bit out and some in"). The drawn stack moves and its 2nd and 3rd
@@ -407,7 +409,7 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
         im = g.mesh(w.pts.map(([x0, z0], k) => {
           const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
           const o = foot(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
-          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: BLACK, hit: 0.7, lean: [a + o, b + o] };
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.7, lean: [a + o, b + o] };
         }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;
@@ -431,6 +433,17 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xe9e6df, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
       m.receiveShadow = true; m.matrixAutoUpdate = false;
       group.add(m);
+    }
+    yield;
+    // and one over the finish line (Martin 8 Dec 2026: "please add the gantry to the rallycross finish line too"): the
+    // right tower 0.6 m outside the border, as at the start; the left one on the hairpin island's grass behind its tyres
+    // (their middles 0.9 m past the border there, room to give 0.3 m) and the circuit's belt barrier (2.2 m past)
+    {
+      const i = RX.finish || 0, a = RX.L[i], b = RX.R[i], wl = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      // (across: from the right border to the left; along: the course's way, square to it)
+      const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl, tx = nz, tz = -nx;
+      const r = -ARCH_OUT, l = wl + FIN_OUT_L, mid = (l + r) / 2;
+      buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
     }
     yield;
     // the black gantry over the start corridor's line (the line the RALLYCROSS button puts the car on): its two towers

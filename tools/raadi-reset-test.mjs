@@ -9,7 +9,7 @@
 // 2) The last of them sent to the server for real. The server judges it by the stage's rules and times it by its own
 //    clock: a run made up in a second holds on everything but the clock.
 // 3) The real key: a run started, driven down the first straight by the physics, R pressed: the car is back up the
-//    road, the run goes on, +5 s on the panel, the toast; R again, +10.
+//    road, the run goes on, +5 s on the panel, no toast for it (Martin 8 Dec); R again, +10.
 // Needs the game served with its server: npm run build && npx wrangler dev --port 8787 --persist-to <empty dir>
 //   node tools/raadi-reset-test.mjs [url] [key]
 import { createRequire } from 'module';
@@ -168,7 +168,7 @@ const b1 = await state();
 check(b1.phase === 'run' && b1.pen === b0.pen + 5, `R: the run goes on, +${b1.pen - b0.pen} s · "${b1.msg}" · toast "${b1.toast}"`);
 // (pressed as the car stops: the newest spot 3 s old is from early on the straight)
 check(fromStart(b1) < fromStart(b0) - 3, `R: the car is back up the road (${fromStart(b0).toFixed(1)} m from the line -> ${fromStart(b1).toFixed(1)} m)`);
-check(/\+5 S/.test(b1.toast) && /PENALTY \+\d+ S/.test(b1.msg), 'R: the seconds are told as the other penalties are');
+check(!/RESET/.test(b1.toast) && /PENALTY \+\d+ S/.test(b1.msg), 'R: the seconds are on the panel, no "+5 S FOR THE RESET" text');
 await page.keyboard.press('r');
 await page.waitForTimeout(600);
 const b2 = await state();

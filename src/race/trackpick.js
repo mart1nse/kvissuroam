@@ -34,8 +34,8 @@ const raadi = stagePath();
 const pirita = TLN_FLAG ? loopPath(PIRITA.pts) : null;
 // Pärnu's (?audru=1, Martin 5 Dec 2026)
 const audru = AUDRU_FLAG ? loopPath(AUDRU.pts, 1000, 60, 2) : null;
-// ... and its rallycross (Martin 7 Dec 2026)
-const rxPath = AUDRU_FLAG ? loopPath(RX.pts, 1000, 60, 2) : null;
+// ... and its rallycross (Martin 7 Dec 2026), from its finish line (the start line drawn across the first point)
+const rxPath = AUDRU_FLAG ? loopPath([...RX.pts.slice(RX.finish), ...RX.pts.slice(0, RX.finish)], 1000, 60, 2, true, 10) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
@@ -71,9 +71,12 @@ const veloPath = () => {
 const VELO_CARD = TLN_FLAG && { id: 'velo', name: 'VELODROME', rows: ['PIRITA', 'VELODROME'], km: '0.333', surface: 'CONCRETE', meta: 'BANKED OVAL', modes: [['', 'TIME ATTACK']], path: veloPath(), loop: true, secs: 3, fmt: (ms) => fmtTime(ms / 1000, 3) };
 // Pärnu's one circuit (?audru=1): the Audru circuit, Porsche Ring, under Toomemägi's id as Pirita-Kose is
 const AUDRU_CARD = AUDRU_FLAG && { id: 'toome', name: 'AUDRU CIRCUIT', rows: ['AUDRU', 'CIRCUIT'], km: (AUDRU.length / 1000).toFixed(1), surface: 'ASPHALT', meta: 'PAPSAARE · START ON THE PIT STRAIGHT', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: audru, loop: true, secs: 6 };
-export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : PARNU ? [AUDRU_CARD] : [TOOME_CARD, RAADI_CARD];
+// and its rallycross (Martin 8 Dec 2026: "add rallycross to the pärnu garage section as an additional card"): DRIVE with
+// it picked puts the car on the start corridor's line (main.js goRx); the dot goes round as fast as on the circuit's card
+const RX_CARD = AUDRU_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['AUDRU', 'RALLYCROSS'], km: (RX.pts.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL AND TARMAC · START IN THE CORRIDOR', modes: [['', 'TIME ATTACK']], path: rxPath, loop: true, secs: 3 };
+export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : PARNU ? [AUDRU_CARD, RX_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [], parnu: AUDRU_CARD ? [AUDRU_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose

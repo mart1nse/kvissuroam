@@ -1,7 +1,8 @@
 // Pictures of the Audru rallycross's start gantry and its tyre walls' feet (src/world/prn/rallycross.js):
 // node tools/rx-arch-shots.mjs <out dir> [only] (vite dev server on PORT, 5198 by default; Playwright, software drawing)
 //  start: from behind the start corridor's line at a driver's eye; above: the gantry and corridor from above;
-//  side: the gantry from the corridor's side; feet / feet2: along two walls low from the course, the lowest tyres out and in.
+//  side: the gantry from the corridor's side; feet / feet2: along two walls low from the course, the lowest tyres out and in;
+//  finish, finishtop, finishdown, finishout: the finish line's gantry coming to it, from above, straight down, from past it.
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const out = process.argv[2] || '/tmp/rx-arch-shots', only = process.argv[3];
@@ -40,6 +41,12 @@ views.feet2 = along('esses right', 4, 16);
   views.spur = [m[0] - bx * 7 + (e[0] - f[0]) * 0.8, 1.6, m[1] - bz * 7 + (e[1] - f[1]) * 0.8, m[0], 0.5, m[1], 55];
   views.spurtop = [m[0] - bx * 2 + (e[0] - f[0]) * 1.5, 30, m[1] - bz * 2 + (e[1] - f[1]) * 1.5, m[0] + (f[0] - e[0]) * 0.4, 0, m[1] + (f[1] - e[1]) * 0.4, 50]; }
 views.braking = [S.P[1012][0] - (S.P[1022][0] - S.P[1012][0]) * 1.2, 30, S.P[1012][1] - (S.P[1022][1] - S.P[1012][1]) * 1.2, S.P[1016][0], 0, S.P[1016][1], 50];
+// the finish gantry (after the hook's hairpin): from a driver's eye coming to it, from above, and from the island's side
+{ const i = 123, f = S.P[i], g = S.P[i - 12], h = S.P[i + 12];
+  views.finish = [g[0] - (f[0] - g[0]) * 0.4, 1.3, g[1] - (f[1] - g[1]) * 0.4, h[0], 2.5, h[1], 60];
+  views.finishtop = [g[0] - (f[0] - g[0]) * 0.6, 28, g[1] - (f[1] - g[1]) * 0.6, f[0], 0, f[1], 55];
+  views.finishdown = [f[0] + 0.5, 34, f[1] + 0.5, f[0], 0, f[1], 45];
+  views.finishout = [h[0] + (h[0] - f[0]) * 0.6, 1.5, h[1] + (h[1] - f[1]) * 0.6, f[0], 2.5, f[1], 60]; }
 for (const [k, v] of Object.entries(views)) {
   if (only && !only.split(',').includes(k)) continue;
   await p.evaluate(async ([x, z]) => { await __game.world.loadAround(x, z, 250); __game.rxPlace().update({ x, z }); }, [v[3], v[5]]);

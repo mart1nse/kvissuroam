@@ -15,6 +15,8 @@ import { JUMP_TRACK, JUMP_TOP } from '../world/ermroof.js';
 // the ERM jump board's tab (Martin 30 Nov 2026: "show it as a tab also on results 😛 ERM jump, and list the top20
 // distinct players"): its card as the tracks' are, and its mark, the roof and the flight off its edge
 const JUMP_CARD = { id: JUMP_TRACK, name: 'ERM JUMP' };
+// the Audru rallycross's tab (Pärnu: its own LAP TIMES, and Pärnu's seen from the other cities)
+const RX_CARD = { id: 'rx', name: 'RALLYCROSS', km: '1.06', surface: 'GRAVEL · TARMAC' };
 const JUMP_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="ERM JUMP"><title>ERM JUMP</title><path d="M60 330H420Q700 330 900 900M60 330V900"/></svg>';
 
 const tyreMark = (k) => `<i class="tymark ${k}" title="${k === 'gravel' ? 'Gravel' : 'Road'} tyres">${tyreIcon(k)}</i>`;
@@ -32,7 +34,11 @@ const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="
 // drag: the drag strip (src/race/drag.js) when its card is in the garage (?drag=1 on a desktop), else null
 // nearTrack(): the track LAP TIMES opens on ('toome', 'raadi', 'drag'; main.js boardTrack), or null for the garage's pick
 // velo: the Pirita velodrome's lap (Tallinn, src/race/velolap.js): a VELODROME tab beside PIRITA-KOSE
-export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, dragHist = null, nearTrack = null, onAway = null, velo = null, onOtherRec = null }) {
+// rx: the Audru rallycross's lap (Pärnu, src/race/rxlap.js; Martin 8 Dec 2026 "add rallycross to the lap times board under
+// pärnu"): a RALLYCROSS tab beside AUDRU, as the velodrome's
+export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, dragHist = null, nearTrack = null, onAway = null, velo = null, rx = null, onOtherRec = null }) {
+  // (the city's second lap, its tab and its part of the server's board: the velodrome's in Tallinn, the rallycross's in Pärnu)
+  const LAP2 = velo || rx, T2 = velo ? 'velo' : rx ? 'rx' : null;
   const menu = document.querySelector('#menu');
   const drive = document.querySelector('#drive');
 
@@ -192,7 +198,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const opened = new Set();
   // The everyday cars (Martin 7 Dec 2026: "group these cars into one collapsable and expandable section. move this
   // row to the bottom in all lap times lists ... the more boring cars which are not that popular and make room for
-  // new ones"): one REGULAR EVERYDAY NORMAL CARS row (white since 7 Dec 22:17) at the bottom of every car table, shut until clicked; inside, each car opens as
+  // new ones"): one "Regular everyday normal cars" row (white, written as the car names: 7 and 8 Dec) at the bottom of every car table, shut until clicked; inside, each car opens as
   // any other. Open in every table at once and kept as left while the page is open; it opens by itself when the
   // car picked in the garage is one of them.
   let everyOpen = false;
@@ -201,10 +207,10 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const rest = ids.filter((id) => !EVERYDAY.has(id)), tuck = ids.filter((id) => EVERYDAY.has(id));
     if (!tuck.length) return rest.map(rowOf).join('');
     const names = tuck.map((id) => escapeHtml(cars[id]?.short || id)).join(' · ');
-    return `${rest.map(rowOf).join('')}<tbody class="grp${everyOpen ? ' open' : ''}"><tr class="gmain" title="${names}"><th colspan="5">${CHEV}<span>REGULAR EVERYDAY NORMAL CARS</span><small class="gl">${names}</small><small class="gn">${tuck.length} CARS</small></th></tr></tbody>${tuck.map(rowOf).join('')}`;
+    return `${rest.map(rowOf).join('')}<tbody class="grp${everyOpen ? ' open' : ''}"><tr class="gmain" title="${names}"><th colspan="5">${CHEV}<span>Regular everyday normal cars</span><small class="gl">${names}</small><small class="gn">${tuck.length} cars</small></th></tr></tbody>${tuck.map(rowOf).join('')}`;
   };
   // (a circuit's lists: this room's, or the other city's as its own room tells them, 'other-lap' / 'other-raadi')
-  const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo' };
+  const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo', 'other-rx': 'rx' };
   const topOf = (track) => (track.startsWith('other-') ? oc[VC()].top?.[OTHER_SRV[track]] : top?.[track]);
   let top = null, topBusy = false, topAgain = false, topAt = -1e9, topTimer = 0;
   // own best per car as the server is asked about it: car.ms,car.ms
@@ -219,7 +225,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(race.laps) });
     if (stage) q.set('raadi', bests(stage.runs.filter((r) => r.inp)));
     if (drag) q.set('drag', bests(dragOwn()));
-    if (velo) q.set('velo', bests(velo.laps));
+    if (LAP2) q.set(T2, bests(LAP2.laps));
     fetch(api(`/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j?.toomemagi) { top = j; render(); } }).catch(() => {})
       .finally(() => { topBusy = false; if (topAgain) { topAgain = false; topSoon(); } });
@@ -281,6 +287,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap', c)) });
     if (c === 'tartu') q.set('raadi', bests(otherOwn('raadi', c)));
     else if (c === 'tallinn') q.set('velo', bests(otherOwn('velo', c)));
+    else if (c === 'parnu') q.set('rx', bests(otherOwn('rx', c)));
     fetch(apiOf(c, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j?.toomemagi) { o.top = j; render(); } }).catch(() => {})
       .finally(() => { o.topBusy = false; });
@@ -328,8 +335,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   const saved = (key) => { try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter((r) => r && Number.isFinite(r.ms)) : []; } catch { return []; } };
   // (the Majoraadi stage's own runs, as src/race/raadi.js keeps them: the ones that count carry their controller)
   // (the velodrome's own laps as src/race/velolap.js keeps them)
-  const otherOwn = (id, c = VC()) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : saved(LAPS_KEY[c]));
-  const otherPart = (id, c = VC()) => { const b = oc[c]?.board; return id === 'raadi' ? b?.raadi : id === 'velo' ? b?.velo : b; };
+  // (and the rallycross's as src/race/rxlap.js keeps them)
+  const otherOwn = (id, c = VC()) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : id === 'rx' ? saved('kvissuroam.rxLaps.parnu') : saved(LAPS_KEY[c]));
+  const otherPart = (id, c = VC()) => { const b = oc[c]?.board; return id === 'raadi' ? b?.raadi : id === 'velo' ? b?.velo : id === 'rx' ? b?.rx : b; };
   // The ERM jump board's table (the longest jump of each name, the top JUMP_TOP: worker/index.js jumpTop), on Tartu's
   // own LAP TIMES and on Tartu's seen from Tallinn (Martin 2 Dec 2026: "show erm jump lap times also on lap times part
   // of tallinn"). watch: the metres play the jump's replay (only in Tartu, whose map it needs)
@@ -368,11 +376,12 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     // (Tallinn's results from Tartu: Pirita-Kose and the velodrome, a tab each; Martin 1 Dec 2026 "add pirita velodrome
     // to the tallinn results page". The velodrome is no card in the garage, so only here)
     const O = VC(), other = oc[O].board, otherTop = oc[O].top;
+    // (Pärnu's rallycross has its card in the garage since 8 Dec 2026, and so its tab here)
     const tracks = O === 'tartu' ? [...CITY_TRACKS[O], JUMP_CARD] : CITY_TRACKS[O];
     const t = tracks.find((x) => x.id === otab) || tracks[0];
     const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
     if (t.id === JUMP_TRACK) { renderOtherJumps(bar); return; }
-    const part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : 'other-lap';
+    const part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : t.id === 'rx' ? 'other-rx' : 'other-lap';
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const meName = (mp.name || '').toLowerCase();
     // (what drove each lap, as on this room's own board: Martin 1 Dec 2026, the marks had never come to the other
@@ -390,7 +399,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const r = least(part?.allTime || []), what = t.id === 'raadi' ? 'RUNS' : 'LAPS';
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${NAMES[VC()]} · LAP TIMES</h2>
       ${bar}
-      <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : 'DRIVE with this track picked in the garage takes you there'}</p>
+      <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : t.id === 'rx' ? 'in Pärnu, round the Audru rallycross' : 'DRIVE with this track picked in the garage takes you there'}</p>
       <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}</small>${r ? `<span class="rec"><u>RECORD</u>${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
       <table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
       ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div></div>
@@ -411,7 +420,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const pick = (list, id) => list?.find((r) => r.car === id);
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     // which controller drove each lap shows only once laps exist with more than one kind
-    const kinds = new Set([...(b?.inputs || []), ...(b?.raadi?.inputs || []), ...(b?.velo?.inputs || []), ...(drag ? b?.drag?.inputs || [] : []), ...race.laps.map((l) => l.inp || 'kb'), ...(stage?.runs || []).map((l) => l.inp || 'kb')]);
+    const kinds = new Set([...(b?.inputs || []), ...(b?.raadi?.inputs || []), ...(T2 ? b?.[T2]?.inputs || [] : []), ...(drag ? b?.drag?.inputs || [] : []), ...race.laps.map((l) => l.inp || 'kb'), ...(stage?.runs || []).map((l) => l.inp || 'kb')]);
     // the tyres, marked where they are not the circuit's usual ones: gravel on Toomemägi, road at Raadi
     // (Raadi runs from before tyres were kept carry none and get no mark)
     const ty = (r) => (r?.track === 'raadi' ? r.ty === 'road' : r?.ty === 'gravel') ? tyreMark(r.ty) : '';
@@ -431,7 +440,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const recent = (b?.recent || []).slice(0, 20)
       .map((l) => `<li>${ic(l)}${time('toomemagi', l)} <i>${escapeHtml(l.name)}</i> ${escapeHtml(cars[l.car]?.short || l.car)} <small>${day(l.at)}</small></li>`).join('');
     if (stage) { renderTabs({ b, pick, day, ic, cell, when, both }); return; }
-    if (velo && tab === 'velo') { renderVelo({ b, pick, day, ic, cell, when, both }); return; }
+    if (LAP2 && tab === T2) { renderVelo({ b, pick, day, ic, cell, when, both }); return; }
     // (a close button that stays in the corner while the board scrolls; BACK is at the very bottom)
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${CIRCUIT_NAME} · LAP TIMES</h2>
       <p class="small">${(race.track.length / 1000).toFixed(1)} km ${TALLINN ? 'round Pirita, Kose and Kloostrimetsa · start and finish on Rummu tee' : PARNU ? 'round the Audru circuit at Papsaare · start and finish on the pit straight' : 'around Toomemägi · start and finish on Küüni'}${b ? ` · ${b.laps} lap${b.laps === 1 ? "" : "s"} driven` : ' · lap times are offline'}</p>
@@ -445,22 +454,26 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
 
   // Tallinn's two: the Pirita-Kose lap and the velodrome's (Martin 1 Dec 2026), a tab each as Tartu's tracks have
   const VELO_CARD = { id: 'velo', name: 'VELODROME', km: '0.333', surface: 'CONCRETE' };
+  // (Pärnu's two since 8 Dec 2026: the Audru circuit and the rallycross)
+  const CARD2 = velo ? VELO_CARD : RX_CARD;
   function veloTabs() {
-    if (!velo) return;
-    const tabs = [{ id: 'toome', name: TRACKS[0]?.name || 'PIRITA-KOSE' }, VELO_CARD];
-    const t = tab === 'velo' ? 'velo' : 'toome';
+    if (!LAP2) return;
+    const tabs = [{ id: 'toome', name: TRACKS[0]?.name || 'PIRITA-KOSE' }, CARD2];
+    const t = tab === T2 ? T2 : 'toome';
     panel.querySelector('h2')?.insertAdjacentHTML('afterend', `<div class="btabs" role="tablist">${tabs.map((x) => `<button class="btab${x.id === t ? ' on' : ''}" data-tab="${x.id}" role="tab" aria-selected="${x.id === t}">${TRACK_ICON[x.id]}<span>${x.name}</span></button>`).join('')}</div>`);
   }
   function renderVelo({ b, pick, day, ic, cell, when, both }) {
-    const V0 = b?.velo, ownL = velo.laps;
-    const rows = listed(order, (id) => { const [e, t] = both('velo', id, pick(V0?.allTime, id), pick(V0?.today, id)); return carRows(id, 'velo', e, t, own(ownL, id, ic, 'velo'), cell); });
-    const line = (l, who) => `<li>${ic(l)}${time('velo', l)} ${who ? `<i>${escapeHtml(l.name)}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)}${l.pen ? ` <small>+${l.pen} S</small>` : ''} <small>${who ? day(l.at) : when(l.at)}</small></li>`;
+    const V0 = b?.[T2], ownL = LAP2.laps;
+    const rows = listed(order, (id) => { const [e, t] = both(T2, id, pick(V0?.allTime, id), pick(V0?.today, id)); return carRows(id, T2, e, t, own(ownL, id, ic, T2), cell); });
+    const line = (l, who) => `<li>${ic(l)}${time(T2, l)} ${who ? `<i>${escapeHtml(l.name)}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)}${l.pen ? ` <small>+${l.pen} S</small>` : ''} <small>${who ? day(l.at) : when(l.at)}</small></li>`;
     const mine = ownL.slice(-5).reverse().map((l) => line(l)).join('');
     const recent = (V0?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
     const r = least(V0?.allTime || []);
-    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>VELODROME · LAP TIMES</h2>
-      <p class="small">333 m round the Pirita velodrome's concrete · the line in front of the main building${V0 ? ` · ${V0.laps} lap${V0.laps === 1 ? '' : 's'} on the board` : ' · lap times are offline'} · only your bests are sent</p>
-      ${r ? `<p class="today lr">${rec(r, 'velo', ic, 'LAP RECORD')}</p>` : ''}
+    const about = velo ? '333 m round the Pirita velodrome\'s concrete · the line in front of the main building'
+      : '1.06 km of gravel and tarmac at the Audru circuit · the line on the gravel after the hook\'s hairpin · corner cuts +2 S or +5 S';
+    panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${CARD2.name} · LAP TIMES</h2>
+      <p class="small">${about}${V0 ? ` · ${V0.laps} lap${V0.laps === 1 ? '' : 's'} on the board` : ' · lap times are offline'} · only your bests are sent</p>
+      ${r ? `<p class="today lr">${rec(r, T2, ic, 'LAP RECORD')}</p>` : ''}
       <div class="tablelaps"><table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
       ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST LAPS</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST LAPS · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div>
       <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
@@ -561,9 +574,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       const r = net && (!own || net.ms <= own.ms) ? net : own && { ...own, name: mp.name };
       return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null;
     }
-    if (id === 'velo') {
+    if (T2 && id === T2) {
       // (the server's, or this browser's own best while a lap of its is still on the way there)
-      const own = least(velo?.laps || []), net = least(mp.board?.velo?.allTime || []);
+      const own = least(LAP2.laps || []), net = least(mp.board?.[T2]?.allTime || []);
       const r = net && (!own || net.ms <= own.ms) ? net : own && { ...own, name: mp.name };
       return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null;
     }
@@ -572,7 +585,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   };
   // (the drag strip's best: this browser's quickest clean quarter mile in any car)
   const dragBest = () => { const l = Object.values(drag?.best || {}).filter((b) => Number.isFinite(b?.et)); return l.length ? { ms: Math.min(...l.map((b) => b.et)) * 1000 } : null; };
-  const mine = (id) => (id === 'raadi' ? stage.best().any : id === 'drag' ? dragBest() : id === 'velo' ? least(velo?.laps || []) : least(race.laps));
+  const mine = (id) => (id === 'raadi' ? stage.best().any : id === 'drag' ? dragBest() : T2 && id === T2 ? least(LAP2.laps || []) : least(race.laps));
   // (Tallinn, src/city.js: its one circuit's card, with the way back to the choice of city)
   // the other city's tracks, shown in this garage too: its records from its own room, your best from this browser
   const recordOf = (city, id) => { const r = least(otherPart(id, city)?.allTime || []); return r ? { ms: r.ms, name: r.name, car: cars[r.car]?.short } : null; };

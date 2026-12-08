@@ -18,6 +18,8 @@ import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { skinHouses } from '../houseskin.js';
 import { shapes } from '../tln/piritasild.js';
+import { paintScale } from '../paintscale.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // (for tools/prn/roadfronts.py, which leaves out the blocks hand-made places paint: base: 438, base: 456, base: 463, base: 428, base: 576, base: 545)
 const GLASS = '#56667a';
@@ -77,9 +79,7 @@ function p13soori(P, W) {
   P.r(dx - 1.0, 0.3, dx + 1.0, 2.6, '#f6f1ec'); P.arc(dx, 2.6, 1.0, '#f6f1ec', Math.PI, Math.PI * 2);
   P.r(dx - 0.8, 0.3, dx + 0.8, 2.6, '#4a3226'); P.arc(dx, 2.6, 0.8, '#4a3226', Math.PI, Math.PI * 2);
   P.r(dx - 0.03, 0.3, dx + 0.03, 3.3, '#2f2018');
-  // the red oval sign over the door
-  P.arc(dx - 2.4, 3.0, 0.62, '#c9a24a'); P.arc(dx - 2.4, 3.0, 0.54, '#9a2e26');
-  P.text('SÕÕRIKU', dx - 2.4, 3.0, 0.2, '#f0d48a', '700 %px Georgia, serif');
+  // (the red SÕÕRIKUD sign hangs out from the wall on its bracket: soorSign in parts)
   const m = n(dx - 3.4, 2.6);
   for (let k = 0; k < m; k++) { const x = 0.6 + ((k + 0.5) * (dx - 3.4)) / m; P.win(x - 0.55, 1.0, x + 0.55, 2.5, { frame: '#f6f1ec', glass: GLASS, T: true, surround: 0.1, sc: '#faf3f0', sill: 0.06 }); }
 }
@@ -181,6 +181,52 @@ function peterburg(P, W) {
   if (lane && len > 20) { P.r(len - 3.6, 2.8, len - 1.0, 3.5, '#f6f2e8'); P.text('St.-Peterburg Hotel', len - 2.3, 3.15, 0.2, '#3a3634', 'italic 700 %px Georgia, serif'); }
 }
 
+// ------------------------------------------------------------------------------------------------ the SÕÕRIKUD sign
+// A bun-shaped red board with a gilt rim: a dome with KADRI KOHVIK over a ribbon with SÕÕRIKUD. One small canvas,
+// painted once, on two faces back to back so it reads the right way round from both ends of the street.
+const SIGN = { w: 1.15, h: 0.78, y: 3.08 };
+let soorTex = null;
+function soorSign() {
+  if (!soorTex) {
+    const k = paintScale(), W = Math.round(256 * k), H = Math.round(174 * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.scale(W / 256, H / 174);
+    const shape = (o) => {
+      g.beginPath();
+      g.moveTo(14 + o, 118);
+      g.lineTo(14 + o, 96);                                                // the ribbon's west end
+      g.lineTo(40 + o, 96);
+      g.ellipse(128, 100, 88 - o, 92 - o, 0, Math.PI, 0);                  // the dome
+      g.lineTo(242 - o, 96);
+      g.lineTo(242 - o, 118);
+      g.quadraticCurveTo(242 - o, 150 - o, 214 - o, 152 - o);              // rounded lower corners, the bottom sagging a little
+      g.quadraticCurveTo(128, 168 - o, 42 + o, 152 - o);
+      g.quadraticCurveTo(14 + o, 150 - o, 14 + o, 118);
+      g.closePath();
+    };
+    shape(0); g.fillStyle = '#c9a24a'; g.fill();
+    shape(6); g.fillStyle = '#a3302a'; g.fill();
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(22, 100); g.lineTo(234, 100); g.stroke();      // the ribbon's upper edge
+    g.fillStyle = '#e8c27a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 15px Georgia, serif';
+    const t = 'KADRI KOHVIK';
+    for (let i = 0; i < t.length; i++) {                                   // arched along the dome
+      const a = -Math.PI / 2 + (i - (t.length - 1) / 2) * 0.115;
+      g.save(); g.translate(128 + Math.cos(a) * 62, 102 + Math.sin(a) * 62); g.rotate(a + Math.PI / 2); g.fillText(t[i], 0, 0); g.restore();
+    }
+    g.font = '900 38px Georgia, serif'; g.fillStyle = '#f3dc9c';
+    g.fillText('SÕÕRIKUD', 128, 128, 214);
+    soorTex = new THREE.CanvasTexture(c); soorTex.colorSpace = THREE.SRGBColorSpace; soorTex.anisotropy = 2;
+  }
+  const a = new THREE.PlaneGeometry(SIGN.w, SIGN.h), b = new THREE.PlaneGeometry(SIGN.w, SIGN.h);
+  a.translate(0, 0, 0.012); b.rotateY(Math.PI); b.translate(0, 0, -0.012);
+  const geo = mergeGeometries([a, b]); a.dispose(); b.dispose();
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: soorTex, alphaTest: 0.5 }));
+  m.matrixAutoUpdate = false;
+  return m;
+}
+
 // ------------------------------------------------------------------------------------------------ parts
 function* parts(world, group, shadows) {
   const K = shapes(), h = (x, z) => world.heightAt(x, z);
@@ -194,8 +240,36 @@ function* parts(world, group, shadows) {
     K.post(x, z, g + 0.7, g + 0.74, 0.42, 0x8a6a4c, 8);                     // a table under it
     K.post(x, z, g, g + 0.7, 0.04, 0x3a3634, 4);
   }
-  // the sign's bracket and the lantern by the door
-  { const z = 2165.7, x = wallX(z) + 0.1, g = h(x, z); K.box(x + 0.35, z, g + 3.1, g + 3.16, 0.7, 0.05, -0.0856, 0x2e2a28); }
+  // the red SÕÕRIKUD sign on its iron bracket, 1.35 m out from the wall south of the door (Martin's shots 8 Dec 18.22-18.24),
+  // and the black lantern over the door on a curled arm
+  const IRON = 0x24211f, nx = 0.9964, nz = -0.0853;                       // the wall's outward normal (east)
+  {
+    const z = 2148.7, x = wallX(z), g = h(x + 1, z), yc = g + SIGN.y;
+    const at = (u, y) => [x + nx * u, y, z + nz * u];
+    K.bar(at(0, yc + 0.45), at(1.45, yc + 0.45), 0.05, IRON);               // the arm
+    K.bar(at(0, yc + 0.24), at(0.2, yc + 0.43), 0.03, IRON);               // its short stay, clear of the board
+    K.bar(at(0, yc + 0.2), at(0, yc + 0.6), 0.06, IRON);                   // the plate on the wall
+    for (const u of [0.37, 1.23]) K.bar(at(u, yc + 0.45), at(u, yc + 0.32), 0.02, IRON);   // the hangers
+    { const e = at(1.47, 0); K.post(e[0], e[2], yc + 0.41, yc + 0.49, 0.045, 0xc9a24a, 6); }   // a gilt knob on the arm's end
+    const m = soorSign();
+    m.position.set(x + nx * 0.8, yc, z + nz * 0.8);
+    m.rotation.y = Math.atan2(0.0853, 0.9964);                             // the board's faces look north and south along the wall
+    m.updateMatrix(); m.userData.within = 300; group.add(m);
+  }
+  {
+    const z = 2146.0, x = wallX(z), g = h(x + 1, z), y = g + SIGN.y - 0.05, u = 0.55;
+    const cx = x + nx * u, cz = z + nz * u;
+    K.bar([x, y + 0.55, z], [cx, y + 0.55, cz], 0.04, IRON);               // the arm
+    K.bar([x, y + 0.05, z], [x + nx * 0.3, y + 0.5, z + nz * 0.3], 0.03, IRON);   // the curl under it
+    K.bar([cx, y + 0.55, cz], [cx, y + 0.42, cz], 0.02, IRON);
+    K.post(cx, cz, y + 0.34, y + 0.42, 0.2, IRON, 4, 0.05);                 // the hood
+    K.box(cx, cz, y - 0.12, y + 0.3, 0.26, 0.26, -0.0856, 0xf2e2b4, IRON); // the glass
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {           // the frame's corners
+      const px = cx + (a * nx - b * nz) * 0.13, pz = cz + (a * nz + b * nx) * 0.13;
+      K.bar([px, y - 0.12, pz], [px, y + 0.32, pz], 0.025, IRON);
+    }
+    K.post(cx, cz, y - 0.24, y - 0.12, 0.05, IRON, 4, 0.17);                // the foot
+  }
   yield;
   // the boarded bridge over the Hospidali lane, on its plastered arch
   {
@@ -229,6 +303,9 @@ const SITES = [
 ];
 
 export function createPuhavaimu(scene, world, { shadows = true } = {}) {
+  // the map's own 'Ferro' board hung where the café's SÕÕRIKUD sign is (Martin's shots): the hand sign takes its place
+  const prev = world.signSkip;
+  world.signSkip = (x, z) => Math.hypot(x - 3017.4, z - 2149.5) < 1.5 || (prev ? prev(x, z) : false);
   const built = SITES.map(() => false);
   return {
     info: () => ({ built: built.filter(Boolean).length }),

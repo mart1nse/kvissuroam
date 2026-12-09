@@ -1686,7 +1686,11 @@ async function boot() {
     rec: createRecorder(mp.pose),
     // (every lap's drive and the laps given up, for the course's racing line later: src/race/laplines.js LINE_RX)
     onPart: (trace, kind, id) => mp.sendRxLine(trace, id || carId, { part: kind }),
-    canStart: () => mode === 'drive' && !watch?.active && !race?.running && !raceMode?.ghost && !raceMode?.holding,
+    // (an Audru circuit hotlap on does not stop it: driven over to the rallycross mid-lap, the circuit's lap is given up as the
+    // car crosses the rallycross's line and its lap starts there; Martin 9 Dec 2026: "if i am on a hot lap in audru circuit and
+    // before the end decide to drive over to the rallycross track, then cancel my circuit lap and start my cross lap when going
+    // over the start line of the cross track". Never in a race: raceMode.ghost)
+    canStart: () => mode === 'drive' && !watch?.active && !raceMode?.ghost && !raceMode?.holding,
     hidden: () => !!race?.running,
     // (the banners of a record or a personal best; never during a race of ours, where a lap is the race's finish)
     onLap: (lap, info) => {
@@ -1699,6 +1703,9 @@ async function boot() {
       else if (info.record) audio.chime?.('record');
     },
     onEvent: (k) => {
+      // (the circuit's lap given up without a toast: the rallycross's panel, the one shown from here, says so; its drive so far
+      // goes as a given-up lap's, and the start mark that follows is this lap's, so the server times the rallycross lap)
+      if (k === 'start' && race?.running) { race.cancel('CIRCUIT LAP CANCELLED', false, 'reset', true); rx.note('CIRCUIT LAP CANCELLED'); }
       if (k === 'lap') { mp.lapMark('s'); timedOn('rx'); if (car.rocket) refillTank(car.spec.id); }
       // (the game stats since Pärnu's launch, as the velodrome's: lap clocks started, laps cancelled, laps given seconds)
       if (k === 'lap' || k === 'cancel' || k === 'pen') stats.short('rx', k === 'lap' ? 'start' : k === 'cancel' ? 'x' : 'pen');

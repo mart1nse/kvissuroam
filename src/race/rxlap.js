@@ -108,6 +108,8 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     get cps() { return st.cps; },                // (this lap's checkpoint times, ms: tests)
     best,
     cancel(why = 'LAP CANCELLED') { cancel(why, false); },
+    // a word in the panel's message line (main.js: the circuit's lap given up for this one)
+    note(t, s = 2.6) { say(t, s); },
     // the car was put somewhere (a jump, R, the map, the garage): the lap ends without a word
     teleported() { cancel('', false); st.prev = null; },
     refreshBest() { bestKey = ''; },
@@ -191,7 +193,8 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
                 onLap?.(lap, { trace, record, send: own || day, prev: top && { ms: top.ms, name: top.name }, mine: !record && own && mine ? { ms: mine.ms } : null });
               }
             }
-            // (no lap from the air: a Rocket's kickflip; and none while another lap or a race is on)
+            // (no lap from the air: a Rocket's kickflip; and none in a race. An Audru circuit hotlap on gives way to it: main.js
+            // cancels that one at the 'start', Martin 9 Dec 2026)
             if (car.rocket?.flight) { if (!st.running) say('LAND FIRST · NO LAP FROM THE AIR'); }
             else if (canStart()) {
               if (!st.running) onEvent?.('start');

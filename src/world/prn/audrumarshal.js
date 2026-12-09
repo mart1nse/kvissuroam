@@ -19,7 +19,7 @@
 // colour is written only when it changes.
 //
 // Light: the huts and poles go into the circuit's one mesh of plain colours (audru.js), the panels' faces are one
-// instanced mesh of ten with one 32 px picture. Built with the circuit as the car comes; nothing else loads.
+// instanced mesh of ten with one 128 px picture. Built with the circuit as the car comes; nothing else loads.
 import * as THREE from 'three';
 import { keepColour } from '../pastel.js';
 
@@ -42,10 +42,11 @@ const POLE_H = 3.55, PANEL_W = 0.98, PANEL_H = 0.9, PANEL_T = 0.14, PANEL_Y = 3.
 const CLEAR = 1.9;                   // m from a barrier's line to the hut's middle, when the photo has it standing on the line
 // (the huts' red kept as the photos show it, past src/world/pastel.js: Martin 9 Dec 2026, "perhaps indeed add a bit more
 // color to the huts")
-export const HUT = 0xad5a5e, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
+export const HUT = 0x9a6065, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
 // the huts are board walls (Martin 9 Dec 2026: "somethign in the middle, a bit less red ... liek they are done from wood
 // planks"): a few tones of it plank by plank, darker gaps between. Then: "add a bit off brownish purpleish hue to the red ...
-// general hue can be taken down by a notch, but also darken the walls just a tad": a muted brownish plum red
+// general hue can be taken down by a notch, but also darken the walls just a tad", then "mute the color more and add a
+// bit more brown/purple": a muted brown-mauve
 const shade = (hex, k) => { const c = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return (c(hex >> 16) << 16) | (c((hex >> 8) & 255) << 8) | c(hex & 255); };
 const PLANK_TONES = [0.9, 0.95, 1.0, 1.0, 1.05, 0.97].map((k) => shade(HUT, k)), GAP = shade(HUT, 0.55);
 const PLANK = 0.15, PLANK_GAP = 0.016, PLANK_OUT = 0.008;    // m: a board's height with its gap, the gap, how far a board stands off the wall
@@ -148,19 +149,29 @@ export function postBoxes(posts, box, h) {
   }
 }
 
-// a face of LEDs: a 32 px picture of 8 by 8 round lamps, repeated 4 times across a panel (32 lamps across)
+// a face of LEDs: a 128 px picture of 8 by 8 round lamps in modules, repeated 3 times across a panel (24 lamps across, 22 down)
 let dots = null;
 function dotsTex() {
   if (dots) return dots;
-  const S = 32, px = new Uint8Array(S * S * 4), c = S / 8;
+  // (Martin 9 Dec 2026: "a bit more granularity and texture to the green leds"): 8 x 8 round LEDs a tile, big enough to
+  // still read as dots from 15-20 m, in modules of 4 x 4 with a dark seam between, each LED and each module a little
+  // brighter or dimmer than its neighbours; repeat 3 = 24 across. Mipmapped, so from afar it averages out (no shimmer).
+  const S = 128, n = 8, c = S / n, M = 4 * c, px = new Uint8Array(S * S * 4);
+  let seed = 1234567;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return ((seed >> 9) % 1000) / 999; };
+  const lvl = Float32Array.from({ length: n * n }, () => 0.8 + 0.2 * rnd()), mod = Float32Array.from({ length: 4 }, () => 0.9 + 0.1 * rnd());
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const dx = (x % c) + 0.5 - c / 2, dy = (y % c) + 0.5 - c / 2, r = Math.hypot(dx, dy), v = r < c * 0.4 ? 255 : r < c * 0.5 ? 170 : 60, k = (y * S + x) * 4;
+    const cx = Math.floor(x / c), cy = Math.floor(y / c), dx = (x % c) + 0.5 - c / 2, dy = (y % c) + 0.5 - c / 2, r = Math.hypot(dx, dy) / (c / 2);
+    const seam = (x % M) < 2 || (y % M) < 2, m = mod[Math.floor(y / M) * 2 + Math.floor(x / M)];
+    const lit = r < 0.55 ? 1 - r * 0.25 : r < 0.78 ? (1 - 0.55 * 0.25) * (1 - (r - 0.55) / 0.23 * 0.8) : 0.12;
+    const v = seam ? 6 : Math.round(255 * lit * m * (r < 0.78 ? lvl[cy * n + cx] : 1)), k = (y * S + x) * 4;
     px[k] = px[k + 1] = px[k + 2] = v; px[k + 3] = 255;
   }
   dots = new THREE.DataTexture(px, S, S, THREE.RGBAFormat);
   dots.wrapS = dots.wrapT = THREE.RepeatWrapping;
-  dots.repeat.set(4, 4);
+  dots.repeat.set(3, 2.75);
   dots.magFilter = THREE.LinearFilter; dots.minFilter = THREE.LinearMipmapLinearFilter; dots.generateMipmaps = true;
+  dots.anisotropy = 4;
   dots.needsUpdate = true;
   return dots;
 }

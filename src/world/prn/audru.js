@@ -64,9 +64,20 @@ const startsAt = (w, p) => Math.hypot(w.pts[0][0] - p[0], w.pts[0][1] - p[1]) < 
 // the sponsors' places (Martin 9 Dec 2026, src/world/prn/audruads.js): the belt barrier along the right of the straight
 // after the hairpin a little higher with Anderson's banners on it, and the shorter belt set back past its end a steel
 // guardrail ("in the end of the same banking there is an additional bank, change the additional one to the metal barrier style")
-const AD_PLANK = [-327.12, 88.12], AD_PLANK_H = 1.45, TO_RAIL = [-112.88, 377.88];
+// Round 2 (Martin 9 Dec 09:25): "make the barrier a bit higher so the andersons logo comes out a bit more ... do not start
+// with the andersons banners right from the beginning of the outer bend. just leave clear black fence space before"
+// (adFrom: m along the wall left bare first); 09:27 "also add andersons banners to this pink part (outside of the
+// lefthander before the back straights with the bend)": the belt past the cones at lap 506-520, round the bend's outside
+// (its far part, and on round the next belt)
+const AD_PLANK_H = 1.75;
+const AD_WALLS = [
+  { at: [-327.12, 88.12], adFrom: 40 },          // the straight after the hairpin
+  { at: [-70.8, 505.8], adFrom: 50 },             // the left-hander's outside after the cones, its far part
+  { at: [-14.2, 603.5], adFrom: 0 },              // and on round the bend
+];
+const TO_RAIL = [-112.88, 377.88];
 const WALLS = (DRESS.walls || []).filter((w) => !ownsWall(w))
-  .map((w) => (w.k === 'b' && startsAt(w, AD_PLANK) ? { ...w, h: AD_PLANK_H, ad: 'andersons' } : w.k === 'b' && startsAt(w, TO_RAIL) ? { ...w, k: 'g' } : w));
+  .map((w) => { const a = w.k === 'b' && AD_WALLS.find((q) => startsAt(w, q.at)); return a ? { ...w, h: AD_PLANK_H, ad: 'andersons', adFrom: a.adFrom } : w.k === 'b' && startsAt(w, TO_RAIL) ? { ...w, k: 'g' } : w; });
 // each lap point's way across: NX, NZ to one side ("L", the python scripts' +1), the other its opposite
 const NX = new Float32Array(N), NZ = new Float32Array(N);
 for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; NX[i] = (b[1] - a[1]) / l; NZ[i] = -(b[0] - a[0]) / l; }
@@ -108,9 +119,28 @@ const ANGLE = (() => {
   for (let t = -4; t <= 178 + 1e-6; t += 2) { const o = off(t); pts.push([B[0] + u[0] * t + n[0] * o, B[1] + u[1] * t + n[1] * o]); }
   return { k: 'g', h: 0.75, pts, ads: [36, 96].map((t) => Math.round((t + 4) / 2)) };
 })();
-// the higher boards just behind the low black barrier on from the sand trap's corner (his in-game shot's yellow): four, 1.6 m
-// behind it, with Winbaum's sign
-const BLACK_ON = [-22.38, 111.88];
+// the steel barrier feeding into it from the tyre stack at the gravel crossing (Martin 9 Dec 09:25: "feed the metal
+// barrier in, like in blue line"; the map photo's dark line with its shadow, from the stack's end down to the rail)
+const FEED = (() => {
+  const pts = [[29.75, -116.49], [27.75, -110], [25, -103.1], [21.9, -95.6], [19, -89.4], [16.25, -83.75], [13.1, -78.75], [9.75, -74.4], [7.5, -71.5]];
+  pts.push(ANGLE.pts[61]);                                   // (the rail at 118 m along: met at a shallow angle)
+  // (a smooth curve through them, a post every 2 m or so: the walls' build skips longer steps)
+  const out = [];
+  for (let j = 0; j + 1 < pts.length; j++) {
+    const p0 = pts[Math.max(0, j - 1)], p1 = pts[j], p2 = pts[j + 1], p3 = pts[Math.min(pts.length - 1, j + 2)];
+    const m = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2));
+    for (let k = 0; k < m; k++) {
+      const t = k / m, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((c) => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3)));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return { k: 'g', h: 0.75, pts: out };
+})();
+// the higher boards just behind the low black barrier by the sand trap (his in-game shots' yellow): four, 1.6 m behind it,
+// with Winbaum's sign. First behind the barrier on from the corner; moved to the one before it (Martin 9 Dec 09:25: "the
+// larger winbaum banners should come to the barrier right before it"), the long one along the gravel trap
+const BLACK_ON = [-86.6, 15.1];
 const BEHIND = (() => {
   const w = (DRESS.walls || []).find((x) => x.k === 'b' && startsAt(x, BLACK_ON));
   if (!w) return [];
@@ -126,12 +156,12 @@ const BEHIND = (() => {
     if (j) L.push(L[j - 1] + Math.hypot(back[j][0] - back[j - 1][0], back[j][1] - back[j - 1][1]));
   }
   const out = [];
-  for (const [d0, d1] of [[4, 26], [29, 51], [54, 76], [79, 101]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'winbaum', pts }); }
+  for (const [d0, d1] of [[6, 28], [31, 53], [56, 78], [81, 103]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'winbaumBoard', pts }); }
   return out;
 })();
 const BOARDS = [...FAST_BOARDS, ...BEHIND];
 const BOARD_LO = 0.45, BOARD_HI = 2.75;
-WALLS.push(FAST_RAIL, ANGLE);
+WALLS.push(FAST_RAIL, ANGLE, FEED);
 
 // inside the rallycross course's borders or its start corridor (src/race/audrurx.json): no cones there (a mouth the
 // course goes through; a mouth beside the stretch it shares with the lap lies just past its border and keeps its cones)
@@ -500,7 +530,12 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       const set = (kind) => (sets[kind] ||= bannerSet(kind));
       yield 'frame';                                                   // (Anderson's picture painted with its first strip)
       for (const w of WALLS) {
-        if (w.ad) set(w.ad).strip(w.pts, wallY(w), { lo: 0.14, hi: w.h - 0.08, out: BELT_T / 2 + 0.015, side: faceTo(w.pts) });
+        if (w.ad) {
+          let j0 = 0;
+          for (let d = 0; j0 + 1 < w.pts.length && d < (w.adFrom || 0); j0++) d += Math.hypot(w.pts[j0 + 1][0] - w.pts[j0][0], w.pts[j0 + 1][1] - w.pts[j0][1]);
+          const pts = w.pts.slice(j0);
+          set(w.ad).strip(pts, wallY(w).slice(j0), { lo: 0.12, hi: w.h - 0.06, out: BELT_T / 2 + 0.015, side: faceTo(pts) });
+        }
         if (w.ads) { const pts = w.pts.slice(w.ads[0], w.ads[1] + 1); yield 'frame'; set('winbaum').strip(pts, wallY(w).slice(w.ads[0], w.ads[1] + 1), { lo: 0.1, hi: 0.94, out: 0.16, side: faceTo(pts) }); }
       }
       const pos = [], col = [], idx = [];

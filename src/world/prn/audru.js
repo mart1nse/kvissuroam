@@ -123,7 +123,9 @@ const ANGLE = (() => {
   // (to 118 m: past where the feed comes in it ran on straight beside it to the track, Martin 10:03 "you can now remove
   // the duplicate straight part")
   for (let t = -4; t <= 118 + 1e-6; t += 2) { const o = off(t); pts.push([B[0] + u[0] * t + n[0] * o, B[1] + u[1] * t + n[1] * o]); }
-  return { k: 'g', h: 0.75, pts, ads: [36, 96].map((t) => Math.round((t + 4) / 2)) };
+  // (the band the whole length since Martin 9 Dec 14:42: "change it to a continuous plank with logos, just leave a bit of
+  // gap (with the same aqua background) between every logo"; was its middle third)
+  return { k: 'g', h: 0.75, pts, ads: [0, pts.length - 1] };
 })();
 // the steel barrier feeding into it from the tyre stack at the gravel crossing (Martin 9 Dec 09:25: "feed the metal
 // barrier in, like in blue line"; the map photo's dark line with its shadow, from the stack's end down to the rail)

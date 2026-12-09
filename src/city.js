@@ -38,6 +38,12 @@ try {
     for (const k of ['laps', 'pendingLaps', 'sentLaps', 'rxLaps']) localStorage.removeItem(`kvissuroam.${k}.parnu`);
     localStorage.setItem('kvissuroam.parnuLaunch', '1');
   }
+  // (and the Audru records a flagged page had seen before the launch's wipe: a new record slower than those would
+  // never show as the other city's record pill, src/recnote.js)
+  if (localStorage.getItem('kvissuroam.parnuRecSeen') !== '1') {
+    localStorage.removeItem('kvissuroam.seenRecords.parnu');
+    localStorage.setItem('kvissuroam.parnuRecSeen', '1');
+  }
 } catch { /* private mode: nothing kept */ }
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
 export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : 'tartu';

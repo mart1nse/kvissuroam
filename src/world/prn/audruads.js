@@ -103,7 +103,7 @@ function winbaumPicture(plain = true) {
 // linnaring logos"; 13:50 his pick of the second sheet: 4, aqua, the loading screen's lettering): on the rails a long
 // aqua band, the logo every so often with a stretch of band between; on the tall boards the logo repeated
 // (the plank's look: 'g' all aqua; 's1'..'s3' a sunset behind LINNA, Martin 9 Dec 16:49)
-export const LINNARING_PLANK = 's2';                  // (his pick: 2, the deep sunset, the cut straight up, 16:53)
+export const LINNARING_PLANK = 's4';                  // (16:53 his pick 2, the deep sunset, the cut straight up; 17:17 RING's colours, soft: s4)
 // (how the cut between the two colours leans: the mock-up's slant; his pick straight up)
 const SUN_SLANT = { s1: 0.24, s3: 0.24 };
 const L_GAP = 90;                                     // (a short stretch of band between logos, Martin 9 Dec 14:42)
@@ -435,6 +435,9 @@ export function drawLinnaringBanner(g, W, H, variant = 'a', { lead = 0 } = {}) {
       s1: [[0, '#3a1470'], [0.55, '#b0348f'], [1, '#ff8a5c']],
       s2: [[0, '#5a1a52'], [0.5, '#c43c6c'], [1, '#ff9a52']],
       s3: [[0, '#a3306a'], [0.55, '#ff7a59'], [1, '#ffb37a']],
+      // (Martin 9 Dec 17:17: "use the gradient color scheme from the letters of RING and add it as background. However make
+      // the fade a lot more less dramatic so more unified color": RING's yellow, pink and violet, pulled in toward its pink)
+      s4: [[0, '#ec7f74'], [0.5, '#e2588e'], [1, '#b64aa6']],
     }[variant] || [[0, '#3a1470'], [1, '#ff8a5c']];
     logo(H * 0.5, H * 0.62, {
       dropA: '#ff2bd6', dropB: '#2b0a5c',

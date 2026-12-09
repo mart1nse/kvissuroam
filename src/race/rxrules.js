@@ -17,7 +17,9 @@ export const P = RX.pts, N = P.length;
 export const LEN = N;                      // m (1 m a point)
 export const SECTORS = Math.round(N / 25);
 export const OUT_ROOM = 1.0;               // m past a border still on the course
-export const OFF_LONG = 3;                 // s off the course before the lap is cancelled
+export const OFF_LONG = 5;                 // s off the course before the lap is cancelled (3 until Martin 9 Dec 2026 17:26: "a bit harsh? perhaps 5")
+// (the wrong way: back two sectors, 25 to 50 m, cancels the lap, as before; Martin 9 Dec 2026 17:31 kept that after a try at
+// 5 m: "too harsh if i spin the car and want to turn back")
 export const FAR_OUT = 20;                 // m past a border: away from the course, the lap is cancelled
 export const LAP_MIN_MS = 30000;           // the least lap believed (~1060 m; about 45 s is quick)
 // the checkpoints (RX.checkpoints, Martin 7 Dec 2026 23:46: his two yellow lines; before them one at half the lap with the
@@ -39,6 +41,12 @@ for (let i = 0; i < N; i++) {
 // bend: the chord between the points BEND_W either side passes BEND_BOW m or more from it (its inside the chord's side),
 // padded BEND_PAD points either way into the straights (tools: /mnt/project-files/audru-rallycross/penalty-plan/rxzones.py)
 export const CUT_FREE = 1.5, CUT_STEP = 1, CUT_LIGHT = 2, CUT_DEEP = 5;
+// inside the tractor tyre in the hook's hairpin, the lap's last bend (Martin 9 Dec 2026 17:28: "if i cut the last corner
+// inside the blue/white tractor tire, change penalty from 3s to 5s"): the car's middle past the tyre's middle line, beside
+// it (TRACTOR_SPAN points either way of its nearest point), is a cut of its own: CUT_TRACTOR s in all for the bend, the
+// light cut's 2 and 5 more (where the deep cut there had cost 3 more)
+export const CUT_TRACTOR = CUT_LIGHT + 5;
+const TRACTOR_SPAN = 9;
 const BEND_W = 20, BEND_BOW = 1, BEND_PAD = 6;
 // (his notes on the maps, 8 Dec 2026 17:56: [first point, last point, m further out])
 const MOVED = [[103, 117, 1.5], [0, 31, 1], [575, 599, 1], [545, 557, 1]];
@@ -63,6 +71,16 @@ export const BEND = new Int8Array(N), BEND_K = new Int16Array(N).fill(-1), SHIFT
   for (const [a, b, m] of MOVED) for (let i = a; i <= b; i++) SHIFT[i] = m;
 }
 export const BENDS = Math.max(...BEND_K) + 1;
+const CUT_OF = [0, CUT_LIGHT, CUT_DEEP, CUT_TRACTOR];      // (a bend's seconds in all by its deepest cut)
+// (the tractor tyre's nearest point and how far past the border its middle stands, on its bend's inside)
+const TRACTOR = (() => {
+  if (!RX.tractor) return null;
+  const [x, z] = RX.tractor;
+  let best = Infinity, bi = 0;
+  for (let i = 0; i < N; i++) { const d = (x - P[i][0]) ** 2 + (z - P[i][1]) ** 2; if (d < best) { best = d; bi = i; } }
+  const off = (x - P[bi][0]) * NX[bi] + (z - P[bi][1]) * NZ[bi], side = off >= 0 ? 1 : -1;
+  return BEND[bi] === side ? { i: bi, out: off >= 0 ? off - WL[bi] : -off - WR[bi] } : null;
+})();
 // ---- behind a tyre wall (Martin 9 Dec 2026 15:51: "if i cut a rallycross corner fully (exit before the tyre barriers and
 // come back after), then the lap shoul dbe dropped right away"): beside each point a wall stands along (its stacks' middles
 // WALL_OUT m past the border on side WALL_SIDE, 0 where none), from its first stack's point to its last. The car's middle
@@ -91,11 +109,12 @@ for (const wl of RX.walls) {
 }
 // behind the wall beside the place where() found (with the ease already taken off w.out)
 export const behindWall = (w) => WALL_SIDE[w.i] !== 0 && (w.off >= 0 ? 1 : -1) === WALL_SIDE[w.i] && w.out > WALL_OUT[w.i] + BEHIND && w.out <= FAR_OUT;
-// the cut at a place: 0 none, 1 light, 2 deep, and its bend
+// the cut at a place: 0 none, 1 light, 2 deep, 3 inside the tractor tyre
 export function cutAt(w) {
   const sd = BEND[w.i];
   if (!sd || (w.off >= 0 ? 1 : -1) !== sd || w.out > FAR_OUT) return 0;
   const o = w.out - SHIFT[w.i];
+  if (TRACTOR && Math.abs(w.i - TRACTOR.i) <= TRACTOR_SPAN && w.out > TRACTOR.out) return 3;
   return o > CUT_FREE + CUT_STEP ? 2 : o > CUT_FREE ? 1 : 0;
 }
 
@@ -155,7 +174,7 @@ export function judgeStep(st, x, z, dt) {
   if (c) {
     const b = BEND_K[w.i], had = (st.cut ||= {})[b] || 0;
     if (c > had) {
-      const pen = (c === 2 ? CUT_DEEP : CUT_LIGHT) - (had === 1 ? CUT_LIGHT : 0);
+      const pen = CUT_OF[c] - CUT_OF[had];
       st.cut[b] = c; st.pen += pen;
       return { pen, zone: c, cut: true };
     }

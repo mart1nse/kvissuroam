@@ -226,7 +226,8 @@ function cleanPose(p) {
   for (let i = 0; i < p.length; i++) {
     const v = p[i];
     if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-    const lim = i === 6 || i === 7 ? 150 : i === 14 ? 20000 : 100000;   // speed m/s, engine rpm, the rest
+    // speed m/s, engine rpm, the flags (the gear in 16384-245760 since 9 Dec 2026: src/net/multiplayer.js gearOfPose), the rest
+    const lim = i === 6 || i === 7 ? 150 : i === 14 ? 20000 : i === 20 ? 1 << 20 : 100000;
     out[i] = Math.max(-lim, Math.min(lim, v));
   }
   return out;

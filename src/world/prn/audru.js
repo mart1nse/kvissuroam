@@ -29,6 +29,7 @@ import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
 import { addRattle, RIB, quadLookup } from '../../race/rattle.js';
 import { createVerge } from '../../race/audruverge.js';
+import { homeApron } from './audruhome.js';
 import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
@@ -601,6 +602,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           if (s === PIT_SIDE && (i > N - 150 || i < 110)) continue;        // (the pit straight's own wide tarmac is no mouth)
           const [x, z] = at(i, s * (HW[i] + 0.35));
           if (onRallycross(x, z)) continue;                                 // (the rallycross goes through this mouth: left open)
+          if (homeApron(x, z)) continue;                                    // (none by the spawn: Martin 9 Dec 2026)
           spots.push([x, z, Math.atan2(NX[i], -NZ[i]) + (i % 6) * 0.13]);
         }
       }

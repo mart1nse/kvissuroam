@@ -19,6 +19,7 @@ import LAP from './audru.json';
 import { settle } from './knock.js';
 import { stoneKnock } from '../cars/stones.js';
 import { stats } from '../stats.js';
+import { HOME } from '../world/prn/audruhome.js';
 
 const BL = 1.3, BW = 0.34, TL = 0.9, H = 0.24;       // m: base length and width, top edge length, height
 const MASS = 6;
@@ -40,7 +41,11 @@ function inCircuit(x, z) {
 // a bend's ridges: { x, z, yaw } along its +2 s line, from the apex out both ways
 function bendSpots(k) {
   const out = []; let acc = 0, prev = null, onCircuit = false;
-  for (let i = 0; i < R.N; i++) {
+  // (its points in the course's order: the bend over point 0 from its first point before the end round past 0)
+  let i0 = 0;
+  if (R.BEND_K[0] === k && R.BEND_K[R.N - 1] === k) while (i0 > -R.N && R.BEND_K[wrap(i0 - 1)] === k) i0--;
+  for (let j = i0; j < i0 + R.N; j++) {
+    const i = wrap(j);
     if (R.BEND_K[i] !== k) continue;
     if (inCircuit(R.P[i][0], R.P[i][1]) > 0) onCircuit = true;
     const sd = R.BEND[i], d = (sd > 0 ? R.WL[i] : R.WR[i]) + R.CUT_FREE + R.SHIFT[i];
@@ -49,7 +54,7 @@ function bendSpots(k) {
     const a = R.P[wrap(i - 10)], b = R.P[i], c = R.P[wrap(i + 10)];
     let turn = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
     turn = Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
-    prev = q; out.push({ q, acc, turn });
+    prev = q; out.push({ q, acc, turn, i });
   }
   if (onCircuit || out.length < 3) return [];
   let ax = 0;
@@ -60,7 +65,7 @@ function bendSpots(k) {
     let j = 1;
     while (j < out.length - 1 && out[j].acc < s) j++;
     const a = out[j - 1], b = out[j], u = (s - a.acc) / ((b.acc - a.acc) || 1);
-    return { x: a.q[0] + (b.q[0] - a.q[0]) * u, z: a.q[1] + (b.q[1] - a.q[1]) * u, yaw: Math.atan2(b.q[0] - a.q[0], b.q[1] - a.q[1]) };
+    return { x: a.q[0] + (b.q[0] - a.q[0]) * u, z: a.q[1] + (b.q[1] - a.q[1]) * u, yaw: Math.atan2(b.q[0] - a.q[0], b.q[1] - a.q[1]), k, i: a.i };
   };
   const pick = [];
   for (let s = A; s <= end - 0.7; s += step(s)) pick.push(at(s));
@@ -82,6 +87,7 @@ export function ridgeSpots(RX) {
       if (ends.some(([x, z]) => inCircuit(x, z) > -3)) continue;
       if (ends.some(([x, z]) => stacks.some((p) => Math.hypot(p[0] - x, p[1] - z) < 1.1) || Math.hypot(tx - x, tz - z) < 2.0)) continue;
       if (ends.some(([x, z]) => towers.some((p) => Math.hypot(p[0] - x, p[1] - z) < 2.2))) continue;
+      if (ends.some(([x, z]) => Math.hypot(x - HOME.x, z - HOME.z) < 20)) continue;   // (the spawn's apron: Martin 9 Dec, none there)
       if (spots.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 1.9)) continue;      // (where two bends' rows meet)
       spots.push(s);
     }

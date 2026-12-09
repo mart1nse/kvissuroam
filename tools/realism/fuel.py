@@ -36,7 +36,10 @@ CARPORT = (70, 70, 74)
 
 # dressed by hand already (their own canopies, pumps and pylons): [x, z] of the station
 HAND = {
-    'parnu': [],
+    'parnu': [
+        [152.79, 839.45],      # Olerex Papsaare, Haapsalu mnt 45 (prn/papsaare.js)
+        [387.07, 894.15],      # Circle K Papsaare, Haapsalu mnt 43a (prn/papsaare.js)
+    ],
     'tallinn': [
         [-5317.5, 2138.5],     # Circle K, Põhja pst (linnahallaround.js)
         [-11288.5, 4478.5],    # Circle K, Haabersti (haabersti.js)

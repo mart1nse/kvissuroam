@@ -5,6 +5,7 @@
 // seconds counted again (every measure EASE metres in the car's favour, so an honest lap is never charged more than
 // the page charged it), as worker/velocheck.js does the velodrome's.
 import { newLap, judgeStep, crossed, lapDone, where, FINISH_I, N } from '../src/race/rxrules.js';
+import RX from '../src/race/audrurx.json';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
@@ -31,4 +32,23 @@ export function rxCheck(xs, zs, pen = 0) {
   if (!lapDone(st)) return 'not round the course';
   if (st.pen > pen) return `penalties: the drive has ${st.pen} s of corner cuts, its time ${pen}`;
   return '';
+}
+
+// Which of a lap's places are on the course's gravel, for the car check (src/race/plausible.js judgeDrive's `loose`:
+// judged there against what the car can do on loose ground, as a Majoraadi run's gravel is). Until 9 Dec 2026 a
+// rallycross lap was judged as if all of it were tarmac, so a car tuned for more grip on the gravel passed. Only the
+// places plainly on it: the gravel stretch less its BLEND metres into the tarmac at either end, and inside the borders
+// (LOOSE_IN m past one still counts; the grass beside it is judged as tarmac, which only errs in the driver's favour).
+// The 41 drives logged by then (tools/fixtures/replays-rx has the laps among them) read 0 s over either way.
+const LOOSE_IN = 0.5;
+const G0 = RX.gravel[0] + (RX.blend || 0), G1 = RX.gravel[1] - (RX.blend || 0);
+export function rxLoose(xs, zs) {
+  const n = xs.length, loose = new Uint8Array(n);
+  let h = -1;
+  for (let i = 0; i < n; i++) {
+    const w = where(xs[i], zs[i], h);
+    h = w.i;
+    loose[i] = w.i >= G0 && w.i <= G1 && w.out < LOOSE_IN ? 1 : 0;
+  }
+  return loose;
 }

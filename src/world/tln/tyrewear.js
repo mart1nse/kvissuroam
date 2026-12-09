@@ -86,6 +86,35 @@ const NOISE = `
   }
   float tyFbm(vec3 p) { return tyNoise(p) * 0.55 + tyNoise(p * 2.07 + 5.3) * 0.3 + tyNoise(p * 4.13 + 1.7) * 0.15; }`;
 
+// (a stack's 2nd and 3rd tyres set back from the road by aLean.x and aLean.y m: Martin 8 Dec 2026, Audru's lorry stacks,
+// "the lowest level of the tires is sort of sticking out ever so slightly more"; 0 for everything else. And off to the side,
+// along the wall, by aLean.z and aLean.w m: 9 Dec 15:45, "they do not need to be stacked perfectly when looking at them
+// squarly. they can move left and right abit". aLean.y below -0.5: the top tyre is missing ("have one top tyre from here
+// and there missing"), its vertices drawn as one point inside the bottom tyre. The shadow's depth material does the same.)
+const LEAN_VERTEX = `
+        {
+          vec2 rd = aWear.xy / max(length(aWear.xy), 1e-4);
+          float back = aTier > 1.5 ? aLean.y : aTier > 0.5 ? aLean.x : 0.0;
+          float side = aTier > 1.5 ? aLean.w : aTier > 0.5 ? aLean.z : 0.0;
+          transformed.xz -= rd * back - vec2(-rd.y, rd.x) * side;
+          if (aTier > 1.5 && aLean.y < -0.5) transformed = vec3(0.0, 0.1, 0.0);
+        }`;
+let DEPTH = null;
+function tyreDepthMaterial() {
+  if (DEPTH) return DEPTH;
+  DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  DEPTH.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 aWear;
+        attribute float aTier;
+        attribute vec4 aLean;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${LEAN_VERTEX}`);
+  };
+  DEPTH.customProgramCacheKey = () => 'tyreDepth1';
+  return DEPTH;
+}
+
 // sectors: painted round in sectors of white and dark blue, scuffed and grainy (the Audru rallycross's tractor tyre: Martin
 // 9 Dec 2026, "have the tractor tire painted with sectors of white and darker blue. scuffed and granular"; give it WHITE)
 const MATS = {};
@@ -99,15 +128,14 @@ export function tyreMaterial(variant = '') {
       .replace('#include <common>', `#include <common>
         attribute vec4 aWear;
         attribute float aTier;
-        attribute vec2 aLean;
+        attribute vec4 aLean;
         varying vec3 vTyP;
         varying vec4 vWear;
         varying vec3 vTyRub;
         varying float vTySeed;`)
       // (a stack's 2nd and 3rd tyres set back from the road by aLean.x and aLean.y m: Martin 8 Dec 2026, Audru's lorry
       // stacks, "the lowest level of the tires is sort of sticking out ever so slightly more"; 0 for everything else)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        transformed.xz -= aWear.xy / max(length(aWear.xy), 1e-4) * (aTier > 1.5 ? aLean.y : aTier > 0.5 ? aLean.x : 0.0);`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${LEAN_VERTEX}`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         vTyP = position;
         vWear = aWear;
@@ -198,9 +226,12 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack(), mat = tyreMa
   g.setIndex(base.index);
   for (const a in base.attributes) g.setAttribute(a, base.attributes[a]);
   g.setAttribute('aWear', wear);
-  const lean = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+  const lean = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   g.setAttribute('aLean', lean);
   const im = new THREE.InstancedMesh(g, mat, n);
+  // (its shadow from the tyres where they are drawn, only where a stack is drawn off true: the Audru rallycross's; Pirita's
+  // walls keep the plain depth program, no new shader for the hotlapped laps)
+  if (stacks.some((st) => st.lean || st.top === false)) im.customDepthMaterial = tyreDepthMaterial();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   let sd = seed >>> 0 || 1;
   const rnd = () => ((sd = (sd * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -231,7 +262,8 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack(), mat = tyreMa
     else c.lerp(new THREE.Color(0.93, 0.89, 0.79), age * 0.6);
     c.multiplyScalar(st.colour === BLACK ? 0.9 + rnd() * 0.12 : 0.55 + rnd() * 0.45);
     im.setColorAt(k, c);
-    if (st.lean) lean.setXY(k, st.lean[0], st.lean[1]);
+    // (lean: [2nd back, 3rd back, 2nd side, 3rd side] m; top: false for a stack whose top tyre is missing)
+    if (st.lean || st.top === false) lean.setXYZW(k, st.lean?.[0] || 0, st.top === false ? -1 : st.lean?.[1] || 0, st.lean?.[2] || 0, st.lean?.[3] || 0);
   }
   im.instanceMatrix.needsUpdate = true;
   im.instanceColor.needsUpdate = true;

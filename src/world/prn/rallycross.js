@@ -296,7 +296,7 @@ export function rxWorld(world) {
     // (at the apexes of the black and white walls a car's nose may come over the bottom tyre's edge, under the upper
     // tyres set back there: Martin 9 Dec 2026, "allow more cutting with the bumper and front of the car"; up to 6 cm)
     const bw = !rwWall(w);
-    const stacks = w.pts.map(([x, z], k) => ({ x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k), ins: bw ? APEX_IN * apexAt(x, z) : 0 }));
+    const stacks = w.pts.map(([x, z], k) => ({ x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k), ins: bw ? APEX_IN * apexAt(x, z) : 0, top: !topGone(w, k) }));
     walls.push({ w, g: givingWall(world, stacks, `rallycross ${w.name}`, LORRY) });
   }
   walls.push({ tractor: true, g: givingWall(world, [{ x: RX.tractor[0], z: RX.tractor[1], bx: 1, bz: 0, room: 9 }], 'rallycross tractor tyre', TRACTOR) });
@@ -331,6 +331,19 @@ const paint = (w, k) => (rwWall(w) ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE :
 // bumper and front of the car". 2nd tyre up to 16 cm more, 3rd up to 24 cm; the physics' stacks let a car's outline 6 cm
 // nearer there, over the bottom tyre's edge, LORRY_T 28 cm high: under most bumpers)
 const APEX_LEAN = [0.16, 0.24], APEX_IN = 0.06;
+// (the black and white walls' stacks not stacked true: Martin 9 Dec 2026 15:45, "in a few of the blackwhite tyre columns,
+// they do not need to be stacked perfectly when looking at them squarly. they can move left and right abit. have one top
+// tyre from here and there missing". About a third of the stacks have the 2nd and 3rd tyres slid along the wall, 3-7 and
+// 4-11 cm, either way; one in 14 or so has no top tyre (never two side by side; the physics' stack is two high there).
+// Its own luck from the wall's name and the stack's place, the same for rxWorld's physics and the drawing.)
+const hash = (str, k, salt) => { let h = 2166136261 ^ (k * 374761393 + salt * 668265263); for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+const topGone = (w, k) => !rwWall(w) && hash(w.name, k, 1) < 0.075 && !(k > 0 && hash(w.name, k - 1, 1) < 0.075);
+function slide(w, k) {
+  if (rwWall(w) || hash(w.name, k, 2) > 0.35) return [0, 0];
+  const s2 = (hash(w.name, k, 3) < 0.5 ? -1 : 1) * (0.03 + 0.04 * hash(w.name, k, 4));
+  const s3 = (hash(w.name, k, 5) < 0.7 ? Math.sign(s2) : -Math.sign(s2)) * (0.04 + 0.07 * hash(w.name, k, 6));
+  return [s2, s3];
+}
 // (how much a place by the course is at a bend's apex, 0..1: the course's turn over 10 m either side of its nearest point,
 // from 0.2 rad up to 0.7. Martin 9 Dec 2026: the walls "worn and more so in the apexes")
 const apexAt = (x, z) => {
@@ -596,7 +609,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
           // (worn all along, the paint scraped and grimed most where the bend is sharpest)
           const ap = apexAt(x, z), hs = Math.sin(k * 12.9898 + seed * 0.37) * 43758.5453, d = hs - Math.floor(hs);   // (its own luck, not from r(): the leans stay as they were)
           const ia = rwWall(w) ? 0 : ap, la = a + APEX_LEAN[0] * ia, lb = Math.min(0.46, b + APEX_LEAN[1] * ia);
-          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [la + o, lb + o] };
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [la + o, lb + o, ...slide(w, k)], top: !topGone(w, k) };
         }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;

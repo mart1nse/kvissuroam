@@ -71,6 +71,7 @@ import { PS_CARS } from './tln/peetriselver.js';
 import { PE_CARS } from './tln/peetrieast.js';
 import { PRN_ROWS, PRN_BUSES } from './prn/parkedprn.js';
 import { onTopOf } from '../cars/tops.js';
+import { AUDRU_ROWS, AUDRU_CARS } from './prn/audrupaddock.js';
 
 // ---------------------------------------------------------------- what stands where
 // paint: colour, and solid (not metallic) for the plain whites
@@ -149,11 +150,13 @@ function rowSpots(rows, models) {
 // every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
 function allSpots() {
   // (Pärnu was getting Tartu's 566, at Tartu's places on Pärnu's map: three cars and a bus stood on the Audru circuit,
-  // two of them at its line. Martin 5 Dec 2026: "remove parked cars from the track". Since 9 Dec its own few, all in
-  // town: src/world/prn/parkedprn.js)
+  // two of them at its line. Martin 5 Dec 2026: "remove parked cars from the track". Since 9 Dec its own few, in
+  // town: src/world/prn/parkedprn.js, and on the Audru circuit's paddock and in its garages: src/world/prn/audrupaddock.js)
   if (PARNU) {
     const out = rowSpots(PRN_ROWS, MODELS);
     PRN_BUSES.forEach(([x, z, yaw], i) => out.push({ key: `pb${i}`, x, z, yaw, id: 'bus', paint: null, bus: true }));
+    out.push(...rowSpots(AUDRU_ROWS, MODELS));
+    AUDRU_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `au${i}`, x, z, yaw, id, paint, lift }));
     return out;
   }
   if (TALLINN) {

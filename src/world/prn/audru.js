@@ -164,7 +164,8 @@ const BEHIND = (() => {
     if (j) L.push(L[j - 1] + Math.hypot(back[j][0] - back[j - 1][0], back[j][1] - back[j - 1][1]));
   }
   const out = [];
-  for (const [d0, d1] of [[6, 28], [31, 53], [56, 78], [81, 103]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'linnaringBoard', pts }); }
+  // (one long board since Martin 9 Dec 14:47 "here as well continuous": was four boards at 6-28, 31-53, 56-78, 81-103 m)
+  for (const [d0, d1] of [[6, 103]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'linnaring', pts }); }
   return out;
 })();
 const BOARDS = [...FAST_BOARDS, ...BEHIND];

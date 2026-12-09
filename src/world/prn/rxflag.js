@@ -2,18 +2,19 @@
 // the middle, reading from totp to bottom: L I N N A R I N G", with a photo of a row of feather flags).
 //
 // A fibreglass pole from the tyre's hole, straight up and bent over at the top towards the flag's free edge; the sail
-// 0.9 m wide and 3.6 m tall from about a metre over the ground, its top following the pole's bend. Charcoal with the
-// letters of LINNARING stacked upright from top to bottom in white and the logo's pink sun above them, as the ridges'
-// faces (src/race/rxridges.js), readable from both sides (the back a second mesh with the picture flipped). It bellies a little.
+// 0.9 m wide and 3.6 m tall from about a metre over the ground, its top following the pole's bend. The aqua LINNARING
+// banner's look (sailPicture) with the letters stacked upright from top to bottom, readable from both sides (the back a second mesh with the picture flipped). It bellies a little.
 // Three meshes, nothing per frame: it moves only when the tyre is shoved (follow(), from the wall's offset).
 import * as THREE from 'three';
 import { stir } from '../../still.js';
+import { pastel } from '../pastel.js';
+import { FONT, loadFont } from '../hologram.js';
+import { drawSunMark } from './audruads.js';
 
 const W = 0.9;                    // m, the sail's width
 const BOT = 1.05, TOP = 4.65;     // m over the ground: the sail's foot, the bent pole's tip
 const BEND = 1.3;                 // m: the top length over which the pole bends across to the free edge
 const POLE_R = 0.022;
-const COLOURS = { body: '#3a3b42', word: '#efebe8', sun: '#e59ac4' };
 const LETTERS = 'LINNARING';
 
 // the pole's line in the flag's plane: (u across from the pole's foot, y up), s 0 at the bend's start to 1 at the tip
@@ -25,26 +26,52 @@ function poleU(y) {
   return bendAt(s)[0];
 }
 
+// the font of the loading screen's logo, asked for as this module loads (rallycross.js waits for it before painting)
+let fontOk = false;
+loadFont().then(() => { fontOk = true; });
+export const flagFontReady = () => fontOk;
+
+// the sail's picture: the aqua LINNARING banner round the Audru circuit (Martin 9 Dec 2026, of the flag: "can you perhaps
+// use for the green background + font option from the parallel thread": drawLinnaringBanner 'g' in audruads.js), its
+// letters stacked: teal into deep turquoise, the loading screen's heavy italic, LINNA in chrome (white to cyan, a blue
+// break, pale cyan) with a hot pink drop, RING in the sun's yellow to pink to violet with a dark violet drop, each with
+// its haze. Painted outside the pastel rule, as the banners: the logo's own colours.
 function sailPicture() {
-  const c = document.createElement('canvas');
-  c.width = 160; c.height = 640;
-  const x = c.getContext('2d');
-  x.fillStyle = COLOURS.body; x.fillRect(0, 0, c.width, c.height);
-  // (v: 0 at the sail's foot, 1 at the tip; the canvas's top is the tip)
-  const yOf = (y) => c.height * (1 - (y - BOT) / (TOP - BOT));
-  // the sun, in the sail's widest part under the bend
-  const cy = yOf(TOP - BEND - 0.05), r = 36, sx = 80;
-  x.fillStyle = COLOURS.sun; x.beginPath(); x.arc(sx, cy, r, 0, Math.PI * 2); x.fill();
-  x.fillStyle = COLOURS.body;
-  for (const [o, h] of [[0.12, 0.08], [0.32, 0.1], [0.55, 0.14]]) x.fillRect(sx - r, cy + r * (0.05 + o * 1.5), 2 * r, r * h * 1.5 + 1);
-  // the letters, one under another, from under the sun to near the foot
-  const y0 = cy + r + 22, y1 = c.height - 14, step = (y1 - y0) / LETTERS.length;
-  x.fillStyle = COLOURS.word; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = `900 ${Math.round(step * 0.95)}px "Avenir Next", "Futura", "Century Gothic", "Trebuchet MS", sans-serif`;
-  for (let k = 0; k < LETTERS.length; k++) x.fillText(LETTERS[k], 80, y0 + step * (k + 0.5));
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
+  const was = pastel.on;
+  pastel.on = false;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 192; c.height = 768;
+    const g = c.getContext('2d'), Wc = c.width, Hc = c.height;
+    const band = g.createLinearGradient(0, 0, 0, Hc);
+    band.addColorStop(0, '#16b8c4'); band.addColorStop(1, '#0b6f9a');
+    g.fillStyle = band; g.fillRect(0, 0, Wc, Hc);
+    // (v: 0 at the sail's foot, 1 at the tip; the canvas's top is the tip. Martin 9 Dec 14:40: "shift the text and logo
+    // more up, so it fills the flag abit better": the logo's sun up in the bend, the letters from under it to the foot,
+    // drawn wider than the font so they fill the sail across)
+    const pxm = Hc / (TOP - BOT), yOf = (y) => Hc * (1 - (y - BOT) / (TOP - BOT)), xOf = (u) => (u / W) * Wc;
+    const sunY = TOP - 0.6, sunD = 0.56 * pxm, sunX = (xOf(poleU(sunY + 0.28)) + Wc) / 2;
+    drawSunMark(g, sunX - sunD / 2, yOf(sunY) - sunD * 0.56, sunD, { tile: null });
+    const y0 = yOf(TOP - 0.95), y1 = Hc - 10, step = (y1 - y0) / LETTERS.length, size = step * 0.98, wide = 1.45;
+    g.font = `italic 900 ${Math.round(size)}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const d = size * 0.06, cx = Wc * 0.5 / wide;
+    g.save(); g.scale(wide, 1);
+    for (let k = 0; k < LETTERS.length; k++) {
+      const y = y0 + step * (k + 0.5), top = y - size * 0.5, bot = y + size * 0.5, linna = k < 5;
+      const fill = g.createLinearGradient(0, top, 0, bot);
+      if (linna) { fill.addColorStop(0.1, '#ffffff'); fill.addColorStop(0.48, '#2ff3ff'); fill.addColorStop(0.52, '#2b6bff'); fill.addColorStop(1, '#c9f9ff'); }
+      else { fill.addColorStop(0.15, '#ffd45e'); fill.addColorStop(0.55, '#ff5fa2'); fill.addColorStop(1, '#8a3ffc'); }
+      g.fillStyle = linna ? '#ff2bd6' : '#2b0a5c'; g.fillText(LETTERS[k], cx + d / wide, y + d);
+      g.shadowColor = linna ? 'rgba(47,243,255,0.55)' : 'rgba(255,95,162,0.6)'; g.shadowBlur = size * 0.22;
+      g.fillStyle = fill; g.fillText(LETTERS[k], cx, y);
+      g.shadowBlur = 0;
+    }
+    g.restore();
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  } finally { pastel.on = was; }
 }
 
 // x, z: the tyre's middle, y: the ground there; wall: the tyre's giving wall (its stack 0's offset dx, dz)

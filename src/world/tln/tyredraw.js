@@ -119,7 +119,7 @@ export function backBoards(front, back, depth, y, every = 3, chunk = 6) {
 // opts: addTyreWall's (the tyres' size and weight; tyres: how many high a stack is, 5 by default)
 export function givingWall(world, stacks, name, opts = {}) {
   const high = opts.tyres || 5;
-  const W = addTyreWall(world, stacks.map((s) => ({ x: s.x, z: s.z, bx: s.bx, bz: s.bz, room: s.room, ins: s.ins, tyres: s.short ? high - 1 : s.top === false ? high - 1 : high })), { name, ...opts });
+  const W = addTyreWall(world, stacks.map((s) => ({ x: s.x, z: s.z, bx: s.bx, bz: s.bz, room: s.room, ins: s.ins, foot: s.foot, tyres: s.short ? high - 1 : s.top === false ? high - 1 : high })), { name, ...opts });
   return {
     W,
     mesh(list, seed, shape, mat) {

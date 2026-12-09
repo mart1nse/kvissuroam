@@ -5,7 +5,8 @@
 //  - it never ends up on or over a wall (no riding: the body never higher than a kerb's knock over the ground) and is
 //    stopped on the course's side of it, at the latest by the bank behind;
 //  - the stacks give (shoved back, squeezed) and the garage stands them up again;
-//  - the tractor tyre throws a slow car back and stays put; a very hard hit shoves it, a little.
+//  - the tractor tyre throws a slow car back and stays put; a very hard hit shoves it, a little;
+//  - a car brushing along a wall over the bottom tyres only is hardly slowed, rocked or turned (a cushion, 9 Dec 2026).
 //   node tools/rx-tyre-wall-test.mjs [car]        (vite dev server on :5173, Playwright)
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -66,6 +67,38 @@ for (const [wall, frac, kmh, ang] of [['esses right', 0.5, 30, 0], ['esses right
   check(r.rise < 0.9, `${wall}: not carried up on it`, d);
   check(r.moved > 0, `${wall}: the stacks give`, d);
   check(r.mended, `${wall}: the garage stands them up again`);
+}
+
+// brushing the bottom tyres (Martin 9 Dec 2026 21:42: "make it even less impactful when hittin the bottom layer tires"):
+// along a wall a few degrees in towards it, the car's side over the bottom tyres short of the upper ones. Against the same
+// drive past nothing (aimed 0.5 m off the stacks): at most 2.5 km/h more lost in 70 frames, the body rocked under 4 deg,
+// turned under 6 deg, no stack shoved
+const brush = (wall, frac, kmh, ang, depth) => p.evaluate(async ([wall, frac, kmh, ang, depth]) => {
+  const RX = (await import('/src/race/audrurx.json')).default, g = __game, car = g.car, w = g.world;
+  const { tyreWallInfo } = await import('/src/cars/tyrewall.js');
+  g.rxPlace().mend();
+  const W = RX.walls.find((q) => q.name === wall), k = Math.round((W.pts.length - 1) * frac), m = W.pts[k], [bx, bz] = W.back[k];
+  const o = W.pts[Math.min(W.pts.length - 1, k + 1)], q0 = W.pts[Math.max(0, k - 1)];
+  let ux = o[0] - q0[0], uz = o[1] - q0[1]; const ul = Math.hypot(ux, uz); ux /= ul; uz /= ul;
+  const a = (ang * Math.PI) / 180, dx = ux * Math.cos(a) + bx * Math.sin(a), dz = uz * Math.cos(a) + bz * Math.sin(a);
+  const off = 0.5 + (car.halfWid || 0.9) - depth, x0 = m[0] - bx * off - dx * 14, z0 = m[1] - bz * off - dz * 14;
+  await w.loadAround?.(x0, z0, 150);
+  g.place({ x: x0, z: z0, yaw: Math.atan2(dx, -dz) });
+  g.rxPlace().update(car);
+  for (let t = 0; t < 30; t++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); }
+  car.vx = kmh / 3.6; car.vy = 0; car.yawRate = 0;
+  const yaw0 = car.yaw;
+  let roll = 0;
+  for (let t = 0; t < 70; t++) { g.sim(1 / 60, {}); g.rxPlace().tick(car, 1 / 60); roll = Math.max(roll, Math.abs(car.roll || 0)); }
+  const wi = tyreWallInfo(w).find((q) => q.name === `rallycross ${wall}`);
+  const r = { v: Math.hypot(car.vx, car.vy) * 3.6, roll: roll * 57.3, turned: Math.abs(car.yaw - yaw0) * 57.3, moved: wi.moved };
+  g.rxPlace().mend();
+  return r;
+}, [wall, frac, kmh, ang, depth]);
+for (const [wall, frac, kmh, ang, depth] of [['esses right', 0.5, 70, 3, 0.1], ['esses right', 0.5, 70, 6, 0.1], ['top left', 0.4, 80, 4, 0.1], ['pond corner', 0.5, 60, 5, 0.15]]) {
+  const r = await brush(wall, frac, kmh, ang, depth), ref = await brush(wall, frac, kmh, 0, -0.5);
+  const d = `${kmh} km/h ${ang} deg: ${r.v.toFixed(1)} km/h 70 frames on (past nothing ${ref.v.toFixed(1)}), rocked ${r.roll.toFixed(1)} deg, turned ${r.turned.toFixed(1)} deg, ${r.moved} stacks moved`;
+  check(ref.v - r.v < 2.5 && r.roll < 4 && r.turned < 6 && r.moved === 0, `${wall}: brushing the bottom tyres hardly slows or rocks the car`, d);
 }
 
 // over the bank from behind (Martin 8 Dec 2026: "make the earth wall behind tire stacks liek an actual bump, so i can drive

@@ -73,6 +73,12 @@ const BOOSTING = 128;            // flag: a Rocket's rear nozzles are blowing (s
 // the flags, 0 from a page from before this, then kb, pad, wheel, touch (src/race/inpicons.js)
 const INP_SHIFT = 10, INP_KINDS = ['', 'kb', 'pad', 'wheel', 'touch'];
 export const inpOfPose = (p) => INP_KINDS[((p?.[20] | 0) >> INP_SHIFT) & 7] || null;
+// the gear it is in (Martin 9 Dec 2026: "replays and watching are missing the gear change sounds"): bits 16384-245760 of
+// the flags, 0 from a page from before this, 15 in neutral (the drag strip's lever, the MANUAL gearbox), else the gear.
+// The others hear its changes from it (src/audio-shift.js remoteShift), and a lap's or a drag race's replay keeps it.
+// (worker/index.js cleanPose lets the flags go to 2^20 for it)
+const GEAR_SHIFT = 14, GEAR_N = 15;
+export const gearOfPose = (p) => { const g = ((p?.[20] | 0) >> GEAR_SHIFT) & 15; return g === GEAR_N ? -1 : g; };
 // A see-through car's solid pieces where the picture has edge smoothing (see setFade): not blended, but each pixel's
 // samples given to the piece in the share of its strength (alpha to coverage), so many pixels a sample more and so
 // many a sample less by a fine pattern on the screen (the 4 by 4 ordered one; COVER_FADE is one sample's share).
@@ -1213,6 +1219,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     r.rpm = has ? p[14] : 0;
     r.slipV = r.slipVF = r.slipVR = has ? p[15] : 0;
     r.skidF = has ? p[16] : 0; r.skidR = has ? p[17] : 0; r.rubF = has ? p[18] : 0; r.rubR = has ? p[19] : 0;
+    r.gear = gearOfPose(p);                                       // (0: not sent, -1: neutral)
     r.revCut = flags & 1; r.inWater = !!(flags & 2); r.paved = !!(flags & 4); r.fanOff = !!(flags & FANS_OFF);
     // (the ground under it, for the sound of its wheels spinning on loose ground: 1 paved, 2 gravel, 3 dirt, 0 grass)
     r.ground = r.paved ? 1 : flags & 16 ? 2 : flags & 32 ? 3 : r.inWater ? 4 : 0;
@@ -1626,10 +1633,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // wheelspin, how hard each axle is sliding and rubbing, and flags (1 on the rev limiter, 2 in water,
     // 4 on paving, 8 on a hotlap: the lap timer is running, 16 on gravel, 32 on dirt; none of 4/16/32 out of
     // the water is grass; 64 just put on the start and in the start lane; 128 a Rocket's BOOST; 256 its fans switched off; 512 thrown over by a hard crash; 1024-4096 what drives it, INP_KINDS; 8192 on the way
-    // to Pirita-Kose's line from its start, OUTLAP)
+    // to Pirita-Kose's line from its start, OUTLAP; 16384-245760 the gear, gearOfPose)
     out[14] = car.rpm || 0; out[15] = car.slipV || 0; out[16] = car.skidF || 0; out[17] = car.skidR || 0; out[18] = car.rubF || 0; out[19] = car.rubR || 0;
     out[20] = (cutHold > 0 ? 1 : 0) | (car.inWater ? 2 : 0) | (car.surface === 1 ? 4 : 0) | (hot ? HOT : 0) | (lane ? FRESH : 0) | (lane && out1 ? OUTLAP : 0) | (car.surface === 2 ? 16 : car.surface === 3 ? 32 : 0) | (car.thrustN > 0 ? BOOSTING : 0) | (car.fanOff ? FANS_OFF : 0) | (car.crash ? CRASH_FLAG : 0)
-      | (Math.max(0, INP_KINDS.indexOf(inp() || '')) << INP_SHIFT);
+      | (Math.max(0, INP_KINDS.indexOf(inp() || '')) << INP_SHIFT)
+      | ((car.neutral ? GEAR_N : Math.max(1, Math.min(14, car.gear | 0))) << GEAR_SHIFT);
     return out;
   }
   function update(car, dt, active) {

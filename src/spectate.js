@@ -10,7 +10,7 @@ import { CARS } from './cars/specs.js';
 import { evKw } from './cars/physics.js';
 import { THUMB } from './net/people.js';
 import { inpIcon } from './race/inpicons.js';
-import { inpOfPose } from './net/multiplayer.js';
+import { inpOfPose, gearOfPose } from './net/multiplayer.js';
 
 const LOST_S = 30;                 // a watched player in the garage this long: on to the next player (or back to your car)
 const QUIET_S = 6;                 // and gone quiet any other way (another tab, app or lost signal; Martin 2026-11-24:
@@ -262,6 +262,8 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
         view.x = p[0]; view.z = p[1]; view.y = p[2]; view.yaw = p[3]; view.pitch = p[4]; view.roll = p[5];
         view.vx = p[6] * fx + p[7] * fz; view.vy = p[6] * rx + p[7] * rz;
         view.rpm = p[14] ?? 0; view.reversing = !!p[10]; view.inWater = !!((p[20] || 0) & 2);
+        // (the gear they are in, sent since 9 Dec 2026: the dial's D3; none from before)
+        { const g = gearOfPose(p); view.gear = g > 0 ? g : g < 0 ? view.gear : ''; }
         // (an electric car's power dial, from what it sends: pedal, brake light, motor revs and speed)
         view.kw = s.engine.type === 'ev' ? evKw(s, p[12] || 0, p[9] || 0, (view.rpm * Math.PI / 30 / s.gears[0]) * s.wheelRadius, Math.abs(view.vx), view.reversing) : 0;
         view.spec = s; view.halfLen = o.halfLen; view.halfWid = o.halfWid; view.mark = o.colour;

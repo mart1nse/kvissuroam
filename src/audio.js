@@ -8,7 +8,7 @@
 import { ENGINE_SOUNDS } from './engine-sounds.js';
 import { createSpace, chaseBack, revRoom } from './audio-space.js';
 import { blowOff, shiftBlowOff } from './audio-turbo.js';
-import { createShiftSound, clunk, chirp, heardFirst } from './audio-shift.js';
+import { createShiftSound, remoteShift, clunk, chirp } from './audio-shift.js';
 import { createFan, FAN_UP } from './audio-fan.js';
 import { createMotor, motorKind, motorRegen, plainWhine, plainWhineHz, hasFifth, fifthShare, FIFTH } from './audio-motor.js';
 import { createSqueal, createGravel, loadTyreWorklet, setSquealKind, squealKind, EV_SQUEAL_TRIM } from './audio-tyres.js';
@@ -619,6 +619,9 @@ export function createAudio() {
       } catch { v.synth = null; }
     }
     if (v.synth) v.synth.port.postMessage(v.cfg ? { config: v.cfg, state: { on: 0 } } : { state: { on: 0 } });
+    // (its gear changes: src/audio-shift.js remoteShift)
+    if (v.cfg) (v.shift ||= remoteShift()).reset();
+    v.boostSince = -1;
     // start silent and already at the right delay, so a car coming into earshot does not sweep in
     v.out.gain.cancelScheduledValues(t); v.out.gain.setValueAtTime(0, t);
     v.delay.delayTime.cancelScheduledValues(t); v.delay.delayTime.setValueAtTime(Math.min(0.95, d / SOUND), t);
@@ -646,23 +649,30 @@ export function createAudio() {
       v.fifth.frequency.setTargetAtTime(plainWhineHz(vw) * FIFTH, t, 0.05);
       v.fifthGain.gain.setTargetAtTime(g * f, t, 0.08);
     } else {
+      // its gear changes as our own car's are heard (Martin 9 Dec 2026, src/audio-shift.js remoteShift): the blip,
+      // crackle, bark and swing in its synthesiser, the clunks and the chirp here; and its revs winding up in 1st
+      const sh = v.shift && v.cfg ? v.shift.step(r, t) : null, thr = sh ? sh.thr : r.throttle;
       if (e.turbo) {
         const wh = e.turbo.whistle ?? 1;
         v.whine.frequency.setTargetAtTime(1400 + r.rpm * 0.35 * (0.4 + 0.6 * b), t, 0.08);
         v.whineGain.gain.setTargetAtTime(v.synth && v.cfg ? 0 : 0.016 * b * b * wh, t, 0.08);
-        if (r.throttle > 0.02) v.lastBoost = Math.max(v.lastBoost * 0.99, b);
-        else {
+        if (b > 0.6) { if (v.boostSince < 0) v.boostSince = t; } else v.boostSince = -1;
+        if (thr > 0.02) {
+          v.lastBoost = Math.max(v.lastBoost * 0.99, b);
+          // (an upshift: the valve vents in the gap before the gear bites, as on our own car)
+          if (sh?.cutOn && shiftBlowOff(ctx, noiseBuf, v.mix, b, e.turbo.bov, { held: v.boostSince < 0 ? 0 : t - v.boostSince, rev: r.rpm / e.redline })) v.lastPsh = t;
+        } else {
           if (v.lastBoost > 0.3 && t - v.lastPsh > 0.4) { blowOff(ctx, noiseBuf, v.mix, v.lastBoost, e.turbo.bov); v.lastPsh = t; }
           v.lastBoost = 0;
         }
       } else v.whineGain.gain.setTargetAtTime(0, t, 0.05);
       v.fifthGain.gain.setTargetAtTime(0, t, 0.05);
-      if (v.synth && v.cfg) {
-        // (its revs heard winding up in 1st gear as our own car's are, heardFirst in src/audio-shift.js; its gear is not
-        // sent, so 1st is where the road speed is under 1st gear's shift point)
-        const rise = v.cfg.firstRise && !r.reversing && (speed / s.wheelRadius) * s.gears[0] * s.finalDrive * (60 / (2 * Math.PI)) < e.shiftRpm ? v.cfg.firstRise : 0;
-        const rpm = (v.first || (v.first = heardFirst()))(t, r.rpm, rise, e.redline);
-        v.synth.port.postMessage({ state: { rpm: Math.max(rpm, e.idle * 0.8), throttle: r.throttle, boost: b, on: 1, redline: e.redline, idle: e.idle, cut: r.revCut && r.rpm - rpm < 250 ? 1 : 0, shift: 0 } });
+      if (sh) {
+        if (sh.clunk) clunk(ctx, noiseBuf, v.mix, sh.clunk.k, t + 0.005 + sh.clunk.after, sh.clunk.up);
+        if (sh.chirp) chirp(ctx, noiseBuf, v.mix, sh.chirp, t + 0.005);
+      }
+      if (v.synth && v.cfg && sh) {
+        v.synth.port.postMessage({ state: { gear: sh.gearIn, rpm: Math.max(sh.rpm, e.idle * 0.8), throttle: sh.throttle, boost: b, on: 1, redline: e.redline, idle: e.idle, cut: r.revCut && !sh.behind ? 1 : 0, shift: sh.shift ? 1 : 0, blip: sh.blip, crackle: sh.crackle, over: 0, bark: sh.bark, yank: sh.yank, yankId: sh.yankId, yankTight: sh.yankTight, hook: sh.hook } });
       }
     }
     // a Rocket's nozzles: the hiss, and the burst when it lifts off

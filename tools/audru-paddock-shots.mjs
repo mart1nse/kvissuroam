@@ -25,6 +25,9 @@ const VIEWS = [
   V('pitlane-open', 152, 2.0, -186.5, 166, 1.4, -179.5, 62),
   V('pitlane-front', 72, 2.0, -188, 72, 1.6, -179.5, 70),
   V('pitlane-nw', 10, 2.2, -187, -40, 1.6, -178, 55),
+  V('garage-close', 79, 1.7, -188, 87, 1.2, -176, 60),
+  V('garage-straight', 85.9, 1.6, -190, 85.9, 1.2, -175, 60),
+  V('garage-half', 117, 1.6, -188, 124.3, 1.0, -176, 60),
 ];
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: +(process.env.DSF || 1) });

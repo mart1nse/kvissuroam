@@ -139,10 +139,19 @@ export function tyreMaterial(variant = '') {
             // eight sectors round it, white and dark blue, their edges brushed by hand (a little wavy); the paint grainy
             // (speckles a few millimetres across, some flecks of the other colour) and scuffed in pale streaks
             float a = atan(dir.y, dir.x) / 6.2831853 + 0.5 + 0.012 * (tyNoise(vec3(dir * 6.0, y * 9.0) + 3.1) - 0.5);
-            float s = fract(a * 8.0), edge = smoothstep(0.0, 0.012, s) * (1.0 - smoothstep(0.988, 1.0, s));
+            // (Martin 9 Dec 2026 15:42, "it flickers": the 4 mm grain and the sectors' sharp edges were smaller than a pixel
+            // a few metres off and shimmered as the car moved. Each now fades by its own size on the screen (fwidth): the
+            // edges never sharper than a pixel and a half, the grain and flecks gone to their average where a cell is under
+            // a pixel, a coarser mottle carrying the grainy look further off)
+            float s = fract(a * 8.0), ew = clamp(fwidth(a * 8.0) * 1.5, 0.012, 0.08);
+            float edge = smoothstep(0.0, ew, s) * (1.0 - smoothstep(1.0 - ew, 1.0, s));
             float blue = mod(floor(a * 8.0), 2.0) * edge + (1.0 - edge) * 0.5;
-            vec3 g3 = floor(vTyP * 260.0);
-            float grain = tyHash(g3 + 0.5), fleck = step(0.993, tyHash(g3 * 1.7 + 9.1));
+            vec3 gp = vTyP * 200.0, g3 = floor(gp);
+            float near = 1.0 - smoothstep(0.35, 0.9, length(fwidth(gp)));
+            float grain = mix(0.5, tyHash(g3 + 0.5), near), fleck = step(0.993, tyHash(g3 * 1.7 + 9.1)) * near;
+            vec3 mp = vec3(dir * 40.0, y * 60.0);
+            float mottle = mix(0.5, tyNoise(mp + 7.7), 1.0 - smoothstep(0.5, 1.2, length(fwidth(mp))));
+            grain = grain * 0.6 + mottle * 0.4;
             blue = abs(blue - fleck);
             diffuseColor.rgb *= mix(vec3(1.0), vec3(0.034, 0.08, 0.254) * 1.25, blue);
             diffuseColor.rgb *= 0.82 + 0.3 * grain;

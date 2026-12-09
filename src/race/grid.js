@@ -32,6 +32,13 @@ export const RUMMU = { row: 3, colGap: 2.8, busRow: 2, busColGap: 3.6 };
 // in rows a little closer than a street grid's ("perhaps move each row a bit closer"), three buses. No cap below the
 // race's own thirty: the last rows stand in the bend.
 export const VELO_GRID = { row: 4, colGap: 2.3, busRow: 3, busColGap: 2.9, rowGap: 6 };
+// Audru's (Pärnu; Martin 9 Dec 2026 17:02, his screenshot: "for race start grid, make this the start point, remove 3-4 cones
+// that are in the way to the main straight aswell"): on the wide link road that comes up from the south-east to the
+// bottom bend before the main straight (lap ~1460), some 55 m before it, facing up the road (12 m across): four cars
+// abreast, three buses. AUDRU_LANE: the front row's middle and the way up the road; the cones across that road's mouth
+// are left out (src/world/prn/audru.js, within LANE_HALF of its middle line).
+export const AUDRU_LANE = (() => { const l = Math.hypot(0.814, 0.581); return { S: [175.6, 370.9], ux: -0.814 / l, uz: -0.581 / l, half: 5.8 }; })();
+export const AUDRU_GRID = { row: 4, colGap: 2.6, busRow: 3, busColGap: 3.4 };
 // how far behind the line a car's middle can stand at most (one car and the rest in buses): the server's box
 export const depthOf = (sh) => Math.max(...Array.from({ length: MAX_ON_GRID + 1 }, (_, c) => {
   const b = MAX_ON_GRID - c;
@@ -47,6 +54,7 @@ export const GRID_DEPTH = depthOf(KUUNI);
 //    line, 21 Nov), standing over towards Kaubamaja (kuuniSide).
 //  - Pirita-Kose: where the hotlap starts (the lap's spawn point, 610 m before the line, past Rummu kurv), the front
 //    row's middles level with it, up the straight of Rummu tee there.
+//  - Audru: on the link road up to the bottom bend before the main straight (AUDRU_LANE), the front row's middles at S.
 export function gridOf(lap) {
   const P = lap.pts, N = P.length;
   if (lap.name === 'Pirita-Kose') {
@@ -56,6 +64,11 @@ export function gridOf(lap) {
     const FRONT = NOSE + 2.2, s = P[i];
     const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
     return { A, ux, uz, shape: RUMMU, depth: depthOf(RUMMU), side: () => 0 };
+  }
+  if (lap.name === 'Audru') {
+    const { S: s, ux, uz } = AUDRU_LANE, FRONT = NOSE + 2.2;
+    const A = [s[0] + ux * (FRONT - GRID_LINE), s[1] + uz * (FRONT - GRID_LINE)];
+    return { A, ux, uz, shape: AUDRU_GRID, depth: depthOf(AUDRU_GRID), side: () => 0 };
   }
   const A = P[N - 30], L = Math.hypot(P[0][0] - A[0], P[0][1] - A[1]);
   return { A, ux: (P[0][0] - A[0]) / L, uz: (P[0][1] - A[1]) / L, shape: KUUNI, depth: GRID_DEPTH, side: kuuniSide };

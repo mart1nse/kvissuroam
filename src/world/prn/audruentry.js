@@ -77,6 +77,7 @@ const backOf = (k) => roadSideOf(FRONT, k, 1);          // (the service road's s
 // a long run of yellow boards, white ones, then red boards over red tyres; red tyres on round the bend, bare planks)
 const ZONES = [[0.22, 0.5, 'by'], [0.5, 0.63, 'bw'], [0.63, 0.86, 'br']];
 const RED_FROM = 0.63;
+const BOARD_W = 5.2, BOARD_H = 1.3, BOARD_Y = 0.98;     // (a board's length over two stretches, its height, its foot over the ground)
 const BLUE = new THREE.Color(0.32, 0.47, 0.86), YELLOW = new THREE.Color(0.95, 0.8, 0.28);
 // the boards keep their own yellow and red, a little muted (Martin: "design it with the colors"; as the Selver red is
 // kept, src/world/pastel.js); everything else here goes pastel as usual
@@ -162,19 +163,24 @@ const CELLS = {
     P.r(0, 0, ARCH_HALF + 0.2, 0.05, '#d4d2cc'); P.r(0, 1.25, ARCH_HALF + 0.2, 1.3, '#d4d2cc');
     P.text('CIRCUIT', 0.3, 0.63, 0.9, '#30333a', '900 %px "Arial Black", Arial, sans-serif', 'left');
   }],
-  // the hairpin's boards: yellow, white, red (no sponsors': the place's own names)
-  by: [2.6, 0.62, B_YELLOW, (P) => {
-    P.r(0, 0, 2.6, 0.05, B_YELLOW_EDGE); P.r(0, 0.57, 2.6, 0.62, B_YELLOW_EDGE);
-    P.text('AUDRU', 1.3, 0.31, 0.36, B_RED_TEXT, 'italic 900 %px Arial, sans-serif');
+  // the hairpin's boards: yellow, white, red (no sponsors': the place's own names); each board two stretches of planks
+  // long and BOARD_H tall (Martin 9 Dec 13:49: "make them quite a bit bigger so they stand out a bit more"; were 2.6 m by
+  // 0.62, the names half as tall), the plain ones (no name) on a stretch left over at a band's end
+  by: [BOARD_W, BOARD_H, B_YELLOW, (P) => {
+    P.r(0, 0, BOARD_W, 0.08, B_YELLOW_EDGE); P.r(0, BOARD_H - 0.08, BOARD_W, BOARD_H, B_YELLOW_EDGE);
+    P.text('AUDRU', BOARD_W / 2, BOARD_H / 2, 0.95, B_RED_TEXT, 'italic 900 %px Arial, sans-serif');
   }],
-  bw: [2.6, 0.62, '#f2f0ea', (P) => {
-    P.arc(0.42, 0.31, 0.2, B_RED_TEXT); P.arc(0.42, 0.31, 0.12, '#f2f0ea');
-    P.text('PÄRNU', 1.5, 0.31, 0.3, B_RED_TEXT, 'italic 800 %px Arial, sans-serif');
+  bw: [BOARD_W, BOARD_H, '#f2f0ea', (P) => {
+    P.arc(0.85, BOARD_H / 2, 0.44, B_RED_TEXT); P.arc(0.85, BOARD_H / 2, 0.27, '#f2f0ea');
+    P.text('PÄRNU', BOARD_W / 2 + 0.5, BOARD_H / 2, 0.86, B_RED_TEXT, 'italic 800 %px Arial, sans-serif');
   }],
-  br: [2.6, 0.62, B_RED, (P) => {
-    P.r(0, 0.03, 2.6, 0.07, '#f3e9e4'); P.r(0, 0.55, 2.6, 0.59, '#f3e9e4');
-    P.text('LINNARING', 1.3, 0.31, 0.3, '#f8f2ee', 'italic 900 %px Arial, sans-serif');
+  br: [BOARD_W, BOARD_H, B_RED, (P) => {
+    P.r(0, 0.05, BOARD_W, 0.12, '#f3e9e4'); P.r(0, BOARD_H - 0.12, BOARD_W, BOARD_H - 0.05, '#f3e9e4');
+    P.text('LINNARING', BOARD_W / 2, BOARD_H / 2, 0.8, '#f8f2ee', 'italic 900 %px Arial, sans-serif');
   }],
+  by1: [BOARD_W / 2, BOARD_H, B_YELLOW, (P) => { P.r(0, 0, BOARD_W / 2, 0.08, B_YELLOW_EDGE); P.r(0, BOARD_H - 0.08, BOARD_W / 2, BOARD_H, B_YELLOW_EDGE); }],
+  bw1: [BOARD_W / 2, BOARD_H, '#f2f0ea', () => {}],
+  br1: [BOARD_W / 2, BOARD_H, B_RED, (P) => { P.r(0, 0.05, BOARD_W / 2, 0.12, '#f3e9e4'); P.r(0, BOARD_H - 0.12, BOARD_W / 2, BOARD_H - 0.05, '#f3e9e4'); }],
 };
 
 // ---------------------------------------------------------------- building
@@ -318,9 +324,13 @@ function* buildBarrier(world, scene, group, shadows, giving, stacks, depth) {
   for (let k = 0; k < n; k += 4) ks.push(k);
   if (ks[ks.length - 1] !== n - 1) ks.push(n - 1);
   const PH = 1.62, PLANKS = 6;
+  // which band each stretch is in, and so how tall the posts at its ends stand (up to the boards' top)
+  const zoneOf = (j) => { const f = (ks[j] + ks[j + 1]) / 2 / (n - 1), z = ZONES.find(([f0, f1]) => f >= f0 && f < f1); return z ? z[2] : null; };
+  const zones = ks.slice(0, -1).map((_, j) => zoneOf(j));
   for (let j = 0; j < ks.length; j++) {
     const a = plank(ks[j]), ya = h(a[0], a[1]);
-    p.box(0.12, PH + 0.3, 0.12, WOOD, a[0], ya + PH / 2 - 0.1, a[1], rnd());
+    const tall = zones[j] || zones[j - 1], top = tall ? BOARD_Y + BOARD_H + 0.08 : PH + 0.05;
+    p.box(0.12, top + 0.25, 0.12, WOOD, a[0], ya - 0.25 + (top + 0.25) / 2, a[1], rnd());
     if (j + 1 === ks.length) break;
     const b = plank(ks[j + 1]), yb = h(b[0], b[1]), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, yaw = Math.atan2(-uz, ux), my = (ya + yb) / 2;
@@ -328,15 +338,31 @@ function* buildBarrier(world, scene, group, shadows, giving, stacks, depth) {
       const c = new THREE.Color(0xa59a8e).multiplyScalar(0.82 + rnd() * 0.24).getHex();
       p.box(l + 0.06, PH / PLANKS - 0.035, 0.05, c, (a[0] + b[0]) / 2, my + 0.06 + (q + 0.5) * (PH / PLANKS), (a[1] + b[1]) / 2, yaw);
     }
-    // a board over this stretch if it is in a band (on the planks' track side, over the tyres)
-    const f = (ks[j] + ks[j + 1]) / 2 / (n - 1), z = ZONES.find(([f0, f1]) => f >= f0 && f < f1);
-    if (z) {
-      K.cell(z[2]);
-      const o = -0.05;                                    // (out of the planks towards the track)
-      const [bx, bz] = backOf(ks[j]), [cx, cz] = backOf(ks[j + 1]);
-      K.CK.put([a[0] + bx * o, a[1] + bz * o], [b[0] + cx * o, b[1] + cz * o], Math.min(ya, yb) + 0.98, z[2], null);
-    }
+    // (behind a board's part over the planks: one more plank up to its top, so its back is not open from the road)
+    if (zones[j]) { const t = BOARD_Y + BOARD_H - PH - 0.06; p.box(l + 0.06, t, 0.05, 0x9a8f84, (a[0] + b[0]) / 2, my + PH + 0.06 + t / 2, (a[1] + b[1]) / 2, yaw); }
     if (jobs.late()) yield;
+  }
+  // the boards on the planks' track side, over the tyres: one board over each two stretches of a band, its two halves
+  // each flat on its own stretch (so it bends round with the wall), a plain half board on a stretch left at a band's end
+  const o = -0.05;                                        // (out of the planks towards the track)
+  const front = (j) => { const a = plank(ks[j]), [bx, bz] = backOf(ks[j]); return [a[0] + bx * o, a[1] + bz * o]; };
+  const ext = (a, b) => [a[0] + (b[0] - a[0]) * 2, a[1] + (b[1] - a[1]) * 2];
+  const W2 = BOARD_W / 2;
+  for (let j = 0; j < zones.length;) {
+    const z = zones[j];
+    if (!z) { j++; continue; }
+    const A = front(j), B = front(j + 1), ya = Math.min(h(...plank(ks[j])), h(...plank(ks[j + 1])));
+    if (zones[j + 1] === z) {
+      const C = front(j + 2), y = Math.min(ya, h(...plank(ks[j + 2]))) + BOARD_Y;
+      K.cell(z);
+      K.CK.put(A, ext(A, B), y, z, [[0, 0], [W2, 0], [W2, BOARD_H], [0, BOARD_H]]);
+      K.CK.put(ext(C, B), C, y, z, [[W2, 0], [BOARD_W, 0], [BOARD_W, BOARD_H], [W2, BOARD_H]]);
+      j += 2;
+    } else {
+      K.cell(z + '1');
+      K.CK.put(A, B, ya + BOARD_Y, z + '1');
+      j++;
+    }
   }
   yield;
   // the double guardrail down the east side: two steel beams on posts every 2 m

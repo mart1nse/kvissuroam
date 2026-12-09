@@ -34,7 +34,7 @@ import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
-import { bannerSet, boardFaces, anySeen, audruAdsReady } from './audruads.js';
+import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry } from './audruads.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -48,7 +48,9 @@ const BLUE = 0x7b91c0, WHITE = 0xdcd9d2, BLACK = 0x34353c, LINE = 0xe9e6df;
 const KERB_SHAPE = [[0, 0.004, 0], [0.12, 0.03, 0], [0.34, 0.06, 0], [0.56, 0.073, 0], [0.78, 0.069, 0], [1, 0.05, 0, 1], [1, 0.05, 1], [1, 0, 1]];
 const KERB_SLABS = 6;                    // slabs a flag band (his close-up)
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
-const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
+const BELT = 0x3a3940, BELT_TOP = 0x47464e;           // (a little faded since Martin 9 Dec 15:09; were 0x2c2b31, 0x3b3a41)
+// (a belt face's bands, and how far in (m, up to 3 cm) band edge r of point k on face e is pressed)
+const BELT_ROWS = 3, beltDent = (k, r, e) => { const v = Math.sin(k * 12.9898 + r * 78.233 + e * 37.719) * 43758.5453; return (v - Math.floor(v)) * 0.03; };
 // (the double W-beam rails: two beams' feet over the ground; a beam's profile as [up, out toward the track] in m; the
 // folds' tones: facing up, facing down)
 const RAIL_BEAMS = [0.3, 0.64], W_BEAM = [[0, 0.13], [0.035, 0.19], [0.11, 0.2], [0.155, 0.14], [0.2, 0.2], [0.275, 0.19], [0.31, 0.13]];
@@ -459,7 +461,9 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           const a = w.pts[j], b = w.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
           if (len > 6 || len < 0.01) continue;
           const ya = Y[j], yb = Y[j + 1];
-          if (w.k === 'g' && w.double) {
+          if (w.k === 'g') {
+            // (every steel rail round the circuit since Martin 9 Dec 15:10: "replacing them with the new design of the metal
+            // barriers"; the pit exit's low single beam too)
             // the newer steel barriers (the rail by the angle, its feed, the fast left-hander's): two W-beams one over
             // the other, bright galvanised, on posts with spacer blocks (Martin 9 Dec 14:52, two onboard stills: "increase
             // the detail and look of the metal barrier"); each fold its own face, lit by how it leans
@@ -479,15 +483,6 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
             if (j === w.pts.length - 2) box(b[0] - nx * 0.01, yb - 0.1, b[1] - nz * 0.01, 0.05, RAIL_BEAMS[1] + 0.42, 0.04, yaw, post);
             continue;
           }
-          if (w.k === 'g') {
-            // the guardrail after the pit wall's end (tools/race/audru-pitexit.py): one steel beam on posts, its two
-            // folds as two bands, low along the grass to the pit exit (Martin 5 Dec 2026: "the lower metal barrier")
-            quad(pos, col, idx, [[a[0], ya + 0.42, a[1]], [b[0], yb + 0.42, b[1]], [a[0], ya + 0.57, a[1]], [b[0], yb + 0.57, b[1]]], steel);
-            quad(pos, col, idx, [[a[0], ya + 0.57, a[1]], [b[0], yb + 0.57, b[1]], [a[0], ya + 0.72, a[1]], [b[0], yb + 0.72, b[1]]], white);
-            box(a[0], ya - 0.1, a[1], 0.07, 0.82, 0.07, 0, post);
-            if (j === w.pts.length - 2) box(b[0], yb - 0.1, b[1], 0.07, 0.82, 0.07, 0, post);
-            continue;
-          }
           if (w.k === 'r') {
             // the steel rail: three rails on posts; its last 2 m at the gantry's end red and white
             const last = j >= w.pts.length - 2 || j === 0;
@@ -501,7 +496,20 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           const up = (q, yy) => [q[0], yy + w.h, q[2]];
           if (w.k === 'b') {
             // a belt barrier: black conveyor belt a metre high, a post behind it every other stretch
-            quad(pos, col, idx, [al, bl, up(al, ya), up(bl, yb)], belt); quad(pos, col, idx, [br, ar, up(br, yb), up(ar, ya)], belt);
+            // (Martin 9 Dec 15:09: "aweflly deep black ... some unevenness so the light plays ... a bit more faded black":
+            // each face in BELT_ROWS bands, each band's edge pressed in a little where it meets the next stretch, so the
+            // faces lean a few degrees this way and that, and each band its own shade of a faded charcoal; only inward, so
+            // a banner over the face stays clear of it)
+            for (const e of [1, -1]) {
+              const ex = e * nx / (T / 2), ez = e * nz / (T / 2);
+              // (the foot and the top edge true: they meet the ground and the top)
+              const pt = (q, yy, k, r) => { const d = r === 0 || r === BELT_ROWS ? 0 : -beltDent(k, r, e) * 1.6; return [q[0] + ex * (T / 2 + d), yy - 0.4 + (w.h + 0.4) * r / BELT_ROWS, q[1] + ez * (T / 2 + d)]; };
+              for (let r = 0; r < BELT_ROWS; r++) {
+                const c = belt.clone().multiplyScalar(0.86 + beltDent(j, r + 7, e) * 9 + r * 0.04);
+                const q4 = [pt(a, ya, j, r), pt(b, yb, j + 1, r), pt(a, ya, j, r + 1), pt(b, yb, j + 1, r + 1)];
+                quad(pos, col, idx, e > 0 ? q4 : [q4[1], q4[0], q4[3], q4[2]], c);
+              }
+            }
             quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], beltTop);
             if (j % 2 === 0) box(a[0], ya, a[1], 0.06, w.h + 0.08, 0.06, 0, post);
             continue;
@@ -679,7 +687,8 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
     {
       const far = HW[0] + 1.0, pit = PIT.off + PIT_T / 2 + 0.15;
       const [x, z] = at(0, (FAR * far + PIT_SIDE * pit) / 2);
-      buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
+      const arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
+      linnaringGantry(arch, arch.depth);
     }
     done = true;
     // (the squares that came while it was being built: lifted now)

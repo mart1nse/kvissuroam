@@ -30,6 +30,7 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, tractorTyre, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
+import { FIN_OUT_L } from '../../race/rxrules.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import RUTS from '../../race/rxruts.json';
@@ -250,7 +251,10 @@ export function rxWorld(world) {
 // (a wall's stacks black, or red and white in turn: the fork nose's, Martin 8 Dec 2026 "add a red and white tire wall here")
 const paint = (w, k) => (w.paint === 'rw' ? (k % 2 ? WHITE : RED) : BLACK);
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
-const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6, FIN_OUT_L = 2.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high (FIN_OUT_L: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier)
+const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high (FIN_OUT_L, src/race/rxrules.js: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier, 2.8 m since 9 Dec 2026)
+// (the finish gantry's left tower gives a little before it stops a car brushing it, as the velodrome's outer tower: Martin
+// 9 Dec 2026, "make the edge sort of soft if you just glance at it")
+const FIN_GIVE_L = 0.25;
 const walls = [];
 // how far a stack's lowest tyre stands out towards the course (+) or back from it (-), m: Martin 8 Dec 2026, "regarding
 // the lowest tire in the 3fold bariiers. move some a bit out and some in"). The drawn stack moves and its 2nd and 3rd
@@ -533,7 +537,8 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       // (across: from the right border to the left; along: the course's way, square to it)
       const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl, tx = nz, tz = -nx;
       const r = -ARCH_OUT, l = wl + FIN_OUT_L, mid = (l + r) / 2;
-      buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
+      // (give: [the tower on the left (towards a, -1), the right])
+      buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false, give: [FIN_GIVE_L, 0] });
     }
     yield;
     // the black gantry over the start corridor's line (the line the RALLYCROSS button puts the car on): its two towers

@@ -2683,6 +2683,7 @@ function place(pose, keep = false) {
   ermJump?.reset();
   towerLap?.reset();
   if (!keep) audruPlace?.resetCones();            // (the Audru circuit's knocked cones stand again; R leaves them lying)
+  if (!keep) rxPlace?.resetRidges();             // (and the Audru rallycross's cut markers)
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
   $('#sunk').classList.add('hidden');
@@ -4034,6 +4035,7 @@ function frame(ts) {
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
+    rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
     // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
     if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; drag.expectCall(6000); }
     // (the drag strip's timeslip goes with the car until its ✕, or until a timed lap, a stage run or a race starts: Martin 27 Nov)

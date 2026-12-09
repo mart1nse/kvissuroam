@@ -299,9 +299,16 @@ export function rxWorld(world) {
   for (const w of RX.walls) {
     // (at the apexes of the black and white walls a car's nose may come over the bottom tyre's edge, under the upper
     // tyres set back there: Martin 9 Dec 2026, "allow more cutting with the bumper and front of the car"; up to 6 cm)
-    const bw = !rwWall(w);
-    const stacks = w.pts.map(([x0, z0], k) => { const o = pull(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o; return { x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k) + o, ins: bw ? APEX_IN * apexAt(x, z) : 0, top: !topGone(w, k) }; });
-    walls.push({ w, g: givingWall(world, stacks, `rallycross ${w.name}`, LORRY) });
+    // (and short of the upper tyres a car only rubs the bottom one, a cushion: `foot`, from where the outline is met in to
+    // the nearer of the 2nd and 3rd tyres' fronts as drawn, Martin 9 Dec 2026 21:42: "make it even less impactful when
+    // hittin the bottom layer tires")
+    const bw = !rwWall(w), j = RX.walls.indexOf(w), up = uppers(w, j);
+    const stacks = w.pts.map(([x0, z0], k) => {
+      const o = pull(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o, ins = bw ? APEX_IN * apexAt(x, z) : 0;
+      const back = topGone(w, k) ? up[2 * k] : Math.min(up[2 * k], up[2 * k + 1]);
+      return { x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k) + o, ins, foot: Math.max(0, back + o - ins), top: !topGone(w, k) };
+    });
+    walls.push({ w, j, g: givingWall(world, stacks, `rallycross ${w.name}`, LORRY) });
   }
   walls.push({ tractor: true, g: givingWall(world, [{ x: RX.tractor[0], z: RX.tractor[1], bx: 1, bz: 0, room: 9 }], 'rallycross tractor tyre', TRACTOR) });
   // (the hard stop behind each wall, added once the ground there is in: its top is the ground's height at the stacks + STOP_UP)
@@ -386,6 +393,26 @@ const apexAt = (x, z) => {
   return smooth((t - 0.2) / 0.5);
 };
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
+// how far each stack's 2nd and 3rd tyres stand back from where it stood (m; [2nd, 3rd] per stack): Martin 8 Dec 2026, "move
+// the 2nd and 3rd row a bit more inside, so the lowest level ... sticking out ever so slightly more ... sometimes make the
+// 3rd tire more inward than the 2nd in one stack and sometimes the opposite"; 11:52 "even a bit more to the inside": 2nd
+// 7-17 cm, 3rd 5-26 cm; the black and white walls' more at the apexes (APEX_LEAN). The j-th wall's own luck, the same for
+// the physics (rxWorld: where the bottom tyre's cushion ends) and the drawing
+const UPPERS = new WeakMap();
+function uppers(w, j) {
+  let u = UPPERS.get(w);
+  if (u) return u;
+  let sd = 23 + 17 * j + 5;
+  const r = () => ((sd = (Math.imul(sd, 1103515245) + 12345) >>> 0) / 4294967296);
+  u = new Float32Array(2 * w.pts.length);
+  w.pts.forEach(([x0, z0], k) => {
+    const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
+    const o = foot(w, k) + pull(w, k), ia = rwWall(w) ? 0 : apexAt(x0 - w.back[k][0] * o, z0 - w.back[k][1] * o);
+    u[2 * k] = a + APEX_LEAN[0] * ia; u[2 * k + 1] = Math.min(0.46, b + APEX_LEAN[1] * ia);
+  });
+  UPPERS.set(w, u);
+  return u;
+}
 const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6;   // the finish gantry's right tower: its inner face this far outside the border (m); its beam this high (FIN_OUT_L, src/race/rxrules.js: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier, 2.8 m since 9 Dec 2026)
 // (the finish gantry's left tower gives a little before it stops a car brushing it, as the velodrome's outer tower: Martin
 // 9 Dec 2026, "make the edge sort of soft if you just glance at it")
@@ -620,8 +647,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
     const h = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
     // the tyre walls (each one instanced mesh of the lorry stack, as the Pirita lap's walls are drawn) and the tractor tyre
     let seed = 23;
-    const lean = (sd) => () => ((sd = (Math.imul(sd, 1103515245) + 12345) >>> 0) / 4294967296);
-    for (const { w, g, tractor } of walls) {
+    for (const { w, j, g, tractor } of walls) {
       let im;
       if (tractor) {
         const [x, z] = RX.tractor;
@@ -635,13 +661,13 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
         // the 2nd in one stack and sometimes the opposite"; 11:52 "move the middle row and the highest tyre rows even a bit more
         // to the inside": 2nd 7-17 cm, 3rd 5-26 cm)
         // (and the lowest one out or in by foot(): the stack moved, its upper tyres back by as much)
-        const r = lean(seed + 5);
+        // (uppers(): the leans, the same luck as the physics' cushion)
+        const up = uppers(w, j);
         im = g.mesh(w.pts.map(([x0, z0], k) => {
-          const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
           const o = foot(w, k) + pull(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
           // (worn all along, the paint scraped and grimed most where the bend is sharpest)
-          const ap = apexAt(x, z), hs = Math.sin(k * 12.9898 + seed * 0.37) * 43758.5453, d = hs - Math.floor(hs);   // (its own luck, not from r(): the leans stay as they were)
-          const ia = rwWall(w) ? 0 : ap, la = a + APEX_LEAN[0] * ia, lb = Math.min(0.46, b + APEX_LEAN[1] * ia);
+          const ap = apexAt(x, z), hs = Math.sin(k * 12.9898 + seed * 0.37) * 43758.5453, d = hs - Math.floor(hs);   // (its own luck: the leans stay as they were)
+          const la = up[2 * k], lb = up[2 * k + 1];
           return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [la + o, lb + o, ...slide(w, k)], top: !topGone(w, k) };
         }), (seed += 17), lorryStack());
       }

@@ -12,7 +12,7 @@ p.on('pageerror', (e) => console.log('PAGEERR', e.message));
 await p.goto(`http://127.0.0.1:${process.env.PORT || 5198}/src/race/rxrules.js`).catch(() => {});
 const r = await p.evaluate(async () => {
   const R = await import('/src/race/rxrules.js');
-  const { P, N, NX, NZ, WL, WR, BEND, BEND_K, judgeStep, newLap } = R;
+  const { P, N, NX, NZ, WL, WR, BEND, BEND_K, judgeStep, newLap, where } = R;
   const wrap = (i) => ((i % N) + N) % N;
   // a lap's drive from point i0 to i1 along the middle, with a sideways move at the points listed: off(i) m to the left
   const drive = (i0, i1, off) => {
@@ -69,6 +69,13 @@ const r = await p.evaluate(async () => {
   const round = (r, m) => { const side = WALL_SIDE[r.s], ref = (i) => (WALL_SIDE[i] ? i : r.s);
     return drive(r.s - 12, r.e + 12, (i) => { const k = ((i - r.s + N) % N); if (k > r.e - r.s + 4 && k < N - 4) return 0; const j = ref(i); const o = WALL_SIDE[j] ? wallOff(j, m) : 0; return Math.sign(o) === side ? o : 0; }); };
   out.behind = runs.map((r) => ({ s: r.s, e: r.e, far: round(r, BEHIND + 1.5), hug: round(r, BEHIND - 0.8) }));
+  // Martin's red line beside the circuit (audruredline.js): over it from the course and back, +2 s once
+  const { RED_LINE } = await import('/src/race/audruredline.js');
+  const redDrive = (ease) => { const st = newLap(ease), ev = []; const a = RED_LINE[5], b = RED_LINE[6], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
+    st.i = where(mx, mz).i; st.sec = where(mx, mz).sec;
+    for (const o of [-3, -1, 1, 3, 1, -1, -3, -1, 1, 3]) { const e = judgeStep(st, mx + nx * o, mz + nz * o, 0.05); if (e) ev.push(e.cancel || `+${e.pen}`); }
+    return { pen: st.pen, ev }; };
+  out.red = redDrive(0); out.redS = redDrive(0.4);
   out.pts = [at(65), at(110), at(582), at(552)];
   out.bendArr = Array.from(BEND);
   return out;
@@ -78,6 +85,8 @@ let py = null;
 try { py = JSON.parse((await import('fs')).readFileSync('/tmp/rxbend.json', 'utf8')).bend; } catch { /* not at hand */ }
 if (py) { const diff = r.bendArr.filter((v, i) => v !== py[i]).length; check(diff === 0, 'the bends are the plan\'s maps\' bends', `${diff} points differ`); }
 check(r.bends >= 14 && r.bends <= 18, 'bends found', `${r.bends}`);
+check(r.red.pen === 2 && r.red.ev.join() === '+2', 'over the red line and back, twice: +2 s once', JSON.stringify(r.red));
+check(r.redS.pen === 2, 'the server counts it too', JSON.stringify(r.redS));
 check(r.middle.pen === 0 && !r.middle.ev.length, 'a lap down the middle: no seconds', JSON.stringify(r.middle));
 check(r.free.pen === 0, 'the hook, 1.3 m past the inside: free', JSON.stringify(r.free));
 check(r.light.pen === 2, 'the hook, 2 m past: +2 s', JSON.stringify(r.light));

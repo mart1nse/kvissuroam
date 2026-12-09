@@ -47,9 +47,18 @@ const canvasTex = (c, wrap = true) => {
 // (Martin 9 Dec 09:25: "remove the upper and lower border ... add gaps inbetween the logos so they are just a bit more
 // spread out": no neon rules, and the banner a bare GAP of wall between repeats: the picture's ends see-through)
 const A_GAP = 300;
-// (the lettering larger, the banner wider for it: Martin 9 Dec 11:05 "increase the font size of the andersons text")
+// (the lettering larger, the banner wider for it: Martin 9 Dec 11:05 "increase the font size of the andersons text";
+// 13:34 "still room to enlarge ... quite a lot of room below ... reduce a touch the boldness": the drop and the word
+// filling the banner's height, weight 700, the banner as wide as they need)
 function andersonsPicture() {
-  const W0 = 1440, W = W0 + A_GAP, H = 256, k = paintScale(), c = document.createElement('canvas');
+  const H = 256, k = paintScale(), c = document.createElement('canvas');
+  const gap = 40, s = (H - 34) / (1120 - DROP.tip), markW = 2 * DROP.R * s * 1.05, size = 214, WT = 700;
+  const font = () => `${WT} ${size}px ${FONT}, "Montserrat", "Avenir Next", "Futura", "Century Gothic", Arial, sans-serif`;
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = font();
+  if ('letterSpacing' in m) m.letterSpacing = '5px';
+  const w1 = m.measureText("ANDERSON'S").width;
+  const W0 = Math.ceil(markW + gap + w1 + 110), W = W0 + A_GAP;
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   const g = c.getContext('2d');
   g.scale(c.width / W, c.height / H);
@@ -58,25 +67,17 @@ function andersonsPicture() {
   const f = g.createLinearGradient(0, 0, 0, H);
   f.addColorStop(0, 'rgba(30,90,80,0)'); f.addColorStop(0.5, 'rgba(30,90,80,0.18)'); f.addColorStop(1, 'rgba(30,90,80,0)');
   g.fillStyle = f; g.fillRect(0, 0, W0, H);
-  const gap = 34, s = (H - 72) / (1120 - DROP.tip), markW = 2 * DROP.R * s * 1.05;
-  let size = 162;
-  const font = (wt) => `${wt} ${size}px ${FONT}, "Montserrat", "Avenir Next", "Futura", "Century Gothic", Arial, sans-serif`;
-  g.font = font(800);
-  if ('letterSpacing' in g) g.letterSpacing = '4px';
-  let w1 = g.measureText("ANDERSON'S").width;
-  const room = W0 - 100 - markW - gap;                  // (the word fitted between the seams with a margin)
-  if (w1 > room) { size *= room / w1; g.font = font(800); w1 = g.measureText("ANDERSON'S").width; }
   const x0 = (W0 - (markW + gap + w1)) / 2;
   g.save();
-  g.translate(x0 + markW / 2 - DROP.cx * s, 36 - DROP.tip * s * 0.9);
+  g.translate(x0 + markW / 2 - DROP.cx * s, 17 - DROP.tip * s * 0.9);
   g.scale(s, s);
   drawMark(g, s * 2.2 * k);
   g.restore();
   g.save();
-  g.font = font(800); g.textAlign = 'left'; g.textBaseline = 'middle';
-  if ('letterSpacing' in g) g.letterSpacing = '4px';
-  const xt = x0 + markW + gap, yt = H / 2 + 4;
-  for (const [col, blur, lw] of [['rgba(40,240,190,0.45)', 18, 8], ['rgba(60,255,206,0.9)', 8, 3.5]]) { g.shadowColor = 'rgba(40,255,200,1)'; g.shadowBlur = blur * k; g.strokeStyle = col; g.lineWidth = lw; g.strokeText("ANDERSON'S", xt, yt); }
+  g.font = font(); g.textAlign = 'left'; g.textBaseline = 'middle';
+  if ('letterSpacing' in g) g.letterSpacing = '5px';
+  const xt = x0 + markW + gap, yt = H / 2 + 8;
+  for (const [col, blur, lw] of [['rgba(40,240,190,0.45)', 20, 9], ['rgba(60,255,206,0.9)', 9, 4]]) { g.shadowColor = 'rgba(40,255,200,1)'; g.shadowBlur = blur * k; g.strokeStyle = col; g.lineWidth = lw; g.strokeText("ANDERSON'S", xt, yt); }
   g.shadowBlur = 7 * k; g.fillStyle = '#bffff0'; g.fillText("ANDERSON'S", xt, yt);
   g.restore();
   return { tex: canvasTex(c), aspect: W / H };
@@ -95,6 +96,20 @@ function winbaumPicture(plain = true) {
   // gaps actually with black continued wall")
   if (plain) { g.fillStyle = '#121217'; g.fillRect(0, 0, W, H); g.translate(W_GAP / 2, 0); }
   drawWinbaumSign(g, W0, H, plain ? { frame: false, underline: false, darkMark: true } : { darkMark: true });
+  return { tex: canvasTex(c), aspect: W / H };
+}
+
+// LINNARING in place of Winbaum by the Pärnu track (Martin 9 Dec 13:30 "replace the pärnu trackside winbaum logos with
+// linnaring logos"; 13:50 his pick of the second sheet: 4, aqua, the loading screen's lettering): on the rails a long
+// aqua band, the logo every so often with a stretch of band between; on the tall boards the logo repeated
+const L_GAP = 300;
+function linnaringPicture(rail = true) {
+  const W0 = 1024, W = W0 + (rail ? L_GAP : 0), H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+  c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const g = c.getContext('2d');
+  g.scale(k, k);
+  if (rail) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#16b8c4'); gr.addColorStop(1, '#0b6f9a'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.translate(L_GAP / 2, 0); }
+  drawLinnaringBanner(g, W0, H, 'g');
   return { tex: canvasTex(c), aspect: W / H };
 }
 
@@ -119,7 +134,7 @@ function torepoodPicture() {
 // TOREPOOD's own horizontal banner (Martin 9 Dec 09:29: "design a new horizontal torepood banner, with less elements.
 // perhaps just yaga.ee/torepood-2 text with "yaga" and "torepood" highlighted in different color or style"): the address
 // alone, four looks to pick from (variant 'a'..'d')
-export function drawTorepoodBanner(g, W, H, variant = 'a') {
+export function drawTorepoodBanner(g, W, H, variant = 'a', fitTo = {}) {
   const font = (wt, px) => `${wt} ${px}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   // the address in parts: [text, weight, colour, glow]; sized to fill the width less the margins
@@ -169,7 +184,7 @@ export function drawTorepoodBanner(g, W, H, variant = 'a') {
     const v = variant[1] || '1', rim = v === '2' ? '#2a1460' : null;
     const [c1, c2] = v === '3' ? ['#ff0fa0', '#1d4dff'] : ['#ff1aa8', '#00b4d8'];
     const [g1, g2] = v === '2' ? [null, null] : [c1 + 'aa', c2 + 'aa'];
-    line([['yaga', 900, c1, g1, 1, rim], ['.ee/', 600, '#5a4a86'], ['torepood', 900, c2, g2, 1, rim], ['-2', 600, '#5a4a86']], { y: H * 0.45 });
+    line([['yaga', 900, c1, g1, 1, rim], ['.ee/', 600, '#5a4a86'], ['torepood', 900, c2, g2, 1, rim], ['-2', 600, '#5a4a86']], { y: H * 0.45, ...fitTo });
   } else {
     // night: dark, the poster's sunset stripes low down, yaga in neon pink, torepood in neon cyan
     g.fillStyle = '#120d24'; g.fillRect(0, 0, W, H);
@@ -188,87 +203,247 @@ export function drawTorepoodBanner(g, W, H, variant = 'a') {
 // clusters, some sloped), the paint chipped through to grey concrete here and there. One picture, seeded: the same
 // every time.
 const WEAR_W = 2048, WEAR_H = 128, WEAR_M = 16;
-function pitWearPicture() {
+// Two layers (Martin 9 Dec 13:31: "where they currently come in, just leave a few of the scratches and dents, and feed
+// them in over a longer period, also at the end, replace a few ones with longer ones"): 'light' only a few scratches,
+// dents and short rubber marks, laid along the whole worn stretch; 'heavy' the grime and the scrapes, long ones among
+// them, faded in along the stretch by the strip's `fade` (src/world/prn/audru.js)
+function pitWearPicture(heavy = true) {
   const k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(WEAR_W * k); c.height = Math.round(WEAR_H * k);
   const g = c.getContext('2d');
   g.scale(k, k);
-  let seed = 9071;
+  let seed = heavy ? 9071 : 4417;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const W = WEAR_W, H = WEAR_H, ppm = W / WEAR_M, yAt = (m) => H - (m - 0.09) / 0.91 * H;     // (the face from 0.09 to 1.0 m)
-  // grime up from the foot, uneven along
-  for (let x = 0; x < W; x += 16) {
-    const a = 0.10 + 0.08 * Math.sin(x * 0.011) + 0.06 * rnd(), top = H * (0.55 + 0.25 * rnd());
-    const gr = g.createLinearGradient(0, H, 0, top);
-    gr.addColorStop(0, `rgba(92,86,76,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(92,86,76,0)');
-    g.fillStyle = gr; g.fillRect(x, top, 16, H - top);
+  if (heavy) {
+    // grime up from the foot, uneven along
+    for (let x = 0; x < W; x += 16) {
+      const a = 0.10 + 0.08 * Math.sin(x * 0.011) + 0.06 * rnd(), top = H * (0.55 + 0.25 * rnd());
+      const gr = g.createLinearGradient(0, H, 0, top);
+      gr.addColorStop(0, `rgba(92,86,76,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(92,86,76,0)');
+      g.fillStyle = gr; g.fillRect(x, top, 16, H - top);
+    }
+    // faint blotches all over
+    for (let n = 0; n < 120; n++) {
+      const x = rnd() * W, y = rnd() * H, r = 8 + rnd() * 22;
+      g.fillStyle = `rgba(110,104,96,${(0.015 + rnd() * 0.03).toFixed(3)})`;
+      g.beginPath(); g.ellipse(x, y, r * (1.5 + rnd() * 2), r, 0, 0, Math.PI * 2); g.fill();
+    }
+    // rain runs from the top
+    for (let n = 0; n < 40; n++) {
+      const x = rnd() * W, l = H * (0.15 + rnd() * 0.45);
+      const gr = g.createLinearGradient(0, 0, 0, l);
+      gr.addColorStop(0, 'rgba(100,96,90,0.10)'); gr.addColorStop(1, 'rgba(100,96,90,0)');
+      g.fillStyle = gr; g.fillRect(x, 0, 2 + rnd() * 3, l);
+    }
   }
-  // faint blotches all over
-  for (let n = 0; n < 120; n++) {
-    const x = rnd() * W, y = rnd() * H, r = 8 + rnd() * 22;
-    g.fillStyle = `rgba(110,104,96,${(0.015 + rnd() * 0.03).toFixed(3)})`;
-    g.beginPath(); g.ellipse(x, y, r * (1.5 + rnd() * 2), r, 0, 0, Math.PI * 2); g.fill();
-  }
-  // rain runs from the top
-  for (let n = 0; n < 40; n++) {
-    const x = rnd() * W, l = H * (0.15 + rnd() * 0.45);
-    const gr = g.createLinearGradient(0, 0, 0, l);
-    gr.addColorStop(0, 'rgba(100,96,90,0.10)'); gr.addColorStop(1, 'rgba(100,96,90,0)');
-    g.fillStyle = gr; g.fillRect(x, 0, 2 + rnd() * 3, l);
-  }
-  // rubber scrapes: long thin strokes at bumper and wheel height, tapering, in clusters
+  // rubber scrapes: thin strokes at bumper and wheel height, tapering, in clusters; on the heavy layer some long (a car
+  // that slid along the wall for metres), on the light one a few short touches
   g.lineCap = 'round';
-  for (let cl = 0; cl < 9; cl++) {
-    const cx = rnd() * W, cy = 0.22 + rnd() * 0.4, len = (0.8 + rnd() * 3.2) * ppm, tilt = (rnd() - 0.5) * 0.06;
-    const strokes = 3 + Math.floor(rnd() * 7);
+  const clusters = heavy ? 8 : 3;
+  for (let cl = 0; cl < clusters; cl++) {
+    const long = heavy && cl % 2 === 0;
+    const cx = rnd() * W, cy = 0.22 + rnd() * 0.4, tilt = (rnd() - 0.5) * (long ? 0.025 : 0.06);
+    const len = (long ? 3.5 + rnd() * 4.5 : heavy ? 0.8 + rnd() * 2.4 : 0.3 + rnd() * 0.9) * ppm;
+    const strokes = long ? 2 + Math.floor(rnd() * 3) : heavy ? 3 + Math.floor(rnd() * 5) : 1 + Math.floor(rnd() * 3);
     for (let n = 0; n < strokes; n++) {
-      const x0 = cx + (rnd() - 0.3) * len * 0.4, l = len * (0.3 + rnd() * 0.7), y0 = yAt(cy + (rnd() - 0.5) * 0.12);
-      const a = 0.25 + rnd() * 0.5, w = 0.8 + rnd() * 2.6;
+      const x0 = cx + (rnd() - 0.3) * len * 0.3, l = len * (0.5 + rnd() * 0.5), y0 = yAt(cy + (rnd() - 0.5) * (long ? 0.06 : 0.12));
+      const a = (heavy ? 0.25 : 0.2) + rnd() * 0.45, w = 0.8 + rnd() * (long ? 2 : 2.6);
       for (const dx of [0, -W, W]) {
         const gr = g.createLinearGradient(x0 + dx, 0, x0 + dx + l, 0);
-        gr.addColorStop(0, `rgba(28,26,30,0)`); gr.addColorStop(0.2, `rgba(28,26,30,${a.toFixed(2)})`); gr.addColorStop(1, `rgba(28,26,30,0)`);
+        gr.addColorStop(0, 'rgba(28,26,30,0)'); gr.addColorStop(0.15, `rgba(28,26,30,${a.toFixed(2)})`); gr.addColorStop(0.7, `rgba(28,26,30,${(a * 0.7).toFixed(2)})`); gr.addColorStop(1, 'rgba(28,26,30,0)');
         g.strokeStyle = gr; g.lineWidth = w;
         g.beginPath(); g.moveTo(x0 + dx, y0); g.lineTo(x0 + dx + l, y0 + l * tilt); g.stroke();
       }
     }
-    // a smear round the hardest touch
-    const sx = cx + len * 0.1, sy = yAt(cy);
-    const sm = g.createRadialGradient(sx, sy, 0, sx, sy, 0.6 * ppm);
-    sm.addColorStop(0, 'rgba(40,38,40,0.22)'); sm.addColorStop(1, 'rgba(40,38,40,0)');
-    g.fillStyle = sm; g.beginPath(); g.ellipse(sx, sy, 0.9 * ppm, 0.14 * H, 0, 0, Math.PI * 2); g.fill();
+    if (heavy) {
+      // a smear round the hardest touch
+      const sx = cx + len * 0.1, sy = yAt(cy);
+      const sm = g.createRadialGradient(sx, sy, 0, sx, sy, 0.6 * ppm);
+      sm.addColorStop(0, 'rgba(40,38,40,0.22)'); sm.addColorStop(1, 'rgba(40,38,40,0)');
+      g.fillStyle = sm; g.beginPath(); g.ellipse(sx, sy, 0.9 * ppm, 0.14 * H, 0, 0, Math.PI * 2); g.fill();
+    }
   }
-  // the paint scraped through: grey concrete scratches and chips
-  for (let n = 0; n < 70; n++) {
-    const x = rnd() * W, y = yAt(0.15 + rnd() * 0.6), l = (0.05 + rnd() * 0.7) * ppm;
+  // the paint scraped through: grey concrete scratches, and dents (a chip with its shadow)
+  for (let n = 0; n < (heavy ? 60 : 14); n++) {
+    const x = rnd() * W, y = yAt(0.15 + rnd() * 0.6), l = (0.05 + rnd() * (heavy ? 0.7 : 0.4)) * ppm;
     g.strokeStyle = `rgba(140,135,126,${(0.35 + rnd() * 0.4).toFixed(2)})`; g.lineWidth = 0.6 + rnd() * 1.4;
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (rnd() - 0.5) * 4); g.stroke();
   }
-  for (let n = 0; n < 18; n++) {
-    const x = rnd() * W, y = yAt(0.15 + rnd() * 0.55), r = 0.8 + rnd() * 2;
-    g.fillStyle = `rgba(150,144,134,${(0.4 + rnd() * 0.4).toFixed(2)})`;
-    g.beginPath(); g.ellipse(x, y, r * (1 + rnd()), r, rnd() * 3, 0, Math.PI * 2); g.fill();
+  for (let n = 0; n < (heavy ? 14 : 8); n++) {
+    const x = rnd() * W, y = yAt(0.15 + rnd() * 0.55), r = 0.8 + rnd() * 2.2, e = 1 + rnd();
+    g.fillStyle = 'rgba(70,66,62,0.45)'; g.beginPath(); g.ellipse(x + 0.8, y + 0.8, r * e, r, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = `rgba(150,144,134,${(0.5 + rnd() * 0.35).toFixed(2)})`; g.beginPath(); g.ellipse(x, y, r * e, r, 0, 0, Math.PI * 2); g.fill();
   }
   return { tex: canvasTex(c), aspect: WEAR_M / 0.91 };
 }
 
+// LINNARING's own banner in place of Winbaum's round Audru (Martin 9 Dec 13:30: "replace the pärnu trackside winbaum
+// logos with linnaring logos. give a few options"): the game's sunset mark (public/favicon.svg), its race lettering
+// (Russo One) and its cyan-violet-pink; variant 'a'..'d'
+const RUSSO = 'LinnaringRusso';
+let russoP = null;
+export function loadRusso() {
+  if (!russoP) russoP = (typeof FontFace === 'undefined' ? Promise.resolve() : new FontFace(RUSSO, `url(${import.meta.env.BASE_URL}fonts/russo-one-latin.woff2) format('woff2')`).load().then((f) => { document.fonts.add(f); }, () => {}));
+  return russoP;
+}
+function drawSunMark(g, x, y, s, { tile = '#1a0b3b', round = true } = {}) {
+  // (the favicon: a 32-unit square, the sun's disc cut by three bands)
+  g.save(); g.translate(x, y); g.scale(s / 32, s / 32);
+  if (tile) { g.fillStyle = tile; g.beginPath(); if (round && g.roundRect) g.roundRect(0, 0, 32, 32, 6); else g.rect(0, 0, 32, 32); g.fill(); }
+  g.save();
+  g.beginPath(); g.rect(0, 0, 32, 18); g.rect(0, 19.6, 32, 1.6); g.rect(0, 23.4, 32, 1.6); g.rect(0, 28, 32, 4); g.clip();
+  const sun = g.createLinearGradient(0, 7, 0, 27);
+  sun.addColorStop(0.1, '#ffd45e'); sun.addColorStop(0.6, '#ff5fa2'); sun.addColorStop(1, '#ff2bd6');
+  g.fillStyle = sun; g.beginPath(); g.arc(16, 17, 10, 0, Math.PI * 2); g.fill();
+  g.restore();
+  g.restore();
+}
+export function drawLinnaringBanner(g, W, H, variant = 'a') {
+  const russo = (px) => `${px}px ${RUSSO}, "Russo One", ${FONT}, Arial, sans-serif`;
+  const word = (t, x, y, size, fill, glow, spacing = 4) => {
+    g.font = russo(size); g.textAlign = 'left'; g.textBaseline = 'middle';
+    if ('letterSpacing' in g) g.letterSpacing = `${spacing}px`;
+    if (glow) { g.shadowColor = glow; g.shadowBlur = H * 0.09; }
+    g.fillStyle = fill; g.fillText(t, x, y);
+    g.shadowBlur = 0;
+    const w = g.measureText(t).width;
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+    return w;
+  };
+  const measure = (t, size, spacing = 4) => { g.font = russo(size); if ('letterSpacing' in g) g.letterSpacing = `${spacing}px`; const w = g.measureText(t).width; if ('letterSpacing' in g) g.letterSpacing = '0px'; return w; };
+  const grad = (x0, x1) => { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, '#2ff3ff'); gr.addColorStop(0.55, '#c08bff'); gr.addColorStop(1, '#ff2bd6'); return gr; };
+  // the mark and a word side by side, centred, the word fitted
+  const lockup = (t, size, markK, fill, glow, { tile, y = H / 2, gap = H * 0.12, spacing = 4 } = {}) => {
+    const ms = H * markK;
+    let tw = measure(t, size, spacing);
+    const room = W * 0.9 - ms - gap;
+    if (tw > room) { size *= room / tw; tw = measure(t, size, spacing); }
+    const x0 = (W - (ms + gap + tw)) / 2;
+    drawSunMark(g, x0, y - ms / 2, ms, { tile });
+    const xt = x0 + ms + gap;
+    word(t, xt, y + size * 0.04, size, typeof fill === 'function' ? fill(xt, xt + tw) : fill, glow, spacing);
+  };
+  // the loading screen's logo (src/style.css .logo): LINNA in chrome (white to cyan, a blue break, pale cyan) with a hot
+  // pink drop, RING in the sun's yellow to pink to violet with a dark violet drop; heavy italic, the two run together
+  const logo = (y, size, { mark = false, markTile = '#1a0b3b', dropA = '#ff2bd6', dropB = '#2b0a5c', glow = true } = {}) => {
+    const f = `italic 900 ${size}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
+    g.font = f; if ('letterSpacing' in g) g.letterSpacing = `${size * 0.04}px`;
+    let wa = g.measureText('LINNA').width, wb = g.measureText('RING').width;
+    const ms = mark ? size * 1.05 : 0, mg = mark ? size * 0.28 : 0;
+    const room = W * 0.9;
+    if (ms + mg + wa + wb > room) { const k = room / (ms + mg + wa + wb); return logo(y, size * k, { mark, markTile, dropA, dropB, glow }); }
+    const x0 = (W - (ms + mg + wa + wb)) / 2;
+    if (mark) drawSunMark(g, x0, y - ms / 2, ms, { tile: markTile });
+    const xa = x0 + ms + mg, xb = xa + wa, top = y - size * 0.5, bot = y + size * 0.5;
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    const d = size * 0.045;
+    const part = (t, x, fill, drop, haze) => {
+      g.fillStyle = drop; g.fillText(t, x + d, y + d);
+      if (glow) { g.shadowColor = haze; g.shadowBlur = size * 0.22; }
+      g.fillStyle = fill; g.fillText(t, x, y);
+      g.shadowBlur = 0;
+    };
+    const chrome = g.createLinearGradient(0, top, 0, bot);
+    chrome.addColorStop(0.1, '#ffffff'); chrome.addColorStop(0.48, '#2ff3ff'); chrome.addColorStop(0.52, '#2b6bff'); chrome.addColorStop(1, '#c9f9ff');
+    const sun = g.createLinearGradient(0, top, 0, bot);
+    sun.addColorStop(0.15, '#ffd45e'); sun.addColorStop(0.55, '#ff5fa2'); sun.addColorStop(1, '#8a3ffc');
+    part('LINNA', xa, chrome, dropA, 'rgba(47,243,255,0.55)');
+    part('RING', xb, sun, dropB, 'rgba(255,95,162,0.6)');
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+  };
+  const band = (stops, dir = 'v') => { const gr = dir === 'v' ? g.createLinearGradient(0, 0, 0, H) : g.createLinearGradient(0, 0, W, 0); stops.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
+  const grid = (col, from = 0.72) => {
+    g.strokeStyle = col; g.lineWidth = 2;
+    for (let k = 0; k < 4; k++) { const yy = H * (from + k * (1 - from) / 4 + 0.02); g.beginPath(); g.moveTo(0, yy); g.lineTo(W, yy); g.stroke(); }
+  };
+  if (variant === 'e') {
+    // the loading screen's own sky: night violet into magenta into the orange of the horizon, the grid low down
+    band([[0, '#3a1470'], [0.55, '#b0348f'], [1, '#ff8a5c']]);
+    grid('rgba(47,243,255,0.35)', 0.78);
+    logo(H * 0.47, H * 0.62);
+    return;
+  }
+  if (variant === 'f') {
+    // hot: magenta to violet across, the sun mark before the word
+    band([[0, '#ff2bd6'], [1, '#6a2bd9']], 'h');
+    logo(H * 0.5, H * 0.6, { mark: true, dropA: '#2b0a5c' });
+    return;
+  }
+  if (variant === 'g') {
+    // aqua: teal to deep turquoise, the cyan of the logo set off by its pink drop
+    band([[0, '#16b8c4'], [1, '#0b6f9a']]);
+    logo(H * 0.5, H * 0.62, { dropA: '#ff2bd6', dropB: '#2b0a5c' });
+    return;
+  }
+  if (variant === 'h') {
+    // sunny: the sun's yellow into orange, the logo's drops dark violet
+    band([[0, '#ffe066'], [1, '#ff9a3c']]);
+    logo(H * 0.5, H * 0.62, { mark: true, dropA: '#2b0a5c', dropB: '#2b0a5c', glow: false });
+    return;
+  }
+  if (variant === 'i') {
+    // pastel sunset (the C he liked) in the loading screen's lettering
+    band([[0, '#ff9ad5'], [1, '#ffc9a3']]);
+    logo(H * 0.5, H * 0.62, { mark: true, markTile: '#2a1460', dropA: '#2b0a5c', dropB: '#2b0a5c', glow: false });
+    return;
+  }
+  if (variant === 'a') {
+    // night: the dark band, the sun on its own tile, LINNARING in the race button's gradient
+    g.fillStyle = '#120a26'; g.fillRect(0, 0, W, H);
+    lockup('LINNARING', H * 0.56, 0.66, grad, 'rgba(192,139,255,0.75)', { tile: '#1a0b3b' });
+  } else if (variant === 'b') {
+    // night, the address: white letters with a pink glow
+    g.fillStyle = '#120a26'; g.fillRect(0, 0, W, H);
+    lockup('LINNARING.COM', H * 0.5, 0.62, '#ffffff', 'rgba(255,43,214,0.9)', { tile: null });
+  } else if (variant === 'c') {
+    // sunset: the band itself the sky's pastel pink to peach, the word in the night's dark violet
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#ff9ad5'); sky.addColorStop(1, '#ffc9a3');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    lockup('LINNARING', H * 0.56, 0.66, '#2a1460', null, { tile: '#2a1460' });
+  } else {
+    // night with the horizon: a grid line glow low down, LINNARING in cyan and the cities under it small
+    g.fillStyle = '#0e0820'; g.fillRect(0, 0, W, H);
+    const hz = g.createLinearGradient(0, H * 0.7, 0, H);
+    hz.addColorStop(0, 'rgba(255,43,214,0)'); hz.addColorStop(1, 'rgba(255,43,214,0.35)');
+    g.fillStyle = hz; g.fillRect(0, H * 0.7, W, H * 0.3);
+    const ms = H * 0.7, size0 = H * 0.46, sub = 'TARTU · TALLINN · PÄRNU';
+    let tw = measure('LINNARING', size0, 6), size = size0;
+    const room = W * 0.9 - ms - H * 0.12;
+    if (tw > room) { size *= room / tw; tw = measure('LINNARING', size, 6); }
+    const x0 = (W - (ms + H * 0.12 + tw)) / 2, xt = x0 + ms + H * 0.12;
+    drawSunMark(g, x0, (H - ms) / 2, ms, { tile: '#1a0b3b' });
+    word('LINNARING', xt, H * 0.4, size, '#6ff6ff', 'rgba(47,243,255,0.9)', 6);
+    const ss = size * 0.36, sw = measure(sub, ss, 3);
+    word(sub, xt + (tw - sw) / 2, H * 0.77, ss, '#ff9be6', 'rgba(255,43,214,0.6)', 3);
+  }
+}
+
 // the one on the boards (his pick)
 export const TOREPOOD_LOOK = 'e1';                   // (Martin 9 Dec 11:06: E1, the pink and teal with their own glow)
+// (one big address on each board, Martin 9 Dec 13:35: "have each panel show one BIG torepood text instead. so 3 board w 3
+// logos total": one picture the length of a board's banner, its plain edges drawn on to the board's ends)
 function torepoodBannerPicture() {
-  const W = 1024, H = 256, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+  // (6.5:1, a little longer than the shortest board's banner (18 m by 3.1 m, squeezed 11% there), centred on the others)
+  const W = 1664, H = 256, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   const g = c.getContext('2d');
   g.scale(k, k);
-  drawTorepoodBanner(g, W, H, TOREPOOD_LOOK);
-  return { tex: canvasTex(c), aspect: W / H };
+  drawTorepoodBanner(g, W, H, TOREPOOD_LOOK, { room: W * 0.93, size: H * 0.7 });
+  return { tex: canvasTex(c, false), aspect: W / H };
 }
 
 const KINDS = {
   andersons: { paint: andersonsPicture, url: ANDERSONS_URL, id: 'aa' },
   winbaum: { paint: () => winbaumPicture(true), url: WINBAUM_URL },
   winbaumBoard: { paint: () => winbaumPicture(false), url: WINBAUM_URL },
+  linnaring: { paint: () => linnaringPicture(true), url: null },
+  linnaringBoard: { paint: () => linnaringPicture(false), url: null },
   torepood: { paint: torepoodPicture, url: POSTER_URL },
   torepoodBanner: { paint: torepoodBannerPicture, url: POSTER_URL },
-  pitwear: { paint: pitWearPicture, wear: true },
+  pitwear: { paint: () => pitWearPicture(true), wear: true },
+  pitwearLight: { paint: () => pitWearPicture(false), wear: true },
 };
 const pics = {};
 const picture = (kind) => (pics[kind] ||= unpastel(KINDS[kind].paint));
@@ -286,19 +461,38 @@ export function audruAdsReady() {
 // ---------------------------------------------------------------- the banners
 // One sponsor's banners: faces added along lines with `strip`, then `mesh()` makes the one mesh of them.
 export function bannerSet(kind) {
-  const pos = [], uv = [], idx = [], spots = [];
+  const pos = [], uv = [], idx = [], spots = [], cols = [];
   return {
     kind,
     spots,
     // along the line pts ([x, z]) standing on ys (the foot's height at each point), from lo to hi m over it, out m in
     // front of the line on the side `side` (+1: the line's left as it runs), the picture repeated every `tile` m (its
     // height times its picture's shape unless given), fitted to a whole number of repeats when `fit`
-    strip(pts, ys, { lo, hi, out = 0.02, side = 1, tile = 0, fit = false, from = 0 }) {
-      const n = pts.length;
+    // (fade(t), t 0..1 along the line: how strongly it shows there, 0 to 1, for the wear's see-through layers)
+    // (whole: only whole repeats, as many as fit, centred along the line: no banner cut off at either end, Martin 9 Dec
+    // 13:34 "make sure the logos end with a full logo and not half broken")
+    strip(pts, ys, { lo, hi, out = 0.02, side = 1, tile = 0, fit = false, from = 0, fade = null, whole = false, centre = false }) {
+      let n = pts.length;
       if (n < 2) return;
-      const L = [0];
+      let L = [0];
       for (let j = 1; j < n; j++) L.push(L[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
       let T = tile || (hi - lo) * picture(kind).aspect;
+      // (centre: one picture in the middle of the line, its edges drawn on out to the ends: a picture that does not
+      // repeat, ClampToEdge; on a line shorter than it, squeezed to fit)
+      if (centre) { if (L[n - 1] > T) from = -(L[n - 1] - T) / 2; else T = L[n - 1]; }
+      if (whole) {
+        const k = Math.floor(L[n - 1] / T);
+        if (k < 1) return;
+        const d0 = (L[n - 1] - k * T) / 2, d1 = d0 + k * T;
+        const at = (d) => { let j = 1; while (j < n - 1 && L[j] < d) j++; const f = (d - L[j - 1]) / ((L[j] - L[j - 1]) || 1); return [[pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * f, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * f], ys[j - 1] + (ys[j] - ys[j - 1]) * f]; };
+        const P2 = [], Y2 = [];
+        const [p0, y0] = at(d0); P2.push(p0); Y2.push(y0);
+        for (let j = 0; j < n; j++) if (L[j] > d0 + 0.01 && L[j] < d1 - 0.01) { P2.push(pts[j]); Y2.push(ys[j]); }
+        const [p1, y1] = at(d1); P2.push(p1); Y2.push(y1);
+        pts = P2; ys = Y2; n = pts.length;
+        L = [0];
+        for (let j = 1; j < n; j++) L.push(L[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+      }
       if (fit) T = L[n - 1] / Math.max(1, Math.round(L[n - 1] / T));
       const nrm = (j) => {
         const a = pts[Math.max(0, j - 1)], b = pts[Math.min(n - 1, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -308,9 +502,10 @@ export function bannerSet(kind) {
       for (let j = 0; j < n; j++) {
         const [nx, nz] = nrm(j), x = pts[j][0] + nx * out, z = pts[j][1] + nz * out, u = (L[j] + from) / T;
         // (the picture reads left to right as seen from the front: on the line's left side that is along the line)
-        const uu = side > 0 ? u : -u;
+        const uu = side > 0 ? u : 1 - u;          // (1 - u, not -u: the same on a repeating picture, and right on a clamped one)
         pos.push(x, ys[j] + lo, z, x, ys[j] + hi, z);
         uv.push(uu, 0, uu, 1);
+        if (fade) { const f = Math.max(0, Math.min(1, fade(L[j] / L[n - 1]))); cols.push(1, 1, 1, f, 1, 1, 1, f); } else if (cols.length) cols.push(1, 1, 1, 1, 1, 1, 1, 1);
         if (j && (L[j] - L[j - 1]) > 0.01) {
           const a = o + (j - 1) * 2, b = o + j * 2;
           if (side > 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1);
@@ -324,12 +519,14 @@ export function bannerSet(kind) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      const faded = cols.length === pos.length / 3 * 4;
+      if (faded) g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 4));
       g.setIndex(idx);
       g.computeBoundingSphere();
       // (unlit, as the drag arch's banner: printed vinyl that reads in the sunset light; a touch under white)
       const m = new THREE.Mesh(g, KINDS[kind].wear
         // (wear: soft see-through marks over the wall's paint, nothing written to depth)
-        ? new THREE.MeshBasicMaterial({ map: picture(kind).tex, transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+        ? new THREE.MeshBasicMaterial({ map: picture(kind).tex, transparent: true, depthWrite: false, vertexColors: faded, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
         : new THREE.MeshBasicMaterial({ map: picture(kind).tex, color: 0xeeeeee, fog: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       m.name = `audru-ads-${kind}`;
       m.matrixAutoUpdate = false;

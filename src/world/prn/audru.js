@@ -54,7 +54,7 @@ const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pi
 export const STRAIGHT_R = [86, 110];      // lap points: the right edge's line and glow straight between (the pit wall's straight end)
 const LINE_IN = 0.02, LINE_OUT = 0.18;    // m: the painted edge line from just inside the lap's edge out over the photo's line
 const GANTRY_AT = 5;                     // lap points past the line (10 m), as the photo has it
-const WEAR_FROM = 40;                     // lap point: the pit wall worn from here to its end (Martin 9 Dec: its end part)
+const WEAR_FROM = 22, WEAR_HEAVY = 45, WEAR_FULL = 92;   // lap points: the pit wall's wear from, its heavy part fading in between (Martin 9 Dec)
 const FOOT_W = 0.3, FOOT_H = 0.09;       // m: the pit wall's concrete footing, out from each face and up from the ground
 const CONE_SIZE = 0.56;                  // of the drag strip's 90 cm cone: these are 50 cm
 const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at the line (src/race/decor.js: the finish halo reaches up to it)
@@ -114,7 +114,7 @@ export const BOARD_KINDS = ['torepoodBanner', 'torepoodBanner', 'torepoodBanner'
 const FAST_BOARDS = [[803.5, 812.5], [815, 828], [830, 838]].map(([a, b], n) => ({ kind: BOARD_KINDS[n], pts: offLine(a, b, 20.3, FAST_S) }));
 // after the left-hander at the far end of the back straight: the steel rail on the right at an angle to the track, one
 // straight run from beside the track to the low black barrier by the sand trap (his oblique's pink; the photo's dark
-// line, a little bowed), with Winbaum's sign along its middle third (his green)
+// line, a little bowed), with Winbaum's sign along its middle third (his green; LINNARING's aqua band since 9 Dec 13:50)
 const ANGLE = (() => {
   const B = [-82.9, 12.1], u = [0.752, -0.659], n = [0.659, 0.752];
   const OFF = [[-4, 0.6], [0, 0.2], [15, -1.7], [30, -2.0], [75, -2.0], [100, -1.8], [130, -1.5], [150, -1.0], [178, 0.25]];
@@ -144,7 +144,7 @@ const FEED = (() => {
   return { k: 'g', h: 0.75, pts: out };
 })();
 // the higher boards just behind the low black barrier by the sand trap (his in-game shots' yellow): four, 1.6 m behind it,
-// with Winbaum's sign. First behind the barrier on from the corner; moved to the one before it (Martin 9 Dec 09:25: "the
+// with Winbaum's sign (LINNARING's since 9 Dec 13:50). First behind the barrier on from the corner; moved to the one before it (Martin 9 Dec 09:25: "the
 // larger winbaum banners should come to the barrier right before it"), the long one along the gravel trap
 const BLACK_ON = [-86.6, 15.1];
 const BEHIND = (() => {
@@ -162,11 +162,14 @@ const BEHIND = (() => {
     if (j) L.push(L[j - 1] + Math.hypot(back[j][0] - back[j - 1][0], back[j][1] - back[j - 1][1]));
   }
   const out = [];
-  for (const [d0, d1] of [[6, 28], [31, 53], [56, 78], [81, 103]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'winbaumBoard', pts }); }
+  for (const [d0, d1] of [[6, 28], [31, 53], [56, 78], [81, 103]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'linnaringBoard', pts }); }
   return out;
 })();
 const BOARDS = [...FAST_BOARDS, ...BEHIND];
 const BOARD_LO = 0.45, BOARD_HI = 2.75;
+// (the TOREPOOD boards a metre taller for one big address each, Martin 9 Dec 13:35: "you can increase the height of the
+// banner area if needed")
+const boardHi = (b) => (b.kind === 'torepoodBanner' ? 3.75 : BOARD_HI);
 WALLS.push(FAST_RAIL, ANGLE, FEED);
 
 // inside the rallycross course's borders or its start corridor (src/race/audrurx.json): no cones there (a mouth the
@@ -542,35 +545,40 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           let j1 = w.pts.length - 1;
           for (let d = 0; j1 - 1 > j0 && d < (w.adTo || 0); j1--) d += Math.hypot(w.pts[j1][0] - w.pts[j1 - 1][0], w.pts[j1][1] - w.pts[j1 - 1][1]);
           const pts = w.pts.slice(j0, j1 + 1);
-          set(w.ad).strip(pts, wallY(w).slice(j0, j1 + 1), { lo: 0.12, hi: w.h - 0.06, out: BELT_T / 2 + 0.015, side: faceTo(pts) });
+          set(w.ad).strip(pts, wallY(w).slice(j0, j1 + 1), { lo: 0.12, hi: w.h - 0.06, out: BELT_T / 2 + 0.015, side: faceTo(pts), whole: true });
         }
-        if (w.ads) { const pts = w.pts.slice(w.ads[0], w.ads[1] + 1); yield 'frame'; set('winbaum').strip(pts, wallY(w).slice(w.ads[0], w.ads[1] + 1), { lo: 0.1, hi: 0.94, out: 0.16, side: faceTo(pts) }); }
+        if (w.ads) { const pts = w.pts.slice(w.ads[0], w.ads[1] + 1); yield 'frame'; set('linnaring').strip(pts, wallY(w).slice(w.ads[0], w.ads[1] + 1), { lo: 0.1, hi: 0.94, out: 0.16, side: faceTo(pts) }); }
       }
       const pos = [], col = [], idx = [];
       for (const b of BOARDS) {
         const Y = ys(b.pts), side = faceTo(b.pts);
-        boardFaces(pos, col, idx, b.pts, Y, { lo: BOARD_LO, hi: BOARD_HI, side });
+        boardFaces(pos, col, idx, b.pts, Y, { lo: BOARD_LO, hi: boardHi(b), side });
         if (!sets[b.kind]) yield 'frame';
-        set(b.kind).strip(b.pts, Y, { lo: BOARD_LO + 0.1, hi: BOARD_HI - 0.1, out: 0.012, side, fit: true });
+        set(b.kind).strip(b.pts, Y, { lo: BOARD_LO + 0.1, hi: boardHi(b) - 0.1, out: 0.012, side, ...(b.kind === 'torepoodBanner' ? { centre: true } : { fit: true }) });
       }
       if (idx.length) { const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.castShadow = shadows; }
       // the pit wall's last stretch toward the first corner, worn where loose cars touch it (Martin 9 Dec 10:01): its track
-      // face from lap point WEAR_FROM on (src/world/prn/audruads.js pitWearPicture)
+      // face from lap point WEAR_FROM on, a few scratches and dents at first and the heavy wear coming in slowly from
+      // WEAR_HEAVY to its full by WEAR_FULL (13:31: "feed them in over a longer period"; src/world/prn/audruads.js)
       for (const w of WALLS) {
         if (w.k !== 'p') continue;
         const near = (q) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i += 2) { const d = (P[i][0] - q[0]) ** 2 + (P[i][1] - q[1]) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+        const lapAt = w.pts.map(near);
         let j0 = w.pts.length - 1;
-        while (j0 > 0 && near(w.pts[j0 - 1]) >= WEAR_FROM && near(w.pts[j0 - 1]) < N / 2) j0--;
-        const pts = w.pts.slice(j0);
+        while (j0 > 0 && lapAt[j0 - 1] >= WEAR_FROM && lapAt[j0 - 1] < N / 2) j0--;
+        const pts = w.pts.slice(j0), Y = wallY(w).slice(j0), laps = lapAt.slice(j0);
         if (pts.length < 2) continue;
         yield 'frame';
-        set('pitwear').strip(pts, wallY(w).slice(j0), { lo: FOOT_H, hi: w.h, out: PIT_T / 2 + 0.01, side: faceTo(pts) });
+        const o = { lo: FOOT_H, hi: w.h, out: PIT_T / 2 + 0.01, side: faceTo(pts) };
+        set('pitwearLight').strip(pts, Y, o);
+        const sm = (t) => t * t * (3 - 2 * t);
+        set('pitwear').strip(pts, Y, { ...o, out: o.out + 0.004, fade: (t) => sm(Math.max(0, Math.min(1, (laps[Math.round(t * (laps.length - 1))] - WEAR_HEAVY) / (WEAR_FULL - WEAR_HEAVY)))) });
       }
       for (const k of Object.keys(sets)) {
         const m = sets[k].mesh();
         if (!m) continue;
         group.add(m); laid.push(m);
-        if (k !== 'pitwear') adMeshes.push(m);
+        if (m.userData.ad.url) adMeshes.push(m);           // (sponsors only: the wear and LINNARING's own banners are not taps)
         if (k === 'andersons') adSpots = sets[k].spots;
         yield;
       }

@@ -3,7 +3,7 @@
 //
 // A fibreglass pole from the tyre's hole, straight up and bent over at the top towards the flag's free edge; the sail
 // 0.9 m wide and 3.6 m tall from about a metre over the ground, its top following the pole's bend. The aqua LINNARING
-// banner's look (sailPicture) with the letters stacked upright from top to bottom, readable from both sides (the back a second mesh with the picture flipped). It bellies a little.
+// banner's look (sailPicture) with the letters stacked upright from top to bottom, readable from both sides (the back a second mesh with its own picture, flipped, the logo laid out so it lands in the same place). It bellies a little.
 // Three meshes, nothing per frame: it moves only when the tyre is shoved (follow(), from the wall's offset).
 import * as THREE from 'three';
 import { stir } from '../../still.js';
@@ -36,7 +36,9 @@ export const flagFontReady = () => fontOk;
 // letters stacked: teal into deep turquoise, the loading screen's heavy italic, LINNA in chrome (white to cyan, a blue
 // break, pale cyan) with a hot pink drop, RING in the sun's yellow to pink to violet with a dark violet drop, each with
 // its haze. Painted outside the pastel rule, as the banners: the logo's own colours.
-function sailPicture() {
+// back: the back's picture (drawn flipped across, so its logo is painted at the mirrored place: Martin 9 Dec 14:47, "from
+// other side the logo is not visible", the flipped front had put it under the bend)
+function sailPicture(back = false) {
   const was = pastel.on;
   pastel.on = false;
   try {
@@ -44,14 +46,14 @@ function sailPicture() {
     c.width = 192; c.height = 768;
     const g = c.getContext('2d'), Wc = c.width, Hc = c.height;
     const band = g.createLinearGradient(0, 0, 0, Hc);
-    band.addColorStop(0, '#16b8c4'); band.addColorStop(1, '#0b6f9a');
+    band.addColorStop(0, '#0c7f8e'); band.addColorStop(1, '#073f5e');     // (darker than the banners': 14:47 "you can use a more darker background")
     g.fillStyle = band; g.fillRect(0, 0, Wc, Hc);
     // (v: 0 at the sail's foot, 1 at the tip; the canvas's top is the tip. Martin 9 Dec 14:40: "shift the text and logo
     // more up, so it fills the flag abit better": the logo's sun up in the bend, the letters from under it to the foot,
     // drawn wider than the font so they fill the sail across)
     const pxm = Hc / (TOP - BOT), yOf = (y) => Hc * (1 - (y - BOT) / (TOP - BOT)), xOf = (u) => (u / W) * Wc;
     const sunY = TOP - 0.6, sunD = 0.56 * pxm, sunX = (xOf(poleU(sunY + 0.28)) + Wc) / 2;
-    drawSunMark(g, sunX - sunD / 2, yOf(sunY) - sunD * 0.56, sunD, { tile: null });
+    drawSunMark(g, (back ? Wc - sunX : sunX) - sunD / 2, yOf(sunY) - sunD * 0.56, sunD, { tile: null });
     const y0 = yOf(TOP - 0.95), y1 = Hc - 10, step = (y1 - y0) / LETTERS.length, size = step * 0.98, wide = 1.45;
     g.font = `italic 900 ${Math.round(size)}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -96,8 +98,8 @@ export function createFeatherFlag({ group, x, z, y, wall = null, shadows = true,
   sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   sg.setIndex(idx); sg.computeVertexNormals();
-  const pic = sailPicture(), back = pic.clone();
-  back.wrapS = THREE.RepeatWrapping; back.repeat.x = -1; back.offset.x = 1;     // (the same picture, flipped across)
+  const pic = sailPicture(), back = sailPicture(true);
+  back.wrapS = THREE.RepeatWrapping; back.repeat.x = -1; back.offset.x = 1;     // (flipped across: the letters read the right way)
   const sail = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: pic, side: THREE.FrontSide }));
   const sailBack = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ map: back, side: THREE.BackSide }));
   sail.castShadow = shadows; sail.name = 'feather flag sail'; sailBack.name = 'feather flag sail back';

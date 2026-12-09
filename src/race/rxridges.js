@@ -20,6 +20,7 @@ import { settle } from './knock.js';
 import { stoneKnock } from '../cars/stones.js';
 import { stats } from '../stats.js';
 import { HOME } from '../world/prn/audruhome.js';
+import { TRACTOR_R } from '../world/tln/tyrewear.js';
 
 const BL = 1.3, BW = 0.34, TL = 0.9, H = 0.24;       // m: base length and width, top edge length, height
 const MASS = 6;
@@ -85,7 +86,7 @@ export function ridgeSpots(RX) {
       const ends = [[s.x - ex, s.z - ez], [s.x, s.z], [s.x + ex, s.z + ez]];
       if (ends.some(([x, z]) => R.where(x, z).out < 1 || R.inCorridor(x, z))) continue;
       if (ends.some(([x, z]) => inCircuit(x, z) > -3)) continue;
-      if (ends.some(([x, z]) => stacks.some((p) => Math.hypot(p[0] - x, p[1] - z) < 1.1) || Math.hypot(tx - x, tz - z) < 2.0)) continue;
+      if (ends.some(([x, z]) => stacks.some((p) => Math.hypot(p[0] - x, p[1] - z) < 1.1) || Math.hypot(tx - x, tz - z) < TRACTOR_R + 1.1)) continue;
       if (ends.some(([x, z]) => towers.some((p) => Math.hypot(p[0] - x, p[1] - z) < 2.2))) continue;
       if (ends.some(([x, z]) => Math.hypot(x - HOME.x, z - HOME.z) < 20)) continue;   // (the spawn's apron: Martin 9 Dec, none there)
       if (spots.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 1.9)) continue;      // (where two bends' rows meet)

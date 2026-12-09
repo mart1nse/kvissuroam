@@ -19,7 +19,7 @@
 //    A free-standing row of 8 on the grass wedge where the light concrete link meets the circuit (Martin 8 Dec 17:20, "add
 //    tyre wall to the light blue area. 3 high and 8 long or so"; `free`: no bank, no stop behind it).
 //  - a big tractor tyre lying at the hairpin island's tip (Martin 22:59: "bouncy and will move on very hard impact
-//    just a bit").
+//    just a bit"; 9 Dec: 3 m across, sunk 12 cm, a LINNARING feather flag in it).
 //  - the finish line: a white line across the course at point RX.finish (his red line after the hairpin, 7 Dec 23:41).
 //  - the game's black gantry over the start corridor's line (Martin 8 Dec 2026: "Please add the famous black arc to the
 //    rallycross start"): bare, as the circuit's at its line (src/race/arch.js), its towers 0.6 m outside his borders, clear of the belt barriers.
@@ -35,6 +35,7 @@ import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import { createRidges, ridgeSpots } from '../../race/rxridges.js';
 import { createNets } from './rxnets.js';
+import { createFeatherFlag } from './rxflag.js';
 import RUTS from '../../race/rxruts.json';
 import THROW from '../../race/rxthrow.json';
 
@@ -44,8 +45,10 @@ const CENTRE = [210, 20], NEAR = 650;
 // shoves it into the bank and squeezes it, and its top tyre flies off only in a hard hit (over 9 m/s given to it, or a
 // car still going 12 m/s into it squeezed); pressed against the bank it hardly slides along it
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 3, mass: 420, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3 };
-// the tractor tyre: a car bounces off it, and only a hit over 9 m/s into it shoves it, a tenth of the rest
-const TRACTOR = { r: TRACTOR_R, h: TRACTOR_T, tyres: 1, mass: 600, bounce: 0.45, slide: 5, most: 0.8, hold: 9, give: 0.1 };
+// the tractor tyre: a car bounces off it, and only a hit over 9 m/s into it shoves it, a tenth of the rest. Sunk 12 cm into
+// the grass (Martin 9 Dec 2026: "a bit sunken, like abut by 10cm"), so that much less of it stands up
+const TRACTOR_SINK = 0.12;
+const TRACTOR = { r: TRACTOR_R, h: TRACTOR_T - TRACTOR_SINK, tyres: 1, mass: 1400, bounce: 0.45, slide: 5, most: 0.8, hold: 9, give: 0.1 };
 // the bank's cross-section, from the back of the stacks: its steep earth face, the top, the slope down at the back
 const FACE = 0.3, TOP = 0.65, SLOPE = 2.1, CREST = 0.8, BANK_W = FACE + TOP + SLOPE, BANK_END = 1.4;
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -565,7 +568,9 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       let im;
       if (tractor) {
         const [x, z] = RX.tractor;
-        im = g.mesh([{ x, y: h(x, z) - 0.03, z, road: [1, 0], colour: BLACK, hit: 0.2 }], 91, tractorTyre());
+        im = g.mesh([{ x, y: h(x, z) - TRACTOR_SINK, z, road: [1, 0], colour: BLACK, hit: 0.2 }], 91, tractorTyre());
+        // (and a feather flag standing in its hole, LINNARING down it: ./rxflag.js; it goes where the tyre is shoved)
+        flag = createFeatherFlag({ group, x, z, y: h(x, z), wall: g.W, shadows });
       } else {
         // (the 2nd and 3rd tyres set back from the road, unevenly: Martin 8 Dec 2026, "move the 2nd and 3rd row a bit more
         // inside, so the lowest level ... sticking out ever so slightly more ... sometimes make the 3rd tire more inward than
@@ -641,7 +646,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
     nets = createNets({ group, groundY: (x, z) => world.heightAt(x, z), shadows });
     done = true;
   }
-  let clock = 0, tThump = -1, tBounce = -1, ridges = null, nets = null;
+  let clock = 0, tThump = -1, tBounce = -1, ridges = null, nets = null, flag = null;
   // the racing line on the gravel, built a stretch at a time as the car comes (src/world/prn/rxline.js)
   const line = createRxLine(group, world);
   // the halo lines along its borders (src/world/prn/rxhalo.js; main.js sets which show)
@@ -667,6 +672,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       if (!car) return;
       clock += dt;
       const r = tickWalls(world, car, dt), hit = own.tyreWallHit || 0;
+      flag?.follow();
       own.tyreWallHit = 0;
       if (!sound?.rubber) return;
       if (hit > 1.2 && clock - tThump > 0.15) { tThump = clock; sound.rubber('thump', Math.min(1.4, 0.25 + hit / 9)); }
@@ -674,7 +680,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
     // the garage: the walls stood up again, the loose tyres picked up
-    mend() { mendWalls(world); ridges?.reset(); nets?.reset(); },
+    mend() { mendWalls(world); ridges?.reset(); nets?.reset(); flag?.follow(); },
     update(car) {
       line.update(car);
       if (car) halo.update(car.x, car.z);

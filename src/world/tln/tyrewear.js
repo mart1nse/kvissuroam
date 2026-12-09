@@ -32,10 +32,11 @@ let LORRY = null, LORRY_ONE = null;
 export const LORRY_R = 0.5, LORRY_T = 0.28;
 export function lorryStack() { return LORRY || (LORRY = tyreShape(3, 0, LORRY_R, 0.29, LORRY_T, 14)); }
 export function lorryOne() { return LORRY_ONE || (LORRY_ONE = tyreShape(1, -LORRY_T / 2, LORRY_R, 0.29, LORRY_T, 14)); }
-// a big tractor tyre lying flat (1.8 m across, 60 cm high), its lugs a ring of blocks round the tread
+// a big tractor tyre lying flat (3 m across, 90 cm high: Martin 9 Dec 2026 "make the tractor tire a lot larger", it was
+// 1.8 m), its lugs a ring of blocks round the tread
 let TRACTOR = null;
-export const TRACTOR_R = 0.9, TRACTOR_T = 0.6;
-export function tractorTyre() { return TRACTOR || (TRACTOR = tyreShape(1, 0, TRACTOR_R, 0.5, TRACTOR_T, 24, 0.07)); }
+export const TRACTOR_R = 1.5, TRACTOR_T = 0.9;
+export function tractorTyre() { return TRACTOR || (TRACTOR = tyreShape(1, 0, TRACTOR_R, 0.88, TRACTOR_T, 32, 0.11)); }
 function tyreShape(N, y0 = 0, R = 0.31, HOLE = 0.17, T = 0.2, SIDES = 10, lugs = 0) {
   const pos = [], col = [], idx = [], tier = [];
   let t = 0;

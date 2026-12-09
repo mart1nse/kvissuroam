@@ -2,7 +2,7 @@
 // the middle, reading from totp to bottom: L I N N A R I N G", with a photo of a row of feather flags).
 //
 // A fibreglass pole from the tyre's hole, straight up and bent over at the top towards the flag's free edge; the sail
-// 1.26 m wide and 5 m tall from about a metre over the ground, its top following the pole's bend. The aqua LINNARING
+// 1.26 m wide and 6.5 m tall from about a metre over the ground, its top following the pole's bend. The aqua LINNARING
 // banner's look (sailPicture) with the letters stacked upright from top to bottom, readable from both sides (the back a second mesh with its own picture, flipped, the logo laid out so it lands in the same place). It bellies a little.
 // Three meshes, nothing per frame: it moves only when the tyre is shoved (follow(), from the wall's offset).
 import * as THREE from 'three';
@@ -15,7 +15,9 @@ import { drawSunMark } from './audruads.js';
 // feather flag's; the layout below scales with it by S)
 const S = 1.4;
 const W = 0.9 * S;                // m, the sail's width
-const BOT = 1.15, TOP = BOT + 3.6 * S;     // m over the ground: the sail's foot, the bent pole's tip
+// (and taller again, 15:42: "elongate the whole flag and make the linnaring letters also a bit elongated": 6.5 m of sail,
+// the letters as wide as before and 1.37 times as tall)
+const BOT = 1.15, TOP = BOT + 6.5;     // m over the ground: the sail's foot, the bent pole's tip
 const BEND = 1.3 * S;             // m: the top length over which the pole bends across to the free edge
 const POLE_R = 0.03;
 const LETTERS = 'LINNARING';
@@ -46,7 +48,7 @@ function sailPicture(back = false) {
   pastel.on = false;
   try {
     const c = document.createElement('canvas');
-    c.width = 224; c.height = 896;
+    c.width = 224; c.height = 1152;
     const g = c.getContext('2d'), Wc = c.width, Hc = c.height;
     const band = g.createLinearGradient(0, 0, 0, Hc);
     band.addColorStop(0, '#0c7f8e'); band.addColorStop(1, '#073f5e');     // (darker than the banners': 14:47 "you can use a more darker background")
@@ -57,13 +59,13 @@ function sailPicture(back = false) {
     const pxm = Hc / (TOP - BOT), yOf = (y) => Hc * (1 - (y - BOT) / (TOP - BOT)), xOf = (u) => (u / W) * Wc;
     const sunY = TOP - 0.6 * S, sunD = 0.56 * S * pxm, sunX = (xOf(poleU(sunY + 0.28 * S)) + Wc) / 2;
     drawSunMark(g, (back ? Wc - sunX : sunX) - sunD / 2, yOf(sunY) - sunD * 0.56, sunD, { tile: null });
-    const y0 = yOf(TOP - 0.95 * S), y1 = Hc - 10, step = (y1 - y0) / LETTERS.length, size = step * 0.98, wide = 1.45;
+    const y0 = yOf(TOP - 0.95 * S), y1 = Hc - 10, step = (y1 - y0) / LETTERS.length, size = 72, wide = 1.45, tall = (step * 0.98) / size;
     g.font = `italic 900 ${Math.round(size)}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    const d = size * 0.06, cx = Wc * 0.5 / wide;
-    g.save(); g.scale(wide, 1);
+    const d = size * 0.06, cx = Wc * 0.5 / wide;   // (drawn in the scaled canvas: y / tall)
+    g.save(); g.scale(wide, tall);
     for (let k = 0; k < LETTERS.length; k++) {
-      const y = y0 + step * (k + 0.5), top = y - size * 0.5, bot = y + size * 0.5, linna = k < 5;
+      const y = (y0 + step * (k + 0.5)) / tall, top = y - size * 0.5, bot = y + size * 0.5, linna = k < 5;
       const fill = g.createLinearGradient(0, top, 0, bot);
       if (linna) { fill.addColorStop(0.1, '#ffffff'); fill.addColorStop(0.48, '#2ff3ff'); fill.addColorStop(0.52, '#2b6bff'); fill.addColorStop(1, '#c9f9ff'); }
       else { fill.addColorStop(0.15, '#ffd45e'); fill.addColorStop(0.55, '#ff5fa2'); fill.addColorStop(1, '#8a3ffc'); }

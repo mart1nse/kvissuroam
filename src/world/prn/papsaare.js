@@ -37,7 +37,7 @@ const C = {
   oly: '#f2c43a', olyD: '#c79a1e', ink: '#24272b', olRed: '#d8572a', grey: '#3d4147', greyL: '#4a4f56',
   ckRed: '#d6150c', ckWhite: '#f2f1ed', coopBlue: '#1f63c6', coopOr: '#f08c2a', adBlue: '#1e5bb0', sign: '#2a6fc4',
 };
-keepColour(C.oly, C.olyD, C.olRed, C.ckRed, C.coopBlue, C.coopOr, C.adBlue, C.sign, 0xf2c43a, 0xd8572a, 0xd6150c, 0x1f63c6, 0x1e5bb0, 0x2a6fc4, 0xf08c2a, 0x78b884);   // (and the noise walls' green)
+// (keepColour is called in papsaareWorld, so other cities' pages keep their pastel as it was)
 
 // ---------------------------------------------------------------- where things are (game metres: x = E - 526300, z = 6473800 - N)
 // Olerex: s along the shop's road side (east south east), v across it (south south west, towards the road)
@@ -73,6 +73,7 @@ const COOP_FLAGS = [[421.2, 877.0], [425.7, 879.0], [429.6, 880.6], [434.0, 882.
 
 // the map's blocks built here instead (hidden), the map's own noise wall (drawn here), the plain sign boards
 export function papsaareWorld(world) {
+  keepColour(C.oly, C.olyD, C.olRed, C.ckRed, C.coopBlue, C.coopOr, C.adBlue, C.sign, 0xf2c43a, 0xd8572a, 0xd6150c, 0x1f63c6, 0x1e5bb0, 0x2a6fc4, 0xf08c2a, 0x78b884);   // (and the noise walls' green)
   const e = (base, x, z, wall, roof, reach, sh) => ({ base, x, z, wall, roof, reach, hide: true, ...(sh ? { shelter: true } : {}) });
   // (the shop is in the colour survey; the two canopies are roofed areas, slab and posts, only the shelter entry takes them)
   setHouseColours(world.walls, '1_2', -160, 480, [e(382, 149.3, 835.7, 0x3d4147, 0x55585c, 12)]);

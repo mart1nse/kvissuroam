@@ -47,8 +47,9 @@ const canvasTex = (c, wrap = true) => {
 // (Martin 9 Dec 09:25: "remove the upper and lower border ... add gaps inbetween the logos so they are just a bit more
 // spread out": no neon rules, and the banner a bare GAP of wall between repeats: the picture's ends see-through)
 const A_GAP = 300;
+// (the lettering larger, the banner wider for it: Martin 9 Dec 11:05 "increase the font size of the andersons text")
 function andersonsPicture() {
-  const W0 = 1024, W = W0 + A_GAP, H = 256, k = paintScale(), c = document.createElement('canvas');
+  const W0 = 1440, W = W0 + A_GAP, H = 256, k = paintScale(), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   const g = c.getContext('2d');
   g.scale(c.width / W, c.height / H);
@@ -58,12 +59,12 @@ function andersonsPicture() {
   f.addColorStop(0, 'rgba(30,90,80,0)'); f.addColorStop(0.5, 'rgba(30,90,80,0.18)'); f.addColorStop(1, 'rgba(30,90,80,0)');
   g.fillStyle = f; g.fillRect(0, 0, W0, H);
   const gap = 34, s = (H - 72) / (1120 - DROP.tip), markW = 2 * DROP.R * s * 1.05;
-  let size = 120;
+  let size = 162;
   const font = (wt) => `${wt} ${size}px ${FONT}, "Montserrat", "Avenir Next", "Futura", "Century Gothic", Arial, sans-serif`;
   g.font = font(800);
   if ('letterSpacing' in g) g.letterSpacing = '4px';
   let w1 = g.measureText("ANDERSON'S").width;
-  const room = W0 - 120 - markW - gap;                  // (the word fitted between the seams with a margin)
+  const room = W0 - 100 - markW - gap;                  // (the word fitted between the seams with a margin)
   if (w1 > room) { size *= room / w1; g.font = font(800); w1 = g.measureText("ANDERSON'S").width; }
   const x0 = (W0 - (markW + gap + w1)) / 2;
   g.save();
@@ -251,7 +252,7 @@ function pitWearPicture() {
 }
 
 // the one on the boards (his pick)
-export const TOREPOOD_LOOK = 'e3';
+export const TOREPOOD_LOOK = 'e1';                   // (Martin 9 Dec 11:06: E1, the pink and teal with their own glow)
 function torepoodBannerPicture() {
   const W = 1024, H = 256, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);

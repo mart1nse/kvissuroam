@@ -135,7 +135,8 @@ function gantry(b, a, clear, neon = false, drops = [0, 0], lift = 0) {
     // the frame's corners, bare steel catching the light
     for (const cx of [-1, 1]) for (const cz of [-1, 1]) b.box(0.06, top + lift + 0.38 + d, 0.06, TRIM, s * (a + TOWER_W / 2) + cx * TOWER_W / 2, (top + lift - 0.4 - d) / 2, cz * TOWER_D / 2);
   }
-  for (const cz of [-1, 1]) for (const yy of [clear, top]) b.box(2 * a, 0.05, 0.05, TRIM, 0, yy, cz * BEAM_D / 2);
+  // (with lift the beam's top edge is under a sign: its trim would show through as a line, Martin 9 Dec 2026 17:29)
+  for (const cz of [-1, 1]) for (const yy of lift > 0 ? [clear] : [clear, top]) b.box(2 * a, 0.05, 0.05, TRIM, 0, yy, cz * BEAM_D / 2);
   // the beam between the towers (its ends inside them)
   b.box(2 * a + 0.4, BEAM_H, BEAM_D, BLACK, 0, clear + BEAM_H / 2, 0, 0, R_BLACKBEAM);
   // the box truss along the top: four chords, posts and diagonals on its two long sides and across its top

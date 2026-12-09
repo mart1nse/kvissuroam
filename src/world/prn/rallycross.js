@@ -29,6 +29,7 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, tractorTyre, tyreMaterial, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
+import { audruAdsReady, linnaringGantry, gantryLift } from './audruads.js';
 import { FIN_OUT_L, BEND, where } from '../../race/rxrules.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
@@ -679,7 +680,11 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl, tx = nz, tz = -nx;
       const r = -ARCH_OUT, l = wl + FIN_OUT_L, mid = (l + r) / 2;
       // (give: [the tower on the left (towards a, -1), the right])
-      buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false, give: [FIN_GIVE_L, 0] });
+      // (the circuit gantry's black LINNARING sign on its beam too, as high, the truss raised over it: Martin 9 Dec 2026
+      // 17:29 "add the same logo to the same heigh without obstructing scaffoling also to the cross track"; its font first)
+      while (!audruAdsReady()) yield;
+      const arch = buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false, give: [FIN_GIVE_L, 0], lift: gantryLift((l - r) / 2) });
+      linnaringGantry(arch, arch.depth);
     }
     yield;
     // (the black gantry over the start corridor's line, #1568, taken away for now: Martin 9 Dec 2026 15:07, "you can for

@@ -14,8 +14,8 @@
 export const SLOTS = 4096;
 export const BASE = ['all', 'drive', 'online', 'lap', 'race', 'stage'];
 // and the same per city (Martin 2026-12-01, "make stats also reflect tallinn"), as 'tartu.drive', 'tallinn.lap' ...: counted
-// from 1 Dec 2026 ~20:30 Tallinn time (the plain ones are both cities together, as ever)
-export const UCITY = ['tartu', 'tallinn'];
+// from 1 Dec 2026 ~20:30 Tallinn time (the plain ones are all cities together, as ever); Pärnu's from its launch, 9 Dec 2026
+export const UCITY = ['tartu', 'tallinn', 'parnu'];
 export const UMODES = [...BASE, ...UCITY.flatMap((c) => BASE.map((m) => `${c}.${m}`))];
 const ZERO = 48;                    // stored as one character a slot: '0' empty, '1' rank 1 ... 'P' rank 32
 const POW = Float64Array.from({ length: 34 }, (_, i) => 2 ** -i);
@@ -42,7 +42,9 @@ export function uniqModes(b) {
   if (pos(b.laps?.cp1) || pos(b.laps?.finish)) m.push('lap');
   if (pos(b.runT?.race)) m.push('race');
   if (pos(b.stage?.start) || pos(b.runT?.stage)) m.push('stage');
-  const c = b.city === 'tallinn' ? 'tallinn' : 'tartu';
+  // (Pärnu's rallycross counts as a timed lap, as its circuit's does)
+  if (pos(b.tl?.['rx:start']) || pos(b.tl?.['rx:finish'])) { if (!m.includes('lap')) m.push('lap'); }
+  const c = UCITY.includes(b.city) ? b.city : 'tartu';
   return [...m, ...m.map((x) => `${c}.${x}`)];
 }
 // the highest of each slot of b put into a

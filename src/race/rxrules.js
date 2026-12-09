@@ -19,6 +19,12 @@ export const LEN = N;                      // m (1 m a point)
 export const SECTORS = Math.round(N / 25);
 export const OUT_ROOM = 1.0;               // m past a border still on the course
 export const OFF_LONG = 5;                 // s off the course before the lap is cancelled (3 until Martin 9 Dec 2026 17:26: "a bit harsh? perhaps 5")
+// (and off the outside of a bend or beside a straight, where going wide gains nothing: OFF_OUT s in all before it is
+// cancelled. Martin 9 Dec 2026 21:20: "more leevay when going off the track in some outside of the corner situation ...
+// when still resuming from a correct enough position. perhaps at least 10s". The inside of a bend keeps OFF_LONG: its
+// seconds count from the first moment past the border there. A car still comes back where the course's sectors allow,
+// and FAR_OUT m out is cancelled at once. The short cut audit (penalty-plan/rxaudit.py) found nothing new that pays.)
+export const OFF_OUT = 12;
 // (the wrong way: back two sectors, 25 to 50 m, cancels the lap, as before; Martin 9 Dec 2026 17:31 kept that after a try at
 // 5 m: "too harsh if i spin the car and want to turn back")
 export const FAR_OUT = 20;                 // m past a border: away from the course, the lap is cancelled
@@ -153,7 +159,7 @@ export function inCorridor(x, z) {
   return inside;
 }
 // (ease: metres every measure is taken in the car's favour, the server's check of a replay: worker/rxcheck.js)
-export function newLap(ease = 0) { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, cut: {}, ease }; }
+export function newLap(ease = 0) { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, cut: {}, offIn: 0, ease }; }
 // one step of a lap: the car now at (x, z), dt s after the step before; null or { cancel: why }
 export function judgeStep(st, x, z, dt) {
   // (Martin's red line beside the circuit, either way, once a lap: audruredline.js, the server ease m past it)
@@ -165,8 +171,12 @@ export function judgeStep(st, x, z, dt) {
   st.i = w.i;
   if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
   if (behindWall(w)) return { cancel: 'CORNER CUT' };
-  if (w.out > OUT_ROOM) { st.exc = 1; st.off += dt; if (st.off > OFF_LONG) return { cancel: 'TOO LONG OFF THE TRACK' }; }
-  else { st.exc = 0; st.off = 0; }
+  if (w.out > OUT_ROOM) {
+    st.exc = 1; st.off += dt;
+    const inside = BEND[w.i] !== 0 && (w.off >= 0 ? 1 : -1) === BEND[w.i];
+    if (inside) st.offIn = (st.offIn || 0) + dt;
+    if (st.offIn > OFF_LONG || st.off > OFF_OUT) return { cancel: 'TOO LONG OFF THE TRACK' };
+  } else { st.exc = 0; st.off = 0; st.offIn = 0; }
   if (w.out < 6) {
     const k = (w.sec - st.sec + SECTORS) % SECTORS;
     if (k === 1) { st.sec = w.sec; st.secs++; }

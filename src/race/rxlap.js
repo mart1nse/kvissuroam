@@ -5,7 +5,7 @@
 import { fmtTime } from './race.js';
 import { RX_PART_S } from './laplines.js';
 
-import { RX_TRACK, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, LAP_MIN_MS, inBox, inCorridor } from './rxrules.js';
+import { RX_TRACK, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } from './rxrules.js';
 
 const LOCAL_KEY = 'kvissuroam.rxLaps.parnu';
 const SLOW_FREE = 2;
@@ -215,7 +215,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
       let m = '';
       if (wall < st.msgUntil) m = st.msg;
       else if (!st.running) m = 'CROSS THE LINE TO START THE LAP';
-      else if (st.j.exc) m = `OFF THE TRACK ${st.j.off.toFixed(1)} / ${OFF_LONG} S`;
+      else if (st.j.exc) m = st.j.offIn > 0 ? `OFF THE TRACK ${st.j.offIn.toFixed(1)} / ${OFF_LONG} S` : `OFF THE TRACK ${st.j.off.toFixed(1)} / ${OFF_OUT} S`;
       else if (st.j.pen) m = `PENALTIES +${st.j.pen} S`;
       if (elMsg.textContent !== m) elMsg.textContent = m;
     },

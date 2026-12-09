@@ -19,6 +19,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours, leafyPlants } from '../streetkit.js';
 import { kit } from './beach.js';
+import { painter } from '../houseskin.js';
 
 const WHITE = 0xeeeee9, ROOF = 0x6c7075, ROOF_SE = 0x7b7f85, TERRACE = 0x5d6065, RED = 0xc23b35, STEP = 0x8f9196;
 const DARK = 0x33363c, POLE = 0x9aa0a8, HVAC = 0xc5c8cc, POT = 0x3d4046, FLAG = 0xf2f0ea;
@@ -89,20 +90,96 @@ const CELLS = {
   tD: [4.3, 4.3, '#34373d', (P) => { P.win(0.4, 0, 2.6, 3.0, { frame: '#2a2c31', glass: '#55687d', bars: 1, fw: 0.09, sill: 0 }); P.win(2.9, 1.0, 3.9, 3.4, { frame: '#2a2c31', glass: '#4e6075', bars: 0, fw: 0.08, sill: 0 }); }],
   tT: [4.3, 1.0, '#575a60', (P) => P.r(0, 0.85, 4.3, 1.0, '#6b6e74')],
 };
+// the teams' and workshops' signs over some of the pit lane doors (Martin 9 Dec 2026: "every now and then add some
+// small texts or logos ontop of the garages"). Made-up names, never a real team's, make's or sponsor's (no Porsche);
+// pale pastel plates with soft ink, each painted once on the pits' atlas: [w, h, plate, draw]
+const INK = '#4a4366';
+const wave = (P, x, y, s, col) => { for (let k = 0; k < 3; k++) P.line(x + k * s * 0.5, y, x + k * s * 0.5 + s * 0.25, y + s * 0.22, col, s * 0.12), P.line(x + k * s * 0.5 + s * 0.25, y + s * 0.22, x + k * s * 0.5 + s * 0.5, y, col, s * 0.12); };
+const gull = (P, x, y, s, col) => { P.line(x - s, y + s * 0.35, x, y, col, s * 0.18); P.line(x, y, x + s, y + s * 0.35, col, s * 0.18); };
+const chequer = (P, x0, y0, n, m, s, a, b) => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) P.r(x0 + i * s, y0 + j * s, x0 + (i + 1) * s, y0 + (j + 1) * s, (i + j) & 1 ? a : b); };
+const stripes = (P, x0, y0, h, cols) => cols.forEach((c, k) => P.poly([[x0 + k * 0.16, y0], [x0 + k * 0.16 + 0.1, y0], [x0 + k * 0.16 + 0.1 + h * 0.45, y0 + h], [x0 + k * 0.16 + h * 0.45, y0 + h]], c));
+// a name in the plate's ink, made narrower where it would run past maxW (m)
+const say = (P, str, x, y, size, col, font, maxW) => {
+  P.c.save(); P.c.font = font.replace('%', Math.max(4, Math.round(size * P.ppm)));
+  const k = Math.min(1, maxW * P.ppm / P.c.measureText(str).width); P.c.restore();
+  if (k >= 1) return P.text(str, x, y, size, col, font);
+  P.c.save(); P.c.translate(P.X(x), 0); P.c.scale(k, 1); P.c.translate(-P.X(x), 0); P.text(str, x, y, size, col, font); P.c.restore();
+};
+const F = (w = 800, it = true) => (it ? 'italic ' : '') + w + ' %px Arial, sans-serif';
+const SIGNS = {
+  // LAINE MOTORSPORT: lilac, a wave before it
+  sLaine: [3.2, 0.55, '#d9cdf0', (P) => { P.r(0, 0, 3.2, 0.05, '#b9a8dc'); wave(P, 0.14, 0.2, 0.42, '#7d68b5'); say(P, 'LAINE MOTORSPORT', 1.97, 0.29, 0.3, INK, F(), 2.2); }],
+  // KIIR RACING: cream, a chequer at its end
+  sKiir: [2.6, 0.5, '#f4ecdc', (P) => { chequer(P, 0.12, 0.09, 4, 4, 0.08, '#55607a', '#f4ecdc'); say(P, 'KIIR RACING', 1.5, 0.27, 0.28, '#3f4a66', F(), 1.85); P.r(0.6, 0.04, 2.5, 0.07, '#e7a9b9'); }],
+  // a round badge: a gull on mint
+  sGull: [0.75, 0.75, '#e9f3ee', (P) => { P.arc(0.375, 0.375, 0.36, '#f1f6f3'); P.arc(0.375, 0.375, 0.31, '#7fc4ab'); gull(P, 0.375, 0.33, 0.18, '#ffffff'); }],
+  // RANNA TUNING: peach
+  sRanna: [2.7, 0.5, '#f6d6c4', (P) => { say(P, 'RANNA', 0.74, 0.26, 0.3, '#7a4a48', F(900), 1.1); say(P, 'TUNING', 1.92, 0.26, 0.3, '#a86e64', F(500), 1.1); }],
+  // TEAM KAJAKAS: sky blue, a gull over the name
+  sKajakas: [2.9, 0.55, '#c7def0', (P) => { gull(P, 0.32, 0.26, 0.15, '#3b5f86'); say(P, 'TEAM KAJAKAS', 1.7, 0.28, 0.29, '#2f4c6e', F(), 2.15); }],
+  // NORD SPEED: white, three slanted pastel stripes
+  sNord: [2.5, 0.5, '#f7f6f2', (P) => { stripes(P, 0.12, 0.08, 0.34, ['#f2b5c8', '#c9b5ea', '#a9dccb']); say(P, 'NORD SPEED', 1.6, 0.26, 0.28, '#5a4f7a', F(), 1.55); }],
+  // a square monogram plate: VR in a hexagon
+  sVR: [0.7, 0.7, '#f3e6c9', (P) => {
+    const hx = (r) => [...Array(6)].map((_, k) => [0.35 + r * Math.cos(k * Math.PI / 3), 0.35 + r * Math.sin(k * Math.PI / 3)]);
+    P.poly(hx(0.34), '#f3e6c9'); P.poly(hx(0.29), '#8f84b8'); P.text('VR', 0.35, 0.35, 0.26, '#fff7e8', F(900));
+  }],
+  // SUVI AUTOSPORT: pale yellow, a low sun
+  sSuvi: [3.0, 0.55, '#f7efc6', (P) => { P.arc(0.34, 0.12, 0.22, '#f2b6a0', Math.PI, Math.PI * 2); P.r(0.08, 0.1, 0.6, 0.13, '#f7efc6'); P.r(0.08, 0.06, 0.6, 0.08, '#e7a58f'); say(P, 'SUVI AUTOSPORT', 1.8, 0.29, 0.29, '#6a5a3c', F(), 2.15); }],
+  // TÖÖKODA (the workshop): grey blue, a spanner
+  sTookoda: [2.2, 0.5, '#dfe3ea', (P) => {
+    P.line(0.18, 0.12, 0.46, 0.38, '#6c7a92', 0.07); P.arc(0.5, 0.4, 0.09, '#6c7a92'); P.arc(0.53, 0.43, 0.045, '#dfe3ea');
+    say(P, 'TÖÖKODA', 1.4, 0.26, 0.28, '#46536b', F(800, false), 1.35);
+  }],
+  // LINNARING: the game's own, lilac on dusk
+  sLinna: [2.8, 0.55, '#3f3866', (P) => { P.grad(0, 0, 2.8, 0.55, '#4a3f78', '#3a3460'); P.r(0, 0.03, 2.8, 0.06, '#e9a6cf'); say(P, 'LINNARING', 1.4, 0.3, 0.32, '#f3d6f0', F(900), 2.5); }],
+  // HALJAS GARAGE: pale green, two words
+  sHaljas: [2.6, 0.5, '#d7ecd9', (P) => { say(P, 'HALJAS', 0.76, 0.26, 0.28, '#3e6650', F(900), 1.1); say(P, 'GARAGE', 1.9, 0.26, 0.24, '#5f8a6f', F(600, false), 1.05); }],
+};
+// Painted as drawn above, shrunk to fit the strip of wall over the doors: the south east row's wall top is 4.56 m
+// over the lane, its doors 3.9 m; the north west row's top is 4.3 m, so there the plate sits on the door's head.
+// A sign's cell key is its name and its scale ('sGull:0.95').
+const SIGN_ROW = { se: [1.0, 3.96, 4.51], nw: [0.76, 3.82, 4.26] };     // [scale, foot, highest top]
+const shrunk = (name, S) => { const [w, h, base, draw] = SIGNS[name]; return [w * S, h * S, base, (P) => {
+  const c = P.c, x0 = P.X(0), y0 = P.Y(P.y1);
+  c.save(); c.translate(x0, y0); c.scale(S, S); c.translate(-x0, -y0);
+  const Q = painter(c, x0, y0, w, 0, h, P.ppm);
+  draw(Q);
+  if (!CUT[name]) { c.strokeStyle = 'rgba(70,62,104,0.35)'; c.lineWidth = Math.max(1, 0.025 * P.ppm); c.strokeRect(Q.X(0.0125), Q.Y(h - 0.0125), (w - 0.025) * P.ppm, (h - 0.025) * P.ppm); }
+  c.restore();
+}]; };
+// the round and six sided ones are cut to their shape (no square plate round them)
+const ring = (n, r, c) => [...Array(n)].map((_, k) => [c + r * Math.cos(k * 2 * Math.PI / n), c + r * Math.sin(k * 2 * Math.PI / n)]);
+const CUT = { sGull: (S) => ring(14, 0.365 * S, 0.375 * S), sVR: (S) => ring(6, 0.345 * S, 0.35 * S) };
+// which doors get one: the south east row's (by garage number) and the north west row's (by its stretch along the
+// pit lane, from the tower's side), each [sign, along the door (m, + to the south east)]. (Not 20 and 21: the terrace's
+// red band comes down to their doors.)
+const SE_SIGNS = { 2: ['sKiir', 0], 4: ['sGull', -1.6], 7: ['sLaine', 0], 9: ['sTookoda', 0.9], 12: ['sNord', 0], 13: ['sVR', 1.7],
+  15: ['sKajakas', 0], 17: ['sSuvi', 0], 19: ['sLinna', 0] };
+const NW_SIGNS = { 1: ['sRanna', 0], 3: ['sGull', 0], 5: ['sHaljas', 0], 7: ['sVR', 0] };
+
 // the garages' number tags: red, a white number (31 small cells)
 const tag = (n) => [0.44, 0.44, '#c23b35', (P) => P.text(String(n), 0.22, 0.21, 0.3, '#ffffff', '700 %px Arial, sans-serif')];
 
+const sKey = (key) => { const [n, S] = key.split(':'); return [n, +S]; };
+
 function* build(world, group, shadows) {
   const K = kit(world, group, shadows), { CK, p, bar } = K;
-  const cell = (key) => { const [w, h, base, draw, ppm = 26] = key[0] === 'n' ? [...tag(+key.slice(1)), 70] : CELLS[key]; return CK.cell(key, w, 0, h, base, draw, ppm); };
+  const cell = (key) => { const [w, h, base, draw, ppm = 26] = key[0] === 'n' ? [...tag(+key.slice(1)), 70] : key[0] === 's' ? [...shrunk(...sKey(key)), 40] : CELLS[key]; return CK.cell(key, w, 0, h, base, draw, ppm); };
   const gAt = (q, n, out = 1.5) => world.heightAt(q[0] + n[0] * out, q[1] + n[1] * out);
   // a cell laid flat on the wall: centred at c along u, its foot y over gy, on n's side
   // (`w`: as wide as that, the cell stretched to it)
   function put(key, c, u, n, gy, y = 0, w = 0) {
-    const C = cell(key), o = 0.07, hw = (w || C.w) / 2;
+    const C = cell(key), o = key[0] === 's' ? 0.09 : 0.07, hw = (w || C.w) / 2;
     let a = [c[0] - u[0] * hw + n[0] * o, c[1] - u[1] * hw + n[1] * o], b = [c[0] + u[0] * hw + n[0] * o, c[1] + u[1] * hw + n[1] * o];
     if (-(b[1] - a[1]) * n[0] + (b[0] - a[0]) * n[1] < 0) [a, b] = [b, a];
-    CK.put(a, b, gy + y, key);
+    const cut = key[0] === 's' && CUT[sKey(key)[0]];
+    CK.put(a, b, gy + y, key, cut ? cut(sKey(key)[1]) : null);
+  }
+  // a team's sign over a door: its foot at the row's line, lower where it is tall (the badges)
+  function sign(name, row, c, u, n, gy) {
+    const [S, foot, top] = SIGN_ROW[row], key = name + ':' + S;
+    put(key, c, u, n, gy, Math.min(foot, top - cell(key).y1));
   }
   // a railing of three broad red boards on posts from a to b (ground plan), its foot at y (as the photos have it: bold
   // bands, not thin bars)
@@ -114,6 +191,8 @@ function* build(world, group, shadows) {
     for (let i = 0; i <= k; i++) p.box(0.07, 1.1, 0.07, RED, a[0] + (b[0] - a[0]) * i / k, y + 0.55, a[1] + (b[1] - a[1]) * i / k);
   }
   const out = (q, s) => [q[0] + PN[0] * s, q[1] + PN[1] * s];         // (a step across the row)
+  // (the tall cells first: the small atlas is filled row by row, and the signs' low rows go in the room left at its foot)
+  for (const k of ['go', 'gw', 'gd']) cell(k);
   const mR = [-R[0], -R[1]], mPN = [-PN[0], -PN[1]];
 
   // ---- the tower and its low block before it on the pit lane (the map's block hidden)
@@ -226,6 +305,8 @@ function* build(world, group, shadows) {
       // to the pit lane: the wide sectional door
       const cl = W(r, PIT);
       put('gd', cl, R, mPN, gAt(cl, mPN) - 0.03);
+      const sg = SE_SIGNS[num];
+      if (sg) { const c = W(r + sg[1], PIT); sign(sg[0], 'se', c, R, mPN, gAt(cl, mPN) - 0.03); }
       if ((k & 3) === 3 && jobs.late()) yield;
     }
     for (let r = TWO0 + 1.5; r < TWO1 - 1; r += 2.6) {
@@ -268,10 +349,13 @@ function* build(world, group, shadows) {
         p.box(0.85, 0.6, 0.32, 0xd8dadc, q[0] + s.n[0] * 0.2, gy + 2.95, q[1] + s.n[1] * 0.2, Math.atan2(-s.u[1], s.u[0]));
       }
     }
-    for (const s of stretches(NW_PIT, mPN)) {
+    let door = 0;
+    for (const s of stretches(NW_PIT, mPN).reverse()) {
       if (s.len < 4.5) continue;
-      const c = [s.a[0] + s.u[0] * s.len / 2, s.a[1] + s.u[1] * s.len / 2];
-      put(s.len < 5.8 ? 'gw' : 'gd', c, s.u, s.n, gAt(c, s.n) - 0.03);
+      const c = [s.a[0] + s.u[0] * s.len / 2, s.a[1] + s.u[1] * s.len / 2], gy = gAt(c, s.n) - 0.03;
+      put(s.len < 5.8 ? 'gw' : 'gd', c, s.u, s.n, gy);
+      const sg = NW_SIGNS[++door];
+      if (sg) sign(sg[0], 'nw', [c[0] + s.u[0] * sg[1], c[1] + s.u[1] * sg[1]], s.u, s.n, gy);
     }
   }
   yield;

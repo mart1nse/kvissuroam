@@ -29,11 +29,13 @@ check(info.done && info.ridges > 80, 'ridges built', `${info.ridges}`);
 // where they stand
 const where = await p.evaluate(async () => {
   const R = await import('/src/race/rxrules.js'), L = __game.rxPlace().ridgeList;
-  let onCourse = 0, corridor = 0, offLine = 0;
+  const { HOME } = await import('/src/world/prn/audruhome.js');
+  let onCourse = 0, corridor = 0, offLine = 0, home = 0;
   for (const c of L.spots) {
     const w = R.where(c.x, c.z);
     if (w.out < 1) onCourse++;
     if (R.inCorridor(c.x, c.z)) corridor++;
+    if (Math.hypot(c.x - HOME.x, c.z - HOME.z) < 20) home++;
     // (its middle on its bend's +2 s line: the border + CUT_FREE + SHIFT, within 0.3 m)
     const want = R.CUT_FREE + R.SHIFT[w.i];
     if (R.BEND[w.i] && Math.abs(w.out - want) > 0.3) offLine++;
@@ -41,9 +43,10 @@ const where = await p.evaluate(async () => {
   // gaps along each bend's row: the smallest and the largest (next ridges within 7 m)
   let lo = 99, hi = 0;
   for (const c of L.spots) { let d = 99; for (const o of L.spots) if (o !== c) d = Math.min(d, Math.hypot(o.x - c.x, o.z - c.z)); if (d < 7) { lo = Math.min(lo, d); hi = Math.max(hi, d); } }
-  return { onCourse, corridor, offLine, lo, hi, n: L.spots.length };
+  return { onCourse, corridor, offLine, home, lo, hi, n: L.spots.length };
 });
 check(where.onCourse === 0 && where.corridor === 0, 'none on the course or the start corridor', JSON.stringify(where));
+check(where.home === 0, 'none by the spawn (Martin 9 Dec: the ones on its apron and the bend over point 0 drawn straight across the island)', `${where.home}`);
 check(where.offLine <= where.n * 0.1, 'on the +2 s line', `${where.offLine} of ${where.n} off it`);
 check(where.lo > 1.9 && where.lo < 2.6 && where.hi > 4.5, 'closer at the apex than at the ends', `${where.lo.toFixed(2)} to ${where.hi.toFixed(2)} m apart`);
 

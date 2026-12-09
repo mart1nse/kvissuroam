@@ -61,7 +61,7 @@ export function fuelSkip(data) {
 
 // busy: a lap or race runs (nothing new builds by a lap then); held: the Pirita lap is being lapped (what is built by it stays)
 export function createFuelStations(scene, world, { tallinn = false, shadows = true, busy = () => false, held = () => false } = {}) {
-  // (Tallinn's places go pastel as they build, src/world/pastel.js; in Tartu the kits take the same soft colours here)
+  // (Tallinn's and Pärnu's places go pastel as they build, src/world/pastel.js, so `tallinn` there: no second softening; in Tartu the kits take the same soft colours here)
   const hex = (c) => { const h = parseInt(c.slice(1), 16); return tallinn ? h : softHex(h); };
   const css = (c) => (tallinn ? c : softStyle(c));
   let list = null, mat = null, decalMat = null, painted = false, tick = 0, lastX = Infinity, lastZ = Infinity;

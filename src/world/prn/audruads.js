@@ -90,7 +90,9 @@ function winbaumPicture(plain = true) {
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   const g = c.getContext('2d');
   g.scale(k, k);
-  if (plain) g.translate(W_GAP / 2, 0);
+  // (the gaps black as the sign, one continuous black band along the rail: Martin 9 Dec 09:53 "fill the winbaum logo
+  // gaps actually with black continued wall")
+  if (plain) { g.fillStyle = '#121217'; g.fillRect(0, 0, W, H); g.translate(W_GAP / 2, 0); }
   drawWinbaumSign(g, W0, H, plain ? { frame: false, underline: false, darkMark: true } : { darkMark: true });
   return { tex: canvasTex(c), aspect: W / H };
 }

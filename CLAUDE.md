@@ -101,6 +101,8 @@ enough to make that happen at DRIVE.
   the car comes, but what only matters up close or off the lap (a playground, the TV tower's jump) waits until no lap or
   race runs (`busy` as `teletorn.js` gets it) or the car is near; anything that lets go of itself as the car leaves (a
   distance drop) must keep it while lapping (`keep` as `src/race/lapline.js`). The perf check judges both laps.
+  Pärnu's Audru circuit (and a rallycross lap inside it) has the same hold since 9 Dec 2026 (`lap=audru` in the audit, a
+  part of the perf check): a change to the hold or to what a lap keeps goes for Pirita's and Audru's laps alike.
 - GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options

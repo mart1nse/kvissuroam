@@ -14,7 +14,7 @@ writes public/data[/tln]/stores.json:
 src/world/stores.js builds the kit on approach and signs.js leaves out the plain sign and pylon where a kit stands.
 Left out: stores in a building that holds other shops' signs too or is no store's size (a shopping centre, a block of
 flats with a shop downstairs), stores dressed by hand (HAND below). A store near a race line (the Pirita-Kose lap by
-900 m, the other lines by 300 m) is marked `lap: 1`: stores.js builds it only while no lap or race runs and keeps it
+900 m, the Audru circuit too since 9 Dec 2026, the other lines by 300 m) is marked `lap: 1`: stores.js builds it only while no lap or race runs and keeps it
 while lapping. Run it again after signs.py.
 """
 import glob, json, math, os, re, sys
@@ -43,7 +43,7 @@ HAND = {
 EXTRA = {
     'parnu': [[5664.2, 9.0, 3878.9, -134.2, 6.0, 1.4, 'Mai Selver']],       # Mai Selver, its front to the car park
 }
-LINES = {'parnu': [('audru.json', 300)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def brand_of(text):

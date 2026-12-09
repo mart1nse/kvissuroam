@@ -1,5 +1,5 @@
 // What a hotlap of Tallinn's laps builds, loads and keeps, and how far from the lap it is.
-//   node tools/pirita-audit.cjs [lap=kose|velo|both|audru] [laps=2] [step=0.8] [port=5198] [touch] [json=out.json]
+//   node tools/pirita-audit.cjs [lap=kose|velo|both|audru|rx] [laps=2] [step=0.8] [port=5198] [touch] [json=out.json]
 //
 // Martin, 1 Dec 2026: "make sure that all the new added elements and/or future elements do not interfere hotlapping
 // the two pirita laps ... there should not be things built or loaded ... which is not actually visible, or more far
@@ -152,6 +152,12 @@ const HOOKS = () => {
   };
 };
 
+// the rallycross's course from its finish line on, every 4 m
+function rxLine() {
+  const RX = require('../src/race/audrurx.json'), N = RX.pts.length, out = [];
+  for (let k = 0; k < N; k += 4) out.push(RX.pts[(RX.finish + k) % N]);
+  return out;
+}
 async function veloLine() {
   const V = await import('../src/race/velorules.js');
   const t0 = Math.atan2((V.FIN_V0 + V.FIN_V1) / 2, V.FIN_U), out = [];
@@ -191,19 +197,21 @@ async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = 
     await p.addInitScript(FLY);
     await p.addInitScript(HOOKS);
     // (lap=audru: Pärnu's Audru circuit, the same questions of the third city's lap, 9 Dec 2026)
-    const where = lap === 'audru' ? 'audru=1&city=parnu' : 'tln=1&city=tallinn';
+    // (lap=rx: the Audru rallycross inside it, from its finish line round its course: src/race/audrurx.json)
+    const where = lap === 'audru' || lap === 'rx' ? 'audru=1&city=parnu' : 'tln=1&city=tallinn';
     await p.goto(`http://localhost:${port}/?${where}${extra ? '&' + extra : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.waitForTimeout(2000);
     // the lap's line: Pirita-Kose from the game's track; the velodrome's oval 2.5 m out from its inside edge, the way the
     // riders go (t falling), from the finish line (src/race/velorules.js)
-    const ROUTE = lap === 'velo' ? await veloLine() : await p.evaluate(() => __game.race().track.P.filter((_, i) => i % 4 === 0).map((q) => [q[0], q[1]]));
+    const ROUTE = lap === 'velo' ? await veloLine() : lap === 'rx' ? rxLine() : await p.evaluate(() => __game.race().track.P.filter((_, i) => i % 4 === 0).map((q) => [q[0], q[1]]));
     // (a lead-in of the lap's last 250 m, so the line is crossed and the timed lap runs from early in the first lap)
     const lead = []; for (let i = ROUTE.length - 1, d = 0; i > 0 && d < 250; i--) { lead.unshift(ROUTE[i]); d += Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]); }
-    await p.evaluate(async (r) => {
+    await p.evaluate(async ([r, rx]) => {
       __game.renderer.render = () => {}; __game.startDriving(); __auditHook();
-      await __game.world.loadAround(r[0][0], r[0][1], 260); __game.place({ x: r[0][0], z: r[0][1], yaw: 0 });
-    }, lead);
+      if (rx) __game.goRx();                      // (the RALLYCROSS button: its lap clock up, gravel tyres on)
+      await __game.world.loadAround(r[0][0], r[0][1], 260); if (!rx) __game.place({ x: r[0][0], z: r[0][1], yaw: 0 });
+    }, [lead, lap === 'rx']);
     await p.waitForTimeout(touch ? 14000 : 6000);
     const loop = ROUTE.concat([ROUTE[0]]);
     const running = [], card = [];
@@ -212,7 +220,7 @@ async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = 
       // (is the game timing a lap meanwhile? sampled every second)
       const rr = [];
       while (!(await p.evaluate(() => __flyStat.done))) {
-        rr.push(await p.evaluate(() => !!(__game.race()?.running || __game.velo?.running || __game.raceMode()?.pin)));
+        rr.push(await p.evaluate(() => !!(__game.race()?.running || __game.velo?.running || __game.rx?.running || __game.raceMode()?.pin)));
         await p.waitForTimeout(1000);
       }
       running.push(rr.length ? +(rr.filter(Boolean).length / rr.length).toFixed(2) : 0);
@@ -266,7 +274,7 @@ function judge(r) {
 function report(r) {
   const L = [], J = judge(r);
   const MB = (n) => (n / 1e6).toFixed(2);
-  L.push(`${r.lap === 'velo' ? 'the velodrome lap' : r.lap === 'audru' ? 'the Audru circuit' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
+  L.push(`${r.lap === 'velo' ? 'the velodrome lap' : r.lap === 'rx' ? 'the Audru rallycross' : r.lap === 'audru' ? 'the Audru circuit' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
   L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles), ${J.laterMP} megapixels sent; ` +
     `places' pieces too far and small to be seen (over ${FAR_M} m and under ${FAR_SIZE * 100}% of the view): ${J.farAdds} (${J.farTris} triangles, ${J.farMB} MB${J.farBy.length ? ': ' + J.farBy.join(', ') : ''})`);
   const by = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); const o = m.get(k) || []; o.push(x); m.set(k, o); } return [...m]; };
@@ -291,7 +299,7 @@ if (require.main === module) (async () => {
   const which = arg('lap', 'both'), laps = +arg('laps', 2), step = +arg('step', 0.8), port = arg('port', 5198), touch = process.argv.includes('touch'), extra = arg('q', '');
   const out = {};
   for (const lap of which === 'both' ? ['kose', 'velo'] : [which]) {
-    const r = await audit({ port, lap, laps, step: lap === 'velo' ? Math.min(step, 0.5) : step, touch, extra });
+    const r = await audit({ port, lap, laps, step: lap === 'velo' ? Math.min(step, 0.5) : lap === 'rx' ? Math.min(step, 0.4) : step, touch, extra });
     console.log(report(r).join('\n') + '\n');
     out[lap] = { judged: judge(r), adds: r.adds.filter((a) => a.tris > 0 || a.geo + a.tex > 0), jobs: r.jobs, top: r.top };
   }

@@ -1676,6 +1676,7 @@ async function boot() {
     // (the banners of a record or a personal best; never during a race of ours, where a lap is the race's finish)
     onLap: (lap, info) => {
       timedOn('rx'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
+      stats.short('rx', 'finish', lap.car);
       if (info.trace) mp.sendRxLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
       // (its split times under the server's way of naming checkpoints: their points, comma between)
       if ((info.send || info.record) && !lap.loop) mp.submitLap({ ...lap, cp: lap.splits ? RX_CPS.join(',') : undefined }, info.trace);
@@ -1684,6 +1685,8 @@ async function boot() {
     },
     onEvent: (k) => {
       if (k === 'lap') { mp.lapMark('s'); timedOn('rx'); if (car.rocket) refillTank(car.spec.id); }
+      // (the game stats since Pärnu's launch, as the velodrome's: lap clocks started, laps cancelled, laps given seconds)
+      if (k === 'lap' || k === 'cancel' || k === 'pen') stats.short('rx', k === 'lap' ? 'start' : k === 'cancel' ? 'x' : 'pen');
     },
     bestFor: (id) => mp.bestFor(id, 'rx'),
     refFor: (id) => mp.refFor(id, RX_CPS.join(','), 'rx'),
@@ -4075,7 +4078,7 @@ function frame(ts) {
   stats.frame({ mode, dt, raw: rawDt, felt, car: carId, x: car.x, z: car.z, kmh: Math.abs(speedKmh(car)), inp: inpNow(), view: camView, gfx: gfx.level, others: mp.count, lapCp: race?.passed ?? -1,
     from: gapFrom, fz: lastFrame, uneven: hitches.uneven, doing: raceMode?.ghost ? 'race' : stage?.running || stage?.phase === 'count' ? 'stage' : race?.running ? 'hotlap' : 'free',
     // (on the clock: a Majoraadi run from green, a Toomemägi lap, the same in an online race; time and km on /stats)
-    run: stage?.running ? 'stage' : velo?.running ? 'velo' : race?.running ? (raceMode?.ghost ? 'race' : 'lap') : '' });
+    run: stage?.running ? 'stage' : velo?.running ? 'velo' : rx?.running ? 'rx' : race?.running ? (raceMode?.ghost ? 'race' : 'lap') : '' });
   // short hitches (src/hitches.js): was the frame before late, and what was it busy with
   // (since: the time since the drive began or the car was last put somewhere, a race's grid or a stage's start)
   const hit = hitches.frame(rawDt * 1000, felt, lastFrame, { others: mp.count, since: driveT ? (t0 - Math.max(driveT, placedAt || 0)) / 1000 : 0 }, rafMs, every);

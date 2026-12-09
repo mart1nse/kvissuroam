@@ -147,12 +147,12 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   await p.context().close();
 }
 {
-  // (without the flag a Tartu page never asks Pärnu's room: nothing of it can show)
+  // (with ?audru=0, the off switch since Pärnu's launch, a Tartu page never asks Pärnu's room: nothing of it can show)
   recOf = { parnu: { lap: { ms: 90000, name: 'Hidden', car: 'f40', at: ago(0.2) } } };
   rec = {};
-  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '');
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&audru=0');
   await ask(p);
-  check('no ?audru=1: Pärnu\'s room not asked, no pill', !asked.some((u) => u.includes('city=parnu')) && !(await pill(p)).on, asked.slice(-3).join(' '));
+  check('?audru=0: Pärnu\'s room not asked, no pill', !asked.some((u) => u.includes('city=parnu')) && !(await pill(p)).on, asked.slice(-3).join(' '));
   await p.context().close();
 }
 for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, height: 720 } }], ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }]]) {

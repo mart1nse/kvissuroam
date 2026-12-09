@@ -96,7 +96,7 @@ function send(leaving = false, closing = false) {
   out.u = uslot;
   // Tallinn's bundles are kept apart on the server (worker/stats.js; Martin 1 Dec 2026, "make stats also reflect
   // tallinn"): its lap is Pirita-Kose and its map squares are another map's. Tartu's carry no city, as before.
-  if (CITY !== 'tartu') out.city = CITY;      // ('tallinn'; 'parnu' since ?audru=1)
+  if (CITY !== 'tartu') out.city = CITY;      // ('tallinn'; 'parnu', counted since its launch on 9 Dec 2026)
   out.km = Math.round(out.km * 100) / 100;
   for (const k of ['menu', 'drive']) out[k] = Math.round(out[k] * 10) / 10;
   for (const k of ['car', 'inp', 'view', 'gfx', 'fps', 'heat', 'hitT', 'runT', 'ad']) for (const [kk, v] of Object.entries(out[k])) out[k][kk] = Math.round(v * 10) / 10;
@@ -336,7 +336,7 @@ export const stats = {
   // Tallinn's two short laps (Martin 1 Dec 2026): the velodrome (src/race/velolap.js) and the TV tower's terrace
   // (src/world/tln/teletornlift.js). In the bundle's `tl`: velo:start (a lap clock started on the line), velo:finish,
   // velo:x (a lap cancelled by its rules), velo:pen (a lap given penalty seconds), tower:start, tower:finish; `tlCar`
-  // the finishes per "velo:<car>" and "tower:<car>".
+  // the finishes per "velo:<car>" and "tower:<car>". Pärnu's Audru rallycross the same as rx:... (9 Dec 2026, its launch).
   short(track, k, car) {
     if (!on) return;
     inc(b.tl, `${track}:${k}`);

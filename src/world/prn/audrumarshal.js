@@ -9,9 +9,9 @@
 // back straight, at the old service road before the twisty part (the onboard shows its panel: a black square on a pole
 // over a little flat-roofed shelter), at the end of the tyre wall before the second to last corner, and at the barrier's
 // end by the last corner.
-// How they look: a small hut on a concrete pad, walls (red on the photos, the pastel take here) to shoulder height towards
+// How they look: a small hut on a concrete pad, walls red as on the photos (kept past the pastel rule) to shoulder height towards
 // the track and a window band over that, a flat dark roof; or (posts 1 and 8, as the onboard shows them) an open shelter
-// of grey steel, a flat roof on four posts over a low back panel. Beside each a steel pole with the flag panel facing the
+// of grey steel, a flat roof with a red edge on four posts over a low red back panel. Beside each a steel pole with the flag panel facing the
 // cars as they come (a black housing, a face of LEDs).
 // The panels (FIA standard 3504, light panels: a matrix of LEDs showing the flag colours, dark when nothing is shown) are
 // dark unless a car has stopped on the circuit: the post before it then flashes yellow, the post after it shows green
@@ -21,6 +21,7 @@
 // Light: the huts and poles go into the circuit's one mesh of plain colours (audru.js), the panels' faces are one
 // instanced mesh of ten with one 32 px picture. Built with the circuit as the car comes; nothing else loads.
 import * as THREE from 'three';
+import { keepColour } from '../pastel.js';
 
 // [x, z] in the game's frame (x = E - 526300, z = 6473800 - N), where the photos show each post
 export const POSTS = [
@@ -39,7 +40,10 @@ export const POSTS = [
 const HUT_L = 1.9, HUT_D = 1.4, HUT_H = 2.25, SILL = 1.05, LINTEL = 1.95;   // m: along the track, deep, tall; the window band
 const POLE_H = 3.55, PANEL_W = 0.98, PANEL_H = 0.9, PANEL_T = 0.14, PANEL_Y = 3.0;  // m: the pole, the panel's housing and its middle
 const CLEAR = 1.9;                   // m from a barrier's line to the hut's middle, when the photo has it standing on the line
-export const HUT = 0xd9706c, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
+// (the huts' red kept as the photos show it, past src/world/pastel.js: Martin 9 Dec 2026, "perhaps indeed add a bit more
+// color to the huts")
+export const HUT = 0xc9433c, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
+keepColour(HUT);
 const OFF = new THREE.Color(0x3a3d45), YELLOW = new THREE.Color(0xffe066), YELLOW_DIM = new THREE.Color(0xa08a3c), GREEN = new THREE.Color(0x63e398);
 const STILL_V = 2.0, STILL_T = 2.0, NEAR_LAP = 16;     // m/s under which a car counts as stopped, s it must stay so, m off the lap's middle past its half width
 
@@ -101,9 +105,10 @@ export function postBoxes(posts, box, h) {
     if (p.kind === 'open') {
       // four steel posts, a flat roof a little over them, a low back panel and a rail along the front
       for (const a of [-1, 1]) for (const e of [-1, 1]) { const c = pt(a * (HUT_D / 2 - 0.05), e * (HUT_L / 2 - 0.05)); box(c[0], f, c[1], 0.04, HUT_H, 0.04, p.yaw, pole); }
-      let q = pt(-HUT_D / 2 + 0.05, 0); box(q[0], f, q[1], 0.025, 1.0, HUT_L / 2 - 0.05, p.yaw, frame);
+      let q = pt(-HUT_D / 2 + 0.05, 0); box(q[0], f, q[1], 0.025, 1.0, HUT_L / 2 - 0.05, p.yaw, hut);
       q = pt(HUT_D / 2 - 0.05, 0); box(q[0], f + 1.0, q[1], 0.03, 0.05, HUT_L / 2 - 0.05, p.yaw, pole);
       q = pt(0.12, 0); box(q[0], f + HUT_H, q[1], HUT_D / 2 + 0.3, 0.08, HUT_L / 2 + 0.2, p.yaw, frame);
+      q = pt(0.12, 0); box(q[0], f + HUT_H - 0.02, q[1], HUT_D / 2 + 0.31, 0.06, HUT_L / 2 + 0.21, p.yaw, hut);     // (a red edge round the roof)
       q = pt(0.12, 0); box(q[0], f + HUT_H - 0.12, q[1], HUT_D / 2 + 0.28, 0.12, HUT_L / 2 + 0.18, p.yaw, pole);
     } else {
       // the back and the two ends, full height; the front to the sill, posts at its corners, the lintel over the window

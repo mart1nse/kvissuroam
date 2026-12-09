@@ -14,8 +14,8 @@
 // of grey steel, a flat roof with a red edge on four posts over a low red back panel. Beside each a steel pole with the flag panel facing the
 // cars as they come (a black housing, a face of LEDs).
 // The panels (FIA standard 3504, light panels: a matrix of LEDs showing the flag colours, dark when nothing is shown) are
-// dark unless a car has stopped on the circuit: the post before it then flashes yellow, the post after it shows green
-// (the end of the yellow zone), as marshals would. Checked four times a second from the cars' positions; a panel's
+// green all the time (Martin 9 Dec 2026: "green all the time, except when there is hazard an dit is yellow"): a car
+// stopped on the circuit makes the post before it flash yellow. Checked four times a second from the cars' positions; a panel's
 // colour is written only when it changes.
 //
 // Light: the huts and poles go into the circuit's one mesh of plain colours (audru.js), the panels' faces are one
@@ -42,9 +42,10 @@ const POLE_H = 3.55, PANEL_W = 0.98, PANEL_H = 0.9, PANEL_T = 0.14, PANEL_Y = 3.
 const CLEAR = 1.9;                   // m from a barrier's line to the hut's middle, when the photo has it standing on the line
 // (the huts' red kept as the photos show it, past src/world/pastel.js: Martin 9 Dec 2026, "perhaps indeed add a bit more
 // color to the huts")
-export const HUT = 0xd15a54, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
+export const HUT = 0xad5a5e, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
 // the huts are board walls (Martin 9 Dec 2026: "somethign in the middle, a bit less red ... liek they are done from wood
-// planks"): halfway between the pastel salmon and the real red, a few tones of it plank by plank, darker gaps between
+// planks"): a few tones of it plank by plank, darker gaps between. Then: "add a bit off brownish purpleish hue to the red ...
+// general hue can be taken down by a notch, but also darken the walls just a tad": a muted brownish plum red
 const shade = (hex, k) => { const c = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return (c(hex >> 16) << 16) | (c((hex >> 8) & 255) << 8) | c(hex & 255); };
 const PLANK_TONES = [0.9, 0.95, 1.0, 1.0, 1.05, 0.97].map((k) => shade(HUT, k)), GAP = shade(HUT, 0.55);
 const PLANK = 0.15, PLANK_GAP = 0.016, PLANK_OUT = 0.008;    // m: a board's height with its gap, the gap, how far a board stands off the wall
@@ -175,7 +176,7 @@ export function createPanels(group, posts, h, P, HW) {
     const y0 = Math.min(h(p.x, p.z), h(p.pole[0], p.pole[1])) - 0.05, fx = Math.sin(p.face), fz = Math.cos(p.face);
     q.setFromAxisAngle(up, p.face);
     im.setMatrixAt(k, m.compose(new THREE.Vector3(p.pole[0] + fx * (0.09 + PANEL_T / 2 + 0.006), y0 + 0.17 + PANEL_Y, p.pole[1] + fz * (0.09 + PANEL_T / 2 + 0.006)), q, one));
-    im.setColorAt(k, OFF);
+    im.setColorAt(k, GREEN);
   });
   im.instanceMatrix.needsUpdate = true;
   (im.instanceColor.userData ||= {}).pastel = true;     // (lamps, not paint: src/world/pastel.js leaves them)
@@ -188,9 +189,8 @@ export function createPanels(group, posts, h, P, HW) {
   // ---- what the panels show
   const order = posts.map((p, k) => ({ k, li: p.li })).sort((a, b) => a.li - b.li);
   const before = (j) => { let o = order[order.length - 1]; for (const e of order) if (e.li <= j) o = e; return o; };   // (the post a car passes last before lap point j)
-  const after = (j) => { for (const e of order) if (e.li > j) return e; return order[0]; };
   const cars = new Map();          // id -> { x, z, still: s, seen: t }
-  const shown = new Int8Array(posts.length);      // 0 dark, 1 yellow, 2 green
+  const shown = new Int8Array(posts.length).fill(2);      // 1 yellow, 2 green (0 dark: not used now)
   const want = new Int8Array(posts.length);
   let tick = 0, t = 0, blinkOn = true, blinkT = 0;
   const lapAt = (x, z) => {
@@ -212,7 +212,7 @@ export function createPanels(group, posts, h, P, HW) {
         const list = others ? others() : [];
         for (const o of api.test) list.push(o);
         if (car) list.push({ id: '\u0000me', x: car.x, z: car.z });
-        want.fill(0);
+        want.fill(2);
         for (const o of list) {
           let c = cars.get(o.id);
           if (!c) { c = { x: o.x, z: o.z, still: 0, seen: t }; cars.set(o.id, c); }
@@ -224,8 +224,6 @@ export function createPanels(group, posts, h, P, HW) {
           if (at.off > HW[at.i] + NEAR_LAP) continue;
           want[before(at.i).k] = 1;
         }
-        // (green at the post after each yellow zone, unless that post is itself yellow)
-        for (const e of order) if (want[e.k] === 1) { const g = after(posts[e.k].li); if (!want[g.k]) want[g.k] = 2; }
         // (cars gone from the list: forgotten)
         if (cars.size > list.length + 8) for (const [id, c] of cars) if (t - c.seen > 5) cars.delete(id);
         for (let k = 0; k < posts.length; k++) if (want[k] !== shown[k]) { shown[k] = want[k]; paint(k, shown[k]); dirty = true; }

@@ -38,14 +38,14 @@ function pillTexture() {
   const g = cv.getContext('2d');
   g.scale(k, k);
   g.clearRect(0, 0, 1024, 512);
-  // (with colour and light in their grounds, Martin 9 Dec 2026 17:00: "check the pills ... add soem color/light to the
-  // backgrounds": painted outside the pastel rule, which had lifted the dark violet to a pale grey lilac; the logo's own
-  // colours, as the LINNARING banners)
+  // (the ground as Tallinn's pills', the dark see-through violet: Martin 9 Dec 2026 17:22, "pärnu two track pills. use the
+  // same design as in tallinn ... the background color", after a round with coloured lit grounds. Painted outside the
+  // pastel rule, as Tallinn's are (built outside a place's update there), which here lifted the violet to a pale lilac)
   const was = pastel.on;
   pastel.on = false;
   try {
-    paintPill(g, 0, 1024, '#ff5fd6', 'RALLYCROSS', -0.35, 'R', 'HOTLAP', { bg: ['rgba(112,24,120,0.9)', 'rgba(46,14,96,0.9)'], light: '#ff8fe4' });          // (the diagonal goes off half left)
-    paintPill(g, 256, 1024, '#53e6ff', 'AUDRU CIRCUIT', 0.6, 'L', 'HOTLAP', { bg: ['rgba(14,92,128,0.9)', 'rgba(30,22,96,0.9)'], light: '#7ff2ff' });        // (the circuit bends away to the right)
+    paintPill(g, 0, 1024, '#ff5fd6', 'RALLYCROSS', -0.35, 'R');          // (the diagonal goes off half left)
+    paintPill(g, 256, 1024, '#53e6ff', 'AUDRU CIRCUIT', 0.6, 'L');       // (the circuit bends away to the right)
   } finally { pastel.on = was; }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;

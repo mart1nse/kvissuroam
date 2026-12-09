@@ -808,7 +808,16 @@ const LAP_HOLD = params.get('laphold');
 const groundKept = PARNU && params.get('lapground') !== '0';
 // (where the sharp ground reaches 380 m, the phones' setup, which a weak desktop gets too; a desktop's reaches 560 m)
 const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 300 : 0);
-const piritaHold = () => (LAP_HOLD !== '0' && piritaLapping() ? lapHold : null);
+// Not on iPhones and iPads, nor on phones that say they have under 6 GB (Martin, 9 Dec 2026: his son's iPhone 13 "keeps
+// refreshing/crashing when going on the racetrack", Pirita-Kose and Audru alike, "was able to drive a bit"). The hold starts
+// with the timed lap, and on a phone it is about 100 MB more for as long as the laps go on: tools/phone-lap-memory.cjs, an
+// iPhone 13 on a timed lap, 703 MB round Pirita-Kose against 610 without it, 665 round Audru against 560 (its sharp ground,
+// 85 MB of the card). Safari and every browser on an iPhone reload the page when it holds too much, and Tartu's centre
+// already takes it to about 800; an iPhone gets the map squares and the ground built again each lap instead (the hitches
+// of the Kloostrimetsa woods, 2 Dec, were an 8 GB Android's, which keeps the hold). (?laphold=1: held on any device)
+const tightPhone = isTouch && (/iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  || (navigator.deviceMemory > 0 && navigator.deviceMemory < 6));
+const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || !tightPhone) && piritaLapping() ? lapHold : null);
 function groundHold() {
   if (!stage) return piritaHold();
   if (isTouch || xlow || !atRaadi()) return null;

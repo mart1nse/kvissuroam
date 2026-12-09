@@ -3936,6 +3936,7 @@ function frame(ts) {
       updateFences(hitCar, dt, audio);                             // breakable picket fences (Jakobi to Lai turn, Veski 20): src/world/breakfence.js
       pirita?.tick(hitCar, dt, audio, car);
       rxPlace?.tick(hitCar, dt, audio, car);                         // the Audru rallycross's lorry tyre walls giving (Pärnu)
+      audruPlace?.huts(hitCar, dt, audio);                           // the Audru circuit's marshal posts broken by our car (Pärnu)
       tartuPronksi?.tick(hitCar, dt, audio);                         // the bollards by the tram strip at the junction by Stockmann (Tallinn)                           // the Pirita lap's tyre walls giving, the bridge's bollards flying (Tallinn)
       teletorn?.tick(hitCar, dt, audio);                             // the TV tower's glass breaking: the gateway's, the storey's up on the terrace
     }

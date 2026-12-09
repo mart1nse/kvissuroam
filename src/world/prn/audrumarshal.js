@@ -93,21 +93,22 @@ export function placePosts(P, HW, walls) {
 export function postSolids(posts) {
   const out = [];
   for (const p of posts) {
-    out.push({ x: p.x, z: p.z, yaw: p.yaw, hx: HUT_D / 2 + 0.05, hz: HUT_L / 2 + 0.05 });
-    out.push({ x: p.pole[0], z: p.pole[1], yaw: 0, hx: 0.08, hz: 0.08 });
+    p.solids = [{ x: p.x, z: p.z, yaw: p.yaw, hx: HUT_D / 2 + 0.05, hz: HUT_L / 2 + 0.05, removable: true }, { x: p.pole[0], z: p.pole[1], yaw: 0, hx: 0.08, hz: 0.08, removable: true }];
+    out.push(...p.solids);      // (the same objects: world.removeSolids takes them away when a car breaks the post)
   }
   return out;
 }
 
-// the huts, pads, roofs and poles into the circuit's mesh of plain colours: box(x, y0, z, hx, hy, hz, yaw, colour)
-export function postBoxes(posts, box, h) {
+// the pads into the circuit's mesh of plain colours: box(x, y0, z, hx, hy, hz, yaw, colour); the huts, roofs, poles and
+// housings into the breakable posts' own mesh (kit: hutKit(), each post's stretch of it kept, and its loose parts)
+export function postBoxes(posts, box, h, kit = null) {
   const C = (c) => new THREE.Color(c);
   const hut = C(HUT), roof = C(ROOF), pad = C(PAD), frame = C(FRAME), pole = C(POLE), housing = C(HOUSING), dark = C(0x26272c);
   const tones = PLANK_TONES.map(C), gap = C(GAP);
-  let seed = 7;
+  let seed = 7, box0 = box;
   // a board wall: a dark core, then horizontal boards a little off it both sides, each its own tone (thin side = the wall's thickness)
   const boards = (x, y, z, hx, hy, hz, yaw) => {
-    box(x, y, z, hx, hy, hz, yaw, gap);
+    box(x, y, z, hx, hy, hz, yaw, gap, false);      // (the core does not fly: the boards do)
     const thinX = hx < hz;
     for (let b = 0; b < hy - 0.02; b += PLANK) {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;
@@ -116,10 +117,12 @@ export function postBoxes(posts, box, h) {
     }
   };
   for (const p of posts) {
+    box = box0;
     const y0 = Math.min(h(p.x, p.z), h(p.pole[0], p.pole[1])) - 0.05, cs = Math.cos(p.yaw), sn = Math.sin(p.yaw);
     // (a point a across, b along from the hut's middle: +a towards the track)
     const pt = (a, b) => [p.x + a * cs + b * sn, p.z - a * sn + b * cs];
     box(p.x, y0, p.z, HUT_D / 2 + 0.3, 0.17, HUT_L / 2 + 0.45, p.yaw, pad);
+    if (kit) { p.y0 = y0 + 0.17; box = (x, y, z, hx, hy, hz, yaw, c, fly = true) => kit.box(p, x, y, z, hx, hy, hz, yaw, c, fly); }
     const f = y0 + 0.17, T = 0.06;
     if (p.kind === 'open') {
       // four steel posts, a flat roof a little over them, a low back panel and a rail along the front
@@ -139,7 +142,7 @@ export function postBoxes(posts, box, h) {
       for (const a of [-1, 1]) for (const e of [-1, 1]) { const c = pt(a * (HUT_D / 2 - T), e * (HUT_L / 2 - T)); box(c[0], f, c[1], T + 0.025, HUT_H, T + 0.025, p.yaw, frame); }
       for (const e of [-1, 1]) { const c = pt(HUT_D / 2 - T, e * (HUT_L / 2 - 0.08)); box(c[0], f + SILL, c[1], T + 0.01, LINTEL - SILL, 0.07, p.yaw, frame); }
       q = pt(HUT_D / 2 - T + 0.02, 0); box(q[0], f + SILL - 0.04, q[1], T + 0.06, 0.05, HUT_L / 2, p.yaw, frame);   // (the sill)
-      q = pt(-HUT_D / 2 + 2 * T + 0.02, 0); box(q[0], f, q[1], 0.005, HUT_H - 0.05, HUT_L / 2 - 2 * T, p.yaw, dark); // (inside, seen through the window)
+      q = pt(-HUT_D / 2 + 2 * T + 0.02, 0); box(q[0], f, q[1], 0.005, HUT_H - 0.05, HUT_L / 2 - 2 * T, p.yaw, dark, false); // (inside, seen through the window)
       q = pt(0.1, 0); box(q[0], f + HUT_H, q[1], HUT_D / 2 + 0.28, 0.1, HUT_L / 2 + 0.18, p.yaw, roof);
     }
     // the pole and the panel's housing (its face: the instanced LEDs)
@@ -247,6 +250,164 @@ export function createPanels(group, posts, h, P, HW) {
       if (dirty) im.instanceColor.needsUpdate = true;
     },
     shown: () => [...shown],
+    // (a broken post's panel: gone with its pole)
+    hide(k) { im.setMatrixAt(k, m.makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; },
   };
   return api;
+}
+
+// ---- breakable posts (Martin 9 Dec 2026: "make the marhsla huts break if i run into them")
+// Each post's hut (or open shelter), pole and housing are a stretch of one mesh of plain colours; a car that runs into one
+// faster than BREAK_V takes the post apart: the stretch is folded away, its boards, posts, roof, pole and the panel's housing
+// fly from one InstancedMesh of boxes (made with the circuit, drawn from the start, so the first crash compiles nothing),
+// tumbling the way the car went, and lie flat where they land; the post's solids go, the car goes on a little slower with
+// a knock, and wood snaps. Costs nothing while the car is not near a post and nothing flies; lasts until the page reloads.
+const BREAK_V = 3.0;      // m/s: closing on the post faster than this breaks it (slower: a bump against it)
+const KEEP_V = 0.78;      // the share of its speed the car keeps going through
+
+// the posts' own mesh: box() as audru.js's, each post's first and last vertex and its parts that fly kept on the post
+export function hutKit() {
+  const pos = [], col = [], idx = [];
+  const box = (p, x, y0, z, hx, hy, hz, yaw, c, fly) => {
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), o = pos.length / 3;
+    if (p.v0 === undefined) { p.v0 = o; p.parts = []; }
+    for (const [a, b, e] of [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]]) { pos.push(x + a * hx * cs + e * hz * sn, y0 + b * hy, z - a * hx * sn + e * hz * cs); col.push(c.r, c.g, c.b); }
+    for (const f of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]) idx.push(o + f[0], o + f[1], o + f[2], o + f[0], o + f[2], o + f[3]);
+    p.v1 = pos.length / 3;
+    if (fly) p.parts.push({ x, y: y0 + hy / 2, z, hx, hy: hy / 2, hz, yaw, v: o });
+  };
+  return { pos, col, idx, box };
+}
+
+export function createHuts(group, world, posts, mesh, panels) {
+  const total = posts.reduce((t, p) => t + (p.parts?.length || 0), 0);
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), Math.max(1, total));
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), q2 = new THREE.Quaternion(), vv = new THREE.Vector3(), ss = new THREE.Vector3(), ax = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  // (one box drawn from the start, unseen, so its shader is made with the circuit's)
+  im.setMatrixAt(0, m4.makeScale(0, 0, 0)); im.setColorAt(0, new THREE.Color(0xffffff));
+  (im.instanceColor.userData ||= {}).pastel = true;        // (its colours are the posts' mesh's own, already softened)
+  im.count = 1; im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = true;
+  im.name = 'marshal post pieces';
+  group.add(im);
+  const col = mesh.geometry.attributes.color, pa = mesh.geometry.attributes.position;
+  const flyers = [];
+  let used = 0, flying = 0, prev = null, t = 0, snapT = -1, landT = -1;
+  const broken = new Array(posts.length).fill(false);
+
+  function place(f, k) {
+    if (f.rest) {
+      // (lying flat: its thinnest side down)
+      const d = [f.s.x, f.s.y, f.s.z].sort((a, b) => b - a);
+      qq.setFromAxisAngle(up, f.yaw);
+      im.setMatrixAt(k, m4.compose(vv.set(f.p[0], f.p[1], f.p[2]), qq, ss.set(d[0], d[2], d[1])));
+    } else im.setMatrixAt(k, m4.compose(vv.set(f.p[0], f.p[1], f.p[2]), f.q, f.s));
+  }
+
+  function breakPost(k, cx, cz, dirX, dirZ, speed, car, sound) {
+    const p = posts[k];
+    broken[k] = true;
+    world.removeSolids?.(p.solids || []);
+    panels?.hide(k);
+    // the stretch folded away (every vertex onto its first)
+    const A = pa.array, o = p.v0 * 3;
+    for (let i = p.v0 * 3; i < p.v1 * 3; i += 3) { A[i] = A[o]; A[i + 1] = A[o + 1]; A[i + 2] = A[o + 2]; }
+    pa.needsUpdate = true;
+    // its parts fly: the way the car went, more for those nearer the hit, less for the heavy ones
+    for (const c of p.parts) {
+      const j = used++;
+      if (j >= im.instanceMatrix.count) break;
+      const dx = c.x - cx, dz = c.z - cz, dl = Math.hypot(dx, dz) || 1, near = 1 / (1 + dl * 0.6);
+      const vol = c.hx * c.hy * c.hz * 8, heavy = 1 / (1 + vol * 6);
+      const push = speed * (0.45 + 0.4 * Math.random()) * (0.4 + 0.6 * near) * (0.5 + 0.5 * heavy);
+      const out = 0.6 + 1.4 * Math.random() * heavy;
+      const f = {
+        p: [c.x, c.y, c.z], s: new THREE.Vector3(2 * c.hx, 2 * c.hy, 2 * c.hz), yaw: c.yaw + (Math.random() - 0.5) * 1.2,
+        v: [dirX * push + (dx / dl) * out + (Math.random() - 0.5), (1 + Math.random() * 2.5 + Math.min(speed, 25) * 0.1) * (0.5 + 0.5 * heavy), dirZ * push + (dz / dl) * out + (Math.random() - 0.5)],
+        q: new THREE.Quaternion().setFromAxisAngle(up, c.yaw),
+        w: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar((2 + Math.random() * 7) * (0.3 + 0.7 * heavy)),
+        half: Math.min(c.hx, c.hy, c.hz), rest: false, k: j,
+      };
+      im.setColorAt(j, new THREE.Color(col.getX(c.v), col.getY(c.v), col.getZ(c.v)));
+      place(f, j);
+      flyers.push(f); flying++;
+    }
+    im.count = Math.max(1, used);
+    im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
+    im.frustumCulled = false;
+    // the car goes through, slower, with a knock
+    const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
+    const wvx = prev[0] * KEEP_V, wvz = prev[1] * KEEP_V;
+    car.vx = wvx * fx + wvz * fz; car.vy = wvx * rx + wvz * rz;
+    car.hit = Math.max(car.hit || 0, Math.min(3, speed * 0.2));
+    if (sound?.wood) { sound.wood('snap', Math.min(1.4, 0.6 + speed / 14)); snapT = t; }
+  }
+
+  function fly(dt, sound) {
+    let landed = 0;
+    for (const f of flyers) {
+      if (f.rest) continue;
+      f.v[1] -= 9.81 * dt;
+      f.p[0] += f.v[0] * dt; f.p[1] += f.v[1] * dt; f.p[2] += f.v[2] * dt;
+      const wl = f.w.length();
+      if (wl > 1e-3) { q2.setFromAxisAngle(ax.copy(f.w).divideScalar(wl), wl * dt); f.q.premultiply(q2); }
+      const g = world.heightAt(f.p[0], f.p[2]);
+      if (f.p[1] < g + f.half + 0.02) {
+        if (f.v[1] < -2.5) landed = Math.max(landed, -f.v[1]);
+        f.p[1] = g + f.half + 0.02;
+        f.v[1] = Math.abs(f.v[1]) * 0.25; f.v[0] *= 0.5; f.v[2] *= 0.5; f.w.multiplyScalar(0.5);
+        if (f.v[1] < 0.6 && Math.hypot(f.v[0], f.v[2]) < 0.4) { f.rest = true; f.p[1] = g + f.half + 0.005; flying--; f.yaw = Math.atan2(2 * (f.q.w * f.q.y + f.q.x * f.q.z), 1 - 2 * (f.q.y * f.q.y + f.q.z * f.q.z)); }
+      }
+      place(f, f.k);
+    }
+    im.instanceMatrix.needsUpdate = true;
+    if (!flying) { im.computeBoundingSphere(); im.frustumCulled = true; }
+    if (landed && sound?.wood && t - landT > 0.06) { landT = t; sound.wood('land', Math.min(1, landed / 7)); }
+  }
+
+  // every frame after the car has moved (our own car; sound: the game's audio)
+  function update(car, dt, sound) {
+    if (!car) { prev = null; return; }
+    dt = Math.min(dt || 0.016, 0.05);
+    t += dt;
+    if (flying) fly(dt, sound);
+    const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
+    const vx = car.vx * fx + car.vy * rx, vz = car.vx * fz + car.vy * rz;
+    let any = false;
+    for (let k = 0; k < posts.length; k++) {
+      const p = posts[k];
+      if (broken[k]) continue;
+      const ddx = car.x - p.x, ddz = car.z - p.z;
+      if (ddx * ddx + ddz * ddz > 100) continue;
+      any = true;
+      if (!prev || Math.abs((car.y ?? p.y0) - p.y0) > 2.5) continue;
+      // the car's outline against the hut's box and the pole's: the nearest point and how fast it was closing on it
+      const cs = Math.cos(p.yaw), sn = Math.sin(p.yaw);
+      let best = Infinity, bx = 0, bz = 0, px0 = 0, pz0 = 0;
+      for (const [l, s] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1], [0.5, 1], [0.5, -1], [-0.5, 1], [-0.5, -1]]) {
+        const qx = car.x + fx * l * (car.halfLen || 2.2) + rx * s * (car.halfWid || 0.9), qz = car.z + fz * l * (car.halfLen || 2.2) + rz * s * (car.halfWid || 0.9);
+        const dx = qx - p.x, dz = qz - p.z, a = dx * cs - dz * sn, b = dx * sn + dz * cs;
+        const ca = Math.max(-HUT_D / 2 - 0.05, Math.min(HUT_D / 2 + 0.05, a)), cb = Math.max(-HUT_L / 2 - 0.05, Math.min(HUT_L / 2 + 0.05, b));
+        let d = Math.hypot(a - ca, b - cb);
+        if (d < best) { best = d; bx = p.x + ca * cs + cb * sn; bz = p.z - ca * sn + cb * cs; px0 = qx; pz0 = qz; }
+        const ex = qx - p.pole[0], ez = qz - p.pole[1], ea = Math.max(-0.08, Math.min(0.08, ex)), eb = Math.max(-0.08, Math.min(0.08, ez));
+        d = Math.hypot(ex - ea, ez - eb);
+        if (d < best) { best = d; bx = p.pole[0] + ea; bz = p.pole[1] + eb; px0 = qx; pz0 = qz; }
+      }
+      if (best > 0.35) continue;
+      let nx = bx - px0, nz = bz - pz0, nl = Math.hypot(nx, nz);
+      if (nl < 1e-3) { nx = p.x - car.x; nz = p.z - car.z; nl = Math.hypot(nx, nz) || 1; }
+      const closing = (prev[0] * nx + prev[1] * nz) / nl;
+      if (closing < BREAK_V) continue;
+      const pv = Math.hypot(prev[0], prev[1]) || 1;
+      breakPost(k, bx, bz, prev[0] / pv, prev[1] / pv, pv, car, sound);
+    }
+    prev = any || flying ? [vx, vz] : null;
+  }
+
+  return {
+    mesh: im, update,
+    broken: () => [...broken],
+    info: () => ({ broken: broken.filter(Boolean).length, pieces: used, flying }),
+  };
 }

@@ -49,7 +49,10 @@ const BLUE = 0x7b91c0, WHITE = 0xdcd9d2, BLACK = 0x34353c, LINE = 0xe9e6df;
 const KERB_SHAPE = [[0, 0.004, 0], [0.12, 0.03, 0], [0.34, 0.06, 0], [0.56, 0.073, 0], [0.78, 0.069, 0], [1, 0.05, 0, 1], [1, 0.05, 1], [1, 0, 1]];
 const KERB_SLABS = 6;                    // slabs a flag band (his close-up)
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
-const BELT = 0x3a3940, BELT_TOP = 0x47464e;           // (a little faded since Martin 9 Dec 15:09; were 0x2c2b31, 0x3b3a41)
+const BELT = 0x62616a, BELT_TOP = 0x706f78;           // (faded: Martin 9 Dec 15:09 and 16:43 "could be even more faded"; were 0x2c2b31, 0x3b3a41)
+// (how sun-bleached a belt is at its point j, wall n: slow and uneven along it, Martin 16:43 "does not have to be even
+// everywhere"; 0.74 to 1.34)
+const beltFade = (j, n) => 0.74 + 0.6 * (0.5 + 0.5 * Math.sin(j * 0.23 + n * 1.7)) * (0.5 + 0.5 * Math.sin(j * 0.061 + n * 0.9 + 1.3));
 // (a belt face's bands, and how far in (m, up to 3 cm) band edge r of point k on face e is pressed)
 const BELT_ROWS = 3, beltDent = (k, r, e) => { const v = Math.sin(k * 12.9898 + r * 78.233 + e * 37.719) * 43758.5453; return (v - Math.floor(v)) * 0.03; };
 // (the double W-beam rails: two beams' feet over the ground; a beam's profile as [up, out toward the track] in m; the
@@ -458,7 +461,9 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       };
       const side = new THREE.Color(CONCRETE), white = new THREE.Color(WALL_WHITE), topc = new THREE.Color(CONCRETE_TOP), steel = new THREE.Color(STEEL), post = new THREE.Color(POST), gan = new THREE.Color(GANTRY);
       const belt = new THREE.Color(BELT), beltTop = new THREE.Color(BELT_TOP), red = new THREE.Color(RED);
+      let wi = 0;
       for (const w of WALLS) {
+        wi++;
         if (w.k === 't') continue;
         const T = w.k === 'p' ? PIT_T : BELT_T, Y = wallY(w);
         for (let j = 0; j + 1 < w.pts.length; j++) {
@@ -509,12 +514,12 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
               // (the foot and the top edge true: they meet the ground and the top)
               const pt = (q, yy, k, r) => { const d = r === 0 || r === BELT_ROWS ? 0 : -beltDent(k, r, e) * 1.6; return [q[0] + ex * (T / 2 + d), yy - 0.4 + (w.h + 0.4) * r / BELT_ROWS, q[1] + ez * (T / 2 + d)]; };
               for (let r = 0; r < BELT_ROWS; r++) {
-                const c = belt.clone().multiplyScalar(0.86 + beltDent(j, r + 7, e) * 9 + r * 0.04);
+                const c = belt.clone().multiplyScalar((0.86 + beltDent(j, r + 7, e) * 9 + r * 0.06) * beltFade(j, wi));
                 const q4 = [pt(a, ya, j, r), pt(b, yb, j + 1, r), pt(a, ya, j, r + 1), pt(b, yb, j + 1, r + 1)];
                 quad(pos, col, idx, e > 0 ? q4 : [q4[1], q4[0], q4[3], q4[2]], c);
               }
             }
-            quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], beltTop);
+            quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], beltTop.clone().multiplyScalar(beltFade(j, wi)));
             if (j % 2 === 0) box(a[0], ya, a[1], 0.06, w.h + 0.08, 0.06, 0, post);
             continue;
           }

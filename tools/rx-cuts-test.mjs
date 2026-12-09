@@ -44,6 +44,16 @@ const r = await p.evaluate(async () => {
   out.moved2 = drive(95, 125, (i) => (i >= 108 && i <= 112 ? past(i, 3.6) : 0));
   out.moved3 = drive(565, 605, (i) => (i >= 580 && i <= 584 ? past(i, 2.3) : 0));
   out.moved4 = drive(565, 605, (i) => (i >= 580 && i <= 584 ? past(i, 3.1) : 0));
+  // under the finish gantry, between the left border and its left tower (Martin 9 Dec 2026: "if you make the arch, then the
+  // time is logged, so no penalty until going over the other side"): the line counts there, nothing off the course
+  const F = R.FINISH_I, left = (i, m) => P[i].map((v, c) => v + [NX[i], NZ[i]][c] * (WL[i] + m));
+  const through = (m) => R.crossed(...left(F - 1, m), ...left(F + 1, m));
+  out.archLine = [through(0.5), through(2.0), through(2.6), through(3.1)];
+  const archDrive = (m) => { const st = newLap(), ev = []; st.i = F - 6; st.sec = Math.floor(((wrap(F - 6 - F)) / N) * R.SECTORS) % R.SECTORS; let off = 0;
+    for (let k = F - 6; k <= F + 6; k++) { const i = wrap(k), [x, z] = left(i, Math.abs(k - F) <= 3 ? m : 0); const e = judgeStep(st, x, z, 0.05); if (e) ev.push(e); off = Math.max(off, st.off); }
+    return { pen: st.pen, off: +off.toFixed(2), ev: ev.map((e) => e.cancel || `+${e.pen}`) }; };
+  out.archIn = archDrive(2.4);
+  out.archOut = archDrive(4.6);   // (round the far side of the tower, 0.6 m wide)
   out.pts = [at(65), at(110), at(582), at(552)];
   out.bendArr = Array.from(BEND);
   return out;
@@ -62,6 +72,9 @@ check(r.lightDeep.pen === 5, 'light then deep in one bend: 5 s in all', JSON.str
 check(r.wide.pen === 0, 'wide on the outside: no seconds', JSON.stringify(r.wide));
 check(r.moved1.pen === 0 && r.moved2.pen === 2, 'the bend after the hairpin moved out 1.5 m', JSON.stringify([r.moved1, r.moved2]));
 check(r.moved3.pen === 0 && r.moved4.pen === 2, 'the link\'s join moved out 1 m', JSON.stringify([r.moved3, r.moved4]));
+check(r.archLine[0] >= 0 && r.archLine[1] >= 0 && r.archLine[2] >= 0 && r.archLine[3] < 0, 'the finish line reaches the left tower, not past it', JSON.stringify(r.archLine));
+check(r.archIn.pen === 0 && r.archIn.off === 0 && !r.archIn.ev.length, 'through the gantry 2.4 m past the left border: nothing off the course', JSON.stringify(r.archIn));
+check(r.archOut.off > 0, 'round the far side of the left tower: off the course', JSON.stringify(r.archOut));
 console.log(JSON.stringify(r.pts));
 await b.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');

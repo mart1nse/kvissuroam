@@ -131,7 +131,10 @@ check(rxPosted.length >= 1, 'laps sent to the server as track rx', rxPosted.map(
 check(rxPosted.every((l) => l.cp === R.CPS.join(',') && l.splits?.length === R.CPS.length && /^[0-9,]{1,80}$/.test(l.cp)), 'their split times under the server\'s way of naming checkpoints', rxPosted[0]?.cp);
 check(rxPosted.every((l) => l.k), 'each with its ticket');
 {
-  const kept = prn.db.prepare("SELECT name, car, ms, splits, cp FROM laps WHERE track = 'rx' AND id > 4").all();
+  // (the last lap's post can still be on its way: wait up to 10 s for the room to have them all)
+  const keptNow = () => prn.db.prepare("SELECT name, car, ms, splits, cp FROM laps WHERE track = 'rx' AND id > 4").all();
+  for (let t = 0; t < 40 && keptNow().length < rxPosted.length; t++) await new Promise((r) => setTimeout(r, 250));
+  const kept = keptNow();
   check(kept.length === rxPosted.length && kept.every((l) => l.cp === R.CPS.join(',') && JSON.parse(l.splits).length === 2), 'Pärnu\'s room keeps them, split times and all', kept.map((l) => `${l.name} ${l.car} ${l.ms} ${l.splits} ${l.cp}`).join(' | '));
   // (the same laps to Tallinn's room: answered, none kept as saved there; only Pärnu has the course)
   const tln = room('tallinn');

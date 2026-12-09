@@ -110,6 +110,7 @@ export function newLap(ease = 0) { return { i: -1, sec: 0, secs: 1, pen: 0, exc:
 export function judgeStep(st, x, z, dt) {
   const w = where(x, z, st.i);
   if (st.ease) w.out -= st.ease;
+  w.out -= archRoom(w);
   st.i = w.i;
   if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
   if (w.out > OUT_ROOM) { st.exc = 1; st.off += dt; if (st.off > OFF_LONG) return { cancel: 'TOO LONG OFF THE TRACK' }; }
@@ -144,7 +145,15 @@ function cross(ax, az, bx, bz, [cx, cz, dx, dz], tx, tz) {
   if (t < 0 || t > 1 || u < 0 || u > 1) return -1;
   return ex * tx + ez * tz > 0 ? t : -1;          // (forwards only)
 }
-const FIN = across(FINISH_I), TX0 = -NZ[FINISH_I], TZ0 = NX[FINISH_I];     // (the way the course goes at the line: the left turned back)
+// The finish gantry's left tower stands FIN_OUT_L m past the left border (on the hairpin island's grass; Martin 9 Dec 2026:
+// "the left hand post of the arch. move it out like 20cm ... if you make the arch, then the time is logged, so no penalty
+// until going over the other side"): the line reaches across to it, and over the few metres round the line the room
+// out to it is the course's (no time off the course counted, no cut there; src/world/prn/rallycross.js builds the tower).
+export const FIN_OUT_L = 2.8;
+const ARCH_FROM = FINISH_I - 4, ARCH_TO = FINISH_I + 4;
+const archRoom = (w) => (w.off >= 0 && w.i >= ARCH_FROM && w.i <= ARCH_TO ? FIN_OUT_L : 0);
+const FIN = (() => { const [, , rx, rz] = across(FINISH_I), i = FINISH_I; return [P[i][0] + NX[i] * (WL[i] + FIN_OUT_L), P[i][1] + NZ[i] * (WL[i] + FIN_OUT_L), rx, rz]; })();
+const TX0 = -NZ[FINISH_I], TZ0 = NX[FINISH_I];     // (the way the course goes at the line: the left turned back)
 const CPL = CPS.map((i) => ({ seg: across(i), tx: -NZ[i], tz: NX[i] }));
 export const FINISH = FIN;
 export function crossed(ax, az, bx, bz) { return cross(ax, az, bx, bz, FIN, TX0, TZ0); }

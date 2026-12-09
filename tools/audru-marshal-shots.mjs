@@ -1,7 +1,7 @@
 // Pictures of the Audru circuit's marshal posts and their LED flag panels (src/world/prn/audrumarshal.js):
 // node tools/audru-marshal-shots.mjs <out dir> [post numbers,comma,separated] (vite dev server on PORT, 5198 by default;
 // Playwright, software drawing: slow, only a check of the look). Per post: as a driver comes to it (from the lap 50 m
-// back, 1.2 m up) and close by from behind the barrier; then post 8 again with its panel lit yellow and the next green
+// back, 1.2 m up) and close by from behind the barrier; then post 8 again with its panel lit yellow (the rest stay green)
 // (a stopped car put on the lap after it), and the whole lap from above with the posts' numbers.
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -44,7 +44,8 @@ if (!only || only.includes(8)) {
   await p.evaluate(([x, z]) => { __game.audru().panels().test = [{ id: 'still', x, z }]; }, s);
   const a = lap[(q.li - 14 + N) % N];
   await cam([a[0], 1.2, a[1], q.pole[0], 2.2, q.pole[1], 34]);
-  await p.waitForTimeout(6000);
+  await p.waitForFunction(() => __game.audru().panels().shown().includes(1), null, { timeout: 60000 });
+  await p.waitForTimeout(1500);
   await p.screenshot({ path: `${out}/post8-yellow.png` });
   await p.waitForTimeout(450);
   await p.screenshot({ path: `${out}/post8-yellow-b.png` });      // (it flashes: one of the two catches it lit)

@@ -30,7 +30,7 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, tractorTyre, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
-import { FIN_OUT_L } from '../../race/rxrules.js';
+import { FIN_OUT_L, BEND } from '../../race/rxrules.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import RUTS from '../../race/rxruts.json';
@@ -62,9 +62,14 @@ const ease = (y) => 0.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, y))
 export const throwAt = (side, i) => (+THROW[side][i] || 0) / 9;
 export const roomAt = (side, i) => Math.max(0, (THROW['room' + side].charCodeAt(i) || 97) - 97) / 2;
 let pseed = 977;
+// the gravel patches out on the grass beside the borders (rxVectors lays them, rxWorld's gravelAt reads them): { x, z, r, g }
+export const EDGE_PATCHES = [];
+// how much a course point's side is a bend's inside (rxrules.js BEND), eased over 5 points either way: 0..1
+export const insideAt = (side, i) => { const sd = side === 'L' ? 1 : -1; let n = 0; for (let j = -5; j <= 5; j++) n += BEND[Math.max(0, Math.min(N - 1, i + j))] === sd ? 1 : 0; return n / 11; };
 const prnd = () => ((pseed = (Math.imul(pseed, 1103515245) + 12345) >>> 0) / 4294967296);
 export function rxVectors(vectors) {
   pseed = 977;
+  EDGE_PATCHES.length = 0;
   const over = (vectors.overPaint ||= []);
   const a = Math.ceil(G0 + BLEND / 2), b = Math.floor(G1 - BLEND / 2);
   const ring = [];
@@ -140,27 +145,33 @@ export function rxVectors(vectors) {
     // out over a road's tarmac. (Martin 9 Dec 2026: "a smoother edge transition from gravel to grass from visual
     // perspective, somethibg logical. afew stones or gravel thrown out at the outer edges of the ideal line"): a short
     // soft edge, then the stone scattered out over the grass in patches, close together by the border and fewer and
-    // smaller further out (a band of half gravel reads as a dark muddy strip, not as stone lying in the grass): 2.4-3.8 m
-    // of it all along, up to 2.8 m more where the racing line runs out to the border and the wheels throw the gravel
-    // over it (throwAt, tools/race/rx-throw.py)
+    // smaller further out (a band of half gravel reads as a dark muddy strip, not as stone lying in the grass), more
+    // where the racing line runs out to the border and the wheels throw the gravel over it (throwAt,
+    // tools/race/rx-throw.py). (And the same morning: "possible to redcue the width of the transition. make the inside
+    // corners a bit more clear cut to understand where the grip ends, and model the grip also according to the
+    // patches"): 0.9-1.5 m of it, up to 1.6 m more where the line runs wide; on a bend's inside (rxrules.js BEND) hardly
+    // any, its edge short; each patch is gravel under the wheels too (EDGE_PATCHES, rxWorld's gravelAt).
     const share = (i) => (i > G1 - BLEND / 2 ? gravelShare(i) : 1);
-    const wOut = (i) => Math.max(0, Math.min(roomAt(side, i) - 0.6, 2.4 + 1.4 * wob(i, k) + 2.8 * throwAt(side, i))) * share(i);
+    const wOut = (i) => Math.max(0, Math.min(roomAt(side, i) - 0.6, 0.9 + 0.6 * wob(i, k) + 1.6 * throwAt(side, i))) * share(i) * (1 - 0.85 * insideAt(side, i));
     const outRuns = runs(h0, e1, (i) => !(road(side, i) & 2));
-    const SOFT = 4, soft = (i) => (0.7 + 0.5 * wob(i, k + 4)) * share(i);
+    const SOFT = 3, soft = (i) => (0.35 + 0.25 * wob(i, k + 4)) * share(i) * (1 - 0.5 * insideAt(side, i));
     for (const [a, b] of outRuns) {
       for (let q = 0; q < SOFT; q++) band(B, a, b, (i) => (soft(i) * q) / SOFT, (i) => (soft(i) * (q + 1)) / SOFT, `rgb(0,0,${Math.round(255 * (0.44 + 0.12 * ease(1 - (q + 0.5) / SOFT)))})`);
     }
     for (const [a, b] of outRuns) {
       for (let i = a; i <= b; i++) {
         const t = throwAt(side, i), w = wOut(i);
-        if (w < 0.4) continue;
-        // (patches along this metre: as many as cover about 45 % of the grass by the border, fewer out to w)
-        for (let n = Math.round((1.6 + 2.2 * t) * w * (0.75 + 0.5 * prnd())); n > 0; n--) {
-          const f = Math.pow(prnd(), 1.8), d = 0.35 + f * w, rad = (0.75 - 0.45 * f) * (0.6 + 0.8 * prnd());
+        if (w < 0.3 || insideAt(side, i) > 0.5) continue;
+        // (patches along this metre: as many as cover about half the grass by the border, fewer out to w)
+        for (let n = Math.round((1.8 + 2.4 * t) * w * (0.75 + 0.5 * prnd())); n > 0; n--) {
+          const f = Math.pow(prnd(), 1.8), d = 0.25 + f * w, rad = (0.6 - 0.3 * f) * (0.6 + 0.8 * prnd());
           if (d + rad > roomAt(side, i) - 0.4) continue;
           const [ox, oz] = out(B, i, d), j1 = Math.min(N - 1, i + 1), sl = prnd() - 0.5, cx = ox + (P[j1][0] - P[i][0]) * sl, cz = oz + (P[j1][1] - P[i][1]) * sl, sides = 9, rot = prnd() * 6.28, blob = [];
           for (let j = 0; j < sides; j++) { const u = rot + (j / sides) * Math.PI * 2, rr = rad * (0.75 + prnd() * 0.4); blob.push([cx + Math.cos(u) * rr, cz + Math.sin(u) * rr]); }
-          over.push({ cover: `rgb(0,0,${Math.round(255 * (0.53 + 0.04 * prnd()))})`, outer: blob, rx: 1 });
+          const g = 0.53 + 0.04 * prnd();
+          over.push({ cover: `rgb(0,0,${Math.round(255 * g)})`, outer: blob, rx: 1 });
+          // (under the wheels: the gravel's share the ground's shader shows there, smoothstep(0.44, 0.56, blue))
+          EDGE_PATCHES.push({ x: cx, z: cz, r: rad * 0.95, g: smooth((g - 0.44) / 0.12) });
         }
       }
     }
@@ -212,10 +223,26 @@ export function rxWorld(world) {
   const lo = G0 - BLEND, hi = G1 + BLEND;
   const EDGE = 0.35;              // m either side of a border over which the gravel eases into what is beside it
   world.gravelOverPaved = true;
+  // (the patches thrown out onto the grass: gravel under the wheels as much as they show, full to 60 % of a patch's
+  // reach and none past it; by 2 m squares)
+  const PC = 2, pgrid = new Map();
+  for (const q of EDGE_PATCHES) {
+    for (let c = Math.floor((q.x - q.r) / PC); c <= Math.floor((q.x + q.r) / PC); c++) {
+      for (let r = Math.floor((q.z - q.r) / PC); r <= Math.floor((q.z + q.r) / PC); r++) { const k = key(c, r); let a = pgrid.get(k); if (!a) pgrid.set(k, (a = [])); a.push(q); }
+    }
+  }
+  const patchAt = (x, z) => {
+    const a = pgrid.get(key(Math.floor(x / PC), Math.floor(z / PC)));
+    if (!a) return 0;
+    let g = 0;
+    for (const q of a) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) g = Math.max(g, q.g * smooth((q.r - d) / (0.4 * q.r))); }
+    return g;
+  };
   world.gravelAt = (x, z) => {
     const w = find(x, z);
-    if (w.i < lo || w.i > hi || w.out > EDGE) return 0;
-    return gravelShare(w.i + w.along) * smooth((EDGE - w.out) / (2 * EDGE));
+    if (w.i < lo || w.i > hi) return 0;
+    const edge = w.out > EDGE ? 0 : gravelShare(w.i + w.along) * smooth((EDGE - w.out) / (2 * EDGE));
+    return w.out > -EDGE && pgrid.size ? Math.max(edge, patchAt(x, z)) : edge;
   };
   // (grass in the map's surface classes inside the course's borders off the gravel: tarmac)
   const surfaceAt = world.surfaceAt;
@@ -418,7 +445,8 @@ function bank(world, w) {
 
 // Stones thrown out of the gravel (Martin 9 Dec 2026: "afew stones or gravel thrown out at the outer edges of the ideal
 // line"): small flat-ish stones lying in the grass by the borders, a few all along and many where the racing line runs
-// out to a border (throwAt), the most near it and fewer further out, none on a tyre wall's bank or on a road. One small
+// out to a border (throwAt), the most near it and fewer further out (to 1-2.8 m), hardly any on a bend's inside, none on a
+// tyre wall's bank or on a road. One small
 // shared shape (20 triangles), instanced in pieces of about 40 m of course drawn only from 110 m; a phone gets 40 % of them.
 const STONE_PIECE = 40, STONE_WITHIN = 110;
 function stones(h, phone) {
@@ -436,10 +464,10 @@ function stones(h, phone) {
     for (let i = h0; i <= e1; i++) {
       if (road(side, i) & 2) continue;
       const t = throwAt(side, i), share = i > G1 - BLEND / 2 ? gravelShare(i) : 1, room = roomAt(side, i);
-      const n = (0.35 + 7 * t) * share * keep;
+      const n = (0.35 + 7 * t) * share * keep * (1 - 0.9 * insideAt(side, i));
       const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1, ux = (e[0] - p[0]) / l, uz = (e[1] - p[1]) / l;
       for (let k = Math.floor(n + r()); k > 0; k--) {
-        const reach = 1.6 + 3.2 * t, d = -0.4 + (reach + 0.4) * Math.pow(r(), 1.5);
+        const reach = 1.0 + 1.8 * t, d = -0.4 + (reach + 0.4) * Math.pow(r(), 1.5);
         if (d > room - 0.3) continue;
         const along = r() - 0.5, x = e[0] + ux * d - uz * along, z = e[1] + uz * d + ux * along;
         if (!clear(x, z)) continue;

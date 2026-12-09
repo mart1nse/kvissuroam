@@ -36,6 +36,7 @@ import { createRxHalo } from './rxhalo.js';
 import { createRidges, ridgeSpots } from '../../race/rxridges.js';
 import { createNets } from './rxnets.js';
 import { createFeatherFlag, flagFontReady } from './rxflag.js';
+import { rxTrees } from './rxtrees.js';
 import RUTS from '../../race/rxruts.json';
 import THROW from '../../race/rxthrow.json';
 
@@ -222,6 +223,8 @@ export function rxVectors(vectors) {
 // What the car meets, at load: the gravel under its wheels, the tarmac of the course where the map has grass (the link
 // road after the gravel, light old asphalt on the photo that the map's own roads leave out) and the tyre stacks
 export function rxWorld(world) {
+  // the few more trees and shrubs round the pond (./rxtrees.js)
+  rxTrees(world);
   // the middle points near each place, by 4 m squares
   const CELL = 4, grid = new Map(), key = (c, r) => c * 100003 + r;
   const WL = new Float32Array(N), WR = new Float32Array(N), NX = new Float32Array(N), NZ = new Float32Array(N);

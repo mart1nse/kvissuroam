@@ -76,6 +76,14 @@ const r = await p.evaluate(async () => {
     for (const o of [-3, -1, 1, 3, 1, -1, -3, -1, 1, 3]) { const e = judgeStep(st, mx + nx * o, mz + nz * o, 0.05); if (e) ev.push(e.cancel || `+${e.pen}`); }
     return { pen: st.pen, ev }; };
   out.red = redDrive(0); out.redS = redDrive(0.4);
+  // time off the course (Martin 9 Dec 2026 21:20: more leeway off the outside of a bend): s seconds standing m metres
+  // past a border at point i (side: 1 the bend's inside, -1 its outside), then back on the line
+  const offFor = (i, side, m, secs) => { const st = newLap(), ev = []; st.i = i; st.sec = Math.floor(((wrap(i - R.FINISH_I)) / N) * R.SECTORS) % R.SECTORS;
+    const o = side * BEND[i] > 0 ? WL[i] + m : -(WR[i] + m), sgn = BEND[i] > 0 ? 1 : -1, oo = side > 0 ? (sgn > 0 ? WL[i] + m : -(WR[i] + m)) : (sgn > 0 ? -(WR[i] + m) : WL[i] + m);
+    for (let t = 0; t < secs; t += 0.1) { const e = judgeStep(st, P[i][0] + NX[i] * oo, P[i][1] + NZ[i] * oo, 0.1); if (e) { ev.push(e.cancel || `+${e.pen}`); if (e.cancel) break; } }
+    return { ev, off: +st.off.toFixed(1), offIn: +(st.offIn || 0).toFixed(1) }; };
+  out.out9 = offFor(70, -1, 3, 9); out.out13 = offFor(70, -1, 3, 13); out.in4 = offFor(70, 1, 1.3, 4); out.in6 = offFor(70, 1, 1.3, 6);
+  out.straight9 = (() => { let i = 0; for (let k = 0; k < N; k++) if (!BEND[k] && !R.WALL_SIDE[k] && k > 130) { i = k; break; } return { i, ...offFor(i, -1, 3, 9) }; })();
   out.pts = [at(65), at(110), at(582), at(552)];
   out.bendArr = Array.from(BEND);
   return out;
@@ -87,6 +95,11 @@ if (py) { const diff = r.bendArr.filter((v, i) => v !== py[i]).length; check(dif
 check(r.bends >= 14 && r.bends <= 18, 'bends found', `${r.bends}`);
 check(r.red.pen === 2 && r.red.ev.join() === '+2', 'over the red line and back, twice: +2 s once', JSON.stringify(r.red));
 check(r.redS.pen === 2, 'the server counts it too', JSON.stringify(r.redS));
+check(!r.out9.ev.length, '9 s off the outside of the hook: the lap goes on', JSON.stringify(r.out9));
+check(r.out13.ev.includes('TOO LONG OFF THE TRACK'), '13 s off the outside: cancelled (12 s)', JSON.stringify(r.out13));
+check(!r.in4.ev.length, '4 s off the inside (in its free metre): the lap goes on', JSON.stringify(r.in4));
+check(r.in6.ev.includes('TOO LONG OFF THE TRACK'), '6 s off the inside: cancelled (5 s)', JSON.stringify(r.in6));
+check(!r.straight9.ev.length, '9 s off beside a straight: the lap goes on', JSON.stringify(r.straight9));
 check(r.middle.pen === 0 && !r.middle.ev.length, 'a lap down the middle: no seconds', JSON.stringify(r.middle));
 check(r.free.pen === 0, 'the hook, 1.3 m past the inside: free', JSON.stringify(r.free));
 check(r.light.pen === 2, 'the hook, 2 m past: +2 s', JSON.stringify(r.light));

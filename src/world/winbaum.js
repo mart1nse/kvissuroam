@@ -184,13 +184,23 @@ function signTex(sw, sh) {
   c.width = Math.round(U * k); c.height = Math.round(UH * k);
   const g = c.getContext('2d');
   g.scale(k, k);
+  drawWinbaumSign(g, U, UH);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+// the sign's picture into g, U x UH (also the Audru circuit's banners, src/world/prn/audruads.js)
+// (frame / underline false: without the neon frame or the line under the name, Audru's steel rail)
+export function drawWinbaumSign(g, U, UH, { frame = true, underline = true } = {}) {
   const font = (w, px) => `${w} ${px}px ${FONT}, "Montserrat", "Avenir Next", "Futura", Arial, sans-serif`;
   g.fillStyle = '#121217'; roundRect(g, 2, 2, U - 4, UH - 4, 10); g.fill();
   const fr = g.createLinearGradient(0, 0, U, 0);
   fr.addColorStop(0, CYAN); fr.addColorStop(1, PURPLE);
-  g.strokeStyle = fr; g.lineWidth = 5; g.shadowColor = PURPLE; g.shadowBlur = 12;
-  roundRect(g, 14, 14, U - 28, UH - 28, 8); g.stroke();
-  g.shadowBlur = 0;
+  if (frame) {
+    g.strokeStyle = fr; g.lineWidth = 5; g.shadowColor = PURPLE; g.shadowBlur = 12;
+    roundRect(g, 14, 14, U - 28, UH - 28, 8); g.stroke();
+    g.shadowBlur = 0;
+  }
   // the mark
   const ms = UH - 64, mx = 32, my = 32;
   g.save();
@@ -212,10 +222,7 @@ function signTex(sw, sh) {
   g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = gr;
   g.shadowColor = PURPLE; g.shadowBlur = 14; g.fillText('WINBAUM.EE', tx, cy);
   g.shadowBlur = 0; g.fillText('WINBAUM.EE', tx, cy);
-  g.fillStyle = fr; g.fillRect(x0 + 4, UH - 40, x1 - x0 - 4, 5);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
+  if (underline) { g.fillStyle = fr; g.fillRect(x0 + 4, UH - 40, x1 - x0 - 4, 5); }
 }
 
 // ---- flat faces with their own corners: positions, normals, picture coordinates, colours

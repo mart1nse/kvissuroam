@@ -38,6 +38,9 @@ await post({ laps: { start: 5 }, ad: { 'wb:v': 4, 'wb:s': 12.4, 'wb:u': 1, 'wb:c
 await post({ ad: { 'wb:v': 2, 'wb:s': 6, 'wb:x': 99, 'other': 5 } });         // made-up keys are dropped
 clock = RealDate.UTC(2026, 10, 27, 19, 30, 0);
 await post({ ad: { 'wb:v': 9999, 'wb:s': 3 } });                           // one bundle adds at most 400
+// a Pärnu page (behind ?audru=1, out of every city's figures): only its Audru circuit banners (aa) count (Martin 9 Dec 2026)
+await post({ city: 'parnu', drive: 300, km: 4, laps: { start: 9 }, first: { dev: 'desktop' }, ad: { 'aa:v': 3, 'aa:s': 21, 'aa:u': 1, 'aa:c': 1, 'an:v': 50, 'wb:c': 7 } });
+await post({ city: 'parnu', drive: 300 });
 let r = await get();
 const D26 = r.days.find((d) => d.day === '2026-11-26'), D27 = r.days.find((d) => d.day === '2026-11-27'), d26 = D26.ads.wb, d27 = D27.ads.wb;
 assert.equal(d26.v, 0); assert.equal(D26.ls, 30);
@@ -46,7 +49,9 @@ assert.equal(D27.ads.an.v, 3); assert.equal(D27.ads.an.h[20], 3); assert.equal(D
 assert.equal(D27.ads.da.v, 2); assert.equal(D27.ads.da.c, 1); assert.equal(D27.ads.da.hc[20], 1);
 assert.equal(d27.h[20], 6); assert.equal(d27.h[21], 400); assert.equal(d27.h.reduce((a, b) => a + b), 406);
 assert.equal(d27.hs[20], 18); assert.equal(d27.c, 2); assert.equal(d27.hc[20], 2);
-assert.deepEqual(r.counted, { wb: '2026-11-27', an: '2026-11-27', tp: null, da: '2026-11-27' });
+assert.deepEqual(r.counted, { wb: '2026-11-27', an: '2026-11-27', tp: null, da: '2026-11-27', aa: '2026-11-27' });
+assert.equal(D27.ads.aa.v, 3); assert.equal(D27.ads.aa.s, 21); assert.equal(D27.ads.aa.c, 1); assert.equal(D27.ads.aa.hc[21], 1);
+assert.equal(D27.ls, 5);                       // (the Pärnu page's laps, drive and its other ads' keys kept out)
 assert.equal(r.hours.reduce((a, h) => a + h.ads.wb.v, 0), 406);
 assert.ok(!JSON.stringify(r).includes('wb:x'));
 

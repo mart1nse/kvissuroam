@@ -57,7 +57,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .tag .dot { display: inline-block; width: .42em; height: .42em; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px rgba(47, 243, 255, .8); vertical-align: middle; position: relative; top: -.08em; margin: 0 .95em 0 .65em; }
 .small { margin: 0; font-size: clamp(9px, 1.25vw, 12px); letter-spacing: .08em; opacity: .85; z-index: 1; }
 .attribution { opacity: .6; }
-.bar { width: min(360px, 60vw); height: 10px; border: 2px solid var(--cyan); box-shadow: 0 0 14px rgba(47, 243, 255, .6); z-index: 1; }
+.bar { width: min(360px, 60vw); height: 10px; border: 2px solid var(--cyan); border-radius: 999px; overflow: hidden; box-shadow: 0 0 14px rgba(47, 243, 255, .6); z-index: 1; }
+#loadbar { border-radius: 999px; }
 .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--hot), var(--sun)); transition: width .2s; }
 /* what the game is, in English and Estonian, under the loading bar: it is also the text that search
    engines read, since everything else is drawn on a canvas */

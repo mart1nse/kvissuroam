@@ -7,6 +7,10 @@
 //   tp  the TOREPOOD banner on Tasku over the Narva mnt junction (src/world/keskus.js, a posterPlane)
 //   da  the Anderson's banner along the drag strip's start arch at Ülenurme, both faces (src/race/dragad.js, 4 Dec 2026);
 //       its taps are its own (open('da', url)), not the hologram's, though both open andersonbeer.com
+//   aa  the Anderson's banners round the Audru circuit in Pärnu (src/world/prn/audruads.js, 9 Dec 2026): the plank wall
+//       along the straight after the hairpin and the tall boards of the fast left-hander, one advert (Martin: "you can
+//       count the barrier sightings and time into one category"); seen when any of their points is on screen within
+//       140 m with the camera in front of it (long walls have no one middle); taps open('aa', url)
 // An advert is seen while the camera is within its reach, by its size (the Winbaum sign
 // 150 m (100 m until Martin's shots of 27 Nov read it from the Vanemuise lawn and Turuhoone), the 9 x 12.8 m Tasku banner 200 m (130 m until Martin read it from Vabaduse pst by Raeplats, ~190 m, 27 Nov), the 13 x 16 m Anderson's hologram over the roofs 200 m: Martin 27 Nov, it reads
 // well from the Winbaum cabin, 203 m away) and its middle is inside the picture (for the one-sided Tasku banner, from its front). One view: on screen
@@ -28,7 +32,7 @@ const SITES = [['wb', /(^|\.)winbaum\.ee$/], ['an', /(^|\.)andersonbeer\.com$/],
 // is it in the scene and shown (its parents too)?
 const shown = (o) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o.isScene) return true; } return false; };
 
-export function createAdViews({ winbaum, holo, posters, drag = () => null }) {
+export function createAdViews({ winbaum, holo, posters, drag = () => null, audru = () => null }) {
   const p = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Vector3();
   // each: where its middle is now (into p; false while it is not there), the reach in metres, a front (into n) or none
   const ads = [
@@ -42,6 +46,8 @@ export function createAdViews({ winbaum, holo, posters, drag = () => null }) {
     } },
     // (the beam's middle, between the lanes; 24.6 x 1.25 m, both faces printed, lettering about half a metre tall)
     { id: 'da', reach: 150, at: () => { const m = drag()?.strip?.banner; if (!m || !shown(m)) return false; m.getWorldPosition(p); p.y += 5.1; return true; } },
+    // (on screen as a whole: src/world/prn/audru.js adSeen)
+    { id: 'aa', look: (camera) => !!audru()?.adSeen?.(camera) },
   ].map((a) => ({ ...a, onT: 0, offT: GAP, counted: false, seenOnce: false, secs: 0 }));
 
   // taps: whatever opens an advert's site (left as it was for anything else)
@@ -64,7 +70,8 @@ export function createAdViews({ winbaum, holo, posters, drag = () => null }) {
       const ok = driving && dt > 0 && dt <= 0.5;
       for (const a of ads) {
         let on = false;
-        if (ok && a.at()) {
+        if (ok && a.look) on = a.look(camera);
+        else if (ok && a.at()) {
           const d = Math.hypot(camera.position.x - p.x, camera.position.z - p.z);
           if (d < a.reach && (!a.front || q.copy(camera.position).sub(p).dot(n) > 0)) {
             q.copy(p).project(camera);

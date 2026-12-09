@@ -25,6 +25,7 @@ const AUDRU_STRAIGHT = [86, 110];        // (lap points; src/world/prn/audru.js 
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 import { PART_S } from './laplines.js';
+import { fader } from './fade.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
 const OFF_LIMIT = 300;         // metres off the track before the lap is cancelled
@@ -127,6 +128,7 @@ export const ROUND = TARTU ? [[628, 9, 1], [1035, 8, -1]] : [];
 function createEdges(track, world) {
   const group = new THREE.Group();
   group.visible = false;
+  group.name = 'track edges';
   // (drawn in one go from the start, as src/still.js makes every flat see-through sheet: until its turn came there, the
   // bands' shaders were made ready for two goes and then built again, mid-drive, for one. 27 Nov, the iPhone check)
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, forceSinglePass: true });
@@ -360,8 +362,11 @@ function createEdges(track, world) {
     group.add(m);
   }
 
+  // (shown and hidden by what the player does, faded over a second: src/race/fade.js)
+  const fadeK = fader();
   return {
     group,
+    fade(on) { const k = fadeK(on); mat.opacity = k; group.visible = k > 0; },
     // how far the kerbs at track point i stand from the track's own width, [left, right] along the right-hand
     // normal; nothing before that stretch is built (the start lane, startlane.js)
     shift: (i) => shifts.get(i),
@@ -464,6 +469,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     prev: null, prevTime: 0, splits: [], ref: null, inpT: {}, inpAt: null, tyT: {},
     cut: 0,           // which of the lap's penalty corners were cut in this lap (bits, piritacuts.js / audrucuts.js)
     cutDeep: 0,       // (and of Audru's, which were cut past the +2 s metre: +5 s)
+    cutPen: 0,        // (the seconds of Audru's corner cuts in st.pen: an online race adds these to its finish, racemode.js)
     cutH: -1,         // (the lap point nearest the car when the Audru cuts last looked)
     pen: 0,           // penalty seconds in this lap's time: CRASH_PEN for each hard crash into a wall (cars/crash.js)
   };
@@ -601,8 +607,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
         st.cutH = audru.last;
         if (d) {
           const add = st.cut & d ? AUDRU_PEN - AUDRU_LIGHT : AUDRU_PEN;
-          st.cut |= d; st.cutDeep |= d; st.pen += add; toast(`CORNER CUT · +${add} S`, 2600);
-        } else if (m & ~st.cut) { st.cut |= m; st.pen += AUDRU_LIGHT; toast(`CORNER CUT · +${AUDRU_LIGHT} S`, 2600); }
+          st.cut |= d; st.cutDeep |= d; st.pen += add; st.cutPen += add; toast(`CORNER CUT · +${add} S`, 2600);
+        } else if (m & ~st.cut) { st.cut |= m; st.pen += AUDRU_LIGHT; st.cutPen += AUDRU_LIGHT; toast(`CORNER CUT · +${AUDRU_LIGHT} S`, 2600); }
       } else st.cutH = -1;
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
@@ -675,6 +681,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   const trace = rec?.finish(tc, time, car);
                   if ((st.tyT.gravel || 0) > (st.tyT.road || 0)) lap.ty = 'gravel';
                   if (st.pen) lap.pen = st.pen;
+                  if (st.cutPen) lap.cut = st.cutPen;      // (of them the corner cuts': an Audru race's finish has these, racemode.js)
                   // (LAP, not FINISH: a hotlap's end, not to be taken for a race's; Martin 3 Dec 2026)
                   showSplit('LAP', total, refAt(ref || refLaps(carId), null));
                   // the best before this lap (it counted itself once it was in the list, so no lap was ever a record)
@@ -695,7 +702,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);
               onEvent?.('start');
-              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; elMsg.textContent = ''; elMsg.classList.remove('cancel');
+              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap
             }
           }
@@ -740,7 +747,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
 
       const show = st.running || st.near;
       edges.update(x, z);
-      edges.group.visible = show && !edgesOff();
+      edges.fade(show && !edgesOff());
       // (the boards, gantry and landmarks built as the car comes near: let into the picture once their shaders
       // are ready, src/warm.js; on an iPhone the start boards' first frame waited for four new shaders)
       warm.scope(() => { decor.update(x, z, performance.now() / 1000); landmarks.update(x, z); });

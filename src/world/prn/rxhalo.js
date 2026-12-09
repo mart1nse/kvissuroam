@@ -12,6 +12,7 @@
 // 'all' (a rallycross lap: only the rallycross's, all round). Built a stretch at a time in jobs within 700 m.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { fader } from '../../race/fade.js';
 import RX from '../../race/audrurx.json';
 import LAP from '../../race/audru.json';
 
@@ -42,13 +43,20 @@ export function createRxHalo(scene, world) {
   own.name = 'rallycross halo'; shared.name = 'rallycross halo on the circuit';
   own.visible = shared.visible = false;
   scene.add(own, shared);
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, forceSinglePass: true });
   // (as the circuit's bands: their depth pulled half a metre towards the camera, so the ground never bites notches out)
-  mat.onBeforeCompile = (sh) => {
+  const pull = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       mvPosition.xyz *= max(0.05, 1.0 - 0.5 / max(length(mvPosition.xyz), 0.6));
       gl_Position = projectionMatrix * mvPosition;`);
   };
+  // one material for each of the two meshes, so each fades in and out on its own (src/race/fade.js); the same shader
+  const bandMat = () => {
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, forceSinglePass: true });
+    m.onBeforeCompile = pull;
+    return m;
+  };
+  const mats = [bandMat(), bandMat()];
+  const fades = [fader(), fader()];
   const B = [RX.L, RX.R];
   const chunks = [];
   for (let i0 = 0; i0 < N; i0 += CH) chunks.push({ i0, i1: Math.min(N, i0 + CH), cx: P[i0][0], cz: P[i0][1], queued: false });
@@ -67,7 +75,7 @@ export function createRxHalo(scene, world) {
 
   function build(ch) {
     const n = ch.i1 - ch.i0 + 1;           // one past, to close the gap to the next stretch
-    const meshes = [{ pos: [], col: [], idx: [], to: own }, { pos: [], col: [], idx: [], to: shared }];
+    const meshes = [{ pos: [], col: [], idx: [], to: own, mat: mats[0] }, { pos: [], col: [], idx: [], to: shared, mat: mats[1] }];
     for (let k = 0; k < 2; k++) {
       const outer = [], inner = [];
       for (let j = 0; j < n; j++) {
@@ -99,7 +107,7 @@ export function createRxHalo(scene, world) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(M.pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(M.col, 4));
       g.setIndex(M.idx);
-      const m = new THREE.Mesh(g, mat);
+      const m = new THREE.Mesh(g, M.mat);
       m.renderOrder = 2; m.matrixAutoUpdate = false; m.name = M.to.name;
       M.to.add(m);
     }
@@ -108,10 +116,10 @@ export function createRxHalo(scene, world) {
 
   return {
     info: () => ({ mode, built, chunks: chunks.length, own: own.children.length, shared: shared.children.length }),
+    // (called once a frame: each mesh fades in or out over a second, src/race/fade.js)
     mode(m) {
       mode = m;
-      own.visible = m !== 'off';
-      shared.visible = m === 'all';
+      [[own, m !== 'off'], [shared, m === 'all']].forEach(([g, on], k) => { const a = fades[k](on); mats[k].opacity = a; g.visible = a > 0; });
     },
     update(x, z) {
       for (const ch of chunks) {

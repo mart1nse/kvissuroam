@@ -383,8 +383,10 @@ export class RaceDesk {
     // (a late joiner's own time plus how late their lights went out: the race's clock, so a late joiner is
     // placed where they crossed the line, Martin 2026-11-23, not ahead of those who started earlier)
     this.lobby.margin?.('gaps', r.sk || 0);
-    // (the velodrome: penalty seconds owed and not served by a loop on the track are added, pa)
-    const pa = this.course.unserved?.(r) || 0;
+    // (the velodrome: penalty seconds owed and not served by a loop on the track are added, pa; the Audru circuit: its
+    // corner cuts' seconds, counted from the lap as it was followed, worker/follow.js cutPen)
+    let pa = this.course.unserved?.(r) || 0;
+    if (this.course.cutPen) { const f = this.fol.get(r.id); pa += (f?.race === s.id ? this.course.cutPen(f) : 0) * 1000; }
     if (pa) r.pa = Math.round(pa / 1000);
     r.ms = Math.round(Math.min(fin + pa, this.rules.maxMs)) + (r.go ? Math.max(0, r.go - s.tGreen) : 0);
     return true;

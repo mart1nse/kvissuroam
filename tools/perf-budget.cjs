@@ -28,6 +28,11 @@
 //            circuit, hops round its lap and round the rallycross, then 2.1 km of hops on through the town's centre
 //            south of the bridge, all on one page (Martin, 9 Dec 2026, after that day's tests of Pärnu read fine by
 //            hand: "yes add"). What the phone holds after each and the card's peaks.
+//            And an iPhone on a timed lap (tools/phone-lap-memory.cjs, about 7 minutes): a fresh page at Tallinn's
+//            Pirita-Kose lap and one at Pärnu's Audru circuit, DRIVE, then the car round the lap from before the line so
+//            that the game times it, and what the phone holds after the lap and the most on the way (Martin, 9 Dec
+//            2026: his son's iPhone 13 reloaded the page "when going on the racetrack", both tracks; the passes above
+//            hop the car round with no lap running, so what the game keeps only while somebody laps was never measured).
 //   test drive (tools/freeze-profile.cjs, once as a desktop and once as a phone): 4.5 km through the
 //            centre at 48 m/s. Judged: the stretches in which the page itself was busy without a break
 //            (how many over 0.1 s, the longest, the time in those over 50 ms), the gaps between frames
@@ -163,6 +168,7 @@ const { carChange } = require('./velo-car-change.cjs');
 const { sweepSpot } = require('./tln-spots-sweep.cjs');
 const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs');
 const { measure: prnMemory } = require('./prn-phone-memory.cjs');
+const { lapMemory } = require('./phone-lap-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 
@@ -489,6 +495,17 @@ async function waitForServer(url, ms) {
       out.phone.parnu = { drive: m.read.drive || null, driveSpike: m.driveSpike, lap: m.read.lap || null, rx: m.read.rx || null, tracksGlPeak: m.tracksGlPeak, centre: m.read.centre || null };
       out.phone.parnuCanvases = m.canvasesCentre || m.canvasesTracks;
     } catch (e) { out.phone.parnu = null; console.warn('the phone pass in Pärnu failed:', e.message); }
+    // ---- an iPhone on a timed lap of each city's race track (tools/phone-lap-memory.cjs, see the top): what it holds
+    // after the lap and the most on the way, garbage included (Martin, 9 Dec 2026: the iPhone 13 reloading "when going
+    // on the racetrack", Pirita-Kose and Audru; the first readings in tools/perf-budget.json, _lapPhone)
+    out.phone.lap = {};
+    for (const track of ['kose', 'audru']) {
+      try {
+        const m = await lapMemory({ port: PORT, track });
+        for (const e of m.errors) errors.push(`${track} lap: ${e}`);
+        out.phone.lap[track] = { total: m.laps[0]?.total ?? null, most: m.most, glPeak: m.glPeak, running: m.laps[0]?.running ?? null };
+      } catch (e) { out.phone.lap[track] = null; console.warn(`the iPhone's timed lap (${track}) failed:`, e.message); }
+    }
 
     // ---- an old computer: what the lowest graphics level asks to be drawn
     // (light mode + the extra low setup + GRAPHICS LOW, standing at the Riia and Turu junction, the heaviest
@@ -717,6 +734,10 @@ async function waitForServer(url, ms) {
     ['phone graphics card peak round the Audru lap and the rallycross', out.phone.parnu?.tracksGlPeak, budget.phone.prnTracksGlPeakMB],
     ["phone total after 2 km more through Pärnu's centre", out.phone.parnu?.centre?.total, budget.phone.prnCentreTotalMB],
     ["phone graphics card peak through Pärnu's centre", out.phone.parnu?.centre?.glPeak, budget.phone.prnCentreGlPeakMB],
+    ['iPhone after a timed lap of Pirita-Kose (?tln=1): total', out.phone.lap?.kose?.total, budget.phone.koseLapTotalMB],
+    ['iPhone on a timed lap of Pirita-Kose: the most on the way, garbage included', out.phone.lap?.kose?.most, budget.phone.koseLapMostMB],
+    ["iPhone after a timed lap of Pärnu's Audru circuit: total", out.phone.lap?.audru?.total, budget.phone.audruLapTotalMB],
+    ['iPhone on a timed lap of Audru: the most on the way, garbage included', out.phone.lap?.audru?.most, budget.phone.audruLapMostMB],
     ['graphics level tests failing (saved level, crash guard)', lost, 0],
   );
   checks.push(

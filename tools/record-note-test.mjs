@@ -60,7 +60,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   ['phone 844x390', { ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }], ['phone 800x304', { ...devices['Pixel 7'], viewport: { width: 800, height: 304 } }]]) {
   // what the room had when the page opened: an old record (seen, not news)
   rec = { lap: { ms: 95000, name: 'Old', car: 'm3', at: ago(300) }, velo: { ms: 16100, name: 'Slowpoke', car: 'f40', at: ago(120) } };
-  const { p } = await open({ ...ctx, deviceScaleFactor: out ? 2 : ctx.deviceScaleFactor }, '&tln=1');
+  const { p } = await open({ ...ctx, deviceScaleFactor: out ? 2 : ctx.deviceScaleFactor }, '&tln=1&audru=0');
   await ask(p);
   check(`${kind}: records already there when the page opened: no pill`, !(await pill(p)).on);
   // a new velodrome record, set just now
@@ -118,7 +118,7 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
 // ---- Tallinn with ?tln=1: Tartu's records, the ERM jump in metres
 {
   rec = { lap: { ms: 70000, name: 'A', car: 'm3', at: ago(500) }, raadi: { ms: 300000, name: 'B', car: 'impreza', at: ago(500) }, jump: { m: 40.2, name: 'C', car: 'm3', at: ago(500) } };
-  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&tln=1&city=tallinn');
+  const { p, asked } = await open({ viewport: { width: 1280, height: 720 } }, '&tln=1&city=tallinn&audru=0');
   await ask(p);
   check('tallinn: Tartu\'s room asked', asked.some((u) => u.includes('/api/online') && !u.includes('city=tallinn')), asked.join(' '));
   check('tallinn: old ones not shown', !(await pill(p)).on);
@@ -144,6 +144,26 @@ for (const [kind, ctx] of [['desktop 1280x720', { viewport: { width: 1280, heigh
   check('three cities, Tartu: a new Audru circuit record shows, the city spelled PÄRNU', s.on && s.t.includes('PÄRNU') && s.t.includes('AUDRU CIRCUIT RECORD') && s.t.includes('1:32.2') && /ELVAJONN/.test(s.t), s.t);
   check('three cities, Tartu: inside the screen, not cut', s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, JSON.stringify(s));
   await shot(p, 'tartu-desktop-parnu-record');
+  // (the rallycross's record too, the room's `rx`: Martin 9 Dec 2026, "will it be broadcasted to tallinn and tartu?")
+  await p.waitForTimeout(7000);
+  recOf = { tallinn: old, parnu: { ...recOf.parnu, rx: { ms: 77420, name: 'Gravelboy', car: 'focus', at: ago(0.2) } } };
+  await ask(p);
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 8000 }).catch(() => {});
+  s = await pill(p);
+  check('three cities, Tartu: a new Audru rallycross record shows', s.on && s.t.includes('PÄRNU') && s.t.includes('AUDRU RALLYCROSS RECORD') && s.t.includes('1:17.4') && /GRAVELBOY/.test(s.t), s.t);
+  check('three cities, Tartu: rallycross pill inside the screen, not cut', s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, JSON.stringify(s));
+  await p.context().close();
+}
+{
+  // (a phone in Tallinn: the longest pill there is, PÄRNU · AUDRU RALLYCROSS RECORD, not cut)
+  recOf = { tartu: {}, parnu: { rx: { ms: 76100, name: 'ElvaJonn', car: 'focus', at: ago(0.2) } } };
+  const { p } = await open({ ...devices['Pixel 7'], viewport: { width: 844, height: 390 } }, '&city=tallinn');
+  // (read while it shows: on a phone the answer and the pill can come and go inside ask's wait)
+  await p.evaluate(() => __game.board().askOnline(true));
+  await p.waitForFunction(() => document.querySelector('#recnote.on'), null, { timeout: 12000 }).catch(() => {});
+  const s = await pill(p);
+  check('three cities, Tallinn phone: Audru rallycross record shows, not cut', s.on && s.t.includes('AUDRU RALLYCROSS RECORD') && s.t.includes('1:16.1') && s.l >= 0 && s.r <= s.w && s.sw <= s.cw + 1, `${s.t} ${JSON.stringify(s)}`);
+  await shot(p, 'tallinn-phone-parnu-rx-record');
   await p.context().close();
 }
 {

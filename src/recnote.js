@@ -17,7 +17,7 @@ const GAP_MS = 1200;                     // between two records shown one after 
 const TRACKS = {
   tartu: { lap: 'TOOMEMÄGI', raadi: 'MAJORAADI', jump: 'ERM JUMP' },
   tallinn: { lap: 'PIRITA-KOSE', velo: 'VELODROME', tower: 'TV TOWER TERRACE' },
-  parnu: { lap: 'AUDRU CIRCUIT' },        // (behind ?audru=1: only a page with the flag asks Pärnu's room at all)
+  parnu: { lap: 'AUDRU CIRCUIT', rx: 'AUDRU RALLYCROSS' }, // (?audru=0: Pärnu's room is not asked at all)
 };
 const CITY_WORD = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU' };
 const figure = (track, r) => (track === 'jump' ? `${r.m.toFixed(1)} M` : track === 'tower' ? `${(r.ms / 1000).toFixed(2)} S` : fmtTime(r.ms / 1000, track === 'velo' ? 3 : 2));

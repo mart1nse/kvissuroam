@@ -1,7 +1,7 @@
 // A recorded lap of the Audru rallycross (Pärnu, src/race/rxrules.js; on the board since Martin 8 Dec 2026 18:35, "add
 // rallycross to the lap times board under pärnu"), judged again by the lap's own rules over the replay's places, ten a
 // second: from the finish line, every sector of the course in turn, nothing that cancels a lap on the page (too long
-// off the course, a short cut, the wrong way, too far out), over the line again at the end, and the corner cuts'
+// off the course, a short cut, behind a tyre wall (9 Dec 2026), the wrong way, too far out), over the line again at the end, and the corner cuts'
 // seconds counted again (every measure EASE metres in the car's favour, so an honest lap is never charged more than
 // the page charged it), as worker/velocheck.js does the velodrome's.
 import { newLap, judgeStep, crossed, lapDone, where, FINISH_I, N } from '../src/race/rxrules.js';

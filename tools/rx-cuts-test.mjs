@@ -1,6 +1,6 @@
 // The Audru rallycross's corner cut penalties (src/race/rxrules.js; Martin 8 Dec 2026 17:57, "ok lets go for it without any
 // markers on track"): free up to 1.5 m past a bend's inside border, +2 s to 2.5 m, +5 s further, once a bend a lap, his moved
-// bends further out; nothing outside a bend. Drives judgeStep along paths in the page (vite dev server on PORT, 5198).
+// bends further out; nothing outside a bend. Behind a tyre wall (9 Dec 2026): the lap cancelled. Drives judgeStep along paths in the page (vite dev server on PORT, 5198).
 //   node tools/rx-cuts-test.mjs
 import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -54,6 +54,16 @@ const r = await p.evaluate(async () => {
     return { pen: st.pen, off: +off.toFixed(2), ev: ev.map((e) => e.cancel || `+${e.pen}`) }; };
   out.archIn = archDrive(2.4);
   out.archOut = archDrive(4.6);   // (round the far side of the tower, 0.6 m wide)
+  // behind a tyre wall (Martin 9 Dec 2026: "if i cut a rallycross corner fully (exit before the tyre barriers and come back
+  // after), then the lap shoul dbe dropped right away"): every wall's run of points, the car out before its first stack and
+  // back after its last, m past the stacks' line on their side
+  const { WALL_SIDE, WALL_OUT, BEHIND } = R;
+  const runs = [];
+  for (let i = 0; i < N; i++) if (WALL_SIDE[i]) { const r = runs[runs.length - 1]; if (r && r.e === i - 1) r.e = i; else runs.push({ s: i, e: i }); }
+  const wallOff = (i, m) => (WALL_SIDE[i] > 0 ? WL[i] + WALL_OUT[i] + m : -(WR[i] + WALL_OUT[i] + m));
+  const round = (r, m) => { const side = WALL_SIDE[r.s], ref = (i) => (WALL_SIDE[i] ? i : r.s);
+    return drive(r.s - 12, r.e + 12, (i) => { const k = ((i - r.s + N) % N); if (k > r.e - r.s + 4 && k < N - 4) return 0; const j = ref(i); const o = WALL_SIDE[j] ? wallOff(j, m) : 0; return Math.sign(o) === side ? o : 0; }); };
+  out.behind = runs.map((r) => ({ s: r.s, e: r.e, far: round(r, BEHIND + 1.5), hug: round(r, BEHIND - 0.8) }));
   out.pts = [at(65), at(110), at(582), at(552)];
   out.bendArr = Array.from(BEND);
   return out;
@@ -75,6 +85,11 @@ check(r.moved3.pen === 0 && r.moved4.pen === 2, 'the link\'s join moved out 1 m'
 check(r.archLine[0] >= 0 && r.archLine[1] >= 0 && r.archLine[2] >= 0 && r.archLine[3] < 0, 'the finish line reaches the left tower, not past it', JSON.stringify(r.archLine));
 check(r.archIn.pen === 0 && r.archIn.off === 0 && !r.archIn.ev.length, 'through the gantry 2.4 m past the left border: nothing off the course', JSON.stringify(r.archIn));
 check(r.archOut.off > 0, 'round the far side of the left tower: off the course', JSON.stringify(r.archOut));
+check(r.behind.length >= 8, 'the tyre walls beside the course', r.behind.map((b) => `${b.s}-${b.e}`).join(' '));
+for (const w of r.behind) {
+  check(w.far.ev.includes('CORNER CUT'), `round behind the wall beside ${w.s}-${w.e}: lap cancelled`, JSON.stringify(w.far));
+  check(!w.hug.ev.some((e) => /CUT|OFF|WRONG/.test(e) && !e.startsWith('+')), `along the wall beside ${w.s}-${w.e}, short of behind it: not cancelled`, JSON.stringify(w.hug));
+}
 console.log(JSON.stringify(r.pts));
 await b.close();
 console.log(fails ? `${fails} FAILED` : 'all ok');

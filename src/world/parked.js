@@ -69,6 +69,7 @@ import { KD_CARS } from './tln/kadaka.js';
 import { ES_CARS } from './tln/estoniapst.js';
 import { PS_CARS } from './tln/peetriselver.js';
 import { PE_CARS } from './tln/peetrieast.js';
+import { PRN_ROWS, PRN_BUSES } from './prn/parkedprn.js';
 import { onTopOf } from '../cars/tops.js';
 
 // ---------------------------------------------------------------- what stands where
@@ -147,9 +148,14 @@ function rowSpots(rows, models) {
 
 // every place something stands: { key, x, z, yaw (forward = sin yaw, -cos yaw), id, paint, lift, row }
 function allSpots() {
-  // (Pärnu has none of its own yet. It was getting Tartu's 566, at Tartu's places on Pärnu's map: three cars and a bus
-  // stood on the Audru circuit, two of them at its line. Martin 5 Dec 2026: "remove parked cars from the track")
-  if (PARNU) return [];
+  // (Pärnu was getting Tartu's 566, at Tartu's places on Pärnu's map: three cars and a bus stood on the Audru circuit,
+  // two of them at its line. Martin 5 Dec 2026: "remove parked cars from the track". Since 9 Dec its own few, all in
+  // town: src/world/prn/parkedprn.js)
+  if (PARNU) {
+    const out = rowSpots(PRN_ROWS, MODELS);
+    PRN_BUSES.forEach(([x, z, yaw], i) => out.push({ key: `pb${i}`, x, z, yaw, id: 'bus', paint: null, bus: true }));
+    return out;
+  }
   if (TALLINN) {
     const out = rowSpots(TLN_ROWS, TLN_MODELS).filter((s) => !s.drop);
     LAIKE_CARS.forEach(([x, z, yaw, id, paint], i) => out.push({ key: `lk${i}`, x, z, yaw, id, paint }));

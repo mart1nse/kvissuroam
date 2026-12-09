@@ -38,17 +38,44 @@ const TOWER = { r0: 2.4, r1: 14.3, p0: -171.5, p1: -157.5, tall: 13.9 };
 const NW_PAD = [[-168.2, 73.6], [-163.4, 80.6], [-158.3, 87.8], [-152.3, 95.4], [-146.8, 101.9], [-135.4, 113.4], [-121.7, 124.5]];
 const NW_PIT = [[-174.6, 77.6], [-171.4, 82.8], [-167.5, 88.2], [-164.6, 92.3], [-159.3, 99.5], [-152.3, 107.4], [-143, 116.8], [-134.3, 124.7], [-126.2, 130.6]];
 const ROOF_419 = { pad: 8.63, pit: 8.84 }, ROOF_LOW = 8.75;
+export const PITS_FRAME = { R, PN, W, YAW, PIT, PAD, SE0, SE1 };
+
+// The garages standing open, or with the door half up, on the pit lane (Martin 9 Dec 2026: "make some doors half open
+// or open and add a car inside"): the south east row's by garage number, the north west row's by its door from the
+// tower's side. Their doors, the gloom inside and the cars are src/world/prn/audrupaddock.js's.
+export const PIT_OPEN = { se: { 3: 'open', 6: 'half', 9: 'open', 11: 'half', 14: 'open', 18: 'open', 20: 'half' }, nw: { 2: 'open', 5: 'half' } };
+const seBay = (SE1 - SE0) / 21;
+// the pit lane doors: { row, n, c (middle of the door, on the wall), u (along it), n (out to the lane), w, h, open }
+export function pitDoors() {
+  const out = [], mPN = [-PN[0], -PN[1]];
+  for (let k = 0; k < 21; k++) {
+    const num = 21 - k, c = W(SE0 + seBay * (k + 0.5), PIT);
+    out.push({ row: 'se', num, c, u: R, n: mPN, w: 4.8, h: 3.9, open: PIT_OPEN.se[num] || null });
+  }
+  let door = 0;
+  for (let i = NW_PIT.length - 2; i >= 0; i--) {
+    const a = NW_PIT[i], b = NW_PIT[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 4.5) continue;
+    const u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    let n = [-u[1], u[0]];
+    if (n[0] * mPN[0] + n[1] * mPN[1] < 0) n = [-n[0], -n[1]];
+    const num = ++door, narrow = len < 5.8;
+    out.push({ row: 'nw', num, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u, n, w: narrow ? 4.0 : 4.8, h: narrow ? 3.5 : 3.9, open: PIT_OPEN.nw[num] || null });
+  }
+  return out;
+}
 
 // the map's blocks there: white with dark grey roofs, no made-up windows; the tower's block hidden (built by hand)
 export function audruPitsWalls(walls) {
-  const row = { wall: WHITE, roof: ROOF, plain: true };
+  // (style 0.6: the white sandwich panels of the real rows, their joints and the weather on them: src/world/scenery.js)
+  const row = { wall: WHITE, roof: ROOF, plain: true, style: 0.6 };
   addHouseColours(walls, '1_1', -160, -160, [
     { base: 416, x: -140, z: 105, reach: 45, ...row },
     { base: 416, x: -58, z: 174, reach: 45, ...row, roof: ROOF_SE },
     { base: 416, x: 15, z: 225, reach: 95, ...row, roof: ROOF_SE },
     { base: 419, x: -108, z: 139, reach: 22, ...row, roof: TERRACE },
     { base: 404, x: -90, z: 142, reach: 24, hide: true },
-    { base: 366, x: 119, z: 235, reach: 22, wall: 0xe9e8e3, roof: 0x55585e },
+    { base: 366, x: 119, z: 235, reach: 22, wall: 0xe9e8e3, roof: 0x55585e, plain: true, style: 0.6 },
   ]);
   addHouseColours(walls, '0_1', -800, -160, [{ base: 429, x: -166, z: 83, reach: 22, ...row }]);
 }
@@ -304,7 +331,7 @@ function* build(world, group, shadows) {
       p.box(0.85, 0.6, 0.32, 0xd8dadc, ac[0], gp + 2.95, ac[1], YAW);
       // to the pit lane: the wide sectional door
       const cl = W(r, PIT);
-      put('gd', cl, R, mPN, gAt(cl, mPN) - 0.03);
+      if (!PIT_OPEN.se[num]) put('gd', cl, R, mPN, gAt(cl, mPN) - 0.03);
       const sg = SE_SIGNS[num];
       if (sg) { const c = W(r + sg[1], PIT); sign(sg[0], 'se', c, R, mPN, gAt(cl, mPN) - 0.03); }
       if ((k & 3) === 3 && jobs.late()) yield;
@@ -353,8 +380,8 @@ function* build(world, group, shadows) {
     for (const s of stretches(NW_PIT, mPN).reverse()) {
       if (s.len < 4.5) continue;
       const c = [s.a[0] + s.u[0] * s.len / 2, s.a[1] + s.u[1] * s.len / 2], gy = gAt(c, s.n) - 0.03;
-      put(s.len < 5.8 ? 'gw' : 'gd', c, s.u, s.n, gy);
-      const sg = NW_SIGNS[++door];
+      if (!PIT_OPEN.nw[++door]) put(s.len < 5.8 ? 'gw' : 'gd', c, s.u, s.n, gy);
+      const sg = NW_SIGNS[door];
       if (sg) sign(sg[0], 'nw', [c[0] + s.u[0] * sg[1], c[1] + s.u[1] * sg[1]], s.u, s.n, gy);
     }
   }

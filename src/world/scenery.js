@@ -287,6 +287,17 @@ export function createBuildings(walls, hg) {
             // a band of boards between the storeys, and the tall ones on a ground floor of plastered stone
             wall = mix(wall, vec3(0.92, 0.9, 0.85), woodS * bBox(fract((h - 0.45) / 2.8), 0.93, 0.99, 0.01) * step(1.5, h) * step(h, eaves - 0.5) * 0.8);
             wall = mix(wall, mix(vec3(0.74, 0.71, 0.64), wall, 0.25) * (0.94 + 0.08 * bHash(floor(vec2(u, h) * 2.0))), woodS * step(9.0, eaves) * (1.0 - step(3.1, h)));
+          } else if (style < 0.7) {
+            // 0.6: white sandwich panels (the Audru pit garages, Martin 9 Dec 2026: "add some texture to the white walls"):
+            // a joint every metre up and every six along, each panel its own faint shade, rain streaks down from the
+            // eaves and a grey wash of road dirt up from the ground
+            float pr = floor(h / 1.0), pc = floor(u / 6.0);
+            wall *= 1.0 - 0.13 * max(bLine(h, 1.0, 0.012), bLine(u, 6.0, 0.006));
+            wall *= 0.965 + 0.05 * bHash(vec2(pc, pr) + mod(sq, 19.0));
+            float streak = bHash(vec2(floor(u * 2.3), mod(sq, 7.0)));
+            float run = smoothstep(eaves - 0.2 - (0.6 + 2.2 * streak), eaves - 0.25, h) * step(h, eaves);
+            wall *= 1.0 - 0.1 * run * step(0.55, streak) * (0.6 + 0.4 * bHash(vec2(floor(u * 9.0), floor(h * 3.0))));
+            wall = mix(wall, wall * vec3(0.82, 0.81, 0.8), (1.0 - smoothstep(0.1, 1.1, h)) * (0.55 + 0.45 * bHash(vec2(floor(u * 1.7), 3.0))));
           } else if (style < 1.5) {
             // a real colour decides between brick and panels: brick is clearly red-brown
             float bricky = style > 1.2 ? 1.0 : real > 0.5 ? step(0.05, wall.r - wall.b) * step(wall.g, wall.r * 0.8) * step(wall.r, 0.45) : step(0.55, seed);

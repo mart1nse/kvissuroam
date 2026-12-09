@@ -86,9 +86,14 @@ const NOISE = `
   }
   float tyFbm(vec3 p) { return tyNoise(p) * 0.55 + tyNoise(p * 2.07 + 5.3) * 0.3 + tyNoise(p * 4.13 + 1.7) * 0.15; }`;
 
-export function tyreMaterial() {
-  if (MAT) return MAT;
+// sectors: painted round in sectors of white and dark blue, scuffed and grainy (the Audru rallycross's tractor tyre: Martin
+// 9 Dec 2026, "have the tractor tire painted with sectors of white and darker blue. scuffed and granular"; give it WHITE)
+const MATS = {};
+export function tyreMaterial(variant = '') {
+  if (!variant && MAT) return MAT;
+  if (variant && MATS[variant]) return MATS[variant];
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  if (variant === 'sectors') mat.defines = { TY_SECTORS: '' };
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -129,6 +134,22 @@ export function tyreMaterial() {
           diffuseColor.rgb *= 0.7 + 0.36 * own;
           // rough paint: a fine mottle over the whole tyre
           diffuseColor.rgb *= 0.8 + 0.26 * tyNoise(vec3(dir * 14.0, y * 40.0) + sd);
+          #ifdef TY_SECTORS
+          {
+            // eight sectors round it, white and dark blue, their edges brushed by hand (a little wavy); the paint grainy
+            // (speckles a few millimetres across, some flecks of the other colour) and scuffed in pale streaks
+            float a = atan(dir.y, dir.x) / 6.2831853 + 0.5 + 0.012 * (tyNoise(vec3(dir * 6.0, y * 9.0) + 3.1) - 0.5);
+            float s = fract(a * 8.0), edge = smoothstep(0.0, 0.012, s) * (1.0 - smoothstep(0.988, 1.0, s));
+            float blue = mod(floor(a * 8.0), 2.0) * edge + (1.0 - edge) * 0.5;
+            vec3 g3 = floor(vTyP * 260.0);
+            float grain = tyHash(g3 + 0.5), fleck = step(0.993, tyHash(g3 * 1.7 + 9.1));
+            blue = abs(blue - fleck);
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.034, 0.08, 0.254) * 1.25, blue);
+            diffuseColor.rgb *= 0.82 + 0.3 * grain;
+            float scuff = smoothstep(0.62, 0.8, tyFbm(vec3(dir * 4.0, y * 22.0) + sd * 2.3)) * (0.5 + 0.5 * tyNoise(vec3(dir * 30.0, y * 3.0)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.44), 0.55) + vec3(0.06), scuff * 0.7);
+          }
+          #endif
           // hits: on the road's side, at bumper height, in patches; the paint scraped off in streaks round the tyre
           float face = smoothstep(-0.25, 0.8, dot(dir, vWear.xy));
           float band = exp(-pow((y - 0.4) / 0.27, 2.0));
@@ -151,14 +172,15 @@ export function tyreMaterial() {
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.13, 0.115, 0.09) + dust, clamp(grime, 0.0, 0.85));
         }`);
   };
-  mat.customProgramCacheKey = () => 'tyrewear2';
+  mat.customProgramCacheKey = () => `tyrewear2${variant}`;
+  if (variant) return (MATS[variant] = mat);
   return (MAT = mat);
 }
 
 // A wall's mesh. stacks: [{ x, z, y, road: [x, z] (unit, towards the road), colour, hit (0..1: how much it is hit),
 // short, yaw }], y the ground under it. A stack with no yaw is turned at random; `short` is a stack of four.
 // seed: the wall's own, so each wall is weathered its own way.
-export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
+export function tyreWallMesh(stacks, seed = 7, shape = tyreStack(), mat = tyreMaterial()) {
   const n = stacks.length;
   const wear = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   // (an instanced mesh's per-instance attributes live on its geometry: each wall gets a geometry of its own over the
@@ -169,7 +191,7 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
   g.setAttribute('aWear', wear);
   const lean = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
   g.setAttribute('aLean', lean);
-  const im = new THREE.InstancedMesh(g, tyreMaterial(), n);
+  const im = new THREE.InstancedMesh(g, mat, n);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   let sd = seed >>> 0 || 1;
   const rnd = () => ((sd = (sd * 1103515245 + 12345) >>> 0) / 4294967296);

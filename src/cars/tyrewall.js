@@ -45,7 +45,7 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
   const n = stacks.length;
   const f = () => new Float64Array(n);
   const W = {
-    name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(),
+    name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(), ins: f(),
     lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
     wake: [], nbStart: null, nbList: null, grid: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
@@ -53,6 +53,9 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
   let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
   stacks.forEach((s, i) => {
     W.rx[i] = s.x; W.rz[i] = s.z; W.bx[i] = s.bx; W.bz[i] = s.bz; W.room[i] = s.room;
+    // (ins: how much nearer than the stack's radius a car's outline may come: Audru rallycross's apex stacks, whose upper
+    // tyres stand back, let a bumper over the bottom tyre's edge; 0 elsewhere)
+    W.ins[i] = s.ins || 0;
     W.tyres0[i] = W.tyres[i] = s.tyres || 5;
     gx0 = Math.min(gx0, s.x); gz0 = Math.min(gz0, s.z); gx1 = Math.max(gx1, s.x); gz1 = Math.max(gz1, s.z);
   });
@@ -150,14 +153,14 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
     for (let j = G.start[cell]; j < G.start[cell + 1]; j++) {
       const i = G.items[j];
       const px = W.rx[i] + W.dx[i], pz = W.rz[i] + W.dz[i];
-      const ex = px - car.x, ez = pz - car.z;
+      const ex = px - car.x, ez = pz - car.z, Ri = R - W.ins[i];
       const lx = ex * fx + ez * fz, ly = ex * rx + ez * rz;
-      if (Math.abs(lx) >= hl + R || Math.abs(ly) >= hwid + R) continue;
+      if (Math.abs(lx) >= hl + Ri || Math.abs(ly) >= hwid + Ri) continue;
       // (a car up in the air over the stack passes over it)
       if (car.airborne && car.hy - 0.11 > world.heightAt(px, pz) + W.tyres[i] * W.H) continue;
       // (the car's outline with rounded corners, RC round: a stack at a corner is met across the corner and goes off
       // to the side, where with square corners a car going along a wall at a slant ploughs the row ahead of its nose)
-      const hc = hl - RC, wc = hwid - RC, RR = R + RC;
+      const hc = hl - RC, wc = hwid - RC, RR = Ri + RC;
       const cx = Math.max(-hc, Math.min(hc, lx)), cy = Math.max(-wc, Math.min(wc, ly));
       let nlx, nly, pen, ox, oy;
       if (cx !== lx || cy !== ly) {

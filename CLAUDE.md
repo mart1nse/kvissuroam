@@ -113,6 +113,8 @@ enough to make that happen at DRIVE.
   levels: 288 / 538 thousand and 538 / 1.9 million at most), the `prn...` routes of `tools/freeze-routes.cjs` with
   `q=audru=1&city=parnu`, and `city=parnu` for `tools/crowd-hitch.cjs`, `tools/phone-first-minutes.cjs` and
   `tools/tln-spots-sweep.cjs`. A new Pärnu place gets a route there, or a point on one.
+  The perf check holds a phone's memory in Pärnu too (Martin, 9 Dec: "yes add"; `part=check` of `tools/prn-phone-memory.cjs`:
+  DRIVE at Audru, round both tracks, then 2 km through the centre south of the bridge on the same page: 385, 460 and 590 MB).
 - GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options

@@ -186,7 +186,10 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
     const wave = Math.max(0, Math.sin(k * 0.21 + ph) * 0.6 + Math.sin(k * 0.083 + ph2) * 0.6 - 0.15);
     let hit = Math.min(1, wave * 0.9 + (rnd() < 0.1 ? 0.35 + rnd() * 0.4 : rnd() * 0.15));
     hit *= st.hit ?? 1;
-    const dirt = 0.35 + rnd() * 0.65;
+    // (a stack that must look hit at least so much: hitMin; its own dirt: dirt. Audru rallycross's apexes)
+    if (st.hitMin) hit = Math.max(hit, st.hitMin);
+    let dirt = 0.35 + rnd() * 0.65;
+    if (st.dirt != null) dirt = st.dirt;
     wear.setXYZW(k, co * rx - si * rz, si * rx + co * rz, hit, dirt);
     // the paint's own shade: whites aged towards cream, reds faded towards brick, blacks greyed by the sun
     c.copy(st.colour);

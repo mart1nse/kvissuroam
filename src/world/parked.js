@@ -80,6 +80,7 @@ const PAINT = {
   blue: [0x1d3c6e], red: [0x5a0f15], cyan: [0x1fa9cf], lilac: [0x50294e],
   bmwred: [0xa60f18], beige: [0xcbb88f, true],  // the bright BMW red and the old Mercedes taxi beige (the Kaluri car park)
   sage: [CEED_GREEN],                          // Kia's Experience Green, a muted grey-green
+  shark: [0x1f4f9e], python: [0x5f9a3c], guards: [0xb0141c],   // GT3 RS colours under the Audru paddock's tents (9 Dec 2026)
 };
 // the mix Martin asked for: mostly Passat, Mazda and RAV4, a few bZ4X and BMW, and (19 Nov) Tesla Model 3 and
 // 2010 Honda Accord saloons
@@ -94,7 +95,7 @@ const AUDIS = [[9, 'lilac'], [37, 'silver'], [61, 'black']];
 // at Kaubamaja, the cross street north of the spawn, two in the river car park, Vallikraavi. (More stand
 // outside Elva 35b and at the Coop in Kvissentali, see elva.js and coop.js.)
 const KIAS = [14, 46, 70, 104, 117];
-const OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false }, w201: { scan: false } };   // (the 190E's scanned body: players' cars only, parked ones keep the modelled body)
+const OPTS = { passat: { scan: false }, audi200: { scan: false }, enyaq: { rack: false }, w201: { scan: false }, gt3rs: { scan: false } };   // (the 190E's and the GT3 RS's scanned bodies: players' cars only, parked ones keep the modelled body, which takes any colour)
 // models with a scanned body (a GLB): a parked one wears it on a desktop and the lighter drawn body on a phone;
 // TINT: the scan's paint is plain white in its picture, so it can be given any colour
 const SCANNED = { m3: true, cgt: true, rocket: true }, TINT = { m3: true, rocket: true };

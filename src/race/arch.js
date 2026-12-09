@@ -124,21 +124,23 @@ function gather() {
 const GA = { TOWER_W: 1.45, TOWER_D: 1.2, BEAM_H: 1.6, BEAM_D: 0.9, TRUSS: 0.5, BAY: 0.75 };
 // drops: how far the ground under each tower lies below the arch's own height (the tower, its foot plate and the red
 // line near its foot go down to it: Martin 1 Dec, the velodrome's arch, "move the bracket also down")
-function gantry(b, a, clear, neon = false, drops = [0, 0]) {
+// lift: the towers and the truss raised that much over the beam (a sign taller than the beam between, Pärnu's gantry)
+function gantry(b, a, clear, neon = false, drops = [0, 0], lift = 0) {
   const { TOWER_W, TOWER_D, BEAM_H, BEAM_D, TRUSS, BAY } = GA;
   const top = clear + BEAM_H, o = a + TOWER_W;
   for (const s of [-1, 1]) {
     const d = Math.max(0, drops[s < 0 ? 0 : 1] || 0);
-    b.box(TOWER_W, top + 0.4 + d, TOWER_D, BLACK, s * (a + TOWER_W / 2), (top - 0.4 - d) / 2, 0, 0, R_BLACK);
+    b.box(TOWER_W, top + lift + 0.4 + d, TOWER_D, BLACK, s * (a + TOWER_W / 2), (top + lift - 0.4 - d) / 2, 0, 0, R_BLACK);
     b.box(TOWER_W + 0.3, 0.25, TOWER_D + 0.3, BAG, s * (a + TOWER_W / 2), 0.05 - d, 0);       // its foot plate
     // the frame's corners, bare steel catching the light
-    for (const cx of [-1, 1]) for (const cz of [-1, 1]) b.box(0.06, top + 0.38 + d, 0.06, TRIM, s * (a + TOWER_W / 2) + cx * TOWER_W / 2, (top - 0.4 - d) / 2, cz * TOWER_D / 2);
+    for (const cx of [-1, 1]) for (const cz of [-1, 1]) b.box(0.06, top + lift + 0.38 + d, 0.06, TRIM, s * (a + TOWER_W / 2) + cx * TOWER_W / 2, (top + lift - 0.4 - d) / 2, cz * TOWER_D / 2);
   }
-  for (const cz of [-1, 1]) for (const yy of [clear, top]) b.box(2 * a, 0.05, 0.05, TRIM, 0, yy, cz * BEAM_D / 2);
+  // (with lift the beam's top edge is under a sign: its trim would show through as a line, Martin 9 Dec 2026 17:29)
+  for (const cz of [-1, 1]) for (const yy of lift > 0 ? [clear] : [clear, top]) b.box(2 * a, 0.05, 0.05, TRIM, 0, yy, cz * BEAM_D / 2);
   // the beam between the towers (its ends inside them)
   b.box(2 * a + 0.4, BEAM_H, BEAM_D, BLACK, 0, clear + BEAM_H / 2, 0, 0, R_BLACKBEAM);
   // the box truss along the top: four chords, posts and diagonals on its two long sides and across its top
-  const y0 = top + 0.06, y1 = y0 + TRUSS, z = 0.28, c = 0.05;
+  const y0 = top + lift + 0.06, y1 = y0 + TRUSS, z = 0.28, c = 0.05;
   for (const yy of [y0, y1]) for (const zz of [-z, z]) b.box(2 * o, c, c, TRUSS, 0, yy, zz);
   const n = Math.round(2 * o / BAY), step = 2 * o / n, diag = Math.hypot(step, TRUSS), ang = Math.atan2(TRUSS, step);
   for (let i = 0; i <= n; i++) {
@@ -321,13 +323,13 @@ function flameMesh(jets) {
 // on instead of stopping dead: the velodrome's outer tower, Martin 3 Dec 2026, "give like 20cm deformation room")
 // lines: false with neon leaves the neon lines out too: the bare black gantry (the Audru circuit's, Martin 5 Dec 2026:
 // "you can remove the neon light effects from the ganry")
-export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false, lines = true, give = [0, 0] }) {
+export function buildArch({ group, world, x, z, tx, tz, half, clear = 4.3, glow = false, neon = false, lines = true, give = [0, 0], lift = 0 }) {
   const yaw = Math.atan2(tx, tz), a = half, rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const b = gather();
   // (it stands on the highest ground under its feet and its middle; the feet reach down into a slope)
   const feet = [-1, 1].map((s) => world.heightAt(x + rx * s * (a + GA.TOWER_W / 2), z + rz * s * (a + GA.TOWER_W / 2)));
   const y = Math.max(world.heightAt(x, z), ...feet);
-  const it = gantry(b, a, clear, neon, neon ? feet.map((f) => y - f) : [0, 0]);
+  const it = gantry(b, a, clear, neon, neon ? feet.map((f) => y - f) : [0, 0], lift);
   const g = still(new THREE.Group());
   g.position.set(x, y, z);
   g.rotation.y = yaw;

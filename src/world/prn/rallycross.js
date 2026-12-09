@@ -29,6 +29,7 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, tractorTyre, tyreMaterial, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
+import { audruAdsReady, linnaringGantry, gantryLift } from './audruads.js';
 import { FIN_OUT_L, BEND, where } from '../../race/rxrules.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
@@ -44,7 +45,10 @@ const CENTRE = [210, 20], NEAR = 650;
 // a stack of three lorry tyres, each about 65 kg and filled with earth as such walls are: heavy, so a slow knock only
 // shoves it into the bank and squeezes it, and its top tyre flies off only in a hard hit (over 9 m/s given to it, or a
 // car still going 12 m/s into it squeezed); pressed against the bank it hardly slides along it
-const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 3, mass: 420, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3 };
+// (rock: a car that only goes a little into a wall has its side thrown up half as much, a hard hit as before: Martin 9 Dec
+// 2026 17:25, "make the initial car jump of one side less dramatic if a bit more into the tire wall as the lower tires are
+// now more out and should not impact that much")
+const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 3, mass: 420, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 // the tractor tyre: a car bounces off it, and only a hit over 9 m/s into it shoves it, a tenth of the rest. Sunk 12 cm into
 // the grass (Martin 9 Dec 2026: "a bit sunken, like abut by 10cm"), so that much less of it stands up
 const TRACTOR_SINK = 0.12;
@@ -296,7 +300,7 @@ export function rxWorld(world) {
     // (at the apexes of the black and white walls a car's nose may come over the bottom tyre's edge, under the upper
     // tyres set back there: Martin 9 Dec 2026, "allow more cutting with the bumper and front of the car"; up to 6 cm)
     const bw = !rwWall(w);
-    const stacks = w.pts.map(([x, z], k) => ({ x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k), ins: bw ? APEX_IN * apexAt(x, z) : 0 }));
+    const stacks = w.pts.map(([x0, z0], k) => { const o = pull(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o; return { x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k) + o, ins: bw ? APEX_IN * apexAt(x, z) : 0, top: !topGone(w, k) }; });
     walls.push({ w, g: givingWall(world, stacks, `rallycross ${w.name}`, LORRY) });
   }
   walls.push({ tractor: true, g: givingWall(world, [{ x: RX.tractor[0], z: RX.tractor[1], bx: 1, bz: 0, room: 9 }], 'rallycross tractor tyre', TRACTOR) });
@@ -331,6 +335,48 @@ const paint = (w, k) => (rwWall(w) ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE :
 // bumper and front of the car". 2nd tyre up to 16 cm more, 3rd up to 24 cm; the physics' stacks let a car's outline 6 cm
 // nearer there, over the bottom tyre's edge, LORRY_T 28 cm high: under most bumpers)
 const APEX_LEAN = [0.16, 0.24], APEX_IN = 0.06;
+// (the black and white walls' stacks not stacked true: Martin 9 Dec 2026 15:45, "in a few of the blackwhite tyre columns,
+// they do not need to be stacked perfectly when looking at them squarly. they can move left and right abit. have one top
+// tyre from here and there missing". About a third of the stacks have the 2nd and 3rd tyres slid along the wall, 3-7 and
+// 4-11 cm, either way; one in 14 or so has no top tyre (never two side by side; the physics' stack is two high there).
+// Its own luck from the wall's name and the stack's place, the same for rxWorld's physics and the drawing.)
+const hash = (str, k, salt) => { let h = 2166136261 ^ (k * 374761393 + salt * 668265263); for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+// (15:19, "top rows of cross tyre columns. you can remove a few more here and there. in some cases you can remove two that
+// are side by side and replace it with one around in the middle": about one stack in seven has no top tyre now, and here
+// and there a pair is one top tyre short, the one left slid along to sit across the two. Never two gone side by side
+// otherwise.)
+const TOPS = new WeakMap();
+function tops(w) {
+  let t = TOPS.get(w);
+  if (t) return t;
+  const n = w.pts.length;
+  t = new Int8Array(n);                 // (0 whole, 1 no top tyre, 2 its top tyre across to the next stack's, which has none)
+  if (!rwWall(w)) {
+    for (let k = 0; k < n; k++) {
+      if (k + 1 < n && hash(w.name, k, 7) < 0.065 && t[k - 1] !== 1) { t[k] = 2; t[k + 1] = 1; k += 2; continue; }
+      if (hash(w.name, k, 1) < 0.14 && t[k - 1] !== 1) t[k] = 1;
+    }
+  }
+  TOPS.set(w, t);
+  return t;
+}
+const topGone = (w, k) => tops(w)[k] === 1;
+// (15:20, "also pull a bit outward a few more of the bottom layer tires (so more into the track)": about one stack in five
+// of the black and white walls stands 10-18 cm further out, its upper tyres where they were. Unlike foot()'s few cm this
+// one moves the physics' stack out too (rxWorld): a car meets that bottom tyre where it is drawn)
+const pull = (w, k) => (rwWall(w) || hash(w.name, k, 8) > 0.22 ? 0 : 0.1 + 0.08 * hash(w.name, k, 9));
+function slide(w, k) {
+  // (the top tyre across a pair: slid along the wall half way to the next stack, the way the stack's side goes (the side
+  // as the shader takes it: across the road's way, (back z, -back x)))
+  if (tops(w)[k] === 2) {
+    const [x0, z0] = w.pts[k], [x1, z1] = w.pts[k + 1], [bx, bz] = w.back[k];
+    return [0, ((x1 - x0) * bz - (z1 - z0) * bx) / 2];
+  }
+  if (rwWall(w) || hash(w.name, k, 2) > 0.35) return [0, 0];
+  const s2 = (hash(w.name, k, 3) < 0.5 ? -1 : 1) * (0.03 + 0.04 * hash(w.name, k, 4));
+  const s3 = (hash(w.name, k, 5) < 0.7 ? Math.sign(s2) : -Math.sign(s2)) * (0.04 + 0.07 * hash(w.name, k, 6));
+  return [s2, s3];
+}
 // (how much a place by the course is at a bend's apex, 0..1: the course's turn over 10 m either side of its nearest point,
 // from 0.2 rad up to 0.7. Martin 9 Dec 2026: the walls "worn and more so in the apexes")
 const apexAt = (x, z) => {
@@ -592,11 +638,11 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
         const r = lean(seed + 5);
         im = g.mesh(w.pts.map(([x0, z0], k) => {
           const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
-          const o = foot(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
+          const o = foot(w, k) + pull(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
           // (worn all along, the paint scraped and grimed most where the bend is sharpest)
           const ap = apexAt(x, z), hs = Math.sin(k * 12.9898 + seed * 0.37) * 43758.5453, d = hs - Math.floor(hs);   // (its own luck, not from r(): the leans stay as they were)
           const ia = rwWall(w) ? 0 : ap, la = a + APEX_LEAN[0] * ia, lb = Math.min(0.46, b + APEX_LEAN[1] * ia);
-          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [la + o, lb + o] };
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [la + o, lb + o, ...slide(w, k)], top: !topGone(w, k) };
         }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;
@@ -634,7 +680,11 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl, tx = nz, tz = -nx;
       const r = -ARCH_OUT, l = wl + FIN_OUT_L, mid = (l + r) / 2;
       // (give: [the tower on the left (towards a, -1), the right])
-      buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false, give: [FIN_GIVE_L, 0] });
+      // (the circuit gantry's black LINNARING sign on its beam too, as high, the truss raised over it: Martin 9 Dec 2026
+      // 17:29 "add the same logo to the same heigh without obstructing scaffoling also to the cross track"; its font first)
+      while (!audruAdsReady()) yield;
+      const arch = buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false, give: [FIN_GIVE_L, 0], lift: gantryLift((l - r) / 2) });
+      linnaringGantry(arch, arch.depth);
     }
     yield;
     // (the black gantry over the start corridor's line, #1568, taken away for now: Martin 9 Dec 2026 15:07, "you can for

@@ -132,7 +132,8 @@ export function createShiftSound() {
     lastT = t;
     // an upshift under power: the revs hang, sinking at the flywheel's rate, while the clutch is out
     const cut = !!car.shiftCut, drop = e.revDrop ?? 3200;
-    if (cut && !wasCut) { hold = Math.max(car.rpm, lastRpm); cutAt = t; }
+    // (car.shiftFrom: another car's upshift read off its revs only once they had fallen, remoteShift below)
+    if (cut && !wasCut) { hold = Math.max(car.rpm, lastRpm, car.shiftFrom || 0); cutAt = t; }
     if (cut && bAt < cutAt) hold = Math.max(car.rpm, hold - drop * dt);
     wasCut = cut;
     lastRpm = car.rpm;
@@ -309,4 +310,89 @@ export function chirp(ctx, noise, dest, k, t = ctx.currentTime + 0.005) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
   src.connect(f).connect(g).connect(dest);
   src.start(t, Math.random() * Math.max(0.01, noise.duration - 0.3)); src.stop(t + 0.2);
+}
+
+// Another player's gear changes (Martin 9 Dec 2026: "replays and watching are missing the gear change sounds"): the
+// same blips, crackle, barks, swings, clunks and chirps as our own car's, made here from what that car sends. Until
+// then the others' cars, the car being watched and every replay changed gear without a sound: their gear was not
+// sent. It is now (src/net/multiplayer.js gearOfPose: r.gear, 0 from a page or a replay from before, -1 neutral).
+// Where it is not, the gear is read off the revs against the wheels' speed (a lap record's replay from before this).
+// The pedal comes as lifted through a change and for 0.3 s after it (for the soot, multiplayer.js poseNow), so it is
+// taken from just before the change until the sender's own comes back. Returns step()'s answer with `cutOn` on the
+// frame an upshift's cut starts (for the turbo's valve) and `thr`, the pedal as heard.
+const READ_ERR = 0.06;     // the revs within this (log) of a gear's to be read as in it
+const READ_HOLD = 0.08;    // s: and for this long before a change is believed
+const PAST_S = 0.45;       // s: how far back the revs and the pedal are kept
+const BEFORE = 0.12;       // s: the pedal this long before the change was the driver's (a position is sent 10 a second)
+const LIFT = 0.45;         // s: after the change's own length, the longest the sent pedal is taken as lifted for it
+export function remoteShift() {
+  const sh = createShiftSound();
+  const car = { spec: null, gear: 1, rpm: 0, throttle: 0, vx: 0, vy: 0, reversing: false, shiftCut: false, shiftLen: 0, bite: 0, manual: 0, hand: false, overRev: 0, surface: 1, spin: 0, shiftFrom: 0 };
+  let gear = 0, cutAt = -9, liftTo = -9, thrBefore = 0, seen0 = false, lastT = -1, cand = 0, candAt = 0, wasCut = false;
+  const past = [];   // t, rpm, pedal: the last PAST_S s
+  // the gear a car is in by its revs against its wheels' speed (0: cannot tell)
+  function read(r, s) {
+    const vw = Math.abs(r.vx) + Math.max(0, r.slipV || 0);
+    if (vw < 4 || r.reversing || !s.gears || s.gears.length < 2) return 0;
+    const q = r.rpm / ((vw / s.wheelRadius) * s.finalDrive * (60 / (2 * Math.PI)));
+    let best = 0, err = READ_ERR;
+    for (let g = 1; g <= s.gears.length; g++) { const d = Math.abs(Math.log(q / s.gears[g - 1])); if (d < err) { err = d; best = g; } }
+    return best;
+  }
+  function step(r, t) {
+    const s = r.spec, dt = lastT < 0 ? 0 : Math.min(0.1, Math.max(0, t - lastT));
+    if (lastT >= 0 && t - lastT > 1) { gear = 0; past.length = 0; }     // (not heard for a while: no change from then)
+    lastT = t;
+    let g = r.gear | 0, late = false;
+    if (g === 0) {
+      // (not sent: read off the revs, believed once it has held READ_HOLD)
+      const k = read(r, s);
+      if (k && k !== gear) {
+        if (k !== cand) { cand = k; candAt = t; }
+        else if (t - candAt >= READ_HOLD || !gear) { g = k; late = !!gear; }
+      } else cand = 0;
+      if (!g) g = gear || 1;
+    } else if (g < 0) g = gear || 1;                                  // (neutral: no change heard)
+    const shiftLen = Math.min(s.shiftTime ?? 0.25, 0.25);
+    past.push(t, r.rpm, r.throttle);
+    while (past.length > 3 && past[0] < t - PAST_S) past.splice(0, 3);
+    if (gear && g !== gear && !r.reversing) {
+      // a change: the pedal as it was just before it (sent as lifted from now), the clutch out for the change's length
+      thrBefore = past[2];
+      for (let i = 0; i < past.length; i += 3) if (past[i] <= t - (late ? BEFORE + READ_HOLD + 0.1 : BEFORE)) thrBefore = past[i + 2];
+      liftTo = t + shiftLen + LIFT; seen0 = false;
+      if (g > gear) {
+        cutAt = t;
+        // (the revs have already begun to fall, played in between two positions, or a long way when read late: the
+        // change is heard from the highest they were)
+        let top = 0;
+        for (let i = 0; i < past.length; i += 3) if (late || past[i] >= t - BEFORE - 0.05) top = Math.max(top, past[i + 1]);
+        car.shiftFrom = top;
+      }
+    } else if (t < liftTo) {
+      // (the sender's own pedal back after its lift: heard from one position later, it comes in from nought)
+      if (r.throttle <= 0.01) seen0 = true;
+      else if (seen0 && liftTo > t + 0.1) liftTo = t + 0.1;
+    }
+    gear = g;
+    const thr = t < liftTo ? Math.max(thrBefore, r.throttle) : r.throttle;
+    car.spec = s; car.gear = g; car.rpm = r.rpm; car.throttle = thr; car.vx = r.vx; car.vy = r.vy; car.reversing = !!r.reversing;
+    car.surface = r.paved ? 1 : 2; car.shiftLen = shiftLen;
+    car.shiftCut = t - cutAt < shiftLen && thr > 0;
+    // (the gear biting under power, as physics.js has it: car.bite)
+    if (wasCut && !car.shiftCut && thr > 0.3) car.bite = thr;
+    else if (car.bite) car.bite = car.bite > 0.01 ? car.bite * Math.exp(-dt * 7) : 0;
+    const cutOn = car.shiftCut && !wasCut;
+    wasCut = car.shiftCut;
+    const out = sh.step(car, t);
+    if (!car.shiftCut) car.shiftFrom = 0;
+    out.cutOn = cutOn;
+    out.thr = thr;
+    out.gearIn = g;
+    return out;
+  }
+  return {
+    step,
+    reset() { sh.reset(); gear = 0; cutAt = liftTo = -9; thrBefore = 0; lastT = -1; cand = 0; wasCut = false; past.length = 0; car.bite = 0; car.shiftFrom = 0; },
+  };
 }

@@ -12,10 +12,16 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { paintPill, sharpSign } from '../neonpill.js';
+import { pastel } from '../pastel.js';
 
-export const HOME = { x: 231, z: 129, yaw: 2.45 };      // (yaw as main.js has it: atan2(forward x, -forward z))
-const FX = Math.sin(HOME.yaw), FZ = -Math.cos(HOME.yaw), RX = -FZ, RZ = FX;
-const at = (along, right) => [HOME.x + FX * along + RX * right, HOME.z + FZ * along + RZ * right];
+// (the spot of 8 Dec: the pills and the spare spots are laid out from it)
+const SPOT = { x: 231, z: 129, yaw: 2.45 };             // (yaw as main.js has it: atan2(forward x, -forward z))
+const FX = Math.sin(SPOT.yaw), FZ = -Math.cos(SPOT.yaw), RX = -FZ, RZ = FX;
+const at = (along, right) => [SPOT.x + FX * along + RX * right, SPOT.z + FZ * along + RZ * right];
+// the car: 3 m further back and turned a touch more to the right (Martin 9 Dec 2026 17:00, "angle the car a touch more to
+// the right and like 3m more back in the circuit spawn")
+const BACK = 3, TURN = 0.08;
+export const HOME = { x: +(SPOT.x - FX * BACK).toFixed(2), z: +(SPOT.z - FZ * BACK).toFixed(2), yaw: +(SPOT.yaw + TURN).toFixed(3) };
 
 // More spots by it when the spawn is taken (startslots.js pick): [metres along, metres to the right], all on the
 // tarmac of the diagonal's mouth off the circuit's own road (a wedge that widens ahead), facing the same way
@@ -32,8 +38,15 @@ function pillTexture() {
   const g = cv.getContext('2d');
   g.scale(k, k);
   g.clearRect(0, 0, 1024, 512);
-  paintPill(g, 0, 1024, '#ff5fd6', 'RALLYCROSS', -0.35, 'R');          // (the diagonal goes off half left)
-  paintPill(g, 256, 1024, '#53e6ff', 'AUDRU CIRCUIT', 0.6, 'L');        // (the circuit bends away to the right)
+  // (the ground as Tallinn's pills', the dark see-through violet: Martin 9 Dec 2026 17:22, "pärnu two track pills. use the
+  // same design as in tallinn ... the background color", after a round with coloured lit grounds. Painted outside the
+  // pastel rule, as Tallinn's are (built outside a place's update there), which here lifted the violet to a pale lilac)
+  const was = pastel.on;
+  pastel.on = false;
+  try {
+    paintPill(g, 0, 1024, '#ff5fd6', 'RALLYCROSS', -0.35, 'R');          // (the diagonal goes off half left)
+    paintPill(g, 256, 1024, '#53e6ff', 'AUDRU CIRCUIT', 0.6, 'L');       // (the circuit bends away to the right)
+  } finally { pastel.on = was; }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
@@ -44,7 +57,7 @@ export function createAudruHome(scene, world) {
   group.name = 'audru spawn pills';
   scene.add(group);
   let built = false, mat = null;
-  const px = HOME.x + FX * AL, pz = HOME.z + FZ * AL;
+  const px = SPOT.x + FX * AL, pz = SPOT.z + FZ * AL;
   function* build() {
     const tex = pillTexture();
     yield;

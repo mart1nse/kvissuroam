@@ -1,5 +1,5 @@
 // What a phone holds in Pärnu (?audru=1&city=parnu): at DRIVE on the Audru circuit, round its lap, round the rallycross,
-// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both] [json=out.json]
+// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [json=out.json]
 //
 // Martin, 9 Dec 2026: "do some extensive perf, stutter and memory tests on the pärnu tracks and the city". Needs the dev
 // server (npx vite --port 5198). The page is the perf check's phone (Chromium dressed as an iPhone 13, sideways; light
@@ -11,6 +11,10 @@
 //   town    a fresh page, then the town's routes of tools/freeze-routes.cjs one after another without a reload, about
 //           18 km in hops of 120 m: the beach and Supeluse to the centre (prntown), south of the bridge, the old town,
 //           Tammsaare pst, Riia mnt, Papiniidu, the hospital. Read after each: a phone that visits them all in one go.
+//   check   what tools/perf-budget.cjs runs each night (Martin, 9 Dec 2026: "yes add"; about 6 minutes): the tracks as
+//           above and then, on the same page, 2.1 km on through the centre south of the Kesklinna bridge (prnsouth: the
+//           flag lawn, the library, Endla, Akadeemia; the town's heaviest stretch that day). Its readings are in
+//           `read` (drive, lap, rx, centre: each the check's counts and `total`), `tracksGlPeak` and `driveSpike`.
 // For comparison (tools/perf-budget.json, 9 Dec 2026): Tartu at DRIVE 820, through its centre 870 (the iPhone 13's
 // limit as known), Tallinn's old town 760, the Pirita-Kose lap 630, card peaks 445 / 400 / 200.
 const { chromium, devices } = require('playwright');
@@ -34,9 +38,10 @@ function hopsOf(R, every) {
 async function measure({ port = 5198, part = 'both', log = console.log } = {}) {
   const url = `http://localhost:${port}/?gfx=auto&audru=1&city=parnu`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
-  const out = { when: new Date().toISOString(), errors: [], rows: [] };
-  const row = (what, f, extra = '') => {
+  const out = { when: new Date().toISOString(), errors: [], rows: [], read: {} };
+  const row = (what, f, extra = '', key = '') => {
     const total = f.canvas + f.gl + f.heap; out.rows.push({ what, total, ...f });
+    if (key) out.read[key] = { ...f, total };
     log(`${what.padEnd(46)} total ${String(total).padStart(4)} MB   canvases ${String(f.canvas).padStart(3)}  card ${String(f.gl).padStart(3)} (pictures ${String(f.tex).padStart(3)}, models ${String(f.buf).padStart(3)}; peak ${String(f.glPeak).padStart(3)})  scripts ${String(f.heap).padStart(3)}${extra}`);
   };
   const fresh = async (tag) => {
@@ -73,7 +78,7 @@ async function measure({ port = 5198, part = 'both', log = console.log } = {}) {
       });
       await p.waitForTimeout(15000);
       out.driveSpike = await p.evaluate(() => __spike);
-      row('DRIVE at the Audru start', await take(), `   (peak in the first 5 s ${out.driveSpike})`);
+      row('DRIVE at the Audru start', await take(), `   (peak in the first 5 s ${out.driveSpike})`, 'drive');
       out.canvasesAtDrive = await p.evaluate(() => __perfCanvases());
       const lap = await p.evaluate(() => {
         const P = __game.race().track.P, o = [];
@@ -85,15 +90,23 @@ async function measure({ port = 5198, part = 'both', log = console.log } = {}) {
       });
       await p.evaluate(() => __perfPeak());
       let worst = await hop(lap);
-      row(`round the Audru lap (${lap.length} hops)`, await take(), `   (most at a hop ${worst})`);
+      row(`round the Audru lap (${lap.length} hops)`, await take(), `   (most at a hop ${worst})`, 'lap');
       await p.evaluate(() => __perfPeak());
       const rx = hopsOf(ROUTES.prnrx.filter((_, i) => i % 6 === 0), 150);
       worst = await hop(rx);
-      row(`round the rallycross (${rx.length} hops)`, await take(), `   (most at a hop ${worst})`);
+      row(`round the rallycross (${rx.length} hops)`, await take(), `   (most at a hop ${worst})`, 'rx');
+      out.tracksGlPeak = Math.max(out.read.lap.glPeak, out.read.rx.glPeak);
       out.canvasesTracks = await p.evaluate(() => __perfCanvases());
+      if (part === 'check') {
+        const hops = hopsOf(ROUTES.prnsouth, 120);
+        await p.evaluate(() => __perfPeak());
+        worst = await hop(hops);
+        row(`then the centre south of the bridge (${hops.length} hops)`, await take(), `   (most at a hop ${worst})`, 'centre');
+        out.canvasesCentre = await p.evaluate(() => __perfCanvases());
+      }
       await ctx.close();
     }
-    if (part !== 'tracks') {
+    if (part !== 'tracks' && part !== 'check') {
       const { ctx, p, take, hop } = await fresh('town');
       await p.evaluate(() => __game.startDriving());
       await p.waitForTimeout(15000);

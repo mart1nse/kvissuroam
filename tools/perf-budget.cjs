@@ -24,6 +24,10 @@
 //            2026: what the stage weighs on a phone before it leaves its flag).
 //            And a fresh page in Tallinn (?city=tallinn): DRIVE, then 2 km of hops through its old town, held to Tartu's
 //            figures of 1 Dec 2026 or lower (Martin, before Tallinn opens to everyone).
+//            And a fresh page in Pärnu (?audru=1&city=parnu, tools/prn-phone-memory.cjs part=check): DRIVE at the Audru
+//            circuit, hops round its lap and round the rallycross, then 2.1 km of hops on through the town's centre
+//            south of the bridge, all on one page (Martin, 9 Dec 2026, after that day's tests of Pärnu read fine by
+//            hand: "yes add"). What the phone holds after each and the card's peaks.
 //   test drive (tools/freeze-profile.cjs, once as a desktop and once as a phone): 4.5 km through the
 //            centre at 48 m/s. Judged: the stretches in which the page itself was busy without a break
 //            (how many over 0.1 s, the longest, the time in those over 50 ms), the gaps between frames
@@ -158,6 +162,7 @@ const { firstMinutes } = require('./phone-first-minutes.cjs');
 const { carChange } = require('./velo-car-change.cjs');
 const { sweepSpot } = require('./tln-spots-sweep.cjs');
 const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs');
+const { measure: prnMemory } = require('./prn-phone-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 
@@ -474,6 +479,16 @@ async function waitForServer(url, ms) {
       out.phone.tlnCanvases = await t.evaluate(() => __perfCanvases());
       await tc.close();
     } catch (e) { out.phone.tln = out.phone.tln || null; out.phone.tlnOldTown = null; console.warn('the phone pass in Tallinn failed:', e.message); }
+    // ---- the phone in Pärnu (?audru=1&city=parnu; tools/prn-phone-memory.cjs part=check, see the top): one fresh page,
+    // DRIVE at the Audru circuit, hops of 150 m round the lap and the rallycross, then 2.1 km of hops of 120 m through
+    // the centre south of the Kesklinna bridge, 4 s at each. Martin, 9 Dec 2026: "yes add" (the first readings in
+    // tools/perf-budget.json, _parnuPhone)
+    try {
+      const m = await prnMemory({ port: PORT, part: 'check', log: () => {} });
+      for (const e of m.errors) errors.push('parnu: ' + e);
+      out.phone.parnu = { drive: m.read.drive || null, driveSpike: m.driveSpike, lap: m.read.lap || null, rx: m.read.rx || null, tracksGlPeak: m.tracksGlPeak, centre: m.read.centre || null };
+      out.phone.parnuCanvases = m.canvasesCentre || m.canvasesTracks;
+    } catch (e) { out.phone.parnu = null; console.warn('the phone pass in Pärnu failed:', e.message); }
 
     // ---- an old computer: what the lowest graphics level asks to be drawn
     // (light mode + the extra low setup + GRAPHICS LOW, standing at the Riia and Turu junction, the heaviest
@@ -697,6 +712,11 @@ async function waitForServer(url, ms) {
     ['phone total at DRIVE in Tallinn (?city=tallinn)', out.phone.tln && out.phone.tln.canvas + out.phone.tln.gl + out.phone.tln.heap, budget.phone.tlnDriveTotalMB],
     ["phone total after 2 km through Tallinn's old town", out.phone.tlnOldTown && out.phone.tlnOldTown.canvas + out.phone.tlnOldTown.gl + out.phone.tlnOldTown.heap, budget.phone.tlnOldTownTotalMB],
     ["phone graphics card peak through Tallinn's old town", out.phone.tlnOldTown?.glPeak, budget.phone.tlnOldTownGlPeakMB],
+    ["phone total at DRIVE at Pärnu's Audru circuit (?audru=1&city=parnu)", out.phone.parnu?.drive?.total, budget.phone.prnDriveTotalMB],
+    ['phone total after hops round the Audru lap and the rallycross', out.phone.parnu?.rx?.total, budget.phone.prnTracksTotalMB],
+    ['phone graphics card peak round the Audru lap and the rallycross', out.phone.parnu?.tracksGlPeak, budget.phone.prnTracksGlPeakMB],
+    ["phone total after 2 km more through Pärnu's centre", out.phone.parnu?.centre?.total, budget.phone.prnCentreTotalMB],
+    ["phone graphics card peak through Pärnu's centre", out.phone.parnu?.centre?.glPeak, budget.phone.prnCentreGlPeakMB],
     ['graphics level tests failing (saved level, crash guard)', lost, 0],
   );
   checks.push(
@@ -922,10 +942,11 @@ async function waitForServer(url, ms) {
   console.log('lowest level', JSON.stringify(out.lowest));
   console.log('Raadi stage drawn', JSON.stringify({ lowest: out.lowestStage, top: out.topStage }));
   console.log('Pirita woods drawn', JSON.stringify(out.topPirita));
-  console.log('phone', JSON.stringify({ menu: out.phone.menu, driveSpike: out.phone.driveSpike, drive: out.phone.drive, cars: out.phone.cars, jump: out.phone.jump, raadi: out.phone.raadi, tallinn: out.phone.tln, tallinnOldTown: out.phone.tlnOldTown }));
+  console.log('phone', JSON.stringify({ menu: out.phone.menu, driveSpike: out.phone.driveSpike, drive: out.phone.drive, cars: out.phone.cars, jump: out.phone.jump, raadi: out.phone.raadi, tallinn: out.phone.tln, tallinnOldTown: out.phone.tlnOldTown, parnu: out.phone.parnu }));
   if (out.over.some((n) => n.startsWith('phone ') && !n.startsWith('phone drive'))) console.log('biggest canvas makers at DRIVE:\n' + (out.phone.canvases || []).join('\n'));
   if (out.over.some((n) => n.includes('through the centre'))) console.log('biggest canvas makers after the centre:\n' + (out.phone.centreCanvases || []).join('\n'));
   if (out.over.some((n) => n.includes('Tallinn'))) console.log("biggest canvas makers after Tallinn's old town:\n" + (out.phone.tlnCanvases || []).join('\n'));
+  if (out.over.some((n) => n.startsWith('phone') && (n.includes('Pärnu') || n.includes('Audru')))) console.log("biggest canvas makers after Pärnu's centre:\n" + (out.phone.parnuCanvases || []).join('\n'));
   if (out.over.some((n) => n.includes('Raadi stage') && n.includes('phone'))) console.log('biggest canvas makers at the Raadi stage:\n' + (out.phone.raadiCanvases || []).join('\n'));
   if (out.over.some((n) => n.startsWith('phone') && n.includes('Pirita'))) console.log('biggest canvas makers along the Pirita lap:\n' + (out.phone.piritaCanvases || []).join('\n'));
   if (out.levelTests?.length) console.log(out.levelTests.join('\n'));

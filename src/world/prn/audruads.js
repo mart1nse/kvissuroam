@@ -102,6 +102,10 @@ function winbaumPicture(plain = true) {
 // LINNARING in place of Winbaum by the Pärnu track (Martin 9 Dec 13:30 "replace the pärnu trackside winbaum logos with
 // linnaring logos"; 13:50 his pick of the second sheet: 4, aqua, the loading screen's lettering): on the rails a long
 // aqua band, the logo every so often with a stretch of band between; on the tall boards the logo repeated
+// (the plank's look: 'g' all aqua; 's1'..'s3' a sunset behind LINNA, Martin 9 Dec 16:49)
+export const LINNARING_PLANK = 's4';                  // (16:53 his pick 2, the deep sunset, the cut straight up; 17:17 RING's colours, soft: s4)
+// (how the cut between the two colours leans: the mock-up's slant; his pick straight up)
+const SUN_SLANT = { s1: 0.24, s3: 0.24 };
 const L_GAP = 90;                                     // (a short stretch of band between logos, Martin 9 Dec 14:42)
 function linnaringPicture(rail = true) {
   const W0 = 1024, W = W0 + (rail ? L_GAP : 0), H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
@@ -109,21 +113,35 @@ function linnaringPicture(rail = true) {
   const g = c.getContext('2d');
   g.scale(k, k);
   if (rail) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#16b8c4'); gr.addColorStop(1, '#0b6f9a'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.translate(L_GAP / 2, 0); }
-  drawLinnaringBanner(g, W0, H, 'g');
+  drawLinnaringBanner(g, W0, H, LINNARING_PLANK, { lead: rail ? L_GAP / 2 : 0 });
   return { tex: canvasTex(c), aspect: W / H };
+}
+function linnaringGantryPicture() {
+  const W = 1024, H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+  c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const g = c.getContext('2d');
+  g.scale(k, k);
+  drawLinnaringBanner(g, W, H, 'k');
+  return { tex: canvasTex(c, false), aspect: W / H };
 }
 
 // a big LINNARING on both faces of the black gantry's beam at the line (Martin 9 Dec 15:07: "add a big linnaring logo to
-// the racetrack gantry"): the aqua board's picture as tall as the beam's free face, in its middle, the black either side
+// the racetrack gantry"; 15:36 on black with the sun badge): its picture as tall as the beam's free face, in its middle, the black either side
 // (`arch` as buildArch returned it, `depth` the beam's depth; after audruAdsReady, for the font)
+const gantrySign = (w) => Math.min(2.6, w / picture('linnaringGantry').aspect);
+// how far the gantry's towers and truss go up over its beam (1.6 m) so the sign (its foot at the beam's) fits under them,
+// for a gantry `half` m to each side of its middle (the beam's free face is 0.1 m in from the towers)
+export const gantryLift = (half) => Math.max(0, gantrySign(2 * half - 0.2) - 1.6);
 export function linnaringGantry(arch, depth) {
   // (a sign on the beam as wide as its free face, taller than the beam: the part over its top on a black backing)
-  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.1, pic = picture('linnaringBoard');
-  const w = x1 - x0, h = Math.min(2.6, w / pic.aspect), geos = [], beamTop = y1 + 0.15;
+  // (15:03 "show the scaffolding again on top of the linnaring banner ... bring it down 10cm": the sign's foot level with
+  // the beam's, the towers and truss raised over it by gantryLift)
+  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.2, pic = picture('linnaringGantry');
+  const w = x1 - x0, h = gantrySign(w), geos = [], beamTop = y1 + 0.15;
   for (const back of [false, true]) {
     const p = new THREE.PlaneGeometry(w, h);
     if (back) p.rotateY(Math.PI);
-    p.translate((x0 + x1) / 2, (y0 + y1) / 2, (back ? -1 : 1) * (depth / 2 + 0.012));
+    p.translate((x0 + x1) / 2, y0 + h / 2, (back ? -1 : 1) * (depth / 2 + 0.012));
     geos.push(p);
   }
   const geo = new THREE.BufferGeometry();
@@ -328,7 +346,7 @@ export function drawSunMark(g, x, y, s, { tile = '#1a0b3b', round = true } = {})
   g.restore();
   g.restore();
 }
-export function drawLinnaringBanner(g, W, H, variant = 'a') {
+export function drawLinnaringBanner(g, W, H, variant = 'a', { lead = 0 } = {}) {
   const russo = (px) => `${px}px ${RUSSO}, "Russo One", ${FONT}, Arial, sans-serif`;
   const word = (t, x, y, size, fill, glow, spacing = 4) => {
     g.font = russo(size); g.textAlign = 'left'; g.textBaseline = 'middle';
@@ -355,16 +373,17 @@ export function drawLinnaringBanner(g, W, H, variant = 'a') {
   };
   // the loading screen's logo (src/style.css .logo): LINNA in chrome (white to cyan, a blue break, pale cyan) with a hot
   // pink drop, RING in the sun's yellow to pink to violet with a dark violet drop; heavy italic, the two run together
-  const logo = (y, size, { mark = false, markTile = '#1a0b3b', dropA = '#ff2bd6', dropB = '#2b0a5c', glow = true } = {}) => {
+  const logo = (y, size, { mark = false, markTile = '#1a0b3b', dropA = '#ff2bd6', dropB = '#2b0a5c', glow = true, under = null } = {}) => {
     const f = `italic 900 ${size}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
     g.font = f; if ('letterSpacing' in g) g.letterSpacing = `${size * 0.04}px`;
     let wa = g.measureText('LINNA').width, wb = g.measureText('RING').width;
     const ms = mark ? size * 1.05 : 0, mg = mark ? size * 0.28 : 0;
     const room = W * 0.9;
-    if (ms + mg + wa + wb > room) { const k = room / (ms + mg + wa + wb); return logo(y, size * k, { mark, markTile, dropA, dropB, glow }); }
+    if (ms + mg + wa + wb > room) { const k = room / (ms + mg + wa + wb); return logo(y, size * k, { mark, markTile, dropA, dropB, glow, under }); }
     const x0 = (W - (ms + mg + wa + wb)) / 2;
     if (mark) drawSunMark(g, x0, y - ms / 2, ms, { tile: markTile });
     const xa = x0 + ms + mg, xb = xa + wa, top = y - size * 0.5, bot = y + size * 0.5;
+    if (under) under(xb, size);
     g.textAlign = 'left'; g.textBaseline = 'middle';
     const d = size * 0.045;
     const part = (t, x, fill, drop, haze) => {
@@ -397,6 +416,39 @@ export function drawLinnaringBanner(g, W, H, variant = 'a') {
     // hot: magenta to violet across, the sun mark before the word
     band([[0, '#ff2bd6'], [1, '#6a2bd9']], 'h');
     logo(H * 0.5, H * 0.6, { mark: true, dropA: '#2b0a5c' });
+    return;
+  }
+  if (variant === 'k') {
+    // the gantry's (Martin 9 Dec 15:36: "use a black background and add the sun logo too"): black as the beam, the sun
+    // badge before the word
+    g.fillStyle = '#121217'; g.fillRect(0, 0, W, H);
+    logo(H * 0.5, H * 0.62, { mark: true, markTile: '#24104f', dropA: '#ff2bd6', dropB: '#2b0a5c' });
+    return;
+  }
+  if (variant[0] === 's') {
+    // aqua behind RING, a sunset behind LINNA (Martin 9 Dec 16:49: "make half of the background something peachy/sunsetty
+    // ... behind text LINNA add something like a darker sunset"): the change in the middle of the gap between two logos
+    // (lead: how far the picture runs on before x 0, half that gap) and slanted with the letters between A and R
+    band([[0, '#16b8c4'], [1, '#0b6f9a']]);
+    g.fillRect(-lead, 0, W + 2 * lead, H);
+    const SUN = {
+      s1: [[0, '#3a1470'], [0.55, '#b0348f'], [1, '#ff8a5c']],
+      s2: [[0, '#5a1a52'], [0.5, '#c43c6c'], [1, '#ff9a52']],
+      s3: [[0, '#a3306a'], [0.55, '#ff7a59'], [1, '#ffb37a']],
+      // (Martin 9 Dec 17:17: "use the gradient color scheme from the letters of RING and add it as background. However make
+      // the fade a lot more less dramatic so more unified color": RING's yellow, pink and violet, pulled in toward its pink)
+      s4: [[0, '#ec7f74'], [0.5, '#e2588e'], [1, '#b64aa6']],
+    }[variant] || [[0, '#3a1470'], [1, '#ff8a5c']];
+    logo(H * 0.5, H * 0.62, {
+      dropA: '#ff2bd6', dropB: '#2b0a5c',
+      under: (xb, size) => {
+        const sl = SUN_SLANT[variant] ?? 0, cut = xb + size * 0.04;
+        const gr = g.createLinearGradient(0, 0, 0, H); SUN.forEach(([o, c]) => gr.addColorStop(o, c));
+        g.fillStyle = gr;
+        g.beginPath(); g.moveTo(-lead, 0); g.lineTo(cut + sl * H / 2, 0); g.lineTo(cut - sl * H / 2, H); g.lineTo(-lead, H); g.closePath(); g.fill();
+        if (variant === 's1') { g.save(); g.clip(); g.strokeStyle = 'rgba(47,243,255,0.35)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { const yy = H * (0.8 + k * 0.065); g.beginPath(); g.moveTo(-lead, yy); g.lineTo(cut + 20, yy); g.stroke(); } g.restore(); }
+      },
+    });
     return;
   }
   if (variant === 'g') {
@@ -469,6 +521,7 @@ const KINDS = {
   winbaumBoard: { paint: () => winbaumPicture(false), url: WINBAUM_URL },
   linnaring: { paint: () => linnaringPicture(true), url: null },
   linnaringBoard: { paint: () => linnaringPicture(false), url: null },
+  linnaringGantry: { paint: linnaringGantryPicture, url: null },
   torepood: { paint: torepoodPicture, url: POSTER_URL },
   torepoodBanner: { paint: torepoodBannerPicture, url: POSTER_URL },
   pitwear: { paint: () => pitWearPicture(true), wear: true },

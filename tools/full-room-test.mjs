@@ -35,7 +35,7 @@ async function open({ full = true, other = answer(42), mobile = false, parnu = n
     }
     window.WebSocket = FakeWS;
   }, { full });
-  await p.goto(`http://localhost:${port}/?q=low&trees=old&lite=1${parnu ? '&audru=1' : ''}`, { timeout: 180000 });
+  await p.goto(`http://localhost:${port}/?q=low&trees=old&lite=1${parnu ? '&audru=1' : '&audru=0'}`, { timeout: 180000 });
   await p.waitForFunction(() => window.__game?.car && __game.mode === 'menu', null, { timeout: 180000 });
   // (the other room's answer in, and the pill's next look at it: a phone gets there later)
   await p.waitForFunction(() => __game.board()?.online('tallinn') != null, null, { timeout: 60000 });

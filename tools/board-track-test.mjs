@@ -30,7 +30,7 @@ async function open(q) {
   await ctx.route('**/api/replay?**', (r) => r.fulfill({ status: 200, headers: rpHead, body: rpBody }));
   const p = await ctx.newPage();
   p.on('pageerror', (e) => { console.log('FAIL page error', e.message); bad++; });
-  await p.goto(`${base}/?off=100&q=low&trees=old&lite=1&hidden=1&${q}`, { timeout: 180000 });
+  await p.goto(`${base}/?off=100&audru=0&q=low&trees=old&lite=1&hidden=1&${q}`, { timeout: 180000 });
   await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
   await p.evaluate(() => { __game.renderer.render = () => {}; });
   await p.waitForFunction(() => __game.mode === 'menu', null, { timeout: 60000 });

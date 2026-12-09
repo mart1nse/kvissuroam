@@ -14,7 +14,7 @@ const b = await chromium.launch();
 async function look(city, flag, w, h, touch) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
-  await p.goto(`http://localhost:${port}/?${flag ? 'audru=1&' : ''}city=${city}&name=Row&q=low&trees=old`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+  await p.goto(`http://localhost:${port}/?${flag ? 'audru=1&' : 'audru=0&'}city=${city}&name=Row&q=low&trees=old`, { waitUntil: 'domcontentloaded', timeout: 240000 });
   await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
   await p.evaluate(() => { __game.setCar('w201', true); __game.startDriving(); });
   await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 240000 });

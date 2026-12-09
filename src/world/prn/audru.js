@@ -28,6 +28,7 @@ import { buildArch } from '../../race/arch.js';
 import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
 import { addRattle, RIB, quadLookup } from '../../race/rattle.js';
+import { createVerge } from '../../race/audruverge.js';
 import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
@@ -141,6 +142,9 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   for (const k of DRESS.kerbs) for (const j of [-4, -3, -2, -1, k.n, k.n + 1, k.n + 2, k.n + 3]) if (!mouthNear(k.a + j, k.s)) hard.add([atF(k.a + j, 0, -0.8, k.s), atF(k.a + j, 0, 0.1, k.s), atF(k.a + j + 1, 0, 0.1, k.s), atF(k.a + j + 1, 0, -0.8, k.s)], 1);
   const surfaceAt = world.surfaceAt;
   world.surfaceAt = function (x, z, y) { const s = surfaceAt.call(this, x, z, y); return s === 0 && hard.at(x, z) ? 1 : s; };
+  // the grass right behind the kerbs, for each wheel on it: slippery patches, and behind inside kerbs a dip with soft ground
+  // (src/race/audruverge.js; Martin 9 Dec 2026, "if you cut then it is not that beneficial")
+  world.verge = createVerge(LAP, DRESS.kerbs, (x, z) => world.surfaceAt(x, z));
   // what stops a car, known at once: a box a wall's stretch between two of its points
   {
     const solids = [];

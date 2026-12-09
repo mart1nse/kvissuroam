@@ -779,6 +779,24 @@ const ROOF_RISE = 1.5;            // the steepest a roof rises under a wheel for
 const DEEP = 1.5;                  // m a wheel's ground lies below the car's middle's for it to be over a drop, not on a slope
 const ROOF_POP = 0.1, ROOF_LIFT = 2.5;   // m a body is put up at once on a roof before it is let up instead, and how fast (m/s)
 const tmpW = [0, 0, 0, 0, 0, 0, 0, 0], tmpH = [0, 0, 0, 0], tmpE = [0, 0, 0, 0];
+// The grass behind a circuit's kerbs, where the world has it (world.verge: the Audru circuit, src/race/audruverge.js; Martin
+// 9 Dec 2026, "if you cut then it is not that beneficial"): each wheel reads its own ground there, [grip share, dip (m), more
+// rolling drag] a wheel, FL FR RL RR, and its axle's grip is shared between its two wheels as their load is. Elsewhere the
+// axle's middle speaks for both, as always.
+const VG = new Float64Array(12), WHEEL_F = {}, WHEEL_R = {};
+const VERGE_LT = 1;              // the share of the load the outer wheel takes in a bend: ay / g x cgHeight / track x this
+const VERGE_SCRAPE = 0.05;       // drag (x the car's weight) while a low car's floor rides the kerb's top, a wheel down in a dip
+// (a wheel's grip on the ground it is on: what spec.grip's wide rubber gives there, as tyreF below)
+const tyreOn = (c, wide, looseWide, lg) => (c === 1 ? wide : c === WATER ? looseWide : looseWide * lg);
+// an axle's surface from its two wheels' (a: left, b: right; wa the left's share of the load; ga, gb their grip shares, ca, cb
+// their extra drag), into o
+function wheelPair(a, b, wa, ga, gb, ca, cb, o) {
+  const wb = 1 - wa;
+  for (const k in a) o[k] = a[k] * wa + b[k] * wb;
+  o.mu = a.mu * ga * wa + b.mu * gb * wb;
+  o.crr += ca * wa + cb * wb;
+  return o;
+}
 // is (x, z) close enough to a trunk that the distance field there is the trunk's?
 function nearTrunk(t, x, z) {
   for (let i = 0; i < t.length; i += 3) {
@@ -1139,6 +1157,12 @@ function substep(car, input, world, dt) {
   let hFR = gAt(1, pFRx, pFRz, car.a, hw);
   let hRL = gAt(2, pRLx, pRLz, -car.b, -hw);
   let hRR = gAt(3, pRRx, pRRz, -car.b, hw);
+  // (behind a circuit's kerbs each wheel finds its own dip: VG above)
+  const verge = world.verge && !car.tip && !car.onHigh ? world.verge : null;
+  if (verge) {
+    verge.at(pFLx, pFLz, VG, 0); verge.at(pFRx, pFRz, VG, 3); verge.at(pRLx, pRLz, VG, 6); verge.at(pRRx, pRRz, VG, 9);
+    hFL -= VG[1]; hFR -= VG[4]; hRL -= VG[7]; hRR -= VG[10];
+  }
   const onRoof = roofs && world.onRoof;        // (a wheel is on a house's roof, however low)
   car.onTop = roofs ? world.topHit : null;     // (or on another vehicle's top: src/cars/tops.js, it carries the car)
   // stones under the wheels (src/cars/stones.js): each wheel stands as high as a tyre rolls up them
@@ -1196,6 +1220,18 @@ function substep(car, input, world, dt) {
   const surfR = world.surfaceAt(car.x - fx * car.b, car.z - fz * car.b, gy);
   const table = car.tyres === 'gravel' ? SURF_G : SURF;
   let sf = table[surfF] || table[0], sr = table[surfR] || table[0];
+  // (each wheel on its own ground behind a circuit's kerbs: the outer one of a bend carries more of the axle, as the body
+  // leans its weight onto it)
+  let cFL = surfF, cFR = surfF, cRL = surfR, cRR = surfR, wLeft = 0.5;
+  if (verge) {
+    wLeft = 0.5 + Math.max(-0.4, Math.min(0.4, VERGE_LT * (car.ay / G) * (s.cgHeight ?? 0.5) / s.track));
+    cFL = world.surfaceAt(pFLx, pFLz, gy); cFR = world.surfaceAt(pFRx, pFRz, gy); cRL = world.surfaceAt(pRLx, pRLz, gy); cRR = world.surfaceAt(pRRx, pRRz, gy);
+    sf = wheelPair(table[cFL] || table[0], table[cFR] || table[0], wLeft, VG[0], VG[3], VG[2], VG[5], WHEEL_F);
+    sr = wheelPair(table[cRL] || table[0], table[cRR] || table[0], wLeft, VG[6], VG[9], VG[8], VG[11], WHEEL_R);
+    // (a low car's floor on the kerb's top while a wheel is down in a dip beside it: from 4 cm, all of it by 7)
+    const low = Math.min(1, Math.max(0, (0.56 - (s.cgHeight ?? 0.5)) / 0.1));
+    car.scrape = low * Math.min(1, Math.max(0, (Math.max(VG[1], VG[4], VG[7], VG[10]) - 0.04) / 0.03));
+  } else car.scrape = 0;
   car.surface = world.surfaceAt(car.x, car.z, gy);
   // a softer edge between gravel and what is beside it, where the world gives one (the Raadi stage)
   if (world.gravelAt) {
@@ -1507,7 +1543,8 @@ function substep(car, input, world, dt) {
   // over every rut and crest, and its active differentials put the drive where the grip is, so on gravel, dirt and
   // grass it holds and pulls harder than a road car on the same tyres: the Focus WRC, Martin 2026-11-27)
   const lg = s.looseGrip ?? 1;
-  const tyreF = surfF === 1 ? wide : surfF === WATER ? looseWide : looseWide * lg, tyreR = surfR === 1 ? wide : surfR === WATER ? looseWide : looseWide * lg;
+  const tyreF = verge ? tyreOn(cFL, wide, looseWide, lg) * wLeft + tyreOn(cFR, wide, looseWide, lg) * (1 - wLeft) : tyreOn(surfF, wide, looseWide, lg);
+  const tyreR = verge ? tyreOn(cRL, wide, looseWide, lg) * wLeft + tyreOn(cRR, wide, looseWide, lg) * (1 - wLeft) : tyreOn(surfR, wide, looseWide, lg);
   // No surface grips the same everywhere: dust, damp, ruts and worn patches a few metres across
   // (more on loose ground than on paving), so a slide or a donut never repeats itself exactly.
   const patch = (x, z, k) => 1 + k * (0.55 * Math.sin(x * 0.83 + Math.sin(z * 0.31) * 2.1) * Math.sin(z * 0.71 + 1.3) + 0.45 * Math.sin((x + z) * 0.37 + Math.sin(x * 0.19) * 1.7));
@@ -1793,7 +1830,7 @@ function substep(car, input, world, dt) {
 
   // ---- resistances and slope
   const drag = 0.5 * RHO * (s.cdA + (car.bonnet?.drag || 0)) * car.vx * Math.abs(car.vx);   // (a bonnet up against the screen is an air brake)
-  const crr = (sf.crr * fzF + sr.crr * fzR);
+  const crr = (sf.crr * fzF + sr.crr * fzR) + (car.scrape ? VERGE_SCRAPE * car.scrape * (fzF + fzR) : 0);
   const roll = Math.abs(car.vx) > 0.1 ? Math.sign(car.vx) * crr : 0;
   const slopeX = -m * G * Math.sin(car.groundPitch) * load;     // the slope pushes through the tyres
   const slopeY = m * G * Math.sin(car.groundRoll) * load;

@@ -419,6 +419,27 @@ export function createAudio() {
     rattle.step(t, mask, v, kind);
   }
 
+  // a low car's floor dragged over a kerb's top, a wheel down in the dip behind it (car.scrape 0..1: the Audru circuit's
+  // verge, src/race/audruverge.js): a coarse hiss of the undertray on concrete, flickering as it touches and lifts
+  let scr = null;
+  function scrapeSound(car, on, v, t) {
+    const want = on && v > 2 ? (car.scrape || 0) * Math.min(1, v / 15) : 0;
+    if (!scr) {
+      if (!want || !noiseBuf) return;
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = noiseBuf; src.loop = true;
+      f.type = 'bandpass'; f.frequency.value = 1300; f.Q.value = 0.9;
+      hp.type = 'highpass'; hp.frequency.value = 350;
+      g.gain.value = 0;
+      src.connect(f).connect(hp).connect(g).connect(bus);
+      src.start(t, Math.random());
+      scr = { f, g };
+    }
+    const flick = want > 0 ? 0.65 + 0.35 * Math.random() : 0;
+    scr.g.gain.setTargetAtTime(0.07 * want * flick, t, 0.03);
+    scr.f.frequency.setTargetAtTime(900 + 1400 * Math.min(1, v / 30), t, 0.1);
+  }
+
   function update(car, active) {
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -431,6 +452,7 @@ export function createAudio() {
     lastKerb = kerb;
     const v = Math.hypot(car.vx, car.vy);
     kerbRattle(car, active && !car.inWater && !car.airborne && !car.crash, v, t);
+    scrapeSound(car, active && !car.inWater && !car.airborne && !car.crash, v, t);
     const dead = !active || car.inWater || !!car.crash?.onRoof;      // (on its roof after a crash, crash.js: the engine has stopped)
     ownOn = !dead;
     const flying = car.airborne && car.airTime > 0.1;

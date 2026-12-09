@@ -108,7 +108,8 @@ function drive(T, spec, grip, brake, opts = {}) {
     for (let j = lo; j <= hi; j++) { const p = P[idx(j)]; const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; b = j; } }
     return b;
   };
-  const world = {
+  // (opts.world: a ground of its own, the line's heights and surfaces otherwise)
+  const world = opts.world || {
     meta: { riverLevel: -100 },
     heightAt: (x, z) => P[idx(nearest(x, z, hint, 12))][2],
     surfaceAt: (x, z) => T.surf(idx(nearest(x, z, hint, 12))),

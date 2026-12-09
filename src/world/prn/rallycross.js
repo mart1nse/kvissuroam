@@ -311,7 +311,11 @@ export function rxWorld(world) {
 // (a wall's stacks black and white in turn, Martin 9 Dec 2026: "lets make them black/white, every other column"; the fork
 // nose's red and white, Martin 8 Dec 2026 "add a red and white tire wall here")
 const OLD_WHITE = new THREE.Color(0.74, 0.72, 0.68);      // (a white gone grey with a season's dust: a clean white glares in the evening light)
-const paint = (w, k) => (w.paint === 'rw' ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE : BLACK);
+// (and the first and the last of the course's walls red and white too, Martin 9 Dec 2026 11:08: "make the first and the
+// last rallycross tyre barrier white red instead of white black": the hairpin island's, where the gravel begins, and the
+// spur wedge's, where it ends)
+const RW_ENDS = new Set(['hairpin island', 'spur wedge']);
+const paint = (w, k) => (w.paint === 'rw' || RW_ENDS.has(w.name) ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE : BLACK);
 // (how much a place by the course is at a bend's apex, 0..1: the course's turn over 10 m either side of its nearest point,
 // from 0.2 rad up to 0.7. Martin 9 Dec 2026: the walls "worn and more so in the apexes")
 const apexAt = (x, z) => {

@@ -115,7 +115,7 @@
 //            card in the first drawing there, just after GETTING READY: in the Old Town 29 megapixels of shop-sign pages
 //            and 35 MB of houses, 0.35 s in this check. Now it is sent ahead under GETTING READY (main.js sendAhead).
 //   Tallinn's two laps hotlapped (tools/pirita-audit.cjs, as a desktop, drawing off; the Pirita-Kose lap also as a phone
-//   since 2 Dec 2026), added 1 Dec 2026 when Martin asked
+//   since 2 Dec 2026, Pärnu's Audru circuit since 9 Dec 2026, lap=audru), added 1 Dec 2026 when Martin asked
 //            that nothing new near Pirita build, load or hold memory that the laps cannot see ("like some parts of the tv
 //            tower and to the other side aswell"): two timed laps of the Pirita-Kose lap and two of the velodrome. Judged:
 //            the building jobs queued on the second lap (it should need nothing new: before the fix each lap rebuilt some 30
@@ -604,6 +604,10 @@ async function waitForServer(url, ms) {
     // each lap built some 21 map squares again there, which only desktops kept)
     try { out.hotlap.kosePhone = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'kose', laps: 2, step: 0.8, touch: true })); }
     catch (e) { out.hotlap.kosePhone = null; console.warn(`the phone's kose hotlap audit failed: ${e.message}`); }
+    // (and Pärnu's Audru circuit, added 9 Dec 2026 when its laps got the same hold as Pirita's: before it each lap after the
+    // first built the squares round the circuit again, 39 pieces and 6 jobs, a Circle K and bus shelters 400 to 1100 m off)
+    try { out.hotlap.audru = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'audru', laps: 2, step: 0.8 })); }
+    catch (e) { out.hotlap.audru = null; console.warn(`the audru hotlap audit failed: ${e.message}`); }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -791,7 +795,7 @@ async function waitForServer(url, ms) {
         ['Pirita lap drive as a phone: times the game was busy for over 16 ms, not judged', D?.busy16, null],
       );
     }
-    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome'], ['kosePhone', 'Pirita-Kose (a phone)']]) {
+    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome'], ['kosePhone', 'Pirita-Kose (a phone)'], ['audru', 'Audru circuit (Pärnu)']]) {
       // Tallinn's laps hotlapped (see the top)
       const H = out.hotlap?.[lap], B = budget.hotlap;
       checks.push(
@@ -893,7 +897,7 @@ async function waitForServer(url, ms) {
     console.log(`${bad ? 'OVER' : max == null ? 'info' : 'ok  '} ${name}: ${v ?? 'not measured'}${max == null ? '' : ` (budget ${max})`}`);
   }
   if (out.tlnSpots) console.log(`Tallinn map spots ${JSON.stringify(out.tlnSpots.each)}`);
-  if (out.hotlap) console.log(`Tallinn hotlaps ${JSON.stringify(out.hotlap)}`);
+  if (out.hotlap) console.log(`Tallinn and Audru hotlaps ${JSON.stringify(out.hotlap)}`);
   for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone']) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);

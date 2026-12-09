@@ -49,6 +49,7 @@ export function storeSkip(data) {
 }
 
 export function createStores(scene, world, { tallinn = false, shadows = true, busy = () => false, held = () => false } = {}) {
+  // (`tallinn`: a page whose places go pastel as they build, Tallinn and Pärnu, src/world/pastel.js: no second softening here)
   const hex = (c) => { const h = parseInt(c.slice(1), 16); return tallinn ? h : softHex(h); };
   const css = (c) => (tallinn ? c : softStyle(c));
   let list = null, texts = [], mat = null, boardMat = null, painted = false, tick = 0, lastX = Infinity, lastZ = Infinity;

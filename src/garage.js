@@ -11,7 +11,8 @@ const BASE = import.meta.env.BASE_URL;
 const HUE = { EVERYDAY: '#9dffd8', ELECTRIC: '#2ff3ff', PERFORMANCE: '#ff8fc4', 'LOCAL HEROES': '#ffd45e' };
 
 export function createGarage({ root, cars, groups: defs, picked, onPick }) {
-  const pic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' && TALLINN ? 'bus-tln' : id}.webp`;
+  // (the bus in its city's livery: Tallinn's teal, Pärnu's blue with lindens since 9 Dec 2026, Tartu's red)
+  const pic = (id, big) => `${BASE}cars/${big ? '' : 's/'}${id === 'bus' && TALLINN ? 'bus-tln' : id === 'bus' && PARNU ? 'bus-prn' : id}.webp`;
   // the bars: how a car compares with the strongest, quickest and fastest car here
   const ids = defs.flatMap((d) => d.ids);
   const all = ids.map((id) => cars[id].ref);

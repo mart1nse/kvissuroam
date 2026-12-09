@@ -22,6 +22,7 @@ import PIRITA_PACE from './pace-pirita.json';
 import AUDRU_LAP from '../src/race/audru.json';
 import AUDRU_PACE from './pace-audru.json';
 import { lapGates, throughGate } from '../src/race/lapgates.js';
+import { audruCuts } from '../src/race/audrucuts.js';
 import { finishLine, overLine } from './lapline.js';
 import { GRID_LINE, gridOf } from '../src/race/grid.js';
 
@@ -206,7 +207,18 @@ export const { LAP_GATES, PASS, PT, newFollow, finishInGap, follow } = TOOME;
 let pirita = null, audru = null;
 // (made when Tallinn's lobby first wakes: Tartu's never pays for it)
 // (Pärnu's lobby: the Audru circuit, Martin 5 Dec 2026)
-export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= makeCourse(AUDRU_LAP, AUDRU_PACE)) : TOOME);
+// The Audru circuit's races charge its corner cuts as its timed laps do (src/race/audrucuts.js; Martin 9 Dec 2026, on the
+// audit of the Audru lap boards: "race cut seconds"): cutPen(f), the seconds of a racer's lap as it was followed, with the
+// replays' 0.4 m leeway, added to the finish (worker/race.js settle, r.pa). Until then a race there charged none, and the
+// inside of every bend was free out to the lap's gates. Only what the server saw counts: a lap's part lost in a gap or
+// to a restart is not charged.
+export const CUT_EASE = 0.4;
+function audruCourse() {
+  const c = makeCourse(AUDRU_LAP, AUDRU_PACE), cuts = audruCuts(AUDRU_LAP);
+  c.cutPen = (f) => (f && f.xs.length > 1 ? cuts.cutPenIn(f.xs, f.zs, CUT_EASE) : 0);
+  return c;
+}
+export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= audruCourse()) : TOOME);
 
 // A page's stamp is taken a few ms after the moment its position is of (27 Nov 2026: the car check refused 142 of 958
 // race finishes in three days, 15 in 100, whole races at once, where the record drives of the same cars read nothing).

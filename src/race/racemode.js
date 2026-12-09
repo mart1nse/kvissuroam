@@ -811,7 +811,10 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       const own = Math.round(now() - greenT(m));
       sentRf = { t: 'rf', ms: own, id: r.id };
       mp.raceSend(sentRf);
-      finishedMs = own + Math.max(0, greenT(m) - r.tGreen);
+      // (an Audru race: the lap's corner cuts' seconds are in the race's time too, Martin 9 Dec 2026; the server counts them
+      // again from the lap it followed, worker/follow.js cutPen, and its results have its own count)
+      const cut = PARNU ? lap.cut || 0 : 0;
+      finishedMs = own + Math.max(0, greenT(m) - r.tGreen) + cut * 1000;
       finAt = now();
       // (the standings stay up until everyone is through, a new race starts or 7:00: Martin 2026-11-24)
       listOpen = true; showLast = false; listUntil = Infinity; hidFor = 0;
@@ -824,7 +827,7 @@ export function createRaceMode({ mp, track, cars, isTouch, toast, chime, fanfare
       // two differ by a few seconds. Martin 30 Nov 2026, a player's race time looked stuck while their lap was quicker:
       // "show both times in the finish". A record or best below shows the lap time big already.)
       const lapLine = rec || pb ? '' : `<div class="k lt">LAP FROM THE LINE ${fmtTime(lap.ms / 1000)}</div>`;
-      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${lapLine}${
+      showSplash(`<div class="k">RACE OVER · YOU FINISHED</div><div class="p">P${pos}</div><div class="t">RACE ${fmtTime(finishedMs / 1000)} <em>${word}</em></div>${cut ? `<div class="k lt">INCL. +${cut} S CORNER CUTS</div>` : ''}${lapLine}${
         rec ? `<div class="k rk">NEW LAP RECORD</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>`
           : pb ? `<div class="k rk pk">NEW PERSONAL BEST</div><div class="p tm rtm">${fmtTime(lap.ms / 1000)}</div>${gap ? `<div class="t gap">${gap}</div>` : ''}` : ''}`, rec || pb ? 5600 : 4800, rec ? 'rec' : pb ? 'pb' : '');
     },

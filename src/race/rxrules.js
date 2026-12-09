@@ -63,6 +63,34 @@ export const BEND = new Int8Array(N), BEND_K = new Int16Array(N).fill(-1), SHIFT
   for (const [a, b, m] of MOVED) for (let i = a; i <= b; i++) SHIFT[i] = m;
 }
 export const BENDS = Math.max(...BEND_K) + 1;
+// ---- behind a tyre wall (Martin 9 Dec 2026 15:51: "if i cut a rallycross corner fully (exit before the tyre barriers and
+// come back after), then the lap shoul dbe dropped right away"): beside each point a wall stands along (its stacks' middles
+// WALL_OUT m past the border on side WALL_SIDE, 0 where none), from its first stack's point to its last. The car's middle
+// more than BEHIND m past the stacks' line there, on their side, is behind the wall: the lap is cancelled at once. (A car
+// thrown into a wall shoves its stacks back up to a metre; its middle has stayed short of their line at 150 km/h, the wall
+// test. The rule is the page's and the server's alike, worker/rxcheck.js, its EASE in the car's favour.)
+export const BEHIND = 2;
+export const WALL_OUT = new Float32Array(N), WALL_SIDE = new Int8Array(N);
+for (const wl of RX.walls) {
+  const at = wl.pts.map(([x, z]) => {
+    let best = Infinity, bi = 0;
+    for (let i = 0; i < N; i++) { const d = (x - P[i][0]) ** 2 + (z - P[i][1]) ** 2; if (d < best) { best = d; bi = i; } }
+    const off = (x - P[bi][0]) * NX[bi] + (z - P[bi][1]) * NZ[bi];
+    return { i: bi, side: off >= 0 ? 1 : -1, out: off >= 0 ? off - WL[bi] : -off - WR[bi] };
+  });
+  // (only a wall along the border, within 4 m of it: none of the course's walls stands further off)
+  for (let k = 0; k + 1 < at.length; k++) {
+    const a = at[k], b = at[k + 1];
+    if (a.side !== b.side || a.out > 4 || b.out > 4 || Math.abs(a.i - b.i) > 20) continue;
+    const [lo, hi] = a.i <= b.i ? [a.i, b.i] : [b.i, a.i];
+    for (let i = lo; i <= hi; i++) {
+      const t = hi > lo ? (i - lo) / (hi - lo) : 0, o = a.i <= b.i ? a.out + (b.out - a.out) * t : b.out + (a.out - b.out) * t;
+      if (!WALL_SIDE[i] || o > WALL_OUT[i]) { WALL_SIDE[i] = a.side; WALL_OUT[i] = Math.max(0, o); }
+    }
+  }
+}
+// behind the wall beside the place where() found (with the ease already taken off w.out)
+export const behindWall = (w) => WALL_SIDE[w.i] !== 0 && (w.off >= 0 ? 1 : -1) === WALL_SIDE[w.i] && w.out > WALL_OUT[w.i] + BEHIND && w.out <= FAR_OUT;
 // the cut at a place: 0 none, 1 light, 2 deep, and its bend
 export function cutAt(w) {
   const sd = BEND[w.i];
@@ -113,6 +141,7 @@ export function judgeStep(st, x, z, dt) {
   w.out -= archRoom(w);
   st.i = w.i;
   if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
+  if (behindWall(w)) return { cancel: 'CORNER CUT' };
   if (w.out > OUT_ROOM) { st.exc = 1; st.off += dt; if (st.off > OFF_LONG) return { cancel: 'TOO LONG OFF THE TRACK' }; }
   else { st.exc = 0; st.off = 0; }
   if (w.out < 6) {

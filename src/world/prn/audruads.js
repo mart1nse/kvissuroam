@@ -530,7 +530,8 @@ const KINDS = {
 const pics = {};
 const picture = (kind) => (pics[kind] ||= unpastel(KINDS[kind].paint));
 
-// the font and the poster before the pictures (a queued build: `yield` while this is false; a few seconds at most)
+// the font and the poster before the pictures (a queued build: `yield 'wait'` while this is false, src/jobs.js; a few
+// seconds at most). Asked for as the page loads, as the poster is: the circuit is built in the garage's first frame.
 let asked = 0, fontOk = false;
 export function audruAdsReady() {
   if (!asked) {
@@ -539,6 +540,7 @@ export function audruAdsReady() {
   }
   return (fontOk && posterOk) || performance.now() - asked > 12000;
 }
+if (PARNU && typeof document !== 'undefined') audruAdsReady();
 
 // ---------------------------------------------------------------- the banners
 // One sponsor's banners: faces added along lines with `strip`, then `mesh()` makes the one mesh of them.

@@ -682,7 +682,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       // (give: [the tower on the left (towards a, -1), the right])
       // (the circuit gantry's black LINNARING sign on its beam too, as high, the truss raised over it: Martin 9 Dec 2026
       // 17:29 "add the same logo to the same heigh without obstructing scaffoling also to the cross track"; its font first)
-      while (!audruAdsReady()) yield;
+      while (!audruAdsReady()) yield 'wait';
       const arch = buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false, give: [FIN_GIVE_L, 0], lift: gantryLift((l - r) / 2) });
       linnaringGantry(arch, arch.depth);
     }

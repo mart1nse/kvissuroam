@@ -1442,6 +1442,15 @@ body.touch #trackpills { gap: 5px; }
 body.touch #trackpills button { letter-spacing: .1em; }
 body.touch #trackpills [data-act="track-drag"] span { display: none; }
 body.touch #trackpills [data-act="track-drag"] svg.trk { margin-right: 0; }
+/* (two other cities, Pärnu behind ?audru=1: the cities' buttons a row of their own under the tracks', both ending at the
+   right edge, Martin 9 Dec 2026. What sat right under the one row moves a row down: a phone's online list, and on a
+   computer those on a Majoraadi run. Only the buttons take a tap, not the room beside the shorter row.) */
+#trackpills.rows { flex-direction: column; align-items: flex-end; pointer-events: none; }
+#trackpills.rows > div { display: flex; gap: 6px; }
+#trackpills.rows button { pointer-events: auto; }
+body.touch #trackpills.rows, body.touch #trackpills.rows > div { gap: 5px; }
+body.touch:has(#trackpills.rows):not(.racelist):not(.racegrid):not(.dragpad) { --rbt: calc(var(--tbh) + 56px); }
+body:not(.touch):has(#trackpills.rows) #people .who.st:not(.hidden) { top: calc(max(8px, env(safe-area-inset-top)) + 68px + 34px + 33px); }
 /* (the Audru rallycross, Pärnu: RX on a narrow phone, where its full name runs into the lap panel's line) */
 #trackpills .sm { display: none; }
 /* (its clock on a phone too: RALLYCROSS before the time pushed the time over the LAST SPOT button, 8 Dec 2026) */

@@ -55,23 +55,25 @@ const g = await p.evaluate(async () => {
   const tar = []; for (let s = 0; s < RX.pts.length; s += 3) if (s < G0 - 6 || s > G1 + 6) tar.push(w.gravelAt(...at(s)));
   const blend = [-5, -2.5, 0, 2.5, 5].map((d) => [w.gravelAt(...at(G0 + d)), w.gravelAt(...at(G1 - d))].map((v) => +v.toFixed(2)));
   // past a border on the gravel (Martin 9 Dec 2026: the grip follows the patches thrown out onto the grass): on a bend's
-  // inside 0.8 m out none (its edge clear cut), anywhere 4.5 m out none, and a patch's middle gravel
+  // inside 1 m out none (its edge clear cut), anywhere 4.5 m out none, and a patch's middle gravel; (9 Dec 09:04) on a
+  // bend's inside the gravel fades out over 0.5 m: some at 0.2 m out
   const RC = await import('/src/world/prn/rallycross.js');
-  let inside = 0, far = 0, n = 0, ni = 0;
+  let inside = 0, far = 0, n = 0, ni = 0, fade = 0;
   for (let s = G0 + 6; s < G1 - 6; s += 3) {
     const i = Math.round(s);
     for (const [side, B] of [['L', RX.L], ['R', RX.R]]) {
       const dx = B[i][0] - RX.pts[i][0], dz = B[i][1] - RX.pts[i][1], l = Math.hypot(dx, dz);
-      if (RC.insideAt(side, i) > 0.95) { inside = Math.max(inside, w.gravelAt(B[i][0] + dx / l * 0.8, B[i][1] + dz / l * 0.8)); ni++; }
+      if (RC.insideAt(side, i) > 0.95) { inside = Math.max(inside, w.gravelAt(B[i][0] + dx / l, B[i][1] + dz / l)); fade += w.gravelAt(B[i][0] + dx / l * 0.2, B[i][1] + dz / l * 0.2); ni++; }
       far = Math.max(far, w.gravelAt(B[i][0] + dx / l * 4.5, B[i][1] + dz / l * 4.5)); n++;
     }
   }
   const pt = RC.EDGE_PATCHES, onPatch = pt.filter((q) => w.gravelAt(q.x, q.z) > 0.5).length;
-  return { midMin: Math.min(...mid), tarMax: Math.max(...tar), blend, inside, ni, far, n, patches: pt.length, onPatch };
+  return { midMin: Math.min(...mid), tarMax: Math.max(...tar), blend, inside, ni, fade: fade / Math.max(1, ni), far, n, patches: pt.length, onPatch };
 });
 check(g.midMin > 0.99, 'gravel all along between the lines', `least ${g.midMin.toFixed(2)}`);
 check(g.tarMax < 0.01, 'no gravel on the tarmac parts', `most ${g.tarMax.toFixed(2)}`);
-check(g.inside < 0.01, 'a bend\'s inside, 0.8 m past the line: no gravel', `most ${g.inside.toFixed(2)} over ${g.ni}`);
+check(g.inside < 0.01, 'a bend\'s inside, 1 m past the line: no gravel', `most ${g.inside.toFixed(2)} over ${g.ni}`);
+check(g.fade > 0.3 && g.fade < 0.8, 'a bend\'s inside, 0.2 m past the line: the gravel fading out', `mean ${g.fade.toFixed(2)}`);
 check(g.far < 0.01, '4.5 m past the lines: no gravel', `most ${g.far.toFixed(2)} over ${g.n}`);
 check(g.patches > 500 && g.onPatch > g.patches * 0.95, 'the patches thrown out onto the grass are gravel under the wheels', `${g.onPatch} of ${g.patches}`);
 // the tarmac parts: paved all across (the link road after the gravel is grass in the map's own classes)

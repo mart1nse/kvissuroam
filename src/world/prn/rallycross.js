@@ -65,6 +65,10 @@ let pseed = 977;
 // the gravel patches out on the grass beside the borders (rxVectors lays them, rxWorld's gravelAt reads them): { x, z, r, g }
 export const EDGE_PATCHES = [];
 // how much a course point's side is a bend's inside (rxrules.js BEND), eased over 5 points either way: 0..1
+// (a bend's inside edge: the painted ramp of the cover's blue 0.68 to 0.32, m from the border, in bands; the grip eases
+// out over what it shows, all gone at IN_FADE m out)
+const IN_RAMP = [-0.6, 1.0], IN_BANDS = 8;
+export const IN_FADE = 0.6;
 export const insideAt = (side, i) => { const sd = side === 'L' ? 1 : -1; let n = 0; for (let j = -5; j <= 5; j++) n += BEND[Math.max(0, Math.min(N - 1, i + j))] === sd ? 1 : 0; return n / 11; };
 const prnd = () => ((pseed = (Math.imul(pseed, 1103515245) + 12345) >>> 0) / 4294967296);
 export function rxVectors(vectors) {
@@ -158,6 +162,18 @@ export function rxVectors(vectors) {
     for (const [a, b] of outRuns) {
       for (let q = 0; q < SOFT; q++) band(B, a, b, (i) => (soft(i) * q) / SOFT, (i) => (soft(i) * (q + 1)) / SOFT, `rgb(0,0,${Math.round(255 * (0.44 + 0.12 * ease(1 - (q + 0.5) / SOFT)))})`);
     }
+    // (Martin 9 Dec 2026 09:04, on a bend's inside: "you can add a bit back but make thema smooth fade transition, about
+    // for 0,5m perhaps?"): still no patches there, the edge a long even ramp of the cover's blue instead, from inside the
+    // border out past it (IN_RAMP), which the ground's shader shows as about 0.5 m of fade (it eases gravel in over only
+    // half the ramp's blues: a short ramp between all gravel and grass would be over inside a texel, 0.625 m). Narrowing
+    // to nothing where the inside ends; rxWorld's gravelAt eases the grip out the same way.
+    const inK = (i) => smooth((insideAt(side, i) - 0.3) / 0.5) * share(i);
+    for (const [a, b] of runs(h0, e1, (i) => !(road(side, i) & 2) && insideAt(side, i) > 0.3)) {
+      for (let q = 0; q < IN_BANDS; q++) {
+        const at = (u) => (i) => (IN_RAMP[0] + (IN_RAMP[1] - IN_RAMP[0]) * u) * inK(i);
+        band(B, a, b, at(q / IN_BANDS), at((q + 1) / IN_BANDS), `rgb(0,0,${Math.round(255 * (0.68 - 0.36 * (q + 0.5) / IN_BANDS))})`);
+      }
+    }
     for (const [a, b] of outRuns) {
       for (let i = a; i <= b; i++) {
         const t = throwAt(side, i), w = wOut(i);
@@ -207,7 +223,7 @@ export function rxWorld(world) {
     for (let dc = -R; dc <= R; dc++) for (let dr = -R; dr <= R; dr++) { const k = key(c + dc, r + dr); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i); }
   }
   // the nearest middle point (its index), how far past the nearer border (m, <= 0 inside) and how far along from it
-  const near = { i: -1, out: 0, along: 0 };
+  const near = { i: -1, out: 0, along: 0, side: 'L' };
   const find = (x, z) => {
     near.i = -1;
     const a = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
@@ -215,7 +231,7 @@ export function rxWorld(world) {
     let best = Infinity, bi = -1;
     for (const i of a) { const dx = x - P[i][0], dz = z - P[i][1], d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
     const off = (x - P[bi][0]) * NX[bi] + (z - P[bi][1]) * NZ[bi];
-    near.i = bi; near.out = off >= 0 ? off - WL[bi] : -off - WR[bi];
+    near.i = bi; near.out = off >= 0 ? off - WL[bi] : -off - WR[bi]; near.side = off >= 0 ? 'L' : 'R';
     const nb = bi + 1 < N ? bi + 1 : bi;
     near.along = Math.max(-0.5, Math.min(0.5, (x - P[bi][0]) * (P[nb][0] - P[bi][0]) + (z - P[bi][1]) * (P[nb][1] - P[bi][1])));
     return near;
@@ -241,7 +257,11 @@ export function rxWorld(world) {
   world.gravelAt = (x, z) => {
     const w = find(x, z);
     if (w.i < lo || w.i > hi) return 0;
-    const edge = w.out > EDGE ? 0 : gravelShare(w.i + w.along) * smooth((EDGE - w.out) / (2 * EDGE));
+    if (w.out > IN_FADE) return pgrid.size ? patchAt(x, z) : 0;
+    // (on a bend's inside the grip eases out over the painted soft edge, as it looks: half at 0.25 m out)
+    const n = w.out > -EDGE ? insideAt(w.side, w.i) : 0;
+    const out = w.out > EDGE ? 0 : smooth((EDGE - w.out) / (2 * EDGE)), fade = smooth((IN_FADE - w.out) / (IN_FADE + 0.15));
+    const edge = gravelShare(w.i + w.along) * (out * (1 - n) + fade * n);
     return w.out > -EDGE && pgrid.size ? Math.max(edge, patchAt(x, z)) : edge;
   };
   // (grass in the map's surface classes inside the course's borders off the gravel: tarmac)

@@ -604,7 +604,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
     }
     yield;
     // ---- the sponsors' banners and tall boards (src/world/prn/audruads.js): their font and poster first
-    while (!audruAdsReady()) yield;
+    while (!audruAdsReady()) yield 'wait';
     {
       const faceTo = (pts) => {        // +1 when a line's left (as it runs) looks at the track
         const m = pts[pts.length >> 1], a = pts[0], b = pts[pts.length - 1];

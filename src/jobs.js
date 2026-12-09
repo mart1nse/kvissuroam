@@ -8,6 +8,11 @@
 // (`yield 'frame'` before a step that is long by its nature: that one starts a frame of its own). A plain
 // function is a job of one step. While the queue is not live (the loading screen, the menu, a jump across
 // the map: nobody is watching the road), a job runs at once and to its end, exactly as before.
+// `yield 'wait'`: the job waits on something that comes with time (a font, a picture, a map square on its way). Run at
+// once it would spin on that yield and hold the page, and what it waits for could not come meanwhile: Audru's
+// circuit waited so on its banners' font in the garage, 12 s with the garage on screen and no click answered
+// (Martin 9 Dec 2026: "a blankish background with buttons unclickable for a few seconds"). Such a job goes into the
+// queue there and goes on a step a frame until it is done, live or not.
 import { pastel } from './world/pastel.js';
 
 const queue = [];
@@ -27,7 +32,13 @@ function pause(t) {
 function finish(job) {
   const was = pastel.on;
   pastel.on = job.pastel;
-  try { for (;;) { const r = job.it.next(); if (r.done) break; } } catch (err) { console.error(err); } finally { pastel.on = was; }
+  try {
+    for (;;) {
+      const r = job.it.next();
+      if (r.done) break;
+      if (r.value === 'wait') { queue.push(job); return; }      // (on with the queue: see 'wait' above)
+    }
+  } catch (err) { console.error(err); } finally { pastel.on = was; }
   job.done = true;
 }
 
@@ -53,20 +64,25 @@ export const jobs = {
   // the budget is used up: an old computer otherwise did one step every other frame and drove through an
   // empty city for minutes (Martin's 2019 MacBook Air, 21 Nov 2026).
   tick(budget = 4, long = 12, hurry = false) {
-    const t0 = now();
+    const t0 = now(), waits = new Set();
     sent = 0;
     if (t0 < restUntil && !hurry) return;
     while (queue.length) {
       const job = queue[0];
       if (job.done) { queue.shift(); continue; }
+      if (waits.has(job)) break;                 // (round the queue once: every job left waits on something)
       const s0 = stepAt = now();
       job.n++;
       let fresh = false;
       pastel.on = job.pastel;
-      try { const r = job.it.next(); if (r.done) { job.done = true; queue.shift(); } else fresh = r.value === 'frame'; } catch (err) { console.error(err); job.done = true; queue.shift(); } finally { pastel.on = false; }
+      let wait = false;
+      try { const r = job.it.next(); if (r.done) { job.done = true; queue.shift(); } else { fresh = r.value === 'frame'; wait = r.value === 'wait'; } } catch (err) { console.error(err); job.done = true; queue.shift(); } finally { pastel.on = false; }
       stepAt = Infinity;
       const t = now();
       if (t - s0 > 20) { slow.push([job.label, job.n, Math.round(t - s0)]); if (slow.length > 150) slow.shift(); }
+      // (still waiting: to the back of the queue, and asked again next frame; the work behind it goes on meanwhile)
+      // (its time in the queue counted from now: a wait on a font is not work fallen behind, see `waited`)
+      if (wait) { queue.shift(); queue.push(job); waits.add(job); job.t = t; }
       if (t - s0 > long && !hurry) { restUntil = t + pause(t); break; }
       if (t - t0 >= budget) break;
       // `yield 'frame'`: the job's next step is a long one by its nature (a big wall to paint, a picture to
@@ -104,7 +120,8 @@ export const jobs = {
     live = v;
     if (!v) this.drain();
   },
-  drain() { while (queue.length) { const job = queue.shift(); if (!job.done) finish(job); } },
+  // (a job that waits on something ('wait') goes back into the queue: once round, not round and round)
+  drain() { for (const job of queue.splice(0)) if (!job.done) finish(job); },
   // sending a picture to the graphics card ahead of the frame that first shows it (set by main.js)
   setUploader(f) { uploader = f; },
   upload(tex) { if (uploader && live) { sent += (tex.image?.width || 0) * (tex.image?.height || 0) || 1; try { uploader(tex); } catch (err) { console.warn(err); } } },

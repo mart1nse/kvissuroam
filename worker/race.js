@@ -268,7 +268,10 @@ export class RaceDesk {
     }
     s.phase = 'idle';
     s.racers = [];
-    s.votes = {};
+    // (START votes cast once the vote opened in the race's second half carry on into the idle vote; they lapse as any
+    // vote does. Martin 9 Dec 2026, 20:33: "all tartu race votes went to zero right now": the race closing wiped them,
+    // and everyone had to vote again. A restart vote goes with its race.)
+    for (const [id, v] of Object.entries(s.votes)) if (v.k !== 'start') delete s.votes[id];
   }
   // everyone done?
   check(now) {

@@ -373,13 +373,13 @@ export function drawLinnaringBanner(g, W, H, variant = 'a', { lead = 0 } = {}) {
   };
   // the loading screen's logo (src/style.css .logo): LINNA in chrome (white to cyan, a blue break, pale cyan) with a hot
   // pink drop, RING in the sun's yellow to pink to violet with a dark violet drop; heavy italic, the two run together
-  const logo = (y, size, { mark = false, markTile = '#1a0b3b', dropA = '#ff2bd6', dropB = '#2b0a5c', glow = true, under = null } = {}) => {
+  const logo = (y, size, { mark = false, markTile = '#1a0b3b', dropA = '#ff2bd6', dropB = '#2b0a5c', glow = true, under = null, dim = false } = {}) => {
     const f = `italic 900 ${size}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
     g.font = f; if ('letterSpacing' in g) g.letterSpacing = `${size * 0.04}px`;
     let wa = g.measureText('LINNA').width, wb = g.measureText('RING').width;
     const ms = mark ? size * 1.05 : 0, mg = mark ? size * 0.28 : 0;
     const room = W * 0.9;
-    if (ms + mg + wa + wb > room) { const k = room / (ms + mg + wa + wb); return logo(y, size * k, { mark, markTile, dropA, dropB, glow, under }); }
+    if (ms + mg + wa + wb > room) { const k = room / (ms + mg + wa + wb); return logo(y, size * k, { mark, markTile, dropA, dropB, glow, under, dim }); }
     const x0 = (W - (ms + mg + wa + wb)) / 2;
     if (mark) drawSunMark(g, x0, y - ms / 2, ms, { tile: markTile });
     const xa = x0 + ms + mg, xb = xa + wa, top = y - size * 0.5, bot = y + size * 0.5;
@@ -393,7 +393,9 @@ export function drawLinnaringBanner(g, W, H, variant = 'a', { lead = 0 } = {}) {
       g.shadowBlur = 0;
     };
     const chrome = g.createLinearGradient(0, top, 0, bot);
-    chrome.addColorStop(0.1, '#ffffff'); chrome.addColorStop(0.48, '#2ff3ff'); chrome.addColorStop(0.52, '#2b6bff'); chrome.addColorStop(1, '#c9f9ff');
+    // (dim: the plank's, a touch darker, Martin 9 Dec 20:25 "make the LINNA text a touch darker")
+    if (dim) { chrome.addColorStop(0.1, '#dde7f2'); chrome.addColorStop(0.48, '#1fc9da'); chrome.addColorStop(0.52, '#2150cc'); chrome.addColorStop(1, '#a3dcea'); }
+    else { chrome.addColorStop(0.1, '#ffffff'); chrome.addColorStop(0.48, '#2ff3ff'); chrome.addColorStop(0.52, '#2b6bff'); chrome.addColorStop(1, '#c9f9ff'); }
     const sun = g.createLinearGradient(0, top, 0, bot);
     sun.addColorStop(0.15, '#ffd45e'); sun.addColorStop(0.55, '#ff5fa2'); sun.addColorStop(1, '#8a3ffc');
     part('LINNA', xa, chrome, dropA, 'rgba(47,243,255,0.55)');
@@ -440,7 +442,7 @@ export function drawLinnaringBanner(g, W, H, variant = 'a', { lead = 0 } = {}) {
       s4: [[0, '#ec7f74'], [0.5, '#e2588e'], [1, '#b64aa6']],
     }[variant] || [[0, '#3a1470'], [1, '#ff8a5c']];
     logo(H * 0.5, H * 0.62, {
-      dropA: '#ff2bd6', dropB: '#2b0a5c',
+      dropA: '#ff2bd6', dropB: '#2b0a5c', dim: variant === 's4',
       under: (xb, size) => {
         const sl = SUN_SLANT[variant] ?? 0, cut = xb + size * 0.04;
         const gr = g.createLinearGradient(0, 0, 0, H); SUN.forEach(([o, c]) => gr.addColorStop(o, c));

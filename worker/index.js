@@ -568,6 +568,16 @@ export class Lobby extends DurableObject {
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('cleanup-tallinn-launch', '1');
     }
+    // One-off (Martin, 9 Dec 2026, at Pärnu's launch: "delete all audru cross and track lap times (they are only mine at
+    // this point)"): every time Pärnu's room kept before was a test while it was tried out behind ?audru=1 (18 laps: 13 of
+    // the Audru circuit and 4 of the rallycross of ElvaJonn's, one circuit lap of Johnson's, and their record drives; a
+    // copy is in the project's parnu-launch folder and on lap-backups). Pärnu's room only. The logged drives behind the
+    // worn lines (lap_lines) stay, as the drag strip's did at its launch: they are no times and carry no names.
+    if (this.city === 'parnu' && !this.meta('cleanup-parnu-launch')) {
+      for (const t of ['laps', 'replays', 'replay_refused', 'lapseen', 'lapmarks']) this.sql.exec(`DELETE FROM ${t}`);
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('cleanup-parnu-launch', '1');
+    }
     // One-off (Martin, 3 Dec 2026, as the drag strip opened to everyone: "Delete drag race lap data and history of drag
     // races and put drag live"): every drag time kept so far was a test run while the strip was tried out behind ?drag=1
     // (149 quarter miles of five drivers, the 30 LAST DRAG RACES and their 10 replays; a copy is in the project's
@@ -704,10 +714,9 @@ export class Lobby extends DurableObject {
       if (a.name && (a.drv || a.w === 'map') && drivers.length < 150) drivers.push(a.name);
     }
     const max = Math.max(1, Math.min(MAX_SOCKETS, Number(this.env?.MAX_ONLINE) || MAX_SOCKETS));
-    const s = { v: 1, ...(this.city === 'tallinn' ? { city: 'tallinn' } : {}), t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
+    const s = { v: 1, ...(this.city !== 'tartu' ? { city: this.city } : {}), t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
     this.load = { ref: 0, away: 0, joined: 0, waitMs: 0 };
     this.ghostNew = new Set(); this.ghc = 0;
-    if (this.city === 'parnu') return;      // (Pärnu is behind ?audru=1: not on /stats yet)
     const p = st.get(st.idFromName('stats')).addLoad(s).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -1009,8 +1018,7 @@ export class Lobby extends DurableObject {
   raceStat(r) {
     const st = this.env?.STATS;
     if (!st) return;
-    if (this.city === 'parnu') return;
-    const p = st.get(st.idFromName('stats')).addRace(this.city === 'tallinn' ? { ...r, city: 'tallinn' } : r).catch(() => {});
+    const p = st.get(st.idFromName('stats')).addRace(this.city !== 'tartu' ? { ...r, city: this.city } : r).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
 
@@ -1018,8 +1026,7 @@ export class Lobby extends DurableObject {
   dragStat(e) {
     const st = this.env?.STATS;
     if (!st) return;
-    if (this.city === 'parnu') return;
-    const p = st.get(st.idFromName('stats')).addDrag(this.city === 'tallinn' ? { ...e, city: 'tallinn' } : e).catch(() => {});
+    const p = st.get(st.idFromName('stats')).addDrag(this.city !== 'tartu' ? { ...e, city: this.city } : e).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
 

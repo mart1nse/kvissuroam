@@ -89,7 +89,8 @@ const snap = () => {
 const tell = (s) => `${s.mode} ${s.car} ${s.tyres} @${s.x},${s.z}${s.lap ? ' lap' : ''} stage:${s.stage} drag:${s.drag}${s.watch ? ' watching' : ''} race:${Object.entries(s.race).filter(([, v]) => v).map(([k]) => k).join('+') || '-'} | ${s.shown.join(' ')} | ${s.body.join(' ')}`;
 
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
-const Q = '?tln=1&drag=1&q=low&trees=old&hidden=1';
+// (?audru=0: the two cities this test was made for; Pärnu's trips are tools/parnu-city-test.mjs's, since its launch on 9 Dec 2026)
+const Q = '?tln=1&audru=0&drag=1&q=low&trees=old&hidden=1';
 const until = async (p, fn, ms = 60000, a) => { for (let t0 = Date.now(); Date.now() - t0 < ms; await sleep(150)) { try { if (await p.evaluate(fn, a)) return true; } catch { /* the page is changing */ } } return false; };
 // (the place the car was put on has come: GETTING READY gone, its squares there)
 const settle = async (p, ms = 1500) => { await sleep(300); await until(p, () => { const g = document.querySelector('#getready'); return (!g || !g.classList.contains('show')) && __game.world.ready(__game.car.x, __game.car.z); }, 90000); await sleep(ms); };

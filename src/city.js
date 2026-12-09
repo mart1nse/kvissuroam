@@ -27,8 +27,18 @@ try {
 } catch { /* private mode: nothing kept */ }
 // Pärnu, the third city (Martin 5 Dec 2026: "Add it as a 3rd city and the same flow of choosing track in garage ...
 // Audru Circuit under city Pärnu ... under Audru=1"): the Audru circuit (Porsche Ring) on its own small map
-// (public/data/prn/) with its own room, behind ?audru=1 until it opens. Without the flag no page knows of it.
-export const AUDRU_FLAG = TLN_FLAG && q.get('audru') === '1';
+// (public/data/prn/) with its own room, behind ?audru=1 until it opened to everyone at its launch (Martin 9 Dec 2026: "make
+// all necessary additions to turn it live ... and put the version live!"). ?audru=0 is the off switch: a page of Tartu and
+// Tallinn alone, as before the launch (?tln=0 switches off both other cities).
+export const AUDRU_FLAG = TLN_FLAG && q.get('audru') !== '0';
+// Pärnu's launch started its boards clean (the Pärnu room's one-off cleanup-parnu-launch in worker/index.js; the test laps
+// before it are in the project's parnu-launch folder): this browser's own Pärnu bests and queued laps from before go once.
+try {
+  if (localStorage.getItem('kvissuroam.parnuLaunch') !== '1') {
+    for (const k of ['laps', 'pendingLaps', 'sentLaps', 'rxLaps']) localStorage.removeItem(`kvissuroam.${k}.parnu`);
+    localStorage.setItem('kvissuroam.parnuLaunch', '1');
+  }
+} catch { /* private mode: nothing kept */ }
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
 export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):

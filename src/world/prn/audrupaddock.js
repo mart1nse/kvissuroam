@@ -7,8 +7,8 @@
 //     side across its south west end, two red ones along the yard's track side, a grey one and a glass roofed shed after
 //     them, two dark blue ones before those with a water tank, pallets, tyre heaps, a flat trailer and a small blue
 //     tractor on the bare ground, and at the yard's far end by the fence the blue hut with its grey roof and a camper;
-//   - the paddock car park: pop-up tents in soft colours, each with a table, and one big white marquee (no names on
-//     any of them); its parked cars are src/world/parked.js's (AUDRU_ROWS, AUDRU_CARS below);
+//   - the paddock car park: pop-up tents in soft colours, a table under some, a GT3 RS under the others (TENTS), and one
+//     big white marquee (no names on any of them); its parked cars are src/world/parked.js's (AUDRU_ROWS, AUDRU_CARS);
 //   - the pit lane: the garages standing open (PIT_OPEN in audrupits.js) with a workshop inside and a car in it, whole
 //     (Martin 9 Dec: "if the car nose is out, the rest of the car is cut off, it should be shown"): a hole is cut in
 //     the map's wall by drawing order, see the end of build(); the half open ones the same under their half raised door; before the others sets of spare tyres,
@@ -43,22 +43,49 @@ export const AUDRU_ROWS = [
 const yawTo = (d) => Math.atan2(d[0], -d[1]);
 const LIFT_UP = 1.05;                                // (the scissor lift's platforms over the ground)
 // (two kinds of car only: each kind is a model built once more for the page, and a phone's memory is near its limit)
-const GARAGE_CARS = ['m3', 'impreza', 'm3', 'm3', 'impreza', 'm3', 'impreza', 'm3', 'impreza'];
-const GARAGE_PAINT = { m3: ['white', 'cyan', 'silver', 'black', 'bmwred'], impreza: [null] };
+// The GT3 RS as a sneak peek of things to come (Martin 9 Dec 2026: "replace some of the parking imprezas with the
+// porsche 911 gt3 rs ... in the paddock, instead of the benches under the tents, ad a few different color porsche gt3
+// rs models under the tents"): parked only, its modelled body (parked.js OPTS) so each takes its own colour; null is
+// its own Arctic Grey.
+const GARAGE_CARS = ['m3', 'gt3rs', 'm3', 'impreza', 'gt3rs', 'm3', 'impreza', 'm3', 'gt3rs'];
+const GARAGE_PAINT = { m3: ['white', 'cyan', 'silver', 'black', 'bmwred'], impreza: [null], gt3rs: [null, 'white', 'silver'] };
+// the paddock's pop-up tents: r, p, w (along the garages), d (across), colour, back wall side, and the cars under it
+// (paints, side by side, nose out of the open side); no car: a table and stools
+export const TENTS = [
+  [66, -136, 3.5, 5.6, 0xc7b3e6, 1, ['shark']],           // lilac, a pair
+  [70, -136, 3.5, 5.6, 0xc7b3e6, 1, ['white']],
+  [76, -136, 3.5, 5.6, 0xa7dcc6, 0, ['python']],          // mint
+  [84, -122, 4.5, 3, 0xf2c0a5, -1],                        // peach
+  [95, -136, 3, 3, 0x9fc4e6, 0],                           // sky blue
+  [166, -122, 3, 3, 0xf3e3a6, 0],                          // pale yellow
+  [108, -122, 7, 5.6, 0x464a57, -1, ['black', 'guards']],  // a dark grey team one, two cars
+  [196, -136, 3, 3, 0xe8a9c0, 0],                          // pink
+  [205, -122, 4.5, 3, 0xf6f4ef, 1],                        // white
+];
 export const AUDRU_CARS = (() => {
   const out = [];
   let k = 0;
+  const kinds = {};   // (each kind's colours in turn)
   for (const d of pitDoors()) {
     if (!d.open) continue;
-    const id = GARAGE_CARS[k % GARAGE_CARS.length], pl = GARAGE_PAINT[id], paint = pl[k % pl.length];
+    const id = GARAGE_CARS[k % GARAGE_CARS.length], pl = GARAGE_PAINT[id], j = (kinds[id] = (kinds[id] ?? -1) + 1), paint = pl[j % pl.length];
     // (whole, inside: its nose half a metre in from the door; drawn before the hole in the wall, order -3)
     out.push([d.c[0] - d.n[0] * 2.75, d.c[1] - d.n[1] * 2.75, yawTo(d.n), id, paint, 0.02, -3]);
     k++;
   }
   // the car on the scissor lift before garage 12, and two waiting on the apron (before garages 5 and 16)
-  for (const [num, id, paint, lift] of [[12, 'm3', 'white', LIFT_UP + 0.02], [5, 'm3', 'silver', 0.02], [16, 'impreza', null, 0.02]]) {
+  for (const [num, id, paint, lift] of [[12, 'm3', 'white', LIFT_UP + 0.02], [5, 'm3', 'silver', 0.02], [16, 'gt3rs', 'guards', 0.02]]) {
     const d = pitDoors().find((o) => o.row === 'se' && o.num === num), c = [d.c[0] + d.n[0] * 2.25, d.c[1] + d.n[1] * 2.25];
     out.push([c[0], c[1], yawTo(num === 5 ? [-d.u[0], -d.u[1]] : d.u), id, paint, lift]);
+  }
+  // the GT3 RSs under the tents, across the tent, nose out of its open side
+  for (const [r, pp, w, , , side, cars] of TENTS) {
+    if (!cars) continue;
+    const nose = side > 0 ? [PN[0], PN[1]] : [-PN[0], -PN[1]];   // (popup()'s back wall: side x d/2 along its z, which is -PN)
+    cars.forEach((paint, i) => {
+      const c = W(r + (i - (cars.length - 1) / 2) * (w / cars.length), pp);
+      out.push([c[0], c[1], yawTo(nose), 'gt3rs', paint, 0.02]);
+    });
   }
   return out;
 })();
@@ -205,11 +232,11 @@ function* build(world, group, shadows) {
   }
   yield;
 
-  // ---- tents on the paddock car park: pop-ups (w x d, in soft colours), each with a table; one big white marquee
+  // ---- tents on the paddock car park: pop-ups (w x d, in soft colours), a table or a car under each; one big white marquee
   {
     const pyr = keep(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4));
     const pa = pyr.attributes.position.array, pn = pyr.attributes.normal.array, pi = pyr.index ? pyr.index.array : null, pcount = pyr.index ? pyr.index.count : pyr.attributes.position.count;
-    function popup(r, pp, w, d, hex, { side = 0, turn = 0 } = {}) {
+    function popup(r, pp, w, d, hex, { side = 0, turn = 0, car = false } = {}) {
       const c = W(r, pp), gy = gh(c), H = 2.15, yaw = YAW + turn;
       const ax = [Math.cos(yaw), -Math.sin(yaw)], az = [Math.sin(yaw), Math.cos(yaw)];
       const at = (x, z) => [c[0] + ax[0] * x + az[0] * z, c[1] + ax[1] * x + az[1] * z];
@@ -220,23 +247,17 @@ function* build(world, group, shadows) {
       p.put(pa, pn, pi, pcount, w, 0.75, d, hex, c[0], gy + H + 0.375, c[1], yaw);
       // a back wall when it has one
       if (side) { const q = at(0, side * (d / 2 - 0.02)); p.box(w - 0.06, H - 0.26, 0.02, hex, q[0], gy + (H - 0.26) / 2, q[1], yaw); }
-      // a folding table and a stool or two
-      const t = at(0, side ? -side * 0.2 : 0);
-      p.box(Math.min(1.8, w - 0.6), 0.04, 0.7, 0xf0efe9, t[0], gy + 0.74, t[1], yaw);
-      for (const sx of [-1, 1]) { const q = at(sx * Math.min(0.8, w / 2 - 0.4), side ? -side * 0.2 : 0); p.box(0.04, 0.72, 0.6, 0x9aa0a6, q[0], gy + 0.36, q[1], yaw); }
-      for (const sx of [-0.5, 0.6]) { const q = at(sx, (side ? -side * 0.2 : 0) - 0.75); p.box(0.4, 0.45, 0.4, 0x4a4e55, q[0], gy + 0.225, q[1], yaw); }
+      // a folding table and a stool or two (none where a car stands under it: the car is parked.js's)
+      if (!car) {
+        const t = at(0, side ? -side * 0.2 : 0);
+        p.box(Math.min(1.8, w - 0.6), 0.04, 0.7, 0xf0efe9, t[0], gy + 0.74, t[1], yaw);
+        for (const sx of [-1, 1]) { const q = at(sx * Math.min(0.8, w / 2 - 0.4), side ? -side * 0.2 : 0); p.box(0.04, 0.72, 0.6, 0x9aa0a6, q[0], gy + 0.36, q[1], yaw); }
+        for (const sx of [-0.5, 0.6]) { const q = at(sx, (side ? -side * 0.2 : 0) - 0.75); p.box(0.4, 0.45, 0.4, 0x4a4e55, q[0], gy + 0.225, q[1], yaw); }
+      }
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = at(sx * (w / 2 - 0.04), sz * (d / 2 - 0.04)); solids.push({ x: q[0], z: q[1], yaw: 0, hx: 0.05, hz: 0.05, tall: H }); }
     }
     // (on the rows of bays the parked cars leave free, clear of the lanes between them)
-    popup(66, -136, 3, 4.5, 0xc7b3e6, { side: 1 });           // lilac
-    popup(70, -136, 3, 4.5, 0xc7b3e6, { side: 1 });
-    popup(77.5, -136, 3, 3, 0xa7dcc6);                       // mint
-    popup(84, -122, 4.5, 3, 0xf2c0a5, { side: -1 });          // peach
-    popup(95, -136, 3, 3, 0x9fc4e6);                         // sky blue
-    popup(166, -122, 3, 3, 0xf3e3a6);                        // pale yellow
-    popup(108, -122, 6, 3, 0x464a57, { side: -1 });           // a dark grey team one
-    popup(196, -136, 3, 3, 0xe8a9c0);                        // pink
-    popup(205, -122, 4.5, 3, 0xf6f4ef, { side: 1 });          // white
+    for (const [r, pp, w, d, hex, side, cars] of TENTS) popup(r, pp, w, d, hex, { side, car: !!cars });
     yield;
     // the big white marquee: walls with a band of clear windows, a ridge roof
     {

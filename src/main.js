@@ -1261,7 +1261,7 @@ async function boot() {
   prnRuutliEast = PARNU ? createRuutliEast(scene, world, { shadows: !isTouch }) : null;   // old town: Rüütli 45, 40 and 40a, Pärnu Hotell, Rüütli 31's oriel (src/world/prn/ruutlieast.js)
   prnHaigla = PARNU ? createHaigla(scene, world, { shadows: !isTouch }) : null;   // Pärnu Haigla: painted fronts, the entrance's name, flags (src/world/prn/haigla.js)
   prnRiiaMnt = PARNU ? createRiiaMnt(scene, world, { shadows: !isTouch }) : null;   // Riia mnt and Papiniidu tn: Riia Maja, Mai Ärimaja, Kaubamajakas and on (src/world/prn/riiamnt.js)
-  prnPapsaare = PARNU ? createPapsaare(scene, world, { shadows: !isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running) }) : null;   // Papsaare junction: Olerex, roundabout, Circle K, Coop, green noise walls (src/world/prn/papsaare.js)
+  prnPapsaare = PARNU ? createPapsaare(scene, world, { shadows: !isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running || rx?.running) || piritaLapping() }) : null;   // Papsaare junction: Olerex, roundabout, Circle K, Coop, green noise walls (src/world/prn/papsaare.js)
   prnPortArtur = PARNU ? createPortArtur(scene, world, { shadows: !isTouch }) : null;   // old town: Port Artur 1, the brick warehouse, Pikk 11 and 12, Hommiku 3 (src/world/prn/portartur.js)
   prnLai = PARNU ? createPrnLai(scene, world, { shadows: !isTouch }) : null;   // old town's Lai/Aia end: Pikk 12a, the church on Aia, Lai 15, Lai 18 (src/world/prn/lai.js)
   prnVillas = PARNU ? createVillas(scene, world, { shadows: !isTouch }) : null;   // Ammende villa, the promenade's benches, Vallikäär (src/world/prn/villas.js)

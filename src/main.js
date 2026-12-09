@@ -737,6 +737,9 @@ let stage = null;
 let velo = null;                        // the Pirita velodrome's timed lap (Tallinn, src/race/velolap.js)
 let rx = null, rxPlace = null;          // the Audru rallycross's timed lap and its tyres (Pärnu, src/race/rxlap.js, src/world/prn/rallycross.js)
 let onRx = false, rxAt = -1e9;          // (the car on its course last frame: body.onrx hides the circuit's panel; when it was last on it, for H)
+// (Pärnu, for H: when the car was last on the rallycross's own part (rxAt) and on the circuit's own road (circAt), the
+// stretch the two share and the spawn's apron not counted: audruBack)
+let circAt = -1e9;
 let onVelo = false;                     // (the car on it last frame: body.onvelo hides the Pirita-Kose lap's panel)
 let veloAt = -1e9;                 // when the car was last on the velodrome (its track, turf or top: onOval), since put elsewhere
 let veloRedo = false;              // put there before the velodrome was built: put again once it is (its bank under the car)
@@ -2697,7 +2700,7 @@ function place(pose, keep = false) {
   drag?.placed();                                  // (put anywhere but onto the drag strip's line: a drag run is off)
   velo?.teleported();                              // (and a velodrome lap: R too, its laps are short)
   rx?.teleported();                                // (and a rallycross lap)
-  if (!keep) rxAt = -1e9;
+  if (!keep) rxAt = circAt = -1e9;
   if (!keep) { veloAt = -1e9; veloRedo = false; }  // (H goes back to the velodrome only from a drive that was on it; R keeps it)
   watch?.stop();                                   // (put somewhere: back in your own car)
   recNote.hide();                                  // (and the other city's record pill goes)
@@ -2724,8 +2727,9 @@ function place(pose, keep = false) {
 function homeHere() {
   if (stage && mode === 'drive' && atRaadi()) { raceMode?.out('map'); stage.goStart(); }
   else if (mode === 'drive' && veloBack()) goVelo();
-  // (on or just off the Audru rallycross: back on its start corridor's line)
-  else if (mode === 'drive' && rxBack()) goRx();
+  // (Pärnu: back to the start of the Audru track the car is on or just came off, the rallycross's or the circuit's, as H
+  // on Tartu's and Tallinn's laps; anywhere else, the junction by both)
+  else if (mode === 'drive' && PARNU) { const b = audruBack(); if (b === 'rx') goRx(); else if (b === 'circuit') goCircuit(); else goHome(); }
   // (at the drag strip: back on its line, Martin 27 Nov: "i wonder if H should put you back on start of drag?")
   else if (mode === 'drive' && atDrag()) goDrag();
   else goHome();
@@ -2881,8 +2885,24 @@ function goVelo() {
   if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
 }
 
-// The Audru rallycross (Pärnu): H goes back to its start when the car left its course under 10 s ago or is still on it
-function rxBack() { return !!rx && (performance.now() - rxAt < 10000 || rxOnCourse(car.x, car.z)); }
+// Which of Pärnu's two Audru tracks H goes back to (Martin 9 Dec 2026: a lap of the circuit, a car change, H, "it took me
+// to cross track": H at the spawn or on the circuit went by where the rallycross runs, and the spawn and a quarter of the
+// circuit are both). A timed lap's own track; else, on or by a track or off it under 10 s ago, the one whose own part the
+// car was on last: the rallycross's gravel and links (rxAt), the circuit's road off the rallycross (circAt). On the stretch
+// they share, whichever own part came last. At the spawn, or away from both: '' (the spawn).
+const CIRC_ON = 9, CIRC_BY = 32;                  // m from the circuit's middle line: on its road; by it (run-offs, kerbs)
+const circD = (x, z) => race.track.nearest(x, z, -1, 40).d;
+function audruBack() {
+  if (!PARNU || !rx) return '';
+  if (rx.running) return 'rx';
+  if (race?.running) return 'circuit';
+  if (audruApron(car.x, car.z)) return '';
+  const onR = rxOnCourse(car.x, car.z), byC = circD(car.x, car.z) < CIRC_BY;
+  if (onR !== byC) return onR ? 'rx' : 'circuit';
+  if (!onR && performance.now() - Math.max(rxAt, circAt) > 10000) return '';
+  return rxAt > circAt ? 'rx' : 'circuit';
+}
+function rxBack() { return audruBack() === 'rx'; }
 // onto the course where the gravel begins after the hook's hairpin, facing down it to the finish line (Martin 8 Dec 2026;
 // the start corridor's painted line until then: rxrules.js spawnPose)
 function goRx() {
@@ -2910,6 +2930,7 @@ function goCircuit() {
   history.length = 0;
   wetAt = null;
   place(circuitPose);
+  circAt = performance.now();
   lane?.begin(circuitPose.x, circuitPose.z);
 }
 
@@ -4036,7 +4057,13 @@ function frame(ts) {
       rx.update(car, carId, s0Short(), inpNow());
       const on = (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
-      if (rx.on) rxAt = performance.now();
+      // (for H, audruBack: the rallycross's own part, or the circuit's road off it; neither on the stretch they share or
+      // round the spawn)
+      if (!audruApron(car.x, car.z)) {
+        const onC = circD(car.x, car.z) < CIRC_ON;
+        if (rx.on && !onC) rxAt = performance.now();
+        else if (onC && !rx.on) circAt = performance.now();
+      }
       // the rallycross's halo (Martin 8 Dec 2026): all round on a rallycross lap, none on a circuit lap or in a race,
       // otherwise its own stretches beside the circuit's (src/world/prn/rxhalo.js)
       rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');

@@ -31,6 +31,7 @@ import { addRattle, RIB, quadLookup } from '../../race/rattle.js';
 import { createVerge } from '../../race/audruverge.js';
 import { homeApron } from './audruhome.js';
 import { createCones } from '../../race/dragcones.js';
+import { AUDRU_LANE } from '../../race/grid.js';
 import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
@@ -204,6 +205,8 @@ const railSide = (pts) => {
 
 // inside the rallycross course's borders or its start corridor (src/race/audrurx.json): no cones there (a mouth the
 // course goes through; a mouth beside the stretch it shares with the lap lies just past its border and keeps its cones)
+// the race grid's link road (src/race/grid.js AUDRU_LANE): its mouth at the bottom bend before the main straight
+const onGridLane = (x, z) => { const { S, ux, uz, half } = AUDRU_LANE, dx = x - S[0], dz = z - S[1], a = dx * ux + dz * uz; return a > -10 && a < 110 && Math.abs(-dx * uz + dz * ux) < half; };
 const onRallycross = (x, z) => inRxBox(x, z) && (rxWhere(x, z).out < 0 || inCorridor(x, z));
 export function createAudru(scene, world, { shadows = true, sound = null } = {}) {
   const group = still(new THREE.Group());
@@ -696,6 +699,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           const [x, z] = at(i, s * (HW[i] + 0.35));
           if (onRallycross(x, z)) continue;                                 // (the rallycross goes through this mouth: left open)
           if (homeApron(x, z)) continue;                                    // (none by the spawn: Martin 9 Dec 2026)
+          if (onGridLane(x, z)) continue;                                   // (the race grid's road open to the main straight: Martin 9 Dec 2026)
           spots.push([x, z, Math.atan2(NX[i], -NZ[i]) + (i % 6) * 0.13]);
         }
       }

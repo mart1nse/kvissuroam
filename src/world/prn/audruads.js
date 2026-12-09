@@ -102,7 +102,7 @@ function winbaumPicture(plain = true) {
 // LINNARING in place of Winbaum by the Pärnu track (Martin 9 Dec 13:30 "replace the pärnu trackside winbaum logos with
 // linnaring logos"; 13:50 his pick of the second sheet: 4, aqua, the loading screen's lettering): on the rails a long
 // aqua band, the logo every so often with a stretch of band between; on the tall boards the logo repeated
-const L_GAP = 300;
+const L_GAP = 90;                                     // (a short stretch of band between logos, Martin 9 Dec 14:42)
 function linnaringPicture(rail = true) {
   const W0 = 1024, W = W0 + (rail ? L_GAP : 0), H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);

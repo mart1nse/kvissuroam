@@ -34,7 +34,7 @@ import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
-import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry } from './audruads.js';
+import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry, gantryLift } from './audruads.js';
 import { placePosts, postSolids, postBoxes, createPanels } from './audrumarshal.js';
 
 const CENTRE = [20, 220], NEAR = 900;
@@ -709,7 +709,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
     {
       const far = HW[0] + 1.0, pit = PIT.off + PIT_T / 2 + 0.15;
       const [x, z] = at(0, (FAR * far + PIT_SIDE * pit) / 2);
-      const arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
+      const arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false, lift: gantryLift((far + pit) / 2) });
       linnaringGantry(arch, arch.depth);
     }
     done = true;

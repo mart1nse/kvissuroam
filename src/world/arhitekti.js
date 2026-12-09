@@ -561,9 +561,7 @@ function corrugatedTex() {
 }
 // ground textures: [texture, tile metres]. Painted once and shared by every place that lays them (each place
 // used to paint its own set: six pictures and about 40 ms a place, and six more on the graphics card)
-let GROUND = null;
-export function groundTextures() {
-  if (GROUND) return GROUND;
+function groundMakers() {
   const speck = (base, n, spread, seed, dots = 1.6) => (g, w) => {
     const r = rnd(seed);
     g.fillStyle = `rgb(${base.join(',')})`; g.fillRect(0, 0, w, w);
@@ -573,21 +571,21 @@ export function groundTextures() {
       g.fillRect(r() * w, r() * w, dots + r() * dots, dots + r() * dots);
     }
   };
-  return (GROUND = {
-    gravel: { look: LOOK.GRAVEL, map: canvasTex(256, 256, speck([196, 186, 168], 9000, 0.45, 2, 2.2)), tile: 2 },
-    sand: { look: LOOK.GRAVEL, map: canvasTex(256, 256, (g, w) => {
+  const MAKE = {
+    gravel: () => ({ look: LOOK.GRAVEL, map: canvasTex(256, 256, speck([196, 186, 168], 9000, 0.45, 2, 2.2)), tile: 2 }),
+    sand: () => ({ look: LOOK.GRAVEL, map: canvasTex(256, 256, (g, w) => {
       speck([190, 176, 152], 7000, 0.35, 4)(g, w);
       const r = rnd(8);
       for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(110,138,86,${0.25 + r() * 0.3})`; g.beginPath(); g.ellipse(r() * w, r() * w, 6 + r() * 22, 3 + r() * 10, r() * 3, 0, 7); g.fill(); }
-    }), tile: 3 },
-    soil: { look: LOOK.DIRT, map: canvasTex(256, 256, (g, w) => {
+    }), tile: 3 }),
+    soil: () => ({ look: LOOK.DIRT, map: canvasTex(256, 256, (g, w) => {
       speck([150, 138, 112], 6000, 0.4, 6)(g, w);
       const r = rnd(9);
       for (let k = 0; k < 70; k++) { g.fillStyle = `rgba(112,140,86,${0.3 + r() * 0.4})`; g.beginPath(); g.ellipse(r() * w, r() * w, 8 + r() * 26, 4 + r() * 14, r() * 3, 0, 7); g.fill(); }
-    }), tile: 3 },
-    tarmac: { look: LOOK.PAVED, map: canvasTex(256, 256, speck([112, 110, 118], 9000, 0.35, 10)), tile: 3 },
+    }), tile: 3 }),
+    tarmac: () => ({ look: LOOK.PAVED, map: canvasTex(256, 256, speck([112, 110, 118], 9000, 0.35, 10)), tile: 3 }),
     // big square concrete slabs, 1 m, joints and a few cracked or sunk ones
-    slabs: { look: LOOK.PAVED, map: canvasTex(256, 256, (g, w) => {
+    slabs: () => ({ look: LOOK.PAVED, map: canvasTex(256, 256, (g, w) => {
       const r = rnd(12);
       g.fillStyle = '#8f8c8c'; g.fillRect(0, 0, w, w);
       for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
@@ -596,9 +594,9 @@ export function groundTextures() {
         for (let k = 0; k < 500; k++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '70,70,70'},0.08)`; g.fillRect(i * 128 + r() * 124, j * 128 + r() * 124, 2, 2); }
       }
       g.strokeStyle = 'rgba(80,78,78,0.6)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(40, 20); g.lineTo(70, 60); g.lineTo(66, 110); g.stroke();
-    }), tile: 2 },
+    }), tile: 2 }),
     // grey concrete block pavers in a running bond, 20 x 10 cm, worn
-    pavers: { look: LOOK.SETTS, map: canvasTex(256, 256, (g, w) => {
+    pavers: () => ({ look: LOOK.SETTS, map: canvasTex(256, 256, (g, w) => {
       const r = rnd(14);
       g.fillStyle = '#8c8a8e'; g.fillRect(0, 0, w, w);
       for (let row = 0; row < 16; row++) for (let k = -1; k < 8; k++) {
@@ -607,8 +605,24 @@ export function groundTextures() {
         g.fillRect(k * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
       }
       for (let k = 0; k < 12; k++) { g.fillStyle = 'rgba(96,128,80,0.5)'; g.fillRect(r() * w, (r() * 16 | 0) * 16, 8 + r() * 20, 2); }
-    }), tile: 1.6 },
-  });
+    }), tile: 1.6 }),
+  };
+  return MAKE;
+}
+let GROUND = null, GROUND_PART = null;
+export function groundTextures() {
+  if (GROUND) return GROUND;
+  const M = groundMakers(), G = GROUND_PART || {};
+  for (const k of Object.keys(M)) if (!G[k]) G[k] = M[k]();
+  return (GROUND = G);
+}
+// the same, one picture a step (each is ~5 to 10 ms of painting: all of them in one frame were a 54 ms stall when a
+// place was the first to lay them while somebody drove, the Papsaare junction on an Audru lap, 9 Dec 2026)
+export function* groundTexturesSteps() {
+  if (GROUND) return;
+  const M = groundMakers(), G = (GROUND_PART ||= {});
+  for (const k of Object.keys(M)) { if (GROUND) return; if (!G[k]) { G[k] = M[k](); yield; } }
+  GROUND = G;
 }
 // textured ground strips laid in a road frame (like streetKit's ribbon, but with these textures)
 export function groundLayer(world, group) {

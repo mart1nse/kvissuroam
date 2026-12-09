@@ -35,6 +35,7 @@ import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
 import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry } from './audruads.js';
+import { placePosts, postSolids, postBoxes, createPanels } from './audrumarshal.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -181,6 +182,8 @@ const BOARD_LO = 0.45, BOARD_HI = 2.75;
 // banner area if needed")
 const boardHi = (b) => (b.kind === 'torepoodBanner' ? 3.75 : BOARD_HI);
 WALLS.push(FAST_RAIL, ANGLE, FEED);
+// the marshal posts round the lap, where the photos show them, behind the barriers (src/world/prn/audrumarshal.js)
+const POSTS = placePosts(P, HW, [...WALLS, ...BOARDS]);
 // +1 when a line's left (as it runs) looks at the track (by the lap point nearest its middle)
 const railSide = (pts) => {
   const m = pts[pts.length >> 1], a = pts[0], b = pts[pts.length - 1];
@@ -196,7 +199,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   const group = still(new THREE.Group());
   group.name = 'audru';
   scene.add(group);
-  let built = false, done = false, cones = null;
+  let built = false, done = false, cones = null, panels = null;
   const adMeshes = [];          // (the sponsors' banners: taps, src/world/prn/audruads.js bindAudruAds)
   let adSpots = null;           // (the Anderson's banners' points: seen, src/adviews.js 'aa')
   const line = createAudruLine(group, world);      // (the worn racing line and tyre marks, src/world/prn/audruline.js)
@@ -275,6 +278,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       const a = b.pts[j], c = b.pts[j + 1], dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz);
       if (len > 0.01) solids.push({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, yaw: Math.atan2(-dz, dx), hx: len / 2 + 0.05, hz: 0.12 });
     }
+    solids.push(...postSolids(POSTS));
     world.addSolids(solids);
   }
 
@@ -564,8 +568,13 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         const yaw = Math.atan2(-NZ[i], NX[i]) + Math.PI / 2;
         box(x + Math.cos(yaw) * 0.5, y0 + 3.3, z - Math.sin(yaw) * 0.5, 0.45, 4.1, 0.015, yaw, flag);
       }
+      // the marshal posts: huts, pads, roofs, the panels' poles and housings
+      postBoxes(POSTS, box, h);
       const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
       m.castShadow = shadows;
+      // (the panels' faces of LEDs: dark unless a car has stopped on the circuit)
+      panels = createPanels(group, POSTS, h, P, HW);
+      laidInst.push(panels.mesh);
     }
     yield;
     // ---- the sponsors' banners and tall boards (src/world/prn/audruads.js): their font and poster first
@@ -696,9 +705,13 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   }
 
   return {
-    info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: WALLS.length, cones: cones ? cones.meshes[0].count : 0, knocked: cones ? cones.knocked : 0 }),
+    info: () => ({ built, done, posts: POSTS.length, kerbs: DRESS.kerbs.length, walls: WALLS.length, cones: cones ? cones.meshes[0].count : 0, knocked: cones ? cones.knocked : 0 }),
     // every frame: our car (null while watching somebody) and the others drawn near (src/net/multiplayer.js players())
     cones(car, dt, others) { if (cones) cones.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
+    // the marshal posts' flag panels: a car stopped on the circuit gets a yellow before it and a green after
+    marshals(car, dt, others) { if (panels && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR) panels.update(car, dt, others); },
+    panels: () => panels,
+    posts: POSTS,
     // the sponsors' banners, for their taps; and are the Anderson's ones on screen now (src/adviews.js 'aa')
     adMeshes,
     adSeen: (camera) => !!adSpots && group.visible && anySeen(adSpots, camera),

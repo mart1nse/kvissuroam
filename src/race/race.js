@@ -522,8 +522,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   }
   back.addEventListener('click', () => setTimeout(hideBack, 0));
 
-  // kind (for the game stats): 'off' the track, 'cut' (a short cut), 'jump' (a reset, a map drop or the garage), 'reset' (another car)
-  function cancel(why, offer, kind = 'reset') {
+  // kind (for the game stats): 'off' the track, 'cut' (a short cut), 'jump' (a reset, a map drop or the garage), 'reset' (another car,
+  // or another track's lap: Audru's rallycross). quiet: no toast either (the other lap's panel says why)
+  function cancel(why, offer, kind = 'reset', quiet = false) {
     if (!st.running) return;
     onEvent?.(kind, st.cps.size);
     st.running = false;
@@ -531,7 +532,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     if (part) onPart(part, kind, st.car);
     elMsg.textContent = why;
     // (with the offer the timer's line says why, red for a moment: no big notice over the road)
-    if (!offer) toast(why, 2600);
+    if (!offer && !quiet) toast(why, 2600);
     if (kind === 'cut') {
       // where the checkpoint time would have shown, in red
       split.className = 'cut';

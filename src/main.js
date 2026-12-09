@@ -1227,7 +1227,7 @@ async function boot() {
   fahle = TALLINN ? createFahle(scene, world, { shadows: !isTouch }) : null;   // Fahle by Tartu mnt: the tower and its glass box, the limestone quarter, the old wall, the chimneys, Tartu mnt 85 (src/world/tln/fahle.js)
   sikupilli = TALLINN ? createSikupilli(scene, world, { shadows: !isTouch }) : null;   // Sikupilli Prisma's front to Tartu mnt, its roof name and pylon (src/world/tln/sikupilli.js)
   jarvevana = TALLINN ? createJarvevana(scene, world, { shadows: !isTouch }) : null;   // Tartu mnt past the Peterburi tee viaduct: the Peugeot and Lexus dealers, the mural, the railway bridge's signs (src/world/tln/jarvevana.js)
-  rxPlace = PARNU ? createRallycross(scene, world, { shadows: !isTouch }) : null;   // the Audru rallycross's tyres and finish line (src/world/prn/rallycross.js)
+  rxPlace = PARNU ? createRallycross(scene, world, { shadows: !isTouch, phone: isTouch }) : null;   // the Audru rallycross's tyres and finish line (src/world/prn/rallycross.js)
   audruPlace = PARNU ? createAudru(scene, world, { shadows: !isTouch, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // the Audru circuit's white edge lines, kerbs, pit wall and tyre walls (src/world/prn/audru.js)
   prnHome = PARNU ? createAudruHome(scene, world) : null;   // the floating pills over Audru's spawn (src/world/prn/audruhome.js)
   prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)

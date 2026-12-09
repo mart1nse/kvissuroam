@@ -33,6 +33,7 @@ import { buildArch } from '../../race/arch.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import RUTS from '../../race/rxruts.json';
+import THROW from '../../race/rxthrow.json';
 
 const P = RX.pts, N = P.length, [G0, G1] = RX.gravel, BLEND = RX.blend;
 const CENTRE = [210, 20], NEAR = 650;
@@ -56,7 +57,13 @@ export const gravelShare = (s) => smooth((s - (G0 - BLEND / 2)) / BLEND) * smoot
 // away as they add the gravel; the link road after the gravel is the photo's own tarmac (no red), so they only add
 // the blue. Over them patches of gravel, as thrown out onto the tarmac by the cars, more and bigger towards the gravel.
 const ease = (y) => 0.5 - Math.sin(Math.asin(1 - 2 * Math.min(1, Math.max(0, y))) / 3);     // (smoothstep's inverse)
+// the gravel the wheels throw over each border at a course point (0..1) and the free grass out from it (m): tools/race/rx-throw.py
+export const throwAt = (side, i) => (+THROW[side][i] || 0) / 9;
+export const roomAt = (side, i) => Math.max(0, (THROW['room' + side].charCodeAt(i) || 97) - 97) / 2;
+let pseed = 977;
+const prnd = () => ((pseed = (Math.imul(pseed, 1103515245) + 12345) >>> 0) / 4294967296);
 export function rxVectors(vectors) {
+  pseed = 977;
   const over = (vectors.overPaint ||= []);
   const a = Math.ceil(G0 + BLEND / 2), b = Math.floor(G1 - BLEND / 2);
   const ring = [];
@@ -129,10 +136,32 @@ export function rxVectors(vectors) {
     // (the hairpin: from where its edges leave the diagonal road, round to the gravel)
     const h0 = side === 'L' ? 55 : 63;
     // outwards onto the grass, from the hairpin to the gravel's far blend (thinning out with the gravel there), never
-    // out over a road's tarmac
-    const wOut = (i) => (0.8 + 0.8 * wob(i, k)) * (i > G1 - BLEND / 2 ? gravelShare(i) : 1);
-    for (const [a, b] of runs(h0, e1, (i) => !(road(side, i) & 2))) {
-      for (let q = 0; q < K; q++) band(B, a, b, (i) => (wOut(i) * q) / K, (i) => (wOut(i) * (q + 1)) / K, blue((q + 0.5) / K));
+    // out over a road's tarmac. (Martin 9 Dec 2026: "a smoother edge transition from gravel to grass from visual
+    // perspective, somethibg logical. afew stones or gravel thrown out at the outer edges of the ideal line"): a short
+    // soft edge, then the stone scattered out over the grass in patches, close together by the border and fewer and
+    // smaller further out (a band of half gravel reads as a dark muddy strip, not as stone lying in the grass): 2.4-3.8 m
+    // of it all along, up to 2.8 m more where the racing line runs out to the border and the wheels throw the gravel
+    // over it (throwAt, tools/race/rx-throw.py)
+    const share = (i) => (i > G1 - BLEND / 2 ? gravelShare(i) : 1);
+    const wOut = (i) => Math.max(0, Math.min(roomAt(side, i) - 0.6, 2.4 + 1.4 * wob(i, k) + 2.8 * throwAt(side, i))) * share(i);
+    const outRuns = runs(h0, e1, (i) => !(road(side, i) & 2));
+    const SOFT = 4, soft = (i) => (0.7 + 0.5 * wob(i, k + 4)) * share(i);
+    for (const [a, b] of outRuns) {
+      for (let q = 0; q < SOFT; q++) band(B, a, b, (i) => (soft(i) * q) / SOFT, (i) => (soft(i) * (q + 1)) / SOFT, `rgb(0,0,${Math.round(255 * (0.44 + 0.12 * ease(1 - (q + 0.5) / SOFT)))})`);
+    }
+    for (const [a, b] of outRuns) {
+      for (let i = a; i <= b; i++) {
+        const t = throwAt(side, i), w = wOut(i);
+        if (w < 0.4) continue;
+        // (patches along this metre: as many as cover about 45 % of the grass by the border, fewer out to w)
+        for (let n = Math.round((1.6 + 2.2 * t) * w * (0.75 + 0.5 * prnd())); n > 0; n--) {
+          const f = Math.pow(prnd(), 1.8), d = 0.35 + f * w, rad = (0.75 - 0.45 * f) * (0.6 + 0.8 * prnd());
+          if (d + rad > roomAt(side, i) - 0.4) continue;
+          const [ox, oz] = out(B, i, d), j1 = Math.min(N - 1, i + 1), sl = prnd() - 0.5, cx = ox + (P[j1][0] - P[i][0]) * sl, cz = oz + (P[j1][1] - P[i][1]) * sl, sides = 9, rot = prnd() * 6.28, blob = [];
+          for (let j = 0; j < sides; j++) { const u = rot + (j / sides) * Math.PI * 2, rr = rad * (0.75 + prnd() * 0.4); blob.push([cx + Math.cos(u) * rr, cz + Math.sin(u) * rr]); }
+          over.push({ cover: `rgb(0,0,${Math.round(255 * (0.53 + 0.04 * prnd()))})`, outer: blob, rx: 1 });
+        }
+      }
     }
     // inwards over the rim: all gravel to a little past it, then fading onto the tarmac: the bare ground's (blue
     // easing out), a road's or the blend strips' (their red easing back in)
@@ -383,7 +412,65 @@ function bank(world, w) {
   });
 }
 
-export function createRallycross(scene, world, { shadows = true } = {}) {
+// Stones thrown out of the gravel (Martin 9 Dec 2026: "afew stones or gravel thrown out at the outer edges of the ideal
+// line"): small flat-ish stones lying in the grass by the borders, a few all along and many where the racing line runs
+// out to a border (throwAt), the most near it and fewer further out, none on a tyre wall's bank or on a road. One small
+// shared shape (20 triangles), instanced in pieces of about 40 m of course drawn only from 110 m; a phone gets 40 % of them.
+const STONE_PIECE = 40, STONE_WITHIN = 110;
+function stones(h, phone) {
+  let sd = 5150;
+  const r = () => ((sd = (Math.imul(sd, 1103515245) + 12345) >>> 0) / 4294967296);
+  const keep = phone ? 0.4 : 1;
+  // (the stacks and their banks: nothing within 3.6 m of a stack)
+  const walls = RX.walls.flatMap((w) => w.pts);
+  const clear = (x, z) => walls.every(([wx, wz]) => (wx - x) * (wx - x) + (wz - z) * (wz - z) > 13);
+  const R0 = RX.rim.i0, road = (side, i) => RX.rim.road[side][Math.max(0, Math.min(RX.rim.road[side].length - 1, i - R0))] || 0;
+  const pieces = new Map();
+  const e1 = Math.floor(G1 + BLEND / 2);
+  for (const side of ['L', 'R']) {
+    const B = RX[side], h0 = side === 'L' ? 55 : 63;
+    for (let i = h0; i <= e1; i++) {
+      if (road(side, i) & 2) continue;
+      const t = throwAt(side, i), share = i > G1 - BLEND / 2 ? gravelShare(i) : 1, room = roomAt(side, i);
+      const n = (0.35 + 7 * t) * share * keep;
+      const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1, ux = (e[0] - p[0]) / l, uz = (e[1] - p[1]) / l;
+      for (let k = Math.floor(n + r()); k > 0; k--) {
+        const reach = 1.6 + 3.2 * t, d = -0.4 + (reach + 0.4) * Math.pow(r(), 1.5);
+        if (d > room - 0.3) continue;
+        const along = r() - 0.5, x = e[0] + ux * d - uz * along, z = e[1] + uz * d + ux * along;
+        if (!clear(x, z)) continue;
+        const key = Math.floor(i / STONE_PIECE);
+        let a = pieces.get(key);
+        if (!a) pieces.set(key, (a = []));
+        const size = 0.035 + 0.07 * Math.pow(r(), 1.8) + (r() < 0.06 ? 0.05 : 0);
+        a.push({ x, z, size, r1: r(), r2: r(), r3: r(), c: r() });
+      }
+    }
+  }
+  const geo = new THREE.IcosahedronGeometry(1, 0);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const cols = [new THREE.Color(0.46, 0.4, 0.31), new THREE.Color(0.38, 0.35, 0.29), new THREE.Color(0.54, 0.48, 0.38), new THREE.Color(0.32, 0.29, 0.23)];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  const out = [];
+  for (const a of pieces.values()) {
+    const im = new THREE.InstancedMesh(geo, mat, a.length);
+    a.forEach((o, k) => {
+      const sy = o.size * (0.45 + 0.25 * o.r2);
+      e.set((o.r1 - 0.5) * 0.5, o.r2 * 6.28, (o.r3 - 0.5) * 0.5);
+      sc.set(o.size * (0.85 + 0.4 * o.r1), sy, o.size * (0.8 + 0.35 * o.r3));
+      m4.compose(v.set(o.x, h(o.x, o.z) + sy * 0.35, o.z), q.setFromEuler(e), sc);
+      im.setMatrixAt(k, m4);
+      im.setColorAt(k, cols[Math.floor(o.c * cols.length)]);
+    });
+    im.computeBoundingSphere();
+    im.userData.within = STONE_WITHIN;
+    im.matrixAutoUpdate = false;
+    out.push(im);
+  }
+  return out;
+}
+
+export function createRallycross(scene, world, { shadows = true, phone = false } = {}) {
   const group = still(new THREE.Group());
   group.name = 'rallycross';
   scene.add(group);
@@ -417,6 +504,9 @@ export function createRallycross(scene, world, { shadows = true } = {}) {
       yield;
     }
     looseTyres(scene);
+    // the stones thrown out onto the grass
+    for (const im of stones(h, phone)) group.add(im);
+    yield;
     // the finish line: white, 40 cm wide, across the course from border to border, laid in pieces on the ground
     {
       const pos = [], idx = [];

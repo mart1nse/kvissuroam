@@ -27,6 +27,11 @@ const VIEWS = [
   V('pitlane-nw', 10, 2.2, -187, -40, 1.6, -178, 55),
   V('garage-close', 79, 1.7, -188, 87, 1.2, -176, 60),
   V('garage-straight', 85.9, 1.6, -190, 85.9, 1.2, -175, 60),
+  V('tents-gt3', 62, 2.2, -127, 74, 1.0, -136, 60),
+  V('tents-team', 101, 2.0, -131, 108, 1.0, -122, 62),
+  V('tents-above', 60, 22, -110, 90, 0, -130, 55),
+  V('garage-gt3', 133.8, 1.6, -190, 133.8, 1.2, -175, 60),
+  V('garage-gt3b', 47.6, 1.6, -190, 47.6, 1.2, -175, 60),
   V('garage-half', 117, 1.6, -188, 124.3, 1.0, -176, 60),
 ];
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

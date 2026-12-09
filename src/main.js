@@ -4104,6 +4104,7 @@ function frame(ts) {
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
     audruPlace?.marshals(watch?.focus || car, dt, () => mp.players());   // (its marshal posts' flag panels: yellow before a stopped car)
     rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
+    prnPaddock?.garages(watch?.focus ? null : car, dt, model?.group);   // (the Audru pit garages' doors open before a car heading in)
     // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
     if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; drag.expectCall(6000); }
     // (the drag strip's timeslip goes with the car until its ✕, or until a timed lap, a stage run or a race starts: Martin 27 Nov)

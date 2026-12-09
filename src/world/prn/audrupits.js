@@ -38,20 +38,24 @@ const TOWER = { r0: 2.4, r1: 14.3, p0: -171.5, p1: -157.5, tall: 13.9 };
 const NW_PAD = [[-168.2, 73.6], [-163.4, 80.6], [-158.3, 87.8], [-152.3, 95.4], [-146.8, 101.9], [-135.4, 113.4], [-121.7, 124.5]];
 const NW_PIT = [[-174.6, 77.6], [-171.4, 82.8], [-167.5, 88.2], [-164.6, 92.3], [-159.3, 99.5], [-152.3, 107.4], [-143, 116.8], [-134.3, 124.7], [-126.2, 130.6]];
 const ROOF_419 = { pad: 8.63, pit: 8.84 }, ROOF_LOW = 8.75;
-export const PITS_FRAME = { R, PN, W, YAW, PIT, PAD, SE0, SE1 };
+export const PITS_FRAME = { R, PN, W, YAW, PIT, PAD, SE0, SE1, SEBAY: (SE1 - SE0) / 21 };
 
 // The garages standing open, or with the door half up, on the pit lane (Martin 9 Dec 2026: "make some doors half open
 // or open and add a car inside"): the south east row's by garage number, the north west row's by its door from the
 // tower's side. Their doors, the gloom inside and the cars are src/world/prn/audrupaddock.js's.
 export const PIT_OPEN = { se: { 3: 'open', 6: 'half', 9: 'open', 11: 'half', 14: 'open', 18: 'open', 20: 'half' }, nw: { 2: 'open', 5: 'half' } };
 const seBay = (SE1 - SE0) / 21;
-// the pit lane doors: { row, n, c (middle of the door, on the wall), u (along it), n (out to the lane), w, h, open }
+// the pit lane doors: { row, n, c (middle of the door, on the wall), u (along it), n (out to the lane), w, h, open,
+// iw: the garage's half width inside, D: its depth } (the inside is src/world/prn/audrupaddock.js's; Martin 9 Dec 2026:
+// every garage can be driven into, its door opening as a car comes at it)
 export function pitDoors() {
   const out = [], mPN = [-PN[0], -PN[1]];
   for (let k = 0; k < 21; k++) {
     const num = 21 - k, c = W(SE0 + seBay * (k + 0.5), PIT);
-    out.push({ row: 'se', num, c, u: R, n: mPN, w: 4.8, h: 3.9, open: PIT_OPEN.se[num] || null });
+    out.push({ row: 'se', num, c, u: R, n: mPN, w: 4.8, h: 3.9, open: PIT_OPEN.se[num] || null, iw: 3.1, D: 6.9 });
   }
+  // the north west low block's two doors to the lane (its garages 22 and 23 open to the paddock)
+  [-3.4, -13.0].forEach((r, i) => out.push({ row: 'low', num: i + 1, c: W(r, PIT), u: R, n: mPN, w: 4.8, h: 3.9, open: null, iw: 3.1, D: 5.0 }));
   let door = 0;
   for (let i = NW_PIT.length - 2; i >= 0; i--) {
     const a = NW_PIT[i], b = NW_PIT[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -60,7 +64,8 @@ export function pitDoors() {
     let n = [-u[1], u[0]];
     if (n[0] * mPN[0] + n[1] * mPN[1] < 0) n = [-n[0], -n[1]];
     const num = ++door, narrow = len < 5.8;
-    out.push({ row: 'nw', num, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u, n, w: narrow ? 4.0 : 4.8, h: narrow ? 3.5 : 3.9, open: PIT_OPEN.nw[num] || null });
+    const w = narrow ? 4.0 : 4.8;
+    out.push({ row: 'nw', num, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], u, n, w, h: narrow ? 3.5 : 3.9, open: PIT_OPEN.nw[num] || null, iw: Math.max(w / 2 + 0.1, Math.min(w / 2 + 0.7, len / 2 - 0.5)), D: 5.0 });
   }
   return out;
 }

@@ -95,7 +95,7 @@ const sideOf = (i, p) => ((p[0] - P[i][0]) * NX[i] + (p[1] - P[i][1]) * NZ[i] > 
 // photo's dark line), and behind it three tall plank boards (his air photo; the middle one on the map's photo too)
 const FAST_S = sideOf(822, [341.5, 237]);
 const FAST_RAIL = { k: 'g', h: 0.75, pts: offLine(786, 858, 11.0, FAST_S, 1) };
-export const BOARD_KINDS = ['andersons', 'torepood', 'andersons'];      // (toward the back straight last)
+export const BOARD_KINDS = ['torepood', 'torepood', 'torepood'];       // Martin's pick, 9 Dec: all three TOREPOOD
 const FAST_BOARDS = [[803.5, 812.5], [815, 828], [830, 838]].map(([a, b], n) => ({ kind: BOARD_KINDS[n], pts: offLine(a, b, 20.3, FAST_S) }));
 // after the left-hander at the far end of the back straight: the steel rail on the right at an angle to the track, one
 // straight run from beside the track to the low black barrier by the sand trap (his oblique's pink; the photo's dark

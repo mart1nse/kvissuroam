@@ -86,23 +86,56 @@ const NOISE = `
   }
   float tyFbm(vec3 p) { return tyNoise(p) * 0.55 + tyNoise(p * 2.07 + 5.3) * 0.3 + tyNoise(p * 4.13 + 1.7) * 0.15; }`;
 
-export function tyreMaterial() {
-  if (MAT) return MAT;
+// (a stack's 2nd and 3rd tyres set back from the road by aLean.x and aLean.y m: Martin 8 Dec 2026, Audru's lorry stacks,
+// "the lowest level of the tires is sort of sticking out ever so slightly more"; 0 for everything else. And off to the side,
+// along the wall, by aLean.z and aLean.w m: 9 Dec 15:45, "they do not need to be stacked perfectly when looking at them
+// squarly. they can move left and right abit". aLean.y below -0.5: the top tyre is missing ("have one top tyre from here
+// and there missing"), its vertices drawn as one point inside the bottom tyre. The shadow's depth material does the same.)
+const LEAN_VERTEX = `
+        {
+          vec2 rd = aWear.xy / max(length(aWear.xy), 1e-4);
+          float back = aTier > 1.5 ? aLean.y : aTier > 0.5 ? aLean.x : 0.0;
+          float side = aTier > 1.5 ? aLean.w : aTier > 0.5 ? aLean.z : 0.0;
+          transformed.xz -= rd * back - vec2(-rd.y, rd.x) * side;
+          if (aTier > 1.5 && aLean.y < -0.5) transformed = vec3(0.0, 0.1, 0.0);
+        }`;
+let DEPTH = null;
+function tyreDepthMaterial() {
+  if (DEPTH) return DEPTH;
+  DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  DEPTH.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 aWear;
+        attribute float aTier;
+        attribute vec4 aLean;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${LEAN_VERTEX}`);
+  };
+  DEPTH.customProgramCacheKey = () => 'tyreDepth1';
+  return DEPTH;
+}
+
+// sectors: painted round in sectors of white and dark blue, scuffed and grainy (the Audru rallycross's tractor tyre: Martin
+// 9 Dec 2026, "have the tractor tire painted with sectors of white and darker blue. scuffed and granular"; give it WHITE)
+const MATS = {};
+export function tyreMaterial(variant = '') {
+  if (!variant && MAT) return MAT;
+  if (variant && MATS[variant]) return MATS[variant];
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  if (variant === 'sectors') mat.defines = { TY_SECTORS: '' };
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aWear;
         attribute float aTier;
-        attribute vec2 aLean;
+        attribute vec4 aLean;
         varying vec3 vTyP;
         varying vec4 vWear;
         varying vec3 vTyRub;
         varying float vTySeed;`)
       // (a stack's 2nd and 3rd tyres set back from the road by aLean.x and aLean.y m: Martin 8 Dec 2026, Audru's lorry
       // stacks, "the lowest level of the tires is sort of sticking out ever so slightly more"; 0 for everything else)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        transformed.xz -= aWear.xy / max(length(aWear.xy), 1e-4) * (aTier > 1.5 ? aLean.y : aTier > 0.5 ? aLean.x : 0.0);`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${LEAN_VERTEX}`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         vTyP = position;
         vWear = aWear;
@@ -129,6 +162,31 @@ export function tyreMaterial() {
           diffuseColor.rgb *= 0.7 + 0.36 * own;
           // rough paint: a fine mottle over the whole tyre
           diffuseColor.rgb *= 0.8 + 0.26 * tyNoise(vec3(dir * 14.0, y * 40.0) + sd);
+          #ifdef TY_SECTORS
+          {
+            // eight sectors round it, white and dark blue, their edges brushed by hand (a little wavy); the paint grainy
+            // (speckles a few millimetres across, some flecks of the other colour) and scuffed in pale streaks
+            float a = atan(dir.y, dir.x) / 6.2831853 + 0.5 + 0.012 * (tyNoise(vec3(dir * 6.0, y * 9.0) + 3.1) - 0.5);
+            // (Martin 9 Dec 2026 15:42, "it flickers": the 4 mm grain and the sectors' sharp edges were smaller than a pixel
+            // a few metres off and shimmered as the car moved. Each now fades by its own size on the screen (fwidth): the
+            // edges never sharper than a pixel and a half, the grain and flecks gone to their average where a cell is under
+            // a pixel, a coarser mottle carrying the grainy look further off)
+            float s = fract(a * 8.0), ew = clamp(fwidth(a * 8.0) * 1.5, 0.012, 0.08);
+            float edge = smoothstep(0.0, ew, s) * (1.0 - smoothstep(1.0 - ew, 1.0, s));
+            float blue = mod(floor(a * 8.0), 2.0) * edge + (1.0 - edge) * 0.5;
+            vec3 gp = vTyP * 200.0, g3 = floor(gp);
+            float near = 1.0 - smoothstep(0.35, 0.9, length(fwidth(gp)));
+            float grain = mix(0.5, tyHash(g3 + 0.5), near), fleck = step(0.993, tyHash(g3 * 1.7 + 9.1)) * near;
+            vec3 mp = vec3(dir * 40.0, y * 60.0);
+            float mottle = mix(0.5, tyNoise(mp + 7.7), 1.0 - smoothstep(0.5, 1.2, length(fwidth(mp))));
+            grain = grain * 0.6 + mottle * 0.4;
+            blue = abs(blue - fleck);
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.034, 0.08, 0.254) * 1.25, blue);
+            diffuseColor.rgb *= 0.82 + 0.3 * grain;
+            float scuff = smoothstep(0.62, 0.8, tyFbm(vec3(dir * 4.0, y * 22.0) + sd * 2.3)) * (0.5 + 0.5 * tyNoise(vec3(dir * 30.0, y * 3.0)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.44), 0.55) + vec3(0.06), scuff * 0.7);
+          }
+          #endif
           // hits: on the road's side, at bumper height, in patches; the paint scraped off in streaks round the tyre
           float face = smoothstep(-0.25, 0.8, dot(dir, vWear.xy));
           float band = exp(-pow((y - 0.4) / 0.27, 2.0));
@@ -151,14 +209,15 @@ export function tyreMaterial() {
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.13, 0.115, 0.09) + dust, clamp(grime, 0.0, 0.85));
         }`);
   };
-  mat.customProgramCacheKey = () => 'tyrewear2';
+  mat.customProgramCacheKey = () => `tyrewear2${variant}`;
+  if (variant) return (MATS[variant] = mat);
   return (MAT = mat);
 }
 
 // A wall's mesh. stacks: [{ x, z, y, road: [x, z] (unit, towards the road), colour, hit (0..1: how much it is hit),
 // short, yaw }], y the ground under it. A stack with no yaw is turned at random; `short` is a stack of four.
 // seed: the wall's own, so each wall is weathered its own way.
-export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
+export function tyreWallMesh(stacks, seed = 7, shape = tyreStack(), mat = tyreMaterial()) {
   const n = stacks.length;
   const wear = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   // (an instanced mesh's per-instance attributes live on its geometry: each wall gets a geometry of its own over the
@@ -167,9 +226,12 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
   g.setIndex(base.index);
   for (const a in base.attributes) g.setAttribute(a, base.attributes[a]);
   g.setAttribute('aWear', wear);
-  const lean = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+  const lean = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
   g.setAttribute('aLean', lean);
-  const im = new THREE.InstancedMesh(g, tyreMaterial(), n);
+  const im = new THREE.InstancedMesh(g, mat, n);
+  // (its shadow from the tyres where they are drawn, only where a stack is drawn off true: the Audru rallycross's; Pirita's
+  // walls keep the plain depth program, no new shader for the hotlapped laps)
+  if (stacks.some((st) => st.lean || st.top === false)) im.customDepthMaterial = tyreDepthMaterial();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   let sd = seed >>> 0 || 1;
   const rnd = () => ((sd = (sd * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -200,7 +262,8 @@ export function tyreWallMesh(stacks, seed = 7, shape = tyreStack()) {
     else c.lerp(new THREE.Color(0.93, 0.89, 0.79), age * 0.6);
     c.multiplyScalar(st.colour === BLACK ? 0.9 + rnd() * 0.12 : 0.55 + rnd() * 0.45);
     im.setColorAt(k, c);
-    if (st.lean) lean.setXY(k, st.lean[0], st.lean[1]);
+    // (lean: [2nd back, 3rd back, 2nd side, 3rd side] m; top: false for a stack whose top tyre is missing)
+    if (st.lean || st.top === false) lean.setXYZW(k, st.lean?.[0] || 0, st.top === false ? -1 : st.lean?.[1] || 0, st.lean?.[2] || 0, st.lean?.[3] || 0);
   }
   im.instanceMatrix.needsUpdate = true;
   im.instanceColor.needsUpdate = true;

@@ -25,6 +25,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { areaKit, frame } from '../handbuilt.js';
 import { paintScale } from '../paintscale.js';
+import { groundTexturesSteps } from '../arhitekti.js';
 import { setHouseColours, addHouseColours } from '../streetkit.js';
 import { skinHouses } from '../houseskin.js';
 import { rowAtlas, rowStrips, lid, canvasTex } from '../tln/culture.js';
@@ -113,7 +114,7 @@ function ribbed(P, w, h) {
   P.r(0, 0, w, 0.25, '#2c2f34'); P.r(0, h - 0.25, w, h, '#2b2e33');
 }
 const glassStops = [[0, '#a8bccb'], [0.5, '#6a8090'], [1, '#2e3a45']];
-function paintRows(R) {
+function* paintRows(R) {      // (a step a wall: the first fonts and the ribs are slow on a phone)
   {
     // the side to the road: the white SÕBRAD board with OLEREX over it and "kohtuvad siin" under, a small white window
     const P = R.SW.P, w = R.SW.m, h = R.SW.h;
@@ -124,6 +125,7 @@ function paintRows(R) {
     word(P, 'SÕBRAD', 6.9, 2.6, 0.62, C.ink, '700', 0, 0.78);
     word(P, 'KOHTUVAD SIIN', 6.9, 1.95, 0.2, '#6b6b6b', '700', 2.6);
   }
+  yield;
   {
     // the front under the canopy: glass, its door, Sõbrad's sign over it
     const P = R.SE.P, w = R.SE.m, h = R.SE.h;
@@ -134,18 +136,21 @@ function paintRows(R) {
     P.r(5.6, 0.25, 7.6, 2.5, '#2a2d31'); P.grad(5.7, 0.3, 7.5, 2.4, [[0, '#9db0bb'], [1, '#3a4652']]);
     P.r(3.2, 3.5, 9.9, 4.3, C.oly); word(P, 'SÕBRAD · OLEREX', 6.55, 3.9, 0.42, C.ink, '900', 6.2);
   }
+  yield;
   {
     // the ends and the back: plain, a grey door
     const P = R.END.P, w = R.END.m, h = R.END.h;
     ribbed(P, w, h);
     P.r(w * 0.6, 0.25, w * 0.6 + 1.0, 2.3, '#55595f'); P.r(w * 0.6 + 0.8, 1.1, w * 0.6 + 0.9, 1.2, '#b5b8bb');
   }
+  yield;
   for (const name of ['BAND', 'BANDT']) {
     // the canopy's band: yellow, the red line along its foot, OLEREX on the open sides
     const P = R[name].P, w = R[name].m, h = R[name].h;
     P.r(0, 0, w, h, C.oly); P.r(0, 0, w, 0.16, C.olRed); P.r(0, 0.16, w, 0.2, C.olyD); P.r(0, h - 0.06, w, h, '#f8dc78');
     if (name === 'BANDT') { P.r(w / 2 - 3.1, 0.3, w / 2 + 3.1, h - 0.12, C.ink); word(P, 'OLEREX', w / 2, (0.3 + h - 0.12) / 2, 0.82, C.oly, '900', 5.6); }
   }
+  yield;
   {
     // Circle K's band: red, its white line, the round K and the name
     const P = R.CKB.P, w = R.CKB.m, h = R.CKB.h;
@@ -153,6 +158,7 @@ function paintRows(R) {
     P.disc(w / 2 - 2.1, h * 0.58, h * 0.32, C.ckWhite); word(P, 'K', w / 2 - 2.1, h * 0.6, h * 0.42, C.ckRed);
     word(P, 'CIRCLE K', w / 2 + 0.6, h * 0.6, h * 0.48, C.ckWhite, '900', 4.4);
   }
+  yield;
   {
     // the kiosk: white, the red band, its glass door and the card machine
     const P = R.KIOSK.P, w = R.KIOSK.m, h = R.KIOSK.h;
@@ -330,13 +336,18 @@ export function createPapsaare(scene, world, { shadows = true, busy = () => fals
 
   function* build() {
     const h = (x, z) => world.heightAt(x, z);
+    yield* groundTexturesSteps();          // (the shared ground pictures, one a step, if no place has painted them yet)
+    yield 'frame';
     const A = areaKit(world, group, { shadows });
+    yield;
     const p = A.p, G = h(...OL.at(14, 6)), k = paintScale();
     const RA = rowAtlas({ SW: [SHOP.s, SHOP.h], SE: [SHOP.v, SHOP.h], END: [SHOP.v, SHOP.h], BAND: [8, CAN.hi - CAN.lo], BANDT: [CAN.s1 - CAN.s0, CAN.hi - CAN.lo], CKB: [CK.z1 - CK.z0, CK.hi - CK.lo], KIOSK: [4.6, 2.9] }, 512, k);
-    paintRows(RA.rows);
+    yield;
+    yield* paintRows(RA.rows);
     yield;
     const dcv = document.createElement('canvas');
     dcv.width = Math.round(DW * k); dcv.height = Math.round(DH * k);
+    yield;
     paintDecals(dcv.getContext('2d'), k);
     yield;
     const wallTex = canvasTex(RA.cv), decTex = canvasTex(dcv, false);

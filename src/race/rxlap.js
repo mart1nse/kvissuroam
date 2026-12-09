@@ -73,7 +73,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     if (!st.running) return;
     st.running = false;
     const part = rec?.cancel(onPart ? RX_PART_S * 10 : Infinity);     // (10 samples a second)
-    if (part) onPart(part, /SHORT CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
+    if (part) onPart(part, /SHORT CUT|CORNER CUT|WRONG WAY/.test(why) ? 'cut' : /OFF/.test(why) ? 'off' : 'reset', st.lapCar);
     hideSplit();
     if (loud) { say(`${why} · LAP CANCELLED`, 2.6); onEvent?.('cancel', why); }
   }
@@ -160,7 +160,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
             }
             const ev = judgeStep(st.j, x, z, Math.max(0, time - st.prevT));
             if (ev?.cancel) cancel(ev.cancel);
-            else if (ev?.pen) { say(`${ev.cut ? 'CUT' : ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
+            else if (ev?.pen) { say(`${ev.cut ? 'PENALTY' : ev.zone === 2 ? 'DEEP OFF' : 'OFF THE LINE'} · +${ev.pen} S`, 2.4); onEvent?.('pen', ev.pen); }
           }
           const f = crossed(st.prev.x, st.prev.z, x, z);
           if (f >= 0) {

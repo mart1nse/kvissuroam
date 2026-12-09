@@ -21,13 +21,12 @@
 //  - a big tractor tyre lying at the hairpin island's tip (Martin 22:59: "bouncy and will move on very hard impact
 //    just a bit"; 9 Dec: 3 m across, sunk 12 cm, a LINNARING feather flag in it).
 //  - the finish line: a white line across the course at point RX.finish (his red line after the hairpin, 7 Dec 23:41).
-//  - the game's black gantry over the start corridor's line (Martin 8 Dec 2026: "Please add the famous black arc to the
-//    rallycross start"): bare, as the circuit's at its line (src/race/arch.js), its towers 0.6 m outside his borders, clear of the belt barriers.
+//  - (the black gantry over the start corridor's line, 8 Dec 2026, was taken away again 9 Dec: "for now remove": see build())
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
-import { lorryStack, tractorTyre, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
+import { lorryStack, tractorTyre, tyreMaterial, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
 import { FIN_OUT_L, BEND, where } from '../../race/rxrules.js';
@@ -294,7 +293,10 @@ export function rxWorld(world) {
   };
   // the tyre walls: their stacks to the physics, the hard stop inside each bank, the banks' ground
   for (const w of RX.walls) {
-    const stacks = w.pts.map(([x, z], k) => ({ x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k) }));
+    // (at the apexes of the black and white walls a car's nose may come over the bottom tyre's edge, under the upper
+    // tyres set back there: Martin 9 Dec 2026, "allow more cutting with the bumper and front of the car"; up to 6 cm)
+    const bw = !rwWall(w);
+    const stacks = w.pts.map(([x, z], k) => ({ x, z, bx: w.back[k][0], bz: w.back[k][1], room: roomOf(w, k), ins: bw ? APEX_IN * apexAt(x, z) : 0, top: !topGone(w, k) }));
     walls.push({ w, g: givingWall(world, stacks, `rallycross ${w.name}`, LORRY) });
   }
   walls.push({ tractor: true, g: givingWall(world, [{ x: RX.tractor[0], z: RX.tractor[1], bx: 1, bz: 0, room: 9 }], 'rallycross tractor tyre', TRACTOR) });
@@ -322,7 +324,26 @@ const OLD_WHITE = new THREE.Color(0.74, 0.72, 0.68);      // (a white gone grey 
 // last rallycross tyre barrier white red instead of white black": the hairpin island's, where the gravel begins, and the
 // spur wedge's, where it ends)
 const RW_ENDS = new Set(['hairpin island', 'spur wedge']);
-const paint = (w, k) => (w.paint === 'rw' || RW_ENDS.has(w.name) ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE : BLACK);
+const rwWall = (w) => w.paint === 'rw' || RW_ENDS.has(w.name);
+const paint = (w, k) => (rwWall(w) ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE : BLACK);
+// (the black and white walls' upper tyres set back further at the apexes, the red and white ones as they were: Martin
+// 9 Dec 2026, "one more go of pushing the upper two levels ... more inward in the apexes to allow more cutting with the
+// bumper and front of the car". 2nd tyre up to 16 cm more, 3rd up to 24 cm; the physics' stacks let a car's outline 6 cm
+// nearer there, over the bottom tyre's edge, LORRY_T 28 cm high: under most bumpers)
+const APEX_LEAN = [0.16, 0.24], APEX_IN = 0.06;
+// (the black and white walls' stacks not stacked true: Martin 9 Dec 2026 15:45, "in a few of the blackwhite tyre columns,
+// they do not need to be stacked perfectly when looking at them squarly. they can move left and right abit. have one top
+// tyre from here and there missing". About a third of the stacks have the 2nd and 3rd tyres slid along the wall, 3-7 and
+// 4-11 cm, either way; one in 14 or so has no top tyre (never two side by side; the physics' stack is two high there).
+// Its own luck from the wall's name and the stack's place, the same for rxWorld's physics and the drawing.)
+const hash = (str, k, salt) => { let h = 2166136261 ^ (k * 374761393 + salt * 668265263); for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+const topGone = (w, k) => !rwWall(w) && hash(w.name, k, 1) < 0.075 && !(k > 0 && hash(w.name, k - 1, 1) < 0.075);
+function slide(w, k) {
+  if (rwWall(w) || hash(w.name, k, 2) > 0.35) return [0, 0];
+  const s2 = (hash(w.name, k, 3) < 0.5 ? -1 : 1) * (0.03 + 0.04 * hash(w.name, k, 4));
+  const s3 = (hash(w.name, k, 5) < 0.7 ? Math.sign(s2) : -Math.sign(s2)) * (0.04 + 0.07 * hash(w.name, k, 6));
+  return [s2, s3];
+}
 // (how much a place by the course is at a bend's apex, 0..1: the course's turn over 10 m either side of its nearest point,
 // from 0.2 rad up to 0.7. Martin 9 Dec 2026: the walls "worn and more so in the apexes")
 const apexAt = (x, z) => {
@@ -332,7 +353,7 @@ const apexAt = (x, z) => {
   return smooth((t - 0.2) / 0.5);
 };
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
-const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high (FIN_OUT_L, src/race/rxrules.js: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier, 2.8 m since 9 Dec 2026)
+const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6;   // the finish gantry's right tower: its inner face this far outside the border (m); its beam this high (FIN_OUT_L, src/race/rxrules.js: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier, 2.8 m since 9 Dec 2026)
 // (the finish gantry's left tower gives a little before it stops a car brushing it, as the velodrome's outer tower: Martin
 // 9 Dec 2026, "make the edge sort of soft if you just glance at it")
 const FIN_GIVE_L = 0.25;
@@ -571,7 +592,9 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       let im;
       if (tractor) {
         const [x, z] = RX.tractor;
-        im = g.mesh([{ x, y: h(x, z) - TRACTOR_SINK, z, road: [1, 0], colour: BLACK, hit: 0.2 }], 91, tractorTyre());
+        // (painted in sectors of white and dark blue, scuffed and granular: Martin 9 Dec 2026; the sectors in the shader,
+        // TY_SECTORS in tyrewear.js, over a white stack's colour)
+        im = g.mesh([{ x, y: h(x, z) - TRACTOR_SINK, z, road: [1, 0], colour: WHITE, hit: 0.45, hitMin: 0.25, dirt: 0.75 }], 91, tractorTyre(), tyreMaterial('sectors'));
         tractorAt = { x, z, y: h(x, z), wall: g.W };
       } else {
         // (the 2nd and 3rd tyres set back from the road, unevenly: Martin 8 Dec 2026, "move the 2nd and 3rd row a bit more
@@ -585,7 +608,8 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
           const o = foot(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
           // (worn all along, the paint scraped and grimed most where the bend is sharpest)
           const ap = apexAt(x, z), hs = Math.sin(k * 12.9898 + seed * 0.37) * 43758.5453, d = hs - Math.floor(hs);   // (its own luck, not from r(): the leans stay as they were)
-          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [a + o, b + o] };
+          const ia = rwWall(w) ? 0 : ap, la = a + APEX_LEAN[0] * ia, lb = Math.min(0.46, b + APEX_LEAN[1] * ia);
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [la + o, lb + o, ...slide(w, k)], top: !topGone(w, k) };
         }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;
@@ -626,16 +650,9 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx, tz, half: (l - r) / 2, clear: ARCH_CLEAR, neon: true, lines: false, give: [FIN_GIVE_L, 0] });
     }
     yield;
-    // the black gantry over the start corridor's line (the line the RALLYCROSS button puts the car on): its two towers
-    // 0.6 m outside the corridor's borders (the belt barriers 3-4 m out), the beam square across the corridor's way there
-    {
-      const C = RX.corridor, a = C.pts[C.spawn], b = C.pts[C.spawn + 3], tl = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const tx = (b[0] - a[0]) / tl, tz = (b[1] - a[1]) / tl, nx = -tz, nz = tx;
-      // (each border's distance from the line's point, sideways: the nearest of its points along the way)
-      const side = (pts) => { let best = null, bd = Infinity; for (const p of pts) { const d = Math.abs((p[0] - a[0]) * tx + (p[1] - a[1]) * tz); if (d < bd) { bd = d; best = p; } } return (best[0] - a[0]) * nx + (best[1] - a[1]) * nz; };
-      const l = side(C.L) - ARCH_OUT, r = side(C.R) + ARCH_OUT, mid = (l + r) / 2;
-      buildArch({ group, world, x: a[0] + nx * mid, z: a[1] + nz * mid, tx, tz, half: (r - l) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
-    }
+    // (the black gantry over the start corridor's line, #1568, taken away for now: Martin 9 Dec 2026 15:07, "you can for
+    // now remove the rallycross wide start asphalt area black gantry. let the rallycross finish line one stay as is"; git
+    // history has it: two towers ARCH_OUT outside the corridor's borders at C.pts[C.spawn], beam square across its way)
     yield;
     // the cut markers: low charcoal ridges with LINNARING on them along each bend's +2 s line (src/race/rxridges.js)
     {

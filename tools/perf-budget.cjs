@@ -800,7 +800,10 @@ async function waitForServer(url, ms) {
       const H = out.hotlap?.[lap], B = budget.hotlap;
       checks.push(
         [`${name} hotlap, two timed laps: building jobs queued on the second lap`, H?.laterJobs, B.laterJobs],
-        [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged`, H?.laterMP, null],
+        // (the Audru circuit's sharp ground is kept while lapping, main.js groundKept, 9 Dec 2026: 80 megapixels came back on
+        // each lap before; judged, so that the hold going is seen)
+        lap === 'audru' ? [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)`, H?.laterMP, budget.hotlapAudru.laterMP]
+          : [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged`, H?.laterMP, null],
         [`${name} hotlap: the map's ground tiles loaded again on the second lap, not judged`, H?.laterGround, null],
         [`${name} hotlap: pieces added to the scene on the second lap`, H?.laterAdds, B.laterAdds],
         [`${name} hotlap: triangles of places' pieces built on a lap over 600 m from it and under 2% of the view`, H?.farTris, B.farTris],

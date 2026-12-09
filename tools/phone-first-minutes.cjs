@@ -1,4 +1,4 @@
-// A new phone's first two minutes on AUTO: what stutters?   node tools/phone-first-minutes.cjs [secs=75] [n=18] [port=5198] [slow=40] [city=tallinn]
+// A new phone's first two minutes on AUTO: what stutters?   node tools/phone-first-minutes.cjs [secs=75] [n=18] [port=5198] [slow=40] [city=tallinn|parnu]
 //
 // A friend's iPhone 15 Pro Max, 29 Nov 2026 (Martin: "quite a lot of stutters"): AUTO, level 6 of 8, 60 FPS, game
 // code 3.6 of 16.7 ms, and 34 hitches in its first 65 s of driving, the longest 727 ms (15 graphics card or
@@ -85,9 +85,12 @@ async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after =
     }, slow);
     // (city=tallinn: the same on Tallinn's lap, Pirita-Kose, whose start is its first point: the list is turned so that
     // the start sits where Toomemägi's does, at point 1700)
-    const TLN = city === 'tallinn';
-    let P = JSON.parse(fs.readFileSync(path.join(__dirname, TLN ? '../src/race/pirita.json' : '../src/race/track.json'))).pts;
+    // (city=parnu: Pärnu's Audru circuit, ?audru=1, 9 Dec 2026. Its lap is 1585 points, so the list is laid out twice
+    // over, turned the same way: the line at point 1700 again)
+    const TLN = city === 'tallinn', PRN = city === 'parnu';
+    let P = JSON.parse(fs.readFileSync(path.join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : '../src/race/track.json'))).pts;
     if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
+    if (PRN) { const Q = P, n = Q.length; P = Array.from({ length: 2 * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
     // the others: a pack around us and the rest round the lap (as in tools/crowd-hitch.cjs, without the churn)
     await p.addInitScript(([P, N, CARS]) => {
       const I0 = 1700; let seq = 0; const bots = [];
@@ -120,7 +123,7 @@ async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after =
       }
       window.WebSocket = FakeWS;
     }, [P, n, CARS]);
-    await p.goto(`http://localhost:${port}/?gfx=auto${TLN ? '&city=tallinn' : ''}`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/?gfx=auto${TLN ? '&city=tallinn' : PRN ? '&audru=1&city=parnu' : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.waitForFunction(() => __game.warm >= 20, null, { timeout: 120000 }).catch(() => {});
     await p.waitForTimeout(4000);

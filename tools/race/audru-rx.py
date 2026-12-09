@@ -118,12 +118,14 @@ walls.append({'name': 'fork nose', **FORK, 'room': 0.5, 'bank': 0, 'free': 1, 'p
 # the big tractor tyre (Martin 7 Dec 22:59, his pink ring: "big tractor tire. bouncy and will move on very hard impact just
 # a bit"; 8 Dec 08:34, his red ring: "put the tractor tire to the inside of the last corner"): on the grass inside the
 # hook's hairpin (the last corner before the line), where his ring sits on the screenshot (~x 302, z 173.8), kept 2.6 m
-# (its middle) from the course's inner edge and clear of the island's wall and the barrier
+# (its middle) from the course's inner edge and clear of the island's wall and the barrier. 9 Dec 11:38 "make the tractor
+# tire a lot larger": TRACTOR_R 0.9 -> 1.5 (src/world/tln/tyrewear.js), its edge kept 1.7 m from the course as before
+TRACTOR_R = 1.5
 W0 = np.array(walls[0]['pts'])
 want = np.array([302.0, 173.8])
 cand = np.array([(x, z) for x in np.arange(want[0] - 4, want[0] + 4, 0.25) for z in np.arange(want[1] - 4, want[1] + 4, 0.25)])
 dl = seg_dist(cand, L1[40:100]); db = seg_dist(cand, belt); dw = np.min(np.hypot(*(cand[:, None, :] - W0[None, :, :]).transpose(2, 0, 1)), axis=1)
-ok = (dl > 2.6) & (db > 0.9 + 0.3) & (dw > 0.9 + 0.5 + 0.3)
+ok = (dl > TRACTOR_R + 1.7) & (db > TRACTOR_R + 0.3) & (dw > TRACTOR_R + 0.5 + 0.3)
 score = np.where(ok, -np.hypot(*(cand - want).T), -np.inf)
 tractor = cand[np.argmax(score)].round(2).tolist()
 # (what stands near: nothing of a wall's bank on the course or the circuit)

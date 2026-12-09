@@ -1,5 +1,5 @@
 // Many players online: does the picture hitch?   node tools/crowd-hitch.cjs [n=60] [secs=30] [port=5198] [touch] [top=12] [churn=2]
-//                                                 [draw] [dry] [kinds=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn]
+//                                                 [draw] [dry] [kinds=1] [fly=0.35] [settle=0] [race=30] [onlook] [menu] [slowLink=150] [city=tallinn|parnu]
 //
 // Martin 2026-11-24: with 55 to 78 online, desktop at 59 FPS and the top level, "late frames 1 per 2 s,
 // longest 67 ms". Needs the dev server (npx vite --port 5198). No game server: the page's WebSocket is a fake
@@ -117,9 +117,12 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
     });
     // (city=tallinn: the crowd on Tallinn's lap, Pirita-Kose, whose start is its first point: the list is turned so that
     // the start sits where Toomemägi's does, at point 1700)
-    const TLN = city === 'tallinn';
-    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : '../src/race/track.json'))).pts;
+    // (city=parnu: Pärnu's Audru circuit, ?audru=1, 9 Dec 2026. Its lap is 1585 points, so the list is laid out twice
+    // over, turned the same way: the line at point 1700 again)
+    const TLN = city === 'tallinn', PRN = city === 'parnu';
+    let P = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, TLN ? '../src/race/pirita.json' : PRN ? '../src/race/audru.json' : '../src/race/track.json'))).pts;
     if (TLN) P = [...P.slice(-1700), ...P.slice(0, -1700)];
+    if (PRN) { const Q = P, n = Q.length; P = Array.from({ length: 2 * n }, (_, i) => Q[(((i - 1700) % n) + n) % n]); }
     await p.addInitScript(([P, N, CARS, CHURN, RACE, KINDS, ONLOOK]) => {
       const I0 = 1700;
       let seq = 0;
@@ -215,7 +218,7 @@ async function crowd({ port = 5198, n = 60, secs = 30, touch = false, churn = 2,
       }
       window.WebSocket = FakeWS;
     }, [P, n, CARS, churn, race, kinds, onlook]);
-    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : ''}`, { timeout: 180000 });
+    await p.goto(`http://localhost:${port}/${TLN ? '?city=tallinn' : PRN ? '?audru=1&city=parnu' : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     const I0 = 1700, yaw0 = Math.atan2(P[I0 + 1][0] - P[I0][0], -(P[I0 + 1][1] - P[I0][1]));
     // menu: as a player comes in, the menu's warm-up frames first, then DRIVE where the game puts the car

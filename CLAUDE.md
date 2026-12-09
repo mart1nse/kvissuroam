@@ -103,6 +103,16 @@ enough to make that happen at DRIVE.
   distance drop) must keep it while lapping (`keep` as `src/race/lapline.js`). The perf check judges both laps.
   Pärnu's Audru circuit (and a rallycross lap inside it) has the same hold since 9 Dec 2026 (`lap=audru` in the audit, a
   part of the perf check): a change to the hold or to what a lap keeps goes for Pirita's and Audru's laps alike.
+- Pärnu's tracks and town (Martin, 9 Dec 2026: "do some extensive perf, stutter and memory tests on the pärnu tracks and the
+  city"). The Audru circuit keeps its sharp ground while lapping (`groundKept` in `src/main.js`: the circuit folds back on
+  itself, and 66 ground pictures came back on every lap; a phone keeps those within 300 m of the line): a new track as
+  compact gets the same, a long loop does not (Pirita's ground kept was 290 MB more). Its tools, on a dev server:
+  `node tools/pirita-audit.cjs lap=audru` and `lap=rx` (what later laps build and send; the perf check judges Audru's),
+  `node tools/prn-phone-memory.cjs` (a phone at DRIVE, round both tracks and through 18 km of town in one go: 486 and
+  609 MB that day, 646 at any stop), `node tools/prn-draw.cjs` (pieces and triangles a frame at the lowest and top
+  levels: 288 / 538 thousand and 538 / 1.9 million at most), the `prn...` routes of `tools/freeze-routes.cjs` with
+  `q=audru=1&city=parnu`, and `city=parnu` for `tools/crowd-hitch.cjs`, `tools/phone-first-minutes.cjs` and
+  `tools/tln-spots-sweep.cjs`. A new Pärnu place gets a route there, or a point on one.
 - GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options

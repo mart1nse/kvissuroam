@@ -84,7 +84,7 @@ const MAPS = {
   stageCar: [(k) => Object.hasOwn(CARS, k), N],               // finished stage runs per car
   // the adverts in the world (src/adviews.js, from 27 Nov 2026), by id: wb the Winbaum roof sign, an the Anderson's
   // hologram, tp the TOREPOOD banner on Tasku (its taps: every TOREPOOD poster), da the Anderson's banner on the drag
-  // strip's start arch (from 4 Dec 2026). v views, s seconds on screen, u visits
+  // strip's start arch (from 4 Dec 2026), aa the Anderson's banners round the Audru circuit in Pärnu (from 9 Dec 2026). v views, s seconds on screen, u visits
   // that saw it, c taps that opened its site; views, seconds and taps also go per Tartu hour into adH (/ads, /winbaum)
   ad: [(k) => AD_KEY.test(k), SEC],
   // Tallinn's two short laps (src/stats.js short(), from 1 Dec 2026): the velodrome and the TV tower's terrace
@@ -92,8 +92,8 @@ const MAPS = {
   tlCar: [(k) => /^(velo|tower):/.test(k) && Object.hasOwn(CARS, k.slice(k.indexOf(':') + 1)), N],
 };
 const TIMES = { menu: SEC, drive: SEC, km: KM };
-const ADS = ['wb', 'an', 'tp', 'da'];
-const AD_KEY = /^(wb|an|tp|da):(v|s|u|c)$/;
+const ADS = ['wb', 'an', 'tp', 'da', 'aa'];
+const AD_KEY = /^(wb|an|tp|da|aa):(v|s|u|c)$/;
 
 // keep the numbers in a bundle sane: v rounded, between 0 and max
 const num = (v, max, dp = 0) => {
@@ -637,10 +637,15 @@ export class Stats extends DurableObject {
       if (text.length > 16000) return json({ error: 'too big' }, 413);
       let b;
       try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
-      // (Pärnu's pages, behind ?audru=1 since 5 Dec 2026: not counted until it opens, so its test drives are in no city's figures)
-      if (b?.city === 'parnu') return json({ ok: true });
+      // (Pärnu's pages, behind ?audru=1 since 5 Dec 2026: not counted until it opens, so its test drives are in no city's
+      // figures; only its Anderson's banners round the Audru circuit are, for /andersons: Martin 9 Dec 2026)
       const now = new Date();
       const opt = { country: req.headers.get('x-country') || '', hour: tartuHour(now) };
+      if (b?.city === 'parnu') {
+        const ad = b.ad && typeof b.ad === 'object' && !Array.isArray(b.ad) ? Object.fromEntries(Object.entries(b.ad).filter(([k]) => k.startsWith('aa:'))) : null;
+        if (ad && Object.keys(ad).length) this.addNow((d) => addBundle(d, { v: 1, ad }, opt), now);
+        return json({ ok: true });
+      }
       if (!this.addNow((d) => addBundle(d, b, opt), now)) return json({ error: 'bad bundle' }, 400);
       try { this.addUniq(b, now); } catch (err) { console.error('uniq', err); }
       return json({ ok: true });

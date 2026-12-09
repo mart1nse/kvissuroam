@@ -33,6 +33,7 @@ import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
+import { bannerSet, boardFaces, anySeen, audruAdsReady } from './audruads.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -59,7 +60,13 @@ const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at t
 const P = LAP.pts, HW = LAP.hw, N = P.length;
 // the walls the photo reading found, less those the first hairpin's outside barrier stands in for (src/world/prn/audruentry.js:
 // its tyres, planks and boards, Martin 8 Dec 2026)
-const WALLS = (DRESS.walls || []).filter((w) => !ownsWall(w));
+const startsAt = (w, p) => Math.hypot(w.pts[0][0] - p[0], w.pts[0][1] - p[1]) < 2.5;
+// the sponsors' places (Martin 9 Dec 2026, src/world/prn/audruads.js): the belt barrier along the right of the straight
+// after the hairpin a little higher with Anderson's banners on it, and the shorter belt set back past its end a steel
+// guardrail ("in the end of the same banking there is an additional bank, change the additional one to the metal barrier style")
+const AD_PLANK = [-327.12, 88.12], AD_PLANK_H = 1.45, TO_RAIL = [-112.88, 377.88];
+const WALLS = (DRESS.walls || []).filter((w) => !ownsWall(w))
+  .map((w) => (w.k === 'b' && startsAt(w, AD_PLANK) ? { ...w, h: AD_PLANK_H, ad: 'andersons' } : w.k === 'b' && startsAt(w, TO_RAIL) ? { ...w, k: 'g' } : w));
 // each lap point's way across: NX, NZ to one side ("L", the python scripts' +1), the other its opposite
 const NX = new Float32Array(N), NZ = new Float32Array(N);
 for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; NX[i] = (b[1] - a[1]) / l; NZ[i] = -(b[0] - a[0]) / l; }
@@ -78,6 +85,54 @@ const PIT_SIDE = PIT.side, FAR = -PIT_SIDE;
 // the gantry's two feet: on the grass across from the pits, and behind the pit wall
 const FEET = [at(GANTRY_AT, FAR * (HW[GANTRY_AT] + 1.7)), at(GANTRY_AT, PIT_SIDE * (PIT.off + 2.6))];
 
+// ---- the sponsors' rails and boards, read off the map's air photo (the rails' dark lines and shadows, the one board it
+// shows) and Martin's own newer air photos and onboard stills of 9 Dec 2026
+// (lap point i plus f, off m from the lap's middle on side s)
+const offAt = (i, off, s) => { const a = Math.floor(i), f = i - a, b = wrap(a + 1), k = wrap(a); return [P[k][0] + (P[b][0] - P[k][0]) * f + (NX[k] + (NX[b] - NX[k]) * f) * s * off, P[k][1] + (P[b][1] - P[k][1]) * f + (NZ[k] + (NZ[b] - NZ[k]) * f) * s * off]; };
+const offLine = (i0, i1, off, s, step = 0.5) => { const out = []; for (let i = i0; i < i1 + 1e-6; i += step) out.push(offAt(Math.min(i, i1), off, s)); return out; };
+const sideOf = (i, p) => ((p[0] - P[i][0]) * NX[i] + (p[1] - P[i][1]) * NZ[i] > 0 ? 1 : -1);
+// the fast left-hander before the back straight: one long steel guardrail on its outside 5 m past the edge (the
+// photo's dark line), and behind it three tall plank boards (his air photo; the middle one on the map's photo too)
+const FAST_S = sideOf(822, [341.5, 237]);
+const FAST_RAIL = { k: 'g', h: 0.75, pts: offLine(786, 858, 11.0, FAST_S, 1) };
+export const BOARD_KINDS = ['andersons', 'torepood', 'andersons'];      // (toward the back straight last)
+const FAST_BOARDS = [[803.5, 812.5], [815, 828], [830, 838]].map(([a, b], n) => ({ kind: BOARD_KINDS[n], pts: offLine(a, b, 20.3, FAST_S) }));
+// after the left-hander at the far end of the back straight: the steel rail on the right at an angle to the track, one
+// straight run from beside the track to the low black barrier by the sand trap (his oblique's pink; the photo's dark
+// line, a little bowed), with Winbaum's sign along its middle third (his green)
+const ANGLE = (() => {
+  const B = [-82.9, 12.1], u = [0.752, -0.659], n = [0.659, 0.752];
+  const OFF = [[-4, 0.6], [0, 0.2], [15, -1.7], [30, -2.0], [75, -2.0], [100, -1.8], [130, -1.5], [150, -1.0], [178, 0.25]];
+  const off = (s) => { let k = 0; while (k < OFF.length - 2 && s > OFF[k + 1][0]) k++; const [s0, o0] = OFF[k], [s1, o1] = OFF[k + 1]; return o0 + (o1 - o0) * Math.min(1, Math.max(0, (s - s0) / (s1 - s0))); };
+  const pts = [];
+  for (let t = -4; t <= 178 + 1e-6; t += 2) { const o = off(t); pts.push([B[0] + u[0] * t + n[0] * o, B[1] + u[1] * t + n[1] * o]); }
+  return { k: 'g', h: 0.75, pts, ads: [36, 96].map((t) => Math.round((t + 4) / 2)) };
+})();
+// the higher boards just behind the low black barrier on from the sand trap's corner (his in-game shot's yellow): four, 1.6 m
+// behind it, with Winbaum's sign
+const BLACK_ON = [-22.38, 111.88];
+const BEHIND = (() => {
+  const w = (DRESS.walls || []).find((x) => x.k === 'b' && startsAt(x, BLACK_ON));
+  if (!w) return [];
+  const m = w.pts[w.pts.length >> 1];
+  let bi = 0, bd = 1e9;
+  for (let i = 0; i < N; i += 2) { const d = (P[i][0] - m[0]) ** 2 + (P[i][1] - m[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+  const back = [], L = [0];
+  for (let j = 0; j < w.pts.length; j++) {
+    const a = w.pts[Math.max(0, j - 1)], b = w.pts[Math.min(w.pts.length - 1, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    let nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
+    if ((P[bi][0] - m[0]) * nx + (P[bi][1] - m[1]) * nz > 0) { nx = -nx; nz = -nz; }        // (away from the track)
+    back.push([w.pts[j][0] + nx * 1.6, w.pts[j][1] + nz * 1.6]);
+    if (j) L.push(L[j - 1] + Math.hypot(back[j][0] - back[j - 1][0], back[j][1] - back[j - 1][1]));
+  }
+  const out = [];
+  for (const [d0, d1] of [[4, 26], [29, 51], [54, 76], [79, 101]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'winbaum', pts }); }
+  return out;
+})();
+const BOARDS = [...FAST_BOARDS, ...BEHIND];
+const BOARD_LO = 0.45, BOARD_HI = 2.75;
+WALLS.push(FAST_RAIL, ANGLE);
+
 // inside the rallycross course's borders or its start corridor (src/race/audrurx.json): no cones there (a mouth the
 // course goes through; a mouth beside the stretch it shares with the lap lies just past its border and keeps its cones)
 const onRallycross = (x, z) => inRxBox(x, z) && (rxWhere(x, z).out < 0 || inCorridor(x, z));
@@ -86,6 +141,8 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   group.name = 'audru';
   scene.add(group);
   let built = false, done = false, cones = null;
+  const adMeshes = [];          // (the sponsors' banners: taps, src/world/prn/audruads.js bindAudruAds)
+  let adSpots = null;           // (the Anderson's banners' points: seen, src/adviews.js 'aa')
   const line = createAudruLine(group, world);      // (the worn racing line and tyre marks, src/world/prn/audruline.js)
   // The circuit is dressed in one go as the car comes, but its map squares come one by one: where a square's ground was
   // not in yet, the ground's height was the far coarse grid's, 5 to 15 cm under the real ground on the north and south
@@ -157,6 +214,11 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       }
     }
     for (const [x, z] of FEET) solids.push({ x, z, yaw: 0, hx: 0.35, hz: 0.35 });
+    // (the sponsors' tall boards)
+    for (const b of BOARDS) for (let j = 0; j + 1 < b.pts.length; j++) {
+      const a = b.pts[j], c = b.pts[j + 1], dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz);
+      if (len > 0.01) solids.push({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, yaw: Math.atan2(-dz, dx), hx: len / 2 + 0.05, hz: 0.12 });
+    }
     world.addSolids(solids);
   }
 
@@ -424,6 +486,40 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       m.castShadow = shadows;
     }
     yield;
+    // ---- the sponsors' banners and tall boards (src/world/prn/audruads.js): their font and poster first
+    while (!audruAdsReady()) yield;
+    {
+      const faceTo = (pts) => {        // +1 when a line's left (as it runs) looks at the track
+        const m = pts[pts.length >> 1], a = pts[0], b = pts[pts.length - 1];
+        let bi = 0, bd = 1e9;
+        for (let i = 0; i < N; i += 2) { const d = (P[i][0] - m[0]) ** 2 + (P[i][1] - m[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+        return (P[bi][0] - m[0]) * -(b[1] - a[1]) + (P[bi][1] - m[1]) * (b[0] - a[0]) > 0 ? 1 : -1;
+      };
+      const ys = (pts) => { const raw = pts.map((q) => h(q[0], q[1])), n = raw.length; return raw.map((_, j) => { const r = Math.min(3, j, n - 1 - j); let t = 0; for (let k = j - r; k <= j + r; k++) t += raw[k]; return t / (2 * r + 1); }); };
+      const sets = {};
+      const set = (kind) => (sets[kind] ||= bannerSet(kind));
+      yield 'frame';                                                   // (Anderson's picture painted with its first strip)
+      for (const w of WALLS) {
+        if (w.ad) set(w.ad).strip(w.pts, wallY(w), { lo: 0.14, hi: w.h - 0.08, out: BELT_T / 2 + 0.015, side: faceTo(w.pts) });
+        if (w.ads) { const pts = w.pts.slice(w.ads[0], w.ads[1] + 1); yield 'frame'; set('winbaum').strip(pts, wallY(w).slice(w.ads[0], w.ads[1] + 1), { lo: 0.1, hi: 0.94, out: 0.16, side: faceTo(pts) }); }
+      }
+      const pos = [], col = [], idx = [];
+      for (const b of BOARDS) {
+        const Y = ys(b.pts), side = faceTo(b.pts);
+        boardFaces(pos, col, idx, b.pts, Y, { lo: BOARD_LO, hi: BOARD_HI, side });
+        if (!sets[b.kind]) yield 'frame';
+        set(b.kind).strip(b.pts, Y, { lo: BOARD_LO + 0.1, hi: BOARD_HI - 0.1, out: 0.012, side, fit: true });
+      }
+      if (idx.length) { const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.castShadow = shadows; }
+      for (const k of Object.keys(sets)) {
+        const m = sets[k].mesh();
+        if (!m) continue;
+        group.add(m); laid.push(m); adMeshes.push(m);
+        if (k === 'andersons') adSpots = sets[k].spots;
+        yield;
+      }
+    }
+    yield;
     // ---- the catch fence's mesh over the pit wall: one see-through sheet
     {
       const pos = [], idx = [];
@@ -494,6 +590,9 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
     info: () => ({ built, done, kerbs: DRESS.kerbs.length, walls: WALLS.length, cones: cones ? cones.meshes[0].count : 0, knocked: cones ? cones.knocked : 0 }),
     // every frame: our car (null while watching somebody) and the others drawn near (src/net/multiplayer.js players())
     cones(car, dt, others) { if (cones) cones.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
+    // the sponsors' banners, for their taps; and are the Anderson's ones on screen now (src/adviews.js 'aa')
+    adMeshes,
+    adSeen: (camera) => !!adSpots && group.visible && anySeen(adSpots, camera),
     // (all of them up again: the car put somewhere, src/main.js place)
     resetCones() { cones?.reset(); },
     line,

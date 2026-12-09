@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Anderson's in LINNARING</title>
-<meta name="description" content="How often the Anderson's Taproom hologram and the Anderson's banner on the drag strip's start arch are seen in LINNARING: views per hour and per day, peaks, time on screen and taps to andersonbeer.com." />
+<meta name="description" content="How often the Anderson's Taproom hologram, the Anderson's banner on the drag strip's start arch and the Anderson's banners round the Audru circuit are seen in LINNARING: views per hour and per day, peaks, time on screen and taps to andersonbeer.com." />
 <meta name="robots" content="noindex" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <style>
@@ -12,7 +12,7 @@
   @font-face { font-family: Montserrat; src: url(/fonts/montserrat-latin.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
   :root {
     --bg: #12062b; --panel: #1d0b44; --line: #34186e; --ink: #f6eaff; --ink2: #c7b3ec; --muted: #9581c2;
-    --cyan: #2ff3ff; --hot: #ff2bd6; --est: #6f5aa8;
+    --cyan: #2ff3ff; --hot: #ff2bd6; --ring: #ffd36b; --est: #6f5aa8;
   }
   * { box-sizing: border-box; }
   html { color-scheme: dark; }
@@ -66,6 +66,9 @@
   .chart.two .bar.arch { background: var(--hot); border-radius: 3px 3px 0 0; }
   .legend i.holo { background: var(--cyan); }
   .legend i.arch { background: var(--hot); }
+  .chart.two .bar.ring { background: var(--ring); border-radius: 3px 3px 0 0; }
+  .chart.two .bar.ring + .bar.arch { border-radius: 0; }
+  .legend i.ring { background: var(--ring); }
   a.tile { color: inherit; text-decoration: none; display: block; }
   a.tile:hover { border-color: var(--muted); }
   .tile .pct { color: var(--ink2); font-weight: 600; }
@@ -76,7 +79,7 @@
 <body>
 <div class="wrap">
   <h1>ANDERSON'S × <a href="/">LINNARING</a></h1>
-  <p class="sub">LINNARING is a free driving game in the browser, set in the streets of Tartu, where up to a hundred people drive online together. Over the Anderson's Taproom on Küüni hangs a 13 by 16 m hologram of its logo, at the end of the race circuit's start and finish straight: every lap starts by driving straight at it. Since 4 December an Anderson's banner also runs along both faces of the start arch over the drag strip at Ülenurme airfield, counted on its own. This page shows how often they are seen, first both together and then each on its own, counted by the game itself and anonymously (no names, addresses or cookies). Hours and days are Tallinn time; the figures refresh every minute.</p>
+  <p class="sub">LINNARING is a free driving game in the browser, set in the streets of Tartu, where up to a hundred people drive online together. Over the Anderson's Taproom on Küüni hangs a 13 by 16 m hologram of its logo, at the end of the race circuit's start and finish straight: every lap starts by driving straight at it. Since 4 December an Anderson's banner also runs along both faces of the start arch over the drag strip at Ülenurme airfield, and since 9 December Anderson's banners line the Audru circuit in Pärnu, each counted on its own. This page shows how often they are seen, first both together and then each on its own, counted by the game itself and anonymously (no names, addresses or cookies). Hours and days are Tallinn time; the figures refresh every minute.</p>
   <section id="top" class="card big"><p class="note">Loading…</p></section>
   <div class="hero">
     <figure><img src="/adpics/andersons-approach.webp" alt="The Anderson's Taproom hologram over Küüni, as a driver sees it along the start and finish straight" width="1280" height="720" /><figcaption>What a driver sees along the start and finish straight</figcaption></figure>
@@ -85,12 +88,13 @@
   <main id="out"><p class="note">Loading…</p></main>
   <section id="live" class="card" hidden></section>
   <section id="drag" class="card" hidden></section>
-  <footer>The hologram's views are counted from 27 November 2026 (the days before that are estimates), the drag arch banner's from the day it went up. <a href="https://andersonbeer.com/" rel="noopener">andersonbeer.com</a> · <a href="/">Play LINNARING</a></footer>
+  <section id="audru" class="card" hidden></section>
+  <footer>The hologram's views are counted from 27 November 2026 (the days before that are estimates), the drag arch banner's and the Audru circuit banners' from the day they went up. <a href="https://andersonbeer.com/" rel="noopener">andersonbeer.com</a> · <a href="/">Play LINNARING</a></footer>
 </div>
 <div id="tip"></div>
 <script>
 (() => {
-  const drag = document.getElementById('drag');
+  const drag = document.getElementById('drag'), audru = document.getElementById('audru');
   const out = document.getElementById('out'), top = document.getElementById('top'), live = document.getElementById('live'), tip = document.getElementById('tip');
   const fmt = (n) => Math.round(n).toLocaleString('en-GB');
   const hrs = (s) => s >= 3600 ? `${(s / 3600).toFixed(1)} h` : `${Math.round(s / 60)} min`;
@@ -107,10 +111,10 @@
       <div class="axis">${bars.map((b, i) => `<span>${i % every ? '' : esc(b.label)}</span>`).join('')}</div>`;
   }
 
-  // two bars stacked in one column: [{ a (hologram), b (arch banner), label, tip }]
+  // bars stacked in one column: [{ a (hologram), b (arch banner), c (Audru banners), label, tip }]
   function chart2(bars, every = 1) {
-    const max = Math.max(1, ...bars.map((x) => x.a + x.b));
-    return `<div class="chart two">${bars.map((x) => `<div class="col" data-tip="${esc(x.tip)}">${x.b ? `<div class="bar arch" style="height:${(x.b / max) * 100}%"></div>` : ''}<div class="bar holo" style="height:${(x.a / max) * 100}%"></div></div>`).join('')}</div>
+    const max = Math.max(1, ...bars.map((x) => x.a + x.b + (x.c || 0)));
+    return `<div class="chart two">${bars.map((x) => `<div class="col" data-tip="${esc(x.tip)}">${x.c ? `<div class="bar ring" style="height:${(x.c / max) * 100}%"></div>` : ''}${x.b ? `<div class="bar arch" style="height:${(x.b / max) * 100}%"></div>` : ''}<div class="bar holo" style="height:${(x.a / max) * 100}%"></div></div>`).join('')}</div>
       <div class="axis">${bars.map((x, i) => `<span>${i % every ? '' : esc(x.label)}</span>`).join('')}</div>`;
   }
 
@@ -209,11 +213,18 @@
     return { avgDay, est: !fullM.length || typEst, hour, secs, sec24, c24, cAll };
   }
 
-  // The banner on the drag strip's start arch (id da, from 4 Dec 2026): only counted figures, no estimate before them
+  // The banner on the drag strip's start arch (id da, from 4 Dec 2026) and the banners round the Audru circuit (aa, from
+  // 9 Dec 2026): only counted figures, no estimate before them
   function drawDrag(all) {
+    return drawBanner(all, 'da', drag, "The banner on the drag strip's start arch", (since) => `The Anderson's drop and ANDERSON'S in neon, in the middle of both faces of the black start arch over the drag strip at Ülenurme airfield: every driver who lines up for a run drives up to it and stages under it, and it faces down the strip too. A view is the banner on screen within 150 m for half a second in all, again after 5 seconds out of sight; a tap on it opens andersonbeer.com and counts here, apart from the hologram's taps.${since}`);
+  }
+  function drawAudru(all) {
+    return drawBanner(all, 'aa', audru, "The banners round the Audru circuit", (since) => `Anderson's banners in a row along the plank wall beside the long straight after the first hairpin, and on the tall boards behind the steel rail of the fast left-hander, at the Audru circuit in Pärnu (the game's third city): every lap drives past both. They count as one: a view is any of them on screen within 140 m for half a second in all, again after 5 seconds out of sight; a tap on any opens andersonbeer.com and counts here.${since}`);
+  }
+  function drawBanner(all, id, el, title, about) {
     const today = all.today;
-    const days = all.days.map((x) => ({ day: x.day, ...x.ads.da, part: x.day === today })).filter((x) => x.v > 0 || x.s > 0 || x.c > 0);
-    const hours = all.hours.map((x) => ({ at: x.at, ...x.ads.da }));
+    const days = all.days.map((x) => ({ day: x.day, ...x.ads[id], part: x.day === today })).filter((x) => x.v > 0 || x.s > 0 || x.c > 0);
+    const hours = all.hours.map((x) => ({ at: x.at, ...x.ads[id] }));
     const sum = (k) => hours.reduce((a, x) => a + (x[k] || 0), 0);
     const v24 = sum('v'), s24 = sum('s'), u24 = sum('u'), c24 = sum('c'), cAll = days.reduce((a, x) => a + (x.c || 0), 0);
     // (its first day, 4 Dec, ran only from the afternoon: left out of the average once there is a full day after it)
@@ -222,10 +233,10 @@
     const peakDay = whole.reduce((a, x) => (!a || x.v > a.v ? x : a), null);
     let peakHour = null;
     for (const x of days) x.h.forEach((v, h) => { if (v && (!peakHour || v > peakHour.v)) peakHour = { v, h, day: x.day }; });
-    drag.hidden = false;
-    drag.innerHTML = `
-      <h2>The banner on the drag strip's start arch</h2>
-      <p class="note">The Anderson's drop and ANDERSON'S in neon, in the middle of both faces of the black start arch over the drag strip at Ülenurme airfield: every driver who lines up for a run drives up to it and stages under it, and it faces down the strip too. A view is the banner on screen within 150 m for half a second in all, again after 5 seconds out of sight; a tap on it opens andersonbeer.com and counts here, apart from the hologram's taps.${days.length ? ` Counted since ${dayName(days[0].day)}.` : ' No views counted yet.'}</p>
+    el.hidden = false;
+    el.innerHTML = `
+      <h2>${title}</h2>
+      <p class="note">${about(days.length ? ` Counted since ${dayName(days[0].day)}.` : ' No views counted yet.')}</p>
       <div class="tiles">
         <div class="tile"><span>Last 24 hours</span><b>${fmt(v24)}</b><small>views</small></div>
         <div class="tile"><span>Average day</span><b>${avgDay ? fmt(avgDay) : '–'}</b><small>${avgDay ? `about ${fmt(avgDay / 24)} an hour, over ${full.length} full day${full.length > 1 ? 's' : ''}` : 'after its first full day'}</small></div>
@@ -244,39 +255,43 @@
 
   // The first card (Martin, 6 Dec: "lead with the total and then the breakdown"): both ads together, the hologram
   // (an) and the drag arch banner (da), each one's average day over its own counted days, so the two below add up to it
-  function drawTop(all, H, D) {
-    D = D || { avgDay: 0, hour: Array(24).fill(0), secs: Array(24).fill(0), sec24: 0, c24: 0, cAll: 0 };
-    const day = H.avgDay + D.avgDay, pct = (v) => day ? `${Math.round((v / day) * 100)}%` : '';
-    const hour = H.hour.map((v, h) => ({ h, a: v, b: D.hour[h] }));
-    const eve = hour.filter((x) => x.h >= 18 && x.h <= 22), eveAvg = eve.reduce((a, x) => a + x.a + x.b, 0) / eve.length;
+  function drawTop(all, H, D, A) {
+    const none = { avgDay: 0, hour: Array(24).fill(0), secs: Array(24).fill(0), sec24: 0, c24: 0, cAll: 0 };
+    D = D || none; A = A || none;
+    const day = H.avgDay + D.avgDay + A.avgDay, pct = (v) => day ? `${Math.round((v / day) * 100)}%` : '';
+    const hour = H.hour.map((v, h) => ({ h, a: v, b: D.hour[h], c: A.hour[h] }));
+    const eve = hour.filter((x) => x.h >= 18 && x.h <= 22), eveAvg = eve.reduce((a, x) => a + x.a + x.b + x.c, 0) / eve.length;
     const E = H.est ? ' (estimate)' : '';
     // (Martin 7 Dec: the same typical day as time on screen, in minutes an hour)
-    const onH = H.secs.map((v, h) => ({ h, a: v / 60, b: D.secs[h] / 60 }));
-    const onDay = onH.reduce((a, x) => a + x.a + x.b, 0) * 60, mins = (m) => m >= 1 ? `${fmt(m)} min` : `${Math.round(m * 60)} s`;
+    const onH = H.secs.map((v, h) => ({ h, a: v / 60, b: D.secs[h] / 60, c: A.secs[h] / 60 }));
+    const onDay = onH.reduce((a, x) => a + x.a + x.b + x.c, 0) * 60, mins = (m) => m >= 1 ? `${fmt(m)} min` : `${Math.round(m * 60)} s`;
     // the last 24 hours as counted (the hologram's card below fills a quiet hour from the laps started)
-    const v24 = all.hours.reduce((a, x) => a + (x.ads.an?.v || 0) + (x.ads.da?.v || 0), 0);
-    const perDay = all.days.filter((x) => x.day >= '2026-11-27').map((x) => ({ day: x.day, a: x.ads.an?.v || 0, b: x.ads.da?.v || 0 })).filter((x) => x.a + x.b > 0).slice(-30);
+    const v24 = all.hours.reduce((a, x) => a + (x.ads.an?.v || 0) + (x.ads.da?.v || 0) + (x.ads.aa?.v || 0), 0);
+    const perDay = all.days.filter((x) => x.day >= '2026-11-27').map((x) => ({ day: x.day, a: x.ads.an?.v || 0, b: x.ads.da?.v || 0, c: x.ads.aa?.v || 0 })).filter((x) => x.a + x.b + x.c > 0).slice(-30);
+    const three = A.avgDay > 0 || perDay.some((x) => x.c > 0), both = three ? 'all three' : 'both';
+    const split = (x, f) => `hologram ${f(x.a)}, arch banner ${f(x.b)}${three ? `, Audru ${f(x.c)}` : ''}`;
     top.innerHTML = `
       <div class="head">
         <div class="stat"><span class="num">${fmt(day / 24)}</span><span class="what">views an hour</span></div>
         <div class="stat"><span class="num">${fmt(day)}</span><span class="what">views a day</span></div>
       </div>
-      <p class="more">Views of Anderson's in LINNARING on an average day${E}, both ads together and day and night together: the hologram on Küüni and the banner on the drag strip's start arch. In the evening, from 18:00 to 23:00, about ${fmt(eveAvg)} an hour.</p>
+      <p class="more">Views of Anderson's in LINNARING on an average day${E}, ${both} ads together and day and night together: the hologram on Küüni, the banner on the drag strip's start arch${three ? ' and the banners round the Audru circuit' : ''}. In the evening, from 18:00 to 23:00, about ${fmt(eveAvg)} an hour.</p>
       <div class="tiles">
         <a class="tile" href="#holo"><span>The hologram on Küüni</span><b>${fmt(H.avgDay)}</b><small>views a day${E} <span class="pct">· ${pct(H.avgDay)}</span></small></a>
         <a class="tile" href="#drag"><span>The drag arch banner</span><b>${D.avgDay ? fmt(D.avgDay) : '–'}</b><small>views a day <span class="pct">· ${pct(D.avgDay)}</span></small></a>
-        <div class="tile"><span>Last 24 hours</span><b>${fmt(v24)}</b><small>views counted, both together</small></div>
-        <div class="tile"><span>On screen, 24 h</span><b>${hrs(H.sec24 + D.sec24)}</b><small>both together</small></div>
-        <div class="tile"><span>Taps to andersonbeer.com</span><b>${fmt(H.c24 + D.c24)}</b><small>in the last 24 hours${H.cAll + D.cAll ? `, ${fmt(H.cAll + D.cAll)} in all` : ''}</small></div>
+        ${three ? `<a class="tile" href="#audru"><span>The Audru circuit banners</span><b>${A.avgDay ? fmt(A.avgDay) : '–'}</b><small>${A.avgDay ? `views a day <span class="pct">· ${pct(A.avgDay)}</span>` : 'after their first full day'}</small></a>` : ''}
+        <div class="tile"><span>Last 24 hours</span><b>${fmt(v24)}</b><small>views counted, ${both} together</small></div>
+        <div class="tile"><span>On screen, 24 h</span><b>${hrs(H.sec24 + D.sec24 + A.sec24)}</b><small>${both} together</small></div>
+        <div class="tile"><span>Taps to andersonbeer.com</span><b>${fmt(H.c24 + D.c24 + A.c24)}</b><small>in the last 24 hours${H.cAll + D.cAll + A.cAll ? `, ${fmt(H.cAll + D.cAll + A.cAll)} in all` : ''}</small></div>
       </div>
       <h3>A typical day, hour by hour${E ? ' <span style="text-transform:none;letter-spacing:0">(estimate)</span>' : ''}</h3>
-      <div class="legend"><span><i class="holo"></i>the hologram</span><span><i class="arch"></i>the drag arch banner</span></div>
-      ${chart2(hour.map((x) => ({ ...x, label: hh(x.h).slice(0, 2), tip: `${hh(x.h)}–${hh((x.h + 1) % 24)}: about ${fmt(x.a + x.b)} views (hologram ${fmt(x.a)}, banner ${fmt(x.b)})` })), 3)}
+      <div class="legend"><span><i class="holo"></i>the hologram</span><span><i class="arch"></i>the drag arch banner</span>${three ? '<span><i class="ring"></i>the Audru circuit banners</span>' : ''}</div>
+      ${chart2(hour.map((x) => ({ ...x, label: hh(x.h).slice(0, 2), tip: `${hh(x.h)}–${hh((x.h + 1) % 24)}: about ${fmt(x.a + x.b + x.c)} views (${split(x, fmt)})` })), 3)}
       <h3>A typical day, time on screen hour by hour</h3>
-      <p class="note">Minutes on screen in each hour, both ads together: about ${hrs(onDay)} a day (the hologram ${hrs(H.secs.reduce((a, v) => a + v, 0))}, the banner ${hrs(D.secs.reduce((a, v) => a + v, 0))}).</p>
-      ${chart2(onH.map((x) => ({ ...x, label: hh(x.h).slice(0, 2), tip: `${hh(x.h)}–${hh((x.h + 1) % 24)}: about ${mins(x.a + x.b)} on screen (hologram ${mins(x.a)}, banner ${mins(x.b)})` })), 3)}
+      <p class="note">Minutes on screen in each hour, ${both} ads together: about ${hrs(onDay)} a day (the hologram ${hrs(H.secs.reduce((a, v) => a + v, 0))}, the arch banner ${hrs(D.secs.reduce((a, v) => a + v, 0))}${three ? `, the Audru banners ${hrs(A.secs.reduce((a, v) => a + v, 0))}` : ''}).</p>
+      ${chart2(onH.map((x) => ({ ...x, label: hh(x.h).slice(0, 2), tip: `${hh(x.h)}–${hh((x.h + 1) % 24)}: about ${mins(x.a + x.b + x.c)} on screen (${split(x, mins)})` })), 3)}
       <h3>Day by day, counted</h3>
-      ${chart2(perDay.map((x) => ({ ...x, label: x.day.slice(8), tip: `${dayName(x.day)}: ${fmt(x.a + x.b)} views (hologram ${fmt(x.a)}, banner ${fmt(x.b)})${x.day === all.today ? ', so far today' : ''}` })), 1)}`;
+      ${chart2(perDay.map((x) => ({ ...x, label: x.day.slice(8), tip: `${dayName(x.day)}: ${fmt(x.a + x.b + x.c)} views (${split(x, fmt)})${x.day === all.today ? ', so far today' : ''}` })), 1)}`;
   }
 
   addEventListener('pointermove', (e) => {
@@ -286,7 +301,7 @@
     const w = tip.offsetWidth;
     tip.style.left = Math.min(innerWidth - w - 6, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
   });
-  const load = () => fetch('/api/stats?ads=1').then((r) => r.json()).then((d) => { const H = draw(d), D = d.days?.[0]?.ads?.da ? drawDrag(d) : null; drawTop(d, H, D); }).catch(() => { top.innerHTML = ''; out.innerHTML = '<p class="note">The figures could not be loaded. Try again in a minute.</p>'; });
+  const load = () => fetch('/api/stats?ads=1').then((r) => r.json()).then((d) => { const H = draw(d), D = d.days?.[0]?.ads?.da ? drawDrag(d) : null, A = d.days?.some((x) => x.ads?.aa?.v > 0) ? drawAudru(d) : null; drawTop(d, H, D, A); }).catch(() => { top.innerHTML = ''; out.innerHTML = '<p class="note">The figures could not be loaded. Try again in a minute.</p>'; });
   load();
   setInterval(() => { if (!document.hidden) load(); }, 60000);
 })();

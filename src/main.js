@@ -207,6 +207,7 @@ import { createDragHist } from './race/draghist.js';
 import { createDragLive } from './race/draglive.js';
 import { MID as DRAG_MID, D as DRAG_FRAME, QUARTER } from './race/dragstrip.js';
 import { bindDragBanner } from './race/dragad.js';
+import { bindAudruAds } from './world/prn/audruads.js';
 import { stageGravel } from './race/raadi-edge.js';
 import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
@@ -1145,7 +1146,7 @@ async function boot() {
   winbaum = hand(createWinbaum)(scene, world, { shadows: !isTouch });        // the Winbaum cabin advert by LAP START (?winbaum=0 hides it)
   winbaum.bindClicks(camera, canvas, () => (mode === 'drive' ? car : null));   // tapping the cabin or its sign opens winbaum.ee (after the posters: hover)
   keskus = hand(createKeskus)(scene, world, { shadows: !isTouch });
-  adViews = !TARTU ? null : createAdViews({ winbaum, holo: kuuni.holo, posters: extraPosters, drag: () => drag });   // how often the adverts are seen and tapped, for /ads (src/adviews.js)
+  adViews = TARTU ? createAdViews({ winbaum, holo: kuuni.holo, posters: extraPosters, drag: () => drag }) : PARNU ? createAdViews({ audru: () => audruPlace }) : null;   // how often the adverts are seen and tapped, for /ads (src/adviews.js)
   keskusTee = hand(createKeskusTee)(scene, world, { shadows: !isTouch });
   orident = hand(createOrident)(scene, world, { shadows: !isTouch });
   delta = hand(createDelta)(scene, world, { shadows: !isTouch });
@@ -1229,6 +1230,8 @@ async function boot() {
   jarvevana = TALLINN ? createJarvevana(scene, world, { shadows: !isTouch }) : null;   // Tartu mnt past the Peterburi tee viaduct: the Peugeot and Lexus dealers, the mural, the railway bridge's signs (src/world/tln/jarvevana.js)
   rxPlace = PARNU ? createRallycross(scene, world, { shadows: !isTouch, phone: isTouch }) : null;   // the Audru rallycross's tyres and finish line (src/world/prn/rallycross.js)
   audruPlace = PARNU ? createAudru(scene, world, { shadows: !isTouch, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // the Audru circuit's white edge lines, kerbs, pit wall and tyre walls (src/world/prn/audru.js)
+  // the sponsors' banners round it open their sites, the Anderson's ones counted as their own (src/world/prn/audruads.js, 'aa')
+  if (audruPlace) bindAudruAds(() => audruPlace.adMeshes, camera, canvas, (id, url) => (id && adViews ? adViews.open(id, url) : window.open(url, '_blank', 'noopener')));
   prnHome = PARNU ? createAudruHome(scene, world) : null;   // the floating pills over Audru's spawn (src/world/prn/audruhome.js)
   prnPits = PARNU ? createAudruPits(scene, world, { shadows: !isTouch }) : null;   // the pit buildings to the paddock: tower, garages, red stairs (src/world/prn/audrupits.js)
   prnEntry = PARNU ? createAudruEntry(scene, world, { shadows: !isTouch }) : null;   // the way in from road 102 to the paddock and the first hairpin's tyre and plank barrier (src/world/prn/audruentry.js)

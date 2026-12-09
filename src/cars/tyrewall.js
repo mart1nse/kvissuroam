@@ -40,12 +40,13 @@ const NEAR = 1.4;                       // m: stacks that stood closer than this
 // it a stack pressed against it still takes: 1, or less for a stack dug into a bank), and `hold` (m/s): a stack too heavy or dug in to be shoved by a
 // car going slower into it than that (a big tractor tyre, Audru's rallycross: Martin 7 Dec 2026 "bouncy and will move on
 // very hard impact just a bit"): the car bounces off it as off a fixed thing, and only what was over hold moves it,
-// `give` of it.
-export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1 } = {}) {
+// `give` of it. rock: how much a light knock throws the car's side up (tyreThrow), 1 as Pirita's; less, the side that
+// met it rises less until the hit is a hard one (full at ROCK_FULL m/s)
+export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h = TYRE_H, mass = MS, bounce = E, slide = MU, most = MOST, fly = FLY_V, pop = POP_V, side = 1, hold = 0, give = 0.1, rock = 1 } = {}) {
   const n = stacks.length;
   const f = () => new Float64Array(n);
   const W = {
-    name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(), ins: f(),
+    name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, ROCK: rock, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(), ins: f(),
     lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
     wake: [], nbStart: null, nbList: null, grid: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
@@ -129,14 +130,15 @@ function launch(world, W, i, vx, vy, vz) {
 
 // ---- the car against the stacks: in the physics step, after the car has moved and been put clear of the solid things.
 // wv: [vx, vz] the car's velocity on the map, changed here; m its mass. (fx, fz) its forward, (rx, rz) its right.
-const tmpHit = { v: 0, px: 0, py: 0 };
+const tmpHit = { v: 0, r: 0, px: 0, py: 0 };
+const ROCK_FULL = 20;
 export function tyreWallContacts(world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
   const walls = world.tyreWalls;
-  tmpHit.v = 0;
+  tmpHit.v = 0; tmpHit.r = 0;
   for (let k = 0; k < walls.length; k++) wallContacts(walls[k], world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv);
   if (tmpHit.v > 0) {
     // (the end or side that met them thrown up, as off the FK kart track's rows: softer, tyres give)
-    tyreThrow(car, tmpHit.v * 0.75, tmpHit.px, tmpHit.py, hl, hwid);
+    tyreThrow(car, tmpHit.r * 0.75, tmpHit.px, tmpHit.py, hl, hwid);
     car.hit = Math.max(car.hit || 0, tmpHit.v * 0.45);
     car.tyreWallHit = Math.max(car.tyreWallHit || 0, tmpHit.v);
   }
@@ -242,7 +244,9 @@ function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
       wv[0] -= (jt * tx) / m; wv[1] -= (jt * tz) / m;
       car.yawRate -= (rt * jt) / iz;
       if (over <= JAM && !W.hold) { W.vx[i] += (tx * jt) / W.MS * 0.5; W.vz[i] += (tz * jt) / W.MS * 0.5; }
-      if (vn > tmpHit.v) { tmpHit.v = vn; tmpHit.px = ox; tmpHit.py = oy; }
+      if (vn > tmpHit.v) tmpHit.v = vn;
+      const vr = W.ROCK < 1 ? vn * (W.ROCK + (1 - W.ROCK) * Math.min(1, vn / ROCK_FULL)) : vn;
+      if (vr > tmpHit.r) { tmpHit.r = vr; tmpHit.px = ox; tmpHit.py = oy; }
     }
   }
 }

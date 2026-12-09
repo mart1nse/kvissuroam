@@ -7,28 +7,13 @@ const FONT = 'italic 800 {}px "Avenir Next", "Futura", "Trebuchet MS", sans-seri
 // them with HOTLAP centred under it (Martin 1 Dec: "center the hotlap text on both pills. move the velodrome arrow to
 // the right on the velodrome pill. on the pirita-kose-kl.. pill move the arrow to the left ... and move the sun logo
 // to the right of the text")
-// opts (Audru's, 9 Dec 2026): bg [top, bottom] the ground's colours; light: a glow from behind the name and a lit rim in it
-export function paintPill(g, y0, W, col, name, turn, sunEnd, sub = 'HOTLAP', opts = {}) {
+export function paintPill(g, y0, W, col, name, turn, sunEnd, sub = 'HOTLAP') {
   const H = 256, m = 10, r = (H - 2 * m) / 2;
-  const path = () => { g.beginPath(); g.moveTo(m + r, y0 + m); g.lineTo(W - m - r, y0 + m); g.arc(W - m - r, y0 + H / 2, r, -Math.PI / 2, Math.PI / 2);
-    g.lineTo(m + r, y0 + H - m); g.arc(m + r, y0 + H / 2, r, Math.PI / 2, Math.PI * 1.5); g.closePath(); };
-  path();
+  g.beginPath(); g.moveTo(m + r, y0 + m); g.lineTo(W - m - r, y0 + m); g.arc(W - m - r, y0 + H / 2, r, -Math.PI / 2, Math.PI / 2);
+  g.lineTo(m + r, y0 + H - m); g.arc(m + r, y0 + H / 2, r, Math.PI / 2, Math.PI * 1.5); g.closePath();
   const bg = g.createLinearGradient(0, y0, 0, y0 + H);
-  const [b0, b1] = opts.bg || ['rgba(36,22,70,0.86)', 'rgba(52,26,82,0.86)'];
-  bg.addColorStop(0, b0); bg.addColorStop(1, b1);
+  bg.addColorStop(0, 'rgba(36,22,70,0.86)'); bg.addColorStop(1, 'rgba(52,26,82,0.86)');
   g.fillStyle = bg; g.fill();
-  if (opts.light) {
-    // a glow behind the name, a sheen over the top half and a lit rim, all inside the pill
-    g.save(); path(); g.clip();
-    const cx = W / 2, cy = y0 + H * 0.45, glow = g.createRadialGradient(cx, cy, 10, cx, cy, W * 0.42);
-    glow.addColorStop(0, opts.light + '66'); glow.addColorStop(0.55, opts.light + '22'); glow.addColorStop(1, opts.light + '00');
-    g.save(); g.translate(cx, cy); g.scale(1, 0.42); g.translate(-cx, -cy); g.fillStyle = glow; g.fillRect(0, y0 - H, W, H * 3); g.restore();
-    const sheen = g.createLinearGradient(0, y0 + m, 0, y0 + H * 0.55);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.22)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = sheen; g.fillRect(0, y0, W, H * 0.55);
-    path(); g.shadowColor = opts.light; g.shadowBlur = 18; g.strokeStyle = opts.light + 'cc'; g.lineWidth = 7; g.stroke();
-    g.shadowBlur = 0; g.restore();
-  }
   const endL = 150, endR = W - 150;
   // the sun: a disc fading peach to pink, cut by bands
   const cx = sunEnd === 'R' ? endR : endL, cy = y0 + 142, R = 66;

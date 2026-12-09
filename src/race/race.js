@@ -21,6 +21,7 @@ import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
 import { audruCuts, CUT_PEN as AUDRU_PEN, CUT_LIGHT as AUDRU_LIGHT } from './audrucuts.js';
+import { redStep, RED_PEN } from './audruredline.js';
 const AUDRU_STRAIGHT = [86, 110];        // (lap points; src/world/prn/audru.js STRAIGHT_R draws the white line the same)
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
@@ -469,6 +470,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     prev: null, prevTime: 0, splits: [], ref: null, inpT: {}, inpAt: null, tyT: {},
     cut: 0,           // which of the lap's penalty corners were cut in this lap (bits, piritacuts.js / audrucuts.js)
     cutDeep: 0,       // (and of Audru's, which were cut past the +2 s metre: +5 s)
+    red: {},          // (Martin's red line at Audru: its crossing, audruredline.js)
     cutPen: 0,        // (the seconds of Audru's corner cuts in st.pen: an online race adds these to its finish, racemode.js)
     cutH: -1,         // (the lap point nearest the car when the Audru cuts last looked)
     pen: 0,           // penalty seconds in this lap's time: CRASH_PEN for each hard crash into a wall (cars/crash.js)
@@ -610,6 +612,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
           const add = st.cut & d ? AUDRU_PEN - AUDRU_LIGHT : AUDRU_PEN;
           st.cut |= d; st.cutDeep |= d; st.pen += add; st.cutPen += add; toast(`PENALTY · +${add} S`, 2600);
         } else if (m & ~st.cut) { st.cut |= m; st.pen += AUDRU_LIGHT; st.cutPen += AUDRU_LIGHT; toast(`PENALTY · +${AUDRU_LIGHT} S`, 2600); }
+        // (and Martin's red line beside the circuit, either way, once a lap: audruredline.js)
+        if (jumped) st.red.x = null;
+        if (redStep(st.red, x, z)) { st.pen += RED_PEN; st.cutPen += RED_PEN; toast(`PENALTY · +${RED_PEN} S`, 2600); }
       } else st.cutH = -1;
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
@@ -703,7 +708,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);
               onEvent?.('start');
-              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; elMsg.textContent = ''; elMsg.classList.remove('cancel');
+              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap
             }
           }

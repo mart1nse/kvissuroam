@@ -15,6 +15,8 @@
 // 33 m to the start/finish bend's 6 m) and the gentle bends between them too (the long west side bows 3 m over 100 m; a
 // straight line down it across the grass saved 11 m before the gentle bends counted). The sides as the lap's normal
 // (t.z, -t.x) counts them: 1 left, -1 right (tools/race/build-audru.py, src/world/prn/audru.js).
+import { redPenIn } from './audruredline.js';
+
 export const CUT_PEN = 5, CUT_LIGHT = 2;
 export const APEX_OVER = 1.5;          // m past the inside line before it counts (2, then 1 from 6 Dec 10:47, 1.5 from 11:44)
 export const APEX_STEP = 1;            // m past APEX_OVER that cost CUT_LIGHT; further, CUT_PEN
@@ -107,8 +109,9 @@ export function audruCuts(lap) {
     for (let b = cutBits(xs, zs, margin)[0]; b; b >>= 1) if (b & 1) n++;
     return n;
   }
+  // (with Martin's red line beside the circuit, audruredline.js: its seconds once a lap, the car margin m past it)
   function cutPenIn(xs, zs, margin = 0) {
-    let s = 0;
+    let s = redPenIn(xs, zs, margin);
     const [b, d] = cutBits(xs, zs, margin);
     for (let k = 0; b >> k; k++) if (b & (1 << k)) s += d & (1 << k) ? CUT_PEN : CUT_LIGHT;
     return s;

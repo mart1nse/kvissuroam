@@ -49,6 +49,10 @@ const KERB_SHAPE = [[0, 0.004, 0], [0.12, 0.03, 0], [0.34, 0.06, 0], [0.56, 0.07
 const KERB_SLABS = 6;                    // slabs a flag band (his close-up)
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
 const BELT = 0x2c2b31, BELT_TOP = 0x3b3a41;
+// (the double W-beam rails: two beams' feet over the ground; a beam's profile as [up, out toward the track] in m; the
+// folds' tones: facing up, facing down)
+const RAIL_BEAMS = [0.3, 0.64], W_BEAM = [[0, 0.13], [0.035, 0.19], [0.11, 0.2], [0.155, 0.14], [0.2, 0.2], [0.275, 0.19], [0.31, 0.13]];
+const RAIL_LITE = 0xe2e6eb, RAIL_DARK = 0x80868e;
 const STEEL = 0xb9bec6, POST = 0x8d929b, CONE = 0xf0925a, CONE_FOOT = 0x3a3a40, FLAG = 0xf1eee8, GANTRY = 0xeceae6, RED = 0xd9706c;
 const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pit wall's thickness, a tyre across, a belt barrier's
 export const STRAIGHT_R = [86, 110];      // lap points: the right edge's line and glow straight between (the pit wall's straight end)
@@ -109,7 +113,7 @@ const sideOf = (i, p) => ((p[0] - P[i][0]) * NX[i] + (p[1] - P[i][1]) * NZ[i] > 
 // the fast left-hander before the back straight: one long steel guardrail on its outside 5 m past the edge (the
 // photo's dark line), and behind it three tall plank boards (his air photo; the middle one on the map's photo too)
 const FAST_S = sideOf(822, [341.5, 237]);
-const FAST_RAIL = { k: 'g', h: 0.75, pts: offLine(786, 858, 11.0, FAST_S, 1) };
+const FAST_RAIL = { k: 'g', h: 0.75, double: true, pts: offLine(786, 858, 11.0, FAST_S, 1) };
 export const BOARD_KINDS = ['torepoodBanner', 'torepoodBanner', 'torepoodBanner'];   // Martin's picks, 9 Dec: TOREPOOD, his day-neon banner
 const FAST_BOARDS = [[803.5, 812.5], [815, 828], [830, 838]].map(([a, b], n) => ({ kind: BOARD_KINDS[n], pts: offLine(a, b, 20.3, FAST_S) }));
 // after the left-hander at the far end of the back straight: the steel rail on the right at an angle to the track, one
@@ -125,7 +129,8 @@ const ANGLE = (() => {
   for (let t = -4; t <= 118 + 1e-6; t += 2) { const o = off(t); pts.push([B[0] + u[0] * t + n[0] * o, B[1] + u[1] * t + n[1] * o]); }
   // (the band the whole length since Martin 9 Dec 14:42: "change it to a continuous plank with logos, just leave a bit of
   // gap (with the same aqua background) between every logo"; was its middle third)
-  return { k: 'g', h: 0.75, pts, ads: [0, pts.length - 1] };
+  // (14:51, his pink on an onboard shot: two logos off the start and a little more off the end, back to bare steel)
+  return { k: 'g', h: 0.75, double: true, pts, ads: [12, 96].map((t) => Math.round((t + 4) / 2)) };
 })();
 // the steel barrier feeding into it from the tyre stack at the gravel crossing (Martin 9 Dec 09:25: "feed the metal
 // barrier in, like in blue line"; the map photo's dark line with its shadow, from the stack's end down to the rail)
@@ -143,7 +148,7 @@ const FEED = (() => {
     }
   }
   out.push(pts[pts.length - 1]);
-  return { k: 'g', h: 0.75, pts: out };
+  return { k: 'g', h: 0.75, double: true, pts: out };
 })();
 // the higher boards just behind the low black barrier by the sand trap (his in-game shots' yellow): four, 1.6 m behind it,
 // with Winbaum's sign (LINNARING's since 9 Dec 13:50). First behind the barrier on from the corner; moved to the one before it (Martin 9 Dec 09:25: "the
@@ -174,6 +179,13 @@ const BOARD_LO = 0.45, BOARD_HI = 2.75;
 // banner area if needed")
 const boardHi = (b) => (b.kind === 'torepoodBanner' ? 3.75 : BOARD_HI);
 WALLS.push(FAST_RAIL, ANGLE, FEED);
+// +1 when a line's left (as it runs) looks at the track (by the lap point nearest its middle)
+const railSide = (pts) => {
+  const m = pts[pts.length >> 1], a = pts[0], b = pts[pts.length - 1];
+  let bi = 0, bd = 1e9;
+  for (let i = 0; i < N; i += 2) { const d = (P[i][0] - m[0]) ** 2 + (P[i][1] - m[1]) ** 2; if (d < bd) { bd = d; bi = i; } }
+  return (P[bi][0] - m[0]) * -(b[1] - a[1]) + (P[bi][1] - m[1]) * (b[0] - a[0]) > 0 ? 1 : -1;
+};
 
 // inside the rallycross course's borders or its start corridor (src/race/audrurx.json): no cones there (a mouth the
 // course goes through; a mouth beside the stretch it shares with the lap lies just past its border and keeps its cones)
@@ -447,6 +459,26 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           const a = w.pts[j], b = w.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
           if (len > 6 || len < 0.01) continue;
           const ya = Y[j], yb = Y[j + 1];
+          if (w.k === 'g' && w.double) {
+            // the newer steel barriers (the rail by the angle, its feed, the fast left-hander's): two W-beams one over
+            // the other, bright galvanised, on posts with spacer blocks (Martin 9 Dec 14:52, two onboard stills: "increase
+            // the detail and look of the metal barrier"); each fold its own face, lit by how it leans
+            const s = (w.side ||= railSide(w.pts)), ux = dx / len, uz = dz / len, nx = -uz * s, nz = ux * s, yaw = Math.atan2(-dz, dx);
+            const at = (q, yy, d, y) => [q[0] + nx * d, yy + y, q[1] + nz * d];
+            const tone = 0.96 + ((j * 7919) % 9) / 100;            // (panels a shade apart)
+            const shade = (c) => new THREE.Color(c).multiplyScalar(tone);
+            const lite = shade(RAIL_LITE), dark = shade(RAIL_DARK), mid = shade(STEEL);
+            for (const y0 of RAIL_BEAMS) {
+              for (let k = 0; k + 1 < W_BEAM.length; k++) {
+                const [y1, d1] = W_BEAM[k], [y2, d2] = W_BEAM[k + 1];
+                quad(pos, col, idx, [at(a, ya, d1, y0 + y1), at(b, yb, d1, y0 + y1), at(a, ya, d2, y0 + y2), at(b, yb, d2, y0 + y2)], d2 > d1 ? dark : d2 < d1 ? lite : mid);
+              }
+              box(a[0] + nx * 0.075, ya + y0 + 0.07, a[1] + nz * 0.075, 0.045, 0.17, 0.05, yaw, post);
+            }
+            box(a[0] - nx * 0.01, ya - 0.1, a[1] - nz * 0.01, 0.05, RAIL_BEAMS[1] + 0.42, 0.04, yaw, post);
+            if (j === w.pts.length - 2) box(b[0] - nx * 0.01, yb - 0.1, b[1] - nz * 0.01, 0.05, RAIL_BEAMS[1] + 0.42, 0.04, yaw, post);
+            continue;
+          }
           if (w.k === 'g') {
             // the guardrail after the pit wall's end (tools/race/audru-pitexit.py): one steel beam on posts, its two
             // folds as two bands, low along the grass to the pit exit (Martin 5 Dec 2026: "the lower metal barrier")
@@ -550,7 +582,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           const pts = w.pts.slice(j0, j1 + 1);
           set(w.ad).strip(pts, wallY(w).slice(j0, j1 + 1), { lo: 0.12, hi: w.h - 0.06, out: BELT_T / 2 + 0.015, side: faceTo(pts), whole: true });
         }
-        if (w.ads) { const pts = w.pts.slice(w.ads[0], w.ads[1] + 1); yield 'frame'; set('linnaring').strip(pts, wallY(w).slice(w.ads[0], w.ads[1] + 1), { lo: 0.1, hi: 0.94, out: 0.16, side: faceTo(pts) }); }
+        if (w.ads) { const pts = w.pts.slice(w.ads[0], w.ads[1] + 1); yield 'frame'; set('linnaring').strip(pts, wallY(w).slice(w.ads[0], w.ads[1] + 1), { lo: 0.18, hi: 1.02, out: 0.23, side: faceTo(pts), whole: true }); }
       }
       const pos = [], col = [], idx = [];
       for (const b of BOARDS) {

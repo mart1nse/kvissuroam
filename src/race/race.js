@@ -600,15 +600,16 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       }
       // the Audru circuit's (audrucuts.js, Martin 6 Dec 2026): the car's middle over 1.5 m past a bend's inside line +2 s,
       // over 2.5 m +5 s, each bend's once a lap, the bigger (a bend first cut light and then deep: 3 s more). The nearest
-      // lap point is looked for round the last one while the car moves on.
+      // lap point is looked for round the last one while the car moves on. The toast says PENALTY (Martin 9 Dec 2026: "in
+      // the main track change the corner cut text to penalty", as the rallycross's)
       if (st.running && audru) {
         const jumped = st.cutX == null || Math.hypot(x - st.cutX, z - st.cutZ) > 40;
         const m = audru.cutsAt(x, z, 0, jumped ? -1 : st.cutH), d = audru.deep & ~st.cutDeep;
         st.cutH = audru.last;
         if (d) {
           const add = st.cut & d ? AUDRU_PEN - AUDRU_LIGHT : AUDRU_PEN;
-          st.cut |= d; st.cutDeep |= d; st.pen += add; st.cutPen += add; toast(`CORNER CUT · +${add} S`, 2600);
-        } else if (m & ~st.cut) { st.cut |= m; st.pen += AUDRU_LIGHT; st.cutPen += AUDRU_LIGHT; toast(`CORNER CUT · +${AUDRU_LIGHT} S`, 2600); }
+          st.cut |= d; st.cutDeep |= d; st.pen += add; st.cutPen += add; toast(`PENALTY · +${add} S`, 2600);
+        } else if (m & ~st.cut) { st.cut |= m; st.pen += AUDRU_LIGHT; st.cutPen += AUDRU_LIGHT; toast(`PENALTY · +${AUDRU_LIGHT} S`, 2600); }
       } else st.cutH = -1;
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the

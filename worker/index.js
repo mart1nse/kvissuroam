@@ -34,7 +34,7 @@ import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
 import { veloCheck } from './velocheck.js';
-import { rxCheck } from './rxcheck.js';
+import { rxCheck, rxLoose } from './rxcheck.js';
 import { RX_TRACK, LAP_MIN_MS as RX_LAP_MIN, P as RX_P, FINISH_I as RX_FIN, CPS as RX_CPS } from '../src/race/rxrules.js';
 import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1, onOval as veloOval } from '../src/race/velorules.js';
 import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
@@ -1923,6 +1923,8 @@ export class Lobby extends DurableObject {
         // at 18 m/s2 on their launch suction, over the 14 any other car may)
         launch = lim?.full?.pull?.[0] || 0;
         if (track === 'raadi') stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch, where);
+        // (a rallycross lap: its places on the course's gravel, judged there as loose ground: worker/rxcheck.js)
+        if (track === RX_TRACK) where.loose = rxLoose(drive.xs, drive.zs);
         // (the velodrome's bends are banked: a car turns there far harder than its tyres would on the flat)
         const j = judgeDrive(drive.xs, drive.zs, drive.ys, lim, { roll: drive.roll, loose: where.loose, noGas: true, ...(track === VELO_TRACK ? { grip: VELO_GRIP_K } : {}) });
         if (lim) this.margin('car', Math.max(j.pull, j.grip, j.stop, j.top));

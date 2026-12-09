@@ -42,8 +42,13 @@ const POLE_H = 3.55, PANEL_W = 0.98, PANEL_H = 0.9, PANEL_T = 0.14, PANEL_Y = 3.
 const CLEAR = 1.9;                   // m from a barrier's line to the hut's middle, when the photo has it standing on the line
 // (the huts' red kept as the photos show it, past src/world/pastel.js: Martin 9 Dec 2026, "perhaps indeed add a bit more
 // color to the huts")
-export const HUT = 0xc9433c, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
-keepColour(HUT);
+export const HUT = 0xd15a54, ROOF = 0x3d3f46, PAD = 0xa9a69f, FRAME = 0xe9e6df, POLE = 0x8d929b, HOUSING = 0x1f2025;
+// the huts are board walls (Martin 9 Dec 2026: "somethign in the middle, a bit less red ... liek they are done from wood
+// planks"): halfway between the pastel salmon and the real red, a few tones of it plank by plank, darker gaps between
+const shade = (hex, k) => { const c = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return (c(hex >> 16) << 16) | (c((hex >> 8) & 255) << 8) | c(hex & 255); };
+const PLANK_TONES = [0.9, 0.95, 1.0, 1.0, 1.05, 0.97].map((k) => shade(HUT, k)), GAP = shade(HUT, 0.55);
+const PLANK = 0.15, PLANK_GAP = 0.016, PLANK_OUT = 0.008;    // m: a board's height with its gap, the gap, how far a board stands off the wall
+keepColour(HUT, GAP, ...PLANK_TONES);
 const OFF = new THREE.Color(0x3a3d45), YELLOW = new THREE.Color(0xffe066), YELLOW_DIM = new THREE.Color(0xa08a3c), GREEN = new THREE.Color(0x63e398);
 const STILL_V = 2.0, STILL_T = 2.0, NEAR_LAP = 16;     // m/s under which a car counts as stopped, s it must stay so, m off the lap's middle past its half width
 
@@ -96,6 +101,18 @@ export function postSolids(posts) {
 export function postBoxes(posts, box, h) {
   const C = (c) => new THREE.Color(c);
   const hut = C(HUT), roof = C(ROOF), pad = C(PAD), frame = C(FRAME), pole = C(POLE), housing = C(HOUSING), dark = C(0x26272c);
+  const tones = PLANK_TONES.map(C), gap = C(GAP);
+  let seed = 7;
+  // a board wall: a dark core, then horizontal boards a little off it both sides, each its own tone (thin side = the wall's thickness)
+  const boards = (x, y, z, hx, hy, hz, yaw) => {
+    box(x, y, z, hx, hy, hz, yaw, gap);
+    const thinX = hx < hz;
+    for (let b = 0; b < hy - 0.02; b += PLANK) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      const ph = Math.min(PLANK, hy - b) - PLANK_GAP;
+      box(x, y + b + PLANK_GAP / 2, z, thinX ? hx + PLANK_OUT : hx, ph, thinX ? hz : hz + PLANK_OUT, yaw, tones[(seed >> 8) % tones.length]);
+    }
+  };
   for (const p of posts) {
     const y0 = Math.min(h(p.x, p.z), h(p.pole[0], p.pole[1])) - 0.05, cs = Math.cos(p.yaw), sn = Math.sin(p.yaw);
     // (a point a across, b along from the hut's middle: +a towards the track)
@@ -105,20 +122,22 @@ export function postBoxes(posts, box, h) {
     if (p.kind === 'open') {
       // four steel posts, a flat roof a little over them, a low back panel and a rail along the front
       for (const a of [-1, 1]) for (const e of [-1, 1]) { const c = pt(a * (HUT_D / 2 - 0.05), e * (HUT_L / 2 - 0.05)); box(c[0], f, c[1], 0.04, HUT_H, 0.04, p.yaw, pole); }
-      let q = pt(-HUT_D / 2 + 0.05, 0); box(q[0], f, q[1], 0.025, 1.0, HUT_L / 2 - 0.05, p.yaw, hut);
+      let q = pt(-HUT_D / 2 + 0.05, 0); boards(q[0], f, q[1], 0.025, 1.05, HUT_L / 2 - 0.05, p.yaw);
       q = pt(HUT_D / 2 - 0.05, 0); box(q[0], f + 1.0, q[1], 0.03, 0.05, HUT_L / 2 - 0.05, p.yaw, pole);
       q = pt(0.12, 0); box(q[0], f + HUT_H, q[1], HUT_D / 2 + 0.3, 0.08, HUT_L / 2 + 0.2, p.yaw, frame);
       q = pt(0.12, 0); box(q[0], f + HUT_H - 0.02, q[1], HUT_D / 2 + 0.31, 0.06, HUT_L / 2 + 0.21, p.yaw, hut);     // (a red edge round the roof)
       q = pt(0.12, 0); box(q[0], f + HUT_H - 0.12, q[1], HUT_D / 2 + 0.28, 0.12, HUT_L / 2 + 0.18, p.yaw, pole);
     } else {
       // the back and the two ends, full height; the front to the sill, posts at its corners, the lintel over the window
-      let q = pt(-HUT_D / 2 + T, 0); box(q[0], f, q[1], T, HUT_H, HUT_L / 2, p.yaw, hut);
-      for (const e of [-1, 1]) { q = pt(0, e * (HUT_L / 2 - T)); box(q[0], f, q[1], HUT_D / 2, HUT_H, T, p.yaw, hut); }
-      q = pt(HUT_D / 2 - T, 0); box(q[0], f, q[1], T, SILL, HUT_L / 2, p.yaw, hut);
-      box(q[0], f + LINTEL, q[1], T, HUT_H - LINTEL, HUT_L / 2, p.yaw, hut);
+      let q = pt(-HUT_D / 2 + T, 0); boards(q[0], f, q[1], T, HUT_H, HUT_L / 2 - 2 * T, p.yaw);
+      for (const e of [-1, 1]) { q = pt(0, e * (HUT_L / 2 - T)); boards(q[0], f, q[1], HUT_D / 2 - 2 * T, HUT_H, T, p.yaw); }
+      q = pt(HUT_D / 2 - T, 0); boards(q[0], f, q[1], T, SILL, HUT_L / 2 - 2 * T, p.yaw);
+      boards(q[0], f + LINTEL - 0.03, q[1], T, HUT_H - LINTEL + 0.03, HUT_L / 2 - 2 * T, p.yaw);
+      // white corner boards up each corner (a board shed's trim)
+      for (const a of [-1, 1]) for (const e of [-1, 1]) { const c = pt(a * (HUT_D / 2 - T), e * (HUT_L / 2 - T)); box(c[0], f, c[1], T + 0.025, HUT_H, T + 0.025, p.yaw, frame); }
       for (const e of [-1, 1]) { const c = pt(HUT_D / 2 - T, e * (HUT_L / 2 - 0.08)); box(c[0], f + SILL, c[1], T + 0.01, LINTEL - SILL, 0.07, p.yaw, frame); }
       q = pt(HUT_D / 2 - T + 0.02, 0); box(q[0], f + SILL - 0.04, q[1], T + 0.06, 0.05, HUT_L / 2, p.yaw, frame);   // (the sill)
-      q = pt(-HUT_D / 2 + 2 * T + 0.01, 0); box(q[0], f, q[1], 0.005, HUT_H - 0.05, HUT_L / 2 - 2 * T, p.yaw, dark); // (inside, seen through the window)
+      q = pt(-HUT_D / 2 + 2 * T + 0.02, 0); box(q[0], f, q[1], 0.005, HUT_H - 0.05, HUT_L / 2 - 2 * T, p.yaw, dark); // (inside, seen through the window)
       q = pt(0.1, 0); box(q[0], f + HUT_H, q[1], HUT_D / 2 + 0.28, 0.1, HUT_L / 2 + 0.18, p.yaw, roof);
     }
     // the pole and the panel's housing (its face: the instanced LEDs)

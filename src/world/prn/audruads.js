@@ -287,7 +287,7 @@ export function loadRusso() {
   if (!russoP) russoP = (typeof FontFace === 'undefined' ? Promise.resolve() : new FontFace(RUSSO, `url(${import.meta.env.BASE_URL}fonts/russo-one-latin.woff2) format('woff2')`).load().then((f) => { document.fonts.add(f); }, () => {}));
   return russoP;
 }
-function drawSunMark(g, x, y, s, { tile = '#1a0b3b', round = true } = {}) {
+export function drawSunMark(g, x, y, s, { tile = '#1a0b3b', round = true } = {}) {
   // (the favicon: a 32-unit square, the sun's disc cut by three bands)
   g.save(); g.translate(x, y); g.scale(s / 32, s / 32);
   if (tile) { g.fillStyle = tile; g.beginPath(); if (round && g.roundRect) g.roundRect(0, 0, 32, 32, 6); else g.rect(0, 0, 32, 32); g.fill(); }

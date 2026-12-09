@@ -35,7 +35,7 @@ import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import { createRidges, ridgeSpots } from '../../race/rxridges.js';
 import { createNets } from './rxnets.js';
-import { createFeatherFlag } from './rxflag.js';
+import { createFeatherFlag, flagFontReady } from './rxflag.js';
 import RUTS from '../../race/rxruts.json';
 import THROW from '../../race/rxthrow.json';
 
@@ -569,8 +569,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       if (tractor) {
         const [x, z] = RX.tractor;
         im = g.mesh([{ x, y: h(x, z) - TRACTOR_SINK, z, road: [1, 0], colour: BLACK, hit: 0.2 }], 91, tractorTyre());
-        // (and a feather flag standing in its hole, LINNARING down it: ./rxflag.js; it goes where the tyre is shoved)
-        flag = createFeatherFlag({ group, x, z, y: h(x, z), wall: g.W, shadows });
+        tractorAt = { x, z, y: h(x, z), wall: g.W };
       } else {
         // (the 2nd and 3rd tyres set back from the road, unevenly: Martin 8 Dec 2026, "move the 2nd and 3rd row a bit more
         // inside, so the lowest level ... sticking out ever so slightly more ... sometimes make the 3rd tire more inward than
@@ -644,9 +643,15 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
     yield;
     // the orange barrier net on wooden stakes: round the ditch, along the pond, the top bend's spectators (./rxnets.js)
     nets = createNets({ group, groundY: (x, z) => world.heightAt(x, z), shadows });
+    // a feather flag standing in the tractor tyre's hole, LINNARING down it (./rxflag.js; it goes where the tyre is
+    // shoved), painted once its font is in (a few seconds at most: asked for when the module loaded)
+    if (tractorAt) {
+      for (let t = 0; t < 240 && !flagFontReady(); t++) yield;
+      flag = createFeatherFlag({ group, ...tractorAt, shadows });
+    }
     done = true;
   }
-  let clock = 0, tThump = -1, tBounce = -1, ridges = null, nets = null, flag = null;
+  let clock = 0, tThump = -1, tBounce = -1, ridges = null, nets = null, flag = null, tractorAt = null;
   // the racing line on the gravel, built a stretch at a time as the car comes (src/world/prn/rxline.js)
   const line = createRxLine(group, world);
   // the halo lines along its borders (src/world/prn/rxhalo.js; main.js sets which show)

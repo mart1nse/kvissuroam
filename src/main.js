@@ -781,7 +781,8 @@ function piritaLapping() {
   if (!lapHold) {
     const P = race.track.P, pts = [];
     for (let i = 0; i < P.length; i += 25) pts.push([P[i][0], P[i][1]]);
-    lapHold = { pts, keep: true };
+    // (ground: the sharp ground too, see groundKept below)
+    lapHold = { pts, keep: true, ground: groundKept ? { pts, lazy: true, r: groundR() || undefined } : null };
   }
   // (put far from the lap, by the map or the city's spots: let go)
   if (!lapHold.pts.some(([x, z]) => Math.abs(car.x - x) < 300 && Math.abs(car.z - z) < 300)) { lapHoldTill = 0; return false; }
@@ -789,6 +790,20 @@ function piritaLapping() {
 }
 // (?laphold=0: never, for comparing)
 const LAP_HOLD = params.get('laphold');
+// The Audru circuit's sharp ground is kept as well while lapping (Martin, 9 Dec 2026: "do some extensive perf, stutter and
+// memory tests on the pärnu tracks"; tools/pirita-audit.cjs lap=audru). The circuit folds back on itself inside a box of
+// 0.8 by 0.9 km, so its ground tiles came near, were let go and came back once or twice a lap: 66 of them, 80 megapixels of
+// pictures to the graphics card on every lap of 65 s, one a frame (a phone 55 and 64). The tiles are not fetched ahead
+// (`lazy`: what the first lap brought stays, src/world/terrain.js).
+//   a desktop keeps all of it: no picture on a lap after the first, 190 MB more on the card (508 -> 698)
+//   a phone keeps the tiles within 300 m of the lap's line: 15 megapixels a lap, 85 MB more on the card (249 -> 334; all
+//     of it was 161 MB more, 150 m 38 megapixels and 8 MB, 220 m 26 and 46). A phone holds 486 MB round the lap without it
+//     (tools/prn-phone-memory.cjs), Tartu's centre 870.
+// Pirita's lap is a 6.7 km loop that never comes back on itself: its ground kept was 290 MB more for nothing.
+// (?lapground=0: let go as elsewhere, for comparing; ?lapground=220: that many metres)
+const groundKept = PARNU && params.get('lapground') !== '0';
+// (where the sharp ground reaches 380 m, the phones' setup, which a weak desktop gets too; a desktop's reaches 560 m)
+const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 300 : 0);
 const piritaHold = () => (LAP_HOLD !== '0' && piritaLapping() ? lapHold : null);
 function groundHold() {
   if (!stage) return piritaHold();
@@ -4345,7 +4360,7 @@ function frame(ts) {
     else world.update(car.x, car.z, quality.loadRadius, quality.loadRadius + 500, (flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold, !flyIn && (sh = groundHold()) ? sh.pts : null, !!sh?.keep);
     // (the Pirita hotlap's hold keeps the map squares only: its sharp ground kept round the whole lap was 290 MB more on
     // the graphics card, for pictures that otherwise come back one a frame as the car nears them)
-    { const gh = watch?.active ? null : sh || groundHold(); terrain.update(watch?.scrubbing ? WF : camera.position, gh?.keep ? null : gh); }      // (a replay's slider being slid: see parked above)
+    { const gh = watch?.active ? null : sh || groundHold(); terrain.update(watch?.scrubbing ? WF : camera.position, gh?.keep ? gh.ground : gh); }      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
   }
   // queued building work (map squares, painted fronts, ground tiles): a few milliseconds of it every frame

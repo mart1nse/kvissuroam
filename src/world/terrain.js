@@ -746,6 +746,8 @@ export function createTerrain(world, renderer, opts) {
   // hold: { pts: [[x, z], ...], r } or null. The sharp ground within r of those points (r left out: as far as the
   // camera loads it) is loaded and kept as if the camera were near (the Majoraadi stage on a desktop: the whole stage's ground is ready behind GETTING READY
   // at its start, and nothing new comes onto the graphics card during a run; Martin 26 Nov: "no surprises")
+  // hold.lazy: held ground is not fetched for the hold's sake, only kept once the camera has brought it (a lap's ground
+  // stays from the first lap on: main.js groundKept)
   let heldWait = 0;
   function update(camPos, hold = null) {
     const want = [];
@@ -759,14 +761,14 @@ export function createTerrain(world, renderer, opts) {
         ch.held = hold.pts.some(([x, z]) => Math.hypot(ch.cx - x, ch.cz - z) < r);
       }
       const held = !!hold && ch.held;
-      if (held && ch.state !== 'hi' && ch.state !== 'failed') heldWait++;
+      if (held && !hold.lazy && ch.state !== 'hi' && ch.state !== 'failed') heldWait++;
       const k = ch.B === 1 ? (ch.d > LOD2 + 30 ? 2 : 1) : ch.B === 2 ? (ch.d < LOD2 - 30 ? 1 : ch.d > LOD4 + 30 ? 4 : 2) : ch.d < LOD4 - 30 ? 2 : 4;
       if (k !== ch.B) { ch.B = k; ch.mesh.geometry.setIndex(lodIndex(ch.seg, k)); }
       if (ch.xurl) {
         if (ch.state === 'hi' && ch.xstate === 'none' && ch.d < 200 && loading < 4) loadX(ch);
         else if (ch.xstate === 'on' && ch.d > 300) dropX(ch);
       }
-      if (ch.state === 'low' && (ch.d < rHi || held)) want.push(ch);
+      if (ch.state === 'low' && (ch.d < rHi || (held && !hold.lazy))) want.push(ch);
       else if (ch.state === 'hi' && ch.d > rHi + 260 && !held) {
         dropX(ch);
         setMat(ch, matLow);

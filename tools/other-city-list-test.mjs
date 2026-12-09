@@ -53,7 +53,7 @@ async function open(ctx, query) {
     }
     window.WebSocket = FakeWS;
   }, { players });
-  await p.goto(`http://localhost:${port}/?q=low&trees=old&lite=1${query}`, { timeout: 180000 });
+  await p.goto(`http://localhost:${port}/?audru=0&q=low&trees=old&lite=1${query}`, { timeout: 180000 });
   await p.waitForFunction(() => window.__game?.car, null, { timeout: 180000 });
   await p.evaluate(() => __game.startDriving());
   await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying, null, { timeout: 180000 });

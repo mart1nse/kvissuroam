@@ -120,6 +120,7 @@
   .who .st b.hot { color: #ffe08a; font-weight: 700; }
   .who .st b.hot.pirita { color: #ffa8d2; }
   .who .st b.hot.velo { color: #9ff2d8; }
+  .who .st b.hot.audru { color: #c9b6ff; }
   .who .more { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; opacity: .8; }
 </style>
 </head>
@@ -132,7 +133,7 @@
     </div>
     <div class="pick">
       <div class="range city" role="group" aria-label="City">
-        <button data-city="all">Both cities</button><button data-city="tartu">Tartu</button><button data-city="tallinn">Tallinn</button>
+        <button data-city="all">All cities</button><button data-city="tartu">Tartu</button><button data-city="tallinn">Tallinn</button><button data-city="parnu">Pärnu</button>
       </div>
       <div class="range days" role="group" aria-label="Period">
         <button data-days="1">24 h</button><button data-days="7">7 days</button><button data-days="30">30 days</button><button data-days="90">90 days</button><button data-days="0">All time</button>
@@ -141,7 +142,7 @@
   </header>
   <section id="online" class="card" aria-live="polite"><h2><span class="live"></span>Online now</h2><p class="note">Loading…</p></section>
   <main id="out"><p class="status">Loading…</p></main>
-  <footer>Counted since 20 November 2026; Tallinn apart from Tartu since 1 December 2026. Visitor counts from Cloudflare Web Analytics are separate. <a href="/">Play LINNARING</a></footer>
+  <footer>Counted since 20 November 2026; Tallinn apart from Tartu since 1 December 2026, Pärnu since it opened on 9 December 2026. Visitor counts from Cloudflare Web Analytics are separate. <a href="/">Play LINNARING</a></footer>
 </div>
 <div id="tip"></div>
 <script>
@@ -151,9 +152,11 @@
   // Both cities (the default; Martin 1 Dec 2026: "the combined view just includes everything and adds them together ...
   // just leave different tallinn rows for the circuit specific stats"): the shared cards add Tartu and Tallinn together,
   // each city's circuits have their own cards, and the map card has a button for each city's map. Tartu or Tallinn
-  // alone too ("still leave the toggle options"), as #city=tallinn beside the period.
+  // alone too ("still leave the toggle options"), as #city=tallinn beside the period. Pärnu the third since its launch
+  // (9 Dec 2026): the Audru circuit and the rallycross have their own cards, its map its own button.
   var city = 'all', mapPick = 'tartu';
-  try { var mc0 = /city=(tartu|tallinn)/.exec(location.hash); if (mc0) city = mc0[1]; } catch (e) {}
+  var CITIES = ['tartu', 'tallinn', 'parnu'];
+  try { var mc0 = /city=(tartu|tallinn|parnu)/.exec(location.hash); if (mc0) city = mc0[1]; } catch (e) {}
   var mapOf = function () { return city === 'all' ? mapPick : city; };
   var C = { cyan: '#2ff3ff', pink: '#ff5fa2', hot: '#ff2bd6', sun: '#ffd45e', violet: '#8a3ffc', orange: '#ff8014' };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
@@ -221,21 +224,22 @@
   window.__allOnline = function (on) { onlineAll = on !== false; loadOnline(); };
   var ago = function (ms) { var m = Math.floor(ms / 60000); return m < 1 ? 'just joined' : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
   // (Tallinn has its own room and its own list, Martin 1 Dec 2026: both cities' lists, or the picked city's)
-  var CITY_NAME = { tartu: 'Tartu', tallinn: 'Tallinn' };
-  var HOT = { pirita: 'Pirita-Kose', velo: 'Velodrome', toome: 'Toomemägi' };
+  var CITY_NAME = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu' };
+  var HOT = { pirita: 'Pirita-Kose', velo: 'Velodrome', toome: 'Toomemägi', audru: 'Audru' };
   var DRAG = { race: 'drag race', prac: 'drag practice', line: 'on the drag line', done: 'drag run done' };
   function renderOnline() {
     var el = document.getElementById('online');
-    var cs = (city === 'all' ? ['tartu', 'tallinn'] : [city]).filter(function (c) { return onlineData[c]; });
+    var cs = (city === 'all' ? CITIES : [city]).filter(function (c) { return onlineData[c]; });
     if (!cs.length) return;
     // the total online at the top and in the tab's title (Martin 2 Dec 2026: "show on the top, total online as well ...
     // linnaring . stats . online:"), of the cities shown: everyone in the game, as each list's first line counts them
     var n = cs.reduce(function (a, c) { var o = onlineData[c]; return a + (o.total != null ? o.total : (o.players || []).length + (o.more || 0)); }, 0);
     document.getElementById('onl').textContent = ' · ' + n + ' ONLINE';
     document.title = 'LINNARING · STATS · ' + n + ' ONLINE';
-    el.innerHTML = cs.map(function (c) { return onlineHtml(onlineData[c], cs.length > 1 ? CITY_NAME[c] : null, c === 'tallinn'); }).join('');
+    el.innerHTML = cs.map(function (c) { return onlineHtml(onlineData[c], cs.length > 1 ? CITY_NAME[c] : null, c); }).join('');
   }
-  function onlineHtml(o, title, tln) {
+  function onlineHtml(o, title, c) {
+    var named = c !== 'tartu' ? CITY_NAME[c] : null;     // (Tartu alone: "in the game", as before the other cities)
     var ps = o.players || [], drv = o.drv != null ? o.drv : ps.filter(function (p) { return p.drv; }).length;
     // (those on a Majoraadi run at the top, Martin 26 Nov; the server sends them first too, this keeps an older answer in order)
     // (then the drag strip's group: on a run or a line, or done with a run under a minute ago, Martin 4 Dec 2026:
@@ -244,7 +248,7 @@
     var rank = function (p) { return p.at === 'stage' ? 0 : p.drag ? 1 + ['race', 'prac', 'line', 'done'].indexOf(p.drag) / 10 : 2; };
     ps = ps.slice().sort(function (x, y) { return rank(x) - rank(y); });
     var all = o.total != null ? o.total : ps.length + (o.more || 0);
-    var note = all ? fmt(all) + (all === 1 ? ' player' : ' players') + ' in ' + (tln ? 'Tallinn' : title ? 'Tartu' : 'the game') + ', ' + fmt(drv) + ' driving on the map' + ((o.at || {}).hot ? ' (' + fmt(o.at.hot) + ' on a hotlap)' : '') + '.' : 'Nobody is playing ' + (title ? 'in ' + title + ' ' : '') + 'right now.';
+    var note = all ? fmt(all) + (all === 1 ? ' player' : ' players') + ' in ' + (title || named || 'the game') + ', ' + fmt(drv) + ' driving on the map' + ((o.at || {}).hot ? ' (' + fmt(o.at.hot) + ' on a hotlap)' : '') + '.' : 'Nobody is playing ' + (title ? 'in ' + title + ' ' : '') + 'right now.';
     // (the ones not driving, 25 Nov: Martin asked who the 40 of 96 not driving were)
     var at = o.at || {}, parts = [];
     if (at.drag) note = note.replace(/\.$/, '') + ', ' + fmt(at.drag) + ' at the Ülenurme drag strip.';
@@ -267,16 +271,16 @@
       if (p.at === 'stage') return '<span class="st stage">Majoraadi stage</span>';
       return '<span class="st">' + ({ away: 'background tab', watch: 'watching', start: 'just opened' }[p.at] || 'in the garage') + '</span>';
     };
-    return '<h2><span class="live"></span>Online now' + (title ? ' in ' + title : tln ? ' in Tallinn' : '') + '</h2><p class="note">' + note + ' Names as the game shows them; updates every 20 s.</p>' + (ps.length ? '<ul class="who">' + ps.map(function (p) {
+    return '<h2><span class="live"></span>Online now' + (title || named ? ' in ' + (title || named) : '') + '</h2><p class="note">' + note + ' Names as the game shows them; updates every 20 s.</p>' + (ps.length ? '<ul class="who">' + ps.map(function (p) {
       return '<li data-tip="' + esc('online for ' + ago(o.now - p.since)) + '"><span class="nm">' + esc(p.name) + '</span><span class="car">' + esc(carNames[p.car] || p.car) + '</span>' + st(p) + '</li>';
     }).join('') + (o.more ? '<li><button type="button" class="more" onclick="__allOnline()">and ' + fmt(o.more) + ' more</button></li>' : onlineAll && ps.length > 60 ? '<li><button type="button" class="more" onclick="__allOnline(false)">show fewer</button></li>' : '') + '</ul>' : '');
   }
   function loadOnline() {
     clearTimeout(onlineTimer);
     if (document.hidden) return;
-    var cs = city === 'all' ? ['tartu', 'tallinn'] : [city];
+    var cs = city === 'all' ? CITIES : [city];
     Promise.all(cs.map(function (c) {
-      var q = (onlineAll ? ['all=1'] : []).concat(c === 'tallinn' ? ['city=tallinn'] : []);
+      var q = (onlineAll ? ['all=1'] : []).concat(c !== 'tartu' ? ['city=' + c] : []);
       return fetch('/api/online' + (q.length ? '?' + q.join('&') : ''), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (o) { onlineData[c] = o; }, function () {});
     })).then(renderOnline).then(function () { onlineTimer = setTimeout(loadOnline, 20000); });
@@ -291,7 +295,7 @@
     var P = d.players || {}, n = P.n || {};
     var body = '<div class="pair"><div><h3>' + (d.hours ? 'In the last 24 hours' : 'In this period') + '</h3>' + (P.from ? bars([
       ['opened the game', n.all || 0], ['drove', n.drive || 0], ['drove online', n.online || 0],
-      [city === 'tallinn' ? 'Pirita-Kose lap' : city === 'tartu' ? 'Toomemägi lap' : 'a timed lap', n.lap || 0], ['online race', n.race || 0]].concat(city === 'tallinn' ? [] : [['Majoraadi run', n.stage || 0]]), { keep: true, share: false }) : '<p class="empty">Nothing yet.</p>') +
+      [({ tallinn: 'Pirita-Kose lap', tartu: 'Toomemägi lap', parnu: 'Audru lap' })[city] || 'a timed lap', n.lap || 0], ['online race', n.race || 0]].concat(city === 'all' || city === 'tartu' ? [['Majoraadi run', n.stage || 0]] : []), { keep: true, share: false }) : '<p class="empty">Nothing yet.</p>') +
       (!d.hours && d.days > 1 && n.all && P.sum > n.all ? '<p class="note">A player came on ' + fmt(P.sum / n.all, 1) + ' different days of this period on average.</p>' : '') +
       ((d.drivers || {}).n ? '<p class="note">' + fmt(d.drivers.n) + ' driver ' + (d.drivers.n === 1 ? 'name' : 'names') + ' drove online.</p>' : '') + '</div>';
     if (days.length) {
@@ -346,7 +350,9 @@
     carNames = d.names || carNames; renderOnline();
     var t = d.total || {}, misc = t.misc || {}, laps = t.laps || {};
     // each city's own figures: the whole answer for one city, its part of `split` for both
-    var SP = city === 'all' ? d.split || { tartu: t, tallinn: {} } : { tartu: t, tallinn: t };
+    var SP = city === 'all' ? d.split || { tartu: t, tallinn: {}, parnu: {} } : { tartu: t, tallinn: t, parnu: t };
+    SP.parnu = SP.parnu || {};
+    var has = function (c) { return city === 'all' || city === c; };
     var sessions = t.sessions || 0, drove = t.drove || 0;
     var h = '';
     h += '<div class="tiles">' + [
@@ -355,10 +361,11 @@
       [fmt(drove), 'pressed DRIVE', pct(drove, sessions) + ' of visits'],
       [dur(t.drive), 'driven', sessions ? dur((t.drive || 0) / Math.max(1, drove)) + ' per driver' : ''],
       [fmt(t.km, (t.km || 0) < 100 ? 1 : 0) + ' km', 'distance', fmt(misc.drives || 0) + ' DRIVE presses'],
-      [fmt(laps.finish), city === 'tallinn' ? 'Pirita-Kose laps finished' : city === 'tartu' ? 'Toomemägi laps finished' : 'circuit laps finished', fmt(laps.start) + ' started'],
-    ].concat(city !== 'tallinn' ? [[fmt((SP.tartu.stage || {}).finish), 'Majoraadi runs finished', fmt((SP.tartu.stage || {}).start) + ' started'],
+      [fmt(laps.finish), ({ tallinn: 'Pirita-Kose laps finished', tartu: 'Toomemägi laps finished', parnu: 'Audru circuit laps finished' })[city] || 'circuit laps finished', fmt(laps.start) + ' started'],
+    ].concat(has('tartu') ? [[fmt((SP.tartu.stage || {}).finish), 'Majoraadi runs finished', fmt((SP.tartu.stage || {}).start) + ' started'],
       [fmt((SP.tartu.drag || {}).runs), 'drag strip runs', fmt((SP.tartu.drag || {}).races) + ' races of two']] : [],
-      city !== 'tartu' ? [[fmt((SP.tallinn.tl || {})['velo:finish']), 'velodrome laps finished', fmt((SP.tallinn.tl || {})['tower:finish']) + ' TV tower terrace laps']] : []).concat([
+      has('tallinn') ? [[fmt((SP.tallinn.tl || {})['velo:finish']), 'velodrome laps finished', fmt((SP.tallinn.tl || {})['tower:finish']) + ' TV tower terrace laps']] : [],
+      has('parnu') ? [[fmt((SP.parnu.tl || {})['rx:finish']), 'rallycross laps finished', fmt((SP.parnu.tl || {})['rx:start']) + ' started']] : []).concat([
       [fmt(t.peak), 'most online at once', fmt(misc.mp || 0) + ' visits met another car'],
       [fmt((t.race || {}).n), 'online races', fmt((t.race || {}).racers) + ' racers on the grid'],
     ]).concat(perDay(d, t)).map(function (x) { return '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small></div>'; }).join('') + '</div>';
@@ -372,7 +379,7 @@
       for (var i = 23; i >= 0; i--) {
         var at = hr0 - i * 36e5, lab = new Date(at).toLocaleTimeString('en-GB', { timeZone: 'Europe/Tallinn', hour: '2-digit', minute: '2-digit' });
         var r0 = byHr[at] || { sessions: 0, drove: 0 };
-        days.push({ day: lab, u: r0.u, dn: r0.dn, sessions: r0.sessions, drove: r0.drove, drive: r0.drive, km: r0.km, laps: r0.laps, ls: r0.ls, stage: r0.stage, races: r0.races, velo: r0.velo, tower: r0.tower, drag: r0.drag, tln: r0.tln });
+        days.push({ day: lab, u: r0.u, dn: r0.dn, sessions: r0.sessions, drove: r0.drove, drive: r0.drive, km: r0.km, laps: r0.laps, ls: r0.ls, stage: r0.stage, races: r0.races, velo: r0.velo, tower: r0.tower, rx: r0.rx, drag: r0.drag, tln: r0.tln, prn: r0.prn });
       }
     } else if (d.days > 1) {
       var byDay = {};
@@ -416,7 +423,10 @@
     h += freezes(t);
     h += hitches(t);
     // where people drive
-    h += card('Where people drive in ' + (mapOf() === 'tallinn' ? 'Tallinn' : 'Tartu'), 'Time driven in each ' + d.heat + ' m square. ' + (mapOf() === 'tallinn' ? 'The pink line is the Pirita-Kose lap, the yellow dot the start.' : 'The pink line is the Toomemägi lap, the orange one the Majoraadi stage, the yellow dot the start.') + ' Scroll to zoom, drag to move, double-click to fit.', '<canvas id="map"></canvas><div class="scale"><span>less</span><i></i><span>more</span>' + (city === 'all' && d.heatTln ? '<button id="mapcity" type="button">' + (mapPick === 'tallinn' ? 'Show Tartu' : 'Show Tallinn') + '</button>' : '') + '<button id="whole" type="button">' + (wholeMap ? 'Zoom to the driving' : 'Whole map') + '</button>' + (!(city === 'all' && mapPick === 'tallinn') && frzHeat(t) ? '<button id="frzmap" type="button">' + (frzMap ? 'Show driving' : 'Show freezes') + '</button>' : '') + '</div>', true);
+    var MAPLINE = { tartu: 'The pink line is the Toomemägi lap, the orange one the Majoraadi stage, the yellow dot the start.', tallinn: 'The pink line is the Pirita-Kose lap, the yellow dot the start.', parnu: 'The pink line is the Audru circuit, the orange one the rallycross, the yellow dot the start.' };
+    // (all cities: a button for each other city's map, Tallinn's and Pärnu's squares from heatTln and heatPrn)
+    var mapBtns = city === 'all' && (d.heatTln || d.heatPrn) ? CITIES.filter(function (c) { return c !== mapPick; }).map(function (c) { return '<button class="mapcity" data-c="' + c + '" type="button">Show ' + CITY_NAME[c] + '</button>'; }).join('') : '';
+    h += card('Where people drive in ' + CITY_NAME[mapOf()], 'Time driven in each ' + d.heat + ' m square. ' + MAPLINE[mapOf()] + ' Scroll to zoom, drag to move, double-click to fit.', '<canvas id="map"></canvas><div class="scale"><span>less</span><i></i><span>more</span>' + mapBtns + '<button id="whole" type="button">' + (wholeMap ? 'Zoom to the driving' : 'Whole map') + '</button>' + (!(city === 'all' && mapPick !== 'tartu') && frzHeat(t) ? '<button id="frzmap" type="button">' + (frzMap ? 'Show driving' : 'Show freezes') + '</button>' : '') + '</div>', true);
 
     // the ten driver names with the most time driven online (Martin 2026-11-26; worker/stats.js addDrivers)
     var td = d.drivers || {}, tops = td.top || [];
@@ -430,23 +440,32 @@
     var part = function (c) {
       if (city !== 'all') return days;
       return days.map(function (r) {
-        var x = r.tln || {};
-        return c === 'tallinn' ? { day: r.day, ls: x.ls || 0, laps: x.laps || 0, velo: x.velo || 0, tower: x.tower || 0 } : { day: r.day, ls: (r.ls || 0) - (x.ls || 0), laps: (r.laps || 0) - (x.laps || 0) };
+        var x = r.tln || {}, y = r.prn || {};
+        return c === 'tallinn' ? { day: r.day, ls: x.ls || 0, laps: x.laps || 0, velo: x.velo || 0, tower: x.tower || 0 }
+          : c === 'parnu' ? { day: r.day, ls: y.ls || 0, laps: y.laps || 0, rx: y.rx || 0 }
+          : { day: r.day, ls: (r.ls || 0) - (x.ls || 0) - (y.ls || 0), laps: (r.laps || 0) - (x.laps || 0) - (y.laps || 0) };
       });
     };
-    if (city !== 'tallinn') {
+    if (has('tartu')) {
       if (city === 'all') h += '<h2 class="city">Tartu</h2>';
       h += lapCards(SP.tartu, name, d.board || {}, part('tartu'), d.hours, LAPS.toomemagi);
       h += stageCards(SP.tartu, name, d.board || {});
       h += dragCards(SP.tartu, name, d.board || {}, days, d.hours);
       h += races(SP.tartu, name, LAPS.toomemagi, city === 'all');
     }
-    if (city !== 'tartu') {
+    if (has('tallinn')) {
       if (city === 'all') h += '<h2 class="city">Tallinn</h2>';
       var BT = d.boardTln || {};
       h += lapCards(SP.tallinn, name, { toomemagi: BT.toomemagi }, part('tallinn'), d.hours, LAPS.pirita);
       h += shortCards(SP.tallinn, name, BT);
       h += races(SP.tallinn, name, LAPS.pirita, city === 'all');
+    }
+    if (has('parnu')) {
+      if (city === 'all') h += '<h2 class="city">Pärnu</h2>';
+      var BP = d.boardPrn || {};
+      h += lapCards(SP.parnu, name, { toomemagi: BP.toomemagi }, part('parnu'), d.hours, LAPS.audru);
+      h += rxCards(SP.parnu, name, BP);
+      h += races(SP.parnu, name, LAPS.audru, city === 'all');
     }
 
     // devices by visits and by time spent driving, in the same order so the two can be compared at a glance
@@ -492,11 +511,10 @@
 
     h += '</div>';
     out.innerHTML = h;
-    var tlnMap = city === 'all' && mapPick === 'tallinn';
-    var heatNow = function () { return tlnMap ? d.heatTln || {} : frzMap && frzHeat(t) ? frzHeat(t) : t.heat || {}; };
+    var awayMap = city === 'all' && mapPick !== 'tartu';
+    var heatNow = function () { return awayMap ? (mapPick === 'parnu' ? d.heatPrn : d.heatTln) || {} : frzMap && frzHeat(t) ? frzHeat(t) : t.heat || {}; };
     drawMap(heatNow(), d.heat);
-    var cb = document.getElementById('mapcity');
-    if (cb) cb.onclick = function () { mapPick = tlnMap ? 'tartu' : 'tallinn'; view = null; render(d); };
+    document.querySelectorAll('button.mapcity').forEach(function (cb) { cb.onclick = function () { mapPick = cb.dataset.c; view = null; render(d); }; });
     var fb = document.getElementById('frzmap');
     if (fb) fb.onclick = function () { frzMap = !frzMap; view = null; fb.textContent = frzMap ? 'Show driving' : 'Show freezes'; drawMap(frzMap ? frzHeat(t) : t.heat || {}, d.heat); };
   }
@@ -595,6 +613,10 @@
       race: 'five laps of the Pirita velodrome, the grid in the last race\'s order turned round. Until 3 December 2026 they were one lap of the Pirita-Kose circuit; those are counted here too',
       rc: { limit: '3:00', late: '20 s', still: '20 s', idle: '30 s', older: ' (7:00 on Pirita-Kose until 3 December)' }, onRace: 'and online races on it until 3 December 2026',
       about: 'The 6 km Pirita-Kose-Kloostrimetsa circuit in Tallinn, a flying lap from its line. Counted since Tallinn opened on 1 December 2026.' },
+    // (Pärnu's Audru circuit, under the same lap code again, counted from Pärnu's launch on 9 Dec 2026)
+    audru: { name: 'Audru circuit', line: 'on the pit straight', button: 'AUDRU CIRCUIT', cps: 3, city: 'Pärnu', race: 'one lap of the Audru circuit from its grid',
+      rc: { limit: '7:00', late: '2:30', still: 'a minute', idle: 'a minute' }, onRace: 'online races too',
+      about: 'The 3.2 km Audru circuit by Pärnu, a flying lap from its line on the pit straight. Counted since Pärnu opened on 9 December 2026.' },
   };
   function lapCards(t, name, board, days, hourly, X) {
     X = X || LAPS.toomemagi;
@@ -737,36 +759,37 @@
   // and the visits of each per day or hour. Counted apart since Tallinn opened on 1 Dec 2026; before that Tartu's figures
   // had Tallinn's few test drives in them.
   function byCity(d, days) {
-    var A = d.split.tartu || {}, B = d.split.tallinn || {};
+    var A = d.split.tartu || {}, B = d.split.tallinn || {}, P = d.split.parnu || {};
     var pl = function (X) { return X.players && X.players.from ? fmt((X.players.n || {}).all) : '–'; };
     var ld = function (X, k) { return X.load && X.load[k] != null ? fmt(X.load[k], k === 'on' ? 1 : 0) : '–'; };
     var rows = [
-      ['Visits', fmt(A.sessions), fmt(B.sessions)],
-      ['Different players', pl(A), pl(B)],
-      ['Pressed DRIVE', fmt(A.drove), fmt(B.drove)],
-      ['Driven', dur(A.drive), dur(B.drive)],
-      ['Distance', km(A.km || 0), km(B.km || 0)],
-      ['Online at the busiest minute', ld(A, 'onMax'), ld(B, 'onMax')],
-      ['Online on average', ld(A, 'on'), ld(B, 'on')],
-      ['Circuit laps finished', fmt((A.laps || {}).finish) + ' <small>Toomemägi</small>', fmt((B.laps || {}).finish) + ' <small>Pirita-Kose</small>'],
-      ['Online races', fmt((A.race || {}).n), fmt((B.race || {}).n)],
+      ['Visits', fmt(A.sessions), fmt(B.sessions), fmt(P.sessions)],
+      ['Different players', pl(A), pl(B), pl(P)],
+      ['Pressed DRIVE', fmt(A.drove), fmt(B.drove), fmt(P.drove)],
+      ['Driven', dur(A.drive), dur(B.drive), dur(P.drive)],
+      ['Distance', km(A.km || 0), km(B.km || 0), km(P.km || 0)],
+      ['Online at the busiest minute', ld(A, 'onMax'), ld(B, 'onMax'), ld(P, 'onMax')],
+      ['Online on average', ld(A, 'on'), ld(B, 'on'), ld(P, 'on')],
+      ['Circuit laps finished', fmt((A.laps || {}).finish) + ' <small>Toomemägi</small>', fmt((B.laps || {}).finish) + ' <small>Pirita-Kose</small>', fmt((P.laps || {}).finish) + ' <small>Audru</small>'],
+      ['Online races', fmt((A.race || {}).n), fmt((B.race || {}).n), fmt((P.race || {}).n)],
     ];
-    var body = '<div class="pair"><div><table class="rtab cities"><thead><tr><th></th><th class="n">Tartu</th><th class="n">Tallinn</th></tr></thead><tbody>' + rows.map(function (r) {
-      return '<tr><td>' + r[0] + '</td><td class="n"><b>' + r[1] + '</b></td><td class="n"><b>' + r[2] + '</b></td></tr>';
+    var body = '<div class="pair"><div><table class="rtab cities"><thead><tr><th></th><th class="n">Tartu</th><th class="n">Tallinn</th><th class="n">Pärnu</th></tr></thead><tbody>' + rows.map(function (r) {
+      return '<tr><td>' + r[0] + '</td><td class="n"><b>' + r[1] + '</b></td><td class="n"><b>' + r[2] + '</b></td><td class="n"><b>' + r[3] + '</b></td></tr>';
     }).join('') + '</tbody></table></div>';
     if (days.length) {
       var mx = Math.max(1, Math.max.apply(null, days.map(function (r) { return r.sessions || 0; })));
       var cols = days.map(function (r) {
-        var b = Math.min(r.sessions || 0, (r.tln || {}).sessions || 0), a = (r.sessions || 0) - b;
-        return '<div class="col" data-tip="' + esc(r.day) + '<br>Tartu ' + fmt(a) + ' · Tallinn ' + fmt(b) + ' visits">' +
+        var b = Math.min(r.sessions || 0, (r.tln || {}).sessions || 0), c = Math.min((r.sessions || 0) - b, (r.prn || {}).sessions || 0), a = (r.sessions || 0) - b - c;
+        return '<div class="col" data-tip="' + esc(r.day) + '<br>Tartu ' + fmt(a) + ' · Tallinn ' + fmt(b) + ' · Pärnu ' + fmt(c) + ' visits">' +
+          (c ? '<div class="seg" style="height:' + (c / mx * 100) + '%;background:' + C.sun + '"></div>' : '') +
           (b ? '<div class="seg" style="height:' + (b / mx * 100) + '%;background:' + C.pink + '"></div>' : '') +
           (a ? '<div class="seg" style="height:' + (a / mx * 100) + '%;background:' + C.cyan + '"></div>' : '') + '</div>';
       }).join('');
-      body += '<div><h3>Visits ' + (d.hours ? 'hour by hour' : 'per day') + '</h3><div class="legend"><span><i style="background:' + C.cyan + '"></i>Tartu</span><span><i style="background:' + C.pink + '"></i>Tallinn</span></div>' +
+      body += '<div><h3>Visits ' + (d.hours ? 'hour by hour' : 'per day') + '</h3><div class="legend"><span><i style="background:' + C.cyan + '"></i>Tartu</span><span><i style="background:' + C.pink + '"></i>Tallinn</span><span><i style="background:' + C.sun + '"></i>Pärnu</span></div>' +
         chart(cols, mx) + '<div class="axis"><span>' + esc(days[0].day) + '</span><span>' + fmt(mx) + ' at most</span><span>' + esc(days[days.length - 1].day) + '</span></div></div>';
     }
-    body += '</div><p class="note foot">The busiest minute of the two together is ' + (d.load && d.load.onMax != null ? fmt(d.load.onMax) + ' online' : 'not counted yet') + '. Each city has its own room with its own 100 places. Tallinn is counted apart from the evening of 1 December 2026; Tartu\'s figures before that have Tallinn\'s test drives and its first launch hour in them.</p>';
-    return card('Tartu and Tallinn', null, body, true);
+    body += '</div><p class="note foot">The busiest minute of the three together is ' + (d.load && d.load.onMax != null ? fmt(d.load.onMax) + ' online' : 'not counted yet') + '. Each city has its own room with its own 100 places. Tallinn is counted apart from the evening of 1 December 2026, Pärnu from its launch on 9 December 2026; Tartu\'s figures before that have Tallinn\'s test drives and its first launch hour in them.</p>';
+    return card('Tartu, Tallinn and Pärnu', null, body, true);
   }
 
   // ---- Tallinn's two short laps (src/stats.js short(), from 1 Dec 2026): the Pirita velodrome and the TV tower's terrace,
@@ -789,6 +812,24 @@
     if (tf) h += card('Terrace laps finished per car', null, bars(rowsOf(tc, name), { colour: C.sun, top: 12 }));
     if (board.velo) h += boardCard('Velodrome board, all time', board.velo, name, C.pink, 'laps');
     if (board.tower) h += boardCard('TV tower terrace board, all time', board.tower, name, C.sun, 'best laps');
+    return h;
+  }
+
+  // ---- Pärnu's Audru rallycross (src/stats.js short('rx'), from Pärnu's launch on 9 Dec 2026), with its board all time
+  // (Pärnu's lobby: worker/lapsum.js, the track 'rx')
+  function rxCards(t, name, board) {
+    var S = t.tl || {}, cars = {};
+    Object.keys(t.tlCar || {}).forEach(function (k) { if (k.indexOf('rx:') === 0) cars[k.slice(3)] = t.tlCar[k]; });
+    var rs = S['rx:start'] || 0, rf = S['rx:finish'] || 0, T = t.runT || {}, K = t.runKm || {};
+    var h = card('Audru rallycross', 'The rallycross track inside the Audru circuit, gravel and tarmac, flying laps from its finish line. Counted since Pärnu opened on 9 December 2026.', numRow([
+      [fmt(rs), 'rallycross laps started', 'The lap clock started on the finish line; every finish starts the next lap.'],
+      [fmt(rf), 'rallycross laps finished', pct(rf, rs) + ' of the laps started.'],
+      [fmt(S['rx:x']), 'rallycross laps cancelled', 'Off the course, the wrong way, behind a tyre wall, or cancelled by its other rules.'],
+      [fmt(S['rx:pen']), 'rallycross penalties', 'Times a lap got penalty seconds for a cut corner.'],
+      [T.rx ? dur(T.rx) : '–', 'driven on the rallycross', 'Time on a running rallycross lap, ' + (K.rx ? km(K.rx) : 'no km') + '.'],
+    ]), true);
+    if (rf) h += card('Rallycross laps finished per car', null, bars(rowsOf(cars, name), { colour: C.orange, top: 12 }));
+    if (board.rx) h += boardCard('Rallycross board, all time', board.rx, name, C.orange, 'laps');
     return h;
   }
 
@@ -995,10 +1036,11 @@
   function drawMap(heat, cell) {
     var cv = document.getElementById('map');
     if (!cv) return;
-    // (each city its own outline: Tallinn's public/stats-map-tln.json, from CITY=tallinn node tools/stats-map.mjs)
+    // (each city its own outline: Tallinn's public/stats-map-tln.json, from CITY=tallinn node tools/stats-map.mjs; Pärnu's
+    // public/stats-map-prn.json, CITY=parnu)
     var mc = mapOf();
     if (mapCity !== mc) { mapCity = mc; mapData = null; mapReq = null; }
-    if (!mapData) { (mapReq = mapReq || fetch(mc === 'tallinn' ? '/stats-map-tln.json' : '/stats-map.json').then(function (r) { return r.json(); })).then(function (m) { if (mapCity === mc) { mapData = m; drawMap(heat, cell); } }, function () {}); }
+    if (!mapData) { (mapReq = mapReq || fetch(mc === 'tallinn' ? '/stats-map-tln.json' : mc === 'parnu' ? '/stats-map-prn.json' : '/stats-map.json').then(function (r) { return r.json(); })).then(function (m) { if (mapCity === mc) { mapData = m; drawMap(heat, cell); } }, function () {}); }
     var dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     var ctx = cv.getContext('2d');

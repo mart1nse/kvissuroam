@@ -15,7 +15,9 @@
 //      sighting, and how much of each leeway ordinary play used (a note when it is over six tenths)
 // Both cities' rooms are read (Tallinn's since its launch, 1 Dec 2026: Pirita-Kose under the track name 'toomemagi' as its
 // room keeps it, the velodrome's laps with the banking's grip as the server judges them, and the terrace board's list);
-// a line about Tallinn says so. --city tartu or --city tallinn reads one.
+// a line about Tallinn says so. Pärnu's since its launch, 9 Dec 2026: the Audru circuit under 'toomemagi', the rallycross
+// under 'rx' through its own rules again (worker/rxcheck.js) and its gravel judged as loose as the server does.
+// --city tartu, --city tallinn or --city parnu reads one.
 // Prints one line when all is well, and a line for each thing worth a look. --from reads laps.json and
 // replay-<track>-<car>.gz from a folder instead of the site (the test of this script does).
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -29,6 +31,7 @@ register('data:text/javascript,' + encodeURIComponent(`export async function loa
   return n(u, c);
 }`));
 const { stageCheck } = await import('../worker/stagecheck.js');
+const { rxCheck, rxLoose } = await import('../worker/rxcheck.js');
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const SITE = arg('site', 'https://www.linnaring.com'), FROM = arg('from'), OUT = arg('json');
@@ -43,7 +46,7 @@ const fmt = (ms) => `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(2
 let CITY = 'tartu';
 const VELO_GRIP_K = 2.4;           // the velodrome's banking, as worker/index.js judges its laps
 async function get(path, kind) {
-  if (CITY === 'tallinn') path += `${path.includes('?') ? '&' : '?'}city=tallinn`;
+  if (CITY !== 'tartu') path += `${path.includes('?') ? '&' : '?'}city=${CITY}`;
   if (FROM) {
     if (path.startsWith('/api/laps.json')) return JSON.parse(readFileSync(`${FROM}/laps.json`));
     if (path.includes('refused')) return existsSync(`${FROM}/refused.json`) ? JSON.parse(readFileSync(`${FROM}/refused.json`)) : [];
@@ -98,6 +101,11 @@ async function audit(city) {
       // (a car with thrusters leaves the start line harder than the others: on BOOST, and since 27 Nov on its motors)
       row.stage = stageCheck(xs, zs, l.pen || 0, boosted ? lim.gas.launch : lim?.full?.pull?.[0] || 0, where);
       if (row.stage) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE RUN DOES NOT HOLD by the stage's rules (${row.stage})`);
+    }
+    if (l.track === 'rx') {
+      row.rx = rxCheck(xs, zs, l.pen || 0);
+      if (row.rx) notes.push(`${l.track} ${l.car} ${fmt(l.ms)} ${l.name}: THE LAP DOES NOT HOLD by the rallycross's rules (${row.rx})`);
+      where.loose = rxLoose(xs, zs);
     }
     if (!lim) { row.note = 'not judged'; continue; }
     const j = judgeDrive(xs, zs, ys, lim, { roll, loose: where.loose, noGas: !boosted, ...(l.track === 'velo' ? { grip: VELO_GRIP_K } : {}) });   // (a stage run's gravel against gravel's grip)
@@ -194,13 +202,14 @@ async function audit(city) {
   // (Tallinn's terrace board on the TV tower: listed only, the server judges those laps as they come, src/world/tln/towerrules.js)
   let tower = '';
   if (city === 'tallinn' && !FROM) { const t = await get('/api/towerlaps').catch(() => null); out.tower = t?.top || []; tower = ` Terrace board: ${out.tower.length} names${out.tower[0] ? `, best ${fmt(out.tower[0].ms)} ${out.tower[0].name} (${out.tower[0].car})` : ''}.`; }
-  console.log(`BOARDS${city === 'tallinn' ? ' (Tallinn)' : both ? ' (Tartu)' : ''}: ${out.records.length} records (${judged} drives judged against their car), ${[...byCar.values()].reduce((s, r) => s + r.length, 0)} laps' split times compared.${tower} ${notes.length ? `${notes.length} worth a look:` : 'Nothing stands out.'}`);
+  console.log(`BOARDS${city === 'tallinn' ? ' (Tallinn)' : city === 'parnu' ? ' (Pärnu)' : both ? ' (Tartu)' : ''}: ${out.records.length} records (${judged} drives judged against their car), ${[...byCar.values()].reduce((s, r) => s + r.length, 0)} laps' split times compared.${tower} ${notes.length ? `${notes.length} worth a look:` : 'Nothing stands out.'}`);
   for (const n of notes) console.log(`  ${n}`);
   console.log(`  refused by the server in the last 24 h (of its last 50): ${ref || 'none'}`);
   for (const r of room) console.log(`  ${r}`);
   return out;
 }
-const only = arg('city'), cities = FROM ? ['tartu'] : only ? [only] : ['tartu', 'tallinn'], both = cities.length > 1;
+const only = arg('city'), cities = FROM ? ['tartu'] : only ? [only] : ['tartu', 'tallinn', 'parnu'], both = cities.length > 1;
 const all = [];
 for (const c of cities) all.push(await audit(c));
-if (OUT) writeFileSync(OUT, JSON.stringify(both ? { ...all[0], tallinn: all[1] } : all[0], null, 1));
+// (the first city's answer at the top, each other one under its name)
+if (OUT) writeFileSync(OUT, JSON.stringify(both ? Object.assign({ ...all[0] }, ...all.slice(1).map((a) => ({ [a.city]: a }))) : all[0], null, 1));

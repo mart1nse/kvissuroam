@@ -1,10 +1,10 @@
 // Pärnu as the third city (?audru=1; Martin 8 Dec 2026: "as pärnu is another new city, please run various flows that
 // might be impacted and / or need to work with a new town"). What tools/switch-test.mjs does for two cities, here for
-// three, and what a third city adds: the flag off (no page knows of Pärnu), the garage's toggle of three, every trip
+// three, and what a third city adds: the off switch ?audru=0 (no page knows of Pärnu; on for all since 9 Dec 2026), the garage's toggle of three, every trip
 // between the three cities by the city buttons and by the garage with what a page leaves in the browser for the next
 // one, each place to be in at Audru (free, a circuit lap, a rallycross lap, the garage, watching) by each way out, a
 // race in Pärnu's room left at each of its parts, LAP TIMES with three cities, a lap sent to Pärnu's own room, and
-// Pärnu kept out of /stats.
+// Pärnu counted apart on /stats (kept out of it until its launch, 9 Dec 2026).
 //   npm run build, then node tools/parnu-city-test.mjs [only=flag,garage,trips,places,race,board,lap,stats] [verbose=1]
 //   (starts wrangler dev on 8795 itself; port=N uses one already up; about 25 minutes for all of it)
 import { createRequire } from 'module';
@@ -88,44 +88,51 @@ const roomOf = async (c) => (await (await fetch(`${base}/api/online?now=${Date.n
 const rooms = async () => Object.fromEntries(await Promise.all(CITIES.map(async (c) => [c, (await roomOf(c)).total])));
 const who = async () => Object.fromEntries(await Promise.all(CITIES.map(async (c) => [c, (await roomOf(c)).players.map((p) => p.name)])));
 
-// ---------------------------------------------------------------- 1. the flag off: no page knows of Pärnu
+// ---------------------------------------------------------------- 1. the switch: Pärnu for every page since its launch
+// (9 Dec 2026); ?audru=0 the off switch, a page as before the launch that knows nothing of Pärnu
 if (ONLY.includes('flag')) {
-  console.log('\nTHE FLAG OFF');
-  // a plain page (as every player's): two cities, nothing asked of Pärnu's room
-  let p = await open('PlainOne', null, '?q=low&trees=old');
-  let s = await p.evaluate(() => ({ cities: [...document.querySelectorAll('.tcity [data-city]')].map((x) => x.dataset.city), text: document.querySelector('#menu').innerText }));
-  check('no flag: the garage offers Tartu and Tallinn only', s.cities.join() === 'tartu,tallinn' && !/PÄRNU|AUDRU/i.test(s.text), `${s.cities}`);
+  console.log('\nTHE SWITCH (?audru=0 OFF)');
+  // a plain page (as every player's since the launch): three cities
+  let p = await open('PlainZero', null, '?q=low&trees=old');
+  let s = await p.evaluate(() => ({ cities: [...document.querySelectorAll('.tcity [data-city]')].map((x) => x.dataset.city) }));
+  check('a plain page: the garage offers Tartu, Tallinn and Pärnu', s.cities.join() === 'tartu,tallinn,parnu', `${s.cities}`);
+  check('a plain page: no page errors', !p.errs.length, p.errs.join(' | '));
+  await p.context().close();
+  // ?audru=0: two cities, nothing asked of Pärnu's room
+  p = await open('PlainOne', null, '?audru=0&q=low&trees=old');
+  s = await p.evaluate(() => ({ cities: [...document.querySelectorAll('.tcity [data-city]')].map((x) => x.dataset.city), text: document.querySelector('#menu').innerText }));
+  check('?audru=0: the garage offers Tartu and Tallinn only', s.cities.join() === 'tartu,tallinn' && !/PÄRNU|AUDRU/i.test(s.text), `${s.cities}`);
   await p.click('#boardbtn'); await sleep(1500);
   s = await p.evaluate(() => ({ tabs: [...document.querySelectorAll('.bcity [data-bcity]')].map((x) => x.dataset.bcity), text: document.querySelector('#board')?.innerText || '' }));
-  check('no flag: LAP TIMES has the two cities', s.tabs.join() === 'tartu,tallinn' && !/PÄRNU|AUDRU/i.test(s.text), `${s.tabs}`);
+  check('?audru=0: LAP TIMES has the two cities', s.tabs.join() === 'tartu,tallinn' && !/PÄRNU|AUDRU/i.test(s.text), `${s.tabs}`);
   await p.keyboard.press('Escape'); await sleep(400);
   await p.evaluate(() => { __game.setCar('w201', true); __game.startDriving(); });
   await p.waitForFunction(() => __game.mode === 'drive' && !__game.flying && __game.mp().online, null, { timeout: 240000 });
   await sleep(4000);
   s = await p.evaluate(() => ({ pills: [...document.querySelectorAll('#trackpills button')].map((x) => x.dataset.city || x.dataset.act), hud: document.querySelector('#hud').innerText }));
-  check('no flag: the driving screen has one city button, and no word of Pärnu', s.pills.filter((x) => ['tartu', 'tallinn', 'parnu'].includes(x)).join() === 'tallinn' && !/PÄRNU|AUDRU|RALLYCROSS/i.test(s.hud), `${s.pills}`);
-  check('no flag: nothing is asked of Pärnu\'s room', !p.reqs.some((q) => /parnu/.test(q)), p.reqs.filter((q) => /parnu/.test(q)).join(' '));
-  check('no flag: no page errors', !p.errs.length, p.errs.join(' | '));
+  check('?audru=0: the driving screen has one city button, and no word of Pärnu', s.pills.filter((x) => ['tartu', 'tallinn', 'parnu'].includes(x)).join() === 'tallinn' && !/PÄRNU|AUDRU|RALLYCROSS/i.test(s.hud), `${s.pills}`);
+  check('?audru=0: nothing is asked of Pärnu\'s room', !p.reqs.some((q) => /parnu/.test(q)), p.reqs.filter((q) => /parnu/.test(q)).join(' '));
+  check('?audru=0: no page errors', !p.errs.length, p.errs.join(' | '));
   await p.context().close();
-  // a link to Pärnu without the flag, and a browser that remembers Pärnu from a visit with it: Tartu, quietly
-  p = await open('PlainTwo', null, '?city=parnu&q=low&trees=old');
+  // a link to Pärnu with ?audru=0, and a browser that remembers Pärnu opened with ?audru=0: Tartu, quietly
+  p = await open('PlainTwo', null, '?audru=0&city=parnu&q=low&trees=old');
   s = await p.evaluate(() => ({ prn: document.body.classList.contains('prn'), tln: document.body.classList.contains('tln'), kept: localStorage.getItem('kvissuroam.city'), url: location.search, on: document.querySelector('.tcity .on')?.dataset.city }));
-  check('?city=parnu without the flag opens Tartu', !s.prn && !s.tln && s.on === 'tartu' && s.kept === 'tartu', JSON.stringify(s));
-  check('?city=parnu without the flag: Tartu\'s room gave the lap ticket', p.reqs.includes('GET /api/ticket') && !p.reqs.some((q) => /parnu/.test(q)), p.reqs.filter((q) => /ticket|parnu/.test(q)).join(' '));
+  check('?city=parnu with ?audru=0 opens Tartu', !s.prn && !s.tln && s.on === 'tartu' && s.kept === 'tartu', JSON.stringify(s));
+  check('?city=parnu with ?audru=0: Tartu\'s room gave the lap ticket', p.reqs.includes('GET /api/ticket') && !p.reqs.some((q) => /parnu/.test(q)), p.reqs.filter((q) => /ticket|parnu/.test(q)).join(' '));
   await p.context().close();
-  p = await open('PlainThree', null, '?q=low&trees=old', { store: { 'kvissuroam.city': 'parnu' } });
+  p = await open('PlainThree', null, '?audru=0&q=low&trees=old', { store: { 'kvissuroam.city': 'parnu' } });
   s = await p.evaluate(() => ({ prn: document.body.classList.contains('prn'), tln: document.body.classList.contains('tln'), on: document.querySelector('.tcity .on')?.dataset.city, cities: [...document.querySelectorAll('.tcity [data-city]')].map((x) => x.dataset.city) }));
-  check('a browser that remembers Pärnu, opened without the flag, is in Tartu', !s.prn && !s.tln && s.on === 'tartu' && s.cities.join() === 'tartu,tallinn', JSON.stringify(s));
+  check('a browser that remembers Pärnu, opened with ?audru=0, is in Tartu', !s.prn && !s.tln && s.on === 'tartu' && s.cities.join() === 'tartu,tallinn', JSON.stringify(s));
   check('and asks nothing of Pärnu\'s room', !p.reqs.some((q) => /parnu/.test(q)), p.reqs.filter((q) => /parnu/.test(q)).join(' '));
-  // (the same browser with the flag again: Pärnu, as remembered)
-  await p.goto(`${base}/?audru=1&q=low&trees=old`, { timeout: 240000 });
+  // (the same browser on a plain page again: Pärnu, as remembered)
+  await p.goto(`${base}/?q=low&trees=old`, { timeout: 240000 });
   await p.waitForFunction(() => window.__game?.race?.() && __game.mode === 'menu', null, { timeout: 300000 });
-  check('the same browser with ?audru=1 again is in Pärnu', await cityOf(p) === 'parnu');
+  check('the same browser on a plain page again is in Pärnu', await cityOf(p) === 'parnu');
   await p.context().close();
-  // ?tln=0 (Tartu alone) beats the flag
-  p = await open('PlainFour', null, '?tln=0&audru=1&city=parnu&q=low&trees=old');
+  // ?tln=0 (Tartu alone) beats everything
+  p = await open('PlainFour', null, '?tln=0&city=parnu&q=low&trees=old');
   s = await p.evaluate(() => ({ prn: document.body.classList.contains('prn'), toggle: !!document.querySelector('.tcity') }));
-  check('?tln=0 with ?audru=1: Tartu alone, no choice of city', !s.prn && !s.toggle, JSON.stringify(s));
+  check('?tln=0: Tartu alone, no choice of city', !s.prn && !s.toggle, JSON.stringify(s));
   await p.context().close();
 }
 
@@ -577,31 +584,25 @@ if (ONLY.includes('lap')) {
 
 // ---------------------------------------------------------------- 8. Pärnu kept out of /stats
 if (ONLY.includes('stats')) {
-  console.log('\nPÄRNU KEPT OUT OF /stats');
-  // a Pärnu page says which city its bundle is from, and the server drops it: the day's totals stay as they were
-  // (and the same bundle without the city's name is counted, so the check would see one that got through)
+  console.log('\nPÄRNU ON /stats');
+  // (since Pärnu's launch, 9 Dec 2026: a Pärnu page's bundle is counted as Pärnu's, under ?city=parnu, and never in
+  // Tartu's or Tallinn's figures)
   // (the server keeps an answer for a minute, worker/stats.js: each look waits that out, or it would read the one before)
-  const day = async () => { const j = await (await fetch(`${base}/api/stats?days=1`)).json(); return { total: { ...j.total, load: undefined }, players: j.players, drivers: j.drivers }; };
+  const look = async (c) => { const j = await (await fetch(`${base}/api/stats?days=1${c ? `&city=${c}` : ''}`)).json(); return { drive: j.total?.drive || 0, sessions: j.total?.sessions || 0 }; };
+  const all = async () => Object.fromEntries(await Promise.all([['parnu', 'parnu'], ['tartu', 'tartu'], ['tallinn', 'tallinn']].map(async ([k, c]) => [k, await look(c)])));
   // (?stats=1: off the live site a page keeps its stats to itself, src/stats.js)
   const p = await open('StatsGuest', 'w201', `${Q}&city=parnu&stats=1`);
   const bodies = [];
   p.on('request', (r) => { if (r.method() === 'POST' && new URL(r.url()).pathname === '/api/stats') bodies.push(r.postData() || ''); });
   await p.keyboard.down('ArrowUp'); await sleep(6000); await p.keyboard.up('ArrowUp');
-  const s0 = await day();
+  const s0 = await all();
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await sleep(62000);
-  const s1 = await day();
+  const s1 = await all();
   const sent = bodies.map((t) => { try { return JSON.parse(t); } catch { return null; } }).filter(Boolean);
   check('a Pärnu page\'s stats bundle names Pärnu', sent.length > 0 && sent.every((x) => x.city === 'parnu'), `${sent.length} sent: ${sent.map((x) => x.city)}`);
-  const drove = (d) => JSON.stringify(d);
-  check('and the day\'s totals on /stats stay as they were', drove(s0) === drove(s1), `${drove(s0)} -> ${drove(s1)}`);
-  if (sent.length) {
-    const plain = { ...sent[0] }; delete plain.city;
-    const r = await fetch(`${base}/api/stats`, { method: 'POST', body: JSON.stringify(plain), headers: { 'content-type': 'application/json' } });
-    await sleep(62000);
-    const s2 = await day();
-    check('(the same bundle without the city is counted: the check sees one that gets through)', r.ok && drove(s2) !== drove(s1), `${r.status} ${drove(s1)} -> ${drove(s2)}`);
-  }
+  check('Pärnu\'s driving is counted as Pärnu\'s', s1.parnu.drive > s0.parnu.drive, `${JSON.stringify(s0.parnu)} -> ${JSON.stringify(s1.parnu)}`);
+  check('and not in Tartu\'s or Tallinn\'s', s1.tartu.drive === s0.tartu.drive && s1.tallinn.drive === s0.tallinn.drive, `${JSON.stringify(s0)} -> ${JSON.stringify(s1)}`);
   await p.context().close();
 }
 

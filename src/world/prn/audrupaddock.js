@@ -42,8 +42,9 @@ export const AUDRU_ROWS = [
 // yaw for a car whose nose looks along d (parked.js: forward = (sin yaw, -cos yaw))
 const yawTo = (d) => Math.atan2(d[0], -d[1]);
 const LIFT_UP = 1.05;                                // (the scissor lift's platforms over the ground)
-const GARAGE_CARS = ['m3', 'impreza', 'focus', 'm3', 'focus', 'impreza', 'm3', 'focus', 'impreza'];
-const GARAGE_PAINT = { m3: ['white', 'cyan', 'silver'], impreza: [null], focus: [null] };
+// (two kinds of car only: each kind is a model built once more for the page, and a phone's memory is near its limit)
+const GARAGE_CARS = ['m3', 'impreza', 'm3', 'm3', 'impreza', 'm3', 'impreza', 'm3', 'impreza'];
+const GARAGE_PAINT = { m3: ['white', 'cyan', 'silver', 'black', 'bmwred'], impreza: [null] };
 export const AUDRU_CARS = (() => {
   const out = [];
   let k = 0;
@@ -56,7 +57,7 @@ export const AUDRU_CARS = (() => {
     k++;
   }
   // the car on the scissor lift before garage 12, and two waiting on the apron (before garages 5 and 16)
-  for (const [num, id, paint, lift] of [[12, 'm3', 'white', LIFT_UP + 0.02], [5, 'w201', 'silver', 0.02], [16, 'impreza', null, 0.02]]) {
+  for (const [num, id, paint, lift] of [[12, 'm3', 'white', LIFT_UP + 0.02], [5, 'm3', 'silver', 0.02], [16, 'impreza', null, 0.02]]) {
     const d = pitDoors().find((o) => o.row === 'se' && o.num === num), c = [d.c[0] + d.n[0] * 2.25, d.c[1] + d.n[1] * 2.25];
     out.push([c[0], c[1], yawTo(num === 5 ? [-d.u[0], -d.u[1]] : d.u), id, paint, lift]);
   }

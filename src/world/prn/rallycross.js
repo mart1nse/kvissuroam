@@ -65,11 +65,24 @@ let pseed = 977;
 // the gravel patches out on the grass beside the borders (rxVectors lays them, rxWorld's gravelAt reads them): { x, z, r, g }
 export const EDGE_PATCHES = [];
 // how much a course point's side is a bend's inside (rxrules.js BEND), eased over 5 points either way: 0..1
-// (a bend's inside edge: the painted ramp of the cover's blue 0.68 to 0.32, m from the border, in bands; the grip eases
-// out over what it shows, all gone at IN_FADE m out)
-const IN_RAMP = [-0.6, 1.0], IN_BANDS = 8;
-export const IN_FADE = 0.6;
+// The gravel's edge onto the grass: a ramp of the cover's blue 0.68 to 0.32 in bands, from inside the border out past
+// it, which the ground's shader shows as a fade a third the ramp's length (it eases gravel in over the blues 0.44-0.56;
+// a short ramp between all gravel and grass is over inside one texel, 0.625 m, and reads as a hard wavy line). Along a
+// plain edge EDGE_RAMP, on a bend's inside IN_RAMP; between them by inK (eased over 25 m along). The grip eases out over
+// what shows: gravelAt, from all gravel at EDGE_GRIP[0] (IN_GRIP[0] inside) to none at [1] m out.
+const EDGE_RAMP = [-0.5, 1.4], IN_RAMP = [-1.2, 1.8], RAMP_BANDS = 12;
+const EDGE_GRIP = [0.1, 0.7], IN_GRIP = [-0.2, 0.8];
 export const insideAt = (side, i) => { const sd = side === 'L' ? 1 : -1; let n = 0; for (let j = -5; j <= 5; j++) n += BEND[Math.max(0, Math.min(N - 1, i + j))] === sd ? 1 : 0; return n / 11; };
+// (a bend's inside for the edge's look and grip: insideAt's step to 1 eased, then over 12 points either way: 0..1)
+export const INK = (() => {
+  const o = {};
+  for (const side of ['L', 'R']) {
+    const st = Float32Array.from({ length: N }, (_, i) => smooth((insideAt(side, i) - 0.3) / 0.5)), a = new Float32Array(N);
+    for (let i = 0; i < N; i++) { let t = 0; for (let j = -12; j <= 12; j++) t += st[Math.max(0, Math.min(N - 1, i + j))]; a[i] = t / 25; }
+    o[side] = a;
+  }
+  return o;
+})();
 const prnd = () => ((pseed = (Math.imul(pseed, 1103515245) + 12345) >>> 0) / 4294967296);
 export function rxVectors(vectors) {
   pseed = 977;
@@ -156,28 +169,25 @@ export function rxVectors(vectors) {
     // patches"): 0.9-1.5 m of it, up to 1.6 m more where the line runs wide; on a bend's inside (rxrules.js BEND) hardly
     // any, its edge short; each patch is gravel under the wheels too (EDGE_PATCHES, rxWorld's gravelAt).
     const share = (i) => (i > G1 - BLEND / 2 ? gravelShare(i) : 1);
-    const wOut = (i) => Math.max(0, Math.min(roomAt(side, i) - 0.6, 0.9 + 0.6 * wob(i, k) + 1.6 * throwAt(side, i))) * share(i) * (1 - 0.85 * insideAt(side, i));
+    const wOut = (i) => Math.max(0, Math.min(roomAt(side, i) - 0.6, 0.9 + 0.6 * wob(i, k) + 1.6 * throwAt(side, i))) * share(i) * (1 - 0.9 * INK[side][i]);
     const outRuns = runs(h0, e1, (i) => !(road(side, i) & 2));
-    const SOFT = 3, soft = (i) => (0.35 + 0.25 * wob(i, k + 4)) * share(i) * (1 - 0.5 * insideAt(side, i));
-    for (const [a, b] of outRuns) {
-      for (let q = 0; q < SOFT; q++) band(B, a, b, (i) => (soft(i) * q) / SOFT, (i) => (soft(i) * (q + 1)) / SOFT, `rgb(0,0,${Math.round(255 * (0.44 + 0.12 * ease(1 - (q + 0.5) / SOFT)))})`);
-    }
     // (Martin 9 Dec 2026 09:04, on a bend's inside: "you can add a bit back but make thema smooth fade transition, about
-    // for 0,5m perhaps?"): still no patches there, the edge a long even ramp of the cover's blue instead, from inside the
-    // border out past it (IN_RAMP), which the ground's shader shows as about 0.5 m of fade (it eases gravel in over only
-    // half the ramp's blues: a short ramp between all gravel and grass would be over inside a texel, 0.625 m). Narrowing
-    // to nothing where the inside ends; rxWorld's gravelAt eases the grip out the same way.
-    const inK = (i) => smooth((insideAt(side, i) - 0.3) / 0.5) * share(i);
-    for (const [a, b] of runs(h0, e1, (i) => !(road(side, i) & 2) && insideAt(side, i) > 0.3)) {
-      for (let q = 0; q < IN_BANDS; q++) {
-        const at = (u) => (i) => (IN_RAMP[0] + (IN_RAMP[1] - IN_RAMP[0]) * u) * inK(i);
-        band(B, a, b, at(q / IN_BANDS), at((q + 1) / IN_BANDS), `rgb(0,0,${Math.round(255 * (0.68 - 0.36 * (q + 0.5) / IN_BANDS))})`);
+    // for 0,5m perhaps?", and 09:30: "perhaps make the smooth transitions wider drom one element to the other"): the
+    // edge a long even ramp (EDGE_RAMP, IN_RAMP above), about 0.6 m of fade along a plain edge and 1 m on a bend's
+    // inside, the one easing into the other over 25 m; still no patches on an inside
+    const inK = (i) => INK[side][i];
+    const lo = (i) => (EDGE_RAMP[0] + (IN_RAMP[0] - EDGE_RAMP[0]) * inK(i)) * share(i);
+    const hi = (i) => (EDGE_RAMP[1] + 0.3 * (wob(i, k + 4) - 0.5) + (IN_RAMP[1] - EDGE_RAMP[1]) * inK(i)) * share(i);
+    for (const [a, b] of outRuns) {
+      for (let q = 0; q < RAMP_BANDS; q++) {
+        const at = (u) => (i) => lo(i) + (hi(i) - lo(i)) * u;
+        band(B, a, b, at(q / RAMP_BANDS), at((q + 1) / RAMP_BANDS), `rgb(0,0,${Math.round(255 * (0.68 - 0.36 * (q + 0.5) / RAMP_BANDS))})`);
       }
     }
     for (const [a, b] of outRuns) {
       for (let i = a; i <= b; i++) {
         const t = throwAt(side, i), w = wOut(i);
-        if (w < 0.3 || insideAt(side, i) > 0.5) continue;
+        if (w < 0.3 || INK[side][i] > 0.6) continue;
         // (patches along this metre: as many as cover about half the grass by the border, fewer out to w)
         for (let n = Math.round((1.8 + 2.4 * t) * w * (0.75 + 0.5 * prnd())); n > 0; n--) {
           const f = Math.pow(prnd(), 1.8), d = 0.25 + f * w, rad = (0.6 - 0.3 * f) * (0.6 + 0.8 * prnd());
@@ -257,11 +267,13 @@ export function rxWorld(world) {
   world.gravelAt = (x, z) => {
     const w = find(x, z);
     if (w.i < lo || w.i > hi) return 0;
-    if (w.out > IN_FADE) return pgrid.size ? patchAt(x, z) : 0;
-    // (on a bend's inside the grip eases out over the painted soft edge, as it looks: half at 0.25 m out)
-    const n = w.out > -EDGE ? insideAt(w.side, w.i) : 0;
-    const out = w.out > EDGE ? 0 : smooth((EDGE - w.out) / (2 * EDGE)), fade = smooth((IN_FADE - w.out) / (IN_FADE + 0.15));
-    const edge = gravelShare(w.i + w.along) * (out * (1 - n) + fade * n);
+    if (w.out > IN_GRIP[1]) return pgrid.size ? patchAt(x, z) : 0;
+    // (all gravel to EDGE_GRIP[0] m out, none past [1]; on a bend's inside IN_GRIP, eased between by INK as it looks)
+    // (beside a road's tarmac nothing is painted past the border: the gravel's grip stops at it, as before)
+    const rd = RX.rim.road[w.side][Math.max(0, Math.min(RX.rim.road[w.side].length - 1, w.i - RX.rim.i0))] & 2;
+    if (rd) { const e = w.out > EDGE ? 0 : gravelShare(w.i + w.along) * smooth((EDGE - w.out) / (2 * EDGE)); return w.out > -EDGE && pgrid.size ? Math.max(e, patchAt(x, z)) : e; }
+    const n = w.out > -EDGE ? INK[w.side][w.i] : 0, g0 = EDGE_GRIP[0] + (IN_GRIP[0] - EDGE_GRIP[0]) * n, g1 = EDGE_GRIP[1] + (IN_GRIP[1] - EDGE_GRIP[1]) * n;
+    const edge = gravelShare(w.i + w.along) * smooth((g1 - w.out) / (g1 - g0));
     return w.out > -EDGE && pgrid.size ? Math.max(edge, patchAt(x, z)) : edge;
   };
   // (grass in the map's surface classes inside the course's borders off the gravel: tarmac)
@@ -484,7 +496,7 @@ function stones(h, phone) {
     for (let i = h0; i <= e1; i++) {
       if (road(side, i) & 2) continue;
       const t = throwAt(side, i), share = i > G1 - BLEND / 2 ? gravelShare(i) : 1, room = roomAt(side, i);
-      const n = (0.35 + 7 * t) * share * keep * (1 - 0.9 * insideAt(side, i));
+      const n = (0.35 + 7 * t) * share * keep * (1 - 0.9 * INK[side][i]);
       const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1, ux = (e[0] - p[0]) / l, uz = (e[1] - p[1]) / l;
       for (let k = Math.floor(n + r()); k > 0; k--) {
         const reach = 1.0 + 1.8 * t, d = -0.4 + (reach + 0.4) * Math.pow(r(), 1.5);

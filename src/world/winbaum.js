@@ -191,7 +191,9 @@ function signTex(sw, sh) {
 }
 // the sign's picture into g, U x UH (also the Audru circuit's banners, src/world/prn/audruads.js)
 // (frame / underline false: without the neon frame or the line under the name, Audru's steel rail)
-export function drawWinbaumSign(g, U, UH, { frame = true, underline = true } = {}) {
+// (darkMark: the W over M in white on black, a thin white rim round its square: Audru's banners, Martin 9 Dec 10:05 "white
+// logo/letters on black background, it will fit in with the main winbaum text a bit better")
+export function drawWinbaumSign(g, U, UH, { frame = true, underline = true, darkMark = false } = {}) {
   const font = (w, px) => `${w} ${px}px ${FONT}, "Montserrat", "Avenir Next", "Futura", Arial, sans-serif`;
   g.fillStyle = '#121217'; roundRect(g, 2, 2, U - 4, UH - 4, 10); g.fill();
   const fr = g.createLinearGradient(0, 0, U, 0);
@@ -204,9 +206,16 @@ export function drawWinbaumSign(g, U, UH, { frame = true, underline = true } = {
   // the mark
   const ms = UH - 64, mx = 32, my = 32;
   g.save();
-  g.shadowColor = 'rgba(255,43,214,0.8)'; g.shadowBlur = 16;
-  g.fillStyle = '#fbf8ff'; roundRect(g, mx, my, ms, ms, ms * 0.16); g.fill();
-  g.shadowBlur = 0; g.fillStyle = '#121217'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (darkMark) {
+    g.fillStyle = '#060608'; roundRect(g, mx, my, ms, ms, ms * 0.16); g.fill();
+    g.strokeStyle = '#fbf8ff'; g.lineWidth = 3; roundRect(g, mx + 1.5, my + 1.5, ms - 3, ms - 3, ms * 0.15); g.stroke();
+    g.fillStyle = '#fbf8ff';
+  } else {
+    g.shadowColor = 'rgba(255,43,214,0.8)'; g.shadowBlur = 16;
+    g.fillStyle = '#fbf8ff'; roundRect(g, mx, my, ms, ms, ms * 0.16); g.fill();
+    g.shadowBlur = 0; g.fillStyle = '#121217';
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = font(900, ms * 0.42);
   g.fillText('W', mx + ms / 2, my + ms * 0.3); g.fillText('M', mx + ms / 2, my + ms * 0.71);
   g.restore();

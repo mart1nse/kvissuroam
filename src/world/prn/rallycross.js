@@ -34,6 +34,7 @@ import { FIN_OUT_L, BEND, where } from '../../race/rxrules.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import { createRidges, ridgeSpots } from '../../race/rxridges.js';
+import { createNets } from './rxnets.js';
 import RUTS from '../../race/rxruts.json';
 import THROW from '../../race/rxthrow.json';
 
@@ -311,7 +312,11 @@ export function rxWorld(world) {
 // (a wall's stacks black and white in turn, Martin 9 Dec 2026: "lets make them black/white, every other column"; the fork
 // nose's red and white, Martin 8 Dec 2026 "add a red and white tire wall here")
 const OLD_WHITE = new THREE.Color(0.74, 0.72, 0.68);      // (a white gone grey with a season's dust: a clean white glares in the evening light)
-const paint = (w, k) => (w.paint === 'rw' ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE : BLACK);
+// (and the first and the last of the course's walls red and white too, Martin 9 Dec 2026 11:08: "make the first and the
+// last rallycross tyre barrier white red instead of white black": the hairpin island's, where the gravel begins, and the
+// spur wedge's, where it ends)
+const RW_ENDS = new Set(['hairpin island', 'spur wedge']);
+const paint = (w, k) => (w.paint === 'rw' || RW_ENDS.has(w.name) ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE : BLACK);
 // (how much a place by the course is at a bend's apex, 0..1: the course's turn over 10 m either side of its nearest point,
 // from 0.2 rad up to 0.7. Martin 9 Dec 2026: the walls "worn and more so in the apexes")
 const apexAt = (x, z) => {
@@ -631,21 +636,30 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       yield;
       ridges = createRidges({ group, spots, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: NEAR, phone, shadows });
     }
+    yield;
+    // the orange barrier net on wooden stakes: round the ditch, along the pond, the top bend's spectators (./rxnets.js)
+    nets = createNets({ group, groundY: (x, z) => world.heightAt(x, z), shadows });
     done = true;
   }
-  let clock = 0, tThump = -1, tBounce = -1, ridges = null;
+  let clock = 0, tThump = -1, tBounce = -1, ridges = null, nets = null;
   // the racing line on the gravel, built a stretch at a time as the car comes (src/world/prn/rxline.js)
   const line = createRxLine(group, world);
   // the halo lines along its borders (src/world/prn/rxhalo.js; main.js sets which show)
   const halo = createRxHalo(scene, world);
   return {
     halo,
-    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info(), ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0 }),
+    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info(), ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0, nets: nets ? nets.count : 0, netsDown: nets ? nets.knocked : 0 }),
     get ridgeList() { return ridges; },
+    get netList() { return nets; },
     // every frame: our car (null while watching somebody) and the others drawn near (src/net/multiplayer.js players())
-    ridges(car, dt, others) { if (ridges) ridges.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
-    // (put somewhere, or the garage: the ridges stood where they were)
-    resetRidges() { ridges?.reset(); },
+    // (and the barrier nets: run into, pushed over)
+    ridges(car, dt, others) {
+      const o = others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null;
+      if (ridges) ridges.update(car, dt, o);
+      if (nets) nets.update(car, dt, o);
+    },
+    // (put somewhere, or the garage: the ridges and nets stood where they were)
+    resetRidges() { ridges?.reset(); nets?.reset(); },
     line,
     // every frame after the car has moved (main.js): the tyre walls giving, their loose tyres, and the sound of it
     // (as the Pirita lap's, src/world/tln/pirita.js tick). own: the car itself
@@ -660,7 +674,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
     // the garage: the walls stood up again, the loose tyres picked up
-    mend() { mendWalls(world); ridges?.reset(); },
+    mend() { mendWalls(world); ridges?.reset(); nets?.reset(); },
     update(car) {
       line.update(car);
       if (car) halo.update(car.x, car.z);

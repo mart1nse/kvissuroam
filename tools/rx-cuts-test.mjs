@@ -35,9 +35,14 @@ const r = await p.evaluate(async () => {
   // the hook's left-hander (no move): points 60-70
   out.free = drive(40, 90, (i) => (i >= 60 && i <= 70 ? past(i, 1.3) : 0));
   out.light = drive(40, 90, (i) => (i >= 60 && i <= 70 ? past(i, 2.0) : 0));
-  out.deep = drive(40, 90, (i) => (i >= 60 && i <= 70 ? past(i, 3.5) : 0));
+  out.deep = drive(40, 90, (i) => (i >= 60 && i <= 70 ? past(i, 3.3) : 0));
+  out.deepAway = drive(30, 90, (i) => (i >= 44 && i <= 50 ? past(i, 3.5) : 0));
   out.twice = drive(40, 95, (i) => (i >= 55 && i <= 60 ? past(i, 2.0) : i >= 70 && i <= 75 ? past(i, 2.2) : 0));
-  out.lightDeep = drive(40, 95, (i) => (i >= 55 && i <= 60 ? past(i, 2.0) : i >= 70 && i <= 75 ? past(i, 3.5) : 0));
+  out.lightDeep = drive(30, 95, (i) => (i >= 40 && i <= 44 ? past(i, 2.0) : i >= 48 && i <= 52 ? past(i, 3.5) : 0));
+  // inside the tractor tyre (Martin 9 Dec 2026 17:28: "if i cut the last corner inside the blue/white tractor tire, change
+  // penalty from 3s to 5s"): +2 then +5, or +7 at once
+  out.tractor = drive(40, 95, (i) => (i >= 55 && i <= 60 ? past(i, 2.0) : i >= 66 && i <= 72 ? past(i, 4.5) : 0));
+  out.tractorOnce = drive(40, 95, (i) => (i >= 64 && i <= 72 ? past(i, 5) : 0));
   out.wide = drive(40, 90, (i) => (i >= 60 && i <= 64 ? outside(i, 3.0) : 0));
   // his moved bends: 103-117 out 1.5 m (2.5 m past is free there, 3.5 m light), 575-599 out 1 m
   out.moved1 = drive(95, 125, (i) => (i >= 108 && i <= 112 ? past(i, 2.8) : 0));
@@ -76,7 +81,10 @@ check(r.bends >= 14 && r.bends <= 18, 'bends found', `${r.bends}`);
 check(r.middle.pen === 0 && !r.middle.ev.length, 'a lap down the middle: no seconds', JSON.stringify(r.middle));
 check(r.free.pen === 0, 'the hook, 1.3 m past the inside: free', JSON.stringify(r.free));
 check(r.light.pen === 2, 'the hook, 2 m past: +2 s', JSON.stringify(r.light));
-check(r.deep.pen === 5, 'the hook, 3.5 m past: +5 s', JSON.stringify(r.deep));
+check(r.deep.pen === 5, 'the hook, 3.3 m past (short of the tractor tyre\'s middle): +5 s', JSON.stringify(r.deep));
+check(r.deepAway.pen === 5, 'the hook before the tractor tyre, 3.5 m past: +5 s', JSON.stringify(r.deepAway));
+check(r.tractor.pen === 7 && r.tractor.ev.join() === '+2,+5', 'inside the tractor tyre after a light cut: +2 then +5', JSON.stringify(r.tractor));
+check(r.tractorOnce.pen === 7, 'inside the tractor tyre at once: +7', JSON.stringify(r.tractorOnce));
 check(r.twice.pen === 2, 'the same bend cut twice: once', JSON.stringify(r.twice));
 check(r.lightDeep.pen === 5, 'light then deep in one bend: 5 s in all', JSON.stringify(r.lightDeep));
 check(r.wide.pen === 0, 'wide on the outside: no seconds', JSON.stringify(r.wide));

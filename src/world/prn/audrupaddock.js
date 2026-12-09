@@ -9,16 +9,16 @@
 //     tractor on the bare ground, and at the yard's far end by the fence the blue hut with its grey roof and a camper;
 //   - the paddock car park: pop-up tents in soft colours, each with a table, and one big white marquee (no names on
 //     any of them); its parked cars are src/world/parked.js's (AUDRU_ROWS, AUDRU_CARS below);
-//   - the pit lane: the garages standing open (PIT_OPEN in audrupits.js) with the gloom of a workshop inside and a car
-//     in the door, the half open ones the same under their half raised door; before the others sets of spare tyres,
+//   - the pit lane: the garages standing open (PIT_OPEN in audrupits.js) with a workshop inside and a car in it, whole
+//     (Martin 9 Dec: "if the car nose is out, the rest of the car is cut off, it should be shown"): a hole is cut in
+//     the map's wall by drawing order, see the end of build(); the half open ones the same under their half raised door; before the others sets of spare tyres,
 //     tyre trolleys, tool chests, trolley jacks, fuel cans, an extinguisher, a scissor lift with a car up on it, and a
 //     pit board on its stand.
-// Built through the work queue in a few steps when the car comes within 700 m (like the pits), one small atlas (the
-// open doors) and one mesh of plain colours. Colours go through the pastel paint like every place's.
+// Built through the work queue in a few steps when the car comes within 700 m (like the pits), one mesh of plain colours
+// and the garages' insides. Colours go through the pastel paint like every place's.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
-import { cellKit } from '../handbuilt.js';
 import { Parts } from '../../race/landmarks.js';
 import { PITS_FRAME, pitDoors } from './audrupits.js';
 
@@ -51,9 +51,8 @@ export const AUDRU_CARS = (() => {
   for (const d of pitDoors()) {
     if (!d.open) continue;
     const id = GARAGE_CARS[k % GARAGE_CARS.length], pl = GARAGE_PAINT[id], paint = pl[k % pl.length];
-    // (its middle 0.35 m inside the wall when open, 0.7 m when the door is half up: the nose a little further in)
-    const back = d.open === 'open' ? 0.35 : 0.7;
-    out.push([d.c[0] - d.n[0] * back, d.c[1] - d.n[1] * back, yawTo(d.n), id, paint, 0.02]);
+    // (whole, inside: its nose half a metre in from the door; drawn before the hole in the wall, order -3)
+    out.push([d.c[0] - d.n[0] * 2.75, d.c[1] - d.n[1] * 2.75, yawTo(d.n), id, paint, 0.02, -3]);
     k++;
   }
   // the car on the scissor lift before garage 12, and two waiting on the apron (before garages 5 and 16)
@@ -64,38 +63,11 @@ export const AUDRU_CARS = (() => {
   return out;
 })();
 
-// ---- painted cells: a garage's inside seen through its door, open and half open
-const INSIDE = (P, w, h, y0) => {
-  // back wall, side walls and floor in perspective, strip lights under the ceiling, tool boards and a tyre rack
-  P.grad(0, y0, w, h, '#5c5f66', '#43454b');
-  const vx0 = w * 0.18, vx1 = w * 0.82, vb = h * 0.22, vt = h * 0.78;      // the back wall's corners
-  P.poly([[0, y0], [vx0, Math.max(y0, vb)], [vx1, Math.max(y0, vb)], [w, y0]], '#7b7c80');            // floor
-  P.poly([[0, h], [vx0, vt], [vx1, vt], [w, h]], '#4b4d53');                                           // ceiling
-  P.poly([[0, y0], [vx0, Math.max(y0, vb)], [vx0, vt], [0, h]], '#62656c');                             // left wall
-  P.poly([[w, y0], [vx1, Math.max(y0, vb)], [vx1, vt], [w, h]], '#5a5d64');                             // right wall
-  P.r(vx0, Math.max(y0, vb), vx1, vt, '#7d8188');                                                     // back wall
-  P.r(vx0 + 0.15, vb + 0.75, vx0 + 1.1, vb + 1.55, '#8e9299');                                        // tool board
-  for (let i = 0; i < 6; i++) P.r(vx0 + 0.22 + i * 0.14, vb + 0.95, vx0 + 0.27 + i * 0.14, vb + 1.35, '#c3c8cf');
-  P.r(vx1 - 1.0, vb, vx1 - 0.2, vb + 0.75, '#8d7fb8');                                                // a tool chest (lilac)
-  for (let i = 0; i < 4; i++) P.r(vx1 - 0.95, vb + 0.1 + i * 0.16, vx1 - 0.25, vb + 0.13 + i * 0.16, '#6f6399');
-  for (let i = 0; i < 3; i++) P.arc(vx0 + 1.6 + i * 0.5, vb + 0.25, 0.26, '#1c1c1f');                  // tyres along the wall
-  for (const x of [w * 0.3, w * 0.7]) P.poly([[x - 0.5, h - 0.08], [x + 0.5, h - 0.08], [x + 0.35, h - 0.28], [x - 0.35, h - 0.28]], '#fffbea');   // strip lights
-  P.grad(vx0, vt - 0.4, vx1, vt, '#6a6d73', '#80838a');
-};
-const DOOR = (P, x0, x1, ya, yb) => {
-  P.r(x0, ya, x1, yb, '#58616e');
-  for (let y = ya + 0.48; y < yb; y += 0.48) P.r(x0, y - 0.02, x1, y + 0.02, '#4a525e');
-  P.r(x0, ya, x1, ya + 0.08, '#3d434c');
-};
-const CELLS = {
-  open: (w, h) => [w, h, '#c9ccd1', (P) => { INSIDE(P, w, h - 0.1, 0); P.r(0, h - 0.12, w, h, '#8b8f95'); P.r(0, h - 0.3, w, h - 0.12, '#4a525e'); }],
-  half: (w, h) => [w, h, '#c9ccd1', (P) => { INSIDE(P, w, h, 0); DOOR(P, 0, w, h * 0.5, h); }],
-};
-
 function* build(world, group, shadows) {
   const p = new Parts(), geos = [], solids = [];
   const keep = (g) => (geos.push(g), g);
-  const CK = cellKit(group, { shadows, size: 256 });
+  // the open garages' insides: their own mesh, drawn before the hole cut in the wall for them (below)
+  const inside = new Parts(), holes = new Parts();
   const gh = (q) => world.heightAt(q[0], q[1]);
   // a box in the paddock's frame: r0..r1 along the garages, p0..p1 across, y0..y1 over the ground at its middle
   const fbox = (r0, r1, p0, p1, y0, y1, hex, g = null) => {
@@ -109,6 +81,7 @@ function* build(world, group, shadows) {
   // a race tyre lying down: its tread band, and the sidewalls a little in from it (a stack reads tyre by tyre)
   const tyreFlat = keep(new THREE.CylinderGeometry(0.33, 0.33, 0.19, 14)), tyreSide = keep(new THREE.CylinderGeometry(0.305, 0.305, 0.255, 14));
   const tyreUp = keep(new THREE.CylinderGeometry(0.33, 0.33, 0.27, 14).rotateX(Math.PI / 2));  // standing (its axle along local z)
+  const rackTyre = keep(new THREE.CylinderGeometry(0.33, 0.33, 0.27, 14).rotateX(Math.PI / 2).rotateY(Math.PI / 2));
   const rimUp = keep(new THREE.CylinderGeometry(0.2, 0.2, 0.28, 10).rotateX(Math.PI / 2));
   // a stack of n tyres lying down at q, the top one's rim showing
   const stack = (q, n, gy = gh(q), rim = true) => {
@@ -288,17 +261,55 @@ function* build(world, group, shadows) {
     const doors = pitDoors();
     for (const d of doors) {
       if (!d.open) continue;
-      const [w, h, base, draw] = CELLS[d.open](d.w, d.h);
-      const key = d.open + ':' + d.w;
-      CK.cell(key, w, 0, h, base, draw, 26);
-      const gy = world.heightAt(d.c[0] + d.n[0] * 1.5, d.c[1] + d.n[1] * 1.5) - 0.03, o = 0.075;
-      let a = [d.c[0] - d.u[0] * w / 2 + d.n[0] * o, d.c[1] - d.u[1] * w / 2 + d.n[1] * o], b = [d.c[0] + d.u[0] * w / 2 + d.n[0] * o, d.c[1] + d.u[1] * w / 2 + d.n[1] * o];
-      if (-(b[1] - a[1]) * d.n[0] + (b[0] - a[0]) * d.n[1] < 0) [a, b] = [b, a];
-      CK.put(a, b, gy, key);
-      // the door rolled up under the lintel, and a strip of light falling out of it on the floor
-      const yaw = Math.atan2(-d.u[1], d.u[0]);
-      const up = d.open === 'open' ? [d.c[0] + d.n[0] * 0.22, d.c[1] + d.n[1] * 0.22] : null;
-      if (up) p.box(w, 0.32, 0.3, 0x58616e, up[0], gy + h - 0.2, up[1], yaw);
+      const w = d.w, h = d.h, gy = world.heightAt(d.c[0] + d.n[0] * 1.5, d.c[1] + d.n[1] * 1.5) - 0.03, yaw = Math.atan2(-d.u[1], d.u[0]);
+      // a box in the door's frame: along the wall a0..a1, out from it o0..o1 (inside is negative), y over the floor
+      const box = (P, a0, a1, o0, o1, y0, y1, hex) => {
+        const am = (a0 + a1) / 2, om = (o0 + o1) / 2, x = d.c[0] + d.u[0] * am + d.n[0] * om, z = d.c[1] + d.u[1] * am + d.n[1] * om;
+        P.box(a1 - a0, y1 - y0, o1 - o0, hex, x, gy + (y0 + y1) / 2, z, yaw);
+      };
+      // the hole: where the wall is to show the inside (in front of the map's wall, which sits within a few cm of the line)
+      box(holes, -w / 2, w / 2, 0.06, 0.065, 0, h, 0);
+      // the workshop inside, its light painted into its colours: floor, walls, ceiling, strip lights, a bench, chests,
+      // tyres on racks (as deep as the garage: 6.9 m in the south east row, 5 m in the bend's). Its walls stay inside the
+      // map's wall; only the door's reveal comes out to the hole, and a steel frame round the opening.
+      const D = d.row === 'se' ? 6.9 : 5.0, iw = w / 2 + 0.7, H = h + 0.3, T = -0.3, F = 0.065;
+      box(inside, -iw, iw, -D, T, -0.06, 0.0, 0x77787c);                           // floor (sealed grey)
+      box(inside, -w / 2, w / 2, T, F, -0.06, 0.0, 0x7d7e82);
+      for (let k = 1; k < 4; k++) box(inside, -iw, iw, -D * k / 4 - 0.02, -D * k / 4 + 0.02, 0.0, 0.004, 0x6a6b6f);
+      box(inside, -iw, iw, -D - 0.1, -D, 0, H, 0xb3b6bb);                          // back wall
+      box(inside, -iw - 0.1, -iw, -D, T, 0, H, 0xa6a9ae);                           // side walls
+      box(inside, iw, iw + 0.1, -D, T, 0, H, 0x9fa2a8);
+      box(inside, -iw - 0.1, iw + 0.1, -D - 0.1, T, H, H + 0.1, 0x7f8288);            // ceiling
+      box(inside, -w / 2 - 0.02, -w / 2, T, F, 0, h, 0x9a9da3);                     // the door's reveal
+      box(inside, w / 2, w / 2 + 0.02, T, F, 0, h, 0x95989e);
+      box(inside, -w / 2, w / 2, T, F, h, h + 0.02, 0x8a8d93);
+      box(inside, -w / 2, w / 2, T, -0.25, h - 0.02, H, 0x8a8d93);                   // (the wall over the door, inside)
+      box(p, -w / 2 - 0.08, -w / 2, -0.2, F, 0, h + 0.08, 0x9aa0a8);                // its steel frame on the wall
+      box(p, w / 2, w / 2 + 0.08, -0.2, F, 0, h + 0.08, 0x9aa0a8);
+      box(p, -w / 2 - 0.08, w / 2 + 0.08, -0.2, F, h, h + 0.08, 0x9aa0a8);
+      box(inside, -iw, iw, -D, -D + 0.02, 0, 1.0, 0x9c9fa4);                        // a darker band low on the walls
+      box(inside, -iw, -iw + 0.02, -D, T, 0, 1.0, 0x96999e); box(inside, iw - 0.02, iw, -D, T, 0, 1.0, 0x92959a);
+      for (const o of [-D * 0.3, -D * 0.72]) for (const a of [-w * 0.22, w * 0.22]) box(inside, a - 0.6, a + 0.6, o - 0.08, o + 0.08, H - 0.08, H - 0.02, 0xfdfbf0);
+      box(inside, -1.4, 1.4, -D + 0.02, -D + 0.75, 0.0, 0.92, 0x8f939a);             // bench at the back
+      box(inside, -1.45, 1.45, -D + 0.02, -D + 0.8, 0.92, 0.97, 0x5d6066);
+      box(inside, -1.3, 1.3, -D + 0.02, -D + 0.04, 1.3, 2.1, 0x7d8189);             // tool board over it
+      for (let k = 0; k < 9; k++) box(inside, -1.15 + k * 0.28, -1.05 + k * 0.28, -D + 0.04, -D + 0.07, 1.45 + (k % 3) * 0.18, 1.75 + (k % 3) * 0.18, 0xc5cad1);
+      const ch = [0xcdb9ec, 0xa9d8c3, 0xf2c0cf, 0xb9d3ee][(d.num + (d.row === 'nw' ? 2 : 0)) % 4];
+      box(inside, -iw + 0.05, -iw + 0.6, -D + 1.2, -D + 2.3, 0, 1.0, ch);            // tool chests by the side walls
+      box(inside, iw - 0.6, iw - 0.05, -D + 0.9, -D + 1.7, 0, 1.2, ch);
+      for (let k = 0; k < 4; k++) for (const y of [0.35, 1.1]) {                       // tyres on a rack by the wall
+        const a = iw - 0.35, o = -1.3 - k * 0.32;
+        const x = d.c[0] + d.u[0] * a + d.n[0] * o, z = d.c[1] + d.u[1] * a + d.n[1] * o;
+        inside.add(rackTyre, TYRE, x, gy + y, z, yaw);
+      }
+      box(inside, iw - 0.62, iw - 0.06, -2.6, -0.1, 0.0, 0.04, 0x6d7177); box(inside, iw - 0.62, iw - 0.06, -2.6, -0.1, 0.72, 0.76, 0x6d7177);
+      // the door: rolled up under the lintel, or down to half way
+      if (d.open === 'open') box(p, -w / 2, w / 2, 0.08, 0.38, h - 0.36, h - 0.04, 0x58616e);
+      else {
+        box(p, -w / 2, w / 2, 0.11, 0.16, h * 0.5, h, 0x58616e);
+        for (let y = h * 0.5 + 0.48; y < h; y += 0.48) box(p, -w / 2, w / 2, 0.16, 0.175, y - 0.02, y + 0.02, 0x4a525e);
+        box(p, -w / 2, w / 2, 0.11, 0.18, h * 0.5, h * 0.5 + 0.08, 0x3d434c);
+      }
     }
     yield;
     // before the closed ones: what a race weekend leaves on the apron. Things stand within 2.6 m of the wall.
@@ -386,7 +397,13 @@ function* build(world, group, shadows) {
     if (nw[3]) { jack(nw[3], 0.0, 0.6); can(nw[3], 1.4, 0.35, 0xd8a54f); }
   }
   yield 'frame';
-  CK.finish();
+  // The garages' insides are drawn first, then the holes write only their depth (no colour) a few cm before the wall,
+  // so the map's wall and anything else behind it, drawn later, is not drawn there: the inside shows through, and the
+  // cars in the garages (drawn first too: src/world/parked.js `order`) stand in it whole.
+  const im = inside.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  if (im) { im.renderOrder = -2; im.matrixAutoUpdate = false; group.add(im); }
+  const hm = holes.mesh(new THREE.MeshBasicMaterial({ colorWrite: false }));
+  if (hm) { hm.renderOrder = -1; hm.matrixAutoUpdate = false; group.add(hm); }
   yield 'frame';
   const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }

@@ -156,7 +156,7 @@ function allSpots() {
     const out = rowSpots(PRN_ROWS, MODELS);
     PRN_BUSES.forEach(([x, z, yaw], i) => out.push({ key: `pb${i}`, x, z, yaw, id: 'bus', paint: null, bus: true }));
     out.push(...rowSpots(AUDRU_ROWS, MODELS));
-    AUDRU_CARS.forEach(([x, z, yaw, id, paint, lift], i) => out.push({ key: `au${i}`, x, z, yaw, id, paint, lift }));
+    AUDRU_CARS.forEach(([x, z, yaw, id, paint, lift, order], i) => out.push({ key: `au${i}`, x, z, yaw, id, paint, lift, order }));
     return out;
   }
   if (TALLINN) {
@@ -557,6 +557,7 @@ export function createParked(scene, world, opts = {}) {
     if (at && Number.isFinite(at[0])) { b.x = at[0]; b.z = at[1]; b.yaw = at[2]; b.moved = true; }
     b.far = new THREE.Mesh(T.lod, s.paint ? lodMaterial(s.paint) : lodMaterial(`own.${T.id}`, T.ownPaint));
     b.far.castShadow = !!opts.shadows; b.far.receiveShadow = true;
+    b.far.renderOrder = s.order || 0;               // (a car in an Audru pit garage is drawn before the hole in its wall: audrupaddock.js)
     b.g.add(b.far);
     setPose(b);
     group.add(b.g);
@@ -572,6 +573,7 @@ export function createParked(scene, world, opts = {}) {
       b.T.needNear();
       b.near = new THREE.Mesh(b.T.near, b.T.materials(b.s.paint));
       b.near.castShadow = !!opts.shadows; b.near.receiveShadow = true;
+      b.near.renderOrder = b.s.order || 0;
       b.g.add(b.near);
     }
     if (b.near) b.near.visible = on;

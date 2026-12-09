@@ -90,3 +90,39 @@ ok('the vote starts a new race; the last one stays as it came out, counted as do
   assert.equal(kind(), 'restart', 'just after a restart of the server: the racers may yet come back, no START vote');
   ok('just after a deploy: no START vote while the racers come back');
 }
+
+// START votes cast in the race's second half carry on when the race closes (Martin 9 Dec 2026, 20:33: "all tartu race
+// votes went to zero right now": closing the race wiped them, and the vote began again at 0)
+{
+  desk.close('restart', clock);
+  sockets = ['a', 'b', 'c', 'd', 'e', 'x', 'y'].map((id) => sock(id));
+  desk = new RaceDesk(lobby());
+  clock += 60000; alive();
+  race();
+  clock += 140000; alive();
+  R('a').ms = 165000; R('b').ms = 170000; R('c').ms = 172000;
+  desk.check(clock);
+  assert.equal(kind(), 'start', 'three of five through: the START vote is open');
+  msg('x', { t: 'rv', on: 1 }); msg('a', { t: 'rv', on: 1 });
+  assert.equal(desk.view().vote.ids.length, 2);
+  // d asks for a restart meanwhile? no: only START is open now. d and e finish: the race closes as done
+  R('d').ms = 180000; R('e').ms = 181000;
+  clock += 1000; alive(); desk.check(clock);
+  assert.equal(desk.s.phase, 'idle', 'all through: the race is over');
+  assert.deepEqual(desk.view().vote.ids.sort(), ['a', 'x'], 'the two START votes are still in');
+  assert.equal(kind(), 'start');
+  // seven on the map need 4 (needStart): y and b make it, with the two from the race
+  msg('y', { t: 'rv', on: 1 });
+  assert.equal(desk.s.phase, 'idle', 'three of four');
+  msg('b', { t: 'rv', on: 1 });
+  assert.equal(desk.s.phase, 'on', 'the votes from the race count: four in, a new race');
+  assert.deepEqual(desk.s.racers.map((r) => r.id).sort(), ['a', 'b', 'x', 'y']);
+  ok('START votes cast near the end of a race carry on when it closes');
+  // a RESTART vote goes with its race
+  clock = desk.s.tGreen + 30000; alive(); desk.alarm();
+  msg('a', { t: 'rv', on: 1 });
+  assert.equal(desk.s.votes.a?.k, 'restart');
+  desk.close('time', clock);
+  assert.ok(!desk.s.votes.a, 'the restart vote is gone with the race');
+  ok('a restart vote does not carry on');
+}

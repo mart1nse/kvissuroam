@@ -53,6 +53,8 @@ const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE 
 const BELT = 0x62616a, BELT_TOP = 0x706f78;           // (faded: Martin 9 Dec 15:09 and 16:43 "could be even more faded"; were 0x2c2b31, 0x3b3a41)
 // (a belt's planking: a row's height; behind the Anderson's banners; how far in (m, up to 3 cm) row edge r of wall k's
 // face e is pressed, and from the same, each row's shade)
+// a belt's lengths (16-24 m) and each length a touch lighter, the next a touch darker (2.5-6 %), by the wall's number and the length's
+const SEC_LEN = (k, n) => 16 + beltDent(k + 101, n, 3) / 0.03 * 8, secTone = (k, n) => 1 + (n % 2 ? 1 : -1) * (0.025 + beltDent(k + 211, n, 5) / 0.03 * 0.035);
 const PLANK_H = 0.3, ADBLACK = 0x1e1d22, beltDent = (k, r, e) => { const v = Math.sin(k * 12.9898 + r * 78.233 + e * 37.719) * 43758.5453; return (v - Math.floor(v)) * 0.03; };
 // (the double W-beam rails: two beams' feet over the ground; a beam's profile as [up, out toward the track] in m; the
 // folds' tones: facing up, facing down)
@@ -477,8 +479,13 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         wi++;
         if (w.k === 't') continue;
         const T = w.k === 'p' ? PIT_T : BELT_T, Y = wallY(w);
+        // (the belts in lengths of about 20 m, each a touch lighter or darker than the next: Martin 9 Dec 17:13 "add slight
+        // difference in coloring toning every 20m or so"; the step falls on a joint between stretches)
+        let wd = 0, sec = 0, secEnd = SEC_LEN(wi, 0);
         for (let j = 0; j + 1 < w.pts.length; j++) {
           const a = w.pts[j], b = w.pts[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+          while (wd >= secEnd) secEnd += SEC_LEN(wi, ++sec);
+          wd += len;
           if (len > 6 || len < 0.01) continue;
           const ya = Y[j], yb = Y[j + 1];
           if (w.k === 'g') {
@@ -528,12 +535,12 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
               // (the foot and the top edge true: they meet the ground and the top)
               const pt = (q, yy, r) => { const d = r === 0 || r === rows ? 0 : -beltDent(wi, r, e) * 1.4; return [q[0] + ex * (T / 2 + d), yy - 0.4 + (w.h + 0.4) * r / rows, q[1] + ez * (T / 2 + d)]; };
               for (let r = 0; r < rows; r++) {
-                const c = inAd ? adBlack : belt.clone().multiplyScalar(0.78 + beltDent(wi, r + 11, e) * 17);
+                const c = inAd ? adBlack : belt.clone().multiplyScalar((0.78 + beltDent(wi, r + 11, e) * 17) * secTone(wi, sec));
                 const q4 = [pt(a, ya, r), pt(b, yb, r), pt(a, ya, r + 1), pt(b, yb, r + 1)];
                 quad(pos, col, idx, e > 0 ? q4 : [q4[1], q4[0], q4[3], q4[2]], c);
               }
             }
-            quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], inAd ? adBlack : beltTop);
+            quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], inAd ? adBlack : beltTop.clone().multiplyScalar(secTone(wi, sec)));
             if (j % 2 === 0) box(a[0], ya, a[1], 0.06, w.h + 0.08, 0.06, 0, post);
             continue;
           }

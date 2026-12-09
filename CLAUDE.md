@@ -164,6 +164,9 @@ and restarts the rooms when a source file changes under it.
   (`src/recnote.js`), the full room's offer (`src/fullnote.js`), a drag challenge (`worker/drag.js` carries the
   city it came from and goes to), the other cities' counts, names and boards. `node tools/record-note-test.mjs`,
   `node tools/full-room-test.mjs` and `node tools/drag-pick-test.mjs` each have a three-city part.
+- With two other cities their buttons are a row of their own under the track buttons (Martin 9 Dec 2026; one row ran
+  under the lap clock). A new track button or anything put right under the rows: `node tools/city-row-test.mjs` (dev
+  server) checks phones at 844x390 and 800x304 and a computer at 1280x720 in each city.
 - What a page leaves in the browser for the next one belongs to one city unless it is the player's own (name, car,
   options): a key for a map's things or a room's laps carries the city (`streetlap.knocked.tallinn`,
   `kvissuroam.pendingLaps.tallinn`; Tartu's keep their old names). Both cities number their map squares and their

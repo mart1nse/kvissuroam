@@ -1751,7 +1751,14 @@ async function boot() {
     // (with ?tln=1, the other city a tap away, Martin 28 Nov: "push a button and go from one to another": the page
     // loads again in that city's world and server room, src/city.js goCity) (first in the row, Martin 1 Dec 2026)
     // (a button for each other city: two since Pärnu, ?audru=1)
-    if (TLN_FLAG) tp.insertAdjacentHTML('afterbegin', OTHERS.map((c) => `<button data-act="city" data-city="${c}" class="city" title="Drive in ${TITLE[c]} (its own map, lap board and races)"><span>${NAMES[c]}<i data-n="${c}"></i></span></button>`).join(''));
+    if (TLN_FLAG) {
+      const cities = OTHERS.map((c) => `<button data-act="city" data-city="${c}" class="city" title="Drive in ${TITLE[c]} (its own map, lap board and races)"><span>${NAMES[c]}<i data-n="${c}"></i></span></button>`).join('');
+      // (two other cities: their buttons as a row of their own under the tracks', Martin 9 Dec 2026 "Cities as separate
+      // row?": with a third city's button in the one row it ran under the lap clock's lines on phones and over NO LAP
+      // YET on a computer narrower than 1450 px. One other city: first in the tracks' row, as since 1 Dec.)
+      if (OTHERS.length > 1) { tp.innerHTML = `<div class="trow">${tp.innerHTML}</div><div class="crow">${cities}</div>`; tp.classList.add('rows'); }
+      else tp.insertAdjacentHTML('afterbegin', cities);
+    }
     $('#hud').appendChild(tp);
   }
   board = createBoard({ mp, race, cars: CARS, order: CAR_ORDER, stage, velo, rx, onTrack: () => { trackPicked = true; layoutMenu(); }, onAway: () => layoutMenu(), onWatch: watch ? watchReplay : null, carNow: () => carId, drag, dragHist,

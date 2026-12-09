@@ -11,6 +11,7 @@
 // +CUT_DEEP s; once a lap for each bend, the bigger counts. Outside a bend and on the straights no seconds. Some bends'
 // areas moved out by his notes on the maps (17:56, MOVED). Nothing of it is drawn on the ground.
 import RX from './audrurx.json';
+import { redStep, RED_PEN } from './audruredline.js';
 
 export const RX_TRACK = 'rx';
 export const P = RX.pts, N = P.length;
@@ -155,6 +156,9 @@ export function inCorridor(x, z) {
 export function newLap(ease = 0) { return { i: -1, sec: 0, secs: 1, pen: 0, exc: 0, off: 0, cut: {}, ease }; }
 // one step of a lap: the car now at (x, z), dt s after the step before; null or { cancel: why }
 export function judgeStep(st, x, z, dt) {
+  // (Martin's red line beside the circuit, either way, once a lap: audruredline.js, the server ease m past it)
+  const red = redStep(st.red ||= {}, x, z, st.ease || 0) ? RED_PEN : 0;
+  if (red) st.pen += red;
   const w = where(x, z, st.i);
   if (st.ease) w.out -= st.ease;
   w.out -= archRoom(w);
@@ -176,10 +180,10 @@ export function judgeStep(st, x, z, dt) {
     if (c > had) {
       const pen = CUT_OF[c] - CUT_OF[had];
       st.cut[b] = c; st.pen += pen;
-      return { pen, zone: c, cut: true };
+      return { pen: pen + red, zone: c, cut: true };
     }
   }
-  return null;
+  return red ? { pen: red, zone: 0, cut: true } : null;
 }
 // a line across the course at point i, from the left border to the right (a little past each)
 function across(i, room = 1) {

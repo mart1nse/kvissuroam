@@ -52,6 +52,12 @@ const cases = [
   { name: 'the long west side straight across the grass (lap 252 to 488)', path: lap(along(0, 252), straight(side(252, HW[252] + 0.9), P[488]), along(488, N)), expect: 'cut or pen' },
   { name: 'infield road from the start to the west side (lap 20 to 430)', path: lap(along(0, 20), straight(P[20], side(20, -40)), straight(side(20, -40), P[430]), along(430, N)), expect: 'cut' },
   { name: 'link road across from the south loop to the last corner (lap 730 to 1450)', path: lap(along(0, 730), straight(P[730], P[1450]), along(1450, N)), expect: 'cut' },
+  // Martin's red line between the circuit and the old road on its right (lap ~1106-1154, 13.6 m out; audruredline.js, 9 Dec
+  // 2026: "2s penalty for crossing this line from either side"): +2 s once a lap
+  { name: 'out over the red line onto the old road and back', path: lap(along(0, 1115), along(1115, 1130, -16), along(1130, N)), expect: 'lap', pen: 2 },
+  { name: 'out over the red line and back twice (once a lap)', path: lap(along(0, 1112), along(1112, 1118, -16), along(1118, 1135), along(1135, 1140, -16), along(1140, N)), expect: 'lap', pen: 2 },
+  { name: 'wide to 12.5 m, short of the red line', path: lap(along(0, 1115), along(1115, 1130, -12.5), along(1130, N)), expect: 'lap', pen: 0 },
+  { name: 'from the old road over the red line onto the circuit (came in from its far end)', path: lap(along(0, 1100), along(1100, 1150, -17), along(1150, N)), expect: 'lap', pen: 2 },
   { name: 'hairpin skipped through the pit exit (lap 100 to 250)', path: lap(along(0, 100), straight(P[100], P[250]), along(250, N)), expect: 'cut or pen' },
 ];
 

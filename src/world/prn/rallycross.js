@@ -34,6 +34,7 @@ import { FIN_OUT_L, BEND, where } from '../../race/rxrules.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
 import { createRidges, ridgeSpots } from '../../race/rxridges.js';
+import { createNets } from './rxnets.js';
 import RUTS from '../../race/rxruts.json';
 import THROW from '../../race/rxthrow.json';
 
@@ -635,21 +636,30 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       yield;
       ridges = createRidges({ group, spots, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: NEAR, phone, shadows });
     }
+    yield;
+    // the orange barrier net on wooden stakes: round the ditch, along the pond, the top bend's spectators (./rxnets.js)
+    nets = createNets({ group, groundY: (x, z) => world.heightAt(x, z), shadows });
     done = true;
   }
-  let clock = 0, tThump = -1, tBounce = -1, ridges = null;
+  let clock = 0, tThump = -1, tBounce = -1, ridges = null, nets = null;
   // the racing line on the gravel, built a stretch at a time as the car comes (src/world/prn/rxline.js)
   const line = createRxLine(group, world);
   // the halo lines along its borders (src/world/prn/rxhalo.js; main.js sets which show)
   const halo = createRxHalo(scene, world);
   return {
     halo,
-    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info(), ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0 }),
+    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info(), ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0, nets: nets ? nets.count : 0, netsDown: nets ? nets.knocked : 0 }),
     get ridgeList() { return ridges; },
+    get netList() { return nets; },
     // every frame: our car (null while watching somebody) and the others drawn near (src/net/multiplayer.js players())
-    ridges(car, dt, others) { if (ridges) ridges.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
-    // (put somewhere, or the garage: the ridges stood where they were)
-    resetRidges() { ridges?.reset(); },
+    // (and the barrier nets: run into, pushed over)
+    ridges(car, dt, others) {
+      const o = others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null;
+      if (ridges) ridges.update(car, dt, o);
+      if (nets) nets.update(car, dt, o);
+    },
+    // (put somewhere, or the garage: the ridges and nets stood where they were)
+    resetRidges() { ridges?.reset(); nets?.reset(); },
     line,
     // every frame after the car has moved (main.js): the tyre walls giving, their loose tyres, and the sound of it
     // (as the Pirita lap's, src/world/tln/pirita.js tick). own: the car itself
@@ -664,7 +674,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
     // the garage: the walls stood up again, the loose tyres picked up
-    mend() { mendWalls(world); ridges?.reset(); },
+    mend() { mendWalls(world); ridges?.reset(); nets?.reset(); },
     update(car) {
       line.update(car);
       if (car) halo.update(car.x, car.z);

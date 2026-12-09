@@ -50,11 +50,9 @@ const KERB_SHAPE = [[0, 0.004, 0], [0.12, 0.03, 0], [0.34, 0.06, 0], [0.56, 0.07
 const KERB_SLABS = 6;                    // slabs a flag band (his close-up)
 const CONCRETE = 0xa7a49d, CONCRETE_TOP = 0xb6b3ac, WALL_WHITE = 0xe7e4dd, TYRE = [0x2b2a31, 0x34333b, 0x24232a];
 const BELT = 0x62616a, BELT_TOP = 0x706f78;           // (faded: Martin 9 Dec 15:09 and 16:43 "could be even more faded"; were 0x2c2b31, 0x3b3a41)
-// (how sun-bleached a belt is at its point j, wall n: slow and uneven along it, Martin 16:43 "does not have to be even
-// everywhere"; 0.74 to 1.34)
-const beltFade = (j, n) => 0.74 + 0.6 * (0.5 + 0.5 * Math.sin(j * 0.23 + n * 1.7)) * (0.5 + 0.5 * Math.sin(j * 0.061 + n * 0.9 + 1.3));
-// (a belt face's bands, and how far in (m, up to 3 cm) band edge r of point k on face e is pressed)
-const BELT_ROWS = 3, beltDent = (k, r, e) => { const v = Math.sin(k * 12.9898 + r * 78.233 + e * 37.719) * 43758.5453; return (v - Math.floor(v)) * 0.03; };
+// (a belt's planking: a row's height; behind the Anderson's banners; how far in (m, up to 3 cm) row edge r of wall k's
+// face e is pressed, and from the same, each row's shade)
+const PLANK_H = 0.3, ADBLACK = 0x1e1d22, beltDent = (k, r, e) => { const v = Math.sin(k * 12.9898 + r * 78.233 + e * 37.719) * 43758.5453; return (v - Math.floor(v)) * 0.03; };
 // (the double W-beam rails: two beams' feet over the ground; a beam's profile as [up, out toward the track] in m; the
 // folds' tones: facing up, facing down)
 const RAIL_BEAMS = [0.3, 0.64], W_BEAM = [[0, 0.13], [0.035, 0.19], [0.11, 0.2], [0.155, 0.14], [0.2, 0.2], [0.275, 0.19], [0.31, 0.13]];
@@ -92,6 +90,15 @@ const AD_WALLS = [
 const TO_RAIL = [-112.88, 377.88];
 const WALLS = (DRESS.walls || []).filter((w) => !ownsWall(w))
   .map((w) => { const a = w.k === 'b' && AD_WALLS.find((q) => startsAt(w, q.at)); return a ? { ...w, h: AD_PLANK_H, ad: 'andersons', adFrom: a.adFrom, adTo: a.adTo } : w.k === 'b' && startsAt(w, TO_RAIL) ? { ...w, k: 'g' } : w; });
+// (the stretch of an Anderson's wall its banners run along: first and last point)
+const adJ = (w) => {
+  let j0 = 0;
+  for (let d = 0; j0 + 1 < w.pts.length && d < (w.adFrom || 0); j0++) d += Math.hypot(w.pts[j0 + 1][0] - w.pts[j0][0], w.pts[j0 + 1][1] - w.pts[j0][1]);
+  let j1 = w.pts.length - 1;
+  for (let d = 0; j1 - 1 > j0 && d < (w.adTo || 0); j1--) d += Math.hypot(w.pts[j1][0] - w.pts[j1 - 1][0], w.pts[j1][1] - w.pts[j1 - 1][1]);
+  return [j0, j1];
+};
+for (const w of WALLS) if (w.ad) w.adJ = adJ(w);
 // each lap point's way across: NX, NZ to one side ("L", the python scripts' +1), the other its opposite
 const NX = new Float32Array(N), NZ = new Float32Array(N);
 for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; NX[i] = (b[1] - a[1]) / l; NZ[i] = -(b[0] - a[0]) / l; }
@@ -461,6 +468,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       };
       const side = new THREE.Color(CONCRETE), white = new THREE.Color(WALL_WHITE), topc = new THREE.Color(CONCRETE_TOP), steel = new THREE.Color(STEEL), post = new THREE.Color(POST), gan = new THREE.Color(GANTRY);
       const belt = new THREE.Color(BELT), beltTop = new THREE.Color(BELT_TOP), red = new THREE.Color(RED);
+      const adBlack = new THREE.Color(ADBLACK);
       let wi = 0;
       for (const w of WALLS) {
         wi++;
@@ -505,21 +513,24 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           const up = (q, yy) => [q[0], yy + w.h, q[2]];
           if (w.k === 'b') {
             // a belt barrier: black conveyor belt a metre high, a post behind it every other stretch
-            // (Martin 9 Dec 15:09: "aweflly deep black ... some unevenness so the light plays ... a bit more faded black":
-            // each face in BELT_ROWS bands, each band's edge pressed in a little where it meets the next stretch, so the
-            // faces lean a few degrees this way and that, and each band its own shade of a faded charcoal; only inward, so
-            // a banner over the face stays clear of it)
+            // (Martin 9 Dec 15:09: "aweflly deep black ... some unevenness so the light plays ... a bit more faded black";
+            // 16:57: "make the transitions horizontal between colors, like they would be put together from lines of the
+            // planking"): each face in rows of planking a plank high, each row its own faded shade and its own slight
+            // lean (its edges pressed in, only inward, so a banner over the face stays clear), the same all along the
+            // wall; behind the Anderson's banners full black again (16:57 "make it again full black in the middle of the
+            // andersons logos": the gaps between the logos)
+            const rows = Math.max(3, Math.round((w.h + 0.4) / PLANK_H)), inAd = w.ad && j >= w.adJ[0] && j < w.adJ[1];
             for (const e of [1, -1]) {
               const ex = e * nx / (T / 2), ez = e * nz / (T / 2);
               // (the foot and the top edge true: they meet the ground and the top)
-              const pt = (q, yy, k, r) => { const d = r === 0 || r === BELT_ROWS ? 0 : -beltDent(k, r, e) * 1.6; return [q[0] + ex * (T / 2 + d), yy - 0.4 + (w.h + 0.4) * r / BELT_ROWS, q[1] + ez * (T / 2 + d)]; };
-              for (let r = 0; r < BELT_ROWS; r++) {
-                const c = belt.clone().multiplyScalar((0.86 + beltDent(j, r + 7, e) * 9 + r * 0.06) * beltFade(j, wi));
-                const q4 = [pt(a, ya, j, r), pt(b, yb, j + 1, r), pt(a, ya, j, r + 1), pt(b, yb, j + 1, r + 1)];
+              const pt = (q, yy, r) => { const d = r === 0 || r === rows ? 0 : -beltDent(wi, r, e) * 1.4; return [q[0] + ex * (T / 2 + d), yy - 0.4 + (w.h + 0.4) * r / rows, q[1] + ez * (T / 2 + d)]; };
+              for (let r = 0; r < rows; r++) {
+                const c = inAd ? adBlack : belt.clone().multiplyScalar(0.78 + beltDent(wi, r + 11, e) * 17);
+                const q4 = [pt(a, ya, r), pt(b, yb, r), pt(a, ya, r + 1), pt(b, yb, r + 1)];
                 quad(pos, col, idx, e > 0 ? q4 : [q4[1], q4[0], q4[3], q4[2]], c);
               }
             }
-            quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], beltTop.clone().multiplyScalar(beltFade(j, wi)));
+            quad(pos, col, idx, [up(al, ya), up(bl, yb), up(ar, ya), up(br, yb)], inAd ? adBlack : beltTop);
             if (j % 2 === 0) box(a[0], ya, a[1], 0.06, w.h + 0.08, 0.06, 0, post);
             continue;
           }
@@ -597,10 +608,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       yield 'frame';                                                   // (Anderson's picture painted with its first strip)
       for (const w of WALLS) {
         if (w.ad) {
-          let j0 = 0;
-          for (let d = 0; j0 + 1 < w.pts.length && d < (w.adFrom || 0); j0++) d += Math.hypot(w.pts[j0 + 1][0] - w.pts[j0][0], w.pts[j0 + 1][1] - w.pts[j0][1]);
-          let j1 = w.pts.length - 1;
-          for (let d = 0; j1 - 1 > j0 && d < (w.adTo || 0); j1--) d += Math.hypot(w.pts[j1][0] - w.pts[j1 - 1][0], w.pts[j1][1] - w.pts[j1 - 1][1]);
+          const [j0, j1] = w.adJ;
           const pts = w.pts.slice(j0, j1 + 1);
           set(w.ad).strip(pts, wallY(w).slice(j0, j1 + 1), { lo: 0.12, hi: w.h - 0.06, out: BELT_T / 2 + 0.015, side: faceTo(pts), whole: true });
         }

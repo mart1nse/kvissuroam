@@ -36,7 +36,7 @@ import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
 import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry, gantryLift } from './audruads.js';
-import { placePosts, postSolids, postBoxes, createPanels } from './audrumarshal.js';
+import { placePosts, postSolids, postBoxes, createPanels, hutKit, createHuts } from './audrumarshal.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -214,7 +214,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
   const group = still(new THREE.Group());
   group.name = 'audru';
   scene.add(group);
-  let built = false, done = false, cones = null, panels = null;
+  let built = false, done = false, cones = null, panels = null, huts = null;
   const adMeshes = [];          // (the sponsors' banners: taps, src/world/prn/audruads.js bindAudruAds)
   let adSpots = null;           // (the Anderson's banners' points: seen, src/adviews.js 'aa')
   const line = createAudruLine(group, world);      // (the worn racing line and tyre marks, src/world/prn/audruline.js)
@@ -594,13 +594,17 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         const yaw = Math.atan2(-NZ[i], NX[i]) + Math.PI / 2;
         box(x + Math.cos(yaw) * 0.5, y0 + 3.3, z - Math.sin(yaw) * 0.5, 0.45, 4.1, 0.015, yaw, flag);
       }
-      // the marshal posts: huts, pads, roofs, the panels' poles and housings
-      postBoxes(POSTS, box, h);
+      // the marshal posts: the pads here; huts, roofs, the panels' poles and housings in their own mesh (a car breaks them)
+      const kit = hutKit();
+      postBoxes(POSTS, box, h, kit);
       const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
       m.castShadow = shadows;
-      // (the panels' faces of LEDs: dark unless a car has stopped on the circuit)
+      const hm = mesh(kit.pos, kit.col, kit.idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      hm.castShadow = shadows;
+      // (the panels' faces of LEDs: green, yellow before a car stopped on the circuit)
       panels = createPanels(group, POSTS, h, P, HW);
       laidInst.push(panels.mesh);
+      huts = createHuts(group, world, POSTS, hm, panels);
     }
     yield;
     // ---- the sponsors' banners and tall boards (src/world/prn/audruads.js): their font and poster first
@@ -736,6 +740,9 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
     marshals(car, dt, others) { if (panels && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR) panels.update(car, dt, others); },
     panels: () => panels,
     posts: POSTS,
+    // the marshal posts broken by our car running into them (src/world/prn/audrumarshal.js createHuts)
+    huts(car, dt, sound) { if (huts) huts.update(car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? car : null, dt, sound); },
+    hutsInfo: () => huts?.info() ?? null,
     // the sponsors' banners, for their taps; and are the Anderson's ones on screen now (src/adviews.js 'aa')
     adMeshes,
     adSeen: (camera) => !!adSpots && group.visible && anySeen(adSpots, camera),

@@ -29,6 +29,7 @@ import LAP from '../../race/audru.json';
 import DRESS from './audru-dress.json';
 import { addRattle, RIB, quadLookup } from '../../race/rattle.js';
 import { createVerge } from '../../race/audruverge.js';
+import { homeApron } from './audruhome.js';
 import { createCones } from '../../race/dragcones.js';
 import { createAudruLine } from './audruline.js';
 import { ownsWall } from './audruentry.js';
@@ -53,6 +54,7 @@ const PIT_T = 0.3, TYRE_D = 0.62, BELT_T = 0.24, RAIL_H = 0.8;      // m: the pi
 export const STRAIGHT_R = [86, 110];      // lap points: the right edge's line and glow straight between (the pit wall's straight end)
 const LINE_IN = 0.02, LINE_OUT = 0.18;    // m: the painted edge line from just inside the lap's edge out over the photo's line
 const GANTRY_AT = 5;                     // lap points past the line (10 m), as the photo has it
+const WEAR_FROM = 40;                     // lap point: the pit wall worn from here to its end (Martin 9 Dec: its end part)
 const FOOT_W = 0.3, FOOT_H = 0.09;       // m: the pit wall's concrete footing, out from each face and up from the ground
 const CONE_SIZE = 0.56;                  // of the drag strip's 90 cm cone: these are 50 cm
 const ARCH_CLEAR = 4.6;                  // m under the black gantry's beam at the line (src/race/decor.js: the finish halo reaches up to it)
@@ -64,9 +66,22 @@ const startsAt = (w, p) => Math.hypot(w.pts[0][0] - p[0], w.pts[0][1] - p[1]) < 
 // the sponsors' places (Martin 9 Dec 2026, src/world/prn/audruads.js): the belt barrier along the right of the straight
 // after the hairpin a little higher with Anderson's banners on it, and the shorter belt set back past its end a steel
 // guardrail ("in the end of the same banking there is an additional bank, change the additional one to the metal barrier style")
-const AD_PLANK = [-327.12, 88.12], AD_PLANK_H = 1.45, TO_RAIL = [-112.88, 377.88];
+// Round 2 (Martin 9 Dec 09:25): "make the barrier a bit higher so the andersons logo comes out a bit more ... do not start
+// with the andersons banners right from the beginning of the outer bend. just leave clear black fence space before"
+// (adFrom: m along the wall left bare first); 09:27 "also add andersons banners to this pink part (outside of the
+// lefthander before the back straights with the bend)": the belt past the cones at lap 506-520, round the bend's outside
+// (its far part, and on round the next belt)
+const AD_PLANK_H = 1.75;
+// (adTo: m left bare at its end, Martin 10:04: "make them end earlier, so there is free black board seen still after
+// logos end")
+const AD_WALLS = [
+  { at: [-327.12, 88.12], adFrom: 40, adTo: 22 },  // the straight after the hairpin
+  { at: [-70.8, 505.8], adFrom: 50, adTo: 0 },     // the left-hander's outside after the cones, its far part
+  { at: [-14.2, 603.5], adFrom: 0, adTo: 16 },     // and on round the bend
+];
+const TO_RAIL = [-112.88, 377.88];
 const WALLS = (DRESS.walls || []).filter((w) => !ownsWall(w))
-  .map((w) => (w.k === 'b' && startsAt(w, AD_PLANK) ? { ...w, h: AD_PLANK_H, ad: 'andersons' } : w.k === 'b' && startsAt(w, TO_RAIL) ? { ...w, k: 'g' } : w));
+  .map((w) => { const a = w.k === 'b' && AD_WALLS.find((q) => startsAt(w, q.at)); return a ? { ...w, h: AD_PLANK_H, ad: 'andersons', adFrom: a.adFrom, adTo: a.adTo } : w.k === 'b' && startsAt(w, TO_RAIL) ? { ...w, k: 'g' } : w; });
 // each lap point's way across: NX, NZ to one side ("L", the python scripts' +1), the other its opposite
 const NX = new Float32Array(N), NZ = new Float32Array(N);
 for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; NX[i] = (b[1] - a[1]) / l; NZ[i] = -(b[0] - a[0]) / l; }
@@ -105,12 +120,33 @@ const ANGLE = (() => {
   const OFF = [[-4, 0.6], [0, 0.2], [15, -1.7], [30, -2.0], [75, -2.0], [100, -1.8], [130, -1.5], [150, -1.0], [178, 0.25]];
   const off = (s) => { let k = 0; while (k < OFF.length - 2 && s > OFF[k + 1][0]) k++; const [s0, o0] = OFF[k], [s1, o1] = OFF[k + 1]; return o0 + (o1 - o0) * Math.min(1, Math.max(0, (s - s0) / (s1 - s0))); };
   const pts = [];
-  for (let t = -4; t <= 178 + 1e-6; t += 2) { const o = off(t); pts.push([B[0] + u[0] * t + n[0] * o, B[1] + u[1] * t + n[1] * o]); }
+  // (to 118 m: past where the feed comes in it ran on straight beside it to the track, Martin 10:03 "you can now remove
+  // the duplicate straight part")
+  for (let t = -4; t <= 118 + 1e-6; t += 2) { const o = off(t); pts.push([B[0] + u[0] * t + n[0] * o, B[1] + u[1] * t + n[1] * o]); }
   return { k: 'g', h: 0.75, pts, ads: [36, 96].map((t) => Math.round((t + 4) / 2)) };
 })();
-// the higher boards just behind the low black barrier on from the sand trap's corner (his in-game shot's yellow): four, 1.6 m
-// behind it, with Winbaum's sign
-const BLACK_ON = [-22.38, 111.88];
+// the steel barrier feeding into it from the tyre stack at the gravel crossing (Martin 9 Dec 09:25: "feed the metal
+// barrier in, like in blue line"; the map photo's dark line with its shadow, from the stack's end down to the rail)
+const FEED = (() => {
+  const pts = [[29.75, -116.49], [27.75, -110], [25, -103.1], [21.9, -95.6], [19, -89.4], [16.25, -83.75], [13.1, -78.75], [9.75, -74.4], [7.5, -71.5]];
+  pts.push(ANGLE.pts[ANGLE.pts.length - 1]);                 // (the rail's end, 118 m along: met at a shallow angle)
+  // (a smooth curve through them, a post every 2 m or so: the walls' build skips longer steps)
+  const out = [];
+  for (let j = 0; j + 1 < pts.length; j++) {
+    const p0 = pts[Math.max(0, j - 1)], p1 = pts[j], p2 = pts[j + 1], p3 = pts[Math.min(pts.length - 1, j + 2)];
+    const m = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2));
+    for (let k = 0; k < m; k++) {
+      const t = k / m, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map((c) => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3)));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return { k: 'g', h: 0.75, pts: out };
+})();
+// the higher boards just behind the low black barrier by the sand trap (his in-game shots' yellow): four, 1.6 m behind it,
+// with Winbaum's sign. First behind the barrier on from the corner; moved to the one before it (Martin 9 Dec 09:25: "the
+// larger winbaum banners should come to the barrier right before it"), the long one along the gravel trap
+const BLACK_ON = [-86.6, 15.1];
 const BEHIND = (() => {
   const w = (DRESS.walls || []).find((x) => x.k === 'b' && startsAt(x, BLACK_ON));
   if (!w) return [];
@@ -126,12 +162,12 @@ const BEHIND = (() => {
     if (j) L.push(L[j - 1] + Math.hypot(back[j][0] - back[j - 1][0], back[j][1] - back[j - 1][1]));
   }
   const out = [];
-  for (const [d0, d1] of [[4, 26], [29, 51], [54, 76], [79, 101]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'winbaum', pts }); }
+  for (const [d0, d1] of [[6, 28], [31, 53], [56, 78], [81, 103]]) { const pts = back.filter((_, j) => L[j] >= d0 && L[j] <= d1); if (pts.length > 1) out.push({ kind: 'winbaumBoard', pts }); }
   return out;
 })();
 const BOARDS = [...FAST_BOARDS, ...BEHIND];
 const BOARD_LO = 0.45, BOARD_HI = 2.75;
-WALLS.push(FAST_RAIL, ANGLE);
+WALLS.push(FAST_RAIL, ANGLE, FEED);
 
 // inside the rallycross course's borders or its start corridor (src/race/audrurx.json): no cones there (a mouth the
 // course goes through; a mouth beside the stretch it shares with the lap lies just past its border and keeps its cones)
@@ -500,7 +536,14 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       const set = (kind) => (sets[kind] ||= bannerSet(kind));
       yield 'frame';                                                   // (Anderson's picture painted with its first strip)
       for (const w of WALLS) {
-        if (w.ad) set(w.ad).strip(w.pts, wallY(w), { lo: 0.14, hi: w.h - 0.08, out: BELT_T / 2 + 0.015, side: faceTo(w.pts) });
+        if (w.ad) {
+          let j0 = 0;
+          for (let d = 0; j0 + 1 < w.pts.length && d < (w.adFrom || 0); j0++) d += Math.hypot(w.pts[j0 + 1][0] - w.pts[j0][0], w.pts[j0 + 1][1] - w.pts[j0][1]);
+          let j1 = w.pts.length - 1;
+          for (let d = 0; j1 - 1 > j0 && d < (w.adTo || 0); j1--) d += Math.hypot(w.pts[j1][0] - w.pts[j1 - 1][0], w.pts[j1][1] - w.pts[j1 - 1][1]);
+          const pts = w.pts.slice(j0, j1 + 1);
+          set(w.ad).strip(pts, wallY(w).slice(j0, j1 + 1), { lo: 0.12, hi: w.h - 0.06, out: BELT_T / 2 + 0.015, side: faceTo(pts) });
+        }
         if (w.ads) { const pts = w.pts.slice(w.ads[0], w.ads[1] + 1); yield 'frame'; set('winbaum').strip(pts, wallY(w).slice(w.ads[0], w.ads[1] + 1), { lo: 0.1, hi: 0.94, out: 0.16, side: faceTo(pts) }); }
       }
       const pos = [], col = [], idx = [];
@@ -511,10 +554,23 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         set(b.kind).strip(b.pts, Y, { lo: BOARD_LO + 0.1, hi: BOARD_HI - 0.1, out: 0.012, side, fit: true });
       }
       if (idx.length) { const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.castShadow = shadows; }
+      // the pit wall's last stretch toward the first corner, worn where loose cars touch it (Martin 9 Dec 10:01): its track
+      // face from lap point WEAR_FROM on (src/world/prn/audruads.js pitWearPicture)
+      for (const w of WALLS) {
+        if (w.k !== 'p') continue;
+        const near = (q) => { let bi = 0, bd = 1e9; for (let i = 0; i < N; i += 2) { const d = (P[i][0] - q[0]) ** 2 + (P[i][1] - q[1]) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+        let j0 = w.pts.length - 1;
+        while (j0 > 0 && near(w.pts[j0 - 1]) >= WEAR_FROM && near(w.pts[j0 - 1]) < N / 2) j0--;
+        const pts = w.pts.slice(j0);
+        if (pts.length < 2) continue;
+        yield 'frame';
+        set('pitwear').strip(pts, wallY(w).slice(j0), { lo: FOOT_H, hi: w.h, out: PIT_T / 2 + 0.01, side: faceTo(pts) });
+      }
       for (const k of Object.keys(sets)) {
         const m = sets[k].mesh();
         if (!m) continue;
-        group.add(m); laid.push(m); adMeshes.push(m);
+        group.add(m); laid.push(m);
+        if (k !== 'pitwear') adMeshes.push(m);
         if (k === 'andersons') adSpots = sets[k].spots;
         yield;
       }
@@ -566,6 +622,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
           if (s === PIT_SIDE && (i > N - 150 || i < 110)) continue;        // (the pit straight's own wide tarmac is no mouth)
           const [x, z] = at(i, s * (HW[i] + 0.35));
           if (onRallycross(x, z)) continue;                                 // (the rallycross goes through this mouth: left open)
+          if (homeApron(x, z)) continue;                                    // (none by the spawn: Martin 9 Dec 2026)
           spots.push([x, z, Math.atan2(NX[i], -NZ[i]) + (i % 6) * 0.13]);
         }
       }

@@ -44,26 +44,28 @@ const canvasTex = (c, wrap = true) => {
 
 // Anderson's: the drag arch banner's look (src/race/dragad.js), a black vinyl banner with the drop and ANDERSON'S in
 // neon, a dark seam at each end so the repeats read as banners side by side
+// (Martin 9 Dec 09:25: "remove the upper and lower border ... add gaps inbetween the logos so they are just a bit more
+// spread out": no neon rules, and the banner a bare GAP of wall between repeats: the picture's ends see-through)
+const A_GAP = 300;
 function andersonsPicture() {
-  const W = 1024, H = 256, k = paintScale(), c = document.createElement('canvas');
+  const W0 = 1024, W = W0 + A_GAP, H = 256, k = paintScale(), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   const g = c.getContext('2d');
   g.scale(c.width / W, c.height / H);
-  g.fillStyle = '#0d0e12'; g.fillRect(0, 0, W, H);
+  g.translate(A_GAP / 2, 0);
+  g.fillStyle = '#0d0e12'; g.fillRect(0, 0, W0, H);
   const f = g.createLinearGradient(0, 0, 0, H);
   f.addColorStop(0, 'rgba(30,90,80,0)'); f.addColorStop(0.5, 'rgba(30,90,80,0.18)'); f.addColorStop(1, 'rgba(30,90,80,0)');
-  g.fillStyle = f; g.fillRect(0, 0, W, H);
-  for (const y of [12, H - 14]) { g.fillStyle = 'rgba(60,255,206,0.55)'; g.fillRect(10, y, W - 20, 3); }
-  g.fillStyle = '#050507'; g.fillRect(0, 0, 6, H); g.fillRect(W - 6, 0, 6, H);
+  g.fillStyle = f; g.fillRect(0, 0, W0, H);
   const gap = 34, s = (H - 72) / (1120 - DROP.tip), markW = 2 * DROP.R * s * 1.05;
   let size = 120;
   const font = (wt) => `${wt} ${size}px ${FONT}, "Montserrat", "Avenir Next", "Futura", "Century Gothic", Arial, sans-serif`;
   g.font = font(800);
   if ('letterSpacing' in g) g.letterSpacing = '4px';
   let w1 = g.measureText("ANDERSON'S").width;
-  const room = W - 120 - markW - gap;                  // (the word fitted between the seams with a margin)
+  const room = W0 - 120 - markW - gap;                  // (the word fitted between the seams with a margin)
   if (w1 > room) { size *= room / w1; g.font = font(800); w1 = g.measureText("ANDERSON'S").width; }
-  const x0 = (W - (markW + gap + w1)) / 2;
+  const x0 = (W0 - (markW + gap + w1)) / 2;
   g.save();
   g.translate(x0 + markW / 2 - DROP.cx * s, 36 - DROP.tip * s * 0.9);
   g.scale(s, s);
@@ -79,13 +81,19 @@ function andersonsPicture() {
   return { tex: canvasTex(c), aspect: W / H };
 }
 
-// Winbaum: its roof sign from Kaubamaja (src/world/winbaum.js), the W over M mark and WINBAUM.EE
-function winbaumPicture() {
-  const W = 1024, H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+// Winbaum: its roof sign from Kaubamaja (src/world/winbaum.js), the W over M mark and WINBAUM.EE. On the steel rail
+// plain (Martin 9 Dec 09:25: "remove the border, remove the underline. add a bit more space between each iteration":
+// the rail shows between repeats); the whole sign on the tall boards
+const W_GAP = 260;
+function winbaumPicture(plain = true) {
+  const W0 = 1024, W = W0 + (plain ? W_GAP : 0), H = 200, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
   c.width = Math.round(W * k); c.height = Math.round(H * k);
   const g = c.getContext('2d');
   g.scale(k, k);
-  drawWinbaumSign(g, W, H);
+  // (the gaps black as the sign, one continuous black band along the rail: Martin 9 Dec 09:53 "fill the winbaum logo
+  // gaps actually with black continued wall")
+  if (plain) { g.fillStyle = '#121217'; g.fillRect(0, 0, W, H); g.translate(W_GAP / 2, 0); }
+  drawWinbaumSign(g, W0, H, plain ? { frame: false, underline: false, darkMark: true } : { darkMark: true });
   return { tex: canvasTex(c), aspect: W / H };
 }
 
@@ -107,10 +115,159 @@ function torepoodPicture() {
   return { tex: canvasTex(c), aspect: W / H };
 }
 
+// TOREPOOD's own horizontal banner (Martin 9 Dec 09:29: "design a new horizontal torepood banner, with less elements.
+// perhaps just yaga.ee/torepood-2 text with "yaga" and "torepood" highlighted in different color or style"): the address
+// alone, four looks to pick from (variant 'a'..'d')
+export function drawTorepoodBanner(g, W, H, variant = 'a') {
+  const font = (wt, px) => `${wt} ${px}px ${FONT}, "Montserrat", "Avenir Next", Arial, sans-serif`;
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  // the address in parts: [text, weight, colour, glow]; sized to fill the width less the margins
+  const line = (parts, { y = H / 2, size = H * 0.42, room = W * 0.86, spacing = 2 } = {}) => {
+    if ('letterSpacing' in g) g.letterSpacing = `${spacing}px`;           // (measureText counts it)
+    const fit = () => { let w = 0; for (const p of parts) { g.font = font(p[1], size * (p[4] || 1)); w += g.measureText(p[0]).width; } return w; };
+    let w = fit();
+    if (w > room) { size *= room / w; w = fit(); }
+    let x = (W - w) / 2;
+    g.textBaseline = 'middle'; g.textAlign = 'left';
+    for (const [t, wt, col, glow, k, stroke] of parts) {
+      g.font = font(wt, size * (k || 1));
+      if (glow) { g.shadowColor = glow; g.shadowBlur = H * 0.08; }
+      if (stroke) { g.lineJoin = 'round'; g.lineWidth = H * 0.035; g.strokeStyle = stroke; g.strokeText(t, x, y); }
+      g.fillStyle = col; g.fillText(t, x, y);
+      g.shadowBlur = 0;
+      x += g.measureText(t).width;
+    }
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
+  };
+  if (variant === 'a') {
+    // the poster's purple, the name in white, yaga in the poster's cyan
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#3a1c8c'); bg.addColorStop(1, '#7a2fa8');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    line([['yaga', 800, '#5ff3ff', 'rgba(95,243,255,0.7)'], ['.ee/', 600, '#d9c8ff'], ['torepood', 900, '#ffffff', 'rgba(255,120,220,0.8)'], ['-2', 600, '#d9c8ff']]);
+  } else if (variant === 'b') {
+    // light: a cream board, yaga in purple, torepood in the poster's pink, the rest grey
+    g.fillStyle = '#f6f2ea'; g.fillRect(0, 0, W, H);
+    line([['yaga', 900, '#4b2bb3'], ['.ee/', 500, '#8a8496'], ['torepood', 900, '#d8268f'], ['-2', 500, '#8a8496']]);
+  } else if (variant === 'c') {
+    // the poster's yellow button: dark purple letters, torepood in pink
+    g.fillStyle = '#2a1460'; g.fillRect(0, 0, W, H);
+    const bt = g.createLinearGradient(0, 0, 0, H);
+    bt.addColorStop(0, '#fff27a'); bt.addColorStop(1, '#ffc531');
+    rr(W * 0.03, H * 0.1, W * 0.94, H * 0.8, H * 0.22); g.fillStyle = bt; g.fill();
+    line([['yaga', 900, '#2a1460'], ['.ee/', 600, '#6a5a8a'], ['torepood', 900, '#c41c86'], ['-2', 600, '#6a5a8a']], { room: W * 0.82 });
+  } else if (variant[0] === 'e') {
+    // day neon (Martin 9 Dec 09:54, on D: "lets try day neon? so replace black w white and make sure the font colors
+    // stand out"): white, the sunset stripes low down, the neon colours deepened for a light ground; e1 a glow of their
+    // own, e2 a dark purple rim round the letters, e3 magenta and electric blue
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    const sun = g.createLinearGradient(0, H * 0.62, 0, H);
+    sun.addColorStop(0, 'rgba(255,120,200,0)'); sun.addColorStop(1, 'rgba(255,90,190,0.35)');
+    g.fillStyle = sun; g.fillRect(0, H * 0.62, W, H * 0.38);
+    for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(240,70,180,0.45)'; g.fillRect(0, H * (0.8 + k * 0.05), W, H * 0.012); }
+    const v = variant[1] || '1', rim = v === '2' ? '#2a1460' : null;
+    const [c1, c2] = v === '3' ? ['#ff0fa0', '#1d4dff'] : ['#ff1aa8', '#00b4d8'];
+    const [g1, g2] = v === '2' ? [null, null] : [c1 + 'aa', c2 + 'aa'];
+    line([['yaga', 900, c1, g1, 1, rim], ['.ee/', 600, '#5a4a86'], ['torepood', 900, c2, g2, 1, rim], ['-2', 600, '#5a4a86']], { y: H * 0.45 });
+  } else {
+    // night: dark, the poster's sunset stripes low down, yaga in neon pink, torepood in neon cyan
+    g.fillStyle = '#120d24'; g.fillRect(0, 0, W, H);
+    const sun = g.createLinearGradient(0, H * 0.62, 0, H);
+    sun.addColorStop(0, 'rgba(255,120,90,0)'); sun.addColorStop(1, 'rgba(255,90,170,0.45)');
+    g.fillStyle = sun; g.fillRect(0, H * 0.62, W, H * 0.38);
+    for (let k = 0; k < 4; k++) { g.fillStyle = 'rgba(255,140,200,0.35)'; g.fillRect(0, H * (0.8 + k * 0.05), W, H * 0.012); }
+    line([['yaga', 800, '#ff6fd8', 'rgba(255,80,200,0.9)'], ['.ee/', 500, '#a99bd0'], ['torepood', 900, '#6ff6ff', 'rgba(80,240,255,0.9)'], ['-2', 500, '#a99bd0']], { y: H * 0.45 });
+  }
+}
+
+// Wear on the pit wall's track face, its last stretch toward the first corner (Martin 9 Dec 10:01: "add a little bit of
+// wear to the end part of concrete inside wall on the start straight. sometimes cars may get loose there and touch the
+// inside. so some scrapes and overall slight wear and texture"): see-through, laid over the white paint. 16 m of wall a
+// tile: road grime up from the foot, faint blotches and rain runs, rubber scrapes at bumper and wheel height (some in
+// clusters, some sloped), the paint chipped through to grey concrete here and there. One picture, seeded: the same
+// every time.
+const WEAR_W = 2048, WEAR_H = 128, WEAR_M = 16;
+function pitWearPicture() {
+  const k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+  c.width = Math.round(WEAR_W * k); c.height = Math.round(WEAR_H * k);
+  const g = c.getContext('2d');
+  g.scale(k, k);
+  let seed = 9071;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const W = WEAR_W, H = WEAR_H, ppm = W / WEAR_M, yAt = (m) => H - (m - 0.09) / 0.91 * H;     // (the face from 0.09 to 1.0 m)
+  // grime up from the foot, uneven along
+  for (let x = 0; x < W; x += 16) {
+    const a = 0.10 + 0.08 * Math.sin(x * 0.011) + 0.06 * rnd(), top = H * (0.55 + 0.25 * rnd());
+    const gr = g.createLinearGradient(0, H, 0, top);
+    gr.addColorStop(0, `rgba(92,86,76,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(92,86,76,0)');
+    g.fillStyle = gr; g.fillRect(x, top, 16, H - top);
+  }
+  // faint blotches all over
+  for (let n = 0; n < 120; n++) {
+    const x = rnd() * W, y = rnd() * H, r = 8 + rnd() * 22;
+    g.fillStyle = `rgba(110,104,96,${(0.015 + rnd() * 0.03).toFixed(3)})`;
+    g.beginPath(); g.ellipse(x, y, r * (1.5 + rnd() * 2), r, 0, 0, Math.PI * 2); g.fill();
+  }
+  // rain runs from the top
+  for (let n = 0; n < 40; n++) {
+    const x = rnd() * W, l = H * (0.15 + rnd() * 0.45);
+    const gr = g.createLinearGradient(0, 0, 0, l);
+    gr.addColorStop(0, 'rgba(100,96,90,0.10)'); gr.addColorStop(1, 'rgba(100,96,90,0)');
+    g.fillStyle = gr; g.fillRect(x, 0, 2 + rnd() * 3, l);
+  }
+  // rubber scrapes: long thin strokes at bumper and wheel height, tapering, in clusters
+  g.lineCap = 'round';
+  for (let cl = 0; cl < 9; cl++) {
+    const cx = rnd() * W, cy = 0.22 + rnd() * 0.4, len = (0.8 + rnd() * 3.2) * ppm, tilt = (rnd() - 0.5) * 0.06;
+    const strokes = 3 + Math.floor(rnd() * 7);
+    for (let n = 0; n < strokes; n++) {
+      const x0 = cx + (rnd() - 0.3) * len * 0.4, l = len * (0.3 + rnd() * 0.7), y0 = yAt(cy + (rnd() - 0.5) * 0.12);
+      const a = 0.25 + rnd() * 0.5, w = 0.8 + rnd() * 2.6;
+      for (const dx of [0, -W, W]) {
+        const gr = g.createLinearGradient(x0 + dx, 0, x0 + dx + l, 0);
+        gr.addColorStop(0, `rgba(28,26,30,0)`); gr.addColorStop(0.2, `rgba(28,26,30,${a.toFixed(2)})`); gr.addColorStop(1, `rgba(28,26,30,0)`);
+        g.strokeStyle = gr; g.lineWidth = w;
+        g.beginPath(); g.moveTo(x0 + dx, y0); g.lineTo(x0 + dx + l, y0 + l * tilt); g.stroke();
+      }
+    }
+    // a smear round the hardest touch
+    const sx = cx + len * 0.1, sy = yAt(cy);
+    const sm = g.createRadialGradient(sx, sy, 0, sx, sy, 0.6 * ppm);
+    sm.addColorStop(0, 'rgba(40,38,40,0.22)'); sm.addColorStop(1, 'rgba(40,38,40,0)');
+    g.fillStyle = sm; g.beginPath(); g.ellipse(sx, sy, 0.9 * ppm, 0.14 * H, 0, 0, Math.PI * 2); g.fill();
+  }
+  // the paint scraped through: grey concrete scratches and chips
+  for (let n = 0; n < 70; n++) {
+    const x = rnd() * W, y = yAt(0.15 + rnd() * 0.6), l = (0.05 + rnd() * 0.7) * ppm;
+    g.strokeStyle = `rgba(140,135,126,${(0.35 + rnd() * 0.4).toFixed(2)})`; g.lineWidth = 0.6 + rnd() * 1.4;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (rnd() - 0.5) * 4); g.stroke();
+  }
+  for (let n = 0; n < 18; n++) {
+    const x = rnd() * W, y = yAt(0.15 + rnd() * 0.55), r = 0.8 + rnd() * 2;
+    g.fillStyle = `rgba(150,144,134,${(0.4 + rnd() * 0.4).toFixed(2)})`;
+    g.beginPath(); g.ellipse(x, y, r * (1 + rnd()), r, rnd() * 3, 0, Math.PI * 2); g.fill();
+  }
+  return { tex: canvasTex(c), aspect: WEAR_M / 0.91 };
+}
+
+// the one on the boards (his pick)
+export const TOREPOOD_LOOK = 'e3';
+function torepoodBannerPicture() {
+  const W = 1024, H = 256, k = Math.max(0.5, paintScale()), c = document.createElement('canvas');
+  c.width = Math.round(W * k); c.height = Math.round(H * k);
+  const g = c.getContext('2d');
+  g.scale(k, k);
+  drawTorepoodBanner(g, W, H, TOREPOOD_LOOK);
+  return { tex: canvasTex(c), aspect: W / H };
+}
+
 const KINDS = {
   andersons: { paint: andersonsPicture, url: ANDERSONS_URL, id: 'aa' },
-  winbaum: { paint: winbaumPicture, url: WINBAUM_URL },
+  winbaum: { paint: () => winbaumPicture(true), url: WINBAUM_URL },
+  winbaumBoard: { paint: () => winbaumPicture(false), url: WINBAUM_URL },
   torepood: { paint: torepoodPicture, url: POSTER_URL },
+  torepoodBanner: { paint: torepoodBannerPicture, url: POSTER_URL },
+  pitwear: { paint: pitWearPicture, wear: true },
 };
 const pics = {};
 const picture = (kind) => (pics[kind] ||= unpastel(KINDS[kind].paint));
@@ -169,7 +326,10 @@ export function bannerSet(kind) {
       g.setIndex(idx);
       g.computeBoundingSphere();
       // (unlit, as the drag arch's banner: printed vinyl that reads in the sunset light; a touch under white)
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: picture(kind).tex, color: 0xeeeeee, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+      const m = new THREE.Mesh(g, KINDS[kind].wear
+        // (wear: soft see-through marks over the wall's paint, nothing written to depth)
+        ? new THREE.MeshBasicMaterial({ map: picture(kind).tex, transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
+        : new THREE.MeshBasicMaterial({ map: picture(kind).tex, color: 0xeeeeee, fog: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
       m.name = `audru-ads-${kind}`;
       m.matrixAutoUpdate = false;
       m.userData.ad = { url: KINDS[kind].url, id: KINDS[kind].id || null };

@@ -30,9 +30,10 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, tractorTyre, BLACK, WHITE, RED, LORRY_R, LORRY_T, TRACTOR_R, TRACTOR_T } from '../tln/tyrewear.js';
 import RX from '../../race/audrurx.json';
 import { buildArch } from '../../race/arch.js';
-import { FIN_OUT_L, BEND } from '../../race/rxrules.js';
+import { FIN_OUT_L, BEND, where } from '../../race/rxrules.js';
 import { createRxLine } from './rxline.js';
 import { createRxHalo } from './rxhalo.js';
+import { createRidges, ridgeSpots } from '../../race/rxridges.js';
 import RUTS from '../../race/rxruts.json';
 import THROW from '../../race/rxthrow.json';
 
@@ -307,8 +308,18 @@ export function rxWorld(world) {
   for (const r of RUTS.runs) ruts(world, r, find);
 }
 
-// (a wall's stacks black, or red and white in turn: the fork nose's, Martin 8 Dec 2026 "add a red and white tire wall here")
-const paint = (w, k) => (w.paint === 'rw' ? (k % 2 ? WHITE : RED) : BLACK);
+// (a wall's stacks black and white in turn, Martin 9 Dec 2026: "lets make them black/white, every other column"; the fork
+// nose's red and white, Martin 8 Dec 2026 "add a red and white tire wall here")
+const OLD_WHITE = new THREE.Color(0.74, 0.72, 0.68);      // (a white gone grey with a season's dust: a clean white glares in the evening light)
+const paint = (w, k) => (w.paint === 'rw' ? (k % 2 ? WHITE : RED) : k % 2 ? OLD_WHITE : BLACK);
+// (how much a place by the course is at a bend's apex, 0..1: the course's turn over 10 m either side of its nearest point,
+// from 0.2 rad up to 0.7. Martin 9 Dec 2026: the walls "worn and more so in the apexes")
+const apexAt = (x, z) => {
+  const i = where(x, z).i, a = P[Math.max(0, i - 10)], b = P[i], c = P[Math.min(N - 1, i + 10)];
+  let t = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]);
+  t = Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+  return smooth((t - 0.2) / 0.5);
+};
 const roomOf = (w, k) => (Array.isArray(w.room) ? w.room[k] : w.room);
 const ARCH_OUT = 0.6, ARCH_CLEAR = 4.6;   // the start gantry: its towers' inner faces this far outside the borders (m); its beam this high (FIN_OUT_L, src/race/rxrules.js: the finish gantry's left tower, behind the hairpin island's tyres and belt barrier, 2.8 m since 9 Dec 2026)
 // (the finish gantry's left tower gives a little before it stops a car brushing it, as the velodrome's outer tower: Martin
@@ -560,7 +571,9 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
         im = g.mesh(w.pts.map(([x0, z0], k) => {
           const a = 0.07 + r() * 0.1, b = Math.min(0.26, Math.max(0.05, a + (r() - 0.4) * 0.14));
           const o = foot(w, k), x = x0 - w.back[k][0] * o, z = z0 - w.back[k][1] * o;
-          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.7, lean: [a + o, b + o] };
+          // (worn all along, the paint scraped and grimed most where the bend is sharpest)
+          const ap = apexAt(x, z), hs = Math.sin(k * 12.9898 + seed * 0.37) * 43758.5453, d = hs - Math.floor(hs);   // (its own luck, not from r(): the leans stay as they were)
+          return { x, y: h(x, z) - 0.03, z, road: [-w.back[k][0], -w.back[k][1]], colour: paint(w, k), hit: 0.6 + 0.4 * ap, hitMin: 0.3 + 0.7 * ap * (0.6 + 0.4 * d), dirt: 0.6 + 0.2 * d + 0.2 * ap, lean: [a + o, b + o] };
         }), (seed += 17), lorryStack());
       }
       im.castShadow = shadows;
@@ -611,16 +624,28 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       const l = side(C.L) - ARCH_OUT, r = side(C.R) + ARCH_OUT, mid = (l + r) / 2;
       buildArch({ group, world, x: a[0] + nx * mid, z: a[1] + nz * mid, tx, tz, half: (r - l) / 2, clear: ARCH_CLEAR, neon: true, lines: false });
     }
+    yield;
+    // the cut markers: low charcoal ridges with LINNARING on them along each bend's +2 s line (src/race/rxridges.js)
+    {
+      const spots = ridgeSpots(RX);
+      yield;
+      ridges = createRidges({ group, spots, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: NEAR, phone, shadows });
+    }
     done = true;
   }
-  let clock = 0, tThump = -1, tBounce = -1;
+  let clock = 0, tThump = -1, tBounce = -1, ridges = null;
   // the racing line on the gravel, built a stretch at a time as the car comes (src/world/prn/rxline.js)
   const line = createRxLine(group, world);
   // the halo lines along its borders (src/world/prn/rxhalo.js; main.js sets which show)
   const halo = createRxHalo(scene, world);
   return {
     halo,
-    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info() }),
+    info: () => ({ built, done, walls: RX.walls.length, stacks: RX.walls.reduce((t, w) => t + w.pts.length, 0), line: line.info(), ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0 }),
+    get ridgeList() { return ridges; },
+    // every frame: our car (null while watching somebody) and the others drawn near (src/net/multiplayer.js players())
+    ridges(car, dt, others) { if (ridges) ridges.update(car, dt, others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < NEAR ? others() : null); },
+    // (put somewhere, or the garage: the ridges stood where they were)
+    resetRidges() { ridges?.reset(); },
     line,
     // every frame after the car has moved (main.js): the tyre walls giving, their loose tyres, and the sound of it
     // (as the Pirita lap's, src/world/tln/pirita.js tick). own: the car itself
@@ -635,7 +660,7 @@ export function createRallycross(scene, world, { shadows = true, phone = false }
       if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
     // the garage: the walls stood up again, the loose tyres picked up
-    mend() { mendWalls(world); },
+    mend() { mendWalls(world); ridges?.reset(); },
     update(car) {
       line.update(car);
       if (car) halo.update(car.x, car.z);

@@ -25,6 +25,7 @@ const AUDRU_STRAIGHT = [86, 110];        // (lap points; src/world/prn/audru.js 
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
 import { PART_S } from './laplines.js';
+import { fader } from './fade.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
 const OFF_LIMIT = 300;         // metres off the track before the lap is cancelled
@@ -127,6 +128,7 @@ export const ROUND = TARTU ? [[628, 9, 1], [1035, 8, -1]] : [];
 function createEdges(track, world) {
   const group = new THREE.Group();
   group.visible = false;
+  group.name = 'track edges';
   // (drawn in one go from the start, as src/still.js makes every flat see-through sheet: until its turn came there, the
   // bands' shaders were made ready for two goes and then built again, mid-drive, for one. 27 Nov, the iPhone check)
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, forceSinglePass: true });
@@ -360,8 +362,11 @@ function createEdges(track, world) {
     group.add(m);
   }
 
+  // (shown and hidden by what the player does, faded over a second: src/race/fade.js)
+  const fadeK = fader();
   return {
     group,
+    fade(on) { const k = fadeK(on); mat.opacity = k; group.visible = k > 0; },
     // how far the kerbs at track point i stand from the track's own width, [left, right] along the right-hand
     // normal; nothing before that stretch is built (the start lane, startlane.js)
     shift: (i) => shifts.get(i),
@@ -742,7 +747,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
 
       const show = st.running || st.near;
       edges.update(x, z);
-      edges.group.visible = show && !edgesOff();
+      edges.fade(show && !edgesOff());
       // (the boards, gantry and landmarks built as the car comes near: let into the picture once their shaders
       // are ready, src/warm.js; on an iPhone the start boards' first frame waited for four new shaders)
       warm.scope(() => { decor.update(x, z, performance.now() / 1000); landmarks.update(x, z); });

@@ -14,7 +14,8 @@ baked as dark grey slabs) and its buildings, and writes public/data[/tln]/fuel.j
          s: { y: band top, w: [[ax, az, bx, bz, nx, nz], ...] } or absent: the shop's walls (outward normals) }]
 src/world/fuel.js builds the kit at each on approach, and signs.js leaves out the plain pylon of a dressed station.
 Stations already dressed by hand are left out (HAND below). A station near a race line (the Pirita-Kose lap and the
-velodrome by 900 m, the other lines by 300 m) is marked `lap: 1`: fuel.js builds it only while no lap or race runs and
+velodrome by 900 m, the Audru circuit too since its laps keep what they load as Pirita's do, 9 Dec 2026; the other
+lines by 300 m) is marked `lap: 1`: fuel.js builds it only while no lap or race runs and
 keeps it while lapping (Martin, 2 Dec 2026: "you can modify pirita ones as well, just with no cost").
 Run it again after signs.py.
 """
@@ -59,7 +60,7 @@ HAND = {
         [6135.0, -4810.0],     # Olerex Aovere (aovere2.js)
     ],
 }
-LINES = {'parnu': [('audru.json', 300)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def line_pts():

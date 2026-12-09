@@ -2,6 +2,7 @@
 // and a start/finish gantry with a chequered line across Küüni. Built as the ground loads.
 import * as THREE from 'three';
 import { TARTU, PARNU } from '../city.js';
+import { fader } from './fade.js';
 
 // Audru (Pärnu): the game's black gantry stands over the line there (src/world/prn/audru.js; Martin 5 Dec 2026: "Also add
 // our black gantry"), so the line gets no posts of light, and no START · FINISH banner either ("you can remove ... the
@@ -328,6 +329,7 @@ export function createDecor(track, world) {
     }
   }
 
+  const haloFade = fader();
   return {
     group, fixed,
     update(x, z, time) {
@@ -341,7 +343,8 @@ export function createDecor(track, world) {
       }
       const pulse = 0.75 + 0.25 * Math.sin(time * 3);
       matR.opacity = matL.opacity = pulse;
-      if (st.halo) { st.halo.visible = st.haloOn; if (st.haloOn) st.halo.material.opacity = 0.75 + 0.25 * Math.sin(time * 5); }
+      // (in and out over a second, src/race/fade.js)
+      if (st.halo) { const k = haloFade(st.haloOn); st.halo.visible = k > 0; if (k > 0) st.halo.material.opacity = k * (0.75 + 0.25 * Math.sin(time * 5)); }
     },
     finishHalo(on) { st.haloOn = !!on; },
   };

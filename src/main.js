@@ -769,11 +769,14 @@ let stageHold = null;
 // and the extra low setup too since 2 Dec 2026 (Martin's phone, full speed through the Kloostrimetsa woods: "hitchy", 53
 // of 62 hitches in 5 minutes the graphics card's; each lap there built some 21 map squares again, 1.4 M triangles and
 // 56 MP of pictures, the graphics card's work after the page's; kept: 27 MB more page memory, 3 MB more on the card.)
+// Pärnu's Audru circuit the same since 9 Dec 2026 (Martin: "fixes ... that apply for tartu and tallinn, but do not apply for
+// pärnu"; tools/pirita-audit.cjs lap=audru: each lap after the first built the squares round it again, 39 pieces and 6 jobs,
+// a Circle K and bus shelters 400 to 1100 m off), and its rallycross, which lies inside the circuit, while a lap of it runs.
 let lapHold = null, lapHoldTill = 0;
 function piritaLapping() {
-  if (!TALLINN || !race?.track?.P) return false;
+  if (TARTU || !race?.track?.P) return false;
   const now = performance.now();
-  if ((race.running || raceMode?.ghost || raceMode?.pin) && mode === 'drive') lapHoldTill = now + 120e3;
+  if ((race.running || raceMode?.ghost || raceMode?.pin || rx?.running) && mode === 'drive') lapHoldTill = now + 120e3;
   if (now > lapHoldTill) return false;
   if (!lapHold) {
     const P = race.track.P, pts = [];
@@ -1112,9 +1115,13 @@ async function boot() {
   const parnuClear = (d) => {
     const out = sildClear(d);                     // Kesklinna sild's own lamps and rails are built by hand (src/world/prn/kesklinnasild.js)
     for (const id of sandClear(d)) out.add(id);   // the beach's lifeguard tower and a booth (src/world/prn/beach.js)
-    if (params.get('roadprops') === 'old') return out;
-    roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: AUDRU_AREA });
-    for (const id of roadFix.cleared) out.add(id);
+    if (params.get('roadprops') !== 'old') {
+      roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: AUDRU_AREA });
+      for (const id of roadFix.cleared) out.add(id);
+    }
+    // (and what stands where a bus shelter now is, as in Tartu and Tallinn: 37 lamps, boxes, benches and signs, 9 Dec 2026;
+    // after the props moved off the road, as Tartu's, so one moved onto a shelter's pavement goes too)
+    if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
   const attachProps = props = createProps(world, { shadows: !isTouch, city: TARTU ? '' : CITY, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : [])] });
@@ -1128,8 +1135,8 @@ async function boot() {
   kuuniSigns(world);                            // the taproom's box sign on two more sides of its kiosk
   }
   const attachSigns = createSigns(world);
-  fuel = createFuelStations(scene, world, { tallinn: TALLINN, shadows: !isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running), held: () => piritaLapping() });   // (the stations by the Pirita lap)   // every fuel station in its brand's look: canopy, pumps, pylon, shop band (src/world/fuel.js)
-  stores = createStores(scene, world, { tallinn: TALLINN, shadows: !isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running), held: () => piritaLapping() });   // every Selver and Coop store without a front of its own in its brand's look (src/world/stores.js)
+  fuel = createFuelStations(scene, world, { tallinn: !TARTU, shadows: !isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running), held: () => piritaLapping() });   // (the stations by the Pirita lap)   // every fuel station in its brand's look: canopy, pumps, pylon, shop band (src/world/fuel.js)
+  stores = createStores(scene, world, { tallinn: !TARTU, shadows: !isTouch, busy: () => !!(race?.running || raceMode?.ghost || raceMode?.pin || stage?.running || velo?.running), held: () => piritaLapping() });   // every Selver and Coop store without a front of its own in its brand's look (src/world/stores.js)
   janese = hand(createJanese)(scene, world, { shadows: !isTouch, view: isTouch ? 240 : 520 });
   aksi = hand(createAksi)(scene, world, { shadows: !isTouch });
   parked = createParked(scene, world, { shadows: !isTouch, touch: lite });         // (Tallinn's own cars since 30 Nov 2026: src/world/tln/parkedtln.js)
@@ -1504,7 +1511,8 @@ async function boot() {
     fresh: () => (!!lane?.on || performance.now() - placedAt < 2000 || !!drag?.busy) && mode === 'drive',
     // (Pirita-Kose: on the way from the start to the line the glow shows as on a hotlap, Martin 1 Dec 2026: "if i spawn
     // back to kloostrimetsa start then make me halo if im on the way to the start finish to start a flying lap")
-    outlap: () => TALLINN && !!lane?.on && mode === 'drive',
+    // (and Pärnu's from the AUDRU CIRCUIT spot before the last corner to the line, 9 Dec 2026)
+    outlap: () => !TARTU && !!lane?.on && mode === 'drive',
     racing: (id) => !!raceMode?.racing(id),
     place: (id) => raceMode?.place(id) || 0,
     winner: (id) => !!raceMode?.winner(id),
@@ -2685,6 +2693,7 @@ function place(pose, keep = false) {
   ermJump?.reset();
   towerLap?.reset();
   if (!keep) audruPlace?.resetCones();            // (the Audru circuit's knocked cones stand again; R leaves them lying)
+  if (!keep) rxPlace?.resetRidges();             // (and the Audru rallycross's cut markers)
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
   $('#sunk').classList.add('hidden');
@@ -4036,6 +4045,7 @@ function frame(ts) {
     stage?.update(car, carId, s0Short(), dt, inpNow(), watch?.focus);   // (and the stage round a car being watched)
     drag?.update(car, dt, watch?.focus);
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
+    rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
     // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
     if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; drag.expectCall(6000); }
     // (the drag strip's timeslip goes with the car until its ✕, or until a timed lap, a stage run or a race starts: Martin 27 Nov)

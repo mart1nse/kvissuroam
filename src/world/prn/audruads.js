@@ -113,6 +113,35 @@ function linnaringPicture(rail = true) {
   return { tex: canvasTex(c), aspect: W / H };
 }
 
+// a big LINNARING on both faces of the black gantry's beam at the line (Martin 9 Dec 15:07: "add a big linnaring logo to
+// the racetrack gantry"): the aqua board's picture as tall as the beam's free face, in its middle, the black either side
+// (`arch` as buildArch returned it, `depth` the beam's depth; after audruAdsReady, for the font)
+export function linnaringGantry(arch, depth) {
+  // (a sign on the beam as wide as its free face, taller than the beam: the part over its top on a black backing)
+  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.1, pic = picture('linnaringBoard');
+  const w = x1 - x0, h = Math.min(2.6, w / pic.aspect), geos = [], beamTop = y1 + 0.15;
+  for (const back of [false, true]) {
+    const p = new THREE.PlaneGeometry(w, h);
+    if (back) p.rotateY(Math.PI);
+    p.translate((x0 + x1) / 2, (y0 + y1) / 2, (back ? -1 : 1) * (depth / 2 + 0.012));
+    geos.push(p);
+  }
+  const geo = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) geo.setAttribute(name, new THREE.Float32BufferAttribute([...geos[0].attributes[name].array, ...geos[1].attributes[name].array], geos[0].attributes[name].itemSize));
+  geo.setIndex([...geos[0].index.array, ...geos[1].index.array.map((i) => i + geos[0].attributes.position.count)]);
+  geos.forEach((g) => g.dispose());
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: pic.tex, color: 0xeeeeee, fog: true }));
+  mesh.name = 'audru-gantry-linnaring';
+  arch.group.add(mesh);
+  if (y0 + h > beamTop) {
+    const bh = y0 + h - beamTop + 0.05, back = new THREE.Mesh(new THREE.BoxGeometry(w, bh, depth), new THREE.MeshLambertMaterial({ color: 0x1c1c1f }));
+    back.position.set((x0 + x1) / 2, beamTop - 0.05 + bh / 2, 0);
+    back.updateMatrix(); back.matrixAutoUpdate = false;
+    arch.group.add(back);
+  }
+  return mesh;
+}
+
 // TOREPOOD: the shop's poster from the bus shelters (public/yaga-torepood.webp) on a white board, a margin round it
 // (asked for when the page loads, before the map's squares fill the network: the circuit is built in the first seconds)
 let posterImg = null, posterOk = false;

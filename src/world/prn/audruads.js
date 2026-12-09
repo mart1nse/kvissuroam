@@ -128,14 +128,20 @@ function linnaringGantryPicture() {
 // a big LINNARING on both faces of the black gantry's beam at the line (Martin 9 Dec 15:07: "add a big linnaring logo to
 // the racetrack gantry"; 15:36 on black with the sun badge): its picture as tall as the beam's free face, in its middle, the black either side
 // (`arch` as buildArch returned it, `depth` the beam's depth; after audruAdsReady, for the font)
+const gantrySign = (w) => Math.min(2.6, w / picture('linnaringGantry').aspect);
+// how far the gantry's towers and truss go up over its beam (1.6 m) so the sign (its foot at the beam's) fits under them,
+// for a gantry `half` m to each side of its middle (the beam's free face is 0.1 m in from the towers)
+export const gantryLift = (half) => Math.max(0, gantrySign(2 * half - 0.2) - 1.6);
 export function linnaringGantry(arch, depth) {
   // (a sign on the beam as wide as its free face, taller than the beam: the part over its top on a black backing)
-  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.1, pic = picture('linnaringGantry');
-  const w = x1 - x0, h = Math.min(2.6, w / pic.aspect), geos = [], beamTop = y1 + 0.15;
+  // (15:03 "show the scaffolding again on top of the linnaring banner ... bring it down 10cm": the sign's foot level with
+  // the beam's, the towers and truss raised over it by gantryLift)
+  const [x0, , x1, y1] = arch.panels.beam, y0 = arch.panels.beam[1] - 0.2, pic = picture('linnaringGantry');
+  const w = x1 - x0, h = gantrySign(w), geos = [], beamTop = y1 + 0.15;
   for (const back of [false, true]) {
     const p = new THREE.PlaneGeometry(w, h);
     if (back) p.rotateY(Math.PI);
-    p.translate((x0 + x1) / 2, (y0 + y1) / 2, (back ? -1 : 1) * (depth / 2 + 0.012));
+    p.translate((x0 + x1) / 2, y0 + h / 2, (back ? -1 : 1) * (depth / 2 + 0.012));
     geos.push(p);
   }
   const geo = new THREE.BufferGeometry();

@@ -15,7 +15,7 @@
 let on = false;
 export function setCardOnly(v) { on = !!v && new URLSearchParams(location.search).get('cardonly') !== '0'; }
 function letGo() { this.array = null; }
-// (index false: its triangle list is shared with other models and stays, see the ground's tiles in terrain.js)
+// (index false: its triangle list is shared with other models and stays)
 export function cardOnly(geo, { index = true } = {}) {
   if (!on || !geo?.attributes?.position) return geo;
   if (!geo.boundingSphere) geo.computeBoundingSphere();

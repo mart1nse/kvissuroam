@@ -595,8 +595,9 @@ export function createTerrain(world, renderer, opts) {
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         geo.setIndex(indexFor(seg));
         geo.computeBoundingSphere();
-        // (phones: the page's copy let go once on the graphics card, cardonly.js; the triangle lists are shared by the tiles)
-        const mesh = new THREE.Mesh(cardOnly(geo, { index: false }), matLow);
+        // (its corners are kept in the page: the velodrome cuts holes in the tiles over its tunnel ramps, src/world/tln/velodroom.js
+        // patchHoles, reading them as each level of detail comes on)
+        const mesh = new THREE.Mesh(geo, matLow);
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
         group.add(mesh);

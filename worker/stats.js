@@ -446,6 +446,25 @@ export const splitOf = (t) => dragView(Object.fromEntries(SPLIT_KEYS.filter((k) 
 export const colOf = (v) => ({ sessions: v.sessions || 0, drove: v.drove || 0, drive: v.drive || 0, km: v.km || 0, laps: v.laps?.finish || 0, ls: v.laps?.start || 0, stage: v.stage?.finish || 0, races: v.race?.n || 0,
   velo: v.tl?.['velo:finish'] || 0, tower: v.tl?.['tower:finish'] || 0, rx: v.tl?.['rx:finish'] || 0, drag: v.drag?.runs || 0 });
 const cityOf = (s) => (CITIES.includes(s) ? s : 'all');
+// a day's figures on every timed track for the hotlapping card's columns per day (Martin 10 Dec 2026, the 7-day tabs and
+// over: "one column per day"): [time on the lap clock s, km, laps or runs started, finished] per track, the page's HL ids
+// (the drag strip: its clean quarter miles' time and distance); a track with nothing that day is left out
+const HL_OF = {
+  tartu: (v) => ({ toome: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], stage: [v.runT?.stage, v.runKm?.stage, v.stage?.start, v.stage?.finish],
+    drag: [v.drag?.etSum, (v.drag?.fin || 0) * 0.402336, v.drag?.runs, v.drag?.fin] }),
+  tallinn: (v) => ({ pirita: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], velo: [v.runT?.velo, v.runKm?.velo, v.tl?.['velo:start'], v.tl?.['velo:finish']] }),
+  parnu: (v) => ({ audru: [v.runT?.lap, v.runKm?.lap, v.laps?.start, v.laps?.finish], rx: [v.runT?.rx, v.runKm?.rx, v.tl?.['rx:start'], v.tl?.['rx:finish']] }),
+};
+export function hlOf(data, city) {
+  const out = {};
+  for (const c of city === 'all' ? CITIES : [city]) {
+    for (const [id, f] of Object.entries(HL_OF[c](cityView(data, c)))) {
+      const v = [Math.round(f[0] || 0), Math.round((f[1] || 0) * 10) / 10, f[2] || 0, f[3] || 0];
+      if (v.some((x) => x > 0)) out[id] = v;
+    }
+  }
+  return out;
+}
 
 export class Stats extends DurableObject {
   constructor(ctx, env) {
@@ -754,7 +773,7 @@ export class Stats extends DurableObject {
       const views = rows.map((r) => view(r.data));
       const daily = rows.map((r, i) => {
         const v = views[i], lv = loadView(v.load, daySpan(r.day, v.load));
-        return { day: r.day, u: pl.per[r.day] || {}, dn: drivers.per[r.day] || 0, ...colOf(v), peak: v.peak || 0, ...(city === 'all' && r.data.tln ? { tln: colOf(r.data.tln) } : {}), ...(city === 'all' && r.data.prn ? { prn: colOf(r.data.prn) } : {}),
+        return { day: r.day, u: pl.per[r.day] || {}, dn: drivers.per[r.day] || 0, ...colOf(v), peak: v.peak || 0, ...(city === 'all' && r.data.tln ? { tln: colOf(r.data.tln) } : {}), ...(city === 'all' && r.data.prn ? { prn: colOf(r.data.prn) } : {}), hl: hlOf(r.data, city),
           load: lv && { on: lv.on, onMax: lv.onMax, wait: lv.wait, waitMax: lv.waitMax, tot: lv.tot, totMax: lv.totMax, away: lv.away } };
       });
       const names = Object.fromEntries(Object.entries(CARS).map(([id, c]) => [id, c.short || c.name || id]));

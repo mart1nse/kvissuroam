@@ -88,10 +88,31 @@
   .hl .stk div { min-height: 2px; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #12062b; font: 700 11px/1 system-ui, sans-serif; }
   .hl .stk div + div { border-bottom: 2px solid var(--panel); }
   .hl .stk.none { border-bottom: 1px solid var(--line); }
+  .hlc { display: flex; height: 200px; }
+  .hl .hlc .stk { width: 64px; flex: none; }
+  .hlc .lbl { position: relative; flex: 1; min-width: 0; margin-left: 4px; }
+  .hlc .lbl svg { position: absolute; left: 0; top: 0; }
+  .hlc .lbl > span { position: absolute; left: 25px; right: 0; height: 16px; display: flex; gap: 4px; font-size: 12px; line-height: 16px; color: var(--ink2); white-space: nowrap; }
+  .hlc .lbl .t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .hlc .lbl b { color: var(--ink); font-weight: 700; flex: none; }
+  .hlpick .fig { all: unset; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; border-radius: 10px; padding: 6px 10px 0; margin: -6px -10px 0; }
+  .hlpick .fig span { margin-bottom: 6px; }
+  .hlpick .fig:hover { background: #24104f; }
+  .hlpick .fig[aria-pressed="true"] { background: #2a1360; box-shadow: inset 0 -3px 0 var(--ink2); }
+  .hld { display: flex; align-items: flex-end; gap: 4px; height: 210px; margin-top: 4px; }
+  .hld .dc { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hld em { font: 600 10.5px/1 system-ui, sans-serif; font-style: normal; color: var(--ink2); text-align: center; white-space: nowrap; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+  .hld .dst { display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; min-height: 1px; }
+  .hld .dst div { min-height: 1px; }
+  .hld .dst div + div { border-bottom: 2px solid var(--panel); }
+  .hld.lots em { display: none; }
+  .hlx { display: flex; gap: 4px; margin: 4px 0 12px; border-top: 1px solid var(--line); padding-top: 4px; }
+  .hlx span { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; color: var(--muted); font-size: 11px; }
   table.hlt td:first-child { white-space: nowrap; }
   table.hlt td i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
   table.hlt td small { color: var(--muted); margin-left: 6px; font-size: 11.5px; }
-  @media (max-width: 600px) { .hl { gap: 10px 10px; } .hl .fig b { font-size: 16px; } .hl .fig span { font-size: 11.5px; } table.hlt td small { display: none; } table.hlt td, table.hlt th { padding: 6px 4px; font-size: 12px; } table.hlt td i { margin-right: 5px; } }
+  @media (max-width: 900px) { .hld.many em { display: none; } .hl:not(.hlpick) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; } }
+  @media (max-width: 600px) { .hlc .lbl > span { font-size: 11px; } .hld em { display: none; } .hl { gap: 10px 10px; } .hl .fig b { font-size: 16px; } .hl .fig span { font-size: 11.5px; } table.hlt td small { display: none; } table.hlt td, table.hlt th { padding: 6px 4px; font-size: 12px; } table.hlt td i { margin-right: 5px; } }
   .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px 14px; }
   .nums div b { display: block; font: 700 20px/1.2 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .nums div span { color: var(--ink2); font-size: 12.5px; }
@@ -390,7 +411,7 @@
     ]).concat(perDay(d, t)).map(function (x) { return '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small></div>'; }).join('') + '</div>';
 
     h += '<div class="grid">';
-    h += hotlapCard(SP, has);
+    h += hotlapCard(SP, has, d);
     // visits per day, or per hour on the 24 h tab (Tartu time)
     var days = [];
     if (d.hours) {
@@ -841,36 +862,89 @@
   // 27 Nov 2026); the drag strip's are its clean quarter miles (etSum, fin x 402 m) as the
   // server judged them. Online races stay in their own cards. Colours: the dataviz reference order, validated on --panel.
   var HL = [
-    { c: 'tartu', name: 'Toomemägi', col: '#338ced', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
-    { c: 'tartu', name: 'Majoraadi stage', col: '#e76624', T: function (X) { return (X.runT || {}).stage; }, K: function (X) { return (X.runKm || {}).stage; }, s: function (X) { return (X.stage || {}).start; }, f: function (X) { return (X.stage || {}).finish; }, runs: true },
-    { c: 'tartu', name: 'Drag strip', col: '#00a888', T: function (X) { return (X.drag || {}).etSum; }, K: function (X) { return ((X.drag || {}).fin || 0) * 0.402336; }, s: function (X) { return (X.drag || {}).runs; }, f: function (X) { return (X.drag || {}).fin; }, runs: true },
-    { c: 'tallinn', name: 'Pirita-Kose', col: '#d28e05', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
-    { c: 'tallinn', name: 'Velodrome', col: '#e24d8b', T: function (X) { return (X.runT || {}).velo; }, K: function (X) { return (X.runKm || {}).velo; }, s: function (X) { return (X.tl || {})['velo:start']; }, f: function (X) { return (X.tl || {})['velo:finish']; } },
-    { c: 'parnu', name: 'Audru circuit', col: '#9887ef', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
-    { c: 'parnu', name: 'Audru rallycross', col: '#eb6263', T: function (X) { return (X.runT || {}).rx; }, K: function (X) { return (X.runKm || {}).rx; }, s: function (X) { return (X.tl || {})['rx:start']; }, f: function (X) { return (X.tl || {})['rx:finish']; } },
+    { c: 'tartu', id: 'toome', name: 'Toomemägi', col: '#338ced', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
+    { c: 'tartu', id: 'stage', name: 'Majoraadi stage', col: '#e76624', T: function (X) { return (X.runT || {}).stage; }, K: function (X) { return (X.runKm || {}).stage; }, s: function (X) { return (X.stage || {}).start; }, f: function (X) { return (X.stage || {}).finish; }, runs: true },
+    { c: 'tartu', id: 'drag', name: 'Drag strip', col: '#00a888', T: function (X) { return (X.drag || {}).etSum; }, K: function (X) { return ((X.drag || {}).fin || 0) * 0.402336; }, s: function (X) { return (X.drag || {}).runs; }, f: function (X) { return (X.drag || {}).fin; }, runs: true },
+    { c: 'tallinn', id: 'pirita', name: 'Pirita-Kose', col: '#d28e05', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
+    { c: 'tallinn', id: 'velo', name: 'Velodrome', col: '#e24d8b', T: function (X) { return (X.runT || {}).velo; }, K: function (X) { return (X.runKm || {}).velo; }, s: function (X) { return (X.tl || {})['velo:start']; }, f: function (X) { return (X.tl || {})['velo:finish']; } },
+    { c: 'parnu', id: 'audru', name: 'Audru circuit', col: '#9887ef', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
+    { c: 'parnu', id: 'rx', name: 'Audru rallycross', col: '#eb6263', T: function (X) { return (X.runT || {}).rx; }, K: function (X) { return (X.runKm || {}).rx; }, s: function (X) { return (X.tl || {})['rx:start']; }, f: function (X) { return (X.tl || {})['rx:finish']; } },
   ];
-  function hotlapCard(SP, has) {
-    var rows = HL.filter(function (x) { return has(x.c); }).map(function (x) {
+  // 24 h: a column per figure, each slice named beside it with its share (Martin 10 Dec 2026, mock-up 3); 7 days and over:
+  // one column per day of the picked figure (the four totals pick it), its amount on top (Martin: "one column per day with
+  // the summary amount"), from the days' own track figures (the answer's daily[].hl)
+  var hlPick = 0, hlLast = null;
+  window.__hlPick = function (i) { hlPick = i; if (hlLast) render(hlLast); };
+  var HL_FIGS = ['time on the clock', 'distance on the clock', 'laps and runs started', 'laps and runs finished'];
+  var HL_SHOW = [function (v) { return dur(v); }, function (v) { return km(v); }, function (v) { return fmt(v); }, function (v) { return fmt(v); }];
+  // a column's amount in few letters: 12.3 h, 45 min, 1.2k km, 2.4k
+  var HL_SHORT = [function (v) { return v >= 36000 ? fmt(v / 3600) + ' h' : v >= 3600 ? fmt(v / 3600, 1) + ' h' : fmt(v / 60) + ' min'; },
+    function (v) { return v >= 10000 ? fmt(v / 1000) + 'k km' : v >= 1000 ? fmt(v / 1000, 1) + 'k km' : fmt(v) + ' km'; },
+    function (v) { return v >= 10000 ? fmt(v / 1000) + 'k' : v >= 1000 ? fmt(v / 1000, 1) + 'k' : fmt(v); }];
+  HL_SHORT[3] = HL_SHORT[2];
+  // names beside a column: each slice's middle, pushed apart to 15 px and kept inside the column's height
+  function hlNames(rows, i, all, H) {
+    var cum = 0, L = [];
+    rows.forEach(function (r) {
+      var p = r.v[i] / all; if (p <= 0) return;
+      var y = H - (cum + p / 2) * H; cum += p;
+      L.push({ r: r, p: p, y: y, ly: y });
+    });
+    L.sort(function (a, b) { return a.y - b.y; });
+    for (var k = 0; k < L.length; k++) L[k].ly = Math.max(k ? L[k - 1].ly + 15 : 7, L[k].ly);
+    for (k = L.length - 1; k >= 0; k--) L[k].ly = Math.min(k < L.length - 1 ? L[k + 1].ly - 15 : H - 7, L[k].ly);
+    var svg = '<svg width="22" height="' + H + '" aria-hidden="true">' + L.map(function (e) {
+      return '<path d="M0 ' + e.y.toFixed(1) + ' C10 ' + e.y.toFixed(1) + ' 8 ' + e.ly.toFixed(1) + ' 18 ' + e.ly.toFixed(1) + '" stroke="' + e.r.x.col + '" stroke-width="1.5" fill="none"/><circle cx="18" cy="' + e.ly.toFixed(1) + '" r="3" fill="' + e.r.x.col + '"/>';
+    }).join('') + '</svg>';
+    return '<div class="lbl">' + svg + L.map(function (e) {
+      return '<span style="top:' + (e.ly - 8).toFixed(1) + 'px" data-tip="' + esc(e.r.x.name) + '<br>' + HL_SHOW[i](e.r.v[i]) + ' · ' + Math.round(e.p * 100) + '%"><span class="t">' + esc(e.r.x.name) + '</span> <b>' + Math.round(e.p * 100) + '%</b></span>';
+    }).join('') + '</div>';
+  }
+  function hotlapCard(SP, has, d) {
+    hlLast = d;
+    var tracks = HL.filter(function (x) { return has(x.c); });
+    var rows = tracks.map(function (x) {
       var X = SP[x.c] || {};
       return { x: x, v: [x.T(X) || 0, x.K(X) || 0, x.s(X) || 0, x.f(X) || 0] };
     });
-    var shows = [function (v) { return dur(v); }, km, function (v) { return fmt(v); }, function (v) { return fmt(v); }];
-    var figs = ['time on the clock', 'distance on the clock', 'laps and runs started', 'laps and runs finished'];
-    var cols = figs.map(function (fg, i) {
-      var all = rows.reduce(function (a, r) { return a + r.v[i]; }, 0);
-      var big = shows[i](all);
-      var segs = all ? rows.filter(function (r) { return r.v[i] > 0; }).map(function (r) {
-        var p = r.v[i] / all;
-        return '<div style="height:' + (p * 100).toFixed(2) + '%;background:' + r.x.col + '" data-tip="' + esc(r.x.name) + '<br>' + shows[i](r.v[i]) + ' · ' + Math.round(p * 100) + '%">' + (p >= 0.08 ? Math.round(p * 100) + '%' : '') + '</div>';
-      }).join('') : '';
-      return '<div><div class="fig"><b>' + big + '</b><span>' + fg + '</span></div><div class="stk' + (all ? '' : ' none') + '">' + segs + '</div></div>';
-    }).join('');
+    var totals = HL_FIGS.map(function (fg, i) { return rows.reduce(function (a, r) { return a + r.v[i]; }, 0); });
+    var perDay = !d.hours && (d.daily || []).length > 1, body;
+    if (!perDay) {
+      body = '<div class="hl">' + HL_FIGS.map(function (fg, i) {
+        var all = totals[i];
+        var segs = all ? rows.filter(function (r) { return r.v[i] > 0; }).map(function (r) {
+          var p = r.v[i] / all;
+          return '<div style="height:' + (p * 100).toFixed(2) + '%;background:' + r.x.col + '" data-tip="' + esc(r.x.name) + '<br>' + HL_SHOW[i](r.v[i]) + ' · ' + Math.round(p * 100) + '%"></div>';
+        }).join('') : '';
+        return '<div><div class="fig"><b>' + HL_SHOW[i](all) + '</b><span>' + fg + '</span></div><div class="hlc"><div class="stk' + (all ? '' : ' none') + '">' + segs + '</div>' + (all ? hlNames(rows, i, all, 200) : '') + '</div></div>';
+      }).join('') + '</div>';
+    } else {
+      var i = hlPick, days = d.daily, today = days[days.length - 1].day;
+      var dv = days.map(function (r) {
+        var hl = r.hl || {}, v = tracks.map(function (x) { return (hl[x.id] || [])[i] || 0; });
+        return { day: r.day, v: v, all: v.reduce(function (a, b) { return a + b; }, 0) };
+      });
+      var mx = Math.max.apply(null, dv.map(function (x) { return x.all; })) || 1, many = dv.length > 14;
+      var dayName = function (day) { var t = new Date(day + 'T12:00:00Z'); return day === today ? 'today' : t.getUTCDate() + ' ' + t.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' }); };
+      var every = Math.ceil(dv.length / (many ? 8 : 7));
+      body = '<div class="hl hlpick">' + HL_FIGS.map(function (fg, k) {
+        return '<button class="fig" aria-pressed="' + (k === i) + '" onclick="__hlPick(' + k + ')"><b>' + HL_SHOW[k](totals[k]) + '</b><span>' + fg + '</span></button>';
+      }).join('') + '</div><div class="hld' + (many ? ' many' : '') + (dv.length > 31 ? ' lots' : '') + '">' + dv.map(function (x) {
+        var segs = x.all ? x.v.map(function (v, k) {
+          return v > 0 ? '<div style="height:' + (v / x.all * 100).toFixed(2) + '%;background:' + tracks[k].col + '" data-tip="' + esc(tracks[k].name) + '<br>' + esc(dayName(x.day)) + ' · ' + HL_SHOW[i](v) + ' · ' + Math.round(v / x.all * 100) + '%"></div>' : '';
+        }).join('') : '';
+        return '<div class="dc"><em>' + (x.all ? HL_SHORT[i](x.all) : '') + '</em><div class="dst" style="height:calc((100% - 15px) * ' + (x.all / mx).toFixed(4) + ')" data-tip="' + esc(dayName(x.day)) + '<br>' + HL_SHOW[i](x.all) + '">' + segs + '</div></div>';
+      }).join('') + '</div><div class="hlx">' + dv.map(function (x, k) {
+        return '<span>' + ((dv.length - 1 - k) % every === 0 ? esc(dayName(x.day)) : '') + '</span>';
+      }).join('') + '</div>';
+    }
     var any = rows.some(function (r) { return r.v[0] || r.v[2]; });
     var table = '<table class="rtab hlt"><thead><tr><th>Track</th><th class="n">Time</th><th class="n">Km</th><th class="n">Started</th><th class="n">Finished</th></tr></thead><tbody>' + rows.map(function (r) {
       return '<tr><td><i style="background:' + r.x.col + '"></i>' + esc(r.x.name) + (r.x.runs ? '<small>runs</small>' : '') + '</td><td class="n">' + (r.v[0] ? dur(r.v[0]) : '–') + '</td><td class="n">' + (r.v[1] ? km(r.v[1]) : '–') + '</td><td class="n">' + fmt(r.v[2]) + '</td><td class="n">' + fmt(r.v[3]) + ' <small>' + pct(r.v[3], r.v[2]) + '</small></td></tr>';
     }).join('') + '</tbody></table>';
-    return card('Hotlapping on every timed track', 'Each column is the total for the period, split by track. Hours and kilometres are time on a running lap clock (from 27 Nov 2026; the drag strip its clean quarter miles). Laps started count every crossing of the line, the lap after each finish too. Online races have their own cards.',
-      any ? '<div class="hl">' + cols + '</div>' + table : '<p class="empty">Nothing yet.</p>', true);
+    var note = (perDay ? 'The totals for the period; pick one to see it day by day, each day\'s column split by track.' : 'Each column is the total for the last 24 hours, split by track.')
+      + ' Hours and kilometres are time on a running lap clock (from 27 Nov 2026; the drag strip its clean quarter miles). Laps started count every crossing of the line, the lap after each finish too. Online races have their own cards.';
+    return card('Hotlapping on every timed track', note, any ? body + table : '<p class="empty">Nothing yet.</p>', true);
   }
 
   // ---- Pärnu's Audru rallycross (src/stats.js short('rx'), from Pärnu's launch on 9 Dec 2026), with its board all time

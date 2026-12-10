@@ -52,9 +52,9 @@ export function bendsOf(P) {
 // (BEND_STARTS); past it, on to where the bend and its PAD ended (or before it, back to where they began), the inside is
 // free. Ends: the long left after the bottom of the lap (508-655) at 640 (just past checkpoint 1), the north-east hairpin
 // (996-1082) at 1061, the left by the pond (1142-1231) at 1208, the right-hander after it (1307-1382) at 1360. Starts:
-// the north-east hairpin at 1011.
+// the north-east hairpin at 1011, the left by the pond at 1163, the left before the pit lane's way in (1261-1303) at 1279.
 export const BEND_ENDS = [640, 1061, 1208, 1360];
-export const BEND_STARTS = [1011];
+export const BEND_STARTS = [1011, 1163, 1279];
 const JUMP = 40;                       // m: a step longer than this (a car put somewhere else) starts the search anew
 
 // lap: { pts, hw } (src/race/audru.json). Returns { cutsAt(x, z, margin, hint), cutsIn(xs, zs, margin), cutPenIn(xs, zs,

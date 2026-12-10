@@ -56,7 +56,7 @@ const REST_MIN_PX = 256 * 256;        // smaller pictures are not worth it
 const WAKE_GAP = 120;                 // ms between two pictures sent to the card again
 const PACK_MAX = 60e6;                // bytes of packed copies kept at most (PNGs on Safari are big): past it, pictures stay as before
 
-export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, perScan = Infinity, rest = true } = {}) {
+export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, perScan = Infinity, rest = true, restAt = REST_AT, wakeAt = WAKE_AT } = {}) {
   const state = new WeakMap();         // texture -> { orig, ver, redraws, upAt, done }
   const users = new WeakMap();         // canvas -> Set of textures drawn from it
   const gone = new WeakSet();          // canvases let go (now a small stand-in)
@@ -332,8 +332,8 @@ export function createPhoneTextures(renderer, { maxPx = MAX_PX, release = true, 
     let n = 0;
     const back = [];
     for (const rec of recs) {
-      if (rec.state === 'full' && rec.near > REST_AT && rec.near < Infinity && n < 16) { if (!rec.queued) { rec.queued = true; restQ.push(rec); } n++; }
-      else if (rec.state === 'small' && rec.near < WAKE_AT && !rec.failed) back.push(rec);
+      if (rec.state === 'full' && rec.near > restAt && rec.near < Infinity && n < 16) { if (!rec.queued) { rec.queued = true; restQ.push(rec); } n++; }
+      else if (rec.state === 'small' && rec.near < wakeAt && !rec.failed) back.push(rec);
     }
     // (the nearest first, and only a few being unpacked at a time: each is a full picture in memory until it is sent)
     want = back.sort((a, b) => a.near - b.near);

@@ -3,6 +3,7 @@ import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
+import { cardOnly } from './cardonly.js';
 import { warm } from '../warm.js';
 import { DATA } from '../city.js';
 
@@ -342,7 +343,9 @@ export function createTerrain(world, renderer, opts) {
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       geo.computeBoundingSphere();
       geo.userData.w = w; geo.userData.h = h;
-      const mesh = new THREE.Mesh(geo, coarseMat);
+      // (the page's copy let go once on the graphics card, phones: cardonly.js; the second index at speed, fastIndex, is
+      // made from w and h alone, and the heights the car drives on are the map's own, world.coarse)
+      const mesh = new THREE.Mesh(cardOnly(geo), coarseMat);
       mesh.matrixAutoUpdate = false;
       mesh.renderOrder = -8;
       mesh.visible = false;
@@ -592,7 +595,8 @@ export function createTerrain(world, renderer, opts) {
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         geo.setIndex(indexFor(seg));
         geo.computeBoundingSphere();
-        const mesh = new THREE.Mesh(geo, matLow);
+        // (phones: the page's copy let go once on the graphics card, cardonly.js; the triangle lists are shared by the tiles)
+        const mesh = new THREE.Mesh(cardOnly(geo, { index: false }), matLow);
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
         group.add(mesh);
@@ -600,7 +604,7 @@ export function createTerrain(world, renderer, opts) {
         const id = `${s.sx}_${s.sz}_${tx}_${ty}`, topRect = tops[id] || null;
         const dg = deckTopGeometry(world, x0, z0, tile, topRect);
         if (dg) {
-          const top = new THREE.Mesh(dg, matLow);
+          const top = new THREE.Mesh(cardOnly(dg), matLow);
           top.receiveShadow = true;
           top.matrixAutoUpdate = false;
           group.add(top);
@@ -616,7 +620,7 @@ export function createTerrain(world, renderer, opts) {
           kg.setAttribute('uv', new THREE.BufferAttribute(kuv, 2));
           kg.computeVertexNormals();
           if (kt.smoothFrom !== undefined) smoothNormals(kg, kt.smoothFrom / 3);
-          const km = new THREE.Mesh(kg, matLow);
+          const km = new THREE.Mesh(cardOnly(kg), matLow);
           km.receiveShadow = true;
           km.matrixAutoUpdate = false;
           group.add(km);
@@ -688,6 +692,7 @@ export function createTerrain(world, renderer, opts) {
   }
   let loading = 0;
   const rHi = opts.tileRadius;
+  const rPad = opts.tilePad ?? 260;            // (metres past rHi before a sharp tile is let go again)
   function load(ch) {
     ch.state = 'loading';
     loading++;
@@ -769,7 +774,7 @@ export function createTerrain(world, renderer, opts) {
         else if (ch.xstate === 'on' && ch.d > 300) dropX(ch);
       }
       if (ch.state === 'low' && (ch.d < rHi || (held && !hold.lazy))) want.push(ch);
-      else if (ch.state === 'hi' && ch.d > rHi + 260 && !held) {
+      else if (ch.state === 'hi' && ch.d > rHi + rPad && !held) {
         dropX(ch);
         setMat(ch, matLow);
         ch.matHi.map.dispose();

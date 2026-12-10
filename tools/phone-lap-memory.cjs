@@ -1,5 +1,6 @@
-// What an iPhone 13 holds on a timed lap of a race track: Tallinn's Pirita-Kose lap and Pärnu's Audru circuit.
-//   node tools/phone-lap-memory.cjs [track=kose|audru|both] [laps=1] [port=5198] [q=extra&query] [json=out.json]
+// What an iPhone 13 holds on a timed lap of a race track: Tallinn's Pirita-Kose lap, Pärnu's Audru circuit and Tartu's
+// Toomemägi lap (10 Dec 2026: the same iPhone reloading there).
+//   node tools/phone-lap-memory.cjs [track=kose|audru|toome|both|all] [laps=1] [port=5198] [q=extra&query] [json=out.json]
 //
 // Martin, 9 Dec 2026: his son's iPhone 13 "keeps refreshing/crashing when going on the racetrack", Pirita-Kose and Audru
 // alike, "was able to drive a bit". A timed lap is what the other phone passes of tools/perf-budget.cjs do not drive:
@@ -23,9 +24,9 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
 
 // one track on a fresh page: { track, laps: [{ total, canvas, gl, heap, running }], most, glPeak, errors }
 async function lapMemory({ port = 5198, track = 'kose', laps = 1, extra = '', log = () => {} } = {}) {
-  const where = track === 'audru' ? 'audru=1&city=parnu' : 'tln=1&city=tallinn';
-  // (metres a frame: Audru's bends are tight and its lap 3 km, Pirita-Kose's 6.7 km)
-  const step = track === 'audru' ? 1.2 : 2;
+  const where = track === 'audru' ? 'audru=1&city=parnu' : track === 'toome' ? 'city=tartu' : 'tln=1&city=tallinn';
+  // (metres a frame: Audru's bends are tight and its lap 3 km, Pirita-Kose's 6.7 km, Toomemägi's through Tartu's centre 2.4)
+  const step = track === 'audru' || track === 'toome' ? 1.2 : 2;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const errors = [];
   try {
@@ -82,7 +83,7 @@ if (require.main === module) {
   (async () => {
     const which = arg('track', 'both'), laps = +arg('laps', 1), port = arg('port', 5198), extra = arg('q', '');
     const out = [];
-    for (const track of which === 'both' ? ['kose', 'audru'] : [which]) out.push(await lapMemory({ port, track, laps, extra, log: console.log }));
+    for (const track of which === 'both' ? ['kose', 'audru'] : which === 'all' ? ['kose', 'audru', 'toome'] : [which]) out.push(await lapMemory({ port, track, laps, extra, log: console.log }));
     for (const r of out) if (r.errors.length) console.log(`${r.track}: page errors ${r.errors.length}: ${r.errors.slice(0, 2).join(' | ')}`);
     const j = arg('json', ''); if (j) fs.writeFileSync(j, JSON.stringify(out, null, 1));
   })().catch((e) => { console.error(e); process.exit(1); });

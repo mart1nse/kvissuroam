@@ -11,7 +11,7 @@
 // ✕ or the chip folds it again. Each race two lines, the winner first: what drove it (inpIcon), the name, the car,
 // R/T, ET and the trap speed, the loser's line with how far behind (R/T + ET) or why it lost (RED LIGHT, OUT OF LANE,
 // NO FINISH). A practice is one line, marked SOLO.
-import { api } from '../city.js';
+import { api, apiOf } from '../city.js';
 import { escapeHtml } from './race.js';
 import { inpIcon } from './inpicons.js';
 import { DRAG_MARK } from './trackpick.js';
@@ -24,15 +24,19 @@ const f3 = (v) => (Number.isFinite(v) ? v.toFixed(3) : '–');
 // why a run lost, or was no run: the slip's words
 const why = (s) => (s.red ? 'RED LIGHT' : s.foul ? 'OUT OF LANE' : s.nc ? 'NOT COUNTED' : s.dnf ? 'NO FINISH' : '');
 
-export function createDragHist({ cars = {}, me = () => '', onChange = null, onWatch = null }) {
+// city: another city's page showing Tartu's strip on LAP TIMES (Martin 10 Dec 2026: "when i look at tartu lap times from
+// pärnu garage the ülenurme is not shown"): the list asked of that city's room, again once it is a minute old (no 'hist'
+// words come from a room the page is not in), and no ▶ (a replay plays only at the strip)
+export function createDragHist({ cars = {}, me = () => '', onChange = null, onWatch = null, city = null }) {
   let list = null, asked = -1e9, latest = null, busy = false;
+  const url = city ? apiOf(city, '/api/draghist') : api('/api/draghist');
   const name = (id) => (cars[id]?.short || id || '').toUpperCase();
 
   async function load(force = false) {
-    if (busy || (!force && (list || performance.now() - asked < ASK_GAP))) return list;
+    if (busy || (!force && ((list && !city) || performance.now() - asked < (city ? 60000 : ASK_GAP)))) return list;
     asked = performance.now(); busy = true;
     try {
-      const r = await fetch(api('/api/draghist'), { cache: 'no-store' });
+      const r = await fetch(url, { cache: 'no-store' });
       const j = r.ok ? await r.json() : null;
       if (Array.isArray(j?.list)) { list = j.list.filter(ok).slice(0, KEPT); latest = list[0] || latest; changed(); }
     } catch { /* offline */ } finally { busy = false; }

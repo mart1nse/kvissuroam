@@ -226,12 +226,12 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
     });
     assert.ok(hl, `${dev} ${cty} ${per}: the hotlapping card`);
     assert.ok(hl.first, `${dev} ${cty}: the hotlapping card first`);
-    const HLR = { tartu: ['Toomemägi', 'Majoraadi stage', 'Drag strip'], tallinn: ['Pirita-Kose', 'Velodrome', 'TV tower terrace'], parnu: ['Audru circuit', 'Audru rallycross'] };
+    const HLR = { tartu: ['Toomemägi', 'Majoraadi stage', 'Drag strip'], tallinn: ['Pirita-Kose', 'Velodrome'], parnu: ['Audru circuit', 'Audru rallycross'] };
     assert.deepEqual(hl.rows, cty === 'all' ? [...HLR.tartu, ...HLR.tallinn, ...HLR.parnu] : HLR[cty], `${dev} ${cty}: the tracks`);
     assert.deepEqual(hl.fill.map((h) => Math.abs(h - 200) <= 1), [true, true, true, true], `${dev} ${cty}: each column filled (${hl.fill})`);
     // (Tartu: 6 Toomemägi laps of 80 s and 4.9 km, 12 started; 2 Majoraadi runs. Tallinn: a Pirita-Kose lap of 75 s, the
-    // velodrome's 80 s, the terrace's 30 s and 0.4 km. Pärnu: an Audru lap of 100 s, the rallycross's 160 s and 2 km)
-    const LAPS0 = { all: ['15 min', '31.8 km', '28', '18'], tartu: ['8 min', '29.4 km', '14', '8'], tallinn: ['3 min', '0.4 km', '9', '6'], parnu: ['4 min', '2.0 km', '5', '4'] }[cty];
+    // velodrome's 80 s, the terrace not in the card. Pärnu: an Audru lap of 100 s, the rallycross's 160 s and 2 km)
+    const LAPS0 = { all: ['15 min', '31.4 km', '26', '17'], tartu: ['8 min', '29.4 km', '14', '8'], tallinn: ['3 min', '0.0 km', '7', '5'], parnu: ['4 min', '2.0 km', '5', '4'] }[cty];
     assert.deepEqual(hl.figs, LAPS0, `${dev} ${cty}: the totals ${hl.figs}`);
     if (cty === 'all') {
       // (each track's hotlap its own colour)

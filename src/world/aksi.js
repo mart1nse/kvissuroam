@@ -3,8 +3,12 @@
 // (kaldaerofotod) and the orthophoto: wooden power poles along the street, cars parked in a drive and
 // on Järve tänav, a trampoline, an above-ground pool and a mailbox at the gate.
 // Everyone sees the jogger at the same spot: his place on the loop comes from the clock, not the frame count.
+// Two boys of about eleven run with him (kids.js, Martin 10 Dec 2026), one at his side and one just behind,
+// drifting a little back and forth; they are built through the work queue the first time the car comes near.
 import * as THREE from 'three';
 import { buildJogger } from './jogger.js';
+import { buildBoy, BOYS, STRIDE } from './kids.js';
+import { jobs } from '../jobs.js';
 import { Parts, BOX } from '../race/landmarks.js';
 
 const POLE = 1;
@@ -25,6 +29,9 @@ export const AKSI_CARS = [
 const TRAMPOLINE = [-1748.0, -13241.2, 1.83];
 const POOL = [-1726.0, -13223.0, 2.3];
 const MAILBOX = [-1798.2, -13260.8];
+// the boys: metres behind him on the loop, to the side (+ right of the way they run), and how far and how slowly
+// each drifts back and forth about that
+const PACK = [{ lag: 0.8, lat: -0.95, drift: 0.5, f: 0.017 }, { lag: 2.2, lat: 0.4, drift: 0.9, f: 0.011 }];
 
 // offset a polyline sideways: + is to the right of the direction of travel
 function offset(pts, d) {
@@ -144,54 +151,83 @@ export function createAksi(scene, world, opts = {}) {
     return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };
   }
 
-  // stepping aside: he keeps an eye on cars coming at him and moves off their line
-  const side = { x: 0, z: 0 }, trunks = [], grad = [0, 0];
-  let yawShown = null;
-  function dodge(car, x, z, dt) {
-    let tx = 0, tz = 0;
-    const sp = Math.hypot(car.vx, car.vy);
-    if (sp > 2) {
-      const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), dx = x - car.x, dz = z - car.z;
-      const ahead = dx * fx + dz * fz, across = -dx * fz + dz * fx;      // along the car, and to its right
-      if (ahead > -2 && ahead < sp * 2 + 4 && Math.abs(across) < 3.2) {
-        const s = across >= 0 ? 1 : -1, push = 3.4 - Math.abs(across);
-        tx = -fz * s * push; tz = fx * s * push;
+  // stepping aside: a runner keeps an eye on cars coming at him and moves off their line
+  const trunks = [], grad = [0, 0];
+  function dodger() {
+    const side = { x: 0, z: 0 };
+    side.step = (car, x, z, dt) => {
+      let tx = 0, tz = 0;
+      const sp = Math.hypot(car.vx, car.vy);
+      if (sp > 2) {
+        const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), dx = x - car.x, dz = z - car.z;
+        const ahead = dx * fx + dz * fz, across = -dx * fz + dz * fx;      // along the car, and to its right
+        if (ahead > -2 && ahead < sp * 2 + 4 && Math.abs(across) < 3.2) {
+          const s = across >= 0 ? 1 : -1, push = 3.4 - Math.abs(across);
+          tx = -fz * s * push; tz = fx * s * push;
+        }
       }
+      // a car standing on his line: round it
+      const cx = x - car.x, cz = z - car.z, cd = Math.hypot(cx, cz);
+      if (cd < 3.2 && cd > 1e-3) { tx += (cx / cd) * (3.2 - cd); tz += (cz / cd) * (3.2 - cd); }
+      // and round tree trunks, solid street furniture and parked cars on his line
+      world.trunksNear(x, z, 2, trunks);
+      for (let i = 0; i < trunks.length; i += 3) {
+        const ex = x - trunks[i], ez = z - trunks[i + 1], d = Math.hypot(ex, ez), clear = trunks[i + 2] + 0.75;
+        if (d < clear && d > 1e-3) { tx += (ex / d) * (clear - d) * 1.1; tz += (ez / d) * (clear - d) * 1.1; }
+      }
+      const sd = world.sdfAt(x, z);
+      if (sd < 0.8) { world.sdfGrad(x, z, grad); tx += grad[0] * (0.8 - sd) * 1.1; tz += grad[1] * (0.8 - sd) * 1.1; }
+      const k = Math.min(1, dt * 3);
+      side.x += (tx - side.x) * k; side.z += (tz - side.z) * k;
+    };
+    return side;
+  }
+  // put a runner on the loop at distance s, `lat` metres to the right of his way, turning smoothly
+  function place(r, car, s, lat, dt) {
+    const P = at(s), rx = Math.cos(P.yaw), rz = Math.sin(P.yaw);
+    r.side.step(car, P.x + rx * lat, P.z + rz * lat, dt);
+    const x = P.x + rx * lat + r.side.x, z = P.z + rz * lat + r.side.z;
+    r.fig.group.position.set(x, world.heightAt(x, z), z);
+    if (r.yaw === null) r.yaw = P.yaw;
+    const d = P.yaw - r.yaw;
+    r.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 6);
+    r.fig.group.rotation.y = -r.yaw;
+    r.fig.group.visible = true;
+  }
+  const him = { fig: man, side: dodger(), yaw: null };
+  const boys = [];
+  let boysQueued = false;
+  // (the boys go through the work queue, a boy a step: see ../jobs.js; the flag is set before it is queued)
+  function* buildBoys() {
+    for (let i = 0; i < PACK.length; i++) {
+      const fig = buildBoy(BOYS[i], { shadows: !!opts.shadows, seed: i * 1.7 });
+      fig.group.visible = false;
+      scene.add(fig.group);
+      boys.push({ fig, side: dodger(), yaw: null, ...PACK[i] });
+      yield;
     }
-    // a car standing on his line: round it
-    const cx = x - car.x, cz = z - car.z, cd = Math.hypot(cx, cz);
-    if (cd < 3.2 && cd > 1e-3) { tx += (cx / cd) * (3.2 - cd); tz += (cz / cd) * (3.2 - cd); }
-    // and round tree trunks, solid street furniture and parked cars on his line
-    world.trunksNear(x, z, 2, trunks);
-    for (let i = 0; i < trunks.length; i += 3) {
-      const ex = x - trunks[i], ez = z - trunks[i + 1], d = Math.hypot(ex, ez), clear = trunks[i + 2] + 0.75;
-      if (d < clear && d > 1e-3) { tx += (ex / d) * (clear - d) * 1.1; tz += (ez / d) * (clear - d) * 1.1; }
-    }
-    const sd = world.sdfAt(x, z);
-    if (sd < 0.8) { world.sdfGrad(x, z, grad); tx += grad[0] * (0.8 - sd) * 1.1; tz += grad[1] * (0.8 - sd) * 1.1; }
-    const k = Math.min(1, dt * 3);
-    side.x += (tx - side.x) * k; side.z += (tz - side.z) * k;
   }
 
   function update(car, dt) {
     if (!car) return;
     const dx = car.x - CENTRE[0], dz = car.z - CENTRE[1], near = dx * dx + dz * dz < 420 * 420;
-    if (!near || !world.ready(CENTRE[0], CENTRE[1]) || !world.ready(ROAD[9][0], ROAD[9][1])) { man.group.visible = false; return; }
+    if (!near || !world.ready(CENTRE[0], CENTRE[1]) || !world.ready(ROAD[9][0], ROAD[9][1])) {
+      man.group.visible = false;
+      for (const b of boys) b.fig.group.visible = false;
+      return;
+    }
     if (!built) build();
+    if (!boysQueued) { boysQueued = true; jobs.add(buildBoys, 'aksi boys'); }
     const dist = window.__joggerS ?? (Date.now() / 1000) * SPEED;       // __joggerS: test hook
-    const P = at(dist);
-    dodge(car, P.x, P.z, dt);
-    const x = P.x + side.x, z = P.z + side.z;
-    man.group.position.set(x, world.heightAt(x, z), z);
-    // turn smoothly (the loop's corners are tight)
-    if (yawShown === null) yawShown = P.yaw;
-    let d = P.yaw - yawShown;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    yawShown += d * Math.min(1, dt * 6);
-    man.group.rotation.y = -yawShown;
-    man.group.visible = true;
+    place(him, car, dist, 0, dt);
     man.update(dt, SPEED, dist % 1720);
+    const t = window.__joggerS !== undefined ? 0 : Date.now() / 1000;
+    for (let i = 0; i < boys.length; i++) {
+      const b = boys[i], s = dist - b.lag - b.drift * Math.sin(t * b.f * 2 * Math.PI + i * 2.1);
+      place(b, car, s, b.lat, dt);
+      b.fig.update(dt, SPEED, ((s % (STRIDE * 1000)) + STRIDE * 1000) % (STRIDE * 1000));
+    }
   }
 
-  return { update, man, loop, at, decor };
+  return { update, man, boys, loop, at, decor };
 }

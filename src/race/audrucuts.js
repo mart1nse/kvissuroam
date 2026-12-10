@@ -47,6 +47,14 @@ export function bendsOf(P) {
   }
   return out;
 }
+// Bends shorter than their lap line says (Martin 10 Dec 2026, his pins on the penalty map: "shorten the end of this area to
+// this point", "shorten the start of this area to this point"): the lap point a bend ends at (BEND_ENDS) or starts at
+// (BEND_STARTS); past it, on to where the bend and its PAD ended (or before it, back to where they began), the inside is
+// free. Ends: the long left after the bottom of the lap (508-655) at 640 (just past checkpoint 1), the north-east hairpin
+// (996-1082) at 1061, the left by the pond (1142-1231) at 1208, the right-hander after it (1307-1382) at 1360. Starts:
+// the north-east hairpin at 1011.
+export const BEND_ENDS = [640, 1061, 1208, 1360];
+export const BEND_STARTS = [1011];
 const JUMP = 40;                       // m: a step longer than this (a car put somewhere else) starts the search anew
 
 // lap: { pts, hw } (src/race/audru.json). Returns { cutsAt(x, z, margin, hint), cutsIn(xs, zs, margin), cutPenIn(xs, zs,
@@ -63,6 +71,8 @@ export function audruCuts(lap) {
   // (padded at both ends; where two bends' pads meet, the nearer bend's own points win: each bend's own points last)
   bends.forEach(([a, b, s], k) => { const n = (b - a + N) % N; for (let d = -PAD; d <= n + PAD; d++) { const i = (a + d + N) % N; if (K[i] < 0) { K[i] = k; S[i] = s; } } });
   bends.forEach(([a, b, s], k) => { const n = (b - a + N) % N; for (let d = 0; d <= n; d++) { const i = (a + d) % N; K[i] = k; S[i] = s; } });
+  for (const e of BEND_ENDS) { const k = K[e]; if (k < 0) continue; for (let i = (e + 1) % N; K[i] === k; i = (i + 1) % N) K[i] = -1; }
+  for (const e of BEND_STARTS) { const k = K[e]; if (k < 0) continue; for (let i = (e - 1 + N) % N; K[i] === k; i = (i - 1 + N) % N) K[i] = -1; }
   let last = -1, deep = 0;
   // the nearest lap point: all of them, or (a hint) the ones within 60 points of the last, which is enough while the car
   // moves less than JUMP between calls

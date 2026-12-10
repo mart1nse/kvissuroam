@@ -582,6 +582,14 @@ export class Lobby extends DurableObject {
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('cleanup-parnu-launch', '1');
     }
+    // One-off (Martin, 10 Dec 2026, as rallycross laps began to keep their tyres, #1681: "on the lap times existing entries
+    // of rallycross, you can add both tires for all ElvaJonn records ... up until, the ones which did not log yet"): his rx
+    // laps from before carry no tyres (null); they are marked both kinds, gravel first. Pärnu's room only; nobody else's.
+    if (this.city === 'parnu' && !this.meta('rx-tyres-elvajonn')) {
+      this.sql.exec("UPDATE laps SET ty = 'gravel+road' WHERE track = 'rx' AND name = 'ElvaJonn' COLLATE NOCASE AND ty IS NULL");
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('rx-tyres-elvajonn', '1');
+    }
     // One-off (Martin, 3 Dec 2026, as the drag strip opened to everyone: "Delete drag race lap data and history of drag
     // races and put drag live"): every drag time kept so far was a test run while the strip was tried out behind ?drag=1
     // (149 quarter miles of five drivers, the 30 LAST DRAG RACES and their 10 replays; a copy is in the project's

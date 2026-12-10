@@ -111,6 +111,30 @@ await p.evaluate(([a, c]) => __game.place({ x: a[0], z: a[1], yaw: Math.atan2(c[
 await p.waitForTimeout(1000);
 await p.keyboard.press('h'); await p.waitForTimeout(2500);
 check(onCircuitSpot(await where()) && await tyresNow() === 'road', 'H on the circuit after the rallycross: its own spot on road tyres', await tyresNow());
+// (Martin 10 Dec 2026: the circuit driven, the garage still showed the rallycross card and DRIVE said RALLYCROSS: the
+// garage's track follows where H would go)
+const garageCard = async () => {
+  await p.keyboard.press('Escape'); await p.waitForTimeout(800);
+  const r = await p.evaluate(() => ({ t: __game.board().track, d: document.querySelector('#drivecar')?.textContent || '' }));
+  await p.evaluate(() => __game.startDriving(true)); await p.waitForTimeout(1200);
+  return r;
+};
+await p.evaluate((q) => __game.place(q), await rxPose(300)); await p.waitForTimeout(1200);
+const k1 = await garageCard();
+check(k1.t === 'rx' && /RALLYCROSS/.test(k1.d), 'the garage from the rallycross: its card and DRIVE say RALLYCROSS', `${k1.t} · ${k1.d}`);
+await p.evaluate(([a, c]) => __game.place({ x: a[0], z: a[1], yaw: Math.atan2(c[0] - a[0], -(c[1] - a[1])) }), [L[0], L[2]]);
+await p.waitForTimeout(1200);
+const k2 = await garageCard();
+check(k2.t === 'toome' && !/RALLYCROSS/.test(k2.d), 'then from the circuit: the circuit\'s card, DRIVE without RALLYCROSS', `${k2.t} · ${k2.d}`);
+const at2 = await where();
+check(onCircuitSpot(at2) || Math.hypot(at2.x - L[0][0], at2.z - L[0][1]) < 3, 'and DRIVE leaves the car on the circuit', `${at2.x.toFixed(1)}, ${at2.z.toFixed(1)}`);
+// (the circuit's card picked in the garage while at the circuit: the next garage still follows the car)
+await p.keyboard.press('Escape'); await p.waitForTimeout(800);
+await p.evaluate(() => document.querySelector('#menu .tcard[data-track="toome"]')?.click());
+await p.evaluate(() => __game.startDriving(true)); await p.waitForTimeout(1200);
+await p.evaluate((q) => __game.place(q), await rxPose(300)); await p.waitForTimeout(1200);
+const k3 = await garageCard();
+check(k3.t === 'rx', 'a circuit pick at the circuit, then the rallycross: the garage follows it', `${k3.t} · ${k3.d}`);
 const slots = await p.evaluate(async () => {
   const { HOME_SLOTS } = await import('/src/world/prn/audruhome.js'), A = (await import('/src/race/audru.json')).default, w = __game.world;
   return HOME_SLOTS.map((s) => {

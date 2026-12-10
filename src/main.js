@@ -2367,6 +2367,9 @@ function startDriving(forced) {
     goHome();
     trackPicked = false;
   }
+  // (a pick is used by this DRIVE or not at all: one left standing, the circuit's card picked while at the circuit,
+  // kept the next garage from following the track the car was at)
+  trackPicked = false;
   // (out of the garage with our drag lane kept for us: back onto that line, src/race/drag.js garage)
   if (drag?.held) goDrag();
   // (the car waits on the start's spot behind the menu: if somebody is standing there now, a free spot near it)
@@ -2453,6 +2456,11 @@ let drivenOnce = false;
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && mode === 'menu' && drivenOnce && !board?.open) { e.preventDefault(); e.stopImmediatePropagation(); startDriving(true); } }, true);
 function openGarage() {
   if (mode !== 'drive') return;
+  // the track picker on the track the car is at, the one H would take it back to (asked before the garage ends a lap:
+  // a timed lap's own track), so that DRIVE leaves it there; a pick in the garage still moves it. Pärnu and Tallinn too
+  // (Martin 10 Dec 2026: the Audru circuit driven, the garage still showed the rallycross and DRIVE said RALLYCROSS)
+  const here = trackPicked ? null : stage ? (atRaadi() ? 'raadi' : atDrag() ? 'drag' : 'toome')
+    : PARNU && rx ? (audruBack() === 'rx' ? 'rx' : 'toome') : velo ? (veloBack() ? 'velo' : 'toome') : null;
   drivenOnce = true;
   stats.count('garage');
   stats.phase('menu');
@@ -2480,8 +2488,7 @@ function openGarage() {
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
-  // the track picker on the track the car is at, so that DRIVE leaves it there (a pick in the garage still moves it)
-  if (stage && !trackPicked) { board?.follow(atRaadi() ? 'raadi' : atDrag() ? 'drag' : 'toome'); layoutMenu(); }
+  if (here) { board?.follow(here); layoutMenu(); }
 }
 
 // A car left standing on the map with nobody at the controls goes to the garage, off the map for everyone

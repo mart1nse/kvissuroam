@@ -82,12 +82,12 @@ check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
 // ---- the page's meter: off the west edge at 100 km/h, down 16 m, then on along the ground for `after` s (a hop
 // halfway), a stop, or R; frames of 1/60 s
 const roofAt = (x, z) => { const [s, v] = ermSv(x, z); return s >= S0 && s <= 170 && Math.abs(v) < 38 ? ROOF(s) : -Infinity; };
-async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0, kmh = 100, drop = 16, g = G, top = 210 } = {}) {
+async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0, kmh = 100, drop = 16, g = G, top = 210, bounce = null } = {}) {
   const sent = [];
   const ej = createErmJump({ roofAt, show: () => {}, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec) => sent.push({ j, tr, spec: spec || car.spec }) });
   const v = kmh / 3.6, ux = ermAt(-1, 0)[0] - ermAt(0, 0)[0], uz = ermAt(-1, 0)[1] - ermAt(0, 0)[1];
   const car = { x: 0, z: 0, y: 0, vx: 0, vy: 0, vz: 0, airborne: false, spec: { id: 'test', ref: { top } } };
-  let s = S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - drop, gx = 0, gz = 0, hop = 0;
+  let s = S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - drop, gx = 0, gz = 0, hop = 0, bounced = false;
   while (t < 40) {
     t += dt;
     if (landT < 0) {
@@ -96,14 +96,16 @@ async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 6
       car.airborne = s < S0 && y > ground;
       // (nose first: its body touches the ground while its middle is still `nose` m up, physics.js car.touch)
       car.touch = !car.airborne || (nose > 0 && y <= ground + nose);
-      if (y <= ground) { y = ground; landT = t; [gx, gz] = ermAt(s, 0); }
-      [car.x, car.z] = ermAt(s, 0); car.y = y; car.vx = v * ux; car.vz = v * uz;
+      // (bounce: thrown up off the ground at bounce.v m/s, the touch seen in that frame or not, physics.js car.touch)
+      if (y <= ground && bounce && !bounced) { bounced = true; y = ground; vy = bounce.v; car.touch = bounce.seen; car.airborne = !bounce.seen; }
+      else if (y <= ground) { y = ground; landT = t; [gx, gz] = ermAt(s, 0); }
+      [car.x, car.z] = ermAt(s, 0); car.y = y; car.vx = v * ux; car.vz = v * uz; car.vyUp = vy;
     } else {
       const a = t - landT, go = a < stopAt ? 1 : 0;
       gx += ux * v * dt * go; gz += uz * v * dt * go;
       if (a > rAt) { gx += 500; rAt = Infinity; }
       hop = a > 8 && a < 9 ? 1.2 * Math.sin((a - 8) * Math.PI) : 0;
-      car.x = gx; car.z = gz; car.y = ground + hop; car.airborne = hop > 0.01; car.touch = !car.airborne;
+      car.x = gx; car.z = gz; car.y = ground + hop; car.airborne = hop > 0.01; car.touch = !car.airborne; car.vyUp = 0;
     }
     ej.update(car, dt);
     if (landT >= 0 && t - landT > after) break;
@@ -140,6 +142,24 @@ for (const [what, opt, lo, hi] of [
   const [X, Z, Y] = a ? xs(a.tr) : [[], [], []];
   const why = a ? jumpRefused({ ...a.j, top: 405 }, X, Z, Y, true) : 'nothing sent';
   check(a && a.j.m > 600 && !why, `a Rocket's ${a?.j.m.toFixed(1)} m flight out past 950 m from the hall is sent and taken`, why);
+}
+{
+  // a bounce (Martin 10 Dec 2026, "lets add bounce option"): thrown up again by the ground, the bank west of Raadi, the
+  // jump flies on and says so (bn), whether the frame saw the touch or not; a small hop off the landing is no bounce
+  const [a] = await drive({ after: 5 });
+  for (const [what, b, thr] of [['a bounce, the touch seen', { v: 15, seen: true }], ['a bounce no frame touched (thrown up between two)', { v: 15, seen: false }], ["a Rocket's bounce at 300 km/h", { v: 25, seen: true }, true]]) {
+    const [j] = await drive({ after: 5, bounce: b, ...(thr ? { kmh: 300, top: 405 } : {}) });
+    const [X, Z, Y] = j ? xs(j.tr) : [[], [], []];
+    const why = j ? jumpRefused({ ...j.j, top: thr ? 405 : 210 }, X, Z, Y, !!thr) : 'nothing sent';
+    check(j && j.j.bn === 1 && j.j.m > (thr ? 0 : a.j.m + 20) && !why, `${what}: ${j?.j.m.toFixed(1)} m, bn ${j?.j.bn}`, why);
+    if (j && !thr) {
+      const bare = { ...j.j }; delete bare.bn;
+      const no = jumpRefused({ ...bare, top: 210 }, X, Z, Y);
+      check(no !== '', 'the same said without its bounce', no);
+    }
+  }
+  const [h] = await drive({ after: 5, bounce: { v: 3, seen: true } });
+  check(h && !h.j.bn && Math.abs(h.j.m - a.j.m) < 0.5, `a 3 m/s hop off the landing is the landing: ${h?.j.m.toFixed(1)} m against ${a.j.m.toFixed(1)} m`, h ? '' : 'nothing sent');
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

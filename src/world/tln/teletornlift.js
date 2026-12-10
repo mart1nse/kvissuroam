@@ -348,6 +348,8 @@ export function createTeletornLift(scene, world, { shadows = true, note = () => 
 
   return {
     build,
+    // (a terrace lap on the clock: its time and km go to /stats as run 'tower', Martin 10 Dec 2026)
+    lapOn: () => lap.on,
     info: () => ({ ready, st, h, v, H, base, top: ready ? base + H : null, at: LIFT_AT, u: U, lapBest: lap.best, lapOn: lap.on, lapT: lap.on ? lap.t : null, others: others.filter((o) => o.visible).length }),
     // before the car's physics step: the platform moves and takes the car with it. True while the lift has the
     // car (the controls are then the lift's, the car is given none).

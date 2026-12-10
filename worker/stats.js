@@ -66,9 +66,11 @@ const MAPS = {
   lapCar: [(k) => Object.hasOwn(CARS, k), N],                  // finished laps per car
   // laps per car that reached the first checkpoint, and <car>:f those finished (both from 27 Nov 2026)
   lapTry: [(k) => Object.hasOwn(CARS, k.endsWith(':f') ? k.slice(0, -2) : k), N],
-  // seconds and km on the clock (27 Nov 2026 on): lap a Toomemägi lap, race a lap of an online race, stage a Majoraadi run
-  runT: [LIST('lap', 'race', 'stage', 'velo', 'rx'), SEC],
-  runKm: [LIST('lap', 'race', 'stage', 'velo', 'rx'), KM],
+  // seconds and km on the clock (27 Nov 2026 on): lap a city's circuit lap (Toomemägi, Pirita-Kose, Audru), race a lap
+  // of an online race, stage a Majoraadi run, velo the velodrome, rx the Audru rallycross, tower the TV tower's terrace
+  // (from 10 Dec 2026)
+  runT: [LIST('lap', 'race', 'stage', 'velo', 'rx', 'tower'), SEC],
+  runKm: [LIST('lap', 'race', 'stage', 'velo', 'rx', 'tower'), KM],
   smash: [LIST('prop', 'glass'), 200],
   // a page that died on screen, found by the graphics crash guard: device|os|memory GB|level|cap after|
   // where (load, menu, drive; tab: a new tab)|time on screen|script memory MB|pictures on the card (src/stats.js)

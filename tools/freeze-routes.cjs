@@ -173,6 +173,9 @@ const ROUTES = {
   // road 3 at Raadi: Vana-Peetri and Põllu up past Salvest, Coop, Mööbliait and Circle K to the Jõgeva fork, then
   // Kvissentali tee west to the start (the kaardista of 21 Nov)
   raadi: [[700, 1080], [600, 880], [560, 760], [510, 600], [495, 300], [488, 90], [483, -57], [470, -200], [440, -380], [470, -200], [482, -76], [333, -55], [145, -30], [80, -10]],
+  // Kärkna, road 41 from the east past the flats and the Tartu terminal, where the two boys stand (src/world/karkna.js,
+  // 10 Dec 2026: they are built 300 m out, while the car comes)
+  karkna: [[-2560, -5735], [-2676, -5768], [-2789, -5811], [-2879, -5844], [-2956, -5884], [-3010, -5913], [-3039, -5927], [-3087, -5951], [-3172, -5988], [-3309, -6028], [-3500, -6080]],
   // Äksi and the Ice Age Centre
   aksi: [[-1300, -12300], [-1789, -13222], [-1830, -13400], [-2150, -13230], [-1789, -13222]],
   // Nõela village road

@@ -89,6 +89,9 @@ let launchManual = true, launchRpm = null;    // launchRpm: null = a third of th
 export function setLaunch(on, rpm = null) { launchManual = !!on; launchRpm = rpm; }
 export function setTurnIn(mode) { turnInHigh = mode === 'high'; }
 const LON_SHARE = 0.7;           // how much cornering eats into traction (1 = full friction circle)
+// Over-revved by a downshift, the engine's drag on the driven wheels over their grip (see engDrag in substep): this share
+// over it and they slide as locked, keeping OVER_LOCK_LAT of their sideways grip (the handbrake's 0.45)
+const OVER_LOCK_SPAN = 0.3, OVER_LOCK_LAT = 0.45;
 const SPIN_YAW = 0.04;          // left/right traction imbalance while the wheels spin
 const LSD_K = 1, LSD_SLIDE = 0.15;   // ...all of the push its locking share gives, gone at this body slip (rad)
 const LSD_FROM = 0.3;          // a limited-slip differential works from this share of the tyres' grip used sideways (spec.lsd)
@@ -1573,6 +1576,18 @@ function substep(car, input, world, dt) {
   // rear brakes fight the engine a little less: the 190E only just manages it, revs struggling; the front
   // brakes grip like static friction at a standstill, see bSign)
   const brakeF = brakeTotal * 0.66, brakeR = brakeTotal * 0.34 * (1 - BURN_REAR * car.burn * Math.min(1, car.burnT / BURN_FEEL));
+  // Shifted down past the redline (Z on the automatic, or the MANUAL lever): the engine, held on its limiter, drags the
+  // driven wheels (engineForce). With the brakes on it adds no braking of its own over the pedal's (Martin 2026-12-10, after
+  // KrisL's Audru LFA record, Z'd to 121 % of the redline in every braking zone: "lets not cap the revving itself but indeed
+  // lets cap the addition of engine drag". It added up to 0.5 g on top of the brakes, and on cars whose brakes leave grip
+  // unused on the rear axle, the Focus, CGT and F40, a full stop from 200 came 0.1 to 0.36 s sooner). Only the part of the
+  // drag past what the pedal does on its own slows the car: off the brakes, or on a light pedal, it is all there as before.
+  // What the drag still does is ask the driven tyres to carry it with the brakes: past their grip they lock and slide, and a
+  // rear-driven car's tail lets go as on the handbrake ("shouldnt it act as a handbrake essentially for rwd cars? ... makes
+  // for the tail to step out easier"; a front driver's nose washes wide); see overLock below.
+  // (off the throttle only: in a burnout, both pedals down, the limiter holding the spinning tread back is not this)
+  const engDrag = car.overRev > 0 && !(throttle > 0) ? Math.abs(drive) : 0;
+  const driveUse = engDrag > 0 && brakeTotal > 0 ? Math.sign(drive) * Math.max(0, engDrag - brakeTotal) : drive;
   // Share of the drive sent to the rear axle. Two-motor EVs have a fixed
   // split set by their motors (the bZ4X's own turning control moves it, spec.split); an on-demand coupling sends more to the rear
   // only once the front wheels start to spin. Nothing moves torque towards
@@ -1664,7 +1679,7 @@ function substep(car, input, world, dt) {
   const axle = (front, share, surf, cap, lon, alpha, brakeK) => {
     let slipV = front ? car.slipVF : car.slipVR;
     const kappa = slipV / Math.max(Math.abs(car.vx), 3);
-    let demand = drive * dir * share - brakeK;
+    let demand = driveUse * dir * share - brakeK;
     // A front e-motor's own torque control keeps its wheels near peak grip,
     // as on the real cars (otherwise no AWD EV reaches its factory 0-100).
     // The rear motor gets no such help, so power oversteer stays possible.
@@ -1717,7 +1732,7 @@ function substep(car, input, world, dt) {
       const d = throttle > 0 && share > 0 && lon > 0 ? Math.max(0, Math.min(1, demand / lon)) : 0;
       const slipEq = (1 - Math.sqrt(1 - d)) * surf.kp * Math.max(Math.abs(car.vx), 3);
       slipV += (slipEq - slipV) * Math.min(1, dt * 25);
-      fx = ((drive_cut && front) || trimmed ? demand * dir : drive * share - bSign * brakeK);
+      fx = ((drive_cut && front) || trimmed ? demand * dir : driveUse * share - bSign * brakeK);
       if (hb && !front) fx = -vSign * surf.mu * fzR * 0.95;
       ask = hb && !front ? 2 : Math.abs(fx) / cap;
       // Anti-lock brakes (spec.abs): instead of locking, each axle is held just short of its peak, and short
@@ -1760,6 +1775,16 @@ function substep(car, input, world, dt) {
   car.dump = 0;
   axle(true, shareF, sf, capF, lonF, slipF, brakeF);
   axle(false, shareR, sr, capR, lonR, slipR, brakeR);
+  // (the over-rev drag and the brakes asked of each driven axle together, over its grip: 0 within it, 1 sliding as if locked
+  // from OVER_LOCK_SPAN over it on)
+  // (a downshift by hand: Z on the automatic, or the MANUAL or drag strip lever. The automatic's own braking downshifts can land
+  // a touch past the redline on a slow-revving engine, the bus's, and its stops stay as they were)
+  const byHand = car.manual < 0 || car.hand || car.stick;
+  const overLock = (share, brakeK, cap) => (engDrag > 0 && share > 0 && byHand ? Math.min(1, Math.max(0, ((engDrag * share + brakeK) / Math.max(cap, 1) - 1) / OVER_LOCK_SPAN)) : 0);
+  const lockOF = overLock(shareF, brakeF, capF), lockOR = overLock(shareR, brakeR, capR);
+  car.overLock = Math.max(lockOF, lockOR);
+  if (lockOF > 0) askF = Math.max(askF, 1.3 + 0.4 * lockOF);
+  if (lockOR > 0) askR = Math.max(askR, 1.3 + 0.4 * lockOR);
   car.spin = spinMax;
   // the engine (or the motor on the faster axle) turns with its spinning wheels
   car.slipV = shareF === 0 ? car.slipVR : shareR === 0 ? car.slipVF : Math.max(car.slipVF, car.slipVR);
@@ -1797,6 +1822,11 @@ function substep(car, input, world, dt) {
     if (fast > 0 && balanced < latCapF) latCapF += (balanced - latCapF) * straight * fast;
   }
   if (hb) latCapR *= 0.45;
+  // (the driven wheels dragged past their grip by an over-revved engine slide sideways as locked wheels do, the handbrake's
+  // OVER_LOCK_LAT at most. After the trim above, which would otherwise take the fronts' grip down to match and keep the
+  // car straight: the slightest turn of the wheel, or none, and the tail comes round)
+  if (lockOF > 0) latCapF *= 1 - (1 - OVER_LOCK_LAT) * lockOF;
+  if (lockOR > 0) latCapR *= 1 - (1 - OVER_LOCK_LAT) * lockOR;
 
   // ---- lateral tyre forces
   // How hard each axle is sliding, 0..1. Read by the skid marks and the tyre
@@ -1808,7 +1838,7 @@ function substep(car, input, world, dt) {
     // Speed of the tread sliding over the road at each axle (m/s), for the tyre smoke and the marks:
     // wheelspin beyond the creep of a gripping tyre, sideways sliding, or the whole road speed when locked.
     const rub = (skid, slipV, vLat, locked) => skid * Math.hypot(locked ? car.vx : Math.max(0, slipV - 0.2 * Math.max(Math.abs(car.vx), 3)), vLat);
-    car.rubF = rub(car.skidF, car.slipVF, vLatF, false); car.rubR = rub(car.skidR, car.slipVR, vLatR, hb);
+    car.rubF = rub(car.skidF, car.slipVF, vLatF, lockOF > 0.5); car.rubR = rub(car.skidR, car.slipVR, vLatR, hb || lockOR > 0.5);
   } else car.skidF = car.skidR = car.rubF = car.rubR = 0;
   let fyF = fySpinF !== null ? fySpinF : -latCapF * Math.sin(1.35 * Math.atan(sf.b * slipF));
   const settle = car.slideMem > 0 ? (v) => 1 - car.slideMem * (1 - Math.min(1, Math.abs(v) / BURN_SETTLE_V)) : null;

@@ -114,6 +114,14 @@ assert.deepEqual([prn.total.laps.finish, tar3.total.laps.finish, all3.total.laps
 assert.deepEqual(prn.total.tl, { 'rx:start': 3, 'rx:finish': 2, 'rx:x': 1, 'rx:pen': 1 }, 'the rallycross');
 assert.deepEqual(prn.total.tlCar, { 'rx:lfa': 2 });
 assert.deepEqual([prn.total.runT.rx, prn.total.runKm.rx], [160, 2]);
+// the day's figures on every timed track for the hotlapping card's columns per day (10 Dec 2026): each city's own tracks
+// only, Toomemägi never with Pirita-Kose's or Audru's laps, nothing for a track without any
+assert.equal(all3.daily.length, 1);
+assert.deepEqual(all3.daily[0].hl.toome, [480, 29.4, 12, 6], 'Toomemägi\'s day');
+assert.deepEqual(Object.keys(all3.daily[0].hl).sort(), ['audru', 'pirita', 'rx', 'stage', 'toome', 'velo'], 'every track that had laps that day');
+assert.deepEqual(all3.daily[0].hl.rx, [160, 2, 3, 2], 'the rallycross\'s day');
+assert.deepEqual(Object.keys(prn.daily[0].hl).sort(), ['audru', 'rx'], 'one city: its own tracks');
+assert.deepEqual(tar3.daily[0].hl.toome, all3.daily[0].hl.toome, 'Tartu alone the same');
 assert.deepEqual(tln3.total.tl, tln.total.tl, 'Tallinn\'s short laps as they were');
 assert.deepEqual(Object.keys(prn.total.heat), ['1,1']);
 assert.deepEqual(Object.keys(all3.total.heat), ['0,0'], 'all cities: Tartu\'s map squares only');
@@ -168,6 +176,9 @@ const answers = { all: all3, tartu: tar3, tallinn: tln3, parnu: prn, h_all: h24a
 // (the page draws its days up to today: move the test's days onto today's dates)
 const today = new RealDate().toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
 for (const k of ['all', 'tartu', 'tallinn', 'parnu']) { const a = answers[k]; a.to = today; a.daily.forEach((r) => { r.day = today; }); }
+// (30 days: three days of the same answer, the card's columns per day; 10 Dec 2026)
+const dayBack = (n) => new RealDate(RealDate.now() - n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Tallinn' });
+answers.d30 = { ...answers.all, days: 30, daily: [2, 1, 0].map((n) => ({ ...answers.all.daily[0], day: dayBack(n), hl: n === 1 ? { toome: [3600, 100, 50, 10] } : answers.all.daily[0].hl })) };
 for (const k of ['h_all', 'h_tartu', 'h_tallinn', 'h_parnu']) { const a = answers[k]; const hr = Math.floor(RealDate.now() / 36e5) * 36e5; a.visits.forEach((r) => { r.at = hr; }); }
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const out = arg('out', null);
@@ -189,7 +200,7 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
   const c = await pw.newContext(opts);
   const p = await c.newPage();
   p.on('pageerror', (e) => errors.push(`${dev}: ${e.message}`));
-  await p.route('**/api/stats?**', (rt) => { const u = new URL(rt.request().url()); const cty = u.searchParams.get('city') || 'all'; rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answers[(u.searchParams.get('hours') ? 'h_' : '') + cty]) }); });
+  await p.route('**/api/stats?**', (rt) => { const u = new URL(rt.request().url()); const cty = u.searchParams.get('city') || 'all'; rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(u.searchParams.get('days') === '30' && cty === 'all' ? answers.d30 : answers[(u.searchParams.get('hours') ? 'h_' : '') + cty]) }); });
   await p.route('**/api/online**', (rt) => rt.fulfill({ status: 200, contentType: 'application/json', body: online(new URL(rt.request().url()).searchParams.get('city')) }));
   // Both cities, the default (Martin 1 Dec 2026): shared cards added together, each city's circuits apart, a map button per
   // city; and Tartu or Tallinn alone ("still leave the toggle options")
@@ -249,6 +260,29 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
     if (out && per === '7') await p.screenshot({ path: `${out}/stats-${cty}-${dev}.png`, fullPage: true });
     if (cty === 'all') await p.click('button.mapcity[data-c="tartu"]');
   }
+  // 7 days and over (Martin 10 Dec 2026): one column per day of the picked total, split by track, its amount on top;
+  // the 24 h columns name each slice beside them
+  await p.goto(`http://localhost:${port}/stats?r=d30#days=30`, { waitUntil: 'domcontentloaded' });
+  await p.waitForSelector('.hld .dc', { timeout: 30000 });
+  const perDay = () => p.evaluate(() => ({ cols: document.querySelectorAll('.hld .dc').length, picked: [...document.querySelectorAll('.hlpick .fig')].map((b) => b.getAttribute('aria-pressed')),
+    ems: [...document.querySelectorAll('.hld em')].map((e) => e.textContent), hs: [...document.querySelectorAll('.hld .dst')].map((e) => Math.round(e.getBoundingClientRect().height)),
+    shown: getComputedStyle(document.querySelector('.hld em')).display !== 'none' }));
+  let pd = await perDay();
+  assert.equal(pd.cols, 3, `${dev}: a column per day`);
+  assert.deepEqual(pd.picked, ['true', 'false', 'false', 'false'], `${dev}: time on the clock first`);
+  assert.deepEqual(pd.ems, ['15 min', '1.0 h', '15 min'], `${dev}: each day's amount`);
+  assert.ok(pd.hs[1] > pd.hs[0] * 3 && Math.abs(pd.hs[0] - pd.hs[2]) <= 1, `${dev}: heights by the day's amount (${pd.hs})`);
+  await p.click('.hlpick .fig:nth-child(4)');
+  pd = await perDay();
+  assert.deepEqual(pd.picked, ['false', 'false', 'false', 'true'], `${dev}: finished picked`);
+  assert.deepEqual(pd.ems, ['17', '10', '17'], `${dev}: finished per day`);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${dev}: per day, no sideways scroll`);
+  if (out) await p.screenshot({ path: `${out}/stats-perday-${dev}.png`, fullPage: false });
+  await p.goto(`http://localhost:${port}/stats?r=h1`, { waitUntil: 'domcontentloaded' });
+  await p.waitForSelector('.hlc .lbl > span', { timeout: 30000 });
+  const nm = await p.evaluate(() => [...document.querySelector('.hlc .lbl').querySelectorAll(':scope > span')].map((s) => [s.textContent, s.getBoundingClientRect().top]));
+  assert.ok(nm.length >= 3 && nm.every((x, i) => !i || x[1] - nm[i - 1][1] >= 14.5), `${dev}: 24 h slices named, apart (${JSON.stringify(nm)})`);
+  assert.ok(nm.some((x) => /^Toomemägi \d+%$/.test(x[0])), `${dev}: name and share`);
   await c.close();
 }
 await pw.close();

@@ -15,7 +15,9 @@ enough to make that happen at DRIVE.
   microfreezes on a MacBook Pro M3 after a night of new house fronts along the track, 22 Nov), and a full run
   of the Raadi rally stage (`?raadi=1`: in as the stage builds itself, the start clock, the stage to past the
   finish) with the lap's budgets for short hitches, and a phone's memory along that stage, and what a frame sends to
-  the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov), and a new phone's first
+  the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov), five laps of the velodrome,
+  a lap of the Audru circuit and of its rallycross and the drag strip there and back, each as a desktop and a phone, for the lap's
+  short hitches (Martin, 10 Dec: "all the tracks"; a new track gets a line in `TRACK_DRIVES` of `tools/perf-budget.cjs`), and a new phone's first
   minutes on AUTO at the lap's start (an iPhone 15 Pro Max, 29 Nov: 34 hitches in 65 s), and Tallinn (`?tln=1`): a lap of the
   Pirita-Kose circuit and a jump to three map spots with what each sends inside one drawing after GETTING READY (Martin's
   Mac, 29 Nov: 817 ms right after a jump to the song festival grounds; `node tools/tln-spots-sweep.cjs` sweeps all ten); the stage run fails if the stage cancels it, so a new stage rule

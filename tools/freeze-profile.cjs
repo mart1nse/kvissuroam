@@ -7,7 +7,9 @@
 // which the page was busy, by what ran in it, the short hitches (over 16, 25 and 33 ms), and what was sent
 // to the graphics card on the way: megapixels of pictures frame by frame and new shader programs (how long
 // a real card takes over them is not seen: the counts are), with the house fronts each place painted.
-//   routes: tools/freeze-routes.cjs, `lap` (the race track) and `stage` (a run of the Raadi rally stage with
+//   routes: tools/freeze-routes.cjs, `lap` (the race track; with q=tln=1&city=tallinn Pirita-Kose, with
+//           q=audru=1&city=parnu the Audru circuit), `velo` (five laps of the velodrome, with q=tln=1&city=tallinn),
+//           `drag` (the drag strip there and back) and `stage` (a run of the Raadi rally stage with
 //           ?raadi=1: in along Narva mnt from 740 m out as the stage builds itself, its start clock, the run from
 //           the line past the finish, with its bales, barriers, tape, start kit and the park's stones; the drive
 //           fails if the stage does not count the run as finished). touch: as a phone (light mode, small pictures).
@@ -22,6 +24,20 @@ const ROUTES = require('./freeze-routes.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 
 const FLY = require('./freeze-fly.cjs');
+
+// Routes taken from the game's own code when the page runs (the dev server serves its modules):
+//   velo: five laps of the Pirita velodrome's course (a race's length; ?tln=1&city=tallinn), its middle line
+//   drag: the Ülenurme drag strip in its right lane, from 300 m behind the start line to 1000 m down the runway and back
+const VELO_ROUTE = async () => {
+  const v = await import('/src/race/veloline.js'), out = [];
+  for (let s = 0; s <= v.LEN * 5; s += 4) { const q = v.at(s); out.push([q.x, q.z]); }
+  return out;
+};
+const DRAG_ROUTE = async () => {
+  const { STRIP_O: o, STRIP_U: u, DRAG_LANES: L } = await import('/src/race/dragrules.js'), w = [-u[1], u[0]];
+  const pt = (d) => [o[0] + u[0] * d + w[0] * L[0], o[1] + u[1] * d + w[1] * L[0]];
+  return [pt(-300), pt(0), pt(402), pt(1000), pt(402), pt(0), pt(-300)];
+};
 
 // One test drive. Returns { errs, slow, profile, fr, tStart, stat }: page errors, the queue's slow steps, the
 // CPU profile, each frame as [time, game code ms, x, z], and how far it got.
@@ -71,8 +87,9 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.waitForTimeout(2000);
     if (STAGE && !(await p.evaluate(() => !!__game.stage?.()))) throw new Error('no Raadi stage in the game (?raadi=1)');
-    const ROUTE = name === 'lap' ? await p.evaluate(() => __game.race().track.P.filter((_, i) => i % 4 === 0).map((q) => [q[0], q[1]])) : STAGE ? ROUTES.stageIn : ROUTES[name];
-    if (!ROUTE) throw new Error(`no route "${name}": ${Object.keys(ROUTES).join(', ')}, lap`);
+    const ROUTE = name === 'lap' ? await p.evaluate(() => __game.race().track.P.filter((_, i) => i % 4 === 0).map((q) => [q[0], q[1]]))
+      : name === 'velo' ? await p.evaluate(VELO_ROUTE) : name === 'drag' ? await p.evaluate(DRAG_ROUTE) : STAGE ? ROUTES.stageIn : ROUTES[name];
+    if (!ROUTE) throw new Error(`no route "${name}": ${Object.keys(ROUTES).join(', ')}, lap, velo, drag`);
     const cdp = await ctx.newCDPSession(p);
     await cdp.send('Profiler.enable');
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });

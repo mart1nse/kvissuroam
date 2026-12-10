@@ -831,8 +831,8 @@
 
   // ---- every timed track of all three cities together (Martin 10 Dec 2026: "group the hotlapping info over all tracks
   // at first ... columns of full numbers (hours, kilometers, laps started, laps ended) ... different colors within these
-  // columns to show the ratio of every track"). Hours and km are the time on a running clock (runT / runKm, from
-  // 27 Nov 2026; the terrace's from 10 Dec); the drag strip's are its clean quarter miles (etSum, fin x 402 m) as the
+  // columns to show the ratio of every track"; the TV tower terrace left out, Martin 10 Dec: "you can remove tv tower terrace"). Hours and km are the time on a running clock (runT / runKm, from
+  // 27 Nov 2026); the drag strip's are its clean quarter miles (etSum, fin x 402 m) as the
   // server judged them. Online races stay in their own cards. Colours: the dataviz reference order, validated on --panel.
   var HL = [
     { c: 'tartu', name: 'Toomemägi', col: '#338ced', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
@@ -840,7 +840,6 @@
     { c: 'tartu', name: 'Drag strip', col: '#00a888', T: function (X) { return (X.drag || {}).etSum; }, K: function (X) { return ((X.drag || {}).fin || 0) * 0.402336; }, s: function (X) { return (X.drag || {}).runs; }, f: function (X) { return (X.drag || {}).fin; }, runs: true },
     { c: 'tallinn', name: 'Pirita-Kose', col: '#d28e05', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
     { c: 'tallinn', name: 'Velodrome', col: '#e24d8b', T: function (X) { return (X.runT || {}).velo; }, K: function (X) { return (X.runKm || {}).velo; }, s: function (X) { return (X.tl || {})['velo:start']; }, f: function (X) { return (X.tl || {})['velo:finish']; } },
-    { c: 'tallinn', name: 'TV tower terrace', col: '#0aac23', T: function (X) { return (X.runT || {}).tower; }, K: function (X) { return (X.runKm || {}).tower; }, s: function (X) { return (X.tl || {})['tower:start']; }, f: function (X) { return (X.tl || {})['tower:finish']; } },
     { c: 'parnu', name: 'Audru circuit', col: '#9887ef', T: function (X) { return (X.runT || {}).lap; }, K: function (X) { return (X.runKm || {}).lap; }, s: function (X) { return (X.laps || {}).start; }, f: function (X) { return (X.laps || {}).finish; } },
     { c: 'parnu', name: 'Audru rallycross', col: '#eb6263', T: function (X) { return (X.runT || {}).rx; }, K: function (X) { return (X.runKm || {}).rx; }, s: function (X) { return (X.tl || {})['rx:start']; }, f: function (X) { return (X.tl || {})['rx:finish']; } },
   ];
@@ -864,7 +863,7 @@
     var table = '<table class="rtab hlt"><thead><tr><th>Track</th><th class="n">Time</th><th class="n">Km</th><th class="n">Started</th><th class="n">Finished</th></tr></thead><tbody>' + rows.map(function (r) {
       return '<tr><td><i style="background:' + r.x.col + '"></i>' + esc(r.x.name) + (r.x.runs ? '<small>runs</small>' : '') + '</td><td class="n">' + (r.v[0] ? dur(r.v[0]) : '–') + '</td><td class="n">' + (r.v[1] ? km(r.v[1]) : '–') + '</td><td class="n">' + fmt(r.v[2]) + '</td><td class="n">' + fmt(r.v[3]) + ' <small>' + pct(r.v[3], r.v[2]) + '</small></td></tr>';
     }).join('') + '</tbody></table>';
-    return card('Hotlapping on every timed track', 'Each column is the total for the period, split by track. Hours and kilometres are time on a running lap clock (from 27 Nov 2026; the TV tower terrace from 10 Dec 2026; the drag strip its clean quarter miles). Laps started count every crossing of the line, the lap after each finish too. Online races have their own cards.',
+    return card('Hotlapping on every timed track', 'Each column is the total for the period, split by track. Hours and kilometres are time on a running lap clock (from 27 Nov 2026; the drag strip its clean quarter miles). Laps started count every crossing of the line, the lap after each finish too. Online races have their own cards.',
       any ? '<div class="hl">' + cols + '</div>' + table : '<p class="empty">Nothing yet.</p>', true);
   }
 

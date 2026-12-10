@@ -298,7 +298,7 @@ import { HOME as AUDRU_HOME, HOME_SLOTS as AUDRU_SLOTS, homeApron as audruApron,
 import { rxVectors, rxWorld, createRallycross } from './world/prn/rallycross.js';
 import { audruLaneVectors } from './world/prn/audrulane.js';
 import { createRxLap } from './race/rxlap.js';
-import { spawnPose as rxSpawn, inBox as rxBox, nearSpawn as rxNear, onCourse as rxOnCourse, CPS as RX_CPS } from './race/rxrules.js';
+import { spawnPose as rxSpawn, inBox as rxBox, nearSpawn as rxNear, where as rxWhere, P as RX_P, CPS as RX_CPS } from './race/rxrules.js';
 import { rkVectors, rkWalls, createRoccaKeskus } from './world/tln/roccakeskus.js';
 import { klVectors, klWalls, createKopliLiinid } from './world/tln/kopliliinid.js';
 import { ukVectors, ukWalls, createUlemisteKeskus } from './world/tln/ulemistekeskus.js';
@@ -739,8 +739,9 @@ let velo = null;                        // the Pirita velodrome's timed lap (Tal
 let rx = null, rxPlace = null;          // the Audru rallycross's timed lap and its tyres (Pärnu, src/race/rxlap.js, src/world/prn/rallycross.js)
 let onRx = false, rxAt = -1e9;          // (the car on its course last frame: body.onrx hides the circuit's panel; when it was last on it, for H)
 // (Pärnu, for H: when the car was last on the rallycross's own part (rxAt) and on the circuit's own road (circAt), the
-// stretch the two share and the spawn's apron not counted: audruBack)
-let circAt = -1e9;
+// stretch the two share and the spawn's apron not counted: audruBack. In driving time (audruT, ms): the garage does not
+// count, Martin 10 Dec 2026: the rallycross, the garage, H, and the car went to the circuit)
+let circAt = -1e9, audruT = 0;
 let onVelo = false;                     // (the car on it last frame: body.onvelo hides the Pirita-Kose lap's panel)
 let veloAt = -1e9;                 // when the car was last on the velodrome (its track, turf or top: onOval), since put elsewhere
 let veloRedo = false;              // put there before the velodrome was built: put again once it is (its bank under the car)
@@ -2903,20 +2904,42 @@ function goVelo() {
 }
 
 // Which of Pärnu's two Audru tracks H goes back to (Martin 9 Dec 2026: a lap of the circuit, a car change, H, "it took me
-// to cross track": H at the spawn or on the circuit went by where the rallycross runs, and the spawn and a quarter of the
-// circuit are both). A timed lap's own track; else, on or by a track or off it under 10 s ago, the one whose own part the
-// car was on last: the rallycross's gravel and links (rxAt), the circuit's road off the rallycross (circAt). On the stretch
-// they share, whichever own part came last. At the spawn, or away from both: '' (the spawn).
+// to cross track"; 10 Dec: the rallycross, the garage, H, "it puts me to the circuit spawn ... gravel tires also on").
+// A timed lap's own track. Else by where the car is (audruPart): on a track's own part, that track; by either (the
+// stretch they share, the rallycross's gravel where the circuit runs near, the circuit's road beside the rallycross),
+// the track whose own part the car was on last (rxAt, circAt), or the nearer if none since it was put there; off both,
+// the one it left under 10 s of driving ago. At the spawn, or away from both: '' (the spawn).
+// (until 10 Dec the circuit counted up to 32 m from its middle and the rallycross only 6 m past its border, so a car
+// stopped beside the gravel where the circuit runs near read as on the circuit; and on an rallycross lap the car often
+// touched the circuit's road where the two meet, which counted as the circuit's own: H on the shared stretch went there
+// too. The garage's minutes ran out the 10 s besides.)
 const CIRC_ON = 9, CIRC_BY = 32;                  // m from the circuit's middle line: on its road; by it (run-offs, kerbs)
+const RX_ON = 6, RX_BY = CIRC_BY - CIRC_ON;       // m past the rallycross's border: on it (as rxrules.js onCourse); by it
 const circD = (x, z) => race.track.nearest(x, z, -1, 40).d;
+// 'apron' (the spawn's), 'rx' / 'circuit' (on that track and well away from the other), 'by' (by either and not on one
+// alone), or '' (away from both)
+function audruPart(x, z) {
+  if (audruApron(x, z)) return 'apron';
+  const rOut = rxBox(x, z) ? rxWhere(x, z).out : Infinity, dc = circD(x, z);
+  if (rOut < RX_ON && dc >= CIRC_BY) return 'rx';
+  if (dc < CIRC_ON && rOut >= RX_BY) return 'circuit';
+  if (rOut < RX_BY || dc < CIRC_BY) return 'by';
+  return '';
+}
+// the nearer of the two by their borders, for a car put by both
+function audruNearer(x, z) {
+  const rOut = rxBox(x, z) ? rxWhere(x, z).out : Infinity;
+  return rOut <= circD(x, z) - CIRC_ON ? 'rx' : 'circuit';
+}
 function audruBack() {
   if (!PARNU || !rx) return '';
   if (rx.running) return 'rx';
   if (race?.running) return 'circuit';
-  if (audruApron(car.x, car.z)) return '';
-  const onR = rxOnCourse(car.x, car.z), byC = circD(car.x, car.z) < CIRC_BY;
-  if (onR !== byC) return onR ? 'rx' : 'circuit';
-  if (!onR && performance.now() - Math.max(rxAt, circAt) > 10000) return '';
+  const at = audruPart(car.x, car.z), last = Math.max(rxAt, circAt);
+  if (at === 'apron') return '';
+  if (at === 'rx' || at === 'circuit') return at;
+  if (at === 'by') return last > -1e9 ? (rxAt > circAt ? 'rx' : 'circuit') : audruNearer(car.x, car.z);
+  if (audruT - last > 10000) return '';
   return rxAt > circAt ? 'rx' : 'circuit';
 }
 function rxBack() { return audruBack() === 'rx'; }
@@ -2933,7 +2956,7 @@ function goRx() {
   history.length = 0;
   wetAt = null;
   place(rxSpawn());
-  rxAt = performance.now();
+  rxAt = audruT;
   // (on the gravel: its tyres on, Martin 8 Dec 2026)
   tyrePending = { k: 'gravel', t: performance.now() };
 }
@@ -2947,8 +2970,10 @@ function goCircuit() {
   history.length = 0;
   wetAt = null;
   place(circuitPose);
-  circAt = performance.now();
+  circAt = audruT;
   lane?.begin(circuitPose.x, circuitPose.z);
+  // (its road tyres, as the AUDRU CIRCUIT button: H that took the car here from the rallycross left its gravel ones on)
+  if (mode === 'drive' && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
 }
 
 function goHome() {
@@ -4125,13 +4150,12 @@ function frame(ts) {
       tyreNag(rx.running && !watch?.active, car.surface);
       const on = (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
-      // (for H, audruBack: the rallycross's own part, or the circuit's road off it; neither on the stretch they share or
-      // round the spawn)
-      if (!audruApron(car.x, car.z)) {
-        const onC = circD(car.x, car.z) < CIRC_ON;
-        if (rx.on && !onC) rxAt = performance.now();
-        else if (onC && !rx.on) circAt = performance.now();
-      }
+      // (for H, audruBack: the rallycross's own part, or the circuit's road well away from it; neither where they meet or
+      // share, nor round the spawn. Its clock runs only while driving: the garage's minutes do not count)
+      audruT += dt * 1000;
+      const at = audruPart(car.x, car.z);
+      if (at === 'rx') rxAt = audruT;
+      else if (at === 'circuit') circAt = audruT;
       // the rallycross's halo (Martin 8 Dec 2026): all round on a rallycross lap, none on a circuit lap or in a race,
       // otherwise its own stretches beside the circuit's (src/world/prn/rxhalo.js)
       rxPlace?.halo.mode(rx.running ? 'all' : race?.running || raceMode?.ghost || raceMode?.holding || !(rxBox(car.x, car.z) || rxNear(car.x, car.z)) ? 'off' : 'own');
@@ -4588,7 +4612,7 @@ window.__game = !devHook ? { hitches } : {
   hitches, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

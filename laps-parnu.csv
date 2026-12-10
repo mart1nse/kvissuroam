@@ -1,14 +1,478 @@
 track,driver,car,lap_ms,lap_time,date_utc,id,input,tyres,penalty_s,held
-toomemagi,"ElvaJonn",audi200,112346,1:52.35,2026-12-05T14:57:05.427Z,1,kb,road,0,0
-toomemagi,"ElvaJonn",lfa,135021,2:15.02,2026-12-06T12:19:52.677Z,2,kb,road,5,0
-toomemagi,"ElvaJonn",f40,435298,7:15.30,2026-12-06T16:47:53.535Z,3,kb,road,12,0
-toomemagi,"ElvaJonn",f40,92276,1:32.28,2026-12-06T16:49:25.800Z,4,kb,road,0,0
-toomemagi,"ElvaJonn",w201,116622,1:56.62,2026-12-06T18:07:38.837Z,5,kb,road,8,0
-toomemagi,"ElvaJonn",w201,106788,1:46.79,2026-12-06T18:09:25.572Z,6,kb,road,0,0
-toomemagi,"ElvaJonn",w201,105126,1:45.13,2026-12-06T18:11:10.703Z,7,kb,road,0,0
-toomemagi,"Johnson",w201,107734,1:47.73,2026-12-06T19:59:50.288Z,8,touch,road,0,0
-toomemagi,"ElvaJonn",focus,102012,1:42.01,2026-12-07T15:18:35.318Z,9,kb,road,0,0
-toomemagi,"ElvaJonn",murcielago,95712,1:35.71,2026-12-09T06:10:59.341Z,10,kb,road,5,0
-rx,"ElvaJonn",murcielago,48789,0:48.79,2026-12-09T06:40:17.012Z,11,kb,road,0,0
-toomemagi,"ElvaJonn",lfa,405236,6:45.24,2026-12-09T07:21:09.302Z,12,kb,road,9,0
-toomemagi,"ElvaJonn",murcielago,117180,1:57.18,2026-12-09T11:30:00.708Z,13,kb,road,10,0
+rx,"ElvaJonn",audi200,50474,0:50.47,2026-12-09T18:54:39.767Z,20,kb,gravel+road,0,0
+toomemagi,"ElvaJonn",audi200,117755,1:57.76,2026-12-09T18:57:49.662Z,21,kb,road,0,0
+toomemagi,"ElvaJonn",audi200,102189,1:42.19,2026-12-09T18:59:31.887Z,22,kb,road,0,0
+toomemagi,"ElvaJonn",audi200,102011,1:42.01,2026-12-09T19:01:11.892Z,23,kb,road,2,0
+toomemagi,"ElvaJonn",audi200,100088,1:40.09,2026-12-09T19:02:51.956Z,24,kb,road,0,0
+toomemagi,"Oss",murcielago,121064,2:01.06,2026-12-09T19:04:35.958Z,25,touch,road,5,0
+toomemagi,"ElvaJonn",w201,105592,1:45.59,2026-12-09T19:06:14.839Z,26,kb,road,0,0
+toomemagi,"Oss",murcielago,105691,1:45.69,2026-12-09T19:06:47.164Z,27,touch,road,2,0
+toomemagi,"SynthPanther",impreza,123738,2:03.74,2026-12-09T19:07:39.149Z,28,kb,road,5,0
+toomemagi,"Oss",murcielago,98674,1:38.67,2026-12-09T19:08:25.865Z,29,touch,road,0,0
+rx,"ElvaJonn",rav4,53180,0:53.18,2026-12-09T19:09:50.297Z,30,kb,gravel+road,0,0
+toomemagi,"Oss",murcielago,100021,1:40.02,2026-12-09T19:10:00.864Z,31,touch,road,5,0
+toomemagi,"SynthPanther",impreza,126734,2:06.73,2026-12-09T19:10:11.754Z,32,kb,road,10,0
+rx,"ElvaJonn",rav4,51764,0:51.76,2026-12-09T19:10:42.208Z,33,kb,gravel+road,0,0
+rx,"ElvaJonn",rocket,47392,0:47.39,2026-12-09T19:11:51.504Z,34,kb,gravel+road,0,0
+toomemagi,"SynthPanther",impreza,126069,2:06.07,2026-12-09T19:14:19.598Z,35,kb,road,7,0
+rx,"ElvaJonn",bus,77573,1:17.57,2026-12-09T19:14:24.127Z,36,kb,gravel+road,0,0
+toomemagi,"Oss",impreza,115540,1:55.54,2026-12-09T19:17:34.389Z,37,touch,road,11,0
+rx,"ElvaJonn",f40,51062,0:51.06,2026-12-09T19:17:36.687Z,38,kb,gravel+road,0,0
+toomemagi,"Winbaum",lfa,88034,1:28.03,2026-12-09T19:18:18.998Z,39,kb,road,0,0
+rx,"ElvaJonn",impreza,48922,0:48.92,2026-12-09T19:18:48.722Z,40,kb,gravel+road,0,0
+toomemagi,"Kompott",focus,111888,1:51.89,2026-12-09T19:25:47.758Z,41,kb,road,0,0
+rx,"67",passat,74122,1:14.12,2026-12-09T19:27:56.970Z,42,touch,road,0,0
+toomemagi,"Kompott",murcielago,113643,1:53.64,2026-12-09T19:29:04.546Z,43,kb,road,7,0
+rx,"67",passat,73231,1:13.23,2026-12-09T19:29:20.993Z,44,touch,road,0,0
+rx,"67",crv,69650,1:09.65,2026-12-09T19:30:57.805Z,45,touch,road,0,0
+toomemagi,"Kompott",murcielago,100852,1:40.85,2026-12-09T19:31:27.581Z,46,kb,road,0,0
+rx,"67",mazda6,67850,1:07.85,2026-12-09T19:32:28.666Z,47,touch,road,0,0
+toomemagi,"Winbaum",murcielago,99985,1:39.98,2026-12-09T19:34:36.560Z,48,kb,road,0,0
+rx,"Kompott",impreza,53715,0:53.72,2026-12-09T19:34:50.055Z,49,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,89789,1:29.79,2026-12-09T19:35:20.476Z,50,kb,road,0,0
+toomemagi,"Winbaum",murcielago,93490,1:33.49,2026-12-09T19:36:10.046Z,51,kb,road,0,0
+rx,"ElvaJonn",murcielago,47827,0:47.83,2026-12-09T19:37:15.940Z,52,kb,gravel+road,0,0
+toomemagi,"Winbaum",cgt,95407,1:35.41,2026-12-09T19:38:21.142Z,53,kb,road,5,0
+toomemagi,"Winbaum",cgt,88548,1:28.55,2026-12-09T19:39:49.709Z,54,kb,road,0,0
+toomemagi,"Winbaum",f40,89032,1:29.03,2026-12-09T19:42:40.775Z,55,kb,road,0,0
+toomemagi,"6nnelemb",passat,113199,1:53.20,2026-12-09T19:59:46.452Z,56,kb,road,0,0
+toomemagi,"6nnelemb",passat,110787,1:50.79,2026-12-09T20:01:37.244Z,57,kb,road,0,0
+toomemagi,"6nnelemb",passat,109486,1:49.49,2026-12-09T20:03:26.743Z,58,kb,road,0,0
+toomemagi,"6nnelemb",audi200,110889,1:50.89,2026-12-09T20:06:54.666Z,59,kb,road,5,0
+toomemagi,"6nnelemb",audi200,106535,1:46.53,2026-12-09T20:09:04.249Z,60,kb,road,5,0
+toomemagi,"6nnelemb",audi200,101285,1:41.28,2026-12-09T20:10:43.548Z,61,kb,road,2,0
+toomemagi,"Winbaum",murcielago,88078,1:28.08,2026-12-09T20:11:18.573Z,62,kb,road,0,0
+toomemagi,"6nnelemb",audi200,101249,1:41.25,2026-12-09T20:12:24.655Z,63,kb,road,0,0
+toomemagi,"6nnelemb",audi200,103945,1:43.95,2026-12-09T20:14:08.616Z,64,kb,road,0,0
+toomemagi,"6nnelemb",audi200,99807,1:39.81,2026-12-09T20:18:11.216Z,65,kb,road,0,0
+rx,"Winbaum",murcielago,50480,0:50.48,2026-12-09T20:18:36.212Z,66,kb,road,0,0
+toomemagi,"MintWerkz",focus,112106,1:52.11,2026-12-09T20:19:12.665Z,67,kb,road,15,0
+rx,"6nnelemb",audi200,54579,0:54.58,2026-12-09T20:19:16.756Z,68,kb,road,0,0
+rx,"6nnelemb",audi200,51844,0:51.84,2026-12-09T20:20:08.727Z,69,kb,road,0,0
+toomemagi,"MintWerkz",focus,108940,1:48.94,2026-12-09T20:21:58.635Z,70,kb,road,9,0
+rx,"Winbaum",lfa,53238,0:53.24,2026-12-09T20:23:25.447Z,71,kb,road,0,0
+toomemagi,"MintWerkz",focus,102654,1:42.65,2026-12-09T20:23:34.315Z,72,kb,road,7,0
+rx,"Winbaum",lfa,52627,0:52.63,2026-12-09T20:24:42.439Z,73,kb,road,0,0
+toomemagi,"MintWerkz",focus,95161,1:35.16,2026-12-09T20:25:05.480Z,74,kb,road,4,0
+toomemagi,"6nnelemb",focus,99358,1:39.36,2026-12-09T20:25:59.986Z,75,kb,road,5,0
+toomemagi,"MintWerkz",focus,94592,1:34.59,2026-12-09T20:27:02.626Z,76,kb,road,0,0
+rx,"Winbaum",f40,53414,0:53.41,2026-12-09T20:27:25.506Z,77,kb,road,2,0
+toomemagi,"6nnelemb",focus,90948,1:30.95,2026-12-09T20:27:54.539Z,78,kb,road,0,0
+toomemagi,"Nipitiri",focus,134324,2:14.32,2026-12-09T20:28:10.044Z,79,kb,road,5,0
+rx,"Nipitiri",focus,55980,0:55.98,2026-12-09T20:29:28.556Z,80,kb,road,0,0
+toomemagi,"6nnelemb",impreza,102876,1:42.88,2026-12-09T20:30:15.842Z,81,kb,road,5,0
+rx,"Winbaum",f40,51182,0:51.18,2026-12-09T20:30:32.285Z,82,kb,road,0,0
+rx,"Nipitiri",focus,55747,0:55.75,2026-12-09T20:30:40.615Z,83,kb,road,0,0
+rx,"Winbaum",m3,51637,0:51.64,2026-12-09T20:32:04.977Z,84,kb,road,0,0
+toomemagi,"6nnelemb",impreza,107453,1:47.45,2026-12-09T20:32:47.159Z,85,kb,road,7,0
+toomemagi,"MintWerkz",focus,93079,1:33.08,2026-12-09T20:33:32.097Z,86,kb,road,2,0
+rx,"Winbaum",m3,50789,0:50.79,2026-12-09T20:33:47.436Z,87,kb,road,0,0
+toomemagi,"6nnelemb",impreza,93465,1:33.47,2026-12-09T20:34:47.745Z,88,kb,road,0,0
+toomemagi,"ott pärak",rocket,81442,1:21.44,2026-12-09T20:35:36.253Z,89,pad,road,0,0
+toomemagi,"MintWerkz",focus,90760,1:30.76,2026-12-09T20:35:49.507Z,90,kb,road,0,0
+toomemagi,"6nnelemb",mazda6,106703,1:46.70,2026-12-09T20:37:41.985Z,91,kb,road,0,0
+toomemagi,"ott pärak",rocket,77826,1:17.83,2026-12-09T20:38:08.164Z,92,pad,road,5,0
+toomemagi,"Winbaum",m3,93653,1:33.65,2026-12-09T20:38:15.292Z,93,kb,road,2,0
+rx,"6nnelemb",impreza,52579,0:52.58,2026-12-09T20:39:25.454Z,94,kb,road,0,0
+rx,"6nnelemb",impreza,51047,0:51.05,2026-12-09T20:40:16.507Z,95,kb,road,0,0
+toomemagi,"ott pärak",rocket,72504,1:12.50,2026-12-09T20:42:19.866Z,96,pad,road,0,0
+toomemagi,"MintWerkz",bus,160533,2:40.53,2026-12-09T20:42:37.879Z,97,kb,gravel,0,0
+toomemagi,"HamstriteIsand",impreza,102118,1:42.12,2026-12-09T20:43:30.457Z,98,pad,road,0,0
+toomemagi,"ott pärak",rocket,69927,1:09.93,2026-12-09T20:43:43.113Z,99,pad,road,0,0
+toomemagi,"ott pärak",rocket,68405,1:08.40,2026-12-09T20:44:51.515Z,100,pad,road,0,0
+toomemagi,"Hardi",focus,99048,1:39.05,2026-12-09T20:45:07.466Z,101,kb,road,0,0
+toomemagi,"MintWerkz",bus,153376,2:33.38,2026-12-09T20:45:11.287Z,102,kb,road,0,0
+toomemagi,"ott pärak",rocket,68115,1:08.12,2026-12-09T20:45:59.625Z,103,pad,road,0,0
+toomemagi,"MintWerkz",bus,148596,2:28.60,2026-12-09T20:47:39.867Z,104,kb,road,0,0
+toomemagi,"DeadBeat",m3,132143,2:12.14,2026-12-09T20:50:27.182Z,105,kb,road,17,0
+toomemagi,"DeadBeat",m3,119466,1:59.47,2026-12-09T20:52:19.645Z,106,kb,road,7,0
+toomemagi,"Marko",focus,132576,2:12.58,2026-12-09T20:52:40.352Z,107,touch,road,10,0
+toomemagi,"MintWerkz",audi200,103905,1:43.91,2026-12-09T20:53:14.800Z,108,kb,road,2,0
+toomemagi,"ott pärak",rocket,68226,1:08.23,2026-12-09T20:54:05.761Z,109,pad,road,0,0
+toomemagi,"DeadBeat",m3,123956,2:03.96,2026-12-09T20:54:09.603Z,110,kb,road,14,0
+toomemagi,"Marko",focus,117119,1:57.12,2026-12-09T20:54:30.490Z,111,touch,road,7,0
+toomemagi,"MintWerkz",audi200,102159,1:42.16,2026-12-09T20:55:45.702Z,112,kb,road,0,0
+toomemagi,"Marko",focus,109741,1:49.74,2026-12-09T20:57:11.840Z,113,touch,road,2,0
+toomemagi,"Hardi",focus,93520,1:33.52,2026-12-09T20:57:22.425Z,114,kb,road,2,0
+toomemagi,"MintWerkz",audi200,103627,1:43.63,2026-12-09T20:57:27.309Z,115,kb,road,2,0
+toomemagi,"Marko",focus,106099,1:46.10,2026-12-09T20:59:24.137Z,116,touch,road,2,0
+toomemagi,"ott pärak",rocket,76762,1:16.76,2026-12-09T21:00:10.374Z,117,pad,road,5,0
+toomemagi,"Marko",focus,98482,1:38.48,2026-12-09T21:01:02.634Z,118,touch,road,0,0
+toomemagi,"ott pärak",rocket,67228,1:07.23,2026-12-09T21:01:17.600Z,119,pad,road,0,0
+toomemagi,"CosmicGrid",impreza,117099,1:57.10,2026-12-09T21:02:04.182Z,120,touch,road,5,0
+toomemagi,"DeadBeat",enyaq,122457,2:02.46,2026-12-09T21:02:11.985Z,121,kb,road,12,0
+toomemagi,"ott pärak",rocket,66370,1:06.37,2026-12-09T21:02:23.975Z,122,pad,road,0,0
+toomemagi,"Marko",focus,110413,1:50.41,2026-12-09T21:03:15.011Z,123,touch,road,5,0
+toomemagi,"MintWerkz",focus,90490,1:30.49,2026-12-09T21:03:19.045Z,124,kb,road,0,0
+toomemagi,"Hardi",focus,91804,1:31.80,2026-12-09T21:03:24.311Z,125,kb,road,0,0
+toomemagi,"DeadBeat",enyaq,122185,2:02.19,2026-12-09T21:04:03.181Z,126,kb,road,11,0
+toomemagi,"Hardi",focus,93381,1:33.38,2026-12-09T21:04:57.698Z,127,kb,road,0,0
+toomemagi,"CosmicGrid",impreza,104518,1:44.52,2026-12-09T21:05:09.322Z,128,touch,road,0,0
+toomemagi,"ott pärak",rocket,74820,1:14.82,2026-12-09T21:05:39.655Z,129,pad,road,2,0
+rx,"PearlGecko",impreza,56499,0:56.50,2026-12-09T21:06:11.618Z,130,kb,road,0,0
+toomemagi,"Marko",focus,99545,1:39.55,2026-12-09T21:06:32.324Z,131,touch,road,2,0
+toomemagi,"MintWerkz",focus,96776,1:36.78,2026-12-09T21:06:33.536Z,132,kb,road,0,0
+toomemagi,"Hardi",focus,90402,1:30.40,2026-12-09T21:06:49.169Z,133,kb,road,0,0
+toomemagi,"MintWerkz",focus,97779,1:37.78,2026-12-09T21:08:04.312Z,134,kb,road,7,0
+toomemagi,"Marko",focus,105634,1:45.63,2026-12-09T21:09:03.221Z,135,touch,road,5,0
+toomemagi,"Hardi",focus,91594,1:31.59,2026-12-09T21:09:03.873Z,136,kb,road,0,0
+toomemagi,"Hardi",focus,93978,1:33.98,2026-12-09T21:10:35.860Z,137,kb,road,2,0
+toomemagi,"Marko",focus,109817,1:49.82,2026-12-09T21:10:46.082Z,138,touch,road,7,0
+toomemagi,"ElvaJonn",passat,115066,1:55.07,2026-12-09T21:10:49.647Z,139,kb,road,4,0
+toomemagi,"Hardi",focus,92339,1:32.34,2026-12-09T21:12:06.206Z,140,kb,road,2,0
+toomemagi,"ElvaJonn",passat,110851,1:50.85,2026-12-09T21:12:40.363Z,141,kb,road,0,0
+toomemagi,"ott pärak",rocket,66647,1:06.65,2026-12-09T21:12:45.489Z,142,pad,road,0,0
+toomemagi,"Marko",focus,106102,1:46.10,2026-12-09T21:13:39.405Z,143,touch,road,7,0
+toomemagi,"MintWerkz",bz4x,109702,1:49.70,2026-12-09T21:13:46.781Z,144,kb,road,10,0
+toomemagi,"ott pärak",rocket,66509,1:06.51,2026-12-09T21:14:24.768Z,145,pad,road,0,0
+toomemagi,"Hardi",focus,90813,1:30.81,2026-12-09T21:15:13.218Z,146,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,90533,1:30.53,2026-12-09T21:15:57.459Z,147,kb,road,0,0
+toomemagi,"Marko",focus,97626,1:37.63,2026-12-09T21:16:05.299Z,148,touch,road,0,0
+toomemagi,"MintWerkz",bz4x,105098,1:45.10,2026-12-09T21:17:06.231Z,149,kb,road,2,0
+toomemagi,"ElvaJonn",murcielago,87703,1:27.70,2026-12-09T21:17:25.186Z,150,kb,road,0,0
+toomemagi,"Hardi",focus,90291,1:30.29,2026-12-09T21:17:52.440Z,151,kb,road,0,0
+toomemagi,"Marko",focus,97023,1:37.02,2026-12-09T21:18:10.356Z,152,touch,road,0,0
+toomemagi,"Hardi",focus,89316,1:29.32,2026-12-09T21:19:45.719Z,153,kb,road,0,0
+toomemagi,"Marko",focus,110953,1:50.95,2026-12-09T21:19:51.315Z,154,touch,road,10,0
+toomemagi,"ElvaJonn",focus,89803,1:29.80,2026-12-09T21:19:56.765Z,155,kb,road,0,0
+toomemagi,"MintWerkz",enyaq,104057,1:44.06,2026-12-09T21:20:07.036Z,156,kb,road,2,0
+toomemagi,"Hardi",focus,98994,1:38.99,2026-12-09T21:21:24.722Z,157,kb,road,0,0
+toomemagi,"Marko",focus,99829,1:39.83,2026-12-09T21:21:29.191Z,158,touch,road,2,0
+toomemagi,"MintWerkz",rav4,113816,1:53.82,2026-12-09T21:22:21.111Z,159,kb,road,4,0
+toomemagi,"ElvaJonn",focus,91305,1:31.30,2026-12-09T21:22:35.015Z,160,kb,road,2,0
+toomemagi,"Marko",focus,110261,1:50.26,2026-12-09T21:23:19.474Z,161,touch,road,0,0
+toomemagi,"ElvaJonn",focus,94821,1:34.82,2026-12-09T21:24:04.837Z,162,kb,road,5,0
+toomemagi,"MintWerkz",mazda6,106393,1:46.39,2026-12-09T21:24:29.017Z,163,kb,road,0,0
+toomemagi,"ElvaJonn",focus,91403,1:31.40,2026-12-09T21:25:36.223Z,164,kb,road,0,0
+toomemagi,"MintWerkz",crv,120946,2:00.95,2026-12-09T21:27:46.701Z,165,kb,road,7,0
+toomemagi,"ElvaJonn",focus,89477,1:29.48,2026-12-09T21:29:04.250Z,166,kb,road,0,0
+toomemagi,"Marko",focus,104138,1:44.14,2026-12-09T21:29:36.778Z,167,touch,road,5,0
+rx,"Luik",focus,51342,0:51.34,2026-12-09T21:29:44.704Z,168,kb,road,0,0
+toomemagi,"MintWerkz",passat,114138,1:54.14,2026-12-09T21:30:00.645Z,169,kb,road,2,0
+rx,"Luik",focus,50064,0:50.06,2026-12-09T21:31:34.910Z,170,kb,road,0,0
+toomemagi,"Marko",focus,100585,1:40.59,2026-12-09T21:31:36.451Z,171,touch,road,5,0
+toomemagi,"ElvaJonn",focus,88576,1:28.58,2026-12-09T21:31:41.396Z,172,kb,road,0,0
+rx,"Luik",murcielago,51343,0:51.34,2026-12-09T21:32:56.223Z,173,kb,road,0,0
+toomemagi,"MintWerkz",focus,98368,1:38.37,2026-12-09T21:32:56.578Z,174,kb,road,0,0
+toomemagi,"ElvaJonn",focus,90210,1:30.21,2026-12-09T21:33:09.615Z,175,kb,road,2,0
+toomemagi,"ElvaJonn",focus,88242,1:28.24,2026-12-09T21:34:37.839Z,176,kb,road,0,0
+toomemagi,"Hardi",focus,92516,1:32.52,2026-12-09T21:35:46.729Z,177,kb,road,0,0
+rx,"Luik",impreza,62939,1:02.94,2026-12-09T21:36:03.846Z,178,kb,road,10,0
+toomemagi,"Marko",focus,99176,1:39.18,2026-12-09T21:36:55.660Z,179,touch,road,5,0
+rx,"Hardi",focus,57577,0:57.58,2026-12-09T21:37:09.449Z,180,kb,road,5,0
+rx,"Hardi",focus,52402,0:52.40,2026-12-09T21:37:59.860Z,181,kb,road,2,0
+rx,"ElvaJonn",focus,46059,0:46.06,2026-12-09T21:38:20.450Z,182,kb,gravel+road,0,0
+toomemagi,"Marko",focus,96432,1:36.43,2026-12-09T21:38:30.100Z,183,touch,road,2,0
+rx,"Hardi",focus,49994,0:49.99,2026-12-09T21:38:49.847Z,184,kb,road,0,0
+rx,"MintWerkz",focus,49975,0:49.98,2026-12-09T21:40:02.898Z,185,kb,road,0,0
+toomemagi,"Marko",focus,106242,1:46.24,2026-12-09T21:40:09.389Z,186,touch,road,7,0
+toomemagi,"DeadBeat",enyaq,123368,2:03.37,2026-12-09T21:40:59.860Z,187,kb,road,14,0
+rx,"Erx",focus,59510,0:59.51,2026-12-09T21:41:07.319Z,188,kb,road,7,0
+rx,"MintWerkz",focus,49712,0:49.71,2026-12-09T21:41:08.146Z,189,kb,road,0,0
+toomemagi,"CosmicKoi",focus,117398,1:57.40,2026-12-09T21:42:09.084Z,190,kb,road,9,0
+rx,"ElvaJonn",focus,45613,0:45.61,2026-12-09T21:42:16.245Z,191,kb,gravel+road,0,0
+rx,"Marko",focus,64837,1:04.84,2026-12-09T21:42:23.866Z,192,touch,road,7,0
+toomemagi,"DeadBeat",enyaq,122430,2:02.43,2026-12-09T21:42:52.286Z,193,kb,road,10,0
+rx,"Marko",focus,53507,0:53.51,2026-12-09T21:43:17.357Z,194,touch,road,0,0
+rx,"Hardi",impreza,52904,0:52.90,2026-12-09T21:43:46.806Z,195,kb,road,0,0
+toomemagi,"CosmicKoi",focus,105638,1:45.64,2026-12-09T21:43:48.720Z,196,kb,road,6,0
+toomemagi,"Luik",murcielago,112336,1:52.34,2026-12-09T21:43:55.629Z,197,kb,road,7,0
+toomemagi,"DeadBeat",enyaq,108453,1:48.45,2026-12-09T21:44:34.782Z,198,kb,road,6,0
+rx,"Hardi",impreza,51933,0:51.93,2026-12-09T21:44:38.740Z,199,kb,road,0,0
+rx,"ElvaJonn",impreza,48572,0:48.57,2026-12-09T21:44:45.686Z,200,kb,gravel+road,0,0
+rx,"Hardi",impreza,50644,0:50.64,2026-12-09T21:45:29.383Z,201,kb,road,0,0
+rx,"Marko",focus,52611,0:52.61,2026-12-09T21:45:54.123Z,202,touch,road,0,0
+rx,"ElvaJonn",impreza,48112,0:48.11,2026-12-09T21:46:22.425Z,203,kb,gravel+road,0,0
+rx,"ElvaJonn",enyaq,51043,0:51.04,2026-12-09T21:48:47.359Z,204,kb,gravel+road,0,0
+rx,"ElvaJonn",enyaq,50295,0:50.30,2026-12-09T21:49:37.674Z,205,kb,gravel+road,0,0
+rx,"ElvaJonn",enyaq,49640,0:49.64,2026-12-09T21:50:27.279Z,206,kb,gravel+road,0,0
+rx,"ElvaJonn",bz4x,47816,0:47.82,2026-12-09T21:51:24.790Z,207,kb,gravel+road,0,0
+rx,"ElvaJonn",cgt,51152,0:51.15,2026-12-09T21:54:16.104Z,208,kb,gravel+road,0,0
+rx,"ElvaJonn",cgt,51017,0:51.02,2026-12-09T21:55:07.122Z,209,kb,gravel+road,0,0
+toomemagi,"ott pärak",bus,146457,2:26.46,2026-12-09T22:17:13.562Z,210,pad,road,0,0
+toomemagi,"Hobo",focus,111755,1:51.76,2026-12-09T22:22:01.236Z,211,kb,road,0,0
+toomemagi,"Roko",m3,133880,2:13.88,2026-12-09T22:22:19.068Z,212,kb,road,5,0
+toomemagi,"Hobo",focus,98372,1:38.37,2026-12-09T22:24:31.310Z,213,kb,road,0,0
+rx,"VirtualCruiser",focus,56947,0:56.95,2026-12-09T22:26:27.979Z,214,kb,road,0,0
+toomemagi,"Hobo",focus,103683,1:43.68,2026-12-09T22:26:52.389Z,215,kb,road,5,0
+toomemagi,"Roko",impreza,129636,2:09.64,2026-12-09T22:27:13.604Z,216,kb,road,10,0
+rx,"VirtualCruiser",focus,50838,0:50.84,2026-12-09T22:27:18.827Z,217,kb,road,0,0
+toomemagi,"Hobo",audi200,105690,1:45.69,2026-12-09T22:29:34.937Z,218,kb,road,2,0
+toomemagi,"VirtualCruiser",murcielago,105243,1:45.24,2026-12-09T22:29:44.847Z,219,kb,road,2,0
+toomemagi,"Urlas",passat,147968,2:27.97,2026-12-09T22:30:12.046Z,220,touch,gravel,10,0
+toomemagi,"VirtualCruiser",murcielago,106455,1:46.45,2026-12-09T22:32:10.569Z,221,kb,road,7,0
+toomemagi,"VirtualCruiser",murcielago,103271,1:43.27,2026-12-09T22:33:53.831Z,222,kb,road,0,0
+toomemagi,"VirtualCruiser",murcielago,114861,1:54.86,2026-12-09T22:35:48.686Z,223,kb,road,0,0
+toomemagi,"VirtualCruiser",murcielago,94984,1:34.98,2026-12-09T22:38:31.273Z,224,kb,road,0,0
+rx,"Hobo",focus,57302,0:57.30,2026-12-09T22:51:14.441Z,225,kb,road,0,0
+rx,"Hobo",focus,52653,0:52.65,2026-12-09T22:53:21.448Z,226,kb,road,0,0
+toomemagi,"asd",focus,94825,1:34.83,2026-12-10T03:27:38.891Z,227,kb,road,4,0
+toomemagi,"asd",focus,89557,1:29.56,2026-12-10T03:33:35.647Z,228,kb,road,0,0
+toomemagi,"asd",focus,90358,1:30.36,2026-12-10T03:36:13.484Z,229,kb,road,2,0
+toomemagi,"asd",focus,89043,1:29.04,2026-12-10T03:40:51.708Z,230,kb,road,0,0
+toomemagi,"asd",focus,88569,1:28.57,2026-12-10T03:45:40.364Z,231,kb,road,0,0
+toomemagi,"asd",focus,95727,1:35.73,2026-12-10T03:48:00.923Z,232,kb,road,7,0
+toomemagi,"asd",focus,88074,1:28.07,2026-12-10T03:50:38.963Z,233,kb,road,0,0
+toomemagi,"asd",focus,93720,1:33.72,2026-12-10T03:52:07.683Z,234,kb,road,5,0
+toomemagi,"asd",focus,89149,1:29.15,2026-12-10T03:58:45.635Z,235,kb,road,0,0
+toomemagi,"asd",focus,89376,1:29.38,2026-12-10T04:04:41.608Z,236,kb,road,0,0
+toomemagi,"asd",focus,87825,1:27.82,2026-12-10T04:07:37.711Z,237,kb,road,0,0
+toomemagi,"asd",focus,88219,1:28.22,2026-12-10T04:20:39.229Z,238,kb,road,0,0
+toomemagi,"asd",focus,89840,1:29.84,2026-12-10T04:23:19.845Z,239,kb,road,0,0
+toomemagi,"asd",focus,87732,1:27.73,2026-12-10T04:24:47.588Z,240,kb,road,0,0
+rx,"asd",focus,49486,0:49.49,2026-12-10T04:28:14.797Z,241,kb,road,0,0
+toomemagi,"Winbaum",murcielago,87899,1:27.90,2026-12-10T05:01:56.957Z,242,kb,road,0,0
+toomemagi,"Winbaum",murcielago,88720,1:28.72,2026-12-10T05:05:32.711Z,243,kb,road,0,0
+toomemagi,"Winbaum",murcielago,88046,1:28.05,2026-12-10T05:07:45.449Z,244,kb,road,0,0
+toomemagi,"Winbaum",murcielago,87111,1:27.11,2026-12-10T05:11:51.862Z,245,kb,road,0,0
+rx,"Winbaum",murcielago,55635,0:55.63,2026-12-10T05:14:14.394Z,246,kb,road,5,0
+rx,"Winbaum",murcielago,49661,0:49.66,2026-12-10T05:15:35.741Z,247,kb,road,0,0
+rx,"Winbaum",murcielago,49561,0:49.56,2026-12-10T05:18:24.058Z,248,kb,road,0,0
+rx,"Winbaum",murcielago,48912,0:48.91,2026-12-10T05:19:12.983Z,249,kb,road,0,0
+rx,"Winbaum",cgt,50867,0:50.87,2026-12-10T05:25:43.131Z,250,kb,road,0,0
+rx,"Winbaum",murcielago,48262,0:48.26,2026-12-10T05:26:44.105Z,251,kb,road,0,0
+rx,"Winbaum",murcielago,48033,0:48.03,2026-12-10T05:27:41.178Z,252,kb,road,0,0
+rx,"Winbaum",murcielago,47808,0:47.81,2026-12-10T05:28:39.103Z,253,kb,road,0,0
+rx,"võõraslinnas",focus,53479,0:53.48,2026-12-10T05:32:10.274Z,254,kb,road,0,0
+rx,"võõraslinnas",focus,50770,0:50.77,2026-12-10T05:35:02.561Z,255,kb,road,0,0
+rx,"võõraslinnas",focus,49534,0:49.53,2026-12-10T05:39:05.804Z,256,kb,road,0,0
+toomemagi,"LakiViiest",impreza,112581,1:52.58,2026-12-10T05:53:38.324Z,257,kb,road,7,0
+toomemagi,"kui sa vaid teaks",impreza,122990,2:02.99,2026-12-10T05:53:44.284Z,258,kb,road,10,0
+toomemagi,"SynthPanther",impreza,121289,2:01.29,2026-12-10T05:54:45.897Z,259,kb,road,0,0
+toomemagi,"LakiViiest",impreza,111989,1:51.99,2026-12-10T05:55:30.541Z,260,kb,road,0,0
+toomemagi,"kui sa vaid teaks",impreza,111780,1:51.78,2026-12-10T05:55:31.053Z,261,kb,road,5,0
+toomemagi,"SynthPanther",impreza,113225,1:53.23,2026-12-10T05:58:42.724Z,262,kb,road,5,0
+toomemagi,"SynthPanther",impreza,105435,1:45.44,2026-12-10T06:00:28.146Z,263,kb,road,0,0
+rx,"võõraslinnas",focus,49384,0:49.38,2026-12-10T06:03:33.970Z,264,kb,road,0,0
+toomemagi,"SynthPanther",audi200,105633,1:45.63,2026-12-10T06:05:49.817Z,265,kb,road,0,0
+rx,"kui sa vaid teaks",murcielago,82382,1:22.38,2026-12-10T06:10:50.666Z,266,kb,road,5,0
+toomemagi,"SynthPanther",audi200,110788,1:50.79,2026-12-10T06:56:00.848Z,267,kb,road,0,0
+toomemagi,"ElvaJonn",enyaq,99785,1:39.78,2026-12-10T07:08:46.198Z,268,kb,road,0,0
+toomemagi,"ElvaJonn",w201,105859,1:45.86,2026-12-10T07:11:18.099Z,269,kb,road,2,0
+toomemagi,"ElvaJonn",w201,105565,1:45.56,2026-12-10T07:13:03.653Z,270,kb,road,0,0
+toomemagi,"RetroGalaxy",passat,124913,2:04.91,2026-12-10T07:14:26.976Z,271,kb,road,2,0
+toomemagi,"ElvaJonn",w201,104854,1:44.85,2026-12-10T07:14:48.958Z,272,kb,road,0,0
+toomemagi,"RetroGalaxy",passat,124864,2:04.86,2026-12-10T07:16:54.070Z,273,kb,road,7,0
+toomemagi,"kui sa vaid teaks",murcielago,100216,1:40.22,2026-12-10T07:17:16.645Z,274,kb,road,0,0
+toomemagi,"ElvaJonn",impreza,96460,1:36.46,2026-12-10T07:18:02.152Z,275,kb,road,2,0
+toomemagi,"RetroGalaxy",passat,114713,1:54.71,2026-12-10T07:18:48.788Z,276,kb,road,0,0
+toomemagi,"RetroGalaxy",passat,130791,2:10.79,2026-12-10T07:20:48.583Z,277,kb,road,11,0
+toomemagi,"RetroGalaxy",passat,111060,1:51.06,2026-12-10T07:22:39.643Z,278,kb,road,0,0
+toomemagi,"ElvaJonn",impreza,91577,1:31.58,2026-12-10T07:24:32.686Z,279,kb,road,0,0
+rx,"Speedygonzales",focus,51264,0:51.26,2026-12-10T07:25:34.433Z,280,touch,gravel,0,0
+rx,"Speedygonzales",audi200,55787,0:55.79,2026-12-10T07:27:11.529Z,281,touch,gravel,0,0
+toomemagi,"ElvaJonn",focus,99392,1:39.39,2026-12-10T07:28:26.990Z,282,kb,road,9,0
+toomemagi,"RetroGalaxy",passat,115746,1:55.75,2026-12-10T07:28:27.752Z,283,kb,road,0,0
+rx,"Speedygonzales",passat,56644,0:56.64,2026-12-10T07:28:40.224Z,284,touch,gravel,0,0
+toomemagi,"ElvaJonn",focus,88969,1:28.97,2026-12-10T07:29:55.966Z,285,kb,road,0,0
+toomemagi,"ElvaJonn",focus,87869,1:27.87,2026-12-10T07:31:43.807Z,286,kb,road,0,0
+toomemagi,"RetroGalaxy",passat,124251,2:04.25,2026-12-10T07:32:00.307Z,287,kb,road,10,0
+toomemagi,"ElvaJonn",focus,88876,1:28.88,2026-12-10T07:33:12.687Z,288,kb,road,0,0
+toomemagi,"CrystalSphinx",w201,133639,2:13.64,2026-12-10T07:51:18.269Z,289,touch,road,5,0
+toomemagi,"CrystalSphinx",w201,108248,1:48.25,2026-12-10T07:55:40.846Z,290,touch,road,0,0
+toomemagi,"ElvaJonn",focus,87744,1:27.74,2026-12-10T07:57:15.626Z,291,kb,road,0,0
+toomemagi,"ElvaJonn",focus,90517,1:30.52,2026-12-10T07:58:46.153Z,292,kb,road,0,0
+toomemagi,"ElvaJonn",focus,94845,1:34.84,2026-12-10T08:00:36.334Z,293,kb,road,5,0
+rx,"Päx",impreza,62807,1:02.81,2026-12-10T08:01:25.435Z,294,kb,gravel,7,0
+rx,"Timmjimmy",focus,65405,1:05.41,2026-12-10T08:01:33.203Z,295,touch,road,5,0
+rx,"Päx",impreza,56419,0:56.42,2026-12-10T08:03:22.782Z,296,kb,gravel,0,0
+toomemagi,"ElvaJonn",focus,87247,1:27.25,2026-12-10T08:03:37.830Z,297,kb,road,0,0
+rx,"Päx",impreza,56385,0:56.38,2026-12-10T08:04:19.185Z,298,kb,gravel,0,0
+toomemagi,"ElvaJonn",focus,89954,1:29.95,2026-12-10T08:05:05.787Z,299,kb,road,2,0
+rx,"Päx",impreza,53761,0:53.76,2026-12-10T08:05:12.963Z,300,kb,gravel,0,0
+rx,"Päx",impreza,53710,0:53.71,2026-12-10T08:06:06.662Z,301,kb,gravel,0,0
+rx,"Päx",impreza,51121,0:51.12,2026-12-10T08:06:57.775Z,302,kb,gravel,0,0
+toomemagi,"ElvaJonn",murcielago,91272,1:31.27,2026-12-10T08:07:59.433Z,303,kb,road,2,0
+toomemagi,"Päx",impreza,123275,2:03.27,2026-12-10T08:11:06.073Z,304,kb,road,0,0
+toomemagi,"Päx",impreza,100896,1:40.90,2026-12-10T08:12:46.975Z,305,kb,road,0,0
+rx,"ElvaJonn",murcielago,57397,0:57.40,2026-12-10T08:12:58.004Z,306,kb,gravel+road,0,0
+toomemagi,"Päx",impreza,97299,1:37.30,2026-12-10T08:14:24.264Z,307,kb,road,0,0
+toomemagi,"CrystalSphinx",impreza,134966,2:14.97,2026-12-10T08:16:11.527Z,308,touch,road,14,0
+toomemagi,"Päx",impreza,109817,1:49.82,2026-12-10T08:16:12.083Z,309,kb,road,2,0
+toomemagi,"Päx",impreza,110601,1:50.60,2026-12-10T08:17:53.691Z,310,kb,road,9,0
+toomemagi,"Päx",impreza,101268,1:41.27,2026-12-10T08:19:32.965Z,311,kb,road,2,0
+toomemagi,"Päx",impreza,95446,1:35.45,2026-12-10T08:23:32.717Z,312,kb,road,0,0
+toomemagi,"OpalSphinx",passat,116902,1:56.90,2026-12-10T08:36:19.499Z,313,kb,road,0,0
+rx,"Luik",focus,67156,1:07.16,2026-12-10T08:36:46.582Z,314,kb,road,5,0
+toomemagi,"OpalSphinx",passat,136168,2:16.17,2026-12-10T08:38:19.098Z,315,kb,road,17,0
+toomemagi,"6nnelemb",mazda6,104899,1:44.90,2026-12-10T08:49:34.798Z,316,kb,road,0,0
+toomemagi,"Luik",focus,1170866,19:30.87,2026-12-10T08:58:27.076Z,317,kb,gravel,10,0
+toomemagi,"PeachCruiser",passat,124276,2:04.28,2026-12-10T09:00:33.594Z,318,kb,road,0,0
+toomemagi,"Laivi Tuvahe",lfa,122616,2:02.62,2026-12-10T09:01:48.891Z,319,kb,road,10,0
+toomemagi,"6nnelemb",bz4x,98130,1:38.13,2026-12-10T09:02:05.007Z,320,kb,road,0,0
+rx,"Murel",focus,67328,1:07.33,2026-12-10T09:02:05.601Z,321,kb,gravel+road,10,0
+rx,"Murel",focus,53585,0:53.59,2026-12-10T09:02:59.204Z,322,kb,road+gravel,0,0
+toomemagi,"Laivi Tuvahe",murcielago,100181,1:40.18,2026-12-10T09:04:15.050Z,323,kb,road,0,0
+toomemagi,"6nnelemb",enyaq,100797,1:40.80,2026-12-10T09:04:19.187Z,324,kb,road,0,0
+rx,"Murel",focus,50469,0:50.47,2026-12-10T09:04:44.608Z,325,kb,road+gravel,0,0
+rx,"Laivi Tuvahe",focus,59622,0:59.62,2026-12-10T09:05:29.897Z,326,kb,gravel,7,0
+rx,"Murel",focus,49972,0:49.97,2026-12-10T09:05:34.220Z,327,kb,road+gravel,0,0
+rx,"Laivi Tuvahe",focus,49036,0:49.04,2026-12-10T09:06:18.938Z,328,kb,gravel,0,0
+rx,"Murel",focus,47416,0:47.42,2026-12-10T09:06:54.486Z,329,kb,road+gravel,0,0
+rx,"Laivi Tuvahe",focus,46963,0:46.96,2026-12-10T09:08:05.642Z,330,kb,gravel+road,0,0
+toomemagi,"6nnelemb",enyaq,99726,1:39.73,2026-12-10T09:08:09.938Z,331,kb,road,0,0
+toomemagi,"6nnelemb",impreza,94182,1:34.18,2026-12-10T09:12:48.913Z,332,kb,road,0,0
+toomemagi,"6nnelemb",bus,149614,2:29.61,2026-12-10T09:17:47.872Z,333,kb,road,0,0
+toomemagi,"6nnelemb",crv,109883,1:49.88,2026-12-10T09:20:19.255Z,334,kb,road,0,0
+toomemagi,"6nnelemb",w201,104941,1:44.94,2026-12-10T09:24:14.303Z,335,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,89563,1:29.56,2026-12-10T09:24:39.273Z,336,kb,road,0,0
+toomemagi,"6nnelemb",w201,104125,1:44.13,2026-12-10T09:25:58.435Z,337,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,87802,1:27.80,2026-12-10T09:26:06.987Z,338,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,88477,1:28.48,2026-12-10T09:28:17.421Z,339,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,89222,1:29.22,2026-12-10T09:31:30.533Z,340,kb,road,2,0
+toomemagi,"vaakumAbort",passat,117682,1:57.68,2026-12-10T09:31:39.137Z,341,kb,road,0,0
+rx,"NormPiider",focus,70285,1:10.29,2026-12-10T09:32:41.248Z,342,kb,road+gravel,12,0
+toomemagi,"vaakumAbort",passat,111566,1:51.57,2026-12-10T09:33:30.690Z,343,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,87482,1:27.48,2026-12-10T09:33:57.656Z,344,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,94733,1:34.73,2026-12-10T09:38:34.974Z,345,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,87769,1:27.77,2026-12-10T09:40:02.740Z,346,kb,road,0,0
+toomemagi,"ElvaJonn",murcielago,86588,1:26.59,2026-12-10T09:42:33.019Z,347,kb,road,0,0
+rx,"ElvaJonn",murcielago,46798,0:46.80,2026-12-10T09:46:09.086Z,348,kb,gravel+road,0,0
+rx,"Kaimar",focus,57061,0:57.06,2026-12-10T09:47:03.228Z,349,kb,road,0,0
+rx,"ElvaJonn",cgt,49949,0:49.95,2026-12-10T09:48:43.396Z,350,kb,gravel+road,0,0
+rx,"Hull",passat,55742,0:55.74,2026-12-10T09:52:17.985Z,351,touch,gravel+road,0,0
+rx,"ElvaJonn",m3,53116,0:53.12,2026-12-10T09:52:36.623Z,352,kb,gravel+road,0,0
+rx,"ElvaJonn",m3,49010,0:49.01,2026-12-10T09:53:25.604Z,353,kb,gravel+road,0,0
+rx,"Kaimar",bus,82209,1:22.21,2026-12-10T09:54:37.731Z,354,kb,gravel,0,0
+rx,"ElvaJonn",lfa,60473,1:00.47,2026-12-10T09:55:13.508Z,355,kb,gravel+road,0,0
+rx,"Kaimar",bus,80188,1:20.19,2026-12-10T09:55:57.929Z,356,kb,gravel,0,0
+rx,"ElvaJonn",lfa,51475,0:51.48,2026-12-10T09:56:05.000Z,357,kb,gravel+road,0,0
+toomemagi,"Nipitiri",focus,117772,1:57.77,2026-12-10T09:57:02.169Z,358,kb,road,2,0
+rx,"Kaimar",bus,79655,1:19.66,2026-12-10T09:57:17.579Z,359,kb,gravel,0,0
+toomemagi,"Nipitiri",focus,119586,1:59.59,2026-12-10T09:58:58.794Z,360,kb,road,5,0
+rx,"ElvaJonn",passat,53566,0:53.57,2026-12-10T09:59:15.046Z,361,kb,gravel+road,0,0
+rx,"Kaimar",bus,76812,1:16.81,2026-12-10T09:59:54.749Z,362,kb,gravel,0,0
+rx,"ElvaJonn",passat,52371,0:52.37,2026-12-10T10:00:07.432Z,363,kb,gravel+road,0,0
+rx,"Nipitiri",focus,71214,1:11.21,2026-12-10T10:00:20.106Z,364,kb,road,10,0
+rx,"Nipitiri",focus,55685,0:55.69,2026-12-10T10:01:17.779Z,365,kb,road,0,0
+rx,"ElvaJonn",crv,51348,0:51.35,2026-12-10T10:02:29.762Z,366,kb,gravel+road,0,0
+rx,"ElvaJonn",mazda6,52496,0:52.50,2026-12-10T10:03:33.755Z,367,kb,gravel+road,0,0
+rx,"ElvaJonn",mazda6,52401,0:52.40,2026-12-10T10:05:18.828Z,368,kb,gravel+road,0,0
+rx,"ElvaJonn",mazda6,51749,0:51.75,2026-12-10T10:06:10.587Z,369,kb,gravel+road,0,0
+rx,"ElvaJonn",bus,73285,1:13.29,2026-12-10T10:08:41.910Z,370,kb,gravel+road,0,0
+toomemagi,"StaticOtter",passat,121834,2:01.83,2026-12-10T10:26:56.944Z,371,kb,road,10,0
+rx,"Myst1l1n3",bus,73741,1:13.74,2026-12-10T10:31:51.585Z,372,kb,gravel+road,0,0
+rx,"Myst1l1n3",bus,72392,1:12.39,2026-12-10T10:33:03.952Z,373,kb,gravel+road,0,0
+rx,"Myst1l1n3",focus,60595,1:00.59,2026-12-10T10:34:04.573Z,374,kb,gravel+road,0,0
+toomemagi,"Ants Tuvahe",focus,114313,1:54.31,2026-12-10T10:36:29.005Z,375,kb,road,12,0
+toomemagi,"Ants Tuvahe",focus,90055,1:30.05,2026-12-10T10:38:20.350Z,376,kb,road,0,0
+rx,"TealHeron",w201,58857,0:58.86,2026-12-10T10:38:28.544Z,377,touch,gravel,0,0
+toomemagi,"Myst1l1n3",bus,156764,2:36.76,2026-12-10T10:41:14.712Z,378,kb,road,0,0
+toomemagi,"Ants Tuvahe",focus,90180,1:30.18,2026-12-10T10:41:23.947Z,379,kb,road,0,0
+toomemagi,"Ants Tuvahe",focus,91793,1:31.79,2026-12-10T10:42:55.757Z,380,kb,road,0,0
+rx,"Ants Tuvahe",focus,46875,0:46.88,2026-12-10T10:43:59.377Z,381,kb,gravel+road,0,0
+rx,"Myst1l1n3",focus,48863,0:48.86,2026-12-10T10:47:00.257Z,382,kb,gravel+road,0,0
+rx,"Ants Tuvahe",focus,45420,0:45.42,2026-12-10T10:51:21.784Z,383,kb,gravel+road,0,0
+toomemagi,"SolarHeron",focus,110938,1:50.94,2026-12-10T11:00:28.226Z,384,touch,road,4,0
+rx,"Oss",focus,52645,0:52.65,2026-12-10T11:03:10.006Z,385,touch,gravel,0,0
+toomemagi,"kui sa vaid teaks",focus,114491,1:54.49,2026-12-10T11:21:39.159Z,386,kb,road,10,0
+rx,"LakiViiest",impreza,52360,0:52.36,2026-12-10T11:22:11.879Z,387,kb,road+gravel,0,0
+toomemagi,"6nnelemb",focus,90825,1:30.82,2026-12-10T11:24:16.061Z,388,kb,road,0,0
+toomemagi,"SynthPanther",audi200,112682,1:52.68,2026-12-10T11:31:18.481Z,389,kb,road,0,0
+toomemagi,"SynthPanther",focus,98771,1:38.77,2026-12-10T11:33:54.395Z,390,kb,road,0,0
+toomemagi,"PeachDreamer",murcielago,102276,1:42.28,2026-12-10T11:35:42.062Z,391,kb,road,0,0
+toomemagi,"Kerdu",focus,96343,1:36.34,2026-12-10T11:41:04.055Z,392,kb,road,0,0
+toomemagi,"Kerdu",focus,93935,1:33.94,2026-12-10T11:44:30.378Z,393,kb,road,0,0
+rx,"Kaimar",bus,76362,1:16.36,2026-12-10T11:49:15.230Z,394,kb,gravel,0,0
+rx,"Kaimar",audi200,55814,0:55.81,2026-12-10T11:51:53.234Z,395,kb,gravel,0,0
+rx,"Kaimar",w201,62182,1:02.18,2026-12-10T11:55:02.199Z,396,kb,gravel,0,0
+toomemagi,"Kirill kirillovich",impreza,99937,1:39.94,2026-12-10T11:56:00.813Z,397,touch,road,0,0
+toomemagi,"VirtualHeron",focus,105004,1:45.00,2026-12-10T11:58:30.076Z,398,kb,road,5,0
+toomemagi,"Kirill kirillovich",m3,105794,1:45.79,2026-12-10T11:58:47.926Z,399,touch,road,0,0
+rx,"VirtualHeron",focus,49233,0:49.23,2026-12-10T12:00:21.955Z,400,kb,gravel+road,0,0
+rx,"Kirill kirillovich",focus,52671,0:52.67,2026-12-10T12:01:01.801Z,401,touch,gravel,0,0
+rx,"VirtualHeron",focus,46843,0:46.84,2026-12-10T12:02:00.085Z,402,kb,gravel+road,0,0
+rx,"Kirill kirillovich",focus,50837,0:50.84,2026-12-10T12:04:42.598Z,403,touch,gravel,0,0
+rx,"Kirill kirillovich",focus,50514,0:50.51,2026-12-10T12:06:31.668Z,404,touch,gravel,0,0
+rx,"Kirill kirillovich",focus,50236,0:50.24,2026-12-10T12:08:10.108Z,405,touch,gravel,0,0
+rx,"Kirill kirillovich",focus,49651,0:49.65,2026-12-10T12:09:20.280Z,406,touch,gravel+road,0,0
+rx,"Kirill kirillovich",focus,45908,0:45.91,2026-12-10T12:10:13.914Z,407,touch,gravel+road,0,0
+rx,"trussik",focus,46645,0:46.65,2026-12-10T12:11:53.560Z,408,kb,gravel+road,0,0
+rx,"Kirill kirillovich",focus,45625,0:45.63,2026-12-10T12:14:07.781Z,409,touch,gravel+road,0,0
+rx,"Kirill kirillovich",focus,45157,0:45.16,2026-12-10T12:18:16.565Z,410,touch,gravel+road,0,0
+rx,"Ints",focus,58717,0:58.72,2026-12-10T12:20:21.864Z,411,kb,gravel+road,5,0
+rx,"Ints",focus,48589,0:48.59,2026-12-10T12:21:10.441Z,412,kb,gravel+road,0,0
+rx,"Myst1l1n3",passat,55161,0:55.16,2026-12-10T12:23:47.980Z,413,kb,gravel+road,0,0
+rx,"Ints",focus,48532,0:48.53,2026-12-10T12:25:26.343Z,414,kb,gravel+road,0,0
+rx,"Ints",focus,47781,0:47.78,2026-12-10T12:27:31.900Z,415,kb,gravel+road,0,0
+toomemagi,"MMclubEST",impreza,107541,1:47.54,2026-12-10T12:27:38.560Z,416,kb,road,5,0
+toomemagi,"MMclubEST",impreza,95927,1:35.93,2026-12-10T12:29:14.506Z,417,kb,road,0,0
+toomemagi,"SynthPanther",focus,100075,1:40.08,2026-12-10T12:29:40.796Z,418,kb,road,2,0
+toomemagi,"MMclubEST",impreza,96754,1:36.75,2026-12-10T12:30:51.260Z,419,kb,road,0,0
+rx,"Ints",focus,46963,0:46.96,2026-12-10T12:30:58.489Z,420,kb,gravel+road,0,0
+rx,"Luik",w201,57514,0:57.51,2026-12-10T12:37:29.555Z,421,kb,gravel,0,0
+rx,"Luik",w201,55618,0:55.62,2026-12-10T12:39:36.194Z,422,kb,gravel,0,0
+rx,"ElvaJonn",focus,47617,0:47.62,2026-12-10T12:40:26.675Z,423,kb,gravel+road,0,0
+rx,"ElvaJonn",focus,45779,0:45.78,2026-12-10T12:42:09.803Z,424,kb,gravel+road,0,0
+toomemagi,"6nnelemb",rav4,110071,1:50.07,2026-12-10T12:42:25.996Z,425,kb,road,2,0
+rx,"PeachDreamer",impreza,48800,0:48.80,2026-12-10T12:43:38.258Z,426,kb,gravel+road,0,0
+toomemagi,"6nnelemb",m3,92784,1:32.78,2026-12-10T12:45:56.714Z,427,kb,road,0,0
+rx,"ElvaJonn",focus,44892,0:44.89,2026-12-10T12:45:57.949Z,428,kb,gravel+road,0,0
+rx,"Luik",focus,46546,0:46.55,2026-12-10T12:46:53.102Z,429,kb,road+gravel,0,0
+toomemagi,"ElvaJonn",m3,90686,1:30.69,2026-12-10T12:52:00.643Z,430,kb,road,0,0
+toomemagi,"ElvaJonn",f40,89569,1:29.57,2026-12-10T12:58:33.628Z,431,kb,road,0,0
+rx,"Üllar",focus,55029,0:55.03,2026-12-10T12:58:50.602Z,432,kb,gravel,0,0
+toomemagi,"6nnelemb",impreza,93689,1:33.69,2026-12-10T13:00:19.073Z,433,kb,road,0,0
+rx,"Luik",enyaq,54331,0:54.33,2026-12-10T13:01:32.577Z,434,kb,road,0,0
+toomemagi,"6nnelemb",impreza,93717,1:33.72,2026-12-10T13:01:52.775Z,435,kb,road,0,0
+rx,"Üllar",focus,52242,0:52.24,2026-12-10T13:02:37.864Z,436,kb,gravel+road,0,0
+rx,"Üllar",focus,47799,0:47.80,2026-12-10T13:03:25.653Z,437,kb,gravel+road,0,0
+rx,"6nnelemb",impreza,51739,0:51.74,2026-12-10T13:04:08.805Z,438,kb,gravel,0,0
+rx,"Üllar",passat,53873,0:53.87,2026-12-10T13:05:10.562Z,439,kb,gravel+road,0,0
+rx,"Kirill kirillovich",focus,44261,0:44.26,2026-12-10T13:06:16.980Z,440,touch,gravel+road,0,0
+toomemagi,"6nnelemb",impreza,92387,1:32.39,2026-12-10T13:06:20.454Z,441,kb,road,0,0
+toomemagi,"Üllar",passat,115330,1:55.33,2026-12-10T13:07:37.401Z,442,kb,road,0,0
+toomemagi,"Üllar",passat,111862,1:51.86,2026-12-10T13:09:27.229Z,443,kb,road,2,0
+toomemagi,"ElvaJonn",f40,89578,1:29.58,2026-12-10T13:09:43.368Z,444,kb,road,0,0
+toomemagi,"Üllar",passat,110370,1:50.37,2026-12-10T13:11:17.585Z,445,kb,road,0,0
+toomemagi,"ElvaJonn",f40,88268,1:28.27,2026-12-10T13:12:24.947Z,446,kb,road,0,0
+toomemagi,"Üllar",passat,109135,1:49.13,2026-12-10T13:13:06.730Z,447,kb,road,0,0
+toomemagi,"6nnelemb",m3,92197,1:32.20,2026-12-10T13:13:44.568Z,448,kb,road,0,0
+toomemagi,"Üllar",passat,115550,1:55.55,2026-12-10T13:15:02.285Z,449,kb,road,0,0
+toomemagi,"6nnelemb",passat,108273,1:48.27,2026-12-10T13:16:04.530Z,450,kb,road,0,0
+toomemagi,"Üllar",passat,112780,1:52.78,2026-12-10T13:16:53.063Z,451,kb,road,2,0
+toomemagi,"Üllar",passat,109302,1:49.30,2026-12-10T13:18:42.369Z,452,kb,road,0,0
+toomemagi,"Üllar",passat,109797,1:49.80,2026-12-10T13:20:31.939Z,453,kb,road,0,0
+toomemagi,"ElvaJonn",cgt,107946,1:47.95,2026-12-10T13:23:01.582Z,454,kb,road,7,0
+toomemagi,"CosmicGrid",impreza,104420,1:44.42,2026-12-10T13:23:06.540Z,455,touch,road,0,0
+toomemagi,"Üllar",passat,108910,1:48.91,2026-12-10T13:23:21.846Z,456,kb,road,0,0
+rx,"PeachDreamer",impreza,47739,0:47.74,2026-12-10T13:23:30.224Z,457,kb,gravel+road,0,0
+rx,"CosmicGrid",impreza,55482,0:55.48,2026-12-10T13:24:14.310Z,458,touch,gravel,0,0
+toomemagi,"ElvaJonn",cgt,95140,1:35.14,2026-12-10T13:24:36.725Z,459,kb,road,0,0
+toomemagi,"Üllar",passat,108288,1:48.29,2026-12-10T13:25:10.143Z,460,kb,road,0,0
+rx,"CosmicGrid",impreza,49175,0:49.17,2026-12-10T13:26:27.833Z,461,touch,gravel+road,0,0
+toomemagi,"Üllar",passat,108159,1:48.16,2026-12-10T13:27:57.276Z,462,kb,road,0,0
+toomemagi,"ElvaJonn",cgt,87882,1:27.88,2026-12-10T13:30:46.310Z,463,kb,road,0,0
+toomemagi,"Üllar",passat,107713,1:47.71,2026-12-10T13:31:19.773Z,464,kb,road,0,0
+toomemagi,"KrisL",murcielago,87167,1:27.17,2026-12-10T13:32:43.474Z,465,kb,road,0,0
+toomemagi,"ElvaJonn",lfa,88445,1:28.45,2026-12-10T13:33:13.316Z,466,kb,road,0,0
+toomemagi,"ElvaJonn",lfa,90584,1:30.58,2026-12-10T13:34:43.912Z,467,kb,road,0,0
+toomemagi,"KrisL",lfa,84981,1:24.98,2026-12-10T13:35:42.605Z,468,kb,road,0,0
+toomemagi,"ElvaJonn",lfa,92933,1:32.93,2026-12-10T13:40:14.159Z,469,kb,road,2,0
+toomemagi,"KrisL",cgt,85992,1:25.99,2026-12-10T13:44:58.463Z,470,kb,road,0,0
+rx,"Luik",murcielago,49465,0:49.47,2026-12-10T14:05:53.799Z,471,kb,road+gravel,0,0
+toomemagi,"Ants Tuvahe",focus,91431,1:31.43,2026-12-10T14:16:00.669Z,472,kb,road,2,0
+toomemagi,"Ants Tuvahe",focus,88318,1:28.32,2026-12-10T14:18:54.155Z,473,kb,road,0,0
+toomemagi,"Ants Tuvahe",focus,89000,1:29.00,2026-12-10T14:21:07.759Z,474,kb,road,0,0
+toomemagi,"SDKDDDDDDDDDDDNDIDMU",focus,158800,2:38.80,2026-12-10T14:21:14.468Z,475,kb,road,25,0
+toomemagi,"Ants Tuvahe",focus,90278,1:30.28,2026-12-10T14:23:51.122Z,476,kb,road,2,0
+rx,"marokas",audi200,51954,0:51.95,2026-12-10T14:24:18.994Z,477,kb,gravel,0,0
+toomemagi,"Ants Tuvahe",focus,93603,1:33.60,2026-12-10T14:27:09.138Z,478,kb,road,5,0
+rx,"marokas",audi200,50299,0:50.30,2026-12-10T14:27:26.659Z,479,kb,gravel+road,0,0
+toomemagi,"Rentzik",murcielago,96051,1:36.05,2026-12-10T14:28:08.714Z,480,kb,road,0,0
+toomemagi,"Ants Tuvahe",focus,87943,1:27.94,2026-12-10T14:28:37.091Z,481,kb,road,0,0
+toomemagi,"Rentzik",murcielago,95730,1:35.73,2026-12-10T14:29:44.436Z,482,pad,road,0,0
+toomemagi,"Ants Tuvahe",focus,89369,1:29.37,2026-12-10T14:30:49.741Z,483,kb,road,2,0
+rx,"marokas",audi200,48849,0:48.85,2026-12-10T14:32:08.913Z,484,kb,gravel+road,0,0
+toomemagi,"StereoLotus",audi200,120983,2:00.98,2026-12-10T14:33:15.214Z,485,kb,road,5,0
+toomemagi,"marokas",audi200,103160,1:43.16,2026-12-10T14:36:00.038Z,486,kb,road,0,0
+toomemagi,"Kaimar",bus,196065,3:16.07,2026-12-10T14:42:04.997Z,487,kb,road,0,0
+toomemagi,"Kaimar",bus,160827,2:40.83,2026-12-10T14:44:45.935Z,488,kb,road,0,0
+rx,"Kaimar",focus,55449,0:55.45,2026-12-10T14:48:36.130Z,489,kb,gravel,0,0
+toomemagi,"Rentzik",f40,109358,1:49.36,2026-12-10T14:49:00.284Z,490,pad,road,0,0
+rx,"marokas",impreza,49247,0:49.25,2026-12-10T14:50:34.670Z,491,kb,gravel+road,0,0
+toomemagi,"JPP",impreza,123636,2:03.64,2026-12-10T15:02:27.385Z,492,kb,road,0,0
+toomemagi,"JPP",impreza,118386,1:58.39,2026-12-10T15:04:45.695Z,493,kb,road,5,0
+toomemagi,"JPP",impreza,127137,2:07.14,2026-12-10T15:08:30.587Z,494,kb,road,14,0
+toomemagi,"JPP",impreza,115587,1:55.59,2026-12-10T15:13:29.812Z,495,kb,road,0,0
+toomemagi,"JPP",rocket,128628,2:08.63,2026-12-10T15:16:26.157Z,496,kb,road,7,0

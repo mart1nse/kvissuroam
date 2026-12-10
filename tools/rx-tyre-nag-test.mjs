@@ -3,7 +3,8 @@
 // on tarmac and gravel tires on gravel"; tyreNag in src/main.js, nagTyres in src/hud.js, #tyre.nag in src/style.css).
 // A lap is started by giving the rallycross timer a made-up drive over its line (as tools/audru-rx-switch-test.mjs
 // does), its own frame calls stopped so it stays on; the car is then put on the course's gravel and tarmac:
-//   1. road tyres on gravel: pulses, ring in the gravel colour; Y: stops
+//   1. road tyres on gravel: pulses, ring in the gravel colour, after 2 s a note in the tyre change's place for 5 s
+//      (Enter or a click / tap on it changes the tyres while it shows); Y: stops
 //   2. gravel tyres on tarmac: pulses, ring cyan; Y: stops
 //   3. the wrong tyres with no lap on: no pulse; a lap ended mid pulse: stops
 //   0. a lap's tyres for the boards (tyresOf in src/race/rxlap.js)
@@ -67,8 +68,25 @@ const state = (page) => page.evaluate(() => {
     return [tyresOf({ road: 60 }), tyresOf({ road: 60, gravel: 4.9 }), tyresOf({ road: 30, gravel: 40 }), tyresOf({ road: 5.5, gravel: 50 }), tyresOf({}, 'gravel')].join(' '); });
   ok(ty === 'road road gravel+road gravel+road gravel', 'a lap\'s tyres: both kinds only past 5 s of the other', ty);
   ok(await startLap(page), 'a rallycross lap on');
-  await putAt(page, GRAVEL);
+  // the reminder note (Martin 10 Dec 2026): after 2 s on the wrong tyres, in the tyre change's place, gone after 5 s
+  const note = () => page.evaluate(() => { const e = document.querySelector('#tyretoast'); return { on: e.classList.contains('show'), text: e.textContent }; });
+  // (timed in the page from the frame the icon starts pulsing: swiftshader's frames are slow and uneven)
+  const times = await page.evaluate(async ({ p, q }) => {
+    const e = document.querySelector('#tyretoast'), t = document.querySelector('#tyre'), frame = () => new Promise((r) => requestAnimationFrame(r));
+    const c = __game.car;
+    c.x = p[0]; c.z = p[1]; c.vx = c.vy = c.yawRate = 0; c.yaw = Math.atan2(q[0] - p[0], -(q[1] - p[1]));
+    const t0 = performance.now();
+    while (!t.classList.contains('nag') && performance.now() - t0 < 3000) await frame();
+    const nagAt = performance.now();
+    while (!e.classList.contains('show') && performance.now() - nagAt < 4000) await frame();
+    const upAt = performance.now(), text = e.textContent;
+    while (e.classList.contains('show') && performance.now() - upAt < 8000) await frame();
+    return { nag: Math.round(nagAt - t0), up: Math.round(upAt - nagAt), shown: Math.round(performance.now() - upAt), text, still: t.classList.contains('nag') };
+  }, { p: R[GRAVEL], q: R[GRAVEL + 1] });
   let s = await state(page);
+  ok(times.up >= 1400 && times.up <= 2300 && /On gravel: press Y for gravel tyres/.test(times.text), 'about 2 s on the wrong tyres: the reminder, in the tyre note\'s place', JSON.stringify(times));
+  ok(times.shown >= 4700 && times.shown <= 6000 && times.still, 'gone 5 s later, the icon still pulsing', JSON.stringify(times));
+  let n0;
   ok(s.surf === 2 && s.tyres === 'road' && s.nag && s.want === 'gravel', 'road tyres on the gravel: the icon pulses, ring for gravel', JSON.stringify(s));
   await page.keyboard.press('KeyY'); await page.waitForTimeout(150);
   s = await state(page);
@@ -76,9 +94,32 @@ const state = (page) => page.evaluate(() => {
   await putAt(page, TARMAC);
   s = await state(page);
   ok(s.surf === 1 && s.nag && s.want === 'road', 'gravel tyres on the tarmac: pulses, ring for road', JSON.stringify(s));
+  await page.waitForTimeout(1600);
+  n0 = await note();
+  ok(n0.on && /On tarmac: press Y for road tyres/.test(n0.text), 'the other way round: the reminder for road tyres', JSON.stringify(n0));
+  ok(!/Enter|click/i.test(n0.text), 'the note does not tell of Enter or a click', n0.text);
+  // (Enter while it shows changes the tyres; Martin 10 Dec 2026)
+  await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  s = await state(page);
+  ok(s.tyres === 'road' && !s.nag, 'Enter on the reminder: road tyres on', JSON.stringify(s));
+  await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+  ok((await state(page)).tyres === 'road', 'Enter with no reminder up changes nothing');
+  await page.keyboard.press('KeyY'); await page.waitForTimeout(2300);
+  n0 = await note();
+  ok(n0.on && /road tyres/.test(n0.text), 'gravel tyres put on on the tarmac: the reminder after 2 s', JSON.stringify(n0));
+  // (a click on it the same)
+  // (a real click where the note is: Playwright's own checks of what is on top time out under swiftshader's slow frames)
+  const mid = () => page.evaluate(() => { const r = document.querySelector('#tyretoast').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.mouse.click(...(await mid()));
+  await page.waitForTimeout(150);
+  s = await state(page);
+  ok(s.tyres === 'road' && !s.nag, 'a click on the reminder: road tyres on', JSON.stringify(s));
+  await page.keyboard.press('KeyY'); await page.waitForTimeout(150);
   await page.keyboard.press('KeyY'); await page.waitForTimeout(150);
   s = await state(page);
   ok(s.tyres === 'road' && !s.nag, 'Y: road tyres on, no pulse', JSON.stringify(s));
+  n0 = await note();
+  ok(n0.on && /Tyres changed to: road/.test(n0.text), 'Y: the tyre change\'s own note takes its place', JSON.stringify(n0));
   await putAt(page, GRAVEL);
   ok((await state(page)).nag, 'back on the gravel with road tyres: pulses again');
   await page.evaluate(() => __game.rx.teleported()); await page.waitForTimeout(200);
@@ -101,6 +142,16 @@ for (const view of [{ width: 844, height: 390 }, { width: 800, height: 304 }]) {
   await putAt(page, GRAVEL);
   const s = await state(page);
   ok(s.nag && s.want === 'gravel', `phone ${view.width}x${view.height}: road tyres on the gravel pulse`, JSON.stringify(s));
+  await page.waitForTimeout(1800);
+  const n = await page.evaluate(() => { const e = document.querySelector('#tyretoast'), r = e.getBoundingClientRect(); return { on: e.classList.contains('show'), text: e.textContent, l: r.left, r: r.right, b: r.bottom }; });
+  ok(n.on && /tap the tyre/.test(n.text) && n.l >= 0 && n.r <= view.width && n.b <= view.height, `phone ${view.width}x${view.height}: the reminder says tap, on screen`, JSON.stringify(n));
+  const over = await page.evaluate(() => { const a = document.querySelector('#tyretoast').getBoundingClientRect();
+    return [...document.querySelectorAll('[data-ctl]')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).filter((r) => r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top).length; });
+  ok(over === 0, `phone ${view.width}x${view.height}: the reminder clear of the pedals and steering pads`, `${over} overlapping`);
+  const [tx, ty] = await page.evaluate(() => { const r = document.querySelector('#tyretoast').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+  await page.touchscreen.tap(tx, ty); await page.waitForTimeout(150);
+  const st = await state(page);
+  ok(st.tyres === 'gravel' && !st.nag, `phone ${view.width}x${view.height}: a tap on the reminder: gravel tyres on`, JSON.stringify(st));
   const box = await page.evaluate(() => { const r = document.querySelector('#tyre').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(document.querySelector('#tyre')).visibility }; });
   ok(box.w > 0 && box.x >= 0 && box.y >= -4 && box.x + box.w <= view.width, `phone ${view.width}x${view.height}: the icon on screen`, JSON.stringify(box));
   if (shots) {

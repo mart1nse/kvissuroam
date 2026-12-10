@@ -3369,7 +3369,7 @@ const showTyres = () => {
 const tyreToast = document.createElement('div');
 tyreToast.id = 'tyretoast';
 document.body.appendChild(tyreToast);
-let tyreToastT = 0;
+let tyreToastT = 0, tyreHint = false;   // (tyreHint: the note up is the rallycross's reminder, tyreNag)
 function setTyres(k) {
   k = k === 'gravel' ? 'gravel' : 'road';
   const changed = k !== tyres;
@@ -3379,6 +3379,7 @@ function setTyres(k) {
   showTyres();
   // (not in the garage: its TYRES button already says it, and the note sat over DRIVE; Martin 23 Nov)
   if (!changed || mode !== 'drive') return;
+  tyreHint = false;
   tyreToast.innerHTML = `${tyreIcon(tyres)}<span>Tyres changed to: <b>${tyres}</b></span>`;
   tyreToast.className = `show ${tyres}`;
   clearTimeout(tyreToastT);
@@ -3389,18 +3390,51 @@ input.on('KeyY', () => { if (mode === 'drive') setTyres(tyres === 'gravel' ? 'ro
 // icon pulsating ... if i am not using tarmac tires on tarmac and gravel tires on gravel", a reminder of Y). Tarmac wants
 // road tyres, gravel gravel tyres; grass, dirt and water keep the last wish. A new wish holds 0.35 s first, so the 10 m
 // blends and a wheel over a border do not flicker it; a press of Y stops it in the same frame. Only a class changes.
-let tyreWant = null, tyreWantAt = 0, tyreNagOn = null;
+// And a note in the tyre change's own place and look once the wrong tyres have been on the new ground for 2 s, gone after
+// 5 s (Martin 10 Dec 2026: "if the player has transitioned from gravel to tarmac, then if no change after 2s, show a quick
+// notification that disappears in 5s ... also the opposite"), once a time; it goes sooner when the tyres or the ground
+// put it right, and a change of tyres puts its own note there.
+const TYRE_HINT_AFTER = 2000, TYRE_HINT_FOR = 5000;
+let tyreWant = null, tyreWantAt = 0, tyreNagOn = null, tyreNagAt = 0;
 function tyreNag(on, surf) {
+  const now = performance.now();
+  let moved = false;
   if (!on) tyreWant = null;
   else {
     const s = surf === 1 ? 'road' : surf === 2 ? 'gravel' : null;
     if (!tyreWant || !s || s === tyreWant) { tyreWant ||= s; tyreWantAt = 0; }
-    else if (!tyreWantAt) tyreWantAt = performance.now();
-    else if (performance.now() - tyreWantAt > 350) { tyreWant = s; tyreWantAt = 0; }
+    else if (!tyreWantAt) tyreWantAt = now;
+    else if (now - tyreWantAt > 350) { tyreWant = s; tyreWantAt = 0; moved = true; }
   }
   const nag = tyreWant && tyreWant !== tyres ? tyreWant : null;
-  if (nag !== tyreNagOn) { tyreNagOn = nag; hud?.nagTyres(nag); }
+  if (nag !== tyreNagOn) {
+    tyreNagOn = nag; hud?.nagTyres(nag);
+    // (counted from the car reaching the new ground, the 0.35 s hold in it)
+    tyreNagAt = nag ? now - (moved ? 350 : 0) : 0;
+    if (tyreHint) { tyreHint = false; tyreToast.classList.remove('show', 'hint'); clearTimeout(tyreToastT); }
+  }
+  if (nag && tyreNagAt && now - tyreNagAt >= TYRE_HINT_AFTER && mode === 'drive') {
+    tyreNagAt = 0; tyreHint = true;
+    const how = isTouch ? 'tap the tyre' : 'press Y';
+    tyreToast.innerHTML = `${tyreIcon(nag)}<span>${nag === 'gravel' ? 'On gravel' : 'On tarmac'}: ${how} for <b>${nag}</b> tyres</span>`;
+    tyreToast.className = `show hint ${nag}`;
+    clearTimeout(tyreToastT);
+    tyreToastT = setTimeout(() => { tyreHint = false; tyreToast.classList.remove('show', 'hint'); }, TYRE_HINT_FOR);
+  }
 }
+// (while the reminder shows, Enter or a click / tap on it changes the tyres too; Martin 10 Dec 2026: "a nice intuitive
+// usability touch to those who care", so the note does not say so)
+function tyreHintTake() {
+  if (!tyreHint || mode !== 'drive' || !tyreNagOn) return false;
+  setTyres(tyreNagOn);
+  return true;
+}
+tyreToast.addEventListener('click', () => tyreHintTake());
+addEventListener('keydown', (e) => {
+  if (!tyreHint || e.repeat || (e.code !== 'Enter' && e.code !== 'NumpadEnter') || e.ctrlKey || e.metaKey || e.altKey || overlayOpen()) return;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (tyreHintTake()) e.preventDefault();
+});
 // A fan car's suction fans (spec.fanDown) can be switched off (Martin 25 Nov: "make the fan icon clickable and you
 // can toggle fan off and on. When off then use those dynamics in car handling as well"): the fan in the rev
 // counter is the switch, U the key. Off, the tyres carry the car's weight alone (physics.js), the whir runs down

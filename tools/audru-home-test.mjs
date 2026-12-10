@@ -77,6 +77,40 @@ await p.waitForTimeout(1500);
 await p.keyboard.press('h'); await p.waitForTimeout(500);
 const h6 = await where();
 check(Math.hypot(h6.x - rs.x, h6.z - rs.z) < 2, 'H on the shared stretch, come off the rallycross: the rallycross', `${h6.x.toFixed(1)}, ${h6.z.toFixed(1)}`);
+// (Martin 10 Dec 2026: the rallycross, the garage, H, "it puts me to the circuit spawn before the first corner (gravel tires
+// also on)". Off the gravel where the circuit runs near, or on the circuit's half of the stretch they share after
+// touching the circuit's road where the two meet, H went to the circuit; and the garage's minutes ran out the 10 s)
+const rxPose = (i, off = 0) => p.evaluate(async ([i, off]) => {
+  const R = await import('/src/race/rxrules.js'), a = R.P[i], c = R.P[(i + 2) % R.N];
+  const dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz);
+  return { x: a[0] - (dz / l) * off, z: a[1] + (dx / l) * off, yaw: Math.atan2(dx, -dz) };
+}, [i, off]);
+const tyresNow = () => p.evaluate(() => __game.tyres);
+const garageH = async () => {
+  await p.keyboard.press('Escape'); await p.waitForTimeout(12000);
+  await p.evaluate(() => __game.startDriving(true)); await p.waitForTimeout(1500);
+  await p.keyboard.press('h'); await p.waitForTimeout(2500);
+  return where();
+};
+const offRx = [[130, 12, 'beside the gravel after the finish, by the circuit'], [80, -15, 'in the hook hairpin\'s island'], [40, 14, 'off the diagonal towards the circuit']];
+for (const [i, off, what] of offRx) {
+  await p.evaluate((q) => __game.place(q), await rxPose(300)); await p.waitForTimeout(1200);
+  await p.evaluate((q) => __game.place(q, true), await rxPose(i, off)); await p.waitForTimeout(800);
+  const part = await p.evaluate(() => __game.audruPart?.(__game.car.x, __game.car.z));
+  const g = await garageH();
+  check(Math.hypot(g.x - rs.x, g.z - rs.z) < 2, `the rallycross, stopped ${what} (${part}), the garage, H: the rallycross`, `${g.x.toFixed(1)}, ${g.z.toFixed(1)}`);
+}
+check(await tyresNow() === 'gravel', 'and its gravel tyres', await tyresNow());
+// (along the course from the gravel through where it meets the circuit, 8 m to the circuit's side, then the garage and H)
+await p.evaluate((q) => __game.place(q), await rxPose(480)); await p.waitForTimeout(800);
+for (let i = 490; i <= 700; i += 10) { await p.evaluate((q) => __game.place(q, true), await rxPose(i, 8)); await p.waitForTimeout(120); }
+const g2 = await garageH();
+check(Math.hypot(g2.x - rs.x, g2.z - rs.z) < 2, 'the rallycross onto the shared stretch on the circuit\'s side, the garage, H: the rallycross', `${g2.x.toFixed(1)}, ${g2.z.toFixed(1)}`);
+// (and the circuit: H there from the rallycross's own spot puts its road tyres on)
+await p.evaluate(([a, c]) => __game.place({ x: a[0], z: a[1], yaw: Math.atan2(c[0] - a[0], -(c[1] - a[1])) }), [L[0], L[2]]);
+await p.waitForTimeout(1000);
+await p.keyboard.press('h'); await p.waitForTimeout(2500);
+check(onCircuitSpot(await where()) && await tyresNow() === 'road', 'H on the circuit after the rallycross: its own spot on road tyres', await tyresNow());
 const slots = await p.evaluate(async () => {
   const { HOME_SLOTS } = await import('/src/world/prn/audruhome.js'), A = (await import('/src/race/audru.json')).default, w = __game.world;
   return HOME_SLOTS.map((s) => {

@@ -3385,6 +3385,22 @@ function setTyres(k) {
   tyreToastT = setTimeout(() => tyreToast.classList.remove('show'), 1600);
 }
 input.on('KeyY', () => { if (mode === 'drive') setTyres(tyres === 'gravel' ? 'road' : 'gravel'); });
+// On a rallycross lap the tyre icon pulses while the tyres on are not the ground's (Martin 10 Dec 2026: "make the tire
+// icon pulsating ... if i am not using tarmac tires on tarmac and gravel tires on gravel", a reminder of Y). Tarmac wants
+// road tyres, gravel gravel tyres; grass, dirt and water keep the last wish. A new wish holds 0.35 s first, so the 10 m
+// blends and a wheel over a border do not flicker it; a press of Y stops it in the same frame. Only a class changes.
+let tyreWant = null, tyreWantAt = 0, tyreNagOn = null;
+function tyreNag(on, surf) {
+  if (!on) tyreWant = null;
+  else {
+    const s = surf === 1 ? 'road' : surf === 2 ? 'gravel' : null;
+    if (!tyreWant || !s || s === tyreWant) { tyreWant ||= s; tyreWantAt = 0; }
+    else if (!tyreWantAt) tyreWantAt = performance.now();
+    else if (performance.now() - tyreWantAt > 350) { tyreWant = s; tyreWantAt = 0; }
+  }
+  const nag = tyreWant && tyreWant !== tyres ? tyreWant : null;
+  if (nag !== tyreNagOn) { tyreNagOn = nag; hud?.nagTyres(nag); }
+}
 // A fan car's suction fans (spec.fanDown) can be switched off (Martin 25 Nov: "make the fan icon clickable and you
 // can toggle fan off and on. When off then use those dynamics in car handling as well"): the fan in the rev
 // counter is the switch, U the key. Off, the tyres carry the car's weight alone (physics.js), the whir runs down
@@ -4072,6 +4088,7 @@ function frame(ts) {
     race.update(car, carId, s0Short(), inpNow());
     if (rx) {
       rx.update(car, carId, s0Short(), inpNow());
+      tyreNag(rx.running && !watch?.active, car.surface);
       const on = (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
       // (for H, audruBack: the rallycross's own part, or the circuit's road off it; neither on the stretch they share or

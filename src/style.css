@@ -229,6 +229,14 @@ body.touch #flipnote { left: calc(50% + 50vw - max(18px, env(safe-area-inset-lef
 #tyre.gravel .t { stroke: #f0b860; }
 #tyre .b { fill: #f0b860; }
 #tyre:active svg { transform: scale(.9); }
+/* the wrong tyres on a rallycross lap (Martin 10 Dec 2026): the icon swells and a ring in the wanted tyres' colour
+   spreads from it, a reminder of Y; transform and opacity only, nothing to lay out or repaint */
+#tyre.nag svg { animation: tyrenag .9s ease-in-out infinite; }
+#tyre.nag::after { content: ''; position: absolute; left: 50%; top: 50%; width: 130%; aspect-ratio: 1; margin: -65% 0 0 -65%; border-radius: 50%;
+  border: 2px solid var(--cyan); box-shadow: 0 0 8px var(--cyan); pointer-events: none; animation: tyrering .9s ease-out infinite; }
+#tyre.nag[data-want="gravel"]::after { border-color: #f0b860; box-shadow: 0 0 8px rgba(240, 184, 96, .9); }
+@keyframes tyrenag { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.35); } }
+@keyframes tyrering { 0% { transform: scale(.55); opacity: .95; } 100% { transform: scale(1.5); opacity: 0; } }
 #carname { margin-top: 2px; font-size: clamp(8px, 1.1vw, 12px); letter-spacing: .18em; opacity: .8; }
 #toast { left: 50%; top: 16%; transform: translateX(-50%); font-size: clamp(13px, 2.2vw, 24px); font-style: italic; font-weight: 800; letter-spacing: .12em; color: var(--sun);
   text-shadow: 2px 2px 0 var(--hot), 0 0 16px rgba(255, 200, 80, .7); opacity: 0; transition: opacity .4s; white-space: nowrap; }
@@ -1677,6 +1685,8 @@ body.touch #tyre::before { inset: -8px -8px -8px -10px; }
 .tymark .t { fill: none; stroke-width: 1.8; }
 .tymark.gravel .t { stroke: #f0b860; } .tymark.gravel .b { fill: #f0b860; }
 .tymark.road .t, .tymark.road .g { stroke: var(--cyan); fill: none; } .tymark.road .g { stroke-width: 1.5; }
+/* (a rallycross lap on both kinds: the two side by side, closer together) */
+.tymark + .tymark { margin-left: -.18em; }
 /* "Tyres changed to: road / gravel": small, clean, borderless (Martin 2026-11-23) */
 #tyretoast { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); z-index: 20; transform: translate(-50%, 6px); display: flex; align-items: center; gap: .55em;
   padding: .5em 1.1em .5em .8em; border-radius: 999px; background: rgba(14, 5, 34, .72); color: #fff; pointer-events: none; white-space: nowrap;

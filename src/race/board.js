@@ -20,6 +20,9 @@ const RX_CARD = { id: 'rx', name: 'RALLYCROSS', km: '1.06', surface: 'GRAVEL · 
 const JUMP_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="ERM JUMP"><title>ERM JUMP</title><path d="M60 330H420Q700 330 900 900M60 330V900"/></svg>';
 
 const tyreMark = (k) => `<i class="tymark ${k}" title="${k === 'gravel' ? 'Gravel' : 'Road'} tyres">${tyreIcon(k)}</i>`;
+// (the rallycross's laps always say their tyres, both kinds where the other was on for more than 5 s: Martin 10 Dec 2026;
+// 'road+gravel' is mostly road, src/race/rxlap.js tyresOf. Laps from before carry none and get no mark)
+const rxTyres = (r) => (typeof r?.ty === 'string' ? r.ty.split('+').filter((k) => k === 'road' || k === 'gravel').map(tyreMark).join('') : '');
 
 // a place as the board says it: 1ST, 2ND, 3RD, 4TH ... 11TH, 12TH, 13TH ... 21ST
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'}`;
@@ -387,7 +390,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     // (what drove each lap, as on this room's own board: Martin 1 Dec 2026, the marks had never come to the other
     // city's times; shown once that track's laps were driven with more than one kind)
     const kinds = new Set([...(part?.inputs || []), ...own1.map((l) => l.inp || 'kb')]);
-    const ic = (r) => (kinds.size > 1 && r ? inpIcon(r.inp || 'kb') : '');
+    const ic = (r) => (kinds.size > 1 && r ? inpIcon(r.inp || 'kb') : '') + (t.id === 'rx' ? rxTyres(r) : '');
     const cell = (r, dated) => (r ? `${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><small class="nm${r.name && r.name.toLowerCase() === meName ? ' me' : ''}">${escapeHtml(r.name || '')}</small>${dated && r.at ? `<small class="date">${day(r.at)}</small>` : ''}` : '<small class="none">–</small>');
     const pick = (list, id) => list?.find((r) => r.car === id);
     // (the other room's five a car once they are here; till then its board's one)
@@ -423,7 +426,8 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const kinds = new Set([...(b?.inputs || []), ...(b?.raadi?.inputs || []), ...(T2 ? b?.[T2]?.inputs || [] : []), ...(drag ? b?.drag?.inputs || [] : []), ...race.laps.map((l) => l.inp || 'kb'), ...(stage?.runs || []).map((l) => l.inp || 'kb')]);
     // the tyres, marked where they are not the circuit's usual ones: gravel on Toomemägi, road at Raadi
     // (Raadi runs from before tyres were kept carry none and get no mark)
-    const ty = (r) => (r?.track === 'raadi' ? r.ty === 'road' : r?.ty === 'gravel') ? tyreMark(r.ty) : '';
+    // (the rallycross's tab: every lap's own tyres, rxTyres)
+    const ty = (r) => (rx && tab === T2 ? rxTyres(r) : (r?.track === 'raadi' ? r.ty === 'road' : r?.ty === 'gravel') ? tyreMark(r.ty) : '');
     const ic = (r) => (kinds.size > 1 ? inpIcon(r?.inp || 'kb') : '') + ty(r);
     // (the best ever also says the day the record was set)
     // (your own name in the lists in cyan)

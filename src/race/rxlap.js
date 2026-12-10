@@ -10,6 +10,17 @@ import { RX_TRACK, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSec
 const LOCAL_KEY = 'kvissuroam.rxLaps.parnu';
 const SLOW_FREE = 2;
 
+// The tyres a lap was driven on (Martin 10 Dec 2026: "in the rallycross lap times. add the icon of the tires used. if both
+// were used, let say one was on for more than 5s then both are shown"): the kind on longest, then the other when it was
+// on for more than TYRES_BOTH seconds of the lap's clock, 'road+gravel' or 'gravel+road'; else 'road' or 'gravel'.
+export const TYRES_BOTH = 5;
+export function tyresOf(tyT, now) {
+  const r = tyT.road || 0, g = tyT.gravel || 0;
+  if (!r && !g) return now === 'gravel' ? 'gravel' : 'road';
+  const main = g > r ? 'gravel' : 'road', other = main === 'gravel' ? r : g;
+  return other > TYRES_BOTH ? `${main}+${main === 'gravel' ? 'road' : 'gravel'}` : main;
+}
+
 export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
   let laps = [];
   try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
@@ -65,7 +76,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   }
   function hideSplit() { clearTimeout(splitTimer); split.classList.add('hidden'); }
 
-  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, cps: [], inpT: {}, msg: '', msgUntil: 0, last: null };
+  const st = { running: false, on: false, near: false, t0: 0, clk: 0, wall: null, carT: null, lag: 0, slow: 0, prev: null, prevT: 0, j: null, cps: [], inpT: {}, tyT: {}, msg: '', msgUntil: 0, last: null };
   const say = (t, s = 2.2) => { st.msg = t; st.msgUntil = performance.now() / 1000 + s; };
 
   // onPart(trace, kind, car): a lap given up after RX_PART_S seconds of it, its drive so far (src/race/laplines.js LINE_RX)
@@ -139,7 +150,13 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
         st.prevT = time;
         return;
       }
-      if (st.running && st.inpAt != null && Math.abs(car.vx) > 2) st.inpT[inp] = (st.inpT[inp] || 0) + Math.max(0, Math.min(0.1, time - st.inpAt));
+      if (st.running && st.inpAt != null) {
+        const dtk = Math.max(0, Math.min(0.1, time - st.inpAt));
+        if (Math.abs(car.vx) > 2) st.inpT[inp] = (st.inpT[inp] || 0) + dtk;
+        // (and each kind of tyres' seconds on the lap's clock: the lap's tyres, tyresOf)
+        const ty = car.tyres === 'gravel' ? 'gravel' : 'road';
+        st.tyT[ty] = (st.tyT[ty] || 0) + dtk;
+      }
       st.inpAt = time;
       if (!st.near) { if (st.running) cancel('OFF THE TRACK'); st.prev = null; panel.classList.add('hidden'); return; }
 
@@ -171,7 +188,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
               const lapT = tc - st.t0 - st.loopT, pen = st.j.pen, total = lapT + pen;
               if (lapT * 1000 >= LAP_MIN_MS) {
                 const used = Object.entries(st.inpT).sort((p, q) => q[1] - p[1])[0]?.[0] || inp;
-                const lap = { ms: Math.round(total * 1000), car: carId, carShort, at: new Date().toISOString(), inp: used, track: RX_TRACK };
+                const lap = { ms: Math.round(total * 1000), car: carId, carShort, at: new Date().toISOString(), inp: used, track: RX_TRACK, ty: tyresOf(st.tyT, car.tyres) };
                 if (pen) lap.pen = pen;
                 if (st.looped) lap.loop = 1;
                 if (st.cps.length === CPS.length && st.cps.every((v, i) => v > (st.cps[i - 1] || 0)) && st.cps[st.cps.length - 1] < lap.ms) { lap.splits = st.cps.slice(); lap.cp = SPLIT_KEY; }
@@ -199,7 +216,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
             else if (canStart()) {
               if (!st.running) onEvent?.('start');
               onEvent?.('lap');
-              st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.j = newLap(); st.cps = []; st.ref = null;
+              st.running = true; st.t0 = tc; st.loopT = 0; st.looped = false; st.lag = st.slow = 0; st.inpT = {}; st.tyT = {}; st.j = newLap(); st.cps = []; st.ref = null;
               rec?.begin(tc); st.lapCar = carId;
             }
           }

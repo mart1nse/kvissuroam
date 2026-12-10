@@ -18,6 +18,7 @@ export function createHud(world) {
   const elName = $('#carname'), elToast = $('#toast'), elTyre = $('#tyre'), elNote = $('#flipnote');
   const map = $('#minimap');
   const ctx = map.getContext('2d');
+  let tyreNag = null;
   let spec = null, noteTimer = 0, toastTimer = 0, streetTimer = 0, lastStreet = '';
   let overlay = null;
   const face = $('#dial .face'), needle = $('#dial .needle'), tach = $('#tach');
@@ -217,8 +218,16 @@ export function createHud(world) {
     setTyres(kind) {
       if (!elTyre) return;
       elTyre.innerHTML = tyreIcon(kind);
-      elTyre.className = kind === 'gravel' ? 'gravel' : 'road';
+      elTyre.className = (kind === 'gravel' ? 'gravel' : 'road') + (tyreNag ? ' nag' : '');
       elTyre.setAttribute('aria-label', kind === 'gravel' ? 'Gravel tyres: change to road tyres' : 'Road tyres: change to gravel tyres');
+    },
+    // the tyre icon pulses while the tyres on are not the ground's (a rallycross lap, Martin 10 Dec 2026), its ring in
+    // the colour of the tyres wanted: null stops it. Only a class: the pulse is CSS transform and opacity alone.
+    nagTyres(want) {
+      tyreNag = want || null;
+      if (!elTyre) return;
+      elTyre.classList.toggle('nag', !!tyreNag);
+      if (tyreNag) elTyre.dataset.want = tyreNag; else delete elTyre.dataset.want;
     },
     setCar(s) { spec = s; elName.textContent = s.name.toUpperCase(); buildDial(s.engine); },
     // (small: a quick note in smaller letters, such as FLIP pressed where it does nothing, Martin 27 Nov)

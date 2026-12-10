@@ -45,9 +45,11 @@
   .fold summary::-webkit-details-marker { display: none; }
   .fold summary h2 { margin: 0; }
   .fold summary h2::before { content: '\25B8'; display: inline-block; width: 1em; color: var(--muted); transition: transform .15s; }
-  .fold details[open] summary h2::before { transform: rotate(90deg); }
+  .fold > details[open] > summary h2::before { transform: rotate(90deg); }
   .fold summary span { color: var(--muted); font-size: 13px; }
-  .fold details[open] summary { margin-bottom: 6px; }
+  .fold > details[open] > summary { margin-bottom: 6px; }
+  .card.tech { background: transparent; border-style: dashed; }
+  .tech details[open] > .grid { margin-top: 10px; }
   .card h2 { margin: 0 0 2px; font: 800 15px/1.3 Montserrat, system-ui, sans-serif; letter-spacing: .03em; text-transform: uppercase; }
   .card .note { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
   .card h3 { margin: 12px 0 6px; color: var(--muted); font: 600 12px/1.3 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
@@ -227,6 +229,10 @@
     return '<section class="card wide fold"><details data-fold="' + id + '"' + (folds[id] ? ' open' : '') + ' ontoggle="window.__fold&&__fold(this)"><summary><h2>' + esc(title) + '</h2><span>' + line + '</span></summary>' + (note ? '<p class="note">' + note + '</p>' : '') + body + '</details></section>';
   }
   window.__fold = function (el) { folds[el.dataset.fold] = el.open; };
+  // the technical cards together in one fold of their own, a grid of cards inside
+  function techFold(body) {
+    return '<section class="card wide fold tech"><details data-fold="tech"' + (folds.tech ? ' open' : '') + ' ontoggle="window.__fold&&__fold(this)"><summary><h2>Technical health</h2><span>crashes, freezes, short hitches, loading, frame rate and graphics: for finding stutters and crashes</span></summary><div class="grid">' + body + '</div></details></section>';
+  }
   function card(title, note, body, wide) {
     return '<section class="card' + (wide ? ' wide' : '') + '"><h2>' + esc(title) + '</h2>' + (note ? '<p class="note">' + note + '</p>' : '') + body + '</section>';
   }
@@ -432,10 +438,6 @@
     }
     if (t.src) h += card('Where visits came from', 'The site that linked here, or direct (typed in, a bookmark, an app that hides where it came from). A link with ?ref=name counts as that name. Counted since 1 December 2026.', bars(rowsOf(t.src), { top: 12 }), true);
     h += demand(d);
-    h += crashes(t);
-    h += deaths(t);
-    h += freezes(t);
-    h += hitches(t);
     // where people drive
     var MAPLINE = { tartu: 'The pink line is the Toomemägi lap, the orange one the Majoraadi stage, the yellow dot the start.', tallinn: 'The pink line is the Pirita-Kose lap, the yellow dot the start.', parnu: 'The pink line is the Audru circuit, the orange one the rallycross, the yellow dot the start.' };
     // (all cities: a button for each other city's map, Tallinn's and Pärnu's squares from heatTln and heatPrn)
@@ -508,20 +510,24 @@
     }
     h += card('Time of day', 'Visits by the hour they started, Tartu time.', chart(hc, hm, 'hours') + '<div class="axis"><span>0:00</span><span>12:00</span><span>23:00</span></div>');
 
-    // speed and stability
-    h += card('Loading time', 'Until the garage is ready.', bars(['<5', '5-10', '10-20', '20-40', '40+'].map(function (k) { return [k.replace('<', 'under ').replace('40+', 'over 40') + ' s', (t.load || {})[k] || 0]; }), { keep: true, colour: C.sun }));
-    h += card('Frame rate', 'Share of driving time at each frame rate.', bars(['60+', '45-60', '30-45', '20-30', '<20'].map(function (k) { return [k.replace('<', 'under ') + ' fps', (t.fps || {})[k] || 0]; }), { keep: true, show: dur, colour: C.sun }));
-    h += card('Graphics level', 'Where auto graphics settled. Share of driving time; the top level is the sharpest the device allows.', bars(rowsOf(t.gfx, function (k) { return 'level ' + k; }).sort(function (a, b) { return b[0].localeCompare(a[0], 'en', { numeric: true }); }), { keep: true, show: dur, colour: C.sun }));
-    h += card('Graphics setup', null, '<div class="nums">' + [
-      [t.sw, 'without graphics card', 'Visits where the browser drew in software.'],
-      [t.lite, 'light mode', 'Phones and weak computers with the lighter setup.'],
-    ].map(function (x) { return '<div data-tip="' + esc(x[2]) + '"><b>' + fmt(x[0]) + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>');
-
     h += card('Mayhem', null, '<div class="nums">' + [
       [(t.smash || {}).prop, 'props knocked over'], [(t.smash || {}).glass, 'shelter panes smashed'], [misc.water, 'trips into the water'], [misc.roof, 'hard crashes into a wall (over 140 km/h)'],
       [misc.mapjump, 'jumps from the map'], [misc.garage, 'garage visits'], [misc.idle, 'idle cars sent to the garage'], [misc.tabs, 'games taken up from another tab'], [misc.silent, 'connections gone silent and opened again'], [misc.speed100, 'visits past 100 km/h'],
       [misc.speed150, 'past 150 km/h'], [misc.speed200, 'past 200 km/h'], [misc.speed250, 'past 250 km/h'],
     ].map(function (x) { return '<div><b>' + fmt(x[0]) + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>');
+
+    // technical health, folded at the very bottom and closed (Martin 10 Dec 2026: he does not read these himself;
+    // they are kept for the threads that chase stutters and crashes, and the API is unchanged)
+    var th = crashes(t) + deaths(t) + freezes(t) + hitches(t);
+    th += card('Loading time', 'Until the garage is ready.', bars(['<5', '5-10', '10-20', '20-40', '40+'].map(function (k) { return [k.replace('<', 'under ').replace('40+', 'over 40') + ' s', (t.load || {})[k] || 0]; }), { keep: true, colour: C.sun }));
+    th += card('Frame rate', 'Share of driving time at each frame rate.', bars(['60+', '45-60', '30-45', '20-30', '<20'].map(function (k) { return [k.replace('<', 'under ') + ' fps', (t.fps || {})[k] || 0]; }), { keep: true, show: dur, colour: C.sun }));
+    th += card('Graphics level', 'Where auto graphics settled. Share of driving time; the top level is the sharpest the device allows.', bars(rowsOf(t.gfx, function (k) { return 'level ' + k; }).sort(function (a, b) { return b[0].localeCompare(a[0], 'en', { numeric: true }); }), { keep: true, show: dur, colour: C.sun }));
+    th += card('Graphics setup', null, '<div class="nums">' + [
+      [t.sw, 'without graphics card', 'Visits where the browser drew in software.'],
+      [t.lite, 'light mode', 'Phones and weak computers with the lighter setup.'],
+    ].map(function (x) { return '<div data-tip="' + esc(x[2]) + '"><b>' + fmt(x[0]) + '</b><span>' + x[1] + '</span></div>'; }).join('') + '</div>');
+
+    h += techFold(th);
 
     h += '</div>';
     out.innerHTML = h;

@@ -16,6 +16,8 @@ const TRACKS = {
   // (the Pirita velodrome: its line is made once the velodrome is built, so the car goes there first; points every ~0.5 m
   // round the oval from the middle of the home straight's far end, src/race/velopath.json)
   velo: { lap: '../src/race/velopath.json', q: '&tln=1&city=tallinn', line: () => __game.velodroom()?.line(), label: 'velo line', go: [-850, -10] },
+  // (the Audru circuit in Pärnu, src/world/prn/audruline.js)
+  audru: { lap: '../src/race/audru.json', q: '&audru=1&city=parnu', line: () => __game.audru()?.line, label: 'audru line' },
   drag: { lap: '../src/race/dragpath.json', q: '&drag=1', line: () => __game.drag?.()?.wear, label: 'drag line' },     // (points every 2 m from 60 m behind the start line)
 };
 const TR = TRACKS[process.env.TRACK || 'pirita'];

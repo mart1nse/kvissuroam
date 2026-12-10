@@ -8,6 +8,7 @@
 // page, written only when it changes.
 import { escapeHtml } from '../race/race.js';
 import { inpIcon } from '../race/inpicons.js';
+import { boing, BOING_TIP } from './ermjump.js';
 
 const SHOW_S = 120;       // s after the car was last on the roof
 const MIN_KEY = 'kvissuroam.jumpBoardMin';
@@ -27,7 +28,7 @@ export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
     name = (mp.name || '').toLowerCase();
     const list = top || [];
     const mine = list.findIndex((r) => r.name.toLowerCase() === name);
-    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span>${r.inp ? inpIcon(r.inp) : ''}<b class="m${onWatch ? ' rp' : ''}" data-j="${r.id}">${r.m.toFixed(1)}<small>M</small></b></li>`;
+    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span>${r.inp ? inpIcon(r.inp) : ''}${r.bn ? `<i class="boing" title="${BOING_TIP}">${boing(r.bn)}</i>` : ''}<b class="m${onWatch ? ' rp' : ''}" data-j="${r.id}">${r.m.toFixed(1)}<small>M</small></b></li>`;
     let rows = list.slice(0, ROWS).map(row).join('');
     if (mine >= ROWS) rows += row(list[mine], mine);
     // (folded: the title and the player's own longest, from the board or this browser)

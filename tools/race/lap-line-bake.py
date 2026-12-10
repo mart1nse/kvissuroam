@@ -41,7 +41,10 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           # the Audru circuit in Pärnu (Martin 6 Dec 2026: "bake the ideal trajectory with skids ... make sure the skids go over
           # the kerbs too"): its drives logged since 5 Dec (`CITY=parnu node tools/race/lap-lines.mjs fetch`), along its lap
           # (src/race/audru.json), drawn by src/world/prn/audruline.js; marks where a fifth of the drives slid, spread along
-          'audru': ('src/race/audru.json', 'public/data/prn/audru-line.json', '/mnt/project-files/audru-lines', 1.6, 0.55, 400, 0.2),
+          # (baked again 10 Dec 2026 from a day of everybody's time attacks since Pärnu opened, Martin: "bake audru circuit
+          # (only curcuit) with ideal lin and tire tracks now as it has seen 24h of real timeattacking": 761 drives against
+          # the first bake's 31, so the marks are fewer to a stretch, 5 in 20 m and 280 in all, or the corners read black)
+          'audru': ('src/race/audru.json', 'public/data/prn/audru-line.json', '/mnt/project-files/audru-lines', 1.6, 0.55, 280, 0.2),
           # the Audru rallycross (Martin 8 Dec 2026: "start baking the first ideal line also to the gravel ... build the ideal
           # line darker patching ontop of it"): its drives logged since 7 Dec (`CITY=parnu TRACK=rx node tools/race/lap-lines.mjs
           # fetch`), along the course's middle (src/race/audrurx.json, its half width the wider side),
@@ -52,7 +55,7 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
-MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 8) if TRACK == 'audru' else (20.0, 4) if TRACK in ('velo', 'rx') else None   # (metres, marks) see pick()
+MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK == 'audru' else (20.0, 4) if TRACK in ('velo', 'rx') else None   # (metres, marks) see pick()
 # (the velodrome: nearly every drive slides round both bends, a mark often 80 m long; 140 marks were a black field there,
 # so at most 4 starting in 20 m, 60 in all)
 LAP = json.load(open(ROOT + LAP_FILE))
@@ -76,7 +79,8 @@ CARS = {'w201': (2.665, 0.47, 1.428, None), 'crv': (2.62, 0.42, 1.565, None), 'e
         'rav4': (2.69, 0.42, 1.605, None), 'passat': (2.703, 0.38, 1.499, None), 'mazda6': (2.75, 0.4, 1.59, None),
         'bz4x': (2.85, 0.5, 1.605, None), 'f40': (2.45, 0.58, 1.6, (0.245, 0.335)), 'cgt': (2.73, 0.58, 1.587, (0.265, 0.335)),
         'audi200': (2.687, 0.41, 1.511, None), 'm3': (2.761, 0.5, 1.539, (0.245, 0.265)), 'impreza': (2.52, 0.43, 1.49, (0.235, 0.235)),
-        'focus': (2.615, 0.45, 1.55, (0.225, 0.225)), 'rocket': (2.65, 0.52, 1.64, (0.245, 0.325)), 'bus': (5.95, 0.62, 1.98, (0.275, 0.55))}
+        'focus': (2.615, 0.45, 1.55, (0.225, 0.225)), 'rocket': (2.65, 0.52, 1.64, (0.245, 0.325)), 'bus': (5.95, 0.62, 1.98, (0.275, 0.55)),
+        'lfa': (2.605, 0.52, 1.57, (0.265, 0.305)), 'murcielago': (2.665, 0.58, 1.665, (0.245, 0.335)), 'gt3rs': (2.457, 0.6, 1.606, (0.275, 0.335))}
 
 TURN_M = 8.0                 # metres either side the band's frame is smoothed over
 STEP = 0.35                  # metres between the points a drive is drawn at again
@@ -103,7 +107,9 @@ if TRACK == 'drag':
 # a little darker, a see-through layer over half the picture of a phone, with the line in it; Martin 6 Dec 2026 on his
 # Xiaomi: hitches "on the new skid mark baked velodrome", the frame rate uneven. Only the wear over this percentile of the
 # worn grid is drawn there: the line as a band, about half the track's area.
-FLOOR_PCT = float(os.environ.get('FLOOR', 45)) if TRACK == 'velo' else 0
+# (Audru from 10 Dec 2026, 761 drives: the whole track and its run-offs faintly worn, 67 % of the band's grid; over the
+# 30th percentile, 22 %: the line itself, unbroken round the lap, and less than half the old band's quads for a phone)
+FLOOR_PCT = float(os.environ.get('FLOOR', 45 if TRACK == 'velo' else 30)) if TRACK in ('velo', 'audru') else 0
 OFF = 4.0                    # a drive is off the lap where its middle is this far past the lap's half width (Pirita 2.5 until 1 Dec)
 # wear counted only where the car's middle was on hard ground (replay flag 4)? Not on Pirita since 1 Dec 2026: its kerbs'
 # footways and its cuts are grass to the map's grid, so the footways and cut corners got none; the game draws worn soil

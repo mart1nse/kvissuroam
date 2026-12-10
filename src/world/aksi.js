@@ -7,7 +7,7 @@
 // drifting a little back and forth; they are built through the work queue the first time the car comes near.
 import * as THREE from 'three';
 import { buildJogger } from './jogger.js';
-import { buildBoy, BOYS, STRIDE } from './kids.js';
+import { buildBoy, BOYS, STRIDE, clearOfCar } from './kids.js';
 import { jobs } from '../jobs.js';
 import { Parts, BOX } from '../race/landmarks.js';
 
@@ -152,7 +152,7 @@ export function createAksi(scene, world, opts = {}) {
   }
 
   // stepping aside: a runner keeps an eye on cars coming at him and moves off their line
-  const trunks = [], grad = [0, 0];
+  const trunks = [], grad = [0, 0], clear = [0, 0];
   function dodger() {
     const side = { x: 0, z: 0 };
     side.step = (car, x, z, dt) => {
@@ -186,6 +186,9 @@ export function createAksi(scene, world, opts = {}) {
   function place(r, car, s, lat, dt) {
     const P = at(s), rx = Math.cos(P.yaw), rz = Math.sin(P.yaw);
     r.side.step(car, P.x + rx * lat, P.z + rz * lat, dt);
+    // never under the car, whatever it does: out of its way at once where stepping aside was too slow
+    const push = clearOfCar(car, P.x + rx * lat + r.side.x, P.z + rz * lat + r.side.z, 0.7, clear);
+    r.side.x += push[0]; r.side.z += push[1];
     const x = P.x + rx * lat + r.side.x, z = P.z + rz * lat + r.side.z;
     r.fig.group.position.set(x, world.heightAt(x, z), z);
     if (r.yaw === null) r.yaw = P.yaw;

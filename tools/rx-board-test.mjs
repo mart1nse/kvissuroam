@@ -46,7 +46,7 @@ const put = (r, l) => r.sql.exec('INSERT INTO laps (id, track, name, car, ms, at
   ...[l.id, l.track, l.name, l.car, l.ms, l.at || now, l.day || day, l.splits, l.cp, l.inp || 'kb', l.ty, l.pen, l.hold].map((v) => v ?? null));
 put(prn, { id: 1, track: 'toomemagi', name: 'Kompott', car: 'f40', ms: 66000 });
 put(prn, { id: 2, track: 'rx', name: 'Kompott', car: 'impreza', ms: 71230, splits: '[9100,38500]', cp: '398,797' });
-put(prn, { id: 3, track: 'rx', name: 'Lumi', car: 'focus', ms: 69870, pen: 2, splits: '[8900,37900]', cp: '398,797' });
+put(prn, { id: 3, track: 'rx', name: 'Lumi', car: 'focus', ms: 69870, pen: 2, splits: '[8900,37900]', cp: '398,797', ty: 'gravel+road' });
 put(prn, { id: 4, track: 'rx', name: 'Lumi', car: 'impreza', ms: 74000 });
 prn.L.cache = null;
 const ask = async (r, path) => { const res = await r.L.fetch(new Request(`https://www.linnaring.com${path}`, { headers: { 'cf-connecting-ip': '10.1.2.3' } })); return res.json(); };
@@ -130,12 +130,15 @@ const rxPosted = posted.filter((l) => l.track === 'rx');
 check(rxPosted.length >= 1, 'laps sent to the server as track rx', rxPosted.map((l) => `${l.car} ${l.ms} cp ${l.cp} splits ${l.splits}`).join(' | '));
 check(rxPosted.every((l) => l.cp === R.CPS.join(',') && l.splits?.length === R.CPS.length && /^[0-9,]{1,80}$/.test(l.cp)), 'their split times under the server\'s way of naming checkpoints', rxPosted[0]?.cp);
 check(rxPosted.every((l) => l.k), 'each with its ticket');
+// (each with its tyres, Martin 10 Dec 2026: the kind on longest, both where the other was on over 5 s)
+check(rxPosted.every((l) => /^(road|gravel)(\+(road|gravel))?$/.test(l.ty || '')), 'each with the tyres it was driven on', rxPosted.map((l) => l.ty).join(' '));
 {
   // (the last lap's post can still be on its way: wait up to 10 s for the room to have them all)
-  const keptNow = () => prn.db.prepare("SELECT name, car, ms, splits, cp FROM laps WHERE track = 'rx' AND id > 4").all();
+  const keptNow = () => prn.db.prepare("SELECT name, car, ms, splits, cp, ty FROM laps WHERE track = 'rx' AND id > 4").all();
   for (let t = 0; t < 40 && keptNow().length < rxPosted.length; t++) await new Promise((r) => setTimeout(r, 250));
   const kept = keptNow();
   check(kept.length === rxPosted.length && kept.every((l) => l.cp === R.CPS.join(',') && JSON.parse(l.splits).length === 2), 'Pärnu\'s room keeps them, split times and all', kept.map((l) => `${l.name} ${l.car} ${l.ms} ${l.splits} ${l.cp}`).join(' | '));
+  check(kept.length && kept.every((l) => l.ty && l.ty === rxPosted.find((q) => q.ms === l.ms)?.ty), 'and the tyres each was driven on', kept.map((l) => `${l.ms} ${l.ty}`).join(' | '));
   // (the same laps to Tallinn's room: answered, none kept as saved there; only Pärnu has the course)
   const tln = room('tallinn');
   const res = await tln.L.fetch(new Request('https://www.linnaring.com/api/lap?city=tallinn', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '10.1.2.4' }, body: JSON.stringify({ laps: rxPosted }) }));
@@ -202,6 +205,10 @@ for (const [k, t] of lap.traces.entries()) {
   check(/RALLYCROSS · LAP TIMES/.test(txt), 'the tab shows RALLYCROSS · LAP TIMES', txt.slice(0, 120));
   check(/LAP RECORD/.test(txt) && /1:09\.87/.test(txt) && /Lumi/.test(txt), 'the record from the server\'s rx part', (txt.match(/LAP RECORD.{0,60}/) || [''])[0]);
   check(/\+2 S/.test(txt) || /corner cuts/.test(txt), 'the penalty and corner-cut line shown');
+  const marks = await p.$eval('#board .lr', (e) => [...e.querySelectorAll('.tymark')].map((m) => m.classList[1]).join('+'));
+  check(marks === 'gravel+road', 'the record says both tyres, the kind on longest first', marks);
+  const noTy = await p.$$eval('#board .tymark', (e) => e.length);
+  check(noTy >= 2, 'tyre marks in the table', `${noTy}`);
   if (out) await p.screenshot({ path: `${out}/1-parnu-rallycross-tab.png` });
   await p.click('#board [data-tab="toome"]');
   await p.waitForTimeout(500);

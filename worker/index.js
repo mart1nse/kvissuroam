@@ -79,6 +79,10 @@ const LIVE_KEEP = 5;              // a lap's seen places kept in storage every s
 // the other circuits whose times are kept, with that shortest time
 // (the Pirita velodrome's lap since 1 Dec 2026: 333 m round, the best about 11 s; src/race/velorules.js)
 // (and the Audru rallycross's since 8 Dec 2026, Pärnu's room only: src/race/rxrules.js, about 1060 m, a lap over 30 s)
+// a rallycross lap's tyres (src/race/rxlap.js tyresOf, 10 Dec 2026): always kept, road too, and both kinds when the
+// other was on for more than 5 s ('road+gravel': mostly road); a page from before says none (null: not known)
+const RX_TY = new Set(['road', 'gravel', 'road+gravel', 'gravel+road']);
+const rxTyres = (t) => (RX_TY.has(t) ? t : null);
 const STAGES = { raadi: 70000, [VELO_TRACK]: VELO_MIN, [RX_TRACK]: RX_LAP_MIN };
 // New laps from one address in an hour, and laps under one name in a Tartu day (a ticket saved up for hours could
 // post its laps all at once, 50 a request: thousands a minute from one script). A lap takes over 2 minutes, so one
@@ -2157,7 +2161,7 @@ export class Lobby extends DurableObject {
         const cp = typeof l?.cp === 'string' && /^[0-9,]{1,80}$/.test(l.cp) ? l.cp : null;
         // (a lap of the circuit, or a stage run with its split lines' times: src/race/raadirules.js SPLITS)
         const good = (track === TRACK || STAGES[track]) && sp && cp && sp.length === cp.split(',').length && sp.every((v, k) => v > (k ? sp[k - 1] : 0) && v < ms);
-        const row = { track, name, car, ms, at: at.toISOString(), day, splits: good ? sp : null, cp: good ? cp : null, inp: cleanInp(l?.inp), ty: l?.ty === 'gravel' ? 'gravel' : null, pen: pen || null };
+        const row = { track, name, car, ms, at: at.toISOString(), day, splits: good ? sp : null, cp: good ? cp : null, inp: cleanInp(l?.inp), ty: track === RX_TRACK ? rxTyres(l?.ty) : l?.ty === 'gravel' ? 'gravel' : null, pen: pen || null };
         // a time that would be the car's best of all time or of today, or one of its ten best, waits for its replay (see "Replays")
         const hold = this.wouldLead(row) ? 1 : null;
         this.sql.exec('INSERT INTO laps (track, name, car, ms, at, day, splits, cp, sid, inp, ty, pen, hold) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',

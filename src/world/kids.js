@@ -22,6 +22,28 @@ export const BOYS = [
   { top: 0xc3b2e6, pants: 0x2e3550, shoe: 0x3a3d4a, sole: 0xeeeeee, hair: 0xd8b878, cap: 0x8fb8e8, zip: 0x8f82b4, stand: 'phone' },   // lilac jacket, pale blue cap
 ];
 
+// Where someone on foot at (x, z) has to be moved so that the car can never touch him (Martin 10 Dec 2026: "make
+// sure that you cannot run into them"): outside the car's body grown by `m` metres, as it is now and where it will
+// be in 0.15 and 0.3 s. Out by the nearer side, and always to the side of a car that is moving. Adds to `out`'s
+// [dx, dz] (0, 0 when he is clear) and returns it.
+const AHEAD = [0, 0.15, 0.3];
+export function clearOfCar(car, x, z, m = 0.7, out = [0, 0]) {
+  out[0] = out[1] = 0;
+  if (!car) return out;
+  const s = Math.sin(car.yaw), c = Math.cos(car.yaw);          // forward (s, -c), right (c, s)
+  const wvx = car.vx * s + car.vy * c, wvz = -car.vx * c + car.vy * s;
+  const hl = (car.halfLen ?? 2.4) + m, hw = (car.halfWid ?? 1.0) + m, moving = Math.abs(car.vx) > 1.5;
+  for (const t of AHEAD) {
+    const px = x + out[0] - car.x - wvx * t, pz = z + out[1] - car.z - wvz * t;
+    const along = px * s - pz * c, across = px * c + pz * s;
+    if (Math.abs(along) >= hl || Math.abs(across) >= hw) continue;
+    const da = hl - Math.abs(along), dw = hw - Math.abs(across);
+    if (dw <= da || moving) { const k = (across >= 0 ? 1 : -1) * (dw + 0.01); out[0] += c * k; out[1] += s * k; }
+    else { const k = (along >= 0 ? 1 : -1) * (da + 0.01); out[0] += s * k; out[1] -= c * k; }
+  }
+  return out;
+}
+
 const mats = new Map(), geos = new Map();
 const mat = (hex) => { let m = mats.get(hex); if (!m) mats.set(hex, (m = new THREE.MeshLambertMaterial({ color: hex }))); return m; };
 const geo = (key, make) => { let g = geos.get(key); if (!g) geos.set(key, (g = make())); return g; };

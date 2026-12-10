@@ -4,7 +4,7 @@
 // phone; both watch a car that comes by, and step back from one that comes at them.
 // Built through the work queue the first time the car comes near, shown within VIEW metres.
 import * as THREE from 'three';
-import { buildBoy, BOYS } from './kids.js';
+import { buildBoy, BOYS, clearOfCar } from './kids.js';
 import { jobs } from '../jobs.js';
 
 // the pavement south of the road by the middle block (Kakskärkna), from the Land Board's orthophoto and
@@ -25,6 +25,7 @@ export function createKarkna(scene, world, opts = {}) {
   ];
   const boys = [];
   let queued = false, t = 0;
+  const clear = [0, 0];
 
   function* build() {
     for (let i = 0; i < H.length; i++) {
@@ -58,6 +59,9 @@ export function createKarkna(scene, world, opts = {}) {
       if (l > 3) { tx *= 3 / l; tz *= 3 / l; }
       const k = Math.min(1, dt * (l > 0.1 ? 5 : 1.2));
       b.ox += (tx - b.ox) * k; b.oz += (tz - b.oz) * k;
+      // never under the car, whatever it does (Martin 10 Dec: "make sure that you cannot run into them")
+      const push = clearOfCar(car, b.x + b.ox, b.z + b.oz, 0.7, clear);
+      b.ox += push[0]; b.oz += push[1];
       const x = b.x + b.ox, z = b.z + b.oz;
       b.fig.group.position.set(x, world.heightAt(x, z), z);
       b.fig.group.rotation.y = -b.yaw;

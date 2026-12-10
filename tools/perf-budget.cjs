@@ -62,6 +62,13 @@
 //            the whole stage measured: then the drive needs to follow the stage's new rules).
 //            Why: the stage is driven flat out, one try after another, and a hitch there costs a time (Martin,
 //            23 Nov 2026: "add raadi to the nightly check too").
+//   the other tracks (tools/freeze-profile.cjs routes velo, lap with ?audru=1&city=parnu, prnrx and drag; TRACK_DRIVES):
+//            five laps of the Pirita velodrome (a race), a lap of the Audru circuit, a lap of the Audru rallycross and the
+//            Ülenurme drag strip there and back, each as a desktop and as a phone at about its racing speed. Judged as
+//            the lap: the busy stretches over 25 and 33 ms, the longest, the frames over 33 ms, what went to the card.
+//            And the rallycross hotlapped as the Audru circuit is (pirita-audit.cjs lap=rx, see below).
+//            Why: Martin, 10 Dec 2026, "add the hitch check to all the tracks that don't have it as nightly": only
+//            Toomemägi, the Raadi stage and Pirita-Kose were driven for hitches.
 //   an old computer (light mode, the extra low setup, GRAPHICS LOW): the pieces drawn and the triangles in
 //            one frame at the Riia and Turu junction.
 //            Why: a ThinkPad T440s and a 2019 MacBook Air (two processor cores, Intel graphics) ran at 10
@@ -170,6 +177,14 @@ const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs')
 const { measure: prnMemory } = require('./prn-phone-memory.cjs');
 const { lapMemory } = require('./phone-lap-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
+// The tracks driven for short hitches besides Toomemägi's lap, the Raadi stage and Pirita-Kose: [name in the JSON, route of
+// tools/freeze-profile.cjs, the page's address, metres a frame, name in the printout] (10 Dec 2026)
+const TRACK_DRIVES = [
+  ['velo', 'velo', 'tln=1&city=tallinn', 0.45, 'velodrome drive, five laps (Tallinn)'],
+  ['audru', 'lap', 'audru=1&city=parnu', 0.8, 'Audru circuit drive, a lap (Pärnu)'],
+  ['rx', 'prnrx', 'audru=1&city=parnu', 0.5, 'Audru rallycross drive, a lap'],
+  ['drag', 'drag', '', 0.8, 'drag strip drive, there and back (Ülenurme)'],
+];
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 
 const args = process.argv.slice(2);
@@ -605,12 +620,16 @@ async function waitForServer(url, ms) {
     // with a phone's. What the graphics card itself does with new things is not seen here.)
     // (pirita: Tallinn's lap, the Pirita-Kose circuit, the race track of the second city: tools/freeze-profile.cjs takes
     // the lap from the game's own track there, ?tln=1)
-    for (const [who, touch, route, extra] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage'], ['pirita', false, 'lap', 'tln=1&city=tallinn'], ['piritaPhone', true, 'lap', 'tln=1&city=tallinn']]) {
+    // (and the other tracks, added 10 Dec 2026 when Martin asked for "the hitch check to all the tracks that don't have it":
+    // five laps of the velodrome, a lap of the Audru circuit and of the rallycross inside it, and the drag strip there and
+    // back, each as a desktop and as a phone, at about their racing speeds: `step` metres a frame at 60 a second)
+    for (const [who, touch, route, extra, step] of [['desktop', false, 'centre'], ['phone', true, 'centre'], ['lap', false, 'lap'], ['stage', false, 'stage'], ['pirita', false, 'lap', 'tln=1&city=tallinn'], ['piritaPhone', true, 'lap', 'tln=1&city=tallinn'],
+      ...TRACK_DRIVES.flatMap(([who, route, extra, step]) => [[who, false, route, extra, step], [who + 'Phone', true, route, extra, step]])]) {
       try {
         // (a drive whose profile came without idle samples cannot tell busy from waiting: once more, and
         // if that one is the same, the frames' game code time stands in, which the printout says)
-        let r = await drive({ port: PORT, route, touch, extra });
-        if (summarise(r).busyFrom !== 'profile') r = await drive({ port: PORT, route, touch, extra });
+        let r = await drive({ port: PORT, route, touch, extra, step });
+        if (summarise(r).busyFrom !== 'profile') r = await drive({ port: PORT, route, touch, extra, step });
         out.drive[who] = { ...summarise(r), errors: r.errs.slice(0, 5), slow: r.slow, doubles: r.doubles || 0, ...(r.run ? { run: r.run } : {}) };
         out.driveReport[who] = report(r, 12).slice(3);
       } catch (e) { out.drive[who] = null; out.driveReport[who] = [`the ${who} drive failed: ${e.message}`]; }
@@ -640,6 +659,9 @@ async function waitForServer(url, ms) {
     // first built the squares round the circuit again, 39 pieces and 6 jobs, a Circle K and bus shelters 400 to 1100 m off)
     try { out.hotlap.audru = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'audru', laps: 2, step: 0.8 })); }
     catch (e) { out.hotlap.audru = null; console.warn(`the audru hotlap audit failed: ${e.message}`); }
+    // (and the rallycross inside it, added 10 Dec 2026 with the other tracks' drives: its laps keep the same hold)
+    try { out.hotlap.rx = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'rx', laps: 2, step: 0.4 })); }
+    catch (e) { out.hotlap.rx = null; console.warn(`the rx hotlap audit failed: ${e.message}`); }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -836,14 +858,32 @@ async function waitForServer(url, ms) {
         ['Pirita lap drive as a phone: times the game was busy for over 16 ms, not judged', D?.busy16, null],
       );
     }
-    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome'], ['kosePhone', 'Pirita-Kose (a phone)'], ['audru', 'Audru circuit (Pärnu)']]) {
+    for (const [who, , , , name] of TRACK_DRIVES) {
+      // the other tracks (see TRACK_DRIVES), as a desktop and as a phone, by the lap's budgets
+      for (const [k, as] of [[who, ''], [who + 'Phone', ' as a phone']]) {
+        const D = out.drive[k], B = budget.drive[k], n = as ? name.replace(/ drive.*/, ' drive') + as : name;
+        checks.push(
+          [`${n}: times the game was busy for over 25 ms`, D?.busy25, B.busyOver25ms],
+          [`${n}: times the game was busy for over 33 ms`, D?.busy33, B.busyOver33ms],
+          [`${n}: longest the game was busy without a break (ms)`, D?.busyLongest, B.busyLongestMs],
+          [`${n}: frames whose game code took over 33 ms`, D?.js33, B.framesOver33ms],
+          [`${n}: pictures sent to the graphics card (megapixels)`, D?.sentMP, B.sentMP],
+          [`${n}: frames that sent over 1.1 megapixels of pictures`, D?.sent11, B.framesOver1MP],
+          [`${n}: most megapixels of pictures sent in one frame`, D?.sentMax, B.mostMPInAFrame],
+          [`${n}: page errors`, D ? D.errors.length : null, 0],
+          [`${n}: building work queued twice`, D ? D.doubles : null, 0],
+          [`${n}: times the game was busy for over 16 ms, not judged`, D?.busy16, null],
+        );
+      }
+    }
+    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome'], ['kosePhone', 'Pirita-Kose (a phone)'], ['audru', 'Audru circuit (Pärnu)'], ['rx', 'Audru rallycross (Pärnu)']]) {
       // Tallinn's laps hotlapped (see the top)
       const H = out.hotlap?.[lap], B = budget.hotlap;
       checks.push(
         [`${name} hotlap, two timed laps: building jobs queued on the second lap`, H?.laterJobs, B.laterJobs],
         // (the Audru circuit's sharp ground is kept while lapping, main.js groundKept, 9 Dec 2026: 80 megapixels came back on
         // each lap before; judged, so that the hold going is seen)
-        lap === 'audru' ? [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)`, H?.laterMP, budget.hotlapAudru.laterMP]
+        lap === 'audru' || lap === 'rx' ? [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)`, H?.laterMP, budget.hotlapAudru.laterMP]
           : [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged`, H?.laterMP, null],
         [`${name} hotlap: the map's ground tiles loaded again on the second lap, not judged`, H?.laterGround, null],
         [`${name} hotlap: pieces added to the scene on the second lap`, H?.laterAdds, B.laterAdds],
@@ -942,13 +982,14 @@ async function waitForServer(url, ms) {
   }
   if (out.tlnSpots) console.log(`Tallinn map spots ${JSON.stringify(out.tlnSpots.each)}`);
   if (out.hotlap) console.log(`Tallinn and Audru hotlaps ${JSON.stringify(out.hotlap)}`);
-  for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone']) {
+  for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone', ...TRACK_DRIVES.flatMap(([w]) => [w, w + 'Phone'])]) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);
     if (D?.errors.length) console.log(`${who} drive errors: ${D.errors.join(' | ')}`);
     // what ran in the busy stretches, when a drive figure is over (or the drive failed)
-    const said = who.startsWith('pirita') ? 'Pirita lap drive' : who + ' drive';
-    if (out.over.some((n) => n.startsWith(said) && (who !== 'pirita' || !n.includes('as a phone'))) && out.driveReport[who]) console.log(`what the page was busy with on the ${who} drive:\n` + out.driveReport[who].join('\n'));
+    const track = TRACK_DRIVES.find(([w]) => who === w || who === w + 'Phone'), phone = who.endsWith('Phone');
+    const said = track ? track[4].replace(/ drive.*/, ' drive') : who.startsWith('pirita') ? 'Pirita lap drive' : who + ' drive';
+    if (out.over.some((n) => n.startsWith(said) && ((who !== 'pirita' && !track) || n.includes('as a phone') === phone)) && out.driveReport[who]) console.log(`what the page was busy with on the ${who} drive:\n` + out.driveReport[who].join('\n'));
   }
   if (out.machine) console.log(`the machine ${JSON.stringify(out.machine)}`);
   if (out.machine?.busy) console.log(`THE MACHINE WAS BUSY WITH OTHER WORK DURING THIS RUN: ${out.machine.othersAvg} of its ${out.machine.cores} processor cores on average, over one core for ${out.machine.busySecs} s. The timing figures (the drives, the online parts) and the phone's memory through the centre read higher than they are. Run the check again alone (--force) before blaming a commit.`);

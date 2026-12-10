@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createRealTrees, TIER_NEAR } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
+import { cardOnly } from './cardonly.js';
 import { TALLINN } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
@@ -394,7 +395,7 @@ export function createBuildings(walls, hg) {
   // build.steps(sector): the same as a job's steps (`yield*` it); the sector's own data is only read
   function* steps(sector) {
     if (!sector.buildings.nv) return null;
-    const mesh = new THREE.Mesh(yield* buildingGeometrySteps(sector, walls, hg), mat);
+    const mesh = new THREE.Mesh(cardOnly(yield* buildingGeometrySteps(sector, walls, hg)), mat);   // (its own copy let go once on the graphics card, phones: cardonly.js)
     mesh.position.set(sector.x0, 0, sector.z0);      // vertices are sector-relative
     mesh.updateMatrix();
     mesh.castShadow = true;

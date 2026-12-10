@@ -33,6 +33,8 @@
 //            that the game times it, and what the phone holds after the lap and the most on the way (Martin, 9 Dec
 //            2026: his son's iPhone 13 reloaded the page "when going on the racetrack", both tracks; the passes above
 //            hop the car round with no lap running, so what the game keeps only while somebody laps was never measured).
+//            Tartu's Toomemägi lap the same since 10 Dec 2026 (the same iPhone reloading there: the lap folds round the
+//            centre, so the pictures, ground and map it passes all stayed; 930 to 970 MB after a lap, 840 since).
 //   test drive (tools/freeze-profile.cjs, once as a desktop and once as a phone): 4.5 km through the
 //            centre at 48 m/s. Judged: the stretches in which the page itself was busy without a break
 //            (how many over 0.1 s, the longest, the time in those over 50 ms), the gaps between frames
@@ -514,7 +516,7 @@ async function waitForServer(url, ms) {
     // after the lap and the most on the way, garbage included (Martin, 9 Dec 2026: the iPhone 13 reloading "when going
     // on the racetrack", Pirita-Kose and Audru; the first readings in tools/perf-budget.json, _lapPhone)
     out.phone.lap = {};
-    for (const track of ['kose', 'audru']) {
+    for (const track of ['kose', 'audru', 'toome']) {
       try {
         const m = await lapMemory({ port: PORT, track });
         for (const e of m.errors) errors.push(`${track} lap: ${e}`);
@@ -760,6 +762,8 @@ async function waitForServer(url, ms) {
     ['iPhone on a timed lap of Pirita-Kose: the most on the way, garbage included', out.phone.lap?.kose?.most, budget.phone.koseLapMostMB],
     ["iPhone after a timed lap of Pärnu's Audru circuit: total", out.phone.lap?.audru?.total, budget.phone.audruLapTotalMB],
     ['iPhone on a timed lap of Audru: the most on the way, garbage included', out.phone.lap?.audru?.most, budget.phone.audruLapMostMB],
+    ["iPhone after a timed lap of Tartu's Toomemägi: total", out.phone.lap?.toome?.total, budget.phone.toomeLapTotalMB],
+    ['iPhone on a timed lap of Toomemägi: the most on the way, garbage included', out.phone.lap?.toome?.most, budget.phone.toomeLapMostMB],
     ['graphics level tests failing (saved level, crash guard)', lost, 0],
   );
   checks.push(

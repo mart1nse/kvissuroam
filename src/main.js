@@ -36,6 +36,7 @@ import { fixRoadProps, AUDRU_AREA } from './world/roadprops.js';
 import { thinProps, handZones } from './world/propspacing.js';
 import { createJanese } from './world/janese.js';
 import { createParked } from './world/parked.js';
+import { setCardOnly } from './world/cardonly.js';
 import { createBusStops, busStopProps, busStopClear, busStopHolds, loadBusStops, STOPS } from './world/busstops.js';
 import { adsReady, extraPosters } from './world/adverts.js';
 import { createAksi, aksiProps } from './world/aksi.js';
@@ -888,8 +889,19 @@ let still = lite && !params.has('drive');
 // on is let go once the card has it (an iPhone reloaded the page from lack of memory once today's
 // hand-built streets were in): see world/phonetex.js. ?smalltex tries it on a desktop, ?smalltex=0 turns
 // it off, ?smalltex=keep only makes the pictures smaller.
+// iPhones and phones under 6 GB (tightPhone) let painted pictures rest nearer and bring them back nearer (Martin, 10 Dec
+// 2026: his son's iPhone 13 reloading on the Toomemägi lap). The lap folds round Tartu's centre, so it never gets 650 m
+// from most of what it passes and nothing rested: an emulated iPhone 13 held 930 to 970 MB on a timed lap there
+// (tools/phone-lap-memory.cjs track=toome), against about 820 for the perf check's drive through the centre. Rested
+// over 520 m and woken within 340, the card held 40 MB less; a picture comes back a little more often (one at a time,
+// 120 ms apart). The sharp ground the same way: let go 120 m past where it loads, not 260 (terrain.js tilePad).
+// (?restat=650&wakeat=420 and ?tilepad=260: as elsewhere, for comparing)
+const tightRest = tightPhone ? { restAt: 520, wakeAt: 340 } : {};
+if (params.has('restat')) Object.assign(tightRest, { restAt: +params.get('restat'), wakeAt: +params.get('wakeat') || 420 });
 let shrinker = (lite || params.has('smalltex')) && params.get('smalltex') !== '0'
-  ? createPhoneTextures(renderer, { release: params.get('smalltex') !== 'keep', rest: params.get('rest') !== '0' }) : null;   // (?rest=0: pictures of places left behind stay on the card)
+  ? createPhoneTextures(renderer, { release: params.get('smalltex') !== 'keep', rest: params.get('rest') !== '0', ...tightRest }) : null;   // (?rest=0: pictures of places left behind stay on the card)
+// (and the page's own copy of the houses, the far ground and the lap's kerbs let go once the card has them: cardonly.js)
+setCardOnly(!!shrinker);
 const part = { build: 0, draw: 0 };   // ms a frame of queued building work, and of handing the drawing to the graphics card (running averages, for the readout)
 let pace = 16.7;                 // the usual frame time in ms, for the building work's share of a frame
 let xlowRun = 0, xlowWas = 0; // seconds of driving on the two lowest levels, or above them (the mark for extra low at the next start)
@@ -1114,6 +1126,7 @@ async function boot() {
   } else { lukatiDeck(world.decks); nommeDeck(world.decks); nommeWalls(world.walls); piritaVectors(world.vectors); const [cLines, tmData, pfGot] = await Promise.all([centreLines(), tmLoad(DATA), pfLoad(DATA)]); pfData = pfGot; centreVectors(world.vectors, cLines); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); piritaSildWorld(world); piritaSildWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kadripalaceWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); patareiWalls(world.walls); noblessnerWalls(world.walls); noblessnerFrontWalls(world.walls); velodroomWalls(world.walls); selverWalls(world.walls); peetriSouthWalls(world.walls); peetriEastWalls(world.walls); peetriNorthWalls(world.walls); peetriSelverWalls(world.walls); fahleWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); aroundWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); airportWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); ukVectors(world.vectors); ukWalls(world.walls); hbWalls(world.walls); krVectors(world.vectors); krWalls(world.walls); lpVectors(world.vectors); ptVectors(world.vectors); pfVectors(world.vectors, pfData); tmVectors(world.vectors, tmData); tpVectors(world.vectors); pkVectors(world.vectors); pyVectors(world.vectors); kdVectors(world.vectors); kdWalls(world.walls); peetriRowWalls(world.walls); lgWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); t1Walls(world.walls); estoniaPstWalls(world.walls); ravalaWalls(world.walls); kangaWalls(world.walls); liivalaiaWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); Tartu maantee's medians, islands and footways (tartumnt.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   if (PLANTED.length) world.addBushes(PLANTED);    // hand-laid hedges and shrub beds as the map's leafy lumps (src/world/plantings.js)
   quality.coarseStep = coarseStep();
+  if (tightPhone || params.has('tilepad')) quality.tilePad = +params.get('tilepad') || 120;   // (see tightRest)
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
   bar.style.width = '88%';

@@ -14,6 +14,7 @@ import { createTrack, cellKey } from './race.js';
 import { junctionCorners, cornerAt } from './junctionkerbs.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
+import { cardOnly } from '../world/cardonly.js';
 
 const H = KERBS.h;            // 0.09 m (Martin, 19 Nov: first 10, then 1 cm lower with a smoother edge)
 const EDGE = 0.1;             // the rounded edge of the kerb stone
@@ -185,7 +186,7 @@ export function createTrackKerbs(world, scene) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(cardOnly(g), mat);        // (cardonly.js: never changed or read again)
     m.receiveShadow = true;
     group.add(m);
   }
@@ -210,7 +211,7 @@ export function createTrackKerbs(world, scene) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat);
+    const m = new THREE.Mesh(cardOnly(g), mat);        // (cardonly.js: never changed or read again)
     m.receiveShadow = true;
     group.add(m);
   }

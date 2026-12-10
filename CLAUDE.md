@@ -39,7 +39,10 @@ enough to make that happen at DRIVE.
   a phone held 553 MB at DRIVE and over 1000 MB after 2 km through the centre). Over 650 m away the
   card keeps only a small stand-in, and the full picture comes back from a packed copy within 420 m.
   Nothing to do for it in new code, but do not repaint a canvas after it has been shown, and mark a
-  texture `userData.keepImage` only when its own code frees and sends it again. After the car is put
+  texture `userData.keepImage` only when its own code frees and sends it again. A model that never changes once built and that
+  nothing reads back (no clicks on it, no copies made of it, not disposed and shown again) can go through `cardOnly`
+  (`src/world/cardonly.js`): on phones the page drops its own copy once the graphics card has it (10 Dec: an iPhone 13
+  on the Toomemägi lap held 930 to 970 MB, 840 since; `node tools/phone-lap-memory.cjs track=toome`). After the car is put
   somewhere (`place` in main.js) GETTING READY shows while that spot's pictures and map come back.
 - Build far-away hand-made areas only when the car comes near, not at start (look at how
   `vanemuise.js` and the other `build()` functions wait to be needed).

@@ -52,8 +52,14 @@ const JUMP_MAX = 400, JUMP_MAX_THR = 2500;
 // thr: the car has thrusters (a Rocket): its BOOST and its FLIP in the air are taken (Martin 2 Dec 2026, "let erm jump use
 // thrust and jump aswell"; from 1 Dec until then they were refused), so its flight may be pushed on, rise, and last
 // longer than a fall; what is held is the car's top speed with THRUST, the roof, the drop and the distance.
-// lx, lz: where it came down (the first touch, between samples i1 - 1 and i1), when the page says so
-export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null }, xs, zs, ys, thr = false) {
+// lx, lz: where it came down (the first touch, between samples i1 - 1 and i1), when the page says so.
+// bn: how often it bounced on the way (Martin 10 Dec 2026, "lets add bounce option": a car thrown up again by the ground,
+// the bank west of Raadi, flies on, src/world/ermjump.js): such a flight rises again and lasts longer than a fall, so
+// the plain fall's checks (no push, the time, the rise) are not held to it; its speed, the roof, the drop and the
+// distance are
+export const RISE_BOUNCE = 300;      // m: the highest a bounced flight is taken to go over its take-off (the bank's throws: 20 to 80 m)
+export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, bn = 0 }, xs, zs, ys, thr = false) {
+  if (!(Number.isInteger(bn) && bn >= 0 && bn <= 50)) return 'figures';
   const n = xs.length;
   if (!(m > 0 && m < (thr ? JUMP_MAX_THR : JUMP_MAX) && air > 0 && air < 30 && drop > 0 && drop < 60)) return 'figures';
   if (!(n >= 6 && n <= JUMP_SAMPLES && Number.isInteger(i0) && Number.isInteger(i1) && i0 >= 0 && i1 > i0 && i1 < n)) return 'samples';
@@ -73,11 +79,11 @@ export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null },
   if (yl < Math.min(ys[i1 - 1], ys[i1]) - 2 || yl > Math.max(ys[i1 - 1], ys[i1]) + 2) return 'landing';
   if (Math.abs((i1 - i0) * 0.1 - air) > 0.3) return 'air';
   const tFall = Math.sqrt(2 * drop / G);
-  if (air < tFall * 0.85 - 0.15 || (!thr && air > tFall + 1.6)) return 'air';
+  if (air < tFall * 0.85 - 0.15 || (!thr && !bn && air > tFall + 1.6)) return 'air';
   // in the air: nothing pushes it on (no thrusters: the samples are at their exact moments, so a steady flight's
   // steps along the ground only shrink, with the air's drag), and it rises no more than a kick off a skylight gives
-  if (!thr) for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
-  for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + (thr ? RISE_THR : 3)) return 'rise';
+  if (!thr && !bn) for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
+  for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + (bn ? RISE_BOUNCE : thr ? RISE_THR : 3)) return 'rise';
   // (the spot it came down on: on the line from the sample before the touch to the one after, give or take)
   if (lx !== null || lz !== null) {
     if (!(Number.isFinite(lx) && Number.isFinite(lz))) return 'spot';

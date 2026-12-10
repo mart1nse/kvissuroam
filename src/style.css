@@ -2327,6 +2327,9 @@ body.touch #towerbox .hd { font-size: 1.05em; }
 #board .jumps td.rk { color: var(--sun); font-weight: 900; font-style: italic; width: 2em; }
 #board .jumps tr.me th { color: var(--cyan); }
 #board .jumps td.when { opacity: .6; font-size: .85em; }
+/* a jump that bounced off the ground and flew on (src/world/ermjump.js, Martin 10 Dec 2026) */
+:is(#board, #jumpbox) .boing { font: italic 800 .72em var(--font); letter-spacing: .08em; color: var(--pink); white-space: nowrap; cursor: help; }
+#board .boing-note { color: var(--pink); opacity: .85; }
 svg.trk.ej path { stroke: var(--cyan); }
 
 /* ---- the Pirita velodrome's lap (src/race/velolap.js): on the oval its own panel stands where the Pirita-Kose lap's does */

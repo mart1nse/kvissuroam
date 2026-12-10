@@ -11,6 +11,7 @@ import { cleanPlate, typedPlate } from '../net/plates.js';
 import { OWN_PLATE } from '../cars/plate.js';
 import { inpIcon } from './inpicons.js';
 import { JUMP_TRACK, JUMP_TOP } from '../world/ermroof.js';
+import { boing, BOING_TIP, BOING_NOTE } from '../world/ermjump.js';
 
 // the ERM jump board's tab (Martin 30 Nov 2026: "show it as a tab also on results 😛 ERM jump, and list the top20
 // distinct players"): its card as the tracks' are, and its mark, the roof and the flight off its edge
@@ -353,9 +354,11 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     try { own = +localStorage.getItem('kvissuroam.ermJumpBest') || 0; } catch { /* no storage */ }
     const me = (mp.name || '').toLowerCase();
     const m = (r) => (watch ? `<b class="rp" data-rp="${JUMP_TRACK}|${r.id}">${r.m.toFixed(1)} M</b>` : `<b>${r.m.toFixed(1)} M</b>`);
-    const rows = (J || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${m(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
+    const bo = (r) => (r.bn ? ` <i class="boing" title="${BOING_TIP}">${boing(r.bn)}</i>` : '');
+    const rows = (J || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${m(r)}${bo(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
     return `<h3>${JUMP_ICON}ERM JUMP <small>OFF THE MUSEUM'S ROOF</small></h3>
         ${J ? (rows ? `<table class="jumps"><thead><tr><th></th><th>DRIVER</th><th>METRES</th><th>CAR</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No jumps yet: drive up the plates at the museum\'s east end and off any edge.</p>') : '<p class="small">Loading…</p>'}
+        ${(J || []).some((r) => r.bn) ? `<p class="small boing-note">${BOING_NOTE}</p>` : ''}
         ${own ? `<p class="today">YOUR BEST ${own.toFixed(1)} M</p>` : ''}`;
   }
   // (Tartu's jumps seen from Tallinn: asked of Tartu's room when its ERM JUMP tab is looked at, at most every 20 s)

@@ -56,7 +56,17 @@ export const CUT_TRACTOR = CUT_LIGHT + 5;
 const TRACTOR_SPAN = 9;
 const BEND_W = 20, BEND_BOW = 1, BEND_PAD = 6;
 // (his notes on the maps, 8 Dec 2026 17:56: [first point, last point, m further out])
-const MOVED = [[103, 117, 1.5], [0, 31, 1], [575, 599, 1], [545, 557, 1]];
+// (and 10 Dec 2026 on the penalty map: "move this one out by 2m", the right-hander at 545-557 from 1 to 3)
+const MOVED = [[103, 117, 1.5], [0, 31, 1], [575, 599, 1], [545, 557, 3]];
+// Bends shorter than the course's line says, or none (Martin 10 Dec 2026, his pins on the penalty map: "shorten the end of
+// this area to this point", "shorten the start ...", "remove this penalty area"): the point a bend ends at (BEND_ENDS) or
+// starts at (BEND_STARTS), and a point of each bend that is no bend at all (NO_BEND); past an end or before a start, on to
+// where the bend and its padding reached, the inside is no bend's (no seconds; off there counts as off the outside)
+// (the right-hander at 177-232 had both ends pinned, 189 and 205: together they left a straight drive over its inside
+// saving 19 m with no seconds (tools/race/rx-cut-audit.mjs), so only its end is shortened)
+const BEND_ENDS = [15, 205, 297, 385, 494, 775];
+const BEND_STARTS = [265];
+const NO_BEND = [529, 565];
 export const BEND = new Int8Array(N), BEND_K = new Int16Array(N).fill(-1), SHIFT = new Float32Array(N);
 {
   const T = (i) => { const a = P[wrap(i + 1)], b = P[wrap(i - 1)], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [(a[0] - b[0]) / l, (a[1] - b[1]) / l]; };
@@ -76,6 +86,10 @@ export const BEND = new Int8Array(N), BEND_K = new Int16Array(N).fill(-1), SHIFT
   for (let i = 0; i < N; i++) if (BEND[i]) BEND_K[i] = i && BEND[i - 1] === BEND[i] ? k : ++k;
   if (BEND[0] && BEND[N - 1] === BEND[0]) for (let i = 0; BEND_K[i] === 0; i++) BEND_K[i] = BEND_K[N - 1];   // (one bend over point 0)
   for (const [a, b, m] of MOVED) for (let i = a; i <= b; i++) SHIFT[i] = m;
+  const drop = (i) => { BEND[i] = 0; BEND_K[i] = -1; };
+  for (const e of BEND_ENDS) { const k = BEND_K[e]; if (k >= 0) for (let i = wrap(e + 1); BEND_K[i] === k; i = wrap(i + 1)) drop(i); }
+  for (const e of BEND_STARTS) { const k = BEND_K[e]; if (k >= 0) for (let i = wrap(e - 1); BEND_K[i] === k; i = wrap(i - 1)) drop(i); }
+  for (const e of NO_BEND) { const k = BEND_K[e]; if (k >= 0) for (let i = 0; i < N; i++) if (BEND_K[i] === k) drop(i); }
 }
 export const BENDS = Math.max(...BEND_K) + 1;
 const CUT_OF = [0, CUT_LIGHT, CUT_DEEP, CUT_TRACTOR];      // (a bend's seconds in all by its deepest cut)

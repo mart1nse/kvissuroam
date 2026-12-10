@@ -55,7 +55,8 @@ for (let i = 0; i < 12; i++) assert.equal((await post({ v: 1, city: 'tallinn', d
   ...(i < 8 ? { drive: 300, km: 6, drove: true, car: { focus: 300 }, heat: { '-3,-2': 300 } } : {}),
   ...(i < 3 ? { laps: { start: 1, finish: 1 }, lapCar: { focus: 1 }, runT: { lap: 75 } } : {}),
   ...(i === 1 || i === 2 ? { tl: { 'velo:start': 2, 'velo:finish': 1, 'velo:x': 1, 'velo:hack': 5 }, tlCar: { 'velo:focus': 1, 'velo:nocar': 3 }, runT: { velo: 40 } } : {}),
-  ...(i === 0 ? { tl: { 'tower:start': 2, 'tower:finish': 1 }, tlCar: { 'tower:impreza': 1 } } : {}) })).ok, true);
+  ...(i === 0 ? { tl: { 'tower:start': 2, 'tower:finish': 1 }, tlCar: { 'tower:impreza': 1 } } : {}),
+  ...(i === 3 ? { runT: { tower: 30, nope: 9 }, runKm: { tower: 0.4 } } : {}) })).ok, true);
 // both lobbies' same minute: 30 online in Tartu, 12 in Tallinn
 S.addLoad({ v: 1, t: clock, on: 30, drv: 20, wait: 0, cap: 100, drivers: ['A', 'B'] });
 S.addLoad({ v: 1, city: 'tallinn', t: clock + 20000, on: 12, drv: 8, wait: 0, cap: 100, drivers: ['C'] });
@@ -71,6 +72,7 @@ assert.deepEqual([tar.total.laps.finish, tln.total.laps.finish, all.total.laps.f
 assert.deepEqual(tln.total.tl, { 'velo:start': 4, 'velo:finish': 2, 'velo:x': 2, 'tower:start': 2, 'tower:finish': 1 }, 'the short laps, made-up keys dropped');
 assert.deepEqual(tln.total.tlCar, { 'velo:focus': 2, 'tower:impreza': 1 });
 assert.equal(tar.total.tl, undefined);
+assert.deepEqual([tln.total.runT.tower, tln.total.runKm.tower, tln.total.runT.nope], [30, 0.4, undefined], 'the terrace lap\'s time on the clock (10 Dec 2026)');
 assert.deepEqual(Object.keys(tar.total.heat), ['0,0']);
 assert.deepEqual(Object.keys(tln.total.heat), ['-3,-2']);
 assert.deepEqual(Object.keys(all.total.heat), ['0,0'], 'both cities: Tartu\'s map squares only');
@@ -213,6 +215,24 @@ for (const [dev, opts] of [['desktop', { viewport: { width: 1280, height: 900 },
     assert.ok(!txt.includes('DRIVING · '), `${dev} ${cty}: no "driving ·" before a hotlap`);
     assert.equal(await p.title(), `LINNARING · STATS · ${{ all: 6, tartu: 3, tallinn: 2, parnu: 1 }[cty]} ONLINE`);
     assert.equal(await p.locator('.range.city button[aria-pressed="true"]').getAttribute('data-city'), cty, 'the switch shows the city');
+    // every timed track together at the top (Martin 10 Dec 2026): the city's tracks in the table, each column's
+    // segments the whole column, the totals over them
+    const hl = await p.evaluate(() => {
+      const card = [...document.querySelectorAll('.card')].find((c) => /HOTLAPPING ON EVERY TIMED TRACK/i.test(c.querySelector('h2')?.textContent || ''));
+      if (!card) return null;
+      return { first: card === document.querySelector('.grid > .card'), rows: [...card.querySelectorAll('table.hlt tbody tr')].map((r) => r.cells[0].textContent.replace(/runs$/, '')),
+        figs: [...card.querySelectorAll('.hl .fig b')].map((b) => b.textContent),
+        fill: [...card.querySelectorAll('.hl .stk')].map((st) => Math.round([...st.children].reduce((a, d) => a + d.getBoundingClientRect().height, 0))) };
+    });
+    assert.ok(hl, `${dev} ${cty} ${per}: the hotlapping card`);
+    assert.ok(hl.first, `${dev} ${cty}: the hotlapping card first`);
+    const HLR = { tartu: ['Toomemägi', 'Majoraadi stage', 'Drag strip'], tallinn: ['Pirita-Kose', 'Velodrome', 'TV tower terrace'], parnu: ['Audru circuit', 'Audru rallycross'] };
+    assert.deepEqual(hl.rows, cty === 'all' ? [...HLR.tartu, ...HLR.tallinn, ...HLR.parnu] : HLR[cty], `${dev} ${cty}: the tracks`);
+    assert.deepEqual(hl.fill.map((h) => Math.abs(h - 200) <= 1), [true, true, true, true], `${dev} ${cty}: each column filled (${hl.fill})`);
+    // (Tartu: 6 Toomemägi laps of 80 s and 4.9 km, 12 started; 2 Majoraadi runs. Tallinn: a Pirita-Kose lap of 75 s, the
+    // velodrome's 80 s, the terrace's 30 s and 0.4 km. Pärnu: an Audru lap of 100 s, the rallycross's 160 s and 2 km)
+    const LAPS0 = { all: ['15 min', '31.8 km', '28', '18'], tartu: ['8 min', '29.4 km', '14', '8'], tallinn: ['3 min', '0.4 km', '9', '6'], parnu: ['4 min', '2.0 km', '5', '4'] }[cty];
+    assert.deepEqual(hl.figs, LAPS0, `${dev} ${cty}: the totals ${hl.figs}`);
     if (cty === 'all') {
       // (each track's hotlap its own colour)
       const cols = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.who b.hot')].map((b) => [b.className, getComputedStyle(b).color])));

@@ -39,7 +39,9 @@ const CHEV = '<svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="
 // velo: the Pirita velodrome's lap (Tallinn, src/race/velolap.js): a VELODROME tab beside PIRITA-KOSE
 // rx: the Audru rallycross's lap (Pärnu, src/race/rxlap.js; Martin 8 Dec 2026 "add rallycross to the lap times board under
 // pärnu"): a RALLYCROSS tab beside AUDRU, as the velodrome's
-export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, dragHist = null, nearTrack = null, onAway = null, velo = null, rx = null, onOtherRec = null }) {
+export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = null, carNow = () => mp.car, drag = null, dragHist = null, nearTrack = null, onAway = null, velo = null, rx = null, onOtherRec = null, dragHistAway = null }) {
+  // (Tartu's drag strip, seen from another city's garage and LAP TIMES as Tartu's own: ?drag=0 leaves it out)
+  const DRAG_AWAY = !TARTU && new URLSearchParams(location.search).get('drag') !== '0';
   // (the city's second lap, its tab and its part of the server's board: the velodrome's in Tallinn, the rallycross's in Pärnu)
   const LAP2 = velo || rx, T2 = velo ? 'velo' : rx ? 'rx' : null;
   const menu = document.querySelector('#menu');
@@ -213,7 +215,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     return `${rest.map(rowOf).join('')}<tbody class="grp${everyOpen ? ' open' : ''}"><tr class="gmain" title="${names}"><th colspan="5">${CHEV}<span>Regular everyday normal cars</span><small class="gl">${names}</small><small class="gn">${tuck.length} cars</small></th></tr></tbody>${tuck.map(rowOf).join('')}`;
   };
   // (a circuit's lists: this room's, or the other city's as its own room tells them, 'other-lap' / 'other-raadi')
-  const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo', 'other-rx': 'rx' };
+  const OTHER_SRV = { 'other-lap': 'toomemagi', 'other-raadi': 'raadi', 'other-velo': 'velo', 'other-rx': 'rx', 'other-drag': 'drag' };
   const topOf = (track) => (track.startsWith('other-') ? oc[VC()].top?.[OTHER_SRV[track]] : top?.[track]);
   let top = null, topBusy = false, topAgain = false, topAt = -1e9, topTimer = 0;
   // own best per car as the server is asked about it: car.ms,car.ms
@@ -263,7 +265,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // track: the server's name for the circuit ('toomemagi' or 'raadi')
   const watchable = (track, r) => !!(onWatch && r && mp.board?.rp?.[track]?.[r.car] === r.ms);
   // (a drag strip's time in seconds and thousandths, as on its timeslip)
-  const fmtOf = (track, ms) => (track === 'drag' ? (ms / 1000).toFixed(3) : track === 'velo' || track === 'other-velo' ? fmtTime(ms / 1000, 3) : fmtTime(ms / 1000));
+  const fmtOf = (track, ms) => (track === 'drag' || track === 'other-drag' ? (ms / 1000).toFixed(3) : track === 'velo' || track === 'other-velo' ? fmtTime(ms / 1000, 3) : fmtTime(ms / 1000));
   // (a best drag time's: a ▶ after it as on LAST DRAG RACES, Martin 4 Dec 2026 "add replays to best drag times")
   const time = (track, r) => (watchable(track, r) ? `<b class="rp${track === 'drag' ? ' dbp' : ''}" data-rp="${track}|${escapeHtml(r.car)}"${track === 'drag' ? ' title="Watch the replay"' : ''}>${fmtOf(track, r.ms)}${track === 'drag' ? '<i aria-hidden="true">▶</i>' : ''}</b>` : `<b>${fmtOf(track, r.ms)}</b>`);
   const srv = (t) => (t === 'raadi' ? 'raadi' : 'toomemagi');
@@ -288,7 +290,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     if (!TLN_FLAG || !o || o.topBusy || performance.now() - o.topAt < 3000) return;
     o.topBusy = true; o.topAt = performance.now();
     const q = new URLSearchParams({ me: mp.name || '', toomemagi: bests(otherOwn('lap', c)) });
-    if (c === 'tartu') q.set('raadi', bests(otherOwn('raadi', c)));
+    if (c === 'tartu') { q.set('raadi', bests(otherOwn('raadi', c))); if (DRAG_AWAY) q.set('drag', bests(otherOwn('drag', c))); }
     else if (c === 'tallinn') q.set('velo', bests(otherOwn('velo', c)));
     else if (c === 'parnu') q.set('rx', bests(otherOwn('rx', c)));
     fetch(apiOf(c, `/api/top?${q}`), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
@@ -339,8 +341,10 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
   // (the Majoraadi stage's own runs, as src/race/raadi.js keeps them: the ones that count carry their controller)
   // (the velodrome's own laps as src/race/velolap.js keeps them)
   // (and the rallycross's as src/race/rxlap.js keeps them)
-  const otherOwn = (id, c = VC()) => (id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : id === 'rx' ? saved('kvissuroam.rxLaps.parnu') : saved(LAPS_KEY[c]));
-  const otherPart = (id, c = VC()) => { const b = oc[c]?.board; return id === 'raadi' ? b?.raadi : id === 'velo' ? b?.velo : id === 'rx' ? b?.rx : b; };
+  // (and the drag strip's: this browser's best in each car, src/race/drag.js; its last clean runs for YOUR LAST RUNS)
+  const dragSaved = () => { try { return Object.entries(JSON.parse(localStorage.getItem('kvissuroam.drag')) || {}).filter(([, v]) => Number.isFinite(v?.et)).map(([car, v]) => ({ car, ms: Math.round(v.et * 1000), at: v.at, inp: v.inp })); } catch { return []; } };
+  const otherOwn = (id, c = VC()) => (id === 'drag' ? dragSaved() : id === 'raadi' ? saved('kvissuroam.raadi').filter((r) => r.inp && r.at >= '2026-11-26T17:20:00.000Z') : id === 'velo' ? saved('kvissuroam.veloLaps.tallinn') : id === 'rx' ? saved('kvissuroam.rxLaps.parnu') : saved(LAPS_KEY[c]));
+  const otherPart = (id, c = VC()) => { const b = oc[c]?.board; return id === 'drag' ? b?.drag : id === 'raadi' ? b?.raadi : id === 'velo' ? b?.velo : id === 'rx' ? b?.rx : b; };
   // The ERM jump board's table (the longest jump of each name, the top JUMP_TOP: worker/index.js jumpTop), on Tartu's
   // own LAP TIMES and on Tartu's seen from Tallinn (Martin 2 Dec 2026: "show erm jump lap times also on lap times part
   // of tallinn"). watch: the metres play the jump's replay (only in Tartu, whose map it needs)
@@ -380,11 +384,14 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     // to the tallinn results page". The velodrome is no card in the garage, so only here)
     const O = VC(), other = oc[O].board, otherTop = oc[O].top;
     // (Pärnu's rallycross has its card in the garage since 8 Dec 2026, and so its tab here)
-    const tracks = O === 'tartu' ? [...CITY_TRACKS[O], JUMP_CARD] : CITY_TRACKS[O];
-    const t = tracks.find((x) => x.id === otab) || tracks[0];
+    // (and Tartu's drag strip first, as on Tartu's own: Martin 10 Dec 2026, "when i look at tartu lap times from pärnu
+    // garage the ülenurme is not shown"; it had never been there, from Tallinn either)
+    const tracks = O === 'tartu' ? [...(DRAG_AWAY ? [DRAG_CARD] : []), ...CITY_TRACKS[O], JUMP_CARD] : CITY_TRACKS[O];
+    const t = tracks.find((x) => x.id === otab) || tracks.find((x) => x.id === 'toome') || tracks[0];
     const bar = tracks.length > 1 ? `<div class="btabs" role="tablist">${tracks.map((x) => `<button class="btab${x === t ? ' on' : ''}" data-otab="${x.id}" role="tab" aria-selected="${x === t}"><span>${x.name}</span></button>`).join('')}</div>` : '';
     if (t.id === JUMP_TRACK) { renderOtherJumps(bar); return; }
-    const part = otherPart(t.id), own1 = otherOwn(t.id), srvName = t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : t.id === 'rx' ? 'other-rx' : 'other-lap';
+    const dg = t.id === 'drag';
+    const part = otherPart(t.id), own1 = otherOwn(t.id), srvName = dg ? 'other-drag' : t.id === 'raadi' ? 'other-raadi' : t.id === 'velo' ? 'other-velo' : t.id === 'rx' ? 'other-rx' : 'other-lap';
     const day = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' });
     const meName = (mp.name || '').toLowerCase();
     // (what drove each lap, as on this room's own board: Martin 1 Dec 2026, the marks had never come to the other
@@ -395,19 +402,24 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const pick = (list, id) => list?.find((r) => r.car === id);
     // (the other room's five a car once they are here; till then its board's one)
     const lists = (id) => { if (otherTop?.[OTHER_SRV[srvName]]) return [topList(srvName, id, 'all'), topList(srvName, id, 'today')]; const e = pick(part?.allTime, id), d = pick(part?.today, id); return [e ? [e] : [], d ? [d] : []]; };
-    const rows = listed(order, (id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, ic, srvName), cell); });
+    const rows = listed(dg ? order.filter((id) => DRAG_LIMITS[id]) : order, (id) => { const [e, d] = lists(id); return carRows(id, srvName, e, d, own(own1, id, ic, srvName), cell); });
     const line = (l, who) => `<li>${ic(l)}<b>${fmtOf(t.id, l.ms)}</b> ${who ? `<i>${escapeHtml(l.name || '')}</i> ` : ''}${escapeHtml(cars[l.car]?.short || l.car)} <small>${l.at ? day(l.at) : ''}</small></li>`;
-    const mine = own1.slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
+    const mine = (dg ? saved('kvissuroam.dragruns') : own1).slice().sort((p, q) => (p.at < q.at ? 1 : -1)).slice(0, 5).map((l) => line(l)).join('');
     const recent = (part?.recent || []).slice(0, 20).map((l) => line(l, true)).join('');
-    const r = least(part?.allTime || []), what = t.id === 'raadi' ? 'RUNS' : 'LAPS';
+    const r = least(part?.allTime || []), what = t.id === 'raadi' || dg ? 'RUNS' : 'LAPS';
+    // (the strip's last races, as its own tab has them: asked of Tartu's room, desktops only as there)
+    if (dg) dragHistAway?.load();
+    const races = dg && dragHistAway ? `<div class="draghist"><span>LAST DRAG RACES · WINNER FIRST</span>${dragHistAway.table(30, true)}</div>` : '';
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${NAMES[VC()]} · LAP TIMES</h2>
       ${bar}
-      <p class="small">${part ? `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : t.id === 'rx' ? 'in Pärnu, round the Audru rallycross' : 'DRIVE with this track picked in the garage takes you there'}</p>
-      <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}</small>${r ? `<span class="rec"><u>RECORD</u>${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
+      <p class="small">${part ? dg ? `${part.laps} clean quarter mile${part.laps === 1 ? '' : 's'} at Ülenurme` : `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : t.id === 'rx' ? 'in Pärnu, round the Audru rallycross' : 'DRIVE with this track picked in the garage takes you there'}</p>
+      <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}${dg ? ' · 1/4 MILE ET' : ''}</small>${r ? `<span class="rec"><u>RECORD</u>${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
       <table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
-      ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div></div>
+      ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}${races}</div></div>
       <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
   }
+  // (Tartu's last drag races come in while its ÜLENURME tab is up here: drawn again)
+  dragHistAway?.watch(() => { if (!panel.classList.contains('hidden') && cityView === 'tartu' && otab === 'drag') render(); });
   // the switch between the cities' times, under the board's title
   function citySwitch() {
     if (!TLN_FLAG) return;

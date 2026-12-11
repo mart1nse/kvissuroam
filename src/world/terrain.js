@@ -3,7 +3,7 @@ import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
-import { cardOnly } from './cardonly.js';
+import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
 import { DATA } from '../city.js';
 
@@ -687,7 +687,7 @@ export function createTerrain(world, renderer, opts) {
           tex.flipY = false;                         // turned over while unpacking: an image bitmap cannot be turned later
           tex.needsUpdate = true;
           tex.addEventListener('dispose', () => bmp.close && bmp.close());
-          done(dress(tex));
+          done(dress(cardOnlyPhoto(tex)));
         }, () => plain());
     });
   }

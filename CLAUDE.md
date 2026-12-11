@@ -42,7 +42,14 @@ enough to make that happen at DRIVE.
   texture `userData.keepImage` only when its own code frees and sends it again. A model that never changes once built and that
   nothing reads back (no clicks on it, no copies made of it, not disposed and shown again) can go through `cardOnly`
   (`src/world/cardonly.js`): on phones the page drops its own copy once the graphics card has it (10 Dec: an iPhone 13
-  on the Toomemägi lap held 930 to 970 MB, 840 since; `node tools/phone-lap-memory.cjs track=toome`). After the car is put
+  on the Toomemägi lap held 930 to 970 MB, 840 since; `node tools/phone-lap-memory.cjs track=toome`). An iPhone, an iPad
+  or a phone with under 6 GB (`tightPhone` in `src/main.js`) is given more room than other phones everywhere, because its
+  browser reloads the page at a limit nobody is told and the check's count is less than a real one holds (11 Dec: the
+  same iPhone 13 reloading "in quite a bit of different places" of Tartu, after the ERM and H back to the centre):
+  house fronts at 0.45, sharp ground to 300 m, pictures resting nearer, no lap hold, a ground photo's unpacked copy let
+  go once sent (`cardOnlyPhoto`). `node tools/phone-jump-memory.cjs` drives that trip (centre, map jump to the ERM, H
+  back: 702 MB at most, 773 before; a part of the perf check). Something new that a phone keeps while it is near
+  should ask `tightPhone` for less. After the car is put
   somewhere (`place` in main.js) GETTING READY shows while that spot's pictures and map come back.
 - Build far-away hand-made areas only when the car comes near, not at start (look at how
   `vanemuise.js` and the other `build()` functions wait to be needed).

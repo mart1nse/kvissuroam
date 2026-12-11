@@ -348,6 +348,10 @@ if (!TARTU) document.body.classList.add(PARNU ? 'prn' : 'tln');       // (Tallin
 
 const $ = (s) => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+// iPhones and iPads, and phones that say they have under 6 GB: every browser on an iPhone reloads the page when it holds
+// too much, at a limit nobody is told (what is done for them: the lap hold further down, tightRest, and the lines below)
+const tightPhone = isTouch && (/iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  || (navigator.deviceMemory > 0 && navigator.deviceMemory < 6));
 if (/[?&]vp=/.test(location.search)) import('./vpcheck.js').then((m) => m.vpCheck());   // rulers to see what a phone cuts off
 document.body.classList.toggle('touch', isTouch);
 const params = new URLSearchParams(location.search);
@@ -356,6 +360,16 @@ if (!TARTU && params.get('pastel') !== '0') installPastel(THREE);    // the plac
 const quality = isTouch
   ? { pixelRatio: Math.min(devicePixelRatio, 1.5), shadow: 1024, terrainStride: 2, tileRadius: 380, treeDetail: 0, treeShadows: false, thinTrees: true, anisotropy: 4, far: 2600, loadRadius: 520, xTiles: false, roadTex: 512 }
   : { pixelRatio: Math.min(devicePixelRatio, 2), shadow: 2048, terrainStride: 1, tileRadius: 560, treeDetail: 1, treeShadows: true, thinTrees: false, anisotropy: 8, far: 5200, loadRadius: 1000, xTiles: true };
+// A tight phone (Martin, 11 Dec 2026: the iPhone 13 again, "in Tartu driving around, I think it was in ERM and then
+// respawned in city center and it crashed. however it seems to be happening in quite a bit of different places") gets
+// sharp ground to 300 m, not 380, and its house fronts painted at 0.45 (see setPaintScale below): on its screen the two
+// look the same (pictures side by side at the lap's start and on Vallikraavi), and tools/phone-jump-memory.cjs, an iPhone
+// 13 driven through the centre, out to the ERM and back with H, read 650 MB through the centre where it was 737, and
+// 570 after H where it was 649. A real iPhone holds more than that count (other players' cars, the browser's own
+// copies of photos), by how much is not known, so the room is given everywhere.
+// (?tiler=380: the sharp ground's reach in metres, for comparing; ?paint=0.6)
+if (params.has('tiler')) quality.tileRadius = +params.get('tiler') || quality.tileRadius;
+else if (tightPhone) quality.tileRadius = 300;
 // realistic trees; ?trees=old brings back the simple shapes
 quality.realTrees = params.get('trees') !== 'old';
 if (params.get('donut') === '1') { setDonutHelp(true); console.info('donut helper on (?donut=1)'); }
@@ -607,7 +621,7 @@ const lite = isTouch || !!liteWhy;
 // not seen, and painting a house front and sending it to the graphics card were among the longest single
 // steps on an old computer (0.1 s and more each, Martin's 2019 MacBook Air, 21 Nov 2026).
 if (params.has('paint')) setPaintScale(+params.get('paint') || 1);
-else if (xlow) setPaintScale(0.45);
+else if (xlow || (tightPhone && Math.min(screen.width, screen.height) < 700)) setPaintScale(0.45);   // (a tight phone, not a tablet's big screen: see quality.tileRadius above)
 else if (lite) setPaintScale(0.6);
 if (liteWhy) console.info('Light mode (small pictures, still menu, simpler parked cars):', liteWhy);
 // anonymous game stats (src/stats.js): only on www.linnaring.com
@@ -819,8 +833,6 @@ const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 30
 // 85 MB of the card). Safari and every browser on an iPhone reload the page when it holds too much, and Tartu's centre
 // already takes it to about 800; an iPhone gets the map squares and the ground built again each lap instead (the hitches
 // of the Kloostrimetsa woods, 2 Dec, were an 8 GB Android's, which keeps the hold). (?laphold=1: held on any device)
-const tightPhone = isTouch && (/iPhone|iPod|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-  || (navigator.deviceMemory > 0 && navigator.deviceMemory < 6));
 const piritaHold = () => (LAP_HOLD !== '0' && (LAP_HOLD === '1' || !tightPhone) && piritaLapping() ? lapHold : null);
 function groundHold() {
   if (!stage) return piritaHold();

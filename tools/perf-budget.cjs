@@ -35,6 +35,10 @@
 //            hop the car round with no lap running, so what the game keeps only while somebody laps was never measured).
 //            Tartu's Toomemägi lap the same since 10 Dec 2026 (the same iPhone reloading there: the lap folds round the
 //            centre, so the pictures, ground and map it passes all stayed; 930 to 970 MB after a lap, 840 since).
+//            And an iPhone put across town and back (tools/phone-jump-memory.cjs, about 6 minutes): through Tartu's
+//            centre, a map jump out to the ERM, about it, H back to the centre and on, one page (Martin, 11 Dec 2026:
+//            "I think it was in ERM and then respawned in city center and it crashed"). The most on the way and what
+//            it holds back in the centre.
 //   test drive (tools/freeze-profile.cjs, once as a desktop and once as a phone): 4.5 km through the
 //            centre at 48 m/s. Judged: the stretches in which the page itself was busy without a break
 //            (how many over 0.1 s, the longest, the time in those over 50 ms), the gaps between frames
@@ -178,6 +182,7 @@ const { sweepSpot } = require('./tln-spots-sweep.cjs');
 const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs');
 const { measure: prnMemory } = require('./prn-phone-memory.cjs');
 const { lapMemory } = require('./phone-lap-memory.cjs');
+const { jumpMemory } = require('./phone-jump-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 // The tracks driven for short hitches besides Toomemägi's lap, the Raadi stage and Pirita-Kose: [name in the JSON, route of
 // tools/freeze-profile.cjs, the page's address, metres a frame, name in the printout] (10 Dec 2026)
@@ -523,6 +528,14 @@ async function waitForServer(url, ms) {
         out.phone.lap[track] = { total: m.laps[0]?.total ?? null, most: m.most, glPeak: m.glPeak, running: m.laps[0]?.running ?? null };
       } catch (e) { out.phone.lap[track] = null; console.warn(`the iPhone's timed lap (${track}) failed:`, e.message); }
     }
+    // ---- an iPhone put across town and back (tools/phone-jump-memory.cjs, about 6 minutes): through Tartu's centre, a map
+    // jump out to the ERM, about it, H back to the centre and on, all on one page (Martin, 11 Dec 2026: the iPhone 13
+    // "in ERM and then respawned in city center and it crashed"; no other phone pass comes back to a place it left)
+    try {
+      const m = await jumpMemory({ port: PORT });
+      for (const e of m.errors) errors.push('phone across town: ' + e);
+      out.phone.jump = { most: m.most, back: m.parts['H back to the centre']?.total ?? null, on: m.parts['600 m on through the centre']?.total ?? null, erm: m.parts['about the ERM']?.total ?? null };
+    } catch (e) { out.phone.jump = null; console.warn("the iPhone's trip across town failed:", e.message); }
 
     // ---- an old computer: what the lowest graphics level asks to be drawn
     // (light mode + the extra low setup + GRAPHICS LOW, standing at the Riia and Turu junction, the heaviest
@@ -764,6 +777,8 @@ async function waitForServer(url, ms) {
     ['iPhone on a timed lap of Audru: the most on the way, garbage included', out.phone.lap?.audru?.most, budget.phone.audruLapMostMB],
     ["iPhone after a timed lap of Tartu's Toomemägi: total", out.phone.lap?.toome?.total, budget.phone.toomeLapTotalMB],
     ['iPhone on a timed lap of Toomemägi: the most on the way, garbage included', out.phone.lap?.toome?.most, budget.phone.toomeLapMostMB],
+    ["iPhone through Tartu's centre, out to the ERM and back with H: the most on the way, garbage included", out.phone.jump?.most, budget.phone.jumpMostMB],
+    ['iPhone back in the centre with H after the ERM: total', out.phone.jump?.back, budget.phone.jumpBackTotalMB],
     ['graphics level tests failing (saved level, crash guard)', lost, 0],
   );
   checks.push(

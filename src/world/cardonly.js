@@ -23,3 +23,10 @@ export function cardOnly(geo, { index = true } = {}) {
   for (const a of [...Object.values(geo.attributes), index ? geo.index : null]) if (a && !a.isInterleavedBufferAttribute) a.onUpload(letGo);
   return geo;
 }
+// A ground photo unpacked for the graphics card ahead of time (createImageBitmap, src/world/terrain.js) is held twice the
+// same way, 4 MB a tile, in memory the browser counts and the page's own figures do not: let go once it has been sent.
+export function cardOnlyPhoto(tex) {
+  if (!on || typeof tex?.image?.close !== 'function') return tex;
+  tex.onUpdate = () => { tex.onUpdate = null; try { tex.image.close(); } catch { /* gone already */ } };
+  return tex;
+}

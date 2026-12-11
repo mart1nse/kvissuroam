@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { buildCarModel } from '../cars/models/index.js';
 import { buildRack, buildLifter } from './squatter.js';
+import { buildLiftBoard } from './liftboard.js';
+import { liftClock, liftsAt } from './regulars.js';
 
 // road centre line 1955.2,1472.2 -> 2026.2,1533.2 (7.6 m wide), heading south-east
 const DIR = [0.758, 0.652], RIGHT = [-0.652, 0.758], ROAD = [1955.2, 1472.2];
@@ -74,6 +76,12 @@ export function createJanese(scene, world, opts = {}) {
   gym.rotation.y = -RACK_YAW;
   scene.add(gym);
   for (const g of [carG, gym]) g.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { o.castShadow = !!opts.shadows; o.receiveShadow = true; } });
+  // the neon plank on the rack's top bar counting his lifts (liftboard.js), facing the road like him; no shadow
+  const board = buildLiftBoard();
+  board.mesh.position.set(0, 2.3 + 0.09 + 0.25, -0.62);
+  board.mesh.rotation.y = Math.PI;
+  board.set(liftsAt());
+  gym.add(board.mesh);
 
   const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), qYaw = new THREE.Quaternion(), qTilt = new THREE.Quaternion();
   let placed = false, saveIn = 0;
@@ -174,7 +182,12 @@ export function createJanese(scene, world, opts = {}) {
     // draw calls for a few pixels, at the two corners where a player felt the stage judder every lap)
     const seen = (bmw.x - car.x) ** 2 + (bmw.z - car.z) ** 2 < VIEW * VIEW || dx * dx + dz * dz < VIEW * VIEW;
     if (carG.visible !== seen) { carG.visible = seen; gym.visible = seen; }
-    if (!far) man.update(dt);
+    if (!far) {
+      // on the shared clock: every player sees the same squat, and the plank goes up by one as he comes up
+      const now = Date.now();
+      man.update(dt, liftClock(now));
+      if (seen) board.set(liftsAt(now));
+    }
     if (far && !bmw.moving) return;
     const cb = { x: car.x, z: car.z, yaw: car.yaw, hl: car.halfLen, hw: car.halfWid };
     if (Math.abs(car.y - carG.position.y) < 2.5) {
@@ -197,5 +210,5 @@ export function createJanese(scene, world, opts = {}) {
       try { sessionStorage.setItem(KEY, JSON.stringify({ x: +bmw.x.toFixed(2), z: +bmw.z.toFixed(2), yaw: +bmw.yaw.toFixed(4) })); } catch { /* private mode */ }
     }
   }
-  return { update, bmw, man, home: HOME, rack: RACK };
+  return { update, bmw, man, board, home: HOME, rack: RACK };
 }

@@ -222,12 +222,14 @@ export function buildLifter() {
       Ar.elbow.position.copy(E); Ar.hand.position.copy(Hd);
     }
   }
-  // one rep every ~4.6 s: down 1.7 s, a beat at the bottom, drive up 1.2 s, breathe at the top
+  // one rep every ~4.6 s: down 1.7 s, a beat at the bottom, drive up 1.2 s, breathe at the top. `at`: seconds on a
+  // shared clock (janese.js passes liftClock() from regulars.js, so every player sees the same rep and the plank on
+  // the rack counts it as he comes up)
   const ease = (x) => x * x * (3 - 2 * x);
   let time = 0;
-  function update(dt) {
-    time += dt;
-    const c = time % 4.6;
+  function update(dt, at) {
+    time = at ?? time + dt;
+    const c = ((time % 4.6) + 4.6) % 4.6;
     const p = c < 1.7 ? ease(c / 1.7) : c < 1.9 ? 1 : c < 3.1 ? 1 - ease((c - 1.9) / 1.2) : 0;
     pose(p);
   }

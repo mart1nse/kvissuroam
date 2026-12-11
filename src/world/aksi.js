@@ -10,6 +10,7 @@ import { buildJogger } from './jogger.js';
 import { buildBoy, BOYS, STRIDE, clearOfCar } from './kids.js';
 import { jobs } from '../jobs.js';
 import { Parts, BOX } from '../race/landmarks.js';
+import { RUN_SPEED } from './regulars.js';
 
 const POLE = 1;
 
@@ -17,7 +18,7 @@ const POLE = 1;
 const ROAD = [[-1775.7, -13172.0], [-1778.1, -13178.7], [-1780.9, -13200.3], [-1783.2, -13213.8], [-1786.3, -13225.2],
   [-1788.3, -13231.1], [-1792.1, -13239.2], [-1800.1, -13256.3], [-1802.9, -13263.6], [-1803.2, -13267.3]];
 const HOUSE_YARD = { x: -1794.2, z: -13267, rx: 3.4, rz: 5.0 };   // the lawn between the street and the house
-const SPEED = 2.3;                                                  // m/s, an easy 8 km/h
+const SPEED = RUN_SPEED;                                             // m/s, an easy 8 km/h (2.3, regulars.js)
 const CENTRE = [-1789, -13222];
 
 // cars seen in the photos: x, z, heading (rad, 0 = north), model, colour. Stood there by parked.js.

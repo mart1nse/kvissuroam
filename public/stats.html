@@ -140,7 +140,7 @@
   footer a, .sub a { color: var(--cyan); }
   .status { color: var(--ink2); padding: 30px 0; text-align: center; }
   #online { margin-bottom: 14px; }
-  #online h2 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); margin: 0 8px 1px 0; vertical-align: middle; box-shadow: 0 0 8px var(--cyan); }
+  #online h2 .live, #regulars h2 .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); margin: 0 8px 1px 0; vertical-align: middle; box-shadow: 0 0 8px var(--cyan); }
   .who { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 6px 18px; }
   .who li { display: flex; align-items: baseline; gap: 8px; font-size: 14px; padding: 5px 0; border-bottom: 1px solid var(--line); min-width: 0; }
   .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -158,6 +158,13 @@
   .who .st b.hot.velo { color: #9ff2d8; }
   .who .st b.hot.audru { color: #c9b6ff; }
   .who .more { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; opacity: .8; }
+  #regulars { margin-bottom: 14px; }
+  #regulars .regs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 22px; margin-top: 8px; }
+  #regulars .regs div { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 10px; }
+  #regulars b { font: 800 22px/1.2 Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); text-shadow: 0 0 10px rgba(255,95,162,.45); }
+  #regulars .regs div:last-child b { text-shadow: 0 0 10px rgba(47,243,255,.4); }
+  #regulars .regs div > span { color: var(--ink2); font-size: 13.5px; }
+  #regulars small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
 </style>
 </head>
 <body>
@@ -177,6 +184,10 @@
     </div>
   </header>
   <section id="online" class="card" aria-live="polite"><h2><span class="live"></span>Online now</h2><p class="note">Loading…</p></section>
+  <section id="regulars" class="card"><h2><span class="live"></span>The regulars, live</h2><div class="regs">
+    <div><b id="reg-lifts">…</b><span>lifts by the lifter on Jänese tänav, Tartu</span><small>Barbell squats, one every 4.6 s with about 365 kg on the bar, since 17 Nov 2026: <span id="reg-tonnes">…</span> lifted. The neon plank on his rack shows the same count.</small></div>
+    <div><b id="reg-km">…</b><span>km run by the jogger on Angerja tänav, Äksi</span><small>2.3 m/s round his loop, never a stop, since 17 Nov 2026.</small></div>
+  </div></section>
   <main id="out"><p class="status">Loading…</p></main>
   <footer>Counted since 20 November 2026; Tallinn apart from Tartu since 1 December 2026, Pärnu since it opened on 9 December 2026. Visitor counts from Cloudflare Web Analytics are separate. <a href="/">Play LINNARING</a></footer>
 </div>
@@ -1275,6 +1286,28 @@
     city = b.dataset.city; view = null; frzMap = false; renderOnline(); loadOnline(); load(days);
   }); });
   load([1, 7, 30, 90, 0].indexOf(days) >= 0 ? days : 1);
+})();
+</script>
+<script>
+// The regulars' tickers (Martin 11 Dec 2026): worked out from the clock as the game does (src/world/regulars.js; keep
+// these figures the same as there). Lifts count as he comes up, 3.1 s into each 4.6 s squat.
+(function () {
+  'use strict';
+  var LIFT_T0 = Date.UTC(2026, 10, 17, 21, 41, 44), REP = 4.6, UP = 3.1, BAR_T = 0.365;
+  var RUN_T0 = Date.UTC(2026, 10, 17, 21, 59, 55), SPEED = 2.3;
+  var el = function (id) { return document.getElementById(id); };
+  var lifts = el('reg-lifts'), tonnes = el('reg-tonnes'), km = el('reg-km');
+  var f = function (n, dp) { return n.toLocaleString('en-GB', { maximumFractionDigits: dp, minimumFractionDigits: dp }); };
+  var last = -1;
+  function tick() {
+    if (document.hidden) return;
+    var now = Date.now(), t = (now - LIFT_T0) / 1000;
+    var n = t < UP ? 0 : Math.floor((t - UP) / REP) + 1;
+    if (n !== last) { last = n; lifts.textContent = f(n, 0); tonnes.textContent = f(n * BAR_T, 0) + ' t'; }
+    km.textContent = f(Math.max(0, (now - RUN_T0) / 1000 * SPEED / 1000), 3);
+  }
+  tick();
+  setInterval(tick, 200);
 })();
 </script>
 </body>

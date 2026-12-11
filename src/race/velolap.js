@@ -15,7 +15,7 @@ const LOCAL_KEY = 'kvissuroam.veloLaps.tallinn';
 const SLOW_FREE = 2;
 const NEAR = 140;              // m from the oval's middle: the panel shows (on it, or round it in the stands)
 
-export function createVeloLap({ toast, rec = null, onLap, onEvent, onPart = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
+export function createVeloLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
   let laps = [];
   try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
@@ -59,6 +59,7 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, onPart = null
   function showSplit(label, t, ref, k) {
     const own = ref?.own?.[k] ?? null, recT = ref?.rec?.[k] ?? null;
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
+    onSplit?.(t, recT != null ? recT / 1000 : null, k === 'ms');   // (for those watching this car: main.js mp.lapTell)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
     const r = panel.getBoundingClientRect();
     split.style.left = `${Math.round(r.left + r.width / 2)}px`;

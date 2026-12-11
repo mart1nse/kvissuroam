@@ -1661,8 +1661,11 @@ async function boot() {
     onLap: (lap, info) => { timedOn('toome'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
     // (Pirita-Kose: a lap given up after 15 s sends its drive so far, for the worn line; Martin 1 Dec 2026, src/race/laplines.js)
     onPart: lineAll(CITY) ? (trace, kind, car) => mp.sendPart(trace, car || carId, kind) : null,
+    // (each split and the finish, with the car's record there, to those watching this car: multiplayer.js lapTell)
+    onSplit: (t, rec, fin) => mp.lapTell(fin ? 'f' : 'c', t * 1000, rec != null ? rec * 1000 : null),
     onEvent: (k, cps) => {
-      if (k === 'start') { mp.lapMark('s'); lapMove = ''; timedOn('toome'); }
+      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s'); lapMove = ''; timedOn('toome'); }
+      if (k === 'off' || k === 'cut' || k === 'jump' || k === 'reset' || k === 'missed') mp.lapTell('x');
       // (the game stats: a lap that reached its first checkpoint, in which car; a lap ended by a jump, why it jumped)
       if (k === 'cp1') { stats.lap('cp1', carId); return; }
       stats.lap(k, cps, k === 'jump' ? lapMove || 'other' : undefined); if (k === 'jump') lapMove = '';
@@ -1688,6 +1691,7 @@ async function boot() {
     // (every lap's drive and the laps given up, for the velodrome's skid marks and worn line later: src/race/laplines.js
     // LINE_VELO; a race's penalty loops left out of the drive)
     onPart: LINE_VELO ? (trace, kind, id) => mp.sendVeloLine(trace, id || carId, { part: kind }) : null,
+    onSplit: (t, rec, fin) => mp.lapTell(fin ? 'f' : 'c', t * 1000, rec != null ? rec * 1000 : null),
     onLap: (lap, info) => {
       timedOn('velo'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000);
       if (LINE_VELO && info.trace) mp.sendVeloLine(info.trace, lap.car, { ms: lap.ms, pen: lap.pen || 0 });
@@ -1699,7 +1703,8 @@ async function boot() {
       else if (info.record) audio.chime?.('record');
     },
     onEvent: (k) => {
-      if (k === 'lap') { mp.lapMark('s'); timedOn('velo'); if (car.rocket) refillTank(car.spec.id); }
+      if (k === 'lap') { mp.lapMark('s'); mp.lapTell('s'); timedOn('velo'); if (car.rocket) refillTank(car.spec.id); }
+      if (k === 'cancel') mp.lapTell('x');
       // (the game stats: each lap clock started, a lap cancelled by its rules, a lap given penalty seconds)
       if (k === 'lap' || k === 'cancel' || k === 'pen') stats.short('velo', k === 'lap' ? 'start' : k === 'cancel' ? 'x' : 'pen');
     },
@@ -1714,6 +1719,7 @@ async function boot() {
     rec: createRecorder(mp.pose),
     // (every lap's drive and the laps given up, for the course's racing line later: src/race/laplines.js LINE_RX)
     onPart: (trace, kind, id) => mp.sendRxLine(trace, id || carId, { part: kind }),
+    onSplit: (t, rec, fin) => mp.lapTell(fin ? 'f' : 'c', t * 1000, rec != null ? rec * 1000 : null),
     // (an Audru circuit hotlap on does not stop it: driven over to the rallycross mid-lap, the circuit's lap is given up as the
     // car crosses the rallycross's line and its lap starts there; Martin 9 Dec 2026: "if i am on a hot lap in audru circuit and
     // before the end decide to drive over to the rallycross track, then cancel my circuit lap and start my cross lap when going
@@ -1734,7 +1740,8 @@ async function boot() {
       // (the circuit's lap given up without a toast: the rallycross's panel, the one shown from here, says so; its drive so far
       // goes as a given-up lap's, and the start mark that follows is this lap's, so the server times the rallycross lap)
       if (k === 'start' && race?.running) { race.cancel('CIRCUIT LAP CANCELLED', false, 'reset', true); rx.note('CIRCUIT LAP CANCELLED'); }
-      if (k === 'lap') { mp.lapMark('s'); timedOn('rx'); if (car.rocket) refillTank(car.spec.id); }
+      if (k === 'lap') { mp.lapMark('s'); mp.lapTell('s'); timedOn('rx'); if (car.rocket) refillTank(car.spec.id); }
+      if (k === 'cancel') mp.lapTell('x');
       // (the game stats since Pärnu's launch, as the velodrome's: lap clocks started, laps cancelled, laps given seconds)
       if (k === 'lap' || k === 'cancel' || k === 'pen') stats.short('rx', k === 'lap' ? 'start' : k === 'cancel' ? 'x' : 'pen');
     },
@@ -1760,8 +1767,10 @@ async function boot() {
     oldTracks: params.get('tracks') === 'old',
     rec: createRecorder(mp.pose),
     // (the green light and the finish are told to the server as they happen: it times the run itself, as it does a lap)
+    onSplit: (t, rec, fin) => mp.lapTell(fin ? 'f' : 'c', t * 1000, rec != null ? rec * 1000 : null),
     onRun: (k, run, info) => {
-      if (k === 'start') { mp.lapMark('s'); timedOn('raadi'); }
+      if (k === 'start') { mp.lapMark('s'); mp.lapTell('s', 0, null, 1); timedOn('raadi'); }
+      if (k === 'cancel') mp.lapTell('x');
       if (k === 'finish') { timedOn('raadi'); mp.lapMark('f', run.ms - (run.pen || 0) * 1000); mp.submitLap({ ...run, track: 'raadi' }, info?.trace); if (info?.record) audio.chime?.('record'); }
       // (the stage's own counts on /stats, Martin at the launch 26 Nov: "Make sure stats start coming through")
       stats.stage(k, k === 'finish' ? run : info?.why);

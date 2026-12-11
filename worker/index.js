@@ -1119,6 +1119,19 @@ export class Lobby extends DurableObject {
     }
     return n;
   }
+  // a lap's start, split, finish or end to the spectators of player id (see 'lt'), its fields checked
+  lapTold(id, m) {
+    const n = (v, max) => (Number.isFinite(v) && v >= 0 && v <= max ? Math.round(v) : undefined);
+    if (!['s', 'c', 'f', 'x', 'n'].includes(m.e)) return;
+    const out = { t: 'lt', id, e: m.e, s: n(m.s, 60000), ms: n(m.ms, 3600000) ?? 0, r: n(m.r, 3600000), i: n(m.i, 99), g: m.g === 1 ? 1 : undefined };
+    if (Array.isArray(m.sp) && m.sp.length === 3) out.sp = [n(m.sp[0], 99) ?? 0, n(m.sp[1], 3600000) ?? 0, n(m.sp[2], 3600000) ?? 0];
+    let s = null;
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment();
+      if (!a?.id || a.w !== 'watch' || a.on !== id) continue;
+      try { ws.send(s ||= JSON.stringify(out)); } catch { /* closing */ }
+    }
+  }
   // tell everyone the new spectator count of these players
   watchTold(ids, except) {
     const n = this.watchCounts(except);
@@ -2423,6 +2436,9 @@ export class Lobby extends DurableObject {
     if (this.drag.message(ws, me, m)) return;
     // a lap's start or finish, as it happens (see lapMark)
     if (m.t === 'lm') { this.lapMark(me.sid, m.e, m.ms, now, me.id, Number(m.at), m.re === 1); return; }
+    // the lap clock of a car on a timed lap, for those watching it as spectators and nobody else (Martin 11 Dec 2026:
+    // "show also that players lap timer and splits"; src/net/multiplayer.js lapTell). Only passed on, never kept or judged.
+    if (m.t === 'lt') { if (!me.ghost) this.lapTold(me.id, m); return; }
     if (m.t === 'name') {
       const name = okName(m.name);                                         // (a slur: silently not taken)
       if (!name || name === me.name || now - (me.nt || 0) < 1500) return;   // (and not a stream of renames)

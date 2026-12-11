@@ -49,6 +49,17 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     + `<button class="jump" data-act="watch-jump" title="Your car to a standstill just behind theirs (J)">JUMP TO PLAYER${touch ? '' : ' <kbd>J</kbd>'}</button>${touch ? '<button class="nextp" data-step="1" title="The next player">▶</button>' : ''}</div>`
     + '<div class="hint"><kbd>←</kbd><kbd>→</kbd> OTHER PLAYERS</div>';
   document.querySelector('#hud').appendChild(el);
+  // the watched car's lap clock and its last split (Martin 11 Dec 2026: "when I am watching someone on a hot lap or
+  // watching a replay of a record, show also that players lap timer and splits in some simple way"): where our own lap
+  // timer is, smaller. A player's from what their page tells those watching (multiplayer.js lapTell / lapView), a
+  // replay's from its own clock and the record's split times on the board.
+  const lapEl = document.createElement('div');
+  lapEl.id = 'wlap';
+  lapEl.className = 'hidden';
+  lapEl.innerHTML = '<div class="lt"><span class="lbl">LAP</span><b></b></div><div class="sp"></div>';
+  document.querySelector('#hud').appendChild(lapEl);
+  const lapLbl = lapEl.querySelector('.lbl'), lapTime = lapEl.querySelector('.lt b'), lapSp = lapEl.querySelector('.sp');
+  let lapKey = '', lapTxt = '', lapOn = false, rpSplits = null, rpOf = null;
   const elDot = el.querySelector('.who i'), elName = el.querySelector('.who b'), elCar = el.querySelector('.who .car'), elDev = el.querySelector('.who .dev'), elSt = el.querySelector('.who .st');
   const elHint = el.querySelector('.hint');
   el.querySelector('.back').addEventListener('click', (e) => { e.stopPropagation(); stop(); });
@@ -154,7 +165,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     const was = id;
     if (was) { const w = mp.remote(was); w?.el.classList.remove('watched'); if (w?.rp) mp.stopReplay(); }
     letGo(); setPaused(false); held = false; heldT = -1; barF = -1; barTxt = '';
-    id = to; lostAt = 0; uiKey = ''; uiTimer = 0;
+    id = to; lostAt = 0; uiKey = ''; uiTimer = 0; rpOf = null;
     mp.hold?.(to);
     o.el.classList.add('watched');                // (their name is in the pill)
     shown = false;                                // the camera stays on the last car until the ground there is in
@@ -173,6 +184,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     id = null; shown = away = false;
     mp.hold?.(null);
     el.classList.add('hidden');
+    lapUi(null);
     document.body.classList.remove('watching');
     if (why) toast(why, 2400);
     onStop();
@@ -279,6 +291,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
       const can = shown && built(o);
       if (can !== elScrub.classList.contains('ready')) elScrub.classList.toggle('ready', can);
     }
+    lapUi(o);
     if ((uiTimer -= dt) > 0) return;
     uiTimer = 0.25;
     const hot = p && o.live && (p[20] & 8), race = racing(id);
@@ -311,6 +324,51 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     elJump.classList.toggle('hidden', !onJump || !!o.rp);
     elJump.classList.toggle('off', !jumpable);
   }
+  // ---- the lap clock (see lapEl above), every frame while the camera is on the watched car; the page is touched only
+  // where something changed
+  const SPLIT_S = 4;                // s a split or a finish stays under the clock
+  function lapUi(o) {
+    let ms = null, run = false, g = false, sp = null;
+    if (o && shown) {
+      const rp = o.rp;
+      if (rp) {
+        // (a record lap's replay or a terrace lap's: not an ERM jump's or a drag run's)
+        if (rp.lapMs > 0 && !rp.drag && rp.track !== 'ermjump' && built(o)) {
+          if (rpOf !== rp) { rpOf = rp; rpSplits = mp.replaySplits?.(rp) || null; }
+          g = rp.track === 'raadi';
+          const t = rp.t * 1000;
+          ms = rp.ended ? rp.lapMs : Math.min(t, rp.lapMs); run = !rp.ended;
+          if (rp.ended) sp = { fin: true, ms: rp.lapMs, age: 0 };
+          else if (rpSplits) {
+            for (let i = rpSplits.length - 1; i >= 0; i--) if (rpSplits[i] > 0 && rpSplits[i] <= t) { sp = { i, ms: rpSplits[i], age: (t - rpSplits[i]) / 1000 }; break; }
+          }
+        }
+      } else {
+        const v = mp.lapView?.(o.id);
+        if (v) { ms = v.ms; run = v.run; g = v.g; sp = v.sp; }
+      }
+    }
+    if (sp && sp.age > (sp.x ? 2.5 : SPLIT_S)) sp = null;
+    const on = ms != null || !!sp;
+    if (on !== lapOn) { lapOn = on; lapEl.classList.toggle('hidden', !on); }
+    if (!on) return;
+    const txt = ms == null ? '' : run ? fmt2(ms) : fmt(ms);
+    if (txt !== lapTxt) { lapTxt = txt; lapTime.textContent = txt; }
+    // (the split line: SPLIT n, FINISH or LAP CANCELLED, with the gap to the car's record where the driver had one)
+    const key = `${g}|${run}|${ms == null}|${sp ? `${sp.i}|${sp.ms}|${sp.r}|${sp.fin}|${sp.x}` : ''}`;
+    if (key === lapKey) return;
+    lapKey = key;
+    lapLbl.textContent = g ? 'STAGE' : 'LAP';
+    lapEl.classList.toggle('fin', !run && ms != null);
+    lapEl.classList.toggle('bare', ms == null);
+    if (!sp) { lapSp.innerHTML = ''; return; }
+    if (sp.x) { lapSp.innerHTML = `<span class="x">${g ? 'RUN' : 'LAP'} CANCELLED</span>`; return; }
+    const d = sp.r > 0 ? (sp.ms - sp.r) / 1000 : null;
+    lapSp.innerHTML = `<span>${sp.fin ? 'FINISH' : `SPLIT ${(sp.i || 0) + 1}`}</span><b>${sp.fin ? fmt(sp.ms) : fmt2(sp.ms)}</b>`
+      + (d == null ? '' : `<i class="${d <= 0 ? 'ahead' : 'behind'}"><em>REC</em>${d <= 0 ? '−' : '+'}${Math.abs(d).toFixed(2)}</i>`);
+  }
+  // (a lap clock to the hundredth: 1:07.42)
+  const fmt2 = (ms) => { const c = Math.floor(ms / 10); return `${Math.floor(c / 6000)}:${String(Math.floor((c % 6000) / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };
   // (a moment of a replay, to the tenth: 1:07.4)
   const clock = (t) => { const d = Math.floor(t * 10); return `${Math.floor(d / 600)}:${String(Math.floor((d % 600) / 10)).padStart(2, '0')}.${d % 10}`; };
   const fmt = (ms) => `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(3).padStart(6, '0')}`;

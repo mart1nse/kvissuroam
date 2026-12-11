@@ -1902,6 +1902,29 @@ body.touch #people .who li.on { color: var(--cyan); }
 body.touch #people .me.back { pointer-events: auto; }
 body.touch #rlist td.n[data-on] { background: rgba(47, 243, 255, .22); border-radius: 999px; }
 body.touch.watching #touch { visibility: hidden; }
+/* the watched car's lap clock and its last split (Martin 11 Dec 2026, src/spectate.js lapUi): where our own lap timer
+   is, smaller and quieter; on phones in the lap timer's slot right of the top bar */
+#wlap { left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); padding: 5px 18px 6px; border-radius: 22px;
+  background: rgba(18, 6, 43, .5); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+#wlap.hidden { display: none; }
+#wlap.bare { background: none; }
+#wlap.bare .lt { display: none; }
+#wlap .lbl { font-size: 9px; letter-spacing: .2em; color: var(--pink); margin-right: 6px; vertical-align: 45%; }
+#wlap .lt b { font-size: clamp(22px, 2.6vw, 34px); line-height: 1; font-style: italic; font-weight: 900; color: #fff; text-shadow: 2px 2px 0 var(--hot), 0 0 10px rgba(255, 43, 214, .5); }
+#wlap.fin .lt b { color: var(--sun); }
+#wlap .sp { display: flex; justify-content: center; align-items: baseline; gap: 8px; font-size: clamp(11px, 1.1vw, 15px); text-shadow: 1px 1px 0 var(--ink); }
+#wlap .sp:empty { display: none; }
+#wlap .sp span { font-size: .72em; letter-spacing: .2em; color: var(--pink); }
+#wlap .sp span.x { color: #ff5a6e; font-size: .85em; font-weight: 800; }
+#wlap .sp b { font-style: italic; font-weight: 900; color: #fff; }
+#wlap .sp i { font-style: normal; font-weight: 900; }
+#wlap .sp i em { font-style: normal; font-size: .62em; letter-spacing: .14em; color: #fff; opacity: .8; margin-right: .3em; }
+#wlap .sp i.ahead { color: #5dff9b; }
+#wlap .sp i.behind { color: #ff5a6e; }
+body.touch #wlap { left: auto; right: var(--lapr); width: var(--lapw); transform: none; padding: 0; background: none; }
+body.touch #wlap .lt b { font-size: clamp(20px, 3.6vw, 30px); }
+body.touch #wlap .lt, body.touch #wlap .sp { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
+body.touch #wlap .sp { font-size: 11px; gap: 6px; }
 body.touch #watch { bottom: max(8px, env(safe-area-inset-bottom)); gap: 5px; font-size: 11px; }
 body.touch #watch .back, body.touch #watch .jump { font-size: 11px; padding: .8em 1.2em; }
 #watch .nextp { pointer-events: auto; border: none; border-radius: 999px; width: 3.2em; padding: .8em 0; font: 800 11px var(--font); color: #fff;

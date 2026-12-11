@@ -391,7 +391,7 @@ function loadLocal() {
 // onPart(trace, kind, car): a lap given up after PART_S seconds of it, its drive so far (src/race/laplines.js PART_S)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false }) {
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
@@ -435,6 +435,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     split.className = '';
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds('i')}`;
     st.lastSplit = `${label} · ${fmtTime(t)} ${ds('i')}`;
+    // (the time and the car's record there, for those watching this car: main.js mp.lapTell)
+    onSplit?.(t, ref?.rec ?? null, label === 'LAP');
     clearTimeout(splitTimer);
     splitTimer = setTimeout(() => split.classList.add('hidden'), 3200);
   }

@@ -116,15 +116,17 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     el.classList.toggle('paused', on);
   }
   elPP.addEventListener('pointerdown', (e) => e.stopPropagation());
-  elPP.addEventListener('click', (e) => {
-    e.stopPropagation(); elPP.blur();
+  // (the button, or Space on a desktop: Martin 11 Dec 2026, "make spacebar act as pause and if replay has ended let it
+  // act as hitting play from the start again")
+  function playPause() {
     const o = replayCar();
     if (!o || !shown || !built(o) || scrub) return;
-    if (!paused && o.rp.ended) { o.rp.t = 0; o.rp.ended = 0; o.rp.hold = false; return; }
+    if (o.rp.ended) { setPaused(false); o.rp.t = 0; o.rp.ended = 0; o.rp.hold = false; return; }
     setPaused(!paused);
     o.rp.hold = paused;
     heldT = o.rp.t;                                   // (paused where it is: the camera stays as it was, no cut)
-  });
+  }
+  elPP.addEventListener('click', (e) => { e.stopPropagation(); elPP.blur(); playPause(); });
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) elBar.addEventListener(k, letGo);
   // the slider's fill, knob and clock: moved, not laid out again (only when they change)
   function showBar(o) {
@@ -207,6 +209,8 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (e.code === 'Escape') stop();
     else if (e.code === 'KeyJ') { if (!e.repeat) jump(); }
     else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (!e.repeat) step(e.code === 'ArrowRight' ? 1 : -1); }
+    // (a replay: Space pauses and plays it, and plays an ended one from the start; never the handbrake meanwhile)
+    else if (e.code === 'Space' && replayCar()) { if (!e.repeat) playPause(); }
     else return;
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);

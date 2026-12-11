@@ -191,7 +191,7 @@ function streakTex() {
 // own) or null; online(): the server's board is known, so a time under that best is the stage record
 // rec: the run's replay recorder (src/race/replay.js), or none
 // oldTracks: the wheel tracks drawn along an ideal line, as before 26 Nov (?tracks=old, to compare)
-export function createStage({ world, scene, camera = null, toast, place, onRun, wood, beep, bestFor, refFor = null, online, onJump, readying = () => false, free = () => true, rec = null, oldTracks = false }) {
+export function createStage({ world, scene, camera = null, toast, place, onRun, onSplit = null, wood, beep, bestFor, refFor = null, online, onJump, readying = () => false, free = () => true, rec = null, oldTracks = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -770,6 +770,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     const ref = st.ref, own = ref?.own?.splits[n], rec = ref?.rec?.splits[n];
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, rec, 'BEST');
     const label = `SPLIT ${n + 1}/${SPLITS.length}`;
+    onSplit?.(t, rec != null ? rec / 1000 : null, false);   // (for those watching this car: main.js mp.lapTell)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
     st.lastSplit = `${label} · ${fmtTime(t)}${ds ? ` ${ds}` : ''}`;
     st.splitPen = st.pen;
@@ -1107,6 +1108,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
             const word = online?.() && (!all || run.ms < all.ms) ? 'STAGE RECORD' : 'YOUR BEST';
             st.phase = 'done'; st.cool = true; st.doneT = t;
             hideSplit();
+            onSplit?.(t, all?.ms > 0 ? all.ms / 1000 : null, true);
             // (a best that is not the record: its gap to the car's record, Martin 1 Dec 2026 "also show the diff to record")
             const gap = isBest && word !== 'STAGE RECORD' && all?.ms > 0 && run.ms >= all.ms ? `+${((run.ms - all.ms) / 1000).toFixed(2)} TO RECORD` : '';
             elMsg.innerHTML = isBest ? `FINISH · <i class="ahead">${pb ? `−${((pb.ms - run.ms) / 1000).toFixed(2)} · ` : ''}${word}</i>${gap ? ` · <i class="behind">${gap}</i>` : ''}` : `FINISH · <i class="behind">+${((run.ms - pb.ms) / 1000).toFixed(2)}</i>`;

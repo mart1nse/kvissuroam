@@ -828,6 +828,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
           else if (was && !asName) onNameTaken?.('');     // (ours again: the box shows it)
         }
         myWn = Number.isInteger(m.wn) ? m.wn : 0;
+        if (myWn > 0) setTimeout(lapNow, 0);         // (after this welcome is through: myId is set)
         if (typeof m.id === 'string') mine.add(m.id);
         // the lap ticket: proof of when this browser came online, sent along with every lap (see
         // "Lap tickets" in worker/index.js); kept across reconnects
@@ -921,8 +922,13 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       }
       case 'wn': {          // how many spectators watch a player (us too)
         const n = Number.isInteger(m.n) && m.n >= 0 ? Math.min(m.n, 999) : 0;
-        if (m.id === myId) myWn = n;
+        if (m.id === myId) { if (n > myWn) lapNow(); myWn = n; }
         else { const o = others.get(m.id); if (o) o.wn = n; }
+        break;
+      }
+      case 'lt': {          // the lap clock of a player we watch (lapTell)
+        const o = others.get(m.id);
+        if (o) lapHeard(o, m);
         break;
       }
       case 'clock': {
@@ -1640,8 +1646,85 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       | ((car.neutral ? GEAR_N : Math.max(1, Math.min(14, car.gear | 0))) << GEAR_SHIFT);
     return out;
   }
+  // ---- The lap clock for those watching us (Martin 11 Dec 2026: "when I am watching someone on a hot lap or watching a
+  // replay of a record, show also that players lap timer and splits in some simple way"). Each start, split, finish and
+  // cancel of a timed lap goes to the server as it happens, only while somebody watches us, and the server passes it on
+  // to those watching (worker/index.js 'lt'), never to anyone else. Each says when it happened by the stamp our positions
+  // carry (see addPose), so a watching page shows it as the car it draws crosses the line, not as the message arrives,
+  // and what the lap clock read then. A spectator who comes mid-lap is told where the lap is (lapNow, on our count going up).
+  // e: 's' a lap's start (g 1: a stage's), 'c' a split (i its number), 'f' a finish, 'x' a lap given up, 'n' the lap now;
+  // ms the lap clock then, r the car's record there (the deltas the driver sees as BEST)
+  let lapTold = null;            // the lap on now: { at: its start by our clock (ms), g, sp: its last split [i, ms, r] }
+  const frameMs = () => { const ft = document.timeline?.currentTime; return Number.isFinite(ft) ? performance.timeOrigin + ft : Date.now(); };
+  function lapTell(e, ms = 0, r = null, g = 0) {
+    if (STEALTH) return;
+    const now = frameMs();
+    if (e === 's') lapTold = { at: now, g, sp: null, n: 0 };
+    else if (!lapTold) return;
+    const m = { t: 'lt', e, s: Math.round(now) % 60000, ms: Math.max(0, Math.round(ms)) };
+    if (Number.isFinite(r) && r > 0) m.r = Math.round(r);
+    if (e === 's' && g) m.g = 1;
+    if (e === 'c') { m.i = lapTold.n++; lapTold.sp = [m.i, m.ms, m.r || 0]; }
+    if (e === 'f' || e === 'x') lapTold = null;
+    if (myWn > 0 && ws && ws.readyState === 1 && myId) send(m);
+  }
+  function lapNow() {
+    if (!lapTold || STEALTH || !(ws && ws.readyState === 1 && myId)) return;
+    const now = frameMs();
+    send({ t: 'lt', e: 'n', s: Math.round(now) % 60000, ms: Math.round(now - lapTold.at), ...(lapTold.g ? { g: 1 } : {}), ...(lapTold.sp ? { sp: lapTold.sp } : {}) });
+  }
+  // (the moment another car's stamp s was, on the clock its positions are placed by: addPose)
+  function stampT(o, s) {
+    const now = performance.now() / 1000;
+    if (!Number.isFinite(s) || o.base === undefined) return now;
+    const raw = (((Date.now() - s) % 60000) + 60000) % 60000;
+    const late = ((raw - o.base + 90000) % 60000) - 30000;
+    return now - Math.max(0, Math.min(1500, late)) / 1000;
+  }
+  const num = (v) => (Number.isFinite(v) && v >= 0 && v < 3600000 ? v : null);
+  function lapHeard(o, m) {
+    const ms = num(m.ms);
+    if (ms == null || !['s', 'c', 'f', 'x', 'n'].includes(m.e)) return;
+    const t = stampT(o, m.s), r = num(m.r) || null;
+    const q = (o.lapQ ||= []);
+    if (m.e === 'n') {
+      // (where the lap is: its last split shown if it was a moment ago)
+      const sp = Array.isArray(m.sp) ? m.sp : null;
+      q.push({ t, e: 'n', ms, g: m.g === 1 });
+      if (sp && num(sp[1]) != null && sp[1] <= ms) q.push({ t: t - (ms - sp[1]) / 1000, e: 'c', ms: sp[1], r: num(sp[2]) || null, i: Number.isInteger(sp[0]) ? sp[0] : 0, late: true });
+    } else q.push({ t, e: m.e, ms, r, i: Number.isInteger(m.i) ? m.i : 0, g: m.g === 1 });
+    q.sort((a, b) => a.t - b.t);
+    if (q.length > 12) q.splice(0, q.length - 12);
+  }
+  // A watched car's lap clock as its drawn car is now (spectate.js): { ms: the clock, run: still running, g: a stage,
+  // sp: the last split or finish { ms, r, i, fin, x: given up, age: s since } }, or null
+  function lapView(id) {
+    const o = others.get(id);
+    if (!o) return null;
+    const T = performance.now() / 1000 - (bundled ? DELAY_BUNDLED : DELAY);
+    const L = (o.lapL ||= { a: null, sp: null });
+    const q = o.lapQ;
+    while (q?.length && q[0].t <= T) {
+      const v = q.shift();
+      if (v.e === 's' || v.e === 'n') L.a = { t: v.t, ms: v.ms, run: true, g: v.g };
+      else if (v.e === 'c') { if (L.a && !v.late) L.a = { ...L.a, t: v.t, ms: v.ms }; L.sp = { t: v.t, ms: v.ms, r: v.r, i: v.i }; }
+      else if (v.e === 'f') { L.a = { t: v.t, ms: v.ms, run: false, g: L.a?.g }; L.sp = { t: v.t, ms: v.ms, r: v.r, fin: true }; }
+      else if (v.e === 'x') { L.a = null; L.sp = { t: v.t, x: true }; }
+    }
+    const p = o.pose, hot = !!(p && (p[20] & HOT));
+    // (no longer on a timed lap by its car's flag, and no word of it: given up some way that was not told)
+    if (L.a?.run && !hot && o.live) { L.hotOff ||= T; if (T - L.hotOff > 1.5) { L.a = null; L.sp = null; } } else L.hotOff = 0;
+    if (!L.a && !L.sp) return null;
+    const a = L.a, sp = L.sp && { ...L.sp, age: T - L.sp.t };
+    // (a finish stays a few seconds; a new lap started meanwhile runs under it)
+    if (!a) return sp && sp.age < 3 ? { ms: null, run: false, sp } : null;
+    if (!a.run && T - a.t > 6) { L.a = null; return null; }
+    return { ms: a.run ? a.ms + Math.max(0, T - a.t) * 1000 : a.ms, run: a.run, g: !!a.g, sp };
+  }
   function update(car, dt, active) {
     const now = performance.now() / 1000;
+    // (a lap given up by no event its module told: told to those watching as it goes)
+    if (lapTold && !hotlap()) lapTell('x');
     // send our position while anyone else is online
     sendTimer -= dt;
     shiftHold = car && car.shiftTimer > 0 ? 0.3 : shiftHold - dt;
@@ -2029,6 +2112,14 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     // somebody is watching our car as a spectator
     get watched() { return watchedNow(); },
     watchers() { return myWn; },
+    lapTell, lapView,
+    // a record replay's split times (the car's fastest lap with split times on the board is the record's own when its time is
+    // the replay's): ms each, or null
+    replaySplits(rp) {
+      const part = !rp?.track ? null : rp.track === 'toomemagi' || rp.track === board?.track ? board : board?.[rp.track];
+      const r = part?.refs?.find((x) => x.car === rp.car && x.ms === rp.lapMs && Array.isArray(x.splits));
+      return r ? r.splits : null;
+    },
     lastLap(n) { const l = lastLaps.get(n); return l && Date.now() - l.t < 10 * 60000 ? l : null; },
     setCar(id) { if (id === carId) return; carId = id; send({ t: 'car', car: id }); },
     // the online race

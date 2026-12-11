@@ -21,7 +21,7 @@ export function tyresOf(tyT, now) {
   return other > TYRES_BOTH ? `${main}+${main === 'gravel' ? 'road' : 'gravel'}` : main;
 }
 
-export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
+export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
   let laps = [];
   try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
@@ -66,6 +66,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     const at = (l) => (k === 'ms' ? l?.ms : l?.cps?.[k]) ?? null;
     const own = at(ref?.own), recT = at(ref?.rec);
     const ds = ref?.own && ref.own === ref.rec ? delta(t, own, 'ME · BEST') : delta(t, own, 'ME') + delta(t, recT, 'BEST');
+    onSplit?.(t, recT != null ? recT / 1000 : null, k === 'ms');   // (for those watching this car: main.js mp.lapTell)
     split.innerHTML = `<span>${label}</span><b>${fmtTime(t)}</b>${ds}`;
     const r = panel.getBoundingClientRect();
     split.style.left = `${Math.round(r.left + r.width / 2)}px`;

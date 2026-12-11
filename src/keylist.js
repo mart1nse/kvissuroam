@@ -1,7 +1,7 @@
 // The KEYBOARD section of the options (desktop): every key the game answers to and what it does (Martin 27 Nov: "add
 // an explainer of all keyboard buttons usable to options submenu"). Written from the code that listens to them:
 // src/input.js (driving), the input.on(...) list and the garage's own keys in src/main.js, src/race/racemode.js (1, Esc
-// on the race call), src/spectate.js (watching a player), src/race/drag.js (the drag strip). A key added there gets a
+// on the race call), src/spectate.js (watching a player or a replay), src/race/drag.js (the drag strip). A key added there gets a
 // line here. What only some cars or ?drag=1 have is listed only then.
 //   o: { wasd: WASD drives (the options' KEYS), manual: the MANUAL gearbox (the options' GEARBOX), drag: the drag strip is on, boost: the car has thrusters (BOOST and
 //        the kickflip), fans: the car has suction fans, full: the browser can go full screen }
@@ -54,6 +54,7 @@ export function keyListHtml(o) {
     ['← →', 'the next group of cars'], ['↑ ↓', 'the next car in the group'], ['Enter Space', 'DRIVE'],
     ['L', 'lap times'], ['G Esc', 'back to the car'],
   ]]);
-  groups.push(['WATCHING A PLAYER', [['← →', 'the next player'], ['Esc', 'back to your car'], ['J', 'your car, stopped, just behind theirs']]]);
+  groups.push(['WATCHING A PLAYER', [['← →', 'the next player'], ['Esc', 'back to your car'], ['J', 'your car, stopped, just behind theirs'],
+    ['Space', 'a replay: pause / play; once it has ended, again from the start']]]);
   return `<div class="keylist">${groups.map(([name, rows, note]) => `<h5>${name}</h5><dl>${rows.map(([keys, what]) => `<dt>${k(keys)}</dt><dd>${what}</dd>`).join('')}</dl>${note ? `<p>${note}</p>` : ''}`).join('')}</div>`;
 }

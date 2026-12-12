@@ -17,7 +17,9 @@ enough to make that happen at DRIVE.
   finish) with the lap's budgets for short hitches, and a phone's memory along that stage, and what a frame sends to
   the graphics card as new kinds of car arrive in a crowd of 60 (stutters with 85 to 95 online, 25 Nov), five laps of the velodrome,
   a lap of the Audru circuit and of its rallycross and the drag strip there and back, each as a desktop and a phone, for the lap's
-  short hitches (Martin, 10 Dec: "all the tracks"; a new track gets a line in `TRACK_DRIVES` of `tools/perf-budget.cjs`), and a new phone's first
+  short hitches (Martin, 10 Dec: "all the tracks"; a new track gets a line in `TRACK_DRIVES` of `tools/perf-budget.cjs` and its two budget
+  lines, `<name>` and `<name>Phone`, under `drive` in `tools/perf-budget.json`: without them the check stops in its summary after
+  an hour and a half of driving, 12 Dec), and a new phone's first
   minutes on AUTO at the lap's start (an iPhone 15 Pro Max, 29 Nov: 34 hitches in 65 s), and Tallinn (`?tln=1`): a lap of the
   Pirita-Kose circuit and a jump to three map spots with what each sends inside one drawing after GETTING READY (Martin's
   Mac, 29 Nov: 817 ms right after a jump to the song festival grounds; `node tools/tln-spots-sweep.cjs` sweeps all ten); the stage run fails if the stage cancels it, so a new stage rule
@@ -186,6 +188,12 @@ about 45 minutes, `only=flag,garage,trips,places,race,board,lap,stats`): the fla
 cities, every place at Audru by every way out, a race, the boards, a lap to Pärnu's room, /stats. A new place or way
 in Pärnu gets its line there. Run it from a copy that nothing edits (`git worktree add`): `wrangler dev` builds again
 and restarts the rooms when a source file changes under it.
+Rapla, the fourth city (`?rapla=1`, 12 Dec 2026: the EST1 Karting kart track at Ridaküla first, the town after it), has
+`node tools/rapla-city-test.mjs` (after `npm run build`; about 5 minutes): the flag off, four cities with it, a Rapla
+page's own room, lap and browser keys, the trips by the city buttons and through the garage. Until Rapla goes live
+nothing of it reaches /stats: the page sends none (`send` in `src/stats.js`) and its room tells the stats object nothing
+(three lines in `worker/index.js`; its minutes would count as Tartu's). At its launch both go, and `worker/stats.js`,
+`worker/uniq.js` and `tools/board-audit.mjs` learn the city, as they did Pärnu's (#1667).
 - What passes between cities must know every city in `CITIES` (`src/city.js`), not "the other one": the record pill
   (`src/recnote.js`), the full room's offer (`src/fullnote.js`), a drag challenge (`worker/drag.js` carries the
   city it came from and goes to), the other cities' counts, names and boards. `node tools/record-note-test.mjs`,

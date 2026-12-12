@@ -735,6 +735,7 @@ export class Lobby extends DurableObject {
     const s = { v: 1, ...(this.city !== 'tartu' ? { city: this.city } : {}), t: now, on, drv, wait: this.waiting.size, cap: max, ...this.load, gh, ghc: this.ghc, ghIds: [...ghosts], drivers };
     this.load = { ref: 0, away: 0, joined: 0, waitMs: 0 };
     this.ghostNew = new Set(); this.ghc = 0;
+    if (this.city === 'rapla') return;      // (Rapla is behind ?rapla=1: not on /stats yet, as Pärnu was until its launch)
     const p = st.get(st.idFromName('stats')).addLoad(s).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -1036,6 +1037,7 @@ export class Lobby extends DurableObject {
   raceStat(r) {
     const st = this.env?.STATS;
     if (!st) return;
+    if (this.city === 'rapla') return;
     const p = st.get(st.idFromName('stats')).addRace(this.city !== 'tartu' ? { ...r, city: this.city } : r).catch(() => {});
     this.ctx.waitUntil?.(p);
   }
@@ -1044,6 +1046,7 @@ export class Lobby extends DurableObject {
   dragStat(e) {
     const st = this.env?.STATS;
     if (!st) return;
+    if (this.city === 'rapla') return;
     const p = st.get(st.idFromName('stats')).addDrag(this.city !== 'tartu' ? { ...e, city: this.city } : e).catch(() => {});
     this.ctx.waitUntil?.(p);
   }

@@ -166,6 +166,25 @@ console.log('server: ok');
   assert.deepEqual(Object.fromEntries(r.players.map((p) => [p.name, p.hot || null])), { Toome: 'toome', Stage: null }, 'Tartu: Toomemägi; a Majoraadi run is not tagged so');
   const pa = await online('parnu', [['Audru', [-100, 170, 8], true]]);
   assert.deepEqual(pa.players.map((p) => p.hot), ['audru'], 'Pärnu: Audru');
+  // Rapla, the fourth city behind ?rapla=1 (12 Dec 2026): its kart track's hotlap is named, and its room tells /stats
+  // nothing until it goes live (its minutes would count as Tartu's: worker/stats.js knows three cities), as Pärnu's
+  // room did not before its launch; Pärnu's room does
+  const ra = await online('rapla', [['Kart', [7.6, 75.3, 8], true]]);
+  assert.deepEqual(ra.players.map((p) => p.hot), ['rapla'], 'Rapla: the kart track');
+  {
+    const told = [];
+    const say = (what) => async (x) => { told.push(`${what} ${x.city || 'tartu'}`); };
+    const STATS = { idFromName: () => 'stats', get: () => ({ addLoad: say('load'), addRace: say('race'), addDrag: say('drag') }) };
+    for (const city of ['rapla', 'parnu']) {
+      const now = RealDate.now();
+      const socks = [{ att: { id: 'A', name: 'A', car: 'focus', drv: true, w: 'map', at: now }, deserializeAttachment() { return this.att; } }];
+      const ctx = { id: city, storage: { sql: mk(), setAlarm: () => Promise.resolve() }, setWebSocketAutoResponse() {}, getWebSockets: () => socks, getWebSocketAutoResponseTimestamp: () => new RealDate(), waitUntil() {} };
+      const L = new Lobby(ctx, { LOBBY: { idFromName: (n) => ({ equals: (id) => id === n }) }, STATS });
+      L.loadTick(now); L.raceStat({ n: 2 }); L.dragStat({ k: 'run' });
+    }
+    await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual(told, ['load parnu', 'race parnu', 'drag parnu'], 'Rapla\'s room tells /stats nothing, Pärnu\'s does');
+  }
   globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
   console.log('online hotlaps: ok');
 }

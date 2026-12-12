@@ -54,9 +54,9 @@ const JUMP_MAX = 400, JUMP_MAX_THR = 2500;
 // longer than a fall; what is held is the car's top speed with THRUST, the roof, the drop and the distance.
 // lx, lz: where it came down (the first touch, between samples i1 - 1 and i1), when the page says so.
 // bn: how often it bounced on the way (Martin 10 Dec 2026, "lets add bounce option": a car thrown up again by the ground,
-// the bank west of Raadi, flies on, src/world/ermjump.js): such a flight rises again and lasts longer than a fall, so
-// the plain fall's checks (no push, the time, the rise) are not held to it; its speed, the roof, the drop and the
-// distance are
+// the bank west of Raadi, flies on, src/world/ermjump.js; and since 12 Dec one that only brushed a lip and flew on over
+// the drop behind it): such a flight rises again and lasts longer than a fall, so the plain fall's checks (no push,
+// the time, the rise) are not held to it; its speed, the roof, the drop and the distance are
 export const RISE_BOUNCE = 300;      // m: the highest a bounced flight is taken to go over its take-off (the bank's throws: 20 to 80 m)
 export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, bn = 0 }, xs, zs, ys, thr = false) {
   if (!(Number.isInteger(bn) && bn >= 0 && bn <= 50)) return 'figures';
@@ -84,15 +84,19 @@ export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, b
   // steps along the ground only shrink, with the air's drag), and it rises no more than a kick off a skylight gives
   if (!thr && !bn) for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
   for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + (bn ? RISE_BOUNCE : thr ? RISE_THR : 3)) return 'rise';
-  // (the spot it came down on: on the line from the sample before the touch to the one after, give or take)
+  // (the spot it came down on: between the sample before the touch and the one after, so no further from either than
+  // the car goes in a sample there. Until 12 Dec 2026 it had to lie on the line between the two, give or take 2 m: a
+  // car that came down into a tree or a wall is stopped there and lies a metre or two back from it by the next sample,
+  // the spot beyond both, and such jumps were refused, 760 and 374 m on 11 and 12 Dec)
+  const reach = Math.max(step(i1 - 1), step(i1)) + 2;
   if (lx !== null || lz !== null) {
     if (!(Number.isFinite(lx) && Number.isFinite(lz))) return 'spot';
-    const ax = xs[i1 - 1], az = zs[i1 - 1], bx = xs[i1], bz = zs[i1];
-    if (Math.hypot(lx - ax, lz - az) + Math.hypot(lx - bx, lz - bz) > Math.hypot(bx - ax, bz - az) + 2) return 'spot';
+    if (Math.hypot(lx - xs[i1 - 1], lz - zs[i1 - 1]) > reach || Math.hypot(lx - xs[i1], lz - zs[i1]) > reach) return 'spot';
   }
   // the distance
-  // (the take-off is after sample i0 and the landing before i1, so the jump is no longer than the line between them)
-  if (m > Math.hypot(xs[i1] - xs[i0], zs[i1] - zs[i0]) + 1.5) return 'distance';
+  // (the take-off is after sample i0 and the landing before i1, so the jump is no longer than the line between them;
+  // or, stopped dead where it came down, than the line to the sample before and what the car went in a sample then)
+  if (m > Math.max(Math.hypot(xs[i1] - xs[i0], zs[i1] - zs[i0]), Math.hypot(xs[i1 - 1] - xs[i0], zs[i1 - 1] - zs[i0]) + step(i1 - 1)) + 1.5) return 'distance';
   if (m / air > vmax) return 'speed';
   return '';
 }

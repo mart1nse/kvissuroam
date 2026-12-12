@@ -1,6 +1,6 @@
 // What an iPhone 13 holds on a timed lap of a race track: Tallinn's Pirita-Kose lap, Pärnu's Audru circuit and Tartu's
 // Toomemägi lap (10 Dec 2026: the same iPhone reloading there).
-//   node tools/phone-lap-memory.cjs [track=kose|audru|toome|both|all] [laps=1] [port=5198] [q=extra&query] [json=out.json]
+//   node tools/phone-lap-memory.cjs [track=kose|audru|toome|rapla|both|all] [laps=1] [port=5198] [q=extra&query] [json=out.json]
 //
 // Martin, 9 Dec 2026: his son's iPhone 13 "keeps refreshing/crashing when going on the racetrack", Pirita-Kose and Audru
 // alike, "was able to drive a bit". A timed lap is what the other phone passes of tools/perf-budget.cjs do not drive:
@@ -24,9 +24,10 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
 
 // one track on a fresh page: { track, laps: [{ total, canvas, gl, heap, running }], most, glPeak, errors }
 async function lapMemory({ port = 5198, track = 'kose', laps = 1, extra = '', log = () => {} } = {}) {
-  const where = track === 'audru' ? 'audru=1&city=parnu' : track === 'toome' ? 'city=tartu' : 'tln=1&city=tallinn';
+  // (track=rapla: the kart track of the fourth city, behind ?rapla=1, 12 Dec 2026)
+  const where = track === 'rapla' ? 'rapla=1&city=rapla' : track === 'audru' ? 'audru=1&city=parnu' : track === 'toome' ? 'city=tartu' : 'tln=1&city=tallinn';
   // (metres a frame: Audru's bends are tight and its lap 3 km, Pirita-Kose's 6.7 km, Toomemägi's through Tartu's centre 2.4)
-  const step = track === 'audru' || track === 'toome' ? 1.2 : 2;
+  const step = track === 'rapla' ? 0.6 : track === 'audru' || track === 'toome' ? 1.2 : 2;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const errors = [];
   try {

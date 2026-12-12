@@ -73,6 +73,8 @@
 //            Ülenurme drag strip there and back, each as a desktop and as a phone at about its racing speed. Judged as
 //            the lap: the busy stretches over 25 and 33 ms, the longest, the frames over 33 ms, what went to the card.
 //            And the rallycross hotlapped as the Audru circuit is (pirita-audit.cjs lap=rx, see below).
+//            Rapla's kart track (the fourth city, behind ?rapla=1) joined on 12 Dec 2026, driven and hotlapped
+//            the same way (lap with ?rapla=1&city=rapla, pirita-audit.cjs lap=rapla).
 //            Why: Martin, 10 Dec 2026, "add the hitch check to all the tracks that don't have it as nightly": only
 //            Toomemägi, the Raadi stage and Pirita-Kose were driven for hitches.
 //   an old computer (light mode, the extra low setup, GRAPHICS LOW): the pieces drawn and the triangles in
@@ -678,6 +680,10 @@ async function waitForServer(url, ms) {
     // (and the rallycross inside it, added 10 Dec 2026 with the other tracks' drives: its laps keep the same hold)
     try { out.hotlap.rx = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'rx', laps: 2, step: 0.4 })); }
     catch (e) { out.hotlap.rx = null; console.warn(`the rx hotlap audit failed: ${e.message}`); }
+    // (and Rapla's kart track, the fourth city behind ?rapla=1, added 12 Dec 2026 with the track: a lap of 1 km inside 250 m,
+    // its sharp ground kept as Audru's is, so a second lap builds and sends nothing)
+    try { out.hotlap.rapla = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'rapla', laps: 2, step: 0.4 })); }
+    catch (e) { out.hotlap.rapla = null; console.warn(`the rapla hotlap audit failed: ${e.message}`); }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -896,14 +902,14 @@ async function waitForServer(url, ms) {
         );
       }
     }
-    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome'], ['kosePhone', 'Pirita-Kose (a phone)'], ['audru', 'Audru circuit (Pärnu)'], ['rx', 'Audru rallycross (Pärnu)']]) {
+    for (const [lap, name] of [['kose', 'Pirita-Kose'], ['velo', 'velodrome'], ['kosePhone', 'Pirita-Kose (a phone)'], ['audru', 'Audru circuit (Pärnu)'], ['rx', 'Audru rallycross (Pärnu)'], ['rapla', 'Rapla kart track (Rapla)']]) {
       // Tallinn's laps hotlapped (see the top)
       const H = out.hotlap?.[lap], B = budget.hotlap;
       checks.push(
         [`${name} hotlap, two timed laps: building jobs queued on the second lap`, H?.laterJobs, B.laterJobs],
         // (the Audru circuit's sharp ground is kept while lapping, main.js groundKept, 9 Dec 2026: 80 megapixels came back on
         // each lap before; judged, so that the hold going is seen)
-        lap === 'audru' || lap === 'rx' ? [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)`, H?.laterMP, budget.hotlapAudru.laterMP]
+        lap === 'audru' || lap === 'rx' || lap === 'rapla' ? [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (its sharp ground is kept while lapping)`, H?.laterMP, budget.hotlapAudru.laterMP]
           : [`${name} hotlap: megapixels of pictures sent to the graphics card on the second lap (the map's sharp ground comes back each lap), not judged`, H?.laterMP, null],
         [`${name} hotlap: the map's ground tiles loaded again on the second lap, not judged`, H?.laterGround, null],
         [`${name} hotlap: pieces added to the scene on the second lap`, H?.laterAdds, B.laterAdds],
@@ -1001,7 +1007,7 @@ async function waitForServer(url, ms) {
     console.log(`${bad ? 'OVER' : max == null ? 'info' : 'ok  '} ${name}: ${v ?? 'not measured'}${max == null ? '' : ` (budget ${max})`}`);
   }
   if (out.tlnSpots) console.log(`Tallinn map spots ${JSON.stringify(out.tlnSpots.each)}`);
-  if (out.hotlap) console.log(`Tallinn and Audru hotlaps ${JSON.stringify(out.hotlap)}`);
+  if (out.hotlap) console.log(`Tallinn, Audru and Rapla hotlaps ${JSON.stringify(out.hotlap)}`);
   for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone', ...TRACK_DRIVES.flatMap(([w]) => [w, w + 'Phone'])]) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);

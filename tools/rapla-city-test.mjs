@@ -3,7 +3,7 @@
 // flag every page offers four cities and a Rapla page has its own room, its lap judged against the kart track and
 // kept under Rapla's own name, the other three cities' buttons, and its stats kept to itself until it goes live.
 //   npm run build, then node tools/rapla-city-test.mjs [port=N] [verbose=1]
-//   (starts wrangler dev on 8796 itself, with an empty store; port=N uses one already up; about 8 minutes)
+//   (starts wrangler dev on 8796 itself, with an empty store; port=N uses one already up; about 15 minutes)
 // Run it from a copy nothing edits (git worktree add): wrangler dev builds again when a source file changes.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -108,6 +108,54 @@ await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => 
 await sleep(3000);
 check('a Rapla page sends no stats (kept out of /stats until it goes live)', p.posts.length === 0, `${p.posts.length} sent`);
 check('a Rapla page: no page errors', !p.errs.length, p.errs.join(' | '));
+await p.context().close();
+
+// ---- 4. the trips: the city button while driving, the garage's toggle and DRIVE, and back
+console.log('\nTRIPS TO RAPLA AND BACK');
+const where = () => (document.body.classList.contains('rpl') ? 'rapla' : document.body.classList.contains('prn') ? 'parnu' : document.body.classList.contains('tln') ? 'tallinn' : 'tartu');
+const arrived = async (pg, city) => {
+  for (let t0 = Date.now(); Date.now() - t0 < 240000; await sleep(300)) {
+    try { if (await pg.evaluate(`window.__game?.race?.() && __game.mode === 'drive' && !__game.flying && __game.mp().online && (${where})() === '${city}'`)) { await sleep(3000); return true; } } catch { /* the page is changing */ }
+  }
+  return false;
+};
+const onLap = (pg) => pg.evaluate(() => { const c = __game.car; let d = 1e9; for (const q of __game.race().track.P) d = Math.min(d, Math.hypot(q[0] - c.x, q[1] - c.z)); return { url: location.search, d: Math.round(d), kept: localStorage.getItem('kvissuroam.city'), points: __game.race().track.P.length }; });
+p = await open('Tripper', '?rapla=1&q=low&trees=old', 'w201');
+await p.click('[data-act="city"][data-city="rapla"]');
+check('the RAPLA button takes a Tartu driver to Rapla, driving, online', await arrived(p, 'rapla'), await p.evaluate(() => `${location.search} ${window.__game?.mode} ${document.body.className}`).catch(() => 'page gone'));
+let t = await onLap(p);
+check('the flag stays in the address, the car stands on the kart track, the browser remembers Rapla', /rapla=1/.test(t.url) && t.points === 512 && t.d < 8 && t.kept === 'rapla', JSON.stringify(t));
+r = await roomOf('rapla');
+for (let t0 = Date.now(); r.total !== 1 && Date.now() - t0 < 15000; await sleep(1000)) r = await roomOf('rapla');
+check('and is in Rapla\'s room, gone from Tartu\'s', r.total === 1 && (await roomOf('tartu')).total === 0, `${r.total}`);
+// the garage: Rapla's card, then DRIVE with Pärnu picked
+await p.keyboard.press('KeyG');
+await p.waitForFunction(() => __game.mode === 'menu', null, { timeout: 15000 }); await sleep(800);
+let g = await p.evaluate(() => ({ on: document.querySelector('.tcity .on')?.dataset.city, cards: [...document.querySelectorAll('#trackpick .tcard')].map((x) => `${x.dataset.track}:${x.querySelector('.nm').innerText.replace(/\s+/g, ' ')}`).join() }));
+check('Rapla\'s garage shows Rapla picked and the kart track\'s card', g.on === 'rapla' && /toome:RAPLA KARDIRADA/.test(g.cards), JSON.stringify(g));
+await p.click('.tcity [data-city="parnu"]'); await sleep(1200);
+g = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#trackpick .tcard')].map((x) => x.dataset.track).join(), away: __game.board().away?.city || null }));
+check('picking Pärnu there shows Pärnu\'s tracks', g.cards === 'toome,rx' && g.away === 'parnu', JSON.stringify(g));
+await p.click('#drive');
+check('and DRIVE goes to Pärnu', await arrived(p, 'parnu'), await p.evaluate(() => `${location.search} ${document.body.className}`).catch(() => 'page gone'));
+check('Pärnu\'s driving screen has the other three cities\' buttons', (await pills(p)) === 'tartu,tallinn,rapla', await pills(p));
+await p.click('[data-act="city"][data-city="rapla"]');
+check('the RAPLA button takes a Pärnu driver to Rapla', await arrived(p, 'rapla'));
+// from Tartu's garage: Rapla picked in the toggle, DRIVE
+await p.click('[data-act="city"][data-city="tartu"]');
+check('the TARTU button takes a Rapla driver to Tartu', await arrived(p, 'tartu'));
+t = await p.evaluate(() => ({ url: location.search, points: __game.race().track.P.length }));
+check('Tartu again: its own lap, the flag still in the address', /rapla=1/.test(t.url) && t.points !== 512, JSON.stringify(t));
+await p.keyboard.press('KeyG');
+await p.waitForFunction(() => __game.mode === 'menu', null, { timeout: 15000 }); await sleep(800);
+await p.click('.tcity [data-city="rapla"]'); await sleep(1200);
+g = await p.evaluate(() => ({ cards: [...document.querySelectorAll('#trackpick .tcard')].map((x) => `${x.dataset.track}:${x.querySelector('.nm').innerText.replace(/\s+/g, ' ')}`).join(), away: __game.board().away?.city || null, bg: getComputedStyle(document.querySelector('#menu')).backgroundImage.slice(-40), body: document.body.className }));
+check('Tartu\'s garage with Rapla picked shows the kart track\'s card', /toome:RAPLA KARDIRADA/.test(g.cards) && g.away === 'rapla', JSON.stringify(g));
+await p.click('#drive');
+check('and DRIVE goes to Rapla', await arrived(p, 'rapla'));
+t = await onLap(p);
+check('onto the kart track', t.points === 512 && t.d < 8, JSON.stringify(t));
+check('the trips: no page errors', !p.errs.length, p.errs.join(' | '));
 await p.context().close();
 
 const failed = results.filter((x) => !x.ok);

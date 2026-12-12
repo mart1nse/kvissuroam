@@ -5,9 +5,9 @@
 // Each outline is drawn as the old Toomemägi map was (src/race/outline.js: a thin neon tube, the start line
 // across it) with its bright dot and tail going round, Raadi's from the start to the finish and again
 // (Martin 23 Nov: "the same old animation should be there going through the lap ... also the raadi one").
-import { TOOME as TRACK, PIRITA, AUDRU } from './circuit.js';
+import { TOOME as TRACK, PIRITA, AUDRU, RAPLA_LAP } from './circuit.js';
 import RX from './audrurx.json';
-import { TALLINN, PARNU, TLN_FLAG, AUDRU_FLAG, CITY } from '../city.js';
+import { TALLINN, PARNU, RAPLA, TLN_FLAG, AUDRU_FLAG, RAPLA_FLAG, CITY } from '../city.js';
 import { stagePath, STAGE_KM } from './raadi.js';
 import { fmtTime, escapeHtml } from './race.js';
 import { IN as V_IN, OUT as V_OUT, se as vSe, toXZ as vXZ, FIN_U, FIN_V0, FIN_V1 } from './velorules.js';
@@ -36,10 +36,13 @@ const pirita = TLN_FLAG ? loopPath(PIRITA.pts) : null;
 const audru = AUDRU_FLAG ? loopPath(AUDRU.pts, 1000, 60, 2) : null;
 // ... and its rallycross (Martin 7 Dec 2026), from its finish line (the start line drawn across the first point)
 const rxPath = AUDRU_FLAG ? loopPath([...RX.pts.slice(RX.finish), ...RX.pts.slice(0, RX.finish)], 1000, 60, 2, true, 10) : null;
+// Rapla's kart track (?rapla=1, Martin 12 Dec 2026), its start line across the grid straight (a kart track is narrow: a short line)
+const rapla = RAPLA_FLAG ? loopPath(RAPLA_LAP.pts, 1000, 60, 1, true, 16) : null;
 // the small marks used beside a lap in the lists (as big as the controller marks)
 export const TRACK_ICON = {
   // (in Tallinn the circuit's id stays 'toome': src/race/circuit.js)
-  toome: PARNU ? `<svg class="trk" viewBox="0 0 ${audru.w} ${audru.h}" role="img" aria-label="AUDRU CIRCUIT"><title>AUDRU CIRCUIT</title><path d="${audru.d}"/></svg>`
+  toome: RAPLA ? `<svg class="trk" viewBox="0 0 ${rapla.w} ${rapla.h}" role="img" aria-label="RAPLA KARDIRADA"><title>RAPLA KARDIRADA</title><path d="${rapla.d}"/></svg>`
+    : PARNU ? `<svg class="trk" viewBox="0 0 ${audru.w} ${audru.h}" role="img" aria-label="AUDRU CIRCUIT"><title>AUDRU CIRCUIT</title><path d="${audru.d}"/></svg>`
     : TALLINN ? `<svg class="trk" viewBox="0 0 ${pirita.w} ${pirita.h}" role="img" aria-label="PIRITA-KOSE"><title>PIRITA-KOSE</title><path d="${pirita.d}"/></svg>`
     : `<svg class="trk" viewBox="0 0 ${toome.w} ${toome.h}" role="img" aria-label="TOOMEMÄGI"><title>TOOMEMÄGI</title><path d="${toome.d}"/></svg>`,
   raadi: `<svg class="trk rd" viewBox="0 0 ${raadi.w} ${raadi.h}" role="img" aria-label="MAJORAADI"><title>MAJORAADI</title><path d="${raadi.d}"/></svg>`,
@@ -74,9 +77,12 @@ const AUDRU_CARD = AUDRU_FLAG && { id: 'toome', name: 'AUDRU CIRCUIT', rows: ['A
 // and its rallycross (Martin 8 Dec 2026: "add rallycross to the pärnu garage section as an additional card"): DRIVE with
 // it picked puts the car on the gravel before its finish line, gravel tyres on (main.js goRx); the dot goes round as fast as on the circuit's card
 const RX_CARD = AUDRU_FLAG && { id: 'rx', name: 'RALLYCROSS', rows: ['AUDRU', 'RALLYCROSS'], km: (RX.pts.length / 1000).toFixed(2), surface: 'GRAVEL', meta: 'GRAVEL AND TARMAC · FLYING LAPS', modes: [['', 'TIME ATTACK']], path: rxPath, loop: true, secs: 3 };
-export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : PARNU ? [AUDRU_CARD, RX_CARD] : [TOOME_CARD, RAADI_CARD];
+// Rapla's one track (?rapla=1): the EST1 Karting kart track at Ridaküla, under Toomemägi's id as the other cities' circuits are;
+// a lap of the dot as long per km as Audru's (a kart track's 1 km is slow: it takes 4 s)
+const RAPLA_CARD = RAPLA_FLAG && { id: 'toome', name: 'RAPLA KARDIRADA', rows: ['RAPLA', 'KARDIRADA'], km: (RAPLA_LAP.length / 1000).toFixed(2), surface: 'ASPHALT', meta: 'RIDAKÜLA · KART TRACK', modes: [['race', 'ONLINE RACES'], ['', 'TIME ATTACK']], path: rapla, loop: true, secs: 4 };
+export const TRACKS = TALLINN ? [PIRITA_CARD, VELO_CARD] : PARNU ? [AUDRU_CARD, RX_CARD] : RAPLA ? [RAPLA_CARD] : [TOOME_CARD, RAADI_CARD];
 // each city's cards: the other city's are shown in this one's garage too (Martin 28 Nov 2026, see createTrackPicker)
-export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [] };
+export const CITY_TRACKS = { tartu: [TOOME_CARD, RAADI_CARD], tallinn: PIRITA_CARD ? [PIRITA_CARD, VELO_CARD] : [], parnu: AUDRU_CARD ? [AUDRU_CARD, RX_CARD] : [], rapla: RAPLA_CARD ? [RAPLA_CARD] : [] };
 
 // The choice of city (?tln=1, Martin 28 Nov 2026: "opening with this flag will instead of the track options, show two
 // cities, when clicking on tartu you see the current options and when clicking on tallinna you see the pirita kose
@@ -93,6 +99,7 @@ const CITIES = TLN_FLAG ? [
   { id: 'tartu', name: 'TARTU', meta: 'TOOMEMÄGI · MAJORAADI', modes: [['race', '2 CIRCUITS']], path: toome, secs: 7 },
   { id: 'tallinn', name: 'TALLINN', meta: 'PIRITA-KOSE', modes: [['race', 'NEW CIRCUIT']], path: pirita, secs: 8 },
   ...(AUDRU_FLAG ? [{ id: 'parnu', name: 'PÄRNU', meta: 'AUDRU CIRCUIT', modes: [['race', 'NEW CIRCUIT']], path: audru, secs: 6 }] : []),
+  ...(RAPLA_FLAG ? [{ id: 'rapla', name: 'RAPLA', meta: 'KART TRACK', modes: [['race', 'NEW TRACK']], path: rapla, secs: 4 }] : []),
 ] : [];
 
 // The drag strip at Ülenurme (?drag=1, desktop only, Martin 27 Nov 2026: "ÜLENURME TOOMEMÄE MAJORAADI, toomemäe in

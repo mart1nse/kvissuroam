@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TALLINN, PARNU } from './city.js';
+import { TALLINN, PARNU, RAPLA } from './city.js';
 
 // Drone shot behind the opening menu: a slow closed loop along the Emajõgi through the city centre
 // (past Kaarsild, along the river bend, back over the old town and Toomemägi). World x is east and
@@ -47,7 +47,18 @@ const PARNU_PATH = [
   [40, 640, 75],        // the south loop
   [-170, 480, 70],
 ];
-const PATH = TALLINN ? TALLINN_PATH : PARNU ? PARNU_PATH : TARTU_PATH;
+// Rapla: a tight loop round the kart track at Ridaküla (it is a kilometre round), so that the look ahead falls on it
+const RAPLA_PATH = [
+  [175, -20, 60],
+  [141, 90, 52],
+  [60, 135, 60],
+  [-21, 90, 52],
+  [-55, -20, 60],
+  [-21, -130, 52],
+  [60, -175, 60],
+  [141, -130, 52],
+];
+const PATH = TALLINN ? TALLINN_PATH : PARNU ? PARNU_PATH : RAPLA ? RAPLA_PATH : TARTU_PATH;
 const SPEED = 15;        // m/s along the loop
 const LOOK_AHEAD = 150;  // metres ahead along the loop the camera looks at, down on the ground
 // gentle climbs and dips on top of the path heights: [metres up/down, metres along the loop per wave]

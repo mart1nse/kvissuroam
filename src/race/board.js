@@ -1,6 +1,6 @@
 // Garage additions: the driver name (changeable, never required) and the lap times board,
 // best lap per car of all time and of today, plus this browser's last laps.
-import { api, TARTU, TALLINN, PARNU, TLN_FLAG, CITY, CITIES, NAMES, OTHERS, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
+import { api, TARTU, TALLINN, PARNU, RAPLA, TLN_FLAG, CITY, CITIES, NAMES, OTHERS, apiOf, LAPS_KEY, fetchAhead } from '../city.js';
 import { CIRCUIT_NAME } from './circuit.js';
 import { tyreIcon } from '../hud.js';
 import { fmtTime, escapeHtml } from './race.js';
@@ -462,7 +462,7 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     if (LAP2 && tab === T2) { renderVelo({ b, pick, day, ic, cell, when, both }); return; }
     // (a close button that stays in the corner while the board scrolls; BACK is at the very bottom)
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${CIRCUIT_NAME} · LAP TIMES</h2>
-      <p class="small">${(race.track.length / 1000).toFixed(1)} km ${TALLINN ? 'round Pirita, Kose and Kloostrimetsa · start and finish on Rummu tee' : PARNU ? 'round the Audru circuit at Papsaare · start and finish on the pit straight' : 'around Toomemägi · start and finish on Küüni'}${b ? ` · ${b.laps} lap${b.laps === 1 ? "" : "s"} driven` : ' · lap times are offline'}</p>
+      <p class="small">${(race.track.length / 1000).toFixed(1)} km ${TALLINN ? 'round Pirita, Kose and Kloostrimetsa · start and finish on Rummu tee' : PARNU ? 'round the Audru circuit at Papsaare · start and finish on the pit straight' : RAPLA ? 'round the EST1 Karting kart track at Ridaküla · start and finish by the grid' : 'around Toomemägi · start and finish on Küüni'}${b ? ` · ${b.laps} lap${b.laps === 1 ? "" : "s"} driven` : ' · lap times are offline'}</p>
       ${b?.allTime?.length ? `<p class="today lr">${rec(least(b.allTime), 'toomemagi', ic, 'LAP RECORD')}</p>` : ''}
       ${todayBest ? `<p class="today">FASTEST TODAY ${ic(todayBest)}${time('toomemagi', todayBest)} ${escapeHtml(todayBest.name)} · ${escapeHtml(cars[todayBest.car]?.short || todayBest.car)}</p>` : ''}
       <div class="tablelaps"><table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>

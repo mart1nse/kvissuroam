@@ -191,6 +191,7 @@ const TRACK_DRIVES = [
   ['audru', 'lap', 'audru=1&city=parnu', 0.8, 'Audru circuit drive, a lap (Pärnu)'],
   ['rx', 'prnrx', 'audru=1&city=parnu', 0.5, 'Audru rallycross drive, a lap'],
   ['drag', 'drag', '', 0.8, 'drag strip drive, there and back (Ülenurme)'],
+  ['rapla', 'lap', 'rapla=1&city=rapla', 0.4, 'Rapla kart track drive, a lap (Rapla, ?rapla=1)'],
 ];
 const { crowd, summarise: crowdSummary, report: crowdReport } = require('./crowd-hitch.cjs');
 

@@ -26,7 +26,7 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 CITY = os.environ.get('CITY', 'tartu')
 TLN = CITY == 'tallinn'
-DATA = os.path.join(ROOT, 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn']}.get(CITY, [])))
+DATA = os.path.join(ROOT, 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn'], 'rapla': ['rpl']}.get(CITY, [])))
 OUT = os.path.join(DATA, 'busstops.json') if CITY != 'tartu' else os.path.join(ROOT, 'src', 'world', 'busstops.json')      # (Pärnu's too, 5 Dec 2026)
 MAIN = {'Tänav', 'Põhimaantee', 'Tugimaantee', 'Kõrvalmaantee', 'Ramp või ühenduste'}
 D = 1.55            # shelter depth

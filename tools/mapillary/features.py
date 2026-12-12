@@ -15,9 +15,9 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 # Tallinn (28 Nov 2026): CITY=tallinn uses its origin, boundary and public/data/tln/. AREA=<json of L-EST97 points>
 # limits the features to a part of the map (the Pirita-Kose lap has its own hand-placed lamps and signs).
 CITY = os.environ.get('CITY', 'tartu')
-E0, N0 = (548000.0, 6592000.0) if CITY == 'tallinn' else (526300.0, 6473800.0) if CITY == 'parnu' else (657800.0, 6477150.0)
+E0, N0 = (548000.0, 6592000.0) if CITY == 'tallinn' else (526300.0, 6473800.0) if CITY == 'parnu' else (548400.0, 6543000.0) if CITY == 'rapla' else (657800.0, 6477150.0)
 BOUNDARY = 'tools/bake/boundary' + ('' if CITY == 'tartu' else '_' + CITY) + '.json'
-DATA = 'public/data/' + {'tallinn': 'tln/', 'parnu': 'prn/'}.get(CITY, '')
+DATA = 'public/data/' + {'tallinn': 'tln/', 'parnu': 'prn/', 'rapla': 'rpl/'}.get(CITY, '')
 AREA = os.environ.get('AREA')
 SECTOR, GRID0 = 640.0, -800.0
 API = 'https://graph.mapillary.com'

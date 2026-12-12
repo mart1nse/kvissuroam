@@ -222,7 +222,7 @@ import { lineAll, LINE_VELO } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
-import { TARTU, TALLINN, PARNU, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
@@ -258,6 +258,8 @@ import { nigulisteWalls, createNiguliste } from './world/tln/niguliste.js';
 import { SPOTS as TLN_SPOTS } from './world/tln/spots.js';
 import { tartuSpots } from './world/spots.js';
 import { parnuSpots } from './world/prn/spots.js';
+import { raplaSpots } from './world/rpl/spots.js';
+import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
 import { peetriKopliWalls, peetriKopliProps, peetriKopliSkip, createPeetriKopli } from './world/tln/peetrikopli.js';
 import { laikeWalls, createLaike } from './world/tln/laike.js';
 import { airportWalls, airportClear, createAirport } from './world/tln/airport.js';
@@ -344,7 +346,7 @@ const NOOP = new Proxy(function () {}, {
   set: () => true,
 });
 const hand = (make) => (TARTU ? make : () => NOOP);
-if (!TARTU) document.body.classList.add(PARNU ? 'prn' : 'tln');       // (Tallinn's own still picture behind the phones' menu: style.css)
+if (!TARTU) document.body.classList.add(PARNU ? 'prn' : RAPLA ? 'rpl' : 'tln');       // (Tallinn's own still picture behind the phones' menu: style.css)
 
 const $ = (s) => document.querySelector(s);
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -718,7 +720,7 @@ if (TLN_FLAG) {
   });
 }
 // each city's own circuit, as the loading screen names it on the way there
-const CITY_LAP = { tartu: 'TOOMEMÄGI', tallinn: 'PIRITA-KOSE', parnu: 'AUDRU CIRCUIT' };
+const CITY_LAP = { tartu: 'TOOMEMÄGI', tallinn: 'PIRITA-KOSE', parnu: 'AUDRU CIRCUIT', rapla: 'RAPLA KARDIRADA' };
 const kudosColour = (id) => (id === mp?.id ? ME_COLOUR : mp?.colourOf(id) || '#ffffff');
 const kudos = createKudos({ bags: () => {
   kudosBags.length = 0;
@@ -823,7 +825,8 @@ const LAP_HOLD = params.get('laphold');
 //     (tools/prn-phone-memory.cjs), Tartu's centre 870.
 // Pirita's lap is a 6.7 km loop that never comes back on itself: its ground kept was 290 MB more for nothing.
 // (?lapground=0: let go as elsewhere, for comparing; ?lapground=220: that many metres)
-const groundKept = PARNU && params.get('lapground') !== '0';
+// (Rapla's kart track the same: it lies inside a box of 0.2 by 0.3 km, CLAUDE.md "a new track as compact gets the same")
+const groundKept = (PARNU || RAPLA) && params.get('lapground') !== '0';
 // (where the sharp ground reaches 380 m, the phones' setup, which a weak desktop gets too; a desktop's reaches 560 m)
 const groundR = () => +params.get('lapground') || (quality.tileRadius < 500 ? 300 : 0);
 // Not on iPhones and iPads, nor on phones that say they have under 6 GB (Martin, 9 Dec 2026: his son's iPhone 13 "keeps
@@ -846,7 +849,7 @@ function groundHold() {
   return stageHold;
 }
 const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === 'run');
-let audruPlace = null, prnHome = null, prnPits = null, prnPaddock = null, prnEntry = null, prnBeach = null, prnMud = null, prnOldTown = null, prnCentre = null, prnRiver = null, prnRuutli = null, prnAkadeemia = null, prnKuninga = null, prnLouna = null, prnNikolai = null, prnLounaEast = null, prnSupeluse = null, prnTammsaare = null, prnPuha = null, prnRaekoda = null, prnRuutliEast = null, prnHaigla = null, prnRiiaMnt = null, prnPapsaare = null, prnPortArtur = null, prnLai = null, prnVillas = null, prnPlaces = null, prnKuursaal = null, prnSild = null, prnRaama = null, prnRaamaSild = null, prnPlaces2 = null, prnFronts = null, fuel = null, stores = null, pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, vegtind = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
+let rplKart = null, audruPlace = null, prnHome = null, prnPits = null, prnPaddock = null, prnEntry = null, prnBeach = null, prnMud = null, prnOldTown = null, prnCentre = null, prnRiver = null, prnRuutli = null, prnAkadeemia = null, prnKuninga = null, prnLouna = null, prnNikolai = null, prnLounaEast = null, prnSupeluse = null, prnTammsaare = null, prnPuha = null, prnRaekoda = null, prnRuutliEast = null, prnHaigla = null, prnRiiaMnt = null, prnPapsaare = null, prnPortArtur = null, prnLai = null, prnVillas = null, prnPlaces = null, prnKuursaal = null, prnSild = null, prnRaama = null, prnRaamaSild = null, prnPlaces2 = null, prnFronts = null, fuel = null, stores = null, pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, vegtind = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, karkna, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
 const withStops = params.get('busstops') !== '0';      // (Tallinn's too since 30 Nov 2026: loadBusStops)
@@ -1134,6 +1137,7 @@ async function boot() {
   kuperjanovi2Walls(world.walls);               // Kuperjanovi from Veski to Vallikraavi: painted fronts
   kuperjanoviWalls(world.walls);                // the white house on the Kuperjanovi corner is built by hand
   pepleriWalls(world.walls);                    // Pepleri: the church is built by hand, the blocks get their colours
+  } else if (RAPLA) { raplaWorld(world);         // Rapla: no filled-in woods on the kart track's grass (src/world/rpl/kart.js)
   } else if (PARNU) { beachWalls(world.walls); mudWalls(world.walls); oldTownWalls(world.walls); centreWalls(world.walls); riverWalls(world.walls); ruutliWalls(world.walls); akadeemiaWalls(world.walls); kuningaWalls(world.walls); lounaWalls(world.walls); nikolaiWalls(world.walls); lounaEastWalls(world.walls); supeluseWalls(world.walls); tammsaareWorld(world); puhavaimuWalls(world.walls); prnRaekodaWalls(world.walls); ruutliEastWalls(world.walls); portArturWalls(world.walls); prnLaiWalls(world.walls); placesWalls(world.walls); sildDeck(world.decks); raamaWalls(world.walls); raamaDeck(world.decks); papiniiduDeck(world.decks); papiniiduVectors(world.vectors); haiglaWalls(world.walls); places2Walls(world.walls); audruPitsWalls(world.walls); rxVectors(world.vectors); audruLaneVectors(world.vectors); rxWorld(world); riiaMntWorld(world); papsaareWorld(world);     // Pärnu (the rallycross's gravel and tyres: src/world/prn/rallycross.js): the beach's landmarks in their own colours (src/world/prn/beach.js)
   } else { lukatiDeck(world.decks); nommeDeck(world.decks); nommeWalls(world.walls); piritaVectors(world.vectors); const [cLines, tmData, pfGot] = await Promise.all([centreLines(), tmLoad(DATA), pfLoad(DATA)]); pfData = pfGot; centreVectors(world.vectors, cLines); setOldTown(inOldTown); setTownLooks(LANDMARKS); setFacades(centreFacades, facadeIn); world.addBushes(centreBushes()); piritaKeskusWalls(world.walls); piritaSildWorld(world); piritaSildWalls(world.walls); raeplatsWalls(world.walls); gatesWalls(world.walls); toompeaWalls(world.walls); castleWalls(world.walls); kiekWalls(world.walls); toomkirikWalls(world.walls); margareetaWalls(world.walls); kadripalaceWalls(world.walls); kumuWalls(world.walls); lennusadamWalls(world.walls); patareiWalls(world.walls); noblessnerWalls(world.walls); noblessnerFrontWalls(world.walls); velodroomWalls(world.walls); selverWalls(world.walls); peetriSouthWalls(world.walls); peetriEastWalls(world.walls); peetriNorthWalls(world.walls); peetriSelverWalls(world.walls); fahleWalls(world.walls); lauluvaljakWalls(world.walls); teletornWalls(world.walls); piritaKloosterWalls(world.walls); linnahallWalls(world.walls); aroundWalls(world.walls); roccaWalls(world.walls); olevisteWalls(world.walls); nigulisteWalls(world.walls); peetriKopliWalls(world.walls); laikeWalls(world.walls); airportWalls(world.walls); fkVectors(world.vectors); fkWalls(world.walls); rkVectors(world.vectors); rkWalls(world.walls); ukVectors(world.vectors); ukWalls(world.walls); hbWalls(world.walls); krVectors(world.vectors); krWalls(world.walls); lpVectors(world.vectors); ptVectors(world.vectors); pfVectors(world.vectors, pfData); tmVectors(world.vectors, tmData); tpVectors(world.vectors); pkVectors(world.vectors); pyVectors(world.vectors); kdVectors(world.vectors); kdWalls(world.walls); peetriRowWalls(world.walls); lgWalls(world.walls); klVectors(world.vectors); klWalls(world.walls); t1Walls(world.walls); estoniaPstWalls(world.walls); ravalaWalls(world.walls); kangaWalls(world.walls); liivalaiaWalls(world.walls); }   // Tallinn: the lap's own tarmac, lines and sandy verges (src/world/tln/pirita.js); Tartu maantee's medians, islands and footways (tartumnt.js); the centre's lines as measured on the air photo, none on its stone streets (centre.js)
   if (PLANTED.length) world.addBushes(PLANTED);    // hand-laid hedges and shrub beds as the map's leafy lumps (src/world/plantings.js)
@@ -1329,7 +1333,8 @@ async function boot() {
   prnRaama = PARNU ? createRaama(scene, world, { shadows: !isTouch }) : null;
   prnRaamaSild = PARNU ? createRaamaSild(scene, world, { shadows: !isTouch }) : null;   // Rääma sild's white arch (src/world/prn/raamasild.js)   // the Tallinna mnt / Rääma / Jannseni junction (src/world/prn/raama.js)
   prnPlaces2 = PARNU ? createPlaces2(scene, world, { shadows: !isTouch }) : null;   // Estonia spas, Ravispaa, Rannastaadion, museums, market, Koidula museum, Strand, Tervis, song bowl (src/world/prn/places2.js)
-  prnFronts = PARNU ? createRoadFronts(scene, world, { shadows: !isTouch }) : null;   // house fronts along the main roads and the centre's streets (src/world/prn/roadfronts.js)
+  prnFronts = PARNU ? createRoadFronts(scene, world, { shadows: !isTouch }) : null;
+  rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)
   kopliLiinid = TALLINN ? createKopliLiinid(scene, world, { shadows: !isTouch }) : null;   // Kopli liinid's houses and lanes and the seaside promenade (src/world/tln/kopliliinid.js)
   laike = TALLINN ? createLaike(scene, world, { shadows: !isTouch }) : null;     // the Mercedes and Tesla dealers on Läike tee in Peetri (src/world/tln/laike.js)
@@ -1505,9 +1510,9 @@ async function boot() {
   const s = world.meta.start;
   startPose = { x: s.x, z: s.z, yaw: s.heading, y: world.heightAt(s.x, s.z) };
   const startTrack = createTrack();
-  startSpots = PARNU ? [{ ...startPose, d: 0 }, ...AUDRU_SLOTS] : startSlots(startTrack, startPose, true);
+  startSpots = PARNU ? [{ ...startPose, d: 0 }, ...AUDRU_SLOTS] : startSlots(startTrack, startPose, !RAPLA);
   // (Tallinn: the paving from the start pad onto the lap counts as the start's, as Tartu's bays do)
-  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), PARNU ? null : BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : PARNU ? audruApron : null);
+  lane = createStartLane(startTrack, (i) => race?.edgeShift(i), PARNU || RAPLA ? null : BAYS, TALLINN ? (x, z) => veloLink(x, z, 2) : PARNU ? audruApron : null);
   hud = createHud(world);
   if (otherTab) { otherTab = false; tellOtherTab(); }    // (heard before there was a screen to say it on)
   rocketUi = createRocketUi({ pad: $('#rocketpad'), dial: $('#rocketdial'), bar: $('#thrust'), fan: $('#fan'), touch: isTouch, keys: () => {
@@ -1559,7 +1564,7 @@ async function boot() {
     lost: () => lostMs,                  // (the time the game lost to long frames: the server's race check reads by it)
     // (where another car's timed lap is, for its tag in the online list: Martin 1 Dec 2026, "PIRITA and VELODROME and
     // then some icon which would indicate hotlapping"; the Majoraadi stage's runs have their own group there)
-    hotTrack: (x, z) => (PARNU ? 'AUDRU' : TALLINN ? (veloOval(x, z) ? 'VELODROME' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
+    hotTrack: (x, z) => (PARNU ? 'AUDRU' : RAPLA ? 'RAPLA' : TALLINN ? (veloOval(x, z) ? 'VELODROME' : 'PIRITA') : stage && Math.hypot(x - 2660, z - 470) < 600 ? '' : 'TOOMEMÄGI'),
     // (a timed lap or stage run on: its start is told to the server again after a lost connection, multiplayer.js lapMark)
     lapOn: () => !!race?.running || !!velo?.running || !!stage?.running || !!rx?.running,
     hotlap: () => ((!!race?.running || !!stage?.running || stage?.phase === 'count' || !!velo?.on || !!velo?.running || !!rx?.running) && mode === 'drive') || !!raceMode?.ghost,
@@ -1837,6 +1842,7 @@ async function boot() {
     // the button's cyan, left out of what a screen reader says (the name follows)
     const mark = (id) => TRACK_ICON[id].replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">');
     tp.innerHTML = PARNU ? `<button data-act="track-toome" title="Audru circuit, the pit straight">${mark('toome')}<span>AUDRU CIRCUIT</span></button><button data-act="track-rx" title="Audru rallycross, on the start corridor's line (H there: back on it)">${mark('rx')}<span class="lg">RALLYCROSS</span><span class="sm">RX</span></button>`
+      : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>RAPLA KARDIRADA</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
       : `${drag ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}`;
@@ -1979,7 +1985,7 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
+  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
     spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
@@ -2239,7 +2245,7 @@ function buildMenu() {
 // a still picture of that city's drone shot behind the garage (public/menu-still.jpg, menu-still-tallinn.jpg; style.css
 // body.away), and nothing drawn in 3D behind it. DRIVE carries the same picture over the reload (offTo), so nothing
 // stops moving on the way. Back on this city's own tracks, the moving drone (or the car) again.
-const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg' };
+const STILL_PIC = { tartu: 'menu-still.jpg', tallinn: 'menu-still-tallinn.jpg', parnu: 'menu-still-parnu.jpg', rapla: 'menu-still-rapla.jpg' };
 let awayPic = null;
 // (fetched quietly once the garage is up, so that the first tap on the other city shows it at once)
 if (TLN_FLAG) setTimeout(() => { for (const c of OTHERS) new Image().src = `${import.meta.env.BASE_URL}${STILL_PIC[c]}`; }, 4000);
@@ -4117,7 +4123,7 @@ function frame(ts) {
     // (the places build around the watched car while spectating: a copy, so nothing they do moves it)
     const placeCar = watch?.active ? Object.assign(spot, WF, { y: WV?.y ?? car.y }) : car;
     if (!jobs.resting) {
-      PLACES ||= PARNU ? [audruPlace, rxPlace, prnHome, prnPits, prnPaddock, prnEntry, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores] : [fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
+      PLACES ||= RAPLA ? [rplKart, fuel, stores].filter(Boolean) : PARNU ? [audruPlace, rxPlace, prnHome, prnPits, prnPaddock, prnEntry, prnBeach, prnMud, prnOldTown, prnCentre, prnRiver, prnRuutli, prnAkadeemia, prnKuninga, prnLouna, prnNikolai, prnLounaEast, prnSupeluse, prnTammsaare, prnPuha, prnRaekoda, prnRuutliEast, prnRiiaMnt, prnPapsaare, prnHaigla, prnPortArtur, prnLai, prnVillas, prnPlaces, prnKuursaal, prnSild, prnRaama, prnRaamaSild, prnPlaces2, prnFronts, fuel, stores].filter(Boolean) : !TARTU ? [pirita, centreMarks, cityWalls, raeplats, gates, toompea, castle, kiek, toomkirik, margareeta, kadriorg, kadripalace, kumu, lennusadam, patarei, iglupark, noblessner, marinas, noblessnerFronts, lauluvaljak, teletorn, piritaKlooster, linnahall, rocca, oleviste, niguliste, peetriKopli, laike, airport, fkKart, roccaKeskus, ulemisteKeskus, haabersti, kristiineKeskus, linnahallPark, piritaTee, pikakari, kadaka, tartuMntSide, peetriRow, laagri, kopliLiinid, ulemisteT1, velodroom, nommeTurg, selver, linnahallGate, linnahallAround, vegtind, peetriSelver, peetriNorth, fahle, sikupilli, jarvevana, estoniaPst, peetriEast, peetriSouth, ravala, kanga, liivalaia, tartuPronksi, fuel, stores] : [fuel, toomeLine, pootsmani, pootsmani12, angerja, raekoda, kuuni, kuperjanovi, pepleri, kaubamaja, winbaum, keskus, keskusTee, { update: (c) => { if (!orident.info()) orident.update(c); } }, delta, kvissentali, sireli, coop, jaaaeg, janeseMaja, arhitekti, elva, vanemuise, pepVan, korve, korve2, riia, teatri, kontserdimaja, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, kaluri, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, isaJaPoeg, kuperjanovi2, astelpaju, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa, stores];
       for (let k = 0; k < PLACES.length; k++) {
         const b0 = performance.now();
         const P = PLACES[(placeAt + k) % PLACES.length];

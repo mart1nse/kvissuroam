@@ -782,7 +782,7 @@ export class DragDesk {
   // another city's room: its driver's question to ours (Lobby.dragAsk), 'sent' or why not
   // (city: the asker's, where the answer goes and where our driver is asked to; a room from before Pärnu says none)
   ask(k, from, car, name, city) {
-    const fromCity = city === 'tartu' || city === 'tallinn' || city === 'parnu' ? city : this.lobby.city === 'tartu' ? 'tallinn' : 'tartu';
+    const fromCity = city === 'tartu' || city === 'tallinn' || city === 'parnu' || city === 'rapla' ? city : this.lobby.city === 'tartu' ? 'tallinn' : 'tartu';
     const want = String(name).toLowerCase();
     let o = null;
     for (const ws of this.lobby.ctx?.getWebSockets?.() || []) {

@@ -34,7 +34,7 @@ from pyproj import Transformer
 
 from config import CITY, E0, N0
 
-DATA = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn']}.get(CITY, [])))
+DATA = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'data', *({'tallinn': ['tln'], 'parnu': ['prn'], 'rapla': ['rpl']}.get(CITY, [])))
 HW = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service',
       'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link', 'road', 'pedestrian'}
 NEAR = 22.0        # metres from the piece's line to the OpenStreetMap street's

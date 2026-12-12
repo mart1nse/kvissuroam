@@ -6,7 +6,7 @@
 // src/race/raadi.js, src/race/velolap.js and src/race/drag.js.)
 const LAUNCHED = ['lfa', 'murcielago'];   // (the Murciélago, 8 Dec)
 const DONE = 'kvissuroam.forgot';
-const LISTS = ['kvissuroam.laps', 'kvissuroam.laps.tallinn', 'kvissuroam.laps.parnu', 'kvissuroam.raadi', 'kvissuroam.veloLaps.tallinn', 'kvissuroam.dragruns'];
+const LISTS = ['kvissuroam.laps', 'kvissuroam.laps.tallinn', 'kvissuroam.laps.parnu', 'kvissuroam.laps.rapla', 'kvissuroam.raadi', 'kvissuroam.veloLaps.tallinn', 'kvissuroam.dragruns'];
 const BESTS = ['kvissuroam.drag'];   // (an object, a car to its best)
 
 try {

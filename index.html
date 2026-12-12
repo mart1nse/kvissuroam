@@ -357,7 +357,7 @@
     // (Pärnu's room signs its own tickets: until 8 Dec 2026 a Pärnu page asked Tartu's here and had a lap ticket only once
     // its first hello was answered; open to all since 9 Dec 2026, ?audru=0 off, as src/city.js has it)
     var __pc = __tq.get('tln') !== '0' ? (__tq.get('city') || __tc) : '';
-    window.__lapTicket = fetch('/api/ticket' + (__pc === 'tallinn' ? '?city=tallinn' : __pc === 'parnu' && __tq.get('audru') !== '0' ? '?city=parnu' : ''), { cache: 'no-store' })
+    window.__lapTicket = fetch('/api/ticket' + (__pc === 'tallinn' ? '?city=tallinn' : __pc === 'parnu' && __tq.get('audru') !== '0' ? '?city=parnu' : __pc === 'rapla' && __tq.get('audru') !== '0' && __tq.get('rapla') === '1' ? '?city=rapla' : ''), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { return j && typeof j.key === 'string' ? j.key : null; })
       .catch(function () { return null; });
@@ -393,9 +393,11 @@
       var tln = q.get('tln') !== '0' && q.get('city') === 'tallinn';
       // (Pärnu: it said "Off to Tartu" on the way there until 8 Dec 2026; ?audru=0 off)
       var prn = q.get('tln') !== '0' && q.get('audru') !== '0' && q.get('city') === 'parnu';
+      // (Rapla, the fourth city: only with ?rapla=1)
+      var rpl = q.get('tln') !== '0' && q.get('audru') !== '0' && q.get('rapla') === '1' && q.get('city') === 'rapla';
       document.documentElement.classList.add('go');
-      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE-KLOOSTRIMETSA' : prn ? 'PÄRNU · AUDRU CIRCUIT' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
-      document.getElementById('loadmsg').textContent = 'Off to ' + (tln ? 'Tallinn' : prn ? 'Pärnu' : 'Tartu') + '…';
+      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE-KLOOSTRIMETSA' : prn ? 'PÄRNU · AUDRU CIRCUIT' : rpl ? 'RAPLA · KARDIRADA' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
+      document.getElementById('loadmsg').textContent = 'Off to ' + (tln ? 'Tallinn' : prn ? 'Pärnu' : rpl ? 'Rapla' : 'Tartu') + '…';
     })();
   </script>
   </div>

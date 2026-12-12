@@ -1,5 +1,5 @@
 // What a hotlap of Tallinn's laps builds, loads and keeps, and how far from the lap it is.
-//   node tools/pirita-audit.cjs [lap=kose|velo|both|audru|rx] [laps=2] [step=0.8] [port=5198] [touch] [json=out.json]
+//   node tools/pirita-audit.cjs [lap=kose|velo|both|audru|rx|rapla] [laps=2] [step=0.8] [port=5198] [touch] [json=out.json]
 //
 // Martin, 1 Dec 2026: "make sure that all the new added elements and/or future elements do not interfere hotlapping
 // the two pirita laps ... there should not be things built or loaded ... which is not actually visible, or more far
@@ -198,7 +198,8 @@ async function audit({ port = 5198, lap = 'kose', laps = 2, step = 0.8, touch = 
     await p.addInitScript(HOOKS);
     // (lap=audru: Pärnu's Audru circuit, the same questions of the third city's lap, 9 Dec 2026)
     // (lap=rx: the Audru rallycross inside it, from its finish line round its course: src/race/audrurx.json)
-    const where = lap === 'audru' || lap === 'rx' ? 'audru=1&city=parnu' : 'tln=1&city=tallinn';
+    // (lap=rapla: the kart track of the fourth city, behind ?rapla=1, 12 Dec 2026)
+    const where = lap === 'rapla' ? 'rapla=1&city=rapla' : lap === 'audru' || lap === 'rx' ? 'audru=1&city=parnu' : 'tln=1&city=tallinn';
     await p.goto(`http://localhost:${port}/?${where}${extra ? '&' + extra : ''}`, { timeout: 180000 });
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.waitForTimeout(2000);
@@ -274,7 +275,7 @@ function judge(r) {
 function report(r) {
   const L = [], J = judge(r);
   const MB = (n) => (n / 1e6).toFixed(2);
-  L.push(`${r.lap === 'velo' ? 'the velodrome lap' : r.lap === 'rx' ? 'the Audru rallycross' : r.lap === 'audru' ? 'the Audru circuit' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
+  L.push(`${r.lap === 'velo' ? 'the velodrome lap' : r.lap === 'rx' ? 'the Audru rallycross' : r.lap === 'audru' ? 'the Audru circuit' : r.lap === 'rapla' ? 'the Rapla kart track' : 'the Pirita-Kose lap'}, ${r.laps} laps; timed lap running ${r.running.map((x) => Math.round(x * 100) + '%').join(', ')}; on the graphics card at each lap's end ${r.card.map((c) => `${c.MB} MB (peak ${c.peakMB})`).join(', ')}; page memory (scripts) ${r.card.map((c) => `${c.heapMB} MB`).join(', ')}; page errors ${r.errs.length} ${r.errs.slice(0, 2).join(' | ')}`);
   L.push(`judged: on the laps after the first ${J.laterAdds} pieces added, ${J.laterJobs} jobs queued (and ${J.laterGround} ground tiles), ${J.laterMP} megapixels sent; ` +
     `places' pieces too far and small to be seen (over ${FAR_M} m and under ${FAR_SIZE * 100}% of the view): ${J.farAdds} (${J.farTris} triangles, ${J.farMB} MB${J.farBy.length ? ': ' + J.farBy.join(', ') : ''})`);
   const by = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); const o = m.get(k) || []; o.push(x); m.set(k, o); } return [...m]; };
@@ -299,7 +300,7 @@ if (require.main === module) (async () => {
   const which = arg('lap', 'both'), laps = +arg('laps', 2), step = +arg('step', 0.8), port = arg('port', 5198), touch = process.argv.includes('touch'), extra = arg('q', '');
   const out = {};
   for (const lap of which === 'both' ? ['kose', 'velo'] : [which]) {
-    const r = await audit({ port, lap, laps, step: lap === 'velo' ? Math.min(step, 0.5) : lap === 'rx' ? Math.min(step, 0.4) : step, touch, extra });
+    const r = await audit({ port, lap, laps, step: lap === 'velo' ? Math.min(step, 0.5) : lap === 'rx' || lap === 'rapla' ? Math.min(step, 0.4) : step, touch, extra });
     console.log(report(r).join('\n') + '\n');
     out[lap] = { judged: judge(r), adds: r.adds.filter((a) => a.tris > 0 || a.geo + a.tex > 0), jobs: r.jobs, top: r.top };
   }

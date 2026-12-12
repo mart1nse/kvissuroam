@@ -80,7 +80,7 @@ const empty = (o) => !first && !o.menu && !o.drive && !o.err.length
   && !(loadMs && !once.has('load')) && !(loaded && !once.has('loaded')) && !(drove && !once.has('drove'));
 
 function send(leaving = false, closing = false) {
-  if (!on) return;
+  if (!on || CITY === 'rapla') return;      // (Rapla behind ?rapla=1 is kept out of /stats until it goes live, as Pärnu was)
   // a lap still running as the page closes was given up
   if (closing && lapCp >= 0) { stats.lap('quit', lapCp); lapCp = -1; }
   if (closing && onStage) { inc(b.stage, 'x:quit'); onStage = false; }

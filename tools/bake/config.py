@@ -54,6 +54,16 @@ if CITY == 'parnu':
     COARSE_RES = 32.0
     OVERVIEW_PX = (2320, 2480)
     START_E, START_N = 526330.0, 6473560.0
+if CITY == 'rapla':
+    # Rapla, the fourth city (Martin 12 Dec 2026: Rapla kardirada first, the town in later batches): the origin by the
+    # EST1 Karting kart track at Ridaküla, north-east of the town, sea level 0; the town's built-up outline and the
+    # track joined along the Ülejõe-Ridaküla road (boundary_rapla.json, from ETAK's houses), the far scenery about
+    # 3.2 km round it (terrain sheets 6333-6345)
+    E0, N0, H0 = 548400.0, 6543000.0, 0.0
+    CX0, CX1, CZ0, CZ1 = -8160.0, 4640.0, -4000.0, 9120.0
+    COARSE_RES = 32.0
+    OVERVIEW_PX = (1600, 1640)
+    START_E, START_N = 548330.0, 6543120.0
 
 _here = os.path.dirname(os.path.abspath(__file__))
 BOUNDARY = json.load(open(os.path.join(_here, f'boundary{SFX}.json')))
@@ -88,6 +98,8 @@ if CITY == 'tartu':
     HI_SECTORS |= {(0, 0), (1, 0), (0, 1), (1, 1)}
 if CITY == 'parnu':
     HI_SECTORS |= {(sx, sz) for sx in (0, 1) for sz in (0, 1, 2)}      # the circuit's six squares
+if CITY == 'rapla':
+    HI_SECTORS |= {(sx, sz) for sx in (0, 1) for sz in (0, 1)}         # the kart track's four squares
 # open-country sectors (hardly any buildings) get a single tile (0.63 m/px); written by rural.py
 _rural = os.path.join(_here, f'rural_sectors{SFX}.json')
 RURAL_SECTORS = {tuple(s) for s in json.load(open(_rural))} if os.path.exists(_rural) else set()

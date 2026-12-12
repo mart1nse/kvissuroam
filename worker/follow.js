@@ -21,6 +21,8 @@ import PIRITA_LAP from '../src/race/pirita.json';
 import PIRITA_PACE from './pace-pirita.json';
 import AUDRU_LAP from '../src/race/audru.json';
 import AUDRU_PACE from './pace-audru.json';
+import RAPLA_LAP from '../src/race/rapla.json';
+import RAPLA_PACE from './pace-rapla.json';
 import { lapGates, throughGate } from '../src/race/lapgates.js';
 import { audruCuts } from '../src/race/audrucuts.js';
 import { finishLine, overLine } from './lapline.js';
@@ -204,7 +206,7 @@ export function makeCourse(LAP, PACE) {
 }
 export const TOOME = makeCourse(LAP, PACE);
 export const { LAP_GATES, PASS, PT, newFollow, finishInGap, follow } = TOOME;
-let pirita = null, audru = null;
+let pirita = null, audru = null, rapla = null;
 // (made when Tallinn's lobby first wakes: Tartu's never pays for it)
 // (Pärnu's lobby: the Audru circuit, Martin 5 Dec 2026)
 // The Audru circuit's races charge its corner cuts as its timed laps do (src/race/audrucuts.js; Martin 9 Dec 2026, on the
@@ -218,7 +220,7 @@ function audruCourse() {
   c.cutPen = (f) => (f && f.xs.length > 1 ? cuts.cutPenIn(f.xs, f.zs, CUT_EASE) : 0);
   return c;
 }
-export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= audruCourse()) : TOOME);
+export const courseOf = (city) => (city === 'tallinn' ? (pirita ||= makeCourse(PIRITA_LAP, PIRITA_PACE)) : city === 'parnu' ? (audru ||= audruCourse()) : city === 'rapla' ? (rapla ||= makeCourse(RAPLA_LAP, RAPLA_PACE)) : TOOME);
 
 // A page's stamp is taken a few ms after the moment its position is of (27 Nov 2026: the car check refused 142 of 958
 // race finishes in three days, 15 in 100, whole races at once, where the record drives of the same cars read nothing).

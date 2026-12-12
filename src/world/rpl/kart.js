@@ -1,0 +1,247 @@
+// The EST1 Karting kart track at Ridaküla, north-east of Rapla (Martin, 12 Dec 2026: "lets do it", with his drone
+// shots, race frames and a video of the track). Rapla only (?rapla=1).
+//
+// Read from the Land Board's air photo at 12.5 cm a pixel (measured only, never pasted) and Martin's pictures:
+//  - the kerbs: red and white, a metre a band, flat on the asphalt's edge where the photo shows its stripes (found
+//    along each edge of the lap, src/race/rapla.json, by the white and the faded red side by side), and on the outside
+//    of the last bend before the grid, which lies in the trees' shadow on the photo but shows in Martin's drone shot.
+//  - the tyres: the red and white wrapped bundles on the grass strip between the grid and the pit lane (his evening
+//    shot of the grid), a pair of them behind the apex of each tight corner (his race frames), the black rows on the
+//    infield and along the paddock side of the pit lane (the photo's dark lines; his "AVATUD" frame).
+//  - the low board on the infield of the long right-hander, the advert board by the top hairpin.
+//  - the paddock: the cabins and the white tent by the pit lane, the karts lined up there, the brown wooden hut by the
+//    trees east of the last bend (his race frame), the teardrop flags along the outside of the east straight.
+// Built in small steps through the work queue when the car comes within 420 m; what stops a car is known at once.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { still } from '../../still.js';
+import { RAPLA_LAP } from '../../race/circuit.js';
+import { areaKit, frame } from '../handbuilt.js';
+import { tyrePile, instanced } from '../tln/culture.js';
+import { kartShape } from '../tln/fkkart.js';
+import { addRattleStrip, RIB } from '../../race/rattle.js';
+import { addTyreStacks } from '../../cars/tyrestacks.js';
+
+const CENTRE = [60, -20];
+const P = RAPLA_LAP.pts, N = P.length;
+const HW = Array.isArray(RAPLA_LAP.hw) ? RAPLA_LAP.hw : P.map(() => RAPLA_LAP.hw);
+// the lap's left normal at each point (x, z): (-tz, tx) of the direction along it
+const NORM = P.map((_, i) => {
+  const a = P[(i - 1 + N) % N], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+  return [-dz / l, dx / l];
+});
+
+// the kerbs: [side (+1 along NORM, -1 against it), first lap point, points]
+const KERBS = [
+  [1, 36, 19], [1, 96, 11], [1, 184, 6], [1, 224, 7], [1, 255, 23], [1, 328, 18], [1, 364, 15],
+  [-1, 116, 15], [-1, 260, 13], [-1, 280, 7], [-1, 305, 16], [-1, 339, 27], [-1, 377, 9], [-1, 426, 13], [-1, 456, 13],
+];
+const KERB_IN = -0.45, KERB_OUT = 0.5;         // across, from the asphalt's traced edge (+ outward)
+// a kerb as a strip of edge points with their outward direction: [x, z, nx, nz]
+const kerbRuns = KERBS.map(([s, a, n]) => {
+  const run = [];
+  for (let j = 0; j <= n; j++) {
+    const i = (a + j) % N, nx = NORM[i][0] * s, nz = NORM[i][1] * s;
+    run.push([P[i][0] + nx * HW[i], P[i][1] + nz * HW[i], nx, nz]);
+  }
+  return run;
+});
+
+// a row of things from a to b, one every `step` metres
+function row(a, b, step) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / step)), out = [];
+  for (let k = 0; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  return out;
+}
+// the wrapped bundles: [x, z, colour 1 red / 2 white]
+const WRAP = [];
+row([-15.8, 46.3], [2.5, 77.5], 0.95).forEach(([x, z], k) => WRAP.push([x, z, k % 2 ? 2 : 1]));
+// behind the tight corners' apexes, a pair (red, white) each
+const APEX = [[44.9, 102.29], [47.0, 101.98], [68.88, 12.54], [69.18, 9.68], [69.09, -26.74], [68.6, -29.76], [136.99, -115.01], [137.91, -117.87],
+  [69.54, -141.74], [68.09, -139.83], [68.46, -95.91], [68.91, -92.81], [37.28, -79.29], [35.51, -80.94], [18.58, -136.42], [16.44, -137.11],
+  [30.48, 44.46], [29.32, 45.23], [-1.71, -1.35], [-3.73, -2.45]];
+APEX.forEach(([x, z], k) => WRAP.push([x, z, k % 2 ? 2 : 1]));
+const WRAP_R = 0.42;
+// the black tyre rows, stacks of three: [x, z]
+const TYRES = [
+  ...row([-24.2, 40.5], [-13.3, 64.2], 0.62),            // the paddock side of the pit lane
+  ...row([4.2, 53.3], [10.8, 65.0], 0.62),               // the infield by the grid
+  ...row([77.3, -76.1], [68.4, -66.8], 0.62),            // the infield of the long right-hander, two deep
+  ...row([77.75, -75.65], [68.85, -66.35], 0.62),
+];
+const PILE_R = 0.31;
+// low boards on the infield: [a, b, height, colour of the face]
+const BOARDS = [[[68.2, -66.6], [56.5, -50.1], 0.55, 0x34373c], [[15.0, -89.3], [15.5, -78.75], 1.0, 0xe9e7e2]];
+// the paddock's cabins: [x, z, yaw, length, depth, height, colour]
+const CABINS = [[-5.3, 84.4, 0.52, 4.6, 3.6, 2.7, 0xe4e4e0], [-8.4, 76.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a], [-7.2, 79.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a]];
+// the wooden hut by the trees east of the last bend: [x, z, yaw]
+const HUT = [75.5, 96.0, 1.75];
+// the white tent by the paddock road
+const TENT = [-23.5, 74.0, 0.45];
+// the karts lined up along the pit lane: [x, z, yaw] (yaw: the frame's turn, nose along the lane, south to north)
+const LANE = [0.44, 0.9];
+const KARTS = [];
+for (let k = 0; k < 6; k++) KARTS.push([-16.6 + LANE[0] * 1.7 * k, 57.6 + LANE[1] * 1.7 * k]);
+for (let k = 0; k < 6; k++) KARTS.push([-11.2 + LANE[0] * 1.7 * k, 66.3 + LANE[1] * 1.7 * k]);
+const KART_YAW = Math.atan2(-LANE[1], LANE[0]);   // nose the way the grid runs (forward is local +x)
+// the teardrop flags along the outside of the east straight: [x, z]
+const FLAGS = [[73.6, 52], [74.6, 40], [75.4, 28], [76.4, 16], [77.4, 4]];
+
+// The open ground round the track (the photo's mown grass, the paddock): the map's woods were filled in where the
+// Land Board's tree layer has none (north of the town), and the darker photo south of z 0 read as woodland there.
+const OPEN = [[-15, -167], [150, -155], [145, -125], [130, -100], [105, -75], [85, -50], [75, -15], [76, 10], [74, 60], [67.5, 100],
+  [57.5, 120], [35, 125], [20, 120], [-5, 110], [-20, 90], [-45, 80], [-55, 35], [-47.5, 0], [-42.5, -30], [-22.5, -75], [-20, -125]];
+function inOpen(x, z) {
+  if (x < -56 || x > 151 || z < -168 || z > 126) return false;
+  let c = false;
+  for (let i = 0, j = OPEN.length - 1; i < OPEN.length; j = i++) {
+    const a = OPEN[i], b = OPEN[j];
+    if ((a[1] > z) !== (b[1] > z) && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+}
+// before the map squares load (main.js, with the other cities' changes to the map's things)
+export function raplaWorld(world) {
+  world.addClearing({ test: inOpen });
+}
+
+export function createRaplaKart(scene, world, { shadows = true, phone = false } = {}) {
+  const group = still(new THREE.Group());
+  scene.add(group);
+  // the tyres a car meets: each one its wheels ride onto and its body meets (src/cars/tyrestacks.js)
+  addTyreStacks(world, [...TYRES.map(([x, z]) => [x, z, PILE_R]), ...WRAP.map(([x, z]) => [x, z, WRAP_R])]);
+  // what stops a car: the boards, the cabins, the hut, the tent's legs, the karts, the flag poles
+  const solids = [];
+  for (const [a, b] of BOARDS) solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.1 });
+  for (const [x, z, yaw, l, d] of CABINS) solids.push({ x, z, yaw, hx: l / 2, hz: d / 2 });
+  solids.push({ x: HUT[0], z: HUT[1], yaw: HUT[2], hx: 1.9, hz: 1.4 });
+  for (const [x, z] of KARTS) solids.push({ x, z, yaw: KART_YAW, hx: 0.8, hz: 0.6 });
+  for (const [x, z] of FLAGS) solids.push({ x, z, yaw: 0, hx: 0.06, hz: 0.06 });
+  world.addSolids(solids);
+  // the kerbs rattle under the tyres (src/race/rattle.js)
+  for (const run of kerbRuns) addRattleStrip(run, run.map((q) => [q[2], q[3]]), KERB_IN - 0.1, KERB_OUT + 0.05, RIB);
+
+  function* build() {
+    const h = (x, z) => world.heightAt(x, z) - world.kerbAt(x, z);
+    const C = { black: new THREE.Color(0x17181b), red: new THREE.Color(0xc23a32), white: new THREE.Color(0xeeece6) };
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+
+    // ---- the black tyre rows: one pile shape, three high
+    const pile = tyrePile();
+    const tyreMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const list = TYRES.map(([x, z]) => [x + (rnd() - 0.5) * 0.05, h(x, z) - 0.01, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, 1.6 + rnd() * 0.25, C.black]);
+    for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; group.add(im); }
+    yield;
+
+    // ---- the wrapped bundles: a stack of tyres in a plastic sack, red or white, the tie at the top
+    {
+      const g = new THREE.CylinderGeometry(WRAP_R * 0.9, WRAP_R, 0.95, phone ? 8 : 12, 1);
+      g.translate(0, 0.475, 0);
+      const top = new THREE.CylinderGeometry(0.06, WRAP_R * 0.9, 0.12, phone ? 8 : 12, 1).translate(0, 1.01, 0);
+      const pos = [...g.attributes.position.array, ...top.attributes.position.array];
+      const nor = [...g.attributes.normal.array, ...top.attributes.normal.array];
+      const off = g.attributes.position.count, idx = [...g.index.array, ...Array.from(top.index.array, (v) => v + off)];
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      geo.setIndex(idx);
+      const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const wl = WRAP.map(([x, z, c]) => [x, h(x, z) - 0.02, z, rnd() * 6.283, 0.9 + rnd() * 0.15, c === 1 ? C.red : C.white]);
+      for (const im of instanced(geo, mat, wl, 64)) { im.castShadow = shadows; group.add(im); }
+    }
+    yield;
+
+    // ---- the kerbs: flat red and white bands on the asphalt's edge, a metre each
+    {
+      const pos = [], col = [], idx = [];
+      for (const run of kerbRuns) {
+        let along = 0;
+        for (let j = 0; j + 1 < run.length; j++) {
+          const a = run[j], b = run[j + 1], seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          // (each lap step cut at the band changes, a metre apart)
+          const cuts = [0];
+          for (let m = Math.ceil(along + 1e-6); m < along + seg; m++) cuts.push((m - along) / seg);
+          cuts.push(1);
+          for (let c = 0; c + 1 < cuts.length; c++) {
+            const t0 = cuts[c], t1 = cuts[c + 1], band = Math.floor(along + seg * (t0 + t1) / 2) & 1;
+            const colour = band ? C.white : C.red, o = pos.length / 3;
+            for (const [t, d] of [[t0, KERB_IN], [t0, KERB_OUT], [t1, KERB_IN], [t1, KERB_OUT]]) {
+              const qx = a[0] + (b[0] - a[0]) * t, qz = a[1] + (b[1] - a[1]) * t, nx = a[2] + (b[2] - a[2]) * t, nz = a[3] + (b[3] - a[3]) * t;
+              const x = qx + nx * d, z = qz + nz * d;
+              pos.push(x, h(x, z) + 0.04, z); col.push(colour.r, colour.g, colour.b);
+            }
+            idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
+          }
+          along += seg;
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+    }
+    yield;
+
+    // ---- the boxes: boards, cabins, hut, tent, flags
+    const A = areaKit(world, group, { shadows, fenceColour: 0x8f959b });
+    const p = A.p;
+    for (const [a, b, hh, c] of BOARDS) { A.bar(a, b, 0.08, 0, hh, c); A.bar(a, b, 0.1, hh, hh + 0.04, 0xd9d6cf); }
+    for (const [x, z, yaw, l, d, hh, c] of CABINS) {
+      const y = h(x, z);
+      p.box(l, hh, d, c, x, y + hh / 2, z, yaw);
+      p.box(l + 0.1, 0.12, d + 0.1, 0x9ea3a8, x, y + hh + 0.06, z, yaw);
+      // a door and a window on the side that faces the pit lane
+      const F = frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]);
+      const [dx, dz] = F.at(-l * 0.25, d / 2 + 0.02), [wx, wz] = F.at(l * 0.2, d / 2 + 0.02);
+      p.box(0.9, 2.0, 0.05, 0x3a3d42, dx, y + 1.0, dz, yaw);
+      p.box(1.2, 0.8, 0.05, 0x2d3946, wx, y + 1.5, wz, yaw);
+    }
+    yield;
+    {
+      const F = frame([HUT[0], HUT[1]], [Math.cos(HUT[2]), -Math.sin(HUT[2])]);
+      A.shed(F, 0, 0, 3.8, 2.8, 2.3, 3.2, 0x7a4f33, 0x4b3a30);
+      const [dx, dz] = F.at(0.6, 1.42), y = h(HUT[0], HUT[1]);
+      p.box(1.4, 0.9, 0.05, 0x2d3946, dx, y + 1.5, dz, F.YAW);
+    }
+    {
+      const [x, z, yaw] = TENT, y = h(x, z), F = frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]);
+      for (const [s, v] of [[-1.45, -1.45], [1.45, -1.45], [1.45, 1.45], [-1.45, 1.45]]) { const [lx, lz] = F.at(s, v); p.box(0.05, 2.1, 0.05, 0xc9cacc, lx, y + 1.05, lz, yaw); }
+      p.box(3.0, 0.25, 3.0, 0xf2f2f0, x, y + 2.15, z, yaw);
+      p.add(new THREE.ConeGeometry(2.15, 0.8, 4).rotateY(Math.PI / 4), 0xf2f2f0, x, y + 2.67, z, yaw);
+    }
+    for (const [x, z] of FLAGS) {
+      const y = h(x, z);
+      p.add(new THREE.CylinderGeometry(0.025, 0.035, 3.6, 6), 0x9a9da2, x, y + 1.8, z);
+      // the teardrop: a tall sail from the pole, widest near the top
+      const sail = new THREE.Shape();
+      sail.moveTo(0, 0.4); sail.lineTo(0, 3.5); sail.quadraticCurveTo(0.75, 3.55, 0.8, 2.6); sail.quadraticCurveTo(0.7, 1.0, 0, 0.4);
+      const sg = new THREE.ShapeGeometry(sail, 6).translate(0.02, 0, 0);
+      p.add(sg, 0xd44a6a, x, y, z, Math.PI / 2 + 0.25);
+      const back = sg.clone(), ix = back.index.array;
+      for (let t = 0; t < ix.length; t += 3) { const v = ix[t]; ix[t] = ix[t + 2]; ix[t + 2] = v; }
+      const nr = back.attributes.normal.array; for (let t = 0; t < nr.length; t++) nr[t] = -nr[t];
+      p.add(back, 0xd44a6a, x, y, z, Math.PI / 2 + 0.25);   // (its back)
+    }
+    yield;
+    yield* A.K.finishSteps();
+
+    // ---- the karts in the pit lane
+    const kartMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    for (const im of instanced(kartShape(), kartMat, KARTS.map(([x, z]) => [x, h(x, z) + 0.02, z, KART_YAW, 1, null]), 32)) { im.castShadow = shadows; group.add(im); }
+    done = true;
+  }
+
+  let built = false, done = false;
+  return {
+    info: () => ({ built, done, tyres: TYRES.length, wraps: WRAP.length, kerbs: KERBS.length }),
+    update(car) {
+      if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
+      if (![[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]))) return;
+      built = true;
+      jobs.add(build, 'rapla kart track');
+    },
+  };
+}

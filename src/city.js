@@ -45,8 +45,13 @@ try {
     localStorage.setItem('kvissuroam.parnuRecSeen', '1');
   }
 } catch { /* private mode: nothing kept */ }
+// Rapla, the fourth city (Martin 12 Dec 2026: "rapla kardirada ... a new city rapla, add the roads of the city and
+// buldings and then the kjardirada to the correct place"; he picked it behind &rapla=1): the EST1 Karting Rapla kart track at
+// Ridaküla and the town (public/data/rpl/), its own room 'rapla'. Only with ?rapla=1 (and the other cities' flags on):
+// without it no page knows the city, and a browser that remembers Rapla opens in Tartu.
+export const RAPLA_FLAG = AUDRU_FLAG && q.get('rapla') === '1';
 const picked = TLN_FLAG ? (q.get('city') || stored()) : '';
-export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : 'tartu';
+export const CITY = picked === 'tallinn' ? 'tallinn' : picked === 'parnu' && AUDRU_FLAG ? 'parnu' : picked === 'rapla' && RAPLA_FLAG ? 'rapla' : 'tartu';
 // The address stays plain (Martin, 1 Dec 2026, after the launch: "it adds these parts to the end. this is needed?"):
 // the city a change of city put there, and the ?tln=1 of the time before the launch, come off once this browser
 // remembers the city by itself, so www.linnaring.com is what shows, is shared and is bookmarked. A link with
@@ -65,13 +70,14 @@ try {
 export const TARTU = CITY === 'tartu';
 export const TALLINN = CITY === 'tallinn';
 export const PARNU = CITY === 'parnu';
+export const RAPLA = CITY === 'rapla';
 // every city a page may be in or go to, in the order they are shown, and how each is written
-export const CITIES = AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
-export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU' };
-export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU' };
-export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu' };
+export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
+export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA' };
+export const SHORT = { tartu: 'TARTU', tallinn: 'TLN', parnu: 'PÄRNU', rapla: 'RAPLA' };
+export const TITLE = { tartu: 'Tartu', tallinn: 'Tallinn', parnu: 'Pärnu', rapla: 'Rapla' };
 export const CITY_NAME = NAMES[CITY];
-const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/' };
+const DIR = { tartu: '', tallinn: 'tln/', parnu: 'prn/', rapla: 'rpl/' };
 
 // the folder of this city's baked map (tools/bake: CITY=tallinn writes public/data/tln/)
 // (on the dev server, ?mapdir=name reads public/data/name/ instead: a test copy of a map, such as one cut into
@@ -91,7 +97,7 @@ export function api(path) {
 export const OTHERS = CITIES.filter((c) => c !== CITY);
 export const OTHER = OTHERS[0];
 export function apiOf(city, path) { return city === 'tartu' ? path : `${path}${path.includes('?') ? '&' : '?'}city=${city}`; }
-export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu' };
+export const LAPS_KEY = { tartu: 'kvissuroam.laps', tallinn: 'kvissuroam.laps.tallinn', parnu: 'kvissuroam.laps.parnu', rapla: 'kvissuroam.laps.rapla' };
 // its map's first files, fetched quietly once it is picked in the garage, so the load after DRIVE has them at hand
 const fetched = new Set();
 export function fetchAhead(city) {

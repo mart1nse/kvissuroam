@@ -4,7 +4,8 @@
 // walls are painted, in the block's surveyed colour: plinth, framed windows fitted to the storeys, a door, a shop
 // street's glass ground floor, board houses' boards, brick where the survey saw brick. Blocks a hand-made place paints
 // are not in the list. The town is cut in 192 m cells; a cell's fronts are painted (through skinHouses, a wall at a time
-// in the work queue, 9 px a metre) when the car comes within 300 m of it.
+// in the work queue, 9 px a metre) when the car comes within 300 m of it. Rapla's town uses the same with its own list
+// (tools/rpl/roadfronts.py, 12 Dec 2026).
 import * as THREE from 'three';
 import { still } from '../../still.js';
 import { skinHouses, paintWall, skinned } from '../houseskin.js';
@@ -66,7 +67,7 @@ function specOf(h, i) {
   return spec;
 }
 
-export function createRoadFronts(scene, world, { shadows = true } = {}) {
+export function createRoadFronts(scene, world, { shadows = true, label = 'prn road fronts' } = {}) {
   let cells = null, painted = 0;
   fetch(`${DATA}fronts.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
     const m = new Map();
@@ -91,7 +92,7 @@ export function createRoadFronts(scene, world, { shadows = true } = {}) {
         const group = still(new THREE.Group());
         scene.add(group);
         const n0 = skinned.length;
-        skinHouses(world, group, c.houses, { label: 'prn road fronts', shadows, ppm: PPM, far: PPM });
+        skinHouses(world, group, c.houses, { label, shadows, ppm: PPM, far: PPM });
         skinned.length = n0;              // (a store keeps its brand kit: these fronts never cover a store, see roadfronts.py)
       }
     },

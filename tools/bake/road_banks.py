@@ -41,7 +41,7 @@ NO_GRADE = ('Rada', 'Kergliiklustee')
 L_MIN, L_MAX, TAPS = 6.0, 24.0, 31
 ACROSS = 3.0
 MOVE = (0.6, 1.2)            # m: a node moved by more than this is left as it is (fading from the first figure)
-KEEP_LAPS = {'prn': ('src/race/audru.json', 30.0)}       # a circuit whose ground is its own (tools/race/audru-ground.py)
+KEEP_LAPS = {'prn': ('src/race/audru.json', 30.0), 'rpl': ('src/race/rapla.json', 30.0)}       # a circuit whose ground is its own (tools/race/audru-ground.py)
 
 meta = json.load(open(f'{OUT}/meta.json'))
 HN, Q, OFF = meta['height']['n'], meta['height']['scale'], meta['height']['offset']

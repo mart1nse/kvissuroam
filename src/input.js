@@ -23,7 +23,12 @@ export function createInput(root) {
     const k = keys.get(e.code);
     if (k) { typed.add(e.code); state[k] = 1; e.preventDefault(); return; }
     const a = actions.get(e.code);
-    if (a && !e.repeat) { a(); e.preventDefault(); }
+    if (!a) return;
+    // (Tab changes tyres like Y, Martin 12 Dec 2026: the browser's own focus jump never happens while driving, held
+    // down or not; in a field typed in it still moves on)
+    if (e.code === 'Tab' && e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (!e.repeat) a();
+    if (!e.repeat || e.code === 'Tab') e.preventDefault();
   });
   window.addEventListener('keyup', (e) => {
     const k = keys.get(e.code);

@@ -3,6 +3,7 @@
 // that does not fit the drop and a car faster than it can go are each refused. Then the page's jump meter
 // (src/world/ermjump.js) on a made-up drive: the replay it sends goes on up to 20 s past the landing (Martin 30 Nov
 // 2026), ends sooner when the car stands still or is put elsewhere, and passes the rules; its packed size is shown.
+// A bounce off the ground and a skim over a lip carry the jump on (10 and 12 Dec); the landing is where it stays down.
 //   node tools/ermjump-test.mjs
 import { jumpRefused, ermAt, ermSv, ROOF, S0, G, JUMP_SAMPLES } from '../src/world/ermroof.js';
 import { createErmJump } from '../src/world/ermjump.js';
@@ -76,29 +77,54 @@ check(run(flip) !== '', 'the same in a car without thrusters', run(flip));
   check(thr(b) === '', `a Rocket touching a bank and 3 m up it by the next sample (${bank.j.m.toFixed(0)} m)`, thr(b));
   check(thr(b, { drop: bank.j.drop + 3 }) === 'landing', 'the same, said to drop 3 m more', thr(b, { drop: bank.j.drop + 3 }));
 }
+// a Rocket that comes down into a tree (Twiztyyyy's 760 m and torm's 374 m, refused 'spot' on 11 and 12 Dec 2026): it is
+// stopped there, 5 m past the sample before, and lies 2.4 m back from the spot by the next sample
+{
+  const c = flight(300, 20, { n: 60 });
+  const { i0, i1 } = c.j, ux = c.xs[i1 - 1] - c.xs[i1 - 2], uz = c.zs[i1 - 1] - c.zs[i1 - 2], L = Math.hypot(ux, uz);
+  const lx = c.xs[i1 - 1] + (ux / L) * 5, lz = c.zs[i1 - 1] + (uz / L) * 5, xs = c.xs.slice(), zs = c.zs.slice();
+  for (let i = i1; i < xs.length; i++) { xs[i] = lx - (ux / L) * 2.4; zs[i] = lz - (uz / L) * 2.4; }
+  const m = Math.hypot(lx - c.xs[i0], lz - c.zs[i0]) - 0.5;
+  const tree = (edit = {}) => jumpRefused({ ...c.j, top: 405, m, lx, lz, ...edit }, xs, zs, c.ys, true);
+  check(tree() === '', `a Rocket stopped by a tree where it came down, 2.4 m back from it a sample later (${m.toFixed(0)} m)`, tree());
+  check(tree({ lx: lx - (uz / L) * 12, lz: lz + (ux / L) * 12 }) === 'spot', 'the same, its spot said 12 m to the side', tree({ lx: lx - (uz / L) * 12, lz: lz + (ux / L) * 12 }));
+  check(tree({ m: m + 10 }) === 'distance', 'the same, said 10 m longer', tree({ m: m + 10 }));
+}
 const fast = flight(200, 16);
 check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
 
 // ---- the page's meter: off the west edge at 100 km/h, down 16 m, then on along the ground for `after` s (a hop
 // halfway), a stop, or R; frames of 1/60 s
 const roofAt = (x, z) => { const [s, v] = ermSv(x, z); return s >= S0 && s <= 170 && Math.abs(v) < 38 ? ROOF(s) : -Infinity; };
-async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0, kmh = 100, drop = 16, g = G, top = 210, bounce = null } = {}) {
+// (skim: { drop }: the touch is on a lip, the ground behind it that much lower; bounce.after: down on the ground for that
+// long first, the floor of a pit, before the bank throws it up. sent.said: the messages shown)
+async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0, kmh = 100, drop = 16, g = G, top = 210, bounce = null, skim = null } = {}) {
   const sent = [];
-  const ej = createErmJump({ roofAt, show: () => {}, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec) => sent.push({ j, tr, spec: spec || car.spec }) });
+  sent.said = [];
+  const ej = createErmJump({ roofAt, show: (j) => sent.said.push(j), groundAt: () => ground, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec) => sent.push({ j, tr, spec: spec || car.spec }) });
   const v = kmh / 3.6, ux = ermAt(-1, 0)[0] - ermAt(0, 0)[0], uz = ermAt(-1, 0)[1] - ermAt(0, 0)[1];
   const car = { x: 0, z: 0, y: 0, vx: 0, vy: 0, vz: 0, airborne: false, spec: { id: 'test', ref: { top } } };
-  let s = S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - drop, gx = 0, gz = 0, hop = 0, bounced = false;
+  let s = S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - drop, gx = 0, gz = 0, hop = 0, bounced = false, skimmed = false, roll = 0;
   while (t < 40) {
     t += dt;
     if (landT < 0) {
       s -= v * dt;
-      if (s < S0) { vy -= g * dt; y += vy * dt; } else y = ROOF(s);
-      car.airborne = s < S0 && y > ground;
-      // (nose first: its body touches the ground while its middle is still `nose` m up, physics.js car.touch)
-      car.touch = !car.airborne || (nose > 0 && y <= ground + nose);
-      // (bounce: thrown up off the ground at bounce.v m/s, the touch seen in that frame or not, physics.js car.touch)
-      if (y <= ground && bounce && !bounced) { bounced = true; y = ground; vy = bounce.v; car.touch = bounce.seen; car.airborne = !bounce.seen; }
-      else if (y <= ground) { y = ground; landT = t; [gx, gz] = ermAt(s, 0); }
+      if (roll > 0) {
+        // (down on the pit's floor, rolling on; then the bank throws it up)
+        roll -= dt; y = ground; car.airborne = false; car.touch = true;
+        vy = roll > 0 ? 0 : bounce.v;
+      } else {
+        if (s < S0) { vy -= g * dt; y += vy * dt; } else y = ROOF(s);
+        car.airborne = s < S0 && y > ground;
+        // (nose first: its body touches the ground while its middle is still `nose` m up, physics.js car.touch)
+        car.touch = !car.airborne || (nose > 0 && y <= ground + nose);
+        // (a skim: the wheels on a lip for this frame, and the ground behind it lower)
+        if (y <= ground && skim && !skimmed) { skimmed = true; y = ground; vy = 0; ground -= skim.drop; }
+        else if (y <= ground && bounce && !bounced && bounce.after) { bounced = true; y = ground; vy = 0; roll = bounce.after; }
+        // (bounce: thrown up off the ground at bounce.v m/s, the touch seen in that frame or not, physics.js car.touch)
+        else if (y <= ground && bounce && !bounced) { bounced = true; y = ground; vy = bounce.v; car.touch = bounce.seen; car.airborne = !bounce.seen; }
+        else if (y <= ground) { y = ground; landT = t; [gx, gz] = ermAt(s, 0); }
+      }
       [car.x, car.z] = ermAt(s, 0); car.y = y; car.vx = v * ux; car.vz = v * uz; car.vyUp = vy;
     } else {
       const a = t - landT, go = a < stopAt ? 1 : 0;
@@ -160,6 +186,27 @@ for (const [what, opt, lo, hi] of [
   }
   const [h] = await drive({ after: 5, bounce: { v: 3, seen: true } });
   check(h && !h.j.bn && Math.abs(h.j.m - a.j.m) < 0.5, `a 3 m/s hop off the landing is the landing: ${h?.j.m.toFixed(1)} m against ${a.j.m.toFixed(1)} m`, h ? '' : 'nothing sent');
+}
+{
+  // a skim (Martin 12 Dec 2026, 67's 447 m: "it seems like it actually jumped, but the jump part did not count"): the
+  // wheels on a lip for a frame with the ground gone behind it, or down in a pit for half a second before the bank throws
+  // the car up: it had not stayed down, the jump flies on and says so (bn). The landing is where it stays down for a second
+  const a = await drive({ after: 5 });
+  const rule = (j, thr = false) => { const [X, Z, Y] = j ? xs(j.tr) : [[], [], []]; return j ? jumpRefused({ ...j.j, top: thr ? 405 : 210 }, X, Z, Y, thr) : 'nothing sent'; };
+  check(a.said.length === 1 && a.said[0].m === a[0].j.m, `a plain landing says its distance once: ${a.said.map((x) => x.m).join(', ')} m`, a.said.length === 1 ? '' : `${a.said.length} messages`);
+  const k = await drive({ after: 5, skim: { drop: 6 } });
+  check(k[0] && k[0].j.bn === 1 && k[0].j.m > a[0].j.m + 20 && k.said.length === 1 && !rule(k[0]), `wheels on a lip, a 6 m drop behind it: ${k[0]?.j.m.toFixed(1)} m against ${a[0].j.m.toFixed(1)} m to the lip, bn ${k[0]?.j.bn}`, rule(k[0]));
+  const st = await drive({ after: 5, skim: { drop: 1 } });
+  check(st[0] && !st[0].j.bn && Math.abs(st[0].j.m - a[0].j.m) < 0.5 && !rule(st[0]), `a 1 m step down behind the touch is the landing: ${st[0]?.j.m.toFixed(1)} m`, rule(st[0]));
+  const pit = await drive({ after: 5, kmh: 300, top: 405, bounce: { v: 25, seen: true, after: 0.6 } });
+  const flat = await drive({ after: 5, kmh: 300, top: 405 });
+  check(pit[0] && pit[0].j.bn === 1 && pit[0].j.m > flat[0].j.m + 200 && pit.said.length === 2 && Math.abs(pit.said[0].m - flat[0].j.m) < 0.5 && pit.said[1].m === pit[0].j.m && !rule(pit[0], true),
+    `a Rocket down in a pit for 0.6 s, then thrown up by the bank: ${pit.said.map((x) => `${x.m.toFixed(1)} m`).join(', then ')}, bn ${pit[0]?.j.bn}`, rule(pit[0], true));
+  const late = await drive({ after: 5, kmh: 300, top: 405, bounce: { v: 25, seen: true, after: 1.3 } });
+  check(late[0] && !late[0].j.bn && Math.abs(late[0].j.m - flat[0].j.m) < 0.5 && !rule(late[0], true), `down for 1.3 s before the bank: it had landed, ${late[0]?.j.m.toFixed(1)} m`, rule(late[0], true));
+  // (put elsewhere half a second after the touch, before it is known to have stayed: it had not flown on, the jump is that)
+  const r = await drive({ after: 5, rAt: 0.5 });
+  check(r.length === 1 && Math.abs(r[0].j.m - a[0].j.m) < 0.5 && !r[0].j.bn && !rule(r[0]), `R half a second after the landing: the jump is kept, ${r[0]?.j.m.toFixed(1)} m`, rule(r[0]));
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 process.exit(fails ? 1 : 0);

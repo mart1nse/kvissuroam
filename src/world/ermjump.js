@@ -3,7 +3,9 @@
 // The last spot where the car's wheels were on the roof is the take-off; the first touch of anything well below
 // it (the ground, a car park, a parked car's top) by any part of the car is the landing: a wheel, or the nose, the
 // tail, a side or the roof come down first (Martin 2 Dec 2026, "first contact with the land either on side front or
-// rear logs the distance"; physics.js car.touch). The distance is along the ground, take-off to
+// rear logs the distance"; physics.js car.touch), if the car stays down there: one the ground throws up again, or that
+// only brushed a lip and is over the drop behind it, flies on, and the landing is where it does stay down (a bounce, 10
+// Dec, and a skim, 12 Dec: BOUNCE_V and STAY_T below). The distance is along the ground, take-off to
 // landing, the way a long jump is measured. A hop over a skylight that comes down on the roof again is no jump,
 // nor a roll down the plates at the east end to the runway (it has to come down over 4 m below where it left).
 // Near the hall the car is written down ten times a second (the values a lap replay keeps, src/race/replay.js), the
@@ -26,16 +28,26 @@ const BEST = 'kvissuroam.ermJumpBest';
 // Until then the first touch ended the jump, unless the frames missed it (thrown up between two of them), when the
 // flight went on to 700 to 1400 m and the server refused it for its rise. Now a touch that sends the car up again
 // carries the jump on, every time, and the jump says how often it bounced (BOING on the boards).
-const BOUNCE_V = 6;       // m/s up off the ground within BOUNCE_T of a touch: a bounce (1.8 m up and more), not a hop
-const BOUNCE_T = 0.3;     // s after a touch to see whether it bounces; otherwise the landing is that touch
+// A skim (Martin 12 Dec 2026, 67's 447 m: "it seems like it actually jumped, but the jump part did not count"): the
+// ground west of the hall is not level. A FLIP's let-down sets the wheels on the lip of the low ground there for a
+// frame or two and the car is over the drop behind it, flying on; or it comes down in the pit and the bank 30 to 60 m on
+// throws it up half a second later. Neither went up off the touch within 0.3 s, so the jump ended at the lip (389 m in a
+// test flight that came down for good at 1129 m). Now the landing is where the car stays down: a touch it is in the air
+// again from before it has been on the ground for STAY_T, thrown up or well clear of the ground under it, carries the
+// jump on as a bounce does (bn, BOING). The message still comes SAY_T after the touch, and again if the jump flies on.
+const BOUNCE_V = 6;       // m/s up off the ground after a touch: a bounce (1.8 m up and more), not a hop
+const CLEAR = 1.8;        // m over the ground under it, in the air after a touch: the ground fell away (as high as that bounce goes)
+const SAY_T = 0.3;        // s on the ground after a touch: the message (until 12 Dec the landing was that touch from then, whatever came)
+const STAY_T = 1;         // s on the ground after a touch: it stayed down, the landing is that touch
 const KICK = 3;           // m/s gained upward in one frame in the air with no FLIP flying it: the ground threw it (a touch no frame saw)
 const SC = POSE_DEC.map((d) => 10 ** d);
 
 // roofAt(x, z): the roof's top there (-Infinity off it); show(jump): the message; pose(car, out): the car's values
 // as a replay keeps them (multiplayer.js poseNow); send(jump, trace, spec): to the board, trace { n, ms, data } as a
 // lap replay's, spec the car it was jumped in (nothing sent offline). A Rocket's THRUST and FLIP count (Martin 2 Dec 2026,
-// "let erm jump use thrust and jump aswell")
-export function createErmJump({ roofAt, show, pose = null, send = null }) {
+// "let erm jump use thrust and jump aswell"). groundAt(x, z, y): what a car at height y there is over (the ground, a
+// deck, a roof), for a skim; without it only a bounce carries a jump on
+export function createErmJump({ roofAt, show, pose = null, send = null, groundAt = null }) {
   let on = null, fly = null, land = null, px = NaN, pz = NaN, t = 0, next = 0, seen = -Infinity, still = 0, vyWas = 0, flipWas = false;
   let best = 0;
   try { best = +localStorage.getItem(BEST) || 0; } catch { /* no storage */ }
@@ -90,12 +102,18 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
     for (let i = 0; i < n; i++) data.set(rows[a + i], i * FIELDS);
     send({ m: j.m, air: Math.round((j.t1 - j.t0) * 1000) / 1000, drop: j.drop, i0: i0 - a, i1: i1 - a, lx: j.lx, lz: j.lz, ...(j.bn ? { bn: j.bn } : {}) }, { n, ms: Math.round((n - 1) * STEP * 1000), data }, j.spec);
   }
+  // the message of a touch p: how far, before it is known whether the car stays down there (the best is kept at the landing)
+  const metres = (p) => Math.round(Math.hypot(p.x - fly.x, p.z - fly.z) * 10) / 10;
+  function say(p) {
+    const m = metres(p);
+    p.said = true;
+    show({ m, air: p.air, drop: p.fell, best: Math.max(best, m), newBest: m > best && best > 0, x: p.x, z: p.z, bn: fly.bn });
+  }
   // the landing: at the touch p (the first, or the last after the bounces)
   function landed(p) {
-    const m = Math.round(Math.hypot(p.x - fly.x, p.z - fly.z) * 10) / 10, bn = fly.bn;
-    const was = best;
+    const m = metres(p), bn = fly.bn;
+    if (!p.said) say(p);
     if (m > best) { best = m; try { localStorage.setItem(BEST, String(m)); } catch { /* no storage */ } }
-    show({ m, air: p.air, drop: p.fell, best, newBest: m > was && was > 0, x: p.x, z: p.z, bn });
     finish();                                      // (the one before, if the car flew again within its time)
     land = { m, drop: Math.round(p.fell * 100) / 100, t0: fly.t0, t1: p.t, spec: p.spec, lx: Math.round(p.x * 10) / 10, lz: Math.round(p.z * 10) / 10, bn };
     fly = null; on = null;
@@ -104,13 +122,14 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
     // (put elsewhere, by any way: H, R, the map, START, the garage, place in main.js. The board by the roof goes with
     // it, Martin 6 Dec 2026: "if i respawn somewhere in tartu when coming from erm jump, then remove the erm jump top
     // board"; put back on the roof or its approach, this frame's update brings it straight back)
-    reset() { finish(); on = fly = null; px = pz = NaN; prevT = -1; clear(); seen = -Infinity; vyWas = 0; flipWas = false; },
+    // (a touch still waited on: it had not flown on from it, so that was the landing)
+    reset() { if (fly?.touch) landed(fly.touch); finish(); on = fly = null; px = pz = NaN; prevT = -1; clear(); seen = -Infinity; vyWas = 0; flipWas = false; },
     // seconds since the car was last on the roof (the board by the roof shows for a while after)
     get ago() { return t - seen; },
     update(car, dt) {
       t += dt;
       const moved = Math.abs(car.x - px) + Math.abs(car.z - pz);
-      if (moved > MOVED) { finish(); on = fly = null; prevT = -1; clear(); }
+      if (moved > MOVED) { if (fly?.touch) landed(fly.touch); finish(); on = fly = null; prevT = -1; clear(); }
       // (standing still a while after the landing: the replay has what there was to see)
       still = land && !car.airborne && moved < dt * 1 ? still + dt : 0;
       px = car.x; pz = car.z;
@@ -134,10 +153,18 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
       // (down: on its wheels, or anything of it touching the ground in the air, physics.js; a page from before
       // car.touch, the wheels only)
       const down = !car.airborne || car.touch === true;
-      // (a touch well below the roof: a bounce if the car goes up off it again, else the landing there)
+      // (a touch well below the roof: the landing, if the car stays down there. In the air again before it has, going
+      // up or with the ground gone from under it, the jump flies on: a bounce, a skim. A hop off the landing is neither,
+      // and the time in it is not time on the ground; a new FLIP is a new launch)
       if (fly && fly.touch && !(down && onIt)) {
-        if (!inFlip && car.airborne && car.touch !== true && car.vyUp > BOUNCE_V) { fly.bn++; fly.touch = null; return; }
-        if (inFlip || t - fly.touch.t > BOUNCE_T) landed(fly.touch);
+        const tc = fly.touch;
+        if (inFlip) { landed(tc); return; }
+        if (down) {
+          tc.down += dt;
+          if (tc.down > STAY_T) landed(tc); else if (tc.down > SAY_T && !tc.said) say(tc);
+          return;
+        }
+        if (car.vyUp > BOUNCE_V || (groundAt && car.y - groundAt(car.x, car.z, car.y) > CLEAR)) { fly.bn++; fly.touch = null; }
         return;
       }
       if (!down) {
@@ -149,7 +176,7 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
       if (onIt) { on = { x: car.x, z: car.z, y: car.y, t }; fly = null; return; }
       if (fly) {
         const air = t - fly.t, fell = fly.y - car.y;
-        if (air > JUMP_AIR && fell > JUMP_DROP) fly.touch = { t, x: car.x, z: car.z, y: car.y, air, fell, spec: car.spec };
+        if (air > JUMP_AIR && fell > JUMP_DROP) fly.touch = { t, x: car.x, z: car.z, y: car.y, air, fell, spec: car.spec, down: 0, said: false };
         else if (!car.airborne) { fly = null; on = null; }
         // (a nose or a tail brushing the roof's edge on the way off, still in the air: it flies on)
       } else if (on && t - on.t > KEEP) on = null;
@@ -160,7 +187,7 @@ export function createErmJump({ roofAt, show, pose = null, send = null }) {
 // the message: "ERM JUMP 54.3 M", and the player's best off this roof
 export const jumpText = ({ m, best, newBest, bn = 0 }) => `ERM JUMP ${m.toFixed(1)} M${bn ? ` · ${boing(bn)}` : ''}${newBest ? ' · NEW BEST' : best > m ? ` · BEST ${best.toFixed(1)} M` : ''}`;
 // a bounced jump's word (the boards too, src/world/ermboard.js and src/board.js): BOING, BOING BOING, BOING ×3
-export const BOING_TIP = 'Bounced off the ground and flew on: measured to where it finally stayed down';
+export const BOING_TIP = 'Touched the ground and flew on, a bounce or a skim: measured to where it finally stayed down';
 // (under the LAP TIMES board's ERM JUMP table when any of its jumps bounced)
 export const BOING_NOTE = 'BOING: bounced off the bank and kept flying. Newton has filed a complaint.';
 export const boing = (bn) => (bn >= 3 ? `BOING ×${bn}` : bn === 2 ? 'BOING BOING' : 'BOING');

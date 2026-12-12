@@ -3455,7 +3455,9 @@ function setTyres(k) {
   clearTimeout(tyreToastT);
   tyreToastT = setTimeout(() => tyreToast.classList.remove('show'), 1600);
 }
-input.on('KeyY', () => { if (mode === 'drive') setTyres(tyres === 'gravel' ? 'road' : 'gravel'); });
+const tyreSwap = () => { if (mode === 'drive') setTyres(tyres === 'gravel' ? 'road' : 'gravel'); };
+input.on('KeyY', tyreSwap);
+input.on('Tab', tyreSwap);   // (Tab as well as Y, Martin 12 Dec 2026)
 // On a rallycross lap the tyre icon pulses while the tyres on are not the ground's (Martin 10 Dec 2026: "make the tire
 // icon pulsating ... if i am not using tarmac tires on tarmac and gravel tires on gravel", a reminder of Y). Tarmac wants
 // road tyres, gravel gravel tyres; grass, dirt and water keep the last wish. A new wish holds 0.35 s first, so the 10 m
@@ -3485,7 +3487,7 @@ function tyreNag(on, surf) {
   }
   if (nag && tyreNagAt && now - tyreNagAt >= TYRE_HINT_AFTER && mode === 'drive') {
     tyreNagAt = 0; tyreHint = true;
-    const how = isTouch ? 'tap the tyre' : 'press Y';
+    const how = isTouch ? 'tap the tyre' : 'press Y or Tab';
     tyreToast.innerHTML = `${tyreIcon(nag)}<span>${nag === 'gravel' ? 'On gravel' : 'On tarmac'}: ${how} for <b>${nag}</b> tyres</span>`;
     tyreToast.className = `show hint ${nag}`;
     clearTimeout(tyreToastT);

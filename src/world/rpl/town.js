@@ -4,13 +4,18 @@
 //   - centre.js: the church, the stone bridge, Tallinna mnt to the culture centre and the central square (batch 2)
 //   - north.js: Prisma, Magaziin, Selver, Hepa and the steam engine, Espak, Tallinna mnt 3 and 5 (batch 3)
 //   - sights.js: Okta Centrum, Sadolin Spordihoone, TREV-2's hall, the rescue and police house (batch 4)
+//   - roads.js: Viljandi mnt's crossing islands, zebras and keep-right posts, the station's turning circle, the guard
+//     rails (batch 5); its zebras and posts are props (raplaRoadProps, raplaRoadClear: main.js's createProps)
 //   - the fronts of every other house facing the main roads and the centre's streets: Pärnu's roadfronts.js with
 //     Rapla's list (public/data/rpl/fronts.json from tools/rpl/roadfronts.py; re-run it after adding a hand-made block)
 import { jaamaWalls, createJaama } from './jaama.js';
 import { centreWalls, createCentre } from './centre.js';
 import { northWalls, createNorth } from './north.js';
 import { sightsWalls, createSights } from './sights.js';
+import { raplaRoadsWorld, createRaplaRoads } from './roads.js';
 import { createRoadFronts } from '../prn/roadfronts.js';
+
+export { raplaRoadProps, raplaRoadClear } from './roads.js';
 
 // the map's plain shop signs and pylons that a hand-made place draws itself: [x, z, r]
 const SKIP = [
@@ -25,12 +30,13 @@ const SKIP = [
 // before the map's squares load: wall and roof colours of the blocks the places paint, the signs they replace
 export function raplaTownWorld(world) {
   jaamaWalls(world.walls); centreWalls(world.walls); northWalls(world.walls); sightsWalls(world.walls);
+  raplaRoadsWorld(world);
   const prev = world.signSkip;
   world.signSkip = (x, z) => SKIP.some(([sx, sz, r]) => Math.hypot(x - sx, z - sz) < r) || (prev ? prev(x, z) : false);
 }
 
 // the places, each building its sites as the car comes near (main.js PLACES)
 export function createRaplaTown(scene, world, opts) {
-  return [createJaama(scene, world, opts), createCentre(scene, world, opts), createNorth(scene, world, opts), createSights(scene, world, opts),
+  return [createJaama(scene, world, opts), createCentre(scene, world, opts), createNorth(scene, world, opts), createSights(scene, world, opts), createRaplaRoads(scene, world, opts),
     createRoadFronts(scene, world, { ...opts, label: 'rpl road fronts' })];
 }

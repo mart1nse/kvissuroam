@@ -52,7 +52,7 @@ export function jaamaWalls(walls) {
 // circle before the station (the map's own leafy lumps)
 if (RAPLA) {
   plant.hedge([[-614.5, 3510.2], [-590.0, 3522.0]], 1.5, 1.2);
-  plant.round(-567.5, 3336.2, 2.4, 0.5);
+  plant.round(-568.6, 3336.0, 2.6, 0.5);
 }
 
 // ------------------------------------------------------------------------------------------------ painters

@@ -260,7 +260,7 @@ import { tartuSpots } from './world/spots.js';
 import { parnuSpots } from './world/prn/spots.js';
 import { raplaSpots } from './world/rpl/spots.js';
 import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
-import { raplaTownWorld, createRaplaTown } from './world/rpl/town.js';
+import { raplaTownWorld, createRaplaTown, raplaRoadProps, raplaRoadClear } from './world/rpl/town.js';
 import { peetriKopliWalls, peetriKopliProps, peetriKopliSkip, createPeetriKopli } from './world/tln/peetrikopli.js';
 import { laikeWalls, createLaike } from './world/tln/laike.js';
 import { airportWalls, airportClear, createAirport } from './world/tln/airport.js';
@@ -1185,7 +1185,16 @@ async function boot() {
     if (withStops) for (const id of busStopClear(d)) out.add(id);
     return out;
   };
-  const attachProps = props = createProps(world, { shadows: !isTouch, city: TARTU ? '' : CITY, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : [])] });
+  const raplaClear = (d) => {
+    const out = raplaRoadClear(d);                // Viljandi mnt's crossings have their measured zebras (src/world/rpl/roads.js)
+    if (params.get('roadprops') !== 'old') {      // the survey's lamps and signs off the roads and paths, as Pärnu's (never round the kart track)
+      roadFix = fixRoadProps(d, world.vectors, out, { paths: true, keep: (x, z) => Math.hypot(x - 40, z + 40) < 320 });
+      for (const id of roadFix.cleared) out.add(id);
+    }
+    if (withStops) for (const id of busStopClear(d)) out.add(id);
+    return out;
+  };
+  const attachProps = props = createProps(world, { shadows: !isTouch, city: TARTU ? '' : CITY, skipOwn: TALLINN ? (x, z) => (withStops && busStopHolds(x, z)) || peetriKopliSkip(x, z) : null, clear: !TARTU ? (d) => (TALLINN ? new Set([...raeplatsClear(d), ...airportClear(d), ...lennusadamClear(d), ...patareiClear(d), ...iglaClear(d), ...noblessnerClear(d), ...tmsClear(d), ...tpClear(d), ...(withStops ? busStopClear(d) : [])]) : PARNU ? parnuClear(d) : RAPLA ? raplaClear(d) : new Set()) : (d) => { const out = clearProps(d); for (const id of coopClear(d)) out.add(id); for (const id of kroonuaiaClear(d)) out.add(id); for (const id of kaluriClear(d)) out.add(id); for (const id of riia3Clear(d)) out.add(id); for (const id of ravilaClear(d)) out.add(id); for (const id of ulikooliClear(d)) out.add(id); for (const id of narvaClear(d)) out.add(id); for (const id of raadiClear(d)) out.add(id); for (const id of raadiStartClear(d)) out.add(id); for (const id of aovereClear(d)) out.add(id); for (const id of winbaumClear(d)) out.add(id); if (params.get('roadprops') !== 'old') { roadFix = fixRoadProps(d, world.vectors, out); for (const id of roadFix.cleared) out.add(id); } if (params.get('thin') !== 'off') { propThin = thinProps(d, world.vectors, handZones(keepOutCircles(handExtras())), out); for (const id of propThin.cleared) out.add(id); } if (withStops) for (const id of busStopClear(d)) out.add(id); return out; }, extra: () => [...handExtras(), ...(withStops ? busStopProps() : []), ...(TALLINN ? [...piritaPropsFor(world.vectors), ...ptProps(), ...pfProps(pfData), ...pkProps(), ...castleProps(), ...peetriKopliProps(), ...tmsProps(), ...tpProps()] : RAPLA ? raplaRoadProps() : [])] });
   if (TARTU) {
   mandelSignSkip(world);                        // Mandel's name is painted on its wall, not a box sign
   coopSignSkip(world);                          // the Coop's letters are built on its walls

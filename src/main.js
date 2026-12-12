@@ -1385,6 +1385,8 @@ async function boot() {
   // "enable tesla here", with its THRUST and FLIP since 2 Dec; the message then says the jump's place)
   ermJump = TARTU ? createErmJump({
     roofAt: (x, z) => erm.roofAt(x, z),
+    // (what the car is over, as its physics asks: a touch it is in the air again from, the ground gone from under it, is no landing)
+    groundAt: (x, z, y) => world.groundAt(x, z, y + 0.4),
     show: (j) => hud.toast(jumpText(j), 4000, { jump: true }),
     pose: (c, out) => mp.pose(c, out),
     send: (j, tr, spec) => {

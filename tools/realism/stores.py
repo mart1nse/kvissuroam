@@ -30,6 +30,9 @@ BRAND = [(re.compile(r'^([\w-]+ )?selver(?!i)', re.I), 0), (re.compile(r'^([\w-]
 
 # dressed by hand already: [x, z] of the store
 HAND = {
+    'rapla': [
+        [-369.0, 3664.0],      # Konsum Ehituskeskus on Jaama (src/world/rpl/jaama.js)
+    ],
     'parnu': [],
     'tallinn': [
         [-1090.0, 90.0],       # Pirita Selver (selver.js)
@@ -43,7 +46,7 @@ HAND = {
 EXTRA = {
     'parnu': [[5664.2, 9.0, 3878.9, -134.2, 6.0, 1.4, 'Mai Selver']],       # Mai Selver, its front to the car park
 }
-LINES = {'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
+LINES = {'rapla': [('rapla.json', 300)], 'parnu': [('audru.json', 900)], 'tallinn': [('pirita.json', 900)], 'tartu': [('track.json', 300), ('raadi.json', 300)]}
 
 
 def brand_of(text):

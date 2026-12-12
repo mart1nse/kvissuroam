@@ -29,6 +29,11 @@ const CAM = {
   endla: { eye: [2730, 7, 1790], look: [2744, 5, 2048], fov: 36 },
   // Rapla: the kart track from over the grid's end, up the wrapped bundles to the S-bends
   raplakart: { eye: [14, 9, 92], look: [-4, 0, 50], fov: 62 },
+  // the church's twin spires from the stone bridge; the station over its flower bed; the octagon; the steam engine
+  raplakirik: { eye: [-2772, 8, 1812], look: [-2742, 20, 1752], fov: 64 },
+  raplajaam: { eye: [-584, 5, 3354], look: [-548, 3, 3320], fov: 60 },
+  raplaokta: { eye: [-2566, 13, 2736], look: [-2538, 5, 2794], fov: 60 },
+  raplaloko: { eye: [-2676, 2.6, 1505], look: [-2665, 1.6, 1494], fov: 52 },
 };
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: 768, height: 432 }, deviceScaleFactor: 1 });

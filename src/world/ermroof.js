@@ -36,7 +36,6 @@ export const JUMP_TOP = 20;          // players on the board (one line each, the
 export const G = 9.81;
 // the fastest a car goes, for the board's rules: its top speed, a Rocket's with THRUST held
 export const jumpTopSpeed = (spec) => Math.max(spec?.ref?.top || 330, spec?.thrusters ? spec.thrustTopNoFans || spec.thrustTop || 0 : 0);
-const RISE_THR = 15;                 // m: a Rocket's FLIP lifts the car 8 m and more over where it pressed it
 // the longest jump the figures take: 400 m for a car on its wheels (the best real ones are under 90), and far more for
 // a Rocket (Martin 5 Dec 2026, "Somebody said they got over 400m and record is 399. Allow for Tesla physics": a FLIP
 // off the roof's edge at 400 km/h flies on at that speed through the lift, the fall and the let-down, 700 m and more;
@@ -58,6 +57,13 @@ const JUMP_MAX = 400, JUMP_MAX_THR = 2500;
 // the drop behind it): such a flight rises again and lasts longer than a fall, so the plain fall's checks (no push,
 // the time, the rise) are not held to it; its speed, the roof, the drop and the distance are
 export const RISE_BOUNCE = 300;      // m: the highest a bounced flight is taken to go over its take-off (the bank's throws: 20 to 80 m)
+// A Rocket thrown up by a skylight on the roof (Martin 13 Dec 2026, "Count them from now on"): flat out up the plates
+// from the runway, 290 to 380 km/h, it meets a skylight's step on the roof's east part (src/world/erm.js SKY) and is
+// thrown 25 to 155 m up with its speed kept, flies the whole roof and comes down 400 to 1100 m on; the take-off is the
+// skylight. Until then a Rocket that had not bounced was taken to rise 15 m (a FLIP's lift is 8 m and more) and such
+// a jump was refused 'rise', 36 of them in three days, while the same jump that touched and flew on was taken as
+// bounced. A Rocket's flight is held to the bounced one's height whether it bounced or not; a car without thrusters
+// to 3 m as before
 export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, bn = 0 }, xs, zs, ys, thr = false) {
   if (!(Number.isInteger(bn) && bn >= 0 && bn <= 50)) return 'figures';
   const n = xs.length;
@@ -82,8 +88,9 @@ export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, b
   if (air < tFall * 0.85 - 0.15 || (!thr && !bn && air > tFall + 1.6)) return 'air';
   // in the air: nothing pushes it on (no thrusters: the samples are at their exact moments, so a steady flight's
   // steps along the ground only shrink, with the air's drag), and it rises no more than a kick off a skylight gives
+  // a car on its wheels (a Rocket: see RISE_BOUNCE)
   if (!thr && !bn) for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
-  for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + (bn ? RISE_BOUNCE : thr ? RISE_THR : 3)) return 'rise';
+  for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + (bn || thr ? RISE_BOUNCE : 3)) return 'rise';
   // (the spot it came down on: between the sample before the touch and the one after, so no further from either than
   // the car goes in a sample there. Until 12 Dec 2026 it had to lie on the line between the two, give or take 2 m: a
   // car that came down into a tree or a wall is stopped there and lies a metre or two back from it by the next sample,

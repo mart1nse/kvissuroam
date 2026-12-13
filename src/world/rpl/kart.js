@@ -28,6 +28,7 @@ import { kartShape } from '../tln/fkkart.js';
 import { addRattle, RIB } from '../../race/rattle.js';
 import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
+import { wrapBundles, WRAP_R } from './wraps.js';
 import KERB_RUNS from './kerbs.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
@@ -85,7 +86,6 @@ const APEX = [[69.09, -26.74], [68.6, -29.76], [136.99, -115.01], [137.91, -117.
   [69.54, -141.74], [68.09, -139.83], [68.46, -95.91], [68.91, -92.81], [37.28, -79.29], [35.51, -80.94], [18.58, -136.42], [16.44, -137.11],
   [30.48, 44.46], [29.32, 45.23], [-1.71, -1.35], [-3.73, -2.45]];
 APEX.forEach(([x, z], k) => WRAP.push([x, z, k % 2 ? 2 : 1]));
-const WRAP_R = 0.42;
 // the black tyre rows, stacks of three: [x, z]
 const TYRES = [
   ...row([-24.2, 40.5], [-13.3, 64.2], 0.62),            // the paddock side of the pit lane
@@ -189,7 +189,9 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   const group = still(new THREE.Group());
   scene.add(group);
   // the tyres a car meets: each one its wheels ride onto and its body meets (src/cars/tyrestacks.js)
-  addTyreStacks(world, [...TYRES.map(([x, z]) => [x, z, PILE_R]), ...WRAP.map(([x, z]) => [x, z, WRAP_R])]);
+  addTyreStacks(world, TYRES.map(([x, z]) => [x, z, PILE_R]));
+  // the wrapped bundles give when a car meets them (src/world/rpl/wraps.js)
+  const wraps = wrapBundles(world, WRAP, { phone, shadows });
   // what stops a car: the boards, the cabins, the hut, the tent's legs, the karts, the flag poles
   const solids = [];
   for (const [a, b] of BOARDS) solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.1 });
@@ -219,22 +221,8 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; group.add(im); }
     yield;
 
-    // ---- the wrapped bundles: a stack of tyres in a plastic sack, red or white, the tie at the top
-    {
-      const g = new THREE.CylinderGeometry(WRAP_R * 0.9, WRAP_R, 0.95, phone ? 8 : 12, 1);
-      g.translate(0, 0.475, 0);
-      const top = new THREE.CylinderGeometry(0.06, WRAP_R * 0.9, 0.12, phone ? 8 : 12, 1).translate(0, 1.01, 0);
-      const pos = [...g.attributes.position.array, ...top.attributes.position.array];
-      const nor = [...g.attributes.normal.array, ...top.attributes.normal.array];
-      const off = g.attributes.position.count, idx = [...g.index.array, ...Array.from(top.index.array, (v) => v + off)];
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-      geo.setIndex(idx);
-      const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-      const wl = WRAP.map(([x, z, c]) => [x, h(x, z) - 0.02, z, rnd() * 6.283, 0.9 + rnd() * 0.15, c === 1 ? C.red : C.white]);
-      for (const im of instanced(geo, mat, wl, 64)) { im.castShadow = shadows; group.add(im); }
-    }
+    // ---- the wrapped bundles: stacks of tyres in stretch film, red or white, gathered to a knot at the top
+    yield* wraps.build(group, h);
     yield;
 
     // ---- the kerbs: flat red and white bands outside the white line, a metre each
@@ -352,7 +340,10 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
 
   let built = false, done = false;
   return {
-    info: () => ({ built, done, tyres: TYRES.length, wraps: WRAP.length, kerbs: kerbRuns.length }),
+    info: () => ({ built, done, tyres: TYRES.length, wraps: WRAP.length, kerbs: kerbRuns.length, bundles: wraps.info() }),
+    // every frame after the car has moved (main.js): the wrapped bundles shoved about; the garage stands them up again
+    tick: (car, dt, sound, own) => wraps.tick(car, dt, sound, own),
+    mend: () => wraps.mend(),
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]))) return;

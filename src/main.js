@@ -1345,7 +1345,7 @@ async function boot() {
   prnPlaces2 = PARNU ? createPlaces2(scene, world, { shadows: !isTouch }) : null;   // Estonia spas, Ravispaa, Rannastaadion, museums, market, Koidula museum, Strand, Tervis, song bowl (src/world/prn/places2.js)
   prnFronts = PARNU ? createRoadFronts(scene, world, { shadows: !isTouch }) : null;
   rplTown = RAPLA ? createRaplaTown(scene, world, { shadows: !isTouch }) : [];   // Rapla town's hand-made places (src/world/rpl/town.js)
-  rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
+  rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)
   kopliLiinid = TALLINN ? createKopliLiinid(scene, world, { shadows: !isTouch }) : null;   // Kopli liinid's houses and lanes and the seaside promenade (src/world/tln/kopliliinid.js)
   laike = TALLINN ? createLaike(scene, world, { shadows: !isTouch }) : null;     // the Mercedes and Tesla dealers on Läike tee in Peetri (src/world/tln/laike.js)
@@ -2540,6 +2540,7 @@ function openGarage() {
   if (!drag?.garage()) drag?.cancel('DRAG RUN CANCELLED');   // (waiting on the drag line: the lane is kept, src/race/drag.js garage)
   fixBonnet(car);                               // (the garage puts a fresh bonnet on: Martin 27 Nov)
   pirita?.mend();
+  rplKart?.mend();                                    // (and Rapla's wrapped bundles)
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
@@ -4118,6 +4119,7 @@ function frame(ts) {
       discgolf.update(hitCar, dt);
       updateFences(hitCar, dt, audio);                             // breakable picket fences (Jakobi to Lai turn, Veski 20): src/world/breakfence.js
       pirita?.tick(hitCar, dt, audio, car);
+      rplKart?.tick(hitCar, dt, audio, car);                         // Rapla's wrapped tyre bundles shoved about (src/world/rpl/wraps.js)
       rxPlace?.tick(hitCar, dt, audio, car);                         // the Audru rallycross's lorry tyre walls giving (Pärnu)
       audruPlace?.huts(hitCar, dt, audio);                           // the Audru circuit's marshal posts broken by our car (Pärnu)
       tartuPronksi?.tick(hitCar, dt, audio);                         // the bollards by the tram strip at the junction by Stockmann (Tallinn)                           // the Pirita lap's tyre walls giving, the bridge's bollards flying (Tallinn)

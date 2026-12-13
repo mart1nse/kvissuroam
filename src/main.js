@@ -1677,7 +1677,8 @@ async function boot() {
     edgesOff: () => !!rx?.running,
     // (the lap's finish and each start of the lap timer are told to the server as they happen: it times the lap itself)
     onLap: (lap, info) => { timedOn('toome'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
-    // (Pirita-Kose: a lap given up after 15 s sends its drive so far, for the worn line; Martin 1 Dec 2026, src/race/laplines.js)
+    // (Pirita-Kose: a lap given up after 15 s sends its drive so far, for the worn line; Martin 1 Dec 2026, src/race/laplines.js;
+    // the Audru circuit's since 5 Dec, and Rapla's kart track's after 5 s since 13 Dec)
     onPart: lineAll(CITY) ? (trace, kind, car) => mp.sendPart(trace, car || carId, kind) : null,
     // (each split and the finish, with the car's record there, to those watching this car: multiplayer.js lapTell)
     onSplit: (t, rec, fin) => mp.lapTell(fin ? 'f' : 'c', t * 1000, rec != null ? rec * 1000 : null),

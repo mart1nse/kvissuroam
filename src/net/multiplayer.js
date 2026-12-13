@@ -20,7 +20,7 @@ import { jobs } from '../jobs.js';
 import { oneGo } from '../still.js';
 import { outside } from '../hitches.js';
 import { POSE_DEC, pack, unpack, replayAt, turnedAbout } from '../race/replay.js';
-import { LINE_TRACK, lineAll, lineWorth, PART_KINDS, LINE_VELO, LINE_RX } from '../race/laplines.js';
+import { LINE_TRACK, lineAll, lineStealth, lineWorth, PART_KINDS, LINE_VELO, LINE_RX } from '../race/laplines.js';
 import { flightPose, flightPath, flightNozzles, touchTime, packPlan, unpackPlan, NOZ, NOZ_DOWN } from '../cars/thrust.js';
 import { CRASH_FLAG } from '../cars/crash.js';
 import { settleWheels, settleShare } from '../cars/suspension.js';
@@ -1559,8 +1559,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   const lineQ = new URLSearchParams(location.search).get('linelog');
   // (Pärnu's Audru circuit logs its drives in stealth mode too, ?off=100: Martin 6 Dec 2026, "I am driving the new cars in
   // audru, but they come with off=100 only, so this means that they do not log the tire data right?". Only the drive goes,
-  // nameless, as every drive does: the lap stays in this browser and off the board, and nobody online sees the page)
-  const STEALTH_LINES = STEALTH && CITY === 'parnu';
+  // nameless, as every drive does: the lap stays in this browser and off the board, and nobody online sees the page).
+  // Rapla's kart track the same while it is behind ?rapla=1 (13 Dec 2026, laplines.js lineStealth)
+  const STEALTH_LINES = STEALTH && lineStealth(CITY);
   let lineOn = (!STEALTH || STEALTH_LINES) && lineQ !== '0' && (lineQ === '1' || (location.hostname === 'www.linnaring.com' && !navigator.webdriver));
   async function sendLine(lap, z) {
     try {
@@ -2216,7 +2217,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     sendPart, sendDragLine, sendVeloLine, sendRxLine,
     // trace: the lap's samples (src/race/replay.js), sent on if the lap is the car's record
     submitLap(lap, trace) {
-      // kept in this browser only (race.js); in Pärnu its drive still goes to the lines, nameless (STEALTH_LINES)
+      // kept in this browser only (race.js); in Pärnu and Rapla its drive still goes to the lines, nameless (STEALTH_LINES)
       if (STEALTH) { if (STEALTH_LINES && lineOn && lineAll(CITY) && !lap.track && trace && ticket) pack(trace, jobs).then((z) => sendLine({ k: ticket, car: lap.car, ms: lap.ms, pen: lap.pen }, z)).catch(() => {}); return; }
       const l = { name: myName(), car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
       if (trace && l.k) {

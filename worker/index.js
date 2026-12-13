@@ -43,7 +43,7 @@ import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { audruCuts } from '../src/race/audrucuts.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
-import { LINE_TRACK, lineAll, LINES_MAX, lineWorth, PART_S, PART_HOUR, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
+import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
 
@@ -1612,8 +1612,8 @@ export class Lobby extends DurableObject {
   linesKept() { return (this.lineN ??= this.sql.exec('SELECT COUNT(*) AS n FROM lap_lines WHERE track IS NULL').one().n); }
   // a drive's car: any of the game's cars; in Pärnu the hidden ones too (Martin's own test laps in the cars not shown yet,
   // ?off=100: 6 Dec 2026, "I am driving the new cars in audru ... do they log the tire data right?"). Drives are nameless
-  // and only feed the painted racing line, never a board
-  lineCar(s) { return this.city === 'parnu' && typeof s === 'string' && Object.hasOwn(CARS, s) ? s : cleanCar(s); }
+  // and only feed the painted racing line, never a board. Rapla's kart track the same (13 Dec 2026, laplines.js lineStealth)
+  lineCar(s) { return lineStealth(this.city) && typeof s === 'string' && Object.hasOwn(CARS, s) ? s : cleanCar(s); }
   async takeLine(req, ip) {
     const text = await req.text();
     if (text.length > 300000) return json({ error: 'too big' }, 413);
@@ -1624,7 +1624,7 @@ export class Lobby extends DurableObject {
     if (b?.track === 'raadi') return json({ error: 'gone' }, 410);   // (a page from before 26 Nov 19:20: its Raadi logging stops)
     if (this.city !== 'tartu' && !lineAll(this.city)) return json({ error: 'gone' }, 410);   // (Pirita-Kose's logging over, 2 Dec 2026: an older page stops)
     if (b?.part !== undefined) return this.takePart(b, ip);
-    if (this.over(`ln|${ip}`, 20, 3600000)) return json({ error: 'too many requests' }, 429);
+    if (this.over(`ln|${ip}`, lineHour(this.city), 3600000)) return json({ error: 'too many requests' }, 429);   // (20 an hour; 120 of Rapla's short laps)
     const car = this.lineCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
     if (!car || !tk || !(ms >= this.lapMin && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     const lap = this.sql.exec('SELECT id, pen, hold FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, LINE_TRACK).toArray()[0];
@@ -1651,17 +1651,18 @@ export class Lobby extends DurableObject {
   }
   // A Pirita-Kose lap given up (src/race/laplines.js PART_S, Martin 1 Dec 2026): { k, car, ms: how long it ran, part:
   // why it ended, z }. Tallinn only, a ticket of this room, at least PART_S seconds, PART_HOUR an hour from an address.
+  // (The Audru circuit's since 5 Dec, and Rapla's kart track's since 13 Dec: from 5 s there, 120 an hour, laplines.js partS, partHour.)
   async takePart(b, ip) {
     if (!lineAll(this.city)) return json({ error: 'gone' }, 410);
-    if (this.over(`lp|${ip}`, PART_HOUR, 3600000)) return json({ error: 'too many requests' }, 429);
+    if (this.over(`lp|${ip}`, partHour(this.city), 3600000)) return json({ error: 'too many requests' }, 429);
     const car = this.lineCar(b?.car), ms = Math.round(Number(b?.ms)), tk = await this.readTicket(b?.k);
-    if (!car || !tk || !PART_KINDS.includes(b.part) || !(ms >= PART_S * 1000 - 200 && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    if (!car || !tk || !PART_KINDS.includes(b.part) || !(ms >= partS(this.city) * 1000 - 200 && ms <= 900000) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
     let bytes, n;
     try {
       bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
       const head = (await gunzip(bytes, 1500000)).slice(0, 40).split(',').map(Number);
       n = head[3];
-      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - ms) > 1000 || !(n >= PART_S * 10 - 2 && n <= 9001)) throw new Error('head');
+      if (head[0] !== 1 || head[1] !== 21 || Math.abs(head[2] - ms) > 1000 || !(n >= partS(this.city) * 10 - 2 && n <= 9001)) throw new Error('head');
     } catch { return json({ error: 'invalid' }, 400); }
     const best = this.sql.exec('SELECT MIN(ms) AS m FROM laps WHERE track = ? AND car = ? AND hold IS NULL', LINE_TRACK, car).one().m;
     // (lap below 0 as a finished lap the server did not keep, by when it came; one apart from another that came the same moment)

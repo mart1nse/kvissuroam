@@ -6,7 +6,9 @@
 //    through the lap's own timer against a made-up server, one fast and one slow: only the fast one's drive is sent,
 //    once the lap is stored; how long the page was busy packing it.
 //    With city=tallinn the page is Tallinn's: since 2 Dec 2026 (LINE_TALLINN false) it sends nothing; before, both laps' drives went to Tallinn's lobby.
-//   node tools/laplines-test.mjs [base=http://localhost:5198] [browser=0] [city=tallinn]
+//    With city=rapla the page is Rapla's (behind ?rapla=1; Martin 13 Dec 2026: "oh start logging the line too"): every
+//    lap's drive goes to Rapla's lobby, a slow lap's too, and a lap given up after 20 s (not one given up after 3 s).
+//   node tools/laplines-test.mjs [base=http://localhost:5198] [browser=0] [city=tallinn|rapla]
 import assert from 'node:assert/strict';
 import { register, createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
@@ -23,7 +25,7 @@ const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith(`${k}=`)
 const root = new URL('..', import.meta.url).href.replace(/\/$/, '');
 const { Lobby } = await import(root + '/worker/index.js');
 const { pack, unpack, unb64, FIELDS } = await import(root + '/src/race/replay.js');
-const { LINES_MAX, LINE_TALLINN, lineWorth, PART_HOUR, LINE_VELO, VELO_HOUR, LINE_RX, RX_HOUR } = await import(root + '/src/race/laplines.js');
+const { LINES_MAX, LINE_TALLINN, lineWorth, PART_HOUR, LINE_VELO, VELO_HOUR, LINE_RX, RX_HOUR, LINE_RAPLA, RAPLA_HOUR, RAPLA_PART_S } = await import(root + '/src/race/laplines.js');
 
 // ---- 1) the server
 globalThis.WebSocketRequestResponsePair = class {};
@@ -154,7 +156,39 @@ if (LINE_RX) {
   assert.deepEqual(await v({ ms: 6000, part: 'off', z: await pack(drive(6000)) }, 'rx2'), [429, 'too many requests'], 'rx: RX_HOUR an hour');
   L.city = was;
 }
+// Rapla's kart track (Martin 13 Dec 2026: "oh start logging the line too"): Rapla's room, as the Audru circuit's: every lap,
+// kept or not, in a hidden car too, and the laps given up from RAPLA_PART_S seconds; RAPLA_HOUR an hour of each
+if (LINE_RAPLA) {
+  const was = [L.city, L.lapMin];
+  L.city = 'rapla'; L.lapMin = 34800;
+  const n0 = (await get('?after=0&limit=60')).rows.length, id0 = (await get()).total;
+  lap(sid(20), 'w201', 90530);
+  lap(sid(21), 'w201', 80000, null, 2);
+  const r = async (b, ip = 'rpl1') => post({ k: await ticket(9), car: 'w201', ...b }, ip);
+  assert.deepEqual(await post({ k: await ticket(20), car: 'w201', ms: 90530, z: await pack(drive(90530)) }, 'rpl1'), [200, 'ok'], 'Rapla: a lap on the board');
+  assert.deepEqual(await r({ ms: 140000, z: await pack(drive(140000)) }), [200, 'ok'], 'Rapla: a slow lap the server did not keep');
+  assert.deepEqual(await r({ ms: 52000, pen: 5, z: await pack(drive(47000)) }), [200, 'ok'], 'Rapla: penalty seconds, the drive is the clock\'s time');
+  assert.deepEqual(await r({ car: 'gt3rs', ms: 41000, z: await pack(drive(41000)) }), [200, 'ok'], 'Rapla: a hidden car');
+  assert.deepEqual(await post({ k: await ticket(21), car: 'w201', ms: 80000, z: await pack(drive(80000)) }, 'rpl1'), [400, 'no such lap'], 'Rapla: off the board still not');
+  assert.deepEqual(await r({ ms: 30000, z: await pack(drive(30000)) }), [400, 'invalid'], 'Rapla: under the lap floor');
+  assert.deepEqual(await r({ ms: 60000, z: await pack(drive(50000)) }), [400, 'invalid'], 'Rapla: a drive of another length');
+  assert.deepEqual(await post({ car: 'w201', ms: 60000, z: await pack(drive(60000)) }, 'rpl1'), [400, 'invalid'], 'Rapla: no ticket');
+  assert.deepEqual(await r({ ms: 7000, part: 'off', z: await pack(drive(7000)) }), [200, 'ok'], 'Rapla: given up after 7 s');
+  assert.deepEqual(await r({ ms: (RAPLA_PART_S - 2) * 1000, part: 'off', z: await pack(drive((RAPLA_PART_S - 2) * 1000)) }), [400, 'invalid'], 'Rapla: given up too soon');
+  assert.deepEqual(await r({ ms: 7000, part: 'lunch', z: await pack(drive(7000)) }), [400, 'invalid'], 'Rapla: an unknown reason');
+  const rows = (await get('?after=0&limit=60')).rows.slice(n0);
+  assert.deepEqual(rows.map((x) => [x.car, x.ms, x.part || null, x.lap < 0]), [['w201', 90530, null, false], ['w201', 140000, null, true], ['w201', 52000, null, true], ['gt3rs', 41000, null, true], ['w201', 7000, 'off', true]]);
+  assert.equal((await get()).total, id0 + 5);
+  // an hour's laps from one address: RAPLA_HOUR finished and as many given up, each its own count
+  const z41 = await pack(drive(41000)), z7 = await pack(drive(7000));
+  for (let i = 0; i < RAPLA_HOUR; i++) assert.equal((await r({ ms: 41000, z: z41 }, 'rpl2'))[0], 200);
+  assert.deepEqual(await r({ ms: 41000, z: z41 }, 'rpl2'), [429, 'too many requests'], 'Rapla: RAPLA_HOUR finished laps an hour');
+  for (let i = 0; i < RAPLA_HOUR; i++) assert.equal((await r({ ms: 7000, part: 'cut', z: z7 }, 'rpl2'))[0], 200);
+  assert.deepEqual(await r({ ms: 7000, part: 'cut', z: z7 }, 'rpl2'), [429, 'too many requests'], 'Rapla: RAPLA_HOUR laps given up an hour');
+  [L.city, L.lapMin] = was;
+}
 L.city = 'tartu';
+assert.deepEqual(await post({ k: await ticket(9), car: 'gt3rs', ms: 157000, z: z157 }, 'hid'), [400, 'invalid'], 'Tartu: no hidden car');
 assert.deepEqual(await post({ k: await ticket(9), track: 'velo', car: 'impreza', ms: 15400, z: await pack(drive(15400)) }, 'velo3'), [410, 'gone'], 'Tartu: no velodrome');
 assert.deepEqual(await post({ k: await ticket(9), car: 'impreza', ms: 42000, part: 'off', z: await pack(drive(42000)) }, 'driver3'), [410, 'gone'], 'Tartu: no laps given up');
 console.log('OK: the server side');
@@ -163,9 +197,13 @@ console.log('OK: the server side');
 if (arg('browser', '1') !== '0') {
   const base = arg('base', 'http://localhost:5198');
   const { chromium } = createRequire(import.meta.url)('playwright');
-  const TLN = arg('city', 'tartu') === 'tallinn';      // city=tallinn: Pirita-Kose, where every lap's drive goes
-  const T = JSON.parse(readFileSync(new URL(`../src/race/${TLN ? 'pirita' : 'track'}.json`, import.meta.url))).pts, N = T.length;
-  const lapPath = []; for (let k = N - 30; k < N + N + 40; k++) lapPath.push(T[k % N]);
+  const RPL = arg('city', 'tartu') === 'rapla';        // city=rapla: Rapla's kart track, where every lap's drive goes
+  const TLN = arg('city', 'tartu') === 'tallinn' || RPL;      // city=tallinn: Pirita-Kose, where every lap's drive went
+  const CITY = RPL ? 'rapla' : TLN ? 'tallinn' : null;
+  const T = JSON.parse(readFileSync(new URL(`../src/race/${RPL ? 'rapla' : TLN ? 'pirita' : 'track'}.json`, import.meta.url))).pts, N = T.length;
+  // (Rapla: a short run on past the line, since the flying lap it starts counts as given up from 5 s there)
+  const TAIL = RPL ? 12 : 40;
+  const lapPath = []; for (let k = N - 30; k < N + N + TAIL; k++) lapPath.push(T[k % N]);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: 1000, height: 600 } });
   const board = { v: 5, track: 'toomemagi', day: at.slice(0, 10), allTime: [{ car: 'impreza', name: 'Someone', ms: 157000, at }], today: [], laps: 1, recent: [], inputs: [], refs: [], raadi: { allTime: [], today: [], laps: 0, recent: [] }, rp: {} };
@@ -181,26 +219,26 @@ if (arg('browser', '1') !== '0') {
   });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message))
-  await pg.goto(`${base}/?linelog=1&q=low&trees=old${TLN ? '&tln=1&city=tallinn' : ''}`, { timeout: 180000 });
+  await pg.goto(`${base}/?linelog=1&q=low&trees=old${RPL ? '&rapla=1&city=rapla' : TLN ? '&tln=1&city=tallinn' : ''}`, { timeout: 180000 });
   await pg.waitForFunction(() => window.__game?.race?.(), null, { timeout: 240000 });
   await pg.evaluate(() => { __game.setCar('impreza', true); __game.startDriving(); });
   await pg.waitForFunction(() => __game.mode === 'drive', null, { timeout: 120000 });
   await new Promise((r) => setTimeout(r, 3000));
   // two laps through the lap's own timer: the first at 2:40 (1.9 % over the record), the next at 2:50 (8 % over)
   const out = [];
-  for (const secs of [160, 200]) {
-    out.push(await pg.evaluate(({ path, secs }) => {
+  for (const secs of RPL ? [60, 95] : [160, 200]) {       // (Rapla: a lap of 1:00 and one of 1:35, both sent)
+    out.push(await pg.evaluate(({ path, secs, tail }) => {
       const rc = __game.race(), up = rc.update, n0 = rc.laps.length; rc.update = () => {};
-      const dt = secs / (path.length - 70);
+      const dt = secs / (path.length - 30 - tail);
       let time = 1000 + Math.random() * 1000;
       for (const [x, z] of path) { time += dt; up.call(rc, { x, z, y: 0, yaw: 0, pitch: 0, roll: 0, vx: 30, vy: 0, steer: 0, time, skidF: 0.3, skidR: 0 }, 'impreza', 'IMPREZA'); }
       rc.update = up; const l = rc.laps.slice(n0); return l.map((x) => x.ms);
-    }, { path: lapPath, secs }));
+    }, { path: lapPath, secs, tail: TAIL }));
     await new Promise((r) => setTimeout(r, 6000));
   }
   // Tallinn: laps given up (Martin 1 Dec 2026): one after 60 s of driving (a jump far away), one after 5 s (not sent)
   const given = [];
-  if (TLN) for (const [secs, frac] of [[60, 0.4], [5, 0.04]]) {
+  if (TLN) for (const [secs, frac] of RPL ? [[20, 0.4], [3, 0.06]] : [[60, 0.4], [5, 0.04]]) {
     given.push(await pg.evaluate(({ path, secs, frac }) => {
       const rc = __game.race(), up = rc.update; rc.update = () => {};
       const k = Math.floor(path.length * frac) + 31, dt = secs / (k - 31);
@@ -214,7 +252,7 @@ if (arg('browser', '1') !== '0') {
   }
   const jobsBusy = await pg.evaluate(() => __game.jobs?.stats?.() || null);
   console.log(JSON.stringify({ laps: out, stored: laps, lines: lines.map((l) => [l.car, l.ms, l.part, l.z.length]), given, sent: await pg.evaluate(() => __game.mp().linesSent), jobs: jobsBusy, errors: errs.slice(0, 4) }));
-  if (TLN && !LINE_TALLINN) {
+  if (TLN && !RPL && !LINE_TALLINN) {
     assert.deepEqual(lines, [], 'Tallinn: logging over, nothing sent');
     assert.deepEqual(errs, []);
     await b.close();
@@ -224,16 +262,16 @@ if (arg('browser', '1') !== '0') {
   const done = lines.filter((l) => !l.part), part = lines.filter((l) => l.part);
   assert.equal(done.length, TLN ? 2 : 1, TLN ? 'Tallinn: both laps\' drives' : 'one drive sent: the fast lap\'s');
   if (TLN) {
-    assert.deepEqual(part.map((l) => [l.part, l.car, l.city]), [['jump', 'impreza', 'tallinn']], 'Tallinn: the lap given up after 60 s, not the one after 5 s');
+    assert.deepEqual(part.map((l) => [l.part, l.car, l.city]), [['jump', 'impreza', CITY]], RPL ? 'Rapla: the lap given up after 20 s, not the one after 3 s' : 'Tallinn: the lap given up after 60 s, not the one after 5 s');
     const g = await unpack(unb64(part[0].z));
-    assert.ok(Math.abs(g.ms - part[0].ms) <= 1 && part[0].ms > 50000 && part[0].ms < 62000 && /^H4sI/.test(part[0].z) && part[0].k, 'its drive so far');
+    assert.ok(Math.abs(g.ms - part[0].ms) <= 1 && part[0].ms > (RPL ? 15000 : 50000) && part[0].ms < (RPL ? 22000 : 62000) && /^H4sI/.test(part[0].z) && part[0].k, 'its drive so far');
   } else assert.equal(part.length, 0);
-  assert.ok(lines.every((l) => l.city === (TLN ? 'tallinn' : null)), 'to the city\'s own lobby');
+  assert.ok(lines.every((l) => l.city === CITY), 'to the city\'s own lobby');
   assert.ok(Math.abs(lines[0].ms - out[0][0]) < 1 && lines[0].car === 'impreza' && /^H4sI/.test(lines[0].z) && lines[0].k);
   const back2 = await unpack(unb64(lines[0].z));
   assert.ok(Math.abs(back2.ms - lines[0].ms) <= 1, 'the drive is that lap\'s');
   assert.deepEqual(errs, []);
   await b.close();
-  console.log(TLN ? 'OK: a Tallinn page sends every lap\'s drive to its own lobby, and a lap\'s given up after 15 s' : 'OK: the page sends only the fast lap\'s drive');
+  console.log(RPL ? 'OK: a Rapla page sends every lap\'s drive to its own lobby, and a lap\'s given up after 5 s' : TLN ? 'OK: a Tallinn page sends every lap\'s drive to its own lobby, and a lap\'s given up after 15 s' : 'OK: the page sends only the fast lap\'s drive');
 }
 process.exit(0);

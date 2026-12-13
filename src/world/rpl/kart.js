@@ -2,7 +2,7 @@
 // shots, race frames and a video of the track). Rapla only (?rapla=1).
 //
 // Read from the Land Board's air photo (measured only, never pasted) and Martin's pictures:
-//  - the kerbs: red and white, a metre a band, flat on the ground outside the painted white line, each where the
+//  - the kerbs: orange and white slabs outside the painted white line (their look and the inside ones' ramps: kerbs.js), each where the
 //    photo has one and as wide as it is there (kerbs.json: measured beside the lap's edges, which lie on the white
 //    lines since 13 Dec, Martin: "review all the edges ... make the halo edges follow the asphalt edges", "or white
 //    lines"; tools/race/rapla-edges.py traces the lines and draws the kerbs on the photo to check).
@@ -32,6 +32,7 @@ import { wrapBundles, wrapBlocks } from './wraps.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
+import { kerbShapes, kerbBumps, kerbMesh } from './kerbs.js';
 import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
@@ -277,6 +278,9 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   for (const [x, z] of [...FLAGS, POLE]) solids.push({ x, z, yaw: 0, hx: 0.06, hz: 0.06 });
   world.addFree([{ x: HUT_MAP[0], z: HUT_MAP[1], yaw: HUT[2], hx: HUT_MAP[3], hz: HUT_MAP[4] }]);     // (the hidden block's walls would stand on as walls nobody sees)
   world.addSolids(solids);
+  // the inside kerbs' ramps in the physics (kerbs.js)
+  const shapes = kerbShapes(kerbRuns);
+  kerbBumps(world, shapes);
   // the kerbs rattle under the tyres (src/race/rattle.js)
   for (const run of kerbRuns) for (let j = 0; j + 1 < run.length; j++) {
     const a = run[j], b = run[j + 1], out = (q, d) => [q[0] + q[2] * d, q[1] + q[3] * d];
@@ -311,43 +315,8 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     }
     yield;
 
-    // ---- the kerbs: flat red and white bands outside the white line, a metre each
-    {
-      const pos = [], col = [], idx = [];
-      for (const run of kerbRuns) {
-        let along = 0;
-        for (let j = 0; j + 1 < run.length; j++) {
-          const a = run[j], b = run[j + 1], seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          // (each step cut at the band changes, a metre apart; a wide kerb in two strips across, to lie on the ground)
-          const cuts = [0];
-          for (let m = Math.ceil(along + 1e-6); m < along + seg; m++) cuts.push((m - along) / seg);
-          cuts.push(1);
-          const rows = Math.max(a[5] - a[4], b[5] - b[4]) > 1 ? 2 : 1;
-          for (let c = 0; c + 1 < cuts.length; c++) {
-            const t0 = cuts[c], t1 = cuts[c + 1], band = Math.floor(along + seg * (t0 + t1) / 2) & 1;
-            const colour = band ? C.white : C.red;
-            for (let r = 0; r < rows; r++) {
-              const o = pos.length / 3;
-              for (const [t, w] of [[t0, r / rows], [t0, (r + 1) / rows], [t1, r / rows], [t1, (r + 1) / rows]]) {
-                const nx = a[2] + (b[2] - a[2]) * t, nz = a[3] + (b[3] - a[3]) * t;
-                const d0 = a[4] + (b[4] - a[4]) * t, d = d0 + (a[5] + (b[5] - a[5]) * t - d0) * w;
-                const x = a[0] + (b[0] - a[0]) * t + nx * d, z = a[1] + (b[1] - a[1]) * t + nz * d;
-                pos.push(x, h(x, z) + 0.04, z); col.push(colour.r, colour.g, colour.b);
-              }
-              idx.push(o, o + 1, o + 2, o + 2, o + 1, o + 3);
-            }
-          }
-          along += seg;
-        }
-        if (jobs.late()) yield;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-      m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
-    }
+    // ---- the kerbs (kerbs.js): the narrow inside ones worn concrete ramps, the wide outside ones flat and ribbed
+    yield* kerbMesh(group, shapes, h, { phone });
     yield;
 
     // ---- the painted white lines, sharp (Martin, 13 Dec 2026: "is it possibel to make the white lines on tarmac, like grid

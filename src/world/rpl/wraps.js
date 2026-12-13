@@ -1,0 +1,286 @@
+// The red and white barriers of Rapla's kart track (Martin, 13 Dec 2026, with his evening shot of the grid: "the red
+// white barriers seems to be tire stacks wrapped in plastic wrap ... quite a lot of folds and wrinkles. detail them
+// very finely and make the impactable").
+//
+// Each is a stack of four car tyres in stretch film: the film pulled tight over the tyres' shoulders (a shallow groove
+// between two tyres, the tyres not quite one above the other), long creases running up and aslant, the top gathered to
+// a knot over the top tyre's hole with pleats running out from it. Seen close, that is all in the shape (NEAR_N of
+// them at most, those within NEAR_D of the car, of 2 to 3 thousand triangles each; fewer and simpler on a phone); the rest
+// are a plain drum of some sixty. Both wear one small picture of the film's fine streaks and glints.
+//
+// They give (src/cars/tyrewall.js, as the Pirita lap's walls: each a body of its own that a car's outline shoves, that
+// slides to a stop and passes the shove on to the next of the row). Nothing holds one (no wall behind them), nothing
+// flies off it (it is wrapped), and one shoved fast falls over and rolls. Only the own car moves them; the garage
+// stands them up again.
+import * as THREE from 'three';
+import { addTyreWall, tickTyreWalls, mendTyreWalls } from '../../cars/tyrewall.js';
+
+export const WRAP_R = 0.42, WRAP_H = 0.8;
+const TYRES = 4;
+const MASS = 36;                        // kg: four car tyres and the film
+const FALL_V = 3.2;                     // m/s: one shoved faster than this falls over
+const NEAR_D = 38;                      // m: nearer than this to the car a bundle is drawn in its fine shape
+const RED = new THREE.Color(0xd23a30), WHITE = new THREE.Color(0xf2f0ea);
+
+const rndOf = (seed) => () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+const ridge = (x) => 1 - Math.abs(Math.sin(x));         // a sharp fold's profile, 0..1
+
+// the fine shape: S round, the body RB rings high, the top RT rings in to the knot. P: the pleats of the gathered top
+function fineShape(S, RB, RT, P) {
+  const rnd = rndOf(7);
+  // the tyres a little off each other, and each a touch wider or narrower
+  const off = Array.from({ length: TYRES + 1 }, () => [(rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.07, 0.96 + rnd() * 0.07]);
+  // the long creases: [where round, lean, where up, how long, how wide (rad), how high (m)]
+  const folds = Array.from({ length: 26 }, () => [rnd() * 6.283, (rnd() - 0.5) * 2.6, 0.1 + rnd() * 0.65, 0.1 + rnd() * 0.3, 0.06 + rnd() * 0.09, (rnd() < 0.3 ? -1 : 1) * (0.012 + rnd() * 0.02)]);
+  // the film bunched in pleats round it, sagging: [how high up, where round, how far round (rad), sag (m), how thick (m), how high (m)]
+  const pleats = Array.from({ length: 14 }, () => [0.08 + rnd() * 0.66, rnd() * 6.283, 0.5 + rnd() * 1.3, 0.01 + rnd() * 0.05, 0.014 + rnd() * 0.012, 0.008 + rnd() * 0.012]);
+  const ph = [rnd() * 6.283, rnd() * 6.283, rnd() * 6.283];
+  const rows = [];                      // each row: S points [x, y, z, shade]
+  const body = (th, y) => {
+    const t = Math.min(TYRES - 1e-6, y / (WRAP_H / TYRES)), k = Math.floor(t), f = t - k;
+    // a tyre's shoulder under the film (the film bridges the groove between two tyres)
+    const bulge = Math.pow(Math.sin(Math.PI * f), 0.5), prof = 0.935 + 0.065 * bulge;
+    const a = off[k], b = off[Math.min(TYRES, k + 1)], w = f * f * (3 - 2 * f);
+    let d = 0;
+    for (const [t0, lean, y0, len, wid, amp] of folds) {
+      let dt = th - t0 - lean * (y - y0); dt -= Math.round(dt / 6.283185) * 6.283185;
+      const e = (y - y0) / len;
+      if (Math.abs(dt) > wid * 3 || Math.abs(e) > 1.6) continue;
+      d += amp * Math.exp(-(dt * dt) / (wid * wid)) * Math.exp(-e * e);
+    }
+    for (const [y0, t0, span, sag, thick, amp] of pleats) {
+      let dt = th - t0; dt -= Math.round(dt / 6.283185) * 6.283185;
+      const q = dt / span;
+      if (Math.abs(q) > 1) continue;
+      const e = (y - y0 + sag * (1 - q * q)) / thick;       // (hanging lowest at its middle)
+      if (Math.abs(e) < 3) d += amp * Math.exp(-e * e) * (1 - q * q);
+    }
+    // the film's small ripples, and its slack at the foot
+    d += 0.004 * ridge(th * 9 + 6 * Math.sin(y * 7 + ph[0]) + ph[1]) * (0.4 + 0.6 * Math.sin(y * 5 + th * 2 + ph[2]) ** 2);
+    const foot = Math.max(0, 1 - y / 0.09);
+    d += foot * foot * (0.012 + 0.014 * ridge(th * 6 + ph[0]));
+    const r = WRAP_R * prof * (a[2] + (b[2] - a[2]) * w) + d;
+    const shade = Math.max(0.55, Math.min(1.1, 0.9 + d * 11 - (1 - bulge) * 0.22 - foot * 0.2));
+    return [Math.cos(th) * r + a[0] + (b[0] - a[0]) * w, y, Math.sin(th) * r + a[1] + (b[1] - a[1]) * w, shade, th / 6.283185, y / WRAP_H * 0.9];
+  };
+  for (let j = 0; j <= RB; j++) rows.push(Array.from({ length: S }, (_, i) => body(i / S * 6.283185, WRAP_H * j / RB)));
+  // the top: over the top tyre's rounded shoulder, flat across its side, down a little into its hole, up to the knot
+  const top = off[TYRES], rim = rows[RB];
+  for (let k = 1; k <= RT; k++) {
+    const q = k / RT;
+    rows.push(Object.assign(Array.from({ length: S }, (_, i) => {
+      const th = i / S * 6.283185, r0 = Math.hypot(rim[i][0] - top[0], rim[i][2] - top[1]);
+      const r = r0 * (1 - Math.pow(q, 0.8)) + 0.004;
+      const c = 1 - r / r0;             // 0 at the rim, 1 at the middle
+      const pleat = ridge(th * P / 2 + ph[1] + 0.8 * Math.sin(th * 3 + ph[2]));
+      const lift = c < 0.1 ? 0.03 * Math.sin(c / 0.1 * Math.PI / 2) : 0.03;
+      const hole = -0.035 * Math.exp(-((c - 0.66) ** 2) / 0.02), kq = Math.max(0, Math.min(1, (c - 0.8) / 0.11)), knot = 0.05 * kq * kq * (3 - 2 * kq);   // (a flat-topped lump, bunched)
+      const y = WRAP_H + lift + hole + knot + (pleat - 0.45) * 0.022 * Math.min(1, c * 2.2) * (1 + c);
+      const rr = r * (1 + (c > 0.78 ? 0.3 * (pleat - 0.5) : 0));
+      const shade = Math.max(0.6, Math.min(1.1, 0.86 + (pleat - 0.5) * 0.34 * Math.min(1, c * 3) + hole * 3));
+      return [top[0] + Math.cos(th) * rr, y, top[1] + Math.sin(th) * rr, shade, 0.5 + c * 0.9, th / 6.283185 * 3];
+    }), { top: true }));
+  }
+  return mesh(rows, S);
+}
+
+// the plain shape: a drum with a shoulder and the knot's lump
+function plainShape(S) {
+  const ring = (r, y, shade, v) => Array.from({ length: S }, (_, i) => { const th = i / S * 6.283185; return [Math.cos(th) * r, y, Math.sin(th) * r, shade, th / 6.283185, v]; });
+  return mesh([ring(WRAP_R + 0.012, 0, 0.66, 0), ring(WRAP_R, 0.1, 0.88, 0.11), ring(WRAP_R, WRAP_H - 0.03, 0.92, 0.87), ring(WRAP_R - 0.05, WRAP_H + 0.025, 0.95, 0.95),
+    ring(0.07, WRAP_H + 0.01, 0.8, 1.2), ring(0.004, WRAP_H + 0.09, 0.9, 1.3)], S);
+}
+
+// rows of S points round (each [x, y, z, shade, u, v]) into a closed skin: one more point a row where the picture's
+// edges meet, smooth across it
+function mesh(rows, S) {
+  const n = rows.length, C = S + 1, pos = new Float32Array(n * C * 3), col = new Float32Array(n * C * 3), uv = new Float32Array(n * C * 2), acc = new Float32Array(n * S * 3), idx = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i <= S; i++) {
+    const p = rows[j][i % S], o = j * C + i;
+    pos[o * 3] = p[0]; pos[o * 3 + 1] = p[1]; pos[o * 3 + 2] = p[2];
+    col[o * 3] = col[o * 3 + 1] = col[o * 3 + 2] = p[3];
+    // (the top's picture is laid the other way: round it is the picture's height, three times)
+    uv[o * 2] = i === S && !rows[j].top ? p[4] + 1 : p[4]; uv[o * 2 + 1] = i === S && rows[j].top ? p[5] + 3 : p[5];
+  }
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const tri = (p, q, r) => {
+    a.fromArray(pos, p * 3); b.fromArray(pos, q * 3).sub(a); c.fromArray(pos, r * 3).sub(a); b.cross(c);
+    for (const v of [p, q, r]) { const k = (Math.floor(v / C) * S + (v % C) % S) * 3; acc[k] += b.x; acc[k + 1] += b.y; acc[k + 2] += b.z; }
+    idx.push(p, q, r);
+  };
+  for (let j = 0; j + 1 < n; j++) for (let i = 0; i < S; i++) {
+    const p = j * C + i, q = p + C;
+    tri(p, q, p + 1); tri(p + 1, q, q + 1);
+  }
+  const nor = new Float32Array(n * C * 3);
+  for (let j = 0; j < n; j++) for (let i = 0; i <= S; i++) {
+    const k = (j * S + i % S) * 3, o = (j * C + i) * 3, l = Math.hypot(acc[k], acc[k + 1], acc[k + 2]) || 1;
+    nor[o] = acc[k] / l; nor[o + 1] = acc[k + 1] / l; nor[o + 2] = acc[k + 2] / l;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(n * C > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  return g;
+}
+
+// the film's picture, grey (the colour comes from each bundle): the fine streaks of film wound round and round, soft
+// creases across them, a few bright glints along the folds. It repeats both ways.
+function filmPicture(size) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(size, size), d = img.data, rnd = rndOf(23);
+  const lat = (nx, ny) => { const g = Float32Array.from({ length: nx * ny }, () => rnd()); return (u, v) => {
+    const x = u * nx, y = v * ny, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const at = (i, j) => g[((j % ny) + ny) % ny * nx + ((i % nx) + nx) % nx];
+    return (at(x0, y0) * (1 - sx) + at(x0 + 1, y0) * sx) * (1 - sy) + (at(x0, y0 + 1) * (1 - sx) + at(x0 + 1, y0 + 1) * sx) * sy;
+  }; };
+  const streak = lat(3, 150), band = lat(2, 9), fine = lat(64, 64);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = x / size, v = y / size, st = streak(u, v);
+    let val = 0.86 + (st - 0.5) * 0.1 + (band(u, v) - 0.5) * 0.1 + (fine(u, v) - 0.5) * 0.03;
+    if (st > 0.82) val += (st - 0.82) * 0.5;                    // a streak catching the light
+    const o = (y * size + x) * 4;
+    d[o] = d[o + 1] = d[o + 2] = Math.max(0, Math.min(255, val * 255));
+    d[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  // the small wrinkles: short curved strokes mostly along the winding, each a shadow with a glint beside it
+  const k = size / 256;
+  ctx.lineCap = 'round';
+  for (let w = 0; w < 150; w++) {
+    const x = rnd() * size, y = rnd() * size, len = (14 + rnd() * 60) * k, a = (rnd() - 0.5) * (rnd() < 0.2 ? 2.4 : 0.7), bend = (rnd() - 0.5) * len * 0.5;
+    const dx = Math.cos(a) * len, dy = Math.sin(a) * len, nx = -Math.sin(a), ny = Math.cos(a), dark = 0.1 + rnd() * 0.2, wide = (0.7 + rnd() * 1.3) * k;
+    for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+      if (x + ox + Math.abs(dx) < -len || x + ox - Math.abs(dx) > size + len || y + oy + Math.abs(dy) < -len || y + oy - Math.abs(dy) > size + len) continue;
+      for (const [off, style, lw] of [[0, `rgba(40,36,40,${dark})`, wide * 1.6], [wide * 1.3, `rgba(255,255,255,${dark * 1.5})`, wide]]) {
+        ctx.strokeStyle = style; ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(x + ox + nx * off, y + oy + ny * off);
+        ctx.quadraticCurveTo(x + ox + dx / 2 + nx * (bend + off), y + oy + dy / 2 + ny * (bend + off), x + ox + dx + nx * off, y + oy + dy + ny * off);
+        ctx.stroke();
+      }
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+// list: [x, z, colour 1 red / 2 white]. The bundles are in the physics at once; build(group, h) (in the place's queued
+// job, h(x, z) the ground) draws them.
+export function wrapBundles(world, list, { phone = false, shadows = true } = {}) {
+  const n = list.length, NEAR_N = phone ? 10 : 18;
+  const W = addTyreWall(world, list.map(([x, z]) => ({ x, z, bx: 1, bz: 0, room: 1e3, tyres: 1 })),
+    { name: 'rapla wrapped bundles', r: WRAP_R, h: WRAP_H, mass: MASS, slide: 9, most: 60, fly: Infinity, pop: Infinity, rock: 0.7 });
+  const rnd = rndOf(41);
+  const base = list.map(([x, z]) => ({ x, z, y: 0, yaw: rnd() * 6.283, sy: 0.95 + rnd() * 0.1 }));
+  // each one's fall: how far over (0 upright .. 1 lying), which way, its speed, how far it has rolled
+  const fall = new Float32Array(n), fallV = new Float32Array(n), fx = new Float32Array(n), fz = new Float32Array(n), roll = new Float32Array(n), down = new Uint8Array(n);
+  let fine = null, plain = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, tThump = -1, falling = 0, redraw = true;
+  const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+
+  function matrix(i) {
+    const b = base[i];
+    _m.makeRotationY(b.yaw + roll[i]);
+    _m.scale(_ax.set(1, b.sy, 1));
+    const H = WRAP_H * b.sy;
+    let cy = H / 2;
+    // (turned about its middle: fallen over, or leaning the way it was shoved)
+    _m.premultiply(_a.makeTranslation(0, -H / 2, 0));
+    if (fall[i] > 0) {
+      const phi = fall[i] * Math.PI / 2;
+      _m.premultiply(_a.makeRotationAxis(_ax.set(fz[i], 0, -fx[i]), phi));
+      cy = (H / 2) * Math.cos(phi) + WRAP_R * Math.sin(phi);
+    } else {
+      const lx = W.lx[i], lz = W.lz[i], la = Math.hypot(lx, lz);
+      if (la > 1e-4) { _m.premultiply(_a.makeRotationAxis(_ax.set(lz / la, 0, -lx / la), la)); cy += WRAP_R * Math.sin(la) * 0.9; }
+    }
+    const x = b.x + W.dx[i], z = b.z + W.dz[i];
+    _m.premultiply(_a.makeTranslation(x, (W.dx[i] || W.dz[i] ? world.heightAt(x, z) - 0.02 : b.y) + cy, z));
+    return _m;
+  }
+  function draw(i) {
+    const k = nearOf[i];
+    plain.setMatrixAt(i, k < 0 ? matrix(i) : _zero);
+    if (k >= 0) fine.setMatrixAt(k, matrix(i));
+  }
+  // which are drawn fine: the NEAR_N nearest the car within NEAR_D
+  function pickNear(car) {
+    const d = [];
+    for (let i = 0; i < n; i++) { const q = Math.hypot(base[i].x + W.dx[i] - car.x, base[i].z + W.dz[i] - car.z); if (q < NEAR_D) d.push([q, i]); }
+    d.sort((p, q) => p[0] - q[0]);
+    const want = d.slice(0, NEAR_N).map((q) => q[1]).sort((p, q) => p - q);
+    if (want.length === nearList.length && want.every((v, k) => v === nearList[k])) return;
+    nearList = want;
+    nearOf.fill(-1);
+    want.forEach((i, k) => { nearOf[i] = k; fine.setColorAt(k, list[i][2] === 1 ? RED : WHITE); });
+    fine.count = want.length;
+    if (fine.instanceColor) fine.instanceColor.needsUpdate = true;
+    redraw = true;
+  }
+
+  return {
+    W,
+    *build(group, h) {
+      const mat = phone ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x30302e });
+      yield 'frame';
+      mat.map = filmPicture(phone ? 128 : 256);
+      yield;
+      const fg = phone ? fineShape(28, 16, 5, 14) : fineShape(48, 30, 7, 22);
+      yield;
+      fine = new THREE.InstancedMesh(fg, mat, NEAR_N);
+      plain = new THREE.InstancedMesh(plainShape(phone ? 8 : 12), mat, n);
+      for (let i = 0; i < n; i++) { base[i].y = h(base[i].x, base[i].z) - 0.02; plain.setColorAt(i, list[i][2] === 1 ? RED : WHITE); }
+      for (let k = 0; k < NEAR_N; k++) { fine.setColorAt(k, RED); fine.setMatrixAt(k, _zero); }
+      fine.count = 0;
+      for (const im of [fine, plain]) { im.frustumCulled = false; im.castShadow = shadows; im.receiveShadow = false; im.matrixAutoUpdate = false; group.add(im); }
+      fine.name = 'wrapped bundles, near'; plain.name = 'wrapped bundles';
+      for (let i = 0; i < n; i++) draw(i);
+      plain.instanceMatrix.needsUpdate = true; plain.instanceColor.needsUpdate = true;
+    },
+    // every frame after the car has moved (main.js): the bundles sliding, falling and rolling, the sound of a hit
+    tick(car, dt, sound, own = car) {
+      if (!car) return;
+      clock += dt;
+      const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
+      own.tyreWallHit = 0;
+      if (hit > 1.2 && clock - tThump > 0.15 && sound?.rubber) { tThump = clock; sound.rubber('thump', Math.min(1.2, 0.2 + hit / 10)); }
+      if (!plain) return;
+      if (clock - tNear > 0.25) { tNear = clock; pickNear(car); }
+      if (!W.anyDirty && !falling && !redraw) return;
+      W.anyDirty = false;
+      falling = 0;
+      for (let i = 0; i < n; i++) {
+        const sp = Math.hypot(W.vx[i], W.vz[i]);
+        if (!down[i] && sp > FALL_V) { down[i] = 1; fx[i] = W.vx[i] / sp; fz[i] = W.vz[i] / sp; fallV[i] = 1.5 + sp * 0.25; }
+        let moved = W.dirty[i] || redraw;
+        if (down[i] && fall[i] < 1) {
+          // (over its edge, faster as it goes, a small bounce as it lands)
+          fallV[i] += (2 + 9 * fall[i]) * dt;
+          fall[i] += fallV[i] * dt;
+          if (fall[i] >= 1) { fall[i] = 1; if (fallV[i] > 2.5) { fallV[i] *= -0.25; fall[i] = 0.999; if (sound?.rubber && r.shoved < 1) sound.rubber('bounce', 0.3); } }
+          falling++; moved = true;
+        }
+        // lying, it rolls as it goes across its length
+        if (down[i] && sp > 0.02) { roll[i] += (W.vx[i] * fz[i] - W.vz[i] * fx[i]) * dt / WRAP_R * fall[i]; moved = true; }
+        if (!moved) continue;
+        W.dirty[i] = 0;
+        draw(i);
+      }
+      redraw = false;
+      plain.instanceMatrix.needsUpdate = true; fine.instanceMatrix.needsUpdate = true;
+    },
+    // the garage: every bundle stood where it was
+    mend() {
+      mendTyreWalls(world);
+      fall.fill(0); fallV.fill(0); roll.fill(0); down.fill(0);
+      falling = 0; redraw = true; W.anyDirty = true;
+    },
+    info: () => ({ n, near: nearList.length, down: down.reduce((s, v) => s + v, 0), moved: Array.from(W.dx).filter((v, i) => Math.hypot(v, W.dz[i]) > 0.02).length }),
+  };
+}

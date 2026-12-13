@@ -25,7 +25,7 @@ import { redStep, RED_PEN } from './audruredline.js';
 const AUDRU_STRAIGHT = [86, 110];        // (lap points; src/world/prn/audru.js STRAIGHT_R draws the white line the same)
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
 import { createNiceCut } from './nicecut.js';
-import { PART_S } from './laplines.js';
+import { partS } from './laplines.js';
 import { fader } from './fade.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
@@ -388,7 +388,8 @@ function loadLocal() {
 }
 
 // rec: the lap's replay recorder (src/race/replay.js), or none
-// onPart(trace, kind, car): a lap given up after PART_S seconds of it, its drive so far (src/race/laplines.js PART_S)
+// onPart(trace, kind, car): a lap given up after the city's partS seconds of it, its drive so far (src/race/laplines.js:
+// 15 s, 5 on Rapla's kart track)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
 export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false }) {
@@ -530,7 +531,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     if (!st.running) return;
     onEvent?.(kind, st.cps.size);
     st.running = false;
-    const part = rec?.cancel(onPart ? PART_S * 10 : Infinity);     // (10 samples a second)
+    const part = rec?.cancel(onPart ? partS(CITY) * 10 : Infinity);     // (10 samples a second)
     if (part) onPart(part, kind, st.car);
     elMsg.textContent = why;
     // (with the offer the timer's line says why, red for a moment: no big notice over the road)

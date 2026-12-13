@@ -5,16 +5,18 @@
 // phone the five longest, beside the minimap (the right side there is the online list and the pedals). The metres
 // play the jump's replay. Its title folds it to one line and opens it again (Martin 2 Dec 2026: "give an option to
 // collapse it"; kept in this browser, as the terrace lap board's). Nothing is drawn in the scene: a small list in the
-// page, written only when it changes.
+// page, written only when it changes. A line is the place, the name, what drove it, a bounce's mark and the metres:
+// no car, and the bounce said short (B, BB, B×3), so that the name shows whole (Martin 13 Dec 2026: "remove the car
+// name from erm jump widget, change boing to B and BB so that user would be shown better"; the car is in LAP TIMES).
 import { escapeHtml } from '../race/race.js';
 import { inpIcon } from '../race/inpicons.js';
-import { boing, BOING_TIP } from './ermjump.js';
+import { boing, boingShort, BOING_TIP } from './ermjump.js';
 
 const SHOW_S = 120;       // s after the car was last on the roof
 const MIN_KEY = 'kvissuroam.jumpBoardMin';
 const BEST_KEY = 'kvissuroam.ermJumpBest';   // (this browser's own longest, src/world/ermjump.js)
 
-export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
+export function createJumpBoard({ mp, touch, onWatch = null }) {
   const el = document.createElement('div');
   el.id = 'jumpbox';
   el.className = 'hidden';
@@ -28,7 +30,10 @@ export function createJumpBoard({ mp, cars, touch, onWatch = null }) {
     name = (mp.name || '').toLowerCase();
     const list = top || [];
     const mine = list.findIndex((r) => r.name.toLowerCase() === name);
-    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span><span class="c">${escapeHtml(cars[r.car]?.short || r.car)}</span>${r.inp ? inpIcon(r.inp) : ''}${r.bn ? `<i class="boing" title="${BOING_TIP}">${boing(r.bn)}</i>` : ''}<b class="m${onWatch ? ' rp' : ''}" data-j="${r.id}">${r.m.toFixed(1)}<small>M</small></b></li>`;
+    // (the bounce's mark has a slot of its own in every line once any line shown has one: what drove it and the
+    // metres then stand in columns)
+    const slot = list.some((r, i) => r.bn && (i < ROWS || i === mine));
+    const row = (r, i) => `<li class="${i === mine ? 'me' : ''}"><span class="p">${i + 1}</span><span class="n">${escapeHtml(r.name)}</span>${r.inp ? inpIcon(r.inp) : ''}${r.bn ? `<i class="boing" title="${boing(r.bn)}. ${BOING_TIP}">${boingShort(r.bn)}</i>` : slot ? '<i class="boing"></i>' : ''}<b class="m${onWatch ? ' rp' : ''}" data-j="${r.id}">${r.m.toFixed(1)}<small>M</small></b></li>`;
     let rows = list.slice(0, ROWS).map(row).join('');
     if (mine >= ROWS) rows += row(list[mine], mine);
     // (folded: the title and the player's own longest, from the board or this browser)

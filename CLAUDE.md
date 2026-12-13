@@ -210,3 +210,32 @@ nothing of it reaches /stats: the page sends none (`send` in `src/stats.js`) and
   server answers, so a rule that asks "is this player free?" refuses the move it was called for.
 - What a place puts on the screen (its lights, its list, its slip) goes when the car is put elsewhere, and a mark
   it sets on `body` goes when the connection does.
+
+## A new track's ground: its real tilt (13 Dec 2026)
+A real track is tilted into its corners, and the map's bake takes that away: it levels every road from side to side
+(`tools/bake/terrain.py` grade_roads), so a track the map data has as a road comes out flat across, with its edges up to
+17 cm (Rapla's kart track) or 36 cm (a third of the Audru circuit) off the real ground. Martin, 5 Dec: "make sure the
+track yes has its actual banking and angles in the corners"; 13 Dec, at Rapla: "is there some realistic measured
+tilt/camber in the corners?" and "if you put the real tilt, then also make sure to tilt the surface so it looks good".
+For every new track, before it is dressed:
+- Measure it. The Land Board's lidar ground points across the track at each point of the lap say how much each corner
+  falls to its inside (Rapla: 1.0 to 2.3 % on average, 3.6 % at most; Audru's long left hander 10.5 %). The 1 m terrain
+  model is fine enough: three flights and the model agreed within 0.2 % at Rapla. `python3 tools/race/rapla-ground.py
+  check` prints each corner's tilt in the lidar and in the map; for a new track copy it (the lap's json, the map's
+  folder, the lidar sheets) and tell Martin the figures.
+- Put the real ground into the track's map squares with that tool, never at run time: the track and 2 m past each edge
+  in the track's own fitted surface, the lidar's own ground beyond, fading into the map. The 2 m past the edge are for
+  the look: the tarmac's edge and the kerbs then lie in one plane with the track, where a crease right under the edge
+  would zigzag on the map's 2 m grid. Run the tool again after any new bake of those squares, and say so in the bake's
+  notes.
+- Nothing levels the lap at run time after that: `levelTrackShoulders` (`src/main.js`) lays each edge level with the
+  lap's middle, which fights the real tilt (Martin at Audru, 5 Dec: "big waves in the tarmac still - see both of the
+  edges"). It is off in Pärnu and Rapla, and a new city with such a track joins them. It is right only for a street the
+  map has levelled (Tartu, Tallinn).
+- What lies on the track takes each point's own ground height: the kerbs, tyres and glowing edges do, the painted
+  tarmac and lines are the ground's own paint, and the chequered band at the line tilts with the road by itself
+  (`src/race/decor.js`). A new flat thing laid across a track (a band, a grid, a pit box) does the same, or one end
+  floats and the other sinks.
+- Check it as it will be seen: the car set down in the tightest corner leans by that corner's tilt (`__game.car.roll`,
+  2.0 degrees in Rapla's north-west hairpin), and pictures low along the inside kerbs show no waves at the edges and no
+  kerb under or over the ground.

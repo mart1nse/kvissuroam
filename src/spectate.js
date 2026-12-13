@@ -1,8 +1,9 @@
 // Spectator mode (Martin, 2026-11-23; on phones since 2 Dec 2026, with tap buttons for the keys): click a player in
 // the online list or their arrow on the minimap and the camera follows their car, with the HUD (speed, rev
 // counter, street, minimap) showing theirs. A pill at the bottom takes you back to your own car (or Esc); the
-// arrow keys go through the others. Your own car waits where it stood, parked, and the others do not see it
-// meanwhile (no positions are sent, so nobody runs into an empty car); their lists say whom you watch.
+// arrow keys go through the others (in a replay they skip 5 s back and on). Your own car waits where it stood, parked,
+// and the others do not see it meanwhile (no positions are sent, so nobody runs into an empty car); their lists say
+// whom you watch.
 //
 // Nothing is built for it: the watched car is the copy multiplayer.js already draws, the world streams in
 // around the camera's car instead of yours (main.js asks `focus`), and the HUD is the usual one, fed `view`.
@@ -19,6 +20,11 @@ const QUIET_S = 6;                 // and gone quiet any other way (another tab,
 const END_S = 10;                  // a replay's car waits this long past its end before the camera comes back (Martin, 2 Dec: "roughly 10s")
 const JUMP = 60;                   // m between two frames: they were put somewhere else (map, R, H), the camera cuts
 const SCRUB_REST = 0.4;            // s the pointer rests on one spot of a replay's slider before the map comes in there
+const SKIP_S = 5;                  // a replay's left and right arrow keys: this far back or on (Martin, 13 Dec 2026)
+const WIND_MS = 100;               // and such a key held down: a skip this often, whatever the keyboard's own pace
+// (the line under the buttons on a desktop: what the arrow keys do, a player's and a replay's)
+const HINT = '<span><kbd>←</kbd><kbd>→</kbd> OTHER PLAYERS</span>';
+const HINT_RP = `<span><kbd>←</kbd><kbd>→</kbd> ${SKIP_S} S BACK / FORWARD</span><span><kbd>SPACE</kbd> PAUSE</span>`;
 // (the replay's pause button's two faces)
 const PAUSE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx=".8"/><rect x="7" y="1.5" width="3" height="9" rx=".8"/></svg>';
 const PLAY = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z"/></svg>';
@@ -47,7 +53,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     + `<div class="acts">${touch ? '<button class="nextp" data-step="-1" title="The player before">◀</button>' : ''}<button class="back" data-act="watch-back" title="Back to your own car (Esc)">BACK TO MY CAR${touch ? '' : ' <kbd>ESC</kbd>'}</button>`
     // (Martin 29 Nov: your own car, stopped, just behind where the watched car is, facing their way; watching ends)
     + `<button class="jump" data-act="watch-jump" title="Your car to a standstill just behind theirs (J)">JUMP TO PLAYER${touch ? '' : ' <kbd>J</kbd>'}</button>${touch ? '<button class="nextp" data-step="1" title="The next player">▶</button>' : ''}</div>`
-    + '<div class="hint"><kbd>←</kbd><kbd>→</kbd> OTHER PLAYERS</div>';
+    + `<div class="hint">${HINT}</div>`;
   document.querySelector('#hud').appendChild(el);
   // the watched car's lap clock and its last split (Martin 11 Dec 2026: "when I am watching someone on a hot lap or
   // watching a replay of a record, show also that players lap timer and splits in some simple way"): where our own lap
@@ -62,6 +68,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
   let lapKey = '', lapTxt = '', lapOn = false, rpSplits = null, rpOf = null;
   const elDot = el.querySelector('.who i'), elName = el.querySelector('.who b'), elCar = el.querySelector('.who .car'), elDev = el.querySelector('.who .dev'), elSt = el.querySelector('.who .st');
   const elHint = el.querySelector('.hint');
+  let hintIs = HINT;
   el.querySelector('.back').addEventListener('click', (e) => { e.stopPropagation(); stop(); });
   const elJump = el.querySelector('.jump');
   elJump.addEventListener('click', (e) => { e.stopPropagation(); elJump.blur(); jump(); });
@@ -138,6 +145,25 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     heldT = o.rp.t;                                   // (paused where it is: the camera stays as it was, no cut)
   }
   elPP.addEventListener('click', (e) => { e.stopPropagation(); elPP.blur(); playPause(); });
+  // ---- A replay's arrow keys (Martin 13 Dec 2026: "when watching a replay, clicking left right keyboard buttons skips
+  // 5s back and forward"): the replay's moment goes SKIP_S back or on, as the slider let go there. Playing, it plays
+  // on from there (past its end it has ended, back from its end it plays again); paused, it is the still frame of
+  // that moment. The camera cuts to the car. Nothing is built for it: the pose is read from the recorded lap.
+  // A key held down winds through the lap, and so do quick taps: skips that come within SCRUB_REST of the one before
+  // leave the map streamed in where it was (windAt, see `held` in frame), as the slider does while it slides, so the
+  // spots on the way load nothing; the world comes in round the car where the skipping rests.
+  let skipAt = -Infinity, windAt = -Infinity;
+  function skip(dir, again = false) {
+    const o = replayCar(), now = performance.now();
+    if (!o || !shown || !built(o) || scrub || (again && now - skipAt < WIND_MS)) return;
+    const rp = o.rp;
+    if (dir > 0 && rp.ended) return;                  // (at its end already: its wait there goes on)
+    rp.t = Math.max(0, Math.min(rp.ms / 1000, rp.t + dir * SKIP_S));
+    rp.ended = 0;
+    snap = true;
+    if (now - skipAt < SCRUB_REST * 1000) windAt = now;
+    skipAt = now;
+  }
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) elBar.addEventListener(k, letGo);
   // the slider's fill, knob and clock: moved, not laid out again (only when they change)
   function showBar(o) {
@@ -164,7 +190,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (!id && !canStart()) return;
     const was = id;
     if (was) { const w = mp.remote(was); w?.el.classList.remove('watched'); if (w?.rp) mp.stopReplay(); }
-    letGo(); setPaused(false); held = false; heldT = -1; barF = -1; barTxt = '';
+    letGo(); setPaused(false); held = false; heldT = -1; barF = -1; barTxt = ''; skipAt = windAt = -Infinity;
     id = to; lostAt = 0; uiKey = ''; uiTimer = 0; rpOf = null;
     mp.hold?.(to);
     o.el.classList.add('watched');                // (their name is in the pill)
@@ -180,7 +206,7 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     const o = mp.remote(id);
     o?.el.classList.remove('watched');
     if (o?.rp) mp.stopReplay();                  // (a lap record's replay: gone with the watching)
-    letGo(); setPaused(false); held = false;
+    letGo(); setPaused(false); held = false; skipAt = windAt = -Infinity;
     id = null; shown = away = false;
     mp.hold?.(null);
     el.classList.add('hidden');
@@ -215,12 +241,16 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     stop();
   }
 
-  // keys while watching: Esc back, left and right through the players (before the game's own keys)
+  // keys while watching: Esc back, left and right through the players, or through a replay SKIP_S at a time (before
+  // the game's own keys)
   addEventListener('keydown', (e) => {
     if (!id || busy()) return;
     if (e.code === 'Escape') stop();
     else if (e.code === 'KeyJ') { if (!e.repeat) jump(); }
-    else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { if (!e.repeat) step(e.code === 'ArrowRight' ? 1 : -1); }
+    else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      const dir = e.code === 'ArrowRight' ? 1 : -1;
+      if (replayCar()) skip(dir, e.repeat); else if (!e.repeat) step(dir);
+    }
     // (a replay: Space pauses and plays it, and plays an ended one from the start; never the handbrake meanwhile)
     else if (e.code === 'Space' && replayCar()) { if (!e.repeat) playPause(); }
     else return;
@@ -260,8 +290,10 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     if (!id || id !== o.id) return;               // (moved on)
     if (p) {
       const rp = o.rp, hold = !!rp?.hold;
-      // (a replay's slider held and moving: the map stays streamed in where it was, see scrubbing above)
-      held = hold && !!scrub && performance.now() - scrub.still < SCRUB_REST * 1000;
+      // (a replay's slider held and moving, or its arrow keys winding through it: the map stays streamed in where it
+      // was, see scrubbing and skip above)
+      const now = performance.now();
+      held = (hold && !!scrub && now - scrub.still < SCRUB_REST * 1000) || (!!rp && now - windAt < SCRUB_REST * 1000);
       if (!held) { focus.x = p[0]; focus.z = p[1]; }
       const ready = world.ready(p[0], p[1]);
       // a replay runs once the camera is on it and the ground where the car is has come in (let go of the slider
@@ -317,7 +349,8 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     elDev.innerHTML = dev ? inpIcon(dev, (n) => `${o.rp ? 'DRIVEN' : 'DRIVING'} WITH A ${n}`) : '';
     elSt.textContent = st;
     elSt.classList.toggle('hot', !!(hot || race || o.rp));
-    elHint.classList.toggle('hidden', touch || order().length < 2 || !!o.rp);
+    { const h = o.rp ? HINT_RP : HINT; if (h !== hintIs) elHint.innerHTML = hintIs = h; }
+    elHint.classList.toggle('hidden', touch || (!o.rp && order().length < 2));
     if (touch) el.classList.toggle('solo', order().length < 2 || !!o.rp);
     elKu.classList.toggle('wait', kuWait);
     elKu.classList.toggle('hidden', !!mp.stealth || !!o.rp);
@@ -383,8 +416,8 @@ export function createSpectate({ touch = false, mp, world, toast, canStart, busy
     get focus() { return id ? focus : null; },
     // the camera should cut to the car instead of easing (a new car, or a jump across the map)
     takeSnap() { const s = snap; snap = false; return s; },
-    // a replay's slider is being slid: what streams in round the camera (ground pictures, parked cars) stays where
-    // `focus` is meanwhile
+    // a replay's slider is being slid (or its arrow keys wind through it): what streams in round the camera (ground
+    // pictures, parked cars) stays where `focus` is meanwhile
     get scrubbing() { return !!id && held; },
     // the camera has left our own car for a watched one (and stays away as it goes from one watched car to the next)
     get away() { return !!id && away; },

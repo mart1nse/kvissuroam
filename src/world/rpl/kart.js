@@ -32,6 +32,7 @@ import { wrapBundles, wrapBlocks } from './wraps.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
+import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 
@@ -53,17 +54,37 @@ function edgeAt(s, side) {
   return [ax + (bx - ax) * f, az + (bz - az) * f, nx / l, nz / l];
 }
 
+// the same edge as a smooth curve through the lap points' edge (Martin, 13 Dec 2026, on the hairpin's inside kerb: "make
+// the corner nice and round"; from point to point a tight bend's kerb and line were 2 m straight pieces)
+function roundAt(s, side) {
+  const i = Math.floor(s), f = s - i, e = edgeAt(s, side);
+  if (f < 1e-6) return e;
+  const [p0, p1, p2, p3] = [i - 1, i, i + 1, i + 2].map((k) => edgeAt(k, side));
+  const cr = (k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * f + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * f * f + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * f * f * f);
+  return [cr(0), cr(1), e[2], e[3]];
+}
+// the places along the edge from one lap position to another to draw it through: every lap point, and two or four
+// times as many where the lap turns
+function stations(from, to) {
+  const at = [from, to];
+  for (let i = Math.floor(from); i < to; i++) {
+    const a = NORM[((i % N) + N) % N], b = NORM[(((i + 1) % N) + N) % N], turn = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1]));
+    const n = turn > 0.2 ? 4 : turn > 0.07 ? 2 : 1;
+    for (let k = 0; k < n; k++) if (i + k / n > from && i + k / n < to) at.push(i + k / n);
+  }
+  return at;
+}
+
 // the kerbs (kerbs.json): [side, [lap position, metres out from the white line where the kerb begins, where it ends], ...],
 // each as a strip of stations along the edge: [x, z, nx, nz, begins, ends] at its ends, at every lap point between
-// them and wherever its distance from the line changes
+// them (more in a bend) and wherever its distance from the line changes
 const kerbRuns = KERB_RUNS.runs.map(([side, ...knots]) => {
-  const from = knots[0][0], to = knots[knots.length - 1][0], at = knots.map((k) => k[0]);
-  for (let i = Math.floor(from) + 1; i < to; i++) at.push(i);
+  const from = knots[0][0], to = knots[knots.length - 1][0], at = [...knots.map((k) => k[0]), ...stations(from, to)];
   return [...new Set(at)].sort((p, q) => p - q).map((s) => {
     let k = 0;
     while (k + 2 < knots.length && s > knots[k + 1][0]) k++;
     const f = Math.min(1, Math.max(0, (s - knots[k][0]) / (knots[k + 1][0] - knots[k][0])));
-    return [...edgeAt(s, side), knots[k][1] + (knots[k + 1][1] - knots[k][1]) * f, knots[k][2] + (knots[k + 1][2] - knots[k][2]) * f];
+    return [...roundAt(s, side), knots[k][1] + (knots[k + 1][1] - knots[k][1]) * f, knots[k][2] + (knots[k + 1][2] - knots[k][2]) * f];
   });
 });
 
@@ -313,6 +334,40 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
       m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+    }
+    yield;
+
+    // ---- the painted white lines, sharp (Martin, 13 Dec 2026: "is it possibel to make the white lines on tarmac, like grid
+    // spots and pit entry and exit lines a bit more crisp?": they were only the air photo's own, 12 cm of paint in a
+    // picture of 6 to 25 cm a dot). One flat mesh laid on the photo's lines: the track's two edge lines (the lap's
+    // edges), and lines.json (tools/race/rapla-lines.py reads them off the photo): the grid's boxes, the start line, the
+    // pit lane's lines from its way in to its way out, the dashes across the paddock road's mouth.
+    {
+      const pos = [], idx = [], W = 0.13;
+      const strip = (pts, w) => {
+        // (cut so that no piece is longer than 1.5 m: it lies on the ground)
+        const q = [pts[0]];
+        for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5)); for (let k = 1; k <= n; k++) q.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+        const o = pos.length / 3;
+        for (let i = 0; i < q.length; i++) {
+          const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2;
+          for (const sg of [-1, 1]) { const x = q[i][0] + nx * sg, z = q[i][1] + nz * sg; pos.push(x, h(x, z) + 0.03, z); }
+          if (i) idx.push(o + 2 * i - 2, o + 2 * i - 1, o + 2 * i, o + 2 * i, o + 2 * i - 1, o + 2 * i + 1);
+        }
+      };
+      const [g0, g1] = LINES.edgeGap, edge = (from, to, side) => stations(from, to).sort((p, q) => p - q).map((s) => roundAt(s, side));
+      strip(edge(0, N, -1), W);
+      strip(edge(g1, N + g0, 1), W);
+      yield;
+      for (const [a, b] of LINES.dashes) strip([edgeAt(a, 1), edgeAt(b, 1)], W);
+      for (const [w, ...pts] of LINES.lines) { strip(pts, w); if (jobs.late()) yield; }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const nor = new Float32Array(pos.length); for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
+      g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      g.setIndex(idx);
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xf1efe9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      m.name = 'painted lines'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
     }
     yield;
 

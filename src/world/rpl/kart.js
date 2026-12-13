@@ -29,6 +29,8 @@ import { addRattle, RIB } from '../../race/rattle.js';
 import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
 import KERB_RUNS from './kerbs.json';
+import { RAPLA } from '../../city.js';
+import { surfaceArea, SURFACE } from '../data.js';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
@@ -154,6 +156,27 @@ function raplaTarmac(vectors) {
   }
   const edge = (side) => P.map((q, i) => [q[0] + NORM[i][0] * side * (HW[i] + TARMAC_OUT), q[1] + NORM[i][1] * side * (HW[i] + TARMAC_OUT)]);
   (vectors.areas ||= []).push({ t: 1, outer: edge(1), holes: [edge(-1)] });
+}
+// What the tyres feel, trimmed to the white lines too (Martin, 13 Dec 2026: "yes trim that to the lines aswell"). The
+// map's grid of surfaces (1 m squares) has the track as that same 10.6 m road: tarmac a metre past the lines at most
+// points. Stamped over it as the squares load, in this order: grass from FEEL past each line out to where the road's
+// squares end, then tarmac between the lines and FEEL past them (a square under a line is never grass), then the kerbs.
+// Not on the right from the last bend to the first bend's exit: the pit lane's and the paddock's tarmac joins there.
+const FEEL = 0.7, FEEL_OUT = 3.2, FEEL_KEEP = [475, 36];
+if (RAPLA) {
+  const at = (i, side, d) => [P[i][0] + NORM[i][0] * side * (HW[i] + d), P[i][1] + NORM[i][1] * side * (HW[i] + d)];
+  for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
+    if (side === 1 && (i >= FEEL_KEEP[0] || i < FEEL_KEEP[1])) continue;
+    const j = (i + 1) % N;
+    surfaceArea([at(i, side, FEEL), at(j, side, FEEL), at(j, side, FEEL_OUT), at(i, side, FEEL_OUT)], SURFACE.GRASS);
+  }
+  for (let i = 0; i < N; i++) { const j = (i + 1) % N; surfaceArea([at(i, -1, FEEL), at(j, -1, FEEL), at(j, 1, FEEL), at(i, 1, FEEL)], SURFACE.PAVED); }
+  // (a kerb's ends FEEL longer, as its outer side: a square half under a kerb's end is the kerb's)
+  const longer = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + (a[0] - b[0]) / l * FEEL, a[1] + (a[1] - b[1]) / l * FEEL, ...a.slice(2)]; };
+  for (const kerb of kerbRuns) for (let k = 0, run = [longer(kerb[0], kerb[1]), ...kerb, longer(kerb[kerb.length - 1], kerb[kerb.length - 2])]; k + 1 < run.length; k++) {
+    const a = run[k], b = run[k + 1], out = (q, d) => [q[0] + q[2] * d, q[1] + q[3] * d];
+    surfaceArea([out(a, 0), out(a, a[5] + FEEL), out(b, b[5] + FEEL), out(b, 0)], SURFACE.PAVED);
+  }
 }
 // before the map squares load (main.js, with the other cities' changes to the map's things)
 export function raplaWorld(world) {

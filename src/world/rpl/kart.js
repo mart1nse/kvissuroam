@@ -138,9 +138,27 @@ function inOpen(x, z) {
   for (let i = 0; i < N; i++) if (Math.hypot(x - P[i][0], z - P[i][1]) < HW[i] + CLEAR) return true;
   return false;
 }
+// The track's painted tarmac as wide as its white lines (Martin, 13 Dec 2026: "the painted asphalt is wider in some
+// places" and "messes a bit up the kerbs"). The map has the track as a road 10.6 m wide all the way round, and the
+// ground paints every road at its one width; the lines are 7.9 to 11.1 m apart, 8.7 at most points, so the paint ran a
+// metre past them on both sides and the kerbs lay inside it. The map's road is narrowed to fit inside the lines
+// everywhere, and the ground between the lines (and TARMAC_OUT past them, the line's own width) is one paved shape.
+const TARMAC_OUT = 0.15, TARMAC_ROAD = 7.0;
+function raplaTarmac(vectors) {
+  if (!vectors || !vectors.roads) return;
+  for (const r of vectors.roads) {
+    if (!r.pts || r.pts.length < 3 || r.w < 9) continue;
+    let on = 0;
+    for (const q of r.pts) { let d = 1e9; for (let i = 0; i < N; i++) d = Math.min(d, Math.hypot(q[0] - P[i][0], q[1] - P[i][1])); if (d < 4.5) on++; }
+    if (on === r.pts.length) r.w = TARMAC_ROAD;
+  }
+  const edge = (side) => P.map((q, i) => [q[0] + NORM[i][0] * side * (HW[i] + TARMAC_OUT), q[1] + NORM[i][1] * side * (HW[i] + TARMAC_OUT)]);
+  (vectors.areas ||= []).push({ t: 1, outer: edge(1), holes: [edge(-1)] });
+}
 // before the map squares load (main.js, with the other cities' changes to the map's things)
 export function raplaWorld(world) {
   world.addClearing({ test: inOpen });
+  raplaTarmac(world.vectors);
   setHouseColours(world.walls, '1_1', -160, -160, [{ base: HUT_MAP[2], x: HUT_MAP[0], z: HUT_MAP[1], reach: 8, hide: true }]);      // (the colour survey has the block: its own entry is the one to mark)
 }
 

@@ -1447,8 +1447,10 @@ async function boot() {
   // (not in Pärnu: it lays the ground at each edge of the lap level with the lap's middle, right for a street the map
   // has levelled, but the Audru circuit keeps the lidar's banking and crossfall, so each edge's height nodes stood 10
   // to 60 cm off the tarmac beside them: waves along both edges and a bumpy line by the pit wall, Martin 5 Dec 2026.
-  // The circuit's shoulders are in its map squares already, tools/race/audru-ground.py)
-  if (!PARNU) levelTrackShoulders(world);          // before the ground of a sector is built from its heights
+  // The circuit's shoulders are in its map squares already, tools/race/audru-ground.py.
+  // Not in Rapla either: the kart track has its real tilt since 13 Dec 2026, and the two metres past each white line lie
+  // in the track's own plane in its map squares, tools/race/rapla-ground.py)
+  if (!PARNU && !RAPLA) levelTrackShoulders(world);          // before the ground of a sector is built from its heights
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.

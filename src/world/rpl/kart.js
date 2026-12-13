@@ -137,6 +137,11 @@ function alongLine(line, step, from = 0) {
 // the red and white blocks, 1.45 m each: [x, z, turn, colour]; the lorry tyres on the track's side of them (the track is
 // to the left of the line's way: (tz, -tx)), a row of two high against the blocks and a row of one in front of it
 const BLOCKS1 = alongLine(WALL1, 1.47, 0.75).map(([x, z, tx, tz], k) => [x, z, Math.atan2(tz, tx), k % 2 ? 1 : 2]);
+// the long red and white wall outside the bend by the woods (Martin, 13 Dec 2026, a line drawn on his game shot beside an
+// onboard photo: "a red/white barrier here"): its line read off the air photo, where it shows pale along the wood's
+// edge from above the outer kerb to under the trees (the last 10 m, under the crowns, carried on round)
+const WALL2 = [[124, -155], [131, -151.3], [138, -147.6], [143.6, -143.9], [149.1, -140.8], [154.1, -137.5], [157.4, -134.4], [159.7, -131.1], [160.6, -127.5], [160.9, -123], [160.4, -118.5]];
+const BLOCKS2 = alongLine(WALL2, 1.47, 0.75).map(([x, z, tx, tz], k) => [x, z, Math.atan2(tz, tx), k % 2 ? 1 : 2]);
 const LORRY2 = alongLine(WALL1, 1.02, 0.2).map(([x, z, tx, tz]) => [x + tz * 0.9, z - tx * 0.9, tz, -tx]);
 const LORRY1 = alongLine(WALL1, 1.02, 0.71).map(([x, z, tx, tz]) => [x + tz * 1.88, z - tx * 1.88, tz, -tx]);
 // (a tyre of some 60 kg, earth in it: a slow knock only rocks the car, a hard one shoves them back a little into the
@@ -173,12 +178,13 @@ const POLE = [27.2, 91.7];
 
 // The open ground round the track (the photo's mown grass, the paddock): the map's woods were filled in where the
 // Land Board's tree layer has none (north of the town), and the darker photo south of z 0 read as woodland there.
-// Its east side follows the wood's edge behind the flags and the hut (13 Dec: eight filled-in trees stood on their grass).
-const OPEN = [[-15, -167], [150, -155], [145, -125], [130, -100], [105, -75], [85, -50], [75, -15], [76, 10], [79, 45], [84.5, 58], [85, 100],
+// Its east side follows the wood's edge behind the flags and the hut (13 Dec: eight filled-in trees stood on their grass),
+// its north-east corner the long wall outside the bend by the woods (WALL2, 1.5 m behind it).
+const OPEN = [[-15, -167], [124, -157.5], [131, -152.8], [138, -149.1], [144.4, -145.2], [150, -142], [155.2, -138.6], [158.7, -135.3], [161.2, -131.7], [162.1, -127.7], [162.4, -123], [161.9, -117], [151, -106], [130, -100], [105, -75], [85, -50], [75, -15], [76, 10], [79, 45], [84.5, 58], [85, 100],
   [81, 106], [81, 119], [77, 125], [35, 125], [20, 120], [-5, 110], [-20, 90], [-45, 80], [-55, 35], [-47.5, 0], [-42.5, -30], [-22.5, -75], [-20, -125]];
 const CLEAR = 2.5;       // and no tree within this of the track's edge anywhere, whatever a later bake of the map puts there
 function inOpen(x, z) {
-  if (x < -56 || x > 151 || z < -168 || z > 126) return false;
+  if (x < -56 || x > 163 || z < -168 || z > 126) return false;
   let c = false;
   for (let i = 0, j = OPEN.length - 1; i < OPEN.length; j = i++) {
     const a = OPEN[i], b = OPEN[j];
@@ -253,7 +259,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   const wraps = wrapBundles(world, WRAP, { phone, shadows });
   // the first bend's wall: its lorry tyres (src/cars/tyrewall.js through tyredraw.js, as the Audru rallycross's) and its blocks
   const lorry = givingWall(world, [...LORRY1.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3, top: false })), ...LORRY2.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3 }))], 'rapla first bend', LORRY);
-  const blocks = wrapBlocks(world, BLOCKS1, { phone, shadows });
+  const blocks = wrapBlocks(world, [...BLOCKS1, ...BLOCKS2], { phone, shadows });
   // what stops a car: the boards, the cabins, the hut, the tent's legs, the karts, the flag poles
   const solids = [];
   for (const [a, b] of BOARDS) solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.1 });

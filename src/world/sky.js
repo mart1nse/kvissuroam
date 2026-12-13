@@ -1,8 +1,13 @@
 import * as THREE from 'three';
+import { RAPLA } from '../city.js';
 
 // Midsummer "white night" evening sun in the north-west, vaporwave style. 310 degrees is where a real
 // midsummer sun stands this low at Tartu and Tallinn (about 308 at 5.5 degrees up; 338 was below the horizon).
-export const SUN_AZIMUTH = THREE.MathUtils.degToRad(310);
+// Rapla's sun stands in the south-east instead (Martin, 13 Dec 2026, on the kart track's bend by the woods: "line the sun so
+// that the dark tree shades on the track would match the actual orientation of the sunlight"): the air photo there is
+// two morning flights, the things north of the track's middle throw their shadows to bearing 290 and those south of
+// it to 337 (a pole's, the boards', the wrapped bundles'), so the game's shadows fall between the two, to 313.
+export const SUN_AZIMUTH = THREE.MathUtils.degToRad(RAPLA ? 133 : 310);
 export const SUN_ELEVATION = THREE.MathUtils.degToRad(5.5);
 
 export function sunDirection(elevation = SUN_ELEVATION) {

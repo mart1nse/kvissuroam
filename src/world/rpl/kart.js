@@ -210,6 +210,13 @@ function raplaTarmac(vectors) {
   }
   const edge = (side) => P.map((q, i) => [q[0] + NORM[i][0] * side * (HW[i] + TARMAC_OUT), q[1] + NORM[i][1] * side * (HW[i] + TARMAC_OUT)]);
   (vectors.areas ||= []).push({ t: 1, outer: edge(1), holes: [edge(-1)] });
+  // and from the white line out to a kerb that begins away from it (Martin, 13 Dec 2026: "first corner exit kerb, some grass
+  // or darker patch comes from under the kerb, make it asphalty until the start of the kerb": that kerb begins a metre
+  // out at its first end, and the photo's verge showed between)
+  for (const run of kerbRuns) {
+    if (!run.some((q) => q[4] > 0.2)) continue;
+    vectors.areas.push({ t: 1, outer: [...run.map((q) => [q[0] - q[2] * 0.3, q[1] - q[3] * 0.3]), ...run.slice().reverse().map((q) => [q[0] + q[2] * (q[4] + 0.2), q[1] + q[3] * (q[4] + 0.2)])] });
+  }
 }
 // What the tyres feel, trimmed to the white lines too (Martin, 13 Dec 2026: "yes trim that to the lines aswell"). The
 // map's grid of surfaces (1 m squares) has the track as that same 10.6 m road: tarmac a metre past the lines at most

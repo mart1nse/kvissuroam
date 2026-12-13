@@ -1875,7 +1875,7 @@ async function boot() {
     dragHistAway: DRAG_CALL && TLN_FLAG && !isTouch ? createDragHist({ cars: CARS, me: () => mp.name, city: 'tartu' }) : null,
     nearTrack: boardTrack, onOtherRec: (city, rec) => recNote.see(city, rec) });
   // the longest jumps off the ERM's roof, by the roof (src/world/ermboard.js)
-  jumpBoard = TARTU ? createJumpBoard({ mp, cars: CARS, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
+  jumpBoard = TARTU ? createJumpBoard({ mp, touch: isTouch, onWatch: watch ? watchReplay : null }) : null;
   // (where the board's longest jump came down: a pastel ring on the ground there, src/world/ermmark.js)
   ermMark = TARTU ? createErmMark({ scene, world, mp, warm: warmer }) : null;
   // the TV tower terrace's best laps, on the terrace (src/world/tln/towerboard.js)

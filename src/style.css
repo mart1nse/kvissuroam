@@ -2338,6 +2338,14 @@ body.touch #jumpbox { top: calc(var(--tbh) + 6px); }   /* (a phone's top middle 
 body:not(.touch):has(#jumpbox:not(.hidden)) #toast.jump { top: calc(max(8px, env(safe-area-inset-top)) + var(--jbh, 0px) + 14px); }
 body.touch :is(#jumpbox, #towerbox) .c { display: none; }
 body.touch :is(#jumpbox, #towerbox) .n { max-width: 8em; }
+/* (a line of the jump board is place, name, what drove it, a bounce's mark and the metres: no car, and the bounce said
+   short, B, BB, B×3 (Martin 13 Dec 2026: "so that user would be shown better"). The name has all the room the box
+   has, the mark a slot of its own so that the lines stand in columns, and on a computer the box stops short of the
+   top buttons, seven of 60 px with their gaps: at 1280 px across it lay 8 px under LAP TIMES) */
+#jumpbox .n, body.touch #jumpbox .n { max-width: none; }
+#jumpbox .boing { flex: none; min-width: 2.5em; }
+#jumpbox .boing:empty { cursor: auto; }
+body:not(.touch) #jumpbox { max-width: min(340px, 30vw, max(250px, 100vw - 974px)); }
 /* The TV tower terrace's best laps (src/world/tln/towerboard.js, Martin 1 Dec 2026): as the ERM jump board, and its
    title folds it to one line (+ opens it again) */
 :is(#jumpbox, #towerbox) .hd { display: flex; align-items: baseline; gap: .1em; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; }

@@ -191,3 +191,6 @@ export const BOING_TIP = 'Touched the ground and flew on, a bounce or a skim: me
 // (under the LAP TIMES board's ERM JUMP table when any of its jumps bounced)
 export const BOING_NOTE = 'BOING: bounced off the bank and kept flying. Newton has filed a complaint.';
 export const boing = (bn) => (bn >= 3 ? `BOING ×${bn}` : bn === 2 ? 'BOING BOING' : 'BOING');
+// (the board by the roof says it short, B, BB, B×3, so that the names get the room: Martin 13 Dec 2026, "change boing to
+// B and BB so that user would be shown better"; the whole word is in its tip, the jump's message and LAP TIMES)
+export const boingShort = (bn) => (bn >= 3 ? `B×${bn}` : bn === 2 ? 'BB' : 'B');

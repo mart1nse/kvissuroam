@@ -28,7 +28,9 @@ import { kartShape } from '../tln/fkkart.js';
 import { addRattle, RIB } from '../../race/rattle.js';
 import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
-import { wrapBundles, WRAP_R } from './wraps.js';
+import { wrapBundles, wrapBlocks } from './wraps.js';
+import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
+import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
@@ -94,6 +96,31 @@ const TYRES = [
   ...row([77.75, -75.65], [68.85, -66.35], 0.62),
 ];
 const PILE_R = 0.31;
+// Outside the first bend (Martin, 13 Dec 2026, on the air photo beside his own picture of the game: "there is grass from
+// green line to teh wall. the wall is actually one row of one tire height lorry black tires, then a second row of black
+// lorry tires (now doubel layerd) and then the wall, which the color is white-red"). The wall's line as the air photo
+// has it (the map's own wall along it, a plain low wall, goes: raplaWorld), from the pit lane's end to the paddock's road.
+const WALL1 = [[6.6, 97.0], [7.1, 97.6], [10.25, 99.25], [12.3, 101.3], [14.4, 103.8], [16.3, 107.0], [17.75, 109.5], [19.6, 112.2], [21.9, 114.9], [24.2, 117.5],
+  [26.8, 119.7], [29.3, 121.3], [32.0, 122.8], [35.3, 124.0], [38.5, 124.7], [41.4, 125.4], [43.5, 126.0]];
+// places along a line every `step` m from `from` m in: [x, z, tx, tz] (t: the line's way there)
+function alongLine(line, step, from = 0) {
+  const out = [];
+  let need = from;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const a = line[i], b = line[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    while (need <= l) { out.push([a[0] + (b[0] - a[0]) * need / l, a[1] + (b[1] - a[1]) * need / l, (b[0] - a[0]) / l, (b[1] - a[1]) / l]); need += step; }
+    need -= l;
+  }
+  return out;
+}
+// the red and white blocks, 1.45 m each: [x, z, turn, colour]; the lorry tyres on the track's side of them (the track is
+// to the left of the line's way: (tz, -tx)), a row of two high against the blocks and a row of one in front of it
+const BLOCKS1 = alongLine(WALL1, 1.47, 0.75).map(([x, z, tx, tz], k) => [x, z, Math.atan2(tz, tx), k % 2 ? 1 : 2]);
+const LORRY2 = alongLine(WALL1, 1.02, 0.2).map(([x, z, tx, tz]) => [x + tz * 0.9, z - tx * 0.9, tz, -tx]);
+const LORRY1 = alongLine(WALL1, 1.02, 0.71).map(([x, z, tx, tz]) => [x + tz * 1.88, z - tx * 1.88, tz, -tx]);
+// (a tyre of some 60 kg, earth in it: a slow knock only rocks the car, a hard one shoves them back a little into the
+// blocks, where they are a stiff spring, as the Audru rallycross's)
+const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 // low boards on the infield: [a, b, height, colour of the face]
 const BOARDS = [[[68.2, -66.6], [56.5, -50.1], 0.55, 0x34373c], [[15.0, -89.3], [15.5, -78.75], 1.0, 0xe9e7e2]];
 // the paddock's cabins: [x, z, yaw, length, depth, height, colour]
@@ -178,10 +205,21 @@ if (RAPLA) {
     surfaceArea([out(a, 0), out(a, a[5] + FEEL), out(b, b[5] + FEEL), out(b, 0)], SURFACE.PAVED);
   }
 }
+// Grass where the map has the paddock's paving run on to the track's edge (the map's paved ground is painted as tarmac and
+// felt as it): outside the first bend from the white line to the wall, and the strip between the grid and the pit lane
+// that the wrapped bundles stand on (his evening shot of the grid). d: how far past the white line they begin.
+const rightEdge = (from, to, d) => { const out = []; for (let i = from; ; i = (i + 1) % N) { out.push([P[i][0] + NORM[i][0] * (HW[i] + d), P[i][1] + NORM[i][1] * (HW[i] + d)]); if (i === to) break; } return out; };
+const grassAreas = (d) => [
+  [[11.3, 95.3], [13.5, 97.6], [15.6, 100.6], [17.6, 103.2], ...rightEdge(15, 27, d), [44.5, 116.3], [44.4, 126.2], ...WALL1.slice().reverse(), [6.2, 96.2], [8.5, 95.2]],
+  [...rightEdge(494, 1, d), [3.0, 80.2], [0.9, 78.8], [-16.6, 48.2], [-17.0, 45.4]],
+];
+if (RAPLA) for (const outer of grassAreas(FEEL)) surfaceArea(outer, SURFACE.GRASS);
 // before the map squares load (main.js, with the other cities' changes to the map's things)
 export function raplaWorld(world) {
   world.addClearing({ test: inOpen });
   raplaTarmac(world.vectors);
+  for (const outer of grassAreas(TARMAC_OUT)) (world.vectors.overPaint ||= []).push({ outer, cover: '#000' });
+  world.vectors.walls = (world.vectors.walls || []).filter((w) => !w.some((p) => Math.hypot(p[0] - 43.6, p[1] - 126.6) < 0.5));
   setHouseColours(world.walls, '1_1', -160, -160, [{ base: HUT_MAP[2], x: HUT_MAP[0], z: HUT_MAP[1], reach: 8, hide: true }]);      // (the colour survey has the block: its own entry is the one to mark)
 }
 
@@ -192,6 +230,9 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   addTyreStacks(world, TYRES.map(([x, z]) => [x, z, PILE_R]));
   // the wrapped bundles give when a car meets them (src/world/rpl/wraps.js)
   const wraps = wrapBundles(world, WRAP, { phone, shadows });
+  // the first bend's wall: its lorry tyres (src/cars/tyrewall.js through tyredraw.js, as the Audru rallycross's) and its blocks
+  const lorry = givingWall(world, [...LORRY1.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3, top: false })), ...LORRY2.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3 }))], 'rapla first bend', LORRY);
+  const blocks = wrapBlocks(world, BLOCKS1, { phone, shadows });
   // what stops a car: the boards, the cabins, the hut, the tent's legs, the karts, the flag poles
   const solids = [];
   for (const [a, b] of BOARDS) solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.1 });
@@ -223,6 +264,17 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
 
     // ---- the wrapped bundles: stacks of tyres in stretch film, red or white, gathered to a knot at the top
     yield* wraps.build(group, h);
+    yield;
+    yield* blocks.build(group, h);
+    yield;
+    // (the lorry tyres: the one shape, three high, stood so deep that one or two show)
+    {
+      const im = lorry.mesh([...LORRY1.map(([x, z, nx, nz]) => ({ x, y: h(x, z) - 0.03 - 2 * LORRY_T, z, road: [nx, nz], colour: BLACK, hit: 0.5, dirt: 0.8 })),
+        ...LORRY2.map(([x, z, nx, nz]) => ({ x, y: h(x, z) - 0.03 - LORRY_T, z, road: [nx, nz], colour: BLACK, hit: 0.3, dirt: 0.7 }))], 57, lorryStack());
+      im.castShadow = shadows;
+      group.add(im);
+      looseTyres(scene);
+    }
     yield;
 
     // ---- the kerbs: flat red and white bands outside the white line, a metre each
@@ -338,12 +390,23 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     done = true;
   }
 
-  let built = false, done = false;
+  let built = false, done = false, clock = 0, tThump = -1, tBounce = -1;
   return {
     info: () => ({ built, done, tyres: TYRES.length, wraps: WRAP.length, kerbs: kerbRuns.length, bundles: wraps.info() }),
     // every frame after the car has moved (main.js): the wrapped bundles shoved about; the garage stands them up again
-    tick: (car, dt, sound, own) => wraps.tick(car, dt, sound, own),
-    mend: () => wraps.mend(),
+    tick(car, dt, sound, own = car) {
+      if (!car) return;
+      clock += dt;
+      const r = tickWalls(world, car, dt), hit = own.tyreWallHit || 0;
+      own.tyreWallHit = 0;
+      wraps.draw(car, dt, sound, r);
+      blocks.draw();
+      if (!sound?.rubber) return;
+      if (hit > 1.2 && clock - tThump > 0.15) { tThump = clock; sound.rubber('thump', Math.min(1.3, 0.2 + hit / 9)); }
+      if (r.landed > 2.2 && clock - tBounce > 0.07) { tBounce = clock; sound.rubber('bounce', Math.min(1, r.landed / 9)); }
+      if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
+    },
+    mend() { mendWalls(world); wraps.mend(); blocks.mend(); },
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]))) return;

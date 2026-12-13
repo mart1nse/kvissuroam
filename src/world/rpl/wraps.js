@@ -12,8 +12,12 @@
 // slides to a stop and passes the shove on to the next of the row). Nothing holds one (no wall behind them), nothing
 // flies off it (it is wrapped), and one shoved fast falls over and rolls. Only the own car moves them; the garage
 // stands them up again.
+//
+// The red and white wall behind the lorry tyres outside the first bend (Martin, 13 Dec 2026: "then the wall, which the
+// color is white-red"; his kart's-eye frame shows long flat-faced blocks) is of the same make: two stacks side by side
+// in one film (wrapBlocks). A block is two of the physics' round bodies kept BLOCK_HALF either side of its middle.
 import * as THREE from 'three';
-import { addTyreWall, tickTyreWalls, mendTyreWalls } from '../../cars/tyrewall.js';
+import { addTyreWall } from '../../cars/tyrewall.js';
 
 export const WRAP_R = 0.42, WRAP_H = 0.8;
 const TYRES = 4;
@@ -25,9 +29,12 @@ const RED = new THREE.Color(0xd23a30), WHITE = new THREE.Color(0xf2f0ea);
 const rndOf = (seed) => () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
 const ridge = (x) => 1 - Math.abs(Math.sin(x));         // a sharp fold's profile, 0..1
 
-// the fine shape: S round, the body RB rings high, the top RT rings in to the knot. P: the pleats of the gathered top
-function fineShape(S, RB, RT, P) {
-  const rnd = rndOf(7);
+// the fine shape: S round, the body RB rings high, the top RT rings in to the knot. P: the pleats of the gathered top.
+// oval: two stacks side by side in one film, their middles `oval` m either side of the block's (along x)
+function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
+  const rnd = rndOf(seed);
+  // (how much further out than a round bundle's the skin is, looking the way th)
+  const out = (th) => { if (!oval) return 1; const c = Math.abs(Math.cos(th)), sn = Math.abs(Math.sin(th)), t = sn > 1e-6 ? WRAP_R / sn : Infinity; return (t * c <= oval ? t : oval * c + Math.sqrt(WRAP_R * WRAP_R - oval * oval * sn * sn)) / WRAP_R; };
   // the tyres a little off each other, and each a touch wider or narrower
   const off = Array.from({ length: TYRES + 1 }, () => [(rnd() - 0.5) * 0.07, (rnd() - 0.5) * 0.07, 0.96 + rnd() * 0.07]);
   // the long creases: [where round, lean, where up, how long, how wide (rad), how high (m)]
@@ -59,7 +66,7 @@ function fineShape(S, RB, RT, P) {
     d += 0.004 * ridge(th * 9 + 6 * Math.sin(y * 7 + ph[0]) + ph[1]) * (0.4 + 0.6 * Math.sin(y * 5 + th * 2 + ph[2]) ** 2);
     const foot = Math.max(0, 1 - y / 0.09);
     d += foot * foot * (0.012 + 0.014 * ridge(th * 6 + ph[0]));
-    const r = WRAP_R * prof * (a[2] + (b[2] - a[2]) * w) + d;
+    const r = WRAP_R * out(th) * prof * (a[2] + (b[2] - a[2]) * w) + d;
     const shade = Math.max(0.55, Math.min(1.1, 0.9 + d * 11 - (1 - bulge) * 0.22 - foot * 0.2));
     return [Math.cos(th) * r + a[0] + (b[0] - a[0]) * w, y, Math.sin(th) * r + a[1] + (b[1] - a[1]) * w, shade, th / 6.283185, y / WRAP_H * 0.9];
   };
@@ -171,6 +178,17 @@ function filmPicture(size) {
   return t;
 }
 
+// one material for all of them (a phone's and the extra low setup's is the plainer kind)
+let MAT = null;
+function* filmMaterial(phone) {
+  if (MAT) return MAT;
+  MAT = phone ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x30302e });
+  yield 'frame';
+  MAT.map = filmPicture(phone ? 128 : 256);
+  yield;
+  return MAT;
+}
+
 // list: [x, z, colour 1 red / 2 white]. The bundles are in the physics at once; build(group, h) (in the place's queued
 // job, h(x, z) the ground) draws them.
 export function wrapBundles(world, list, { phone = false, shadows = true } = {}) {
@@ -181,7 +199,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
   const base = list.map(([x, z]) => ({ x, z, y: 0, yaw: rnd() * 6.283, sy: 0.95 + rnd() * 0.1 }));
   // each one's fall: how far over (0 upright .. 1 lying), which way, its speed, how far it has rolled
   const fall = new Float32Array(n), fallV = new Float32Array(n), fx = new Float32Array(n), fz = new Float32Array(n), roll = new Float32Array(n), down = new Uint8Array(n);
-  let fine = null, plain = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, tThump = -1, falling = 0, redraw = true;
+  let fine = null, plain = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, falling = 0, redraw = true;
   const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
   function matrix(i) {
@@ -227,10 +245,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
   return {
     W,
     *build(group, h) {
-      const mat = phone ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x30302e });
-      yield 'frame';
-      mat.map = filmPicture(phone ? 128 : 256);
-      yield;
+      const mat = yield* filmMaterial(phone);
       const fg = phone ? fineShape(28, 16, 5, 14) : fineShape(48, 30, 7, 22);
       yield;
       fine = new THREE.InstancedMesh(fg, mat, NEAR_N);
@@ -243,13 +258,10 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
       for (let i = 0; i < n; i++) draw(i);
       plain.instanceMatrix.needsUpdate = true; plain.instanceColor.needsUpdate = true;
     },
-    // every frame after the car has moved (main.js): the bundles sliding, falling and rolling, the sound of a hit
-    tick(car, dt, sound, own = car) {
-      if (!car) return;
+    // every frame after the stacks have moved (kart.js tick; r: what tickTyreWalls said): the bundles sliding, falling
+    // and rolling
+    draw(car, dt, sound, r) {
       clock += dt;
-      const r = tickTyreWalls(world, car, dt), hit = own.tyreWallHit || 0;
-      own.tyreWallHit = 0;
-      if (hit > 1.2 && clock - tThump > 0.15 && sound?.rubber) { tThump = clock; sound.rubber('thump', Math.min(1.2, 0.2 + hit / 10)); }
       if (!plain) return;
       if (clock - tNear > 0.25) { tNear = clock; pickNear(car); }
       if (!W.anyDirty && !falling && !redraw) return;
@@ -277,10 +289,72 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
     },
     // the garage: every bundle stood where it was
     mend() {
-      mendTyreWalls(world);
       fall.fill(0); fallV.fill(0); roll.fill(0); down.fill(0);
       falling = 0; redraw = true; W.anyDirty = true;
     },
     info: () => ({ n, near: nearList.length, down: down.reduce((s, v) => s + v, 0), moved: Array.from(W.dx).filter((v, i) => Math.hypot(v, W.dz[i]) > 0.02).length }),
+  };
+}
+
+// The wall's blocks: list [x, z, yaw (its length's way: (cos, sin) on the map), colour 1 red / 2 white]
+export const BLOCK_HALF = 0.36, BLOCK_R = 0.36;
+const BLOCK_UP = 1.2;                   // (five tyres high: they stand well over the two lorry tyres in front of them)
+export function wrapBlocks(world, list, { phone = false, shadows = true } = {}) {
+  const n = list.length, sc = BLOCK_R / WRAP_R;
+  const stacks = [];
+  for (const [x, z, yaw] of list) for (const sg of [-1, 1]) stacks.push({ x: x + Math.cos(yaw) * BLOCK_HALF * sg, z: z + Math.sin(yaw) * BLOCK_HALF * sg, bx: 1, bz: 0, room: 1e3, tyres: 1 });
+  const W = addTyreWall(world, stacks, { name: 'rapla wrapped wall', r: BLOCK_R, h: WRAP_H * BLOCK_UP, mass: 42, slide: 10, most: 40, fly: Infinity, pop: Infinity, rock: 0.8 });
+  const base = list.map(([x, z, yaw]) => ({ x, z, y: 0, yaw }));
+  let im = null, redraw = true;
+  const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3();
+  function draw(k) {
+    const i = 2 * k, j = i + 1, b = base[k];
+    const ax = W.rx[i] + W.dx[i], az = W.rz[i] + W.dz[i], bx = W.rx[j] + W.dx[j], bz = W.rz[j] + W.dz[j];
+    const moved = W.dx[i] || W.dz[i] || W.dx[j] || W.dz[j], x = (ax + bx) / 2, z = (az + bz) / 2;
+    // (the shape's length lies along its x: turned by -yaw about y, x goes to (cos, sin) on the map)
+    _m.makeRotationY(-(moved ? Math.atan2(bz - az, bx - ax) : b.yaw));
+    _m.scale(_ax.set(sc, BLOCK_UP, sc));
+    const lx = (W.lx[i] + W.lx[j]) / 2, lz = (W.lz[i] + W.lz[j]) / 2, la = Math.hypot(lx, lz);
+    if (la > 1e-4) _m.premultiply(_a.makeRotationAxis(_ax.set(lz / la, 0, -lx / la), la * 0.7));
+    _m.setPosition(x, moved ? world.heightAt(x, z) - 0.02 : b.y, z);
+    im.setMatrixAt(k, _m);
+  }
+  return {
+    W,
+    *build(group, h) {
+      const mat = yield* filmMaterial(phone);
+      const g = phone ? fineShape(18, 6, 3, 10, BLOCK_HALF / sc, 19) : fineShape(40, 16, 5, 18, BLOCK_HALF / sc, 19);
+      yield;
+      im = new THREE.InstancedMesh(g, mat, n);
+      for (let k = 0; k < n; k++) { base[k].y = h(base[k].x, base[k].z) - 0.02; im.setColorAt(k, list[k][3] === 1 ? RED : WHITE); draw(k); }
+      im.frustumCulled = false; im.castShadow = shadows; im.matrixAutoUpdate = false;
+      im.userData.within = 260;
+      im.name = 'wrapped wall';
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
+      group.add(im);
+    },
+    // every frame after the stacks have moved: a block's two bodies kept as far apart as they were, the block drawn
+    draw() {
+      if (!W.anyDirty && !redraw) return;
+      W.anyDirty = false;
+      for (let k = 0; k < n; k++) {
+        const i = 2 * k, j = i + 1;
+        if (!W.dirty[i] && !W.dirty[j] && !redraw) continue;
+        W.dirty[i] = W.dirty[j] = 0;
+        let ex = W.rx[j] + W.dx[j] - W.rx[i] - W.dx[i], ez = W.rz[j] + W.dz[j] - W.rz[i] - W.dz[i];
+        const d = Math.hypot(ex, ez) || 1, c = (d - 2 * BLOCK_HALF) / 2;
+        ex /= d; ez /= d;
+        if (Math.abs(c) > 1e-4) {
+          W.dx[i] += ex * c; W.dz[i] += ez * c; W.dx[j] -= ex * c; W.dz[j] -= ez * c;
+          // (and neither leaves the other along the block)
+          const v = ((W.vx[j] - W.vx[i]) * ex + (W.vz[j] - W.vz[i]) * ez) / 2;
+          W.vx[i] += ex * v; W.vz[i] += ez * v; W.vx[j] -= ex * v; W.vz[j] -= ez * v;
+        }
+        if (im) draw(k);
+      }
+      redraw = false;
+      if (im) im.instanceMatrix.needsUpdate = true;
+    },
+    mend() { redraw = true; W.anyDirty = true; },
   };
 }

@@ -293,6 +293,12 @@ export function createDecor(track, world) {
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     }));
     band.rotation.order = 'YXZ'; band.rotation.set(-Math.PI / 2, yaw, 0);
+    // (the band lies in the road's own tilt where the ground falls to one side at the line: Rapla's kart track 0.9 %,
+    // the Audru circuit 1.7 %; a level band stood clear of the low side and cut into the high one. A street the map has
+    // levelled reads none, and the band lies as it did)
+    const ax = Math.cos(yaw), az = -Math.sin(yaw), reach = st.hw * 0.8;
+    const fall = Math.atan2(world.topAt(st.x + ax * reach, st.z + az * reach, 0) - world.topAt(st.x - ax * reach, st.z - az * reach, 0), 2 * reach);
+    if (Math.abs(fall) > 0.003 && Math.abs(fall) < 0.06) band.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -fall));
     band.position.set(st.x, y0 + 0.08, st.z);
     band.renderOrder = 3;
     fixed.add(band);

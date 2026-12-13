@@ -187,7 +187,8 @@ await p.waitForTimeout(3500);
 const e0 = await state(p);
 check('held at the end: the replay waits there', e0 && e0.active && e0.hold && e0.t === e0.dur, e0 ? `${f1(e0.t)} s` : 'gone');
 await p.mouse.up();
-await p.waitForTimeout(3600);
+// (the car waits 10 s past its end since 2 Dec 2026, END_S in src/spectate.js: this waited 3.6 s, from when it was 2.5)
+await p.waitForFunction(() => !__game.watch().active, null, { timeout: 14000 }).catch(() => {});
 const e1 = await p.evaluate(() => ({ active: __game.watch().active, replay: !!__game.mp().replay }));
 check('let go at the end: the replay finishes and the camera comes back', !e1.active && !e1.replay);
 await p.close();

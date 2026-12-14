@@ -354,6 +354,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   straights, 3.6 m clear of the tarmac, its arm's end over the track's edge 6.9 m up, a tube of unlit pink or cyan
   along the arm and down the post with a soft halo. Three pieces of copies for all of them, no light of their own;
   the posts stop a car. A post is left out where another stretch of the track or the gravel loop is within reach.
+- The track's things mirror the place too (`SHINE` in `src/world/rpl/wraps.js`; `?shine=0`; he: "review all the other
+  elements as well, like the wrapped and non wrapped tires, the barriers ... have some mirror reflections"): on a
+  computer the stretch film of the wrapped stacks and blocks, the black tyres and the lamp posts are materials that
+  read the one environment the cars' paint mirrors (the film glossy, the rubber dull, the posts painted steel). Two
+  programs more on such a page, nothing drawn for it; a phone keeps the plain ones.
 - Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`, `speck` and
   `leaves`): one piece of 420 points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics
   card from the clock, nothing worked out on the page; only within 450 m of the kart track, half of them under full

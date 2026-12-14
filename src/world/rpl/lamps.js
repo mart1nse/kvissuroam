@@ -52,9 +52,9 @@ if (ON) {
 export const lampSolids = () => LAMPS.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.09, hz: 0.09 }));
 
 // the posts, into `group`, standing on the ground `h` gives
-export function kartLamps(group, h, { shadows = true } = {}) {
+export function kartLamps(group, h, { shadows = true, shine = false } = {}) {
   if (!LAMPS.length) return;
-  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 6), new THREE.MeshLambertMaterial({ color: 0x2b2536 }), LAMPS.length * 2);
+  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 6), shine ? new THREE.MeshStandardMaterial({ color: 0x3a3346, roughness: 0.32, metalness: 0.75, envMapIntensity: 1.5 }) : new THREE.MeshLambertMaterial({ color: 0x2b2536 }), LAMPS.length * 2);   // (painted steel that takes the sky and its own tube's colour)
   const tube = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), LAMPS.length * 2);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
   const halo = new THREE.InstancedMesh(tube.geometry, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }), LAMPS.length * 2);

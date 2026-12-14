@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR } from './world/sky.js';
 import { createLook } from './look.js';
-import { createTerrain } from './world/terrain.js';
+import { createTerrain, SHEEN } from './world/terrain.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
@@ -596,6 +596,46 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, qu
 warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 const drawScene = () => { if (look) look.render(scene, camera); else renderer.render(scene, camera); };
+// The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
+// there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the
+// screen the whole picture streams out of, and where the car is in it, which stays sharp. None under 20 km/h, full at
+// 100, 1.8 times from 165; none behind the menu, under GETTING READY, while the view comes down or round to the car
+// after DRIVE, or for a camera that was just put somewhere.
+const flowWas = new THREE.Vector3(), flowV = new THREE.Vector3(), flowP = new THREE.Vector3(), flowI = new THREE.Vector3();
+let flowSet = 0;      // 0: the camera's place not known yet, 1: known, 2: and how fast it went in the frame before
+function lookFlow(dt, who) {
+  if (!look) return;
+  const c = camera.position;
+  if (flowSet && dt > 0.001) {
+    flowP.subVectors(c, flowWas).divideScalar(dt);
+    // (a camera put elsewhere, a view changed: its speed leaps by more in one frame than anything driven can, and then
+    // there are no streaks until it has gone on evenly for two frames)
+    if (flowP.lengthSq() > 400 * 400 || (flowSet > 1 && flowP.distanceToSquared(flowI) > 40 * 40)) { flowV.set(0, 0, 0); flowSet = 1; }
+    else { if (flowSet > 1) flowV.lerp(flowP, 0.25); flowI.copy(flowP); flowSet = 2; }
+  } else if (!flowSet) flowSet = 1;
+  flowWas.copy(c);
+  if (window.__flow) camera.getWorldDirection(flowV).multiplyScalar(window.__flow);      // test hook: as if moving straight ahead at so many m/s
+  let len = mode === 'drive' && !readyOn && !intro && !flyIn && camSwoop <= 0 ? Math.min(1.8, Math.max(0, (flowV.length() - 5.5) / 22.3)) : 0;
+  if (len > 0) {
+    // (the camera's way as the camera sees it. The streaks are right for a camera that goes the way it looks, or
+    // straight back from it: going across its view, a side view's, what is far would be drawn out as long as what is
+    // near, so there they fade; and from high over the car, the C view's drone or a lift, the ground is too far off
+    // to streak)
+    camera.updateMatrixWorld();
+    flowP.copy(flowV).transformDirection(camera.matrixWorldInverse);
+    len *= flowP.z * flowP.z * (1 - Math.min(1, Math.max(0, (c.y - who.y - 5) / 9)));
+  }
+  if (!(len > 0.01)) { look.flow(0.5, 0.5, 0, camera.aspect, 0.5, 0.5, 0, 0); return; }
+  const P = camera.projectionMatrix.elements, clamp = (x) => Math.min(20, Math.max(-20, x));
+  // (the point far along its way, or the one it all streams into going backwards, which the same division gives)
+  const z = Math.abs(flowP.z) < 1e-3 ? -1e-3 : -flowP.z;
+  const ex = clamp(flowP.x / z * P[0]) * 0.5 + 0.5, ey = clamp(flowP.y / z * P[5]) * 0.5 + 0.5;
+  // (the car: a ball of 2.6 m round its middle, as the camera sees it)
+  flowP.set(who.x, who.y + 0.6, who.z).applyMatrix4(camera.matrixWorldInverse);
+  const d = -flowP.z;
+  if (d < 0.6) look.flow(ex, ey, len, camera.aspect, 0.5, 0.5, 0, 0);
+  else look.flow(ex, ey, len, camera.aspect, flowP.x / d * P[0] * 0.5 + 0.5, flowP.y / d * P[5] * 0.5 + 0.5, 2.6 / d * P[0] * 0.5, 2.6 / d * P[5] * 0.5);
+}
 const sky = createSky();
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
@@ -608,17 +648,18 @@ let driveT = 0;
 // how far the camera sees (the extra low level pulls it in): the haze ends just before it, the sky dome follows
 // A place's own haze (Martin, 14 Dec 2026: "Distance haze tuned per place, so detail fades out before it's needed",
 // tried in Rapla; ?haze=0 the one haze of everywhere else). Rapla's kart track lies in a clearing of the woods: the
-// trees round it stand 60 to 250 m off and nothing behind them is ever seen, so there the haze begins at 15 m and ends
-// at 520, where the game's own goes from 420 m to 2.8 km. The tree line gets its depth from it (the near trees clear,
-// the far ones going pink), and what the haze hides wholly is neither drawn (haze in src/still.js) nor loaded: the map
-// loads to the haze's end and no further, 600 m at the track where a desktop loaded 1000 (see `loadR`; a phone loads
-// 520 m at most anyway). In the town the streets are long and straight, and the haze goes from 120 m to 1.4 km.
+// trees round it stand 60 to 250 m off and nothing behind them is ever seen, so there the haze begins at 12 m and ends
+// at 420 (15 and 520 the first morning; nearer since he asked whether "a bit of fog" would not help the background,
+// the same day), where the game's own goes from 420 m to 2.8 km. The tree line gets its depth from it (the near trees
+// clear, the far ones going pink), and what the haze hides wholly is neither drawn (haze in src/still.js) nor loaded:
+// the map loads to the haze's end and no further, 500 m at the track where a desktop loaded 1000 (see `loadR`; a
+// phone loads 520 m at most anyway). In the town the streets are long and straight, and the haze goes from 120 m to 1.4 km.
 // Between the two it changes with the car's distance from the track, 450 to 900 m, so it is never seen to move.
 // From high up (the drone behind the opening menu flies 130 m over the track, the C view, a replay's camera) one looks
 // down through it, not along it: from 15 m over the ground it thins, and from 70 m it begins at 150 m and ends at
 // 800 or the place's own end if that is further, so the track is clear from the drone and the edge of what is loaded
 // still lies in it.
-const HAZE = RICH && params.get('haze') !== '0' ? { x: 48, z: -37, r0: 450, r1: 900, at: [15, 520], away: [120, 1400], high: [150, 800] } : null;
+const HAZE = RICH && params.get('haze') !== '0' ? { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], away: [120, 1400], high: [150, 800] } : null;
 let levelFar = Infinity;         // how far the graphics level sees
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
@@ -644,6 +685,23 @@ function placeHaze(x, z) {
   hazeNow = hazeEnd + (Math.max(hazeEnd, HAZE.high[1]) - hazeEnd) * up;
   fitFar();
 }
+// The look's values by name, for trying them out (Martin, 14 Dec 2026: "can the effects be even made stronger?"): the
+// address takes them (?set=glow:0.9,haze1:400) and ?tune=1 puts sliders for them on the screen, which write that same
+// line to send back (src/tune.js, loaded only then). The finish's own (LOOKS in src/look.js), the haze at the track
+// from and to (m), the tarmac's sheen and sun streak (SHEEN in src/world/terrain.js).
+const SHEEN_ON = RICH && params.get('sheen') !== '0';
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : look?.values[k]);
+function lookPut(k, v) {
+  if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
+  else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
+  else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
+  else look.set({ [k]: v });
+}
+for (const kv of (params.get('set') || '').split(',')) {
+  const [k, v] = kv.split(':');
+  if (k && Number.isFinite(+v) && typeof lookGet(k) === 'number') lookPut(k, +v);
+}
+if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => m.createTune({ get: lookGet, put: lookPut, phone: isTouch }));
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more
 // than its end: a square is loaded when its nearest corner is that near, and its things stand up out of it)
 const loadR = () => Math.min(quality.loadRadius, hazeEnd + 80);
@@ -4582,6 +4640,7 @@ function frame(ts) {
 
   // ---- world updates
   { const f = intro ? introFocus : dropTo && !watch?.active ? dropTo : WF; placeHaze(f.x, f.z); }      // (the haze of the place the map is loaded round: see HAZE)
+  lookFlow(dt, WV || car);
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   if (intro) lights.sun.target.position.copy(camLook);
@@ -4763,7 +4822,7 @@ window.__game = !devHook ? { hitches } : {
   hitches, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  lookGet, lookPut, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze, look, rplGreen: () => rplGreen };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

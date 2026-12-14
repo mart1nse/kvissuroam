@@ -733,17 +733,26 @@ const MIRROR = { value: 2 };
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
 const DAMP_ON = SHEEN_ON && RAPLA && params.get('damp') !== '0';
 const DAMP_V = { value: 1 };
+const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
+DAMP.gain.value = REFLECT_ON ? 1 / MIRROR.value : 1;
 if (DAMP_ON) new THREE.TextureLoader().load(`${DATA}kart-damp.png`, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
   DAMP.tex.value = t; DAMP.rect.value.set(-90, -190, 1 / 320, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
-  else if (k === 'mirror') MIRROR.value = Math.max(0, v);
+  else if (k === 'mirror') { MIRROR.value = Math.max(0, v); DAMP.gain.value = REFLECT_ON ? 1 / Math.max(0.2, MIRROR.value) : 1; }
+  else if (k === 'dusk') {
+    // (a darker scene: he, 14 Dec 2026, "perhaps darkening the whole scene brings the fog, reflections etc a bit more
+    // pop?": the sun's and the sky's light on things lowered, while what glows by itself, the sky, the fog's light and
+    // what the pools and the paint mirror stay as they are)
+    DUSK.value = Math.min(0.95, Math.max(0, v));
+    lights.sun.intensity = DUSK.sun * (1 - DUSK.value); lights.hemi.intensity = DUSK.hemi * (1 - DUSK.value);
+  }
   else if (k === 'damp') { DAMP_V.value = Math.max(0, v); if (DAMP.tex.value) DAMP.rect.value.w = DAMP_V.value; }
   else if (k === 'cloud') sky.material.uniforms.uCloud.value = Math.max(0, v);
   else if (k === 'dust') motes.amount = v;
@@ -844,6 +853,7 @@ if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were 
 const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material.uniforms.uCloud.value, size: REFLECT_ON ? 512 : 256 });
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR) : null;
 scene.environment = reflect ? reflect.texture : skyEnv;
+DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
 scene.environmentIntensity = 0.9;
 // The scene made ready for one of those looks, drawn, and put back: no sky (its own picture stands behind whatever

@@ -25,7 +25,13 @@ export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // program: the damp darker and glossier, giving back the sky and the sun's streak; the racing line stays dry. A look
 // only: the grip is the dry road's. `rect` is the picture's corner, one over its size, and how much of it shows (the
 // look's `damp`); main.js gives the picture once it has loaded.
-export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) } };
+// The damp comes in grades (he, an hour on, with stills of a wet forest road: "they are very uniform ... patches or
+// grades of going almost full mirror in some drops and then the damp parts in edges ... the puddles in grass can be i
+// think full mirror"): where the picture's damp is deepest, broken up by the noise sheet, water stands in pools with
+// the tarmac's grain poking through at their edges, and a pool, like a puddle in the grass, mirrors the environment
+// the cars' paint mirrors (`env`: the sky everywhere, the trees too where the car's look round is kept up; `gain`
+// takes the paint's own strength off it again). One read of that picture where there is a pool.
+export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 } };
 
 // Does this browser turn a picture over when asked to while unpacking it (createImageBitmap with
 // imageOrientation 'flipY')? Old Safari takes the option and ignores it, and the ground would lie upside down.
@@ -163,7 +169,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolGain = DAMP.gain; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '' } : {}) };
@@ -182,7 +188,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nfloat gTar = 0.0;\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform float uPoolGain;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -291,11 +297,15 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               vec2 duv = (vWxz - uDampRect.xy) * uDampRect.z;
               if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
                 vec4 dm = texture2D(uDamp, duv);
-                float damp = smoothstep(0.2, 0.55, dm.r * uDampRect.w) * paved * (0.8 + 0.4 * dB);
+                float wet = dm.r * uDampRect.w;
+                float brk = 0.6 * (texture2D(uDetail, vWxz * 0.0035 + 0.4).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.013).r * 2.0 - 1.0);
+                float damp = smoothstep(0.1, 0.5, wet * (0.6 + 0.8 * brk)) * paved * (0.75 + 0.5 * dB);
+                float pool = smoothstep(0.5, 0.56, wet * (0.45 + 1.1 * brk) - 0.25 * (grain - 0.75)) * paved;
                 float pud = smoothstep(0.35, 0.6, dm.g) * min(1.0, uDampRect.w) * (1.0 - paved);
-                diffuseColor.rgb *= 1.0 - 0.58 * damp;
+                gPool = max(pool, pud);
+                diffuseColor.rgb *= (1.0 - 0.5 * damp) * (1.0 - 0.6 * pool);
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.036, 0.05), 0.88 * pud);
-                gWet = mix(gWet, 4.2, damp) + 7.0 * pud;
+                gWet = mix(gWet, 3.4, damp) * (1.0 - gPool);
                 gTar *= 1.0 + 1.6 * damp;
               }
             }
@@ -309,6 +319,11 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float sunUp = max(dot(wR, uSunDir), 0.0);
           vec3 skyRef = mix(vec3(0.62, 0.36, 0.78), vec3(1.0, 0.52, 0.45), pow(sunUp, 3.0));
           #ifdef RICH_SHEEN
+            if (gPool > 0.0) {
+              // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
+              vec3 rr = wR + vec3(texture2D(uDetail, vWxz * 0.31).r - 0.75, 0.0, texture2D(uDetail, vWxz.yx * 0.29 + 0.5).r - 0.75) * 0.03;
+              totalEmissiveRadiance += textureLod(uPoolEnv, rr, 0.0).rgb * uPoolGain * gPool * (0.3 + 0.7 * pow(1.0 - clamp(wV.y, 0.0, 1.0), 3.0));
+            }
             totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
           #else
             totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);

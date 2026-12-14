@@ -11,7 +11,8 @@
 //   phone     a phone, the frame drawn smaller and stretched by the finish
 //   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
-//   tuned     the trial's sliders and values from the address (?tune=1&set=glow:1.5,haze1:300,streak:2,blur:1.2)
+//   tuned     the trial's sliders, a numbered option and single values from the address
+//             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
 // Held for each: the screen shows a picture (its mean brightness and contrast, the HUD hidden: a black frame reads 3 and
 // 2), about as bright as the page without the finish, no graphics error, the frame's picture has the samples the path
 // should give it, and the finish added its own four programs and no more (a material given a second program for the
@@ -30,8 +31,12 @@ const CASES = [
   ['smoothed', `${RAPLA}&aatest`, false, true, 4],
   ['phone', RAPLA, true, true, 0],
   ['elsewhere', 'look=1&aatest', false, true, 4],
-  ['tuned', `${RAPLA}&aatest&tune=1&set=glow:1.5,haze1:300,streak:2,blur:1.2,nonsense:4`, false, true, 4],
+  ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
+// the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
+const NAMES = ['glow', 'blur', 'haze1', 'streak', 'gloss', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
+const OPT2 = { glow: 0.9, blur: 0.6, haze1: 500, streak: 2, gloss: 1.7, curve: 0.4, sat: 1, vig: 0.6, haze0: 12, knee: 0.8, spread: 0.75, green: 0.42, grain: 0.02 };
+const alike = (a, b) => NAMES.every((k) => Math.abs(a[k] - b[k]) < 1e-6);
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const reader = await b.newPage();            // (a page of its own to read the pictures' pixels on)
@@ -49,10 +54,10 @@ for (const [name, q, phone, on, samples] of CASES) {
   // (the HUD out of the picture, as tools/rapla-look-shots.mjs)
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
   await p.waitForTimeout(3000);
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate((names) => {
     const g = __game, gl = g.renderer.getContext(), f = g.look?.frame;
-    return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, glError: gl.getError() };
-  });
+    return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, glError: gl.getError(), values: Object.fromEntries(names.map((k) => [k, g.lookGet(k)])) };
+  }, NAMES);
   const png = (await p.screenshot({ timeout: 180000 })).toString('base64');
   const read = (b64) => reader.evaluate(async (b64) => {
     const img = new Image();
@@ -95,9 +100,25 @@ for (const [name, q, phone, on, samples] of CASES) {
       const g = __game, box = document.querySelector('#tune');
       return { glow: g.lookGet('glow'), haze1: g.lookGet('haze1'), streak: g.lookGet('streak'), blur: g.lookGet('blur'), none: g.lookGet('nonsense'), fogFar: g.scene.fog.far, rows: box ? box.querySelectorAll('[data-t]').length : 0, line: box ? box.querySelector('[data-line]').textContent : '' };
     });
-    check(name, t.glow === 1.5 && t.haze1 === 300 && t.streak === 2 && t.blur === 1.2 && t.none === undefined, `the address's values are the look's (glow ${t.glow}, haze to ${t.haze1} m, streak ${t.streak}, blur ${t.blur})`);
+    check(name, t.glow === 1.5 && t.haze1 === 300 && t.streak === 2.5 && t.blur === 1.2 && t.none === undefined, `the address's values are the look's (glow ${t.glow}, haze to ${t.haze1} m, streak ${t.streak}, blur ${t.blur})`);
+    check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     check(name, Math.abs(t.fogFar - 300) < 1, `the haze ends where it was put (${Math.round(t.fogFar)} m)`);
     check(name, t.rows === 13 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 13, with the line to send back (${t.line.slice(0, 40)}...)`);
+    // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
+    // option, each lit when it is on, and the haze follows
+    const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);
+    await p.evaluate(() => document.querySelectorAll('#tune, #tune *').forEach((e) => { e.style.visibility = ''; }));     // (hidden with the HUD for the pictures)
+    const o0 = await opt();
+    check(name, o0.on === '1:0 2:0', `a button for each option, neither lit while single values differ (${o0.on})`);
+    await p.click('#tune [data-o="1"]');
+    await p.waitForFunction(() => Math.abs(__game.scene.fog.far - __game.lookGet('haze1')) < 1, null, { timeout: 60000 }).catch(() => {});
+    const o1 = await opt();
+    check(name, o1.on === '1:1 2:0' && alike(o1.values, out.plain.values) && Math.abs(o1.fogFar - out.plain.values.haze1) < 1, `button 1 puts the defaults (${o1.on}; haze to ${Math.round(o1.fogFar)} m, glow from ${o1.values.knee})`);
+    await p.click('#tune [data-o="2"]');
+    await p.waitForFunction(() => Math.abs(__game.scene.fog.far - __game.lookGet('haze1')) < 1, null, { timeout: 60000 }).catch(() => {});
+    const o2 = await opt();
+    check(name, o2.on === '1:0 2:1' && alike(o2.values, OPT2) && Math.abs(o2.fogFar - OPT2.haze1) < 1, `button 2 puts option 2 (${o2.on}; haze to ${Math.round(o2.fogFar)} m, glow from ${o2.values.knee})`);
+    check(name, o2.free, 'and the keyboard is the game\'s after a button');
   }
   await p.close();
 }

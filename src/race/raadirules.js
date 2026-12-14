@@ -437,9 +437,13 @@ export function judgeStep(st, x, z, on = {}) {
   // (a car more than 6 m off the stage is not "on it", and the run's place waits where it left: until 14 Dec 2026
   // nothing was counted out there, so a way in's tape could be driven round at any distance, free. Off the stage
   // the car is judged where it is beside it, `w`)
+  // (not a car that is back on the road it has driven, behind where the run got to: the run's place is not there
+  // either, and a way in further on could be 15 m to its side across a bend)
+  const behind = onIt ? null : nearestIn(x, z, st.prog - 80, st.prog - 6);
+  const offRoad = !onIt && !(behind.i >= 0 && behind.d < HW[behind.i] + 6);
   for (const [e0, e1, sd, steps] of ENTRY_ALL) {
     const at = onIt ? st.prog : w.i;
-    if (at < e0 || at > e1 || over) continue;
+    if (at < e0 || at > e1 || over || (!onIt && !offRoad)) continue;
     const a = onIt ? nearestIn(x, z, st.prog - 4, st.prog + 4) : w, out = -a.lat * sd - HW[a.i];
     const pen = steps.find(([m]) => out - ease > m)?.[1] || 0, had = st.widePen.get(e1) || 0;
     if (pen > had) {

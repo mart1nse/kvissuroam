@@ -5,7 +5,7 @@ import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RAPLA } from '../city.js';
+import { DATA, RICH_LOOK } from '../city.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
@@ -16,7 +16,7 @@ const SUN = sunDirection();
 // the low sun as a long streak down the road towards it, which the trees' shadows cut (the ground's own shader below),
 // and more of the sky's colour far ahead. `gloss`: the sky's sheen, times what every city has; `streak`: the sun's
 // streak. ?sheen=0 (or ?rich=0) a Rapla page without; the trial's sliders move both (src/tune.js).
-const RICH = RAPLA && !(typeof location !== 'undefined' && /[?&](sheen|rich)=0/.test(location.search));
+const RICH = RICH_LOOK && !(typeof location !== 'undefined' && /[?&]sheen=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
 // on a damp day: "on tarmac some wet patches and dampness that could be used as reflections in strategic off the main

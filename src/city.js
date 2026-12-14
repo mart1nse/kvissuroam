@@ -71,6 +71,12 @@ export const TARTU = CITY === 'tartu';
 export const TALLINN = CITY === 'tallinn';
 export const PARNU = CITY === 'parnu';
 export const RAPLA = CITY === 'rapla';
+// The richer look (CLAUDE.md "The richer look, tried in Rapla"): a Rapla page has it (?rich=0 without), and a Pärnu page
+// with ?rich=1, the Audru circuit's trial of it (Martin, 14 Dec 2026: "taking all the current features in rapla and also
+// settings of the sliders and implementing them in some other track, perhaps starting from audru racetrack ... perhaps
+// add a separate key to test it out?"). Pärnu is live: without the key nothing of it is there.
+export const RICH_LOOK = (RAPLA && q.get('rich') !== '0') || (PARNU && q.get('rich') === '1');
+export const RICH_AUDRU = PARNU && RICH_LOOK;
 // every city a page may be in or go to, in the order they are shown, and how each is written
 export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
 export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA' };

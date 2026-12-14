@@ -21,38 +21,44 @@ const STEP = 30;                // lap points between posts (about 60 m)
 // (lap points whose post would stand in the pit lane, the paddock or on a run-off: looked at from above, by hand)
 const SKIP = new Set([]);
 
-// [x, z, the way to the track (x, z), 0 pink / 1 cyan]
-export const LAMPS = [];
-if (ON) {
-  const clear = (x, z, own) => {
-    for (let j = 0; j < N; j++) {
-      const d = Math.abs(((j - own + N + N / 2) % N) - N / 2);
-      if (d > 12 && Math.hypot(P[j][0] - x, P[j][1] - z) < HW[j] + 5) return false;
-    }
-    for (const q of SM.pts) if (Math.hypot(q[0] - x, q[1] - z) < 8) return false;
-    return true;
-  };
+// [x, z, the way to the track (x, z), 0 pink / 1 cyan] along a lap of points P and half widths HW: every `step` lap
+// points, inside the bend or in turn along a straight, `out` m clear of the tarmac, where `clear(x, z, i)` lets it stand
+// (the Audru circuit's trial of the richer look takes the same posts round its own lap, src/world/prn/audru.js)
+export function lampSpots(P, HW, { step = STEP, out = OUT, from = STEP, to = P.length - 20, clear = () => true } = {}) {
+  const N = P.length, spots = [];
   let k = 0;
-  for (let i = STEP; i < N - 20; i += STEP) {
-    if (SKIP.has(i)) continue;
+  for (let i = from; i < to; i += step) {
+    if (SKIP.has(i) && P === RAPLA_LAP.pts) continue;
     const a = P[(i - 6 + N) % N], b = P[i], c = P[(i + 6) % N];
     const dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1;
     const nx = -dz / l, nz = dx / l;                                    // the lap's right
     const bend = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);   // over 0: the lap turns right
     const first = Math.abs(bend) > 1.5 ? Math.sign(bend) : (k % 2 ? 1 : -1);
     for (const s of [first, -first]) {
-      const x = b[0] + nx * s * (HW[i] + OUT), z = b[1] + nz * s * (HW[i] + OUT);
+      const x = b[0] + nx * s * (HW[i] + out), z = b[1] + nz * s * (HW[i] + out);
       if (!clear(x, z, i)) continue;
-      LAMPS.push([x, z, -nx * s, -nz * s, k++ % 2]);
+      spots.push([x, z, -nx * s, -nz * s, k++ % 2]);
       break;
     }
   }
+  return spots;
 }
+// (never within reach of another stretch of the lap)
+export const clearOfLap = (P, HW, x, z, own, reach = 5) => {
+  const N = P.length;
+  for (let j = 0; j < N; j++) {
+    const d = Math.abs(((j - own + N + N / 2) % N) - N / 2);
+    if (d > 12 && Math.hypot(P[j][0] - x, P[j][1] - z) < HW[j] + reach) return false;
+  }
+  return true;
+};
+export const LAMPS = ON ? lampSpots(P, HW, { clear: (x, z, i) => clearOfLap(P, HW, x, z, i) && !SM.pts.some((q) => Math.hypot(q[0] - x, q[1] - z) < 8) }) : [];
 
-export const lampSolids = () => LAMPS.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.09, hz: 0.09 }));
+export const lampSolids = (lamps = LAMPS) => lamps.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.09, hz: 0.09 }));
 
 // the posts, into `group`, standing on the ground `h` gives
-export function kartLamps(group, h, { shadows = true, shine = false } = {}) {
+export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAMPS } = {}) {
+  const LAMPS = lamps;
   if (!LAMPS.length) return;
   const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 6), shine ? new THREE.MeshStandardMaterial({ color: 0x3a3346, roughness: 0.32, metalness: 0.75, envMapIntensity: 1.5 }) : new THREE.MeshLambertMaterial({ color: 0x2b2536 }), LAMPS.length * 2);   // (painted steel that takes the sky and its own tube's colour)
   const tube = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), LAMPS.length * 2);

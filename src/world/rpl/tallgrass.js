@@ -26,7 +26,7 @@ const CELL = 20;                            // m: a square of the clearing's thi
 const PIECE = 16;                           // lap points (32 m) a piece
 
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
-const X0 = -114, Z0 = -172, RES = 0.5;       // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
+const KX0 = -114, KZ0 = -172, KRES = 0.5;    // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
 
 // one tuft: blades round its middle, most of them short
 function tuftShape(blades, spread = 1) {
@@ -50,7 +50,11 @@ function tuftShape(blades, spread = 1) {
 // (past a kerb); world: heightAt, surfaceAt. Built in the place's queued job.
 // thin: under 1 for fewer tufts a metre (the supermoto loop's gravel, kart.js).
 // inside(x, z): the track's clearing, for the thin grass over all of it; box: [x0, z0, x1, z1] round it.
-export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1 } = {}) {
+// tone: the blades' colour against the photo's (the ground's own shading of it: 0.8 at Rapla).
+// pic: the ground's colours under the blades, { url, x0, z0, res } (Rapla's kart-grass.jpg by default; the Audru
+// circuit's trial of the richer look has its own, tools/race/audru-grass-colours.py).
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8 } = {}) {
+  const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
   // the ground's colours: asked for first, waited for without holding the frame
   let px = null, pw = 0, ph = 0, done = false;
   const img = new Image();
@@ -60,12 +64,12 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
     px = cx.getImageData(0, 0, pw, ph).data; cv.width = cv.height = 0; done = true;
   };
   img.onerror = () => { done = true; };
-  img.src = `${DATA}kart-grass.jpg`;
+  img.src = pic ? pic.url : `${DATA}kart-grass.jpg`;
   while (!done) yield 'wait';
   if (!px) return 0;
   yield 'frame';
   const PER_M = (phone ? 13 : 38) * thin;       // (thin: a second track's share of the tufts a metre)
-  const WITHIN = phone ? 30 : 45, TONE = 0.8;      // (TONE: the ground's own shading of its photo)
+  const WITHIN = phone ? 30 : 45, TONE = tone;     // (TONE: the ground's own shading of its photo)
   const shape = tuftShape(phone ? 8 : 10);
   // Lit as the ground under it is (Martin, 14 Dec 2026, of the grass as "a very large part of the view": it stood
   // unlit, so it was bright in the trees' shade and dull in the sun). Every blade takes the light as flat ground

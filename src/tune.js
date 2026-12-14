@@ -24,6 +24,7 @@ const ROWS = [
   ['shaft', 'SUN SHAFTS', 0, 2, 0.05],
   ['lens', 'LENS STREAK', 0, 2, 0.05],
   ['cloud', 'CLOUD BAND', 0, 1.2, 0.05],
+  ['amber', 'SKY WARMTH (AMBER)', 0, 1, 0.05],
   ['damp', 'DAMP PATCHES', 0, 1.5, 0.05],
   ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05],
   ['dew', 'DAMP GRASS', 0, 1.5, 0.05],

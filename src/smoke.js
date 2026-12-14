@@ -94,7 +94,8 @@ export function createSmoke(world) {
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false;
   points.renderOrder = 3;
-  points.onBeforeRender = (renderer) => { mat.uniforms.uHalfH.value = renderer.getDrawingBufferSize(_v).y / 2; };
+  // (the height of what is drawn into: the screen, or the frame's own picture under the finish, src/look.js)
+  points.onBeforeRender = (renderer) => { const rt = renderer.getRenderTarget(); mat.uniforms.uHalfH.value = (rt ? rt.height : renderer.getDrawingBufferSize(_v).y) / 2; };
   const _v = new THREE.Vector2();
 
   let next = 0, alive = 0, fresh = false;

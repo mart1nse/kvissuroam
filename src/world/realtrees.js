@@ -5,7 +5,7 @@
 // A species is built once as a unit tree (height 1, crown diameter 1) like the simple trees in
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
-import { TALLINN } from '../city.js';
+import { TALLINN, RAPLA } from '../city.js';
 
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
 const BARK = 544, DARK = 800;      // bark columns start clear of the leaf cells, so no bark creeps onto a card's edge
@@ -635,6 +635,13 @@ const MIP_COVER = 0.5;
 const TIER_GLSL = `
         float tierNear = tier < 0.5 ? 1.0 : tier < 1.5 ? ${TIER_NEAR[1].toFixed(3)} : tier < 2.5 ? ${TIER_NEAR[2].toFixed(3)} : ${TIER_NEAR[3].toFixed(3)};`;
 
+// Fuller crowns, tried in Rapla (Martin, 14 Dec 2026: "Better tree and bush models where you look closest, such as
+// along the tracks"; ?crowns=0 or ?rich=0 the crowns of everywhere else). The same models and pictures, shaded as a crown is: dark
+// under and inside where its own leaves stand in the light's way, full light only at the top (by the height in the
+// tree, a sum per corner); every tree its own strength and cast of green, from where it stands (a wood was one green
+// all through); and the low sun coming through the far side's leaves gold, not lime. Nothing built or held for it.
+const RICH = RAPLA && !(typeof location !== 'undefined' && /[?&](crowns|rich)=0/.test(location.search));
+
 // Shared by the close tree and the flat one: each tree draws itself only on its side of LOD,
 // sways in the wind, and lets some sun through its leaves.
 function treeMaterial(map, uniforms, opts) {
@@ -669,6 +676,10 @@ function treeMaterial(map, uniforms, opts) {
         wp.xz += sway * ${opts.sway.toFixed(3)} * (vec2(0.8, 0.55) * gust + 0.35 * vec2(sin(uTime * 3.1 + wp.y * 1.7 + root.x), cos(uTime * 2.7 + wp.x * 1.3 + root.z)));
         vec4 mvPosition = viewMatrix * wp;
         gl_Position = projectionMatrix * mvPosition;
+        ${RICH ? `{
+          float own = fract(sin(dot(floor(root.xz * 4.0), vec2(127.1, 311.7))) * 43758.5453), hue = fract(own * 7.31);
+          vColor.rgb *= mix(0.46, 1.0, smoothstep(0.1, 0.95, position.y)) * (0.74 + 0.3 * own) * mix(vec3(1.02, 0.97, 0.74), vec3(0.8, 0.95, 1.02), hue);
+        }` : ''}
         vLeaf = ${opts.flat ? '1.0' : 'step(uv.x, 0.51)'};
         ${opts.flat ? `// the lying picture is only for looking down on the tree: from the road it would be a plate
         vec3 toCam = cameraPosition - wp.xyz;
@@ -698,10 +709,10 @@ function treeMaterial(map, uniforms, opts) {
         #if NUM_DIR_LIGHTS > 0
           // sunlight coming through the leaves on the far side of the crown
           float through = max(0.0, dot(-normal, directionalLights[0].direction)) * 0.5 + 0.12;
-          reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * vec3(0.95, 1.0, 0.45);
+          reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * ${RICH ? 'vec3(1.0, 0.8, 0.36)' : 'vec3(0.95, 1.0, 0.45)'};
         #endif`);
   };
-  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}`;
+  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}:${RICH}`;
   return mat;
 }
 

@@ -424,7 +424,8 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   // drift scoring metrics displaay/view that was used then? i thik there is room on the right of the time area above"):
   // DRIFT, the score, the combo and the angle, beside the lap's box on a computer and under its best on a phone.
   const drift = RAPLA && rec ? driftScorer(TRACK) : null;
-  if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000));
+  let driftDims;    // (the car's wheels, for the track's limits: set each frame of a lap below)
+  if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000, driftDims));
   const elDriftRow = panel.querySelector('.ld'), elDrift = panel.querySelector('#lapdrift');
   const elDriftX = panel.querySelector('.ld .x'), elDriftA = panel.querySelector('.ld .a');
   let driftShown = -1, driftLive = false, driftX = '', driftA = '', driftMax = false, driftLost = 0, driftFade = false;
@@ -612,6 +613,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     // ('kb' keyboard, 'pad' gamepad, 'wheel', 'touch' phone or tablet)
     update(car, carId, carShort, inp = 'kb') {
       const x = car.x, z = car.z;
+      if (drift) driftDims = dimsOf(car.spec);
       // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): its seconds, each corner's once a lap
       // (a line that counts when crossed is looked at from where the car was the frame before)
       if (st.running && TALLINN) {

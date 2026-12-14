@@ -7,6 +7,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import { raplaLimits, dimsOf, FREE, STEP } from '../src/race/raplalimits.js';
+import { driftScorer } from '../src/race/driftscore.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: [process.cwd(), '/opt/node22/lib/node_modules', ...(process.env.NODE_PATH || '').split(':')] }));
@@ -74,6 +75,15 @@ for (const c of cases) {
   const exact = L.penIn(c.path.map((q) => q[0]), c.path.map((q) => q[1]), c.path.map((q) => q[2]), dimsOf(SPEC), 0);
   ok(res.lap && res.pen === c.pen && srv <= res.pen && exact === c.pen, `${c.name}: ${res.lap ? `lap, +${res.pen} s` : `no lap · ${res.msg}`} (the same drive counted whole ${exact} s, the server with its leeway ${srv} s)${res.toasts.length ? ' · ' + res.toasts.join(', ') : ''}`);
 }
+// ---- the lap's drift score stops at the same line (Martin: "perhaps the drift will stop only also then reaching this
+// treshold?"): a slide at 30 degrees and 54 km/h, the car's middle m metres past the left line
+const slide = (m) => {
+  const sc = driftScorer(LAP), pts = along(A - 10, A + 20, (i) => -HW[((i % N) + N) % N] - m).filter((_, k) => k % 3 === 0);
+  for (const [x, z, yaw] of pts) sc.step(x, z, yaw + 30 * Math.PI / 180, dimsOf(SPEC));
+  return sc.points;
+};
+const s0 = slide(0), s1 = slide(1.2), s2 = slide(2);
+ok(s0 > 0 && s1 > 0 && s2 === 0, `a slide scores with a wheel still within 0.2 m of the line and not with all four past it: its middle on the line ${s0}, 1.2 m past ${s1}, 2 m past ${s2}`);
 ok(FREE === 0.2 && STEP === 1, `free to ${FREE} m, +5 s from ${FREE + STEP} m`);
 ok(L.starts.length >= 8 && L.starts.length <= 31, `the lap's parts: ${L.starts.length} (begin at lap points ${L.starts.join(', ')})`);
 ok(!errs.length, `no page errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);

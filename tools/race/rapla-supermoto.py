@@ -44,12 +44,15 @@ WAY = [
     (4.6, -19.8), (-0.4, -26.4), (-7.8, -31.8), (-16.6, -34.8), (-28.0, -35.4),       # the banked left-hander, the first tabletop
     (-38.0, -35.8), (-46.0, -35.4), (-54.0, -32.8), (-60.0, -27.0), (-62.5, -19.0),   # into the wood, left
     (-61.6, -11.0), (-60.2, -4.0), (-59.6, 4.0), (-60.0, 12.0), (-61.6, 19.0),        # south over the second jump
-    (-65.2, 25.4), (-72.0, 30.4), (-81.0, 35.6), (-89.0, 40.6), (-95.0, 45.2),        # right, south-west to the third jump
+    (-65.2, 25.4), (-72.0, 30.4), (-81.0, 35.6), (-89.0, 40.6), (-94.1, 46.1),        # right, south-west to the third jump (over the middle of its hump: the lidar has it 6.5 m wide)
     (-99.6, 51.2), (-103.4, 59.0), (-105.4, 67.0), (-104.0, 75.0), (-98.6, 80.2),     # the long left-hander at the corner
     (-90.0, 80.2), (-80.0, 75.4), (-70.0, 70.6), (-60.0, 69.6), (-50.0, 70.0),        # east over two tabletops
 ]
 TARMAC = [(10.4, 2.4), (10.1, -3.6), (7.7, -9.6)]      # with the kart track round the hairpin's first half, out over its outer edge
 HW_GRAVEL, HW_TARMAC, HW_DECK = 3.0, 3.4, 3.0          # m, half the course's width
+# the third jump is 5 m across its top and 8 m from foot to foot (the lidar's ground across it, 14 Dec 2026: Martin of its
+# picture, "should this be wider perhaps? check the data"): its top, m more to the left and to the right, m each way along
+WIDE = [((-94.2, 46.0), 1.2, 0.7, 4)]
 DECK_FROM = (-47.5, 70.1)                              # where the bridge begins: the last tabletop's top, at its far (east) brow
 DECK_CORNER = (-27.8, 71.0)                            # where its two straights would meet, at the paddock's edge
 DECK_BEARING = 29.5                                    # degrees east of north: the long straight over the track
@@ -146,6 +149,10 @@ hw = np.where(idx > D1, HW_DECK + (HW_TARMAC - HW_DECK) * smooth((idx - D1) / ma
 # (on the kart track's tarmac the course is as wide as the tarmac: its borders are the kart track's white lines there,
 # easing to the gravel's own width as it leaves)
 wl, wr = hw.copy(), hw.copy()
+# (a jump built wider than the course: the gravel covers it from foot to foot, each side by what the lidar has)
+for q, more_l, more_r, half in WIDE:
+    f = smooth((half + 6 - np.abs((idx - near(q) + N // 2) % N - N // 2)) / 6)
+    wl, wr = wl + more_l * f, wr + more_r * f
 for i in range(int(G_FROM) + 1):
     _, off, khw = kart(*P[i])
     f = smooth((i - (G_FROM - 7)) / 6)

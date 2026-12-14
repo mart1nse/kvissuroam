@@ -334,6 +334,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   `rapla-supermoto.py`. The hump before the last hairpin (course point 191) is 1.5 m with a face of one in two: a car
   at 45 km/h flies 2.4 m and lands in the wood, so the tests' bots lift for it. A track of earth shapes a few metres
   long wants its nodes fitted, not only read, from the lidar.
+- A jump can be wider than the course (Martin, of that hump's picture: "should this be wider perhaps? check the data"):
+  the lidar has it 5 m across its top and 8 m from foot to foot, standing 1.3 m to the left of the line first drawn, so
+  the 6 m of gravel left a metre of it out on one side and ran a metre onto flat ground on the other. The course's line
+  goes over its middle now and the gravel is 7.9 m wide there (`WIDE` in `tools/race/rapla-supermoto.py`). Each jump's
+  cross-section is read from the lidar before its width is taken as the course's.
 - Its look (his 16 stills of Rapla Supermoto 2025: "more rough in places, especially the start part with pikirööpad"):
   a strip of trodden earth with long ruts over the gravel, one small picture repeating along the course, on a mesh made
   of the ground's own 2 m squares cut as the ground cuts them (a strip with points of its own, a metre apart, sank

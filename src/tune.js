@@ -25,6 +25,8 @@ const ROWS = [
   ['lens', 'LENS STREAK', 0, 2, 0.05],
   ['cloud', 'CLOUD BAND', 0, 1.2, 0.05],
   ['damp', 'DAMP PATCHES', 0, 1.5, 0.05],
+  ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05],
+  ['dew', 'DAMP GRASS', 0, 1.5, 0.05],
   ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05],
   ['mist', 'FOG AROUND', 0, 0.8, 0.02],
   ['dust', 'DUST AMOUNT', 0, 4, 0.1],

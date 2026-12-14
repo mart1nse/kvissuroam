@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { DATA } from '../../city.js';
+import { DAMP } from '../terrain.js';
 
 export const GRIP = 0.9, DRAG = 0.03;       // the tall grass's share of plain grass's grip, and its extra rolling drag
 const BAND = 7;                             // m of blades outside where the grass begins, thinning all the way (d = BAND u^3)
@@ -74,7 +75,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   const mat = LIT ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   if (LIT) {
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uTime = clock;
+      sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\n        uniform float uTime;\n        varying float vTip;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -87,7 +88,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         }
         #endif`);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\n        varying float vTip;')
+        .replace('#include <common>', '#include <common>\n        varying float vTip;\n        uniform float uDew;')
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
         // (the blades' colours were set for an unlit blade, a little under the photo's: as bright as the ground here)
         .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb *= 1.4;')
@@ -97,6 +98,11 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           float back = max(0.0, dot(normalize(-vViewPosition), directionalLights[0].direction));
           reflectedLight.indirectDiffuse *= 1.7;        // (in the shade the ground keeps more light than a flat sum gives)
           reflectedLight.directDiffuse *= 1.0 + vTip * vTip * (0.35 + 2.2 * back * back) * vec3(1.0, 0.9, 0.62);
+          // (dew, the look's dew: a damp blade's tip gives back the sky when seen flat, and the sun in a glint)
+          vec3 vd = normalize(vViewPosition);
+          float flat_ = 1.0 - max(dot(vd, normal), 0.0);
+          float glint = pow(max(dot(normalize(vd + directionalLights[0].direction), normal), 0.0), 50.0);
+          totalEmissiveRadiance += uDew * vTip * (vec3(0.62, 0.4, 0.78) * 0.16 * flat_ * flat_ * flat_ + directionalLights[0].color * vec3(1.0, 0.75, 0.5) * 0.25 * glint);
         }
         #endif`);
     };

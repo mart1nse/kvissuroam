@@ -296,6 +296,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   can be i think full mirror"): where the damp is deepest water stands in pools, broken up by the noise sheet, and a
   pool or a puddle mirrors the one environment the cars' paint mirrors (`DAMP.env`: the sky, and the trees where the
   car's look round is kept up; one read of it where there is a pool, nothing drawn for it).
+- A thin film over all the tarmac and dew on the grass (the look's `film` 0.3 and `dew` 0.5, `DAMP.film` and
+  `DAMP.dew`; he: "a realy thin layer of mirroring to the whole tarmac part. different from the puddles slider" and
+  the grass "a bit damp like in the evening"): the film is the pools' own read of the environment given to all the
+  tarmac as glass gives it back (a twentieth from above, nearly all seen flat), one read a pixel for pool and film
+  together; the dew is the sky's sheen in beads on the lawn and on the blades' tips with a glint of the sun, no read
+  of anything. The lawn's first try at 0.9 of the sky turned it to snow: 0.16.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

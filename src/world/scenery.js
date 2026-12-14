@@ -4,7 +4,7 @@ import { createRealTrees, TIER_NEAR } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
-import { TALLINN } from '../city.js';
+import { TALLINN, RAPLA } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
@@ -447,6 +447,28 @@ function treeGeometries(detail) {
 }
 
 const ROADSIDE = 6;              // the spruce by the lap's road (Tallinn): see build() below and realtrees.js
+// The woods round Rapla's kart track as a wood there is (Martin, 14 Dec 2026, with two pictures of a forest road: "you
+// also mentioned better more realistic elements like trees"). The Land Board's single trees end south of the track
+// (north of N 6542400, z under 600), so the bake made these up (tools/bake/synth_trees.py): crowns of 2.2 to 3.6 m on
+// conifers of 14 to 24 m and 3.2 to 5.2 m on broadleaves, which squeezed every model to a narrow column and made two
+// in five broadleaves a poplar. Here each gets the width its kind has for its height and the mix of an Estonian
+// wood: pine and spruce half and half, and of the broadleaves seven in ten a birch, a quarter a full round crown
+// (the lime's: an aspen or alder from the track), a few oaks. The record is changed in place, as Tallinn's trimmed
+// trees are, so the leafy tree, its flat picture, its trunk and its depth in the wood agree; the stems come out as
+// thick as such trees have them, because a model's stem widens with its crown. ?woods=0 (or ?rich=0) leaves them.
+const WOODS = RAPLA && !(typeof location !== 'undefined' && /[?&](woods|rich)=0/.test(location.search));
+function woodTree(rec, o, pick) {
+  if (!WOODS || rec[o + 2] >= 600 || (rec[o + 5] | 0) >= 16) return -1;
+  const h = rec[o + 3], r2 = Math.abs(Math.sin(rec[o] * 39.3468 + rec[o + 2] * 11.135) * 43758.5453) % 1;
+  let type, wide;
+  if ((rec[o + 5] | 0) === 1) { type = pick < 0.5 ? 5 : 4; wide = type === 5 ? 0.3 + 0.1 * r2 : 0.26 + 0.08 * r2; }
+  else if (pick < 0.7) { type = 1; wide = 0.36 + 0.14 * r2; }
+  else if (pick < 0.95) { type = 0; wide = 0.48 + 0.16 * r2; }
+  else { type = 2; wide = 0.62 + 0.14 * r2; }
+  rec[o + 4] = Math.max(rec[o + 4], Math.min(11, h * wide));
+  rec[o + 5] = 16 + type;
+  return type;
+}
 // species from what the lidar tells us: conifer or not, height, and how slim the crown is
 function treeSpecies(type, h, crown, r) {
   if (type >= 16) return type - 16;            // a tree whose species was settled before it was reshaped (tln/treetrim.js)
@@ -685,7 +707,8 @@ export function createTrees(opts, renderer, world) {
     for (let i = 0; i < n; i++) {
       if (opts.thinTrees && rec[i * 6 + 3] < 9 && (i % 3) === 0) continue;
       const pick = Math.abs(Math.sin(rec[i * 6] * 12.9898 + rec[i * 6 + 2] * 78.233) * 43758.5453) % 1;
-      let type = treeSpecies(rec[i * 6 + 5] | 0, rec[i * 6 + 3], rec[i * 6 + 4], pick);
+      let type = woodTree(rec, i * 6, pick);
+      if (type < 0) type = treeSpecies(rec[i * 6 + 5] | 0, rec[i * 6 + 3], rec[i * 6 + 4], pick);
       // (Tallinn: the wide trees that hide the lap where it turns onto Kloostrimetsa tee, slimmer and lifted; the
       // record changed in place, its species kept, so the leafy tree, the sacks and the trunk agree)
       if (TALLINN && (rec[i * 6 + 5] | 0) < 16) {

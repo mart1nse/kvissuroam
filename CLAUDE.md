@@ -223,6 +223,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   shut in by woods or walls gets its own, and `HAZE` becomes a list then.
 - Fuller crowns (`RICH` in `src/world/realtrees.js`; `?crowns=0`): the same tree models and pictures, shaded by the height
   in the tree, each tree its own green from where it stands, the low sun coming through gold. Nothing built or held.
+- The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
+  with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
+  broadleaves a poplar. Each record gets the width its kind has for its height and an Estonian wood's mix (pine and
+  spruce half and half; birch, a full round crown, a few oaks), changed in place when its map square's trees are made,
+  so the leafy tree, its flat picture and its stem agree. No new models or pictures; 2 to 5 % more triangles in a
+  frame. A new wood of made-up trees (`SYNTH_TREES` in the bake) wants the same, or better widths in
+  `tools/bake/synth_trees.py` before its bake.
 - Undergrowth round the track (`src/world/rpl/undergrowth.js`; `?undergrowth=0`): shrubs at the feet of the trees within
   75 m of the lap, one model (the map's leafy lump, 12 triangles) drawn as copies in one piece. A new track in a wood gets
   the same from that file, not plants of its own.

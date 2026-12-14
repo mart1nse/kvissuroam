@@ -222,7 +222,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   (`loadR`), and what lies wholly behind it is not drawn. A new place with long views keeps the game's own haze; one
   shut in by woods or walls gets its own, and `HAZE` becomes a list then.
 - Fuller crowns (`RICH` in `src/world/realtrees.js`; `?crowns=0`): the same tree models and pictures, shaded by the height
-  in the tree, each tree its own green from where it stands, the low sun coming through gold. Nothing built or held.
+  in the tree, each tree its own green from where it stands, the low sun coming through gold. Nothing built or held. And a
+  crown is boughs with air between them: gaps the sky shows through and shade round each gap, from three sines of the
+  place in the tree in the trees' own program (no picture, no new program), and the leaves near the stem darker.
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
   broadleaves a poplar. Each record gets the width its kind has for its height and an Estonian wood's mix (pine and

@@ -52,11 +52,16 @@ TARMAC = [(10.4, 2.4), (10.1, -3.6), (7.7, -9.6)]      # with the kart track rou
 HW_GRAVEL, HW_TARMAC, HW_DECK = 3.0, 3.4, 3.0          # m, half the course's width
 # the third jump is 5 m across its top and 8 m from foot to foot (the lidar's ground across it, 14 Dec 2026: Martin of its
 # picture, "should this be wider perhaps? check the data"): its top, m more to the left and to the right, m each way along
-WIDE = [((-94.2, 46.0), 1.2, 0.7, 4), ((-28.1, -35.3), 0.5, 0, 4), ((-59.9, -0.5), 0, 1.0, 2), ((-53.4, 69.7), 0, 1.5, 3)]
+WIDE = [((-94.2, 46.0), 1.2, 0.7, 4), ((-59.9, -0.5), 0, 1.0, 2), ((-53.4, 69.7), 0, 1.5, 3)]
 # ...and the line itself moved onto a jump's middle, m to the left, m each way along (the same review, of all six jumps:
 # the first tabletop's gravel lies 1 m to the left of the line first drawn, the low second jump 1.5 m, the fifth 1 m
 # to the right; the last tabletop, 8 m across, keeps the line the bridge leaves it by and is widened to its right)
-SHIFT = [((-28.1, -35.3), 1.0, 4), ((-62.3, -20.3), 1.5, 3), ((-81.2, 75.8), -1.0, 3)]
+SHIFT = [((-62.3, -20.3), 1.5, 3), ((-81.2, 75.8), -1.0, 3)]
+# ...and a longer stretch moved by knots (a place on the line, m to the left there; straight between them, rounded): from
+# the first bend's end over the first tabletop into the second bend the real track's sand lies 2.5 to 3.5 m to the left
+# of the line first drawn, clear in the air photo out in the open (Martin, of the plain gravel's patches showing beside the
+# course: "these werenot correct? whatis the correct lin ether"), and the tabletop's top in the lidar with it
+SLIDE = [[((-4.3, -29.7), 0.0), ((-17.1, -34.8), 2.6), ((-31.1, -34.5), 2.8), ((-36.1, -35.3), 3.6), ((-43.1, -35.8), 3.2), ((-55.3, -31.9), 0.0)]]
 DECK_FROM = (-47.5, 70.1)                              # where the bridge begins: the last tabletop's top, at its far (east) brow
 DECK_CORNER = (-27.8, 71.0)                            # where its two straights would meet, at the paddock's edge
 DECK_BEARING = 29.5                                    # degrees east of north: the long straight over the track
@@ -145,6 +150,11 @@ LEFT = np.stack([tan[:, 1], -tan[:, 0]], 1)
 for q, left, half in SHIFT:
     f = np.clip((half + 8 - np.abs((np.arange(N) - near(q) + N // 2) % N - N // 2)) / 8, 0, 1)
     P = P + LEFT * (left * f * f * (3 - 2 * f))[:, None]
+for knots in SLIDE:
+    ki = [near(q) for q, _ in knots]
+    mv = np.interp(np.arange(N), ki, [v for _, v in knots], left=0, right=0)
+    mv = np.convolve(np.r_[mv[-4:], mv, mv[:4]], np.ones(9) / 9, 'valid')
+    P = P + LEFT * mv[:, None]
 tan = np.roll(P, -1, 0) - np.roll(P, 1, 0)
 tan /= np.hypot(tan[:, 0], tan[:, 1])[:, None]
 LEFT = np.stack([tan[:, 1], -tan[:, 0]], 1)

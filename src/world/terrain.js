@@ -31,7 +31,10 @@ export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // the tarmac's grain poking through at their edges, and a pool, like a puddle in the grass, mirrors the environment
 // the cars' paint mirrors (`env`: the sky everywhere, the trees too where the car's look round is kept up; `gain`
 // takes the paint's own strength off it again). One read of that picture where there is a pool.
-export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, film: { value: 0.3 }, dew: { value: 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 } };
+export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, film: { value: 0.3 }, dew: { value: 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 }, pudn: { value: 1 }, dewn: { value: 1 } };
+// (how many of the grass's puddles and of the dew's wet patches there are, apart from how strongly they mirror: the
+// look's `pudamt` and `dewamt`, 1 as made, 0 none; Martin, 14 Dec 2026: "damp grass. i like the intensity but possibility
+// to add a slider for the amount of the puddles on grass? to reduce it perhaps a bit")
 
 // Does this browser turn a picture over when asked to while unpacking it (createImageBitmap with
 // imageOrientation 'flipY')? Old Safari takes the option and ignores it, and the ground would lie upside down.
@@ -169,7 +172,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '' } : {}) };
@@ -188,7 +191,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform float uPoolGain;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform float uPoolGain;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uPudN;\nuniform float uDewN;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -304,7 +307,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                 float brk = 0.6 * (texture2D(uDetail, vWxz * 0.0035 + 0.4).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.013).r * 2.0 - 1.0);
                 float damp = smoothstep(0.1, 0.5, wet * (0.6 + 0.8 * brk)) * paved * (0.75 + 0.5 * dB);
                 float pool = smoothstep(0.5, 0.56, wet * (0.45 + 1.1 * brk) - 0.25 * (grain - 0.75)) * paved;
-                float pud = smoothstep(0.35, 0.6, dm.g) * min(1.0, uPud) * (1.0 - paved);     // (the grass's puddles, the look's puddle)
+                // (the grass's puddles, the look's puddle; fewer of them with pudamt: whole puddles go, the broad noise
+                // deciding which, before the rest shrink)
+                float pudCut = (1.0 - uPudN) * (0.45 + 0.6 * texture2D(uDetail, vWxz * 0.0047 + 0.61).r);
+                float pud = smoothstep(0.35 + pudCut, 0.6 + pudCut, dm.g) * min(1.0, uPud) * (1.0 - paved);
                 gPool = pool; gPud = pud;
                 // (the supermoto loop's gravel, the picture's blue, the look's gravel: damp and darker in broad
                 // patches, and water standing in its hollows, muddy and a mirror as the grass's puddles are)
@@ -347,7 +353,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float patches = mix(1.0, 1.5 * smoothstep(-0.12, 0.16, pch), uPatch);
             // (dew, the look's dew: the lawn wet in broad patches that mirror faintly as one surface)
             float dewM = 0.0;
-            if (uDew * gDew > 0.0) dewM = uDew * gDew * smoothstep(0.42, 0.7, 0.6 * (texture2D(uDetail, vWxz * 0.0041 + 0.2).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.019).r * 2.0 - 1.0)) * (0.03 + 0.55 * gF3);
+            if (uDew * gDew > 0.0) dewM = uDew * gDew * smoothstep(0.42 + 0.45 * (1.0 - uDewN), 0.7 + 0.45 * (1.0 - uDewN), 0.6 * (texture2D(uDetail, vWxz * 0.0041 + 0.2).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.019).r * 2.0 - 1.0)) * (0.03 + 0.55 * gF3);
             // (the film mirrors as glass does: a twentieth seen from above, nearly all seen flat along the road)
             float gMir = max(max(gPud * (0.3 + 0.7 * gF3), dewM), stones * max(gPool * (0.3 + 0.7 * gF3), uFilm * gFilm * patches * (0.04 + 0.96 * gF3 * gFlat)));
             if (gMir > 0.0) {

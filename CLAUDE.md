@@ -302,6 +302,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   tarmac as glass gives it back (a twentieth from above, nearly all seen flat), one read a pixel for pool and film
   together; the dew is the sky's sheen in beads on the lawn and on the blades' tips with a glint of the sun, no read
   of anything. The lawn's first try at 0.9 of the sky turned it to snow: 0.16.
+  An hour on he wanted the parts apart ("a slider that will give some texture to the tarmac mirroring ... a slider
+  where i can change the amount of mirroring between the main line and ... the rest ... differentiate the grass
+  puddles and tarmac puddle slider", and of the dew "a very bright sheen. perhaps more of bigger grass parts making a
+  more unified mirrory effect"): `rough` breaks the tarmac's mirror by its stones and by blotches of a hand's width
+  (the noise sheet at four more sizes, where there is a mirror), `line` is the film on the racing line against 1 for
+  the rest (the damp picture's red is where the drives do not go), `puddle` is the grass's puddles and `damp` the
+  tarmac's alone, and the dew is the lawn wet in broad patches that mirror faintly, one read with the pools'.
+- The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
+  grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
+  `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of
+  depth there, so a thing of the fog's own colour grains too).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

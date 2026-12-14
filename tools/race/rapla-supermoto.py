@@ -52,7 +52,11 @@ TARMAC = [(10.4, 2.4), (10.1, -3.6), (7.7, -9.6)]      # with the kart track rou
 HW_GRAVEL, HW_TARMAC, HW_DECK = 3.0, 3.4, 3.0          # m, half the course's width
 # the third jump is 5 m across its top and 8 m from foot to foot (the lidar's ground across it, 14 Dec 2026: Martin of its
 # picture, "should this be wider perhaps? check the data"): its top, m more to the left and to the right, m each way along
-WIDE = [((-94.2, 46.0), 1.2, 0.7, 4)]
+WIDE = [((-94.2, 46.0), 1.2, 0.7, 4), ((-28.1, -35.3), 0.5, 0, 4), ((-59.9, -0.5), 0, 1.0, 2), ((-53.4, 69.7), 0, 1.5, 3)]
+# ...and the line itself moved onto a jump's middle, m to the left, m each way along (the same review, of all six jumps:
+# the first tabletop's gravel lies 1 m to the left of the line first drawn, the low second jump 1.5 m, the fifth 1 m
+# to the right; the last tabletop, 8 m across, keeps the line the bridge leaves it by and is widened to its right)
+SHIFT = [((-28.1, -35.3), 1.0, 4), ((-62.3, -20.3), 1.5, 3), ((-81.2, 75.8), -1.0, 3)]
 DECK_FROM = (-47.5, 70.1)                              # where the bridge begins: the last tabletop's top, at its far (east) brow
 DECK_CORNER = (-27.8, 71.0)                            # where its two straights would meet, at the paddock's edge
 DECK_BEARING = 29.5                                    # degrees east of north: the long straight over the track
@@ -138,6 +142,13 @@ tan = np.roll(P, -1, 0) - np.roll(P, 1, 0)
 tan /= np.hypot(tan[:, 0], tan[:, 1])[:, None]
 LEFT = np.stack([tan[:, 1], -tan[:, 0]], 1)
 
+for q, left, half in SHIFT:
+    f = np.clip((half + 8 - np.abs((np.arange(N) - near(q) + N // 2) % N - N // 2)) / 8, 0, 1)
+    P = P + LEFT * (left * f * f * (3 - 2 * f))[:, None]
+tan = np.roll(P, -1, 0) - np.roll(P, 1, 0)
+tan /= np.hypot(tan[:, 0], tan[:, 1])[:, None]
+LEFT = np.stack([tan[:, 1], -tan[:, 0]], 1)
+
 # the bridge's stretch of the course, the gravel's, the widths
 D0, D1 = near(deck_line[0]), near(deck_line[-1])
 G_FROM = float(next(i for i in range(5, 60) if abs(kart(*P[i])[1]) > kart(*P[i])[2] + 0.15))      # the first point past the kart tarmac's outer edge
@@ -152,7 +163,7 @@ wl, wr = hw.copy(), hw.copy()
 # (a jump built wider than the course: the gravel covers it from foot to foot, each side by what the lidar has)
 for q, more_l, more_r, half in WIDE:
     f = smooth((half + 6 - np.abs((idx - near(q) + N // 2) % N - N // 2)) / 6)
-    wl, wr = wl + more_l * f, wr + more_r * f
+    wl, wr = wl + more_l * f * (idx < D0), wr + more_r * f * (idx < D0)
 for i in range(int(G_FROM) + 1):
     _, off, khw = kart(*P[i])
     f = smooth((i - (G_FROM - 7)) / 6)

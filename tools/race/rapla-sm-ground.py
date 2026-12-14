@@ -47,6 +47,7 @@ FLIGHTS = ('2024_tava', '2022_mets')      # the first is the one the other is mo
 F = 0.5                           # m, the lidar's ground gathered on this grid
 NEAR, FADE = 11.0, 5.0            # m from the gravel's middle line fitted in full, and the fade into the map beyond
 KART_FROM, KART_TO = 4.0, 6.5     # m past the kart track's white line: nothing of this tool before, all of it after
+EVEN = 0.5                        # how far each fitted node goes towards the mean of the nodes round it (Martin: "even out a touch")
 SMOOTH = 0.15                     # the pull towards a smooth sheet (a node's height against its four neighbours' mean)
 SX, SZ = 1, 1                     # the map square that has all of the loop
 
@@ -162,6 +163,9 @@ Lp = sparse.csr_matrix((Lv, (Lr, Lc)), (len(ii), nx * nz))
 x0 = old.ravel()
 sol = lsqr(sparse.vstack([A, Lp]), np.r_[b - A @ x0, -(Lp @ x0)], atol=1e-8, btol=1e-8, iter_lim=4000)[0]
 fit = (x0 + sol).reshape(nz, nx)
+# (evened out a touch: the fit holds every stone's worth of the lidar, a car's wheel is not a motocross bike's; each
+# node half way to the mean of its 6 m round it, which takes a tenth off a jump's top and a third off its sharpest face)
+fit = fit + EVEN * (ndimage.convolve(fit, np.array([[1, 2, 1], [2, 4, 2], [1, 2, 1]]) / 16, mode='nearest') - fit)
 new = old + W * (fit - old)
 H2 = H.copy()
 H2[r0:r1 + 1, c0:c1 + 1] = new

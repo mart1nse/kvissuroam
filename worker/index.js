@@ -567,6 +567,19 @@ export class Lobby extends DurableObject {
     this.course = courseOf(this.city);
     this.gates = this.city === 'tartu' ? GATES : { ...GATES, toomemagi: lapGatesOf(this.course.LAP, this.course.LAP_GATES) };
     this.lapMin = LAP_MIN[this.city];
+    // One-off (Martin, 14 Dec 2026, after watching BmwKätlin's Majoraadi Enyaq record: "definitely do not allow that cut
+    // anymore and delete bmw kätlins laps w cutting"). From 7 Dec 14:24 UTC (run 19027) her stage runs left the gravel
+    // after the third left-hander's bales and drove the next bow's chord over the grass, round the end of the tape, about
+    // 2.3 s quicker (her split 1 to split 2 times fell that much in every car that afternoon, and all seven of her
+    // record drives show the line): 72 runs up to 10 Dec (23679), seven of them records. Off the board (hold 2,
+    // reversible), their record drives dropped, the board made again. Her runs before, and the one after that shows
+    // the stage's own way (24158), stay. The rules judge that line since (src/race/raadirules.js WIDE_AT 187).
+    if (this.city === 'tartu' && !this.meta('cleanup-2026-12-14')) {
+      this.sql.exec("UPDATE laps SET hold = 2 WHERE track = 'raadi' AND name = 'BmwKätlin' AND id >= 19027 AND id <= 23679");
+      this.sql.exec("DELETE FROM replays WHERE track = 'raadi' AND name = 'BmwKätlin'");
+      this.sql.exec("DELETE FROM meta WHERE k = 'board'");
+      this.setMeta('cleanup-2026-12-14', '1');
+    }
     // One-off (Martin, 1 Dec 2026, at Tallinn's launch: "LETS LAUNCH TALLINN!! with one exception delete all the lap data
     // from tallinn laps except from the user 67"). Every time Tallinn's room kept before was a test while it was tried
     // out behind ?tln=1 (50 laps of Pirita-Kose and the velodrome: 48 of ElvaJonn's and 2 velodrome laps of 67's, 15

@@ -126,4 +126,30 @@ assert.match(tell('a jump 20 s forward', stageCheck(cut(D, 500, 700).xs, cut(D, 
   assert.ok(Math.abs(out.splits[2] - (plain.splits[2] + back * 100 + 5000)) <= 100, 'and the third after it');
   console.log(`  R back over the second split line: ${(out.splits[1] / 1000).toFixed(2)} s, taken again (+${back / 10} s driven, +5 s)`);
 }
+// The bow's chord over the grass and the bale passed behind (14 Dec 2026): two of BmwKätlin's record drives as the
+// board kept them (replays-raadi-cut: the Enyaq's with both, the RAV4's with the chord alone) are refused for their
+// seconds, on the page's reading and the server's; five honest records of that week (replays-raadi-dec) read none.
+{
+  const load = (name) => {
+    const d = new URL(`./fixtures/${name}/`, import.meta.url), out = {};
+    for (const f of readdirSync(d)) {
+      const a = gunzipSync(readFileSync(new URL(f, d))).toString().split(',').map(Number), n = a[3];
+      const xs = new Float64Array(n), zs = new Float64Array(n);
+      let x = 0, z = 0;
+      for (let i = 0; i < n; i++) { x += a[4 + i * 21] / 100; z += a[5 + i * 21] / 100; xs[i] = x; zs[i] = z; }
+      out[f.replace('.gz', '')] = { xs, zs };
+    }
+    return out;
+  };
+  for (const [car, want] of [['enyaq', 12], ['rav4', 10]]) {
+    const d = load('replays-raadi-cut')[car];
+    assert.equal(strict(d), want, `${car}: the chord over the grass${want > 10 ? ' and the bale passed behind' : ''} is ${want} s`);
+    assert.match(tell(`the bow's chord over the grass (${car})`, stageCheck(d.xs, d.zs, 0)), new RegExp(`penalties: the drive has ${want} s`));
+  }
+  for (const [car, d] of Object.entries(load('replays-raadi-dec'))) {
+    assert.equal(stageCheck(d.xs, d.zs, 0), '', `${car}: an honest record must hold`);
+    assert.equal(strict(d), 0, `${car}: no seconds even with no leeway`);
+  }
+  console.log('  five honest records of December: hold, 0 s');
+}
 console.log(`ok: ${Object.keys(drives).length} real stage runs hold; a moved start, cuts, a skipped half, an unpaid R and a missed finish are refused (leeway ${EASE} m)`);

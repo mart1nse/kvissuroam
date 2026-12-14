@@ -154,7 +154,17 @@ const NO_WIDE = [205, 429, 523, 550, 854], NO_APEX = [];
 // should result already with the 5s penalty when cutting it even slightly. i can pass the new boulder on the left
 // with only 2s penalty"): the left-hand bend before it is its way in, so the tape there starts at 758 and crossing it
 // costs +5 s at once, +10 s deeper.
-const WIDE_AT = { 33: { from: START + 2, to: 30, pen: [[5.35, 5], [1.35, 2]], tape: 1.35 }, 402: { from: 371 }, 794: { from: 758, pen: [[7.2, 10], [3.6, 5]] } };
+// And two from a record's replay (Martin 14 Dec 2026, BmwKätlin's Enyaq: "there is a clear cutting the track").
+// The bow west after the third left-hander's bales (142 to 187): she left the gravel right after the bale and drove
+// the bow's chord over the grass, up to 24 m off, round the far end of the next corner's way-in tape, about 2.3 s
+// quicker in every car ("definitely do not allow that cut anymore"). That tape now begins at the bale she left
+// from, and the chord is +10 s (see also the far-off rule in judgeStep: beyond 6 m off the stage nothing counted).
+// And the bale in the side road's mouth before the east loop's fork (MORE_BALES, point 451): she passed behind it,
+// between the bale and the tape 3.3 m further out ("you should not be able to go the other side of the hay bale
+// there"). The tape now starts at the bale's outer face, and the seconds with the car's middle at it: no car fits
+// behind the bale short of that.
+const WIDE_AT = { 33: { from: START + 2, to: 30, pen: [[5.35, 5], [1.35, 2]], tape: 1.35 }, 187: { from: 142, pen: [[12, 10], [7.2, 5], [3.6, 2]] }, 402: { from: 371 },
+  464: { from: 451, pen: [[5.4, 5], [1.8, 2]], tape: 1.8 }, 794: { from: 758, pen: [[7.2, 10], [3.6, 5]] } };
 // the way in to each corner: [first index, last index, side of the turn, steps], clear of the corner before it
 const ENTRY = STAGE.apex.map(([k, sd], n) => {
   const own = WIDE_AT[k] || {};
@@ -424,9 +434,13 @@ export function judgeStep(st, x, z, on = {}) {
     apexCut(k, a.lat * sd - HW[a.i] - roomAt(k, a.i));
   }
   // and too wide on the way in
+  // (a car more than 6 m off the stage is not "on it", and the run's place waits where it left: until 14 Dec 2026
+  // nothing was counted out there, so a way in's tape could be driven round at any distance, free. Off the stage
+  // the car is judged where it is beside it, `w`)
   for (const [e0, e1, sd, steps] of ENTRY_ALL) {
-    if (st.prog < e0 || st.prog > e1 || over) continue;
-    const a = nearestIn(x, z, st.prog - 4, st.prog + 4), out = -a.lat * sd - HW[a.i];
+    const at = onIt ? st.prog : w.i;
+    if (at < e0 || at > e1 || over) continue;
+    const a = onIt ? nearestIn(x, z, st.prog - 4, st.prog + 4) : w, out = -a.lat * sd - HW[a.i];
     const pen = steps.find(([m]) => out - ease > m)?.[1] || 0, had = st.widePen.get(e1) || 0;
     if (pen > had) {
       st.widePen.set(e1, pen); st.pen += pen - had;

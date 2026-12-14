@@ -4002,7 +4002,8 @@ const droneDir = new THREE.Vector2(0, -1);   // the car's travel direction, aver
 // BUMPER between the chase camera and the drone; the eyes on the car itself from its own shape, src/carcams.js; ?cams=1
 // tries them in any city, ?cams=0 is the page without; MORE_CAMS is set over the key list)
 const VIEWS = MORE_CAMS ? ['chase', 'close', 'bonnet', 'bumper', 'drone'] : ['chase', 'drone'];
-let camView = VIEWS.includes(localStorage.getItem('kvissuroam.view')) ? localStorage.getItem('kvissuroam.view') : 'chase';
+// (a phone, which has no C, drives in CLOSE: Martin, 14 Dec, "perhaps make the closer chase cam default on phones?")
+let camView = VIEWS.includes(localStorage.getItem('kvissuroam.view')) ? localStorage.getItem('kvissuroam.view') : MORE_CAMS && isTouch ? 'close' : 'chase';
 const carCams = createCarCams();
 input.on('KeyC', unlessMap(() => {
   if (sideCam.side) { sideCam.off(); return; }   // (from a side view C goes back to the one it left)

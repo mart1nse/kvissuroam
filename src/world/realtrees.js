@@ -699,6 +699,13 @@ function treeMaterial(map, uniforms, opts) {
       // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
       // the picture is read, so a crown keeps its body at any distance: a few sums per pixel, nothing to build or hold.
       .replace('#include <map_fragment>', `#include <map_fragment>
+        ${RICH && opts.flat ? `// DEPTH: a flat tree's picture says how near each bough stood (snapshot): the boughs that reach out
+        // take the light and the hollows between them lie in shade, so a far crown has a body and is no cutout
+        {
+          float nearness = clamp(diffuseColor.a * 2.0 - 1.0, 0.0, 1.0);
+          diffuseColor.rgb *= mix(0.5, 1.18, smoothstep(0.15, 0.85, nearness));
+          diffuseColor.a = min(1.0, diffuseColor.a * 2.0);
+        }` : ''}
         #ifdef USE_MAP
         {
           vec2 tc = vMapUv * vec2(textureSize(map, 0));
@@ -771,8 +778,14 @@ function snapshot(renderer, geo, map, halfW, fill) {
   const mat = new THREE.MeshBasicMaterial({ map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
   // what is drawn is wholly there: a leaf's soft edge kept at 0.5 would fall under the flat tree's alphaTest as soon as
   // the picture is read from a smaller copy, and the far crowns would thin to their stems (1 Dec 2026)
-  mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n  diffuseColor.a = 1.0;'); };
-  mat.customProgramCacheKey = () => 'tree-snapshot';
+  // (RICH: the picture also keeps how near each bough stood to the eye that took it, in the half of its cover that
+  // nothing used, 0.5 the crown's far side and 1 its near side: the flat tree is shaded by it, DEPTH below)
+  mat.onBeforeCompile = (sh) => {
+    if (RICH) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n  varying float vNearness;').replace('#include <project_vertex>', '#include <project_vertex>\n  vNearness = clamp(0.5 + (mvPosition.z + 5.0) / 1.3, 0.0, 1.0);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', RICH ? '#include <common>\n  varying float vNearness;' : '#include <common>')
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\n  diffuseColor.a = ${RICH ? '0.5 + 0.5 * vNearness' : '1.0'};`);
+  };
+  mat.customProgramCacheKey = () => `tree-snapshot:${RICH}`;
   scene.add(new THREE.Mesh(geo, mat));
   const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
   renderer.setRenderTarget(rt);

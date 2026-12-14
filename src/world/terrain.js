@@ -504,7 +504,7 @@ export function createTerrain(world, renderer, opts) {
     lodCache.set(key, a);
     return a;
   }
-  const LOD2 = 600, LOD4 = 1100;          // metres from a tile's middle (its near edge some 230 m nearer): blocks of 2, then of 4 (a little either way: no flicker)
+  let LOD2 = 600, LOD4 = 1100;            // metres from a tile's middle (its near edge some 230 m nearer): blocks of 2, then of 4 (a little either way: no flicker)
 
   // Ground mask of a sector, built when the first of its tiles comes close and shared by them.
   const paint = createRoadPainter(world, opts.roadTex || 1024);
@@ -830,8 +830,16 @@ export function createTerrain(world, renderer, opts) {
     want.sort((p, q) => p.d - q.d);
     for (const ch of want) { if (loading >= 4) break; load(ch); }
   }
+  // Coarser ground sooner where a place's own haze hides it (the richer look tried in Rapla, Martin 14 Dec 2026: "5.
+  // Coarser ground under the haze: no visible change, but it pays for the rest"): where the haze ends (m; main.js's
+  // HAZE). Blocks of 2 from 0.72 of that, of 4 from 1.1 of it, never further out than every place has them and never
+  // nearer than 300 and 460 m, where the track's painted lines and kerbs still lie on the ground's own points.
+  function setLodHaze(end) {
+    LOD2 = Math.min(600, Math.max(300, end * 0.72));
+    LOD4 = Math.min(1100, Math.max(460, end * 1.1));
+  }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
-  return { group, update, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
+  return { group, update, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };
 }
 
 // The triangles from vertex v0 on (a bump's rounded top, world.bumpTops smoothFrom): each corner the mean of the normals of

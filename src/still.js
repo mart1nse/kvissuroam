@@ -98,8 +98,26 @@ function one(m) {
 // the haze is, is left out with the ones outside the picture. Only the haze's own materials (fog on): the sky, glow
 // and other materials without it are kept wherever they are. The shadow pass inside the same drawing goes by the
 // same camera, so a thing it leaves out casts no shadow either (it is kilometres outside the sun's shadow box).
+//
+// A second, small look at the scene inside the same frame (the car's reflections, src/reflect.js: what is round the
+// car, a picture of a few hundred pixels a side, one way a frame): `haze.aside(camera, o, draw)`, called between the
+// frame's drawing and haze.end(), has the rules go by that camera while draw() runs, with rules of its own that
+// leave out what such a picture has no use for: whatever says it is only worth drawing from near (userData.within),
+// the sharp ground (userData.sharpGround: the square a tile covers, [x0, z0, x1, z1]) further than o.ground metres
+// from the camera over the map, where the coarse ground under it does, things smaller than o.small of their
+// distance past 30 m, and whatever lies further off than the haze's end (by its distance here, any way the picture
+// looks). What it leaves out is not counted: haze.left is the frame's.
+// Such a look sees all round, behind the car too, and may never be the first to draw a thing: a first drawing is when
+// a surface's program is built and its pictures and model go to the graphics card, a hitch each while somebody
+// drives. So with `haze.marks` on, the frame's own drawing marks what it draws (userData.seen), and a look leaves out
+// what has no mark yet: it shows the place as the player has seen it. (What three.js is told never to leave out,
+// frustumCulled false, is in every frame's drawing from the start and is not asked about here.)
+// A thing can also say what it is in such a look: haze.inAside(o, false) leaves `o` out of them all (fine detail of
+// many triangles that is not asked about here), haze.inAside(o, true) shows it in them only (a simple stand-in for
+// that detail, invisible otherwise).
 const plainHit = THREE.Frustum.prototype.intersectsObject;
-const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0, small: 0, leftSmall: 0 };
+const hz = { on: false, x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1, far: Infinity, left: 0, small: 0, leftSmall: 0, side: false, ground: 0, groundFar: 0, sideSmall: 0, marks: false, main: null };
+const asides = [];             // [object, shown in a look aside?, as it was]
 const hs = new THREE.Sphere();
 const inHaze = (m) => (Array.isArray(m) ? m.length > 0 && m.every((q) => q && q.fog === true) : !!m && m.fog === true);
 THREE.Frustum.prototype.intersectsObject = function (o) {
@@ -114,24 +132,61 @@ THREE.Frustum.prototype.intersectsObject = function (o) {
   // tyres in one mesh each, a metre high: a phone drew all 89k triangles of one 1.1 km off, through the
   // Kloostrimetsa woods, 2 Dec 2026)
   const within = o.userData.within;
+  if (hz.side) {
+    if (within > 0 || (hz.marks && o.userData.seen !== true)) return false;
+    const sq = o.userData.sharpGround;
+    if (sq !== undefined) return Math.hypot(Math.max(sq[0] - hz.x, 0, hz.x - sq[2]), Math.max(sq[1] - hz.z, 0, hz.z - sq[3])) <= hz.ground;
+    const fq = o.userData.farGround;
+    if (fq !== undefined) return Math.hypot(Math.max(fq[0] - hz.x, 0, hz.x - fq[2]), Math.max(fq[1] - hz.z, 0, hz.z - fq[3])) <= hz.groundFar;
+    if (!inHaze(o.material)) return true;
+    const d = Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z);
+    return d - hs.radius <= hz.far && !(d > 30 && hs.radius < hz.sideSmall * d);
+  }
+  if (hz.main === null) hz.main = this;       // (the frame's own drawing asks first, its shadow pass after it)
   if (within > 0 && Math.hypot(hs.center.x - hz.x, hs.center.y - hz.y, hs.center.z - hz.z) - hs.radius > within) { hz.left++; return false; }
   const depth = (hs.center.x - hz.x) * hz.fx + (hs.center.y - hz.y) * hz.fy + (hs.center.z - hz.z) * hz.fz;
   if (depth - hs.radius > hz.far && inHaze(o.material)) { hz.left++; return false; }
   // (at speed, things small on the screen far off: see haze.small)
   if (hz.small > 0 && depth > 50 && hs.radius < hz.small * depth && inHaze(o.material)) { hz.left++; hz.leftSmall++; return false; }
+  if (hz.marks && this === hz.main && o.userData.seen !== true) o.userData.seen = true;
   return true;
 };
+const from = (camera) => {
+  const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
+  hz.x = e[12]; hz.y = e[13]; hz.z = e[14];
+  hz.fx = -e[8] / l; hz.fy = -e[9] / l; hz.fz = -e[10] / l;
+};
+const kept = [0, 0, 0, 0, 0, 0];
 export const haze = {
   // camera: the one the frame is drawn with; fog: scene.fog (only a linear haze hides all)
   begin(camera, fog) {
     if (!fog || !fog.isFog) return;
     camera.updateMatrixWorld();
-    const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[9], e[10]) || 1;
-    hz.x = e[12]; hz.y = e[13]; hz.z = e[14];
-    hz.fx = -e[8] / l; hz.fy = -e[9] / l; hz.fz = -e[10] / l;
-    hz.far = fog.far; hz.left = hz.leftSmall = 0; hz.on = true;
+    from(camera);
+    hz.far = fog.far; hz.left = hz.leftSmall = 0; hz.on = true; hz.side = false; hz.main = null;
   },
-  end() { hz.on = false; },
+  end() { hz.on = hz.side = false; },
+  // the frame's drawing marks what it draws, for the looks aside (see the top)
+  get marks() { return hz.marks; },
+  set marks(v) { hz.marks = !!v; },
+  // `o` in every look aside: left out (shown false), or shown in them alone (true: it is made invisible here)
+  inAside(o, shown) { if (shown) o.visible = false; asides.push([o, !!shown, false]); },
+  // draw() as a small look from `camera` (its place in the world worked out already), by the rules at the top;
+  // ground: how far the sharp ground is drawn (m), far: how far a 2 km square of the coarse ground (from its nearest
+  // edge), small: the share of its distance a thing must be to be drawn.
+  // Without a haze begun (no linear fog) draw() runs by three.js's own rules.
+  aside(camera, { ground = 70, far = 200, small = 0.03 }, draw) {
+    if (!hz.on || hz.side) { draw(); return; }
+    kept[0] = hz.x; kept[1] = hz.y; kept[2] = hz.z; kept[3] = hz.fx; kept[4] = hz.fy; kept[5] = hz.fz;
+    from(camera);
+    hz.side = true; hz.ground = ground; hz.groundFar = far; hz.sideSmall = small;
+    for (const a of asides) { a[2] = a[0].visible; a[0].visible = a[1]; }
+    try { draw(); } finally {
+      for (const a of asides) a[0].visible = a[2];
+      hz.side = false;
+      hz.x = kept[0]; hz.y = kept[1]; hz.z = kept[2]; hz.fx = kept[3]; hz.fy = kept[4]; hz.fz = kept[5];
+    }
+  },
   // how many objects the last drawing left out (for tests), and how many of them for being small (see below)
   get left() { return hz.left; },
   get leftSmall() { return hz.leftSmall; },

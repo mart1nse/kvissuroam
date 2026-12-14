@@ -18,6 +18,7 @@
 // in one film (wrapBlocks). A block is two of the physics' round bodies kept BLOCK_HALF either side of its middle.
 import * as THREE from 'three';
 import { addTyreWall } from '../../cars/tyrewall.js';
+import { haze } from '../../still.js';
 
 export const WRAP_R = 0.42, WRAP_H = 0.8;
 const TYRES = 4;
@@ -135,6 +136,19 @@ function mesh(rows, S) {
   return g;
 }
 
+// The same things in a simple shape for the small looks round the car that its paint mirrors (src/reflect.js; haze.inAside
+// in src/still.js): drawn there in place of `im`, never in the frame itself. Its places and colours are im's own (the
+// same two lists, nothing kept twice or moved twice), its material im's (no program of its own).
+function standIn(im, shape, group) {
+  const s = new THREE.InstancedMesh(shape, im.material, im.instanceMatrix.count);
+  s.instanceMatrix = im.instanceMatrix; s.instanceColor = im.instanceColor; s.count = im.count;
+  s.frustumCulled = false; s.castShadow = false; s.receiveShadow = false; s.matrixAutoUpdate = false;
+  s.name = `${im.name}, in a look`;
+  group.add(s);
+  haze.inAside(im, false); haze.inAside(s, true);
+  return s;
+}
+
 // the film's picture, grey (the colour comes from each bundle): the fine streaks of film wound round and round, soft
 // creases across them, a few bright glints along the folds. It repeats both ways.
 function filmPicture(size) {
@@ -202,7 +216,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
   const base = list.map(([x, z]) => ({ x, z, y: 0, yaw: rnd() * 6.283, sy: [0.76, 0.88, 0.97, 1.0, 1.06, 1.16][Math.floor(rnd() * 6)] + (rnd() - 0.5) * 0.05 }));
   // each one's fall: how far over (0 upright .. 1 lying), which way, its speed, how far it has rolled
   const fall = new Float32Array(n), fallV = new Float32Array(n), fx = new Float32Array(n), fz = new Float32Array(n), roll = new Float32Array(n), down = new Uint8Array(n);
-  let fine = null, plain = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, falling = 0, redraw = true;
+  let fine = null, plain = null, simple = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, falling = 0, redraw = true;
   const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
   function matrix(i) {
@@ -240,7 +254,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
     nearList = want;
     nearOf.fill(-1);
     want.forEach((i, k) => { nearOf[i] = k; fine.setColorAt(k, list[i][2] === 1 ? RED : WHITE); });
-    fine.count = want.length;
+    fine.count = simple.count = want.length;
     if (fine.instanceColor) fine.instanceColor.needsUpdate = true;
     redraw = true;
   }
@@ -258,6 +272,9 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
       fine.count = 0;
       for (const im of [fine, plain]) { im.frustumCulled = false; im.castShadow = shadows; im.receiveShadow = false; im.matrixAutoUpdate = false; group.add(im); }
       fine.name = 'wrapped bundles, near'; plain.name = 'wrapped bundles';
+      // (in the small looks round the car that its paint mirrors, src/reflect.js, the near ones are plain drums too:
+      // the fine ones' places and colours, the plain shape; 18 fine ones are 64 thousand triangles a look)
+      simple = standIn(fine, plain.geometry, group);
       for (let i = 0; i < n; i++) draw(i);
       plain.instanceMatrix.needsUpdate = true; plain.instanceColor.needsUpdate = true;
     },
@@ -360,6 +377,8 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
       im.name = plastic ? 'plastic barriers' : 'wrapped wall';
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
       group.add(im);
+      // (the wall's blocks of 1680 triangles each as blocks of 60 in the looks round the car, see standIn)
+      if (!plastic && !phone) standIn(im, fineShape(10, 2, 1, 4, BLOCK_HALF / sc, 19), group);
     },
     // every frame after the stacks have moved: a block's two bodies kept as far apart as they were, the block drawn
     draw() {

@@ -15,6 +15,7 @@
 // so it lies on top of any layer laid by hand and behind anything taller.
 import * as THREE from 'three';
 import { groundLook, LOOK } from './world/groundlook.js';
+import { haze } from './still.js';
 
 const MAX = 3000;          // quads kept (about 750 m of marks)
 const STEP = 0.25;         // metres between ribbon points
@@ -395,6 +396,7 @@ export function createSkidMarks(world) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
+  haze.inAside(mesh, false);       // (not in the small looks round the car that its paint mirrors, src/reflect.js)
 
   let next = 0;
   // per wheel: the last ribbon point (centre, its two edges, strength, distance along the mark, heading), the

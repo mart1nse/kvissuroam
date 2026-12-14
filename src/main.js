@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR } from './world/sky.js';
 import { createLook } from './look.js';
+import { createReflect } from './reflect.js';
 import { createTerrain, SHEEN } from './world/terrain.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
@@ -13,7 +14,7 @@ import { createHitches, outside } from './hitches.js';
 import { createHighPace } from './highpace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
-import { createBuildings, createTrees, updateTrees, setTreeDistance, setTreeSpeed, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
+import { createBuildings, createTrees, updateTrees, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
@@ -601,6 +602,7 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, qu
 warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 const drawScene = () => { if (look) look.render(scene, camera); else renderer.render(scene, camera); };
+let fxReflect = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
 // The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
 // there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the
 // screen the whole picture streams out of, and where the car is in it, which stays sharp. None under 20 km/h, full at
@@ -695,11 +697,15 @@ function placeHaze(x, z) {
 // line to send back (src/tune.js, loaded only then). The finish's own (LOOKS in src/look.js), the haze at the track
 // from and to (m), the tarmac's sheen and sun streak (SHEEN in src/world/terrain.js).
 const SHEEN_ON = RICH && params.get('sheen') !== '0';
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : look?.values[k]);
+// (and how strongly a car's paint and glass show the place round it, src/reflect.js: 1 as much light as is there)
+const REFLECT_ON = RICH && !xlow && (params.get('reflect') === '1' || (!isTouch && params.get('reflect') !== '0'));
+const MIRROR = { value: 1.8 };
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
+  else if (k === 'mirror') MIRROR.value = Math.max(0, v);
   else look.set({ [k]: v });
 }
 // A whole look under a number (Martin, 14 Dec 2026, sending his sliders' line back within the hour: "lets try this as
@@ -738,6 +744,9 @@ function applyFx() {
   smoke?.setDetail(k);
   // (the finish's glow, five small passes: gone on the rungs under 0.9 of full sharpness; its grade stays, one pass)
   if (look) look.glow = k >= 0.6;
+  // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
+  // device has shown it has the room for; ?reflect=1 on any rung at full sharpness)
+  fxReflect = k === 1 && (l.shadow >= 2048 || params.get('reflect') === '1');
   audio.setLite(k < 0.5);
   terrain?.setCoarse(coarseStep());
 }
@@ -774,8 +783,29 @@ gfxLoss.watch(canvas, {
 });
 const resume = gfxLoss.resume;   // { drive, pose } when this page was loaded again for that
 if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were away: back in a moment…';
-scene.environment = createEnvironment(renderer);
+// What the car's paint and glass mirror. Everywhere: the sky, one picture of it made here. In Rapla, with the rest of
+// the richer look, the place the car drives through as well (Martin, 14 Dec 2026, of the demo whose look went there:
+// "noticed also that the car has reflections too. however they are made to update with lower fps than the actual
+// world"; src/reflect.js): a look round from the car, a part of it a frame, written over the sky's picture in the one
+// environment every material reads. Desktops, on the graphics levels with the full shadow (`fxReflect` in applyFx);
+// ?reflect=0 the sky alone, ?reflect=1 tries it on a phone.
+const skyEnv = createEnvironment(renderer);
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR) : null;
+scene.environment = reflect ? reflect.texture : skyEnv;
+if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
 scene.environmentIntensity = 0.9;
+// The scene made ready for one of those looks, drawn, and put back: no sky (its own picture stands behind whatever
+// is drawn), our own car out of it, every tree its flat picture, the sharp ground only within 25 m, the coarse ground's squares within 120 m and nothing that is
+// small from where the look is taken or only worth drawing from near (haze.aside in src/still.js).
+const REFLECT_THIN = { ground: 25, far: 120, small: 0.03 };
+const groundUnder = (x, z) => (world?.ready(x, z) ? world.heightAt(x, z) : NaN);
+const lookRound = (cam, draw) => {
+  const me = model?.group, meOn = !!me && me.visible, skyOn = sky.visible;
+  if (me) me.visible = false;
+  sky.visible = false;
+  treesFlat(true);
+  try { haze.aside(cam, REFLECT_THIN, draw); } finally { treesFlat(false); sky.visible = skyOn; if (me) me.visible = meOn; }
+};
 
 // The picture is drawn at the size of its own box on the page, and follows that box, not only the window's resize
 // event. A friend's iPhone 15 Pro Max in Chrome, 29 Nov 2026: on opening "the car and world was stretched out
@@ -4796,7 +4826,12 @@ function frame(ts) {
     // (a drag race's replay: our own car, parked meanwhile, out of the picture; the replay has it)
     const meOff = !!dragRp && watch?.id === '~replay' && model.group.visible;
     if (meOff) model.group.visible = false;
-    try { drawScene(); } finally { haze.end(); if (meOff) model.group.visible = true; }
+    try {
+      drawScene();
+      // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
+      // while somebody else's car is watched, whose surroundings ours does not stand in)
+      if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder); }
+    } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end();
     lag.mark();
     lastFrame.draw = performance.now() - d0;
@@ -4848,7 +4883,7 @@ window.__game = !devHook ? { hitches } : {
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze, look, rplGreen: () => rplGreen };
+  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze, look, reflect, rplGreen: () => rplGreen };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

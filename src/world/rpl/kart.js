@@ -20,7 +20,7 @@
 // Built in small steps through the work queue when the car comes within 420 m; what stops a car is known at once.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { still } from '../../still.js';
+import { still, haze } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { areaKit, frame } from '../handbuilt.js';
 import { tyrePile, instanced } from '../tln/culture.js';
@@ -360,7 +360,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     const pile = tyrePile();
     const tyreMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const list = TYRES.map(([x, z]) => [x + (rnd() - 0.5) * 0.05, h(x, z) - 0.01, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, 1.6 + rnd() * 0.25, C.black]);
-    for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; group.add(im); }
+    for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; haze.inAside(im, false); group.add(im); }   // (128 triangles a pile: not in the looks the car's paint mirrors)
     yield;
 
     // ---- the wrapped bundles: stacks of tyres in stretch film, red or white, gathered to a knot at the top

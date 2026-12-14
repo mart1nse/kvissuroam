@@ -56,7 +56,7 @@ for (const [name, q, phone, on, samples] of CASES) {
   await p.waitForTimeout(3000);
   const r = await p.evaluate((names) => {
     const g = __game, gl = g.renderer.getContext(), f = g.look?.frame;
-    return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, glError: gl.getError(), values: Object.fromEntries(names.map((k) => [k, g.lookGet(k)])) };
+    return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, mirrors: g.reflect ? { on: g.reflect.on, rounds: g.reflect.rounds, holds: g.reflect.holds } : null, glError: gl.getError(), values: Object.fromEntries(names.map((k) => [k, g.lookGet(k)])) };
   }, NAMES);
   const png = (await p.screenshot({ timeout: 180000 })).toString('base64');
   const read = (b64) => reader.evaluate(async (b64) => {
@@ -75,6 +75,10 @@ for (const [name, q, phone, on, samples] of CASES) {
   }, b64);
   const pic = await read(png);
   out[name] = { ...r, ...pic };
+  // the car's paint mirroring the place (src/reflect.js): a desktop's Rapla page only, its looks round the car going
+  // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
+  if (/rapla=1/.test(q) && !/rich=0/.test(q)) check(name, phone ? !r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? 'no looks round the car for its paint on a phone' : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
   check(name, pic.mean > 40 && pic.dev > 25, `the screen shows a picture (brightness ${pic.mean.toFixed(1)} over 40, contrast ${pic.dev.toFixed(1)} over 25)`);
@@ -103,7 +107,7 @@ for (const [name, q, phone, on, samples] of CASES) {
     check(name, t.glow === 1.5 && t.haze1 === 300 && t.streak === 2.5 && t.blur === 1.2 && t.none === undefined, `the address's values are the look's (glow ${t.glow}, haze to ${t.haze1} m, streak ${t.streak}, blur ${t.blur})`);
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     check(name, Math.abs(t.fogFar - 300) < 1, `the haze ends where it was put (${Math.round(t.fogFar)} m)`);
-    check(name, t.rows === 13 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 13, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 14 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 14, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);

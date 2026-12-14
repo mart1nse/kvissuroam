@@ -339,6 +339,14 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   the 6 m of gravel left a metre of it out on one side and ran a metre onto flat ground on the other. The course's line
   goes over its middle now and the gravel is 7.9 m wide there (`WIDE` in `tools/race/rapla-supermoto.py`). Each jump's
   cross-section is read from the lidar before its width is taken as the course's.
+  The same review of all six ("coudl you review the whole supermoto part for such inconsistencies? and perhaps just even
+  out a touch the unnevenness"): the first tabletop's gravel lay 1 m to the left of the line, the low second jump 1.5 m
+  to the left, the fifth 1 m to the right (`SHIFT` moves the line there and nowhere else), the third and the last
+  tabletop reach 1 and 1.5 m past the right border (`WIDE`; the last keeps the line the bridge leaves it by). The bends
+  were right: a pale worn strip in the air photo is where the bikes ride, not the track's middle, so the lidar's banks
+  decide. And the fitted ground is evened a touch (`EVEN` 0.5 in `rapla-sm-ground.py`: each node half way to the mean of
+  the nodes round it): the hump 1.50 to 1.34 m and its face from 1 in 2 to 1 in 3, the bends' banking within half a
+  percent of what it was. That tool can be run again as it is; then `rapla-supermoto.py`.
 - Its look (his 16 stills of Rapla Supermoto 2025: "more rough in places, especially the start part with pikirööpad"):
   a strip of trodden earth with long ruts over the gravel, one small picture repeating along the course, on a mesh made
   of the ground's own 2 m squares cut as the ground cuts them (a strip with points of its own, a metre apart, sank

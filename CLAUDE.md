@@ -331,6 +331,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   of the ground's own 2 m squares cut as the ground cuts them (a strip with points of its own, a metre apart, sank
   under every crease of a jump's face), and lorry tyres laid flat inside the bends and beside the jumps' tops, which
   give way as the kart track's do. Something laid on uneven ground takes the ground's own squares.
+- Nothing solid stands under the bridge or within 1.5 m of its edges (Martin, the same evening: "bridge has some
+  invisible wall in the middle"): a box of `world.addSolids` has no height of its own, it stands on whatever floor the
+  car asking is on, so two parked karts under the deck's edge stopped a car up on the deck. The lap's bot drove the
+  middle and passed; the test now drives the deck 2 m to each side as well. A new deck over a place: look for that
+  place's solids under it.
 - `node tools/rapla-sm-test.mjs` (dev server, 3 minutes) holds the buttons, the surfaces, the bus's clearance, a car under
   the bridge, the railing, the closed ends, a trestle, a bot's laps and the server's check of them;
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as

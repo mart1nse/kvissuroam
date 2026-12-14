@@ -203,7 +203,9 @@ const TENT = [-23.5, 74.0, 0.45];
 // the karts lined up along the pit lane: [x, z, yaw] (yaw: the frame's turn, nose along the lane, south to north)
 const LANE = [0.44, 0.9];
 const KARTS = [];
-for (let k = 0; k < 6; k++) KARTS.push([-16.6 + LANE[0] * 1.7 * k, 57.6 + LANE[1] * 1.7 * k]);
+// (the first row starts 6 m from the SUPERMOTO bridge's line: a solid box has no height, so a kart under the deck's edge
+// stopped a car up on the deck, Martin 14 Dec 2026: "bridge has some invisible wall in the middle")
+for (let k = 2; k < 6; k++) KARTS.push([-16.6 + LANE[0] * 1.7 * k, 57.6 + LANE[1] * 1.7 * k]);
 for (let k = 0; k < 6; k++) KARTS.push([-11.2 + LANE[0] * 1.7 * k, 66.3 + LANE[1] * 1.7 * k]);
 const KART_YAW = Math.atan2(-LANE[1], LANE[0]);   // nose the way the grid runs (forward is local +x)
 // the teardrop flags on the grass outside the first bend's exit, beside the red and white kerb: [x, z] (his drone shot)

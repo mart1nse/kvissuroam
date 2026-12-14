@@ -38,6 +38,7 @@ import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { trackEdge } from '../../race/trackedge.js';
+import { createCones } from '../../race/dragcones.js';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
@@ -174,6 +175,11 @@ const BLOCKS3 = alongLine([[68.2, -66.6], [56.5, -50.1]], 1.47, 0.73).map(([x, z
 // other currently white barrier is also this pyramidal shape more, white than reds, but still a few reds too": from
 // the end the karts come to first red, white, red, then white)
 const BLOCKS4 = alongLine([[15.0, -89.3], [15.5, -78.75]], 1.47, 0.73).map(([x, z, tx, tz], k) => [x, z, Math.atan2(tz, tx), k === 0 || k === 2 ? 1 : 2]);
+// (one white block more at the end of the red and white row by the grid, just past the line, and two cones on the grass
+// beside the track after it: Martin 14 Dec 2026 on a still from the grid, "in the end of the redwhite row on the right
+// side rght near the start/finish there is also one white pyramidal element. also there are two cones aside the line")
+const BLOCK5 = [[2.21 + 0.496 * 1.3, 78.07 + 0.868 * 1.3, Math.atan2(0.868, 0.496), 2]];
+const CONES = [[2, 1.4], [5.5, 0.8]].map(([s, out]) => { const i = Math.floor(s), f = s - i, d = HW[i] + (HW[i + 1] - HW[i]) * f + out; return [P[i][0] + (P[i + 1][0] - P[i][0]) * f + NORM[i][0] * d, P[i][1] + (P[i + 1][1] - P[i][1]) * f + NORM[i][1] * d, s * 2.1]; });
 // the paddock's cabins: [x, z, yaw, length, depth, height, colour]
 const CABINS = [[-5.3, 84.4, 0.52, 4.6, 3.6, 2.7, 0xe4e4e0], [-8.4, 76.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a], [-7.2, 79.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a]];
 // the wooden hut by the trees outside the first bend's exit: [x, z of its middle, its turn]; on his drone shot the foot
@@ -311,7 +317,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   // the first bend's wall: its lorry tyres (src/cars/tyrewall.js through tyredraw.js, as the Audru rallycross's) and its blocks
   const lorry = givingWall(world, [...LORRY1.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3, top: false })), ...LORRY2.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3 }))], 'rapla first bend', LORRY);
   const blocks = wrapBlocks(world, [...BLOCKS1, ...BLOCKS2], { phone, shadows });
-  const plastics = wrapBlocks(world, [...BLOCKS3, ...BLOCKS4], { phone, shadows, plastic: true });
+  const plastics = wrapBlocks(world, [...BLOCKS3, ...BLOCKS4, ...BLOCK5], { phone, shadows, plastic: true });
   // what stops a car: the boards, the cabins, the hut, the tent's legs, the karts, the flag poles
   const solids = [];
   for (const [a, b] of BOARDS) solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.1 });
@@ -480,14 +486,19 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     for (const im of instanced(kartShape(), kartMat, KARTS.map(([x, z]) => [x, h(x, z) + 0.02, z, KART_YAW, 1, null]), 32)) { im.castShadow = shadows; group.add(im); }
     yield;
 
+    // ---- the two cones beside the track after the line: the drag strip's, 55 cm, knocked flying by a car
+    cones = createCones({ group, spots: CONES, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: 400, size: 0.6, color: 0xf0875a, footColor: 0xd9703f });
+    for (const m of cones.meshes) m.castShadow = shadows;
+    yield;
+
     // ---- the tall grass along the edges and behind the kerbs (tallgrass.js; last, as it waits for its colour picture)
     yield* tallGrass(group, world, { P, HW, NORM, N }, grassBegins, { phone, inside: inOpen, box: [-60, -170, 165, 130] });
     done = true;
   }
 
-  let built = false, done = false, clock = 0, tThump = -1, tBounce = -1;
+  let built = false, done = false, clock = 0, tThump = -1, tBounce = -1, cones = null;
   return {
-    info: () => ({ built, done, tyres: TYRES.length, wraps: WRAP.length, kerbs: kerbRuns.length, bundles: wraps.info() }),
+    info: () => ({ built, done, tyres: TYRES.length, wraps: WRAP.length, kerbs: kerbRuns.length, bundles: wraps.info(), cones: cones ? cones.knocked : 0 }),
     // every frame after the car has moved (main.js): the wrapped bundles shoved about; the garage stands them up again
     tick(car, dt, sound, own = car) {
       if (!car) return;
@@ -497,12 +508,13 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       wraps.draw(car, dt, sound, r);
       blocks.draw();
       plastics.draw();
+      cones?.update(car, dt);
       if (!sound?.rubber) return;
       if (hit > 1.2 && clock - tThump > 0.15) { tThump = clock; sound.rubber('thump', Math.min(1.3, 0.2 + hit / 9)); }
       if (r.landed > 2.2 && clock - tBounce > 0.07) { tBounce = clock; sound.rubber('bounce', Math.min(1, r.landed / 9)); }
       if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
-    mend() { mendWalls(world); wraps.mend(); blocks.mend(); plastics.mend(); },
+    mend() { mendWalls(world); wraps.mend(); blocks.mend(); plastics.mend(); cones?.reset(); },
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]))) return;

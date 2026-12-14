@@ -81,21 +81,23 @@ function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
       const c = 1 - r / r0;             // 0 at the rim, 1 at the middle
       const pleat = ridge(th * P / 2 + ph[1] + 0.8 * Math.sin(th * 3 + ph[2]));
       const lift = c < 0.1 ? 0.03 * Math.sin(c / 0.1 * Math.PI / 2) : 0.03;
-      const hole = -0.035 * Math.exp(-((c - 0.66) ** 2) / 0.02), kq = Math.max(0, Math.min(1, (c - 0.8) / 0.11)), knot = 0.05 * kq * kq * (3 - 2 * kq);   // (a flat-topped lump, bunched)
+      // (the film's end is not a knot standing on top: it is tucked down into the top tyre's hole, Martin 14 Dec 2026 on a
+      // still of the row by the line: "the tie is not upright, but it is tucked inside"; a funnel of pleats going down)
+      const kq = Math.max(0, Math.min(1, (c - 0.42) / 0.4)), hole = -0.16 * kq * kq * (3 - 2 * kq), knot = 0;
       const y = WRAP_H + lift + hole + knot + (pleat - 0.45) * 0.022 * Math.min(1, c * 2.2) * (1 + c);
       const rr = r * (1 + (c > 0.78 ? 0.3 * (pleat - 0.5) : 0));
-      const shade = Math.max(0.6, Math.min(1.1, 0.86 + (pleat - 0.5) * 0.34 * Math.min(1, c * 3) + hole * 3));
+      const shade = Math.max(0.42, Math.min(1.1, 0.86 + (pleat - 0.5) * 0.34 * Math.min(1, c * 3) + hole * 2.4));
       return [top[0] + Math.cos(th) * rr, y, top[1] + Math.sin(th) * rr, shade, 0.5 + c * 0.9, th / 6.283185 * 3];
     }), { top: true }));
   }
   return mesh(rows, S);
 }
 
-// the plain shape: a drum with a shoulder and the knot's lump
+// the plain shape: a drum with a shoulder and the film's end tucked down its middle
 function plainShape(S) {
   const ring = (r, y, shade, v) => Array.from({ length: S }, (_, i) => { const th = i / S * 6.283185; return [Math.cos(th) * r, y, Math.sin(th) * r, shade, th / 6.283185, v]; });
   return mesh([ring(WRAP_R + 0.012, 0, 0.66, 0), ring(WRAP_R, 0.1, 0.88, 0.11), ring(WRAP_R, WRAP_H - 0.03, 0.92, 0.87), ring(WRAP_R - 0.05, WRAP_H + 0.025, 0.95, 0.95),
-    ring(0.07, WRAP_H + 0.01, 0.8, 1.2), ring(0.004, WRAP_H + 0.09, 0.9, 1.3)], S);
+    ring(0.22, WRAP_H + 0.02, 0.84, 1.1), ring(0.1, WRAP_H - 0.1, 0.55, 1.2), ring(0.004, WRAP_H - 0.14, 0.45, 1.3)], S);
 }
 
 // rows of S points round (each [x, y, z, shade, u, v]) into a closed skin: one more point a row where the picture's
@@ -196,7 +198,8 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
   const W = addTyreWall(world, list.map(([x, z]) => ({ x, z, bx: 1, bz: 0, room: 1e3, tyres: 1 })),
     { name: 'rapla wrapped bundles', r: WRAP_R, h: WRAP_H, mass: MASS, slide: 9, most: 60, fly: Infinity, pop: Infinity, rock: 0.7 });
   const rnd = rndOf(41);
-  const base = list.map(([x, z]) => ({ x, z, y: 0, yaw: rnd() * 6.283, sy: 0.95 + rnd() * 0.1 }));
+  // (of various heights, Martin 14 Dec 2026: "also they have various height": three tyres' worth to nearly five)
+  const base = list.map(([x, z]) => ({ x, z, y: 0, yaw: rnd() * 6.283, sy: [0.76, 0.88, 0.97, 1.0, 1.06, 1.16][Math.floor(rnd() * 6)] + (rnd() - 0.5) * 0.05 }));
   // each one's fall: how far over (0 upright .. 1 lying), which way, its speed, how far it has rolled
   const fall = new Float32Array(n), fallV = new Float32Array(n), fx = new Float32Array(n), fz = new Float32Array(n), roll = new Float32Array(n), down = new Uint8Array(n);
   let fine = null, plain = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, falling = 0, redraw = true;

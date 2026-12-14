@@ -394,7 +394,7 @@ function loadLocal() {
 // 15 s, 5 on Rapla's kart track)
 // edgesOff(): the glowing edges hidden even near the lap (Pärnu: during a rallycross lap, which shows its own,
 // src/world/prn/rxhalo.js)
-export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false }) {
+export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false, screenAt = null }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
   const limits = RAPLA ? raplaLimits(TRACK) : null;   // Rapla's kart track: all four wheels past a white line (raplalimits.js)
@@ -430,6 +430,34 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   const elDriftX = panel.querySelector('.ld .x'), elDriftA = panel.querySelector('.ld .a');
   let driftShown = -1, driftLive = false, driftX = '', driftA = '', driftMax = false, driftLost = 0, driftFade = false;
   const fmtDrift = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
+  // The standout moments of a slide fly up to the pill as a small mark (Martin 14 Dec 2026: "when a successful
+  // transition or some nice multiplier was reache,d then let it come from the center of the car to the top where the
+  // scoring is ... very subtle and non inrusive that will nto be triggered with shorter regular drifts"): a change of
+  // side inside a slide whose combo has passed SWITCH_AT (four seconds of sliding), and each whole multiplier from x2
+  // (eight seconds of one slide). One mark at a time, one element moved by the browser's own animation (no work in
+  // the frame), gone after FLY_MS; nothing while the pill is not on the screen.
+  const SWITCH_AT = 1.48, FLY_MS = 750;
+  let flySide = 0, flyStep = 1, flying = null;
+  const flyUp = (text, car) => {
+    if (flying || !screenAt || document.hidden || typeof Element.prototype.animate !== 'function') return;
+    const at = screenAt(car.x, (car.y || 0) + 0.8, car.z), to = elDriftX.getBoundingClientRect();
+    if (!at || !(to.width > 0)) return;
+    const el = document.createElement('i');
+    el.className = 'dfly'; el.textContent = text;
+    el.style.left = `${at.x}px`; el.style.top = `${at.y}px`;
+    document.body.appendChild(el);
+    const dx = to.left + to.width / 2 - at.x, dy = to.top + to.height / 2 - at.y;
+    flying = el.animate([
+      { transform: 'translate(-50%, -50%) scale(.7)', opacity: 0 },
+      { transform: 'translate(-50%, -80%) scale(1)', opacity: 0.9, offset: 0.18 },
+      { transform: `translate(calc(-50% + ${dx * 0.7}px), calc(-50% + ${dy * 0.7}px)) scale(.8)`, opacity: 0.9, offset: 0.7 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.6)`, opacity: 0.2 },
+    ], { duration: FLY_MS, easing: 'cubic-bezier(.45, 0, .3, 1)' });
+    flying.onfinish = flying.oncancel = () => {
+      el.remove(); flying = null;
+      elDriftX.classList.remove('pop'); void elDriftX.offsetWidth; elDriftX.classList.add('pop');
+    };
+  };
   // checkpoint split: time at the checkpoint and, side by side, +/- against this browser's best lap
   // in this car (ME) and against the car's lap record (BEST, as the board's BEST EVER) (Martin 24 Nov).
   // When the record is your own best, one figure shows as ME · BEST.
@@ -817,6 +845,14 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
             if (drift.lost) driftLost = time + 0.7;
             const fade = time < driftLost;
             if (fade !== driftFade) { driftFade = fade; elDriftRow.classList.toggle('lost', fade); }
+            // (the standout moments: a change of side in a long slide, a whole multiplier from x2)
+            if (c <= 1) { flySide = 0; flyStep = 1; }
+            else if (live) {
+              const side = Math.sign(drift.angle), step = Math.floor(c + 1e-9);
+              if (step > flyStep && step >= 2) flyUp(`×${step}`, car);
+              else if (flySide && side && side !== flySide && c >= SWITCH_AT) flyUp(`⇄ ×${c.toFixed(1)}`, car);
+              flyStep = step; if (side) flySide = side;
+            }
           }
         }
         panel.classList.toggle('idle', !st.running);

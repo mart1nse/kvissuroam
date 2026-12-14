@@ -248,10 +248,16 @@ told that only Audru had it: "yes it should be like audru, make this a default f
   It is on in every city but Tartu and Tallinn by one line in `src/main.js`, so a new city's tracks have it without
   anything being done. Tartu and Tallinn keep each axle's middle speaking for both its wheels, as their boards were
   driven: a new track there, or moving those cities over, is Martin's to decide.
-- What each wheel feels is the map's grid of surfaces, in 1 m squares, so a new track's builder trims that grid to the
-  track's painted lines as Rapla's does (`surfaceArea` in `src/world/rpl/kart.js`: grass from the line out, tarmac
-  between the lines, the kerbs tarmac). With squares of a metre a wheel finds grass 0.6 to 1.2 m past Rapla's white
-  lines at most points; a square under a line is never grass.
+- What each wheel feels is exact at the tarmac's edge (Martin, 14 Dec, when told that a wheel found grass about 0.8 m
+  past the white line: "if you couod make it exact indeed on the edge of the track"). The map's grid of surfaces is 1 m
+  squares: trimmed to the painted lines (`surfaceArea` in `src/world/rpl/kart.js`: grass from the line out, tarmac
+  between the lines, the kerbs tarmac) it keeps a margin, because a square under a line may never be grass, and the
+  tarmac's feel ended anywhere from the line to 1.3 m past it. So the track answers from its own shapes (`trackEdge` in
+  `src/race/trackedge.js`, wrapped round `world.surfaceAt` in `kart.js`): tarmac to the painted line's outer side and on
+  a kerb to its far side, grass from there, and the map's own answer where a pit lane or a paddock joins the track. A
+  new track gets both, the grid trimmed for whatever reads the grid, and its exact edge. `node
+  tools/rapla-edge-test.mjs` (dev server) holds it across the track at every lap point: grass from 0.15 m past the
+  line, from a kerb's far side within a centimetre, and a read of the ground at the edge 0.4 microseconds.
 - The extra of the Audru circuit (the grass behind its kerbs more slippery in patches, with dips; `world.verge`,
   `src/race/audruverge.js`) is that circuit's own, built when he asked for it. A new track gets it only if he asks.
 - `node tools/wheel-ground-test.mjs` (20 s, no page) holds the rule on a skidpad and under brakes: by the axle a pair

@@ -655,7 +655,8 @@ function treeMaterial(map, uniforms, opts) {
         ${opts.flat ? 'attribute float lie;' : ''}
         uniform float uTime;
         uniform float uLod;
-        varying float vLeaf;`)
+        varying float vLeaf;
+        varying vec3 vObj;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         float tier = 0.0;
         ${opts.lod ? `#ifdef USE_INSTANCING_COLOR
@@ -681,6 +682,9 @@ function treeMaterial(map, uniforms, opts) {
           vColor.rgb *= mix(0.46, 1.0, smoothstep(0.1, 0.95, position.y)) * (0.74 + 0.3 * own) * mix(vec3(1.02, 0.97, 0.74), vec3(0.8, 0.95, 1.02), hue);
         }` : ''}
         vLeaf = ${opts.flat ? '1.0' : 'step(uv.x, 0.51)'};
+        vObj = position;
+        ${RICH && !opts.flat ? `// a crown is dark inside, where its own leaves stand between the sky and the leaf
+        vColor.rgb *= mix(1.0, mix(0.5, 1.0, smoothstep(0.06, 0.4, length(position.xz))), vLeaf);` : ''}
         ${opts.flat ? `// the lying picture is only for looking down on the tree: from the road it would be a plate
         vec3 toCam = cameraPosition - wp.xyz;
         if (lie > 0.5 && toCam.y < 0.5 * length(toCam.xz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
@@ -689,7 +693,7 @@ function treeMaterial(map, uniforms, opts) {
         ${opts.lod < 0 ? `if (tier > 2.5 && dCam > max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)})
             && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n        varying float vLeaf;')
+      .replace('#include <common>', '#include <common>\n        varying float vLeaf;\n        varying vec3 vObj;')
       // Further off, the picture's smaller copies average the leaves with the gaps between them, their cover drops under
       // alphaTest and the crown melts away from the top down, leaving bare stems (Martin, 1 Dec 2026, the Pirita start:
       // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
@@ -702,7 +706,16 @@ function treeMaterial(map, uniforms, opts) {
           float mip = max(0.0, 0.5 * log2(max(dot(ddx, ddx), dot(ddy, ddy))));
           diffuseColor.a *= 1.0 + mip * ${MIP_COVER.toFixed(2)};
         }
-        #endif`)
+        #endif
+        ${RICH ? `{
+          // gaps in the crown that the sky shows through, and the leaves round a gap in shade: a crown is boughs with
+          // air between them, not one green body (three sines of the place in the tree, no picture)
+          vec3 q = vObj * vec3(8.0, 10.0, 8.0);
+          float n = sin(q.x + 1.7 * sin(q.y * 0.9)) * sin(q.y + 1.3 * sin(q.z)) * sin(q.z + 1.9 * sin(q.x * 1.1));
+          float crown = vLeaf * smoothstep(0.22, 0.4, vObj.y);
+          diffuseColor.a *= 1.0 - 0.95 * crown * smoothstep(0.22, 0.5, n);
+          diffuseColor.rgb *= 1.0 - 0.32 * crown * smoothstep(-0.25, 0.22, n);
+        }` : ''}`)
       // cards are lit by the crown's shape, whichever way a card happens to face
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

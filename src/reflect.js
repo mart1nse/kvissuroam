@@ -246,3 +246,38 @@ export function createReflect(renderer, sky, mirror = { value: 1 }) {
     dispose() { env.dispose(); world.dispose(); box.geometry.dispose(); box.material.dispose(); },
   };
 }
+
+// How much a car mirrors by which way its surface faces (Martin, 14 Dec 2026, with the look round on his computer: "a
+// few cars have their side windows not in the perfect shape. perhaps reduce the side windows mirroring to around 75%
+// of the roof? also the boot lid on the back is very dull even if light is right from the back of it and lights it
+// up. perhaps more mirroring to the backside as this is what is shown the most. still keep one slider to conf the
+// overall"). The look's `mirror` stays the one slider; these are shares of it, by the way a surface faces on the car
+// itself (its model's own normal: front is -z, up +y, so it goes with the car whichever way it turns):
+//  - side: the flanks above the waist that lean in, the side windows (a scan's glass is in its body's picture, so it
+//    is told by its lean, not its material): `side` of what the roof gets. A door, upright, keeps all of it.
+//  - rear: what faces backwards, the boot lid's face, the tail lamps, the bumper: `rear` times as much, and the rear
+//    deck that slopes back half way to it. Light from behind the car then shows on it as it does on the roof from
+//    the front (head on, a clear coat gives back a twenty-fifth; at a glance along it, as the roof is seen, most).
+// Every MeshPhysicalMaterial reads it (the cars' paint, glass, scans and lamps; the only other is the ponds' water,
+// flat, so untouched): lines in three.js's own chunks behind its PHYSICAL define, made before any program is, so
+// no material gets a program it would not have had. On pages with the look round only (main.js).
+export const CAR_FACING = { side: 0.75, rear: 3 };
+export function carFacing({ side, rear } = CAR_FACING) {
+  const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
+  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\n#endif\n';
+  C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\n#endif\n';
+  C.lights_fragment_maps += /* glsl */ `
+#if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+	{
+		vec3 carN = normalize( vCarN );
+		float carSide = smoothstep( 0.55, 0.85, abs( carN.x ) ) * smoothstep( 0.04, 0.22, carN.y );
+		float carRear = max( smoothstep( 0.15, 0.7, carN.z ), 0.5 * smoothstep( 0.12, 0.4, carN.z ) * step( 0.5, carN.y ) );
+		float carK = mix( 1.0, ${f(side)}, carSide ) * ( 1.0 + ${f(rear - 1)} * carRear );
+		radiance *= carK;
+		#ifdef USE_CLEARCOAT
+			clearcoatRadiance *= carK;
+		#endif
+	}
+#endif
+`;
+}

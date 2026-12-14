@@ -299,11 +299,34 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
 // The wall's blocks: list [x, z, yaw (its length's way: (cos, sin) on the map), colour 1 red / 2 white]
 export const BLOCK_HALF = 0.36, BLOCK_R = 0.36;
 const BLOCK_UP = 1.2;                   // (five tyres high: they stand well over the two lorry tyres in front of them)
-export function wrapBlocks(world, list, { phone = false, shadows = true } = {}) {
-  const n = list.length, sc = BLOCK_R / WRAP_R;
+// A moulded plastic road barrier, red or white (Martin, 14 Dec 2026, on the long two-part barrier of the infield: "the other
+// half which in the game is a lower black barrier, should actually be a plastic pyramidal a bit higher than the tires
+// white-red barrier"): a foot, and over it a body that narrows to a ridge on all four sides. Its length lies along x.
+const PLASTIC = { half: 0.46, r: 0.27, h: 0.86 };
+function plasticShape() {
+  const L = PLASTIC.half + PLASTIC.r - 0.02, Wd = PLASTIC.r, H = PLASTIC.h, pos = [], col = [];
+  // rings of [half length, half width, height, shade], joined by flat faces; a groove's shadow under the body
+  // (shades well under 1: in full sun the lit side of a plain coloured face went pale, the red to salmon)
+  const rings = [[L, Wd, 0, 0.5], [L, Wd, 0.13, 0.58], [L - 0.03, Wd - 0.04, 0.16, 0.42], [L - 0.06, Wd - 0.05, 0.2, 0.62], [L - 0.16, 0.085, H - 0.05, 0.66], [L - 0.2, 0.05, H, 0.7]];
+  const corner = (r, k) => [r[0] * (k === 0 || k === 3 ? -1 : 1), r[2], r[1] * (k < 2 ? -1 : 1)];
+  const quad = (a, b, c, d, sa, sb) => { for (const [p, sh] of [[a, sa], [b, sa], [c, sb], [a, sa], [c, sb], [d, sb]]) { pos.push(...p); col.push(sh, sh, sh); } };
+  for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < 4; k++) quad(corner(rings[i], k), corner(rings[i], (k + 1) % 4), corner(rings[i + 1], (k + 1) % 4), corner(rings[i + 1], k), rings[i][3], rings[i + 1][3]);
+  const top = rings[rings.length - 1];
+  quad(corner(top, 0), corner(top, 1), corner(top, 2), corner(top, 3), top[3], top[3]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  g.computeVertexNormals();
+  return g;
+}
+export function wrapBlocks(world, list, { phone = false, shadows = true, plastic = false } = {}) {
+  // (plastic: the moulded road barriers instead, PLASTIC below: narrower, their own shape and no film)
+  const HALF = plastic ? PLASTIC.half : BLOCK_HALF, R = plastic ? PLASTIC.r : BLOCK_R, UP = plastic ? 1 : BLOCK_UP;
+  const n = list.length, sc = plastic ? 1 : R / WRAP_R;
   const stacks = [];
-  for (const [x, z, yaw] of list) for (const sg of [-1, 1]) stacks.push({ x: x + Math.cos(yaw) * BLOCK_HALF * sg, z: z + Math.sin(yaw) * BLOCK_HALF * sg, bx: 1, bz: 0, room: 1e3, tyres: 1 });
-  const W = addTyreWall(world, stacks, { name: 'rapla wrapped wall', r: BLOCK_R, h: WRAP_H * BLOCK_UP, mass: 42, slide: 10, most: 40, fly: Infinity, pop: Infinity, rock: 0.8 });
+  for (const [x, z, yaw] of list) for (const sg of [-1, 1]) stacks.push({ x: x + Math.cos(yaw) * HALF * sg, z: z + Math.sin(yaw) * HALF * sg, bx: 1, bz: 0, room: 1e3, tyres: 1 });
+  const W = addTyreWall(world, stacks, { name: plastic ? 'rapla plastic barriers' : 'rapla wrapped wall', r: R, h: plastic ? PLASTIC.h : WRAP_H * BLOCK_UP, mass: plastic ? 90 : 42, slide: 10, most: 40, fly: Infinity, pop: Infinity, rock: 0.8 });
   const base = list.map(([x, z, yaw]) => ({ x, z, y: 0, yaw }));
   let im = null, redraw = true;
   const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3();
@@ -313,7 +336,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true } = {}) 
     const moved = W.dx[i] || W.dz[i] || W.dx[j] || W.dz[j], x = (ax + bx) / 2, z = (az + bz) / 2;
     // (the shape's length lies along its x: turned by -yaw about y, x goes to (cos, sin) on the map)
     _m.makeRotationY(-(moved ? Math.atan2(bz - az, bx - ax) : b.yaw));
-    _m.scale(_ax.set(sc, BLOCK_UP, sc));
+    _m.scale(_ax.set(sc, UP, sc));
     const lx = (W.lx[i] + W.lx[j]) / 2, lz = (W.lz[i] + W.lz[j]) / 2, la = Math.hypot(lx, lz);
     if (la > 1e-4) _m.premultiply(_a.makeRotationAxis(_ax.set(lz / la, 0, -lx / la), la * 0.7));
     _m.setPosition(x, moved ? world.heightAt(x, z) - 0.02 : b.y, z);
@@ -322,14 +345,14 @@ export function wrapBlocks(world, list, { phone = false, shadows = true } = {}) 
   return {
     W,
     *build(group, h) {
-      const mat = yield* filmMaterial(phone);
-      const g = phone ? fineShape(18, 6, 3, 10, BLOCK_HALF / sc, 19) : fineShape(40, 16, 5, 18, BLOCK_HALF / sc, 19);
+      const mat = plastic ? new THREE.MeshLambertMaterial({ vertexColors: true }) : yield* filmMaterial(phone);
+      const g = plastic ? plasticShape() : phone ? fineShape(18, 6, 3, 10, BLOCK_HALF / sc, 19) : fineShape(40, 16, 5, 18, BLOCK_HALF / sc, 19);
       yield;
       im = new THREE.InstancedMesh(g, mat, n);
       for (let k = 0; k < n; k++) { base[k].y = h(base[k].x, base[k].z) - 0.02; im.setColorAt(k, list[k][3] === 1 ? RED : WHITE); draw(k); }
       im.frustumCulled = false; im.castShadow = shadows; im.matrixAutoUpdate = false;
       im.userData.within = 260;
-      im.name = 'wrapped wall';
+      im.name = plastic ? 'plastic barriers' : 'wrapped wall';
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
       group.add(im);
     },
@@ -342,7 +365,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true } = {}) 
         if (!W.dirty[i] && !W.dirty[j] && !redraw) continue;
         W.dirty[i] = W.dirty[j] = 0;
         let ex = W.rx[j] + W.dx[j] - W.rx[i] - W.dx[i], ez = W.rz[j] + W.dz[j] - W.rz[i] - W.dz[i];
-        const d = Math.hypot(ex, ez) || 1, c = (d - 2 * BLOCK_HALF) / 2;
+        const d = Math.hypot(ex, ez) || 1, c = (d - 2 * HALF) / 2;
         ex /= d; ez /= d;
         if (Math.abs(c) > 1e-4) {
           W.dx[i] += ex * c; W.dz[i] += ez * c; W.dx[j] -= ex * c; W.dz[j] -= ez * c;

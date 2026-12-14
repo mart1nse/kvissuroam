@@ -1,0 +1,102 @@
+// Tall grass along the Rapla kart track's edges (Martin, 14 Dec 2026: "is there a way to make the grass taller? wihtout
+// not much perf impact. currently in miany cases i see that in the video the grass is almost as high as the inside
+// kerbs", "it will not be one horizontal level, but is has depth like 15cm. it is more thick in the lower parts and
+// more dense in th ehigher parts", and "perhaps this would make it cost a bit more aswell in traction").
+//
+// The ground's grass is a photo, flat. Real blades stand on it in a band outside each white line and behind the kerbs:
+// tufts of tapered blades from 4 to 15 cm, many short and a few long, so the sward is thick low down and thins out to
+// single tips. Light by these choices:
+//  - a blade is one triangle, no see-through picture (nothing drawn twice over), no shadow cast;
+//  - one tuft shape for all, drawn in instances, in pieces of 32 m of edge that are left out past WITHIN metres
+//    (src/still.js userData.within): blades of 3 cm are less than a dot further off;
+//  - each tuft takes the colour of the ground photo under it, tree shades and all (kart-grass.jpg, 79 KB, the
+//    game's own ground pictures at 0.5 m a pixel with the tarmac filled in from the grass beside it, by
+//    tools/race/rapla-grass-colours.py; read once and let go), so the band never shows as a stripe of another green;
+//  - a phone and the extra low setup get a third of the tufts, nearer.
+// The taller grass also holds the tyres less and drags them more: world.verge in kart.js (GRIP, DRAG below).
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { DATA } from '../../city.js';
+
+export const GRIP = 0.9, DRAG = 0.03;       // the tall grass's share of plain grass's grip, and its extra rolling drag
+const BAND = 2.4;                           // m of blades outside where the grass begins
+const PIECE = 16;                           // lap points (32 m) a piece
+
+const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+const X0 = -62, Z0 = -172, RES = 0.5;       // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
+
+// one tuft: blades round its middle, most of them short
+function tuftShape(blades) {
+  const rnd = rndOf(9), pos = [], col = [], nor = [];
+  for (let k = 0; k < blades; k++) {
+    const a = rnd() * 6.283, r = 0.02 + rnd() * 0.13, t = rnd(), hgt = 0.045 + 0.105 * t * t * t, w = 0.03 + rnd() * 0.02;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, ya = rnd() * 6.283, lean = hgt * (0.15 + rnd() * 0.45), la = a + (rnd() - 0.5) * 2;
+    pos.push(x - Math.cos(ya) * w / 2, 0, z - Math.sin(ya) * w / 2, x + Math.cos(ya) * w / 2, 0, z + Math.sin(ya) * w / 2, x + Math.cos(la) * lean, hgt, z + Math.sin(la) * lean);
+    const top = 0.95 + (hgt / 0.15) * 0.25;
+    col.push(0.7, 0.7, 0.7, 0.7, 0.7, 0.7, top, top, top * 0.92);
+    nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return g;
+}
+
+// track: { P, HW, NORM, N }; begins(side, s): metres out from the white line where the grass begins at lap position s
+// (past a kerb); world: heightAt, surfaceAt. Built in the place's queued job.
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false } = {}) {
+  // the ground's colours: asked for first, waited for without holding the frame
+  let px = null, pw = 0, ph = 0, done = false;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = pw = img.width; cv.height = ph = img.height;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0);
+    px = cx.getImageData(0, 0, pw, ph).data; cv.width = cv.height = 0; done = true;
+  };
+  img.onerror = () => { done = true; };
+  img.src = `${DATA}kart-grass.jpg`;
+  while (!done) yield 'wait';
+  if (!px) return 0;
+  yield 'frame';
+  const PER_M = phone ? 10 : 28, WITHIN = phone ? 30 : 45, TONE = 0.8;      // (TONE: the ground's own shading of its photo)
+  const shape = tuftShape(phone ? 8 : 10);
+  // (unlit, as the ground photo under it is its own light: a lit blade's far side went black)
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+  const rnd = rndOf(31);
+  let tufts = 0;
+  for (const side of [1, -1]) {
+    for (let p0 = 0; p0 < N; p0 += PIECE) {
+      const mats = [], cols = [];
+      for (let i = p0; i < Math.min(N, p0 + PIECE); i++) {
+        const j = (i + 1) % N, len = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]);
+        for (let k = Math.round(len * PER_M); k > 0; k--) {
+          const f = rnd(), u = rnd(), s = i + f;
+          const nx = (NORM[i][0] + (NORM[j][0] - NORM[i][0]) * f) * side, nz = (NORM[i][1] + (NORM[j][1] - NORM[i][1]) * f) * side;
+          const b0 = begins(side, s), d = b0 + BAND * u * Math.sqrt(u);                         // (thickest beside the edge)
+          const hw = HW[i] + (HW[j] - HW[i]) * f + d;
+          const x = P[i][0] + (P[j][0] - P[i][0]) * f + nx * hw, z = P[i][1] + (P[j][1] - P[i][1]) * f + nz * hw;
+          const size = 0.9 + rnd() * 0.7, yaw = rnd() * 6.283, shade = TONE * (0.84 + rnd() * 0.3);
+          // (only on grass: not where the paddock's or the pit lane's tarmac joins, nor on another stretch of the lap)
+          const far = Math.max(0, b0 + 0.75 - d);
+          if (world.surfaceAt(x + nx * far, z + nz * far) !== 0) continue;
+          v.set(x, world.heightAt(x, z) - 0.005, z); q.setFromAxisAngle(up, yaw); sc.set(size, size * (0.8 + rnd() * 0.45), size);
+          mats.push(m4.compose(v, q, sc).toArray());
+          const o = (Math.min(ph - 1, Math.max(0, Math.floor((z - Z0) / RES))) * pw + Math.min(pw - 1, Math.max(0, Math.floor((x - X0) / RES)))) * 4;
+          cols.push(c.setRGB(px[o] / 255 * shade, px[o + 1] / 255 * shade, px[o + 2] / 255 * shade, THREE.SRGBColorSpace).toArray());
+        }
+        if (jobs.late()) yield;
+      }
+      if (!mats.length) continue;
+      const im = new THREE.InstancedMesh(shape, mat, mats.length);
+      for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
+      im.computeBoundingSphere();
+      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = false;
+      group.add(im);
+      tufts += mats.length;
+      yield;
+    }
+  }
+  return tufts;
+}

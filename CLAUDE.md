@@ -271,6 +271,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   tarmac: "perhaps it is possible to add more character there aswell"): baked from the drives logged there, as
   Audru's (`CITY=rapla node tools/race/lap-lines.mjs fetch`, then `python3 tools/race/lap-line-bake.py rapla bake`;
   59 drives on 14 Dec, 85 KB packed), each stretch kept once built. Bake it again when the track has seen more laps.
+- The tarmac's own history (lines behind `RICH_SHEEN` in the ground's program, `src/world/terrain.js`): stretches
+  of older and newer tarmac, darker mended patches with straight edges, fine cracks near the camera and pale dusty
+  edges, all from the ground's one sheet of noise read at more sizes (its values run 0.5 to 1, and a broad shape
+  wants its texels drawn out to metres: `vWxz * 0.0002`, not `* 0.03`). No picture, no new program.
 - A band of evening clouds low in the sky (`CLOUDS` in the sky's program, `src/world/sky.js`; `?clouds=0`; the look's
   `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
   the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with

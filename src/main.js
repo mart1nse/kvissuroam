@@ -1927,6 +1927,13 @@ async function boot() {
     racing: () => !!raceMode?.ghost,
     // (Pärnu: on a rallycross lap only the rallycross's halo shows, src/world/prn/rxhalo.js)
     edgesOff: () => !!rx?.running,
+    // (where a point of the world is on the screen, for the drift score's fly-up marks; null behind the camera)
+    screenAt: (x, y, z) => {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      if (!(v.z < 1) || Math.abs(v.x) > 1.2 || Math.abs(v.y) > 1.2) return null;
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+    },
     // (the lap's finish and each start of the lap timer are told to the server as they happen: it times the lap itself)
     onLap: (lap, info) => { timedOn('toome'); mp.lapMark('f', lap.ms - (lap.pen || 0) * 1000); mp.submitLap(lap, info?.trace); stats.lap('finish', lap.car); raceMode?.lap(lap, info); },
     // (Pirita-Kose: a lap given up after 15 s sends its drive so far, for the worn line; Martin 1 Dec 2026, src/race/laplines.js;

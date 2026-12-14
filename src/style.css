@@ -598,9 +598,14 @@ body.touch #kofipanel .head :is(a, .x) { width: 3em; height: 3em; }
 #lap .ld .t { font: 400 .8em 'Russo One', var(--font); letter-spacing: .16em; color: var(--pink); }
 #lap .ld .s { font-size: 1.5em; font-weight: 900; font-style: italic; color: #fff; }
 #lap .ld.on .s { color: var(--cyan); }
-#lap .ld .x { color: var(--sun); }
+#lap .ld .x { color: var(--sun); display: inline-block; }
 #lap .ld .x.max { color: var(--hot); }
 #lap .ld.lost .x { color: #fff; opacity: .5; }
+/* a standout moment of a slide flying up to the pill (src/race/race.js flyUp) and the combo's small nod as it lands */
+.dfly { position: fixed; z-index: 4; pointer-events: none; font: 900 italic 19px var(--font); letter-spacing: .04em; color: var(--sun); text-shadow: 0 0 10px rgba(255, 196, 86, .6), 1px 1px 0 rgba(18, 6, 43, .9), 0 0 4px rgba(18, 6, 43, .7); will-change: transform, opacity; white-space: nowrap; }
+body.touch .dfly { font-size: 14px; }
+#lap .ld .x.pop { animation: dpop .32s ease-out; }
+@keyframes dpop { 40% { transform: scale(1.18); text-shadow: 0 0 10px rgba(255, 196, 86, .9); } }
 #lap .ld .a { opacity: .75; }
 #lap .ld .g { display: inline-flex; align-items: baseline; gap: inherit; }
 /* (a computer: right of the box, under the row of round buttons, which starts where the box ends on all but very wide

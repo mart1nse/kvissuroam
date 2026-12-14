@@ -249,11 +249,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the road towards it, cut by the trees' shadows (the sun's light that arrived is read back from what the surface was
   lit with: no second look into the shadow's picture). Lines in the ground's own program behind a define, so a page
   has one ground program as before. No mirror pictures of the surroundings in the road: that is a wet road's.
-- The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` tries it on a
-  phone; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
+- The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` on any rung at
+  full sharpness; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
   than the actual world"). A look round from the car, five pictures of 512 pixels, one a frame, written over the sky's
   picture in the one environment every material reads; seven frames a round. Desktops on the levels with the full
-  shadow (`fxReflect` in `applyFx`). What keeps it free of hitches and light:
+  shadow (`fxReflect` in `applyFx`); phones since the same evening (he: "Car reflections on phone?") a lighter one,
+  `REFLECT_PHONE`: pictures of 256 pixels, a look every other frame, a thinner scene (`REFLECT_THIN_PHONE`), on the
+  rungs with the phone's shadow, which a phone only climbs to in the garage or under GETTING READY. What keeps it free of hitches and light:
   - The pictures are marked as the frame's own is, and a look draws only what the frame itself has drawn before
     (`userData.seen`, set by `src/still.js` while `haze.marks` is on): a thing first drawn in a look would get its
     program made there.
@@ -273,7 +275,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     program; `?facing=0` all alike; Martin, 14 Dec: the side windows "around 75% of the roof", the boot lid and tail
     lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. `mirror` stays the one
     slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
-    desktop's Rapla page and nowhere else.
+    Rapla page (a phone's the lighter ones) and nowhere else.
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass
   "a very large part of the view"): they stood unlit, bright in the trees' shade and dull in the sun. Every blade
   takes the light as flat ground does whichever way it faces, the shadows fall on it, a tip glows with the low sun

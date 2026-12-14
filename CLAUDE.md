@@ -275,6 +275,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   of older and newer tarmac, darker mended patches with straight edges, fine cracks near the camera and pale dusty
   edges, all from the ground's one sheet of noise read at more sizes (its values run 0.5 to 1, and a broad shape
   wants its texels drawn out to metres: `vWxz * 0.0002`, not `* 0.03`). No picture, no new program.
+- Damp patches off the racing line and puddles in the grass (`DAMP` in `src/world/terrain.js`; `?damp=0`; the look's
+  `damp`; he, softening his "dry roads" with a drone still of a damp day: "some wet patches and dampness that could
+  be used as reflections in strategic off the main line areas ... afew puddles seen between the grass straws"): one
+  picture of 512 pixels over the track (31 KB; `python3 tools/race/rapla-damp.py`, from where the logged drives do not
+  go, so the line is dry; run it with the line's bake), read in the ground's own program: darker, glossier, the
+  sun's streak stronger. A look only: the grip is the dry road's. The sky's sheen, no mirror picture of the trees.
 - A band of evening clouds low in the sky (`CLOUDS` in the sky's program, `src/world/sky.js`; `?clouds=0`; the look's
   `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
   the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with

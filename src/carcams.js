@@ -98,7 +98,7 @@ function eyesOf({ top, zMin, zMax }) {
     const rise = front + 0.33 * (roof - front);
     for (let z = zMin + 0.1 * len; z < zMin + 0.7 * len; z += BIN) { const h = at(z); if (h !== undefined && h > rise) { cowl = z; break; } }
   }
-  const bumperY = Math.min(0.9, Math.max(0.36, 0.3 * roof));
+  const bumperY = Math.min(1, Math.max(0.46, 0.36 * roof));   // (a touch higher than first: Martin, 14 Dec)
   const bumper = { x: 0, y: bumperY, z: zMin - 0.12, dip: 0.02 };
   let bonnet;
   if (cowl !== null && cowl - zMin > 0.45) {

@@ -1,0 +1,349 @@
+// Rapla's SUPERMOTO lap (?rapla=1; Martin, 14 Dec 2026: "there is a nice gravel loop that i think is used for supermoto
+// ... an opprtunity to create a timed gravel loop. lets kall the mnain circuit just KART and the graverl one SUPERMOTO.
+// now in order to do a logical transition, please create a bridge - the part in pink - to make it as a logical lap. the
+// surface of the bridge is then gravel. the bridge should just about clear the bus on the ideal line (right hand side of
+// the start fnish side and it can start coming lower on the track afet the ideal trajectory line)").
+// The course is src/race/raplasm.json (tools/race/rapla-supermoto.py: the gravel loop west of the kart track read off the
+// Land Board's lidar ground and air photo, and the bridge's line and heights), its lap src/race/rxlap.js with the rules of
+// src/race/smrules.js. It leaves the kart track's north hairpin on the outside, runs through the wood over the loop's own
+// banks and tabletops (the map's ground has them), and from the last tabletop's brow the bridge carries it over the
+// paddock's corner, the pit lane, the grid's strip and the start straight, and down to the hairpin's infield.
+//  - the gravel: the ground's own loose gravel between the course's borders (world.vectors.overPaint, the cover's blue,
+//    as the Audru rallycross's), fading out onto the grass over about half a metre, and gravel under each wheel there
+//    (world.surfaceAt wrapped: only the map's grass turns to gravel, so the kart track's tarmac keeps its exact edge).
+//  - the bridge: a deck the physics knows (world.decks, drawn here: `own`), its railings holding a car in (the deck's
+//    `rail`), gravel on top (under the wheels too), its underside 3.5 m over the pit lane and the track's right-hand half
+//    (a bus is 3.3 m) and lower from the track's middle on. One span over the pit lane, the grid's strip and the track
+//    between two trestles that lie along the track, square trestles over the paddock and the infield, and closed sides
+//    where it comes down to the ground at both ends (ledges: a car beside it is not lifted onto it).
+//  - the timing line: a white line across the gravel at point RAPLASM.finish, clear of the kart track's tarmac.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { still } from '../../still.js';
+import { RAPLA_LAP } from '../../race/circuit.js';
+import { RAPLA } from '../../city.js';
+import { surfaceArea, SURFACE } from '../data.js';
+import SM from '../../race/raplasm.json';
+
+const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
+const CENTRE = [-45, 25];
+const BOX = [-118, -46, 20, 92];                        // x0, z0, x1, z1 round all of it
+const inBox = (x, z) => x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3];
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+// ---- where a point is by the course: its nearest middle point and how far past the nearer border (m, <= 0 inside)
+const CELL = 4, grid = new Map(), key = (c, r) => c * 100003 + r;
+const NX = new Float32Array(N), NZ = new Float32Array(N), WL = new Float32Array(N), WR = new Float32Array(N);
+for (let i = 0; i < N; i++) {
+  const p = P[(i + N - 1) % N], q = P[(i + 1) % N], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  NX[i] = (q[1] - p[1]) / l; NZ[i] = -(q[0] - p[0]) / l;                // (to the left)
+  WL[i] = Math.hypot(SM.L[i][0] - P[i][0], SM.L[i][1] - P[i][1]); WR[i] = Math.hypot(SM.R[i][0] - P[i][0], SM.R[i][1] - P[i][1]);
+}
+for (let i = 0; i < N; i++) {
+  const c = Math.floor(P[i][0] / CELL), r = Math.floor(P[i][1] / CELL);
+  for (let dc = -3; dc <= 3; dc++) for (let dr = -3; dr <= 3; dr++) { const k = key(c + dc, r + dr); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i); }
+}
+const near = { i: -1, out: 0 };
+function find(x, z) {
+  near.i = -1;
+  const a = grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+  if (!a) return near;
+  let best = Infinity, bi = -1;
+  for (const i of a) { const dx = x - P[i][0], dz = z - P[i][1], d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
+  const off = (x - P[bi][0]) * NX[bi] + (z - P[bi][1]) * NZ[bi];
+  near.i = bi; near.out = off >= 0 ? off - WL[bi] : -off - WR[bi];
+  return near;
+}
+
+// ---- the bridge's line: each point's way along and to the left, metres along, and how high its top is over the ground
+const DT = DP.map((_, k) => { const a = DP[Math.max(0, k - 1)], b = DP[Math.min(DN - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
+const DS = [0];
+for (let k = 1; k < DN; k++) DS.push(DS[k - 1] + Math.hypot(DP[k][0] - DP[k - 1][0], DP[k][1] - DP[k - 1][1]));
+const UP = DP.map((q, k) => q[2] - D.ground[k]);
+const HW = D.hw, SLAB = D.slab;
+const FILL = 2.3;                 // m: where the deck is lower than this over the ground its sides are closed
+const LOW = 1.2;                  // ...and under this the ground beneath it is the course's gravel too (its ends)
+// the deck's top at s metres along it, and the point there
+const deckY = (s) => { let k = 0; while (k < DN - 2 && DS[k + 1] < s) k++; const f = Math.max(0, Math.min(1, (s - DS[k]) / (DS[k + 1] - DS[k]))); return DP[k][2] + (DP[k + 1][2] - DP[k][2]) * f; };
+// the two closed ends: [first, last] deck points of each (the west one on the tabletop's slope, the east one down to the infield)
+const ENDS = (() => {
+  let a = 0, b = DN - 1;
+  while (a < DN - 1 && UP[a + 1] < FILL) a++;
+  while (b > 0 && UP[b - 1] < FILL) b--;
+  return [[0, a], [b, DN - 1]];
+})();
+const closedAt = (k) => k <= ENDS[0][1] || k >= ENDS[1][0];
+// the railings: from where the deck is a step over the ground to where it is down to one again (even stations: the posts
+// stand 2 m apart), so nothing stands by the kart track's edge at its far foot
+const RAILS = (() => { let a = 0, b = DN - 1; while (a < DN - 2 && UP[a] < 0.35) a++; while (b > 1 && UP[b] < 0.35) b--; return [a + (a % 2), b - (b % 2)]; })();
+
+// is the ground at the point the course's gravel: between the borders from where it leaves the kart track to the
+// bridge's far foot, but under the bridge only where it is low
+const FROM = G0 - 5;
+function gravelHere(x, z) {
+  const w = find(x, z);
+  if (w.i < FROM || w.out > 0) return false;
+  return w.i < D0 || w.i > D1 || UP[w.i - D0] < LOW;
+}
+
+// ---- the map's grid of surfaces (for whatever reads the grid itself): gravel, from well clear of the kart track's own
+// stamps (src/world/rpl/kart.js FEEL_OUT) to the bridge's foot
+if (RAPLA) for (let i = G0 + 8; i < D0; i++) surfaceArea([SM.L[i], SM.L[i + 1], SM.R[i + 1], SM.R[i]], SURFACE.GRAVEL);
+
+// ---- the ground's paint
+function paint(vectors) {
+  const over = (vectors.overPaint ||= []);
+  const out = (B, i, d) => { const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1; return [e[0] + ((e[0] - p[0]) / l) * d, e[1] + ((e[1] - p[1]) / l) * d]; };
+  // (the bridge's far foot and the few metres from it to the kart track: to the course's last point)
+  const lowFrom = D0 + ENDS[1][0] + Math.max(0, UP.slice(ENDS[1][0]).findIndex((u) => u < 0.6));
+  const runs = [[FROM, D0 + 2], [lowFrom, N - 1]];
+  const wob = (i, k) => 0.5 + 0.5 * Math.sin(i * 0.31 + k * 2.3) * Math.cos(i * 0.117 + k * 0.7);
+  const EDGE = [-0.5, 1.2], BANDS = 8;
+  for (const [a, b] of runs) {
+    const ring = [];
+    for (let i = a; i <= b; i++) ring.push(out(SM.L, i, EDGE[0]));
+    for (let i = b; i >= a; i--) ring.push(out(SM.R, i, EDGE[0]));
+    over.push({ cover: '#00f', outer: ring });
+    // its edges fade out onto the grass (the cover's blue from 0.68 to 0.32 in bands: the ground's shader eases gravel in
+    // over the blues 0.44 to 0.56, src/world/terrain.js), the outer edge wavering a little
+    for (const [B, k] of [[SM.L, 0], [SM.R, 1]]) {
+      for (let q = 0; q < BANDS; q++) {
+        const at = (u) => (i) => EDGE[0] + (EDGE[1] + 0.4 * (wob(i, k) - 0.5) - EDGE[0]) * u;
+        const da = at(q / BANDS), db = at((q + 1) / BANDS), band = [];
+        for (let i = a; i <= b; i++) band.push(out(B, i, da(i)));
+        for (let i = b; i >= a; i--) band.push(out(B, i, db(i)));
+        over.push({ cover: `rgb(0,0,${Math.round(255 * (0.68 - 0.36 * (q + 0.5) / BANDS))})`, outer: band });
+      }
+    }
+  }
+  // the kart track's tarmac again where the course leaves it and comes back to it, over the gravel's paint: its edge
+  // stays where its white line is
+  const K = RAPLA_LAP.pts, KN = K.length, KHW = Array.isArray(RAPLA_LAP.hw) ? RAPLA_LAP.hw : K.map(() => RAPLA_LAP.hw);
+  const by = [];
+  for (let i = 0; i < KN; i++) if ([P[0], P[G0], P[N - 3]].some((q) => Math.hypot(K[i][0] - q[0], K[i][1] - q[1]) < 16)) by.push(i);
+  if (by.length > 2) {
+    const a = by[0], b = by[by.length - 1], edge = (i, side) => {
+      const p = K[(i + KN - 1) % KN], q = K[(i + 1) % KN], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      return [K[i][0] + (q[1] - p[1]) / l * side * (KHW[i] + 0.15), K[i][1] - (q[0] - p[0]) / l * side * (KHW[i] + 0.15)];
+    };
+    const ring = [];
+    for (let i = a; i <= b; i++) ring.push(edge(i, 1));
+    for (let i = b; i >= a; i--) ring.push(edge(i, -1));
+    over.push({ cover: '#f00', outer: ring });
+  }
+}
+
+let deck = null;
+// before the map squares load (main.js, after raplaWorld: this wraps the kart track's own answer of what a wheel is on)
+export function smWorld(world) {
+  // no tree on the course or within 2 m of it (the wood it runs through was filled in by the map's bake), none under the bridge
+  world.addClearing({ test: (x, z) => { if (!inBox(x, z)) return false; const w = find(x, z); return w.i >= FROM - 6 && w.out < 2; }, bushes: true });
+  paint(world.vectors);
+  // the deck (stations a metre apart; heights from its left edge to its right: level across)
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const q of DP) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); }
+  deck = { kind: 1, hw: HW, pts: DP.map(([x, z, y]) => [x, z, y, y]), ws: null, rs: null, wall: 0, pr: null, rail: RAILS, w: 0, land: 0, b: '', name: 'supermoto bridge', own: true, ri: 0.3, os: 0, nr: 0,
+    x0: x0 - HW - 2, z0: z0 - HW - 2, x1: x1 + HW + 2, z1: z1 + HW + 2 };
+  world.decks.push(deck);
+  // its closed sides: a car on the ground beside a low end is kept out from under it (and so not lifted onto it); one on
+  // the deck is above them
+  const ledges = [], piers = [];
+  for (const [a, b] of ENDS) {
+    for (let k = a; k < b; k++) {
+      if (Math.max(UP[k], UP[k + 1]) < 0.3) continue;
+      const p = DP[k], q = DP[k + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, tx = (q[0] - p[0]) / l, tz = (q[1] - p[1]) / l;
+      for (const sgn of [1, -1]) {
+        const nx = tz * sgn, nz = -tx * sgn;                      // out from the deck on this side
+        ledges.push({ x: (p[0] + q[0]) / 2 + nx * (HW - 0.3), z: (p[1] + q[1]) / 2 + nz * (HW - 0.3), yaw: Math.atan2(-nx, -nz), hx: l / 2 + 0.15, hz: 0.3, top: Math.min(p[2], q[2]) - 0.2 });
+      }
+    }
+  }
+  // (and across under it where each closed end stops)
+  for (const k of [ENDS[0][1], ENDS[1][0]]) piers.push([DP[k][0], DP[k][1], DT[k][0], DT[k][1], HW, DP[k][2]]);
+  // the trestles: only a car under the deck meets them
+  for (const [x, z, ax, az, half, s] of D.piers) piers.push([x, z, ax, az, half, deckY(s)]);
+  world.addLedges(ledges);
+  world.addPiers(piers);
+  // what a wheel is on: gravel on the bridge, and on the course's ground where the map has grass
+  const mapAt = world.surfaceAt;
+  world.surfaceAt = function (x, z, y) {
+    const s = mapAt.call(this, x, z, y);
+    if (!inBox(x, z)) return s;
+    if (s === SURFACE.PAVED) return y !== undefined && x > deck.x0 && x < deck.x1 && z > deck.z0 && z < deck.z1 && this.deckUnder(x, z, y) === deck ? SURFACE.GRAVEL : s;
+    return s === SURFACE.GRASS && gravelHere(x, z) ? SURFACE.GRAVEL : s;
+  };
+  if (mapAt.map) world.surfaceAt.map = mapAt.map;
+}
+// is a point on the course or within d metres of its borders (the wood's shrubs keep off it: ./undergrowth.js)
+export function smNear(x, z, d) {
+  if (!inBox(x, z)) return false;
+  const w = find(x, z);
+  return w.i >= FROM - 6 && w.out < d;
+}
+// is a car on the lap's own ground: its gravel from 3 m past the kart track's edge, or up on the bridge (not on the kart
+// track under it or beside it, nor on the hairpin the two share: the kart lap's panel stays up there)
+export function smOwn(x, z, y) {
+  if (!inBox(x, z)) return false;
+  const w = find(x, z);
+  if (w.i < 0 || w.out > 1) return false;
+  if (w.i >= D0 && w.i <= D1) return UP[w.i - D0] < LOW || y > DP[w.i - D0][2] - 1.2;
+  return w.i >= G0 + 3 && w.i < D0;
+}
+
+// a small tile of the gravel for the bridge's top, in the ground's gravel's colours
+function gravelTile(size) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const cx = cv.getContext('2d'), im = cx.createImageData(size, size), d = im.data;
+  let seed = 7;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  for (let i = 0; i < size * size; i++) {
+    const g = 0.78 + rnd() * 0.36, stone = rnd() < 0.05 ? 1.22 : rnd() < 0.05 ? 0.7 : 1;
+    d[i * 4] = Math.min(255, 164 * g * stone); d[i * 4 + 1] = Math.min(255, 152 * g * stone); d[i * 4 + 2] = Math.min(255, 110 * g * stone); d[i * 4 + 3] = 255;
+  }
+  cx.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+export function createSupermoto(scene, world, { shadows = true, phone = false } = {}) {
+  const group = still(new THREE.Group());
+  group.name = 'rapla supermoto';
+  scene.add(group);
+  let built = false, done = false, quads = 0;
+
+  function* build() {
+    const pos = [], col = [], idx = [], c = new THREE.Color();
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3();
+    // a flat four-cornered face (its own corners, so its light is its own)
+    const quad = (p0, p1, p2, p3, hex) => {
+      const n = pos.length / 3;
+      pos.push(...p0, ...p1, ...p2, ...p3);
+      c.setHex(hex, THREE.SRGBColorSpace);
+      for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      quads++;
+    };
+    // a bar from a to b, w wide and h deep (its four long faces)
+    const bar = (a, b, w, h, hex) => {
+      A.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+      B.set(0, 1, 0); if (Math.abs(A.y) > 0.9) B.set(1, 0, 0);
+      Cc.crossVectors(A, B).normalize(); B.crossVectors(Cc, A).normalize();
+      const at = (p, i, j) => [p[0] + Cc.x * i * w / 2 + B.x * j * h / 2, p[1] + Cc.y * i * w / 2 + B.y * j * h / 2, p[2] + Cc.z * i * w / 2 + B.z * j * h / 2];
+      for (const [i0, j0, i1, j1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) quad(at(a, i0, j0), at(a, i1, j1), at(b, i1, j1), at(b, i0, j0), hex);
+    };
+    // a deck point's edge: side 1 left, -1 right, d from the middle, dy over the deck's top
+    const at = (k, side, d, dy) => [DP[k][0] + DT[k][1] * side * d, DP[k][2] + dy, DP[k][1] - DT[k][0] * side * d];
+    const STEEL = 0x7c7890, UNDER = 0x5e5a6c, PALE = 0xd9d4dc, LEG = 0x6f6a78, WALL = 0x9c97a6, RED = 0xd98a84;
+    // the slab: its sides and its underside (not where the closed ends' walls take over)
+    for (let k = 0; k < DN - 1; k++) {
+      for (const s of [1, -1]) quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), STEEL);
+      if (!closedAt(k) || !closedAt(k + 1)) quad(at(k, 1, HW, -SLAB), at(k + 1, 1, HW, -SLAB), at(k + 1, -1, HW, -SLAB), at(k, -1, HW, -SLAB), UNDER);
+      if (jobs.late()) yield;
+    }
+    // the railings: a kick plate, posts 2 m apart, two rails; over the long span diagonals between the posts
+    const RAIL = HW - 0.08, RAIL_H = 1.05;
+    const [spanA, spanB] = D.piers.filter((q) => Math.abs(q[4] - HW) > 0.05).map((q) => q[5]);
+    for (const s of [1, -1]) {
+      for (let k = RAILS[0]; k < RAILS[1]; k++) quad(at(k, s, RAIL, 0), at(k + 1, s, RAIL, 0), at(k + 1, s, RAIL, 0.32), at(k, s, RAIL, 0.32), k % 4 < 2 ? RED : PALE);
+      for (let k = RAILS[0]; k <= RAILS[1]; k += 2) {
+        const j = Math.min(RAILS[1], k + 2);
+        bar(at(k, s, RAIL, 0), at(k, s, RAIL, RAIL_H), 0.08, 0.08, PALE);
+        if (j === k) continue;
+        bar(at(k, s, RAIL, RAIL_H), at(j, s, RAIL, RAIL_H), 0.09, 0.09, PALE);
+        bar(at(k, s, RAIL, 0.68), at(j, s, RAIL, 0.68), 0.06, 0.06, PALE);
+        if (spanA !== undefined && DS[k] >= spanA - 1 && DS[j] <= spanB + 1) bar(at(k, s, RAIL, (k / 2) % 2 ? RAIL_H : 0.32), at(j, s, RAIL, (k / 2) % 2 ? 0.32 : RAIL_H), 0.06, 0.06, PALE);
+        if (jobs.late()) yield;
+      }
+    }
+    // the trestles: two legs, a beam under the slab, a cross between the legs
+    const h = (x, z) => world.heightAt(x, z);
+    for (const [x, z, ax, az, half, s] of D.piers) {
+      const cx = -az, cz = ax, leg = [];
+      for (const sd of [1, -1]) {
+        const lx = x + cx * sd * (half - 0.35), lz = z + cz * sd * (half - 0.35);
+        // (the deck's underside over this leg: a trestle that lies along the track is not square to the bridge)
+        const k = Math.round(s), sl = s + (lx - x) * DT[Math.min(DN - 1, k)][0] + (lz - z) * DT[Math.min(DN - 1, k)][1];
+        const top = deckY(sl) - SLAB, g = h(lx, lz) - 0.3;
+        leg.push([[lx, g, lz], [lx, top - 0.28, lz]]);
+        bar(leg[leg.length - 1][0], [lx, top, lz], 0.3, 0.3, LEG);
+      }
+      bar([leg[0][1][0] + cx * 0.35, leg[0][1][1] + 0.14, leg[0][1][2] + cz * 0.35], [leg[1][1][0] - cx * 0.35, leg[1][1][1] + 0.14, leg[1][1][2] - cz * 0.35], 0.34, 0.28, LEG);
+      const lift = (q, f) => [q[0][0], q[0][1] + 0.5 + (q[1][1] - q[0][1] - 0.7) * f, q[0][2]];
+      bar(lift(leg[0], 0), lift(leg[1], 1), 0.1, 0.1, LEG);
+      bar(lift(leg[0], 1), lift(leg[1], 0), 0.1, 0.1, LEG);
+      if (jobs.late()) yield;
+    }
+    yield;
+    // the closed ends: walls from the slab down into the ground along both sides, and across where each stops
+    for (const [a, b] of ENDS) {
+      for (let k = a; k < b; k++) {
+        for (const s of [1, -1]) {
+          const p = at(k, s, HW - 0.02, -SLAB), q = at(k + 1, s, HW - 0.02, -SLAB);
+          const gp = Math.min(p[1], h(p[0], p[2]) - 0.4), gq = Math.min(q[1], h(q[0], q[2]) - 0.4);
+          if (gp < p[1] || gq < q[1]) quad(p, q, [q[0], gq, q[2]], [p[0], gp, p[2]], WALL);
+        }
+        if (jobs.late()) yield;
+      }
+    }
+    for (const k of [ENDS[0][1], ENDS[1][0]]) {
+      const p = at(k, 1, HW - 0.02, -SLAB), q = at(k, -1, HW - 0.02, -SLAB);
+      quad(p, q, [q[0], h(q[0], q[2]) - 0.4, q[2]], [p[0], h(p[0], p[2]) - 0.4, p[2]], WALL);
+    }
+    yield;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const frame = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    frame.name = 'supermoto bridge'; frame.castShadow = shadows; frame.receiveShadow = shadows;
+    group.add(frame);
+    yield 'frame';
+    // its gravel top
+    {
+      const p = [], uv = [], ix = [], W = HW - 0.1;
+      for (let k = 0; k < DN; k++) {
+        p.push(...at(k, 1, W, 0.012), ...at(k, -1, W, 0.012));
+        uv.push(0, DS[k] / 2.4, (2 * W) / 2.4, DS[k] / 2.4);
+        if (k) { const n = k * 2; ix.push(n - 2, n - 1, n, n - 1, n + 1, n); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      const top = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: gravelTile(phone ? 64 : 128), side: THREE.DoubleSide }));
+      top.name = 'supermoto bridge gravel'; top.receiveShadow = shadows; top.castShadow = shadows;
+      group.add(top);
+    }
+    yield;
+    // the timing line: white across the gravel, on the ground's own heights
+    {
+      const i = SM.finish, l = SM.L[i], r = SM.R[i], tx = -NZ[i], tz = NX[i], p = [], ix = [], M = 12;
+      for (let k = 0; k <= M; k++) {
+        const x = l[0] + (r[0] - l[0]) * k / M, z = l[1] + (r[1] - l[1]) * k / M;
+        for (const d of [-0.2, 0.2]) { const px = x + tx * d, pz = z + tz * d; p.push(px, h(px, pz) + 0.035, pz); }
+        if (k) { const n = k * 2; ix.push(n - 2, n - 1, n, n - 1, n + 1, n); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      const line = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xeeece6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      line.name = 'supermoto timing line'; line.receiveShadow = shadows;
+      group.add(line);
+    }
+    done = true;
+  }
+
+  return {
+    info: () => ({ built, done, quads, deck: DN, ends: ENDS }),
+    update(car) {
+      if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
+      if (![DP[0], DP[DN >> 1], DP[DN - 1], P[SM.finish]].every((q) => world.ready(q[0], q[1]))) return;
+      built = true;
+      jobs.add(build, 'rapla supermoto bridge');
+    },
+  };
+}

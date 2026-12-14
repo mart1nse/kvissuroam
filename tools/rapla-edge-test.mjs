@@ -8,6 +8,8 @@
 //  - no tarmac left behind that grass out to 3.5 m;
 //  - not judged: the right side where the pit lane and the paddock join (lap points 475 to 36, the map's own answer
 //    there) and the two lap points at each end of a kerb;
+// (grass, or the SUPERMOTO lap's gravel where it leaves the hairpin's outside and comes back to its inside, 14 Dec 2026:
+// src/world/rpl/supermoto.js; the tarmac's edge is the same there)
 // and what a read of the ground costs now. The grid's own figures (as it was) are printed beside.
 // Ends with exit code 1 when one does not hold.
 //   node tools/rapla-edge-test.mjs [port=5198]        (vite dev server; Playwright)
@@ -46,7 +48,7 @@ const r = await p.evaluate(({ P, HW, runs, KEEP }) => {
     }
   }
   const now = (x, z) => w.surfaceAt(x, z), map = w.surfaceAt.map;
-  const first = (fn, i, s) => { for (let e = -1; e <= 5.001; e += 0.01) { const [x, z] = at(i, s * (HW[i] + e)); if (fn(x, z) === 0) return +e.toFixed(2); } return 9; };
+  const first = (fn, i, s) => { for (let e = -1; e <= 5.001; e += 0.01) { const [x, z] = at(i, s * (HW[i] + e)), c = fn(x, z); if (c === 0 || c === 2) return +e.toFixed(2); } return 9; };
   const rows = [];
   let inside = 0, behind = 0;
   for (const s of [1, -1]) for (let i = 0; i < N; i++) {

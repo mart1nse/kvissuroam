@@ -396,7 +396,7 @@
       // (Rapla, the fourth city: only with ?rapla=1)
       var rpl = q.get('tln') !== '0' && q.get('audru') !== '0' && q.get('rapla') === '1' && q.get('city') === 'rapla';
       document.documentElement.classList.add('go');
-      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE-KLOOSTRIMETSA' : prn ? 'PÄRNU · AUDRU CIRCUIT' : rpl ? 'RAPLA · KARDIRADA' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
+      document.querySelector('#loading .tag').textContent = tln ? 'TALLINN · PIRITA-KOSE-KLOOSTRIMETSA' : prn ? 'PÄRNU · AUDRU CIRCUIT' : rpl ? 'RAPLA · KART' : q.get('track') === 'raadi' ? 'TARTU · MAJORAADI' : 'TARTU · TOOMEMÄGI';
       document.getElementById('loadmsg').textContent = 'Off to ' + (tln ? 'Tallinn' : prn ? 'Pärnu' : rpl ? 'Rapla' : 'Tartu') + '…';
     })();
   </script>

@@ -14,6 +14,7 @@ import { still } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { realTreeKit } from '../scenery.js';
 import { inOpen } from './kart.js';
+import { smNear } from './supermoto.js';
 
 const P = RAPLA_LAP.pts, N = P.length;
 const CENTRE = [60, -20], REACH = 75;
@@ -46,6 +47,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
         const a = hash(x + k * 3.1, z) * 6.283, r = 0.7 + hash(x, z + k * 5.3) * 3.6;
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         if (inOpen(px, pz)) continue;            // (the track's own grass stays mown)
+        if (smNear(px, pz, 1.4)) continue;       // (and none on the SUPERMOTO lap's gravel through the wood, nor reaching over its edge)
         at.push(px, pz, d, hash(px, pz));
       }
       if (jobs.late()) yield;

@@ -274,6 +274,31 @@ nothing of it reaches /stats: the page sends none (`send` in `src/stats.js`) and
 - What a place puts on the screen (its lights, its list, its slip) goes when the car is put elsewhere, and a mark
   it sets on `body` goes when the connection does.
 
+## Rapla's two laps: KART and SUPERMOTO (14 Dec 2026)
+Martin: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO ... please create a bridge - the part in pink -
+to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about clear the bus on the
+ideal line". The kart track is KART to the players (its id stays `toome`), and the supermoto gravel loop west of it is a
+second timed lap, SUPERMOTO: Rapla's room's track `rx`, as the rallycross is Pärnu's, with the rallycross's lap and rules
+given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla's are `src/race/smrules.js`, the lap
+`createRxLap({ rules, names, key, own })`, the server's check `rxChecker(rules)` in `worker/rxcheck.js`).
+- The course is `src/race/raplasm.json`, written by `python3 tools/race/rapla-supermoto.py` (the loop's middle line read
+  off the lidar's relief and the air photo, the bridge's line and heights over the map's ground: run it again after a new
+  bake of square 1_1 or `tools/race/rapla-ground.py`). A bridge wants its ground looked at first: the loop's last tabletop
+  stands 3 m over the paddock, so the bridge starts from its brow and climbs under a metre.
+- The bridge (`src/world/rpl/supermoto.js`) is a deck the place adds and draws itself (`world.decks`, `own`), with its
+  railings in the deck's `rail`, ledges along its closed low ends (a car on the ground within 1.1 m under a deck's top is
+  lifted onto it otherwise), trestles through `world.addPiers`, and gravel under the wheels by a wrap of
+  `world.surfaceAt` (a deck is tarmac to the map). Its underside is 3.4 m or more over the pit lane and the track's
+  right-hand half (a bus is 3.3 m) and comes down from the track's middle on. Nothing of it stands on the tarmac: one span
+  over the pit lane, the grid's strip and the track.
+- Where two laps share ground, each lap's panel and H go by whose own ground the car is on (`smOwn`: the gravel from 3 m
+  past the kart track's edge, or up on the deck by the car's height), and the gravel's paint and feel stop at the kart
+  track's own edge (only the map's grass turns to gravel; the kart tarmac is painted again over the gravel's shape).
+- `node tools/rapla-sm-test.mjs` (dev server, 3 minutes) holds the buttons, the surfaces, the bus's clearance, a car under
+  the bridge, the railing, the closed ends, a trestle, a bot's laps and the server's check of them;
+  `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as
+  `raplasm` (route `rplsm`).
+
 ## A new track's ground: its real tilt (13 Dec 2026)
 A real track is tilted into its corners, and the map's bake takes that away: it levels every road from side to side
 (`tools/bake/terrain.py` grade_roads), so a track the map data has as a road comes out flat across, with its edges up to

@@ -11,6 +11,7 @@ import { cleanPlate, typedPlate } from '../net/plates.js';
 import { OWN_PLATE } from '../cars/plate.js';
 import { inpIcon } from './inpicons.js';
 import { JUMP_TRACK, JUMP_TOP } from '../world/ermroof.js';
+import { DRIFT_TOP } from './driftscore.js';
 import { boing, BOING_TIP, BOING_NOTE } from '../world/ermjump.js';
 
 // the ERM jump board's tab (Martin 30 Nov 2026: "show it as a tab also on results 😛 ERM jump, and list the top20
@@ -18,6 +19,8 @@ import { boing, BOING_TIP, BOING_NOTE } from '../world/ermjump.js';
 const JUMP_CARD = { id: JUMP_TRACK, name: 'ERM JUMP' };
 // the Audru rallycross's tab (Pärnu: its own LAP TIMES, and Pärnu's seen from the other cities)
 const RX_CARD = RAPLA ? { id: 'rx', name: 'SUPERMOTO', km: '0.38', surface: 'GRAVEL' } : { id: 'rx', name: 'RALLYCROSS', km: '1.06', surface: 'GRAVEL · TARMAC' };
+// (Rapla's drift board: a car's path sliding wide through a bend)
+const DRIFT_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="DRIFT"><title>DRIFT</title><path d="M100 880Q160 300 880 160M240 900Q300 480 900 330"/></svg>';
 const JUMP_ICON = '<svg class="trk ej" viewBox="0 0 1000 1000" role="img" aria-label="ERM JUMP"><title>ERM JUMP</title><path d="M60 330H420Q700 330 900 900M60 330V900"/></svg>';
 
 const tyreMark = (k) => `<i class="tymark ${k}" title="${k === 'gravel' ? 'Gravel' : 'Road'} tyres">${tyreIcon(k)}</i>`;
@@ -361,6 +364,27 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
         ${(J || []).some((r) => r.bn) ? `<p class="small boing-note">${BOING_NOTE}</p>` : ''}
         ${own ? `<p class="today">YOUR BEST ${own.toFixed(1)} M</p>` : ''}`;
   }
+  // Rapla's drift board (Martin 14 Dec 2026: "in lap times, if you choose rapla, also show ther top 20 lap drift scores
+  // with replays"; src/race/driftscore.js): each name's best lap of the kart track by its drift score, the top DRIFT_TOP
+  // (worker/index.js driftTop), under the lap's own table, on Rapla's LAP TIMES and on Rapla's seen from another city.
+  // watch: the points play the lap's replay (only in Rapla, whose map it needs)
+  function driftBody(D, ic, day, watch, mine = []) {
+    const me = (mp.name || '').toLowerCase(), own = mine.reduce((m, l) => Math.max(m, l.drift || 0), 0);
+    const pts = (r) => (watch ? `<b class="rp" data-rp="drift|${r.id}">${r.pts}</b>` : `<b>${r.pts}</b>`);
+    const rows = (D || []).map((r, i) => `<tr class="${r.name.toLowerCase() === me ? 'me' : ''}"><td class="rk">${i + 1}</td><th>${escapeHtml(r.name)}</th><td>${ic(r)}${pts(r)}</td><td>${escapeHtml(cars[r.car]?.short || r.car)}</td><td>${fmtTime(r.ms / 1000)}</td><td class="when">${day(r.at)}</td></tr>`).join('');
+    return `<h3>${DRIFT_ICON}DRIFT SCORES <small>A TIMED LAP OF THE KART TRACK, SIDEWAYS</small></h3>
+        ${D ? (rows ? `<table class="jumps drifts"><thead><tr><th></th><th>DRIVER</th><th>POINTS</th><th>CAR</th><th>LAP</th><th>WHEN</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="small">No drift laps yet: a timed lap of the kart track counts every metre driven sideways.</p>') : '<p class="small">Loading…</p>'}
+        <p class="small">the ${DRIFT_TOP} best laps, one a driver · more for a bigger angle and a faster slide, each metre of the lap once</p>
+        ${own ? `<p class="today">YOUR BEST ${own}</p>` : ''}`;
+  }
+  // (Rapla's seen from another city: asked of Rapla's room when its times are looked at, at most every 20 s)
+  let otherDrifts = null, otherDriftsAt = -1e9;
+  function loadOtherDrifts() {
+    if (RAPLA || performance.now() - otherDriftsAt < 20000) return;
+    otherDriftsAt = performance.now();
+    fetch(apiOf('rapla', '/api/drifts'), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (Array.isArray(j?.top)) { otherDrifts = j.top; render(); } }).catch(() => {});
+  }
   // (Tartu's jumps seen from Tallinn: asked of Tartu's room when its ERM JUMP tab is looked at, at most every 20 s)
   let otherJumps = null, otherJumpsAt = -1e9;
   function loadOtherJumps() {
@@ -412,13 +436,17 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
     const r = least(part?.allTime || []), what = t.id === 'raadi' || dg ? 'RUNS' : 'LAPS';
     // (the strip's last races, as its own tab has them: asked of Tartu's room, desktops only as there)
     if (dg) dragHistAway?.load();
+    // (Rapla's kart track: its drift scores under its laps, as on Rapla's own)
+    const withDrifts = O === 'rapla' && t.id === 'toome';
+    if (withDrifts) loadOtherDrifts();
+    const driftsOther = withDrifts ? `<div class="bcol">${driftBody(otherDrifts, ic, day, false, own1)}</div>` : '';
     const races = dg && dragHistAway ? `<div class="draghist"><span>LAST DRAG RACES · WINNER FIRST</span>${dragHistAway.table(30, true)}</div>` : '';
     panel.innerHTML = `<button class="bclose" data-board="close" aria-label="Back">✕</button><h2>${NAMES[VC()]} · LAP TIMES</h2>
       ${bar}
       <p class="small">${part ? dg ? `${part.laps} clean quarter mile${part.laps === 1 ? '' : 's'} at Ülenurme` : `${part.laps} ${t.id === 'raadi' ? 'run' : 'lap'}${part.laps === 1 ? '' : 's'} of ${t.name[0]}${t.name.slice(1).toLowerCase()} driven` : other ? 'no times yet' : 'asking for the times…'} · ${t.id === 'velo' ? 'in Tallinn, round the Pirita velodrome' : t.id === 'rx' ? 'in Pärnu, round the Audru rallycross' : 'DRIVE with this track picked in the garage takes you there'}</p>
       <div class="boards"><div class="bcol"><h3>${t.name} <small>${t.km} KM · ${t.surface}${dg ? ' · 1/4 MILE ET' : ''}</small>${r ? `<span class="rec"><u>RECORD</u>${ic(r)}<b>${fmtOf(t.id, r.ms)}</b><i>${escapeHtml(r.name || '')}</i><em>${escapeHtml(cars[r.car]?.short || r.car)}</em></span>` : ''}</h3>
       <table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
-      ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}${races}</div></div>
+      ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST ${what}</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST ${what} · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}${races}</div>${driftsOther}</div>
       <div class="row"><button class="neon" data-board="close">BACK</button></div>`;
   }
   // (Tartu's last drag races come in while its ÜLENURME tab is up here: drawn again)
@@ -467,7 +495,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       ${todayBest ? `<p class="today">FASTEST TODAY ${ic(todayBest)}${time('toomemagi', todayBest)} ${escapeHtml(todayBest.name)} · ${escapeHtml(cars[todayBest.car]?.short || todayBest.car)}</p>` : ''}
       <div class="tablelaps"><table><thead><tr><th colspan="2">CAR</th><th>BEST EVER</th><th>BEST TODAY</th><th class="you">YOUR BEST</th></tr></thead>${rows}</table>
       ${mine || recent ? `<div class="lastlaps">${mine ? `<div class="mine"><span>YOUR LAST LAPS</span><ol>${mine}</ol></div>` : ''}${recent ? `<div class="mine recent"><span>LATEST LAPS · EVERYONE</span><ol>${recent}</ol></div>` : ''}</div>` : ''}</div>
+      ${RAPLA ? `<div class="boards"><div class="bcol">${driftBody(mp.drifts, ic, day, !!onWatch, race.laps)}</div></div>` : ''}
       <div class="row"><button class="neon" data-board="close">BACK</button>${b ? '<a class="small dl" href="' + api('/api/laps.csv') + '" target="_blank" rel="noopener">ALL LAPS (CSV)</a>' : ''}</div>`;
+    if (RAPLA && !mp.drifts) mp.loadDrifts?.();
     veloTabs();
   }
 

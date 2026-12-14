@@ -178,24 +178,41 @@ For the nightly run (and anyone reading its result):
 ## The richer look, tried in Rapla (14 Dec 2026)
 Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying
 in rapla, especially the ones which actually might have some positive effect as things are not that well visible far away".
-Four things, in Rapla only until he says where next; `?rich=0` shows a page without all four, each has its own switch.
+Four things, in Rapla only until he says where next; `?rich=0` shows a page without all of it, each has its own switch.
+The same afternoon, after an hour with it ("yes it already looks nicer! ... can the effects be even made stronger? ... in
+a tunnel there is also quite a bit of reflection on the road ... is there also motion blur, and would it help?"): the
+finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, and sliders to try all of it with.
 - The picture's finish (`src/look.js`; `?look=0`, and `?look=1` tries it in any city): a soft glow and a colour grade in one
   pass over the screen. The frame is drawn into a picture of its own and that pass puts it on the screen; the glow is five
   passes over pictures of a sixteenth of the screen and less. Rules that keep it free of hitches:
   - That picture is marked `isXRRenderTarget`, so three.js draws into it with the very programs made ready for the screen.
     Never draw the scene into a plain render target while somebody drives: every material would get a second program at
     its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus four.
+  - This machine never draws as his computers do: it draws in software, and the game gives software drawing no edge
+    smoothing. Minutes after the finish went out his desktop showed the HUD over a black frame ("whoopsie, black
+    screen"): with edge smoothing the frame's picture had a buffer of one format and a texture of another, which a
+    graphics card refuses to resolve (`frame.texture.internalFormat = 'RGBA8'` holds them alike). After any change to
+    the finish, to a render target or to how the scene reaches the screen: `node tools/look-test.mjs` (dev server, 5
+    minutes), which draws each path (`?aatest` gives this machine edge smoothing; plain; a phone; another city; the
+    sliders) and looks at what came out.
   - The scene goes to the screen through `drawScene()` in `src/main.js`, also for a still picture taken of it.
   - A new screen effect is a few lines in the finish's one pass (`FINISH`), not a pass of its own, and it follows the
     graphics level in `applyFx` as the glow does (off under 0.9 of full sharpness; the grade stays, or the colours would
     jump as the level changes).
   - The grade keeps the pastel evening (a gentle curve, shadows to violet, lights to peach, the leaves' raw green calmed):
     a place's own grade is a line in `LOOKS`, tried in the console with `__game.look.set({ glow: 0.8 })`.
+  - The streaks of speed are such lines (`blur` in `LOOKS`, `lookFlow` in `src/main.js`): what is near the screen's
+    edges is drawn out along the line it moves on, away from the point the picture streams out of, the car kept sharp.
+    Six more reads of the frame where there is a streak and none standing still; nothing is known of how far a thing
+    is (a picture of depths would be a second drawing of the scene), so the streaks are only for a camera that goes
+    the way it looks: none from the side views, from high over the car (the C view), while the view comes down to the
+    car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. They go with the
+    glow's rungs. What they cost a phone's card is not known either: `?set=blur:0` is the page without.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
     `src/main.js`; `?lookdown=1` the frame as sharp as the level): the scene's drawing saved is about what the pass costs.
     No frame rate can be measured without a graphics card: what the pass costs a real phone is read in the options
     window's card time, with `?look=0` and without.
-- A place's own haze (`HAZE` in `src/main.js`; `?haze=0`): 15 to 520 m at the kart track in its clearing, 120 m to 1.4 km in
+- A place's own haze (`HAZE` in `src/main.js`; `?haze=0`): 12 to 420 m at the kart track in its clearing, 120 m to 1.4 km in
   the town, thinner for a camera high over the ground (the menu's drone). The map loads no further than the haze's end
   (`loadR`), and what lies wholly behind it is not drawn. A new place with long views keeps the game's own haze; one
   shut in by woods or walls gets its own, and `HAZE` becomes a list then.
@@ -204,6 +221,20 @@ Four things, in Rapla only until he says where next; `?rich=0` shows a page with
 - Undergrowth round the track (`src/world/rpl/undergrowth.js`; `?undergrowth=0`): shrubs at the feet of the trees within
   75 m of the lap, one model (the map's leafy lump, 12 triangles) drawn as copies in one piece. A new track in a wood gets
   the same from that file, not plants of its own.
+- The dry tarmac's gloss (`SHEEN` in `src/world/terrain.js`; `?sheen=0`): he wants the roads dry, and dry tarmac seen
+  flat along it still throws light back. More of the sky's sheen than every city has, and the low sun's streak down
+  the road towards it, cut by the trees' shadows (the sun's light that arrived is read back from what the surface was
+  lit with: no second look into the shadow's picture). Lines in the ground's own program behind a define, so a page
+  has one ground program as before. No mirror pictures of the surroundings in the road: that is a wet road's.
+- Trying values (`lookGet` and `lookPut` in `src/main.js`): the address takes them by name,
+  `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
+  only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
+  defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
+  A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
+  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it, and the panel has a button for each
+  option (1 the defaults), lit while the values are that option's and there on a phone's folded panel too, so two
+  looks are had one after the other on the same view. The defaults change when he says which option wins; the line
+  stands again in `tools/look-test.mjs` (`OPT2`).
 - `node tools/rapla-look-shots.mjs <dir>` (dev server) takes the views round the track with what each draws;
   `q=rich=0` the same without, `phone` as a phone.
 

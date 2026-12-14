@@ -1501,7 +1501,14 @@ function substep(car, input, world, dt) {
   const back = sR * dsR < 0 && Math.abs(sR) > 0.04 ? Math.min(1, (-dsR * Math.sign(sR) - 0.1) / 0.5) : 0;
   car.recov = back > (car.recov || 0) ? car.recov + (back - car.recov) * Math.min(1, dt * 25) : Math.max(0, (car.recov || 0) - dt * 2.5);
   const auto = 1 - RECOVER * car.recov;
-  let target = Math.max(-maxLock, Math.min(maxLock, (steerIn * lockIn + align * follow * auto) * ease));
+  // (world.oppLock, rad: where the world says so the wheels turn that far against a slide, past maxLock; into a turn
+  // and with no slide they stop at maxLock as everywhere. Rapla's kart track, src/main.js: Martin 14 Dec 2026, "a
+  // rapla-only change for allowing just a otuch more steering angle aswell for opposite lock". Only the lock against
+  // the slide grows, so nothing changes for a car that grips: it is there when the tail is further out than maxLock
+  // can point the wheels along the car's way, which until then was a spin.)
+  const oppMax = world.oppLock > maxLock ? maxLock + (world.oppLock - maxLock) * sliding : maxLock;
+  const capLock = (t) => { const m = t * align > 0 ? oppMax : maxLock; return Math.max(-m, Math.min(m, t)); };
+  let target = capLock((steerIn * lockIn + align * follow * auto) * ease);
   // (?inward=1, key held into the turn: the slide-following part never takes the wheels past the drawn ceiling either;
   // in a tight floored turn it had topped them out at full lock, 0.6 deg over the line at 31-40 km/h)
   if (inwardOn && !input.steerDirect && Math.abs(steerIn) >= 0.9 && Math.sign(target) === Math.sign(steerIn) && steerIn * car.yawRate >= -0.1)
@@ -1516,7 +1523,8 @@ function substep(car, input, world, dt) {
     // stop), with a little of the slide's caster since the wheel cannot push back, and kept within a
     // little past the grip limit around the slide so a quick turn at speed cannot tip the car over.
     const want = steerIn * maxLock + align * CASTER * 0.5 * (1 - held);
-    target = Math.max(-maxLock, Math.min(maxLock, Math.max(align - lock * 1.15, Math.min(align + lock * 1.15, want))));
+    // (a wheel's own stops stay where they are: only the slide's share of the lock may pass them, world.oppLock)
+    target = capLock(Math.max(align - lock * 1.15, Math.min(align + lock * 1.15, Math.max(-maxLock, Math.min(maxLock, steerIn * maxLock)) + (want - steerIn * maxLock))));
     rate = 7;
   }
   const ds = target - car.steer;

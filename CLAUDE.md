@@ -403,7 +403,8 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   over 0.2 m past a white line, the one nearest the track counting, +2 s, over 1.2 m +5 s, either side, a kerb past the
   line as the grass is, once a lap for each bend with the halves of the straights beside it; the right side by the pit
   lane is free. The server counts from the replay's places and headings with 0.4 m of leeway. `node
-  tools/rapla-limits-test.mjs` (dev server, 1 minute) holds it. A race at Rapla charges none yet: the race's follower
+  tools/rapla-limits-test.mjs` (dev server, 1 minute) holds it. The lap's drift score stops at the same line (`src/race/driftscore.js`,
+  `DRIFT_V` 3), not at the car's middle a metre past the track's width. A race at Rapla charges none yet: the race's follower
   keeps no headings.
 - `node tools/rapla-sm-test.mjs` (dev server, 3 minutes) holds the buttons, the surfaces, the bus's clearance, a car under
   the bridge, the railing, the closed ends, a trestle, a bot's laps and the server's check of them;

@@ -1967,12 +1967,12 @@ export class Lobby extends DurableObject {
     if (this.city !== 'rapla') return null;
     return (this.drules ??= (async () => {
       if (this.meta('drift-rules') === String(DRIFT_V)) return;
-      for (const r of this.sql.exec('SELECT id, pts, data FROM driftlaps').toArray()) {
+      for (const r of this.sql.exec('SELECT id, car, pts, data FROM driftlaps').toArray()) {
         let pts = -1;
         try {
           const a = (await gunzip(new Uint8Array(r.data), 2000000)).split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
           for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
-          pts = driftOf(this.course.LAP, data, n, f);
+          pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[r.car]));
         } catch (err) { console.error('drift recount', r.id, err); }
         if (pts < 0 || pts === r.pts) continue;
         if (pts < DRIFT_LEAST) this.sql.exec('DELETE FROM driftlaps WHERE id = ?', r.id);
@@ -2022,7 +2022,7 @@ export class Lobby extends DurableObject {
         // (the samples as whole numbers again, each the sum of its changes: what the page counted from)
         const a = raw.split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
         for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
-        pts = driftOf(this.course.LAP, data, n, f);
+        pts = driftOf(this.course.LAP, data, n, f, dimsOf(CARS[car]));
         // and the car turned as the server saw it turned while the lap was driven (worker/driftcheck.js): of the
         // lap's rows by the server's clock, one whose headings the drive has
         if (pts >= DRIFT_LEAST) {

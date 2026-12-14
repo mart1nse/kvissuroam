@@ -12,7 +12,10 @@
 //     DRIFT_SPIN (that is a spin, or going backwards), and nothing in a tenth of a second the car turned more than
 //     SPIN_STEP in
 //   - the speed: more for a faster slide (x 1 at V_REF, between V_LO and V_HI times), nothing under V_MIN
-//   - on the tarmac: the car's middle within the track's own width (and EDGE past it: a kerb)
+//   - on the track, by the lap's own track limits (src/race/raplalimits.js; Martin 14 Dec 2026, of that rule: "perhaps the
+//     drift will stop only also then reaching this treshold?"): until all four wheels are more than 0.2 m past a white
+//     line. Until then it was the car's middle within the track's width and EDGE past it, which is still the rule on
+//     the open side by the pit lane, where the limits judge nothing
 //   - forwards along the lap: a metre of the lap counts the first time the car gets that far, so circles on the spot,
 //     a second go at a corner after R and driving back and forth add nothing
 //   - the combo, as the Audru drift run of 7 Dec 2026 had it (Martin 14 Dec: "use the same drift scoring metrics
@@ -24,8 +27,10 @@
 
 export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 100;     // degrees
 export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.0;            // (src/race/driftrules.js of the Audru run)
-export const DRIFT_V = 2;                                           // the rules' number: the server counts its kept laps again when it changes
+export const DRIFT_V = 3;                                           // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
+import { raplaLimits, DIMS, FREE } from './raplalimits.js';
+
 const V_MIN = 6, V_REF = 15, V_LO = 0.5, V_HI = 2;                  // m/s (21.6 and 54 km/h), and the speed's share
 const SPIN_STEP = 0.5;                                              // rad of heading in one sample
 const EDGE = 1.0;                                                   // m past the track's half width
@@ -37,6 +42,8 @@ export const DRIFT_LEAST = 100;                                     // a lap und
 
 // LAP: the lap's json (pts, hw, length)
 export function driftScorer(LAP) {
+  const limits = raplaLimits(LAP);
+  let lhint = -1;
   const P = LAP.pts, HW = LAP.hw, N = P.length;
   const S = new Float64Array(N + 1);
   for (let i = 1; i <= N; i++) S[i] = S[i - 1] + Math.hypot(P[i % N][0] - P[i - 1][0], P[i % N][1] - P[i - 1][1]);
@@ -58,11 +65,14 @@ export function driftScorer(LAP) {
     hint = ni;
   };
   return {
-    reset() { has = false; hint = -1; cum = far = sum = ang = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = 0; lost = false; },
+    reset() { has = false; hint = -1; lhint = -1; cum = far = sum = ang = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = 0; lost = false; },
     // one sample: the car's place (m) and heading (rad); the points it added
-    step(x, z, yaw) {
+    // (dims: the car's wheels, raplalimits.js dimsOf)
+    step(x, z, yaw, dims = DIMS) {
       near(x, z);
-      const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = nd2 <= (HW[ni] + EDGE) ** 2;
+      const out = limits.least(x, z, yaw, dims, has && Math.hypot(x - px, z - pz) <= HOP ? lhint : -1);
+      lhint = limits.last;
+      const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = out === null ? nd2 <= (HW[ni] + EDGE) ** 2 : out <= FREE;
       let add = 0, drop = !on;
       ang = 0; live = false; lost = false;
       if (has) {
@@ -115,8 +125,8 @@ export function driftScorer(LAP) {
 
 // a whole drive's score. data: its samples as replay.js keeps them (whole numbers, f values a sample: place in cm,
 // heading in thousandths of a radian), n of them
-export function driftOf(LAP, data, n, f = 21) {
+export function driftOf(LAP, data, n, f = 21, dims = DIMS) {
   const sc = driftScorer(LAP);
-  for (let i = 0; i < n; i++) sc.step(data[i * f] / 100, data[i * f + 1] / 100, data[i * f + 3] / 1000);
+  for (let i = 0; i < n; i++) sc.step(data[i * f] / 100, data[i * f + 1] / 100, data[i * f + 3] / 1000, dims);
   return sc.points;
 }

@@ -83,23 +83,29 @@ export function raplaLimits(lap) {
     }
     return Math.sqrt(best) * sign;
   }
-  // how far the car is over a line with all four wheels: null, or [part, m its innermost wheel is past the line]
-  function over(x, z, yaw, dims, hint = -1) {
+  // m the car's innermost wheel is past a white line: under 0 while any wheel is on the track's side of it, null on the
+  // open side by the pit lane (nothing is judged there)
+  function least(x, z, yaw, dims, hint = -1) {
     let i = nearest(x, z, hint);
     if (hint >= 0 && Math.abs(((i - hint + N + N / 2) % N) - N / 2) >= 38) i = nearest(x, z, -1);
     last = i;
     const lat = (x - P[i][0]) * NX[i] + (z - P[i][1]) * NZ[i];
-    // (its middle is well between the lines, as nearly always)
-    if (Math.abs(lat) < HW[i]) return null;
+    // (its middle is between the lines, as nearly always)
+    if (Math.abs(lat) < HW[i]) return -1;
     const k = lat >= 0 ? 0 : 1;
     if (k === 0 && open(i)) return null;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [a, b, h] = dims;
-    let least = Infinity;
+    let m = Infinity;
     for (let w = 0; w < 4; w++) {
       const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v);
-      if (d < least) least = d;
+      if (d < m) m = d;
     }
-    return least > 0 && least < DEEP ? [K[i], least] : null;
+    return m;
+  }
+  // how far the car is over a line with all four wheels: null, or [part, m its innermost wheel is past the line]
+  function over(x, z, yaw, dims, hint = -1) {
+    const m = least(x, z, yaw, dims, hint);
+    return m !== null && m > 0 && m < DEEP ? [K[last], m] : null;
   }
   // the seconds of a drive (xs, zs, yaws: its samples), margin metres more before anything counts
   function penIn(xs, zs, yaws, dims, margin = 0) {
@@ -115,7 +121,9 @@ export function raplaLimits(lap) {
     for (const d of worst) s += d > FREE + STEP + margin ? PEN : d > FREE + margin ? LIGHT : 0;
     return s;
   }
-  return { over, penIn, starts, part: (i) => K[i], get last() { return last; } };
+  return { over, least, penIn, starts, part: (i) => K[i], get last() { return last; } };
 }
 // a car's dims from its figures (src/cars/specs.js; as physics.js has its wheels)
-export const dimsOf = (spec) => [spec.wheelbase * spec.cgFront, spec.wheelbase * (1 - spec.cgFront), spec.track / 2];
+// (a car nobody knows the figures of is taken as the 190E)
+export const DIMS = [1.25, 1.41, 0.714];
+export const dimsOf = (spec) => !spec?.wheelbase ? DIMS : [spec.wheelbase * spec.cgFront, spec.wheelbase * (1 - spec.cgFront), spec.track / 2];

@@ -145,16 +145,44 @@ function paint(vectors) {
 // ---- the lorry tyres laid flat by the gravel: along the inside of each bend, and one each side of a jump's top
 // (the jumps' tops: the course points tools/race/rapla-sm-ground.py prints)
 const JUMPS = [66, 110, 126, 191, 252, 280];
-const BENDS = [[22, 46, 1, 3], [84, 112, 1, 5], [140, 162, -1, 4], [212, 244, 1, 4]];      // from, to, the inside (1 left, -1 right), every so many metres
+const BENDS = [[22, 46, 1, 3], [84, 112, 1, 5, 1.5], [140, 162, -1, 4], [212, 244, 1, 4]];      // from, to, the inside (1 left, -1 right), every so many metres, m further off (the air photo's own sand past the paint)
+const SOFT = 0.7;
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 const TYRES = (() => {
   const out = [], put = (i, side, clear = 0) => {
     const w = (side > 0 ? WL[i] : WR[i]) + LORRY_R + 0.3 + clear, x = P[i][0] + NX[i] * side * w, z = P[i][1] + NZ[i] * side * w;
     if (out.every((t) => Math.hypot(t.x - x, t.z - z) > 1.6)) out.push({ x, z, nx: -NX[i] * side, nz: -NZ[i] * side });
   };
-  for (const i of JUMPS) { put(i, 1); put(i, -1); }
+  // (the low second jump stands at the second bend's way out: its inside tyre is the bend's)
+  for (const i of JUMPS) { put(i, i === 110 ? -1 : 1); put(i, -1); }
+  const J = out.length;
   // (the bends' tyres a metre clear of the gravel: Martin, "move the tires everywhere one meter away from the road (except jumps)")
-  for (const [a, b, side, step] of BENDS) for (let i = a; i <= b; i += step) put(i, side, 1);
+  for (const [a, b, side, step, more = 0] of BENDS) for (let i = a; i <= b; i += step) { const n = out.length; put(i, side, 1 + more); if (out.length > n) out[n].clear = LORRY_R + 1 + SOFT + more; }
+  // ...a metre clear of the gravel's edge wherever it runs, not only at the tyre's own course point: inside a bend whose
+  // gravel is wider at the apex the points' ways to the left meet, and a tyre set out from one point lay on the gravel
+  // that another's width had put there (Martin: "Move the tires aswell in the apex")
+  const CLEAR0 = LORRY_R + 1 + SOFT;      // (the paint fades out over SOFT m past the border: a metre from the gravel as it is seen)
+  for (let k = J; k < out.length; k++) {
+    const t = out[k], CLEAR = t.clear || CLEAR0;
+    for (let n = 0; n < 12; n++) {
+      const w = find(t.x, t.z), side = (t.x - P[w.i][0]) * NX[w.i] + (t.z - P[w.i][1]) * NZ[w.i] >= 0 ? 1 : -1;
+      const B = side > 0 ? SM.L : SM.R;
+      let best = Infinity, qx = 0, qz = 0, sx = 0, sz = 0;
+      for (let i = Math.max(1, w.i - 30); i <= Math.min(D0, w.i + 30); i++) {
+        const a = B[i - 1], b = B[i], ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez || 1;
+        const u = Math.max(0, Math.min(1, ((t.x - a[0]) * ex + (t.z - a[1]) * ez) / l2)), x = a[0] + ex * u, z = a[1] + ez * u;
+        const d = (t.x - x) ** 2 + (t.z - z) ** 2;
+        if (d < best) { best = d; qx = x; qz = z; sx = ex; sz = ez; }
+      }
+      // which side of the edge the tyre is on: by the edge's own way there (its outside is the course's `side`)
+      const d = Math.sqrt(best), sl = Math.hypot(sx, sz) || 1, ox = sz / sl * side, oz = -sx / sl * side;
+      const outside = (t.x - qx) * ox + (t.z - qz) * oz >= 0, sd = outside ? d : -d;
+      if (Math.abs(CLEAR - sd) < 0.03) break;
+      const ux = d > 0.05 ? (t.x - qx) / d * (outside ? 1 : -1) : ox, uz = d > 0.05 ? (t.z - qz) / d * (outside ? 1 : -1) : oz;
+      t.x += ux * (CLEAR - sd); t.z += uz * (CLEAR - sd); t.nx = -ux; t.nz = -uz;
+    }
+  }
+  for (let k = out.length - 1; k > J; k--) if (out.slice(J, k).some((t) => Math.hypot(t.x - out[k].x, t.z - out[k].z) < 1.6)) out.splice(k, 1);
   return out;
 })();
 let tyres = null;

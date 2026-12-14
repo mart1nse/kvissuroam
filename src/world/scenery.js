@@ -583,6 +583,14 @@ function leafyNow() {
   if (pools) pools.touch();
 }
 
+// Every tree as its flat picture, or back as they were, for a small look at the scene inside a frame (the car's
+// reflections, src/reflect.js: the leafy trees are most of a wood's triangles, and that look is a few hundred pixels a
+// side). Only the shaders' distance and the pool's being drawn change: nothing is built, the pool is not filled anew.
+export function treesFlat(on) {
+  if (realTrees) realTrees.setLod(on ? 0 : leafy);
+  if (pools) pools.group.visible = !on;
+}
+
 function treePools(real, world, opts) {
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();

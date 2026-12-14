@@ -226,6 +226,23 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the road towards it, cut by the trees' shadows (the sun's light that arrived is read back from what the surface was
   lit with: no second look into the shadow's picture). Lines in the ground's own program behind a define, so a page
   has one ground program as before. No mirror pictures of the surroundings in the road: that is a wet road's.
+- The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` tries it on a
+  phone; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
+  than the actual world"). A look round from the car, five pictures of 256 pixels, one a frame, written over the sky's
+  picture in the one environment every material reads; seven frames a round. Desktops on the levels with the full
+  shadow (`fxReflect` in `applyFx`). What keeps it free of hitches and light:
+  - The pictures are marked as the frame's own is, and a look draws only what the frame itself has drawn before
+    (`userData.seen`, set by `src/still.js` while `haze.marks` is on): a thing first drawn in a look would get its
+    program made there.
+  - A look is thinned (`haze.aside`, `REFLECT_THIN` in `src/main.js`): every tree its flat picture, the sharp ground
+    within 25 m, nothing with `userData.within`, nothing small from there. About 115 thousand triangles in 40 to 50
+    pieces. Something new of many triangles round a track says what it is in a look: `haze.inAside(it, false)` leaves
+    it out (the undergrowth, the tyre piles, the skid marks), and a simple stand-in sharing its places is shown there
+    alone with `haze.inAside(standIn, true)` (`standIn` in `src/world/rpl/wraps.js`: the wrapped wall, 60 triangles a
+    block for 1680).
+  - How strongly the paint shows it is the look's `mirror` (1.8; a clear coat gives back a twenty-fifth of what is
+    before it, and at 1 the wood could hardly be told). `node tools/look-test.mjs` holds that the looks go on a
+    desktop's Rapla page and nowhere else.
 - Trying values (`lookGet` and `lookPut` in `src/main.js`): the address takes them by name,
   `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the

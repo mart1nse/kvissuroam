@@ -10,7 +10,7 @@
 // through the work queue when the car comes within 420 m and the squares it stands in are loaded.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
-import { still } from '../../still.js';
+import { still, haze } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { realTreeKit } from '../scenery.js';
 import { inOpen } from './kart.js';
@@ -69,6 +69,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
     im.instanceMatrix.needsUpdate = true;
     im.name = 'undergrowth';
     im.matrixAutoUpdate = false;
+    haze.inAside(im, false);          // (not in the small looks round the car that its paint mirrors: the flat trees are the wood there)
     yield;
     group.add(im);
   }

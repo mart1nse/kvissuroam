@@ -381,6 +381,8 @@ export function createTerrain(world, renderer, opts) {
       mesh.matrixAutoUpdate = false;
       mesh.renderOrder = -8;
       mesh.visible = false;
+      // (its square, for the small looks round the car: src/still.js leaves a far one out of them)
+      mesh.userData.farGround = [co.x0 + c0 * co.res, co.z0 + r0 * co.res, co.x0 + c1 * co.res, co.z0 + r1 * co.res];
       group.add(mesh);
       tiles.push(mesh);
     }
@@ -632,6 +634,9 @@ export function createTerrain(world, renderer, opts) {
         const mesh = new THREE.Mesh(geo, matLow);
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
+        // (the square it covers: a small look round the car draws the sharp ground only near it, haze.aside in src/still.js)
+        const sharp = [x0, z0, x0 + tile, z0 + tile];
+        mesh.userData.sharpGround = sharp;
         group.add(mesh);
         // bridge spans and tunnel lids in this tile share its material
         const id = `${s.sx}_${s.sz}_${tx}_${ty}`, topRect = tops[id] || null;
@@ -640,6 +645,7 @@ export function createTerrain(world, renderer, opts) {
           const top = new THREE.Mesh(cardOnly(dg), matLow);
           top.receiveShadow = true;
           top.matrixAutoUpdate = false;
+          top.userData.sharpGround = sharp;
           group.add(top);
           mesh.userData.deck = top;
         }
@@ -656,6 +662,7 @@ export function createTerrain(world, renderer, opts) {
           const km = new THREE.Mesh(cardOnly(kg), matLow);
           km.receiveShadow = true;
           km.matrixAutoUpdate = false;
+          km.userData.sharpGround = sharp;
           group.add(km);
           mesh.userData.kerb = km;
         }

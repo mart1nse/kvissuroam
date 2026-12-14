@@ -65,8 +65,12 @@ const geo = await p.evaluate(async (SM) => {
 check('gravel round the loop', geo.loop.every((c) => c === 2), geo.loop.join(' '));
 check('tarmac where the course shares the kart track', geo.tarmac.every((c) => c === 1), geo.tarmac.join(' '));
 check('tarmac on the track under the bridge', geo.under.length > 5 && geo.under.every((c) => c === 1), geo.under.join(''));
-const right = geo.clear.filter(([s]) => s <= geo.width / 2 + 0.5), least = Math.min(...right.map((q) => q[1]));
-check('a bus (3.3 m) clears the bridge over the pit lane and the track\'s right-hand half', least >= 3.38, `least ${least.toFixed(2)} m; at the track's far edge ${geo.clear[geo.clear.length - 1][1]} m`);
+// (since the bridge starts later, Martin's red line from the paddock's ground: it is still climbing over the pit lane,
+// where a car and a van pass under it and a bus does not; over the track's right-hand half the bus does)
+const right = geo.clear.filter(([s]) => s >= 0 && s <= geo.width / 2 + 0.5), least = Math.min(...right.map((q) => q[1]));
+check('a bus (3.3 m) clears the bridge over the track\'s right-hand half', least >= 3.38, `least ${least.toFixed(2)} m; at the track's far edge ${geo.clear[geo.clear.length - 1][1]} m`);
+const pit = Math.min(...geo.clear.filter(([s]) => s < 0).map((q) => q[1]));
+check('...and a car (2.2 m) the pit lane under its climb', pit >= 2.2, `least ${pit.toFixed(2)} m`);
 
 // ---- under the bridge down the start straight, as a kart lap goes
 const under = await p.evaluate(async () => {

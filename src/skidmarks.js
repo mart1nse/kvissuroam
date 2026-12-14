@@ -414,7 +414,8 @@ export function createSkidMarks(world) {
     const s = world.surfaceAt(x, z);
     return world.gravelAt && (s !== 1 || world.gravelOverPaved) && s !== 4 && world.gravelAt(x, z) > 0.5 ? LOOK.GRAVEL : GRID[s];
   };
-  const lookAt = (x, z, y) => (deck(x, z, y) ? LOOK.PAVED : 0) || groundLook(x, z) || laid(x, z) || 0;
+  // (a deck the place says is gravel, Rapla's supermoto bridge, is gravel here too: Martin, "convert the bridge gravel to act as gravel")
+  const lookAt = (x, z, y) => (deck(x, z, y) ? (world.surfaceAt(x, z, y) === 2 ? LOOK.GRAVEL : LOOK.PAVED) : 0) || groundLook(x, z) || laid(x, z) || 0;
 
   // one quad from the wheel's last point to a new one (its look L, colour C)
   function quad(w, lx, ly, lz, rx, ry, rz, a, v, L, C, s = 0) {

@@ -444,7 +444,7 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
 - The bridge (`src/world/rpl/supermoto.js`) is a deck the place adds and draws itself (`world.decks`, `own`), with its
   railings in the deck's `rail`, ledges along its closed low ends (a car on the ground within 1.1 m under a deck's top is
   lifted onto it otherwise), trestles through `world.addPiers`, and gravel under the wheels by a wrap of
-  `world.surfaceAt` (a deck is tarmac to the map). Its underside is 3.4 m or more over the pit lane and the track's
+  `world.surfaceAt` (a deck is tarmac to the map). Its underside is 3.4 m or more over the track's
   right-hand half (a bus is 3.3 m) and comes down from the track's middle on. Nothing of it stands on the tarmac: one span
   over the pit lane, the grid's strip and the track.
 - Where two laps share ground, each lap's panel and H go by whose own ground the car is on (`smOwn`: the gravel from 3 m
@@ -494,6 +494,25 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   a bend's tyres are now moved to a metre from the border wherever it runs, counted from the gravel as it is seen
   (`SOFT`, the paint's fade; a bend's fifth figure in `BENDS` is more for the photo's sand), and the low second jump's
   inside tyre is the bend's.
+- The bridge starts later and the gravel is tidied (Martin, late the same evening, a red line drawn from the paddock's
+  ground up to the deck and an outline at its far foot: "add tarmac when coming down the bridge to the light blue area.
+  convert the bridge gravel to act as gravel. make the transition from gravel to the bridge ... smoooth, the pridge is
+  horizontal with its edge ... make the ends meet. the gravel track, make it more smoother regardin the bumps on the
+  track and also on the edges. however do keep all the banking. and is it possible to start the bridge later (following
+  the red line)? so there would be more jumps"). The course now comes down the last tabletop's far face to the paddock
+  and the deck begins on the ground 19.5 m further along its line (`DECK_START`), climbing 16 % to its full height
+  3.5 m before the track's west edge: the bus still passes on the track's right-hand half (3.43 m), over the pit lane
+  it is a car's and a van's height (2.5 to 3.3 m). The kart track's tyre row by the pit lane leaves its stacks out
+  under the low ramp (`smDeckLow`): a stack under a deck under about 3 m stops a car up on it. The ground
+  (`rapla-sm-ground.py`, its tidy step): at each point of the course a parabola fitted to the fitted ground between the
+  borders, evened along the course over a metre or two, easing out over 3.5 m past the borders, the tilt going to none
+  at the deck's foot; banking within 0.3 % of what it was, the jumps nine tenths of their height. Fit between the
+  borders only: half a metre more took a third off a bend's banking, because a berm falls away past its crest. A second
+  run of that tool still moves a few nodes: once after `rapla-ground.py`. The far foot's ground to the hairpin's inside
+  edge is tarmac (`APRON` in `supermoto.js`: paint, the grid and the wrap of `world.surfaceAt`). And a deck that is
+  gravel is gravel for the tyre marks too (`src/skidmarks.js` asks the surface with the car's height), and no tyre
+  smoke comes off a car whose ground is gravel (`src/smoke.js`): both read the map under the deck before. After the
+  course changes: `rapla-supermoto.py`, `rapla-sm-ground.py`, `rapla-supermoto.py` again, `rapla-damp.py`.
 - The bridge's look (Martin, the same evening: "created/painted with plain colors ... no depth, details and grain etc.
   perhaps convert it to a more virtual cool looking bridge"): still one merged mesh of flat faces in their own colours,
   now multiplied by a grain picture of four tiles (`grainAtlas` in `supermoto.js`, 256 pixels, 128 on a phone: steel

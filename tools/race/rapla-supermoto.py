@@ -6,8 +6,9 @@ create a timed gravel loop. lets call the main circuit just KART and the gravel 
 clear the bus on the ideal line (right hand side of the start finish side and it can start coming lower on the track
 after the ideal trajectory line)").
 
-The last tabletop stands 1.5 to 3 m over everything east of it (its top is 68.0 m, the paddock 65.0, the track 64.9), so
-the bridge starts from its top, at its east brow, and has under a metre to climb.
+The last tabletop stands 1.5 to 3 m over everything east of it (its top is 68.0 m, the paddock 65.0, the track 64.9). The
+bridge first started from its top; since the same evening the course comes down its far face and the deck begins on the
+paddock's ground (DECK_START), climbing over the pit lane.
 
 The real loop leaves the kart track's tarmac on the outside of its north hairpin, runs west over a tabletop into the
 wood, south through it over a second jump, round a berm and a third jump to the wood's south-west corner, back east
@@ -64,7 +65,12 @@ SHIFT = [((-62.3, -20.3), 1.5, 3), ((-81.2, 75.8), -1.0, 3)]
 # of the line first drawn, clear in the air photo out in the open (Martin, of the plain gravel's patches showing beside the
 # course: "these werenot correct? whatis the correct lin ether"), and the tabletop's top in the lidar with it
 SLIDE = [[((-4.3, -29.7), 0.0), ((-17.1, -34.8), 2.6), ((-31.1, -34.5), 2.8), ((-36.1, -35.3), 3.6), ((-43.1, -35.8), 3.2), ((-55.3, -31.9), 0.0)]]
-DECK_FROM = (-47.5, 70.1)                              # where the bridge begins: the last tabletop's top, at its far (east) brow
+DECK_FROM = (-47.5, 70.1)                              # where the bridge's line begins: the last tabletop's top, at its far (east) brow
+# ...and how far along that line the deck itself begins (Martin, a red line drawn on a picture from the paddock's ground up
+# to the deck over the pit lane: "is it possible to start the bridge later (following the red line)? so there would be more
+# jumps"): the course comes down the tabletop's far face to the paddock first, and the deck climbs from the ground there
+DECK_START = 19.5
+RAMP_TOP = 3.5                                         # m before the track's west edge the climb is done
 DECK_CORNER = (-27.8, 71.0)                            # where its two straights would meet, at the paddock's edge
 DECK_BEARING = 29.5                                    # degrees east of north: the long straight over the track
 DECK_R = 14.0                                          # m, the arc between them
@@ -124,15 +130,16 @@ for k in range(int(DECK_R * turn / 0.5) + 1):
     a = ang0 - k * 0.5 / DECK_R                                      # (a left turn with z south: the angle falls)
     line.append(centre + DECK_R * np.array([math.cos(a), math.sin(a)]))
 line += [a1 + d1 * u for u in np.arange(0.25, EDGE_T - DECK_SHORT, 0.5)] + [end]
-deck_line = np.array(line)
+full_line = np.array(line)
+deck_line = full_line[int(round(DECK_START / 0.5)):]
 
 # ---- the whole middle line: tarmac, gravel, bridge; a smooth closed curve through them, 1 m a point
 edge_in = a1 + d1 * EDGE_T
 ctrl = [tuple(edge_in + d1 * 0.0)] + TARMAC + WAY
 free = np.array(ctrl)
 # (the bridge's own line is kept as it is: the curve is fitted through its points too, thinned to 2 m)
-allp = np.vstack([free, deck_line[::4], deck_line[-1:]])
-w = np.r_[np.ones(len(free)), np.full(len(deck_line[::4]) + 1, 30.0)]
+allp = np.vstack([free, full_line[::4], full_line[-1:]])
+w = np.r_[np.ones(len(free)), np.full(len(full_line[::4]) + 1, 30.0)]
 tck, _ = splprep([np.r_[allp[:, 0], allp[0, 0]], np.r_[allp[:, 1], allp[0, 1]]], w=np.r_[w, w[0]], s=len(allp) * 0.02, per=True, k=3)
 uu = np.linspace(0, 1, 20001)
 fx, fz = splev(uu, tck)
@@ -191,20 +198,24 @@ dcum = np.r_[0, np.cumsum(np.hypot(*np.diff(DP, axis=0).T))]
 g = ground(DP[:, 0], DP[:, 1])
 on = np.array([kart(*p) for p in DP])                     # (kart point, metres right of its line, half width)
 over = np.abs(on[:, 1]) < on[:, 2]                        # over the start straight's tarmac (between its white lines)
-tk = np.nonzero(over & (dcum > 30))[0]
+tk = np.nonzero(over & (dcum > 12))[0]
 s_w, s_e = dcum[tk[0]], dcum[tk[-1]]                      # the track's west (right-hand) and east edges along the bridge
 g_track = float(g[tk].max())
 s_mid = (s_w + s_e) / 2
 top, low = g_track + CLEAR + SLAB, g_track + LOW + SLAB
 # knots: station, height; straight grades between them, rounded by a running mean (the vertical curves)
 PIT = s_w - 9.0                                           # the pit lane's west side, about (its tyre row)
-knots = [(-30, g[0]), (0, g[0]), (5, g[0]), (PIT, top), (s_mid + 1.5, top), (s_e + 1.5, low), (dcum[-1] - 3, g[-1] + 0.04), (dcum[-1], g[-1]), (dcum[-1] + 30, g[-1])]
+FOOT = 2.5                                                # m of the deck lying on the ground before it climbs (its rounding's room)
+g_foot = float(np.interp(FOOT, dcum, g))
+knots = [(-30, g[0]), (0, g[0]), (FOOT, g_foot), (s_w - RAMP_TOP, top), (s_mid + 1.5, top), (s_e + 1.5, low), (dcum[-1] - 3, g[-1] + 0.04), (dcum[-1], g[-1]), (dcum[-1] + 30, g[-1])]
 fine = np.arange(-30, dcum[-1] + 30, 0.25)
 y = np.interp(fine, [k[0] for k in knots], [k[1] for k in knots])
 def run(v, m):
     k = np.ones(int(m / 0.25)) / int(m / 0.25)
     return np.convolve(np.pad(v, len(k), mode='edge'), k, mode='same')[len(k):-len(k)]
-y = run(run(y, 7.0), 5.0)
+# (the climb's foot is rounded over 5 m only, so that the deck leaves the ground where it begins; the rest over 12)
+f_ = np.clip((fine - 8) / 6, 0, 1); f_ = f_ * f_ * (3 - 2 * f_)
+y = run(run(y, 3.0), 2.0) * (1 - f_) + run(run(y, 7.0), 5.0) * f_
 DY = np.interp(dcum, fine, y)
 DY[0], DY[-1] = g[0], g[-1]
 grade = np.gradient(DY, dcum)

@@ -1661,11 +1661,12 @@ async function boot() {
   // should be like audru, make this a default for future tracks too"). In Tartu and Tallinn each axle's middle speaks
   // for both its wheels, as it did when their boards were driven.
   world.wheelGround = !TARTU && !TALLINN;
-  // Rapla: the wheels turn a touch further against a slide, 40 degrees where every other city stops at 34 (physics.js
+  // Rapla: the wheels turn further against a slide, 50 degrees where every other city stops at 34 (physics.js
   // world.oppLock; Martin 14 Dec 2026, with the kart track's drift scores: "a rapla-only change for allowing just a otuch
   // more steering angle aswell for opposite lock"). Nothing changes for a car that grips, so a lap's time is as before;
-  // ?opplock=0 the old stops.
-  if (RAPLA && params.get('opplock') !== '0') world.oppLock = 0.7;
+  // ?opplock=0 the old stops. 40 degrees at first; the same afternoon, told that a grassroots drift car has 45 to 55 and
+  // a pro car 60 to 70: "lets go for 50 yes".
+  if (RAPLA && params.get('opplock') !== '0') world.oppLock = 50 * Math.PI / 180;
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.

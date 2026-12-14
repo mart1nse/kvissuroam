@@ -758,11 +758,7 @@ if (DAMP_ON) new THREE.TextureLoader().load(`${DATA}kart-damp.png`, (t) => {
   sendTex(t);
   DAMP.tex.value = t; DAMP.rect.value.set(-110, -190, 1 / 320, DAMP_V.value);
 });
-<<<<<<< Updated upstream
 const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON && RAPLA ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON && RAPLA ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
-=======
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'dewcov' || k === 'line' ? (SHEEN_ON && RAPLA ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
->>>>>>> Stashed changes
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -775,7 +771,7 @@ function lookPut(k, v) {
     DUSK.value = Math.min(0.95, Math.max(0, v));
     lights.sun.intensity = DUSK.sun * (1 - DUSK.value); lights.hemi.intensity = DUSK.hemi * (1 - DUSK.value);
   }
-  else if (k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'dewcov' || k === 'line') DAMP[k].value = Math.max(0, v);
+  else if (k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line') DAMP[k].value = Math.max(0, v);
   else if (k === 'puddle') DAMP.pud.value = Math.max(0, v);
   else if (k === 'pudamt') DAMP.pudn.value = Math.min(1, Math.max(0, v));
   else if (k === 'dewamt') DAMP.dewn.value = Math.min(1, Math.max(0, v));
@@ -799,10 +795,7 @@ const LOOK_OPTS = {
   // (his second line for it, the same day at 16:37, with the mirror, shafts, lens, clouds and dust on the panel by then:
   // "save these settings now under option 2 and make 2 default that appears")
   // (and his third, 17:12, with the fog, the dust's size and the leaves: "new defaults")
-<<<<<<< Updated upstream
   // (his line of 14 Dec 23:35 Tallinn: "also new defaults")
-=======
->>>>>>> Stashed changes
   2: 'glow:0.45,blur:0.85,haze1:500,streak:0.8,gloss:0.1,mirror:2.8,shaft:2,lens:1.2,cloud:1,amber:0.45,damp:0.55,puddle:1.5,gravel:0.65,film:0.05,line:0.25,rough:0.25,patch:1,dew:1.25,dusk:0.6,mist:0.24,fdark:0.35,fgrain:0.05,dust:3.6,speck:0.1,leaves:0,curve:0.58,sat:0.8,vig:1.4,haze0:0,knee:0.92,spread:0.8,green:0.44,grain:0.012',
 };
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)

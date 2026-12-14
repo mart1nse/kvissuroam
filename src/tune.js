@@ -34,11 +34,7 @@ const ROWS = [
   ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05],
   ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05],
   ['dew', 'DAMP GRASS', 0, 1.5, 0.05],
-<<<<<<< Updated upstream
   ['dewamt', 'DAMP GRASS (AMOUNT)', 0, 1, 0.05],
-=======
-  ['dewcov', 'DAMP GRASS COVERAGE', 0, 2, 0.05],
->>>>>>> Stashed changes
   ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05],
   ['mist', 'FOG AROUND', 0, 0.8, 0.02],
   ['fdark', 'FOG DARKNESS', 0, 0.9, 0.05],

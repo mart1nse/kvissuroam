@@ -4615,7 +4615,7 @@ function frame(ts) {
     const roofOver = (x, z) => world.ceilAt(x, z, tg.y + 0.3);
     const roofNear = Math.min(roofOver(tg.x, tg.z), roofOver(tg.x + Math.sin(tg.yaw) * 7, tg.z - Math.cos(tg.yaw) * 7), roofOver(tg.x - cx * 4, tg.z - cz * 4)) < Infinity ? 1 : 0;
     camRoof = camSnap ? roofNear : camRoof + (roofNear - camRoof) * ease(3);
-    // (CLOSE: 0.75 of the distance and the eye a quarter lower, eased over half a second either way)
+    // (CLOSE: 0.75 of the distance and the eye a seventh lower (a quarter at first; Martin: "move it a bit higher"), eased over half a second either way)
     const wantClose = camView === 'close' || (!!WV && (camView === 'bonnet' || camView === 'bumper')) ? 1 : 0;
     closeMix = camSnap ? wantClose : closeMix + (wantClose - closeMix) * ease(5);
     const near = smooth(closeMix);
@@ -4643,7 +4643,7 @@ function frame(ts) {
     camTop0 = top;
     // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
     const down = Math.max(0, camSlope);
-    const eye = (2.35 + (cs.up ?? 0)) * (1 - 0.26 * near), eyeLook = (1.15 + (cs.look ?? 0)) * (1 - 0.12 * near);
+    const eye = (2.35 + (cs.up ?? 0)) * (1 - 0.14 * near), eyeLook = (1.15 + (cs.look ?? 0)) * (1 - 0.12 * near);
     camPos.set(tg.x - cx * camDist, camY + eye + (1.9 - eye) * camRoof + camDist * down * 1.35 * (1 - camRoof), tg.z - cz * camDist);
     // (kept over the ground under it; in a tunnel not lifted by the deck beside it, and kept under the ceiling)
     const floor = world.heightAt(camPos.x, camPos.z) + 0.9, ceil = camRoof > 0 ? roofOver(camPos.x, camPos.z) : Infinity;

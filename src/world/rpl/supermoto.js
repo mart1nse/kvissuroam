@@ -92,12 +92,28 @@ const FROM = G0 - 5;
 function gravelHere(x, z) {
   const w = find(x, z);
   if (w.i < FROM || w.out > 0) return false;
-  return w.i < D0 || w.i > D1 || UP[w.i - D0] < LOW;
+  return w.i < D0 || (w.i <= D1 && UP[w.i - D0] < LOW);
+}
+// ---- the tarmac from the bridge's far foot to the kart track (Martin, an outline drawn from the deck's end to the
+// hairpin's inside edge: "add tarmac when coming down the bridge to the light blue area"): the deck's width from a
+// metre under its end, opening to the left, as far as the track's own tarmac
+const APRON = (() => {
+  const e = DP[DN - 1], t = DT[DN - 1], lx = t[1], lz = -t[0], at = (along, left) => [e[0] + t[0] * along + lx * left, e[1] + t[1] * along + lz * left];
+  return [at(-1, HW + 0.2), at(3.2, HW + 0.9), at(8.5, HW + 2.2), at(8.5, -HW - 0.2), at(-1, -HW - 0.2)];
+})();
+function onApron(x, z) {
+  let inside = false;
+  for (let i = 0, j = APRON.length - 1; i < APRON.length; j = i++) {
+    const a = APRON[i], b = APRON[j];
+    if ((a[1] > z) !== (b[1] > z) && x < a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1])) inside = !inside;
+  }
+  return inside;
 }
 
 // ---- the map's grid of surfaces (for whatever reads the grid itself): gravel, from well clear of the kart track's own
 // stamps (src/world/rpl/kart.js FEEL_OUT) to the bridge's foot
 if (RAPLA) for (let i = G0 + 8; i < D0; i++) surfaceArea([SM.L[i], SM.L[i + 1], SM.R[i + 1], SM.R[i]], SURFACE.GRAVEL);
+if (RAPLA) surfaceArea(APRON, SURFACE.PAVED);
 
 // ---- the ground's paint
 function paint(vectors) {
@@ -105,7 +121,7 @@ function paint(vectors) {
   const out = (B, i, d) => { const e = B[i], p = P[i], l = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1; return [e[0] + ((e[0] - p[0]) / l) * d, e[1] + ((e[1] - p[1]) / l) * d]; };
   // (the bridge's far foot and the few metres from it to the kart track: to the course's last point)
   const lowFrom = D0 + ENDS[1][0] + Math.max(0, UP.slice(ENDS[1][0]).findIndex((u) => u < 0.6));
-  const runs = [[FROM, D0 + 2], [lowFrom, N - 1]];
+  const runs = [[FROM, D0 + 2], [lowFrom, D1 - 1]];
   const wob = (i, k) => 0.5 + 0.5 * Math.sin(i * 0.31 + k * 2.3) * Math.cos(i * 0.117 + k * 0.7);
   const EDGE = [-0.5, 1.2], BANDS = 8;
   for (const [a, b] of runs) {
@@ -140,6 +156,7 @@ function paint(vectors) {
     for (let i = b; i >= a; i--) ring.push(edge(i, -1));
     over.push({ cover: '#f00', outer: ring });
   }
+  over.push({ cover: '#f00', outer: APRON });
 }
 
 // ---- the lorry tyres laid flat by the gravel: along the inside of each bend, and one each side of a jump's top
@@ -226,9 +243,20 @@ export function smWorld(world) {
     const s = mapAt.call(this, x, z, y);
     if (!inBox(x, z)) return s;
     if (s === SURFACE.PAVED) return y !== undefined && x > deck.x0 && x < deck.x1 && z > deck.z0 && z < deck.z1 && this.deckUnder(x, z, y) === deck ? SURFACE.GRAVEL : s;
-    return s === SURFACE.GRASS && gravelHere(x, z) ? SURFACE.GRAVEL : s;
+    if (s !== SURFACE.GRASS) return s;
+    return gravelHere(x, z) ? SURFACE.GRAVEL : onApron(x, z) ? SURFACE.PAVED : s;
   };
   if (mapAt.map) world.surfaceAt.map = mapAt.map;
+}
+// is a point under the bridge where its top is less than `most` m over the ground (the kart track's tyre row by the pit
+// lane leaves its stacks out there: a stack under the low ramp stopped a car up on it)
+export function smDeckLow(x, z, most) {
+  for (let k = 0; k < DN; k++) {
+    if (UP[k] >= most) continue;
+    const dx = x - DP[k][0], dz = z - DP[k][1];
+    if (Math.abs(dx * DT[k][0] + dz * DT[k][1]) < 0.8 && Math.abs(dx * DT[k][1] - dz * DT[k][0]) < HW + 0.9) return true;
+  }
+  return false;
 }
 // is a point on the course or within d metres of its borders (the wood's shrubs keep off it: ./undergrowth.js)
 export function smNear(x, z, d) {

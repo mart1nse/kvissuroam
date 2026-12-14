@@ -48,6 +48,7 @@ F = 0.5                           # m, the lidar's ground gathered on this grid
 NEAR, FADE = 11.0, 5.0            # m from the gravel's middle line fitted in full, and the fade into the map beyond
 KART_FROM, KART_TO = 4.0, 6.5     # m past the kart track's white line: nothing of this tool before, all of it after
 EVEN = 0.5                        # how far each fitted node goes towards the mean of the nodes round it (Martin: "even out a touch")
+TIDY_ALONG, TIDY_TILT, TIDY_OUT = 0.8, 1.5, 3.5   # m: the heights evened along the course, the tilt, and the ease past the borders
 SMOOTH = 0.15                     # the pull towards a smooth sheet (a node's height against its four neighbours' mean)
 SX, SZ = 1, 1                     # the map square that has all of the loop
 
@@ -166,6 +167,56 @@ fit = (x0 + sol).reshape(nz, nx)
 # (evened out a touch: the fit holds every stone's worth of the lidar, a car's wheel is not a motocross bike's; each
 # node half way to the mean of its 6 m round it, which takes a tenth off a jump's top and a third off its sharpest face)
 fit = fit + EVEN * (ndimage.convolve(fit, np.array([[1, 2, 1], [2, 4, 2], [1, 2, 1]]) / 16, mode='nearest') - fit)
+# ---- tidied (Martin, the same evening: "the gravel track, make it more smoother regarding the bumps on the track and also
+# on the edges. however do keep all the banking"): across the gravel the ground becomes one even curve from border to
+# border at each point of the course (a parabola fitted to the fitted ground between the borders: its height, its tilt
+# and its hollow, so a bend's banking and a berm's dish stay and a lump on one side goes), those three evened along the
+# course over a metre or two (a jump keeps its shape and nine tenths of its height, a ripple goes); past the borders it
+# eases back into the fitted ground over TIDY_OUT. Towards the bridge's foot the tilt goes to none, so the deck's level
+# edge meets level ground ("the bridge is horizontal with its edge ... make the ends meet"). The fit is between the
+# borders only: a berm falls away past its crest, and a fit over half a metre more took a third off a bend's banking.
+def boxbil(Hb, x, z):
+    fx, fz = (np.asarray(x, float) - BX0) / HRES, (np.asarray(z, float) - BZ0) / HRES
+    c, r = np.clip(np.floor(fx).astype(int), 0, nx - 2), np.clip(np.floor(fz).astype(int), 0, nz - 2)
+    u, v = fx - c, fz - r
+    return (Hb[r, c] * (1 - u) + Hb[r, c + 1] * u) * (1 - v) + (Hb[r + 1, c] * (1 - u) + Hb[r + 1, c + 1] * u) * v
+
+
+ci = np.arange(G_A, G_B + 1)
+ct = P[np.minimum(ci + 1, len(P) - 1)] - P[ci - 1]
+ct /= np.hypot(ct[:, 0], ct[:, 1])[:, None]
+cl = np.stack([ct[:, 1], -ct[:, 0]], 1)                       # (to the left)
+cwl, cwr = np.hypot(*(PL[ci] - P[ci]).T), np.hypot(*(PR[ci] - P[ci]).T)
+cc = np.zeros((len(ci), 3))
+for k in range(len(ci)):
+    d = np.linspace(-cwr[k] + 0.3, cwl[k] - 0.3, 13)             # (between the borders only: a berm falls away past its crest)
+    hh = boxbil(fit, P[ci[k], 0] + cl[k, 0] * d, P[ci[k], 1] + cl[k, 1] * d)
+    cc[k] = np.polyfit(d, hh, 2)
+cc[:, 2] = ndimage.gaussian_filter1d(cc[:, 2], TIDY_ALONG, mode='nearest')
+cc[:, 1] = ndimage.gaussian_filter1d(cc[:, 1], TIDY_TILT, mode='nearest')
+cc[:, 0] = ndimage.gaussian_filter1d(cc[:, 0], TIDY_TILT, mode='nearest')
+cc[:, :2] *= smooth((len(ci) - 1 - np.arange(len(ci))) / 10.0)[:, None]       # (level at the bridge's foot)
+ctree = cKDTree(P[ci])
+nodes = np.stack([NXg.ravel(), NZg.ravel()], 1)
+_, k1 = ctree.query(nodes)
+# (each node's place along the course to a fraction of a point, and its distance to the left of the line there)
+ka, kb = np.clip(k1 - 1, 0, len(ci) - 1), np.clip(k1 + 1, 0, len(ci) - 1)
+seg = P[ci[kb]] - P[ci[ka]]
+sl = np.maximum(np.hypot(seg[:, 0], seg[:, 1]), 1e-6)
+u_ = np.clip(((nodes - P[ci[ka]]) * seg).sum(1) / sl ** 2, 0, 1)
+kf = ka + u_ * (kb - ka)
+at = lambda v: np.interp(kf, np.arange(len(ci)), v)
+base = np.stack([at(P[ci, 0]), at(P[ci, 1])], 1)
+lf = np.stack([at(cl[:, 0]), at(cl[:, 1])], 1)
+dd = ((nodes - base) * lf).sum(1)
+past = np.where(dd >= 0, dd - at(cwl), -dd - at(cwr))         # m past the border on its side
+dc = np.clip(dd, -at(cwr) - 1.0, at(cwl) + 1.0)
+ruled = at(cc[:, 2]) + at(cc[:, 1]) * dc + at(cc[:, 0]) * dc * dc
+tw = smooth(1 - (past - 0.5) / TIDY_OUT) * smooth((kf - 2) / 6.0)      # (and in from the kart track's side over a few metres)
+tw = tw * (np.hypot(*(nodes - base).T) < np.abs(dd) + 1.5)    # (not past the course's two ends)
+tidy = fit.ravel() + tw * (ruled - fit.ravel())
+print(f'tidied: {int((np.abs(tidy - fit.ravel()) > 0.03).sum())} nodes by over 3 cm, most {np.abs(tidy - fit.ravel()).max() * 100:.0f} cm')
+fit = tidy.reshape(nz, nx)
 new = old + W * (fit - old)
 H2 = H.copy()
 H2[r0:r1 + 1, c0:c1 + 1] = new

@@ -30,6 +30,7 @@ import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
 import { wrapBundles, wrapBlocks } from './wraps.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
+import { smDeckLow } from './supermoto.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
 import { kerbShapes, kerbBumps, kerbMesh } from './kerbs.js';
@@ -135,7 +136,7 @@ const TYRES = [
   ...row([4.2, 53.3], [10.8, 65.0], 0.62),               // the infield by the grid
   ...row([77.3, -76.1], [68.4, -66.8], 0.62),            // the infield of the long right-hander, two deep
   ...row([77.75, -75.65], [68.85, -66.35], 0.62),
-];
+].filter(([x, z]) => !smDeckLow(x, z, 3.4));               // (none under the supermoto bridge's ramp)
 const PILE_R = 0.31;
 // Outside the first bend (Martin, 13 Dec 2026, on the air photo beside his own picture of the game: "there is grass from
 // green line to teh wall. the wall is actually one row of one tire height lorry black tires, then a second row of black

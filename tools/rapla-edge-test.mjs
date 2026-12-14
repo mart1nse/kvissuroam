@@ -71,7 +71,8 @@ console.log(`kerb (${kerbed.length} places): grass begins ${span(kerbed.map((q) 
 console.log(`a read of the ground: ${r.us.mid.toFixed(2)} microseconds in the track's middle, ${r.us.rim.toFixed(2)} at its edge (the grid alone ${r.us.midMap.toFixed(2)} and ${r.us.rimMap.toFixed(2)})`);
 check('each wheel reads its own ground in Rapla', r.wheelGround === true);
 check('between the lines nothing but tarmac', r.inside === 0, `${r.inside} places`);
-const offPlain = plain.filter((q) => Math.abs(q[2] - 0.15) > 0.03);
+// (the hairpin's inside at lap points 448 to 452 is the tarmac apron at the supermoto bridge's foot: tarmac runs on there)
+const offPlain = plain.filter((q) => Math.abs(q[2] - 0.15) > 0.03 && !(q[0] < 0 && q[1] >= 448 && q[1] <= 452));
 check('no kerb: grass from 0.15 m past the line, within 3 cm', offPlain.length === 0, offPlain.slice(0, 6).map((q) => `${q[0] > 0 ? 'R' : 'L'} ${q[1]}: ${q[2]}`).join(', '));
 const offKerb = kerbed.filter((q) => Math.abs(q[2] - q[4]) > 0.05);
 check('kerb: grass from its far side, within 5 cm', offKerb.length === 0, offKerb.slice(0, 6).map((q) => `${q[0] > 0 ? 'R' : 'L'} ${q[1]}: ${q[2]} for ${q[4].toFixed(2)}`).join(', '));

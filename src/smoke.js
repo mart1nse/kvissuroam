@@ -222,7 +222,7 @@ export function createSmoke(world) {
         const x = car.x + fx * along + sx * side, z = car.z + fz * along + sz * side;
         owed[w] += RATE * thinK * strength * dt;
         if (owed[w] < 1) continue;
-        if (world.surfaceAt(x, z) !== 1) { owed[w] = 0; continue; }
+        if (world.surfaceAt(x, z) !== 1 || car.surface === 2) { owed[w] = 0; continue; }      // (no tyre smoke off gravel laid over tarmac or on a gravel deck)
         const y = world.groundAt(x, z, car.y + 0.4);
         while (owed[w] >= 1) {
           owed[w] -= 1;

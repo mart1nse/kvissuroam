@@ -4018,16 +4018,28 @@ const droneDir = new THREE.Vector2(0, -1);   // the car's travel direction, aver
 // follow angle than the current one, then bonnet? and then front of car without other things visible": CLOSE, BONNET and
 // BUMPER between the chase camera and the drone; the eyes on the car itself from its own shape, src/carcams.js; ?cams=1
 // tries them in any city, ?cams=0 is the page without; MORE_CAMS is set over the key list)
-const VIEWS = MORE_CAMS ? ['chase', 'close', 'bonnet', 'bumper', 'drone'] : ['chase', 'drone'];
+// (a phone: chase, close and bumper on a CAMERA button in the top bar, where MAP was; the minimap opens the map. Martin,
+// 14 Dec: "Add a camera toggle on mobile. Add instead of the map options button. Map can anyway be opened when clicking on
+// it. On mobile use regular chase, close chase and bumper view")
+const VIEWS = !MORE_CAMS ? ['chase', 'drone'] : isTouch ? ['chase', 'close', 'bumper'] : ['chase', 'close', 'bonnet', 'bumper', 'drone'];
 // (a phone, which has no C, drives in CLOSE: Martin, 14 Dec, "perhaps make the closer chase cam default on phones?")
 let camView = VIEWS.includes(localStorage.getItem('kvissuroam.view')) ? localStorage.getItem('kvissuroam.view') : MORE_CAMS && isTouch ? 'close' : 'chase';
 const carCams = createCarCams();
-input.on('KeyC', unlessMap(() => {
+const camBtn = MORE_CAMS && isTouch ? document.querySelector('#topbar [data-act="map"]') : null;
+const showCamBtn = () => { if (camBtn) camBtn.querySelector('small').textContent = camView.toUpperCase(); };
+if (camBtn) {
+  camBtn.dataset.act = 'cam'; camBtn.title = 'Camera: chase, close, bumper';
+  camBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5h4l1.6-2.5h6.8L17 8.5h4v10H3z"/><circle cx="12" cy="13.3" r="3.4"/></svg><small></small>';
+  showCamBtn();
+}
+function nextView() {
   if (sideCam.side) { sideCam.off(); return; }   // (from a side view C goes back to the one it left)
   camView = VIEWS[(VIEWS.indexOf(camView) + 1) % VIEWS.length];
   if (camView === 'drone') { droneYaw = camYaw; droneDir.set(Math.sin(camYaw), -Math.cos(camYaw)); }
   try { localStorage.setItem('kvissuroam.view', camView); } catch {}
-}));
+  showCamBtn();
+}
+input.on('KeyC', unlessMap(nextView));
 let closeMix = camView === 'close' ? 1 : 0;   // 0 = the chase camera's distance, 1 = CLOSE's; eased
 let eyeOn = false;                            // a view from the car itself (BONNET, BUMPER) placed the camera this frame
 // 0 = chase, 1 = drone; slides between them in VIEW_BLEND seconds when C is pressed. Both rigs are worked
@@ -4098,6 +4110,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'garage') openGarage();
   else if (act === 'city') switchCity(e.target.closest('[data-act]'));
   else if (act === 'map') { if (!bigmap.isOpen) showOverlay('map'); }
+  else if (act === 'cam') { e.target.closest('[data-act]').blur?.(); if (mode === 'drive') nextView(); }
   else if (act === 'options') toggleOptions();
   else if (act === 'laps') { e.target.closest('[data-act]').blur?.(); showOverlay('laps'); }   // (desktop's LAP TIMES button, Martin 1 Dec 2026)
   else if (act === 'full') toggleFull();

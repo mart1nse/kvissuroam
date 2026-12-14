@@ -102,7 +102,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           vec3 vd = normalize(vViewPosition);
           float flat_ = 1.0 - max(dot(vd, normal), 0.0);
           float glint = pow(max(dot(normalize(vd + directionalLights[0].direction), normal), 0.0), 50.0);
-          totalEmissiveRadiance += uDew * vTip * (vec3(0.62, 0.4, 0.78) * 0.16 * flat_ * flat_ * flat_ + directionalLights[0].color * vec3(1.0, 0.75, 0.5) * 0.25 * glint);
+          totalEmissiveRadiance += uDew * vTip * (vec3(0.62, 0.4, 0.78) * 0.05 * flat_ * flat_ * flat_ + directionalLights[0].color * vec3(1.0, 0.75, 0.5) * 0.12 * glint);
         }
         #endif`);
     };

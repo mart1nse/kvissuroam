@@ -87,7 +87,8 @@ uniform vec4 uFlow;        // the streaks of speed: the point the picture stream
                            // half length at the screen's edge in screen heights (z; 0: none), the screen's width over its height (w)
 uniform vec4 uKeep;        // the car in the frame, its middle (xy) and half sizes (zw): it stays sharp
 uniform vec3 uSun;         // the sun in the frame (xy; it may be off the frame's edge) and how much the camera faces it (z; 0: not)
-uniform float uShaft, uLens, uMist;
+uniform float uShaft, uLens, uMist, uFogGrain;
+uniform vec3 uFogCol;    // the fog's colour as the screen shows it
 varying vec2 vUv;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // (a read along a streak: nothing of the car is drawn out into the road beside it)
@@ -186,6 +187,13 @@ void main() {
   c *= mix(vec3(1.0), uLight, l * l);
   vec2 p = vUv - 0.5;
   c *= 1.0 - uVig * dot(p, p);
+  if (uFogGrain > 0.0) {
+    // (a coarse grain in the fog, the look's fgrain: where the frame is near the fog's own colour, in cells of three
+    // pixels and blotches of nine)
+    float fw = 1.0 - smoothstep(0.08, 0.34, distance(texture2D(tMap, vUv).rgb, uFogCol));
+    float fg = 0.65 * hash(floor(gl_FragCoord.xy / 3.0) + fract(uTime) * 37.0) + 0.35 * hash(floor(gl_FragCoord.xy / 9.0) + fract(uTime) * 11.0) - 0.5;
+    c += fg * fw * uFogGrain * 0.3;
+  }
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uGrain;
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -195,7 +203,7 @@ export const LOOKS = {
   // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
   // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
   // 0.4 for 0.3, the corners 0.6 for 0.42)
-  rapla: { knee: 0.72, glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0 },
+  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
@@ -219,7 +227,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
-    uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 },
+    uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
   }, stretch ? { SHARP: '' } : {});
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)

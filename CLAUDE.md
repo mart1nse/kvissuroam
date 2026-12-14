@@ -230,6 +230,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the
   defaults by hand (`LOOKS`, `HAZE`, `SHEEN`). A new value of the look gets a name there and a row in the sliders.
+  A line he wants kept beside the defaults is an option (`LOOK_OPTS` in `src/main.js`; the same afternoon, with his
+  sliders' line: "lets try this as option2"): `?opt=2` starts a page with it, and the panel has a button for each
+  option (1 the defaults), lit while the values are that option's and there on a phone's folded panel too, so two
+  looks are had one after the other on the same view. The defaults change when he says which option wins; the line
+  stands again in `tools/look-test.mjs` (`OPT2`).
 - `node tools/rapla-look-shots.mjs <dir>` (dev server) takes the views round the track with what each draws;
   `q=rich=0` the same without, `phone` as a phone.
 

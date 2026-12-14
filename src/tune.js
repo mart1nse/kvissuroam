@@ -5,6 +5,9 @@
 // Loaded only when asked for (main.js imports it then), so nobody else pays for it. The line it writes can be put in
 // the address to see the same again (?set=glow:0.9,haze1:400), and goes into the look's defaults by hand (LOOKS in
 // src/look.js, HAZE in src/main.js, SHEEN in src/world/terrain.js).
+// A whole set of them kept under a number (main.js's LOOK_OPTS; "lets try this as option2", the same day) has a
+// button beside the panel's name, lit while the values are that option's: one press puts them all, so two looks can
+// be had one after the other on the same view. The buttons stay when the panel is folded.
 //
 // Its sliders are its own, not the browser's: the page takes every finger's move for itself (no scrolling, no zoom:
 // main.js), which would hold a browser's slider still on a phone.
@@ -29,9 +32,11 @@ const ROWS = [
 
 // get(name), put(name, value): the look's values by name (main.js's lookGet and lookPut; a value this page does not
 // have reads undefined and gets no slider); phone: the panel in the middle of the bottom edge, folded (the thumbs have
-// both sides), else down the right
-export function createTune({ get, put, phone = false }) {
+// both sides), else down the right; options: { number: [[name, value], ...] } and pick(number), which puts one
+export function createTune({ get, put, phone = false, options = {}, pick = () => {} }) {
   const rows = ROWS.filter(([k]) => get(k) !== undefined);
+  const opts = Object.keys(options).filter((n) => options[n].length);
+  const isOn = (n) => options[n].every(([k, v]) => Math.abs(+get(k) - v) < 1e-6);
   const first = Object.fromEntries(rows.map(([k]) => [k, get(k)]));
   const digits = (step) => (step >= 1 ? 0 : step >= 0.1 ? 1 : step >= 0.01 ? 2 : 3);
 
@@ -44,9 +49,15 @@ export function createTune({ get, put, phone = false }) {
     + `min-height:26px;display:flex;background:${BACK};border-radius:14px;transition:background .15s;`
     + 'color:#fff;font-size:10px;letter-spacing:.1em;touch-action:none;user-select:none;-webkit-user-select:none;';
   const head = document.createElement('div');
-  head.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px 10px;flex:none;';
-  const pill = 'border:none;border-radius:999px;padding:4px 9px;font-size:9px;letter-spacing:.12em;color:#fff;background:rgba(47,243,255,.18);';
-  head.innerHTML = `<span style="flex:1;color:#2ff3ff">LOOK · TRIAL</span><button data-a="reset" style="${pill}">RESET</button><button data-a="copy" style="${pill}">COPY</button><button data-a="fold" style="${pill}">HIDE</button>`;
+  head.style.cssText = 'display:flex;align-items:center;gap:4px;padding:6px 10px;flex:none;';
+  const DIM = 'rgba(47,243,255,.18)', LIT = '#ff2bd6';
+  const pill = `border:none;border-radius:999px;padding:4px 7px;font-size:9px;letter-spacing:.12em;color:#fff;background:${DIM};`;
+  // (with more than the one look to choose from: a button for each after the name, a finger's size on a phone, where
+  // they are pressed while driving)
+  const optPill = pill + (phone ? 'min-width:36px;padding:8px 10px;font-size:11px;' : 'min-width:24px;');
+  head.innerHTML = `<span style="color:#2ff3ff">${opts.length > 1 ? 'LOOK' : 'LOOK · TRIAL'}</span>`
+    + (opts.length > 1 ? opts.map((n) => `<button data-o="${n}" style="${optPill}">${n}</button>`).join('') : '')
+    + `<span style="flex:1"></span><button data-a="reset" style="${pill}">RESET</button><button data-a="copy" style="${pill}">COPY</button><button data-a="fold" style="${pill}">HIDE</button>`;
   const list = document.createElement('div');
   list.style.cssText = 'overflow:hidden;padding:0 10px 4px;flex:1 1 auto;min-height:0;';
   // (a mark down the list's right edge when there is more of it than shows)
@@ -66,7 +77,11 @@ export function createTune({ get, put, phone = false }) {
   // (the line to send back: it is also what the address takes, ?set=glow:0.9,haze1:400)
   const text = () => rows.map(([k, , , , step]) => `${k}:${+(+get(k)).toFixed(digits(step))}`).join(',');
   const draws = [];
-  const show = () => { for (const d of draws) d(); line.textContent = text(); };
+  const show = () => {
+    for (const d of draws) d();
+    line.textContent = text();
+    for (const b of head.querySelectorAll('[data-o]')) { const on = isOn(b.dataset.o); b.style.background = on ? LIT : DIM; b.dataset.on = on ? '1' : '0'; }
+  };
   for (const [k, label, lo, hi, step] of rows) {
     const row = document.createElement('div');
     row.style.cssText = 'padding:3px 0 2px;';
@@ -110,10 +125,11 @@ export function createTune({ get, put, phone = false }) {
     bar();
   };
   head.addEventListener('click', (e) => {
-    const a = e.target.closest('button')?.dataset.a;
+    const a = e.target.closest('button')?.dataset.a, o = e.target.closest('button')?.dataset.o;
     // (a button pressed would keep the keyboard: the next Space would press it again, and no key would reach the car)
     e.target.closest('button')?.blur();
-    if (a === 'fold') fold(!folded);
+    if (o) { pick(o); show(); }
+    else if (a === 'fold') fold(!folded);
     else if (a === 'reset') { for (const [k] of rows) put(k, first[k]); show(); }
     else if (a === 'copy') {
       const t = text(), b = e.target.closest('button');

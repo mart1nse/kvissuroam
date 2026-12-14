@@ -333,6 +333,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   perhaps also add some dampness to it to get a nice mirroring"): broad darker patches between the gravel's borders
   and muddy water standing in a few dozen hollows, a mirror as the grass's puddles are, none on the bridge. The
   picture begins at x -110 for it. Run `rapla-damp.py` again after the loop's course changes (`raplasm.json`).
+- Water thrown up by the wheels where it stands (`src/world/rpl/splash.js`; `?splash=0`; he: "when going through
+  puddles, make sophisticated and real looking however cheap splashing. depending on the amount of water standing
+  (most likely more splash on grass especially when cutting a corner"): the page keeps a copy of the damp picture
+  (1 MB, a quarter on a phone) and asks it under each wheel with the ground's own thresholds and the look's values, so
+  a puddle the sliders take away throws nothing: a puddle in the grass or a hollow of the gravel most, a pool on the
+  tarmac six tenths, damp tarmac a fine mist at speed, from 11 km/h up and a burst as a wheel enters. One piece of 900
+  points (300 on a phone), always in the scene and hidden while nothing flies: a drop is written once, where it left
+  the tyre and how fast, and the graphics card flies it from the clock (drops drawn out along their way, torn sheets
+  of water low beside the wheel, mist behind). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
+  the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`.
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of

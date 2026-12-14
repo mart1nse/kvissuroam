@@ -38,7 +38,6 @@ import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { trackEdge } from '../../race/trackedge.js';
-import { createCones } from '../../race/dragcones.js';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
@@ -511,6 +510,11 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     yield;
 
     // ---- the two cones beside the track after the line: the drag strip's, 55 cm, knocked flying by a car
+    // (asked for here and not at the top of the file: importing it there changed the order the game's modules start
+    // in, and in Tallinn a 0.9 megapixel picture then went to the graphics card while driving off from Lennusadam)
+    let createCones = null;
+    import('../../race/dragcones.js').then((m) => { createCones = m.createCones; });
+    while (!createCones) yield 'wait';
     cones = createCones({ group, spots: CONES, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: 400, size: 0.6, color: 0xf0875a, footColor: 0xd9703f });
     for (const m of cones.meshes) m.castShadow = shadows;
     yield;

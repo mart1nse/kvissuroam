@@ -309,6 +309,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   (the noise sheet at four more sizes, where there is a mirror), `line` is the film on the racing line against 1 for
   the rest (the damp picture's red is where the drives do not go), `puddle` is the grass's puddles and `damp` the
   tarmac's alone, and the dew is the lawn wet in broad patches that mirror faintly, one read with the pools'.
+  The supermoto loop's gravel is damp too (the picture's blue, the look's `gravel` 0.8; he: "for the gravel part,
+  perhaps also add some dampness to it to get a nice mirroring"): broad darker patches between the gravel's borders
+  and muddy water standing in a few dozen hollows, a mirror as the grass's puddles are, none on the bridge. The
+  picture begins at x -110 for it. Run `rapla-damp.py` again after the loop's course changes (`raplasm.json`).
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of

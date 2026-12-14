@@ -21,6 +21,8 @@ const ROWS = [
   ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05],
   ['gloss', 'ROAD SHEEN', 0, 5, 0.1],
   ['mirror', 'CAR PAINT MIRRORS', 0, 4, 0.1],
+  ['shaft', 'SUN SHAFTS', 0, 2, 0.05],
+  ['lens', 'LENS STREAK', 0, 2, 0.05],
   ['curve', 'CONTRAST', 0, 0.9, 0.02],
   ['sat', 'COLOUR', 0.7, 1.5, 0.01],
   ['vig', 'DARK CORNERS', 0, 1.4, 0.02],

@@ -4,7 +4,7 @@ import './race/forget.js';   // (before the lap lists are read: a car gone live 
 import { PLANTED } from './world/plantings.js';
 import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
-import { createSky, createEnvironment, createLights, FOG_COLOR } from './world/sky.js';
+import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
 import { createLook } from './look.js';
 import { createReflect } from './reflect.js';
 import { createTerrain, SHEEN } from './world/terrain.js';
@@ -632,16 +632,28 @@ function lookFlow(dt, who) {
     flowP.copy(flowV).transformDirection(camera.matrixWorldInverse);
     len *= flowP.z * flowP.z * (1 - Math.min(1, Math.max(0, (c.y - who.y - 5) / 9)));
   }
-  if (!(len > 0.01)) { look.flow(0.5, 0.5, 0, camera.aspect, 0.5, 0.5, 0, 0); return; }
   const P = camera.projectionMatrix.elements, clamp = (x) => Math.min(20, Math.max(-20, x));
   // (the point far along its way, or the one it all streams into going backwards, which the same division gives)
   const z = Math.abs(flowP.z) < 1e-3 ? -1e-3 : -flowP.z;
-  const ex = clamp(flowP.x / z * P[0]) * 0.5 + 0.5, ey = clamp(flowP.y / z * P[5]) * 0.5 + 0.5;
-  // (the car: a ball of 2.6 m round its middle, as the camera sees it)
+  const ex = len > 0.01 ? clamp(flowP.x / z * P[0]) * 0.5 + 0.5 : 0.5, ey = len > 0.01 ? clamp(flowP.y / z * P[5]) * 0.5 + 0.5 : 0.5;
+  if (!(len > 0.01)) len = 0;
+  // (the car: a ball of 2.6 m round its middle, as the camera sees it; standing still too, for the sun's shafts)
   flowP.set(who.x, who.y + 0.6, who.z).applyMatrix4(camera.matrixWorldInverse);
   const d = -flowP.z;
   if (d < 0.6) look.flow(ex, ey, len, camera.aspect, 0.5, 0.5, 0, 0);
   else look.flow(ex, ey, len, camera.aspect, flowP.x / d * P[0] * 0.5 + 0.5, flowP.y / d * P[5] * 0.5 + 0.5, 2.6 / d * P[0] * 0.5, 2.6 / d * P[5] * 0.5);
+}
+// The sun in the frame, for its shafts through the trees (the finish's `sun`, src/look.js; Martin, 14 Dec 2026, of the
+// options offered: "all of these seem needed too"): where the sky's sun is as the camera sees it, and how much the
+// camera faces it (none from 65 degrees aside, all within 35).
+const sunWay = sunDirection(), sunP = new THREE.Vector3();
+function lookSun() {
+  if (!look) return;
+  sunP.copy(sunWay).transformDirection(camera.matrixWorldInverse);
+  const f = Math.min(1, Math.max(0, (-sunP.z - 0.42) / 0.4)), facing = f * f * (3 - 2 * f);
+  if (!(facing > 0)) { look.sun(0.5, 0.5, 0); return; }
+  const P = camera.projectionMatrix.elements;
+  look.sun(sunP.x / -sunP.z * P[0] * 0.5 + 0.5, sunP.y / -sunP.z * P[5] * 0.5 + 0.5, facing);
 }
 const sky = createSky();
 sky.scale.setScalar(quality.far * 0.9);
@@ -4696,6 +4708,7 @@ function frame(ts) {
   // ---- world updates
   { const f = intro ? introFocus : dropTo && !watch?.active ? dropTo : WF; placeHaze(f.x, f.z); }      // (the haze of the place the map is loaded round: see HAZE)
   lookFlow(dt, WV || car);
+  lookSun();
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   if (intro) lights.sun.target.position.copy(camLook);

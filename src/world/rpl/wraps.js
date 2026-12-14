@@ -180,13 +180,17 @@ function standIn(im, shape, group) {
 
 // The fine ones' shadows from a simple shape (14 Dec 2026, a frame's parts timed: the 18 fine bundles were 72 thousand
 // triangles in the sun's shadow pass, as many as in the frame itself, for shadows a plain drum throws the same). `im`
-// casts none itself; a twin of its places in the simple shape casts for it and is in the frame as nothing: no
-// colour and no depth written. One material for all such twins.
+// casts none itself; a twin of its places in the simple shape casts for it. The twin holds nothing in the frame
+// itself (count 0: three.js draws no copies) and its copies in the shadow pass alone (`userData.shade` of them).
+// One material for all such twins.
 let TWIN = null;
+function twinShown() { this.count = this.userData.shade; }
+function twinHidden() { this.count = 0; }
 function shadowTwin(im, shape, group) {
   if (!TWIN) { TWIN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); TWIN.name = 'shadow twin'; }
   const s = new THREE.InstancedMesh(shape, TWIN, im.instanceMatrix.count);
-  s.instanceMatrix = im.instanceMatrix; s.count = im.count;
+  s.instanceMatrix = im.instanceMatrix; s.count = 0; s.userData.shade = im.count;
+  s.onBeforeShadow = twinShown; s.onAfterShadow = twinHidden;
   s.frustumCulled = false; s.castShadow = true; s.receiveShadow = false; s.matrixAutoUpdate = false;
   s.name = `${im.name}, shadow`;
   im.castShadow = false;
@@ -306,7 +310,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
     nearOf.fill(-1);
     want.forEach((i, k) => { nearOf[i] = k; fine.setColorAt(k, list[i][2] === 1 ? RED : WHITE); });
     fine.count = simple.count = want.length;
-    if (twin) twin.count = want.length;
+    if (twin) twin.userData.shade = want.length;
     if (fine.instanceColor) fine.instanceColor.needsUpdate = true;
     redraw = true;
   }
@@ -444,7 +448,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
     want.forEach((k, q) => { nearOf[k] = q; to[q * 3] = from[k * 3]; to[q * 3 + 1] = from[k * 3 + 1]; to[q * 3 + 2] = from[k * 3 + 2]; });
     fine.count = want.length;
     for (const o of looks) o.count = want.length;
-    if (twin) twin.count = want.length;
+    if (twin) twin.userData.shade = want.length;
     if (fine.instanceColor) fine.instanceColor.needsUpdate = true;
     for (const k of was) draw(k);
     for (const k of want) draw(k);

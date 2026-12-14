@@ -1,0 +1,110 @@
+// A lap with the drawing ON: what reaches the graphics card INSIDE a drawing while somebody drives.
+//
+//   node tools/drawn-lap.cjs [q=rapla=1&audru=1&city=rapla] [n=400] [step=3] [touch] [json=out.json]
+//   (a dev server on 5198: npx vite --port 5198 --host 127.0.0.1)
+//
+// Why (14 Dec 2026, Rapla; Martin's options window: "3 hitches in the last 2 min of driving, longest 116 ms
+// (3 graphics card or browser)"): the test drives of tools/freeze-profile.cjs do not draw, so whatever happens at a
+// thing's FIRST DRAWING is never seen by them. Here the first lap linked three shader programs inside a drawing, all
+// in the sun's shadow pass (three.js makes a depth program for each new kind of shadow caster when it is first
+// drawn there, and renderer.compile never makes those). src/warm.js makes them ahead now (shadowPrograms); this
+// tool is how such a thing is found again.
+//
+// It flies the lap's line at `step` m a frame, drawing every frame at the top level, and notes each shader program
+// linked, each picture of over 0.1 MP and each buffer of over 60 KB sent, and whether that happened inside a drawing
+// (drawScene, the car's look round, the finish) or ahead of it (the work queue, the warmer).
+//
+// The clock is faked: this machine draws in software, a frame takes a second or more, and the game reads frames of
+// over 0.2 s as a page that crawls (`crawl` in src/main.js), which stops the work queue's sending ahead. Then every
+// picture goes in a drawing and the readings are the test's own making (41 MP "inside drawings" before the clock was
+// faked, 0 after). The page's clock leaves out the waits between frames, so the game sees 60 frames a second.
+//
+// Judged: programs linked inside a drawing (0), pictures inside a drawing (0 MP). Buffers are only shown: three.js
+// sends a mesh's buffers at its first drawing, and the trees' places go each time they are filled again.
+// Exit code 1 when a program or a picture went inside a drawing.
+const { chromium, devices } = require('playwright');
+const FLY = require('./freeze-fly.cjs');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
+
+(async () => {
+  const q = arg('q', 'audru=1&rapla=1&city=rapla'), n = +arg('n', 400), step = +arg('step', 3), out = arg('json', '');
+  const touch = process.argv.includes('touch');
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } : { viewport: { width: 960, height: 540 } });
+  await ctx.addInitScript((t) => { localStorage.setItem('kvissuroam.car', 'm3'); if (!t) localStorage.setItem('kvissuroam.gfx', 'high'); }, touch);
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', (e) => { errors.push(e.message); console.log('PAGE ERROR', e.message); });
+  await p.addInitScript(FLY);
+  await p.addInitScript(() => {
+    window.__log = []; window.__n = 0; Error.stackTraceLimit = 80;
+    const raf = window.requestAnimationFrame.bind(window);
+    // the clock without the waits for the software card between frames
+    const real = performance.now.bind(performance);
+    let skipped = 0, end = real();
+    performance.now = () => real() - skipped;
+    window.__progs = new Map();
+    window.requestAnimationFrame = (f) => raf(() => {
+      if (f.name !== 'frame') return f(performance.now());
+      const gap = real() - end; if (gap > 8) skipped += gap - 8;
+      f(performance.now());
+      end = real();
+      try { for (const pr of __game.renderer.info.programs) if (!__progs.has(pr.id)) __progs.set(pr.id, [window.__rec ? __n : -1, pr.name, pr.cacheKey]); } catch {}
+      if (window.__rec) __n++;
+    });
+    const GL = WebGL2RenderingContext.prototype;
+    const stack = () => {
+      const st = (new Error().stack || '').split('\n').slice(3);
+      const draw = st.some((l) => /drawScene|reflect\.js|look\.js/.test(l));
+      const src = st.filter((l) => /\/src\//.test(l)).slice(0, 3).map((l) => (l.match(/\/src\/([^?:]+)(?:\?[^:]*)?:(\d+)/) || []).slice(1).join(':')).join(' < ');
+      return [draw, src];
+    };
+    const wrap = (name, fn) => { const o = GL[name]; GL[name] = function (...a) { if (window.__rec) fn(a); return o.apply(this, a); }; };
+    const area = (a, k) => { const s = a[a.length - 1]; return typeof a[k] === 'number' && typeof a[k + 1] === 'number' && a.length >= 9 ? [a[k], a[k + 1]] : s && s.width ? [s.videoWidth || s.width, s.videoHeight || s.height] : [0, 0]; };
+    const tex = (a, k) => { if (a[1] !== 0) return; const [w, h] = area(a, k); if (w * h < 1e5) return; const [d, s] = stack(); __log.push([__n, 'picture', `${w}x${h}`, d, s, window.__lastObj || '']); };
+    wrap('texImage2D', (a) => tex(a, 3));
+    wrap('texSubImage2D', (a) => tex(a, 4));
+    wrap('compressedTexImage2D', (a) => tex(a, 3));
+    wrap('compressedTexSubImage2D', (a) => tex(a, 4));
+    wrap('bufferData', (a) => { const nb = typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0; if (nb < 60e3) return; const [d, s] = stack(); __log.push([__n, 'buffer', Math.round(nb / 1024) + ' KB', d, s, window.__lastObj || '']); });
+    wrap('linkProgram', () => { const [d, s] = stack(); __log.push([__n, 'program', '', d, s, window.__lastObj || '']); });
+  });
+  await p.goto(`http://127.0.0.1:5198/?nointro&aatest${q ? '&' + q : ''}`, { timeout: 240000 });
+  await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 240000 });
+  const pts = await p.evaluate(() => __game.race().track.P.map((q) => [q[0], q[1]]));
+  await p.evaluate(async (r) => {
+    // what is being drawn when something is sent: the place's name, the piece's and its material's
+    const g = __game, R = g.renderer, rb = R.renderBufferDirect.bind(R);
+    R.renderBufferDirect = (cam, sc, geo, mat, obj, grp) => { let top = obj; while (top.parent && top.parent !== g.scene) top = top.parent; window.__lastObj = `${top.name || top.type}/${obj.name || obj.type}/${mat.name || mat.type}`; return rb(cam, sc, geo, mat, obj, grp); };
+    g.startDriving(); await g.world.loadAround(r[0], r[1], 260); g.place({ x: r[0], z: r[1], yaw: 0 });
+  }, pts[0]);
+  await p.waitForTimeout(25000);
+  await p.evaluate(([pts, step]) => { window.__rec = true; __fly(pts.concat([pts[0], pts[1]]), step); }, [pts, step]);
+  await p.waitForFunction((n) => window.__n >= n || window.__flyStat?.done, n, { timeout: 3000000, polling: 1000 });
+  const r = await p.evaluate(() => ({ log: __log, frames: __n, programs: __game.renderer.info.programs.length, level: __game.gfx?.level, late: [...__progs.values()].filter((q) => q[0] >= 0).length }));
+  await b.close();
+
+  const inDraw = r.log.filter((l) => l[3]), ahead = r.log.filter((l) => !l[3]);
+  const mpOf = (ls) => ls.filter((l) => l[1] === 'picture').reduce((s, l) => { const [w, h] = l[2].split('x').map(Number); return s + w * h / 1e6; }, 0);
+  const kbOf = (ls) => ls.filter((l) => l[1] === 'buffer').reduce((s, l) => s + parseInt(l[2]), 0);
+  const progIn = inDraw.filter((l) => l[1] === 'program'), progAhead = ahead.filter((l) => l[1] === 'program');
+  const most = {}; for (const l of inDraw) if (l[1] === 'buffer') most[l[0]] = (most[l[0]] || 0) + parseInt(l[2]);
+  const res = {
+    q, touch, frames: r.frames, step, level: r.level, programs: r.programs,
+    programsInDrawing: progIn.length, programsAhead: progAhead.length,
+    picturesInDrawingMP: +mpOf(inDraw).toFixed(2), picturesAheadMP: +mpOf(ahead).toFixed(2),
+    buffersInDrawingMB: +(kbOf(inDraw) / 1024).toFixed(1), buffersMostInAFrameKB: Math.max(0, ...Object.values(most)),
+    pageErrors: errors.length,
+  };
+  console.log(`\nDRAWN LAP  ${q}${touch ? '  (phone)' : ''}: ${r.frames} frames at ${step} m, ${r.programs} shader programs in all`);
+  console.log(`  shader programs linked inside a drawing: ${res.programsInDrawing}   (ahead: ${res.programsAhead})   ${res.programsInDrawing ? 'OVER (0)' : 'ok'}`);
+  for (const l of progIn) console.log(`     frame ${l[0]}  ${l[5]}  ${l[4]}`);
+  console.log(`  pictures sent inside a drawing: ${res.picturesInDrawingMP} MP   (ahead: ${res.picturesAheadMP} MP)   ${res.picturesInDrawingMP ? 'OVER (0)' : 'ok'}`);
+  for (const l of inDraw.filter((l) => l[1] === 'picture')) console.log(`     frame ${l[0]}  ${l[2]}  ${l[5]}  ${l[4]}`);
+  console.log(`  buffers of over 60 KB sent inside a drawing: ${res.buffersInDrawingMB} MB, at most ${res.buffersMostInAFrameKB} KB in a frame (shown, not judged)`);
+  const by = {}; for (const l of inDraw) if (l[1] === 'buffer') { const k = l[5].split('/').slice(0, 2).join('/'); by[k] = (by[k] || 0) + parseInt(l[2]); }
+  for (const [k, v] of Object.entries(by).sort((a, c) => c[1] - a[1]).slice(0, 8)) console.log(`     ${Math.round(v)} KB  ${k}`);
+  if (errors.length) console.log(`  page errors: ${errors.length}`);
+  if (out) require('fs').writeFileSync(out, JSON.stringify(res, null, 1));
+  process.exit(res.programsInDrawing || res.picturesInDrawingMP || errors.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

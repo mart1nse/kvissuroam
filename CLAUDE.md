@@ -400,11 +400,18 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   decide. And the fitted ground is evened a touch (`EVEN` 0.5 in `rapla-sm-ground.py`: each node half way to the mean of
   the nodes round it): the hump 1.50 to 1.34 m and its face from 1 in 2 to 1 in 3, the bends' banking within half a
   percent of what it was. That tool can be run again as it is; then `rapla-supermoto.py`.
-- Its look (his 16 stills of Rapla Supermoto 2025: "more rough in places, especially the start part with pikirööpad"):
-  a strip of trodden earth with long ruts over the gravel, one small picture repeating along the course, on a mesh made
-  of the ground's own 2 m squares cut as the ground cuts them (a strip with points of its own, a metre apart, sank
-  under every crease of a jump's face), and lorry tyres laid flat inside the bends and beside the jumps' tops, which
-  give way as the kart track's do. Something laid on uneven ground takes the ground's own squares.
+- Its look: the ground's own plain gravel between the borders, and lorry tyres laid flat inside the bends and beside the
+  jumps' tops, which give way as the kart track's do. A strip of trodden earth with long ruts lay over the gravel for an
+  afternoon (his 16 stills of Rapla Supermoto 2025: "more rough in places, especially the start part with pikirööpad");
+  he, that evening: "the new look of the pikirööpad does not wuite work, pehas at this point revert to original gravel".
+  It is gone; do not bring ruts back as a picture laid over the gravel.
+- The real track shows in the air photo as pale sand, and the painted gravel must cover it (the same evening, of pale
+  patches beside the gravel: "these werenot correct? whatis the correct lin ether"): from the first bend's end over the
+  first tabletop into the second bend the sand lay 2.5 to 3.5 m to the left of the course (`SLIDE` in
+  `tools/race/rapla-supermoto.py` moves the line by knots). Out in the open the sand is the track; under trees only a
+  strip of it shows, and there the lidar's banks and jumps decide. The wide sand field outside the first bend is real
+  and stays as the photo has it. A course drawn on a real track is checked against the photo's sand at every point
+  (scratch: sand = bright and not green, read across the line) before it ships.
 - Nothing solid stands under the bridge or within 1.5 m of its edges (Martin, the same evening: "bridge has some
   invisible wall in the middle"): a box of `world.addSolids` has no height of its own, it stands on whatever floor the
   car asking is on, so two parked karts under the deck's edge stopped a car up on the deck. The lap's bot drove the

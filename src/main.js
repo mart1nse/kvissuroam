@@ -818,7 +818,7 @@ if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) =
 // than its end: a square is loaded when its nearest corner is that near, and its things stand up out of it)
 const loadR = () => Math.min(quality.loadRadius, hazeEnd + 80);
 // (calm: nobody is watching the road, in the garage or under GETTING READY; phones take the rung with shadows there)
-const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
+const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera, quality, setTrees: setTreeDistance, setFar, firstUse: (o) => warmer.firstUse(o, true), shadows: (r) => warmer.shadows(r), calm: () => mode !== 'drive' || readyOn > 0 }, gfxCaps, {
   locked: lockedLow, software: gpu.software, phone: isTouch,
   headless: navigator.webdriver && params.get('gfx') !== 'auto',   // automated test runs keep the full settings, so their pictures stay comparable
 });
@@ -3501,7 +3501,8 @@ async function aheadPass(x, z, t0) {
     try {
       const list = { traverseVisible() {}, traverse: (f) => { for (const o of objs) f(o); } };
       for (const o of objs) onePassOf(o);       // (see-through sheets in one go before their shaders are built: src/still.js)
-      await Promise.race([renderer.compileAsync(list, camera, scene).then(() => warmer.firstUse(new Set(objs.flatMap((o) => [o.material].flat())))), new Promise((go) => setTimeout(go, 1500))]);
+      const shade = warmer.shadows(objs);       // (and their shadows' programs: src/warm.js)
+      await Promise.race([renderer.compileAsync(list, camera, scene).then(() => warmer.firstUse(new Set([...objs.flatMap((o) => [o.material].flat()), ...shade]))), new Promise((go) => setTimeout(go, 1500))]);
     } catch (err) { console.warn(err); }
   }
   // pictures, about AHEAD_PX a frame

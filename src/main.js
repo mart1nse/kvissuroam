@@ -876,11 +876,11 @@ if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were 
 // (with the cloud band as the address set it, ?set=cloud:1: the picture is made once, a slider moved later changes the sky alone)
 const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material.uniforms.uCloud.value, amber: sky.material.uniforms.uAmber.value, size: REFLECT_ON && !isTouch ? 512 : 256 });
 // A phone's look round is lighter (Martin, 14 Dec 2026 evening: "Car reflections on phone?"): pictures of 256 pixels
-// (about 8 MB on the card for both cubes), one look every other frame (a round about four times a second), and a
+// (about 8 MB on the card for both cubes), three looks in five frames (a round six times a second), and a
 // thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { every: REFLECT_PHONE ? 2 : 1 }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REFLECT_PHONE ? 0.6 : 1 }) : null;
 scene.environment = reflect ? reflect.texture : skyEnv;
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)

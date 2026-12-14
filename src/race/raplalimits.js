@@ -1,0 +1,121 @@
+// Track limits on Rapla's kart track (KART) that cost time, shared by the page (race.js) and the server (worker/index.js).
+//
+// Martin, 14 Dec 2026: "in rapla kart. is it possible to make the 2s penalty be that all four wheels of that specific
+// part are over the white line? lets have like 20cm that you can beyond the white line. and then if more far than more
+// seconds etc". The lap's edges lie on the painted white lines (tools/race/rapla-edges.py), so: a car with all four of
+// its wheels more than FREE metres past a white line, the one of them nearest the track counting, has LIGHT seconds on
+// its lap, and PEN when that wheel is more than FREE + STEP past it. Either side of the track; a kerb is past the line
+// as the grass is. Once a lap for each part of the lap, the bigger of the two (a part first left a little and then far:
+// the difference more).
+//
+// The parts: the lap cut at the middle of each straight piece between two bends, so a part is one bend with half of
+// the straight before it and after it, and a car that runs wide out of a bend is charged for that bend once.
+//
+// Where the track is open on its right (the pit lane and the paddock joining it, lap points OPEN[0] on over the line to
+// OPEN[1], as the tarmac's feel has it in src/world/rpl/kart.js FEEL_KEEP) that side is free.
+export const FREE = 0.2;               // m a car's innermost wheel may be past the white line
+export const STEP = 1;                 // m further that cost LIGHT; past that, PEN
+export const LIGHT = 2, PEN = 5;       // s
+export const DEEP = 12;                // m past the line and no further (a car out there is beside another part of the lap)
+export const OPEN = [475, 36];
+const W = 5;                           // lap points either side for the chord (the points are 2 m apart)
+const BOW = 0.25;                      // m the chord's middle lies to one side before that is a bend
+const MIN_RUN = 3;                     // lap points: a shorter run is no bend
+const JUMP = 40;                       // m: a step longer than this (a car put somewhere else) starts the search anew
+
+// the lap points each part begins at, rising
+export function partsOf(P) {
+  const N = P.length, side = new Int8Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = P[(i - W + N) % N], b = P[(i + W) % N], q = P[(i + 1) % N], o = P[(i - 1 + N) % N];
+    const tx = q[0] - o[0], tz = q[1] - o[1], l = Math.hypot(tx, tz) || 1;
+    const bow = ((a[0] + b[0]) / 2 - P[i][0]) * (tz / l) + ((a[1] + b[1]) / 2 - P[i][1]) * (-tx / l);
+    side[i] = Math.abs(bow) >= BOW ? Math.sign(bow) : 0;
+  }
+  let s0 = 0;
+  while (s0 < N && side[s0] === side[(s0 - 1 + N) % N]) s0++;
+  const bends = [];
+  for (let k = 0; k < N;) {
+    const i0 = (s0 + k) % N, sd = side[i0];
+    let n = 1;
+    while (n < N - k && side[(i0 + n) % N] === sd) n++;
+    if (sd && n >= MIN_RUN) bends.push([i0, (i0 + n - 1) % N]);
+    k += n;
+  }
+  // (between one bend's end and the next one's beginning: the middle)
+  return bends.map(([, e], k) => { const b = bends[(k + 1) % bends.length][0]; return (e + Math.round(((b - e + N) % N) / 2)) % N; }).sort((p, q) => p - q);
+}
+
+// lap: { pts, hw } (src/race/rapla.json). A car is given as its middle, its heading (yaw: the way it points is sin(yaw),
+// -cos(yaw)) and dims = [a, b, h]: metres from its middle to the front and to the rear axle and half its track.
+export function raplaLimits(lap) {
+  const P = lap.pts, N = P.length, HW = Array.isArray(lap.hw) ? lap.hw : P.map(() => lap.hw);
+  // (the right of the lap's way, as kart.js NORM: z grows south)
+  const NX = new Float64Array(N), NZ = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = P[(i - 1 + N) % N], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+    NX[i] = -dz / l; NZ[i] = dx / l;
+  }
+  // each side's white line: [right, left] as x, z of every lap point
+  const EX = [new Float64Array(N), new Float64Array(N)], EZ = [new Float64Array(N), new Float64Array(N)];
+  for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const s = k ? -1 : 1; EX[k][i] = P[i][0] + NX[i] * s * HW[i]; EZ[k][i] = P[i][1] + NZ[i] * s * HW[i]; }
+  const starts = partsOf(P), K = new Int8Array(N);
+  for (let i = 0, k = starts.length - 1; i < N; i++) { while (starts[(k + 1) % starts.length] === i) k = (k + 1) % starts.length; K[i] = k; }
+  const open = (i) => i >= OPEN[0] || i < OPEN[1];
+  let last = -1;
+  function nearest(x, z, hint) {
+    let best = -1, bd = Infinity;
+    const from = hint >= 0 ? hint - 40 : 0, to = hint >= 0 ? hint + 40 : N - 1;
+    for (let j = from; j <= to; j++) {
+      const i = (j + N) % N, d = (P[i][0] - x) ** 2 + (P[i][1] - z) ** 2;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+  // m the point is past side k's line (under 0: on the track's side of it), along the pieces three lap points either way
+  function past(k, i, x, z) {
+    const X = EX[k], Z = EZ[k], s = k ? -1 : 1;
+    let best = Infinity, sign = 1;
+    for (let j = i - 3; j < i + 3; j++) {
+      const a = (j + N) % N, b = (a + 1) % N, bx = X[b] - X[a], bz = Z[b] - Z[a], px = x - X[a], pz = z - Z[a];
+      const t = Math.max(0, Math.min(1, (px * bx + pz * bz) / (bx * bx + bz * bz || 1))), qx = px - bx * t, qz = pz - bz * t, d = qx * qx + qz * qz;
+      if (d < best) { best = d; sign = (bx * pz - bz * px) * s >= 0 ? 1 : -1; }
+    }
+    return Math.sqrt(best) * sign;
+  }
+  // how far the car is over a line with all four wheels: null, or [part, m its innermost wheel is past the line]
+  function over(x, z, yaw, dims, hint = -1) {
+    let i = nearest(x, z, hint);
+    if (hint >= 0 && Math.abs(((i - hint + N + N / 2) % N) - N / 2) >= 38) i = nearest(x, z, -1);
+    last = i;
+    const lat = (x - P[i][0]) * NX[i] + (z - P[i][1]) * NZ[i];
+    // (its middle is well between the lines, as nearly always)
+    if (Math.abs(lat) < HW[i]) return null;
+    const k = lat >= 0 ? 0 : 1;
+    if (k === 0 && open(i)) return null;
+    const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [a, b, h] = dims;
+    let least = Infinity;
+    for (let w = 0; w < 4; w++) {
+      const u = w < 2 ? a : -b, v = w & 1 ? h : -h, d = past(k, i, x + fx * u + rx * v, z + fz * u + rz * v);
+      if (d < least) least = d;
+    }
+    return least > 0 && least < DEEP ? [K[i], least] : null;
+  }
+  // the seconds of a drive (xs, zs, yaws: its samples), margin metres more before anything counts
+  function penIn(xs, zs, yaws, dims, margin = 0) {
+    const worst = new Float64Array(starts.length);
+    let h = -1;
+    for (let i = 0; i < xs.length; i++) {
+      if (i && Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]) > JUMP) h = -1;
+      const o = over(xs[i], zs[i], yaws[i], dims, h);
+      h = last;
+      if (o && o[1] > worst[o[0]]) worst[o[0]] = o[1];
+    }
+    let s = 0;
+    for (const d of worst) s += d > FREE + STEP + margin ? PEN : d > FREE + margin ? LIGHT : 0;
+    return s;
+  }
+  return { over, penIn, starts, part: (i) => K[i], get last() { return last; } };
+}
+// a car's dims from its figures (src/cars/specs.js; as physics.js has its wheels)
+export const dimsOf = (spec) => [spec.wheelbase * spec.cgFront, spec.wheelbase * (1 - spec.cgFront), spec.track / 2];

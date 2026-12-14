@@ -21,6 +21,7 @@ import { lapGates, lapGatesSteps, throughGate } from './lapgates.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { CUT_PENS, CUT_NAMES, cutsAt } from './piritacuts.js';
 import { audruCuts, CUT_PEN as AUDRU_PEN, CUT_LIGHT as AUDRU_LIGHT } from './audrucuts.js';
+import { raplaLimits, dimsOf, FREE as LIM_FREE, STEP as LIM_STEP, LIGHT as LIM_LIGHT, PEN as LIM_PEN } from './raplalimits.js';
 import { redStep, RED_PEN } from './audruredline.js';
 const AUDRU_STRAIGHT = [86, 110];        // (lap points; src/world/prn/audru.js STRAIGHT_R draws the white line the same)
 import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, roundTwice, PT_HALO, lapEdgeLine } from './piritaedge.js';
@@ -396,6 +397,7 @@ function loadLocal() {
 export function createRace({ world, scene, toast, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor, rec = null, racing = null, edgesOff = () => false }) {
   const track = createTrack();
   const nice = createNiceCut();                // the tree gap at the start of Baeri (nicecut.js)
+  const limits = RAPLA ? raplaLimits(TRACK) : null;   // Rapla's kart track: all four wheels past a white line (raplalimits.js)
   const audru = PARNU ? audruCuts(TRACK) : null; // the Audru circuit's bends (audrucuts.js; a few thousand steps, once)
   if (!GATES) {
     const out = [];
@@ -631,6 +633,18 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
         // (and Martin's red line beside the circuit, either way, once a lap: audruredline.js)
         if (jumped) st.red.x = null;
         if (redStep(st.red, x, z)) { st.pen += RED_PEN; st.cutPen += RED_PEN; toast(`PENALTY · +${RED_PEN} S`, 2600); }
+      } else if (st.running && limits && car.spec && Number.isFinite(car.yaw)) {
+        // Rapla's kart track (raplalimits.js, Martin 14 Dec 2026): all four wheels over 0.2 m past a white line +2 s, over
+        // 1.2 m +5 s, once a lap for each bend with the straights' halves beside it, the bigger (first a little and then
+        // far: 3 s more)
+        const jumped = st.cutX == null || Math.hypot(x - st.cutX, z - st.cutZ) > 40;
+        const o = limits.over(x, z, car.yaw, st.dims ||= dimsOf(car.spec), jumped ? -1 : st.cutH);
+        st.cutH = limits.last;
+        if (o && o[1] > LIM_FREE) {
+          const bit = 1 << o[0], deep = o[1] > LIM_FREE + LIM_STEP;
+          const add = deep && !(st.cutDeep & bit) ? (st.cut & bit ? LIM_PEN - LIM_LIGHT : LIM_PEN) : !deep && !(st.cut & bit) ? LIM_LIGHT : 0;
+          if (add) { st.cut |= bit; if (deep) st.cutDeep |= bit; st.pen += add; st.cutPen += add; toast(`TRACK LIMITS · +${add} S`, 2600); }
+        }
       } else st.cutH = -1;
       st.cutX = x; st.cutZ = z;
       // the lap clock: the car's own clock frame by frame, but a gap in the driving (the garage, the menu, the
@@ -734,7 +748,7 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);
               onEvent?.('start');
-              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; drift?.reset(); rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
+              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; drift?.reset(); rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.dims = null; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap
             }
           }

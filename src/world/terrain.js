@@ -18,6 +18,14 @@ const SUN = sunDirection();
 // streak. ?sheen=0 (or ?rich=0) a Rapla page without; the trial's sliders move both (src/tune.js).
 const RICH = RAPLA && !(typeof location !== 'undefined' && /[?&](sheen|rich)=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
+// Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
+// on a damp day: "on tarmac some wet patches and dampness that could be used as reflections in strategic off the main
+// line areas ... perhaps then afew puddles seen between the grass straws"). One small picture over the track (red the
+// damp, green the puddles: tools/race/rapla-damp.py, from where the logged drives do not go), read in the ground's own
+// program: the damp darker and glossier, giving back the sky and the sun's streak; the racing line stays dry. A look
+// only: the grip is the dry road's. `rect` is the picture's corner, one over its size, and how much of it shows (the
+// look's `damp`); main.js gives the picture once it has loaded.
+export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
 // Does this browser turn a picture over when asked to while unpacking it (createImageBitmap with
 // imageOrientation 'flipY')? Old Safari takes the option and ignores it, and the ground would lie upside down.
@@ -155,7 +163,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '' } : {}) };
@@ -174,7 +182,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nfloat gTar = 0.0;\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nfloat gTar = 0.0;\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -278,6 +286,19 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           gWet = paved * (1.0 - 0.6 * stone) * (1.0 - 0.5 * fine) * (0.55 + 0.9 * (dB - 0.5));   // damp asphalt, patchy
           #ifdef RICH_SHEEN
             gTar = paved * (1.0 - 0.6 * stone) * (0.75 + 0.5 * grain) * (0.8 + 0.4 * dB);         // (the sun's streak: on all the tarmac, its grain glinting)
+            if (uDampRect.w > 0.0) {
+              // (damp patches and puddles, DAMP at the top)
+              vec2 duv = (vWxz - uDampRect.xy) * uDampRect.z;
+              if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
+                vec4 dm = texture2D(uDamp, duv);
+                float damp = smoothstep(0.2, 0.55, dm.r * uDampRect.w) * paved * (0.8 + 0.4 * dB);
+                float pud = smoothstep(0.35, 0.6, dm.g) * min(1.0, uDampRect.w) * (1.0 - paved);
+                diffuseColor.rgb *= 1.0 - 0.58 * damp;
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.036, 0.05), 0.88 * pud);
+                gWet = mix(gWet, 4.2, damp) + 7.0 * pud;
+                gTar *= 1.0 + 1.6 * damp;
+              }
+            }
           #endif
         #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

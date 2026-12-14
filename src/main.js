@@ -3600,10 +3600,13 @@ async function dropAt(x, z, at = null) {
   }
 }
 
+// (kept for the next visit: Martin, 14 Dec, "Remember sound off on setting in browser sessions")
 function toggleSound() {
   audio.setMuted(!audio.muted);
+  try { localStorage.setItem('kvissuroam.muted', audio.muted ? '1' : '0'); } catch {}
   showSound();
 }
+if (localStorage.getItem('kvissuroam.muted') === '1') audio.setMuted(true);
 // sound on / off sits in the options panel (Martin 23 Nov: no top button needed for it)
 const optSound = $('#opt-sound');
 function showSound() { for (const b of optSound.children) b.classList.toggle('on', (b.dataset.sound === 'off') === audio.muted); }

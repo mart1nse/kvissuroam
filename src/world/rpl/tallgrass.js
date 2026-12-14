@@ -64,8 +64,45 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   yield 'frame';
   const PER_M = phone ? 13 : 38, WITHIN = phone ? 30 : 45, TONE = 0.8;      // (TONE: the ground's own shading of its photo)
   const shape = tuftShape(phone ? 8 : 10);
-  // (unlit, as the ground photo under it is its own light: a lit blade's far side went black)
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  // Lit as the ground under it is (Martin, 14 Dec 2026, of the grass as "a very large part of the view": it stood
+  // unlit, so it was bright in the trees' shade and dull in the sun). Every blade takes the light as flat ground
+  // does, whichever way it faces (a blade lit by its own side went black on its far side), and the trees' and the
+  // car's shadows fall on it; a blade's tip glows when the low sun is behind it, and the blades sway from the clock on
+  // the graphics card. `?grasslit=0` is the unlit grass.
+  const LIT = !/[?&](grasslit|rich)=0/.test(location.search);
+  const clock = { value: 0 };
+  const mat = LIT ? new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  if (LIT) {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = clock;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\n        uniform float uTime;\n        varying float vTip;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vTip = clamp(position.y / 0.15, 0.0, 1.0);
+        #ifdef USE_INSTANCING
+        {
+          vec2 at = instanceMatrix[3].xz;
+          float ph = uTime * 1.3 + at.x * 0.21 + at.y * 0.17;
+          transformed.xz += position.y * (vec2(0.16, 0.11) * (sin(ph) + 0.5 * sin(ph * 2.3 + 1.7)) + 0.05 * vec2(sin(uTime * 3.7 + at.y * 2.1), cos(uTime * 3.1 + at.x * 1.9)));
+        }
+        #endif`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n        varying float vTip;')
+        .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);')
+        // (the blades' colours were set for an unlit blade, a little under the photo's: as bright as the ground here)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n        diffuseColor.rgb *= 1.4;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        {
+          float back = max(0.0, dot(normalize(-vViewPosition), directionalLights[0].direction));
+          reflectedLight.indirectDiffuse *= 1.7;        // (in the shade the ground keeps more light than a flat sum gives)
+          reflectedLight.directDiffuse *= 1.0 + vTip * vTip * (0.35 + 2.2 * back * back) * vec3(1.0, 0.9, 0.62);
+        }
+        #endif`);
+    };
+    mat.customProgramCacheKey = () => 'tall grass lit';
+    mat.onBeforeRender = () => { clock.value = (performance.now() / 1000) % 3600; };
+  }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
   const rnd = rndOf(31);
   let tufts = 0;
@@ -95,7 +132,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       const im = new THREE.InstancedMesh(shape, mat, mats.length);
       for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
       im.computeBoundingSphere();
-      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = false;
+      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;
       group.add(im);
       tufts += mats.length;
       yield;
@@ -123,7 +160,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       const im = new THREE.InstancedMesh(wide, mat, mats.length);
       for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
       im.computeBoundingSphere();
-      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = false;
+      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;
       group.add(im);
       tufts += mats.length;
       yield;

@@ -750,7 +750,7 @@ const LOOK_OPTS = {
   // (his second line for it, the same day at 16:37, with the mirror, shafts, lens, clouds and dust on the panel by then:
   // "save these settings now under option 2 and make 2 default that appears")
   // (and his third, 17:12, with the fog, the dust's size and the leaves: "new defaults")
-  2: 'glow:0.4,blur:1.1,haze1:500,streak:1.95,gloss:0.5,mirror:3,shaft:0.8,lens:1.5,cloud:1.2,mist:0.1,dust:1,speck:0.15,leaves:0.1,curve:0.4,sat:0.9,vig:0.8,haze0:0,knee:0.8,spread:0.65,green:0.42,grain:0.02',
+  2: 'glow:0.35,blur:1.1,haze1:500,streak:1.3,gloss:0.5,mirror:3,shaft:0.8,lens:1.2,cloud:1.2,mist:0.16,dust:3.4,speck:0.1,leaves:0,curve:0.4,sat:0.9,vig:0.8,haze0:0,knee:0.85,spread:0.7,green:0.42,grain:0.02',
 };
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;

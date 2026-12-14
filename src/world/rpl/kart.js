@@ -558,7 +558,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       const r = tickWalls(world, car, dt), hit = own.tyreWallHit || 0;
       own.tyreWallHit = 0;
       wraps.draw(car, dt, sound, r);
-      blocks.draw();
+      blocks.draw(car, dt);
       plastics.draw();
       cones?.update(car, dt);
       if (!sound?.rubber) return;

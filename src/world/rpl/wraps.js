@@ -103,6 +103,26 @@ function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
   return mesh(rows, S);
 }
 
+// A fine shape with fewer points, for the blocks further off: every `step`-th point round and the rows `keep` of the
+// fine shape's own (`C` points a row), each point with the fine shape's own place, shade and NORMAL. A shape made anew
+// from few points has smooth sides and a flat top, and with the low sun before the camera a flat shiny top is all
+// highlight (the first far blocks stood pale beside the near ones); a creased skin's own normals break the light up
+// as the fine shape does.
+function thinned(g, C, keep, step) {
+  const cols = []; for (let i = 0; i < C; i += step) cols.push(i);
+  if (cols[cols.length - 1] !== C - 1) cols.push(C - 1);
+  const n = keep.length, K = cols.length, out = new THREE.BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['color', 3], ['uv', 2]]) {
+    const from = g.attributes[name].array, to = new Float32Array(n * K * size);
+    keep.forEach((j, a) => cols.forEach((i, b) => { for (let q = 0; q < size; q++) to[(a * K + b) * size + q] = from[(j * C + i) * size + q]; }));
+    out.setAttribute(name, new THREE.BufferAttribute(to, size));
+  }
+  const idx = [];
+  for (let a = 0; a + 1 < n; a++) for (let b = 0; b + 1 < K; b++) { const p = a * K + b, q = p + K; idx.push(p, q, p + 1, p + 1, q, q + 1); }
+  out.setIndex(new THREE.Uint16BufferAttribute(idx, 1));
+  return out;
+}
+
 // the plain shape: a drum with a shoulder, the film's end tucked down its middle, and a dark bottom
 function plainShape(S) {
   const ring = (r, y, shade, v) => Array.from({ length: S }, (_, i) => { const th = i / S * 6.283185; return [Math.cos(th) * r, y, Math.sin(th) * r, shade, th / 6.283185, v]; });
@@ -155,6 +175,23 @@ function standIn(im, shape, group) {
   s.name = `${im.name}, in a look`;
   group.add(s);
   haze.inAside(im, false); haze.inAside(s, true);
+  return s;
+}
+
+// The fine ones' shadows from a simple shape (14 Dec 2026, a frame's parts timed: the 18 fine bundles were 72 thousand
+// triangles in the sun's shadow pass, as many as in the frame itself, for shadows a plain drum throws the same). `im`
+// casts none itself; a twin of its places in the simple shape casts for it and is in the frame as nothing: no
+// colour and no depth written. One material for all such twins.
+let TWIN = null;
+function shadowTwin(im, shape, group) {
+  if (!TWIN) { TWIN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); TWIN.name = 'shadow twin'; }
+  const s = new THREE.InstancedMesh(shape, TWIN, im.instanceMatrix.count);
+  s.instanceMatrix = im.instanceMatrix; s.count = im.count;
+  s.frustumCulled = false; s.castShadow = true; s.receiveShadow = false; s.matrixAutoUpdate = false;
+  s.name = `${im.name}, shadow`;
+  im.castShadow = false;
+  group.add(s);
+  haze.inAside(s, false);
   return s;
 }
 
@@ -230,7 +267,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
   const base = list.map(([x, z]) => ({ x, z, y: 0, yaw: rnd() * 6.283, sy: [0.76, 0.88, 0.97, 1.0, 1.06, 1.16][Math.floor(rnd() * 6)] + (rnd() - 0.5) * 0.05 }));
   // each one's fall: how far over (0 upright .. 1 lying), which way, its speed, how far it has rolled
   const fall = new Float32Array(n), fallV = new Float32Array(n), fx = new Float32Array(n), fz = new Float32Array(n), roll = new Float32Array(n), down = new Uint8Array(n);
-  let fine = null, plain = null, simple = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, falling = 0, redraw = true;
+  let fine = null, plain = null, simple = null, twin = null, nearOf = new Int16Array(n).fill(-1), nearList = [], clock = 0, tNear = -1, falling = 0, redraw = true;
   const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
   function matrix(i) {
@@ -269,6 +306,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
     nearOf.fill(-1);
     want.forEach((i, k) => { nearOf[i] = k; fine.setColorAt(k, list[i][2] === 1 ? RED : WHITE); });
     fine.count = simple.count = want.length;
+    if (twin) twin.count = want.length;
     if (fine.instanceColor) fine.instanceColor.needsUpdate = true;
     redraw = true;
   }
@@ -289,6 +327,7 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
       // (in the small looks round the car that its paint mirrors, src/reflect.js, the near ones are plain drums too:
       // the fine ones' places and colours, the plain shape; 18 fine ones are 64 thousand triangles a look)
       simple = standIn(fine, plain.geometry, group);
+      if (shadows) twin = shadowTwin(fine, plain.geometry, group);
       for (let i = 0; i < n; i++) draw(i);
       plain.instanceMatrix.needsUpdate = true; plain.instanceColor.needsUpdate = true;
     },
@@ -364,8 +403,15 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
   for (const [x, z, yaw] of list) for (const sg of [-1, 1]) stacks.push({ x: x + Math.cos(yaw) * HALF * sg, z: z + Math.sin(yaw) * HALF * sg, bx: 1, bz: 0, room: 1e3, tyres: 1 });
   const W = addTyreWall(world, stacks, { name: plastic ? 'rapla plastic barriers' : 'rapla wrapped wall', r: R, h: plastic ? PLASTIC.h : WRAP_H * BLOCK_UP, mass: plastic ? 90 : 42, slide: 10, most: 40, fly: Infinity, pop: Infinity, rock: 0.8 });
   const base = list.map(([x, z, yaw]) => ({ x, z, y: 0, yaw }));
-  let im = null, redraw = true;
-  const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3();
+  // The film's blocks on a computer: the fine shape (2080 triangles) for the NEAR_B nearest the car within NEAR_D, the
+  // rest in that shape thinned to 480 (`thinned`; 14 Dec 2026, a frame's parts timed: every block was drawn fine wherever it stood, 148
+  // thousand triangles in each frame and as many again in the sun's shadow pass, a fifth of all a frame drew; past
+  // 38 m a block is under thirty pixels wide and the film's creases are not seen). The fine ones' shadows are the
+  // simple shape's (shadowTwin). A phone's blocks and the plastic barriers are one piece of a light shape as before.
+  const LOD = !plastic && !phone, NEAR_B = 22, AHEAD = 7;
+  let im = null, fine = null, twin = null, looks = [], redraw = true, tNear = -1, clock = 0, nearList = [];
+  const nearOf = new Int16Array(n).fill(-1);
+  const _m = new THREE.Matrix4(), _a = new THREE.Matrix4(), _ax = new THREE.Vector3(), _zero = new THREE.Matrix4().makeScale(0, 0, 0);
   function draw(k) {
     const i = 2 * k, j = i + 1, b = base[k];
     const ax = W.rx[i] + W.dx[i], az = W.rz[i] + W.dz[i], bx = W.rx[j] + W.dx[j], bz = W.rz[j] + W.dz[j];
@@ -376,7 +422,33 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
     const lx = (W.lx[i] + W.lx[j]) / 2, lz = (W.lz[i] + W.lz[j]) / 2, la = Math.hypot(lx, lz);
     if (la > 1e-4) _m.premultiply(_a.makeRotationAxis(_ax.set(lz / la, 0, -lx / la), la * 0.7));
     _m.setPosition(x, moved ? world.heightAt(x, z) - 0.02 : b.y, z);
-    im.setMatrixAt(k, _m);
+    const q = nearOf[k];
+    im.setMatrixAt(k, q < 0 ? _m : _zero);
+    if (q >= 0) fine.setMatrixAt(q, _m);
+  }
+  // which blocks are drawn fine: the NEAR_B nearest the car within NEAR_D
+  function pickNear(car) {
+    const d = [];
+    // (counted from AHEAD m before the car: the camera looks that way, and the blocks behind it are not seen)
+    const yaw = car.yaw || 0, cx = car.x + Math.sin(yaw) * AHEAD, cz = car.z - Math.cos(yaw) * AHEAD;
+    for (let k = 0; k < n; k++) { const i = 2 * k, q = Math.hypot(W.rx[i] + W.dx[i] - cx, W.rz[i] + W.dz[i] - cz); if (q < NEAR_D) d.push([q, k]); }
+    d.sort((p, q) => p[0] - q[0]);
+    const want = d.slice(0, NEAR_B).map((q) => q[1]).sort((p, q) => p - q);
+    if (want.length === nearList.length && want.every((v, k) => v === nearList[k])) return;
+    const was = nearList;
+    nearList = want;
+    nearOf.fill(-1);
+    // (a fine block's colour is the far one's as it stands in `im`: softened once when the wall was added,
+    // src/world/pastel.js; the plain RED here stood out strong beside the rest of the wall)
+    const from = im.instanceColor.array, to = fine.instanceColor.array;
+    want.forEach((k, q) => { nearOf[k] = q; to[q * 3] = from[k * 3]; to[q * 3 + 1] = from[k * 3 + 1]; to[q * 3 + 2] = from[k * 3 + 2]; });
+    fine.count = want.length;
+    for (const o of looks) o.count = want.length;
+    if (twin) twin.count = want.length;
+    if (fine.instanceColor) fine.instanceColor.needsUpdate = true;
+    for (const k of was) draw(k);
+    for (const k of want) draw(k);
+    im.instanceMatrix.needsUpdate = true; fine.instanceMatrix.needsUpdate = true;
   }
   return {
     W,
@@ -384,18 +456,39 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
       const mat = plastic ? new THREE.MeshLambertMaterial({ vertexColors: true }) : yield* filmMaterial(phone);
       const g = plastic ? plasticShape() : phone ? fineShape(18, 6, 3, 10, BLOCK_HALF / sc, 19) : fineShape(40, 16, 5, 18, BLOCK_HALF / sc, 19);
       yield;
-      im = new THREE.InstancedMesh(g, mat, n);
+      // (the fine shape's rows: 5 under it, 17 up its side, 5 over its top; 480 triangles of its 2080)
+      const far = LOD ? thinned(g, 41, [0, 4, 5, 8, 11, 14, 17, 19, 21, 22, 23, 24, 26], 2) : g;
+      if (LOD) yield;
+      im = new THREE.InstancedMesh(far, mat, n);
+      if (LOD) {
+        fine = new THREE.InstancedMesh(g, mat, NEAR_B);
+        for (let q = 0; q < NEAR_B; q++) { fine.setColorAt(q, WHITE); fine.setMatrixAt(q, _zero); }
+        (fine.instanceColor.userData ||= {}).pastel = true;     // (its colours are copies of im's, already softened)
+        fine.count = 0;
+        fine.frustumCulled = false; fine.castShadow = shadows; fine.matrixAutoUpdate = false;
+        fine.userData.within = 260;
+        fine.name = 'wrapped wall, near';
+      }
       for (let k = 0; k < n; k++) { base[k].y = h(base[k].x, base[k].z) - 0.02; im.setColorAt(k, list[k][3] === 1 ? RED : WHITE); draw(k); }
       im.frustumCulled = false; im.castShadow = shadows; im.matrixAutoUpdate = false;
       im.userData.within = 260;
       im.name = plastic ? 'plastic barriers' : 'wrapped wall';
       im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
       group.add(im);
-      // (the wall's blocks of 1680 triangles each as blocks of 60 in the looks round the car, see standIn)
-      if (!plastic && !phone) standIn(im, fineShape(10, 2, 1, 4, BLOCK_HALF / sc, 19), group);
+      if (fine) group.add(fine);
+      // (the wall's blocks as blocks of 60 triangles in the looks round the car, see standIn; the fine ones' shadows
+      // from the far shape, see shadowTwin)
+      if (!plastic && !phone) {
+        const least = fineShape(10, 2, 1, 4, BLOCK_HALF / sc, 19);
+        standIn(im, least, group);
+        if (fine) { looks = [standIn(fine, least, group)]; if (shadows) twin = shadowTwin(fine, far, group); }
+      }
     },
     // every frame after the stacks have moved: a block's two bodies kept as far apart as they were, the block drawn
-    draw() {
+    // (car, dt: for which blocks are the near ones, looked at four times a second)
+    draw(car = null, dt = 0) {
+      clock += dt;
+      if (fine && car && clock - tNear > 0.25) { tNear = clock; pickNear(car); }
       if (!W.anyDirty && !redraw) return;
       W.anyDirty = false;
       for (let k = 0; k < n; k++) {
@@ -415,6 +508,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
       }
       redraw = false;
       if (im) im.instanceMatrix.needsUpdate = true;
+      if (fine) fine.instanceMatrix.needsUpdate = true;
     },
     mend() { redraw = true; W.anyDirty = true; },
   };

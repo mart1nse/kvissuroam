@@ -329,8 +329,6 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   And `patch` (0 as it stands; he, later: "a slider for general tarmac mirror patchiness ... not an even flat mirror,
   but with some texture and character to it") breaks the film into broad patches of a few metres, gone in some and
   half again as strong in others (the noise sheet at two more sizes).
-  And `dewcov` (1; he: "i like the intensity but ... a slider for the amount of the puddles on grass") is how much of
-  the lawn the dew's patches cover, apart from how strongly they mirror (`dew`).
   The supermoto loop's gravel is damp too (the picture's blue, the look's `gravel` 0.8; he: "for the gravel part,
   perhaps also add some dampness to it to get a nice mirroring"): broad darker patches between the gravel's borders
   and muddy water standing in a few dozen hollows, a mirror as the grass's puddles are, none on the bridge. The

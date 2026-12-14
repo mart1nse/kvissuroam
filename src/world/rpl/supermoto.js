@@ -148,12 +148,13 @@ const JUMPS = [66, 110, 126, 191, 252, 280];
 const BENDS = [[22, 46, 1, 3], [84, 112, 1, 5], [140, 162, -1, 4], [212, 244, 1, 4]];      // from, to, the inside (1 left, -1 right), every so many metres
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 const TYRES = (() => {
-  const out = [], put = (i, side) => {
-    const w = (side > 0 ? WL[i] : WR[i]) + LORRY_R + 0.3, x = P[i][0] + NX[i] * side * w, z = P[i][1] + NZ[i] * side * w;
+  const out = [], put = (i, side, clear = 0) => {
+    const w = (side > 0 ? WL[i] : WR[i]) + LORRY_R + 0.3 + clear, x = P[i][0] + NX[i] * side * w, z = P[i][1] + NZ[i] * side * w;
     if (out.every((t) => Math.hypot(t.x - x, t.z - z) > 1.6)) out.push({ x, z, nx: -NX[i] * side, nz: -NZ[i] * side });
   };
   for (const i of JUMPS) { put(i, 1); put(i, -1); }
-  for (const [a, b, side, step] of BENDS) for (let i = a; i <= b; i += step) put(i, side);
+  // (the bends' tyres a metre clear of the gravel: Martin, "move the tires everywhere one meter away from the road (except jumps)")
+  for (const [a, b, side, step] of BENDS) for (let i = a; i <= b; i += step) put(i, side, 1);
   return out;
 })();
 let tyres = null;

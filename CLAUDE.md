@@ -427,6 +427,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   strip of it shows, and there the lidar's banks and jumps decide. The wide sand field outside the first bend is real
   and stays as the photo has it. A course drawn on a real track is checked against the photo's sand at every point
   (scratch: sand = bright and not green, read across the line) before it ships.
+- The second bend's apex and the tyres' place (Martin, an hour on, a line drawn round the bend's inside on a screenshot:
+  "perhaps add the initial apex pack, move the tires everywhere one meter away from the road (except jumps)"): the
+  gravel is 3.2 m wider on the inside from the tabletop's foot round the bend (`WIDE`; the ground there is flat within
+  10 cm in the lidar), and the bends' tyres lie a metre clear of the gravel's edge, the jumps' at it (`put(i, side, 1)`
+  in `supermoto.js`).
 - The bridge's look (Martin, the same evening: "created/painted with plain colors ... no depth, details and grain etc.
   perhaps convert it to a more virtual cool looking bridge"): still one merged mesh of flat faces in their own colours,
   now multiplied by a grain picture of four tiles (`grainAtlas` in `supermoto.js`, 256 pixels, 128 on a phone: steel

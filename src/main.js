@@ -661,7 +661,12 @@ function lookSun() {
 }
 // (Rapla's richer look has a band of evening clouds low in its sky, sky.js; ?clouds=0 without)
 const CLOUDS = RICH && params.get('clouds') !== '0';
+// (the look's `amber`: he, 14 Dec 2026, "the pink/lilac dusk/sky tone, could just be a touch more warmed up / made more
+// amber": the sky's pink towards amber and the haze's colour with it; 0 everywhere but a Rapla page)
+const AMBER_FOG = new THREE.Color(0xe8a070);
+const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; scene.fog.color.copy(FOG_COLOR).lerp(AMBER_FOG, 0.6 * v); };
 const sky = createSky({ clouds: CLOUDS });
+if (RICH) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
 const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch }) : null;
 sky.scale.setScalar(quality.far * 0.9);
@@ -746,7 +751,7 @@ if (DAMP_ON) new THREE.TextureLoader().load(`${DATA}kart-damp.png`, (t) => {
   sendTex(t);
   DAMP.tex.value = t; DAMP.rect.value.set(-90, -190, 1 / 320, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' ? (SHEEN_ON && RAPLA ? DAMP[k].value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' ? (SHEEN_ON && RAPLA ? DAMP[k].value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -761,6 +766,7 @@ function lookPut(k, v) {
   }
   else if (k === 'film' || k === 'dew') DAMP[k].value = Math.max(0, v);
   else if (k === 'damp') { DAMP_V.value = Math.max(0, v); if (DAMP.tex.value) DAMP.rect.value.w = DAMP_V.value; }
+  else if (k === 'amber') amberPut(Math.min(1, Math.max(0, v)));
   else if (k === 'cloud') sky.material.uniforms.uCloud.value = Math.max(0, v);
   else if (k === 'dust') motes.amount = v;
   else if (k === 'speck') motes.speck = v;
@@ -857,7 +863,7 @@ if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were 
 // environment every material reads. Desktops, on the graphics levels with the full shadow (`fxReflect` in applyFx);
 // ?reflect=0 the sky alone, ?reflect=1 tries it on a phone.
 // (with the cloud band as the address set it, ?set=cloud:1: the picture is made once, a slider moved later changes the sky alone)
-const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material.uniforms.uCloud.value, size: REFLECT_ON ? 512 : 256 });
+const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material.uniforms.uCloud.value, amber: sky.material.uniforms.uAmber.value, size: REFLECT_ON ? 512 : 256 });
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR) : null;
 scene.environment = reflect ? reflect.texture : skyEnv;
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)

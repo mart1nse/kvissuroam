@@ -37,6 +37,7 @@ uniform float uTime;
 uniform float uEnv;   // 1 when rendering the reflection probe (no stripes / stars)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+uniform float uAmber;  // the pink and lilac warmed towards amber (0: as it was)
 #ifdef CLOUDS
 uniform float uCloud;  // how much of the evening's cloud band shows (0: none)
 // (smooth noise that comes round again after per cells across, so the band has no seam round the sky)
@@ -54,6 +55,10 @@ void main() {
   vec3 c0 = vec3(1.00, 0.72, 0.36);   // horizon glow
   vec3 c1 = vec3(1.00, 0.36, 0.62);   // hot pink
   vec3 c2 = vec3(0.54, 0.25, 0.92);   // violet
+  // (the look's amber: the horizon more gold, the pink towards amber, the violet over it towards rose)
+  c0 = mix(c0, vec3(1.0, 0.76, 0.30), uAmber);
+  c1 = mix(c1, vec3(1.0, 0.50, 0.26), uAmber);
+  c2 = mix(c2, vec3(0.80, 0.34, 0.58), 0.7 * uAmber);
   vec3 c3 = vec3(0.13, 0.09, 0.42);   // indigo
   vec3 c4 = vec3(0.03, 0.02, 0.16);   // zenith
   vec3 col = mix(c0, c1, smoothstep(0.0, 0.10, h));
@@ -63,7 +68,7 @@ void main() {
   // the glow is stronger towards the sun
   float toSun = max(dot(normalize(d.xz), normalize(uSun.xz)), 0.0);
   col += vec3(0.35, 0.16, 0.05) * pow(toSun, 6.0) * (1.0 - smoothstep(0.0, 0.25, h));
-  col = mix(col, vec3(0.42, 0.20, 0.48), (1.0 - toSun) * 0.35 * (1.0 - smoothstep(0.0, 0.2, h)));
+  col = mix(col, mix(vec3(0.42, 0.20, 0.48), vec3(0.56, 0.30, 0.32), uAmber), (1.0 - toSun) * 0.35 * (1.0 - smoothstep(0.0, 0.2, h)));
 
   #ifdef CLOUDS
   // A band of long thin evening clouds low over the tree line, lit from under by the sun: peach and gold towards it,
@@ -73,7 +78,7 @@ void main() {
     vec2 p = vec2(atan(d.z, d.x) * 1.9098593 + uTime * 0.0035, h * 26.0 - d.x * 0.6);     // (12 cells round the sky)
     float n = cloudNoise(p, 12.0) * 0.58 + cloudNoise(p * vec2(2.0, 2.3) + 5.3, 24.0) * 0.3 + cloudNoise(p * vec2(4.0, 5.1) + 9.1, 48.0) * 0.12;
     float cover = smoothstep(0.5, 0.74, n) * smoothstep(0.025, 0.075, h) * (1.0 - smoothstep(0.2, 0.44, h)) * uCloud;
-    vec3 lit = mix(vec3(0.46, 0.27, 0.62), vec3(1.0, 0.6, 0.47), toSun * toSun) + vec3(0.3, 0.2, 0.05) * pow(toSun, 10.0);
+    vec3 lit = mix(mix(vec3(0.46, 0.27, 0.62), vec3(0.62, 0.34, 0.46), uAmber), mix(vec3(1.0, 0.6, 0.47), vec3(1.0, 0.66, 0.34), uAmber), toSun * toSun) + vec3(0.3, 0.2, 0.05) * pow(toSun, 10.0);
     col = mix(col, lit, cover * 0.8);
   }
   #endif
@@ -111,12 +116,12 @@ void main() {
 }`;
 
 // clouds: the evening's cloud band over the tree line (the richer look tried in Rapla; its amount is the uniform uCloud)
-export function createSky({ clouds = false, cloud = 0.7 } = {}) {
+export function createSky({ clouds = false, cloud = 0.7, amber = 0 } = {}) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: skyVert,
     fragmentShader: skyFrag,
     defines: clouds ? { CLOUDS: '' } : {},
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 } },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber } },
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: true,

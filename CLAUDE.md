@@ -309,6 +309,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
   the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with
   the level would jump).
+- A warmer sky (the look's `amber`, 0.35; `uAmber` in the sky's program, 0 in every other city; he: "the pink/lilac
+  dusk/sky tone, could just be a touch more warmed up / made more amber"): the horizon more gold, the pink towards
+  amber, the violet over it towards rose, the cloud band and the haze's own colour with it (`amberPut` in
+  `src/main.js`). The picture the cars mirror takes it as the page starts, as it takes `cloud`.
 - Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`, `speck` and
   `leaves`): one piece of 420 points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics
   card from the clock, nothing worked out on the page; only within 450 m of the kart track, half of them under full

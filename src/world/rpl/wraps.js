@@ -72,8 +72,15 @@ function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
     return [Math.cos(th) * r + a[0] + (b[0] - a[0]) * w, y, Math.sin(th) * r + a[1] + (b[1] - a[1]) * w, shade, th / 6.283185, y / WRAP_H * 0.9];
   };
   for (let j = 0; j <= RB; j++) rows.push(Array.from({ length: S }, (_, i) => body(i / S * 6.283185, WRAP_H * j / RB)));
+  // the bottom (Martin 14 Dec 2026, of one knocked over: "the wrapped tire stacks are bottomless"): the film turned in
+  // under the lowest tyre, the tyre's black side and its hole inside that
+  {
+    const foot = rows[0], c0 = off[0];
+    const under = (q, y, shade) => Array.from({ length: S }, (_, i) => [c0[0] + (foot[i][0] - c0[0]) * q, y, c0[1] + (foot[i][2] - c0[1]) * q, shade, foot[i][4], 0]);
+    rows.unshift(under(0.01, 0.05, 0.08), under(0.5, 0.05, 0.1), under(0.52, 0.0, 0.26), under(0.8, 0.0, 0.3), under(0.83, 0.0, 0.7));
+  }
   // the top: over the top tyre's rounded shoulder, flat across its side, down a little into its hole, up to the knot
-  const top = off[TYRES], rim = rows[RB];
+  const top = off[TYRES], rim = rows[rows.length - 1];
   for (let k = 1; k <= RT; k++) {
     const q = k / RT;
     rows.push(Object.assign(Array.from({ length: S }, (_, i) => {
@@ -94,10 +101,10 @@ function fineShape(S, RB, RT, P, oval = 0, seed = 7) {
   return mesh(rows, S);
 }
 
-// the plain shape: a drum with a shoulder and the film's end tucked down its middle
+// the plain shape: a drum with a shoulder, the film's end tucked down its middle, and a dark bottom
 function plainShape(S) {
   const ring = (r, y, shade, v) => Array.from({ length: S }, (_, i) => { const th = i / S * 6.283185; return [Math.cos(th) * r, y, Math.sin(th) * r, shade, th / 6.283185, v]; });
-  return mesh([ring(WRAP_R + 0.012, 0, 0.66, 0), ring(WRAP_R, 0.1, 0.88, 0.11), ring(WRAP_R, WRAP_H - 0.03, 0.92, 0.87), ring(WRAP_R - 0.05, WRAP_H + 0.025, 0.95, 0.95),
+  return mesh([ring(0.004, 0.03, 0.08, 0), ring(WRAP_R * 0.5, 0, 0.26, 0), ring(WRAP_R * 0.82, 0, 0.3, 0), ring(WRAP_R + 0.012, 0, 0.66, 0), ring(WRAP_R, 0.1, 0.88, 0.11), ring(WRAP_R, WRAP_H - 0.03, 0.92, 0.87), ring(WRAP_R - 0.05, WRAP_H + 0.025, 0.95, 0.95),
     ring(0.22, WRAP_H + 0.02, 0.84, 1.1), ring(0.1, WRAP_H - 0.1, 0.55, 1.2), ring(0.004, WRAP_H - 0.14, 0.45, 1.3)], S);
 }
 

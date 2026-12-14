@@ -264,7 +264,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     currently to it ... more pristine surface"): three.js reads a coat of roughness 0.05 half way between the
     environment's first two levels, so those two are the look round and its half-size copy unblurred, the pictures
     are 512 pixels on a page with reflections (256 elsewhere and on phones; about 30 MB on the card), and `mirror`
-    is given whole to those two levels only, under half to the blurred ones. `node tools/look-test.mjs` holds that the looks go on a
+    is given whole to those two levels only, under half to the blurred ones. How much of it a surface takes goes by the way
+    it faces on the car (`carFacing` in `src/reflect.js`, lines in three.js's own chunks behind PHYSICAL, no new
+    program; `?facing=0` all alike; Martin, 14 Dec: the side windows "around 75% of the roof", the boot lid and tail
+    lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. `mirror` stays the one
+    slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
     desktop's Rapla page and nowhere else.
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass
   "a very large part of the view"): they stood unlit, bright in the trees' shade and dull in the sun. Every blade

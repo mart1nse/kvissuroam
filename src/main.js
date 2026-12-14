@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
 import { createLook } from './look.js';
-import { createReflect } from './reflect.js';
+import { createReflect, carFacing, CAR_FACING } from './reflect.js';
 import { createTerrain, SHEEN, DAMP } from './world/terrain.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
@@ -729,6 +729,9 @@ const SHEEN_ON = RICH && params.get('sheen') !== '0';
 // (and how strongly a car's paint and glass show the place round it, src/reflect.js: 1 as much light as is there)
 const REFLECT_ON = RICH && !xlow && (params.get('reflect') === '1' || (!isTouch && params.get('reflect') !== '0'));
 const MIRROR = { value: 2 };
+// (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
+// carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
+if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear) });
 // (the damp patches off the racing line and the puddles in the grass, DAMP in src/world/terrain.js: the look's `damp`,
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
 const DAMP_ON = SHEEN_ON && RAPLA && params.get('damp') !== '0';

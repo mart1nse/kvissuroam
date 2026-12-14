@@ -43,6 +43,7 @@ import { ROOM_AT, alwaysJudged } from '../src/idlepark.js';
 import { CRASH_PEN, crashesIn } from '../src/cars/crash.js';
 import { cutPenIn } from '../src/race/piritacuts.js';
 import { audruCuts } from '../src/race/audrucuts.js';
+import { raplaLimits, dimsOf } from '../src/race/raplalimits.js';
 import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair, kudosLast } from '../src/net/kudosrules.js';
 import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
@@ -387,13 +388,16 @@ function checkTrace(text, track, driving, drive = {}, gates = GATES) {
   // (and how far the car is rolled over, rad: a car with thrusters that turns over in the air has flown a kickflip)
   const rolls = drive.roll = new Float64Array(n);
   let roll = 0;
+  // (and the way it points, rad: Rapla's track limits go by where its four wheels are, src/race/raplalimits.js)
+  const yaws = drive.yaws = new Float64Array(n);
+  let yaw = 0;
   // (hard crashes into a wall, src/cars/crash.js: each is CRASH_PEN seconds in the lap's time)
   const flags = new Int32Array(n);
   for (let i = 0; i < n; i++) flags[i] = fl += a[4 + i * f + 20];
   drive.crashes = crashesIn(flags);
   for (let i = 0; i < n; i++) {
-    x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; roll += a[4 + i * f + 5] / 1000;
-    xs[i] = x; zs[i] = z; ys[i] = y; rolls[i] = roll;
+    x += a[4 + i * f] / 100; z += a[4 + i * f + 1] / 100; y += a[4 + i * f + 2] / 100; roll += a[4 + i * f + 5] / 1000; yaw += a[4 + i * f + 3] / 1000;
+    xs[i] = x; zs[i] = z; ys[i] = y; rolls[i] = roll; yaws[i] = yaw;
     if (i === 0 && Math.hypot(x - g.first.x, z - g.first.z) > g.first.r) return 'start';
     if (i && Math.hypot(x - px, z - pz) > 12) {
       // R puts the car back on a spot it drove through at least 3 s before and the lap goes on (main.js
@@ -2092,7 +2096,9 @@ export class Lobby extends DurableObject {
       // (and the Audru circuit's bends, src/race/audrucuts.js: the car's middle over 1.5 m past a bend's inside line +2 s, over 2.5 m +5 s)
       const cutPen = why || track !== 'toomemagi' || !drive.xs ? 0
         : this.city === 'tallinn' ? cutPenIn(drive.xs, drive.zs, 0.4)
-        : this.city === 'parnu' ? (this.audruCuts ||= audruCuts(this.course.LAP)).cutPenIn(drive.xs, drive.zs, 0.4) : 0;
+        : this.city === 'parnu' ? (this.audruCuts ||= audruCuts(this.course.LAP)).cutPenIn(drive.xs, drive.zs, 0.4)
+        // (Rapla's kart track: all four wheels over 0.2 m past a white line +2 s, over 1.2 m +5 s, a bend's once: raplalimits.js)
+        : this.city === 'rapla' && CARS[car] ? (this.raplaLimits ||= raplaLimits(this.course.LAP)).penIn(drive.xs, drive.zs, drive.yaws, dimsOf(CARS[car]), 0.4) : 0;
       if (!why && crashPen + cutPen > (lap.pen || 0)) { why = `cut: the drive has ${cutPen} s of corner cuts and ${drive.crashes || 0} crashes, its time ${lap.pen || 0} s of penalty`; told = 'cut'; }
       if (!why) {
         // the car itself: seconds of the drive over what this car can do (the list of refusals gets the figures,

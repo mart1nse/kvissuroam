@@ -397,6 +397,14 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   car asking is on, so two parked karts under the deck's edge stopped a car up on the deck. The lap's bot drove the
   middle and passed; the test now drives the deck 2 m to each side as well. A new deck over a place: look for that
   place's solids under it.
+- KART's track limits (Martin, 14 Dec: "is it possible to make the 2s penalty be that all four wheels of that specific
+  part are over the white line? lets have like 20cm that you can beyond the white line. and then if more far than more
+  seconds"; `src/race/raplalimits.js`, shared by the page's lap and the server's check of its replay): all four wheels
+  over 0.2 m past a white line, the one nearest the track counting, +2 s, over 1.2 m +5 s, either side, a kerb past the
+  line as the grass is, once a lap for each bend with the halves of the straights beside it; the right side by the pit
+  lane is free. The server counts from the replay's places and headings with 0.4 m of leeway. `node
+  tools/rapla-limits-test.mjs` (dev server, 1 minute) holds it. A race at Rapla charges none yet: the race's follower
+  keeps no headings.
 - `node tools/rapla-sm-test.mjs` (dev server, 3 minutes) holds the buttons, the surfaces, the bus's clearance, a car under
   the bridge, the railing, the closed ends, a trestle, a bot's laps and the server's check of them;
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as

@@ -697,6 +697,9 @@ function fitFar() {
   }
   scene.fog.far = Math.min(hazeNow, Math.min(quality.far, levelFar) < quality.far ? Math.min(quality.far, levelFar) * 0.95 : 2800);
 }
+// (the look's `mist`, 0 to 0.9: how much of the haze lies over what is right before the camera. Martin, 14 Dec 2026: "is
+// the haze really the fog? what if there was some general fog around - could it be added and also as a slider")
+const MIST = { value: 0 };
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;
@@ -707,6 +710,9 @@ function placeHaze(x, z) {
   const c = camera.position, up = world?.ready(c.x, c.z) ? smooth((c.y - world.heightAt(c.x, c.z) - 15) / 55) : 0;
   scene.fog.near = near + (Math.max(near, HAZE.high[0]) - near) * up;
   hazeNow = hazeEnd + (Math.max(hazeEnd, HAZE.high[1]) - hazeEnd) * up;
+  // (a fog that is all round, the look's `mist`: the haze's beginning put behind the camera, so that much of it lies
+  // over what is right before it too; thinner for a camera high over the ground, as the haze is)
+  if (MIST.value > 0) { const m = MIST.value * (1 - up); scene.fog.near = Math.min(scene.fog.near, -m * hazeNow / (1 - m)); }
   fitFar();
 }
 // The look's values by name, for trying them out (Martin, 14 Dec 2026: "can the effects be even made stronger?"): the
@@ -716,8 +722,8 @@ function placeHaze(x, z) {
 const SHEEN_ON = RICH && params.get('sheen') !== '0';
 // (and how strongly a car's paint and glass show the place round it, src/reflect.js: 1 as much light as is there)
 const REFLECT_ON = RICH && !xlow && (params.get('reflect') === '1' || (!isTouch && params.get('reflect') !== '0'));
-const MIRROR = { value: 1.8 };
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : look?.values[k]);
+const MIRROR = { value: 2 };
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -725,6 +731,9 @@ function lookPut(k, v) {
   else if (k === 'mirror') MIRROR.value = Math.max(0, v);
   else if (k === 'cloud') sky.material.uniforms.uCloud.value = Math.max(0, v);
   else if (k === 'dust') motes.amount = v;
+  else if (k === 'speck') motes.speck = v;
+  else if (k === 'leaves') motes.leaves = v;
+  else if (k === 'mist') MIST.value = Math.min(0.9, Math.max(0, v));
   else look.set({ [k]: v });
 }
 // A whole look under a number (Martin, 14 Dec 2026, sending his sliders' line back within the hour: "lets try this as
@@ -810,7 +819,8 @@ if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were 
 // world"; src/reflect.js): a look round from the car, a part of it a frame, written over the sky's picture in the one
 // environment every material reads. Desktops, on the graphics levels with the full shadow (`fxReflect` in applyFx);
 // ?reflect=0 the sky alone, ?reflect=1 tries it on a phone.
-const skyEnv = createEnvironment(renderer, { clouds: CLOUDS });
+// (with the cloud band as the address set it, ?set=cloud:1: the picture is made once, a slider moved later changes the sky alone)
+const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material.uniforms.uCloud.value, size: REFLECT_ON ? 512 : 256 });
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR) : null;
 scene.environment = reflect ? reflect.texture : skyEnv;
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -4776,6 +4786,7 @@ function frame(ts) {
     else world.update(car.x, car.z, loadR(), loadR() + 500, (flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold, !flyIn && (sh = groundHold()) ? sh.pts : null, !!sh?.keep);
     // (the Pirita hotlap's hold keeps the map squares only: its sharp ground kept round the whole lap was 290 MB more on
     // the graphics card, for pictures that otherwise come back one a frame as the car nears them)
+    if (HAZE && params.get('groundlod') !== '0') terrain.setLodHaze(hazeEnd);      // (coarser ground sooner under a place's own haze, terrain.js)
     { const gh = watch?.active ? null : sh || groundHold(); terrain.update(watch?.scrubbing ? WF : camera.position, gh?.keep ? gh.ground : gh); }      // (a replay's slider being slid: see parked above)
     for (const s of world.sectors.values()) if (s.tree) s.tree.setNear(s.d < 260);
   }

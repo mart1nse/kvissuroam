@@ -15,7 +15,7 @@ const BOX = [26, 9, 26], TRACK = [60, -22];      // the box (m); the middle of t
 const VERT = /* glsl */ `
 attribute float aKind;      // 0: dust, 1: a leaf
 attribute float aRand;
-uniform float uTime, uHalfH, uAmount;
+uniform float uTime, uHalfH, uAmount, uLeaves, uSpeck;
 uniform vec3 uCam, uSun, uBox;
 varying float vAlpha, vKind, vRand, vTurn;
 void main() {
@@ -35,12 +35,12 @@ void main() {
   vec4 mv = viewMatrix * vec4(w, 1.0);
   gl_Position = projectionMatrix * mv;
   float d = length(w - uCam);
-  float size = aKind < 0.5 ? 0.025 + 0.035 * aRand : 0.13 + 0.08 * aRand;
+  float size = aKind < 0.5 ? (0.025 + 0.035 * aRand) * uSpeck : 0.13 + 0.08 * aRand;
   float px = size * uHalfH * projectionMatrix[1][1] / max(0.1, -mv.z);
-  gl_PointSize = max(px, 1.5);
-  // (thinning out towards the box's sides and right before the camera; a speck under a pixel and a half is drawn
-  // that big and fainter)
-  float a = smoothstep(12.5, 8.0, d) * smoothstep(0.8, 2.6, d) * min(1.0, px / 1.5) * uAmount;
+  gl_PointSize = max(px, 1.2);
+  // (thinning out towards the box's sides and right before the camera; a speck under a pixel is drawn a pixel and
+  // fainter, but never under a third: fine dust is seen as points of light, not as discs)
+  float a = smoothstep(12.5, 8.0, d) * smoothstep(0.8, 2.6, d) * max(0.35, min(1.0, px / 1.2)) * (aKind < 0.5 ? uAmount : uLeaves);
   if (aKind < 0.5) {
     float toSun = max(dot((w - uCam) / max(d, 0.001), uSun), 0.0);
     a *= 0.2 + 0.8 * toSun * toSun;
@@ -74,7 +74,10 @@ void main() {
 }`;
 
 // scene; phone: fewer of them. Returns { update(camera, elapsed), detail (0 to 1, the graphics level's), amount (the
-// look's `dust`: 1 as made, 0 none), points }.
+// look's `dust`: 1 as made, 0 none), speck (the look's `speck`: the dust's size, 1 specks of 3 to 6 cm, 0.35 as made:
+// Martin, the same afternoon, "if dust could be a lot smaller specks then perhaps it would be good"), leaves (the look's
+// `leaves`, 0 as made: "perhaps revisit the leaves part when the more realistic trees will be created? currently they
+// look fairly one dimensional"), points }.
 export function createRaplaMotes(scene, { phone = false } = {}) {
   const dust = phone ? 150 : 380, leaves = phone ? 16 : 40, n = dust + leaves;
   let seed = 77;
@@ -87,7 +90,7 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
   geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 1));
-  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uAmount: { value: 1 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uBox: { value: new THREE.Vector3(...BOX) } };
+  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uAmount: { value: 1 }, uLeaves: { value: 0 }, uSpeck: { value: 0.35 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uBox: { value: new THREE.Vector3(...BOX) } };
   const mat = new THREE.ShaderMaterial({ name: 'motes', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false });
   const points = new THREE.Points(geo, mat);
   points.name = 'dust and leaves';
@@ -97,20 +100,21 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
   points.onBeforeRender = (renderer) => { const rt = renderer.getRenderTarget(); U.uHalfH.value = (rt ? rt.height : renderer.getDrawingBufferSize(size).y) / 2; };
   haze.inAside(points, false);           // (not in the small looks round the car that its paint mirrors)
   scene.add(points);
-  let detail = 1, amount = 1;
+  let detail = 1, amount = 1, leavesAmount = 0;
   return {
     points,
     get detail() { return detail; },
     set detail(k) { detail = Math.min(1, Math.max(0, k)); geo.setDrawRange(0, Math.round(n * detail)); },
     get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); },
+    get leaves() { return leavesAmount; }, set leaves(v) { leavesAmount = Math.max(0, v); },
+    get speck() { return U.uSpeck.value; }, set speck(v) { U.uSpeck.value = Math.max(0.05, v); },
     // once a frame: where the camera is and the clock; only round the kart track (fading out from 300 to 450 m off)
     update(camera, elapsed) {
       const c = camera.position, off = Math.hypot(c.x - TRACK[0], c.z - TRACK[1]);
       const near = Math.min(1, Math.max(0, (450 - off) / 150));
-      const a = amount * near;
-      points.visible = a > 0.01 && detail > 0;
+      points.visible = (amount + leavesAmount) * near > 0.01 && detail > 0;
       if (!points.visible) return;
-      U.uAmount.value = a; U.uCam.value.copy(c); U.uTime.value = elapsed % 3600;
+      U.uAmount.value = amount * near; U.uLeaves.value = leavesAmount * near; U.uCam.value.copy(c); U.uTime.value = elapsed % 3600;
     },
   };
 }

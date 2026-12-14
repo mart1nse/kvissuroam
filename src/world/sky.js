@@ -111,12 +111,12 @@ void main() {
 }`;
 
 // clouds: the evening's cloud band over the tree line (the richer look tried in Rapla; its amount is the uniform uCloud)
-export function createSky({ clouds = false } = {}) {
+export function createSky({ clouds = false, cloud = 0.7 } = {}) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: skyVert,
     fragmentShader: skyFrag,
     defines: clouds ? { CLOUDS: '' } : {},
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? 0.7 : 0 } },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 } },
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: true,
@@ -146,7 +146,8 @@ export function createEnvironment(renderer, opts) {
   floor.position.y = -1.5;
   scene.add(floor);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const rt = pmrem.fromScene(scene, 0.02, 0.1, 100);
+  // (size: the picture's side, 256 unless a page asks for more: the one that keeps it up as the car goes, src/reflect.js)
+  const rt = pmrem.fromScene(scene, 0.02, 0.1, 100, { size: opts?.size || 256 });
   pmrem.dispose();
   sky.geometry.dispose();
   sky.material.dispose();

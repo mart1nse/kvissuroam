@@ -5,7 +5,7 @@
 // trees, the track and what stands along it, the other cars, as they are seen from the car, a few times a second.
 //
 // How, and what keeps it light:
-//  - A look round from the car: five square pictures of 256 pixels a side (right, left, up, behind, ahead; straight
+//  - A look round from the car: five square pictures of 512 pixels a side (right, left, up, behind, ahead; straight
 //    down is the car's own shade, the old dark floor), ONE of them a frame, drawn after the frame itself. Each is the
 //    scene drawn once more, small and thinned out (`round` in main.js: every tree as its flat far picture, only the
 //    sharp ground near the car, nothing that is only worth drawing from near, no shadow pass of its own), so a look
@@ -32,9 +32,21 @@ import * as THREE from 'three';
 const FACES = [0, 1, 2, 4, 5];          // three.js's order: +x, -x, +y, -y, +z, -z; not the one straight down
 const ALL = [0, 1, 2, 3, 4, 5];
 // For each level written (0 the sharpest; the last is never written): the look round's copy read for it, and the ring
-// of reads round each direction (radians). The levels stand for roughness 0, 0.11, 0.23, 0.37 and 0.55, whose spread
-// of light is about 0.7 x roughness squared either way: 0, 0.5, 2, 5.5 and 12 degrees.
-const READ = [0, 1, 3, 4, 5], RING = [0, 0.012, 0.05, 0.14, 0.3];
+// of reads round each direction (radians). A level stands for the roughness three.js reads it at (1 - sqrt(1 - level /
+// last)), whose spread of light is about 0.7 x roughness squared either way, and the copy read is the one whose pixels
+// are about that wide. The first two levels are the look round and its half-size copy as they are, no ring: a car's
+// clear coat (roughness 0.05) reads between those two, and it is to be as sharp as the picture is (Martin, 14 Dec
+// 2026, of the first reflections: "i feel perhaps that there is a matte/blurred element currently to it ... increase
+// the clearness of the mirroring to look like more pristine surface").
+function levelsFor(size, last) {
+  const read = [], ring = [];
+  for (let lod = 0; lod < last; lod++) {
+    const r = 1 - Math.sqrt(1 - lod / last), spread = lod < 2 ? 0 : 0.7 * r * r;
+    ring.push(spread);
+    read.push(lod < 2 ? lod : Math.max(lod, Math.min(Math.log2(size), Math.round(Math.log2(spread * 0.8 / (Math.PI / 2 / size))))));
+  }
+  return { read, ring };
+}
 
 const FILTER = /* glsl */ `
 varying vec3 vWorldDirection;
@@ -87,6 +99,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
+  const { read: READ, ring: RING } = levelsFor(size, last);
 
   // the environment the scene reads: made as three.js makes its own (PMREMGenerator: half floats, linear light, its
   // levels listed and filled by hand), so a material's program is the same for it as for the sky's
@@ -148,9 +161,11 @@ export function createReflect(renderer, sky, mirror = { value: 1 }) {
     const s = size >> lod;
     env.viewport.set(0, 0, s, s); env.scissor.set(0, 0, s, s);
     U.uLod.value = lod; U.uOn.value = on ? 1 : 0;
-    U.uRead.value = READ[Math.min(lod, READ.length - 1)]; U.uRing.value = RING[Math.min(lod, RING.length - 1)];
+    U.uRead.value = READ[lod] ?? 0; U.uRing.value = RING[lod] ?? 0;
     U.uGain.value = 0.6 / renderer.toneMappingExposure;
-    U.uMirror.value = on ? 1 + (mirror.value - 1) * (1 - lod / last) : 1;
+    // (all of the look's `mirror` in the two sharp levels, the clear coat's; under half of it in the blurred ones,
+    // the paint's own under the coat, or the whole car has a dull shine over it)
+    U.uMirror.value = on ? 1 + (mirror.value - 1) * (lod < 2 ? 1 : 0.4 * (1 - lod / last)) : 1;
     renderer.autoClear = false;
     for (const f of ALL) { renderer.setRenderTarget(env, f, lod); renderer.render(box, eye.children[f]); }
     env.viewport.set(0, 0, size, size); env.scissor.set(0, 0, size, size);

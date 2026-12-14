@@ -233,7 +233,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   has one ground program as before. No mirror pictures of the surroundings in the road: that is a wet road's.
 - The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` tries it on a
   phone; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
-  than the actual world"). A look round from the car, five pictures of 256 pixels, one a frame, written over the sky's
+  than the actual world"). A look round from the car, five pictures of 512 pixels, one a frame, written over the sky's
   picture in the one environment every material reads; seven frames a round. Desktops on the levels with the full
   shadow (`fxReflect` in `applyFx`). What keeps it free of hitches and light:
   - The pictures are marked as the frame's own is, and a look draws only what the frame itself has drawn before
@@ -245,17 +245,29 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     it out (the undergrowth, the tyre piles, the skid marks), and a simple stand-in sharing its places is shown there
     alone with `haze.inAside(standIn, true)` (`standIn` in `src/world/rpl/wraps.js`: the wrapped wall, 60 triangles a
     block for 1680).
-  - How strongly the paint shows it is the look's `mirror` (1.8; a clear coat gives back a twenty-fifth of what is
-    before it, and at 1 the wood could hardly be told). `node tools/look-test.mjs` holds that the looks go on a
+  - How strongly the paint shows it is the look's `mirror` (2; a clear coat gives back a twenty-fifth of what is
+    before it, and at 1 the wood could hardly be told). The clear coat is to be sharp (he: "a matte/blurred element
+    currently to it ... more pristine surface"): three.js reads a coat of roughness 0.05 half way between the
+    environment's first two levels, so those two are the look round and its half-size copy unblurred, the pictures
+    are 512 pixels on a page with reflections (256 elsewhere and on phones; about 30 MB on the card), and `mirror`
+    is given whole to those two levels only, under half to the blurred ones. `node tools/look-test.mjs` holds that the looks go on a
     desktop's Rapla page and nowhere else.
 - A band of evening clouds low in the sky (`CLOUDS` in the sky's program, `src/world/sky.js`; `?clouds=0`; the look's
   `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
   the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with
   the level would jump).
-- Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`): one piece of 420
-  points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics card from the clock, nothing
-  worked out on the page; only within 450 m of the kart track, half of them under full sharpness and none on the
-  bottom rungs (`applyFx`), and not in the looks the car's paint mirrors.
+- Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`, `speck` and
+  `leaves`): one piece of 420 points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics
+  card from the clock, nothing worked out on the page; only within 450 m of the kart track, half of them under full
+  sharpness and none on the bottom rungs (`applyFx`), and not in the looks the car's paint mirrors. He, an hour on: the
+  dust "a lot smaller specks" (`speck` 0.35), and the leaves "fairly one dimensional", to be done again with the
+  trees: `leaves` is 0 until then.
+- A fog that is all round (the look's `mist`, 0 as it stands; he: "is the haze really the fog? what if there was some
+  general fog around"): the haze only begins some way off, so near things are clear; `mist` puts its beginning behind
+  the camera (`placeHaze`), no new drawing.
+- Coarser ground under the haze (`setLodHaze` in `src/world/terrain.js`; `?groundlod=0`): a ground square is drawn in
+  blocks of 2 from 0.72 of the haze's end and of 4 from 1.1 of it (300 and 460 m at the kart track, 600 and 1100 as
+  everywhere in the town): 130 to 150 thousand triangles fewer in a frame at the track.
 - Trying values (`lookGet` and `lookPut` in `src/main.js`): the address takes them by name,
   `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the

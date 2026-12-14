@@ -82,14 +82,46 @@ uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
 uniform vec3 uDark, uLight;
+uniform vec4 uFlow;        // the streaks of speed: the point the picture streams out of (xy, across the frame), their
+                           // half length at the screen's edge in screen heights (z; 0: none), the screen's width over its height (w)
+uniform vec4 uKeep;        // the car in the frame, its middle (xy) and half sizes (zw): it stays sharp
 varying vec2 vUv;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// (a read along a streak: nothing of the car is drawn out into the road beside it)
+vec4 along(vec2 uv) {
+  vec2 q = (uv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
+  float w = step(1.0, dot(q, q));
+  return vec4(texture2D(tMap, uv).rgb * w, w);
+}
 void main() {
   vec3 c = texture2D(tMap, vUv).rgb;
   #ifdef SHARP
   vec3 n = texture2D(tMap, vUv + vec2(0.0, uPx.y)).rgb + texture2D(tMap, vUv - vec2(0.0, uPx.y)).rgb + texture2D(tMap, vUv + vec2(uPx.x, 0.0)).rgb + texture2D(tMap, vUv - vec2(uPx.x, 0.0)).rgb;
   c = clamp(c + (c - n * 0.25) * uSharp, 0.0, 1.0);
   #endif
+  // The streaks of speed: what is near the screen's edges is drawn out along the line it moves on, away from the point
+  // the whole picture streams out of; the middle (the road ahead, what is far) and the car stay sharp. Six more reads
+  // of the frame where there is a streak, none where there is not, and none at all standing still. The reads are
+  // set off by a different part of their spacing in each pixel, so a white line becomes a smooth streak and not
+  // seven copies of itself.
+  if (uFlow.z > 0.0) {
+    vec2 a = vec2(uFlow.w, 1.0);
+    vec2 d = (vUv - uFlow.xy) * a;
+    float r = length(d);
+    vec2 q = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
+    // (what lies level with that point is the far end of the ground and the tree line behind it: a quarter of the streak
+    // there, all of it from two fifths of the screen's height below or above, the near ground and the crowns overhead)
+    float len = uFlow.z * smoothstep(0.3, 1.25, r) * smoothstep(1.0, 1.7, length(q)) * (0.25 + 0.75 * smoothstep(0.02, 0.4, abs(d.y)));
+    if (len > 0.0015) {
+      vec2 s = d / max(r, 0.0001) * len / a / 3.0;
+      float j = hash(gl_FragCoord.xy + fract(uTime) * 17.0) - 0.5;
+      vec4 acc = vec4(c, 1.0);
+      acc += along(vUv + s * (1.0 + j)) + along(vUv - s * (1.0 - j));
+      acc += along(vUv + s * (2.0 + j)) + along(vUv - s * (2.0 - j));
+      acc += along(vUv + s * (3.0 + j)) + along(vUv - s * (3.0 - j));
+      c = acc.rgb / acc.a;
+    }
+  }
   vec3 g = texture2D(tGlow, vUv).rgb;
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
   c = sqrt(c * c + g * g * uGlow);
@@ -110,7 +142,10 @@ void main() {
 
 // The looks: a place's own grade. (Rapla's: the kart track in the woods on a low sun.)
 export const LOOKS = {
-  rapla: { knee: 0.82, glow: 0.55, spread: 0.6, curve: 0.3, sat: 1.04, green: 0.34, vig: 0.42, grain: 0.022, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5 },
+  // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
+  // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
+  // 0.4 for 0.3, the corners 0.6 for 0.42)
+  rapla: { knee: 0.72, glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
@@ -133,6 +168,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     tMap: { value: null }, tGlow: { value: null }, uPx: v2(), uSharp: { value: look.sharp }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
+    uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
   }, stretch ? { SHARP: '' } : {});
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
@@ -173,6 +209,16 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     get on() { return on; }, set on(v) { on = !!v; },
     // the glow follows the graphics level (applyFx in main.js): without it the finish is its one pass over the screen
     get glow() { return glow; }, set glow(v) { glow = !!v; },
+    // the look's own values as they stand (the trial's sliders read them: src/tune.js)
+    get values() { return look; },
+    // The streaks of speed for this frame: (ex, ey) the point the picture streams out of and (kx, ky, kw, kh) the car's
+    // middle and half sizes, all across the frame from 0 to 1 (y up); len how fast, 0 to about 2 (1: 100 km/h);
+    // aspect the screen's width over its height. Their strength is the look's `blur`, and they follow the glow's rungs.
+    get flowing() { return fin.uniforms.uFlow.value.z; },
+    flow(ex, ey, len, aspect, kx, ky, kw, kh) {
+      fin.uniforms.uFlow.value.set(ex, ey, glow ? len * (look.blur || 0) * 0.034 : 0, aspect);
+      fin.uniforms.uKeep.value.set(kx, ky, kw, kh);
+    },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
     frame,
     // what the scene's own drawing is drawn into this frame (the smoke's point sizes go by its height)
@@ -180,7 +226,8 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // the uniforms by name, for trying a grade in the console: __game.look.set({ glow: 0.8 })
     set(o) {
       for (const [k, v] of Object.entries(o)) {
-        if (k in look) look[k] = v;
+        if (!(k in look)) continue;
+        look[k] = v;
         const u = k === 'knee' ? bright.uniforms.uKnee : k === 'spread' ? upM.uniforms.uSpread : fin.uniforms['u' + k[0].toUpperCase() + k.slice(1)];
         if (!u) continue;
         if (Array.isArray(v)) u.value.fromArray(v); else u.value = v;

@@ -1,0 +1,113 @@
+// The picture's finish (src/look.js) on every way a frame is drawn:
+//   node tools/look-test.mjs [port=5198]        (dev server; about 5 minutes)
+//
+// Martin, 14 Dec 2026, minutes after the finish went to Rapla: "whoopsie, black screen". The frame's own picture had an
+// edge-smoothed buffer of one format and a texture of another, which a graphics card refuses to resolve, so on every
+// desktop with a graphics card the finish put a black frame on the screen. Nothing here had seen it: this machine draws
+// in software, and the game gives software drawing no edge smoothing, so all the pictures were taken on the other path.
+// `?aatest` gives the software machine edge smoothing, and this test draws each path and looks at what came out:
+//   plain     a desktop without edge smoothing (an old computer, software drawing)
+//   smoothed  a desktop with it (?aatest): every desktop with a graphics card
+//   phone     a phone, the frame drawn smaller and stretched by the finish
+//   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
+//   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
+//   tuned     the trial's sliders and values from the address (?tune=1&set=glow:1.5,haze1:300,streak:2,blur:1.2)
+// Held for each: the screen shows a picture (its mean brightness and contrast, the HUD hidden: a black frame reads 3 and
+// 2), about as bright as the page without the finish, no graphics error, the frame's picture has the samples the path
+// should give it, and the finish added its own four programs and no more (a material given a second program for the
+// frame's picture would be a hitch at its first drawing, and dozens of programs here). The streaks of speed: none with
+// the car standing, some as soon as the camera moves at 100 km/h (`window.__flow`, m/s), and a picture then too.
+// Run it after any change to src/look.js, to a render target, or to how the scene reaches the screen (`drawScene`).
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
+const PORT = arg('port', '5198');
+const RAPLA = 'audru=1&rapla=1&city=rapla';
+const CASES = [
+  // name, query, phone, look on, samples the frame's picture should have
+  ['without', `${RAPLA}&look=0&aatest`, false, false, null],
+  ['plain', RAPLA, false, true, 0],
+  ['smoothed', `${RAPLA}&aatest`, false, true, 4],
+  ['phone', RAPLA, true, true, 0],
+  ['elsewhere', 'look=1&aatest', false, true, 4],
+  ['tuned', `${RAPLA}&aatest&tune=1&set=glow:1.5,haze1:300,streak:2,blur:1.2,nonsense:4`, false, true, 4],
+];
+
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const reader = await b.newPage();            // (a page of its own to read the pictures' pixels on)
+await reader.goto('about:blank');
+const bad = [], out = {};
+const check = (name, ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad.push(`${name}: ${what}`); };
+for (const [name, q, phone, on, samples] of CASES) {
+  const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && /shader|WebGL|THREE/i.test(m.text())) errs.push(m.text().slice(0, 300)); });
+  await p.goto(`http://127.0.0.1:${PORT}/?drive&nointro&${q}`);
+  await p.waitForFunction(() => window.__game?.world && window.__game.car, null, { timeout: 240000 });
+  await p.waitForTimeout(15000);
+  // (the HUD out of the picture, as tools/rapla-look-shots.mjs)
+  await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
+  await p.waitForTimeout(3000);
+  const r = await p.evaluate(() => {
+    const g = __game, gl = g.renderer.getContext(), f = g.look?.frame;
+    return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, glError: gl.getError() };
+  });
+  const png = (await p.screenshot({ timeout: 180000 })).toString('base64');
+  const read = (b64) => reader.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 90;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, 160, 90);
+    const d = x.getImageData(0, 0, 160, 90).data;
+    let s = 0, s2 = 0;
+    const n = d.length / 4;
+    for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; s += l; s2 += l * l; }
+    return { mean: s / n, dev: Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) };
+  }, b64);
+  const pic = await read(png);
+  out[name] = { ...r, ...pic };
+  console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
+  check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
+  check(name, pic.mean > 40 && pic.dev > 25, `the screen shows a picture (brightness ${pic.mean.toFixed(1)} over 40, contrast ${pic.dev.toFixed(1)} over 25)`);
+  check(name, r.glError === 0, `no graphics error (${r.glError})`);
+  check(name, !errs.length, `no page or shader errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
+  if (on) check(name, r.samples === samples, `the frame's picture has ${samples} samples (${r.samples})`);
+  if (on) {
+    // the streaks of speed: none standing, some at 100 km/h, and the frame still a picture
+    const rest = await p.evaluate(() => __game.look.flowing);
+    check(name, rest === 0, `no streaks of speed with the car standing (${rest})`);
+    await p.evaluate(() => { window.__flow = 27.8; });
+    const moving = await p.waitForFunction(() => __game.look.flowing > 0, null, { timeout: 90000 }).then(() => true, () => false);
+    await p.waitForTimeout(2500);
+    const m = await p.evaluate(() => ({ flowing: __game.look.flowing, glError: __game.renderer.getContext().getError() }));
+    const mp = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
+    check(name, moving && m.flowing > 0.005, `streaks at 100 km/h (${(m.flowing * 100).toFixed(1)} % of the screen's height each way)`);
+    check(name, mp.mean > 40 && mp.dev > 25 && m.glError === 0 && !errs.length, `and a picture with them (brightness ${mp.mean.toFixed(1)}, contrast ${mp.dev.toFixed(1)}, graphics error ${m.glError})`);
+    await p.evaluate(() => { window.__flow = 0; });
+  }
+  if (name === 'tuned') {
+    // the address's values arrived, an unknown name is left alone, and the sliders stand for every value with the line to send back
+    const t = await p.evaluate(() => {
+      const g = __game, box = document.querySelector('#tune');
+      return { glow: g.lookGet('glow'), haze1: g.lookGet('haze1'), streak: g.lookGet('streak'), blur: g.lookGet('blur'), none: g.lookGet('nonsense'), fogFar: g.scene.fog.far, rows: box ? box.querySelectorAll('[data-t]').length : 0, line: box ? box.querySelector('[data-line]').textContent : '' };
+    });
+    check(name, t.glow === 1.5 && t.haze1 === 300 && t.streak === 2 && t.blur === 1.2 && t.none === undefined, `the address's values are the look's (glow ${t.glow}, haze to ${t.haze1} m, streak ${t.streak}, blur ${t.blur})`);
+    check(name, Math.abs(t.fogFar - 300) < 1, `the haze ends where it was put (${Math.round(t.fogFar)} m)`);
+    check(name, t.rows === 13 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 13, with the line to send back (${t.line.slice(0, 40)}...)`);
+  }
+  await p.close();
+}
+// against the page without the finish: as bright (the grade and glow move the mean a little, a lost frame all of it), and
+// four programs more
+for (const name of ['plain', 'smoothed']) {
+  const a = out[name], w = out.without;
+  check(name, Math.abs(a.mean - w.mean) < 0.25 * w.mean, `about as bright as without the finish (${a.mean.toFixed(1)} against ${w.mean.toFixed(1)})`);
+  check(name, a.programs - w.programs >= 4 && a.programs - w.programs <= 6, `the finish's own programs and no more (${a.programs - w.programs} more than without, 4 its own)`);
+}
+await b.close();
+console.log(bad.length ? `\n${bad.length} FAILED:\n  ${bad.join('\n  ')}` : '\nall as it should be');
+process.exit(bad.length ? 1 : 0);

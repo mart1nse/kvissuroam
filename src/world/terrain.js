@@ -5,11 +5,19 @@ import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA } from '../city.js';
+import { DATA, RAPLA } from '../city.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
 
 const SUN = sunDirection();
+// The dry tarmac's gloss, tried in Rapla with the richer look (Martin, 14 Dec 2026, of a browser demo's dry tunnel road
+// with its lamps drawn out along it: "in a tunnel there is also quite a bit of reflection on the road, check this
+// too"; he wants the roads dry). Dry tarmac is no mirror, but seen flat along it throws back a good part of the light:
+// the low sun as a long streak down the road towards it, which the trees' shadows cut (the ground's own shader below),
+// and more of the sky's colour far ahead. `gloss`: the sky's sheen, times what every city has; `streak`: the sun's
+// streak. ?sheen=0 (or ?rich=0) a Rapla page without; the trial's sliders move both (src/tune.js).
+const RICH = RAPLA && !(typeof location !== 'undefined' && /[?&](sheen|rich)=0/.test(location.search));
+export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 
 // Does this browser turn a picture over when asked to while unpacking it (createImageBitmap with
 // imageOrientation 'flipY')? Old Safari takes the option and ignores it, and the ground would lie upside down.
@@ -147,9 +155,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '' };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '' } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -165,7 +174,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nfloat gTar = 0.0;\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -250,6 +259,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           diffuseColor.rgb *= mix(1.0, 0.72 + 1.3 * blades, soft * green * k);
           diffuseColor.rgb *= mix(0.55, 1.0, mk.g);                 // contact shadow along walls
           gWet = paved * (1.0 - 0.6 * stone) * (1.0 - 0.5 * fine) * (0.55 + 0.9 * (dB - 0.5));   // damp asphalt, patchy
+          #ifdef RICH_SHEEN
+            gTar = paved * (1.0 - 0.6 * stone) * (0.75 + 0.5 * grain) * (0.8 + 0.4 * dB);         // (the sun's streak: on all the tarmac, its grain glinting)
+          #endif
         #endif`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         #ifdef USE_MASK
@@ -258,10 +270,30 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec3 wR = reflect(-wV, vec3(0.0, 1.0, 0.0));
           float sunUp = max(dot(wR, uSunDir), 0.0);
           vec3 skyRef = mix(vec3(0.62, 0.36, 0.78), vec3(1.0, 0.52, 0.45), pow(sunUp, 3.0));
-          totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
+          #ifdef RICH_SHEEN
+            totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
+          #else
+            totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
+          #endif
+        #endif`)
+      // The sun's streak down the tarmac (see SHEEN at the top): the light thrown back by a rough flat surface, by the
+      // direction halfway between the eye and the sun, which draws it out long towards the eye as a real one is, and
+      // stronger the flatter one looks along the road. Where the sun's light does not reach (the trees' shadows on the
+      // rungs that have shadows: the part of its light that arrived, read back from what the surface was lit with)
+      // there is none.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if defined( USE_MASK ) && defined( RICH_SHEEN )
+          vec3 gH = normalize(wV + uSunDir);
+          float gSun = 1.0;
+          #if NUM_DIR_LIGHTS > 0
+            float gFull = saturate(dot(normal, directionalLights[0].direction)) * directionalLights[0].color.g * RECIPROCAL_PI * diffuseColor.g;
+            gSun = gFull > 0.0001 ? clamp(reflectedLight.directDiffuse.g / gFull, 0.0, 1.0) : 1.0;
+          #endif
+          float gFr = 0.04 + 0.96 * pow(1.0 - max(dot(wV, gH), 0.0), 5.0);
+          totalEmissiveRadiance += vec3(1.0, 0.6, 0.38) * (uStreak * gTar * gSun * gSun * gFr * pow(max(gH.y, 0.0), 80.0) * 1.7);
         #endif`);
   };
-  mat.customProgramCacheKey = () => (overview ? 'ground-overview' : mask ? 'ground-tile-mask' : 'ground-tile');
+  mat.customProgramCacheKey = () => (overview ? 'ground-overview' : mask ? `ground-tile-mask${RICH ? '-sheen' : ''}` : 'ground-tile');
   return mat;
 }
 

@@ -263,6 +263,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     are 512 pixels on a page with reflections (256 elsewhere and on phones; about 30 MB on the card), and `mirror`
     is given whole to those two levels only, under half to the blurred ones. `node tools/look-test.mjs` holds that the looks go on a
     desktop's Rapla page and nowhere else.
+- The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass
+  "a very large part of the view"): they stood unlit, bright in the trees' shade and dull in the sun. Every blade
+  takes the light as flat ground does whichever way it faces, the shadows fall on it, a tip glows with the low sun
+  behind it, and the blades sway from the clock on the graphics card. One program, the same blades.
 - A band of evening clouds low in the sky (`CLOUDS` in the sky's program, `src/world/sky.js`; `?clouds=0`; the look's
   `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
   the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with
@@ -281,8 +285,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   remian fairly cripst"): the finish lights the fog round the sun by what the glow's picture shows at the sun's own
   place, so the light goes when a tree or a house stands before it (`uMist`; the shafts grow with the fog too), and
   three.js's fog lines are changed once so that a fog beginning behind the camera is at two fifths right before it and
-  whole from 30 m (`fog_fragment` in `src/main.js`; a page without `mist` draws as before). His third line (17:12,
-  "new defaults") is option 2 now.
+  whole from 30 m (`fog_fragment` in `src/main.js`; a page without `mist` draws as before). His fourth line (17:51,
+  "and once again new defaults") is option 2 now.
 - Coarser ground under the haze (`setLodHaze` in `src/world/terrain.js`; `?groundlod=0`): a ground square is drawn in
   blocks of 2 from 0.72 of the haze's end and of 4 from 1.1 of it (300 and 460 m at the kart track, 600 and 1100 as
   everywhere in the town): 130 to 150 thousand triangles fewer in a frame at the track.

@@ -13,4 +13,4 @@ export { TOOME, PIRITA, AUDRU, RAPLA_LAP };
 // (Pärnu's is the Audru circuit, tools/race/build-audru.py, Martin 5 Dec 2026; under Toomemägi's ids in its own room too)
 // (Rapla's is the EST1 Karting kart track at Ridaküla, traced off the air photo, Martin 12 Dec 2026; under the same ids in its room)
 export const TRACK = TALLINN ? PIRITA : PARNU ? AUDRU : RAPLA ? RAPLA_LAP : TOOME;
-export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : PARNU ? 'AUDRU CIRCUIT' : RAPLA ? 'RAPLA KARDIRADA' : 'TOOMEMÄGI';
+export const CIRCUIT_NAME = TALLINN ? 'PIRITA-KOSE' : PARNU ? 'AUDRU CIRCUIT' : RAPLA ? 'KART' : 'TOOMEMÄGI';

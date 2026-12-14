@@ -5,9 +5,8 @@
 import { fmtTime } from './race.js';
 import { RX_PART_S } from './laplines.js';
 
-import { RX_TRACK, onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } from './rxrules.js';
+import { RX_TRACK, AUDRU_RX } from './rxrules.js';
 
-const LOCAL_KEY = 'kvissuroam.rxLaps.parnu';
 const SLOW_FREE = 2;
 
 // The tyres a lap was driven on (Martin 10 Dec 2026: "in the rallycross lap times. add the icon of the tires used. if both
@@ -21,7 +20,12 @@ export function tyresOf(tyT, now) {
   return other > TYRES_BOTH ? `${main}+${main === 'gravel' ? 'road' : 'gravel'}` : main;
 }
 
-export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false }) {
+// rules: the course's (rxRules of src/race/rxrules.js; Rapla's SUPERMOTO lap is src/race/smrules.js, 14 Dec 2026), with its
+// names for the panel, the browser's key its laps are kept under, and own(x, z, y): is a car there on this lap's own ground
+// (a course that crosses another track on a bridge: the panel is not for those driving under it)
+export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, onSplit = null, bestFor, refFor = null, canStart = () => true, hidden = () => false, looping = () => false,
+  rules = AUDRU_RX, names = { lg: 'RALLYCROSS', sm: 'RX' }, key: LOCAL_KEY = 'kvissuroam.rxLaps.parnu', own: ownGround = null }) {
+  const { onCourse, where, newLap, judgeStep, crossed, crossedCp, cpSecs, CPS, SPLIT_KEY, lapDone, OFF_LONG, OFF_OUT, LAP_MIN_MS, inBox, inCorridor } = rules;
   let laps = [];
   try { laps = JSON.parse(localStorage.getItem(LOCAL_KEY)) || []; } catch { laps = []; }
   if (!Array.isArray(laps)) laps = [];
@@ -31,7 +35,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
   const panel = document.createElement('div');
   panel.id = 'rxlap';
   panel.className = 'hidden idle';
-  panel.innerHTML = `<div class="lt"><span class="lbl"><span class="lg">RALLYCROSS</span><span class="sm">RX</span></span><b>0:00.00</b></div>
+  panel.innerHTML = `<div class="lt"><span class="lbl"><span class="lg">${names.lg}</span><span class="sm">${names.sm}</span></span><b>0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span class="car"></span></span><b class="best"></b></div><ol class="mine"></ol><div class="msg"></div>`;
   hud?.appendChild(panel);
   const elTime = panel.querySelector('.lt b'), elBest = panel.querySelector('.best'), elCar = panel.querySelector('.car'), elMsg = panel.querySelector('.msg'), elMine = panel.querySelector('.mine');
@@ -128,7 +132,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
     update(car, carId, carShort, inp = 'kb') {
       const x = car.x, z = car.z;
       st.near = inBox(x, z);
-      st.on = st.near && (onCourse(x, z, st.j?.i ?? -1) || inCorridor(x, z)) && car.y > -50;
+      st.on = st.near && (onCourse(x, z, st.j?.i ?? -1) || inCorridor(x, z)) && car.y > -50 && (!ownGround || ownGround(x, z, car.y));
       // the lap clock (race.js)
       const wall = performance.now() / 1000;
       if (st.wall != null) {
@@ -206,7 +210,7 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
                 try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
                 st.last = lap; bestKey = '';
                 const gap = !record && own && top ? ` · +${((lap.ms - top.ms) / 1000).toFixed(2)} TO RECORD` : '';
-                say(`${record ? 'RALLYCROSS RECORD' : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}${gap}`, 4);
+                say(`${record ? `${names.lg} RECORD` : own ? 'PERSONAL BEST' : 'LAP'} ${fmtTime(total)}${pen ? ` · INCL. +${pen} S` : ''}${gap}`, 4);
                 // (prev: the record it beat; mine: your best it beat when it is not the record: the banners, racemode.js)
                 onLap?.(lap, { trace, record, send: own || day, prev: top && { ms: top.ms, name: top.name }, mine: !record && own && mine ? { ms: mine.ms } : null });
               }

@@ -899,6 +899,8 @@ export async function loadWorldData(onProgress = () => {}) {
         ledges.push(q);
       }
     },
+    // More piers (a bridge a place adds itself, src/world/rpl/supermoto.js): [x, z, across-its-thin-side x, z, half length, top]
+    addPiers(list) { for (const p of list) piers.push(p); },
     ledgeGive(k, v, pen, dt) { const b = ledges[k]; return b && b.give ? b.give(b, v, pen, dt) : null; },
     // A circle of radius r round (x, z), at height y, against those walls: writes the push direction and depth to
     // out[0..2], the wall's number to out[3], and returns true.

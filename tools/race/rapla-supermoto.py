@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""The Rapla SUPERMOTO lap's course and its bridge (Martin 14 Dec 2026, on an air picture with the gravel loop's edges
+drawn orange and a bridge pink: "there is a nice gravel loop that i think is used for supermoto ... an opportunity to
+create a timed gravel loop. lets call the main circuit just KART and the gravel one SUPERMOTO ... please create a bridge
+- the part in pink - to make it as a logical lap. the surface of the bridge is then gravel. the bridge should just about
+clear the bus on the ideal line (right hand side of the start finish side and it can start coming lower on the track
+after the ideal trajectory line)").
+
+The last tabletop stands 1.5 to 3 m over everything east of it (its top is 68.0 m, the paddock 65.0, the track 64.9), so
+the bridge starts from its top, at its east brow, and has under a metre to climb.
+
+The real loop leaves the kart track's tarmac on the outside of its north hairpin, runs west over a tabletop into the
+wood, south through it over a second jump, round a berm and a third jump to the wood's south-west corner, back east
+over two more tabletops and out onto the paddock's west edge. There the real course joins the pit lane; ours climbs a
+bridge instead: up along the last of the gravel, round to the left over the paddock's corner, over the pit lane and the
+start straight (the kart lap's ideal line is its right-hand, west side there: the deck's underside stands CLEAR m over
+the tarmac to that line and falls from there), down over the hairpin's infield onto the grass at the tarmac's inner
+edge. From there the course runs with the kart track round the hairpin's first half and leaves it on its outside.
+
+WAY is the course's middle line, read off the Land Board's lidar ground (the banks and tabletops show in its relief) and
+its air photo, metres in the map's frame (x east of E 548400, z south of N 6543000). The bridge's line is worked out here:
+straight from DECK_FROM along the gravel, an arc of DECK_R, straight on DECK_BEARING to the tarmac's edge. The file
+(src/race/raplasm.json, the shape of src/race/audrurx.json) has the middle line 1 m a point from the tarmac's edge, the
+borders beside each point, the gravel's stretch, and the bridge: its points with their heights (over the map's own
+ground, read from public/data/rpl/sec, so run again after a new bake or tools/race/rapla-ground.py) and its trestles.
+
+  python3 tools/race/rapla-supermoto.py [--look picture.jpg]      writes src/race/raplasm.json
+After a change: node tools/rapla-sm-test.mjs and node tools/rapla-sm-board-test.mjs (dev server), and the route rplsm of
+tools/freeze-routes.cjs from the new points.
+Needs numpy and scipy (Pillow and curl for --look).
+"""
+import gzip, json, math, os, sys
+import numpy as np
+from scipy.interpolate import splprep, splev
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+OUT = os.path.join(ROOT, 'public/data/rpl')
+FILE = os.path.join(ROOT, 'src/race/raplasm.json')
+args = sys.argv[1:]
+LOOK = args[args.index('--look') + 1] if '--look' in args else None
+
+# ---- the gravel's middle line, from the kart tarmac's outer edge round to where the bridge begins
+WAY = [
+    (4.6, -19.8), (-0.4, -26.4), (-7.8, -31.8), (-16.6, -34.8), (-28.0, -35.4),       # the banked left-hander, the first tabletop
+    (-38.0, -35.8), (-46.0, -35.4), (-54.0, -32.8), (-60.0, -27.0), (-62.5, -19.0),   # into the wood, left
+    (-61.6, -11.0), (-60.2, -4.0), (-59.6, 4.0), (-60.0, 12.0), (-61.6, 19.0),        # south over the second jump
+    (-65.2, 25.4), (-72.0, 30.4), (-81.0, 35.6), (-89.0, 40.6), (-95.0, 45.2),        # right, south-west to the third jump
+    (-99.6, 51.2), (-103.4, 59.0), (-105.4, 67.0), (-104.0, 75.0), (-98.6, 80.2),     # the long left-hander at the corner
+    (-90.0, 80.2), (-80.0, 75.4), (-70.0, 70.6), (-60.0, 69.6), (-50.0, 70.0),        # east over two tabletops
+]
+TARMAC = [(10.4, 2.4), (10.1, -3.6), (7.7, -9.6)]      # with the kart track round the hairpin's first half, out over its outer edge
+HW_GRAVEL, HW_TARMAC, HW_DECK = 3.0, 3.4, 3.0          # m, half the course's width
+DECK_FROM = (-47.5, 70.1)                              # where the bridge begins: the last tabletop's top, at its far (east) brow
+DECK_CORNER = (-27.8, 71.0)                            # where its two straights would meet, at the paddock's edge
+DECK_BEARING = 29.5                                    # degrees east of north: the long straight over the track
+DECK_R = 14.0                                          # m, the arc between them
+DECK_SHORT = 2.5                                       # m short of the tarmac's inner edge the bridge ends
+CLEAR = 3.5                                            # m, the underside over the tarmac to the ideal line (the bus is 3.3 m tall)
+SLAB = 0.35                                            # m, the deck's depth
+LOW = 2.6                                              # m, the underside over the track's far (east) edge
+FINISH_PAST = 16                                       # points past the tarmac's outer edge the timing line lies, on the gravel
+SPAWN_BACK = 7.0                                       # m before the track's west edge the spawn is, on the bridge's top over the pit lane
+BLEND = 6.0
+
+# ---- the map's ground (square 1_1 has all of it)
+meta = json.load(open(f'{OUT}/meta.json'))
+HN, Q, OFF = meta['height']['n'], meta['height']['scale'], meta['height']['offset']
+SIZE, G0 = meta['sector']['size'], meta['sector']['grid0']
+HRES = SIZE / (HN - 1)
+SX, SZ = 1, 1
+SX0, SZ0 = G0 + SX * SIZE, G0 + SZ * SIZE
+H = np.frombuffer(gzip.open(f'{OUT}/sec/{SX}_{SZ}.kvs').read(), '<u2', HN * HN, 32).reshape(HN, HN) * Q + OFF
+def ground(x, z):
+    fx, fz = (np.asarray(x, float) - SX0) / HRES, (np.asarray(z, float) - SZ0) / HRES
+    c, r = np.clip(np.floor(fx).astype(int), 0, HN - 2), np.clip(np.floor(fz).astype(int), 0, HN - 2)
+    u, v = fx - c, fz - r
+    return (H[r, c] * (1 - u) + H[r, c + 1] * u) * (1 - v) + (H[r + 1, c] * (1 - u) + H[r + 1, c + 1] * u) * v
+
+lap = json.load(open(os.path.join(ROOT, 'src/race/rapla.json')))
+KP, KHW = np.array(lap['pts'], float), np.array(lap['hw'], float)
+def kart(x, z):
+    """the kart lap's nearest point, metres to the right of its middle line, and its half width there"""
+    i = int(np.argmin((KP[:, 0] - x) ** 2 + (KP[:, 1] - z) ** 2))
+    a, b = KP[i - 1], KP[(i + 1) % len(KP)]
+    t = (b - a) / np.hypot(*(b - a))
+    return i, float((x - KP[i, 0]) * -t[1] + (z - KP[i, 1]) * t[0]), float(KHW[i])
+
+# ---- the bridge's line: straight, arc, straight
+br = math.radians(DECK_BEARING)
+d1 = np.array([math.sin(br), -math.cos(br)])                         # the long straight's way
+A, I = np.array(DECK_FROM), np.array(DECK_CORNER)
+d0 = (I - A) / np.hypot(*(I - A))
+turn = math.acos(float(np.clip(d0 @ d1, -1, 1)))                     # (to the left)
+T = DECK_R * math.tan(turn / 2)
+a0, a1 = I - d0 * T, I + d1 * T
+left0 = np.array([d0[1], -d0[0]])                                    # x east, z south: the left of travel
+centre = a0 + left0 * DECK_R
+# the far end: DECK_SHORT m before the kart tarmac's inner (left) edge at the hairpin (the start straight comes first: past it)
+t = 45.0
+while True:
+    p = a1 + d1 * t
+    i, s, hw = kart(*p)
+    if abs(s) < hw + 0.15: break
+    t += 0.05
+EDGE_T = t
+end = a1 + d1 * (EDGE_T - DECK_SHORT)
+line = [A + d0 * u for u in np.arange(0, np.hypot(*(a0 - A)), 0.5)]
+ang0 = math.atan2(a0[1] - centre[1], a0[0] - centre[0])
+for k in range(int(DECK_R * turn / 0.5) + 1):
+    a = ang0 - k * 0.5 / DECK_R                                      # (a left turn with z south: the angle falls)
+    line.append(centre + DECK_R * np.array([math.cos(a), math.sin(a)]))
+line += [a1 + d1 * u for u in np.arange(0.25, EDGE_T - DECK_SHORT, 0.5)] + [end]
+deck_line = np.array(line)
+
+# ---- the whole middle line: tarmac, gravel, bridge; a smooth closed curve through them, 1 m a point
+edge_in = a1 + d1 * EDGE_T
+ctrl = [tuple(edge_in + d1 * 0.0)] + TARMAC + WAY
+free = np.array(ctrl)
+# (the bridge's own line is kept as it is: the curve is fitted through its points too, thinned to 2 m)
+allp = np.vstack([free, deck_line[::4], deck_line[-1:]])
+w = np.r_[np.ones(len(free)), np.full(len(deck_line[::4]) + 1, 30.0)]
+tck, _ = splprep([np.r_[allp[:, 0], allp[0, 0]], np.r_[allp[:, 1], allp[0, 1]]], w=np.r_[w, w[0]], s=len(allp) * 0.02, per=True, k=3)
+uu = np.linspace(0, 1, 20001)
+fx, fz = splev(uu, tck)
+cum = np.r_[0, np.cumsum(np.hypot(np.diff(fx), np.diff(fz)))]
+LEN = cum[-1]
+N = int(round(LEN))
+sd = np.arange(N) * LEN / N
+P = np.stack([np.interp(sd, cum, fx), np.interp(sd, cum, fz)], 1)
+# point 0: where the bridge's line meets the tarmac's inner edge
+k0 = int(np.argmin(np.hypot(*(P - edge_in).T)))
+P = np.roll(P, -k0, 0)
+near = lambda q: int(np.argmin(np.hypot(*(P - np.array(q)).T)))
+tan = np.roll(P, -1, 0) - np.roll(P, 1, 0)
+tan /= np.hypot(tan[:, 0], tan[:, 1])[:, None]
+LEFT = np.stack([tan[:, 1], -tan[:, 0]], 1)
+
+# the bridge's stretch of the course, the gravel's, the widths
+D0, D1 = near(deck_line[0]), near(deck_line[-1])
+G_FROM = float(next(i for i in range(5, 60) if abs(kart(*P[i])[1]) > kart(*P[i])[2] + 0.15))      # the first point past the kart tarmac's outer edge
+smooth = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1))
+idx = np.arange(N)
+hw = HW_TARMAC + (HW_GRAVEL - HW_TARMAC) * smooth((idx - (G_FROM - 4)) / 8)
+hw = np.where(idx >= D0, HW_DECK, hw)
+hw = np.where(idx > D1, HW_DECK + (HW_TARMAC - HW_DECK) * smooth((idx - D1) / max(1, N - D1)), hw)
+# (on the kart track's tarmac the course is as wide as the tarmac: its borders are the kart track's white lines there,
+# easing to the gravel's own width as it leaves)
+wl, wr = hw.copy(), hw.copy()
+for i in range(int(G_FROM) + 1):
+    _, off, khw = kart(*P[i])
+    f = smooth((i - (G_FROM - 7)) / 6)
+    wl[i] = (khw + off) * (1 - f) + hw[i] * f
+    wr[i] = (khw - off) * (1 - f) + hw[i] * f
+L, R = P + LEFT * wl[:, None], P - LEFT * wr[:, None]
+
+# ---- the bridge's heights: over the map's ground at its ends, its underside CLEAR over the pit lane's far side and the
+# track's west half, LOW over the track's east edge
+ds = np.arange(D0, D1 + 1)
+DP = P[ds]
+dcum = np.r_[0, np.cumsum(np.hypot(*np.diff(DP, axis=0).T))]
+g = ground(DP[:, 0], DP[:, 1])
+on = np.array([kart(*p) for p in DP])                     # (kart point, metres right of its line, half width)
+over = np.abs(on[:, 1]) < on[:, 2]                        # over the start straight's tarmac (between its white lines)
+tk = np.nonzero(over & (dcum > 30))[0]
+s_w, s_e = dcum[tk[0]], dcum[tk[-1]]                      # the track's west (right-hand) and east edges along the bridge
+g_track = float(g[tk].max())
+s_mid = (s_w + s_e) / 2
+top, low = g_track + CLEAR + SLAB, g_track + LOW + SLAB
+# knots: station, height; straight grades between them, rounded by a running mean (the vertical curves)
+PIT = s_w - 9.0                                           # the pit lane's west side, about (its tyre row)
+knots = [(-30, g[0]), (0, g[0]), (5, g[0]), (PIT, top), (s_mid + 1.5, top), (s_e + 1.5, low), (dcum[-1] - 3, g[-1] + 0.04), (dcum[-1], g[-1]), (dcum[-1] + 30, g[-1])]
+fine = np.arange(-30, dcum[-1] + 30, 0.25)
+y = np.interp(fine, [k[0] for k in knots], [k[1] for k in knots])
+def run(v, m):
+    k = np.ones(int(m / 0.25)) / int(m / 0.25)
+    return np.convolve(np.pad(v, len(k), mode='edge'), k, mode='same')[len(k):-len(k)]
+y = run(run(y, 7.0), 5.0)
+DY = np.interp(dcum, fine, y)
+DY[0], DY[-1] = g[0], g[-1]
+grade = np.gradient(DY, dcum)
+print(f'the course: {LEN:.1f} m, {N} points; the bridge points {D0}..{D1} ({dcum[-1]:.1f} m), the gravel from point {G_FROM:.0f}')
+print(f'the bridge: ground {g[0]:.2f} m at its foot, {g_track:.2f} on the track, {g[-1]:.2f} at its far end; the track under it from {s_w:.1f} to {s_e:.1f} m along')
+for name, s in (('pit lane west', PIT), ('pit lane east', PIT + 5), ('track west edge', s_w), ('track middle', s_mid), ('track east edge', s_e)):
+    k = int(np.argmin(np.abs(dcum - s)))
+    print(f'  {name:16s} {s:5.1f} m: top {DY[k] - g[k]:.2f} m over the ground, underside {DY[k] - g[k] - SLAB:.2f}')
+print(f'  steepest {grade.max() * 100:.1f} % up, {-grade.min() * 100:.1f} % down')
+
+# trestles: one on the grass west of the pit lane and one east of the track, both lying along the track (the bridge crosses
+# it 35 degrees off square) so that neither reaches over the tarmac, and nothing between them: one span over the pit lane,
+# the grid's strip with its wrapped bundles and the track. Square ones every 11 m or so over the infield and 9 m over the
+# paddock. Each: x, z, the unit vector across its thin side, its half length
+def trestles():
+    out = []
+    kp = on[int(np.argmin(np.abs(dcum - s_mid)))]
+    i = int(kp[0]); t = KP[(i + 1) % len(KP)] - KP[i - 1]; t = t / np.hypot(*t)
+    skew = np.array([t[1], -t[0]])                        # across the track
+    main = [PIT - 1.2, s_e + 1.7]
+    want = list(main)
+    k = main[1]
+    while k + 11 < dcum[-1] - 5: k += 11; want.append(k)
+    k = main[0]
+    while k - 9 > 4: k -= 9; want.append(k)
+    for s in sorted(want):
+        j = int(np.argmin(np.abs(dcum - s)))
+        if DY[j] - g[j] < 1.3: continue
+        d = DP[min(j + 1, len(DP) - 1)] - DP[max(j - 1, 0)]; d = d / np.hypot(*d)
+        a = skew if s in main else d
+        if a @ d < 0: a = -a
+        out.append([round(float(DP[j][0]), 2), round(float(DP[j][1]), 2), round(float(a[0]), 3), round(float(a[1]), 3), round(float((HW_DECK + 0.3) / (a @ d)), 2), round(float(dcum[j]), 1)])
+    return out
+PIERS = trestles()
+
+fin = int(round(G_FROM)) + FINISH_PAST
+ks = int(np.argmin(np.abs(dcum - (s_w - SPAWN_BACK))))
+spawn = int(ds[ks])
+edge = min(abs(kart(*q)[1]) - kart(*q)[2] for q in (L[fin], R[fin], P[fin]))
+print(f'the timing line at point {fin}: {edge:.1f} m at least past the kart tarmac\'s edge; the spawn {dcum[ks]:.1f} m along the bridge, {DY[ks] - g[ks]:.2f} m up')
+r2 = lambda a: [[round(float(x), 2), round(float(z), 2)] for x, z in a]
+course = {
+    'name': 'RAPLA SUPERMOTO', 'step': 1, 'length': round(float(LEN), 1), 'pts': r2(P), 'L': r2(L), 'R': r2(R),
+    'gravel': [round(float(G_FROM), 1), N + 20], 'blend': BLEND, 'finish': fin, 'spawn': spawn, 'spawnY': round(float(DY[ks]), 2),
+    'checkpoints': [near((-60.0, 12.0)), near((-80.0, 75.4))],
+    'walls': [],
+    'deck': {'from': int(D0), 'to': int(D1), 'hw': HW_DECK + 0.3, 'slab': SLAB, 'piers': PIERS,
+             'pts': [[round(float(p[0]), 2), round(float(p[1]), 2), round(float(yy), 3)] for p, yy in zip(DP, DY)],
+             'track': [round(float(s_w), 1), round(float(s_e), 1)],
+             'ground': [round(float(v), 2) for v in g]},
+}
+open(FILE, 'w').write(json.dumps(course, separators=(',', ':')) + '\n')
+print('finish at point', fin, 'spawn', spawn, 'checkpoints', course['checkpoints'], 'trestles at', PIERS)
+
+if LOOK:
+    import io, subprocess
+    from PIL import Image, ImageDraw
+    x0, z0, x1, z1, res = -125.0, -55.0, 30.0, 100.0, 0.1
+    url = ('https://kaart.maaamet.ee/wms/fotokaart?service=WMS&version=1.1.1&request=GetMap&layers=EESTIFOTO&styles=&srs=EPSG:3301&format=image/png'
+           f'&bbox={548400 + x0},{6543000 - z1},{548400 + x1},{6543000 - z0}&width={int((x1 - x0) / res)}&height={int((z1 - z0) / res)}')
+    im = Image.open(io.BytesIO(subprocess.run(['curl', '-s', '-f', '--max-time', '180', url], capture_output=True).stdout)).convert('RGB')
+    d = ImageDraw.Draw(im)
+    px = lambda a: [((x - x0) / res, (z - z0) / res) for x, z in a]
+    for a, c in ((L, (255, 140, 0)), (R, (255, 140, 0)), (P, (0, 255, 255))):
+        d.line(px(a) + px(a[:1]), fill=c, width=2)
+    d.line(px(DP), fill=(255, 0, 255), width=3)
+    for i in range(0, N, 20): d.text(px(P[i:i + 1])[0], str(i), fill=(255, 255, 255))
+    for s in PIERS:
+        j = int(np.argmin(np.abs(dcum - s))); q = px(DP[j:j + 1])[0]; d.ellipse([q[0] - 6, q[1] - 6, q[0] + 6, q[1] + 6], outline=(255, 255, 0), width=2)
+    for i, c in ((fin, (255, 0, 0)), (spawn, (0, 255, 0))):
+        d.line(px([L[i], R[i]]), fill=c, width=4)
+    im.save(LOOK, quality=88)

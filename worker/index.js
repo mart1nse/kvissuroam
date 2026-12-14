@@ -34,7 +34,8 @@ import { makeTops, addTop, newDay, topOf, placeOf } from './tops.js';
 import { makeSum, addSum, sumView } from './lapsum.js';
 import { stageCheck } from './stagecheck.js';
 import { veloCheck } from './velocheck.js';
-import { rxCheck, rxLoose } from './rxcheck.js';
+import { rxCheck, rxLoose, SM_CHECK } from './rxcheck.js';
+import { SM_RULES, SM_LAP_MIN } from '../src/race/smrules.js';
 import { RX_TRACK, LAP_MIN_MS as RX_LAP_MIN, P as RX_P, FINISH_I as RX_FIN, CPS as RX_CPS } from '../src/race/rxrules.js';
 import { VELO_TRACK, LAP_MIN_MS as VELO_MIN, toXZ as veloXZ, FIN_U, FIN_V0, FIN_V1, onOval as veloOval } from '../src/race/velorules.js';
 import { SPLIT_KEY as STAGE_SPLITS } from '../src/race/raadirules.js';
@@ -566,6 +567,10 @@ export class Lobby extends DurableObject {
     this.city = !(env?.LOBBY && ctx.id) ? 'tartu' : env.LOBBY.idFromName('tallinn').equals(ctx.id) ? 'tallinn' : env.LOBBY.idFromName('parnu').equals(ctx.id) ? 'parnu' : env.LOBBY.idFromName('rapla').equals(ctx.id) ? 'rapla' : 'tartu';
     this.course = courseOf(this.city);
     this.gates = this.city === 'tartu' ? GATES : { ...GATES, toomemagi: lapGatesOf(this.course.LAP, this.course.LAP_GATES) };
+    // (Rapla's room: its track 'rx' is the SUPERMOTO gravel lap, src/race/smrules.js, 14 Dec 2026; its own gates, least lap and check)
+    if (this.city === 'rapla') this.gates[RX_TRACK] = { first: near(SM_RULES.FINISH_I, SM_RULES.P, 16), pass: [...SM_RULES.CPS.map((i) => near(i, SM_RULES.P, 25)), near(SM_RULES.FINISH_I, SM_RULES.P, 16)] };
+    this.rxCheck = this.city === 'rapla' ? SM_CHECK : { rxCheck, rxLoose };
+    this.rxMin = this.city === 'rapla' ? SM_LAP_MIN : RX_LAP_MIN;
     this.lapMin = LAP_MIN[this.city];
     // One-off (Martin, 14 Dec 2026, after watching BmwKätlin's Majoraadi Enyaq record: "definitely do not allow that cut
     // anymore and delete bmw kätlins laps w cutting"). From 7 Dec 14:24 UTC (run 19027) her stage runs left the gravel
@@ -1690,7 +1695,7 @@ export class Lobby extends DurableObject {
   // this room, VELO_HOUR an hour from an address, VELO_MAX kept; nameless, lap below 0 by when it came.
   // The Audru rallycross's the same (LINE_RX, Martin 7 Dec 2026), track 'rx', Pärnu only, hidden cars too (lineCar).
   async takeVelo(b, ip) {
-    const rx = b.track === 'rx', T = rx ? { city: 'parnu', on: LINE_RX, max: RX_MAX, hour: RX_HOUR, partS: RX_PART_S, min: RX_MIN, k: 'lr' } : { city: 'tallinn', on: LINE_VELO, max: VELO_MAX, hour: VELO_HOUR, partS: VELO_PART_S, min: VELO_MIN, k: 'lv' };
+    const rx = b.track === 'rx', T = rx ? { city: this.city === 'rapla' ? 'rapla' : 'parnu', on: LINE_RX, max: RX_MAX, hour: RX_HOUR, partS: RX_PART_S, min: this.city === 'rapla' ? SM_LAP_MIN : RX_MIN, k: 'lr' } : { city: 'tallinn', on: LINE_VELO, max: VELO_MAX, hour: VELO_HOUR, partS: VELO_PART_S, min: VELO_MIN, k: 'lv' };
     if (this.city !== T.city || !T.on) return json({ error: 'gone' }, 410);
     this.trackN ||= {};
     if ((this.trackN[b.track] ??= this.sql.exec('SELECT COUNT(*) AS n FROM lap_lines WHERE track = ?', b.track).one().n) >= T.max) return json({ error: 'enough' }, 410);
@@ -1985,7 +1990,7 @@ export class Lobby extends DurableObject {
         launch = lim?.full?.pull?.[0] || 0;
         if (track === 'raadi') stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch, where);
         // (a rallycross lap: its places on the course's gravel, judged there as loose ground: worker/rxcheck.js)
-        if (track === RX_TRACK) where.loose = rxLoose(drive.xs, drive.zs);
+        if (track === RX_TRACK) where.loose = this.rxCheck.rxLoose(drive.xs, drive.zs);
         // (the velodrome's bends are banked: a car turns there far harder than its tyres would on the flat)
         const j = judgeDrive(drive.xs, drive.zs, drive.ys, lim, { roll: drive.roll, loose: where.loose, noGas: true, ...(track === VELO_TRACK ? { grip: VELO_GRIP_K } : {}) });
         if (lim) this.margin('car', Math.max(j.pull, j.grip, j.stop, j.top));
@@ -1997,7 +2002,7 @@ export class Lobby extends DurableObject {
       // a velodrome lap by its own rules: from the line round the oval, its penalty seconds (worker/velocheck.js)
       if (!why && track === VELO_TRACK) { const v = veloCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen); if (v) { why = `velo: ${v}`; told = 'velo'; } }
       // a rallycross lap by its own rules: from the line round the course, its corner cuts' seconds (worker/rxcheck.js)
-      if (!why && track === RX_TRACK) { const v = rxCheck(drive.xs, drive.zs, lap.pen || 0); if (v) { why = `rx: ${v}`; told = 'rx'; } }
+      if (!why && track === RX_TRACK) { const v = this.rxCheck.rxCheck(drive.xs, drive.zs, lap.pen || 0); if (v) { why = `rx: ${v}`; told = 'rx'; } }
       if (!why && track === 'raadi') { const st = stageCheck(drive.xs, drive.zs, (lap.pen || 0) - crashPen, launch); if (st) { why = `stage: ${st}`; told = 'stage'; } }
       // its split times as the drive has them (they are only what other drivers' deltas are against, so ones that do
       // not hold are dropped, not the run): within 0.6 s, and the seconds for its crashes may be in them
@@ -2184,9 +2189,9 @@ export class Lobby extends DurableObject {
         // (penalty seconds: whole, and the driving itself must still be a believable time)
         // (a stage's own, and on any track CRASH_PEN for each hard crash into a wall: the replay is asked again)
         const pen = Number.isInteger(l?.pen) && l.pen > 0 && l.pen <= 600 ? l.pen : 0;
-        if (!name || !car || !(ms - pen * 1000 >= (STAGES[track] || this.lapMin) && ms <= 3600000)) continue;
+        if (!name || !car || !(ms - pen * 1000 >= (track === RX_TRACK ? this.rxMin : STAGES[track] || this.lapMin) && ms <= 3600000)) continue;
         // (a rallycross lap only in Pärnu's room, where its course is)
-        if (track === RX_TRACK && this.city !== 'parnu') continue;
+        if (track === RX_TRACK && this.city !== 'parnu' && this.city !== 'rapla') continue;
         // a time under a racist slur: answered as saved, so the browser stops sending it, and not kept
         if (badName(name)) { ok.push(ms); continue; }
         if (!tickets.has(l.k)) tickets.set(l.k, await this.readTicket(l.k));

@@ -4,16 +4,19 @@
 // off the course, a short cut, behind a tyre wall (9 Dec 2026), the wrong way, too far out), over the line again at the end, and the corner cuts'
 // seconds counted again (every measure EASE metres in the car's favour, so an honest lap is never charged more than
 // the page charged it), as worker/velocheck.js does the velodrome's.
-import { newLap, judgeStep, crossed, lapDone, where, FINISH_I, N } from '../src/race/rxrules.js';
-import RX from '../src/race/audrurx.json';
+// Rapla's SUPERMOTO lap (src/race/smrules.js, 14 Dec 2026) is judged by the same, with its own course: rxChecker(rules).
+import { AUDRU_RX } from '../src/race/rxrules.js';
+import { SM_RULES } from '../src/race/smrules.js';
 
 export const EASE = 0.4;
 const HOP = 12;                  // m between two places: a jump (the page cancels a lap on any)
 const NEAR_LINE = 6;             // m: how near the line (along the course) the first and last places are
 
+export function rxChecker(rules) {
+const { newLap, judgeStep, crossed, lapDone, where, FINISH_I, N, RX } = rules;
 // xs, zs: the lap's places 0.1 s apart from the line to the line; pen: the penalty seconds its time carries.
 // '' when it holds, else what is wrong with it.
-export function rxCheck(xs, zs, pen = 0) {
+function rxCheck(xs, zs, pen = 0) {
   const n = xs.length;
   if (n < 50) return 'too short';
   const along = (k) => { const w = where(xs[k], zs[k]); return { d: Math.min(Math.abs(w.i - FINISH_I), Math.abs(w.i - FINISH_I + N), Math.abs(w.i - FINISH_I - N)), w }; };
@@ -42,7 +45,7 @@ export function rxCheck(xs, zs, pen = 0) {
 // The 41 drives logged by then (tools/fixtures/replays-rx has the laps among them) read 0 s over either way.
 const LOOSE_IN = 0.5;
 const G0 = RX.gravel[0] + (RX.blend || 0), G1 = RX.gravel[1] - (RX.blend || 0);
-export function rxLoose(xs, zs) {
+function rxLoose(xs, zs) {
   const n = xs.length, loose = new Uint8Array(n);
   let h = -1;
   for (let i = 0; i < n; i++) {
@@ -52,3 +55,7 @@ export function rxLoose(xs, zs) {
   }
   return loose;
 }
+return { rxCheck, rxLoose };
+}
+export const { rxCheck, rxLoose } = rxChecker(AUDRU_RX);
+export const SM_CHECK = rxChecker(SM_RULES);

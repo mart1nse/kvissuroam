@@ -211,6 +211,23 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float fine = smoothstep(0.12, 0.22, tn.b) * (1.0 - smoothstep(0.34, 0.4, tn.b));
           float rough = mix((0.6 + 0.55 * grain) * (0.85 + 0.3 * dB), (0.82 + 0.18 * grain) * (0.95 + 0.1 * dB), fine);
           vec3 asphalt = vec3(0.235, 0.228, 0.232) * tint * shade * rough;
+          #ifdef RICH_SHEEN
+          {
+            // A track's tarmac has a history (Martin, 14 Dec 2026, of the painted tarmac at Rapla: "perhaps it is
+            // possible to add more character there aswell"; his photos: stretches laid in different years, mended
+            // patches with straight edges, fine cracks, dust and grit along the edges). From the one sheet of noise
+            // read at three more sizes: broad ages, darker mended patches, cracks near the camera, pale dusty edges.
+            // (the sheet's values run 0.5 to 1; its texels drawn out to metres make the broad shapes)
+            float age = smoothstep(0.3, 0.7, texture2D(uDetail, vWxz * 0.00021 + 0.37).r * 2.0 - 1.0);
+            vec2 cell = floor(vWxz * vec2(0.31, 0.17) + vec2(0.0, 0.5 * floor(vWxz.x * 0.31)));
+            float mend = step(0.7, texture2D(uDetail, (cell + 0.5) / 256.0).r * 2.0 - 1.0);
+            float cr = abs(texture2D(uDetail, vWxz * 0.0031 + 0.7).r * 2.0 - 1.5 + 0.5 * (texture2D(uDetail, vWxz * 0.017).r - 0.75));
+            float crack = (1.0 - smoothstep(0.003, 0.009, cr)) * smoothstep(0.56, 0.7, texture2D(uDetail, vWxz * 0.0007 + 0.2).r * 2.0 - 1.0) * (1.0 - smoothstep(18.0, 45.0, length(vViewPosition)));
+            asphalt *= (0.84 + 0.3 * age) * (1.0 - 0.24 * mend) * (1.0 - 0.38 * crack);
+            float dusty = road * (1.0 - smoothstep(0.62, 0.98, rdS.r));
+            asphalt = mix(asphalt, vec3(0.37, 0.345, 0.33) * (0.75 + 0.4 * grain) * shade, 0.7 * dusty);
+          }
+          #endif
           float lum = dot(diffuseColor.rgb, vec3(0.33));
           asphalt *= mix(0.85 + 0.4 * smoothstep(0.45, 0.9, lum), 1.0, fine * 0.8);
           // setts: rows of cut stones with dark joints, each stone its own shade

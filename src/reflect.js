@@ -17,14 +17,14 @@
 //    five back into light (the screen's curve undone, exactly: three.js's own figures run backwards) and write it
 //    into the levels of the environment the materials read, sharp for glass and clear coat, blurred for duller
 //    paint: the look round's own smaller copies and a ring of nine reads, where three.js's own way of blurring an
-//    environment (hundreds of reads a pixel) is for once at start, not for every seventh frame.
+//    environment (hundreds of reads a pixel) is for once at start, not for every sixth frame.
 //  - The sky is not drawn in a look round: where nothing was drawn the sky's own picture shows through, with its sun
 //    as bright as it was (a sky drawn for the screen has no more light in it than white).
 //  - The environment the scene is given never changes hands: it is the one picture `texture` from start to end, of
 //    the kind, size and levels three.js makes itself, so no material's program knows the difference; with the
 //    reflections off it simply holds the sky's again. Its last level, the one all the scene's soft light comes from
 //    (every material's, the ground's and the houses' too), is the sky's own and is never written again.
-//  - Seven frames a round, so the paint's picture is some eight a second at 60 frames: it steps, as the demo's does.
+//  - Six frames a round, so the paint's picture is ten a second at 60 frames (six on a phone): it steps, as the demo's does.
 //    The look is taken from where the car will be when it shows.
 // Desktops on the graphics levels with the full shadow only (`applyFx` in main.js); ?reflect=0 without.
 import * as THREE from 'three';
@@ -95,8 +95,8 @@ void main() {
 // it, and a wood under an evening sky is not much before it; over 1 the sharp levels are written that much brighter,
 // the blurred ones less and less, down to the soft light's own level, which stays as it is). Returns null where the
 // sky's picture is not of the kind this builds on (then the scene keeps the sky's).
-// every: frames a look takes (2 on phones: a look every other frame, nothing drawn in between).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { every = 1 } = {}) {
+// rate: looks a frame (1 on desktops, 0.6 on phones: three looks in five frames, nothing drawn in the others).
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -189,8 +189,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { every = 1 
   try { aside(() => { for (let lod = 0; lod <= last; lod++) level(lod, false); }); } catch (err) { console.warn('reflections off:', err); ok = false; }
   if (!ok) { env.dispose(); world.dispose(); return null; }
 
-  const ROUND = FACES.length + 2;        // frames a round: the five looks, then the levels in two goes
-  let tick = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false;
+  // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
+  // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
+  const ROUND = FACES.length + 1;
+  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; };
   return {
@@ -219,7 +221,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { every = 1 
       }
       was.set(at.x, at.y, at.z); placed = true;
       since += dt;
-      if (every > 1 && (tick = (tick + 1) % every) !== 0) return;
+      if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }
       if (step < FACES.length) {
         if (step === 0) {
           // (the round begins: it shows from its end to the next one's end, so the look is taken from where the car
@@ -237,9 +239,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { every = 1 
         }
         const f = FACES[step], copies = step === FACES.length - 1;
         aside(() => round(rig.children[f], () => look(scene, f, copies)));
-      } else if (step === FACES.length) { aside(() => { level(0, true); level(1, true); }); holds = true; }
-      else {
-        aside(() => { for (let lod = 2; lod < last; lod++) level(lod, true); });
+      } else {
+        aside(() => { for (let lod = 0; lod < last; lod++) level(lod, true); });
+        holds = true;
         rounds++;
         took += (Math.min(0.5, since) - took) * 0.3;
       }

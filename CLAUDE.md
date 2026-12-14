@@ -252,9 +252,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` on any rung at
   full sharpness; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
   than the actual world"). A look round from the car, five pictures of 512 pixels, one a frame, written over the sky's
-  picture in the one environment every material reads; seven frames a round. Desktops on the levels with the full
+  picture in the one environment every material reads; six frames a round, ten a second (he: "10 on computer ... 6 on phones"). Desktops on the levels with the full
   shadow (`fxReflect` in `applyFx`); phones since the same evening (he: "Car reflections on phone?") a lighter one,
-  `REFLECT_PHONE`: pictures of 256 pixels, a look every other frame, a thinner scene (`REFLECT_THIN_PHONE`), on the
+  `REFLECT_PHONE`: pictures of 256 pixels, three looks in five frames, a thinner scene (`REFLECT_THIN_PHONE`), on the
   rungs with the phone's shadow, which a phone only climbs to in the garage or under GETTING READY. What keeps it free of hitches and light:
   - The pictures are marked as the frame's own is, and a look draws only what the frame itself has drawn before
     (`userData.seen`, set by `src/still.js` while `haze.marks` is on): a thing first drawn in a look would get its

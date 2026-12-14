@@ -140,6 +140,11 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const frame = new THREE.WebGLRenderTarget(4, 4, { samples, depthBuffer: true, stencilBuffer: false, resolveDepthBuffer: false, storeMultisampledDepthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   frame.isXRRenderTarget = true;
   frame.texture.colorSpace = renderer.outputColorSpace;
+  // (its bytes are the screen's own values, kept as they are. Said outright, because three.js would otherwise make the
+  // picture an sRGB one and its smoothed buffer a plain one, and the graphics card refuses to resolve the one into the
+  // other: with edge smoothing on, which every desktop with a graphics card has, the frame stayed black. Martin, 14 Dec
+  // 2026: "whoopsie, black screen". The test machine draws in software and has no edge smoothing: ?aatest gives it some.)
+  frame.texture.internalFormat = 'RGBA8';
   const small = (n) => Array.from({ length: n }, () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const dn = small(3), upT = small(2);          // a quarter, an eighth, a sixteenth; and the way back to a quarter
   const buf = new THREE.Vector2();

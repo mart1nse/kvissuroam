@@ -27,7 +27,8 @@ export function keyListHtml(o) {
     groups.push(['THIS CAR', c]);
   }
   groups.push(['CAMERA', [
-    ['C', 'chase camera or drone view; from a side view, back to the view you had'],
+    ['C', o.cams ? 'the next view: chase, close, bonnet, bumper, drone; from a side view, back to the view you had'
+      : 'chase camera or drone view; from a side view, back to the view you had'],
     ['5 6', 'side view from the left / the right; the same key again goes back'],
   ]]);
   groups.push(['MOVING THE CAR', [

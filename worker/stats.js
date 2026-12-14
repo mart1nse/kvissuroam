@@ -55,7 +55,7 @@ const FIRST = {
 const MAPS = {
   car: [(k) => Object.hasOwn(CARS, k), SEC],
   inp: [LIST('kb', 'pad', 'wheel', 'touch'), SEC],
-  view: [LIST('chase', 'drone'), SEC],
+  view: [LIST('chase', 'close', 'bonnet', 'bumper', 'drone'), SEC],
   gfx: [(k) => /^(1[0-5]|[0-9])$/.test(k), SEC],
   fps: [LIST('<20', '20-30', '30-45', '45-60', '60+'), SEC],
   heat: [(k) => /^-?\d{1,3},-?\d{1,3}$/.test(k), SEC],

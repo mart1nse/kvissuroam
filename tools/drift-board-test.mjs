@@ -105,16 +105,17 @@ await p.evaluate(({ path }) => {
     car.vx = v * Math.cos(be); car.vy = -v * Math.sin(be); car.yawRate = 0;
     const r = up.call(this, car, ...a);
     const el = document.querySelector('#lapdrift'), row = document.querySelector('#lap .ld');
-    if (row && !row.classList.contains('hidden')) { const n = +el.textContent.replace(/\D/g, ''); if (n > D.max) D.max = n; if (row.classList.contains('on')) D.lit++; }
+    if (row && !row.classList.contains('hidden')) { const n = +el.textContent.replace(/\D/g, ''); if (n > D.max) D.max = n; if (row.classList.contains('on')) D.lit++; const x = +row.querySelector('.x').textContent.slice(1), g = parseInt(row.querySelector('.a').textContent); if (x > (D.x || 0)) D.x = x; if (g > (D.a || 0)) D.a = g; }
     const sp = document.querySelector('#lapsplit');
     if (sp && !sp.classList.contains('hidden') && /DRIFT/.test(sp.textContent) && D.splits.at(-1) !== sp.textContent) D.splits.push(sp.textContent);
     return r;
   };
 }, { path });
 await p.waitForFunction(() => __game.race().laps.length >= 1, null, { timeout: 240000 });
-const one = await p.evaluate(() => ({ lap: __game.race().laps.at(-1), max: window.__dr.max, lit: window.__dr.lit, split: window.__dr.splits.at(-1) || '' }));
+const one = await p.evaluate(() => ({ lap: __game.race().laps.at(-1), max: window.__dr.max, lit: window.__dr.lit, x: window.__dr.x, a: window.__dr.a, split: window.__dr.splits.at(-1) || '' }));
 check('the lap is timed and has a drift score', one.lap?.drift > 500, JSON.stringify(one.lap));
 check('the counter under the lap\'s clock counted up to it, lit while the car slid', one.max > 0 && one.max <= one.lap.drift && one.max > one.lap.drift * 0.9 && one.lit > 20, `${one.max}, lit ${one.lit} frames`);
+check('beside it the combo as it grew through the slides and the angle of the slide', one.x > 2 && one.x <= 5 && one.a >= 30 && one.a <= 60, `x${one.x}, ${one.a} deg`);
 check('the lap\'s end shows the score beside its time', /DRIFT/.test(one.split) && one.split.replace(/\D/g, '').includes(String(one.lap.drift)), one.split);
 // the server has it
 let top = [];

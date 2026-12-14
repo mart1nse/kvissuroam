@@ -47,7 +47,7 @@ import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair
 import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
-import { driftOf, DRIFT_TOP, DRIFT_LEAST } from '../src/race/driftscore.js';
+import { driftOf, DRIFT_TOP, DRIFT_LEAST, DRIFT_V } from '../src/race/driftscore.js';
 import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
@@ -1957,6 +1957,27 @@ export class Lobby extends DurableObject {
     return (this.dtop ??= this.sql.exec('SELECT id, name, car, pts, ms, at, inp FROM driftlaps WHERE hold IS NULL ORDER BY pts DESC, id LIMIT ?', DRIFT_TOP).toArray()
       .map((r) => ({ id: r.id, name: r.name, car: r.car, pts: r.pts, ms: r.ms, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
   }
+  // The scoring changed (DRIFT_V in driftscore.js; 14 Dec 2026, the combo): each kept lap's score is counted again
+  // from its drive, once, before the board is read or added to. A lap that no longer scores DRIFT_LEAST goes.
+  driftRules() {
+    if (this.city !== 'rapla') return null;
+    return (this.drules ??= (async () => {
+      if (this.meta('drift-rules') === String(DRIFT_V)) return;
+      for (const r of this.sql.exec('SELECT id, pts, data FROM driftlaps').toArray()) {
+        let pts = -1;
+        try {
+          const a = (await gunzip(new Uint8Array(r.data), 2000000)).split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
+          for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
+          pts = driftOf(this.course.LAP, data, n, f);
+        } catch (err) { console.error('drift recount', r.id, err); }
+        if (pts < 0 || pts === r.pts) continue;
+        if (pts < DRIFT_LEAST) this.sql.exec('DELETE FROM driftlaps WHERE id = ?', r.id);
+        else this.sql.exec('UPDATE driftlaps SET pts = ? WHERE id = ?', pts, r.id);
+      }
+      this.setMeta('drift-rules', String(DRIFT_V));
+      this.dtop = null;
+    })().catch((err) => { console.error('drift recount', err); this.drules = null; }));
+  }
   // POST /api/drift { k, car, ms, z }: a timed lap of the kart track the server has (the ticket's, in that car, of that
   // time), and z its drive packed as a replay's. The score is not sent: it is counted here from the drive, and the
   // drive is held to what a record's replay is (checkTrace: the lap's line, gates and time; the seconds of its
@@ -1965,6 +1986,7 @@ export class Lobby extends DurableObject {
   async takeDrift(req, ip) {
     if (this.city !== 'rapla') return json({ error: 'no drift board here' }, 404);
     if (this.over(`df|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
+    await this.driftRules();
     const text = await req.text();
     if (text.length > 400000) return json({ error: 'too big' }, 413);
     let b;
@@ -2391,7 +2413,7 @@ export class Lobby extends DurableObject {
       return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
     }
     if (path === '/api/drift' && req.method === 'POST') return this.takeDrift(req, ip);
-    if (path === '/api/drifts') { if (this.over(`dfb|${ip}`, 60, 60000)) return busy(); return json({ top: this.city === 'rapla' ? this.driftTop() : [] }); }
+    if (path === '/api/drifts') { if (this.over(`dfb|${ip}`, 60, 60000)) return busy(); await this.driftRules(); return json({ top: this.city === 'rapla' ? this.driftTop() : [] }); }
     if (path === '/api/drift') {
       // a drift lap's replay: the gzipped samples as they came, whose it is, its score and its time in headers
       if (this.over(`dfr|${ip}`, 30, 60000)) return busy();

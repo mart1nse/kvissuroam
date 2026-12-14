@@ -14,11 +14,17 @@
 //   - the speed: more for a faster slide (x 1 at V_REF, between V_LO and V_HI times), nothing under V_MIN
 //   - on the tarmac: the car's middle within the track's own width (and EDGE past it: a kerb)
 //   - forwards along the lap: a metre of the lap counts the first time the car gets that far, so circles on the spot,
-//     a second go at a corner after R and driving back and forth add nothing, and the most a lap can score is its own
-//     length at full marks (about 20 000 for Rapla's 1027 m).
-// Ten points a metre at full marks.
+//     a second go at a corner after R and driving back and forth add nothing
+//   - the combo, as the Audru drift run of 7 Dec 2026 had it (Martin 14 Dec: "use the same drift scoring metrics
+//     displaay/view that was used then"): x 1 at the start of a slide, COMBO_RATE more for each second it goes on, to
+//     COMBO_MAX. A change of side keeps it: up to GRACE seconds without a slide lose nothing. Straightening for longer,
+//     a spin, leaving the tarmac, R, or sliding on without getting further along the lap puts it back to 1.
+// Ten points a metre at full marks and combo 1; the most a lap can score is its own length at twice that and the top
+// combo (about 100 000 for Rapla's 1027 m, which no drive gets near: the combo takes 33 s of one slide to fill).
 
 export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 100;     // degrees
+export const COMBO_RATE = 0.12, COMBO_MAX = 5, GRACE = 1.0;            // (src/race/driftrules.js of the Audru run)
+export const DRIFT_V = 2;                                           // the rules' number: the server counts its kept laps again when it changes
 export const DRIFT_K = 10;                                          // points a metre at full marks
 const V_MIN = 6, V_REF = 15, V_LO = 0.5, V_HI = 2;                  // m/s (21.6 and 54 km/h), and the speed's share
 const SPIN_STEP = 0.5;                                              // rad of heading in one sample
@@ -36,6 +42,7 @@ export function driftScorer(LAP) {
   for (let i = 1; i <= N; i++) S[i] = S[i - 1] + Math.hypot(P[i % N][0] - P[i - 1][0], P[i % N][1] - P[i - 1][1]);
   const L = S[N];
   let px = 0, pz = 0, pyaw = 0, has = false, hint = -1, prog = 0, cum = 0, far = 0, sum = 0, ang = 0, live = false;
+  let combo = 1, slideT = 0, gap = 0, bestCombo = 1, bestAng = 0, lost = false;
   let nd2 = 0, ni = 0, nt = 0;
   const seg = (i, x, z) => {
     const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1];
@@ -51,13 +58,13 @@ export function driftScorer(LAP) {
     hint = ni;
   };
   return {
-    reset() { has = false; hint = -1; cum = far = sum = ang = 0; live = false; },
+    reset() { has = false; hint = -1; cum = far = sum = ang = 0; live = false; combo = bestCombo = 1; slideT = gap = bestAng = 0; lost = false; },
     // one sample: the car's place (m) and heading (rad); the points it added
     step(x, z, yaw) {
       near(x, z);
       const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = nd2 <= (HW[ni] + EDGE) ** 2;
-      let add = 0;
-      ang = 0; live = false;
+      let add = 0, drop = !on;
+      ang = 0; live = false; lost = false;
       if (has) {
         const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
         // (how far along the lap the car is now; R back to an earlier spot takes it back there, and what was counted
@@ -77,12 +84,20 @@ export function driftScorer(LAP) {
             turn = Math.atan2(Math.sin(turn), Math.cos(turn));
             const deg = Math.abs(b) / RAD;
             ang = b / RAD;
-            if (on && deg >= DRIFT_MIN && deg <= DRIFT_SPIN && Math.abs(turn) <= SPIN_STEP) {
+            if (deg > DRIFT_SPIN) drop = true;
+            // (a slide that counts gets the car further along the lap: one that does not, circles or a stretch
+            // driven again, neither scores nor keeps the combo)
+            if (on && gain > 0 && deg >= DRIFT_MIN && deg <= DRIFT_SPIN && Math.abs(turn) <= SPIN_STEP) {
               live = true;
-              add = gain * Math.min(1, (deg - DRIFT_MIN) / (DRIFT_FULL - DRIFT_MIN)) * Math.max(V_LO, Math.min(V_HI, v / V_REF)) * DRIFT_K;
+              gap = 0; slideT += STEP;
+              combo = Math.min(COMBO_MAX, 1 + slideT * COMBO_RATE);
+              if (combo > bestCombo) bestCombo = combo;
+              if (deg > bestAng) bestAng = deg;
+              add = gain * Math.min(1, (deg - DRIFT_MIN) / (DRIFT_FULL - DRIFT_MIN)) * Math.max(V_LO, Math.min(V_HI, v / V_REF)) * DRIFT_K * combo;
             }
           }
-        }
+        } else drop = true;
+        if (!live) { gap += STEP; if (drop || gap > GRACE + 1e-9) { lost = combo > 1; combo = 1; slideT = 0; } }
       }
       px = x; pz = z; pyaw = yaw; prog = p; has = true;
       sum += add;
@@ -91,6 +106,10 @@ export function driftScorer(LAP) {
     get points() { return Math.floor(sum); },
     get angle() { return ang; },            // degrees between heading and travel at the last sample (signed)
     get live() { return live; },            // the last sample was a slide that counts
+    get combo() { return combo; },          // the slide's multiplier now, 1 to COMBO_MAX
+    get lost() { return lost; },            // the combo went with the last sample
+    get bestCombo() { return bestCombo; },
+    get bestAngle() { return bestAng; },
   };
 }
 

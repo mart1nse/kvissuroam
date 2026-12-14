@@ -590,13 +590,33 @@ body.touch #kofipanel .head :is(a, .x) { width: 3em; height: 3em; }
 :is(#lap, #stage, #drag, #velo, #rxlap).idle .lt b { opacity: .45; }
 :is(#lap, #stage, #drag, #velo, #rxlap) .lb { font-size: clamp(11px, 1.4vw, 14px); color: var(--cyan); margin-top: 1px; }
 :is(#lap, #stage, #drag, #velo, #rxlap) .lb b { font-weight: 800; }
-/* Rapla's kart track: the lap's drift score so far, a small line under the lap's best, lit while a slide counts (src/race/race.js) */
-#lap .ld { font-size: clamp(11px, 1.4vw, 14px); color: #fff; opacity: .8; margin-top: 1px; transition: opacity .15s; }
-#lap .ld b { font-weight: 900; font-style: italic; color: var(--sun); margin-left: 2px; }
-#lap .ld.on { opacity: 1; }
-#lap .ld.on b { text-shadow: 0 0 10px rgba(255, 196, 86, .9); }
-body:not(.touch) #lap .ld { font-size: clamp(13px, 1.6vw, 17px); }
-body.touch #lap .ld { text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
+/* Rapla's drift score as the Audru drift run's pill was (7 Dec; Martin 14 Dec: "use the same drift scoring metrics
+   displaay/view ... there is room on the right of the time area above"): DRIFT, the score, the combo, the angle. A pill of
+   its own beside the lap's box on a computer; a phone has the lap's box at its right-hand side, so there it is a line under the best. */
+#lap .ld { display: flex; align-items: baseline; justify-content: center; gap: .6em; color: #fff; font: 800 clamp(11px, 1.4vw, 14px) var(--font); letter-spacing: .06em; white-space: nowrap; margin-top: 1px; }
+#lap .ld.hidden { display: none; }
+#lap .ld .t { font: 400 .8em 'Russo One', var(--font); letter-spacing: .16em; color: var(--pink); }
+#lap .ld .s { font-size: 1.5em; font-weight: 900; font-style: italic; color: #fff; }
+#lap .ld.on .s { color: var(--cyan); }
+#lap .ld .x { color: var(--sun); }
+#lap .ld .x.max { color: var(--hot); }
+#lap .ld.lost .x { color: #fff; opacity: .5; }
+#lap .ld .a { opacity: .75; }
+#lap .ld .g { display: inline-flex; align-items: baseline; gap: inherit; }
+/* (a computer: right of the box, under the row of round buttons, which starts where the box ends on all but very wide
+   windows; one line where it fits before the track buttons, two under 1500 px, and in the box under 1280) */
+@media (min-width: 1280px) {
+  body:not(.touch) #lap .ld { position: absolute; left: calc(100% + 10px); top: 64px; margin: 0; gap: .7em; padding: .45em 1.1em; border-radius: 999px; background: rgba(18, 6, 43, .6); font-size: clamp(12px, 1.05vw, 16px); }
+  body:not(.touch) #lap .ld .s { min-width: 3.2em; text-align: right; }
+  body:not(.touch) #lap .ld .a { min-width: 2.2em; }
+}
+@media (min-width: 1280px) and (max-width: 1499px) {
+  body:not(.touch) #lap .ld { flex-direction: column; align-items: center; gap: 0; padding: .4em 1em .5em; border-radius: 20px; }
+  body:not(.touch) #lap .ld .g { gap: .7em; }
+}
+@media (min-width: 2000px) { body:not(.touch) #lap .ld { top: 0; } }
+body.touch #lap .ld { font-size: 11px; gap: .5em; text-shadow: 1px 1px 0 var(--ink), 0 0 6px rgba(18, 6, 43, .9); }
+body.touch #lap .ld .s { font-size: 1.3em; }
 #lapsplit span.dr { margin-left: 8px; color: var(--sun); }
 #lapsplit b.dr { color: var(--sun); }
 :is(#lap, #stage, #drag, #velo, #rxlap) small { font-size: .8em; color: #fff; opacity: .85; margin-left: 4px; letter-spacing: .04em; }

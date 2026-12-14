@@ -88,7 +88,10 @@ check(smPosted.length >= 1 && smPosted.every((l) => l.cp === R.CPS.join(',') && 
 const kept = () => rpl.db.prepare("SELECT name, car, ms, splits, cp, ty, hold FROM laps WHERE track = 'rx'").all();
 for (let t = 0; t < 40 && kept().length < smPosted.length; t++) await new Promise((r) => setTimeout(r, 250));
 const sent = new Set(smPosted.map((l) => l.ms)).size;
-check(kept().length === sent && kept().every((l) => l.cp === R.CPS.join(',')), 'Rapla\'s room keeps them, held until the record\'s drive comes', kept().map((l) => `${l.name} ${l.car} ${l.ms} hold ${l.hold}`).join(' | '));
+// (the bot drives faster than the clock runs, so the room's lap clock lets its first lap in and may turn down the
+// next: one kept at least, and none that was not sent)
+const sentMs = new Set(smPosted.map((l) => l.ms));
+check(kept().length >= 1 && kept().length <= sent && kept().every((l) => sentMs.has(l.ms) && l.cp === R.CPS.join(',')), 'Rapla\'s room keeps the lap, held until the record\'s drive comes', kept().map((l) => `${l.name} ${l.car} ${l.ms} hold ${l.hold}`).join(' | '));
 for (let t = 0; t < 60 && !replays.length; t++) await new Promise((r) => setTimeout(r, 250));
 await p.waitForTimeout(2500);
 const rep = answers.filter((a) => a.startsWith('/api/replay'));

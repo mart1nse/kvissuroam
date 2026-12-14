@@ -107,7 +107,7 @@ for (const [name, q, phone, on, samples] of CASES) {
     check(name, t.glow === 1.5 && t.haze1 === 300 && t.streak === 2.5 && t.blur === 1.2 && t.none === undefined, `the address's values are the look's (glow ${t.glow}, haze to ${t.haze1} m, streak ${t.streak}, blur ${t.blur})`);
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     check(name, Math.abs(t.fogFar - 300) < 1, `the haze ends where it was put (${Math.round(t.fogFar)} m)`);
-    check(name, t.rows === 16 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 16, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 18 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 18, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);

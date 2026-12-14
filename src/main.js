@@ -263,6 +263,7 @@ import { parnuSpots } from './world/prn/spots.js';
 import { raplaSpots } from './world/rpl/spots.js';
 import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
 import { createRaplaUndergrowth } from './world/rpl/undergrowth.js';
+import { createRaplaMotes } from './world/rpl/motes.js';
 import { createSupermoto, smWorld, smOwn } from './world/rpl/supermoto.js';
 import { SM_RULES } from './race/smrules.js';
 import { raplaTownWorld, createRaplaTown, raplaRoadProps, raplaRoadClear } from './world/rpl/town.js';
@@ -655,7 +656,11 @@ function lookSun() {
   const P = camera.projectionMatrix.elements;
   look.sun(sunP.x / -sunP.z * P[0] * 0.5 + 0.5, sunP.y / -sunP.z * P[5] * 0.5 + 0.5, facing);
 }
-const sky = createSky();
+// (Rapla's richer look has a band of evening clouds low in its sky, sky.js; ?clouds=0 without)
+const CLOUDS = RICH && params.get('clouds') !== '0';
+const sky = createSky({ clouds: CLOUDS });
+// (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
+const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -712,12 +717,14 @@ const SHEEN_ON = RICH && params.get('sheen') !== '0';
 // (and how strongly a car's paint and glass show the place round it, src/reflect.js: 1 as much light as is there)
 const REFLECT_ON = RICH && !xlow && (params.get('reflect') === '1' || (!isTouch && params.get('reflect') !== '0'));
 const MIRROR = { value: 1.8 };
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
   else if (k === 'mirror') MIRROR.value = Math.max(0, v);
+  else if (k === 'cloud') sky.material.uniforms.uCloud.value = Math.max(0, v);
+  else if (k === 'dust') motes.amount = v;
   else look.set({ [k]: v });
 }
 // A whole look under a number (Martin, 14 Dec 2026, sending his sliders' line back within the hour: "lets try this as
@@ -756,6 +763,8 @@ function applyFx() {
   smoke?.setDetail(k);
   // (the finish's glow, five small passes: gone on the rungs under 0.9 of full sharpness; its grade stays, one pass)
   if (look) look.glow = k >= 0.6;
+  // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
+  if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for; ?reflect=1 on any rung at full sharpness)
   fxReflect = k === 1 && (l.shadow >= 2048 || params.get('reflect') === '1');
@@ -801,7 +810,7 @@ if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were 
 // world"; src/reflect.js): a look round from the car, a part of it a frame, written over the sky's picture in the one
 // environment every material reads. Desktops, on the graphics levels with the full shadow (`fxReflect` in applyFx);
 // ?reflect=0 the sky alone, ?reflect=1 tries it on a phone.
-const skyEnv = createEnvironment(renderer);
+const skyEnv = createEnvironment(renderer, { clouds: CLOUDS });
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR) : null;
 scene.environment = reflect ? reflect.texture : skyEnv;
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -4711,6 +4720,7 @@ function frame(ts) {
   lookSun();
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
+  motes?.update(camera, elapsed);
   if (intro) lights.sun.target.position.copy(camLook);
   else lights.sun.target.position.set(tg.x, tg.y, tg.z);
   lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);

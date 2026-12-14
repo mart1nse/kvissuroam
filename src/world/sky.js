@@ -37,6 +37,16 @@ uniform float uTime;
 uniform float uEnv;   // 1 when rendering the reflection probe (no stripes / stars)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#ifdef CLOUDS
+uniform float uCloud;  // how much of the evening's cloud band shows (0: none)
+// (smooth noise that comes round again after per cells across, so the band has no seam round the sky)
+float cloudNoise(vec2 p, float per) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float x0 = mod(i.x, per), x1 = mod(i.x + 1.0, per);
+  return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), f.x), mix(hash(vec2(x0, i.y + 1.0)), hash(vec2(x1, i.y + 1.0)), f.x), f.y);
+}
+#endif
 
 void main() {
   vec3 d = normalize(vDir);
@@ -55,6 +65,18 @@ void main() {
   col += vec3(0.35, 0.16, 0.05) * pow(toSun, 6.0) * (1.0 - smoothstep(0.0, 0.25, h));
   col = mix(col, vec3(0.42, 0.20, 0.48), (1.0 - toSun) * 0.35 * (1.0 - smoothstep(0.0, 0.2, h)));
 
+  #ifdef CLOUDS
+  // A band of long thin evening clouds low over the tree line, lit from under by the sun: peach and gold towards it,
+  // violet away from it. Three steps of noise drawn out along the horizon, drifting slowly; the sun's disc is drawn
+  // over them. (Martin, 14 Dec 2026, of the options for Rapla's look: "all of these seem needed too".)
+  if (uCloud > 0.0 && h > 0.025 && h < 0.44) {
+    vec2 p = vec2(atan(d.z, d.x) * 1.9098593 + uTime * 0.0035, h * 26.0 - d.x * 0.6);     // (12 cells round the sky)
+    float n = cloudNoise(p, 12.0) * 0.58 + cloudNoise(p * vec2(2.0, 2.3) + 5.3, 24.0) * 0.3 + cloudNoise(p * vec2(4.0, 5.1) + 9.1, 48.0) * 0.12;
+    float cover = smoothstep(0.5, 0.74, n) * smoothstep(0.025, 0.075, h) * (1.0 - smoothstep(0.2, 0.44, h)) * uCloud;
+    vec3 lit = mix(vec3(0.46, 0.27, 0.62), vec3(1.0, 0.6, 0.47), toSun * toSun) + vec3(0.3, 0.2, 0.05) * pow(toSun, 10.0);
+    col = mix(col, lit, cover * 0.8);
+  }
+  #endif
   // retro sun: big disc with horizontal slits in the lower half
   float ang = acos(clamp(dot(d, uSun), -1.0, 1.0));
   float R = 0.115;
@@ -88,11 +110,13 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function createSky() {
+// clouds: the evening's cloud band over the tree line (the richer look tried in Rapla; its amount is the uniform uCloud)
+export function createSky({ clouds = false } = {}) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: skyVert,
     fragmentShader: skyFrag,
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 } },
+    defines: clouds ? { CLOUDS: '' } : {},
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? 0.7 : 0 } },
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: true,
@@ -106,9 +130,9 @@ export function createSky() {
 }
 
 // Reflection environment for the car paint and windows, rendered from the sky.
-export function createEnvironment(renderer) {
+export function createEnvironment(renderer, opts) {
   const scene = new THREE.Scene();
-  const sky = createSky();
+  const sky = createSky(opts);
   sky.material.uniforms.uEnv.value = 1;
   sky.scale.setScalar(50);
   sky.material.vertexShader = sky.material.vertexShader.replace('gl_Position.z = gl_Position.w;', '');

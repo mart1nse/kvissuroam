@@ -239,3 +239,23 @@ For every new track, before it is dressed:
 - Check it as it will be seen: the car set down in the tightest corner leans by that corner's tilt (`__game.car.roll`,
   2.0 degrees in Rapla's north-west hairpin), and pictures low along the inside kerbs show no waves at the edges and no
   kerb under or over the ground.
+
+## A new track: each wheel on its own ground (14 Dec 2026)
+Martin, 13 Dec, at Rapla: "every wheel has its own grip level depending on if it is on tarmac or on grass?", and when
+told that only Audru had it: "yes it should be like audru, make this a default for future tracks too".
+- The car's physics reads the ground under each of the four wheels and shares an axle's grip, drag and shake between its
+  two wheels as their load is, the outer wheel of a bend counting for more (`world.wheelGround`, `src/cars/physics.js`).
+  It is on in every city but Tartu and Tallinn by one line in `src/main.js`, so a new city's tracks have it without
+  anything being done. Tartu and Tallinn keep each axle's middle speaking for both its wheels, as their boards were
+  driven: a new track there, or moving those cities over, is Martin's to decide.
+- What each wheel feels is the map's grid of surfaces, in 1 m squares, so a new track's builder trims that grid to the
+  track's painted lines as Rapla's does (`surfaceArea` in `src/world/rpl/kart.js`: grass from the line out, tarmac
+  between the lines, the kerbs tarmac). With squares of a metre a wheel finds grass 0.6 to 1.2 m past Rapla's white
+  lines at most points; a square under a line is never grass.
+- The extra of the Audru circuit (the grass behind its kerbs more slippery in patches, with dips; `world.verge`,
+  `src/race/audruverge.js`) is that circuit's own, built when he asked for it. A new track gets it only if he asks.
+- `node tools/wheel-ground-test.mjs` (20 s, no page) holds the rule on a skidpad and under brakes: by the axle a pair
+  of wheels on grass costs nothing, with each wheel on its own ground it does (brakes from 100 km/h with the left pair
+  on grass: 46 m against 40 for the 190E, 44 against 36 for the LFA), the same to the last figure as Audru's way, and
+  nothing changes with all four on one ground. A change to how a wheel's ground reaches the physics runs it, and
+  `node tools/audru-verge-test.mjs`.

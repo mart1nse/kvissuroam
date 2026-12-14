@@ -1451,6 +1451,12 @@ async function boot() {
   // Not in Rapla either: the kart track has its real tilt since 13 Dec 2026, and the two metres past each white line lie
   // in the track's own plane in its map squares, tools/race/rapla-ground.py)
   if (!PARNU && !RAPLA) levelTrackShoulders(world);          // before the ground of a sector is built from its heights
+  // Each wheel on its own ground (src/cars/physics.js: a wheel on the grass has the grass's grip, and its axle's grip is
+  // shared between its two wheels as their load is). Pärnu has had it since 9 Dec 2026, for the grass behind the Audru
+  // circuit's kerbs; Rapla's kart track and every city made after it get it by this line (Martin, 14 Dec 2026: "yes it
+  // should be like audru, make this a default for future tracks too"). In Tartu and Tallinn each axle's middle speaks
+  // for both its wheels, as it did when their boards were driven.
+  world.wheelGround = !TARTU && !TALLINN;
   if (TARTU) levelEmajoeWall(world);              // the strip from the kerb to the garden wall, level with the street
   if (TARTU) levelKontserdimaja(world);                       // and the pavements up Vanemuise to its stone wall and the concert house
   // A square of the map has arrived: its ground, houses, trees, markings, walls, bridges, props and signs.

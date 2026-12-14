@@ -109,6 +109,29 @@ check('the railing holds a car on the deck', hold.rail.up > 2.5 && hold.rail.off
 check('a car on the grass beside a low end is kept out and not lifted', hold.side.lift < 0.25 && hold.side.across > hold.side.hw - 0.2, `${hold.side.across.toFixed(2)} m from the middle (deck ${hold.side.hw} m), ${hold.side.lift.toFixed(2)} m up`);
 check('a trestle stops a car under the bridge', hold.pier.along < -0.5 && hold.pier.lift < 0.25, `stopped ${(-hold.pier.along).toFixed(2)} m before it`);
 
+// ---- the whole deck 2 m to each side of its middle and along it, slowly: nothing under the bridge stops a car on it
+// (Martin 14 Dec 2026: "bridge has some invisible wall in the middle": two parked karts under the deck's edge)
+const deck = await p.evaluate(async (SM) => {
+  const g = __game, car = g.car, D = SM.deck.pts, out = [];
+  for (const off of [-2, 0, 2]) {
+    const a = D[3], c = D[5], l = Math.hypot(c[0] - a[0], c[1] - a[1]), tx = (c[0] - a[0]) / l, tz = (c[1] - a[1]) / l;
+    g.place({ x: a[0] + tz * off, z: a[1] - tx * off, yaw: Math.atan2(tx, -tz), y: a[2] + 0.1 });
+    let i = 3, k = 0, drop = 0;
+    for (; k < 60 * 30 && i < D.length - 6; k++) {
+      while (i < D.length - 2 && Math.hypot(D[i][0] - car.x, D[i][1] - car.z) > Math.hypot(D[i + 1][0] - car.x, D[i + 1][1] - car.z)) i++;
+      const q = D[Math.min(D.length - 1, i + 4)], p0 = D[i], p1 = D[i + 1], ll = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      const want = Math.atan2(q[0] + (p1[1] - p0[1]) / ll * off - car.x, -(q[1] - (p1[0] - p0[0]) / ll * off - car.z));
+      let d = want - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      const v0 = car.vx;
+      g.sim(1 / 60, { up: car.vx < 6 ? 0.8 : 0, steer: Math.max(-1, Math.min(1, d * 2)) });
+      if (k > 90) drop = Math.max(drop, v0 - car.vx);
+    }
+    out.push({ off, reached: i, of: D.length - 6, secs: +(k / 60).toFixed(1), drop: +drop.toFixed(2) });
+  }
+  return out;
+}, SM);
+check('a car drives the whole bridge in its middle and 2 m to each side without being stopped', deck.every((d) => d.reached >= d.of && d.drop < 0.5), deck.map((d) => `${d.off} m: point ${d.reached} of ${d.of} in ${d.secs} s, most speed lost in a step ${d.drop} m/s`).join(' | '));
+
 // ---- flying laps by a bot, and the server's check of the drive
 const lap = await p.evaluate(async ({ secs }) => {
   const { SM_RULES: R } = await import('/src/race/smrules.js');
@@ -146,7 +169,7 @@ const lap = await p.evaluate(async ({ secs }) => {
   return o;
 }, { secs: 115 });
 check('bot laps timed from the line on the gravel', lap.laps.length >= 2 && lap.laps.every((l) => l.ms > 20000 && l.ms < 60000 && l.track === 'rx'), lap.laps.map((l) => (l.ms / 1000).toFixed(2) + (l.pen ? ` +${l.pen}` : '')).join(', '));
-check('both checkpoints timed, no penalty on the middle line, gravel tyres noted', lap.laps.every((l) => l.splits?.length === 2 && !l.pen && l.ty === 'gravel'), JSON.stringify(lap.laps[0] || null));
+check('both checkpoints timed, no penalty on the middle line, gravel tyres noted', lap.laps.every((l) => l.splits?.length === 2 && !l.pen && l.ty === 'gravel'), JSON.stringify(lap.laps));
 check('the laps are kept under Rapla\'s own key, the kart lap\'s panel hidden meanwhile', lap.key && lap.kartHidden, JSON.stringify(lap.state));
 console.log('     surfaces (frames):', JSON.stringify(lap.surf), ' messages:', lap.msgs.join(' | '));
 

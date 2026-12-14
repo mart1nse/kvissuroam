@@ -148,9 +148,9 @@ console.log('3. the lock against a slide');
     }
     return { against: against / RAD, into: into / RAD };
   };
-  const a0 = slide('m3', 0, 1.2), a1 = slide('m3', 60 * RAD, 1.2);
+  const a0 = slide('m3', 0, 1.2), a1 = slide('m3', 50 * RAD, 1.2);
   hold(a0.against <= 34.5, 'without it the wheels stop at 34 degrees against a slide', a0.against.toFixed(1));
-  hold(a1.against > 50 && a1.against <= 60.2, 'with it they reach up to 60', a1.against.toFixed(1));
+  hold(a1.against > 40 && a1.against <= 50.2, 'with it they reach up to 50', a1.against.toFixed(1));
   hold(Math.abs(a1.into - a0.into) < 1e-9 && a1.into <= 34.5, 'a key held into the turn stops where it did', `${a0.into.toFixed(2)} and ${a1.into.toFixed(2)}`);
   // a car that grips: a slalom on the wheel at 60 km/h, the same to the last figure with and without
   const grips = (opp) => {
@@ -164,7 +164,7 @@ console.log('3. the lock against a slide');
     }
     return { x: car.x, z: car.z, yaw: car.yaw, slip };
   };
-  const g0 = grips(0), g1 = grips(60 * RAD);
+  const g0 = grips(0), g1 = grips(50 * RAD);
   hold(g0.slip < 5 * RAD && Math.abs(g0.x) + Math.abs(g0.z) > 100 && g0.x === g1.x && g0.z === g1.z && g0.yaw === g1.yaw, 'a car that grips ends a slalom in the same place to the last figure', `rear slip at most ${(g0.slip / RAD).toFixed(1)} deg`);
 }
 

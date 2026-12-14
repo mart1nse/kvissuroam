@@ -1,0 +1,103 @@
+// A timed lap's drift score on Rapla's kart track (Martin, 14 Dec 2026: "rapla is fairly good for drifting. in case of
+// any timed lap in KART track, start logging also drift score. no clipping points etc are needed").
+//
+// The score is read off the lap's drive, the samples every timed lap already keeps for its replay (src/race/replay.js:
+// the car's place and heading ten times a second of the lap clock, as whole numbers). The page counts it as the
+// samples are written and the server counts it again from the drive it is sent (worker/index.js takeDrift), with this
+// same file, so the number on the board is the server's own and a page cannot send one.
+//
+// What counts: each metre of the lap driven sideways, once.
+//   - the angle between where the car points and where it goes (from one sample's place to the next, not from what
+//     the page says of its speed): nothing under DRIFT_MIN degrees, full marks from DRIFT_FULL, nothing past
+//     DRIFT_SPIN (that is a spin, or going backwards), and nothing in a tenth of a second the car turned more than
+//     SPIN_STEP in
+//   - the speed: more for a faster slide (x 1 at V_REF, between V_LO and V_HI times), nothing under V_MIN
+//   - on the tarmac: the car's middle within the track's own width (and EDGE past it: a kerb)
+//   - forwards along the lap: a metre of the lap counts the first time the car gets that far, so circles on the spot,
+//     a second go at a corner after R and driving back and forth add nothing, and the most a lap can score is its own
+//     length at full marks (about 20 000 for Rapla's 1027 m).
+// Ten points a metre at full marks.
+
+export const DRIFT_MIN = 12, DRIFT_FULL = 45, DRIFT_SPIN = 100;     // degrees
+export const DRIFT_K = 10;                                          // points a metre at full marks
+const V_MIN = 6, V_REF = 15, V_LO = 0.5, V_HI = 2;                  // m/s (21.6 and 54 km/h), and the speed's share
+const SPIN_STEP = 0.5;                                              // rad of heading in one sample
+const EDGE = 1.0;                                                   // m past the track's half width
+const HOP = 12;                                                     // m between two samples: R back to an earlier spot
+const STEP = 0.1;                                                   // seconds between samples (replay.js)
+const RAD = Math.PI / 180;
+export const DRIFT_TOP = 20;                                        // the board's lines (worker/index.js driftTop)
+export const DRIFT_LEAST = 100;                                     // a lap under this is not sent for the board
+
+// LAP: the lap's json (pts, hw, length)
+export function driftScorer(LAP) {
+  const P = LAP.pts, HW = LAP.hw, N = P.length;
+  const S = new Float64Array(N + 1);
+  for (let i = 1; i <= N; i++) S[i] = S[i - 1] + Math.hypot(P[i % N][0] - P[i - 1][0], P[i % N][1] - P[i - 1][1]);
+  const L = S[N];
+  let px = 0, pz = 0, pyaw = 0, has = false, hint = -1, prog = 0, cum = 0, far = 0, sum = 0, ang = 0, live = false;
+  let nd2 = 0, ni = 0, nt = 0;
+  const seg = (i, x, z) => {
+    const a = P[i], b = P[(i + 1) % N], dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    const ex = x - a[0] - dx * t, ez = z - a[1] - dz * t, d2 = ex * ex + ez * ez;
+    if (d2 < nd2) { nd2 = d2; ni = i; nt = t; }
+  };
+  // the lap's nearest point: round the last one while the car moves on, else all of it
+  const near = (x, z) => {
+    nd2 = Infinity;
+    if (hint >= 0) for (let k = -10; k <= 10; k++) seg((hint + k + N) % N, x, z);
+    if (!(nd2 < 400)) { nd2 = Infinity; for (let i = 0; i < N; i++) seg(i, x, z); }
+    hint = ni;
+  };
+  return {
+    reset() { has = false; hint = -1; cum = far = sum = ang = 0; live = false; },
+    // one sample: the car's place (m) and heading (rad); the points it added
+    step(x, z, yaw) {
+      near(x, z);
+      const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = nd2 <= (HW[ni] + EDGE) ** 2;
+      let add = 0;
+      ang = 0; live = false;
+      if (has) {
+        const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
+        // (how far along the lap the car is now; R back to an earlier spot takes it back there, and what was counted
+        // on the way stays counted)
+        let ds = p - prog;
+        if (ds > L / 2) ds -= L; else if (ds < -L / 2) ds += L;
+        cum += ds;
+        const gain = Math.max(0, cum - far);
+        if (cum > far) far = cum;
+        if (d <= HOP) {
+          const v = d / STEP;
+          if (v >= V_MIN) {
+            // (the heading the car has: sin(yaw), -cos(yaw), as multiplayer.js poseNow)
+            let b = yaw - Math.atan2(dx, -dz);
+            b = Math.atan2(Math.sin(b), Math.cos(b));
+            let turn = yaw - pyaw;
+            turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+            const deg = Math.abs(b) / RAD;
+            ang = b / RAD;
+            if (on && deg >= DRIFT_MIN && deg <= DRIFT_SPIN && Math.abs(turn) <= SPIN_STEP) {
+              live = true;
+              add = gain * Math.min(1, (deg - DRIFT_MIN) / (DRIFT_FULL - DRIFT_MIN)) * Math.max(V_LO, Math.min(V_HI, v / V_REF)) * DRIFT_K;
+            }
+          }
+        }
+      }
+      px = x; pz = z; pyaw = yaw; prog = p; has = true;
+      sum += add;
+      return add;
+    },
+    get points() { return Math.floor(sum); },
+    get angle() { return ang; },            // degrees between heading and travel at the last sample (signed)
+    get live() { return live; },            // the last sample was a slide that counts
+  };
+}
+
+// a whole drive's score. data: its samples as replay.js keeps them (whole numbers, f values a sample: place in cm,
+// heading in thousandths of a radian), n of them
+export function driftOf(LAP, data, n, f = 21) {
+  const sc = driftScorer(LAP);
+  for (let i = 0; i < n; i++) sc.step(data[i * f] / 100, data[i * f + 1] / 100, data[i * f + 3] / 1000);
+  return sc.points;
+}

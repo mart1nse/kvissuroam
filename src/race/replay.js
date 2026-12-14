@@ -39,7 +39,7 @@ function mix(a, b, f, out) {
 // pose(car, out): fills out with the car's position values (multiplayer.js poseNow)
 export function createRecorder(pose) {
   const cur = new Float64Array(FIELDS), prev = new Float64Array(FIELDS), tmp = new Float64Array(FIELDS);
-  let prevT = null, buf = null, n = 0, t0 = 0, on = false;
+  let prevT = null, buf = null, n = 0, t0 = 0, on = false, tap = null;
   function push(src) {
     if ((n + 1) * FIELDS > buf.length) {
       if (buf.length >= (MAX_S / STEP + 2) * FIELDS) { on = false; return; }      // too long a lap: no replay of it
@@ -47,6 +47,7 @@ export function createRecorder(pose) {
       b.set(buf); buf = b;
     }
     for (let k = 0; k < FIELDS; k++) buf[n * FIELDS + k] = Math.round(src[k] * SC[k]);
+    tap?.(buf, n * FIELDS);
     n++;
   }
   // the samples due up to time t, between the last frame (prevT) and this one (curT)
@@ -59,6 +60,9 @@ export function createRecorder(pose) {
   }
   return {
     get on() { return on; },
+    // fn(buf, at): called with each sample as it is written down, its FIELDS whole numbers from buf[at] on (Rapla's
+    // drift score counts itself from them as the lap is driven: src/race/driftscore.js)
+    tap(fn) { tap = fn; },
     // a lap begins at tc (a moment between the last frame and this one, on the lap clock)
     begin(tc) {
       on = true; n = 0; t0 = tc;

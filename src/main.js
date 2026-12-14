@@ -755,9 +755,9 @@ DAMP.gain.value = REFLECT_ON ? 1 / MIRROR.value : 1;
 if (DAMP_ON) new THREE.TextureLoader().load(`${DATA}kart-damp.png`, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
-  DAMP.tex.value = t; DAMP.rect.value.set(-90, -190, 1 / 320, DAMP_V.value);
+  DAMP.tex.value = t; DAMP.rect.value.set(-110, -190, 1 / 320, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'line' ? (SHEEN_ON && RAPLA ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'line' ? (SHEEN_ON && RAPLA ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -772,6 +772,7 @@ function lookPut(k, v) {
   }
   else if (k === 'film' || k === 'dew' || k === 'rough' || k === 'line') DAMP[k].value = Math.max(0, v);
   else if (k === 'puddle') DAMP.pud.value = Math.max(0, v);
+  else if (k === 'gravel') DAMP.grav.value = Math.max(0, v);
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }
   else if (k === 'fgrain') { FOG_GRAIN.value = Math.max(0, v); look?.set({ fogGrain: FOG_GRAIN.value }); }
   else if (k === 'damp') { DAMP_V.value = Math.max(0, v); if (DAMP.tex.value) DAMP.rect.value.w = DAMP_V.value; }

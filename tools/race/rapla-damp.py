@@ -5,7 +5,9 @@ the main line areas ... perhaps then afew puddles seen between the grass straws"
   python3 tools/race/rapla-damp.py [drives' dir] [picture to look at]
 
 Writes public/data/rpl/kart-damp.png, 512 px over 320 m (X0, Z0 below; src/world/terrain.js DAMP reads it): red the
-damp tarmac, green the puddles in the grass. The tarmac dries where the cars run, so the damp is what the logged
+damp tarmac, green the puddles in the grass, blue the supermoto loop's damp gravel (he, the same evening: "for the
+gravel part, perhaps also add some dampness to it to get a nice mirroring"): broad patches over the gravel between
+its borders, deepest in a few dozen hollows where water stands, none on the bridge. The tarmac dries where the cars run, so the damp is what the logged
 drives leave alone (their paths summed and blurred: the same drives as the worn line's, tools/race/lap-line-bake.py),
 in broad patches, never on the line. The puddles: a few dozen small blobs 1.5 to 7 m outside the track's edge.
 Run it again with the line's bake when the track has seen more laps.
@@ -16,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../')
 DIR = sys.argv[1] if len(sys.argv) > 1 else '/mnt/project-files/rapla-lines'
-X0, Z0, SIZE, N = -90.0, -190.0, 320.0, 512
+X0, Z0, SIZE, N = -110.0, -190.0, 320.0, 512
 PX = N / SIZE
 LAP = json.load(open(ROOT + 'src/race/rapla.json'))
 P = np.array(LAP['pts'], float); HW = np.array(LAP['hw'], float)
@@ -74,11 +76,33 @@ for k in rng.choice(len(xs), 46, replace=False):
         dr.ellipse([x + ox - rr, y + oy - rr * 0.7, x + ox + rr, y + oy + rr * 0.7], fill=255); a += 2.2
 pud = blur(arr(im) * (track < 0.02), 0.22)
 
+# the supermoto loop's gravel (src/race/raplasm.json: its borders L and R, the bridge from deck.from to deck.to)
+SM = json.load(open(ROOT + 'src/race/raplasm.json'))
+SL, SR, n_sm = SM['L'], SM['R'], len(SM['pts'])
+d0, d1 = SM['deck']['from'], SM['deck']['to']
+im = Image.new('L', (N, N), 0); dr = ImageDraw.Draw(im)
+for i in range(n_sm):
+    j = (i + 1) % n_sm
+    if d0 - 2 <= i <= d1 + 2 or d0 - 2 <= j <= d1 + 2: continue
+    dr.polygon([px(*SL[i][:2]), px(*SL[j][:2]), px(*SR[j][:2]), px(*SR[i][:2])], fill=255)
+gravel = arr(im) * (track < 0.02)
+gpatch = sstep(0.4, 0.58, 0.6 * noise(16) + 0.4 * noise(5))
+gdamp = blur(gravel, 0.4) * (0.2 + 0.5 * gpatch)
+ys, xs = np.nonzero(blur(gravel, 0.8) > 0.9)
+im = Image.new('L', (N, N), 0); dr = ImageDraw.Draw(im)
+for k in rng.choice(len(xs), 34, replace=False):
+    x, y, a = xs[k], ys[k], rng.random() * 3.14
+    for _ in range(3):
+        rr = (0.5 + 0.9 * rng.random()) * PX
+        ox, oy = np.cos(a) * rr * rng.random(), np.sin(a) * rr * rng.random()
+        dr.ellipse([x + ox - rr, y + oy - rr * 0.7, x + ox + rr, y + oy + rr * 0.7], fill=255); a += 2.2
+gdamp = np.maximum(gdamp, blur(arr(im), 0.3) * blur(gravel, 0.3))
+
 out = np.zeros((N, N, 3), np.uint8)
-out[..., 0] = np.uint8(np.clip(damp, 0, 1) * 255); out[..., 1] = np.uint8(np.clip(pud, 0, 1) * 255)
+out[..., 0] = np.uint8(np.clip(damp, 0, 1) * 255); out[..., 1] = np.uint8(np.clip(pud, 0, 1) * 255); out[..., 2] = np.uint8(np.clip(gdamp, 0, 1) * 255)
 dst = ROOT + 'public/data/rpl/kart-damp.png'
 Image.fromarray(out).save(dst, optimize=True)
 print(f'{runs} drives; damp on {100 * (damp > 0.5).sum() / max(1, (track > 0.5).sum()):.0f} % of the tarmac; {os.path.getsize(dst) // 1024} KB')
 if len(sys.argv) > 2:
-    show = np.zeros((N, N, 3), np.uint8); show[..., 0] = out[..., 0]; show[..., 1] = out[..., 1]; show[..., 2] = np.uint8(track * 90)
+    show = np.zeros((N, N, 3), np.uint8); show[..., 0] = out[..., 0]; show[..., 1] = out[..., 1]; show[..., 2] = np.maximum(out[..., 2], np.uint8(track * 90))
     Image.fromarray(show).resize((1024, 1024)).save(sys.argv[2])

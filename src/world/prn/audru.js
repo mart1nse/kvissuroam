@@ -37,6 +37,9 @@ import { ownsWall } from './audruentry.js';
 import { where as rxWhere, inBox as inRxBox, inCorridor } from '../../race/rxrules.js';
 import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry, gantryLift } from './audruads.js';
 import { placePosts, postSolids, postBoxes, createPanels, hutKit, createHuts } from './audrumarshal.js';
+import { RICH_AUDRU, DATA } from '../../city.js';
+import { tallGrass } from '../rpl/tallgrass.js';
+import { kartLamps, lampSpots, lampSolids, clearOfLap } from '../rpl/lamps.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -107,6 +110,7 @@ const NX = new Float32Array(N), NZ = new Float32Array(N);
 for (let i = 0; i < N; i++) { const a = P[(i + N - 1) % N], b = P[(i + 1) % N], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; NX[i] = (b[1] - a[1]) / l; NZ[i] = -(b[0] - a[0]) / l; }
 const wrap = (i) => ((i % N) + N) % N;
 const at = (i, off) => { const k = wrap(i); return [P[k][0] + NX[k] * off, P[k][1] + NZ[k] * off]; };
+
 // (between two lap points: f lap points on from point i, off m to the side of the half width there)
 const atF = (i, f, out, s) => { const a = wrap(i), b = wrap(i + 1), h = HW[a] + (HW[b] - HW[a]) * f + out; return [P[a][0] + (P[b][0] - P[a][0]) * f + (NX[a] + (NX[b] - NX[a]) * f) * s * h, P[a][1] + (P[b][1] - P[a][1]) * f + (NZ[a] + (NZ[b] - NZ[a]) * f) * s * h]; };
 // which side the pits are on at the line, and how far the pit wall is from the lap there
@@ -197,6 +201,46 @@ const boardHi = (b) => (b.kind === 'torepoodBanner' ? 3.75 : BOARD_HI);
 WALLS.push(FAST_RAIL, ANGLE, FEED);
 // the marshal posts round the lap, where the photos show them, behind the barriers (src/world/prn/audrumarshal.js)
 const POSTS = placePosts(P, HW, [...WALLS, ...BOARDS]);
+
+// ---- The trial of Rapla's richer look at Audru (?rich=1 on a Pärnu page, src/city.js RICH_LOOK; Martin, 14 Dec 2026:
+// "taking all the current features in rapla ... implementing them in some other track, perhaps starting from audru
+// racetrack. adding the mirroring of the cars, tarmac etc. the very nice grass along with puddles ... detailing of the
+// tire walls and barriers and logos"). Here the circuit's own part of it, all off without the key:
+//  - SHINE: on a computer the tyre walls, the belt barriers, rails and pit wall, the tall boards and the sponsors'
+//    banners read the one environment the cars' paint mirrors (src/reflect.js), as Rapla's wrapped stacks do
+//    (src/world/rpl/wraps.js SHINE); a phone keeps the plain ones. `?shine=0` without.
+//  - the lit tall grass beside the edges and behind the kerbs (src/world/rpl/tallgrass.js; its colours
+//    audru-grass.jpg, tools/race/audru-grass-colours.py), half as thick a metre as Rapla's on a lap three times as
+//    long. `?grasslit=0` unlit, `?tallgrass=0` without.
+//  - neon lamp posts round the lap for the car's roof to mirror (src/world/rpl/lamps.js), only where the verge is
+//    wide and clear: no wall, board, marshal post or link road's mouth near, and never within reach of another
+//    stretch of the lap. `?lamps=0` without.
+const RICH_Q = typeof location === 'undefined' ? '' : location.search;
+const SHINE = RICH_AUDRU && !/[?&]shine=0/.test(RICH_Q);
+const TALL = RICH_AUDRU && !/[?&]tallgrass=0/.test(RICH_Q);
+export const GRASS_PIC = { url: `${DATA}audru-grass.jpg`, x0: -335, z0: -190, res: 2 };   // (400 px: read once, its unpacking kept short)
+const NORM = P.map((_, i) => [NX[i], NZ[i]]);
+const AUDRU_LAMPS = RICH_AUDRU && !/[?&]lamps=0/.test(RICH_Q) ? (() => {
+  const OUT = 3.6, wallPts = [];
+  for (const w of WALLS) for (const q of w.pts) wallPts.push(q);
+  for (const b of BOARDS) for (const q of b.pts) wallPts.push(q);
+  for (const q of POSTS) wallPts.push([q.x ?? q[0], q.z ?? q[1]]);
+  return lampSpots(P, HW, { step: 30, out: OUT, from: 20, to: N - 8, clear: (x, z, i) => {
+    const side = (x - P[i][0]) * NX[i] + (z - P[i][1]) * NZ[i] > 0 ? 1 : -1;
+    const V = side === 1 ? DRESS.vergeL : DRESS.vergeR, O = side === 1 ? DRESS.openL : DRESS.openR;
+    if (!(V[i] >= OUT + 1.5)) return false;                       // (grass out to past the post)
+    for (let d = -6; d <= 6; d++) if (O[wrap(i + d)] > 0) return false;   // (no link road's mouth near)
+    // (no wall, board or marshal post within 4 m of the post, nor between it and the track)
+    const ex = P[i][0] + NX[i] * side * HW[i], ez = P[i][1] + NZ[i] * side * HW[i];
+    for (const q of wallPts) {
+      if (Math.hypot(q[0] - x, q[1] - z) < 4) return false;
+      const t = Math.max(0, Math.min(1, ((q[0] - ex) * (x - ex) + (q[1] - ez) * (z - ez)) / ((x - ex) ** 2 + (z - ez) ** 2)));
+      if (Math.hypot(q[0] - ex - t * (x - ex), q[1] - ez - t * (z - ez)) < 1.2) return false;
+    }
+    if (inRxBox?.(x, z)) return false;                             // (not on the rallycross inside)
+    return clearOfLap(P, HW, x, z, i, 6);
+  } });
+})() : [];
 // +1 when a line's left (as it runs) looks at the track (by the lap point nearest its middle)
 const railSide = (pts) => {
   const m = pts[pts.length >> 1], a = pts[0], b = pts[pts.length - 1];
@@ -210,7 +254,10 @@ const railSide = (pts) => {
 // the race grid's link road (src/race/grid.js AUDRU_LANE): its mouth at the bottom bend before the main straight
 const onGridLane = (x, z) => { const { S, ux, uz, half } = AUDRU_LANE, dx = x - S[0], dz = z - S[1], a = dx * ux + dz * uz; return a > -10 && a < 110 && Math.abs(-dx * uz + dz * ux) < half; };
 const onRallycross = (x, z) => inRxBox(x, z) && (rxWhere(x, z).out < 0 || inCorridor(x, z));
-export function createAudru(scene, world, { shadows = true, sound = null } = {}) {
+export function createAudru(scene, world, { shadows = true, sound = null, phone = false } = {}) {
+  // (the richer look's materials that read the environment the cars' paint mirrors: a computer's, SHINE above)
+  const shine = SHINE && !phone;
+  const shineMat = (o, rough, env) => (shine ? new THREE.MeshStandardMaterial({ ...o, roughness: rough, metalness: 0, envMapIntensity: env }) : new THREE.MeshLambertMaterial(o));
   const group = still(new THREE.Group());
   group.name = 'audru';
   scene.add(group);
@@ -294,6 +341,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       if (len > 0.01) solids.push({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, yaw: Math.atan2(-dz, dx), hx: len / 2 + 0.05, hz: 0.12 });
     }
     solids.push(...postSolids(POSTS));
+    solids.push(...lampSolids(AUDRU_LAMPS));         // (the richer look's lamp posts, ?rich=1: none without)
     world.addSolids(solids);
   }
 
@@ -597,7 +645,8 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       // the marshal posts: the pads here; huts, roofs, the panels' poles and housings in their own mesh (a car breaks them)
       const kit = hutKit();
       postBoxes(POSTS, box, h, kit);
-      const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      // (the walls, belts, rails, the gantry and the flags: with the richer look a satin finish that takes the place)
+      const m = mesh(pos, col, idx, shineMat({ vertexColors: true, side: THREE.DoubleSide }, 0.55, 1.3));
       m.castShadow = shadows;
       const hm = mesh(kit.pos, kit.col, kit.idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
       hm.castShadow = shadows;
@@ -635,7 +684,7 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         if (!sets[b.kind]) yield 'frame';
         set(b.kind).strip(b.pts, Y, { lo: BOARD_LO + 0.1, hi: boardHi(b) - 0.1, out: 0.012, side, ...(b.kind === 'torepoodBanner' ? { centre: true } : { fit: true }) });
       }
-      if (idx.length) { const m = mesh(pos, col, idx, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.castShadow = shadows; }
+      if (idx.length) { const m = mesh(pos, col, idx, shineMat({ vertexColors: true, side: THREE.DoubleSide }, 0.45, 1.3)); m.castShadow = shadows; }
       // the pit wall's last stretch toward the first corner, worn where loose cars touch it (Martin 9 Dec 10:01): its track
       // face from lap point WEAR_FROM on, a few scratches and dents at first and the heavy wear coming in slowly from
       // WEAR_HEAVY to its full by WEAR_FULL (13:31: "feed them in over a longer period"; src/world/prn/audruads.js)
@@ -656,6 +705,9 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       for (const k of Object.keys(sets)) {
         const m = sets[k].mesh();
         if (!m) continue;
+        // (the richer look: the banners' vinyl gives back a little of the place, the cars' environment added over
+        // their unlit picture)
+        if (shine && scene.environment) for (const mt of [m.material].flat()) { mt.envMap = scene.environment; mt.combine = THREE.AddOperation; mt.reflectivity = 0.06; mt.needsUpdate = true; }
         group.add(m); laid.push(m);
         if (m.userData.ad.url) adMeshes.push(m);           // (sponsors only: the wear and LINNARING's own banners are not taps)
         if (k === 'andersons') adSpots = sets[k].spots;
@@ -694,7 +746,8 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
         }
         if (jobs.late()) yield;
       }
-      const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      // (the richer look: rubber with a dull sheen that takes the place, as Rapla's black tyres)
+      const mat = shineMat({ vertexColors: true }, 0.5, 1.4);
       for (const im of instanced(tyrePile(), mat, list, 120)) { im.castShadow = shadows; im.userData.within = 420; group.add(im); laidInst.push(im); yield; }
     }
     // ---- orange cones: a row across each link road's mouth, as the photos show them closed off; a car knocks them flying
@@ -726,6 +779,15 @@ export function createAudru(scene, world, { shadows = true, sound = null } = {})
       const [x, z] = at(0, (FAR * far + PIT_SIDE * pit) / 2);
       const arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false, lift: gantryLift((far + pit) / 2) });
       linnaringGantry(arch, arch.depth);
+    }
+    // ---- the richer look's lamp posts and tall grass (?rich=1, see SHINE at the top), last: the grass waits for its colours
+    if (AUDRU_LAMPS.length) { kartLamps(group, h, { shadows, shine, lamps: AUDRU_LAMPS }); yield; }
+    if (TALL) {
+      const kerbW = { 1: new Float32Array(N), '-1': new Float32Array(N) };
+      for (const k of DRESS.kerbs) for (let j = 0; j <= k.n; j++) kerbW[k.s][(k.a + j) % N] = k.w;
+      // (from just past the edge line, or past a kerb's far side)
+      const begins = (side, f) => { const k = wrap(Math.round(f)); return kerbW[side][k] ? kerbW[side][k] + 0.1 : LINE_OUT + 0.06; };
+      yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.8, pic: GRASS_PIC, tone: 1.2 });
     }
     done = true;
     // (the squares that came while it was being built: lifted now)

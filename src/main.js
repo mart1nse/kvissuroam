@@ -225,7 +225,7 @@ import { lineAll, LINE_VELO } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
-import { TARTU, TALLINN, PARNU, RAPLA, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, RICH_LOOK, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
@@ -484,7 +484,8 @@ let renderer;
 // (Martin, 14 Dec 2026), ?look=0 without, ?look=1 in any city.
 // (?rich=0: a Rapla page without any of the richer look tried there, for comparing: the finish, the place's haze, the
 // fuller crowns in src/world/realtrees.js, the undergrowth in src/world/rpl/undergrowth.js)
-const RICH = RAPLA && params.get('rich') !== '0';
+// (and a Pärnu page with ?rich=1: the Audru circuit's trial of it, src/city.js RICH_LOOK)
+const RICH = RICH_LOOK;
 const LOOK = params.get('look') === '1' || (RICH && params.get('look') !== '0');
 const wantAA = (!isTouch && !gpu.software && !xlow) || params.has('aatest');
 try {
@@ -675,7 +676,7 @@ const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
 const sky = createSky({ clouds: CLOUDS });
 if (RICH) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
-const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch }) : null;
+const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600 } : {}) }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -698,7 +699,9 @@ let driveT = 0;
 // down through it, not along it: from 15 m over the ground it thins, and from 70 m it begins at 150 m and ends at
 // 800 or the place's own end if that is further, so the track is clear from the drone and the edge of what is loaded
 // still lies in it.
-const HAZE = RICH && params.get('haze') !== '0' ? { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], away: [120, 1400], high: [150, 800] } : null;
+// The Audru circuit's trial (?rich=1 in Pärnu) lies in open fields, its far side 750 m from the line: its haze ends at
+// 1.3 km round the circuit (the town's 1.4 km further off), so the whole lap stays in view and only the woods beyond fade.
+const HAZE = !RICH || params.get('haze') === '0' ? null : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], away: [120, 1400], high: [150, 800] };
 let levelFar = Infinity;         // how far the graphics level sees
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
@@ -750,19 +753,23 @@ const MIRROR = { value: 2 };
 if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear) });
 // (the damp patches off the racing line and the puddles in the grass, DAMP in src/world/terrain.js: the look's `damp`,
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
-const DAMP_ON = SHEEN_ON && RAPLA && params.get('damp') !== '0';
+const DAMP_ON = SHEEN_ON && params.get('damp') !== '0';
 const DAMP_V = { value: 1 };
 const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
 DAMP.gain.value = REFLECT_ON ? 1 / MIRROR.value : 1;
-// (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without)
-const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
-if (DAMP_ON) new THREE.TextureLoader().load(`${DATA}kart-damp.png`, (t) => {
+// (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; Rapla's: its picture's
+// frame is the kart track's)
+const splash = RAPLA && DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
+// (its own picture for each track: Rapla's kart track 512 px over 320 m, the Audru circuit's 1024 over 800,
+// tools/race/rapla-damp.py and tools/race/audru-damp.py)
+const DAMP_PIC = PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
+if (DAMP_ON) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
   splash?.water(t.image);
-  DAMP.tex.value = t; DAMP.rect.value.set(-110, -190, 1 / 320, DAMP_V.value);
+  DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON && RAPLA ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON && RAPLA ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -802,6 +809,11 @@ const LOOK_OPTS = {
   // (his line of 14 Dec 23:35 Tallinn: "also new defaults")
   2: 'glow:0.45,blur:0.85,haze1:500,streak:0.8,gloss:0.1,mirror:2.8,shaft:2,lens:1.2,cloud:1,amber:0.45,damp:0.55,puddle:1.5,gravel:0.65,film:0.05,line:0.25,rough:0.25,patch:1,dew:1.25,dusk:0.6,mist:0.24,fdark:0.35,fgrain:0.05,dust:3.6,speck:0.1,leaves:0,curve:0.58,sat:0.8,vig:1.4,haze0:0,knee:0.92,spread:0.8,green:0.44,grain:0.012',
 };
+// (the Audru circuit's trial, ?rich=1 in Pärnu: Rapla's start carried over until he tunes a line there, with the haze
+// of open fields (see HAZE) and three values softer for its wide open verges and a start that faces the sun: the dew
+// at 1.25 turned the whole lawn to a mirror, the damp at 0.55 laid pools over a third of the wide tarmac, and the sun's
+// shafts at 2 washed out the view down the start straight)
+if (PARNU) LOOK_OPTS[2] = LOOK_OPTS[2].replace('haze1:500', 'haze1:1300').replace('dew:1.25', 'dew:0.3').replace('damp:0.55', 'damp:0.5').replace('shaft:2,', 'shaft:1.2,');
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;
 const lookPairs = (line) => (line || '').split(',').map((kv) => kv.split(':')).filter(([k, v]) => k && v && Number.isFinite(+v) && typeof lookGet(k) === 'number').map(([k, v]) => [k, +v]);
@@ -1575,7 +1587,7 @@ async function boot() {
   sikupilli = TALLINN ? createSikupilli(scene, world, { shadows: !isTouch }) : null;   // Sikupilli Prisma's front to Tartu mnt, its roof name and pylon (src/world/tln/sikupilli.js)
   jarvevana = TALLINN ? createJarvevana(scene, world, { shadows: !isTouch }) : null;   // Tartu mnt past the Peterburi tee viaduct: the Peugeot and Lexus dealers, the mural, the railway bridge's signs (src/world/tln/jarvevana.js)
   rxPlace = PARNU ? createRallycross(scene, world, { shadows: !isTouch, phone: isTouch }) : null;   // the Audru rallycross's tyres and finish line (src/world/prn/rallycross.js)
-  audruPlace = PARNU ? createAudru(scene, world, { shadows: !isTouch, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // the Audru circuit's white edge lines, kerbs, pit wall and tyre walls (src/world/prn/audru.js)
+  audruPlace = PARNU ? createAudru(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // the Audru circuit's white edge lines, kerbs, pit wall and tyre walls (src/world/prn/audru.js)
   // the sponsors' banners round it open their sites, the Anderson's ones counted as their own (src/world/prn/audruads.js, 'aa')
   if (audruPlace) bindAudruAds(() => audruPlace.adMeshes, camera, canvas, (id, url) => (id && adViews ? adViews.open(id, url) : window.open(url, '_blank', 'noopener')));
   prnHome = PARNU ? createAudruHome(scene, world) : null;   // the floating pills over Audru's spawn (src/world/prn/audruhome.js)
@@ -1612,7 +1624,7 @@ async function boot() {
   prnPlaces2 = PARNU ? createPlaces2(scene, world, { shadows: !isTouch }) : null;   // Estonia spas, Ravispaa, Rannastaadion, museums, market, Koidula museum, Strand, Tervis, song bowl (src/world/prn/places2.js)
   prnFronts = PARNU ? createRoadFronts(scene, world, { shadows: !isTouch }) : null;
   rplTown = RAPLA ? createRaplaTown(scene, world, { shadows: !isTouch }) : [];   // Rapla town's hand-made places (src/world/rpl/town.js)
-  rplGreen = RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
+  rplGreen = RAPLA && RICH && params.get('undergrowth') !== '0' ? createRaplaUndergrowth(scene, world, { phone: isTouch || !!xlow }) : null;   // the shrubs under the woods round the kart track (src/world/rpl/undergrowth.js)
   rplKart = RAPLA ? createRaplaKart(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow, sound: (level) => audio.rubber?.('bounce', level) }) : null;   // Rapla's kart track: its kerbs, tyre rows, wrapped bundles, paddock (src/world/rpl/kart.js)
   rplSm = RAPLA ? createSupermoto(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null;   // Rapla's SUPERMOTO lap: its bridge over the pit lane and the start straight (src/world/rpl/supermoto.js)
   fkKart = TALLINN ? createFkKart(scene, world, { shadows: !isTouch }) : null;   // the FK Keskus outdoor kart track by Harku lake (src/world/tln/fkkart.js)

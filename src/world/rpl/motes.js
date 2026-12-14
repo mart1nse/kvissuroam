@@ -118,7 +118,10 @@ void main() {
 // look's `dust`: 1 as made, 0 none), speck (the look's `speck`: the dust's size, 1 specks of 3 to 6 cm, 0.35 as made:
 // Martin, the same afternoon, "if dust could be a lot smaller specks then perhaps it would be good"), leaves (the look's
 // `leaves`, 1 as made, under 1 fewer of them; they were made again with the trees, see LEAF_VERT), points }.
-export function createRaplaMotes(scene, { phone = false } = {}) {
+// (at, reach: the track's middle and how far round it they are, Rapla's kart track by default; the Audru circuit's
+// trial of the richer look gives its own, Martin 14 Dec 2026)
+export function createRaplaMotes(scene, { phone = false, at = TRACK, reach = 450 } = {}) {
+  const TRACK_AT = at, MASK_AT = at === TRACK ? MASK_BOX : [[at[0] - 150, at[1] - 150], [at[0] + 150, at[1] - 150], [at[0] - 150, at[1] + 150], [at[0] + 150, at[1] + 150], at];
   const n = phone ? 150 : 380, leafN = phone ? 24 : 60;
   let seed = 77;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -127,7 +130,7 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 1));
-  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uAmount: { value: 1 }, uLeaves: { value: 1 }, uSpeck: { value: 0.35 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uBox: { value: new THREE.Vector3(...BOX) }, uTrees: { value: null }, uTreeRect: { value: new THREE.Vector3(TRACK[0] - MASK_M / 2, TRACK[1] - MASK_M / 2, 1 / MASK_M) } };
+  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uAmount: { value: 1 }, uLeaves: { value: 1 }, uSpeck: { value: 0.35 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uBox: { value: new THREE.Vector3(...BOX) }, uTrees: { value: null }, uTreeRect: { value: new THREE.Vector3(TRACK_AT[0] - MASK_M / 2, TRACK_AT[1] - MASK_M / 2, 1 / MASK_M) } };
   const mat = new THREE.ShaderMaterial({ name: 'motes', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false });
   const points = new THREE.Points(geo, mat);
   points.name = 'dust';
@@ -163,7 +166,7 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
   function* treeMask(world) {
     const d = mask.image.data, x0 = U.uTreeRect.value.x, z0 = U.uTreeRect.value.y, px = MASK_M / MASK_N, R = 9 / px;
     const at = [];
-    world.treesNear(TRACK[0], TRACK[1], MASK_M * 0.72, (sq, i) => at.push((sq.trees[i * 6] - x0) / px, (sq.trees[i * 6 + 2] - z0) / px));
+    world.treesNear(TRACK_AT[0], TRACK_AT[1], MASK_M * 0.72, (sq, i) => at.push((sq.trees[i * 6] - x0) / px, (sq.trees[i * 6 + 2] - z0) / px));
     for (let t = 0; t < at.length; t += 2) {
       const cx = at[t], cz = at[t + 1];
       for (let j = Math.max(0, Math.floor(cz - R)); j <= Math.min(MASK_N - 1, Math.ceil(cz + R)); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(MASK_N - 1, Math.ceil(cx + R)); i++) {
@@ -184,12 +187,12 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
     get speck() { return U.uSpeck.value; }, set speck(v) { U.uSpeck.value = Math.max(0.05, v); },
     // once a frame: where the camera is and the clock; only round the kart track (fading out from 300 to 450 m off)
     update(camera, elapsed, world) {
-      const c = camera.position, off = Math.hypot(c.x - TRACK[0], c.z - TRACK[1]);
-      const near = Math.min(1, Math.max(0, (450 - off) / 150));
+      const c = camera.position, off = Math.hypot(c.x - TRACK_AT[0], c.z - TRACK_AT[1]);
+      const near = Math.min(1, Math.max(0, (reach - off) / 150));
       points.visible = amount * near > 0.01 && detail > 0;
       leafMesh.visible = leavesAmount * near > 0.01 && detail > 0;
       if (!points.visible && !leafMesh.visible) return;
-      if (!masked && leafMesh.visible && world && MASK_BOX.every((q) => world.ready(q[0], q[1]))) { masked = true; jobs.add(function* () { yield* treeMask(world); }, 'rapla leaves near trees'); }
+      if (!masked && leafMesh.visible && world && MASK_AT.every((q) => world.ready(q[0], q[1]))) { masked = true; jobs.add(function* () { yield* treeMask(world); }, 'rapla leaves near trees'); }
       U.uAmount.value = amount * near; U.uLeaves.value = leavesAmount * near; U.uCam.value.copy(c); U.uTime.value = elapsed % 3600;
     },
   };

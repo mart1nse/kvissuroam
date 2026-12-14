@@ -1,5 +1,5 @@
 // What a phone holds in Pärnu (?audru=1&city=parnu): at DRIVE on the Audru circuit, round its lap, round the rallycross,
-// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [json=out.json]
+// and through the town route by route.   node tools/prn-phone-memory.cjs [port=5198] [part=tracks|town|both|check] [q=rich=1] [json=out.json]
 //
 // Martin, 9 Dec 2026: "do some extensive perf, stutter and memory tests on the pärnu tracks and the city". Needs the dev
 // server (npx vite --port 5198). The page is the perf check's phone (Chromium dressed as an iPhone 13, sideways; light
@@ -35,8 +35,9 @@ function hopsOf(R, every) {
   return out;
 }
 
-async function measure({ port = 5198, part = 'both', log = console.log } = {}) {
-  const url = `http://localhost:${port}/?gfx=auto&audru=1&city=parnu`;
+// (extra: more of the address, e.g. rich=1 for the Audru circuit's trial of the richer look, 14 Dec 2026)
+async function measure({ port = 5198, part = 'both', extra = '', log = console.log } = {}) {
+  const url = `http://localhost:${port}/?gfx=auto&audru=1&city=parnu${extra ? '&' + extra : ''}`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const out = { when: new Date().toISOString(), errors: [], rows: [], read: {} };
   const row = (what, f, extra = '', key = '') => {
@@ -130,7 +131,7 @@ async function measure({ port = 5198, part = 'both', log = console.log } = {}) {
 }
 
 if (require.main === module) (async () => {
-  const out = await measure({ port: arg('port', 5198), part: arg('part', 'both') });
+  const out = await measure({ port: arg('port', 5198), part: arg('part', 'both'), extra: arg('q', '') });
   if (out.errors.length) console.log(`page errors ${out.errors.length}: ${out.errors.slice(0, 4).join(' | ')}`);
   for (const k of Object.keys(out).filter((k) => k.startsWith('canvases'))) console.log(`\nbiggest canvas makers (${k}):\n` + out[k].join('\n'));
   const j = arg('json', ''); if (j) fs.writeFileSync(j, JSON.stringify(out, null, 1));

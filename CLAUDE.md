@@ -435,6 +435,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - `node tools/rapla-look-shots.mjs <dir>` (dev server) takes the views round the track with what each draws;
   `q=rich=0` the same without, `phone` as a phone.
 
+- The look carried to the Audru circuit (Martin, 14 Dec 2026, late: "taking all the current features in rapla and also
+  settings of the sliders and implementing them in some other track, perhaps starting from audru racetrack ... perhaps
+  add a separate key to test it out?"; then "implement it all behind a key and test thoroughly"). Pärnu is live, so a
+  Pärnu page has it only with `?rich=1` (`RICH_LOOK`, `RICH_AUDRU` in `src/city.js`; every module asks those, not
+  `RAPLA`). What is Rapla's own stays Rapla's: the kart track's woods (`woodTree`), the undergrowth, the sun's place.
+  Audru's own parts, each with its switch as in Rapla: its haze (`HAZE` in `src/main.js`, 0 to 1.3 km: open fields, the
+  lap's far side 750 m from the line), its damp picture (`public/data/prn/audru-damp.png`, 1024 px over 800 m,
+  `python3 tools/race/audru-damp.py` from the logged drives in `/mnt/project-files/audru-lines`; `DAMP_PIC` gives the
+  frame), the lit tall grass (`tallGrass` with `pic` and `tone`; colours `python3 tools/race/audru-grass-colours.py`),
+  the lamp posts (`lampSpots` in `src/world/rpl/lamps.js`, only where the verge is wide and nothing stands near), and
+  `SHINE` in `src/world/prn/audru.js` (tyre walls, belts, rails, pit wall, boards, the banners' vinyl). The start line
+  is Rapla's option 2 with four values softer (`LOOK_OPTS` in `src/main.js`: the dew, damp and sun's shafts were too
+  much on wide open verges facing the sun). `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
+  without). A new track for the look follows Audru: its own haze, damp picture, grass colours and lamp places.
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its

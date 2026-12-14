@@ -10,6 +10,7 @@
 //   smoothed  a desktop with it (?aatest): every desktop with a graphics card
 //   phone     a phone, the frame drawn smaller and stretched by the finish
 //   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
+//   audru     the whole look at the Audru circuit (?rich=1 on a Pärnu page), smoothed and as a phone; and Pärnu without it
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
@@ -31,6 +32,10 @@ const CASES = [
   ['smoothed', `${RAPLA}&aatest`, false, true, 4],
   ['phone', RAPLA, true, true, 0],
   ['elsewhere', 'look=1&aatest', false, true, 4],
+  // (the Audru circuit's trial of the whole look, ?rich=1 on a Pärnu page, 14 Dec 2026; and a Pärnu page without the key)
+  ['audru', 'audru=1&city=parnu&rich=1&aatest', false, true, 4],
+  ['audruPhone', 'audru=1&city=parnu&rich=1', true, true, 0],
+  ['parnu', 'audru=1&city=parnu&aatest', false, false, null],
   ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
@@ -80,9 +85,9 @@ for (const [name, q, phone, on, samples] of CASES) {
   }, b64);
   const pic = await read(png);
   out[name] = { ...r, ...pic };
-  // the car's paint mirroring the place (src/reflect.js): a Rapla page only (a phone's lighter, on the rungs with the shadow), its looks round the car going
+  // the car's paint mirroring the place (src/reflect.js): a Rapla page or Audru's trial (?rich=1) only (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
-  if (/rapla=1/.test(q) && !/rich=0/.test(q)) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q)) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);

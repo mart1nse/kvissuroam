@@ -5,7 +5,7 @@
 // A species is built once as a unit tree (height 1, crown diameter 1) like the simple trees in
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
-import { TALLINN, RAPLA } from '../city.js';
+import { TALLINN, RAPLA, RICH_LOOK } from '../city.js';
 
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
 const BARK = 544, DARK = 800;      // bark columns start clear of the leaf cells, so no bark creeps onto a card's edge
@@ -732,7 +732,7 @@ const TIER_GLSL = `
 // under and inside where its own leaves stand in the light's way, full light only at the top (by the height in the
 // tree, a sum per corner); every tree its own strength and cast of green, from where it stands (a wood was one green
 // all through); and the low sun coming through the far side's leaves gold, not lime. Nothing built or held for it.
-const RICH = RAPLA && !(typeof location !== 'undefined' && /[?&](crowns|rich)=0/.test(location.search));
+const RICH = RICH_LOOK && !(typeof location !== 'undefined' && /[?&]crowns=0/.test(location.search));
 // (a touch of late summer in the broadleaves there, Martin: "where the leaves are starting to catch just a touch of colour"; ?autumn=0 without)
 const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
 

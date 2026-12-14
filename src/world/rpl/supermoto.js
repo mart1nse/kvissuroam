@@ -174,6 +174,12 @@ export function smWorld(world) {
   };
   if (mapAt.map) world.surfaceAt.map = mapAt.map;
 }
+// is a point on the course or within d metres of its borders (the wood's shrubs keep off it: ./undergrowth.js)
+export function smNear(x, z, d) {
+  if (!inBox(x, z)) return false;
+  const w = find(x, z);
+  return w.i >= FROM - 6 && w.out < d;
+}
 // is a car on the lap's own ground: its gravel from 3 m past the kart track's edge, or up on the bridge (not on the kart
 // track under it or beside it, nor on the hairpin the two share: the kart lap's panel stays up there)
 export function smOwn(x, z, y) {

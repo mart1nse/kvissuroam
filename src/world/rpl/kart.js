@@ -36,6 +36,7 @@ import { kerbShapes, kerbBumps, kerbMesh } from './kerbs.js';
 import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
+import { trackEdge } from '../../race/trackedge.js';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
@@ -249,9 +250,28 @@ const grassAreas = (d) => [
   [...rightEdge(494, 1, d), [3.0, 80.2], [0.9, 78.8], [-16.6, 48.2], [-17.0, 45.4]],
 ];
 if (RAPLA) for (const outer of grassAreas(FEEL)) surfaceArea(outer, SURFACE.GRASS);
+// What each wheel feels, exact at the tarmac's edge (Martin, 14 Dec 2026: "if you couod make it exact indeed on the edge
+// of the track"; src/race/trackedge.js). The grid above keeps its margin of FEEL past each line, so a wheel found grass
+// 0.6 to 1.2 m past the white line at most points. From the track's own shapes instead: tarmac to the painted line's
+// outer side (TARMAC_OUT, where the painted tarmac ends) and on the kerbs to their far side, grass from there, and the
+// map's own answer on the right where the pit lane and the paddock join (FEEL_KEEP), but for the two grass areas there.
+function exactEdge(world) {
+  const places = [...new Set(stations(0, N))].filter((s) => s < N).sort((p, q) => p - q);
+  const edge = trackEdge({ P, HW, NORM }, roundAt, places, kerbRuns, { edge: TARMAC_OUT, out: FEEL_OUT + 0.4, keep: (i, side) => side === 1 && (i >= FEEL_KEEP[0] || i < FEEL_KEEP[1]), grass: grassAreas(0) });
+  const mapAt = world.surfaceAt;
+  world.surfaceAt = function (x, z, y) {
+    const s = mapAt.call(this, x, z, y);
+    if (s > SURFACE.PAVED) return s;                    // (gravel, dirt, water: the map's)
+    const e = edge.at(x, z);
+    if (e < 0 || e === s) return s;
+    return y !== undefined && y - this.heightAt(x, z) > 0.9 ? s : e;      // (up on a roof or a deck: what the map said of it)
+  };
+  world.surfaceAt.map = (x, z, y) => mapAt.call(world, x, z, y);       // (the grid's own answer, for tools/rapla-edge-test.mjs)
+}
 // before the map squares load (main.js, with the other cities' changes to the map's things)
 export function raplaWorld(world) {
   world.addClearing({ test: inOpen });
+  exactEdge(world);
   raplaTarmac(world.vectors);
   for (const outer of grassAreas(TARMAC_OUT)) (world.vectors.overPaint ||= []).push({ outer, cover: '#000' });
   world.vectors.walls = (world.vectors.walls || []).filter((w) => !w.some((p) => Math.hypot(p[0] - 43.6, p[1] - 126.6) < 0.5));

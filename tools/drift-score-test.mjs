@@ -2,8 +2,9 @@
 // lock against a slide (world.oppLock, src/cars/physics.js), no page needed (a few seconds):
 //  1. the score: made-up drives round the lap's own line. A lap that grips scores nothing, a lap sideways scores by its
 //     angle and its speed, and none of these adds anything: circles on the spot, the same corner twice after R, the
-//     way back, the grass beside the track, a spin, crawling, going backwards. No lap can pass the lap's length at
-//     full marks;
+//     way back, the grass beside the track, a spin, crawling, going backwards. The combo (as the Audru drift run's:
+//     more for each second a slide goes on, kept through a change of side, gone with a spin, the grass or a straight
+//     stretch) and no lap can pass the lap's length at full marks and the top combo;
 //  2. the page and the server count the same number: the samples as the page keeps them, and the same drive packed,
 //     unpacked and summed up again as the server does it (worker/index.js takeDrift);
 //  3. the lock against a slide: with world.oppLock the wheels pass 34 degrees only against a slide, a car that grips
@@ -11,7 +12,7 @@
 // Ends with exit code 1 when one of these does not hold.
 //   node tools/drift-score-test.mjs
 import { readFileSync } from 'node:fs';
-import { driftScorer, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL } from '../src/race/driftscore.js';
+import { driftScorer, driftOf, DRIFT_K, DRIFT_MIN, DRIFT_FULL, COMBO_RATE, COMBO_MAX, GRACE } from '../src/race/driftscore.js';
 import { CARS } from '../src/cars/specs.js';
 import { createCar, stepCar } from '../src/cars/physics.js';
 
@@ -49,12 +50,19 @@ const L15 = line(1.5), L30 = line(3);
 const grip = score(L15, (p) => p.h), s30 = score(L15, (p) => p.h + 30 * RAD), s45 = score(L15, (p) => p.h + 45 * RAD), s60 = score(L15, (p) => p.h - 60 * RAD);
 hold(grip === 0, 'a lap that grips scores nothing', `${grip}`);
 hold(s30 > 0 && s45 > s30, 'a lap sideways scores, more for more angle', `30 deg ${s30}, 45 deg ${s45}`);
-hold(Math.abs(s45 - LAP.length * DRIFT_K) < LAP.length * DRIFT_K * 0.03, 'a whole lap at full angle and 54 km/h is the lap\'s length, ten points a metre', `${s45} of ${Math.round(LAP.length * DRIFT_K)}`);
+// (ten points a metre times the combo, which a slide held all the lap takes from 1 to its top)
+let want45 = 0;
+for (let k = 1; k < L15.length; k++) want45 += 1.5 * DRIFT_K * Math.min(COMBO_MAX, 1 + k * 0.1 * COMBO_RATE);
+hold(Math.abs(s45 - want45) < want45 * 0.03, 'a whole lap at full angle and 54 km/h is ten points a metre times the combo as it grows', `${s45} of ${Math.round(want45)}`);
+const m1 = score(line(1.5, 0, 15), (p) => p.h + 45 * RAD);
+hold(m1 > 15 * DRIFT_K * 0.9 && m1 < 15 * DRIFT_K * (1 + COMBO_RATE), 'a slide\'s first second is ten points a metre', `${m1} for 15 m`);
 hold(Math.abs(s30 / s45 - (30 - DRIFT_MIN) / (DRIFT_FULL - DRIFT_MIN)) < 0.04, 'and at 30 degrees its share between the least angle and full marks', (s30 / s45).toFixed(3));
 hold(Math.abs(s60 - s45) < s45 * 0.03, 'past full marks the angle adds nothing, either way round', `${s60}`);
 const fast = score(L30, (p) => p.h + 45 * RAD), slow = score(line(0.75), (p) => p.h + 45 * RAD), crawl = score(line(0.5), (p) => p.h + 45 * RAD);
-hold(fast > s45 * 1.9 && fast <= LAP.length * DRIFT_K * 2 + 1, 'a faster slide scores more, at most twice', `108 km/h ${fast}`);
-hold(slow < s45 * 0.55 && slow > s45 * 0.45, 'a slower one less, at least half', `27 km/h ${slow}`);
+// (five seconds of each, so the combo is the same: twice the metres at twice the share, half at half)
+const five = (step) => score(line(step, 0, step * 50), (p) => p.h + 45 * RAD), f5 = five(3), b5 = five(1.5), s5 = five(0.75);
+hold(fast > s45 && Math.abs(f5 / b5 - 4) < 0.2, 'a faster slide scores more, a metre of it at most twice', `108 km/h: the lap ${fast}, 5 s ${f5} against ${b5}`);
+hold(slow < s45 && Math.abs(s5 / b5 - 0.25) < 0.02, 'a slower one less, a metre of it at least half', `27 km/h: the lap ${slow}, 5 s ${s5}`);
 hold(crawl === 0, 'crawling sideways under 21 km/h scores nothing', `${crawl}`);
 hold(score(L15, (p) => p.h + 140 * RAD) === 0 && score(L15, (p) => p.h + Math.PI) === 0, 'a spin held or the car going backwards scores nothing');
 hold(score(L15, (p, i) => p.h + (i % 2 ? 40 : -40) * RAD) === 0, 'the car flicked from side to side inside a tenth of a second scores nothing');
@@ -72,7 +80,39 @@ hold(twice <= s45 * 1.005, 'a stretch driven twice after R counts once', `${twic
 const back = line(1.5, 200, 400).reverse().map((p) => ({ ...p, h: p.h + Math.PI }));
 const fro = score([...line(1.5, 0, 400), ...back, ...line(1.5, 200)], (p) => p.h + 45 * RAD);
 hold(fro <= s45 * 1.005, 'and one driven back and forth counts once', `${fro}`);
-hold(fast <= LAP.length * DRIFT_K * 2 + 1, 'no lap passes its length at full marks and the most speed', `${fast} of ${Math.round(LAP.length * DRIFT_K * 2)}`);
+hold(Math.max(fast, s45, slow) <= LAP.length * DRIFT_K * 2 * COMBO_MAX, 'no lap passes its length at full marks, the most speed and the top combo', `${Math.max(fast, s45, slow)} of ${Math.round(LAP.length * DRIFT_K * 2 * COMBO_MAX)}`);
+// the combo: a drive given as stretches of [seconds, degrees, metres to the side]
+const combo = (parts) => {
+  const sc = driftScorer(LAP), out = { at: [], lost: 0 };
+  let i = 0;
+  for (const [sec, deg, side = 0] of parts) {
+    for (let k = 0; k < sec * 10; k++, i++) {
+      const p = L15[i];
+      sc.step(p.x + Math.cos(p.h) * side, p.z + Math.sin(p.h) * side, p.h + deg * RAD);
+      if (sc.lost) out.lost++;
+    }
+    out.at.push(+sc.combo.toFixed(2));
+  }
+  out.best = +sc.bestCombo.toFixed(2); out.pts = sc.points;
+  return out;
+};
+const c10 = combo([[10, 45]]);
+hold(Math.abs(c10.at[0] - (1 + 10 * COMBO_RATE)) < 0.03, 'the combo grows with each second of a slide', `x${c10.at[0]} after 10 s`);
+const cs = combo([[10, 45], [GRACE - 0.2, 0], [5, -45]]);
+hold(cs.at[1] === cs.at[0] && cs.at[2] > cs.at[0] + 0.5 && !cs.lost, 'a change of side keeps it: under a second without a slide loses nothing', `x${cs.at.join(', x')}`);
+const cl = combo([[10, 45], [GRACE + 0.5, 0], [5, 45]]);
+hold(cl.at[1] === 1 && cl.lost === 1 && cl.at[2] < 1.7 && cl.best === cs.at[0], 'straight for longer puts it back to 1', `x${cl.at.join(', x')}`);
+const cp = combo([[10, 45], [0.3, 140], [5, 45]]), cg = combo([[10, 45], [0.3, 45, 12], [5, 45]]);
+hold(cp.at[1] === 1 && cg.at[1] === 1, 'and so does a spin, or the grass, at once', `x${cp.at.join(', x')} and x${cg.at.join(', x')}`);
+hold(combo([[60, 45]]).at[0] === COMBO_MAX, 'it stops at its top', `x${COMBO_MAX}`);
+// (circles on the spot: the slide gets no further along the lap, so the combo is not kept alive by them)
+{
+  const sc = driftScorer(LAP);
+  for (const p of first) sc.step(p.x, p.z, p.h + 45 * RAD);
+  const had = sc.combo;
+  for (const p of circ) sc.step(p.x, p.z, p.h + 45 * RAD);
+  hold(had > 2 && sc.combo === 1, 'circles on the spot do not keep it', `x${had.toFixed(2)} to x${sc.combo}`);
+}
 
 console.log('2. the page and the server');
 {

@@ -27,7 +27,7 @@ import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, 
 import { createNiceCut } from './nicecut.js';
 import { partS } from './laplines.js';
 import { fader } from './fade.js';
-import { driftScorer } from './driftscore.js';
+import { driftScorer, COMBO_MAX } from './driftscore.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
 const OFF_LIMIT = 300;         // metres off the track before the lap is cancelled
@@ -415,14 +415,17 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   panel.className = 'hidden';
   panel.innerHTML = `<div class="lt"><span class="lbl">LAP</span><b id="laptime">0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span id="lapcar"></span></span><b id="lapbest"></b></div>
-    ${RAPLA && rec ? '<div class="ld hidden"><span class="lbl">DRIFT</span><b id="lapdrift">0</b></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
+    ${RAPLA && rec ? '<div class="ld hidden"><span class="g"><span class="t">DRIFT</span><b class="s" id="lapdrift">0</b></span><span class="g"><span class="x">×1.0</span><span class="a">0°</span></span></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
   // Rapla's kart track: the lap's drift score, counted from the samples its replay keeps as they are written down
   // (src/race/driftscore.js; Martin 14 Dec 2026: "create small drift score counter somwehre and if a lap is completed,
-  // then yu see also you r drift score"). A small line under the lap's best, lit while a slide is counting.
+  // then yu see also you r drift score"). Shown as the Audru drift run's pill was (7 Dec; Martin, 14 Dec: "use the same
+  // drift scoring metrics displaay/view that was used then? i thik there is room on the right of the time area above"):
+  // DRIFT, the score, the combo and the angle, beside the lap's box on a computer and under its best on a phone.
   const drift = RAPLA && rec ? driftScorer(TRACK) : null;
   if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000));
   const elDriftRow = panel.querySelector('.ld'), elDrift = panel.querySelector('#lapdrift');
-  let driftShown = -1, driftLive = false;
+  const elDriftX = panel.querySelector('.ld .x'), elDriftA = panel.querySelector('.ld .a');
+  let driftShown = -1, driftLive = false, driftX = '', driftA = '', driftMax = false, driftLost = 0, driftFade = false;
   const fmtDrift = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   // checkpoint split: time at the checkpoint and, side by side, +/- against this browser's best lap
   // in this car (ME) and against the car's lap record (BEST, as the board's BEST EVER) (Martin 24 Nov).
@@ -789,6 +792,16 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
           const on = st.running && rec.on, pts = on ? drift.points : -1, live = on && drift.live;
           if (pts !== driftShown) { driftShown = pts; elDriftRow.classList.toggle('hidden', !on); if (on) elDrift.textContent = fmtDrift(pts); }
           if (live !== driftLive) { driftLive = live; elDriftRow.classList.toggle('on', live); }
+          if (on) {
+            const c = drift.combo, x = '×' + c.toFixed(1), a = Math.round(Math.min(Math.abs(drift.angle), 99)) + '°', max = c >= COMBO_MAX;
+            if (x !== driftX) { driftX = x; elDriftX.textContent = x; }
+            if (a !== driftA) { driftA = a; elDriftA.textContent = a; }
+            if (max !== driftMax) { driftMax = max; elDriftX.classList.toggle('max', max); }
+            // (a combo that went: its ×1.0 pale for a moment, as the Audru pill had it)
+            if (drift.lost) driftLost = time + 0.7;
+            const fade = time < driftLost;
+            if (fade !== driftFade) { driftFade = fade; elDriftRow.classList.toggle('lost', fade); }
+          }
         }
         panel.classList.toggle('idle', !st.running);
         renderBest(carId, carShort);

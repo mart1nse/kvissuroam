@@ -46,6 +46,8 @@ import { KUDOS_GAP_S, KUDOS_PAIR, KUDOS_KEEP, KUDOS_UNDO_S, kudosFrom, kudosFair
 import { LINE_TRACK, lineAll, lineStealth, lineHour, partHour, partS, LINES_MAX, lineWorth, PART_KINDS, DRAG_HOUR, DRAG_MAX, LINE_VELO, VELO_PART_S, VELO_HOUR, VELO_MAX, LINE_RX, RX_PART_S, RX_MIN, RX_HOUR, RX_MAX } from '../src/race/laplines.js';
 import { JUMP_TRACK, JUMP_TOP, JUMP_SAMPLES, jumpRefused, jumpTopSpeed, jumpSpotGuess } from '../src/world/ermroof.js';
 import { TLAP_TRACK, TLAP_TOP, TLAP_SAMPLES, towerLapRefused } from '../src/world/tln/towerrules.js';
+import { driftOf, DRIFT_TOP, DRIFT_LEAST } from '../src/race/driftscore.js';
+import { driftSeen, seenOk, SEEN_MS, SEEN_MAX } from './driftcheck.js';
 
 // a stage run's split times (ms, as sent) against the drive's own (worker/stagecheck.js): the same lines, each
 // within 0.6 s, the page's being up to the crashes' penalty seconds later (it counts them as they happen)
@@ -476,6 +478,11 @@ export class Lobby extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS towerlaps (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_name ON towerlaps (name COLLATE NOCASE)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS towerlaps_ms ON towerlaps (ms)');
+    // Rapla's kart track: the drift scores of its timed laps (src/race/driftscore.js; Martin 14 Dec 2026), each name's
+    // best with its drive, counted here from that drive (takeDrift). lap: the lap's row in laps
+    this.sql.exec('CREATE TABLE IF NOT EXISTS driftlaps (id INTEGER PRIMARY KEY AUTOINCREMENT, lap INTEGER NOT NULL, name TEXT NOT NULL, car TEXT NOT NULL, pts INTEGER NOT NULL, ms INTEGER NOT NULL, at TEXT NOT NULL, sid TEXT, ip TEXT, inp TEXT, hold INTEGER, data BLOB NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS driftlaps_name ON driftlaps (name COLLATE NOCASE)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS driftlaps_pts ON driftlaps (pts)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lapmarks (sid TEXT PRIMARY KEY, t0 INTEGER NOT NULL)');
     if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'p0')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN p0 INTEGER');
     if (!this.sql.exec('PRAGMA table_info(lapmarks)').toArray().some((c) => c.name === 'pts')) this.sql.exec('ALTER TABLE lapmarks ADD COLUMN pts TEXT');
@@ -487,6 +494,8 @@ export class Lobby extends DurableObject {
     if (!this.sql.exec('PRAGMA table_info(lapseen)').toArray().some((c) => c.name === 'trail')) this.sql.exec('ALTER TABLE lapseen ADD COLUMN trail TEXT');
     // (fl: kickflips the car told of while the lap was on, see lapFlight)
     if (!this.sql.exec('PRAGMA table_info(lapseen)').toArray().some((c) => c.name === 'fl')) this.sql.exec('ALTER TABLE lapseen ADD COLUMN fl INTEGER');
+    // (and how the car was seen turned along the lap, for Rapla's drift scores: worker/driftcheck.js)
+    if (!this.sql.exec('PRAGMA table_info(lapseen)').toArray().some((c) => c.name === 'yaws')) this.sql.exec('ALTER TABLE lapseen ADD COLUMN yaws TEXT');
     // the laps being driven now: sid -> { t0: the start mark, id: whose connection, last, pts } (lapPlace)
     this.trails = new Map(); this.trailAsked = new Set();
     this.seenClean = 0;
@@ -820,7 +829,7 @@ export class Lobby extends DurableObject {
       e.st += dt;
     }
     // (on a lap: where the car is, kept now and then for the judging of a record's drive: livecheck.js)
-    if (e.sid) this.lapPlace(e.sid, p[0], p[1], now, id);
+    if (e.sid) this.lapPlace(e.sid, p[0], p[1], now, id, p[3]);
     if (jump) {
       e.jn = Math.max(0, e.jn - (now - e.jt) / JUMP_LEAK); e.jt = now;
       if (e.jn >= JUMPS_MAX) return;
@@ -1489,7 +1498,7 @@ export class Lobby extends DurableObject {
     }
     ms = Math.round(Number(ms));
     if (!(ms >= MARK_MIN && ms <= 3600000)) return;
-    this.sql.exec('INSERT INTO lapseen (sid, ms, took, at, trail, fl) VALUES (?, ?, ?, ?, ?, ?)', sid, ms, now - t0, now, tr?.t0 === t0 && tr.pts.length ? JSON.stringify(tr.pts) : null, tr?.t0 === t0 && tr.fl ? tr.fl : null);
+    this.sql.exec('INSERT INTO lapseen (sid, ms, took, at, trail, fl, yaws) VALUES (?, ?, ?, ?, ?, ?, ?)', sid, ms, now - t0, now, tr?.t0 === t0 && tr.pts.length ? JSON.stringify(tr.pts) : null, tr?.t0 === t0 && tr.fl ? tr.fl : null, tr?.t0 === t0 && tr.ys?.length ? JSON.stringify(tr.ys) : null);
     if (now - this.seenClean > 3600000) {
       this.seenClean = now;
       this.sql.exec('DELETE FROM lapseen WHERE at < ?', now - 3 * DAY); this.sql.exec('DELETE FROM lapmarks WHERE t0 < ?', now - DAY); this.sql.exec('DELETE FROM margins WHERE at < ?', now - 3 * DAY);
@@ -1509,6 +1518,7 @@ export class Lobby extends DurableObject {
     if (!tr || tr.t0 !== t0) return;
     tr.t0 = t1;
     for (let i = 0; i < tr.pts.length; i += 3) tr.pts[i] += d;
+    if (tr.ys) for (let i = 0; i < tr.ys.length; i += 4) tr.ys[i] += d;
     if (tr.kept) this.sql.exec('UPDATE lapmarks SET pts = ? WHERE sid = ?', JSON.stringify(tr.pts), sid);
   }
   // A Rocket told the others of a kickflip (the 'jmp' message) while its lap or stage run was on. The game allows
@@ -1522,7 +1532,9 @@ export class Lobby extends DurableObject {
   // Where a car on a lap is, as its positions come in (pose) or by a request from a page with no connection: one
   // place every LIVE_MS is kept from the lap's start mark to its finish, and goes into lapseen with the lap. After a
   // restart of the server the lap's start is found again in lapmarks, and the places go on from there.
-  lapPlace(sid, x, z, now = Date.now(), id = null) {
+  // (yaw: the car's heading with a position; in Rapla one about every SEEN_MS is kept as well, for the drift scores:
+  // worker/driftcheck.js. In memory only: a lap the server started again during has few, and its score is not kept.)
+  lapPlace(sid, x, z, now = Date.now(), id = null, yaw = null) {
     let tr = this.trails.get(sid);
     if (!tr) {
       if (this.trailAsked.has(sid)) return;
@@ -1533,6 +1545,10 @@ export class Lobby extends DurableObject {
     }
     // (a second window of the same browser has the same ticket: only the connection the lap was started over counts)
     if (tr.id && id && tr.id !== id) return;
+    if (this.city === 'rapla' && Number.isFinite(yaw) && Number.isFinite(x) && Number.isFinite(z) && now - (tr.lastY || 0) >= SEEN_MS && (tr.ys ||= []).length < 4 * SEEN_MAX) {
+      tr.lastY = now;
+      tr.ys.push(Math.round((now - tr.t0) / 100), Math.round(x * 10), Math.round(z * 10), Math.round(yaw * 1000));
+    }
     if (now - tr.last < LIVE_MS || tr.pts.length >= 3 * LIVE_MAX || !Number.isFinite(x) || !Number.isFinite(z)) return;
     tr.last = now;
     tr.pts.push(Math.round((now - tr.t0) / 100), Math.round(x), Math.round(z));
@@ -1930,6 +1946,86 @@ export class Lobby extends DurableObject {
     return json({ ok: true, kept: true, place: top.findIndex((r) => r.name.toLowerCase() === name.toLowerCase()) + 1 || null });
   }
 
+  // ---- Rapla's drift board (src/race/driftscore.js; Martin 14 Dec 2026: "in lap times, if you choose rapla, also show
+  // ther top 20 lap drift scores with replays"): each name's best lap by its drift score, the top DRIFT_TOP
+  driftTop() {
+    return (this.dtop ??= this.sql.exec('SELECT id, name, car, pts, ms, at, inp FROM driftlaps WHERE hold IS NULL ORDER BY pts DESC, id LIMIT ?', DRIFT_TOP).toArray()
+      .map((r) => ({ id: r.id, name: r.name, car: r.car, pts: r.pts, ms: r.ms, at: r.at, ...(r.inp ? { inp: r.inp } : {}) })));
+  }
+  // POST /api/drift { k, car, ms, z }: a timed lap of the kart track the server has (the ticket's, in that car, of that
+  // time), and z its drive packed as a replay's. The score is not sent: it is counted here from the drive, and the
+  // drive is held to what a record's replay is (checkTrace: the lap's line, gates and time; the seconds of its
+  // crashes; the car's own limits; the server's clock and the places the car was seen at). A name's lap is kept
+  // only when it is that name's best. Rapla's room only.
+  async takeDrift(req, ip) {
+    if (this.city !== 'rapla') return json({ error: 'no drift board here' }, 404);
+    if (this.over(`df|${ip}`, 12, 60000)) return json({ error: 'too many requests' }, 429);
+    const text = await req.text();
+    if (text.length > 400000) return json({ error: 'too big' }, 413);
+    let b;
+    try { b = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
+    const car = cleanCar(b?.car), tk = await this.readTicket(b?.k), ms = Math.round(Number(b?.ms));
+    if (!car || !tk || !(ms > 0) || typeof b?.z !== 'string' || !/^H4sI[A-Za-z0-9+/]+=*$/.test(b.z)) return json({ error: 'invalid' }, 400);
+    const lap = this.sql.exec('SELECT id, name, at, pen, hold, inp FROM laps WHERE sid = ? AND car = ? AND ms = ? AND track = ? LIMIT 1', tk.sid, car, ms, TRACK).toArray()[0];
+    if (!lap || lap.hold === 2) return json({ error: 'no such lap' }, 400);
+    if (this.sql.exec('SELECT 1 FROM driftlaps WHERE lap = ? LIMIT 1', lap.id).toArray().length) return json({ ok: true, kept: true });
+    const refuse = (why, n = 0, told = why) => {
+      this.sql.exec('INSERT INTO replay_refused (at, track, car, ms, name, why, bytes) VALUES (?, ?, ?, ?, ?, ?, ?)', new Date().toISOString(), 'drift', car, ms, lap.name, why, n);
+      this.sql.exec('DELETE FROM replay_refused WHERE id <= (SELECT MAX(id) FROM replay_refused) - 50');
+      return json({ error: `drift refused: ${told}` }, 400);
+    };
+    let bytes, why = '', told, pts = 0;
+    try {
+      bytes = Uint8Array.from(atob(b.z), (c) => c.charCodeAt(0));
+      const raw = await gunzip(bytes, 2000000), drive = {};
+      why = checkTrace(raw, TRACK, ms - (lap.pen || 0) * 1000, drive, this.gates);
+      if (!why && (drive.crashes || 0) * CRASH_PEN > (lap.pen || 0)) { why = `crash: the drive has ${drive.crashes} of them, its time ${lap.pen || 0} s of penalty`; told = 'crash'; }
+      if (!why) {
+        let lim = null;
+        try { lim = await this.carLimit(car); } catch (err) { console.error('car limits', car, err); }
+        const j = judgeDrive(drive.xs, drive.zs, drive.ys, lim, { roll: drive.roll, noGas: true });
+        if (j.why) { why = `car: ${j.why} (s over: pull ${j.pull}, grip ${j.grip}, stop ${j.stop}, top ${j.top})`; told = 'car'; }
+      }
+      if (!why) { const c = this.lapClock(tk.sid, ms - (lap.pen || 0) * 1000, drive); if (c) { why = c; told = c.split(':')[0]; } }
+      if (!why) {
+        // (the samples as whole numbers again, each the sum of its changes: what the page counted from)
+        const a = raw.split(',').map(Number), f = a[1], n = a[3], data = new Int32Array(n * f);
+        for (let i = 0; i < n; i++) for (let k = 0; k < f; k++) data[i * f + k] = a[4 + i * f + k] + (i ? data[(i - 1) * f + k] : 0);
+        pts = driftOf(this.course.LAP, data, n, f);
+        // and the car turned as the server saw it turned while the lap was driven (worker/driftcheck.js): of the
+        // lap's rows by the server's clock, one whose headings the drive has
+        if (pts >= DRIFT_LEAST) {
+          const yaws = new Float64Array(n);
+          for (let i = 0; i < n; i++) yaws[i] = data[i * f + 3] / 1000;
+          const drv = ms - (lap.pen || 0) * 1000;
+          const rows = this.sql.exec('SELECT took, yaws FROM lapseen WHERE sid = ? AND ms = ?', tk.sid, drv).toArray().filter((r) => r.took >= drv - CLOCK_UNDER && r.took <= drv + CLOCK_OVER);
+          let c = null;
+          for (const r of rows) {
+            let seen = [];
+            try { seen = JSON.parse(r.yaws || '[]'); } catch { /* none */ }
+            c = driftSeen(seen, drive.xs, drive.zs, yaws, r.took);
+            if (seenOk(c)) break;
+          }
+          if (!c || !seenOk(c)) { why = c ? `seen: ${c.miss} of the ${c.n} headings the car was seen with during the lap are not the drive's` : 'seen: no marks'; told = 'seen'; }
+        }
+      }
+    } catch { why = 'unreadable'; }
+    if (why) return refuse(why, bytes?.length || 0, told);
+    if (pts < DRIFT_LEAST) return json({ ok: true, kept: false, pts });
+    const had = this.sql.exec('SELECT MAX(pts) AS p FROM driftlaps WHERE name = ? COLLATE NOCASE AND hold IS NULL', lap.name).one().p;
+    if (had != null && had >= pts) return json({ ok: true, kept: false, pts });
+    if (this.over(`DF|${ip}`, 40, 3600000)) return json({ ok: true, kept: false, pts });
+    this.sql.exec('INSERT INTO driftlaps (lap, name, car, pts, ms, at, sid, ip, inp, data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', lap.id, lap.name, car, pts, ms, lap.at, tk.sid, ip, lap.inp, bytes);
+    // (one line a name: its lower ones go, and the table keeps its best 500 names)
+    this.sql.exec('DELETE FROM driftlaps WHERE name = ? COLLATE NOCASE AND pts < ? AND hold IS NULL', lap.name, pts);
+    this.sql.exec('DELETE FROM driftlaps WHERE hold IS NULL AND id NOT IN (SELECT id FROM driftlaps WHERE hold IS NULL ORDER BY pts DESC, id LIMIT 500)');
+    const before = JSON.stringify(this.dtop || null);
+    this.dtop = null;
+    const top = this.driftTop();
+    if (JSON.stringify(top) !== before) this.broadcast({ t: 'db', top });
+    return json({ ok: true, kept: true, pts, place: top.findIndex((r) => r.name.toLowerCase() === lap.name.toLowerCase()) + 1 || null });
+  }
+
   async takeReplay(req, ip) {
     if (this.over(`r|${ip}`, 6, 60000)) return json({ error: 'too many requests' }, 429);
     const text = await req.text();
@@ -2288,6 +2384,16 @@ export class Lobby extends DurableObject {
       const r = id > 0 && this.sql.exec('SELECT name, car, ms, data FROM towerlaps WHERE id = ? AND hold IS NULL', id).toArray()[0];
       if (!r) return json({ error: 'no replay' }, 404);
       return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
+    }
+    if (path === '/api/drift' && req.method === 'POST') return this.takeDrift(req, ip);
+    if (path === '/api/drifts') { if (this.over(`dfb|${ip}`, 60, 60000)) return busy(); return json({ top: this.city === 'rapla' ? this.driftTop() : [] }); }
+    if (path === '/api/drift') {
+      // a drift lap's replay: the gzipped samples as they came, whose it is, its score and its time in headers
+      if (this.over(`dfr|${ip}`, 30, 60000)) return busy();
+      const id = Math.round(Number(url.searchParams.get('id')));
+      const r = id > 0 && this.sql.exec('SELECT name, car, pts, ms, data FROM driftlaps WHERE id = ? AND hold IS NULL', id).toArray()[0];
+      if (!r) return json({ error: 'no replay' }, 404);
+      return new Response(r.data, { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-ms': String(r.ms), 'x-pts': String(r.pts), 'x-car': r.car, 'x-name': encodeURIComponent(r.name) } });
     }
     if (path === '/api/margins') { if (this.over(`M|${ip}`, 20, 60000)) return busy(); return json(this.margins()); }
     if (path === '/api/replay' && url.searchParams.get('refused')) {

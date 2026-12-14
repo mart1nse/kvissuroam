@@ -12,7 +12,7 @@
 // Near the track its edges glow faintly so the way is clear.
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
-import { TARTU, TALLINN, PARNU, CITY, LAPS_KEY } from '../city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, CITY, LAPS_KEY } from '../city.js';
 import { createDecor } from './decor.js';
 import { createLandmarks } from './landmarks.js';
 import { jobs } from '../jobs.js';
@@ -27,6 +27,7 @@ import { MERI_IN, meriIn, HALO_SMOOTH, haloCurve, RUMMU_IN, rummuBend, KOSE_IN, 
 import { createNiceCut } from './nicecut.js';
 import { partS } from './laplines.js';
 import { fader } from './fade.js';
+import { driftScorer } from './driftscore.js';
 
 const OFF_MARGIN = 9;          // metres beyond the kerb before the car counts as off the track
 const OFF_LIMIT = 300;         // metres off the track before the lap is cancelled
@@ -414,7 +415,15 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
   panel.className = 'hidden';
   panel.innerHTML = `<div class="lt"><span class="lbl">LAP</span><b id="laptime">0:00.00</b></div>
     <div class="lb"><span class="lbl">BEST <span id="lapcar"></span></span><b id="lapbest"></b></div>
-    <ol id="laplast"></ol><div id="lapmsg"></div>`;
+    ${RAPLA && rec ? '<div class="ld hidden"><span class="lbl">DRIFT</span><b id="lapdrift">0</b></div>' : ''}<ol id="laplast"></ol><div id="lapmsg"></div>`;
+  // Rapla's kart track: the lap's drift score, counted from the samples its replay keeps as they are written down
+  // (src/race/driftscore.js; Martin 14 Dec 2026: "create small drift score counter somwehre and if a lap is completed,
+  // then yu see also you r drift score"). A small line under the lap's best, lit while a slide is counting.
+  const drift = RAPLA && rec ? driftScorer(TRACK) : null;
+  if (drift) rec.tap((buf, at) => drift.step(buf[at] / 100, buf[at + 1] / 100, buf[at + 3] / 1000));
+  const elDriftRow = panel.querySelector('.ld'), elDrift = panel.querySelector('#lapdrift');
+  let driftShown = -1, driftLive = false;
+  const fmtDrift = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u2009');
   // checkpoint split: time at the checkpoint and, side by side, +/- against this browser's best lap
   // in this car (ME) and against the car's lap record (BEST, as the board's BEST EVER) (Martin 24 Nov).
   // When the record is your own best, one figure shows as ME · BEST.
@@ -692,8 +701,18 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   if ((st.tyT.gravel || 0) > (st.tyT.road || 0)) lap.ty = 'gravel';
                   if (st.pen) lap.pen = st.pen;
                   if (st.cutPen) lap.cut = st.cutPen;      // (of them the corner cuts': an Audru race's finish has these, racemode.js)
+                  // (Rapla: the lap's drift score, when its drive was kept; the server counts it again from the drive)
+                  const dpts = drift && trace ? drift.points : null;
+                  if (dpts != null) lap.drift = dpts;
                   // (LAP, not FINISH: a hotlap's end, not to be taken for a race's; Martin 3 Dec 2026)
                   showSplit('LAP', total, refAt(ref || refLaps(carId), null));
+                  if (dpts != null) {
+                    // (beside the lap's time where the checkpoint times show, with whether it is this browser's best)
+                    let was = 0;
+                    for (const l of laps) if (l.drift > was) was = l.drift;
+                    split.insertAdjacentHTML('beforeend', `<span class="dr">${dpts > was && was ? 'BEST DRIFT' : 'DRIFT'}</span><b class="dr">${fmtDrift(dpts)}</b>`);
+                    st.lastSplit += ` · DRIFT ${fmtDrift(dpts)}`;
+                  }
                   // the best before this lap (it counted itself once it was in the list, so no lap was ever a record)
                   const b = bestFor(carId);
                   const pb = !b || lap.ms < b.ms;
@@ -707,12 +726,12 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
                   try { localStorage.setItem(LOCAL_KEY, JSON.stringify(laps)); } catch { /* private mode */ }
                   renderLast();
                   // a record gets the big LAP RECORD banner (racemode.js) instead of a toast
-                  if (!pb && !own) toast(`LAP · ${fmtTime(total)}${st.pen ? ` · INCL. +${st.pen} S` : ''}`, 4000);
+                  if (!pb && !own) toast(`LAP · ${fmtTime(total)}${st.pen ? ` · INCL. +${st.pen} S` : ''}${dpts != null ? ` · DRIFT ${fmtDrift(dpts)}` : ''}`, 4000);
                   onLap?.(lap, { rec: pb, prev: b, own, trace });
                 } else if (missed) { toast('CHECKPOINT MISSED · LAP NOT COUNTED', 2600); onEvent?.('missed'); }
               } else toast('GO!', 1200);
               onEvent?.('start');
-              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
+              st.running = true; st.car = carId; hideBack(); st.t0 = tc; st.lag = st.slow = 0; drift?.reset(); rec?.begin(tc); st.inpT = {}; st.tyT = {}; st.cps.clear(); st.gate = 0; st.back = 0; st.splits = []; st.lastSplit = ''; st.off = 0; st.pen = 0; st.cut = 0; st.cutDeep = 0; st.cutPen = 0; st.red = {}; elMsg.textContent = ''; elMsg.classList.remove('cancel');
               st.ref = null;   // picked at the first checkpoint, then kept for the whole lap
             }
           }
@@ -765,6 +784,12 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
       panel.classList.toggle('hidden', !show);
       if (show) {
         elTime.textContent = st.running ? fmtTime(time - st.t0 + st.pen) : '0:00.00';
+        if (drift) {
+          // (written only when it changes: ten times a second at the most)
+          const on = st.running && rec.on, pts = on ? drift.points : -1, live = on && drift.live;
+          if (pts !== driftShown) { driftShown = pts; elDriftRow.classList.toggle('hidden', !on); if (on) elDrift.textContent = fmtDrift(pts); }
+          if (live !== driftLive) { driftLive = live; elDriftRow.classList.toggle('on', live); }
+        }
         panel.classList.toggle('idle', !st.running);
         renderBest(carId, carShort);
         if (!st.running && !elMsg.textContent) elMsg.textContent = 'CROSS THE LINE TO START HOTLAP';

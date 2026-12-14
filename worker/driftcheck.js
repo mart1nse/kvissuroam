@@ -1,0 +1,42 @@
+// A drift lap's drive against how the server saw the car turned while the lap was driven (Rapla's kart track, 14 Dec 2026).
+//
+// The drift score is counted here from the drive a page sends (src/race/driftscore.js, worker/index.js takeDrift), and
+// the drive's places are held to what a record's are. But the score is in where the car points, and a page could send
+// an honest lap's places with every heading turned 40 degrees. The car's positions come in all along a lap with their
+// headings (a page on a lap sends them whether anyone else is online or not), so the lobby keeps one about every
+// SEEN_MS from the start mark on, and the drive must show the car turned the same way at each of those places.
+//
+// seen: [ds, x, z, yaw, ...] (tenths of a second after the start mark, decimetres, thousandths of a radian);
+// xs, zs, yaws: the drive, `step` s apart. A place is looked for on the drive round its time (the lap's own clock
+// may be behind the server's: the leeways of livecheck.js) and its heading held between the samples either side.
+import { LIVE_BACK, LIVE_FWD } from './livecheck.js';
+
+export const SEEN_MS = 280;        // a heading of a car on a lap is kept this often (a page alone sends 3 a second)
+export const SEEN_MAX = 4000;      // headings kept of one lap
+export const SEEN_MIN = 10;        // a lap needs this many to be judged by them
+const SEEN_R = 6;                  // m from the drive that a seen place may be
+const SEEN_YAW = 0.2;              // rad between the heading seen and the drive's there
+const SEEN_FREE = 3, SEEN_MISS = 0.15;   // headings that may miss: this many, or this share of them
+
+const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// { n: headings judged, miss: of them not as the drive has the car }
+export function driftSeen(seen, xs, zs, yaws, took = Infinity, step = 0.1) {
+  let n = 0, miss = 0;
+  const last = xs.length - 1;
+  for (let i = 0; i + 3 < seen.length; i += 4) {
+    const t = seen[i] / 10, x = seen[i + 1] / 10, z = seen[i + 2] / 10, yaw = seen[i + 3] / 1000;
+    if (!(t >= 0) || t * 1000 > took) continue;
+    n++;
+    const j0 = Math.max(0, Math.floor((t - LIVE_BACK) / step)), j1 = Math.min(last, Math.ceil((t + LIVE_FWD) / step));
+    let best = -1, bd = SEEN_R;
+    for (let j = j0; j <= j1; j++) { const d = Math.hypot(xs[j] - x, zs[j] - z); if (d < bd) { bd = d; best = j; } }
+    if (best < 0) { miss++; continue; }
+    // (the car between two samples: within their headings, and SEEN_YAW past them)
+    let lo = 0, hi = 0;
+    for (const k of [best - 1, best + 1]) if (k >= 0 && k <= last) { const d = turn(yaws[k] - yaws[best]); if (d < lo) lo = d; if (d > hi) hi = d; }
+    const d = turn(yaw - yaws[best]);
+    if (d < lo - SEEN_YAW || d > hi + SEEN_YAW) miss++;
+  }
+  return { n, miss };
+}
+export const seenOk = ({ n, miss }) => n >= SEEN_MIN && miss <= Math.max(SEEN_FREE, SEEN_MISS * n);

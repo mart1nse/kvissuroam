@@ -9,7 +9,8 @@
 // running tells the others so (flag 8), wears a glow and a HOTLAP tag on their screens, and no car
 // bumps into it or is bumped by it, on either side, so nobody can spoil a lap in progress. The same for a car
 // just put on the start, while it stays in the start lane (flag 64, src/race/startlane.js), without glow or tag.
-import { api, TARTU, TALLINN, PARNU, CITY } from '../city.js';
+import { api, TARTU, TALLINN, PARNU, RAPLA, CITY } from '../city.js';
+import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
 import * as THREE from 'three';
 import { CARS } from '../cars/specs.js';
@@ -349,7 +350,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -946,6 +947,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       case 'jb':             // the ERM jump board changed (worker/index.js takeJump): its top, longest first
         if (Array.isArray(m.top)) { jumps = m.top; onJumps?.(jumps); }
         break;
+      case 'db':             // Rapla's drift board changed (worker/index.js takeDrift): its top, the most points first
+        if (Array.isArray(m.top)) { drifts = m.top; onDrifts?.(drifts); }
+        break;
       case 'tb':             // the TV tower terrace's lap board changed (worker/index.js takeTowerLap): its top, quickest first
         if (Array.isArray(m.top)) { towerLaps = m.top; onTowerLaps?.(towerLaps); }
         break;
@@ -1464,6 +1468,43 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     const ms = Number(r.headers.get('x-ms'));
     return { ...rp, track: 'towerlap', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, tag: `REPLAY · TERRACE LAP ${(ms / 1000).toFixed(2)} S` };
   }
+  // ---- Rapla's drift board (src/race/driftscore.js; worker/index.js takeDrift): each name's best lap by its drift score.
+  // Asked for once in Rapla (then kept up by 'db' messages), so a lap knows whether its score is worth sending.
+  let drifts = null, driftsAsked = -Infinity;
+  async function loadDrifts(force = false) {
+    if (!RAPLA) return null;
+    if (!force && (drifts || performance.now() - driftsAsked < 20000)) return drifts;
+    driftsAsked = performance.now();
+    try {
+      const r = await fetch(api('/api/drifts'), { cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      if (Array.isArray(j?.top)) { drifts = j.top; onDrifts?.(drifts); }
+    } catch { /* offline */ }
+    return drifts;
+  }
+  if (RAPLA && !STEALTH) nameReady.then(() => loadDrifts());
+  // a lap's score would be on the board: over this name's line there, or over the last line of a full board
+  function driftWorth(pts) {
+    if (!RAPLA || !(pts >= DRIFT_LEAST)) return false;
+    if (!drifts) return true;
+    const me = myName().toLowerCase(), mine = drifts.find((r) => r.name.toLowerCase() === me);
+    return mine ? pts > mine.pts : drifts.length < DRIFT_TOP || pts > drifts[drifts.length - 1].pts;
+  }
+  // the lap's drive to the drift board, once the server has the lap; the server counts the score itself
+  async function sendDrift(lap, z, pts) {
+    const r = await postAgain(api('/api/drift'), JSON.stringify({ k: lap.k, car: lap.car, ms: lap.ms, z }));
+    const j = r?.ok ? await r.json().catch(() => null) : null;
+    if (j?.kept && j.place) onDriftKept?.({ pts: j.pts ?? pts, place: j.place });
+  }
+  // a drift lap's replay by its id on the board, ready to play as a record lap's (playReplay)
+  async function loadDriftReplay(id) {
+    const r = await fetch(api(`/api/drift?id=${encodeURIComponent(id)}`), { cache: 'no-store' });
+    if (!r.ok) return null;
+    const rp = await unpack(new Uint8Array(await r.arrayBuffer()));
+    const row = drifts?.find((x) => String(x.id) === String(id));
+    const ms = Number(r.headers.get('x-ms'));
+    return { ...rp, track: 'toomemagi', car: r.headers.get('x-car'), name: decodeURIComponent(r.headers.get('x-name') || ''), lapMs: ms, inp: row?.inp || null, tag: `REPLAY · DRIFT ${r.headers.get('x-pts')} · ${fmtTime(ms / 1000)}` };
+  }
   // the record lap of a car on a circuit, from the server (null: none kept)
   async function loadReplay(track, car) {
     const r = await fetch(api(`/api/replay?track=${encodeURIComponent(track)}&car=${encodeURIComponent(car)}`), { cache: 'no-store' });
@@ -1508,7 +1549,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   async function sendReplays() {
     await marksDone;                                               // (the lap's marks are there before its drive is)
     for (let i = traces.length - 1; i >= 0; i--) {
-      const { lap, trace } = traces[i];
+      const { lap, trace, drift } = traces[i];
       if (!sent.has(lapKey(lap))) continue;                       // (not answered yet)
       traces.splice(i, 1);
       const best = (lap.track ? board?.[lap.track] : board)?.allTime?.find((r) => r.car === lap.car);
@@ -1516,10 +1557,13 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       // Pirita-Kose lap's, Martin 28 Nov: only his test laps there for now)
       const line = lineOn && !lap.track && (board?.track || LINE_TRACK) === LINE_TRACK && (!TARTU ? lineAll(CITY) : lineWorth(lap.ms, Math.min(best?.ms ?? Infinity, lap.ms), lap.car));
       const record = held.delete(lapKey(lap)) || (best && best.ms === lap.ms && best.name === name);
-      if (!record && !line) continue;
+      // (Rapla: a lap whose drift score would be on the drift board sends its drive there too)
+      const dr = !lap.track && driftWorth(drift);
+      if (!record && !line && !dr) continue;
       try {
         const z = await pack(trace, jobs);
         if (line) sendLine(lap, z);
+        if (dr) sendDrift(lap, z, drift).catch(() => {});
         if (!record) continue;
         await postReplay(lap, z, 0);
       } catch { /* the lap stands without a replay */ }
@@ -2221,7 +2265,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (STEALTH) { if (STEALTH_LINES && lineOn && lineAll(CITY) && !lap.track && trace && ticket) pack(trace, jobs).then((z) => sendLine({ k: ticket, car: lap.car, ms: lap.ms, pen: lap.pen }, z)).catch(() => {}); return; }
       const l = { name: myName(), car: lap.car, ms: lap.ms, at: lap.at, splits: lap.splits, cp: lap.cp, k: ticket || undefined, inp: lap.inp, ty: lap.ty, track: lap.track, pen: lap.pen };
       if (trace && l.k) {
-        traces.push({ lap: l, trace });
+        traces.push({ lap: l, trace, drift: lap.drift });
         // (at most 3 kept: the oldest goes, one the server holds for its drive last; a velodrome's flying laps come every 12 s)
         if (traces.length > 3) { const i = traces.findIndex((t) => !held.has(lapKey(t.lap))); traces.splice(i >= 0 ? i : 0, 1); }
       }
@@ -2237,6 +2281,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     sendJump,
     loadJumpReplay,
     get jumps() { return jumps; },
+    loadDrifts,
+    loadDriftReplay,
+    get drifts() { return drifts; },
     loadTowerLaps,
     sendTowerLap,
     loadTowerReplay,

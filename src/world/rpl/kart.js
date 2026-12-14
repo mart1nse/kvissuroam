@@ -33,6 +33,7 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
 import { kerbShapes, kerbBumps, kerbMesh } from './kerbs.js';
+import { tallGrass, GRIP as TALL_GRIP, DRAG as TALL_DRAG } from './tallgrass.js';
 import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
@@ -89,6 +90,21 @@ const kerbRuns = KERB_RUNS.runs.map(([side, ...knots]) => {
     return [...roundAt(s, side), knots[k][1] + (knots[k + 1][1] - knots[k][1]) * f, knots[k][2] + (knots[k + 1][2] - knots[k][2]) * f];
   });
 });
+
+// metres out from the white line where the grass begins, each side, at every quarter of a lap point: past the tarmac's
+// painted edge, past a kerb and the bank behind a ramp
+const GRASS_FROM = { 1: new Float32Array(N * 4).fill(0.3), '-1': new Float32Array(N * 4).fill(0.3) };
+for (const [side, ...knots] of KERB_RUNS.runs) {
+  const from = knots[0][0], to = knots[knots.length - 1][0], wide = Math.max(...knots.map((k) => k[2] - k[1]));
+  for (let q = Math.floor(from * 4); q <= Math.ceil(to * 4); q++) {
+    const s = Math.min(to, Math.max(from, q / 4));
+    let k = 0;
+    while (k + 2 < knots.length && s > knots[k + 1][0]) k++;
+    const f = (s - knots[k][0]) / (knots[k + 1][0] - knots[k][0]);
+    GRASS_FROM[side][((q % (N * 4)) + N * 4) % (N * 4)] = knots[k][2] + (knots[k + 1][2] - knots[k][2]) * f + (wide <= 1 ? 0.04 : 0.08);
+  }
+}
+const grassBegins = (side, s) => GRASS_FROM[side][Math.round(s * 4) % (N * 4)];
 
 // a row of things from a to b, one every `step` metres
 function row(a, b, step) {
@@ -150,7 +166,10 @@ const LORRY1 = alongLine(WALL1, 1.02, 0.71).map(([x, z, tx, tz]) => [x + tz * 1.
 // blocks, where they are a stiff spring, as the Audru rallycross's)
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 // low boards on the infield: [a, b, height, colour of the face]
-const BOARDS = [[[68.2, -66.6], [56.5, -50.1], 0.55, 0x34373c], [[15.0, -89.3], [15.5, -78.75], 1.0, 0xe9e7e2]];
+const BOARDS = [[[15.0, -89.3], [15.5, -78.75], 1.0, 0xe9e7e2]];
+// the long barrier's other half, on from the two-deep tyre row on the infield of the long right-hander: red and white
+// moulded plastic barriers, a little higher than the tyres (Martin, 14 Dec 2026, with a race frame; a low dark board before)
+const BLOCKS3 = alongLine([[68.2, -66.6], [56.5, -50.1]], 1.47, 0.73).map(([x, z, tx, tz], k) => [x, z, Math.atan2(tz, tx), k % 2 ? 2 : 1]);
 // the paddock's cabins: [x, z, yaw, length, depth, height, colour]
 const CABINS = [[-5.3, 84.4, 0.52, 4.6, 3.6, 2.7, 0xe4e4e0], [-8.4, 76.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a], [-7.2, 79.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a]];
 // the wooden hut by the trees outside the first bend's exit: [x, z of its middle, its turn]; on his drone shot the foot
@@ -288,6 +307,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   // the first bend's wall: its lorry tyres (src/cars/tyrewall.js through tyredraw.js, as the Audru rallycross's) and its blocks
   const lorry = givingWall(world, [...LORRY1.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3, top: false })), ...LORRY2.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3 }))], 'rapla first bend', LORRY);
   const blocks = wrapBlocks(world, [...BLOCKS1, ...BLOCKS2], { phone, shadows });
+  const plastics = wrapBlocks(world, BLOCKS3, { phone, shadows, plastic: true });
   // what stops a car: the boards, the cabins, the hut, the tent's legs, the karts, the flag poles
   const solids = [];
   for (const [a, b] of BOARDS) solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.1 });
@@ -301,6 +321,15 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   // the inside kerbs' ramps in the physics (kerbs.js)
   const shapes = kerbShapes(kerbRuns);
   kerbBumps(world, shapes);
+  // the tall grass holds the tyres less and drags them more than mown grass (Martin, 14 Dec 2026: "perhaps this would make it
+  // cost a bit more aswell in traction"): all the grass of the track's clearing, each wheel on its own ground (world.verge,
+  // src/cars/physics.js, as behind the Audru circuit's kerbs)
+  world.verge = { at(x, z, out, o = 0) {
+    out[o] = 1; out[o + 1] = 0; out[o + 2] = 0;
+    if (x < -60 || x > 165 || z < -170 || z > 130 || world.surfaceAt(x, z) !== SURFACE.GRASS) return false;
+    out[o] = TALL_GRIP; out[o + 2] = TALL_DRAG;
+    return true;
+  } };
   // the kerbs rattle under the tyres (src/race/rattle.js)
   for (const run of kerbRuns) for (let j = 0; j + 1 < run.length; j++) {
     const a = run[j], b = run[j + 1], out = (q, d) => [q[0] + q[2] * d, q[1] + q[3] * d];
@@ -324,6 +353,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     yield* wraps.build(group, h);
     yield;
     yield* blocks.build(group, h);
+    yield* plastics.build(group, h);
     yield;
     // (the lorry tyres: the one shape, three high, stood so deep that one or two show)
     {
@@ -444,6 +474,10 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     // ---- the karts in the pit lane
     const kartMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     for (const im of instanced(kartShape(), kartMat, KARTS.map(([x, z]) => [x, h(x, z) + 0.02, z, KART_YAW, 1, null]), 32)) { im.castShadow = shadows; group.add(im); }
+    yield;
+
+    // ---- the tall grass along the edges and behind the kerbs (tallgrass.js; last, as it waits for its colour picture)
+    yield* tallGrass(group, world, { P, HW, NORM, N }, grassBegins, { phone });
     done = true;
   }
 
@@ -458,12 +492,13 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
       own.tyreWallHit = 0;
       wraps.draw(car, dt, sound, r);
       blocks.draw();
+      plastics.draw();
       if (!sound?.rubber) return;
       if (hit > 1.2 && clock - tThump > 0.15) { tThump = clock; sound.rubber('thump', Math.min(1.3, 0.2 + hit / 9)); }
       if (r.landed > 2.2 && clock - tBounce > 0.07) { tBounce = clock; sound.rubber('bounce', Math.min(1, r.landed / 9)); }
       if (r.kicked && clock - tBounce > 0.1) { tBounce = clock; sound.rubber('bounce', Math.min(0.8, r.kicked / 25)); }
     },
-    mend() { mendWalls(world); wraps.mend(); blocks.mend(); },
+    mend() { mendWalls(world); wraps.mend(); blocks.mend(); plastics.mend(); },
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]))) return;

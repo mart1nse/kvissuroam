@@ -8,10 +8,13 @@
 // does, and is hardly there looking away from it; a leaf is a small sheet in a leaf's shape that tumbles as it falls.
 // Nothing is built, loaded or held while driving; the count follows the graphics level (`detail`).
 import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { sunDirection } from '../sky.js';
 
 const BOX = [26, 9, 26], TRACK = [60, -22];      // the box (m); the middle of the kart track
+const MASK_N = 64, MASK_M = 384;                   // the picture of where the trees are: pixels a side, metres a side
+const MASK_BOX = [[-95, -200], [220, -200], [-95, 160], [220, 160], [60, -20]];
 // (a place in the box round the camera for a thing that began at `p`: the box reaches from 2 m under it to 7 m over)
 const WRAP = /* glsl */ `
 vec3 inBox(vec3 p, vec3 cam, vec3 box) {
@@ -61,7 +64,8 @@ const LEAF_VERT = /* glsl */ `
 attribute vec3 aSeed;
 attribute float aRand;
 uniform float uTime, uLeaves;
-uniform vec3 uCam, uSun, uBox;
+uniform vec3 uCam, uSun, uBox, uTreeRect;
+uniform sampler2D uTrees;
 varying vec2 vUv;
 varying float vAlpha, vRand, vLit;
 ${WRAP}
@@ -88,7 +92,8 @@ void main() {
   vLit = 0.5 + 0.5 * max(sun, 0.0) + 0.45 * max(-sun, 0.0) * max(dot(-toEye, uSun), 0.0);
   vUv = position.xy;
   vRand = aRand;
-  vAlpha = smoothstep(12.5, 8.0, d) * smoothstep(0.6, 1.8, d) * min(1.0, uLeaves);
+  // (leaves fall where trees stand: the small picture of where the track's trees are, 1 under a crown)
+  vAlpha = smoothstep(12.5, 8.0, d) * smoothstep(0.6, 1.8, d) * min(1.0, uLeaves) * smoothstep(0.12, 0.4, texture2D(uTrees, (c.xz - uTreeRect.xy) * uTreeRect.z).r);
   // (fewer of them under 1: those whose number is over the amount are put off the screen)
   if (fract(aRand * 13.7) > uLeaves) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
@@ -122,7 +127,7 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aRand', new THREE.BufferAttribute(rand, 1));
-  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uAmount: { value: 1 }, uLeaves: { value: 1 }, uSpeck: { value: 0.35 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uBox: { value: new THREE.Vector3(...BOX) } };
+  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uAmount: { value: 1 }, uLeaves: { value: 1 }, uSpeck: { value: 0.35 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uBox: { value: new THREE.Vector3(...BOX) }, uTrees: { value: null }, uTreeRect: { value: new THREE.Vector3(TRACK[0] - MASK_M / 2, TRACK[1] - MASK_M / 2, 1 / MASK_M) } };
   const mat = new THREE.ShaderMaterial({ name: 'motes', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false });
   const points = new THREE.Points(geo, mat);
   points.name = 'dust';
@@ -147,6 +152,28 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
   leafMesh.frustumCulled = false;
   haze.inAside(leafMesh, false);
   scene.add(leafMesh);
+  // Where the trees are (Martin, the same evening: "make the falling leaves happen only near trees"): a picture of 64
+  // pixels over 384 m round the track, a soft spot of 9 m at every tree, made once in the work queue when the track's
+  // map squares are there and the leaves are wanted. Until then no leaf shows.
+  const mask = new THREE.DataTexture(new Uint8Array(MASK_N * MASK_N), MASK_N, MASK_N, THREE.RedFormat);
+  mask.minFilter = mask.magFilter = THREE.LinearFilter;
+  mask.needsUpdate = true;
+  U.uTrees.value = mask;
+  let masked = false;
+  function* treeMask(world) {
+    const d = mask.image.data, x0 = U.uTreeRect.value.x, z0 = U.uTreeRect.value.y, px = MASK_M / MASK_N, R = 9 / px;
+    const at = [];
+    world.treesNear(TRACK[0], TRACK[1], MASK_M * 0.72, (sq, i) => at.push((sq.trees[i * 6] - x0) / px, (sq.trees[i * 6 + 2] - z0) / px));
+    for (let t = 0; t < at.length; t += 2) {
+      const cx = at[t], cz = at[t + 1];
+      for (let j = Math.max(0, Math.floor(cz - R)); j <= Math.min(MASK_N - 1, Math.ceil(cz + R)); j++) for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(MASK_N - 1, Math.ceil(cx + R)); i++) {
+        const v = 255 * Math.max(0, 1 - Math.hypot(i + 0.5 - cx, j + 0.5 - cz) / R);
+        if (v > d[j * MASK_N + i]) d[j * MASK_N + i] = v;
+      }
+      if (jobs.late()) yield;
+    }
+    mask.needsUpdate = true;
+  }
   let detail = 1, amount = 1, leavesAmount = 1;
   return {
     points, leaves3d: leafMesh,
@@ -156,12 +183,13 @@ export function createRaplaMotes(scene, { phone = false } = {}) {
     get leaves() { return leavesAmount; }, set leaves(v) { leavesAmount = Math.max(0, v); },
     get speck() { return U.uSpeck.value; }, set speck(v) { U.uSpeck.value = Math.max(0.05, v); },
     // once a frame: where the camera is and the clock; only round the kart track (fading out from 300 to 450 m off)
-    update(camera, elapsed) {
+    update(camera, elapsed, world) {
       const c = camera.position, off = Math.hypot(c.x - TRACK[0], c.z - TRACK[1]);
       const near = Math.min(1, Math.max(0, (450 - off) / 150));
       points.visible = amount * near > 0.01 && detail > 0;
       leafMesh.visible = leavesAmount * near > 0.01 && detail > 0;
       if (!points.visible && !leafMesh.visible) return;
+      if (!masked && leafMesh.visible && world && MASK_BOX.every((q) => world.ready(q[0], q[1]))) { masked = true; jobs.add(function* () { yield* treeMask(world); }, 'rapla leaves near trees'); }
       U.uAmount.value = amount * near; U.uLeaves.value = leavesAmount * near; U.uCam.value.copy(c); U.uTime.value = elapsed % 3600;
     },
   };

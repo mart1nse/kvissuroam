@@ -228,6 +228,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   A far tree's flat picture also keeps how near each bough stood to the eye that took it, in the half of its cover
   that nothing used (0.5 the far side, 1 the near side: `snapshot`), and the flat tree is shaded by it, so a far
   crown has a body at no memory.
+  The pine there is painted as a pine (`pineBough`; he: "can the trees really be a level up"): on a card of 3 m a
+  needle is five pixels, so its boughs fork twice and carry small round bursts of short needles, and its crown is
+  fewer cards in plates with the orange limbs showing (fewer triangles than before). The gaps in a crown are finer,
+  and lit leaves stand out from shaded ones (`lift` a species). Looked at in `tools/treelab.html` one species at a time.
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
   broadleaves a poplar. Each record gets the width its kind has for its height and an Estonian wood's mix (pine and

@@ -73,6 +73,8 @@ const lap = await p.evaluate(async ({ secs }) => {
   for (let k = 0; k < secs / dt; k++) {
     i = R.where(car.x, car.z, i).i;
     let sp = 30; for (let j = 0; j < 50; j += 2) sp = Math.min(sp, Math.sqrt(2.3 / Math.max(curv(i + j), 1e-3) + 2 * 3.5 * j));
+    // (the hump before the last hairpin is 1.5 m of earth with a face of one in two: a driver lifts for it, or flies into the wood)
+    { const j = (191 - i + N) % N; if (j < 40) sp = Math.min(sp, Math.sqrt(6.5 * 6.5 + 2 * 3.5 * j)); }
     sp = Math.max(5, sp);
     const t = P[(i + 4 + Math.round(Math.abs(car.vx) * 0.3)) % N], want = Math.atan2(t[0] - car.x, -(t[1] - car.z));
     let d = want - car.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
@@ -80,7 +82,7 @@ const lap = await p.evaluate(async ({ secs }) => {
     rx.update(car, car.spec.id, car.spec.short, 'kb');
   }
   return { laps: rx.laps.slice(laps0) };
-}, { secs: 82 });
+}, { secs: 96 });
 check(lap.laps.length >= 2, 'bot laps timed', lap.laps.map((l) => (l.ms / 1000).toFixed(2)).join(', '));
 await p.waitForTimeout(6000);
 const smPosted = posted.filter((l) => l.track === 'rx');

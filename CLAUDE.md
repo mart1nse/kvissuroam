@@ -311,6 +311,21 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
 - Where two laps share ground, each lap's panel and H go by whose own ground the car is on (`smOwn`: the gravel from 3 m
   past the kart track's edge, or up on the deck by the car's height), and the gravel's paint and feel stop at the kart
   track's own edge (only the map's grass turns to gravel; the kart tarmac is painted again over the gravel's shape).
+- The gravel's ground is the lidar's (Martin, the same day: "review the lidar data to get the actual angles of the grvael
+  track etc ... there is quite a heavy banking in the first transtiiotn"). The loop is no road to the map, so nothing
+  levelled it, but the 1 m terrain model read at the map's 2 m nodes had lost its shapes: 14 cm off the lidar's ground
+  points across the gravel, 95 cm at the sharpest hump, the banked bends nearly flat. `python3
+  tools/race/rapla-sm-ground.py` fits the 2 m nodes within 11 m of the gravel to the lidar's points (5 cm after; the
+  first bend off the tarmac banked 4 % on average and 11 % at most, the right hander in the wood 4.5 and 8.5 %, six jumps
+  of 0.4 to 1.6 m) and prints each bend and jump before and after. Run it once after `rapla-ground.py`, then
+  `rapla-supermoto.py`. The hump before the last hairpin (course point 191) is 1.5 m with a face of one in two: a car
+  at 45 km/h flies 2.4 m and lands in the wood, so the tests' bots lift for it. A track of earth shapes a few metres
+  long wants its nodes fitted, not only read, from the lidar.
+- Its look (his 16 stills of Rapla Supermoto 2025: "more rough in places, especially the start part with pikirööpad"):
+  a strip of trodden earth with long ruts over the gravel, one small picture repeating along the course, on a mesh made
+  of the ground's own 2 m squares cut as the ground cuts them (a strip with points of its own, a metre apart, sank
+  under every crease of a jump's face), and lorry tyres laid flat inside the bends and beside the jumps' tops, which
+  give way as the kart track's do. Something laid on uneven ground takes the ground's own squares.
 - `node tools/rapla-sm-test.mjs` (dev server, 3 minutes) holds the buttons, the surfaces, the bus's clearance, a car under
   the bridge, the railing, the closed ends, a trestle, a bot's laps and the server's check of them;
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as

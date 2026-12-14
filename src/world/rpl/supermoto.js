@@ -17,12 +17,22 @@
 //    between two trestles that lie along the track, square trestles over the paddock and the infield, and closed sides
 //    where it comes down to the ground at both ends (ledges: a car beside it is not lifted onto it).
 //  - the timing line: a white line across the gravel at point RAPLASM.finish, clear of the kart track's tarmac.
+//  - the gravel's look and its tyres (Martin, the same day, with 16 stills of Rapla Supermoto 2025: "the look of the
+//    tarmac road. it seems more rough in places, especially the start part with pikirööpad and curves and angles etc.
+//    try to model the look of it too"): the stills show dark trodden earth with long ruts where the wheels run, rough
+//    clods thrown to its edges, and lorry tyres laid flat along the insides of the bends and beside the jumps' tops. So
+//    a strip of earth lies on the gravel from border to border (one mesh on the ground's own heights, one small picture
+//    that repeats along the course: the ruts run with it), and single lorry tyres sunk into the ground give way to a car
+//    as the kart track's do (../tln/tyredraw.js). The ground's own shapes (the banked bends, the jumps) are the lidar's,
+//    in the map square (tools/race/rapla-sm-ground.py).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
+import { givingWall, looseTyres } from '../tln/tyredraw.js';
+import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import SM from '../../race/raplasm.json';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
@@ -133,6 +143,58 @@ function paint(vectors) {
   }
 }
 
+// ---- the lorry tyres laid flat by the gravel: along the inside of each bend, and one each side of a jump's top
+// (the jumps' tops: the course points tools/race/rapla-sm-ground.py prints)
+const JUMPS = [66, 110, 126, 191, 252, 280];
+const BENDS = [[22, 46, 1, 3], [84, 112, 1, 5], [140, 162, -1, 4], [212, 244, 1, 4]];      // from, to, the inside (1 left, -1 right), every so many metres
+const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
+const TYRES = (() => {
+  const out = [], put = (i, side) => {
+    const w = (side > 0 ? WL[i] : WR[i]) + LORRY_R + 0.3, x = P[i][0] + NX[i] * side * w, z = P[i][1] + NZ[i] * side * w;
+    if (out.every((t) => Math.hypot(t.x - x, t.z - z) > 1.6)) out.push({ x, z, nx: -NX[i] * side, nz: -NZ[i] * side });
+  };
+  for (const i of JUMPS) { put(i, 1); put(i, -1); }
+  for (const [a, b, side, step] of BENDS) for (let i = a; i <= b; i += step) put(i, side);
+  return out;
+})();
+let tyres = null;
+
+// the earth's picture: across it the strip's width, along it 8 m of course that repeat. Trodden brown earth, darker in
+// the wheels' ruts with a paler ridge beside each, streaks that run along, clods; its edges ragged and see-through.
+const EARTH_M = 8, EARTH_OUT = 0.5;
+function earthTile(w, hgt) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = hgt;
+  const cx = cv.getContext('2d'), im = cx.createImageData(w, hgt), d = im.data;
+  let seed = 31;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  const streak = new Float32Array(w), TAU = Math.PI * 2;
+  for (let x = 0; x < w; x++) streak[x] = rnd();
+  for (let x = 1; x < w; x++) streak[x] = streak[x] * 0.6 + streak[x - 1] * 0.4;
+  const RUTS = [[0.3, 1, 0.3], [0.43, 2, 1.9], [0.57, 1, 4.1], [0.7, 2, 5.2]];      // across, wavers a tile, phase
+  for (let y = 0; y < hgt; y++) {
+    const v = y / hgt, rag0 = 0.05 + 0.035 * Math.sin(v * TAU * 3 + 1) + 0.02 * Math.sin(v * TAU * 7), rag1 = 0.05 + 0.035 * Math.sin(v * TAU * 2 + 4) + 0.02 * Math.sin(v * TAU * 5 + 2);
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w, i = (y * w + x) * 4;
+      let k = 0.9 + 0.2 * streak[x] + (rnd() - 0.5) * 0.16;
+      for (const [c, n, ph] of RUTS) {
+        const du = u - c - 0.018 * Math.sin(v * TAU * n + ph);
+        k -= 0.3 * Math.exp(-((du / 0.03) ** 2));
+        k += 0.09 * Math.exp(-(((Math.abs(du) - 0.07) / 0.022) ** 2));
+      }
+      const clod = rnd();
+      if (clod < 0.03) k *= 0.72; else if (clod > 0.975) k *= 1.2;
+      const edge = Math.min(u - rag0, 1 - u - rag1), a = smooth(edge / 0.09) * (0.86 + 0.14 * rnd());
+      // (towards the edges darker and rougher: the earth thrown out of the line)
+      k *= 0.84 + 0.16 * smooth(edge / 0.22);
+      d[i] = Math.min(255, 160 * k); d[i + 1] = Math.min(255, 130 * k); d[i + 2] = Math.min(255, 98 * k); d[i + 3] = 255 * a;
+    }
+  }
+  cx.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
 let deck = null;
 // before the map squares load (main.js, after raplaWorld: this wraps the kart track's own answer of what a wheel is on)
 export function smWorld(world) {
@@ -162,6 +224,7 @@ export function smWorld(world) {
   for (const k of [ENDS[0][1], ENDS[1][0]]) piers.push([DP[k][0], DP[k][1], DT[k][0], DT[k][1], HW, DP[k][2]]);
   // the trestles: only a car under the deck meets them
   for (const [x, z, ax, az, half, s] of D.piers) piers.push([x, z, ax, az, half, deckY(s)]);
+  tyres = givingWall(world, TYRES.map((t) => ({ x: t.x, z: t.z, bx: -t.nx, bz: -t.nz, room: 0.3, top: false })), 'rapla supermoto tyres', LORRY);
   world.addLedges(ledges);
   world.addPiers(piers);
   // what a wheel is on: gravel on the bridge, and on the course's ground where the map has grass
@@ -333,6 +396,60 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       const line = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xeeece6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       line.name = 'supermoto timing line'; line.receiveShadow = shadows;
       group.add(line);
+    }
+    yield;
+    // the earth on the gravel: from just past the kart track's edge to the bridge's foot. Its mesh is the ground's own
+    // (the map's 2 m squares the strip touches, cut the way the ground cuts them, on its heights), so it lies on every
+    // crease of a jump's face; where it is on the course each corner takes from the course (across: 0 at the left
+    // edge to 1 at the right, along: its metres), and the picture's see-through edges end it.
+    {
+      const p = [], uv = [], ix = [], a = G0 + 1, b = D0 + 1, Q = 2, S = new Float32Array(N), ids = new Map();
+      for (let i = a + 1; i <= b; i++) S[i] = S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      const corner = (x, z) => {
+        const k = x * 4096 + z;
+        let n = ids.get(k);
+        if (n !== undefined) return n;
+        const w = find(x, z), i = w.i;
+        let u = -1, v = 0;
+        if (i >= a && i <= b) {
+          const dx = x - P[i][0], dz = z - P[i][1], off = dx * NX[i] + dz * NZ[i];
+          u = (WL[i] + EARTH_OUT - off) / (WL[i] + WR[i] + 2 * EARTH_OUT);
+          v = (S[i] - dx * NZ[i] + dz * NX[i]) / EARTH_M;
+        }
+        n = p.length / 3;
+        p.push(x, h(x, z) + 0.02, z); uv.push(u, v);
+        ids.set(k, n);
+        return n;
+      };
+      const on = (x, z) => { const w = find(x, z); return w.i >= a && w.i <= b && w.out < EARTH_OUT; };
+      for (let z = Math.floor(BOX[1] / Q) * Q; z < BOX[3]; z += Q) {
+        for (let x = Math.floor(BOX[0] / Q) * Q; x < BOX[2]; x += Q) {
+          if (!on(x, z) && !on(x + Q, z) && !on(x, z + Q) && !on(x + Q, z + Q) && !on(x + Q / 2, z + Q / 2)) continue;
+          const c0 = corner(x, z), c1 = corner(x + Q, z), c2 = corner(x, z + Q), c3 = corner(x + Q, z + Q);
+          // (a square whose corners lie on two stretches of the course far apart along it would smear the picture)
+          const vs = [uv[c0 * 2 + 1], uv[c1 * 2 + 1], uv[c2 * 2 + 1], uv[c3 * 2 + 1]];
+          if (Math.max(...vs) - Math.min(...vs) > 1.5) continue;
+          ix.push(c0, c2, c1, c1, c2, c3);
+        }
+        if (jobs.late()) yield;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(ix);
+      g.computeVertexNormals();
+      yield 'frame';
+      const earth = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: phone ? earthTile(64, 128) : earthTile(128, 256), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      earth.name = 'supermoto earth'; earth.receiveShadow = shadows; earth.userData.within = 260;
+      group.add(earth);
+    }
+    yield;
+    // the lorry tyres: the one shape, three high, stood so deep that one shows
+    {
+      const im = tyres.mesh(TYRES.map((t) => ({ x: t.x, y: h(t.x, t.z) - 0.05 - 2 * LORRY_T, z: t.z, road: [t.nx, t.nz], colour: BLACK, hit: 0.5, dirt: 0.9 })), 71, lorryStack());
+      im.castShadow = shadows;
+      group.add(im);
+      looseTyres(scene);
     }
     done = true;
   }

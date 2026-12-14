@@ -509,7 +509,9 @@ export function createQuality(hooks, caps, opts = {}) {
     if (i === current) return;
     current = i;
     if (typeof document === 'undefined' || !document.hidden) markAlive();
-    if (renderer.getPixelRatio() !== l.dpr) renderer.setPixelRatio(l.dpr);
+    // (the canvas itself may be sharper than the frame drawn, stretched by the picture's finish: src/look.js)
+    const dpr = hooks.canvasDpr ? hooks.canvasDpr(l.dpr) : l.dpr;
+    if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
     const want = l.shadow > 0;
     if (want && sun.shadow.mapSize.x !== l.shadow) {
       sun.shadow.mapSize.set(l.shadow, l.shadow);

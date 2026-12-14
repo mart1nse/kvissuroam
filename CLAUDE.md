@@ -175,6 +175,38 @@ For the nightly run (and anyone reading its result):
 - Do not change `tools/perf-budget.cjs` or `tools/perf-budget.json` to make a figure pass. If the check
   itself seems to measure wrongly, say so and leave the decision to Martin.
 
+## The richer look, tried in Rapla (14 Dec 2026)
+Martin, after a browser demo of a foggy mountain road that ran smoothly on his iPhone 13: "some parts perhaps worth trying
+in rapla, especially the ones which actually might have some positive effect as things are not that well visible far away".
+Four things, in Rapla only until he says where next; `?rich=0` shows a page without all four, each has its own switch.
+- The picture's finish (`src/look.js`; `?look=0`, and `?look=1` tries it in any city): a soft glow and a colour grade in one
+  pass over the screen. The frame is drawn into a picture of its own and that pass puts it on the screen; the glow is five
+  passes over pictures of a sixteenth of the screen and less. Rules that keep it free of hitches:
+  - That picture is marked `isXRRenderTarget`, so three.js draws into it with the very programs made ready for the screen.
+    Never draw the scene into a plain render target while somebody drives: every material would get a second program at
+    its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus four.
+  - The scene goes to the screen through `drawScene()` in `src/main.js`, also for a still picture taken of it.
+  - A new screen effect is a few lines in the finish's one pass (`FINISH`), not a pass of its own, and it follows the
+    graphics level in `applyFx` as the glow does (off under 0.9 of full sharpness; the grade stays, or the colours would
+    jump as the level changes).
+  - The grade keeps the pastel evening (a gentle curve, shadows to violet, lights to peach, the leaves' raw green calmed):
+    a place's own grade is a line in `LOOKS`, tried in the console with `__game.look.set({ glow: 0.8 })`.
+  - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
+    `src/main.js`; `?lookdown=1` the frame as sharp as the level): the scene's drawing saved is about what the pass costs.
+    No frame rate can be measured without a graphics card: what the pass costs a real phone is read in the options
+    window's card time, with `?look=0` and without.
+- A place's own haze (`HAZE` in `src/main.js`; `?haze=0`): 15 to 520 m at the kart track in its clearing, 120 m to 1.4 km in
+  the town, thinner for a camera high over the ground (the menu's drone). The map loads no further than the haze's end
+  (`loadR`), and what lies wholly behind it is not drawn. A new place with long views keeps the game's own haze; one
+  shut in by woods or walls gets its own, and `HAZE` becomes a list then.
+- Fuller crowns (`RICH` in `src/world/realtrees.js`; `?crowns=0`): the same tree models and pictures, shaded by the height
+  in the tree, each tree its own green from where it stands, the low sun coming through gold. Nothing built or held.
+- Undergrowth round the track (`src/world/rpl/undergrowth.js`; `?undergrowth=0`): shrubs at the feet of the trees within
+  75 m of the lap, one model (the map's leafy lump, 12 triangles) drawn as copies in one piece. A new track in a wood gets
+  the same from that file, not plants of its own.
+- `node tools/rapla-look-shots.mjs <dir>` (dev server) takes the views round the track with what each draws;
+  `q=rich=0` the same without, `phone` as a phone.
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its

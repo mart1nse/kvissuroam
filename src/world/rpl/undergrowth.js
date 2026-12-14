@@ -1,0 +1,84 @@
+// Rapla's kart track: the undergrowth of the woods round it (Martin, 14 Dec 2026, the richer look tried at Rapla:
+// "Better tree and bush models where you look closest, such as along the tracks"). The map's woods are stems standing
+// in the air photo's dark floor: from the track one looked in under the crowns at bare ground. Now young growth
+// stands at the trees' feet within 75 m of the track, where the eye is: two to five leafy shrubs by every tree (low
+// broad ones and taller ones, each its own green, the darker the deeper in), in the lime's foliage.
+//
+// "Lots of copies of a few models" (Martin the same day): all of it is one model, the map's own leafy lump of 12
+// triangles (realtrees.js), drawn in one go as many copies as there are shrubs: about 1400 on a computer (17 thousand
+// triangles, one piece), 500 on a phone. No picture of its own, nothing that stops a car, no shadow thrown. Built once
+// through the work queue when the car comes within 420 m and the squares it stands in are loaded.
+import * as THREE from 'three';
+import { jobs } from '../../jobs.js';
+import { still } from '../../still.js';
+import { RAPLA_LAP } from '../../race/circuit.js';
+import { realTreeKit } from '../scenery.js';
+import { inOpen } from './kart.js';
+
+const P = RAPLA_LAP.pts, N = P.length;
+const CENTRE = [60, -20], REACH = 75;
+// the squares the undergrowth stands in: the track's box and REACH past it
+const BOX = [[-95, -230], [220, -230], [-95, 185], [220, 185], [60, -20], [-95, -20], [220, -20], [60, -230], [60, 185]];
+const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
+  const group = still(new THREE.Group());
+  group.name = 'rapla undergrowth';
+  scene.add(group);
+  let built = false, count = 0;
+  function* build() {
+    const lump = realTreeKit()?.lump();
+    if (!lump) return;                           // (?trees=old: the simple trees have no foliage to give)
+    const at = [];
+    // (each tree's distance from the lap's line, the nearest of its points: 2 m apart, near enough for this)
+    const trees = [];
+    world.treesNear(CENTRE[0], CENTRE[1], 330, (s, i) => trees.push(s.trees[i * 6], s.trees[i * 6 + 2]));
+    for (let t = 0; t < trees.length; t += 2) {
+      const x = trees[t], z = trees[t + 1];
+      let d = Infinity;
+      for (let i = 0; i < N; i += 2) { const q = (x - P[i][0]) ** 2 + (z - P[i][1]) ** 2; if (q < d) d = q; }
+      d = Math.sqrt(d);
+      if (d > REACH) continue;
+      // (fewer the deeper in: every tree at the edge, one in three at the far end; a phone a third of that)
+      if (hash(x, z) > (1.1 - 0.75 * (d / REACH)) * (phone ? 0.36 : 1)) continue;
+      const n = 2 + Math.floor(hash(z, x) * 3.6);
+      for (let k = 0; k < n; k++) {
+        const a = hash(x + k * 3.1, z) * 6.283, r = 0.7 + hash(x, z + k * 5.3) * 3.6;
+        const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+        if (inOpen(px, pz)) continue;            // (the track's own grass stays mown)
+        at.push(px, pz, d, hash(px, pz));
+      }
+      if (jobs.late()) yield;
+    }
+    count = at.length / 4;
+    if (!count) return;
+    const im = new THREE.InstancedMesh(lump.geometry, lump.material, count);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      const x = at[i * 4], z = at[i * 4 + 1], deep = at[i * 4 + 2] / REACH, h = at[i * 4 + 3];
+      // a low broad shrub, or one in three a taller one
+      const tall = hash(z, x) < 0.34, w = tall ? 1.7 + h * 1.4 : 1.4 + h * 1.2, hi = tall ? 1.8 + h * 1.9 : 0.7 + h * 0.9;
+      p.set(x, world.heightAt(x, z) - 0.08, z);
+      q.setFromAxisAngle(up, h * 6.283);
+      im.setMatrixAt(i, m.compose(p, q, sc.set(w, hi, w)));
+      // (its own green: darker and bluer deeper in under the crowns, some yellowed)
+      const g = 0.6 + 0.28 * hash(x * 1.7, z) - 0.2 * deep, warm = hash(x, z * 2.3);
+      im.setColorAt(i, col.setRGB(g * (0.8 + 0.3 * warm), g, g * (0.82 - 0.2 * warm)));
+      if (i % 200 === 199 && jobs.late()) yield;
+    }
+    im.instanceMatrix.needsUpdate = true;
+    im.name = 'undergrowth';
+    im.matrixAutoUpdate = false;
+    yield;
+    group.add(im);
+  }
+  return {
+    info: () => ({ built, count }),
+    update(car) {
+      if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
+      if (!BOX.every((q) => world.ready(q[0], q[1]))) return;
+      built = true;
+      jobs.add(build, 'rapla undergrowth');
+    },
+  };
+}

@@ -53,8 +53,10 @@ const geo = await p.evaluate(async (SM) => {
   const dc = [0];
   for (let k = 1; k < D.pts.length; k++) dc.push(dc[k - 1] + Math.hypot(D.pts[k][0] - D.pts[k - 1][0], D.pts[k][1] - D.pts[k - 1][1]));
   for (let k = 0; k < D.pts.length; k++) {
-    const [x, z, y] = D.pts[k], g = w.heightAt(x, z);
-    if (dc[k] >= D.track[0] && dc[k] <= D.track[1]) { o.under.push(w.surfaceAt(x, z, g)); o.clear.push([+(dc[k] - D.track[0]).toFixed(1), +(y - D.slab - g).toFixed(2)]); }
+    // (the ground a bus drives on: a kerb's 13 cm ramp by the pit lane, a bump the place adds, is no lane, and whether a
+    // point of the deck's line falls on it changes with centimetres of the line)
+    const [x, z, y] = D.pts[k], gh = w.heightAt(x, z), g = gh - D.ground[k] > 0.05 && gh - D.ground[k] < 0.2 ? D.ground[k] : gh;
+    if (dc[k] >= D.track[0] && dc[k] <= D.track[1] + 0.05) { o.under.push(w.surfaceAt(x, z, g)); o.clear.push([+(dc[k] - D.track[0]).toFixed(1), +(y - D.slab - g).toFixed(2)]); }
     if (dc[k] >= D.track[0] - 9 && dc[k] < D.track[0]) o.clear.push([+(dc[k] - D.track[0]).toFixed(1), +(y - D.slab - g).toFixed(2)]);
   }
   o.width = D.track[1] - D.track[0];

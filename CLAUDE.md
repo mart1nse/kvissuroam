@@ -225,6 +225,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   in the tree, each tree its own green from where it stands, the low sun coming through gold. Nothing built or held. And a
   crown is boughs with air between them: gaps the sky shows through and shade round each gap, from three sines of the
   place in the tree in the trees' own program (no picture, no new program), and the leaves near the stem darker.
+  A far tree's flat picture also keeps how near each bough stood to the eye that took it, in the half of its cover
+  that nothing used (0.5 the far side, 1 the near side: `snapshot`), and the flat tree is shaded by it, so a far
+  crown has a body at no memory.
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
   broadleaves a poplar. Each record gets the width its kind has for its height and an Estonian wood's mix (pine and

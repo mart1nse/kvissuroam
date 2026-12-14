@@ -431,7 +431,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   "perhaps add the initial apex pack, move the tires everywhere one meter away from the road (except jumps)"): the
   gravel is 3.2 m wider on the inside from the tabletop's foot round the bend (`WIDE`; the ground there is flat within
   10 cm in the lidar), and the bends' tyres lie a metre clear of the gravel's edge, the jumps' at it (`put(i, side, 1)`
-  in `supermoto.js`).
+  in `supermoto.js`). And "Move the tires aswell in the apex": a tyre set out from its own course point lay on the
+  gravel another point's width had put there, and the photo's own sand runs 1.5 m past the paint inside that bend, so
+  a bend's tyres are now moved to a metre from the border wherever it runs, counted from the gravel as it is seen
+  (`SOFT`, the paint's fade; a bend's fifth figure in `BENDS` is more for the photo's sand), and the low second jump's
+  inside tyre is the bend's.
 - The bridge's look (Martin, the same evening: "created/painted with plain colors ... no depth, details and grain etc.
   perhaps convert it to a more virtual cool looking bridge"): still one merged mesh of flat faces in their own colours,
   now multiplied by a grain picture of four tiles (`grainAtlas` in `supermoto.js`, 256 pixels, 128 on a phone: steel

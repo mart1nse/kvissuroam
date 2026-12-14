@@ -40,9 +40,11 @@ import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { trackEdge } from '../../race/trackedge.js';
 import { kartLamps, lampSolids } from './lamps.js';
+import SM from '../../race/raplasm.json';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
+const SM_GRASS = typeof location === 'undefined' || !/[?&](smgrass|rich)=0/.test(location.search);
 const HW = Array.isArray(RAPLA_LAP.hw) ? RAPLA_LAP.hw : P.map(() => RAPLA_LAP.hw);
 // the lap's right-hand normal at each point (x, z; z grows south): (-tz, tx) of the direction along it
 const NORM = P.map((_, i) => {
@@ -530,6 +532,15 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
 
     // ---- the tall grass along the edges and behind the kerbs (tallgrass.js; last, as it waits for its colour picture)
     yield* tallGrass(group, world, { P, HW, NORM, N }, grassBegins, { phone, inside: inOpen, box: [-60, -170, 165, 130] });
+    // ---- and along the supermoto loop's gravel (Martin, 14 Dec 2026: "also use all the other tricks around the gravel
+    // track too (new nice grass etc)"): the same blades from 0.4 m past each border, three fifths as many a metre;
+    // the loop's middle and half width from its two borders, which the course's own line does not halve
+    if (SM_GRASS) {
+      const n = SM.pts.length, mid = SM.L.map((l, i) => [(l[0] + SM.R[i][0]) / 2, (l[1] + SM.R[i][1]) / 2]);
+      const hw = SM.L.map((l, i) => Math.hypot(SM.R[i][0] - l[0], SM.R[i][1] - l[1]) / 2);
+      const norm = SM.L.map((l, i) => { const dx = SM.R[i][0] - l[0], dz = SM.R[i][1] - l[1], d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; });
+      yield* tallGrass(group, world, { P: mid, HW: hw, NORM: norm, N: n }, () => 0.4, { phone, thin: 0.6 });
+    }
     done = true;
   }
 

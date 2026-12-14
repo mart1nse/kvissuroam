@@ -22,7 +22,7 @@ ORTHO = os.path.join(ROOT, 'public/data/rpl/ortho')
 META = json.load(open(os.path.join(ROOT, 'public/data/rpl/meta.json')))
 SIZE, G0 = META['sector']['size'], META['sector']['grid0']
 PER = {(sx, sz): n for sx, sz, n in META['sector']['list']}
-X0, Z0, X1, Z1, RES = -62.0, -172.0, 166.0, 132.0, 0.5
+X0, Z0, X1, Z1, RES = -114.0, -172.0, 166.0, 132.0, 0.5      # (from x -114 since the supermoto loop's grass, 14 Dec)
 L = json.load(open(os.path.join(ROOT, 'src/race/rapla.json')))
 P = np.array(L['pts'], float); HW = np.array(L['hw'], float); N = len(P)
 T = np.roll(P, -1, 0) - np.roll(P, 1, 0); T /= np.linalg.norm(T, axis=1)[:, None]; NR = np.stack([-T[:, 1], T[:, 0]], 1)
@@ -54,6 +54,17 @@ for q in range(N * 4):
     for d in np.arange(-(hw + out[1, q]), hw + out[0, q] + 1e-9, 0.2):
         x, z = c + n * d; cc, rr = int((x - X0) / RES), int((z - Z0) / RES)
         if 0 <= rr < H and 0 <= cc < W: mask[rr, cc] = True
+# and the supermoto loop's gravel with 0.8 m past its borders (src/race/raplasm.json), for the grass along it
+SM = json.load(open(os.path.join(ROOT, 'src/race/raplasm.json')))
+SL, SR = np.array(SM['L'], float)[:, :2], np.array(SM['R'], float)[:, :2]
+for i in range(len(SL)):
+    j = (i + 1) % len(SL)
+    for f in np.arange(0, 1, 0.2):
+        a, b = SL[i] * (1 - f) + SL[j] * f, SR[i] * (1 - f) + SR[j] * f
+        w = np.hypot(*(b - a)); u = (b - a) / max(w, 1e-6)
+        for d in np.arange(-0.8, w + 0.8 + 1e-9, 0.2):
+            x, z = a + u * d; cc, rr = int((x - X0) / RES), int((z - Z0) / RES)
+            if 0 <= rr < H and 0 <= cc < W: mask[rr, cc] = True
 near = distance_transform_edt(mask, return_distances=False, return_indices=True)
 pic = pic[near[0], near[1]]
 pic = np.stack([gaussian_filter(pic[..., k], 0.6) for k in range(3)], -1)

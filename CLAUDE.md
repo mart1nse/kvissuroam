@@ -280,6 +280,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   "a very large part of the view"): they stood unlit, bright in the trees' shade and dull in the sun. Every blade
   takes the light as flat ground does whichever way it faces, the shadows fall on it, a tip glows with the low sun
   behind it, and the blades sway from the clock on the graphics card. One program, the same blades.
+  The supermoto loop's gravel has the same blades along both borders (`SM_GRASS` in `src/world/rpl/kart.js`;
+  `?smgrass=0`; he: "use all the other tricks around the gravel track too (new nice grass etc)"): the same call and
+  program, six tenths as thick (`thin`), from 0.4 m past the gravel. Their colours come from the same picture, whose
+  frame now begins at x -114 (`tools/race/rapla-grass-colours.py`, which needs scipy; the gravel is filled from the
+  ground beside it, so no blade is gravel-brown).
 - The kart track's worn racing line and tyre marks (`src/world/rpl/kartline.js`; `?pline=0`; he, of the painted lilac
   tarmac: "perhaps it is possible to add more character there aswell"): baked from the drives logged there, as
   Audru's (`CITY=rapla node tools/race/lap-lines.mjs fetch`, then `python3 tools/race/lap-line-bake.py rapla bake`;

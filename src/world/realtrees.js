@@ -202,6 +202,58 @@ function spruceBough(g, ox, oy, variant) {
   g.stroke();
 }
 
+// The spruce at the kart track's wood (RICH): the bough above is a feather of long needles in a herringbone. A
+// spruce's bough carries twigs that hang from it like a curtain, each forking once more, thick with needles of two or
+// three pixels: dark in the body, paler at the ends, ragged along its sides with air between the hanging twigs.
+function spruceSpray(g, ox, oy, variant) {
+  const r = rng(577 + variant * 104729);
+  g.lineCap = 'round';
+  const drift = (r() - 0.5) * 34, tip = 226;
+  const spine = (t) => [128 + drift * t * t, 14 + (tip - 14) * t];
+  const twigs = [];
+  const hang = (x0, y0, ang, len, d, depth) => {
+    const x1 = x0 + Math.sin(ang) * len, y1 = Math.min(238, y0 + Math.cos(ang) * len);
+    twigs.push([x0, y0, x1, y1, d, depth]);
+    if (depth < 1 && len > 22) {
+      const n = 2 + Math.floor(len / 30);
+      for (let i = 0; i < n; i++) {
+        const u = 0.25 + 0.6 * (i + r() * 0.6) / n, s = i % 2 ? 1 : -1;
+        hang(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, ang * 0.5 + s * (0.35 + r() * 0.3), len * (0.3 + r() * 0.22), d * 0.8 + r() * 0.2, depth + 1);
+      }
+    }
+  };
+  let k = 0;
+  for (let y = 18; y < tip - 10; y += 7.5) {
+    const t = (y - 14) / (tip - 14), side = k++ % 2 ? 1 : -1;
+    if (r() < 0.12) continue;                                                       // a gap in the curtain
+    const len = (18 + 84 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.8)) * (0.6 + r() * 0.6) * (variant < 2 ? 1 : 0.86);
+    const [sx, sy] = spine(t);
+    hang(sx, sy, side * (0.55 + r() * 0.4), len, r(), 0);
+  }
+  twigs.sort((a, b) => a[4] - b[4]);
+  for (const [x0, y0, x1, y1, d, depth] of twigs) {
+    const len = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(x1 - x0, y1 - y0);
+    // the twig's dark body keeps its cover from far away
+    g.strokeStyle = `hsl(${118 + r() * 14},28%,${10 + d * 7}%)`;
+    g.lineWidth = depth ? 3 : 4;
+    g.beginPath(); g.moveTo(ox + x0, oy + y0); g.lineTo(ox + x1, oy + y1); g.stroke();
+    g.lineWidth = 1;
+    const n = Math.floor(len / 1.1);
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, px = x0 + (x1 - x0) * u, py = y0 + (y1 - y0) * u;
+      if (px < 20 || px > 236) continue;
+      const na = ang + (i % 2 ? 1 : -1) * (0.5 + r() * 0.9), nl = 2.6 + r() * 2.6;
+      g.strokeStyle = `hsl(${108 + r() * 30},${24 + r() * 16}%,${17 + d * 18 + r() * 10 + (u > 0.8 ? 9 : 0)}%)`;
+      g.beginPath(); g.moveTo(ox + px, oy + py); g.lineTo(ox + px + Math.sin(na) * nl, oy + Math.min(242, py + Math.cos(na) * nl)); g.stroke();
+    }
+  }
+  g.strokeStyle = 'hsl(22,24%,14%)';
+  g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(ox + 128, oy + 14);
+  for (let t = 0.1; t <= 0.9; t += 0.1) g.lineTo(ox + spine(t)[0], oy + spine(t)[1]);
+  g.stroke();
+}
+
 // Pine: bursts of long paired needles at the twig ends, more of them pointing up than down.
 function pineTufts(g, ox, oy, variant) {
   const r = rng(808 + variant * 15485863);
@@ -681,6 +733,8 @@ const TIER_GLSL = `
 // tree, a sum per corner); every tree its own strength and cast of green, from where it stands (a wood was one green
 // all through); and the low sun coming through the far side's leaves gold, not lime. Nothing built or held for it.
 const RICH = RAPLA && !(typeof location !== 'undefined' && /[?&](crowns|rich)=0/.test(location.search));
+// (a touch of late summer in the broadleaves there, Martin: "where the leaves are starting to catch just a touch of colour"; ?autumn=0 without)
+const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
 
 // Shared by the close tree and the flat one: each tree draws itself only on its side of LOD,
 // sways in the wind, and lets some sun through its leaves.
@@ -696,6 +750,7 @@ function treeMaterial(map, uniforms, opts) {
         uniform float uTime;
         uniform float uLod;
         varying float vLeaf;
+        varying float vOwn;
         varying vec3 vObj;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         float tier = 0.0;
@@ -719,8 +774,10 @@ function treeMaterial(map, uniforms, opts) {
         gl_Position = projectionMatrix * mvPosition;
         ${RICH ? `{
           float own = fract(sin(dot(floor(root.xz * 4.0), vec2(127.1, 311.7))) * 43758.5453), hue = fract(own * 7.31);
+          vOwn = own;
           vColor.rgb *= mix(0.46, 1.0, smoothstep(0.1, 0.95, position.y)) * (0.74 + 0.3 * own) * mix(vec3(1.02, 0.97, 0.74), vec3(0.8, 0.95, 1.02), hue);
         }` : ''}
+        ${RICH ? '' : 'vOwn = 0.0;'}
         vLeaf = ${opts.flat ? '1.0' : 'step(uv.x, 0.51)'};
         vObj = position;
         ${RICH && !opts.flat ? `// a crown is dark inside, where its own leaves stand between the sky and the leaf
@@ -733,7 +790,7 @@ function treeMaterial(map, uniforms, opts) {
         ${opts.lod < 0 ? `if (tier > 2.5 && dCam > max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)})
             && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n        varying float vLeaf;\n        varying vec3 vObj;')
+      .replace('#include <common>', '#include <common>\n        varying float vLeaf;\n        varying float vOwn;\n        varying vec3 vObj;')
       // Further off, the picture's smaller copies average the leaves with the gaps between them, their cover drops under
       // alphaTest and the crown melts away from the top down, leaving bare stems (Martin, 1 Dec 2026, the Pirita start:
       // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
@@ -760,8 +817,20 @@ function treeMaterial(map, uniforms, opts) {
           vec3 q = vObj * vec3(15.0, 19.0, 15.0);
           float n = sin(q.x + 1.7 * sin(q.y * 0.9)) * sin(q.y + 1.3 * sin(q.z)) * sin(q.z + 1.9 * sin(q.x * 1.1));
           float crown = vLeaf * smoothstep(0.22, 0.4, vObj.y);
-          diffuseColor.a *= 1.0 - 0.95 * crown * smoothstep(0.34, 0.6, n);
-          diffuseColor.rgb *= 1.0 - 0.3 * crown * smoothstep(-0.1, 0.34, n);
+          // (Martin, that evening: "if moving towards the edges more light comes through the tree. Also more inside
+          // there might be some parts or patches with less leaves": the gaps open wider towards the crown's edge, and
+          // in a few broad patches of it the leaves are thin)
+          float edge = smoothstep(0.16, 0.48, ${opts.flat ? 'abs(vObj.x)' : 'length(vObj.xz)'});
+          float thin = ${opts.flat ? '0.0' : 'smoothstep(0.25, 0.75, sin(vObj.x * 6.0 + 1.0 + vOwn * 9.0) * sin(vObj.y * 7.0 + vObj.z * 5.0))'};
+          float open = ${opts.flat ? '0.0' : '0.13 * edge + 0.2 * thin'};
+          diffuseColor.a *= 1.0 - 0.95 * crown * smoothstep(0.34 - open, 0.6 - open, n);
+          diffuseColor.rgb *= 1.0 - 0.3 * crown * (1.0 - 0.5 * edge) * smoothstep(-0.1, 0.34, n);
+          ${opts.autumn ? `{
+            // late summer: the first leaves turning, in patches, more on one tree than on its neighbour
+            float an = sin(vObj.x * 8.0 + vOwn * 40.0) * sin(vObj.y * 10.0 + vOwn * 17.0) + 0.5 * sin(vObj.z * 13.0 + vObj.y * 5.0 + vOwn * 5.0);
+            float au = ${opts.autumn.toFixed(2)} * (0.25 + 1.5 * fract(vOwn * 13.7)) * smoothstep(0.5, 1.1, an + 0.45 * edge) * vLeaf * smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.r);
+            diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(1.95, 1.25, 0.3), vec3(2.1, 0.95, 0.3), step(0.8, fract(vOwn * 29.3))), min(1.0, au));
+          }` : ''}
           // (and the leaves that catch the light stand out from those that do not: the picture's own lights lifted)
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
           diffuseColor.rgb *= (0.86 + 0.75 * smoothstep(0.05, 0.3, lum) * vLeaf) * mix(1.0, ${(opts.lift || 1).toFixed(2)}, vLeaf);
@@ -772,10 +841,11 @@ function treeMaterial(map, uniforms, opts) {
         #if NUM_DIR_LIGHTS > 0
           // sunlight coming through the leaves on the far side of the crown
           float through = max(0.0, dot(-normal, directionalLights[0].direction)) * 0.5 + 0.12;
+          ${RICH ? `through *= 0.75 + 1.5 * smoothstep(0.16, 0.48, ${opts.flat ? 'abs(vObj.x)' : 'length(vObj.xz)'});` : ''}
           reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * ${RICH ? 'vec3(1.0, 0.8, 0.36)' : 'vec3(0.95, 1.0, 0.45)'};
         #endif`);
   };
-  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}:${RICH}:${opts.lift || 1}`;
+  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}:${RICH}:${opts.lift || 1}:${opts.autumn || 0}`;
   return mat;
 }
 
@@ -859,7 +929,7 @@ const dome = (t) => Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.6);
 const SPECIES = {
   // lime or maple: a full, even, rounded crown
   0: {
-    fill: [50, 86, 34], halfW: 0.62, sway: 0.13, through: 0.3,
+    fill: [50, 86, 34], halfW: 0.62, sway: 0.13, through: 0.3, autumn: 0.4,
     draw(g) {
       cells(g, (g2, x, y, v) => leafClump(g2, x, y, v, { seed: 11, shape: 'lime', size: [11, 6], hue: [80, 24], light: [17, 23], sat: [32, 16], twigs: 22, loose: 190 }));
       furrowBark(g, BARK, 224, AH, 71, '#5b5149', '26,22,20', '150,138,122');
@@ -870,13 +940,13 @@ const SPECIES = {
   },
   // silver birch
   1: {
-    fill: [58, 92, 36], halfW: 0.5, sway: 0.16, through: 0.3,
+    fill: [58, 92, 36], halfW: 0.5, sway: 0.16, through: 0.3, autumn: 0.55,
     draw(g) { cells(g, birchTwig); birchBark(g, BARK, 224, AH); darkBark(g, DARK, 224, AH); },
     geo: birchGeometry,
   },
   // oak: low, wide and lumpy on a thick stem, heavy crooked limbs
   2: {
-    fill: [42, 72, 30], halfW: 0.68, sway: 0.09, through: 0.24,
+    fill: [42, 72, 30], halfW: 0.68, sway: 0.09, through: 0.24, autumn: 0.22,
     draw(g) {
       cells(g, (g2, x, y, v) => leafClump(g2, x, y, v, { seed: 23, shape: 'oak', size: [13, 6], hue: [76, 22], light: [14, 20], sat: [28, 16], twigs: 20, loose: 170 }));
       furrowBark(g, BARK, 224, AH, 81, '#4a4038', '16,13,12', '128,116,100');
@@ -887,7 +957,7 @@ const SPECIES = {
   },
   // poplar: a tall narrow column, limbs swept up against the stem
   3: {
-    fill: [48, 84, 36], halfW: 0.4, sway: 0.2, through: 0.32,
+    fill: [48, 84, 36], halfW: 0.4, sway: 0.2, through: 0.32, autumn: 0.35,
     draw(g) {
       cells(g, (g2, x, y, v) => leafClump(g2, x, y, v, { seed: 37, shape: 'poplar', size: [10, 5], hue: [84, 24], light: [18, 22], sat: [30, 16], twigs: 24, loose: 200 }));
       furrowBark(g, BARK, 224, AH, 91, '#716d5f', '34,32,28', '170,166,148');
@@ -900,7 +970,7 @@ const SPECIES = {
   4: {
     fill: [30, 58, 36], halfW: 0.56, sway: 0.07, through: 0.14, lift: 1.3,
     draw(g) {
-      cells(g, spruceBough);
+      cells(g, RICH && !/[?&]spray=0/.test(location.search) ? spruceSpray : spruceBough);
       furrowBark(g, BARK, 224, AH, 61, '#5a4840', '24,18,16', '140,118,104', 260);
       furrowBark(g, DARK, 224, AH, 62, '#3a2e2a', '14,11,10', '110,92,82', 160);
     },
@@ -945,12 +1015,12 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     species[id] = {
       near: cards ? near : null,
       stem: near.userData.stem,
-      nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, flat: false }),
+      nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false }),
       far: flatGeometry(sp.halfW),
       // where there are no close trees to take over, the flat one is drawn at every distance
-      farMat: treeMaterial(picture, uniforms, { alphaTest: 0.45, lod: cards && lod ? -1 : 0, sway: sp.sway * 0.6, through: sp.through, lift: RICH && sp.lift || 1, flat: true }),
+      farMat: treeMaterial(picture, uniforms, { alphaTest: 0.45, lod: cards && lod ? -1 : 0, sway: sp.sway * 0.6, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: true }),
       // for a hand-placed tree that is always drawn in full (the row on the start straight)
-      soloMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, flat: false }),
+      soloMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false }),
     };
     if (!cards) { near.dispose(); atlas.dispose(); }
   }
@@ -962,6 +1032,6 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
   const lump = () => (species[0] ? { geometry: (lumpGeo ||= lumpGeometry()), material: species[0].soloMat } : null);
   // a young tree of species `id`: its flat picture's two crossed sheets (6 triangles) drawn at every distance, for
   // many small copies at a wood's edge (src/world/rpl/undergrowth.js). The species' own picture; one material each.
-  const sapling = (id) => (species[id] ? { geometry: species[id].far, material: (young[id] ||= treeMaterial(pictures[id], uniforms, { alphaTest: 0.45, lod: 0, sway: SPECIES[id].sway * 0.5, through: SPECIES[id].through, lift: RICH && SPECIES[id].lift || 1, flat: true })) } : null);
+  const sapling = (id) => (species[id] ? { geometry: species[id].far, material: (young[id] ||= treeMaterial(pictures[id], uniforms, { alphaTest: 0.45, lod: 0, sway: SPECIES[id].sway * 0.5, through: SPECIES[id].through, lift: RICH && SPECIES[id].lift || 1, autumn: AUTUMN && SPECIES[id].autumn || 0, flat: true })) } : null);
   return { species, bush, lump, sapling, update(t) { uniforms.uTime.value = t; }, setLod(m) { uniforms.uLod.value = m; } };
 }

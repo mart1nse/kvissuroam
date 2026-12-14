@@ -232,6 +232,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   needle is five pixels, so its boughs fork twice and carry small round bursts of short needles, and its crown is
   fewer cards in plates with the orange limbs showing (fewer triangles than before). The gaps in a crown are finer,
   and lit leaves stand out from shaded ones (`lift` a species). Looked at in `tools/treelab.html` one species at a time.
+  The spruce the same way (`spruceSpray`; `?spray=0` the old bough): twigs that hang from the bough like a curtain,
+  each forking once, with needles of two or three pixels over a dark body, where it was a feather of long needles.
+  The free photo sets looked at for this (ambientcg, CC0) hold single leaves and bark, no whole boughs: a leaf is
+  five pixels on a card, so a photographed leaf shows nothing a painted one does not. A bough's photo would.
+  And the crowns' light (he, that evening: "if moving towards the edges more light comes through the tree. Also more
+  inside there might be some parts or patches with less leaves ... a touch of late summer early autumn where the
+  leaves are starting to catch just a touch of colour"): the gaps open wider towards a crown's edge and in a few
+  broad thin patches, the sun through the leaves is stronger at the edge, and the broadleaves have the first gold in
+  patches, more on one tree than on its neighbour (`autumn` a species, none on the conifers; `?autumn=0`). Lines in
+  the trees' own program, as the gaps are.
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
   broadleaves a poplar. Each record gets the width its kind has for its height and an Estonian wood's mix (pine and
@@ -316,6 +326,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   (the noise sheet at four more sizes, where there is a mirror), `line` is the film on the racing line against 1 for
   the rest (the damp picture's red is where the drives do not go), `puddle` is the grass's puddles and `damp` the
   tarmac's alone, and the dew is the lawn wet in broad patches that mirror faintly, one read with the pools'.
+  And `patch` (0 as it stands; he, later: "a slider for general tarmac mirror patchiness ... not an even flat mirror,
+  but with some texture and character to it") breaks the film into broad patches of a few metres, gone in some and
+  half again as strong in others (the noise sheet at two more sizes).
   The supermoto loop's gravel is damp too (the picture's blue, the look's `gravel` 0.8; he: "for the gravel part,
   perhaps also add some dampness to it to get a nice mirroring"): broad darker patches between the gravel's borders
   and muddy water standing in a few dozen hollows, a mirror as the grass's puddles are, none on the bridge. The
@@ -347,7 +360,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   sharpness and none on the bottom rungs (`applyFx`), and not in the looks the car's paint mirrors. He, an hour on: the
   dust "a lot smaller specks" (`speck` 0.35), and the leaves "fairly one dimensional": those are now sixty sheets of
   two triangles in a leaf's outline that tumble over two axes as they fall, lit by the side the sun is on (`leaves`
-  1, under 1 fewer of them).
+  1, under 1 fewer of them). They fall only where trees stand (he: "make the falling leaves happen only near trees"): a
+  picture of 64 pixels over 384 m round the track with a soft spot of 9 m at every tree, made once in the work queue
+  when the leaves are wanted, read where each leaf is.
 - A fog that is all round (the look's `mist`, 0 as it stands; he: "is the haze really the fog? what if there was some
   general fog around"): the haze only begins some way off, so near things are clear; `mist` puts its beginning behind
   the camera (`placeHaze`), no new drawing. He, with the fog at 0.1 ("the fog is cool, make sure that when light is coming onto

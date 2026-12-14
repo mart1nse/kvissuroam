@@ -23,6 +23,8 @@ const ROWS = [
   ['mirror', 'CAR PAINT MIRRORS', 0, 4, 0.1],
   ['shaft', 'SUN SHAFTS', 0, 2, 0.05],
   ['lens', 'LENS STREAK', 0, 2, 0.05],
+  ['cloud', 'CLOUD BAND', 0, 1.2, 0.05],
+  ['dust', 'DUST AND LEAVES', 0, 3, 0.1],
   ['curve', 'CONTRAST', 0, 0.9, 0.02],
   ['sat', 'COLOUR', 0.7, 1.5, 0.01],
   ['vig', 'DARK CORNERS', 0, 1.4, 0.02],

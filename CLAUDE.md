@@ -248,6 +248,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   - How strongly the paint shows it is the look's `mirror` (1.8; a clear coat gives back a twenty-fifth of what is
     before it, and at 1 the wood could hardly be told). `node tools/look-test.mjs` holds that the looks go on a
     desktop's Rapla page and nowhere else.
+- A band of evening clouds low in the sky (`CLOUDS` in the sky's program, `src/world/sky.js`; `?clouds=0`; the look's
+  `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
+  the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with
+  the level would jump).
+- Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`): one piece of 420
+  points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics card from the clock, nothing
+  worked out on the page; only within 450 m of the kart track, half of them under full sharpness and none on the
+  bottom rungs (`applyFx`), and not in the looks the car's paint mirrors.
 - Trying values (`lookGet` and `lookPut` in `src/main.js`): the address takes them by name,
   `?set=glow:1.2,blur:1,haze1:350,streak:1.5`, and `?tune=1` puts sliders for them on the screen (`src/tune.js`, loaded
   only then; a phone's fold away at the bottom's middle) with COPY for that same line. What he sends back goes into the

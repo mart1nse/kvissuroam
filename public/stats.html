@@ -530,7 +530,7 @@
     h += card('Browser language', null, bars(rowsOf(t.lang, function (k) { return ({ et: 'Estonian', en: 'English', ru: 'Russian', fi: 'Finnish', lv: 'Latvian', de: 'German' })[k] || 'Other'; })));
     h += card('New or returning', 'Returning: the browser has played before (it has a driver name or car saved).', bars([['new', (t.ret || {}).new || 0], ['returning', (t.ret || {}).back || 0]], { keep: true }));
     h += card('Steering with', 'Share of driving time.', bars(rowsOf(t.inp, function (k) { return ({ kb: 'keyboard', pad: 'gamepad', wheel: 'steering wheel', touch: 'touch screen' })[k] || k; }), { show: dur }));
-    h += card('Camera', 'Share of driving time.', bars(rowsOf(t.view, function (k) { return k === 'drone' ? 'drone view' : 'chase camera'; }), { show: dur }));
+    h += card('Camera', 'Share of driving time.', bars(rowsOf(t.view, function (k) { return k === 'drone' ? 'drone view' : k === 'close' ? 'close chase' : k === 'bonnet' ? 'bonnet view' : k === 'bumper' ? 'bumper view' : 'chase camera'; }), { show: dur }));
 
     // hour of day
     var hours = t.hour || {}, hm = 1;

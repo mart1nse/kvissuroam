@@ -217,6 +217,7 @@ import { setUnrutted } from './world/roadtex.js';
 import { setPaintScale } from './world/paintscale.js';
 import { createSpectate } from './spectate.js';
 import { createSideCam } from './sidecam.js';
+import { createCarCams } from './carcams.js';
 import { createIdlePark, alwaysJudged, REST_S } from './idlepark.js';
 import { createRecorder } from './race/replay.js';
 import { dragCam, plan as dragPlan, checkShots as dragCheck, packPair as dragPack, unpackPair as dragUnpack } from './race/dragreplay.js';
@@ -641,7 +642,9 @@ function lookFlow(dt, who) {
   // (the car: a ball of 2.6 m round its middle, as the camera sees it; standing still too, for the sun's shafts)
   flowP.set(who.x, who.y + 0.6, who.z).applyMatrix4(camera.matrixWorldInverse);
   const d = -flowP.z;
-  if (d < 0.6) look.flow(ex, ey, len, camera.aspect, 0.5, 0.5, 0, 0);
+  // (from the car itself: BUMPER sees nothing of it, BONNET has the bonnet along the bottom of the picture)
+  if (eyeOn && mode === 'drive') look.flow(ex, ey, len, camera.aspect, 0.5, -0.05, camView === 'bonnet' ? 0.4 : 0, camView === 'bonnet' ? 0.17 : 0);
+  else if (d < 0.6) look.flow(ex, ey, len, camera.aspect, 0.5, 0.5, 0, 0);
   else look.flow(ex, ey, len, camera.aspect, flowP.x / d * P[0] * 0.5 + 0.5, flowP.y / d * P[5] * 0.5 + 0.5, 2.6 / d * P[0] * 0.5, 2.6 / d * P[5] * 0.5);
 }
 // The sun in the frame, for its shafts through the trees (the finish's `sun`, src/look.js; Martin, 14 Dec 2026, of the
@@ -3653,11 +3656,12 @@ optEl.addEventListener('click', (e) => {
 });
 // KEYBOARD (desktop): every key and what it does, for the keys chosen in CONTROLS and the car driven (src/keylist.js);
 // written only while that section is open, and only when it changed
+const MORE_CAMS = params.get('cams') === '1' || (RAPLA && params.get('cams') !== '0');   // (C's views from the car: see VIEWS)
 const keyListEl = $('#opt-keylist');
 let keyListShown = '';
 function showKeyList() {
   if (isTouch || !keyListEl || !optOpen.has('keys') || optEl.classList.contains('hidden')) return;
-  const html = keyListHtml({ wasd: input.wasd, manual: manualBox, drag: DRAG, boost: !!car?.spec.thrusters, fans: !!car?.spec.fanDown, full: canFull });
+  const html = keyListHtml({ wasd: input.wasd, manual: manualBox, drag: DRAG, boost: !!car?.spec.thrusters, fans: !!car?.spec.fanDown, full: canFull, cams: MORE_CAMS });
   if (html !== keyListShown) keyListEl.innerHTML = keyListShown = html;
 }
 showSections();
@@ -3980,13 +3984,21 @@ function showPedals() {
 // C: the chase camera or a drone following the car from above
 let droneYaw = 0;
 const droneDir = new THREE.Vector2(0, -1);   // the car's travel direction, averaged (x, z)
-let camView = localStorage.getItem('kvissuroam.view') === 'drone' ? 'drone' : 'chase';
+// (and since 14 Dec 2026 in Rapla, Martin: "more camera angles to be toggled under C. first is the current one, then a closer
+// follow angle than the current one, then bonnet? and then front of car without other things visible": CLOSE, BONNET and
+// BUMPER between the chase camera and the drone; the eyes on the car itself from its own shape, src/carcams.js; ?cams=1
+// tries them in any city, ?cams=0 is the page without; MORE_CAMS is set over the key list)
+const VIEWS = MORE_CAMS ? ['chase', 'close', 'bonnet', 'bumper', 'drone'] : ['chase', 'drone'];
+let camView = VIEWS.includes(localStorage.getItem('kvissuroam.view')) ? localStorage.getItem('kvissuroam.view') : 'chase';
+const carCams = createCarCams();
 input.on('KeyC', unlessMap(() => {
   if (sideCam.side) { sideCam.off(); return; }   // (from a side view C goes back to the one it left)
-  camView = camView === 'chase' ? 'drone' : 'chase';
-  droneYaw = camYaw; droneDir.set(Math.sin(camYaw), -Math.cos(camYaw));
+  camView = VIEWS[(VIEWS.indexOf(camView) + 1) % VIEWS.length];
+  if (camView === 'drone') { droneYaw = camYaw; droneDir.set(Math.sin(camYaw), -Math.cos(camYaw)); }
   try { localStorage.setItem('kvissuroam.view', camView); } catch {}
 }));
+let closeMix = camView === 'close' ? 1 : 0;   // 0 = the chase camera's distance, 1 = CLOSE's; eased
+let eyeOn = false;                            // a view from the car itself (BONNET, BUMPER) placed the camera this frame
 // 0 = chase, 1 = drone; slides between them in VIEW_BLEND seconds when C is pressed. Both rigs are worked
 // out around the car every frame and the camera is placed between them, so it never trails the car.
 const VIEW_BLEND = 0.8;
@@ -4590,7 +4602,11 @@ function frame(ts) {
     const roofOver = (x, z) => world.ceilAt(x, z, tg.y + 0.3);
     const roofNear = Math.min(roofOver(tg.x, tg.z), roofOver(tg.x + Math.sin(tg.yaw) * 7, tg.z - Math.cos(tg.yaw) * 7), roofOver(tg.x - cx * 4, tg.z - cz * 4)) < Infinity ? 1 : 0;
     camRoof = camSnap ? roofNear : camRoof + (roofNear - camRoof) * ease(3);
-    const wantDist = (6.4 + (cs.dist ?? 0) + Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof);
+    // (CLOSE: 0.75 of the distance and the eye a quarter lower, eased over half a second either way)
+    const wantClose = camView === 'close' || (!!WV && (camView === 'bonnet' || camView === 'bumper')) ? 1 : 0;
+    closeMix = camSnap ? wantClose : closeMix + (wantClose - closeMix) * ease(5);
+    const near = smooth(closeMix);
+    const wantDist = (6.4 + (cs.dist ?? 0) + Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.25 * near);
     const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
     // how steeply the ground falls away ahead (positive downhill), read off the ground itself
     if (!tg.airborne && !tg.inWater) {
@@ -4614,7 +4630,7 @@ function frame(ts) {
     camTop0 = top;
     // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
     const down = Math.max(0, camSlope);
-    const eye = 2.35 + (cs.up ?? 0), eyeLook = 1.15 + (cs.look ?? 0);
+    const eye = (2.35 + (cs.up ?? 0)) * (1 - 0.26 * near), eyeLook = (1.15 + (cs.look ?? 0)) * (1 - 0.12 * near);
     camPos.set(tg.x - cx * camDist, camY + eye + (1.9 - eye) * camRoof + camDist * down * 1.35 * (1 - camRoof), tg.z - cz * camDist);
     // (kept over the ground under it; in a tunnel not lifted by the deck beside it, and kept under the ceiling)
     const floor = world.heightAt(camPos.x, camPos.z) + 0.9, ceil = camRoof > 0 ? roofOver(camPos.x, camPos.z) : Infinity;
@@ -4665,6 +4681,13 @@ function frame(ts) {
       camPos.lerp(dronePos.set(tg.x - dx * h * 0.55, camY + h, tg.z - dz * h * 0.55), dw);
       camLook.lerp(droneLook.set(tg.x + dx * ahead, camY, tg.z + dz * ahead), dw);
       wantFov += (55 - wantFov) * dw; warp *= 1 - dw;
+    }
+    // BONNET and BUMPER: bolted to the body as it is drawn (its lean on the springs too), no easing in or out: a cut, as
+    // a broadcast's onboard. Our own car only: watching somebody, those two are CLOSE (their model's shape is not ours to read)
+    eyeOn = false;
+    if ((camView === 'bonnet' || camView === 'bumper') && !WV && !(ctl.look && !board?.open) && model) {
+      eyeOn = carCams.pose(camView, model, elapsed, camPos, camLook);
+      if (eyeOn) { wantFov = (camView === 'bonnet' ? 64 : 68) + warp * 4; camSwoop = 0; }
     }
     // Waiting on the drag strip's line (Martin 27 Nov 2026: "raise the camera and tilt it around a bit, so you can see if
     // someone has arrived. always try to show at least half of the other car's place too. cam lock to usual driving
@@ -4954,7 +4977,7 @@ window.__game = !devHook ? { hitches } : {
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, haze, look, reflect, rplGreen: () => rplGreen };
+  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, rplGreen: () => rplGreen };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

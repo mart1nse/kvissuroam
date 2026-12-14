@@ -208,6 +208,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     the way it looks: none from the side views, from high over the car (the C view), while the view comes down to the
     car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. They go with the
     glow's rungs. What they cost a phone's card is not known either: `?set=blur:0` is the page without.
+  - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
+    `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small
+    picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the
+    sun, not over the car, and with the glow's rungs. An even pattern sets the reads off, the same in every frame
+    (a changing one sparkled).
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
     `src/main.js`; `?lookdown=1` the frame as sharp as the level): the scene's drawing saved is about what the pass costs.
     No frame rate can be measured without a graphics card: what the pass costs a real phone is read in the options

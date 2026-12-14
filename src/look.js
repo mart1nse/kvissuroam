@@ -78,6 +78,7 @@ const FINISH = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap;    // the frame, as it would have gone to the screen
 uniform sampler2D tGlow;
+uniform sampler2D tBright; // the glow's second step: the bright parts at an eighth of the size, not spread
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
@@ -85,6 +86,8 @@ uniform vec3 uDark, uLight;
 uniform vec4 uFlow;        // the streaks of speed: the point the picture streams out of (xy, across the frame), their
                            // half length at the screen's edge in screen heights (z; 0: none), the screen's width over its height (w)
 uniform vec4 uKeep;        // the car in the frame, its middle (xy) and half sizes (zw): it stays sharp
+uniform vec3 uSun;         // the sun in the frame (xy; it may be off the frame's edge) and how much the camera faces it (z; 0: not)
+uniform float uShaft, uLens;
 varying vec2 vUv;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // (a read along a streak: nothing of the car is drawn out into the road beside it)
@@ -123,8 +126,44 @@ void main() {
     }
   }
   vec3 g = texture2D(tGlow, vUv).rgb;
+  vec3 more = vec3(0.0);
+  // The sun's shafts through the trees: the bright parts' own small picture (the sky round the sun, dark where a crown
+  // stands before it: the glow's second step, an eighth of the frame's size, not yet spread) read ten times along the line from here to the sun, so
+  // each gap between the trees throws its light out and each crown its shade. Only what is near the sun in the frame
+  // gives light, only for a camera that faces it, and the reads begin at a different part of their spacing in each
+  // pixel, as the streaks of speed do.
+  if (uSun.z * uShaft > 0.0) {
+    vec2 a = vec2(uFlow.w, 1.0), to = uSun.xy - vUv;
+    float far = length(to * a);
+    // (not over the car: it stands before the trees the light comes through)
+    vec2 kq = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
+    float k = uSun.z * uShaft * smoothstep(1.1, 0.1, far) * smoothstep(0.7, 1.3, length(kq));
+    if (k > 0.002) {
+      // (an even pattern from pixel to pixel, the same in every frame: no sparkle)
+      float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      vec3 s = vec3(0.0);
+      for (int i = 0; i < 10; i++) {
+        float f = (float(i) + j) * 0.097;
+        vec3 q = texture2D(tBright, vUv + to * f).rgb;
+        s += q * q * smoothstep(0.55, 0.05, far * (1.0 - f));
+      }
+      more += s * (k / 10.0) * vec3(1.0, 0.84, 0.7);
+    }
+  }
+  // A lens's streak across the brightest lights: the glow's picture read to both sides, only what is far over the
+  // glow's beginning (the sun, a lamp, a brake light near by), a little towards pink as such glass gives it.
+  if (uLens > 0.0) {
+    vec3 s = vec3(0.0);
+    float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.00583715, 0.06711056)))) - 0.5;
+    for (int i = 1; i <= 5; i++) {
+      float o = (float(i) + j) * 0.05 / uFlow.w, w = 0.36 - float(i) * 0.06;
+      vec3 l = texture2D(tGlow, vUv + vec2(o, 0.0)).rgb, r = texture2D(tGlow, vUv - vec2(o, 0.0)).rgb;
+      s += (max(l * l - 0.55, 0.0) + max(r * r - 0.55, 0.0)) * w;
+    }
+    more += s * uLens * vec3(1.0, 0.72, 0.95);
+  }
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
-  c = sqrt(c * c + g * g * uGlow);
+  c = sqrt(c * c + g * g * uGlow + more);
   c = c / (1.0 + max(max(c.r, max(c.g, c.b)) - 1.0, 0.0));               // (over white: down, colour kept)
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(c, c * c * (3.0 - 2.0 * c), uCurve);
@@ -145,7 +184,7 @@ export const LOOKS = {
   // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
   // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
   // 0.4 for 0.3, the corners 0.6 for 0.42)
-  rapla: { knee: 0.72, glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6 },
+  rapla: { knee: 0.72, glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
@@ -165,10 +204,11 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const down = mat(DOWN, { tMap: { value: null }, uPx: v2() });
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
   const fin = mat(FINISH, {
-    tMap: { value: null }, tGlow: { value: null }, uPx: v2(), uSharp: { value: look.sharp }, uTime: { value: 0 },
+    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, uPx: v2(), uSharp: { value: look.sharp }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
+    uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 },
   }, stretch ? { SHARP: '' } : {});
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
@@ -219,6 +259,10 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
       fin.uniforms.uFlow.value.set(ex, ey, glow ? len * (look.blur || 0) * 0.034 : 0, aspect);
       fin.uniforms.uKeep.value.set(kx, ky, kw, kh);
     },
+    // The sun for this frame: where it is across the frame (0 to 1, y up; it may lie outside) and how much the camera
+    // faces it (0: not at all, no shafts). The shafts' strength is the look's `shaft`, the lens's streak `lens`; both
+    // are read from the glow's picture and go with it.
+    sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
     frame,
     // what the scene's own drawing is drawn into this frame (the smoke's point sizes go by its height)
@@ -254,8 +298,9 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
             pass(upM, upT[i]); from = upT[i];
           }
         }
-        fin.uniforms.tMap.value = frame.texture; fin.uniforms.tGlow.value = from.texture; fin.uniforms.uPx.value.set(1 / w, 1 / h);
+        fin.uniforms.tMap.value = frame.texture; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture; fin.uniforms.uPx.value.set(1 / w, 1 / h);
         fin.uniforms.uGlow.value = glow ? look.glow : 0;
+        fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0;
         if (stretch) fin.uniforms.uSharp.value = up > 1 ? look.sharp : 0;
         fin.uniforms.uTime.value = (t = (t + 0.618) % 64);
         pass(fin, was);

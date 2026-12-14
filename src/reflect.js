@@ -95,7 +95,8 @@ void main() {
 // it, and a wood under an evening sky is not much before it; over 1 the sharp levels are written that much brighter,
 // the blurred ones less and less, down to the soft light's own level, which stays as it is). Returns null where the
 // sky's picture is not of the kind this builds on (then the scene keeps the sky's).
-export function createReflect(renderer, sky, mirror = { value: 1 }) {
+// every: frames a look takes (2 on phones: a look every other frame, nothing drawn in between).
+export function createReflect(renderer, sky, mirror = { value: 1 }, { every = 1 } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -189,7 +190,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }) {
   if (!ok) { env.dispose(); world.dispose(); return null; }
 
   const ROUND = FACES.length + 2;        // frames a round: the five looks, then the levels in two goes
-  let on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false;
+  let tick = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; };
   return {
@@ -218,6 +219,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }) {
       }
       was.set(at.x, at.y, at.z); placed = true;
       since += dt;
+      if (every > 1 && (tick = (tick + 1) % every) !== 0) return;
       if (step < FACES.length) {
         if (step === 0) {
           // (the round begins: it shows from its end to the next one's end, so the look is taken from where the car

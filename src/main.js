@@ -741,7 +741,8 @@ function placeHaze(x, z) {
 // from and to (m), the tarmac's sheen and sun streak (SHEEN in src/world/terrain.js).
 const SHEEN_ON = RICH && params.get('sheen') !== '0';
 // (and how strongly a car's paint and glass show the place round it, src/reflect.js: 1 as much light as is there)
-const REFLECT_ON = RICH && !xlow && (params.get('reflect') === '1' || (!isTouch && params.get('reflect') !== '0'));
+// (phones too since the evening of 14 Dec, Martin: "Car reflections on phone?": a lighter look round there, REFLECT_PHONE below)
+const REFLECT_ON = RICH && !xlow && params.get('reflect') !== '0';
 const MIRROR = { value: 2 };
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
@@ -828,8 +829,8 @@ function applyFx() {
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
-  // device has shown it has the room for; ?reflect=1 on any rung at full sharpness)
-  fxReflect = k === 1 && (l.shadow >= 2048 || params.get('reflect') === '1');
+  // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
+  fxReflect = k === 1 && (l.shadow >= (isTouch ? 1024 : 2048) || params.get('reflect') === '1');
   audio.setLite(k < 0.5);
   terrain?.setCoarse(coarseStep());
 }
@@ -871,10 +872,15 @@ if (resume) $('#loadmsg').textContent = 'The graphics were reset while you were 
 // "noticed also that the car has reflections too. however they are made to update with lower fps than the actual
 // world"; src/reflect.js): a look round from the car, a part of it a frame, written over the sky's picture in the one
 // environment every material reads. Desktops, on the graphics levels with the full shadow (`fxReflect` in applyFx);
-// ?reflect=0 the sky alone, ?reflect=1 tries it on a phone.
+// ?reflect=0 the sky alone (phones: the lighter look round below).
 // (with the cloud band as the address set it, ?set=cloud:1: the picture is made once, a slider moved later changes the sky alone)
-const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material.uniforms.uCloud.value, amber: sky.material.uniforms.uAmber.value, size: REFLECT_ON ? 512 : 256 });
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR) : null;
+const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material.uniforms.uCloud.value, amber: sky.material.uniforms.uAmber.value, size: REFLECT_ON && !isTouch ? 512 : 256 });
+// A phone's look round is lighter (Martin, 14 Dec 2026 evening: "Car reflections on phone?"): pictures of 256 pixels
+// (about 8 MB on the card for both cubes), one look every other frame (a round about four times a second), and a
+// thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
+// a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
+const REFLECT_PHONE = isTouch;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { every: REFLECT_PHONE ? 2 : 1 }) : null;
 scene.environment = reflect ? reflect.texture : skyEnv;
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
@@ -883,13 +889,14 @@ scene.environmentIntensity = 0.9;
 // is drawn), our own car out of it, every tree its flat picture, the sharp ground only within 25 m, the coarse ground's squares within 120 m and nothing that is
 // small from where the look is taken or only worth drawing from near (haze.aside in src/still.js).
 const REFLECT_THIN = { ground: 25, far: 120, small: 0.03 };
+const REFLECT_THIN_PHONE = { ground: 15, far: 80, small: 0.05 };
 const groundUnder = (x, z) => (world?.ready(x, z) ? world.heightAt(x, z) : NaN);
 const lookRound = (cam, draw) => {
   const me = model?.group, meOn = !!me && me.visible, skyOn = sky.visible;
   if (me) me.visible = false;
   sky.visible = false;
   treesFlat(true);
-  try { haze.aside(cam, REFLECT_THIN, draw); } finally { treesFlat(false); sky.visible = skyOn; if (me) me.visible = meOn; }
+  try { haze.aside(cam, REFLECT_PHONE ? REFLECT_THIN_PHONE : REFLECT_THIN, draw); } finally { treesFlat(false); sky.visible = skyOn; if (me) me.visible = meOn; }
 };
 
 // The picture is drawn at the size of its own box on the page, and follows that box, not only the window's resize

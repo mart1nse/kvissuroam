@@ -14,7 +14,7 @@ import { createHitches, outside } from './hitches.js';
 import { createHighPace } from './highpace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
-import { createBuildings, createTrees, updateTrees, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
+import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
@@ -4858,6 +4858,7 @@ function frame(ts) {
   edge.mat.uniforms.uTime.value = elapsed;
   // less detail at speed: the leafy trees nearer, small far things left out (src/speedcut.js)
   { const c = speedCut.feed(camera.position, rawDt); if (c !== speedCutAt) { speedCutAt = c; setTreeSpeed(1 - TREE_CUT * c); haze.small = SMALL_CUT * c; terrain?.setCoarseFast(c >= COARSE_CUT); } }
+  treeShadowBox(lights.sun.target.position, lights.sunOffset, lights.sun.shadow.camera.right);      // (which leafy trees the shadow pass draws: src/world/scenery.js)
   updateTrees(elapsed, camera.position);
   kuuni?.frame(dt, camera);                       // the Anderson's hologram turns to the camera
   tileTimer -= dt;

@@ -166,10 +166,14 @@ const LORRY1 = alongLine(WALL1, 1.02, 0.71).map(([x, z, tx, tz]) => [x + tz * 1.
 // blocks, where they are a stiff spring, as the Audru rallycross's)
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 // low boards on the infield: [a, b, height, colour of the face]
-const BOARDS = [[[15.0, -89.3], [15.5, -78.75], 1.0, 0xe9e7e2]];
+const BOARDS = [];       // (none left: both were plastic barriers in truth, BLOCKS3 and BLOCKS4)
 // the long barrier's other half, on from the two-deep tyre row on the infield of the long right-hander: red and white
 // moulded plastic barriers, a little higher than the tyres (Martin, 14 Dec 2026, with a race frame; a low dark board before)
 const BLOCKS3 = alongLine([[68.2, -66.6], [56.5, -50.1]], 1.47, 0.73).map(([x, z, tx, tz], k) => [x, z, Math.atan2(tz, tx), k % 2 ? 2 : 1]);
+// (the white board that stood by the infield: the same plastic blocks, Martin 14 Dec 2026 with a still of his video: "the
+// other currently white barrier is also this pyramidal shape more, white than reds, but still a few reds too": from
+// the end the karts come to first red, white, red, then white)
+const BLOCKS4 = alongLine([[15.0, -89.3], [15.5, -78.75]], 1.47, 0.73).map(([x, z, tx, tz], k) => [x, z, Math.atan2(tz, tx), k === 0 || k === 2 ? 1 : 2]);
 // the paddock's cabins: [x, z, yaw, length, depth, height, colour]
 const CABINS = [[-5.3, 84.4, 0.52, 4.6, 3.6, 2.7, 0xe4e4e0], [-8.4, 76.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a], [-7.2, 79.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a]];
 // the wooden hut by the trees outside the first bend's exit: [x, z of its middle, its turn]; on his drone shot the foot
@@ -307,7 +311,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   // the first bend's wall: its lorry tyres (src/cars/tyrewall.js through tyredraw.js, as the Audru rallycross's) and its blocks
   const lorry = givingWall(world, [...LORRY1.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3, top: false })), ...LORRY2.map(([x, z, nx, nz]) => ({ x, z, bx: -nx, bz: -nz, room: 0.3 }))], 'rapla first bend', LORRY);
   const blocks = wrapBlocks(world, [...BLOCKS1, ...BLOCKS2], { phone, shadows });
-  const plastics = wrapBlocks(world, BLOCKS3, { phone, shadows, plastic: true });
+  const plastics = wrapBlocks(world, [...BLOCKS3, ...BLOCKS4], { phone, shadows, plastic: true });
   // what stops a car: the boards, the cabins, the hut, the tent's legs, the karts, the flag poles
   const solids = [];
   for (const [a, b] of BOARDS) solids.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.atan2(-(b[1] - a[1]), b[0] - a[0]), hx: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, hz: 0.1 });

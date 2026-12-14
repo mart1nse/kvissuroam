@@ -86,6 +86,23 @@ def put(ss, nn, wd, eps=0.025):
     out.append([wd] + [[round(float(x), 2), round(float(z), 2)] for x, z in W])
 
 
+# The grid's own frame: the lap's middle line wobbles by 0.15 m about nine lap points before the line (the pit lane's
+# line joins the right edge there), and four lines straight in the lap's frame took the wobble with them (Martin, 14 Dec
+# 2026, circling it on a screenshot: "straighten the kink that the start grid has in the middle"). From GRID_S on the
+# grid is laid along the straight from the middle line's point there to the start line's, the lap's own curve before
+# it, the two blended over three lap points.
+GRID_S = -17.0
+_ga = world(GRID_S, 0.0); _gd = world(0.0, 0.0) - _ga; _gl = float(np.linalg.norm(_gd)); _gd = _gd / _gl; _gn = np.array([-_gd[1], _gd[0]])
+def grid_world(s, n):
+    s = np.asarray(s, float); n = np.asarray(n, float)
+    straight = _ga + _gd * ((s - GRID_S) / -GRID_S * _gl)[..., None] + _gn * n[..., None]
+    k = np.clip((s - (GRID_S - 3)) / 3, 0, 1); k = (k * k * (3 - 2 * k))[..., None]
+    return world(s, n) * (1 - k) + straight * k
+def put_grid(ss, nn, wd, eps=0.025):
+    W = rdp(grid_world(np.asarray(ss, float), np.asarray(nn, float)), eps)
+    out.append([wd] + [[round(float(x), 2), round(float(z), 2)] for x, z in W])
+
+
 # ---- the grid: four lines along, their distance from the middle read at four rows; the boxes' fronts
 along = {'L1': [-2.94, -3.0, -3.06, -3.19], 'L2': [-0.81, -0.94, -0.94, -1.06], 'R1': [0.94, 1.0, 1.06, 1.06], 'R2': [3.06, 3.06, 3.19, 3.19]}
 sm = np.array([-22, -16, -10, -3.75]); fit = {k: np.polyfit(sm, v, 1) for k, v in along.items()}
@@ -93,9 +110,9 @@ at = lambda k, s: np.polyval(fit[k], s)
 crossL = [-25.25, -23.14, -21.08, -19.05, -17.06, -15.03, -13.04, -11.04, -9.11, -7.09, -5.09, -3.07, -1.07]
 crossR = [-24.94, -23.04, -21.11, -19.12, -17.12, -15.13, -13.16, -11.14, -9.11, -7.15, -5.15, -3.16, -1.16]
 for k, c in (('L1', crossL), ('L2', crossL), ('R1', crossR), ('R2', crossR)):
-    ss = np.arange(c[0], 0.01, 0.5); ss[-1] = 0; put(ss, at(k, ss), 0.11)
-for s in crossL: put([s, s], [at('L1', s), at('L2', s)], 0.11)
-for s in crossR: put([s, s], [at('R1', s), at('R2', s)], 0.11)
+    ss = np.arange(c[0], 0.01, 0.5); ss[-1] = 0; put_grid(ss, at(k, ss), 0.11)
+for s in crossL: put_grid([s, s], [at('L1', s), at('L2', s)], 0.11)
+for s in crossR: put_grid([s, s], [at('R1', s), at('R2', s)], 0.11)
 # ---- the start line, edge to edge
 put([0.07, -0.05], [-hw(0) - 0.05, hw(0) + 0.05], 0.24)
 # ---- the pit lane's lines, followed along the photo's own: [seed s, n, from, to]

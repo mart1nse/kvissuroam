@@ -12,24 +12,26 @@
 //  - each tuft takes the colour of the ground photo under it, tree shades and all (kart-grass.jpg, 79 KB, the
 //    game's own ground pictures at 0.5 m a pixel with the tarmac filled in from the grass beside it, by
 //    tools/race/rapla-grass-colours.py; read once and let go), so the band never shows as a stripe of another green;
-//  - a phone and the extra low setup get a third of the tufts, nearer.
+//  - a phone and the extra low setup get a third of the tufts, nearer;
+//  - past the band the whole clearing has thin grass of wider tufts with fewer blades, so the band has no end to see.
 // The taller grass also holds the tyres less and drags them more: world.verge in kart.js (GRIP, DRAG below).
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { DATA } from '../../city.js';
 
 export const GRIP = 0.9, DRAG = 0.03;       // the tall grass's share of plain grass's grip, and its extra rolling drag
-const BAND = 2.4;                           // m of blades outside where the grass begins
+const BAND = 7;                             // m of blades outside where the grass begins, thinning all the way (d = BAND u^3)
+const CELL = 20;                            // m: a square of the clearing's thin grass
 const PIECE = 16;                           // lap points (32 m) a piece
 
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 const X0 = -62, Z0 = -172, RES = 0.5;       // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
 
 // one tuft: blades round its middle, most of them short
-function tuftShape(blades) {
+function tuftShape(blades, spread = 1) {
   const rnd = rndOf(9), pos = [], col = [], nor = [];
   for (let k = 0; k < blades; k++) {
-    const a = rnd() * 6.283, r = 0.02 + rnd() * 0.13, t = rnd(), hgt = 0.045 + 0.105 * t * t * t, w = 0.03 + rnd() * 0.02;
+    const a = rnd() * 6.283, r = (0.02 + rnd() * 0.13) * spread, t = rnd(), hgt = 0.045 + 0.105 * t * t * t, w = 0.03 + rnd() * 0.02;
     const x = Math.cos(a) * r, z = Math.sin(a) * r, ya = rnd() * 6.283, lean = hgt * (0.15 + rnd() * 0.45), la = a + (rnd() - 0.5) * 2;
     pos.push(x - Math.cos(ya) * w / 2, 0, z - Math.sin(ya) * w / 2, x + Math.cos(ya) * w / 2, 0, z + Math.sin(ya) * w / 2, x + Math.cos(la) * lean, hgt, z + Math.sin(la) * lean);
     const top = 0.95 + (hgt / 0.15) * 0.25;
@@ -45,7 +47,8 @@ function tuftShape(blades) {
 
 // track: { P, HW, NORM, N }; begins(side, s): metres out from the white line where the grass begins at lap position s
 // (past a kerb); world: heightAt, surfaceAt. Built in the place's queued job.
-export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false } = {}) {
+// inside(x, z): the track's clearing, for the thin grass over all of it; box: [x0, z0, x1, z1] round it.
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null } = {}) {
   // the ground's colours: asked for first, waited for without holding the frame
   let px = null, pw = 0, ph = 0, done = false;
   const img = new Image();
@@ -59,7 +62,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   while (!done) yield 'wait';
   if (!px) return 0;
   yield 'frame';
-  const PER_M = phone ? 10 : 28, WITHIN = phone ? 30 : 45, TONE = 0.8;      // (TONE: the ground's own shading of its photo)
+  const PER_M = phone ? 13 : 38, WITHIN = phone ? 30 : 45, TONE = 0.8;      // (TONE: the ground's own shading of its photo)
   const shape = tuftShape(phone ? 8 : 10);
   // (unlit, as the ground photo under it is its own light: a lit blade's far side went black)
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -74,7 +77,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         for (let k = Math.round(len * PER_M); k > 0; k--) {
           const f = rnd(), u = rnd(), s = i + f;
           const nx = (NORM[i][0] + (NORM[j][0] - NORM[i][0]) * f) * side, nz = (NORM[i][1] + (NORM[j][1] - NORM[i][1]) * f) * side;
-          const b0 = begins(side, s), d = b0 + BAND * u * Math.sqrt(u);                         // (thickest beside the edge)
+          const b0 = begins(side, s), d = b0 + BAND * u * u * u;                               // (thickest beside the edge)
           const hw = HW[i] + (HW[j] - HW[i]) * f + d;
           const x = P[i][0] + (P[j][0] - P[i][0]) * f + nx * hw, z = P[i][1] + (P[j][1] - P[i][1]) * f + nz * hw;
           const size = 0.9 + rnd() * 0.7, yaw = rnd() * 6.283, shade = TONE * (0.84 + rnd() * 0.3);
@@ -90,6 +93,34 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       }
       if (!mats.length) continue;
       const im = new THREE.InstancedMesh(shape, mat, mats.length);
+      for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
+      im.computeBoundingSphere();
+      im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = false;
+      group.add(im);
+      tufts += mats.length;
+      yield;
+    }
+  }
+  // ---- the rest of the clearing (Martin, 14 Dec 2026, of the band alone: "can you broaden the area the grass is on? it
+  // can be with lower quality in the middle parts of the track that are more far away but currenlty it ends very
+  // shaerply"): thin grass over all of it, wider tufts of fewer blades, in squares of CELL metres; the band above thins
+  // out into it over its 7 m
+  if (inside && box) {
+    const PER_M2 = phone ? 0.4 : 1.6, wide = tuftShape(phone ? 5 : 7, 2.2), eps = 0.25;
+    const grass = (x, z) => world.surfaceAt(x, z) === 0;
+    for (let cx = box[0]; cx < box[2]; cx += CELL) for (let cz = box[1]; cz < box[3]; cz += CELL) {
+      const mats = [], cols = [];
+      for (let k = Math.round(CELL * CELL * PER_M2); k > 0; k--) {
+        if ((k & 31) === 0 && jobs.late()) yield;        // (before a point is turned down: a square outside the clearing turns them all down)
+        const x = cx + rnd() * CELL, z = cz + rnd() * CELL, size = 1 + rnd() * 0.6, yaw = rnd() * 6.283, tall = 0.8 + rnd() * 0.45, shade = TONE * (0.84 + rnd() * 0.3);
+        if (!inside(x, z) || !grass(x, z) || !grass(x + eps, z) || !grass(x - eps, z) || !grass(x, z + eps) || !grass(x, z - eps)) continue;
+        v.set(x, world.heightAt(x, z) - 0.005, z); q.setFromAxisAngle(up, yaw); sc.set(size, tall, size);
+        mats.push(m4.compose(v, q, sc).toArray());
+        const o = (Math.min(ph - 1, Math.max(0, Math.floor((z - Z0) / RES))) * pw + Math.min(pw - 1, Math.max(0, Math.floor((x - X0) / RES)))) * 4;
+        cols.push(c.setRGB(px[o] / 255 * shade, px[o + 1] / 255 * shade, px[o + 2] / 255 * shade, THREE.SRGBColorSpace).toArray());
+      }
+      if (!mats.length) continue;
+      const im = new THREE.InstancedMesh(wide, mat, mats.length);
       for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
       im.computeBoundingSphere();
       im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = false;

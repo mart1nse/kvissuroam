@@ -481,7 +481,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     yield;
 
     // ---- the tall grass along the edges and behind the kerbs (tallgrass.js; last, as it waits for its colour picture)
-    yield* tallGrass(group, world, { P, HW, NORM, N }, grassBegins, { phone });
+    yield* tallGrass(group, world, { P, HW, NORM, N }, grassBegins, { phone, inside: inOpen, box: [-60, -170, 165, 130] });
     done = true;
   }
 

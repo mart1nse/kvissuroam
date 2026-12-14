@@ -4649,13 +4649,13 @@ function frame(ts) {
     const roofOver = (x, z) => world.ceilAt(x, z, tg.y + 0.3);
     const roofNear = Math.min(roofOver(tg.x, tg.z), roofOver(tg.x + Math.sin(tg.yaw) * 7, tg.z - Math.cos(tg.yaw) * 7), roofOver(tg.x - cx * 4, tg.z - cz * 4)) < Infinity ? 1 : 0;
     camRoof = camSnap ? roofNear : camRoof + (roofNear - camRoof) * ease(3);
-    // (CLOSE: 0.68 of the distance, half as much more of it with speed, and the eye a seventh lower, eased over half a second
+    // (CLOSE: 0.715 of the distance (0.68 for an hour: "move the close chase just a bit back again, somewhere in the middle"), half as much more of it with speed, and the eye a seventh lower, eased over half a second
     // either way; a quarter lower and 0.75 at first, Martin: "move it a bit higher", then "just a touch closer. Do not reduce
     // the height. Also reduce the amount of how much the distance grows out when speed grows")
     const wantClose = camView === 'close' || (!!WV && (camView === 'bonnet' || camView === 'bumper')) ? 1 : 0;
     closeMix = camSnap ? wantClose : closeMix + (wantClose - closeMix) * ease(5);
     const near = smooth(closeMix);
-    const wantDist = (6.4 + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.32 * near);
+    const wantDist = (6.4 + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
     const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
     // how steeply the ground falls away ahead (positive downhill), read off the ground itself
     if (!tg.airborne && !tg.inWater) {

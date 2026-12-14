@@ -656,11 +656,13 @@ function treePools(real, world, opts) {
     group.add(im);
     return (pool[type][b] = im);
   };
-  // (every piece is made here, small, nobody driving: a piece grows when its trees outgrow it, as the one pool did)
+  // (every piece is made here, nobody driving, with room for a wood's trees one way, 128 of them at 76 bytes each: a
+  // piece grows when its trees outgrow it, as the one pool did, but a piece that grows is a new piece in a drawing,
+  // and pieces of 24 grew nine times on Rapla's first lap and once on its second, tools/pirita-audit.cjs)
   for (const type in real) if (real[type].near) {
     pool[type] = new Array(BINS).fill(null);
-    for (let b = 0; b < BINS; b++) make(type, b, BINS === 1 ? 256 : 24);
-    if (BINS > 1) make(type, BINS, 96);
+    for (let b = 0; b < BINS; b++) make(type, b, BINS === 1 ? 256 : 128);
+    if (BINS > 1) make(type, BINS, 256);
   }
   let lx = Infinity, lz = Infinity, dirty = true;
   const found = {};

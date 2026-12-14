@@ -61,7 +61,9 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
     };
     const wrap = (name, fn) => { const o = GL[name]; GL[name] = function (...a) { if (window.__rec) fn(a); return o.apply(this, a); }; };
     const area = (a, k) => { const s = a[a.length - 1]; return typeof a[k] === 'number' && typeof a[k + 1] === 'number' && a.length >= 9 ? [a[k], a[k + 1]] : s && s.width ? [s.videoWidth || s.width, s.videoHeight || s.height] : [0, 0]; };
-    const tex = (a, k) => { if (a[1] !== 0) return; const [w, h] = area(a, k); if (w * h < 1e5) return; const [d, s] = stack(); __log.push([__n, 'picture', `${w}x${h}`, d, s, window.__lastObj || '']); };
+    // (the picture's source is kept, to say at the end which material in the scene it belongs to)
+    window.__imgs = [];
+    const tex = (a, k) => { if (a[1] !== 0) return; const [w, h] = area(a, k); if (w * h < 1e5) return; const [d, s] = stack(); const src = a[a.length - 1]; __imgs.push(src && typeof src === 'object' ? src : null); __log.push([__n, 'picture', `${w}x${h}`, d, s, window.__lastObj || '', __imgs.length - 1]); };
     wrap('texImage2D', (a) => tex(a, 3));
     wrap('texSubImage2D', (a) => tex(a, 4));
     wrap('compressedTexImage2D', (a) => tex(a, 3));
@@ -81,7 +83,17 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
   await p.waitForTimeout(25000);
   await p.evaluate(([pts, step]) => { window.__rec = true; __fly(pts.concat([pts[0], pts[1]]), step); }, [pts, step]);
   await p.waitForFunction((n) => window.__n >= n || window.__flyStat?.done, n, { timeout: 3000000, polling: 1000 });
-  const r = await p.evaluate(() => ({ log: __log, frames: __n, programs: __game.renderer.info.programs.length, level: __game.gfx?.level, late: [...__progs.values()].filter((q) => q[0] >= 0).length }));
+  const r = await p.evaluate(() => {
+    // whose picture: every texture of every material in the scene, by its image and by its size
+    const who = new Map(), bySize = {}, g = __game;
+    const note = (t, what) => { if (!t || !t.isTexture) return; const im = t.image || t.source?.data; if (!im) return; const nm = `${what} ${t.name || ''} (${t.constructor.name}, version ${t.version})`; if (!who.has(im)) who.set(im, nm); (bySize[`${im.width}x${im.height}`] ||= new Set()).add(nm); };
+    g.scene.traverse((o) => {
+      let top = o; while (top.parent && top.parent !== g.scene) top = top.parent;
+      for (const m of [o.material].flat()) { if (!m) continue; const nm = `${top.name || top.type}/${o.name || o.type}/${m.name || m.type}`; for (const k in m) note(m[k], `${nm}.${k}`); if (m.uniforms) for (const k in m.uniforms) note(m.uniforms[k]?.value, `${nm}.u.${k}`); }
+    });
+    for (const l of __log) if (l[1] === 'picture') { const im = __imgs[l[6]]; l[6] = (im && who.get(im)) || [...(bySize[l[2]] || ['?'])].slice(0, 3).join(' or '); }
+    return { log: __log, frames: __n, programs: g.renderer.info.programs.length, level: g.gfx?.level, late: [...__progs.values()].filter((q) => q[0] >= 0).length };
+  });
   await b.close();
 
   const inDraw = r.log.filter((l) => l[3]), ahead = r.log.filter((l) => !l[3]);
@@ -100,7 +112,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
   console.log(`  shader programs linked inside a drawing: ${res.programsInDrawing}   (ahead: ${res.programsAhead})   ${res.programsInDrawing ? 'OVER (0)' : 'ok'}`);
   for (const l of progIn) console.log(`     frame ${l[0]}  ${l[5]}  ${l[4]}`);
   console.log(`  pictures sent inside a drawing: ${res.picturesInDrawingMP} MP   (ahead: ${res.picturesAheadMP} MP)   ${res.picturesInDrawingMP ? 'OVER (0)' : 'ok'}`);
-  for (const l of inDraw.filter((l) => l[1] === 'picture')) console.log(`     frame ${l[0]}  ${l[2]}  ${l[5]}  ${l[4]}`);
+  for (const l of inDraw.filter((l) => l[1] === 'picture')) console.log(`     frame ${l[0]}  ${l[2]}  its material: ${l[6]}  (drawn just before: ${l[5]})  ${l[4]}`);
   console.log(`  buffers of over 60 KB sent inside a drawing: ${res.buffersInDrawingMB} MB, at most ${res.buffersMostInAFrameKB} KB in a frame (shown, not judged)`);
   const by = {}; for (const l of inDraw) if (l[1] === 'buffer') { const k = l[5].split('/').slice(0, 2).join('/'); by[k] = (by[k] || 0) + parseInt(l[2]); }
   for (const [k, v] of Object.entries(by).sort((a, c) => c[1] - a[1]).slice(0, 8)) console.log(`     ${Math.round(v)} KB  ${k}`);

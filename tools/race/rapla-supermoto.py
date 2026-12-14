@@ -52,7 +52,9 @@ TARMAC = [(10.4, 2.4), (10.1, -3.6), (7.7, -9.6)]      # with the kart track rou
 HW_GRAVEL, HW_TARMAC, HW_DECK = 3.0, 3.4, 3.0          # m, half the course's width
 # the third jump is 5 m across its top and 8 m from foot to foot (the lidar's ground across it, 14 Dec 2026: Martin of its
 # picture, "should this be wider perhaps? check the data"): its top, m more to the left and to the right, m each way along
-WIDE = [((-94.2, 46.0), 1.2, 0.7, 4), ((-59.9, -0.5), 0, 1.0, 2), ((-53.4, 69.7), 0, 1.5, 3)]
+WIDE = [((-94.2, 46.0), 1.2, 0.7, 4), ((-59.9, -0.5), 0, 1.0, 2), ((-53.4, 69.7), 0, 1.5, 3), ((-52.4, -32.7), 3.2, 0, 9)]
+# (the last of them: the second bend's apex, the ground inside it that he drew a line round on a screenshot, "add the initial
+# apex pack": 3.2 m more gravel on the inside from the tabletop's foot round to the bend's end)
 # ...and the line itself moved onto a jump's middle, m to the left, m each way along (the same review, of all six jumps:
 # the first tabletop's gravel lies 1 m to the left of the line first drawn, the low second jump 1.5 m, the fifth 1 m
 # to the right; the last tabletop, 8 m across, keeps the line the bridge leaves it by and is widened to its right)

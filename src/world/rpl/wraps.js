@@ -312,7 +312,9 @@ function plasticShape() {
   // (shades well under 1: in full sun the lit side of a plain coloured face went pale, the red to salmon)
   const rings = [[L, Wd, 0, 0.5], [L, Wd, 0.13, 0.58], [L - 0.03, Wd - 0.04, 0.16, 0.42], [L - 0.06, Wd - 0.05, 0.2, 0.62], [L - 0.16, 0.085, H - 0.05, 0.66], [L - 0.2, 0.05, H, 0.7]];
   const corner = (r, k) => [r[0] * (k === 0 || k === 3 ? -1 : 1), r[2], r[1] * (k < 2 ? -1 : 1)];
-  const quad = (a, b, c, d, sa, sb) => { for (const [p, sh] of [[a, sa], [b, sa], [c, sb], [a, sa], [c, sb], [d, sb]]) { pos.push(...p); col.push(sh, sh, sh); } };
+  // (wound so that each face looks outwards: wound the other way the near sides were left out and the far sides' insides
+  // showed, Martin 14 Dec 2026: "the pyramids appear to be see through at some angles")
+  const quad = (a, b, c, d, sa, sb) => { for (const [p, sh] of [[a, sa], [c, sb], [b, sa], [a, sa], [d, sb], [c, sb]]) { pos.push(...p); col.push(sh, sh, sh); } };
   for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < 4; k++) quad(corner(rings[i], k), corner(rings[i], (k + 1) % 4), corner(rings[i + 1], (k + 1) % 4), corner(rings[i + 1], k), rings[i][3], rings[i + 1][3]);
   const top = rings[rings.length - 1];
   quad(corner(top, 0), corner(top, 1), corner(top, 2), corner(top, 3), top[3], top[3]);

@@ -181,7 +181,12 @@ const BLOCKS4 = alongLine([[15.0, -89.3], [15.5, -78.75]], 1.47, 0.73).map(([x, 
 const BLOCK5 = [[2.21 + 0.496 * 1.3, 78.07 + 0.868 * 1.3, Math.atan2(0.868, 0.496), 2]];
 const CONES = [[2, 1.4], [5.5, 0.8]].map(([s, out]) => { const i = Math.floor(s), f = s - i, d = HW[i] + (HW[i + 1] - HW[i]) * f + out; return [P[i][0] + (P[i + 1][0] - P[i][0]) * f + NORM[i][0] * d, P[i][1] + (P[i + 1][1] - P[i][1]) * f + NORM[i][1] * d, s * 2.1]; });
 // the paddock's cabins: [x, z, yaw, length, depth, height, colour]
-const CABINS = [[-5.3, 84.4, 0.52, 4.6, 3.6, 2.7, 0xe4e4e0], [-8.4, 76.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a], [-7.2, 79.3, 0.47, 3.2, 2.4, 2.5, 0x6d737a]];
+// (steel site cabins, Martin 14 Dec 2026 with a still of the two by the start straight: "mimic the two hhouses near the
+// start triaght, to look more textured": ribbed blue-grey sheet, white-framed windows towards the track, a darker
+// roof edge gone rusty in places)
+// (the two grey ones stand end to end, their long sides to the track: the air photo's dark roofs are one strip 7.4 m long
+// there; last: the side the row of windows is on, -1 or 1)
+const CABINS = [[-5.3, 84.4, 0.52, 4.6, 3.6, 2.7, 0xaab3bd, 1], [-8.62, 76.18, 0.47 - Math.PI / 2, 3.62, 3.2, 2.5, 0x8793a1, -1], [-6.98, 79.42, 0.47 - Math.PI / 2, 3.62, 3.2, 2.56, 0x94a0ad, -1]];
 // the wooden hut by the trees outside the first bend's exit: [x, z of its middle, its turn]; on his drone shot the foot
 // of its south wall runs from (73.4, 112.9) to (76.4, 115.0). HUT_L along that wall, HUT_D deep; the wall that faces
 // the grid (his race frame at the finish line) is the 4.3 m one with the wide shuttered window
@@ -417,15 +422,34 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     const A = areaKit(world, group, { shadows, fenceColour: 0x8f959b });
     const p = A.p;
     for (const [a, b, hh, c] of BOARDS) { A.bar(a, b, 0.08, 0, hh, c); A.bar(a, b, 0.1, hh, hh + 0.04, 0xd9d6cf); }
-    for (const [x, z, yaw, l, d, hh, c] of CABINS) {
-      const y = h(x, z);
+    for (const [ci, [x, z, yaw, l, d, hh, c, face]] of CABINS.entries()) {
+      const y = h(x, z), F = frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]);
+      const col = new THREE.Color(c), rib = col.clone().multiplyScalar(0.84).getHex(), post = col.clone().multiplyScalar(0.93).getHex();
       p.box(l, hh, d, c, x, y + hh / 2, z, yaw);
-      p.box(l + 0.1, 0.12, d + 0.1, 0x9ea3a8, x, y + hh + 0.06, z, yaw);
-      // a door and a window on the side that faces the pit lane
-      const F = frame([x, z], [Math.cos(yaw), -Math.sin(yaw)]);
-      const [dx, dz] = F.at(-l * 0.25, d / 2 + 0.02), [wx, wz] = F.at(l * 0.2, d / 2 + 0.02);
-      p.box(0.9, 2.0, 0.05, 0x3a3d42, dx, y + 1.0, dz, yaw);
-      p.box(1.2, 0.8, 0.05, 0x2d3946, wx, y + 1.5, wz, yaw);
+      // the sheet's ribs on all four sides (the glass and the door are laid over them), corner posts, a skid under it
+      for (const sg of [-1, 1]) {
+        for (let u = -l / 2 + 0.22; u < l / 2 - 0.1; u += 0.24) { const [rx, rz] = F.at(u, sg * (d / 2 + 0.012)); p.box(0.05, hh - 0.3, 0.025, rib, rx, y + hh / 2 - 0.03, rz, yaw); }
+        for (let v = -d / 2 + 0.22; v < d / 2 - 0.1; v += 0.24) { const [rx, rz] = F.at(sg * (l / 2 + 0.012), v); p.box(0.025, hh - 0.3, 0.05, rib, rx, y + hh / 2 - 0.03, rz, yaw); }
+        for (const sv of [-1, 1]) { const [qx, qz] = F.at(sg * (l / 2 - 0.04), sv * (d / 2 - 0.04)); p.box(0.14, hh, 0.14, post, qx, y + hh / 2, qz, yaw); }
+      }
+      // the roof's edge: a dark band, rusty along parts of it
+      p.box(l + 0.1, 0.2, d + 0.1, 0x6f7780, x, y + hh - 0.02, z, yaw);
+      p.box(l + 0.06, 0.05, d + 0.06, 0x9ea3a8, x, y + hh + 0.1, z, yaw);
+      for (const [u, len, sg] of [[l * 0.22, l * 0.34, 1], [-l * 0.3, l * 0.2, 1], [l * 0.05, l * 0.3, -1]]) { const [rx, rz] = F.at(u, sg * (d / 2 + 0.056)); p.box(len, 0.1 + 0.04 * ((ci + (sg > 0 ? 1 : 0)) % 2), 0.02, 0x8a5b47, rx, y + hh + 0.02, rz, yaw); }
+      // windows in white frames on both long sides, with a sill; the door at one end
+      const win = (u, sg, w) => {
+        const [fx, fz] = F.at(u, sg * (d / 2 + 0.03)), [gx, gz] = F.at(u, sg * (d / 2 + 0.045)), [sx, sz] = F.at(u, sg * (d / 2 + 0.07));
+        p.box(w + 0.16, 1.06, 0.05, 0xe9ecee, fx, y + 1.52, fz, yaw);
+        p.box(w, 0.9, 0.05, 0x3c4a59, gx, y + 1.52, gz, yaw);
+        p.box(0.04, 0.9, 0.06, 0xe9ecee, gx, y + 1.52, gz, yaw);
+        p.box(w + 0.24, 0.04, 0.1, 0xdfe3e6, sx, y + 0.98, sz, yaw);
+      };
+      const m = l > 4 ? 3 : 2;
+      for (let k = 0; k < m; k++) win(-l / 2 + l * (k + 0.5) / m, face, Math.min(1.1, l / m - 0.6));      // (towards the pit lane and the track)
+      win(l * 0.2, -face, 1.0);
+      const [dx, dz] = F.at(-l * 0.25, -face * (d / 2 + 0.03));
+      p.box(0.98, 2.06, 0.05, 0xe9ecee, dx, y + 1.03, dz, yaw);
+      p.box(0.86, 1.96, 0.06, post, dx, y + 1.0, dz, yaw);
     }
     yield;
     {

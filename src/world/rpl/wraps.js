@@ -21,6 +21,8 @@ import { addTyreWall } from '../../cars/tyrewall.js';
 import { haze } from '../../still.js';
 
 export const WRAP_R = 0.42, WRAP_H = 0.8;
+// the track's things mirroring the place (the film here, the black tyres and the lamp posts in kart.js and lamps.js)
+export const SHINE = typeof location === 'undefined' || !/[?&](shine|rich)=0/.test(location.search);
 const TYRES = 4;
 const MASS = 36;                        // kg: four car tyres and the film
 const FALL_V = 3.2;                     // m/s: one shoved faster than this falls over
@@ -205,7 +207,12 @@ function filmPicture(size) {
 let MAT = null;
 function* filmMaterial(phone) {
   if (MAT) return MAT;
-  MAT = phone ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x30302e });
+  // (stretch film is glossy: on a computer it mirrors what the cars' paint mirrors, the sky and the wood round the
+  // track, strongest seen along its skin; Martin, 14 Dec 2026: "the wrapped and non wrapped tires, the barriers ...
+  // could be enhanced and have some mirror reflections". SHINE off, ?shine=0: the plain gloss it had)
+  MAT = phone ? new THREE.MeshLambertMaterial({ vertexColors: true })
+    : SHINE ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, envMapIntensity: 1.6 })
+      : new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 48, specular: 0x30302e });
   yield 'frame';
   MAT.map = filmPicture(phone ? 128 : 256);
   yield;

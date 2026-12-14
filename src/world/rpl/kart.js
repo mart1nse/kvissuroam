@@ -28,7 +28,7 @@ import { kartShape } from '../tln/fkkart.js';
 import { addRattle, RIB } from '../../race/rattle.js';
 import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
-import { wrapBundles, wrapBlocks } from './wraps.js';
+import { wrapBundles, wrapBlocks, SHINE } from './wraps.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
@@ -365,7 +365,8 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
 
     // ---- the black tyre rows: one pile shape, three high
     const pile = tyrePile();
-    const tyreMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    // (rubber has a dull sheen: on a computer the black tyres take a rim of the sky, where they were black shapes in the dusk)
+    const tyreMat = phone || !SHINE ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMapIntensity: 1.4 });
     const list = TYRES.map(([x, z]) => [x + (rnd() - 0.5) * 0.05, h(x, z) - 0.01, z + (rnd() - 0.5) * 0.05, rnd() * 6.283, 1.6 + rnd() * 0.25, C.black]);
     for (const im of instanced(pile, tyreMat, list, 150)) { im.castShadow = shadows; haze.inAside(im, false); group.add(im); }   // (128 triangles a pile: not in the looks the car's paint mirrors)
     yield;
@@ -512,7 +513,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     yield* A.K.finishSteps();
 
     // ---- the neon lamp posts (lamps.js)
-    kartLamps(group, h, { shadows });
+    kartLamps(group, h, { shadows, shine: SHINE && !phone });
     yield;
 
     // ---- the karts in the pit lane

@@ -39,6 +39,7 @@ import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { trackEdge } from '../../race/trackedge.js';
+import { kartLamps, lampSolids } from './lamps.js';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
@@ -334,6 +335,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   for (const [x, z] of KARTS) solids.push({ x, z, yaw: KART_YAW, hx: 0.8, hz: 0.6 });
   for (const [x, z] of [...FLAGS, POLE]) solids.push({ x, z, yaw: 0, hx: 0.06, hz: 0.06 });
   world.addFree([{ x: HUT_MAP[0], z: HUT_MAP[1], yaw: HUT[2], hx: HUT_MAP[3], hz: HUT_MAP[4] }]);     // (the hidden block's walls would stand on as walls nobody sees)
+  solids.push(...lampSolids());      // (the neon lamp posts, lamps.js)
   world.addSolids(solids);
   // the inside kerbs' ramps in the physics (kerbs.js)
   const shapes = kerbShapes(kerbRuns);
@@ -506,6 +508,10 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     { const [x, z] = POLE; p.add(new THREE.CylinderGeometry(0.03, 0.04, 3.6, 6), 0xd8c43a, x, h(x, z) + 1.8, z); }
     yield;
     yield* A.K.finishSteps();
+
+    // ---- the neon lamp posts (lamps.js)
+    kartLamps(group, h, { shadows });
+    yield;
 
     // ---- the karts in the pit lane
     const kartMat = new THREE.MeshLambertMaterial({ vertexColors: true });

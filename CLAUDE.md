@@ -313,6 +313,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   dusk/sky tone, could just be a touch more warmed up / made more amber"): the horizon more gold, the pink towards
   amber, the violet over it towards rose, the cloud band and the haze's own colour with it (`amberPut` in
   `src/main.js`). The picture the cars mirror takes it as the page starts, as it takes `cloud`.
+- Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
+  places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
+  line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the
+  straights, 3.6 m clear of the tarmac, its arm's end over the track's edge 6.9 m up, a tube of unlit pink or cyan
+  along the arm and down the post with a soft halo. Three pieces of copies for all of them, no light of their own;
+  the posts stop a car. A post is left out where another stretch of the track or the gravel loop is within reach.
 - Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`, `speck` and
   `leaves`): one piece of 420 points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics
   card from the clock, nothing worked out on the page; only within 450 m of the kart track, half of them under full

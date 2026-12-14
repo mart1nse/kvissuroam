@@ -35,7 +35,7 @@ const CASES = [
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
 const NAMES = ['glow', 'blur', 'haze1', 'streak', 'gloss', 'mirror', 'damp', 'film', 'dew', 'dusk', 'shaft', 'lens', 'cloud', 'amber', 'mist', 'dust', 'speck', 'leaves', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
-const OPT2 = { glow: 0.35, blur: 0.95, haze1: 500, streak: 1.35, gloss: 0, mirror: 2.8, shaft: 0.8, lens: 1.2, cloud: 1.2, amber: 0.35, damp: 0.55, film: 0.3, dew: 0.5, dusk: 0.5, mist: 0.2, dust: 3.5, speck: 0.1, leaves: 0, curve: 0.4, sat: 0.9, vig: 0.8, haze0: 0, knee: 0.89, spread: 0.55, green: 0.44, grain: 0.01 };
+const OPT2 = { glow: 0.45, blur: 0.85, haze1: 500, streak: 0.8, gloss: 0, mirror: 2.8, shaft: 1.2, lens: 1.15, cloud: 1.1, amber: 0.35, damp: 0.65, film: 0.05, dew: 0, dusk: 0.45, mist: 0.18, dust: 3.6, speck: 0.1, leaves: 0, curve: 0.46, sat: 0.9, vig: 0.8, haze0: 0, knee: 0.89, spread: 0.55, green: 0.44, grain: 0.012 };
 // (option 1: the values as the code has them; a Rapla page opens with option 2 since 14 Dec 2026, LOOK_START)
 const OPT1 = { glow: 0.9, blur: 0.6, haze1: 420, streak: 1, gloss: 1.7, mirror: 2, damp: 1, film: 0.3, dew: 0.5, dusk: 0, shaft: 0.8, lens: 0.5, cloud: 0.7, amber: 0.35, mist: 0, dust: 1, speck: 0.35, leaves: 1, curve: 0.4, sat: 1.08, vig: 0.6, haze0: 12, knee: 0.72, spread: 0.7, green: 0.34, grain: 0.026 };
 const alike = (a, b) => NAMES.every((k) => Math.abs(a[k] - b[k]) < 1e-6);

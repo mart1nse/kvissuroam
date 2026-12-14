@@ -613,24 +613,57 @@ export function treesFlat(on) {
   if (pools) pools.group.visible = !on;
 }
 
+// The pool of a species is in pieces by where its trees stand round the camera, the eight ways of the compass (14 Dec
+// 2026, Rapla, a frame's parts timed: one piece a species held every leafy tree within 160 m all round, so the frame
+// drew those behind the camera as well, and the sun's shadow pass drew every one of them into the shadow, 250
+// thousand of a frame's triangles, though its box is 70 m to each side of the sun's line through the car).
+// - Each piece has the ball that holds its trees, so three.js leaves out the pieces the camera does not face.
+// - The pieces cast no shadows. A species' trees that can stand in the shadow's box are written once more into ONE
+//   piece of its own that casts for them (`treeShadowBox`, told the sun's place by main.js; a margin for the way the
+//   car goes before the next fill): it holds no tree in the frame itself (count 0, nothing drawn) and its trees in
+//   the shadow pass alone, so that pass draws a piece a species, as it did, and not one for each way.
+// The same trees are drawn where they are seen and shade what they shaded.
+const WAYS = 8, SHADE_MARGIN = 16;
+let shadeBox = null;            // { target, offset, half }: the sun's target (it goes with the car), the sun from there, half the box's width
+export function treeShadowBox(target, offset, half = 70) { shadeBox = target ? { target, offset, half } : null; }
+function shadowOnlyNear() { this.count = this.userData.shade; }
+function shadowDone() { this.count = 0; }
 function treePools(real, world, opts) {
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
-  const pool = {};
-  const make = (type, cap) => {
-    const sp = real[type], old = pool[type];
+  // (phones: leafy trees only right round the car and no shadows of them: one piece a species, as it was)
+  const BINS = opts.treeShadows ? WAYS : 1;
+  const pool = {};                     // species -> its pieces, and after them (at BINS) the piece that casts its shadows
+  const make = (type, b, cap) => {
+    const sp = real[type], old = pool[type][b], shade = b === BINS;
     if (old) { group.remove(old); old.dispose(); }
     const im = new THREE.InstancedMesh(sp.near, sp.nearMat, cap);
     im.count = 0;
-    im.castShadow = opts.treeShadows;
-    im.frustumCulled = false;          // the instances move with the camera
+    im.castShadow = BINS > 1 ? shade : opts.treeShadows;
+    im.frustumCulled = BINS > 1 && !shade;       // (one piece: the instances are all round the camera)
+    im.boundingSphere = new THREE.Sphere();
     im.matrixAutoUpdate = false;
     im.setColorAt(0, col.setRGB(1, 1, 1));
+    im.userData.shade = 0;
+    if (shade) { im.onBeforeShadow = shadowOnlyNear; im.onAfterShadow = shadowDone; im.name = 'tree shadows'; }
+    // (how far the model reaches for a tree of height 1 and width 1: up, and out from its stem, with the wind's sway)
+    if (!sp.near.boundingBox) sp.near.computeBoundingBox();
+    const bb = sp.near.boundingBox;
+    im.userData.tall = Math.max(1, bb.max.y) + 0.05;
+    im.userData.wide = Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x), Math.abs(bb.min.z), Math.abs(bb.max.z)) + 0.1;
+    im.visible = false;
     group.add(im);
-    return (pool[type] = im);
+    return (pool[type][b] = im);
   };
-  for (const type in real) if (real[type].near) make(type, 256);
+  // (every piece is made here, nobody driving, with room for a wood's trees one way, 128 of them at 76 bytes each: a
+  // piece grows when its trees outgrow it, as the one pool did, but a piece that grows is a new piece in a drawing,
+  // and pieces of 24 grew nine times on Rapla's first lap and once on its second, tools/pirita-audit.cjs)
+  for (const type in real) if (real[type].near) {
+    pool[type] = new Array(BINS).fill(null);
+    for (let b = 0; b < BINS; b++) make(type, b, BINS === 1 ? 256 : 128);
+    if (BINS > 1) make(type, BINS, 256);
+  }
   let lx = Infinity, lz = Infinity, dirty = true;
   const found = {};
   return {
@@ -641,34 +674,71 @@ function treePools(real, world, opts) {
       // most of the trees' work in a frame, and 50 m/s asked for it every seventh frame)
       if (!dirty && Math.hypot(cam.x - lx, cam.z - lz) < (speedK < 1 ? 10 : 6)) return;
       lx = cam.x; lz = cam.z; dirty = false;
-      for (const type in pool) (found[type] ||= []).length = 0;
+      for (const type in pool) { const f = (found[type] ||= []); for (let b = 0; b < BINS; b++) (f[b] ||= []).length = 0; }
       world.treesNear(cam.x, cam.z, leafy + 10, (s, i) => {
-        const list = s.treeKind && found[s.treeKind[i]];
-        if (!list) return;
+        const bins = s.treeKind && found[s.treeKind[i]];
+        if (!bins) return;
+        const dx = s.trees[i * 6] - cam.x, dz = s.trees[i * 6 + 2] - cam.z, d2 = dx * dx + dz * dz;
         // (a tree deeper in a wood is leafy only nearer: treeDepths)
         const t = s.treeTier ? s.treeTier[i] : 0;
-        if (t) {
-          const dx = s.trees[i * 6] - cam.x, dz = s.trees[i * 6 + 2] - cam.z, r = leafy * TIER_NEAR[t] + 10;
-          if (dx * dx + dz * dz > r * r) return;
-        }
-        list.push(s, i);
+        if (t) { const r = leafy * TIER_NEAR[t] + 10; if (d2 > r * r) return; }
+        bins[BINS === 1 ? 0 : Math.floor((Math.atan2(dz, dx) + Math.PI) * (WAYS / (2 * Math.PI))) % WAYS].push(s, i);
       });
+      // (the shadow's box on the map: 70 m to each side of the sun's line through its target, and along that line as
+      // far as the box's low and high sides meet the ground, further for a tall tree towards the sun; `up`: for ground
+      // that stands higher or lower than the target does)
+      let SB = null;
+      if (BINS > 1 && shadeBox) {
+        const o = shadeBox.offset, hor = Math.hypot(o.x, o.z), len = Math.hypot(hor, o.y);
+        if (hor > 1 && o.y > 1) SB = { x: shadeBox.target.x, z: shadeBox.target.z, ax: o.x / hor, az: o.z / hor, half: shadeBox.half, reach: shadeBox.half * len / o.y + 12 * hor / o.y, cot: hor / o.y, up: 12 };
+      }
       for (const type in pool) {
-        const list = found[type], n = list.length / 2;
-        let im = pool[type];
-        if (n > im.instanceMatrix.count) im = make(type, Math.max(n, im.instanceMatrix.count * 2));
-        for (let k = 0; k < n; k++) {
-          const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees, look = s.treeLook;
-          p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]);
-          q.setFromAxisAngle(up, look[i * 4]);
-          sc.set(rec[i * 6 + 4], rec[i * 6 + 3], rec[i * 6 + 4]);
-          im.setMatrixAt(k, m.compose(p, q, sc));
-          im.setColorAt(k, col.setRGB(look[i * 4 + 1] + (s.treeTier ? s.treeTier[i] * 4 : 0), look[i * 4 + 2], look[i * 4 + 3]));
+        // (the piece that casts this species' shadows: big enough for all its trees found, written as they come)
+        let cast = BINS > 1 ? pool[type][BINS] : null, shaded = 0;
+        if (cast) {
+          let all = 0;
+          for (let b = 0; b < BINS; b++) all += found[type][b].length / 2;
+          if (all > cast.instanceMatrix.count) cast = make(type, BINS, Math.max(all, cast.instanceMatrix.count * 2));
         }
-        im.count = n;
-        im.instanceMatrix.needsUpdate = true;
-        im.instanceColor.needsUpdate = true;
-        list.length = 0;               // do not hold on to sectors
+        for (let b = 0; b < BINS; b++) {
+          const list = found[type][b], n = list.length / 2;
+          let im = pool[type][b];
+          if (!n) { im.count = 0; im.visible = false; continue; }
+          if (n > im.instanceMatrix.count) im = make(type, b, Math.max(n, im.instanceMatrix.count * 2));
+          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, wide = 0;
+          for (let k = 0; k < n; k++) {
+            const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees, look = s.treeLook;
+            const x = rec[i * 6], y = rec[i * 6 + 1] - 0.15, z = rec[i * 6 + 2], h = rec[i * 6 + 3], w = rec[i * 6 + 4];
+            p.set(x, y, z);
+            q.setFromAxisAngle(up, look[i * 4]);
+            sc.set(w, h, w);
+            im.setMatrixAt(k, m.compose(p, q, sc));
+            im.setColorAt(k, col.setRGB(look[i * 4 + 1] + (s.treeTier ? s.treeTier[i] * 4 : 0), look[i * 4 + 2], look[i * 4 + 3]));
+            // (in the shadow's box, or with no box known: it casts)
+            let casts = !!cast;
+            if (cast && SB) {
+              const dx = x - SB.x, dz = z - SB.z, lat = Math.abs(dz * SB.ax - dx * SB.az), along = dx * SB.ax + dz * SB.az, top = h * im.userData.tall + SB.up;
+              if (lat > SB.half + w * im.userData.wide + SHADE_MARGIN || along < -SB.reach - SHADE_MARGIN || along > SB.reach + top * SB.cot + SHADE_MARGIN) casts = false;
+            }
+            if (casts) { cast.setMatrixAt(shaded, m); cast.setColorAt(shaded, col); shaded++; }
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+            if (y < y0) y0 = y; if (y + h * im.userData.tall > y1) y1 = y + h * im.userData.tall;
+            if (w * im.userData.wide > wide) wide = w * im.userData.wide;
+          }
+          // (the ball round this piece's trees: their feet's box up to the tallest crown, and the widest crown past it)
+          im.boundingSphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+          im.boundingSphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + wide + 1;          // (and a metre for the wind)
+          im.count = n;
+          im.visible = true;
+          im.instanceMatrix.needsUpdate = true;
+          im.instanceColor.needsUpdate = true;
+          list.length = 0;               // do not hold on to sectors
+        }
+        if (cast) {
+          cast.userData.shade = shaded;
+          cast.visible = shaded > 0;
+          if (shaded) { cast.instanceMatrix.needsUpdate = true; cast.instanceColor.needsUpdate = true; }
+        }
       }
     },
   };

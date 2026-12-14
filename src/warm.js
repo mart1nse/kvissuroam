@@ -147,6 +147,66 @@ function useFirsts(budget) {
   }
 }
 
+// ---- The shadow pass's programs ahead as well (14 Dec 2026, Rapla, Martin's desktop at the top level: "3 hitches in the
+// last 2 min of driving, longest 116 ms (3 graphics card or browser)"; a lap drawn in a test, tools/drawn-lap.cjs, had
+// three shader programs built inside a drawing, all three the shadow pass's).
+// three.js draws a thing into the sun's shadow with a depth material of its own, and `renderer.compile` knows nothing
+// of that one: its program is built in the drawing in which a new KIND of thing first casts a shadow (a kind: drawn in
+// copies or not, with a picture or without, which sides it shows, with a second set of picture places...). The car's
+// scanned wheels were one such kind, the wrapped tyre bundles' near form another: a wait for the graphics driver each,
+// mid-lap. Here the same program is asked for ahead: a depth material set up as three.js sets its own for that thing
+// (WebGLShadowMap getDepthMaterial), compiled as the shadow pass would have it compiled (drawn into a plain picture, not
+// the screen: no tone curve, light as it is; and by a scene without haze, as the shadow pass has none). three.js keeps
+// programs by what they are made of, so its own depth material then finds this one built. One material is kept for
+// each kind met (it is what holds the program), with a one-pixel picture of our own in place of the thing's.
+const SHADOW_SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+const shadeKinds = new Map();    // kind -> its depth material
+const shadeDone = new WeakSet(); // custom depth materials compiled already
+let shadeInto = null, shadePx = null;
+const attrsOf = (g) => { let k = ''; for (const n of ['uv', 'uv1', 'uv2', 'uv3', 'color']) if (g.attributes[n]) k += n; return k + (g.morphAttributes && Object.keys(g.morphAttributes).length ? 'morph' : ''); };
+function shadowPrograms(roots) {
+  const mats = [];
+  if (!renderer || !renderer.shadowMap.enabled) return mats;
+  const vsm = renderer.shadowMap.type === THREE.VSMShadowMap, probes = [];
+  const visit = (o) => {
+    if (o.castShadow !== true || !(o.isMesh || o.isLine || o.isPoints) || !o.geometry?.attributes) return;
+    if (o.customDepthMaterial !== undefined) {
+      const c = o.customDepthMaterial;
+      if (c && !shadeDone.has(c)) { shadeDone.add(c); probes.push(Object.create(o, { material: { value: c } })); mats.push(c); }
+      return;
+    }
+    for (const m of [o.material].flat()) {
+      if (!m || m.visible === false) continue;
+      const side = m.shadowSide !== null && m.shadowSide !== undefined ? m.shadowSide : vsm ? m.side : SHADOW_SIDE[m.side];
+      const cut = m.alphaToCoverage === true ? 0.5 : m.alphaTest || 0;
+      const kind = [o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '', o.isSkinnedMesh ? 's' : '', o.isBatchedMesh ? 'b' : '', o.isPoints ? 'p' : o.isLine ? 'l' : '', o.morphTexture ? 'mt' : '', attrsOf(o.geometry),
+        side, m.map ? 'm' + (m.map.channel || 0) : '', m.alphaMap ? 'a' + (m.alphaMap.channel || 0) : '', cut > 0 ? 'cut' : '', m.wireframe ? 'w' : '', m.displacementMap && m.displacementScale !== 0 ? 'd' : ''].join('|');
+      if (shadeKinds.has(kind) || (m.displacementMap && m.displacementScale !== 0)) continue;     // (a displaced one: left to its first shadow, none in the game)
+      const d = new THREE.MeshDepthMaterial();
+      d.name = 'shadow ahead';
+      d.side = side; d.alphaTest = cut; d.wireframe = m.wireframe === true;
+      if (m.map || m.alphaMap) {
+        if (!shadePx) { shadePx = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); shadePx.needsUpdate = true; }
+        const px = (t) => { if (!t) return null; if (!t.channel) return shadePx; const c = shadePx.clone(); c.channel = t.channel; return c; };
+        d.map = px(m.map); d.alphaMap = px(m.alphaMap);
+      }
+      shadeKinds.set(kind, d);
+      probes.push(Object.create(o, { material: { value: d } }));
+      mats.push(d);
+    }
+  };
+  for (const r of roots) if (r) { if (r.traverse) r.traverse(visit); else visit(r); }
+  if (!probes.length) return mats;
+  if (!shadeInto) shadeInto = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, generateMipmaps: false });
+  const was = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel(), fog = scene.fog;
+  try {
+    renderer.setRenderTarget(shadeInto);
+    scene.fog = null;
+    renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const q of probes) f(q); } }, camera, scene);
+  } catch (err) { console.warn(err); } finally { scene.fog = fog; renderer.setRenderTarget(was, face, mip); }
+  return mats;
+}
+
 export const warm = {
   // send(texture): puts a picture on the graphics card
   // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
@@ -164,7 +224,14 @@ export const warm = {
   // compile the shaders of everything under `obj` (in the background where the browser can) and make their
   // first use ahead (see firstUse): a promise for when it can be drawn without waiting for them
   // (see-through sheets turned to one go first, src/still.js, so that the program compiled is the one drawn)
-  ready(obj) { onePassOf(obj); return Promise.resolve(renderer.compileAsync(obj, camera, scene)).then(() => firstUse(obj)); },
+  // (and the shadow pass's programs for what casts a shadow under it: shadowPrograms above)
+  ready(obj) {
+    onePassOf(obj);
+    const shade = shadowPrograms([obj]);
+    return Promise.resolve(renderer.compileAsync(obj, camera, scene)).then(() => firstUse(obj)).then(() => (shade.length ? firstUse(new Set(shade)) : undefined));
+  },
+  // the shadow pass's programs for these things, asked for now: their depth materials, for firstUse
+  shadows(roots) { return shadowPrograms(roots); },
   // what `fn` adds to the scene is held back until it is ready to be drawn
   scope(fn) { depth++; try { return fn(); } finally { depth--; } },
   get waiting() { return held.size; },
@@ -198,6 +265,7 @@ export const warm = {
       let mats = [];
       for (const o of list) onePassOf(o);
       try { mats = [...renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const o of list) f(o); } }, camera, scene)]; } catch (err) { console.warn(err); }
+      try { mats.push(...shadowPrograms(list)); } catch (err) { console.warn(err); }      // (and their shadows' programs)
       stage = { list, mats, tex: null, k: 0, t0: now(), shown: 0 };
       return;
     }

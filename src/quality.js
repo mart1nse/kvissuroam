@@ -486,7 +486,9 @@ export function createQuality(hooks, caps, opts = {}) {
     } catch { unlit.length = 0; }
     let ready;
     onePassOf(scene);                        // (see-through sheets in one go first: the program built is the one drawn)
-    try { renderer.shadowMap.enabled = want; sun.castShadow = want; ready = renderer.compileAsync(scene, camera); }
+    let shade = [];
+    // (with the sun's shadow coming on: the shadow pass's own programs too, hooks.shadows: src/warm.js shadowPrograms)
+    try { renderer.shadowMap.enabled = want; sun.castShadow = want; ready = renderer.compileAsync(scene, camera); if (want && hooks.shadows) shade = hooks.shadows([scene]); }
     catch { ready = Promise.resolve(); }
     finally {
       renderer.shadowMap.enabled = was; sun.castShadow = was;
@@ -495,7 +497,8 @@ export function createQuality(hooks, caps, opts = {}) {
     // (then the new programs' first use, a program a frame, before the switch: on an iPhone compiling only
     // asks for them, and the wait for all of them came in the first frame with the new setting; see firstUse
     // in src/warm.js)
-    ready.catch(() => {}).then(() => (warmFor === want && hooks.firstUse ? hooks.firstUse(scene) : null)).catch(() => {}).then(() => {
+    ready.catch(() => {}).then(() => (warmFor === want && hooks.firstUse ? hooks.firstUse(scene) : null)).catch(() => {})
+      .then(() => (warmFor === want && hooks.firstUse && shade.length ? hooks.firstUse(new Set(shade)) : null)).catch(() => {}).then(() => {
       if (warmFor !== want) return;
       warmFor = null;
       // (the first pictures with the sun's shadow build the shadow pass's own programs and the shadow map: a

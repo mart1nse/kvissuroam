@@ -144,6 +144,37 @@ enough to make that happen at DRIVE.
   square, no cost in the place's build). A single garden bush, a thuja or a plant raised in a planter uses the leafy
   bush (`leafyPlants` in streetkit.js; `hedge`, `bushes`, `thuja` in handbuilt.js's areaKit). Grass is `GRASS.hex` or
   `grassTex()` from streetkit.js. A plain shape is only the `?trees=old` fallback.
+- What happens at a thing's first DRAWING (Martin, 14 Dec 2026, Rapla on his desktop at the top level: "3 hitches in the
+  last 2 min of driving, longest 116 ms (3 graphics card or browser)"). The test drives do not draw, so they never see
+  it. `node tools/drawn-lap.cjs` (dev server; `q=` another city's page, `touch` a phone) flies a lap with the drawing on
+  and says what was linked or sent INSIDE a drawing, and by which piece: shader programs (0 allowed), pictures (0), big
+  buffers (shown). Its clock is faked, because this machine's software frames of a second each read to the game as a
+  page that crawls (`crawl` in `src/main.js`), which stops the work queue sending ahead and makes every reading the
+  test's own. What it found: the sun's shadow pass has programs of its own, one for each new KIND of shadow caster
+  (copies or not, a picture with a cut-out or none, which side, which of the shape's lists), made by three.js when such
+  a thing is first drawn there, and `renderer.compile` never makes them. `shadowPrograms` in `src/warm.js` makes them
+  ahead with everything else the warmer holds, at a jump (`sendAhead`) and when the shadows come on (`src/quality.js`):
+  nothing to do for it in new code, but a material with its own `customDepthMaterial`, or a thing added to the scene
+  outside the warmer, is checked with that tool.
+- The sun's shadow pass draws the scene again, and three.js gives it every copy of a piece of copies, however far from
+  the shadow's box (70 m to each side of the car, about 160 m along the sun's line). So the leafy trees of the pool
+  (`treePools` in `src/world/scenery.js`) are pieces by the way they stand from the car, eight ways, each with its own
+  bounds, so the frame leaves out those behind the camera, and those pieces cast nothing: a species' trees inside the
+  shadow's box are written once more into one piece that holds no tree in the frame itself (count 0) and its trees in
+  the shadow pass alone (`onBeforeShadow` sets its count, `treeShadowBox` in `main.js` says where the box is), so the
+  shadow pass draws a piece a species as it did. A phone's trees are one piece as before (no tree shadows there). A
+  new piece of many copies that casts shadows and reaches past 100 m wants the same, or shadows only from a simple
+  shape. Counted in the other cities at the top level: 5 to 12 % fewer triangles in the Pirita woods, along Majoraadi
+  and on Toomemägi, 10 to 20 more pieces in a frame.
+- Fine shapes only near the car, and their shadows from a simple one (`src/world/rpl/wraps.js`): Rapla's wrapped wall
+  drew all its 71 blocks at 2080 triangles each in the frame and again in the shadow pass, a fifth of all a frame
+  drew. The 22 nearest ahead of the car are fine now, the rest that shape thinned to 480 (`thinned`: the fine shape's
+  own points, NORMALS, shade and colour, so the light on a far block is the near one's; a shape made anew from few
+  points stood pale beside them), and what casts the fine ones' shadows is the simple shape in a twin that writes
+  nothing into the frame (`shadowTwin`, count 0 there). A near form's colours are copied from the far form's as they stand: the
+  pastel pass (`src/world/pastel.js`) softens a piece's colours once when it is added, and a colour written later
+  from the constant is the strong one. Triangles a frame at the top level, mean of six views round the track:
+  1.40 million before, 0.98 after (the shadow pass 0.47 to 0.28), pieces 162 and 170.
 - Reuse geometry and materials (instancing, merged meshes); dispose what is removed from the scene.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level

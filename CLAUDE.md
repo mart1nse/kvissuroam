@@ -283,7 +283,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   be used as reflections in strategic off the main line areas ... afew puddles seen between the grass straws"): one
   picture of 512 pixels over the track (31 KB; `python3 tools/race/rapla-damp.py`, from where the logged drives do not
   go, so the line is dry; run it with the line's bake), read in the ground's own program: darker, glossier, the
-  sun's streak stronger. A look only: the grip is the dry road's. The sky's sheen, no mirror picture of the trees.
+  sun's streak stronger. A look only: the grip is the dry road's. And in grades (he, an hour on, with stills of a wet
+  forest road: "very uniform ... patches or grades of going almost full mirror in some drops ... the puddles in grass
+  can be i think full mirror"): where the damp is deepest water stands in pools, broken up by the noise sheet, and a
+  pool or a puddle mirrors the one environment the cars' paint mirrors (`DAMP.env`: the sky, and the trees where the
+  car's look round is kept up; one read of it where there is a pool, nothing drawn for it).
+- A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
+  reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
+  while the sky, what glows and what is mirrored stay.
 - A band of evening clouds low in the sky (`CLOUDS` in the sky's program, `src/world/sky.js`; `?clouds=0`; the look's
   `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
   the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with

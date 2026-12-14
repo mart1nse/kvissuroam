@@ -33,6 +33,7 @@ import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
 import { kerbShapes, kerbBumps, kerbMesh } from './kerbs.js';
+import { createKartLine } from './kartline.js';
 import { tallGrass, GRIP as TALL_GRIP, DRAG as TALL_DRAG } from './tallgrass.js';
 import LINES from './lines.json';
 import { RAPLA } from '../../city.js';
@@ -527,7 +528,9 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   }
 
   let built = false, done = false, clock = 0, tThump = -1, tBounce = -1, cones = null;
+  const line = createKartLine(group, world);
   return {
+    line,
     info: () => ({ built, done, tyres: TYRES.length, wraps: WRAP.length, kerbs: kerbRuns.length, bundles: wraps.info(), cones: cones ? cones.knocked : 0 }),
     // every frame after the car has moved (main.js): the wrapped bundles shoved about; the garage stands them up again
     tick(car, dt, sound, own = car) {
@@ -546,6 +549,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     },
     mend() { mendWalls(world); wraps.mend(); blocks.mend(); plastics.mend(); cones?.reset(); },
     update(car) {
+      if (car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 900) line.update(car);     // (the worn line and tyre marks, kartline.js)
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![[0, 60], [70, 0], [100, -130], [20, -120], [-15, 80]].every((q) => world.ready(q[0], q[1]))) return;
       built = true;

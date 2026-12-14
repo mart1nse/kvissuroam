@@ -267,6 +267,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   "a very large part of the view"): they stood unlit, bright in the trees' shade and dull in the sun. Every blade
   takes the light as flat ground does whichever way it faces, the shadows fall on it, a tip glows with the low sun
   behind it, and the blades sway from the clock on the graphics card. One program, the same blades.
+- The kart track's worn racing line and tyre marks (`src/world/rpl/kartline.js`; `?pline=0`; he, of the painted lilac
+  tarmac: "perhaps it is possible to add more character there aswell"): baked from the drives logged there, as
+  Audru's (`CITY=rapla node tools/race/lap-lines.mjs fetch`, then `python3 tools/race/lap-line-bake.py rapla bake`;
+  59 drives on 14 Dec, 85 KB packed), each stretch kept once built. Bake it again when the track has seen more laps.
 - A band of evening clouds low in the sky (`CLOUDS` in the sky's program, `src/world/sky.js`; `?clouds=0`; the look's
   `cloud`): three steps of noise drawn out along the horizon, lit peach towards the sun and violet away from it, in
   the sky's own drawing and in the picture the cars mirror. It stays on every graphics level (a sky that changed with

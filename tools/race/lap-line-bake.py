@@ -8,8 +8,8 @@ axle's slide and rub, the ground): every finished lap in Tallinn, and on Toomem√
 record. `node tools/race/lap-lines.mjs fetch` (Toomem√§gi) and `CITY=tallinn node tools/race/lap-lines.mjs fetch`
 (Pirita) copy them to /mnt/project-files/toomemagi-lines/ and pirita-lines/runs.ndjson.
 
-  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|drag> bake [dir]       the JSON the game draws (public/data/...)
-  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|drag> map [dir] [out]  the worn band laid out straight, to look at
+  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|drag> bake [dir]       the JSON the game draws (public/data/...)
+  python3 tools/race/lap-line-bake.py <pirita|toome|velo|audru|rapla|drag> map [dir] [out]  the worn band laid out straight, to look at
 
 How the drives are merged. Each drive is drawn again between its samples (along the speeds at both ends, as the
 replays are), every STEP metres, and its four wheel paths are put in the lap's own frame: metres along the lap and
@@ -52,10 +52,14 @@ TRACKS = {'pirita': ('src/race/pirita.json', 'public/data/tln/pirita-line.json',
           # marks where 30 % slid (on gravel nearly every drive slides), on the circuit too. Also writes
           # src/race/rxruts.json: the line's middle through the gravel's corners, sunk there (src/world/prn/rallycross.js)
           'rx': ('src/race/audrurx.json', 'public/data/prn/rx-line.json', '/mnt/project-files/rx-lines', 2.2, 0.3, 70, 0.3),
+          # Rapla's kart track (Martin 14 Dec 2026, of the painted lilac tarmac: "perhaps it is possible to add more character
+          # there aswell"): its drives logged since 13 Dec (`CITY=rapla node tools/race/lap-lines.mjs fetch`), along its lap
+          # (src/race/rapla.json), drawn by src/world/rpl/kartline.js; 71 drives at the first bake
+          'rapla': ('src/race/rapla.json', 'public/data/rpl/kart-line.json', '/mnt/project-files/rapla-lines', 1.6, 0.55, 200, 0.2),
           'drag': ('src/race/dragpath.json', 'public/data/drag-line.json', '/mnt/project-files/drag-lines', 1.6, 0.55, 500, 0)}
 TRACK = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in TRACKS else sys.exit(__doc__)
 LAP_FILE, OUT, DIR, K, MARK_MAX, MARKS_N, MARK_SHARE = TRACKS[TRACK]
-MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK == 'audru' else (20.0, 4) if TRACK in ('velo', 'rx') else None   # (metres, marks) see pick()
+MARK_BIN = (20.0, 12) if TRACK == 'pirita' else (20.0, 5) if TRACK in ('audru', 'rapla') else (20.0, 4) if TRACK in ('velo', 'rx') else None   # (metres, marks) see pick()
 # (the velodrome: nearly every drive slides round both bends, a mark often 80 m long; 140 marks were a black field there,
 # so at most 4 starting in 20 m, 60 in all)
 LAP = json.load(open(ROOT + LAP_FILE))
@@ -109,7 +113,7 @@ if TRACK == 'drag':
 # worn grid is drawn there: the line as a band, about half the track's area.
 # (Audru from 10 Dec 2026, 761 drives: the whole track and its run-offs faintly worn, 67 % of the band's grid; over the
 # 30th percentile, 22 %: the line itself, unbroken round the lap, and less than half the old band's quads for a phone)
-FLOOR_PCT = float(os.environ.get('FLOOR', 45 if TRACK == 'velo' else 30)) if TRACK in ('velo', 'audru') else 0
+FLOOR_PCT = float(os.environ.get('FLOOR', 45 if TRACK == 'velo' else 30)) if TRACK in ('velo', 'audru', 'rapla') else 0
 OFF = 4.0                    # a drive is off the lap where its middle is this far past the lap's half width (Pirita 2.5 until 1 Dec)
 # wear counted only where the car's middle was on hard ground (replay flag 4)? Not on Pirita since 1 Dec 2026: its kerbs'
 # footways and its cuts are grass to the map's grid, so the footways and cut corners got none; the game draws worn soil
@@ -125,7 +129,7 @@ LEAD_M, LEAD_SL = 6.0, 0.5   # a mark reaches back up to LEAD_M before its slide
 FADE_IN, FADE_OUT = 12.0, 5.0   # metres a mark grows over from its start, and dies over before its end
 # pulling away from standing (after a crash, a reset, a stop): no slide counted, no marks (launches(); Pirita only)
 LAUNCH_V0, LAUNCH_V1, LAUNCH_M = 4.0, 70 / 3.6, 90.0
-LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rx')   # (not the drag strip: there the launches are the point; the velodrome's
+LAUNCHES = TRACK in ('pirita', 'velo', 'audru', 'rapla', 'rx')   # (not the drag strip: there the launches are the point; the velodrome's
                                   # race starts from its grid and pulling away after a spin leave none, as on Pirita)
 COARSE, CAND = 8, 3          # to_lap: every COARSE-th lap point looked at first, the CAND nearest of them searched round
 PATCH = 0.15                 # a tyre's contact patch: a mark's width when it is dragged sideways (src/skidmarks.js)

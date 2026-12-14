@@ -274,7 +274,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   1, under 1 fewer of them).
 - A fog that is all round (the look's `mist`, 0 as it stands; he: "is the haze really the fog? what if there was some
   general fog around"): the haze only begins some way off, so near things are clear; `mist` puts its beginning behind
-  the camera (`placeHaze`), no new drawing.
+  the camera (`placeHaze`), no new drawing. He, with the fog at 0.1 ("the fog is cool, make sure that when light is coming onto
+  it, it is shown in the fog to. so if you go behind a tree a building then the ligth effects drops ... the car should
+  remian fairly cripst"): the finish lights the fog round the sun by what the glow's picture shows at the sun's own
+  place, so the light goes when a tree or a house stands before it (`uMist`; the shafts grow with the fog too), and
+  three.js's fog lines are changed once so that a fog beginning behind the camera is at two fifths right before it and
+  whole from 30 m (`fog_fragment` in `src/main.js`; a page without `mist` draws as before). His third line (17:12,
+  "new defaults") is option 2 now.
 - Coarser ground under the haze (`setLodHaze` in `src/world/terrain.js`; `?groundlod=0`): a ground square is drawn in
   blocks of 2 from 0.72 of the haze's end and of 4 from 1.1 of it (300 and 460 m at the kart track, 600 and 1100 as
   everywhere in the town): 130 to 150 thousand triangles fewer in a frame at the track.

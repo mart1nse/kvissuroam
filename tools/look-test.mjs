@@ -34,8 +34,10 @@ const CASES = [
   ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
-const NAMES = ['glow', 'blur', 'haze1', 'streak', 'gloss', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
-const OPT2 = { glow: 0.9, blur: 0.6, haze1: 500, streak: 2, gloss: 1.7, curve: 0.4, sat: 1, vig: 0.6, haze0: 12, knee: 0.8, spread: 0.75, green: 0.42, grain: 0.02 };
+const NAMES = ['glow', 'blur', 'haze1', 'streak', 'gloss', 'mirror', 'shaft', 'lens', 'cloud', 'dust', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
+const OPT2 = { glow: 0.4, blur: 1.2, haze1: 500, streak: 1.95, gloss: 0.5, mirror: 3, shaft: 0.8, lens: 1.5, cloud: 1.2, dust: 0.3, curve: 0.4, sat: 0.9, vig: 0.8, haze0: 0, knee: 0.8, spread: 0.65, green: 0.42, grain: 0.02 };
+// (option 1: the values as the code has them; a Rapla page opens with option 2 since 14 Dec 2026, LOOK_START)
+const OPT1 = { glow: 0.9, blur: 0.6, haze1: 420, streak: 1, gloss: 1.7, mirror: 2, shaft: 0.8, lens: 0.5, cloud: 0.7, dust: 1, curve: 0.4, sat: 1.08, vig: 0.6, haze0: 12, knee: 0.72, spread: 0.7, green: 0.34, grain: 0.026 };
 const alike = (a, b) => NAMES.every((k) => Math.abs(a[k] - b[k]) < 1e-6);
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -98,6 +100,7 @@ for (const [name, q, phone, on, samples] of CASES) {
     check(name, mp.mean > 40 && mp.dev > 25 && m.glError === 0 && !errs.length, `and a picture with them (brightness ${mp.mean.toFixed(1)}, contrast ${mp.dev.toFixed(1)}, graphics error ${m.glError})`);
     await p.evaluate(() => { window.__flow = 0; });
   }
+  if (name === 'plain') check(name, alike(r.values, OPT2), `a Rapla page opens with option 2 (glow ${r.values.glow}, mirror ${r.values.mirror}, haze from ${r.values.haze0} m)`);
   if (name === 'tuned') {
     // the address's values arrived, an unknown name is left alone, and the sliders stand for every value with the line to send back
     const t = await p.evaluate(() => {
@@ -117,7 +120,7 @@ for (const [name, q, phone, on, samples] of CASES) {
     await p.click('#tune [data-o="1"]');
     await p.waitForFunction(() => Math.abs(__game.scene.fog.far - __game.lookGet('haze1')) < 1, null, { timeout: 60000 }).catch(() => {});
     const o1 = await opt();
-    check(name, o1.on === '1:1 2:0' && alike(o1.values, out.plain.values) && Math.abs(o1.fogFar - out.plain.values.haze1) < 1, `button 1 puts the defaults (${o1.on}; haze to ${Math.round(o1.fogFar)} m, glow from ${o1.values.knee})`);
+    check(name, o1.on === '1:1 2:0' && alike(o1.values, OPT1) && Math.abs(o1.fogFar - OPT1.haze1) < 1, `button 1 puts the defaults (${o1.on}; haze to ${Math.round(o1.fogFar)} m, glow from ${o1.values.knee})`);
     await p.click('#tune [data-o="2"]');
     await p.waitForFunction(() => Math.abs(__game.scene.fog.far - __game.lookGet('haze1')) < 1, null, { timeout: 60000 }).catch(() => {});
     const o2 = await opt();

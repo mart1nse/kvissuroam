@@ -741,8 +741,12 @@ function lookPut(k, v) {
 // page with it (and ?set= then changes single values of it), and the sliders' panel has a button for each, to have one
 // after the other on the same view. Which of them is the default is his to say; a new option is a line here.
 const LOOK_OPTS = {
-  2: 'glow:0.9,blur:0.6,haze1:500,streak:2,gloss:1.7,curve:0.4,sat:1,vig:0.6,haze0:12,knee:0.8,spread:0.75,green:0.42,grain:0.02',
+  // (his second line for it, the same day at 16:37, with the mirror, shafts, lens, clouds and dust on the panel by then:
+  // "save these settings now under option 2 and make 2 default that appears")
+  2: 'glow:0.4,blur:1.2,haze1:500,streak:1.95,gloss:0.5,mirror:3,shaft:0.8,lens:1.5,cloud:1.2,dust:0.3,curve:0.4,sat:0.9,vig:0.8,haze0:0,knee:0.8,spread:0.65,green:0.42,grain:0.02',
 };
+// the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
+const LOOK_START = 2;
 const lookPairs = (line) => (line || '').split(',').map((kv) => kv.split(':')).filter(([k, v]) => k && v && Number.isFinite(+v) && typeof lookGet(k) === 'number').map(([k, v]) => [k, +v]);
 // (twice: the haze's two ends hold each other 20 m apart, whichever of them is put first)
 function lookSet(pairs) { for (let i = 0; i < 2; i++) for (const [k, v] of pairs) lookPut(k, v); }
@@ -750,7 +754,7 @@ function lookSet(pairs) { for (let i = 0; i < 2; i++) for (const [k, v] of pairs
 const lookOpts = { 1: [...new Set(Object.values(LOOK_OPTS).flatMap((line) => lookPairs(line).map(([k]) => k)))].map((k) => [k, lookGet(k)]) };
 for (const n of Object.keys(LOOK_OPTS)) lookOpts[n] = lookPairs(LOOK_OPTS[n]);
 function lookOpt(n) { const o = Object.keys(lookOpts).includes(String(n)) ? lookOpts[n] : null; if (o) lookSet(o); return !!o; }
-if (params.get('opt')) lookOpt(params.get('opt'));
+if (params.get('opt')) lookOpt(params.get('opt')); else if (RICH) lookOpt(LOOK_START);
 lookSet(lookPairs(params.get('set')));
 if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => m.createTune({ get: lookGet, put: lookPut, phone: isTouch, options: lookOpts, pick: lookOpt }));
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more

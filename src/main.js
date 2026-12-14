@@ -700,6 +700,12 @@ function fitFar() {
 // (the look's `mist`, 0 to 0.9: how much of the haze lies over what is right before the camera. Martin, 14 Dec 2026: "is
 // the haze really the fog? what if there was some general fog around - could it be added and also as a slider")
 const MIST = { value: 0 };
+// That fog lies thinner over what is near (Martin, the same hour: "if i view the car, then the car should remain fairly
+// crisp, fog needs to affect the view to the car just a touch less"): with the haze begun behind the camera, which
+// only the mist does, a thing right before the camera gets two fifths of its fog and all of it from 30 m on. One
+// line in three.js's own fog for every material, made before any program is; with no mist nothing changes.
+THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
+  'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth ) * ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );');
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;
@@ -733,7 +739,7 @@ function lookPut(k, v) {
   else if (k === 'dust') motes.amount = v;
   else if (k === 'speck') motes.speck = v;
   else if (k === 'leaves') motes.leaves = v;
-  else if (k === 'mist') MIST.value = Math.min(0.9, Math.max(0, v));
+  else if (k === 'mist') { MIST.value = Math.min(0.9, Math.max(0, v)); look?.set({ mist: MIST.value }); }      // (the finish lights the fog towards the sun, src/look.js)
   else look.set({ [k]: v });
 }
 // A whole look under a number (Martin, 14 Dec 2026, sending his sliders' line back within the hour: "lets try this as
@@ -743,7 +749,8 @@ function lookPut(k, v) {
 const LOOK_OPTS = {
   // (his second line for it, the same day at 16:37, with the mirror, shafts, lens, clouds and dust on the panel by then:
   // "save these settings now under option 2 and make 2 default that appears")
-  2: 'glow:0.4,blur:1.2,haze1:500,streak:1.95,gloss:0.5,mirror:3,shaft:0.8,lens:1.5,cloud:1.2,dust:0.3,curve:0.4,sat:0.9,vig:0.8,haze0:0,knee:0.8,spread:0.65,green:0.42,grain:0.02',
+  // (and his third, 17:12, with the fog, the dust's size and the leaves: "new defaults")
+  2: 'glow:0.4,blur:1.1,haze1:500,streak:1.95,gloss:0.5,mirror:3,shaft:0.8,lens:1.5,cloud:1.2,mist:0.1,dust:1,speck:0.15,leaves:0.1,curve:0.4,sat:0.9,vig:0.8,haze0:0,knee:0.8,spread:0.65,green:0.42,grain:0.02',
 };
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;

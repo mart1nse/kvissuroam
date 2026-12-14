@@ -862,7 +862,7 @@ const SPECIES = {
 // only: a list of species to build (the lab page); cards false leaves out the close trees.
 export function createRealTrees(renderer, { cards = true, lod = LOD, only = null } = {}) {
   const uniforms = { uTime: { value: 0 }, uLod: { value: lod } };
-  const species = {}, atlases = {};
+  const species = {}, atlases = {}, pictures = {}, young = {};
   for (const id in SPECIES) {
     if (only && !only.includes(+id)) continue;
     const sp = SPECIES[id];
@@ -872,6 +872,7 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     atlases[id] = atlas;
     const near = sp.geo();
     const picture = snapshot(renderer, near, atlas, sp.halfW, sp.fill);
+    pictures[id] = picture;
     species[id] = {
       near: cards ? near : null,
       stem: near.userData.stem,
@@ -890,5 +891,8 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
   // the unit lump that hedges and bushes from the map data are built of, in the same foliage
   let lumpGeo = null;
   const lump = () => (species[0] ? { geometry: (lumpGeo ||= lumpGeometry()), material: species[0].soloMat } : null);
-  return { species, bush, lump, update(t) { uniforms.uTime.value = t; }, setLod(m) { uniforms.uLod.value = m; } };
+  // a young tree of species `id`: its flat picture's two crossed sheets (6 triangles) drawn at every distance, for
+  // many small copies at a wood's edge (src/world/rpl/undergrowth.js). The species' own picture; one material each.
+  const sapling = (id) => (species[id] ? { geometry: species[id].far, material: (young[id] ||= treeMaterial(pictures[id], uniforms, { alphaTest: 0.45, lod: 0, sway: SPECIES[id].sway * 0.5, through: SPECIES[id].through, flat: true })) } : null);
+  return { species, bush, lump, sapling, update(t) { uniforms.uTime.value = t; }, setLod(m) { uniforms.uLod.value = m; } };
 }

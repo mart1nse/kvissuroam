@@ -231,7 +231,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   frame. A new wood of made-up trees (`SYNTH_TREES` in the bake) wants the same, or better widths in
   `tools/bake/synth_trees.py` before its bake.
 - Undergrowth round the track (`src/world/rpl/undergrowth.js`; `?undergrowth=0`): shrubs at the feet of the trees within
-  75 m of the lap, one model (the map's leafy lump, 12 triangles) drawn as copies in one piece. A new track in a wood gets
+  75 m of the lap, one model (the map's leafy lump, 12 triangles) drawn as copies in one piece, and young spruces and
+  birches between the stems within 55 m (526 of them: a species' flat picture as two crossed sheets, 6 triangles,
+  `sapling` in `src/world/realtrees.js`). A new track in a wood gets
   the same from that file, not plants of its own.
 - The dry tarmac's gloss (`SHEEN` in `src/world/terrain.js`; `?sheen=0`): he wants the roads dry, and dry tarmac seen
   flat along it still throws light back. More of the sky's sheen than every city has, and the low sun's streak down
@@ -267,11 +269,18 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `leaves`): one piece of 420 points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics
   card from the clock, nothing worked out on the page; only within 450 m of the kart track, half of them under full
   sharpness and none on the bottom rungs (`applyFx`), and not in the looks the car's paint mirrors. He, an hour on: the
-  dust "a lot smaller specks" (`speck` 0.35), and the leaves "fairly one dimensional", to be done again with the
-  trees: `leaves` is 0 until then.
+  dust "a lot smaller specks" (`speck` 0.35), and the leaves "fairly one dimensional": those are now sixty sheets of
+  two triangles in a leaf's outline that tumble over two axes as they fall, lit by the side the sun is on (`leaves`
+  1, under 1 fewer of them).
 - A fog that is all round (the look's `mist`, 0 as it stands; he: "is the haze really the fog? what if there was some
   general fog around"): the haze only begins some way off, so near things are clear; `mist` puts its beginning behind
-  the camera (`placeHaze`), no new drawing.
+  the camera (`placeHaze`), no new drawing. He, with the fog at 0.1 ("the fog is cool, make sure that when light is coming onto
+  it, it is shown in the fog to. so if you go behind a tree a building then the ligth effects drops ... the car should
+  remian fairly cripst"): the finish lights the fog round the sun by what the glow's picture shows at the sun's own
+  place, so the light goes when a tree or a house stands before it (`uMist`; the shafts grow with the fog too), and
+  three.js's fog lines are changed once so that a fog beginning behind the camera is at two fifths right before it and
+  whole from 30 m (`fog_fragment` in `src/main.js`; a page without `mist` draws as before). His third line (17:12,
+  "new defaults") is option 2 now.
 - Coarser ground under the haze (`setLodHaze` in `src/world/terrain.js`; `?groundlod=0`): a ground square is drawn in
   blocks of 2 from 0.72 of the haze's end and of 4 from 1.1 of it (300 and 460 m at the kart track, 600 and 1100 as
   everywhere in the town): 130 to 150 thousand triangles fewer in a frame at the track.

@@ -233,6 +233,57 @@ function gravelTile(size) {
   return t;
 }
 
+// the bridge's grain: four tiles in one small picture, each a grey that the face's own colour is multiplied by. Steel
+// plate (2 x 1 m: rain streaks, rust creeping from its edges, a row of rivets), concrete (2 x 2 m: board marks, stains
+// running down), the kick plate's slanted stripes (1 x 0.32 m, in its own two colours), a ribbed sheet for the underside
+const STEEL_T = 0, CONCRETE_T = 1, HAZARD_T = 2, SHEET_T = 3;
+const TILE_M = [[2, 1], [2, 2], [1, 0.32], [2, 2]];
+function grainAtlas(T) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = T * 2;
+  const cx = cv.getContext('2d'), im = cx.createImageData(T * 2, T * 2), d = im.data;
+  let seed = 4099;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  const col = Array.from({ length: 4 }, () => Float32Array.from({ length: T }, () => rnd()));
+  const streak = Float32Array.from({ length: T }, () => (rnd() < 0.16 ? 0.25 + rnd() * 0.75 : 0)), blot = Array.from({ length: 7 }, () => [rnd() * T, rnd() * T, (0.05 + rnd() * 0.1) * T]);
+  const put = (tile, x, y, r, g, b) => { const i = (((tile >> 1) * T + y) * T * 2 + (tile & 1) * T + x) * 4; d[i] = Math.max(0, Math.min(255, r * 255)); d[i + 1] = Math.max(0, Math.min(255, g * 255)); d[i + 2] = Math.max(0, Math.min(255, b * 255)); d[i + 3] = 255; };
+  for (let y = 0; y < T; y++) {
+    for (let x = 0; x < T; x++) {
+      const u = x / T, v = y / T, n = rnd();
+      // steel
+      {
+        let k = 0.86 + n * 0.14 - streak[x] * 0.2 * Math.min(1, v * 1.6) * (0.6 + 0.4 * rnd());
+        let rust = Math.max(0, 1 - Math.min(v, 1 - v) / 0.09) * (0.35 + 0.65 * col[0][x]) * 0.7;
+        for (const [bx, by, br] of blot) rust = Math.max(rust, Math.max(0, 1 - Math.hypot(x - bx, y - by) / br) * 0.8);
+        rust *= 0.6 + 0.4 * rnd();
+        const riv = (Math.abs(v - 0.14) < 0.5 / T + 0.012 || Math.abs(v - 0.86) < 0.5 / T + 0.012) && ((u * 16) % 1) < 0.22;
+        if (riv) k *= ((u * 16) % 1) < 0.11 ? 1.14 : 0.72;
+        put(STEEL_T, x, y, k * (1 - rust * 0.18), k * (1 - rust * 0.42), k * (1 - rust * 0.6));
+      }
+      // concrete
+      {
+        const board = (v * 8) % 1 < 0.06 ? 0.84 : 1, stain = Math.max(0, col[1][x] - 0.62) * 2.2 * Math.max(0, 1 - v * 1.3), pore = n < 0.03 ? 0.7 : 1;
+        const k = (0.84 + n * 0.16) * board * pore * (1 - stain * 0.38) * (0.94 + 0.06 * Math.sin(u * 19 + v * 7));
+        put(CONCRETE_T, x, y, k, k * 0.985, k * 0.97);
+      }
+      // the kick plate: slanted stripes of faded red and cream, scuffed along its foot
+      {
+        const on = ((u * 2 + v * 0.64) % 1) < 0.5, scuff = (0.9 + n * 0.1) * (1 - Math.max(0, v - 0.7) * 0.9 * col[2][x]);
+        if (on) put(HAZARD_T, x, y, 0.86 * scuff, 0.52 * scuff, 0.52 * scuff); else put(HAZARD_T, x, y, 0.9 * scuff, 0.87 * scuff, 0.84 * scuff);
+      }
+      // ribbed sheet
+      {
+        const rib = 0.5 + 0.5 * Math.cos(v * 16 * Math.PI), k = (0.62 + 0.38 * rib) * (0.9 + n * 0.1) * (1 - 0.25 * Math.max(0, col[3][y] - 0.7));
+        put(SHEET_T, x, y, k, k, k * 1.02);
+      }
+    }
+  }
+  cx.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false;
+  return t;
+}
+
 export function createSupermoto(scene, world, { shadows = true, phone = false } = {}) {
   const group = still(new THREE.Group());
   group.name = 'rapla supermoto';
@@ -240,14 +291,23 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
   let built = false, done = false, quads = 0;
 
   function* build() {
-    const pos = [], col = [], idx = [], c = new THREE.Color();
+    const pos = [], col = [], uvs = [], idx = [], c = new THREE.Color();
     const A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3();
     // a flat four-cornered face (its own corners, so its light is its own)
-    const quad = (p0, p1, p2, p3, hex) => {
+    // (its grain: a piece of one of the picture's four tiles, as long and as high as the face is in metres, begun
+    // somewhere else on every face so no two neighbours repeat)
+    let turn = 7;
+    const quad = (p0, p1, p2, p3, hex, tile = STEEL_T) => {
       const n = pos.length / 3;
       pos.push(...p0, ...p1, ...p2, ...p3);
       c.setHex(hex, THREE.SRGBColorSpace);
       for (let k = 0; k < 4; k++) col.push(c.r, c.g, c.b);
+      const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]), hgt = Math.hypot(p3[0] - p0[0], p3[1] - p0[1], p3[2] - p0[2]);
+      const du = Math.min(1, len / TILE_M[tile][0]), dv = Math.min(1, hgt / TILE_M[tile][1]);
+      turn = (Math.imul(turn, 1103515245) + 12345) >>> 0;
+      const u0 = tile === HAZARD_T ? 0 : (1 - du) * ((turn >>> 8) % 97) / 96, v0 = tile !== STEEL_T ? 0 : dv < 0.6 ? 0.2 + (0.6 - dv) * ((turn >>> 16) % 89) / 88 : (1 - dv) * ((turn >>> 16) % 89) / 88;   // (a thin bar from the plate's middle, clear of its rusty edges)
+      const U = (u) => ((tile & 1) + 0.02 + 0.96 * u) / 2, V = (v) => ((tile >> 1) + 0.02 + 0.96 * v) / 2;
+      uvs.push(U(u0), V(v0), U(u0 + du), V(v0), U(u0 + du), V(v0 + dv), U(u0), V(v0 + dv));   // (the face's first edge is its top: the picture's rows run down)
       idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
       quads++;
     };
@@ -257,22 +317,29 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       B.set(0, 1, 0); if (Math.abs(A.y) > 0.9) B.set(1, 0, 0);
       Cc.crossVectors(A, B).normalize(); B.crossVectors(Cc, A).normalize();
       const at = (p, i, j) => [p[0] + Cc.x * i * w / 2 + B.x * j * h / 2, p[1] + Cc.y * i * w / 2 + B.y * j * h / 2, p[2] + Cc.z * i * w / 2 + B.z * j * h / 2];
-      for (const [i0, j0, i1, j1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) quad(at(a, i0, j0), at(a, i1, j1), at(b, i1, j1), at(b, i0, j0), hex);
+      for (const [i0, j0, i1, j1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) quad(at(a, i0, j0), at(b, i0, j0), at(b, i1, j1), at(a, i1, j1), hex);   // (its length along the grain)
     };
     // a deck point's edge: side 1 left, -1 right, d from the middle, dy over the deck's top
     const at = (k, side, d, dy) => [DP[k][0] + DT[k][1] * side * d, DP[k][2] + dy, DP[k][1] - DT[k][0] * side * d];
-    const STEEL = 0x7c7890, UNDER = 0x5e5a6c, PALE = 0xd9d4dc, LEG = 0x6f6a78, WALL = 0x9c97a6, RED = 0xd98a84;
+    const STEEL = 0x8a86a0, UNDER = 0x5e5a6c, PALE = 0xdcd7e0, LEG = 0x77728a, WALL = 0xb0abb8, SHEET = 0x8d899c, WHITE = 0xffffff, ARCH = 0x9a8fb8;
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
-      for (const s of [1, -1]) quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), STEEL);
-      if (!closedAt(k) || !closedAt(k + 1)) quad(at(k, 1, HW, -SLAB), at(k + 1, 1, HW, -SLAB), at(k + 1, -1, HW, -SLAB), at(k, -1, HW, -SLAB), UNDER);
+      for (const s of [1, -1]) {
+        quad(at(k, s, HW, 0), at(k + 1, s, HW, 0), at(k + 1, s, HW, -SLAB), at(k, s, HW, -SLAB), STEEL);
+        // (an edge girder's two flanges stand out from the slab's side: a shadow line along the whole bridge)
+        for (const dy of [0.02, -SLAB]) {
+          quad(at(k, s, HW, dy), at(k + 1, s, HW, dy), at(k + 1, s, HW + 0.13, dy), at(k, s, HW + 0.13, dy), dy > 0 ? PALE : UNDER);
+          quad(at(k, s, HW + 0.13, dy), at(k + 1, s, HW + 0.13, dy), at(k + 1, s, HW + 0.13, dy - 0.07 * Math.sign(dy + 0.1)), at(k, s, HW + 0.13, dy - 0.07 * Math.sign(dy + 0.1)), STEEL);
+        }
+      }
+      if (!closedAt(k) || !closedAt(k + 1)) quad(at(k, 1, HW, -SLAB), at(k + 1, 1, HW, -SLAB), at(k + 1, -1, HW, -SLAB), at(k, -1, HW, -SLAB), SHEET, SHEET_T);
       if (jobs.late()) yield;
     }
     // the railings: a kick plate, posts 2 m apart, two rails; over the long span diagonals between the posts
     const RAIL = HW - 0.08, RAIL_H = 1.05;
     const [spanA, spanB] = D.piers.filter((q) => Math.abs(q[4] - HW) > 0.05).map((q) => q[5]);
     for (const s of [1, -1]) {
-      for (let k = RAILS[0]; k < RAILS[1]; k++) quad(at(k, s, RAIL, 0), at(k + 1, s, RAIL, 0), at(k + 1, s, RAIL, 0.32), at(k, s, RAIL, 0.32), k % 4 < 2 ? RED : PALE);
+      for (let k = RAILS[0]; k < RAILS[1]; k++) quad(at(k, s, RAIL, 0.32), at(k + 1, s, RAIL, 0.32), at(k + 1, s, RAIL, 0), at(k, s, RAIL, 0), WHITE, HAZARD_T);
       for (let k = RAILS[0]; k <= RAILS[1]; k += 2) {
         const j = Math.min(RAILS[1], k + 2);
         bar(at(k, s, RAIL, 0), at(k, s, RAIL, RAIL_H), 0.08, 0.08, PALE);
@@ -283,7 +350,33 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
         if (jobs.late()) yield;
       }
     }
-    // the trestles: two legs, a beam under the slab, a cross between the legs
+    // over the long span a bowstring arch each side, outside the railing on the edge girder: its rib, hangers to the deck,
+    // braces across where a bus passes under them, and a tube of light along each rib and each top rail (Martin: "no
+    // depth, details and grain ... perhaps convert it to a more virtual cool looking bridge")
+    const neon = { pink: [], cyan: [] };
+    const tube = (a, b, which) => { const n = pos.length, nc = col.length, nu = uvs.length, m = idx.length; bar(a, b, 0.05, 0.05, WHITE); neon[which].push(...pos.splice(n)); col.length = nc; uvs.length = nu; idx.length = m; quads -= 4; };
+    if (spanA !== undefined) {
+      const ka = DS.findIndex((v) => v >= spanA - 0.5), kb = DS.findIndex((v) => v >= spanB + 0.5), ARCH_H = 4.6, OUT = HW + 0.2;
+      const rise = (k) => { const t = (k - ka) / (kb - ka); return 4 * ARCH_H * t * (1 - t); };
+      for (const sd of [1, -1]) {
+        for (let k = ka; k < kb; k++) {
+          bar(at(k, sd, OUT, rise(k)), at(k + 1, sd, OUT, rise(k + 1)), 0.2, 0.3, ARCH);
+          tube(at(k, sd, OUT + 0.14, rise(k)), at(k + 1, sd, OUT + 0.14, rise(k + 1)), sd > 0 ? 'pink' : 'cyan');
+          if (k > ka && (k - ka) % 2 === 0) bar(at(k, sd, OUT, 0), at(k, sd, OUT, rise(k) - 0.12), 0.06, 0.06, PALE);
+        }
+        // (its feet: a plate on the girder)
+        for (const k of [ka, kb]) bar(at(k, sd, OUT, -SLAB), at(k, sd, OUT, 0.25), 0.5, 0.34, LEG);
+        if (jobs.late()) yield;
+      }
+      for (let k = ka + 2; k <= kb - 2; k += 2) {
+        if (rise(k) < 4.0) continue;
+        bar(at(k, 1, OUT, rise(k)), at(k, -1, OUT, rise(k)), 0.12, 0.16, ARCH);
+        if (rise(k + 2) >= 4.0) { bar(at(k, 1, OUT, rise(k)), at(k + 2, -1, OUT, rise(k + 2)), 0.05, 0.05, PALE); bar(at(k, -1, OUT, rise(k)), at(k + 2, 1, OUT, rise(k + 2)), 0.05, 0.05, PALE); }
+      }
+    }
+    for (const sd of [1, -1]) for (let k = RAILS[0]; k < RAILS[1]; k++) tube(at(k, sd, RAIL + 0.07, RAIL_H), at(k + 1, sd, RAIL + 0.07, RAIL_H), sd > 0 ? 'pink' : 'cyan');
+    yield;
+    // the trestles: two legs, a beam under the slab, a cross between the legs, a concrete foot under each leg
     const h = (x, z) => world.heightAt(x, z);
     for (const [x, z, ax, az, half, s] of D.piers) {
       const cx = -az, cz = ax, leg = [];
@@ -294,6 +387,11 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
         const top = deckY(sl) - SLAB, g = h(lx, lz) - 0.3;
         leg.push([[lx, g, lz], [lx, top - 0.28, lz]]);
         bar(leg[leg.length - 1][0], [lx, top, lz], 0.3, 0.3, LEG);
+        {
+          const f = 0.42, y0 = g, y1 = h(lx, lz) + 0.28, cn = [[-f, -f], [f, -f], [f, f], [-f, f]].map(([i, j]) => [lx + ax * i + cx * j, lz + az * i + cz * j]);
+          for (let q = 0; q < 4; q++) { const a = cn[q], b = cn[(q + 1) % 4]; quad([a[0], y1, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]], [a[0], y0, a[1]], WALL, CONCRETE_T); }
+          quad([cn[0][0], y1, cn[0][1]], [cn[1][0], y1, cn[1][1]], [cn[2][0], y1, cn[2][1]], [cn[3][0], y1, cn[3][1]], WALL, CONCRETE_T);
+        }
       }
       bar([leg[0][1][0] + cx * 0.35, leg[0][1][1] + 0.14, leg[0][1][2] + cz * 0.35], [leg[1][1][0] - cx * 0.35, leg[1][1][1] + 0.14, leg[1][1][2] - cz * 0.35], 0.34, 0.28, LEG);
       const lift = (q, f) => [q[0][0], q[0][1] + 0.5 + (q[1][1] - q[0][1] - 0.7) * f, q[0][2]];
@@ -308,24 +406,38 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
         for (const s of [1, -1]) {
           const p = at(k, s, HW - 0.02, -SLAB), q = at(k + 1, s, HW - 0.02, -SLAB);
           const gp = Math.min(p[1], h(p[0], p[2]) - 0.4), gq = Math.min(q[1], h(q[0], q[2]) - 0.4);
-          if (gp < p[1] || gq < q[1]) quad(p, q, [q[0], gq, q[2]], [p[0], gp, p[2]], WALL);
+          if (gp < p[1] || gq < q[1]) quad(p, q, [q[0], gq, q[2]], [p[0], gp, p[2]], WALL, CONCRETE_T);
         }
         if (jobs.late()) yield;
       }
     }
     for (const k of [ENDS[0][1], ENDS[1][0]]) {
       const p = at(k, 1, HW - 0.02, -SLAB), q = at(k, -1, HW - 0.02, -SLAB);
-      quad(p, q, [q[0], h(q[0], q[2]) - 0.4, q[2]], [p[0], h(p[0], p[2]) - 0.4, p[2]], WALL);
+      quad(p, q, [q[0], h(q[0], q[2]) - 0.4, q[2]], [p[0], h(p[0], p[2]) - 0.4, p[2]], WALL, CONCRETE_T);
     }
     yield;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const frame = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    yield 'frame';
+    const grain = grainAtlas(phone ? 64 : 128);
+    yield 'frame';
+    const frame = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
     frame.name = 'supermoto bridge'; frame.castShadow = shadows; frame.receiveShadow = shadows;
     group.add(frame);
+    // the tubes of light: unlit, so the picture's finish lets them glow (pastel pink and cyan, the game's own two)
+    for (const [which, hex] of [['pink', 0xffa6e6], ['cyan', 0x9defff]]) {
+      const g = new THREE.BufferGeometry(), ix = [];
+      for (let n = 0; n < neon[which].length / 3; n += 4) ix.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(neon[which], 3));
+      g.setIndex(ix);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, fog: true }));
+      m.name = 'supermoto bridge light ' + which;
+      group.add(m);
+    }
     yield 'frame';
     // its gravel top
     {

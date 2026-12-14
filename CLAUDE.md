@@ -427,6 +427,16 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   strip of it shows, and there the lidar's banks and jumps decide. The wide sand field outside the first bend is real
   and stays as the photo has it. A course drawn on a real track is checked against the photo's sand at every point
   (scratch: sand = bright and not green, read across the line) before it ships.
+- The bridge's look (Martin, the same evening: "created/painted with plain colors ... no depth, details and grain etc.
+  perhaps convert it to a more virtual cool looking bridge"): still one merged mesh of flat faces in their own colours,
+  now multiplied by a grain picture of four tiles (`grainAtlas` in `supermoto.js`, 256 pixels, 128 on a phone: steel
+  plate with rain streaks, rust and rivets, concrete, the kick plate's slanted stripes, a ribbed sheet for the
+  underside; a face takes a piece as long and as high as it is in metres). For depth: the edge girder's flanges along
+  the slab, a bowstring arch each side over the long span with hangers and braces 4 m and more over the deck, a
+  concrete foot under each trestle leg. And a thin unlit tube along each arch rib and top rail, pastel pink on one side
+  and cyan on the other, which the picture's finish lets glow. Nothing of it is solid or lower than the slab's
+  underside: the deck, its railing range and the trestles' places are as they were. A hand-built thing of flat colours
+  gets its grain this way, one small shared picture, not a picture a part.
 - Nothing solid stands under the bridge or within 1.5 m of its edges (Martin, the same evening: "bridge has some
   invisible wall in the middle"): a box of `world.addSolids` has no height of its own, it stands on whatever floor the
   car asking is on, so two parked karts under the deck's edge stopped a car up on the deck. The lap's bot drove the

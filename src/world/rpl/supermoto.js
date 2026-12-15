@@ -36,6 +36,12 @@ import SM from '../../race/raplasm.json';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
 const CENTRE = [-45, 25];
+// the bridge's look (Martin, 15 Dec 2026: "any ideas how to convert the bridge to something more sci-fi looking?", then of
+// a list of five: "perhaps some sort of 1&2 combined?", and of two drafts he picked the white one): a floating white
+// bridge, glass sides with light along the deck's edges (pink on its left, cyan on its right), slim leaning pylons in
+// matte white where the trestles stood, a glow on the ground under the deck. `?smbridge=0` the steel arch bridge it
+// replaced, `?smbridge=2` the draft in dark graphite.
+const SCIFI = typeof location === 'undefined' ? 0 : +((/[?&]smbridge=(\d)/.exec(location.search) || [])[1] ?? 1);
 const BOX = [-118, -46, 20, 92];                        // x0, z0, x1, z1 round all of it
 const inBox = (x, z) => x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3];
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -367,6 +373,70 @@ function grainAtlas(T) {
   return t;
 }
 
+// ---- the drafts' own parts (`?smbridge=1` and `2`): glass sides on slim posts, light along the deck's edges above and
+// below, and leaning pylons where the trestles stood (the same places: the piers a car under the deck meets are as before)
+function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
+  const L = (sd) => (sd > 0 ? 'pink' : 'cyan');
+  for (const sd of [1, -1]) {
+    for (let k = RAILS[0]; k < RAILS[1]; k++) glass.pos.push(...at(k, sd, RAIL, 0.04), ...at(k + 1, sd, RAIL, 0.04), ...at(k + 1, sd, RAIL, RAIL_H), ...at(k, sd, RAIL, RAIL_H));
+    for (let k = RAILS[0]; k <= RAILS[1]; k += 6) bar(at(k, sd, RAIL, 0), at(k, sd, RAIL, RAIL_H), 0.05, 0.05, PALE);
+    // (and a line of light at the glass's foot, on the deck: what the driver sees of the edges)
+    for (let k = RAILS[0]; k < RAILS[1]; k++) tube(at(k, sd, RAIL - 0.04, 0.05), at(k + 1, sd, RAIL - 0.04, 0.05), L(sd));
+    // a strip of light along the slab's top edge, the whole bridge, and along its lower edge and under it where it flies
+    for (let k = 0; k < DN - 1; k++) {
+      tube(at(k, sd, HW + 0.15, -0.035), at(k + 1, sd, HW + 0.15, -0.035), L(sd));
+      if (closedAt(k) && closedAt(k + 1)) continue;
+      tube(at(k, sd, HW + 0.02, -SLAB - 0.03), at(k + 1, sd, HW + 0.02, -SLAB - 0.03), L(sd));
+      tube(at(k, sd, HW - 0.6, -SLAB - 0.03), at(k + 1, sd, HW - 0.6, -SLAB - 0.03), L(sd));
+    }
+    if (jobs.late()) yield;
+  }
+  // the pylons: two slim legs leaning out from narrow feet to the slab's edges, a thin cap under the slab, a band of light
+  // up each leg's outer face
+  for (const [x, z, ax, az, half, s] of D.piers) {
+    const cx = -az, cz = ax, tops = [];
+    for (const sd of [1, -1]) {
+      const fx = x + cx * sd * (half - 1.3), fz = z + cz * sd * (half - 1.3), tx = x + cx * sd * (half - 0.3), tz = z + cz * sd * (half - 0.3);
+      const k = Math.min(DN - 1, Math.round(s)), sl = s + (tx - x) * DT[k][0] + (tz - z) * DT[k][1];
+      const top = [tx, deckY(sl) - SLAB - 0.16, tz], foot = [fx, h(fx, fz) - 0.3, fz];
+      tops.push(top);
+      bar(foot, top, 0.22, 0.4, LEG);
+      const lx = (tx - fx), ly = top[1] - foot[1], lz = (tz - fz), ll = Math.hypot(lx, ly, lz);
+      const o = 0.2, ox = cx * sd * o * (ly / ll), oy = -o * Math.hypot(lx, lz) / ll, oz = cz * sd * o * (ly / ll);
+      const along = (f) => [foot[0] + lx * f + ox, foot[1] + ly * f + oy, foot[2] + lz * f + oz];
+      tube(along(0.12), along(0.86), sd > 0 ? 'pink' : 'cyan');
+    }
+    bar(tops[0], tops[1], 0.32, 0.22, LEG);
+    if (jobs.late()) yield;
+  }
+}
+// the glow under the bridge on the ground: added light in a band under the deck where it is over 1.2 m up, pink on its
+// left and cyan on its right, brightest under its middle and fading where it climbs high
+function underGlow(h) {
+  const p = [], c = [], ix = [], ACROSS = [-HW - 1.2, -HW * 0.55, 0, HW * 0.55, HW + 1.2], WEIGHT = [0, 0.8, 1, 0.8, 0];
+  const pink = new THREE.Color(0xff7ad9), cyan = new THREE.Color(0x5fe6ff), cc = new THREE.Color();
+  const most = SCIFI === 2 ? 0.3 : 0.2;
+  let rows = 0;
+  for (let k = 0; k < DN; k++) {
+    const I = most * Math.max(0, Math.min(1, (UP[k] - LOW) / 1.2)) * Math.min(1, 3.6 / Math.max(UP[k], 0.1));
+    for (let j = 0; j < ACROSS.length; j++) {
+      const d = ACROSS[j], x = DP[k][0] + DT[k][1] * d, z = DP[k][1] - DT[k][0] * d;
+      p.push(x, h(x, z) + 0.06, z);
+      cc.copy(cyan).lerp(pink, (d / (HW + 1.2) + 1) / 2).multiplyScalar(I * WEIGHT[j]);
+      c.push(cc.r, cc.g, cc.b);
+    }
+    if (rows) { const n = rows * 5, m = n - 5; for (let j = 0; j < 4; j++) ix.push(m + j, m + j + 1, n + j, m + j + 1, n + j + 1, n + j); }
+    rows++;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  g.setIndex(ix);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  m.name = 'supermoto bridge underglow'; m.renderOrder = 3;
+  return m;
+}
+
 export function createSupermoto(scene, world, { shadows = true, phone = false } = {}) {
   const group = still(new THREE.Group());
   group.name = 'rapla supermoto';
@@ -404,7 +474,9 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     };
     // a deck point's edge: side 1 left, -1 right, d from the middle, dy over the deck's top
     const at = (k, side, d, dy) => [DP[k][0] + DT[k][1] * side * d, DP[k][2] + dy, DP[k][1] - DT[k][0] * side * d];
-    const STEEL = 0x8a86a0, UNDER = 0x5e5a6c, PALE = 0xdcd7e0, LEG = 0x77728a, WALL = 0xb0abb8, SHEET = 0x8d899c, WHITE = 0xffffff, ARCH = 0x9a8fb8;
+    let STEEL = 0x8a86a0, UNDER = 0x5e5a6c, PALE = 0xdcd7e0, LEG = 0x77728a, WALL = 0xb0abb8, SHEET = 0x8d899c, WHITE = 0xffffff, ARCH = 0x9a8fb8;
+    if (SCIFI === 1) { STEEL = 0xeceaf2; UNDER = 0xd6d2e0; PALE = 0xf4f2f8; LEG = 0xeeecf3; WALL = 0xe2dfea; SHEET = 0xcfcbda; }
+    if (SCIFI === 2) { STEEL = 0x3a3748; UNDER = 0x24222e; PALE = 0x55516a; LEG = 0x3d3a4c; WALL = 0x34313f; SHEET = 0x2a2834; }
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
       for (const s of [1, -1]) {
@@ -421,7 +493,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // the railings: a kick plate, posts 2 m apart, two rails; over the long span diagonals between the posts
     const RAIL = HW - 0.08, RAIL_H = 1.05;
     const [spanA, spanB] = D.piers.filter((q) => Math.abs(q[4] - HW) > 0.05).map((q) => q[5]);
-    for (const s of [1, -1]) {
+    for (const s of SCIFI ? [] : [1, -1]) {
       for (let k = RAILS[0]; k < RAILS[1]; k++) quad(at(k, s, RAIL, 0.32), at(k + 1, s, RAIL, 0.32), at(k + 1, s, RAIL, 0), at(k, s, RAIL, 0), WHITE, HAZARD_T);
       for (let k = RAILS[0]; k <= RAILS[1]; k += 2) {
         const j = Math.min(RAILS[1], k + 2);
@@ -438,7 +510,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // depth, details and grain ... perhaps convert it to a more virtual cool looking bridge")
     const neon = { pink: [], cyan: [] };
     const tube = (a, b, which) => { const n = pos.length, nc = col.length, nu = uvs.length, m = idx.length; bar(a, b, 0.05, 0.05, WHITE); neon[which].push(...pos.splice(n)); col.length = nc; uvs.length = nu; idx.length = m; quads -= 4; };
-    if (spanA !== undefined) {
+    if (spanA !== undefined && !SCIFI) {
       const ka = DS.findIndex((v) => v >= spanA - 0.5), kb = DS.findIndex((v) => v >= spanB + 0.5), ARCH_H = 4.6, OUT = HW + 0.2;
       const rise = (k) => { const t = (k - ka) / (kb - ka); return 4 * ARCH_H * t * (1 - t); };
       for (const sd of [1, -1]) {
@@ -461,7 +533,9 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     yield;
     // the trestles: two legs, a beam under the slab, a cross between the legs, a concrete foot under each leg
     const h = (x, z) => world.heightAt(x, z);
-    for (const [x, z, ax, az, half, s] of D.piers) {
+    const glass = { pos: [] };
+    if (SCIFI) yield* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE, WALL });
+    for (const [x, z, ax, az, half, s] of SCIFI ? [] : D.piers) {
       const cx = -az, cz = ax, leg = [];
       for (const sd of [1, -1]) {
         const lx = x + cx * sd * (half - 0.35), lz = z + cz * sd * (half - 0.35);
@@ -506,7 +580,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     geo.setIndex(idx);
     geo.computeVertexNormals();
     yield 'frame';
-    const grain = grainAtlas(phone ? 64 : 128);
+    const grain = SCIFI ? null : grainAtlas(phone ? 64 : 128);       // (the drafts are clean painted panels: no grain)
     yield 'frame';
     const frame = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, map: grain, side: THREE.DoubleSide }));
     frame.name = 'supermoto bridge'; frame.castShadow = shadows; frame.receiveShadow = shadows;
@@ -520,6 +594,19 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, fog: true }));
       m.name = 'supermoto bridge light ' + which;
       group.add(m);
+    }
+    if (SCIFI) {
+      // the glass sides: one faint sheet each, flat (drawn in one go)
+      const g = new THREE.BufferGeometry(), ix = [];
+      for (let n = 0; n < glass.pos.length / 3; n += 4) ix.push(n, n + 1, n + 2, n, n + 2, n + 3);
+      g.setAttribute('position', new THREE.Float32BufferAttribute(glass.pos, 3));
+      g.setIndex(ix); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: SCIFI === 2 ? 0xc9a8ff : 0xbfeaff, emissive: SCIFI === 2 ? 0x2a1640 : 0x10242c, transparent: true, opacity: SCIFI === 2 ? 0.34 : 0.28, depthWrite: false, side: THREE.DoubleSide }));
+      m.name = 'supermoto bridge glass'; m.renderOrder = 2;
+      group.add(m);
+      // the glow under it on the ground: added light, brightest under the deck's middle and where it flies low
+      const u = underGlow(h);
+      group.add(u);
     }
     yield 'frame';
     // its gravel top

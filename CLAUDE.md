@@ -374,7 +374,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     look's `shaft` and `mist`, cut as the open disc cuts them) and a little of the bright parts over the whole frame,
     25 reads of the small picture. The open disc by itself (the pixel's blue) takes the shafts down to a fifth and the
     glow and the fog's light round it by seven tenths of the shut amounts, without darkening the frame, so a sun through
-    the crowns keeps its shafts under a darker frame and a low open sun leaves the frame as it is. A fifth program, made
+    the crowns keeps its shafts under a darker frame and a low open sun leaves the frame as it is. An open sun low in
+    the frame, in the haze at a street's end, shuts it a third of the way (he: the town's streets towards the sun "just
+    a tad darker", the start straight's sun over the trees as it was). A fifth program, made
     ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
     pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
@@ -568,6 +570,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   into the haze towards black, not towards the fog's colour (`fogBlack` in `src/fogblack.js`, pages with the richer
   look only): three.js's fog added the haze's colour over the glow's whole rectangle, a pale box round every arrow.
   A new additive glow on such a page goes through it.
+- The street lamps in the haze (`LAMP_HAZE` in `src/world/props.js`; `?lamphaze=0`; he, that evening: "could street
+  lights play a bit with the haze as well?"): round each lit head a soft glow facing the camera and under it a faint
+  cone of light, stronger where the haze round the lamp is thicker and gone where it hides the lamp; one piece of
+  quads a map square, shaped on the graphics card, one program, pages with the richer look only. Their pools of light
+  on the ground go through `fogBlack` there.
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the
@@ -609,7 +616,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   "i would like to bring it as in as possible, to get some of the light rays go through, but i dont like that the
   scenery gets totally cut a bit far away ... the haze starts stronger from the beginning and then if the meters are
   close, you'd still keep some of the trees for longer distance"): with `haze2` past `haze1` the haze rises fast to
-  four fifths by `haze1` and its last fifth takes till `haze2`, so the far wood stays as pale shapes. The map loads
+  two thirds by `haze1` (four fifths until the evening of 15 Dec, he: "the far away trees ... are very light, a bit
+  ghost-like") and the rest takes till `haze2`, in a sixth deeper tone of the haze's colour, so the far wood stays as
+  shapes. The map loads
   and draws to `haze2` then, which is what it costs. No value reaches the programs for it: on a page with a place's
   haze the fog's end is whole metres and what stands after its point is `haze1` as a share of it (`fitFar`, and the
   fog's lines in `src/main.js`), so nothing may set `scene.fog.far` there but `fitFar`. The shafts reach further

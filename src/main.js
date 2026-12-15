@@ -769,14 +769,19 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
   // Far things kept in a near haze (Martin, 15 Dec 2026, of HAZE TO: "i would like to bring it as in as possible, to
   // get some of the light rays go through, but i dont like that the scenery gets totally cut a bit far away. possible
   // to change it that the haze starts stronger from the beginning and then if the meters are close, you'd still keep
-  // some of the trees for longer distance"): the haze rises fast to four fifths by its own end (the knee: the share
-  // of the fog's end that stands after its point) and only the last fifth takes till the end the far things are kept to.
-  float hazeKnee = fract( fogFar );
+  // some of the trees for longer distance"): the haze rises fast to two thirds by its own end (the knee: the share
+  // of the fog's end that stands after its point) and only the rest takes till the end the far things are kept to.
+  // Two thirds by its end, and what is kept past it in a deeper tone of the haze (he, that evening: "the far away trees
+  // before they fade out, they are very light, a bit ghost-like. perhaps the whitening of those could be less severe?"):
+  // at four fifths of the haze's own colour they stood as pale ghosts.
+  float hazeKnee = fract( fogFar ), hazeKept = 0.0;
   if ( hazeKnee > 0.0 ) {
-    float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth );
-    fogFactor = 0.8 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.2 * smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
+    float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth ), hazeTail = smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
+    fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail;
+    hazeKept = hazeIn * ( 1.0 - hazeTail );
   }` : '') + `
-  fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`);
+  fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`)
+  .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', HAZE ? 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 - 0.16 * hazeKept ), fogFactor );' : 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;

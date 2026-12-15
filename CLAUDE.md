@@ -542,6 +542,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   and a milky veil on the glass between them; the lines are in every STANDARD material (the wheels, lamps, exhausts
   and trim too: the standard materials' shared hook is wrapped as well), and the sides take each tyre's fan of spray
   from the arch backwards (`WET.wheel`: half the wheelbase and the wheel's radius). Dirt builds at 0.6 of the first rate.
+  The side's edge then as he drew it on the 190E (a yellow line): at the front arch's top, rising behind the front
+  wheel to the door's middle, down towards the sill just ahead of the rear wheel, up the rear arch and level along the
+  rear quarter, in wheel radii and half wheelbases so every car takes it to its own size.
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of

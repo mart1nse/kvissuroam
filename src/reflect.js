@@ -101,6 +101,34 @@ void main() {
   gl_FragColor = vec4((sum.rgb + sky * (1.0 - sum.a)) * uMirror, 1.0 - lamp);
 }`;
 
+// The fade between two rounds (Martin, 15 Dec 2026, of the paint's picture stepping ten times a second: "a transfer
+// blur" between the old picture and the new; then "I think implement all" of four ideas to make the mirror lighter):
+// with three pictures in turn (`rest` below) the one shown before the last change is still on the card, untouched for
+// a whole round. The cars' paint and the standing water read both and go from the old to the new over the round, so
+// the mirror glides where it stepped, and half as many rounds look as smooth (five a second on a computer, `rate`).
+// `prev` is that picture and `k` how far the fade has gone (1: the new one alone); both read by the programs as
+// they draw, nothing written. `envFade()` puts the lines into three.js's chunks before any program is made.
+export const ENV_FADE = { prev: { value: null }, k: { value: 1 } };
+export function envFade() {
+  const C = THREE.ShaderChunk, READ_ENV = 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );';
+  C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment
+    .replace('#ifdef USE_ENVMAP', `#ifdef USE_ENVMAP
+#ifdef ENV_FADE
+uniform samplerCube envMapPrev;
+uniform float envMapFade;
+#endif`)
+    .replace(READ_ENV, `${READ_ENV}
+			#ifdef ENV_FADE
+			if ( envMapFade < 0.999 ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
+			#endif`);
+  // every physical material (the cars' paint, glass, lamps) gets the two figures, the same objects for all; one with
+  // a hook of its own keeps it and simply has no fade (its program never sees ENV_FADE)
+  THREE.MeshPhysicalMaterial.prototype.onBeforeCompile = function (shader) {
+    shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
+    shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+  };
+}
+
 // renderer; sky: the sky's environment as three.js made it at start (createEnvironment); mirror: { value } how strongly
 // the paint shows it all (the look's `mirror`, main.js: a car's clear coat gives back a twenty-fifth of what is before
 // it, and a wood under an evening sky is not much before it; over 1 the sharp levels are written that much brighter,
@@ -109,7 +137,10 @@ void main() {
 // rate: looks a frame (1 on desktops, 0.6 on phones: three looks in five frames, nothing drawn in the others).
 // spread: the round written into a hidden picture that is then put in place (below; 3: three pictures in turn, 2: two);
 // 0 or false: every level written into the environment itself in the round's sixth frame.
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '' } = {}) {
+// fade: the paint fades from the round before to the new one (ENV_FADE above; needs the three pictures of spread 3).
+// lazyUp: the look straight up (sky and the crowns over the road, the least changing) drawn every third round only;
+// the other two write the picture of it drawn last.
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -160,6 +191,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     rest.texture.name = 'PMREM, the round before';
     renderer.initRenderTarget(rest);
   }
+  const FADE = !!rest && fade;
+  if (FADE) { ENV_FADE.prev.value = rest.texture; ENV_FADE.k.value = 1; }
+  let sinceChange = 1e9;
 
   // the six ways to look, as three.js turns them for a picture of this kind; `rig` goes with the car, `eye` stays
   // inside the box the levels are written with
@@ -226,6 +260,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       const c = renderer.properties.get(rest.texture);
       b.__webglTexture = c.__webglTexture; floorHidden = floorRest;
       c.__webglTexture = t; floorRest = k;
+      sinceChange = 0;
     } else { b.__webglTexture = t; floorHidden = k; }
   }
   // The way straight down is the sky's dark floor times the look's `mirror`, the same in every round: written into
@@ -261,7 +296,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   const ROUND = FACES.length + 1;
   let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
-  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; floorShown = NaN; };
+  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
   // a look's frame: the look, and the look before's face turned to light in the hidden picture's two sharp levels (a
   // frame later than its look, so the round's first frame, the one after the change, writes nothing into the picture
   // the frame before it was still reading; the half-size level is made from the look itself, four pixels to one)
@@ -270,7 +305,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // level written, no smaller level of any picture touched; 'sharp': the two sharp levels, no blurred ones.)
   function sharp(f) { if (test === 'looks') return; level(0, true, ONE[f], stage, 0); if (test !== 'base') level(1, true, ONE[f], stage, 0); }
   function lookStep(scene, f, copies, round) {
-    round(rig.children[f], () => look(scene, f, copies));
+    // (straight up: drawn every third round; the look round keeps the face it drew last, which is written as ever)
+    if (!(lazyUp && f === 2 && rounds % 3 !== 0)) round(rig.children[f], () => look(scene, f, copies));
     if (stage && step > 0) sharp(FACES[step - 1]);
   }
   // the round's sixth frame: the last look's face, the blurred levels from the look round's smaller copies, the floor
@@ -333,6 +369,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get step() { return step; },
     // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
     get did() { return did; },
+    get fade() { return FADE; },
     // looks a frame, as given at the start; 0.5 draws a look every other frame (src/hold.js: a card at its limit)
     get rate() { return rate; }, set rate(v) { rate = v > 0 && v < 1 ? v : 1; if (rate === 1) acc = 0; },
     world, env, stage, rest,
@@ -356,6 +393,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       }
       was.set(at.x, at.y, at.z); placed = true;
       since += dt;
+      // (the fade over about one round's time, as the rounds have lately taken)
+      if (FADE) { sinceChange += dt; ENV_FADE.k.value = Math.min(1, sinceChange / Math.max(0.05, took)); }
       if (busy && waited < 2) { waited++; return; }
       waited = 0;
       if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }

@@ -807,7 +807,9 @@ if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('
 // in fullscreen, 15 Dec 2026: smooth only with the far trees, the mirror and the wet ground all lighter)
 const MIRROR_FADE = REFLECT_ON && !isTouch && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
 if (MIRROR_FADE) envFade();
-const MIRROR_RATE = isTouch ? 0.6 : MIRROR_FADE ? 0.5 : 1;
+// (four rounds a second with the fade, Martin, the same evening: "the fade and fewer rounds work really good. perhaps it can
+// even be dropped from 5 to 4?")
+const MIRROR_RATE = isTouch ? 0.6 : MIRROR_FADE ? 0.4 : 1;
 // (the damp patches off the racing line and the puddles in the grass, DAMP in src/world/terrain.js: the look's `damp`,
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
 const DAMP_ON = SHEEN_ON && params.get('damp') !== '0';
@@ -965,11 +967,14 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 // thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && params.get('mirrorsmall') !== '0' ? 22 : 0, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
+// (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
+// the mirror was super, even in full mode it does not need to be that good"; ?mirrorfull=1 sharp, half size over 80 km/h)
+if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull') !== '1') reflect.small = true;
 // Holding the screen's refresh (src/hold.js; ?hold=0 off; Martin, 15 Dec 2026: "optimizing on the real life fps for the
 // player and not just what game sends, but what player eventually sees"): while frames keep landing at the card's
-// limit, a computer whose card can be timed gives up, least visible first, the car's mirror at ten looks a second
-// for five, then the frame's sharpness by 8 and by 15 % (the finish stretches it, as on phones), each judged by what
+// limit, a computer whose card can be timed gives up, least visible first, the car's mirror at half its rounds,
+// then the frame's sharpness by 8 and by 15 % (the finish stretches it, as on phones), each judged by what
 // the card did after it and given back when there is room. On any level, HIGH too: a frame shown twice is seen, a
 // frame a twelfth less sharp is not. [what the options window says, giving it up, taking it back]
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [

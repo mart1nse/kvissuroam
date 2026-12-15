@@ -774,6 +774,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror patchiness (broad)"): the
   tracks' `film`, `line`, `rough` and `patch` on a Tartu page (`FILM_ON`), a dry road's mirror with no damp, dew or
   puddles; `line` only on the Toomemägi lap, where its gloss picture is.
+- Tallinn has Tartu's look (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the
+  same way to tallinn too, with same parameters, etc. track specific stuff both for velodrome and pirita kose"). Tallinn is
+  live, so only with `?rich=1` (`RICH_TALLINN` in `src/city.js`; code that is the same for both towns asks `RICH_TOWN`):
+  Tartu's one line of values (`LOOK_OPTS[2]` under `RICH_TOWN`), its haze, mirror, dry gloss and the road's thin mirror.
+  The racing line's picture is both laps' in one, `public/data/tln/pirita-gloss.png` (2048 by 1024 px over 2432 by 1216 m,
+  the lap and the velodrome inside it; `python3 tools/race/pirita-gloss.py` after either line's bake; `DAMP_PIC.asp` is its
+  height to its width, read by the ground as `DAMP.asp`). The velodrome's banked track is a model of its own, not the
+  ground, so the gloss, the sun's streak, the thin mirror in patches and the line's less of them are lines in its own
+  program (`src/world/tln/velosheen.js`; the tunnels' floors keep the plain one). `node tools/tallinn-look-shots.mjs <dir>`
+  takes the lap's and the velodrome's views (`q=rich=0` without); `tools/look-test.mjs` has a Tallinn case.
 
 - Clear mirror water, every city behind `?water=1` (Martin, 15 Dec 2026: "the vaporwave water was one of the main
   highlights initially, but perhaps this would be a great option to add immersion and realism as it is essentially a

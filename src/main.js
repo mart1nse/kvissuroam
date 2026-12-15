@@ -231,7 +231,7 @@ import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
 import { CROWNS, TREE_LOOK } from './world/realtrees.js';
-import { TARTU, TALLINN, PARNU, RAPLA, RICH_LOOK, RICH_TARTU, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
+import { TARTU, TALLINN, PARNU, RAPLA, RICH_LOOK, RICH_TARTU, RICH_TALLINN, RICH_TOWN, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
@@ -496,7 +496,8 @@ const RICH = RICH_LOOK;
 // (and Tartu's trial, ?rich=1 on a Tartu page, src/city.js RICH_TARTU: the light part of the look alone, the finish, the
 // place's haze, the sky's clouds and warmth and the fog's own values, which cost no memory and no drawing; the mirror,
 // the damp, the gloss, the dust and the rest stay the tracks')
-const LIGHT_LOOK = RICH || RICH_TARTU;
+// (and Tallinn's the same, ?rich=1 on a Tallinn page, src/city.js RICH_TALLINN: Tartu's look with Tartu's values)
+const LIGHT_LOOK = RICH || RICH_TOWN;
 const LOOK = params.get('look') === '1' || (LIGHT_LOOK && params.get('look') !== '0');
 const wantAA = (!isTouch && !gpu.software && !xlow) || params.has('aatest');
 try {
@@ -755,7 +756,8 @@ let driveT = 0;
 // Tartu's trial (?rich=1 on a Tartu page) is a town of long streets: its haze is the same everywhere (`town`), thick by
 // 600 m and the far things kept thinly to 900 (TARTU's line in LOOK_OPTS), so a computer loads the map to 980 m where
 // it loaded 1000 and draws to 1 km where it drew 5.2; a phone loads 520 m at most whatever the haze.
-const HAZE = !LIGHT_LOOK || params.get('haze') === '0' ? null : RICH_TARTU ? { x: 0, z: 0, r0: 1, r1: 2, at: [0, 1400], keep: 0, away: [0, 1400], high: [150, 1400], town: true } : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800], town: params.get('townhaze') !== '0' };
+// Tallinn's (?rich=1 on a Tallinn page) is Tartu's, a town's haze the same everywhere.
+const HAZE = !LIGHT_LOOK || params.get('haze') === '0' ? null : RICH_TOWN ? { x: 0, z: 0, r0: 1, r1: 2, at: [0, 1400], keep: 0, away: [0, 1400], high: [150, 1400], town: true } : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800], town: params.get('townhaze') !== '0' };
 let levelFar = Infinity;         // how far the graphics level sees
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
@@ -893,7 +895,7 @@ function placeHaze(x, z) {
 // from and to (m), the tarmac's sheen and sun streak (SHEEN in src/world/terrain.js).
 const SHEEN_ON = LIGHT_LOOK && params.get('sheen') !== '0';      // (Tartu's trial too: the dry gloss alone, see WET_ON)
 // (the film, the dew and the damp: the tracks' own; Tartu's looks have none, Martin: "dampness actually is out of the question")
-const WET_ON = SHEEN_ON && !RICH_TARTU;
+const WET_ON = SHEEN_ON && !RICH_TOWN;      // (nor Tallinn's, which is Tartu's)
 // (but the thin mirror over the tarmac, on the racing line, broken by stones and in broad patches is Tartu's too: he, 15 Dec
 // 2026 late, "i would like to bring the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror
 // patchiness (broad)"; a dry road's mirror, the same lines in the ground's program the tracks' film is)
@@ -939,15 +941,17 @@ poolGain();
 const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
 // (its own picture for each track: Rapla's kart track 512 px over 320 m, the Audru circuit's 1024 over 800,
 // tools/race/rapla-damp.py and tools/race/audru-damp.py)
-const DAMP_PIC = RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
+// (Tallinn's, the same kind as Tartu's: where the Pirita-Kose lap's line and the velodrome's are worn, 2048 by 1024 px over
+// 2432 by 1216 m, the lap and the velodrome inside it, `asp` the picture's height to its width; tools/race/pirita-gloss.py)
+const DAMP_PIC = RICH_TALLINN ? { url: `${DATA}pirita-gloss.png`, x: -1125, z: -650, size: 2432, asp: 0.5 } : RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
 // (Tartu's is no damp: only where the Toomemägi lap's line is worn, so the gloss can be less there, the look's lgloss;
 // tools/race/toome-gloss.py; nothing of it is damp, its strength 0)
-const LINE_PIC = SHEEN_ON && RICH_TARTU && params.get('lgloss') !== '0';
+const LINE_PIC = SHEEN_ON && RICH_TOWN && params.get('lgloss') !== '0';
 if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
   splash?.water(t.image);
-  DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0);
+  DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
 const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
@@ -1006,7 +1010,9 @@ const LOOK_OPTS = {
 if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012';
 // (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
-if (RICH_TARTU) {
+// (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
+// parameters")
+if (RICH_TOWN) {
   // Tartu's one look (he, 15 Dec 2026 20:38 Tallinn: "i would like one city to stick to one look", and having tried the
   // golden evening, clear day, overcast and autumn ones, at 23:56: "tartu defaults." with his own line): the haze thick
   // by 240 m and far things kept to 330, so the map loads to 410 m. No damp in it (he: "dampness actually is out of the

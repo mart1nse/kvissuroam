@@ -485,7 +485,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
 // Every MeshPhysicalMaterial reads it (the cars' paint, glass, scans and lamps; the only other is the ponds' water,
 // flat, so untouched): lines in three.js's own chunks behind its PHYSICAL define, made before any program is, so
 // no material gets a program it would not have had. On pages with the look round only (main.js).
-export const CAR_FACING = { side: 0.75, rear: 3, rglass: 2.45, low: 0.3 };
+export const CAR_FACING = { side: 0.75, rear: 3, rglass: 1.667, low: 0.3 };
 // back: each car kind's own share of all that on its whole back end (`carBack` in a material's userData, from
 // src/cars/carback.js; Martin, 15 Dec 2026: "a 0.5x rear boot and lid and trunk (so the whole back end) mirror
 // multiplier to some of the cars for which it makes the situation a bit worse"). A uniform of the material's own, so no

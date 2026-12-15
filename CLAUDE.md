@@ -463,9 +463,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     it faces on the car (`carFacing` in `src/reflect.js`, lines in three.js's own chunks behind PHYSICAL, no new
     program; `?facing=0` all alike; Martin, 14 Dec: the side windows "around 75% of the roof", the boot lid and tail
     lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. The rear window, seen nearly head on from the chase camera
-    where a clear coat gives back least, 2.45 times more on top (he, the next morning: "the rear glass ... does not reflect
+    where a clear coat gives back least, 1.667 times more on top (5 times in all with the back's 3) (he, the next morning: "the rear glass ... does not reflect
     much? the side ones seem to have a more drastic effect"; 8 at first, and the Subaru's window then read as its blue paint:
-    "reduce on all cars the rear window mirroring to at least half", then 3.5 and "around 30% more"), and the back's bottom 30 cm three tenths, fading to all of it
+    "reduce on all cars the rear window mirroring to at least half", then 3.5, "around 30% more", and that evening "between 3 and 7 ... make it 5x"), and the back's bottom 30 cm three tenths, fading to all of it
     above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). And some kinds take half of
     all that on their whole back end, the rear window with it (`CAR_BACK` in `src/cars/carback.js`: the Passat, Mazda 6, CR-V,
     RAV4, Carrera GT and Enyaq; he: "a 0.5x rear boot and lid and trunk (so the whole back end) mirror multiplier to some

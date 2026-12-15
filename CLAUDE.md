@@ -481,6 +481,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   birches between the stems within 55 m (526 of them: a species' flat picture as two crossed sheets, 6 triangles,
   `sapling` in `src/world/realtrees.js`). A new track in a wood gets
   the same from that file, not plants of its own.
+  Since 16 Dec the shrubs are a wood's floor (`src/world/rpl/woodfloor.js`; `?woodfloor=0` the shrubs; Martin: "it
+  also should not be an even look over 100m ... real life randomness and variety", then "make a review before
+  implementing regarding the real-lifeness of the plants"): within 75 m of either lap (55 on a phone, a plant every
+  2.2 m there for 1.3), communities from three noises (what grows, whether it grows, long stretches with a handful):
+  bilberry as sprigs of stems and small leaves (three crossed sheets and one over them, 8 triangles), ferns of eight
+  fronds arching from a bare stalk (64), scrub with its first yellows (the leafy bush), fallen logs (24). One piece a
+  kind a 64 m square with `userData.within` (60 to 120 m, a phone's two thirds of that), out of the mirror's looks,
+  in their own colours (the pastel pass took the logs to white). And the floor under them in the ground's program
+  (`WOOD` in `src/world/terrain.js`): needle litter, a few leaves, frayed moss and twigs, 512 px over 4 m, in the
+  litter's own colours at the air photo's shade (the photo under the crowns is violet-blue, and multiplied by it the
+  litter read lilac), fading out by 95 m. The review's pictures are in the project's greenery-proposal folder.
 - The dry tarmac's gloss (`SHEEN` in `src/world/terrain.js`; `?sheen=0`): he wants the roads dry, and dry tarmac seen
   flat along it still throws light back. More of the sky's sheen than every city has, and the low sun's streak down
   the road towards it, cut by the trees' shadows (the sun's light that arrived is read back from what the surface was

@@ -138,6 +138,16 @@
 //            one. Why: what the spot's part of the map built as it loaded was in the scene at once and all went to the
 //            card in the first drawing there, just after GETTING READY: in the Old Town 29 megapixels of shop-sign pages
 //            and 35 MB of houses, 0.35 s in this check. Now it is sent ahead under GETTING READY (main.js sendAhead).
+//   A lap with the drawing on (tools/drawn-lap.cjs, about 12 minutes), added 15 Dec 2026 after Martin's desktop read "3
+//            hitches in the last 2 min of driving, longest 116 ms (3 graphics card or browser)" at Rapla, level 9 of 9,
+//            with the page's own work clean: every other drive here has the drawing off, so what a thing's FIRST
+//            DRAWING costs was seen by none of them. Rapla's kart track flown at 6 m a frame at the top level with a
+//            faked clock (this machine's software frames of a second each would read as a page that crawls, which
+//            stops the work queue sending ahead). Judged: shader programs linked inside a drawing (three were, all in
+//            the sun's shadow pass, which has programs of its own that renderer.compile never makes; src/warm.js
+//            shadowPrograms makes them ahead since), and the megapixels of pictures sent inside a drawing (one was, a
+//            megapixel: the bus shelters' posters, built at the page's start and first drawn half way round the lap;
+//            main.js cardAhead sends such ahead on a computer since). The models sent inside drawings are shown.
 //   Tallinn's two laps hotlapped (tools/pirita-audit.cjs, as a desktop, drawing off; the Pirita-Kose lap also as a phone
 //   since 2 Dec 2026, Pärnu's Audru circuit since 9 Dec 2026, lap=audru), added 1 Dec 2026 when Martin asked
 //            that nothing new near Pirita build, load or hold memory that the laps cannot see ("like some parts of the tv
@@ -184,6 +194,7 @@ const { sweepSpot } = require('./tln-spots-sweep.cjs');
 const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs');
 const { measure: prnMemory } = require('./prn-phone-memory.cjs');
 const { lapMemory } = require('./phone-lap-memory.cjs');
+const { drawnLap } = require('./drawn-lap.cjs');
 const { jumpMemory } = require('./phone-jump-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 // The tracks driven for short hitches besides Toomemägi's lap, the Raadi stage and Pirita-Kose: [name in the JSON, route of
@@ -685,6 +696,10 @@ async function waitForServer(url, ms) {
     // its sharp ground kept as Audru's is, so a second lap builds and sends nothing)
     try { out.hotlap.rapla = hotlapJudge(await hotlapAudit({ port: PORT, lap: 'rapla', laps: 2, step: 0.4 })); }
     catch (e) { out.hotlap.rapla = null; console.warn(`the rapla hotlap audit failed: ${e.message}`); }
+    // ---- a lap with the drawing on (tools/drawn-lap.cjs, see the top): what goes to the graphics card inside a drawing.
+    // Every other drive of this check has the drawing off, so none of them sees what a thing's first drawing costs
+    try { out.drawn = { rapla: await drawnLap({ port: PORT, q: 'audru=1&rapla=1&city=rapla', step: 6 }) }; }
+    catch (e) { out.drawn = null; console.warn(`the drawn lap failed: ${e.message}`); }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -940,6 +955,17 @@ async function waitForServer(url, ms) {
     );
   }
   {
+    // a lap with the drawing on (see the top)
+    const D = out.drawn?.rapla, B = budget.drawn;
+    checks.push(
+      ['Rapla kart track, a lap with the drawing on: shader programs linked inside a drawing', D?.programsInDrawing, B.programsInDrawing],
+      ['Rapla kart track, a lap with the drawing on: megapixels of pictures sent inside a drawing', D?.picturesInDrawingMP, B.picturesInDrawingMP],
+      ['Rapla kart track, a lap with the drawing on: page errors', D ? D.pageErrors : null, 0],
+      ['Rapla kart track, a lap with the drawing on: models sent inside drawings (MB), not judged', D?.buffersInDrawingMB, null],
+      ['Rapla kart track, a lap with the drawing on: the most of them in one frame (KB), not judged', D?.buffersMostInAFrameKB, null],
+    );
+  }
+  {
     // many players online (see the top)
     const D = out.crowd, B = budget.crowd;
     checks.push(
@@ -1009,6 +1035,7 @@ async function waitForServer(url, ms) {
   }
   if (out.tlnSpots) console.log(`Tallinn map spots ${JSON.stringify(out.tlnSpots.each)}`);
   if (out.hotlap) console.log(`Tallinn, Audru and Rapla hotlaps ${JSON.stringify(out.hotlap)}`);
+  if (out.drawn?.rapla) console.log(out.drawn.rapla.lines.join('\n'));
   for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone', ...TRACK_DRIVES.flatMap(([w]) => [w, w + 'Phone'])]) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);

@@ -11,6 +11,7 @@ import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
 import { DATA, RICH_LOOK } from '../city.js';
 import { fogBlack } from '../fogblack.js';
+import { addRay, rayCount, rayMesh } from './lightrays.js';
 
 const LIGHT = 0, POLE = 1, SIGNAL = 2, BENCH = 3, BIN = 4, RACK = 5, BOX = 6, ZEBRA = 7, BOLLARD = 8, LANTERN = 9, SIGN0 = 10;
 const FACES = 24;
@@ -296,11 +297,11 @@ class Batch {
 }
 
 // The street lamps' light in the haze (Martin, 15 Dec 2026, at Rapla in the near haze of the richer look: "could
-// street lights play a bit with the haze as well?"): round each lit head a soft glow that faces the camera, and under
-// it a faint cone of light down to the ground, as a lamp shows in mist. Both stronger where the haze is thicker round
-// them and gone where it hides the lamp, so a lamp near by is a lamp and one down the street a glow in the mist. A map
-// square's lamps are one piece of quads (six points a quad, the head's place in each), shaped on the graphics card;
-// one program, no picture. Pages with the richer look only. `?lamphaze=0` without.
+// street lights play a bit with the haze as well?", and an hour on "perhaps make the more directional so that light up
+// as a gradient to more far away as a ray of light, like sun shafts?"): round each lit head a soft glow that faces the
+// camera, and under it rays of light down to the ground, as a lamp shows in mist (`src/world/lightrays.js`). A map
+// square's lamps are one piece of quads, shaped on the graphics card; one program, no picture. Pages with the richer
+// look only. `?lamphaze=0` without.
 const LAMP_HAZE = RICH_LOOK && (typeof location === 'undefined' || !/[?&]lamphaze=0/.test(location.search));
 const headOf = new WeakMap();
 function head(p) {
@@ -315,52 +316,6 @@ function head(p) {
   }
   return h;
 }
-function lampHazeMaterial() {
-  return new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
-    fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `
-      attribute vec3 corner;          // across (-1..1), down (halo: -1..1; cone: 0 at the head to 1 at the ground), length (0: the halo)
-      varying vec3 vC;
-      varying float vFogDepth;
-      void main() {
-        vec4 w = modelMatrix * vec4(position, 1.0);
-        vC = corner;
-        if (corner.z < 0.5) {
-          vec4 mv = viewMatrix * w;
-          mv.xy += corner.xy * 1.5;
-          vFogDepth = -mv.z;
-          gl_Position = projectionMatrix * mv;
-        } else {
-          vec3 to = cameraPosition - w.xyz;
-          vec3 side = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
-          w.xyz += side * corner.x * mix(0.2, 0.45 * corner.z, corner.y) - vec3(0.0, corner.y * corner.z, 0.0);
-          vec4 mv = viewMatrix * w;
-          vFogDepth = -mv.z;
-          gl_Position = projectionMatrix * mv;
-        }
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 fogColor;
-      uniform float fogNear, fogFar;
-      varying vec3 vC;
-      varying float vFogDepth;
-      void main() {
-        float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
-        // (more of it where the haze is thicker round the lamp, none where the haze has the lamp)
-        float k = (0.35 + 0.65 * smoothstep(0.05, 0.35, f)) * (1.0 - smoothstep(0.55, 0.85, f));
-        float a = vC.z < 0.5 ? exp(-dot(vC.xy, vC.xy) * 4.0) * 0.45
-          : pow(1.0 - vC.y, 1.6) * (1.0 - vC.x * vC.x) * smoothstep(0.0, 0.08, vC.y) * 0.12;
-        gl_FragColor = vec4(vec3(1.0, 0.9, 0.76) * (a * k), 1.0);
-      }`,
-  });
-}
-function addLampHaze(arr, x, y, z, len) {
-  // the halo, then the cone (two triangles each)
-  for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) arr.push(x, y, z, cx, cy, 0);
-  if (len > 2) for (const [cx, cy] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) arr.push(x, y, z, cx, cy, len);
-}
-
 // physical guesses per kind: mass (kg) and how far from its centre line the car touches it (m)
 const MASS = { [ROADLAMP]: 190, [TWINLAMP]: 205, [CROSSLAMP]: 195, [ISLELAMP]: 70, [KEEPPOST]: 16, [EITHERPOST]: 16, [LIGHT]: 140, [POLE]: 250, [SIGNAL]: 90, [BENCH]: 45, [BIN]: 20, [RACK]: 30, [BOX]: 70, [BOLLARD]: 12, [LANTERN]: 9, [STRIPED]: 14, [PARK]: 60, [PARKBIN]: 65, [KUUNIBENCH]: 45, [KVASS]: 600, [PARASOL]: 20, [STOOL]: 6, [CHEVL]: 22, [CHEVR]: 22, [CROWD]: 18, [IRONPOST]: 30, [IRONCHAIN]: 32, [TLIGHT_L]: 85, [TLIGHT_R]: 85, sign: 10 };
 const REACH = { [ROADLAMP]: 0.13, [TWINLAMP]: 0.13, [CROSSLAMP]: 0.13, [ISLELAMP]: 0.1, [KEEPPOST]: 0.1, [EITHERPOST]: 0.1, [LIGHT]: 0.12, [POLE]: 0.15, [SIGNAL]: 0.12, [BENCH]: 0.75, [BIN]: 0.25, [RACK]: 0.75, [BOX]: 0.4, [BOLLARD]: 0.09, [LANTERN]: 0.09, [STRIPED]: 0.1, [PARK]: 0.08, [PARKBIN]: 0.1, [PARASOL]: 0.35, [STOOL]: 0.21, [CHEVL]: 0.12, [CHEVR]: 0.12, [CROWD]: 0.1, [IRONPOST]: 0.11, [IRONCHAIN]: 0.11, [TLIGHT_L]: 0.11, [TLIGHT_R]: 0.11, sign: 0.08 };
@@ -401,7 +356,7 @@ export function createProps(world, opts = {}) {
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   // (the pools of light fade into a near haze towards black: src/fogblack.js; with the fog's colour they lay as pale squares)
   const poolMat = fogBlack(new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-  const hazeMat = LAMP_HAZE ? lampHazeMaterial() : null;
+  const hazeMat = LAMP_HAZE;
   // sign plates face one way: from behind they are grey metal, but for the bus stop sign (atlas column 20),
   // which stands across the pavement with its face on both sides
   const signMat = greyBack(new THREE.MeshLambertMaterial({ map: signAtlas(), alphaTest: 0.5 }), { twoSidedU: [20 / FACES, 21 / FACES] });
@@ -421,7 +376,7 @@ export function createProps(world, opts = {}) {
     const H = sector.H;
     const solid = new Batch(), glow = new Batch(), pool = new Batch(), sign = new Batch(), paint = new Batch();
     const entries = [], rest = [], hz = [];
-    const mark = () => [solid.pos.length / 3, glow.pos.length / 3, pool.pos.length / 3, sign.pos.length / 3, hz.length / 6];
+    const mark = () => [solid.pos.length / 3, glow.pos.length / 3, pool.pos.length / 3, sign.pos.length / 3, rayCount(hz)];
     const S = world.meta.sector.size;
     const hAt = (x, z) => world.topAt(Math.min(Math.max(x, sector.x0 + 0.01), sector.x0 + S - 0.01), Math.min(Math.max(z, sector.z0 + 0.01), sector.z0 + S - 0.01));
     for (let i = 0; i < a.length; i += data.stride) {
@@ -461,7 +416,7 @@ export function createProps(world, opts = {}) {
       if (POOLS[kind]) {
         for (const g of [GLOW[kind]].flat()) {
           glow.add(g, x, y, z, cs, sn);
-          if (hazeMat) { const [lx, ly, lz] = head(g); addLampHaze(hz, x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs, ly); }
+          if (hazeMat) { const [lx, ly, lz] = head(g); addRay(hz, x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs, ly); }
         }
         if (opts.pools !== false) pool.add(POOLS[kind], x, y, z, cs, sn);
       } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP) {
@@ -492,15 +447,7 @@ export function createProps(world, opts = {}) {
     const group = new THREE.Group();
     const meshes = [solid.mesh(solidMat), glow.mesh(glowMat), pool.mesh(poolMat, true), sign.mesh(signMat, true), paint.mesh(paintMat), null];
     if (hz.length) {
-      const g = new THREE.BufferGeometry(), all = new Float32Array(hz), n = hz.length / 6;
-      const pos = new Float32Array(n * 3), cor = new Float32Array(n * 3);
-      for (let v = 0; v < n; v++) { pos.set(all.subarray(v * 6, v * 6 + 3), v * 3); cor.set(all.subarray(v * 6 + 3, v * 6 + 6), v * 3); }
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.setAttribute('corner', new THREE.BufferAttribute(cor, 3));
-      g.computeBoundingSphere();
-      g.boundingSphere.radius += 12;
-      const m = new THREE.Mesh(g, hazeMat);
-      m.matrixAutoUpdate = false; m.renderOrder = 3; m.name = 'street lamps in the haze';
+      const m = rayMesh(hz, 'street lamps in the haze');
       meshes[5] = m;
     }
     // the batches' plain arrays go now: every closure made in here (mark, hAt, the dispose below) shares one

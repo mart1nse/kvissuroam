@@ -5,7 +5,11 @@ import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU } from '../city.js';
+// the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
+// evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
+// lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
+const POOL_NO_LAMPS = RICH_AUDRU || (typeof location !== 'undefined' && /[?&]poollamps=0/.test(location.search));
 import { ENV_FADE } from '../reflect.js';
 
 const BASE = `${DATA}ortho/`;              // (this city's map: src/city.js)
@@ -176,7 +180,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '' } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -360,13 +364,16 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             if (gMir > 0.0) {
               // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
               vec3 rr = wR + vec3(texture2D(uDetail, vWxz * 0.31).r - 0.75, 0.0, texture2D(uDetail, vWxz.yx * 0.29 + 0.5).r - 0.75) * (0.03 + 0.1 * gDew);
-              // (without the lamps and the glowing arrows, which are for the cars' paint: Martin, 15 Dec 2026, "remove
-              // reflections of the led lamps and track arrow leds from the tracks puddles and grass puddles. leave it
-              // on full on car surfaces". Where the picture's cover marks a light, its blurred level instead.)
+              // (with POOL_NO_LAMPS without the lamps and the glowing arrows, which are for the cars' paint: Martin, 15 Dec
+              // 2026, "remove reflections of the led lamps and track arrow leds from the tracks puddles and grass puddles",
+              // and that evening at Rapla "bring back ... the reflections of the led lights on the ground". Where the
+              // picture's cover marks a light, its blurred level instead.)
               vec4 pe = textureLod(uPoolEnv, rr, 0.0);
               // (from the round before to this one, as the cars' paint does: ENV_FADE in src/reflect.js)
               if (uPoolFade < 0.999) pe = mix(textureLod(uPoolPrev, rr, 0.0), pe, uPoolFade);
+              #ifdef POOL_NO_LAMPS
               if (pe.a < 0.995) pe.rgb = mix(textureLod(uPoolEnv, rr, 4.0).rgb * uPoolSoft, pe.rgb, pe.a * pe.a);
+              #endif
               totalEmissiveRadiance += pe.rgb * uPoolGain * gMir;
             }
             totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);

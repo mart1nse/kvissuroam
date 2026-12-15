@@ -12,6 +12,12 @@
 import * as THREE from 'three';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import SM from '../../race/raplasm.json';
+import { addRay, rayMesh } from '../lightrays.js';
+import { RICH_LOOK } from '../../city.js';
+
+// rays of each tube's light down through the haze (Martin, 15 Dec 2026: "street lamps and other lamps. perhaps make the
+// more directional so that light up as a gradient to more far away as a ray of light, like sun shafts?"; `?lamprays=0`)
+const RAYS = RICH_LOOK && (typeof location === 'undefined' || !/[?&]lamprays=0/.test(location.search));
 
 const ON = typeof location === 'undefined' || !/[?&](lamps|rich)=0/.test(location.search);
 const P = RAPLA_LAP.pts, N = P.length;
@@ -124,4 +130,13 @@ export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAM
   });
   tube.instanceMatrix.needsUpdate = true; tube.instanceColor.needsUpdate = true; tube.matrixAutoUpdate = false; tube.computeBoundingSphere(); tube.computeBoundingBox(); group.add(tube);
   tube.name = 'kart lamp tubes';
+  if (RAYS) {
+    const arr = [];
+    LAMPS.forEach(([x, z, , , c], i) => {
+      const k = COL[c];
+      // (pastel: the tube's colour towards white, the ray from its underside to the ground)
+      addRay(arr, at[i][0], at[i][1] - 0.1, at[i][2], at[i][1] - 0.1 - h(at[i][0], at[i][2]), { halo: false, w: 1.3, r: 0.55 + 0.45 * k.r, g: 0.55 + 0.45 * k.g, b: 0.55 + 0.45 * k.b, k: 1.2 });
+    });
+    group.add(rayMesh(arr, 'kart lamp rays'));
+  }
 }

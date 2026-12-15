@@ -494,8 +494,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   can be i think full mirror"): where the damp is deepest water stands in pools, broken up by the noise sheet, and a
   pool or a puddle mirrors the one environment the cars' paint mirrors (`DAMP.env`: the sky, and the trees where the
   car's look round is kept up; one read of it where there is a pool, nothing drawn for it).
-- The standing water mirrors the place without its lights (he, 15 Dec: "remove reflections of the led lamps and
-  track arrow leds from the tracks puddles and grass puddles. leave it on full on car surfaces"). Water and paint read
+- The standing water at Audru mirrors the place without its lights (he, 15 Dec: "remove reflections of the led lamps and
+  track arrow leds from the tracks puddles and grass puddles. leave it on full on car surfaces"; at Rapla they came
+  back that evening, "now that performance has been made better, perhaps lets bring back on rapla track the
+  reflections of the led lights on the ground": `POOL_NO_LAMPS` in `src/world/terrain.js`, `?poollamps=0`). Water and paint read
   the one environment, so the look round's sharp level says in its cover (alpha, 1 everywhere else) where it shows a
   light of its own, which is what is brighter there than anything the evening sun lights (`lamp` in the levels'
   program, `src/reflect.js`), and the ground's program takes the blurred fourth level there instead (`uPoolSoft`
@@ -578,10 +580,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   look only): three.js's fog added the haze's colour over the glow's whole rectangle, a pale box round every arrow.
   A new additive glow on such a page goes through it.
 - The street lamps in the haze (`LAMP_HAZE` in `src/world/props.js`; `?lamphaze=0`; he, that evening: "could street
-  lights play a bit with the haze as well?"): round each lit head a soft glow facing the camera and under it a faint
-  cone of light, stronger where the haze round the lamp is thicker and gone where it hides the lamp; one piece of
-  quads a map square, shaped on the graphics card, one program, pages with the richer look only. Their pools of light
-  on the ground go through `fogBlack` there.
+  lights play a bit with the haze as well?"): round each lit head a soft glow facing the camera and under it rays of
+  light to the ground (an hour on: "make the more directional so that light up as a gradient to more far away as a ray
+  of light, like sun shafts"; `src/world/lightrays.js`: a sheet turning about the upright, bright at the head and
+  fading down, cut into rays parting from a point over the lamp), stronger where the haze round the lamp is thicker
+  and gone where it hides the lamp; one piece of quads a map square, shaped on the graphics card, one program, pages
+  with the richer look only. The sheet is drawn from both sides (`DoubleSide`): turned to the camera its triangles
+  face away half the time, and the first cone of that evening never showed. Their pools of light on the ground go
+  through `fogBlack` there. The kart track's neon tubes throw the same rays in their own pastel (`?lamprays=0`).
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the

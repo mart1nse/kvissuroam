@@ -2930,6 +2930,7 @@ function openGarage() {
   pirita?.mend();
   rplKart?.mend();                                    // (and Rapla's wrapped bundles)
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
+  rplSm?.resetRidges();                               // (and the supermoto loop's ski pyramids)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
   if (here) { board?.follow(here); layoutMenu(); }
@@ -3188,7 +3189,7 @@ function place(pose, keep = false) {
   ermJump?.reset();
   towerLap?.reset();
   if (!keep) audruPlace?.resetCones();            // (the Audru circuit's knocked cones stand again; R leaves them lying)
-  if (!keep) rxPlace?.resetRidges();             // (and the Audru rallycross's cut markers)
+  if (!keep) { rxPlace?.resetRidges(); rplSm?.resetRidges(); }             // (and the Audru rallycross's cut markers)
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
   $('#sunk').classList.add('hidden');
@@ -4732,6 +4733,7 @@ function frame(ts) {
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
     audruPlace?.marshals(watch?.focus || car, dt, () => mp.players());   // (its marshal posts' flag panels: yellow before a stopped car)
     rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
+    rplSm?.ridges(watch?.focus ? null : car, dt, () => mp.players());     // (and Rapla's supermoto loop's, inside its second bend)
     prnPaddock?.garages(watch?.focus ? null : car, dt, model?.group);   // (the Audru pit garages' doors open before a car heading in)
     // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
     if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; drag.expectCall(6000); }

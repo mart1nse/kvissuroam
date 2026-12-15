@@ -78,7 +78,7 @@ void main() {
 // transition where less light is being let in"). How open the sun stands is the mean of the bright parts' picture at
 // five places in a ring round it: near none with crowns before it, 0.4 and more over an open horizon. One pixel keeps
 // how far the lens is shut, and moves towards that at an even pace each frame (in bytes, so by whole steps: easing by
-// a share would stop short): shut in a second and a bit, open again in two and a half.
+// a share would stop short): shut in a second and a half, open again in two and a half.
 const LENS = /* glsl */ `
 precision highp float;
 uniform sampler2D tBright, tPrev;
@@ -92,7 +92,8 @@ void main() {
     op += max(q.r, max(q.g, q.b)) * 0.2;
   }
   float want = uSun.z > 0.0 ? smoothstep(0.14, 0.38, op) * smoothstep(0.0, 0.5, uSun.z) : 0.0, was = texture2D(tPrev, vec2(0.5)).r;
-  gl_FragColor = vec4(vec3(was + clamp(want - was, -uPace.z, uPace.y)), 1.0);
+  // (red: how far it is shut; green: how far it is to be, for the moment of too much light before it has shut)
+  gl_FragColor = vec4(was + clamp(want - was, -uPace.z, uPace.y), want, 0.0, 1.0);
 }`;
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
@@ -162,7 +163,7 @@ void main() {
     // (not over the car: it stands before the trees the light comes through)
     vec2 kq = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
     // (in a fog that is all round, the look's mist, the shafts are plainer: there is more in the air to light)
-    float k = uSun.z * uShaft * (1.0 + 4.0 * uMist) * smoothstep(1.4, 0.1, far) * smoothstep(0.7, 1.3, length(kq));
+    float k = uSun.z * uShaft * (1.0 + 4.0 * uMist) * smoothstep(1.4, 0.1, far) * (0.55 + 0.45 * smoothstep(0.4, 2.6, length(kq)));
     if (k > 0.002) {
       // (an even pattern from pixel to pixel, the same in every frame: no sparkle)
       float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -174,7 +175,7 @@ void main() {
       }
       // (a quarter of them while the lens is shut down for an open sun: tLens, see LENS; the fog's light round the sun
       // a third then, and the glow itself two thirds)
-      more += s * (k / 10.0) * (1.0 - 0.75 * texture2D(tLens, vec2(0.5)).r) * vec3(1.0, 0.84, 0.7);
+      more += s * (k / 10.0) * (1.0 - 0.8 * texture2D(tLens, vec2(0.5)).r) * vec3(1.0, 0.84, 0.7);
     }
   }
   // The fog lit by the sun (the look's mist; Martin, 14 Dec 2026: "the fog is cool, make sure that when light is coming
@@ -185,7 +186,7 @@ void main() {
     vec3 at = texture2D(tGlow, clamp(uSun.xy, vec2(0.03), vec2(0.97))).rgb;
     float open = smoothstep(0.3, 0.8, max(at.r, max(at.g, at.b)));
     float far = length((uSun.xy - vUv) * vec2(uFlow.w, 1.0));
-    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * texture2D(tLens, vec2(0.5)).r) * (0.8 * exp(-far * far * 3.5) + 0.3 * exp(-far * 1.1)));
+    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * texture2D(tLens, vec2(0.5)).r) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
   }
   // A lens's streak across the brightest lights: the glow's picture read to both sides, only what is far over the
   // glow's beginning (the sun, a lamp, a brake light near by), a little towards pink as such glass gives it.
@@ -201,8 +202,13 @@ void main() {
   }
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
   // (and the glow itself a third less while the lens is shut down: less light let in)
-  float shut = texture2D(tLens, vec2(0.5)).r;
-  c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.35 * shut)) + more);
+  vec2 lensNow = texture2D(tLens, vec2(0.5)).rg;
+  float shut = lensNow.r;
+  c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.45 * shut)) + more);
+  // (the whole frame with it, as a camera's exposure goes: a little too bright while the open sun is in the frame and
+  // the lens has not yet shut, a sixth darker once it has; Martin, 15 Dec 2026: "it can light up as it would like a real
+  // camera shutter and then transition to darker ... darken a bit more to accommodate the full on sun")
+  c *= (1.0 + 0.2 * max(lensNow.g - shut, 0.0)) * (1.0 - 0.16 * shut);
   c = c / (1.0 + max(max(c.r, max(c.g, c.b)) - 1.0, 0.0));               // (over white: down, colour kept)
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(c, c * c * (3.0 - 2.0 * c), uCurve);
@@ -356,7 +362,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
           const now = performance.now(), dt = Math.min(0.1, Math.max(0.004, (now - lensWhen) / 1000));
           lensWhen = now;
           lensM.uniforms.tBright.value = dn[1].texture; lensM.uniforms.tPrev.value = lensT[lensAt].texture;
-          lensM.uniforms.uPace.value.set(fin.uniforms.uFlow.value.w, Math.max(1.2 / 255, dt / 1.2), Math.max(1.2 / 255, dt / 2.5));
+          lensM.uniforms.uPace.value.set(fin.uniforms.uFlow.value.w, Math.max(1.2 / 255, dt / 1.6), Math.max(1.2 / 255, dt / 2.5));
           lensAt = 1 - lensAt;
           pass(lensM, lensT[lensAt]);
         }

@@ -344,7 +344,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     of a transition as well like a camera lens would react ... less light is being let in"): one pass more over ONE
     pixel, which reads the bright parts' picture at five places round the sun (how much of the disc is open) and moves
     a kept value towards it at an even pace, shut in 1.2 s and open again in 2.5. The finish reads that pixel: the
-    shafts a quarter, the fog's light round the sun a third and the glow two thirds while shut. A fifth program, made
+    shafts a fifth, the fog's light round the sun a third and the glow a little over half while shut, and the whole
+    frame as a camera's exposure goes (he, an hour on: "it can light up as it would like a real camera shutter and then
+    transition to darker ... when driving toward it, the roundness is fairly pronounced"): up to a fifth brighter while
+    the open sun is in the frame and the lens has not yet shut (the pixel's green keeps how far it is to shut), a sixth
+    darker once it has, shut in 1.5 s. The fog's light round the sun is wider and flatter, and the shafts no longer
+    stop in a ring round the car (half of them over it, fading in over its width twice and more). A fifth program, made
     ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
     pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in

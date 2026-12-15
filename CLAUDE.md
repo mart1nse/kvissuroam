@@ -305,6 +305,15 @@ enough to make that happen at DRIVE.
   cannot take them). The perf check's memory count takes every picture at 4 bytes a pixel, so it does not see this.
   The far ground's `overview.jpg` too, on a computer (`overview.ktx2`, square in a power of two, made by the same tool;
   Tartu's 69 MB on the card is 22; `?ktxov=0` the JPG). A phone keeps the JPG: its page shrinks it to a small copy.
+- The house fronts' and shop signs' pages packed for the card on a computer (`src/world/packfront.js`, BC1 in sRGB made
+  in a worker by `src/world/bc1.js`, its mipmaps averaged in linear light; Martin, 15 Dec 2026: "make the picture less
+  heavy with almost same look"): a Tartu page at the start of a drive held 338 MB of canvases on the page and the same
+  again on the card; packed, those pages are an eighth on the card and their canvases are let go (190 MB of canvases
+  left, the card's pictures 498 to 347 MB as the check counts them, which takes every picture at 4 bytes a pixel, so
+  the card's true saving is more). A page is read off its canvas a strip a step, packed while the walls' shapes are
+  made, and waited for with `yield 'wait'`; its height is rounded to 64 so its mipmaps go down (a compressed level is
+  a multiple of 4 on both sides). A phone and a card without `WEBGL_compressed_texture_s3tc_srgb` keep the canvases.
+  `?packfront=0` the canvases. Another atlas of painted pages built in the queue can go the same way (`packPage`).
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
   (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to
@@ -601,8 +610,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   he, with pictures of fog banks in a valley and low cloud between pines: "is it possible to make it patchy as well? perhaps
   some slider to test a general patchiness and real life cloud-y formations"): lines in three.js's own fog chunks on every
   page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added. The
-  fog's thickness on the way to a pixel is read from two sizes of noise over the ground (70 and 23 m) at three places
-  along it, drifting on a slow wind, thicker low down; the haze is thinned in the gaps and thickened in the banks, and a
+  fog's thickness on the way to a pixel is read from three sizes of noise over the ground (175, 70 and 23 m) at three
+  places along it, drifting on a slow wind and turning slowly in it, thicker low down, brushed aside round the car (its
+  pattern pushed out from the camera, no bank or gap within 5 to 28 m: he, "let it not affect you once you drive into
+  it (sort of brushes away to one side etc.)"); the haze is thinned in the gaps and thickened in the banks, and a
   bank adds fog of its own where the haze is still thin. One uniform object shared by all materials (`fogPatch`, put into
   `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
   earlier reads 0 and stays plain); the lines skip themselves at 0.
@@ -753,6 +764,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   picture of the line's wear, `public/data/toome-gloss.png` (1024 px over 1300 m, red where nothing is worn, as the
   damp picture's red; `python3 tools/race/toome-gloss.py` after the line's bake), read through `DAMP_PIC` at a
   strength of 0, so nothing of it is damp. `lgloss` works on the tracks' damp pictures too (1 as before).
+  His one look since 15 Dec late (he: "tartu defaults." with his line; the golden evening, clear day, overcast and autumn
+  looks went): `LOOK_OPTS[2]`, the haze thick by 240 m and far things kept to 330, so the map loads to 410 m and a phone
+  holds less (iPhone trip across town 709 MB at most, Toomemägi lap 756). And the road mirrors (he: "i would like to bring
+  the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror patchiness (broad)"): the
+  tracks' `film`, `line`, `rough` and `patch` on a Tartu page (`FILM_ON`), a dry road's mirror with no damp, dew or
+  puddles; `line` only on the Toomemägi lap, where its gloss picture is.
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

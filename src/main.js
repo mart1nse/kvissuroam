@@ -42,6 +42,7 @@ import { fixRoadProps, AUDRU_AREA } from './world/roadprops.js';
 import { thinProps, handZones } from './world/propspacing.js';
 import { createJanese } from './world/janese.js';
 import { createParked } from './world/parked.js';
+import { setFrontPacking } from './world/packfront.js';
 import { setCardOnly } from './world/cardonly.js';
 import { createBusStops, busStopProps, busStopClear, busStopHolds, loadBusStops, STOPS } from './world/busstops.js';
 import { adsReady, extraPosters } from './world/adverts.js';
@@ -832,11 +833,20 @@ if (HAZE) {
     float d = fract( sin( dot( i + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
     return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
   }
-  // how thick the fog is round a point (0 a gap, 1 a bank), from the ground's noise drifting on the wind
+  // how thick the fog is round a point (0 a gap, 1 a bank), from the ground's noise in three sizes (about 175, 70 and
+  // 23 m) drifting on the wind and turning slowly in it. Round the camera the fog is brushed aside: its pattern pushed
+  // out from the car within some 30 m, and no bank or gap within 5 to 28 m, so a bank seen ahead opens as the car drives
+  // in (Martin, 15 Dec 2026: "see the patching (smaller and larger ones) in front of you, but let it not affect you once
+  // you drive into it (sort of brushes away to one side etc.) ... moving a bit with the wind and swirling and playing
+  // very slowly")
   float fogThick( vec3 p ) {
-    vec2 q = p.xz * 0.0143 + fogPatch.y * vec2( 0.017, 0.007 );
-    float n = 0.64 * fogNoise( q ) + 0.36 * fogNoise( q * 3.07 + vec2( 5.2, 1.3 ) - fogPatch.y * vec2( 0.03, 0.011 ) );
-    return n * ( 1.0 - 0.55 * smoothstep( 3.0, 28.0, p.y - cameraPosition.y ) ) + 0.12 * smoothstep( 1.0, - 6.0, p.y - cameraPosition.y );
+    vec2 off = p.xz - cameraPosition.xz;
+    float d = length( off ), t = fogPatch.y;
+    vec2 q = ( p.xz + off / max( d, 0.1 ) * 14.0 * exp( - d * 0.06 ) ) * 0.0143 + t * vec2( 0.017, 0.007 );
+    q += 0.35 * vec2( sin( q.y * 1.9 + t * 0.045 ), cos( q.x * 1.6 - t * 0.037 ) );
+    float n = 0.38 * fogNoise( q * 0.4 + vec2( 3.1, 7.7 ) ) + 0.4 * fogNoise( q ) + 0.22 * fogNoise( q * 3.07 + vec2( 5.2, 1.3 ) - t * vec2( 0.03, 0.011 ) );
+    n = n * ( 1.0 - 0.55 * smoothstep( 3.0, 28.0, p.y - cameraPosition.y ) ) + 0.12 * smoothstep( 1.0, - 6.0, p.y - cameraPosition.y );
+    return mix( 0.4, n, smoothstep( 5.0, 28.0, d ) );
   }
   float fogBanks( float fogFactor ) {
     vec3 ray = vFogView * mat3( viewMatrix );
@@ -879,6 +889,10 @@ function placeHaze(x, z) {
 const SHEEN_ON = LIGHT_LOOK && params.get('sheen') !== '0';      // (Tartu's trial too: the dry gloss alone, see WET_ON)
 // (the film, the dew and the damp: the tracks' own; Tartu's looks have none, Martin: "dampness actually is out of the question")
 const WET_ON = SHEEN_ON && !RICH_TARTU;
+// (but the thin mirror over the tarmac, on the racing line, broken by stones and in broad patches is Tartu's too: he, 15 Dec
+// 2026 late, "i would like to bring the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror
+// patchiness (broad)"; a dry road's mirror, the same lines in the ground's program the tracks' film is)
+const FILM_ON = SHEEN_ON;
 // (and how strongly a car's paint and glass show the place round it, src/reflect.js: 1 as much light as is there)
 // (phones too since the evening of 14 Dec, Martin: "Car reflections on phone?": a lighter look round there, REFLECT_PHONE below)
 // (and Tartu's trial since the evening of 15 Dec, Martin: "i think mirroring would be the next major step?": the cars'
@@ -926,7 +940,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (WET_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -983,18 +997,12 @@ if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,g
 // (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
 if (RICH_TARTU) {
-  // A few looks for him to pick Tartu's one from (he, 15 Dec 2026 20:38 Tallinn: "i think i would like one city to stick to
-  // one look. however would be fine that you would still create some different looks for me to pick. dampness actually is
-  // out of the question ... also perhaps autumn as one option in its yellowness and fewer leaves"). None has any damp.
-  // The haze is thick by 600 m at most and the far things kept to 900 in all of them, so the map loads no further than that.
-  // 2 the golden evening: Rapla's line with a town's haze
-  LOOK_OPTS[2] = 'lgloss:0.4,gloss:0.8,streak:1.2,mirror:2.8,glow:0.25,blur:0.85,haze1:600,haze2:900,shaft:3.8,lens:1.2,cloud:1,amber:0.5,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012,autumn:1,bare:0';
-  // 3 a clear day: a light haze far off, the colours as they are, a little glow
-  LOOK_OPTS[3] = 'lgloss:0.4,gloss:0.5,streak:0.8,mirror:2,glow:0.2,blur:0.7,haze1:650,haze2:900,shaft:1,lens:0.5,cloud:0.5,amber:0.15,dusk:0,mist:0,fdark:0,fgrain:0,curve:0.35,sat:1.05,vig:0.5,haze0:60,knee:0.85,spread:0.5,green:0.2,grain:0.008,autumn:1,bare:0';
-  // 4 grey and overcast: no warmth, a pale haze all round, soft light, calm colours
-  LOOK_OPTS[4] = 'lgloss:0.4,gloss:1,streak:0.3,mirror:1.6,glow:0.15,blur:0.7,haze1:500,haze2:900,shaft:0.4,lens:0.2,cloud:1.2,amber:0,dusk:0.3,mist:0.18,fdark:0.05,fgrain:0.08,curve:0.3,sat:0.78,vig:0.9,haze0:0,knee:0.9,spread:0.6,green:0.35,grain:0.016,autumn:0.6,bare:0.15';
-  // 5 autumn: the broadleaves gold in most of their crowns and thinner, a low warm sun through them
-  LOOK_OPTS[5] = 'lgloss:0.4,gloss:0.8,streak:1.2,mirror:2.4,glow:0.3,blur:0.85,haze1:550,haze2:900,shaft:3.2,lens:1,cloud:1,amber:0.8,dusk:0.45,mist:0.12,fdark:0.15,fgrain:0.05,curve:0.5,sat:1,vig:1.3,haze0:0,knee:0.85,spread:0.35,green:0.15,grain:0.014,autumn:4,bare:1';
+  // Tartu's one look (he, 15 Dec 2026 20:38 Tallinn: "i would like one city to stick to one look", and having tried the
+  // golden evening, clear day, overcast and autumn ones, at 23:56: "tartu defaults." with his own line): the haze thick
+  // by 240 m and far things kept to 330, so the map loads to 410 m. No damp in it (he: "dampness actually is out of the
+  // question"); the road's thin mirror, its racing line and its broad patches (film, line, patch, rough) are my first
+  // values for him to tune.
+  LOOK_OPTS[2] = 'glow:0.25,blur:0.75,haze1:240,haze2:330,ftone:0.1,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,dusk:0,mist:0.2,fdark:0.65,fgrain:0.05,fpatch:0.15,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012,film:0.4,line:0.4,rough:0.25,patch:1';
 }
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;
@@ -1453,6 +1461,7 @@ let shrinker = (lite || params.has('smalltex')) && params.get('smalltex') !== '0
   ? createPhoneTextures(renderer, { release: params.get('smalltex') !== 'keep', rest: params.get('rest') !== '0', ...tightRest }) : null;   // (?rest=0: pictures of places left behind stay on the card)
 // (and the page's own copy of the houses, the far ground and the lap's kerbs let go once the card has them: cardonly.js)
 setCardOnly(!!shrinker);
+setFrontPacking(renderer, !shrinker && params.get('packfront') !== '0');   // (a computer's house fronts packed for the card: src/world/packfront.js)
 const part = { build: 0, draw: 0 };   // ms a frame of queued building work, and of handing the drawing to the graphics card (running averages, for the readout)
 let pace = 16.7;                 // the usual frame time in ms, for the building work's share of a frame
 let xlowRun = 0, xlowWas = 0; // seconds of driving on the two lowest levels, or above them (the mark for extra low at the next start)

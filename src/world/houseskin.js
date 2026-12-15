@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { rnd } from '../race/landmarks.js';
 import { paintScale } from './paintscale.js';
 import { jobs as work } from '../jobs.js';
+import { frontPacking, packHeight, packPage } from './packfront.js';
 
 export const tone = (rgb, k) => `rgb(${Math.min(255, rgb[0] * k) | 0},${Math.min(255, rgb[1] * k) | 0},${Math.min(255, rgb[2] * k) | 0})`;
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -411,8 +412,10 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     // (a page is rarely full, the last one of a place least of all: each is cut down to the rows that were
     // painted, so that a place with a few fronts does not hold a whole 1024 px page, in memory and on the
     // graphics card. The phone's memory through the centre stood at 848 of its 870 MB, 22 Nov.)
+    const packing = frontPacking();
     for (const pg of atlas.pages) {
-      const used = Math.min(pg.h, pg.y + pg.row + 2);
+      let used = Math.min(pg.h, pg.y + pg.row + 2);
+      if (packing) used = packHeight(used, pg.h);    // (packed: a height its mipmaps can go down from, src/world/packfront.js)
       if (used > pg.h * 0.85) continue;
       const cv = document.createElement('canvas');
       cv.width = pg.w; cv.height = used;
@@ -422,6 +425,9 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       yield;
     }
     if (debug) console.log('fronts', label, done.length, 'walls,', atlas.pages.map((q) => q.w + 'x' + q.h).join(' '));
+    // (on a computer the pages are packed for the card in a worker while the walls' shapes are made: packfront.js)
+    const packs = packing ? [] : null;
+    if (packing) for (const pg of atlas.pages) packs.push(yield* packPage(pg.cv));
     // geometry: every wall's own triangles, pushed 7 cm out, one mesh per atlas page
     const OFF = 0.07;
     for (let pk = 0; pk < atlas.pages.length; pk++) {
@@ -446,8 +452,13 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      const tex = new THREE.CanvasTexture(pg.cv);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      let tex = null;
+      if (packs) {
+        const got = packs[pk];
+        while (got.tex === undefined) yield 'wait';
+        if ((tex = got.tex)) { pg.cv.width = pg.cv.height = 0; pg.cv = null; }   // (the canvas let go: the card has the packed page)
+      }
+      if (!tex) { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
       const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
       m.receiveShadow = shadows;
       yield 'frame';

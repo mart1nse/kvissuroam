@@ -2,8 +2,8 @@
 // around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start line,
 // there is just the exactly nice effect").
 //
-// They were slim dark posts with an arm and two tubes; since 15 Dec only each one's level tube of light is left,
-// hanging over the track's edge, with strings of bulbs from one to the next (kartLamps below). Pastel pink and cyan
+// A slim dark post with an arm reaching towards the track and a level tube of light under the arm (the tube down the
+// post went on 15 Dec), with strings of bulbs from one tube to the next (kartLamps below). Pastel pink and cyan
 // in turn, unlit colour that the picture's finish lets glow and the cars' paint and the damp tarmac mirror. No light
 // of its own falls from them (a light each would be a cost in every surface's program). Made once with the track's
 // dressing; a spot is on the inside of a bend and in turn along the straights, 3.6 m clear of the tarmac, never
@@ -54,23 +54,23 @@ export const clearOfLap = (P, HW, x, z, own, reach = 5) => {
 };
 export const LAMPS = ON ? lampSpots(P, HW, { clear: (x, z, i) => clearOfLap(P, HW, x, z, i) && !SM.pts.some((q) => Math.hypot(q[0] - x, q[1] - z) < 8) }) : [];
 
-// (nothing of them stands on the ground any more: no post to hit)
-export const lampSolids = () => [];
+export const lampSolids = (lamps = LAMPS) => lamps.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.09, hz: 0.09 }));
 
 const CATENARY = typeof location === 'undefined' || !/[?&]catenary=0/.test(location.search);
-const GAP = 2.4, REACH = 95;     // m between a string's bulbs; no string between lights further apart than this
+const GAP = 2.4, REACH = 95;     // m a piece of a wire is long; no wire between lights further apart than this
 
 // the lights, into `group`, over the ground `h` gives: a level tube of neon over the track's edge at each spot
 // (Martin, 15 Dec 2026: "the current lights, remove the vertical parts and leave only the horizontal lighty parts and
-// then perhaps catenary": the posts, their arms and the tubes down them are gone), and from each to the next a
-// string of small bulbs on a wire that sags between them as a hung chain does, crossing the track where the lights
-// change sides. Two pieces of copies for all of it (the tubes, bulbs and wires; their halos), nothing solid.
+// then perhaps catenary", and an hour on "actually the posts can remain, just do not add vertical lamps": the tube
+// down each post is gone, the post and its arm stand), and from each to the next a
+// thin wire that sags between them as a hung chain does, crossing the track where the lights change sides (it
+// carried a string of small bulbs for an hour; he: "you can remove the lights on the wire"). Three pieces of copies for all of it (the posts and arms; the tubes, bulbs and wires; their halos).
 // `avoid(x, z)`: no string passes there (the gravel loop's bridge and jumps). `?catenary=0` the tubes alone.
-export function kartLamps(group, h, { lamps = LAMPS, avoid = lamps === LAMPS ? (x, z) => SM.pts.some((q) => Math.hypot(q[0] - x, q[1] - z) < 7) : () => false } = {}) {
+export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAMPS, avoid = lamps === LAMPS ? (x, z) => SM.pts.some((q) => Math.hypot(q[0] - x, q[1] - z) < 7) : () => false } = {}) {
   const LAMPS = lamps;
   if (!LAMPS.length) return;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
-  const COL = [new THREE.Color(0xff5fd2), new THREE.Color(0x5fe2ff)], BULB = [new THREE.Color(0xffb0e6), new THREE.Color(0xa8ecff), new THREE.Color(0xffd9a0)], WIRE = new THREE.Color(0x17131f);
+  const COL = [new THREE.Color(0xff5fd2), new THREE.Color(0x5fe2ff)], WIRE = new THREE.Color(0x17131f);
   // each tube's middle, 1.5 m over the tarmac from its edge
   const at = LAMPS.map(([x, z, tx, tz]) => [x + tx * ARM * 0.56, h(x, z) + H + 0.2, z + tz * ARM * 0.56]);
   // the strings: [from, to, bulbs] between neighbours near enough, round the lap
@@ -84,8 +84,8 @@ export function kartLamps(group, h, { lamps = LAMPS, avoid = lamps === LAMPS ? (
     if (ok) strings.push([a, b, n, len]);
   }
   const hung = strings.reduce((t, st) => t + st[2], 0);
-  const tube = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), LAMPS.length + hung * 2 - strings.length);
-  const halo = new THREE.InstancedMesh(tube.geometry, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }), LAMPS.length + hung - strings.length);
+  const tube = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), LAMPS.length + hung);
+  const halo = new THREE.InstancedMesh(tube.geometry, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }), LAMPS.length);
   let nt = 0, nh = 0;
   LAMPS.forEach(([, , tx, tz, c], i) => {
     dir.set(tx, 0, tz);
@@ -94,9 +94,21 @@ export function kartLamps(group, h, { lamps = LAMPS, avoid = lamps === LAMPS ? (
     tube.setMatrixAt(nt, m.compose(v, q, s.set(0.22, ARM * 0.8, 0.14))); tube.setColorAt(nt++, COL[c]);
     halo.setMatrixAt(nh, m.compose(v, q, s.set(0.6, ARM * 0.86, 0.5))); halo.setColorAt(nh++, COL[c]);
   });
-  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), dim = new THREE.Color();
-  strings.forEach(([a, b, n, len], si) => {
-    const sag = Math.min(2.5, len * 0.05);       // (its lowest bulb 4 m up: a bus is 3.3)
+  // the posts and their arms (painted steel that takes the sky and its own tube's colour)
+  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 6), shine ? new THREE.MeshStandardMaterial({ color: 0x3a3346, roughness: 0.32, metalness: 0.75, envMapIntensity: 1.5 }) : new THREE.MeshLambertMaterial({ color: 0x2b2536 }), LAMPS.length * 2);
+  LAMPS.forEach(([x, z, tx, tz], i) => {
+    const y = h(x, z);
+    post.setMatrixAt(i * 2, m.compose(v.set(x, y + H / 2, z), q.identity(), s.set(1, H, 1)));
+    dir.set(tx * ARM, 0.4, tz * ARM);
+    const len = dir.length();
+    q.setFromUnitVectors(up, dir.clone().normalize());
+    post.setMatrixAt(i * 2 + 1, m.compose(v.set(x + dir.x / 2, y + H - 0.05 + dir.y / 2, z + dir.z / 2), q, s.set(0.7, len, 0.7)));
+  });
+  post.instanceMatrix.needsUpdate = true; post.matrixAutoUpdate = false; post.computeBoundingSphere(); post.computeBoundingBox(); post.name = 'kart lamp posts'; post.castShadow = shadows;
+  group.add(post);
+  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
+  strings.forEach(([a, b, n, len]) => {
+    const sag = Math.min(2.5, len * 0.05);       // (its lowest point 4.1 m up: a bus is 3.3)
     const pt = (k, o) => { const t = k / n; return o.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t); };
     for (let k = 0; k < n; k++) {
       pt(k, p0); pt(k + 1, p1);
@@ -104,11 +116,6 @@ export function kartLamps(group, h, { lamps = LAMPS, avoid = lamps === LAMPS ? (
       const l = dir.length();
       q.setFromUnitVectors(up, dir.normalize());
       tube.setMatrixAt(nt, m.compose(v.addVectors(p0, p1).multiplyScalar(0.5), q, s.set(0.025, l, 0.025))); tube.setColorAt(nt++, WIRE);
-      if (!k) continue;
-      const c = BULB[(k + si) % 3];
-      v.copy(p0).y -= 0.1;
-      tube.setMatrixAt(nt, m.compose(v, q.identity(), s.set(0.11, 0.15, 0.11))); tube.setColorAt(nt++, c);
-      halo.setMatrixAt(nh, m.compose(v, q, s.set(0.3, 0.32, 0.3))); halo.setColorAt(nh++, dim.copy(c).multiplyScalar(0.55));
     }
   });
   for (const im of [tube, halo]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); im.computeBoundingBox(); group.add(im); }

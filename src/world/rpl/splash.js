@@ -89,6 +89,14 @@ void main() {
 
 // scene; phone: fewer drops and a coarser copy of the water's picture. Returns { water(image) (the damp picture, once
 // it has come), update(car, world, dt), detail (0 to 1, the graphics level's), info() }.
+// The ground under a wheel as the water and the dirt know it (0 grass, 1 paving, 2 gravel): where the world lays
+// gravel of its own over the map's grass (the Audru rallycross: world.gravelAt), gravel there, as the tyre marks and
+// the physics have it (src/skidmarks.js, src/cars/physics.js).
+export function groundOf(world, x, z) {
+  const s = world.surfaceAt(x, z);
+  return world.gravelAt && (s !== 1 || world.gravelOverPaved) && s !== 4 && world.gravelAt(x, z) > 0.5 ? 2 : s;
+}
+
 export function createRaplaSplash(scene, { phone = false } = {}) {
   const N = phone ? 300 : 900;
   const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), info = new Float32Array(N * 3).fill(-100);
@@ -174,7 +182,7 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
         for (let w = 0; w < 4; w++) {
           const along = w < 2 ? car.a : -b, side = w & 1 ? 1 : -1;
           const x = car.x + fx * along + sx * side * ht, z = car.z + fz * along + sz * side * ht;
-          const surf = world.surfaceAt(x, z), d = depth(x, z, surf), deep = d[0], fine = d[1];
+          const surf = groundOf(world, x, z), d = depth(x, z, surf), deep = d[0], fine = d[1];
           const fast = Math.min(1, Math.max(0, (v - V0) / 18));
           // a driven wheel that spins in water throws it back from under itself in a tail, standing still too (he:
           // "if wheelspin, something needs to be thrown out under the wheels as well? so rwd cars from rear")

@@ -819,7 +819,7 @@ const MIRROR_FADE = REFLECT_ON && !isTouch && params.get('mirrorfade') !== '0' &
 if (MIRROR_FADE) envFade();
 // (the player's car wet from the damp track and dirty from the supermoto gravel, the garage cleans it: src/cars/carwet.js;
 // ?carwet=0 without. Lines in three.js's chunks too, so after the two above and before any program is made)
-const CARWET_ON = RAPLA && RICH && params.get('carwet') !== '0';
+const CARWET_ON = RICH && params.get('carwet') !== '0';      // (Rapla, and the Audru circuit's trial: its rallycross gravel dirties it)
 if (CARWET_ON) carWetShader();
 const carWet = CARWET_ON ? createCarWet() : null;
 if (carWet) { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); carWet.frame(model); }; }

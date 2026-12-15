@@ -609,7 +609,8 @@ export function createQuality(hooks, caps, opts = {}) {
     // browser and the graphics card), kept as a running average for the readout
     // k: the frames are held to a steady rate, k times the refreshes the screen and the level would give them (src/pace.js):
     // the governor judges them as at that faster rate, and climbs no rung meanwhile
-    frame(ms, jsMs = 0, gpuMs = null, k = 1) {
+    // held: the frame is drawn less sharp for the card's sake (src/dynres.js): no rung is climbed meanwhile either
+    frame(ms, jsMs = 0, gpuMs = null, k = 1, held = false) {
       if (ms > 0 && ms < 1000) {
         meter.frame += (ms - meter.frame) * 0.05; meter.js += (jsMs - meter.js) * 0.05;
         onScreenMs += ms;
@@ -623,12 +624,12 @@ export function createQuality(hooks, caps, opts = {}) {
         }
       }
       const gms = k > 1 ? ms / k : ms, ggpu = k > 1 && gpuMs != null ? gpuMs / k : gpuMs;
-      if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(gms, ggpu, k > 1); return null; }   // (still measures, for the readout)
+      if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(gms, ggpu, k > 1 || held); return null; }   // (still measures, for the readout)
       // (the frames in which a shadow setting's shaders are made ready are not a frame rate to judge: the rung
       // just climbed to was taken for a slow one, two rungs down and barred for a minute; 30 s at most)
       if (warmFor !== null && (warmMs += ms) < 30000) gov.hold(2.5);
       if (flipMs > 0) flipMs -= Math.min(ms, 100);
-      let ch = gov.feed(gms, ggpu, k > 1);
+      let ch = gov.feed(gms, ggpu, k > 1 || held);
       if (!ch && gate && gov.eager && hooks.calm()) ch = gov.take();
       if (ch) { apply(ch.to); stableMs = 0; return ch; }
       stableMs += ms;

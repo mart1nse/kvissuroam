@@ -145,10 +145,26 @@ vec4 along(vec2 uv) {
 }
 void main() {
   vec3 c = texture2D(tMap, vUv).rgb;
-  #ifdef SHARP
-  vec3 n = texture2D(tMap, vUv + vec2(0.0, uPx.y)).rgb + texture2D(tMap, vUv - vec2(0.0, uPx.y)).rgb + texture2D(tMap, vUv + vec2(uPx.x, 0.0)).rgb + texture2D(tMap, vUv - vec2(uPx.x, 0.0)).rgb;
-  c = clamp(c + (c - n * 0.25) * uSharp, 0.0, 1.0);
-  #endif
+  // A frame drawn less sharp than the screen is stretched sharply (Martin, 15 Dec 2026, the fifth general win: "75 %
+  // should look nearly full"): a Catmull-Rom curve through the 4 x 4 frame pixels round the point, read in five
+  // filtered taps, kept within the four nearest pixels' range so an edge gets no bright or dark rim (as FSR 1's
+  // stretch keeps its own), then a touch of sharpening by uSharp. Nine reads, and only where the frame is stretched.
+  if (uSharp > 0.0) {
+    vec2 tc = vUv / uPx, p = floor(tc - 0.5) + 0.5, f = tc - p;
+    vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+    vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+    vec2 w12 = w1 + w2, t0 = (p - 1.0) * uPx, t3 = (p + 2.0) * uPx, t12 = (p + w2 / w12) * uPx;
+    float k0 = w12.x * w0.y, k1 = w0.x * w12.y, k2 = w12.x * w12.y, k3 = w3.x * w12.y, k4 = w12.x * w3.y;
+    vec3 r = (texture2D(tMap, vec2(t12.x, t0.y)).rgb * k0 + texture2D(tMap, vec2(t0.x, t12.y)).rgb * k1 + texture2D(tMap, t12).rgb * k2
+      + texture2D(tMap, vec2(t3.x, t12.y)).rgb * k3 + texture2D(tMap, vec2(t12.x, t3.y)).rgb * k4) / (k0 + k1 + k2 + k3 + k4);
+    vec3 a = texture2D(tMap, p * uPx).rgb, b = texture2D(tMap, (p + vec2(1.0, 0.0)) * uPx).rgb;
+    vec3 d = texture2D(tMap, (p + vec2(0.0, 1.0)) * uPx).rgb, e = texture2D(tMap, (p + 1.0) * uPx).rgb;
+    vec3 lo = min(min(a, b), min(d, e)), hi = max(max(a, b), max(d, e));
+    r = clamp(r, lo, hi);
+    // (the sharpening is weaker where the neighbourhood is already bright or dark to its limit, as AMD's CAS does)
+    vec3 amp = clamp(min(lo, 1.0 - hi) / max(hi, vec3(0.001)), 0.0, 1.0);
+    c = clamp(r + (r - (a + b + d + e) * 0.25) * uSharp * sqrt(amp), lo, hi);
+  }
   // The streaks of speed: what is near the screen's edges is drawn out along the line it moves on, away from the point
   // the whole picture streams out of; the middle (the road ahead, what is far) and the car stay sharp. Six more reads
   // of the frame where there is a streak, none where there is not, and none at all standing still. The reads are
@@ -268,7 +284,7 @@ const BIG_FRAME = 2.6e6;          // pixels of the frame over which its edge smo
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
   const look = { ...given };
-  let up = 1, shrink = 1;
+  let up = 1, shrink = 1, scale = 1;
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
   tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
@@ -282,12 +298,12 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const fin = mat(FINISH, {
-    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(), uSharp: { value: look.sharp }, uTime: { value: 0 },
+    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(), uSharp: { value: 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
-  }, stretch ? { SHARP: '' } : {});
+  });
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
   // (its depths are of no use once the frame is drawn: not kept, see `spent` below)
@@ -308,7 +324,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   let w = 0, h = 0;
   function fit() {
     renderer.getDrawingBufferSize(buf);
-    const fw = Math.max(4, Math.round(buf.x / (up * shrink))), fh = Math.max(4, Math.round(buf.y / (up * shrink)));
+    const k = up * shrink / scale, fw = Math.max(4, Math.round(buf.x / k)), fh = Math.max(4, Math.round(buf.y / k));
     if (fw === w && fh === h) return;
     w = fw; h = fh;
     // (a big frame takes two samples of edge smoothing, not four: at 2560 x 1440 the four held 117 MB on the card and
@@ -356,6 +372,11 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's
     // picture and the glow's are made anew at the next frame, so this changes seldom.
     get shrink() { return shrink; }, set shrink(v) { shrink = v > 1 ? Math.min(1.5, v) : 1; },
+    // the frame's sharpness in small steps beside that (src/dynres.js: 0.7 to 1 of the width, where the card's pixels are
+    // the limit), as the hold's, stretched by the finish
+    get scale() { return scale; }, set scale(v) { scale = v < 1 ? Math.max(0.5, v) : 1; },
+    // how much the frame is stretched to the screen now (1: not)
+    get stretched() { return up * shrink / scale; },
     frame,
     // what the scene's own drawing is drawn into this frame (the smoke's point sizes go by its height)
     get height() { return h; },
@@ -403,7 +424,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
         fin.uniforms.tMap.value = frame.texture; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture; fin.uniforms.uPx.value.set(1 / w, 1 / h);
         fin.uniforms.uGlow.value = glow ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;
-        if (stretch) fin.uniforms.uSharp.value = up > 1 ? look.sharp : 0;
+        fin.uniforms.uSharp.value = up * shrink / scale > 1.001 ? Math.max(0.001, look.sharp ?? 0.5) : 0;
         fin.uniforms.uTime.value = (t = (t + 0.618) % 64);
         pass(fin, was);
       } finally { info.autoReset = reset; renderer.shadowMap.autoUpdate = shadows; renderer.setRenderTarget(was); }

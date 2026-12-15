@@ -13,6 +13,7 @@ import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST } from './cardframes.js';
 import { createHold } from './hold.js';
+import { createDynres } from './dynres.js';
 import { createHighPace } from './highpace.js';
 import { createPace } from './pace.js';
 import { skinLog } from './world/houseskin.js';
@@ -976,6 +977,7 @@ function applyFx() {
 function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.fx < 1 ? 2 : 1; }
 gfx.onChange(applyFx);
 gfx.onChange(() => hold.reset());      // (a new level is a new load: the hold judges afresh)
+gfx.onChange(() => dynres?.reset());
 // Weak desktops get the phones' lighter setup as well: pictures kept small and held once, a still picture
 // behind the opening menu and fewer, simpler parked cars. A desktop counts as weak when the browser says
 // so before anything is drawn (weakDesktop in quality.js), when graphics are set to LOW, or when auto
@@ -1031,10 +1033,22 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // then the frame's sharpness by 8 and by 15 % (the finish stretches it, as on phones), each judged by what
 // the card did after it and given back when there is room. On any level, HIGH too: a frame shown twice is seen, a
 // frame a twelfth less sharp is not. [what the options window says, giving it up, taking it back]
+// The frame's sharpness in small steps where the card's pixels are the limit (src/dynres.js; ?dynres=0 off, and then the
+// hold's two steps of 92 and 85 % as before; Martin, 15 Dec 2026, the fifth general win): wherever the finish runs, a
+// phone and a computer whose card cannot be timed too, 5 % of the width at a time down to 70 %, judged by what each
+// step bought, given back when the card has room. The governor climbs no rung while it holds the frame less sharp.
+const DYNRES = !!look && params.get('dynres') !== '0' && !(+params.get('sharp') > 0.5 && +params.get('sharp') < 1);
+const dynres = DYNRES ? createDynres() : null;
+function dynresFrame(ms, js, budget, judge) {
+  const s = dynres?.frame(ms, js, gpuTimer.available ? gpuTimer.ms : null, budget, judge);
+  if (s == null) return;
+  look.scale = s;
+  console.info(`sharpness: ${Math.round(s * 100)} % of the frame (${dynres.why})`);
+}
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
   reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
-  look && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
-  look && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
+  look && !DYNRES && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
+  look && !DYNRES && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
 ].filter(Boolean);
 // (the frame drawn less sharp from the start, to try on a real card: ?sharp=0.85 is 85 %, the hold then leaves it be;
 // Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
@@ -1046,6 +1060,7 @@ function holdTo(m) {
   if (!m) return;
   while (holdAt < m.to) HOLD[holdAt++][1]();
   while (holdAt > m.to) HOLD[--holdAt][2]();
+  dynres?.reset();
   console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
 }
 // for the options window: what is held now and what it bought, or that nothing the game gives up helps
@@ -4114,7 +4129,7 @@ function showGfx(force) {
   for (const b of $('#opt-pace').children) { b.classList.toggle('on', b.dataset.pace === steadyPace.choice); b.classList.toggle('hidden', !steadyPace.can(b.dataset.pace)); }
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
-  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}`;
+  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}${look?.scale < 1 ? ` · the frame ${Math.round(look.scale * 100)} % as sharp, the card's pixels at their limit` : ''}`;
   $('#opt-gfxnow').textContent = gfx.mode === 'locked' ? `Fixed low by ?q=low · ${fps}`
     : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}${steadyPace.line(paceBase) ? ` · ${steadyPace.line(paceBase)}` : ''}`;
 }
@@ -5292,8 +5307,9 @@ function frame(ts) {
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
-  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, steadyPace.known ? every / baseEvery : 1);
+  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, steadyPace.known ? every / baseEvery : 1, !!look && look.scale < 1);
   steadyPace.frame(rawDt * 1000, jsMs, gpuTimer.available ? gpuTimer.ms : null, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), baseEvery, !!ch);
+  dynresFrame(rawDt * 1000, jsMs, (steadyPace.known ? steadyPace.refresh : rafMs) * every, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z));
   if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);
@@ -5321,8 +5337,8 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace } : {
-  hitches, card: cardFrames, hold, pace: steadyPace, holdTo, rattleAt, rattleInfo,
+window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, dynres } : {
+  hitches, card: cardFrames, hold, pace: steadyPace, dynres, holdTo, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,

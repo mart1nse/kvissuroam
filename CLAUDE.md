@@ -204,6 +204,15 @@ enough to make that happen at DRIVE.
   `node tools/hold-test.mjs` holds the rules, and `tools/look-test.mjs` draws the less sharp frame. A new thing a player
   does not see when it is halved goes into `HOLD` before the sharpness, with its giving up and its taking back; where
   there is no finish and no mirror (every city but Rapla and Audru's trial) there is nothing to give up yet.
+- The frame's sharpness in small steps where the card's pixels are the limit (`src/dynres.js`; `?dynres=0` off; Martin,
+  15 Dec 2026, the fifth general win: old laptops with built-in graphics, 4K screens, phones). Wherever the finish runs,
+  a phone and a computer whose card cannot be timed too: 5 % of the width at a time down to 70 % (`look.scale`, beside
+  the hold's `shrink`, which keeps only the mirror's step while this is on), each step judged by what it bought (a card
+  late whatever the frame's size is given its sharpness back and left alone five minutes, doubled each time), given
+  back after four calm seconds when the sharper frame's pixels fit. The governor climbs no rung while it holds the frame
+  less sharp. The finish stretches a smaller frame through a Catmull-Rom curve kept inside the four nearest pixels'
+  range, with a touch of sharpening (nine reads, only while stretched). `node tools/dynres-test.mjs` holds the rules,
+  `tools/look-test.mjs` draws the 75 % frame.
 - Plants are never green boxes, balls or cones (Martin, 1 Dec 2026: "make always added shrubbery look like real plants").
   Hedges, shrub beds and clumps on the ground go into `PLANTED` with `hedge`/`bed`/`round`/`shrub` from
   `src/world/plantings.js` when the module loads (the map's own leafy lumps, 12 triangles each, built with the map

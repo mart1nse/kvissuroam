@@ -25,6 +25,9 @@
 //    reflections off it simply holds the sky's again. Its last level, the one all the scene's soft light comes from
 //    (every material's, the ground's and the houses' too), is the sky's own and is never written again.
 //  - Six frames a round, so the paint's picture is ten a second at 60 frames (six on a phone): it steps, as the demo's does.
+//  - No frame of the round is heavier than the others (15 Dec 2026): the turning to light is done a look at a time in
+//    the looks' own frames, beside the environment, and the sixth frame copies it over (`stage` below; ?mirrorspread=0
+//    writes every level in the sixth frame as it was).
 //    The look is taken from where the car will be when it shows.
 // Desktops on the graphics levels with the full shadow only (`applyFx` in main.js); ?reflect=0 without.
 import * as THREE from 'three';
@@ -96,7 +99,8 @@ void main() {
 // the blurred ones less and less, down to the soft light's own level, which stays as it is). Returns null where the
 // sky's picture is not of the kind this builds on (then the scene keeps the sky's).
 // rate: looks a frame (1 on desktops, 0.6 on phones: three looks in five frames, nothing drawn in the others).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 } = {}) {
+// spread: the writing down shared out over the round's frames (below); false: all of it in the round's sixth frame.
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = true } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -120,6 +124,19 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
   // (both made on the graphics card now, nobody driving, not at the first look)
   renderer.initRenderTarget(world);
   renderer.initRenderTarget(env);
+  // The round's light before it shows (Martin's Mac, 15 Dec 2026, the options window's line after each of three laps:
+  // "the mirror's six frames 10.7 10.9 10.1 11.2 10.9 25.9 ms", 38.7 by the third lap: the frame that wrote every level
+  // of the environment took the graphics card two refreshes and more, every sixth frame, and the screen showed the
+  // frame before it twice). A second picture of the environment's kind, never read by a material: each look's own face
+  // is turned to light into it in the look's own frame, and the round's sixth frame only copies its two sharp levels
+  // over, faces alike, so the paint still changes from one round to the next all at once. The blurred levels are made
+  // from the round's smaller copies in the next round's first frames, one a frame (duller paint is a few frames late).
+  const stage = spread ? new THREE.WebGLCubeRenderTarget(size, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false }) : null;
+  if (stage) {
+    for (let lod = 0; lod < 2; lod++) stage.texture.mipmaps.push({ width: size >> lod, height: size >> lod });
+    stage.texture.name = 'look round, as light';
+    renderer.initRenderTarget(stage);
+  }
 
   // the six ways to look, as three.js turns them for a picture of this kind; `rig` goes with the car, `eye` stays
   // inside the box the levels are written with
@@ -158,18 +175,43 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
   }
   // one level of the environment written: from the look round over the sky (on), or the sky's own copied. The way
   // straight down is never looked (nothing was ever drawn there, so the sky's dark floor shows through).
-  function level(lod, on) {
+  // faces: which of the six; into: the environment itself or the picture kept beside it; read: the look round's copy
+  // read (the half-size level beside the environment is made from the look itself, four of its pixels to one: the
+  // look round's own smaller copies are only made with its last look).
+  function level(lod, on, faces = ALL, into = env, read = READ[lod] ?? 0) {
     const s = size >> lod;
-    env.viewport.set(0, 0, s, s); env.scissor.set(0, 0, s, s);
+    into.viewport.set(0, 0, s, s); into.scissor.set(0, 0, s, s);
     U.uLod.value = lod; U.uOn.value = on ? 1 : 0;
-    U.uRead.value = READ[lod] ?? 0; U.uRing.value = RING[lod] ?? 0;
+    U.uRead.value = read; U.uRing.value = RING[lod] ?? 0;
     U.uGain.value = 0.6 / renderer.toneMappingExposure;
     // (all of the look's `mirror` in the two sharp levels, the clear coat's; under half of it in the blurred ones,
     // the paint's own under the coat, or the whole car has a dull shine over it)
     U.uMirror.value = on ? 1 + (mirror.value - 1) * (lod < 2 ? 1 : 0.4 * (1 - lod / last)) : 1;
     renderer.autoClear = false;
-    for (const f of ALL) { renderer.setRenderTarget(env, f, lod); renderer.render(box, eye.children[f]); }
-    env.viewport.set(0, 0, size, size); env.scissor.set(0, 0, size, size);
+    for (const f of faces) { renderer.setRenderTarget(into, f, lod); renderer.render(box, eye.children[f]); }
+    into.viewport.set(0, 0, size, size); into.scissor.set(0, 0, size, size);
+  }
+  // the two sharp levels copied from the picture beside the environment: no drawing, the card moves the pixels
+  const gl = renderer.getContext();
+  function carry() {
+    const from = renderer.properties.get(stage).__webglFramebuffer, to = renderer.properties.get(env).__webglFramebuffer;
+    renderer.state.setScissorTest(false);
+    for (const f of FACES) for (let lod = 0; lod < 2; lod++) {
+      const s = size >> lod;
+      renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, from[f][lod]);
+      renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to[f][lod]);
+      gl.blitFramebuffer(0, 0, s, s, 0, 0, s, s, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    }
+  }
+  // The way straight down is the sky's dark floor times the look's `mirror`, the same in every round: written when
+  // that figure changes, not ten times a second.
+  const ONE = ALL.map((f) => [f]), DOWN = [3], SOFT = FACES.length - 1;
+  let floorKey = NaN;
+  function floorLevels() {
+    const key = mirror.value * 1000 + renderer.toneMappingExposure;
+    if (key === floorKey) return;
+    floorKey = key;
+    for (let lod = 0; lod < last; lod++) level(lod, true, DOWN);
   }
   // one of the five pictures of the look round: the scene from the rig, over nothing
   function look(scene, f, copies) {
@@ -192,9 +234,26 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
   const ROUND = FACES.length + 1;
-  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
+  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1, soft = false;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
-  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; };
+  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; soft = false; floorKey = NaN; };
+  // a look's frame, the writing down spread: the look's own face as light beside the environment, and one of the
+  // round before's blurred levels (they read the look round's smaller copies, which stay that round's until this
+  // round's last look)
+  function lookStep(scene, f, copies, round) {
+    round(rig.children[f], () => look(scene, f, copies));
+    if (!stage) return;
+    level(0, true, ONE[f], stage, 0);
+    level(1, true, ONE[f], stage, 0);
+    if (soft) for (let lod = 2 + step; lod < last; lod += SOFT) level(lod, true, FACES);
+    if (step === SOFT) soft = false;
+  }
+  function writeDown() {
+    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); return; }
+    carry();
+    floorLevels();
+    soft = true;
+  }
   return {
     texture: env.texture,
     // wanted (the graphics level's rungs, applyFx in main.js; not while another's car is watched)
@@ -207,7 +266,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
     get did() { return did; },
     // looks a frame, as given at the start; 0.5 draws a look every other frame (src/hold.js: a card at its limit)
     get rate() { return rate; }, set rate(v) { rate = v > 0 && v < 1 ? v : 1; if (rate === 1) acc = 0; },
-    world, env,
+    world, env, stage,
     // Once a frame, after the frame is drawn. at: the car (x, y, z); dt: the frame's seconds; view: how far the frame's
     // camera sees (m); round(camera, draw): the scene made ready for a look from `camera`, draw() called, and put back
     // (main.js's lookRound: the sky's dome and our own car out, the trees flat, the thinning); floor(x, z): the
@@ -247,9 +306,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
           since = 0;
         }
         const f = FACES[step], copies = step === FACES.length - 1;
-        aside(() => round(rig.children[f], () => look(scene, f, copies)));
+        aside(() => lookStep(scene, f, copies, round));
       } else {
-        aside(() => { for (let lod = 0; lod < last; lod++) level(lod, true); });
+        aside(writeDown);
         holds = true;
         rounds++;
         took += (Math.min(0.5, since) - took) * 0.3;
@@ -257,7 +316,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
       did = step;
       step = (step + 1) % ROUND;
     },
-    dispose() { env.dispose(); world.dispose(); box.geometry.dispose(); box.material.dispose(); },
+    dispose() { env.dispose(); world.dispose(); stage?.dispose(); box.geometry.dispose(); box.material.dispose(); },
   };
 }
 

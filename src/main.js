@@ -934,7 +934,7 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 // thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REFLECT_PHONE ? 0.6 : 1 }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REFLECT_PHONE ? 0.6 : 1, spread: params.get('mirrorspread') !== '0' }) : null;
 // Holding the screen's refresh (src/hold.js; ?hold=0 off; Martin, 15 Dec 2026: "optimizing on the real life fps for the
 // player and not just what game sends, but what player eventually sees"): while frames keep landing at the card's
 // limit, a computer whose card can be timed gives up, least visible first, the car's mirror at ten looks a second

@@ -154,6 +154,17 @@ enough to make that happen at DRIVE.
   recording is read the same way: `ffmpeg` to small grey frames, a frame equal to the one before it is a repeat.
   Something new that makes one frame in a few heavier for the card than its neighbours (a second drawing of the scene, a
   pass every nth frame) shows in that line as a step of the round or as plain frames at the limit.
+- No frame in a few heavier than the others: the mirror's sixth frame (15 Dec 2026, the line above read on his Mac after
+  each of three laps: "the mirror's six frames 10.7 10.9 10.1 11.2 10.9 25.9 ms", 38.7 for the sixth by the third lap,
+  about one frame in six at the card's limit). The look round's sixth frame wrote every level of the environment the
+  paint reads, 36 small drawings into six levels, and took the card two refreshes and more, ten times a second. Now each
+  look's own face is turned to light in the look's frame, into a picture kept beside the environment (`stage` in
+  `src/reflect.js`, 17 MB on a computer's card, 4 on a phone's), the sixth frame only copies the two sharp levels over
+  (a copy on the card, no drawing; all faces at once, so the paint still changes from round to round in one go), the
+  blurred levels follow in the next round's first four frames, one a frame, and the way straight down, the sky's dark
+  floor, is written when the look's `mirror` changes. `?mirrorspread=0` is the old way. `node
+  tools/mirror-levels-test.mjs` (dev server, 4 minutes) holds that both ways write the same picture. What it bought on a
+  real card is read in that line, not here. A new thing that would be done every nth frame is shared out over the n.
 - Holding the screen's refresh (`src/hold.js`; `?hold=0` off; Martin, the same morning: "optimizing on the real life fps
   for the player and not just what game sends, but what player eventually sees"). The graphics level goes by the frame
   rate and the card's usual time, and a card at 86 % of a refresh with one frame in twenty over it is neither slow nor

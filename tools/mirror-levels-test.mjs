@@ -1,0 +1,78 @@
+// The car's mirror written down a little a frame (src/reflect.js, `stage`):
+//   node tools/mirror-levels-test.mjs [port=5198]        (dev server; about 4 minutes)
+//
+// Martin's Mac, 15 Dec 2026, the options window's line after each of three laps of Rapla: "the mirror's six frames 10.7
+// 10.9 10.1 11.2 10.9 25.9 ms", and 38.7 for the sixth by the third lap. The round's sixth frame wrote every level of
+// the environment the paint reads, 36 small drawings, and took the graphics card two refreshes and more, ten times a
+// second. Now each look's own face is turned to light in the look's frame beside the environment, the sixth frame
+// copies the two sharp levels over, and the blurred levels follow one a frame. No graphics card here can say what a
+// frame costs, so this holds what can be held: the environment a car standing still ends up with is the same picture
+// written either way (?mirrorspread=0 the old way), level by level and face by face, with no graphics error and no
+// program more; and a phone's lighter mirror goes round the same way.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
+const PORT = arg('port', '5198');
+const bad = [];
+const check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad.push(what); };
+
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+async function run(spread, phone) {
+  const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 960, height: 540 } });
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  // (no dust: it moves by the clock, and the two pages are not read at the same moment)
+  await p.goto(`http://localhost:${PORT}/?audru=1&rapla=1&city=rapla&reflect=1&dust=0&mirrorspread=${spread ? 1 : 0}`, { timeout: 180000 });
+  await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
+  await p.waitForTimeout(2000);
+  await p.evaluate(() => __game.startDriving());
+  // four rounds done and the fifth's looks drawn: the blurred levels of the fourth are written by then
+  const went = await p.waitForFunction(() => __game.reflect && __game.reflect.rounds >= 4 && __game.reflect.step === 5, null, { timeout: 240000, polling: 'raf' }).then(() => true, () => false);
+  const r = await p.evaluate(() => {
+    const g = __game, R = g.renderer, gl = R.getContext(), rf = g.reflect;
+    if (!rf) return null;
+    const fbs = R.properties.get(rf.env).__webglFramebuffer, size = rf.env.width, res = [];
+    for (let lod = 0; lod < fbs[0].length - 1; lod++) for (let f = 0; f < 6; f++) {
+      const s = size >> lod, px = new Float32Array(s * s * 4);
+      R.state.bindFramebuffer(gl.FRAMEBUFFER, fbs[f][lod]);
+      gl.readPixels(0, 0, s, s, gl.RGBA, gl.FLOAT, px);
+      let m = 0, e = 0;
+      for (let i = 0; i < px.length; i += 4) m += px[i] + px[i + 1] + px[i + 2];
+      m /= s * s * 3;
+      for (let i = 0; i < px.length; i += 4) e += Math.abs((px[i] + px[i + 1] + px[i + 2]) / 3 - m);
+      res.push({ lod, f, mean: m, dev: e / (s * s) });
+    }
+    R.setRenderTarget(R.getRenderTarget());
+    return { size, rounds: rf.rounds, holds: rf.holds, stage: !!rf.stage, glError: gl.getError(), res };
+  });
+  await p.close();
+  return { went, errs, ...r };
+}
+
+const NAMES = ['right', 'left', 'up', 'down', 'behind', 'ahead'];
+console.log('a computer, the writing down spread over the round');
+const a = await run(true, false);
+check(a.went && a.holds && a.stage, `the mirror goes round and holds the place (${a.rounds} rounds, ${a.size} pixels)`);
+check(a.glError === 0 && !a.errs.length, `no graphics error (${a.glError}) and no page error${a.errs.length ? ': ' + a.errs.slice(0, 2).join(' | ') : ''}`);
+console.log('the same page writing every level in the sixth frame (?mirrorspread=0)');
+const o = await run(false, false);
+check(o.went && o.holds && !o.stage && o.glError === 0 && !o.errs.length, `it goes round too (${o.rounds} rounds, graphics error ${o.glError})`);
+let worst = 0, worstAt = '', floor = 0, seen = 0;
+for (let i = 0; i < (a.res?.length || 0); i++) {
+  const x = a.res[i], y = o.res[i];
+  // (the way straight down is the sky's dark floor: its sharp levels alike, its blurred ones no longer take the looks' lower rims)
+  if (x.f === 3) { if (x.lod < 2) floor = Math.max(floor, Math.abs(x.mean - y.mean) / Math.max(0.005, y.mean)); continue; }
+  const d = Math.max(Math.abs(x.mean - y.mean), Math.abs(x.dev - y.dev)) / Math.max(0.01, y.mean);
+  if (d > worst) { worst = d; worstAt = `level ${x.lod} ${NAMES[x.f]}: ${x.mean.toFixed(4)} for ${y.mean.toFixed(4)}`; }
+  if (y.dev > 0.02) seen++;
+}
+check(a.res?.length === o.res?.length && a.res.length >= 30, `every level and face read (${a.res?.length})`);
+check(seen >= 15, `the place is in them, not the sky alone (${seen} with something to see)`);
+check(worst < 0.02, `the two ways write the same light and the same contrast in the five ways looked (most apart ${(worst * 100).toFixed(2)} %, ${worstAt})`);
+check(floor < 0.02, `and the same dark floor straight down in the sharp levels (${(floor * 100).toFixed(2)} % apart)`);
+console.log('a phone, its lighter mirror');
+const ph = await run(true, true);
+check(ph.went && ph.holds && ph.stage && ph.glError === 0 && !ph.errs.length, `it goes round and holds the place (${ph.rounds} rounds, ${ph.size} pixels, graphics error ${ph.glError}${ph.errs.length ? ', ' + ph.errs[0] : ''})`);
+await b.close();
+console.log(bad.length ? `\nFAILED\n${bad.map((x) => '  ' + x).join('\n')}` : '\nall ok');
+process.exit(bad.length ? 1 : 0);

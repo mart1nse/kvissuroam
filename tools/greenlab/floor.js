@@ -62,14 +62,15 @@ export function fernGeometry() {
 }
 
 // the forest floor: dark earth, needles, moss cushions, fallen birch and maple leaves, twigs (512 px over 4 m)
-export function floorTexture() {
+export function floorTexture(kind = 'mixed') {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
   const g = cv.getContext('2d'), r = rng(11);
-  g.fillStyle = '#3a3122'; g.fillRect(0, 0, 512, 512);
+  const K = { mixed: [60, 2600, 420, '#3a3122'], moss: [140, 1400, 60, '#33361f'], leaf: [30, 1200, 2600, '#3d2f1f'], needle: [35, 4200, 80, '#3f2e1e'] }[kind];
+  g.fillStyle = K[3]; g.fillRect(0, 0, 512, 512);
   const wrap = (fn) => { for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) fn(dx, dy); };
-  for (let k = 0; k < 60; k++) { const x = r() * 512, y = r() * 512, R = 20 + r() * 50, c = `hsla(${80 + r() * 20},${35 + r() * 20}%,${18 + r() * 10}%,0.55)`; wrap((dx, dy) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + dx, y + dy, R, R * (0.6 + 0.4 * r()), r() * 3, 0, 7); g.fill(); }); }
-  for (let k = 0; k < 2600; k++) { const x = r() * 512, y = r() * 512, a = r() * 7, l = 5 + r() * 7; g.strokeStyle = `hsl(${22 + r() * 16},${40 + r() * 25}%,${18 + r() * 22}%)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
-  for (let k = 0; k < 420; k++) { const x = r() * 512, y = r() * 512, s = 3 + r() * 5; g.fillStyle = r() < 0.6 ? `hsl(${40 + r() * 14},${60 + r() * 25}%,${38 + r() * 18}%)` : `hsl(${16 + r() * 14},${55 + r() * 20}%,${30 + r() * 12}%)`; g.beginPath(); g.ellipse(x, y, s, s * 0.6, r() * 3, 0, 7); g.fill(); }
+  for (let k = 0; k < K[0]; k++) { const x = r() * 512, y = r() * 512, R = 20 + r() * 50, c = `hsla(${80 + r() * 20},${35 + r() * 20}%,${18 + r() * 10}%,0.55)`; wrap((dx, dy) => { g.fillStyle = c; g.beginPath(); g.ellipse(x + dx, y + dy, R, R * (0.6 + 0.4 * r()), r() * 3, 0, 7); g.fill(); }); }
+  for (let k = 0; k < K[1]; k++) { const x = r() * 512, y = r() * 512, a = r() * 7, l = 5 + r() * 7; g.strokeStyle = `hsl(${22 + r() * 16},${40 + r() * 25}%,${18 + r() * 22}%)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  for (let k = 0; k < K[2]; k++) { const x = r() * 512, y = r() * 512, s = 3 + r() * 5; g.fillStyle = r() < 0.6 ? `hsl(${40 + r() * 14},${60 + r() * 25}%,${38 + r() * 18}%)` : `hsl(${16 + r() * 14},${55 + r() * 20}%,${30 + r() * 12}%)`; g.beginPath(); g.ellipse(x, y, s, s * 0.6, r() * 3, 0, 7); g.fill(); }
   for (let k = 0; k < 900; k++) { const x = r() * 512, y = r() * 512; g.fillStyle = `hsla(${85 + r() * 25},${40 + r() * 20}%,${26 + r() * 16}%,0.8)`; g.fillRect(x, y, 2, 2); }
   for (let k = 0; k < 24; k++) { const x = r() * 512, y = r() * 512, a = r() * 7, l = 20 + r() * 40; g.strokeStyle = '#2a2018'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8;

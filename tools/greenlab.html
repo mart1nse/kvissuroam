@@ -24,7 +24,10 @@ const roadX = (z) => 9 * Math.sin(z / 75) + 4 * Math.sin(z / 31);
 const floor = on('floor');
 
 // ground and road
-const floorTex = floor ? floorTexture() : null;
+const KIND = q.get('kind') || 'mixed';
+// per kind: ferns, scrub, yellow share of the scrub, bilberry clumps, boulders, floor picture
+const MIX = { mixed: [5200, 900, 0.3, 0, 40, 'mixed'], spruce: [7000, 250, 0.15, 9000, 70, 'moss'], autumn: [1800, 1500, 0.7, 0, 25, 'leaf'], pine: [600, 200, 0.2, 14000, 15, 'needle'] }[KIND];
+const floorTex = floor ? floorTexture(MIX[5]) : null;
 if (floorTex) floorTex.repeat.set(300, 300);
 scene.add(new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial(floor ? { map: floorTex } : { color: 0x4a5a32 })));
 function ribbon(off0, off1, y, mat) {
@@ -80,7 +83,7 @@ for (const id of [1, 4, 5]) {
 if (floor) {
   // ferns at the wood's edge and under the trees, thick near the road
   const fr = rng(9), ferns = [], shrubs = [], rocks = [];
-  for (let n = 0; n < 5200; n++) {
+  for (let n = 0; n < MIX[0]; n++) {
     const z = 30 - fr() * 420, side = fr() < 0.5 ? -1 : 1, off = 4.6 + Math.pow(fr(), 2.2) * 60;
     const p = new THREE.Vector3(roadX(z) + side * off, 0, z), s = 1.0 + 0.8 * fr();
     ferns.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr() * 6.28), new THREE.Vector3(s, s, s)));
@@ -90,17 +93,28 @@ if (floor) {
   ferns.forEach((m, k) => { fi.setMatrixAt(k, m); const t = fr(); fi.setColorAt(k, new THREE.Color().setRGB(0.85 + 0.4 * t, 0.9 + 0.25 * fr(), 0.7 + 0.2 * t)); });
   fi.frustumCulled = false; scene.add(fi);
   // young broadleaf scrub turning yellow (the lime's foliage, the map's leafy lump)
-  for (let n = 0; n < 900; n++) {
+  for (let n = 0; n < MIX[1]; n++) {
     const z = 30 - fr() * 420, side = fr() < 0.5 ? -1 : 1, off = 6 + Math.pow(fr(), 1.6) * 40, s = 0.7 + 0.8 * fr();
     shrubs.push([new THREE.Matrix4().compose(new THREE.Vector3(roadX(z) + side * off, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr() * 6.28), new THREE.Vector3(s * 1.2, s, s * 1.2)), fr()]);
   }
   const bush = real.bush();
   const si = new THREE.InstancedMesh(bush.geometry, bush.material, shrubs.length);
-  shrubs.forEach(([m, t], k) => { si.setMatrixAt(k, m); si.setColorAt(k, t < 0.3 ? new THREE.Color(1.9, 1.5, 0.35) : t < 0.55 ? new THREE.Color(1.35, 1.25, 0.5) : new THREE.Color(0.75, 0.9, 0.7)); });
+  shrubs.forEach(([m, t], k) => { si.setMatrixAt(k, m); si.setColorAt(k, t < MIX[2] ? new THREE.Color(1.9, 1.5, 0.35) : t < MIX[2] + 0.25 ? new THREE.Color(1.35, 1.25, 0.5) : new THREE.Color(0.75, 0.9, 0.7)); });
   si.frustumCulled = false; scene.add(si);
-  for (let n = 0; n < 40; n++) {
+  for (let n = 0; n < MIX[4]; n++) {
     const z = 20 - fr() * 200, side = fr() < 0.5 ? -1 : 1, off = 5 + fr() * 25, s = 0.4 + 1.1 * fr();
     rocks.push(new THREE.Matrix4().compose(new THREE.Vector3(roadX(z) + side * off, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr() * 6.28), new THREE.Vector3(s, s, s)));
+  }
+  // bilberry / heather carpet: the map's leafy lump (12 triangles) kept knee-high, dark green with a touch of red
+  if (MIX[3]) {
+    const lump = real.lump(), bl = [];
+    for (let n = 0; n < MIX[3]; n++) {
+      const z = 25 - fr() * 260, side = fr() < 0.5 ? -1 : 1, off = 5 + Math.pow(fr(), 1.4) * 45, w = 0.5 + 0.7 * fr();
+      bl.push(new THREE.Matrix4().compose(new THREE.Vector3(roadX(z) + side * off, -0.05, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr() * 6.28), new THREE.Vector3(w, 0.25 + 0.25 * fr(), w)));
+    }
+    const bi = new THREE.InstancedMesh(lump.geometry, lump.material, bl.length);
+    bl.forEach((m, k) => { bi.setMatrixAt(k, m); const t = fr(); bi.setColorAt(k, t < 0.15 ? new THREE.Color(1.3, 0.75, 0.45) : new THREE.Color(0.6 + 0.2 * t, 0.85 + 0.2 * t, 0.55)); });
+    bi.frustumCulled = false; scene.add(bi);
   }
   const ri = new THREE.InstancedMesh(boulderGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), rocks.length);
   rocks.forEach((m, k) => ri.setMatrixAt(k, m)); scene.add(ri);

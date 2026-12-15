@@ -628,6 +628,19 @@ let shadeBox = null;            // { target, offset, half }: the sun's target (i
 export function treeShadowBox(target, offset, half = 70) { shadeBox = target ? { target, offset, half } : null; }
 function shadowOnlyNear() { this.count = this.userData.shade; }
 function shadowDone() { this.count = 0; }
+// What a fill sends to the graphics card (Martin's Mac in fullscreen at Rapla, 15 Dec 2026: stutter that neither the
+// page's clock nor the card's timer saw, with the card at 11 ms of 16.7; counted over two drawn laps here, the second
+// lap sent nothing new and 14 MB of these pieces' places, a dozen buffers written whole every 6 m, each one a buffer
+// the card had drawn from in the frame before). Only the trees filled go, into buffers marked as changing, and a
+// piece whose trees are those it had at the last fill sends nothing. ?treesend=0 the old way.
+const SEND_LESS = !/[?&]treesend=0/.test(typeof location === 'undefined' ? '' : location.search);
+function sendFilled(im, n, key) {
+  if (!SEND_LESS) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; return; }
+  if (im.userData.key === key) return;
+  im.userData.key = key;
+  im.instanceMatrix.clearUpdateRanges(); im.instanceMatrix.addUpdateRange(0, n * 16); im.instanceMatrix.needsUpdate = true;
+  im.instanceColor.clearUpdateRanges(); im.instanceColor.addUpdateRange(0, n * 3); im.instanceColor.needsUpdate = true;
+}
 function treePools(real, world, opts) {
   const group = new THREE.Group();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p = new THREE.Vector3();
@@ -645,6 +658,10 @@ function treePools(real, world, opts) {
     im.boundingSphere = new THREE.Sphere();
     im.matrixAutoUpdate = false;
     im.setColorAt(0, col.setRGB(1, 1, 1));
+    // (a piece's places are written again as the car goes, a few times a second: buffers the card is told will
+    // change, of which only the trees filled are sent, and none when a fill finds the trees it had; see `sendFilled`)
+    if (SEND_LESS) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+    im.userData.key = NaN;
     im.userData.shade = 0;
     if (shade) { im.onBeforeShadow = shadowOnlyNear; im.onAfterShadow = shadowDone; im.name = 'tree shadows'; }
     // (how far the model reaches for a tree of height 1 and width 1: up, and out from its stem, with the wind's sway)
@@ -694,7 +711,7 @@ function treePools(real, world, opts) {
       }
       for (const type in pool) {
         // (the piece that casts this species' shadows: big enough for all its trees found, written as they come)
-        let cast = BINS > 1 ? pool[type][BINS] : null, shaded = 0;
+        let cast = BINS > 1 ? pool[type][BINS] : null, shaded = 0, castKey = 0;
         if (cast) {
           let all = 0;
           for (let b = 0; b < BINS; b++) all += found[type][b].length / 2;
@@ -705,7 +722,7 @@ function treePools(real, world, opts) {
           let im = pool[type][b];
           if (!n) { im.count = 0; im.visible = false; continue; }
           if (n > im.instanceMatrix.count) im = make(type, b, Math.max(n, im.instanceMatrix.count * 2));
-          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, wide = 0;
+          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, wide = 0, key = n;
           for (let k = 0; k < n; k++) {
             const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees, look = s.treeLook;
             const x = rec[i * 6], y = rec[i * 6 + 1] - 0.15, z = rec[i * 6 + 2], h = rec[i * 6 + 3], w = rec[i * 6 + 4];
@@ -720,7 +737,8 @@ function treePools(real, world, opts) {
               const dx = x - SB.x, dz = z - SB.z, lat = Math.abs(dz * SB.ax - dx * SB.az), along = dx * SB.ax + dz * SB.az, top = h * im.userData.tall + SB.up;
               if (lat > SB.half + w * im.userData.wide + SHADE_MARGIN || along < -SB.reach - SHADE_MARGIN || along > SB.reach + top * SB.cot + SHADE_MARGIN) casts = false;
             }
-            if (casts) { cast.setMatrixAt(shaded, m); cast.setColorAt(shaded, col); shaded++; }
+            key = (Math.imul(key, 31) + i + Math.imul(x * 8 | 0, 7) + Math.imul(z * 8 | 0, 13)) | 0;
+            if (casts) { cast.setMatrixAt(shaded, m); cast.setColorAt(shaded, col); shaded++; castKey = (Math.imul(castKey, 31) + i + Math.imul(x * 8 | 0, 7) + Math.imul(z * 8 | 0, 13)) | 0; }
             if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
             if (y < y0) y0 = y; if (y + h * im.userData.tall > y1) y1 = y + h * im.userData.tall;
             if (w * im.userData.wide > wide) wide = w * im.userData.wide;
@@ -730,14 +748,13 @@ function treePools(real, world, opts) {
           im.boundingSphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + wide + 1;          // (and a metre for the wind)
           im.count = n;
           im.visible = true;
-          im.instanceMatrix.needsUpdate = true;
-          im.instanceColor.needsUpdate = true;
+          sendFilled(im, n, key);
           list.length = 0;               // do not hold on to sectors
         }
         if (cast) {
           cast.userData.shade = shaded;
           cast.visible = shaded > 0;
-          if (shaded) { cast.instanceMatrix.needsUpdate = true; cast.instanceColor.needsUpdate = true; }
+          if (shaded) sendFilled(cast, shaded, (castKey + shaded) | 0);
         }
       }
     },

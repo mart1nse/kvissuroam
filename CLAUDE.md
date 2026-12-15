@@ -357,8 +357,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     frame as a camera's exposure goes (he, an hour on: "it can light up as it would like a real camera shutter and then
     transition to darker ... when driving toward it, the roundness is fairly pronounced"): up to a fifth brighter while
     the open sun is in the frame and the lens has not yet shut (the pixel's green keeps how far it is to shut), a sixth
-    darker once it has, shut in 1.5 s. The fog's light round the sun is wider and flatter, and the shafts no longer
-    stop in a ring round the car (half of them over it, fading in over its width twice and more). A fifth program, made
+    darker once it has (a fifth for a frame full of light), shut in 1.5 s. The fog's light round the sun is wider and flatter, and the shafts no longer
+    stop in a ring round the car (half of them over it, fading in over its width twice and more). What shuts it is
+    how much light the camera takes in, not the open disc alone (he, that afternoon: "when full on and sides have
+    forest, then the sun is still very bright. however in the start of rapla ... it darkens it too much as the sun is
+    not that bright there"): the shafts the finish will add from what is bright in a wider ring round the sun (by the
+    look's `shaft` and `mist`, cut as the open disc cuts them) and a little of the bright parts over the whole frame,
+    25 reads of the small picture. The open disc by itself (the pixel's blue) takes the shafts down to a fifth and the
+    glow and the fog's light round it by seven tenths of the shut amounts, without darkening the frame, so a sun through
+    the crowns keeps its shafts under a darker frame and a low open sun leaves the frame as it is. A fifth program, made
     ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
     pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
@@ -366,7 +373,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     No frame rate can be measured without a graphics card: what the pass costs a real phone is read in the options
     window's card time, with `?look=0` and without.
 - A place's own haze (`HAZE` in `src/main.js`; `?haze=0`): 12 to 420 m at the kart track in its clearing, 120 m to 1.4 km in
-  the town, thinner for a camera high over the ground (the menu's drone). The map loads no further than the haze's end
+  the town (since 15 Dec the town has the track's own, `HAZE.town`; `?townhaze=0` the long one), thinner for a camera high over the ground (the menu's drone). The map loads no further than the haze's end
   (`loadR`), and what lies wholly behind it is not drawn. A new place with long views keeps the game's own haze; one
   shut in by woods or walls gets its own, and `HAZE` becomes a list then.
 - Fuller crowns (`RICH` in `src/world/realtrees.js`; `?crowns=0`): the same tree models and pictures, shaded by the height

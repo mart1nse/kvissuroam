@@ -75,25 +75,44 @@ void main() {
 // The lens shutting down for an open sun (Martin, 15 Dec 2026: "when the sun is fully in front then the through the
 // woods effect is awesome. however if there is no obstruction, perhaps try to tone it down", and minutes later: "in some
 // sort of a transition as well like a camera lens would react. once it comes into the picture then there is a
-// transition where less light is being let in"). How open the sun stands is the mean of the bright parts' picture at
-// five places in a ring round it: near none with crowns before it, 0.4 and more over an open horizon. One pixel keeps
-// how far the lens is shut, and moves towards that at an even pace each frame (in bytes, so by whole steps: easing by
-// a share would stop short): shut in a second and a half, open again in two and a half.
+// transition where less light is being let in"). Two things, kept in one pixel and moved towards their aim at an even
+// pace each frame (in bytes, so by whole steps: easing by a share would stop short): shut in a second and a half, open
+// again in two and a half.
+// - How open the sun's disc stands (blue): the mean of the bright parts' picture at five places in a ring round it,
+//   near none with crowns before it, 0.4 and more over an open horizon. The shafts go by this: through the crowns whole.
+// - How far the lens is shut (red; green its aim, for the moment of too much light before it has shut): by how much
+//   light the camera takes in, as a camera's exposure goes: the shafts the finish will add from what is bright round
+//   the sun (a ring of eight reads), as strong as the look's `shaft` makes them and as little as the open disc cuts
+//   them, and a little of what is bright over the whole frame (Martin, that afternoon: "when
+//   full on and sides have forest, then the sun is still very bright. however in the start of rapla, it feel it somehow
+//   darkens it too much as the sun is not that bright there": it went by the open disc alone, so a small sun over the
+//   treeline shut it all the way and a sun flooding a street through the crowns not at all). An open disc by itself
+//   does not darken the frame now: it takes the glow and the fog's light round it down (the finish, by the blue).
 const LENS = /* glsl */ `
 precision highp float;
 uniform sampler2D tBright, tPrev;
 uniform vec3 uSun;
 uniform vec3 uPace;        // the screen's width over its height, this frame's step shutting, and opening
+uniform float uShaft;      // the shafts' strength as the finish has it (with the fog's share)
+float lum(vec2 p) { vec3 q = texture2D(tBright, clamp(p, vec2(0.02), vec2(0.98))).rgb; return max(q.r, max(q.g, q.b)); }
+float toward(float was, float aim) { return was + clamp(aim - was, -uPace.z, uPace.y); }
 void main() {
-  float op = 0.0;
+  float op = 0.0, near = 0.0, all = 0.0;
   for (int i = 0; i < 5; i++) {
     float an = float(i) * 1.2566 + 0.3;
-    vec3 q = texture2D(tBright, clamp(uSun.xy + vec2(cos(an) / uPace.x, sin(an)) * 0.07, vec2(0.02), vec2(0.98))).rgb;
-    op += max(q.r, max(q.g, q.b)) * 0.2;
+    op += lum(uSun.xy + vec2(cos(an) / uPace.x, sin(an)) * 0.07) * 0.2;
   }
-  float want = uSun.z > 0.0 ? smoothstep(0.14, 0.38, op) * smoothstep(0.0, 0.5, uSun.z) : 0.0, was = texture2D(tPrev, vec2(0.5)).r;
-  // (red: how far it is shut; green: how far it is to be, for the moment of too much light before it has shut)
-  gl_FragColor = vec4(was + clamp(want - was, -uPace.z, uPace.y), want, 0.0, 1.0);
+  for (int i = 0; i < 8; i++) {
+    float an = float(i) * 0.7854 + 0.2;
+    near += lum(uSun.xy + vec2(cos(an) / uPace.x, sin(an)) * 0.17) * 0.125;
+  }
+  for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) all += lum(vec2(0.125 + float(i) * 0.25, 0.2 + float(k) * 0.3)) / 12.0;
+  float facing = uSun.z > 0.0 ? smoothstep(0.0, 0.5, uSun.z) : 0.0;
+  float disc = smoothstep(0.14, 0.38, op) * facing;
+  float light = 0.2 * near * facing * uShaft * (1.0 - 0.8 * disc) + 0.3 * all;
+  float want = smoothstep(0.08, 0.4, light);
+  vec4 was = texture2D(tPrev, vec2(0.5));
+  gl_FragColor = vec4(toward(was.r, want), want, toward(was.b, disc), 1.0);
 }`;
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
@@ -173,9 +192,8 @@ void main() {
         vec3 q = texture2D(tBright, vUv + to * f).rgb;
         s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
       }
-      // (a quarter of them while the lens is shut down for an open sun: tLens, see LENS; the fog's light round the sun
-      // a third then, and the glow itself two thirds)
-      more += s * (k / 10.0) * (1.0 - 0.8 * texture2D(tLens, vec2(0.5)).r) * vec3(1.0, 0.84, 0.7);
+      // (a fifth of them while the sun's disc stands open, eased: tLens's blue, see LENS; through crowns whole)
+      more += s * (k / 10.0) * (1.0 - 0.8 * texture2D(tLens, vec2(0.5)).b) * vec3(1.0, 0.84, 0.7);
     }
   }
   // The fog lit by the sun (the look's mist; Martin, 14 Dec 2026: "the fog is cool, make sure that when light is coming
@@ -186,7 +204,7 @@ void main() {
     vec3 at = texture2D(tGlow, clamp(uSun.xy, vec2(0.03), vec2(0.97))).rgb;
     float open = smoothstep(0.3, 0.8, max(at.r, max(at.g, at.b)));
     float far = length((uSun.xy - vUv) * vec2(uFlow.w, 1.0));
-    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * texture2D(tLens, vec2(0.5)).r) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
+    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * max(texture2D(tLens, vec2(0.5)).r, 0.7 * texture2D(tLens, vec2(0.5)).b)) * (0.45 * exp(-far * far * 1.8) + 0.4 * exp(-far * 1.1)));
   }
   // A lens's streak across the brightest lights: the glow's picture read to both sides, only what is far over the
   // glow's beginning (the sun, a lamp, a brake light near by), a little towards pink as such glass gives it.
@@ -202,13 +220,15 @@ void main() {
   }
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
   // (and the glow itself a third less while the lens is shut down: less light let in)
-  vec2 lensNow = texture2D(tLens, vec2(0.5)).rg;
+  // (and both the glow and the fog's light round the sun less for an open disc too, without the frame darker: the
+  // disc's roundness tamed, Martin of Audru that morning, "the roundness is fairly pronounced")
+  vec3 lensNow = texture2D(tLens, vec2(0.5)).rgb;
   float shut = lensNow.r;
-  c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.45 * shut)) + more);
+  c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.45 * max(shut, 0.7 * lensNow.b))) + more);
   // (the whole frame with it, as a camera's exposure goes: a little too bright while the open sun is in the frame and
-  // the lens has not yet shut, a sixth darker once it has; Martin, 15 Dec 2026: "it can light up as it would like a real
+  // the lens has not yet shut, a fifth darker once it has shut all the way for a frame full of light; Martin, 15 Dec 2026: "it can light up as it would like a real
   // camera shutter and then transition to darker ... darken a bit more to accommodate the full on sun")
-  c *= (1.0 + 0.2 * max(lensNow.g - shut, 0.0)) * (1.0 - 0.16 * shut);
+  c *= (1.0 + 0.2 * max(lensNow.g - shut, 0.0)) * (1.0 - 0.2 * shut);
   c = c / (1.0 + max(max(c.r, max(c.g, c.b)) - 1.0, 0.0));               // (over white: down, colour kept)
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(c, c * c * (3.0 - 2.0 * c), uCurve);
@@ -255,7 +275,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const bright = mat(BRIGHT, { tMap: { value: null }, uPx: v2(), uKnee: { value: look.knee } });
   const down = mat(DOWN, { tMap: { value: null }, uPx: v2() });
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
-  const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) } });
+  const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const fin = mat(FINISH, {
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(), uSharp: { value: look.sharp }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
@@ -319,6 +339,8 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // faces it (0: not at all, no shafts). The shafts' strength is the look's `shaft`, the lens's streak `lens`; both
     // are read from the glow's picture and go with it.
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
+    // the lens's pixel as it stands: [shut, its aim, the disc's openness], 0 to 255 (tests only: reads back from the card)
+    lensRead() { const px = new Uint8Array(4); renderer.readRenderTargetPixels(lensT[lensAt], 0, 0, 1, 1, px); return [px[0], px[1], px[2]]; },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's
@@ -363,6 +385,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
           lensWhen = now;
           lensM.uniforms.tBright.value = dn[1].texture; lensM.uniforms.tPrev.value = lensT[lensAt].texture;
           lensM.uniforms.uPace.value.set(fin.uniforms.uFlow.value.w, Math.max(1.2 / 255, dt / 1.6), Math.max(1.2 / 255, dt / 2.5));
+          lensM.uniforms.uShaft.value = (look.shaft || 0) * (1 + 4 * (look.mist || 0));
           lensAt = 1 - lensAt;
           pass(lensM, lensT[lensAt]);
         }

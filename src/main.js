@@ -729,13 +729,17 @@ let driveT = 0;
 // the map loads to the haze's end and no further, 500 m at the track where a desktop loaded 1000 (see `loadR`; a
 // phone loads 520 m at most anyway). In the town the streets are long and straight, and the haze goes from 120 m to 1.4 km.
 // Between the two it changes with the car's distance from the track, 450 to 900 m, so it is never seen to move.
+// Since 15 Dec 2026 Rapla's town has the track's haze (Martin, of BACK-SUN HAZE that barely showed on the town's trees:
+// "for instance the same haze in the town as on the track ... which would be more easy on the resources?", then "yep
+// lets try that one"): the haze, the far things kept and the sliders the same everywhere, the map loaded no further
+// than at the track (450 m where it was 1.4 km). `?townhaze=0` is the town's long haze as it was.
 // From high up (the drone behind the opening menu flies 130 m over the track, the C view, a replay's camera) one looks
 // down through it, not along it: from 15 m over the ground it thins, and from 70 m it begins at 150 m and ends at
 // 800 or the place's own end if that is further, so the track is clear from the drone and the edge of what is loaded
 // still lies in it.
 // The Audru circuit's trial (?rich=1 in Pärnu) lies in open fields, its far side 750 m from the line: its haze ends at
 // 1.3 km round the circuit (the town's 1.4 km further off), so the whole lap stays in view and only the woods beyond fade.
-const HAZE = !RICH || params.get('haze') === '0' ? null : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800] };
+const HAZE = !RICH || params.get('haze') === '0' ? null : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800], town: params.get('townhaze') !== '0' };
 let levelFar = Infinity;         // how far the graphics level sees
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
@@ -777,7 +781,7 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
 function placeHaze(x, z) {
   if (!HAZE) return;
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
-  const e = smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
+  const e = HAZE.town ? 0 : smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
   const near = HAZE.at[0] + (HAZE.away[0] - HAZE.at[0]) * e;
   const own = HAZE.at[1] + (HAZE.away[1] - HAZE.at[1]) * e;
   hazeEnd = Math.max(own, (HAZE.keep || 0) * (1 - e));      // (the look's haze2: far things kept to there, thinly)

@@ -432,9 +432,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     it faces on the car (`carFacing` in `src/reflect.js`, lines in three.js's own chunks behind PHYSICAL, no new
     program; `?facing=0` all alike; Martin, 14 Dec: the side windows "around 75% of the roof", the boot lid and tail
     lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. The rear window, seen nearly head on from the chase camera
-    where a clear coat gives back least, 3.5 times more on top (he, the next morning: "the rear glass ... does not reflect
+    where a clear coat gives back least, 2.45 times more on top (he, the next morning: "the rear glass ... does not reflect
     much? the side ones seem to have a more drastic effect"; 8 at first, and the Subaru's window then read as its blue paint:
-    "reduce on all cars the rear window mirroring to at least half"), and the back's bottom 30 cm three tenths, fading to all of it
+    "reduce on all cars the rear window mirroring to at least half", then 3.5 and "around 30% more"), and the back's bottom 30 cm three tenths, fading to all of it
     above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). `mirror` stays the one
     slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
     Rapla page (a phone's the lighter ones) and nowhere else.

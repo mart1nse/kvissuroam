@@ -450,7 +450,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
 // Every MeshPhysicalMaterial reads it (the cars' paint, glass, scans and lamps; the only other is the ponds' water,
 // flat, so untouched): lines in three.js's own chunks behind its PHYSICAL define, made before any program is, so
 // no material gets a program it would not have had. On pages with the look round only (main.js).
-export const CAR_FACING = { side: 0.75, rear: 3, rglass: 3.5, low: 0.3 };
+export const CAR_FACING = { side: 0.75, rear: 3, rglass: 2.45, low: 0.3 };
 export function carFacing({ side, rear, rglass, low } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
   C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n';

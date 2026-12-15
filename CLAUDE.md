@@ -433,7 +433,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   tarmac six tenths, damp tarmac a fine mist at speed, from 11 km/h up and a burst as a wheel enters. One piece of 900
   points (300 on a phone), always in the scene and hidden while nothing flies: a drop is written once, where it left
   the tyre and how fast, and the graphics card flies it from the clock (drops drawn out along their way, torn sheets
-  of water low beside the wheel, mist behind). A driven wheel that spins in water throws a tail of it back from
+  of water low beside the wheel, mist behind). A point of the drops' kind is a handful of fine drops, not one (he, the next
+  morning: "the drops of water thrown do not look that realistic": they were single pale beads): the point's own
+  program cuts it into cells along its way, each with a fine streaked drop of its own size and glint, fewer as the
+  handful parts, the air slows them, and fewer points are thrown than before. A driven wheel that spins in water throws a tail of it back from
   under itself, with earth in it on grass and gravel, standing still too (he: "if wheelspin, something needs to be
   thrown out under the wheels as well? so rwd cars from rear"; the axle's `slipVF` / `slipVR`). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
   the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`.

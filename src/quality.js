@@ -253,24 +253,26 @@ export function weakDesktop(gpu, nav = navigator) {
 // begin() / end() around renderer.render; ms is a running average, or null when not measurable.
 export function createGpuTimer(gl) {
   const ext = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
-  const out = { ms: null, available: !!ext, begin() {}, end() {} };
+  // each(ms, what): every frame's own time as it comes back, with what end() was told of that frame (src/cardframes.js)
+  const out = { ms: null, available: !!ext, each: null, begin() {}, end() {} };
   if (!ext) return out;
-  const free = [], pending = [];
+  const free = [], pending = [], told = [];
   let open = null;
   out.begin = () => {
     if (open || pending.length > 4) return;          // results come a few frames late; don't pile up
     open = free.pop() || gl.createQuery();
     gl.beginQuery(ext.TIME_ELAPSED_EXT, open);
   };
-  out.end = () => {
-    if (open) { gl.endQuery(ext.TIME_ELAPSED_EXT); pending.push(open); open = null; }
+  out.end = (what = 0) => {
+    if (open) { gl.endQuery(ext.TIME_ELAPSED_EXT); pending.push(open); told.push(what); open = null; }
     while (pending.length && gl.getQueryParameter(pending[0], gl.QUERY_RESULT_AVAILABLE)) {
-      const q = pending.shift();
+      const q = pending.shift(), what = told.shift();
       const ns = gl.getQueryParameter(q, gl.QUERY_RESULT);
       free.push(q);
       if (gl.getParameter(ext.GPU_DISJOINT_EXT)) continue;   // the clock jumped: result is junk
       const ms = ns / 1e6;
       out.ms = out.ms == null ? ms : out.ms + (ms - out.ms) * 0.1;
+      if (out.each) out.each(ms, what);
     }
   };
   return out;

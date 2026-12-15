@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
 import { createLook, DOF } from './look.js';
-import { createReflect, carFacing, CAR_FACING, envFade } from './reflect.js';
+import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE } from './reflect.js';
+import { glassMirror, GLASS } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { createTerrain, SHEEN, DAMP } from './world/terrain.js';
 import { jobs } from './jobs.js';
@@ -922,6 +923,11 @@ const REFLECT_ON = LIGHT_LOOK && !xlow && params.get('reflect') !== '0';
 // (`envAt`, set after each frame's look), and on a computer the true mirror below (src/world/watermirror.js)
 const WATER_CLEAR = LIGHT_LOOK || params.get('water') === '1';
 const MIRROR = { value: 2 };
+// (and in the towns' looks the houses' windows mirror the street too, src/glass.js; he, 16 Dec 2026: "tartu windows and
+// glass to mirror as well?", and of Tartu's look "make sure that this approach is used in tallinn as well"; the look's
+// `glass`, ?glass=0 without; lines in the plain material's program, made before any is)
+const GLASS_ON = REFLECT_ON && RICH_TOWN && params.get('glass') !== '0';
+if (GLASS_ON) glassMirror({ env: DAMP.env, prev: ENV_FADE.prev, fade: ENV_FADE.k, gain: DAMP.gain });
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
 if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear), rglass: +(params.get('rglass') ?? CAR_FACING.rglass), low: +(params.get('carlow') ?? CAR_FACING.low), back: params.get('carback') !== '0' });
@@ -965,7 +971,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'dof' ? (HAZE ? look?.values.dof : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'dof' ? (HAZE ? look?.values.dof : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -980,6 +986,7 @@ function lookPut(k, v) {
     lights.sun.intensity = DUSK.sun * (1 - DUSK.value); lights.hemi.intensity = DUSK.hemi * (1 - DUSK.value);
   }
   else if (k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line') DAMP[k].value = Math.max(0, v);
+  else if (k === 'glass') GLASS.value = Math.min(4, Math.max(0, v));
   else if (k === 'puddle') DAMP.pud.value = Math.max(0, v);
   else if (k === 'pudamt') DAMP.pudn.value = Math.min(1, Math.max(0, v));
   else if (k === 'lgloss') DAMP.lgloss.value = Math.min(1.5, Math.max(0, v));
@@ -1031,7 +1038,7 @@ if (RICH_TOWN) {
   // question"); the road's thin mirror, its racing line, its texture and its broad patches (film, line, rough, patch) his
   // too since 23:49 Tallinn ("new tartu defaults (modififed the tarmac mirror etc", and "make sure that this approach is
   // used in tallinn aswell"): Tallinn's line is this one.
-  LOOK_OPTS[2] = 'glow:0.25,blur:0.75,haze1:240,haze2:330,ftone:0.1,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.45,rough:1,patch:0.7,dusk:0,mist:0.2,fdark:0.65,fgrain:0.05,fpatch:0.15,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
+  LOOK_OPTS[2] = 'glow:0.25,blur:0.75,haze1:240,haze2:330,ftone:0.1,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.45,rough:1,patch:0.7,dusk:0,mist:0.2,fdark:0.65,fgrain:0.05,fpatch:0.15,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012,glass:1';
 }
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;

@@ -884,6 +884,10 @@ const WET_ON = SHEEN_ON && !RICH_TARTU;
 // (and Tartu's trial since the evening of 15 Dec, Martin: "i think mirroring would be the next major step?": the cars'
 // paint and glass mirror the streets, as at the tracks)
 const REFLECT_ON = LIGHT_LOOK && !xlow && params.get('reflect') !== '0';
+// the water a clear mirror, not the vaporwave violet (createWater in src/world/scenery.js; Martin, 15 Dec 2026; ?water=1
+// in every city for now): it reads the scene's environment, and where the look round above is kept up, the picture as
+// seen from where that round was taken (`envAt`, set after each frame's look)
+const WATER_CLEAR = params.get('water') === '1';
 const MIRROR = { value: 2 };
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
@@ -2066,7 +2070,7 @@ async function boot() {
     loads.push(world.loadAround(introFocus.x, introFocus.z, 450));
   }
   await Promise.all(loads);
-  water = createWater(world);
+  water = createWater(world, { clear: WATER_CLEAR });
   scene.add(water.group);
   edge = createEdgeGrid(world);
   scene.add(edge.group);
@@ -5358,6 +5362,7 @@ function frame(ts) {
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
       if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0); }
+      if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null);
     } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end(cardWhat(progs0, tex0));
     lag.mark();

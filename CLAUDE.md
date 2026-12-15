@@ -744,6 +744,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   damp picture's red; `python3 tools/race/toome-gloss.py` after the line's bake), read through `DAMP_PIC` at a
   strength of 0, so nothing of it is damp. `lgloss` works on the tracks' damp pictures too (1 as before).
 
+- Clear mirror water, every city behind `?water=1` (Martin, 15 Dec 2026: "the vaporwave water was one of the main
+  highlights initially, but perhaps this would be a great option to add immersion and realism as it is essentially a
+  mirror"; `clearWater` in `src/world/scenery.js`): water's index and no metal where the vaporwave water was half metal,
+  ponds nearly glassy, the river a fine ripple, the sea and big lakes a light chop (a second read of the one ripple
+  picture, turned), the ripples calming with distance. It reads the one environment the paint reads, and where the car's
+  look round is kept up it reads it as seen from where that round was taken (`envAt`, `reflect.at`), so the banks stand
+  about where they are. No picture, no drawing, no program more than the old water's. Without the look round it mirrors
+  the sky alone.
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its

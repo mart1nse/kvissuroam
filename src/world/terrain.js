@@ -416,9 +416,11 @@ export function createTerrain(world, renderer, opts) {
   const detail = makeDetailTexture();
   detail.anisotropy = Math.min(4, aniso);
 
-  const overview = loader.load(`${BASE}overview.jpg`);
-  overview.colorSpace = THREE.SRGBColorSpace;
-  overview.anisotropy = aniso;
+  // (the far ground's picture: on a computer the packed one, asked for below once the packed tiles' loader is made; a
+  // phone's page keeps the JPG, which its shrinker turns into a small copy of its own)
+  const packedOverview = opts.packedOverview && meta.ortho?.ktx2 === 1 && !(typeof location !== 'undefined' && /[?&](ktx2|ktxov)=0/.test(location.search));
+  const jpgOverview = () => { const t = loader.load(`${BASE}overview.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; };
+  const overview = packedOverview ? new THREE.Texture() : jpgOverview();
   const rect = new THREE.Vector4(co.x0, co.z0, co.x1 - co.x0, co.z1 - co.z0);
   const matLow = groundMaterial(overview, detail, rect);
 
@@ -847,6 +849,14 @@ export function createTerrain(world, renderer, opts) {
       if (++ktxFails >= 3) { console.warn('ground photos: KTX2 failed three times, JPGs from now on', err); ktx = false; }
       fail(err);
     });
+  }
+  // The far ground's overview packed too, on a computer (the same evening): Tartu's 3024 x 4292 JPG was 69 MB on the
+  // card with its mipmaps and unpacked on the page at start, its 4096 x 4096 KTX2 is 22 (made square in a power of
+  // two by tools/bake/ortho-ktx2.mjs: it is read by the world's place, not by its own shape). `?ktxov=0` the JPG.
+  if (packedOverview) {
+    const put = (tex) => { matLow.map = coarseMat.map = tex; overview.dispose(); };
+    if (ktxLoader()) loadPacked(`${BASE}overview.jpg`, put, () => put(jpgOverview()));
+    else put(jpgOverview());
   }
   function loadPhoto(url, done, fail) {
     if (ktx !== false && ktxLoader()) { loadPacked(url, done, () => loadJpg(url, done, fail)); return; }

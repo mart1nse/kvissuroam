@@ -14,7 +14,7 @@
 // while, is put somewhere else or a frame comes late (the server holds each step to the car's top speed): up to about
 // 5 KB, sent once with the jump (send) at that end. A few sums a frame, nothing drawn but the message.
 import { POSE_DEC, FIELDS } from '../race/replay.js';
-import { ermSv, SE, ERM_O, JUMP_DROP, JUMP_AIR, JUMP_BEFORE, JUMP_AFTER, JUMP_SAMPLES, jumpTopSpeed } from './ermroof.js';
+import { ermSv, SE, ERM_O, JUMP_DROP, JUMP_AIR, JUMP_BEFORE, JUMP_AFTER, JUMP_SAMPLES, jumpTopSpeed, launchedEarly, JUMP_LAUNCH } from './ermroof.js';
 
 const NEAR = 1.0;         // the car's wheels within this of the roof's top: on the roof
 const KEEP = 1.0;         // s: tipping over the edge, the car can lie on it a moment before it is in the air
@@ -107,12 +107,15 @@ export function createErmJump({ roofAt, show, pose = null, send = null, groundAt
   function say(p) {
     const m = metres(p);
     p.said = true;
+    if (fly.early) { show({ m, air: p.air, drop: p.fell, best, newBest: false, x: p.x, z: p.z, bn: fly.bn, early: true }); return; }
     show({ m, air: p.air, drop: p.fell, best: Math.max(best, m), newBest: m > best && best > 0, x: p.x, z: p.z, bn: fly.bn });
   }
   // the landing: at the touch p (the first, or the last after the bounces)
   function landed(p) {
     const m = metres(p), bn = fly.bn;
     if (!p.said) say(p);
+    // (launched too early, a skylight's throw halfway along the roof: said, not kept, not sent; the replay is let go)
+    if (fly.early) { finish(); fly = null; on = null; clear(); return; }
     if (m > best) { best = m; try { localStorage.setItem(BEST, String(m)); } catch { /* no storage */ } }
     finish();                                      // (the one before, if the car flew again within its time)
     land = { m, drop: Math.round(p.fell * 100) / 100, t0: fly.t0, t1: p.t, spec: p.spec, lx: Math.round(p.x * 10) / 10, lz: Math.round(p.z * 10) / 10, bn };
@@ -169,6 +172,8 @@ export function createErmJump({ roofAt, show, pose = null, send = null, groundAt
       }
       if (!down) {
         if (!fly && on && t - on.t < KEEP) fly = { x: on.x, z: on.z, y: on.y, t0: on.t, t, bn: 0, touch: null };
+        // (climbing over the roof before its last JUMP_LAUNCH metres: launched too early, src/world/ermroof.js)
+        if (fly && !fly.early) { const [s, v] = ermSv(car.x, car.z); if (launchedEarly(s, v, car.y)) fly.early = true; }
         if (fly && t - fly.t > 30) fly = null;           // (a Rocket on its thrusters: long gone)
         else if (fly && kick && t - fly.t > JUMP_AIR && fly.y - car.y > JUMP_DROP) fly.bn++;
         return;
@@ -185,7 +190,7 @@ export function createErmJump({ roofAt, show, pose = null, send = null, groundAt
 }
 
 // the message: "ERM JUMP 54.3 M", and the player's best off this roof
-export const jumpText = ({ m, best, newBest, bn = 0 }) => `ERM JUMP ${m.toFixed(1)} M${bn ? ` · ${boing(bn)}` : ''}${newBest ? ' · NEW BEST' : best > m ? ` · BEST ${best.toFixed(1)} M` : ''}`;
+export const jumpText = ({ m, best, newBest, bn = 0, early = false }) => early ? `ERM JUMP ${m.toFixed(1)} M · NOT COUNTED: TAKE OFF IN THE LAST ${JUMP_LAUNCH} M` : `ERM JUMP ${m.toFixed(1)} M${bn ? ` · ${boing(bn)}` : ''}${newBest ? ' · NEW BEST' : best > m ? ` · BEST ${best.toFixed(1)} M` : ''}`;
 // a bounced jump's word (the boards too, src/world/ermboard.js and src/board.js): BOING, BOING BOING, BOING ×3
 export const BOING_TIP = 'Touched the ground and flew on, a bounce or a skim: measured to where it finally stayed down';
 // (under the LAP TIMES board's ERM JUMP table when any of its jumps bounced)

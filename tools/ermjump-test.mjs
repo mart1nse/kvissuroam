@@ -4,7 +4,7 @@
 // (src/world/ermjump.js) on a made-up drive: the replay it sends goes on up to 20 s past the landing (Martin 30 Nov
 // 2026), ends sooner when the car stands still or is put elsewhere, and passes the rules; its packed size is shown.
 // A bounce off the ground and a skim over a lip carry the jump on (10 and 12 Dec); the landing is where it stays down.
-// A Rocket thrown up by a skylight on the roof is taken without a bounce too (13 Dec).
+// A Rocket thrown up by a skylight is taken without a bounce in the roof's last 75 m, refused before them (15 Dec).
 //   node tools/ermjump-test.mjs
 import { jumpRefused, ermAt, ermSv, ROOF, S0, G, JUMP_SAMPLES } from '../src/world/ermroof.js';
 import { createErmJump } from '../src/world/ermjump.js';
@@ -47,27 +47,32 @@ check(jumpRefused(p.j, p.xs, p.zs, p.ys, true) === '', 'a Rocket pushed on in th
 const flip = flight(100, 16, { rise: 10.3 });
 check(jumpRefused(flip.j, flip.xs, flip.zs, flip.ys, true) === '', 'a Rocket\'s FLIP off the edge (5 m up first)', jumpRefused(flip.j, flip.xs, flip.zs, flip.ys, true));
 check(run(flip) !== '', 'the same in a car without thrusters', run(flip));
-// a Rocket thrown up by a skylight on the roof's east part (Martin 13 Dec 2026, "Count them from now on"; 36 such jumps
-// were refused 'rise' in three days): up at 36 m/s off the skylight at 370 km/h with its speed kept, 60 m and more over
-// the roof, the whole roof flown and down 800 m on with no bounce. Its take-off is the skylight. Still held: its
-// distance, its speed, and a height no thrown flight reaches
+// a Rocket thrown up by a skylight on the roof's east part: up at 36 m/s off the skylight at 370 km/h with its speed
+// kept, 60 m and more over the roof, the whole roof flown and down 800 m on with no bounce. Taken from 13 Dec 2026
+// ("Count them from now on"), refused 'early' since 15 Dec (Martin, of HaisuloomOnTop's 2125 m off the skylight at
+// s 117: "you need to start upward momentum no earlier than lets say 75m"). The same throw within the roof's last
+// 75 m is taken; still held there: its distance, its speed, and a height no thrown flight reaches
 {
   const sky = flight(370, 22, { s0: 76, rise: 36, n: 150 });
   const { i0, i1 } = sky.j, drop = sky.ys[i0] - sky.ys[i1];
   const thr = (edit = {}) => jumpRefused({ ...sky.j, top: 405, drop, ...edit }, sky.xs, sky.zs, sky.ys, true);
   const up = Math.max(...sky.ys.slice(i0, i1)) - sky.ys[i0];
-  check(sky.j.m > 700 && up > 60 && thr() === '', `a Rocket thrown ${up.toFixed(0)} m up by a skylight, no bounce: ${sky.j.m.toFixed(1)} m in ${sky.j.air.toFixed(1)} s`, thr());
-  check(thr({ bn: 1 }) === '', 'the same with a bounce on the way', thr({ bn: 1 }));
-  check(thr({ m: sky.j.m + 6 }) === 'distance', 'the same, said 6 m longer', thr({ m: sky.j.m + 6 }));
-  check(thr({ top: 250 }) === 'speed', 'the same in a Rocket that does 250 km/h at most', thr({ top: 250 }));
-  const no = jumpRefused({ ...sky.j, top: 330, drop }, sky.xs, sky.zs, sky.ys);
+  check(sky.j.m > 700 && up > 60 && thr() === 'early', `a Rocket thrown ${up.toFixed(0)} m up by a skylight 245 m before the edge, no bounce: ${sky.j.m.toFixed(1)} m in ${sky.j.air.toFixed(1)} s`, thr());
+  check(thr({ bn: 1 }) === 'early', 'the same with a bounce on the way', thr({ bn: 1 }));
+  const late = flight(370, 22, { s0: S0 + 70, rise: 36, n: 150 });
+  const dl = late.ys[late.j.i0] - late.ys[late.j.i1];
+  const thl = (edit = {}) => jumpRefused({ ...late.j, top: 405, drop: dl, ...edit }, late.xs, late.zs, late.ys, true);
+  check(thl() === '', `the same throw 70 m before the edge: ${late.j.m.toFixed(1)} m`, thl());
+  check(thl({ m: late.j.m + 6 }) === 'distance', 'the same, said 6 m longer', thl({ m: late.j.m + 6 }));
+  check(thl({ top: 250 }) === 'speed', 'the same in a Rocket that does 250 km/h at most', thl({ top: 250 }));
+  const no = jumpRefused({ ...late.j, top: 330, drop: dl }, late.xs, late.zs, late.ys);
   check(no !== '', 'the same in a car without thrusters', no);
-  const moon = flight(370, 22, { s0: 76, rise: 80, n: 240 });
+  const moon = flight(370, 22, { s0: S0 + 70, rise: 80, n: 240 });
   const dm = moon.ys[moon.j.i0] - moon.ys[moon.j.i1], um = Math.max(...moon.ys.slice(moon.j.i0, moon.j.i1)) - moon.ys[moon.j.i0];
   const mw = jumpRefused({ ...moon.j, top: 405, drop: dm }, moon.xs, moon.zs, moon.ys, true);
   check(um > 300 && mw === 'rise', `a Rocket said to go ${um.toFixed(0)} m up over the roof`, mw);
   // (a car on its wheels kicked 4 m up by one is refused as before)
-  const hop = flight(200, 16, { s0: 76, rise: 9, n: 120 });
+  const hop = flight(200, 16, { s0: S0 + 70, rise: 9, n: 120 });
   const dh = hop.ys[hop.j.i0] - hop.ys[hop.j.i1], hw = jumpRefused({ ...hop.j, drop: dh, top: 330 }, hop.xs, hop.zs, hop.ys);
   check(['rise', 'air', 'push'].includes(hw), 'a car without thrusters kicked 4 m up by a skylight', hw);
 }
@@ -123,13 +128,13 @@ check(run(fast) === '', 'an honest jump at 200 km/h', run(fast));
 const roofAt = (x, z) => { const [s, v] = ermSv(x, z); return s >= S0 && s <= 170 && Math.abs(v) < 38 ? ROOF(s) : -Infinity; };
 // (skim: { drop }: the touch is on a lip, the ground behind it that much lower; bounce.after: down on the ground for that
 // long first, the floor of a pit, before the bank throws it up. sent.said: the messages shown)
-async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0, kmh = 100, drop = 16, g = G, top = 210, bounce = null, skim = null } = {}) {
+async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 60, nose = 0, kmh = 100, drop = 16, g = G, top = 210, bounce = null, skim = null, toss = null } = {}) {
   const sent = [];
   sent.said = [];
   const ej = createErmJump({ roofAt, show: (j) => sent.said.push(j), groundAt: () => ground, pose: (c, o) => { o.fill(0); o[0] = c.x; o[1] = c.z; o[2] = c.y; o[3] = c.vx; o[4] = c.vy; o[5] = c.vz; o[20] = 3; }, send: (j, tr, spec) => sent.push({ j, tr, spec: spec || car.spec }) });
   const v = kmh / 3.6, ux = ermAt(-1, 0)[0] - ermAt(0, 0)[0], uz = ermAt(-1, 0)[1] - ermAt(0, 0)[1];
   const car = { x: 0, z: 0, y: 0, vx: 0, vy: 0, vz: 0, airborne: false, spec: { id: 'test', ref: { top } } };
-  let s = S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - drop, gx = 0, gz = 0, hop = 0, bounced = false, skimmed = false, roll = 0;
+  let s = toss ? toss.s + v * 2 : S0 + v * 5 + 0.37, t = 0, y = ROOF(s), vy = 0, landT = -1, ground = ROOF(S0) - drop, gx = 0, gz = 0, hop = 0, bounced = false, skimmed = false, roll = 0, tossed = 0;
   while (t < 40) {
     t += dt;
     if (landT < 0) {
@@ -139,8 +144,11 @@ async function drive({ after = 30, stopAt = Infinity, rAt = Infinity, dt = 1 / 6
         roll -= dt; y = ground; car.airborne = false; car.touch = true;
         vy = roll > 0 ? 0 : bounce.v;
       } else {
-        if (s < S0) { vy -= g * dt; y += vy * dt; } else y = ROOF(s);
-        car.airborne = s < S0 && y > ground;
+        // (toss: { s, v }: thrown up at v m/s where the roof is at s, a skylight's step; down on the roof again or on)
+        if (toss && !tossed && s < toss.s) { tossed = 1; vy = toss.v; }
+        if (s < S0 || tossed === 1) { vy -= g * dt; y += vy * dt; } else y = ROOF(s);
+        if (tossed === 1 && s >= S0 && y <= ROOF(s)) { tossed = 2; y = ROOF(s); vy = 0; }
+        car.airborne = (s < S0 && y > ground) || (tossed === 1 && s >= S0);
         // (nose first: its body touches the ground while its middle is still `nose` m up, physics.js car.touch)
         car.touch = !car.airborne || (nose > 0 && y <= ground + nose);
         // (a skim: the wheels on a lip for this frame, and the ground behind it lower)
@@ -178,6 +186,16 @@ for (const [what, opt, lo, hi] of [
   const why = one ? jumpRefused({ ...one.j, top: one.spec.ref.top }, X, Z, Y) : 'nothing sent';
   const kb = one ? (await pack(one.tr)).length / 1024 : 0;
   check(one && after >= lo && after <= hi && one.tr.n <= JUMP_SAMPLES && !why, `${what}: ${after.toFixed(1)} s after, ${one?.tr.n} samples, ${kb.toFixed(1)} KB packed`, why);
+}
+{
+  // thrown up by a skylight 245 m before the edge (Martin 15 Dec 2026): said as not counted, nothing sent, no best kept;
+  // a throw 70 m before it and a skylight's small hop that comes down on the roof again are jumps as before
+  const a = await drive({ after: 3, kmh: 370, drop: 22, top: 405, toss: { s: 76, v: 36 } });
+  check(a.length === 0 && a.said.length > 0 && a.said.every((j) => j.early), `a skylight's throw 245 m before the edge: ${a.said[0]?.m.toFixed(1)} m said not counted, ${a.length} sent`, '');
+  const b = await drive({ after: 3, kmh: 370, drop: 22, top: 405, toss: { s: S0 + 70, v: 36 } });
+  check(b.length === 1 && !b.said[0]?.early, `the same 70 m before the edge: ${b[0]?.j.m.toFixed(1)} m sent`, '');
+  const c = await drive({ after: 3, kmh: 200, toss: { s: 76, v: 5 } });
+  check(c.length === 1 && !c.said[0]?.early, `a hop off a skylight and down on the roof, then off the edge: ${c[0]?.j.m.toFixed(1)} m sent`, '');
 }
 {
   // the first touch by any part of the car is the landing (Martin 2 Dec 2026): a nose 1.2 m under the middle lands it sooner

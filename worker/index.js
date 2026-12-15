@@ -598,6 +598,16 @@ export class Lobby extends DurableObject {
       this.sql.exec("DELETE FROM meta WHERE k = 'board'");
       this.setMeta('cleanup-2026-12-14', '1');
     }
+    // One-off (Martin, 15 Dec 2026, of the ERM jump board's first place: "there is a place where the jump can be started
+    // from halfway up ... you need to start upward momentum no earlier then lets say 75m? see the haisuloom record replay
+    // 2K+ m"): HaisuloomOnTop's 2125 m (id 1257) was thrown 60 m up by the skylight at s 117, 286 m before the roof's
+    // west edge, and the rules refuse that since ('early', src/world/ermroof.js). Off the board (hold 2, reversible).
+    // None of the other 19 on the board then climbed before the last 75 m.
+    if (this.city === 'tartu' && !this.meta('cleanup-2026-12-15-jump')) {
+      this.sql.exec("UPDATE jumps SET hold = 2 WHERE id = 1257 AND cm = 212500");
+      this.jtop = null;
+      this.setMeta('cleanup-2026-12-15-jump', '1');
+    }
     // One-off (Martin, 1 Dec 2026, at Tallinn's launch: "LETS LAUNCH TALLINN!! with one exception delete all the lap data
     // from tallinn laps except from the user 67"). Every time Tallinn's room kept before was a test while it was tried
     // out behind ?tln=1 (50 laps of Pirita-Kose and the velodrome: 48 of ElvaJonn's and 2 velodrome laps of 67's, 15

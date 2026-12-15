@@ -906,8 +906,9 @@ const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera,
 function applyFx() {
   const l = gfx.levels[gfx.level];
   if (!l) return;
-  const top = gfx.levels[gfx.levels.length - 1].dpr;
-  const k = l.dpr >= Math.min(1, top) ? 1 : l.dpr >= 0.9 ? 0.6 : 0.35;
+  // (each rung says how much of the effects it keeps, `fx` in src/quality.js: on a computer's rungs of less sharpness,
+  // 92 and 85 %, all of them, as at full sharpness)
+  const k = l.fx;
   smoke?.setDetail(k);
   // (the finish's glow, five small passes: gone on the rungs under 0.9 of full sharpness; its grade stays, one pass)
   if (look) look.glow = k >= 0.6;
@@ -921,7 +922,7 @@ function applyFx() {
   terrain?.setCoarse(coarseStep());
 }
 // the far ground's grid: every second line only below full sharpness (see setCoarse in terrain.js)
-function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.dpr < 1 ? 2 : 1; }
+function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.fx < 1 ? 2 : 1; }
 gfx.onChange(applyFx);
 gfx.onChange(() => hold.reset());      // (a new level is a new load: the hold judges afresh)
 // Weak desktops get the phones' lighter setup as well: pictures kept small and held once, a still picture
@@ -930,7 +931,7 @@ gfx.onChange(() => hold.reset());      // (a new level is a new load: the hold j
 // graphics settled below full sharpness the last time. One that turns out slow while driving gets the
 // small pictures then (see liteLate in the frame loop); the rest from its next visit. ?lite tries it
 // on any computer, ?lite=0 turns it off. (Test runs draw without a graphics card: they stay full.)
-const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.dpr < Math.min(1, gfx.levels[gfx.levels.length - 1].dpr); };
+const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1; };
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
   : navigator.webdriver ? '' : weakDesktop(gpu) || (lowRung() ? (gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;

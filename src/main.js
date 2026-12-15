@@ -42,6 +42,7 @@ import { fixRoadProps, AUDRU_AREA } from './world/roadprops.js';
 import { thinProps, handZones } from './world/propspacing.js';
 import { createJanese } from './world/janese.js';
 import { createParked } from './world/parked.js';
+import { setFrontPacking } from './world/packfront.js';
 import { setCardOnly } from './world/cardonly.js';
 import { createBusStops, busStopProps, busStopClear, busStopHolds, loadBusStops, STOPS } from './world/busstops.js';
 import { adsReady, extraPosters } from './world/adverts.js';
@@ -1460,6 +1461,7 @@ let shrinker = (lite || params.has('smalltex')) && params.get('smalltex') !== '0
   ? createPhoneTextures(renderer, { release: params.get('smalltex') !== 'keep', rest: params.get('rest') !== '0', ...tightRest }) : null;   // (?rest=0: pictures of places left behind stay on the card)
 // (and the page's own copy of the houses, the far ground and the lap's kerbs let go once the card has them: cardonly.js)
 setCardOnly(!!shrinker);
+setFrontPacking(renderer, !shrinker && params.get('packfront') !== '0');   // (a computer's house fronts packed for the card: src/world/packfront.js)
 const part = { build: 0, draw: 0 };   // ms a frame of queued building work, and of handing the drawing to the graphics card (running averages, for the readout)
 let pace = 16.7;                 // the usual frame time in ms, for the building work's share of a frame
 let xlowRun = 0, xlowWas = 0; // seconds of driving on the two lowest levels, or above them (the mark for extra low at the next start)

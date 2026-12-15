@@ -75,6 +75,7 @@ void main() {
   vec3 d = normalize(vWorldDirection);
   vec3 sky = textureLod(tSky, d, uLod).rgb;
   vec4 sum = vec4(0.0);
+  float lamp = 0.0;
   if (uOn > 0.5) {
     vec4 t = textureLod(tWorld, d, uRead);
     if (uRing > 0.0) {
@@ -86,8 +87,14 @@ void main() {
         sum += vec4(light(q) * q.a, q.a) * 0.1;
       }
     } else sum = vec4(light(t) * t.a, t.a);
+    // (what is a light of its own in the look round, a neon tube or a glowing arrow: brighter than anything
+    // lit by an evening sun is, a tube with its halo near white. The picture's cover says so, 0 there and 1 elsewhere, for the standing water,
+    // which is to mirror the place without its lamps, src/world/terrain.js; the paint reads the colour alone.)
+    vec3 c = clamp(t.rgb / max(t.a, 0.004), 0.0, 1.0);
+    float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
+    lamp = t.a * smoothstep(0.74, 0.9, top) * smoothstep(0.3, 0.5, low + (top - low) * 1.5);
   }
-  gl_FragColor = vec4((sum.rgb + sky * (1.0 - sum.a)) * uMirror, 1.0);
+  gl_FragColor = vec4((sum.rgb + sky * (1.0 - sum.a)) * uMirror, 1.0 - lamp);
 }`;
 
 // renderer; sky: the sky's environment as three.js made it at start (createEnvironment); mirror: { value } how strongly

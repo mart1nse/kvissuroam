@@ -405,6 +405,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   can be i think full mirror"): where the damp is deepest water stands in pools, broken up by the noise sheet, and a
   pool or a puddle mirrors the one environment the cars' paint mirrors (`DAMP.env`: the sky, and the trees where the
   car's look round is kept up; one read of it where there is a pool, nothing drawn for it).
+- The standing water mirrors the place without its lights (he, 15 Dec: "remove reflections of the led lamps and
+  track arrow leds from the tracks puddles and grass puddles. leave it on full on car surfaces"). Water and paint read
+  the one environment, so the look round's sharp level says in its cover (alpha, 1 everywhere else) where it shows a
+  light of its own, which is what is brighter there than anything the evening sun lights (`lamp` in the levels'
+  program, `src/reflect.js`), and the ground's program takes the blurred fourth level there instead (`uPoolSoft`
+  brings it level: `poolGain` in `src/main.js`). The paint reads the colour alone, as before. A new light meant for
+  the cars' paint needs nothing; a bright lit thing that should stay in the water must stay under that brightness.
 - A thin film over all the tarmac and dew on the grass (the look's `film` 0.3 and `dew` 0.5, `DAMP.film` and
   `DAMP.dew`; he: "a realy thin layer of mirroring to the whole tarmac part. different from the puddles slider" and
   the grass "a bit damp like in the evening"): the film is the pools' own read of the environment given to all the

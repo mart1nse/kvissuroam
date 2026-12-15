@@ -398,7 +398,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     glow and the fog's light round it by seven tenths of the shut amounts, without darkening the frame, so a sun through
     the crowns keeps its shafts under a darker frame and a low open sun leaves the frame as it is. An open sun low in
     the frame, in the haze at a street's end, shuts it a third of the way (he: the town's streets towards the sun "just
-    a tad darker", the start straight's sun over the trees as it was). A fifth program, made
+    a tad darker", the start straight's sun over the trees as it was). An open sun over a frame bright all over (open ground and sky, nothing before
+    them: the Audru start straight) shuts it four fifths of the way, eased in the pixel's alpha, and the frame under the sun
+    (the road, the car, the walls) loses two thirds of the glow and the light added there (he, 15 Dec: "come down with the
+    shutter a bit more? let it not affect all the lower areas", then "this change should be general"; the lens stood a fifth
+    shut there). A sun through crowns or over a treeline leaves the frame's mean too low for it. A fifth program, made
     ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
     pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in

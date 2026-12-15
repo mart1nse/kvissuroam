@@ -280,18 +280,21 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
 // Every MeshPhysicalMaterial reads it (the cars' paint, glass, scans and lamps; the only other is the ponds' water,
 // flat, so untouched): lines in three.js's own chunks behind its PHYSICAL define, made before any program is, so
 // no material gets a program it would not have had. On pages with the look round only (main.js).
-export const CAR_FACING = { side: 0.75, rear: 3 };
-export function carFacing({ side, rear } = CAR_FACING) {
+export const CAR_FACING = { side: 0.75, rear: 3, rglass: 8, low: 0.3 };
+export function carFacing({ side, rear, rglass, low } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
-  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\n#endif\n';
-  C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\n#endif\n';
+  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n';
+  C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
   C.lights_fragment_maps += /* glsl */ `
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
 	{
 		vec3 carN = normalize( vCarN );
 		float carSide = smoothstep( 0.55, 0.85, abs( carN.x ) ) * smoothstep( 0.04, 0.22, carN.y );
 		float carRear = max( smoothstep( 0.15, 0.7, carN.z ), 0.5 * smoothstep( 0.12, 0.4, carN.z ) * step( 0.5, carN.y ) );
-		float carK = mix( 1.0, ${f(side)}, carSide ) * ( 1.0 + ${f(rear - 1)} * carRear );
+		float carGlass = smoothstep( 0.3, 0.5, carN.y ) * smoothstep( 0.22, 0.4, carN.z );
+		float carK = mix( 1.0, ${f(side)}, carSide ) * ( 1.0 + ${f(rear - 1)} * carRear ) * ( 1.0 + ${f(rglass - 1)} * carGlass );
+		// (the back's bottom 30 cm, the bumper's lower half and the diffuser, much less, fading to all of it above)
+		carK *= 1.0 - ${f(1 - low)} * smoothstep( 0.1, 0.5, carN.z ) * ( 1.0 - smoothstep( 0.12, 0.4, vCarY ) );
 		radiance *= carK;
 		#ifdef USE_CLEARCOAT
 			clearcoatRadiance *= carK;

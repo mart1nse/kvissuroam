@@ -375,7 +375,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     is given whole to those two levels only, under half to the blurred ones. How much of it a surface takes goes by the way
     it faces on the car (`carFacing` in `src/reflect.js`, lines in three.js's own chunks behind PHYSICAL, no new
     program; `?facing=0` all alike; Martin, 14 Dec: the side windows "around 75% of the roof", the boot lid and tail
-    lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. `mirror` stays the one
+    lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. The rear window, seen nearly head on from the chase camera
+    where a clear coat gives back least, 8 times more on top (he, the next morning: "the rear glass ... does not reflect
+    much? the side ones seem to have a more drastic effect"), and the back's bottom 30 cm three tenths, fading to all of it
+    above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). `mirror` stays the one
     slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
     Rapla page (a phone's the lighter ones) and nowhere else.
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass

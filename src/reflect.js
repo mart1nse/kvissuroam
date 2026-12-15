@@ -119,12 +119,22 @@ uniform float envMapFade;
 #endif`)
     .replace(READ_ENV, `${READ_ENV}
 			#ifdef ENV_FADE
-			if ( envMapFade < 0.999 ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
+			if ( envMapFade < 0.999 && roughness < 0.5 ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
 			#endif`);
   // every physical material (the cars' paint, glass, lamps) gets the two figures, the same objects for all; one with
   // a hook of its own keeps it and simply has no fade (its program never sees ENV_FADE)
   HOOK.fade = true;
   physHook();
+}
+
+// The fade for a material with a hook of its own that reads the environment (the map's buildings, whose glass
+// mirrors it: Martin, 15 Dec 2026, "saw that windows have reflections as well, they update i think in this 4fps speed,
+// any downside of adding the transition"): its hook calls this with the shader. Nothing where the fade is off. Only
+// a glossy surface reads the second picture (`roughness` under 0.5: a rough one's blurred light barely steps).
+export function fadeInto(shader) {
+  if (!HOOK.fade) return;
+  shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
+  shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
 }
 
 // The one hook every physical material shares (the same function for all, so all keep one program as before): the

@@ -15,6 +15,11 @@ import { RAPLA_LAP } from '../../race/circuit.js';
 import { realTreeKit } from '../scenery.js';
 import { inOpen } from './kart.js';
 import { smNear } from './supermoto.js';
+import { buildWoodFloor } from './woodfloor.js';
+import SM from '../../race/raplasm.json';
+
+// DRAFT: the wood's floor in place of the even shrubs (?woodfloor=1; ./woodfloor.js)
+const FLOOR = typeof location !== 'undefined' && /[?&]woodfloor=1/.test(location.search);
 
 const P = RAPLA_LAP.pts, N = P.length;
 const CENTRE = [60, -20], REACH = 75;
@@ -26,7 +31,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
   const group = still(new THREE.Group());
   group.name = 'rapla undergrowth';
   scene.add(group);
-  let built = false, count = 0, young = 0;
+  let built = false, count = 0, young = 0, floor = null;
   function* build() {
     const lump = realTreeKit()?.lump();
     if (!lump) return;                           // (?trees=old: the simple trees have no foliage to give)
@@ -34,7 +39,23 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
     // (each tree's distance from the lap's line, the nearest of its points: 2 m apart, near enough for this)
     const trees = [];
     world.treesNear(CENTRE[0], CENTRE[1], 330, (s, i) => trees.push(s.trees[i * 6], s.trees[i * 6 + 2]));
-    for (let t = 0; t < trees.length; t += 2) {
+    if (FLOOR) {
+      // metres to the nearer lap (KART or SUPERMOTO) on a 4 m grid, looked up by the plants
+      const G = 4, HALF = 450, NG = Math.ceil(2 * HALF / G), dist = new Float32Array(NG * NG).fill(1e9);
+      const lines = [P, SM.pts];
+      for (let gz = 0; gz < NG; gz++) {
+        for (let gx = 0; gx < NG; gx++) {
+          const x = CENTRE[0] - HALF + gx * G, z = CENTRE[1] - HALF + gz * G;
+          let d = Infinity;
+          for (const L of lines) for (let i = 0; i < L.length; i += 3) { const q = (x - L[i][0]) ** 2 + (z - L[i][1]) ** 2; if (q < d) d = q; }
+          dist[gx + gz * NG] = Math.sqrt(d);
+        }
+        if (jobs.late()) yield;
+      }
+      const distTo = (x, z) => { const gx = Math.round((x - CENTRE[0] + HALF) / G), gz = Math.round((z - CENTRE[1] + HALF) / G); return gx < 0 || gz < 0 || gx >= NG || gz >= NG ? 1e9 : dist[gx + gz * NG]; };
+      floor = yield* buildWoodFloor(group, world, { trees, kit: realTreeKit(), distTo, ok: (x, z) => !inOpen(x, z) && !smNear(x, z, 1.4), phone, centre: CENTRE, size: 2 * HALF });
+    }
+    for (let t = 0; t < trees.length && !FLOOR; t += 2) {
       const x = trees[t], z = trees[t + 1];
       let d = Infinity;
       for (let i = 0; i < N; i += 2) { const q = (x - P[i][0]) ** 2 + (z - P[i][1]) ** 2; if (q < d) d = q; }
@@ -53,9 +74,9 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
       if (jobs.late()) yield;
     }
     count = at.length / 4;
-    if (!count) return;
-    const im = new THREE.InstancedMesh(lump.geometry, lump.material, count);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    if (count) {
+    const im = new THREE.InstancedMesh(lump.geometry, lump.material, count);
     for (let i = 0; i < count; i++) {
       const x = at[i * 4], z = at[i * 4 + 1], deep = at[i * 4 + 2] / REACH, h = at[i * 4 + 3];
       // a low broad shrub, or one in three a taller one
@@ -74,6 +95,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
     haze.inAside(im, false);          // (not in the small looks round the car that its paint mirrors: the flat trees are the wood there)
     yield;
     group.add(im);
+    }
     // Young trees at the wood's edge (Martin, the same afternoon, with two pictures of a forest road: "better more
     // realistic elements like trees"; the wood's edge and floor): between the big stems within 55 m of the track, one
     // or two young spruces or birches of 2 to 5.5 m by two trees in three, where a real wood's edge is a wall of them. Each is
@@ -119,7 +141,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
     }
   }
   return {
-    info: () => ({ built, count, young }),
+    info: () => ({ built, count, young, floor }),
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (!BOX.every((q) => world.ready(q[0], q[1]))) return;

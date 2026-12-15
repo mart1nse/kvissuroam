@@ -798,12 +798,60 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth ), hazeTail = smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
     fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail;
     hazeKept = hazeIn * ( 1.0 - hazeTail );
-  }${PLAIN_TONE ? ` else hazeKept = fogFactor * ( 1.0 - smoothstep( 0.8 * fogFar, fogFar, vFogDepth ) );` : ''}` : '') + `
+  }${PLAIN_TONE ? ` else hazeKept = fogFactor * ( 1.0 - smoothstep( 0.8 * fogFar, fogFar, vFogDepth ) );` : ''}
+  // Patchy fog (the look's fpatch): banks and clear gaps drifting with the wind, see FOG_PATCH below.
+  if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`)
   .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', HAZE ? `gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 - fract( fogNear ) * hazeKept ), fogFactor );` : 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
+// Patchy fog (the look's `fpatch`, PATCHY FOG; Martin, 15 Dec 2026, with two pictures of fog banks in a valley and low
+// cloud between pines: "regarding the fog. either near fog or then haze. is it possible to make it patchy as well?
+// perhaps some slider to test a general patchiness and real life cloud-y formations"). In three.js's own fog lines
+// for every material on a page with a place's haze: the fog's thickness along the way to each pixel is read from two
+// sizes of noise over the ground (about 70 and 23 m) at three places on that way, drifting with a slow wind, thicker
+// low down than high over the camera, and the fog that pixel gets is raised to that thickness (a bank) or thinned
+// (a gap). Nothing drawn, no picture, no new program: one uniform every material shares (`FOG_PATCH`, the same object in
+// all of them, so the page sets it once a frame), and its lines run only when the slider is over 0.
+const FOG_PATCH = { x: HAZE && RAPLA ? 0.6 : 0, y: 0 };
+if (HAZE) {
+  THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogView;');
+  THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogView = mvPosition.xyz;');
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;', `varying float vFogDepth;
+  varying vec3 vFogView;
+  uniform vec2 fogPatch;
+  float fogNoise( vec2 p ) {
+    vec2 i = floor( p ), f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    float a = fract( sin( dot( i, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+    float b = fract( sin( dot( i + vec2( 1.0, 0.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+    float c = fract( sin( dot( i + vec2( 0.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+    float d = fract( sin( dot( i + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+    return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
+  }
+  // how thick the fog is round a point (0 a gap, 1 a bank), from the ground's noise drifting on the wind
+  float fogThick( vec3 p ) {
+    vec2 q = p.xz * 0.0143 + fogPatch.y * vec2( 0.017, 0.007 );
+    float n = 0.64 * fogNoise( q ) + 0.36 * fogNoise( q * 3.07 + vec2( 5.2, 1.3 ) - fogPatch.y * vec2( 0.03, 0.011 ) );
+    return n * ( 1.0 - 0.55 * smoothstep( 3.0, 28.0, p.y - cameraPosition.y ) ) + 0.12 * smoothstep( 1.0, - 6.0, p.y - cameraPosition.y );
+  }
+  float fogBanks( float fogFactor ) {
+    vec3 ray = vFogView * mat3( viewMatrix );
+    float len = length( ray );
+    vec3 dir = ray / max( len, 0.001 ), at = cameraPosition;
+    float reach = min( len, 520.0 );
+    float th = 0.22 * fogThick( at + dir * reach * 0.3 ) + 0.33 * fogThick( at + dir * reach * 0.62 ) + 0.45 * fogThick( at + dir * reach * 0.95 );
+    float s = smoothstep( 0.24, 0.66, th );
+    float k = max( 0.05, mix( 1.0, mix( 0.12, 2.4, s ), min( fogPatch.x, 1.0 ) ) * ( fogPatch.x > 1.0 ? mix( 1.0, mix( 0.6, 1.5, s ), fogPatch.x - 1.0 ) : 1.0 ) );
+    // a bank is fog of its own too, where the haze is still thin: about one part in 180 a metre through its thickest
+    float tau = k * - log( max( 1.0 - fogFactor, 0.0001 ) ) + min( fogPatch.x, 1.5 ) * smoothstep( 0.5, 0.86, th ) * min( len, 260.0 ) * 0.0055;
+    return 1.0 - exp( - tau );
+  }`);
+  for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogPatch = { value: FOG_PATCH }; }
+  THREE.UniformsLib.fog.fogPatch = { value: FOG_PATCH };
+}
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;
+  FOG_PATCH.y = (performance.now() / 1000) % 4000;           // (the patchy fog's wind)
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const e = HAZE.town ? 0 : smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
   const near = HAZE.at[0] + (HAZE.away[0] - HAZE.at[0]) * e;
@@ -866,7 +914,7 @@ if (DAMP_ON) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -886,6 +934,7 @@ function lookPut(k, v) {
   else if (k === 'dewamt') DAMP.dewn.value = Math.min(1, Math.max(0, v));
   else if (k === 'gravel') DAMP.grav.value = Math.max(0, v);
   else if (k === 'ftone') FAR_TONE.value = Math.min(0.95, Math.max(0, v));
+  else if (k === 'fpatch') { if (HAZE) FOG_PATCH.x = Math.min(1.5, Math.max(0, v)); }
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }
   else if (k === 'bhaze') HAZE_BACK.amt = Math.min(2, Math.max(0, v));
   else if (k === 'bcool') { HAZE_BACK.cool = Math.min(1, Math.max(0, v)); fogPut(); }
@@ -1618,6 +1667,7 @@ async function boot() {
   if (PLANTED.length) world.addBushes(PLANTED);    // hand-laid hedges and shrub beds as the map's leafy lumps (src/world/plantings.js)
   quality.coarseStep = coarseStep();
   if (tightPhone || params.has('tilepad')) quality.tilePad = +params.get('tilepad') || 120;   // (see tightRest)
+  quality.packedOverview = !shrinker;               // (the far ground's overview packed on a computer; a phone shrinks its JPG)
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
   bar.style.width = '88%';

@@ -8,6 +8,9 @@
 //
 // Every .jpg in each folder and its top/ and x/ folders gets a .ktx2 (only where it is missing or older), and the
 // city's meta.json (the folder above) gets ortho.ktx2 = 1, which is what makes a page ask for them (src/world/terrain.js).
+// The far ground's overview.jpg is made square in a power of two (4096 when its long side is over 2600 px, else 2048)
+// as it is packed: a computer's card reads it packed (a 4096 picture 22 MB where Tartu's 3024 x 4292 JPG was 69); a
+// phone keeps the JPG, which its page shrinks to a small copy of its own.
 // Needs the basisu encoder: BASISU=/path/to/basisu, or on the PATH. Built from the official source:
 //   git clone --depth 1 --branch v1_60 https://github.com/BinomialLLC/basis_universal && cd basis_universal &&
 //   mkdir build && cd build && cmake .. -DCMAKE_BUILD_TYPE=Release -DSSE=TRUE && make -j4   (bin/basisu)
@@ -21,22 +24,34 @@ const dirs = args.filter((a) => !a.startsWith('--'));
 const BASISU = process.env.BASISU || 'basisu';
 if (!dirs.length) { console.error('usage: node tools/bake/ortho-ktx2.mjs <ortho dir> ...'); process.exit(1); }
 
+// (a JPG's width and height from its frame header)
+function jpgSize(file) {
+  const b = fs.readFileSync(file);
+  for (let i = 2; i < b.length - 9;) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1], len = b.readUInt16BE(i + 2);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + len;
+  }
+  throw new Error(`${file}: no JPG frame header`);
+}
 const jobs = [];
 for (const d of dirs) {
   for (const sub of ['', 'top', 'x']) {
     const dir = path.join(d, sub);
     if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) {
-      if (!f.endsWith('.jpg') || f === 'overview.jpg') continue;
+      if (!f.endsWith('.jpg')) continue;
       const src = path.join(dir, f), out = src.replace(/\.jpg$/, '.ktx2');
       if (!force && fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs) continue;
+      if (f === 'overview.jpg' && sub === '') { const s = Math.max(...jpgSize(src)) > 2600 ? 4096 : 2048; jobs.push([src, out, ['-resample', `${s}`, `${s}`]]); continue; }
       jobs.push([src, out]);
     }
   }
 }
 console.log(`${jobs.length} tiles to encode`);
-const run = ([src, out]) => new Promise((ok, bad) => {
-  const p = spawn(BASISU, ['-ktx2', '-mipmap', '-y_flip', '-q', '255', '-comp_level', '2', src, '-output_file', out], { stdio: ['ignore', 'ignore', 'pipe'] });
+const run = ([src, out, more = []]) => new Promise((ok, bad) => {
+  const p = spawn(BASISU, ['-ktx2', '-mipmap', '-y_flip', '-q', '255', '-comp_level', '2', ...more, src, '-output_file', out], { stdio: ['ignore', 'ignore', 'pipe'] });
   let err = '';
   p.stderr.on('data', (b) => { err += b; });
   p.on('close', (c) => (c === 0 && fs.existsSync(out) ? ok() : bad(new Error(`${src}: ${c} ${err.slice(-300)}`))));

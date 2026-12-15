@@ -24,6 +24,7 @@ export function rayMaterial() {
       varying float vW;
       varying float vSeed;
       varying float vFogDepth;
+      varying float vAcross;
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0);
         vC = corner; vT = tint;
@@ -32,13 +33,14 @@ export function rayMaterial() {
           vec4 mv = viewMatrix * w;
           mv.xy += corner.xy * 1.5;
           vFogDepth = -mv.z;
-          vW = 1.0;
+          vW = 1.0; vAcross = 0.0;
           gl_Position = projectionMatrix * mv;
         } else {
           vec3 to = cameraPosition - w.xyz;
           vec3 side = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
           vW = mix(corner.w, corner.w + 0.55 * corner.z, corner.y);
-          w.xyz += side * corner.x * vW - vec3(0.0, corner.y * corner.z, 0.0);
+          vAcross = corner.x * vW;
+          w.xyz += side * vAcross - vec3(0.0, corner.y * corner.z, 0.0);
           vec4 mv = viewMatrix * w;
           vFogDepth = -mv.z;
           gl_Position = projectionMatrix * mv;
@@ -52,6 +54,7 @@ export function rayMaterial() {
       varying float vW;
       varying float vSeed;
       varying float vFogDepth;
+      varying float vAcross;
       void main() {
         float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
         // (more of it where the haze is thicker round the lamp, none where the haze has the lamp)
@@ -59,11 +62,14 @@ export function rayMaterial() {
         float a;
         if (vC.z < 0.5) a = exp(-dot(vC.xy, vC.xy) * 4.0) * 0.45;
         else {
-          // (the rays part from a point over the head: across over the distance from it is the ray's angle)
+          // (the rays part from a point over the head: across over the distance from it is the ray's angle). Metres across
+          // come from the vertices (exact in the sheet's plane) and the share across is worked out here: the sheet is a
+          // trapezoid of two triangles, and the share interpolated over each of them leant every ray to one side.
           float apex = vC.w / 0.55;
-          float s = vC.x * vW / (vC.y * vC.z + apex);
+          float s = vAcross / (vC.y * vC.z + apex);
+          float xs = clamp(vAcross / (vC.w + 0.55 * vC.z * vC.y), -1.0, 1.0);
           float ray = 0.35 + 0.65 * smoothstep(0.15, 0.9, 0.5 + 0.5 * sin(s * 19.0 + vSeed) * sin(s * 7.3 + vSeed * 0.37 + 1.7));
-          a = pow(1.0 - vC.y, 1.25) * (1.0 - vC.x * vC.x) * smoothstep(0.0, 0.06, vC.y) * ray * 0.4;
+          a = pow(1.0 - vC.y, 1.25) * (1.0 - xs * xs) * smoothstep(0.0, 0.06, vC.y) * ray * 0.4;
         }
         gl_FragColor = vec4(vT.rgb * (a * k * vT.a), 1.0);
       }`,

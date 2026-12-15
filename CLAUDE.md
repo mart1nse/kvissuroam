@@ -303,6 +303,8 @@ enough to make that happen at DRIVE.
   its source, see the tool's head) encodes every tile beside its JPG, y-flipped, and sets `ortho.ktx2` in the city's
   meta.json; run it after any new ortho bake. The JPGs stay as the fallback (`?ktx2=0`, and a page whose card or worker
   cannot take them). The perf check's memory count takes every picture at 4 bytes a pixel, so it does not see this.
+  The far ground's `overview.jpg` too, on a computer (`overview.ktx2`, square in a power of two, made by the same tool;
+  Tartu's 69 MB on the card is 22; `?ktxov=0` the JPG). A phone keeps the JPG: its page shrinks it to a small copy.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
   (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to
@@ -585,6 +587,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of
   depth there, so a thing of the fog's own colour grains too).
+- Patchy fog (the look's `fpatch`, PATCHY FOG, 0.6 at Rapla and 0 elsewhere as it stands; `FOG_PATCH` in `src/main.js`;
+  he, with pictures of fog banks in a valley and low cloud between pines: "is it possible to make it patchy as well? perhaps
+  some slider to test a general patchiness and real life cloud-y formations"): lines in three.js's own fog chunks on every
+  page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added. The
+  fog's thickness on the way to a pixel is read from two sizes of noise over the ground (70 and 23 m) at three places
+  along it, drifting on a slow wind, thicker low down; the haze is thinned in the gaps and thickened in the banks, and a
+  bank adds fog of its own where the haze is still thin. One uniform object shared by all materials (`fogPatch`, put into
+  `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
+  earlier reads 0 and stays plain); the lines skip themselves at 0.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

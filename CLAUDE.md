@@ -435,7 +435,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     where a clear coat gives back least, 2.45 times more on top (he, the next morning: "the rear glass ... does not reflect
     much? the side ones seem to have a more drastic effect"; 8 at first, and the Subaru's window then read as its blue paint:
     "reduce on all cars the rear window mirroring to at least half", then 3.5 and "around 30% more"), and the back's bottom 30 cm three tenths, fading to all of it
-    above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). `mirror` stays the one
+    above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). And some kinds take half of
+    all that on their whole back end, the rear window with it (`CAR_BACK` in `src/cars/carback.js`: the Passat, Mazda 6, CR-V,
+    RAV4, Carrera GT and Enyaq; he: "a 0.5x rear boot and lid and trunk (so the whole back end) mirror multiplier to some
+    of the cars"): a uniform of the material's own, set by the one hook every physical material shares, so no program
+    more; a kit material all cars share is given a copy of the kind's own. `?carback=0` every car alike. `mirror` stays the one
     slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
     Rapla page (a phone's the lighter ones) and nowhere else.
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass

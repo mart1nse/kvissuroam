@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { jobs } from '../../jobs.js';
+import { CAR_BACK } from '../carback.js';
 
 const cache = new Map();
 function load(url) {
@@ -27,6 +28,8 @@ function load(url) {
           polygonOffset: s.name.startsWith('ov_'), polygonOffsetFactor: -2, polygonOffsetUnits: -2,
         });
         s.dispose();
+        const back = CAR_BACK[url.split('/').pop().replace(/\.glb.*$/, '')];
+        if (back !== undefined) m.material.userData.carBack = back;   // (src/cars/carback.js)
       }
       // These pictures belong to every car of this kind (the player's, parked ones, other players') and stay
       // in this cache: when the player changes car they are freed from the graphics card (freeModel in

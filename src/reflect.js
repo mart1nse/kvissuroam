@@ -123,9 +123,23 @@ uniform float envMapFade;
 			#endif`);
   // every physical material (the cars' paint, glass, lamps) gets the two figures, the same objects for all; one with
   // a hook of its own keeps it and simply has no fade (its program never sees ENV_FADE)
+  HOOK.fade = true;
+  physHook();
+}
+
+// The one hook every physical material shares (the same function for all, so all keep one program as before): the
+// fade's two figures (envFade) and the car's own share of the mirror on its back (carFacing's `back`).
+const HOOK = { fade: false, back: false };
+function physHook() {
   THREE.MeshPhysicalMaterial.prototype.onBeforeCompile = function (shader) {
-    shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
-    shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+    if (HOOK.fade) {
+      shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
+      shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+    }
+    if (HOOK.back) {
+      shader.uniforms.carBack = { value: this.userData.carBack ?? 1 };
+      shader.fragmentShader = '#define CAR_BACK\n' + shader.fragmentShader;
+    }
   };
 }
 
@@ -451,9 +465,14 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
 // flat, so untouched): lines in three.js's own chunks behind its PHYSICAL define, made before any program is, so
 // no material gets a program it would not have had. On pages with the look round only (main.js).
 export const CAR_FACING = { side: 0.75, rear: 3, rglass: 2.45, low: 0.3 };
-export function carFacing({ side, rear, rglass, low } = CAR_FACING) {
+// back: each car kind's own share of all that on its whole back end (`carBack` in a material's userData, from
+// src/cars/carback.js; Martin, 15 Dec 2026: "a 0.5x rear boot and lid and trunk (so the whole back end) mirror
+// multiplier to some of the cars for which it makes the situation a bit worse"). A uniform of the material's own, so no
+// program more; false: every car alike.
+export function carFacing({ side, rear, rglass, low, back = true } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
-  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n';
+  if (back) { HOOK.back = true; physHook(); }
+  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n';
   C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
   C.lights_fragment_maps += /* glsl */ `
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
@@ -465,6 +484,9 @@ export function carFacing({ side, rear, rglass, low } = CAR_FACING) {
 		float carK = mix( 1.0, ${f(side)}, carSide ) * ( 1.0 + ${f(rear - 1)} * carRear ) * ( 1.0 + ${f(rglass - 1)} * carGlass );
 		// (the back's bottom 30 cm, the bumper's lower half and the diffuser, much less, fading to all of it above)
 		carK *= 1.0 - ${f(1 - low)} * smoothstep( 0.1, 0.5, carN.z ) * ( 1.0 - smoothstep( 0.12, 0.4, vCarY ) );
+		#ifdef CAR_BACK
+			carK *= mix( 1.0, carBack, max( carRear, carGlass ) );
+		#endif
 		radiance *= carK;
 		#ifdef USE_CLEARCOAT
 			clearcoatRadiance *= carK;

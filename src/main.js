@@ -832,11 +832,20 @@ if (HAZE) {
     float d = fract( sin( dot( i + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
     return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
   }
-  // how thick the fog is round a point (0 a gap, 1 a bank), from the ground's noise drifting on the wind
+  // how thick the fog is round a point (0 a gap, 1 a bank), from the ground's noise in three sizes (about 175, 70 and
+  // 23 m) drifting on the wind and turning slowly in it. Round the camera the fog is brushed aside: its pattern pushed
+  // out from the car within some 30 m, and no bank or gap within 5 to 28 m, so a bank seen ahead opens as the car drives
+  // in (Martin, 15 Dec 2026: "see the patching (smaller and larger ones) in front of you, but let it not affect you once
+  // you drive into it (sort of brushes away to one side etc.) ... moving a bit with the wind and swirling and playing
+  // very slowly")
   float fogThick( vec3 p ) {
-    vec2 q = p.xz * 0.0143 + fogPatch.y * vec2( 0.017, 0.007 );
-    float n = 0.64 * fogNoise( q ) + 0.36 * fogNoise( q * 3.07 + vec2( 5.2, 1.3 ) - fogPatch.y * vec2( 0.03, 0.011 ) );
-    return n * ( 1.0 - 0.55 * smoothstep( 3.0, 28.0, p.y - cameraPosition.y ) ) + 0.12 * smoothstep( 1.0, - 6.0, p.y - cameraPosition.y );
+    vec2 off = p.xz - cameraPosition.xz;
+    float d = length( off ), t = fogPatch.y;
+    vec2 q = ( p.xz + off / max( d, 0.1 ) * 14.0 * exp( - d * 0.06 ) ) * 0.0143 + t * vec2( 0.017, 0.007 );
+    q += 0.35 * vec2( sin( q.y * 1.9 + t * 0.045 ), cos( q.x * 1.6 - t * 0.037 ) );
+    float n = 0.38 * fogNoise( q * 0.4 + vec2( 3.1, 7.7 ) ) + 0.4 * fogNoise( q ) + 0.22 * fogNoise( q * 3.07 + vec2( 5.2, 1.3 ) - t * vec2( 0.03, 0.011 ) );
+    n = n * ( 1.0 - 0.55 * smoothstep( 3.0, 28.0, p.y - cameraPosition.y ) ) + 0.12 * smoothstep( 1.0, - 6.0, p.y - cameraPosition.y );
+    return mix( 0.4, n, smoothstep( 5.0, 28.0, d ) );
   }
   float fogBanks( float fogFactor ) {
     vec3 ray = vFogView * mat3( viewMatrix );

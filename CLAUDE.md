@@ -591,8 +591,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   he, with pictures of fog banks in a valley and low cloud between pines: "is it possible to make it patchy as well? perhaps
   some slider to test a general patchiness and real life cloud-y formations"): lines in three.js's own fog chunks on every
   page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added. The
-  fog's thickness on the way to a pixel is read from two sizes of noise over the ground (70 and 23 m) at three places
-  along it, drifting on a slow wind, thicker low down; the haze is thinned in the gaps and thickened in the banks, and a
+  fog's thickness on the way to a pixel is read from three sizes of noise over the ground (175, 70 and 23 m) at three
+  places along it, drifting on a slow wind and turning slowly in it, thicker low down, brushed aside round the car (its
+  pattern pushed out from the camera, no bank or gap within 5 to 28 m: he, "let it not affect you once you drive into
+  it (sort of brushes away to one side etc.)"); the haze is thinned in the gaps and thickened in the banks, and a
   bank adds fog of its own where the haze is still thin. One uniform object shared by all materials (`fogPatch`, put into
   `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
   earlier reads 0 and stays plain); the lines skip themselves at 0.

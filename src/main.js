@@ -801,7 +801,7 @@ const REFLECT_ON = RICH && !xlow && params.get('reflect') !== '0';
 const MIRROR = { value: 2 };
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
-if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear), rglass: +(params.get('rglass') ?? CAR_FACING.rglass), low: +(params.get('carlow') ?? CAR_FACING.low) });
+if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear), rglass: +(params.get('rglass') ?? CAR_FACING.rglass), low: +(params.get('carlow') ?? CAR_FACING.low), back: params.get('carback') !== '0' });
 // (the paint and the standing water fade from the round before to the new one, so half as many rounds look as smooth:
 // five a second on a computer, ENV_FADE in src/reflect.js; ?mirrorfade=0 ten rounds a second and no fade. Martin's Mac
 // in fullscreen, 15 Dec 2026: smooth only with the far trees, the mirror and the wet ground all lighter)

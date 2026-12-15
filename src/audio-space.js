@@ -6,8 +6,12 @@
 //   how much longer the path car -> wall -> camera is than the direct one, and as loud as the path length
 //   and the angle allow (a wall that reflects the sound towards the camera is heard best). The two side
 //   taps feed each other a little: the flutter between the two house fronts of a narrow street.
+// - Echoes off the woods: where the map's trees stand thick round the car (world.treesNear), the trunks
+//   and crowns send a softer, scattered echo back from where the wood begins in each direction, and the
+//   wood's ringing fills the tail as a street does (Martin 2026-12-15: "increase the sound echo room effect
+//   that comes from the surroundings, especially forest").
 // - A short outdoor reverb tail (a ConvolverNode with a made-up impulse response), more of it the more of
-//   the surroundings are built up.
+//   the surroundings are built up or wooded.
 // - A gentle compressor on the whole car sound, the density of a car recorded at a track.
 //
 // Other players' cars send into the same reverb (more of it the further off they are), not the echoes.
@@ -20,7 +24,15 @@ const C = 343;
 // ray directions, degrees from straight ahead, positive to the right
 const RAYS = [-90, 90, -40, 40, -140, 140, 0];
 const MAXD = 45;           // metres: walls further off than this are not heard as an echo
-const REFL = 0.6;          // share of the sound a house front sends back (2 dB under the first cut, Martin 2026-11-19)
+const REFL = 0.7;          // share of the sound a house front sends back (2 dB under the first cut, Martin 2026-11-19;
+                           // +1.3 dB, Martin 2026-12-15: more of the surroundings)
+// the woods (Martin 2026-12-15): trees within WOOD.reach m are counted every WOOD.every s (or each WOOD.move m
+// driven) into WOOD.bins directions round the car, each weighted the more the nearer it stands. A direction
+// with `full` (per whole circle) of that weight sends back an echo of `er` from where its trees stand, and the
+// whole circle that full adds `tail` to the reverb's send. (The Pirita woods read about full all round, the
+// clearing of Rapla's kart track a third to four fifths, the supermoto loop in the wood full; Audru's fields
+// nothing.)
+const WOOD = { reach: 55, bins: 24, every: 0.25, move: 4, full: 20, er: 0.5, tail: 0.26 };
 const SLEW = 0.03;         // s/s: how fast an echo delay may glide (a 3% pitch bend at most)
 // the drone view (setFar(1)): the car itself down by `dir` and its low end down `thin` dB, the echoes up
 // by 1 + er, our reverb by 1 + rev, other cars' by 1 + remote, the long tail in at `tail`, and the
@@ -110,7 +122,7 @@ export function createSpace(ctx, out, mix = {}) {
     let node = gain;
     if (ctx.createStereoPanner) { const pan = ctx.createStereoPanner(); gain.connect(pan); node = pan; }
     node.connect(comp); node.connect(bypass);
-    return { deg, delay, gain, pan: node === gain ? null : node, cur: 0.02, want: 0.02, g: 0, hold: 0, d: -1 };
+    return { deg, delay, gain, pan: node === gain ? null : node, cur: 0.02, want: 0.02, g: 0, hold: 0, d: -1, wd: 0, wood: false };
   });
   // flutter: each side wall's echo goes on to the other side
   const flutter = [ctx.createGain(), ctx.createGain()];
@@ -202,6 +214,43 @@ export function createSpace(ctx, out, mix = {}) {
     if (on) erSend.gain.setTargetAtTime(erGain(), ctx.currentTime, 0.15);
   }
 
+  // ---- the woods round the car: per direction (world frame) the trees' weight and their weighted distance
+  const wW = new Float32Array(WOOD.bins), wD = new Float32Array(WOOD.bins), wsq = new Float32Array(WOOD.bins);
+  let wx = 0, wz = 0, wAt = -1, wood = 0, sx = 0, sz = 0;
+  const binOf = (a) => ((Math.round(a / (2 * Math.PI) * WOOD.bins) % WOOD.bins) + WOOD.bins) % WOOD.bins;
+  const countTree = (s, i) => {
+    const dx = s.trees[i * 6] - sx, dz = s.trees[i * 6 + 2] - sz, d = Math.hypot(dx, dz);
+    if (d < 2) return;
+    const w = 1 - d / WOOD.reach, b = binOf(Math.atan2(dx, -dz));
+    // (its distance weighted to the nearest trees, which send the first and loudest of the scatter)
+    const w4 = w * w * w * w;
+    wW[b] += w; wD[b] += w4 * d; wsq[b] += w4;
+  };
+  function scanWoods(world, x, z, t) {
+    wW.fill(0); wD.fill(0); wsq.fill(0);
+    sx = x; sz = z;
+    world.treesNear(x, z, WOOD.reach, countTree);
+    let sum = 0;
+    for (let b = 0; b < WOOD.bins; b++) { sum += wW[b]; wD[b] = wsq[b] > 0 ? wD[b] / wsq[b] : 0; }
+    wood = Math.min(1, sum / WOOD.full);
+    wx = x; wz = z; wAt = t;
+  }
+  // the wood in the ray's direction (dx, dz: world frame) from (x, z): writes its distance to woodHit[0] and
+  // returns how full that direction is (0..1), from the bins within 25 degrees of it
+  const woodHit = [0];
+  function woodAt(x, z, dx, dz) {
+    const c = Math.atan2(dx, -dz) / (2 * Math.PI) * WOOD.bins;
+    let w = 0, d = 0, n = 0;
+    for (let k = -1; k <= 1; k++) {
+      const b = ((Math.round(c) + k) % WOOD.bins + WOOD.bins) % WOOD.bins;
+      w += wW[b]; if (wD[b] > 0) { d += wD[b] * wW[b]; n += wW[b]; }
+    }
+    if (n <= 0) return 0;
+    // (the trees were counted from where the car was at the last count: what it has driven since towards them)
+    woodHit[0] = Math.max(3, d / n - ((x - wx) * dx + (z - wz) * dz));
+    return Math.min(1, w / (WOOD.full * 3 / WOOD.bins));
+  }
+
   // ---- probing the surroundings
   const grad = [0, 0];
   function cast(world, x, z, dx, dz) {
@@ -223,9 +272,21 @@ export function createSpace(ctx, out, mix = {}) {
     const m = cam.matrixWorld.elements;
     const direct = Math.max(1.5, Math.hypot(car.x - cx, cyc - cy, car.z - cz));
     let walls = 0, wsum = 0, near = 0;
+    const woods = on && world.treesNear;
+    if (woods && (wAt < 0 || t - wAt > WOOD.every || Math.hypot(car.x - wx, car.z - wz) > WOOD.move || t < wAt)) scanWoods(world, car.x, car.z, t);
+    if (!woods) wood = 0;
     for (const tp of taps) {
       const a = tp.deg * Math.PI / 180, dx = fx * Math.cos(a) + rx * Math.sin(a), dz = fz * Math.cos(a) + rz * Math.sin(a);
-      const d = on ? cast(world, car.x, car.z, dx, dz) : -1;
+      let d = on ? cast(world, car.x, car.z, dx, dz) : -1, wf = 0, inWood = false;
+      // the wood in that direction, if it is nearer than the wall or there is no wall: its scattered echo
+      if (woods && wood > 0) {
+        wf = woodAt(car.x, car.z, dx, dz);
+        if (wf > 0.05 && (d < 0 || woodHit[0] < d)) {
+          // (eased: a wood's edge in a direction moves as trees come into the count and leave it)
+          tp.wd = tp.wood ? tp.wd + (woodHit[0] - tp.wd) * Math.min(1, dt * 2) : woodHit[0];
+          d = tp.wd; inWood = true;
+        }
+      }
       let g = 0;
       if (d > 0) {
         const hx = car.x + dx * d, hz = car.z + dz * d;
@@ -235,17 +296,21 @@ export function createSpace(ctx, out, mix = {}) {
         const dn = dx * grad[0] + dz * grad[1];
         const ox = dx - 2 * dn * grad[0], oz = dz - 2 * dn * grad[1];
         const spec = Math.max(0, (ox * (cx - hx) + oz * (cz - hz)) / Math.max(0.1, back));
-        g = REFL * Math.min(1, direct / path) * (0.3 + 0.7 * spec * spec) * Math.min(1, (MAXD - d) / 10);
+        // (a wood scatters every way: no mirror angle, and as loud as it is thick)
+        g = inWood ? WOOD.er * wf * Math.min(1, direct / path) * Math.min(1, (WOOD.reach + 5 - d) / 10)
+          : REFL * Math.min(1, direct / path) * (0.3 + 0.7 * spec * spec) * Math.min(1, (MAXD - d) / 10);
         tp.want = Math.min(0.35, (path - direct) / C + 0.002);
         if (tp.pan) {
           const side = ((hx - cx) * m[0] + (cyc - cy) * m[1] + (hz - cz) * m[2]) / Math.max(0.5, back);
           tp.pan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, side * 0.9)), t, 0.08);
         }
-        walls += Math.min(1, (MAXD - d) / 25); wsum += d; near++;
+        if (!inWood) walls += Math.min(1, (MAXD - d) / 25);
+        wsum += d; near++;
       }
       // a small change glides (the true pitch bend of a wall coming closer); a jump (a gap between houses,
       // a new wall) fades out, moves the delay and fades back in
-      if (g > 0 && tp.g > 0.001 && Math.abs(tp.want - tp.cur) > 0.008) {
+      // (a wood's scattered echo has no sharp time: it glides further before it jumps)
+      if (g > 0 && tp.g > 0.001 && Math.abs(tp.want - tp.cur) > (inWood ? 0.03 : 0.008)) {
         if (t >= tp.hold) {
           tp.gain.gain.setTargetAtTime(0, t, 0.015);
           tp.hold = t + 0.06; tp.cur = tp.want;
@@ -255,21 +320,23 @@ export function createSpace(ctx, out, mix = {}) {
       } else if (t >= tp.hold) {
         if (tp.g <= 0.001 && g > 0) { tp.cur = tp.want; tp.delay.delayTime.setValueAtTime(tp.cur, t); }
         else {
-          const step = SLEW * Math.max(dt, 1 / 120);
+          const step = SLEW * (inWood ? 2 : 1) * Math.max(dt, 1 / 120);
           tp.cur += Math.max(-step, Math.min(step, tp.want - tp.cur));
           tp.delay.delayTime.setTargetAtTime(tp.cur, t, 0.03);
         }
         tp.gain.gain.setTargetAtTime(g, t, g > tp.g ? 0.08 : 0.05);
       }
-      tp.g = g; tp.d = d;
+      tp.g = g; tp.d = d; tp.wood = inWood;
     }
     // flutter only between two facing walls, and less the wider the street
     const L = taps[0].d, R = taps[1].d;
-    const fl = L > 0 && R > 0 ? 0.3 * Math.min(1, 14 / (L + R)) : 0;
+    // (half as much between two edges of a wood, whose trunks scatter more than they mirror)
+    const fl = L > 0 && R > 0 ? 0.3 * Math.min(1, 14 / (L + R)) * (taps[0].wood || taps[1].wood ? 0.5 : 1) : 0;
     flutter[0].gain.setTargetAtTime(fl, t, 0.1); flutter[1].gain.setTargetAtTime(fl, t, 0.1);
-    // the tail: a little everywhere (trees, the ground, far houses), much more between buildings
+    // the tail: a little everywhere (the ground, far houses), much more between buildings and in a wood
+    // (0.126 + 0.294 x built before the woods came in, Martin 2026-12-15: about +1.5 dB in the open, +1.3 between houses)
     const built = walls / taps.length;
-    if (on) revSend.gain.setTargetAtTime((0.126 + 0.294 * built) * tailMix * (1 + FAR.rev * far + bk.rev * back * (1 - far)), t, 0.3);   // (3 dB under the first cut, Martin 2026-11-19)
+    if (on) revSend.gain.setTargetAtTime((0.15 + 0.34 * built + WOOD.tail * wood) * tailMix * (1 + FAR.rev * far + bk.rev * back * (1 - far)), t, 0.3);   // (3 dB under the first cut, Martin 2026-11-19)
     if (near) pre.delayTime.setTargetAtTime(Math.min(0.08, 0.012 + 2 * (wsum / near) / C), t, 0.3);
     return built;
   }
@@ -283,5 +350,6 @@ export function createSpace(ctx, out, mix = {}) {
     // (for tests)
     get taps() { return taps.map((x) => ({ deg: x.deg, d: x.d, g: x.g, delay: x.cur })); },
     get tail() { return revSend.gain.value; },
+    get wood() { return wood; },
   };
 }

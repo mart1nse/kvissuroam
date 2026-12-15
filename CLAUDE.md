@@ -608,7 +608,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of
-  depth there, so a thing of the fog's own colour grains too).
+  depth there, so a thing of the fog's own colour grains too). And `fsat` (FOG COLOUR, 1 as it stands; he: "reduce the color to more of
+  a grey fog") draws the fog's colour towards its own brightness, 0 grey, up to 1.5 more coloured (`FOG_SAT`, `fogPut`).
 - Patchy fog (the look's `fpatch`, PATCHY FOG, 0.6 at Rapla and 0 elsewhere as it stands; `FOG_PATCH` in `src/main.js`;
   he, with pictures of fog banks in a valley and low cloud between pines: "is it possible to make it patchy as well? perhaps
   some slider to test a general patchiness and real life cloud-y formations"): lines in three.js's own fog chunks on every

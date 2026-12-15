@@ -2131,7 +2131,7 @@ function substep(car, input, world, dt) {
 // The step's second half: the car put where its speed takes it, then what it met there (walls, kerbs, railings, low
 // walls) and how its body lies. A function of its own for the browser's sake, not the reader's: V8 gives a function of
 // over 60 KB of its bytecode to none but its simplest compilers (TurboFan's limit; `substep` was one function of
-// 64.5 KB, over since about 3 Dec 2026, and a frame's physics took 46 millionths of a second where 7 would do, making
+// 64.5 KB, over since about 5 Dec 2026, and a frame's physics took 46 millionths of a second where 7 would do, making
 // 9 KB of numbers a frame for the collector on the way; found 15 Dec 2026 in the Rapla pass). The same lines in the
 // same order, so not one figure of a drive changes (448,000 steps of every car in Rapla, Pärnu and Tartu, old against
 // new, alike to the last bit). `node tools/fast-code.cjs` holds every function that runs often under the limit: when

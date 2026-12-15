@@ -206,7 +206,7 @@ enough to make that happen at DRIVE.
   a lap with V8 saying what it compiles and throws out, and holds two things, both of which were wrong in every city:
   - No function that runs often is over 58 KB of bytecode. Chrome's V8 gives a function of over 60 KB to none but its
     simpler compilers, however often it runs. The physics' `substep` (`src/cars/physics.js`) had grown to 64.5 KB (over
-    since about 3 Dec): a frame's physics took 46 millionths of a second where 7 do. Its second half is a function of
+    since about 5 Dec): a frame's physics took 46 millionths of a second where 7 do. Its second half is a function of
     its own now (`moved`; the figures it needs go over in `STEP`, a typed list, so nothing is made for the call), the
     same lines in the same order: old against new alike to the last bit over 448,000 steps in three cities. The game's
     `frame` in `src/main.js` is 54.6 KB: NEXT TO GO OVER. Do not add a block of lines to `frame` or to `substep`: a new

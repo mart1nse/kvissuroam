@@ -151,7 +151,7 @@
 //   The page's busiest code in the browser's fast code (tools/fast-code.cjs, a minute), added 15 Dec 2026 when a lap
 //            of Rapla made 104 KB of new memory a frame with every frame time clean. Chrome's V8 gives a function
 //            of over 60 KB of its bytecode to none but its simpler compilers, and the physics' `substep` had grown to
-//            64.5 KB (over since about 3 Dec: a frame's physics six times as slow as it need be) with nothing to say so;
+//            64.5 KB (over since about 5 Dec: a frame's physics six times as slow as it need be) with nothing to say so;
 //            and the car's check against the tyre walls was compiled and thrown out 7,175 times a lap, because
 //            another object written with the same first names changed its grid's shape. Judged over a lap of
 //            Rapla's kart track: the biggest function that runs often, in KB (the game's `frame` read 54.6 that

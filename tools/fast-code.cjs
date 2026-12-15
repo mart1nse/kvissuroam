@@ -7,7 +7,7 @@
 // away every few seconds). Two things no frame time showed, both in every city:
 //  - A function too big. Chrome's V8 gives a function of over 60 KB of its bytecode (61,440 bytes) to none but its
 //    simpler compilers, however often it runs. The physics' `substep` (src/cars/physics.js) had grown to 64.5 KB, over
-//    since about 3 Dec 2026: a frame's physics took 46 millionths of a second where 7 do, and made 9 KB of numbers a
+//    since about 5 Dec 2026: a frame's physics took 46 millionths of a second where 7 do, and made 9 KB of numbers a
 //    frame. It is two functions now (`substep` and `moved`). The game's `frame` (src/main.js) stood at 54.6 KB that
 //    day, 9 % under: the next to go over, and it is all of a frame's work on the page.
 //  - A function thrown out again and again. The car's check against the tyre walls (`wallContacts`,

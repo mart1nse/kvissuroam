@@ -43,8 +43,19 @@ export const LADDER = [
 ];
 
 // The rungs this device can use: each value capped by what the device starts with, duplicates merged.
-export function deviceLadder(caps) {
+// Each rung also says how much of the effects it keeps (`fx`, read by applyFx in src/main.js): 1 at full sharpness
+// (the device's own, or 1 where that is more), 0.6 at 0.9 of it, 0.35 below.
+// soft: a computer gives up sharpness before anything else at full sharpness (Martin, 15 Dec 2026: "whatever we can
+// do to improve performance on older machines ... incorporate it into one of the stepped levels going down", and of
+// the car's and the tarmac's mirror "keep at lower levels with lower quality"). Under the sharpest rung at full
+// sharpness come two rungs the same but for the frame drawn 92 % and 85 % as sharp, and every rung under those
+// is drawn at 85 % at most, so the shadows, the tree distance and the mirror go only after the sharpness has. A phone's
+// ladder is as it was (its top rungs are already its sharpness: 1.5, 1.25, 1), and so are its saved levels.
+export const SOFT = [0.92, 0.85];
+export function deviceLadder(caps, { soft = false } = {}) {
   const out = [];
+  const topDpr = Math.min(LADDER[LADDER.length - 1].dpr, caps.dpr);
+  const full = Math.min(1, topDpr);
   for (const r of LADDER) {
     const l = {
       dpr: Math.min(r.dpr, caps.dpr),
@@ -53,11 +64,36 @@ export function deviceLadder(caps) {
       load: Math.min(r.load, caps.load),
       far: Math.min(r.far ?? Infinity, caps.far ?? Infinity),
     };
+    l.fx = l.dpr >= full ? 1 : l.dpr >= 0.9 ? 0.6 : 0.35;
     const p = out[out.length - 1];
     if (p && p.dpr === l.dpr && p.shadow === l.shadow && p.trees === l.trees && p.load === l.load && p.far === l.far) continue;
     out.push(l);
   }
+  if (!soft) return out;
+  // the sharpest rung drawn at full sharpness, and the two rungs of less sharpness under it
+  const t = out.findLastIndex((l) => l.dpr === full);
+  if (t < 0) return out;
+  const low = full * SOFT[SOFT.length - 1];
+  for (let i = 0; i < t; i++) if (out[i].dpr > low) out[i].dpr = low;
+  out.splice(t, 0, ...SOFT.slice().reverse().map((k) => ({ ...out[t], dpr: full * k })));
+  // (a rung that comes out the same as the one over it after that: dropped, the one over it kept)
+  for (let i = out.length - 2; i >= 0; i--) {
+    const a = out[i], b = out[i + 1];
+    if (a.dpr === b.dpr && a.shadow === b.shadow && a.trees === b.trees && a.load === b.load && a.far === b.far) out.splice(i, 1);
+  }
   return out;
+}
+// The rung of the ladder without the soft rungs (as computers had it until 15 Dec 2026) that a saved level of that
+// ladder is in the ladder with them: the same rung where it is there, else the rung at its place under the soft ones
+// (the same settings drawn at 85 %: lighter, never heavier, so a level a computer had to stay under stays safe).
+export function softLevel(caps, level) {
+  const a = deviceLadder(caps), b = deviceLadder(caps, { soft: true });
+  const r = a[Math.max(0, Math.min(a.length - 1, level))];
+  const same = (l) => l.shadow === r.shadow && l.trees === r.trees && l.load === r.load && l.far === r.far;
+  const exact = b.findIndex((l) => l.dpr === r.dpr && same(l));
+  if (exact >= 0) return exact;
+  const at = b.findIndex((l) => same(l) && l.dpr <= r.dpr);
+  return at >= 0 ? at : Math.min(level, b.length - 1);
 }
 
 // The governor. feed(ms) once per drawn frame with that frame's length; it returns the new level
@@ -349,7 +385,9 @@ export const MODES = ['auto', 'high', 'medium', 'low'];
 // Applies levels to the running game. hooks: { renderer, sun, scene, camera, quality, setTrees(m) }.
 // caps: the device's top settings. opts: { software, locked (fixed by ?q=low), headless (no auto) }.
 export function createQuality(hooks, caps, opts = {}) {
-  const levels = deviceLadder(caps);
+  // (a computer's ladder has the rungs of less sharpness, a phone's not: see deviceLadder)
+  const soft = !opts.phone;
+  const levels = deviceLadder(caps, { soft });
   // the sharpest rungs, nearly twice the pixels across (a Retina screen's): see SHARP_HOLD
   const sharp = ((k) => (k < 0 ? levels.length : k))(levels.findIndex((l) => l.dpr >= 1.75));
   const top = levels.length - 1;
@@ -376,7 +414,18 @@ export function createQuality(hooks, caps, opts = {}) {
       return moved;
     } catch { return null; }
   };
-  const ladderId = `${caps.dpr}/${caps.shadow}/${caps.trees}/${caps.load}`;
+  // (a computer's saved levels of the ladder before the rungs of less sharpness, 15 Dec 2026, name that ladder: each is
+  // moved to the same rung of this one when it is read, and written so at once where it is kept, as the keys of before
+  // the extra low rung are above. The same rung, or the same settings drawn at 85 %: a level a computer had to stay
+  // under after the game closed itself is never made heavier by it.)
+  const baseId = `${caps.dpr}/${caps.shadow}/${caps.trees}/${caps.load}`;
+  const ladderId = soft ? `${baseId}/soft` : baseId;
+  const carry = (rec, k = null) => {
+    if (!soft || !rec || rec.ladder !== baseId || !(rec.level >= 0)) return rec;
+    const moved = { ...rec, ladder: ladderId, level: softLevel(caps, rec.level) };
+    if (k) store(k, JSON.stringify(moved));
+    return moved;
+  };
 
   let mode = MODES.includes(read(KEY)) ? read(KEY) : 'auto';
   if (opts.locked) mode = 'locked';
@@ -389,7 +438,7 @@ export function createQuality(hooks, caps, opts = {}) {
   // top two rungs, where a new device used to start).
   let start = top;
   try {
-    const saved = readLevel(AUTOKEY, true);
+    const saved = carry(readLevel(AUTOKEY, true), AUTOKEY);
     if (saved && saved.ladder === ladderId && saved.level >= 0) start = Math.min(top, saved.level);
     else if (opts.phone) start = Math.min(start, 3);
   } catch {}
@@ -413,11 +462,11 @@ export function createQuality(hooks, caps, opts = {}) {
   const sess = () => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage; } catch { return null; } };
   let cap = top, crashed = false, death = null;
   try {
-    const c = readLevel(CAPKEY, true);
+    const c = carry(readLevel(CAPKEY, true), CAPKEY);
     if (c && c.ladder === ladderId && c.level >= 0) cap = Math.min(top, c.level);
     let alive = null, ownTab = false;
-    try { alive = JSON.parse(sess()?.getItem(ALIVE) || 'null'); ownTab = !!alive; } catch {}
-    if (!alive) { const shared = readLevel(ALIVE); if (shared && shared.t > 0 && Date.now() - shared.t > 25000) alive = shared; }
+    try { alive = carry(JSON.parse(sess()?.getItem(ALIVE) || 'null')); ownTab = !!alive; } catch {}
+    if (!alive) { const shared = carry(readLevel(ALIVE)); if (shared && shared.t > 0 && Date.now() - shared.t > 25000) alive = shared; }
     // Android: a mark left only in the browser's storage, with the scripts holding under 400 MB, is not taken
     // for a crash (Martin 2026-11-28). The logs of 24 to 28 Nov: of 457 such "deaths" on 8 GB Android phones
     // 95% were found in a new tab, not in the tab reloading itself as it does after running out of memory, 83%

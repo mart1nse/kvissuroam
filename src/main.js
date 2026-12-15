@@ -609,7 +609,7 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, qu
 warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 const drawScene = () => { if (look) look.render(scene, camera); else renderer.render(scene, camera); };
-let fxReflect = false, mirrorLite = false, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
+let fxReflect = false, mirrorLite = 1, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
 // The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
 // there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the
 // screen the whole picture streams out of, and where the car is in it, which stays sharp. None under 20 km/h, full at
@@ -917,8 +917,9 @@ const gfx = createQuality({ renderer, canvasDpr, sun: lights.sun, scene, camera,
 function applyFx() {
   const l = gfx.levels[gfx.level];
   if (!l) return;
-  const top = gfx.levels[gfx.levels.length - 1].dpr;
-  const k = l.dpr >= Math.min(1, top) ? 1 : l.dpr >= 0.9 ? 0.6 : 0.35;
+  // (each rung says how much of the effects it keeps, `fx` in src/quality.js: on a computer's rungs of less sharpness,
+  // 92 and 85 %, all of them, as at full sharpness)
+  const k = l.fx;
   smoke?.setDetail(k);
   // (the finish's glow, five small passes: gone on the rungs under 0.9 of full sharpness; its grade stays, one pass)
   if (look) look.glow = k >= 0.6;
@@ -927,16 +928,18 @@ function applyFx() {
   if (splash) splash.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
-  fxReflect = k === 1 && (l.shadow >= (isTouch || MIRROR_FADE ? 1024 : 2048) || params.get('reflect') === '1');
-  // (a computer's mirror is kept on the rung with the lighter shadow too, at half its rounds: Martin, 15 Dec 2026, "would
-  // be cool if some mirroring at least the car and tarmac is possible to keep at lower levels with lower quality")
-  mirrorLite = !isTouch && l.shadow < 2048;
+  // (a computer's mirror is kept on the rung with the lighter shadow too, at half its rounds, and on the rung without the
+  // sun's shadow at a quarter, one round a second with the fade between rounds: Martin, 15 Dec 2026, "would be cool if
+  // some mirroring at least the car and tarmac is possible to keep at lower levels with lower quality". Those rungs
+  // come after the frame has given up its sharpness, 92 and 85 %: `fx` 1 is every rung at the effects' full measure.)
+  fxReflect = k === 1 && (l.shadow >= (isTouch ? 1024 : MIRROR_FADE ? 0 : 2048) || params.get('reflect') === '1');
+  mirrorLite = isTouch || l.shadow >= 2048 ? 1 : l.shadow > 0 ? 0.5 : 0.25;
   mirrorRate();
   audio.setLite(k < 0.5);
   terrain?.setCoarse(coarseStep());
 }
 // the far ground's grid: every second line only below full sharpness (see setCoarse in terrain.js)
-function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.dpr < 1 ? 2 : 1; }
+function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.fx < 1 ? 2 : 1; }
 gfx.onChange(applyFx);
 gfx.onChange(() => hold.reset());      // (a new level is a new load: the hold judges afresh)
 // Weak desktops get the phones' lighter setup as well: pictures kept small and held once, a still picture
@@ -945,7 +948,7 @@ gfx.onChange(() => hold.reset());      // (a new level is a new load: the hold j
 // graphics settled below full sharpness the last time. One that turns out slow while driving gets the
 // small pictures then (see liteLate in the frame loop); the rest from its next visit. ?lite tries it
 // on any computer, ?lite=0 turns it off. (Test runs draw without a graphics card: they stay full.)
-const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.dpr < Math.min(1, gfx.levels[gfx.levels.length - 1].dpr); };
+const lowRung = () => { const l = gfx.levels[gfx.level]; return !!l && l.fx < 1; };
 let liteWhy = isTouch || params.get('lite') === '0' ? '' : params.has('lite') ? 'asked for with ?lite'
   : navigator.webdriver ? '' : weakDesktop(gpu) || (lowRung() ? (gfx.mode === 'auto' ? 'slow last time' : 'graphics set low') : '');
 const lite = isTouch || !!liteWhy;
@@ -984,7 +987,7 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 const REFLECT_PHONE = isTouch;
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
 // (its rounds a second: halved by the hold, and halved on a computer's rung with the lighter shadow, see applyFx)
-function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * (mirrorLite ? 0.5 : 1); }
+function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
 // the mirror was super, even in full mode it does not need to be that good"; ?mirrorfull=1 sharp, half size over 80 km/h)
 if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull') !== '1') reflect.small = true;

@@ -1,6 +1,6 @@
 // Drives the graphics governor (src/quality.js) with made-up frame times and checks it settles
 // without flicker: node tools/quality-test.mjs
-import { createGovernor, createQuality, deviceLadder, LADDER } from '../src/quality.js';
+import { createGovernor, createQuality, deviceLadder, LADDER, softLevel } from '../src/quality.js';
 
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failed++; };
@@ -135,7 +135,8 @@ function runSharp(start, card, seconds = 300, timed = true) {
   // (this tab's own store: a page that died on screen and loads again in the same tab finds its mark there)
   const tab = new Map();
   globalThis.sessionStorage = { getItem: (k) => (tab.has(k) ? tab.get(k) : null), setItem: (k, v) => tab.set(k, String(v)), removeItem: (k) => tab.delete(k) };
-  const caps = { dpr: 1.5, shadow: 1024, trees: 70, load: 520 }, id = `${caps.dpr}/${caps.shadow}/${caps.trees}/${caps.load}`;
+  // (a computer's ladder with the rungs of less sharpness: its saved levels name it so, see 12b)
+  const caps = { dpr: 1.5, shadow: 1024, trees: 70, load: 520 }, id = `${caps.dpr}/${caps.shadow}/${caps.trees}/${caps.load}/soft`;
   const hooks = () => ({ renderer: { getPixelRatio: () => 1, setPixelRatio() {}, shadowMap: {} }, sun: { shadow: { mapSize: { x: 0, set() {} }, map: null } }, quality: {}, setTrees() {} });
   const visit = () => { const q = createQuality(hooks(), caps, {}); mem.delete('kvissuroam.alive2'); tab.delete('kvissuroam.alive2'); return q; };     // (closed in the ordinary way: the mark of being on screen goes)
   mem.set('kvissuroam.gfxCap', JSON.stringify({ ladder: id, level: 2 }));
@@ -208,9 +209,69 @@ function runSharp(start, card, seconds = 300, timed = true) {
   const p1 = createQuality(hooks(), caps, { phone: true });
   check(p1.level === 3, `a new phone starts on the 4th rung (${p1.level})`);
   mem.delete('kvissuroam.alive2'); tab.delete('kvissuroam.alive2');
-  mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: id, level: 6 }));
+  mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: id.replace('/soft', ''), level: 6 }));
   const p2 = createQuality(hooks(), caps, { phone: true });
   check(p2.level === 6, `a phone with a steady level saved starts there (${p2.level})`);
+  delete globalThis.localStorage; delete globalThis.sessionStorage;
+}
+
+// 12b. Sharpness first on a computer (Martin, 15 Dec 2026): under the sharpest rung at full sharpness two rungs at 92 and
+// 85 %, everything under them at 85 % at most; a phone's ladder, its ids and its saved levels exactly as before (his
+// son's iPhone 13 must not start reloading); a computer's saved levels moved to the same rung, never a heavier one.
+{
+  const ids = (c) => `${c.dpr}/${c.shadow}/${c.trees}/${c.load}`;
+  const phoneCaps = [{ dpr: 1.5, shadow: 1024, trees: 70, load: 520, far: 2600 }, { dpr: 1, shadow: 1024, trees: 70, load: 520, far: 2600 }];
+  const old = (c) => LADDER.map((r) => ({ dpr: Math.min(r.dpr, c.dpr), shadow: Math.min(r.shadow, c.shadow), trees: Math.min(r.trees, c.trees), load: Math.min(r.load, c.load), far: Math.min(r.far ?? Infinity, c.far) }))
+    .filter((l, i, a) => i === 0 || JSON.stringify(l) !== JSON.stringify(a[i - 1]));
+  const bare = (l) => JSON.stringify({ dpr: l.dpr, shadow: l.shadow, trees: l.trees, load: l.load, far: l.far });
+  for (const c of phoneCaps) {
+    const p = deviceLadder(c);
+    check(p.map(bare).join() === old(c).map(bare).join(), `a phone's ladder is the one of before (${c.dpr}x: ${p.length} rungs)`);
+  }
+  const desk = { dpr: 1, shadow: 2048, trees: 150, load: 1000, far: 5200 };
+  const d = deviceLadder(desk, { soft: true }), top = d.length - 1;
+  check(d.length === old(desk).length + 2, `a 1x computer has two rungs more (${old(desk).length} -> ${d.length})`);
+  check(d[top].dpr === 1 && d[top - 1].dpr === 0.92 && d[top - 2].dpr === 0.85 && bare({ ...d[top - 1], dpr: 1 }) === bare(d[top]) && bare({ ...d[top - 2], dpr: 1 }) === bare(d[top]),
+    `its first two steps down give up sharpness alone (${d.slice(-3).map((l) => l.dpr).join(', ')})`);
+  check(d.slice(0, top - 2).every((l) => l.dpr <= 0.85), 'and every rung under them is drawn at 85 % at most');
+  check(d.every((l, i) => i === 0 || l.dpr >= d[i - 1].dpr && l.shadow >= d[i - 1].shadow && l.trees >= d[i - 1].trees && l.load >= d[i - 1].load), 'each rung up is no lighter in anything than the one under it');
+  check(d.slice(top - 2).every((l) => l.fx === 1), 'the rungs of less sharpness keep every effect (fx 1)');
+  const fxOld = deviceLadder(desk).map((l) => l.fx).join(), fxNew = deviceLadder(desk, { soft: true }).filter((l, i, a) => i < top - 2 || i === top).map((l) => l.fx).join();
+  check(fxOld === fxNew, `each old rung keeps its effects (${fxNew})`);
+  const ret = deviceLadder({ ...desk, dpr: 2 }, { soft: true });
+  check(ret.map((l) => l.dpr).join() === '0.5,0.6,0.75,0.85,0.85,0.85,0.85,0.92,1,1.25,1.5,2', `a 2x computer: 2, 1.5, 1.25, 1, then 92 and 85 % (${ret.map((l) => l.dpr).join()})`);
+  // every saved level of the ladder before is moved to a rung with the same settings at the same or less sharpness
+  for (const c of [desk, { ...desk, dpr: 2 }, { ...desk, dpr: 1.25 }, { dpr: 1, shadow: 2048, trees: 70, load: 1000, far: 5200 }]) {
+    const a = deviceLadder(c), b = deviceLadder(c, { soft: true });
+    const bad = a.map((r, i) => [r, b[softLevel(c, i)]]).filter(([r, n]) => !n || n.dpr > r.dpr || n.shadow !== r.shadow || n.trees !== r.trees || n.load !== r.load);
+    const order = a.map((_, i) => softLevel(c, i));
+    check(!bad.length && order.every((x, i) => i === 0 || x > order[i - 1]) && order[a.length - 1] === b.length - 1, `${ids(c)}: old levels move to the same rung or the same at 85 % (${order.join(',')})`);
+  }
+  const mem = new Map(), tab = new Map();
+  globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  globalThis.sessionStorage = { getItem: (k) => (tab.has(k) ? tab.get(k) : null), setItem: (k, v) => tab.set(k, String(v)), removeItem: (k) => tab.delete(k) };
+  const hooks = () => ({ renderer: { getPixelRatio: () => 1, setPixelRatio() {}, shadowMap: {} }, sun: { shadow: { mapSize: { x: 0, set() {} }, map: null } }, quality: {}, setTrees() {} });
+  const visit = (o = {}) => { const q = createQuality(hooks(), desk, o); mem.delete('kvissuroam.alive2'); tab.delete('kvissuroam.alive2'); return q; };
+  const oid = ids(desk), oldTop = deviceLadder(desk).length - 1;
+  mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: oid, level: oldTop }));
+  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: oid, level: 6, t: 1 }));
+  const v1 = visit(), v2 = visit();
+  check(v1.cap === softLevel(desk, 6) && v2.cap === v1.cap && d[v1.cap].dpr <= 1 && d[v1.cap].shadow === 2048 && d[v1.cap].trees === 100,
+    `a computer's cap from before holds on this visit and the next, the same rung (${v1.cap}, ${v2.cap}: ${bare(d[v1.cap])})`);
+  check(JSON.parse(mem.get('kvissuroam.gfxCap2')).ladder === `${oid}/soft` && JSON.parse(mem.get('kvissuroam.gfxAuto3')).level === top, `and both are written for the new ladder at once (${mem.get('kvissuroam.gfxCap2')}, ${mem.get('kvissuroam.gfxAuto3')})`);
+  mem.clear(); tab.clear();
+  tab.set('kvissuroam.alive2', JSON.stringify({ ladder: oid, level: oldTop }));
+  const v3 = visit();
+  check(v3.crashed && v3.cap === top - 1, `a page of before that died on screen at the top caps the next one under it (${v3.cap} of ${top})`);
+  // a phone: its marks are of its own ladder, read as they are and never rewritten
+  mem.clear(); tab.clear();
+  const pc = phoneCaps[0], pid = ids(pc);
+  mem.set('kvissuroam.gfxCap2', JSON.stringify({ ladder: pid, level: 4, t: 1 }));
+  mem.set('kvissuroam.gfxAuto3', JSON.stringify({ ladder: pid, level: 3 }));
+  const before = [mem.get('kvissuroam.gfxCap2'), mem.get('kvissuroam.gfxAuto3')].join();
+  const ph = createQuality(hooks(), pc, { phone: true });
+  check(ph.cap === 4 && ph.level === 3 && [mem.get('kvissuroam.gfxCap2'), mem.get('kvissuroam.gfxAuto3')].join() === before && ph.levels.length === deviceLadder(pc).length,
+    `a phone's cap and level are read as they were and left as they were (cap ${ph.cap}, level ${ph.level})`);
   delete globalThis.localStorage; delete globalThis.sessionStorage;
 }
 

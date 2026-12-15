@@ -25,6 +25,35 @@ const BAND = 7;                             // m of blades outside where the gra
 const CELL = 20;                            // m: a square of the clearing's thin grass
 const PIECE = 16;                           // lap points (32 m) a piece
 
+// Fewer tufts further off (15 Dec 2026, his Mac in fullscreen: the blades were 180 thousand triangles of a frame,
+// most of them a pixel or less, and a triangle under a pixel costs the card as much as a big one). From THIN.near
+// metres to THIN.far a tuft is left out by a rank of its own (a figure of its place, the same on the page and on the
+// card) until only THIN.keep of them stand, each a little wider; a piece's tufts are in the order of that rank, so
+// a piece wholly far off is drawn as its first ones only (`count`) and the card is not even given the rest.
+// `?grassthin=0` all of them.
+const THIN = { near: 12, far: 45, keep: /[?&](grassthin|grasslit|rich)=0/.test(location.search) ? 1 : 0.3 };
+const rankOf = (x, z) => { const r = Math.fround(Math.fround(x * 0.7548777) + Math.fround(z * 0.5698403)); return r - Math.floor(r); };
+const camAt = new THREE.Vector3();
+// sort a piece's tufts by rank, and draw only those a far piece keeps
+function thinned(im, mats, cols) {
+  const n = mats.length, ranks = new Float32Array(n), order = new Uint32Array(n);
+  for (let k = 0; k < n; k++) { ranks[k] = rankOf(mats[k][12], mats[k][14]); order[k] = k; }
+  order.sort((a, b) => ranks[a] - ranks[b]);
+  const sm = [], sc = [], sr = new Float32Array(n);
+  for (let k = 0; k < n; k++) { sm.push(mats[order[k]]); sc.push(cols[order[k]]); sr[k] = ranks[order[k]]; }
+  if (THIN.keep < 1) {
+    im.onBeforeRender = (r, sc_, cam) => {
+      const s = im.boundingSphere;
+      camAt.setFromMatrixPosition(cam.matrixWorld);
+      const d = Math.max(0, camAt.distanceTo(s.center) - s.radius), t = Math.min(1, Math.max(0, (d - THIN.near) / (THIN.far - THIN.near)));
+      const keep = 1 - (1 - THIN.keep) * t * t * (3 - 2 * t);
+      let lo = 0, hi = n;                                // (the first rank over keep)
+      while (lo < hi) { const m = (lo + hi) >> 1; if (sr[m] <= keep) lo = m + 1; else hi = m; }
+      im.count = Math.min(n, lo + 1);
+    };
+  }
+  return [sm, sc];
+}
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 const KX0 = -114, KZ0 = -172, KRES = 0.5;    // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
 
@@ -83,14 +112,19 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = clock; sh.uniforms.uDew = DAMP.dew;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\n        uniform float uTime;\n        varying float vTip;')
+        .replace('#include <common>', `#include <common>\n        uniform float uTime;\n        varying float vTip;\n        #define THIN_NEAR ${THIN.near.toFixed(1)}\n        #define THIN_FAR ${THIN.far.toFixed(1)}\n        #define THIN_KEEP ${THIN.keep.toFixed(2)}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
         vTip = clamp(position.y / 0.15, 0.0, 1.0);
         #ifdef USE_INSTANCING
         {
           vec2 at = instanceMatrix[3].xz;
+          // (fewer and wider tufts further off: see THIN at the top)
+          float far_ = smoothstep(THIN_NEAR, THIN_FAR, length((modelViewMatrix * instanceMatrix[3]).xyz));
+          bool gone = fract(at.x * 0.7548777 + at.y * 0.5698403) > 1.0 - (1.0 - THIN_KEEP) * far_;
+          transformed.xz *= 1.0 + 0.45 * far_;
           float ph = uTime * 1.3 + at.x * 0.21 + at.y * 0.17;
           transformed.xz += position.y * (vec2(0.16, 0.11) * (sin(ph) + 0.5 * sin(ph * 2.3 + 1.7)) + 0.05 * vec2(sin(uTime * 3.7 + at.y * 2.1), cos(uTime * 3.1 + at.x * 1.9)));
+          if (gone) transformed = vec3(0.0);        // (all three corners at one point: nothing to draw)
         }
         #endif`);
       sh.fragmentShader = sh.fragmentShader
@@ -120,7 +154,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   let tufts = 0;
   for (const side of [1, -1]) {
     for (let p0 = 0; p0 < N; p0 += PIECE) {
-      const mats = [], cols = [];
+      let mats = [], cols = [];
       for (let i = p0; i < Math.min(N, p0 + PIECE); i++) {
         const j = (i + 1) % N, len = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]);
         for (let k = Math.round(len * PER_M); k > 0; k--) {
@@ -142,6 +176,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       }
       if (!mats.length) continue;
       const im = new THREE.InstancedMesh(shape, mat, mats.length);
+      [mats, cols] = thinned(im, mats, cols);
       for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
       im.computeBoundingSphere();
       im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;
@@ -158,7 +193,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
     const PER_M2 = phone ? 0.4 : 1.6, wide = tuftShape(phone ? 5 : 7, 2.2), eps = 0.25;
     const grass = (x, z) => world.surfaceAt(x, z) === 0;
     for (let cx = box[0]; cx < box[2]; cx += CELL) for (let cz = box[1]; cz < box[3]; cz += CELL) {
-      const mats = [], cols = [];
+      let mats = [], cols = [];
       for (let k = Math.round(CELL * CELL * PER_M2); k > 0; k--) {
         if ((k & 31) === 0 && jobs.late()) yield;        // (before a point is turned down: a square outside the clearing turns them all down)
         const x = cx + rnd() * CELL, z = cz + rnd() * CELL, size = 1 + rnd() * 0.6, yaw = rnd() * 6.283, tall = 0.8 + rnd() * 0.45, shade = TONE * (0.84 + rnd() * 0.3);
@@ -170,6 +205,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
       }
       if (!mats.length) continue;
       const im = new THREE.InstancedMesh(wide, mat, mats.length);
+      [mats, cols] = thinned(im, mats, cols);
       for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
       im.computeBoundingSphere();
       im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;

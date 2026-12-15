@@ -362,8 +362,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     frame as a camera's exposure goes (he, an hour on: "it can light up as it would like a real camera shutter and then
     transition to darker ... when driving toward it, the roundness is fairly pronounced"): up to a fifth brighter while
     the open sun is in the frame and the lens has not yet shut (the pixel's green keeps how far it is to shut), a sixth
-    darker once it has, shut in 1.5 s. The fog's light round the sun is wider and flatter, and the shafts no longer
-    stop in a ring round the car (half of them over it, fading in over its width twice and more). A fifth program, made
+    darker once it has (a fifth for a frame full of light), shut in 1.5 s. The fog's light round the sun is wider and flatter, and the shafts no longer
+    stop in a ring round the car (half of them over it, fading in over its width twice and more). What shuts it is
+    how much light the camera takes in, not the open disc alone (he, that afternoon: "when full on and sides have
+    forest, then the sun is still very bright. however in the start of rapla ... it darkens it too much as the sun is
+    not that bright there"): the shafts the finish will add from what is bright in a wider ring round the sun (by the
+    look's `shaft` and `mist`, cut as the open disc cuts them) and a little of the bright parts over the whole frame,
+    25 reads of the small picture. The open disc by itself (the pixel's blue) takes the shafts down to a fifth and the
+    glow and the fog's light round it by seven tenths of the shut amounts, without darkening the frame, so a sun through
+    the crowns keeps its shafts under a darker frame and a low open sun leaves the frame as it is. A fifth program, made
     ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
     pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
@@ -371,7 +378,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     No frame rate can be measured without a graphics card: what the pass costs a real phone is read in the options
     window's card time, with `?look=0` and without.
 - A place's own haze (`HAZE` in `src/main.js`; `?haze=0`): 12 to 420 m at the kart track in its clearing, 120 m to 1.4 km in
-  the town, thinner for a camera high over the ground (the menu's drone). The map loads no further than the haze's end
+  the town (since 15 Dec the town has the track's own, `HAZE.town`; `?townhaze=0` the long one), thinner for a camera high over the ground (the menu's drone). The map loads no further than the haze's end
   (`loadR`), and what lies wholly behind it is not drawn. A new place with long views keeps the game's own haze; one
   shut in by woods or walls gets its own, and `HAZE` becomes a list then.
 - Fuller crowns (`RICH` in `src/world/realtrees.js`; `?crowns=0`): the same tree models and pictures, shaded by the height
@@ -440,7 +447,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     where a clear coat gives back least, 2.45 times more on top (he, the next morning: "the rear glass ... does not reflect
     much? the side ones seem to have a more drastic effect"; 8 at first, and the Subaru's window then read as its blue paint:
     "reduce on all cars the rear window mirroring to at least half", then 3.5 and "around 30% more"), and the back's bottom 30 cm three tenths, fading to all of it
-    above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). `mirror` stays the one
+    above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). And some kinds take half of
+    all that on their whole back end, the rear window with it (`CAR_BACK` in `src/cars/carback.js`: the Passat, Mazda 6, CR-V,
+    RAV4, Carrera GT and Enyaq; he: "a 0.5x rear boot and lid and trunk (so the whole back end) mirror multiplier to some
+    of the cars"): a uniform of the material's own, set by the one hook every physical material shares, so no program
+    more; a kit material all cars share is given a copy of the kind's own. `?carback=0` every car alike. `mirror` stays the one
     slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
     Rapla page (a phone's the lighter ones) and nowhere else.
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass
@@ -512,6 +523,18 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   under itself, with earth in it on grass and gravel, standing still too (he: "if wheelspin, something needs to be
   thrown out under the wheels as well? so rwd cars from rear"; the axle's `slipVF` / `slipVR`). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
   the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`.
+- The player's car wet and dirty as it drives (`src/cars/carwet.js`; `?carwet=0`; Martin, 15 Dec 2026: "some drops on
+  the back and even sth on the roof ... accoun tthe gravel track to the same scenario", "dirty only on gravel, lets keep
+  the tarmac part wet but not dirty"): four zones (the back, climbing the boot as it gets wetter; the roof; the lower
+  sides, more towards the back; the bottoms of everything), each with its wetness and dirt, from what the splashes'
+  `depth` says is under the wheels, the evening's damp (the look's `film`) and the supermoto gravel (dust dry, mud
+  where its water stands; a puddle off the gravel washes the sides a little). The garage and another car clean it.
+  Drawn in every physical material's own program (lines in three.js's chunks, made at start as carFacing's; the
+  material hook wrapped, so the programs are the ones they were: 88 before and after on a Rapla page): the car's frame
+  (`WET.inv`, set as the scene is drawn) says where on the car a surface is, so nothing outside the player's car's box
+  changes; drops in cells of 3 cm bend the surface the mirror is read by and give way to a wet film where a drop would
+  be under a pixel; the dirt is a splatter of noise. No picture, nothing drawn. `__game.carwet().set({ wet: [rear, top,
+  side, low], dirt: [...], mud })` to try a state.
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of
@@ -527,16 +550,22 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   dusk/sky tone, could just be a touch more warmed up / made more amber"): the horizon more gold, the pink towards
   amber, the violet over it towards rose, the cloud band and the haze's own colour with it (`amberPut` in
   `src/main.js`). The picture the cars mirror takes it as the page starts, as it takes `cloud`.
+- A glow drawn by adding its light (the corner boards' chevrons, the start's posts of light: additive blending) fades
+  into the haze towards black, not towards the fog's colour (`fogBlack` in `src/fogblack.js`, pages with the richer
+  look only): three.js's fog added the haze's colour over the glow's whole rectangle, a pale box round every arrow.
+  A new additive glow on such a page goes through it.
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the
   straights, 3.6 m clear of the tarmac, its arm's end over the track's edge, and under the arm a level tube of unlit
-  pink or cyan with a soft halo, 6.6 m up. A tube ran down each post too for a night; he, the next morning: "the
+  pink or cyan, 6.6 m up (its box of soft light went on the evening of 15 Dec: in the near haze it showed as a pale
+  block, he: "the led lights and also the turn arrows have a bit of a background to them"; the finish's glow lights it). A tube ran down each post too for a night; he, the next morning: "the
   current lights, remove the vertical parts and leave only the horizontal lighty parts and then perhaps catenary", and
   when the posts had gone with them: "actually the posts can remain, just do not add vertical lamps". From each tube
   to the next hangs a thin dark wire, sagging as a hung chain does (2.5 m at most, its lowest point 4 m over the
-  ground), crossing the track where the lights change sides (`?catenary=0` without; none over the gravel loop). It
-  carried small bulbs for an hour ("you can remove the lights on the wire"). Three pieces of copies for all of it, no
+  ground), crossing the track where the lights change sides (none over the gravel loop). It carried small bulbs for
+  an hour ("you can remove the lights on the wire"), and went itself that evening ("also you can remove the
+  wires/cables/ropes"; `?catenary=1` hangs it again). Two pieces of copies for all of it, no
   light of their own; the posts stop a car. A post is left
   out where another stretch of the track or the gravel loop is within reach.
 - The track's things mirror the place too (`SHINE` in `src/world/rpl/wraps.js`; `?shine=0`; he: "review all the other

@@ -4,6 +4,7 @@ import { applyLights, forgetPlates } from './kit.js';
 import { setCarPlate } from '../plate.js';
 import { deserializeCar } from './serial.js';
 import { useGlbBody } from './glbbody.js';
+import { markBack } from '../carback.js';
 import { outside } from '../../hitches.js';
 import { CITY } from '../../city.js';
 import { buildW201 } from './w201.js';
@@ -56,7 +57,9 @@ export function buildCarModel(id, opts) {
   const build = BUILDERS[id];
   if (!build) throw new Error(`Unknown car model "${id}"`);
   forgetPlates();                                    // (any left by a build that failed)
-  return build(id === 'bus' ? { city, ...opts } : opts);
+  const car = build(id === 'bus' ? { city, ...opts } : opts);
+  markBack(car?.group, id);                          // (the kinds whose back end mirrors less: carback.js)
+  return car;
 }
 
 // ---------------------------------------------------------------- copies of a built car

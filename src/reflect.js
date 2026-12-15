@@ -119,13 +119,37 @@ uniform float envMapFade;
 #endif`)
     .replace(READ_ENV, `${READ_ENV}
 			#ifdef ENV_FADE
-			if ( envMapFade < 0.999 ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
+			if ( envMapFade < 0.999 && roughness < 0.5 ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
 			#endif`);
   // every physical material (the cars' paint, glass, lamps) gets the two figures, the same objects for all; one with
   // a hook of its own keeps it and simply has no fade (its program never sees ENV_FADE)
+  HOOK.fade = true;
+  physHook();
+}
+
+// The fade for a material with a hook of its own that reads the environment (the map's buildings, whose glass
+// mirrors it: Martin, 15 Dec 2026, "saw that windows have reflections as well, they update i think in this 4fps speed,
+// any downside of adding the transition"): its hook calls this with the shader. Nothing where the fade is off. Only
+// a glossy surface reads the second picture (`roughness` under 0.5: a rough one's blurred light barely steps).
+export function fadeInto(shader) {
+  if (!HOOK.fade) return;
+  shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
+  shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+}
+
+// The one hook every physical material shares (the same function for all, so all keep one program as before): the
+// fade's two figures (envFade) and the car's own share of the mirror on its back (carFacing's `back`).
+const HOOK = { fade: false, back: false };
+function physHook() {
   THREE.MeshPhysicalMaterial.prototype.onBeforeCompile = function (shader) {
-    shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
-    shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+    if (HOOK.fade) {
+      shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
+      shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+    }
+    if (HOOK.back) {
+      shader.uniforms.carBack = { value: this.userData.carBack ?? 1 };
+      shader.fragmentShader = '#define CAR_BACK\n' + shader.fragmentShader;
+    }
   };
 }
 
@@ -143,7 +167,7 @@ uniform float envMapFade;
 // smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
 // magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0 } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2 } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -274,7 +298,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       const c = renderer.properties.get(rest.texture);
       b.__webglTexture = c.__webglTexture; floorHidden = floorRest;
       c.__webglTexture = t; floorRest = k;
-      sinceChange = 0;
+      // (and the fade starts from the old picture in the very next frame: the fade's figure was worked out before
+      // this change in the same call, so the next frame showed the new picture whole, then the old one again, then
+      // the fade; one frame's flash at each change on his Mac's recording, 15 Dec 2026)
+      sinceChange = 0; if (FADE) ENV_FADE.k.value = 0;
     } else { b.__webglTexture = t; floorHidden = k; }
   }
   // The way straight down is the sky's dark floor times the look's `mirror`, the same in every round: written into
@@ -308,6 +335,13 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
   const ROUND = FACES.length + 1;
+  // The change waits LAG frames after the picture's last writing (his Mac in fullscreen, 18:26 on 15 Dec 2026: the
+  // frames shown twice in a recording fell at two places of the round's 15 frames, 80 of 232 over what an even
+  // spread gives: the frame after the change read, for the first time, the picture the frame before had just
+  // written, and the card waits for that writing to be done before it can draw). The next round's first frame only
+  // looks, so the change is in before anything is written into the picture it hides. `?mirrorlag=0` the old way.
+  const LAG = rest && !test ? lag : 0;
+  let changeIn = 0;
   let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
@@ -332,7 +366,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     if (test === 'looks') return;
     if (!test) for (let lod = 2; lod < last; lod++) level(lod, true, FACES, stage);
     floorLevels();
-    change();
+    if (LAG && rest) changeIn = LAG; else change();
   }
   // the round begins: where its looks are taken from
   function begin(at, view, floor) {
@@ -415,6 +449,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       since += dt;
       // (the fade over about one round's time, as the rounds have lately taken)
       if (FADE) { sinceChange += dt; ENV_FADE.k.value = Math.min(1, sinceChange / Math.max(0.05, took)); }
+      if (changeIn > 0 && --changeIn === 0) change();
       if (busy && waited < 2) { waited++; return; }
       waited = 0;
       if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }
@@ -451,9 +486,14 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
 // flat, so untouched): lines in three.js's own chunks behind its PHYSICAL define, made before any program is, so
 // no material gets a program it would not have had. On pages with the look round only (main.js).
 export const CAR_FACING = { side: 0.75, rear: 3, rglass: 2.45, low: 0.3 };
-export function carFacing({ side, rear, rglass, low } = CAR_FACING) {
+// back: each car kind's own share of all that on its whole back end (`carBack` in a material's userData, from
+// src/cars/carback.js; Martin, 15 Dec 2026: "a 0.5x rear boot and lid and trunk (so the whole back end) mirror
+// multiplier to some of the cars for which it makes the situation a bit worse"). A uniform of the material's own, so no
+// program more; false: every car alike.
+export function carFacing({ side, rear, rglass, low, back = true } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
-  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n';
+  if (back) { HOOK.back = true; physHook(); }
+  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n';
   C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
   C.lights_fragment_maps += /* glsl */ `
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
@@ -465,6 +505,9 @@ export function carFacing({ side, rear, rglass, low } = CAR_FACING) {
 		float carK = mix( 1.0, ${f(side)}, carSide ) * ( 1.0 + ${f(rear - 1)} * carRear ) * ( 1.0 + ${f(rglass - 1)} * carGlass );
 		// (the back's bottom 30 cm, the bumper's lower half and the diffuser, much less, fading to all of it above)
 		carK *= 1.0 - ${f(1 - low)} * smoothstep( 0.1, 0.5, carN.z ) * ( 1.0 - smoothstep( 0.12, 0.4, vCarY ) );
+		#ifdef CAR_BACK
+			carK *= mix( 1.0, carBack, max( carRear, carGlass ) );
+		#endif
 		radiance *= carK;
 		#ifdef USE_CLEARCOAT
 			clearcoatRadiance *= carK;

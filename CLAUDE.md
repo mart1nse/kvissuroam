@@ -679,6 +679,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   audru"); Rapla keeps its own. `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
   without). A new track for the look follows Audru: its own haze, damp picture and grass colours.
 
+- The look's light part tried in Tartu (Martin, 15 Dec 2026: rolling the look out to other cities "perhaps with some
+  modifications on the slider per each city", "Let's go with tartu yep", then "i would like one city to stick to one look
+  ... still create some different looks for me to pick. dampness actually is out of the question ... also perhaps autumn").
+  Tartu is live, so only with `?rich=1` (`RICH_TARTU` in `src/city.js`; `LIGHT_LOOK` in `src/main.js` is what a Tartu
+  page takes: the finish, a town's haze, the sky's clouds and warmth, the fog's values, the fuller crowns). Nothing of
+  the tracks' heavier parts (mirror, damp, gloss, dust, wet car) and no damp in any of its looks. Its looks to pick
+  one from are `LOOK_OPTS` 2 to 5 (golden evening, clear day, overcast, autumn), buttons on `?tune=1`; when he picks,
+  that one becomes `LOOK_START` and the others go. Every look keeps the haze thick by 650 m at most and far things
+  kept to 900, so a computer draws to 1 km where it drew 5.2 (pieces in a frame a third fewer at seven views, triangles
+  a fifth); a phone loads 520 m anyway, so its memory does not drop (iPhone trip across town 740 / 717 MB at most,
+  Toomemägi lap 787 / 794): a phone saves memory only from a haze ending under about 440 m. The look's `autumn` and
+  `bare` (`TREE_LOOK` in `src/world/realtrees.js`, two values every tree program reads, 1 and 0 as before) turn the
+  broadleaves gold and thin the crowns. `node tools/tartu-look-shots.mjs <dir>` (dev server) takes Tartu's views with
+  what each draws; `q=rich=0` without, `q=opt=5` a look.
+
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any
 track picked, another car, watching somebody, the city button (a new page: the other city is its own map and its

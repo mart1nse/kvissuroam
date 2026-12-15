@@ -45,6 +45,8 @@ const ROWS = [
   ['dust', 'DUST AMOUNT', 0, 4, 0.1],
   ['speck', 'DUST SIZE', 0.1, 1.5, 0.05],
   ['leaves', 'DRIFTING LEAVES', 0, 1, 0.05],
+  ['autumn', 'AUTUMN (GOLD LEAVES)', 0, 4, 0.05],
+  ['bare', 'THINNER CROWNS', 0, 1.5, 0.05],
   ['curve', 'CONTRAST', 0, 0.9, 0.02],
   ['sat', 'COLOUR', 0.7, 1.5, 0.01],
   ['vig', 'DARK CORNERS', 0, 1.4, 0.02],

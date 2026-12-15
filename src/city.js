@@ -77,6 +77,11 @@ export const RAPLA = CITY === 'rapla';
 // add a separate key to test it out?"). Pärnu is live: without the key nothing of it is there.
 export const RICH_LOOK = (RAPLA && q.get('rich') !== '0') || (PARNU && q.get('rich') === '1');
 export const RICH_AUDRU = PARNU && RICH_LOOK;
+// Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
+// modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
+// picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
+// (the mirror, the damp, the tarmac's gloss, the crowns). Tartu is live: without the key nothing of it is there.
+export const RICH_TARTU = TARTU && q.get('rich') === '1';
 // every city a page may be in or go to, in the order they are shown, and how each is written
 export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];
 export const NAMES = { tartu: 'TARTU', tallinn: 'TALLINN', parnu: 'PÄRNU', rapla: 'RAPLA' };

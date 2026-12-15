@@ -1,5 +1,5 @@
 // The picture's finish (src/look.js) on every way a frame is drawn:
-//   node tools/look-test.mjs [port=5198]        (dev server; about 5 minutes)
+//   node tools/look-test.mjs [port=5198] [only=tartu,tuned]        (dev server; about 5 minutes)
 //
 // Martin, 14 Dec 2026, minutes after the finish went to Rapla: "whoopsie, black screen". The frame's own picture had an
 // edge-smoothed buffer of one format and a texture of another, which a graphics card refuses to resolve, so on every
@@ -11,6 +11,7 @@
 //   phone     a phone, the frame drawn smaller and stretched by the finish
 //   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
 //   audru     the whole look at the Audru circuit (?rich=1 on a Pärnu page), smoothed and as a phone; and Pärnu without it
+//   tartu     the look's light part in Tartu (?rich=1 on a Tartu page: the finish and a town's haze), smoothed and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
@@ -36,6 +37,9 @@ const CASES = [
   ['audru', 'audru=1&city=parnu&rich=1&aatest', false, true, 4],
   ['audruPhone', 'audru=1&city=parnu&rich=1', true, true, 0],
   ['parnu', 'audru=1&city=parnu&aatest', false, false, null],
+  // (Tartu's trial of the look's light part, ?rich=1 on a Tartu page, 15 Dec 2026: the finish and a town's haze, no mirror)
+  ['tartu', 'city=tartu&rich=1&aatest', false, true, 4],
+  ['tartuPhone', 'city=tartu&rich=1', true, true, 0],
   ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
@@ -54,7 +58,9 @@ const reader = await b.newPage();            // (a page of its own to read the p
 await reader.goto('about:blank');
 const bad = [], out = {};
 const check = (name, ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad.push(`${name}: ${what}`); };
-for (const [name, q, phone, on, samples] of CASES) {
+// (only=tartu,tuned: those cases alone)
+const ONLY = arg('only', '') ? arg('only', '').split(',') : null;
+for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.includes(n))) {
   const p = await b.newPage(phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } });
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
@@ -97,7 +103,7 @@ for (const [name, q, phone, on, samples] of CASES) {
   out[name] = { ...r, ...pic };
   // the car's paint mirroring the place (src/reflect.js): a Rapla page or Audru's trial (?rich=1) only (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
-  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q)) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  if (((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q)) && !/city=tartu/.test(q)) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
@@ -150,7 +156,7 @@ for (const [name, q, phone, on, samples] of CASES) {
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 38 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 38, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 40 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 40, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);
@@ -173,6 +179,7 @@ for (const [name, q, phone, on, samples] of CASES) {
 // five programs more (the fifth: the lens's one pixel)
 for (const name of ['plain', 'smoothed']) {
   const a = out[name], w = out.without;
+  if (!a || !w) continue;
   check(name, Math.abs(a.mean - w.mean) < 0.25 * w.mean, `about as bright as without the finish (${a.mean.toFixed(1)} against ${w.mean.toFixed(1)})`);
   check(name, a.programs - w.programs >= 5 && a.programs - w.programs <= 6, `the finish's own programs and no more (${a.programs - w.programs} more than without, 5 its own)`);
 }

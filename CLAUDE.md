@@ -530,6 +530,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   changes; drops in cells of 3 cm bend the surface the mirror is read by and give way to a wet film where a drop would
   be under a pixel; the dirt is a splatter of noise. No picture, nothing drawn. `__game.carwet().set({ wet: [rear, top,
   side, low], dirt: [...], mud })` to try a state.
+  Round two the same evening (he: "the first specs seemes like some feeckles o white dirt ... the later larger drops
+  were perhaps too big or fela bit blistery", and "the wheels did not get dirty and also not the exhaust pipe ... the
+  pattern on the side should perhaps follow the tires and spray"): a drop is drawn only from about two pixels of radius
+  (smaller, it is the wet sheen), beads in two sizes, flat on top and bent at the edge, a satin mist on the clear coat
+  and a milky veil on the glass between them; the lines are in every STANDARD material (the wheels, lamps, exhausts
+  and trim too: the standard materials' shared hook is wrapped as well), and the sides take each tyre's fan of spray
+  from the arch backwards (`WET.wheel`: half the wheelbase and the wheel's radius). Dirt builds at 0.6 of the first rate.
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of

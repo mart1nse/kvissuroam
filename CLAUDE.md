@@ -303,6 +303,8 @@ enough to make that happen at DRIVE.
   its source, see the tool's head) encodes every tile beside its JPG, y-flipped, and sets `ortho.ktx2` in the city's
   meta.json; run it after any new ortho bake. The JPGs stay as the fallback (`?ktx2=0`, and a page whose card or worker
   cannot take them). The perf check's memory count takes every picture at 4 bytes a pixel, so it does not see this.
+  The far ground's `overview.jpg` too, on a computer (`overview.ktx2`, square in a power of two, made by the same tool;
+  Tartu's 69 MB on the card is 22; `?ktxov=0` the JPG). A phone keeps the JPG: its page shrinks it to a small copy.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
   (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to

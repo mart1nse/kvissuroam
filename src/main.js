@@ -1618,6 +1618,7 @@ async function boot() {
   if (PLANTED.length) world.addBushes(PLANTED);    // hand-laid hedges and shrub beds as the map's leafy lumps (src/world/plantings.js)
   quality.coarseStep = coarseStep();
   if (tightPhone || params.has('tilepad')) quality.tilePad = +params.get('tilepad') || 120;   // (see tightRest)
+  quality.packedOverview = !shrinker;               // (the far ground's overview packed on a computer; a phone shrinks its JPG)
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
   bar.style.width = '88%';

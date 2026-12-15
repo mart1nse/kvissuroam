@@ -288,7 +288,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       const c = renderer.properties.get(rest.texture);
       b.__webglTexture = c.__webglTexture; floorHidden = floorRest;
       c.__webglTexture = t; floorRest = k;
-      sinceChange = 0;
+      // (and the fade starts from the old picture in the very next frame: the fade's figure was worked out before
+      // this change in the same call, so the next frame showed the new picture whole, then the old one again, then
+      // the fade; one frame's flash at each change on his Mac's recording, 15 Dec 2026)
+      sinceChange = 0; if (FADE) ENV_FADE.k.value = 0;
     } else { b.__webglTexture = t; floorHidden = k; }
   }
   // The way straight down is the sky's dark floor times the look's `mirror`, the same in every round: written into

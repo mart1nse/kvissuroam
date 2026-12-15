@@ -4552,6 +4552,189 @@ function dragPhotoCars(poses, draw) {
     if (was) { g.position.copy(was[0]); g.rotation.copy(was[1]); g.visible = was[2]; }
   }
 }
+// The chase camera and its other views while driving (moved out of frame, which is near V8's 60 KB limit for its best
+// compiler: tools/fast-code.cjs). tg: the car it follows; WV: the watched car, if any.
+function driveCam(tg, speed, dt, rawDt, WV) {
+  // Everything here eases a few rig numbers (heading, distance, height, slope) and then places the
+  // camera exactly from them. Easing the camera's position instead leaves it trailing the car by a
+  // length that depends on the frame time, so at speed every uneven frame nudged the view back or forth.
+  const ease = (rate) => 1 - Math.exp(-rate * dt);
+  let d = tg.yaw - camYaw;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  // (a car being thrown over by a wall, cars/crash.js: the view holds its heading, and comes round behind the car
+  // once it stands again; landed end over end it faces back the way it came)
+  if (!tg.crash) camYaw += d * ease(3 + speed * 0.08);
+  const cx = Math.sin(camYaw), cz = -Math.cos(camYaw);
+  // a street photo is narrower than the game's view, so over photos the camera backs off and zooms in
+  const pm = photos?.mix ?? 0;
+  // (a bus sets its own rig: further back and higher, so its 12 metres fit the view)
+  const cs = tg.spec.cam || {};
+  // under a ceiling (a tunnel's, world.ceilAt: the Pirita velodrome's underpass, Martin 1 Dec "adjust camera angles in
+  // there so you are able to see in it") the rig comes in closer and down to under it, from a little before the car
+  // goes in until a little after it is out
+  const roofOver = (x, z) => world.ceilAt(x, z, tg.y + 0.3);
+  const roofNear = Math.min(roofOver(tg.x, tg.z), roofOver(tg.x + Math.sin(tg.yaw) * 7, tg.z - Math.cos(tg.yaw) * 7), roofOver(tg.x - cx * 4, tg.z - cz * 4)) < Infinity ? 1 : 0;
+  camRoof = camSnap ? roofNear : camRoof + (roofNear - camRoof) * ease(3);
+  // (CLOSE: 0.715 of the distance (0.68 for an hour: "move the close chase just a bit back again, somewhere in the middle"), half as much more of it with speed, and the eye a seventh lower, eased over half a second
+  // either way; a quarter lower and 0.75 at first, Martin: "move it a bit higher", then "just a touch closer. Do not reduce
+  // the height. Also reduce the amount of how much the distance grows out when speed grows")
+  const wantClose = camView === 'close' || (!!WV && (camView === 'bonnet' || camView === 'bumper')) ? 1 : 0;
+  closeMix = camSnap ? wantClose : closeMix + (wantClose - closeMix) * ease(5);
+  const near = smooth(closeMix);
+  // (the regular chase 10 cm further back and a fifth more pull-back with speed, Martin 15 Dec: "move it 10cm more back
+  // and allow it to go more out when speed increases. allow 20% more than now"; CLOSE kept as it was)
+  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.7 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
+  const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
+  // how steeply the ground falls away ahead (positive downhill), read off the ground itself
+  if (!tg.airborne && !tg.inWater) {
+    const gy = tg.y + 0.4;
+    const fall = (world.groundAt(tg.x - cx * 4, tg.z - cz * 4, gy) - world.groundAt(tg.x + cx * 4, tg.z + cz * 4, gy)) / 8;
+    camSlope += (Math.max(-0.3, Math.min(0.3, fall)) - camSlope) * ease(2.5);
+  }
+  const camSnap0 = camSnap;
+  if (camSnap) { camSnap = false; camDist = wantDist; camY = top; camSlope = 0; }
+  else {
+    camDist += (wantDist - camDist) * ease(5);
+    // (a car falling or rising fast, off the TV tower's terrace say: the height eased alone trails it by its speed
+    // over 10, five metres at 180 km/h down, and the car left the view at the bottom, Martin 30 Nov. From 6 m/s up
+    // or down the rig is carried along with the car, all of its move from 12 m/s, and eases only the rest; bumps
+    // and kerbs are far slower than that and keep their easing)
+    const dy = top - camTop0, vy = Math.abs(dy) / Math.max(dt, 1e-3);
+    if (vy > 6 && Math.abs(dy) < 6) camY += dy * Math.min(1, (vy - 6) / 6);
+    camY += (top - camY) * ease(10);
+    if (Math.abs(top - camY) > 6) camY = top;
+  }
+  camTop0 = top;
+  // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
+  const down = Math.max(0, camSlope);
+  const eye = (2.35 + (cs.up ?? 0)) * (1 - 0.14 * near), eyeLook = (1.15 + (cs.look ?? 0)) * (1 - 0.12 * near);
+  camPos.set(tg.x - cx * camDist, camY + eye + (1.9 - eye) * camRoof + camDist * down * 1.35 * (1 - camRoof), tg.z - cz * camDist);
+  // (kept over the ground under it; in a tunnel not lifted by the deck beside it, and kept under the ceiling)
+  const floor = world.heightAt(camPos.x, camPos.z) + 0.9, ceil = camRoof > 0 ? roofOver(camPos.x, camPos.z) : Infinity;
+  if (camPos.y < floor && !(camRoof > 0.3 && floor > tg.y + 1.8)) camPos.y = floor;
+  if (camPos.y > ceil - 0.35) camPos.y = Math.max(ceil - 0.35, tg.y + 0.8);
+  // (in there it looks further along, over the roof, down the tunnel)
+  const ahead = 2 + 6 * camRoof;
+  camLook.set(tg.x + cx * ahead, camY + eyeLook + (1.05 - eyeLook) * camRoof - down * 3 * (1 - camRoof), tg.z + cz * ahead);
+  // above 150 km/h the view stretches a touch more and the edges close in a little
+  const fast = Math.min(1, Math.max(0, (speed - 41.7) / 33));
+  let warp = fast * fast * (3 - 2 * fast);
+  let wantFov = (58 + Math.min(speed, 60) * 0.22 + warp * 4) * (1 - 0.3 * pm);
+  const fx = Math.sin(tg.yaw), fz = -Math.cos(tg.yaw);
+  if (ctl.look && !board?.open) {
+    // B held: look back from just in front of the car's nose, over the roof down the road behind. The rig
+    // swings on the chase camera's eased heading (camYaw), so in a turn it drags behind the car a little
+    // instead of being bolted to it.
+    const half = tg.halfLen;
+    camPos.set(tg.x + cx * (half + 6.5), tg.y + 2.7 + (cs.up ?? 0) * 0.5, tg.z + cz * (half + 6.5));
+    camPos.y = Math.max(camPos.y, world.heightAt(camPos.x, camPos.z) + 0.9);
+    camLook.set(tg.x - cx * 18, tg.y + 0.9, tg.z - cz * 18);
+    wantFov = 62; warp = 0; camSwoop = 0;
+  } else {
+    droneMix = Math.max(0, Math.min(1, droneMix + (camView === 'drone' ? dt : -dt) / VIEW_BLEND));
+  }
+  const dw = ctl.look && !board?.open ? 0 : smooth(droneMix);
+  if (dw > 0) {
+    // A drone following the car from above, set back so the road coming up shows. It turns with the
+    // direction the car is travelling, averaged over a few seconds: a donut or a quick swerve averages
+    // out to almost nothing and barely moves it, and once the car settles on a new heading it swings
+    // round smoothly.
+    if (speed > 1) {
+      // (backing up, the way the car faces counts, so reversing out of a spot does not turn the view round)
+      const sg = tg.vx < -0.5 ? -1 : 1;
+      const tx = sg * (Math.sin(tg.yaw) * tg.vx + Math.cos(tg.yaw) * tg.vy), tz = sg * (-Math.cos(tg.yaw) * tg.vx + Math.sin(tg.yaw) * tg.vy);
+      const k = 1 - Math.exp(-dt / 2.2);
+      droneDir.x += (tx / speed * Math.min(1, speed / 4) - droneDir.x) * k;
+      droneDir.y += (tz / speed * Math.min(1, speed / 4) - droneDir.y) * k;
+    }
+    const sure = Math.min(1, Math.hypot(droneDir.x, droneDir.y));
+    if (sure > 0.05) {
+      let dd = Math.atan2(droneDir.x, -droneDir.y) - droneYaw;
+      dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+      droneYaw += dd * (1 - Math.exp(-dt * 1.4 * sure * sure));
+    }
+    const dx = Math.sin(droneYaw), dz = -Math.cos(droneYaw);
+    const h = 30 + Math.min(speed, 60) * 0.3, ahead = 12 + Math.min(speed, 60) * 0.5;
+    camPos.lerp(dronePos.set(tg.x - dx * h * 0.55, camY + h, tg.z - dz * h * 0.55), dw);
+    camLook.lerp(droneLook.set(tg.x + dx * ahead, camY, tg.z + dz * ahead), dw);
+    wantFov += (55 - wantFov) * dw; warp *= 1 - dw;
+  }
+  // BONNET and BUMPER: bolted to the body as it is drawn (its lean on the springs too), no easing in or out: a cut, as
+  // a broadcast's onboard. Our own car only: watching somebody, those two are CLOSE (their model's shape is not ours to read)
+  eyeOn = false;
+  if ((camView === 'bonnet' || camView === 'bumper') && !WV && !(ctl.look && !board?.open) && model) {
+    eyeOn = carCams.pose(camView, model, elapsed, camPos, camLook);
+    if (eyeOn) { wantFov = (camView === 'bonnet' ? 64 : 68) + warp * 4; camSwoop = 0; }
+  }
+  // Waiting on the drag strip's line (Martin 27 Nov 2026: "raise the camera and tilt it around a bit, so you can see if
+  // someone has arrived. always try to show at least half of the other car's place too. cam lock to usual driving
+  // screen once it is starting"): the view rises behind the two lanes and swings slowly from side to side round a
+  // point between our car and the other lane's spot, so both stay in the picture; when the tree starts it is the
+  // chase view again within about half a second (a race of two: once its hold is over, Martin 28 Nov, see HOLD_S in
+  // src/race/drag.js).
+  const wvw = drag?.waitView, wOn = !!wvw && !(ctl.look && !board?.open) && !WV;
+  if (wvw) { dragWait.x = wvw.x; dragWait.z = wvw.z; dragWait.ox = wvw.ox; dragWait.oz = wvw.oz; dragWait.yaw = wvw.yaw; }
+  // (eased by the wall clock: on a slow computer the game's own runs slower, and the view must be down by green)
+  dragWait.k += ((wOn ? 1 : 0) - dragWait.k) * (1 - Math.exp(-(wOn ? 0.8 : 6) * Math.min(rawDt, 0.25)));
+  if (!wOn && dragWait.k < 0.002) { dragWait.k = 0; dragWait.t = 0; }
+  if (dragWait.k > 0) {
+    const W = dragWait;
+    if (wOn) W.t += dt;
+    // (straight behind at first, then about 30 degrees to either side and back over some 18 s, the height
+    // breathing a little, round the point midway between the two lanes; looking down past it, so both spots sit
+    // a little above the middle of the picture, clear of the map and the question at the bottom)
+    const mx = (W.x + W.ox) / 2, mz = (W.z + W.oz) / 2, gy = world.heightAt(mx, mz);
+    const a = W.yaw + Math.sin(W.t * 0.35) * 0.5, ax = Math.sin(a), az = -Math.cos(a);
+    // (6.6 m up, was 5.6: above the start arch's beam since it came down to 4.3 m clear, 2 Dec; the cars seen under it)
+    dragWaitPos.set(mx - ax * 12.5, gy + 6.6 + Math.sin(W.t * 0.23) * 0.5, mz - az * 12.5);
+    dragWaitLook.set(mx + ax, gy - 1.2, mz + az);
+    const k = smooth(W.k);
+    camPos.lerp(dragWaitPos, k); camLook.lerp(dragWaitLook, k);
+  }
+  // On the TV tower's lift (Martin 29 Nov: "when going with the lift, bring the camera back and higher and turn around
+  // slowly showing the panorama views"): the view stands 16 m back and 8 m up and goes round the car at about a
+  // turn a minute, looking out past it; eased in over a second or so, back to the chase view as the car is let go.
+  const lOn = !!teletorn?.lift.carried() && !(ctl.look && !board?.open) && !WV;
+  // (from a little to one side of the tower, turning away from it, so the most of the ride looks out over the city)
+  if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; liftCam.w = 0; liftCam.dir = 1; }
+  liftCam.k += ((lOn ? 1 : 0) - liftCam.k) * (1 - Math.exp(-(lOn ? 0.9 : 2) * Math.min(rawDt, 0.25)));
+  if (!lOn && liftCam.k < 0.002) liftCam.k = 0;
+  if (liftCam.k > 0) {
+    if (lOn) {
+      // (Martin 30 Nov: "make left button rotate the camera left and right to the right": steering turns the view
+      // round at up to about 50 degrees a second; let go, it drifts on slowly the way it was last turned)
+      const st = board?.open || setup.isOpen ? 0 : (ctl.right || 0) - (ctl.left || 0);
+      if (Math.abs(st) > 0.05) liftCam.dir = Math.sign(st);
+      const want = Math.abs(st) > 0.05 ? st * 0.9 : liftCam.dir * 0.11 * Math.min(1, liftCam.t / 3);
+      liftCam.w += (want - liftCam.w) * (1 - Math.exp(-5 * Math.min(rawDt, 0.25)));
+      liftCam.t += dt; liftCam.a += dt * liftCam.w;
+    }
+    const a = liftCam.a, ax = Math.sin(a), az = -Math.cos(a);
+    liftPos.set(tg.x - ax * 16, tg.y + 8, tg.z - az * 16);
+    teletorn.lift.clear(liftPos);
+    liftPos.y = Math.max(liftPos.y, world.heightAt(liftPos.x, liftPos.z) + 2);
+    liftLook.set(tg.x + ax * 10, tg.y - 0.5, tg.z + az * 10);
+    const k = smooth(liftCam.k);
+    camPos.lerp(liftPos, k); camLook.lerp(liftLook, k);
+    wantFov += (64 - wantFov) * k;
+  }
+  // 5 / 6: round to the car's side from whichever of those it is (B held looks back as ever)
+  if (camSnap0) sideCam.snap();
+  const sv = sideCam.update(tg, camYaw, dt, camera.aspect, camPos, camLook, !(ctl.look && !board?.open));
+  if (sv.w > 0) { wantFov += (sv.fov - wantFov) * sv.w; warp *= 1 - sv.w; }
+  tunnel += (warp - tunnel) * Math.min(1, dt * 2);
+  if (flyIn) {
+    flyIn.t = Math.min(1, flyIn.t + dt / FLY_IN);
+    const k = smooth(flyIn.t), ky = smooth(Math.max(0, (flyIn.t - 0.12) / 0.88));   // stay up a moment, then drop in
+    camera.position.set(
+      flyIn.from.x + (camPos.x - flyIn.from.x) * k,
+      flyIn.from.y + (camPos.y - flyIn.from.y) * ky,
+      flyIn.from.z + (camPos.z - flyIn.from.z) * k);
+    camera.fov = flyIn.fov + (wantFov - flyIn.fov) * k;
+  } else if (camSwoop > 0) { camSwoop -= dt; camera.position.lerp(camPos, ease(8)); }
+  else camera.position.copy(camPos);
+  if (!flyIn) camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 3);
+}
 function frame(ts) {
   requestAnimationFrame(frame);
   if (tabAside) return;                       // (another tab plays: nothing drawn or worked out here, see standAside)
@@ -4861,185 +5044,7 @@ function frame(ts) {
   if (WV && watch.takeSnap()) { camYaw = tg.yaw; camSnap = true; droneYaw = tg.yaw; droneDir.set(Math.sin(tg.yaw), -Math.cos(tg.yaw)); camSwoop = 0; }
   const speed = Math.hypot(tg.vx, tg.vy);
   if (mode === 'drive') {
-    // Everything here eases a few rig numbers (heading, distance, height, slope) and then places the
-    // camera exactly from them. Easing the camera's position instead leaves it trailing the car by a
-    // length that depends on the frame time, so at speed every uneven frame nudged the view back or forth.
-    const ease = (rate) => 1 - Math.exp(-rate * dt);
-    let d = tg.yaw - camYaw;
-    d = Math.atan2(Math.sin(d), Math.cos(d));
-    // (a car being thrown over by a wall, cars/crash.js: the view holds its heading, and comes round behind the car
-    // once it stands again; landed end over end it faces back the way it came)
-    if (!tg.crash) camYaw += d * ease(3 + speed * 0.08);
-    const cx = Math.sin(camYaw), cz = -Math.cos(camYaw);
-    // a street photo is narrower than the game's view, so over photos the camera backs off and zooms in
-    const pm = photos?.mix ?? 0;
-    // (a bus sets its own rig: further back and higher, so its 12 metres fit the view)
-    const cs = tg.spec.cam || {};
-    // under a ceiling (a tunnel's, world.ceilAt: the Pirita velodrome's underpass, Martin 1 Dec "adjust camera angles in
-    // there so you are able to see in it") the rig comes in closer and down to under it, from a little before the car
-    // goes in until a little after it is out
-    const roofOver = (x, z) => world.ceilAt(x, z, tg.y + 0.3);
-    const roofNear = Math.min(roofOver(tg.x, tg.z), roofOver(tg.x + Math.sin(tg.yaw) * 7, tg.z - Math.cos(tg.yaw) * 7), roofOver(tg.x - cx * 4, tg.z - cz * 4)) < Infinity ? 1 : 0;
-    camRoof = camSnap ? roofNear : camRoof + (roofNear - camRoof) * ease(3);
-    // (CLOSE: 0.715 of the distance (0.68 for an hour: "move the close chase just a bit back again, somewhere in the middle"), half as much more of it with speed, and the eye a seventh lower, eased over half a second
-    // either way; a quarter lower and 0.75 at first, Martin: "move it a bit higher", then "just a touch closer. Do not reduce
-    // the height. Also reduce the amount of how much the distance grows out when speed grows")
-    const wantClose = camView === 'close' || (!!WV && (camView === 'bonnet' || camView === 'bumper')) ? 1 : 0;
-    closeMix = camSnap ? wantClose : closeMix + (wantClose - closeMix) * ease(5);
-    const near = smooth(closeMix);
-    // (the regular chase 10 cm further back and a fifth more pull-back with speed, Martin 15 Dec: "move it 10cm more back
-    // and allow it to go more out when speed increases. allow 20% more than now"; CLOSE kept as it was)
-    const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.7 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
-    const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
-    // how steeply the ground falls away ahead (positive downhill), read off the ground itself
-    if (!tg.airborne && !tg.inWater) {
-      const gy = tg.y + 0.4;
-      const fall = (world.groundAt(tg.x - cx * 4, tg.z - cz * 4, gy) - world.groundAt(tg.x + cx * 4, tg.z + cz * 4, gy)) / 8;
-      camSlope += (Math.max(-0.3, Math.min(0.3, fall)) - camSlope) * ease(2.5);
-    }
-    const camSnap0 = camSnap;
-    if (camSnap) { camSnap = false; camDist = wantDist; camY = top; camSlope = 0; }
-    else {
-      camDist += (wantDist - camDist) * ease(5);
-      // (a car falling or rising fast, off the TV tower's terrace say: the height eased alone trails it by its speed
-      // over 10, five metres at 180 km/h down, and the car left the view at the bottom, Martin 30 Nov. From 6 m/s up
-      // or down the rig is carried along with the car, all of its move from 12 m/s, and eases only the rest; bumps
-      // and kerbs are far slower than that and keep their easing)
-      const dy = top - camTop0, vy = Math.abs(dy) / Math.max(dt, 1e-3);
-      if (vy > 6 && Math.abs(dy) < 6) camY += dy * Math.min(1, (vy - 6) / 6);
-      camY += (top - camY) * ease(10);
-      if (Math.abs(top - camY) > 6) camY = top;
-    }
-    camTop0 = top;
-    // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
-    const down = Math.max(0, camSlope);
-    const eye = (2.35 + (cs.up ?? 0)) * (1 - 0.14 * near), eyeLook = (1.15 + (cs.look ?? 0)) * (1 - 0.12 * near);
-    camPos.set(tg.x - cx * camDist, camY + eye + (1.9 - eye) * camRoof + camDist * down * 1.35 * (1 - camRoof), tg.z - cz * camDist);
-    // (kept over the ground under it; in a tunnel not lifted by the deck beside it, and kept under the ceiling)
-    const floor = world.heightAt(camPos.x, camPos.z) + 0.9, ceil = camRoof > 0 ? roofOver(camPos.x, camPos.z) : Infinity;
-    if (camPos.y < floor && !(camRoof > 0.3 && floor > tg.y + 1.8)) camPos.y = floor;
-    if (camPos.y > ceil - 0.35) camPos.y = Math.max(ceil - 0.35, tg.y + 0.8);
-    // (in there it looks further along, over the roof, down the tunnel)
-    const ahead = 2 + 6 * camRoof;
-    camLook.set(tg.x + cx * ahead, camY + eyeLook + (1.05 - eyeLook) * camRoof - down * 3 * (1 - camRoof), tg.z + cz * ahead);
-    // above 150 km/h the view stretches a touch more and the edges close in a little
-    const fast = Math.min(1, Math.max(0, (speed - 41.7) / 33));
-    let warp = fast * fast * (3 - 2 * fast);
-    let wantFov = (58 + Math.min(speed, 60) * 0.22 + warp * 4) * (1 - 0.3 * pm);
-    const fx = Math.sin(tg.yaw), fz = -Math.cos(tg.yaw);
-    if (ctl.look && !board?.open) {
-      // B held: look back from just in front of the car's nose, over the roof down the road behind. The rig
-      // swings on the chase camera's eased heading (camYaw), so in a turn it drags behind the car a little
-      // instead of being bolted to it.
-      const half = tg.halfLen;
-      camPos.set(tg.x + cx * (half + 6.5), tg.y + 2.7 + (cs.up ?? 0) * 0.5, tg.z + cz * (half + 6.5));
-      camPos.y = Math.max(camPos.y, world.heightAt(camPos.x, camPos.z) + 0.9);
-      camLook.set(tg.x - cx * 18, tg.y + 0.9, tg.z - cz * 18);
-      wantFov = 62; warp = 0; camSwoop = 0;
-    } else {
-      droneMix = Math.max(0, Math.min(1, droneMix + (camView === 'drone' ? dt : -dt) / VIEW_BLEND));
-    }
-    const dw = ctl.look && !board?.open ? 0 : smooth(droneMix);
-    if (dw > 0) {
-      // A drone following the car from above, set back so the road coming up shows. It turns with the
-      // direction the car is travelling, averaged over a few seconds: a donut or a quick swerve averages
-      // out to almost nothing and barely moves it, and once the car settles on a new heading it swings
-      // round smoothly.
-      if (speed > 1) {
-        // (backing up, the way the car faces counts, so reversing out of a spot does not turn the view round)
-        const sg = tg.vx < -0.5 ? -1 : 1;
-        const tx = sg * (Math.sin(tg.yaw) * tg.vx + Math.cos(tg.yaw) * tg.vy), tz = sg * (-Math.cos(tg.yaw) * tg.vx + Math.sin(tg.yaw) * tg.vy);
-        const k = 1 - Math.exp(-dt / 2.2);
-        droneDir.x += (tx / speed * Math.min(1, speed / 4) - droneDir.x) * k;
-        droneDir.y += (tz / speed * Math.min(1, speed / 4) - droneDir.y) * k;
-      }
-      const sure = Math.min(1, Math.hypot(droneDir.x, droneDir.y));
-      if (sure > 0.05) {
-        let dd = Math.atan2(droneDir.x, -droneDir.y) - droneYaw;
-        dd = Math.atan2(Math.sin(dd), Math.cos(dd));
-        droneYaw += dd * (1 - Math.exp(-dt * 1.4 * sure * sure));
-      }
-      const dx = Math.sin(droneYaw), dz = -Math.cos(droneYaw);
-      const h = 30 + Math.min(speed, 60) * 0.3, ahead = 12 + Math.min(speed, 60) * 0.5;
-      camPos.lerp(dronePos.set(tg.x - dx * h * 0.55, camY + h, tg.z - dz * h * 0.55), dw);
-      camLook.lerp(droneLook.set(tg.x + dx * ahead, camY, tg.z + dz * ahead), dw);
-      wantFov += (55 - wantFov) * dw; warp *= 1 - dw;
-    }
-    // BONNET and BUMPER: bolted to the body as it is drawn (its lean on the springs too), no easing in or out: a cut, as
-    // a broadcast's onboard. Our own car only: watching somebody, those two are CLOSE (their model's shape is not ours to read)
-    eyeOn = false;
-    if ((camView === 'bonnet' || camView === 'bumper') && !WV && !(ctl.look && !board?.open) && model) {
-      eyeOn = carCams.pose(camView, model, elapsed, camPos, camLook);
-      if (eyeOn) { wantFov = (camView === 'bonnet' ? 64 : 68) + warp * 4; camSwoop = 0; }
-    }
-    // Waiting on the drag strip's line (Martin 27 Nov 2026: "raise the camera and tilt it around a bit, so you can see if
-    // someone has arrived. always try to show at least half of the other car's place too. cam lock to usual driving
-    // screen once it is starting"): the view rises behind the two lanes and swings slowly from side to side round a
-    // point between our car and the other lane's spot, so both stay in the picture; when the tree starts it is the
-    // chase view again within about half a second (a race of two: once its hold is over, Martin 28 Nov, see HOLD_S in
-    // src/race/drag.js).
-    const wvw = drag?.waitView, wOn = !!wvw && !(ctl.look && !board?.open) && !WV;
-    if (wvw) { dragWait.x = wvw.x; dragWait.z = wvw.z; dragWait.ox = wvw.ox; dragWait.oz = wvw.oz; dragWait.yaw = wvw.yaw; }
-    // (eased by the wall clock: on a slow computer the game's own runs slower, and the view must be down by green)
-    dragWait.k += ((wOn ? 1 : 0) - dragWait.k) * (1 - Math.exp(-(wOn ? 0.8 : 6) * Math.min(rawDt, 0.25)));
-    if (!wOn && dragWait.k < 0.002) { dragWait.k = 0; dragWait.t = 0; }
-    if (dragWait.k > 0) {
-      const W = dragWait;
-      if (wOn) W.t += dt;
-      // (straight behind at first, then about 30 degrees to either side and back over some 18 s, the height
-      // breathing a little, round the point midway between the two lanes; looking down past it, so both spots sit
-      // a little above the middle of the picture, clear of the map and the question at the bottom)
-      const mx = (W.x + W.ox) / 2, mz = (W.z + W.oz) / 2, gy = world.heightAt(mx, mz);
-      const a = W.yaw + Math.sin(W.t * 0.35) * 0.5, ax = Math.sin(a), az = -Math.cos(a);
-      // (6.6 m up, was 5.6: above the start arch's beam since it came down to 4.3 m clear, 2 Dec; the cars seen under it)
-      dragWaitPos.set(mx - ax * 12.5, gy + 6.6 + Math.sin(W.t * 0.23) * 0.5, mz - az * 12.5);
-      dragWaitLook.set(mx + ax, gy - 1.2, mz + az);
-      const k = smooth(W.k);
-      camPos.lerp(dragWaitPos, k); camLook.lerp(dragWaitLook, k);
-    }
-    // On the TV tower's lift (Martin 29 Nov: "when going with the lift, bring the camera back and higher and turn around
-    // slowly showing the panorama views"): the view stands 16 m back and 8 m up and goes round the car at about a
-    // turn a minute, looking out past it; eased in over a second or so, back to the chase view as the car is let go.
-    const lOn = !!teletorn?.lift.carried() && !(ctl.look && !board?.open) && !WV;
-    // (from a little to one side of the tower, turning away from it, so the most of the ride looks out over the city)
-    if (lOn && liftCam.k === 0) { liftCam.a = teletorn.lift.towerYaw(tg.x, tg.z) + 0.9; liftCam.t = 0; liftCam.w = 0; liftCam.dir = 1; }
-    liftCam.k += ((lOn ? 1 : 0) - liftCam.k) * (1 - Math.exp(-(lOn ? 0.9 : 2) * Math.min(rawDt, 0.25)));
-    if (!lOn && liftCam.k < 0.002) liftCam.k = 0;
-    if (liftCam.k > 0) {
-      if (lOn) {
-        // (Martin 30 Nov: "make left button rotate the camera left and right to the right": steering turns the view
-        // round at up to about 50 degrees a second; let go, it drifts on slowly the way it was last turned)
-        const st = board?.open || setup.isOpen ? 0 : (ctl.right || 0) - (ctl.left || 0);
-        if (Math.abs(st) > 0.05) liftCam.dir = Math.sign(st);
-        const want = Math.abs(st) > 0.05 ? st * 0.9 : liftCam.dir * 0.11 * Math.min(1, liftCam.t / 3);
-        liftCam.w += (want - liftCam.w) * (1 - Math.exp(-5 * Math.min(rawDt, 0.25)));
-        liftCam.t += dt; liftCam.a += dt * liftCam.w;
-      }
-      const a = liftCam.a, ax = Math.sin(a), az = -Math.cos(a);
-      liftPos.set(tg.x - ax * 16, tg.y + 8, tg.z - az * 16);
-      teletorn.lift.clear(liftPos);
-      liftPos.y = Math.max(liftPos.y, world.heightAt(liftPos.x, liftPos.z) + 2);
-      liftLook.set(tg.x + ax * 10, tg.y - 0.5, tg.z + az * 10);
-      const k = smooth(liftCam.k);
-      camPos.lerp(liftPos, k); camLook.lerp(liftLook, k);
-      wantFov += (64 - wantFov) * k;
-    }
-    // 5 / 6: round to the car's side from whichever of those it is (B held looks back as ever)
-    if (camSnap0) sideCam.snap();
-    const sv = sideCam.update(tg, camYaw, dt, camera.aspect, camPos, camLook, !(ctl.look && !board?.open));
-    if (sv.w > 0) { wantFov += (sv.fov - wantFov) * sv.w; warp *= 1 - sv.w; }
-    tunnel += (warp - tunnel) * Math.min(1, dt * 2);
-    if (flyIn) {
-      flyIn.t = Math.min(1, flyIn.t + dt / FLY_IN);
-      const k = smooth(flyIn.t), ky = smooth(Math.max(0, (flyIn.t - 0.12) / 0.88));   // stay up a moment, then drop in
-      camera.position.set(
-        flyIn.from.x + (camPos.x - flyIn.from.x) * k,
-        flyIn.from.y + (camPos.y - flyIn.from.y) * ky,
-        flyIn.from.z + (camPos.z - flyIn.from.z) * k);
-      camera.fov = flyIn.fov + (wantFov - flyIn.fov) * k;
-    } else if (camSwoop > 0) { camSwoop -= dt; camera.position.lerp(camPos, ease(8)); }
-    else camera.position.copy(camPos);
-    if (!flyIn) camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 3);
+    driveCam(tg, speed, dt, rawDt, WV);
   } else if (intro) {
     introFocus = intro.step(dt, camPos, camLook);
     camera.position.copy(camPos);

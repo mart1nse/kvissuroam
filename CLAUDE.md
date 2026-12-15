@@ -715,6 +715,11 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   past the edge (`RIDGES` in `supermoto.js`, `createRidges` from `src/race/rxridges.js` loaded only when built, now with
   `colours` and `glow`: pastel neon pink with a violet word and a cyan sun, a little of it shining unlit). Pushed or
   driven over as at Audru; H and the garage stand them up (`rplSm.ridges`, `resetRidges` in `src/main.js`).
+  The same afternoon ("use the same ski pyramids and one tire in the center approach for two other turns aswell. also,
+  you can convert the lone tire to a stacked tyres in wrapping. use the already created item that used on main
+  track"): the right hander in the wood and the last hairpin have rows of them too (`RIDGE_BENDS`), and each of the
+  three bends' one apex item is the KART track's wrapped bundle (`APEX` in `supermoto.js`, given to kart.js's `WRAP`
+  list as `SM_WRAPS`, so the kart track's build, shoving and mending carry them). The first bend keeps its tyre row.
 - The bridge starts later and the gravel is tidied (Martin, late the same evening, a red line drawn from the paddock's
   ground up to the deck and an outline at its far foot: "add tarmac when coming down the bridge to the light blue area.
   convert the bridge gravel to act as gravel. make the transition from gravel to the bridge ... smoooth, the pridge is

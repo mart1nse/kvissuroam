@@ -32,6 +32,7 @@ import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { givingWall, looseTyres } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
+import { WRAP_R } from './wraps.js';
 import SM from '../../race/raplasm.json';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
@@ -168,8 +169,14 @@ function paint(vectors) {
 // ---- the lorry tyres laid flat by the gravel: along the inside of each bend, and one each side of a jump's top
 // (the jumps' tops: the course points tools/race/rapla-sm-ground.py prints)
 const JUMPS = [66, 110, 126, 191, 252, 280];
-// (the second bend keeps only its apex's tyre: the rest of its inside is a row of ski pyramids, RIDGES below)
-const BENDS = [[22, 46, 1, 3], [97, 97, 1, 5], [140, 162, -1, 4], [212, 244, 1, 4]];      // from, to, the inside (1 left, -1 right), every so many metres, m further off (the air photo's own sand past the paint)
+// (the second bend, the right hander in the wood and the last hairpin are rows of ski pyramids, RIDGES below, with one
+// wrapped tyre stack at each apex, APEX)
+const BENDS = [[22, 46, 1, 3]];      // from, to, the inside (1 left, -1 right), every so many metres, m further off (the air photo's own sand past the paint)
+// the apexes' one item each: the KART track's own wrapped bundles (src/world/rpl/wraps.js, built and shoved by kart.js:
+// SM_WRAPS), not a lorry tyre (Martin 15 Dec 2026: "use the same ski pyramids and one tire in the center approach for
+// two other turns aswell. also, you can convert the lone tire to a stacked tyres in wrapping. use the already created
+// item that used on main track"): course point, its inside, red 1 / white 2
+const APEX = [[97, 1, 1], [151, -1, 2], [228, 1, 1]];
 const SOFT = 0.7;
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 const TYRES = (() => {
@@ -182,6 +189,8 @@ const TYRES = (() => {
   const J = out.length;
   // (the bends' tyres a metre clear of the gravel: Martin, "move the tires everywhere one meter away from the road (except jumps)")
   for (const [a, b, side, step, more = 0] of BENDS) for (let i = a; i <= b; i += step) { const n = out.length; put(i, side, 1 + more); if (out.length > n) out[n].clear = LORRY_R + 1 + SOFT + more; }
+  const A0 = out.length;
+  for (const [i, side, colour] of APEX) { const n = out.length; put(i, side, 1 + WRAP_R - LORRY_R); if (out.length > n) Object.assign(out[n], { clear: WRAP_R + 1 + SOFT, colour }); }
   // ...a metre clear of the gravel's edge wherever it runs, not only at the tyre's own course point: inside a bend whose
   // gravel is wider at the apex the points' ways to the left meet, and a tyre set out from one point lay on the gravel
   // that another's width had put there (Martin: "Move the tires aswell in the apex")
@@ -206,19 +215,25 @@ const TYRES = (() => {
       t.x += ux * (CLEAR - sd); t.z += uz * (CLEAR - sd); t.nx = -ux; t.nz = -uz;
     }
   }
-  for (let k = out.length - 1; k > J; k--) if (out.slice(J, k).some((t) => Math.hypot(t.x - out[k].x, t.z - out[k].z) < 1.6)) out.splice(k, 1);
+  for (let k = A0 - 1; k > J; k--) if (out.slice(J, k).some((t) => Math.hypot(t.x - out[k].x, t.z - out[k].z) < 1.6)) out.splice(k, 1);
   return out;
 })();
+// the apexes' wrapped stacks: [x, z, colour] as kart.js's WRAP list has them
+const APEX_AT = TYRES.filter((t) => t.colour);
+export const SM_WRAPS = APEX_AT.map((t) => [t.x, t.z, t.colour]);
+TYRES.splice(TYRES.length - APEX_AT.length, APEX_AT.length);
 let tyres = null;
-// ---- the second bend's inside: the cross-country ski pyramids of the Audru rallycross (src/race/rxridges.js) along the
-// gravel's edge as it is seen, in a pastel neon (Martin 15 Dec 2026, his red line round that bend: "leave only the middle
-// tire in the apex and replace the other tires with the crosscountry ski pyramids that we have in audru rallycross, this
-// time make them in a lighter neony color perhaps?"): 2.2 m apart at the apex, wider towards the ends as there, none
-// within 2 m of the apex's tyre
+// ---- the bends' insides: the cross-country ski pyramids of the Audru rallycross (src/race/rxridges.js) along the
+// gravel's edge as it is seen, in a pastel neon (Martin 15 Dec 2026, his red line round the second bend: "leave only the
+// middle tire in the apex and replace the other tires with the crosscountry ski pyramids that we have in audru
+// rallycross, this time make them in a lighter neony color perhaps?"; and that afternoon the right hander in the wood
+// and the last hairpin the same way): 2.2 m apart at the apex, wider towards the ends as there, none within 2 m of the
+// apex's stack
 const RIDGE_OUT = SOFT + 0.45;                     // m past the border: the gravel's paint ends, then half a ridge's room
-const RIDGES = (() => {
-  const a = 76, b = 120, apex = 97, edge = [];
-  for (let i = a; i <= b; i++) edge.push([SM.L[i][0] + NX[i] * RIDGE_OUT, SM.L[i][1] + NZ[i] * RIDGE_OUT, i]);
+const RIDGE_BENDS = [[76, 120, 97, 1], [136, 166, 151, -1], [210, 245, 228, 1]];       // from, to, apex, the inside
+const RIDGES = RIDGE_BENDS.flatMap(([a, b, apex, side]) => {
+  const B = side > 0 ? SM.L : SM.R, edge = [];
+  for (let i = a; i <= b; i++) edge.push([B[i][0] + NX[i] * side * RIDGE_OUT, B[i][1] + NZ[i] * side * RIDGE_OUT, i]);
   const acc = [0];
   for (let j = 1; j < edge.length; j++) acc.push(acc[j - 1] + Math.hypot(edge[j][0] - edge[j - 1][0], edge[j][1] - edge[j - 1][1]));
   const A = acc[apex - a], end = acc[acc.length - 1];
@@ -232,8 +247,8 @@ const RIDGES = (() => {
   const out = [];
   for (let s = A; s <= end - 0.7; s += step(s)) out.push(at(s));
   for (let s = A - step(A); s >= 0.7; s -= step(s)) out.push(at(s));
-  return out.filter((r) => TYRES.every((t) => Math.hypot(t.x - r.x, t.z - r.z) > LORRY_R + 1.4));
-})();
+  return out.filter((r) => TYRES.every((t) => Math.hypot(t.x - r.x, t.z - r.z) > LORRY_R + 1.4) && APEX_AT.every((t) => Math.hypot(t.x - r.x, t.z - r.z) > WRAP_R + 1.6));
+});
 const RIDGE_COLOURS = { body: '#ff7fd0', word: '#3a1f55', sun: '#5ff2ff' };
 
 

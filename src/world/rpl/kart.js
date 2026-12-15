@@ -30,7 +30,7 @@ import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
 import { wrapBundles, wrapBlocks, SHINE } from './wraps.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
-import { smDeckLow } from './supermoto.js';
+import { smDeckLow, SM_WRAPS } from './supermoto.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
 import { kerbShapes, kerbBumps, kerbMesh } from './kerbs.js';
@@ -132,6 +132,8 @@ const APEX = [[69.09, -26.74], [68.6, -29.76], [136.99, -115.01], [137.91, -117.
   [69.54, -141.74], [68.09, -139.83], [68.46, -95.91], [68.91, -92.81], [37.28, -79.29], [35.51, -80.94], [18.58, -136.42], [16.44, -137.11],
   [30.48, 44.46], [29.32, 45.23], [-1.71, -1.35], [-3.73, -2.45]];
 APEX.forEach(([x, z], k) => WRAP.push([x, z, k % 2 ? 2 : 1]));
+// and one at each apex of the supermoto loop's pyramid bends (src/world/rpl/supermoto.js)
+WRAP.push(...SM_WRAPS);
 // the black tyre rows, stacks of three: [x, z]
 const TYRES = [
   ...row([-24.2, 40.5], [-13.3, 64.2], 0.62),            // the paddock side of the pit lane

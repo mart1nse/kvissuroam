@@ -4,7 +4,7 @@ import { createRealTrees, TIER_NEAR } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
-import { TALLINN, RAPLA } from '../city.js';
+import { TALLINN, RAPLA, RICH_LOOK } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
@@ -624,6 +624,11 @@ export function treesFlat(on) {
 //   the shadow pass alone, so that pass draws a piece a species, as it did, and not one for each way.
 // The same trees are drawn where they are seen and shade what they shaded.
 const WAYS = 8, SHADE_MARGIN = 16;
+// The piece that casts casts from the tree's flat picture (Martin's Mac in fullscreen at Rapla, 15 Dec 2026: the leafy
+// trees' shadows were 130 thousand of a frame's triangles, to a shadow whose texels are 7 cm): the flat tree's sheets,
+// cut by the picture's cover, the same matrices. On the rich look's pages (Rapla, Audru's trial); `?treeshade=leafy`
+// the leafy trees' own.
+const FLAT_SHADE = RICH_LOOK && !/[?&]treeshade=leafy/.test(typeof location === 'undefined' ? '' : location.search);
 let shadeBox = null;            // { target, offset, half }: the sun's target (it goes with the car), the sun from there, half the box's width
 export function treeShadowBox(target, offset, half = 70) { shadeBox = target ? { target, offset, half } : null; }
 function shadowOnlyNear() { this.count = this.userData.shade; }
@@ -651,7 +656,8 @@ function treePools(real, world, opts) {
   const make = (type, b, cap) => {
     const sp = real[type], old = pool[type][b], shade = b === BINS;
     if (old) { group.remove(old); old.dispose(); }
-    const im = new THREE.InstancedMesh(sp.near, sp.nearMat, cap);
+    const flat = shade && FLAT_SHADE && sp.far;
+    const im = new THREE.InstancedMesh(flat ? sp.far : sp.near, flat ? sp.farMat : sp.nearMat, cap);
     im.count = 0;
     im.castShadow = BINS > 1 ? shade : opts.treeShadows;
     im.frustumCulled = BINS > 1 && !shade;       // (one piece: the instances are all round the camera)
@@ -663,6 +669,10 @@ function treePools(real, world, opts) {
     if (SEND_LESS) { im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); }
     im.userData.key = NaN;
     im.userData.shade = 0;
+    im.userData.flat = !!flat;
+    // (the picture's smaller copies, which the shadow reads, average its boughs with the air between them: cut lower,
+    // so the sheet's shadow is as full as the leafy crown's was)
+    if (flat) im.customDepthMaterial = sp.farDepth ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sp.farMat.map, alphaTest: 0.1, side: THREE.DoubleSide });
     if (shade) { im.onBeforeShadow = shadowOnlyNear; im.onAfterShadow = shadowDone; im.name = 'tree shadows'; }
     // (how far the model reaches for a tree of height 1 and width 1: up, and out from its stem, with the wind's sway)
     if (!sp.near.boundingBox) sp.near.computeBoundingBox();
@@ -738,6 +748,9 @@ function treePools(real, world, opts) {
               if (lat > SB.half + w * im.userData.wide + SHADE_MARGIN || along < -SB.reach - SHADE_MARGIN || along > SB.reach + top * SB.cot + SHADE_MARGIN) casts = false;
             }
             key = (Math.imul(key, 31) + i + Math.imul(x * 8 | 0, 7) + Math.imul(z * 8 | 0, 13)) | 0;
+            // (a flat tree casts with its first sheet broadside to the sun: its shadow is then the tree's side picture, where
+            // turned as the tree stands a sheet edge on cast a line)
+            if (casts && SB && cast.userData.flat) { q.setFromAxisAngle(up, Math.atan2(SB.ax, SB.az)); m.compose(p, q, sc); }
             if (casts) { cast.setMatrixAt(shaded, m); cast.setColorAt(shaded, col); shaded++; castKey = (Math.imul(castKey, 31) + i + Math.imul(x * 8 | 0, 7) + Math.imul(z * 8 | 0, 13)) | 0; }
             if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
             if (y < y0) y0 = y; if (y + h * im.userData.tall > y1) y1 = y + h * im.userData.tall;

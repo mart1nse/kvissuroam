@@ -602,7 +602,14 @@ export function createTerrain(world, renderer, opts) {
     lodCache.set(key, a);
     return a;
   }
-  let LOD2 = 600, LOD4 = 1100;            // metres from a tile's middle (its near edge some 230 m nearer): blocks of 2, then of 4 (a little either way: no flicker)
+  // metres from a tile's middle (its near edge 160 to 230 m nearer): blocks of 2, then of 4 (a little either way: no flicker).
+  // 420 and 800 since 15 Dec 2026 (600 and 1100 before; ?groundlod=old): measured at the top level in a frame at Tartu's
+  // start and by Tallinn's velodrome, the ground was 320 to 350 thousand of 1.2 million triangles, 240 to 260 thousand
+  // of them in tiles 300 m and more away, where a 2 m grid of heights is finer than a pixel of the picture (the photo on
+  // it is the same picture at any block size). Rapla's haze had them at 300 and 460 for a day before with no change seen.
+  const OLD_LOD = typeof location !== 'undefined' && /[?&]groundlod=old/.test(location.search);
+  const LOD2_AT = OLD_LOD ? 600 : 420, LOD4_AT = OLD_LOD ? 1100 : 800;
+  let LOD2 = LOD2_AT, LOD4 = LOD4_AT;
 
   // Ground mask of a sector, built when the first of its tiles comes close and shared by them.
   const paint = createRoadPainter(world, opts.roadTex || 1024);
@@ -933,8 +940,8 @@ export function createTerrain(world, renderer, opts) {
   // HAZE). Blocks of 2 from 0.72 of that, of 4 from 1.1 of it, never further out than every place has them and never
   // nearer than 300 and 460 m, where the track's painted lines and kerbs still lie on the ground's own points.
   function setLodHaze(end) {
-    LOD2 = Math.min(600, Math.max(300, end * 0.72));
-    LOD4 = Math.min(1100, Math.max(460, end * 1.1));
+    LOD2 = Math.min(LOD2_AT, Math.max(300, end * 0.72));
+    LOD4 = Math.min(LOD4_AT, Math.max(460, end * 1.1));
   }
   // (pending: pictures on their way, and held ground not sharp yet; held: the tiles the hold keeps)
   return { group, update, addSector, addSectorSteps, removeSector, setCoarse, setCoarseFast, setLodHaze, pending: () => loading + heldWait, held: () => [...chunks].filter((ch) => ch.holdFor && ch.held).length };

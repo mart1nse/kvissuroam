@@ -6,7 +6,10 @@ from audru racetrack").
   python3 tools/race/audru-damp.py [drives' dir] [picture to look at]
 
 Writes public/data/prn/audru-damp.png, 1024 px over 800 m (X0, Z0 below; src/main.js DAMP_PIC gives the same frame
-to src/world/terrain.js): red the damp tarmac, green the puddles in the grass, blue nothing (no damp gravel here).
+to src/world/terrain.js): red the damp tarmac, green the puddles in the grass, blue the rallycross's damp gravel
+(Martin, 15 Dec 2026: "one thing more to add to audru would also be the gravel dampness for the rallycross track"):
+broad patches over the gravel between the course's borders and water standing in a few dozen hollows, as Rapla's
+supermoto loop has them.
 The tarmac dries where the cars run (the logged drives, the same as the worn line's: tools/race/lap-line-bake.py),
 so the damp lies off the line in broad patches. The puddles: some hundred blobs 2 to 12 m outside the edge, larger
 than Rapla's (a circuit's verges in open fields; at 0.8 m a dot a small one would be a speck).
@@ -75,7 +78,24 @@ for k in rng.choice(len(xs), 130, replace=False):
         dr.ellipse([x + ox - rr, y + oy - rr * 0.7, x + ox + rr, y + oy + rr * 0.7], fill=255); a += 2.2
 pud = blur(arr(im) * (track < 0.02), 0.22)
 
-gdamp = np.zeros((N, N), np.float32)
+# the rallycross's gravel (src/race/audrurx.json: its borders L and R, gravel from metre gravel[0] to gravel[1])
+RX = json.load(open(ROOT + 'src/race/audrurx.json'))
+XL, XR, g0, g1 = RX['L'], RX['R'], int(RX['gravel'][0]), int(RX['gravel'][1])
+im = Image.new('L', (N, N), 0); dr = ImageDraw.Draw(im)
+for i in range(g0, g1):
+    dr.polygon([px(*XL[i][:2]), px(*XL[i + 1][:2]), px(*XR[i + 1][:2]), px(*XR[i][:2])], fill=255)
+gravel = arr(im) * (track < 0.02)
+gpatch = sstep(0.4, 0.58, 0.6 * noise(16) + 0.4 * noise(5))
+gdamp = blur(gravel, 0.4) * (0.2 + 0.5 * gpatch)
+ys, xs = np.nonzero(blur(gravel, 0.8) > 0.9)
+im = Image.new('L', (N, N), 0); dr = ImageDraw.Draw(im)
+for k in rng.choice(len(xs), 44, replace=False):
+    x, y, a = xs[k], ys[k], rng.random() * 3.14
+    for _ in range(3):
+        rr = (0.6 + 1.0 * rng.random()) * PX
+        ox, oy = np.cos(a) * rr * rng.random(), np.sin(a) * rr * rng.random()
+        dr.ellipse([x + ox - rr, y + oy - rr * 0.7, x + ox + rr, y + oy + rr * 0.7], fill=255); a += 2.2
+gdamp = np.maximum(gdamp, blur(arr(im), 0.3) * blur(gravel, 0.3))
 
 out = np.zeros((N, N, 3), np.uint8)
 out[..., 0] = np.uint8(np.clip(damp, 0, 1) * 255); out[..., 1] = np.uint8(np.clip(pud, 0, 1) * 255); out[..., 2] = np.uint8(np.clip(gdamp, 0, 1) * 255)
@@ -83,5 +103,5 @@ dst = ROOT + 'public/data/prn/audru-damp.png'
 Image.fromarray(out).save(dst, optimize=True)
 print(f'{runs} drives; damp on {100 * (damp > 0.5).sum() / max(1, (track > 0.5).sum()):.0f} % of the tarmac; {os.path.getsize(dst) // 1024} KB')
 if len(sys.argv) > 2:
-    show = np.zeros((N, N, 3), np.uint8); show[..., 0] = out[..., 0]; show[..., 1] = out[..., 1]; show[..., 2] = np.maximum(out[..., 2], np.uint8(track * 90))
+    show = np.zeros((N, N, 3), np.uint8); show[..., 0] = out[..., 0]; show[..., 1] = out[..., 1]; show[..., 2] = np.maximum(out[..., 2], np.uint8(track * 90))  # (blue: the gravel's damp, and the tarmac faintly)
     Image.fromarray(show).resize((1024, 1024)).save(sys.argv[2])

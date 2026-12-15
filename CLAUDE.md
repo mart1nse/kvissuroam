@@ -133,6 +133,12 @@ enough to make that happen at DRIVE.
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time") Which refreshes are drawn on a fast
   screen goes by the clock (`skipRefresh`), not by counting them: counted, one refresh the browser did not hand over
   left a picture up three refreshes instead of two, one in twenty at 120 Hz with one refresh in forty missed.
+- A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 40, 30; Martin, 15 Dec 2026): pictures held
+  for the same number of refreshes read smoother than a higher rate that jumps. AUTO gives every picture one refresh
+  more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing
+  and no change of graphics level, and tries the faster rate again when the frames show room (longer waits after each
+  try that misses, three and it stays). While held, the detail's governor judges frames as at the faster rate and climbs
+  nothing. Test runs never steady themselves (`?gfx=auto` lets them). `node tools/pace-test.mjs` holds the rules.
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. A frame rate that hops all the time (four or more
@@ -618,7 +624,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   scenery gets totally cut a bit far away ... the haze starts stronger from the beginning and then if the meters are
   close, you'd still keep some of the trees for longer distance"): with `haze2` past `haze1` the haze rises fast to
   two thirds by `haze1` (four fifths until the evening of 15 Dec, he: "the far away trees ... are very light, a bit
-  ghost-like") and the rest takes till `haze2`, in a sixth deeper tone of the haze's colour, so the far wood stays as
+  ghost-like") and the rest takes till `haze2`, in a tone of the haze's colour 55 % deeper (a sixth until he asked "something more drastic"; `?fartone=`), so the far wood stays as
   shapes. The map loads
   and draws to `haze2` then, which is what it costs. No value reaches the programs for it: on a page with a place's
   haze the fog's end is whole metres and what stands after its point is `haze1` as a share of it (`fitFar`, and the
@@ -665,7 +671,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   much on wide open verges facing the sun); since 15 Dec his line of that morning ("new defaults. also do the
   implementation now in audru too") with the haze thick by 500 m and far things kept to 1.3 km (his 270 and 450 hid the
   lap's far side); his sun shafts 3.8 since the lens shuts down for an open sun (2.4 before it). The splashes (`splash.js` asks the
-  damp picture of the page, `DAMP_PIC`) and the leaves (`motes.js`, a tree picture of 128 px over 900 m) go there too. No lamp posts there (Martin, 15 Dec: "light poles can be removed in
+  damp picture of the page, `DAMP_PIC`) and the leaves (`motes.js`, a tree picture of 128 px over 900 m) go there too. The rallycross's
+  gravel is damp too, in the picture's blue (Martin, 15 Dec evening: "one thing more to add to audru would also be the
+  gravel dampness for the rallycross track"; `audru-damp.py` from `audrurx.json`'s borders), and the car gets wet and
+  dirty there as at Rapla (`carwet.js`): that gravel is the map's grass with `world.gravelAt` over it, so the water and
+  the dirt ask `groundOf` in `splash.js`, as the tyre marks and the physics do. No lamp posts there (Martin, 15 Dec: "light poles can be removed in
   audru"); Rapla keeps its own. `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
   without). A new track for the look follows Audru: its own haze, damp picture and grass colours.
 

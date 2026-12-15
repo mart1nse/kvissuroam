@@ -700,7 +700,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   gravel is damp too, in the picture's blue (Martin, 15 Dec evening: "one thing more to add to audru would also be the
   gravel dampness for the rallycross track"; `audru-damp.py` from `audrurx.json`'s borders), and the car gets wet and
   dirty there as at Rapla (`carwet.js`): that gravel is the map's grass with `world.gravelAt` over it, so the water and
-  the dirt ask `groundOf` in `splash.js`, as the tyre marks and the physics do. No lamp posts there (Martin, 15 Dec: "light poles can be removed in
+  the dirt ask `groundOf` in `splash.js`, as the tyre marks and the physics do. Pärnu's sun sets over the sea as at the end of August, at 280 degrees, where the other cities have 310 (`SUN_AZIMUTH`
+  in `src/world/sky.js`; Martin, 15 Dec: "move the sunset in pärnu to somewhere around here? like end of august sunsetish"). No lamp posts there (Martin, 15 Dec: "light poles can be removed in
   audru"); Rapla keeps its own. `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
   without). A new track for the look follows Audru: its own haze, damp picture and grass colours.
 

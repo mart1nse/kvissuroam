@@ -205,6 +205,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
     get step() { return step; },
     // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
     get did() { return did; },
+    // looks a frame, as given at the start; 0.5 draws a look every other frame (src/hold.js: a card at its limit)
+    get rate() { return rate; }, set rate(v) { rate = v > 0 && v < 1 ? v : 1; if (rate === 1) acc = 0; },
     world, env,
     // Once a frame, after the frame is drawn. at: the car (x, y, z); dt: the frame's seconds; view: how far the frame's
     // camera sees (m); round(camera, draw): the scene made ready for a look from `camera`, draw() called, and put back

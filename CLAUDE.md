@@ -619,7 +619,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   and gone where it hides the lamp; one piece of quads a map square, shaped on the graphics card, one program, pages
   with the richer look only. The sheet is drawn from both sides (`DoubleSide`): turned to the camera its triangles
   face away half the time, and the first cone of that evening never showed. Their pools of light on the ground go
-  through `fogBlack` there. The kart track's neon tubes throw the same rays in their own pastel (`?lamprays=0`).
+  through `fogBlack` there. The kart track's neon tubes throw the same rays in their own pastel (`?lamprays=0`). A lamp with others within 45 m of it in
+  its piece fades out from 50 to 240 m away, wholly from three neighbours on, a lone one stays (he, of a street's row piling
+  up at its end: "they all combine and look to be like the sun ... some lonely ones would be fine to keep"; `crowd`).
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the

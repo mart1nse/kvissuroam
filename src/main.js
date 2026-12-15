@@ -1195,7 +1195,11 @@ function piritaLapping() {
     // further west, three tiles more)
     if (lapAhead()) for (let i = 0; i < RX_RULES.P.length; i += 25) pts.push([RX_RULES.P[i][0], RX_RULES.P[i][1]]);
     // (ground: the sharp ground too, see groundKept below; fetched ahead where lapAhead says so)
-    lapHold = { pts, keep: true, ground: groundKept ? { pts, lazy: !lapAhead(), r: groundR() || undefined } : null };
+    // (keep: the points only keep what the first lap loaded. Where lapAhead says so they load it too, at once: Rapla's
+    // first lap on a computer still loaded the map squares at the haze's end, 365 to 440 m off, trees and ground of about
+    // 30 MB, after 45 s in the garage, and none on the second lap; Martin, 15 Dec 2026: "on the first lap the trees kept
+    // popping up ... is there any point in loading already more of the surroundings ... when you are not yet on the track")
+    lapHold = { pts, keep: !lapAhead(), ground: groundKept ? { pts, lazy: !lapAhead(), r: groundR() || undefined } : null };
   }
   // (put far from the lap, by the map or the city's spots: let go)
   if (!lapHold.pts.some(([x, z]) => Math.abs(car.x - x) < 300 && Math.abs(car.z - z) < 300)) { lapHoldTill = 0; return false; }

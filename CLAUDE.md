@@ -488,12 +488,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   Audru's own parts, each with its switch as in Rapla: its haze (`HAZE` in `src/main.js`, 0 to 1.3 km: open fields, the
   lap's far side 750 m from the line), its damp picture (`public/data/prn/audru-damp.png`, 1024 px over 800 m,
   `python3 tools/race/audru-damp.py` from the logged drives in `/mnt/project-files/audru-lines`; `DAMP_PIC` gives the
-  frame), the lit tall grass (`tallGrass` with `pic` and `tone`; colours `python3 tools/race/audru-grass-colours.py`),
-  the lamp posts (`lampSpots` in `src/world/rpl/lamps.js`, only where the verge is wide and nothing stands near), and
+  frame), the lit tall grass (`tallGrass` with `pic` and `tone`; colours `python3 tools/race/audru-grass-colours.py`), and
   `SHINE` in `src/world/prn/audru.js` (tyre walls, belts, rails, pit wall, boards, the banners' vinyl). The start line
   is Rapla's option 2 with four values softer (`LOOK_OPTS` in `src/main.js`: the dew, damp and sun's shafts were too
-  much on wide open verges facing the sun). `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
-  without). A new track for the look follows Audru: its own haze, damp picture, grass colours and lamp places.
+  much on wide open verges facing the sun). No lamp posts there (Martin, 15 Dec: "light poles can be removed in
+  audru"); Rapla keeps its own. `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
+  without). A new track for the look follows Audru: its own haze, damp picture and grass colours.
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

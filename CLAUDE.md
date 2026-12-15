@@ -417,7 +417,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   tarmac six tenths, damp tarmac a fine mist at speed, from 11 km/h up and a burst as a wheel enters. One piece of 900
   points (300 on a phone), always in the scene and hidden while nothing flies: a drop is written once, where it left
   the tyre and how fast, and the graphics card flies it from the clock (drops drawn out along their way, torn sheets
-  of water low beside the wheel, mist behind). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
+  of water low beside the wheel, mist behind). A driven wheel that spins in water throws a tail of it back from
+  under itself, with earth in it on grass and gravel, standing still too (he: "if wheelspin, something needs to be
+  thrown out under the wheels as well? so rwd cars from rear"; the axle's `slipVF` / `slipVR`). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
   the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`.
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
@@ -434,16 +436,19 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   dusk/sky tone, could just be a touch more warmed up / made more amber"): the horizon more gold, the pink towards
   amber, the violet over it towards rose, the cloud band and the haze's own colour with it (`amberPut` in
   `src/main.js`). The picture the cars mirror takes it as the page starts, as it takes `cloud`.
-- Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
+- Neon lights round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
-  line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the
-  straights, 3.6 m clear of the tarmac, its arm's end over the track's edge 6.9 m up, a tube of unlit pink or cyan
-  along the arm and down the post with a soft halo. Three pieces of copies for all of them, no light of their own;
-  the posts stop a car. A post is left out where another stretch of the track or the gravel loop is within reach.
+  line, there is just the exactly nice effect"): every 60 m, inside the bends and in turn along the straights, a level
+  tube of unlit pink or cyan with a soft halo, 6.6 m up over the track's edge. They were posts with an arm and a tube
+  down the post for a night; he, the next morning: "the current lights, remove the vertical parts and leave only the
+  horizontal lighty parts and then perhaps catenary". So nothing stands on the ground and nothing stops a car, and from
+  each tube to the next hangs a string of small pastel bulbs on a wire, sagging as a hung chain does (2.5 m at most,
+  the lowest bulb 4 m over the ground), crossing the track where the lights change sides (`?catenary=0` the tubes
+  alone; no string over the gravel loop). Two pieces of copies for all of it, no light of their own.
 - The track's things mirror the place too (`SHINE` in `src/world/rpl/wraps.js`; `?shine=0`; he: "review all the other
   elements as well, like the wrapped and non wrapped tires, the barriers ... have some mirror reflections"): on a
-  computer the stretch film of the wrapped stacks and blocks, the black tyres and the lamp posts are materials that
-  read the one environment the cars' paint mirrors (the film glossy, the rubber dull, the posts painted steel). Two
+  computer the stretch film of the wrapped stacks and blocks and the black tyres are materials that
+  read the one environment the cars' paint mirrors (the film glossy, the rubber dull). Two
   programs more on such a page, nothing drawn for it; a phone keeps the plain ones.
 - Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`, `speck` and
   `leaves`): one piece of 420 points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics

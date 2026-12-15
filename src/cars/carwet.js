@@ -18,6 +18,7 @@
 // the paint duller and brown under it, the clear coat gone, the glass less clear, a lamp dimmer.
 import * as THREE from 'three';
 import { DAMP } from '../world/terrain.js';
+import { groundOf } from '../world/rpl/splash.js';
 
 // rear, top, side, low: how wet (0..1) and how dirty each zone is; box: the car's half length, half width, height,
 // and 1 while anything shows; mud: 0 dry dust .. 1 wet mud
@@ -230,7 +231,7 @@ export function createCarWet() {
       for (let w = 0; w < 4; w++) {
         const along = w < 2 ? car.a : -b, side = w & 1 ? 1 : -1;
         const x = car.x + fx * along + sx * side * ht, z = car.z + fz * along + sz * side * ht;
-        const surf = world.surfaceAt(x, z), d = splash?.depth(x, z, surf) || [0, 0];
+        const surf = groundOf(world, x, z), d = splash?.depth(x, z, surf) || [0, 0];
         const dp = d[0] / 4, fn = d[1] / 4;
         deep += dp; fine += fn;
         const spin = sat((Math.abs((w < 2 ? car.slipVF : car.slipVR) || 0) - 1.2) / 4);

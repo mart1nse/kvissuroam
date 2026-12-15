@@ -613,12 +613,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - Patchy fog (the look's `fpatch`, PATCHY FOG, 0.6 at Rapla and 0 elsewhere as it stands; `FOG_PATCH` in `src/main.js`;
   he, with pictures of fog banks in a valley and low cloud between pines: "is it possible to make it patchy as well? perhaps
   some slider to test a general patchiness and real life cloud-y formations"): lines in three.js's own fog chunks on every
-  page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added. The
-  fog's thickness on the way to a pixel is read from three sizes of noise over the ground (175, 70 and 23 m) at three
-  places along it, drifting on a slow wind and turning slowly in it, thicker low down, brushed aside round the car (its
-  pattern pushed out from the camera, no bank or gap within 5 to 28 m: he, "let it not affect you once you drive into
-  it (sort of brushes away to one side etc.)"); the haze is thinned in the gaps and thickened in the banks, and a
-  bank adds fog of its own where the haze is still thin. One uniform object shared by all materials (`fogPatch`, put into
+  page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added.
+  Since 16 Dec it is little clouds of fog low between the trees with clear air round them, the haze itself left as it
+  is (he: "dont really see the patchy fog ... cranking it up just adds more of it seems in general. would like to see
+  like little clouds/areas of fog added"): six steps along the way to each pixel from 6 to 180 m, a cloud wherever two
+  sizes of noise over the ground (30 and 11 m) stand high, up to some 10 m over the camera, drifting and turning slowly
+  on the wind and brushed aside round the car (pattern pushed out within 25 m, none within 6 m; he: "let it not affect
+  you once you drive into it (sort of brushes away to one side etc.)"). About 50 noise reads a fogged pixel at most:
+  the slider is what it costs. One uniform object shared by all materials (`fogPatch`, put into
   `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
   earlier reads 0 and stays plain); the lines skip themselves at 0.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,

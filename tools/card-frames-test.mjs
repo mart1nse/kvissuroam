@@ -39,5 +39,19 @@ ok('the line says so, and no round where there is none', /in 3 of the last 100 f
 for (let i = 0; i < 3600 * 40; i++) d.note(12, 0, R, true);
 ok('forty minutes: thirty kept, the line shows the first four and the last two', d.minutes.length === 30 && (d.line.match(/…/g) || []).length === 1, d.line.slice(-80));
 
+// the fences: at which frame's beginning after it a frame was found finished (not counted while nobody drives)
+const e = createCardFrames();
+ok('no fence line before anything is asked', e.finishedLine === '');
+e.done(3, 1, false);
+for (let i = 0; i < 600; i++) { const s = 1 + (i % 6); e.done(s === 3 && i % 12 < 6 ? 2 : 1, s, true); }
+const fin = e.finished;
+ok('600 frames, 50 of them a frame later', fin.frames === 600 && fin.by[0] === 550 && fin.by[1] === 50 && fin.by[2] === 0, fin.by.join(' '));
+ok('later than usual: half of the third step, none of the others', fin.late[3] === 50 && fin.late[1] === 0 && fin.late[6] === 0, fin.late.join(' '));
+ok('the line says so', /finished 550 by the next frame, 50 a frame later, 0 later still/.test(e.finishedLine), e.finishedLine);
+// a card that is always asked a frame behind: the usual is 2, and only what is later than that counts
+const g = createCardFrames();
+for (let i = 0; i < 300; i++) g.done(i % 10 ? 2 : 3, 0, true);
+ok('a card always a frame behind: later than usual is 10 %', g.finished.usual === 2 && g.finished.late[0] === 10, JSON.stringify(g.finished));
+
 console.log(bad ? `${bad} FAILED` : 'all ok');
 process.exit(bad ? 1 : 0);

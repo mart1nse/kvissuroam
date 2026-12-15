@@ -254,17 +254,43 @@ export function weakDesktop(gpu, nav = navigator) {
 export function createGpuTimer(gl) {
   const ext = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
   // each(ms, what): every frame's own time as it comes back, with what end() was told of that frame (src/cardframes.js)
-  const out = { ms: null, available: !!ext, each: null, begin() {}, end() {} };
-  if (!ext) return out;
+  const out = { ms: null, available: !!ext, each: null, done: null, begin() {}, end() {} };
+  // And whether the card had really finished a frame when the next one began (Martin's Mac in fullscreen, 15 Dec
+  // 2026: a recording showed a frame twice 320 times in 36 s while the timer below read 11.5 ms of 16.7 for every
+  // frame, none at its limit: on his card the timer does not see what makes a frame miss the screen). A fence is
+  // put after a frame's last command and asked at the next frames' beginnings, which needs no timer: done(n, what)
+  // says a frame was found finished at the nth beginning after it (1: by the very next). ?fence=0 without.
+  const fenceOn = !!(gl && gl.fenceSync) && !/[?&]fence=0/.test(typeof location === 'undefined' ? '' : location.search);
+  const fences = [];
+  const asked = () => {
+    while (fences.length) {
+      const f = fences[0];
+      f.n++;
+      if (gl.clientWaitSync(f.sync, 0, 0) === gl.TIMEOUT_EXPIRED) { for (let i = 1; i < fences.length; i++) fences[i].n++; break; }
+      gl.deleteSync(f.sync); fences.shift();
+      if (out.done) out.done(f.n, f.what);
+    }
+  };
+  const fence = (what) => {
+    if (fences.length > 7) return;
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (sync) { fences.push({ sync, what, n: 0 }); gl.flush(); }
+  };
+  if (!ext) {
+    if (fenceOn) { out.begin = asked; out.end = (what = 0) => fence(what); }
+    return out;
+  }
   const free = [], pending = [], told = [];
   let open = null;
   out.begin = () => {
+    if (fenceOn) asked();
     if (open || pending.length > 4) return;          // results come a few frames late; don't pile up
     open = free.pop() || gl.createQuery();
     gl.beginQuery(ext.TIME_ELAPSED_EXT, open);
   };
   out.end = (what = 0) => {
     if (open) { gl.endQuery(ext.TIME_ELAPSED_EXT); pending.push(open); told.push(what); open = null; }
+    if (fenceOn) fence(what);
     while (pending.length && gl.getQueryParameter(pending[0], gl.QUERY_RESULT_AVAILABLE)) {
       const q = pending.shift(), what = told.shift();
       const ns = gl.getQueryParameter(q, gl.QUERY_RESULT);

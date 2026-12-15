@@ -705,6 +705,7 @@ gpuTimer.each = (ms, what) => {
   // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
   if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) holdTo(hold.note(ms, gfx.meter.frame));
 };
+gpuTimer.done = (n, what) => cardFrames.done(n, what, mode === 'drive' && !readyOn && !document.hidden);
 function cardWhat(progs0, tex0) {
   return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || lastFrame.car > 0 ? CARD_SENT : 0)
     | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0);
@@ -4030,7 +4031,7 @@ function showGfx(force) {
   for (const b of $('#opt-gfx').children) b.classList.toggle('on', b.dataset.gfx === gfx.mode);
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
-  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}`;
+  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${cardFrames.finishedLine ? ` · ${cardFrames.finishedLine}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}`;
   $('#opt-gfxnow').textContent = gfx.mode === 'locked' ? `Fixed low by ?q=low · ${fps}`
     : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}`;
 }

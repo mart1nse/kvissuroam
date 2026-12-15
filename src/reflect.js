@@ -243,6 +243,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     return c;
   };
   const rig = ways(0.3, 600), eye = ways(1, 10);
+  // where the round being written was taken from, the one written last, and the one shown (the clear water reads the
+  // picture as seen from there: createWater's `envAt` in src/world/scenery.js)
+  const nextAt = new THREE.Vector3(), doneAt = new THREE.Vector3(), shownAt = new THREE.Vector3();
   eye.updateMatrixWorld(true);
   const U = {
     tWorld: { value: world.texture }, tSky: { value: sky }, uLod: { value: 0 }, uRead: { value: 0 }, uRing: { value: 0 },
@@ -290,6 +293,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // it each time, so the scene's one texture is given the other's and the hidden one this one's. No material, no
   // program and no uniform knows.
   function change() {
+    shownAt.copy(doneAt);
     const a = renderer.properties.get(env.texture), b = renderer.properties.get(stage.texture);
     const t = a.__webglTexture, k = floorShown;
     a.__webglTexture = b.__webglTexture; floorShown = floorHidden;
@@ -361,7 +365,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // the round's sixth frame: the last look's face, the blurred levels from the look round's smaller copies, the floor
   // if it is due, all into the hidden picture, and the change
   function writeDown() {
-    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); return; }
+    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); shownAt.copy(nextAt); return; }
+    doneAt.copy(nextAt);
     sharp(FACES[FACES.length - 1]);
     if (test === 'looks') return;
     if (!test) for (let lod = 2; lod < last; lod++) level(lod, true, FACES, stage);
@@ -381,7 +386,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     // (not from under a rise ahead; a deck high overhead is not the ground the car is on)
     const g = floor ? floor(x, z) : NaN;
     if (g > y - 0.5 && g < y + 3) y = g + 0.5;
-    rig.position.set(x, y, z);
+    rig.position.set(x, y, z); nextAt.set(x, y, z);
     rig.updateMatrix(); rig.updateMatrixWorld(true);
     if (Math.abs(view - far) > 1) { far = view; for (const c of rig.children) { c.far = far; c.updateProjectionMatrix(); } }
     since = 0;
@@ -405,7 +410,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       }
     } else {
       const lod = 2 + phase - BLUR0, end = phase === LONG - 1;
-      aside(() => { if (lod < last) level(lod, true, FACES, stage); if (end) { floorLevels(); change(); } });
+      aside(() => { if (lod < last) level(lod, true, FACES, stage); if (end) { floorLevels(); doneAt.copy(nextAt); change(); } });
       did = Math.min(5, lod);
       if (end) { holds = true; rounds++; took += (Math.min(0.5, since) - took) * 0.3; }
     }
@@ -418,6 +423,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     // does the environment hold something of the place now (not the sky alone)? and the rounds finished
     get holds() { return holds; },
     get rounds() { return rounds; },
+    // where the picture shown was taken from (meaningful while `holds`)
+    get at() { return shownAt; },
     get step() { return step; },
     // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
     get did() { return did; },

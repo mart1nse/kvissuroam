@@ -1072,14 +1072,74 @@ function ripplesTexture() {
   return t;
 }
 
-export function createWater(world) {
+// Clear water (Martin, 15 Dec 2026: "the vaporwave water was one of the main highlights initially, but perhaps this would
+// be a great option to add immersion and realism as it is essentially a mirror. some rivers and flowy things might have
+// some texture and very light chop, but mainly looking for the mirrory clear look"; ?water=1 for now, every city).
+//  - Water, not violet metal: no metalness (that tinted all it gave back), the index of water, nearly no roughness, a
+//    dark clear body. So it is a window from above and a mirror seen along it, as three.js's own Fresnel goes, and it
+//    is drawn whole where it mirrors (the cover rises to 1 with the same Fresnel).
+//  - It reads the one environment the cars' paint reads: the sky everywhere, and where the car's look round is kept up
+//    (src/reflect.js) the trees, houses and banks round the car. That picture is taken from the car, so a water
+//    pixel 80 m away would see the banks as the car does; the way it reads it is moved (`envAt`): what it gives back
+//    is taken to stand on a ring round the car at least 30 m past the water pixel, and the picture is read towards
+//    where the ray meets that ring. A ray that goes up steeply meets it far up and reads the sky as before.
+//  - Each kind its own surface, one program for all three: ponds and streams nearly glassy, the river a fine ripple
+//    over the slow one, the sea and the big lakes a light chop. A second read of the same ripple picture, smaller,
+//    turned and drifting the other way (the even sines of one picture made a check pattern), nothing more. The ripples calm with distance (half at 50 m), as far water reads glassy
+//    and a ripple picture repeated to the horizon shimmers in a check pattern.
+const WATER_KINDS = {
+  pond: { rough: 0.035, scale: 0.05, chop: 0.25, fine: 3.1, drift: [0.003, -0.002] },
+  river: { rough: 0.05, scale: 0.08, chop: 0.6, fine: 3.7, drift: [-0.009, 0.006] },
+  sea: { rough: 0.07, scale: 0.16, chop: 1, fine: 2.3, drift: [0.012, 0.009] },
+};
+const WATER_AT = { value: new THREE.Vector4(0, 0, 0, 0) };
+function clearWater(normalMap, kind) {
+  const K = WATER_KINDS[kind];
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0x0b1416, roughness: K.rough, metalness: 0, ior: 1.33, transparent: true, opacity: 0.82,
+    normalMap, normalScale: new THREE.Vector2(K.scale, K.scale), envMapIntensity: 0.8,
+  });
+  mat.userData.fine = { value: new THREE.Vector4(K.fine, 0, 0, K.chop) };
+  mat.userData.drift = K.drift;
+  mat.onBeforeCompile = waterHook;
+  return mat;
+}
+// (one function for all three, so they share one program; the shared hook of every physical material first)
+function waterHook(shader) {
+  THREE.MeshPhysicalMaterial.prototype.onBeforeCompile?.call(this, shader);
+  shader.uniforms.uWaterFine = this.userData.fine;
+  shader.uniforms.uWaterAt = WATER_AT;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWaterW;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvWaterW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWaterW;\nuniform vec4 uWaterFine;\nuniform vec4 uWaterAt;')
+    .replace('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
+			if ( uWaterAt.w > 0.0 ) {
+				vec2 o = vWaterW.xz - uWaterAt.xz, d = reflectVec.xz;
+				float dd = dot( d, d );
+				if ( dd > 1e-4 ) {
+					float r = max( uWaterAt.w, length( o ) + 30.0 ), b = dot( o, d ), c = dot( o, o ) - r * r;
+					float t = ( - b + sqrt( max( b * b - dd * c, 0.0 ) ) ) / dd;
+					reflectVec = normalize( vWaterW + reflectVec * t - uWaterAt.xyz );
+				}
+			}`)
+    .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+      'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\n\tmapN.xy += ( texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * uWaterFine.x + uWaterFine.yz ).xy * 2.0 - 1.0 ) * uWaterFine.w;\n\tmapN.xy /= 1.0 + length( vViewPosition ) * 0.02;')
+    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+	gl_FragColor.a = mix( gl_FragColor.a, 1.0, pow( 1.0 - saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) ), 4.0 ) );`);
+}
+
+// clear: the clear water above (?water=1), else the vaporwave water as it was
+export function createWater(world, { clear = false } = {}) {
   const group = new THREE.Group();
   const normalMap = ripplesTexture();
   normalMap.repeat.set(0.06, 0.06);
-  const mat = new THREE.MeshPhysicalMaterial({
+  const mat = clear ? null : new THREE.MeshPhysicalMaterial({
     color: 0x24305e, roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.9,
     normalMap, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.4,
   });
+  const kinds = clear ? { pond: clearWater(normalMap, 'pond'), river: clearWater(normalMap, 'river'), sea: clearWater(normalMap, 'sea') } : null;
   const ponds = [], cells = new Map();
   for (const w of world.vectors.water) {
     for (const poly of w.polys) {
@@ -1121,13 +1181,13 @@ export function createWater(world) {
     }
   }
   const join = (parts, n) => { const out = new (parts[0].constructor)(n); let o = 0; for (const q of parts) { out.set(q, o); o += q.length; } return out; };
-  for (const cell of cells.values()) {
+  for (const [key, cell] of cells) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(join(cell.pos, cell.n * 3), 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(join(cell.nor, cell.n * 3), 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(join(cell.uv, cell.n * 2), 2));
     geo.setIndex(new THREE.BufferAttribute(join(cell.idx, cell.idx.reduce((a, q) => a + q.length, 0)), 1));
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, kinds ? kinds[key === 'river' ? 'river' : key.startsWith('own') ? 'sea' : 'pond'] : mat);
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 2;
     group.add(mesh);
@@ -1151,8 +1211,13 @@ export function createWater(world) {
     if (near && Math.abs(world.heightAt(x, z) - near.level) < Math.abs(world.heightAt(x, z) - world.meta.riverLevel)) return near.level;
     return world.meta.riverLevel;
   };
-  const update = (t) => { normalMap.offset.set(t * 0.004, t * 0.012); };
-  return { group, update };
+  const update = (t) => {
+    normalMap.offset.set(t * 0.004, t * 0.012);
+    if (kinds) for (const m of Object.values(kinds)) { const f = m.userData.fine.value, d = m.userData.drift; f.y = t * d[0]; f.z = t * d[1]; }
+  };
+  // where the environment's look round was taken from (x, y, z) and the ring's least radius, or null: the sky alone
+  const envAt = (at, r = 60) => { if (at) WATER_AT.value.set(at.x, at.y, at.z, r); else WATER_AT.value.w = 0; };
+  return { group, update, envAt };
 }
 
 // ---------------------------------------------------------------- map edge

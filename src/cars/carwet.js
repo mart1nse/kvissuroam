@@ -79,18 +79,18 @@ if ( uWetBox.w > 0.5 ) {
 		// the zones, each as much as its own wetness lets it reach: the back's wet climbs the boot as it grows
 		float rearW = max( smoothstep( 0.1, 0.6, wn.z ), 0.7 * smoothstep( 0.84, 0.98, zt ) );
 		float topW = smoothstep( 0.45, 0.85, wn.y ) * smoothstep( 0.45, 0.7, yt );
-		// the sides: what each tyre throws, a fan from the wheel's arch backwards, rising as it goes and thinning out,
-		// in streaks along its way (the rear wheels' most; Martin, 15 Dec: "the pattern on the side should perhaps
-		// follow the tires and spray"), and a band along the sills
-		float spray = 0.0;
-		for ( int A = 0; A < 2; A++ ) {
-			float az = A == 0 ? -uWetWheel.x : uWetWheel.x, wr = uWetWheel.y;
-			float dz = wp.z - az, back = max( dz, 0.0 );
-			float top = wr * 1.9 + 0.24 * back;
-			float fan = smoothstep( -wr * 0.95, wr * 0.15, dz ) * exp( -back / 1.4 ) * ( 1.0 - smoothstep( top - 0.2, top + 0.04, wp.y ) );
-			float streak = wetNoise( vec3( back * 1.3 + float( A ) * 5.0, ( wp.y - 0.18 * back ) * 16.0, 2.0 ) );
-			spray = max( spray, fan * ( 0.45 + 0.85 * streak ) * ( A == 0 ? 0.65 : 1.0 ) );
-		}
+		// the sides: what the tyres throw, up to an edge as Martin drew it on the 190E (15 Dec): round the front arch at
+		// its top, rising behind the front wheel to the door's middle as its spray climbs, falling again towards the
+		// sill just ahead of the rear wheel, up the rear arch and level at its top along the rear quarter; a wavy edge,
+		// streaks inside it, and the band along the sills
+		float hw = uWetWheel.x, wr = uWetWheel.y;
+		float dzF = wp.z + hw, dzR = wp.z - hw;
+		float topF = dzF < 0.0 ? 1.68 * wr : mix( 1.68 * wr, 2.1 * wr, clamp( dzF / ( 0.675 * hw ), 0.0, 1.0 ) );
+		topF = dzF > 0.675 * hw ? mix( 2.1 * wr, 1.16 * wr, clamp( ( dzF - 0.675 * hw ) / ( 0.9 * hw ), 0.0, 1.0 ) ) : topF;
+		float topR = dzR < -0.375 * hw ? 0.0 : mix( 1.16 * wr, 2.05 * wr, clamp( ( dzR + 0.375 * hw ) / ( 0.375 * hw ), 0.0, 1.0 ) );
+		float edge = max( topF, topR ) + 0.07 * ( wetNoise( vec3( wp.z * 2.2, 1.0, wp.x ) ) - 0.5 ) + 0.03 * ( wetNoise( vec3( wp.z * 9.0, 4.0, wp.x ) ) - 0.5 );
+		float streak = wetNoise( vec3( wp.z * 1.3, ( wp.y - 0.15 * wp.z ) * 16.0, 2.0 ) );
+		float spray = ( 1.0 - smoothstep( edge - 0.14, edge + 0.03, wp.y ) ) * ( 0.55 + 0.6 * streak ) * ( 0.75 + 0.25 * smoothstep( -hw, hw, wp.z ) );
 		float sideW = smoothstep( 0.35, 0.8, abs( wn.x ) ) * max( spray, 0.55 * ( 1.0 - smoothstep( 0.1, 0.24, yt ) ) );
 		float lowW = 1.0 - smoothstep( 0.08, 0.3, yt );
 		vec4 reachW = vec4( 0.3, 0.0, 0.2, 0.0 ) + 0.75 * uWet;

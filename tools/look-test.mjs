@@ -103,7 +103,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
   out[name] = { ...r, ...pic };
   // the car's paint mirroring the place (src/reflect.js): a Rapla page or Audru's trial (?rich=1) only (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)
-  if (((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q)) && !/city=tartu/.test(q)) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
+  if ((/rapla=1/.test(q) && !/rich=0/.test(q)) || /rich=1/.test(q)) check(name, phone ? !!r.mirrors : !!r.mirrors && r.mirrors.on && r.mirrors.holds && r.mirrors.rounds > 0, phone ? `a phone has its lighter looks round the car (${r.mirrors?.on ? `on, ${r.mirrors.rounds} so far` : 'off on this rung'})` : `the paint mirrors the place (${r.mirrors?.rounds} looks round the car so far)`);
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
@@ -165,7 +165,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 42 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 42, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 43 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 43, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);

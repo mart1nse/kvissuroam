@@ -22,6 +22,7 @@ const ROWS = [
   ['ftone', 'FAR TREES DARKER', 0, 0.95, 0.05],
   ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05],
   ['gloss', 'ROAD SHEEN', 0, 5, 0.1],
+  ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05],
   ['mirror', 'CAR PAINT MIRRORS', 0, 4, 0.1],
   ['shaft', 'SUN SHAFTS', 0, 5, 0.05],
   ['lens', 'LENS STREAK', 0, 2, 0.05],

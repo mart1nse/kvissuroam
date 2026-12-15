@@ -619,7 +619,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   and gone where it hides the lamp; one piece of quads a map square, shaped on the graphics card, one program, pages
   with the richer look only. The sheet is drawn from both sides (`DoubleSide`): turned to the camera its triangles
   face away half the time, and the first cone of that evening never showed. Their pools of light on the ground go
-  through `fogBlack` there. The kart track's neon tubes throw the same rays in their own pastel (`?lamprays=0`).
+  through `fogBlack` there. The kart track's neon tubes throw the same rays in their own pastel (`?lamprays=0`). A lamp with others within 45 m of it in
+  its piece fades out from 50 to 240 m away, wholly from three neighbours on, a lone one stays (he, of a street's row piling
+  up at its end: "they all combine and look to be like the sun ... some lonely ones would be fine to keep"; `crowd`).
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the
@@ -662,7 +664,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   scenery gets totally cut a bit far away ... the haze starts stronger from the beginning and then if the meters are
   close, you'd still keep some of the trees for longer distance"): with `haze2` past `haze1` the haze rises fast to
   two thirds by `haze1` (four fifths until the evening of 15 Dec, he: "the far away trees ... are very light, a bit
-  ghost-like") and the rest takes till `haze2`, in a tone of the haze's colour 55 % deeper (a sixth until he asked "something more drastic"; the look's `ftone`, FAR TREES DARKER, which is the fog's beginning's fraction as `haze1` is its end's; the plain haze, `haze2` under `haze1`, takes the same tone over all but its last fifth, `?plaintone=0` not), so the far wood stays as
+  ghost-like") and the rest takes till `haze2`, in a tone of the haze's colour 55 % deeper (a sixth until he asked "something more drastic"; the look's `ftone`, FAR TREES DARKER, which is the fog's beginning's fraction as `haze1` is its end's; only from `haze1` on, full by three tenths of the way to `haze2` and to the very last rows, so nothing near darkens; the plain haze, `haze2` under `haze1`, takes it from 0.7 to 0.9 of its end on, `?plaintone=0` not), so the far wood stays as
   shapes. The map loads
   and draws to `haze2` then, which is what it costs. No value reaches the programs for it: on a page with a place's
   haze the fog's end is whole metres and what stands after its point is `haze1` as a share of it (`fitFar`, and the
@@ -732,6 +734,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `bare` (`TREE_LOOK` in `src/world/realtrees.js`, two values every tree program reads, 1 and 0 as before) turn the
   broadleaves gold and thin the crowns. `node tools/tartu-look-shots.mjs <dir>` (dev server) takes Tartu's views with
   what each draws; `q=rich=0` without, `q=opt=5` a look.
+  Then, one at a time (he, that evening: "i think mirroring would be the next major step?", "next up road gloss. perhaps
+  we dont even need dampness here ... build one by one and test"): the cars' paint mirrors the streets as at the tracks
+  (`REFLECT_ON` follows `LIGHT_LOOK`; 5 to 25 % more pieces a frame at four town views, the iPhone's memory unchanged:
+  720 MB across town, 783 on the lap), and the dry tarmac's gloss and the sun's streak (`SHEEN_ON`; `WET_ON` keeps the
+  film, the dew and the damp the tracks' own, `DAMP.film` and `.dew` 0 on a Tartu page). The gloss is less on the
+  Toomemägi lap's worn line by the look's `lgloss` (he: "on the track the ideal line less glossyness slider"): a
+  picture of the line's wear, `public/data/toome-gloss.png` (1024 px over 1300 m, red where nothing is worn, as the
+  damp picture's red; `python3 tools/race/toome-gloss.py` after the line's bake), read through `DAMP_PIC` at a
+  strength of 0, so nothing of it is damp. `lgloss` works on the tracks' damp pictures too (1 as before).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

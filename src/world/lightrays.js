@@ -19,6 +19,8 @@ export function rayMaterial() {
     vertexShader: /* glsl */ `
       attribute vec4 corner;          // across (-1..1), down (halo: -1..1; ray: 0 at the head to 1 at the ground), length (0: the halo), half width at the head
       attribute vec4 tint;            // colour, strength
+      attribute float crowd;          // other lamps of the piece within 45 m
+      varying float vFade;
       varying vec4 vC;
       varying vec4 vT;
       varying float vW;
@@ -28,6 +30,9 @@ export function rayMaterial() {
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0);
         vC = corner; vT = tint;
+        // (a row of lamps seen far along a street piled up into a second sun: a lamp with others near it fades out with
+        // distance, all of it from three neighbours on, and a lone lamp stays)
+        vFade = 1.0 - smoothstep(50.0, 240.0, distance(cameraPosition, w.xyz)) * min(1.0, crowd * 0.4);
         vSeed = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453) * 40.0;
         if (corner.z < 0.5) {
           vec4 mv = viewMatrix * w;
@@ -55,6 +60,7 @@ export function rayMaterial() {
       varying float vSeed;
       varying float vFogDepth;
       varying float vAcross;
+      varying float vFade;
       void main() {
         float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
         // (more of it where the haze is thicker round the lamp, none where the haze has the lamp)
@@ -71,7 +77,7 @@ export function rayMaterial() {
           float ray = 0.35 + 0.65 * smoothstep(0.15, 0.9, 0.5 + 0.5 * sin(s * 19.0 + vSeed) * sin(s * 7.3 + vSeed * 0.37 + 1.7));
           a = pow(1.0 - vC.y, 1.25) * (1.0 - xs * xs) * smoothstep(0.0, 0.06, vC.y) * ray * 0.4;
         }
-        gl_FragColor = vec4(vT.rgb * (a * k * vT.a), 1.0);
+        gl_FragColor = vec4(vT.rgb * (a * k * vT.a * vFade), 1.0);
       }`,
   });
   return shared;
@@ -93,8 +99,16 @@ export function rayMesh(arr, name) {
     const o = v * STRIDE;
     pos.set(all.subarray(o, o + 3), v * 3); cor.set(all.subarray(o + 3, o + 7), v * 4); tint.set(all.subarray(o + 7, o + 11), v * 4);
   }
+  // how many other lamps of this piece stand within 45 m of each (a lamp is its head's place, halo and ray alike)
+  const heads = new Map();
+  for (let v = 0; v < n; v++) heads.set(`${Math.round(pos[v * 3] * 10)},${Math.round(pos[v * 3 + 2] * 10)}`, [pos[v * 3], pos[v * 3 + 2]]);
+  const pts = [...heads.values()], near = new Map();
+  for (const [key, [x, z]] of heads) { let c = 0; for (const [ox, oz] of pts) if ((ox - x) ** 2 + (oz - z) ** 2 < 2025 && (ox !== x || oz !== z)) c++; near.set(key, c); }
+  const crowd = new Float32Array(n);
+  for (let v = 0; v < n; v++) crowd[v] = near.get(`${Math.round(pos[v * 3] * 10)},${Math.round(pos[v * 3 + 2] * 10)}`);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('crowd', new THREE.BufferAttribute(crowd, 1));
   g.setAttribute('corner', new THREE.BufferAttribute(cor, 4));
   g.setAttribute('tint', new THREE.BufferAttribute(tint, 4));
   g.computeBoundingSphere();

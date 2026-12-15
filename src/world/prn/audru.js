@@ -39,7 +39,6 @@ import { bannerSet, boardFaces, anySeen, audruAdsReady, linnaringGantry, gantryL
 import { placePosts, postSolids, postBoxes, createPanels, hutKit, createHuts } from './audrumarshal.js';
 import { RICH_AUDRU, DATA } from '../../city.js';
 import { tallGrass } from '../rpl/tallgrass.js';
-import { kartLamps, lampSpots, lampSolids, clearOfLap } from '../rpl/lamps.js';
 
 const CENTRE = [20, 220], NEAR = 900;
 // (the kerbs as Martin's photos show them: low ribbed slabs, a worn blue and an off white, a soft take on both; the blue
@@ -212,35 +211,11 @@ const POSTS = placePosts(P, HW, [...WALLS, ...BOARDS]);
 //  - the lit tall grass beside the edges and behind the kerbs (src/world/rpl/tallgrass.js; its colours
 //    audru-grass.jpg, tools/race/audru-grass-colours.py), half as thick a metre as Rapla's on a lap three times as
 //    long. `?grasslit=0` unlit, `?tallgrass=0` without.
-//  - neon lamp posts round the lap for the car's roof to mirror (src/world/rpl/lamps.js), only where the verge is
-//    wide and clear: no wall, board, marshal post or link road's mouth near, and never within reach of another
-//    stretch of the lap. `?lamps=0` without.
 const RICH_Q = typeof location === 'undefined' ? '' : location.search;
 const SHINE = RICH_AUDRU && !/[?&]shine=0/.test(RICH_Q);
 const TALL = RICH_AUDRU && !/[?&]tallgrass=0/.test(RICH_Q);
 export const GRASS_PIC = { url: `${DATA}audru-grass.jpg`, x0: -335, z0: -190, res: 2 };   // (400 px: read once, its unpacking kept short)
 const NORM = P.map((_, i) => [NX[i], NZ[i]]);
-const AUDRU_LAMPS = RICH_AUDRU && !/[?&]lamps=0/.test(RICH_Q) ? (() => {
-  const OUT = 3.6, wallPts = [];
-  for (const w of WALLS) for (const q of w.pts) wallPts.push(q);
-  for (const b of BOARDS) for (const q of b.pts) wallPts.push(q);
-  for (const q of POSTS) wallPts.push([q.x ?? q[0], q.z ?? q[1]]);
-  return lampSpots(P, HW, { step: 30, out: OUT, from: 20, to: N - 8, clear: (x, z, i) => {
-    const side = (x - P[i][0]) * NX[i] + (z - P[i][1]) * NZ[i] > 0 ? 1 : -1;
-    const V = side === 1 ? DRESS.vergeL : DRESS.vergeR, O = side === 1 ? DRESS.openL : DRESS.openR;
-    if (!(V[i] >= OUT + 1.5)) return false;                       // (grass out to past the post)
-    for (let d = -6; d <= 6; d++) if (O[wrap(i + d)] > 0) return false;   // (no link road's mouth near)
-    // (no wall, board or marshal post within 4 m of the post, nor between it and the track)
-    const ex = P[i][0] + NX[i] * side * HW[i], ez = P[i][1] + NZ[i] * side * HW[i];
-    for (const q of wallPts) {
-      if (Math.hypot(q[0] - x, q[1] - z) < 4) return false;
-      const t = Math.max(0, Math.min(1, ((q[0] - ex) * (x - ex) + (q[1] - ez) * (z - ez)) / ((x - ex) ** 2 + (z - ez) ** 2)));
-      if (Math.hypot(q[0] - ex - t * (x - ex), q[1] - ez - t * (z - ez)) < 1.2) return false;
-    }
-    if (inRxBox?.(x, z)) return false;                             // (not on the rallycross inside)
-    return clearOfLap(P, HW, x, z, i, 6);
-  } });
-})() : [];
 // +1 when a line's left (as it runs) looks at the track (by the lap point nearest its middle)
 const railSide = (pts) => {
   const m = pts[pts.length >> 1], a = pts[0], b = pts[pts.length - 1];
@@ -341,7 +316,6 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       if (len > 0.01) solids.push({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, yaw: Math.atan2(-dz, dx), hx: len / 2 + 0.05, hz: 0.12 });
     }
     solids.push(...postSolids(POSTS));
-    solids.push(...lampSolids(AUDRU_LAMPS));         // (the richer look's lamp posts, ?rich=1: none without)
     world.addSolids(solids);
   }
 
@@ -780,8 +754,7 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       const arch = buildArch({ group, world, x, z, tx: -NZ[0], tz: NX[0], half: (far + pit) / 2, clear: ARCH_CLEAR, neon: true, lines: false, lift: gantryLift((far + pit) / 2) });
       linnaringGantry(arch, arch.depth);
     }
-    // ---- the richer look's lamp posts and tall grass (?rich=1, see SHINE at the top), last: the grass waits for its colours
-    if (AUDRU_LAMPS.length) { kartLamps(group, h, { shadows, shine, lamps: AUDRU_LAMPS }); yield; }
+    // ---- the richer look's tall grass (?rich=1, see SHINE at the top), last: the grass waits for its colours
     if (TALL) {
       const kerbW = { 1: new Float32Array(N), '-1': new Float32Array(N) };
       for (const k of DRESS.kerbs) for (let j = 0; j <= k.n; j++) kerbW[k.s][(k.a + j) % N] = k.w;

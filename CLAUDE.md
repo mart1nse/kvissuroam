@@ -791,8 +791,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   ponds nearly glassy, the river a fine ripple, the sea and big lakes a light chop (a second read of the one ripple
   picture, turned), the ripples calming with distance. It reads the one environment the paint reads, and where the car's
   look round is kept up it reads it as seen from where that round was taken (`envAt`, `reflect.at`), so the banks stand
-  about where they are. No picture, no drawing, no program more than the old water's. Without the look round it mirrors
-  the sky alone.
+  about where they are. Without the look round it mirrors the sky alone.
+  Round two the same evening (he, at a Tartu bridge: "any structures in the water (liek the bridge and the parts it is
+  sitting on) should also be mirrored ... this kind of woven look to it? like squares ... they should be less even in
+  places and some parts are really still", then "add all the tweaks directly under rich=1, no water tags needed"): every
+  page with the richer look has it (`WATER_CLEAR` in `src/main.js`; `?water=1` elsewhere). The ripple picture of clear
+  water is swirls of warped noise (`swirlTexture`, 256 px), its alpha the stillness: broad still stretches where the
+  ripples go to a twentieth. The water reads the cube at 1/`mirror` (`WATER_GAIN`, as the pools' `DAMP.gain`). And a
+  true mirror on computers (`src/world/watermirror.js`; `?watermirror=0` the cube alone): the scene drawn once more,
+  thinned (`WATER_THIN`, through `haze.aside`), from under the plane of the nearest level water in view within 600 m,
+  into a picture of half the frame (about 4 MB at 1080p), read projectively by the water with the swirls bending it;
+  the cube stays where it has no picture. It gives way to a frame that sent something, and is a `HOLD` step after the
+  car's mirror. No program more (Tartu 89/89 with and without); about 100 more pieces a frame while water is in view.
+  GOTCHA: a material's `onBeforeCompile` sees `#include <...>` lines unexpanded, so a replace inside a chunk's text
+  does nothing unless the include is expanded first (`waterHook` does, and warns of a line it did not find): the first
+  round's parallax, second ripple and calming never ran.
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

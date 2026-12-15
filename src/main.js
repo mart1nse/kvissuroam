@@ -7,6 +7,7 @@ import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
 import { createLook } from './look.js';
 import { createReflect, carFacing, CAR_FACING, envFade } from './reflect.js';
+import { createWaterMirror } from './world/watermirror.js';
 import { createTerrain, SHEEN, DAMP } from './world/terrain.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
@@ -18,7 +19,7 @@ import { createHighPace } from './highpace.js';
 import { createPace } from './pace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
-import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
+import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, WATER_GAIN, useMirror, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
 import { CARS, CAR_ORDER as CAR_ORDER_ALL, CAR_GROUPS as CAR_GROUPS_ALL, HIDDEN_CARS } from './cars/specs.js';
 import { STEALTH } from './net/stealth.js';
 import { createGarage } from './garage.js';
@@ -905,10 +906,11 @@ const FILM_ON = SHEEN_ON;
 // (and Tartu's trial since the evening of 15 Dec, Martin: "i think mirroring would be the next major step?": the cars'
 // paint and glass mirror the streets, as at the tracks)
 const REFLECT_ON = LIGHT_LOOK && !xlow && params.get('reflect') !== '0';
-// the water a clear mirror, not the vaporwave violet (createWater in src/world/scenery.js; Martin, 15 Dec 2026; ?water=1
-// in every city for now): it reads the scene's environment, and where the look round above is kept up, the picture as
-// seen from where that round was taken (`envAt`, set after each frame's look)
-const WATER_CLEAR = params.get('water') === '1';
+// the water a clear mirror, not the vaporwave violet (createWater in src/world/scenery.js; Martin, 15 Dec 2026: on the
+// pages with the richer look, "no water tags needed actually"; ?water=1 tries it on any other page): it reads the
+// scene's environment, where the look round above is kept up the picture as seen from where that round was taken
+// (`envAt`, set after each frame's look), and on a computer the true mirror below (src/world/watermirror.js)
+const WATER_CLEAR = LIGHT_LOOK || params.get('water') === '1';
 const MIRROR = { value: 2 };
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
@@ -934,7 +936,7 @@ const DAMP_V = { value: 1 };
 const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
 // (and the blurred level the water reads where a lamp is taken out of its mirror is written with less of `mirror`
 // than the sharp one, src/reflect.js: `soft` brings it level)
-const poolGain = () => { const m = Math.max(0.2, MIRROR.value); DAMP.gain.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
+const poolGain = () => { const m = Math.max(0.2, MIRROR.value); DAMP.gain.value = WATER_GAIN.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
 poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; it asks the damp
 // picture of the place, DAMP_PIC: Rapla's kart track and gravel, the Audru circuit's tarmac and grass)
@@ -1118,6 +1120,20 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 const REFLECT_PHONE = isTouch;
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
 // (its rounds a second: halved by the hold, and halved on a computer's rung with the lighter shadow, see applyFx)
+// The water's true mirror (src/world/watermirror.js; Martin, 15 Dec 2026, of a bridge over the river: "any structures in
+// the water ... should also be mirrored"): a computer's, on the rungs where the car's mirror runs, the first thing the
+// hold gives up after that mirror's rate (`waterHeld`); ?watermirror=0 without. A look as thin as the car's, a little
+// further out (the far bank).
+const WATER_THIN = { ground: 40, far: 200, small: 0.02 };
+const waterMirror = WATER_CLEAR && reflect && !isTouch && params.get('watermirror') !== '0' ? createWaterMirror(renderer, { thin: WATER_THIN }) : null;
+if (waterMirror) useMirror(waterMirror.U);
+let waterHeld = false;
+const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); try { fn(); } finally { treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
+const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
+function waterMirrorFrame(busy) {
+  waterMirror.on = fxReflect && !waterHeld && !watch?.active;
+  waterMirror.frame(scene, camera, water.group.children, waterHide, waterAside, busy);
+}
 function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
 // the mirror was super, even in full mode it does not need to be that good"; ?mirrorfull=1 sharp, half size over 80 km/h)
@@ -1142,6 +1158,7 @@ function dynresFrame(ms, js, budget, judge) {
 }
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
   reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
+  waterMirror && ["the water's true mirror", () => { waterHeld = true; }, () => { waterHeld = false; }],
   look && !DYNRES && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && !DYNRES && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
 ].filter(Boolean);
@@ -5385,6 +5402,7 @@ function frame(ts) {
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
       if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0); }
       if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null);
+      if (waterMirror) waterMirrorFrame(sentNow > 0 || lastFrame.car > 0);
     } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end(cardWhat(progs0, tex0));
     lag.mark();
@@ -5440,7 +5458,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, 
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, rplGreen: () => rplGreen };
+  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, rplGreen: () => rplGreen };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

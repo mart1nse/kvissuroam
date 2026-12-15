@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TARTU, PARNU } from '../city.js';
 import { fader } from './fade.js';
+import { fogBlack } from '../fogblack.js';
 
 // Audru (Pärnu): the game's black gantry stands over the line there (src/world/prn/audru.js; Martin 5 Dec 2026: "Also add
 // our black gantry"), so the line gets no posts of light, and no START · FINISH banner either ("you can remove ... the
@@ -204,9 +205,9 @@ export function createDecor(track, world) {
   const { P, HW, N, tan } = track;
   const group = new THREE.Group();          // corner boards: shown with the kerb glow
   const fixed = new THREE.Group();          // the start/finish gantry: always shown
-  const glow = (map, opacity = 1) => new THREE.MeshBasicMaterial({
+  const glow = (map, opacity = 1) => fogBlack(new THREE.MeshBasicMaterial({
     map, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: true,
-  });
+  }));
   const chev = chevronTex();
   const matR = glow(chev);
   const chevL = chev.clone(); chevL.repeat.x = -1; chevL.offset.x = 1; chevL.wrapS = THREE.RepeatWrapping; chevL.needsUpdate = true;
@@ -243,7 +244,7 @@ export function createDecor(track, world) {
 
   const BW = 12, BH = BW * 432 / 1024, LIFT = 4.6;      // billboard size and clearance (m)
   const postMat = new THREE.MeshBasicMaterial({ color: 0x2a1450, fog: true });
-  const postGlow = new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+  const postGlow = fogBlack(new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
   function buildBig(it) {
     const g = new THREE.Group();
     const y0 = world.topAt(it.x, it.z, 0);
@@ -303,7 +304,7 @@ export function createDecor(track, world) {
     band.renderOrder = 3;
     fixed.add(band);
     // posts at both kerbs
-    const postMat = new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: true });
+    const postMat = fogBlack(new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
     const H = 6.2;
     const rx = Math.cos(yaw), rz = -Math.sin(yaw);           // across the road
     for (const s of ON_ARCH ? [] : [-1, 1]) {

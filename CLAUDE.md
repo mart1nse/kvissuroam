@@ -533,16 +533,22 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   dusk/sky tone, could just be a touch more warmed up / made more amber"): the horizon more gold, the pink towards
   amber, the violet over it towards rose, the cloud band and the haze's own colour with it (`amberPut` in
   `src/main.js`). The picture the cars mirror takes it as the page starts, as it takes `cloud`.
+- A glow drawn by adding its light (the corner boards' chevrons, the start's posts of light: additive blending) fades
+  into the haze towards black, not towards the fog's colour (`fogBlack` in `src/fogblack.js`, pages with the richer
+  look only): three.js's fog added the haze's colour over the glow's whole rectangle, a pale box round every arrow.
+  A new additive glow on such a page goes through it.
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the
   straights, 3.6 m clear of the tarmac, its arm's end over the track's edge, and under the arm a level tube of unlit
-  pink or cyan with a soft halo, 6.6 m up. A tube ran down each post too for a night; he, the next morning: "the
+  pink or cyan, 6.6 m up (its box of soft light went on the evening of 15 Dec: in the near haze it showed as a pale
+  block, he: "the led lights and also the turn arrows have a bit of a background to them"; the finish's glow lights it). A tube ran down each post too for a night; he, the next morning: "the
   current lights, remove the vertical parts and leave only the horizontal lighty parts and then perhaps catenary", and
   when the posts had gone with them: "actually the posts can remain, just do not add vertical lamps". From each tube
   to the next hangs a thin dark wire, sagging as a hung chain does (2.5 m at most, its lowest point 4 m over the
-  ground), crossing the track where the lights change sides (`?catenary=0` without; none over the gravel loop). It
-  carried small bulbs for an hour ("you can remove the lights on the wire"). Three pieces of copies for all of it, no
+  ground), crossing the track where the lights change sides (none over the gravel loop). It carried small bulbs for
+  an hour ("you can remove the lights on the wire"), and went itself that evening ("also you can remove the
+  wires/cables/ropes"; `?catenary=1` hangs it again). Two pieces of copies for all of it, no
   light of their own; the posts stop a car. A post is left
   out where another stretch of the track or the gravel loop is within reach.
 - The track's things mirror the place too (`SHINE` in `src/world/rpl/wraps.js`; `?shine=0`; he: "review all the other

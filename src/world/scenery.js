@@ -4,6 +4,7 @@ import { createRealTrees, TIER_NEAR } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
+import { fadeInto } from '../reflect.js';
 import { TALLINN, RAPLA, RICH_LOOK } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
@@ -201,6 +202,7 @@ function* buildingGeometrySteps(sector, walls, hg) {
 export function createBuildings(walls, hg) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.0 });
   mat.onBeforeCompile = (sh) => {
+    fadeInto(sh);           // (the windows mirror the place: the fade between the mirror's rounds, src/reflect.js)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float aKind; attribute float aBase; attribute vec3 aInfo;

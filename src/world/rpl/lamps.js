@@ -56,7 +56,9 @@ export const LAMPS = ON ? lampSpots(P, HW, { clear: (x, z, i) => clearOfLap(P, H
 
 export const lampSolids = (lamps = LAMPS) => lamps.map(([x, z]) => ({ x, z, yaw: 0, hx: 0.09, hz: 0.09 }));
 
-const CATENARY = typeof location === 'undefined' || !/[?&]catenary=0/.test(location.search);
+// (the wires between the lights: gone since the evening of 15 Dec, Martin: "also you can remove the wires/cables/ropes";
+// `?catenary=1` hangs them again)
+const CATENARY = typeof location !== 'undefined' && /[?&]catenary=1/.test(location.search);
 const GAP = 2.4, REACH = 95;     // m a piece of a wire is long; no wire between lights further apart than this
 
 // the lights, into `group`, over the ground `h` gives: a level tube of neon over the track's edge at each spot
@@ -64,8 +66,12 @@ const GAP = 2.4, REACH = 95;     // m a piece of a wire is long; no wire between
 // then perhaps catenary", and an hour on "actually the posts can remain, just do not add vertical lamps": the tube
 // down each post is gone, the post and its arm stand), and from each to the next a
 // thin wire that sags between them as a hung chain does, crossing the track where the lights change sides (it
-// carried a string of small bulbs for an hour; he: "you can remove the lights on the wire"). Three pieces of copies for all of it (the posts and arms; the tubes, bulbs and wires; their halos).
-// `avoid(x, z)`: no string passes there (the gravel loop's bridge and jumps). `?catenary=0` the tubes alone.
+// carried a string of small bulbs for an hour; he: "you can remove the lights on the wire"), and by the evening the wire
+// went too (`?catenary=1` brings it back). Two pieces of copies for all of it (the posts and arms; the tubes). The box
+// of soft light round each tube went that evening as well (he: "with this new hazy look, the led lights ... have a bit
+// of a background to them"): a box drawn over the haze showed as a pale block, and the finish's glow gives the tube
+// its light.
+// `avoid(x, z)`: no string passes there (the gravel loop's bridge and jumps).
 export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAMPS, avoid = lamps === LAMPS ? (x, z) => SM.pts.some((q) => Math.hypot(q[0] - x, q[1] - z) < 7) : () => false } = {}) {
   const LAMPS = lamps;
   if (!LAMPS.length) return;
@@ -85,14 +91,12 @@ export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAM
   }
   const hung = strings.reduce((t, st) => t + st[2], 0);
   const tube = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), LAMPS.length + hung);
-  const halo = new THREE.InstancedMesh(tube.geometry, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }), LAMPS.length);
-  let nt = 0, nh = 0;
+  let nt = 0;
   LAMPS.forEach(([, , tx, tz, c], i) => {
     dir.set(tx, 0, tz);
     q.setFromUnitVectors(up, dir);
     v.fromArray(at[i]);
     tube.setMatrixAt(nt, m.compose(v, q, s.set(0.22, ARM * 0.8, 0.14))); tube.setColorAt(nt++, COL[c]);
-    halo.setMatrixAt(nh, m.compose(v, q, s.set(0.6, ARM * 0.86, 0.5))); halo.setColorAt(nh++, COL[c]);
   });
   // the posts and their arms (painted steel that takes the sky and its own tube's colour)
   const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.1, 1, 6), shine ? new THREE.MeshStandardMaterial({ color: 0x3a3346, roughness: 0.32, metalness: 0.75, envMapIntensity: 1.5 }) : new THREE.MeshLambertMaterial({ color: 0x2b2536 }), LAMPS.length * 2);
@@ -118,6 +122,6 @@ export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAM
       tube.setMatrixAt(nt, m.compose(v.addVectors(p0, p1).multiplyScalar(0.5), q, s.set(0.025, l, 0.025))); tube.setColorAt(nt++, WIRE);
     }
   });
-  for (const im of [tube, halo]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.matrixAutoUpdate = false; im.computeBoundingSphere(); im.computeBoundingBox(); group.add(im); }
-  halo.renderOrder = 2; halo.name = 'kart lamp halos'; tube.name = 'kart lamp tubes';
+  tube.instanceMatrix.needsUpdate = true; tube.instanceColor.needsUpdate = true; tube.matrixAutoUpdate = false; tube.computeBoundingSphere(); tube.computeBoundingBox(); group.add(tube);
+  tube.name = 'kart lamp tubes';
 }

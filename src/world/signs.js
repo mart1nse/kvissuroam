@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { paintScale } from './paintscale.js';
 import { DATA } from '../city.js';
 import { jobs } from '../jobs.js';
+import { frontPacking, packHeight, packPage } from './packfront.js';
 import { loadFuel, fuelSkip } from './fuel.js';
 import { loadStores, storeSkip } from './stores.js';
 
@@ -153,9 +154,9 @@ export function createSigns(world) {
         rows[rows.length - 1].push(f);
         cx += pw + 2;
       }
-      const cv = document.createElement('canvas');
-      cv.width = ATLAS_W; cv.height = rows.length * ROW;
-      const c = cv.getContext('2d');
+      const cv = document.createElement('canvas'), packing = frontPacking();
+      cv.width = ATLAS_W; cv.height = packing ? packHeight(rows.length * ROW, Infinity) : rows.length * ROW;   // (packed: src/world/packfront.js)
+      const c = cv.getContext('2d', packing ? { willReadFrequently: true } : undefined);
       const P = [], U = [];
       for (let j = start; j < k; j++) {
         const f = firsts[j];
@@ -164,9 +165,14 @@ export function createSigns(world) {
         const v1 = 1 - (f.row * ROW + 0.5) / cv.height, v0 = 1 - ((f.row + 1) * ROW - 0.5) / cv.height;
         for (const q of [f, ...f.copies]) quad(P, U, q.x, q.y, q.z, q.nx, q.nz, q.w, q.h, u0, v0, u1, v1);
       }
-      const tex = new THREE.CanvasTexture(cv);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      // (on a computer the page packed for the card and its canvas let go, as the house fronts' pages are)
+      let tex = null;
+      if (packing) {
+        const got = yield* packPage(cv);
+        while (got.tex === undefined) yield 'wait';
+        if ((tex = got.tex)) { tex.anisotropy = 4; cv.width = cv.height = 0; }
+      }
+      if (!tex) { tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));

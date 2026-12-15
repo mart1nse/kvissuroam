@@ -157,7 +157,7 @@ function physHook() {
 // smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
 // magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0 } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2 } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -325,6 +325,13 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
   const ROUND = FACES.length + 1;
+  // The change waits LAG frames after the picture's last writing (his Mac in fullscreen, 18:26 on 15 Dec 2026: the
+  // frames shown twice in a recording fell at two places of the round's 15 frames, 80 of 232 over what an even
+  // spread gives: the frame after the change read, for the first time, the picture the frame before had just
+  // written, and the card waits for that writing to be done before it can draw). The next round's first frame only
+  // looks, so the change is in before anything is written into the picture it hides. `?mirrorlag=0` the old way.
+  const LAG = rest && !test ? lag : 0;
+  let changeIn = 0;
   let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
@@ -349,7 +356,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     if (test === 'looks') return;
     if (!test) for (let lod = 2; lod < last; lod++) level(lod, true, FACES, stage);
     floorLevels();
-    change();
+    if (LAG && rest) changeIn = LAG; else change();
   }
   // the round begins: where its looks are taken from
   function begin(at, view, floor) {
@@ -432,6 +439,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       since += dt;
       // (the fade over about one round's time, as the rounds have lately taken)
       if (FADE) { sinceChange += dt; ENV_FADE.k.value = Math.min(1, sinceChange / Math.max(0.05, took)); }
+      if (changeIn > 0 && --changeIn === 0) change();
       if (busy && waited < 2) { waited++; return; }
       waited = 0;
       if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }

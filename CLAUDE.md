@@ -157,12 +157,11 @@ enough to make that happen at DRIVE.
 - The card's timer does not see every late frame (the same day, his Mac in fullscreen, 2554 by 1438: with the looks
   drawn and nothing written the line read "11.5 11.6 11.0 11.7 11.7 11.0 ms", 0 of 600 frames at the limit, and a
   recording of that very run showed a frame twice 320 times in 36 s, two, four and six frames apart; three rewrites of
-  the mirror's writing steered by the timer's figures bought nothing). So the card is also asked directly: a fence
-  after each frame's last command, looked at when the next frames begin (`createGpuTimer` in `src/quality.js`;
-  `?fence=0` without; any browser with WebGL 2). The options line and `__game.card.finished` say how many of the last
-  600 frames were finished by the next frame's beginning, a frame later, later still, and for each step of the look
-  round the share later than usual. Not yet checked against a recording on a real card, and nothing steers by it
-  yet. A recording stays the judge.
+  the mirror's writing steered by the timer's figures bought nothing). A fence after each frame's last command, looked
+  at when the next frames began, was tried as a second measure for an afternoon and read the same for smooth runs and
+  hitchy ones on his Mac, so it went (it flushed the card's commands every frame). A recording stays the judge: in
+  fullscreen his Mac showed about four repeated frames a second with the plain look (`?rich=0`) and varies from run to
+  run at the same settings, so one run's verdict is noise.
 - Never write into a picture the frame reads: the mirror's sixth frame (15 Dec 2026, the line above read on his Mac
   after each of three laps: "the mirror's six frames 10.7 10.9 10.1 11.2 10.9 25.9 ms", 38.7 for the sixth by the third
   lap). The look round's sixth frame wrote every level of the environment the paint reads, 36 small drawings, and took

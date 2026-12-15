@@ -110,7 +110,10 @@ void main() {
   float facing = uSun.z > 0.0 ? smoothstep(0.0, 0.5, uSun.z) : 0.0;
   float disc = smoothstep(0.14, 0.38, op) * facing;
   float light = 0.2 * near * facing * uShaft * (1.0 - 0.8 * disc) + 0.3 * all;
-  float want = smoothstep(0.08, 0.4, light);
+  // (and an open sun low in the frame, down in the haze over a street's end, a third of the way: Martin, that evening,
+  // of the town's streets towards the sun, "seems still fairly light ... just a tad darker", while the start straight's
+  // sun, high over the trees, was right as it was)
+  float want = max(smoothstep(0.08, 0.4, light), 0.35 * disc * smoothstep(0.85, 0.6, uSun.y));
   vec4 was = texture2D(tPrev, vec2(0.5));
   gl_FragColor = vec4(toward(was.r, want), want, toward(was.b, disc), 1.0);
 }`;

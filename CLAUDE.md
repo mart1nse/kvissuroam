@@ -518,6 +518,18 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   under itself, with earth in it on grass and gravel, standing still too (he: "if wheelspin, something needs to be
   thrown out under the wheels as well? so rwd cars from rear"; the axle's `slipVF` / `slipVR`). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
   the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`.
+- The player's car wet and dirty as it drives (`src/cars/carwet.js`; `?carwet=0`; Martin, 15 Dec 2026: "some drops on
+  the back and even sth on the roof ... accoun tthe gravel track to the same scenario", "dirty only on gravel, lets keep
+  the tarmac part wet but not dirty"): four zones (the back, climbing the boot as it gets wetter; the roof; the lower
+  sides, more towards the back; the bottoms of everything), each with its wetness and dirt, from what the splashes'
+  `depth` says is under the wheels, the evening's damp (the look's `film`) and the supermoto gravel (dust dry, mud
+  where its water stands; a puddle off the gravel washes the sides a little). The garage and another car clean it.
+  Drawn in every physical material's own program (lines in three.js's chunks, made at start as carFacing's; the
+  material hook wrapped, so the programs are the ones they were: 88 before and after on a Rapla page): the car's frame
+  (`WET.inv`, set as the scene is drawn) says where on the car a surface is, so nothing outside the player's car's box
+  changes; drops in cells of 3 cm bend the surface the mirror is read by and give way to a wet film where a drop would
+  be under a pixel; the dirt is a splatter of noise. No picture, nothing drawn. `__game.carwet().set({ wet: [rear, top,
+  side, low], dirt: [...], mud })` to try a state.
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of

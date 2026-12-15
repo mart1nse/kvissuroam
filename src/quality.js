@@ -119,6 +119,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
   let fps = 0;
   let capFps = 0;                  // the rate the browser or the system holds the game at, once found (see 'no gain')
   let eager = -1;                  // the rung there is room for that the gate keeps shut (-1: none)
+  let paced = false;               // the frames are held to a steady rate (src/pace.js): no climbing meanwhile
 
   function move(to, why) {
     const from = level;
@@ -184,7 +185,7 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
         if (flat === 0) preFlat = level;
         return move(Math.max(floor, level - (bad ? 2 : 1)), 'slow');
       }
-    } else if (fps >= upAt) {
+    } else if (fps >= upAt && !paced) {
       lowRun = 0;
       highRun++;
       const next = level + 1;
@@ -237,7 +238,10 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
     hold(s) { holdMs = Math.max(holdMs, s * 1000); buf = []; sum = 0; gbuf = []; },
     // ms: the frame's length; gpuMs: the graphics card's time for it if known.
     // Returns { from, to, why } when the level changes.
-    feed(ms, gpuMs = null) {
+    // pace: the frames are held to a steady rate slower than the screen's (src/pace.js), ms and gpuMs then given as at
+    // the screen's own rate: a rung that cannot hold even the steady rate still goes down, nothing goes up
+    feed(ms, gpuMs = null, pace = false) {
+      paced = pace;
       clock += ms;
       if (!(ms > 0)) return null;
       if (holdMs > 0) { holdMs -= ms; return null; }
@@ -603,7 +607,9 @@ export function createQuality(hooks, caps, opts = {}) {
     recheck() { gov.recheck(); },
     // ms: the frame's length; jsMs: how much of it the game's own code took (the rest is the
     // browser and the graphics card), kept as a running average for the readout
-    frame(ms, jsMs = 0, gpuMs = null) {
+    // k: the frames are held to a steady rate, k times the refreshes the screen and the level would give them (src/pace.js):
+    // the governor judges them as at that faster rate, and climbs no rung meanwhile
+    frame(ms, jsMs = 0, gpuMs = null, k = 1) {
       if (ms > 0 && ms < 1000) {
         meter.frame += (ms - meter.frame) * 0.05; meter.js += (jsMs - meter.js) * 0.05;
         onScreenMs += ms;
@@ -616,12 +622,13 @@ export function createQuality(hooks, caps, opts = {}) {
           win = []; winMs = 0;
         }
       }
-      if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(ms, gpuMs); return null; }   // (still measures, for the readout)
+      const gms = k > 1 ? ms / k : ms, ggpu = k > 1 && gpuMs != null ? gpuMs / k : gpuMs;
+      if (mode !== 'auto' || !auto) { if (mode !== 'locked') gov.feed(gms, ggpu, k > 1); return null; }   // (still measures, for the readout)
       // (the frames in which a shadow setting's shaders are made ready are not a frame rate to judge: the rung
       // just climbed to was taken for a slow one, two rungs down and barred for a minute; 30 s at most)
       if (warmFor !== null && (warmMs += ms) < 30000) gov.hold(2.5);
       if (flipMs > 0) flipMs -= Math.min(ms, 100);
-      let ch = gov.feed(ms, gpuMs);
+      let ch = gov.feed(gms, ggpu, k > 1);
       if (!ch && gate && gov.eager && hooks.calm()) ch = gov.take();
       if (ch) { apply(ch.to); stableMs = 0; return ch; }
       stableMs += ms;

@@ -1,6 +1,6 @@
 import { pastel, softHex } from './pastel.js';
 import * as THREE from 'three';
-import { createRealTrees, TIER_NEAR } from './realtrees.js';
+import { createRealTrees, TIER_NEAR, IMPOSTORS, IMP_LEAFY } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
@@ -600,7 +600,9 @@ export function setTreeSpeed(k) {
   leafyNow();
 }
 function leafyNow() {
-  const m = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
+  // (far trees from every side, realtrees.js IMPOSTORS: the leafy ones give way nearer)
+  const top = realTrees && realTrees.imp ? Math.min(nearTrees, IMP_LEAFY) : nearTrees;
+  const m = Math.max(Math.min(top, 35), Math.round(top * speedK));
   if (m === leafy) return;
   leafy = m;
   if (realTrees) realTrees.setLod(leafy);
@@ -781,7 +783,8 @@ function treePools(real, world, opts) {
 export function createTrees(opts, renderer, world) {
   if (!treeDistanceSet) nearTrees = opts.treeDetail > 0 ? 150 : 70;          // phones: leafy trees only right around the car
   leafy = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
-  realTrees = opts.realTrees ? createRealTrees(renderer, { cards: true, lod: leafy }) : null;
+  realTrees = opts.realTrees ? createRealTrees(renderer, { cards: true, lod: leafy, imp: IMPOSTORS && opts.treeDetail > 0 }) : null;
+  if (realTrees && realTrees.imp) { leafy = -1; leafyNow(); }
   const real = realTrees ? realTrees.species : {};
   pools = realTrees ? treePools(real, world, opts) : null;
   const near = treeGeometries(opts.treeDetail);
@@ -835,7 +838,7 @@ export function createTrees(opts, renderer, world) {
       const list = lists[type];
       if (!list.length) continue;
       const sp = real[type];
-      const im = sp ? new THREE.InstancedMesh(sp.far, sp.farMat, list.length) : new THREE.InstancedMesh(far[type], mat, list.length);
+      const im = sp ? new THREE.InstancedMesh(sp.imp ? sp.imp.geo : sp.far, sp.imp ? sp.imp.mat : sp.farMat, list.length) : new THREE.InstancedMesh(far[type], mat, list.length);
       list.forEach((i, k) => {
         const h = rec[i * 6 + 3], c = rec[i * 6 + 4];
         p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]);

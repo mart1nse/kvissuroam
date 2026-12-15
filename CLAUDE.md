@@ -447,6 +447,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   broad thin patches, the sun through the leaves is stronger at the edge, and the broadleaves have the first gold in
   patches, more on one tree than on its neighbour (`autumn` a species, none on the conifers; `?autumn=0`). Lines in
   the trees' own program, as the gaps are.
+- Spruces grown in a wood and far trees lit from every side (Martin, 15 Dec 2026, the greenery proposal: "extra light, but
+  extra realistic", "lets go for 1-4 in batches"). `WOOD_GROWN` in `src/world/realtrees.js` (`?woodform=0`): a spruce's
+  green starts by how deep in the wood it stands (its tier: the edge rows two in five green to the ground, the rest from
+  a fifth of their height, deeper ones from a third), with dry stubs under it and moss at every stem's foot; one model,
+  its whorls and stubs marked in a `wood` attribute, the tree program hides what a tree of that depth lacks. And
+  `IMPOSTORS` (`src/world/impostor.js`; `?imp=0` the flat pictures; computers at Rapla): each species is baked at the
+  page's start into 8 x 8 views (colour 768 px, normals 384, about 4 MB a species on the card), and a far tree is one
+  quad showing the three views nearest the camera's way, the nearest leading, lit by the sun from the normals; the
+  leafy trees give way at 90 m (`IMP_LEAFY`, `?impleafy=` to try another), the deepest rows drawn as far as before.
+  The views' tone under the haze differs from the flat pictures' by the sun's side (lit side paler, the far side darker).
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
   broadleaves a poplar. Each record gets the width its kind has for its height and an Estonian wood's mix (pine and

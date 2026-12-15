@@ -732,6 +732,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `bare` (`TREE_LOOK` in `src/world/realtrees.js`, two values every tree program reads, 1 and 0 as before) turn the
   broadleaves gold and thin the crowns. `node tools/tartu-look-shots.mjs <dir>` (dev server) takes Tartu's views with
   what each draws; `q=rich=0` without, `q=opt=5` a look.
+  Then, one at a time (he, that evening: "i think mirroring would be the next major step?", "next up road gloss. perhaps
+  we dont even need dampness here ... build one by one and test"): the cars' paint mirrors the streets as at the tracks
+  (`REFLECT_ON` follows `LIGHT_LOOK`; 5 to 25 % more pieces a frame at four town views, the iPhone's memory unchanged:
+  720 MB across town, 783 on the lap), and the dry tarmac's gloss and the sun's streak (`SHEEN_ON`; `WET_ON` keeps the
+  film, the dew and the damp the tracks' own, `DAMP.film` and `.dew` 0 on a Tartu page). The gloss is less on the
+  Toomemägi lap's worn line by the look's `lgloss` (he: "on the track the ideal line less glossyness slider"): a
+  picture of the line's wear, `public/data/toome-gloss.png` (1024 px over 1300 m, red where nothing is worn, as the
+  damp picture's red; `python3 tools/race/toome-gloss.py` after the line's bake), read through `DAMP_PIC` at a
+  strength of 0, so nothing of it is damp. `lgloss` works on the tracks' damp pictures too (1 as before).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

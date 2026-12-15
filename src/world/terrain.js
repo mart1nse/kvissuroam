@@ -6,7 +6,7 @@ import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TARTU } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -22,7 +22,10 @@ const SUN = sunDirection();
 // the low sun as a long streak down the road towards it, which the trees' shadows cut (the ground's own shader below),
 // and more of the sky's colour far ahead. `gloss`: the sky's sheen, times what every city has; `streak`: the sun's
 // streak. ?sheen=0 (or ?rich=0) a Rapla page without; the trial's sliders move both (src/tune.js).
-const RICH = RICH_LOOK && !(typeof location !== 'undefined' && /[?&]sheen=0/.test(location.search));
+// (and Tartu's trial, ?rich=1 on a Tartu page, since the evening of 15 Dec 2026, Martin: "next up road gloss. perhaps we
+// dont even need dampness here": the gloss and the sun's streak and the tarmac's own history, with no film, dew or damp
+// picture there, so nothing of it mirrors)
+const RICH = (RICH_LOOK || RICH_TARTU) && !(typeof location !== 'undefined' && /[?&]sheen=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
 // on a damp day: "on tarmac some wet patches and dampness that could be used as reflections in strategic off the main
@@ -37,7 +40,7 @@ export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // the tarmac's grain poking through at their edges, and a pool, like a puddle in the grass, mirrors the environment
 // the cars' paint mirrors (`env`: the sky everywhere, the trees too where the car's look round is kept up; `gain`
 // takes the paint's own strength off it again). One read of that picture where there is a pool.
-export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, soft: { value: 1 }, film: { value: 0.3 }, dew: { value: 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 }, pudn: { value: 1 }, dewn: { value: 1 } };
+export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, soft: { value: 1 }, film: { value: RICH_TARTU ? 0 : 0.3 }, dew: { value: RICH_TARTU ? 0 : 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 }, pudn: { value: 1 }, dewn: { value: 1 }, lgloss: { value: 1 } };
 // (how many of the grass's puddles and of the dew's wet patches there are, apart from how strongly they mirror: the
 // look's `pudamt` and `dewamt`, 1 as made, 0 none; Martin, 14 Dec 2026: "damp grass. i like the intensity but possibility
 // to add a slider for the amount of the puddles on grass? to reduce it perhaps a bit")
@@ -178,7 +181,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}) } : {}) };
@@ -197,7 +200,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uPudN;\nuniform float uDewN;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -335,6 +338,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.036, 0.05), 0.88 * pud);
                 gWet = mix(gWet, 3.4, damp) * (1.0 - max(pool, pud));
                 gTar *= 1.0 + 1.6 * damp;
+                // (the gloss and the sun's streak less on the worn racing line, the look's lgloss: Martin, 15 Dec 2026,
+                // in Tartu "on the track the ideal line less glossyness slider would also be perfect"; 1 as before)
+                float offLine = smoothstep(0.02, 0.3, dm.r);
+                gWet *= mix(uLineGloss, 1.0, offLine); gTar *= mix(uLineGloss, 1.0, offLine);
               }
             }
           #endif

@@ -965,14 +965,15 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 // thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && params.get('mirrorsmall') !== '0' ? 22 : 0, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
 // Holding the screen's refresh (src/hold.js; ?hold=0 off; Martin, 15 Dec 2026: "optimizing on the real life fps for the
 // player and not just what game sends, but what player eventually sees"): while frames keep landing at the card's
-// limit, a computer whose card can be timed gives up, least visible first, the car's mirror at ten looks a second
-// for five, then the frame's sharpness by 8 and by 15 % (the finish stretches it, as on phones), each judged by what
+// limit, a computer whose card can be timed gives up, least visible first, the mirror's looks at half size, the car's
+// mirror at half its rounds, then the frame's sharpness by 8 and by 15 % (the finish stretches it, as on phones), each judged by what
 // the card did after it and given back when there is room. On any level, HIGH too: a frame shown twice is seen, a
 // frame a twelfth less sharp is not. [what the options window says, giving it up, taking it back]
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
+  reflect?.fade && params.get('mirrorsmall') !== '0' && ['the mirror\'s looks at half size', () => { reflect.small = true; }, () => { reflect.small = false; }],
   reflect && ['the mirror at half its rate', () => { reflect.rate = MIRROR_RATE / 2; }, () => { reflect.rate = MIRROR_RATE; }],
   look && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],

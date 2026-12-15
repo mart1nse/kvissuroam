@@ -140,7 +140,10 @@ uniform float envMapFade;
 // fade: the paint fades from the round before to the new one (ENV_FADE above; needs the three pictures of spread 3).
 // lazyUp: the look straight up (sky and the crowns over the road, the least changing) drawn every third round only;
 // the other two write the picture of it drawn last.
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false } = {}) {
+// smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
+// magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
+// machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0 } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -161,6 +164,17 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   world.texture.internalFormat = 'RGBA8';
   world.texture.mipmapsAutoUpdate = false;
   world.texture.name = 'look round';
+  // (the half-size look round, made at start where it may be used: about 3.5 MB on the card)
+  const half = smallAt > 0 ? new THREE.WebGLCubeRenderTarget(size >> 1, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true }) : null;
+  if (half) {
+    half.isXRRenderTarget = true;
+    half.texture.colorSpace = renderer.outputColorSpace;
+    half.texture.internalFormat = 'RGBA8';
+    half.texture.mipmapsAutoUpdate = false;
+    half.texture.name = 'look round, half size';
+    renderer.initRenderTarget(half);
+  }
+  let cur = world, shift = 0, upIn = null, small = false;
   // (both made on the graphics card now, nobody driving, not at the first look)
   renderer.initRenderTarget(world);
   renderer.initRenderTarget(env);
@@ -239,7 +253,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     const s = size >> lod;
     into.viewport.set(0, 0, s, s); into.scissor.set(0, 0, s, s);
     U.uLod.value = lod; U.uOn.value = on ? 1 : 0;
-    U.uRead.value = read; U.uRing.value = RING[lod] ?? 0;
+    U.uRead.value = Math.max(0, read - shift); U.uRing.value = RING[lod] ?? 0;
     U.uGain.value = 0.6 / renderer.toneMappingExposure;
     // (all of the look's `mirror` in the two sharp levels, the clear coat's; under half of it in the blurred ones,
     // the paint's own under the coat, or the whole car has a dull shine over it)
@@ -279,17 +293,17 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     scene.matrixWorldAutoUpdate = false;          // (everything stands where the frame just drawn put it)
     renderer.autoClear = true;
     renderer.setClearColor(0x000000, 0);
-    world.texture.mipmapsAutoUpdate = copies;
+    cur.texture.mipmapsAutoUpdate = copies;
     try {
-      renderer.setRenderTarget(world, f, 0);
+      renderer.setRenderTarget(cur, f, 0);
       renderer.render(scene, rig.children[f]);
-    } finally { world.texture.mipmapsAutoUpdate = false; scene.matrixWorldAutoUpdate = walk; }
+    } finally { cur.texture.mipmapsAutoUpdate = false; scene.matrixWorldAutoUpdate = walk; }
   }
 
   // at start: the sky's own in every level (and the levels' program made ready, nobody driving)
   let ok = true;
   try { aside(() => { for (let lod = 0; lod <= last; lod++) { level(lod, false); if (stage) level(lod, false, ALL, stage); if (rest) level(lod, false, ALL, rest); } }); } catch (err) { console.warn('reflections off:', err); ok = false; }
-  if (!ok) { env.dispose(); world.dispose(); stage?.dispose(); rest?.dispose(); return null; }
+  if (!ok) { env.dispose(); world.dispose(); half?.dispose(); stage?.dispose(); rest?.dispose(); return null; }
 
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
@@ -306,7 +320,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   function sharp(f) { if (test === 'looks') return; level(0, true, ONE[f], stage, 0); if (test !== 'base') level(1, true, ONE[f], stage, 0); }
   function lookStep(scene, f, copies, round) {
     // (straight up: drawn every third round; the look round keeps the face it drew last, which is written as ever)
-    if (!(lazyUp && f === 2 && rounds % 3 !== 0)) round(rig.children[f], () => look(scene, f, copies));
+    // (and drawn whenever the round's look round is not the one it was last drawn into)
+    if (!(lazyUp && f === 2 && rounds % 3 !== 0 && upIn === cur)) { round(rig.children[f], () => look(scene, f, copies)); if (f === 2) upIn = cur; }
     if (stage && step > 0) sharp(FACES[step - 1]);
   }
   // the round's sixth frame: the last look's face, the blurred levels from the look round's smaller copies, the floor
@@ -321,6 +336,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   }
   // the round begins: where its looks are taken from
   function begin(at, view, floor) {
+    // (the round's look round, full or half size, chosen as it begins and kept to its end)
+    const want = half && (small || (smallAt > 0 && Math.hypot(vel.x, vel.z) > smallAt)) ? half : world;
+    if (want !== cur) { cur = want; shift = cur === half ? 1 : 0; U.tWorld.value = cur.texture; }
     // (the round begins: it shows from its end to the next one's end, so the look is taken from where the car
     // will be in the middle of that, a round and a half on; a metre over the road, where the doors are)
     const lead = Math.min(0.5, took * 1.5);
@@ -370,6 +388,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
     get did() { return did; },
     get fade() { return FADE; },
+    get half() { return cur === half; },
+    get small() { return small; }, set small(v) { small = !!v; },
     // looks a frame, as given at the start; 0.5 draws a look every other frame (src/hold.js: a card at its limit)
     get rate() { return rate; }, set rate(v) { rate = v > 0 && v < 1 ? v : 1; if (rate === 1) acc = 0; },
     world, env, stage, rest,
@@ -412,7 +432,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       did = step;
       step = (step + 1) % ROUND;
     },
-    dispose() { env.dispose(); world.dispose(); stage?.dispose(); rest?.dispose(); box.geometry.dispose(); box.material.dispose(); },
+    dispose() { env.dispose(); world.dispose(); half?.dispose(); stage?.dispose(); rest?.dispose(); box.geometry.dispose(); box.material.dispose(); },
   };
 }
 

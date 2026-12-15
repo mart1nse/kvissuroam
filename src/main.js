@@ -782,7 +782,10 @@ if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('
 const DAMP_ON = SHEEN_ON && params.get('damp') !== '0';
 const DAMP_V = { value: 1 };
 const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
-DAMP.gain.value = REFLECT_ON ? 1 / MIRROR.value : 1;
+// (and the blurred level the water reads where a lamp is taken out of its mirror is written with less of `mirror`
+// than the sharp one, src/reflect.js: `soft` brings it level)
+const poolGain = () => { const m = Math.max(0.2, MIRROR.value); DAMP.gain.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
+poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; Rapla's: its picture's
 // frame is the kart track's)
 const splash = RAPLA && DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
@@ -801,7 +804,7 @@ function lookPut(k, v) {
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
   else if (k === 'haze2') HAZE.keep = Math.max(0, v);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
-  else if (k === 'mirror') { MIRROR.value = Math.max(0, v); DAMP.gain.value = REFLECT_ON ? 1 / Math.max(0.2, MIRROR.value) : 1; }
+  else if (k === 'mirror') { MIRROR.value = Math.max(0, v); poolGain(); }
   else if (k === 'dusk') {
     // (a darker scene: he, 14 Dec 2026, "perhaps darkening the whole scene brings the fog, reflections etc a bit more
     // pop?": the sun's and the sky's light on things lowered, while what glows by itself, the sky, the fog's light and
@@ -930,6 +933,7 @@ const REFLECT_PHONE = isTouch;
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REFLECT_PHONE ? 0.6 : 1 }) : null;
 scene.environment = reflect ? reflect.texture : skyEnv;
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
+poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
 scene.environmentIntensity = 0.9;
 // The scene made ready for one of those looks, drawn, and put back: no sky (its own picture stands behind whatever

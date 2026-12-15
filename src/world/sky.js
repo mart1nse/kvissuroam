@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RAPLA, PARNU } from '../city.js';
+import { DOF } from '../look.js';
 
 // Midsummer "white night" evening sun in the north-west, vaporwave style. 310 degrees is where a real
 // midsummer sun stands this low at Tartu and Tallinn (about 308 at 5.5 degrees up; 338 was below the horizon).
@@ -41,6 +42,7 @@ uniform float uEnv;   // 1 when rendering the reflection probe (no stripes / sta
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform float uAmber;  // the pink and lilac warmed towards amber (0: as it was)
+uniform vec2 uDof;    // the lens blur's switch (src/look.js DOF): x 1 while the frame is drawn with it
 #ifdef CLOUDS
 uniform float uCloud;  // how much of the evening's cloud band shows (0: none)
 // (smooth noise that comes round again after per cells across, so the band has no seam round the sky)
@@ -115,7 +117,8 @@ void main() {
 
   // below the horizon: dark haze so the edge of the world never shows
   col = mix(col, vec3(0.30, 0.13, 0.36), smoothstep(0.0, -0.08, h));
-  gl_FragColor = vec4(col, 1.0);
+  // (the alpha: 0, the farthest, for the lens blur while the frame is drawn with it, src/look.js's DOF; 1 otherwise)
+  gl_FragColor = vec4(col, 1.0 - uDof.x);
 }`;
 
 // clouds: the evening's cloud band over the tree line (the richer look tried in Rapla; its amount is the uniform uCloud)
@@ -124,7 +127,7 @@ export function createSky({ clouds = false, cloud = 0.7, amber = 0 } = {}) {
     vertexShader: skyVert,
     fragmentShader: skyFrag,
     defines: clouds ? { CLOUDS: '' } : {},
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber } },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF } },
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: true,

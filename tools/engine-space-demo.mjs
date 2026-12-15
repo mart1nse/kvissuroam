@@ -24,6 +24,7 @@
 //   The room the revs add near the limiter (setRev) follows the shift sounds as audio.js does; --room=<er>,<rev>
 //   sets how much, after downshifts too (--room=0,0: none, the "before" clip).
 //   --back=<er>,<rev>: the room the chase camera dropping back at speed adds (setBack; 0,0: none).
+//   --forest: a road through a wood (no walls, trees on both sides), to hear the woods' echo.
 //   --burnout: brake and throttle together at a standstill (a standing burnout), a lift, then a donut.
 //   --tyres[=<spin level>]: the tyre sounds as audio.js plays them (scrub and wheelspin howl, into the car
 //   bus); the level is the wheelspin gain at full spin (default the game's SPIN_LEVEL, 0.05 before 21 Nov).
@@ -274,6 +275,21 @@ for (const id of ids) {
   x0 -= 60; z0 -= 60; x1 += 60; z1 += 60;
   const nx = Math.ceil((x1 - x0) / 0.5) + 1, nz = Math.ceil((z1 - z0) / 0.5) + 1, grid = new Float32Array(nx * nz);
   for (let r = 0; r < nz; r++) for (let c = 0; c < nx; c++) grid[r * nx + c] = sdfAt(x0 + c * 0.5, z0 + r * 0.5);
+  // (--forest: a road through a wood instead of the town: no walls, and trees from 8 m off the line out to
+  // 70 m, about one in 50 m², as thick as the Pirita woods read to the game)
+  const trees = [];
+  if (flag('forest')) {
+    grid.fill(100);
+    let sd = 4242; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let k = 0; k < poses.length; k += 8 * 6) {
+      const x = poses[k], z = poses[k + 1], yaw = poses[k + 2], rx = Math.cos(yaw), rz = Math.sin(yaw);
+      for (const side of [-1, 1]) for (let o = 8; o < 70; o += 7) {
+        const oo = side * (o + rnd() * 5);
+        trees.push(x + rx * oo + (rnd() - 0.5) * 4, 0, z + rz * oo + (rnd() - 0.5) * 4, 0, 0, 0);
+      }
+    }
+  }
+  server.files.set('/__in/trees', Buffer.from(new Float32Array(trees.length ? trees : [0]).buffer));
   if (flag('no-engine')) mono.fill(0);          // (--no-engine: only the blow-off, to check its level)
   server.files.set('/__in/mono', Buffer.from(mono.buffer));
   server.files.set('/__in/poses', Buffer.from(new Float32Array(poses).buffer));
@@ -290,7 +306,7 @@ for (const id of ids) {
   const stats = await page.evaluate(async ({ SR, T, FPS, x0, z0, nx, nz, MIX, TB, SEV, SP, RM, TY, SQ }) => {
     const { createSpace, chaseBack } = await import('/src/audio-space.js');
     const get = async (u) => new Float32Array(await (await fetch(u)).arrayBuffer());
-    const mono = await get('/__in/mono'), poses = await get('/__in/poses'), grid = await get('/__in/grid');
+    const mono = await get('/__in/mono'), poses = await get('/__in/poses'), grid = await get('/__in/grid'), trees = await get('/__in/trees');
     const at = (x, z) => {
       let fx = (x - x0) / 0.5, fz = (z - z0) / 0.5;
       if (fx < 0 || fz < 0 || fx >= nx - 1 || fz >= nz - 1) return 12;
@@ -301,6 +317,11 @@ for (const id of ids) {
     const world = {
       sdfAt: at,
       sdfGrad(x, z, o) { const e = 0.35, gx = at(x + e, z) - at(x - e, z), gz = at(x, z + e) - at(x, z - e), l = Math.hypot(gx, gz); o[0] = l > 1e-6 ? gx / l : 0; o[1] = l > 1e-6 ? gz / l : 0; return o; },
+      // (the map's trees, as world.treesNear gives them: a sector whose trees are [x, y, z, ...] in sixes)
+      treesNear(x, z, reach, fn) {
+        const s = { trees };
+        for (let i = 0; i < trees.length / 6; i++) if (Math.hypot(trees[i * 6] - x, trees[i * 6 + 2] - z) <= reach) fn(s, i);
+      },
     };
     const ctx = new OfflineAudioContext(2, T * SR, SR);
     const b = ctx.createBuffer(1, mono.length, SR); b.copyToChannel(mono, 0);
@@ -424,7 +445,7 @@ for (const id of ids) {
       // (and the room the revs add near the limiter, as audio.js does)
       if (RM.length > 3 * k + 2) space.setRev?.(RM[3 * k], RM[3 * k + 1], RM[3 * k + 2]);
       const built = space.update(world, car, cam, 1 / FPS);
-      if (k % 60 === 0) log.push(`${(k / FPS).toFixed(0)} s built ${built.toFixed(2)} tail ${space.tail.toFixed(2)} walls ${space.taps.map((t) => (t.d > 0 ? t.d.toFixed(0) : '-')).join(' ')}`);
+      if (k % 60 === 0) log.push(`${(k / FPS).toFixed(0)} s built ${built.toFixed(2)} tail ${space.tail.toFixed(2)} walls ${space.taps.map((t) => (t.d > 0 ? t.d.toFixed(0) : '-')).join(' ')}${space.wood !== undefined ? ` wood ${space.wood.toFixed(2)}` : ''}`);
     };
     step(0);
     for (let k = 1; k < n; k++) {

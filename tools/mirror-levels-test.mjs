@@ -3,12 +3,13 @@
 //
 // Martin's Mac, 15 Dec 2026, the options window's line after each of three laps of Rapla: "the mirror's six frames 10.7
 // 10.9 10.1 11.2 10.9 25.9 ms", and 38.7 for the sixth by the third lap. The round's sixth frame wrote every level of
-// the environment the paint reads, 36 small drawings, and took the graphics card two refreshes and more, ten times a
-// second. Now each look's own face is turned to light in the look's frame beside the environment, the sixth frame
-// copies the two sharp levels over, and the blurred levels follow one a frame. No graphics card here can say what a
-// frame costs, so this holds what can be held: the environment a car standing still ends up with is the same picture
-// written either way (?mirrorspread=0 the old way), level by level and face by face, with no graphics error and no
-// program more; and a phone's lighter mirror goes round the same way.
+// the environment the paint reads and took the graphics card two refreshes and more, ten times a second. Shared out
+// over the round, every frame that wrote anything into the environment cost six milliseconds ("17.7 17.9 16.9 17.3
+// 11.9 18.1"). Now the round is written into a second picture no frame reads, and the two change places at its end.
+// No graphics card here can say what a frame costs, so this holds what can be held: the environment a car standing
+// still ends up with is the same picture written either way (?mirrorspread=0 the old way), level by level and face by
+// face, after four rounds (each of the two pictures shown twice), with no graphics error; and a phone's lighter
+// mirror goes round the same way.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
@@ -31,10 +32,11 @@ async function run(spread, phone) {
   const r = await p.evaluate(() => {
     const g = __game, R = g.renderer, gl = R.getContext(), rf = g.reflect;
     if (!rf) return null;
-    const fbs = R.properties.get(rf.env).__webglFramebuffer, size = rf.env.width, res = [];
-    for (let lod = 0; lod < fbs[0].length - 1; lod++) for (let f = 0; f < 6; f++) {
+    const was = R.getRenderTarget(), size = rf.env.width, res = [];
+    // (through three.js, which attaches the picture the scene reads now: the two change places every round)
+    for (let lod = 0; lod < rf.env.texture.mipmaps.length - 1; lod++) for (let f = 0; f < 6; f++) {
       const s = size >> lod, px = new Float32Array(s * s * 4);
-      R.state.bindFramebuffer(gl.FRAMEBUFFER, fbs[f][lod]);
+      R.setRenderTarget(rf.env, f, lod);
       gl.readPixels(0, 0, s, s, gl.RGBA, gl.FLOAT, px);
       let m = 0, e = 0;
       for (let i = 0; i < px.length; i += 4) m += px[i] + px[i + 1] + px[i + 2];
@@ -42,7 +44,7 @@ async function run(spread, phone) {
       for (let i = 0; i < px.length; i += 4) e += Math.abs((px[i] + px[i + 1] + px[i + 2]) / 3 - m);
       res.push({ lod, f, mean: m, dev: e / (s * s) });
     }
-    R.setRenderTarget(R.getRenderTarget());
+    R.setRenderTarget(was);
     return { size, rounds: rf.rounds, holds: rf.holds, stage: !!rf.stage, glError: gl.getError(), res };
   });
   await p.close();

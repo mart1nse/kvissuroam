@@ -175,6 +175,28 @@ enough to make that happen at DRIVE.
   pastel pass (`src/world/pastel.js`) softens a piece's colours once when it is added, and a colour written later
   from the constant is the strong one. Triangles a frame at the top level, mean of six views round the track:
   1.40 million before, 0.98 after (the shadow pass 0.47 to 0.28), pieces 162 and 170.
+- What stands in the scene when a page starts (15 Dec 2026, the same pass at Rapla). What is built while the garage is
+  up is in the scene at once, as at a jump, and on a computer a picture or a model of it that the garage's view never
+  showed went to the graphics card in the drawing that first showed it, out on the road: at Rapla the bus shelters'
+  sheet of posters (a megapixel, first drawn half way round the first lap at a shelter that comes out of the haze) and
+  14 MB of the ground's and the track's models, a piece at a time. `cardAhead` in `src/main.js` sends those within
+  800 m ahead, once, when the garage's scene has stood for a third of a second with nothing loading or queued (or at
+  DRIVE if that comes first): one picture or about 2 MB of a model a frame through the queue another player's car goes
+  to the card by (`cardQueue`), so nothing waits for it. A phone sends its own ahead (`phonetex.js`). At Rapla for now,
+  where it was measured; `?startahead=1` tries it in any city (a Tartu page has about 200 pictures, 60 megapixels, and
+  60 MB of models waiting this way within 800 m of the home driveway: the full perf check and a look at the card's
+  memory before it goes on there). Nothing to do for
+  it in new code; a thing added to the scene at the page's start whose picture is made later than that is checked with
+  `node tools/drawn-lap.cjs` (pictures inside a drawing: 0).
+- Rapla's lap has its sharp ground before the first lap on a computer (`lapAhead` in `src/main.js`; `?lapahead=0`). A
+  computer's sharp ground reaches 560 m from the camera and the track lies inside 300 m, so tiles at the rim came into
+  reach as the car went round: nine pictures of a megapixel to the card in the middle of the first lap, none after it
+  (the lap's hold keeps them). They are fetched as soon as the car is at the track now, the same tiles the hold kept
+  from the first lap on, so the card holds what it held on a second lap. A new track as compact, on a computer, gets
+  the same; a long loop does not (see the Audru circuit and Pirita above).
+- The car's look round waits a frame when the frame has sent a picture or a piece of a model to the card
+  (`reflect.frame`'s `busy`, two frames at most): a look is a second drawing of the scene, and a frame has one long
+  thing. Something new that draws the scene again in a frame gives way the same way.
 - Reuse geometry and materials (instancing, merged meshes); dispose what is removed from the scene.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level

@@ -192,7 +192,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
   const ROUND = FACES.length + 1;
-  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false;
+  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; };
   return {
@@ -208,7 +208,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
     // camera sees (m); round(camera, draw): the scene made ready for a look from `camera`, draw() called, and put back
     // (main.js's lookRound: the sky's dome and our own car out, the trees flat, the thinning); floor(x, z): the
     // ground's height there, if known (the look is not taken from under it).
-    frame(scene, at, dt, view, round, floor = null) {
+    // busy: this frame sent a picture or a model to the graphics card already (the look then waits for the next frame,
+    // two at most: a frame's one long thing, as the work queue has it; nobody sees a mirror a frame late).
+    frame(scene, at, dt, view, round, floor = null, busy = false) {
       if (!on) {
         if (holds) skyAgain();
         step = 0; placed = false;
@@ -221,6 +223,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
       }
       was.set(at.x, at.y, at.z); placed = true;
       since += dt;
+      if (busy && waited < 2) { waited++; return; }
+      waited = 0;
       if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }
       if (step < FACES.length) {
         if (step === 0) {

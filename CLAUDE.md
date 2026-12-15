@@ -669,6 +669,15 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   a bend's tyres are now moved to a metre from the border wherever it runs, counted from the gravel as it is seen
   (`SOFT`, the paint's fade; a bend's fifth figure in `BENDS` is more for the photo's sand), and the low second jump's
   inside tyre is the bend's.
+- The second bend's inside as he drew it, and ski pyramids there (Martin, 15 Dec, a red line on a picture over the bend:
+  "make the grass/gravel line as specified in red, also move the tires accordingly inside the line. also, leave only
+  the middle tire in the apex and replace the other tires with the crosscountry ski pyramids that we have in audru
+  rallycross, this time make them in a lighter neony color"): `EDGE_LINE` in `tools/race/rapla-supermoto.py` is that
+  line on the ground (read off his picture through the tyres' known places), laid evenly along points 73 to 121 as the
+  border less the paint's fade; the bend keeps one tyre, at its apex, and a row of the rallycross's ridges stands just
+  past the edge (`RIDGES` in `supermoto.js`, `createRidges` from `src/race/rxridges.js` loaded only when built, now with
+  `colours` and `glow`: pastel neon pink with a violet word and a cyan sun, a little of it shining unlit). Pushed or
+  driven over as at Audru; H and the garage stand them up (`rplSm.ridges`, `resetRidges` in `src/main.js`).
 - The bridge starts later and the gravel is tidied (Martin, late the same evening, a red line drawn from the paddock's
   ground up to the deck and an outline at its far foot: "add tarmac when coming down the bridge to the light blue area.
   convert the bridge gravel to act as gravel. make the transition from gravel to the bridge ... smoooth, the pridge is

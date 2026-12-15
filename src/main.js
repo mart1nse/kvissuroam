@@ -849,9 +849,8 @@ const LOOK_OPTS = {
 // (the Audru circuit's trial, ?rich=1 in Pärnu: Martin's line of 15 Dec 2026 10:02 Tallinn, "new defaults. also do the
 // implementation now in audru too", with two values of its own for open fields and a start that faces the sun: the haze
 // thick by 500 m and the far things kept thinly to 1.3 km (his 270 and 450 hid the lap's far side, 750 m from the
-// line, and the map loads no further than the haze's end), and the sun's shafts 2.4 for his 3.8, which with no wood
-// before the low sun washed out the view down the start straight)
-if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,gloss:0.1,mirror:2.8,shaft:2.4,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012';
+// line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
+if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012';
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;
 const lookPairs = (line) => (line || '').split(',').map((kv) => kv.split(':')).filter(([k, v]) => k && v && Number.isFinite(+v) && typeof lookGet(k) === 'number').map(([k, v]) => [k, +v]);

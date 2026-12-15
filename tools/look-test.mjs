@@ -12,6 +12,7 @@
 //   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
 //   audru     the whole look at the Audru circuit (?rich=1 on a Pärnu page), smoothed and as a phone; and Pärnu without it
 //   tartu     the look's light part in Tartu (?rich=1 on a Tartu page: the finish and a town's haze), smoothed and as a phone
+//   tallinn   the same in Tallinn (?rich=1 on a Tallinn page), smoothed and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
@@ -40,6 +41,9 @@ const CASES = [
   // (Tartu's trial of the look's light part, ?rich=1 on a Tartu page, 15 Dec 2026: the finish and a town's haze, no mirror)
   ['tartu', 'city=tartu&rich=1&aatest', false, true, 4],
   ['tartuPhone', 'city=tartu&rich=1', true, true, 0],
+  // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
+  ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
+  ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
   ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)

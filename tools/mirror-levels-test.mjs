@@ -8,7 +8,7 @@
 // 11.9 18.1"). Now the round is written into a second picture no frame reads, and the two change places at its end.
 // No graphics card here can say what a frame costs, so this holds what can be held: the environment a car standing
 // still ends up with is the same picture written either way (?mirrorspread=0 the old way), level by level and face by
-// face, after four rounds (each of the two pictures shown twice), with no graphics error; and a phone's lighter
+// face, after six rounds (each of the three pictures shown twice), with no graphics error; and a phone's lighter
 // mirror goes round the same way.
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -28,7 +28,7 @@ async function run(spread, phone) {
   await p.waitForTimeout(2000);
   await p.evaluate(() => __game.startDriving());
   // four rounds done and the fifth's looks drawn: the blurred levels of the fourth are written by then
-  const went = await p.waitForFunction(() => __game.reflect && __game.reflect.rounds >= 4 && __game.reflect.step === 5, null, { timeout: 240000, polling: 'raf' }).then(() => true, () => false);
+  const went = await p.waitForFunction(() => __game.reflect && __game.reflect.rounds >= 6 && __game.reflect.step === 5, null, { timeout: 240000, polling: 'raf' }).then(() => true, () => false);
   const r = await p.evaluate(() => {
     const g = __game, R = g.renderer, gl = R.getContext(), rf = g.reflect;
     if (!rf) return null;
@@ -45,7 +45,7 @@ async function run(spread, phone) {
       res.push({ lod, f, mean: m, dev: e / (s * s) });
     }
     R.setRenderTarget(was);
-    return { size, rounds: rf.rounds, holds: rf.holds, stage: !!rf.stage, glError: gl.getError(), res };
+    return { size, rounds: rf.rounds, holds: rf.holds, stage: !!rf.stage, rest: !!rf.rest, glError: gl.getError(), res };
   });
   await p.close();
   return { went, errs, ...r };
@@ -54,7 +54,7 @@ async function run(spread, phone) {
 const NAMES = ['right', 'left', 'up', 'down', 'behind', 'ahead'];
 console.log('a computer, the writing down spread over the round');
 const a = await run(true, false);
-check(a.went && a.holds && a.stage, `the mirror goes round and holds the place (${a.rounds} rounds, ${a.size} pixels)`);
+check(a.went && a.holds && a.stage && a.rest, `the mirror goes round and holds the place (${a.rounds} rounds, ${a.size} pixels, three pictures in turn)`);
 check(a.glError === 0 && !a.errs.length, `no graphics error (${a.glError}) and no page error${a.errs.length ? ': ' + a.errs.slice(0, 2).join(' | ') : ''}`);
 console.log('the same page writing every level in the sixth frame (?mirrorspread=0)');
 const o = await run(false, false);
@@ -74,7 +74,7 @@ check(worst < 0.02, `the two ways write the same light and the same contrast in 
 check(floor < 0.02, `and the same dark floor straight down in the sharp levels (${(floor * 100).toFixed(2)} % apart)`);
 console.log('a phone, its lighter mirror');
 const ph = await run(true, true);
-check(ph.went && ph.holds && ph.stage && ph.glError === 0 && !ph.errs.length, `it goes round and holds the place (${ph.rounds} rounds, ${ph.size} pixels, graphics error ${ph.glError}${ph.errs.length ? ', ' + ph.errs[0] : ''})`);
+check(ph.went && ph.holds && ph.stage && !ph.rest && ph.glError === 0 && !ph.errs.length, `it goes round and holds the place (${ph.rounds} rounds, ${ph.size} pixels, graphics error ${ph.glError}${ph.errs.length ? ', ' + ph.errs[0] : ''})`);
 await b.close();
 console.log(bad.length ? `\nFAILED\n${bad.map((x) => '  ' + x).join('\n')}` : '\nall ok');
 process.exit(bad.length ? 1 : 0);

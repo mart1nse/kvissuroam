@@ -107,8 +107,9 @@ void main() {
 // the blurred ones less and less, down to the soft light's own level, which stays as it is). Returns null where the
 // sky's picture is not of the kind this builds on (then the scene keeps the sky's).
 // rate: looks a frame (1 on desktops, 0.6 on phones: three looks in five frames, nothing drawn in the others).
-// spread: the writing down shared out over the round's frames (below); false: all of it in the round's sixth frame.
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = true } = {}) {
+// spread: the round written into a hidden picture that is then put in place (below; 3: three pictures in turn, 2: two);
+// 0 or false: every level written into the environment itself in the round's sixth frame.
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3 } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -147,6 +148,17 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     for (let lod = 0; lod <= last; lod++) stage.texture.mipmaps.push({ width: size >> lod, height: size >> lod });
     stage.texture.name = 'PMREM, the round being written';
     renderer.initRenderTarget(stage);
+  }
+  // And a third, which rests (his Mac again, an hour on: "the mirror's six frames 10.5 16.7 16.7 17.2 16.9 22.9": with
+  // two pictures the round's first frame, which only looks, was free, and every frame that wrote into the hidden one
+  // still cost six milliseconds. The hidden one had been the shown one two frames before, and the card works a frame or
+  // two behind the page: it was still being read. A look's own picture, written five frames after its last reading,
+  // has always been free). With three the one written was last shown a whole round ago.
+  const rest = stage && spread === 3 ? new THREE.WebGLCubeRenderTarget(size, { minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: false, type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false }) : null;
+  if (rest) {
+    for (let lod = 0; lod <= last; lod++) rest.texture.mipmaps.push({ width: size >> lod, height: size >> lod });
+    rest.texture.name = 'PMREM, the round before';
+    renderer.initRenderTarget(rest);
   }
 
   // the six ways to look, as three.js turns them for a picture of this kind; `rig` goes with the car, `eye` stays
@@ -207,13 +219,19 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // program and no uniform knows.
   function change() {
     const a = renderer.properties.get(env.texture), b = renderer.properties.get(stage.texture);
-    const t = a.__webglTexture; a.__webglTexture = b.__webglTexture; b.__webglTexture = t;
-    const k = floorShown; floorShown = floorHidden; floorHidden = k;
+    const t = a.__webglTexture, k = floorShown;
+    a.__webglTexture = b.__webglTexture; floorShown = floorHidden;
+    if (rest) {
+      // (the one shown till now rests for a round; the one that rested is written next)
+      const c = renderer.properties.get(rest.texture);
+      b.__webglTexture = c.__webglTexture; floorHidden = floorRest;
+      c.__webglTexture = t; floorRest = k;
+    } else { b.__webglTexture = t; floorHidden = k; }
   }
   // The way straight down is the sky's dark floor times the look's `mirror`, the same in every round: written into
   // each of the two pictures when that figure changes, not ten times a second.
   const ONE = ALL.map((f) => [f]), DOWN = [3];
-  let floorShown = NaN, floorHidden = NaN;
+  let floorShown = NaN, floorHidden = NaN, floorRest = NaN;
   function floorLevels() {
     const key = mirror.value * 1000 + renderer.toneMappingExposure;
     if (key === floorHidden) return;
@@ -235,8 +253,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
 
   // at start: the sky's own in every level (and the levels' program made ready, nobody driving)
   let ok = true;
-  try { aside(() => { for (let lod = 0; lod <= last; lod++) { level(lod, false); if (stage) level(lod, false, ALL, stage); } }); } catch (err) { console.warn('reflections off:', err); ok = false; }
-  if (!ok) { env.dispose(); world.dispose(); stage?.dispose(); return null; }
+  try { aside(() => { for (let lod = 0; lod <= last; lod++) { level(lod, false); if (stage) level(lod, false, ALL, stage); if (rest) level(lod, false, ALL, rest); } }); } catch (err) { console.warn('reflections off:', err); ok = false; }
+  if (!ok) { env.dispose(); world.dispose(); stage?.dispose(); rest?.dispose(); return null; }
 
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
@@ -273,7 +291,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get did() { return did; },
     // looks a frame, as given at the start; 0.5 draws a look every other frame (src/hold.js: a card at its limit)
     get rate() { return rate; }, set rate(v) { rate = v > 0 && v < 1 ? v : 1; if (rate === 1) acc = 0; },
-    world, env, stage,
+    world, env, stage, rest,
     // Once a frame, after the frame is drawn. at: the car (x, y, z); dt: the frame's seconds; view: how far the frame's
     // camera sees (m); round(camera, draw): the scene made ready for a look from `camera`, draw() called, and put back
     // (main.js's lookRound: the sky's dome and our own car out, the trees flat, the thinning); floor(x, z): the
@@ -323,7 +341,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       did = step;
       step = (step + 1) % ROUND;
     },
-    dispose() { env.dispose(); world.dispose(); stage?.dispose(); box.geometry.dispose(); box.material.dispose(); },
+    dispose() { env.dispose(); world.dispose(); stage?.dispose(); rest?.dispose(); box.geometry.dispose(); box.material.dispose(); },
   };
 }
 

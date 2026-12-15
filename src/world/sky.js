@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RAPLA } from '../city.js';
+import { RAPLA, PARNU } from '../city.js';
 
 // Midsummer "white night" evening sun in the north-west, vaporwave style. 310 degrees is where a real
 // midsummer sun stands this low at Tartu and Tallinn (about 308 at 5.5 degrees up; 338 was below the horizon).
@@ -7,7 +7,10 @@ import { RAPLA } from '../city.js';
 // that the dark tree shades on the track would match the actual orientation of the sunlight"): the air photo there is
 // two morning flights, the things north of the track's middle throw their shadows to bearing 290 and those south of
 // it to 337 (a pole's, the boards', the wrapped bundles'), so the game's shadows fall between the two, to 313.
-export const SUN_AZIMUTH = THREE.MathUtils.degToRad(RAPLA ? 133 : 310);
+// Pärnu's sets over the sea as at the end of August (Martin, 15 Dec 2026, a circle on the beach's horizon: "move the
+// sunset in pärnu to somewhere around here? like end of august sunsetish"): at 58.4 degrees north, the sun 9.5 degrees
+// over the equator and 5.5 up stands at 279.
+export const SUN_AZIMUTH = THREE.MathUtils.degToRad(RAPLA ? 133 : PARNU ? 280 : 310);
 export const SUN_ELEVATION = THREE.MathUtils.degToRad(5.5);
 
 export function sunDirection(elevation = SUN_ELEVATION) {

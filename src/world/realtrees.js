@@ -422,14 +422,16 @@ const cells = (g, fn) => { for (let v = 0; v < 4; v++) fn(g, (v % 2) * 256, (v >
 // ---------------------------------------------------------------- geometry
 // Collects triangles in metres for a reference tree, then squeezes them into the unit tree.
 function builder(refH, refC) {
-  const pos = [], nor = [], uv = [], col = [], sway = [], idx = [];
+  const pos = [], nor = [], uv = [], col = [], sway = [], idx = [], wood = [];
   let stem = null;                    // the first limb is the stem: kept (unit tree) for what is fitted round it
+  let mark = 0, marked = false;       // (WOOD_GROWN: a bough's height in the unit tree, a dry stub's as a negative)
   const v = (x, y, z, nx, ny, nz, u, w, c, s) => {
-    pos.push(x / refC, y / refH, z / refC); nor.push(nx, ny, nz); uv.push(u / AW, w / AH); col.push(c, c, c); sway.push(s);
+    pos.push(x / refC, y / refH, z / refC); nor.push(nx, ny, nz); uv.push(u / AW, w / AH); col.push(c, c, c); sway.push(s); wood.push(mark);
     return pos.length / 3 - 1;
   };
   return {
     v, idx,
+    mark(m) { mark = m; if (m) marked = true; },
     // a tapering limb along a list of points [x, y, z, radius]; bark from the atlas column at u0
     limb(pts, sides, u0, uw, vPerM, shade, swayFn, lift = 0) {
       if (!stem) stem = pts.map((p) => [p[0] / refC, p[1] / refH, p[2] / refC, p[3] / refC]);
@@ -486,6 +488,7 @@ function builder(refH, refC) {
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       geo.setAttribute('sway', new THREE.Float32BufferAttribute(sway, 1));
+      if (marked) geo.setAttribute('wood', new THREE.Float32BufferAttribute(wood, 1));
       geo.setIndex(idx);
       // the stem's line [x, y, z, radius] in the unit tree, foot first (tln/treebags.js fits the straw sacks round it)
       geo.userData.stem = stem;
@@ -639,7 +642,9 @@ function crownGeometry(c) {
 // road: the spruce that stands by a road (Tallinn's lap, Martin 28 Nov 2026: "make the branches start a bit higher up
 // and perhaps more reduced on the side of the road"): the stem bare for its lowest third, and the boughs on its +x
 // side, which scenery.js turns to the road, cut to two fifths of their length.
-function spruceGeometry(road = false) {
+// wood: a spruce that may stand inside a wood (WOOD_GROWN): its lowest whorls marked as kept only at a wood's edge, and
+// dry stubs on the stem under them marked as shown only inside it; the tree program reads which it is by its depth.
+function spruceGeometry(road = false, wood = false) {
   const H = 18, C = 7, b = builder(H, C), r = rng(2024);
   const base = road ? 5.6 : 1.2;
   const coneR = (y) => Math.max(0.15, 3.3 * Math.pow(Math.max(0, 1 - (y - base) / (H - base)), 0.82));
@@ -651,11 +656,23 @@ function spruceGeometry(road = false) {
   const stem = [];
   for (let i = 0; i <= 6; i++) { const y = (i / 6) * H * 0.98; stem.push([0, y, 0, 0.015 + 0.2 * (1 - i / 6) + (i === 0 ? 0.06 : 0)]); }
   b.limb(stem, 6, BARK, 224, 0.4, (p) => (p[1] < 0.4 ? 0.5 : 0.75), (p) => Math.pow(p[1] / H, 2) * 0.2, 0.2);
+  if (wood) {
+    // the dead lower boughs of a spruce grown in a stand: grey stubs, short and drooping, thinning out upwards
+    const rs = rng(77);
+    for (let k = 0; k < 22; k++) {
+      const y = 0.9 + rs() * (WOOD_CUT * H - 0.6), az = rs() * 6.283, len = 0.35 + rs() * 1.1 * (1 - y / (WOOD_CUT * H) * 0.4);
+      const R0 = 0.015 + 0.2 * (1 - y / H) + 0.02, dx = Math.cos(az), dz = Math.sin(az), drop = 0.1 + rs() * 0.45;
+      b.mark(-y / H);
+      b.limb([[dx * R0 * 0.6, y, dz * R0 * 0.6, 0.035], [dx * (R0 + len), y - drop, dz * (R0 + len), 0.008]], 3, DARK, 224, 1.2, () => 0.5, () => 0);
+    }
+    b.mark(0);
+  }
   let variant = 0;
   const whorls = 15;
   for (let i = 0; i < whorls; i++) {
     const t = i / (whorls - 1), y = base + 0.5 + Math.pow(t, 0.92) * (H - base - 1.4), R = coneR(y - 0.4);
     const n = t > 0.8 ? 4 : 7, turn = r() * 6.283;
+    if (wood) b.mark(y / H);
     for (let k = 0; k < n; k++) {
       const az = turn + (k / n) * 6.283 + (r() - 0.5) * 0.4, dx = Math.cos(az), dz = Math.sin(az);
       const cut = road ? 1 - 0.6 * Math.max(0, dx) : 1;
@@ -669,6 +686,7 @@ function spruceGeometry(road = false) {
       }
     }
   }
+  b.mark(0);
   // the leader
   for (let k = 0; k < 3; k++) b.card(0, H * 1.0, 0, 0.9, 1.7, k * 2.09, 0.12, k, normalOf, shadeAt, 0.4, 0);
   return b.build();
@@ -738,6 +756,13 @@ const RICH = (RICH_LOOK || RICH_TARTU) && !(typeof location !== 'undefined' && /
 export const CROWNS = RICH;
 // (a touch of late summer in the broadleaves there, Martin: "where the leaves are starting to catch just a touch of colour"; ?autumn=0 without)
 const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
+// A spruce grown in a wood (Martin, 15 Dec 2026, his photos of forest roads: tall bare stems, the green high up; option 1
+// of the greenery proposal): in a stand the lower boughs die for want of light, so a spruce a few rows into the wood
+// (its tier, treeDepths, 1 or deeper) has no green under WOOD_CUT of its height, only dry stubs, and the trunks show
+// between the crowns. The edge rows keep the skirt they have in the open. One model: its lowest whorls and the stubs
+// are marked, and the tree program puts what a tree of that depth does not have out of the picture. Rapla's woods only.
+const WOOD_GROWN = RAPLA && RICH && !/[?&]woodform=0/.test(location.search);
+const WOOD_CUT = 0.36;
 // The look's `autumn` and `bare` (sliders, src/tune.js): how much of each broadleaf species' own turning shows (1 as it
 // was, 3 most of a crown gold, 0 none) and how thin the crowns are (0 as they were, 1 much sky through them). Two values
 // every tree program reads; the conifers have no turning of their own and stay green.
@@ -756,6 +781,7 @@ function treeMaterial(map, uniforms, opts) {
       .replace('#include <common>', `#include <common>
         attribute float sway;
         ${opts.flat ? 'attribute float lie;' : ''}
+        ${opts.wood ? 'attribute float wood;' : ''}
         uniform float uTime;
         uniform float uLod;
         varying float vLeaf;
@@ -796,6 +822,13 @@ function treeMaterial(map, uniforms, opts) {
         if (lie > 0.5 && toCam.y < 0.5 * length(toCam.xz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
         ${opts.lod ? `float dCam = distance(root.xz, cameraPosition.xz);${TIER_GLSL}
         if (dCam ${opts.lod > 0 ? '>' : '<'} uLod * tierNear) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
+        ${opts.wood ? `// how high a spruce's green starts by how deep in the wood it stands (WOOD_GROWN): two in five of the edge
+        // rows green to the ground, the rest from a fifth of their height, those further in from WOOD_CUT; under it dry stubs
+        {
+          float own = fract(sin(dot(floor(root.xz * 4.0), vec2(63.7, 157.3))) * 43758.5453);
+          float cut = tier > 0.5 ? ${WOOD_CUT.toFixed(2)} : own < 0.4 ? 0.0 : 0.13 + 0.12 * own;
+          if (wood != 0.0 && (wood > 0.0 ? wood < cut : -wood > cut)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        }` : ''}
         ${opts.lod < 0 ? `if (tier > 2.5 && dCam > max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)})
             && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
     sh.fragmentShader = sh.fragmentShader
@@ -857,7 +890,23 @@ function treeMaterial(map, uniforms, opts) {
           reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * ${RICH ? 'vec3(1.0, 0.8, 0.36)' : 'vec3(0.95, 1.0, 0.45)'};
         #endif`);
   };
-  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}:${RICH}:${opts.lift || 1}:${opts.autumn || 0}`;
+  if (opts.moss) {
+    const before = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      before(sh, r);
+      // moss climbing a stem's foot on one side, in tongues (WOOD_GROWN; no picture: the place on the stem)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+        if (vLeaf < 0.5) {
+          float ang = atan(vObj.z, vObj.x);
+          float mn = sin(vObj.y * 60.0 + 3.0 * sin(ang * 3.0)) * sin(ang * 5.0 + vObj.y * 23.0);
+          float side = smoothstep(-0.2, 0.9, cos(ang - 1.2 - vOwn * 6.0));
+          float m = (1.0 - smoothstep(0.02, 0.12, vObj.y - 0.05 * side)) * smoothstep(-0.5, 0.4, mn + side * 0.6);
+          float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.09) * (0.6 + 1.2 * l), clamp(m, 0.0, 0.8));
+        }`);
+    };
+  }
+  mat.customProgramCacheKey = () => `tree:${opts.lod}:${opts.flat}:${opts.sway}:${opts.through}:${RICH}:${opts.lift || 1}:${opts.autumn || 0}:${opts.wood ? 1 : 0}:${opts.moss ? 1 : 0}`;
   return mat;
 }
 
@@ -986,7 +1035,7 @@ const SPECIES = {
       furrowBark(g, BARK, 224, AH, 61, '#5a4840', '24,18,16', '140,118,104', 260);
       furrowBark(g, DARK, 224, AH, 62, '#3a2e2a', '14,11,10', '110,92,82', 160);
     },
-    geo: () => spruceGeometry(),
+    geo: () => spruceGeometry(false, WOOD_GROWN), wood: WOOD_GROWN,
   },
   // Scots pine: a long bare stem, orange towards the top, under a flat ragged crown
   5: {
@@ -1027,12 +1076,12 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     species[id] = {
       near: cards ? near : null,
       stem: near.userData.stem,
-      nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false }),
+      nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: WOOD_GROWN, wood: !!sp.wood && !!lod }),
       far: flatGeometry(sp.halfW),
       // where there are no close trees to take over, the flat one is drawn at every distance
       farMat: treeMaterial(picture, uniforms, { alphaTest: 0.45, lod: cards && lod ? -1 : 0, sway: sp.sway * 0.6, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: true }),
       // for a hand-placed tree that is always drawn in full (the row on the start straight)
-      soloMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false }),
+      soloMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: WOOD_GROWN }),
     };
     if (!cards) { near.dispose(); atlas.dispose(); }
   }

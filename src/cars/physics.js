@@ -2121,6 +2121,26 @@ function substep(car, input, world, dt) {
     car.vy *= Math.exp(-dt * 6 * (1 - Math.max((car.slideMem || 0) * BURN_SETTLE_DRAG, carry)));
   }
 
+  // (the step goes on in a function of its own, `moved`: see there. What it needs of the figures worked out above goes
+  // over in STEP, a list of numbers that stays, so nothing is made for the call)
+  STEP[0] = m; STEP[1] = L; STEP[2] = fx; STEP[3] = fz; STEP[4] = rx; STEP[5] = rz; STEP[6] = speed; STEP[7] = hw;
+  STEP[8] = hFL; STEP[9] = hFR; STEP[10] = hRL; STEP[11] = hRR; STEP[12] = restY; STEP[13] = hb;
+  moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly);
+}
+
+// The step's second half: the car put where its speed takes it, then what it met there (walls, kerbs, railings, low
+// walls) and how its body lies. A function of its own for the browser's sake, not the reader's: V8 gives a function of
+// over 60 KB of its bytecode to none but its simplest compilers (TurboFan's limit; `substep` was one function of
+// 64.5 KB, over since about 5 Dec 2026, and a frame's physics took 46 millionths of a second where 7 would do, making
+// 9 KB of numbers a frame for the collector on the way; found 15 Dec 2026 in the Rapla pass). The same lines in the
+// same order, so not one figure of a drive changes (448,000 steps of every car in Rapla, Pärnu and Tartu, old against
+// new, alike to the last bit). `node tools/fast-code.cjs` holds every function that runs often under the limit: when
+// `substep` grows towards it, the next part to move out is a whole section, its figures over in STEP.
+const STEP = new Float64Array(14);
+function moved(car, world, dt, rising, onRoof, stn, tip, sf, sr, dipOnly) {
+  const s = car.spec;
+  const m = STEP[0], L = STEP[1], fx = STEP[2], fz = STEP[3], rx = STEP[4], rz = STEP[5], speed = STEP[6], hw = STEP[7];
+  const hFL = STEP[8], hFR = STEP[9], hRL = STEP[10], hRR = STEP[11], restY = STEP[12], hb = STEP[13];
   // ---- integrate pose
   let wvx = car.vx * fx + car.vy * rx, wvz = car.vx * fz + car.vy * rz;
   car.x += wvx * dt; car.z += wvz * dt;

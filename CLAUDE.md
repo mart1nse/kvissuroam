@@ -288,6 +288,12 @@ enough to make that happen at DRIVE.
     own or a typed list, not a small object written with names another may begin with (`{ x, z, ... }`, `{ nx, nz,
     ... }`). The tool names the function and V8's reason.
 - Reuse geometry and materials (instancing, merged meshes); dispose what is removed from the scene.
+- The ground photos go to the card packed (KTX2, Basis ETC1S; Martin, 15 Dec 2026, the first general performance win):
+  a 1024 px tile is 0.7 to 1.4 MB on the card with its mipmaps where the JPG was 5.6, nothing is unpacked on the page
+  and the card makes no mipmaps. `node tools/bake/ortho-ktx2.mjs <ortho dir>` (Basis Universal's `basisu`, built from
+  its source, see the tool's head) encodes every tile beside its JPG, y-flipped, and sets `ortho.ktx2` in the city's
+  meta.json; run it after any new ortho bake. The JPGs stay as the fallback (`?ktx2=0`, and a page whose card or worker
+  cannot take them). The perf check's memory count takes every picture at 4 bytes a pixel, so it does not see this.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
   (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to

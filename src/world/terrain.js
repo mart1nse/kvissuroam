@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter } from './roadtex.js';
@@ -813,7 +814,38 @@ export function createTerrain(world, renderer, opts) {
   // A photo tile for the ground. Where the browser can, the picture is unpacked away from the game's own
   // thread (createImageBitmap) and arrives ready for the graphics card; a plain image is unpacked in the
   // frame that first draws it, 10 to 30 ms a tile, and tiles come several at a time when driving fast.
+  // The tiles as KTX2 where the city has them (meta.ortho.ktx2, tools/bake/ortho-ktx2.mjs; ?ktx2=0 the JPGs): turned in a
+  // worker into what this card reads packed, 0.7 MB on the card a tile with its mipmaps where a JPG is 5.6 MB, and nothing
+  // for the page to unpack or the card to make mipmaps of (Martin, 15 Dec 2026, the first general performance win).
+  // The page's copy of the packed levels is let go once they are on the card. A tile that cannot be had that way is
+  // fetched as a JPG, and after three such the page asks for JPGs only.
+  let ktx = meta.ortho?.ktx2 === 1 && !(typeof location !== 'undefined' && /[?&]ktx2=0/.test(location.search)) ? null : false, ktxFails = 0;
+  function ktxLoader() {
+    if (ktx === null) {
+      try {
+        ktx = new KTX2Loader().setTranscoderPath(`${import.meta.env.BASE_URL}basis/`).setWorkerLimit(opts.terrainStride > 1 ? 1 : 2);
+        ktx.detectSupport(renderer);
+      } catch (err) { console.warn('ground photos: no KTX2', err); ktx = false; }
+    }
+    return ktx;
+  }
+  function loadPacked(url, done, fail) {
+    ktxLoader().load(url.replace(/\.jpg$/, '.ktx2'), (tex) => {
+      tex.anisotropy = aniso;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      // (the packed levels are dropped once sent: only the card's copy is kept, as cardOnlyPhoto does for a bitmap)
+      tex.onUpdate = () => { tex.onUpdate = null; for (const m of tex.mipmaps) m.data = null; };
+      done(tex);
+    }, undefined, (err) => {
+      if (++ktxFails >= 3) { console.warn('ground photos: KTX2 failed three times, JPGs from now on', err); ktx = false; }
+      fail(err);
+    });
+  }
   function loadPhoto(url, done, fail) {
+    if (ktx !== false && ktxLoader()) { loadPacked(url, done, () => loadJpg(url, done, fail)); return; }
+    loadJpg(url, done, fail);
+  }
+  function loadJpg(url, done, fail) {
     const dress = (tex) => {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = aniso;

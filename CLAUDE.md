@@ -572,7 +572,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   is Rapla's option 2 with four values softer (`LOOK_OPTS` in `src/main.js`: the dew, damp and sun's shafts were too
   much on wide open verges facing the sun); since 15 Dec his line of that morning ("new defaults. also do the
   implementation now in audru too") with the haze thick by 500 m and far things kept to 1.3 km (his 270 and 450 hid the
-  lap's far side) and the sun's shafts 2.4 for his 3.8 (no wood before the low sun). The splashes (`splash.js` asks the
+  lap's far side); his sun shafts 3.8 since the lens shuts down for an open sun (2.4 before it). The splashes (`splash.js` asks the
   damp picture of the page, `DAMP_PIC`) and the leaves (`motes.js`, a tree picture of 128 px over 900 m) go there too. No lamp posts there (Martin, 15 Dec: "light poles can be removed in
   audru"); Rapla keeps its own. `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
   without). A new track for the look follows Audru: its own haze, damp picture and grass colours.

@@ -14,6 +14,7 @@ import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST } from './cardframes.js';
 import { createHold } from './hold.js';
 import { createHighPace } from './highpace.js';
+import { createPace } from './pace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
 import { createBuildings, createTrees, updateTrees, treeShadowBox, setTreeDistance, setTreeSpeed, treesFlat, createLowObjects, createWater, createEdgeGrid, setOldTown, setTownLooks, setFacades } from './world/scenery.js';
@@ -4081,12 +4082,21 @@ function showGfx(force) {
   if (!force && now - gfxShown < 500) return;
   gfxShown = now;
   for (const b of $('#opt-gfx').children) b.classList.toggle('on', b.dataset.gfx === gfx.mode);
+  for (const b of $('#opt-pace').children) { b.classList.toggle('on', b.dataset.pace === steadyPace.choice); b.classList.toggle('hidden', !steadyPace.can(b.dataset.pace)); }
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
   const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}`;
   $('#opt-gfxnow').textContent = gfx.mode === 'locked' ? `Fixed low by ?q=low · ${fps}`
-    : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}`;
+    : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}${steadyPace.line(paceBase) ? ` · ${steadyPace.line(paceBase)}` : ''}`;
 }
+document.getElementById('opt-pace').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pace]');
+  if (!b) return;
+  steadyPace.set(b.dataset.pace);
+  b.blur();
+  showGfx(true);
+  hud.toast(`FRAME RATE ${b.dataset.pace === 'auto' || b.dataset.pace === 'full' ? b.dataset.pace.toUpperCase() : `STEADY ${b.dataset.pace}`}`, 1600);
+});
 document.getElementById('opt-gfx').addEventListener('click', (e) => {
   const b = e.target.closest('[data-gfx]');
   if (!b) return;
@@ -4489,7 +4499,7 @@ let back = null;                 // the half minute after coming back to the tab
 // on HIGH. Otherwise the graphics chip of such a laptop runs flat out even on LOW (Martin, 20 Nov: built-in
 // Intel graphics near 100% on LOW). 120 Hz gives 60 frames a second, 144 Hz 72, 165 Hz 82, 240 Hz 80.
 // (A computer that cannot keep up misses refreshes, the measured interval grows and nothing is skipped.)
-let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0;
+let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1;
 // Which refreshes are drawn goes by the clock, not by counting them (Martin's Mac in fullscreen, 15 Dec 2026: the same
 // build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
 // frame). Counted, one refresh the browser did not hand over put the next drawing a whole refresh late, a picture
@@ -4516,6 +4526,10 @@ const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();
 let highWas = false;
+// FRAME RATE in the options: FULL, a steady 40 or 30, or AUTO, which holds the frames to a steady rate once they keep
+// missing the screen's (src/pace.js; Martin, 15 Dec 2026)
+// (automated test runs, as for the detail: AUTO never steadies their frames, ?gfx=auto lets it)
+const steadyPace = createPace({ decide: !(navigator.webdriver && params.get('gfx') !== 'auto') });
 // the drag strip's photo finish (src/race/drag.js): draw() with our car and the other racer's put where the race's
 // figures say they were as the first reached the line (poses.me, poses.them: a car's own place, or null: left out),
 // every other car of the others hidden, all as before after
@@ -4741,11 +4755,17 @@ function frame(ts) {
   const gap = ts - rafLast;
   rafLast = ts;
   if (gap > 2 && gap < 50) rafMs += (gap - rafMs) * 0.05;
+  steadyPace.tick(gap);
   // (HIGH: every refresh of a fast screen while the device holds it, else as the others: src/highpace.js)
   if (gfx.mode !== 'high') highWas = false; else if (!highWas) { highWas = true; highPace.reset(); }
-  const every = gfx.mode === 'high' ? highPace.feed(gap, ts, mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000, gfx.meter.js)
+  const steadyNow = mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000;
+  const baseEvery = gfx.mode === 'high' ? highPace.feed(gap, ts, steadyNow, gfx.meter.js)
     : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
-  if (skipRefresh(ts, every, gfx.mode === 'high' ? highPace.refresh : rafMs)) return;
+  // (a steady rate, src/pace.js: the refreshes each picture stays, counted from the screen's own refresh, not from the
+  // calls' mean, which a device that misses refreshes makes longer)
+  const every = steadyPace.every(baseEvery);
+  paceBase = baseEvery;
+  if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : rafMs)) return;
   const t0 = performance.now();
   if (readyOn) getReadyStep(t0);
   lag.poll();
@@ -5243,7 +5263,9 @@ function frame(ts) {
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;
-  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms);
+  const ch = gfx.frame(rawDt * 1000, jsMs, gpuTimer.ms, steadyPace.known ? every / baseEvery : 1);
+  steadyPace.frame(rawDt * 1000, jsMs, gpuTimer.available ? gpuTimer.ms : null, steadyNow && settle <= 0 && !bigmap?.isOpen && world.ready(car.x, car.z), baseEvery, !!ch);
+  if (steadyPace.extra !== paceWas) { console.info(`frame rate: ${steadyPace.line(baseEvery) || 'full'} (${steadyPace.why})`); paceWas = steadyPace.extra; }
   if (back) {
     back.n++; back.f += rawDt * 1000; back.js += jsMs; back.worst = Math.max(back.worst, rawDt * 1000);
     const since = performance.now() - back.at;
@@ -5270,8 +5292,8 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames, hold } : {
-  hitches, card: cardFrames, hold, holdTo, rattleAt, rattleInfo,
+window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace } : {
+  hitches, card: cardFrames, hold, pace: steadyPace, holdTo, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,

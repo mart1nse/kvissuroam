@@ -128,6 +128,32 @@ void main() {
   vec4 was = texture2D(tPrev, vec2(0.5));
   gl_FragColor = vec4(toward(was.r, want), want, toward(was.b, disc), toward(was.a, flood));
 }`;
+// The lens blur's soft copies of the frame (the look's `dof`, LENS BLUR; Martin, 15 Dec 2026: "car in focus (perhaps
+// just slightly getting blurry reaching the front of the car), and then more farther away out of focus and on edges
+// etc ... perhaps also a slider?"): a quarter of the frame's size, each pixel the mean of the 4 x 4 under it, and an
+// eighth from that. The frame's alpha holds how far each pixel's surface is (`DOF` below), and a far tap counts for
+// more than a near one, so a sharp near thing does not bleed its colour into the soft far ground round it.
+const SOFT = /* glsl */ `
+precision highp float;
+uniform sampler2D tMap;
+uniform vec2 uPx;
+varying vec2 vUv;
+float n;
+vec4 at(vec2 uv) { vec4 c = texture2D(tMap, uv); n += c.a; float w = 1.08 - c.a; return vec4(c.rgb * w, w); }
+void main() {
+  n = 0.0;
+  vec4 s = at(vUv + uPx * vec2(-1.0, -1.0)) + at(vUv + uPx * vec2(1.0, -1.0)) + at(vUv + uPx * vec2(-1.0, 1.0)) + at(vUv + uPx * vec2(1.0, 1.0));
+  gl_FragColor = vec4(s.rgb / s.a, n * 0.25);
+}`;
+// How near a surface is, written into the frame's alpha by three.js's own fog lines in every material that is not
+// see-through (main.js, on a page with a place's haze), only while the frame itself is drawn and only with the lens
+// blur on: x 1 then, y the metres that come out at a half (y / (d + y): 1 at the camera, fine steps near the car, 8 bits
+// enough). Near is the high end so that whatever is not told (a see-through thing blended over what is behind it adds
+// to the alpha, a material with no fog writes 1) only ever comes out nearer, so sharper, never blurred wrongly. The sky
+// writes 0 (src/world/sky.js), and the frame is cleared to 0. No picture, no program, no second drawing of the scene.
+// (A plain object, not a THREE.Vector2: three.js copies a vector given to a built-in material, so the materials would
+// each keep the value they were made with; a plain object is shared, as the patchy fog's FOG_PATCH is.)
+export const DOF = { x: 0, y: 40 };
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -135,6 +161,8 @@ precision highp float;
 uniform sampler2D tMap;    // the frame, as it would have gone to the screen
 uniform sampler2D tGlow;
 uniform sampler2D tBright; // the glow's second step: the bright parts at an eighth of the size, not spread
+uniform sampler2D tSoft, tSoft2; // the lens blur's soft copies: a quarter and an eighth (see SOFT)
+uniform float uDof, uFocus; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
@@ -155,7 +183,8 @@ vec4 along(vec2 uv) {
   return vec4(texture2D(tMap, uv).rgb * w, w);
 }
 void main() {
-  vec3 c = texture2D(tMap, vUv).rgb;
+  vec4 c0 = texture2D(tMap, vUv);
+  vec3 c = c0.rgb;
   // A frame drawn less sharp than the screen is stretched sharply (Martin, 15 Dec 2026, the fifth general win: "75 %
   // should look nearly full"): a Catmull-Rom curve through the 4 x 4 frame pixels round the point, read in five
   // filtered taps, kept within the four nearest pixels' range so an edge gets no bright or dark rim (as FSR 1's
@@ -199,6 +228,25 @@ void main() {
       c = acc.rgb / acc.a;
     }
   }
+  // The lens blur: in focus at the car (uFocus, as far as the car's middle is), softer the farther a surface stands
+  // behind it, so the car's front a touch, the road ahead more and the far trees most, and a little at the screen's
+  // edges, more where what is there is far. A wall right beside the car is near and stays sharp. What stands before
+  // the car blurs a little too, as before a real lens. Five reads where it blurs, none at all with the slider at 0.
+  if (uDof > 0.0) {
+    float dist = 1.0 - c0.a, far = max(dist - uFocus, 0.0), near = max(uFocus - dist, 0.0);
+    float edge = smoothstep(0.45, 1.05, length((vUv - 0.5) * vec2(uFlow.w, 1.0)));
+    float k = clamp(uDof * (1.3 * far + 0.8 * near + 0.5 * edge * (0.35 + 0.65 * smoothstep(0.0, 0.25, far))), 0.0, 1.0);
+    if (k > 0.004) {
+      c = mix(c, texture2D(tSoft, vUv).rgb, smoothstep(0.0, 0.5, k));
+      // (the eighth read four times round, half its pixel apart: its own pixels' steps would show as blocks)
+      vec2 e = uPx * 4.0;
+      vec3 s2 = texture2D(tSoft2, vUv + vec2(e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(-e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(e.x, -e.y)).rgb + texture2D(tSoft2, vUv - e).rgb;
+      c = mix(c, s2 * 0.25, smoothstep(0.45, 1.0, k));
+    }
+  }
+#ifdef DOF_SHOW
+  gl_FragColor = vec4(vec3(1.0 - c0.a), 1.0); return;
+#endif
   vec3 g = texture2D(tGlow, vUv).rgb;
   vec3 more = vec3(0.0);
   // The sun's shafts through the trees: the bright parts' own small picture (the sky round the sun, dark where a crown
@@ -290,12 +338,14 @@ export const LOOKS = {
   // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
   // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
   // 0.4 for 0.3, the corners 0.6 for 0.42)
-  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0 },
+  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
 // than the frame drawn (phones; by how much is `up`, set as the graphics level changes, 1: the same)
 const BIG_FRAME = 2.6e6;          // pixels of the frame over which its edge smoothing is two samples (see fit)
+// ?dofshow=1: the frame's distances as grey (white far), to see what the lens blur goes by
+const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(location.search);
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
   const look = { ...given };
@@ -312,13 +362,15 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const down = mat(DOWN, { tMap: { value: null }, uPx: v2() });
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
+  const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
   const fin = mat(FINISH, {
+    tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(), uSharp: { value: 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
     uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uShaft: { value: 0 }, uLens: { value: 0 }, uMist: { value: 0 }, uFogGrain: { value: look.fogGrain || 0 }, uFogCol: { value: new THREE.Vector3(0.88, 0.56, 0.71) },
-  });
+  }, DOF_SHOW ? { DOF_SHOW: '' } : {});
 
   // the frame's own picture (see the top: marked so that three.js draws into it as to the screen)
   // (its depths are of no use once the frame is drawn: not kept, see `spent` below)
@@ -331,7 +383,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   // 2026: "whoopsie, black screen". The test machine draws in software and has no edge smoothing: ?aatest gives it some.)
   frame.texture.internalFormat = 'RGBA8';
   const small = (n) => Array.from({ length: n }, () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
-  const dn = small(3), upT = small(2);          // a quarter, an eighth, a sixteenth; and the way back to a quarter
+  const dn = small(3), upT = small(2), soft = small(2);   // (soft: the lens blur's quarter and eighth)          // a quarter, an eighth, a sixteenth; and the way back to a quarter
   // (the lens's one pixel, written from the one into the other in turn)
   const lensT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
   let lensAt = 0, lensWhen = 0;
@@ -350,6 +402,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     frame.setSize(w, h);
     dn.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
     upT.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
+    soft.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));
   }
   function pass(m, target) {
     mesh.material = m;
@@ -379,6 +432,8 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // The sun for this frame: where it is across the frame (0 to 1, y up; it may lie outside) and how much the camera
     // faces it (0: not at all, no shafts). The shafts' strength is the look's `shaft`, the lens's streak `lens`; both
     // are read from the glow's picture and go with it.
+    // The lens blur's focus for this frame: how far the car's middle is from the camera (m, along its view)
+    focus(d) { fin.uniforms.uFocus.value = d / (d + DOF.y); },
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
     // the lens's pixel as it stands: [shut, its aim, the disc's openness], 0 to 255 (tests only: reads back from the card)
     lensRead() { const px = new Uint8Array(4); renderer.readRenderTargetPixels(lensT[lensAt], 0, 0, 1, 1, px); return [px[0], px[1], px[2], px[3]]; },
@@ -410,8 +465,13 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
       if (!on) { renderer.render(scene, camera); return; }
       fit();
       const was = renderer.getRenderTarget(), info = renderer.info, reset = info.autoReset, shadows = renderer.shadowMap.autoUpdate;
+      // (the lens blur: on with the glow's rungs, as the streaks are; the distances are written while the frame is drawn)
+      const dof = glow && look.dof > 0;
+      DOF.x = dof ? 1 : 0;
+      const clearA = renderer.getClearAlpha();
+      if (dof) renderer.setClearAlpha(0);
       renderer.setRenderTarget(frame);
-      renderer.render(scene, camera);
+      try { renderer.render(scene, camera); } finally { DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); }
       spent();
       // (the passes: counted with the frame's own pieces, and no shadow pass of their own)
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
@@ -435,6 +495,14 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
           lensAt = 1 - lensAt;
           pass(lensM, lensT[lensAt]);
         }
+        if (dof) {
+          softM.uniforms.tMap.value = frame.texture; softM.uniforms.uPx.value.set(1 / w, 1 / h);
+          pass(softM, soft[0]);
+          softM.uniforms.tMap.value = soft[0].texture; softM.uniforms.uPx.value.set(1 / soft[0].width, 1 / soft[0].height);
+          pass(softM, soft[1]);
+        }
+        fin.uniforms.tSoft.value = soft[0].texture; fin.uniforms.tSoft2.value = soft[1].texture;
+        fin.uniforms.uDof.value = dof || DOF_SHOW ? look.dof || 0 : 0;
         fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = frame.texture; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture; fin.uniforms.uPx.value.set(1 / w, 1 / h);
         fin.uniforms.uGlow.value = glow ? look.glow : 0;
@@ -447,8 +515,9 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // the passes' programs made ready ahead (at start-up, nobody driving): a frame of nothing through all of them
     warm() {
       const s = new THREE.Scene(), was = on, glowed = glow;
-      on = glow = true;
-      try { api.render(s, cam); } catch (err) { console.warn(err); on = false; return false; }
+      const dof = look.dof;
+      on = glow = true; look.dof = 1;
+      try { api.render(s, cam); } catch (err) { console.warn(err); on = false; return false; } finally { look.dof = dof; }
       on = was; glow = glowed;
       return true;
     },

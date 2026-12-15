@@ -571,6 +571,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   from the sun (`lookSun`), the haze's colour goes two fifths towards blue-violet, the fog that is all round is half
   of itself and the thick part's end a quarter further where far things are kept past it. The whole frame's haze by
   the camera's way: three.js's own fog values, nothing new in any program, and the map loads no further.
+  Two hours on ("the lilac transformation is a bit too much. also would be cool to still get some fogginess and haze
+  to appear, but tuning the sliders makes it not look good when the sun is from the side or the front"): that way has
+  values of its own now, the look's `bhaze` (BACK-SUN HAZE, 0.9: 1 the haze as towards the sun, the fog all round and
+  the thick part's end both follow it) and `bcool` (BACK-SUN HAZE COOL, 0.12 of the way to blue-violet, was 0.4).
 - Coarser ground under the haze (`setLodHaze` in `src/world/terrain.js`; `?groundlod=0`): a ground square is drawn in
   blocks of 2 from 0.72 of the haze's end and of 4 from 1.1 of it (300 and 460 m at the kart track, 600 and 1100 as
   everywhere in the town): 130 to 150 thousand triangles fewer in a frame at the track.

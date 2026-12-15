@@ -40,6 +40,8 @@ const ROWS = [
   ['mist', 'FOG AROUND', 0, 0.8, 0.02],
   ['fdark', 'FOG DARKNESS', 0, 0.9, 0.05],
   ['fgrain', 'FOG GRAIN', 0, 1, 0.05],
+  ['bhaze', 'BACK-SUN HAZE', 0, 2, 0.05],
+  ['bcool', 'BACK-SUN HAZE COOL', 0, 1, 0.02],
   ['dust', 'DUST AMOUNT', 0, 4, 0.1],
   ['speck', 'DUST SIZE', 0.1, 1.5, 0.05],
   ['leaves', 'DRIFTING LEAVES', 0, 1, 0.05],

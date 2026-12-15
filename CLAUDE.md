@@ -743,6 +743,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   picture of the line's wear, `public/data/toome-gloss.png` (1024 px over 1300 m, red where nothing is worn, as the
   damp picture's red; `python3 tools/race/toome-gloss.py` after the line's bake), read through `DAMP_PIC` at a
   strength of 0, so nothing of it is damp. `lgloss` works on the tracks' damp pictures too (1 as before).
+  His one look since 15 Dec late (he: "tartu defaults." with his line; the golden evening, clear day, overcast and autumn
+  looks went): `LOOK_OPTS[2]`, the haze thick by 240 m and far things kept to 330, so the map loads to 410 m and a phone
+  holds less (iPhone trip across town 709 MB at most, Toomemägi lap 756). And the road mirrors (he: "i would like to bring
+  the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror patchiness (broad)"): the
+  tracks' `film`, `line`, `rough` and `patch` on a Tartu page (`FILM_ON`), a dry road's mirror with no damp, dew or
+  puddles; `line` only on the Toomemägi lap, where its gloss picture is.
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

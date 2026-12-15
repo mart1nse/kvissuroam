@@ -64,6 +64,13 @@ export const RISE_BOUNCE = 300;      // m: the highest a bounced flight is taken
 // a jump was refused 'rise', 36 of them in three days, while the same jump that touched and flew on was taken as
 // bounced. A Rocket's flight is held to the bounced one's height whether it bounced or not; a car without thrusters
 // to 3 m as before
+// Where a jump may begin to climb (Martin 15 Dec 2026, of HaisuloomOnTop's 2125 m, thrown up by the skylight at s 117
+// halfway along the roof: "you can still drive as slowly and from whatever point you want, but you need to start upward
+// momentum no earlier than lets say 75m"): over the roof more than JUMP_LAUNCH metres before its west edge, a flight
+// stays within JUMP_LIFT of the roof's top (a skylight's step and a hop off it, a nose brushing up); higher there, it was
+// launched too early and does not count ('early'). Off the roof's last 75 m, or past its edge, it may climb as before
+export const JUMP_LAUNCH = 75, JUMP_LIFT = 4;
+export const launchedEarly = (s, v, y) => overRoof(s, v) && s > S0 + JUMP_LAUNCH && y > ROOF(s) + JUMP_LIFT;
 export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, bn = 0 }, xs, zs, ys, thr = false) {
   if (!(Number.isInteger(bn) && bn >= 0 && bn <= 50)) return 'figures';
   const n = xs.length;
@@ -91,6 +98,7 @@ export function jumpRefused({ m, air, drop, top, i0, i1, lx = null, lz = null, b
   // a car on its wheels (a Rocket: see RISE_BOUNCE)
   if (!thr && !bn) for (let i = i0 + 3; i < i1; i++) if (step(i) > step(i - 1) + 0.06) return 'push';
   for (let i = i0 + 1; i < i1; i++) if (ys[i] > ys[i0] + (bn || thr ? RISE_BOUNCE : 3)) return 'rise';
+  for (let i = i0 + 1; i < i1; i++) { const [s, v] = ermSv(xs[i], zs[i]); if (launchedEarly(s, v, ys[i])) return 'early'; }
   // (the spot it came down on: between the sample before the touch and the one after, so no further from either than
   // the car goes in a sample there. Until 12 Dec 2026 it had to lie on the line between the two, give or take 2 m: a
   // car that came down into a tree or a wall is stopped there and lies a metre or two back from it by the next sample,

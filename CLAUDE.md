@@ -282,7 +282,12 @@ enough to make that happen at DRIVE.
 - Reuse geometry and materials (instancing, merged meshes); dispose what is removed from the scene.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
-  (see `applyFx` in `src/main.js`).
+  (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to
+  improve performance on older machines"): under its sharpest rung at full sharpness come the same at 92 and 85 %, and
+  every rung under those is drawn at 85 % at most (`deviceLadder(caps, { soft: true })`). So an effect follows the
+  rung's own `fx` (1, 0.6, 0.35), never its `dpr`. A phone's ladder is the one of before. The car's mirror on a computer
+  stays on the rungs with the lighter shadow and none, at a half and a quarter of its rounds (`mirrorLite`). A change to
+  the rungs carries the saved levels over (`softLevel`, the `/soft` ladder id; `node tools/quality-test.mjs`).
 
 The check also runs at night when main changed in the last 24 h; results go to the `perf-reports` branch.
 

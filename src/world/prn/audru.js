@@ -759,7 +759,18 @@ export function createAudru(scene, world, { shadows = true, sound = null, phone 
       const kerbW = { 1: new Float32Array(N), '-1': new Float32Array(N) };
       for (const k of DRESS.kerbs) for (let j = 0; j <= k.n; j++) kerbW[k.s][(k.a + j) % N] = k.w;
       // (from just past the edge line, or past a kerb's far side)
-      const begins = (side, f) => { const k = wrap(Math.round(f)); return kerbW[side][k] ? kerbW[side][k] + 0.1 : LINE_OUT + 0.06; };
+      // (none along the pit wall, on either side of it: Martin, 15 Dec 2026, "in audru, remove grass from the sides of the
+      // start finish straight barrier"; lap points whose edge on the pits' side is within 10 m of the wall)
+      const byWall = new Uint8Array(N);
+      for (let i = 0; i < N; i++) {
+        const [ex, ez] = at(i, PIT_SIDE * HW[i]);
+        for (const w of WALLS) if (w.k === 'p' && !byWall[i]) for (let j = 1; j < w.pts.length; j++) {
+          const a = w.pts[j - 1], b = w.pts[j], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((ex - a[0]) * dx + (ez - a[1]) * dz) / l2));
+          if (Math.hypot(a[0] + dx * t - ex, a[1] + dz * t - ez) < 10) { byWall[i] = 1; break; }
+        }
+      }
+      const begins = (side, f) => { const k = wrap(Math.round(f)); return side === PIT_SIDE && byWall[k] ? null : kerbW[side][k] ? kerbW[side][k] + 0.1 : LINE_OUT + 0.06; };
       yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.8, pic: GRASS_PIC, tone: 1.2 });
     }
     done = true;

@@ -12,6 +12,7 @@
 //   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
 //   audru     the whole look at the Audru circuit (?rich=1 on a Pärnu page), smoothed and as a phone; and Pärnu without it
 //   tartu     the look's light part in Tartu (?rich=1 on a Tartu page: the finish and a town's haze), smoothed and as a phone
+//   tallinn   the same in Tallinn (?rich=1 on a Tallinn page), smoothed and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
@@ -40,6 +41,9 @@ const CASES = [
   // (Tartu's trial of the look's light part, ?rich=1 on a Tartu page, 15 Dec 2026: the finish and a town's haze, no mirror)
   ['tartu', 'city=tartu&rich=1&aatest', false, true, 4],
   ['tartuPhone', 'city=tartu&rich=1', true, true, 0],
+  // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
+  ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
+  ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
   ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
@@ -165,7 +169,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 43 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 43, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 44 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 44, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);

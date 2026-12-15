@@ -5,7 +5,7 @@
 // A species is built once as a unit tree (height 1, crown diameter 1) like the simple trees in
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
-import { TALLINN, RAPLA, RICH_LOOK, RICH_TARTU } from '../city.js';
+import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { bakeImpostor, impostorGeometry, impostorMaterial } from './impostor.js';
 
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
@@ -808,7 +808,7 @@ const TIER_GLSL = `
 // all through); and the low sun coming through the far side's leaves gold, not lime. Nothing built or held for it.
 // (and Tartu's trial of the look, ?rich=1 on a Tartu page, for its autumn: Martin, 15 Dec 2026, "perhaps autumn as one
 // option in its yellowness and fewer leaves")
-const RICH = (RICH_LOOK || RICH_TARTU) && !(typeof location !== 'undefined' && /[?&]crowns=0/.test(location.search));
+const RICH = (RICH_LOOK || RICH_TOWN) && !(typeof location !== 'undefined' && /[?&]crowns=0/.test(location.search));
 export const CROWNS = RICH;
 // (a touch of late summer in the broadleaves there, Martin: "where the leaves are starting to catch just a touch of colour"; ?autumn=0 without)
 const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);

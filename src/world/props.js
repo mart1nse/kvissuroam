@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { stats } from '../stats.js';
 import { greyBack } from './signback.js';
 import { jobs } from '../jobs.js';
-import { DATA, RICH_LOOK, RICH_TARTU } from '../city.js';
+import { DATA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { fogBlack } from '../fogblack.js';
 import { addRay, rayCount, rayMesh } from './lightrays.js';
 
@@ -302,7 +302,7 @@ class Batch {
 // camera, and under it rays of light down to the ground, as a lamp shows in mist (`src/world/lightrays.js`). A map
 // square's lamps are one piece of quads, shaped on the graphics card; one program, no picture. Pages with the richer
 // look only. `?lamphaze=0` without.
-const LAMP_HAZE = (RICH_LOOK || RICH_TARTU) && (typeof location === 'undefined' || !/[?&]lamphaze=0/.test(location.search));
+const LAMP_HAZE = (RICH_LOOK || RICH_TOWN) && (typeof location === 'undefined' || !/[?&]lamphaze=0/.test(location.search));
 const headOf = new WeakMap();
 function head(p) {
   let h = headOf.get(p);

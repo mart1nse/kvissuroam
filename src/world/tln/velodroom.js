@@ -36,6 +36,7 @@ import { TALLINN } from '../../city.js';
 import { surfaceStrip, surfaceArea, SURFACE } from '../data.js';
 import { haloLines } from './velohalo.js';
 import { createVeloLine } from './veloline.js';
+import { veloSheen, VELO_SHEEN } from './velosheen.js';
 import { buildArch } from '../../race/arch.js';
 import { FIN_U, FIN_V0, FIN_V1 } from '../../race/velorules.js';
 
@@ -703,8 +704,13 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-      trackMat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, color: 0xb9b4a8 });
-      const m = new THREE.Mesh(g, trackMat);
+      // (with ?rich=1 the dry road's gloss, its thin mirror and the racing line's less of both, as the ground has them:
+      // src/world/tln/velosheen.js)
+      const plain = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, color: 0xb9b4a8 });
+      const shone = VELO_SHEEN ? veloSheen(plain.clone()) : plain;
+      const m = new THREE.Mesh(g, shone);
+      trackMat = plain;                // (the tunnels' floors under their roofs keep the plain one)
+      if (shone !== plain) owned.push(plain);
       m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'velodrome track';
       group.add(m); owned.push(g, m.material);
     }

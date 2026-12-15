@@ -116,7 +116,7 @@ function ridgeGeometry() {
 
 // the long face's picture (1.3 m by 0.29 m up the slope): charcoal, the logo's sun disc with its three cuts and the
 // wordmark in white, both in the middle of the face (the top edge is 0.9 m of the 1.3)
-function facePicture(phone) {
+function facePicture(phone, COLOURS) {
   const W = phone ? 256 : 512, Hh = Math.round(W * 0.22);
   const c = document.createElement('canvas'); c.width = W; c.height = Hh;
   const x = c.getContext('2d'), s = W / 512;
@@ -134,10 +134,15 @@ function facePicture(phone) {
 }
 
 // spots: from ridgeSpots; groundY(x, z); mid, near: a car this near mid is looked at
-export function createRidges({ group, spots, groundY, mid, near = 650, phone = false, shadows = true, sound = null }) {
+// colours: the face's body, word and sun (Rapla's supermoto loop has its own); glow: how much of the face shines
+// unlit (0 here: a pastel neon row there, Martin 15 Dec 2026, "this time make them in a lighter neony color")
+export function createRidges({ group, spots, groundY, mid, near = 650, phone = false, shadows = true, sound = null, colours = COLOURS, glow = 0, name = 'rallycross ridges' }) {
   const n = spots.length;
-  const mesh = new THREE.InstancedMesh(ridgeGeometry(), new THREE.MeshLambertMaterial({ map: facePicture(phone) }), Math.max(1, n));
-  mesh.count = n; mesh.name = 'rallycross ridges';
+  const face = facePicture(phone, colours);
+  const mat = new THREE.MeshLambertMaterial({ map: face });
+  if (glow > 0) { mat.emissive.setScalar(glow); mat.emissiveMap = face; }
+  const mesh = new THREE.InstancedMesh(ridgeGeometry(), mat, Math.max(1, n));
+  mesh.count = n; mesh.name = name;
   mesh.frustumCulled = false;                    // (they move about, and are spread over the whole course)
   mesh.castShadow = shadows; mesh.receiveShadow = false;
   group.add(mesh);

@@ -678,7 +678,7 @@ const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
 const sky = createSky({ clouds: CLOUDS });
 if (RICH) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
-const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600 } : {}) }) : null;
+const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : {}) }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -792,9 +792,9 @@ const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity 
 // than the sharp one, src/reflect.js: `soft` brings it level)
 const poolGain = () => { const m = Math.max(0.2, MIRROR.value); DAMP.gain.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
 poolGain();
-// (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; Rapla's: its picture's
-// frame is the kart track's)
-const splash = RAPLA && DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
+// (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; it asks the damp
+// picture of the place, DAMP_PIC: Rapla's kart track and gravel, the Audru circuit's tarmac and grass)
+const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
 // (its own picture for each track: Rapla's kart track 512 px over 320 m, the Audru circuit's 1024 over 800,
 // tools/race/rapla-damp.py and tools/race/audru-damp.py)
 const DAMP_PIC = PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
@@ -843,13 +843,14 @@ const LOOK_OPTS = {
   // "save these settings now under option 2 and make 2 default that appears")
   // (and his third, 17:12, with the fog, the dust's size and the leaves: "new defaults")
   // (his line of 14 Dec 23:35 Tallinn: "also new defaults")
-  2: 'glow:0.45,blur:0.85,haze1:500,haze2:0,streak:0.8,gloss:0.1,mirror:2.8,shaft:2,lens:1.2,cloud:1,amber:0.45,damp:0.55,puddle:1.5,gravel:0.65,film:0.05,line:0.25,rough:0.25,patch:1,dew:1.25,dusk:0.6,mist:0.24,fdark:0.35,fgrain:0.05,dust:3.6,speck:0.1,leaves:0,curve:0.58,sat:0.8,vig:1.4,haze0:0,knee:0.92,spread:0.8,green:0.44,grain:0.012',
+  // (his line of 15 Dec 10:02: "new defaults", the haze in to 270 m with the far trees kept to 450)
+  2: 'glow:0.25,blur:0.85,haze1:270,haze2:450,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012',
 };
-// (the Audru circuit's trial, ?rich=1 in Pärnu: Rapla's start carried over until he tunes a line there, with the haze
-// of open fields (see HAZE) and three values softer for its wide open verges and a start that faces the sun: the dew
-// at 1.25 turned the whole lawn to a mirror, the damp at 0.55 laid pools over a third of the wide tarmac, and the sun's
-// shafts at 2 washed out the view down the start straight)
-if (PARNU) LOOK_OPTS[2] = LOOK_OPTS[2].replace('haze1:500', 'haze1:1300').replace('dew:1.25', 'dew:0.3').replace('damp:0.55', 'damp:0.5').replace('shaft:2,', 'shaft:1.2,');
+// (the Audru circuit's trial, ?rich=1 in Pärnu: Martin's line of 15 Dec 2026 10:02 Tallinn, "new defaults. also do the
+// implementation now in audru too", with two values of its own for open fields and a start that faces the sun: the haze
+// thick by 500 m and the far things kept thinly to 1.3 km (his 270 and 450 hid the lap's far side, 750 m from the
+// line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
+if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012';
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;
 const lookPairs = (line) => (line || '').split(',').map((kv) => kv.split(':')).filter(([k, v]) => k && v && Number.isFinite(+v) && typeof lookGet(k) === 'number').map(([k, v]) => [k, +v]);
@@ -2929,6 +2930,7 @@ function openGarage() {
   pirita?.mend();
   rplKart?.mend();                                    // (and Rapla's wrapped bundles)
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
+  rplSm?.resetRidges();                               // (and the supermoto loop's ski pyramids)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
   if (here) { board?.follow(here); layoutMenu(); }
@@ -3187,7 +3189,7 @@ function place(pose, keep = false) {
   ermJump?.reset();
   towerLap?.reset();
   if (!keep) audruPlace?.resetCones();            // (the Audru circuit's knocked cones stand again; R leaves them lying)
-  if (!keep) rxPlace?.resetRidges();             // (and the Audru rallycross's cut markers)
+  if (!keep) { rxPlace?.resetRidges(); rplSm?.resetRidges(); }             // (and the Audru rallycross's cut markers)
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
   $('#sunk').classList.add('hidden');
@@ -4731,6 +4733,7 @@ function frame(ts) {
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
     audruPlace?.marshals(watch?.focus || car, dt, () => mp.players());   // (its marshal posts' flag panels: yellow before a stopped car)
     rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
+    rplSm?.ridges(watch?.focus ? null : car, dt, () => mp.players());     // (and Rapla's supermoto loop's, inside its second bend)
     prnPaddock?.garages(watch?.focus ? null : car, dt, model?.group);   // (the Audru pit garages' doors open before a car heading in)
     // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
     if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; drag.expectCall(6000); }

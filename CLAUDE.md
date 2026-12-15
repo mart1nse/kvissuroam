@@ -154,17 +154,21 @@ enough to make that happen at DRIVE.
   recording is read the same way: `ffmpeg` to small grey frames, a frame equal to the one before it is a repeat.
   Something new that makes one frame in a few heavier for the card than its neighbours (a second drawing of the scene, a
   pass every nth frame) shows in that line as a step of the round or as plain frames at the limit.
-- No frame in a few heavier than the others: the mirror's sixth frame (15 Dec 2026, the line above read on his Mac after
-  each of three laps: "the mirror's six frames 10.7 10.9 10.1 11.2 10.9 25.9 ms", 38.7 for the sixth by the third lap,
-  about one frame in six at the card's limit). The look round's sixth frame wrote every level of the environment the
-  paint reads, 36 small drawings into six levels, and took the card two refreshes and more, ten times a second. Now each
-  look's own face is turned to light in the look's frame, into a picture kept beside the environment (`stage` in
-  `src/reflect.js`, 17 MB on a computer's card, 4 on a phone's), the sixth frame only copies the two sharp levels over
-  (a copy on the card, no drawing; all faces at once, so the paint still changes from round to round in one go), the
-  blurred levels follow in the next round's first four frames, one a frame, and the way straight down, the sky's dark
-  floor, is written when the look's `mirror` changes. `?mirrorspread=0` is the old way. `node
-  tools/mirror-levels-test.mjs` (dev server, 4 minutes) holds that both ways write the same picture. What it bought on a
-  real card is read in that line, not here. A new thing that would be done every nth frame is shared out over the n.
+- Never write into a picture the frame reads: the mirror's sixth frame (15 Dec 2026, the line above read on his Mac
+  after each of three laps: "the mirror's six frames 10.7 10.9 10.1 11.2 10.9 25.9 ms", 38.7 for the sixth by the third
+  lap). The look round's sixth frame wrote every level of the environment the paint reads, 36 small drawings, and took
+  the card two refreshes and more, ten times a second. Shared out over the round's frames it read "17.7 17.9 16.9 17.3
+  11.9 18.1": each frame that wrote anything into the environment, one level of a few thousand pixels or a plain copy,
+  cost the card six milliseconds, and the one frame that wrote half a million pixels into a picture no material reads
+  cost nothing. So on his card the price is for writing into a picture the frame itself has read, whatever the amount.
+  Now there are two pictures of the environment's kind (`stage` in `src/reflect.js`; 17 MB more on a computer's card, 5
+  on a phone's): the round is written into the hidden one, a look's face in the frame after its look and the blurred
+  levels in the sixth, and at the round's end the two change places on the card (`change`: the scene's one texture is
+  given the other's picture, as three.js keeps it; no material, program or uniform knows, nothing is copied). The way
+  straight down, the sky's dark floor, is written into each when the look's `mirror` changes. `?mirrorspread=0` is the
+  old way. `node tools/mirror-levels-test.mjs` (dev server, 4 minutes) holds that both ways show the same picture. What
+  it bought on a real card is read in that line, not here. A new picture that is kept up while somebody drives and read
+  by the frame is made the same way: written where nothing reads it, then put in place.
 - Holding the screen's refresh (`src/hold.js`; `?hold=0` off; Martin, the same morning: "optimizing on the real life fps
   for the player and not just what game sends, but what player eventually sees"). The graphics level goes by the frame
   rate and the card's usual time, and a card at 86 % of a refresh with one frame in twenty over it is neither slow nor
@@ -304,7 +308,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   passes over pictures of a sixteenth of the screen and less. Rules that keep it free of hitches:
   - That picture is marked `isXRRenderTarget`, so three.js draws into it with the very programs made ready for the screen.
     Never draw the scene into a plain render target while somebody drives: every material would get a second program at
-    its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus four.
+    its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus five (the fifth is the lens's one pixel, below).
   - This machine never draws as his computers do: it draws in software, and the game gives software drawing no edge
     smoothing. Minutes after the finish went out his desktop showed the HUD over a black frame ("whoopsie, black
     screen"): with edge smoothing the frame's picture had a buffer of one format and a texture of another, which a
@@ -330,6 +334,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the
     sun, not over the car, and with the glow's rungs. An even pattern sets the reads off, the same in every frame
     (a changing one sparkled).
+  - The lens shuts down for an open sun (`LENS`, `tLens`; he, 15 Dec: "when the sun is fully in front then the through
+    the woods effect is awesome. however if there is no obstruction, perhaps try to tone it down", then "in some sort
+    of a transition as well like a camera lens would react ... less light is being let in"): one pass more over ONE
+    pixel, which reads the bright parts' picture at five places round the sun (how much of the disc is open) and moves
+    a kept value towards it at an even pace, shut in 1.2 s and open again in 2.5. The finish reads that pixel: the
+    shafts a quarter, the fog's light round the sun a third and the glow two thirds while shut. A fifth program, made
+    ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
+    pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
     `src/main.js`; `?lookdown=1` the frame as sharp as the level): the scene's drawing saved is about what the pass costs.
     No frame rate can be measured without a graphics card: what the pass costs a real phone is read in the options
@@ -562,7 +574,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   frame), the lit tall grass (`tallGrass` with `pic` and `tone`; colours `python3 tools/race/audru-grass-colours.py`), and
   `SHINE` in `src/world/prn/audru.js` (tyre walls, belts, rails, pit wall, boards, the banners' vinyl). The start line
   is Rapla's option 2 with four values softer (`LOOK_OPTS` in `src/main.js`: the dew, damp and sun's shafts were too
-  much on wide open verges facing the sun). No lamp posts there (Martin, 15 Dec: "light poles can be removed in
+  much on wide open verges facing the sun); since 15 Dec his line of that morning ("new defaults. also do the
+  implementation now in audru too") with the haze thick by 500 m and far things kept to 1.3 km (his 270 and 450 hid the
+  lap's far side); his sun shafts 3.8 since the lens shuts down for an open sun (2.4 before it). The splashes (`splash.js` asks the
+  damp picture of the page, `DAMP_PIC`) and the leaves (`motes.js`, a tree picture of 128 px over 900 m) go there too. No lamp posts there (Martin, 15 Dec: "light poles can be removed in
   audru"); Rapla keeps its own. `node tools/audru-look-shots.mjs <dir>` takes the views (`q=rich=0`
   without). A new track for the look follows Audru: its own haze, damp picture and grass colours.
 
@@ -666,6 +681,15 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   a bend's tyres are now moved to a metre from the border wherever it runs, counted from the gravel as it is seen
   (`SOFT`, the paint's fade; a bend's fifth figure in `BENDS` is more for the photo's sand), and the low second jump's
   inside tyre is the bend's.
+- The second bend's inside as he drew it, and ski pyramids there (Martin, 15 Dec, a red line on a picture over the bend:
+  "make the grass/gravel line as specified in red, also move the tires accordingly inside the line. also, leave only
+  the middle tire in the apex and replace the other tires with the crosscountry ski pyramids that we have in audru
+  rallycross, this time make them in a lighter neony color"): `EDGE_LINE` in `tools/race/rapla-supermoto.py` is that
+  line on the ground (read off his picture through the tyres' known places), laid evenly along points 73 to 121 as the
+  border less the paint's fade; the bend keeps one tyre, at its apex, and a row of the rallycross's ridges stands just
+  past the edge (`RIDGES` in `supermoto.js`, `createRidges` from `src/race/rxridges.js` loaded only when built, now with
+  `colours` and `glow`: pastel neon pink with a violet word and a cyan sun, a little of it shining unlit). Pushed or
+  driven over as at Audru; H and the garage stand them up (`rplSm.ridges`, `resetRidges` in `src/main.js`).
 - The bridge starts later and the gravel is tidied (Martin, late the same evening, a red line drawn from the paddock's
   ground up to the deck and an outline at its far foot: "add tarmac when coming down the bridge to the light blue area.
   convert the bridge gravel to act as gravel. make the transition from gravel to the bridge ... smoooth, the pridge is

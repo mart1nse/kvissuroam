@@ -168,7 +168,8 @@ function paint(vectors) {
 // ---- the lorry tyres laid flat by the gravel: along the inside of each bend, and one each side of a jump's top
 // (the jumps' tops: the course points tools/race/rapla-sm-ground.py prints)
 const JUMPS = [66, 110, 126, 191, 252, 280];
-const BENDS = [[22, 46, 1, 3], [84, 112, 1, 5, 1.5], [140, 162, -1, 4], [212, 244, 1, 4]];      // from, to, the inside (1 left, -1 right), every so many metres, m further off (the air photo's own sand past the paint)
+// (the second bend keeps only its apex's tyre: the rest of its inside is a row of ski pyramids, RIDGES below)
+const BENDS = [[22, 46, 1, 3], [97, 97, 1, 5], [140, 162, -1, 4], [212, 244, 1, 4]];      // from, to, the inside (1 left, -1 right), every so many metres, m further off (the air photo's own sand past the paint)
 const SOFT = 0.7;
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 const TYRES = (() => {
@@ -209,6 +210,31 @@ const TYRES = (() => {
   return out;
 })();
 let tyres = null;
+// ---- the second bend's inside: the cross-country ski pyramids of the Audru rallycross (src/race/rxridges.js) along the
+// gravel's edge as it is seen, in a pastel neon (Martin 15 Dec 2026, his red line round that bend: "leave only the middle
+// tire in the apex and replace the other tires with the crosscountry ski pyramids that we have in audru rallycross, this
+// time make them in a lighter neony color perhaps?"): 2.2 m apart at the apex, wider towards the ends as there, none
+// within 2 m of the apex's tyre
+const RIDGE_OUT = SOFT + 0.45;                     // m past the border: the gravel's paint ends, then half a ridge's room
+const RIDGES = (() => {
+  const a = 76, b = 120, apex = 97, edge = [];
+  for (let i = a; i <= b; i++) edge.push([SM.L[i][0] + NX[i] * RIDGE_OUT, SM.L[i][1] + NZ[i] * RIDGE_OUT, i]);
+  const acc = [0];
+  for (let j = 1; j < edge.length; j++) acc.push(acc[j - 1] + Math.hypot(edge[j][0] - edge[j - 1][0], edge[j][1] - edge[j - 1][1]));
+  const A = acc[apex - a], end = acc[acc.length - 1];
+  const step = (s) => 2.2 + 3.4 * Math.pow(Math.min(1, s < A ? (A - s) / A : (s - A) / (end - A)), 1.3);
+  const at = (s) => {
+    let j = 1;
+    while (j < edge.length - 1 && acc[j] < s) j++;
+    const p = edge[j - 1], q = edge[j], u = (s - acc[j - 1]) / ((acc[j] - acc[j - 1]) || 1);
+    return { x: p[0] + (q[0] - p[0]) * u, z: p[1] + (q[1] - p[1]) * u, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) };
+  };
+  const out = [];
+  for (let s = A; s <= end - 0.7; s += step(s)) out.push(at(s));
+  for (let s = A - step(A); s >= 0.7; s -= step(s)) out.push(at(s));
+  return out.filter((r) => TYRES.every((t) => Math.hypot(t.x - r.x, t.z - r.z) > LORRY_R + 1.4));
+})();
+const RIDGE_COLOURS = { body: '#ff7fd0', word: '#3a1f55', sun: '#5ff2ff' };
 
 
 let deck = null;
@@ -625,11 +651,28 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       group.add(im);
       looseTyres(scene);
     }
+    yield;
+    // the ski pyramids inside the second bend (the rallycross's own file, loaded only here)
+    {
+      let make = null;
+      import('../../race/rxridges.js').then((m) => { make = m.createRidges; });
+      while (!make) yield 'wait';
+      ridges = make({ group, spots: RIDGES, groundY: (x, z) => world.heightAt(x, z), mid: CENTRE, near: 420, phone, shadows, colours: RIDGE_COLOURS, glow: 0.28, name: 'supermoto ski pyramids' });
+    }
     done = true;
   }
 
+  let ridges = null;
   return {
-    info: () => ({ built, done, quads, deck: DN, ends: ENDS }),
+    info: () => ({ built, done, quads, deck: DN, ends: ENDS, ridges: ridges ? ridges.count : 0, knocked: ridges ? ridges.knocked : 0 }),
+    get ridgeList() { return ridges; },
+    // every frame: our car (null while watching somebody) and the others drawn near, as the rallycross's ridges
+    ridges(car, dt, others) {
+      if (!ridges) return;
+      const o = others && car && Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) < 420 ? others() : null;
+      ridges.update(car, dt, o);
+    },
+    resetRidges() { ridges?.reset(); },
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (![DP[0], DP[DN >> 1], DP[DN - 1], P[SM.finish]].every((q) => world.ready(q[0], q[1]))) return;

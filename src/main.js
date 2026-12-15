@@ -765,6 +765,9 @@ const MIST = { value: 0 };
 // crisp, fog needs to affect the view to the car just a touch less"): with the haze begun behind the camera, which
 // only the mist does, a thing right before the camera gets two fifths of its fog and all of it from 30 m on. One
 // line in three.js's own fog for every material, made before any program is; with no mist nothing changes.
+// How much deeper the kept far trees' tone is than the haze (he, that evening, of 16 %: "lets try something more drastic";
+// with far trees kept to 450 m their tops filled the gaps between the near trees as a pale wall). `?fartone=0.16` the old.
+const FAR_TONE = (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.9, +m[1]) : 0.55; })();
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
   'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
   // Far things kept in a near haze (Martin, 15 Dec 2026, of HAZE TO: "i would like to bring it as in as possible, to
@@ -782,7 +785,7 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     hazeKept = hazeIn * ( 1.0 - hazeTail );
   }` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`)
-  .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', HAZE ? 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 - 0.16 * hazeKept ), fogFactor );' : 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
+  .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', HAZE ? `gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 - ${FAR_TONE.toFixed(3)} * hazeKept ), fogFactor );` : 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;

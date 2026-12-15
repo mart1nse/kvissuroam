@@ -261,6 +261,8 @@ export const LOOKS = {
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
 // than the frame drawn (phones; by how much is `up`, set as the graphics level changes, 1: the same)
+const BIG_FRAME = 2.6e6;          // pixels of the frame over which its edge smoothing is two samples (see fit)
+const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
   const look = { ...given };
   let up = 1, shrink = 1;
@@ -306,6 +308,11 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     const fw = Math.max(4, Math.round(buf.x / (up * shrink))), fh = Math.max(4, Math.round(buf.y / (up * shrink)));
     if (fw === w && fh === h) return;
     w = fw; h = fh;
+    // (a big frame takes two samples of edge smoothing, not four: at 2560 x 1440 the four held 117 MB on the card and
+    // every frame read all of it back to bring them together, for edges whose steps are a pixel of a fine screen;
+    // ?aa4=1 keeps four. Set before setSize, which makes the buffers anew when the size changes)
+    const want = w * h > BIG_FRAME && !AA4 ? Math.min(2, samples) : samples;
+    if (frame.samples !== want) { frame.samples = want; frame.dispose(); }
     frame.setSize(w, h);
     dn.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2))));
     upT.forEach((t, i) => t.setSize(dn[i].width, dn[i].height));

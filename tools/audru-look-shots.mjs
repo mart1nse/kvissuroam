@@ -12,7 +12,7 @@ const LAP = JSON.parse(readFileSync(new URL('../src/race/audru.json', import.met
 const P = LAP.pts, N = P.length;
 // name: [lap point, camera of its own or none]  (its own: the eye ahead, up and to the right of the point, as the lap
 // goes; what it looks at the same; fov)
-const SHOTS = { start: [2], hairpin: [128], back: [300], bend: [520], fast: [810], loop: [1060], last: [1330], pits: [1520], edge: [300, [-6, 1.5, 3, 30, 5, 28, 55]], wide: [2, [-40, 9, -30, 60, 0, 40, 55]] };
+const SHOTS = { start: [2], hairpin: [128], back: [300], bend: [520], fast: [810], loop: [1060], last: [1330], pits: [1520], edge: [300, [-6, 1.5, 3, 30, 5, 28, 55]], wide: [2, [-40, 9, -30, 60, 0, 40, 55]], p60: [60], p100: [100] };
 const args = process.argv.slice(2), out = args.shift();
 const q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.includes('phone');
 const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone');

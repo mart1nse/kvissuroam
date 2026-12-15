@@ -109,7 +109,7 @@ void main() {
 // rate: looks a frame (1 on desktops, 0.6 on phones: three looks in five frames, nothing drawn in the others).
 // spread: the round written into a hidden picture that is then put in place (below; 3: three pictures in turn, 2: two);
 // 0 or false: every level written into the environment itself in the round's sixth frame.
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3 } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '' } = {}) {
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -265,7 +265,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // a look's frame: the look, and the look before's face turned to light in the hidden picture's two sharp levels (a
   // frame later than its look, so the round's first frame, the one after the change, writes nothing into the picture
   // the frame before it was still reading; the half-size level is made from the look itself, four pixels to one)
-  function sharp(f) { level(0, true, ONE[f], stage, 0); level(1, true, ONE[f], stage, 0); }
+  // (`test`, ?mirrortest= on a page: what the card's time is spent on, read on a real card in the options window's
+  // line. 'looks': the looks drawn and nothing written down, the paint keeps the sky; 'base': only the sharpest
+  // level written, no smaller level of any picture touched; 'sharp': the two sharp levels, no blurred ones.)
+  function sharp(f) { if (test === 'looks') return; level(0, true, ONE[f], stage, 0); if (test !== 'base') level(1, true, ONE[f], stage, 0); }
   function lookStep(scene, f, copies, round) {
     round(rig.children[f], () => look(scene, f, copies));
     if (stage && step > 0) sharp(FACES[step - 1]);
@@ -275,7 +278,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   function writeDown() {
     if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); return; }
     sharp(FACES[FACES.length - 1]);
-    for (let lod = 2; lod < last; lod++) level(lod, true, FACES, stage);
+    if (test === 'looks') return;
+    if (!test) for (let lod = 2; lod < last; lod++) level(lod, true, FACES, stage);
     floorLevels();
     change();
   }

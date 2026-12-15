@@ -31,7 +31,7 @@ export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 // the tarmac's grain poking through at their edges, and a pool, like a puddle in the grass, mirrors the environment
 // the cars' paint mirrors (`env`: the sky everywhere, the trees too where the car's look round is kept up; `gain`
 // takes the paint's own strength off it again). One read of that picture where there is a pool.
-export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, film: { value: 0.3 }, dew: { value: 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 }, pudn: { value: 1 }, dewn: { value: 1 } };
+export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, soft: { value: 1 }, film: { value: 0.3 }, dew: { value: 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 }, pudn: { value: 1 }, dewn: { value: 1 } };
 // (how many of the grass's puddles and of the dew's wet patches there are, apart from how strongly they mirror: the
 // look's `pudamt` and `dewamt`, 1 as made, 0 none; Martin, 14 Dec 2026: "damp grass. i like the intensity but possibility
 // to add a slider for the amount of the puddles on grass? to reduce it perhaps a bit")
@@ -172,7 +172,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', ...(RICH ? { RICH_SHEEN: '' } : {}) };
@@ -191,7 +191,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform float uPoolGain;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uPudN;\nuniform float uDewN;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uPudN;\nuniform float uDewN;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -359,7 +359,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             if (gMir > 0.0) {
               // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
               vec3 rr = wR + vec3(texture2D(uDetail, vWxz * 0.31).r - 0.75, 0.0, texture2D(uDetail, vWxz.yx * 0.29 + 0.5).r - 0.75) * (0.03 + 0.1 * gDew);
-              totalEmissiveRadiance += textureLod(uPoolEnv, rr, 0.0).rgb * uPoolGain * gMir;
+              // (without the lamps and the glowing arrows, which are for the cars' paint: Martin, 15 Dec 2026, "remove
+              // reflections of the led lamps and track arrow leds from the tracks puddles and grass puddles. leave it
+              // on full on car surfaces". Where the picture's cover marks a light, its blurred level instead.)
+              vec4 pe = textureLod(uPoolEnv, rr, 0.0);
+              if (pe.a < 0.995) pe.rgb = mix(textureLod(uPoolEnv, rr, 4.0).rgb * uPoolSoft, pe.rgb, pe.a * pe.a);
+              totalEmissiveRadiance += pe.rgb * uPoolGain * gMir;
             }
             totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
           #else

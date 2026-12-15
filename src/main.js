@@ -782,13 +782,16 @@ const REFLECT_ON = RICH && !xlow && params.get('reflect') !== '0';
 const MIRROR = { value: 2 };
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
-if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear) });
+if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear), rglass: +(params.get('rglass') ?? CAR_FACING.rglass), low: +(params.get('carlow') ?? CAR_FACING.low) });
 // (the damp patches off the racing line and the puddles in the grass, DAMP in src/world/terrain.js: the look's `damp`,
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
 const DAMP_ON = SHEEN_ON && params.get('damp') !== '0';
 const DAMP_V = { value: 1 };
 const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
-DAMP.gain.value = REFLECT_ON ? 1 / MIRROR.value : 1;
+// (and the blurred level the water reads where a lamp is taken out of its mirror is written with less of `mirror`
+// than the sharp one, src/reflect.js: `soft` brings it level)
+const poolGain = () => { const m = Math.max(0.2, MIRROR.value); DAMP.gain.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
+poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; Rapla's: its picture's
 // frame is the kart track's)
 const splash = RAPLA && DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
@@ -807,7 +810,7 @@ function lookPut(k, v) {
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
   else if (k === 'haze2') HAZE.keep = Math.max(0, v);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
-  else if (k === 'mirror') { MIRROR.value = Math.max(0, v); DAMP.gain.value = REFLECT_ON ? 1 / Math.max(0.2, MIRROR.value) : 1; }
+  else if (k === 'mirror') { MIRROR.value = Math.max(0, v); poolGain(); }
   else if (k === 'dusk') {
     // (a darker scene: he, 14 Dec 2026, "perhaps darkening the whole scene brings the fog, reflections etc a bit more
     // pop?": the sun's and the sky's light on things lowered, while what glows by itself, the sky, the fog's light and
@@ -963,6 +966,7 @@ function holdLine() {
 }
 scene.environment = reflect ? reflect.texture : skyEnv;
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
+poolGain();
 if (reflect) haze.marks = true;      // (a look round the car draws only what the frame itself has drawn before, src/still.js)
 scene.environmentIntensity = 0.9;
 // The scene made ready for one of those looks, drawn, and put back: no sky (its own picture stands behind whatever
@@ -4805,7 +4809,9 @@ function frame(ts) {
     const wantClose = camView === 'close' || (!!WV && (camView === 'bonnet' || camView === 'bumper')) ? 1 : 0;
     closeMix = camSnap ? wantClose : closeMix + (wantClose - closeMix) * ease(5);
     const near = smooth(closeMix);
-    const wantDist = (6.4 + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
+    // (the regular chase 10 cm further back and a fifth more pull-back with speed, Martin 15 Dec: "move it 10cm more back
+    // and allow it to go more out when speed increases. allow 20% more than now"; CLOSE kept as it was)
+    const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.7 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
     const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
     // how steeply the ground falls away ahead (positive downhill), read off the ground itself
     if (!tg.airborne && !tg.inWater) {

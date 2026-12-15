@@ -400,7 +400,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     is given whole to those two levels only, under half to the blurred ones. How much of it a surface takes goes by the way
     it faces on the car (`carFacing` in `src/reflect.js`, lines in three.js's own chunks behind PHYSICAL, no new
     program; `?facing=0` all alike; Martin, 14 Dec: the side windows "around 75% of the roof", the boot lid and tail
-    lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. `mirror` stays the one
+    lamps "quite a bit more"): the leaning flanks above the waist 0.75, what faces back 3 times. The rear window, seen nearly head on from the chase camera
+    where a clear coat gives back least, 8 times more on top (he, the next morning: "the rear glass ... does not reflect
+    much? the side ones seem to have a more drastic effect"), and the back's bottom 30 cm three tenths, fading to all of it
+    above (he: "remove a bit the mirror reflectioning from the rear bumpers ... bottom 30cm or so"). `mirror` stays the one
     slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
     Rapla page (a phone's the lighter ones) and nowhere else.
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass
@@ -430,6 +433,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   can be i think full mirror"): where the damp is deepest water stands in pools, broken up by the noise sheet, and a
   pool or a puddle mirrors the one environment the cars' paint mirrors (`DAMP.env`: the sky, and the trees where the
   car's look round is kept up; one read of it where there is a pool, nothing drawn for it).
+- The standing water mirrors the place without its lights (he, 15 Dec: "remove reflections of the led lamps and
+  track arrow leds from the tracks puddles and grass puddles. leave it on full on car surfaces"). Water and paint read
+  the one environment, so the look round's sharp level says in its cover (alpha, 1 everywhere else) where it shows a
+  light of its own, which is what is brighter there than anything the evening sun lights (`lamp` in the levels'
+  program, `src/reflect.js`), and the ground's program takes the blurred fourth level there instead (`uPoolSoft`
+  brings it level: `poolGain` in `src/main.js`). The paint reads the colour alone, as before. A new light meant for
+  the cars' paint needs nothing; a bright lit thing that should stay in the water must stay under that brightness.
 - A thin film over all the tarmac and dew on the grass (the look's `film` 0.3 and `dew` 0.5, `DAMP.film` and
   `DAMP.dew`; he: "a realy thin layer of mirroring to the whole tarmac part. different from the puddles slider" and
   the grass "a bit damp like in the evening"): the film is the pools' own read of the environment given to all the
@@ -458,7 +468,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   tarmac six tenths, damp tarmac a fine mist at speed, from 11 km/h up and a burst as a wheel enters. One piece of 900
   points (300 on a phone), always in the scene and hidden while nothing flies: a drop is written once, where it left
   the tyre and how fast, and the graphics card flies it from the clock (drops drawn out along their way, torn sheets
-  of water low beside the wheel, mist behind). A driven wheel that spins in water throws a tail of it back from
+  of water low beside the wheel, mist behind). A point of the drops' kind is a handful of fine drops, not one (he, the next
+  morning: "the drops of water thrown do not look that realistic": they were single pale beads): the point's own
+  program cuts it into cells along its way, each with a fine streaked drop of its own size and glint, fewer as the
+  handful parts, the air slows them, and fewer points are thrown than before. A driven wheel that spins in water throws a tail of it back from
   under itself, with earth in it on grass and gravel, standing still too (he: "if wheelspin, something needs to be
   thrown out under the wheels as well? so rwd cars from rear"; the axle's `slipVF` / `slipVR`). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
   the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`.

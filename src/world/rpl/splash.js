@@ -15,9 +15,9 @@ import { DAMP } from '../terrain.js';
 const G = 9.8;
 const DROP_LIFE = 0.75, MIST_LIFE = 1.3;
 const V0 = 3;                      // m/s: slower than this a wheel only parts the water
-const DROPS = 110, SHEETS = 22, MIST = 34;      // a second from one wheel in a full puddle at speed
-const TAIL = 150;                  // a second thrown back by a driven wheel spinning hard in a full puddle
-const BURST = 16;                  // drops at once from a wheel entering a full puddle
+const DROPS = 70, SHEETS = 22, MIST = 34;      // a second from one wheel in a full puddle at speed
+const TAIL = 90;                  // a second thrown back by a driven wheel spinning hard in a full puddle
+const BURST = 10;                  // drops at once from a wheel entering a full puddle
 
 const SHEET_LIFE = 0.42;
 const VERT = /* glsl */ `
@@ -25,26 +25,31 @@ attribute vec3 aVel;
 attribute vec3 aInfo;              // when it left the tyre, its size (m), 0 a drop / 0.5 a sheet of water / 1 mist (+0.2 mud)
 uniform float uTime, uHalfH;
 varying float vAlpha, vMist, vSheet, vSeed, vMud;
+varying vec2 vAge;                 // how far through its life, and how many pixels wide it is drawn
 varying vec3 vDir;                 // the way it flies on the screen, and how far it is drawn out along it
 void main() {
   float t = uTime - aInfo.x, mist = step(0.9, aInfo.z), sheet = step(0.4, aInfo.z) * (1.0 - mist);
   vMud = step(0.1, aInfo.z - 0.5 * sheet - mist);      // (0.2 more: earth and muddy water off a spinning wheel)
   float life = mix(mix(${DROP_LIFE.toFixed(2)}, ${SHEET_LIFE.toFixed(2)}, sheet), ${MIST_LIFE.toFixed(2)}, mist);
-  vec3 p = position, v = aVel + vec3(0.0, -${G.toFixed(1)} * t, 0.0);
-  if (mist < 0.5) p += aVel * t + vec3(0.0, -${(G / 2).toFixed(2)} * t * t, 0.0);
+  vec3 p = position, v = aVel * exp(-1.1 * t) + vec3(0.0, -${G.toFixed(1)} * t, 0.0);
+  // (fine drops are slowed by the air as they fly: a spray hangs back from the wheel's speed, it does not sail on)
+  if (mist < 0.5) p += aVel * (1.0 - exp(-1.1 * t)) / 1.1 + vec3(0.0, -${(G / 2).toFixed(2)} * t * t, 0.0);
   // (mist is stopped by the air within a metre or two and hangs, sinking slowly)
   else p += aVel * (1.0 - exp(-3.2 * t)) / 3.2 + vec3(0.0, -0.25 * t * t, 0.0);
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float k = clamp(t / life, 0.0, 1.0), scale = uHalfH * projectionMatrix[1][1] / max(0.1, -mv.z);
-  float px = aInfo.y * mix(mix(1.0, 1.0 + 1.6 * k, sheet), 1.0 + 4.5 * k, mist) * scale;
+  // (a point of the drops' kind is no one drop but a handful of fine ones flying together, which part as they go:
+  // its size is the handful's, see the fragment's part)
+  float px = mix(mix((0.07 + aInfo.y * 3.5) * (1.0 + 1.4 * k), aInfo.y * (1.0 + 1.6 * k), sheet), aInfo.y * (1.0 + 4.5 * k), mist) * scale;
   // (a drop is seen as the streak of its last fortieth of a second: drawn out along its way across the screen)
   vec4 ahead = projectionMatrix * viewMatrix * vec4(p + v * 0.03, 1.0);
   vec2 way = (ahead.xy / ahead.w - gl_Position.xy / gl_Position.w) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0) * uHalfH;
-  float len = length(way), drawn = (1.0 - mist) * clamp(len / max(px, 1.0), 0.0, mix(7.0, 1.2, sheet));
+  float len = length(way), drawn = (1.0 - mist) * clamp(len / max(px, 1.0), 0.0, mix(1.6, 1.2, sheet));
   vDir = vec3(len > 0.001 ? way / len : vec2(1.0, 0.0), drawn);
   gl_PointSize = clamp(px * (1.0 + drawn), 1.5, 260.0);
-  vAlpha = mix(mix(0.6 * (1.0 - k * k), 0.5 * smoothstep(0.0, 0.12, k) * (1.0 - k), sheet), 0.2 * smoothstep(0.0, 0.1, k) * (1.0 - k) * (1.0 - k), mist) * min(1.0, px / 1.5);
+  vAlpha = mix(mix(0.85 * (1.0 - k * k), 0.5 * smoothstep(0.0, 0.12, k) * (1.0 - k), sheet), 0.2 * smoothstep(0.0, 0.1, k) * (1.0 - k) * (1.0 - k), mist) * min(1.0, px / 1.5);
+  vAge = vec2(k, px);
   vMist = mist; vSheet = sheet; vSeed = fract(aInfo.x * 7.31 + aInfo.y * 91.7);
   // (not yet thrown, spent, or back under the ground it came from)
   if (t < 0.0 || t > life || aInfo.y <= 0.0 || (mist < 0.5 && p.y < position.y - 0.05)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -52,6 +57,7 @@ void main() {
 const FRAG = /* glsl */ `
 uniform vec3 uTint;
 varying float vAlpha, vMist, vSheet, vSeed, vMud;
+varying vec2 vAge;
 varying vec3 vDir;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
@@ -60,11 +66,20 @@ void main() {
   float r2 = dot(p, p);
   // (a drop: a bright bead; a sheet: a torn film of water, thick in ropes and open between them; mist: a soft ball)
   float torn = 0.5 + 0.5 * sin(p.x * 5.0 + vSeed * 40.0 + 3.0 * sin(p.y * 4.0 + vSeed * 17.0)) * sin(p.y * 7.0 - vSeed * 23.0 + 2.0 * p.x);
-  float bead = 1.0 - smoothstep(0.5, 1.0, r2);
+  // (the drops: the point cut into cells along its way, most of them holding one fine drop of its own size and
+  // brightness, drawn out as its flight draws it; fewer of them as the handful thins, and the far ones one soft spot)
+  vec2 g = p * vec2(1.7, 3.2) + vSeed * vec2(13.0, 7.0), id = floor(g), f = fract(g) - 0.5;
+  vec3 h = fract(sin(vec3(dot(id, vec2(12.9898, 78.233)), dot(id, vec2(39.346, 11.135)), dot(id, vec2(73.156, 52.235))) + vSeed * 31.0) * 43758.5453);
+  vec2 d = (f - (h.xy - 0.5) * 0.45) * vec2(mix(0.9, 0.38, min(1.0, vDir.z)), 1.0);
+  float rad = (0.07 + 0.26 * h.z * h.z) * mix(1.0, 1.6, vMud);
+  float one = (1.0 - smoothstep(rad * 0.45, rad, length(d))) * step(0.22 + 0.6 * vAge.x, h.y);
+  float fine = smoothstep(5.0, 12.0, vAge.y);
+  float bead = mix(0.3 * (1.0 - smoothstep(0.2, 1.0, r2)), one * (1.0 - smoothstep(0.55, 1.0, r2)), fine);
+  float glint = mix(1.0, 0.75 + 1.3 * h.z * h.x, fine);
   float film = (1.0 - smoothstep(0.35, 1.0, r2)) * smoothstep(0.25, 0.7, torn + 0.35 * (1.0 - r2));
   float a = mix(mix(bead, film, vSheet), (1.0 - r2) * (1.0 - r2) * step(r2, 1.0), vMist) * vAlpha;
   if (a < 0.01) discard;
-  vec3 col = uTint * mix(mix(1.25 - 0.35 * r2, 0.85 + 0.5 * torn, vSheet), 0.9, vMist);
+  vec3 col = uTint * mix(mix(1.15 * glint, 0.85 + 0.5 * torn, vSheet), 0.9, vMist);
   col = mix(col, vec3(0.13, 0.1, 0.085) * (0.8 + 0.4 * vSeed), 0.9 * vMud);
   a *= 1.0 + 0.5 * vMud;
   gl_FragColor = vec4(col, min(a, 1.0));

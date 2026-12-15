@@ -1,0 +1,135 @@
+<!-- DRAFT lab for the greenery proposal (15 Dec 2026): a forest road with today's trees, and switches for the drafts.
+     ?audru=1&rapla=1&city=rapla (the richer look's trees) &imp=1 (far trees lit from every side) &floor=1 (ferns, moss,
+     floor, shrubs, boulders) &mist=1 (low mist sheets) &lod=150 &cam=x,y,z,tx,ty,tz &fov=50 &show=atlas -->
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createRealTrees } from '../src/world/realtrees.js';
+import { createLights } from '../src/world/sky.js';
+import { bakeImpostor, impostorMesh } from './greenlab/impostor.js';
+import { photoSpruce } from './greenlab/photo.js';
+import { fernTexture, fernGeometry, floorTexture, mossTrunks, boulderGeometry, mistTexture, woodGrown, stubGeometry } from './greenlab/floor.js';
+const q = new URLSearchParams(location.search), on = (k) => q.get(k) === '1';
+const W = +(q.get('w') || 1280), H = +(q.get('h') || 720);
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(W, H); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+const FOG = new THREE.Color(q.get('fog') || '#a596bb');
+scene.background = new THREE.Color(q.get('bg') || '#c3add6');
+scene.fog = new THREE.Fog(FOG, +(q.get('f0') || 30), +(q.get('f1') || 520));
+createLights(scene, 0);
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const roadX = (z) => 9 * Math.sin(z / 75) + 4 * Math.sin(z / 31);
+const floor = on('floor');
+
+// ground and road
+const floorTex = floor ? floorTexture() : null;
+if (floorTex) floorTex.repeat.set(300, 300);
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial(floor ? { map: floorTex } : { color: 0x4a5a32 })));
+function ribbon(off0, off1, y, mat) {
+  const pos = [], idx = [];
+  for (let z = 40, k = 0; z >= -700; z -= 2, k++) {
+    const x = roadX(z), dx = (roadX(z - 1) - roadX(z + 1)) / 2, l = Math.hypot(dx, 1), nx = 1 / l, nz = dx / l;
+    pos.push(x + nx * off0, y, z + nz * off0, x + nx * off1, y, z + nz * off1);
+    if (k) { const a = (k - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.material.side = THREE.DoubleSide; scene.add(m);
+}
+ribbon(-3.6, 3.6, 0.03, new THREE.MeshPhongMaterial({ color: 0x45434c, shininess: 60, specular: 0x333340 }));
+ribbon(3.25, 3.4, 0.04, new THREE.MeshBasicMaterial({ color: 0xc8c4cc })); ribbon(-3.4, -3.25, 0.04, new THREE.MeshBasicMaterial({ color: 0xc8c4cc }));
+if (floor) { const verge = new THREE.MeshLambertMaterial({ color: 0x5b7a2c }); ribbon(3.6, 6.2, 0.025, verge); ribbon(-6.2, -3.6, 0.025, verge); }
+
+// the wood: spruce, pine, a few birches, widths as an Estonian wood's (woodTree)
+const r = rng(42), trees = { 1: [], 4: [], 5: [] }, taken = [];
+const solo = q.get('solo');
+if (solo) [[-9, 0, 22, 6.6], [-1, -8, 26, 7.8], [-18, -10, 18, 5.4]].forEach(([x, z, h, c], k) => trees[+solo].push(new THREE.Matrix4().compose(new THREE.Vector3(x, -0.15, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), k * 2.1 + 0.3), new THREE.Vector3(c, h, c))));
+for (let n = 0; n < 9000 && taken.length < 2600 && !solo; n++) {
+  const z = 30 - r() * 680, side = r() < 0.5 ? -1 : 1, off = 6 + Math.pow(r(), 1.3) * 160, x = roadX(z) + side * off;
+  if (taken.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < 16)) continue;
+  taken.push([x, z]);
+  const s = r(), sp = s < 0.55 ? 4 : s < 0.88 ? 5 : 1;
+  const h = sp === 1 ? 15 + r() * 7 : 19 + r() * 12, c = h * (sp === 4 ? 0.3 : sp === 5 ? 0.36 : 0.5) * (0.85 + 0.3 * r());
+  trees[sp].push(new THREE.Matrix4().compose(new THREE.Vector3(x, -0.15, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 6.28), new THREE.Vector3(c, h, c)));
+}
+const LOD = +(q.get('lod') || 150);
+const real = createRealTrees(renderer, { cards: true, lod: LOD, only: [0, 1, 4, 5] });
+const uLod = { value: LOD };
+const HALF = { 1: 0.5, 4: 0.56, 5: 0.6 }, FILL = { 1: [58, 92, 36], 4: [30, 58, 36], 5: [44, 72, 48] };
+let shownAtlas = null;
+if (on('photo')) await photoSpruce(real.species[4].nearMat.map);
+for (const id of [1, 4, 5]) {
+  const sp = real.species[id], list = trees[id];
+  if (floor) mossTrunks(sp.nearMat, { reach: id === 5 ? 0.22 : 0.4 });
+  const mk = (geo, mat) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((m, k) => { im.setMatrixAt(k, m); im.setColorAt(k, new THREE.Color(1, 1, 1)); }); im.frustumCulled = false; scene.add(im); };
+  if (on('woodform') && id === 4) {
+    sp.near = woodGrown(sp.near);
+    const st = new THREE.InstancedMesh(stubGeometry(), new THREE.MeshLambertMaterial({ color: 0x4a4440 }), list.length);
+    list.forEach((m, k) => st.setMatrixAt(k, m)); st.frustumCulled = false; scene.add(st);
+    st.onBeforeRender = () => {}; st.userData.lodHide = true;
+  }
+  mk(sp.near, sp.nearMat);
+  if (on('imp')) {
+    const imp = bakeImpostor(renderer, sp.near, sp.nearMat.map, { N: +(q.get('n') || 8), px: +(q.get('px') || 128), halfW: HALF[id], fill: FILL[id] });
+    if (q.get('show') === 'atlas' && id === +(q.get('sp') || 4)) shownAtlas = imp;
+    scene.add(impostorMesh(imp, list, uLod));
+  } else mk(sp.far, sp.farMat);
+}
+
+if (floor) {
+  // ferns at the wood's edge and under the trees, thick near the road
+  const fr = rng(9), ferns = [], shrubs = [], rocks = [];
+  for (let n = 0; n < 5200; n++) {
+    const z = 30 - fr() * 420, side = fr() < 0.5 ? -1 : 1, off = 4.6 + Math.pow(fr(), 2.2) * 60;
+    const p = new THREE.Vector3(roadX(z) + side * off, 0, z), s = 1.0 + 0.8 * fr();
+    ferns.push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr() * 6.28), new THREE.Vector3(s, s, s)));
+  }
+  const fm = new THREE.MeshLambertMaterial({ map: fernTexture(), alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
+  const fi = new THREE.InstancedMesh(fernGeometry(), fm, ferns.length);
+  ferns.forEach((m, k) => { fi.setMatrixAt(k, m); const t = fr(); fi.setColorAt(k, new THREE.Color().setRGB(0.85 + 0.4 * t, 0.9 + 0.25 * fr(), 0.7 + 0.2 * t)); });
+  fi.frustumCulled = false; scene.add(fi);
+  // young broadleaf scrub turning yellow (the lime's foliage, the map's leafy lump)
+  for (let n = 0; n < 900; n++) {
+    const z = 30 - fr() * 420, side = fr() < 0.5 ? -1 : 1, off = 6 + Math.pow(fr(), 1.6) * 40, s = 0.7 + 0.8 * fr();
+    shrubs.push([new THREE.Matrix4().compose(new THREE.Vector3(roadX(z) + side * off, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr() * 6.28), new THREE.Vector3(s * 1.2, s, s * 1.2)), fr()]);
+  }
+  const bush = real.bush();
+  const si = new THREE.InstancedMesh(bush.geometry, bush.material, shrubs.length);
+  shrubs.forEach(([m, t], k) => { si.setMatrixAt(k, m); si.setColorAt(k, t < 0.3 ? new THREE.Color(1.9, 1.5, 0.35) : t < 0.55 ? new THREE.Color(1.35, 1.25, 0.5) : new THREE.Color(0.75, 0.9, 0.7)); });
+  si.frustumCulled = false; scene.add(si);
+  for (let n = 0; n < 40; n++) {
+    const z = 20 - fr() * 200, side = fr() < 0.5 ? -1 : 1, off = 5 + fr() * 25, s = 0.4 + 1.1 * fr();
+    rocks.push(new THREE.Matrix4().compose(new THREE.Vector3(roadX(z) + side * off, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), fr() * 6.28), new THREE.Vector3(s, s, s)));
+  }
+  const ri = new THREE.InstancedMesh(boulderGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), rocks.length);
+  rocks.forEach((m, k) => ri.setMatrixAt(k, m)); scene.add(ri);
+}
+if (on('mist')) {
+  const tex = mistTexture(), mr = rng(23);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color: new THREE.Color(q.get('mistc') || '#e6dcf2'), opacity: +(q.get('mo') || 0.7), fog: true });
+  for (let n = 0; n < 70; n++) {
+    const z = -30 - mr() * 520, side = mr() < 0.5 ? -1 : 1, off = 10 + mr() * 110;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(70 + 60 * mr(), 16 + 14 * mr()), mat);
+    m.position.set(roadX(z) + side * off, 4 + mr() * 10, z); m.renderOrder = 2; m.userData.bb = true; scene.add(m);
+  }
+}
+
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 55), W / H, 0.3, 4000);
+const cp = q.get('cam') ? q.get('cam').split(',').map(Number) : [roadX(22) - 1.6, 1.3, 22, roadX(-70), 4, -70];
+cam.position.set(cp[0], cp[1], cp[2]); cam.lookAt(cp[3], cp[4], cp[5]);
+scene.traverse((o) => { if (o.userData.bb) o.quaternion.copy(cam.quaternion); });
+real.update(+(q.get('t') || 0));
+if (shownAtlas) {
+  const s2 = new THREE.Scene(), oc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const tex = q.get('which') === 'nor' ? shownAtlas.nor : shownAtlas.alb;
+  s2.add(new THREE.Mesh(new THREE.PlaneGeometry(2 * H / W, 2), new THREE.MeshBasicMaterial({ map: tex })));
+  s2.background = new THREE.Color('#c3add6'); renderer.toneMapping = THREE.NoToneMapping;
+  renderer.render(s2, oc);
+} else { renderer.render(scene, cam); }
+const tri = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+let leafy = 0, flat = 0; for (const id of [1, 4, 5]) for (const m of trees[id]) { const d = Math.hypot(m.elements[12] - cam.position.x, m.elements[14] - cam.position.z); if (d < LOD) leafy += tri(real.species[id].near); else flat++; }
+console.log(`[lab] leafy-tree triangles drawn ${leafy}, far trees ${flat}, per-tree ${[1, 4, 5].map((id) => tri(real.species[id].near)).join('/')}`);
+const info = renderer.info.render; console.log(`[lab] triangles ${info.triangles} calls ${info.calls}`);
+window.__done = true;
+</script></body></html>

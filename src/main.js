@@ -268,6 +268,7 @@ import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
 import { createRaplaUndergrowth } from './world/rpl/undergrowth.js';
 import { createRaplaMotes } from './world/rpl/motes.js';
 import { createRaplaSplash } from './world/rpl/splash.js';
+import { carWetShader, createCarWet } from './cars/carwet.js';
 import { createSupermoto, smWorld, smOwn } from './world/rpl/supermoto.js';
 import { SM_RULES } from './race/smrules.js';
 import { raplaTownWorld, createRaplaTown, raplaRoadProps, raplaRoadClear } from './world/rpl/town.js';
@@ -811,6 +812,12 @@ if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('
 // in fullscreen, 15 Dec 2026: smooth only with the far trees, the mirror and the wet ground all lighter)
 const MIRROR_FADE = REFLECT_ON && !isTouch && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
 if (MIRROR_FADE) envFade();
+// (the player's car wet from the damp track and dirty from the supermoto gravel, the garage cleans it: src/cars/carwet.js;
+// ?carwet=0 without. Lines in three.js's chunks too, so after the two above and before any program is made)
+const CARWET_ON = RAPLA && RICH && params.get('carwet') !== '0';
+if (CARWET_ON) carWetShader();
+const carWet = CARWET_ON ? createCarWet() : null;
+if (carWet) { const was = scene.onBeforeRender; scene.onBeforeRender = function (...a) { was.apply(this, a); carWet.frame(model); }; }
 // (four rounds a second with the fade, Martin, the same evening: "the fade and fewer rounds work really good. perhaps it can
 // even be dropped from 5 to 4?")
 const MIRROR_RATE = isTouch ? 0.6 : MIRROR_FADE ? 0.4 : 1;
@@ -2628,6 +2635,7 @@ function setCar(id, now = false) {
   car.tyres = tyres;
   car.fanOff = fansOff && !!spec.fanDown;
   if (model) { dropBonnet(model); scene.remove(model.group); freeModel(model.group, !!carModels?.hasCarModel(car0)); }
+  carWet?.reset();                                   // (another car comes clean)
   try {
     model = buildCarModel ? buildCarModel(id) : buildPlaceholder(spec);
   } catch (err) {
@@ -2981,6 +2989,7 @@ function openGarage() {
   rplKart?.mend();                                    // (and Rapla's wrapped bundles)
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
   rplSm?.resetRidges();                               // (and the supermoto loop's ski pyramids)
+  carWet?.reset();                                    // (and washes the car: src/cars/carwet.js)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
   if (here) { board?.follow(here); layoutMenu(); }
@@ -5050,6 +5059,7 @@ function frame(ts) {
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
+  if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);
   if (intro) lights.sun.target.position.copy(camLook);
   else lights.sun.target.position.set(tg.x, tg.y, tg.z);
   lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);
@@ -5243,7 +5253,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, hold } : {
   hitches, card: cardFrames, hold, holdTo, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  lookGet, lookPut, lookOpt, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  lookGet, lookPut, lookOpt, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, rplGreen: () => rplGreen };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

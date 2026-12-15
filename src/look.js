@@ -210,7 +210,7 @@ export const LOOKS = {
 // than the frame drawn (phones; by how much is `up`, set as the graphics level changes, 1: the same)
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
   const look = { ...given };
-  let up = 1;
+  let up = 1, shrink = 1;
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
   tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
@@ -246,7 +246,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   let w = 0, h = 0;
   function fit() {
     renderer.getDrawingBufferSize(buf);
-    const fw = Math.max(4, Math.round(buf.x / up)), fh = Math.max(4, Math.round(buf.y / up));
+    const fw = Math.max(4, Math.round(buf.x / (up * shrink))), fh = Math.max(4, Math.round(buf.y / (up * shrink)));
     if (fw === w && fh === h) return;
     w = fw; h = fh;
     frame.setSize(w, h);
@@ -283,6 +283,10 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // are read from the glow's picture and go with it.
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
+    // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
+    // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's
+    // picture and the glow's are made anew at the next frame, so this changes seldom.
+    get shrink() { return shrink; }, set shrink(v) { shrink = v > 1 ? Math.min(1.5, v) : 1; },
     frame,
     // what the scene's own drawing is drawn into this frame (the smoke's point sizes go by its height)
     get height() { return h; },

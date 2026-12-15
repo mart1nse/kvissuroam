@@ -108,6 +108,24 @@ for (const [name, q, phone, on, samples] of CASES) {
     check(name, mp.mean > 40 && mp.dev > 25 && m.glError === 0 && !errs.length, `and a picture with them (brightness ${mp.mean.toFixed(1)}, contrast ${mp.dev.toFixed(1)}, graphics error ${m.glError})`);
     await p.evaluate(() => { window.__flow = 0; });
   }
+  if (name === 'smoothed') {
+    // the frame held less sharp for a card at its limit (src/hold.js, the finish's `shrink`): the frame's picture 85 % of
+    // the canvas each way with its edge smoothing, the screen's picture as it was, no new program, and back again
+    await p.waitForTimeout(4000);
+    const sized = (w) => p.waitForFunction((w) => __game.look.frame.width === w, w, { timeout: 90000 }).then(() => true, () => false);
+    await p.evaluate(() => { __game.look.shrink = 1 / 0.85; });
+    const small = Math.round(r.canvas[0] * 0.85);
+    const got = await sized(small);
+    await p.waitForTimeout(4000);
+    const h = await p.evaluate(() => ({ frame: [__game.look.frame.width, __game.look.frame.height], samples: __game.look.frame.samples, programs: __game.renderer.info.programs.length, glError: __game.renderer.getContext().getError() }));
+    const hp = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
+    check(name, got && h.samples === samples, `held less sharp: the frame ${h.frame.join(' x ')} for a canvas of ${r.canvas.join(' x ')}, ${h.samples} samples`);
+    check(name, Math.abs(hp.mean - pic.mean) < 0.06 * pic.mean && Math.abs(hp.dev - pic.dev) < 0.12 * pic.dev && h.glError === 0, `and the screen's picture as it was (brightness ${hp.mean.toFixed(1)} for ${pic.mean.toFixed(1)}, contrast ${hp.dev.toFixed(1)} for ${pic.dev.toFixed(1)}, graphics error ${h.glError})`);
+    check(name, h.programs === r.programs, `no new program for it (${h.programs} for ${r.programs})`);
+    await p.evaluate(() => { __game.look.shrink = 1; });
+    check(name, await sized(r.canvas[0]), 'and as sharp as the canvas again when given back');
+    check(name, !errs.length, `no page or shader errors after it${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
+  }
   if (name === 'plain') check(name, alike(r.values, OPT2), `a Rapla page opens with option 2 (glow ${r.values.glow}, mirror ${r.values.mirror}, haze from ${r.values.haze0} m)`);
   if (name === 'tuned') {
     // the address's values arrived, an unknown name is left alone, and the sliders stand for every value with the line to send back

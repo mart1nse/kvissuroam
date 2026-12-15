@@ -12,6 +12,7 @@ import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
 import { createCardFrames, SENT as CARD_SENT, FIRST as CARD_FIRST } from './cardframes.js';
+import { createHold } from './hold.js';
 import { createHighPace } from './highpace.js';
 import { skinLog } from './world/houseskin.js';
 import { warm as warmer } from './warm.js';
@@ -685,7 +686,12 @@ const gpuTimer = createGpuTimer(renderer.getContext());
 // every frame's own time on the card while driving, with what the frame did (src/cardframes.js: frames the card
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
 const cardFrames = createCardFrames();
-gpuTimer.each = (ms, what) => cardFrames.note(ms, what, gfx.meter.frame, mode === 'drive' && !readyOn && !document.hidden);
+gpuTimer.each = (ms, what) => {
+  const driving = mode === 'drive' && !readyOn && !document.hidden;
+  cardFrames.note(ms, what, gfx.meter.frame, driving);
+  // (a frame that sent something or drew a thing for the first time is long for its own reason: not judged)
+  if (!driving) hold.reset(); else if (!(what & (CARD_SENT | CARD_FIRST))) holdTo(hold.note(ms, gfx.meter.frame));
+};
 function cardWhat(progs0, tex0) {
   return ((reflect ? reflect.did : -1) + 1) | (sentNow > 0 || lastFrame.car > 0 ? CARD_SENT : 0)
     | ((renderer.info.programs?.length || 0) > progs0 || renderer.info.memory.textures > tex0 ? CARD_FIRST : 0);
@@ -887,6 +893,7 @@ function applyFx() {
 // the far ground's grid: every second line only below full sharpness (see setCoarse in terrain.js)
 function coarseStep() { const l = gfx.levels[gfx.level]; return l && l.dpr < 1 ? 2 : 1; }
 gfx.onChange(applyFx);
+gfx.onChange(() => hold.reset());      // (a new level is a new load: the hold judges afresh)
 // Weak desktops get the phones' lighter setup as well: pictures kept small and held once, a still picture
 // behind the opening menu and fewer, simpler parked cars. A desktop counts as weak when the browser says
 // so before anything is drawn (weakDesktop in quality.js), when graphics are set to LOW, or when auto
@@ -930,7 +937,33 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 // thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REFLECT_PHONE ? 0.6 : 1 }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REFLECT_PHONE ? 0.6 : 1, spread: params.get('mirrorspread') !== '0' }) : null;
+// Holding the screen's refresh (src/hold.js; ?hold=0 off; Martin, 15 Dec 2026: "optimizing on the real life fps for the
+// player and not just what game sends, but what player eventually sees"): while frames keep landing at the card's
+// limit, a computer whose card can be timed gives up, least visible first, the car's mirror at ten looks a second
+// for five, then the frame's sharpness by 8 and by 15 % (the finish stretches it, as on phones), each judged by what
+// the card did after it and given back when there is room. On any level, HIGH too: a frame shown twice is seen, a
+// frame a twelfth less sharp is not. [what the options window says, giving it up, taking it back]
+const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
+  reflect && ['the mirror at half its rate', () => { reflect.rate = 0.5; }, () => { reflect.rate = 1; }],
+  look && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
+  look && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
+].filter(Boolean);
+const hold = createHold(HOLD.length);
+let holdAt = 0;
+function holdTo(m) {
+  if (!m) return;
+  while (holdAt < m.to) HOLD[holdAt++][1]();
+  while (holdAt > m.to) HOLD[--holdAt][2]();
+  console.info(`holding the refresh: ${m.why === 'late' ? `frames at the card's limit, ${HOLD[m.to - 1][0]}` : m.why === 'room' ? 'room again, a step given back' : 'what was given up bought nothing, all of it back'} (step ${m.to} of ${HOLD.length})`);
+}
+// for the options window: what is held now and what it bought, or that nothing the game gives up helps
+function holdLine() {
+  if (hold.outside) return 'the card is late whatever the game gives up (something outside the game: another app on the card, a recording, the computer itself)';
+  if (!holdAt) return '';
+  const g = hold.gains, a = g.find((x) => x), z = g[holdAt] || a;
+  return `holding the refresh: ${HOLD.slice(0, holdAt).map((h) => h[0]).filter((h, i) => i !== holdAt - 2 || !/sharp/.test(h) || !/sharp/.test(HOLD[holdAt - 1][0])).join(', ')}${a && z ? ` (card ${a[0].toFixed(1)} to ${z[1].toFixed(1)} ms)` : ''}`;
+}
 scene.environment = reflect ? reflect.texture : skyEnv;
 DAMP.env.value = scene.environment;      // (pools on the tarmac and puddles mirror it too, DAMP in src/world/terrain.js)
 poolGain();
@@ -3982,7 +4015,7 @@ function showGfx(force) {
   for (const b of $('#opt-gfx').children) b.classList.toggle('on', b.dataset.gfx === gfx.mode);
   const l = gfx.levels[gfx.level];
   const m = gfx.meter;
-  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}`;
+  const fps = `${Math.round(1000 / m.frame)} FPS (game code ${m.js.toFixed(1)} [drawing ${part.draw.toFixed(1)}, building ${part.build.toFixed(1)}]${gpuTimer.ms != null ? `, graphics card ${gpuTimer.ms.toFixed(1)}` : ''} of ${m.frame.toFixed(1)} ms; late frames ${m.late}/2 s, longest ${Math.round(m.worst)} ms${lag.ms > m.frame * 2.5 ? `; picture ${Math.round(lag.ms)} ms behind` : ''})${hitches.line ? ` · ${hitches.line}` : ''}${cardFrames.line ? ` · ${cardFrames.line}` : ''}${holdLine() ? ` · ${holdLine()}` : ''}`;
   $('#opt-gfxnow').textContent = gfx.mode === 'locked' ? `Fixed low by ?q=low · ${fps}`
     : `Now: level ${gfxNames(gfx.level)} · ${fps}${l ? ` · ${Math.round(l.dpr * 100)}% sharpness, ${l.shadow ? 'shadows' : gfx.eager ? 'no shadows (on at the next start or garage)' : 'no shadows'}` : ''}${gfx.mode === 'auto' && !gfx.auto ? ' · auto off in test runs' : ''}${gfx.cap != null && gfx.mode === 'auto' ? ` · kept at ${gfx.cap + 1} or lower after the game closed itself` : ''}${liteWhy ? ` · light mode (${liteWhy})` : ''}${xlow ? ` · simple ground, no edge smoothing (${xlow})` : ''}${gfx.capped ? ` · held at ${Math.round(gfx.capped)} FPS by the browser or the system (battery saver?): less detail would not make it faster` : ''}`;
 }
@@ -5153,8 +5186,8 @@ function frame(ts) {
 // line to a car with twice the pull and grip, and two Audi 200 lap records were driven that way. The server now
 // judges a record's drive against the car, src/race/plausible.js: this only takes the easy way in away.)
 const devHook = navigator.webdriver || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-window.__game = !devHook ? { hitches, card: cardFrames } : {
-  hitches, card: cardFrames, rattleAt, rattleInfo,
+window.__game = !devHook ? { hitches, card: cardFrames, hold } : {
+  hitches, card: cardFrames, hold, holdTo, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,

@@ -154,6 +154,31 @@ enough to make that happen at DRIVE.
   recording is read the same way: `ffmpeg` to small grey frames, a frame equal to the one before it is a repeat.
   Something new that makes one frame in a few heavier for the card than its neighbours (a second drawing of the scene, a
   pass every nth frame) shows in that line as a step of the round or as plain frames at the limit.
+- No frame in a few heavier than the others: the mirror's sixth frame (15 Dec 2026, the line above read on his Mac after
+  each of three laps: "the mirror's six frames 10.7 10.9 10.1 11.2 10.9 25.9 ms", 38.7 for the sixth by the third lap,
+  about one frame in six at the card's limit). The look round's sixth frame wrote every level of the environment the
+  paint reads, 36 small drawings into six levels, and took the card two refreshes and more, ten times a second. Now each
+  look's own face is turned to light in the look's frame, into a picture kept beside the environment (`stage` in
+  `src/reflect.js`, 17 MB on a computer's card, 4 on a phone's), the sixth frame only copies the two sharp levels over
+  (a copy on the card, no drawing; all faces at once, so the paint still changes from round to round in one go), the
+  blurred levels follow in the next round's first four frames, one a frame, and the way straight down, the sky's dark
+  floor, is written when the look's `mirror` changes. `?mirrorspread=0` is the old way. `node
+  tools/mirror-levels-test.mjs` (dev server, 4 minutes) holds that both ways write the same picture. What it bought on a
+  real card is read in that line, not here. A new thing that would be done every nth frame is shared out over the n.
+- Holding the screen's refresh (`src/hold.js`; `?hold=0` off; Martin, the same morning: "optimizing on the real life fps
+  for the player and not just what game sends, but what player eventually sees"). The graphics level goes by the frame
+  rate and the card's usual time, and a card at 86 % of a refresh with one frame in twenty over it is neither slow nor
+  busy to it. So on a computer whose card can be timed, while frames keep landing at the card's limit (3 in 100 for
+  three seconds, or 1 in 10 at once), the game gives up what is least seen, a step at a time (`HOLD` in `src/main.js`):
+  the car's mirror at five looks a second for ten, then the frame drawn 8 % and 15 % less sharp and stretched by the
+  finish (`look.shrink`, as phones' `up`). On every level, HIGH too. Each step is judged by what the card did after it:
+  two in a row that bought nothing are given back and nothing is tried for five minutes, longer each time, and the
+  options window says the cause is outside the game. A step is given back after eight seconds in which no frame would
+  have been at the limit without it; one that could not be held waits longer. Frames that sent something or drew a
+  thing for the first time are not judged. The options window says what is held and what it bought; `__game.hold`.
+  `node tools/hold-test.mjs` holds the rules, and `tools/look-test.mjs` draws the less sharp frame. A new thing a player
+  does not see when it is halved goes into `HOLD` before the sharpness, with its giving up and its taking back; where
+  there is no finish and no mirror (every city but Rapla and Audru's trial) there is nothing to give up yet.
 - Plants are never green boxes, balls or cones (Martin, 1 Dec 2026: "make always added shrubbery look like real plants").
   Hedges, shrub beds and clumps on the ground go into `PLANTED` with `hedge`/`bed`/`round`/`shrub` from
   `src/world/plantings.js` when the module loads (the map's own leafy lumps, 12 triangles each, built with the map

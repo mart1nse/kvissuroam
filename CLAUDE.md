@@ -773,6 +773,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror patchiness (broad)"): the
   tracks' `film`, `line`, `rough` and `patch` on a Tartu page (`FILM_ON`), a dry road's mirror with no damp, dew or
   puddles; `line` only on the Toomemägi lap, where its gloss picture is.
+  The houses' windows mirror the street (`src/glass.js`, `GLASS_ON` in `src/main.js`; the look's `glass`, WINDOW MIRRORS;
+  `?glass=0`; he, 16 Dec 2026: "tartu windows and glass to mirror as well?"): nothing marks a painted pixel as glass, so
+  a plain (Lambert) material takes the environment where its colour is a dark blue or violet on an upright surface,
+  within 220 m, by lines behind a define the kind's shared hook sets (`MeshLambertMaterial.prototype.onBeforeCompile`:
+  no program more; a material with a hook of its own is left plain). A dark blue-grey pole mirrors too. And Rapla's
+  street lamps in the haze (`LAMP_HAZE`), `fogBlack` and the trees' shadows from their flat pictures (`FLAT_SHADE`) are
+  a Tartu page's too: two programs more. Tallinn's look, when it comes, takes the same as Tartu (he: "make sure that
+  this approach is used in tallinn as well").
 
 - Clear mirror water, every city behind `?water=1` (Martin, 15 Dec 2026: "the vaporwave water was one of the main
   highlights initially, but perhaps this would be a great option to add immersion and realism as it is essentially a

@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
 import { fadeInto } from '../reflect.js';
-import { TALLINN, RAPLA, RICH_LOOK } from '../city.js';
+import { TALLINN, RAPLA, RICH_LOOK, RICH_TARTU } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
@@ -632,7 +632,7 @@ const WAYS = 8, SHADE_MARGIN = 16;
 // trees' shadows were 130 thousand of a frame's triangles, to a shadow whose texels are 7 cm): the flat tree's sheets,
 // cut by the picture's cover, the same matrices. On the rich look's pages (Rapla, Audru's trial); `?treeshade=leafy`
 // the leafy trees' own.
-const FLAT_SHADE = RICH_LOOK && !/[?&]treeshade=leafy/.test(typeof location === 'undefined' ? '' : location.search);
+const FLAT_SHADE = (RICH_LOOK || RICH_TARTU) && !/[?&]treeshade=leafy/.test(typeof location === 'undefined' ? '' : location.search);
 let shadeBox = null;            // { target, offset, half }: the sun's target (it goes with the car), the sun from there, half the box's width
 export function treeShadowBox(target, offset, half = 70) { shadeBox = target ? { target, offset, half } : null; }
 function shadowOnlyNear() { this.count = this.userData.shade; }

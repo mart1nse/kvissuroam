@@ -658,6 +658,11 @@ const sunWay = sunDirection(), sunP = new THREE.Vector3();
 function lookSun() {
   if (!look) return;
   sunP.copy(sunWay).transformDirection(camera.matrixWorldInverse);
+  if (HAZE_BACK.on) {
+    const b = Math.min(1, Math.max(0, (sunP.z - 0.17) / 0.4));
+    HAZE_BACK.at = b * b * (3 - 2 * b);
+    if (Math.abs(HAZE_BACK.at - HAZE_BACK.shown) > 0.01 || (HAZE_BACK.at === 0) !== (HAZE_BACK.shown === 0)) { HAZE_BACK.shown = HAZE_BACK.at; fogPut(); }
+  }
   const f = Math.min(1, Math.max(0, (-sunP.z - 0.42) / 0.4)), facing = f * f * (3 - 2 * f);
   if (!(facing > 0)) { look.sun(0.5, 0.5, 0); return; }
   const P = camera.projectionMatrix.elements;
@@ -668,10 +673,18 @@ const CLOUDS = RICH && params.get('clouds') !== '0';
 // (the look's `amber`: he, 14 Dec 2026, "the pink/lilac dusk/sky tone, could just be a touch more warmed up / made more
 // amber": the sky's pink towards amber and the haze's colour with it; 0 everywhere but a Rapla page)
 const AMBER_FOG = new THREE.Color(0xe8a070);
+// (and the haze with the sun at the camera's back; Martin, 15 Dec 2026, with a picture towards the sun and one away from
+// it: "if the sun shines fully from the back, then i should see no lit up fog/haze at all?", and of a thinner, cooler
+// haze that way "i think it could be a touch more yep": how much the camera looks away from the sun (`at`, from
+// lookSun; none until 80 degrees aside, all from 125), the haze's colour that much towards blue-violet, the fog that
+// is all round half of itself and the thick part's end a quarter further where far things are kept past it
+// (placeHaze). The whole frame's haze by the camera's way, no value more in any program. ?hazeback=0 without.)
+const COOL_FOG = new THREE.Color(0x8e88d6);
+const HAZE_BACK = { on: RICH && params.get('hazeback') !== '0', at: 0, shown: 0 };
 const FOG_DARK = { value: 0 }, FOG_GRAIN = { value: 0 }, FOG_SHOWN = new THREE.Color();
 // (the fog's own colour: warmed with the sky, darkened by the look's fdark; the finish is told it for the fog's grain)
 const fogPut = () => {
-  scene.fog.color.copy(FOG_COLOR).lerp(AMBER_FOG, 0.6 * sky.material.uniforms.uAmber.value).multiplyScalar(1 - FOG_DARK.value);
+  scene.fog.color.copy(FOG_COLOR).lerp(AMBER_FOG, 0.6 * sky.material.uniforms.uAmber.value).lerp(COOL_FOG, 0.4 * HAZE_BACK.shown).multiplyScalar(1 - FOG_DARK.value);
   if (typeof look !== 'undefined' && look) { FOG_SHOWN.copy(scene.fog.color).convertLinearToSRGB(); look.set({ fogCol: [FOG_SHOWN.r, FOG_SHOWN.g, FOG_SHOWN.b] }); }
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
@@ -762,13 +775,13 @@ function placeHaze(x, z) {
   const near = HAZE.at[0] + (HAZE.away[0] - HAZE.at[0]) * e;
   const own = HAZE.at[1] + (HAZE.away[1] - HAZE.at[1]) * e;
   hazeEnd = Math.max(own, (HAZE.keep || 0) * (1 - e));      // (the look's haze2: far things kept to there, thinly)
-  hazeKnee = hazeEnd > own ? own : 0;
+  hazeKnee = hazeEnd > own ? Math.min(hazeEnd * 0.96, own * (1 + 0.25 * HAZE_BACK.at)) : 0;
   const c = camera.position, up = world?.ready(c.x, c.z) ? smooth((c.y - world.heightAt(c.x, c.z) - 15) / 55) : 0;
   scene.fog.near = near + (Math.max(near, HAZE.high[0]) - near) * up;
   hazeNow = hazeEnd + (Math.max(hazeEnd, HAZE.high[1]) - hazeEnd) * up;
   // (a fog that is all round, the look's `mist`: the haze's beginning put behind the camera, so that much of it lies
   // over what is right before it too; thinner for a camera high over the ground, as the haze is)
-  if (MIST.value > 0) { const m = MIST.value * (1 - up); scene.fog.near = Math.min(scene.fog.near, -m * hazeNow / (1 - m)); }
+  if (MIST.value > 0) { const m = MIST.value * (1 - up) * (1 - 0.5 * HAZE_BACK.at); scene.fog.near = Math.min(scene.fog.near, -m * hazeNow / (1 - m)); }
   fitFar();
 }
 // The look's values by name, for trying them out (Martin, 14 Dec 2026: "can the effects be even made stronger?"): the

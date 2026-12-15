@@ -551,6 +551,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   haze the fog's end is whole metres and what stands after its point is `haze1` as a share of it (`fitFar`, and the
   fog's lines in `src/main.js`), so nothing may set `scene.fog.far` there but `fitFar`. The shafts reach further
   across the frame since then and their slider goes to 5 (he: "try add more effect to the sun shafts").
+- The haze with the sun at the camera's back (`HAZE_BACK`, `COOL_FOG` in `src/main.js`; `?hazeback=0`; he, 15 Dec, with a
+  picture towards the sun and one away from it: "if the sun shines fully from the back, then i should see no lit up
+  fog/haze at all?", and of a thinner, cooler haze that way "a touch more yep"): by how much the camera looks away
+  from the sun (`lookSun`), the haze's colour goes two fifths towards blue-violet, the fog that is all round is half
+  of itself and the thick part's end a quarter further where far things are kept past it. The whole frame's haze by
+  the camera's way: three.js's own fog values, nothing new in any program, and the map loads no further.
 - Coarser ground under the haze (`setLodHaze` in `src/world/terrain.js`; `?groundlod=0`): a ground square is drawn in
   blocks of 2 from 0.72 of the haze's end and of 4 from 1.1 of it (300 and 460 m at the kart track, 600 and 1100 as
   everywhere in the town): 130 to 150 thousand triangles fewer in a frame at the track.

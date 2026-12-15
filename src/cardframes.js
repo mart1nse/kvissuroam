@@ -30,7 +30,31 @@ export function createCardFrames() {
   let at = 0, have = 0, clock = 0;
   const minutes = [];           // by minute of driving: [frames, at the limit, sum of ms]
   const sum = new Float64Array(7), cnt = new Float64Array(7);   // by the look round's step (0: no step)
+  // and the fences (src/quality.js): at which beginning after it a frame was found finished, the last N while driving
+  const age = new Uint8Array(N), ageWhat = new Uint8Array(N);
+  let ageAt = 0, ageHave = 0;
   const out = {
+    // n: the frame was found finished at the nth frame's beginning after it (1: the next); w: what the frame did
+    done(n, w, driving) {
+      if (!driving) return;
+      age[ageAt] = Math.min(255, n); ageWhat[ageAt] = w;
+      ageAt = (ageAt + 1) % N; if (ageHave < N) ageHave++;
+    },
+    // of the frames kept: how many were finished by the next frame's beginning, one later, later still; and by the
+    // look round's step (0: none) the share found finished later than most frames are
+    get finished() {
+      const by = [0, 0, 0], late = new Array(7).fill(0), cnt = new Array(7).fill(0);
+      for (let i = 0; i < ageHave; i++) by[Math.min(2, age[i] - 1)]++;
+      const usual = by[0] >= by[1] ? 1 : 2;
+      for (let i = 0; i < ageHave; i++) { const s = ageWhat[i] & 7; cnt[s]++; if (age[i] > usual) late[s]++; }
+      return { frames: ageHave, by, usual, late: late.map((v, s) => (cnt[s] ? Math.round(100 * v / cnt[s]) : null)) };
+    },
+    get finishedLine() {
+      if (ageHave < 60) return '';
+      const f = out.finished;
+      const round = f.late.slice(1).every((v) => v != null) ? `; later than usual, % of the mirror's six frames ${f.late.slice(1).join(' ')}, of frames without ${f.late[0] ?? 0}` : '';
+      return `of the last ${f.frames} frames the card had finished ${f.by[0]} by the next frame, ${f.by[1]} a frame later, ${f.by[2]} later still${round}`;
+    },
     // t: the card's ms for a frame; w: what the frame did; refresh: the screen's ms a frame; driving: counted or not
     note(t, w, refresh, driving) {
       if (!(t > 0) || !(t < 1000) || !(refresh > 0) || !driving) return;

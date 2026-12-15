@@ -160,7 +160,9 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         for (let k = Math.round(len * PER_M); k > 0; k--) {
           const f = rnd(), u = rnd(), s = i + f;
           const nx = (NORM[i][0] + (NORM[j][0] - NORM[i][0]) * f) * side, nz = (NORM[i][1] + (NORM[j][1] - NORM[i][1]) * f) * side;
-          const b0 = begins(side, s), d = b0 + BAND * u * u * u;                               // (thickest beside the edge)
+          const b0 = begins(side, s);
+          if (b0 === null) continue;                                                          // (none here: the track's own say)
+          const d = b0 + BAND * u * u * u;                                                    // (thickest beside the edge)
           const hw = HW[i] + (HW[j] - HW[i]) * f + d;
           const x = P[i][0] + (P[j][0] - P[i][0]) * f + nx * hw, z = P[i][1] + (P[j][1] - P[i][1]) * f + nz * hw;
           const size = 0.9 + rnd() * 0.7, yaw = rnd() * 6.283, shade = TONE * (0.84 + rnd() * 0.3);

@@ -871,10 +871,14 @@ function placeHaze(x, z) {
 // address takes them (?set=glow:0.9,haze1:400) and ?tune=1 puts sliders for them on the screen, which write that same
 // line to send back (src/tune.js, loaded only then). The finish's own (LOOKS in src/look.js), the haze at the track
 // from and to (m), the tarmac's sheen and sun streak (SHEEN in src/world/terrain.js).
-const SHEEN_ON = RICH && params.get('sheen') !== '0';
+const SHEEN_ON = LIGHT_LOOK && params.get('sheen') !== '0';      // (Tartu's trial too: the dry gloss alone, see WET_ON)
+// (the film, the dew and the damp: the tracks' own; Tartu's looks have none, Martin: "dampness actually is out of the question")
+const WET_ON = SHEEN_ON && !RICH_TARTU;
 // (and how strongly a car's paint and glass show the place round it, src/reflect.js: 1 as much light as is there)
 // (phones too since the evening of 14 Dec, Martin: "Car reflections on phone?": a lighter look round there, REFLECT_PHONE below)
-const REFLECT_ON = RICH && !xlow && params.get('reflect') !== '0';
+// (and Tartu's trial since the evening of 15 Dec, Martin: "i think mirroring would be the next major step?": the cars'
+// paint and glass mirror the streets, as at the tracks)
+const REFLECT_ON = LIGHT_LOOK && !xlow && params.get('reflect') !== '0';
 const MIRROR = { value: 2 };
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
@@ -895,7 +899,7 @@ if (carWet) { const was = scene.onBeforeRender; scene.onBeforeRender = function 
 const MIRROR_RATE = isTouch ? 0.6 : MIRROR_FADE ? 0.4 : 1;
 // (the damp patches off the racing line and the puddles in the grass, DAMP in src/world/terrain.js: the look's `damp`,
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
-const DAMP_ON = SHEEN_ON && params.get('damp') !== '0';
+const DAMP_ON = WET_ON && params.get('damp') !== '0';
 const DAMP_V = { value: 1 };
 const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
 // (and the blurred level the water reads where a lamp is taken out of its mirror is written with less of `mirror`
@@ -907,14 +911,17 @@ poolGain();
 const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
 // (its own picture for each track: Rapla's kart track 512 px over 320 m, the Audru circuit's 1024 over 800,
 // tools/race/rapla-damp.py and tools/race/audru-damp.py)
-const DAMP_PIC = PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
-if (DAMP_ON) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
+const DAMP_PIC = RICH_TARTU ? { url: `${DATA}toome-gloss.png`, x: 500, z: 2170, size: 1300 } : PARNU ? { url: `${DATA}audru-damp.png`, x: -335, z: -190, size: 800 } : { url: `${DATA}kart-damp.png`, x: -110, z: -190, size: 320 };
+// (Tartu's is no damp: only where the Toomemägi lap's line is worn, so the gloss can be less there, the look's lgloss;
+// tools/race/toome-gloss.py; nothing of it is damp, its strength 0)
+const LINE_PIC = SHEEN_ON && RICH_TARTU && params.get('lgloss') !== '0';
+if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   sendTex(t);
   splash?.water(t.image);
-  DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_V.value);
+  DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (WET_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -931,6 +938,7 @@ function lookPut(k, v) {
   else if (k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line') DAMP[k].value = Math.max(0, v);
   else if (k === 'puddle') DAMP.pud.value = Math.max(0, v);
   else if (k === 'pudamt') DAMP.pudn.value = Math.min(1, Math.max(0, v));
+  else if (k === 'lgloss') DAMP.lgloss.value = Math.min(1.5, Math.max(0, v));
   else if (k === 'dewamt') DAMP.dewn.value = Math.min(1, Math.max(0, v));
   else if (k === 'gravel') DAMP.grav.value = Math.max(0, v);
   else if (k === 'ftone') FAR_TONE.value = Math.min(0.95, Math.max(0, v));
@@ -975,13 +983,13 @@ if (RICH_TARTU) {
   // out of the question ... also perhaps autumn as one option in its yellowness and fewer leaves"). None has any damp.
   // The haze is thick by 600 m at most and the far things kept to 900 in all of them, so the map loads no further than that.
   // 2 the golden evening: Rapla's line with a town's haze
-  LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:600,haze2:900,shaft:3.8,lens:1.2,cloud:1,amber:0.5,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012,autumn:1,bare:0';
+  LOOK_OPTS[2] = 'lgloss:0.4,gloss:0.8,streak:1.2,mirror:2.8,glow:0.25,blur:0.85,haze1:600,haze2:900,shaft:3.8,lens:1.2,cloud:1,amber:0.5,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012,autumn:1,bare:0';
   // 3 a clear day: a light haze far off, the colours as they are, a little glow
-  LOOK_OPTS[3] = 'glow:0.2,blur:0.7,haze1:650,haze2:900,shaft:1,lens:0.5,cloud:0.5,amber:0.15,dusk:0,mist:0,fdark:0,fgrain:0,curve:0.35,sat:1.05,vig:0.5,haze0:60,knee:0.85,spread:0.5,green:0.2,grain:0.008,autumn:1,bare:0';
+  LOOK_OPTS[3] = 'lgloss:0.4,gloss:0.5,streak:0.8,mirror:2,glow:0.2,blur:0.7,haze1:650,haze2:900,shaft:1,lens:0.5,cloud:0.5,amber:0.15,dusk:0,mist:0,fdark:0,fgrain:0,curve:0.35,sat:1.05,vig:0.5,haze0:60,knee:0.85,spread:0.5,green:0.2,grain:0.008,autumn:1,bare:0';
   // 4 grey and overcast: no warmth, a pale haze all round, soft light, calm colours
-  LOOK_OPTS[4] = 'glow:0.15,blur:0.7,haze1:500,haze2:900,shaft:0.4,lens:0.2,cloud:1.2,amber:0,dusk:0.3,mist:0.18,fdark:0.05,fgrain:0.08,curve:0.3,sat:0.78,vig:0.9,haze0:0,knee:0.9,spread:0.6,green:0.35,grain:0.016,autumn:0.6,bare:0.15';
+  LOOK_OPTS[4] = 'lgloss:0.4,gloss:1,streak:0.3,mirror:1.6,glow:0.15,blur:0.7,haze1:500,haze2:900,shaft:0.4,lens:0.2,cloud:1.2,amber:0,dusk:0.3,mist:0.18,fdark:0.05,fgrain:0.08,curve:0.3,sat:0.78,vig:0.9,haze0:0,knee:0.9,spread:0.6,green:0.35,grain:0.016,autumn:0.6,bare:0.15';
   // 5 autumn: the broadleaves gold in most of their crowns and thinner, a low warm sun through them
-  LOOK_OPTS[5] = 'glow:0.3,blur:0.85,haze1:550,haze2:900,shaft:3.2,lens:1,cloud:1,amber:0.8,dusk:0.45,mist:0.12,fdark:0.15,fgrain:0.05,curve:0.5,sat:1,vig:1.3,haze0:0,knee:0.85,spread:0.35,green:0.15,grain:0.014,autumn:4,bare:1';
+  LOOK_OPTS[5] = 'lgloss:0.4,gloss:0.8,streak:1.2,mirror:2.4,glow:0.3,blur:0.85,haze1:550,haze2:900,shaft:3.2,lens:1,cloud:1,amber:0.8,dusk:0.45,mist:0.12,fdark:0.15,fgrain:0.05,curve:0.5,sat:1,vig:1.3,haze0:0,knee:0.85,spread:0.35,green:0.15,grain:0.014,autumn:4,bare:1';
 }
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;

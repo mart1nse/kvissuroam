@@ -25,10 +25,11 @@ export const WET = {
   inv: { value: new THREE.Matrix4() }, mat: { value: new THREE.Matrix4() },
   wet: { value: new THREE.Vector4() }, dirt: { value: new THREE.Vector4() },
   box: { value: new THREE.Vector4(2.3, 0.9, 1.4, 0) }, mud: { value: 0 },
+  wheel: { value: new THREE.Vector4(1.35, 0.32, 0, 0) },
 };
 
 const PARS = /* glsl */ `
-#ifdef PHYSICAL
+#ifdef STANDARD
 varying vec3 vWetP;
 varying vec3 vWetN;
 uniform mat4 uWetInv;
@@ -37,6 +38,7 @@ uniform vec4 uWet;
 uniform vec4 uDirt;
 uniform vec4 uWetBox;
 uniform float uWetMud;
+uniform vec4 uWetWheel;
 float wetHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
 float wetNoise( vec3 x ) {
 	vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
@@ -47,7 +49,7 @@ float wetNoise( vec3 x ) {
 `;
 
 const VERT = /* glsl */ `
-#ifdef PHYSICAL
+#ifdef STANDARD
 {
 	vec4 wetW = vec4( transformed, 1.0 );
 	#ifdef USE_BATCHING
@@ -65,8 +67,8 @@ const VERT = /* glsl */ `
 
 // before the material's light figures are taken: the paint's colour, roughness and the normals the mirror is read by
 const FRAG_PRE = /* glsl */ `
-#ifdef PHYSICAL
-float wetDrop = 0.0, wetMask = 0.0, dirtMask = 0.0;
+#ifdef STANDARD
+float wetDrop = 0.0, wetMask = 0.0, dirtMask = 0.0, wetFilmK = 0.0;
 if ( uWetBox.w > 0.5 ) {
 	vec3 wp = vWetP;
 	vec3 out3 = abs( wp - vec3( 0.0, 0.5 * uWetBox.z, 0.0 ) ) - vec3( uWetBox.y, 0.5 * uWetBox.z, uWetBox.x );
@@ -77,12 +79,24 @@ if ( uWetBox.w > 0.5 ) {
 		// the zones, each as much as its own wetness lets it reach: the back's wet climbs the boot as it grows
 		float rearW = max( smoothstep( 0.1, 0.6, wn.z ), 0.7 * smoothstep( 0.84, 0.98, zt ) );
 		float topW = smoothstep( 0.45, 0.85, wn.y ) * smoothstep( 0.45, 0.7, yt );
-		float sideW = smoothstep( 0.35, 0.8, abs( wn.x ) ) * mix( 0.45, 1.0, zt );
+		// the sides: what each tyre throws, a fan from the wheel's arch backwards, rising as it goes and thinning out,
+		// in streaks along its way (the rear wheels' most; Martin, 15 Dec: "the pattern on the side should perhaps
+		// follow the tires and spray"), and a band along the sills
+		float spray = 0.0;
+		for ( int A = 0; A < 2; A++ ) {
+			float az = A == 0 ? -uWetWheel.x : uWetWheel.x, wr = uWetWheel.y;
+			float dz = wp.z - az, back = max( dz, 0.0 );
+			float top = wr * 1.9 + 0.24 * back;
+			float fan = smoothstep( -wr * 0.95, wr * 0.15, dz ) * exp( -back / 1.4 ) * ( 1.0 - smoothstep( top - 0.2, top + 0.04, wp.y ) );
+			float streak = wetNoise( vec3( back * 1.3 + float( A ) * 5.0, ( wp.y - 0.18 * back ) * 16.0, 2.0 ) );
+			spray = max( spray, fan * ( 0.45 + 0.85 * streak ) * ( A == 0 ? 0.65 : 1.0 ) );
+		}
+		float sideW = smoothstep( 0.35, 0.8, abs( wn.x ) ) * max( spray, 0.55 * ( 1.0 - smoothstep( 0.1, 0.24, yt ) ) );
 		float lowW = 1.0 - smoothstep( 0.08, 0.3, yt );
 		vec4 reachW = vec4( 0.3, 0.0, 0.2, 0.0 ) + 0.75 * uWet;
 		vec4 reachD = vec4( 0.25, 0.0, 0.15, 0.0 ) + vec4( 0.55, 0.0, 0.45, 0.0 ) * uDirt;
-		float rW = rearW * ( 1.0 - smoothstep( reachW.x, reachW.x + 0.25, yt ) ), sW = sideW * ( 1.0 - smoothstep( reachW.z, reachW.z + 0.2, yt ) );
-		float rD = rearW * ( 1.0 - smoothstep( reachD.x, reachD.x + 0.25, yt ) ), sD = sideW * ( 1.0 - smoothstep( reachD.z, reachD.z + 0.2, yt ) );
+		float rW = rearW * ( 1.0 - smoothstep( reachW.x, reachW.x + 0.25, yt ) ), sW = sideW;
+		float rD = rearW * ( 1.0 - smoothstep( reachD.x, reachD.x + 0.25, yt ) ), sD = sideW;
 		float wet = max( max( uWet.x * rW, uWet.y * topW ), max( uWet.z * sW, uWet.w * lowW ) );
 		float dirt = max( max( uDirt.x * rD, uDirt.y * topW ), max( uDirt.z * sD, uDirt.w * lowW ) );
 		// (in patches, not evenly)
@@ -91,33 +105,50 @@ if ( uWetBox.w > 0.5 ) {
 		// the dirt: a splatter, thick low down and thinning upwards, specks over it
 		float sp = 0.5 * n1 + 0.32 * n2 + 0.18 * n3;
 		dirtMask = clamp( ( dirt * 1.4 - 0.92 + sp + 0.3 * lowW ) * 3.0, 0.0, 1.0 ) * min( 1.0, dirt * 4.0 );
-		// the drops: a cell of 2.5 cm holds one or none, on the plane the surface faces most (taller on upright ones,
-		// where they run)
+		// the drops, in two sizes on the plane the surface faces most: many small beads in cells of 1.2 cm and a few
+		// big ones in cells of 3.5 cm, taller on upright faces where they run. A drop is drawn only where it is four
+		// pixels across or more; smaller, it is part of the even wet sheen round it (a drop of a pixel or two was a
+		// white freckle, Martin 15 Dec: "the first specs seemes like some feeckles o white dirt")
 		vec3 an = abs( wn );
 		bool onTop = an.y > max( an.x, an.z ), onSide = !onTop && an.x > an.z;
-		vec2 uv = onTop ? wp.xz : onSide ? wp.zy : wp.xy;
-		uv *= onTop ? vec2( 30.0 ) : vec2( 30.0, 20.0 );
-		vec2 id = floor( uv ), f = fract( uv ) - 0.5;
-		float hx = wetHash( vec3( id, 1.7 ) ), hy = wetHash( vec3( id, 5.3 ) ), hz = wetHash( vec3( id, 9.1 ) );
-		vec2 d = ( f - ( vec2( hy, hz ) - 0.5 ) * 0.4 ) / ( 0.1 + 0.3 * hy * hy * hy );
-		float dd = dot( d, d );
-		float px = max( fwidth( uv.x ), fwidth( uv.y ) );               // cells a pixel
-		float sharp = 1.0 - smoothstep( 0.2, 0.55, px );
-		wetDrop = step( hx, wet * 0.5 ) * ( 1.0 - smoothstep( 0.6, 1.0, dd ) ) * sharp;
+		vec2 uv0 = onTop ? wp.xz : onSide ? wp.zy : wp.xy;
+		vec2 bendUV = vec2( 0.0 );
+		float body = 0.0;
+		for ( int L = 0; L < 2; L++ ) {
+			float cell = L == 0 ? 60.0 : 29.0;
+			vec2 uv = uv0 * ( onTop ? vec2( cell ) : vec2( cell, cell * 0.72 ) ) + float( L ) * 17.3;
+			vec2 id = floor( uv ), f = fract( uv ) - 0.5;
+			float hx = wetHash( vec3( id, 1.7 + float( L ) ) ), hy = wetHash( vec3( id, 5.3 ) ), hz = wetHash( vec3( id, 9.1 ) );
+			float rad = L == 0 ? 0.14 + 0.18 * hy : 0.12 + 0.3 * hy * hy;
+			vec2 d = ( f - ( vec2( hy, hz ) - 0.5 ) * 0.35 ) / rad;
+			// (a running drop on an upright face: its tail drawn out upwards)
+			if ( !onTop && d.y > 0.0 ) d.y *= 0.6 - 0.25 * hz;
+			float dd = dot( d, d );
+			float px = max( fwidth( uv.x ), fwidth( uv.y ) ) / rad;       // the drop's radius in pixels, turned round
+			float seen = 1.0 - smoothstep( 0.45, 0.8, px );
+			float here = step( hx, wet * ( L == 0 ? 0.6 : 0.25 ) ) * ( 1.0 - smoothstep( 0.82, 1.0, dd ) ) * seen;
+			// a bead sits flat on top and curves down steeply only at its edge (a dome bent all over read as a blister)
+			bendUV += d * here * ( 0.12 + 0.95 * dd * dd );
+			body = max( body, here );
+		}
+		wetDrop = body;
 		wetMask = wet;
-		// a drop's dome bends the surface (and the mirror read by it) outwards from its middle
 		vec3 tA = onTop ? vec3( 1.0, 0.0, 0.0 ) : onSide ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );
 		vec3 tB = onTop ? vec3( 0.0, 0.0, 1.0 ) : vec3( 0.0, 1.0, 0.0 );
-		vec3 bend = mat3( viewMatrix ) * ( mat3( uWetMat ) * ( tA * d.x + tB * d.y ) );
-		normal = normalize( normal + bend * 0.45 * wetDrop );
+		vec3 bend = mat3( viewMatrix ) * ( mat3( uWetMat ) * ( tA * bendUV.x + tB * bendUV.y ) );
+		normal = normalize( normal + bend * 0.55 );
 		#ifdef USE_CLEARCOAT
-			clearcoatNormal = normalize( clearcoatNormal + bend * 0.45 * wetDrop );
+			clearcoatNormal = normalize( clearcoatNormal + bend * 0.55 );
 		#endif
-		// wet paint is deeper and glossier; a drop is glass; the dirt dull and brown (wet mud darker and shinier)
+		// between the beads the surface is wet all over: the paint deeper and darker, and the fine mist of the spray
+		// (droplets far under a pixel) gives the clear coat a soft satin sheen and the glass a faint milky veil; a bead
+		// itself is clear water over the paint, darker still, and glassy
 		vec3 mudC = mix( vec3( 0.26, 0.22, 0.165 ), vec3( 0.075, 0.058, 0.043 ), uWetMud ) * ( 0.8 + 0.4 * n2 );
-		float wetFilm = wet * mix( 0.6, 1.0, 1.0 - sharp );
-		diffuseColor.rgb *= 1.0 - 0.22 * wetFilm - 0.12 * wetDrop;
-		roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.45, wetFilm );
+		float mistV = wet * ( 0.55 + 0.45 * n2 );
+		wetFilmK = mistV;
+		diffuseColor.rgb *= 1.0 - 0.3 * wet - 0.15 * wetDrop;
+		roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.5, wet );
+		diffuseColor.a = mix( diffuseColor.a, max( diffuseColor.a, 0.4 ), 0.45 * mistV * ( 1.0 - wetDrop ) );
 		diffuseColor.rgb = mix( diffuseColor.rgb, mudC, 0.85 * dirtMask );
 		diffuseColor.a = mix( diffuseColor.a, max( diffuseColor.a, 0.88 ), 0.85 * dirtMask );
 		roughnessFactor = mix( roughnessFactor, mix( 0.9, 0.55, uWetMud ), dirtMask );
@@ -130,9 +161,9 @@ if ( uWetBox.w > 0.5 ) {
 `;
 // after: the clear coat's own figures
 const FRAG_POST = /* glsl */ `
-#if defined( PHYSICAL ) && defined( USE_CLEARCOAT )
+#if defined( STANDARD ) && defined( USE_CLEARCOAT )
 	material.clearcoat *= 1.0 - 0.9 * dirtMask;
-	material.clearcoatRoughness = mix( material.clearcoatRoughness, 0.02, wetDrop );
+	material.clearcoatRoughness = mix( max( material.clearcoatRoughness, 0.24 * wetFilmK ), 0.02, wetDrop );
 #endif
 `;
 
@@ -148,13 +179,17 @@ export function carWetShader() {
   C.lights_physical_fragment = FRAG_PRE + C.lights_physical_fragment + FRAG_POST;
   // (the hook every physical material shares, src/reflect.js: wrapped, the same function for all, so one program
   // stays one program)
-  const proto = THREE.MeshPhysicalMaterial.prototype, before = proto.onBeforeCompile;
-  proto.onBeforeCompile = function (shader, renderer) {
-    before.call(this, shader, renderer);
-    shader.uniforms.uWetInv = WET.inv; shader.uniforms.uWetMat = WET.mat;
-    shader.uniforms.uWet = WET.wet; shader.uniforms.uDirt = WET.dirt;
-    shader.uniforms.uWetBox = WET.box; shader.uniforms.uWetMud = WET.mud;
-  };
+  // (and the standard materials' hook: the cars' wheels, lamps, exhausts and trim; a material with a hook of its own
+  // keeps it and is simply left out)
+  for (const proto of [THREE.MeshPhysicalMaterial.prototype, THREE.MeshStandardMaterial.prototype]) {
+    const before = proto.onBeforeCompile;
+    proto.onBeforeCompile = function (shader, renderer) {
+      before.call(this, shader, renderer);
+      shader.uniforms.uWetInv = WET.inv; shader.uniforms.uWetMat = WET.mat;
+      shader.uniforms.uWet = WET.wet; shader.uniforms.uDirt = WET.dirt;
+      shader.uniforms.uWetBox = WET.box; shader.uniforms.uWetMud = WET.mud; shader.uniforms.uWetWheel = WET.wheel;
+    };
+  }
 }
 
 // the evening's damp: what a car driving on reaches by it alone (rear, top, side, low), and how fast
@@ -181,6 +216,7 @@ export function createCarWet() {
       if (!m?.group || WET.box.value.w < 0.5) return;
       const s = m.size;
       if (s) WET.box.value.set(s.length / 2, s.width / 2, s.height, 1);
+      if (m.wheelbase) WET.wheel.value.set(m.wheelbase / 2, m.wheelRadius || 0.32, 0, 0);
       WET.mat.value.copy(m.group.matrixWorld);
       WET.inv.value.copy(m.group.matrixWorld).invert();
     },
@@ -223,10 +259,10 @@ export function createCarWet() {
       // dirt: the gravel's dust where it is dry, its mud where water stands; a wheel spinning there throws it at the back
       if (gravel > 0) {
         const mud = gDeep + 0.5 * gFine, dust = Math.max(0, gravel - mud);
-        add(D, 0, r * (0.012 * dust + 0.2 * mud) + dt * 0.16 * spinGravel);
-        add(D, 1, r * 0.004 * dust + dt * 0.03 * mud * high);
-        add(D, 2, r * (0.018 * dust + 0.28 * mud));
-        add(D, 3, r * (0.028 * dust + 0.32 * mud) + dt * 0.08 * spinGravel);
+        add(D, 0, r * (0.007 * dust + 0.12 * mud) + dt * 0.1 * spinGravel);
+        add(D, 1, r * 0.0025 * dust + dt * 0.018 * mud * high);
+        add(D, 2, r * (0.011 * dust + 0.17 * mud));
+        add(D, 3, r * (0.017 * dust + 0.19 * mud) + dt * 0.05 * spinGravel);
         mudMass += r * mud; dustMass += r * 0.1 * dust;
       }
       // a puddle off the gravel washes the sides and the bottom a little

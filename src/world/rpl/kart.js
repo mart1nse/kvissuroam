@@ -338,7 +338,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   for (const [x, z] of KARTS) solids.push({ x, z, yaw: KART_YAW, hx: 0.8, hz: 0.6 });
   for (const [x, z] of [...FLAGS, POLE]) solids.push({ x, z, yaw: 0, hx: 0.06, hz: 0.06 });
   world.addFree([{ x: HUT_MAP[0], z: HUT_MAP[1], yaw: HUT[2], hx: HUT_MAP[3], hz: HUT_MAP[4] }]);     // (the hidden block's walls would stand on as walls nobody sees)
-  solids.push(...lampSolids());      // (the neon lights, lamps.js: none since their posts went)
+  solids.push(...lampSolids());      // (the neon lamp posts, lamps.js)
   world.addSolids(solids);
   // the inside kerbs' ramps in the physics (kerbs.js)
   const shapes = kerbShapes(kerbRuns);
@@ -514,7 +514,7 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
     yield* A.K.finishSteps();
 
     // ---- the neon lamp posts (lamps.js)
-    kartLamps(group, h);
+    kartLamps(group, h, { shadows, shine: SHINE && !phone });
     yield;
 
     // ---- the karts in the pit lane

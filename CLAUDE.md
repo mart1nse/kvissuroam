@@ -452,19 +452,22 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   dusk/sky tone, could just be a touch more warmed up / made more amber"): the horizon more gold, the pink towards
   amber, the violet over it towards rose, the cloud band and the haze's own colour with it (`amberPut` in
   `src/main.js`). The picture the cars mirror takes it as the page starts, as it takes `cloud`.
-- Neon lights round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
+- Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
-  line, there is just the exactly nice effect"): every 60 m, inside the bends and in turn along the straights, a level
-  tube of unlit pink or cyan with a soft halo, 6.6 m up over the track's edge. They were posts with an arm and a tube
-  down the post for a night; he, the next morning: "the current lights, remove the vertical parts and leave only the
-  horizontal lighty parts and then perhaps catenary". So nothing stands on the ground and nothing stops a car, and from
-  each tube to the next hangs a string of small pastel bulbs on a wire, sagging as a hung chain does (2.5 m at most,
-  the lowest bulb 4 m over the ground), crossing the track where the lights change sides (`?catenary=0` the tubes
-  alone; no string over the gravel loop). Two pieces of copies for all of it, no light of their own.
+  line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the
+  straights, 3.6 m clear of the tarmac, its arm's end over the track's edge, and under the arm a level tube of unlit
+  pink or cyan with a soft halo, 6.6 m up. A tube ran down each post too for a night; he, the next morning: "the
+  current lights, remove the vertical parts and leave only the horizontal lighty parts and then perhaps catenary", and
+  when the posts had gone with them: "actually the posts can remain, just do not add vertical lamps". From each tube
+  to the next hangs a thin dark wire, sagging as a hung chain does (2.5 m at most, its lowest point 4 m over the
+  ground), crossing the track where the lights change sides (`?catenary=0` without; none over the gravel loop). It
+  carried small bulbs for an hour ("you can remove the lights on the wire"). Three pieces of copies for all of it, no
+  light of their own; the posts stop a car. A post is left
+  out where another stretch of the track or the gravel loop is within reach.
 - The track's things mirror the place too (`SHINE` in `src/world/rpl/wraps.js`; `?shine=0`; he: "review all the other
   elements as well, like the wrapped and non wrapped tires, the barriers ... have some mirror reflections"): on a
-  computer the stretch film of the wrapped stacks and blocks and the black tyres are materials that
-  read the one environment the cars' paint mirrors (the film glossy, the rubber dull). Two
+  computer the stretch film of the wrapped stacks and blocks, the black tyres and the lamp posts are materials that
+  read the one environment the cars' paint mirrors (the film glossy, the rubber dull, the posts painted steel). Two
   programs more on such a page, nothing drawn for it; a phone keeps the plain ones.
 - Dust in the low sun and drifting leaves (`src/world/rpl/motes.js`; `?dust=0`; the look's `dust`, `speck` and
   `leaves`): one piece of 420 points (166 on a phone) in a box of 26 m that goes with the camera, moved by the graphics
@@ -484,6 +487,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   three.js's fog lines are changed once so that a fog beginning behind the camera is at two fifths right before it and
   whole from 30 m (`fog_fragment` in `src/main.js`; a page without `mist` draws as before). His fourth line (17:51,
   "and once again new defaults") is option 2 now.
+- Far things kept in a near haze (the look's `haze2`, FAR TREES KEPT TO, 0 as it stands; `HAZE.keep`; he, of HAZE TO:
+  "i would like to bring it as in as possible, to get some of the light rays go through, but i dont like that the
+  scenery gets totally cut a bit far away ... the haze starts stronger from the beginning and then if the meters are
+  close, you'd still keep some of the trees for longer distance"): with `haze2` past `haze1` the haze rises fast to
+  four fifths by `haze1` and its last fifth takes till `haze2`, so the far wood stays as pale shapes. The map loads
+  and draws to `haze2` then, which is what it costs. No value reaches the programs for it: on a page with a place's
+  haze the fog's end is whole metres and what stands after its point is `haze1` as a share of it (`fitFar`, and the
+  fog's lines in `src/main.js`), so nothing may set `scene.fog.far` there but `fitFar`. The shafts reach further
+  across the frame since then and their slider goes to 5 (he: "try add more effect to the sun shafts").
 - Coarser ground under the haze (`setLodHaze` in `src/world/terrain.js`; `?groundlod=0`): a ground square is drawn in
   blocks of 2 from 0.72 of the haze's end and of 4 from 1.1 of it (300 and 460 m at the kart track, 600 and 1100 as
   everywhere in the town): 130 to 150 thousand triangles fewer in a frame at the track.

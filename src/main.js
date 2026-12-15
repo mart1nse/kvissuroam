@@ -710,10 +710,11 @@ let driveT = 0;
 // still lies in it.
 // The Audru circuit's trial (?rich=1 in Pärnu) lies in open fields, its far side 750 m from the line: its haze ends at
 // 1.3 km round the circuit (the town's 1.4 km further off), so the whole lap stays in view and only the woods beyond fade.
-const HAZE = !RICH || params.get('haze') === '0' ? null : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], away: [120, 1400], high: [150, 800] };
+const HAZE = !RICH || params.get('haze') === '0' ? null : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800] };
 let levelFar = Infinity;         // how far the graphics level sees
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
+let hazeKnee = 0;                // where the haze's thick part ends when far things are kept past it (m; 0: the haze as it was)
 function setFar(m) { levelFar = m; fitFar(); }
 function fitFar() {
   // (the camera sees just past the haze's end: the sky's dome is drawn at nine tenths of that, in front of nothing)
@@ -722,7 +723,10 @@ function fitFar() {
     camera.far = far; camera.updateProjectionMatrix();
     sky.scale.setScalar(far * 0.9);
   }
-  scene.fog.far = Math.min(hazeNow, Math.min(quality.far, levelFar) < quality.far ? Math.min(quality.far, levelFar) * 0.95 : 2800);
+  const ff = Math.min(hazeNow, Math.min(quality.far, levelFar) < quality.far ? Math.min(quality.far, levelFar) * 0.95 : 2800);
+  // (on a page with a place's haze the fog's end is whole metres, and what stands after its point says where the thick
+  // part ends as a share of it: see the fog's lines below)
+  scene.fog.far = !HAZE ? ff : Math.floor(ff) + (hazeKnee > 0 && hazeKnee < ff * 0.97 ? Math.max(0.02, hazeKnee / Math.floor(ff)) : 0);
 }
 // (the look's `mist`, 0 to 0.9: how much of the haze lies over what is right before the camera. Martin, 14 Dec 2026: "is
 // the haze really the fog? what if there was some general fog around - could it be added and also as a slider")
@@ -732,14 +736,27 @@ const MIST = { value: 0 };
 // only the mist does, a thing right before the camera gets two fifths of its fog and all of it from 30 m on. One
 // line in three.js's own fog for every material, made before any program is; with no mist nothing changes.
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
-  'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth ) * ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );');
+  'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
+  // Far things kept in a near haze (Martin, 15 Dec 2026, of HAZE TO: "i would like to bring it as in as possible, to
+  // get some of the light rays go through, but i dont like that the scenery gets totally cut a bit far away. possible
+  // to change it that the haze starts stronger from the beginning and then if the meters are close, you'd still keep
+  // some of the trees for longer distance"): the haze rises fast to four fifths by its own end (the knee: the share
+  // of the fog's end that stands after its point) and only the last fifth takes till the end the far things are kept to.
+  float hazeKnee = fract( fogFar );
+  if ( hazeKnee > 0.0 ) {
+    float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth );
+    fogFactor = 0.8 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.2 * smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
+  }` : '') + `
+  fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`);
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const e = smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
   const near = HAZE.at[0] + (HAZE.away[0] - HAZE.at[0]) * e;
-  hazeEnd = HAZE.at[1] + (HAZE.away[1] - HAZE.at[1]) * e;
+  const own = HAZE.at[1] + (HAZE.away[1] - HAZE.at[1]) * e;
+  hazeEnd = Math.max(own, (HAZE.keep || 0) * (1 - e));      // (the look's haze2: far things kept to there, thinly)
+  hazeKnee = hazeEnd > own ? own : 0;
   const c = camera.position, up = world?.ready(c.x, c.z) ? smooth((c.y - world.heightAt(c.x, c.z) - 15) / 55) : 0;
   scene.fog.near = near + (Math.max(near, HAZE.high[0]) - near) * up;
   hazeNow = hazeEnd + (Math.max(hazeEnd, HAZE.high[1]) - hazeEnd) * up;
@@ -778,10 +795,11 @@ if (DAMP_ON) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
+  else if (k === 'haze2') HAZE.keep = Math.max(0, v);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
   else if (k === 'mirror') { MIRROR.value = Math.max(0, v); DAMP.gain.value = REFLECT_ON ? 1 / Math.max(0.2, MIRROR.value) : 1; }
   else if (k === 'dusk') {
@@ -816,7 +834,7 @@ const LOOK_OPTS = {
   // "save these settings now under option 2 and make 2 default that appears")
   // (and his third, 17:12, with the fog, the dust's size and the leaves: "new defaults")
   // (his line of 14 Dec 23:35 Tallinn: "also new defaults")
-  2: 'glow:0.45,blur:0.85,haze1:500,streak:0.8,gloss:0.1,mirror:2.8,shaft:2,lens:1.2,cloud:1,amber:0.45,damp:0.55,puddle:1.5,gravel:0.65,film:0.05,line:0.25,rough:0.25,patch:1,dew:1.25,dusk:0.6,mist:0.24,fdark:0.35,fgrain:0.05,dust:3.6,speck:0.1,leaves:0,curve:0.58,sat:0.8,vig:1.4,haze0:0,knee:0.92,spread:0.8,green:0.44,grain:0.012',
+  2: 'glow:0.45,blur:0.85,haze1:500,haze2:0,streak:0.8,gloss:0.1,mirror:2.8,shaft:2,lens:1.2,cloud:1,amber:0.45,damp:0.55,puddle:1.5,gravel:0.65,film:0.05,line:0.25,rough:0.25,patch:1,dew:1.25,dusk:0.6,mist:0.24,fdark:0.35,fgrain:0.05,dust:3.6,speck:0.1,leaves:0,curve:0.58,sat:0.8,vig:1.4,haze0:0,knee:0.92,spread:0.8,green:0.44,grain:0.012',
 };
 // (the Audru circuit's trial, ?rich=1 in Pärnu: Rapla's start carried over until he tunes a line there, with the haze
 // of open fields (see HAZE) and three values softer for its wide open verges and a start that faces the sun: the dew

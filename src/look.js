@@ -139,7 +139,7 @@ void main() {
     // (not over the car: it stands before the trees the light comes through)
     vec2 kq = (vUv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
     // (in a fog that is all round, the look's mist, the shafts are plainer: there is more in the air to light)
-    float k = uSun.z * uShaft * (1.0 + 4.0 * uMist) * smoothstep(1.1, 0.1, far) * smoothstep(0.7, 1.3, length(kq));
+    float k = uSun.z * uShaft * (1.0 + 4.0 * uMist) * smoothstep(1.4, 0.1, far) * smoothstep(0.7, 1.3, length(kq));
     if (k > 0.002) {
       // (an even pattern from pixel to pixel, the same in every frame: no sparkle)
       float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -147,7 +147,7 @@ void main() {
       for (int i = 0; i < 10; i++) {
         float f = (float(i) + j) * 0.097;
         vec3 q = texture2D(tBright, vUv + to * f).rgb;
-        s += q * q * smoothstep(0.55, 0.05, far * (1.0 - f));
+        s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
       }
       more += s * (k / 10.0) * vec3(1.0, 0.84, 0.7);
     }

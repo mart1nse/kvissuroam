@@ -6,6 +6,7 @@
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
 import { TALLINN, RAPLA, RICH_LOOK, RICH_TARTU } from '../city.js';
+import { bakeImpostor, impostorGeometry, impostorMaterial } from './impostor.js';
 
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
 const BARK = 544, DARK = 800;      // bark columns start clear of the leaf cells, so no bark creeps onto a card's edge
@@ -763,6 +764,11 @@ const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
 // are marked, and the tree program puts what a tree of that depth does not have out of the picture. Rapla's woods only.
 const WOOD_GROWN = RAPLA && RICH && !/[?&]woodform=0/.test(location.search);
 const WOOD_CUT = 0.36;
+// Far trees lit from every side (src/world/impostor.js; ?imp=0 the flat pictures): Rapla's woods on a computer. With
+// them the leafy trees give way nearer (IMP_LEAFY m at most, scenery.js), and the deepest rows stay as far as they
+// were drawn at the top level's 150 m.
+export const IMPOSTORS = RAPLA && RICH && !/[?&]imp=0/.test(location.search);
+export const IMP_LEAFY = +((typeof location !== "undefined" && location.search.match(/[?&]impleafy=(\d+)/)) || [0, 90])[1];
 // The look's `autumn` and `bare` (sliders, src/tune.js): how much of each broadleaf species' own turning shows (1 as it
 // was, 3 most of a crown gold, 0 none) and how thin the crowns are (0 as they were, 1 much sky through them). Two values
 // every tree program reads; the conifers have no turning of their own and stay green.
@@ -1060,9 +1066,10 @@ const SPECIES = {
 // update(time) to move the wind, setLod(m) to move the distance where the flat picture takes over, and
 // bush() for a hand-placed bush.
 // only: a list of species to build (the lab page); cards false leaves out the close trees.
-export function createRealTrees(renderer, { cards = true, lod = LOD, only = null } = {}) {
+export function createRealTrees(renderer, { cards = true, lod = LOD, only = null, imp = false } = {}) {
   const uniforms = { uTime: { value: 0 }, uLod: { value: lod } };
   const species = {}, atlases = {}, pictures = {}, young = {};
+  let impGeo = null;
   for (const id in SPECIES) {
     if (only && !only.includes(+id)) continue;
     const sp = SPECIES[id];
@@ -1073,7 +1080,10 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     const near = sp.geo();
     const picture = snapshot(renderer, near, atlas, sp.halfW, sp.fill);
     pictures[id] = picture;
+    // (far trees from every side: the species' views baked now, while the page starts)
+    const im = imp && cards && lod ? bakeImpostor(renderer, near, atlas, { halfW: sp.halfW, fill: sp.fill, rich: RICH }) : null;
     species[id] = {
+      imp: im ? { geo: (impGeo ||= impostorGeometry()), mat: impostorMaterial(im, uniforms, { through: sp.through, rich: RICH, lift: RICH && sp.lift || 1, tierNear: TIER_NEAR, tier3: [TIER3_SEEN * 150 / IMP_LEAFY, TIER3_MIN] }) } : null,
       near: cards ? near : null,
       stem: near.userData.stem,
       nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: WOOD_GROWN, wood: !!sp.wood && !!lod }),
@@ -1094,5 +1104,5 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
   // a young tree of species `id`: its flat picture's two crossed sheets (6 triangles) drawn at every distance, for
   // many small copies at a wood's edge (src/world/rpl/undergrowth.js). The species' own picture; one material each.
   const sapling = (id) => (species[id] ? { geometry: species[id].far, material: (young[id] ||= treeMaterial(pictures[id], uniforms, { alphaTest: 0.45, lod: 0, sway: SPECIES[id].sway * 0.5, through: SPECIES[id].through, lift: RICH && SPECIES[id].lift || 1, autumn: AUTUMN && SPECIES[id].autumn || 0, flat: true })) } : null);
-  return { species, bush, lump, sapling, update(t) { uniforms.uTime.value = t; }, setLod(m) { uniforms.uLod.value = m; } };
+  return { species, bush, lump, sapling, imp: !!impGeo, update(t) { uniforms.uTime.value = t; }, setLod(m) { uniforms.uLod.value = m; } };
 }

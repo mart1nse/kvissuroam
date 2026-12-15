@@ -4484,7 +4484,16 @@ let back = null;                 // the half minute after coming back to the tab
 // on HIGH. Otherwise the graphics chip of such a laptop runs flat out even on LOW (Martin, 20 Nov: built-in
 // Intel graphics near 100% on LOW). 120 Hz gives 60 frames a second, 144 Hz 72, 165 Hz 82, 240 Hz 80.
 // (A computer that cannot keep up misses refreshes, the measured interval grows and nothing is skipped.)
-let rafLast = 0, rafMs = 1000 / 60, rafTick = 0;
+let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0;
+// Which refreshes are drawn goes by the clock, not by counting them (Martin's Mac in fullscreen, 15 Dec 2026: the same
+// build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
+// frame). Counted, one refresh the browser did not hand over put the next drawing a whole refresh late, a picture
+// shown three refreshes; now a refresh comes in late, it is drawn: a drawing when half a refresh is left to its time.
+function skipRefresh(ts, every, per) {
+  if (every > 1 && ts - rafDrawn < per * (every - 0.5)) return true;
+  rafDrawn = ts;
+  return false;
+}
 let crawl = 4;                              // frames in a row that took over 0.2 s (a crawl until the first quick frame: the start's own work is done at once)
 let PLACES = null, placeAt = 0;             // the places that build on approach, and which one is asked first
 // For the freeze count in the stats (src/stats.js): when the game was last somewhere a long frame is not a
@@ -4548,7 +4557,7 @@ function frame(ts) {
   if (gfx.mode !== 'high') highWas = false; else if (!highWas) { highWas = true; highPace.reset(); }
   const every = gfx.mode === 'high' ? highPace.feed(gap, ts, mode === 'drive' && !readyOn && !document.hidden && ts - Math.max(driveT, placedAt) > 15000, gfx.meter.js)
     : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
-  if (++rafTick % every) return;
+  if (skipRefresh(ts, every, gfx.mode === 'high' ? highPace.refresh : rafMs)) return;
   const t0 = performance.now();
   if (readyOn) getReadyStep(t0);
   lag.poll();

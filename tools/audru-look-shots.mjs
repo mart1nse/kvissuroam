@@ -32,8 +32,8 @@ for (const name of names.length ? names : Object.keys(SHOTS)) {
   else await p.evaluate(() => { window.__cam = null; });
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
   await p.waitForTimeout(6000);
-  const r = await p.evaluate(() => { const g = __game, i = g.renderer.info; return { calls: i.render.calls, ktris: Math.round(i.render.triangles / 1000), level: g.gfx.level, far: Math.round(g.camera.far), fog: [Math.round(g.scene.fog.near), Math.round(g.scene.fog.far)], left: g.haze.left }; });
+  const r = await p.evaluate(() => { const g = __game, i = g.renderer.info; return { calls: i.render.calls, ktris: Math.round(i.render.triangles / 1000), level: g.gfx.level, far: Math.round(g.camera.far), fog: [Math.round(g.scene.fog.near), Math.round(g.scene.fog.far)], left: g.haze.left, lens: g.look?.lensRead?.() }; });
   await p.screenshot({ path: `${out}/${name}.png`, timeout: 180000 });
-  console.log(name.padEnd(8), `${r.calls} pieces, ${r.ktris} thousand triangles, ${r.left} left out by the haze (level ${r.level}, view ${r.far} m, haze ${r.fog[0]} to ${r.fog[1]} m)`);
+  console.log(name.padEnd(8), `${r.calls} pieces, ${r.ktris} thousand triangles, ${r.left} left out by the haze, lens ${r.lens} (level ${r.level}, view ${r.far} m, haze ${r.fog[0]} to ${r.fog[1]} m)`);
 }
 await b.close();

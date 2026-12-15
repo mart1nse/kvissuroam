@@ -113,9 +113,15 @@ void main() {
   // (and an open sun low in the frame, down in the haze over a street's end, a third of the way: Martin, that evening,
   // of the town's streets towards the sun, "seems still fairly light ... just a tad darker", while the start straight's
   // sun, high over the trees, was right as it was)
-  float want = max(smoothstep(0.08, 0.4, light), 0.35 * disc * smoothstep(0.85, 0.6, uSun.y));
+  // (and an open sun over a frame that is bright all over, open ground and sky with nothing before them, shuts it most
+  // of the way: Martin, 15 Dec 2026, on the Audru start straight, "if so much is seen as on audru straight, then come
+  // down with the shutter a bit more? let it not affect all the lower areas", then "this change should be general";
+  // the lens stood a fifth shut there, as for a sun over trees. Kept in the alpha, eased as the disc is, for the finish
+  // to take the glare off the frame under the sun)
+  float flood = disc * smoothstep(0.1, 0.22, all);
+  float want = max(max(smoothstep(0.08, 0.4, light), 0.35 * disc * smoothstep(0.85, 0.6, uSun.y)), 0.8 * flood);
   vec4 was = texture2D(tPrev, vec2(0.5));
-  gl_FragColor = vec4(toward(was.r, want), want, toward(was.b, disc), 1.0);
+  gl_FragColor = vec4(toward(was.r, want), want, toward(was.b, disc), toward(was.a, flood));
 }`;
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
@@ -241,9 +247,13 @@ void main() {
   // (and the glow itself a third less while the lens is shut down: less light let in)
   // (and both the glow and the fog's light round the sun less for an open disc too, without the frame darker: the
   // disc's roundness tamed, Martin of Audru that morning, "the roundness is fairly pronounced")
-  vec3 lensNow = texture2D(tLens, vec2(0.5)).rgb;
+  vec4 lensNow = texture2D(tLens, vec2(0.5));
   float shut = lensNow.r;
-  c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.45 * max(shut, 0.7 * lensNow.b))) + more);
+  // (a frame flooded by an open sun keeps its glare up round the sun: under it, the road, the car, the walls, the glow
+  // and the light added are taken down to a third, from a little under the sun to a third of the frame lower)
+  float under = 1.0 - 0.65 * lensNow.a * smoothstep(uSun.y - 0.08, uSun.y - 0.4, vUv.y);
+  more *= under;
+  c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.45 * max(shut, 0.7 * lensNow.b)) * under) + more);
   // (the whole frame with it, as a camera's exposure goes: a little too bright while the open sun is in the frame and
   // the lens has not yet shut, a fifth darker once it has shut all the way for a frame full of light; Martin, 15 Dec 2026: "it can light up as it would like a real
   // camera shutter and then transition to darker ... darken a bit more to accommodate the full on sun")
@@ -366,7 +376,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // are read from the glow's picture and go with it.
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
     // the lens's pixel as it stands: [shut, its aim, the disc's openness], 0 to 255 (tests only: reads back from the card)
-    lensRead() { const px = new Uint8Array(4); renderer.readRenderTargetPixels(lensT[lensAt], 0, 0, 1, 1, px); return [px[0], px[1], px[2]]; },
+    lensRead() { const px = new Uint8Array(4); renderer.readRenderTargetPixels(lensT[lensAt], 0, 0, 1, 1, px); return [px[0], px[1], px[2], px[3]]; },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's

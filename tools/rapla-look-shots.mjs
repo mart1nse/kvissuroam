@@ -13,7 +13,7 @@ const P = LAP.pts, N = P.length;
 // name: [lap point, camera of its own or none]  (its own: the eye ahead, up and to the right of the point, as the lap
 // goes; what it looks at the same; fov)
 const TOWN = [[-2756, 1832], [-2765, 1803]];        // (the church from Tallinna maantee, the map's own spot)
-const SHOTS = { start: [2], woods: [150], back: [260], hairpin: [330], last: [440], edge: [150, [-6, 1.5, 2, 30, 5, 26, 55]], wide: [2, [-40, 9, -30, 60, 0, 40, 55]], town: [-1] };
+const SHOTS = { start: [2], woods: [150], back: [260], hairpin: [330], last: [440], edge: [150, [-6, 1.5, 2, 30, 5, 26, 55]], wide: [2, [-40, 9, -30, 60, 0, 40, 55]], town: [-1], p60: [60], p200: [200] };
 const args = process.argv.slice(2), out = args.shift();
 const q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.includes('phone');
 const names = args.filter((a) => !a.startsWith('q=') && a !== 'phone');
@@ -33,8 +33,8 @@ for (const name of names.length ? names : Object.keys(SHOTS)) {
   else await p.evaluate(() => { window.__cam = null; });
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
   await p.waitForTimeout(6000);
-  const r = await p.evaluate(() => { const g = __game, i = g.renderer.info; return { calls: i.render.calls, ktris: Math.round(i.render.triangles / 1000), level: g.gfx.level, far: Math.round(g.camera.far), fog: [Math.round(g.scene.fog.near), Math.round(g.scene.fog.far)], left: g.haze.left }; });
+  const r = await p.evaluate(() => { const g = __game, i = g.renderer.info; return { calls: i.render.calls, ktris: Math.round(i.render.triangles / 1000), level: g.gfx.level, far: Math.round(g.camera.far), fog: [Math.round(g.scene.fog.near), Math.round(g.scene.fog.far)], left: g.haze.left, lens: g.look?.lensRead?.() }; });
   await p.screenshot({ path: `${out}/${name}.png`, timeout: 180000 });
-  console.log(name.padEnd(8), `${r.calls} pieces, ${r.ktris} thousand triangles, ${r.left} left out by the haze (level ${r.level}, view ${r.far} m, haze ${r.fog[0]} to ${r.fog[1]} m)`);
+  console.log(name.padEnd(8), `${r.calls} pieces, ${r.ktris} thousand triangles, ${r.left} left out by the haze, lens ${r.lens} (level ${r.level}, view ${r.far} m, haze ${r.fog[0]} to ${r.fog[1]} m)`);
 }
 await b.close();

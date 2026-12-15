@@ -781,7 +781,8 @@ const MIST = { value: 0 };
 // still fairly white in the back?"). `?plaintone=0` the old.
 const PLAIN_TONE = !/[?&]plaintone=0/.test(location.search);
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
-// (the look's `ftone`, FAR TREES DARKER: no value reaches the programs for it either; on a page with a place's haze the
+// (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
+// rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
 // fog's beginning is whole metres and its fraction is the tone, as the end's fraction is the thick part's end)
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
   'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
@@ -793,18 +794,20 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
   // Two thirds by its end, and what is kept past it in a deeper tone of the haze (he, that evening: "the far away trees
   // before they fade out, they are very light, a bit ghost-like. perhaps the whitening of those could be less severe?"):
   // at four fifths of the haze's own colour they stood as pale ghosts.
-  float hazeKnee = fract( fogFar ), hazeKept = 0.0;
+  // FAR TREES DARKER (fract of fogNear) holds the far rows at the haze of the rows before them, so no row is paler
+  // than those, and none darker either: the haze only ever grows with distance, it stops growing. Nothing nearer than
+  // the thick part's end changes (he, of the slider that night: "the slider also changes other parts darker ... the
+  // infield grass ... i mainly meant the very far last rows of trees", then "i actually would like to see that no
+  // farther rows of trees are darker than the ones before it (potentially maximally the same)": a darker colour of
+  // the haze made the last rows the darkest of all).
+  float hazeKnee = fract( fogFar ), hazeHold = fract( fogNear );
   if ( hazeKnee > 0.0 ) {
     float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth ), hazeTail = smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
-    fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail;
-    // (only past the thick part's end, through to the very last rows: he, of FAR TREES DARKER that night, "the slider
-    // also changes other parts darker ... the infield grass ... i mainly meant the very far last rows of trees")
-    hazeKept = smoothstep( hazeKnee * fogFar, mix( hazeKnee * fogFar, fogFar, 0.3 ), vFogDepth );
-  }${PLAIN_TONE ? ` else hazeKept = smoothstep( 0.7 * fogFar, 0.9 * fogFar, vFogDepth );` : ''}
+    fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail * ( 1.0 - hazeHold );
+  }${PLAIN_TONE ? ` else fogFactor = mix( fogFactor, min( fogFactor, smoothstep( fogNear, fogFar, 0.7 * fogFar ) ), hazeHold );` : ''}
   // Patchy fog (the look's fpatch): banks and clear gaps drifting with the wind, see FOG_PATCH below.
   if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );` : '') + `
-  fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`)
-  .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', HAZE ? `gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 - fract( fogNear ) * hazeKept ), fogFactor );` : 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
+  fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`);
 // Patchy fog (the look's `fpatch`, PATCHY FOG; Martin, 15 Dec 2026, with two pictures of fog banks in a valley and low
 // cloud between pines: "regarding the fog. either near fog or then haze. is it possible to make it patchy as well?
 // perhaps some slider to test a general patchiness and real life cloud-y formations"). In three.js's own fog lines

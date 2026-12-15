@@ -776,7 +776,13 @@ const MIST = { value: 0 };
 // line in three.js's own fog for every material, made before any program is; with no mist nothing changes.
 // How much deeper the kept far trees' tone is than the haze (he, that evening, of 16 %: "lets try something more drastic";
 // with far trees kept to 450 m their tops filled the gaps between the near trees as a pale wall). `?fartone=0.16` the old.
-const FAR_TONE = (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.9, +m[1]) : 0.55; })();
+// and the same deeper tone in the plain haze (no far trees kept past HAZE TO), easing to the haze's own colour over
+// its last fifth so the far edge still meets the sky (he, with far trees kept to 250 under HAZE TO 270: "they are
+// still fairly white in the back?"). `?plaintone=0` the old.
+const PLAIN_TONE = !/[?&]plaintone=0/.test(location.search);
+const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
+// (the look's `ftone`, FAR TREES DARKER: no value reaches the programs for it either; on a page with a place's haze the
+// fog's beginning is whole metres and its fraction is the tone, as the end's fraction is the thick part's end)
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
   'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
   // Far things kept in a near haze (Martin, 15 Dec 2026, of HAZE TO: "i would like to bring it as in as possible, to
@@ -792,9 +798,9 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth ), hazeTail = smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
     fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail;
     hazeKept = hazeIn * ( 1.0 - hazeTail );
-  }` : '') + `
+  }${PLAIN_TONE ? ` else hazeKept = fogFactor * ( 1.0 - smoothstep( 0.8 * fogFar, fogFar, vFogDepth ) );` : ''}` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`)
-  .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', HAZE ? `gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 - ${FAR_TONE.toFixed(3)} * hazeKept ), fogFactor );` : 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
+  .replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', HAZE ? `gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * ( 1.0 - fract( fogNear ) * hazeKept ), fogFactor );` : 'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );');
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;
@@ -810,6 +816,7 @@ function placeHaze(x, z) {
   // (a fog that is all round, the look's `mist`: the haze's beginning put behind the camera, so that much of it lies
   // over what is right before it too; thinner for a camera high over the ground, as the haze is)
   if (MIST.value > 0) { const m = Math.min(0.9, MIST.value * (1 - up) * (1 + (HAZE_BACK.amt - 1) * HAZE_BACK.at)); scene.fog.near = Math.min(scene.fog.near, -m * hazeNow / (1 - m)); }
+  scene.fog.near = Math.floor(scene.fog.near) + Math.min(0.95, FAR_TONE.value);
   fitFar();
 }
 // The look's values by name, for trying them out (Martin, 14 Dec 2026: "can the effects be even made stronger?"): the
@@ -859,7 +866,7 @@ if (DAMP_ON) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -878,6 +885,7 @@ function lookPut(k, v) {
   else if (k === 'pudamt') DAMP.pudn.value = Math.min(1, Math.max(0, v));
   else if (k === 'dewamt') DAMP.dewn.value = Math.min(1, Math.max(0, v));
   else if (k === 'gravel') DAMP.grav.value = Math.max(0, v);
+  else if (k === 'ftone') FAR_TONE.value = Math.min(0.95, Math.max(0, v));
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }
   else if (k === 'bhaze') HAZE_BACK.amt = Math.min(2, Math.max(0, v));
   else if (k === 'bcool') { HAZE_BACK.cool = Math.min(1, Math.max(0, v)); fogPut(); }

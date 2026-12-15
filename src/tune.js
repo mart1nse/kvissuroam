@@ -19,6 +19,7 @@ const ROWS = [
   ['blur', 'SPEED BLUR', 0, 2, 0.05],
   ['haze1', 'HAZE TO (M)', 80, 1500, 10],
   ['haze2', 'FAR TREES KEPT TO (M)', 0, 1500, 10],
+  ['ftone', 'FAR TREES DARKER', 0, 0.95, 0.05],
   ['streak', 'SUN STREAK ON ROAD', 0, 3, 0.05],
   ['gloss', 'ROAD SHEEN', 0, 5, 0.1],
   ['mirror', 'CAR PAINT MIRRORS', 0, 4, 0.1],

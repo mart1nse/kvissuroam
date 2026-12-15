@@ -104,12 +104,15 @@ const was = await p.evaluate(() => localStorage.getItem('kvissuroam.view'));
 await key(p, 'KeyC'); await p.waitForTimeout(1800);
 v = await view(p);
 check('C from a side view: back to the chase view, the drone not switched on', v.side === 0 && v.fwd < -4 && v.up < 6 && (await p.evaluate(() => localStorage.getItem('kvissuroam.view'))) === was);
-await key(p, 'KeyC'); await p.waitForTimeout(1500);
+// C steps through chase, close, bonnet, bumper and drone (every city since 15 Dec 2026): on to the drone
+for (let i = 0; i < 6 && (await p.evaluate(() => __game.camView)) !== 'drone'; i++) { await key(p, 'KeyC'); await p.waitForTimeout(400); }
+await p.waitForTimeout(1500);
 await key(p, 'Digit5'); await p.waitForTimeout(1800);
 await key(p, 'Digit5'); await p.waitForTimeout(1800);
 v = await view(p);
 check('from the drone view and back to it', v.side === 0 && v.up > 15, `${f(v.up)} m up`);
-await key(p, 'KeyC'); await p.waitForTimeout(1200);
+for (let i = 0; i < 6 && (await p.evaluate(() => __game.camView)) !== 'chase'; i++) { await key(p, 'KeyC'); await p.waitForTimeout(400); }
+await p.waitForTimeout(1200);
 await key(p, 'KeyM'); await p.waitForTimeout(600);
 await key(p, 'Digit5'); await p.waitForTimeout(300);
 check('nothing with the map open', (await view(p)).side === 0);

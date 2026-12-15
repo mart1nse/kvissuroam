@@ -3779,7 +3779,7 @@ optEl.addEventListener('click', (e) => {
 });
 // KEYBOARD (desktop): every key and what it does, for the keys chosen in CONTROLS and the car driven (src/keylist.js);
 // written only while that section is open, and only when it changed
-const MORE_CAMS = params.get('cams') === '1' || (RAPLA && params.get('cams') !== '0');   // (C's views from the car: see VIEWS)
+const MORE_CAMS = params.get('cams') !== '0';   // (C's views from the car: see VIEWS)
 const keyListEl = $('#opt-keylist');
 let keyListShown = '';
 function showKeyList() {
@@ -4109,8 +4109,8 @@ let droneYaw = 0;
 const droneDir = new THREE.Vector2(0, -1);   // the car's travel direction, averaged (x, z)
 // (and since 14 Dec 2026 in Rapla, Martin: "more camera angles to be toggled under C. first is the current one, then a closer
 // follow angle than the current one, then bonnet? and then front of car without other things visible": CLOSE, BONNET and
-// BUMPER between the chase camera and the drone; the eyes on the car itself from its own shape, src/carcams.js; ?cams=1
-// tries them in any city, ?cams=0 is the page without; MORE_CAMS is set over the key list)
+// BUMPER between the chase camera and the drone; the eyes on the car itself from its own shape, src/carcams.js; in every
+// city since 15 Dec 2026 (his "as a general thing everywhere"), ?cams=0 is the page without; MORE_CAMS is set over the key list)
 // (a phone: chase, close and bumper on a CAMERA button in the top bar, where MAP was; the minimap opens the map. Martin,
 // 14 Dec: "Add a camera toggle on mobile. Add instead of the map options button. Map can anyway be opened when clicking on
 // it. On mobile use regular chase, close chase and bumper view")

@@ -32,11 +32,14 @@ async function run(name, vp, phone) {
   // empty spot on the 3D view, left middle
   await tap({ x: vp.width * 0.3, y: vp.height * 0.45 });
   if (await open()) fail('tap on the view did not close'); else console.log('  view tap closes');
-  // over the MAP button: closes, map stays shut
+  // over the MAP button (a phone's CAMERA button in its place since 15 Dec 2026): closes, map stays shut, view kept
+  const btn = phone ? '[data-act="cam"]' : '[data-act="map"]';
+  const view0 = await p.evaluate(() => __game.camView);
   await show(); await p.waitForTimeout(200);
-  await tap(await box('[data-act="map"]'));
+  await tap(await box(btn));
   if (await open()) fail('tap on MAP did not close');
   if (await mapOpen()) fail('tap on MAP also opened the map'); else console.log('  MAP tap closes only');
+  if ((await p.evaluate(() => __game.camView)) !== view0) fail('the closing tap also changed the camera');
   // the OPTIONS button still toggles
   if (!phone) { await show(); await p.waitForTimeout(200); await tap(await box('[data-act="options"]')); if (await open()) fail('OPTIONS button did not close'); else console.log('  OPTIONS button toggles'); }
   if (phone) {
@@ -62,8 +65,13 @@ async function run(name, vp, phone) {
   }
   // a button works right after the panel shut
   await p.waitForTimeout(200);
-  await tap(await box('[data-act="map"]'));
-  if (!(await mapOpen())) fail('MAP did not open after the panel was shut'); else console.log('  MAP works after');
+  if (phone) {
+    await tap(await box(btn));
+    if ((await p.evaluate(() => __game.camView)) === view0) fail('CAMERA did nothing after the panel was shut'); else console.log('  CAMERA works after');
+  } else {
+    await tap(await box(btn));
+    if (!(await mapOpen())) fail('MAP did not open after the panel was shut'); else console.log('  MAP works after');
+  }
   await ctx.close();
 }
 await run('desktop', { width: 1280, height: 720 }, false);

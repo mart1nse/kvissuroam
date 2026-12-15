@@ -156,8 +156,10 @@ export function createGovernor({ levels, start = levels - 1, top = levels - 1, s
       // (or by 1.4 when that is not known yet) must stay under 90% of the frame time
       const cardRoom = next >= sharp ? load != null && gpu * (ratio[next] || 1.4) < budget * SHARP_CLIMB
         : load == null || next >= levels || gpu * (ratio[next] || 1.4) < budget * 0.9;
-      // the first minute (a fresh start, or AUTO picked again) climbs after 4 s with room, later after 8 s
-      if (highRun >= (slow ? 15 : clock < 60000 ? 2 : 4) && next <= ceiling && clock >= barredUntil[next] && cardRoom) {
+      // the first minute (a fresh start, or AUTO picked again) climbs after 4 s with room, later after 6 s, or 8 s to a
+      // rung that has failed to hold before (Martin, 15 Dec 2026: "something could be done bringing level back more
+      // quickly if no actual issues")
+      if (highRun >= (slow ? 15 : clock < 60000 ? 2 : fails[next] ? 4 : 3) && next <= ceiling && clock >= barredUntil[next] && cardRoom) {
         if (gate && !gate(next, level)) { eager = next; return null; }
         flat = 0;
         return move(next, 'room');

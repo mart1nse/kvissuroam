@@ -608,7 +608,7 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, qu
 warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 const drawScene = () => { if (look) look.render(scene, camera); else renderer.render(scene, camera); };
-let fxReflect = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
+let fxReflect = false, mirrorLite = false, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
 // The streaks of speed at the screen's edges (the finish's `flow`, src/look.js; Martin, 14 Dec 2026, of the demo: "is
 // there also motion blur, and would it help?"): how fast the camera itself moves over the ground, the point of the
 // screen the whole picture streams out of, and where the car is in it, which stays sharp. None under 20 km/h, full at
@@ -916,7 +916,11 @@ function applyFx() {
   if (splash) splash.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
-  fxReflect = k === 1 && (l.shadow >= (isTouch ? 1024 : 2048) || params.get('reflect') === '1');
+  fxReflect = k === 1 && (l.shadow >= (isTouch || MIRROR_FADE ? 1024 : 2048) || params.get('reflect') === '1');
+  // (a computer's mirror is kept on the rung with the lighter shadow too, at half its rounds: Martin, 15 Dec 2026, "would
+  // be cool if some mirroring at least the car and tarmac is possible to keep at lower levels with lower quality")
+  mirrorLite = !isTouch && l.shadow < 2048;
+  mirrorRate();
   audio.setLite(k < 0.5);
   terrain?.setCoarse(coarseStep());
 }
@@ -968,6 +972,8 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && params.get('mirrorsmall') !== '0' ? 22 : 0, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
+// (its rounds a second: halved by the hold, and halved on a computer's rung with the lighter shadow, see applyFx)
+function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * (mirrorLite ? 0.5 : 1); }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
 // the mirror was super, even in full mode it does not need to be that good"; ?mirrorfull=1 sharp, half size over 80 km/h)
 if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull') !== '1') reflect.small = true;
@@ -978,7 +984,7 @@ if (reflect?.fade && params.get('mirrorsmall') !== '0' && params.get('mirrorfull
 // the card did after it and given back when there is room. On any level, HIGH too: a frame shown twice is seen, a
 // frame a twelfth less sharp is not. [what the options window says, giving it up, taking it back]
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
-  reflect && ['the mirror at half its rate', () => { reflect.rate = MIRROR_RATE / 2; }, () => { reflect.rate = MIRROR_RATE; }],
+  reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
   look && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
 ].filter(Boolean);
@@ -1189,7 +1195,11 @@ function piritaLapping() {
     // further west, three tiles more)
     if (lapAhead()) for (let i = 0; i < RX_RULES.P.length; i += 25) pts.push([RX_RULES.P[i][0], RX_RULES.P[i][1]]);
     // (ground: the sharp ground too, see groundKept below; fetched ahead where lapAhead says so)
-    lapHold = { pts, keep: true, ground: groundKept ? { pts, lazy: !lapAhead(), r: groundR() || undefined } : null };
+    // (keep: the points only keep what the first lap loaded. Where lapAhead says so they load it too, at once: Rapla's
+    // first lap on a computer still loaded the map squares at the haze's end, 365 to 440 m off, trees and ground of about
+    // 30 MB, after 45 s in the garage, and none on the second lap; Martin, 15 Dec 2026: "on the first lap the trees kept
+    // popping up ... is there any point in loading already more of the surroundings ... when you are not yet on the track")
+    lapHold = { pts, keep: !lapAhead(), ground: groundKept ? { pts, lazy: !lapAhead(), r: groundR() || undefined } : null };
   }
   // (put far from the lap, by the map or the city's spots: let go)
   if (!lapHold.pts.some(([x, z]) => Math.abs(car.x - x) < 300 && Math.abs(car.z - z) < 300)) { lapHoldTill = 0; return false; }

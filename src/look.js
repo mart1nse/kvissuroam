@@ -107,6 +107,10 @@ void main() {
     near += lum(uSun.xy + vec2(cos(an) / uPace.x, sin(an)) * 0.17) * 0.125;
   }
   for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) all += lum(vec2(0.125 + float(i) * 0.25, 0.2 + float(k) * 0.3)) / 12.0;
+  // (the sky's band across the top of the frame, four reads more: bright all across only where nothing stands before
+  // an open sky, the Audru straight's 0.53 against 0.39 at Rapla's grid under its gantry and 0.33 at its hairpin)
+  float sky = 0.0;
+  for (int i = 0; i < 4; i++) sky += lum(vec2(0.125 + float(i) * 0.25, 0.8)) * 0.25;
   float facing = uSun.z > 0.0 ? smoothstep(0.0, 0.5, uSun.z) : 0.0;
   float disc = smoothstep(0.14, 0.38, op) * facing;
   float light = 0.2 * near * facing * uShaft * (1.0 - 0.8 * disc) + 0.3 * all;
@@ -117,8 +121,9 @@ void main() {
   // of the way: Martin, 15 Dec 2026, on the Audru start straight, "if so much is seen as on audru straight, then come
   // down with the shutter a bit more? let it not affect all the lower areas", then "this change should be general";
   // the lens stood a fifth shut there, as for a sun over trees. Kept in the alpha, eased as the disc is, for the finish
-  // to take the glare off the frame under the sun)
-  float flood = disc * smoothstep(0.1, 0.22, all);
+  // to take the glare off the frame under the sun. Not by the whole frame's mean: Rapla's grid, with the gantry's neon
+  // and the tyres in the frame, read near Audru's and shut a third, where he wants it no darker)
+  float flood = disc * smoothstep(0.44, 0.52, sky);
   float want = max(max(smoothstep(0.08, 0.4, light), 0.35 * disc * smoothstep(0.85, 0.6, uSun.y)), 0.8 * flood);
   vec4 was = texture2D(tPrev, vec2(0.5));
   gl_FragColor = vec4(toward(was.r, want), want, toward(was.b, disc), toward(was.a, flood));

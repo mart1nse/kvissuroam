@@ -402,7 +402,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     them: the Audru start straight) shuts it four fifths of the way, eased in the pixel's alpha, and the frame under the sun
     (the road, the car, the walls) loses two thirds of the glow and the light added there (he, 15 Dec: "come down with the
     shutter a bit more? let it not affect all the lower areas", then "this change should be general"; the lens stood a fifth
-    shut there). A sun through crowns or over a treeline leaves the frame's mean too low for it. A fifth program, made
+    shut there). What says so is the sky's band across the frame's top, four reads: bright all across only where nothing stands before an open
+    sky (Audru 0.53; Rapla's grid 0.39 under its gantry, its hairpin 0.33). The whole frame's mean said so at first and shut
+    Rapla's grid a third, where he wants it no darker. A fifth program, made
     ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
     pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in

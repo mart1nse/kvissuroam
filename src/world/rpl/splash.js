@@ -16,17 +16,19 @@ const G = 9.8;
 const DROP_LIFE = 0.75, MIST_LIFE = 1.3;
 const V0 = 3;                      // m/s: slower than this a wheel only parts the water
 const DROPS = 110, SHEETS = 22, MIST = 34;      // a second from one wheel in a full puddle at speed
+const TAIL = 150;                  // a second thrown back by a driven wheel spinning hard in a full puddle
 const BURST = 16;                  // drops at once from a wheel entering a full puddle
 
 const SHEET_LIFE = 0.42;
 const VERT = /* glsl */ `
 attribute vec3 aVel;
-attribute vec3 aInfo;              // when it left the tyre, its size (m), 0 a drop / 0.5 a sheet of water / 1 mist
+attribute vec3 aInfo;              // when it left the tyre, its size (m), 0 a drop / 0.5 a sheet of water / 1 mist (+0.2 mud)
 uniform float uTime, uHalfH;
-varying float vAlpha, vMist, vSheet, vSeed;
+varying float vAlpha, vMist, vSheet, vSeed, vMud;
 varying vec3 vDir;                 // the way it flies on the screen, and how far it is drawn out along it
 void main() {
-  float t = uTime - aInfo.x, mist = step(0.75, aInfo.z), sheet = step(0.25, aInfo.z) * (1.0 - mist);
+  float t = uTime - aInfo.x, mist = step(0.9, aInfo.z), sheet = step(0.4, aInfo.z) * (1.0 - mist);
+  vMud = step(0.1, aInfo.z - 0.5 * sheet - mist);      // (0.2 more: earth and muddy water off a spinning wheel)
   float life = mix(mix(${DROP_LIFE.toFixed(2)}, ${SHEET_LIFE.toFixed(2)}, sheet), ${MIST_LIFE.toFixed(2)}, mist);
   vec3 p = position, v = aVel + vec3(0.0, -${G.toFixed(1)} * t, 0.0);
   if (mist < 0.5) p += aVel * t + vec3(0.0, -${(G / 2).toFixed(2)} * t * t, 0.0);
@@ -49,7 +51,7 @@ void main() {
 }`;
 const FRAG = /* glsl */ `
 uniform vec3 uTint;
-varying float vAlpha, vMist, vSheet, vSeed;
+varying float vAlpha, vMist, vSheet, vSeed, vMud;
 varying vec3 vDir;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
@@ -63,7 +65,9 @@ void main() {
   float a = mix(mix(bead, film, vSheet), (1.0 - r2) * (1.0 - r2) * step(r2, 1.0), vMist) * vAlpha;
   if (a < 0.01) discard;
   vec3 col = uTint * mix(mix(1.25 - 0.35 * r2, 0.85 + 0.5 * torn, vSheet), 0.9, vMist);
-  gl_FragColor = vec4(col, a);
+  col = mix(col, vec3(0.13, 0.1, 0.085) * (0.8 + 0.4 * vSeed), 0.9 * vMud);
+  a *= 1.0 + 0.5 * vMud;
+  gl_FragColor = vec4(col, min(a, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -136,7 +140,7 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
     if (i < lo) lo = i; if (i > hi) hi = i;
     thrown++;
   }
-  const owed = new Float32Array(12), was = new Float32Array(4);
+  const owed = new Float32Array(16), was = new Float32Array(4);
   const rnd = Math.random;
 
   return {
@@ -155,9 +159,25 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
         for (let w = 0; w < 4; w++) {
           const along = w < 2 ? car.a : -b, side = w & 1 ? 1 : -1;
           const x = car.x + fx * along + sx * side * ht, z = car.z + fz * along + sz * side * ht;
-          const d = depth(x, z, world.surfaceAt(x, z)), deep = d[0], fine = d[1];
+          const surf = world.surfaceAt(x, z), d = depth(x, z, surf), deep = d[0], fine = d[1];
           const fast = Math.min(1, Math.max(0, (v - V0) / 18));
-          if (!(deep > 0.02 || (fine > 0.05 && v > 11)) || fast <= 0) { was[w] = deep; owed[w * 3] = owed[w * 3 + 1] = owed[w * 3 + 2] = 0; continue; }
+          // a driven wheel that spins in water throws it back from under itself in a tail, standing still too (he:
+          // "if wheelspin, something needs to be thrown out under the wheels as well? so rwd cars from rear")
+          const spin = Math.min(9, Math.abs((w < 2 ? car.slipVF : car.slipVR) || 0)), wetness = Math.max(deep, 0.45 * fine);
+          if (spin > 1.2 && wetness > 0.03) {
+            const kk = detail * (phone ? 0.45 : 1), yy = world.groundAt(x, z, car.y + 0.4) + 0.03;
+            owed[w * 4 + 3] += TAIL * wetness * Math.min(1, (spin - 1.2) / 4) * kk * dt;
+            let most = 8;
+            while (owed[w * 4 + 3] >= 1 && most-- > 0) {
+              owed[w * 4 + 3] -= 1;
+              const sp = 1.5 + spin * (0.35 + 0.3 * rnd()), up = 0.3 + rnd() * 0.4, wide = (rnd() - 0.5) * 0.5, kind = rnd(), mist = kind < 0.2, film = kind > 0.86, mud = !mist && surf !== 1 && rnd() < 0.6 ? 0.2 : 0;
+              put(x + (rnd() - 0.5) * 0.22 - fx * 0.3, yy, z + (rnd() - 0.5) * 0.22 - fz * 0.3,
+                wvx - (fx + sx * wide) * sp, sp * up, wvz - (fz + sz * wide) * sp,
+                mist ? 0.2 + rnd() * 0.25 : film ? 0.25 + rnd() * 0.3 : (mud ? 0.02 : 0.014) + rnd() * rnd() * 0.045 * (0.5 + wetness), (mist ? 1 : film ? 0.5 : 0) + mud);
+            }
+            if (owed[w * 4 + 3] > 10) owed[w * 4 + 3] = 0;
+          } else owed[w * 4 + 3] = 0;
+          if (!(deep > 0.02 || (fine > 0.05 && v > 11)) || fast <= 0) { was[w] = deep; owed[w * 4] = owed[w * 4 + 1] = owed[w * 4 + 2] = 0; continue; }
           const y = world.groundAt(x, z, car.y + 0.4) + 0.03, k = detail * (phone ? 0.45 : 1);
           // (the wheel's own way out: away from the car, and a rear wheel's a little more behind it)
           const ox = sx * side, oz = sz * side;
@@ -179,24 +199,24 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
           if (deep > 0.15 && was[w] <= 0.15) for (let n = Math.round(BURST * deep * fast * k); n > 0; n--) drop(true);
           if (deep > 0.15 && was[w] <= 0.15) for (let n = Math.round(4 * deep * fast * k); n > 0; n--) sheet();
           was[w] = deep;
-          owed[w * 3 + 2] += SHEETS * deep * fast * k * dt;
-          while (owed[w * 3 + 2] >= 1) { owed[w * 3 + 2] -= 1; sheet(); }
-          owed[w * 3] += DROPS * deep * fast * k * dt;
-          owed[w * 3 + 1] += MIST * Math.max(deep, 0.35 * fine * Math.min(1, v / 25)) * fast * k * dt;
+          owed[w * 4 + 2] += SHEETS * deep * fast * k * dt;
+          while (owed[w * 4 + 2] >= 1) { owed[w * 4 + 2] -= 1; sheet(); }
+          owed[w * 4] += DROPS * deep * fast * k * dt;
+          owed[w * 4 + 1] += MIST * Math.max(deep, 0.35 * fine * Math.min(1, v / 25)) * fast * k * dt;
           let most = 10;
-          while (owed[w * 3] >= 1 && most-- > 0) { owed[w * 3] -= 1; drop(false); }
-          while (owed[w * 3 + 1] >= 1) {
-            owed[w * 3 + 1] -= 1;
+          while (owed[w * 4] >= 1 && most-- > 0) { owed[w * 4] -= 1; drop(false); }
+          while (owed[w * 4 + 1] >= 1) {
+            owed[w * 4 + 1] -= 1;
             put(x + (rnd() - 0.5) * 0.3 - fx * 0.2, y + 0.1, z + (rnd() - 0.5) * 0.3 - fz * 0.2,
               wvx * 0.55 + ox * (0.5 + rnd() * 1.5) + (rnd() - 0.5), 0.8 + rnd() * 1.6 + v * 0.03, wvz * 0.55 + oz * (0.5 + rnd() * 1.5) + (rnd() - 0.5),
               0.16 + rnd() * 0.2, 1);
           }
-          if (owed[w * 3] > 12) owed[w * 3] = 0;
+          if (owed[w * 4] > 12) owed[w * 4] = 0;
         }
       }
       if (hi >= lo) {
         // (only the drops written this frame go to the card)
-        for (const a of [aPos, aVel, aInfo]) { a.clearUpdateRanges?.(); a.addUpdateRange(lo * 3, (hi - lo + 1) * 3); a.needsUpdate = true; }
+        for (const a of [aPos, aVel, aInfo]) { a.addUpdateRange(lo * 3, (hi - lo + 1) * 3); a.needsUpdate = true; }      // (three.js empties the ranges once sent)
         lo = N; hi = -1; last = clock;
       }
       points.visible = clock - last < MIST_LIFE + 0.1;

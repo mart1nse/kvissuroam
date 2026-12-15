@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
 import { createLook } from './look.js';
-import { createReflect, carFacing, CAR_FACING } from './reflect.js';
+import { createReflect, carFacing, CAR_FACING, envFade } from './reflect.js';
 import { createTerrain, SHEEN, DAMP } from './world/terrain.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
@@ -802,6 +802,12 @@ const MIRROR = { value: 2 };
 // (and how much of it by the way a surface faces on the car: the side windows less, the boot lid and tail lamps more,
 // carFacing in src/reflect.js; ?facing=0 every surface alike. Lines in three.js's own chunks, before any program is made)
 if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('carside') ?? CAR_FACING.side), rear: +(params.get('carrear') ?? CAR_FACING.rear), rglass: +(params.get('rglass') ?? CAR_FACING.rglass), low: +(params.get('carlow') ?? CAR_FACING.low) });
+// (the paint and the standing water fade from the round before to the new one, so half as many rounds look as smooth:
+// five a second on a computer, ENV_FADE in src/reflect.js; ?mirrorfade=0 ten rounds a second and no fade. Martin's Mac
+// in fullscreen, 15 Dec 2026: smooth only with the far trees, the mirror and the wet ground all lighter)
+const MIRROR_FADE = REFLECT_ON && !isTouch && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
+if (MIRROR_FADE) envFade();
+const MIRROR_RATE = isTouch ? 0.6 : MIRROR_FADE ? 0.5 : 1;
 // (the damp patches off the racing line and the puddles in the grass, DAMP in src/world/terrain.js: the look's `damp`,
 // `?damp=0` without; its picture of 512 pixels comes once, at the page's start, and goes to the card as pictures do)
 const DAMP_ON = SHEEN_ON && params.get('damp') !== '0';
@@ -959,7 +965,7 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 // thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REFLECT_PHONE ? 0.6 : 1, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
 // Holding the screen's refresh (src/hold.js; ?hold=0 off; Martin, 15 Dec 2026: "optimizing on the real life fps for the
 // player and not just what game sends, but what player eventually sees"): while frames keep landing at the card's
 // limit, a computer whose card can be timed gives up, least visible first, the car's mirror at ten looks a second
@@ -967,7 +973,7 @@ const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: REF
 // the card did after it and given back when there is room. On any level, HIGH too: a frame shown twice is seen, a
 // frame a twelfth less sharp is not. [what the options window says, giving it up, taking it back]
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
-  reflect && ['the mirror at half its rate', () => { reflect.rate = 0.5; }, () => { reflect.rate = 1; }],
+  reflect && ['the mirror at half its rate', () => { reflect.rate = MIRROR_RATE / 2; }, () => { reflect.rate = MIRROR_RATE; }],
   look && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
 ].filter(Boolean);

@@ -68,6 +68,8 @@ for (const [name, q, phone, on, samples] of CASES) {
   // (the HUD out of the picture, as tools/rapla-look-shots.mjs)
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
   await p.waitForTimeout(3000);
+  // (a computer's mirror goes five rounds a second since its fade, twelve frames a round: in software that is many seconds)
+  await p.waitForFunction(() => !__game.reflect?.on || __game.reflect.rounds > 0, null, { timeout: 90000 }).catch(() => {});
   const r = await p.evaluate((names) => {
     const g = __game, gl = g.renderer.getContext(), f = g.look?.frame;
     return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, mirrors: g.reflect ? { on: g.reflect.on, rounds: g.reflect.rounds, holds: g.reflect.holds } : null, glError: gl.getError(), values: Object.fromEntries(names.map((k) => [k, g.lookGet(k)])) };

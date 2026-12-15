@@ -410,7 +410,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` on any rung at
   full sharpness; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
   than the actual world"). A look round from the car, five pictures of 512 pixels, one a frame, written over the sky's
-  picture in the one environment every material reads; six frames a round, ten a second (he: "10 on computer ... 6 on phones"). Desktops on the levels with the full
+  picture in the one environment every material reads; six frames a round, ten a second (he: "10 on computer ... 6 on phones"). Since 15 Dec a computer goes five rounds a second and the paint and the standing water fade from the round before to the new one over each round (`ENV_FADE` in `src/reflect.js`: the picture shown before the last change is the third picture, `rest`, untouched for a round; the programs read both, nothing is written for it; `?mirrorfade=0` ten rounds and no fade), and the look straight up is drawn every third round (`lazyUp`, `?lazyup=0`): his Mac in fullscreen stuttered with the far trees, the mirror and the wet ground on, smooth with all three off. Desktops on the levels with the full
   shadow (`fxReflect` in `applyFx`); phones since the same evening (he: "Car reflections on phone?") a lighter one,
   `REFLECT_PHONE`: pictures of 256 pixels, three looks in five frames, a thinner scene (`REFLECT_THIN_PHONE`), on the
   rungs with the phone's shadow, which a phone only climbs to in the garage or under GETTING READY. What keeps it free of hitches and light:

@@ -6,10 +6,10 @@
 // colour. One program of its own for each kind of material it is given to; only on pages with the richer look, where
 // the haze is near enough to show it (other cities draw as they did).
 import * as THREE from 'three';
-import { RICH_LOOK } from './city.js';
+import { RICH_LOOK, RICH_TOWN } from './city.js';
 
 export function fogBlack(m) {
-  if (!RICH_LOOK) return m;
+  if (!RICH_LOOK && !RICH_TOWN) return m;
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace(/fogColor/g, 'vec3( 0.0 )')); };
   m.customProgramCacheKey = () => 'fog-black';
   return m;

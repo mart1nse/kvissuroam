@@ -12,6 +12,7 @@
 //   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
 //   audru     the whole look at the Audru circuit (?rich=1 on a Pärnu page), smoothed and as a phone; and Pärnu without it
 //   tartu     the look's light part in Tartu (?rich=1 on a Tartu page: the finish and a town's haze), smoothed and as a phone
+//   tallinn   the same in Tallinn (?rich=1 on a Tallinn page), smoothed and as a phone
 //   without   the same Rapla page without the finish (?look=0), smoothed: what the others are held against
 //   tuned     the trial's sliders, a numbered option and single values from the address
 //             (?tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2), then the panel's option buttons pressed
@@ -40,17 +41,20 @@ const CASES = [
   // (Tartu's trial of the look's light part, ?rich=1 on a Tartu page, 15 Dec 2026: the finish and a town's haze, no mirror)
   ['tartu', 'city=tartu&rich=1&aatest', false, true, 4],
   ['tartuPhone', 'city=tartu&rich=1', true, true, 0],
+  // (and Tallinn's, the same look, ?rich=1 on a Tallinn page, 15 Dec 2026 late)
+  ['tallinn', 'city=tallinn&rich=1&aatest', false, true, 4],
+  ['tallinnPhone', 'city=tallinn&rich=1', true, true, 0],
   ['tuned', `${RAPLA}&aatest&tune=1&opt=2&set=glow:1.5,haze1:300,streak:2.5,blur:1.2,nonsense:4`, false, true, 4],
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
-const NAMES = ['glow', 'blur', 'haze1', 'haze2', 'streak', 'gloss', 'mirror', 'damp', 'puddle', 'pudamt', 'gravel', 'film', 'line', 'rough', 'patch', 'dew', 'dewamt', 'dusk', 'shaft', 'lens', 'cloud', 'amber', 'mist', 'fdark', 'fgrain', 'dust', 'speck', 'leaves', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
-const OPT2 = { glow: 0.25, blur: 0.85, haze1: 270, haze2: 450, streak: 1.2, gloss: 0.1, mirror: 2.8, shaft: 3.8, lens: 1.2, cloud: 1, amber: 0.5, damp: 0.5, puddle: 1.5, pudamt: 1, gravel: 0.65, film: 0.1, line: 0.15, rough: 0.25, patch: 1, dew: 1.4, dewamt: 0.65, dusk: 0.55, mist: 0.1, fdark: 0.2, fgrain: 0.05, dust: 3.5, speck: 0.1, leaves: 1, curve: 0.56, sat: 0.9, vig: 1.4, haze0: 0, knee: 0.87, spread: 0.3, green: 0.3, grain: 0.012 };
+const NAMES = ['glow', 'blur', 'dof', 'haze1', 'haze2', 'streak', 'gloss', 'mirror', 'damp', 'puddle', 'pudamt', 'gravel', 'film', 'line', 'rough', 'patch', 'dew', 'dewamt', 'dusk', 'shaft', 'lens', 'cloud', 'amber', 'mist', 'fdark', 'fgrain', 'dust', 'speck', 'leaves', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
+const OPT2 = { dof: 0, glow: 0.25, blur: 0.85, haze1: 270, haze2: 450, streak: 1.2, gloss: 0.1, mirror: 2.8, shaft: 3.8, lens: 1.2, cloud: 1, amber: 0.5, damp: 0.5, puddle: 1.5, pudamt: 1, gravel: 0.65, film: 0.1, line: 0.15, rough: 0.25, patch: 1, dew: 1.4, dewamt: 0.65, dusk: 0.55, mist: 0.1, fdark: 0.2, fgrain: 0.05, dust: 3.5, speck: 0.1, leaves: 1, curve: 0.56, sat: 0.9, vig: 1.4, haze0: 0, knee: 0.87, spread: 0.3, green: 0.3, grain: 0.012 };
 // (option 1: the values as the code has them; a Rapla page opens with option 2 since 14 Dec 2026, LOOK_START)
 // the fog's end on a page with a place's haze: the haze's end, or with far trees kept (haze2 past haze1) whole metres
 // to there with the thick part's end as the share after the point (fitFar in src/main.js; up to a quarter further
 // for a camera with the sun at its back)
 const hazeAt = (far, h1, h2) => (h2 > h1 ? Math.abs(Math.floor(far) - h2) < 1.5 && (far % 1) * Math.floor(far) > h1 - 3 && (far % 1) * Math.floor(far) < Math.min(h2 * 0.96, h1 * 1.25) + 3 : Math.abs(far - h1) < 1);
-const OPT1 = { glow: 0.9, blur: 0.6, haze1: 420, haze2: 0, streak: 1, gloss: 1.7, mirror: 2, damp: 1, puddle: 1, gravel: 0.8, film: 0.3, line: 1, rough: 0, patch: 0, dew: 0.5, dewamt: 1, pudamt: 1, dusk: 0, shaft: 0.8, lens: 0.5, cloud: 0.7, amber: 0.35, mist: 0, fdark: 0, fgrain: 0, dust: 1, speck: 0.35, leaves: 1, curve: 0.4, sat: 1.08, vig: 0.6, haze0: 12, knee: 0.72, spread: 0.7, green: 0.34, grain: 0.026 };
+const OPT1 = { dof: 0, glow: 0.9, blur: 0.6, haze1: 420, haze2: 0, streak: 1, gloss: 1.7, mirror: 2, damp: 1, puddle: 1, gravel: 0.8, film: 0.3, line: 1, rough: 0, patch: 0, dew: 0.5, dewamt: 1, pudamt: 1, dusk: 0, shaft: 0.8, lens: 0.5, cloud: 0.7, amber: 0.35, mist: 0, fdark: 0, fgrain: 0, dust: 1, speck: 0.35, leaves: 1, curve: 0.4, sat: 1.08, vig: 0.6, haze0: 12, knee: 0.72, spread: 0.7, green: 0.34, grain: 0.026 };
 const alike = (a, b) => NAMES.every((k) => Math.abs(a[k] - b[k]) < 1e-6);
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -165,7 +169,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 43 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 43, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 45 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 45, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);

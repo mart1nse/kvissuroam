@@ -19,6 +19,8 @@ const SHOTS = {
   river: [2300, 3640, Math.atan2(1840 - 2300, -(3080 - 3640))],
   raadi: along(STAGE, 360),
   stage: along(STAGE, 530),
+  // a painted house front seen along it (Pepleri's white 1950s block: its windows, for the window mirrors)
+  front: [1188, 3318, Math.atan2(30, -54)],
   street: [1500, 2500, Math.atan2(1575 - 1500, -(2260 - 2500))],
 };
 const args = process.argv.slice(2), out = args.shift();

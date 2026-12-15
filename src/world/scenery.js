@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
 import { fadeInto } from '../reflect.js';
-import { TALLINN, RAPLA, RICH_LOOK } from '../city.js';
+import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { lapBeside } from './tln/lapnear.js';
 import { treeBags } from './tln/treebags.js';
 import { trimTree } from './tln/treetrim.js';
@@ -632,7 +632,7 @@ const WAYS = 8, SHADE_MARGIN = 16;
 // trees' shadows were 130 thousand of a frame's triangles, to a shadow whose texels are 7 cm): the flat tree's sheets,
 // cut by the picture's cover, the same matrices. On the rich look's pages (Rapla, Audru's trial); `?treeshade=leafy`
 // the leafy trees' own.
-const FLAT_SHADE = RICH_LOOK && !/[?&]treeshade=leafy/.test(typeof location === 'undefined' ? '' : location.search);
+const FLAT_SHADE = (RICH_LOOK || RICH_TOWN) && !/[?&]treeshade=leafy/.test(typeof location === 'undefined' ? '' : location.search);
 let shadeBox = null;            // { target, offset, half }: the sun's target (it goes with the car), the sun from there, half the box's width
 export function treeShadowBox(target, offset, half = 70) { shadeBox = target ? { target, offset, half } : null; }
 function shadowOnlyNear() { this.count = this.userData.shade; }
@@ -1093,11 +1093,50 @@ const WATER_KINDS = {
   sea: { rough: 0.07, scale: 0.16, chop: 1, fine: 2.3, drift: [0.012, 0.009] },
 };
 const WATER_AT = { value: new THREE.Vector4(0, 0, 0, 0) };
+// what the environment is given (1 / the look's `mirror` where the look round writes it that much brighter for the
+// cars' paint, as the pools' DAMP.gain), and the true mirror's picture (watermirror.js puts its own in, `useMirror`)
+export const WATER_GAIN = { value: 1 };
+const WATER_MIRROR = { tex: { value: null }, mat: { value: new THREE.Matrix4() }, on: { value: new THREE.Vector4() } };
+export function useMirror(U) { WATER_MIRROR.tex = U.tex; WATER_MIRROR.mat = U.mat; WATER_MIRROR.on = U.on; }
+// The clear water's ripples (Martin, the same night, of the first ?water=1: "this kind of woven look to it? like squares
+// ... increase the real life look of the swirls, they should be less even in places and some parts are really still"):
+// the vaporwave ripples are a few even sines, which read as a weave on a mirror. These are noise, swirled by a broader
+// noise first, with no line of their own; and in the cover a third, broad noise that says how stirred the water is
+// there (read over 190 m, `still` in the program): glassy patches, ruffled ones, and the rest between. 256 pixels,
+// every part repeating with the picture so it tiles; made once at start (a few milliseconds).
+function swirlTexture() {
+  const n = 256, hash = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  // tileable value noise: `p` cells across the picture
+  const noise = (x, y, p, s) => {
+    const fx = (x / n) * p, fy = (y / n) * p, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty), m = (v) => ((v % p) + p) % p;
+    const a = hash(m(ix), m(iy), s), b = hash(m(ix + 1), m(iy), s), c = hash(m(ix), m(iy + 1), s), d = hash(m(ix + 1), m(iy + 1), s);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  };
+  const H = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    // swirled: the fine noise read where a broad one pushes it
+    const wx = x + (noise(x, y, 4, 7) - 0.5) * 70, wy = y + (noise(x, y, 4, 9) - 0.5) * 70;
+    H[y * n + x] = noise(wx, wy, 8, 1) * 0.55 + noise(wx, wy, 16, 2) * 0.3 + noise(wx * 1.0, wy, 32, 3) * 0.16 + noise(x, y, 64, 4) * 0.06;
+  }
+  const data = new Uint8Array(n * n * 4), at = (x, y) => H[(((y + n) % n) * n) + ((x + n) % n)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = at(x + 1, y) - at(x - 1, y), dy = at(x, y + 1) - at(x, y - 1), i = (y * n + x) * 4;
+    data[i] = Math.max(0, Math.min(255, 128 + dx * 900)); data[i + 1] = Math.max(0, Math.min(255, 128 + dy * 900)); data[i + 2] = 255;
+    const st = noise(x, y, 3, 11) * 0.65 + noise(x, y, 6, 12) * 0.35;
+    data[i + 3] = Math.round(Math.max(0, Math.min(1, (st - 0.3) / 0.4)) * 255);
+  }
+  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
 function clearWater(normalMap, kind) {
   const K = WATER_KINDS[kind];
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0x0b1416, roughness: K.rough, metalness: 0, ior: 1.33, transparent: true, opacity: 0.82,
-    normalMap, normalScale: new THREE.Vector2(K.scale, K.scale), envMapIntensity: 0.8,
+    normalMap, normalScale: new THREE.Vector2(K.scale, K.scale), envMapIntensity: 1,
   });
   mat.userData.fine = { value: new THREE.Vector4(K.fine, 0, 0, K.chop) };
   mat.userData.drift = K.drift;
@@ -1109,12 +1148,43 @@ function waterHook(shader) {
   THREE.MeshPhysicalMaterial.prototype.onBeforeCompile?.call(this, shader);
   shader.uniforms.uWaterFine = this.userData.fine;
   shader.uniforms.uWaterAt = WATER_AT;
+  shader.uniforms.uWaterGain = WATER_GAIN;
+  shader.uniforms.tWaterMirror = WATER_MIRROR.tex; shader.uniforms.uWaterMirrorM = WATER_MIRROR.mat; shader.uniforms.uWaterMirror = WATER_MIRROR.on;
+  // (three.js puts its chunks in after this hook: the two changed here are put in first, as they stand now, the
+  // fade of src/reflect.js in them)
+  const C = THREE.ShaderChunk;
+  let f = shader.fragmentShader
+    .replace('#include <envmap_physical_pars_fragment>', C.envmap_physical_pars_fragment)
+    .replace('#include <normal_fragment_maps>', C.normal_fragment_maps);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vWaterW;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvWaterW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vWaterW;\nuniform vec4 uWaterFine;\nuniform vec4 uWaterAt;')
-    .replace('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
+  const want = [];
+  const put = (a, b) => { if (!f.includes(a)) want.push(a.slice(0, 40)); f = f.replace(a, b); return put; };
+  put('#include <common>', `#include <common>
+varying vec3 vWaterW;
+uniform vec4 uWaterFine;
+uniform vec4 uWaterAt;
+uniform float uWaterGain;
+uniform sampler2D tWaterMirror;
+uniform mat4 uWaterMirrorM;
+uniform vec4 uWaterMirror;
+vec4 gWaterMirror = vec4( 0.0 );
+// the true mirror's picture back to light (as src/reflect.js's \`light\`: sRGB steps, ACES's curve run backwards)
+vec3 waterLight( vec4 t ) {
+	vec3 c = clamp( t.rgb / max( t.a, 0.004 ), 0.0, 1.0 );
+	c = mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, c ) );
+	const mat3 OUT_INV = mat3( 0.643038, 0.059269, 0.005962, 0.311187, 0.931436, 0.063929, 0.045775, 0.009295, 0.930118 );
+	const mat3 IN_INV = mat3( 1.764741, -0.147028, -0.036337, -0.675778, 1.160252, -0.162436, -0.088963, -0.013224, 1.198773 );
+	vec3 y = clamp( OUT_INV * c, 0.0, 0.97 );
+	vec3 A = 0.983729 * y - 1.0, B = 0.432951 * y - 0.0245786, C = 0.238081 * y + 0.000090537;
+	vec3 v = ( - B - sqrt( max( B * B - 4.0 * A * C, 0.0 ) ) ) / ( 2.0 * A );
+	return max( IN_INV * v, 0.0 ) * uWaterMirror.w;
+}`);
+  put('return envMapColor.rgb * envMapIntensity;', `envMapColor.rgb *= uWaterGain;
+			envMapColor.rgb = mix( envMapColor.rgb, waterLight( gWaterMirror ), gWaterMirror.a );
+			return envMapColor.rgb * envMapIntensity;`)
+  put('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
 			if ( uWaterAt.w > 0.0 ) {
 				vec2 o = vWaterW.xz - uWaterAt.xz, d = reflectVec.xz;
 				float dd = dot( d, d );
@@ -1123,17 +1193,31 @@ function waterHook(shader) {
 					float t = ( - b + sqrt( max( b * b - dd * c, 0.0 ) ) ) / dd;
 					reflectVec = normalize( vWaterW + reflectVec * t - uWaterAt.xyz );
 				}
-			}`)
-    .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
-      'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\n\tmapN.xy += ( texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * uWaterFine.x + uWaterFine.yz ).xy * 2.0 - 1.0 ) * uWaterFine.w;\n\tmapN.xy /= 1.0 + length( vViewPosition ) * 0.02;')
-    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+			}`);
+  put('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+      `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+	mapN.xy += ( texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * uWaterFine.x + uWaterFine.yz ).xy * 2.0 - 1.0 ) * uWaterFine.w;
+	float still = smoothstep( 0.15, 0.85, texture2D( normalMap, mat2( 0.6, 0.8, -0.8, 0.6 ) * vNormalMapUv * 0.088 + uWaterFine.yz * 0.07 ).a );
+	mapN.xy *= mix( 0.06, 1.5, still ) / ( 1.0 + length( vViewPosition ) * 0.02 );`);
+  // the true mirror (src/world/watermirror.js): read through the matrix it was drawn by, bent a little by the
+  // ripples, only on water of the plane it was drawn for and inside its picture
+  put('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
+	if ( uWaterMirror.x > 0.0 && abs( vWaterW.y - uWaterMirror.z ) < 0.3 ) {
+		vec4 mp = uWaterMirrorM * vec4( vWaterW, 1.0 );
+		vec2 mu = mp.xy / mp.w + ( normal.xy - nonPerturbedNormal.xy ) * uWaterMirror.y * 0.1;
+		vec2 edge = min( mu, 1.0 - mu );
+		gWaterMirror = texture2D( tWaterMirror, mu ) * smoothstep( 0.0, 0.03, min( edge.x, edge.y ) );
+	}`);
+  put('#include <opaque_fragment>', `#include <opaque_fragment>
 	gl_FragColor.a = mix( gl_FragColor.a, 1.0, pow( 1.0 - saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) ), 4.0 ) );`);
+  if (want.length) console.warn('clear water: lines not found', want);
+  shader.fragmentShader = f;
 }
 
 // clear: the clear water above (?water=1), else the vaporwave water as it was
 export function createWater(world, { clear = false } = {}) {
   const group = new THREE.Group();
-  const normalMap = ripplesTexture();
+  const normalMap = clear ? swirlTexture() : ripplesTexture();
   normalMap.repeat.set(0.06, 0.06);
   const mat = clear ? null : new THREE.MeshPhysicalMaterial({
     color: 0x24305e, roughness: 0.12, metalness: 0.55, transparent: true, opacity: 0.9,
@@ -1165,7 +1249,8 @@ export function createWater(world, { clear = false } = {}) {
       geo.computeBoundingSphere();
       const c = geo.boundingSphere.center, key = w.river ? 'river' : geo.boundingSphere.radius > 600 ? `own${cells.size}` : `${Math.floor(c.x / 1500)},${Math.floor(c.z / 1500)}`;
       let cell = cells.get(key);
-      if (!cell) cells.set(key, cell = { pos: [], nor: [], uv: [], idx: [], n: 0 });
+      if (!cell) cells.set(key, cell = { pos: [], nor: [], uv: [], idx: [], n: 0, lo: Infinity, hi: -Infinity });
+      cell.lo = Math.min(cell.lo, w.level); cell.hi = Math.max(cell.hi, w.level);
       const gi = geo.index.array, base = cell.n;
       cell.pos.push(geo.attributes.position.array); cell.nor.push(geo.attributes.normal.array); cell.uv.push(geo.attributes.uv.array);
       const shifted = new Uint32Array(gi.length);
@@ -1190,6 +1275,8 @@ export function createWater(world, { clear = false } = {}) {
     const mesh = new THREE.Mesh(geo, kinds ? kinds[key === 'river' ? 'river' : key.startsWith('own') ? 'sea' : 'pond'] : mat);
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 2;
+    // (the water's level, for the true mirror; a square's ponds at several levels have none)
+    mesh.userData.level = cell.hi - cell.lo < 0.05 ? cell.lo : NaN;
     group.add(mesh);
   }
   const inside = (ring, x, z) => {

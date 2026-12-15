@@ -385,6 +385,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     the way it looks: none from the side views, from high over the car (the C view), while the view comes down to the
     car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. They go with the
     glow's rungs. What they cost a phone's card is not known either: `?set=blur:0` is the page without.
+  - The lens blur (the look's `dof`, LENS BLUR, 0 as it stands; `?dofshow=1` shows the distances; Martin, 15 Dec 2026:
+    "car in focus (perhaps just slightly getting blurry reaching the front of the car), and then more farther away out
+    of focus and on edges"): how near each surface is goes into the frame's alpha through three.js's own fog lines in
+    every material that is not see-through (`DOF` in `src/look.js`, one shared plain object as `FOG_PATCH` is: a
+    THREE.Vector2 would be copied into each material), only while the frame is drawn with the blur on; the sky writes
+    0 and the frame is cleared to 0. Near is the high end, so a see-through thing blended over another, or a material
+    without fog, only ever reads nearer and sharper. The finish blends towards a quarter and an eighth soft copy (two
+    small passes, only with the slider over 0) by how far a pixel stands behind the car, so a wall beside the car stays
+    sharp. Nothing else may write or read the frame's alpha. No program is added; it goes with the glow's rungs.
   - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
     `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the
@@ -619,16 +628,19 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - The fog's own look (the look's `fdark` and `fgrain`; he: "add a grain and darkness slider to it ... more coarser
   grain perhaps and configure the brightness"): `fdark` darkens the fog's colour (`fogPut` in `src/main.js`), and
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of
-  depth there, so a thing of the fog's own colour grains too).
+  depth there, so a thing of the fog's own colour grains too). And `fsat` (FOG COLOUR, 1 as it stands; he: "reduce the color to more of
+  a grey fog") draws the fog's colour towards its own brightness, 0 grey, up to 1.5 more coloured (`FOG_SAT`, `fogPut`).
 - Patchy fog (the look's `fpatch`, PATCHY FOG, 0.6 at Rapla and 0 elsewhere as it stands; `FOG_PATCH` in `src/main.js`;
   he, with pictures of fog banks in a valley and low cloud between pines: "is it possible to make it patchy as well? perhaps
   some slider to test a general patchiness and real life cloud-y formations"): lines in three.js's own fog chunks on every
-  page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added. The
-  fog's thickness on the way to a pixel is read from three sizes of noise over the ground (175, 70 and 23 m) at three
-  places along it, drifting on a slow wind and turning slowly in it, thicker low down, brushed aside round the car (its
-  pattern pushed out from the camera, no bank or gap within 5 to 28 m: he, "let it not affect you once you drive into
-  it (sort of brushes away to one side etc.)"); the haze is thinned in the gaps and thickened in the banks, and a
-  bank adds fog of its own where the haze is still thin. One uniform object shared by all materials (`fogPatch`, put into
+  page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added.
+  Since 16 Dec it is little clouds of fog low between the trees with clear air round them, the haze itself left as it
+  is (he: "dont really see the patchy fog ... cranking it up just adds more of it seems in general. would like to see
+  like little clouds/areas of fog added"): six steps along the way to each pixel from 6 to 180 m, a cloud wherever two
+  sizes of noise over the ground (30 and 11 m) stand high, up to some 10 m over the camera, drifting and turning slowly
+  on the wind and brushed aside round the car (pattern pushed out within 25 m, none within 6 m; he: "let it not affect
+  you once you drive into it (sort of brushes away to one side etc.)"). About 50 noise reads a fogged pixel at most:
+  the slider is what it costs. One uniform object shared by all materials (`fogPatch`, put into
   `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
   earlier reads 0 and stays plain); the lines skip themselves at 0.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
@@ -784,6 +796,24 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the mirroring to the road too ... tarmac mirror (thin), mirror on the racing line, mirror patchiness (broad)"): the
   tracks' `film`, `line`, `rough` and `patch` on a Tartu page (`FILM_ON`), a dry road's mirror with no damp, dew or
   puddles; `line` only on the Toomemägi lap, where its gloss picture is.
+- Tallinn has Tartu's look (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the
+  same way to tallinn too, with same parameters, etc. track specific stuff both for velodrome and pirita kose"). Tallinn is
+  live, so only with `?rich=1` (`RICH_TALLINN` in `src/city.js`; code that is the same for both towns asks `RICH_TOWN`):
+  Tartu's one line of values (`LOOK_OPTS[2]` under `RICH_TOWN`), its haze, mirror, dry gloss and the road's thin mirror.
+  The racing line's picture is both laps' in one, `public/data/tln/pirita-gloss.png` (2048 by 1024 px over 2432 by 1216 m,
+  the lap and the velodrome inside it; `python3 tools/race/pirita-gloss.py` after either line's bake; `DAMP_PIC.asp` is its
+  height to its width, read by the ground as `DAMP.asp`). The velodrome's banked track is a model of its own, not the
+  ground, so the gloss, the sun's streak, the thin mirror in patches and the line's less of them are lines in its own
+  program (`src/world/tln/velosheen.js`; the tunnels' floors keep the plain one). `node tools/tallinn-look-shots.mjs <dir>`
+  takes the lap's and the velodrome's views (`q=rich=0` without); `tools/look-test.mjs` has a Tallinn case.
+
+  The houses' windows mirror the street (`src/glass.js`, `GLASS_ON` in `src/main.js`; the look's `glass`, WINDOW MIRRORS;
+  `?glass=0`; he, 16 Dec 2026: "tartu windows and glass to mirror as well?"): nothing marks a painted pixel as glass, so
+  a plain (Lambert) material takes the environment where its colour is a dark blue or violet on an upright surface,
+  within 220 m, by lines behind a define the kind's shared hook sets (`MeshLambertMaterial.prototype.onBeforeCompile`:
+  no program more; a material with a hook of its own is left plain). A dark blue-grey pole mirrors too. And the
+  street lamps in the haze (`LAMP_HAZE`), `fogBlack` and the trees' shadows from their flat pictures (`FLAT_SHADE`) are
+  the towns' looks' too (`RICH_TOWN`, Tartu and Tallinn): two programs more.
 
 - Clear mirror water, every city behind `?water=1` (Martin, 15 Dec 2026: "the vaporwave water was one of the main
   highlights initially, but perhaps this would be a great option to add immersion and realism as it is essentially a
@@ -791,8 +821,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   ponds nearly glassy, the river a fine ripple, the sea and big lakes a light chop (a second read of the one ripple
   picture, turned), the ripples calming with distance. It reads the one environment the paint reads, and where the car's
   look round is kept up it reads it as seen from where that round was taken (`envAt`, `reflect.at`), so the banks stand
-  about where they are. No picture, no drawing, no program more than the old water's. Without the look round it mirrors
-  the sky alone.
+  about where they are. Without the look round it mirrors the sky alone.
+  Round two the same evening (he, at a Tartu bridge: "any structures in the water (liek the bridge and the parts it is
+  sitting on) should also be mirrored ... this kind of woven look to it? like squares ... they should be less even in
+  places and some parts are really still", then "add all the tweaks directly under rich=1, no water tags needed"): every
+  page with the richer look has it (`WATER_CLEAR` in `src/main.js`; `?water=1` elsewhere). The ripple picture of clear
+  water is swirls of warped noise (`swirlTexture`, 256 px), its alpha the stillness: broad still stretches where the
+  ripples go to a twentieth. The water reads the cube at 1/`mirror` (`WATER_GAIN`, as the pools' `DAMP.gain`). And a
+  true mirror on computers (`src/world/watermirror.js`; `?watermirror=0` the cube alone): the scene drawn once more,
+  thinned (`WATER_THIN`, through `haze.aside`), from under the plane of the nearest level water in view within 600 m,
+  into a picture of half the frame (about 4 MB at 1080p), read projectively by the water with the swirls bending it;
+  the cube stays where it has no picture. It gives way to a frame that sent something, and is a `HOLD` step after the
+  car's mirror. No program more (Tartu 89/89 with and without); about 100 more pieces a frame while water is in view.
+  GOTCHA: a material's `onBeforeCompile` sees `#include <...>` lines unexpanded, so a replace inside a chunk's text
+  does nothing unless the include is expanded first (`waterHook` does, and warns of a line it did not find): the first
+  round's parallax, second ripple and calming never ran.
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

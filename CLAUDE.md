@@ -308,7 +308,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   passes over pictures of a sixteenth of the screen and less. Rules that keep it free of hitches:
   - That picture is marked `isXRRenderTarget`, so three.js draws into it with the very programs made ready for the screen.
     Never draw the scene into a plain render target while somebody drives: every material would get a second program at
-    its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus four.
+    its first drawing there, a hitch each. `renderer.info.programs` with the finish on is the count without it plus five (the fifth is the lens's one pixel, below).
   - This machine never draws as his computers do: it draws in software, and the game gives software drawing no edge
     smoothing. Minutes after the finish went out his desktop showed the HUD over a black frame ("whoopsie, black
     screen"): with edge smoothing the frame's picture had a buffer of one format and a texture of another, which a
@@ -334,6 +334,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the
     sun, not over the car, and with the glow's rungs. An even pattern sets the reads off, the same in every frame
     (a changing one sparkled).
+  - The lens shuts down for an open sun (`LENS`, `tLens`; he, 15 Dec: "when the sun is fully in front then the through
+    the woods effect is awesome. however if there is no obstruction, perhaps try to tone it down", then "in some sort
+    of a transition as well like a camera lens would react ... less light is being let in"): one pass more over ONE
+    pixel, which reads the bright parts' picture at five places round the sun (how much of the disc is open) and moves
+    a kept value towards it at an even pace, shut in 1.2 s and open again in 2.5. The finish reads that pixel: the
+    shafts a quarter, the fog's light round the sun a third and the glow two thirds while shut. A fifth program, made
+    ready with the rest. No slider yet. A value that is to change over time in the finish is kept this way, in a
+    pixel, never read back to the page.
   - A phone draws the frame a quarter less sharp than its level asks and the finish stretches it (`canvasDpr` in
     `src/main.js`; `?lookdown=1` the frame as sharp as the level): the scene's drawing saved is about what the pass costs.
     No frame rate can be measured without a graphics card: what the pass costs a real phone is read in the options
@@ -673,6 +681,15 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   a bend's tyres are now moved to a metre from the border wherever it runs, counted from the gravel as it is seen
   (`SOFT`, the paint's fade; a bend's fifth figure in `BENDS` is more for the photo's sand), and the low second jump's
   inside tyre is the bend's.
+- The second bend's inside as he drew it, and ski pyramids there (Martin, 15 Dec, a red line on a picture over the bend:
+  "make the grass/gravel line as specified in red, also move the tires accordingly inside the line. also, leave only
+  the middle tire in the apex and replace the other tires with the crosscountry ski pyramids that we have in audru
+  rallycross, this time make them in a lighter neony color"): `EDGE_LINE` in `tools/race/rapla-supermoto.py` is that
+  line on the ground (read off his picture through the tyres' known places), laid evenly along points 73 to 121 as the
+  border less the paint's fade; the bend keeps one tyre, at its apex, and a row of the rallycross's ridges stands just
+  past the edge (`RIDGES` in `supermoto.js`, `createRidges` from `src/race/rxridges.js` loaded only when built, now with
+  `colours` and `glow`: pastel neon pink with a violet word and a cyan sun, a little of it shining unlit). Pushed or
+  driven over as at Audru; H and the garage stand them up (`rplSm.ridges`, `resetRidges` in `src/main.js`).
 - The bridge starts later and the gravel is tidied (Martin, late the same evening, a red line drawn from the paddock's
   ground up to the deck and an outline at its far foot: "add tarmac when coming down the bridge to the light blue area.
   convert the bridge gravel to act as gravel. make the transition from gravel to the bridge ... smoooth, the pridge is

@@ -72,6 +72,28 @@ void main() {
   vec3 s = at(tMap, vUv + uPx * vec2(-0.5, -0.5)) + at(tMap, vUv + uPx * vec2(0.5, -0.5)) + at(tMap, vUv + uPx * vec2(-0.5, 0.5)) + at(tMap, vUv + uPx * vec2(0.5, 0.5));
   gl_FragColor = vec4(sqrt(mix(at(tBase, vUv), s * 0.25, uSpread)), 1.0);
 }`;
+// The lens shutting down for an open sun (Martin, 15 Dec 2026: "when the sun is fully in front then the through the
+// woods effect is awesome. however if there is no obstruction, perhaps try to tone it down", and minutes later: "in some
+// sort of a transition as well like a camera lens would react. once it comes into the picture then there is a
+// transition where less light is being let in"). How open the sun stands is the mean of the bright parts' picture at
+// five places in a ring round it: near none with crowns before it, 0.4 and more over an open horizon. One pixel keeps
+// how far the lens is shut, and moves towards that at an even pace each frame (in bytes, so by whole steps: easing by
+// a share would stop short): shut in a second and a bit, open again in two and a half.
+const LENS = /* glsl */ `
+precision highp float;
+uniform sampler2D tBright, tPrev;
+uniform vec3 uSun;
+uniform vec3 uPace;        // the screen's width over its height, this frame's step shutting, and opening
+void main() {
+  float op = 0.0;
+  for (int i = 0; i < 5; i++) {
+    float an = float(i) * 1.2566 + 0.3;
+    vec3 q = texture2D(tBright, clamp(uSun.xy + vec2(cos(an) / uPace.x, sin(an)) * 0.07, vec2(0.02), vec2(0.98))).rgb;
+    op += max(q.r, max(q.g, q.b)) * 0.2;
+  }
+  float want = uSun.z > 0.0 ? smoothstep(0.14, 0.38, op) * smoothstep(0.0, 0.5, uSun.z) : 0.0, was = texture2D(tPrev, vec2(0.5)).r;
+  gl_FragColor = vec4(vec3(was + clamp(want - was, -uPace.z, uPace.y)), 1.0);
+}`;
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -79,6 +101,7 @@ precision highp float;
 uniform sampler2D tMap;    // the frame, as it would have gone to the screen
 uniform sampler2D tGlow;
 uniform sampler2D tBright; // the glow's second step: the bright parts at an eighth of the size, not spread
+uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
@@ -149,7 +172,9 @@ void main() {
         vec3 q = texture2D(tBright, vUv + to * f).rgb;
         s += q * q * smoothstep(0.75, 0.05, far * (1.0 - f));
       }
-      more += s * (k / 10.0) * vec3(1.0, 0.84, 0.7);
+      // (a quarter of them while the lens is shut down for an open sun: tLens, see LENS; the fog's light round the sun
+      // a third then, and the glow itself two thirds)
+      more += s * (k / 10.0) * (1.0 - 0.75 * texture2D(tLens, vec2(0.5)).r) * vec3(1.0, 0.84, 0.7);
     }
   }
   // The fog lit by the sun (the look's mist; Martin, 14 Dec 2026: "the fog is cool, make sure that when light is coming
@@ -160,7 +185,7 @@ void main() {
     vec3 at = texture2D(tGlow, clamp(uSun.xy, vec2(0.03), vec2(0.97))).rgb;
     float open = smoothstep(0.3, 0.8, max(at.r, max(at.g, at.b)));
     float far = length((uSun.xy - vUv) * vec2(uFlow.w, 1.0));
-    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * 2.0 * (0.8 * exp(-far * far * 3.5) + 0.3 * exp(-far * 1.1)));
+    more += vec3(1.0, 0.74, 0.52) * (uSun.z * uMist * open * (2.0 - 1.3 * texture2D(tLens, vec2(0.5)).r) * (0.8 * exp(-far * far * 3.5) + 0.3 * exp(-far * 1.1)));
   }
   // A lens's streak across the brightest lights: the glow's picture read to both sides, only what is far over the
   // glow's beginning (the sun, a lamp, a brake light near by), a little towards pink as such glass gives it.
@@ -175,7 +200,9 @@ void main() {
     more += s * uLens * vec3(1.0, 0.72, 0.95);
   }
   // (the glow is light added: in about linear light, so it does not grey what it lies over)
-  c = sqrt(c * c + g * g * uGlow + more);
+  // (and the glow itself a third less while the lens is shut down: less light let in)
+  float shut = texture2D(tLens, vec2(0.5)).r;
+  c = sqrt(c * c + g * g * (uGlow * (1.0 - 0.35 * shut)) + more);
   c = c / (1.0 + max(max(c.r, max(c.g, c.b)) - 1.0, 0.0));               // (over white: down, colour kept)
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(c, c * c * (3.0 - 2.0 * c), uCurve);
@@ -222,8 +249,9 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const bright = mat(BRIGHT, { tMap: { value: null }, uPx: v2(), uKnee: { value: look.knee } });
   const down = mat(DOWN, { tMap: { value: null }, uPx: v2() });
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
+  const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) } });
   const fin = mat(FINISH, {
-    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, uPx: v2(), uSharp: { value: look.sharp }, uTime: { value: 0 },
+    tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(), uSharp: { value: look.sharp }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
@@ -242,6 +270,9 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   frame.texture.internalFormat = 'RGBA8';
   const small = (n) => Array.from({ length: n }, () => new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
   const dn = small(3), upT = small(2);          // a quarter, an eighth, a sixteenth; and the way back to a quarter
+  // (the lens's one pixel, written from the one into the other in turn)
+  const lensT = [0, 1].map(() => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }));
+  let lensAt = 0, lensWhen = 0;
   const buf = new THREE.Vector2();
   let w = 0, h = 0;
   function fit() {
@@ -281,7 +312,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // The sun for this frame: where it is across the frame (0 to 1, y up; it may lie outside) and how much the camera
     // faces it (0: not at all, no shafts). The shafts' strength is the look's `shaft`, the lens's streak `lens`; both
     // are read from the glow's picture and go with it.
-    sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); },
+    sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's
@@ -321,6 +352,15 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
             pass(upM, upT[i]); from = upT[i];
           }
         }
+        if (glow) {
+          const now = performance.now(), dt = Math.min(0.1, Math.max(0.004, (now - lensWhen) / 1000));
+          lensWhen = now;
+          lensM.uniforms.tBright.value = dn[1].texture; lensM.uniforms.tPrev.value = lensT[lensAt].texture;
+          lensM.uniforms.uPace.value.set(fin.uniforms.uFlow.value.w, Math.max(1.2 / 255, dt / 1.2), Math.max(1.2 / 255, dt / 2.5));
+          lensAt = 1 - lensAt;
+          pass(lensM, lensT[lensAt]);
+        }
+        fin.uniforms.tLens.value = lensT[lensAt].texture;
         fin.uniforms.tMap.value = frame.texture; fin.uniforms.tGlow.value = from.texture; fin.uniforms.tBright.value = dn[1].texture; fin.uniforms.uPx.value.set(1 / w, 1 / h);
         fin.uniforms.uGlow.value = glow ? look.glow : 0;
         fin.uniforms.uShaft.value = glow ? look.shaft || 0 : 0; fin.uniforms.uLens.value = glow ? look.lens || 0 : 0; fin.uniforms.uMist.value = glow ? look.mist || 0 : 0;

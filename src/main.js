@@ -843,7 +843,8 @@ const LOOK_OPTS = {
   // "save these settings now under option 2 and make 2 default that appears")
   // (and his third, 17:12, with the fog, the dust's size and the leaves: "new defaults")
   // (his line of 14 Dec 23:35 Tallinn: "also new defaults")
-  2: 'glow:0.45,blur:0.85,haze1:500,haze2:0,streak:0.8,gloss:0.1,mirror:2.8,shaft:2,lens:1.2,cloud:1,amber:0.45,damp:0.55,puddle:1.5,gravel:0.65,film:0.05,line:0.25,rough:0.25,patch:1,dew:1.25,dusk:0.6,mist:0.24,fdark:0.35,fgrain:0.05,dust:3.6,speck:0.1,leaves:0,curve:0.58,sat:0.8,vig:1.4,haze0:0,knee:0.92,spread:0.8,green:0.44,grain:0.012',
+  // (his line of 15 Dec 10:02: "new defaults", the haze in to 270 m with the far trees kept to 450)
+  2: 'glow:0.25,blur:0.85,haze1:270,haze2:450,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012',
 };
 // (the Audru circuit's trial, ?rich=1 in Pärnu: Martin's line of 15 Dec 2026 10:02 Tallinn, "new defaults. also do the
 // implementation now in audru too", with two values of its own for open fields and a start that faces the sun: the haze
@@ -2930,6 +2931,7 @@ function openGarage() {
   pirita?.mend();
   rplKart?.mend();                                    // (and Rapla's wrapped bundles)
   rxPlace?.mend();                                    // (and the Audru rallycross's tyre walls)
+  rplSm?.resetRidges();                               // (and the supermoto loop's ski pyramids)
   tartuPronksi?.mend();                               // (and stands the Pirita lap's tyre walls and bridge bollards up again: Martin 1 Dec)
   if (!(raceMode?.ghost && !raceMode?.holding)) car.vx = car.vy = car.yawRate = 0;
   if (here) { board?.follow(here); layoutMenu(); }
@@ -3188,7 +3190,7 @@ function place(pose, keep = false) {
   ermJump?.reset();
   towerLap?.reset();
   if (!keep) audruPlace?.resetCones();            // (the Audru circuit's knocked cones stand again; R leaves them lying)
-  if (!keep) rxPlace?.resetRidges();             // (and the Audru rallycross's cut markers)
+  if (!keep) { rxPlace?.resetRidges(); rplSm?.resetRidges(); }             // (and the Audru rallycross's cut markers)
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   launch = null;
   $('#sunk').classList.add('hidden');
@@ -4732,6 +4734,7 @@ function frame(ts) {
     audruPlace?.cones(watch?.focus ? null : car, dt, () => mp.players());   // (the Audru circuit's cones: knocked by any car near)
     audruPlace?.marshals(watch?.focus || car, dt, () => mp.players());   // (its marshal posts' flag panels: yellow before a stopped car)
     rxPlace?.ridges(watch?.focus ? null : car, dt, () => mp.players());    // (the Audru rallycross's cut markers: pushed or driven over)
+    rplSm?.ridges(watch?.focus ? null : car, dt, () => mp.players());     // (and Rapla's supermoto loop's, inside its second bend)
     prnPaddock?.garages(watch?.focus ? null : car, dt, model?.group);   // (the Audru pit garages' doors open before a car heading in)
     // (come over from the other city after a yes to its challenge: said once driving and online, src/race/dragcall.js)
     if (dchKey && drag && mode === 'drive' && mp.online && !readyOn) { mp.dragSend({ t: 'drag', op: 'chin', k: dchKey }); dchKey = ''; drag.expectCall(6000); }

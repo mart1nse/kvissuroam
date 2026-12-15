@@ -65,6 +65,13 @@ SHIFT = [((-62.3, -20.3), 1.5, 3), ((-81.2, 75.8), -1.0, 3)]
 # of the line first drawn, clear in the air photo out in the open (Martin, of the plain gravel's patches showing beside the
 # course: "these werenot correct? whatis the correct lin ether"), and the tabletop's top in the lidar with it
 SLIDE = [[((-4.3, -29.7), 0.0), ((-17.1, -34.8), 2.6), ((-31.1, -34.5), 2.8), ((-36.1, -35.3), 3.6), ((-43.1, -35.8), 3.2), ((-55.3, -31.9), 0.0)]]
+# ...and the second bend's inside as he drew it (Martin 15 Dec 2026, a red line on a picture from over the bend: "the left
+# bend. make the grass/gravel line as specified in red"): the gravel's edge as it is seen, from the first tabletop's foot
+# in a wider arc through where the bend's last tyres lay and on along the way out. The border is that line less the
+# paint's fade (EDGE_SOFT), laid evenly along the course's points from the one nearest its first point to its last: in
+# so tight a bend the points' ways to the left meet, so a width a point cannot say it.
+EDGE_LINE = [(-34.2, -28.9), (-40.0, -28.2), (-45.4, -25.7), (-48.9, -24.5), (-50.6, -22.9), (-54.0, -19.3), (-56.3, -14.5), (-57.7, -9.0)]
+EDGE_SOFT = 0.6
 DECK_FROM = (-47.5, 70.1)                              # where the bridge's line begins: the last tabletop's top, at its far (east) brow
 # ...and how far along that line the deck itself begins (Martin, a red line drawn on a picture from the paddock's ground up
 # to the deck over the pit lane: "is it possible to start the bridge later (following the red line)? so there would be more
@@ -189,6 +196,21 @@ for i in range(int(G_FROM) + 1):
     wl[i] = (khw + off) * (1 - f) + hw[i] * f
     wr[i] = (khw - off) * (1 - f) + hw[i] * f
 L, R = P + LEFT * wl[:, None], P - LEFT * wr[:, None]
+if EDGE_LINE:
+    e = np.array(EDGE_LINE)
+    tk_, _ = splprep([e[:, 0], e[:, 1]], s=len(e) * 0.05, k=3)
+    ex, ez = splev(np.linspace(0, 1, 400), tk_)
+    el = np.stack([ex, ez], 1)
+    et = np.gradient(el, axis=0); et /= np.hypot(et[:, 0], et[:, 1])[:, None]
+    el = el - np.stack([et[:, 1], -et[:, 0]], 1) * EDGE_SOFT          # (towards the road: the line's right)
+    ec = np.r_[0, np.cumsum(np.hypot(*np.diff(el, axis=0).T))]
+    ia, ib = near(EDGE_LINE[0]), near(EDGE_LINE[-1])
+    for i in range(ia, ib + 1):
+        u = (i - ia) / (ib - ia) * ec[-1]
+        q = np.array([np.interp(u, ec, el[:, 0]), np.interp(u, ec, el[:, 1])])
+        f = min(1.0, (i - ia) / 3.0, (ib - i) / 3.0)                  # (eased into the border at each end)
+        L[i] = L[i] * (1 - f) + q * f
+    print(f'the second bend\'s inside along the drawn line, points {ia}..{ib}')
 
 # ---- the bridge's heights: over the map's ground at its ends, its underside CLEAR over the pit lane's far side and the
 # track's west half, LOW over the track's east edge

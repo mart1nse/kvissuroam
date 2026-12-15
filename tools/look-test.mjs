@@ -115,7 +115,10 @@ for (const [name, q, phone, on, samples] of CASES) {
   if (name === 'smoothed') {
     // the frame held less sharp for a card at its limit (src/hold.js, the finish's `shrink`): the frame's picture 85 % of
     // the canvas each way with its edge smoothing, the screen's picture as it was, no new program, and back again
-    await p.waitForTimeout(4000);
+    // (against the picture right before: the lens's exposure for an open sun, LENS in src/look.js, eases by the clock and
+    // has moved since the first picture, at this machine's two frames a second for some seconds yet)
+    await p.waitForTimeout(12000);
+    const before = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
     const sized = (w) => p.waitForFunction((w) => __game.look.frame.width === w, w, { timeout: 90000 }).then(() => true, () => false);
     await p.evaluate(() => { __game.look.shrink = 1 / 0.85; });
     const small = Math.round(r.canvas[0] * 0.85);
@@ -124,7 +127,7 @@ for (const [name, q, phone, on, samples] of CASES) {
     const h = await p.evaluate(() => ({ frame: [__game.look.frame.width, __game.look.frame.height], samples: __game.look.frame.samples, programs: __game.renderer.info.programs.length, glError: __game.renderer.getContext().getError() }));
     const hp = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
     check(name, got && h.samples === samples, `held less sharp: the frame ${h.frame.join(' x ')} for a canvas of ${r.canvas.join(' x ')}, ${h.samples} samples`);
-    check(name, Math.abs(hp.mean - pic.mean) < 0.06 * pic.mean && Math.abs(hp.dev - pic.dev) < 0.12 * pic.dev && h.glError === 0, `and the screen's picture as it was (brightness ${hp.mean.toFixed(1)} for ${pic.mean.toFixed(1)}, contrast ${hp.dev.toFixed(1)} for ${pic.dev.toFixed(1)}, graphics error ${h.glError})`);
+    check(name, Math.abs(hp.mean - before.mean) < 0.06 * before.mean && Math.abs(hp.dev - before.dev) < 0.12 * before.dev && h.glError === 0, `and the screen's picture as it was (brightness ${hp.mean.toFixed(1)} for ${before.mean.toFixed(1)}, contrast ${hp.dev.toFixed(1)} for ${before.dev.toFixed(1)}, graphics error ${h.glError})`);
     check(name, h.programs === r.programs, `no new program for it (${h.programs} for ${r.programs})`);
     await p.evaluate(() => { __game.look.shrink = 1; });
     check(name, await sized(r.canvas[0]), 'and as sharp as the canvas again when given back');

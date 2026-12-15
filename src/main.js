@@ -4772,7 +4772,9 @@ function frame(ts) {
     const wantClose = camView === 'close' || (!!WV && (camView === 'bonnet' || camView === 'bumper')) ? 1 : 0;
     closeMix = camSnap ? wantClose : closeMix + (wantClose - closeMix) * ease(5);
     const near = smooth(closeMix);
-    const wantDist = (6.4 + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
+    // (the regular chase 10 cm further back and a fifth more pull-back with speed, Martin 15 Dec: "move it 10cm more back
+    // and allow it to go more out when speed increases. allow 20% more than now"; CLOSE kept as it was)
+    const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.7 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
     const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
     // how steeply the ground falls away ahead (positive downhill), read off the ground itself
     if (!tg.airborne && !tg.inWater) {

@@ -68,8 +68,6 @@ for (const [name, q, phone, on, samples] of CASES) {
   // (the HUD out of the picture, as tools/rapla-look-shots.mjs)
   await p.evaluate(() => document.querySelectorAll('body *').forEach((e) => { if (e.tagName === 'CANVAS' ? e.width < innerWidth : !e.querySelector('canvas')) e.style.visibility = 'hidden'; }));
   await p.waitForTimeout(3000);
-  // (a computer's mirror goes five rounds a second since its fade, twelve frames a round: in software that is many seconds)
-  await p.waitForFunction(() => !__game.reflect?.on || __game.reflect.rounds > 0, null, { timeout: 90000 }).catch(() => {});
   const r = await p.evaluate((names) => {
     const g = __game, gl = g.renderer.getContext(), f = g.look?.frame;
     return { look: !!g.look, samples: f ? f.samples : null, frame: f ? [f.width, f.height] : null, canvas: [g.renderer.domElement.width, g.renderer.domElement.height], programs: g.renderer.info.programs.length, mirrors: g.reflect ? { on: g.reflect.on, rounds: g.reflect.rounds, holds: g.reflect.holds } : null, glError: gl.getError(), values: Object.fromEntries(names.map((k) => [k, g.lookGet(k)])) };
@@ -90,6 +88,12 @@ for (const [name, q, phone, on, samples] of CASES) {
     return { mean: s / n, dev: Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) };
   }, b64);
   const pic = await read(png);
+  // (a computer's mirror goes four rounds a second since its fade, fifteen frames a round: in software that is many
+  // seconds, so its rounds are asked again after the picture, which is taken at the same time on the page as ever)
+  if (r.mirrors) {
+    await p.waitForFunction(() => !__game.reflect.on || __game.reflect.rounds > 0, null, { timeout: 90000 }).catch(() => {});
+    r.mirrors = await p.evaluate(() => ({ on: __game.reflect.on, rounds: __game.reflect.rounds, holds: __game.reflect.holds }));
+  }
   out[name] = { ...r, ...pic };
   // the car's paint mirroring the place (src/reflect.js): a Rapla page or Audru's trial (?rich=1) only (a phone's lighter, on the rungs with the shadow), its looks round the car going
   // (they are drawn into a picture marked as the frame's own is, so the same lost frame would be theirs)

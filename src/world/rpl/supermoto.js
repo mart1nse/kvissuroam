@@ -37,11 +37,11 @@ import SM from '../../race/raplasm.json';
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
 const CENTRE = [-45, 25];
 // the bridge's look (Martin, 15 Dec 2026: "any ideas how to convert the bridge to something more sci-fi looking?", then of
-// a list of five: "perhaps some sort of 1&2 combined?" and "draft a few ones to see and compare before adding to game"):
-// `?smbridge=1` a floating white bridge (glass sides with light along the deck's edges, slim leaning pylons in matte
-// white, a glow under the deck on the ground), `?smbridge=2` the same in dark graphite with stronger light. Drafts only:
-// with no key the bridge is as it was.
-const SCIFI = typeof location === 'undefined' ? 0 : +((/[?&]smbridge=(\d)/.exec(location.search) || [])[1] || 0);
+// a list of five: "perhaps some sort of 1&2 combined?", and of two drafts he picked the white one): a floating white
+// bridge, glass sides with light along the deck's edges (pink on its left, cyan on its right), slim leaning pylons in
+// matte white where the trestles stood, a glow on the ground under the deck. `?smbridge=0` the steel arch bridge it
+// replaced, `?smbridge=2` the draft in dark graphite.
+const SCIFI = typeof location === 'undefined' ? 0 : +((/[?&]smbridge=(\d)/.exec(location.search) || [])[1] ?? 1);
 const BOX = [-118, -46, 20, 92];                        // x0, z0, x1, z1 round all of it
 const inBox = (x, z) => x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3];
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));

@@ -719,6 +719,13 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   and cyan on the other, which the picture's finish lets glow. Nothing of it is solid or lower than the slab's
   underside: the deck, its railing range and the trestles' places are as they were. A hand-built thing of flat colours
   gets its grain this way, one small shared picture, not a picture a part.
+- The bridge is a floating white one since 15 Dec 2026 (Martin: "any ideas how to convert the bridge to something more
+  sci-fi looking?", "perhaps some sort of 1&2 combined?", and of two drafts drawn in the game the white one): clean
+  painted panels with no grain, glass sides on slim posts, lines of light along the deck's edges and under it (pink on
+  its left, cyan on its right, unlit tubes the finish lets glow), slim leaning pylons in matte white where the trestles
+  stood (the piers a car meets under the deck are where they were), and added light on the ground under the deck
+  (`SCIFI`, `sciFi`, `underGlow` in `supermoto.js`). `?smbridge=0` is the steel arch bridge, `?smbridge=2` the draft
+  in dark graphite.
 - Nothing solid stands under the bridge or within 1.5 m of its edges (Martin, the same evening: "bridge has some
   invisible wall in the middle"): a box of `world.addSolids` has no height of its own, it stands on whatever floor the
   car asking is on, so two parked karts under the deck's edge stopped a car up on the deck. The lap's bot drove the

@@ -41,6 +41,7 @@ const ROWS = [
   ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05],
   ['mist', 'FOG AROUND', 0, 0.8, 0.02],
   ['fdark', 'FOG DARKNESS', 0, 0.9, 0.05],
+  ['fsat', 'FOG COLOUR (0 GREY)', 0, 1.5, 0.05],
   ['fgrain', 'FOG GRAIN', 0, 1, 0.05],
   ['fpatch', 'PATCHY FOG', 0, 1.5, 0.05],
   ['bhaze', 'BACK-SUN HAZE', 0, 2, 0.05],

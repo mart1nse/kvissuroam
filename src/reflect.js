@@ -192,7 +192,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
   // frames a round: the five looks, then all the levels in one go (Martin, 14 Dec 2026 evening, of a faster refresh: "implement
   // 10 on computer ... and 6 on phones": the levels' two goes were folded into one, a round of six frames, 10 a second at 60)
   const ROUND = FACES.length + 1;
-  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0;
+  let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; };
   return {
@@ -203,6 +203,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
     get holds() { return holds; },
     get rounds() { return rounds; },
     get step() { return step; },
+    // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
+    get did() { return did; },
     world, env,
     // Once a frame, after the frame is drawn. at: the car (x, y, z); dt: the frame's seconds; view: how far the frame's
     // camera sees (m); round(camera, draw): the scene made ready for a look from `camera`, draw() called, and put back
@@ -211,6 +213,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
     // busy: this frame sent a picture or a model to the graphics card already (the look then waits for the next frame,
     // two at most: a frame's one long thing, as the work queue has it; nobody sees a mirror a frame late).
     frame(scene, at, dt, view, round, floor = null, busy = false) {
+      did = -1;
       if (!on) {
         if (holds) skyAgain();
         step = 0; placed = false;
@@ -249,6 +252,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1 }
         rounds++;
         took += (Math.min(0.5, since) - took) * 0.3;
       }
+      did = step;
       step = (step + 1) % ROUND;
     },
     dispose() { env.dispose(); world.dispose(); box.geometry.dispose(); box.material.dispose(); },

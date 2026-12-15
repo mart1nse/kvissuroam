@@ -138,6 +138,22 @@ enough to make that happen at DRIVE.
   hitches in 5 minutes), with the frames of 29 ms and more dropped meanwhile counted and named beside it (26 Nov: a Mac at 60 Hz
   felt constant short hitches while the line said "uneven 41% · no hitches"); `node tools/hitches-test.mjs` holds the rule. Work done on the
   page outside the frame (a message handler, a worker's answer) is timed with `outside.note(what, t0)`.
+- Frames the graphics card had no time for (Martin, 15 Dec 2026, his Mac at GRAPHICS HIGH in Rapla: "when coming to the
+  computer, refreshing the page and starting new laps, there are some stutters during the first lap or so ... once I have
+  driven a bit then it is fine and even the next refresh it is fine"). In his screen recording the screen showed a frame
+  twice 257 times in 92 s, each for one refresh more and never longer, in bursts of every other frame, while the options
+  window beside it read "late frames 0/2 s, longest 18 ms" and graphics card 12.1 to 16.7 of 16.7 ms: the page hands
+  every frame over on time and the card finishes some after the screen's refresh. The hitch account does not see those
+  (it knows when the page was asked for a frame) and the card's time in the options window is an average. So the card's
+  time of every frame is kept while driving (`src/cardframes.js`, from the card timer of `src/quality.js`; Chrome and
+  Edge on a computer), with what the frame did: the step of the car's look round, a picture or model sent, a first
+  drawing. The options window's line and `__game.card` say how many of the last 600 frames were at the card's limit (over
+  94 % of a refresh), the card's mean for each of the look round's six frames, and the mean and the count for each minute
+  of driving since the page started (the first lap against later ones). `node tools/card-frames-test.mjs` holds the
+  account. When a player on a computer reports stutter that the hitch line does not show, ask for that line first. A
+  recording is read the same way: `ffmpeg` to small grey frames, a frame equal to the one before it is a repeat.
+  Something new that makes one frame in a few heavier for the card than its neighbours (a second drawing of the scene, a
+  pass every nth frame) shows in that line as a step of the round or as plain frames at the limit.
 - Plants are never green boxes, balls or cones (Martin, 1 Dec 2026: "make always added shrubbery look like real plants").
   Hedges, shrub beds and clumps on the ground go into `PLANTED` with `hedge`/`bed`/`round`/`shrub` from
   `src/world/plantings.js` when the module loads (the map's own leafy lumps, 12 triangles each, built with the map

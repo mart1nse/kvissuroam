@@ -1,0 +1,99 @@
+// Light falling from a lamp through the haze as rays (Martin, 15 Dec 2026, at Rapla, of the street lamps' soft cone:
+// "perhaps make the more directional so that light up as a gradient to more far away as a ray of light, like sun
+// shafts?"). Under each lamp a sheet that turns about the upright to face the camera, from the lamp's own width at
+// its head spreading to the ground, bright at the head and fading down, cut into rays that part from a point over the
+// lamp, each lamp's rays its own; and round the head a soft glow facing the camera (a street lamp's; a neon tube has
+// the finish's glow). Stronger where the haze round the lamp is thicker and gone where the haze hides the lamp, so a
+// lamp near by is a lamp and one down the street a glow in the mist. Added light that fades towards black in the haze
+// (as `fogBlack`): no pale box. One program for every lamp kind; a piece of quads, shaped on the graphics card, no
+// picture. Pages with the richer look only (`src/world/props.js` the town's lamps, `src/world/rpl/lamps.js` the kart
+// track's neon).
+import * as THREE from 'three';
+
+let shared = null;
+export function rayMaterial() {
+  if (shared) return shared;
+  shared = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+    fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute vec4 corner;          // across (-1..1), down (halo: -1..1; ray: 0 at the head to 1 at the ground), length (0: the halo), half width at the head
+      attribute vec4 tint;            // colour, strength
+      varying vec4 vC;
+      varying vec4 vT;
+      varying float vW;
+      varying float vSeed;
+      varying float vFogDepth;
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vC = corner; vT = tint;
+        vSeed = fract(sin(dot(w.xz, vec2(12.9898, 78.233))) * 43758.5453) * 40.0;
+        if (corner.z < 0.5) {
+          vec4 mv = viewMatrix * w;
+          mv.xy += corner.xy * 1.5;
+          vFogDepth = -mv.z;
+          vW = 1.0;
+          gl_Position = projectionMatrix * mv;
+        } else {
+          vec3 to = cameraPosition - w.xyz;
+          vec3 side = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
+          vW = mix(corner.w, corner.w + 0.55 * corner.z, corner.y);
+          w.xyz += side * corner.x * vW - vec3(0.0, corner.y * corner.z, 0.0);
+          vec4 mv = viewMatrix * w;
+          vFogDepth = -mv.z;
+          gl_Position = projectionMatrix * mv;
+        }
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 fogColor;
+      uniform float fogNear, fogFar;
+      varying vec4 vC;
+      varying vec4 vT;
+      varying float vW;
+      varying float vSeed;
+      varying float vFogDepth;
+      void main() {
+        float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
+        // (more of it where the haze is thicker round the lamp, none where the haze has the lamp)
+        float k = (0.55 + 0.45 * smoothstep(0.05, 0.35, f)) * (1.0 - smoothstep(0.55, 0.85, f));
+        float a;
+        if (vC.z < 0.5) a = exp(-dot(vC.xy, vC.xy) * 4.0) * 0.45;
+        else {
+          // (the rays part from a point over the head: across over the distance from it is the ray's angle)
+          float apex = vC.w / 0.55;
+          float s = vC.x * vW / (vC.y * vC.z + apex);
+          float ray = 0.35 + 0.65 * smoothstep(0.15, 0.9, 0.5 + 0.5 * sin(s * 19.0 + vSeed) * sin(s * 7.3 + vSeed * 0.37 + 1.7));
+          a = pow(1.0 - vC.y, 1.25) * (1.0 - vC.x * vC.x) * smoothstep(0.0, 0.06, vC.y) * ray * 0.4;
+        }
+        gl_FragColor = vec4(vT.rgb * (a * k * vT.a), 1.0);
+      }`,
+  });
+  return shared;
+}
+
+// a lamp's glow (`halo`) and its ray down `len` m from a head `w` m across, into `arr` (eight numbers a point)
+export function addRay(arr, x, y, z, len, { halo = true, w = 0.2, r = 1, g = 0.9, b = 0.76, k = 1 } = {}) {
+  if (halo) for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) arr.push(x, y, z, cx, cy, 0, w, r, g, b, k);
+  if (len > 2) for (const [cx, cy] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) arr.push(x, y, z, cx, cy, len, w, r, g, b, k);
+}
+const STRIDE = 11;
+export const rayCount = (arr) => arr.length / STRIDE;
+
+// the piece for the lamps in `arr`
+export function rayMesh(arr, name) {
+  const all = new Float32Array(arr), n = all.length / STRIDE;
+  const pos = new Float32Array(n * 3), cor = new Float32Array(n * 4), tint = new Float32Array(n * 4);
+  for (let v = 0; v < n; v++) {
+    const o = v * STRIDE;
+    pos.set(all.subarray(o, o + 3), v * 3); cor.set(all.subarray(o + 3, o + 7), v * 4); tint.set(all.subarray(o + 7, o + 11), v * 4);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('corner', new THREE.BufferAttribute(cor, 4));
+  g.setAttribute('tint', new THREE.BufferAttribute(tint, 4));
+  g.computeBoundingSphere();
+  g.boundingSphere.radius += 12;
+  const m = new THREE.Mesh(g, rayMaterial());
+  m.matrixAutoUpdate = false; m.renderOrder = 3; m.name = name;
+  return m;
+}

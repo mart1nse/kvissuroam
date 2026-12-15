@@ -5762,3 +5762,208 @@
 {"id":5812,"track":"velo","name":"0000","car":"bus","ms":20610,"at":"2026-12-14T14:51:43.723Z","day":"2026-12-14","splits":"[10376]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
 {"id":5813,"track":"velo","name":"Aanusmaitsega","car":"bus","ms":21615,"at":"2026-12-14T14:55:02.079Z","day":"2026-12-14","splits":"[11169]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
 {"id":5814,"track":"velo","name":"Volkarimees","car":"m3","ms":16758,"at":"2026-12-14T14:56:05.265Z","day":"2026-12-14","splits":"[9162]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5815,"track":"velo","name":"Jüri","car":"crv","ms":39646,"at":"2026-12-14T15:40:39.417Z","day":"2026-12-14","splits":"[13386]","cp":"50","inp":"kb","ty":null,"pen":10,"hold":null}
+{"id":5816,"track":"velo","name":"Jüri","car":"crv","ms":17234,"at":"2026-12-14T15:40:57.380Z","day":"2026-12-14","splits":"[8704]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5817,"track":"velo","name":"Jüri","car":"crv","ms":16631,"at":"2026-12-14T15:41:32.179Z","day":"2026-12-14","splits":"[8688]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5818,"track":"velo","name":"Jüri","car":"crv","ms":16586,"at":"2026-12-14T15:42:07.214Z","day":"2026-12-14","splits":"[8389]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5819,"track":"velo","name":"Jüri","car":"w201","ms":301805,"at":"2026-12-14T15:50:32.271Z","day":"2026-12-14","splits":"[286780]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5820,"track":"velo","name":"Jüri","car":"audi200","ms":16404,"at":"2026-12-14T15:51:51.919Z","day":"2026-12-14","splits":"[8054]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5821,"track":"velo","name":"Jüri","car":"audi200","ms":16184,"at":"2026-12-14T15:55:22.055Z","day":"2026-12-14","splits":"[8345]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5822,"track":"velo","name":"TealHorizon","car":"m3","ms":22718,"at":"2026-12-14T16:40:46.225Z","day":"2026-12-14","splits":"[15001]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5823,"track":"velo","name":"TealHorizon","car":"m3","ms":21501,"at":"2026-12-14T16:41:25.192Z","day":"2026-12-14","splits":"[7978]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5824,"track":"velo","name":"VaporFox","car":"audi200","ms":20319,"at":"2026-12-14T16:42:00.592Z","day":"2026-12-14","splits":"[9740]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5825,"track":"velo","name":"TealHorizon","car":"passat","ms":23238,"at":"2026-12-14T16:42:33.079Z","day":"2026-12-14","splits":"[14356]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5826,"track":"velo","name":"SynthHeron","car":"focus","ms":16058,"at":"2026-12-14T16:42:38.312Z","day":"2026-12-14","splits":"[7847]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5827,"track":"velo","name":"TealHorizon","car":"passat","ms":16763,"at":"2026-12-14T16:43:11.872Z","day":"2026-12-14","splits":"[8460]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5828,"track":"velo","name":"VaporFox","car":"bus","ms":27692,"at":"2026-12-14T16:43:58.390Z","day":"2026-12-14","splits":"[16614]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":5829,"track":"velo","name":"TealHorizon","car":"bus","ms":36794,"at":"2026-12-14T16:44:06.551Z","day":"2026-12-14","splits":"[25981]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5830,"track":"velo","name":"TealHorizon","car":"bus","ms":20030,"at":"2026-12-14T16:44:26.586Z","day":"2026-12-14","splits":"[10144]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5831,"track":"velo","name":"VaporFox","car":"bus","ms":26297,"at":"2026-12-14T16:45:02.149Z","day":"2026-12-14","splits":"[15567]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5832,"track":"velo","name":"VaporFox","car":"bus","ms":20023,"at":"2026-12-14T16:45:22.170Z","day":"2026-12-14","splits":"[10004]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5833,"track":"velo","name":"TealHorizon","car":"bus","ms":19922,"at":"2026-12-14T16:46:27.578Z","day":"2026-12-14","splits":"[9901]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5834,"track":"velo","name":"TealHorizon","car":"bus","ms":19714,"at":"2026-12-14T16:46:47.287Z","day":"2026-12-14","splits":"[9894]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5835,"track":"velo","name":"VaporFox","car":"focus","ms":23147,"at":"2026-12-14T16:49:31.120Z","day":"2026-12-14","splits":null,"cp":null,"inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5836,"track":"velo","name":"Jake","car":"rocket","ms":10993,"at":"2026-12-14T17:21:09.017Z","day":"2026-12-14","splits":"[5434]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5837,"track":"toomemagi","name":"AquaUnicorn","car":"w201","ms":257581,"at":"2026-12-14T17:23:29.894Z","day":"2026-12-14","splits":"[55722,107621,181279]","cp":"550,1243,2048","inp":"wheel","ty":null,"pen":10,"hold":null}
+{"id":5838,"track":"velo","name":"DiscoParrot","car":"focus","ms":15248,"at":"2026-12-14T18:07:59.493Z","day":"2026-12-14","splits":"[7799]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5839,"track":"velo","name":"Jake","car":"rocket","ms":10947,"at":"2026-12-14T18:10:13.446Z","day":"2026-12-14","splits":"[5504]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5840,"track":"velo","name":"DiscoParrot","car":"f40","ms":18091,"at":"2026-12-14T18:12:07.936Z","day":"2026-12-14","splits":"[7886]","cp":"50","inp":"touch","ty":null,"pen":2,"hold":null}
+{"id":5841,"track":"velo","name":"DiscoParrot","car":"rocket","ms":12971,"at":"2026-12-14T18:13:51.791Z","day":"2026-12-14","splits":"[6777]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5842,"track":"velo","name":"DiscoParrot","car":"audi200","ms":15834,"at":"2026-12-14T18:16:52.973Z","day":"2026-12-14","splits":"[7687]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5843,"track":"velo","name":"DiscoParrot","car":"audi200","ms":15673,"at":"2026-12-14T18:17:08.659Z","day":"2026-12-14","splits":"[8177]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5844,"track":"velo","name":"Jake","car":"rocket","ms":10899,"at":"2026-12-14T18:18:22.184Z","day":"2026-12-14","splits":"[5379]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5845,"track":"toomemagi","name":"AquaUnicorn","car":"audi200","ms":203300,"at":"2026-12-14T18:25:14.475Z","day":"2026-12-14","splits":"[35248,90128,147741]","cp":"550,1243,2048","inp":"wheel","ty":null,"pen":null,"hold":null}
+{"id":5846,"track":"toomemagi","name":"AquaUnicorn","car":"audi200","ms":212131,"at":"2026-12-14T18:30:45.926Z","day":"2026-12-14","splits":"[36338,90152,144766]","cp":"550,1243,2048","inp":"wheel","ty":null,"pen":null,"hold":null}
+{"id":5847,"track":"velo","name":"LilacGrid","car":"rav4","ms":63453,"at":"2026-12-14T19:35:33.804Z","day":"2026-12-14","splits":"[8129]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5848,"track":"velo","name":"LilacGrid","car":"rav4","ms":19028,"at":"2026-12-14T19:35:50.814Z","day":"2026-12-14","splits":"[10499]","cp":"50","inp":"touch","ty":null,"pen":2,"hold":null}
+{"id":5849,"track":"velo","name":"LilacGrid","car":"rav4","ms":17097,"at":"2026-12-14T19:36:35.744Z","day":"2026-12-14","splits":"[8506]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5850,"track":"velo","name":"SilkStatue","car":"impreza","ms":17929,"at":"2026-12-14T20:36:02.804Z","day":"2026-12-14","splits":"[10240]","cp":"50","inp":"touch","ty":null,"pen":2,"hold":null}
+{"id":5851,"track":"velo","name":"SilkStatue","car":"impreza","ms":16795,"at":"2026-12-14T20:36:19.588Z","day":"2026-12-14","splits":"[8798]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5852,"track":"velo","name":"SilkStatue","car":"impreza","ms":15050,"at":"2026-12-14T20:36:34.671Z","day":"2026-12-14","splits":"[7493]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5853,"track":"velo","name":"Krix","car":"audi200","ms":23164,"at":"2026-12-14T20:43:54.489Z","day":"2026-12-14","splits":"[9810]","cp":"50","inp":"touch","ty":null,"pen":5,"hold":null}
+{"id":5854,"track":"velo","name":"CoralDolphin","car":"impreza","ms":29452,"at":"2026-12-14T20:51:31.104Z","day":"2026-12-14","splits":"[16225]","cp":"50","inp":"touch","ty":null,"pen":12,"hold":null}
+{"id":5855,"track":"velo","name":"MiamiManta","car":"rocket","ms":18679,"at":"2026-12-14T20:54:03.800Z","day":"2026-12-14","splits":"[11116]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":5856,"track":"velo","name":"MiamiManta","car":"rocket","ms":17018,"at":"2026-12-14T20:56:41.410Z","day":"2026-12-14","splits":"[9551]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":5857,"track":"velo","name":"CoralDolphin","car":"m3","ms":33172,"at":"2026-12-14T20:56:49.403Z","day":"2026-12-14","splits":"[21162]","cp":"50","inp":"touch","ty":null,"pen":2,"hold":null}
+{"id":5858,"track":"toomemagi","name":"Ants Tuvahe","car":"focus","ms":144174,"at":"2026-12-14T21:12:06.447Z","day":"2026-12-14","splits":"[28485,65253,100955]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5859,"track":"toomemagi","name":"Ants Tuvahe","car":"focus","ms":144252,"at":"2026-12-14T21:15:30.800Z","day":"2026-12-14","splits":"[29057,64958,100543]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5860,"track":"toomemagi","name":"ShadowDaddy","car":"audi200","ms":228987,"at":"2026-12-14T21:24:57.870Z","day":"2026-12-14","splits":"[42759,101193,167509]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5861,"track":"toomemagi","name":"Ants Tuvahe","car":"focus","ms":159929,"at":"2026-12-14T21:33:05.115Z","day":"2026-12-14","splits":"[28310,64378,111097]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5862,"track":"toomemagi","name":"Ants Tuvahe","car":"focus","ms":151818,"at":"2026-12-14T21:36:49.899Z","day":"2026-12-14","splits":"[29151,64803,100321]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5863,"track":"toomemagi","name":"Ants Tuvahe","car":"focus","ms":142992,"at":"2026-12-14T21:39:46.431Z","day":"2026-12-14","splits":"[28507,63842,99177]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5864,"track":"velo","name":"Krix","car":"focus","ms":22016,"at":"2026-12-14T21:50:28.202Z","day":"2026-12-14","splits":"[9641]","cp":"50","inp":"touch","ty":null,"pen":4,"hold":null}
+{"id":5865,"track":"velo","name":"Jake","car":"rocket","ms":11150,"at":"2026-12-15T06:07:02.404Z","day":"2026-12-15","splits":"[5527]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5866,"track":"velo","name":"DreamHedgehog","car":"focus","ms":19694,"at":"2026-12-15T07:06:38.713Z","day":"2026-12-15","splits":"[7479]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5867,"track":"velo","name":"DreamHedgehog","car":"focus","ms":14720,"at":"2026-12-15T07:06:53.419Z","day":"2026-12-15","splits":"[7397]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5868,"track":"velo","name":"DreamHedgehog","car":"focus","ms":14076,"at":"2026-12-15T07:07:55.949Z","day":"2026-12-15","splits":"[7053]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5869,"track":"velo","name":"Kirill kirillovich","car":"focus","ms":13989,"at":"2026-12-15T07:08:20.178Z","day":"2026-12-15","splits":"[7040]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5870,"track":"velo","name":"Kirill kirillovich","car":"focus","ms":13904,"at":"2026-12-15T07:09:05.944Z","day":"2026-12-15","splits":"[6952]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5871,"track":"velo","name":"Kirill kirillovich","car":"focus","ms":13849,"at":"2026-12-15T07:09:34.675Z","day":"2026-12-15","splits":"[6899]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5872,"track":"velo","name":"DreamHedgehog","car":"focus","ms":13972,"at":"2026-12-15T07:09:37.799Z","day":"2026-12-15","splits":"[6920]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5873,"track":"toomemagi","name":"StereoDrifter","car":"w201","ms":242942,"at":"2026-12-15T07:22:46.806Z","day":"2026-12-15","splits":"[44546,117586,178129]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5874,"track":"toomemagi","name":"StereoDrifter","car":"w201","ms":217774,"at":"2026-12-15T07:26:24.662Z","day":"2026-12-15","splits":"[44199,100475,158570]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5875,"track":"toomemagi","name":"StereoDrifter","car":"passat","ms":199651,"at":"2026-12-15T07:35:00.333Z","day":"2026-12-15","splits":"[38532,87400,136441]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5876,"track":"toomemagi","name":"LofiPanther","car":"w201","ms":262855,"at":"2026-12-15T08:16:28.394Z","day":"2026-12-15","splits":"[58425,120821,195353]","cp":"550,1243,2048","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5877,"track":"toomemagi","name":"MidnightCobra","car":"murcielago","ms":249284,"at":"2026-12-15T08:32:30.615Z","day":"2026-12-15","splits":"[46227,110628,187099]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":10,"hold":null}
+{"id":5878,"track":"toomemagi","name":"MidnightCobra","car":"bus","ms":315604,"at":"2026-12-15T08:40:06.425Z","day":"2026-12-15","splits":"[66288,136813,217663]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5879,"track":"toomemagi","name":"MidnightCobra","car":"bus","ms":299781,"at":"2026-12-15T08:45:06.235Z","day":"2026-12-15","splits":"[58637,128228,203940]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5880,"track":"velo","name":"RR","car":"focus","ms":27209,"at":"2026-12-15T08:46:11.086Z","day":"2026-12-15","splits":"[10062]","cp":"50","inp":"kb","ty":null,"pen":7,"hold":null}
+{"id":5881,"track":"velo","name":"Jake","car":"rocket","ms":10987,"at":"2026-12-15T08:47:24.222Z","day":"2026-12-15","splits":"[5432]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5882,"track":"velo","name":"MidnightCobra","car":"bus","ms":23763,"at":"2026-12-15T08:47:42.902Z","day":"2026-12-15","splits":"[13339]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5883,"track":"velo","name":"MidnightCobra","car":"bus","ms":20065,"at":"2026-12-15T08:48:02.964Z","day":"2026-12-15","splits":"[10312]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5884,"track":"velo","name":"FredoxEST","car":"impreza","ms":17601,"at":"2026-12-15T08:48:10.108Z","day":"2026-12-15","splits":"[8118]","cp":"50","inp":"touch","ty":null,"pen":2,"hold":null}
+{"id":5885,"track":"velo","name":"MidnightCobra","car":"bus","ms":20060,"at":"2026-12-15T08:48:23.017Z","day":"2026-12-15","splits":"[9964]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5886,"track":"velo","name":"RR","car":"impreza","ms":37586,"at":"2026-12-15T08:48:59.578Z","day":"2026-12-15","splits":"[29339]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5887,"track":"velo","name":"RR","car":"impreza","ms":24881,"at":"2026-12-15T08:49:19.458Z","day":"2026-12-15","splits":"[17462]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5888,"track":"velo","name":"RR","car":"impreza","ms":22149,"at":"2026-12-15T08:49:36.610Z","day":"2026-12-15","splits":"[8160]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5889,"track":"velo","name":"MidnightCobra","car":"bus","ms":20051,"at":"2026-12-15T08:50:08.016Z","day":"2026-12-15","splits":"[10190]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5890,"track":"velo","name":"RR","car":"impreza","ms":21360,"at":"2026-12-15T08:50:12.919Z","day":"2026-12-15","splits":"[13055]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5891,"track":"velo","name":"FredoxEST","car":"bz4x","ms":16373,"at":"2026-12-15T08:51:28.135Z","day":"2026-12-15","splits":"[8336]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5892,"track":"velo","name":"FredoxEST","car":"bz4x","ms":15609,"at":"2026-12-15T08:51:43.784Z","day":"2026-12-15","splits":"[7884]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5893,"track":"velo","name":"RR","car":"cgt","ms":18993,"at":"2026-12-15T09:13:02.679Z","day":"2026-12-15","splits":"[8791]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5894,"track":"velo","name":"RR","car":"bus","ms":20146,"at":"2026-12-15T09:14:00.511Z","day":"2026-12-15","splits":"[10193]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5895,"track":"velo","name":"RR","car":"bus","ms":19633,"at":"2026-12-15T09:14:20.151Z","day":"2026-12-15","splits":"[9826]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5896,"track":"velo","name":"GIN","car":"passat","ms":15440,"at":"2026-12-15T09:25:18.773Z","day":"2026-12-15","splits":"[7719]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5897,"track":"velo","name":"RR","car":"passat","ms":16140,"at":"2026-12-15T09:26:50.446Z","day":"2026-12-15","splits":"[8029]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5898,"track":"velo","name":"GIN","car":"passat","ms":15387,"at":"2026-12-15T09:26:53.798Z","day":"2026-12-15","splits":"[7763]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5899,"track":"velo","name":"Aanusmaitsega","car":"m3","ms":20060,"at":"2026-12-15T09:45:10.287Z","day":"2026-12-15","splits":"[10184]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5900,"track":"velo","name":"RR","car":"enyaq","ms":23123,"at":"2026-12-15T10:30:40.848Z","day":"2026-12-15","splits":"[9543]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5901,"track":"velo","name":"RR","car":"focus","ms":20144,"at":"2026-12-15T10:36:59.496Z","day":"2026-12-15","splits":"[13077]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5902,"track":"velo","name":"RR","car":"focus","ms":16788,"at":"2026-12-15T10:37:36.460Z","day":"2026-12-15","splits":"[8831]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5903,"track":"toomemagi","name":"olustvere njeh","car":"m3","ms":269773,"at":"2026-12-15T10:56:27.018Z","day":"2026-12-15","splits":"[46664,118542,194357]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":1}
+{"id":5904,"track":"velo","name":"ReiniGuy","car":"audi200","ms":15726,"at":"2026-12-15T11:07:39.301Z","day":"2026-12-15","splits":"[8109]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5905,"track":"velo","name":"ReiniGuy","car":"audi200","ms":15363,"at":"2026-12-15T11:07:54.666Z","day":"2026-12-15","splits":"[7642]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5906,"track":"velo","name":"LofiJaguar","car":"bus","ms":20125,"at":"2026-12-15T11:11:08.811Z","day":"2026-12-15","splits":"[10373]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5907,"track":"velo","name":"LofiJaguar","car":"bus","ms":19612,"at":"2026-12-15T11:11:28.412Z","day":"2026-12-15","splits":"[9806]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5908,"track":"velo","name":"LofiJaguar","car":"bus","ms":19360,"at":"2026-12-15T11:11:47.781Z","day":"2026-12-15","splits":"[9867]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5909,"track":"velo","name":"LofiJaguar","car":"bus","ms":19213,"at":"2026-12-15T11:12:06.998Z","day":"2026-12-15","splits":"[9649]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5910,"track":"velo","name":"LofiJaguar","car":"bus","ms":18905,"at":"2026-12-15T11:13:05.633Z","day":"2026-12-15","splits":"[9399]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5911,"track":"velo","name":"UltraMoose","car":"impreza","ms":17087,"at":"2026-12-15T11:26:10.944Z","day":"2026-12-15","splits":"[9485]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5912,"track":"velo","name":"Jake","car":"rocket","ms":10918,"at":"2026-12-15T11:31:20.934Z","day":"2026-12-15","splits":"[5524]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5913,"track":"velo","name":"Kaimar","car":"enyaq","ms":15651,"at":"2026-12-15T11:31:30.131Z","day":"2026-12-15","splits":"[7991]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5914,"track":"velo","name":"Kaimar","car":"enyaq","ms":15067,"at":"2026-12-15T11:32:00.963Z","day":"2026-12-15","splits":"[7467]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5915,"track":"velo","name":"Kaimar","car":"bus","ms":20421,"at":"2026-12-15T11:37:02.296Z","day":"2026-12-15","splits":"[10432]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5916,"track":"velo","name":"Kaimar","car":"bus","ms":19890,"at":"2026-12-15T11:37:42.620Z","day":"2026-12-15","splits":"[10102]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5917,"track":"velo","name":"Kaimar","car":"bus","ms":19743,"at":"2026-12-15T11:38:02.362Z","day":"2026-12-15","splits":"[9861]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5918,"track":"velo","name":"Kirill kirillovich","car":"bus","ms":20508,"at":"2026-12-15T11:38:20.041Z","day":"2026-12-15","splits":"[10556]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5919,"track":"velo","name":"Kaimar","car":"bus","ms":19595,"at":"2026-12-15T11:38:21.959Z","day":"2026-12-15","splits":"[9892]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5920,"track":"velo","name":"Kirill kirillovich","car":"bus","ms":19082,"at":"2026-12-15T11:38:39.120Z","day":"2026-12-15","splits":"[9465]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5921,"track":"velo","name":"Kirill kirillovich","car":"w201","ms":24436,"at":"2026-12-15T11:39:59.486Z","day":"2026-12-15","splits":"[16429]","cp":"50","inp":"touch","ty":null,"pen":2,"hold":null}
+{"id":5922,"track":"velo","name":"Kirill kirillovich","car":"w201","ms":20012,"at":"2026-12-15T11:40:15.510Z","day":"2026-12-15","splits":"[9947]","cp":"50","inp":"touch","ty":null,"pen":4,"hold":null}
+{"id":5923,"track":"velo","name":"Kirill kirillovich","car":"w201","ms":18138,"at":"2026-12-15T11:40:31.635Z","day":"2026-12-15","splits":"[8083]","cp":"50","inp":"touch","ty":null,"pen":2,"hold":null}
+{"id":5924,"track":"velo","name":"Kirill kirillovich","car":"w201","ms":15724,"at":"2026-12-15T11:40:47.359Z","day":"2026-12-15","splits":"[8017]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5925,"track":"toomemagi","name":"Kirill kirillovich","car":"focus","ms":152504,"at":"2026-12-15T11:46:09.177Z","day":"2026-12-15","splits":"[29845,69455,107093]","cp":"550,1243,2048","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5926,"track":"velo","name":"HoloJaguar","car":"passat","ms":16493,"at":"2026-12-15T12:21:37.255Z","day":"2026-12-15","splits":"[8559]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5927,"track":"velo","name":"HoloJaguar","car":"passat","ms":15994,"at":"2026-12-15T12:21:53.256Z","day":"2026-12-15","splits":"[8089]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5928,"track":"velo","name":"StaticSeahorse","car":"impreza","ms":14795,"at":"2026-12-15T12:26:13.465Z","day":"2026-12-15","splits":"[7298]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5929,"track":"velo","name":"/img src=x onerror","car":"w201","ms":18869,"at":"2026-12-15T13:02:26.500Z","day":"2026-12-15","splits":"[11051]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":5930,"track":"velo","name":"/img src=x onerror","car":"w201","ms":16121,"at":"2026-12-15T13:06:31.733Z","day":"2026-12-15","splits":"[8128]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5931,"track":"velo","name":"/img src=x onerror","car":"w201","ms":15535,"at":"2026-12-15T13:09:33.996Z","day":"2026-12-15","splits":"[7680]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5932,"track":"velo","name":"/img src=x onerror","car":"w201","ms":15247,"at":"2026-12-15T13:30:05.232Z","day":"2026-12-15","splits":"[7579]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5933,"track":"velo","name":"AnalogFountain","car":"focus","ms":21737,"at":"2026-12-15T13:51:35.177Z","day":"2026-12-15","splits":null,"cp":null,"inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5934,"track":"velo","name":"AnalogFountain","car":"focus","ms":21395,"at":"2026-12-15T13:52:05.257Z","day":"2026-12-15","splits":"[14168]","cp":"50","inp":"kb","ty":null,"pen":7,"hold":null}
+{"id":5935,"track":"toomemagi","name":"AnalogFountain","car":"focus","ms":182949,"at":"2026-12-15T13:56:35.368Z","day":"2026-12-15","splits":"[30524,79167,137163]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5936,"track":"toomemagi","name":"AnalogFountain","car":"focus","ms":177746,"at":"2026-12-15T13:59:33.136Z","day":"2026-12-15","splits":"[31431,83392,122934]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5937,"track":"toomemagi","name":"AnalogFountain","car":"focus","ms":159913,"at":"2026-12-15T14:02:13.023Z","day":"2026-12-15","splits":"[31440,72215,112724]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5938,"track":"toomemagi","name":"mere","car":"bus","ms":318389,"at":"2026-12-15T14:28:45.270Z","day":"2026-12-15","splits":"[66391,138239,217098]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5939,"track":"toomemagi","name":"ReiniGuy","car":"audi200","ms":176084,"at":"2026-12-15T14:32:45.597Z","day":"2026-12-15","splits":"[32915,75481,120580]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5940,"track":"toomemagi","name":"CriTcaL","car":"focus","ms":170600,"at":"2026-12-15T14:37:41.573Z","day":"2026-12-15","splits":"[30460,80754,124592]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5941,"track":"toomemagi","name":"ReiniGuy","car":"audi200","ms":180040,"at":"2026-12-15T14:38:25.819Z","day":"2026-12-15","splits":"[32748,76764,122330]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5942,"track":"velo","name":"LunarGhost","car":"w201","ms":16522,"at":"2026-12-15T14:39:21.356Z","day":"2026-12-15","splits":"[8472]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5943,"track":"toomemagi","name":"ReiniGuy","car":"audi200","ms":176518,"at":"2026-12-15T14:41:22.386Z","day":"2026-12-15","splits":"[32973,75289,122372]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5944,"track":"toomemagi","name":"ReiniGuy","car":"audi200","ms":168662,"at":"2026-12-15T14:45:00.171Z","day":"2026-12-15","splits":"[32607,75907,116256]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5945,"track":"velo","name":"veltr","car":"bus","ms":21573,"at":"2026-12-15T14:56:24.183Z","day":"2026-12-15","splits":"[10804]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5946,"track":"velo","name":"veltr","car":"bus","ms":19562,"at":"2026-12-15T14:56:43.795Z","day":"2026-12-15","splits":"[9739]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5947,"track":"velo","name":"veltr","car":"bus","ms":18577,"at":"2026-12-15T14:57:02.350Z","day":"2026-12-15","splits":"[9160]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5948,"track":"velo","name":"Kaimar","car":"bz4x","ms":14955,"at":"2026-12-15T14:59:47.407Z","day":"2026-12-15","splits":"[7632]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5949,"track":"velo","name":"veltr","car":"passat","ms":18019,"at":"2026-12-15T15:02:35.483Z","day":"2026-12-15","splits":"[7994]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":5950,"track":"velo","name":"veltr","car":"passat","ms":15888,"at":"2026-12-15T15:02:51.358Z","day":"2026-12-15","splits":"[7840]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5951,"track":"velo","name":"veltr","car":"passat","ms":15613,"at":"2026-12-15T15:03:38.950Z","day":"2026-12-15","splits":"[7808]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5952,"track":"velo","name":"veltr","car":"passat","ms":15464,"at":"2026-12-15T15:04:25.810Z","day":"2026-12-15","splits":"[7673]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5953,"track":"velo","name":"Kaimar","car":"bz4x","ms":14846,"at":"2026-12-15T15:05:00.830Z","day":"2026-12-15","splits":"[7335]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5954,"track":"velo","name":"veltr","car":"passat","ms":15404,"at":"2026-12-15T15:07:15.777Z","day":"2026-12-15","splits":"[7675]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5955,"track":"velo","name":"veltr","car":"passat","ms":15391,"at":"2026-12-15T15:07:46.703Z","day":"2026-12-15","splits":"[7718]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5956,"track":"velo","name":"veltr","car":"passat","ms":15336,"at":"2026-12-15T15:08:02.042Z","day":"2026-12-15","splits":"[7637]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5957,"track":"velo","name":"Kaimar","car":"passat","ms":18998,"at":"2026-12-15T15:09:42.518Z","day":"2026-12-15","splits":"[8430]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":5958,"track":"velo","name":"Kaimar","car":"passat","ms":15923,"at":"2026-12-15T15:09:58.431Z","day":"2026-12-15","splits":"[7986]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5959,"track":"velo","name":"ggg","car":"bus","ms":22086,"at":"2026-12-15T15:11:04.375Z","day":"2026-12-15","splits":"[11580]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5960,"track":"velo","name":"Kaimar","car":"passat","ms":15922,"at":"2026-12-15T15:13:34.843Z","day":"2026-12-15","splits":"[7918]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5961,"track":"velo","name":"FredoxEST","car":"bus","ms":20094,"at":"2026-12-15T15:14:03.992Z","day":"2026-12-15","splits":"[10012]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5962,"track":"velo","name":"FredoxEST","car":"enyaq","ms":16830,"at":"2026-12-15T15:15:26.505Z","day":"2026-12-15","splits":"[8267]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5963,"track":"velo","name":"FredoxEST","car":"enyaq","ms":15734,"at":"2026-12-15T15:15:42.349Z","day":"2026-12-15","splits":"[7767]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5964,"track":"velo","name":"Kaimar","car":"focus","ms":14410,"at":"2026-12-15T15:21:11.551Z","day":"2026-12-15","splits":"[7188]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5965,"track":"velo","name":"Kaimar","car":"focus","ms":13886,"at":"2026-12-15T15:21:39.815Z","day":"2026-12-15","splits":"[6797]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5966,"track":"velo","name":"Kaimar","car":"rav4","ms":16551,"at":"2026-12-15T15:26:18.171Z","day":"2026-12-15","splits":"[8107]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5967,"track":"velo","name":"Kaimar","car":"rav4","ms":16521,"at":"2026-12-15T15:27:15.250Z","day":"2026-12-15","splits":"[8136]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5968,"track":"velo","name":"Kaimar","car":"rav4","ms":16123,"at":"2026-12-15T15:27:31.385Z","day":"2026-12-15","splits":"[8189]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5969,"track":"velo","name":"Kaimar","car":"rav4","ms":15816,"at":"2026-12-15T15:27:47.199Z","day":"2026-12-15","splits":"[7774]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5970,"track":"velo","name":"Kaimar","car":"rav4","ms":15699,"at":"2026-12-15T15:28:34.948Z","day":"2026-12-15","splits":"[7806]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5971,"track":"velo","name":"GG888","car":"f40","ms":15244,"at":"2026-12-15T15:45:39.118Z","day":"2026-12-15","splits":"[7744]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5972,"track":"velo","name":"GG888","car":"f40","ms":15200,"at":"2026-12-15T15:46:35.364Z","day":"2026-12-15","splits":"[7954]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5973,"track":"velo","name":"Aanusmaitsega","car":"f40","ms":16342,"at":"2026-12-15T15:48:29.064Z","day":"2026-12-15","splits":"[8323]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5974,"track":"velo","name":"GG888","car":"f40","ms":14482,"at":"2026-12-15T15:49:23.702Z","day":"2026-12-15","splits":"[7141]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5975,"track":"velo","name":"GG888","car":"f40","ms":14268,"at":"2026-12-15T15:50:43.588Z","day":"2026-12-15","splits":"[7186]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5976,"track":"velo","name":"HazyPanther","car":"rocket","ms":46986,"at":"2026-12-15T16:25:32.438Z","day":"2026-12-15","splits":"[21932]","cp":"50","inp":"pad","ty":null,"pen":12,"hold":null}
+{"id":5977,"track":"velo","name":"TurboSkyline","car":"impreza","ms":23045,"at":"2026-12-15T16:25:49.307Z","day":"2026-12-15","splits":"[7828]","cp":"50","inp":"kb","ty":null,"pen":7,"hold":null}
+{"id":5978,"track":"velo","name":"TurboSkyline","car":"impreza","ms":16933,"at":"2026-12-15T16:26:04.262Z","day":"2026-12-15","splits":"[9424]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":5979,"track":"toomemagi","name":"AstroLotus","car":"murcielago","ms":249699,"at":"2026-12-15T16:57:31.374Z","day":"2026-12-15","splits":"[57042,111608,176725]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5980,"track":"toomemagi","name":"AstroLotus","car":"murcielago","ms":244244,"at":"2026-12-15T17:01:30.629Z","day":"2026-12-15","splits":"[45869,108014,175277]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5981,"track":"velo","name":"MT","car":"impreza","ms":15212,"at":"2026-12-15T17:57:55.362Z","day":"2026-12-15","splits":"[7614]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5982,"track":"velo","name":"MT","car":"impreza","ms":14849,"at":"2026-12-15T17:59:32.732Z","day":"2026-12-15","splits":"[7625]","cp":"50","inp":"touch","ty":null,"pen":null,"hold":null}
+{"id":5983,"track":"velo","name":"DOBRJA4OK","car":"m3","ms":14912,"at":"2026-12-15T18:18:55.005Z","day":"2026-12-15","splits":"[7561]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5984,"track":"velo","name":"DOBRJA4OK","car":"m3","ms":14877,"at":"2026-12-15T18:21:02.721Z","day":"2026-12-15","splits":"[7719]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5985,"track":"velo","name":"DOBRJA4OK","car":"m3","ms":14761,"at":"2026-12-15T18:22:55.407Z","day":"2026-12-15","splits":"[7300]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5986,"track":"velo","name":"DOBRJA4OK","car":"m3","ms":14137,"at":"2026-12-15T18:23:09.539Z","day":"2026-12-15","splits":"[7060]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5987,"track":"velo","name":"Kaimar","car":"m3","ms":15189,"at":"2026-12-15T18:27:58.398Z","day":"2026-12-15","splits":"[7857]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5988,"track":"velo","name":"Kaimar","car":"m3","ms":15098,"at":"2026-12-15T18:29:05.793Z","day":"2026-12-15","splits":"[7570]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5989,"track":"velo","name":"Kaimar","car":"m3","ms":15079,"at":"2026-12-15T18:29:20.812Z","day":"2026-12-15","splits":"[7812]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5990,"track":"velo","name":"Kaimar","car":"m3","ms":14632,"at":"2026-12-15T18:29:35.443Z","day":"2026-12-15","splits":"[7452]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5991,"track":"velo","name":"Kaimar","car":"w201","ms":16186,"at":"2026-12-15T18:30:43.691Z","day":"2026-12-15","splits":"[7998]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5992,"track":"velo","name":"Kaimar","car":"w201","ms":15727,"at":"2026-12-15T18:30:57.050Z","day":"2026-12-15","splits":"[7979]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5993,"track":"velo","name":"Kaimar","car":"w201","ms":15651,"at":"2026-12-15T18:31:15.079Z","day":"2026-12-15","splits":"[7604]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5994,"track":"velo","name":"Kaimar","car":"w201","ms":15376,"at":"2026-12-15T18:32:19.085Z","day":"2026-12-15","splits":"[7644]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5995,"track":"velo","name":"Kaimar","car":"passat","ms":15875,"at":"2026-12-15T18:36:57.799Z","day":"2026-12-15","splits":"[7931]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5996,"track":"velo","name":"PlasmaTiger","car":"m3","ms":14771,"at":"2026-12-15T18:42:43.094Z","day":"2026-12-15","splits":"[7702]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5997,"track":"toomemagi","name":"DigitalSkyline","car":"audi200","ms":214836,"at":"2026-12-15T18:44:23.173Z","day":"2026-12-15","splits":"[35836,92189,159809]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":5998,"track":"toomemagi","name":"DigitalSkyline","car":"audi200","ms":186085,"at":"2026-12-15T18:47:29.796Z","day":"2026-12-15","splits":"[35013,82866,130003]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":5999,"track":"velo","name":"Sprott Kanak","car":"passat","ms":18873,"at":"2026-12-15T19:41:28.491Z","day":"2026-12-15","splits":"[8601]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":6000,"track":"velo","name":"Sprott Kanak","car":"passat","ms":18183,"at":"2026-12-15T19:41:46.671Z","day":"2026-12-15","splits":"[7830]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6001,"track":"velo","name":"Sprott Kanak","car":"passat","ms":17196,"at":"2026-12-15T19:43:17.924Z","day":"2026-12-15","splits":"[9225]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6002,"track":"velo","name":"Sprott Kanak","car":"passat","ms":16196,"at":"2026-12-15T19:43:50.304Z","day":"2026-12-15","splits":"[8270]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6003,"track":"velo","name":"Sprott Kanak","car":"passat","ms":16043,"at":"2026-12-15T19:44:06.393Z","day":"2026-12-15","splits":"[7846]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6004,"track":"toomemagi","name":"ShadowDaddy","car":"audi200","ms":212120,"at":"2026-12-15T19:57:44.563Z","day":"2026-12-15","splits":"[41201,95909,147150]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6005,"track":"toomemagi","name":"ShadowDaddy","car":"audi200","ms":197938,"at":"2026-12-15T20:03:36.593Z","day":"2026-12-15","splits":"[34338,89198,141227]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6006,"track":"velo","name":"ShadowDaddy","car":"audi200","ms":23111,"at":"2026-12-15T20:04:52.881Z","day":"2026-12-15","splits":"[14021]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":6007,"track":"velo","name":"Kaimar","car":"rocket","ms":13745,"at":"2026-12-15T20:10:07.214Z","day":"2026-12-15","splits":"[6795]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6008,"track":"toomemagi","name":"Ikorino","car":"focus","ms":161728,"at":"2026-12-15T20:11:23.216Z","day":"2026-12-15","splits":"[30157,76472,115137]","cp":"550,1243,2048","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6009,"track":"toomemagi","name":"Ott","car":"impreza","ms":179783,"at":"2026-12-15T20:11:37.741Z","day":"2026-12-15","splits":"[30788,75169,133057]","cp":"550,1243,2048","inp":"pad","ty":null,"pen":5,"hold":null}
+{"id":6010,"track":"velo","name":"Ott","car":"impreza","ms":14652,"at":"2026-12-15T20:12:12.160Z","day":"2026-12-15","splits":"[7360]","cp":"50","inp":"pad","ty":null,"pen":null,"hold":null}
+{"id":6011,"track":"velo","name":"Ikorino","car":"focus","ms":19720,"at":"2026-12-15T20:12:32.106Z","day":"2026-12-15","splits":"[7266]","cp":"50","inp":"kb","ty":null,"pen":5,"hold":null}
+{"id":6012,"track":"velo","name":"Ikorino","car":"focus","ms":16496,"at":"2026-12-15T20:12:46.514Z","day":"2026-12-15","splits":"[9394]","cp":"50","inp":"kb","ty":null,"pen":2,"hold":null}
+{"id":6013,"track":"velo","name":"Ikorino","car":"focus","ms":14278,"at":"2026-12-15T20:13:00.784Z","day":"2026-12-15","splits":"[7081]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6014,"track":"velo","name":"Kaimar","car":"rocket","ms":13581,"at":"2026-12-15T20:14:36.252Z","day":"2026-12-15","splits":"[6828]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6015,"track":"velo","name":"Kaimar","car":"rocket","ms":13035,"at":"2026-12-15T20:15:24.403Z","day":"2026-12-15","splits":"[6424]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6016,"track":"velo","name":"Ott","car":"focus","ms":15036,"at":"2026-12-15T20:16:22.516Z","day":"2026-12-15","splits":"[7912]","cp":"50","inp":"pad","ty":null,"pen":null,"hold":null}
+{"id":6017,"track":"velo","name":"Ott","car":"focus","ms":14211,"at":"2026-12-15T20:16:36.704Z","day":"2026-12-15","splits":"[7024]","cp":"50","inp":"pad","ty":null,"pen":null,"hold":null}
+{"id":6018,"track":"velo","name":"Ikorino","car":"focus","ms":13821,"at":"2026-12-15T20:16:36.838Z","day":"2026-12-15","splits":"[6906]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}
+{"id":6019,"track":"velo","name":"Kaimar","car":"rocket","ms":12856,"at":"2026-12-15T20:17:00.805Z","day":"2026-12-15","splits":"[6470]","cp":"50","inp":"kb","ty":null,"pen":null,"hold":null}

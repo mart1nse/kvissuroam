@@ -385,6 +385,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     the way it looks: none from the side views, from high over the car (the C view), while the view comes down to the
     car or under GETTING READY, and a quarter at the level of the horizon, where what is seen is far. They go with the
     glow's rungs. What they cost a phone's card is not known either: `?set=blur:0` is the page without.
+  - The lens blur (the look's `dof`, LENS BLUR, 0 as it stands; `?dofshow=1` shows the distances; Martin, 15 Dec 2026:
+    "car in focus (perhaps just slightly getting blurry reaching the front of the car), and then more farther away out
+    of focus and on edges"): how near each surface is goes into the frame's alpha through three.js's own fog lines in
+    every material that is not see-through (`DOF` in `src/look.js`, one shared plain object as `FOG_PATCH` is: a
+    THREE.Vector2 would be copied into each material), only while the frame is drawn with the blur on; the sky writes
+    0 and the frame is cleared to 0. Near is the high end, so a see-through thing blended over another, or a material
+    without fog, only ever reads nearer and sharper. The finish blends towards a quarter and an eighth soft copy (two
+    small passes, only with the slider over 0) by how far a pixel stands behind the car, so a wall beside the car stays
+    sharp. Nothing else may write or read the frame's alpha. No program is added; it goes with the glow's rungs.
   - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
     `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the

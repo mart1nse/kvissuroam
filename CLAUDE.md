@@ -269,7 +269,8 @@ enough to make that happen at DRIVE.
     since about 5 Dec): a frame's physics took 46 millionths of a second where 7 do. Its second half is a function of
     its own now (`moved`; the figures it needs go over in `STEP`, a typed list, so nothing is made for the call), the
     same lines in the same order: old against new alike to the last bit over 448,000 steps in three cities. The game's
-    `frame` in `src/main.js` is 54.6 KB: NEXT TO GO OVER. Do not add a block of lines to `frame` or to `substep`: a new
+    `frame` in `src/main.js` was 55 KB on the evening of 15 Dec; the camera's work while driving is a function of its own
+    now (`driveCam`), and `frame` is 34 KB. Do not add a block of lines to `frame` or to `substep`: a new
     thing is a function of its own that they call. When the tool says a function is at the limit, a whole section of
     it moves out (and a move in the physics is checked bit for bit: the old file beside the new one on a page, the
     same seeded drives through both).

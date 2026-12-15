@@ -227,7 +227,8 @@ import { lineAll, LINE_VELO } from './race/laplines.js';
 import { createOneTab } from './onetab.js';
 import { keyListHtml } from './keylist.js';
 import './kofi.js';                       // the Ko-fi link in the garage (only with ?off=100 for now)
-import { TARTU, TALLINN, PARNU, RAPLA, RICH_LOOK, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
+import { CROWNS, TREE_LOOK } from './world/realtrees.js';
+import { TARTU, TALLINN, PARNU, RAPLA, RICH_LOOK, RICH_TARTU, CITY, OTHERS, NAMES, TITLE, TLN_FLAG, goCity, DATA, api } from './city.js';
 import { piritaVectors, piritaPropsFor, createPirita } from './world/tln/pirita.js';
 import { lukatiDeck } from './world/tln/lukati.js';
 import { createToomeLine } from './race/toomeline.js';
@@ -489,7 +490,11 @@ let renderer;
 // fuller crowns in src/world/realtrees.js, the undergrowth in src/world/rpl/undergrowth.js)
 // (and a Pärnu page with ?rich=1: the Audru circuit's trial of it, src/city.js RICH_LOOK)
 const RICH = RICH_LOOK;
-const LOOK = params.get('look') === '1' || (RICH && params.get('look') !== '0');
+// (and Tartu's trial, ?rich=1 on a Tartu page, src/city.js RICH_TARTU: the light part of the look alone, the finish, the
+// place's haze, the sky's clouds and warmth and the fog's own values, which cost no memory and no drawing; the mirror,
+// the damp, the gloss, the dust and the rest stay the tracks')
+const LIGHT_LOOK = RICH || RICH_TARTU;
+const LOOK = params.get('look') === '1' || (LIGHT_LOOK && params.get('look') !== '0');
 const wantAA = (!isTouch && !gpu.software && !xlow) || params.has('aatest');
 try {
   // (under the picture's finish the frame is drawn into a picture of its own, which has the edge smoothing: src/look.js)
@@ -670,7 +675,7 @@ function lookSun() {
   look.sun(sunP.x / -sunP.z * P[0] * 0.5 + 0.5, sunP.y / -sunP.z * P[5] * 0.5 + 0.5, facing);
 }
 // (Rapla's richer look has a band of evening clouds low in its sky, sky.js; ?clouds=0 without)
-const CLOUDS = RICH && params.get('clouds') !== '0';
+const CLOUDS = LIGHT_LOOK && params.get('clouds') !== '0';
 // (the look's `amber`: he, 14 Dec 2026, "the pink/lilac dusk/sky tone, could just be a touch more warmed up / made more
 // amber": the sky's pink towards amber and the haze's colour with it; 0 everywhere but a Rapla page)
 const AMBER_FOG = new THREE.Color(0xe8a070);
@@ -686,7 +691,7 @@ const COOL_FOG = new THREE.Color(0x8e88d6);
 // when the sun is from the side or the front": so the way away from the sun has two values of its own, the look's
 // `bhaze` (BACK-SUN HAZE: 1 the haze as towards the sun, under 1 thinner, over 1 thicker) and `bcool` (BACK-SUN HAZE
 // COOL: how far its colour goes to blue-violet, 0.4 at first, too much).
-const HAZE_BACK = { on: RICH && params.get('hazeback') !== '0', at: 0, shown: 0, amt: 0.9, cool: 0.12 };
+const HAZE_BACK = { on: LIGHT_LOOK && params.get('hazeback') !== '0', at: 0, shown: 0, amt: 0.9, cool: 0.12 };
 const FOG_DARK = { value: 0 }, FOG_GRAIN = { value: 0 }, FOG_SHOWN = new THREE.Color();
 // (the fog's own colour: warmed with the sky, darkened by the look's fdark; the finish is told it for the fog's grain)
 const fogPut = () => {
@@ -695,7 +700,7 @@ const fogPut = () => {
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
 const sky = createSky({ clouds: CLOUDS });
-if (RICH) amberPut(0.35);
+if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
 const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : {}) }) : null;
 sky.scale.setScalar(quality.far * 0.9);
@@ -739,7 +744,10 @@ let driveT = 0;
 // still lies in it.
 // The Audru circuit's trial (?rich=1 in Pärnu) lies in open fields, its far side 750 m from the line: its haze ends at
 // 1.3 km round the circuit (the town's 1.4 km further off), so the whole lap stays in view and only the woods beyond fade.
-const HAZE = !RICH || params.get('haze') === '0' ? null : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800], town: params.get('townhaze') !== '0' };
+// Tartu's trial (?rich=1 on a Tartu page) is a town of long streets: its haze is the same everywhere (`town`), thick by
+// 600 m and the far things kept thinly to 900 (TARTU's line in LOOK_OPTS), so a computer loads the map to 980 m where
+// it loaded 1000 and draws to 1 km where it drew 5.2; a phone loads 520 m at most whatever the haze.
+const HAZE = !LIGHT_LOOK || params.get('haze') === '0' ? null : RICH_TARTU ? { x: 0, z: 0, r0: 1, r1: 2, at: [0, 1400], keep: 0, away: [0, 1400], high: [150, 1400], town: true } : PARNU ? { x: 7, z: 215, r0: 700, r1: 1200, at: [0, 1300], keep: 0, away: [120, 1400], high: [150, 1400] } : { x: 48, z: -37, r0: 450, r1: 900, at: [12, 420], keep: 0, away: [120, 1400], high: [150, 800], town: params.get('townhaze') !== '0' };
 let levelFar = Infinity;         // how far the graphics level sees
 let hazeEnd = Infinity;          // where the place's haze ends for a camera on the ground (m; Infinity with no haze of its own)
 let hazeNow = Infinity;          // and for the camera as high as it is now
@@ -846,7 +854,7 @@ if (DAMP_ON) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_V.value);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (RICH ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (RICH ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (RICH ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (RICH ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line' ? (SHEEN_ON ? DAMP[k].value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (SHEEN_ON ? DAMP.dewn.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -875,6 +883,8 @@ function lookPut(k, v) {
   else if (k === 'dust') motes.amount = v;
   else if (k === 'speck') motes.speck = v;
   else if (k === 'leaves') motes.leaves = v;
+  else if (k === 'autumn') TREE_LOOK.uAutumn.value = Math.min(4, Math.max(0, v));     // (the broadleaves' turning and the crowns'
+  else if (k === 'bare') TREE_LOOK.uBare.value = Math.min(1.5, Math.max(0, v));        // thinning, src/world/realtrees.js TREE_LOOK)
   else if (k === 'mist') { MIST.value = Math.min(0.9, Math.max(0, v)); look?.set({ mist: MIST.value }); }      // (the finish lights the fog towards the sun, src/look.js)
   else look.set({ [k]: v });
 }
@@ -895,6 +905,22 @@ const LOOK_OPTS = {
 // thick by 500 m and the far things kept thinly to 1.3 km (his 270 and 450 hid the lap's far side, 750 m from the
 // line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
 if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012';
+// (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
+// thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
+if (RICH_TARTU) {
+  // A few looks for him to pick Tartu's one from (he, 15 Dec 2026 20:38 Tallinn: "i think i would like one city to stick to
+  // one look. however would be fine that you would still create some different looks for me to pick. dampness actually is
+  // out of the question ... also perhaps autumn as one option in its yellowness and fewer leaves"). None has any damp.
+  // The haze is thick by 600 m at most and the far things kept to 900 in all of them, so the map loads no further than that.
+  // 2 the golden evening: Rapla's line with a town's haze
+  LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:600,haze2:900,shaft:3.8,lens:1.2,cloud:1,amber:0.5,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012,autumn:1,bare:0';
+  // 3 a clear day: a light haze far off, the colours as they are, a little glow
+  LOOK_OPTS[3] = 'glow:0.2,blur:0.7,haze1:650,haze2:900,shaft:1,lens:0.5,cloud:0.5,amber:0.15,dusk:0,mist:0,fdark:0,fgrain:0,curve:0.35,sat:1.05,vig:0.5,haze0:60,knee:0.85,spread:0.5,green:0.2,grain:0.008,autumn:1,bare:0';
+  // 4 grey and overcast: no warmth, a pale haze all round, soft light, calm colours
+  LOOK_OPTS[4] = 'glow:0.15,blur:0.7,haze1:500,haze2:900,shaft:0.4,lens:0.2,cloud:1.2,amber:0,dusk:0.3,mist:0.18,fdark:0.05,fgrain:0.08,curve:0.3,sat:0.78,vig:0.9,haze0:0,knee:0.9,spread:0.6,green:0.35,grain:0.016,autumn:0.6,bare:0.15';
+  // 5 autumn: the broadleaves gold in most of their crowns and thinner, a low warm sun through them
+  LOOK_OPTS[5] = 'glow:0.3,blur:0.85,haze1:550,haze2:900,shaft:3.2,lens:1,cloud:1,amber:0.8,dusk:0.45,mist:0.12,fdark:0.15,fgrain:0.05,curve:0.5,sat:1,vig:1.3,haze0:0,knee:0.85,spread:0.35,green:0.15,grain:0.014,autumn:4,bare:1';
+}
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;
 const lookPairs = (line) => (line || '').split(',').map((kv) => kv.split(':')).filter(([k, v]) => k && v && Number.isFinite(+v) && typeof lookGet(k) === 'number').map(([k, v]) => [k, +v]);
@@ -904,7 +930,7 @@ function lookSet(pairs) { for (let i = 0; i < 2; i++) for (const [k, v] of pairs
 const lookOpts = { 1: [...new Set(Object.values(LOOK_OPTS).flatMap((line) => lookPairs(line).map(([k]) => k)))].map((k) => [k, lookGet(k)]) };
 for (const n of Object.keys(LOOK_OPTS)) lookOpts[n] = lookPairs(LOOK_OPTS[n]);
 function lookOpt(n) { const o = Object.keys(lookOpts).includes(String(n)) ? lookOpts[n] : null; if (o) lookSet(o); return !!o; }
-if (params.get('opt')) lookOpt(params.get('opt')); else if (RICH) lookOpt(LOOK_START);
+if (params.get('opt')) lookOpt(params.get('opt')); else if (LIGHT_LOOK) lookOpt(LOOK_START);
 lookSet(lookPairs(params.get('set')));
 if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => m.createTune({ get: lookGet, put: lookPut, phone: isTouch, options: lookOpts, pick: lookOpt }));
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more

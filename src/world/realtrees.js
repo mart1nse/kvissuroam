@@ -5,7 +5,7 @@
 // A species is built once as a unit tree (height 1, crown diameter 1) like the simple trees in
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
-import { TALLINN, RAPLA, RICH_LOOK } from '../city.js';
+import { TALLINN, RAPLA, RICH_LOOK, RICH_TARTU } from '../city.js';
 
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
 const BARK = 544, DARK = 800;      // bark columns start clear of the leaf cells, so no bark creeps onto a card's edge
@@ -732,9 +732,16 @@ const TIER_GLSL = `
 // under and inside where its own leaves stand in the light's way, full light only at the top (by the height in the
 // tree, a sum per corner); every tree its own strength and cast of green, from where it stands (a wood was one green
 // all through); and the low sun coming through the far side's leaves gold, not lime. Nothing built or held for it.
-const RICH = RICH_LOOK && !(typeof location !== 'undefined' && /[?&]crowns=0/.test(location.search));
+// (and Tartu's trial of the look, ?rich=1 on a Tartu page, for its autumn: Martin, 15 Dec 2026, "perhaps autumn as one
+// option in its yellowness and fewer leaves")
+const RICH = (RICH_LOOK || RICH_TARTU) && !(typeof location !== 'undefined' && /[?&]crowns=0/.test(location.search));
+export const CROWNS = RICH;
 // (a touch of late summer in the broadleaves there, Martin: "where the leaves are starting to catch just a touch of colour"; ?autumn=0 without)
 const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
+// The look's `autumn` and `bare` (sliders, src/tune.js): how much of each broadleaf species' own turning shows (1 as it
+// was, 3 most of a crown gold, 0 none) and how thin the crowns are (0 as they were, 1 much sky through them). Two values
+// every tree program reads; the conifers have no turning of their own and stay green.
+export const TREE_LOOK = { uAutumn: { value: 1 }, uBare: { value: 0 } };
 
 // Shared by the close tree and the flat one: each tree draws itself only on its side of LOD,
 // sways in the wind, and lets some sun through its leaves.
@@ -743,6 +750,8 @@ function treeMaterial(map, uniforms, opts) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uniforms.uTime;
     sh.uniforms.uLod = uniforms.uLod;
+    sh.uniforms.uAutumn = TREE_LOOK.uAutumn;
+    sh.uniforms.uBare = TREE_LOOK.uBare;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float sway;
@@ -790,7 +799,7 @@ function treeMaterial(map, uniforms, opts) {
         ${opts.lod < 0 ? `if (tier > 2.5 && dCam > max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)})
             && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n        varying float vLeaf;\n        varying float vOwn;\n        varying vec3 vObj;')
+      .replace('#include <common>', '#include <common>\n        uniform float uAutumn;\n        uniform float uBare;\n        varying float vLeaf;\n        varying float vOwn;\n        varying vec3 vObj;')
       // Further off, the picture's smaller copies average the leaves with the gaps between them, their cover drops under
       // alphaTest and the crown melts away from the top down, leaving bare stems (Martin, 1 Dec 2026, the Pirita start:
       // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
@@ -822,14 +831,17 @@ function treeMaterial(map, uniforms, opts) {
           // in a few broad patches of it the leaves are thin)
           float edge = smoothstep(0.16, 0.48, ${opts.flat ? 'abs(vObj.x)' : 'length(vObj.xz)'});
           float thin = ${opts.flat ? '0.0' : 'smoothstep(0.25, 0.75, sin(vObj.x * 6.0 + 1.0 + vOwn * 9.0) * sin(vObj.y * 7.0 + vObj.z * 5.0))'};
-          float open = ${opts.flat ? '0.0' : '0.13 * edge + 0.2 * thin'};
+          float open = ${opts.flat ? '0.0' : '0.13 * edge + 0.2 * thin'} + uBare * (0.2 + 0.25 * edge);
           diffuseColor.a *= 1.0 - 0.95 * crown * smoothstep(0.34 - open, 0.6 - open, n);
           diffuseColor.rgb *= 1.0 - 0.3 * crown * (1.0 - 0.5 * edge) * smoothstep(-0.1, 0.34, n);
           ${opts.autumn ? `{
             // late summer: the first leaves turning, in patches, more on one tree than on its neighbour
             float an = sin(vObj.x * 8.0 + vOwn * 40.0) * sin(vObj.y * 10.0 + vOwn * 17.0) + 0.5 * sin(vObj.z * 13.0 + vObj.y * 5.0 + vOwn * 5.0);
-            float au = ${opts.autumn.toFixed(2)} * (0.25 + 1.5 * fract(vOwn * 13.7)) * smoothstep(0.5, 1.1, an + 0.45 * edge) * vLeaf * smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.r);
+            float au = ${opts.autumn.toFixed(2)} * uAutumn * (0.25 + 1.5 * fract(vOwn * 13.7)) * smoothstep(0.5 - 0.45 * max(0.0, uAutumn - 1.0), 1.1, an + 0.45 * edge) * vLeaf * smoothstep(0.0, 0.05, diffuseColor.g - diffuseColor.r);
             diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(1.95, 1.25, 0.3), vec3(2.1, 0.95, 0.3), step(0.8, fract(vOwn * 29.3))), min(1.0, au));
+            // (a full autumn, the look's autumn over 1: the turned leaves go on to gold and rust, their own green gone)
+            float aul = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+            diffuseColor.rgb = mix(diffuseColor.rgb, aul * mix(vec3(2.1, 1.35, 0.32), vec3(2.2, 0.85, 0.3), step(0.75, fract(vOwn * 29.3))), min(1.0, au) * clamp(uAutumn - 1.0, 0.0, 1.0) * 0.85);
           }` : ''}
           // (and the leaves that catch the light stand out from those that do not: the picture's own lights lifted)
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));

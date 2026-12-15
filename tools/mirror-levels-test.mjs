@@ -13,6 +13,8 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
+// test=apart: the round that looks and writes in frames of their own (?mirrortest=apart) against the old way
+const TEST = arg('test', '');
 const PORT = arg('port', '5198');
 const bad = [];
 const check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad.push(what); };
@@ -23,12 +25,12 @@ async function run(spread, phone) {
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   // (no dust: it moves by the clock, and the two pages are not read at the same moment)
-  await p.goto(`http://localhost:${PORT}/?audru=1&rapla=1&city=rapla&reflect=1&dust=0&mirrorspread=${spread ? 1 : 0}`, { timeout: 180000 });
+  await p.goto(`http://localhost:${PORT}/?audru=1&rapla=1&city=rapla&reflect=1&dust=0&mirrorspread=${spread ? 1 : 0}${spread && TEST ? '&mirrortest=' + TEST : ''}`, { timeout: 180000 });
   await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
   await p.waitForTimeout(2000);
   await p.evaluate(() => __game.startDriving());
   // four rounds done and the fifth's looks drawn: the blurred levels of the fourth are written by then
-  const went = await p.waitForFunction(() => __game.reflect && __game.reflect.rounds >= 6 && __game.reflect.step === 5, null, { timeout: 240000, polling: 'raf' }).then(() => true, () => false);
+  const went = await p.waitForFunction(() => __game.reflect && __game.reflect.rounds >= 6 && (__game.reflect.step === 5 || /mirrortest=apart/.test(location.search)), null, { timeout: 240000, polling: 'raf' }).then(() => true, () => false);
   const r = await p.evaluate(() => {
     const g = __game, R = g.renderer, gl = R.getContext(), rf = g.reflect;
     if (!rf) return null;

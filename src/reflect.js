@@ -283,6 +283,46 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     floorLevels();
     change();
   }
+  // the round begins: where its looks are taken from
+  function begin(at, view, floor) {
+    // (the round begins: it shows from its end to the next one's end, so the look is taken from where the car
+    // will be in the middle of that, a round and a half on; a metre over the road, where the doors are)
+    const lead = Math.min(0.5, took * 1.5);
+    const x = at.x + vel.x * lead, z = at.z + vel.z * lead;
+    let y = at.y + 0.9 + vel.y * lead;
+    // (not from under a rise ahead; a deck high overhead is not the ground the car is on)
+    const g = floor ? floor(x, z) : NaN;
+    if (g > y - 0.5 && g < y + 3) y = g + 0.5;
+    rig.position.set(x, y, z);
+    rig.updateMatrix(); rig.updateMatrixWorld(true);
+    if (Math.abs(view - far) > 1) { far = view; for (const c of rig.children) { c.far = far; c.updateProjectionMatrix(); } }
+    since = 0;
+  }
+  // A look and a write never in one frame (his Mac in fullscreen, the test switches read one after the other: the looks
+  // alone "11.5 11.6 11.0 11.7 11.7 11.0", the two sharp levels written "11.3 18.8 18.4 19.1 20.1 11.0": the frame that
+  // only looks is free, the sixth, which writes the same two levels and does not look, is free, and the four that do
+  // both cost the card eight milliseconds). So the round is fourteen frames: a look, then its face's two sharp levels
+  // in the frame after, five times; then the blurred levels one a frame, and with the last of them the change.
+  // `did` says which kind the frame was: 0 a look, 1 a face written, 2 to 5 a blurred level.
+  const APART = !!stage && test === 'apart', BLUR0 = FACES.length * 2, LONG = BLUR0 + Math.max(1, last - 2);
+  let phase = 0;
+  function apart(scene, at, view, round, floor) {
+    if (phase < BLUR0) {
+      const i = phase >> 1, f = FACES[i];
+      if (phase & 1) { aside(() => sharp(f)); did = 1; }
+      else {
+        if (phase === 0) begin(at, view, floor);
+        aside(() => round(rig.children[f], () => look(scene, f, i === FACES.length - 1)));
+        did = 0;
+      }
+    } else {
+      const lod = 2 + phase - BLUR0, end = phase === LONG - 1;
+      aside(() => { if (lod < last) level(lod, true, FACES, stage); if (end) { floorLevels(); change(); } });
+      did = Math.min(5, lod);
+      if (end) { holds = true; rounds++; took += (Math.min(0.5, since) - took) * 0.3; }
+    }
+    phase = (phase + 1) % LONG;
+  }
   return {
     texture: env.texture,
     // wanted (the graphics level's rungs, applyFx in main.js; not while another's car is watched)
@@ -306,7 +346,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       did = -1;
       if (!on) {
         if (holds) skyAgain();
-        step = 0; placed = false;
+        step = 0; phase = 0; placed = false;
         return;
       }
       // (how fast the car goes over the ground, for where it will be; a car put elsewhere stands still for a frame)
@@ -319,21 +359,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       if (busy && waited < 2) { waited++; return; }
       waited = 0;
       if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }
+      if (APART) { apart(scene, at, view, round, floor); return; }
       if (step < FACES.length) {
-        if (step === 0) {
-          // (the round begins: it shows from its end to the next one's end, so the look is taken from where the car
-          // will be in the middle of that, a round and a half on; a metre over the road, where the doors are)
-          const lead = Math.min(0.5, took * 1.5);
-          const x = at.x + vel.x * lead, z = at.z + vel.z * lead;
-          let y = at.y + 0.9 + vel.y * lead;
-          // (not from under a rise ahead; a deck high overhead is not the ground the car is on)
-          const g = floor ? floor(x, z) : NaN;
-          if (g > y - 0.5 && g < y + 3) y = g + 0.5;
-          rig.position.set(x, y, z);
-          rig.updateMatrix(); rig.updateMatrixWorld(true);
-          if (Math.abs(view - far) > 1) { far = view; for (const c of rig.children) { c.far = far; c.updateProjectionMatrix(); } }
-          since = 0;
-        }
+        if (step === 0) begin(at, view, floor);
         const f = FACES[step], copies = step === FACES.length - 1;
         aside(() => lookStep(scene, f, copies, round));
       } else {

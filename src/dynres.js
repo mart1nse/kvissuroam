@@ -1,0 +1,76 @@
+// The frame's sharpness in small steps, where the card's pixels are the limit (Martin, 15 Dec 2026, a fifth general
+// performance win: old laptops with built-in graphics, 4K screens, phones). The graphics level (src/quality.js) moves in
+// rungs, and a rung down is a big change of sharpness, shadows and detail at once; between two rungs the frame can be
+// drawn a few percent less sharp and stretched by the picture's finish (src/look.js, which sharpens what it stretches),
+// 5 % of the width at a time, 70 % at the least. Only where the finish runs (it does the stretching).
+//
+// Like the hold beside it (src/hold.js), every step is judged by what it bought: a card that is late whatever the
+// frame's size (his Mac, whose card's timer reads at its limit on smooth runs too, or a frame rate held by the browser)
+// is given its sharpness back and left alone for five minutes, longer each time. A frame is late when the card took
+// over 94 % of the frame's time (where the card can be timed) or when the frame came half a frame late while the
+// page's own code was quick (where it cannot: phones, Safari, Firefox).
+// Nothing here draws or measures: frame() is told each frame and answers with the sharpness to draw at, or null.
+const WINDOW = 60;              // frames judged together
+const STEP = 0.05;              // of the width
+const LOW = 0.7;                // the least sharpness
+const LIMIT = 0.94;             // of a frame's time on the card: at its limit
+const OVER = 0.05, BAD = 0.15;  // shares of a window's frames late: two windows over, or one bad, and a step down
+const ROOM = 0.8;               // of a frame's time: a timed card's mean must stay under this a step sharper
+const CALM = 4;                 // windows with no late frame before a step back up
+const QUIET = 300;              // s: left alone after steps that bought nothing (doubled each time)
+
+export function createDynres({ on = true } = {}) {
+  let s = 1, n = 0, late = 0, sum = 0, timed = 0, over = 0, calm = 0, settle = 0, clock = 0;
+  let ref = null;               // the window before the first step down from full: { share, mean }
+  let ceil = 1, ceilUntil = 0, upAt = -1e9, quietUntil = 0, quiet = QUIET, why = '';
+  const move = (to, w) => {
+    s = Math.round(Math.max(LOW, Math.min(1, to)) * 100) / 100;
+    why = w; n = late = sum = timed = 0; over = calm = 0; settle = 1;
+    return s;
+  };
+  return {
+    get scale() { return s; },
+    get why() { return why; },
+    get on() { return on; }, set on(v) { on = !!v; if (!on && s < 1) move(1, 'off'); },
+    // frames not to be judged went by, or the load changed (the graphics level, the hold): begin the window again
+    reset() { n = late = sum = timed = 0; over = calm = 0; settle = 1; },
+    // ms: the frame's length; js: the game's own code in it; card: the card's time (null: cannot be timed);
+    // budget: the time a frame has (a refresh, or more when the frame rate is held); judge: driving, nothing special.
+    frame(ms, js, card, budget, judge) {
+      if (!on || !(budget > 0) || !(ms > 0) || ms > 1000) return null;
+      if (!judge) { n = late = sum = timed = 0; return null; }
+      clock += ms / 1000;
+      n++;
+      if (card != null && card > 0 && card < 1000) { timed++; sum += card; if (card > budget * LIMIT) late++; }
+      else if (ms > budget * 1.5 && js < budget * 0.6) late++;
+      if (n < WINDOW) return null;
+      const share = late / n, mean = timed > n / 2 ? sum / timed : null;
+      n = late = sum = timed = 0;
+      if (settle > 0) { settle--; return null; }
+      if (clock < quietUntil) return null;
+      if (share >= OVER) { over++; calm = 0; } else { over = 0; calm = share === 0 ? calm + 1 : 0; }
+      // (a step back up that the card could not hold: no higher than where it was, for a minute)
+      if (share >= OVER && clock - upAt < 10) { ceil = s; ceilUntil = clock + 60; }
+      if ((over >= 2 || share >= BAD) && s > LOW) {
+        if (s === 1) ref = { share, mean };
+        // (judged once a tenth of the width is given up: the late frames at least a third fewer, or a timed card's mean
+        // a twentieth lower, or the pixels were not what made them late)
+        else if (ref && s <= 0.9 && !(share < ref.share * 0.67 || (mean != null && ref.mean != null && mean < ref.mean * 0.95))) {
+          quietUntil = clock + quiet; quiet *= 2; ref = null;
+          return move(1, 'no gain');
+        }
+        return move(s - (share >= BAD && s > LOW + STEP ? 2 * STEP : STEP), 'late');
+      }
+      if (s < 1 && calm >= CALM) {
+        const next = Math.min(1, s + STEP);
+        if (clock < ceilUntil && next > ceil) return null;
+        // (a timed card: the step's pixels must fit; they grow with the square of the sharpness)
+        if (mean != null && mean * (next / s) ** 2 > budget * ROOM) return null;
+        upAt = clock;
+        if (next === 1) ref = null;
+        return move(next, 'room');
+      }
+      return null;
+    },
+  };
+}

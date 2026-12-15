@@ -143,6 +143,15 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     check(name, h.programs === r.programs, `no new program for it (${h.programs} for ${r.programs})`);
     await p.evaluate(() => { __game.look.shrink = 1; });
     check(name, await sized(r.canvas[0]), 'and as sharp as the canvas again when given back');
+    // the sharpness in small steps (src/dynres.js, the finish's `scale`): 75 % of the width, stretched sharply
+    await p.evaluate(() => { __game.look.scale = 0.75; });
+    const got75 = await sized(Math.round(r.canvas[0] * 0.75));
+    await p.waitForTimeout(4000);
+    const s75 = await p.evaluate(() => ({ programs: __game.renderer.info.programs.length, glError: __game.renderer.getContext().getError() }));
+    const sp = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
+    check(name, got75 && Math.abs(sp.mean - before.mean) < 0.06 * before.mean && Math.abs(sp.dev - before.dev) < 0.12 * before.dev && s75.glError === 0 && s75.programs === r.programs, `the frame at 75 % stretched: the picture as it was (brightness ${sp.mean.toFixed(1)} for ${before.mean.toFixed(1)}, contrast ${sp.dev.toFixed(1)} for ${before.dev.toFixed(1)}, ${s75.programs} programs, graphics error ${s75.glError})`);
+    await p.evaluate(() => { __game.look.scale = 1; });
+    check(name, await sized(r.canvas[0]), 'and full again');
     check(name, !errs.length, `no page or shader errors after it${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
   }
   if (name === 'plain') check(name, alike(r.values, OPT2), `a Rapla page opens with option 2 (glow ${r.values.glow}, mirror ${r.values.mirror}, haze from ${r.values.haze0} m)`);

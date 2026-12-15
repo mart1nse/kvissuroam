@@ -21,19 +21,21 @@
 //
 // Judged: programs linked inside a drawing (0), pictures inside a drawing (0 MP). Buffers are only shown: three.js
 // sends a mesh's buffers at its first drawing, and the trees' places go each time they are filled again.
+// They are named by the model whose data they are, found in the scene at the lap's end.
 // Exit code 1 when a program or a picture went inside a drawing.
 const { chromium, devices } = require('playwright');
 const FLY = require('./freeze-fly.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 
-(async () => {
-  const q = arg('q', 'audru=1&rapla=1&city=rapla'), n = +arg('n', 400), step = +arg('step', 3), out = arg('json', '');
-  const touch = process.argv.includes('touch');
+// (also a part of the perf check, tools/perf-budget.cjs: gives the figures and the report's lines)
+async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400, step = 3, touch = false } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+  const errors = [];
+  let r;
+  try {
   const ctx = await b.newContext(touch ? { ...devices['Pixel 7'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } : { viewport: { width: 960, height: 540 } });
   await ctx.addInitScript((t) => { localStorage.setItem('kvissuroam.car', 'm3'); if (!t) localStorage.setItem('kvissuroam.gfx', 'high'); }, touch);
   const p = await ctx.newPage();
-  const errors = [];
   p.on('pageerror', (e) => { errors.push(e.message); console.log('PAGE ERROR', e.message); });
   await p.addInitScript(FLY);
   await p.addInitScript(() => {
@@ -68,10 +70,13 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
     wrap('texSubImage2D', (a) => tex(a, 4));
     wrap('compressedTexImage2D', (a) => tex(a, 3));
     wrap('compressedTexSubImage2D', (a) => tex(a, 4));
-    wrap('bufferData', (a) => { const nb = typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0; if (nb < 60e3) return; const [d, s] = stack(); __log.push([__n, 'buffer', Math.round(nb / 1024) + ' KB', d, s, window.__lastObj || '']); });
+    // (and a buffer's data, to say at the end whose it is: three.js sends a model's buffers when it is first put in a
+    // frame's list, before anything of that frame is drawn, so "what was being drawn" is the frame before's last thing)
+    window.__bufs = [];
+    wrap('bufferData', (a) => { const nb = typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0; if (nb < 60e3) return; const [d, s] = stack(); __bufs.push(a[1] && a[1].buffer ? a[1] : null); __log.push([__n, 'buffer', Math.round(nb / 1024) + ' KB', d, s, window.__lastObj || '', __bufs.length - 1]); });
     wrap('linkProgram', () => { const [d, s] = stack(); __log.push([__n, 'program', '', d, s, window.__lastObj || '']); });
   });
-  await p.goto(`http://127.0.0.1:5198/?nointro&aatest${q ? '&' + q : ''}`, { timeout: 240000 });
+  await p.goto(`http://127.0.0.1:${port}/?nointro&aatest${q ? '&' + q : ''}`, { timeout: 240000 });
   await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 240000 });
   const pts = await p.evaluate(() => __game.race().track.P.map((q) => [q[0], q[1]]));
   await p.evaluate(async (r) => {
@@ -83,7 +88,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
   await p.waitForTimeout(25000);
   await p.evaluate(([pts, step]) => { window.__rec = true; __fly(pts.concat([pts[0], pts[1]]), step); }, [pts, step]);
   await p.waitForFunction((n) => window.__n >= n || window.__flyStat?.done, n, { timeout: 3000000, polling: 1000 });
-  const r = await p.evaluate(() => {
+  r = await p.evaluate(() => {
     // whose picture: every texture of every material in the scene, by its image and by its size
     const who = new Map(), bySize = {}, g = __game;
     const note = (t, what) => { if (!t || !t.isTexture) return; const im = t.image || t.source?.data; if (!im) return; const nm = `${what} ${t.name || ''} (${t.constructor.name}, version ${t.version})`; if (!who.has(im)) who.set(im, nm); (bySize[`${im.width}x${im.height}`] ||= new Set()).add(nm); };
@@ -91,10 +96,20 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
       let top = o; while (top.parent && top.parent !== g.scene) top = top.parent;
       for (const m of [o.material].flat()) { if (!m) continue; const nm = `${top.name || top.type}/${o.name || o.type}/${m.name || m.type}`; for (const k in m) note(m[k], `${nm}.${k}`); if (m.uniforms) for (const k in m.uniforms) note(m.uniforms[k]?.value, `${nm}.u.${k}`); }
     });
+    // whose buffer: every list of every model in the scene, by its data
+    const owner = new Map();
+    g.scene.traverse((o) => {
+      let top = o; while (top.parent && top.parent !== g.scene) top = top.parent;
+      const nm = `${top.name || top.type}/${o.name || o.type}`, put = (at, k) => { const arr = at?.isInterleavedBufferAttribute ? at.data?.array : at?.array; if (arr && !owner.has(arr)) owner.set(arr, `${nm}/${k}`); };
+      const geo = o.geometry;
+      if (geo?.attributes) { for (const k in geo.attributes) put(geo.attributes[k], k); put(geo.index, 'index'); }
+      put(o.instanceMatrix, 'places'); put(o.instanceColor, 'colours');
+    });
+    for (const l of __log) if (l[1] === 'buffer') { const arr = __bufs[l[6]]; l[6] = (arr && owner.get(arr)) || ''; }
     for (const l of __log) if (l[1] === 'picture') { const im = __imgs[l[6]]; l[6] = (im && who.get(im)) || [...(bySize[l[2]] || ['?'])].slice(0, 3).join(' or '); }
     return { log: __log, frames: __n, programs: g.renderer.info.programs.length, level: g.gfx?.level, late: [...__progs.values()].filter((q) => q[0] >= 0).length };
   });
-  await b.close();
+  } finally { await b.close().catch(() => {}); }
 
   const inDraw = r.log.filter((l) => l[3]), ahead = r.log.filter((l) => !l[3]);
   const mpOf = (ls) => ls.filter((l) => l[1] === 'picture').reduce((s, l) => { const [w, h] = l[2].split('x').map(Number); return s + w * h / 1e6; }, 0);
@@ -108,15 +123,27 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')
     buffersInDrawingMB: +(kbOf(inDraw) / 1024).toFixed(1), buffersMostInAFrameKB: Math.max(0, ...Object.values(most)),
     pageErrors: errors.length,
   };
-  console.log(`\nDRAWN LAP  ${q}${touch ? '  (phone)' : ''}: ${r.frames} frames at ${step} m, ${r.programs} shader programs in all`);
-  console.log(`  shader programs linked inside a drawing: ${res.programsInDrawing}   (ahead: ${res.programsAhead})   ${res.programsInDrawing ? 'OVER (0)' : 'ok'}`);
-  for (const l of progIn) console.log(`     frame ${l[0]}  ${l[5]}  ${l[4]}`);
-  console.log(`  pictures sent inside a drawing: ${res.picturesInDrawingMP} MP   (ahead: ${res.picturesAheadMP} MP)   ${res.picturesInDrawingMP ? 'OVER (0)' : 'ok'}`);
-  for (const l of inDraw.filter((l) => l[1] === 'picture')) console.log(`     frame ${l[0]}  ${l[2]}  its material: ${l[6]}  (drawn just before: ${l[5]})  ${l[4]}`);
-  console.log(`  buffers of over 60 KB sent inside a drawing: ${res.buffersInDrawingMB} MB, at most ${res.buffersMostInAFrameKB} KB in a frame (shown, not judged)`);
-  const by = {}; for (const l of inDraw) if (l[1] === 'buffer') { const k = l[5].split('/').slice(0, 2).join('/'); by[k] = (by[k] || 0) + parseInt(l[2]); }
-  for (const [k, v] of Object.entries(by).sort((a, c) => c[1] - a[1]).slice(0, 8)) console.log(`     ${Math.round(v)} KB  ${k}`);
-  if (errors.length) console.log(`  page errors: ${errors.length}`);
-  if (out) require('fs').writeFileSync(out, JSON.stringify(res, null, 1));
-  process.exit(res.programsInDrawing || res.picturesInDrawingMP || errors.length ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(2); });
+  const L = [];
+  L.push(`DRAWN LAP  ${q}${touch ? '  (phone)' : ''}: ${r.frames} frames at ${step} m, ${r.programs} shader programs in all`);
+  L.push(`  shader programs linked inside a drawing: ${res.programsInDrawing}   (ahead: ${res.programsAhead})   ${res.programsInDrawing ? 'OVER (0)' : 'ok'}`);
+  for (const l of progIn) L.push(`     frame ${l[0]}  ${l[5]}  ${l[4]}`);
+  L.push(`  pictures sent inside a drawing: ${res.picturesInDrawingMP} MP   (ahead: ${res.picturesAheadMP} MP)   ${res.picturesInDrawingMP ? 'OVER (0)' : 'ok'}`);
+  for (const l of inDraw.filter((l) => l[1] === 'picture')) L.push(`     frame ${l[0]}  ${l[2]}  its material: ${l[6]}  (drawn just before: ${l[5]})  ${l[4]}`);
+  L.push(`  buffers of over 60 KB sent inside a drawing: ${res.buffersInDrawingMB} MB, at most ${res.buffersMostInAFrameKB} KB in a frame (shown, not judged)`);
+  // (by the model it belongs to; one gone from the scene by the lap's end, or sent from data made for the sending, by where it was sent from)
+  const by = {}; for (const l of inDraw) if (l[1] === 'buffer') { const k = l[6] ? l[6].split('/').slice(0, 2).join('/') : `(not in the scene at the end) ${l[4]}`; by[k] = (by[k] || 0) + parseInt(l[2]); }
+  for (const [k, v] of Object.entries(by).sort((a, c) => c[1] - a[1]).slice(0, 8)) L.push(`     ${Math.round(v)} KB  ${k}`);
+  if (errors.length) L.push(`  page errors: ${errors.length}`);
+  return { ...res, lines: L };
+}
+
+module.exports = { drawnLap };
+if (require.main === module) {
+  const out = arg('json', '');
+  drawnLap({ q: arg('q', 'audru=1&rapla=1&city=rapla'), n: +arg('n', 400), step: +arg('step', 3), touch: process.argv.includes('touch') }).then((r) => {
+    const { lines, ...res } = r;
+    console.log('\n' + lines.join('\n'));
+    if (out) require('fs').writeFileSync(out, JSON.stringify(res, null, 1));
+    process.exit(res.programsInDrawing || res.picturesInDrawingMP || res.pageErrors ? 1 : 0);
+  }).catch((e) => { console.error(e); process.exit(2); });
+}

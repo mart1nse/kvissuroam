@@ -156,6 +156,9 @@ enough to make that happen at DRIVE.
   ahead with everything else the warmer holds, at a jump (`sendAhead`) and when the shadows come on (`src/quality.js`):
   nothing to do for it in new code, but a material with its own `customDepthMaterial`, or a thing added to the scene
   outside the warmer, is checked with that tool.
+  The perf check flies that lap too (15 Dec: Rapla's KART lap as a computer at 6 m a frame, about 12 minutes; `drawn`
+  in `tools/perf-budget.json`: 0 shader programs and 0 megapixels of pictures inside a drawing). Another track's
+  drawn lap is a call of `drawnLap` with its page's `q` and a line in the checks.
 - The sun's shadow pass draws the scene again, and three.js gives it every copy of a piece of copies, however far from
   the shadow's box (70 m to each side of the car, about 160 m along the sun's line). So the leafy trees of the pool
   (`treePools` in `src/world/scenery.js`) are pieces by the way they stand from the car, eight ways, each with its own

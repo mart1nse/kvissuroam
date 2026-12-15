@@ -971,6 +971,10 @@ const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] :
   look && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
 ].filter(Boolean);
+// (the frame drawn less sharp from the start, to try on a real card: ?sharp=0.85 is 85 %, the hold then leaves it be;
+// Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
+const SHARP = +params.get('sharp');
+if (look && SHARP > 0.5 && SHARP < 1) { look.shrink = 1 / SHARP; HOLD.length = 0; }
 const hold = createHold(HOLD.length);
 let holdAt = 0;
 function holdTo(m) {

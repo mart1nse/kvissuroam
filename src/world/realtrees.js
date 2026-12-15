@@ -420,6 +420,61 @@ function makeAtlas(draw, fill) {
 }
 const cells = (g, fn) => { for (let v = 0; v < 4; v++) fn(g, (v % 2) * 256, (v >> 1) * 256, v); };
 
+// Photographed spruce sprays (Martin, 15 Dec 2026, the greenery proposal's option 3; ?photo=0 the painted ones): three
+// sprays cut from ambientCG's LeafSet019 (CC0, public/data/rpl/spruce-sprays.png, 308 KB) laid along each of the spruce's
+// four cards as the painted twigs are, the far ones darker. The same 1024 x 512 picture and cards: no memory more. The
+// photo loads with this module and is used if it is there when the trees' pictures are painted (the page's start), or
+// the painted sprays are: a picture is never painted again once it is shown.
+const PHOTO = RAPLA && RICH_LOOK && typeof document !== 'undefined' && !/[?&](photo|crowns)=0/.test(location.search);
+const SPRAYS = [[0, 0, 218, 105], [0, 109, 420, 152], [0, 265, 455, 170]];   // in the photo, tip to the right
+const SPRAY_PIC = PHOTO ? (() => {
+  const o = { ready: false, shades: null };
+  const im = new Image();
+  im.src = '/data/rpl/spruce-sprays.png';
+  im.decode().then(() => {
+    // each spray in four shades, made once (canvas filters are not in every browser): darkened on its own canvas,
+    // and its colour a quarter of the way to grey
+    o.shades = SPRAYS.map(([sx, sy, sw, sh]) => [0.8, 1.0, 1.15, 1.3].map((b) => {
+      const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+      const g = c.getContext('2d');
+      g.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+      g.fillStyle = 'rgba(128,128,128,0.25)'; g.globalCompositeOperation = 'saturation'; g.fillRect(0, 0, sw, sh);
+      g.globalCompositeOperation = 'source-atop';
+      if (b < 1) { g.fillStyle = `rgba(0,0,0,${(1 - b).toFixed(2)})`; g.fillRect(0, 0, sw, sh); }
+      else { g.fillStyle = `rgba(255,255,255,${((b - 1) * 0.35).toFixed(2)})`; g.globalCompositeOperation = 'soft-light'; g.fillRect(0, 0, sw, sh); }
+      // (the blend modes paint the clear pixels too: cut back to the spray's own outline)
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+      return c;
+    }));
+    o.ready = true;
+  }).catch(() => {});
+  return o;
+})() : null;
+function photoSpray(g, ox, oy, v) {
+  const r = rng(91 + v * 7919);
+  g.save(); g.beginPath(); g.rect(ox + 6, oy + 6, 244, 244); g.clip();
+  const drift = (r() - 0.5) * 30, tip = 228, list = [];
+  for (let y = 16, k = 0; y < tip - 8; y += 8, k++) {
+    const t = (y - 14) / (tip - 14), side = k % 2 ? 1 : -1;
+    if (r() < 0.4) continue;                                // (air between the sprays, as the painted twigs have)
+    const len = (22 + 66 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.8)) * (0.7 + r() * 0.5);
+    list.push([128 + drift * t * t, y, side * (0.5 + r() * 0.5), len, r()]);
+  }
+  list.sort((a, b) => a[4] - b[4]);                         // the far ones first, darker
+  for (const [x, y, ang, len, d] of list) {
+    const k = Math.floor(r() * 3), [, , sw, sh] = SPRAYS[k];
+    const w = len, h = len * (sh / sw) * 1.15;
+    g.save();
+    g.translate(ox + x, oy + y);
+    g.rotate(Math.PI / 2 - ang);                             // tip outwards and down
+    g.drawImage(SPRAY_PIC.shades[k][Math.min(3, Math.floor(d * 4))], 0, -h / 2, w, h);
+    g.restore();
+  }
+  g.strokeStyle = 'hsl(22,24%,14%)'; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(ox + 128, oy + 14); g.lineTo(ox + 128 + drift, oy + tip); g.stroke();
+  g.restore();
+}
+
 // ---------------------------------------------------------------- geometry
 // Collects triangles in metres for a reference tree, then squeezes them into the unit tree.
 function builder(refH, refC) {
@@ -1037,7 +1092,8 @@ const SPECIES = {
   4: {
     fill: [30, 58, 36], halfW: 0.56, sway: 0.07, through: 0.14, lift: 1.3,
     draw(g) {
-      cells(g, RICH && !/[?&]spray=0/.test(location.search) ? spruceSpray : spruceBough);
+      cells(g, SPRAY_PIC && SPRAY_PIC.ready ? photoSpray : RICH && !/[?&]spray=0/.test(location.search) ? spruceSpray : spruceBough);
+      if (SPRAY_PIC) { console.log(SPRAY_PIC.ready ? 'spruce: photographed sprays' : 'spruce: photo not ready, painted sprays'); SPRAY_PIC.ready = false; SPRAY_PIC.shades = null; }   // (painted once: let the photo go)
       furrowBark(g, BARK, 224, AH, 61, '#5a4840', '24,18,16', '140,118,104', 260);
       furrowBark(g, DARK, 224, AH, 62, '#3a2e2a', '14,11,10', '110,92,82', 160);
     },

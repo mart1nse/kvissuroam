@@ -457,6 +457,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   quad showing the three views nearest the camera's way, the nearest leading, lit by the sun from the normals; the
   leafy trees give way at 90 m (`IMP_LEAFY`, `?impleafy=` to try another), the deepest rows drawn as far as before.
   The views' tone under the haze differs from the flat pictures' by the sun's side (lit side paler, the far side darker).
+  And the spruce's four cards are photographed sprays (`photoSpray`, `?photo=0` the painted ones): ambientCG's LeafSet019
+  (CC0, `public/data/rpl/spruce-sprays.png`) loaded with the module and laid along the cards in the same 1024 x 512
+  picture if it is there when the pictures are painted at the start, else the painted sprays; never painted again.
 - The track's woods as a wood is (`woodTree` in `src/world/scenery.js`; `?woods=0`): the bake made those trees up
   with crowns a third as wide as such trees have, which squeezed every model to a column and made two in five
   broadleaves a poplar. Each record gets the width its kind has for its height and an Estonian wood's mix (pine and

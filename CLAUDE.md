@@ -130,7 +130,9 @@ enough to make that happen at DRIVE.
   The perf check holds a phone's memory in Pärnu too (Martin, 9 Dec: "yes add"; `part=check` of `tools/prn-phone-memory.cjs`:
   DRIVE at Audru, round both tracks, then 2 km through the centre south of the bridge on the same page: 385, 460 and 590 MB).
 - GRAPHICS HIGH draws every refresh of a fast screen only while the device holds it (`src/highpace.js`, `node
-  tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time").
+  tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time") Which refreshes are drawn on a fast
+  screen goes by the clock (`skipRefresh`), not by counting them: counted, one refresh the browser did not hand over
+  left a picture up three refreshes instead of two, one in twenty at 120 Hz with one refresh in forty missed.
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
   minutes alone and in a crowd). When a player reports stutter, read that card before guessing. A frame rate that hops all the time (four or more

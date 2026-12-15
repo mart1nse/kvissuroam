@@ -200,6 +200,26 @@ enough to make that happen at DRIVE.
 - The car's look round waits a frame when the frame has sent a picture or a piece of a model to the card
   (`reflect.frame`'s `busy`, two frames at most): a look is a second drawing of the scene, and a frame has one long
   thing. Something new that draws the scene again in a frame gives way the same way.
+- The page's busiest code must stay in the browser's fast code (15 Dec 2026, the same pass: a lap of Rapla made 104 KB
+  of new memory a frame, for the collector to clear away every few seconds, with every frame time clean; 42 KB after).
+  `node tools/fast-code.cjs` (dev server, a minute; a part of the perf check, `code` in `tools/perf-budget.json`) flies
+  a lap with V8 saying what it compiles and throws out, and holds two things, both of which were wrong in every city:
+  - No function that runs often is over 58 KB of bytecode. Chrome's V8 gives a function of over 60 KB to none but its
+    simpler compilers, however often it runs. The physics' `substep` (`src/cars/physics.js`) had grown to 64.5 KB (over
+    since about 3 Dec): a frame's physics took 46 millionths of a second where 7 do. Its second half is a function of
+    its own now (`moved`; the figures it needs go over in `STEP`, a typed list, so nothing is made for the call), the
+    same lines in the same order: old against new alike to the last bit over 448,000 steps in three cities. The game's
+    `frame` in `src/main.js` is 54.6 KB: NEXT TO GO OVER. Do not add a block of lines to `frame` or to `substep`: a new
+    thing is a function of its own that they call. When the tool says a function is at the limit, a whole section of
+    it moves out (and a move in the physics is checked bit for bit: the old file beside the new one on a page, the
+    same seeded drives through both).
+  - No function is thrown out of its compiled code over and over. The car's check against the tyre walls
+    (`wallContacts`, `src/cars/tyrewall.js`) was, 7,175 times a lap, and made half of that memory: it read a wall's grid
+    from a small object `{ nx, nz, start, items }`, and V8 keeps one shape for every object written with the same first
+    names, so a house front's `{ nx, nz, d, tris }` with fractions in it, made after a wall, undid the compiled code at
+    each read. What a function that runs every frame or every physics step reads is a field of a big object of its
+    own or a typed list, not a small object written with names another may begin with (`{ x, z, ... }`, `{ nx, nz,
+    ... }`). The tool names the function and V8's reason.
 - Reuse geometry and materials (instancing, merged meshes); dispose what is removed from the scene.
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level

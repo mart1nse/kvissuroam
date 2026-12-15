@@ -58,7 +58,7 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
     name, n, R: r, H: h, MS: mass, E: bounce, MU: slide, MOST: most, FLY: fly, POP: pop, SIDE: side, hold, give, ROCK: rock, rx: f(), rz: f(), dx: f(), dz: f(), vx: f(), vz: f(), bx: f(), bz: f(), room: f(), ins: f(), foot: f(),
     lx: f(), lz: f(), tilt: f(), sq: new Float64Array(n).fill(1), sqDent: new Float64Array(n).fill(1), sqx: f(), sqz: f(),
     tyres0: new Int8Array(n), tyres: new Int8Array(n), awake: new Uint8Array(n), dirty: new Uint8Array(n), anyDirty: false,
-    wake: [], nbStart: null, nbList: null, grid: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
+    wake: [], nbStart: null, nbList: null, gnx: 0, gnz: 0, gstart: null, gitems: null, x0: 0, z0: 0, x1: 0, z1: 0, touched: false, stamp: 0, seen: new Int32Array(n),
   };
   let gx0 = Infinity, gz0 = Infinity, gx1 = -Infinity, gz1 = -Infinity;
   stacks.forEach((s, i) => {
@@ -79,7 +79,13 @@ export function addTyreWall(world, stacks, { name = 'tyre wall', r = STACK_R, h 
   for (let k = 0; k < nx * nz; k++) start[k + 1] += start[k];
   const fill = start.slice(0, -1), items = new Int32Array(n);
   for (let i = 0; i < n; i++) items[fill[cellOf(i)]++] = i;
-  W.grid = { nx, nz, start, items };
+  // (the grid's four values are the wall's own, not an object `{ nx, nz, start, items }` of their own: V8 keeps one
+  // shape for every object written with the same first names, and a house front's `{ nx, nz, d, tris }` with fractions
+  // in it (houseskin.js), made after a wall, sent `wallContacts` out of its compiled code at every read of `grid.nx`:
+  // 7,175 times a lap of Rapla, 2.6 a frame, so the check ran as the slowest code there is and made half of all the
+  // new memory of a frame, 15 Dec 2026. What the physics reads every step is a field of a big object of its own or a
+  // typed list, never a small object written with names another may begin with. `node tools/fast-code.cjs` holds it.)
+  W.gnx = nx; W.gnz = nz; W.gstart = start; W.gitems = items;
   // each stack's neighbours (by where they stood), for the shove passed on
   const nb = [];
   for (let i = 0; i < n; i++) {
@@ -162,14 +168,14 @@ export function tyreWallContacts(world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv
 function wallContacts(W, world, car, fx, fz, rx, rz, hl, hwid, m, dt, wv) {
   const R = W.R, reach = hl + hwid + R + W.MOST;
   if (car.x < W.x0 - reach || car.x > W.x1 + reach || car.z < W.z0 - reach || car.z > W.z1 + reach) return;
-  const G = W.grid;
-  const c0 = Math.max(0, Math.floor((car.x - reach - W.x0) / CELL)), c1 = Math.min(G.nx - 1, Math.floor((car.x + reach - W.x0) / CELL));
-  const r0 = Math.max(0, Math.floor((car.z - reach - W.z0) / CELL)), r1 = Math.min(G.nz - 1, Math.floor((car.z + reach - W.z0) / CELL));
+  const gnx = W.gnx, gstart = W.gstart, gitems = W.gitems;
+  const c0 = Math.max(0, Math.floor((car.x - reach - W.x0) / CELL)), c1 = Math.min(gnx - 1, Math.floor((car.x + reach - W.x0) / CELL));
+  const r0 = Math.max(0, Math.floor((car.z - reach - W.z0) / CELL)), r1 = Math.min(W.gnz - 1, Math.floor((car.z + reach - W.z0) / CELL));
   const iz = car.iz;
   for (let q = r0; q <= r1; q++) for (let c = c0; c <= c1; c++) {
-    const cell = q * G.nx + c;
-    for (let j = G.start[cell]; j < G.start[cell + 1]; j++) {
-      const i = G.items[j];
+    const cell = q * gnx + c;
+    for (let j = gstart[cell]; j < gstart[cell + 1]; j++) {
+      const i = gitems[j];
       const px = W.rx[i] + W.dx[i], pz = W.rz[i] + W.dz[i];
       const ex = px - car.x, ez = pz - car.z, Ri = R - W.ins[i];
       const lx = ex * fx + ez * fz, ly = ex * rx + ez * rz;

@@ -148,6 +148,14 @@
 //            shadowPrograms makes them ahead since), and the megapixels of pictures sent inside a drawing (one was, a
 //            megapixel: the bus shelters' posters, built at the page's start and first drawn half way round the lap;
 //            main.js cardAhead sends such ahead on a computer since). The models sent inside drawings are shown.
+//   The page's busiest code in the browser's fast code (tools/fast-code.cjs, a minute), added 15 Dec 2026 when a lap
+//            of Rapla made 104 KB of new memory a frame with every frame time clean. Chrome's V8 gives a function
+//            of over 60 KB of its bytecode to none but its simpler compilers, and the physics' `substep` had grown to
+//            64.5 KB (over since about 3 Dec: a frame's physics six times as slow as it need be) with nothing to say so;
+//            and the car's check against the tyre walls was compiled and thrown out 7,175 times a lap, because
+//            another object written with the same first names changed its grid's shape. Judged over a lap of
+//            Rapla's kart track: the biggest function that runs often, in KB (the game's `frame` read 54.6 that
+//            day), and the most times one function was thrown out of compiled code.
 //   Tallinn's two laps hotlapped (tools/pirita-audit.cjs, as a desktop, drawing off; the Pirita-Kose lap also as a phone
 //   since 2 Dec 2026, Pärnu's Audru circuit since 9 Dec 2026, lap=audru), added 1 Dec 2026 when Martin asked
 //            that nothing new near Pirita build, load or hold memory that the laps cannot see ("like some parts of the tv
@@ -195,6 +203,7 @@ const { audit: hotlapAudit, judge: hotlapJudge } = require('./pirita-audit.cjs')
 const { measure: prnMemory } = require('./prn-phone-memory.cjs');
 const { lapMemory } = require('./phone-lap-memory.cjs');
 const { drawnLap } = require('./drawn-lap.cjs');
+const { fastCode } = require('./fast-code.cjs');
 const { jumpMemory } = require('./phone-jump-memory.cjs');
 const { drive, summarise, report } = require('./freeze-profile.cjs');
 // The tracks driven for short hitches besides Toomemägi's lap, the Raadi stage and Pirita-Kose: [name in the JSON, route of
@@ -700,6 +709,9 @@ async function waitForServer(url, ms) {
     // Every other drive of this check has the drawing off, so none of them sees what a thing's first drawing costs
     try { out.drawn = { rapla: await drawnLap({ port: PORT, q: 'audru=1&rapla=1&city=rapla', step: 6 }) }; }
     catch (e) { out.drawn = null; console.warn(`the drawn lap failed: ${e.message}`); }
+    // ---- the busiest code in the browser's fast code: sizes and what is thrown out (tools/fast-code.cjs, see the top)
+    try { out.code = await fastCode({ port: PORT, q: 'audru=1&rapla=1&city=rapla' }); }
+    catch (e) { out.code = null; console.warn(`the fast code reading failed: ${e.message}`); }
     // ---- the big map dragged about (tools/map-pan-test.mjs, see the top)
     try {
       const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'map-pan-test.mjs'), `port=${PORT}`, 'city=tallinn', 'line=1', 'json=1'], { cwd: ROOT, encoding: 'utf8', timeout: 400000 });
@@ -965,6 +977,12 @@ async function waitForServer(url, ms) {
       ['Rapla kart track, a lap with the drawing on: the most of them in one frame (KB), not judged', D?.buffersMostInAFrameKB, null],
     );
   }
+  // the busiest code in the browser's fast code (see the top): V8's best compiler takes no function over 60 KB of bytecode
+  checks.push(
+    [`a lap of Rapla's kart track, the page's biggest function that runs often${out.code?.biggest ? ` (${out.code.biggest})` : ''}: KB of bytecode`, out.code?.biggestKB, budget.code.biggestFunctionKB],
+    [`a lap of Rapla's kart track, the most times one function was thrown out of compiled code${out.code?.mostThrownOutName ? ` (${out.code.mostThrownOutName})` : ''}`, out.code?.mostThrownOut, budget.code.mostThrownOut],
+    ['a lap of Rapla\'s kart track for the fast code: page errors', out.code ? out.code.pageErrors : null, 0],
+  );
   {
     // many players online (see the top)
     const D = out.crowd, B = budget.crowd;
@@ -1036,6 +1054,7 @@ async function waitForServer(url, ms) {
   if (out.tlnSpots) console.log(`Tallinn map spots ${JSON.stringify(out.tlnSpots.each)}`);
   if (out.hotlap) console.log(`Tallinn, Audru and Rapla hotlaps ${JSON.stringify(out.hotlap)}`);
   if (out.drawn?.rapla) console.log(out.drawn.rapla.lines.join('\n'));
+  if (out.code) console.log(out.code.lines.join('\n'));
   for (const who of ['desktop', 'phone', 'lap', 'stage', 'pirita', 'piritaPhone', ...TRACK_DRIVES.flatMap(([w]) => [w, w + 'Phone'])]) {
     const D = out.drive[who];
     if (D) console.log(`${who} drive ${JSON.stringify({ km: D.km, seconds: D.seconds, frames: D.frames, jsMedian: D.jsMedian, jsP95: D.jsP95, jsP99: D.jsP99, busy50: D.busy50, busy100: D.busy100, busyLongest: D.busyLongest, busyS: D.busyS, busyFrom: D.busyFrom, busy16: D.busy16, busy25: D.busy25, busy33: D.busy33, js17: D.js17, js33: D.js33, jsMax: D.jsMax, sentMP: D.sentMP, sent11: D.sent11, sent22: D.sent22, sentMax: D.sentMax, frontsMP: D.frontsMP, ...(D.run ? { run: D.run } : {}), gaps50: D.pauses50, gaps100: D.pauses100, longestGap: D.longest, gapsS: D.frozen })}`);

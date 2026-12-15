@@ -308,7 +308,10 @@ export function wrapBundles(world, list, { phone = false, shadows = true } = {})
     if (want.length === nearList.length && want.every((v, k) => v === nearList[k])) return;
     nearList = want;
     nearOf.fill(-1);
-    want.forEach((i, k) => { nearOf[i] = k; fine.setColorAt(k, list[i][2] === 1 ? RED : WHITE); });
+    // (a near bundle's colour is the far one's as it stands in `plain`, softened once when the bundles were added,
+    // src/world/pastel.js: the plain RED written here made a bundle turn from salmon to strong red as the car came up)
+    const from = plain.instanceColor.array, to = fine.instanceColor.array;
+    want.forEach((i, k) => { nearOf[i] = k; to[k * 3] = from[i * 3]; to[k * 3 + 1] = from[i * 3 + 1]; to[k * 3 + 2] = from[i * 3 + 2]; });
     fine.count = simple.count = want.length;
     if (twin) twin.userData.shade = want.length;
     if (fine.instanceColor) fine.instanceColor.needsUpdate = true;

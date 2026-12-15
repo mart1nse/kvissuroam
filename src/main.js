@@ -797,8 +797,10 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
   if ( hazeKnee > 0.0 ) {
     float hazeIn = smoothstep( fogNear, hazeKnee * fogFar, vFogDepth ), hazeTail = smoothstep( hazeKnee * fogFar, fogFar, vFogDepth );
     fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail;
-    hazeKept = hazeIn * ( 1.0 - hazeTail );
-  }${PLAIN_TONE ? ` else hazeKept = fogFactor * ( 1.0 - smoothstep( 0.8 * fogFar, fogFar, vFogDepth ) );` : ''}
+    // (only past the thick part's end, through to the very last rows: he, of FAR TREES DARKER that night, "the slider
+    // also changes other parts darker ... the infield grass ... i mainly meant the very far last rows of trees")
+    hazeKept = smoothstep( hazeKnee * fogFar, mix( hazeKnee * fogFar, fogFar, 0.3 ), vFogDepth );
+  }${PLAIN_TONE ? ` else hazeKept = smoothstep( 0.7 * fogFar, 0.9 * fogFar, vFogDepth );` : ''}
   // Patchy fog (the look's fpatch): banks and clear gaps drifting with the wind, see FOG_PATCH below.
   if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`)

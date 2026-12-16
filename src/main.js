@@ -981,11 +981,14 @@ if (HAZE) {
     // are averaged below: 24 planes' worth and a softer shade for 6 reads (one pattern of offsets for every pixel drew
     // diagonal lines over the bright fog, he: "some diagonal lines seen best on very bright parts").)
     vec2 fsQ = mod( floor( gl_FragCoord.xy ), 2.0 );
-    vec3 fsDir = vFogView * mat3( viewMatrix ) / max( fsLen, 1e-3 );
-    vec2 fsH = - vec2( viewMatrix[ 0 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
-    fsH /= max( length( fsH ), 1e-3 );
-    float fsC = max( dot( fsDir.xz, fsH ), 0.2 ), fsDeep = fsLen * fsC;
-    float fsZ0 = 3.0 * ( fsQ.x + 2.0 * fsQ.y ) + 1.5 - mod( fogPatch.z, 12.0 ), fsLit = 0.0, fsWs = 0.0;
+    // (the steps are shells round the camera now, not planes across its heading: a plane's step along a way to the side
+    // moved as the heading turned, so turning the car swept every read over the shadows and the patches changed at random,
+    // while one heading showed the rays (Martin, 16 Dec 2026, with a recording: "if i turn the car there is lot of
+    // movement of the patchy look and it seems random. however if i point it at just the right angle, I can see the
+    // rays!"). A shell gives every way out of the camera the same reads whichever way it looks; the shells move back by
+    // the metres driven as the planes did. Eight of them 9 m apart where six stood 12 m apart.)
+    float fsC = 1.0, fsDeep = fsLen;
+    float fsZ0 = 2.25 * ( fsQ.x + 2.0 * fsQ.y ) + 1.125 - mod( fogPatch.z, 9.0 ), fsLit = 0.0, fsWs = 0.0;
     // (each step reads the shadow a little to the side, a disc of some 0.8 m across the sun's way turned a step at a time,
     // so the four pixels of a block and the six steps take 24 places of it: the leaves' fine dapple, a few centimetres
     // in the shadow's picture, read at 24 points along a way of 70 m, lit one pixel's way and not its neighbour's, and
@@ -993,13 +996,15 @@ if (HAZE) {
     // darker and lighter parts ... if it gets through the tree branches and leaves, then it goes until the next obstacle
     // or tarmac"). The light is the same all along the sun's own way in that picture, so a ray stays whole; what is
     // averaged is across it, at the size of a gap between crowns.)
-    vec2 fsSide = ( fsQ - 0.5 ) * 1.6 * 0.8 / ( 2.0 * fogShade.y );
-    for ( int i = 0; i < 6; i ++ ) {
-      float z = fsZ0 + 12.0 * float( i );
-      float w = smoothstep( 0.0, 12.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 12.0 + 0.5, 0.0, 1.0 );
+    // (and the side reads a disc of some 2 m, a gap between crowns' width: the leaves' fine dapple read from 0.8 m
+    // still came through as patches seen towards the sun, where a way crosses little of the shadow's picture)
+    vec2 fsSide = ( fsQ - 0.5 ) * 1.6 * 2.0 / ( 2.0 * fogShade.y );
+    for ( int i = 0; i < 8; i ++ ) {
+      float z = fsZ0 + 9.0 * float( i );
+      float w = smoothstep( 0.0, 9.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 9.0 + 0.5, 0.0, 1.0 );
       if ( w <= 0.0 ) continue;
       vec3 c = mix( fsA, fsB, min( z / fsC / max( fsLen, 1.0 ), 1.0 ) );
-      float fsAng = 1.047 * float( i );
+      float fsAng = 0.785 * float( i );
       c.xy += mat2( cos( fsAng ), sin( fsAng ), - sin( fsAng ), cos( fsAng ) ) * fsSide;
       #ifdef USE_REVERSED_DEPTH_BUFFER
       c.z += 0.0015;

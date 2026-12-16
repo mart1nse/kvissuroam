@@ -779,6 +779,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   along its way (an open sky lit all along stays as it is) and by the haze's share within the reach. And the shadow's box
   moves with the car by whole texels of its picture (`snapSun`; `?shadowsnap=0`): it slid by fractions of one, and every
   leaf's dapple shimmered from frame to frame on the ground and in the fog ("a stuttery fog").
+  The reads stand on shells round the camera since the same evening, not on planes across its heading (he, with a
+  recording: "if i turn the car there is lot of movement of the patchy look and it seems random. however if i point it at
+  just the right angle, I can see the rays!"): a plane's step along a way to the side moved as the heading turned, so a
+  turn swept every read over the shadows; a shell gives each way out of the camera the same reads whichever way it looks,
+  moved back by the metres driven as the planes were. Eight shells 9 m apart (24 to 32 pixels' worth with the 2 x 2
+  block), and the side disc 2 m, a gap between crowns' width. Two reads more a fogged pixel.
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider

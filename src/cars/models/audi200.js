@@ -54,12 +54,13 @@ function aeroWheel(R, width, rimR) {
 // 18-inch BBS RS style three-piece wheel: a gold cross-spoke mesh centre (30 V-spokes each way, crossing in
 // three rows of diamonds), a wide polished step lip with a ring of small bolts, a raised gold hub with five
 // lug bolts and a silver cap with a black badge. Axis on X, outer face toward +X.
-function bbsWheel(R, width, rimR) {
+function bbsWheel(R, width, rimR, tread = 1) {
   // a wide rim in a tyre of the same width: the beads sit near the tyre's edges, the sidewalls stand almost upright
-  // and the polished lip comes out flush with the tyre wall
-  const s = new Soup(), hw = width / 2, sh = R - rimR, xb = hw * 0.93;
-  s.add(lathe([[rimR - 0.006, -xb], [rimR + sh * 0.3, -hw * 0.99], [rimR + sh * 0.7, -hw], [R - 0.014, -hw * 0.92], [R - 0.004, -hw * 0.76], [R, -hw * 0.45],
-    [R, hw * 0.45], [R - 0.004, hw * 0.76], [R - 0.014, hw * 0.92], [rimR + sh * 0.7, hw], [rimR + sh * 0.3, hw * 0.99], [rimR - 0.006, xb]], 'rubber', 56));
+  // and the polished lip comes out flush with the tyre wall. `tread` under 1 narrows the tyre from the rim's flange
+  // out (a stretched tyre, the "stance" look; Martin, 16 Dec 2026): the rim stays as it is
+  const s = new Soup(), hw = width / 2, sh = R - rimR, xb = hw * 0.93, t = tread;
+  s.add(lathe([[rimR - 0.006, -xb], [rimR + sh * 0.3, -hw * 0.99], [rimR + sh * 0.7, -hw * (1 - (1 - t) * 0.6)], [R - 0.014, -hw * 0.92 * t], [R - 0.004, -hw * 0.76 * t], [R, -hw * 0.45 * t],
+    [R, hw * 0.45 * t], [R - 0.004, hw * 0.76 * t], [R - 0.014, hw * 0.92 * t], [rimR + sh * 0.7, hw * (1 - (1 - t) * 0.6)], [rimR + sh * 0.3, hw * 0.99], [rimR - 0.006, xb]], 'rubber', 56));
   s.add(lathe([[rimR - 0.012, xb], [rimR - 0.012, -xb]], 'darkalloy', 40));
   s.add(fromGeo(new THREE.CircleGeometry(rimR - 0.01, 32), { p: [-hw * 0.4, 0, 0], r: [0, Math.PI / 2, 0] }, 'well'));
   s.add(cyl(rimR * 0.72, rimR * 0.72, 0.022, 32, { p: [-hw * 0.12, 0, 0], r: [0, 0, Math.PI / 2] }, 'darkalloy'));
@@ -407,10 +408,11 @@ export function buildAudi200({ scan = true } = {}) {
     pal.add(cyl(0.002, 0.0035, 0.5, 6, { p: [ax, ay + 0.24, az + 0.09], r: [0.38, 0, 0] }, 'plastic'));
   }
 
-  // the player's car runs 18-inch BBS wheels on low, wide 245/40 R18 tyres (the extra width goes inward) and sits
+  // the player's car runs 18-inch BBS wheels on low, wide 245/40 R18 tyres, a touch stretched (tread 0.88 of the rim's
+  // width; the extra width goes inward) and sits
   // 2 cm lower; parked ones keep the 15-inch Aeros
   const dims = scan ? { ...DIMS, wheelRadius: R18 } : DIMS;
-  const wheel = { soup: scan ? bbsWheel(R18, 0.245, 0.2286 + 0.012) : aeroWheel(0.319, 0.215, 0.1905 + 0.012) };
+  const wheel = { soup: scan ? bbsWheel(R18, 0.245, 0.2286 + 0.012, 0.88) : aeroWheel(0.319, 0.215, 0.1905 + 0.012) };
   const car = assembleCar({ id: 'audi200', dims, parts: { paint, glass, pal, tail, reverse, head, atlas }, tex: { ...lampTextures(), atlas: atlasTex() }, wheel });
   tintGlass(car, 'audi200', { color: 0x34404a, metalness: 0.7, roughness: 0.05 });   // light factory tint
   tintPaint(car, 'audi200', PAINT, { metalness: 0.62, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.05 });

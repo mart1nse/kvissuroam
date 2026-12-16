@@ -927,7 +927,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - Tallinn has Tartu's look (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the
   same way to tallinn too, with same parameters, etc. track specific stuff both for velodrome and pirita kose"). Tallinn is
   live, so only with `?rich=1` (`RICH_TALLINN` in `src/city.js`; code that is the same for both towns asks `RICH_TOWN`):
-  Tartu's one line of values (`LOOK_OPTS[2]` under `RICH_TOWN`), its haze, mirror, dry gloss and the road's thin mirror.
+  Tartu's values at first, its own line since 16 Dec (`LOOK_OPTS[2]` under `RICH_TALLINN`; he: "could you save this for tallinn"), its haze, mirror, dry gloss and the road's thin mirror.
   The racing line's picture is both laps' in one, `public/data/tln/pirita-gloss.png` (2048 by 1024 px over 2432 by 1216 m,
   the lap and the velodrome inside it; the velodrome's straights, which its bake hardly wears, carry the line's middle at full as the bends do (Martin, 16 Dec: "the ideal line less mirroring to work on the straights as well"); `python3 tools/race/pirita-gloss.py` after either line's bake; `DAMP_PIC.asp` is its
   height to its width, read by the ground as `DAMP.asp`). The velodrome's banked track is a model of its own, not the

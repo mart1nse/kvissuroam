@@ -829,6 +829,10 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
 // (a gap). Nothing drawn, no picture, no new program: one uniform every material shares (`FOG_PATCH`, the same object in
 // all of them, so the page sets it once a frame), and its lines run only when the slider is over 0.
 const FOG_PATCH = { x: HAZE && RAPLA ? 0.6 : 0, y: 0 };
+// (the trees' shadows through the fog, below: x how strongly, set by the look's `fshadow` while the sun's shadow is on
+// and the rung keeps the effects, see applyFx; y how far along the way the shadow's picture is read, m)
+const FSHADOW = { value: 1, on: !/[?&]fogshade=0/.test(location.search) };      // (?fogshade=0 without)
+const FOG_SHADE = { x: 0, y: 70, z: 650 };      // (z: the shadow's depth, its far less its near, m)
 if (HAZE) {
   THREE.ShaderChunk.fog_pars_vertex = THREE.ShaderChunk.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying vec3 vFogView;');
   THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogView = mvPosition.xyz;');
@@ -881,11 +885,54 @@ if (HAZE) {
   #ifdef OPAQUE
   if ( fogDof.x > 0.0 ) gl_FragColor.a = fogDof.y / ( vFogDepth + fogDof.y );
   #endif`);
+  // The trees' shadows through the fog (the look's `fshadow`, FOG SHADOWS; Martin, 16 Dec 2026, of foggy Toomemägi: "tree
+  // shadows in the foggy roads ... should they also play a bit with how the light falls in a more visible way? like cast
+  // shadows not only to the road but through the fog, giving it some nice depth as you move through it ... without cost",
+  // then "add the fog shadows under just rich=1" and "everywhere, all cities and places under rich=1"). Along the way to
+  // each pixel, six reads of the sun's shadow picture the frame already has, from the camera to as far as the shadow's box
+  // reaches (FOG_SHADE.y m), set off by a pattern fixed on the screen: the fog in a tree's shadow is darker, so the light
+  // between the crowns stands in the fog as shafts. Lines in three.js's own fog and shadow chunks, only where the sun's
+  // shadow is on (FOG_SHADE_OK is said inside the shadow's own block), so no program is added; nothing drawn.
+  for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogShade = { value: FOG_SHADE }; }
+  THREE.UniformsLib.fog.fogShade = { value: FOG_SHADE };
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec2 fogPatch;', 'uniform vec2 fogPatch;\n  uniform vec3 fogShade;');
+  // (the camera's own place in the shadow's picture, worked out where the vertex already has the shadow's matrix)
+  THREE.ShaderChunk.shadowmap_pars_vertex = THREE.ShaderChunk.shadowmap_pars_vertex.replace('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#define FOG_SHADE_V');
+  THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\t#ifdef FOG_SHADE_V\n\tvFogShadeCam = ( directionalShadowMatrix[ 0 ] * vec4( cameraPosition, 1.0 ) ).xyz;\n\t#endif');
+  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t#define FOG_SHADE_OK\n\t\t#endif');
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor;
+  #ifdef FOG_SHADE_OK
+  if ( fogShade.x > 0.0 && fogFactor > 0.01 ) {
+    float fsLen = length( vFogView ), fsReach = min( 1.0, fogShade.y / max( fsLen, 1.0 ) );
+    vec3 fsA = vFogShadeCam, fsB = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
+    float fsJ = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), fsLit = 0.0;
+    for ( int i = 0; i < 6; i ++ ) {
+      vec3 c = mix( fsA, fsB, fsReach * 0.92 * ( float( i ) + fsJ ) / 6.0 );
+      #ifdef USE_REVERSED_DEPTH_BUFFER
+      c.z += 0.0015;
+      #else
+      c.z -= 0.0015;
+      #endif
+      bool fsIn = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
+      fsLit += fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
+    }
+    // (the share of this pixel's fog that lies within that reach, as the fog grows evenly from its beginning)
+    float fsN = max( fogNear, 0.0 ), fsW = clamp( ( fsReach * fsLen - fsN ) / max( min( fsLen, floor( fogFar ) ) - fsN, 1.0 ), 0.0, 1.0 );
+    // (the fog in the shade darker, and towards the sun the lit air between the shadows a touch brighter, as fog
+    // throws the light on forwards: how far the way leans to the sun from the shadow's depth along it, fogShade.z m a unit)
+    float fsL = fsLit / 6.0, fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
+    fogCol *= 1.0 + fogShade.x * fsW * ( 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL ) );
+  }
+  #endif
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogCol, fogFactor );`);
 }
+let fogShadeOn = false;
+const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
 // the haze of the place round (x, z) for this frame's camera, once a frame
 function placeHaze(x, z) {
   if (!HAZE) return;
   FOG_PATCH.y = (performance.now() / 1000) % 4000;           // (the patchy fog's wind)
+  { const c = lights.sun.shadow.camera; FOG_SHADE.y = c.right; FOG_SHADE.z = c.far - c.near; }      // (the fog shadows' reach and depth)
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const e = HAZE.town ? 0 : smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
   const near = HAZE.at[0] + (HAZE.away[0] - HAZE.at[0]) * e;
@@ -971,7 +1018,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'dof' ? (HAZE ? look?.values.dof : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' ? (HAZE ? look?.values.dof : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -994,6 +1041,7 @@ function lookPut(k, v) {
   else if (k === 'gravel') DAMP.grav.value = Math.max(0, v);
   else if (k === 'ftone') FAR_TONE.value = Math.min(0.95, Math.max(0, v));
   else if (k === 'fpatch') { if (HAZE) FOG_PATCH.x = Math.min(1.5, Math.max(0, v)); }
+  else if (k === 'fshadow') { FSHADOW.value = Math.min(1.5, Math.max(0, v)); fogShadePut(); }
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }
   else if (k === 'fsat') { if (LIGHT_LOOK) { FOG_SAT.value = Math.min(1.5, Math.max(0, v)); fogPut(); } }
   else if (k === 'bhaze') HAZE_BACK.amt = Math.min(2, Math.max(0, v));
@@ -1075,6 +1123,7 @@ function applyFx() {
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   if (splash) splash.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
+  fogShadeOn = k >= 0.6 && l.shadow > 0 && !isTouch; fogShadePut();      // (the trees' shadows in the fog: a computer's, with the sun's shadow)
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
   // (a computer's mirror is kept on the rung with the lighter shadow too, at half its rounds, and on the rung without the

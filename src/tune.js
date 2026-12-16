@@ -46,6 +46,7 @@ const ROWS = [
   ['fsat', 'FOG COLOUR (0 GREY)', 0, 1.5, 0.05],
   ['fgrain', 'FOG GRAIN', 0, 1, 0.05],
   ['fpatch', 'PATCHY FOG', 0, 1.5, 0.05],
+  ['fshadow', 'FOG SHADOWS', 0, 1.5, 0.05],
   ['bhaze', 'BACK-SUN HAZE', 0, 2, 0.05],
   ['bcool', 'BACK-SUN HAZE COOL', 0, 1, 0.02],
   ['dust', 'DUST AMOUNT', 0, 4, 0.1],

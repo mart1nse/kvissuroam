@@ -111,7 +111,9 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
   else check(name, !r.mirrors, 'no looks round the car for its paint here');
   console.log(`${name}: brightness ${pic.mean.toFixed(1)}, contrast ${pic.dev.toFixed(1)}, ${r.programs} programs, frame ${r.frame ? `${r.frame.join(' x ')} with ${r.samples} samples` : 'straight to the screen'}, canvas ${r.canvas.join(' x ')}`);
   check(name, r.look === on, `the finish is ${on ? 'on' : 'off'}`);
-  check(name, pic.mean > 40 && pic.dev > 25, `the screen shows a picture (brightness ${pic.mean.toFixed(1)} over 40, contrast ${pic.dev.toFixed(1)} over 25)`);
+  // (contrast over 20: a black or blank frame reads under 5; Tallinn's view, fogged and in the trees' shade through the fog
+  // since 16 Dec, reads 24 to 25)
+  check(name, pic.mean > 40 && pic.dev > 20, `the screen shows a picture (brightness ${pic.mean.toFixed(1)} over 40, contrast ${pic.dev.toFixed(1)} over 20)`);
   check(name, r.glError === 0, `no graphics error (${r.glError})`);
   check(name, !errs.length, `no page or shader errors${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
   if (on) check(name, r.samples === samples, `the frame's picture has ${samples} samples (${r.samples})`);
@@ -125,7 +127,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     const m = await p.evaluate(() => ({ flowing: __game.look.flowing, glError: __game.renderer.getContext().getError() }));
     const mp = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
     check(name, moving && m.flowing > 0.005, `streaks at 100 km/h (${(m.flowing * 100).toFixed(1)} % of the screen's height each way)`);
-    check(name, mp.mean > 40 && mp.dev > 25 && m.glError === 0 && !errs.length, `and a picture with them (brightness ${mp.mean.toFixed(1)}, contrast ${mp.dev.toFixed(1)}, graphics error ${m.glError})`);
+    check(name, mp.mean > 40 && mp.dev > 20 && m.glError === 0 && !errs.length, `and a picture with them (brightness ${mp.mean.toFixed(1)}, contrast ${mp.dev.toFixed(1)}, graphics error ${m.glError})`);
     await p.evaluate(() => { window.__flow = 0; });
   }
   if (name === 'smoothed') {
@@ -148,12 +150,15 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     await p.evaluate(() => { __game.look.shrink = 1; });
     check(name, await sized(r.canvas[0]), 'and as sharp as the canvas again when given back');
     // the sharpness in small steps (src/dynres.js, the finish's `scale`): 75 % of the width, stretched sharply
+    // (against a picture right before it too: the page's own picture drifts by a tenth over half a minute at this
+    // machine's pace, the lens easing and the fog's clouds and their shadows moving)
+    const before75 = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
     await p.evaluate(() => { __game.look.scale = 0.75; });
     const got75 = await sized(Math.round(r.canvas[0] * 0.75));
     await p.waitForTimeout(4000);
     const s75 = await p.evaluate(() => ({ programs: __game.renderer.info.programs.length, glError: __game.renderer.getContext().getError() }));
     const sp = await read((await p.screenshot({ timeout: 180000 })).toString('base64'));
-    check(name, got75 && Math.abs(sp.mean - before.mean) < 0.06 * before.mean && Math.abs(sp.dev - before.dev) < 0.12 * before.dev && s75.glError === 0 && s75.programs === r.programs, `the frame at 75 % stretched: the picture as it was (brightness ${sp.mean.toFixed(1)} for ${before.mean.toFixed(1)}, contrast ${sp.dev.toFixed(1)} for ${before.dev.toFixed(1)}, ${s75.programs} programs, graphics error ${s75.glError})`);
+    check(name, got75 && Math.abs(sp.mean - before75.mean) < 0.06 * before75.mean && Math.abs(sp.dev - before75.dev) < 0.12 * before75.dev && s75.glError === 0 && s75.programs === r.programs, `the frame at 75 % stretched: the picture as it was (brightness ${sp.mean.toFixed(1)} for ${before75.mean.toFixed(1)}, contrast ${sp.dev.toFixed(1)} for ${before75.dev.toFixed(1)}, ${s75.programs} programs, graphics error ${s75.glError})`);
     await p.evaluate(() => { __game.look.scale = 1; });
     check(name, await sized(r.canvas[0]), 'and full again');
     check(name, !errs.length, `no page or shader errors after it${errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''}`);
@@ -169,7 +174,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 45 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 45, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 46 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 46, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);

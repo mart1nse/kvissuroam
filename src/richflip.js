@@ -7,7 +7,7 @@
 // so no player sees it.
 const q = new URLSearchParams(location.search);
 
-export function createRichFlip({ pose, line }) {
+export function createRichFlip({ pose, line, shown }) {
   if (!q.has('rich')) return null;
   const on = q.get('rich') !== '0';
   const b = document.createElement('button');
@@ -34,6 +34,13 @@ export function createRichFlip({ pose, line }) {
     location.replace(`${location.pathname}?${n.toString()}${location.hash}`);
   });
   document.body.append(b);
+  // (only while driving: in the garage it stood over the city list and the cards, Martin 16 Dec 2026: "a slight overlap
+  // of pills/cards"; looked at a few times a second, not every frame)
+  if (shown) {
+    b.style.display = 'none';
+    const look = () => { let v = 'none'; try { v = shown() ? '' : 'none'; } catch { /* (before the page has its mode) */ } if (b.style.display !== v) b.style.display = v; };
+    setInterval(look, 300);
+  }
   return b;
 }
 

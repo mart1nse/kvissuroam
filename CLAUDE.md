@@ -792,6 +792,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   turn swept every read over the shadows; a shell gives each way out of the camera the same reads whichever way it looks,
   moved back by the metres driven as the planes were. Eight shells 9 m apart (24 to 32 pixels' worth with the 2 x 2
   block), and the side disc 2 m, a gap between crowns' width. Two reads more a fogged pixel.
+- Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
+  Martin, 16 Dec 2026, after the fog shadows' rays read from the shadow picture came out as blobs on the ground: "lets start
+  with option 2 indeed"): a beam from a gap at a crown's edge down to the ground along the light that casts the shadows,
+  a sheet turning about the beam to face the camera, at trees that stand in a wood, picked by each tree's own place; the
+  nearest 240 (a phone 120, twice as bright: its woods have no shade) gathered in the work queue every 15 m driven, faded
+  in at the far end before they can show. Brightest towards the sun and in thicker haze, gone within a few metres of the
+  camera. One program, one piece of quads, no picture; every page with the richer look, phones too. The fog shadows keep
+  their shade and a third of their own light (the look's `fslit` FOG SHADOW LIGHT, 0.3 with the rays on, 1 without):
+  the rays are the sheets'. A screen pass that reads the shadow picture along the sun's way on the screen is the next
+  idea if the staged rays fall short.
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider
@@ -923,7 +933,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   option 2 and make 2 default that appears"): a Rapla page opens with option 2 (`LOOK_START`), and option 1, the
   values as the code has them, is `?opt=1` and the panel's button 1. The line
   stands again in `tools/look-test.mjs` (`OPT2`).
-- RICH · ON / OFF (`src/richflip.js`; Martin, 16 Dec 2026: "a toggle under rich 1 from where I could quickly compare with
+- RICH · ON / OFF (`src/richflip.js`, shown while driving only: in the garage it stood over the city list; Martin, 16 Dec 2026: "a toggle under rich 1 from where I could quickly compare with
   prerich looks"): a pill at the screen's left on a page whose address names `rich`, which reloads the same address with
   `rich` turned over and the car put back where it stood (`here=x,z,yaw`, `hereDrop` in `src/main.js` at the first
   DRIVE); the sliders' line waits as `rset` on the plain page and comes back as `set`. The looks are made when a page

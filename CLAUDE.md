@@ -915,6 +915,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   The water's cube fades as the paint does, and the picture it fades from was taken at another spot: it is read with that
   spot's own parallax (`reflect.wasAt`, `uWaterWas`), or the mirrored banks jumped at every change of the round (he, 16
   Dec, with a recording on the Emajõgi: "somewhat jumpy"; a jump every half second in the river's mirror of the far bank).
+  The true mirror is six pictures a second, not one a frame (he, the same morning: "optimize the true mirror as much as
+  possible ... as low rate as possible with fades between"): two fifths of the frame's size (a sixth of its pixels),
+  drawn in a frame where the car's look round draws nothing (three frames' wait at most), three pictures in turn as the
+  look round's are, and the water fades from the picture before to the new one, each read through its own matrix; the
+  hold's step is two a second, no longer off. About 8 MB on the card at 1080p for the three.
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

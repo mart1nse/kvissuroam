@@ -1096,8 +1096,8 @@ const WATER_AT = { value: new THREE.Vector4(0, 0, 0, 0) }, WATER_WAS = { value: 
 // what the environment is given (1 / the look's `mirror` where the look round writes it that much brighter for the
 // cars' paint, as the pools' DAMP.gain), and the true mirror's picture (watermirror.js puts its own in, `useMirror`)
 export const WATER_GAIN = { value: 1 };
-const WATER_MIRROR = { tex: { value: null }, mat: { value: new THREE.Matrix4() }, on: { value: new THREE.Vector4() } };
-export function useMirror(U) { WATER_MIRROR.tex = U.tex; WATER_MIRROR.mat = U.mat; WATER_MIRROR.on = U.on; }
+const WATER_MIRROR = { tex: { value: null }, mat: { value: new THREE.Matrix4() }, on: { value: new THREE.Vector4() }, tex2: { value: null }, mat2: { value: new THREE.Matrix4() }, fade: { value: new THREE.Vector4(1, 0, 0, 0) } };
+export function useMirror(U) { Object.assign(WATER_MIRROR, { tex: U.tex, mat: U.mat, on: U.on, tex2: U.tex2, mat2: U.mat2, fade: U.fade }); }
 // The clear water's ripples (Martin, the same night, of the first ?water=1: "this kind of woven look to it? like squares
 // ... increase the real life look of the swirls, they should be less even in places and some parts are really still"):
 // the vaporwave ripples are a few even sines, which read as a weave on a mirror. These are noise, swirled by a broader
@@ -1150,6 +1150,7 @@ function waterHook(shader) {
   shader.uniforms.uWaterAt = WATER_AT; shader.uniforms.uWaterWas = WATER_WAS;
   shader.uniforms.uWaterGain = WATER_GAIN;
   shader.uniforms.tWaterMirror = WATER_MIRROR.tex; shader.uniforms.uWaterMirrorM = WATER_MIRROR.mat; shader.uniforms.uWaterMirror = WATER_MIRROR.on;
+  shader.uniforms.tWaterMirror2 = WATER_MIRROR.tex2; shader.uniforms.uWaterMirrorM2 = WATER_MIRROR.mat2; shader.uniforms.uWaterFade = WATER_MIRROR.fade;
   // (three.js puts its chunks in after this hook: the two changed here are put in first, as they stand now, the
   // fade of src/reflect.js in them)
   const C = THREE.ShaderChunk;
@@ -1178,6 +1179,15 @@ uniform float uWaterGain;
 uniform sampler2D tWaterMirror;
 uniform mat4 uWaterMirrorM;
 uniform vec4 uWaterMirror;
+uniform sampler2D tWaterMirror2;
+uniform mat4 uWaterMirrorM2;
+uniform vec4 uWaterFade;
+vec4 waterMirrorRead( sampler2D t, mat4 m, vec2 bend ) {
+	vec4 mp = m * vec4( vWaterW, 1.0 );
+	vec2 mu = mp.xy / mp.w + bend;
+	vec2 edge = min( mu, 1.0 - mu );
+	return texture2D( t, mu ) * smoothstep( 0.0, 0.03, min( edge.x, edge.y ) );
+}
 vec4 gWaterMirror = vec4( 0.0 );
 // the true mirror's picture back to light (as src/reflect.js's \`light\`: sRGB steps, ACES's curve run backwards)
 vec3 waterLight( vec4 t ) {
@@ -1207,10 +1217,13 @@ vec3 waterLight( vec4 t ) {
   // ripples, only on water of the plane it was drawn for and inside its picture
   put('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
 	if ( uWaterMirror.x > 0.0 && abs( vWaterW.y - uWaterMirror.z ) < 0.3 ) {
-		vec4 mp = uWaterMirrorM * vec4( vWaterW, 1.0 );
-		vec2 mu = mp.xy / mp.w + ( normal.xy - nonPerturbedNormal.xy ) * uWaterMirror.y * 0.1;
-		vec2 edge = min( mu, 1.0 - mu );
-		gWaterMirror = texture2D( tWaterMirror, mu ) * smoothstep( 0.0, 0.03, min( edge.x, edge.y ) );
+		vec2 bend = ( normal.xy - nonPerturbedNormal.xy ) * uWaterMirror.y * 0.1;
+		gWaterMirror = waterMirrorRead( tWaterMirror, uWaterMirrorM, bend );
+		// faded from the picture before (or in over the cube when there was none on this plane)
+		if ( uWaterFade.x < 0.999 ) {
+			vec4 was = uWaterFade.y > 0.0 && abs( vWaterW.y - uWaterFade.z ) < 0.3 ? waterMirrorRead( tWaterMirror2, uWaterMirrorM2, bend ) : vec4( 0.0 );
+			gWaterMirror = mix( was, gWaterMirror, uWaterFade.x );
+		}
 	}`);
   put('#include <opaque_fragment>', `#include <opaque_fragment>
 	gl_FragColor.a = mix( gl_FragColor.a, 1.0, pow( 1.0 - saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) ), 4.0 ) );`);

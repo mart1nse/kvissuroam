@@ -810,8 +810,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the rays are the sheets'. A screen pass that reads the shadow picture along the sun's way on the screen is the next
   idea if the staged rays fall short.
   The beams go on some 16 m past the crowns towards the sun, fading in over their first 14 m (he, that evening: "would it
-  be possible that the rays would extend higher? ... currently they just stop"), and the sky's sun stands at 13 degrees on
-  a page with the richer look (`SUN_UP` in `src/world/sky.js`, 8 before; he: "move the actual sun a bit higher ... otherwise
+  be possible that the rays would extend higher? ... currently they just stop"), and the sky's sun stands at 20 degrees on
+  a page with the richer look (`SUN_UP` in `src/world/sky.js`, 8 before, 13 for an hour; he, of `?sunup=20`: "looks good, change
+  it anywhere to default"; he: "move the actual sun a bit higher ... otherwise
   looks too fabricated", with SUN HEIGHT at 20 to 23).
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds

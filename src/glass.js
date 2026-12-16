@@ -20,7 +20,8 @@ export const GLASS = { value: 1 };
 // painted front a pixel counts as a window by how much darker it is than the picture's coarse level there (one read
 // more, where glass's colour is), and only if it is not less blue than that level (else the dark wall beside a pale
 // pane read as the window); or by how much bluer it is; a front of that colour all over, and any surface with no
-// picture, is the rest.)
+// picture, is the rest, unless its material says otherwise: `material.userData.glassWin` (a uniform of the material's
+// own, so no program more) makes the glass-coloured parts of a hand-built place's merged shapes windows.)
 export const GLASS_OTHER = { value: 1 };
 
 export function glassMirror({ env, prev, fade, gain }) {
@@ -34,6 +35,7 @@ uniform float glassFade;
 uniform float glassGain;
 uniform float glassK;
 uniform float glassO;
+uniform float glassWin;
 #endif`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef GLASS_ENV
@@ -43,9 +45,11 @@ uniform float glassO;
 		// (a pale sky-blue pane, clearly bluer than any pastel wall, is glass up to a light blue: Playtech's panes, whose
 		// tiles round them are a darker blue-grey; Martin, 16 Dec 2026: "on some building the windows are not mirrored,
 		// but some parts around it are")
-		float gbg = gc.b / max( gc.g, 0.004 ), gtop = mix( 0.34, 0.85, smoothstep( 1.45, 1.7, gbg ) );
+		// (and a grey-teal pane, the hand-built places' tinted glass, a touch bluer than green and up to a mid tone: Orident's
+		// curtain wall; he, at Baeri: "the special build house windows are not mirroring")
+		float gbg = gc.b / max( gc.g, 0.004 ), gtop = mix( 0.42, 0.85, smoothstep( 1.45, 1.7, gbg ) );
 		float gb = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( gtop - 0.1, gtop, gc.b ) )
-			* smoothstep( 0.85, 1.05, gc.b / max( gc.r, 0.004 ) ) * smoothstep( 1.08, 1.25, gbg );
+			* smoothstep( 0.85, 1.05, gc.b / max( gc.r, 0.004 ) ) * smoothstep( 1.04, 1.16, gbg );
 		vec3 gn = inverseTransformDirection( normal, viewMatrix );
 		gb *= 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) );
 		gb *= 1.0 - smoothstep( 150.0, 220.0, length( vViewPosition ) );
@@ -60,8 +64,12 @@ uniform float glassO;
 			// coarse level there too, but less blue than it, so it stays the rest and glows no halo;
 			// and a pane is itself blue, not a blue-grey wall made to look bluer by a warm lit window beside it)
 			float gpb = gp.b / max( gp.r + gp.g, 0.01 ), gbl = gpb - ga.b / max( ga.r + ga.g, 0.01 );
-			gw = max( smoothstep( 0.015, 0.06, dot( ga - gp, vec3( 0.3, 0.5, 0.2 ) ) ) * smoothstep( - 0.01, 0.03, gbl ), smoothstep( 0.04, 0.15, gbl ) ) * smoothstep( 0.8, 0.92, gpb );
+			gw = max( smoothstep( 0.015, 0.06, dot( ga - gp, vec3( 0.3, 0.5, 0.2 ) ) ) * smoothstep( - 0.01, 0.03, gbl ), smoothstep( 0.04, 0.15, gbl ) ) * smoothstep( 0.68, 0.76, gpb );
 		}
+		#else
+		// (a surface with no picture whose material says its glass-coloured parts are windows: a hand-built place's
+		// merged shapes, userData.glassWin)
+		gw = glassWin;
 		#endif
 		float gk = mix( glassO, glassK, gw );
 		if ( gb * gk > 0.001 ) {
@@ -81,5 +89,6 @@ uniform float glassO;
     shader.defines = { ...(shader.defines || {}), GLASS_ENV: '' };
     shader.uniforms.glassEnv = env; shader.uniforms.glassPrev = prev; shader.uniforms.glassFade = fade;
     shader.uniforms.glassGain = gain; shader.uniforms.glassK = GLASS; shader.uniforms.glassO = GLASS_OTHER;
+    shader.uniforms.glassWin = { value: this.userData?.glassWin ? 1 : 0 };
   };
 }

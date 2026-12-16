@@ -178,7 +178,8 @@ export function createOrident(scene, world, { shadows = true } = {}) {
       p.box(0.95, 0.12, 0.95, COL.cope, x, y0 + H + 1.85, z, 0.32);
     }
 
-    const mesh = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
+    // (its glass-coloured parts, the curtain wall's tinted panes, mirror the street as windows: src/glass.js)
+    const mesh = p.mesh(Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { glassWin: true } }));
     if (mesh) { mesh.castShadow = shadows; mesh.receiveShadow = true; group.add(mesh); }
 
     breakable = breakableCorner(world, group, { G, C, y0, face, floorAt, shadows });

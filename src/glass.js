@@ -14,6 +14,12 @@
 import * as THREE from 'three';
 
 export const GLASS = { value: 1 };
+// (and what else has glass's colour without being a window: a whole wall or front painted that dark blue-violet, a
+// barrier, a pole; Martin, 16 Dec 2026: "also some house fronts and barriers have moved to glassy ... i would like to
+// configure the reflection rate of the non-window parts". A window is a pane darker than the front round it, so on a
+// painted front a pixel counts as a window by how much darker it is than the picture's coarse level there (one read
+// more, where glass's colour is); a front of that colour all over, and any surface with no picture, is the rest.)
+export const GLASS_OTHER = { value: 1 };
 
 export function glassMirror({ env, prev, fade, gain }) {
   const L = THREE.ShaderLib.lambert;
@@ -25,6 +31,7 @@ uniform samplerCube glassPrev;
 uniform float glassFade;
 uniform float glassGain;
 uniform float glassK;
+uniform float glassO;
 #endif`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef GLASS_ENV
@@ -36,7 +43,18 @@ uniform float glassK;
 		vec3 gn = inverseTransformDirection( normal, viewMatrix );
 		gb *= 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) );
 		gb *= 1.0 - smoothstep( 150.0, 220.0, length( vViewPosition ) );
-		if ( gb * glassK > 0.001 ) {
+		// (a window, or the rest: see GLASS_OTHER)
+		float gw = 0.0;
+		#ifdef USE_MAP
+		// (the coarse level by gradients taken outside the branch: inside it some pixels of a 2 x 2 block may not run)
+		vec2 gdx = dFdx( vMapUv ) * 22.6, gdy = dFdy( vMapUv ) * 22.6;
+		if ( gb > 0.001 ) {
+			vec3 gp = sampledDiffuseColor.rgb, ga = textureGrad( map, vMapUv, gdx, gdy ).rgb;
+			gw = smoothstep( 0.015, 0.06, dot( ga - gp, vec3( 0.3, 0.5, 0.2 ) ) );
+		}
+		#endif
+		float gk = mix( glassO, glassK, gw );
+		if ( gb * gk > 0.001 ) {
 			vec3 gv = normalize( - vViewPosition );
 			float gcos = clamp( dot( gv, normal ), 0.0, 1.0 );
 			float gfr = 0.04 + 0.96 * pow( 1.0 - gcos, 5.0 );
@@ -44,14 +62,14 @@ uniform float glassK;
 			vec3 ge = textureLod( glassEnv, gr, 0.0 ).rgb;
 			if ( glassFade < 0.999 ) ge = mix( textureLod( glassPrev, gr, 0.0 ).rgb, ge, glassFade );
 			// (the pane darker where it mirrors, as glass lets less through the brighter the mirror)
-			diffuseColor.rgb *= 1.0 - 0.5 * gb * min( 1.0, glassK );
-			totalEmissiveRadiance += ge * glassGain * gfr * gb * glassK;
+			diffuseColor.rgb *= 1.0 - 0.5 * gb * min( 1.0, gk );
+			totalEmissiveRadiance += ge * glassGain * gfr * gb * gk;
 		}
 	}
 #endif`);
   THREE.MeshLambertMaterial.prototype.onBeforeCompile = function glassHook(shader) {
     shader.defines = { ...(shader.defines || {}), GLASS_ENV: '' };
     shader.uniforms.glassEnv = env; shader.uniforms.glassPrev = prev; shader.uniforms.glassFade = fade;
-    shader.uniforms.glassGain = gain; shader.uniforms.glassK = GLASS;
+    shader.uniforms.glassGain = gain; shader.uniforms.glassK = GLASS; shader.uniforms.glassO = GLASS_OTHER;
   };
 }

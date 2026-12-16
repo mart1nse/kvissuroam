@@ -761,6 +761,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   program, picture or drawing added; the surfaces' part on a computer's rungs with the effects, a phone the sky's alone.
   On flat land a cloud stands before a surface only where its floor dips under the treetops: most of what shows is
   the ceiling over the road and the banks along the horizon.
+  Fluffier since the same afternoon, with a layer higher up (he: "more fluffy and go more up? so i could add them both to
+  between trees and then higher up too. also color is very grey"): billows of some 12 and 5 m read along a slant with the
+  height (a body without a 3D noise) break the cover's edge and the tops, and a second field of fewer, broader heaps 3
+  to 6 times CLOUD HEIGHT up (the look's `highc`, HIGH CLOUDS 0.6; four planes more). Their colour leans to the sky's:
+  in the sky half the sky's own colour round them, before surfaces the haze's a third more coloured and a quarter
+  towards rose lilac.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

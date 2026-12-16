@@ -946,10 +946,13 @@ if (HAZE) {
   THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t#define FOG_SHADE_OK\n\t\t#endif');
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor, fsAdd = vec3( 0.0 );
   #ifdef FOG_SHADE_OK
-  if ( fogShade.x > 0.0 && fogFactor > 0.01 ) {
+  if ( fogShade.x > 0.0 ) {
     float fsLen = length( vFogView ), fsReach = min( 1.0, fogShade.y / max( fsLen, 1.0 ) );
     vec3 fsA = vFogShadeCam, fsB = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
-    float fsJ = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), fsLit = 0.0;
+    // (each pixel of a 2 x 2 block starts its steps a quarter of a step apart, and the four are averaged below: 24 steps' worth for 6 reads. One pattern of offsets, the same for every pixel's own
+    // steps, drew diagonal lines over the bright fog; Martin, 16 Dec 2026: "some diagonal lines seen best on very bright parts")
+    vec2 fsQ = mod( floor( gl_FragCoord.xy ), 2.0 );
+    float fsJ = ( fsQ.x + 2.0 * fsQ.y + 0.5 ) * 0.25, fsLit = 0.0;
     for ( int i = 0; i < 6; i ++ ) {
       vec3 c = mix( fsA, fsB, fsReach * 0.92 * ( float( i ) + fsJ ) / 6.0 );
       #ifdef USE_REVERSED_DEPTH_BUFFER
@@ -961,16 +964,20 @@ if (HAZE) {
       fsLit += fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
     }
     // (the share of this pixel's fog that lies within that reach, as the fog grows evenly from its beginning)
+    // (the 2 x 2 block's mean, from the differences the card has between its pixels anyway; in uniform flow)
+    fsLit -= dFdx( fsLit ) * ( fsQ.x - 0.5 );
+    fsLit -= dFdy( fsLit ) * ( fsQ.y - 0.5 );
+    float fsOn = step( 0.01, fogFactor );
     float fsN = max( fogNear, 0.0 ), fsW = clamp( ( fsReach * fsLen - fsN ) / max( min( fsLen, floor( fogFar ) ) - fsN, 1.0 ), 0.0, 1.0 );
     // (the fog in the shade darker, and towards the sun the lit air between the shadows a touch brighter, as fog
     // throws the light on forwards: how far the way leans to the sun from the shadow's depth along it, fogShade.z m a unit)
     float fsL = fsLit / 6.0, fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
-    fogCol *= 1.0 + fogShade.x * fsW * ( 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL ) );
+    fogCol *= 1.0 + fsOn * fogShade.x * fsW * ( 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL ) );
     // (and the sun's light the lit air between the shadows throws towards the camera, added whatever the haze's own
     // thickness there, so the gaps between the crowns stand as rays in front of what is behind them: by how much of the
     // way within the reach is lit, more towards the sun, warm)
     float fsPh = 0.15 + 0.85 * fsSun * fsSun * fsSun;
-    fsAdd = fogShade.x * fsPh * fsL * min( fsLen, fogShade.y ) / fogShade.y * mix( fogColor, vec3( 1.0, 0.8, 0.55 ), 0.5 );
+    fsAdd = fsOn * fogShade.x * fsPh * fsL * min( fsLen, fogShade.y ) / fogShade.y * mix( fogColor, vec3( 1.0, 0.8, 0.55 ), 0.5 );
   }
   #endif
   gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fogCol / max( fogColor, vec3( 1e-3 ) ), lcA ) + fsAdd;`);
@@ -1123,7 +1130,7 @@ function lookPut(k, v) {
   else if (k === 'lowc') { if (LOW_ON) LOW.x = Math.min(3, Math.max(0, v)); }
   else if (k === 'lowh') { if (LOW_ON) LOW.y = Math.min(120, Math.max(5, v)); }
   else if (k === 'lowt') { if (LOW_ON) LOW.w = Math.min(1, Math.max(0, v)); }
-  else if (k === 'fshadow') { FSHADOW.value = Math.min(1.5, Math.max(0, v)); fogShadePut(); }
+  else if (k === 'fshadow') { FSHADOW.value = Math.min(3, Math.max(0, v)); fogShadePut(); }
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }
   else if (k === 'fsat') { if (LIGHT_LOOK) { FOG_SAT.value = Math.min(1.5, Math.max(0, v)); fogPut(); } }
   else if (k === 'bhaze') HAZE_BACK.amt = Math.min(2, Math.max(0, v));

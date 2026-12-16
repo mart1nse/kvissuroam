@@ -50,7 +50,6 @@ const ROWS = [
   ['fdark', 'FOG DARKNESS', 0, 0.9, 0.05],
   ['fsat', 'FOG COLOUR (0 GREY)', 0, 1.5, 0.05],
   ['fgrain', 'FOG GRAIN', 0, 1, 0.05],
-  ['fpatch', 'PATCHY FOG', 0, 1.5, 0.05],
   ['fshadow', 'FOG SHADOWS', 0, 3, 0.05],
   ['fslit', 'FOG SHADOW LIGHT', 0, 1, 0.05],
   ['srays', 'SUN RAYS', 0, 3, 0.05],

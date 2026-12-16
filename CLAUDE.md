@@ -728,25 +728,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `fgrain` is a coarse grain in the finish's one pass where the frame is near the fog's colour (nothing is known of
   depth there, so a thing of the fog's own colour grains too). And `fsat` (FOG COLOUR, 1 as it stands; he: "reduce the color to more of
   a grey fog") draws the fog's colour towards its own brightness, 0 grey, up to 1.5 more coloured (`FOG_SAT`, `fogPut`).
-- Patchy fog (the look's `fpatch`, PATCHY FOG, 0.6 at Rapla and 0 elsewhere as it stands; `FOG_PATCH` in `src/main.js`;
-  he, with pictures of fog banks in a valley and low cloud between pines: "is it possible to make it patchy as well? perhaps
-  some slider to test a general patchiness and real life cloud-y formations"): lines in three.js's own fog chunks on every
-  page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added.
-  Since 16 Dec it is little clouds of fog low between the trees with clear air round them, the haze itself left as it
-  is (he: "dont really see the patchy fog ... cranking it up just adds more of it seems in general. would like to see
-  like little clouds/areas of fog added"): a cloud wherever two sizes of noise over the ground (65 and 25 m since the
-  next morning, 30 and 11 before) stand high, up to some 14 m over the camera, drifting and turning slowly on the wind
-  and brushed aside round the car (pattern pushed out within 40 m, thinned within 28, none within 8; he: "let it not
-  affect you once you drive into it (sort of brushes away to one side etc.)"). The steps along the way to each pixel
-  stand on planes fixed in the world, 24 m apart across the camera's level heading, up to 216 m, a plane fading in at
-  the far end and out at the near one (he, with a recording at speed: "it seems to be fading in and out, almost
-  pulsing": steps that went with the camera found a cloud in one frame and the air beside it in the next). The planes move back by the metres the camera
-  went along its heading (`FOG_PATCH.z`, `fogOdo`), not by its place in the world: read from that, a turn of half a
-  degree three kilometres from the map's middle swept them a whole step (he, on Toomemägi: "some blinking happening").
-  A march through a volume seen from a moving camera is always made that way. About 70 noise reads a fogged pixel at most:
-  the slider is what it costs. One uniform object shared by all materials (`fogPatch`, put into
-  `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
-  earlier reads 0 and stays plain); the lines skip themselves at 0.
+- Patchy fog (the look's `fpatch`, 15 and 16 Dec 2026) went on the night of 16 Dec (Martin: "i have turned it down
+  everywhere and it can be fully removed"): 70 noise reads a fogged pixel in every material, for nothing he kept.
+  `FOG_PATCH` stays as the shared uniform whose `z` (metres driven along the heading) the fog shadows' shells and the
+  sky's rays read.
 - The trees' shadows through the fog (the look's `fshadow`, FOG SHADOWS, 1 as it stands; `FOG_SHADE` in `src/main.js`;
   `?fogshade=0`; he, 16 Dec 2026, of foggy Toomemägi: "cast shadows not only to the road but through the fog, giving it
   some nice depth as you move through it ... without cost", then "everywhere, all cities and places under rich=1"): along

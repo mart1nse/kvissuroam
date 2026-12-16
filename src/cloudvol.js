@@ -194,6 +194,7 @@ float density(vec3 p, vec4 w, bool fine, float lod) {
 }
 // the higher heaps over it all (HIGH CLOUDS): 3 to 6 times CLOUD HEIGHT up
 float highDensity(vec3 p) {
+  if (uAt.w <= 0.0) return 0.0;      // (HIGH CLOUDS went on 16 Dec: no reads for them, five a lit step)
   float y = p.y - uAt.y, H = uLow.y, lo = H * 3.0, hi = H * 6.2;
   float h = (y - lo) / (hi - lo);
   if (h <= 0.0 || h >= 1.0) return 0.0;
@@ -251,7 +252,7 @@ void main() {
     // (the size of this pixel of the clouds' picture at that distance: the noise is read no finer)
     float foot = max(t * uPxAng, dt * 0.3);
     // (CLOUD SEE-THROUGH: some clouds thin all through, by a broad read of their own)
-    float thin = mix(1.0, 0.3 + 0.7 * smoothstep(0.3, 0.6, texture(tNoise, vec3((p.xz - uAt.x * vec2(1.6, 0.6)) * 0.0031, 0.11)).g), uLow.w);
+    float thin = uLow.w > 0.0 ? mix(1.0, 0.3 + 0.7 * smoothstep(0.3, 0.6, texture(tNoise, vec3((p.xz - uAt.x * vec2(1.6, 0.6)) * 0.0031, 0.11)).g), uLow.w) : 1.0;
     float d = density(p, w, true, foot) * uLow.x * thin + highDensity(p);
     // (none near the camera: a cloud begins some 60 m off, so what stands by the road is never in one; he, 16 Dec: "the
     // start finish should remain fully visible as the clouds are not that low")

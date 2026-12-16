@@ -5,6 +5,7 @@ import { PLANTED } from './world/plantings.js';
 import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
+import { LOW, LOW_AT, LOW_COL, LOW_GLSL } from './lowcloud.js';
 import { createLook, DOF } from './look.js';
 import { LED_LOOK } from './fogblack.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE } from './reflect.js';
@@ -711,10 +712,13 @@ const FOG_SAT = { value: 1 };
 const fogPut = () => {
   scene.fog.color.copy(FOG_COLOR).lerp(AMBER_FOG, 0.6 * sky.material.uniforms.uAmber.value).lerp(COOL_FOG, HAZE_BACK.cool * HAZE_BACK.shown).multiplyScalar(1 - FOG_DARK.value);
   if (FOG_SAT.value !== 1) { const c = scene.fog.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = FOG_SAT.value; c.setRGB(Math.max(0, l + (c.r - l) * k), Math.max(0, l + (c.g - l) * k), Math.max(0, l + (c.b - l) * k)); }
+  { const c = scene.fog.color, k = 1.05 / Math.max(0.3, 1 - FOG_DARK.value); LOW_COL.x = c.r * k; LOW_COL.y = c.g * k; LOW_COL.z = c.b * k; }      // (the low clouds' colour, src/lowcloud.js)
   if (typeof look !== 'undefined' && look) { FOG_SHOWN.copy(scene.fog.color).convertLinearToSRGB(); look.set({ fogCol: [FOG_SHOWN.r, FOG_SHOWN.g, FOG_SHOWN.b] }); }
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
-const sky = createSky({ clouds: CLOUDS });
+const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
+const sky = createSky({ clouds: CLOUDS, low: LOW_ON });
+LOW.x = LOW_ON ? 0.6 : 0;
 if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
 const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : {}) }) : null;
@@ -811,6 +815,7 @@ const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(locatio
 // fog's beginning is whole metres and its fraction is the tone, as the end's fraction is the thick part's end)
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
   'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
+  float lcA = 0.0;
   // Far things kept in a near haze (Martin, 15 Dec 2026, of HAZE TO: "i would like to bring it as in as possible, to
   // get some of the light rays go through, but i dont like that the scenery gets totally cut a bit far away. possible
   // to change it that the haze starts stronger from the beginning and then if the meters are close, you'd still keep
@@ -831,7 +836,14 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail * ( 1.0 - hazeHold );
   }${PLAIN_TONE ? ` else fogFactor = mix( fogFactor, min( fogFactor, smoothstep( fogNear, fogFar, 0.7 * fogFar ) ), hazeHold );` : ''}
   // Patchy fog (the look's fpatch): banks and clear gaps drifting with the wind, see FOG_PATCH below.
-  if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );` : '') + `
+  if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );
+  // Low clouds over the trees (the look's lowc, src/lowcloud.js): what of them stands in front of this surface, in
+  // their own paler colour, laid over the haze with the fog shadows' shade and rays (lcA, at the fog's last line)
+  if ( lowCloud.x > 0.0 && lowAt.z > 0.0 ) {
+    vec3 lcRay = vFogView * mat3( viewMatrix );
+    float lcLen = length( lcRay );
+    lcA = lcCover( cameraPosition, lcRay / max( lcLen, 1e-3 ), 0.0, lcLen ) * ( 1.0 - fogFactor );
+  }` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`);
 // Patchy fog (the look's `fpatch`, PATCHY FOG; Martin, 15 Dec 2026, with two pictures of fog banks in a valley and low
 // cloud between pines: "regarding the fog. either near fog or then haze. is it possible to make it patchy as well?
@@ -900,6 +912,9 @@ if (HAZE) {
   }`);
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogPatch = { value: FOG_PATCH }; }
   THREE.UniformsLib.fog.fogPatch = { value: FOG_PATCH };
+  for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) { u.lowCloud = { value: LOW }; u.lowAt = { value: LOW_AT }; u.lowCol = { value: LOW_COL }; } }
+  THREE.UniformsLib.fog.lowCloud = { value: LOW }; THREE.UniformsLib.fog.lowAt = { value: LOW_AT }; THREE.UniformsLib.fog.lowCol = { value: LOW_COL };
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogPatch;', 'uniform vec3 fogPatch;' + LOW_GLSL);
   // The lens blur's distances (the look's dof, src/look.js): each surface that is not see-through writes how far it is
   // into the frame's alpha (1 at the camera, less the farther), which nothing else reads, while the frame itself is drawn with the blur on (DOF.x).
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogDof = { value: DOF }; }
@@ -958,7 +973,21 @@ if (HAZE) {
     fsAdd = fogShade.x * fsPh * fsL * min( fsLen, fogShade.y ) / fogShade.y * mix( fogColor, vec3( 1.0, 0.8, 0.55 ), 0.5 );
   }
   #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogCol, fogFactor ) + fsAdd;`);
+  gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fogCol / max( fogColor, vec3( 1e-3 ) ), lcA ) + fsAdd;`);
+}
+// The low clouds' values for this frame (src/lowcloud.js): the wind's clock, and the ground under the camera eased over
+// some twenty seconds, so the layer keeps its height over the land and does not ride every hump with the car
+let lowGround = NaN, lowT = 0;
+function lowCloudPut() {
+  const now = performance.now() / 1000;
+  LOW_AT.x = now % 4000;
+  const c = camera.position;
+  if (world?.ready(c.x, c.z)) {
+    const g = world.heightAt(c.x, c.z);
+    lowGround = Number.isFinite(lowGround) ? lowGround + (g - lowGround) * Math.min(1, Math.max(0, now - lowT) / 20) : g;
+    LOW_AT.y = lowGround;
+  }
+  lowT = now;
 }
 let fogShadeOn = false;
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
@@ -978,6 +1007,7 @@ function fogOdo() {
 function placeHaze(x, z) {
   if (!HAZE) return;
   FOG_PATCH.y = (performance.now() / 1000) % 4000;           // (the patchy fog's wind)
+  lowCloudPut();
   fogOdo();
   { const c = lights.sun.shadow.camera; FOG_SHADE.y = c.right; FOG_SHADE.z = c.far - c.near; }      // (the fog shadows' reach and depth)
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
@@ -1065,7 +1095,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -1090,6 +1120,9 @@ function lookPut(k, v) {
   else if (k === 'gravel') DAMP.grav.value = Math.max(0, v);
   else if (k === 'ftone') FAR_TONE.value = Math.min(0.95, Math.max(0, v));
   else if (k === 'fpatch') { if (HAZE) FOG_PATCH.x = Math.min(1.5, Math.max(0, v)); }
+  else if (k === 'lowc') { if (LOW_ON) LOW.x = Math.min(3, Math.max(0, v)); }
+  else if (k === 'lowh') { if (LOW_ON) LOW.y = Math.min(120, Math.max(5, v)); }
+  else if (k === 'lowt') { if (LOW_ON) LOW.w = Math.min(1, Math.max(0, v)); }
   else if (k === 'fshadow') { FSHADOW.value = Math.min(1.5, Math.max(0, v)); fogShadePut(); }
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }
   else if (k === 'fsat') { if (LIGHT_LOOK) { FOG_SAT.value = Math.min(1.5, Math.max(0, v)); fogPut(); } }
@@ -1173,6 +1206,7 @@ function applyFx() {
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   if (splash) splash.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
+  LOW_AT.z = LOW_ON && k >= 0.6 && !isTouch ? 1 : 0;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   fogShadeOn = k >= 0.6 && l.shadow > 0 && !isTouch; fogShadePut();      // (the trees' shadows in the fog: a computer's, with the sun's shadow)
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)

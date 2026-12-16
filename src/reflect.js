@@ -110,19 +110,31 @@ void main() {
 // they draw, nothing written. `envFade()` puts the lines into three.js's chunks before any program is made.
 export const ENV_FADE = { prev: { value: null }, k: { value: 1 } };
 export function envFade() {
+  const READ_IRR = 'vec4 envMapColor = textureLod( envMap, envMapRotation * worldNormal, ENVMAP_MAX_LOD );';
   const C = THREE.ShaderChunk, READ_ENV = 'vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );';
   C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment
     .replace('#ifdef USE_ENVMAP', `#ifdef USE_ENVMAP
 #ifdef ENV_FADE
 uniform samplerCube envMapPrev;
 uniform float envMapFade;
+#ifndef ENV_FADE_ROUGH
+#define ENV_FADE_ROUGH 2.0
+#endif
 #endif`)
     .replace(READ_ENV, `${READ_ENV}
 			#ifdef ENV_FADE
-			if ( envMapFade < 0.999 && roughness < 0.5 ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
+			if ( envMapFade < 0.999 && roughness < ENV_FADE_ROUGH ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
+			#endif`)
+    // (and the soft light every surface takes from the environment's last level: it steps with the round too)
+    .replace(READ_IRR, `${READ_IRR}
+			#ifdef ENV_FADE
+			if ( envMapFade < 0.999 ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * worldNormal, ENVMAP_MAX_LOD ), envMapColor, envMapFade );
 			#endif`);
+  if (!C.envmap_physical_pars_fragment.includes('ENVMAP_MAX_LOD ), envMapColor')) console.warn('envFade: the irradiance line was not found');
   // every physical material (the cars' paint, glass, lamps) gets the two figures, the same objects for all; one with
-  // a hook of its own keeps it and simply has no fade (its program never sees ENV_FADE)
+  // a hook of its own keeps it and simply has no fade (its program never sees ENV_FADE). A car fades however rough the
+  // surface (Martin, 16 Dec 2026, a recording of the Enyaq: "some parts of the car mirror (in enyaq case the front part
+  // of the roof) does not have the fade": the rough parts, dirt and matt trim over 0.5, stepped), the soft light too.
   HOOK.fade = true;
   physHook();
 }
@@ -131,10 +143,11 @@ uniform float envMapFade;
 // mirrors it: Martin, 15 Dec 2026, "saw that windows have reflections as well, they update i think in this 4fps speed,
 // any downside of adding the transition"): its hook calls this with the shader. Nothing where the fade is off. Only
 // a glossy surface reads the second picture (`roughness` under 0.5: a rough one's blurred light barely steps).
-export function fadeInto(shader) {
+// rough: the roughness up to which the sharp read fades (2: all, as a car's; the soft light fades everywhere).
+export function fadeInto(shader, rough = 0.5) {
   if (!HOOK.fade) return;
   shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
-  shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+  shader.fragmentShader = `#define ENV_FADE\n#define ENV_FADE_ROUGH ${rough.toFixed(2)}\n` + shader.fragmentShader;
 }
 
 // The one hook every physical material shares (the same function for all, so all keep one program as before): the

@@ -8,6 +8,7 @@
 //  - further away with a simplified copy of it (a few thousand triangles, one material, one draw call)
 //    whose paint colour is a uniform, so every colour shares the same geometry.
 import * as THREE from 'three';
+import { fadeInto } from '../reflect.js';
 import { buildCarModel, buildParkedInWorker, buildCarInWorker, unpackPicture, thinInWorker } from '../cars/models/index.js';
 import { takeParts, takePartsSteps, mergeNear, bakeLodFront, bakeLodBack, thin, lowLod, unpackParked, simplifierReady } from './parkedbake.js';
 import { jobs } from '../jobs.js';
@@ -234,6 +235,7 @@ function lodMaterial(name, own = null) {
   if (own) { uPaint.value.copy(own.color); uFinish.value.set(own.roughness, own.metalness); }   // the model's own paint (bus livery)
   else { uPaint.value.set(PAINT[name][0]); if (PAINT[name][1]) uFinish.value.set(0.38, 0.05); }
   m.onBeforeCompile = (s) => {
+    fadeInto(s, 2);     // (a hook of its own: the mirror's fade between rounds as every car has it, src/reflect.js)
     s.uniforms.uPaint = uPaint; s.uniforms.uFinish = uFinish;
     s.vertexShader = `attribute vec3 aMat;\nuniform vec3 uPaint;\nuniform vec2 uFinish;\nvarying vec2 vFinish;\n${s.vertexShader}`
       .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = mix( vColor.rgb, uPaint, aMat.x );\nvFinish = mix( aMat.yz, uFinish, aMat.x );');
@@ -383,6 +385,7 @@ function withMaterials(T) {
         m = m.clone();
         const uPaint = { value: new THREE.Color(hex) };
         m.onBeforeCompile = (s) => {
+          fadeInto(s, 2);
           s.uniforms.uPaint = uPaint;
           s.fragmentShader = `uniform vec3 uPaint;\n${s.fragmentShader}`.replace('#include <map_fragment>',
             '#include <map_fragment>\n{ float pm = smoothstep( 0.22, 0.5, min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) ) );\ndiffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * uPaint, pm ); }');

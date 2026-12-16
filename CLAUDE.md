@@ -701,6 +701,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `dew`) throw half a puddle's water and a mist (he, 16 Dec: "the damp grass looks like puddles in many cases, possible to
   bring the splash effect up there too?"): the page keeps the ground's detail sheet's values (`detailAt` in
   `src/world/terrain.js`) and reads it as the ground's program does.
+  And a misty spray that chases the car (he, 16 Dec 2026, with a recording and photos of spray behind cars on a wet
+  motorway: "a chasing misty spray that grows with speed ... chases the rear boot and below a bit? when going sideways then
+  followng the side ... when on gravel, add some slight dirt"): soft billows of the same points (kind 3) from every wheel
+  on wet ground at speed, the rear ones most, leaving with 0.84 to 0.94 of the car's speed and let go by the air over a
+  second, so they hang behind the boot and fall back as they swell; their velocity is the car's, so a slide puts them
+  along the trailing side at the tyres. A tyre keeps throwing for a moment after the water (`tyreWet`). Brown off the
+  gravel's water and a puddle in the grass. A billow is drawn at the depth of its near side and held up by its swelling,
+  or the road before its middle cut it in a hard line (the mist kind takes the same depth). And on gravel, wet or dry,
+  handfuls of sand and stones (kind 4): a few rolling at speed, many spinning or sliding, thrown back by a spinning wheel
+  and out with a slide. The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
+  0.03 ms of the page a frame, the same pool of points.
 - The player's car wet and dirty as it drives (`src/cars/carwet.js`; `?carwet=0`; Martin, 15 Dec 2026: "some drops on
   the back and even sth on the roof ... accoun tthe gravel track to the same scenario", "dirty only on gravel, lets keep
   the tarmac part wet but not dirty"): four zones (the back, climbing the boot as it gets wetter; the roof; the lower

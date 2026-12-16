@@ -3053,18 +3053,27 @@ function settleBehindBar() {
   barTo(88, 99, CAP / 1000);
   const done = () => { if (!settling) return; settling = null; window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
   settling = done;
+  // (what still held it at the cap, for a look in the console: `__settleBusy`)
+  const busyNow = () => [jobs.pending > 0 && `jobs ${jobs.labels.slice(0, 4).join(', ')}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
+    terrain?.pending() > 0 && `ground ${terrain.pending()}`, !world.ready(car.x, car.z) && 'map square', parked?.busy && 'parked cars'].filter(Boolean);
   const look = () => {
     if (!settling) return;
-    const now = performance.now();
-    gaps.push(now - last); last = now;
-    if (gaps.length > 10) gaps.shift();
-    const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy;
-    if (busy) gaps.length = 0;
-    const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
-    const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
-    if (even || now - t0 > CAP) done(); else requestAnimationFrame(look);
+    try {
+      const now = performance.now();
+      gaps.push(now - last); last = now;
+      if (gaps.length > 10) gaps.shift();
+      const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy;
+      if (busy) gaps.length = 0;
+      const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
+      const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
+      if (!even && now - t0 > CAP) { window.__settleBusy = busyNow(); console.info('garage shown at the cap, still', window.__settleBusy); }
+      if (even || now - t0 > CAP) done(); else requestAnimationFrame(look);
+    } catch (err) { console.error(err); done(); }     // (a look that fails must not leave the loading screen up for good)
   };
   requestAnimationFrame(look);
+  // (and the cap kept by the clock too: the looks ride on drawn frames, and a page whose frames stopped stood behind
+  // its bar for good. A page in the background draws none: its garage is there when it is looked at again)
+  const guard = setInterval(() => { if (!settling) { clearInterval(guard); return; } if (performance.now() - t0 > CAP + 3000) { clearInterval(guard); window.__settleBusy = ['no frames']; done(); } }, 1000);
 }
 
 // Arrived by the city button (offTo): the blur of the city left stays over the road while the car is put on this
@@ -4456,6 +4465,22 @@ input.on('KeyT', toggleMap);
 input.on('Escape', () => (overlayOpen() ? closeOverlays() : openGarage()));
 input.on('KeyN', toggleSound);
 input.on('KeyF', () => { if (canFull) toggleFull(); });
+// F and N in the garage and on the loading screen too (Martin, 16 Dec 2026: "is it posible to use fullscreen F and audio N
+// already in garage, and even better, in the loading screen when opening game?"): the driving keys are off there, so a
+// listener of its own, while they are off. A key press is a gesture that lets a page go full screen. Before this module
+// runs, index.html's own listener does the same (`__fnKeys`), the sound's choice kept for when the sound starts.
+window.__fnKeys = true;
+addEventListener('keydown', (e) => {
+  if (input.enabled || e.repeat || e.ctrlKey || e.metaKey || e.altKey || tabAside || setup.isOpen) return;
+  if (e.code !== 'KeyF' && e.code !== 'KeyN') return;
+  // (not typed into a box, but the garage's driver name while it is only picked: src/race/board.js lets it by)
+  const box = e.target?.closest?.('input, textarea, select, [contenteditable]');
+  if (box && !(box.id === 'drivername' && box.closest('.fresh') && !e.shiftKey)) return;
+  e.preventDefault();
+  if (e.code === 'KeyF') { if (canFull) toggleFull(); return; }
+  toggleSound();
+  window.__keyNote?.(audio.muted ? 'SOUND OFF · N' : 'SOUND ON · N');
+});
 input.on('KeyL', () => showOverlay('laps'));
 // A / Z: one gear up / down by hand; the automatic takes over again at the shift point (with the MANUAL gearbox, the
 // lever: see gearBy)

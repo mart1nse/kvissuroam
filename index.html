@@ -110,8 +110,10 @@
         var bar = document.getElementById('loadbar');
         if (!bar) return;
         var now = Date.now(), p = parseInt(bar.style.width, 10) || 0;
-        // (only time on screen counts: a page in the background is held back by the browser)
-        if (document.hidden) { seen = now; return; }
+        // (only time on screen counts: a page in the background is held back by the browser. Nor the time it asks
+        // YOU'RE PLAYING IN ANOTHER TAB: it waits for CONTINUE HERE, and after 45 s it read as a map that did not come)
+        var aside = document.getElementById('othertab');
+        if (document.hidden || (aside && !aside.classList.contains('hidden'))) { seen = now; return; }
         still += now - seen; seen = now;
         if (p !== last) { last = p; still = 0; if (err) errAt = now; }
         if (err && p === 0 && now - errAt > 8000) window.__loadFail('Could not start the game (' + err + '). Close this tab and open LINNARING in a new one; if that does not help, close the browser fully and open it again.');
@@ -417,6 +419,34 @@
       if (fill) move(fill);
     };
     window.__bar(0, 30, 6);                      // (from the first paint: the game's code and the map on their way)
+    // F full screen and N sound from the loading screen's first paint (Martin, 16 Dec 2026: "mainly regrding F in the
+    // loading screen"): until the game's code runs (it sets __fnKeys and takes the keys over, src/main.js), here. The
+    // sound's choice is kept where the game reads it as it starts. `__keyNote` says what a key did, for a moment.
+    window.__keyNote = function (text) {
+      var n = document.getElementById('keynote');
+      if (!n) {
+        n = document.createElement('div'); n.id = 'keynote';
+        n.style.cssText = 'position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);z-index:70;padding:.45em 1.2em;border-radius:999px;background:rgba(18,6,43,.72);color:#bfefff;font:700 clamp(11px,1.4vw,14px)/1.2 system-ui,sans-serif;letter-spacing:.16em;pointer-events:none;transition:opacity .4s';
+        document.body.appendChild(n);
+      }
+      n.textContent = text; n.style.opacity = '1';
+      clearTimeout(n.__t); n.__t = setTimeout(function () { n.style.opacity = '0'; }, 1400);
+    };
+    addEventListener('keydown', function (e) {
+      if (window.__fnKeys || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.code === 'KeyF') {
+        var d = document, el = d.documentElement;
+        if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+        else if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(function () { });
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        e.preventDefault();
+      } else if (e.code === 'KeyN') {
+        var off = false;
+        try { off = localStorage.getItem('kvissuroam.muted') !== '1'; localStorage.setItem('kvissuroam.muted', off ? '1' : '0'); } catch (err) { return; }
+        window.__keyNote(off ? 'SOUND OFF · N' : 'SOUND ON · N');
+        e.preventDefault();
+      }
+    });
     // Come from the other city (?go=1, src/main.js offTo): the loading screen says where to from its first paint,
     // as the screen before the reload did, so the change of city reads as one loading and not as a restart
     (function () {

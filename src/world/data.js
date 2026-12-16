@@ -6,10 +6,42 @@ import { topAt } from '../cars/tops.js';
 import { DATA } from '../city.js';
 const BASE = DATA;              // (this city's map: src/city.js)
 
+// A map file that stops coming is asked for again (Martin, 16 Dec 2026: "the initial game loading screen sometimes get
+// stuck with no progress"). A request can hang with no answer and no error (a connection gone quiet after the phone
+// was away, a stream the browser keeps waiting on), and the loading waited on it for good: the start watch in
+// index.html said so after 45 s. Nothing for STALL_MS, from the asking or from the last piece of it: that request is
+// dropped and the file asked for again, up to three times. A slow line is no stall: every piece that comes counts.
+const STALL_MS = 12000, TRIES = 3;
+async function fetchSure(name) {
+  for (let i = 1; ; i++) {
+    const stop = new AbortController();
+    let timer = 0;
+    const poke = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), STALL_MS); };
+    try {
+      poke();
+      const r = await fetch(BASE + name, { signal: stop.signal });
+      if (!r.ok) throw Object.assign(new Error(`Failed to load ${name}`), { final: true });
+      if (!r.body?.getReader) { poke(); const buf = await r.arrayBuffer(); return buf; }
+      const rd = r.body.getReader(), parts = [];
+      let n = 0;
+      for (;;) {
+        poke();
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); n += value.byteLength;
+      }
+      const out = new Uint8Array(n);
+      for (let o = 0, k = 0; k < parts.length; o += parts[k].byteLength, k++) out.set(parts[k], o);
+      return out.buffer;
+    } catch (err) {
+      if (err.final || i >= TRIES) throw err;
+      console.warn(`${name}: ${stop.signal.aborted ? 'no answer' : err.message}, asking again`);
+    } finally { clearTimeout(timer); }
+  }
+}
+
 async function fetchBuf(name) {
-  const r = await fetch(BASE + name);
-  if (!r.ok) throw new Error(`Failed to load ${name}`);
-  const buf = await r.arrayBuffer();
+  const buf = await fetchSure(name);
   const u8 = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
   if (u8[0] === 0x1f && u8[1] === 0x8b) {       // gzip that the server did not unpack for us
     const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -19,9 +51,7 @@ async function fetchBuf(name) {
 }
 
 async function fetchJson(name) {
-  const r = await fetch(BASE + name);
-  if (!r.ok) throw new Error(`Failed to load ${name}`);
-  return r.json();
+  return JSON.parse(new TextDecoder().decode(await fetchSure(name)));
 }
 
 export const SURFACE = { GRASS: 0, PAVED: 1, GRAVEL: 2, DIRT: 3, WATER: 4 };

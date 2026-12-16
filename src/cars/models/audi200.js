@@ -52,7 +52,7 @@ function aeroWheel(R, width, rimR) {
 }
 
 // 18-inch BBS RS style three-piece wheel: a gold cross-spoke mesh centre (30 V-spokes each way, crossing in
-// three rows of diamonds), a wide polished step lip with a ring of small bolts, a raised gold hub with five
+// three rows of diamonds), a thin polished lip curving like a bowl's edge into the mesh, a ring of small bolts at its foot, a raised gold hub with five
 // lug bolts and a silver cap with a black badge. Axis on X, outer face toward +X.
 function bbsWheel(R, width, rimR, tread = 1) {
   // a wide rim in a tyre of the same width: the beads sit near the tyre's edges, the sidewalls stand almost upright
@@ -64,17 +64,23 @@ function bbsWheel(R, width, rimR, tread = 1) {
   s.add(lathe([[rimR - 0.012, xb], [rimR - 0.012, -xb]], 'darkalloy', 40));
   s.add(fromGeo(new THREE.CircleGeometry(rimR - 0.01, 32), { p: [-hw * 0.4, 0, 0], r: [0, Math.PI / 2, 0] }, 'well'));
   s.add(cyl(rimR * 0.72, rimR * 0.72, 0.022, 32, { p: [-hw * 0.12, 0, 0], r: [0, 0, Math.PI / 2] }, 'darkalloy'));
-  // polished lip: rolled outer edge, wide flat face, then the step down to the mesh
-  const rL = rimR - 0.05, xl = hw * 0.97, xo = xl - 0.03;
-  s.add(lathe([[rimR - 0.004, xl - 0.012], [rimR + 0.003, xl - 0.003], [rimR + 0.001, xl + 0.002], [rimR - 0.006, xl + 0.003], [rL + 0.004, xl],
-    [rL, xl - 0.004], [rL - 0.001, xo - 0.002], [rL - 0.004, xo - 0.012]], 'polished', 72));
-  // the mesh's outer ring, sitting at the foot of the step
+  // polished lip: a thin rolled edge at the tyre, then one smooth bowl curve down into the rim's depth, where the
+  // gold mesh's ring starts (Martin, 16 Dec 2026, with a photo of a real BBS: the flat face and the step went)
+  const rL = rimR - 0.05, xl = hw * 0.97, xo = xl - 0.03, re = rimR - 0.012, bowl = [];
+  for (let k = 1; k <= 6; k++) {
+    // quarter ellipse about (rL, xl): leaves the edge going straight down, arrives at the mesh lying flat
+    const th = k / 6 * Math.PI / 2;
+    bowl.push([rL + (re - rL) * Math.cos(th), xl - (xl - xo) * Math.pow(Math.sin(th), 0.85)]);
+  }
+  s.add(lathe([[rimR - 0.004, xl - 0.012], [rimR + 0.003, xl - 0.003], [rimR + 0.001, xl + 0.002], [rimR - 0.006, xl + 0.003], [re, xl + 0.001],
+    ...bowl, [rL - 0.001, xo - 0.012]], 'polished', 56));
+  // the mesh's outer ring, at the foot of the bowl
   const rM = rL - 0.012;
   s.add(lathe([[rL - 0.001, xo - 0.012], [rL - 0.001, xo], [rM, xo], [rM - 0.003, xo - 0.006]], 'gold', 60));
-  // the bolts round the lip
+  // the bolts round the foot of the bowl, where the lip meets the gold (as on a real three-piece BBS)
   for (let i = 0; i < 30; i++) {
     const a = i * Math.PI * 2 / 30;
-    s.add(cyl(0.0032, 0.0032, 0.004, 6, { p: [xl + 0.001, Math.sin(a) * (rL + 0.006), Math.cos(a) * (rL + 0.006)], r: [0, 0, Math.PI / 2] }, 'darkalloy'));
+    s.add(cyl(0.0032, 0.0032, 0.004, 6, { p: [xo + 0.001, Math.sin(a) * (rL + 0.005), Math.cos(a) * (rL + 0.005)], r: [0, 0, Math.PI / 2] }, 'darkalloy'));
   }
   // cross spokes: straight bars from the hub to the ring, one family 1.5 mm behind the other
   const N = 30, D = 2 * Math.PI * 2 / N, r0 = 0.07, xh = xo - 0.016, ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0);

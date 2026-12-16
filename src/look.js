@@ -153,7 +153,11 @@ void main() {
 // writes 0 (src/world/sky.js), and the frame is cleared to 0. No picture, no program, no second drawing of the scene.
 // (A plain object, not a THREE.Vector2: three.js copies a vector given to a built-in material, so the materials would
 // each keep the value they were made with; a plain object is shared, as the patchy fog's FOG_PATCH is.)
-export const DOF = { x: 0, y: 40 };
+// z: how much nearer the ground reads than it is (the look's droad, ROAD KEPT SHARPER, 1 + it): the road ahead is where
+// the track and its line are read, so it stays sharper than the trees at its distance (he, 16 Dec 2026: "the road in
+// front or some logical part of the view should get less blur, as it indeed hinders the track and ideal line look").
+// Only past the car (w, the metres in focus): the ground between the camera and the car reads as far as it is.
+export const DOF = { x: 0, y: 40, z: 1, w: 14 };
 // The frame onto the screen: glow, then the grade. The grade keeps the game's pastel evening: a gentle curve for depth,
 // shadows leaning to violet and lights to peach, the leaves' raw green calmed, the corners a little darker, a fine grain.
 const FINISH = /* glsl */ `
@@ -370,7 +374,10 @@ void main() {
   // (more grain where the lens blur is, the look's bgrain: a lens's blur keeps the film's grain, a worked out one is
   // smooth and reads as made; he, 16 Dec 2026: "after the lens has done its blurring ... add a bit of sharpening or
   // grain back to it". Grain only: sharpening a stretched small copy brings its steps back)
-  c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * (uGrain + uBgrain * 0.09 * kBlur);
+  // In cells of three pixels with blotches of seven, coarser than the film's own (he: "can the grain be a bit coarser?
+  // instead of fine")
+  float bg = 0.7 * hash(floor(gl_FragCoord.xy / 3.0) + fract(uTime) * 53.0) + 0.3 * hash(floor(gl_FragCoord.xy / 7.0) + fract(uTime) * 19.0) - 0.5;
+  c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uGrain + bg * uBgrain * 0.09 * kBlur;
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -379,7 +386,7 @@ export const LOOKS = {
   // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
   // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
   // 0.4 for 0.3, the corners 0.6 for 0.42)
-  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0, lenstype: 0, btone: 0, bgrain: 0 },
+  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0, lenstype: 0, btone: 0, bgrain: 0, droad: 2 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
@@ -391,6 +398,21 @@ const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search)
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
   const look = { ...given };
   let up = 1, shrink = 1, scale = 1;
+  // Light passes the lens blur through: what is blended over the frame (the lamps' rays, the glows, haze sheets,
+  // a decal) leaves the frame's alpha as the surface behind it wrote it, so the wood behind a lamp's ray blurs as the
+  // wood beside it (he, 16 Dec 2026: "if light is falling, then it blocks the blur of the background"). Blending is
+  // state, not a program: while the frame is drawn with the blur on, a blended material's own colour sum is given
+  // with the alpha's factors 0 and 1, for that call only.
+  const st = renderer.state, setMat = st.setMaterial;
+  st.setMaterial = function (m, cw) {
+    if (DOF.x === 0 || !(m.transparent || m.blending === THREE.AdditiveBlending) || (m.blending !== THREE.NormalBlending && m.blending !== THREE.AdditiveBlending)) return setMat.call(this, m, cw);
+    const b = m.blending, s = m.blendSrc, d = m.blendDst, sa = m.blendSrcAlpha, da = m.blendDstAlpha, e = m.blendEquation, ea = m.blendEquationAlpha;
+    m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendEquationAlpha = THREE.AddEquation;
+    m.blendSrc = m.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor;
+    m.blendDst = b === THREE.AdditiveBlending ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor;
+    m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
+    try { return setMat.call(this, m, cw); } finally { m.blending = b; m.blendSrc = s; m.blendDst = d; m.blendSrcAlpha = sa; m.blendDstAlpha = da; m.blendEquation = e; m.blendEquationAlpha = ea; }
+  };
   const tri = new THREE.BufferGeometry();
   tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
   tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
@@ -474,7 +496,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // faces it (0: not at all, no shafts). The shafts' strength is the look's `shaft`, the lens's streak `lens`; both
     // are read from the glow's picture and go with it.
     // The lens blur's focus for this frame: how far the car's middle is from the camera (m, along its view)
-    focus(d) { fin.uniforms.uFocus.value = d / (d + DOF.y); },
+    focus(d) { fin.uniforms.uFocus.value = d / (d + DOF.y); DOF.w = d; },
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
     // the lens's pixel as it stands: [shut, its aim, the disc's openness], 0 to 255 (tests only: reads back from the card)
     lensRead() { const px = new Uint8Array(4); renderer.readRenderTargetPixels(lensT[lensAt], 0, 0, 1, 1, px); return [px[0], px[1], px[2], px[3]]; },
@@ -508,7 +530,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
       const was = renderer.getRenderTarget(), info = renderer.info, reset = info.autoReset, shadows = renderer.shadowMap.autoUpdate;
       // (the lens blur: on with the glow's rungs, as the streaks are; the distances are written while the frame is drawn)
       const dof = glow && look.dof > 0;
-      DOF.x = dof ? 1 : 0;
+      DOF.x = dof ? 1 : 0; DOF.z = 1 + Math.max(0, look.droad ?? 2);
       const clearA = renderer.getClearAlpha();
       if (dof) renderer.setClearAlpha(0);
       renderer.setRenderTarget(frame);

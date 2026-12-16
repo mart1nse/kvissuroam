@@ -21,6 +21,7 @@ const ROWS = [
   ['lenstype', 'LENS TYPE (0 CREAMY, 1 SWIRL, 2 BUBBLES)', 0, 2, 1],
   ['btone', 'BLUR DARKER', 0, 1, 0.05],
   ['bgrain', 'BLUR GRAIN', 0, 1, 0.05],
+  ['droad', 'ROAD KEPT SHARPER', 0, 6, 0.25],
   ['haze1', 'HAZE TO (M)', 80, 1500, 10],
   ['haze2', 'FAR TREES KEPT TO (M)', 0, 1500, 10],
   ['ftone', 'FAR ROWS HELD', 0, 0.95, 0.05],

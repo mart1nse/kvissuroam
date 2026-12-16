@@ -18,7 +18,9 @@ export const GLASS = { value: 1 };
 // barrier, a pole; Martin, 16 Dec 2026: "also some house fronts and barriers have moved to glassy ... i would like to
 // configure the reflection rate of the non-window parts". A window is a pane darker than the front round it, so on a
 // painted front a pixel counts as a window by how much darker it is than the picture's coarse level there (one read
-// more, where glass's colour is); a front of that colour all over, and any surface with no picture, is the rest.)
+// more, where glass's colour is), and only if it is not less blue than that level (else the dark wall beside a pale
+// pane read as the window); or by how much bluer it is; a front of that colour all over, and any surface with no
+// picture, is the rest.)
 export const GLASS_OTHER = { value: 1 };
 
 export function glassMirror({ env, prev, fade, gain }) {
@@ -38,8 +40,12 @@ uniform float glassO;
 	{
 		// glass: dark, blue or violet (blue at least as red, well over green), not warm (a lit window), on an upright surface
 		vec3 gc = diffuseColor.rgb;
-		float gb = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( 0.24, 0.34, gc.b ) )
-			* smoothstep( 0.85, 1.05, gc.b / max( gc.r, 0.004 ) ) * smoothstep( 1.08, 1.25, gc.b / max( gc.g, 0.004 ) );
+		// (a pale sky-blue pane, clearly bluer than any pastel wall, is glass up to a light blue: Playtech's panes, whose
+		// tiles round them are a darker blue-grey; Martin, 16 Dec 2026: "on some building the windows are not mirrored,
+		// but some parts around it are")
+		float gbg = gc.b / max( gc.g, 0.004 ), gtop = mix( 0.34, 0.85, smoothstep( 1.45, 1.7, gbg ) );
+		float gb = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( gtop - 0.1, gtop, gc.b ) )
+			* smoothstep( 0.85, 1.05, gc.b / max( gc.r, 0.004 ) ) * smoothstep( 1.08, 1.25, gbg );
 		vec3 gn = inverseTransformDirection( normal, viewMatrix );
 		gb *= 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) );
 		gb *= 1.0 - smoothstep( 150.0, 220.0, length( vViewPosition ) );
@@ -50,7 +56,11 @@ uniform float glassO;
 		vec2 gdx = dFdx( vMapUv ) * 22.6, gdy = dFdy( vMapUv ) * 22.6;
 		if ( gb > 0.001 ) {
 			vec3 gp = sampledDiffuseColor.rgb, ga = textureGrad( map, vMapUv, gdx, gdy ).rgb;
-			gw = smoothstep( 0.015, 0.06, dot( ga - gp, vec3( 0.3, 0.5, 0.2 ) ) );
+			// (a pane is darker than the front round it, or bluer: the wall right beside a pale pane is darker than the
+			// coarse level there too, but less blue than it, so it stays the rest and glows no halo;
+			// and a pane is itself blue, not a blue-grey wall made to look bluer by a warm lit window beside it)
+			float gpb = gp.b / max( gp.r + gp.g, 0.01 ), gbl = gpb - ga.b / max( ga.r + ga.g, 0.01 );
+			gw = max( smoothstep( 0.015, 0.06, dot( ga - gp, vec3( 0.3, 0.5, 0.2 ) ) ) * smoothstep( - 0.01, 0.03, gbl ), smoothstep( 0.04, 0.15, gbl ) ) * smoothstep( 0.8, 0.92, gpb );
 		}
 		#endif
 		float gk = mix( glassO, glassK, gw );

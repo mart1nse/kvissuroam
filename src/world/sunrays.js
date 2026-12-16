@@ -1,0 +1,197 @@
+// Sun rays through the woods as placed sheets of light (Martin, 16 Dec 2026, after three rounds of the fog shadows' rays
+// read from the sun's shadow picture came out as soft blobs on the ground beside the car: "fog shadows, seems that no
+// improvement ... think of a novel way", then of the two ways offered, rays from the shadow picture in a pass over the
+// screen or rays placed as sheets: "lets start with option 2 indeed", the fog shadows' darker shade kept).
+// A ray is a beam along the sun's light from a gap at a crown's edge down to the ground: a sheet that turns about the
+// beam to face the camera (as the lamps' rays turn about their upright, src/world/lightrays.js), soft across, a strand
+// or two in it, faded in under the crowns. Where: at the crowns' edges of trees that stand in a wood (two or more
+// others within 10 m), where no other crown's middle covers the gap, picked by the tree's own place so the same trees
+// carry rays each time; the nearest MAX within REACH m of the camera, gathered again in the work queue when the camera
+// has gone 15 m or the sun's height changed (new beams come in where the far fade has them at none). Brightest looking
+// towards the sun and in thicker haze, gone where the haze hides them, out of the way within a few metres (no sheet
+// across the screen as the car drives through one). Added light that keeps the frame's alpha (the lens blur,
+// `keepAlpha`). One program, one piece of quads, no picture; phones too (fewer). Not in the looks round the car that
+// its paint mirrors.
+import * as THREE from 'three';
+import { jobs } from '../jobs.js';
+import { haze } from '../still.js';
+import { keepAlpha } from '../fogblack.js';
+
+const REACH = 130, REGATHER = 15;
+
+const VERT = /* glsl */ `
+  attribute vec2 corner;            // across (-1..1), along the beam (0 its top, 1 the ground)
+  attribute vec4 ray;               // length (m), half width (m), strength, seed
+  uniform vec3 uSunTo;              // towards the sun (the light that casts the shadows)
+  uniform float uReach;
+  varying vec2 vC;
+  varying vec4 vR;
+  varying vec3 vW;
+  varying float vFade;
+  varying float vFogDepth;
+  void main() {
+    vec3 dir = -uSunTo, top = position;
+    vec3 p = top + dir * (corner.y * ray.x);
+    vec3 to = cameraPosition - p;
+    vec3 side = cross(dir, to);
+    side = side / max(length(side), 1e-4);
+    // (a touch wider towards the ground, as light through a gap spreads)
+    p += side * corner.x * ray.y * (0.8 + 0.4 * corner.y);
+    // (how far the camera is from the beam's line: none within a few metres, none past the reach)
+    vec3 c = cameraPosition - top;
+    float dAx = length(c - dir * dot(c, dir));
+    vFade = smoothstep(2.0, 9.0, dAx) * (1.0 - smoothstep(uReach * 0.35, uReach * 0.8, length(c)));
+    vC = corner; vR = ray; vW = p;
+    vec4 mv = viewMatrix * vec4(p, 1.0);
+    vFogDepth = -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }`;
+
+const FRAG = /* glsl */ `
+  uniform vec3 uSunTo;
+  uniform vec3 uCol;
+  uniform float uAmt;
+  uniform float fogNear, fogFar;
+  varying vec2 vC;
+  varying vec4 vR;
+  varying vec3 vW;
+  varying float vFade;
+  varying float vFogDepth;
+  void main() {
+    float x = vC.x, y = vC.y;
+    float across = (1.0 - x * x); across *= across;
+    // (a strand or two inside the beam, its own for each ray)
+    across *= 0.65 + 0.35 * sin(x * 5.0 + vR.w * 6.283) * sin(x * 2.3 + vR.w * 17.0);
+    float along = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.88, 1.0, y));
+    // (towards the sun most, as light scattered forwards by the air)
+    float mu = dot(normalize(vW - cameraPosition), uSunTo);
+    float ph = 0.12 + 0.88 * pow(0.5 + 0.5 * mu, 4.0);
+    // (more of it where the haze is thicker, none where the haze hides it)
+    float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
+    float k = (0.7 + 0.3 * smoothstep(0.02, 0.3, f)) * (1.0 - smoothstep(0.6, 0.92, f));
+    float a = across * along * ph * k * vFade * vR.z * uAmt;
+    gl_FragColor = vec4(uCol * a, 1.0);
+  }`;
+
+// scene; sunOffset: the lights' offset towards the sun (main.js; the shadows' sun); phone: fewer
+export function createSunRays(scene, { sunOffset, color, phone = false, tight = false } = {}) {
+  const MAX = tight ? 90 : phone ? 120 : 240;
+  // (a phone's woods have no shade of the trees, so a ray stands against lit ground and wants more light to show)
+  const GAIN = phone ? 2.2 : 1;
+  const corner = new Float32Array(MAX * 8), idx = new Uint16Array(MAX * 6);
+  for (let i = 0; i < MAX; i++) {
+    corner.set([-1, 0, 1, 0, 1, 1, -1, 1], i * 8);
+    idx.set([0, 1, 2, 0, 2, 3].map((v) => v + i * 4), i * 6);
+  }
+  const pos = new Float32Array(MAX * 12), ray = new Float32Array(MAX * 16);
+  const g = new THREE.BufferGeometry();
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const P = new THREE.BufferAttribute(pos, 3), R = new THREE.BufferAttribute(ray, 4);
+  g.setAttribute('position', P);
+  g.setAttribute('corner', new THREE.BufferAttribute(corner, 2));
+  g.setAttribute('ray', R);
+  // (one beam of no strength to begin with, so the program is made with the rest at the start, not at a first drawing)
+  ray.set([10, 1, 0, 0], 0); ray.set([10, 1, 0, 0], 4); ray.set([10, 1, 0, 0], 8); ray.set([10, 1, 0, 0], 12);
+  g.setDrawRange(0, 6);
+  const U = {
+    uSunTo: { value: new THREE.Vector3(0, 1, 0) },
+    uCol: { value: new THREE.Color(0.55, 0.45, 0.32) },
+    uAmt: { value: phone ? 2.2 : 1 },
+    uReach: { value: REACH },
+  };
+  const mat = keepAlpha(new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, U]),
+    vertexShader: VERT, fragmentShader: FRAG,
+    fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  }));
+  // (merge copied the values: the material's own are the ones to set)
+  const u = mat.uniforms;
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 3; mesh.name = 'sun rays';
+  haze.inAside(mesh, false);
+  scene.add(mesh);
+
+  let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH;
+  const sunTo = new THREE.Vector3();
+  const hash = (x, z, k) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+
+  function* gather(world, cx, cz, sx, sy, sz) {
+    const tx = [], ty = [], tz = [], th = [], tr = [];
+    world.treesNear(cx, cz, REACH + 12, (s, i) => {
+      const o = i * 6, r = s.trees;
+      tx.push(r[o]); ty.push(r[o + 1]); tz.push(r[o + 2]); th.push(r[o + 3]); tr.push(Math.max(1.2, r[o + 4]));
+    });
+    yield;
+    // (a grid of 8 m cells of the trees, for their neighbours)
+    const cell = new Map(), key = (a, b) => a * 100003 + b;
+    for (let i = 0; i < tx.length; i++) {
+      const k = key(Math.floor(tx[i] / 8), Math.floor(tz[i] / 8));
+      let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i);
+    }
+    const sinE = Math.max(0.15, sy), cand = [];
+    for (let i = 0; i < tx.length; i++) {
+      if (jobs.late()) yield;
+      if (th[i] < 7) continue;
+      for (let e = 0; e < 3; e++) {
+      const h0 = e * 10;
+      if (hash(tx[i], tz[i], 1 + h0) > 0.7) continue;
+      const a = hash(tx[i], tz[i], 2 + h0) * 6.2832, d = tr[i] * (0.8 + 0.5 * hash(tx[i], tz[i], 3 + h0));
+      const gx = tx[i] + Math.cos(a) * d, gz = tz[i] + Math.sin(a) * d;
+      let near = 0, covered = false;
+      const c0 = Math.floor(gx / 8), r0 = Math.floor(gz / 8);
+      for (let c = c0 - 1; c <= c0 + 1 && !covered; c++) for (let rr = r0 - 1; rr <= r0 + 1 && !covered; rr++) {
+        const l = cell.get(key(c, rr)); if (!l) continue;
+        for (const j of l) {
+          if (j === i) continue;
+          const dd = (tx[j] - gx) ** 2 + (tz[j] - gz) ** 2;
+          if (dd < (tr[j] * 0.5) ** 2) { covered = true; break; }
+          if (dd < 100) near++;
+        }
+      }
+      if (covered || near < 2) continue;
+      const dc = (gx - cx) ** 2 + (gz - cz) ** 2;
+      if (dc > REACH * REACH) continue;
+      // (the top a little inside the crowns' height, the beam to the ground under the gap's own tree)
+      const topY = ty[i] + th[i] * (0.55 + 0.3 * hash(tx[i], tz[i], 4 + h0)) + 1.5;
+      const len = (topY - ty[i]) / sinE + 1;
+      cand.push(dc, gx, topY, gz, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), 0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0), hash(tx[i], tz[i], 7 + h0));
+      }
+    }
+    yield;
+    const n0 = cand.length / 8, order = new Array(n0);
+    for (let i = 0; i < n0; i++) order[i] = i;
+    order.sort((p, q) => cand[p * 8] - cand[q * 8]);
+    const n = Math.min(MAX, n0);
+    for (let b = 0; b < n; b++) {
+      const o = order[b] * 8;
+      for (let v = 0; v < 4; v++) {
+        pos.set([cand[o + 1], cand[o + 2], cand[o + 3]], (b * 4 + v) * 3);
+        ray.set([cand[o + 4], cand[o + 5], cand[o + 6], cand[o + 7]], (b * 4 + v) * 4);
+      }
+    }
+    P.needsUpdate = true; R.needsUpdate = true;
+    g.setDrawRange(0, Math.max(1, n) * 6);
+    // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
+    reachTo = n === MAX ? Math.sqrt(cand[order[n - 1] * 8]) : REACH;
+    busy = false;
+  }
+
+  return {
+    mesh,
+    get amount() { return amount; },
+    set amount(v) { amount = v; u.uAmt.value = v * GAIN; mesh.visible = v > 0; },
+    // once a frame: the sun's way, the colour, and a new gathering when the camera has gone far enough
+    update(camera, world) {
+      if (!mesh.visible || !world) return;
+      sunTo.copy(sunOffset).normalize();
+      u.uSunTo.value.copy(sunTo);
+      if (color) u.uCol.value.copy(color).multiplyScalar(0.22);
+      u.uReach.value += (reachTo - u.uReach.value) * 0.05;
+      const p = camera.position;
+      if (busy || (at && Math.abs(sunTo.y - elev) < 1e-3 && (p.x - at.x) ** 2 + (p.z - at.z) ** 2 < REGATHER * REGATHER)) return;
+      busy = true; at = { x: p.x, z: p.z }; elev = sunTo.y;
+      const sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, cx = p.x, cz = p.z;
+      jobs.add(function* () { yield* gather(world, cx, cz, sx, sy, sz); }, 'sun rays');
+    },
+  };
+}

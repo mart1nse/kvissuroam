@@ -52,6 +52,8 @@ const ROWS = [
   ['fgrain', 'FOG GRAIN', 0, 1, 0.05],
   ['fpatch', 'PATCHY FOG', 0, 1.5, 0.05],
   ['fshadow', 'FOG SHADOWS', 0, 3, 0.05],
+  ['fslit', 'FOG SHADOW LIGHT', 0, 1, 0.05],
+  ['srays', 'SUN RAYS', 0, 3, 0.05],
   ['lowc', 'LOW CLOUDS', 0, 3, 0.05],
   ['lowh', 'CLOUD HEIGHT', 5, 120, 1],
   ['lowt', 'CLOUD SEE-THROUGH', 0, 1, 0.05],

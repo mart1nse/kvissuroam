@@ -83,7 +83,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
 
   // the level of the nearest water the frame showed within reach, or NaN; and the part of the mirrored camera's
   // picture where those pieces of it can stand (box: NDC x0, y0, x1, y1; none: the whole picture)
-  const box = new THREE.Vector4(), corner = new THREE.Vector4();
+  const box = new THREE.Vector4(), corner = new THREE.Vector4(), QUAD = new Float32Array(16), CUT = new Float32Array(16), NEAR_W = 0.05;
   let boxed = false;
   function levelInView(camera, meshes) {
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -104,8 +104,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
     }
     return level;
   }
-  // (the box round the seen pieces at the plane y, through the mirrored camera's view and projection: false where a
-  // piece reaches behind the camera, so the whole picture is drawn)
+  // (the box round the seen pieces at the plane y, through the mirrored camera's view and projection; false: the whole picture)
   function boxOf(camera, meshes, y, vp) {
     const now = performance.now();
     let x0 = 1, y0 = 1, x1 = -1, y1 = -1, any = false;
@@ -115,12 +114,28 @@ export function createWaterMirror(renderer, { thin } = {}) {
       sph.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
       if (!frustum.intersectsSphere(sph)) continue;
       any = true;
+      // (the piece's square at the plane, in the camera's clip space, cut at a plane just before the camera: a square
+      // that reaches behind the camera, as the river beside the road does, still gives the part of the picture it
+      // stands in, not the whole of it)
+      let n = 0;
+      // (the piece's own box of x and z, not its round bounds: a stretch of river in a square is a narrow strip of it)
+      const g = m.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      const bb = g.boundingBox;
       for (let k = 0; k < 4; k++) {
-        corner.set(sph.center.x + (k & 1 ? sph.radius : -sph.radius), y, sph.center.z + (k & 2 ? sph.radius : -sph.radius), 1).applyMatrix4(vp);
-        if (corner.w < 0.5) return false;
-        const cx = corner.x / corner.w, cy = corner.y / corner.w;
-        x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+        const hx = k === 1 || k === 2, hz = k >= 2;
+        corner.set(hx ? bb.max.x : bb.min.x, y, hz ? bb.max.z : bb.min.z, 1).applyMatrix4(m.matrixWorld).applyMatrix4(vp);
+        QUAD[k * 4] = corner.x; QUAD[k * 4 + 1] = corner.y; QUAD[k * 4 + 2] = corner.z; QUAD[k * 4 + 3] = corner.w;
       }
+      for (let k = 0; k < 4; k++) {
+        const a = k * 4, b = ((k + 1) % 4) * 4, wa = QUAD[a + 3] - NEAR_W, wb = QUAD[b + 3] - NEAR_W;
+        if (wa >= 0) { CUT[n * 2] = QUAD[a] / QUAD[a + 3]; CUT[n * 2 + 1] = QUAD[a + 1] / QUAD[a + 3]; n++; }
+        if ((wa >= 0) !== (wb >= 0)) {
+          const t = wa / (wa - wb), w = NEAR_W;
+          CUT[n * 2] = (QUAD[a] + (QUAD[b] - QUAD[a]) * t) / w; CUT[n * 2 + 1] = (QUAD[a + 1] + (QUAD[b + 1] - QUAD[a + 1]) * t) / w; n++;
+        }
+      }
+      for (let k = 0; k < n; k++) { const cx = CUT[k * 2], cy = CUT[k * 2 + 1]; x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy); }
     }
     if (!any) return false;
     // (a margin for the ripples' bend and the read's soft edge)

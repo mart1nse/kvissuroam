@@ -17,6 +17,71 @@ import { jobs } from './jobs.js';
 import { onePassOf } from './still.js';
 
 let renderer = null, scene = null, camera = null, depth = 0, off = false, send = null, sendBuf = null;
+
+// ---- A short fade as a thing comes into the picture (Martin, 16 Dec 2026: "if i drive and the elements are brought in -
+// would it be possible that they appear with a very short fade? ... but only if it does not cost anything").
+// A see-through fade would cost: a material made see-through is another program (three.js's OPAQUE), and a dithered
+// cut (`discard`) in every program takes the graphics card's early depth test away from every opaque pixel, on an
+// iPhone its hidden-surface removal. So a thing comes out of the haze instead: for its first FADE_MS it is drawn in the
+// haze's colour, then in its own, as if it had stood further back in the haze and come forward. One line in three.js's
+// own fog lines (every material with fog has them, made before any program is: no program more), reading a uniform
+// that no material knows of, so three.js never writes it and the graphics card keeps it at 0 (nothing happens). While a
+// thing fades, its own drawing sets that uniform in its programs just before it and puts 0 back just after
+// (`fadeBefore`, `fadeAfter`): a uniform each and the program bound for it and back, for the things fading, for FADE_MS. Only
+// opaque things with fog and no drawing hooks of their own fade; a near form swapped in for a far one (`holding`) never
+// does, or the far one would flash haze. `?fadein=0` off.
+const FADE_MS = 350, FADE_MAX = 40;     // (more at once than that come in as before)
+const FADE_ON = !/[?&]fadein=0/.test(typeof location !== 'undefined' ? location.search : '');
+THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogColor;', 'uniform vec3 fogColor;\n\tuniform float fadeOut;');
+{
+  const f = THREE.ShaderChunk.fog_fragment, at = f.lastIndexOf('#endif');
+  THREE.ShaderChunk.fog_fragment = f.slice(0, at) + '\tif ( fadeOut > 0.0 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fadeOut );\n' + f.slice(at);
+}
+const fading = [];             // things fading in, with userData.fadeT0 and userData.fadeOut
+const swaps = new WeakSet();   // near forms swapped in for a far one: shown at once
+const fadeAddr = new WeakMap();  // program -> its fadeOut uniform's place (null: none)
+const PROTO_BEFORE = THREE.Object3D.prototype.onBeforeRender, PROTO_AFTER = THREE.Object3D.prototype.onAfterRender;
+let boundProg = null;           // the program three.js has bound now (its state's useProgram, followed in init)
+function setFade(material, v) {
+  const ps = renderer.properties.get(material).programs;
+  if (!ps) return;
+  const gl = renderer.getContext();
+  for (const p of ps.values()) {
+    let a = fadeAddr.get(p);
+    if (a === undefined) { a = p.getUniforms().map.fadeOut?.addr ?? null; fadeAddr.set(p, a); }
+    if (a === null) continue;
+    // (bound for the one call and the program three.js had put back, so its state still holds and nothing is set again)
+    if (p.program === boundProg) gl.uniform1f(a, v);
+    else { gl.useProgram(p.program); gl.uniform1f(a, v); gl.useProgram(boundProg); }
+  }
+}
+function fadeBefore(r, s, c, g, material) { setFade(material, this.userData.fadeOut); }
+function fadeAfter(r, s, c, g, material) { setFade(material, 0); }
+function fades(o) {
+  if (!FADE_ON || fading.length >= FADE_MAX || swaps.has(o) || o.onBeforeRender !== PROTO_BEFORE || o.onAfterRender !== PROTO_AFTER) return false;
+  const ms = o.material;
+  if (!ms) return false;
+  if (Array.isArray(ms)) { for (const m of ms) if (!opaqueFog(m)) return false; return ms.length > 0; }
+  return opaqueFog(ms);
+}
+const opaqueFog = (m) => !!m && m.fog === true && m.transparent !== true && m.blending === THREE.NormalBlending && m.visible !== false;
+function fadeIn(o) {
+  o.userData.fadeT0 = now();
+  o.userData.fadeOut = 1;
+  o.onBeforeRender = fadeBefore;
+  o.onAfterRender = fadeAfter;
+  fading.push(o);
+}
+function fadeTick() {
+  const t = now();
+  for (let i = fading.length - 1; i >= 0; i--) {
+    const o = fading[i], u = Math.max(0, (t - o.userData.fadeT0) / FADE_MS);
+    if (u < 1) { o.userData.fadeOut = (1 - u) * (1 - u); continue; }
+    o.onBeforeRender = PROTO_BEFORE; o.onAfterRender = PROTO_AFTER;
+    o.userData.fadeOut = 0;
+    fading[i] = fading[fading.length - 1]; fading.pop();
+  }
+}
 const held = new Map();        // object -> the layers it is drawn in (0 while held)
 const since = new WeakMap();   // object -> when it was held
 const fresh = [];              // held objects in the order they came
@@ -35,11 +100,12 @@ function hold(root) {
     fresh.push(o);
   });
 }
-function show(o) {
+function show(o, fade = false) {
   const mask = held.get(o);
   if (mask === undefined) return;
   held.delete(o);
   o.layers.mask |= mask;
+  if (fade && fades(o)) fadeIn(o);
 }
 // megabytes of model an object sends to the graphics card when first drawn (0 when its geometry is there already)
 const sent = new WeakSet();
@@ -213,6 +279,10 @@ export const warm = {
   init(r, s, c, { on = true, send: f = null, sendBuffer = null } = {}) {
     renderer = r; scene = s; camera = c; off = !on; send = f || ((t) => renderer.initTexture(t)); sendBuf = sendBuffer;
     if (off) return;
+    const st = r.state, use = st.useProgram;
+    st.useProgram = (prog) => { boundProg = prog; return use(prog); };
+    const reset = st.reset;
+    st.reset = () => { boundProg = null; return reset(); };
     const add = THREE.Object3D.prototype.add;
     THREE.Object3D.prototype.add = function (...objs) {
       add.apply(this, objs);
@@ -239,7 +309,12 @@ export const warm = {
   get waited() { const o = stage ? stage.list[stage.shown] : fresh[0]; return o ? now() - (since.get(o) || now()) : 0; },
   get state() { return { held: held.size, fresh: fresh.length, stage: stage && { n: stage.list.length, mats: stage.mats.length, tex: stage.tex ? stage.tex.length : -1, k: stage.k, shown: stage.shown, ms: Math.round(now() - stage.t0) } }; },
   // is this object still held back?
-  holding(o) { return held.has(o); },
+  // (asked of a near form that is to take a far one's place: it comes in at once when shown, no fade)
+  holding(o) { swaps.add(o); return held.has(o); },
+  // how many things are fading in now
+  get fading() { return fading.length; },
+  // fade this thing in from the haze now, if it can (see FADE_MS); true when it does
+  fade(o) { if (off || !renderer || !fades(o) || fading.includes(o)) return false; fadeIn(o); return true; },
   // is this picture on the graphics card already?
   onCard(t) { return !!renderer && renderer.properties.get(t).__webglTexture !== undefined; },
   // everything into the picture at once (nobody is watching the road: the menu, a jump across the map)
@@ -255,6 +330,7 @@ export const warm = {
   // clock, with the street empty meanwhile.
   tick(k = 1) {
     if (off) return;
+    if (fading.length) fadeTick();
     k = Math.max(1, Math.min(32, k));
     if (!jobs.live) { if (paced) useFirsts(2 * k); this.flush(); return; }
     if (firsts.length) { useFirsts(2 * k); if (firsts.length) return; }
@@ -310,7 +386,7 @@ export const warm = {
         S.bufs = null;
       } else if (sendBuf && big(o)) break;
       mb += weight(o);
-      show(o);
+      show(o, true);
     }
     if (S.shown >= S.list.length) stage = null;
   },

@@ -135,6 +135,13 @@ enough to make that happen at DRIVE.
   ahead, unseen) when they are added inside a place's `update`, the work queue or `warm.scope(...)`.
   What must show at once (smoke, broken glass) is added outside those. Do not add big things to the
   scene from a timer or a promise without `warm.scope`.
+  What the warmer lets in comes out of the haze over 0.35 s (Martin, 16 Dec 2026: "appear with a very short fade ...
+  but only if it does not cost anything"; `FADE_MS` in `src/warm.js`, `?fadein=0` off): drawn in the haze's colour, then
+  its own, by a uniform in three.js's own fog lines that no material knows of (0, nothing, unless the thing's own
+  drawing sets it), so no program, picture or memory more. Only opaque things with fog and no `onBeforeRender` of their
+  own, 40 at once at most. A near form that takes a far one's place must ask `warm.holding(near)` (as `parked.js` does),
+  or it would flash haze where the far one stood. A see-through fade was weighed and is not free (another program each,
+  or a `discard` in every program, which costs every opaque pixel its early depth test).
 - Many small rectangles on a canvas (bricks, grains, pebbles): `pixelSheet` / `paintBricks` in
   `src/world/houseskin.js`, not thousands of `fillRect`. Boxes into a `Parts`: `p.box(w, h, d, hex, x,
   y, z, yaw)`. Ground textures: `groundTextures()` in `arhitekti.js`, shared by all places.

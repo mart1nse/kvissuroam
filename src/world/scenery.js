@@ -1092,7 +1092,7 @@ const WATER_KINDS = {
   river: { rough: 0.05, scale: 0.08, chop: 0.6, fine: 3.7, drift: [-0.009, 0.006] },
   sea: { rough: 0.07, scale: 0.16, chop: 1, fine: 2.3, drift: [0.012, 0.009] },
 };
-const WATER_AT = { value: new THREE.Vector4(0, 0, 0, 0) };
+const WATER_AT = { value: new THREE.Vector4(0, 0, 0, 0) }, WATER_WAS = { value: new THREE.Vector4(0, 0, 0, 0) };
 // what the environment is given (1 / the look's `mirror` where the look round writes it that much brighter for the
 // cars' paint, as the pools' DAMP.gain), and the true mirror's picture (watermirror.js puts its own in, `useMirror`)
 export const WATER_GAIN = { value: 1 };
@@ -1147,7 +1147,7 @@ function clearWater(normalMap, kind) {
 function waterHook(shader) {
   THREE.MeshPhysicalMaterial.prototype.onBeforeCompile?.call(this, shader);
   shader.uniforms.uWaterFine = this.userData.fine;
-  shader.uniforms.uWaterAt = WATER_AT;
+  shader.uniforms.uWaterAt = WATER_AT; shader.uniforms.uWaterWas = WATER_WAS;
   shader.uniforms.uWaterGain = WATER_GAIN;
   shader.uniforms.tWaterMirror = WATER_MIRROR.tex; shader.uniforms.uWaterMirrorM = WATER_MIRROR.mat; shader.uniforms.uWaterMirror = WATER_MIRROR.on;
   // (three.js puts its chunks in after this hook: the two changed here are put in first, as they stand now, the
@@ -1165,6 +1165,15 @@ function waterHook(shader) {
 varying vec3 vWaterW;
 uniform vec4 uWaterFine;
 uniform vec4 uWaterAt;
+uniform vec4 uWaterWas;
+vec3 waterPar( vec3 rv, vec4 at ) {
+	vec2 o = vWaterW.xz - at.xz, d = rv.xz;
+	float dd = dot( d, d );
+	if ( at.w <= 0.0 || dd < 1e-4 ) return rv;
+	float r = max( at.w, length( o ) + 30.0 ), b = dot( o, d ), c = dot( o, o ) - r * r;
+	float t = ( - b + sqrt( max( b * b - dd * c, 0.0 ) ) ) / dd;
+	return normalize( vWaterW + rv * t - at.xyz );
+}
 uniform float uWaterGain;
 uniform sampler2D tWaterMirror;
 uniform mat4 uWaterMirrorM;
@@ -1185,15 +1194,10 @@ vec3 waterLight( vec4 t ) {
 			envMapColor.rgb = mix( envMapColor.rgb, waterLight( gWaterMirror ), gWaterMirror.a );
 			return envMapColor.rgb * envMapIntensity;`)
   put('reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );', `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
-			if ( uWaterAt.w > 0.0 ) {
-				vec2 o = vWaterW.xz - uWaterAt.xz, d = reflectVec.xz;
-				float dd = dot( d, d );
-				if ( dd > 1e-4 ) {
-					float r = max( uWaterAt.w, length( o ) + 30.0 ), b = dot( o, d ), c = dot( o, o ) - r * r;
-					float t = ( - b + sqrt( max( b * b - dd * c, 0.0 ) ) ) / dd;
-					reflectVec = normalize( vWaterW + reflectVec * t - uWaterAt.xyz );
-				}
-			}`);
+			vec3 reflectWas = waterPar( reflectVec, uWaterWas );
+			reflectVec = waterPar( reflectVec, uWaterAt );`)
+  // the picture faded from was taken elsewhere: its banks are read as from there, or they jump at each change
+  if (f.includes('envMapPrev')) put('textureLod( envMapPrev, envMapRotation * reflectVec,', 'textureLod( envMapPrev, envMapRotation * reflectWas,');
   put('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
       `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
 	mapN.xy += ( texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * uWaterFine.x + uWaterFine.yz ).xy * 2.0 - 1.0 ) * uWaterFine.w;
@@ -1303,7 +1307,10 @@ export function createWater(world, { clear = false } = {}) {
     if (kinds) for (const m of Object.values(kinds)) { const f = m.userData.fine.value, d = m.userData.drift; f.y = t * d[0]; f.z = t * d[1]; }
   };
   // where the environment's look round was taken from (x, y, z) and the ring's least radius, or null: the sky alone
-  const envAt = (at, r = 60) => { if (at) WATER_AT.value.set(at.x, at.y, at.z, r); else WATER_AT.value.w = 0; };
+  const envAt = (at, r = 60, was = null) => {
+    if (at) WATER_AT.value.set(at.x, at.y, at.z, r); else WATER_AT.value.w = 0;
+    if (at) { const w = was && was.lengthSq() > 0 ? was : at; WATER_WAS.value.set(w.x, w.y, w.z, r); } else WATER_WAS.value.w = 0;
+  };
   return { group, update, envAt };
 }
 

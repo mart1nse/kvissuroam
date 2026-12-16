@@ -1,4 +1,5 @@
 // (first: it watches every canvas the game paints, for the graphics being lost in the background)
+import { createRichFlip, herePose } from './richflip.js';
 import { gfxLoss } from './gfxloss.js';
 import './race/forget.js';   // (before the lap lists are read: a car gone live starts clean in this browser)
 import { PLANTED } from './world/plantings.js';
@@ -1290,7 +1291,10 @@ for (const n of Object.keys(LOOK_OPTS)) lookOpts[n] = lookPairs(LOOK_OPTS[n]);
 function lookOpt(n) { const o = Object.keys(lookOpts).includes(String(n)) ? lookOpts[n] : null; if (o) lookSet(o); return !!o; }
 if (params.get('opt')) lookOpt(params.get('opt')); else if (LIGHT_LOOK) lookOpt(LOOK_START);
 lookSet(lookPairs(params.get('set')));
-if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => m.createTune({ get: lookGet, put: lookPut, phone: isTouch, options: lookOpts, pick: lookOpt }));
+let tuneUi = null;
+if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => { tuneUi = m.createTune({ get: lookGet, put: lookPut, phone: isTouch, options: lookOpts, pick: lookOpt }); });
+// (RICH · ON / OFF: the same spot reloaded with the richer look turned over, on a page whose address names rich; src/richflip.js)
+createRichFlip({ pose: () => (mode === 'drive' ? { x: car.x, z: car.z, yaw: car.yaw } : null), line: () => tuneUi?.text() });
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more
 // than its end: a square is loaded when its nearest corner is that near, and its things stand up out of it)
 const loadR = () => Math.min(quality.loadRadius, hazeEnd + 80);
@@ -3363,6 +3367,7 @@ function startDriving(forced) {
   if (car.spec.id !== carId) setCar(carId, true);   // a car picked during the drone flight
   mode = 'drive';
   stats.drive();
+  if (HERE) setTimeout(hereDrop, 0);
   driveT = performance.now();
   // the track picked on the start screen: DRIVE starts there. With Raadi picked always, unless the
   // car is at Raadi already (the line under DRIVE says RAADI; Martin 23 Nov: H, then the menu, then DRIVE stayed
@@ -4283,6 +4288,13 @@ function cardAhead() {
 // beside the water, the nearest dry street is used.
 // at: a named spot of the map (src/world/tln/spots.js, src/world/spots.js): its own place and heading first, its name in
 // the toast; one with `go` (a track's start) is put there as that track's button does.
+// The spot a page turned over by RICH · ON / OFF stood at (src/richflip.js): put there once, at the first DRIVE.
+let HERE = herePose();
+function hereDrop() {
+  const h = HERE;
+  HERE = null;
+  if (h) dropAt(h.x, h.z, { x: h.x, z: h.z, yaw: h.yaw, name: 'SAME SPOT' });
+}
 async function dropAt(x, z, at = null) {
   if (dropping || mode !== 'drive') return;
   if (!insideBoundary(x, z)) { hud.toast('OUTSIDE THE MAP', 1600); return; }

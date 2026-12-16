@@ -916,6 +916,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   option 2 and make 2 default that appears"): a Rapla page opens with option 2 (`LOOK_START`), and option 1, the
   values as the code has them, is `?opt=1` and the panel's button 1. The line
   stands again in `tools/look-test.mjs` (`OPT2`).
+- RICH · ON / OFF (`src/richflip.js`; Martin, 16 Dec 2026: "a toggle under rich 1 from where I could quickly compare with
+  prerich looks"): a pill at the screen's left on a page whose address names `rich`, which reloads the same address with
+  `rich` turned over and the car put back where it stood (`here=x,z,yaw`, `hereDrop` in `src/main.js` at the first
+  DRIVE); the sliders' line waits as `rset` on the plain page and comes back as `set`. The looks are made when a page
+  starts, so a switch in place would be every program made again.
 - `node tools/rapla-look-shots.mjs <dir>` (dev server) takes the views round the track with what each draws;
   `q=rich=0` the same without, `phone` as a phone.
 

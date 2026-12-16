@@ -855,6 +855,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   smoothed by depth (one small pass) and the finish lays it over the frame by the four nearest of its pixels at depths
   like the pixel's own, and the glow's first pass lays it in too, so a cloud before the sun hides its glow. Where it
   draws, LOW_AT.z is 2 and the surfaces' and the sky's lines leave theirs out. Two programs more, made in `look.warm`.
+  The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
+  in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
+  40 m), and a thin thing nearer than all four of its cloud pixels (a banner's letters, a twig against the sky) takes no
+  cloud of theirs (Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four
+  times, and the banner over the start cut in blocks).
   The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
   (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
   A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).

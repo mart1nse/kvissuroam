@@ -31,7 +31,7 @@ const CASES = [
   // name, query, phone, look on, samples the frame's picture should have
   ['without', `${RAPLA}&look=0&aatest`, false, false, null],
   ['plain', RAPLA, false, true, 0],
-  ['smoothed', `${RAPLA}&aatest`, false, true, 4],
+  ['smoothed', `${RAPLA}&aatest&set=fpatch:0`, false, true, 4],   // (no patchy fog: its clouds drift by the clock, and the check compares pictures seconds apart)
   ['phone', RAPLA, true, true, 0],
   ['elsewhere', 'look=1&aatest', false, true, 4],
   // (the Audru circuit's trial of the whole look, ?rich=1 on a Pärnu page, 14 Dec 2026; and a Pärnu page without the key)
@@ -48,7 +48,7 @@ const CASES = [
 ];
 // the look's values by name (the sliders' rows), and option 2 as it stands in src/main.js (LOOK_OPTS)
 const NAMES = ['glow', 'blur', 'dof', 'lenstype', 'btone', 'bgrain', 'droad', 'haze1', 'haze2', 'streak', 'gloss', 'mirror', 'damp', 'puddle', 'pudamt', 'gravel', 'film', 'line', 'rough', 'patch', 'dew', 'dewamt', 'dusk', 'shaft', 'lens', 'cloud', 'amber', 'mist', 'fdark', 'fgrain', 'dust', 'speck', 'leaves', 'curve', 'sat', 'vig', 'haze0', 'knee', 'spread', 'green', 'grain'];
-const OPT2 = { dof: 0, lenstype: 0, btone: 0, bgrain: 0, droad: 2, glow: 0.25, blur: 0.85, haze1: 270, haze2: 450, streak: 1.2, gloss: 0.1, mirror: 2.8, shaft: 3.8, lens: 1.2, cloud: 1, amber: 0.5, damp: 0.5, puddle: 1.5, pudamt: 1, gravel: 0.65, film: 0.1, line: 0.15, rough: 0.25, patch: 1, dew: 1.4, dewamt: 0.65, dusk: 0.55, mist: 0.1, fdark: 0.2, fgrain: 0.05, dust: 3.5, speck: 0.1, leaves: 1, curve: 0.56, sat: 0.9, vig: 1.4, haze0: 0, knee: 0.87, spread: 0.3, green: 0.3, grain: 0.012 };
+const OPT2 = { droad: 2, glow: 0.25, blur: 0.85, dof: 0.4, lenstype: 0, btone: 0.6, bgrain: 1, haze1: 200, haze2: 340, ftone: 0.65, streak: 1.2, gloss: 0.1, lgloss: 0.85, mirror: 2.8, shaft: 3.8, lens: 1.2, cloud: 1, amber: 0.5, damp: 0.5, puddle: 1.5, pudamt: 1, gravel: 0.65, film: 0.1, line: 0.15, rough: 0.25, patch: 1, dew: 1.4, dewamt: 0.65, dusk: 0.55, mist: 0, fdark: 0.2, fsat: 1, fgrain: 0.05, fpatch: 0.85, fshadow: 1, bhaze: 0.9, bcool: 0.12, dust: 1.9, speck: 0.1, leaves: 1, autumn: 1.45, bare: 1.5, curve: 0.56, sat: 0.9, vig: 1.4, haze0: 0, knee: 0.9, spread: 0.3, green: 0.3, grain: 0.012 };
 // (option 1: the values as the code has them; a Rapla page opens with option 2 since 14 Dec 2026, LOOK_START)
 // the fog's end on a page with a place's haze: the haze's end, or with far trees kept (haze2 past haze1) whole metres
 // to there with the thick part's end as the share after the point (fitFar in src/main.js; up to a quarter further

@@ -9,11 +9,12 @@
 // picture. Pages with the richer look only (`src/world/props.js` the town's lamps, `src/world/rpl/lamps.js` the kart
 // track's neon).
 import * as THREE from 'three';
+import { keepAlpha } from '../fogblack.js';
 
 let shared = null;
 export function rayMaterial() {
   if (shared) return shared;
-  shared = new THREE.ShaderMaterial({
+  shared = keepAlpha(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
     fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
@@ -79,7 +80,7 @@ export function rayMaterial() {
         }
         gl_FragColor = vec4(vT.rgb * (a * k * vT.a * vFade), 1.0);
       }`,
-  });
+  }));
   return shared;
 }
 

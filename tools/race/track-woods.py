@@ -1,36 +1,52 @@
-"""Where the woods along Tallinn's Pirita-Kose lap are, for Rapla's wood floor there (src/world/tln/piritawoods.js; Martin,
-16 Dec 2026: "the nice rapla grass to velodrome and new trees and undergrowth to the forest parts of the race track", and
-"possible to preload when city is being loaded ... waiting 2 sec more behind the loading bar is better than issue later on").
+"""Where the woods along a lap are, for Rapla's wood floor there (src/world/trackwoods.js; Martin, 16 Dec 2026: "the nice
+rapla grass to velodrome and new trees and undergrowth to the forest parts of the race track", "possible to preload when
+city is being loaded ... waiting 2 sec more behind the loading bar is better than issue later on", and that evening "could
+you add the beautiful undergrowth layer that we added to rapla and pirita kose, also to: tartu toomemägi and majoraadi and
+ülenurma sides and ends of airstrip. tallinn velodrome. pärnu both tracks aswell").
 
-  python3 tools/race/pirita-woods.py [preview.png]
+  python3 tools/race/track-woods.py <area> [preview.png]      area: pirita, toome, raadi, audru (AREAS below)
 
 The plants are made on the page at its start, before DRIVE, so they need the woods and the ground's height along the whole
-lap before its map squares are loaded (a page loads 410 m round the car). So they are read here from the squares' files
-(public/data/tln/sec/*.kvs) once, and written as one picture, public/data/tln/pirita-woods.png, 4 m a pixel over the square
-X0, Z0, W (the lap and 120 m round it):
+lap before its map squares are loaded. So they are read here from the squares' files (<city data>/sec/*.kvs) once, and
+written as one picture, <city data>/<area>-woods.png, 4 m a pixel over the box of the area's laps and REACH + 40 m round:
   red   255 where a wood's floor is: trees standing close (at least DENSE stems in 20 by 20 m), no house within HOUSE m (a
         garden's trees are not a wood: Kose and Merivälja are lived in under their pines), and no road, path or water in
         the cell (the map's surface); the ground's program reads it as the floor's mask (WOOD in src/world/terrain.js)
-  green, blue  the ground's height in the cell's middle, centimetres + 10000, high byte in green, wherever the lap is
+  green, blue  the ground's height in the cell's middle, centimetres + 10000, high byte in green, wherever a lap is
         within REACH m (0 elsewhere)
   alpha 255 (a browser would change the colours of a pixel that is not wholly opaque).
-And public/data/tln/pirita-woods.json: the stems within REACH of the lap that stand in a wood, [x, z] at a decimetre,
-for the young trees beside them. Run it again after a new bake of the squares along the lap.
+And <city data>/<area>-woods.json: the stems within REACH of a lap that stand in a wood, [x, z] at a decimetre, for the
+young trees beside them. Run it again after a new bake of the squares along the area's laps.
 """
 import gzip, json, os, struct, sys
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../')
-X0, Z0, W, C = -1250.0, -1258.0, 2560.0, 4.0
+# area: (the city's data folder, its laps' files in src/race, a fixed box or None for the laps' own, and the stems a wood
+# wants in 20 by 20 m and the metres it keeps from a house: a town's park is a wood of fewer stems between its buildings)
+AREAS = {
+    'pirita': ('tln/', ['pirita', 'velopath'], (-1250.0, -1258.0, 2560.0), 6, 22.0),      # Pirita-Kose and the velodrome
+    'toome': ('', ['track'], None, 3, 8.0),                                            # Tartu: Toomemägi
+    'raadi': ('', ['raadi'], None, 3, 10.0),                                            # Tartu: Majoraadi
+    'audru': ('prn/', ['audru', 'audrurx'], None, 6, 22.0),                             # Pärnu: the circuit and its rallycross
+}
+AREA = sys.argv[1]
+DATA, LAPS, BOX, DENSE, HOUSE = AREAS[AREA]
+C = 4.0
+REACH = 80.0
+P = np.concatenate([np.array(json.load(open(ROOT + f'src/race/{f}.json'))['pts'], float)[:, :2] for f in LAPS])
+if BOX:
+    X0, Z0, W = BOX
+else:
+    lo, hi = P.min(0) - REACH - 40, P.max(0) + REACH + 40
+    W = float(np.ceil(max(hi - lo) / 64) * 64)
+    X0, Z0 = float(np.floor((lo[0] + hi[0] - W) / 2 / C) * C), float(np.floor((lo[1] + hi[1] - W) / 2 / C) * C)
 NC = int(W / C)
-DENSE, HOUSE, REACH = 6, 22.0, 80.0
-meta = json.load(open(ROOT + 'public/data/tln/meta.json'))
+meta = json.load(open(ROOT + f'public/data/{DATA}meta.json'))
 S, G0 = meta['sector']['size'], meta['sector']['grid0']
 hn, hres, hs, hoff = meta['height']['n'], meta['height']['res'], meta['height']['scale'], meta['height']['offset']
 sn, sres, dn = meta['surface']['n'], meta['surface']['res'], meta['sdf']['n']
-LAP = json.load(open(ROOT + 'src/race/pirita.json'))
-P = np.array(LAP['pts'], float)
 
 trees, houses = [], []
 H = np.zeros((NC, NC), np.float32)          # ground height at each cell's middle
@@ -38,7 +54,7 @@ road = np.zeros((NC, NC), bool)             # a road, path or water anywhere in 
 cx = X0 + (np.arange(NC) + 0.5) * C
 for sx in range(int((X0 - G0) // S), int((X0 + W - G0) // S) + 1):
     for sz in range(int((Z0 - G0) // S), int((Z0 + W - G0) // S) + 1):
-        f = ROOT + f'public/data/tln/sec/{sx}_{sz}.kvs'
+        f = ROOT + f'public/data/{DATA}sec/{sx}_{sz}.kvs'
         if not os.path.exists(f):
             continue
         b = open(f, 'rb').read()
@@ -108,13 +124,14 @@ lapnear = d <= REACH
 wood = dense & stem & ~house & ~road & lapnear
 # (a lone cell or two of wood between gardens is no wood: keep cells with wood round them)
 wood &= box(wood.astype(np.float32), 5) >= 8
+OUT = ROOT + f'public/data/{DATA}{AREA}-woods'
 hc = np.where(d <= REACH + 8, np.clip(np.round(H * 100) + 10000, 1, 65535), 0).astype(np.uint16)
 img = np.zeros((NC, NC, 4), np.uint8)
 img[..., 0] = wood * 255
 img[..., 1] = hc >> 8
 img[..., 2] = hc & 255
 img[..., 3] = 255
-Image.fromarray(img, 'RGBA').save(ROOT + 'public/data/tln/pirita-woods.png', optimize=True)
+Image.fromarray(img, 'RGBA').save(OUT + '.png', optimize=True)
 tw = T[:, [0, 2]]
 ti = ((tw - [X0, Z0]) / C).astype(int)
 ok = (ti[:, 0] >= 0) & (ti[:, 1] >= 0) & (ti[:, 0] < NC) & (ti[:, 1] < NC)
@@ -123,12 +140,12 @@ inw = wood[ti[:, 1], ti[:, 0]] | near(wood, 1)[ti[:, 1], ti[:, 0]]
 inw &= d[ti[:, 1], ti[:, 0]] <= 60
 keep = tw[inw]
 json.dump({'x0': X0, 'z0': Z0, 'cell': C, 'n': NC, 'reach': REACH, 'trees': [round(float(v), 1) for v in keep.ravel()]},
-          open(ROOT + 'public/data/tln/pirita-woods.json', 'w'), separators=(',', ':'))
-print(f'wood cells {int(wood.sum())} ({wood.sum() * C * C / 1e4:.1f} ha), stems kept {len(keep)}, png {os.path.getsize(ROOT + "public/data/tln/pirita-woods.png")} B, json {os.path.getsize(ROOT + "public/data/tln/pirita-woods.json")} B')
-if len(sys.argv) > 1:
+          open(OUT + '.json', 'w'), separators=(',', ':'))
+print(f'{AREA}: {NC} cells a side from {X0}, {Z0}; wood cells {int(wood.sum())} ({wood.sum() * C * C / 1e4:.1f} ha), stems kept {len(keep)}, png {os.path.getsize(OUT + '.png')} B, json {os.path.getsize(OUT + '.json')} B')
+if len(sys.argv) > 2:
     pv = np.zeros((NC, NC, 3), np.uint8)
     pv[..., 1] = np.where(dense, 70, 0); pv[..., 2] = np.where(house, 120, 0); pv[..., 0] = np.where(road, 60, 0)
     pv[wood] = (60, 230, 60)
     for x, z in P[::2]:
         pv[int((z - Z0) / C), int((x - X0) / C)] = (255, 255, 255)
-    Image.fromarray(pv).save(sys.argv[1])
+    Image.fromarray(pv).save(sys.argv[2])

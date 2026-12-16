@@ -29,6 +29,8 @@ function vnoise(x, z) {
 const fbm = (x, z) => 0.55 * vnoise(x, z) + 0.3 * vnoise(x * 2.03 + 7.1, z * 2.03 - 3.3) + 0.15 * vnoise(x * 4.1 - 1.7, z * 4.1 + 9.2);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+let SHARED = null;          // the plants' pictures and materials and the floor's picture, one set for the page
+
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 
 function fernTexture() {
@@ -325,13 +327,19 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
   };
   // the plants' pictures and the floor's go to the card a frame each before anything shows them (a picture first sent
   // in the drawing that shows it is a hitch: tools/drawn-lap.cjs)
-  const fernTex = fernTexture(); yield; jobs.upload(fernTex); yield;
-  const berryTex = berryTexture(); yield; jobs.upload(berryTex); yield;
-  const fmat = new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
-  const bmat = new THREE.MeshLambertMaterial({ map: berryTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
-  const lmat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // (made once for the page: a town with several laps builds a floor for each, src/world/trackwoods.js)
+  if (!SHARED) {
+    const fernTex = fernTexture(); yield; jobs.upload(fernTex); send?.(fernTex); yield;
+    const berryTex = berryTexture(); yield; jobs.upload(berryTex); send?.(berryTex); yield;
+    SHARED = {
+      fmat: new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }),
+      bmat: new THREE.MeshLambertMaterial({ map: berryTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true }),
+      lmat: new THREE.MeshLambertMaterial({ vertexColors: true }),
+    };
+    treeTone(SHARED.fmat); treeTone(SHARED.bmat);
+  }
+  const { fmat, bmat, lmat } = SHARED;
   // (the trees' TREE CONTRAST, TREE COLOUR and TREES IN THE AIR on the plants too; one kind, so the ferns and the bilberry share their program as before; the logs keep the plain one they share with other things)
-  treeTone(fmat); treeTone(bmat);
   const bush = kit?.bush();
   const made = [
     ...pieces(fernGeometry(), fmat, fern, (x, z, h) => { const s = 0.55 + 1.15 * h * h + 0.2 * hash(z * 1.3, x); return [s, s * (0.75 + 0.5 * hash(z, x)), col.setRGB(0.7 + 0.34 * h, 0.8 + 0.2 * hash(x, z), 0.5 + 0.14 * h)]; }, 'wood floor ferns', 70),
@@ -349,10 +357,12 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
     yield; group.add(im);
   }
   // the floor over the photo
-  const fl = floorTexture(); yield; jobs.upload(fl.tex); send?.(fl.tex); yield;
+  if (!SHARED.fl) { SHARED.fl = floorTexture(); yield; jobs.upload(SHARED.fl.tex); send?.(SHARED.fl.tex); yield; }
+  const fl = SHARED.fl;
   const mask = new THREE.CanvasTexture(cv); mask.flipY = false; mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false;
   jobs.upload(mask); send?.(mask); yield;
   WOOD.tex.value = mask; WOOD.floor.value = fl.tex; WOOD.mean.value.copy(fl.mean);
   WOOD.rect.value.set(centre[0] - half, centre[1] - half, 1 / (NC * C), 1);
-  return { ferns: fern.length / 4, berry: berry.length / 4, scrub: scrub.length / 4, logs: logs.length / 4 };
+  // (the mask and its frame ride along unlisted, so a page with several floors can put each in place: trackwoods.js)
+  return Object.defineProperty({ ferns: fern.length / 4, berry: berry.length / 4, scrub: scrub.length / 4, logs: logs.length / 4 }, 'own', { value: { mask, rect: WOOD.rect.value.clone() } });
 }

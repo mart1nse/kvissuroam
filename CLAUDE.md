@@ -924,6 +924,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   one read more where glass's colour is), and a surface with no picture or a front of that colour all over is the rest. And the
   street lamps in the haze (`LAMP_HAZE`), `fogBlack` and the trees' shadows from their flat pictures (`FLAT_SHADE`) are
   the towns' looks' too (`RICH_TOWN`, Tartu and Tallinn): two programs more.
+  And Rapla's greenery at Tallinn's two laps (Martin, 16 Dec 2026: "the nice rapla grass to velodrome and new trees and
+  undergrowth to the forest parts of the race track", then "possible to preload when city is being loaded ... waiting 2 sec
+  more behind the loading bar is better than issue later on"): the velodrome's inner field has the track's lit tall grass
+  along its edge (`tallGrass` with `colourAt` from the field's own lawn, `bandOk`, `lift`; `?tallgrass=0`), and the woods
+  along the Pirita-Kose lap have Rapla's wood floor and young trees (`src/world/tln/piritawoods.js`; `?woodfloor=0`). Where
+  the wood is comes from the map's own trees, the houses and the roads: `python3 tools/race/pirita-woods.py` (a 4 m grid,
+  `public/data/tln/pirita-woods.png` with the ground's heights in it, and the stems near the wood in `pirita-woods.json`;
+  run it after a new bake of the lap's squares). Pirita's own big trees are as they were. Both are built while the garage
+  is up (about a third of a second here) and their pictures sent with `sendTex` (a job's `jobs.upload` sends nothing
+  while nobody drives: `buildWoodFloor`'s `send`), so a lap builds and sends nothing for them. A tight phone has the
+  floor's look and the young trees, no plants on it. iPhone 13 lap: 506 MB at DRIVE (486 without), 600 at most (556).
 
 - Clear mirror water, every city behind `?water=1` (Martin, 15 Dec 2026: "the vaporwave water was one of the main
   highlights initially, but perhaps this would be a great option to add immersion and realism as it is essentially a

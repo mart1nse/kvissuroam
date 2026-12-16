@@ -37,6 +37,10 @@ import { surfaceStrip, surfaceArea, SURFACE } from '../data.js';
 import { haloLines } from './velohalo.js';
 import { createVeloLine } from './veloline.js';
 import { veloSheen, VELO_SHEEN } from './velosheen.js';
+import { tallGrass } from '../rpl/tallgrass.js';
+import { RICH_TALLINN } from '../../city.js';
+// (Rapla's tall grass on the field: the richer look only)
+const VELO_GRASS = RICH_TALLINN && typeof location !== 'undefined' && !/[?&]tallgrass=0/.test(location.search);
 import { buildArch } from '../../race/arch.js';
 import { FIN_U, FIN_V0, FIN_V1 } from '../../race/velorules.js';
 
@@ -571,7 +575,7 @@ function signFor(arch, half, clear) {
   return sign;
 }
 
-export function createVelodroom(scene, world, { shadows = true } = {}) {
+export function createVelodroom(scene, world, { shadows = true, phone = false } = {}) {
   const group = still(new THREE.Group()), near = still(new THREE.Group());
   let archNeon = null;                                  // (the line's arch: its neon lines move while near)
   let lapSign = null;                                   // (and the laps to go on its beam in a race: signFor)
@@ -1061,6 +1065,32 @@ export function createVelodroom(scene, world, { shadows = true } = {}) {
     }
     { const m = paint.mesh(); m.castShadow = false; near.add(m); owned.push(m.geometry, m.material); }
     yield;
+    // ---------------- Rapla's tall grass on the field round the pitch (the richer look, ?rich=1; Martin, 16 Dec 2026: "the
+    // nice rapla grass to velodrome"): its blades in a band along the track's inside edge, thinning inwards, and thin
+    // grass over the rest of the field off the pitch (which is mown), the north-east end round its asphalt loop and
+    // clear of the ramps' holes (src/world/rpl/tallgrass.js; ?tallgrass=0 none). In the colours of the field's own lawn.
+    if (VELO_GRASS) {
+      const NG = 320, gP = [], gN = [], gH = [];
+      for (let i = 0; i < NG; i++) {
+        const t = (i / NG) * Math.PI * 2, r = se(t, IN), [x, z] = toXZ(r * Math.cos(t), r * Math.sin(t));
+        // (inwards: towards the middle, square to the edge as the superellipse's gradient has it)
+        const gu = Math.sign(Math.cos(t)) * IN[2] * Math.abs(r * Math.cos(t) / IN[0]) ** (IN[2] - 1) / IN[0], gv = Math.sign(Math.sin(t)) * IN[2] * Math.abs(r * Math.sin(t) / IN[1]) ** (IN[2] - 1) / IN[1];
+        const l = Math.hypot(gu, gv), nu = -gu / l, nv = -gv / l;
+        gP.push([x, z]); gN.push([nu * CS - nv * SN, nu * SN + nv * CS]); gH.push(0);
+      }
+      const inHole = (u, v) => [TUN.hole, TUN2.hole].some((H) => { let c = false; for (let i = 0, j = H.length - 1; i < H.length; j = i++) if ((H[i][1] > v) !== (H[j][1] > v) && u < ((H[j][0] - H[i][0]) * (v - H[i][1])) / (H[j][1] - H[i][1]) + H[i][0]) c = !c; return c; });
+      const loopD = (u, v) => { const dv = Math.max(0, Math.abs(v + 6.5) - 8); return Math.abs(Math.hypot(u - 48, dv) - 3.6); };
+      const offPitch = (u, v) => Math.abs(u - PITCH.u) > PITCH.hl + 3 || Math.abs(v - PITCH.v) > PITCH.hw + 1.5;
+      const ok = (x, z) => { const [u, v] = toUV(x, z); return inField(u, v, 0.4) && offPitch(u, v) && !inHole(u, v) && loopD(u, v) > 1.4 && !tunNear(x, z, 1); };
+      const lawn = lawnTex(), lc = lawn.image, lw = lc.width, lh = lc.height;
+      const lpx = lc.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, lw, lh).data;
+      const colourAt = (x, z, c) => {
+        const o = ((((Math.floor(z / 4 * lh) % lh) + lh) % lh) * lw + (((Math.floor(x / 4 * lw) % lw) + lw) % lw)) * 4;
+        return c.setRGB(lpx[o] / 255, lpx[o + 1] / 255, lpx[o + 2] / 255, THREE.SRGBColorSpace);
+      };
+      const box = [C[0] - IN[0], C[1] - IN[0], C[0] + IN[0], C[1] + IN[0]];
+      yield* tallGrass(near, world, { P: gP, HW: gH, NORM: gN, N: NG }, (side) => (side > 0 ? 0.5 : null), { phone, inside: ok, box, bandOk: ok, colourAt, lift: 0.035, tone: 0.72 });
+    }
 
     // ---------------- goals, benches, the ramp's walls, floodlights
     const net = new Parts();

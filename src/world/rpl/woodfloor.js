@@ -172,11 +172,14 @@ function floorTexture() {
 }
 
 // trees: flat [x, z, ...] of the woods' stems; distTo(x, z): metres to the nearer lap; ok(x, z): ground free for plants
-export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900 }) {
+// grid: where the wood is, worked out before (Tallinn's Pirita-Kose lap: tools/race/pirita-woods.py), { wood: a byte a
+// 4 m cell, NC cells a side from centre - size / 2, mask: a picture the ground reads, red where the wood is }; trees are
+// then not looked at. sq: metres of a piece's square (a long lap's floor in fewer, larger pieces).
+export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null }) {
   // where the wood is: a 4 m grid of cells within 7 m of a stem
-  const C = 4, half = size / 2, NC = Math.ceil(size / C), cellOf = (x, z) => Math.floor((x - centre[0] + half) / C) + Math.floor((z - centre[1] + half) / C) * NC;
-  const wood = new Uint8Array(NC * NC);
-  for (let t = 0; t < trees.length; t += 2) {
+  const C = 4, half = size / 2, NC = grid ? grid.NC : Math.ceil(size / C), cellOf = (x, z) => Math.floor((x - centre[0] + half) / C) + Math.floor((z - centre[1] + half) / C) * NC;
+  const wood = grid ? grid.wood : new Uint8Array(NC * NC);
+  for (let t = 0; t < (grid ? 0 : trees.length); t += 2) {
     const cx = Math.floor((trees[t] - centre[0] + half) / C), cz = Math.floor((trees[t + 1] - centre[1] + half) / C);
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
       const x = cx + dx, z = cz + dz;
@@ -184,15 +187,21 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
     }
   }
   // the floor's mask over the air photo (red: wood floor), 1 px a cell
-  const cv = document.createElement('canvas'); cv.width = NC; cv.height = NC;
-  const g2 = cv.getContext('2d'), img = g2.createImageData(NC, NC);
-  for (let i = 0; i < NC * NC; i++) { img.data[i * 4] = wood[i] * 255; img.data[i * 4 + 3] = 255; }
-  g2.putImageData(img, 0, 0);
+  let cv = grid ? grid.mask : null;
+  if (!cv) {
+    cv = document.createElement('canvas'); cv.width = NC; cv.height = NC;
+    const g2 = cv.getContext('2d'), img = g2.createImageData(NC, NC);
+    for (let i = 0; i < NC * NC; i++) { img.data[i * 4] = wood[i] * 255; img.data[i * 4 + 3] = 255; }
+    g2.putImageData(img, 0, 0);
+  }
   yield;
   // plants: a jittered 1.3 m grid inside the wood and within reach of the laps
   const STEP = phone ? 2.2 : 1.3, fern = [], berry = [], scrub = [];
   for (let z = centre[1] - half; z < centre[1] + half; z += STEP) {
+    // (a grid given: most of its cells are no wood, so a point is first asked of its own cell, jitter left out)
+    const row = grid ? Math.floor((z - centre[1] + half) / C) * NC : 0;
     for (let x = centre[0] - half; x < centre[0] + half; x += STEP) {
+      if (grid && !wood[row + Math.floor((x - centre[0] + half) / C)]) continue;
       const px = x + (hash(x, z) - 0.5) * STEP, pz = z + (hash(z, x) - 0.5) * STEP;
       const ci = cellOf(px, pz);
       if (ci < 0 || ci >= wood.length || !wood[ci]) continue;
@@ -231,7 +240,7 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
   // each kind in pieces of 64 m squares, each drawn only within `within` of the camera (src/still.js): a wood's floor
   // is only seen from near, and the far ones are left out of the frame and the shadow pass
   const NEAR = phone ? 0.65 : 1;           // (a phone draws each kind nearer)
-  const pieces = (geo, mat, list, place, name, within, SQ = 64) => {
+  const pieces = (geo, mat, list, place, name, within, SQ = sq) => {
     const cells = new Map();
     for (let i = 0; i < list.length; i += 4) {
       const key = Math.floor(list[i] / SQ) + ',' + Math.floor(list[i + 1] / SQ);
@@ -257,7 +266,7 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
   const logPieces = (list, mat) => {
     if (!list.length) return [];
     const geo = logGeometry(), eu = new THREE.Euler();
-    return pieces(geo, mat, list, () => [1, 1, col.setRGB(1, 1, 1)], 'wood floor logs', 70, 192).map((im) => {
+    return pieces(geo, mat, list, () => [1, 1, col.setRGB(1, 1, 1)], 'wood floor logs', 70, Math.max(192, sq)).map((im) => {
       // the shared placing laid it upright and round: lay each log along its own way, sunk into the floor
       for (let n = 0; n < im.count; n++) {
         im.getMatrixAt(n, m); pv.setFromMatrixPosition(m);
@@ -299,9 +308,9 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
     yield; group.add(im);
   }
   // the floor over the photo
-  const fl = floorTexture(); yield; jobs.upload(fl.tex); yield;
+  const fl = floorTexture(); yield; jobs.upload(fl.tex); send?.(fl.tex); yield;
   const mask = new THREE.CanvasTexture(cv); mask.flipY = false; mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false;
-  jobs.upload(mask); yield;
+  jobs.upload(mask); send?.(mask); yield;
   WOOD.tex.value = mask; WOOD.floor.value = fl.tex; WOOD.mean.value.copy(fl.mean);
   WOOD.rect.value.set(centre[0] - half, centre[1] - half, 1 / (NC * C), 1);
   return { ferns: fern.length / 4, berry: berry.length / 4, scrub: scrub.length / 4, logs: logs.length / 4 };

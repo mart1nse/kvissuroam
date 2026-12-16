@@ -67,17 +67,15 @@ uniform sampler2DShadow fsMap;
 vec3 skyRays(vec3 col, vec3 d) {
   vec3 cA = (fsMat * vec4(cameraPosition, 1.0)).xyz, dS = mat3(fsMat) * d;
   vec2 q = mod(floor(gl_FragCoord.xy), 2.0);
-  vec2 hd = - vec2(viewMatrix[0][2], viewMatrix[2][2]);
-  hd /= max(length(hd), 1e-3);
-  float cs = max(dot(d.xz, hd), 0.2);
-  float z0 = 3.0 * (q.x + 2.0 * q.y) + 1.5 - mod(fsPatch.z, 12.0), lit = 0.0, ws = 0.0;
-  vec2 side = (q - 0.5) * 1.6 * 0.8 / (2.0 * fsSky.y);
-  for (int i = 0; i < 6; i++) {
-    float z = z0 + 12.0 * float(i);
-    float w = smoothstep(0.0, 12.0, z) * (1.0 - smoothstep(fsSky.y - 14.0, fsSky.y, z));
+  float cs = 1.0;      // (shells round the camera, as the surfaces' fog lines have them: main.js)
+  float z0 = 2.25 * (q.x + 2.0 * q.y) + 1.125 - mod(fsPatch.z, 9.0), lit = 0.0, ws = 0.0;
+  vec2 side = (q - 0.5) * 1.6 * 2.0 / (2.0 * fsSky.y);
+  for (int i = 0; i < 8; i++) {
+    float z = z0 + 9.0 * float(i);
+    float w = smoothstep(0.0, 9.0, z) * (1.0 - smoothstep(fsSky.y - 14.0, fsSky.y, z));
     if (w <= 0.0) continue;
     vec3 c = cA + dS * (z / cs);
-    float a = 1.047 * float(i);
+    float a = 0.785 * float(i);
     c.xy += mat2(cos(a), sin(a), - sin(a), cos(a)) * side;
     #ifdef USE_REVERSED_DEPTH_BUFFER
     c.z += 0.0015;

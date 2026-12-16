@@ -1065,13 +1065,20 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   undergrowth to the forest parts of the race track", then "possible to preload when city is being loaded ... waiting 2 sec
   more behind the loading bar is better than issue later on"): the velodrome's inner field has the track's lit tall grass
   along its edge (`tallGrass` with `colourAt` from the field's own lawn, `bandOk`, `lift`; `?tallgrass=0`), and the woods
-  along the Pirita-Kose lap have Rapla's wood floor and young trees (`src/world/tln/piritawoods.js`; `?woodfloor=0`). Where
-  the wood is comes from the map's own trees, the houses and the roads: `python3 tools/race/pirita-woods.py` (a 4 m grid,
+  along the Pirita-Kose lap have Rapla's wood floor and young trees (`src/world/trackwoods.js`; `?woodfloor=0`). Where
+  the wood is comes from the map's own trees, the houses and the roads: `python3 tools/race/track-woods.py pirita` (a 4 m grid,
   `public/data/tln/pirita-woods.png` with the ground's heights in it, and the stems near the wood in `pirita-woods.json`;
   run it after a new bake of the lap's squares). Pirita's own big trees are as they were. Both are built while the garage
   is up (about a third of a second here) and their pictures sent with `sendTex` (a job's `jobs.upload` sends nothing
   while nobody drives: `buildWoodFloor`'s `send`), so a lap builds and sends nothing for them. A tight phone has the
   floor's look and the young trees, no plants on it. iPhone 13 lap: 506 MB at DRIVE (486 without), 600 at most (556).
+  The same floor at the other cities' laps (Martin, 16 Dec 2026, that evening: "could you add the beautiful undergrowth
+  layer that we added to rapla and pirita kose, also to: tartu toomemägi and majoraadi and ülenurma sides and ends of
+  airstrip. tallinn velodrome. pärnu both tracks aswell"): `AREAS` in `src/world/trackwoods.js` (Tallinn: Pirita-Kose and
+  the velodrome in one area; Tartu: Toomemägi and Majoraadi, whose park woods count at 3 stems in 20 by 20 m and 8 to 10 m
+  from a house; Pärnu: the Audru circuit and its rallycross), each baked by `python3 tools/race/track-woods.py <area>`,
+  all built in the garage; the ground reads one mask, so the area the car is in puts its own there (a uniform's value).
+  The drag strip has none: no wood within 180 m, and its sides' tall grass hides a floor. A new lap gets a line in both.
 
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other

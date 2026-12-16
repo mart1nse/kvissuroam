@@ -1112,7 +1112,10 @@ const DAMP_V = { value: 1 };
 const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
 // (and the blurred level the water reads where a lamp is taken out of its mirror is written with less of `mirror`
 // than the sharp one, src/reflect.js: `soft` brings it level)
-const poolGain = () => { const m = Math.max(0.2, MIRROR.value); DAMP.gain.value = WATER_GAIN.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
+// (the environment is written at the paint's strength, so everything else that reads it, the water, the pools and the
+// houses' windows, takes it back by 1 / mirror; held at 0.2 that left the windows at half and less of themselves under a
+// low CAR PAINT MIRRORS, Martin, 16 Dec 2026: "car paint mirror impacts some houses aswell?"; the slider stops at 0.02)
+const poolGain = () => { const m = Math.max(0.02, MIRROR.value); DAMP.gain.value = WATER_GAIN.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
 poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; it asks the damp
 // picture of the place, DAMP_PIC: Rapla's kart track and gravel, the Audru circuit's tarmac and grass)
@@ -1137,7 +1140,7 @@ function lookPut(k, v) {
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
   else if (k === 'haze2') HAZE.keep = Math.max(0, v);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
-  else if (k === 'mirror') { MIRROR.value = Math.max(0, v); poolGain(); }
+  else if (k === 'mirror') { MIRROR.value = Math.max(0.02, v); poolGain(); }
   else if (k === 'dusk') {
     // (a darker scene: he, 14 Dec 2026, "perhaps darkening the whole scene brings the fog, reflections etc a bit more
     // pop?": the sun's and the sky's light on things lowered, while what glows by itself, the sky, the fog's light and
@@ -1206,7 +1209,8 @@ if (RICH_TOWN) {
   // question"); the road's thin mirror, its racing line, its texture and its broad patches (film, line, rough, patch) his
   // too since 23:49 Tallinn ("new tartu defaults (modififed the tarmac mirror etc", and "make sure that this approach is
   // used in tallinn aswell").
-  LOOK_OPTS[2] = 'glow:0.25,blur:0.75,haze1:240,haze2:330,ftone:0.1,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.45,rough:1,patch:0.7,dusk:0,mist:0.2,fdark:0.65,fgrain:0.05,fpatch:0.15,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012,glass:1';
+  // (his line of 16 Dec 2026, 14:27 Tallinn: "add new tartu defaults")
+  LOOK_OPTS[2] = 'glow:0.25,blur:0.75,dof:0.3,lenstype:0,btone:0.1,bgrain:0.5,droad:6,haze1:240,haze2:330,ftone:0.1,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.45,rough:1,patch:0.7,glass:1,glasso:0.6,dusk:0,mist:0.2,fdark:0.65,fsat:1,fgrain:0.05,fpatch:0.15,fshadow:1,lowc:0.6,lowh:24,lowt:0.6,highc:0.6,sunh:26,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
   // Tallinn's own since 16 Dec 2026 (Martin, 13:35 Tallinn: "could you save this for tallinn:" with his line); Tartu keeps
   // the line above
   if (RICH_TALLINN) LOOK_OPTS[2] = 'glow:0.25,blur:0.75,dof:0.3,lenstype:0,btone:0,bgrain:0.3,droad:3.8,haze1:240,haze2:330,ftone:0.55,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.25,rough:1,patch:0.75,glass:1,glasso:0.45,dusk:0,mist:0.02,fdark:0.45,fsat:1.1,fgrain:0,fpatch:1.5,fshadow:1.5,lowc:1.35,lowh:31,lowt:0.7,sunh:26,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';

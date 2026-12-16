@@ -41,7 +41,8 @@ const POSTER = [1589.6, 3130.6];                          // the poster stand on
 export const STONE = { a: [1547.4, 3168.3], b: [1452.7, 3246.9], len: 96 };          // the retaining wall up Vanemuise
 const CENTRE = [1575, 3138];
 const COL = {
-  tile: [104, 104, 126], joint: '#4c4c60', frame: '#262731', plinth: '#d6d3dc', pale: '#d9d7e2',
+  tile: [108, 104, 122],      // (a touch less blue than glass: src/glass.js read the tiles beside a lit window as panes)
+  joint: '#4c4c60', frame: '#262731', plinth: '#d6d3dc', pale: '#d9d7e2',
   brick: [74, 69, 84], white: [236, 234, 242], podium: 0x8a899f, kerb: 0xcfcbd8, steel: 0x9a9daa, iron: 0x24232a,
 };
 const LIGHT = 0, RACK = 5, CROSSING = 17, ZONE20 = 24, NOPARK = 25;

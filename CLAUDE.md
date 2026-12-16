@@ -959,7 +959,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   bluer than the front round it counts too, and a pale sky-blue pane is glass (he: "on some building the windows are not
   mirrored, but some parts around it are": Playtech's pale panes were too light for glass, and the darker blue-grey
   tiles round them read as darker than the front's coarse level there, a halo round each window); only a pixel blue
-  itself is a window, so a wall beside a warm lit window is not. And the
+  itself is a window (b/(r+g) from 0.68: the hand-built houses' grey-blue panes are 0.75 to 0.86), so a wall beside a
+  warm lit window is not. Teal and grey glass count as glass too, and a hand-built glass wall with no picture (Orident's
+  curtain wall) says it is windows by `userData.glassWin` on its material (a uniform, no program more; he: "the special
+  build house windows are not mirroring"). And the
   street lamps in the haze (`LAMP_HAZE`), `fogBlack` and the trees' shadows from their flat pictures (`FLAT_SHADE`) are
   the towns' looks' too (`RICH_TOWN`, Tartu and Tallinn): two programs more.
   And Rapla's greenery at Tallinn's two laps (Martin, 16 Dec 2026: "the nice rapla grass to velodrome and new trees and

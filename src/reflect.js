@@ -359,6 +359,9 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // looks, so the change is in before anything is written into the picture it hides. `?mirrorlag=0` the old way.
   const LAG = rest && !test ? lag : 0;
   let changeIn = 0;
+  const STILL_EVERY = 2;
+  const begunAt = new THREE.Vector3();
+  let stood = 0;
   let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
   const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
@@ -400,6 +403,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     const g = floor ? floor(x, z) : NaN;
     if (g > y - 0.5 && g < y + 3) y = g + 0.5;
     rig.position.set(x, y, z); nextAt.set(x, y, z);
+    begunAt.set(at.x, at.y, at.z);
     rig.updateMatrix(); rig.updateMatrixWorld(true);
     if (Math.abs(view - far) > 1) { far = view; for (const c of rig.children) { c.far = far; c.updateProjectionMatrix(); } }
     since = 0;
@@ -443,6 +447,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get step() { return step; },
     // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
     get did() { return did; },
+    // frames a round was not begun because the car stood still (for the tests)
+    get stood() { return stood; },
     get fade() { return FADE; },
     get half() { return cur === half; },
     get small() { return small; }, set small(v) { small = !!v; },
@@ -476,6 +482,14 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
       waited = 0;
       if (rate < 1) { acc += rate; if (acc < 1) return; acc -= 1; }
       if (APART) { apart(scene, at, view, round, floor); return; }
+      // A car that stands still sees the same place round it (16 Dec 2026, the night's optimizations): a new round is
+      // begun only once it has gone 0.3 m from where the last one was taken, or every STILL_EVERY s for what moves round
+      // it (another car going by). At the grid, the garage's door, a stop: the round's 14 drawings and writes go to
+      // about one in eight.
+      if (step === 0 && holds && !test && since < STILL_EVERY) {
+        const dx = at.x - begunAt.x, dz = at.z - begunAt.z, dy = at.y - begunAt.y;
+        if (dx * dx + dz * dz < 0.09 && Math.abs(dy) < 0.5 && Math.abs(view - far) <= 1) { stood++; return; }
+      }
       if (step < FACES.length) {
         if (step === 0) begin(at, view, floor);
         const f = FACES[step], copies = step === FACES.length - 1;

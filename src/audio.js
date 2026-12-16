@@ -57,12 +57,13 @@ export function createAudio() {
   const shiftSound = createShiftSound();
 
   function start() {
-    if (ctx) { ctx.resume?.(); return; }
+    if (ctx) { if (!background) ctx.resume?.(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.5;
+    master.gain.value = muted || background ? 0 : 0.5;   // (held quiet from the start: a page come from another town's garage, main.js arriveReveal)
+    if (background) ctx.suspend?.().catch(() => {});
     master.connect(ctx.destination);
     space = createSpace(ctx, master);
     applySpace();

@@ -809,6 +809,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   their shade and a third of their own light (the look's `fslit` FOG SHADOW LIGHT, 0.3 with the rays on, 1 without):
   the rays are the sheets'. A screen pass that reads the shadow picture along the sun's way on the screen is the next
   idea if the staged rays fall short.
+  The beams go on some 16 m past the crowns towards the sun, fading in over their first 14 m (he, that evening: "would it
+  be possible that the rays would extend higher? ... currently they just stop"), and the sky's sun stands at 13 degrees on
+  a page with the richer look (`SUN_UP` in `src/world/sky.js`, 8 before; he: "move the actual sun a bit higher ... otherwise
+  looks too fabricated", with SUN HEIGHT at 20 to 23).
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider
@@ -867,7 +871,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   its piece fades out from 50 to 240 m away, wholly from three neighbours on, a lone one stays (he, of a street's row piling
   up at its end: "they all combine and look to be like the sun ... some lonely ones would be fine to keep"; `crowd`). All of it softer since 16 Dec 2026 (he: "reduce the lamp
   rays effects globally"): the rays a half, the glow round a head three quarters, the kart track's tubes' rays at 0.6
-  where they were 1.2 ("you can reduce the light rays effect in the kart track").
+  where they were 1.2 ("you can reduce the light rays effect in the kart track"). The street lamps' rays reach a tenth of the way down
+  and their glow is 0.6 since that evening (he: "decrease street light glow ... no large rays from them ... the ray length
+  can be like 10% what it is now"; `addRay` in `props.js`).
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the

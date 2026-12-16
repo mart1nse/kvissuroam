@@ -416,7 +416,7 @@ export function createProps(world, opts = {}) {
       if (POOLS[kind]) {
         for (const g of [GLOW[kind]].flat()) {
           glow.add(g, x, y, z, cs, sn);
-          if (hazeMat) { const [lx, ly, lz] = head(g); addRay(hz, x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs, ly); }
+          if (hazeMat) { const [lx, ly, lz] = head(g); addRay(hz, x + lx * cs + lz * sn, y + ly, z - lx * sn + lz * cs, ly * 0.1, { k: 0.6 }); }   // (Martin, 16 Dec 2026: "decrease street light glow ... no large rays from them ... the ray length can be like 10% what it is now": a tenth of the way down, the glow round the head 0.6)
         }
         if (opts.pools !== false) pool.add(POOLS[kind], x, y, z, cs, sn);
       } else if (kind === LANTERN || kind === PARK || kind === PARKBIN || kind === ISLELAMP) {

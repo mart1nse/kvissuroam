@@ -88,6 +88,7 @@ export function createInput(root) {
       typed.clear();
       for (const k in state) state[k] = 0;
     },
+    get enabled() { return enabled; },
     enable(v) { enabled = v; if (!v) { typed.clear(); for (const k in state) state[k] = 0; held.clear(); refresh(); } },
   };
 }

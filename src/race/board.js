@@ -139,6 +139,9 @@ export function createBoard({ mp, race, cars, order, stage, onTrack, onWatch = n
       if (e.code === 'Enter' || e.code === 'Space') input.blur();
       return;
     }
+    // (F full screen and N sound too, while the name is only picked: a name typed over it starts with a capital, so
+    // Shift+F and Shift+N still type. Main.js does the key's work)
+    if (fresh && (e.code === 'KeyF' || e.code === 'KeyN') && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); return; }
     e.stopPropagation();
     if (e.key === 'Enter') input.blur();
   });

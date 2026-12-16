@@ -53,6 +53,56 @@ uniform vec2 uDof;    // the lens blur's switch (src/look.js DOF): x 1 while the
 uniform float lowSat;
 ${LOW_GLSL}
 #endif
+#ifdef FSKY
+// The trees' shadows through the fog in front of the sky too (main.js's fog_fragment does it for every surface; the
+// sky has no fog of its own): the same six reads of the sun's shadow picture along the way, on the same planes, so a
+// ray through a gap between crowns carries on across the sky between the trunks (Martin, 16 Dec 2026, with a recording
+// of Pirita's woods: "the main things is still that the rays seem to be cut"). fsSky: x strength (0 off), y reach (m),
+// z shadow depth (m), w the haze's share within the reach; fsCol the haze's colour; fsPatch.z the metres driven.
+uniform vec4 fsSky;
+uniform vec3 fsCol;
+uniform vec3 fsPatch;
+uniform mat4 fsMat;
+uniform sampler2DShadow fsMap;
+vec3 skyRays(vec3 col, vec3 d) {
+  vec3 cA = (fsMat * vec4(cameraPosition, 1.0)).xyz, dS = mat3(fsMat) * d;
+  vec2 q = mod(floor(gl_FragCoord.xy), 2.0);
+  vec2 hd = - vec2(viewMatrix[0][2], viewMatrix[2][2]);
+  hd /= max(length(hd), 1e-3);
+  float cs = max(dot(d.xz, hd), 0.2);
+  float z0 = 3.0 * (q.x + 2.0 * q.y) + 1.5 - mod(fsPatch.z, 12.0), lit = 0.0, ws = 0.0;
+  vec2 side = (q - 0.5) * 1.6 * 0.8 / (2.0 * fsSky.y);
+  for (int i = 0; i < 6; i++) {
+    float z = z0 + 12.0 * float(i);
+    float w = smoothstep(0.0, 12.0, z) * (1.0 - smoothstep(fsSky.y - 14.0, fsSky.y, z));
+    if (w <= 0.0) continue;
+    vec3 c = cA + dS * (z / cs);
+    float a = 1.047 * float(i);
+    c.xy += mat2(cos(a), sin(a), - sin(a), cos(a)) * side;
+    #ifdef USE_REVERSED_DEPTH_BUFFER
+    c.z += 0.0015;
+    #else
+    c.z -= 0.0015;
+    #endif
+    bool inside = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
+    lit += w * (inside ? texture(fsMap, c) : 1.0);
+    ws += w;
+  }
+  lit -= dFdx(lit) * (q.x - 0.5);
+  lit -= dFdy(lit) * (q.y - 0.5);
+  ws -= dFdx(ws) * (q.x - 0.5);
+  ws -= dFdy(ws) * (q.y - 0.5);
+  float l0 = ws > 0.01 ? lit / ws : 1.0, l = mix(l0, smoothstep(0.05, 0.95, l0), 0.5);
+  float ct = smoothstep(0.02, 0.3, 1.0 - l0), sun = clamp(- dS.z * fsSky.z, 0.0, 1.0);
+  float mul = 0.5 * sun * sun * sun * l * mix(0.3, 1.0, ct) - 0.4 * (1.0 - l);
+  float up = fsSky.x * fsSky.w * mul;
+  col *= 1.0 + (up > 0.0 ? 0.65 * (1.0 - exp(- up / 0.65)) : up);
+  // (the sky lit all along adds nothing: only where shade lies along the way does the lit air between stand as a ray,
+  // and by the haze's thickness there; with the surfaces' floor of an eighth the open sky over Pirita's start went pale)
+  vec3 add = fsSky.x * (0.15 + 0.85 * sun * sun * sun) * l * mix(fsCol, vec3(1.0, 0.8, 0.55), 0.5) * ct * (0.4 + 0.6 * fsSky.w);
+  return col + 0.4 * (1.0 - exp(- add / 0.4));
+}
+#endif
 #ifdef CLOUDS
 uniform float uCloud;  // how much of the evening's cloud band shows (0: none)
 // (smooth noise that comes round again after per cells across, so the band has no seam round the sky)
@@ -146,21 +196,26 @@ void main() {
 
   // below the horizon: dark haze so the edge of the world never shows
   col = mix(col, vec3(0.30, 0.13, 0.36), smoothstep(0.0, -0.08, h));
+  #ifdef FSKY
+  if (fsSky.x > 0.0 && uEnv < 0.5) col = skyRays(col, d);
+  #endif
   // (the alpha: 0, the farthest, for the lens blur while the frame is drawn with it, src/look.js's DOF; 1 otherwise)
   gl_FragColor = vec4(col, 1.0 - uDof.x);
 }`;
 
 // clouds: the evening's cloud band over the tree line (the richer look tried in Rapla; its amount is the uniform uCloud)
 // low: the low clouds over the trees (src/lowcloud.js), read by the sky where nothing stands before it
-export function createSky({ clouds = false, cloud = 0.7, amber = 0, low = false } = {}) {
+// rays: the fog shadows' rays in front of the sky (main.js sets fsSky and the rest each frame, skyRaysPut)
+export function createSky({ clouds = false, cloud = 0.7, amber = 0, low = false, rays = false } = {}) {
   const defines = {};
+  if (rays) defines.FSKY = '';
   if (clouds) defines.CLOUDS = '';
   if (low) defines.LOWC = '';
   const mat = new THREE.ShaderMaterial({
     vertexShader: skyVert,
     fragmentShader: skyFrag,
     defines,
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT, fsSky: { value: new THREE.Vector4() }, fsCol: { value: new THREE.Color() }, fsPatch: { value: { x: 0, y: 0, z: 0 } }, fsMat: { value: new THREE.Matrix4() }, fsMap: { value: null } },
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: true,

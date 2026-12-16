@@ -672,6 +672,22 @@ function lookFlow(dt, who) {
 // options offered: "all of these seem needed too"): where the sky's sun is as the camera sees it, and how much the
 // camera faces it (none from 65 degrees aside, all within 35).
 const sunWay = sunDirection(), sunP = new THREE.Vector3();
+// The sun's shadow box moved with the car by whole texels of its picture (?shadowsnap=0 not): it slid by fractions of
+// one, so every leaf's dapple in the picture shimmered from frame to frame, on the ground and in the fog shadows that
+// read it (Martin, 16 Dec 2026, with a recording of Pirita's woods: "refresh rate is fairly slow which makes for a
+// stuttery fog"). The box's place is set across the sun's way on the shadow camera's own axes (three's lookAt with
+// the up of +y), along it as it was.
+const SHADOW_SNAP = params.get('shadowsnap') !== '0';
+const snapX = new THREE.Vector3(), snapY = new THREE.Vector3(), snapZ = new THREE.Vector3(), SNAP_UP = new THREE.Vector3(0, 1, 0);
+function snapSun(sun) {
+  if (!SHADOW_SNAP || !sun.castShadow) return;
+  const c = sun.shadow.camera, t = sun.target.position, step = (c.right - c.left) / sun.shadow.mapSize.x;
+  snapZ.copy(lights.sunOffset).normalize();
+  snapX.crossVectors(SNAP_UP, snapZ).normalize();
+  snapY.crossVectors(snapZ, snapX);
+  const x = t.dot(snapX), y = t.dot(snapY);
+  t.addScaledVector(snapX, Math.round(x / step) * step - x).addScaledVector(snapY, Math.round(y / step) * step - y);
+}
 function lookSun() {
   if (!look) return;
   sunP.copy(sunWay).transformDirection(camera.matrixWorldInverse);
@@ -722,7 +738,9 @@ const fogPut = () => {
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
 const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds') !== '0';      // (the low clouds, src/lowcloud.js; ?lowclouds=0 without)
-const sky = createSky({ clouds: CLOUDS, low: LOW_ON });
+// (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
+const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
+const sky = createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS });
 LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = LOW_ON ? 0.6 : 0;
 if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
@@ -1051,6 +1069,18 @@ function lowCloudPut() {
   lowT = now;
 }
 let fogShadeOn = false;
+// The sky's part of the fog shadows (src/world/sky.js FSKY): the same strength, reach and shadow picture as the
+// surfaces' fog lines, and the haze's share within the reach as fog_fragment's fsW has it for a far surface.
+function skyRaysPut() {
+  if (!SKY_RAYS) return;
+  const u = sky.material.uniforms, sh = lights.sun.shadow, map = sh.map?.depthTexture;
+  const on = FOG_SHADE.x > 0 && lights.sun.castShadow && renderer.shadowMap.enabled && map && scene.fog;
+  u.fsSky.value.x = on ? FOG_SHADE.x : 0;
+  if (!on) return;
+  const n = Math.max(scene.fog.near, 0), f = Math.floor(scene.fog.far);
+  u.fsSky.value.set(FOG_SHADE.x, FOG_SHADE.y, FOG_SHADE.z, Math.min(1, Math.max(0, (FOG_SHADE.y - n) / Math.max(f - n, 1))));
+  u.fsMap.value = map; u.fsMat.value = sh.matrix; u.fsPatch.value = FOG_PATCH; u.fsCol.value = scene.fog.color;
+}
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
 // the haze of the place round (x, z) for this frame's camera, once a frame
 // The patchy fog's steps stand on planes across the camera's level heading that stay where they are as the camera goes
@@ -5563,6 +5593,7 @@ function frame(ts) {
   { const f = intro ? introFocus : dropTo && !watch?.active ? dropTo : WF; placeHaze(f.x, f.z); }      // (the haze of the place the map is loaded round: see HAZE)
   lookFlow(dt, WV || car);
   lookSun();
+  skyRaysPut();
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
@@ -5570,6 +5601,7 @@ function frame(ts) {
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);
   if (intro) lights.sun.target.position.copy(camLook);
   else lights.sun.target.position.set(tg.x, tg.y, tg.z);
+  snapSun(lights.sun);
   lights.sun.position.copy(lights.sun.target.position).add(lights.sunOffset);
   water.update(elapsed);
   edge.mat.uniforms.uCam.value.copy(camera.position);

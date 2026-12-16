@@ -34,13 +34,21 @@ const PIECE = 16;                           // lap points (32 m) a piece
 const THIN = { near: 12, far: 45, keep: /[?&](grassthin|grasslit|rich)=0/.test(location.search) ? 1 : 0.3 };
 const rankOf = (x, z) => { const r = Math.fround(Math.fround(x * 0.7548777) + Math.fround(z * 0.5698403)); return r - Math.floor(r); };
 const camAt = new THREE.Vector3();
-// sort a piece's tufts by rank, and draw only those a far piece keeps
+// sort a piece's tufts by rank into the mesh, and draw only those a far piece keeps. mats: the tufts' matrices one
+// after another (16 numbers each), cols: their colours (3 each), in flat lists of plain numbers (an array a tuft was
+// 70 thousand small arrays for the collector at Majoraadi)
 function thinned(im, mats, cols) {
-  const n = mats.length, ranks = new Float32Array(n), order = new Uint32Array(n);
-  for (let k = 0; k < n; k++) { ranks[k] = rankOf(mats[k][12], mats[k][14]); order[k] = k; }
+  const n = mats.length / 16, ranks = new Float32Array(n), order = new Uint32Array(n);
+  for (let k = 0; k < n; k++) { ranks[k] = rankOf(mats[k * 16 + 12], mats[k * 16 + 14]); order[k] = k; }
   order.sort((a, b) => ranks[a] - ranks[b]);
-  const sm = [], sc = [], sr = new Float32Array(n);
-  for (let k = 0; k < n; k++) { sm.push(mats[order[k]]); sc.push(cols[order[k]]); sr[k] = ranks[order[k]]; }
+  const sr = new Float32Array(n), M = im.instanceMatrix.array, C = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) {
+    const o = order[k];
+    for (let e = 0; e < 16; e++) M[k * 16 + e] = mats[o * 16 + e];
+    C[k * 3] = cols[o * 3]; C[k * 3 + 1] = cols[o * 3 + 1]; C[k * 3 + 2] = cols[o * 3 + 2];
+    sr[k] = ranks[o];
+  }
+  im.instanceColor = new THREE.InstancedBufferAttribute(C, 3);
   if (THIN.keep < 1) {
     im.onBeforeRender = (r, sc_, cam) => {
       const s = im.boundingSphere;
@@ -52,7 +60,6 @@ function thinned(im, mats, cols) {
       im.count = Math.min(n, lo + 1);
     };
   }
-  return [sm, sc];
 }
 const rndOf = (s) => () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
 const KX0 = -114, KZ0 = -172, KRES = 0.5;    // kart-grass.jpg's frame (tools/race/rapla-grass-colours.py)
@@ -88,16 +95,29 @@ function tuftShape(blades, spread = 1) {
 // the runway: blades of their colour stood like frost on them).
 export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false } = {}) {
   const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
-  // the ground's colours: asked for first, waited for without holding the frame
-  let px = null, pw = 0, ph = 0, done = !!colourAt;
+  // the ground's colours: asked for first, waited for without holding the frame, decoded off the page
+  // (createImageBitmap) and read off a canvas a strip a step (Majoraadi's megapixel read in one go was 10 ms)
+  let px = null, pw = 0, ph = 0, done = !!colourAt, pict = null;
   const img = colourAt ? null : new Image();
   if (img) img.onload = () => {
-    const cv = document.createElement('canvas'); cv.width = pw = img.width; cv.height = ph = img.height;
-    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0);
-    px = cx.getImageData(0, 0, pw, ph).data; cv.width = cv.height = 0; done = true;
+    if (typeof createImageBitmap !== 'function') { pict = img; done = true; return; }
+    createImageBitmap(img).then((b) => { pict = b; done = true; }, () => { pict = img; done = true; });
   };
   if (img) { img.onerror = () => { done = true; }; img.src = pic ? pic.url : `${DATA}kart-grass.jpg`; }
   while (!done) yield 'wait';
+  if (pict) {
+    const cv = document.createElement('canvas'); cv.width = pw = pict.width; cv.height = ph = pict.height;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(pict, 0, 0);
+    pict.close?.();
+    yield;
+    px = new Uint8ClampedArray(pw * ph * 4);
+    for (let y = 0; y < ph; y += 128) {
+      const rows = Math.min(128, ph - y);
+      px.set(cx.getImageData(0, y, pw, rows).data, y * pw * 4);
+      if (jobs.late()) yield;
+    }
+    cv.width = cv.height = 0;
+  }
   if (!px && !colourAt) return 0;
   // the colour under (x, z) at a shade, into c
   const under = (x, z, shade) => {
@@ -187,19 +207,18 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           if (world.surfaceAt(x + nx * far, z + nz * far) !== 0) continue;
           if (ok && !ok(x, z)) continue;
           v.set(x, world.heightAt(x, z) + lift - 0.005, z); q.setFromAxisAngle(up, yaw); sc.set(size, size * (0.8 + rnd() * 0.45), size);
-          mats.push(m4.compose(v, q, sc).toArray());
-          cols.push(under(x, z, shade).toArray());
+          for (const e of m4.compose(v, q, sc).elements) mats.push(e);
+          under(x, z, shade); cols.push(c.r, c.g, c.b);
         }
         if (jobs.late()) yield;
       }
       if (!mats.length) continue;
-      const im = new THREE.InstancedMesh(shape, mat, mats.length);
-      [mats, cols] = thinned(im, mats, cols);
-      for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
+      const im = new THREE.InstancedMesh(shape, mat, mats.length / 16);
+      thinned(im, mats, cols);
       im.computeBoundingSphere();
       im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;
       group.add(im);
-      tufts += mats.length;
+      tufts += mats.length / 16;
       yield;
     }
   }
@@ -217,17 +236,16 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
         const x = cx + rnd() * CELL, z = cz + rnd() * CELL, size = 1 + rnd() * 0.6, yaw = rnd() * 6.283, tall = 0.8 + rnd() * 0.45, shade = TONE * (0.84 + rnd() * 0.3);
         if (!inside(x, z) || !grass(x, z) || !grass(x + eps, z) || !grass(x - eps, z) || !grass(x, z + eps) || !grass(x, z - eps)) continue;
         v.set(x, world.heightAt(x, z) + lift - 0.005, z); q.setFromAxisAngle(up, yaw); sc.set(size, tall, size);
-        mats.push(m4.compose(v, q, sc).toArray());
-        cols.push(under(x, z, shade).toArray());
+        for (const e of m4.compose(v, q, sc).elements) mats.push(e);
+        under(x, z, shade); cols.push(c.r, c.g, c.b);
       }
       if (!mats.length) continue;
-      const im = new THREE.InstancedMesh(wide, mat, mats.length);
-      [mats, cols] = thinned(im, mats, cols);
-      for (let k = 0; k < mats.length; k++) { im.instanceMatrix.array.set(mats[k], k * 16); c.fromArray(cols[k]); im.setColorAt(k, c); }
+      const im = new THREE.InstancedMesh(wide, mat, mats.length / 16);
+      thinned(im, mats, cols);
       im.computeBoundingSphere();
       im.name = 'tall grass'; im.userData.within = WITHIN; im.matrixAutoUpdate = false; im.castShadow = false; im.receiveShadow = LIT;
       group.add(im);
-      tufts += mats.length;
+      tufts += mats.length / 16;
       yield;
     }
   }

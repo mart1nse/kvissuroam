@@ -425,7 +425,11 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               // (from the round before to this one, as the cars' paint does: ENV_FADE in src/reflect.js)
               if (uPoolFade < 0.999) pe = mix(textureLod(uPoolPrev, rr, 0.0), pe, uPoolFade);
               #ifdef POOL_NO_LAMPS
-              if (pe.a < 0.995) pe.rgb = mix(textureLod(uPoolEnv, rr, 4.0).rgb * uPoolSoft, pe.rgb, pe.a * pe.a);
+              if (pe.a < 0.995) {
+                vec3 ps = textureLod(uPoolEnv, rr, 4.0).rgb;
+                if (uPoolFade < 0.999) ps = mix(textureLod(uPoolPrev, rr, 4.0).rgb, ps, uPoolFade);
+                pe.rgb = mix(ps * uPoolSoft, pe.rgb, pe.a * pe.a);
+              }
               #endif
               totalEmissiveRadiance += pe.rgb * uPoolGain * gMir;
             }

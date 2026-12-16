@@ -39,6 +39,21 @@ for lap_f, line_f in (('src/race/pirita.json', 'public/data/tln/pirita-line.json
     rows, cols, os_, od, e = LINE['rows'], LINE['cols'], LINE['os'], LINE['od'], LINE['e']
     # (each line at full on its own middle: the velodrome's few hundred drives against the lap's 727)
     band = np.clip(band / max(1e-6, np.percentile(band[band > 0.02], 95)), 0, 1)
+    if 'velo' in line_f:
+        # (the velodrome's bake wears the banked bends and hardly the straights, where nothing slides: Martin 16 Dec 2026,
+        # "velodrome could use the ideal line less mirroring to work on the straights as well". So the line's middle,
+        # where the drives' wear has it, evened along the oval and carried over the straights, is worn at full there too,
+        # as wide as the bends' line is, and the bake's own wear stays where it is more)
+        col = np.arange(cols, dtype=float)
+        rowmax = band.max(1)
+        mid = np.where(rowmax > 0.25, (band * col).sum(1) / np.maximum(band.sum(1), 1e-6), np.nan)
+        ok = ~np.isnan(mid)
+        ii = np.arange(rows)
+        mid = np.interp(ii, ii[ok], mid[ok], period=rows)
+        k = 15
+        mid = np.convolve(np.concatenate([mid[-k:], mid, mid[:k]]), np.ones(2 * k + 1) / (2 * k + 1), 'valid')
+        sig = 1.6 / od                                   # cells: about the bends' worn width at half strength
+        band = np.maximum(band, np.exp(-0.5 * ((col[None, :] - mid[:, None]) / sig) ** 2))
     # (rows every os_ metres; sampled twice as finely across and along, so a 1.19 m pixel misses no cell)
     s = np.arange(rows * 2) * os_ / 2
     c = centre(s)

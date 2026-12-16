@@ -18,6 +18,7 @@ const SHOTS = {
   seaside: along(LAP, 2000),
   velo: along(VELO, 20),
   bank: along(VELO, 170),
+  straight: along(VELO, 330),
 };
 const args = process.argv.slice(2), out = args.shift();
 const q = (args.find((a) => a.startsWith('q=')) || 'q=').slice(2), phone = args.includes('phone');

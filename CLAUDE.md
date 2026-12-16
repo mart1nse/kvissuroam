@@ -884,7 +884,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   live, so only with `?rich=1` (`RICH_TALLINN` in `src/city.js`; code that is the same for both towns asks `RICH_TOWN`):
   Tartu's one line of values (`LOOK_OPTS[2]` under `RICH_TOWN`), its haze, mirror, dry gloss and the road's thin mirror.
   The racing line's picture is both laps' in one, `public/data/tln/pirita-gloss.png` (2048 by 1024 px over 2432 by 1216 m,
-  the lap and the velodrome inside it; `python3 tools/race/pirita-gloss.py` after either line's bake; `DAMP_PIC.asp` is its
+  the lap and the velodrome inside it; the velodrome's straights, which its bake hardly wears, carry the line's middle at full as the bends do (Martin, 16 Dec: "the ideal line less mirroring to work on the straights as well"); `python3 tools/race/pirita-gloss.py` after either line's bake; `DAMP_PIC.asp` is its
   height to its width, read by the ground as `DAMP.asp`). The velodrome's banked track is a model of its own, not the
   ground, so the gloss, the sun's streak, the thin mirror in patches and the line's less of them are lines in its own
   program (`src/world/tln/velosheen.js`; the tunnels' floors keep the plain one). `node tools/tallinn-look-shots.mjs <dir>`

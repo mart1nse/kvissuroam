@@ -1373,6 +1373,8 @@ function waterMirrorFrame(busy) {
   const t = performance.now(); waterDt = waterT ? Math.min(0.25, (t - waterT) / 1000) : 1 / 60; waterT = t;
   waterMirror.on = fxReflect && !watch?.active;
   waterMirror.held = waterHeld;
+  // (no mirror for water the haze has as good as hidden: what stands past the fog's end is its colour alone)
+  waterMirror.reach = scene.fog ? Math.floor(scene.fog.far) : 600;
   waterMirror.frame(scene, camera, water.group.children, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
 }
 function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
@@ -2370,6 +2372,7 @@ async function boot() {
   await Promise.all(loads);
   water = createWater(world, { clear: WATER_CLEAR });
   scene.add(water.group);
+  waterMirror?.watch(water.group.children);
   edge = createEdgeGrid(world);
   scene.add(edge.group);
   barTo(80, 86, 4);
@@ -5824,7 +5827,9 @@ function frame(ts) {
     const meOff = !!dragRp && watch?.id === '~replay' && model.group.visible;
     if (meOff) model.group.visible = false;
     try {
-      drawScene();
+      // (the water's pieces ask the card whether the frame showed any of them: the true mirror is drawn for those only)
+      if (waterMirror) waterMirror.seeing = true;
+      try { drawScene(); } finally { if (waterMirror) waterMirror.seeing = false; }
       // (the car's reflections: after the frame, one look round the car or a step of writing it down; the sky alone
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)

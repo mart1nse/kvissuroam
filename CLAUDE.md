@@ -1116,6 +1116,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   drawn in a frame where the car's look round draws nothing (three frames' wait at most), three pictures in turn as the
   look round's are, and the water fades from the picture before to the new one, each read through its own matrix; the
   hold's step is two a second, no longer off. About 8 MB on the card at 1080p for the three.
+  Drawn only for water the frame showed (16 Dec 2026, the night's optimizations; Martin: "make sure they are not
+  loaded or bringing excessive weight if they are behind something"): each piece of water asks the card while the frame
+  draws it whether any pixel of it came through (an occlusion query, `watch` and `seeing` in watermirror.js), and water
+  behind houses, under a deck or past the haze's end (`reach`) gets no mirror. The river and the sea are cut in squares
+  of 320 m (`waterTiles` in scenery.js; the Emajõgi was one piece 22 km across, in view from anywhere), and the mirror
+  draws only the box of the frame where the seen water stands, its camera's projection cut to it (`boxOf`; the water
+  fades to the look round past it, `uWaterRect`). A Toomemägi lap: 18 mirror drawings in 150 frames before, 2 after.
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

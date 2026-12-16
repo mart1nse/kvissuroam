@@ -49,30 +49,83 @@ export function createWaterMirror(renderer, { thin } = {}) {
     tex2: { value: targets[2].texture },
     mat2: { value: new THREE.Matrix4() },
     fade: { value: new THREE.Vector4(1, 0, 0, 0) },
+    // the part of each picture that was drawn (u0, v0, u1, v1): past it the water reads the look round
+    rect: { value: new THREE.Vector4(0, 0, 1, 1) },
+    rect2: { value: new THREE.Vector4(0, 0, 1, 1) },
   };
   const EVERY = 1 / 6, EVERY_HELD = 1 / 2;
   const size = new THREE.Vector2(), pos = new THREE.Vector3(), look = new THREE.Vector3(), tgt = new THREE.Vector3();
   const up = new THREE.Vector3(), clip = new THREE.Vector4(), q = new THREE.Vector4(), plane = new THREE.Plane(), N = new THREE.Vector3(0, 1, 0);
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sph = new THREE.Sphere(), clearWas = new THREE.Color();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
-  let on = false, held = false, waited = 0, drawn = 0, since = 1e9, gap = EVERY;
+  let on = false, held = false, waited = 0, drawn = 0, since = 1e9, gap = EVERY, reach = 600, skipped = 0;
 
-  // the level of the nearest water in the frame within 600 m, or NaN
+  // Which water the frame itself showed (16 Dec 2026, the night's optimizations; Martin: "make sure they are not loaded
+  // or bringing excessive weight if they are behind something. same for water under bridges ... where water itself is
+  // not that much even visible"). Each piece of water asks the graphics card, while the frame draws it, whether any of
+  // its pixels came through the depth test (an occlusion query, WebGL2's own, answered a frame or two later), so water
+  // behind houses, under a bridge's deck or past a hill counts as not seen, and the mirror is not drawn for it. The
+  // frame still draws the water with the look round, and the mirror comes back as the water does (faded in).
+  const gl = renderer.getContext();
+  const ANY = gl.ANY_SAMPLES_PASSED_CONSERVATIVE;
+  let seeing = false, asking = null;
+  const SEEN_FOR = 400;            // (ms a piece counts as seen after its last answer that it was)
+  const before = function () { const o = this.userData.oq; if (!seeing || asking || !o || o.pending) return; gl.beginQuery(ANY, o.q); asking = o; };
+  const after = function () { const o = this.userData.oq; if (!o || asking !== o) return; gl.endQuery(ANY); o.pending = true; asking = null; };
+  function ask(meshes) {
+    const now = performance.now();
+    for (const m of meshes) {
+      const o = m.userData.oq;
+      if (!o) continue;
+      if (o.pending && gl.getQueryParameter(o.q, gl.QUERY_RESULT_AVAILABLE)) { o.pending = false; if (gl.getQueryParameter(o.q, gl.QUERY_RESULT)) o.seen = now; }
+    }
+  }
+
+  // the level of the nearest water the frame showed within reach, or NaN; and the part of the mirrored camera's
+  // picture where those pieces of it can stand (box: NDC x0, y0, x1, y1; none: the whole picture)
+  const box = new THREE.Vector4(), corner = new THREE.Vector4();
+  let boxed = false;
   function levelInView(camera, meshes) {
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv);
+    const now = performance.now();
     let best = Infinity, level = NaN;
     for (const m of meshes) {
       const g = m.geometry;
       if (!g.boundingSphere) g.computeBoundingSphere();
+      const o = m.userData.oq;
+      if (o && now - o.seen > SEEN_FOR) continue;
       sph.copy(g.boundingSphere).applyMatrix4(m.matrixWorld);
       const d = Math.max(0, sph.center.distanceTo(camera.position) - sph.radius);
-      if (d > 600 || d >= best || !frustum.intersectsSphere(sph)) continue;
+      if (d > reach || d >= best || !frustum.intersectsSphere(sph)) continue;
       const y = m.userData.level;
       if (!Number.isFinite(y) || camera.position.y < y + 0.2) continue;
       best = d; level = y;
     }
     return level;
+  }
+  // (the box round the seen pieces at the plane y, through the mirrored camera's view and projection: false where a
+  // piece reaches behind the camera, so the whole picture is drawn)
+  function boxOf(camera, meshes, y, vp) {
+    const now = performance.now();
+    let x0 = 1, y0 = 1, x1 = -1, y1 = -1, any = false;
+    for (const m of meshes) {
+      const o = m.userData.oq;
+      if (m.userData.level !== y || (o && now - o.seen > SEEN_FOR)) continue;
+      sph.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
+      if (!frustum.intersectsSphere(sph)) continue;
+      any = true;
+      for (let k = 0; k < 4; k++) {
+        corner.set(sph.center.x + (k & 1 ? sph.radius : -sph.radius), y, sph.center.z + (k & 2 ? sph.radius : -sph.radius), 1).applyMatrix4(vp);
+        if (corner.w < 0.5) return false;
+        const cx = corner.x / corner.w, cy = corner.y / corner.w;
+        x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+      }
+    }
+    if (!any) return false;
+    // (a margin for the ripples' bend and the read's soft edge)
+    box.set(Math.max(-1, x0 - 0.08), Math.max(-1, y0 - 0.08), Math.min(1, x1 + 0.08), Math.min(1, y1 + 0.08));
+    return box.z > box.x && box.w > box.y && (box.z - box.x) * (box.w - box.y) < 3.4;
   }
 
   return {
@@ -81,15 +134,33 @@ export function createWaterMirror(renderer, { thin } = {}) {
     // the hold's step: two pictures a second
     get held() { return held; }, set held(v) { held = !!v; },
     get drawn() { return drawn; },
+    // frames the water was in reach but the frame showed none of it (behind something), for the tests
+    get skipped() { return skipped; },
+    // metres to the farthest water the mirror is drawn for (the haze's end, 600 at most)
+    set reach(v) { reach = Math.min(600, v); },
+    // the water's pieces, each given its question to the card (once, when the city's water is made)
+    watch(meshes) {
+      for (const m of meshes) {
+        if (m.userData.oq) continue;
+        m.userData.oq = { q: gl.createQuery(), pending: false, seen: -1e9 };
+        m.onBeforeRender = before; m.onAfterRender = after;
+      }
+    },
+    // around the frame's own drawing: the water's questions are asked there only (not in a look or the mirror itself)
+    set seeing(v) { seeing = !!v; if (!seeing && asking) { gl.endQuery(ANY); asking.pending = true; asking = null; } },
     // After the frame is drawn. scene, camera: the frame's; meshes: the water's pieces (userData.level); hide(fn):
     // fn run with the sky's dome and the water out of the scene; aside(camera, thin, draw): haze.aside; busy: the frame
     // sent something to the card; quiet: the car's look round drew nothing in this frame; dt: the frame's time (s).
     frame(scene, camera, meshes, hide, aside, busy, quiet = true, dt = 1 / 60) {
+      ask(meshes);
       if (!on) return;
       since += dt;
       U.fade.value.x = Math.min(1, since / gap);
       const y = levelInView(camera, meshes);
-      if (!Number.isFinite(y)) { U.on.value.x = 0; U.fade.value.set(1, 0, 0, 0); since = 1e9; return; }
+      if (!Number.isFinite(y)) {
+        if (U.on.value.x > 0 || since < 1e8) skipped++;
+        U.on.value.x = 0; U.fade.value.set(1, 0, 0, 0); since = 1e9; return;
+      }
       const shown = U.on.value.x > 0 && Math.abs(U.on.value.z - y) < 0.05;
       if (shown && since < (held ? EVERY_HELD : EVERY)) return;
       // (a frame that sent something gives way, and one where the look round drew, three frames at most)
@@ -101,7 +172,7 @@ export function createWaterMirror(renderer, { thin } = {}) {
       const w = Math.max(2, Math.round(size.x * 0.4)), h = Math.max(2, Math.round(size.y * 0.4));
       if (target.width !== w || target.height !== h) target.setSize(w, h);
       // the picture shown so far becomes the one faded from
-      U.mat2.value.copy(U.mat.value); U.tex2.value = targets[cur].texture;
+      U.mat2.value.copy(U.mat.value); U.tex2.value = targets[cur].texture; U.rect2.value.copy(U.rect.value);
       U.fade.value.set(0, shown ? 1 : 0, U.on.value.z, 0);
       gap = Math.max(1 / 30, Math.min(0.6, since)); since = 0;
       // the camera mirrored in the plane y (three.js's Reflector, for a level plane)
@@ -120,6 +191,27 @@ export function createWaterMirror(renderer, { thin } = {}) {
       cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
       // where the water reads it: the matrix it is drawn by, before the clip plane goes in
       U.mat.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+      // Only the part of the picture where the seen water stands is drawn (16 Dec 2026): a river seen in a gap between
+      // houses is a strip of the frame, and the mirror drew the whole of it. The camera's projection is cut to that box
+      // (so three.js also leaves out what stands outside it), drawn into that part of the picture at the same
+      // sharpness; the water reads it through the whole picture's matrix as before, and past the box the look round.
+      pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      boxed = boxOf(camera, meshes, y, pv);
+      let px0 = 0, py0 = 0, px1 = w, py1 = h;
+      if (boxed) {
+        px0 = Math.max(0, Math.floor((box.x + 1) / 2 * w)); px1 = Math.min(w, Math.ceil((box.z + 1) / 2 * w));
+        py0 = Math.max(0, Math.floor((box.y + 1) / 2 * h)); py1 = Math.min(h, Math.ceil((box.w + 1) / 2 * h));
+        if (px1 - px0 < 2 || py1 - py0 < 2) { px0 = 0; py0 = 0; px1 = w; py1 = h; boxed = false; }
+      }
+      if (boxed) {
+        const a = px0 / w * 2 - 1, b = px1 / w * 2 - 1, c = py0 / h * 2 - 1, d = py1 / h * 2 - 1;
+        const sx = 2 / (b - a), tx = -(a + b) / (b - a), sy = 2 / (d - c), ty = -(c + d) / (d - c);
+        const m = cam.projectionMatrix.elements;
+        for (const k of [0, 4, 8, 12]) m[k] = sx * m[k] + tx * m[k + 3];
+        for (const k of [1, 5, 9, 13]) m[k] = sy * m[k] + ty * m[k + 2];
+      }
+      target.viewport.set(px0, py0, px1 - px0, py1 - py0); target.scissor.copy(target.viewport); target.scissorTest = boxed;
+      U.rect.value.set(px0 / w, py0 / h, px1 / w, py1 / h);
       // the near plane laid along the water, so nothing under it is drawn (an oblique projection)
       plane.setFromNormalAndCoplanarPoint(N, tgt.set(0, y, 0)).applyMatrix4(cam.matrixWorldInverse);
       clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);

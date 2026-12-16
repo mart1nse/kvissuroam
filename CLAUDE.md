@@ -836,6 +836,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   layer stands on follows a road up within some 6 s and the camera is never over 5 m above it (down a slope still 20 s),
   and the floor is soft over 13 m: up a hill the car drove into the floor seen edge on, "the very thin line all of a
   sudden".
+  Bodies of cloud on a computer since 16 Dec (`src/cloudvol.js`; `?cloud3d=0` the layer above; he: "could they be 3
+  dimensional ... blowing out from each other ... bring them lower ... really varied shapes"): a pass of their own in
+  the finish at a quarter of the frame's width and height, marched (40 steps, 28 under the top rungs, stopping in clear
+  air) through a 64-point 3D noise picture of Perlin-Worley billows and finer Worley that eats their edges (made in the
+  work queue behind the loading bar, about 0.2 to 0.6 s; 0.6 MB on the card), shaped by a weather map read from the same
+  picture (torn banks from 3 m up in the treetops, heaps with flat bases and rounded tops from half CLOUD HEIGHT, the
+  higher heaps of HIGH CLOUDS), lit by the scene's own sun and sky light through themselves (four reads towards the sun:
+  dark bellies, lit tops, a silver edge), the haze between as three.js's fog has it. The frame's depths are kept in a
+  picture (`look.clouds` gives the frame a depth texture: 4 bytes a pixel); the pass reads them, its picture is
+  smoothed by depth (one small pass) and the finish lays it over the frame by the four nearest of its pixels at depths
+  like the pixel's own, and the glow's first pass lays it in too, so a cloud before the sun hides its glow. Where it
+  draws, LOW_AT.z is 2 and the surfaces' and the sky's lines leave theirs out. Two programs more, made in `look.warm`.
+  The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
+  (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
+  A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

@@ -17,7 +17,7 @@ import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 import { keepAlpha } from '../fogblack.js';
 
-const REACH = 130, REGATHER = 15;
+const REACH = 130, REGATHER = 15, UP = 16;      // (UP: metres the beam goes on past the crowns, give or take)
 
 const VERT = /* glsl */ `
   attribute vec2 corner;            // across (-1..1), along the beam (0 its top, 1 the ground)
@@ -62,7 +62,7 @@ const FRAG = /* glsl */ `
     float across = (1.0 - x * x); across *= across;
     // (a strand or two inside the beam, its own for each ray)
     across *= 0.65 + 0.35 * sin(x * 5.0 + vR.w * 6.283) * sin(x * 2.3 + vR.w * 17.0);
-    float along = smoothstep(0.0, 0.18, y) * (1.0 - smoothstep(0.88, 1.0, y));
+    float along = smoothstep(0.0, 14.0, y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));      // (in over the first 14 m, the part past the crowns)
     // (towards the sun most, as light scattered forwards by the air)
     float mu = dot(normalize(vW - cameraPosition), uSunTo);
     float ph = 0.12 + 0.88 * pow(0.5 + 0.5 * mu, 4.0);
@@ -153,8 +153,11 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       if (dc > REACH * REACH) continue;
       // (the top a little inside the crowns' height, the beam to the ground under the gap's own tree)
       const topY = ty[i] + th[i] * (0.55 + 0.3 * hash(tx[i], tz[i], 4 + h0)) + 1.5;
-      const len = (topY - ty[i]) / sinE + 1;
-      cand.push(dc, gx, topY, gz, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), 0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0), hash(tx[i], tz[i], 7 + h0));
+      // (and on up past the crowns towards the sun, fading in there: Martin, 16 Dec 2026, "would it be possible that the
+      // rays would extend higher? ... currently they just stop")
+      const ext = UP * (0.7 + 0.6 * hash(tx[i], tz[i], 8 + h0));
+      const len = (topY - ty[i]) / sinE + 1 + ext;
+      cand.push(dc, gx + sx * ext, topY + sy * ext, gz + sz * ext, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), 0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0), hash(tx[i], tz[i], 7 + h0));
       }
     }
     yield;

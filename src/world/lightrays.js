@@ -90,7 +90,7 @@ export function rayMaterial() {
 // a lamp's glow (`halo`) and its ray down `len` m from a head `w` m across, into `arr` (eight numbers a point)
 export function addRay(arr, x, y, z, len, { halo = true, w = 0.2, r = 1, g = 0.9, b = 0.76, k = 1 } = {}) {
   if (halo) for (const [cx, cy] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) arr.push(x, y, z, cx, cy, 0, w, r, g, b, k);
-  if (len > 2) for (const [cx, cy] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) arr.push(x, y, z, cx, cy, len, w, r, g, b, k);
+  if (len > 0.3) for (const [cx, cy] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) arr.push(x, y, z, cx, cy, len, w, r, g, b, k);
 }
 const STRIDE = 11;
 export const rayCount = (arr) => arr.length / STRIDE;

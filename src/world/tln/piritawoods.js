@@ -66,16 +66,21 @@ export function createPiritaWoods(scene, world, data, { phone = false, tight = f
   const P = LAP.pts, N = P.length;
   function* build() {
     const t0 = performance.now();
-    // metres from each wood cell to the lap's middle (the floor grows a little thicker near it, no log right by it)
-    const dist = new Float32Array(NC * NC).fill(1e9);
-    for (let i = 0; i < NC * NC; i++) {
-      if (!data.wood[i]) continue;
-      const x = x0 + ((i % NC) + 0.5) * C, z = z0 + (Math.floor(i / NC) + 0.5) * C;
-      let d = Infinity;
-      for (let k = 0; k < N; k += 3) { const q = (x - P[k][0]) ** 2 + (z - P[k][1]) ** 2; if (q < d) d = q; }
-      dist[i] = Math.sqrt(d);
-      if ((i & 255) === 0 && jobs.late()) yield;
+    // metres from each cell within 84 m of the lap to its middle (the floor grows a little thicker near it, no log
+    // right by it; the floor's litter reaches out to the lap's edge from the woods), stamped round the lap's points
+    const dist = new Float32Array(NC * NC).fill(1e9), R = Math.ceil(84 / C);
+    for (let k = 0; k < N; k += 3) {
+      const px = P[k][0], pz = P[k][1], c0 = Math.floor((px - x0) / C), r0 = Math.floor((pz - z0) / C);
+      for (let r = Math.max(0, r0 - R); r <= Math.min(NC - 1, r0 + R); r++) {
+        const z = z0 + (r + 0.5) * C, dz = (z - pz) ** 2;
+        for (let c = Math.max(0, c0 - R); c <= Math.min(NC - 1, c0 + R); c++) {
+          const x = x0 + (c + 0.5) * C, q = (x - px) ** 2 + dz, i = r * NC + c;
+          if (q < dist[i]) dist[i] = q;
+        }
+      }
+      if ((k & 63) === 0 && jobs.late()) yield;
     }
+    for (let i = 0; i < NC * NC; i++) if (dist[i] < 1e9) dist[i] = Math.sqrt(dist[i]);
     const cellOf = (x, z) => { const c = Math.floor((x - x0) / C), r = Math.floor((z - z0) / C); return c < 0 || r < 0 || c >= NC || r >= NC ? -1 : r * NC + c; };
     const distTo = (x, z) => { const i = cellOf(x, z); return i < 0 ? 1e9 : dist[i]; };
     const kit = realTreeKit();
@@ -85,7 +90,7 @@ export function createPiritaWoods(scene, world, data, { phone = false, tight = f
     const plantWood = tight ? new Uint8Array(NC * NC) : data.wood;
     floor = yield* buildWoodFloor(group, ground, {
       kit, distTo, ok: (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
-      grid: { NC, wood: plantWood, mask: data.mask }, send,
+      grid: { NC, wood: plantWood, mask: data.mask }, send, openNear: 30,
     });
     // young trees between the stems within 55 m of the lap, by two trees in three, as at Rapla (undergrowth.js)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();

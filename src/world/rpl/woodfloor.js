@@ -175,8 +175,9 @@ function floorTexture() {
 // trees: flat [x, z, ...] of the woods' stems; distTo(x, z): metres to the nearer lap; ok(x, z): ground free for plants
 // grid: where the wood is, worked out before (Tallinn's Pirita-Kose lap: tools/race/pirita-woods.py), { wood: a byte a
 // 4 m cell, NC cells a side from centre - size / 2, mask: a picture the ground reads, red where the wood is }; trees are
-// then not looked at. sq: metres of a piece's square (a long lap's floor in fewer, larger pieces).
-export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null }) {
+// then not looked at. sq: metres of a piece's square (a long lap's floor in fewer, larger pieces). openNear: metres from
+// a wood the floor reaches over open ground (to the track wherever the lap is near, Rapla's clearing).
+export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity }) {
   // where the wood is: a 4 m grid of cells within 7 m of a stem
   const C = 4, half = size / 2, NC = grid ? grid.NC : Math.ceil(size / C), cellOf = (x, z) => Math.floor((x - centre[0] + half) / C) + Math.floor((z - centre[1] + half) / C) * NC;
   const wood = grid ? grid.wood : new Uint8Array(NC * NC);
@@ -187,12 +188,49 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
       if (x >= 0 && z >= 0 && x < NC && z < NC && dx * dx + dz * dz <= 4) wood[x + z * NC] = 1;
     }
   }
-  // the floor's mask over the air photo (red: wood floor), 1 px a cell
+  // the floor's mask over the air photo, 1 px a cell: red the wood's floor, green the same floor carried out over the
+  // open ground to the track (Martin, 16 Dec 2026: "any chance this could be extended all the way to the track? just
+  // the bottom part and everything that sits ontop of it except plants and bushes and larger items? taking into account
+  // all the real shade"), whole near the wood's edge and half of it by the track, within `reach` of the lap and, where
+  // `openNear` says so, that many metres of a wood (Pirita's lap runs past gardens and streets too). The tarmac, the
+  // gravel and a deck keep none (the ground's program), the grass's blades stand over it as before.
   let cv = grid ? grid.mask : null;
-  if (!cv) {
-    cv = document.createElement('canvas'); cv.width = NC; cv.height = NC;
-    const g2 = cv.getContext('2d'), img = g2.createImageData(NC, NC);
-    for (let i = 0; i < NC * NC; i++) { img.data[i * 4] = wood[i] * 255; img.data[i * 4 + 3] = 255; }
+  if (!cv) { cv = document.createElement('canvas'); cv.width = NC; cv.height = NC; }
+  {
+    const g2 = cv.getContext('2d', { willReadFrequently: true }), img = grid ? g2.getImageData(0, 0, NC, NC) : g2.createImageData(NC, NC), px = img.data;
+    // metres to the nearest wood cell, a two-pass chamfer over the grid (capped: nothing reads past 60 m)
+    const dw = new Float32Array(NC * NC);
+    for (let i = 0; i < NC * NC; i++) dw[i] = (grid ? px[i * 4] > 127 : wood[i]) ? 0 : 60;
+    const D = C * Math.SQRT2;
+    for (let z = 0; z < NC; z++) {
+      for (let x = 0; x < NC; x++) {
+        const i = x + z * NC; let v = dw[i];
+        if (x > 0) v = Math.min(v, dw[i - 1] + C);
+        if (z > 0) { v = Math.min(v, dw[i - NC] + C); if (x > 0) v = Math.min(v, dw[i - NC - 1] + D); if (x < NC - 1) v = Math.min(v, dw[i - NC + 1] + D); }
+        dw[i] = v;
+      }
+      if (jobs.late()) yield;
+    }
+    for (let z = NC - 1; z >= 0; z--) {
+      for (let x = NC - 1; x >= 0; x--) {
+        const i = x + z * NC; let v = dw[i];
+        if (x < NC - 1) v = Math.min(v, dw[i + 1] + C);
+        if (z < NC - 1) { v = Math.min(v, dw[i + NC] + C); if (x < NC - 1) v = Math.min(v, dw[i + NC + 1] + D); if (x > 0) v = Math.min(v, dw[i + NC - 1] + D); }
+        dw[i] = v;
+      }
+      if (jobs.late()) yield;
+    }
+    for (let i = 0; i < NC * NC; i++) {
+      const isWood = dw[i] === 0;
+      let open = 0;
+      if (!isWood) {
+        const x = centre[0] - half + ((i % NC) + 0.5) * C, z = centre[1] - half + (Math.floor(i / NC) + 0.5) * C;
+        const d = distTo(x, z);
+        if (d < reach) open = smooth(reach, reach - 15, d) * (openNear < 1e6 ? smooth(openNear, openNear * 0.5, dw[i]) : 1) * (0.5 + 0.5 * smooth(20, 0, dw[i]));
+      }
+      px[i * 4] = isWood ? 255 : 0; px[i * 4 + 1] = Math.round(open * 255); px[i * 4 + 2] = 0; px[i * 4 + 3] = 255;
+      if ((i & 4095) === 0 && jobs.late()) yield;
+    }
     g2.putImageData(img, 0, 0);
   }
   yield;

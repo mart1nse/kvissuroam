@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RAPLA, PARNU } from '../city.js';
+import { RAPLA, PARNU, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { DOF } from '../look.js';
 
 // Midsummer "white night" evening sun in the north-west, vaporwave style. 310 degrees is where a real
@@ -12,7 +12,12 @@ import { DOF } from '../look.js';
 // sunset in pärnu to somewhere around here? like end of august sunsetish"): at 58.4 degrees north, the sun 9.5 degrees
 // over the equator and 5.5 up stands at 279.
 export const SUN_AZIMUTH = THREE.MathUtils.degToRad(RAPLA ? 133 : PARNU ? 280 : 310);
-export const SUN_ELEVATION = THREE.MathUtils.degToRad(5.5);
+// On a page with the richer look the sun stands a touch higher, 8 degrees (Martin, 16 Dec 2026, of the SUN HEIGHT
+// slider, which moves only the light that casts the shadows: "should sun heigth changes make the actual sun move up and
+// down aswell?", then "perhaps only a lsight bump higher?"): the big disc still sits on the horizon's haze, and the
+// shafts, the lens streak, the gloss's streak and the mirrored sky all read this one way. `?sunup=` tries another.
+const SUN_UP = Number(new URLSearchParams(globalThis.location?.search || '').get('sunup')) || (RICH_LOOK || RICH_TOWN ? 8 : 5.5);
+export const SUN_ELEVATION = THREE.MathUtils.degToRad(SUN_UP);
 
 export function sunDirection(elevation = SUN_ELEVATION) {
   return new THREE.Vector3(

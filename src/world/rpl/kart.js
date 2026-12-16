@@ -30,7 +30,7 @@ import { setHouseColours } from '../streetkit.js';
 import { addTyreStacks } from '../../cars/tyrestacks.js';
 import { wrapBundles, wrapBlocks, SHINE } from './wraps.js';
 import { givingWall, looseTyres, tickWalls, mendWalls } from '../tln/tyredraw.js';
-import { smDeckLow, SM_WRAPS } from './supermoto.js';
+import { smDeckLow, smUnder, SM_WRAPS } from './supermoto.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import KERB_RUNS from './kerbs.json';
 import { kerbShapes, kerbBumps, kerbMesh } from './kerbs.js';
@@ -214,6 +214,9 @@ const KARTS = [];
 // stopped a car up on the deck, Martin 14 Dec 2026: "bridge has some invisible wall in the middle")
 for (let k = 2; k < 6; k++) KARTS.push([-16.6 + LANE[0] * 1.7 * k, 57.6 + LANE[1] * 1.7 * k]);
 for (let k = 0; k < 6; k++) KARTS.push([-11.2 + LANE[0] * 1.7 * k, 66.3 + LANE[1] * 1.7 * k]);
+// (none under the SUPERMOTO bridge or within 1.5 m of it: since its line moved east on 16 Dec 2026 it passes over row 1's
+// first three, and a solid box stops a car up on the deck too)
+for (let k = KARTS.length - 1; k >= 0; k--) if (smUnder(KARTS[k][0], KARTS[k][1], 2.3)) KARTS.splice(k, 1);
 const KART_YAW = Math.atan2(-LANE[1], LANE[0]);   // nose the way the grid runs (forward is local +x)
 // the teardrop flags on the grass outside the first bend's exit, beside the red and white kerb: [x, z] (his drone shot)
 const FLAGS = [[77.3, 71.9], [74.9, 85.9], [71.1, 99.0]];

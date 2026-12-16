@@ -79,12 +79,20 @@ DECK_FROM = (-47.5, 70.1)                              # where the bridge's line
 # ...and how far along that line the deck itself begins (Martin, a red line drawn on a picture from the paddock's ground up
 # to the deck over the pit lane: "is it possible to start the bridge later (following the red line)? so there would be more
 # jumps"): the course comes down the tabletop's far face to the paddock first, and the deck climbs from the ground there
-DECK_START = 19.5
-RAMP_TOP = 3.5                                         # m before the track's west edge the climb is done
-DECK_CORNER = (-27.8, 71.0)                            # where its two straights would meet, at the paddock's edge
-DECK_BEARING = 29.5                                    # degrees east of north: the long straight over the track
-DECK_R = 14.0                                          # m, the arc between them
-DECK_SHORT = 2.5                                       # m short of the tarmac's inner edge the bridge ends
+# ...and since 16 Dec 2026 (Martin, with a line drawn from further out on the gravel round to the jump: "move the entry of
+# the bridge a bit further out and the birdge itself will bend a bit and come at a new angle to the jump? jump still shoudl
+# land fairly straight ... (end poihnt still the same)", OK'd on supermoto_bridge_draft.jpg): the deck begins 8.5 m
+# earlier, on the gravel, and bends on itself (a wider arc), and its long straight turns 4.5 degrees to end where it did
+DECK_START = 11.0
+RAMP_TOP = 3.5                                         # m before the track's west edge the climb to CLEAR is done
+DECK_END = (6.70, 10.03)                               # where the deck ends (it ended here before: kept)
+DECK_BEARING = 25.0                                    # degrees east of north: the long straight over the track
+DECK_R = 24.0                                          # m, the arc between them
+# its crest (Martin, the same evening, a pink line over a picture of it: "it should reach a little bit higher than it does
+# now and then round down fairly quickly - to indoce a nice straight jump"): it climbs on past the track to CREST m more
+# than CLEAR's top CREST_PAST m past the track's east edge, rounds over within ROUND m and drops to the ground at the end
+CREST, CREST_PAST, ROUND = 1.2, 7.0, 2.0
+DECK_SHORT = 2.5                                       # m short of the tarmac's inner edge the bridge ended (DECK_END now)
 CLEAR = 3.5                                            # m, the underside over the tarmac to the ideal line (the bus is 3.3 m tall)
 SLAB = 0.35                                            # m, the deck's depth
 LOW = 2.6                                              # m, the underside over the track's far (east) edge
@@ -118,8 +126,9 @@ def kart(x, z):
 # ---- the bridge's line: straight, arc, straight
 br = math.radians(DECK_BEARING)
 d1 = np.array([math.sin(br), -math.cos(br)])                         # the long straight's way
-A, I = np.array(DECK_FROM), np.array(DECK_CORNER)
-d0 = (I - A) / np.hypot(*(I - A))
+A = np.array(DECK_FROM)
+d0 = np.array((-27.8, 71.0)) - A; d0 /= np.hypot(*d0)               # (along the last of the gravel, as it was)
+I = A + d0 * np.linalg.solve(np.array([d0, d1]).T, np.array(DECK_END) - A)[0]      # (where the two straights meet)
 turn = math.acos(float(np.clip(d0 @ d1, -1, 1)))                     # (to the left)
 T = DECK_R * math.tan(turn / 2)
 a0, a1 = I - d0 * T, I + d1 * T
@@ -133,13 +142,15 @@ while True:
     if abs(s) < hw + 0.15: break
     t += 0.05
 EDGE_T = t
-end = a1 + d1 * (EDGE_T - DECK_SHORT)
+end = np.array(DECK_END)
+print(f'the deck ends {EDGE_T - np.hypot(*(end - a1)):.2f} m short of the tarmac along its line')
+assert abs(np.hypot(*(end - a1)) - (EDGE_T - DECK_SHORT)) < 1.2
 line = [A + d0 * u for u in np.arange(0, np.hypot(*(a0 - A)), 0.5)]
 ang0 = math.atan2(a0[1] - centre[1], a0[0] - centre[0])
 for k in range(int(DECK_R * turn / 0.5) + 1):
     a = ang0 - k * 0.5 / DECK_R                                      # (a left turn with z south: the angle falls)
     line.append(centre + DECK_R * np.array([math.cos(a), math.sin(a)]))
-line += [a1 + d1 * u for u in np.arange(0.25, EDGE_T - DECK_SHORT, 0.5)] + [end]
+line += [a1 + d1 * u for u in np.arange(0.25, np.hypot(*(end - a1)) - 0.1, 0.5)] + [end]
 full_line = np.array(line)
 deck_line = full_line[int(round(DECK_START / 0.5)):]
 
@@ -148,8 +159,9 @@ edge_in = a1 + d1 * EDGE_T
 ctrl = [tuple(edge_in + d1 * 0.0)] + TARMAC + WAY
 free = np.array(ctrl)
 # (the bridge's own line is kept as it is: the curve is fitted through its points too, thinned to 2 m)
-allp = np.vstack([free, full_line[::4], full_line[-1:]])
-w = np.r_[np.ones(len(free)), np.full(len(full_line[::4]) + 1, 30.0)]
+thin = full_line[::4] if np.hypot(*(full_line[::4][-1] - full_line[-1])) > 0.5 else full_line[::4][:-1]
+allp = np.vstack([free, thin, full_line[-1:]])
+w = np.r_[np.ones(len(free)), np.full(len(thin) + 1, 30.0)]
 tck, _ = splprep([np.r_[allp[:, 0], allp[0, 0]], np.r_[allp[:, 1], allp[0, 1]]], w=np.r_[w, w[0]], s=len(allp) * 0.02, per=True, k=3)
 uu = np.linspace(0, 1, 20001)
 fx, fz = splev(uu, tck)
@@ -232,21 +244,25 @@ top, low = g_track + CLEAR + SLAB, g_track + LOW + SLAB
 PIT = s_w - 9.0                                           # the pit lane's west side, about (its tyre row)
 FOOT = 2.5                                                # m of the deck lying on the ground before it climbs (its rounding's room)
 g_foot = float(np.interp(FOOT, dcum, g))
-knots = [(-30, g[0]), (0, g[0]), (FOOT, g_foot), (s_w - RAMP_TOP, top), (s_mid + 1.5, top), (s_e + 1.5, low), (dcum[-1] - 3, g[-1] + 0.04), (dcum[-1], g[-1]), (dcum[-1] + 30, g[-1])]
+s_c = s_e + CREST_PAST
+g_c = float(np.interp(s_c, dcum, g))
+knots = [(-30, g[0]), (0, g[0]), (FOOT, g_foot), (s_w - RAMP_TOP, top), (s_c, top + CREST), (s_c + ROUND, top + CREST - 0.1 * ROUND), (dcum[-1] - 3, g[-1] + 0.04), (dcum[-1], g[-1]), (dcum[-1] + 30, g[-1])]
 fine = np.arange(-30, dcum[-1] + 30, 0.25)
 y = np.interp(fine, [k[0] for k in knots], [k[1] for k in knots])
 def run(v, m):
     k = np.ones(int(m / 0.25)) / int(m / 0.25)
     return np.convolve(np.pad(v, len(k), mode='edge'), k, mode='same')[len(k):-len(k)]
-# (the climb's foot is rounded over 5 m only, so that the deck leaves the ground where it begins; the rest over 12)
+# (the climb's foot is rounded over 5 m only, so that the deck leaves the ground where it begins; the climb over 12; the
+# crest over 4, so that it rounds down quickly; the landing's foot over 5 again)
 f_ = np.clip((fine - 8) / 6, 0, 1); f_ = f_ * f_ * (3 - 2 * f_)
-y = run(run(y, 3.0), 2.0) * (1 - f_) + run(run(y, 7.0), 5.0) * f_
+c_ = np.clip(1 - np.abs(fine - s_c) / 6, 0, 1) + np.clip((fine - (dcum[-1] - 8)) / 4, 0, 1); c_ = np.clip(c_, 0, 1); c_ = c_ * c_ * (3 - 2 * c_)
+y = run(run(y, 3.0), 2.0) * (1 - f_) + (run(run(y, 7.0), 5.0) * (1 - c_) + run(run(y, 2.5), 1.5) * c_) * f_
 DY = np.interp(dcum, fine, y)
 DY[0], DY[-1] = g[0], g[-1]
 grade = np.gradient(DY, dcum)
 print(f'the course: {LEN:.1f} m, {N} points; the bridge points {D0}..{D1} ({dcum[-1]:.1f} m), the gravel from point {G_FROM:.0f}')
 print(f'the bridge: ground {g[0]:.2f} m at its foot, {g_track:.2f} on the track, {g[-1]:.2f} at its far end; the track under it from {s_w:.1f} to {s_e:.1f} m along')
-for name, s in (('pit lane west', PIT), ('pit lane east', PIT + 5), ('track west edge', s_w), ('track middle', s_mid), ('track east edge', s_e)):
+for name, s in (('pit lane west', PIT), ('pit lane east', PIT + 5), ('track west edge', s_w), ('track middle', s_mid), ('track east edge', s_e), ('crest', s_c), ('crest + 6', s_c + 6), ('crest + 12', s_c + 12)):
     k = int(np.argmin(np.abs(dcum - s)))
     print(f'  {name:16s} {s:5.1f} m: top {DY[k] - g[k]:.2f} m over the ground, underside {DY[k] - g[k] - SLAB:.2f}')
 print(f'  steepest {grade.max() * 100:.1f} % up, {-grade.min() * 100:.1f} % down')
@@ -263,12 +279,12 @@ def trestles():
     main = [PIT - 1.2, s_e + 1.7]
     want = list(main)
     k = main[1]
-    while k + 11 < dcum[-1] - 5: k += 11; want.append(k)
+    while k + 8 < dcum[-1] - 4: k += 8; want.append(k)
     k = main[0]
-    while k - 9 > 4: k -= 9; want.append(k)
+    while k - 8 > 3: k -= 8; want.append(k)
     for s in sorted(want):
         j = int(np.argmin(np.abs(dcum - s)))
-        if DY[j] - g[j] < 1.3: continue
+        if DY[j] - g[j] < 0.9: continue
         d = DP[min(j + 1, len(DP) - 1)] - DP[max(j - 1, 0)]; d = d / np.hypot(*d)
         a = skew if s in main else d
         if a @ d < 0: a = -a

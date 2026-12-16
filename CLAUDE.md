@@ -955,7 +955,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   no program more; a material with a hook of its own is left plain). A dark blue-grey pole mirrors too, by its own slider
   (the look's `glasso`, OTHER GLASSY PARTS; he: "some house fronts and barriers have moved to glassy ... configure the reflection rate
   of the non-window parts"): a window is a pane darker than the painted front round it (the picture's coarse level there,
-  one read more where glass's colour is), and a surface with no picture or a front of that colour all over is the rest. And the
+  one read more where glass's colour is), and a surface with no picture or a front of that colour all over is the rest. A pane
+  bluer than the front round it counts too, and a pale sky-blue pane is glass (he: "on some building the windows are not
+  mirrored, but some parts around it are": Playtech's pale panes were too light for glass, and the darker blue-grey
+  tiles round them read as darker than the front's coarse level there, a halo round each window); only a pixel blue
+  itself is a window, so a wall beside a warm lit window is not. And the
   street lamps in the haze (`LAMP_HAZE`), `fogBlack` and the trees' shadows from their flat pictures (`FLAT_SHADE`) are
   the towns' looks' too (`RICH_TOWN`, Tartu and Tallinn): two programs more.
   And Rapla's greenery at Tallinn's two laps (Martin, 16 Dec 2026: "the nice rapla grass to velodrome and new trees and

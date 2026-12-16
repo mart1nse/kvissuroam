@@ -967,16 +967,22 @@ if (HAZE) {
     vec2 fsH = - vec2( viewMatrix[ 0 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
     fsH /= max( length( fsH ), 1e-3 );
     float fsC = max( dot( fsDir.xz, fsH ), 0.2 ), fsDeep = fsLen * fsC;
-    float fsZ0 = 3.0 * ( fsQ.x + 2.0 * fsQ.y ) + 1.5 - mod( fogPatch.z, 12.0 ), fsLit = 0.0, fsWs = 0.0, fsMin = 1.0;
-    // (a touch closer to the side than at first, so the rays' edges stay a little sharper: he, 16 Dec, "could the rays be
-    // just a very touch sharper")
-    vec2 fsSide = ( fsQ - 0.5 ) * 0.0015;
+    float fsZ0 = 3.0 * ( fsQ.x + 2.0 * fsQ.y ) + 1.5 - mod( fogPatch.z, 12.0 ), fsLit = 0.0, fsWs = 0.0;
+    // (each step reads the shadow a little to the side, a disc of some 0.8 m across the sun's way turned a step at a time,
+    // so the four pixels of a block and the six steps take 24 places of it: the leaves' fine dapple, a few centimetres
+    // in the shadow's picture, read at 24 points along a way of 70 m, lit one pixel's way and not its neighbour's, and
+    // the rays came out in blobs that broke off and picked up again (he, 16 Dec: "the path the light takes currently has
+    // darker and lighter parts ... if it gets through the tree branches and leaves, then it goes until the next obstacle
+    // or tarmac"). The light is the same all along the sun's own way in that picture, so a ray stays whole; what is
+    // averaged is across it, at the size of a gap between crowns.)
+    vec2 fsSide = ( fsQ - 0.5 ) * 1.6 * 0.8 / ( 2.0 * fogShade.y );
     for ( int i = 0; i < 6; i ++ ) {
       float z = fsZ0 + 12.0 * float( i );
       float w = smoothstep( 0.0, 12.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 12.0 + 0.5, 0.0, 1.0 );
       if ( w <= 0.0 ) continue;
       vec3 c = mix( fsA, fsB, min( z / fsC / max( fsLen, 1.0 ), 1.0 ) );
-      c.xy += fsSide;
+      float fsAng = 1.047 * float( i );
+      c.xy += mat2( cos( fsAng ), sin( fsAng ), - sin( fsAng ), cos( fsAng ) ) * fsSide;
       #ifdef USE_REVERSED_DEPTH_BUFFER
       c.z += 0.0015;
       #else
@@ -986,25 +992,23 @@ if (HAZE) {
       float fsR = fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
       fsLit += w * fsR;
       fsWs += w;
-      fsMin = min( fsMin, mix( 1.0, fsR, smoothstep( 0.2, 0.6, w ) ) );
     }
     // (the 2 x 2 block's mean, from the differences the card has between its pixels anyway; in uniform flow)
     fsLit -= dFdx( fsLit ) * ( fsQ.x - 0.5 );
     fsLit -= dFdy( fsLit ) * ( fsQ.y - 0.5 );
     fsWs -= dFdx( fsWs ) * ( fsQ.x - 0.5 );
     fsWs -= dFdy( fsWs ) * ( fsQ.y - 0.5 );
-    fsMin -= dFdx( fsMin ) * ( fsQ.x - 0.5 );
-    fsMin -= dFdy( fsMin ) * ( fsQ.y - 0.5 );
     float fsOn = step( 0.01, fogFactor );
     float fsN = max( fogNear, 0.0 ), fsW = clamp( ( fsReach * fsLen - fsN ) / max( min( fsLen, floor( fogFar ) ) - fsN, 1.0 ), 0.0, 1.0 );
     // (the fog in the shade darker, and towards the sun the lit air between the shadows a touch brighter, as fog
     // throws the light on forwards: how far the way leans to the sun from the shadow's depth along it, fogShade.z m a unit)
-    float fsL = fsWs > 0.01 ? fsLit / fsWs : 1.0;
+    float fsL = fsWs > 0.01 ? fsLit / fsWs : 1.0, fsL0 = fsL;
     fsL = mix( fsL, smoothstep( 0.05, 0.95, fsL ), 0.5 );
     // (rays from contrast: the sun's light the air throws is shown where shade lies along the way, so a gap between
     // crowns stands as a ray and an open road, lit all along, keeps its plain haze; he, 16 Dec: "if i crank the shadows
     // up, then through the trees it is nice, however if i get out of the trees it makes for ultra bright elements")
-    float fsCt = smoothstep( 0.08, 0.55, 1.0 - fsMin ), fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
+    // (by the mean's shade, smoothly: the least lit of six reads was all or nothing pixel by pixel and cut the rays)
+    float fsCt = smoothstep( 0.02, 0.3, 1.0 - fsL0 ), fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
     // The same shade and light in the other fog (he, of the fog shadows: "has the fog effect i was looking for for the
     // patchy fog part and basically for all fog ... move it to other fog"): the patchy fog's clouds (the share of this
     // pixel's fog they added) and the low clouds take it by how much of their way lies within the shadow's reach, not
@@ -1012,7 +1016,7 @@ if (HAZE) {
     float fsMul = 0.5 * fsSun * fsSun * fsSun * fsL * mix( 0.3, 1.0, fsCt ) - 0.4 * ( 1.0 - fsL );
     float fsBank = clamp( ( fogFactor - fbPre ) / max( fogFactor, 1e-3 ), 0.0, 1.0 );
     // (a soft ceiling on the brightening: up to two thirds more at most however far the slider goes; the shade is as it was)
-    float fsUp = fsOn * fogShade.x * mix( fsW, max( fsW, fsReach ), fsBank ) * fsMul, fsUc = fogShade.x * fsReach * fsMul;
+    float fsUp = fsOn * fogShade.x * mix( fsW, max( fsW, fsReach ), 0.5 * fsBank ) * fsMul, fsUc = fogShade.x * fsReach * fsMul;
     fogCol *= 1.0 + ( fsUp > 0.0 ? 0.65 * ( 1.0 - exp( - fsUp / 0.65 ) ) : fsUp );
     fsCloud = vec3( 1.0 + ( fsUc > 0.0 ? 0.65 * ( 1.0 - exp( - fsUc / 0.65 ) ) : fsUc ) );
     // (and the sun's light the lit air between the shadows throws towards the camera, added whatever the haze's own
@@ -1020,7 +1024,7 @@ if (HAZE) {
     // way within the reach is lit, more towards the sun, warm)
     float fsPh = 0.15 + 0.85 * fsSun * fsSun * fsSun;
     fsAdd = fsOn * fogShade.x * fsPh * fsL * min( fsLen, fogShade.y ) / fogShade.y * mix( fogColor, vec3( 1.0, 0.8, 0.55 ), 0.5 );
-    fsAdd *= ( 1.0 + 1.5 * fsBank * fogFactor + 1.5 * lcA * fsReach ) * mix( 0.12, 1.0, fsCt );
+    fsAdd *= ( 1.0 + 0.5 * fsBank * fogFactor + 1.5 * lcA * fsReach ) * mix( 0.12, 1.0, fsCt );
     // (and a soft ceiling: the added light eases towards 0.4 a channel, so a strong slider never burns a frame white)
     fsAdd = 0.4 * ( 1.0 - exp( - fsAdd / 0.4 ) );
   }

@@ -761,7 +761,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   much shade lies along the way (the six reads' least lit, averaged over the 2 x 2 block), a tenth of it where the way is
   lit all along, so an open road keeps its plain haze; both ease into a soft ceiling (the added light towards 0.4 a
   channel, the brightening to two thirds more), so no slider burns a frame white; and the lit share is drawn a little
-  harder and read nearer its own pixel's side ("the rays ... a very touch sharper"). No read more.
+  harder ("the rays ... a very touch sharper"). No read more.
+  Whole rays, not patches (he, the same afternoon, with a picture from Pirita's start: "the path the light takes currently has
+  darker and lighter parts ... if it gets through the tree branches and leaves, then it goes until the next obstacle or
+  tarmac. currently something is perhaps creating some cuts in the path"): the leaves' dapple is a few centimetres in the
+  shadow's picture, and 24 point reads of it along 70 m came out lit for one pixel and not its neighbour, in blobs. Each
+  read is set to the side across the sun's way now, a disc of some 0.8 m turned a step at a time, so a block's 24 reads
+  average a gap between crowns; along the sun's way the light is one value in that picture, so a ray stays whole. The
+  contrast that lets the rays add light goes by the mean's shade, smoothly (the least lit of the six reads was all or
+  nothing pixel by pixel and cut rays off), and the patchy fog's clouds lift the rays a third of what they did. A pass
+  over the screen that smears light along the sun's way was weighed and not built: it needs the fog's light alone in a
+  picture, which is a second drawing of the scene.
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider

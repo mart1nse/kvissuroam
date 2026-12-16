@@ -35,14 +35,11 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const BRIGHT = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap;
-uniform sampler2D tCloud;  // the clouds' own picture (src/cloudvol.js), laid over first, so a cloud before the sun hides its glow
-uniform float uCloud;
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uKnee;       // brightness (0..1, as shown) where the glow begins
 varying vec2 vUv;
 vec3 lit(vec2 uv) {
   vec3 c = texture2D(tMap, uv).rgb;
-  if (uCloud > 0.0) { vec4 k = texture2D(tCloud, uv); c = c * (1.0 - k.a) + k.rgb; }
   c *= c;                                       // (about linear light)
   float l = max(c.r, max(c.g, c.b)), k = uKnee * uKnee;
   return c * smoothstep(k, k + 0.35, l);
@@ -171,9 +168,6 @@ uniform sampler2D tBright; // the glow's second step: the bright parts at an eig
 uniform sampler2D tSoft, tSoft2; // the lens blur's soft copies: a quarter and an eighth (see SOFT)
 uniform float uDof, uFocus, uLenstype, uBtone, uBgrain; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
-uniform sampler2D tCloud, tDepth; // the clouds' picture (a quarter of the frame's width and height) and the frame's depths
-uniform float uCloud;      // 1 while the clouds' pass draws (src/cloudvol.js)
-uniform vec4 uCloudPx;     // one pixel of the clouds' picture (xy), the camera's near and far (zw)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
@@ -291,30 +285,6 @@ void main() {
         c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0 + 0.18 * dk);
       }
     }
-  }
-  // The clouds (src/cloudvol.js), drawn at a quarter of the width and height: each pixel takes the four nearest of
-  // their pixels as far as each was drawn at a depth like its own (a cloud stops at a crown's edge, not a pixel of
-  // theirs beyond it). One read where there is no cloud near, ten where there is.
-  if (uCloud > 0.0 && texture2D(tCloud, vUv).a > 0.002) {
-    float n = uCloudPx.z, f = uCloudPx.w;
-    float dc = n * f / (f - texture2D(tDepth, vUv).r * (f - n));
-    vec2 cp = vUv / uCloudPx.xy - 0.5, b = floor(cp), fr = cp - b;
-    vec4 acc = vec4(0.0), far = vec4(0.0);
-    float ws = 0.0, dmin = 1e9, dmax = 0.0;
-    for (int i = 0; i < 4; i++) {
-      vec2 o = vec2(float(i - (i / 2) * 2), float(i / 2));
-      vec2 uv = (b + o + 0.5) * uCloudPx.xy;
-      float wb = (o.x > 0.5 ? fr.x : 1.0 - fr.x) * (o.y > 0.5 ? fr.y : 1.0 - fr.y);
-      float dk = n * f / (f - texture2D(tDepth, uv).r * (f - n));
-      float wd = wb * exp(-abs(log(dk / dc)) * 6.0) + 1e-5;
-      vec4 k = texture2D(tCloud, uv);
-      acc += k * wd; ws += wd;
-      dmin = min(dmin, dk); if (dk > dmax) { dmax = dk; far = k; }
-    }
-    // (none of the four at this pixel's depth: a thin thing nearer than all of them, a banner's letters or a twig against
-    // the sky, has no cloud of theirs before it; a gap of sky among nearer things takes the farthest's)
-    vec4 k = ws > 2e-4 ? acc / ws : dc < dmin ? vec4(0.0) : far;
-    c = c * (1.0 - k.a) + k.rgb;
   }
 #ifdef DOF_SHOW
   gl_FragColor = vec4(vec3(1.0 - c0.a), 1.0); return;
@@ -451,7 +421,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const mesh = new THREE.Mesh(tri, null);
   mesh.frustumCulled = false;
   const v2 = () => ({ value: new THREE.Vector2() });
-  const bright = mat(BRIGHT, { tMap: { value: null }, tCloud: { value: null }, uCloud: { value: 0 }, uPx: v2(), uKnee: { value: look.knee } });
+  const bright = mat(BRIGHT, { tMap: { value: null }, uPx: v2(), uKnee: { value: look.knee } });
   const down = mat(DOWN, { tMap: { value: null }, uPx: v2() });
   const upM = mat(UP, { tMap: { value: null }, tBase: { value: null }, uPx: v2(), uSpread: { value: look.spread } });
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
@@ -459,7 +429,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(),
-    tCloud: { value: null }, tDepth: { value: null }, uCloud: { value: 0 }, uCloudPx: { value: new THREE.Vector4(1, 1, 0.3, 1000) }, uSharp: { value: 0 }, uTime: { value: 0 },
+    uSharp: { value: 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
@@ -507,9 +477,9 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   // tile's colours and depths back to memory when another picture is drawn into next: said so, the depths are not
   // written. (Without edge smoothing only: with it three.js says the same as it brings the samples together.)
   const gl = renderer.getContext(), DEPTH = [gl.DEPTH_ATTACHMENT];
-  // (the clouds' pass, src/cloudvol.js, given by the page with `clouds`: the frame's depths are kept for it then)
+  // (the clouds' pass, src/cloudvol.js, given by the page with `clouds`: drawn before the scene, which has its sheet)
   let clouds = null;
-  const spent = () => { if (!samples && !clouds && gl.invalidateFramebuffer) try { gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH); } catch { /* the depths are kept: no harm */ } };
+  const spent = () => { if (!samples && gl.invalidateFramebuffer) try { gl.invalidateFramebuffer(gl.FRAMEBUFFER, DEPTH); } catch { /* the depths are kept: no harm */ } };
   let on = true, glow = true, t = 0;
   const api = {
     get on() { return on; }, set on(v) { on = !!v; },
@@ -544,16 +514,9 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     // how much the frame is stretched to the screen now (1: not)
     get stretched() { return up * shrink / scale; },
     frame,
-    // The clouds' pass (src/cloudvol.js), given once: the frame's depths are kept in a picture of their own from then on
-    // (4 bytes a pixel), which the pass and the finish read.
+    // The clouds' pass (src/cloudvol.js), given once
     get clouds() { return clouds; },
-    set clouds(c) {
-      if (clouds || !c) return;
-      clouds = c;
-      frame.depthTexture = new THREE.DepthTexture(Math.max(4, w), Math.max(4, h));
-      frame.resolveDepthBuffer = true;
-      frame.dispose();
-    },
+    set clouds(c) { if (!clouds && c) clouds = c; },
     // what the scene's own drawing is drawn into this frame (the smoke's point sizes go by its height)
     get height() { return h; },
     // the uniforms by name, for trying a grade in the console: __game.look.set({ glow: 0.8 })
@@ -576,19 +539,19 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
       DOF.x = dof ? 1 : 0; DOF.z = 1 + Math.max(0, look.droad ?? 2);
       const clearA = renderer.getClearAlpha();
       if (dof) renderer.setClearAlpha(0);
+      // (the clouds' small picture first: the scene's own sheet lays it in, shown for this drawing alone)
+      const cl = clouds && clouds.on && clouds.ready;
+      if (cl) {
+        info.autoReset = false; renderer.shadowMap.autoUpdate = false;
+        try { camera.updateMatrixWorld(); clouds.frame(camera, scene.fog); clouds.draw(w, h, pass); clouds.sheet.visible = true; }
+        finally { info.autoReset = reset; renderer.shadowMap.autoUpdate = shadows; }
+      }
       renderer.setRenderTarget(frame);
-      try { renderer.render(scene, camera); } finally { DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); }
+      try { renderer.render(scene, camera); } finally { DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); if (clouds) clouds.sheet.visible = false; }
       spent();
       // (the passes: counted with the frame's own pieces, and no shadow pass of their own)
       info.autoReset = false; renderer.shadowMap.autoUpdate = false;
       try {
-        const cl = clouds && clouds.on && clouds.ready ? 1 : 0;
-        if (cl) { clouds.frame(camera, scene.fog); clouds.draw(frame.depthTexture, w, h, pass); }
-        bright.uniforms.uCloud.value = cl; fin.uniforms.uCloud.value = cl;
-        if (cl) {
-          bright.uniforms.tCloud.value = fin.uniforms.tCloud.value = clouds.target.texture; fin.uniforms.tDepth.value = frame.depthTexture;
-          fin.uniforms.uCloudPx.value.set(1 / clouds.target.width, 1 / clouds.target.height, camera.near, camera.far);
-        }
         let from = dn[dn.length - 1];
         if (glow) {
           bright.uniforms.tMap.value = frame.texture; bright.uniforms.uPx.value.set(1 / w, 1 / h);

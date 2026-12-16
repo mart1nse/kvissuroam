@@ -142,6 +142,10 @@ enough to make that happen at DRIVE.
   own, 40 at once at most. A near form that takes a far one's place must ask `warm.holding(near)` (as `parked.js` does),
   or it would flash haze where the far one stood. A see-through fade was weighed and is not free (another program each,
   or a `discard` in every program, which costs every opaque pixel its early depth test).
+  A thing drawn only near (`userData.within`) or a piece of copies sends its buffers (the copies' places and colours
+  too) as the warmer lets it in, about 3 MB a frame with the rest (`aheadOf`, 16 Dec 2026 night): before, they went to
+  the card in the drawing that first showed it, out on the lap (Rapla's KART drawn lap: 11.6 MB inside drawings, the
+  tall grass 3.9 of it; 6.4 and 0 after). Nothing to do for it in new code.
 - Many small rectangles on a canvas (bricks, grains, pebbles): `pixelSheet` / `paintBricks` in
   `src/world/houseskin.js`, not thousands of `fillRect`. Boxes into a `Parts`: `p.box(w, h, d, hex, x,
   y, z, yaw)`. Ground textures: `groundTextures()` in `arhitekti.js`, shared by all places.

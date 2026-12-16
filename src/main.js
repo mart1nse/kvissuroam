@@ -4918,7 +4918,10 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   const near = smooth(closeMix);
   // (the regular chase 10 cm further back and a fifth more pull-back with speed, Martin 15 Dec: "move it 10cm more back
   // and allow it to go more out when speed increases. allow 20% more than now"; CLOSE kept as it was)
-  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.7 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.285 * near);
+  // (CLOSE a touch further back and higher, and more pull-back with speed, Martin 16 Dec: "the nearer chase cam, lets bring
+  // it just a touch higher and more far away. also increase the distance a bit when speed is growing": 0.715 to 0.75 of
+  // the distance, the speed's share 0.5 to 0.7 of the chase's, the eye a tenth lower where it was a seventh)
+  const wantDist = (6.4 + 0.1 * (1 - near) + (cs.dist ?? 0) + (Math.min(speed, 55) * 0.035 + Math.min(speed, 70) * 0.075) * (1.2 - 0.5 * near)) * (1 + 0.45 * pm) * (1 - 0.3 * camRoof) * (1 - 0.25 * near);
   const top = tg.y + (tg.inWater ? Math.min(3, tg.waterTime) : 0);
   // how steeply the ground falls away ahead (positive downhill), read off the ground itself
   if (!tg.airborne && !tg.inWater) {
@@ -4942,7 +4945,7 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   camTop0 = top;
   // downhill the rig tips forward with the slope and a little past it, so the car does not hide the road
   const down = Math.max(0, camSlope);
-  const eye = (2.35 + (cs.up ?? 0)) * (1 - 0.14 * near), eyeLook = (1.15 + (cs.look ?? 0)) * (1 - 0.12 * near);
+  const eye = (2.35 + (cs.up ?? 0)) * (1 - 0.1 * near), eyeLook = (1.15 + (cs.look ?? 0)) * (1 - 0.12 * near);
   camPos.set(tg.x - cx * camDist, camY + eye + (1.9 - eye) * camRoof + camDist * down * 1.35 * (1 - camRoof), tg.z - cz * camDist);
   // (kept over the ground under it; in a tunnel not lifted by the deck beside it, and kept under the ceiling)
   const floor = world.heightAt(camPos.x, camPos.z) + 0.9, ceil = camRoof > 0 ? roofOver(camPos.x, camPos.z) : Infinity;

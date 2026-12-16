@@ -772,6 +772,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   nothing pixel by pixel and cut rays off), and the patchy fog's clouds lift the rays a third of what they did. A pass
   over the screen that smears light along the sun's way was weighed and not built: it needs the fog's light alone in a
   picture, which is a second drawing of the scene.
+  The sky has the same rays (`FSKY` in `src/world/sky.js`, `skyRaysPut` in `src/main.js`; `?skyrays=0`; he, the same
+  evening, with a recording of Pirita's woods: "the rays seem to be cut"): the six reads were only in the fog before a
+  surface, so a ray stopped at every gap of sky between the trunks. The sky's program reads the sun's shadow picture
+  through uniforms of its own (the program is made once at the start, no program more), adds light only where shade lies
+  along its way (an open sky lit all along stays as it is) and by the haze's share within the reach. And the shadow's box
+  moves with the car by whole texels of its picture (`snapSun`; `?shadowsnap=0`): it slid by fractions of one, and every
+  leaf's dapple shimmered from frame to frame on the ground and in the fog ("a stuttery fog").
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider

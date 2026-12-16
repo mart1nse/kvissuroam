@@ -118,12 +118,15 @@ void main() {
   // the sun, fading into the sky's own colours as they lie further off
   if (uEnv < 0.5 && lowCloud.x > 0.0 && h > 0.002) {
     float far = (lowAt.y + lowCloud.y * 0.15 - cameraPosition.y) / h;
-    float a = lcCover(cameraPosition, d, 0.0, 4000.0) * (1.0 - smoothstep(700.0, 3000.0, far));
+    float a = lcCover(cameraPosition, d, 0.0, 6000.0) * (1.0 - smoothstep(1200.0, 5000.0, far));
     // (their own colours, as the evening's cloud band has: lilac grey on the shaded side, peach towards the sun, a
     // touch greyer than the band; the haze's colour reaches the frame through the surfaces' tone and exposure, which
     // the sky does not take, so it would stand dark here)
     vec3 lc = mix(mix(vec3(0.52, 0.40, 0.62), vec3(0.62, 0.46, 0.52), uAmber), mix(vec3(1.0, 0.68, 0.56), vec3(1.0, 0.72, 0.46), uAmber), toSun * toSun);
-    lc = mix(lc, vec3(dot(lc, vec3(0.3, 0.55, 0.15))), 0.3) * (0.9 + 0.25 * smoothstep(0.0, 0.3, h));
+    lc = mix(lc, vec3(dot(lc, vec3(0.3, 0.55, 0.15))), 0.1) * (0.95 + 0.25 * smoothstep(0.0, 0.3, h));
+    // (and the sky's own colour round them, so they are of the evening, not grey; he: "color is very grey, can the sky
+    // color perhaps be brought up a bit")
+    lc = mix(lc, col * 1.08 + 0.04, 0.45);
     col = mix(col, lc, a);
   }
   #endif

@@ -55,6 +55,7 @@ const ROWS = [
   ['lowc', 'LOW CLOUDS', 0, 3, 0.05],
   ['lowh', 'CLOUD HEIGHT', 5, 120, 1],
   ['lowt', 'CLOUD SEE-THROUGH', 0, 1, 0.05],
+  ['highc', 'HIGH CLOUDS', 0, 3, 0.05],
   ['sunh', 'SUN HEIGHT', 10, 70, 1],
   ['bhaze', 'BACK-SUN HAZE', 0, 2, 0.05],
   ['bcool', 'BACK-SUN HAZE COOL', 0, 1, 0.02],

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
 import { createLook, DOF } from './look.js';
+import { LED_LOOK } from './fogblack.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE } from './reflect.js';
 import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
@@ -1311,12 +1312,15 @@ scene.environmentIntensity = 0.9;
 const REFLECT_THIN = { ground: 25, far: 120, small: 0.03 };
 const REFLECT_THIN_PHONE = { ground: 15, far: 80, small: 0.05 };
 const groundUnder = (x, z) => (world?.ready(x, z) ? world.heightAt(x, z) : NaN);
+// (the LEDs three times as bright in a look as in the frame at Rapla: LED_LOOK in src/fogblack.js; ?ledlook=1 as before)
+const LED_GAIN = RAPLA && !/[?&]ledlook=1/.test(location.search) ? 3 : 1;
 const lookRound = (cam, draw) => {
   const me = model?.group, meOn = !!me && me.visible, skyOn = sky.visible;
   if (me) me.visible = false;
   sky.visible = false;
   treesFlat(true);
-  try { haze.aside(cam, REFLECT_PHONE ? REFLECT_THIN_PHONE : REFLECT_THIN, draw); } finally { treesFlat(false); sky.visible = skyOn; if (me) me.visible = meOn; }
+  LED_LOOK.value = LED_GAIN;
+  try { haze.aside(cam, REFLECT_PHONE ? REFLECT_THIN_PHONE : REFLECT_THIN, draw); } finally { LED_LOOK.value = 1; treesFlat(false); sky.visible = skyOn; if (me) me.visible = meOn; }
 };
 
 // The picture is drawn at the size of its own box on the page, and follows that box, not only the window's resize

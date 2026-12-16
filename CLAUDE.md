@@ -683,7 +683,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   handful parts, the air slows them, and fewer points are thrown than before. A driven wheel that spins in water throws a tail of it back from
   under itself, with earth in it on grass and gravel, standing still too (he: "if wheelspin, something needs to be
   thrown out under the wheels as well? so rwd cars from rear"; the axle's `slipVF` / `slipVR`). Fewer on the lower rungs (`applyFx`), the player's own car only, not in
-  the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`.
+  the looks the paint mirrors. Another track's standing water gets its splashes from that file with its own `depth`. The lawn's wet patches (the look's
+  `dew`) throw half a puddle's water and a mist (he, 16 Dec: "the damp grass looks like puddles in many cases, possible to
+  bring the splash effect up there too?"): the page keeps the ground's detail sheet's values (`detailAt` in
+  `src/world/terrain.js`) and reads it as the ground's program does.
 - The player's car wet and dirty as it drives (`src/cars/carwet.js`; `?carwet=0`; Martin, 15 Dec 2026: "some drops on
   the back and even sth on the roof ... accoun tthe gravel track to the same scenario", "dirty only on gravel, lets keep
   the tarmac part wet but not dirty"): four zones (the back, climbing the boot as it gets wetter; the roof; the lower
@@ -765,6 +768,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   on: "squares around lamps"): the lens blur reads each pixel's distance from that alpha, and three.js's additive blending
   added the glow's own alpha there, so a lamp's rectangle read as right at the camera and stood sharp in the blurred haze.
   `fogBlack` does it for an additive material it is given; the lamps' rays (`src/world/lightrays.js`) call it themselves.
+  What glows of its own is three times as bright in the car's look round at Rapla as in the frame (`LED_LOOK` in the same
+  file, set by `lookRound` in `src/main.js`; `?ledlook=1` as before; he: "bring up the intensity of the leds in mirroring
+  scenarios like track, puddles and car"): the kart track's neon tubes (`ledMat`) and every `fogBlack` glow, so the paint,
+  the pools and the tarmac's film, which all read that picture, show them brighter. A uniform, no program more.
 - The street lamps in the haze (`LAMP_HAZE` in `src/world/props.js`; `?lamphaze=0`; he, that evening: "could street
   lights play a bit with the haze as well?"): round each lit head a soft glow facing the camera and under it rays of
   light to the ground (an hour on: "make the more directional so that light up as a gradient to more far away as a ray
@@ -775,7 +782,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   face away half the time, and the first cone of that evening never showed. Their pools of light on the ground go
   through `fogBlack` there. The kart track's neon tubes throw the same rays in their own pastel (`?lamprays=0`). A lamp with others within 45 m of it in
   its piece fades out from 50 to 240 m away, wholly from three neighbours on, a lone one stays (he, of a street's row piling
-  up at its end: "they all combine and look to be like the sun ... some lonely ones would be fine to keep"; `crowd`).
+  up at its end: "they all combine and look to be like the sun ... some lonely ones would be fine to keep"; `crowd`). All of it softer since 16 Dec 2026 (he: "reduce the lamp
+  rays effects globally"): the rays a half, the glow round a head three quarters, the kart track's tubes' rays at 0.6
+  where they were 1.2 ("you can reduce the light rays effect in the kart track").
 - Neon lamp posts round the kart track (`src/world/rpl/lamps.js`; `?lamps=0`; he: "add some neony lamp posts in some
   places around the track, so it would enhance the mirroring from the car's roof. currently if i drive under the start
   line, there is just the exactly nice effect"): a dark post every 60 m, inside the bends and in turn along the

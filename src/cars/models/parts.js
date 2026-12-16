@@ -316,13 +316,15 @@ export function tyreAndRim(R, width, rimR, { lip = 'alloy', disc = 0.74, caliper
   // (hubTo: where the hub's drum ends, for a face dished in further than the usual hw * 0.7)
   const hubEnd = hubTo ?? hw * 0.7, hubLen = hubEnd + hw * 0.1;
   s.add(fromGeo(new THREE.CylinderGeometry(rimR * 0.3, rimR * 0.34, hubLen, 20), { p: [hubEnd - hubLen / 2, 0, 0], r: [0, 0, -Math.PI / 2] }, 'darkalloy'));
-  // brake caliper (palette name) clamped over the disc
-  if (caliper) s.add(caliperSoup(width, rimR, caliper));
+  // brake caliper (palette name) clamped over the disc: kept apart on the soup (`s.caliper`), and assembleCar hangs
+  // it on the steering hub, not on the spinning wheel (a caliper is bolted to the upright and never turns)
+  if (caliper) s.caliper = caliperSoup(width, rimR, caliper);
   return s;
 }
-// The caliper alone: an arc of blocks round the back of the disc. Inside `tyreAndRim` it is part of the wheel and
-// turns with it; a car that wants it to stand still (the Murciélago's green ones, Martin 7 Dec 2026: "the green
-// calipers should be stationary") builds its wheel without one and hands this to assembleCar as `wheel.fixed`.
+// The caliper alone: an arc of blocks round the back of the disc. It never turns with the wheel (Martin, 7 Dec 2026,
+// the Murciélago: "the green calipers should be stationary"; 16 Dec, the GT3 RS: "brake calipers move with the car,
+// should be stationary"): `tyreAndRim` keeps it as `soup.caliper`, or a car hands it to assembleCar as `wheel.fixed`,
+// and either way it hangs on the steering hub.
 export function caliperSoup(width, rimR, caliper) {
   const s = new Soup(), hw = width / 2;
   for (let k = -2; k <= 2; k++) {

@@ -1252,3 +1252,17 @@ told that only Audru had it: "yes it should be like audru, make this a default f
   on grass: 46 m against 40 for the 190E, 44 against 36 for the LFA), the same to the last figure as Audru's way, and
   nothing changes with all four on one ground. A change to how a wheel's ground reaches the physics runs it, and
   `node tools/audru-verge-test.mjs`.
+
+## A car's model: what turns and what does not (16 Dec 2026)
+Martin, of the GT3 RS: "brake calipers move with the car, should be stationary (this actually might be regular mistake -
+review others and add as build guidance fo future cars)". Five cars had them in the spinning wheel (LFA, M3, Carrera GT,
+Focus, Impreza), the GT3 RS the sixth; only the Murciélago's stood still.
+- A brake caliper is bolted to the upright: it steers with the wheel and never turns with it. `tyreAndRim(..., { caliper })`
+  keeps it apart as `soup.caliper`, and `assembleCar` hangs it on the wheel's `steer` node, behind the axle at the front
+  and ahead of it at the rear (or hand it over as `wheel.fixed`). Never `s.add` a caliper, or anything else that stands
+  still on a real car (a mud flap, a brake duct, an arch liner), into the wheel's soup: that soup is the `spin` node.
+- Lettering and badges on a scanned body are checked on both sides as read from outside: a scan often has one side a
+  mirror copy of the other (the GT3 RS's left "GT3 RS" read backwards). The fix is in the body picture, flipped in place
+  along the car's length, not a mirrored copy of the other side.
+- Glass on a scanned body is a dark area of the body picture: grey bits left in it (the scan's interior painted through)
+  show as patches in the windscreen. Look at the glass from above and in front before the car ships.

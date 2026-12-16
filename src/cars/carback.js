@@ -1,10 +1,10 @@
 // How much of the mirror a car kind's whole back end takes (boot lid, rear deck, rear window, tail lamps, bumper), on
 // top of carFacing's shares for every car (src/reflect.js). Martin, 15 Dec 2026: "lets add a 0.5x rear boot and lid
 // and trunk (so the whole back end) mirror multiplier to some of the cars for which it makes the situation a bit worse:
-// passat, mazda, crv, rav4, carrera gt, enyaq". `?carback=0` every car alike.
+// passat, mazda, crv, rav4, carrera gt, enyaq"; 16 Dec: "add the gt3 to the list" (the GT3 RS). `?carback=0` every car alike.
 // A kind not listed takes 1. Read by the physical materials' shared hook as they are compiled (userData.carBack).
 
-export const CAR_BACK = { passat: 0.5, mazda6: 0.5, crv: 0.5, rav4: 0.5, cgt: 0.5, enyaq: 0.5 };
+export const CAR_BACK = { passat: 0.5, mazda6: 0.5, crv: 0.5, rav4: 0.5, cgt: 0.5, enyaq: 0.5, gt3rs: 0.5 };
 
 // a built car of this kind: its physical materials say so; one shared by every car (the kit's paint and glass) is
 // given a copy of this kind's own first, kept for its next build as the kit's tints are

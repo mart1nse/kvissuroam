@@ -10,7 +10,20 @@ import { RICH_LOOK, RICH_TOWN } from './city.js';
 
 export function fogBlack(m) {
   if (!RICH_LOOK && !RICH_TOWN) return m;
+  if (m.blending === THREE.AdditiveBlending) keepAlpha(m);
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace(/fogColor/g, 'vec3( 0.0 )')); };
   m.customProgramCacheKey = () => 'fog-black';
+  return m;
+}
+
+// Added light leaves the frame's alpha as it is (Martin, 16 Dec 2026, a Rapla street with the lens blur on: "see pic,
+// squares around lamps"): the lens blur reads how far each pixel is from the frame's alpha (main.js's fog lines), and
+// three.js's additive blending adds the glow's own alpha there too, so a lamp's whole rectangle read as right before
+// the camera and stood sharp as a box in the blurred haze. The colour is added as before; the alpha is kept.
+export function keepAlpha(m) {
+  m.blending = THREE.CustomBlending;
+  m.blendEquation = THREE.AddEquation;
+  m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneFactor;
+  m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
   return m;
 }

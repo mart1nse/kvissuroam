@@ -839,7 +839,8 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
 // low down than high over the camera, and the fog that pixel gets is raised to that thickness (a bank) or thinned
 // (a gap). Nothing drawn, no picture, no new program: one uniform every material shares (`FOG_PATCH`, the same object in
 // all of them, so the page sets it once a frame), and its lines run only when the slider is over 0.
-const FOG_PATCH = { x: HAZE && RAPLA ? 0.6 : 0, y: 0 };
+const FOG_PATCH = { x: HAZE && RAPLA ? 0.6 : 0, y: 0, z: 0 };   // (z: the steps' planes, metres driven along the heading, see fogBanks)
+let fogWas = null;
 // (the trees' shadows through the fog, below: x how strongly, set by the look's `fshadow` while the sun's shadow is on
 // and the rung keeps the effects, see applyFx; y how far along the way the shadow's picture is read, m)
 const FSHADOW = { value: 1, on: !/[?&]fogshade=0/.test(location.search) };      // (?fogshade=0 without)
@@ -849,7 +850,7 @@ if (HAZE) {
   THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvFogView = mvPosition.xyz;');
   THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('varying float vFogDepth;', `varying float vFogDepth;
   varying vec3 vFogView;
-  uniform vec2 fogPatch;
+  uniform vec3 fogPatch;
   float fogNoise( vec2 p ) {
     vec2 i = floor( p ), f = fract( p );
     f = f * f * ( 3.0 - 2.0 * f );
@@ -886,7 +887,7 @@ if (HAZE) {
     vec2 fh = - vec2( viewMatrix[ 0 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
     fh /= max( length( fh ), 1e-3 );
     float c = max( dot( dir.xz, fh ), 0.15 ), deep = len * c;
-    float ph = mod( dot( cameraPosition.xz, fh ), 24.0 ), tau = 0.0;
+    float ph = fogPatch.z, tau = 0.0;
     for ( int i = 0; i < 9; i ++ ) {
       float z = 24.0 * float( i + 1 ) - ph;
       float w = smoothstep( 0.0, 24.0, z ) * ( 1.0 - smoothstep( 168.0, 216.0, z ) ) * clamp( ( deep - z ) / 24.0 + 0.5, 0.0, 1.0 );
@@ -901,7 +902,7 @@ if (HAZE) {
   // into the frame's alpha (1 at the camera, less the farther), which nothing else reads, while the frame itself is drawn with the blur on (DOF.x).
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogDof = { value: DOF }; }
   THREE.UniformsLib.fog.fogDof = { value: DOF };
-  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec2 fogPatch;', 'uniform vec2 fogPatch;\n  uniform vec4 fogDof;');
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogPatch;', 'uniform vec3 fogPatch;\n  uniform vec4 fogDof;');
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
   #ifdef OPAQUE
   #ifdef DOF_GROUND
@@ -921,7 +922,7 @@ if (HAZE) {
   // shadow is on (FOG_SHADE_OK is said inside the shadow's own block), so no program is added; nothing drawn.
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogShade = { value: FOG_SHADE }; }
   THREE.UniformsLib.fog.fogShade = { value: FOG_SHADE };
-  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec2 fogPatch;', 'uniform vec2 fogPatch;\n  uniform vec3 fogShade;');
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogPatch;', 'uniform vec3 fogPatch;\n  uniform vec3 fogShade;');
   // (the camera's own place in the shadow's picture, worked out where the vertex already has the shadow's matrix)
   THREE.ShaderChunk.shadowmap_pars_vertex = THREE.ShaderChunk.shadowmap_pars_vertex.replace('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#define FOG_SHADE_V');
   THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\t#ifdef FOG_SHADE_V\n\tvFogShadeCam = ( directionalShadowMatrix[ 0 ] * vec4( cameraPosition, 1.0 ) ).xyz;\n\t#endif');
@@ -960,9 +961,22 @@ if (HAZE) {
 let fogShadeOn = false;
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
 // the haze of the place round (x, z) for this frame's camera, once a frame
+// The patchy fog's steps stand on planes across the camera's level heading that stay where they are as the camera goes
+// forward: the metres it went along its heading since the last frame move them back (FOG_PATCH.z, kept under 24). Read
+// off the world's coordinates in the program instead, a turn of half a degree two or three kilometres from the map's
+// middle swept them a whole step (Martin, 16 Dec 2026, on Toomemägi: "some blinking happening").
+function fogOdo() {
+  const p = camera.position, e = camera.matrixWorld.elements, hl = Math.hypot(e[8], e[10]) || 1;
+  if (fogWas) {
+    const dx = p.x - fogWas.x, dz = p.z - fogWas.z;
+    if (dx * dx + dz * dz < 2500) FOG_PATCH.z = (((FOG_PATCH.z - (dx * e[8] + dz * e[10]) / hl) % 24) + 24) % 24;
+    fogWas.x = p.x; fogWas.z = p.z;
+  } else fogWas = { x: p.x, z: p.z };
+}
 function placeHaze(x, z) {
   if (!HAZE) return;
   FOG_PATCH.y = (performance.now() / 1000) % 4000;           // (the patchy fog's wind)
+  fogOdo();
   { const c = lights.sun.shadow.camera; FOG_SHADE.y = c.right; FOG_SHADE.z = c.far - c.near; }      // (the fog shadows' reach and depth)
   const smooth = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   const e = HAZE.town ? 0 : smooth((Math.hypot(x - HAZE.x, z - HAZE.z) - HAZE.r0) / (HAZE.r1 - HAZE.r0));
@@ -1101,7 +1115,8 @@ const LOOK_OPTS = {
   // (and his third, 17:12, with the fog, the dust's size and the leaves: "new defaults")
   // (his line of 14 Dec 23:35 Tallinn: "also new defaults")
   // (his line of 15 Dec 10:02: "new defaults", the haze in to 270 m with the far trees kept to 450)
-  2: 'glow:0.25,blur:0.85,haze1:270,haze2:450,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012',
+  // (his line of 16 Dec 10:31: "new rapla defaults", with the lens blur, the haze in to 200 m and far trees to 340)
+  2: 'glow:0.25,blur:0.85,dof:0.4,lenstype:0,btone:0.6,bgrain:1,haze1:200,haze2:340,ftone:0.65,streak:1.2,gloss:0.1,lgloss:0.85,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0,fdark:0.2,fsat:1,fgrain:0.05,fpatch:0.85,fshadow:1,bhaze:0.9,bcool:0.12,dust:1.9,speck:0.1,leaves:1,autumn:1.45,bare:1.5,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.9,spread:0.3,green:0.3,grain:0.012',
 };
 // (the Audru circuit's trial, ?rich=1 in Pärnu: Martin's line of 15 Dec 2026 10:02 Tallinn, "new defaults. also do the
 // implementation now in audru too", with two values of its own for open fields and a start that faces the sun: the haze

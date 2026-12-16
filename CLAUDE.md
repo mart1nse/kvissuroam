@@ -723,8 +723,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   affect you once you drive into it (sort of brushes away to one side etc.)"). The steps along the way to each pixel
   stand on planes fixed in the world, 24 m apart across the camera's level heading, up to 216 m, a plane fading in at
   the far end and out at the near one (he, with a recording at speed: "it seems to be fading in and out, almost
-  pulsing": steps that went with the camera found a cloud in one frame and the air beside it in the next). A march
-  through a volume seen from a moving camera is always made that way. About 70 noise reads a fogged pixel at most:
+  pulsing": steps that went with the camera found a cloud in one frame and the air beside it in the next). The planes move back by the metres the camera
+  went along its heading (`FOG_PATCH.z`, `fogOdo`), not by its place in the world: read from that, a turn of half a
+  degree three kilometres from the map's middle swept them a whole step (he, on Toomemägi: "some blinking happening").
+  A march through a volume seen from a moving camera is always made that way. About 70 noise reads a fogged pixel at most:
   the slider is what it costs. One uniform object shared by all materials (`fogPatch`, put into
   `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
   earlier reads 0 and stays plain); the lines skip themselves at 0.
@@ -759,6 +761,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   into the haze towards black, not towards the fog's colour (`fogBlack` in `src/fogblack.js`, pages with the richer
   look only): three.js's fog added the haze's colour over the glow's whole rectangle, a pale box round every arrow.
   A new additive glow on such a page goes through it.
+  And added light keeps the frame's alpha as it is (`keepAlpha` in the same file; Martin, 16 Dec 2026, with the lens blur
+  on: "squares around lamps"): the lens blur reads each pixel's distance from that alpha, and three.js's additive blending
+  added the glow's own alpha there, so a lamp's rectangle read as right at the camera and stood sharp in the blurred haze.
+  `fogBlack` does it for an additive material it is given; the lamps' rays (`src/world/lightrays.js`) call it themselves.
 - The street lamps in the haze (`LAMP_HAZE` in `src/world/props.js`; `?lamphaze=0`; he, that evening: "could street
   lights play a bit with the haze as well?"): round each lit head a soft glow facing the camera and under it rays of
   light to the ground (an hour on: "make the more directional so that light up as a gradient to more far away as a ray

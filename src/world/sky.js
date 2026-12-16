@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RAPLA, PARNU, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { DOF } from '../look.js';
+import { LOW, LOW_AT, LOW_GLSL } from '../lowcloud.js';
 
 // Midsummer "white night" evening sun in the north-west, vaporwave style. 310 degrees is where a real
 // midsummer sun stands this low at Tartu and Tallinn (about 308 at 5.5 degrees up; 338 was below the horizon).
@@ -48,6 +49,9 @@ uniform float uEnv;   // 1 when rendering the reflection probe (no stripes / sta
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 uniform float uAmber;  // the pink and lilac warmed towards amber (0: as it was)
 uniform vec2 uDof;    // the lens blur's switch (src/look.js DOF): x 1 while the frame is drawn with it
+#ifdef LOWC
+${LOW_GLSL}
+#endif
 #ifdef CLOUDS
 uniform float uCloud;  // how much of the evening's cloud band shows (0: none)
 // (smooth noise that comes round again after per cells across, so the band has no seam round the sky)
@@ -109,6 +113,20 @@ void main() {
     col += vec3(1.0, 0.45, 0.6) * 0.35 * (1.0 - smoothstep(R, R * 1.6, ang));
   }
 
+  #ifdef LOWC
+  // Low clouds over the trees where nothing stands before the sky (src/lowcloud.js): the haze's colour, lit towards
+  // the sun, fading into the sky's own colours as they lie further off
+  if (uEnv < 0.5 && lowCloud.x > 0.0 && h > 0.002) {
+    float far = (lowAt.y + lowCloud.y * 0.15 - cameraPosition.y) / h;
+    float a = lcCover(cameraPosition, d, 0.0, 4000.0) * (1.0 - smoothstep(700.0, 3000.0, far));
+    // (their own colours, as the evening's cloud band has: lilac grey on the shaded side, peach towards the sun, a
+    // touch greyer than the band; the haze's colour reaches the frame through the surfaces' tone and exposure, which
+    // the sky does not take, so it would stand dark here)
+    vec3 lc = mix(mix(vec3(0.52, 0.40, 0.62), vec3(0.62, 0.46, 0.52), uAmber), mix(vec3(1.0, 0.68, 0.56), vec3(1.0, 0.72, 0.46), uAmber), toSun * toSun);
+    lc = mix(lc, vec3(dot(lc, vec3(0.3, 0.55, 0.15))), 0.3) * (0.9 + 0.25 * smoothstep(0.0, 0.3, h));
+    col = mix(col, lc, a);
+  }
+  #endif
   // stars
   if (uEnv < 0.5 && h > 0.18) {
     vec2 uv = vec2(atan(d.z, d.x), asin(h)) * 60.0;
@@ -127,12 +145,16 @@ void main() {
 }`;
 
 // clouds: the evening's cloud band over the tree line (the richer look tried in Rapla; its amount is the uniform uCloud)
-export function createSky({ clouds = false, cloud = 0.7, amber = 0 } = {}) {
+// low: the low clouds over the trees (src/lowcloud.js), read by the sky where nothing stands before it
+export function createSky({ clouds = false, cloud = 0.7, amber = 0, low = false } = {}) {
+  const defines = {};
+  if (clouds) defines.CLOUDS = '';
+  if (low) defines.LOWC = '';
   const mat = new THREE.ShaderMaterial({
     vertexShader: skyVert,
     fragmentShader: skyFrag,
-    defines: clouds ? { CLOUDS: '' } : {},
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF } },
+    defines,
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT } },
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: true,

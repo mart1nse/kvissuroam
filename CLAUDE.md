@@ -749,6 +749,18 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   HEIGHT, 26 degrees as it has been, 10 to 70; `sunHeight` in `src/main.js`) raises the light that lights things and
   casts the shadows, not the sky's evening sun at 5.5: a higher light shortens the shadows but takes the rays out of
   a level view, so 26 shows them best.
+- Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
+  SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
+  ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider
+  for the amount"): one field of drifting noise over the ground (about 170, 65 and 25 m), its floor wandering from a
+  seventh of CLOUD HEIGHT (into the crowns, in about a third of the land) to 1.4 times it, the top following the cover,
+  and broad patches mostly air. Read with the same lines (`LOW_GLSL`) in three.js's own fog lines, for what stands before
+  a surface (in their own paler colour, `LOW_COL`, the haze's before `fdark`, carrying the fog shadows' shade and
+  rays), and in the sky's program before the sky (lilac grey to peach towards the sun). Six steps on level planes fixed
+  over the ground, closer low down; the ground under them is the camera's eased over twenty seconds (`lowCloudPut`). No
+  program, picture or drawing added; the surfaces' part on a computer's rungs with the effects, a phone the sky's alone.
+  On flat land a cloud stands before a surface only where its floor dips under the treetops: most of what shows is
+  the ceiling over the road and the banks along the horizon.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

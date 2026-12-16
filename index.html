@@ -397,7 +397,11 @@
       el.style.width = Math.round(real) + '%';
       var cur = 0;
       try { var m = getComputedStyle(el).transform; if (m && m !== 'none') cur = 100 * parseFloat(m.slice(m.indexOf('(') + 1)); } catch (e) { }
-      var to = Math.max(real, cur || 0), top = Math.max(ceil, to), lead = 0.3, all = lead + Math.max(0.05, secs);
+      // (what is seen: the figures' first half in its first tenth, their second half over the other nine tenths, where
+      // the time goes; Martin, the same afternoon: "compress the first 50% of the current bar into 10% ... and spread the
+      // next 50% now to the rest of the 90%")
+      var seen = function (v) { return v <= 50 ? v * 0.2 : 10 + (v - 50) * 1.8; };
+      var to = Math.max(seen(real), cur || 0), top = Math.max(seen(ceil), to), lead = 0.3, all = lead + Math.max(0.05, secs);
       if (el.__a) el.__a.cancel();
       el.style.transform = 'scaleX(' + top / 100 + ')';
       if (!el.animate) return;

@@ -726,6 +726,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   inside the shadow's own block, the camera's place in the shadow's picture is worked out in the vertex where its matrix
   is), so no program is added; on a computer's rungs with the sun's shadow and the effects (`applyFx`), never a phone's.
   A forest in the low sun's shade reads darker and deeper; the slider is what it costs (six reads a fogged pixel).
+  And the lit air between the shadows adds the sun's light of its own, whatever the haze's thickness there (he, the
+  same morning: "the more clear rays are seen the better"; the haze within 70 m of the camera was too thin to show them):
+  by how much of the way within the shadow's reach is lit, mostly towards the sun, warm, so a gap between the crowns
+  stands as a ray in front of what is behind it (`fsAdd` in `fog_fragment`; slider to 3). And the look's `sunh` (SUN
+  HEIGHT, 26 degrees as it has been, 10 to 70; `sunHeight` in `src/main.js`) raises the light that lights things and
+  casts the shadows, not the sky's evening sun at 5.5: a higher light shortens the shadows but takes the rays out of
+  a level view, so 26 shows them best.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

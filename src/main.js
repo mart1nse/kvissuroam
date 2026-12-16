@@ -962,9 +962,13 @@ if (HAZE) {
     // (and the side reads a disc of some 2 m, a gap between crowns' width: the leaves' fine dapple read from 0.8 m
     // still came through as patches seen towards the sun, where a way crosses little of the shadow's picture)
     vec2 fsSide = ( fsQ - 0.5 ) * 1.6 * 2.0 / ( 2.0 * fogShade.y );
+    // (no reads where nothing below would use them: a surface with under a hundredth of fog and no low cloud before it,
+    // the road and the car within some 11 m, is left as it is by every line below (fsOn 0, lcA 0); the 2 x 2 block's
+    // mean stays outside any branch, the reads alone are skipped. The night's optimizations, 16 Dec 2026.)
+    float fsNeed = fogFactor >= 0.01 || lcA > 0.0 ? 1.0 : 0.0;
     for ( int i = 0; i < 8; i ++ ) {
       float z = fsZ0 + 9.0 * float( i );
-      float w = smoothstep( 0.0, 9.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 9.0 + 0.5, 0.0, 1.0 );
+      float w = fsNeed * smoothstep( 0.0, 9.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 9.0 + 0.5, 0.0, 1.0 );
       if ( w <= 0.0 ) continue;
       vec3 c = mix( fsA, fsB, min( z / fsC / max( fsLen, 1.0 ), 1.0 ) );
       float fsAng = 0.785 * float( i );

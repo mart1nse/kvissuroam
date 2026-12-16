@@ -41,6 +41,9 @@ const VERT = /* glsl */ `
     vec3 c = cameraPosition - top;
     float dAx = length(c - dir * dot(c, dir));
     vFade = smoothstep(2.0, 9.0, dAx) * (1.0 - smoothstep(uReach * 0.35, uReach * 0.8, length(c)));
+    // (a beam faded out whole, too near the camera's line or past the reach, is put outside the picture: its four
+    // corners alike, so nothing of its sheet is filled for no light)
+    if (vFade <= 0.0 || ray.z <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vC = corner; vR = ray; vW = p;
     vec4 mv = viewMatrix * vec4(p, 1.0);
     vFogDepth = -mv.z;

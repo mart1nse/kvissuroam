@@ -570,6 +570,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   (`WOOD` in `src/world/terrain.js`): needle litter, a few leaves, frayed moss and twigs, 512 px over 4 m, in the
   litter's own colours at the air photo's shade (the photo under the crowns is violet-blue, and multiplied by it the
   litter read lilac), fading out by 95 m. The review's pictures are in the project's greenery-proposal folder.
+  And the floor goes on over the open ground out to the track (Martin, 16 Dec 2026: "any chance this could be extended all
+  the way to the track? just the bottom part and everything that sits ontop of it except plants and bushes and larger
+  items? taking into account all the real shade"): the mask's green, worked out when the floor is built, is the litter
+  over the open ground within the plants' reach of the lap, whole at the wood's edge and half by the track, the grass's
+  own colour showing through more there (at Pirita only within 30 m of a wood, `openNear`: the lap runs past gardens);
+  the tarmac, the gravel and a deck keep none, the blades stand over it. The look's `wfloor` (FLOOR TO THE TRACK, 1; 0
+  the floor in the woods alone). A uniform and the mask's second channel: no picture or program more.
 - The air photo's own tree shadows lifted round the tracks (`python3 tools/race/rapla-shadows.py`, once, in the tiles; he,
   16 Dec 2026: "the bottom layer picture has the tree shades as dark patches on the ground ... fairly pronounced"): the
   photo was flown at midday, so the woods threw dark bands north of every edge onto the clearing, the paddock and the

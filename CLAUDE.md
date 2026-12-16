@@ -974,6 +974,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   while nobody drives: `buildWoodFloor`'s `send`), so a lap builds and sends nothing for them. A tight phone has the
   floor's look and the young trees, no plants on it. iPhone 13 lap: 506 MB at DRIVE (486 without), 600 at most (556).
 
+- The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
+  "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other
+  cities as well, where the green part starts from higher up? ... toned down a bit from color and contrast wise"). The
+  spruces grown in a wood (`WOOD_GROWN`) are the towns' too (`RICH_TOWN`; the moss stays Rapla's), so a spruce in the
+  Kloostrimetsa woods or a park's stand is bare below and a lone one by a street green from the ground or a fifth up.
+  And three values of the look in `TREE_LOOK` (`src/world/realtrees.js`), read by the one tree program every tree, bush
+  and hedge is drawn with: `tcon` TREE CONTRAST (the leaves' lights and darks drawn together round a leaf's usual
+  brightness, a power of it, and the side away from the sun given some light through the crown), `tsat` TREE COLOUR,
+  `tfit` TREES IN THE AIR (a veil of the haze's undarkened colour, `uAir` from `fogPut`, two fifths of it on the
+  nearest leaves and whole from 60 m). 1, 1 and 0 as before; the towns' line 0.6, 0.8, 0.25 (my picks, from pictures).
+  No program, picture or piece more.
 - Clear mirror water, every city behind `?water=1` (Martin, 15 Dec 2026: "the vaporwave water was one of the main
   highlights initially, but perhaps this would be a great option to add immersion and realism as it is essentially a
   mirror"; `clearWater` in `src/world/scenery.js`): water's index and no metal where the vaporwave water was half metal,

@@ -2660,7 +2660,7 @@ async function boot() {
   });
   if (RAADI) world.gravelAt = stageGravel;          // (the stage's gravel eases into the grass beside it)
   if (RAADI) stage = createStage({
-    world, scene, camera, toast: (t, ms) => hud.toast(t, ms),
+    phone: isTouch || !!xlow, world, scene, camera, toast: (t, ms) => hud.toast(t, ms),
     // (on the line for a new run: R goes back only to spots of this run, never to one from before it further along the stage)
     // (from further than the stage is built from, or before it was: GETTING READY stays until the stage and the
     // places round its start are built and on the graphics card, and the start lights wait for it. Martin 26 Nov,
@@ -2696,7 +2696,7 @@ async function boot() {
   if (DRAG) drag = createDrag({
     world, scene, mp,
     // (each run's drive to the server, for the launches' tyre marks: src/race/laplines.js DRAG_HOUR)
-    rec: createRecorder(mp.pose), sendLine: (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r), canDrive: true, touch: isTouch, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
+    rec: createRecorder(mp.pose), sendLine: (tr, id, lane, r) => mp.sendDragLine(tr, id, lane, r), canDrive: true, touch: isTouch, phone: isTouch || !!xlow, shadows: !isTouch, toast: (t, ms, o) => hud.toast(t, ms, o), wasd: () => input.wasd,
     place: (pose) => { const far = Math.hypot(car.x - pose.x, car.z - pose.z) > 900;   // (back from the far end: all still there)
       history.length = 0; place(pose); if (far && mode === 'drive') getReady(true); },
     free: () => mode === 'drive' && !watch?.active && !raceMode?.holding && !raceMode?.ghost && !stageBusy(),

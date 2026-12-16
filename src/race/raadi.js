@@ -34,6 +34,9 @@ import { OFF_LIMIT, BACK_LIMIT, BACK_WARN, FIN_FLAG, SHORT_M, P, HW, N, START, F
 import { buildLine, LINE_TAIL } from './raadi-line.js';
 import { buildArch } from './arch.js';
 import { CRASH_PEN } from '../cars/crash.js';
+import { tallGrass } from '../world/rpl/tallgrass.js';
+import { stageGravel } from './raadi-edge.js';
+import { RICH_TARTU, DATA } from '../city.js';
 
 const KEY = 'kvissuroam.raadi';            // this browser's stage times
 // Not on a run, a car that drives into the circle round the start spot is put on the line (Martin 24 Nov 15:32: "Make a
@@ -62,6 +65,14 @@ const ARCH_START = { at: START + 6, off: 1.9, clear: 3.6 }, ARCH_FIN = { at: FIN
 // about 8 m of picture over the gantry (less under the clock), so taller flames burn out of the top of the screen.
 const START_FIRE = [1.4, 3], FLAME_FROM = 856, FLAME_COS = 0.7, FLAME_IN = 0.6, FLAME_S = 5, FLAME_H = 5.5;
 const flameAim = new THREE.Vector3();
+// Rapla's lit tall grass along both sides of the stage (Martin, 16 Dec 2026: "add the nice grass to majoraadi, color so
+// it blends in"; src/world/rpl/tallgrass.js): in the colours of the park's own ground photo under each tuft
+// (public/data/raadi-grass.jpg, tools/race/raadi-grass-colours.py, whose frame this is), from 0.45 m past the gravel
+// (where raadi-edge.js has it end) and only on grass that is green in the photo (not a pale worn verge), the stretch the stage drives twice grown once. Built as the
+// stage's last step, so the start lights wait for it and a run builds nothing. Tartu's richer look only (`?rich=1`),
+// `?tallgrass=0` without.
+const STAGE_GRASS = RICH_TARTU && typeof location !== 'undefined' && !/[?&]tallgrass=0/.test(location.search);
+const GRASS_PIC = { url: `${DATA}raadi-grass.jpg`, x0: 2362, z0: 300, res: 0.5 };
 const BUILD_R = 600;                       // the stage's things are built within this of it
 const GONE_R = 450;                        // further than this from the park's middle the car has left the stage (its far points are 290 m out)
 // The start clock (Martin 23 Nov: "a screen showing red, yellow and green/go", by the FIA rules). The WRC's
@@ -191,12 +202,12 @@ function streakTex() {
 // own) or null; online(): the server's board is known, so a time under that best is the stage record
 // rec: the run's replay recorder (src/race/replay.js), or none
 // oldTracks: the wheel tracks drawn along an ideal line, as before 26 Nov (?tracks=old, to compare)
-export function createStage({ world, scene, camera = null, toast, place, onRun, onSplit = null, wood, beep, bestFor, refFor = null, online, onJump, readying = () => false, free = () => true, rec = null, oldTracks = false }) {
+export function createStage({ phone = false, world, scene, camera = null, toast, place, onRun, onSplit = null, wood, beep, bestFor, refFor = null, online, onJump, readying = () => false, free = () => true, rec = null, oldTracks = false }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
   const runs = loadRuns();
-  let built = false, asked = false;
+  let built = false, asked = false, grown = !STAGE_GRASS;
 
   // ---- HUD: the clock (the lap timer's look), the start lights, BACK TO STAGE START
   const hudEl = document.querySelector('#hud');
@@ -615,6 +626,17 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
       group.add(m);
     }
     drawBoards(st.phase === 'run' ? st.prog : START, 0, true);
+    yield;
+    if (!grown) yield* growGrass();
+    grown = true;
+  }
+  // the tall grass (STAGE_GRASS above): the second pass over the stretch west of the ponds grows none of its own
+  function* growGrass() {
+    const NORM = TAN.map(([tx, tz]) => [-tz, tx]), again = new Uint8Array(N);
+    for (let i = 0; i < N; i++) for (let j = 0; j < i - 30 && !again[i]; j++) if ((P[j][0] - P[i][0]) ** 2 + (P[j][1] - P[i][1]) ** 2 < 9) again[i] = 1;
+    yield;
+    const begins = (sd, s) => (s >= N - 1 || again[Math.floor(s)] ? null : 0.45);
+    yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.7, pic: GRASS_PIC, tone: 0.68, green: true, bandOk: (x, z) => stageGravel(x, z) === 0 });
   }
   // the boards of the corners coming up (within 130 m along the stage) show, bobbing a little; the rest are away
   const boards = [], boardMesh = {}, av = new THREE.Vector3(), as = new THREE.Vector3();
@@ -950,6 +972,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
     set countLeft(v) { st.countAt = performance.now() - (COUNT_S + LAST_S - v) * 1000; },
     data: STAGE,
     get bales() { return bales; },
+    get grown() { return grown; },          // (the tall grass is up, or none is to grow)
     get tape() { return tape; },
     get knocks() { return knocks; },
     lines: LINES, side,
@@ -1044,7 +1067,7 @@ export function createStage({ world, scene, camera = null, toast, place, onRun, 
         // (the lights wait while the ground and the stage's things are still loading after the jump here)
         // (and while the game says GETTING READY after a jump from afar: the stage's things and the places round the
         // start built and on the graphics card first, 20 s at most)
-        if (!world.ready(x, z) || (!bales.built && performance.now() - st.placedAt < 6000) || (readying() && performance.now() - st.placedAt < 20000)) st.countAt = performance.now();
+        if (!world.ready(x, z) || ((!bales.built || !grown) && performance.now() - st.placedAt < 6000) || (readying() && performance.now() - st.placedAt < 20000)) st.countAt = performance.now();
         const e = (performance.now() - st.countAt) / 1000, left = COUNT_S + LAST_S - e, green = left <= 0;
         const n = Math.max(0, Math.ceil(left));
         if (st.goFor !== st.countAt) { st.goFor = st.countAt; const go = Date.now() + left * 1000; st.clockOff = Math.ceil(go / 60000) * 60000 - go; }

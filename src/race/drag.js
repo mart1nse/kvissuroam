@@ -172,8 +172,8 @@ function linePose(car, lane) {
 // beep(kind): the start lights' sound ('pip', 'go': src/audio.js, as at Majoraadi's start)
 // rec: a replay recorder (src/race/replay.js) for the run's drive; sendLine(trace, car, lane, res): it to the server
 // onReplay(): REPLAY pressed on the result banner or the timeslip (main.js plays it: src/race/dragreplay.js)
-export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false, knock = null }) {
-  const strip = createDragStrip({ world, scene, shadows, sound: knock });
+export function createDrag({ world, scene, place, toast, rec = null, sendLine = null, mp = null, canDrive = true, free = () => true, ready = () => true, wasd = () => false, carName = (id) => id, shadows = true, inp = () => null, beep = () => {}, goStrip = null, onReplay = null, leaveReplay = null, replaying = () => false, others = () => null, touch = false, knock = null, phone = touch }) {
+  const strip = createDragStrip({ world, scene, shadows, sound: knock, phone });
   // the lanes worn where the runs went, and their tyre marks (src/race/dragline.js), all built before a run
   const lineGroup = new THREE.Group();
   scene.add(lineGroup);

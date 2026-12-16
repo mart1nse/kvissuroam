@@ -299,8 +299,8 @@ void main() {
     float n = uCloudPx.z, f = uCloudPx.w;
     float dc = n * f / (f - texture2D(tDepth, vUv).r * (f - n));
     vec2 cp = vUv / uCloudPx.xy - 0.5, b = floor(cp), fr = cp - b;
-    vec4 acc = vec4(0.0), plain = vec4(0.0);
-    float ws = 0.0;
+    vec4 acc = vec4(0.0), far = vec4(0.0);
+    float ws = 0.0, dmin = 1e9, dmax = 0.0;
     for (int i = 0; i < 4; i++) {
       vec2 o = vec2(float(i - (i / 2) * 2), float(i / 2));
       vec2 uv = (b + o + 0.5) * uCloudPx.xy;
@@ -308,9 +308,12 @@ void main() {
       float dk = n * f / (f - texture2D(tDepth, uv).r * (f - n));
       float wd = wb * exp(-abs(log(dk / dc)) * 6.0) + 1e-5;
       vec4 k = texture2D(tCloud, uv);
-      acc += k * wd; ws += wd; plain += k * wb;
+      acc += k * wd; ws += wd;
+      dmin = min(dmin, dk); if (dk > dmax) { dmax = dk; far = k; }
     }
-    vec4 k = ws > 2e-4 ? acc / ws : plain;
+    // (none of the four at this pixel's depth: a thin thing nearer than all of them, a banner's letters or a twig against
+    // the sky, has no cloud of theirs before it; a gap of sky among nearer things takes the farthest's)
+    vec4 k = ws > 2e-4 ? acc / ws : dc < dmin ? vec4(0.0) : far;
     c = c * (1.0 - k.a) + k.rgb;
   }
 #ifdef DOF_SHOW

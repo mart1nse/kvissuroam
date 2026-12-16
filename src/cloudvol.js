@@ -138,6 +138,7 @@ uniform float uExpo;        // three.js's toneMappingExposure
 uniform float uDebug;
 uniform float uSteps;       // steps along the way (40 at the top rungs, fewer under: detail)
 uniform float uPxAng;       // one pixel of the clouds' picture, as an angle (radians)
+uniform float uFrame;       // the frame's count (the march's pattern moves on each frame; the smoothing keeps the frames before)
 in vec2 vUv;
 out vec4 outColor;
 
@@ -226,8 +227,9 @@ void main() {
   t1 = min(t1, min(tS, sky ? 2600.0 : fogEnd * 1.05));
   t0 = max(t0, 6.0);
   if (t1 <= t0) { outColor = vec4(0.0); return; }
-  // 40 steps at most, closer near the camera; set off by an even pattern from pixel to pixel (the same each frame)
-  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  // 40 steps at most, closer near the camera; set off by an even pattern from pixel to pixel that moves on by the golden
+  // ratio each frame, so the frames the smoothing keeps average it away (Martin, 16 Dec: "large coarse grain")
+  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uFrame * 0.6180339);
   const int STEPS = 40;
   float steps = uSteps;
   float span = t1 - t0;
@@ -290,26 +292,42 @@ void main() {
   outColor = vec4(toScreen(scat / a) * a, a);
 }`;
 
-// The march's own pattern (an even dither from pixel to pixel) is smoothed away in the clouds' small picture before the
-// finish stretches it: the nine pixels round each, as far as each stands at a depth like its own (nine reads of a
-// sixteenth of the frame's pixels).
+// The march's own pattern is smoothed away in the clouds' small picture before the finish stretches it: the nine
+// pixels round each, as far as each stands at a depth like its own, and then the pictures of the frames before, read
+// where this pixel's way stood in them (the camera's last matrices: a cloud is taken at the surface or 1.5 km for the
+// sky) and held inside what the nine show now, so turning leaves no trail. Each frame's pattern is another, so a few
+// frames average the grain out (Martin, 16 Dec 2026, of the first version: "clouds seem fairly grainy ... large coarse
+// grain": one pattern, stretched four times, stood still on the screen). Nine reads and one, a sixteenth of the pixels.
 const SMOOTH = /* glsl */ `
 precision highp float;
-uniform sampler2D tMap, tDepth;
+uniform sampler2D tMap, tDepth, tHist;
 uniform vec2 uPx;
 uniform vec2 uNearFar;
+uniform mat4 uInvProj, uCamWorld, uPrevVP;
+uniform float uHist;        // how much of the frames before is kept (0 at the first frame and after a jump)
 in vec2 vUv;
 out vec4 outColor;
 float lin(float z) { return uNearFar.x * uNearFar.y / (uNearFar.y - z * (uNearFar.y - uNearFar.x)); }
 void main() {
-  float d0 = lin(texture(tDepth, vUv).r);
-  vec4 acc = vec4(0.0); float ws = 0.0;
+  float z0 = texture(tDepth, vUv).r, d0 = lin(z0);
+  vec4 acc = vec4(0.0), mn = vec4(1e5), mx = vec4(0.0); float ws = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 uv = vUv + vec2(float(x), float(y)) * uPx;
     float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) * exp(-abs(log(lin(texture(tDepth, uv).r) / d0)) * 6.0);
-    acc += texture(tMap, uv) * w; ws += w;
+    vec4 k = texture(tMap, uv);
+    acc += k * w; ws += w;
+    mn = min(mn, k); mx = max(mx, k);
   }
-  outColor = acc / ws;
+  vec4 now = acc / ws;
+  if (uHist <= 0.0) { outColor = now; return; }
+  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, z0 * 2.0 - 1.0, 1.0);
+  vec3 vp = v.xyz / v.w;
+  vec3 wp = (uCamWorld * vec4(normalize(vp) * (z0 >= 1.0 ? 1500.0 : min(length(vp), 1500.0)), 1.0)).xyz;
+  vec4 pc = uPrevVP * vec4(wp, 1.0);
+  vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
+  if (pc.w <= 0.0 || any(lessThan(puv, vec2(0.0))) || any(greaterThan(puv, vec2(1.0)))) { outColor = now; return; }
+  vec4 h = clamp(texture(tHist, puv), mn, mx);
+  outColor = mix(now, h, uHist);
 }`;
 
 // The pass: made once; `draw` is called by the finish (src/look.js) between the scene's drawing and its own passes.
@@ -325,19 +343,23 @@ export function createCloudPass(renderer) {
       uLow: { value: new THREE.Vector4() }, uAt: { value: new THREE.Vector4() },
       uSunL: { value: new THREE.Vector3(0, 1, 0) }, uSunV: { value: new THREE.Vector3(0, 0.1, 1) },
       uLowCol: { value: new THREE.Vector3(0.9, 0.6, 0.75) }, uFogCol: { value: new THREE.Color() }, uSunCol: { value: new THREE.Vector3(0.8, 0.6, 0.45) }, uAmb: { value: new THREE.Vector3(0.36, 0.3, 0.45) },
-      uExpo: { value: 1 }, uDebug: { value: 0 }, uPxAng: { value: 0.004 }, uSteps: { value: 40 },
+      uExpo: { value: 1 }, uDebug: { value: 0 }, uPxAng: { value: 0.004 }, uSteps: { value: 40 }, uFrame: { value: 0 },
     },
   });
   const opts = { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  const raw = new THREE.WebGLRenderTarget(2, 2, opts), target = new THREE.WebGLRenderTarget(2, 2, opts);
+  // (two pictures for the smoothed clouds, taken in turn: one is written while the finish reads the other's last frame)
+  const raw = new THREE.WebGLRenderTarget(2, 2, opts), pics = [new THREE.WebGLRenderTarget(2, 2, opts), new THREE.WebGLRenderTarget(2, 2, opts)];
+  let cur = 0, frames = 0, hist = false;
+  const vp = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), lastCam = new THREE.Vector3(), camAt = new THREE.Vector3();
   const smooth = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: SMOOTH, depthTest: false, depthWrite: false, toneMapped: false, fog: false,
-    uniforms: { tMap: { value: raw.texture }, tDepth: { value: null }, uPx: { value: new THREE.Vector2() }, uNearFar: { value: new THREE.Vector2(0.3, 1000) } } });
+    uniforms: { tMap: { value: raw.texture }, tDepth: { value: null }, tHist: { value: null }, uPx: { value: new THREE.Vector2() }, uNearFar: { value: new THREE.Vector2(0.3, 1000) },
+      uInvProj: { value: mat.uniforms.uInvProj.value }, uCamWorld: { value: mat.uniforms.uCamWorld.value }, uPrevVP: { value: prevVP }, uHist: { value: 0 } } });
   const api = {
     // whether the pass draws (the page's switch: the look's lowc over 0, a computer's rungs with the effects)
     on: false,
     // the march's steps by the graphics level's effects (applyFx in main.js: 1 all, under it fewer)
     set detail(k) { mat.uniforms.uSteps.value = k >= 1 ? 40 : 28; },
-    target, material: mat,
+    get target() { return pics[cur]; }, material: mat,
     get noise() { return baked.tex; },
     // how a picture goes to the card (sendTex in main.js)
     send: null,
@@ -356,6 +378,10 @@ export function createCloudPass(renderer) {
       const u = mat.uniforms;
       u.uInvProj.value.copy(camera.projectionMatrixInverse); u.uCamWorld.value.copy(camera.matrixWorld);
       u.uCam.value.setFromMatrixPosition(camera.matrixWorld); u.uNearFar.value.set(camera.near, camera.far);
+      // (the frames before are kept unless the camera jumped: over 40 m since the last frame, a map jump or a reset)
+      prevVP.copy(vp); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      camAt.copy(u.uCam.value); hist = frames > 0 && camAt.distanceTo(lastCam) < 40; lastCam.copy(camAt);
+      u.uFrame.value = frames++ % 64;
       if (fog) u.uFog.value.set(Math.max(0, fog.near), fog.far);
       u.uLow.value.set(LOW.x, LOW.y, LOW.z, LOW.w); u.uAt.value.set(LOW_AT.x, LOW_AT.y, LOW_AT.z, LOW_AT.w);
       u.uSunL.value.copy(api.sunL).normalize(); u.uSunV.value.copy(api.sunV).normalize();
@@ -372,13 +398,15 @@ export function createCloudPass(renderer) {
     // into its picture, a quarter of the frame's width and height, from the frame's depths
     draw(depth, w, h, pass) {
       const tw = Math.max(2, Math.ceil(w / 4)), th = Math.max(2, Math.ceil(h / 4));
-      if (target.width !== tw || target.height !== th) { target.setSize(tw, th); raw.setSize(tw, th); }
+      if (raw.width !== tw || raw.height !== th) { pics[0].setSize(tw, th); pics[1].setSize(tw, th); raw.setSize(tw, th); hist = false; }
       mat.uniforms.tDepth.value = depth; mat.uniforms.tNoise.value = baked.tex;
       mat.uniforms.uPxAng.value = 2 * Math.atan(Math.abs(mat.uniforms.uInvProj.value.elements[5]) || 0.55) / th;      // (the view's height as an angle, over the picture's)
       pass(mat, raw);
       const su = smooth.uniforms;
       su.tDepth.value = depth; su.uPx.value.set(1 / tw, 1 / th); su.uNearFar.value.copy(mat.uniforms.uNearFar.value);
-      pass(smooth, target);
+      su.tHist.value = pics[cur].texture; su.uHist.value = hist ? 0.85 : 0;
+      cur = 1 - cur;
+      pass(smooth, pics[cur]);
     },
   };
   return api;

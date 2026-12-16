@@ -1188,8 +1188,8 @@ const REFLECT_PHONE = isTouch;
 const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '' }) : null;
 // (its rounds a second: halved by the hold, and halved on a computer's rung with the lighter shadow, see applyFx)
 // The water's true mirror (src/world/watermirror.js; Martin, 15 Dec 2026, of a bridge over the river: "any structures in
-// the water ... should also be mirrored"): a computer's, on the rungs where the car's mirror runs, the first thing the
-// hold gives up after that mirror's rate (`waterHeld`); ?watermirror=0 without. A look as thin as the car's, a little
+// the water ... should also be mirrored"): a computer's, on the rungs where the car's mirror runs, six pictures a second
+// faded between, two a second the first thing the hold gives up after that mirror's rate (`waterHeld`); ?watermirror=0 without. A look as thin as the car's, a little
 // further out (the far bank).
 const WATER_THIN = { ground: 40, far: 200, small: 0.02 };
 const waterMirror = WATER_CLEAR && reflect && !isTouch && params.get('watermirror') !== '0' ? createWaterMirror(renderer, { thin: WATER_THIN }) : null;
@@ -1197,9 +1197,12 @@ if (waterMirror) useMirror(waterMirror.U);
 let waterHeld = false;
 const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); try { fn(); } finally { treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
 const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
+let waterDt = 1 / 60, waterT = 0;
 function waterMirrorFrame(busy) {
-  waterMirror.on = fxReflect && !waterHeld && !watch?.active;
-  waterMirror.frame(scene, camera, water.group.children, waterHide, waterAside, busy);
+  const t = performance.now(); waterDt = waterT ? Math.min(0.25, (t - waterT) / 1000) : 1 / 60; waterT = t;
+  waterMirror.on = fxReflect && !watch?.active;
+  waterMirror.held = waterHeld;
+  waterMirror.frame(scene, camera, water.group.children, waterHide, waterAside, busy, !reflect || reflect.did < 0, waterDt);
 }
 function mirrorRate() { if (reflect) reflect.rate = MIRROR_RATE * (mirrorHeld ? 0.5 : 1) * mirrorLite; }
 // (and its looks at half size on a computer, whatever the speed: he, of the sharp 512-pixel looks, "the current quality of
@@ -1225,7 +1228,7 @@ function dynresFrame(ms, js, budget, judge) {
 }
 const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] : [
   reflect && ['the mirror at half its rate', () => { mirrorHeld = true; mirrorRate(); }, () => { mirrorHeld = false; mirrorRate(); }],
-  waterMirror && ["the water's true mirror", () => { waterHeld = true; }, () => { waterHeld = false; }],
+  waterMirror && ["the water's true mirror at two pictures a second", () => { waterHeld = true; }, () => { waterHeld = false; }],
   look && !DYNRES && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && !DYNRES && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
 ].filter(Boolean);

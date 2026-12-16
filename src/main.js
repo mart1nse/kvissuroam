@@ -819,7 +819,7 @@ const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(locatio
 // fog's beginning is whole metres and its fraction is the tone, as the end's fraction is the thick part's end)
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
   'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
-  float lcA = 0.0;
+  float lcA = 0.0, fbPre = 0.0;
   // Far things kept in a near haze (Martin, 15 Dec 2026, of HAZE TO: "i would like to bring it as in as possible, to
   // get some of the light rays go through, but i dont like that the scenery gets totally cut a bit far away. possible
   // to change it that the haze starts stronger from the beginning and then if the meters are close, you'd still keep
@@ -840,6 +840,7 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail * ( 1.0 - hazeHold );
   }${PLAIN_TONE ? ` else fogFactor = mix( fogFactor, min( fogFactor, smoothstep( fogNear, fogFar, 0.7 * fogFar ) ), hazeHold );` : ''}
   // Patchy fog (the look's fpatch): banks and clear gaps drifting with the wind, see FOG_PATCH below.
+  fbPre = fogFactor;
   if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );
   // Low clouds over the trees (the look's lowc, src/lowcloud.js): what of them stands in front of this surface, in
   // their own paler colour, laid over the haze with the fog shadows' shade and rays (lcA, at the fog's last line)
@@ -948,43 +949,67 @@ if (HAZE) {
   THREE.ShaderChunk.shadowmap_pars_vertex = THREE.ShaderChunk.shadowmap_pars_vertex.replace('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#define FOG_SHADE_V');
   THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\t#ifdef FOG_SHADE_V\n\tvFogShadeCam = ( directionalShadowMatrix[ 0 ] * vec4( cameraPosition, 1.0 ) ).xyz;\n\t#endif');
   THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t#define FOG_SHADE_OK\n\t\t#endif');
-  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor, fsAdd = vec3( 0.0 );
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor, fsAdd = vec3( 0.0 ), fsCloud = vec3( 1.0 );
   #ifdef FOG_SHADE_OK
   if ( fogShade.x > 0.0 ) {
     float fsLen = length( vFogView ), fsReach = min( 1.0, fogShade.y / max( fsLen, 1.0 ) );
     vec3 fsA = vFogShadeCam, fsB = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
-    // (each pixel of a 2 x 2 block starts its steps a quarter of a step apart, and the four are averaged below: 24 steps' worth for 6 reads. One pattern of offsets, the same for every pixel's own
-    // steps, drew diagonal lines over the bright fog; Martin, 16 Dec 2026: "some diagonal lines seen best on very bright parts")
+    // (the steps stand on planes fixed in the world, 12 m apart across the camera's level heading, moved back by the
+    // metres driven as the patchy fog's are (fogPatch.z): steps at shares of the way slid over the shadows as the car
+    // went and the shade in front changed from frame to frame (Martin, 16 Dec 2026, with a recording on Toomemägi:
+    // "make this shadow part a bit more smooth ... it sort of changes in front very quickly"). Each pixel of a 2 x 2
+    // block has its planes 3 m after its neighbour's and reads the shadow a little to the side of theirs, and the four
+    // are averaged below: 24 planes' worth and a softer shade for 6 reads (one pattern of offsets for every pixel drew
+    // diagonal lines over the bright fog, he: "some diagonal lines seen best on very bright parts").)
     vec2 fsQ = mod( floor( gl_FragCoord.xy ), 2.0 );
-    float fsJ = ( fsQ.x + 2.0 * fsQ.y + 0.5 ) * 0.25, fsLit = 0.0;
+    vec3 fsDir = vFogView * mat3( viewMatrix ) / max( fsLen, 1e-3 );
+    vec2 fsH = - vec2( viewMatrix[ 0 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
+    fsH /= max( length( fsH ), 1e-3 );
+    float fsC = max( dot( fsDir.xz, fsH ), 0.2 ), fsDeep = fsLen * fsC;
+    float fsZ0 = 3.0 * ( fsQ.x + 2.0 * fsQ.y ) + 1.5 - mod( fogPatch.z, 12.0 ), fsLit = 0.0, fsWs = 0.0;
+    vec2 fsSide = ( fsQ - 0.5 ) * 0.003;
     for ( int i = 0; i < 6; i ++ ) {
-      vec3 c = mix( fsA, fsB, fsReach * 0.92 * ( float( i ) + fsJ ) / 6.0 );
+      float z = fsZ0 + 12.0 * float( i );
+      float w = smoothstep( 0.0, 12.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 12.0 + 0.5, 0.0, 1.0 );
+      if ( w <= 0.0 ) continue;
+      vec3 c = mix( fsA, fsB, min( z / fsC / max( fsLen, 1.0 ), 1.0 ) );
+      c.xy += fsSide;
       #ifdef USE_REVERSED_DEPTH_BUFFER
       c.z += 0.0015;
       #else
       c.z -= 0.0015;
       #endif
       bool fsIn = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
-      fsLit += fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
+      fsLit += w * ( fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0 );
+      fsWs += w;
     }
-    // (the share of this pixel's fog that lies within that reach, as the fog grows evenly from its beginning)
     // (the 2 x 2 block's mean, from the differences the card has between its pixels anyway; in uniform flow)
     fsLit -= dFdx( fsLit ) * ( fsQ.x - 0.5 );
     fsLit -= dFdy( fsLit ) * ( fsQ.y - 0.5 );
+    fsWs -= dFdx( fsWs ) * ( fsQ.x - 0.5 );
+    fsWs -= dFdy( fsWs ) * ( fsQ.y - 0.5 );
     float fsOn = step( 0.01, fogFactor );
     float fsN = max( fogNear, 0.0 ), fsW = clamp( ( fsReach * fsLen - fsN ) / max( min( fsLen, floor( fogFar ) ) - fsN, 1.0 ), 0.0, 1.0 );
     // (the fog in the shade darker, and towards the sun the lit air between the shadows a touch brighter, as fog
     // throws the light on forwards: how far the way leans to the sun from the shadow's depth along it, fogShade.z m a unit)
-    float fsL = fsLit / 6.0, fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
-    fogCol *= 1.0 + fsOn * fogShade.x * fsW * ( 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL ) );
+    float fsL = fsWs > 0.01 ? fsLit / fsWs : 1.0, fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
+    // The same shade and light in the other fog (he, of the fog shadows: "has the fog effect i was looking for for the
+    // patchy fog part and basically for all fog ... move it to other fog"): the patchy fog's clouds (the share of this
+    // pixel's fog they added) and the low clouds take it by how much of their way lies within the shadow's reach, not
+    // by the haze's share there, and the rays stand out more in them.
+    float fsMul = 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL );
+    float fsBank = clamp( ( fogFactor - fbPre ) / max( fogFactor, 1e-3 ), 0.0, 1.0 );
+    fogCol *= 1.0 + fsOn * fogShade.x * mix( fsW, max( fsW, fsReach ), fsBank ) * fsMul;
+    fsCloud = vec3( 1.0 + fogShade.x * fsReach * fsMul );
     // (and the sun's light the lit air between the shadows throws towards the camera, added whatever the haze's own
     // thickness there, so the gaps between the crowns stand as rays in front of what is behind them: by how much of the
     // way within the reach is lit, more towards the sun, warm)
     float fsPh = 0.15 + 0.85 * fsSun * fsSun * fsSun;
     fsAdd = fsOn * fogShade.x * fsPh * fsL * min( fsLen, fogShade.y ) / fogShade.y * mix( fogColor, vec3( 1.0, 0.8, 0.55 ), 0.5 );
+    fsAdd *= 1.0 + 1.5 * fsBank * fogFactor + 1.5 * lcA * fsReach;
   }
   #endif
-  gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fogCol / max( fogColor, vec3( 1e-3 ) ), lcA ) + fsAdd;`);
+  gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fsCloud, lcA ) + fsAdd;`);
 }
 // The low clouds' values for this frame (src/lowcloud.js): the wind's clock, and the ground under the camera eased over
 // some twenty seconds, so the layer keeps its height over the land and does not ride every hump with the car

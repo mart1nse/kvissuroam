@@ -599,6 +599,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   shadow (`fxReflect` in `applyFx`); phones since the same evening (he: "Car reflections on phone?") a lighter one,
   `REFLECT_PHONE`: pictures of 256 pixels, three looks in five frames, a thinner scene (`REFLECT_THIN_PHONE`), on the
   rungs with the phone's shadow, which a phone only climbs to in the garage or under GETTING READY. What keeps it free of hitches and light:
+  - A car that stands still begins no new round until it has gone 0.3 m, or two seconds have passed (16 Dec 2026, the
+    night's optimizations: `STILL_EVERY` in `src/reflect.js`): at the grid, the garage's door or a stop the round's
+    drawings went on four times a second for the same picture.
   - The pictures are marked as the frame's own is, and a look draws only what the frame itself has drawn before
     (`userData.seen`, set by `src/still.js` while `haze.marks` is on): a thing first drawn in a look would get its
     program made there.

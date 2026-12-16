@@ -643,6 +643,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the slider is what it costs. One uniform object shared by all materials (`fogPatch`, put into
   `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
   earlier reads 0 and stays plain); the lines skip themselves at 0.
+- The trees' shadows through the fog (the look's `fshadow`, FOG SHADOWS, 1 as it stands; `FOG_SHADE` in `src/main.js`;
+  `?fogshade=0`; he, 16 Dec 2026, of foggy Toomemägi: "cast shadows not only to the road but through the fog, giving it
+  some nice depth as you move through it ... without cost", then "everywhere, all cities and places under rich=1"): along
+  the way to each pixel six reads of the sun's shadow picture the frame already has, from the camera to as far as the
+  shadow's box reaches (70 m), set off by a pattern fixed on the screen; the fog in the shade darker, and towards the sun
+  the lit air between the shadows a touch brighter. Lines in three.js's own fog and shadow chunks (`FOG_SHADE_OK` is said
+  inside the shadow's own block, the camera's place in the shadow's picture is worked out in the vertex where its matrix
+  is), so no program is added; on a computer's rungs with the sun's shadow and the effects (`applyFx`), never a phone's.
+  A forest in the low sun's shade reads darker and deeper; the slider is what it costs (six reads a fogged pixel).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

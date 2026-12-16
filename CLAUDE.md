@@ -774,6 +774,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   to 6 times CLOUD HEIGHT up (the look's `highc`, HIGH CLOUDS 0.6; four planes more). Their colour leans to the sky's:
   in the sky half the sky's own colour round them, before surfaces the haze's a third more coloured and a quarter
   towards rose lilac.
+  The look's `lowsat` (CLOUD COLOUR, 1 as it was, 0 grey of the same brightness, to 2.5; `LOW_SAT`) scales that colour in
+  the sky and before surfaces (he, 16 Dec: "perhaps give an option to slide the saturation amount"). The ground the
+  layer stands on follows a road up within some 6 s and the camera is never over 5 m above it (down a slope still 20 s),
+  and the floor is soft over 13 m: up a hill the car drove into the floor seen edge on, "the very thin line all of a
+  sudden".
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

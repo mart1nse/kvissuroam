@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RAPLA, PARNU, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { DOF } from '../look.js';
-import { LOW, LOW_AT, LOW_GLSL } from '../lowcloud.js';
+import { LOW, LOW_AT, LOW_SAT, LOW_GLSL } from '../lowcloud.js';
 
 // Midsummer "white night" evening sun in the north-west, vaporwave style. 310 degrees is where a real
 // midsummer sun stands this low at Tartu and Tallinn (about 308 at 5.5 degrees up; 338 was below the horizon).
@@ -50,6 +50,7 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 uniform float uAmber;  // the pink and lilac warmed towards amber (0: as it was)
 uniform vec2 uDof;    // the lens blur's switch (src/look.js DOF): x 1 while the frame is drawn with it
 #ifdef LOWC
+uniform float lowSat;
 ${LOW_GLSL}
 #endif
 #ifdef CLOUDS
@@ -127,6 +128,8 @@ void main() {
     // (and the sky's own colour round them, so they are of the evening, not grey; he: "color is very grey, can the sky
     // color perhaps be brought up a bit")
     lc = mix(lc, col * 1.08 + 0.04, 0.45);
+    // (CLOUD COLOUR: grey at 0, as above at 1)
+    lc = max(vec3(0.0), mix(vec3(dot(lc, vec3(0.3, 0.55, 0.15))), lc, lowSat));
     col = mix(col, lc, a);
   }
   #endif
@@ -157,7 +160,7 @@ export function createSky({ clouds = false, cloud = 0.7, amber = 0, low = false 
     vertexShader: skyVert,
     fragmentShader: skyFrag,
     defines,
-    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT } },
+    uniforms: { uSun: { value: sunDirection() }, uTime: { value: 0 }, uEnv: { value: 0 }, uCloud: { value: clouds ? cloud : 0 }, uAmber: { value: amber }, uDof: { value: DOF }, lowCloud: { value: LOW }, lowAt: { value: LOW_AT }, lowSat: LOW_SAT },
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: true,

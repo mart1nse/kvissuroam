@@ -16,6 +16,10 @@ export const LOW_AT = { x: 0, y: 0, z: 0, w: 0 };
 // LOW_COL: the clouds' colour before the surfaces, the haze's own before the look's fdark darkens it (a cloud in
 // front of a dark wood stands pale, as the haze far off does), set where the fog's colour is (fogPut in main.js)
 export const LOW_COL = { x: 0.9, y: 0.6, z: 0.75 };
+// LOW_SAT: the clouds' colour from grey (0) through as it was (1) to more coloured (the look's `lowsat`, CLOUD COLOUR;
+// he, 16 Dec 2026: "perhaps give an option to slide the saturation amount"), for the sky's clouds; the surfaces' take
+// it through LOW_COL
+export const LOW_SAT = { value: 1 };
 
 export const LOW_GLSL = /* glsl */ `
   uniform vec4 lowCloud;
@@ -48,7 +52,8 @@ export const LOW_GLSL = /* glsl */ `
     float w = lcNoise( q * 0.55 + vec2( 9.2, 2.6 ) );
     float lo = lowCloud.y * mix( 0.15, 1.4, smoothstep( 0.22, 0.78, w ) ), hi = lo + lowCloud.z * ( 0.35 + 0.9 * n ) * ( 0.7 + 0.6 * pf );
     float y = p.y - lowAt.y;
-    float v = smoothstep( lo, lo + 5.0, y ) * ( 1.0 - smoothstep( hi - 8.0, hi, y ) );
+    // (a soft floor of some 13 m: a hard one seen edge on from a road climbing to it read as a thin line)
+    float v = smoothstep( lo - 3.0, lo + 10.0, y ) * ( 1.0 - smoothstep( hi - 8.0, hi, y ) );
     float clear = mix( 1.0, 0.25 + 0.75 * smoothstep( 0.25, 0.7, lcNoise( q * 1.6 + vec2( 4.4, 8.1 ) ) ), lowCloud.w );
     return cover * v * clear * ( 0.45 + 1.1 * smoothstep( 0.3, 0.75, pf ) );
   }
@@ -77,7 +82,7 @@ export const LOW_GLSL = /* glsl */ `
       float f = ( float( i ) + 0.5 ) / 6.0, fp = pow( f, 0.6 );
       float s = ( y0 + ( y1 - y0 ) * f * fp - o.y ) / d.y;
       if ( s <= a ) continue;
-      float ds = min( ( y1 - y0 ) * 1.6 * fp / 6.0 / abs( d.y ), 400.0 );
+      float ds = min( ( y1 - y0 ) * 1.6 * fp / 6.0 / abs( d.y ), 160.0 );
       // (none right round the camera: driving into one, it thins away within some 40 m)
       float w = clamp( ( b - s ) / ds + 0.5, 0.0, 1.0 ) * smoothstep( 8.0, 40.0, s );
       if ( w > 0.0 ) tau += w * ds * lcDensity( o + d * s );

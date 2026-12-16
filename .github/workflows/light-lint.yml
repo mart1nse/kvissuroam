@@ -1,0 +1,25 @@
+# Built light from the start: tools/light-lint.mjs on every pull request and every push to main (a few seconds, nothing
+# installed). It fails when new code has a pattern that the performance passes of 20 Nov to 15 Dec 2026 found heavy
+# (a place built in one frame, a picture sent behind the warmer, a big fixed canvas, a frame function near V8's limit,
+# a ground photo without its KTX2, a model's pictures grown). Old code passes as it stood on 16 Dec
+# (tools/light-lint-baseline.json). See CLAUDE.md, "Build it light from the start".
+name: Light lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/light-lint.mjs

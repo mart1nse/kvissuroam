@@ -595,7 +595,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
 - The car's paint and glass mirror the place (`src/reflect.js`; `?reflect=0` the sky alone, `?reflect=1` on any rung at
   full sharpness; he, of the demo: "noticed also that the car has reflections too. however they are made to update with lower fps
   than the actual world"). A look round from the car, five pictures of 512 pixels, one a frame, written over the sky's
-  picture in the one environment every material reads; six frames a round, ten a second (he: "10 on computer ... 6 on phones"). Since 15 Dec a computer goes four rounds a second, its looks drawn at half size (a quarter of the pixels; `?mirrorfull=1` the sharp ones, half size only over 80 km/h; he: "even in full mode it does not need to be that good"), and the paint and the standing water fade from the round before to the new one over each round (`ENV_FADE` in `src/reflect.js`: the picture shown before the last change is the third picture, `rest`, untouched for a round; the programs read both, nothing is written for it; `?mirrorfade=0` ten rounds and no fade), and the look straight up is drawn every third round (`lazyUp`, `?lazyup=0`): his Mac in fullscreen stuttered with the far trees, the mirror and the wet ground on, smooth with all three off. Desktops on the levels with the full
+  picture in the one environment every material reads; six frames a round, ten a second (he: "10 on computer ... 6 on phones"). Since 15 Dec a computer goes four rounds a second, its looks drawn at half size (a quarter of the pixels; `?mirrorfull=1` the sharp ones, half size only over 80 km/h; he: "even in full mode it does not need to be that good"), and the paint and the standing water fade from the round before to the new one over each round (`ENV_FADE` in `src/reflect.js`: the picture shown before the last change is the third picture, `rest`, untouched for a round; the programs read both, nothing is written for it; `?mirrorfade=0` ten rounds and no fade; every part of a car fades whatever its roughness, the soft light read from the environment's last level too, and the parked cars, Audru's kerbs and the puddles' soft level with it: he, 16 Dec, "some parts of the car mirror (in enyaq case the front part of the roof) does not have the fade"; a material with a hook of its own that reads the environment calls `fadeInto`), and the look straight up is drawn every third round (`lazyUp`, `?lazyup=0`): his Mac in fullscreen stuttered with the far trees, the mirror and the wet ground on, smooth with all three off. Desktops on the levels with the full
   shadow (`fxReflect` in `applyFx`); phones since the same evening (he: "Car reflections on phone?") a lighter one,
   `REFLECT_PHONE`: pictures of 256 pixels, three looks in five frames, a thinner scene (`REFLECT_THIN_PHONE`), on the
   rungs with the phone's shadow, which a phone only climbs to in the garage or under GETTING READY. What keeps it free of hitches and light:
@@ -810,9 +810,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the rays are the sheets'. A screen pass that reads the shadow picture along the sun's way on the screen is the next
   idea if the staged rays fall short.
   The beams go on some 16 m past the crowns towards the sun, fading in over their first 14 m (he, that evening: "would it
-  be possible that the rays would extend higher? ... currently they just stop"), and the sky's sun stands at 13 degrees on
-  a page with the richer look (`SUN_UP` in `src/world/sky.js`, 8 before; he: "move the actual sun a bit higher ... otherwise
+  be possible that the rays would extend higher? ... currently they just stop"), and the sky's sun stands at 20 degrees on
+  a page with the richer look (`SUN_UP` in `src/world/sky.js`, 8 before, 13 for an hour; he, of `?sunup=20`: "looks good, change
+  it anywhere to default"; he: "move the actual sun a bit higher ... otherwise
   looks too fabricated", with SUN HEIGHT at 20 to 23).
+  A ray shows only where shade lies on both sides of it (he, the same evening: rays "just in the air" beside a row of trees,
+  "a bit artificial" on lone trees, and drawn down across the face of their own tree, "let the ray start from the left
+  edge of the tree"): a beam begins where its light leaves its own crown on the side away from the sun (the crown taken
+  as a body round the tree's upper two thirds) and comes in over 4 m; it goes on past the crowns towards the sun only in
+  a wood and only as far as another crown stands that way along it (in over 14 m then); and its strength goes by the
+  trees within 12 m of its tree, a row's or a lone tree's a third, a wood's whole. All at the gathering, nothing a frame.
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider
@@ -836,6 +843,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   layer stands on follows a road up within some 6 s and the camera is never over 5 m above it (down a slope still 20 s),
   and the floor is soft over 13 m: up a hill the car drove into the floor seen edge on, "the very thin line all of a
   sudden".
+  Bodies of cloud on a computer since 16 Dec (`src/cloudvol.js`; `?cloud3d=0` the layer above; he: "could they be 3
+  dimensional ... blowing out from each other ... bring them lower ... really varied shapes"): a pass of their own in
+  the finish at a quarter of the frame's width and height, marched (40 steps, 28 under the top rungs, stopping in clear
+  air) through a 64-point 3D noise picture of Perlin-Worley billows and finer Worley that eats their edges (made in the
+  work queue behind the loading bar, about 0.2 to 0.6 s; 0.6 MB on the card), shaped by a weather map read from the same
+  picture (torn banks from 3 m up in the treetops, heaps with flat bases and rounded tops from half CLOUD HEIGHT, the
+  higher heaps of HIGH CLOUDS), lit by the scene's own sun and sky light through themselves (four reads towards the sun:
+  dark bellies, lit tops, a silver edge), the haze between as three.js's fog has it. The frame's depths are kept in a
+  picture (`look.clouds` gives the frame a depth texture: 4 bytes a pixel); the pass reads them, its picture is
+  smoothed by depth (one small pass) and the finish lays it over the frame by the four nearest of its pixels at depths
+  like the pixel's own, and the glow's first pass lays it in too, so a cloud before the sun hides its glow. Where it
+  draws, LOW_AT.z is 2 and the surfaces' and the sky's lines leave theirs out. Two programs more, made in `look.warm`.
+  The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
+  (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
+  A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

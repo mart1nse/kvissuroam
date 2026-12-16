@@ -145,6 +145,9 @@ export function createVeloLap({ toast, rec = null, onLap, onEvent, onPart = null
       }
       if (st.running && st.inpAt != null && Math.abs(car.vx) > 2) st.inpT[inp] = (st.inpT[inp] || 0) + Math.max(0, Math.min(0.1, time - st.inpAt));
       st.inpAt = time;
+      // (a lap is driven in one car: another car picked during it, in the garage or by any way the page has, voids
+      // it; Martin 16 Dec 2026: "car change during hotlapping everywhere should void the lap")
+      if (st.running && st.lapCar && carId !== st.lapCar) cancel('ANOTHER CAR');
       if (!st.near) { if (st.running) cancel('OFF THE VELODROME'); st.prev = null; panel.classList.add('hidden'); return; }
 
       if (st.prev) {

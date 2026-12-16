@@ -21,6 +21,7 @@
 //    finish text with the racing checkers").
 // Built once through the work queue when the car is at the circuit; what stops a car is known from the start.
 import * as THREE from 'three';
+import { fadeInto } from '../../reflect.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { tyrePile, instanced } from '../tln/culture.js';
@@ -895,6 +896,7 @@ let ribs = null;
 function wornKerbs(m) {
   m.customProgramCacheKey = () => 'audru-kerb-worn';
   m.onBeforeCompile = (sh) => {
+    fadeInto(sh, 2);   // (the mirror's fade between rounds, src/reflect.js)
     sh.uniforms.uAudruNoise = { value: noiseTex() };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float wear;\nvarying float vWear;\nvarying vec2 vKerbW;')

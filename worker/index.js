@@ -1542,6 +1542,12 @@ export class Lobby extends DurableObject {
       this.trailAsked.clear();
     }
   }
+  // the lap on now is given up (another car: the 'car' message): its start and its places go
+  lapVoid(sid) {
+    if (!sid) return;
+    this.trails.delete(sid);
+    this.sql.exec('DELETE FROM lapmarks WHERE sid = ?', sid);
+  }
   // a lap's places as kept in lapmarks (the server started again during the lap: the trail in memory was lost)
   trailOf(mk) {
     let pts = [];
@@ -2672,6 +2678,10 @@ export class Lobby extends DurableObject {
       if (!me.ghost) this.broadcast({ t: 'plate', id: me.id, pl }, ws);
     } else if (m.t === 'car') {
       const car = cleanCar(m.car), hc = hiddenCar(m.car);
+      // (another car on a lap voids it: its start mark goes, so its finish is timed by nothing and no record can come
+      // of it, "clock: no marks"; Martin 16 Dec 2026 "car change during hotlapping everywhere should void the lap". The
+      // page gives the lap up itself too: this is for a page that would not)
+      if ((car && car !== me.car) || hc !== (me.hc || '')) this.lapVoid(me.sid);
       if (hc !== (me.hc || '')) { if (hc) me.hc = hc; else delete me.hc; ws.serializeAttachment(me); }
       if (!car || car === me.car) return;
       me.car = car; ws.serializeAttachment(me);

@@ -450,14 +450,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     of focus and on edges"): how near each surface is goes into the frame's alpha through three.js's own fog lines in
     every material that is not see-through (`DOF` in `src/look.js`, one shared plain object as `FOG_PATCH` is: a
     THREE.Vector2 would be copied into each material), only while the frame is drawn with the blur on; the sky writes
-    0 and the frame is cleared to 0. Near is the high end, so a see-through thing blended over another, or a material
-    without fog, only ever reads nearer and sharper. The finish blends towards a quarter and an eighth soft copy (two
+    0 and the frame is cleared to 0. Near is the high end, so a material without fog only ever reads nearer and sharper.
+    What is blended over the frame (the lamps' rays, glows, haze sheets) leaves the alpha as the surface behind wrote it,
+    so the wood behind a lamp's ray blurs as the wood beside it (he, 16 Dec: "if light is falling, then it blocks the
+    blur of the background"): while the frame is drawn with the blur on, `state.setMaterial` is wrapped in `createLook`
+    and gives a blended material alpha factors 0 and 1 for that call (blending is state, no program). The ground reads
+    nearer than it is past the car (the look's `droad`, ROAD KEPT SHARPER, 2: `DOF.z` 1 + it, `DOF.w` the metres in
+    focus; `DOF_GROUND` in the ground's program), so the road and its line ahead stay sharper than the trees at their
+    distance (he: "the road in front ... should get less blur, as it indeed hinders the track and ideal line look"). The finish blends towards a quarter and an eighth soft copy (two
     small passes, only with the slider over 0) by how far a pixel stands behind the car, so a wall beside the car stays
     sharp. Nothing else may write or read the frame's alpha. No program is added; it goes with the glow's rungs.
     Its character (he, 16 Dec: famous lenses' blur "with its own character"): `lenstype` 0 creamy, 1 the Helios 44's
     swirl (the soft copies read along circles round the frame's middle), 2 the Trioplan's soap bubbles (the glow's
     bright parts read on a ring as wide as the blur, eight reads); `btone` BLUR DARKER (as an apodization lens; no
-    milky side, he: "not needed"); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it").
+    milky side, he: "not needed"); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it"; in cells of 3 and 7 pixels since
+    16 Dec, he: "can the grain be a bit coarser?").
   - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
     `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the

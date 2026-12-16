@@ -78,6 +78,9 @@ export function rayMaterial() {
           float ray = 0.35 + 0.65 * smoothstep(0.15, 0.9, 0.5 + 0.5 * sin(s * 19.0 + vSeed) * sin(s * 7.3 + vSeed * 0.37 + 1.7));
           a = pow(1.0 - vC.y, 1.25) * (1.0 - xs * xs) * smoothstep(0.0, 0.06, vC.y) * ray * 0.4;
         }
+        // (all of it softer since 16 Dec 2026, he: "reduce the lamp rays effects globally": the rays a half, the glow round
+        // the head three quarters)
+        a *= vC.z < 0.5 ? 0.75 : 0.5;
         gl_FragColor = vec4(vT.rgb * (a * k * vT.a * vFade), 1.0);
       }`,
   }));

@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { RAPLA_LAP } from '../../race/circuit.js';
 import SM from '../../race/raplasm.json';
 import { addRay, rayMesh } from '../lightrays.js';
+import { ledMat } from '../../fogblack.js';
 import { RICH_LOOK } from '../../city.js';
 
 // rays of each tube's light down through the haze (Martin, 15 Dec 2026: "street lamps and other lamps. perhaps make the
@@ -96,7 +97,7 @@ export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAM
     if (ok) strings.push([a, b, n, len]);
   }
   const hung = strings.reduce((t, st) => t + st[2], 0);
-  const tube = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), LAMPS.length + hung);
+  const tube = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ledMat(new THREE.MeshBasicMaterial({ toneMapped: false })), LAMPS.length + hung);
   let nt = 0;
   LAMPS.forEach(([, , tx, tz, c], i) => {
     dir.set(tx, 0, tz);
@@ -135,7 +136,7 @@ export function kartLamps(group, h, { shadows = true, shine = false, lamps = LAM
     LAMPS.forEach(([x, z, , , c], i) => {
       const k = COL[c];
       // (pastel: the tube's colour towards white, the ray from its underside to the ground)
-      addRay(arr, at[i][0], at[i][1] - 0.1, at[i][2], at[i][1] - 0.1 - h(at[i][0], at[i][2]), { halo: false, w: 1.3, r: 0.55 + 0.45 * k.r, g: 0.55 + 0.45 * k.g, b: 0.55 + 0.45 * k.b, k: 1.2 });
+      addRay(arr, at[i][0], at[i][1] - 0.1, at[i][2], at[i][1] - 0.1 - h(at[i][0], at[i][2]), { halo: false, w: 1.3, r: 0.55 + 0.45 * k.r, g: 0.55 + 0.45 * k.g, b: 0.55 + 0.45 * k.b, k: 0.6 });   // (he, 16 Dec: "you can reduce the light rays effect in the kart track": 1.2 before, and all rays halved since)
     });
     group.add(rayMesh(arr, 'kart lamp rays'));
   }

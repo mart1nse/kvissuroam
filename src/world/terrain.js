@@ -72,6 +72,16 @@ function bitmapsFlip() {
   return flipOk;
 }
 
+// The detail sheet's values kept on the page (256 x 256, 0.5 to 1), so the page can ask what the ground's program reads
+// from it: the splashes ask where the dew's wet patches lie (`detailAt`, as the program's read: wrapped, the canvas's
+// top row at the texture's top, between the four nearest texels)
+const DETAIL = new Float32Array(256 * 256);
+export function detailAt(u, v) {
+  const n = 256, x = u * n - 0.5, y = (1 - v) * n - 0.5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const X0 = ((x0 % n) + n) % n, X1 = (X0 + 1) % n, Y0 = ((y0 % n) + n) % n, Y1 = (Y0 + 1) % n;
+  const a = DETAIL[Y0 * n + X0], b = DETAIL[Y0 * n + X1], c = DETAIL[Y1 * n + X0], d = DETAIL[Y1 * n + X1];
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+}
 function makeDetailTexture() {
   // tiling grain that hides the blur of the aerial photo up close
   const n = 256;
@@ -89,6 +99,7 @@ function makeDetailTexture() {
       const a = base[y * n + x];
       const b = (base[(y >> 2) * n + (x >> 2)] + base[(((y >> 2) + 1) % n) * n + (x >> 2)]) / 2;
       const v = Math.round(255 * (0.62 + 0.26 * a + 0.24 * (b - 0.5)));
+      DETAIL[y * n + x] = Math.min(255, v) / 255;
       const i = (y * n + x) * 4;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.min(255, v);
       img.data[i + 3] = 255;

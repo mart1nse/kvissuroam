@@ -10,7 +10,7 @@
 // Nothing is worked out for a drop after that, and with no water under the wheels nothing is written or drawn.
 import * as THREE from 'three';
 import { haze } from '../../still.js';
-import { DAMP } from '../terrain.js';
+import { DAMP, detailAt } from '../terrain.js';
 
 const G = 9.8;
 const DROP_LIFE = 0.75, MIST_LIFE = 1.3;
@@ -142,6 +142,15 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
     if (surf === 0) {
       const cut = (1 - (DAMP.pudn ? DAMP.pudn.value : 1)) * 0.75;
       out[0] = step(0.35 + cut, 0.6 + cut, px[i + 1] / 255) * Math.min(1, DAMP.pud.value);
+      // (the lawn's wet patches, the look's dew, where the ground's program draws them: he, 16 Dec 2026, "the damp grass
+      // looks like puddles in many cases, possible to bring the splash effect up there too?"; half a puddle's throw)
+      const dew = DAMP.dew.value;
+      if (dew > 0) {
+        const lo = 0.42 + 0.45 * (1 - (DAMP.dewn ? DAMP.dewn.value : 1));
+        const m = Math.min(1, dew * step(lo, lo + 0.28, 0.6 * (detailAt(x * 0.0041 + 0.2, z * 0.0041 + 0.2) * 2 - 1) + 0.4 * (detailAt(x * 0.019, z * 0.019) * 2 - 1)));
+        out[0] = Math.max(out[0], 0.5 * m);
+        out[1] = Math.max(out[1], 0.6 * m);
+      }
     } else if (surf === 1) {
       const wet = px[i] / 255 * r.w;
       out[0] = 0.6 * step(0.5, 0.62, wet);

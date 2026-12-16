@@ -101,12 +101,14 @@ function gravelHere(x, z) {
   if (w.i < FROM || w.out > 0) return false;
   return w.i < D0 || (w.i <= D1 && UP[w.i - D0] < LOW);
 }
-// ---- the tarmac from the bridge's far foot to the kart track (Martin, an outline drawn from the deck's end to the
-// hairpin's inside edge: "add tarmac when coming down the bridge to the light blue area"): the deck's width from a
-// metre under its end, opening to the left, as far as the track's own tarmac
-const APRON = (() => {
+// ---- the wedge from the bridge's far foot to the kart track: the deck's width from a metre under its end, opening to
+// the left, as far as the track's own tarmac. Tarmac first (Martin, 15 Dec 2026: "add tarmac when coming down the bridge
+// to the light blue area"), gravel as the course's since 16 Dec ("convert part in red into gravel"): the grid has it
+// grass, so the kart track's exact edge still says tarmac to its white line, and the wrap below makes the rest gravel
+const [APRON, APRON_SOFT] = (() => {
   const e = DP[DN - 1], t = DT[DN - 1], lx = t[1], lz = -t[0], at = (along, left) => [e[0] + t[0] * along + lx * left, e[1] + t[1] * along + lz * left];
-  return [at(-1, HW + 0.2), at(3.2, HW + 0.9), at(8.5, HW + 2.2), at(8.5, -HW - 0.2), at(-1, -HW - 0.2)];
+  // (and the same a metre wider on its open left side, painted under it in a paler blue: the gravel eases onto the grass)
+  return [0, 1].map((m) => [at(-1, HW + 0.2 + m * 0.6), at(3.2, HW + 0.9 + m), at(8.5, HW + 2.2 + m), at(8.5, -HW - 0.2 - m * 0.6), at(-1, -HW - 0.2 - m * 0.6)]);
 })();
 function onApron(x, z) {
   let inside = false;
@@ -120,7 +122,7 @@ function onApron(x, z) {
 // ---- the map's grid of surfaces (for whatever reads the grid itself): gravel, from well clear of the kart track's own
 // stamps (src/world/rpl/kart.js FEEL_OUT) to the bridge's foot
 if (RAPLA) for (let i = G0 + 8; i < D0; i++) surfaceArea([SM.L[i], SM.L[i + 1], SM.R[i + 1], SM.R[i]], SURFACE.GRAVEL);
-if (RAPLA) surfaceArea(APRON, SURFACE.PAVED);
+if (RAPLA) surfaceArea(APRON, SURFACE.GRASS);
 
 // ---- the ground's paint
 function paint(vectors) {
@@ -148,6 +150,9 @@ function paint(vectors) {
       }
     }
   }
+  // the wedge at the bridge's far foot: the course's gravel, its open side fading onto the grass as the borders do
+  over.push({ cover: 'rgb(0,0,128)', outer: APRON_SOFT });
+  over.push({ cover: '#00f', outer: APRON });
   // the kart track's tarmac again where the course leaves it and comes back to it, over the gravel's paint: its edge
   // stays where its white line is
   const K = RAPLA_LAP.pts, KN = K.length, KHW = Array.isArray(RAPLA_LAP.hw) ? RAPLA_LAP.hw : K.map(() => RAPLA_LAP.hw);
@@ -163,20 +168,19 @@ function paint(vectors) {
     for (let i = b; i >= a; i--) ring.push(edge(i, -1));
     over.push({ cover: '#f00', outer: ring });
   }
-  over.push({ cover: '#f00', outer: APRON });
 }
 
 // ---- the lorry tyres laid flat by the gravel: along the inside of each bend, and one each side of a jump's top
 // (the jumps' tops: the course points tools/race/rapla-sm-ground.py prints)
 const JUMPS = [66, 110, 126, 191, 252, 280];
-// (the second bend, the right hander in the wood and the last hairpin are rows of ski pyramids, RIDGES below, with one
-// wrapped tyre stack at each apex, APEX)
-const BENDS = [[22, 46, 1, 3]];      // from, to, the inside (1 left, -1 right), every so many metres, m further off (the air photo's own sand past the paint)
+// (the bends are rows of ski pyramids, RIDGES below, with wrapped tyre stacks at the apex, APEX; the first bend's row of
+// lorry tyres went the same way on 16 Dec 2026, Martin's yellow rings and dashes on it: "round things are tire stacs
+// wrapped. yellow lines are the ski things")
 // the apexes' one item each: the KART track's own wrapped bundles (src/world/rpl/wraps.js, built and shoved by kart.js:
 // SM_WRAPS), not a lorry tyre (Martin 15 Dec 2026: "use the same ski pyramids and one tire in the center approach for
 // two other turns aswell. also, you can convert the lone tire to a stacked tyres in wrapping. use the already created
 // item that used on main track"): course point, its inside, red 1 / white 2
-const APEX = [[97, 1, 1], [151, -1, 2], [228, 1, 1]];
+const APEX = [[29, 1, 2], [40, 1, 1], [97, 1, 1], [151, -1, 2], [228, 1, 1]];
 const SOFT = 0.7;
 const LORRY = { r: LORRY_R, h: LORRY_T, tyres: 2, mass: 190, bounce: 0.1, slide: 9, most: 1, fly: 9, pop: 12, side: 0.3, rock: 0.5 };
 const TYRES = (() => {
@@ -187,9 +191,6 @@ const TYRES = (() => {
   // (the low second jump stands at the second bend's way out: its inside tyre is the bend's)
   for (const i of JUMPS) { put(i, i === 110 ? -1 : 1); put(i, -1); }
   const J = out.length;
-  // (the bends' tyres a metre clear of the gravel: Martin, "move the tires everywhere one meter away from the road (except jumps)")
-  for (const [a, b, side, step, more = 0] of BENDS) for (let i = a; i <= b; i += step) { const n = out.length; put(i, side, 1 + more); if (out.length > n) out[n].clear = LORRY_R + 1 + SOFT + more; }
-  const A0 = out.length;
   for (const [i, side, colour] of APEX) { const n = out.length; put(i, side, 1 + WRAP_R - LORRY_R); if (out.length > n) Object.assign(out[n], { clear: WRAP_R + 1 + SOFT, colour }); }
   // ...a metre clear of the gravel's edge wherever it runs, not only at the tyre's own course point: inside a bend whose
   // gravel is wider at the apex the points' ways to the left meet, and a tyre set out from one point lay on the gravel
@@ -215,7 +216,6 @@ const TYRES = (() => {
       t.x += ux * (CLEAR - sd); t.z += uz * (CLEAR - sd); t.nx = -ux; t.nz = -uz;
     }
   }
-  for (let k = A0 - 1; k > J; k--) if (out.slice(J, k).some((t) => Math.hypot(t.x - out[k].x, t.z - out[k].z) < 1.6)) out.splice(k, 1);
   return out;
 })();
 // the apexes' wrapped stacks: [x, z, colour] as kart.js's WRAP list has them
@@ -230,7 +230,7 @@ let tyres = null;
 // and the last hairpin the same way): 2.2 m apart at the apex, wider towards the ends as there, none within 2 m of the
 // apex's stack
 const RIDGE_OUT = SOFT + 0.45;                     // m past the border: the gravel's paint ends, then half a ridge's room
-const RIDGE_BENDS = [[76, 120, 97, 1], [136, 166, 151, -1], [210, 245, 228, 1]];       // from, to, apex, the inside
+const RIDGE_BENDS = [[22, 46, 34, 1], [76, 120, 97, 1], [136, 166, 151, -1], [210, 245, 228, 1]];       // from, to, apex, the inside
 const RIDGES = RIDGE_BENDS.flatMap(([a, b, apex, side]) => {
   const B = side > 0 ? SM.L : SM.R, edge = [];
   for (let i = a; i <= b; i++) edge.push([B[i][0] + NX[i] * side * RIDGE_OUT, B[i][1] + NZ[i] * side * RIDGE_OUT, i]);
@@ -291,7 +291,7 @@ export function smWorld(world) {
     if (!inBox(x, z)) return s;
     if (s === SURFACE.PAVED) return y !== undefined && x > deck.x0 && x < deck.x1 && z > deck.z0 && z < deck.z1 && this.deckUnder(x, z, y) === deck ? SURFACE.GRAVEL : s;
     if (s !== SURFACE.GRASS) return s;
-    return gravelHere(x, z) ? SURFACE.GRAVEL : onApron(x, z) ? SURFACE.PAVED : s;
+    return gravelHere(x, z) || onApron(x, z) ? SURFACE.GRAVEL : s;
   };
   if (mapAt.map) world.surfaceAt.map = mapAt.map;
 }

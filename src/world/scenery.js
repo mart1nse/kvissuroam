@@ -1096,8 +1096,8 @@ const WATER_AT = { value: new THREE.Vector4(0, 0, 0, 0) }, WATER_WAS = { value: 
 // what the environment is given (1 / the look's `mirror` where the look round writes it that much brighter for the
 // cars' paint, as the pools' DAMP.gain), and the true mirror's picture (watermirror.js puts its own in, `useMirror`)
 export const WATER_GAIN = { value: 1 };
-const WATER_MIRROR = { tex: { value: null }, mat: { value: new THREE.Matrix4() }, on: { value: new THREE.Vector4() }, tex2: { value: null }, mat2: { value: new THREE.Matrix4() }, fade: { value: new THREE.Vector4(1, 0, 0, 0) } };
-export function useMirror(U) { Object.assign(WATER_MIRROR, { tex: U.tex, mat: U.mat, on: U.on, tex2: U.tex2, mat2: U.mat2, fade: U.fade }); }
+const WATER_MIRROR = { tex: { value: null }, mat: { value: new THREE.Matrix4() }, on: { value: new THREE.Vector4() }, tex2: { value: null }, mat2: { value: new THREE.Matrix4() }, fade: { value: new THREE.Vector4(1, 0, 0, 0) }, rect: { value: new THREE.Vector4(0, 0, 1, 1) }, rect2: { value: new THREE.Vector4(0, 0, 1, 1) } };
+export function useMirror(U) { Object.assign(WATER_MIRROR, { tex: U.tex, mat: U.mat, on: U.on, tex2: U.tex2, mat2: U.mat2, fade: U.fade, rect: U.rect, rect2: U.rect2 }); }
 // The clear water's ripples (Martin, the same night, of the first ?water=1: "this kind of woven look to it? like squares
 // ... increase the real life look of the swirls, they should be less even in places and some parts are really still"):
 // the vaporwave ripples are a few even sines, which read as a weave on a mirror. These are noise, swirled by a broader
@@ -1151,6 +1151,7 @@ function waterHook(shader) {
   shader.uniforms.uWaterGain = WATER_GAIN;
   shader.uniforms.tWaterMirror = WATER_MIRROR.tex; shader.uniforms.uWaterMirrorM = WATER_MIRROR.mat; shader.uniforms.uWaterMirror = WATER_MIRROR.on;
   shader.uniforms.tWaterMirror2 = WATER_MIRROR.tex2; shader.uniforms.uWaterMirrorM2 = WATER_MIRROR.mat2; shader.uniforms.uWaterFade = WATER_MIRROR.fade;
+  shader.uniforms.uWaterRect = WATER_MIRROR.rect; shader.uniforms.uWaterRect2 = WATER_MIRROR.rect2;
   // (three.js puts its chunks in after this hook: the two changed here are put in first, as they stand now, the
   // fade of src/reflect.js in them)
   const C = THREE.ShaderChunk;
@@ -1182,10 +1183,13 @@ uniform vec4 uWaterMirror;
 uniform sampler2D tWaterMirror2;
 uniform mat4 uWaterMirrorM2;
 uniform vec4 uWaterFade;
-vec4 waterMirrorRead( sampler2D t, mat4 m, vec2 bend ) {
+uniform vec4 uWaterRect;
+uniform vec4 uWaterRect2;
+// (r: the part of the picture that was drawn, see watermirror.js; the read fades out at its edges)
+vec4 waterMirrorRead( sampler2D t, mat4 m, vec2 bend, vec4 r ) {
 	vec4 mp = m * vec4( vWaterW, 1.0 );
 	vec2 mu = mp.xy / mp.w + bend;
-	vec2 edge = min( mu, 1.0 - mu );
+	vec2 edge = min( mu - r.xy, r.zw - mu );
 	return texture2D( t, mu ) * smoothstep( 0.0, 0.03, min( edge.x, edge.y ) );
 }
 vec4 gWaterMirror = vec4( 0.0 );
@@ -1218,10 +1222,10 @@ vec3 waterLight( vec4 t ) {
   put('#include <clearcoat_normal_fragment_begin>', `#include <clearcoat_normal_fragment_begin>
 	if ( uWaterMirror.x > 0.0 && abs( vWaterW.y - uWaterMirror.z ) < 0.3 ) {
 		vec2 bend = ( normal.xy - nonPerturbedNormal.xy ) * uWaterMirror.y * 0.1;
-		gWaterMirror = waterMirrorRead( tWaterMirror, uWaterMirrorM, bend );
+		gWaterMirror = waterMirrorRead( tWaterMirror, uWaterMirrorM, bend, uWaterRect );
 		// faded from the picture before (or in over the cube when there was none on this plane)
 		if ( uWaterFade.x < 0.999 ) {
-			vec4 was = uWaterFade.y > 0.0 && abs( vWaterW.y - uWaterFade.z ) < 0.3 ? waterMirrorRead( tWaterMirror2, uWaterMirrorM2, bend ) : vec4( 0.0 );
+			vec4 was = uWaterFade.y > 0.0 && abs( vWaterW.y - uWaterFade.z ) < 0.3 ? waterMirrorRead( tWaterMirror2, uWaterMirrorM2, bend, uWaterRect2 ) : vec4( 0.0 );
 			gWaterMirror = mix( was, gWaterMirror, uWaterFade.x );
 		}
 	}`);
@@ -1232,6 +1236,66 @@ vec3 waterLight( vec4 t ) {
 }
 
 // clear: the clear water above (?water=1), else the vaporwave water as it was
+// A flat water's triangles (positions x, y, z; an index) cut into squares of TILE m: a geometry for each square that
+// holds any, up-facing, its uv in metres as the whole one had.
+const TILE = 320;
+function waterTiles(P, I, level) {
+  const out = new Map();
+  const put = (k) => { let t = out.get(k); if (!t) out.set(k, t = []); return t; };
+  // (a convex polygon, [x, z, x, z, ...], clipped to one side of a line: keep where s * (v[a] - c) <= 0)
+  const clip = (poly, a, c, s) => {
+    const r = [];
+    for (let i = 0, n = poly.length / 2; i < n; i++) {
+      const j = (i + 1) % n, pa = poly[i * 2 + a], pb = poly[j * 2 + a];
+      const ina = s * (pa - c) <= 0, inb = s * (pb - c) <= 0;
+      if (ina) r.push(poly[i * 2], poly[i * 2 + 1]);
+      if (ina !== inb) {
+        const t = (c - pa) / (pb - pa);
+        r.push(poly[i * 2] + (poly[j * 2] - poly[i * 2]) * t, poly[i * 2 + 1] + (poly[j * 2 + 1] - poly[i * 2 + 1]) * t);
+      }
+    }
+    return r;
+  };
+  for (let i = 0; i < I.length; i += 3) {
+    const tri = [P[I[i] * 3], P[I[i] * 3 + 2], P[I[i + 1] * 3], P[I[i + 1] * 3 + 2], P[I[i + 2] * 3], P[I[i + 2] * 3 + 2]];
+    const x0 = Math.floor(Math.min(tri[0], tri[2], tri[4]) / TILE), x1 = Math.floor(Math.max(tri[0], tri[2], tri[4]) / TILE);
+    const z0 = Math.floor(Math.min(tri[1], tri[3], tri[5]) / TILE), z1 = Math.floor(Math.max(tri[1], tri[3], tri[5]) / TILE);
+    if (x0 === x1 && z0 === z1) { put(x0 + ',' + z0).push(tri); continue; }
+    for (let tx = x0; tx <= x1; tx++) for (let tz = z0; tz <= z1; tz++) {
+      let p = clip(tri, 0, tx * TILE, -1);
+      if (p.length >= 6) p = clip(p, 0, (tx + 1) * TILE, 1);
+      if (p.length >= 6) p = clip(p, 1, tz * TILE, -1);
+      if (p.length >= 6) p = clip(p, 1, (tz + 1) * TILE, 1);
+      if (p.length >= 6) put(tx + ',' + tz).push(p);
+    }
+  }
+  const geos = new Map();
+  for (const [k, polys] of out) {
+    let nv = 0, ni = 0;
+    for (const p of polys) { nv += p.length / 2; ni += (p.length / 2 - 2) * 3; }
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), idx = new Uint32Array(ni);
+    let v = 0, o = 0;
+    for (const p of polys) {
+      const n = p.length / 2;
+      for (let j = 0; j < n; j++) {
+        pos[(v + j) * 3] = p[j * 2]; pos[(v + j) * 3 + 1] = level; pos[(v + j) * 3 + 2] = p[j * 2 + 1];
+        nor[(v + j) * 3 + 1] = 1; uv[(v + j) * 2] = p[j * 2]; uv[(v + j) * 2 + 1] = p[j * 2 + 1];
+      }
+      // (a fan, wound as the triangle it came from: clipping keeps a polygon's turn)
+      for (let j = 1; j < n - 1; j++) { idx[o++] = v; idx[o++] = v + j; idx[o++] = v + j + 1; }
+      v += n;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeBoundingSphere();
+    geos.set(k, geo);
+  }
+  return geos;
+}
+
 export function createWater(world, { clear = false } = {}) {
   const group = new THREE.Group();
   const normalMap = clear ? swirlTexture() : ripplesTexture();
@@ -1283,18 +1347,31 @@ export function createWater(world, { clear = false } = {}) {
     }
   }
   const join = (parts, n) => { const out = new (parts[0].constructor)(n); let o = 0; for (const q of parts) { out.set(q, o); o += q.length; } return out; };
-  for (const [key, cell] of cells) {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(join(cell.pos, cell.n * 3), 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(join(cell.nor, cell.n * 3), 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(join(cell.uv, cell.n * 2), 2));
-    geo.setIndex(new THREE.BufferAttribute(join(cell.idx, cell.idx.reduce((a, q) => a + q.length, 0)), 1));
+  const addMesh = (geo, key, level) => {
     const mesh = new THREE.Mesh(geo, kinds ? kinds[key === 'river' ? 'river' : key.startsWith('own') ? 'sea' : 'pond'] : mat);
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 2;
     // (the water's level, for the true mirror; a square's ponds at several levels have none)
-    mesh.userData.level = cell.hi - cell.lo < 0.05 ? cell.lo : NaN;
+    mesh.userData.level = level;
     group.add(mesh);
+  };
+  for (const [key, cell] of cells) {
+    const P = join(cell.pos, cell.n * 3), I = join(cell.idx, cell.idx.reduce((a, q) => a + q.length, 0));
+    const level = cell.hi - cell.lo < 0.05 ? cell.lo : NaN;
+    // The river and the sea in squares of TILE m (16 Dec 2026, the night's optimizations): as one piece the Emajõgi's
+    // bounds were 11 km across, so it was never left out of a frame however far or hidden it lay, and the water's true
+    // mirror (watermirror.js) took it as in view within 600 m everywhere in Tartu. Each triangle is cut along the squares'
+    // lines (the river's triangles run to 1.4 km), so a square holds only what lies inside it.
+    if (key === 'river' || key.startsWith('own')) {
+      for (const [, geo] of waterTiles(P, I, level)) addMesh(geo, key, level);
+      continue;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(join(cell.nor, cell.n * 3), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(join(cell.uv, cell.n * 2), 2));
+    geo.setIndex(new THREE.BufferAttribute(I, 1));
+    addMesh(geo, key, level);
   }
   const inside = (ring, x, z) => {
     let hit = false;

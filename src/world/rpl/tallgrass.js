@@ -84,7 +84,9 @@ function tuftShape(blades, spread = 1) {
 // circuit's trial of the richer look has its own, tools/race/audru-grass-colours.py).
 // colourAt(x, z, c): the colour under a tuft set into c (THREE.Color, linear), in place of a picture (the velodrome's
 // field: its own lawn); bandOk(x, z): false where the band along the edge has none (the pitch); lift: metres the tufts stand over the map's ground (a grass mesh laid over it).
-export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null } = {}) {
+// green: only where the picture's ground is not pale (Majoraadi's pale worn verges, the drag strip's pale shoulders beside
+// the runway: blades of their colour stood like frost on them).
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false } = {}) {
   const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
   // the ground's colours: asked for first, waited for without holding the frame
   let px = null, pw = 0, ph = 0, done = !!colourAt;
@@ -103,6 +105,13 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
     const o = (Math.min(ph - 1, Math.max(0, Math.floor((z - Z0) / RES))) * pw + Math.min(pw - 1, Math.max(0, Math.floor((x - X0) / RES)))) * 4;
     return c.setRGB(px[o] / 255 * shade, px[o + 1] / 255 * shade, px[o + 2] / 255 * shade, THREE.SRGBColorSpace);
   };
+  // (green: the picture's ground under (x, z) is not pale, as a worn verge, a path or a shoulder is: bright and nearly grey)
+  const greenAt = (x, z) => {
+    const o = (Math.min(ph - 1, Math.max(0, Math.floor((z - Z0) / RES))) * pw + Math.min(pw - 1, Math.max(0, Math.floor((x - X0) / RES)))) * 4;
+    const hi = Math.max(px[o], px[o + 1], px[o + 2]), lo = Math.min(px[o], px[o + 1], px[o + 2]);
+    return hi <= 135 || hi - lo >= hi * 0.3;
+  };
+  const ok = green && px ? (x, z) => (!bandOk || bandOk(x, z)) && greenAt(x, z) : bandOk;
   yield 'frame';
   const PER_M = (phone ? 13 : 38) * thin;       // (thin: a second track's share of the tufts a metre)
   const WITHIN = phone ? 30 : 45, TONE = tone;     // (TONE: the ground's own shading of its photo)
@@ -176,7 +185,7 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
           // (only on grass: not where the paddock's or the pit lane's tarmac joins, nor on another stretch of the lap)
           const far = Math.max(0, b0 + 0.75 - d);
           if (world.surfaceAt(x + nx * far, z + nz * far) !== 0) continue;
-          if (bandOk && !bandOk(x, z)) continue;
+          if (ok && !ok(x, z)) continue;
           v.set(x, world.heightAt(x, z) + lift - 0.005, z); q.setFromAxisAngle(up, yaw); sc.set(size, size * (0.8 + rnd() * 0.45), size);
           mats.push(m4.compose(v, q, sc).toArray());
           cols.push(under(x, z, shade).toArray());

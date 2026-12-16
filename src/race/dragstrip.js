@@ -21,6 +21,9 @@ import { paintScale } from '../world/paintscale.js';
 import { still } from '../still.js';
 import { jobs } from '../jobs.js';
 import { createCones } from './dragcones.js';
+import { tallGrass } from '../world/rpl/tallgrass.js';
+import { RICH_TARTU, DATA } from '../city.js';
+import { RH } from '../world/lennujaam.js';
 
 export const S_LINE = 1110;                 // the start line on the runway (m from its west threshold)
 export const QUARTER = 402.336;             // the quarter mile (m)
@@ -40,6 +43,16 @@ const ARCH_D = -5;                          // the start arch, just behind the l
 const FENCE_W = 24, FENCE_D0 = -45, FENCE_D1 = 215;
 export const MID = D.at(QUARTER / 2, 0);    // the strip's middle on the map
 const BUILD_R = 900, SHOW_R = 1600;
+// Rapla's lit tall grass along both edges of the runway (Martin, 16 Dec 2026: "perhaps also the edges and ends of the drag
+// strip should get the sophisticated grass?"; src/world/rpl/tallgrass.js), from GRASS_D0 behind the start line to
+// GRASS_D1 past the finish, on green grass only (the taxiways' tarmac and the runway's pale shoulders turn it down), in the colours of the ground photo under
+// each tuft (public/data/drag-grass.jpg, tools/race/raadi-grass-colours.py, whose frame this is). Built in the strip's
+// own job before it says it is built, so a run waits for it and builds nothing. Tartu's richer look only (`?rich=1`),
+// `?tallgrass=0` without.
+const STRIP_GRASS = RICH_TARTU && typeof location !== 'undefined' && !/[?&]tallgrass=0/.test(location.search);
+const GRASS_D0 = -150, GRASS_D1 = QUARTER + 250;
+const SHOULDER = 5;                        // m of pale shoulder beside the runway's asphalt in the photo (21 m from its middle): the band begins there
+const GRASS_PIC = { url: `${DATA}drag-grass.jpg`, x0: -778, z0: 10968, res: 0.5 };
 // the painted lines' height over the runway: low, as a car's tyres stand on them (they were 8.5 cm up and the finish
 // 12 cm until 3 Dec 2026, Martin: "cars seem sunken a bit on the drag strip"); the worn band lies under them (dragline.js)
 const LINE_Y = 0.03;
@@ -118,7 +131,7 @@ const PER_LANE = 9, WIN0 = PER_LANE * 2;
 const ON = { pre: 0xfff3c4, stage: 0xfff3c4, amber: 0xffa51f, green: 0x3dff6a, red: 0xff2a2a, win: 0xffe14a };
 const OFF = { pre: 0x3a372c, stage: 0x3a372c, amber: 0x3d2a10, green: 0x123a1c, red: 0x3a1212, win: 0x3a3418 };
 
-export function createDragStrip({ world, scene, shadows = true, sound = null }) {
+export function createDragStrip({ world, scene, shadows = true, sound = null, phone = false }) {
   const group = still(new THREE.Group());
   group.visible = false;
   scene.add(group);
@@ -297,6 +310,13 @@ export function createDragStrip({ world, scene, shadows = true, sound = null }) 
     // the Anderson's banner along its beam, both faces (src/race/dragad.js; its font first)
     for (let i = 0; i < 400 && !dragAdReady(); i++) yield;
     banner = dragBanner(arch, arch.depth);
+    // ---- the tall grass beside the runway (STRIP_GRASS above): a straight 'track' down its middle, the runway's half width
+    if (STRIP_GRASS) {
+      const gP = [], gH = [], gN = [];
+      for (let d = GRASS_D0; d <= GRASS_D1; d += 2) { gP.push(D.at(d, 0)); gH.push(RH); gN.push([D.V[0], D.V[1]]); }
+      const n = gP.length;
+      yield* tallGrass(group, world, { P: gP, HW: gH, NORM: gN, N: n }, (sd, s) => (s >= n - 1 ? null : SHOULDER), { phone, thin: 0.9, pic: GRASS_PIC, tone: 0.68, green: true });
+    }
     built = true;
   }
 

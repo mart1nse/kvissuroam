@@ -1016,6 +1016,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `tfit` TREES IN THE AIR (a veil of the haze's undarkened colour, `uAir` from `fogPut`, two fifths of it on the
   nearest leaves and whole from 60 m). 1, 1 and 0 as before; the towns' line 0.6, 0.8, 0.25 (my picks, from pictures).
   No program, picture or piece more.
+  Every other plant takes them too (he, that afternoon: "review each kind of bush and other greenery ... all the new
+  undergrowth seems to be lacking it"): the hedges, the map's bushes, the hand-built places' bushes and thujas
+  (`leafyPlants`, areaKit), the wood floor's scrub and the young trees are drawn with the trees' own program already; the
+  wood floor's ferns and bilberry and Rapla's far trees' views get the same lines from `treeTone(material)` (one kind
+  key for all plants, so the ferns and the bilberry still share one program: a Tallinn page 91 programs with and
+  without). A new plant material on a page with the richer look goes through `treeTone`. The grass blades and the logs
+  do not.
 - Clear mirror water, every city behind `?water=1` (Martin, 15 Dec 2026: "the vaporwave water was one of the main
   highlights initially, but perhaps this would be a great option to add immersion and realism as it is essentially a
   mirror"; `clearWater` in `src/world/scenery.js`): water's index and no metal where the vaporwave water was half metal,

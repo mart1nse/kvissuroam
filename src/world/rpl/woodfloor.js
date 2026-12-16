@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
 import { haze } from '../../still.js';
 import { WOOD } from '../terrain.js';
+import { treeTone } from '../realtrees.js';
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 function vnoise(x, z) {
@@ -291,6 +292,8 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
   const fmat = new THREE.MeshLambertMaterial({ map: fernTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
   const bmat = new THREE.MeshLambertMaterial({ map: berryTex, alphaTest: 0.5, side: THREE.DoubleSide, vertexColors: true });
   const lmat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // (the trees' TREE CONTRAST, TREE COLOUR and TREES IN THE AIR on the plants too; one kind, so the ferns and the bilberry share their program as before; the logs keep the plain one they share with other things)
+  treeTone(fmat); treeTone(bmat);
   const bush = kit?.bush();
   const made = [
     ...pieces(fernGeometry(), fmat, fern, (x, z, h) => { const s = 0.55 + 1.15 * h * h + 0.2 * hash(z * 1.3, x); return [s, s * (0.75 + 0.5 * hash(z, x)), col.setRGB(0.7 + 0.34 * h, 0.8 + 0.2 * hash(x, z), 0.5 + 0.14 * h)]; }, 'wood floor ferns', 70),

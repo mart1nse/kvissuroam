@@ -840,6 +840,49 @@ export const IMP_LEAFY = +((typeof location !== "undefined" && location.search.m
 // hedge (one tree program); nothing built.
 export const TREE_LOOK = { uAutumn: { value: 1 }, uBare: { value: 0 }, uCon: { value: 1 }, uTSat: { value: 1 }, uTFit: { value: 0 }, uAir: { value: new THREE.Vector3(0.5, 0.45, 0.55) } };
 
+// The lines of TREE CONTRAST, TREE COLOUR and TREES IN THE AIR (TREE_LOOK), shared by the trees' own program and every
+// other plant's (treeTone): after the colour, in the sun's light, before the fog.
+const TONE_COLOUR = `#include <color_fragment>
+        {
+          // TREE CONTRAST and TREE COLOUR (TREE_LOOK): lights and darks drawn together round a leaf's usual brightness
+          float tl = max(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), 1e-4);
+          float tn = pow(tl, uCon) * pow(0.07, 1.0 - uCon);
+          diffuseColor.rgb = mix(vec3(tn), diffuseColor.rgb * (tn / tl), uTSat);
+        }`;
+// (and with less TREE CONTRAST the side away from the sun takes some of the light coming through the leaves)
+const TONE_FILL = `reflectedLight.indirectDiffuse += (1.0 - min(uCon, 1.0)) * 0.5 * directionalLights[0].color * diffuseColor.rgb;`;
+const TONE_FOG = `#ifdef USE_FOG
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir, uTFit * (0.4 + 0.6 * smoothstep(4.0, 60.0, vFogDepth)));
+        #endif
+        #include <fog_fragment>`;
+const TONE_UNIFORMS = 'uniform float uCon;\n        uniform float uTSat;\n        uniform float uTFit;\n        uniform vec3 uAir;\n';
+
+// Every other plant follows the same three values (Martin, 16 Dec 2026: "review each kind of bush and other greenery that
+// they would also be impacted by the tree color and contrast? for example all the new undergrowth"): a Lambert plant's
+// material (the wood floor's ferns, bilberry and logs, the far trees' views) gets those lines in its own program, after
+// its own hook. No program more: the material's one program has them. Pages without the richer look: nothing.
+export function treeTone(mat, kind = 'plant') {
+  if (!RICH || mat.userData.treeTone) return mat;
+  mat.userData.treeTone = true;
+  // (a material's own hook is kept; the kind's shared one, the windows' mirror, is not a plant's: left out)
+  const before = Object.prototype.hasOwnProperty.call(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
+  const k0 = before ? mat.customProgramCacheKey() : '';
+  mat.onBeforeCompile = (sh, r) => {
+    if (before) before.call(mat, sh, r);
+    sh.uniforms.uCon = TREE_LOOK.uCon; sh.uniforms.uTSat = TREE_LOOK.uTSat; sh.uniforms.uTFit = TREE_LOOK.uTFit; sh.uniforms.uAir = TREE_LOOK.uAir;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n        ' + TONE_UNIFORMS)
+      .replace('#include <color_fragment>', TONE_COLOUR)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+          ${TONE_FILL}
+        #endif`)
+      .replace('#include <fog_fragment>', TONE_FOG);
+  };
+  mat.customProgramCacheKey = () => k0 + ':tone:' + kind;
+  return mat;
+}
+
 // Shared by the close tree and the flat one: each tree draws itself only on its side of LOD,
 // sways in the wind, and lets some sun through its leaves.
 function treeMaterial(map, uniforms, opts) {
@@ -956,20 +999,11 @@ function treeMaterial(map, uniforms, opts) {
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
           diffuseColor.rgb *= (0.86 + 0.75 * smoothstep(0.05, 0.3, lum) * vLeaf) * mix(1.0, ${(opts.lift || 1).toFixed(2)}, vLeaf);
         }` : ''}`)
-      .replace('#include <color_fragment>', RICH ? `#include <color_fragment>
-        {
-          // TREE CONTRAST and TREE COLOUR (TREE_LOOK): lights and darks drawn together round a leaf's usual brightness
-          float tl = max(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), 1e-4);
-          float tn = pow(tl, uCon) * pow(0.07, 1.0 - uCon);
-          diffuseColor.rgb = mix(vec3(tn), diffuseColor.rgb * (tn / tl), uTSat);
-        }` : '#include <color_fragment>')
+      .replace('#include <color_fragment>', RICH ? TONE_COLOUR : '#include <color_fragment>')
       // (TREES IN THE AIR, `tfit`: a veil of the air's own colour (the haze's undarkened, as the low clouds have it: uAir,
       // set by main.js's fogPut) over the near leaves too, as over a wall, so a crown
       // by the road is not the one dark cutout in a hazy street)
-      .replace('#include <fog_fragment>', RICH ? `#ifdef USE_FOG
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir, uTFit * (0.4 + 0.6 * smoothstep(4.0, 60.0, vFogDepth)));
-        #endif
-        #include <fog_fragment>` : '#include <fog_fragment>')
+      .replace('#include <fog_fragment>', RICH ? TONE_FOG : '#include <fog_fragment>')
       // cards are lit by the crown's shape, whichever way a card happens to face
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -978,8 +1012,7 @@ function treeMaterial(map, uniforms, opts) {
           float through = max(0.0, dot(-normal, directionalLights[0].direction)) * 0.5 + 0.12;
           ${RICH ? `through *= 0.75 + 1.5 * smoothstep(0.16, 0.48, ${opts.flat ? 'abs(vObj.x)' : 'length(vObj.xz)'});` : ''}
           reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * ${RICH ? 'vec3(1.0, 0.8, 0.36)' : 'vec3(0.95, 1.0, 0.45)'};
-          ${RICH ? `// (and with less TREE CONTRAST the side away from the sun takes some of the light coming through the crown)
-          reflectedLight.indirectDiffuse += (1.0 - min(uCon, 1.0)) * 0.5 * directionalLights[0].color * diffuseColor.rgb;` : ''}
+          ${RICH ? TONE_FILL : ''}
         #endif`);
   };
   if (opts.moss) {
@@ -1170,7 +1203,7 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     // (far trees from every side: the species' views baked now, while the page starts)
     const im = imp && cards && lod ? bakeImpostor(renderer, near, atlas, { halfW: sp.halfW, fill: sp.fill, rich: RICH }) : null;
     species[id] = {
-      imp: im ? { geo: (impGeo ||= impostorGeometry()), mat: impostorMaterial(im, uniforms, { through: sp.through, rich: RICH, lift: RICH && sp.lift || 1, tierNear: TIER_NEAR, tier3: [TIER3_SEEN * 150 / IMP_LEAFY, TIER3_MIN] }) } : null,
+      imp: im ? { geo: (impGeo ||= impostorGeometry()), mat: treeTone(impostorMaterial(im, uniforms, { through: sp.through, rich: RICH, lift: RICH && sp.lift || 1, tierNear: TIER_NEAR, tier3: [TIER3_SEEN * 150 / IMP_LEAFY, TIER3_MIN] }), 'imp') } : null,
       near: cards ? near : null,
       stem: near.userData.stem,
       nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: MOSS, wood: !!sp.wood && !!lod }),

@@ -819,7 +819,7 @@ const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(locatio
 // fog's beginning is whole metres and its fraction is the tone, as the end's fraction is the thick part's end)
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
   'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
-  float lcA = 0.0;
+  float lcA = 0.0, fbPre = 0.0;
   // Far things kept in a near haze (Martin, 15 Dec 2026, of HAZE TO: "i would like to bring it as in as possible, to
   // get some of the light rays go through, but i dont like that the scenery gets totally cut a bit far away. possible
   // to change it that the haze starts stronger from the beginning and then if the meters are close, you'd still keep
@@ -840,6 +840,7 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     fogFactor = 0.68 * ( 1.0 - ( 1.0 - hazeIn ) * ( 1.0 - hazeIn ) ) + 0.32 * hazeTail * ( 1.0 - hazeHold );
   }${PLAIN_TONE ? ` else fogFactor = mix( fogFactor, min( fogFactor, smoothstep( fogNear, fogFar, 0.7 * fogFar ) ), hazeHold );` : ''}
   // Patchy fog (the look's fpatch): banks and clear gaps drifting with the wind, see FOG_PATCH below.
+  fbPre = fogFactor;
   if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );
   // Low clouds over the trees (the look's lowc, src/lowcloud.js): what of them stands in front of this surface, in
   // their own paler colour, laid over the haze with the fog shadows' shade and rays (lcA, at the fog's last line)
@@ -948,43 +949,67 @@ if (HAZE) {
   THREE.ShaderChunk.shadowmap_pars_vertex = THREE.ShaderChunk.shadowmap_pars_vertex.replace('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#define FOG_SHADE_V');
   THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\t#ifdef FOG_SHADE_V\n\tvFogShadeCam = ( directionalShadowMatrix[ 0 ] * vec4( cameraPosition, 1.0 ) ).xyz;\n\t#endif');
   THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t#define FOG_SHADE_OK\n\t\t#endif');
-  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor, fsAdd = vec3( 0.0 );
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor, fsAdd = vec3( 0.0 ), fsCloud = vec3( 1.0 );
   #ifdef FOG_SHADE_OK
   if ( fogShade.x > 0.0 ) {
     float fsLen = length( vFogView ), fsReach = min( 1.0, fogShade.y / max( fsLen, 1.0 ) );
     vec3 fsA = vFogShadeCam, fsB = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
-    // (each pixel of a 2 x 2 block starts its steps a quarter of a step apart, and the four are averaged below: 24 steps' worth for 6 reads. One pattern of offsets, the same for every pixel's own
-    // steps, drew diagonal lines over the bright fog; Martin, 16 Dec 2026: "some diagonal lines seen best on very bright parts")
+    // (the steps stand on planes fixed in the world, 12 m apart across the camera's level heading, moved back by the
+    // metres driven as the patchy fog's are (fogPatch.z): steps at shares of the way slid over the shadows as the car
+    // went and the shade in front changed from frame to frame (Martin, 16 Dec 2026, with a recording on Toomemägi:
+    // "make this shadow part a bit more smooth ... it sort of changes in front very quickly"). Each pixel of a 2 x 2
+    // block has its planes 3 m after its neighbour's and reads the shadow a little to the side of theirs, and the four
+    // are averaged below: 24 planes' worth and a softer shade for 6 reads (one pattern of offsets for every pixel drew
+    // diagonal lines over the bright fog, he: "some diagonal lines seen best on very bright parts").)
     vec2 fsQ = mod( floor( gl_FragCoord.xy ), 2.0 );
-    float fsJ = ( fsQ.x + 2.0 * fsQ.y + 0.5 ) * 0.25, fsLit = 0.0;
+    vec3 fsDir = vFogView * mat3( viewMatrix ) / max( fsLen, 1e-3 );
+    vec2 fsH = - vec2( viewMatrix[ 0 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
+    fsH /= max( length( fsH ), 1e-3 );
+    float fsC = max( dot( fsDir.xz, fsH ), 0.2 ), fsDeep = fsLen * fsC;
+    float fsZ0 = 3.0 * ( fsQ.x + 2.0 * fsQ.y ) + 1.5 - mod( fogPatch.z, 12.0 ), fsLit = 0.0, fsWs = 0.0;
+    vec2 fsSide = ( fsQ - 0.5 ) * 0.003;
     for ( int i = 0; i < 6; i ++ ) {
-      vec3 c = mix( fsA, fsB, fsReach * 0.92 * ( float( i ) + fsJ ) / 6.0 );
+      float z = fsZ0 + 12.0 * float( i );
+      float w = smoothstep( 0.0, 12.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 12.0 + 0.5, 0.0, 1.0 );
+      if ( w <= 0.0 ) continue;
+      vec3 c = mix( fsA, fsB, min( z / fsC / max( fsLen, 1.0 ), 1.0 ) );
+      c.xy += fsSide;
       #ifdef USE_REVERSED_DEPTH_BUFFER
       c.z += 0.0015;
       #else
       c.z -= 0.0015;
       #endif
       bool fsIn = c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0;
-      fsLit += fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0;
+      fsLit += w * ( fsIn ? texture( directionalShadowMap[ 0 ], c ) : 1.0 );
+      fsWs += w;
     }
-    // (the share of this pixel's fog that lies within that reach, as the fog grows evenly from its beginning)
     // (the 2 x 2 block's mean, from the differences the card has between its pixels anyway; in uniform flow)
     fsLit -= dFdx( fsLit ) * ( fsQ.x - 0.5 );
     fsLit -= dFdy( fsLit ) * ( fsQ.y - 0.5 );
+    fsWs -= dFdx( fsWs ) * ( fsQ.x - 0.5 );
+    fsWs -= dFdy( fsWs ) * ( fsQ.y - 0.5 );
     float fsOn = step( 0.01, fogFactor );
     float fsN = max( fogNear, 0.0 ), fsW = clamp( ( fsReach * fsLen - fsN ) / max( min( fsLen, floor( fogFar ) ) - fsN, 1.0 ), 0.0, 1.0 );
     // (the fog in the shade darker, and towards the sun the lit air between the shadows a touch brighter, as fog
     // throws the light on forwards: how far the way leans to the sun from the shadow's depth along it, fogShade.z m a unit)
-    float fsL = fsLit / 6.0, fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
-    fogCol *= 1.0 + fsOn * fogShade.x * fsW * ( 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL ) );
+    float fsL = fsWs > 0.01 ? fsLit / fsWs : 1.0, fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
+    // The same shade and light in the other fog (he, of the fog shadows: "has the fog effect i was looking for for the
+    // patchy fog part and basically for all fog ... move it to other fog"): the patchy fog's clouds (the share of this
+    // pixel's fog they added) and the low clouds take it by how much of their way lies within the shadow's reach, not
+    // by the haze's share there, and the rays stand out more in them.
+    float fsMul = 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL );
+    float fsBank = clamp( ( fogFactor - fbPre ) / max( fogFactor, 1e-3 ), 0.0, 1.0 );
+    fogCol *= 1.0 + fsOn * fogShade.x * mix( fsW, max( fsW, fsReach ), fsBank ) * fsMul;
+    fsCloud = vec3( 1.0 + fogShade.x * fsReach * fsMul );
     // (and the sun's light the lit air between the shadows throws towards the camera, added whatever the haze's own
     // thickness there, so the gaps between the crowns stand as rays in front of what is behind them: by how much of the
     // way within the reach is lit, more towards the sun, warm)
     float fsPh = 0.15 + 0.85 * fsSun * fsSun * fsSun;
     fsAdd = fsOn * fogShade.x * fsPh * fsL * min( fsLen, fogShade.y ) / fogShade.y * mix( fogColor, vec3( 1.0, 0.8, 0.55 ), 0.5 );
+    fsAdd *= 1.0 + 1.5 * fsBank * fogFactor + 1.5 * lcA * fsReach;
   }
   #endif
-  gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fogCol / max( fogColor, vec3( 1e-3 ) ), lcA ) + fsAdd;`);
+  gl_FragColor.rgb = mix( mix( gl_FragColor.rgb, fogCol, fogFactor ), lowCol * fsCloud, lcA ) + fsAdd;`);
 }
 // The low clouds' values for this frame (src/lowcloud.js): the wind's clock, and the ground under the camera eased over
 // some twenty seconds, so the layer keeps its height over the land and does not ride every hump with the car
@@ -1087,7 +1112,10 @@ const DAMP_V = { value: 1 };
 const DUSK = { value: 0, sun: lights.sun.intensity, hemi: lights.hemi.intensity };
 // (and the blurred level the water reads where a lamp is taken out of its mirror is written with less of `mirror`
 // than the sharp one, src/reflect.js: `soft` brings it level)
-const poolGain = () => { const m = Math.max(0.2, MIRROR.value); DAMP.gain.value = WATER_GAIN.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
+// (the environment is written at the paint's strength, so everything else that reads it, the water, the pools and the
+// houses' windows, takes it back by 1 / mirror; held at 0.2 that left the windows at half and less of themselves under a
+// low CAR PAINT MIRRORS, Martin, 16 Dec 2026: "car paint mirror impacts some houses aswell?"; the slider stops at 0.02)
+const poolGain = () => { const m = Math.max(0.02, MIRROR.value); DAMP.gain.value = WATER_GAIN.value = REFLECT_ON ? 1 / m : 1; DAMP.soft.value = REFLECT_ON ? m / (1 + (m - 1) * 0.4 * (1 - 4 / Math.max(5, (scene.environment?.mipmaps?.length || 9) - 1))) : 1; };
 poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; it asks the damp
 // picture of the place, DAMP_PIC: Rapla's kart track and gravel, the Audru circuit's tarmac and grass)
@@ -1112,7 +1140,7 @@ function lookPut(k, v) {
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
   else if (k === 'haze2') HAZE.keep = Math.max(0, v);
   else if (k === 'gloss' || k === 'streak') SHEEN[k].value = v;
-  else if (k === 'mirror') { MIRROR.value = Math.max(0, v); poolGain(); }
+  else if (k === 'mirror') { MIRROR.value = Math.max(0.02, v); poolGain(); }
   else if (k === 'dusk') {
     // (a darker scene: he, 14 Dec 2026, "perhaps darkening the whole scene brings the fog, reflections etc a bit more
     // pop?": the sun's and the sky's light on things lowered, while what glows by itself, the sky, the fog's light and
@@ -1184,7 +1212,8 @@ if (RICH_TOWN) {
   // question"); the road's thin mirror, its racing line, its texture and its broad patches (film, line, rough, patch) his
   // too since 23:49 Tallinn ("new tartu defaults (modififed the tarmac mirror etc", and "make sure that this approach is
   // used in tallinn aswell").
-  LOOK_OPTS[2] = 'glow:0.25,blur:0.75,haze1:240,haze2:330,ftone:0.1,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.45,rough:1,patch:0.7,dusk:0,mist:0.2,fdark:0.65,fgrain:0.05,fpatch:0.15,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,tcon:0.6,tsat:0.8,tfit:0.25,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012,glass:1';
+  // (his line of 16 Dec 2026, 14:27 Tallinn: "add new tartu defaults")
+  LOOK_OPTS[2] = 'glow:0.25,blur:0.75,dof:0.3,lenstype:0,btone:0.1,bgrain:0.5,droad:6,haze1:240,haze2:330,ftone:0.1,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.45,rough:1,patch:0.7,glass:1,glasso:0.6,dusk:0,mist:0.2,fdark:0.65,fsat:1,fgrain:0.05,fpatch:0.15,fshadow:1,lowc:0.6,lowh:24,lowt:0.6,highc:0.6,sunh:26,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,tcon:0.6,tsat:0.8,tfit:0.25,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
   // Tallinn's own since 16 Dec 2026 (Martin, 13:35 Tallinn: "could you save this for tallinn:" with his line); Tartu keeps
   // the line above
   if (RICH_TALLINN) LOOK_OPTS[2] = 'glow:0.25,blur:0.75,dof:0.3,lenstype:0,btone:0,bgrain:0.3,droad:3.8,haze1:240,haze2:330,ftone:0.55,streak:2.1,gloss:0.2,lgloss:0.6,mirror:2.8,shaft:4.6,lens:0.7,cloud:1,amber:0.4,film:1,line:0.25,rough:1,patch:0.75,glass:1,glasso:0.45,dusk:0,mist:0.02,fdark:0.45,fsat:1.1,fgrain:0,fpatch:1.5,fshadow:1.5,lowc:1.35,lowh:31,lowt:0.7,sunh:26,bhaze:1.1,bcool:0.12,autumn:1,bare:1.4,tcon:0.6,tsat:0.8,tfit:0.25,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
@@ -2848,11 +2877,46 @@ async function boot() {
     if (gd) gd.querySelector('b').textContent = 'LOADING 100%';
     setTimeout(off, gd ? 1400 : 0);
   }
-  $('#loading').classList.add('hidden');
   if (arriving) {
+    $('#loading').classList.add('hidden');
     startDriving(true);
     soundOnFirstTouch();
-  } else if (params.has('drive') && !tabAside) startDriving();
+  } else if (params.has('drive') && !tabAside) { $('#loading').classList.add('hidden'); startDriving(); }
+  else settleBehindBar();
+}
+
+// The garage shows only once what the start builds is built (Martin, 16 Dec 2026: "if i open the game i would like
+// that if the garage is opened, then i can use the buttons right away. load more if necessary behind the game loading
+// bar"). While nobody drives a queued job runs at once to its end, so the map squares round the car, their house
+// fronts and signs, the places near the start and the first drawing's shader programs all came in the garage's first
+// seconds, the page busy for 0.1 to 2.4 s at a time and no button answering (6 s of it in the first 7 s on this
+// machine, Tartu). The frames go on under the loading screen meanwhile, as they would under the garage, and the
+// garage comes when nothing is queued, loading or held by the warmer and ten frames in a row were even (none over
+// twice their middle one, 80 ms allowed: a software drawing's frames are long all the time), or after 15 s whatever
+// is left. A press of DRIVE's key meanwhile ends the wait (startDriving). `?settle=0` the garage at once, as before.
+let settling = null;
+function settleBehindBar() {
+  const L = $('#loading'), bar = $('#loadbar');
+  if (params.get('settle') === '0') { L.classList.add('hidden'); return; }
+  const t0 = performance.now(), CAP = 15000, gaps = [];
+  let last = t0;
+  L.classList.add('settle');
+  bar.style.width = '85%';
+  const done = () => { if (!settling) return; settling = null; bar.style.width = '100%'; L.classList.add('hidden'); L.classList.remove('settle'); window.__settled = Math.round(performance.now() - t0); };
+  settling = done;
+  const look = () => {
+    if (!settling) return;
+    const now = performance.now();
+    gaps.push(now - last); last = now;
+    if (gaps.length > 10) gaps.shift();
+    const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy;
+    if (busy) gaps.length = 0;
+    const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
+    const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
+    bar.style.width = `${Math.round(85 + 14 * Math.min(1, (now - t0) / CAP))}%`;
+    if (even || now - t0 > CAP) done(); else requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
 }
 
 // Arrived by the city button (offTo): the blur of the city left stays over the road while the car is put on this
@@ -3157,6 +3221,7 @@ function offTo(city, track, name, garage = false, dch = '') {
 let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
 function startDriving(forced) {
   if (mode === 'drive' || tabAside) return;
+  settling?.();                                     // (DRIVE's key under the loading bar: on at once, settleBehindBar)
   if (mode === 'menu' && board?.away && !forced && !raceMode?.holding && !raceMode?.ghost) { const a = board.away; offTo(a.city, a.track, a.name, true); return; }
   if (still && warmGate && !warmedUp() && !(readyWait && performance.now() - readyWait > 40000)) {
     if (!readyWait) { readyWait = performance.now(); showReady(); }

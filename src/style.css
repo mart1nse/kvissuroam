@@ -67,6 +67,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .go #loading .about { display: none; }
 .go #loading .tag { color: var(--cyan); letter-spacing: .3em; }
 .go #loading { z-index: 60; }
+#loading.settle { z-index: 60; }   /* over the garage while the start's building settles (main.js settleBehindBar) */
 /* the garage of the city just left, shown again while this city loads (index.html) */
 #ghost { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1000; background: #12062b; }
 .ghosted #loading { display: none; }

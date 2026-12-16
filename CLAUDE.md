@@ -742,6 +742,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   inside the shadow's own block, the camera's place in the shadow's picture is worked out in the vertex where its matrix
   is), so no program is added; on a computer's rungs with the sun's shadow and the effects (`applyFx`), never a phone's.
   A forest in the low sun's shade reads darker and deeper; the slider is what it costs (six reads a fogged pixel).
+  The six reads stand on planes fixed in the world, 12 m apart across the camera's level heading and moved back by the
+  metres driven (`fogPatch.z`, as the patchy fog's), each pixel of a 2 x 2 block 3 m after its neighbour, the four
+  averaged by the card's own differences between them (`dFdx`, `dFdy`): 24 planes' worth (he, 16 Dec: "some diagonal lines
+  seen best on very bright parts", from one pattern of offsets for every pixel, and "it sort of changes in front very
+  quickly", from steps that slid over the shadows as the car went). The patchy fog's clouds and the low clouds take the
+  shade and the rays by how much of their way lies within the shadow's reach (he: "the fog effect i was looking for for
+  the patchy fog part and basically for all fog").
   And the lit air between the shadows adds the sun's light of its own, whatever the haze's thickness there (he, the
   same morning: "the more clear rays are seen the better"; the haze within 70 m of the camera was too thin to show them):
   by how much of the way within the shadow's reach is lit, mostly towards the sun, warm, so a gap between the crowns
@@ -948,7 +955,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   no program more; a material with a hook of its own is left plain). A dark blue-grey pole mirrors too, by its own slider
   (the look's `glasso`, OTHER GLASSY PARTS; he: "some house fronts and barriers have moved to glassy ... configure the reflection rate
   of the non-window parts"): a window is a pane darker than the painted front round it (the picture's coarse level there,
-  one read more where glass's colour is), and a surface with no picture or a front of that colour all over is the rest. And the
+  one read more where glass's colour is), and a surface with no picture or a front of that colour all over is the rest. A pane
+  bluer than the front round it counts too, and a pale sky-blue pane is glass (he: "on some building the windows are not
+  mirrored, but some parts around it are": Playtech's pale panes were too light for glass, and the darker blue-grey
+  tiles round them read as darker than the front's coarse level there, a halo round each window); only a pixel blue
+  itself is a window, so a wall beside a warm lit window is not. And the
   street lamps in the haze (`LAMP_HAZE`), `fogBlack` and the trees' shadows from their flat pictures (`FLAT_SHADE`) are
   the towns' looks' too (`RICH_TOWN`, Tartu and Tallinn): two programs more.
   And Rapla's greenery at Tallinn's two laps (Martin, 16 Dec 2026: "the nice rapla grass to velodrome and new trees and

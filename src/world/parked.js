@@ -755,5 +755,7 @@ export function createParked(scene, world, opts = {}) {
     const t = performance.now() + s * 1000;
     if (touch) holdUntil = holdUntil === Infinity ? t : Math.max(holdUntil, t);
   };
-  return { update, bodies, spots, group, templates, tune, hold };
+  return { update, bodies, spots, group, templates, tune, hold,
+    // (models still to be built, not held back: the garage waits for them behind the loading bar, main.js settleBehindBar)
+    get busy() { return (building || queue.length > 0) && holdUntil <= performance.now(); } };
 }

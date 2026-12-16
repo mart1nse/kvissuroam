@@ -668,7 +668,7 @@ export function createWinbaum(scene, world, { shadows = true } = {}) {
     let done = false;
     pr.then(() => { done = true; }, () => { done = true; });
     const t0 = performance.now();
-    while (!done && performance.now() - t0 < 3000) yield 'frame';
+    while (!done && performance.now() - t0 < 3000) yield 'wait';
   }
 
   // Any part of the cabin, its deck, garden and roof sign opens winbaum.ee (Martin, 27 Nov), the same way as the

@@ -2585,3 +2585,6 @@ body.touch #draggap { top: 64%; font-size: 17px; }
 body.touch #draggap.l { transform: translateX(calc(-50% - 12vw)); }
 body.touch #draggap.r { transform: translateX(calc(-50% + 12vw)); }
 body.touch #draggap svg { width: 26px; height: 26px; }
+
+/* the fade at DRIVE between the garage's drone and the glide in behind the car (main.js setFlyFade) */
+#flyfade { position: fixed; inset: 0; background: #12062b; pointer-events: none; z-index: 4; display: none; }

@@ -3290,8 +3290,10 @@ function startDriving(forced) {
     still = false;
     document.body.classList.remove('still');
   } else if (intro) {
-    // fly from wherever the drone is to the chase position behind the car
-    flyIn = { t: 0, from: camera.position.clone(), q0: camera.quaternion.clone(), fov: camera.fov };
+    // from the drone to the chase position behind the car: a short fade, then a glide in from behind and over the car
+    // (Martin, 16 Dec 2026, of the one second's flight from wherever the drone was, often a kilometre off: "a bit
+    // hectic to be honest some times"; his pick of four, "fade, then a short push in"). `?flyin=old` the flight.
+    flyIn = { t: 0, from: camera.position.clone(), q0: camera.quaternion.clone(), fov: camera.fov, dark: OLD_FLY ? 0 : FADE_OUT };
     intro = null;
     terrain.update(new THREE.Vector3(car.x, 0, car.z));   // start the sharp ground tiles around the car loading now
   } else camSwoop = 0.9;
@@ -4841,7 +4843,20 @@ if (/iPhone|iPod/.test(navigator.userAgent)) {
 }
 
 // ---------------------------------------------------------------- frame loop
-const FLY_IN = 1;                 // seconds from the drone to behind the car
+const FLY_IN = 1;                 // seconds from the drone to behind the car (from behind and over it, after the fade)
+const OLD_FLY = params.get('flyin') === 'old';
+const FADE_OUT = 0.3, FADE_IN = 0.5;   // seconds the drone's view goes dark, and the glide's first seconds come out of it
+const PUSH_BACK = 9, PUSH_UP = 6;      // metres further back and higher than the chase camera the glide starts from
+const flyM = new THREE.Matrix4();
+let flyFade = null, flyFadeOn = -1;
+// (the screen's colour over the view while it fades: the loading screen's deep violet, one element, its opacity only)
+function setFlyFade(o) {
+  if (Math.abs(o - flyFadeOn) < 0.01 && (o > 0) === (flyFadeOn > 0)) return;
+  if (!flyFade) { flyFade = document.createElement('div'); flyFade.id = 'flyfade'; document.body.appendChild(flyFade); }
+  flyFadeOn = o;
+  flyFade.style.opacity = o.toFixed(3);
+  flyFade.style.display = o > 0 ? 'block' : 'none';
+}
 const smooth = (t) => t * t * (3 - 2 * t);
 const flyQ = new THREE.Quaternion();
 const clock = new THREE.Timer();
@@ -5141,8 +5156,23 @@ function driveCam(tg, speed, dt, rawDt, WV) {
   const sv = sideCam.update(tg, camYaw, dt, camera.aspect, camPos, camLook, !(ctl.look && !board?.open));
   if (sv.w > 0) { wantFov += (sv.fov - wantFov) * sv.w; warp *= 1 - sv.w; }
   tunnel += (warp - tunnel) * Math.min(1, dt * 2);
-  if (flyIn) {
+  if (flyIn && flyIn.dark > 0) {
+    // (the drone's view goes dark where it stands; then the glide starts behind and over the car, out of the dark)
+    flyIn.dark -= dt;
+    camera.position.copy(flyIn.from);
+    camera.fov = flyIn.fov;
+    if (flyIn.dark <= 0) {
+      flyIn.from.set(camPos.x - camLook.x, 0, camPos.z - camLook.z).normalize().multiplyScalar(PUSH_BACK).add(camPos);
+      flyIn.from.y = camPos.y + PUSH_UP;
+      flyIn.q0.setFromRotationMatrix(flyM.lookAt(flyIn.from, camLook, camera.up));
+      flyIn.fov = wantFov;
+      flyIn.lit = true;
+      camera.position.copy(flyIn.from);
+      setFlyFade(1);
+    } else setFlyFade(1 - flyIn.dark / FADE_OUT);
+  } else if (flyIn) {
     flyIn.t = Math.min(1, flyIn.t + dt / FLY_IN);
+    if (flyIn.lit) setFlyFade(Math.max(0, 1 - (flyIn.t * FLY_IN) / FADE_IN));
     const k = smooth(flyIn.t), ky = smooth(Math.max(0, (flyIn.t - 0.12) / 0.88));   // stay up a moment, then drop in
     camera.position.set(
       flyIn.from.x + (camPos.x - flyIn.from.x) * k,
@@ -5151,6 +5181,7 @@ function driveCam(tg, speed, dt, rawDt, WV) {
     camera.fov = flyIn.fov + (wantFov - flyIn.fov) * k;
   } else if (camSwoop > 0) { camSwoop -= dt; camera.position.lerp(camPos, ease(8)); }
   else camera.position.copy(camPos);
+  if (!flyIn && flyFadeOn > 0) setFlyFade(0);
   if (!flyIn) camera.fov += (wantFov - camera.fov) * Math.min(1, dt * 3);
 }
 function frame(ts) {

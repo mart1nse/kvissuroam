@@ -748,7 +748,7 @@ const sky = createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS });
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
 const cloudPass = LOW_ON && look && !isTouch && params.get('cloud3d') !== '0' ? createCloudPass(renderer) : null;
-if (cloudPass) { look.clouds = cloudPass; cloudPass.send = sendTex; void cloudPass.ready; }      // (its noise made now, behind the loading bar)
+if (cloudPass) { look.clouds = cloudPass; cloudPass.send = sendTex; }      // (its noise is made behind the loading bar: after `shrinker` below)
 let lowFx = false;      // (the low clouds before the surfaces on this rung: applyFx)
 LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = LOW_ON ? 0.6 : 0;
 if (LIGHT_LOOK) amberPut(0.35);
@@ -1794,6 +1794,7 @@ let shrinker = (lite || params.has('smalltex')) && params.get('smalltex') !== '0
   ? createPhoneTextures(renderer, { release: params.get('smalltex') !== 'keep', rest: params.get('rest') !== '0', ...tightRest }) : null;   // (?rest=0: pictures of places left behind stay on the card)
 // (and the page's own copy of the houses, the far ground and the lap's kerbs let go once the card has them: cardonly.js)
 setCardOnly(!!shrinker);
+if (cloudPass) void cloudPass.ready;      // (the 3D clouds' noise made now, behind the loading bar, and sent by sendTex, which reads `shrinker`)
 setFrontPacking(renderer, !shrinker && params.get('packfront') !== '0');   // (a computer's house fronts packed for the card: src/world/packfront.js)
 const part = { build: 0, draw: 0 };   // ms a frame of queued building work, and of handing the drawing to the graphics card (running averages, for the readout)
 let pace = 16.7;                 // the usual frame time in ms, for the building work's share of a frame

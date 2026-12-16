@@ -1800,6 +1800,15 @@ document.body.appendChild(tunnelEl);
 
 // the loading bar: the real figure and how far it may creep meanwhile (index.html __bar, moved by the browser)
 const barTo = (real, ceil, secs) => { if (window.__bar) window.__bar(real, ceil, secs); else $('#loadbar').style.width = `${Math.round(real)}%`; };
+// The loading screen goes only once its bar has run to its end, a quarter second (Martin, 16 Dec 2026: "occasionally the
+// game actually opens when the loading bar shows around 85% ... a very quick check and transition to 100% just a
+// millisecond before the garage opens"). What is under it goes on meanwhile.
+function finishBar(then) {
+  const L = $('#loading');
+  if (L.classList.contains('hidden')) { then?.(); return; }
+  barTo(100, 100, 0.12);
+  setTimeout(() => { L.classList.add('hidden'); then?.(); }, 330);
+}
 async function boot() {
   // (another tab plays: nothing is loaded until CONTINUE HERE, or until that tab is closed and this one is in front)
   if (!(await oneTab.first)) { standAside(); await new Promise((go) => { bootWait = go; }); }
@@ -2899,22 +2908,18 @@ async function boot() {
   const ghost = arriving && $('#ghost');
   if (ghost) {
     window.__ghostDone = true;
-    const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove(); };   // (and the fade between the pages is asked for only on the way here)
-    const gd = ghost.contentDocument?.querySelector('#drive');
-    if (gd) gd.querySelector('b').textContent = 'LOADING 100%';
-    // (the copy fades out rather than going in one frame)
-    setTimeout(() => { ghost.style.transition = 'opacity .4s'; ghost.style.opacity = '0'; setTimeout(off, 420); }, gd ? 1000 : 0);
+    arriveReveal(ghost);
   }
   if (arriving) {
-    barTo(100, 100, 0.2);
-    $('#loading').classList.add('hidden');
+    if (ghost) $('#loading').classList.add('hidden');   // (under the copy; its DRIVE is the bar now)
+    else finishBar();
     startDriving(true);
     // (straight behind the car, as by the city button (cityWake): the glide in from the menu's view began wherever
     // the camera stood, often hundreds of metres off, and was still sweeping across town when the copy went, 43 m a
     // frame; Martin, 16 Dec 2026: "check also what happens when switching towns")
     if (mode === 'drive' && !flyIn) { camSwoop = 0; camSnap = true; }
     soundOnFirstTouch();
-  } else if (params.has('drive') && !tabAside) { $('#loading').classList.add('hidden'); startDriving(); }
+  } else if (params.has('drive') && !tabAside) { finishBar(); startDriving(); }
   else settleBehindBar();
 }
 
@@ -2928,14 +2933,54 @@ async function boot() {
 // twice their middle one, 80 ms allowed: a software drawing's frames are long all the time), or after 15 s whatever
 // is left. A press of DRIVE's key meanwhile ends the wait (startDriving). `?settle=0` the garage at once, as before.
 let settling = null;
+
+// Come from the garage of another town (Martin, 16 Dec 2026: "some time before the end the cars exhaust sound can be
+// heard while still seeing garage ... the car appears in a way that shows only tires first and then car ... add a fade
+// from black when car is opened"). The garage's copy stays up, its DRIVE filling (index.html __bar), until the car's
+// body is on it (a scanned body comes after the wheels: `model.ready`), the map under it is there, nothing is held by
+// the warmer and three frames have been drawn; 12 s at most. Then DRIVE fills to its end, the copy fades to a dark
+// screen and the road comes out of it. The sound and the keys wait for that too.
+function arriveReveal(ghost) {
+  const t0 = performance.now(), CAP = 12000;
+  const dark = document.createElement('div');
+  dark.id = 'arrivefade';
+  document.body.appendChild(dark);
+  audio.setBackground?.(true);
+  input.enable(false);
+  barTo(88, 99, CAP / 1000);                       // (DRIVE's fill creeps on meanwhile, as the loading bar does under settleBehindBar)
+  let whole = false, frames = 0;
+  const m = model;
+  Promise.resolve(m?.ready).then(() => { whole = true; }, () => { whole = true; });
+  const look = () => {
+    if (!ghost.isConnected && !dark.isConnected) return;
+    const now = performance.now();
+    const ok = whole && model === m && world.ready(car.x, car.z) && warmer.waiting === 0 && !(shrinker?.pending > 0);
+    frames = ok ? frames + 1 : 0;
+    if (frames < 3 && now - t0 < CAP && !tabAside) { requestAnimationFrame(look); return; }
+    window.__arrived = Math.round(now - t0);
+    barTo(100, 100, 0.25);
+    setTimeout(() => {
+      ghost.style.transition = 'opacity .3s';
+      ghost.style.opacity = '0';
+      setTimeout(() => {
+        ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove();
+        if (mode === 'drive') input.enable(true);
+        audio.setBackground?.(document.hidden || tabAside);
+        requestAnimationFrame(() => { dark.style.opacity = '0'; setTimeout(() => dark.remove(), 760); });
+      }, 320);
+    }, 300);
+  };
+  requestAnimationFrame(look);
+}
+
 function settleBehindBar() {
   const L = $('#loading');
-  if (params.get('settle') === '0') { L.classList.add('hidden'); return; }
+  if (params.get('settle') === '0') { finishBar(); return; }
   const t0 = performance.now(), CAP = 15000, gaps = [];
   let last = t0;
   L.classList.add('settle');
   barTo(88, 99, CAP / 1000);
-  const done = () => { if (!settling) return; settling = null; barTo(100, 100, 0.2); L.classList.add('hidden'); L.classList.remove('settle'); window.__settled = Math.round(performance.now() - t0); };
+  const done = () => { if (!settling) return; settling = null; window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
   settling = done;
   const look = () => {
     if (!settling) return;
@@ -2961,14 +3006,20 @@ function settleBehindBar() {
 function cityWake(fade) {
   window.__cityFadeDone = true;
   $('#loading').classList.add('hidden');
-  fade.set(1, '');
-  let t0 = 0, look = 0;
+  // (its bar creeps on from nine tenths while the car is put on the line, and runs to its end just before the blur
+  // goes; Martin, 16 Dec 2026: "a very quick check and transition to 100% just a millisecond before")
+  const creep = () => Math.min(0.97, 0.9 + (performance.now() - t0) / 25000);
+  fade.set(0.9, '');
+  let t0 = performance.now(), look = 0;
   const wake = () => {
     clearInterval(look);
-    if (mode === 'drive') input.enable(true);
-    document.documentElement.classList.remove('ghosted');
-    $('#ghostvt')?.remove();
-    fade.out();
+    fade.set(1, '');
+    setTimeout(() => {
+      if (mode === 'drive') input.enable(true);
+      document.documentElement.classList.remove('ghosted');
+      $('#ghostvt')?.remove();
+      fade.out();
+    }, 250);
   };
   const watch = () => {
     look = setInterval(() => {
@@ -2976,11 +3027,11 @@ function cityWake(fade) {
       if (!fade.isConnected) { clearInterval(look); return; }
       if (mode !== 'drive') {
         // (a phone still making its shaders ready: what DRIVE would say, under the bar)
-        if (readyWait) fade.set(1, $('#drive b').textContent);
+        if (readyWait) fade.set(creep(), $('#drive b').textContent);
         else if (now - t0 > 3000) wake();             // (gone to the garage meanwhile, or the like)
         return;
       }
-      fade.set(1, '');
+      fade.set(creep(), '');
       // (come over for a drag challenge: also until its answer has put the car on its lane's line, drag.expectCall)
       const set = !readyOn && !flyIn && drawnSincePlaced >= 3 && world.ready(car.x, car.z) && now - driveT > 900 && !drag?.calling;
       if (set || now - driveT > 17000) wake();
@@ -3166,7 +3217,16 @@ let softwareTold = false;
 // DRIVE, until the car is on the road. The city button while driving keeps the loading screen.
 function offTo(city, track, name, garage = false, dch = '') {
   if (garage) {
-    $('#drive b').textContent = 'LOADING 0%';
+    // (DRIVE becomes the load's bar, a pulsing LOADING on it, the rest of the garage dimmed: style.css #drive.going.
+    // The copy the next page puts up carries it, and index.html __bar fills it from there)
+    const dv = $('#drive');
+    dv.querySelector('b').textContent = 'LOADING';
+    let fill = $('#drivefill');
+    if (!fill) { fill = document.createElement('i'); fill.id = 'drivefill'; dv.prepend(fill); }
+    dv.classList.add('going');
+    document.body.classList.add('drivego');
+    fill.style.transform = 'scaleX(0.04)';
+    fill.animate?.([{ transform: 'scaleX(0)' }, { transform: 'scaleX(0.04)' }], { duration: 900, easing: 'ease-out' });
     $('#menu').style.pointerEvents = 'none';
     for (const i of document.querySelectorAll('#menu input')) i.setAttribute('value', i.value);     // (the name and plate typed: in the copy too)
     let shot = '';

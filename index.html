@@ -163,8 +163,6 @@
         var bar = document.getElementById('loadbar'), msg = document.getElementById('loadmsg');
         if (!bar || !msg) return;
         if (/^Could not/.test(msg.textContent)) { clearInterval(t); w.remove(); document.documentElement.classList.remove('ghosted'); return; }
-        var b = w.contentDocument && w.contentDocument.querySelector('#drive b');
-        if (b) b.textContent = 'LOADING ' + (parseInt(bar.style.width, 10) || 0) + '%';
       }, 100);
     })();
   </script>
@@ -395,21 +393,28 @@
       var el = document.getElementById('loadbar');
       if (!el) return;
       el.style.width = Math.round(real) + '%';
-      var cur = 0;
-      try { var m = getComputedStyle(el).transform; if (m && m !== 'none') cur = 100 * parseFloat(m.slice(m.indexOf('(') + 1)); } catch (e) { }
       // (what is seen: the figures' first half in its first tenth, their second half over the other nine tenths, where
       // the time goes; Martin, the same afternoon: "compress the first 50% of the current bar into 10% ... and spread the
       // next 50% now to the rest of the 90%")
       var seen = function (v) { return v <= 50 ? v * 0.2 : 10 + (v - 50) * 1.8; };
-      var to = Math.max(seen(real), cur || 0), top = Math.max(seen(ceil), to), lead = 0.3, all = lead + Math.max(0.05, secs);
-      if (el.__a) el.__a.cancel();
-      el.style.transform = 'scaleX(' + top / 100 + ')';
-      if (!el.animate) return;
-      el.__a = el.animate([
-        { transform: 'scaleX(' + (cur || 0) / 100 + ')', easing: 'ease-out' },
-        { transform: 'scaleX(' + to / 100 + ')', offset: lead / all, easing: 'cubic-bezier(.25,.5,.45,1)' },
-        { transform: 'scaleX(' + top / 100 + ')' },
-      ], { duration: all * 1000 });
+      var move = function (el) {
+        var cur = 0;
+        try { var m = getComputedStyle(el).transform; if (m && m !== 'none') cur = 100 * parseFloat(m.slice(m.indexOf('(') + 1)); } catch (e) { }
+        var to = Math.max(seen(real), cur || 0), top = Math.max(seen(ceil), to), lead = 0.3, all = lead + Math.max(0.05, secs);
+        if (el.__a) el.__a.cancel();
+        el.style.transform = 'scaleX(' + top / 100 + ')';
+        if (!el.animate) return;
+        el.__a = el.animate([
+          { transform: 'scaleX(' + (cur || 0) / 100 + ')', easing: 'ease-out' },
+          { transform: 'scaleX(' + to / 100 + ')', offset: lead / all, easing: 'cubic-bezier(.25,.5,.45,1)' },
+          { transform: 'scaleX(' + top / 100 + ')' },
+        ], { duration: all * 1000 });
+      };
+      move(el);
+      // (come from the garage: the copy's DRIVE is the same bar, filling from the left; style.css #drive.going)
+      var gh = document.getElementById('ghost'), fill = null;
+      try { fill = gh && gh.contentDocument && gh.contentDocument.getElementById('drivefill'); } catch (e) { }
+      if (fill) move(fill);
     };
     window.__bar(0, 30, 6);                      // (from the first paint: the game's code and the map on their way)
     // Come from the other city (?go=1, src/main.js offTo): the loading screen says where to from its first paint,

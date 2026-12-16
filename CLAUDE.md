@@ -742,6 +742,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   inside the shadow's own block, the camera's place in the shadow's picture is worked out in the vertex where its matrix
   is), so no program is added; on a computer's rungs with the sun's shadow and the effects (`applyFx`), never a phone's.
   A forest in the low sun's shade reads darker and deeper; the slider is what it costs (six reads a fogged pixel).
+  The six reads stand on planes fixed in the world, 12 m apart across the camera's level heading and moved back by the
+  metres driven (`fogPatch.z`, as the patchy fog's), each pixel of a 2 x 2 block 3 m after its neighbour, the four
+  averaged by the card's own differences between them (`dFdx`, `dFdy`): 24 planes' worth (he, 16 Dec: "some diagonal lines
+  seen best on very bright parts", from one pattern of offsets for every pixel, and "it sort of changes in front very
+  quickly", from steps that slid over the shadows as the car went). The patchy fog's clouds and the low clouds take the
+  shade and the rays by how much of their way lies within the shadow's reach (he: "the fog effect i was looking for for
+  the patchy fog part and basically for all fog").
   And the lit air between the shadows adds the sun's light of its own, whatever the haze's thickness there (he, the
   same morning: "the more clear rays are seen the better"; the haze within 70 m of the camera was too thin to show them):
   by how much of the way within the shadow's reach is lit, mostly towards the sun, warm, so a gap between the crowns

@@ -13,12 +13,13 @@ import { LOW, LOW_AT, LOW_SAT, LOW_GLSL } from '../lowcloud.js';
 // sunset in pärnu to somewhere around here? like end of august sunsetish"): at 58.4 degrees north, the sun 9.5 degrees
 // over the equator and 5.5 up stands at 279.
 export const SUN_AZIMUTH = THREE.MathUtils.degToRad(RAPLA ? 133 : PARNU ? 280 : 310);
-// On a page with the richer look the sun stands higher, 13 degrees (8 until the evening of 16 Dec, he: "move the actual
+// On a page with the richer look the sun stands higher, 20 degrees (he, 16 Dec late, after trying `?sunup=20`: "sunup 20
+// looks good, change it anywhere to default"; 13 for an hour before, 8 until the evening of 16 Dec, he: "move the actual
 // sun a bit higher ... otherwise looks too fabricated", with the light at 20 to 23; Martin, 16 Dec 2026, of the SUN HEIGHT
 // slider, which moves only the light that casts the shadows: "should sun heigth changes make the actual sun move up and
 // down aswell?", then "perhaps only a lsight bump higher?"): the big disc still sits on the horizon's haze, and the
 // shafts, the lens streak, the gloss's streak and the mirrored sky all read this one way. `?sunup=` tries another.
-const SUN_UP = Number(new URLSearchParams(globalThis.location?.search || '').get('sunup')) || (RICH_LOOK || RICH_TOWN ? 13 : 5.5);
+const SUN_UP = Number(new URLSearchParams(globalThis.location?.search || '').get('sunup')) || (RICH_LOOK || RICH_TOWN ? 20 : 5.5);
 export const SUN_ELEVATION = THREE.MathUtils.degToRad(SUN_UP);
 
 export function sunDirection(elevation = SUN_ELEVATION) {

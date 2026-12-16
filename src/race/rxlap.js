@@ -163,6 +163,9 @@ export function createRxLap({ toast, rec = null, onLap, onEvent, onPart = null, 
         st.tyT[ty] = (st.tyT[ty] || 0) + dtk;
       }
       st.inpAt = time;
+      // (a lap is driven in one car: another car picked during it, in the garage or by any way the page has, voids
+      // it; Martin 16 Dec 2026: "car change during hotlapping everywhere should void the lap")
+      if (st.running && st.lapCar && carId !== st.lapCar) cancel('ANOTHER CAR');
       if (!st.near) { if (st.running) cancel('OFF THE TRACK'); st.prev = null; panel.classList.add('hidden'); return; }
 
       if (st.prev) {

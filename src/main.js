@@ -3216,6 +3216,11 @@ function setCar(id, now = false) {
   mp?.setCar(id);
   raceMode?.out('car');                            // after the lights another car means out of the race
   race?.cancel('LAP CANCELLED');
+  // (and every other timed lap: a lap is driven in one car, Martin 16 Dec 2026 "car change during hotlapping everywhere
+  // should void the lap"; the laps also look for it themselves, and the room drops the lap's start mark)
+  velo?.cancel('LAP CANCELLED');
+  rx?.cancel('LAP CANCELLED');
+  teletorn?.lift?.lapOff?.();
   stage?.cancel('STAGE CANCELLED');
   // (a car picked in the garage with our drag lane kept for us, from the line or a race's start procedure: kept, and
   // DRIVE puts the new car on that line, Martin 4 Dec 2026 "allow me to change car until lights out"; cancel forgot it)
@@ -5577,7 +5582,9 @@ function frame(ts) {
     race.update(car, carId, s0Short(), inpNow());
     if (rx) {
       rx.update(car, carId, s0Short(), inpNow());
-      tyreNag(rx.running && !watch?.active, car.surface);
+      // (Rapla's SUPERMOTO is a gravel lap with a bridge and a strip of tarmac on it: gravel tyres all round, so the
+      // tarmac's call for road tyres is not made there, Martin 16 Dec 2026; the gravel's call for gravel tyres stays)
+      tyreNag(rx.running && !watch?.active, RAPLA && car.surface === 1 ? 0 : car.surface);
       const on = (rx.on || rx.running) && !race?.running;
       if (on !== onRx) { onRx = on; document.body.classList.toggle('onrx', on); }
       // (for H, audruBack: the rallycross's own part, or the circuit's road well away from it; neither where they meet or

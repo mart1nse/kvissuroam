@@ -24,6 +24,7 @@ import { paintTexture } from './houseskin.js';
 import { areaKit, frame } from './handbuilt.js';
 import { still } from '../still.js';
 import { jobs } from '../jobs.js';
+import { createErmFar } from './ermfar.js';
 // (the roof's west edge, the end of the main roof, the plates' foot, its sides, the court between the east wings, the
 // roof's top: shared with the jump board, ermroof.js)
 import { S0, SM, SE, V0, V1, SLOT, ROOF } from './ermroof.js';
@@ -135,9 +136,14 @@ function textures() {
   });
 }
 
-export function createErm(scene, world, { shadows = true } = {}) {
+export function createErm(scene, world, { shadows = true, placeHaze = false, plainTone = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
+  // (the hall seen from far, whatever the haze: src/world/ermfar.js; it gives way to the hall once that is up)
+  // (up: when the hall's last piece was added; the warmer lets it into the picture over the next second, so the far
+  // form stays whole two seconds more)
+  let upAt = 0;
+  createErmFar(scene, { placeHaze, plainTone, cut: () => (upAt > 0 && performance.now() - upAt > 2000 ? Infinity : 0) });
   const h = (x, z) => world.heightAt(x, z);
   const gAt = (s, v) => { const [x, z] = F.at(s, v); return h(x, z); };
 
@@ -314,6 +320,7 @@ export function createErm(scene, world, { shadows = true } = {}) {
     // ---- the A car park: lamp posts down its middle
     for (let s = 20; s < 160; s += 28) { const [x, z] = LOT.at(s, 20); A.lamp(x, z, LOT.V, 8, 0.6); A.lamp(x, z, [-LOT.V[0], -LOT.V[1]], 8, 0.6); }
     A.finish();
+    upAt = performance.now();
   }
 
   function* ruin() {

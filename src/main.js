@@ -2274,7 +2274,7 @@ async function boot() {
   kvissentali2 = hand(createKvissentali2)(scene, world, { shadows: !isTouch });
   arukula = hand(createArukula)(scene, world, { shadows: !isTouch });
   lennujaam = hand(createLennujaam)(scene, world, { shadows: !isTouch });
-  erm = hand(createErm)(scene, world, { shadows: !isTouch });
+  erm = hand(createErm)(scene, world, { shadows: !isTouch, placeHaze: !!HAZE, plainTone: PLAIN_TONE });
   // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
   // (and each jump to the server's board with its replay, src/world/ermroof.js; the Rocket too since Martin 1 Dec 2026,
   // "enable tesla here", with its THRUST and FLIP since 2 Dec; the message then says the jump's place)

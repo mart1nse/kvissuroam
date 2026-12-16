@@ -394,6 +394,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     without fog, only ever reads nearer and sharper. The finish blends towards a quarter and an eighth soft copy (two
     small passes, only with the slider over 0) by how far a pixel stands behind the car, so a wall beside the car stays
     sharp. Nothing else may write or read the frame's alpha. No program is added; it goes with the glow's rungs.
+    Its character (he, 16 Dec: famous lenses' blur "with its own character"): `lenstype` 0 creamy, 1 the Helios 44's
+    swirl (the soft copies read along circles round the frame's middle), 2 the Trioplan's soap bubbles (the glow's
+    bright parts read on a ring as wide as the blur, eight reads); `btone` BLUR DARKER (as an apodization lens; no
+    milky side, he: "not needed"); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it").
   - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
     `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the

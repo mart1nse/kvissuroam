@@ -6,17 +6,17 @@
 // a quarter of the frame's width and height (a sixteenth of its pixels), shaped from a small 3D picture of cloud noise
 // (billows of Perlin-Worley noise eaten at their edges by finer Worley noise, as film and game clouds are made) and lit
 // by the sun through themselves: dark bellies, bright tops, a silver edge towards the sun, the light that comes
-// through a thin edge. The finish lays them over the frame by the frame's own depths, read where each pixel stands, so
-// a cloud sits between the trees, before a hill or behind it.
+// through a thin edge. The picture is laid into the scene as one sheet that writes each cloud's own distance as its
+// depth (see LAY), so a cloud stands behind whatever is nearer and see-through things are drawn over it.
 //
 // Kinds of cloud from one field: torn low banks in the treetops, heaps that rise from a flat base with their tops
 // rounding over (cumulus), shreds between them, and the higher heaps of HIGH CLOUDS over all of it. The values are the
 // look's as before (LOW in lowcloud.js: LOW CLOUDS, CLOUD HEIGHT, CLOUD SEE-THROUGH; LOW_AT.w HIGH CLOUDS; the colour
 // from LOW_COL and CLOUD COLOUR).
 //
-// Cost: one program (made with the finish's, at the start), the noise picture (64 x 64 x 64, two bytes a point: 0.5 MB
-// on the card, made in the work queue, a slice a step), the clouds' picture (a sixteenth of the frame), and the
-// frame's depths kept for the finish (4 bytes a pixel: 8 MB at 1080p). The march is 40 steps at most and stops in
+// Cost: three programs (made with the finish's, at the start), the noise picture (64 x 64 x 64, two bytes a point: 0.5 MB
+// on the card, made in the work queue, a slice a step) and the clouds' small pictures (six of a sixteenth of the
+// frame). The march is 40 steps at most and stops in
 // clear air early, where the cloud field is empty or the cloud already hides what is behind it. Computers only
 // (`look.clouds`); a phone keeps the sky's clouds. ?cloud3d=0 the old layer.
 import * as THREE from 'three';
@@ -120,7 +120,6 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const FRAG = /* glsl */ `
 precision highp float;
 precision highp sampler3D;
-uniform sampler2D tDepth;
 uniform sampler3D tNoise;
 uniform mat4 uInvProj, uCamWorld;
 uniform vec3 uCam;
@@ -140,7 +139,8 @@ uniform float uSteps;       // steps along the way (40 at the top rungs, fewer u
 uniform float uPxAng;       // one pixel of the clouds' picture, as an angle (radians)
 uniform float uFrame;       // the frame's count (the march's pattern moves on each frame; the smoothing keeps the frames before)
 in vec2 vUv;
-out vec4 outColor;
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outDist;     // how far the cloud stands, sqrt(m / 3000) (1 where there is none)
 
 vec3 RRTAndODTFit(vec3 v) { vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
 vec3 aces(vec3 c) {
@@ -188,7 +188,7 @@ float density(vec3 p, vec4 w, bool fine, float lod) {
     vec3 r = p - vec3(uAt.x * 2.4, -uAt.x * 0.9, uAt.x * 1.1);
     float det = textureLod(tNoise, r * (1.0 / 38.0), max(0.0, log2(lod / 0.6))).g;
     det = mix(det, 1.0 - det, clamp(h * 4.0, 0.0, 1.0));
-    d = remap(d, det * 0.9, 3.0, 0.0, 3.0);
+    d = remap(d, det * 0.55, 3.0, 0.0, 3.0);      // (0.9 at first: he, 16 Dec, "they could be more milky")
   }
   return max(d, 0.0);
 }
@@ -208,12 +208,12 @@ float highDensity(vec3 p) {
 float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }
 
 void main() {
-  float z = texture(tDepth, vUv).r;
-  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
+  // (every way is marched as if nothing stood before the clouds: what does is settled by the card's own depth test
+  // when the picture is laid into the scene, by how far each cloud stands)
+  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 vp = v.xyz / v.w;
   vec3 rd = normalize(mat3(uCamWorld) * vp);
-  float tS = z >= 1.0 ? 1e6 : length(vp);
-  bool sky = z >= 1.0;
+  outDist = vec4(1.0);
   // the layer's bounds over the eased ground
   float H = uLow.y;
   float y0 = uAt.y + H * 0.1, y1 = uAt.y + (uAt.w > 0.0 ? H * 6.3 : H * 1.3 + uLow.z * 2.7);
@@ -222,10 +222,9 @@ void main() {
     float a = (y0 - uCam.y) / rd.y, b = (y1 - uCam.y) / rd.y;
     t0 = max(min(a, b), 0.0); t1 = max(a, b);
   } else if (uCam.y < y0 || uCam.y > y1) { outColor = vec4(0.0); return; }
-  // (no further than the surface, nor than a cloud could show through the haze; the sky's to 4 km)
   float fogEnd = floor(uFog.y);
-  t1 = min(t1, min(tS, sky ? 2600.0 : fogEnd * 1.05));
-  t0 = max(t0, 6.0);
+  t1 = min(t1, 2600.0);
+  t0 = max(t0, 30.0);
   if (t1 <= t0) { outColor = vec4(0.0); return; }
   // 40 steps at most, closer near the camera; set off by an even pattern from pixel to pixel that moves on by the golden
   // ratio each frame, so the frames the smoothing keeps average it away (Martin, 16 Dec: "large coarse grain")
@@ -237,7 +236,7 @@ void main() {
   float phase = mix(hg(cosT, 0.62), hg(cosT, -0.2), 0.35) * 12.566;
   float silver = hg(cosT, 0.85) * 12.566;
   vec3 scat = vec3(0.0);
-  float T = 1.0, tPrev = t0;
+  float T = 1.0, tPrev = t0, far = 0.0;
   // the sky's light on a cloud's top and its underside, leaning to the clouds' own colour
   float la = dot(uAmb, vec3(0.3, 0.55, 0.15)), ll = max(dot(uLowCol, vec3(0.3, 0.55, 0.15)), 1e-3);
   vec3 amb1 = mix(uAmb, uLowCol * (la / ll), 0.4) * 1.15, amb0 = amb1 * 0.4;
@@ -254,8 +253,9 @@ void main() {
     // (CLOUD SEE-THROUGH: some clouds thin all through, by a broad read of their own)
     float thin = mix(1.0, 0.3 + 0.7 * smoothstep(0.3, 0.6, texture(tNoise, vec3((p.xz - uAt.x * vec2(1.6, 0.6)) * 0.0031, 0.11)).g), uLow.w);
     float d = density(p, w, true, foot) * uLow.x * thin + highDensity(p);
-    // (none right round the camera: driving into one, it thins away within some 30 m)
-    d *= smoothstep(6.0, 30.0, t);
+    // (none near the camera: a cloud begins some 60 m off, so what stands by the road is never in one; he, 16 Dec: "the
+    // start finish should remain fully visible as the clouds are not that low")
+    d *= smoothstep(30.0, 90.0, t);
     if (d > 0.004) {
       // the light through the cloud towards the sun: four reads, further each, in this place's weather
       float od = 0.0;
@@ -275,11 +275,12 @@ void main() {
       if (uDebug > 0.5) lum = vec3(T1 * 0.5); if (uDebug > 1.5) lum = vec3(d * 0.2);
       // (the haze between the camera and this part of the cloud: as three.js's fog has it, and towards the sky less)
       float hz = smoothstep(uFog.x, fogEnd, t);
-      if (sky) hz *= mix(1.0, 0.35, smoothstep(0.03, 0.35, rd.y));
+      hz *= mix(1.0, 0.35, smoothstep(0.03, 0.35, rd.y));
       lum = mix(lum, uFogCol, hz);
       float ext = max(d * 0.18, 1e-5);
       float tr = exp(-ext * dt);
       scat += T * lum * (1.0 - tr);
+      far += T * (1.0 - tr) * t;
       T *= tr;
       if (T < 0.02) break;
     } else if (w.x <= 0.0 && i > 3) {
@@ -290,44 +291,71 @@ void main() {
   float a = 1.0 - T;
   if (a < 0.002) { outColor = vec4(0.0); return; }
   outColor = vec4(toScreen(scat / a) * a, a);
+  // (a cloud stands where its nearer third is: the mean of what shows, drawn in)
+  outDist = vec4(vec3(sqrt(clamp(far / a * 0.8 / 3000.0, 0.0, 1.0))), 1.0);
 }`;
 
-// The march's own pattern is smoothed away in the clouds' small picture before the finish stretches it: the nine
-// pixels round each, as far as each stands at a depth like its own, and then the pictures of the frames before, read
-// where this pixel's way stood in them (the camera's last matrices: a cloud is taken at the surface or 1.5 km for the
-// sky) and held inside what the nine show now, so turning leaves no trail. Each frame's pattern is another, so a few
-// frames average the grain out (Martin, 16 Dec 2026, of the first version: "clouds seem fairly grainy ... large coarse
-// grain": one pattern, stretched four times, stood still on the screen). Nine reads and one, a sixteenth of the pixels.
+// The march's own pattern is smoothed away in the clouds' small picture before it is laid into the scene: the nine
+// reads round each pixel, a pixel and a half apart (each a blend of four: some five pixels across, a milky cloud), and
+// then the pictures of the frames before, read where this pixel's cloud stood in them (the camera's last matrices and
+// the cloud's own distance) and held inside what the nine show now, so turning leaves no trail. Each frame's pattern is
+// another, so a few frames average the grain out (Martin, 16 Dec 2026, of the first version: "clouds seem fairly grainy
+// ... large coarse grain": one pattern, stretched four times, stood still on the screen).
 const SMOOTH = /* glsl */ `
 precision highp float;
-uniform sampler2D tMap, tDepth, tHist;
+uniform sampler2D tMap, tFar, tHist, tHistFar;
 uniform vec2 uPx;
-uniform vec2 uNearFar;
 uniform mat4 uInvProj, uCamWorld, uPrevVP;
 uniform float uHist;        // how much of the frames before is kept (0 at the first frame and after a jump)
 in vec2 vUv;
-out vec4 outColor;
-float lin(float z) { return uNearFar.x * uNearFar.y / (uNearFar.y - z * (uNearFar.y - uNearFar.x)); }
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outDist;
 void main() {
-  float z0 = texture(tDepth, vUv).r, d0 = lin(z0);
-  vec4 acc = vec4(0.0), mn = vec4(1e5), mx = vec4(0.0); float ws = 0.0;
+  vec4 acc = vec4(0.0), mn = vec4(1e5), mx = vec4(0.0); float fa = 0.0, fmn = 1.0, fmx = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 uv = vUv + vec2(float(x), float(y)) * uPx;
-    float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) * exp(-abs(log(lin(texture(tDepth, uv).r) / d0)) * 6.0);
-    vec4 k = texture(tMap, uv);
-    acc += k * w; ws += w;
-    mn = min(mn, k); mx = max(mx, k);
+    vec2 uv = vUv + vec2(float(x), float(y)) * uPx * 1.5;
+    float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) / 16.0;
+    vec4 k = texture(tMap, uv); float f = texture(tFar, uv).r;
+    acc += k * w; fa += f * w;
+    mn = min(mn, k); mx = max(mx, k); fmn = min(fmn, f); fmx = max(fmx, f);
   }
-  vec4 now = acc / ws;
-  if (uHist <= 0.0) { outColor = now; return; }
-  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, z0 * 2.0 - 1.0, 1.0);
-  vec3 vp = v.xyz / v.w;
-  vec3 wp = (uCamWorld * vec4(normalize(vp) * (z0 >= 1.0 ? 1500.0 : min(length(vp), 1500.0)), 1.0)).xyz;
+  outColor = acc; outDist = vec4(vec3(fa), 1.0);
+  if (uHist <= 0.0) return;
+  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 wp = (uCamWorld * vec4(normalize(v.xyz / v.w) * clamp(fa * fa * 3000.0, 60.0, 1500.0), 1.0)).xyz;
   vec4 pc = uPrevVP * vec4(wp, 1.0);
   vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
-  if (pc.w <= 0.0 || any(lessThan(puv, vec2(0.0))) || any(greaterThan(puv, vec2(1.0)))) { outColor = now; return; }
-  vec4 h = clamp(texture(tHist, puv), mn, mx);
-  outColor = mix(now, h, uHist);
+  if (pc.w <= 0.0 || any(lessThan(puv, vec2(0.0))) || any(greaterThan(puv, vec2(1.0)))) return;
+  outColor = mix(acc, clamp(texture(tHist, puv), mn, mx), uHist);
+  outDist = vec4(vec3(mix(fa, clamp(texture(tHistFar, puv).r, fmn, fmx), uHist)), 1.0);
+}`;
+
+// Laid into the scene: one sheet over the whole frame, drawn after everything solid and before everything see-through,
+// which writes each pixel's depth as its cloud's own distance, so the card's depth test keeps the cloud behind whatever
+// stands nearer, at the frame's own sharpness, edge smoothing and all (Martin, 16 Dec 2026, of the clouds laid over the
+// finished frame by its depths: "the start finish should remain fully visible ... the pirita pills are cropped by the
+// clouds ... the edges of trees are very problematic": a see-through thing writes no depth, and a crown's edge is
+// finer than a pixel of the clouds). What is see-through is drawn over the clouds as over the sky.
+const LAY_VERT = /* glsl */ `
+precision highp float;
+in vec3 position;
+out vec2 vUv;
+void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const LAY = /* glsl */ `
+precision highp float;
+uniform sampler2D tMap, tFar;
+uniform mat4 uInvProj, uProj;
+in vec2 vUv;
+out vec4 outColor;
+void main() {
+  vec4 k = texture(tMap, vUv);
+  if (k.a < 0.004) discard;
+  float f = texture(tFar, vUv).r, dist = f * f * 3000.0;
+  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 dir = normalize(v.xyz / v.w);
+  vec4 c = uProj * vec4(0.0, 0.0, dist * dir.z, 1.0);
+  gl_FragDepth = clamp(c.z / c.w * 0.5 + 0.5, 0.0, 0.9999999);
+  outColor = k;
 }`;
 
 // The pass: made once; `draw` is called by the finish (src/look.js) between the scene's drawing and its own passes.
@@ -337,7 +365,7 @@ export function createCloudPass(renderer) {
   const mat = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false, toneMapped: false, fog: false,
     uniforms: {
-      tDepth: { value: null }, tNoise: { value: null },
+      tNoise: { value: null },
       uInvProj: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() },
       uNearFar: { value: new THREE.Vector2() }, uFog: { value: new THREE.Vector2(0, 1000) },
       uLow: { value: new THREE.Vector4() }, uAt: { value: new THREE.Vector4() },
@@ -346,20 +374,30 @@ export function createCloudPass(renderer) {
       uExpo: { value: 1 }, uDebug: { value: 0 }, uPxAng: { value: 0.004 }, uSteps: { value: 40 }, uFrame: { value: 0 },
     },
   });
-  const opts = { depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  // (two pictures for the smoothed clouds, taken in turn: one is written while the finish reads the other's last frame)
+  // (the clouds' picture and, beside it, how far each pixel's cloud stands: two pictures a target; two targets for the
+  // smoothed ones, taken in turn: one is written while the scene reads the other's last frame)
+  const opts = { count: 2, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
   const raw = new THREE.WebGLRenderTarget(2, 2, opts), pics = [new THREE.WebGLRenderTarget(2, 2, opts), new THREE.WebGLRenderTarget(2, 2, opts)];
   let cur = 0, frames = 0, hist = false;
   const vp = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), lastCam = new THREE.Vector3(), camAt = new THREE.Vector3();
-  const smooth = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: SMOOTH, depthTest: false, depthWrite: false, toneMapped: false, fog: false,
-    uniforms: { tMap: { value: raw.texture }, tDepth: { value: null }, tHist: { value: null }, uPx: { value: new THREE.Vector2() }, uNearFar: { value: new THREE.Vector2(0.3, 1000) },
+  const raws = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, fog: false };
+  const smooth = new THREE.RawShaderMaterial({ ...raws, vertexShader: VERT, fragmentShader: SMOOTH,
+    uniforms: { tMap: { value: raw.textures[0] }, tFar: { value: raw.textures[1] }, tHist: { value: null }, tHistFar: { value: null }, uPx: { value: new THREE.Vector2() },
       uInvProj: { value: mat.uniforms.uInvProj.value }, uCamWorld: { value: mat.uniforms.uCamWorld.value }, uPrevVP: { value: prevVP }, uHist: { value: 0 } } });
+  // (the sheet: its own colours over the frame's, the frame's alpha left as it is: the lens blur's distances)
+  const lay = new THREE.RawShaderMaterial({ ...raws, vertexShader: LAY_VERT, fragmentShader: LAY, depthTest: true, transparent: true,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    uniforms: { tMap: { value: null }, tFar: { value: null }, uInvProj: { value: mat.uniforms.uInvProj.value }, uProj: { value: new THREE.Matrix4() } } });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lay);
+  sheet.frustumCulled = false; sheet.renderOrder = -1e6; sheet.visible = false; sheet.name = 'clouds';
   const api = {
     // whether the pass draws (the page's switch: the look's lowc over 0, a computer's rungs with the effects)
     on: false,
     // the march's steps by the graphics level's effects (applyFx in main.js: 1 all, under it fewer)
     set detail(k) { mat.uniforms.uSteps.value = k >= 1 ? 40 : 28; },
     get target() { return pics[cur]; }, material: mat,
+    // the sheet the page puts into its scene; shown only while the finish draws the frame (never in a mirror's look)
+    sheet,
     get noise() { return baked.tex; },
     // how a picture goes to the card (sendTex in main.js)
     send: null,
@@ -384,6 +422,7 @@ export function createCloudPass(renderer) {
       u.uFrame.value = frames++ % 64;
       if (fog) u.uFog.value.set(Math.max(0, fog.near), fog.far);
       u.uLow.value.set(LOW.x, LOW.y, LOW.z, LOW.w); u.uAt.value.set(LOW_AT.x, LOW_AT.y, LOW_AT.z, LOW_AT.w);
+      lay.uniforms.uProj.value.copy(camera.projectionMatrix);
       u.uSunL.value.copy(api.sunL).normalize(); u.uSunV.value.copy(api.sunV).normalize();
       u.uLowCol.value.set(LOW_COL.x, LOW_COL.y, LOW_COL.z);
       if (fog) u.uFogCol.value.copy(fog.color);
@@ -395,18 +434,19 @@ export function createCloudPass(renderer) {
       }
       u.uExpo.value = renderer.toneMappingExposure;
     },
-    // into its picture, a quarter of the frame's width and height, from the frame's depths
-    draw(depth, w, h, pass) {
+    // into its picture, a quarter of the frame's width and height, before the scene is drawn
+    draw(w, h, pass) {
       const tw = Math.max(2, Math.ceil(w / 4)), th = Math.max(2, Math.ceil(h / 4));
       if (raw.width !== tw || raw.height !== th) { pics[0].setSize(tw, th); pics[1].setSize(tw, th); raw.setSize(tw, th); hist = false; }
-      mat.uniforms.tDepth.value = depth; mat.uniforms.tNoise.value = baked.tex;
+      mat.uniforms.tNoise.value = baked.tex;
       mat.uniforms.uPxAng.value = 2 * Math.atan(Math.abs(mat.uniforms.uInvProj.value.elements[5]) || 0.55) / th;      // (the view's height as an angle, over the picture's)
       pass(mat, raw);
       const su = smooth.uniforms;
-      su.tDepth.value = depth; su.uPx.value.set(1 / tw, 1 / th); su.uNearFar.value.copy(mat.uniforms.uNearFar.value);
-      su.tHist.value = pics[cur].texture; su.uHist.value = hist ? 0.85 : 0;
+      su.uPx.value.set(1 / tw, 1 / th);
+      su.tHist.value = pics[cur].textures[0]; su.tHistFar.value = pics[cur].textures[1]; su.uHist.value = hist ? 0.85 : 0;
       cur = 1 - cur;
       pass(smooth, pics[cur]);
+      lay.uniforms.tMap.value = pics[cur].textures[0]; lay.uniforms.tFar.value = pics[cur].textures[1];
     },
   };
   return api;

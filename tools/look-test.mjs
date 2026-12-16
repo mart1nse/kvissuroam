@@ -174,7 +174,7 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
     check(name, r.values.knee === OPT2.knee && r.values.sat === OPT2.sat && r.values.green === OPT2.green && r.values.grain === OPT2.grain, `under them the address's option 2 (glow from ${r.values.knee}, colour ${r.values.sat}, green ${r.values.green}, grain ${r.values.grain})`);
     // (option 2 keeps the far trees to 450 m since 15 Dec: the fog's end is that, the thick part's end the address's 300)
     check(name, hazeAt(t.fogFar, 300, OPT2.haze2), `the haze ends where it was put (${Math.round(t.fogFar)} m, thick to ${Math.round((t.fogFar % 1) * Math.floor(t.fogFar))} m)`);
-    check(name, t.rows === 62 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 62, with the line to send back (${t.line.slice(0, 40)}...)`);
+    check(name, t.rows === 61 && /glow:1\.5,/.test(t.line) && /haze1:300/.test(t.line), `the sliders are there, ${t.rows} of 61, with the line to send back (${t.line.slice(0, 40)}...)`);
     // the panel's option buttons: neither lit with single values changed; 1 puts the defaults (the plain page's), 2 the
     // option, each lit when it is on, and the haze follows
     const opt = () => p.evaluate((names) => ({ on: [...document.querySelectorAll('#tune [data-o]')].map((x) => `${x.textContent}:${x.dataset.on}`).join(' '), values: Object.fromEntries(names.map((k) => [k, __game.lookGet(k)])), fogFar: __game.scene.fog.far, free: document.activeElement === document.body }), NAMES);
@@ -194,13 +194,13 @@ for (const [name, q, phone, on, samples] of CASES.filter(([n]) => !ONLY || ONLY.
   await p.close();
 }
 // against the page without the finish: as bright (the grade and glow move the mean a little, a lost frame all of it), and
-// five programs more (the fifth: the lens's one pixel), and two more for the bodies of cloud (src/cloudvol.js: the march and
-// its smoothing) on a computer's page with low clouds
+// five programs more (the fifth: the lens's one pixel), and three more for the bodies of cloud (src/cloudvol.js: the march,
+// its smoothing and the sheet that lays them into the scene) on a computer's page with low clouds
 for (const name of ['plain', 'smoothed']) {
   const a = out[name], w = out.without;
   if (!a || !w) continue;
   check(name, Math.abs(a.mean - w.mean) < 0.25 * w.mean, `about as bright as without the finish (${a.mean.toFixed(1)} against ${w.mean.toFixed(1)})`);
-  check(name, a.programs - w.programs >= 5 && a.programs - w.programs <= 8, `the finish's own programs and no more (${a.programs - w.programs} more than without, 5 its own and 2 the clouds')`);
+  check(name, a.programs - w.programs >= 5 && a.programs - w.programs <= 9, `the finish's own programs and no more (${a.programs - w.programs} more than without, 5 its own and 3 the clouds')`);
 }
 await b.close();
 console.log(bad.length ? `\n${bad.length} FAILED:\n  ${bad.join('\n  ')}` : '\nall as it should be');

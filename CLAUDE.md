@@ -851,15 +851,19 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   picture (torn banks from 3 m up in the treetops, heaps with flat bases and rounded tops from half CLOUD HEIGHT, the
   higher heaps of HIGH CLOUDS), lit by the scene's own sun and sky light through themselves (four reads towards the sun:
   dark bellies, lit tops, a silver edge), the haze between as three.js's fog has it. The frame's depths are kept in a
-  picture (`look.clouds` gives the frame a depth texture: 4 bytes a pixel); the pass reads them, its picture is
-  smoothed by depth (one small pass) and the finish lays it over the frame by the four nearest of its pixels at depths
-  like the pixel's own, and the glow's first pass lays it in too, so a cloud before the sun hides its glow. Where it
-  draws, LOW_AT.z is 2 and the surfaces' and the sky's lines leave theirs out. Two programs more, made in `look.warm`.
+  picture beside the clouds' own, how far each pixel's cloud stands (the mean of what shows), smoothed in one small pass,
+  and the scene lays it in as one sheet over the frame drawn after everything solid and before everything see-through,
+  which writes each cloud's own distance as its depth: the card's depth test keeps the cloud behind whatever is nearer
+  at the frame's own sharpness, and see-through things (the pills, glass, rays) are drawn over it as over the sky. No
+  cloud within some 60 m of the camera. Where it draws, LOW_AT.z is 2 and the surfaces' and the sky's lines leave theirs
+  out. Three programs more, made in `look.warm`. (Martin, 16 Dec, of the clouds laid over the finished frame by its
+  depths: "the start finish should remain fully visible as the clouds are not that low. also the pirita pills are
+  cropped by the clouds. also the edges of trees are very problematic"; and of the HIGH CLOUDS "the clouds are coarse,
+  perhaps remove the high clouds option": gone, its slider with it, and the low ones "more milky": the fine noise eats
+  less of their edges and the smoothing reads twice as wide.)
   The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
   in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
-  40 m), and a thin thing nearer than all four of its cloud pixels (a banner's letters, a twig against the sky) takes no
-  cloud of theirs (Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four
-  times, and the banner over the start cut in blocks).
+  40 m; Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four times).
   The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
   (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
   A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).

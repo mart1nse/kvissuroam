@@ -748,9 +748,9 @@ const sky = createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS });
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
 const cloudPass = LOW_ON && look && !isTouch && params.get('cloud3d') !== '0' ? createCloudPass(renderer) : null;
-if (cloudPass) { look.clouds = cloudPass; cloudPass.send = sendTex; }      // (its noise is made behind the loading bar: after `shrinker` below)
+if (cloudPass) { look.clouds = cloudPass; cloudPass.send = sendTex; scene.add(cloudPass.sheet); }      // (its noise is made behind the loading bar: after `shrinker` below)
 let lowFx = false;      // (the low clouds before the surfaces on this rung: applyFx)
-LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = LOW_ON ? 0.6 : 0;
+LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = 0;      // (no high clouds: Martin, 16 Dec, "the clouds are coarse, perhaps remove the high clouds option and the clouds themselves fully at the moment")
 if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
 const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : {}) }) : null;
@@ -1247,7 +1247,7 @@ function lookPut(k, v) {
   else if (k === 'lowc') { if (LOW_ON) LOW.x = Math.min(3, Math.max(0, v)); }
   else if (k === 'lowh') { if (LOW_ON) LOW.y = Math.min(120, Math.max(5, v)); }
   else if (k === 'lowt') { if (LOW_ON) LOW.w = Math.min(1, Math.max(0, v)); }
-  else if (k === 'highc') { if (LOW_ON) LOW_AT.w = Math.min(3, Math.max(0, v)); }
+  else if (k === 'highc') { /* the high clouds are gone (16 Dec); an old line's value is left alone */ }
   else if (k === 'lowsat') { if (LOW_ON) { LOW_SAT.value = Math.min(2.5, Math.max(0, v)); fogPut(); } }
   else if (k === 'fshadow') { FSHADOW.value = Math.min(3, Math.max(0, v)); fogShadePut(); }
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }

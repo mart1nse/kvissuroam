@@ -710,10 +710,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   page with a place's haze (Rapla, Audru, Tartu's light look), so every material has them and no program is added.
   Since 16 Dec it is little clouds of fog low between the trees with clear air round them, the haze itself left as it
   is (he: "dont really see the patchy fog ... cranking it up just adds more of it seems in general. would like to see
-  like little clouds/areas of fog added"): six steps along the way to each pixel from 6 to 180 m, a cloud wherever two
-  sizes of noise over the ground (30 and 11 m) stand high, up to some 10 m over the camera, drifting and turning slowly
-  on the wind and brushed aside round the car (pattern pushed out within 25 m, none within 6 m; he: "let it not affect
-  you once you drive into it (sort of brushes away to one side etc.)"). About 50 noise reads a fogged pixel at most:
+  like little clouds/areas of fog added"): a cloud wherever two sizes of noise over the ground (65 and 25 m since the
+  next morning, 30 and 11 before) stand high, up to some 14 m over the camera, drifting and turning slowly on the wind
+  and brushed aside round the car (pattern pushed out within 40 m, thinned within 28, none within 8; he: "let it not
+  affect you once you drive into it (sort of brushes away to one side etc.)"). The steps along the way to each pixel
+  stand on planes fixed in the world, 24 m apart across the camera's level heading, up to 216 m, a plane fading in at
+  the far end and out at the near one (he, with a recording at speed: "it seems to be fading in and out, almost
+  pulsing": steps that went with the camera found a cloud in one frame and the air beside it in the next). A march
+  through a volume seen from a moving camera is always made that way. About 70 noise reads a fogged pixel at most:
   the slider is what it costs. One uniform object shared by all materials (`fogPatch`, put into
   `THREE.ShaderLib` and `UniformsLib.fog` before any material is made; a ShaderMaterial merged from `UniformsLib.fog`
   earlier reads 0 and stays plain); the lines skip themselves at 0.

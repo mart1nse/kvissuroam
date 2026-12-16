@@ -851,28 +851,38 @@ if (HAZE) {
   // Little clouds of fog sitting low between the trees, with clear air round them (Martin, 16 Dec 2026, of the first
   // patchy fog, which thickened and thinned the haze as a whole: "dont really see the patchy fog ... cranking it up just
   // adds more of it seems in general. would like to see like little clouds/areas of fog added"). The haze is left as it
-  // is; along the way to each pixel, six steps from 6 to 180 m, a cloud is wherever two sizes of noise over the ground
-  // (about 30 and 11 m) stand high, up to some 10 m over the camera, and each step through one adds fog. They drift on
-  // a slow wind and turn in it, and round the camera they are brushed aside (the pattern pushed out from the car within
-  // some 25 m, none within 6 m), so a cloud seen ahead parts as the car drives in (he, before: "let it not affect you
-  // once you drive into it (sort of brushes away to one side etc.) ... moving a bit with the wind and swirling").
+  // is; a cloud is wherever two sizes of noise over the ground (about 65 and 25 m) stand high, up to some 14 m over the
+  // camera. They drift on a slow wind and turn in it, and round the camera they are brushed aside (the pattern pushed
+  // out from the car within some 40 m and thinned within 28, none within 8), so a cloud seen ahead parts to the sides
+  // as the car drives in (he: "let it not affect you once you drive into it (sort of brushes away to one side etc.)").
   float fogCloud( vec3 p ) {
     vec2 off = p.xz - cameraPosition.xz;
     float d = length( off ), t = fogPatch.y;
-    vec2 q = ( p.xz + off / max( d, 0.1 ) * 10.0 * exp( - d * 0.08 ) ) * 0.033 + t * vec2( 0.04, 0.017 );
-    q += 0.3 * vec2( sin( q.y * 1.3 + t * 0.05 ), cos( q.x * 1.1 - t * 0.041 ) );
-    float n = 0.68 * fogNoise( q ) + 0.32 * fogNoise( q * 2.7 + vec2( 5.2, 1.3 ) - t * vec2( 0.06, 0.02 ) );
-    return smoothstep( 0.56, 0.78, n ) * ( 1.0 - smoothstep( 3.0, 11.0, p.y - cameraPosition.y ) ) * smoothstep( 6.0, 16.0, d );
+    vec2 q = ( p.xz + off / max( d, 0.1 ) * 22.0 * exp( - d * 0.045 ) ) * 0.015 + t * vec2( 0.018, 0.008 );
+    q += 0.3 * vec2( sin( q.y * 1.3 + t * 0.03 ), cos( q.x * 1.1 - t * 0.025 ) );
+    float n = 0.68 * fogNoise( q ) + 0.32 * fogNoise( q * 2.7 + vec2( 5.2, 1.3 ) - t * vec2( 0.03, 0.01 ) );
+    return smoothstep( 0.54, 0.72, n ) * ( 1.0 - smoothstep( 4.0, 14.0, p.y - cameraPosition.y ) ) * smoothstep( 8.0, 28.0, d );
   }
+  // The steps along the way stand on planes fixed in the world, 24 m apart across the camera's level heading (he, at
+  // speed: "it seems to be fading in and out, almost pulsing"): steps that went with the camera slid through the
+  // clouds and found a cloud in one frame and the air beside it in the next. A plane that comes in at the far end or
+  // goes at the near end fades over its own step, and the last before the surface counts for the part of it in front.
   float fogBanks( float fogFactor ) {
     vec3 ray = vFogView * mat3( viewMatrix );
     float len = length( ray );
-    if ( len < 7.0 ) return fogFactor;
+    if ( len < 8.0 ) return fogFactor;
     vec3 dir = ray / len;
-    float t1 = min( len, 180.0 ), dt = ( t1 - 6.0 ) / 6.0, tau = 0.0;
-    for ( int i = 0; i < 6; i ++ ) tau += fogCloud( cameraPosition + dir * ( 6.0 + dt * ( float( i ) + 0.5 ) ) );
-    // about one part in sixteen a metre through a cloud's middle: a cloud of 20 m hides two thirds of what is behind it
-    return 1.0 - ( 1.0 - fogFactor ) * exp( - tau * dt * 0.06 * fogPatch.x );
+    vec2 fh = - vec2( viewMatrix[ 0 ][ 2 ], viewMatrix[ 2 ][ 2 ] );
+    fh /= max( length( fh ), 1e-3 );
+    float c = max( dot( dir.xz, fh ), 0.15 ), deep = len * c;
+    float ph = mod( dot( cameraPosition.xz, fh ), 24.0 ), tau = 0.0;
+    for ( int i = 0; i < 9; i ++ ) {
+      float z = 24.0 * float( i + 1 ) - ph;
+      float w = smoothstep( 0.0, 24.0, z ) * ( 1.0 - smoothstep( 168.0, 216.0, z ) ) * clamp( ( deep - z ) / 24.0 + 0.5, 0.0, 1.0 );
+      if ( w > 0.0 ) tau += w * fogCloud( cameraPosition + dir * ( z / c ) );
+    }
+    // about one part in twenty a metre through a cloud's middle: a cloud of 30 m hides four fifths of what is behind it
+    return 1.0 - ( 1.0 - fogFactor ) * exp( - tau * min( 24.0 / c, 80.0 ) * 0.05 * fogPatch.x );
   }`);
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogPatch = { value: FOG_PATCH }; }
   THREE.UniformsLib.fog.fogPatch = { value: FOG_PATCH };

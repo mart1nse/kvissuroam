@@ -792,7 +792,7 @@ export function assembleCar({ id, dims, parts, tex = {}, wheel, wheelFront = nul
     triangles += (front && wheelFront ? wheelFront : wheel).soup.tris;
     // (`fixed`: a soup that steers with the wheel but does not turn with it, the brake caliper: behind the axle
     // at the front, ahead of it at the rear)
-    const fx = (front && wheelFront ? wheelFront : wheel).fixed;
+    const w = front && wheelFront ? wheelFront : wheel, fx = w.fixed || w.soup.caliper;
     if (fx) {
       const geo = fixedGeo.get(fx) || fixedGeo.set(fx, fx.toGeometry()).get(fx);
       const cal = new THREE.Mesh(geo, sh.pal); cal.name = `${id}_caliper_${name}`;

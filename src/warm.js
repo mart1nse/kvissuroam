@@ -120,6 +120,23 @@ function weight(o) {
 // a model of over 3 MB not yet on the card, and its buffers one by one: [position, name, attribute, index]
 const bytesOf = (g) => { let n = g.index?.array?.byteLength || 0; for (const k in g.attributes) n += g.attributes[k].array?.byteLength || 0; return n; };
 const big = (o) => { const g = o.geometry; return !!g && !sent.has(g) && !!g.attributes?.position?.array && !g.attributes.position.isInterleavedBufferAttribute && bytesOf(g) > 3 * 1048576; };
+// A model drawn only near the camera (`userData.within`, src/still.js) or a piece of copies: let in, it is not drawn
+// until the car comes near, so its buffers went to the card in the drawing that first showed it, out on the lap (16 Dec
+// 2026, the night's optimizations: Rapla's tall grass sent 3.9 MB inside the lap's drawings, 0.9 MB in one frame; the
+// wood floors, the undergrowth and the tyre piles go the same way). Its buffers not yet sent, the copies' places and
+// colours too, go ahead with it, about 3 MB a frame with the rest.
+const sentAttr = new WeakSet();
+const arrOf = (a) => (a && !a.isInterleavedBufferAttribute ? a.array : null);
+function aheadOf(o) {
+  if (!o.userData?.within && !o.isInstancedMesh) return null;
+  const g = o.geometry, pos = g?.attributes?.position;
+  if (!arrOf(pos)) return null;
+  const out = [];
+  for (const k in g.attributes) { const a = g.attributes[k]; if (arrOf(a) && !sentAttr.has(a)) out.push([pos, k, a, null]); }
+  if (g.index?.array && !sentAttr.has(g.index)) out.push([pos, '', null, g.index]);
+  if (o.isInstancedMesh) for (const [k, a] of [['instanceMatrix', o.instanceMatrix], ['instanceColor', o.instanceColor]]) if (arrOf(a) && !sentAttr.has(a)) out.push([pos, k, a, null]);
+  return out;
+}
 function buffersOf(o) {
   const g = o.geometry, pos = g.attributes.position, out = [];
   for (const k in g.attributes) if (g.attributes[k].array && !g.attributes[k].isInterleavedBufferAttribute) out.push([pos, k, g.attributes[k], null]);
@@ -385,7 +402,18 @@ export const warm = {
         if (S.bufs.length) { const [pos, name, a, idx] = S.bufs.shift(); try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); } return; }
         S.bufs = null;
       } else if (sendBuf && big(o)) break;
-      mb += weight(o);
+      const ahead = sendBuf ? aheadOf(o) : null;
+      if (ahead) {
+        let all = true;
+        for (const [pos, name, a, idx] of ahead) {
+          const n = (a || idx).array.byteLength / 1048576;
+          if (mb > 0 && mb + n > 3 * k) { all = false; break; }
+          try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); }
+          sentAttr.add(a || idx); mb += n;
+        }
+        if (!all) break;                 // (the rest of its buffers in the next frame, then it is let in)
+        sent.add(o.geometry);
+      } else mb += weight(o);
       show(o, true);
     }
     if (S.shown >= S.list.length) stage = null;

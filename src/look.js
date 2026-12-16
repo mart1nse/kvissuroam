@@ -162,7 +162,7 @@ uniform sampler2D tMap;    // the frame, as it would have gone to the screen
 uniform sampler2D tGlow;
 uniform sampler2D tBright; // the glow's second step: the bright parts at an eighth of the size, not spread
 uniform sampler2D tSoft, tSoft2; // the lens blur's soft copies: a quarter and an eighth (see SOFT)
-uniform float uDof, uFocus; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
+uniform float uDof, uFocus, uLenstype, uBtone, uBgrain; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
@@ -232,16 +232,54 @@ void main() {
   // behind it, so the car's front a touch, the road ahead more and the far trees most, and a little at the screen's
   // edges, more where what is there is far. A wall right beside the car is near and stays sharp. What stands before
   // the car blurs a little too, as before a real lens. Five reads where it blurs, none at all with the slider at 0.
+  float kBlur = 0.0;
   if (uDof > 0.0) {
     float dist = 1.0 - c0.a, far = max(dist - uFocus, 0.0), near = max(uFocus - dist, 0.0);
     float edge = smoothstep(0.45, 1.05, length((vUv - 0.5) * vec2(uFlow.w, 1.0)));
     float k = clamp(uDof * (1.3 * far + 0.8 * near + 0.5 * edge * (0.35 + 0.65 * smoothstep(0.0, 0.25, far))), 0.0, 1.0);
+    kBlur = k;
     if (k > 0.004) {
-      c = mix(c, texture2D(tSoft, vUv).rgb, smoothstep(0.0, 0.5, k));
-      // (the eighth read four times round, half its pixel apart: its own pixels' steps would show as blocks)
+      // The lens's character (the look's lenstype; Martin, 16 Dec 2026, of famous lenses' blur "is it possible that
+      // they do the blur in a special way, which is with its own character"): 0 creamy, as a modern fast lens; 1 the
+      // Helios 44's swirl, the blur drawn out round the frame's middle more the further out it is, so the background
+      // turns about the car; 2 the Trioplan's soap bubbles, each bright spot out of focus a disc with a bright rim.
+      vec2 a = vec2(uFlow.w, 1.0), rv = (vUv - 0.5) * a;
+      float rr = length(rv);
+      vec2 tg = rr > 0.001 ? vec2(-rv.y, rv.x) / rr / a : vec2(0.0);
+      float sw = uLenstype > 0.5 && uLenstype < 1.5 ? smoothstep(0.15, 0.95, rr) * k : 0.0;
+      vec2 t1 = tg * sw * 0.006;
+      vec3 s1 = sw > 0.0 ? 0.5 * (texture2D(tSoft, vUv + t1).rgb + texture2D(tSoft, vUv - t1).rgb) : texture2D(tSoft, vUv).rgb;
+      c = mix(c, s1, smoothstep(0.0, 0.5, k));
+      // (the eighth read four times round, half its pixel apart: its own pixels' steps would show as blocks; with the
+      // swirl the four lie along the circle round the middle instead, a little squeezed across it)
       vec2 e = uPx * 4.0;
-      vec3 s2 = texture2D(tSoft2, vUv + vec2(e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(-e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(e.x, -e.y)).rgb + texture2D(tSoft2, vUv - e).rgb;
+      vec3 s2;
+      if (sw > 0.0) {
+        vec2 t = tg * (0.004 + sw * 0.022), r = (rr > 0.001 ? rv / rr / a : vec2(0.0)) * 0.002;
+        s2 = texture2D(tSoft2, vUv + t * 1.5).rgb + texture2D(tSoft2, vUv + t * 0.5 + r).rgb + texture2D(tSoft2, vUv - t * 0.5 - r).rgb + texture2D(tSoft2, vUv - t * 1.5).rgb;
+      } else s2 = texture2D(tSoft2, vUv + vec2(e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(-e.x, e.y)).rgb + texture2D(tSoft2, vUv + vec2(e.x, -e.y)).rgb + texture2D(tSoft2, vUv - e).rgb;
       c = mix(c, s2 * 0.25, smoothstep(0.45, 1.0, k));
+      // The bubbles: the bright parts' small picture (the glow's second step) read on a ring as wide as the blur here,
+      // eight reads; what is bright on that ring lights this pixel as the rim of its disc, the disc's middle less.
+      if (uLenstype > 1.5 && k > 0.2) {
+        float R = 0.028 * k;
+        vec3 ring = vec3(0.0);
+        for (int i = 0; i < 8; i++) {
+          float an = float(i) * 0.7853982 + 0.39;
+          vec3 q = texture2D(tBright, vUv + vec2(cos(an), sin(an)) * R / a).rgb;
+          ring += q * q;
+        }
+        vec3 mid = texture2D(tBright, vUv).rgb;
+        c = sqrt(c * c + max(ring * 0.125 - 0.4 * mid * mid, 0.0) * 1.6 * smoothstep(0.2, 0.6, k));
+      }
+      // How dark and dense the blur is (the look's btone, BLUR DARKER; as an apodization lens, the Sony STF's and
+      // Fuji's APD, or a fast lens wide open: he, "milky and lifted perhaps not needed"): darker and a touch richer
+      // as it is more out of focus, the car in focus as it was.
+      if (uBtone > 0.0) {
+        float dk = uBtone * k;
+        c *= 1.0 - 0.38 * dk;
+        c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.0 + 0.18 * dk);
+      }
     }
   }
 #ifdef DOF_SHOW
@@ -329,7 +367,10 @@ void main() {
     float fg = 0.65 * hash(floor(gl_FragCoord.xy / 3.0) + fract(uTime) * 37.0) + 0.35 * hash(floor(gl_FragCoord.xy / 9.0) + fract(uTime) * 11.0) - 0.5;
     c += fg * fw * uFogGrain * 0.3;
   }
-  c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uGrain;
+  // (more grain where the lens blur is, the look's bgrain: a lens's blur keeps the film's grain, a worked out one is
+  // smooth and reads as made; he, 16 Dec 2026: "after the lens has done its blurring ... add a bit of sharpening or
+  // grain back to it". Grain only: sharpening a stretched small copy brings its steps back)
+  c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * (uGrain + uBgrain * 0.09 * kBlur);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -338,7 +379,7 @@ export const LOOKS = {
   // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
   // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
   // 0.4 for 0.3, the corners 0.6 for 0.42)
-  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0 },
+  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0, lenstype: 0, btone: 0, bgrain: 0 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
@@ -364,7 +405,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
   const fin = mat(FINISH, {
-    tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 },
+    tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(), uSharp: { value: 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },

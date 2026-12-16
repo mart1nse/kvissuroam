@@ -1,5 +1,65 @@
 # LINNARING: rules for every change
 
+## Build it light from the start (Martin, 16 Dec 2026)
+"is it possible to make sure that everything that is built in the future in this project does it already in as optimized
+way as possible?" Every new thing (a place, a street, a car, a track, an effect, a city) is built the way the passes of
+20 Nov to 15 Dec ended up, from its first commit, not fixed after a player feels it. Go down this list before the first
+line and again before the PR. The sections under it say why and how; this is what to do.
+- `node tools/light-lint.mjs` (a few seconds, nothing installed) before every PR; it also runs by itself on every pull
+  request (`.github/workflows/light-lint.yml`) and in the perf check. It fails on new code that: builds a place in one
+  frame, sends a picture behind the warmer's back (`renderer.initTexture`), compiles in a frame (`renderer.compile`), sizes a
+  canvas with a fixed number of 1024 or more, sizes the picture from `innerWidth`, grows a frame or physics function
+  past 58 KB of bytecode, leaves a ground photo or a big picture without its KTX2, grows a model's pictures, or adds a
+  track to the perf check without its budget lines. Old code passes as it stood on 16 Dec (`tools/light-lint-baseline.json`);
+  `--update` only with the reason in the commit, as for a budget.
+- Built while somebody drives: a generator in the work queue (`jobs.add(function* () {...}, 'name')`), the `built` flag
+  set before `jobs.add`, `if (jobs.late()) yield;` in long loops, `yield 'frame'` before a long step, `yield 'wait'` while
+  waiting on something async, hot loops in plain functions the generator calls. Added inside a place's `update`, the queue
+  or `warm.scope(...)`, so the warmer makes its programs and sends its pictures ahead. Whole car models in the car worker.
+- Seen only near: `userData.within` (m), or a distance like the parked cars' `VIEW`; seen from far: a simple far form or
+  a limit that follows the graphics level. Nothing off a lap builds or loads while lapping (`busy`, `keep`). A far-away
+  hand-made area builds when the car comes near, never at start.
+- Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
+  canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
+  computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
+  (`tools/bake/ortho-ktx2.mjs`). A model's pictures: one 2048 body picture and small ones (the car skill).
+- Geometry: one merged piece or one piece of copies for many things (`Parts`, `p.box(...)`, InstancedMesh), never a mesh
+  each; `still(new THREE.Group())` for what never moves; a fine shape only near the car with its shadow from a simple one
+  (`shadowTwin`, `thinned`); `haze.inAside(it, false)` for what the car's mirror needs not see. Shared materials and
+  geometry, disposed when removed; a material all cars share is marked `userData.shared` and never disposed with one car.
+- Shaders: no new program inside a drawing. Things made see-through and two-sided at run time call `oneGo(material)`
+  (`src/still.js`; the velodrome car change of 3 Dec). A setting that gives many surfaces a new program waits for the garage
+  or GETTING READY on phones (`gate`). A new look is lines in three.js's own chunks behind the shared hooks (glass.js,
+  carwet.js, reflect.js), not a material of its own; a screen effect is lines in the finish's one pass. Check with
+  `node tools/drawn-lap.cjs` (0 programs, 0 pictures inside a drawing).
+- Code that runs every frame or every physics step: a function of its own (not more lines in `frame` or `substep`), no
+  new arrays, closures, spreads or `.entries()` a frame, no small object literals whose first property names another may
+  begin with (`{ nx, nz, ... }`); read fields of a big object of its own or a typed list. HTML that changes while driving
+  keeps its rows and rewrites only what changed, and never reads a size (`scrollHeight`, `getBoundingClientRect`) right
+  after writing (the 60-player list of 24 Nov).
+- Phones: a phone keeps less of whatever it keeps near (`tightPhone`), builds no car models in its first seconds after
+  DRIVE (`hold` in `src/world/parked.js`), and is checked with the phone tools of its city (memory, first minutes). A computer's extra is
+  fine where the phone's is held.
+- Nuance, light (Martin, 16 Dec: "if somethign is painted, then the initial versions are sometimes plain (liek big patch
+  of one color without texture and nuance) ... every new build tries to add the nuance BUT still maksing sure that its built
+  light"). No big surface is one flat colour. Where the code paints its own picture the nuance is in the paint: `painter`
+  and `paintWall` in houseskin.js (`P.weather` for streaks and dirt at the foot, planks, bricks by `pixelSheet` /
+  `paintBricks`), a darker base, a lighter top edge, stains where water runs. Where a shape is only a colour (a `Parts`
+  box, a wall, a slab, a pole, a barrier) it gets a shared grain picture: `grainy(material, kind)` and `metreUV(geometry,
+  kind)` from `src/world/grain.js` ('plaster', 'concrete', 'metal', 'wood', 'stone'; 128 px each, painted once for the
+  whole game, the colour kept). The ground, the tarmac and the trees take theirs from noise in their own programs (the
+  ground's noise sheet, `RICH_SHEEN`), no picture. Never a bigger canvas or a picture a wall for nuance. light-lint warns
+  of a new file with three or more plain colour materials and no grain.
+- Measure what it touched, only that (Martin, 14 Dec: a change in one place runs that place's parts of the check): the
+  tool of the place (the freeze route, the phone memory tool, `pirita-audit lap=`, `drawn-lap q=`, `fast-code q=`), the
+  figures in the PR. The whole perf check for a heavy or cross-city change, alone on the machine. On Martin's Mac a
+  screen recording judges smoothness, not the card's timer (15 Dec).
+- Not yet done, the next for whoever is near them: the hand-built areas' atlases (`cellKit` / `areaKit` in handbuilt.js,
+  `finish()` in one go) are not packed for the card; the car bodies' 2048 JPEGs are not KTX2; 56 places still build
+  in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
+  garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
+  sent inside a drawing; `?startahead=1` (sending a page's start ahead) is on only at Rapla.
+
 ## Performance comes first (Martin, 20 Nov 2026)
 Every new addition (a street, a house, props, a car, an effect) must be light. Phones are the limit:
 an iPhone 13 reloads the page when it runs out of memory, and one morning of new painted streets was
@@ -394,6 +454,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     without fog, only ever reads nearer and sharper. The finish blends towards a quarter and an eighth soft copy (two
     small passes, only with the slider over 0) by how far a pixel stands behind the car, so a wall beside the car stays
     sharp. Nothing else may write or read the frame's alpha. No program is added; it goes with the glow's rungs.
+    Its character (he, 16 Dec: famous lenses' blur "with its own character"): `lenstype` 0 creamy, 1 the Helios 44's
+    swirl (the soft copies read along circles round the frame's middle), 2 the Trioplan's soap bubbles (the glow's
+    bright parts read on a ring as wide as the blur, eight reads); `btone` BLUR DARKER (as an apodization lens; no
+    milky side, he: "not needed"); `bgrain` BLUR GRAIN (grain where it blurs: "add a bit of ... grain back to it").
   - The sun's shafts through the trees and a lens's streak across the brightest lights are such lines too (`shaft`,
     `lens` in `LOOKS`; `lookSun` in `src/main.js` says where the sun is in the frame): ten reads of the glow's small
     picture along the line to the sun, and ten to the sides, none of the frame itself; only for a camera facing the
@@ -858,6 +922,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   GOTCHA: a material's `onBeforeCompile` sees `#include <...>` lines unexpanded, so a replace inside a chunk's text
   does nothing unless the include is expanded first (`waterHook` does, and warns of a line it did not find): the first
   round's parallax, second ripple and calming never ran.
+  The water's cube fades as the paint does, and the picture it fades from was taken at another spot: it is read with that
+  spot's own parallax (`reflect.wasAt`, `uWaterWas`), or the mirrored banks jumped at every change of the round (he, 16
+  Dec, with a recording on the Emajõgi: "somewhat jumpy"; a jump every half second in the river's mirror of the far bank).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

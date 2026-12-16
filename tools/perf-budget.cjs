@@ -226,6 +226,15 @@ const FORCE = args.includes('--force');
 const SHARED = '/mnt/project-files';
 const STAMP = fs.existsSync(SHARED) ? path.join(SHARED, 'perf', 'last-run.json') : path.join(ROOT, '.perf-last-run.json');
 const EVERY_MS = 2 * 3600e3;
+// ---- built light from the start (tools/light-lint.mjs, a few seconds, no browser; 16 Dec 2026): what the source shows
+// before anything runs (a place built in one frame, a picture sent behind the warmer, a big fixed canvas, a frame function
+// near V8's limit, a ground photo without its KTX2). Run every time, also when the rest is skipped below.
+let lintOver = null;
+try {
+  const l = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'light-lint.mjs')], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
+  console.log((l.stdout || '').trim());
+  lintOver = l.status === 0 ? 0 : 1;
+} catch (e) { console.warn('light-lint did not run:', e.message); }
 if (!FORCE) {
   try {
     const last = JSON.parse(fs.readFileSync(STAMP, 'utf8'));
@@ -233,7 +242,7 @@ if (!FORCE) {
     if (ago >= 0 && ago < EVERY_MS) {
       if (opt('--json') && last.full) fs.writeFileSync(opt('--json'), JSON.stringify(last.full, null, 1));
       console.log(`perf check skipped: last run ${Math.round(ago / 60000)} min ago at commit ${last.commit}, ${last.over?.length ? 'OVER: ' + last.over.join(', ') : 'all within budget'}${last.total ? ` (phone total at DRIVE ${last.total} MB)` : ''}${last.busy ? '; THE MACHINE WAS BUSY WITH OTHER WORK during that run, so its timing figures read high: run again alone with --force' : ''}. Runs again after 2 h; --force runs it now.`);
-      process.exit(last.over?.length ? 1 : 0);
+      process.exit(last.over?.length || lintOver ? 1 : 0);
     }
   } catch { /* never run, or unreadable: run */ }
 }
@@ -791,6 +800,7 @@ async function waitForServer(url, ms) {
     const t = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'quality-test.mjs')], { cwd: ROOT, encoding: 'utf8', timeout: 120000 });
     if (/^ok /m.test(t.stdout || '')) { lost = (t.stdout.match(/^FAIL.*$/gm) || []); out.levelTests = lost; lost = lost.length + (t.status && !lost.length ? 1 : 0); }
   } catch { /* stays not measured */ }
+  checks.push(['new code heavier than the 16 Dec baseline (tools/light-lint.mjs)', lintOver, 0]);
   checks.push(
     ['phone total after 2 km through the centre', out.phone.centre && out.phone.centre.canvas + out.phone.centre.gl + out.phone.centre.heap, budget.phone.centreTotalMB],
     ['phone graphics card peak through the centre', out.phone.centre?.glPeak, budget.phone.centreGlPeakMB],

@@ -5468,7 +5468,7 @@ function frame(ts) {
       // while somebody else's car is watched, whose surroundings ours does not stand in; not in a frame that sent a
       // picture or a piece of a model to the graphics card: the look, a second drawing of the scene, waits a frame)
       if (reflect) { reflect.on = fxReflect && !watch?.active && !meOff; reflect.frame(scene, car, dt, camera.far, lookRound, groundUnder, sentNow > 0 || lastFrame.car > 0); }
-      if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null);
+      if (WATER_CLEAR) water.envAt(reflect?.holds ? reflect.at : null, 60, reflect?.wasAt);
       if (waterMirror) waterMirrorFrame(sentNow > 0 || lastFrame.car > 0);
     } finally { haze.end(); if (meOff) model.group.visible = true; }
     gpuTimer.end(cardWhat(progs0, tex0));

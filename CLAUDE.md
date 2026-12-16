@@ -912,6 +912,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   GOTCHA: a material's `onBeforeCompile` sees `#include <...>` lines unexpanded, so a replace inside a chunk's text
   does nothing unless the include is expanded first (`waterHook` does, and warns of a line it did not find): the first
   round's parallax, second ripple and calming never ran.
+  The water's cube fades as the paint does, and the picture it fades from was taken at another spot: it is read with that
+  spot's own parallax (`reflect.wasAt`, `uWaterWas`), or the mirrored banks jumped at every change of the round (he, 16
+  Dec, with a recording on the Emajõgi: "somewhat jumpy"; a jump every half second in the river's mirror of the far bank).
 
 ## Moving between cities, rooms and tracks (29 Nov 2026)
 A player can leave any place by any way out: the track buttons, H, R, a map jump, the garage's DRIVE with any

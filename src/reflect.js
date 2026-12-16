@@ -245,7 +245,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   const rig = ways(0.3, 600), eye = ways(1, 10);
   // where the round being written was taken from, the one written last, and the one shown (the clear water reads the
   // picture as seen from there: createWater's `envAt` in src/world/scenery.js)
-  const nextAt = new THREE.Vector3(), doneAt = new THREE.Vector3(), shownAt = new THREE.Vector3();
+  const nextAt = new THREE.Vector3(), doneAt = new THREE.Vector3(), shownAt = new THREE.Vector3(), wasAt = new THREE.Vector3();
   eye.updateMatrixWorld(true);
   const U = {
     tWorld: { value: world.texture }, tSky: { value: sky }, uLod: { value: 0 }, uRead: { value: 0 }, uRing: { value: 0 },
@@ -293,7 +293,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // it each time, so the scene's one texture is given the other's and the hidden one this one's. No material, no
   // program and no uniform knows.
   function change() {
-    shownAt.copy(doneAt);
+    wasAt.copy(shownAt); shownAt.copy(doneAt);
     const a = renderer.properties.get(env.texture), b = renderer.properties.get(stage.texture);
     const t = a.__webglTexture, k = floorShown;
     a.__webglTexture = b.__webglTexture; floorShown = floorHidden;
@@ -425,6 +425,8 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get rounds() { return rounds; },
     // where the picture shown was taken from (meaningful while `holds`)
     get at() { return shownAt; },
+    // where the picture the fade comes from was taken (the water's banks are read from it as from there)
+    get wasAt() { return wasAt; },
     get step() { return step; },
     // the round's step the last frame did (0 to 4 a look, 5 the writing down), -1 when it did none (src/cardframes.js)
     get did() { return did; },

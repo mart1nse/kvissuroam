@@ -1,0 +1,57 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<!-- The 3D low clouds alone (src/cloudvol.js), over a flat ground with a few stand-in trees, for looking at their
+     shapes and light without the game: dev server, /tools/cloudlab.html?pitch=5&yaw=0&h=2&t=0&set=lowc:1.5 -->
+<canvas id="c" width="960" height="540"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createCloudPass } from '../src/cloudvol.js';
+import { LOW, LOW_AT, LOW_COL } from '../src/lowcloud.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c') });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const W = 960, H = 540;
+const cam = new THREE.PerspectiveCamera(58, W / H, 0.3, 3000);
+cam.position.set(0, num('h', 2), 0);
+cam.rotation.order = 'YXZ'; cam.rotation.y = THREE.MathUtils.degToRad(num('yaw', 0)); cam.rotation.x = THREE.MathUtils.degToRad(num('pitch', 4));
+cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+const scene = new THREE.Scene();
+const fog = new THREE.Fog(new THREE.Color(0.55, 0.38, 0.5), num('fn', 0), num('ff', 330));
+scene.fog = fog; scene.background = new THREE.Color(0.62, 0.45, 0.6);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshLambertMaterial({ color: 0x6a6040 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const tm = new THREE.MeshLambertMaterial({ color: 0x2f4a2a });
+for (let i = 0; i < 160; i++) { const r = 30 + (i * 37) % 260, a = i * 2.39; const t = new THREE.Mesh(new THREE.ConeGeometry(3, 14 + (i % 5) * 3, 6), tm); t.position.set(Math.sin(a) * r, 8, -Math.cos(a) * r); scene.add(t); }
+const hemi = new THREE.HemisphereLight(0xe2d6ff, 0x9a7f96, 1.5); scene.add(hemi); const sun = new THREE.DirectionalLight(0xffd9bd, 2.6); sun.position.set(-1, 0.5, -1); scene.add(sun);
+const rt = new THREE.WebGLRenderTarget(W, H); rt.depthTexture = new THREE.DepthTexture(W, H);
+const pass = createCloudPass(renderer);
+LOW.x = 0.6; LOW.y = 24; LOW.z = 40; LOW.w = 0.6; LOW_AT.w = 0.6; LOW_AT.y = 0; LOW_AT.x = num('t', 0);
+for (const kv of (q.get('set') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); if (k === 'lowc') LOW.x = +v; if (k === 'lowh') LOW.y = +v; if (k === 'lowt') LOW.w = +v; if (k === 'highc') LOW_AT.w = +v; if (k === 'thick') LOW.z = +v; }
+Object.assign(LOW_COL, { x: 0.85, y: 0.62, z: 0.78 });
+const sa = THREE.MathUtils.degToRad(num('sunaz', 200)), sh = THREE.MathUtils.degToRad(26), sv = THREE.MathUtils.degToRad(5.5);
+pass.sunL.set(Math.sin(sa) * Math.cos(sh), Math.sin(sh), -Math.cos(sa) * Math.cos(sh));
+pass.sunV.set(Math.sin(sa) * Math.cos(sv), Math.sin(sv), -Math.cos(sa) * Math.cos(sv));
+pass.on = true; pass.lights = { sun, hemi }; pass.material.uniforms.uDebug.value = num('debug', 0);
+const show = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
+  uniforms: { tF: { value: rt.texture }, tC: { value: null } },
+  vertexShader: 'precision highp float; in vec3 position; in vec2 uv; out vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.,1.); }',
+  fragmentShader: 'precision highp float; uniform sampler2D tF, tC; in vec2 vUv; out vec4 o; void main(){ vec4 k = texture(tC, vUv); vec3 c = texture(tF, vUv).rgb; o = vec4(c * (1.0 - k.a) + k.rgb, 1.0); }' });
+const tri = new THREE.BufferGeometry();
+tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
+tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
+const quad = new THREE.Mesh(tri, null); quad.frustumCulled = false; const qc = new THREE.Camera();
+const passFn = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(quad, qc); };
+const tb = performance.now(); while (!pass.ready) await new Promise((r) => setTimeout(r, 50)); window.bakeMs = performance.now() - tb;
+if (q.has('slice')) {
+  // the noise picture itself: a slice of its red (billows) and green (fine) side by side, tiled twice
+  const d = pass.noise.image.data, n = 64, cv = document.createElement('canvas'); cv.width = n * 4; cv.height = n * 2; document.body.prepend(cv); cv.style.cssText = 'position:fixed;left:0;top:0;width:960px;height:480px;image-rendering:pixelated;z-index:2';
+  const g = cv.getContext('2d'), im = g.createImageData(n * 4, n * 2), k = +q.get('slice');
+  for (let y = 0; y < n * 2; y++) for (let x = 0; x < n * 4; x++) { const c = x >= n * 2 ? 1 : 0, xx = x % n, yy = y % n, v = d[((k * n + yy) * n + xx) * 2 + c], o = (y * n * 4 + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; }
+  g.putImageData(im, 0, 0);
+}
+rt.texture.colorSpace = THREE.SRGBColorSpace; rt.isXRRenderTarget = true;
+renderer.setRenderTarget(rt); renderer.render(scene, cam);
+const t0 = performance.now();
+pass.frame(cam, fog); pass.draw(rt.depthTexture, W, H, passFn);
+show.uniforms.tC.value = pass.target.texture; passFn(show, null);
+window.done = performance.now() - t0;
+</script></body></html>

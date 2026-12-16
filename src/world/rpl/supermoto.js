@@ -77,7 +77,10 @@ const DS = [0];
 for (let k = 1; k < DN; k++) DS.push(DS[k - 1] + Math.hypot(DP[k][0] - DP[k - 1][0], DP[k][1] - DP[k - 1][1]));
 const UP = DP.map((q, k) => q[2] - D.ground[k]);
 const HW = D.hw, SLAB = D.slab;
-const FILL = 2.3;                 // m: where the deck is lower than this over the ground its sides are closed
+// m: where the deck is lower than this over the ground a car is kept from under its sides (the white bridge's ends are open
+// since 16 Dec 2026, Martin: "remove the full supports in the beginning and end and only use the light shafts", so this
+// is the slab itself to a car: under it a car's roof meets the slab; the steel bridge, ?smbridge=0, keeps its walls)
+const FILL = SCIFI ? 1.75 : 2.3;
 const LOW = 1.2;                  // ...and under this the ground beneath it is the course's gravel too (its ends)
 // the deck's top at s metres along it, and the point there
 const deckY = (s) => { let k = 0; while (k < DN - 2 && DS[k + 1] < s) k++; const f = Math.max(0, Math.min(1, (s - DS[k]) / (DS[k + 1] - DS[k]))); return DP[k][2] + (DP[k + 1][2] - DP[k][2]) * f; };
@@ -88,7 +91,7 @@ const ENDS = (() => {
   while (b > 0 && UP[b - 1] < FILL) b--;
   return [[0, a], [b, DN - 1]];
 })();
-const closedAt = (k) => k <= ENDS[0][1] || k >= ENDS[1][0];
+const closedAt = (k) => !SCIFI && (k <= ENDS[0][1] || k >= ENDS[1][0]);
 // the railings: from where the deck is a step over the ground to where it is down to one again (even stations: the posts
 // stand 2 m apart), so nothing stands by the kart track's edge at its far foot
 const RAILS = (() => { let a = 0, b = DN - 1; while (a < DN - 2 && UP[a] < 0.35) a++; while (b > 1 && UP[b] < 0.35) b--; return [a + (a % 2), b - (b % 2)]; })();
@@ -302,6 +305,15 @@ export function smDeckLow(x, z, most) {
     if (UP[k] >= most) continue;
     const dx = x - DP[k][0], dz = z - DP[k][1];
     if (Math.abs(dx * DT[k][0] + dz * DT[k][1]) < 0.8 && Math.abs(dx * DT[k][1] - dz * DT[k][0]) < HW + 0.9) return true;
+  }
+  return false;
+}
+// is a point under the bridge or within `margin` m of its edges, at any height (a box of world.addSolids has no height of
+// its own: it stops a car up on the deck too, CLAUDE.md "Nothing solid stands under the bridge")
+export function smUnder(x, z, margin) {
+  for (let k = 0; k < DN; k++) {
+    const dx = x - DP[k][0], dz = z - DP[k][1];
+    if (Math.abs(dx * DT[k][0] + dz * DT[k][1]) < 0.8 && Math.abs(dx * DT[k][1] - dz * DT[k][0]) < HW + margin) return true;
   }
   return false;
 }
@@ -573,7 +585,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     }
     yield;
     // the closed ends: walls from the slab down into the ground along both sides, and across where each stops
-    for (const [a, b] of ENDS) {
+    for (const [a, b] of SCIFI ? [] : ENDS) {
       for (let k = a; k < b; k++) {
         for (const s of [1, -1]) {
           const p = at(k, s, HW - 0.02, -SLAB), q = at(k + 1, s, HW - 0.02, -SLAB);
@@ -583,7 +595,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
         if (jobs.late()) yield;
       }
     }
-    for (const k of [ENDS[0][1], ENDS[1][0]]) {
+    for (const k of SCIFI ? [] : [ENDS[0][1], ENDS[1][0]]) {
       const p = at(k, 1, HW - 0.02, -SLAB), q = at(k, -1, HW - 0.02, -SLAB);
       quad(p, q, [q[0], h(q[0], q[2]) - 0.4, q[2]], [p[0], h(p[0], p[2]) - 0.4, p[2]], WALL, CONCRETE_T);
     }

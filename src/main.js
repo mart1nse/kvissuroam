@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
 import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } from './world/sky.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
+import { createCloudPass } from './cloudvol.js';
 import { createLook, DOF } from './look.js';
 import { LED_LOOK } from './fogblack.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE } from './reflect.js';
@@ -743,6 +744,12 @@ const LOW_ON = LIGHT_LOOK && params.get('haze') !== '0' && params.get('lowclouds
 // (the fog shadows' rays in front of the sky too, where a page has its place's haze: skyRaysPut; ?skyrays=0 without)
 const SKY_RAYS = LIGHT_LOOK && params.get('haze') !== '0' && params.get('skyrays') !== '0';
 const sky = createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS });
+// The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
+// in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
+// leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
+const cloudPass = LOW_ON && look && !isTouch && params.get('cloud3d') !== '0' ? createCloudPass(renderer) : null;
+if (cloudPass) { look.clouds = cloudPass; cloudPass.send = sendTex; }      // (its noise is made behind the loading bar: after `shrinker` below)
+let lowFx = false;      // (the low clouds before the surfaces on this rung: applyFx)
 LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = LOW_ON ? 0.6 : 0;
 if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
@@ -869,7 +876,7 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
   if ( fogPatch.x > 0.0 ) fogFactor = fogBanks( fogFactor );
   // Low clouds over the trees (the look's lowc, src/lowcloud.js): what of them stands in front of this surface, in
   // their own paler colour, laid over the haze with the fog shadows' shade and rays (lcA, at the fog's last line)
-  if ( lowCloud.x > 0.0 && lowAt.z > 0.0 ) {
+  if ( lowCloud.x > 0.0 && lowAt.z > 0.5 && lowAt.z < 1.5 ) {
     vec3 lcRay = vFogView * mat3( viewMatrix );
     float lcLen = length( lcRay );
     lcA = lcCover( cameraPosition, lcRay / max( lcLen, 1e-3 ), 0.0, lcLen ) * ( 1.0 - fogFactor );
@@ -1067,6 +1074,13 @@ if (HAZE) {
 // some twenty seconds, so the layer keeps its height over the land and does not ride every hump with the car
 let lowGround = NaN, lowT = 0;
 function lowCloudPut() {
+  // (the clouds' own pass where a computer's rung keeps the effects and its noise is made: LOW_AT.z 2 tells the
+  // surfaces' and the sky's lines to leave theirs out; until the noise is ready the layer stands as before)
+  if (cloudPass) {
+    const on = lowFx && (LOW.x > 0 || LOW_AT.w > 0) && cloudPass.ready;
+    cloudPass.on = on; LOW_AT.z = on ? 2 : lowFx ? 1 : 0;
+    if (on) { cloudPass.sunL.copy(lights.sunOffset); cloudPass.sunV.copy(sunWay); cloudPass.lights = lights; }
+  }
   const now = performance.now() / 1000;
   LOW_AT.x = now % 4000;
   const c = camera.position;
@@ -1333,7 +1347,9 @@ function applyFx() {
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   if (splash) splash.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
-  LOW_AT.z = LOW_ON && k >= 0.6 && !isTouch ? 1 : 0;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
+  lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
+  if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
+  LOW_AT.z = lowFx ? 1 : 0;
   fogShadeOn = k >= 0.6 && l.shadow > 0 && !isTouch; fogShadePut();      // (the trees' shadows in the fog: a computer's, with the sun's shadow)
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
@@ -1778,6 +1794,7 @@ let shrinker = (lite || params.has('smalltex')) && params.get('smalltex') !== '0
   ? createPhoneTextures(renderer, { release: params.get('smalltex') !== 'keep', rest: params.get('rest') !== '0', ...tightRest }) : null;   // (?rest=0: pictures of places left behind stay on the card)
 // (and the page's own copy of the houses, the far ground and the lap's kerbs let go once the card has them: cardonly.js)
 setCardOnly(!!shrinker);
+if (cloudPass) void cloudPass.ready;      // (the 3D clouds' noise made now, behind the loading bar, and sent by sendTex, which reads `shrinker`)
 setFrontPacking(renderer, !shrinker && params.get('packfront') !== '0');   // (a computer's house fronts packed for the card: src/world/packfront.js)
 const part = { build: 0, draw: 0 };   // ms a frame of queued building work, and of handing the drawing to the graphics card (running averages, for the readout)
 let pace = 16.7;                 // the usual frame time in ms, for the building work's share of a frame
@@ -2274,7 +2291,7 @@ async function boot() {
   kvissentali2 = hand(createKvissentali2)(scene, world, { shadows: !isTouch });
   arukula = hand(createArukula)(scene, world, { shadows: !isTouch });
   lennujaam = hand(createLennujaam)(scene, world, { shadows: !isTouch });
-  erm = hand(createErm)(scene, world, { shadows: !isTouch });
+  erm = hand(createErm)(scene, world, { shadows: !isTouch, placeHaze: !!HAZE, plainTone: PLAIN_TONE });
   // (off the ERM's roof: how far the car flew, shown once it is down: src/world/ermjump.js)
   // (and each jump to the server's board with its replay, src/world/ermroof.js; the Rocket too since Martin 1 Dec 2026,
   // "enable tesla here", with its THRUST and FLIP since 2 Dec; the message then says the jump's place)
@@ -5891,7 +5908,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, 
   hitches, card: cardFrames, hold, pace: steadyPace, dynres, holdTo, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  lookGet, lookPut, lookOpt, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, px = new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { a += px[i]; m = Math.max(m, px[i]); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, rplGreen: () => rplGreen, piritaWoods: () => piritaWoods };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

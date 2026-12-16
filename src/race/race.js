@@ -640,6 +640,9 @@ export function createRace({ world, scene, toast, onLap, onEvent, onPart = null,
     // car: physics state; carId / carShort: which car is driving; inp: what is driving it
     // ('kb' keyboard, 'pad' gamepad, 'wheel', 'touch' phone or tablet)
     update(car, carId, carShort, inp = 'kb') {
+      // (a lap is driven in one car: another car picked during it, in the garage or by any way the page has, voids
+      // it; Martin 16 Dec 2026: "car change during hotlapping everywhere should void the lap")
+      if (st.running && st.car && carId !== st.car) cancel('ANOTHER CAR · LAP CANCELLED', false, 'reset');
       const x = car.x, z = car.z;
       if (drift) driftDims = dimsOf(car.spec);
       // a corner cut that costs time on the Pirita-Kose lap (piritacuts.js): its seconds, each corner's once a lap

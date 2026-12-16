@@ -195,6 +195,9 @@ export function carWetShader() {
 
 // the evening's damp: what a car driving on reaches by it alone (rear, top, side, low), and how fast
 const MIST = [0.55, 0.25, 0.4, 0.6], MIST_RATE = [0.03, 0.02, 0.025, 0.035];
+// how fast the dirt builds up, against the rates below (Martin 16 Dec 2026: "decrease the rate of dirt buildup"; the
+// mud/dust mix and how a puddle washes it off are as they were)
+const DIRT_RATE = 0.5;
 const sat = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 // The wetness and dirt of the player's car, kept from frame to frame: `update` from the frame (what is under its
 // wheels), `frame` as the scene is drawn (where the car is), `reset` in the garage.
@@ -259,11 +262,11 @@ export function createCarWet() {
       }
       // dirt: the gravel's dust where it is dry, its mud where water stands; a wheel spinning there throws it at the back
       if (gravel > 0) {
-        const mud = gDeep + 0.5 * gFine, dust = Math.max(0, gravel - mud);
-        add(D, 0, r * (0.007 * dust + 0.12 * mud) + dt * 0.1 * spinGravel);
-        add(D, 1, r * 0.0025 * dust + dt * 0.018 * mud * high);
-        add(D, 2, r * (0.011 * dust + 0.17 * mud));
-        add(D, 3, r * (0.017 * dust + 0.19 * mud) + dt * 0.05 * spinGravel);
+        const mud = gDeep + 0.5 * gFine, dust = Math.max(0, gravel - mud), rd = r * DIRT_RATE, dd = dt * DIRT_RATE;
+        add(D, 0, rd * (0.007 * dust + 0.12 * mud) + dd * 0.1 * spinGravel);
+        add(D, 1, rd * 0.0025 * dust + dd * 0.018 * mud * high);
+        add(D, 2, rd * (0.011 * dust + 0.17 * mud));
+        add(D, 3, rd * (0.017 * dust + 0.19 * mud) + dd * 0.05 * spinGravel);
         mudMass += r * mud; dustMass += r * 0.1 * dust;
       }
       // a puddle off the gravel washes the sides and the bottom a little

@@ -756,6 +756,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   HEIGHT, 26 degrees as it has been, 10 to 70; `sunHeight` in `src/main.js`) raises the light that lights things and
   casts the shadows, not the sky's evening sun at 5.5: a higher light shortens the shadows but takes the rays out of
   a level view, so 26 shows them best.
+  Rays from contrast (he, that afternoon: "if i crank the shadows up, then through the trees it is nice, however if i
+  get out of the trees it makes for ultra bright elements"): the added light and the lit fog's brightening go by how
+  much shade lies along the way (the six reads' least lit, averaged over the 2 x 2 block), a tenth of it where the way is
+  lit all along, so an open road keeps its plain haze; both ease into a soft ceiling (the added light towards 0.4 a
+  channel, the brightening to two thirds more), so no slider burns a frame white; and the lit share is drawn a little
+  harder and read nearer its own pixel's side ("the rays ... a very touch sharper"). No read more.
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider

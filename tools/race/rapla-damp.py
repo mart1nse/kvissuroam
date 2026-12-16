@@ -88,7 +88,29 @@ for i in range(n_sm):
 gravel = arr(im) * (track < 0.02)
 gpatch = sstep(0.4, 0.58, 0.6 * noise(16) + 0.4 * noise(5))
 gdamp = blur(gravel, 0.4) * (0.2 + 0.5 * gpatch)
-ys, xs = np.nonzero(blur(gravel, 0.8) > 0.9)
+# (the hollows only where the ground is lower than round it: water stands in a dip, never on a jump's top; Martin 16 Dec
+# 2026, "one of the jups has a puddle on top, remove that one, puddle usually should appear on lower places")
+def ground_here():
+    meta = json.load(open(ROOT + 'public/data/rpl/meta.json'))
+    hn, q, off = meta['height']['n'], meta['height']['scale'], meta['height']['offset']
+    size, g0 = meta['sector']['size'], meta['sector']['grid0']
+    hres = size / (hn - 1)
+    hh = np.frombuffer(gzip.open(ROOT + 'public/data/rpl/sec/1_1.kvs').read(), '<u2', hn * hn, 32).reshape(hn, hn) * q + off
+    gx = X0 + (np.arange(N) + 0.5) / PX
+    fx, fz = (gx[None, :] - (g0 + size)) / hres, (gx[:, None] - X0 + Z0 - (g0 + size)) / hres
+    fx, fz = np.broadcast_to(fx, (N, N)), np.broadcast_to(fz, (N, N))
+    inside = (fx >= 0) & (fx < hn - 1) & (fz >= 0) & (fz < hn - 1)
+    c, r = np.clip(np.floor(fx).astype(int), 0, hn - 2), np.clip(np.floor(fz).astype(int), 0, hn - 2)
+    u, v = fx - c, fz - r
+    g = (hh[r, c] * (1 - u) + hh[r, c + 1] * u) * (1 - v) + (hh[r + 1, c] * (1 - u) + hh[r + 1, c + 1] * u) * v
+    return np.where(inside, g, np.nan)
+from scipy import ndimage
+gh = ground_here()
+ghf = np.where(np.isnan(gh), np.nanmean(gh), gh)
+rise = np.where(np.isnan(gh), 0, ghf - ndimage.gaussian_filter(ghf, 4.0 * PX))
+low = (rise < -0.02) & ~np.isnan(gh)
+gdamp = gdamp * (1 - 0.65 * sstep(0.04, 0.25, rise))          # (a crest dries: its damp patch too thin for a pool)
+ys, xs = np.nonzero((blur(gravel, 0.8) > 0.9) & low)
 im = Image.new('L', (N, N), 0); dr = ImageDraw.Draw(im)
 for k in rng.choice(len(xs), 34, replace=False):
     x, y, a = xs[k], ys[k], rng.random() * 3.14

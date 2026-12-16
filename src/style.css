@@ -60,6 +60,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .bar { width: min(360px, 60vw); height: 10px; border: 2px solid var(--cyan); border-radius: 999px; overflow: hidden; box-shadow: 0 0 14px rgba(47, 243, 255, .6); z-index: 1; }
 #loadbar { border-radius: 999px; }
 .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--hot), var(--sun)); transition: width .2s; }
+/* the loading bar is moved by a transform the browser animates (index.html __bar); its width is the figure others read */
+#loadbar { width: 100% !important; transform-origin: 0 50%; transform: scaleX(0); transition: none; will-change: transform; }
 /* what the game is, in English and Estonian, under the loading bar: it is also the text that search
    engines read, since everything else is drawn on a canvas */
 /* off to the other city (?tln=1, src/main.js offTo and index.html): the loading screen without the words about the

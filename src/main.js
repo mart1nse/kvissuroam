@@ -1772,12 +1772,13 @@ const tunnelEl = document.createElement('div');
 tunnelEl.id = 'tunnel';
 document.body.appendChild(tunnelEl);
 
+// the loading bar: the real figure and how far it may creep meanwhile (index.html __bar, moved by the browser)
+const barTo = (real, ceil, secs) => { if (window.__bar) window.__bar(real, ceil, secs); else $('#loadbar').style.width = `${Math.round(real)}%`; };
 async function boot() {
   // (another tab plays: nothing is loaded until CONTINUE HERE, or until that tab is closed and this one is in front)
   if (!(await oneTab.first)) { standAside(); await new Promise((go) => { bootWait = go; }); }
   if (look) look.warm();           // (the finish's own programs made ready behind the loading screen: src/look.js)
-  const bar = $('#loadbar');
-  world = await loadWorldData((p) => { bar.style.width = `${Math.round(p * 80)}%`; });
+  world = await loadWorldData((p) => { barTo(p * 55, p < 1 ? p * 55 + 14 : 70, p < 1 ? 5 : 4); });
   const stopsReady = withStops ? loadBusStops() : null;     // (Tallinn's shelters: their file, while the rest is set up)
   // (the Pirita-Kose lap's woods: where they are and their ground, fetched now and waited for behind the loading bar,
   // so the wood floor is built in the garage and nothing of it while lapping: src/world/tln/piritawoods.js)
@@ -1932,7 +1933,7 @@ async function boot() {
   quality.packedOverview = !shrinker;               // (the far ground's overview packed on a computer; a phone shrinks its JPG)
   terrain = createTerrain(world, renderer, quality);
   scene.add(terrain.group);
-  bar.style.width = '88%';
+  barTo(70, 80, 4);
   await new Promise((r) => setTimeout(r));
   await Promise.race([adsReady, new Promise((r) => setTimeout(r, 3000))]);   // the TOREPOOD poster, before the advert atlas is painted
   await stopsReady;
@@ -2320,7 +2321,7 @@ async function boot() {
   scene.add(water.group);
   edge = createEdgeGrid(world);
   scene.add(edge.group);
-  bar.style.width = '96%';
+  barTo(80, 86, 4);
 
   const s = world.meta.start;
   startPose = { x: s.x, z: s.z, yaw: s.heading, y: world.heightAt(s.x, s.z) };
@@ -2842,7 +2843,7 @@ async function boot() {
   if (resume?.pose) place(resume.pose, true);       // (back where the car was before the graphics were lost)
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   buildMenu();
-  bar.style.width = '100%';
+  barTo(86, 88, 2);
   terrain.update(new THREE.Vector3(car.x, 0, car.z));
   shrinker?.scan(scene);
   // Come from the other city's garage or its city button (?go=1, offTo below): straight onto the road, phones too.
@@ -2875,11 +2876,17 @@ async function boot() {
     const off = () => { ghost.remove(); document.documentElement.classList.remove('ghosted'); $('#ghostvt')?.remove(); };   // (and the fade between the pages is asked for only on the way here)
     const gd = ghost.contentDocument?.querySelector('#drive');
     if (gd) gd.querySelector('b').textContent = 'LOADING 100%';
-    setTimeout(off, gd ? 1400 : 0);
+    // (the copy fades out rather than going in one frame)
+    setTimeout(() => { ghost.style.transition = 'opacity .4s'; ghost.style.opacity = '0'; setTimeout(off, 420); }, gd ? 1000 : 0);
   }
   if (arriving) {
+    barTo(100, 100, 0.2);
     $('#loading').classList.add('hidden');
     startDriving(true);
+    // (straight behind the car, as by the city button (cityWake): the glide in from the menu's view began wherever
+    // the camera stood, often hundreds of metres off, and was still sweeping across town when the copy went, 43 m a
+    // frame; Martin, 16 Dec 2026: "check also what happens when switching towns")
+    if (mode === 'drive' && !flyIn) { camSwoop = 0; camSnap = true; }
     soundOnFirstTouch();
   } else if (params.has('drive') && !tabAside) { $('#loading').classList.add('hidden'); startDriving(); }
   else settleBehindBar();
@@ -2896,13 +2903,13 @@ async function boot() {
 // is left. A press of DRIVE's key meanwhile ends the wait (startDriving). `?settle=0` the garage at once, as before.
 let settling = null;
 function settleBehindBar() {
-  const L = $('#loading'), bar = $('#loadbar');
+  const L = $('#loading');
   if (params.get('settle') === '0') { L.classList.add('hidden'); return; }
   const t0 = performance.now(), CAP = 15000, gaps = [];
   let last = t0;
   L.classList.add('settle');
-  bar.style.width = '85%';
-  const done = () => { if (!settling) return; settling = null; bar.style.width = '100%'; L.classList.add('hidden'); L.classList.remove('settle'); window.__settled = Math.round(performance.now() - t0); };
+  barTo(88, 99, CAP / 1000);
+  const done = () => { if (!settling) return; settling = null; barTo(100, 100, 0.2); L.classList.add('hidden'); L.classList.remove('settle'); window.__settled = Math.round(performance.now() - t0); };
   settling = done;
   const look = () => {
     if (!settling) return;
@@ -2913,7 +2920,6 @@ function settleBehindBar() {
     if (busy) gaps.length = 0;
     const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
     const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
-    bar.style.width = `${Math.round(85 + 14 * Math.min(1, (now - t0) / CAP))}%`;
     if (even || now - t0 > CAP) done(); else requestAnimationFrame(look);
   };
   requestAnimationFrame(look);
@@ -3212,7 +3218,7 @@ function offTo(city, track, name, garage = false, dch = '') {
   document.documentElement.classList.add('go');
   L.querySelector('.tag').textContent = label;
   $('#loadmsg').textContent = `Off to ${TITLE[city]}…`;
-  $('#loadbar').style.width = '4%';
+  barTo(4, 40, 6);
   L.classList.remove('hidden');
   audio.setBackground?.(true);
   setTimeout(() => goCity(city, { drive: true, track: track === 'raadi' || track === 'velo' || track === 'rx' || track === 'drag' ? track : '', dch }), 60);     // (a frame for the screen to show)

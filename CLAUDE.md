@@ -492,6 +492,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   (`WOOD` in `src/world/terrain.js`): needle litter, a few leaves, frayed moss and twigs, 512 px over 4 m, in the
   litter's own colours at the air photo's shade (the photo under the crowns is violet-blue, and multiplied by it the
   litter read lilac), fading out by 95 m. The review's pictures are in the project's greenery-proposal folder.
+- The air photo's own tree shadows lifted round the tracks (`python3 tools/race/rapla-shadows.py`, once, in the tiles; he,
+  16 Dec 2026: "the bottom layer picture has the tree shades as dark patches on the ground ... fairly pronounced"): the
+  photo was flown at midday, so the woods threw dark bands north of every edge onto the clearing, the paddock and the
+  gravel, and the game's own sun casts its shadows another way. Within 220 m of either lap, open ground (told from the
+  crowns by the photo's roughness) darker and bluer than the lit ground round it is given back nine tenths of the sun's
+  light it lacks, one figure a channel read across the shadows' own edges on grass (lit over shade 3.6, 3.2, 1.4:
+  taking the colours round a place mixed lit tarmac with shaded grass and the grass went grey; lifting each shadow by
+  its own colour went teal). Nothing at run time; then `ortho-ktx2.mjs` packs the 15 tiles again (the same 4 MB) and
+  `rapla-grass-colours.py` takes the blades' colours from the lifted ground. It notes itself in meta.json (`deshadow`)
+  and refuses a second run. After a re-fetch of the ortho: after `tone_blocks.py` and `rapla-grass.py`.
 - The dry tarmac's gloss (`SHEEN` in `src/world/terrain.js`; `?sheen=0`): he wants the roads dry, and dry tarmac seen
   flat along it still throws light back. More of the sky's sheen than every city has, and the low sun's streak down
   the road towards it, cut by the trees' shadows (the sun's light that arrived is read back from what the surface was

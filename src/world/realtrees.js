@@ -817,7 +817,12 @@ const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
 // (its tier, treeDepths, 1 or deeper) has no green under WOOD_CUT of its height, only dry stubs, and the trunks show
 // between the crowns. The edge rows keep the skirt they have in the open. One model: its lowest whorls and the stubs
 // are marked, and the tree program puts what a tree of that depth does not have out of the picture. Rapla's woods only.
-const WOOD_GROWN = RAPLA && RICH && !/[?&]woodform=0/.test(location.search);
+// (and in the towns' look since 16 Dec 2026, Martin: "the tree fix went to other cities as well, where the green part
+// starts from higher up? if not, we could use that approach": a spruce in the Kloostrimetsa woods or a park's stand bare
+// below as at Rapla, a lone one by a street green to the ground or from a fifth up; the moss on the stems' feet stays
+// the track's woods' own)
+const WOOD_GROWN = (RAPLA || RICH_TOWN) && RICH && !/[?&]woodform=0/.test(location.search);
+const MOSS = RAPLA && WOOD_GROWN;
 const WOOD_CUT = 0.36;
 // Far trees lit from every side (src/world/impostor.js; ?imp=0 the flat pictures): Rapla's woods on a computer. With
 // them the leafy trees give way nearer (IMP_LEAFY m at most, scenery.js), and the deepest rows stay as far as they
@@ -827,7 +832,13 @@ export const IMP_LEAFY = +((typeof location !== "undefined" && location.search.m
 // The look's `autumn` and `bare` (sliders, src/tune.js): how much of each broadleaf species' own turning shows (1 as it
 // was, 3 most of a crown gold, 0 none) and how thin the crowns are (0 as they were, 1 much sky through them). Two values
 // every tree program reads; the conifers have no turning of their own and stay green.
-export const TREE_LOOK = { uAutumn: { value: 1 }, uBare: { value: 0 } };
+// And `tcon` and `tsat` (TREE CONTRAST, TREE COLOUR; 1 as before; Martin, 16 Dec 2026, of Tartu's bushes and trees and
+// Pirita-Kose's trees near the road: "very contrasty and prominent and not that well fitting in ... toned down a bit
+// from colour and contrast wise to fit in"): the leaves' and stems' own lights and darks drawn together round a leaf's
+// usual brightness (a power of the brightness, the colour kept), the green calmed towards grey, and the side away from
+// the sun given a little of the light that comes through a crown, so a shaded crown is not black. Every tree, bush and
+// hedge (one tree program); nothing built.
+export const TREE_LOOK = { uAutumn: { value: 1 }, uBare: { value: 0 }, uCon: { value: 1 }, uTSat: { value: 1 }, uTFit: { value: 0 }, uAir: { value: new THREE.Vector3(0.5, 0.45, 0.55) } };
 
 // Shared by the close tree and the flat one: each tree draws itself only on its side of LOD,
 // sways in the wind, and lets some sun through its leaves.
@@ -838,6 +849,10 @@ function treeMaterial(map, uniforms, opts) {
     sh.uniforms.uLod = uniforms.uLod;
     sh.uniforms.uAutumn = TREE_LOOK.uAutumn;
     sh.uniforms.uBare = TREE_LOOK.uBare;
+    sh.uniforms.uCon = TREE_LOOK.uCon;
+    sh.uniforms.uTSat = TREE_LOOK.uTSat;
+    sh.uniforms.uTFit = TREE_LOOK.uTFit;
+    sh.uniforms.uAir = TREE_LOOK.uAir;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float sway;
@@ -893,7 +908,7 @@ function treeMaterial(map, uniforms, opts) {
         ${opts.lod < 0 ? `if (tier > 2.5 && dCam > max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)})
             && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n        uniform float uAutumn;\n        uniform float uBare;\n        varying float vLeaf;\n        varying float vOwn;\n        varying vec3 vObj;')
+      .replace('#include <common>', '#include <common>\n        uniform float uAutumn;\n        uniform float uBare;\n        uniform float uCon;\n        uniform float uTSat;\n        uniform float uTFit;\n        uniform vec3 uAir;\n        varying float vLeaf;\n        varying float vOwn;\n        varying vec3 vObj;')
       // Further off, the picture's smaller copies average the leaves with the gaps between them, their cover drops under
       // alphaTest and the crown melts away from the top down, leaving bare stems (Martin, 1 Dec 2026, the Pirita start:
       // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
@@ -941,6 +956,20 @@ function treeMaterial(map, uniforms, opts) {
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
           diffuseColor.rgb *= (0.86 + 0.75 * smoothstep(0.05, 0.3, lum) * vLeaf) * mix(1.0, ${(opts.lift || 1).toFixed(2)}, vLeaf);
         }` : ''}`)
+      .replace('#include <color_fragment>', RICH ? `#include <color_fragment>
+        {
+          // TREE CONTRAST and TREE COLOUR (TREE_LOOK): lights and darks drawn together round a leaf's usual brightness
+          float tl = max(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)), 1e-4);
+          float tn = pow(tl, uCon) * pow(0.07, 1.0 - uCon);
+          diffuseColor.rgb = mix(vec3(tn), diffuseColor.rgb * (tn / tl), uTSat);
+        }` : '#include <color_fragment>')
+      // (TREES IN THE AIR, `tfit`: a veil of the air's own colour (the haze's undarkened, as the low clouds have it: uAir,
+      // set by main.js's fogPut) over the near leaves too, as over a wall, so a crown
+      // by the road is not the one dark cutout in a hazy street)
+      .replace('#include <fog_fragment>', RICH ? `#ifdef USE_FOG
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir, uTFit * (0.4 + 0.6 * smoothstep(4.0, 60.0, vFogDepth)));
+        #endif
+        #include <fog_fragment>` : '#include <fog_fragment>')
       // cards are lit by the crown's shape, whichever way a card happens to face
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n        normal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -949,6 +978,8 @@ function treeMaterial(map, uniforms, opts) {
           float through = max(0.0, dot(-normal, directionalLights[0].direction)) * 0.5 + 0.12;
           ${RICH ? `through *= 0.75 + 1.5 * smoothstep(0.16, 0.48, ${opts.flat ? 'abs(vObj.x)' : 'length(vObj.xz)'});` : ''}
           reflectedLight.directDiffuse += vLeaf * through * ${opts.through.toFixed(2)} * directionalLights[0].color * diffuseColor.rgb * ${RICH ? 'vec3(1.0, 0.8, 0.36)' : 'vec3(0.95, 1.0, 0.45)'};
+          ${RICH ? `// (and with less TREE CONTRAST the side away from the sun takes some of the light coming through the crown)
+          reflectedLight.indirectDiffuse += (1.0 - min(uCon, 1.0)) * 0.5 * directionalLights[0].color * diffuseColor.rgb;` : ''}
         #endif`);
   };
   if (opts.moss) {
@@ -1142,12 +1173,12 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
       imp: im ? { geo: (impGeo ||= impostorGeometry()), mat: impostorMaterial(im, uniforms, { through: sp.through, rich: RICH, lift: RICH && sp.lift || 1, tierNear: TIER_NEAR, tier3: [TIER3_SEEN * 150 / IMP_LEAFY, TIER3_MIN] }) } : null,
       near: cards ? near : null,
       stem: near.userData.stem,
-      nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: WOOD_GROWN, wood: !!sp.wood && !!lod }),
+      nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: MOSS, wood: !!sp.wood && !!lod }),
       far: flatGeometry(sp.halfW),
       // where there are no close trees to take over, the flat one is drawn at every distance
       farMat: treeMaterial(picture, uniforms, { alphaTest: 0.45, lod: cards && lod ? -1 : 0, sway: sp.sway * 0.6, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: true }),
       // for a hand-placed tree that is always drawn in full (the row on the start straight)
-      soloMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: WOOD_GROWN }),
+      soloMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: MOSS }),
     };
     if (!cards) { near.dispose(); atlas.dispose(); }
   }

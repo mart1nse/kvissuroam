@@ -38,6 +38,7 @@ const ROWS = [
   ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05],
   ['patch', 'MIRROR PATCHINESS (BROAD)', 0, 1, 0.05],
   ['glass', 'WINDOW MIRRORS', 0, 4, 0.05],
+  ['glasso', 'OTHER GLASSY PARTS', 0, 4, 0.05],
   ['dew', 'DAMP GRASS', 0, 1.5, 0.05],
   ['dewamt', 'DAMP GRASS (AMOUNT)', 0, 1, 0.05],
   ['dusk', 'DUSK (DARKER SCENE)', 0, 0.95, 0.05],

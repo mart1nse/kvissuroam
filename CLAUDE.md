@@ -814,6 +814,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   a page with the richer look (`SUN_UP` in `src/world/sky.js`, 8 before, 13 for an hour; he, of `?sunup=20`: "looks good, change
   it anywhere to default"; he: "move the actual sun a bit higher ... otherwise
   looks too fabricated", with SUN HEIGHT at 20 to 23).
+  A ray shows only where shade lies on both sides of it (he, the same evening: rays "just in the air" beside a row of trees,
+  "a bit artificial" on lone trees, and drawn down across the face of their own tree, "let the ray start from the left
+  edge of the tree"): a beam begins where its light leaves its own crown on the side away from the sun (the crown taken
+  as a body round the tree's upper two thirds) and comes in over 4 m; it goes on past the crowns towards the sun only in
+  a wood and only as far as another crown stands that way along it (in over 14 m then); and its strength goes by the
+  trees within 12 m of its tree, a row's or a lone tree's a third, a wood's whole. All at the gathering, nothing a frame.
 - Low clouds over the trees (`src/lowcloud.js`; the look's `lowc` LOW CLOUDS 0.6, `lowh` CLOUD HEIGHT 24 m, `lowt` CLOUD
   SEE-THROUGH 0.6; `?lowclouds=0`; Martin, 16 Dec 2026, with pictures of cloud hanging along wooded hillsides: "lower clouds
   ... uneven ... on different heights a bit (lowest even reaching some trees?) ... different see throughness ... a slider

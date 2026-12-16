@@ -17,7 +17,7 @@ import { jobs } from '../jobs.js';
 import { haze } from '../still.js';
 import { keepAlpha } from '../fogblack.js';
 
-const REACH = 130, REGATHER = 15, UP = 16;      // (UP: metres the beam goes on past the crowns, give or take)
+const REACH = 130, REGATHER = 15, UP = 16;      // (UP: metres a beam in a wood may go on past the crowns, as far as other crowns stand that way)
 
 const VERT = /* glsl */ `
   attribute vec2 corner;            // across (-1..1), along the beam (0 its top, 1 the ground)
@@ -61,8 +61,11 @@ const FRAG = /* glsl */ `
     float x = vC.x, y = vC.y;
     float across = (1.0 - x * x); across *= across;
     // (a strand or two inside the beam, its own for each ray)
-    across *= 0.65 + 0.35 * sin(x * 5.0 + vR.w * 6.283) * sin(x * 2.3 + vR.w * 17.0);
-    float along = smoothstep(0.0, 14.0, y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));      // (in over the first 14 m, the part past the crowns)
+    float seed = fract(vR.w);
+    across *= 0.65 + 0.35 * sin(x * 5.0 + seed * 6.283) * sin(x * 2.3 + seed * 17.0);
+    // (in over the beam's first metres: 14 where it starts up in a canopy past its crown, 4 where it starts at the crown's
+    // edge; the metres ride in the seed's whole part)
+    float along = smoothstep(0.0, floor(vR.w), y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));
     // (towards the sun most, as light scattered forwards by the air)
     float mu = dot(normalize(vW - cameraPosition), uSunTo);
     float ph = 0.12 + 0.88 * pow(0.5 + 0.5 * mu, 4.0);
@@ -91,7 +94,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   g.setAttribute('corner', new THREE.BufferAttribute(corner, 2));
   g.setAttribute('ray', R);
   // (one beam of no strength to begin with, so the program is made with the rest at the start, not at a first drawing)
-  ray.set([10, 1, 0, 0], 0); ray.set([10, 1, 0, 0], 4); ray.set([10, 1, 0, 0], 8); ray.set([10, 1, 0, 0], 12);
+  for (let v = 0; v < 4; v++) ray.set([10, 1, 0, 4], v * 4);
   g.setDrawRange(0, 6);
   const U = {
     uSunTo: { value: new THREE.Vector3(0, 1, 0) },
@@ -113,6 +116,15 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
 
   let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH;
   const sunTo = new THREE.Vector3();
+  const smoothstep01 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
+  // (where a line from p along d leaves a crown, an upright ellipsoid round c: 0 if it is not inside or never was)
+  const crownExit = (px, py, pz, dx, dy, dz, cx, cy, cz, rh, rv) => {
+    const ox = (px - cx) / rh, oy = (py - cy) / rv, oz = (pz - cz) / rh, ex = dx / rh, ey = dy / rv, ez = dz / rh;
+    const A = ex * ex + ey * ey + ez * ez, B = 2 * (ox * ex + oy * ey + oz * ez), C = ox * ox + oy * oy + oz * oz - 1;
+    const D = B * B - 4 * A * C;
+    if (D <= 0) return 0;
+    return Math.max(0, (-B + Math.sqrt(D)) / (2 * A));
+  };
   const hash = (x, z, k) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 
   function* gather(world, cx, cz, sx, sy, sz) {
@@ -128,6 +140,34 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       const k = key(Math.floor(tx[i] / 8), Math.floor(tz[i] / 8));
       let l = cell.get(k); if (!l) cell.set(k, (l = [])); l.push(i);
     }
+    // (trees within 12 m of a tree)
+    const woodN = (x, z, self) => {
+      let n = 0;
+      const c0 = Math.floor(x / 8), r0 = Math.floor(z / 8);
+      for (let c = c0 - 2; c <= c0 + 2; c++) for (let rr = r0 - 2; rr <= r0 + 2; rr++) {
+        const l = cell.get(key(c, rr)); if (!l) continue;
+        for (const j of l) if (j !== self && (tx[j] - x) ** 2 + (tz[j] - z) ** 2 < 144) n++;
+      }
+      return n;
+    };
+    // (how far up towards the sun from the gap the way still runs through another tree's crown, 0 if it does not)
+    const canopyUp = (x, y, z, ux, uy, uz, self) => {
+      let last = 0;
+      for (let t = 2; t <= UP * 1.6; t += 2) {
+        const px = x + ux * t, py = y + uy * t, pz = z + uz * t;
+        const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8);
+        let hit = false;
+        for (let c = c0 - 1; c <= c0 + 1 && !hit; c++) for (let rr = r0 - 1; rr <= r0 + 1 && !hit; rr++) {
+          const l = cell.get(key(c, rr)); if (!l) continue;
+          for (const j of l) {
+            if (j === self || py > ty[j] + th[j] + 1 || py < ty[j] + th[j] * 0.35) continue;
+            if ((tx[j] - px) ** 2 + (tz[j] - pz) ** 2 < tr[j] * tr[j]) { hit = true; break; }
+          }
+        }
+        if (hit) last = t;
+      }
+      return last ? Math.min(UP * 1.6, last + 2) : 0;
+    };
     const sinE = Math.max(0.15, sy), cand = [];
     for (let i = 0; i < tx.length; i++) {
       if (jobs.late()) yield;
@@ -151,13 +191,26 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       if (covered || near < 2) continue;
       const dc = (gx - cx) ** 2 + (gz - cz) ** 2;
       if (dc > REACH * REACH) continue;
-      // (the top a little inside the crowns' height, the beam to the ground under the gap's own tree)
-      const topY = ty[i] + th[i] * (0.55 + 0.3 * hash(tx[i], tz[i], 4 + h0)) + 1.5;
-      // (and on up past the crowns towards the sun, fading in there: Martin, 16 Dec 2026, "would it be possible that the
-      // rays would extend higher? ... currently they just stop")
-      const ext = UP * (0.7 + 0.6 * hash(tx[i], tz[i], 8 + h0));
-      const len = (topY - ty[i]) / sinE + 1 + ext;
-      cand.push(dc, gx + sx * ext, topY + sy * ext, gz + sz * ext, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), 0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0), hash(tx[i], tz[i], 7 + h0));
+      // (Martin, 16 Dec 2026, of a ray drawn from over its tree down across the tree's face and of rays standing in the
+      // open air beside a row of trees: "let the ray start from the left edge of the tree", "perhaps remove the upper
+      // ray", "if there are lone trees then tone the effect down a bit ... if there are more trees, then it looks nice")
+      // How thick the wood is round the tree: a row's or a lone tree's ray a third, a wood's whole.
+      const dense = 0.3 + 0.7 * smoothstep01((woodN(tx[i], tz[i], i) - 2) / 5);
+      const gy = ty[i] + th[i] * (0.55 + 0.3 * hash(tx[i], tz[i], 4 + h0)) + 1.5;
+      // The light is seen only where shade lies on both sides of it: past the crowns towards the sun only where another
+      // crown stands that way along the beam in a wood, and else from where it leaves its own crown on the side away
+      // from the sun (the crown taken as a body round the upper two thirds of the tree).
+      const up = dense > 0.8 ? canopyUp(gx, gy, gz, sx, sy, sz, i) : 0;
+      let x0, y0, z0, fadeM;
+      if (up > 0) {
+        x0 = gx + sx * up; y0 = gy + sy * up; z0 = gz + sz * up; fadeM = 14;
+      } else {
+        const t = crownExit(gx, gy, gz, -sx, -sy, -sz, tx[i], ty[i] + th[i] * 0.67, tz[i], tr[i], th[i] * 0.33);
+        x0 = gx - sx * t; y0 = gy - sy * t; z0 = gz - sz * t; fadeM = 4;
+        if (y0 < ty[i] + 3) continue;
+      }
+      const len = (y0 - ty[i]) / sinE + 1;
+      cand.push(dc, x0, y0, z0, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), (0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0)) * dense, fadeM + Math.min(0.999, hash(tx[i], tz[i], 7 + h0)));
       }
     }
     yield;

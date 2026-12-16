@@ -2870,11 +2870,46 @@ async function boot() {
     if (gd) gd.querySelector('b').textContent = 'LOADING 100%';
     setTimeout(off, gd ? 1400 : 0);
   }
-  $('#loading').classList.add('hidden');
   if (arriving) {
+    $('#loading').classList.add('hidden');
     startDriving(true);
     soundOnFirstTouch();
-  } else if (params.has('drive') && !tabAside) startDriving();
+  } else if (params.has('drive') && !tabAside) { $('#loading').classList.add('hidden'); startDriving(); }
+  else settleBehindBar();
+}
+
+// The garage shows only once what the start builds is built (Martin, 16 Dec 2026: "if i open the game i would like
+// that if the garage is opened, then i can use the buttons right away. load more if necessary behind the game loading
+// bar"). While nobody drives a queued job runs at once to its end, so the map squares round the car, their house
+// fronts and signs, the places near the start and the first drawing's shader programs all came in the garage's first
+// seconds, the page busy for 0.1 to 2.4 s at a time and no button answering (6 s of it in the first 7 s on this
+// machine, Tartu). The frames go on under the loading screen meanwhile, as they would under the garage, and the
+// garage comes when nothing is queued, loading or held by the warmer and ten frames in a row were even (none over
+// twice their middle one, 80 ms allowed: a software drawing's frames are long all the time), or after 15 s whatever
+// is left. A press of DRIVE's key meanwhile ends the wait (startDriving). `?settle=0` the garage at once, as before.
+let settling = null;
+function settleBehindBar() {
+  const L = $('#loading'), bar = $('#loadbar');
+  if (params.get('settle') === '0') { L.classList.add('hidden'); return; }
+  const t0 = performance.now(), CAP = 15000, gaps = [];
+  let last = t0;
+  L.classList.add('settle');
+  bar.style.width = '85%';
+  const done = () => { if (!settling) return; settling = null; bar.style.width = '100%'; L.classList.add('hidden'); L.classList.remove('settle'); window.__settled = Math.round(performance.now() - t0); };
+  settling = done;
+  const look = () => {
+    if (!settling) return;
+    const now = performance.now();
+    gaps.push(now - last); last = now;
+    if (gaps.length > 10) gaps.shift();
+    const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy;
+    if (busy) gaps.length = 0;
+    const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
+    const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
+    bar.style.width = `${Math.round(85 + 14 * Math.min(1, (now - t0) / CAP))}%`;
+    if (even || now - t0 > CAP) done(); else requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
 }
 
 // Arrived by the city button (offTo): the blur of the city left stays over the road while the car is put on this
@@ -3179,6 +3214,7 @@ function offTo(city, track, name, garage = false, dch = '') {
 let arrival = false;               // this page came from the other city straight onto the road (boot, ?go=1)
 function startDriving(forced) {
   if (mode === 'drive' || tabAside) return;
+  settling?.();                                     // (DRIVE's key under the loading bar: on at once, settleBehindBar)
   if (mode === 'menu' && board?.away && !forced && !raceMode?.holding && !raceMode?.ghost) { const a = board.away; offTo(a.city, a.track, a.name, true); return; }
   if (still && warmGate && !warmedUp() && !(readyWait && performance.now() - readyWait > 40000)) {
     if (!readyWait) { readyWait = performance.now(); showReady(); }

@@ -719,6 +719,17 @@ const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { pho
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
+// The light's height over the ground, the look's `sunh` (SUN HEIGHT, degrees; 26 as it has been): the sky's own sun stands
+// at 5.5 degrees for the evening and the light that lights things and casts their shadows comes from 26 (Martin, 16 Dec
+// 2026, of the trees' shadows through the fog: "what if we would raise the sun a bit?"). Higher, the shadows are shorter
+// and fall more steeply, and more of the ground and the air between the trees is lit, so the shade reads as shafts.
+// The sky, the sun in the frame, the road's sun streak and the lens keep the evening's sun.
+const SUN_H = { value: 26 };
+function sunHeight(deg) {
+  SUN_H.value = Math.min(70, Math.max(10, deg));
+  lights.sunOffset.copy(sunDirection(THREE.MathUtils.degToRad(SUN_H.value))).multiplyScalar(300);
+  try { skids?.setSun(lights.sunOffset); } catch { /* (before the marks are made: they take it when they are) */ }
+}
 const gpuTimer = createGpuTimer(renderer.getContext());
 // every frame's own time on the card while driving, with what the frame did (src/cardframes.js: frames the card
 // finished after the screen's refresh, which neither the hitch account nor the average above can see)
@@ -900,7 +911,7 @@ if (HAZE) {
   THREE.ShaderChunk.shadowmap_pars_vertex = THREE.ShaderChunk.shadowmap_pars_vertex.replace('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#define FOG_SHADE_V');
   THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\t#ifdef FOG_SHADE_V\n\tvFogShadeCam = ( directionalShadowMatrix[ 0 ] * vec4( cameraPosition, 1.0 ) ).xyz;\n\t#endif');
   THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t#define FOG_SHADE_OK\n\t\t#endif');
-  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor;
+  THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor, fsAdd = vec3( 0.0 );
   #ifdef FOG_SHADE_OK
   if ( fogShade.x > 0.0 && fogFactor > 0.01 ) {
     float fsLen = length( vFogView ), fsReach = min( 1.0, fogShade.y / max( fsLen, 1.0 ) );
@@ -922,9 +933,14 @@ if (HAZE) {
     // throws the light on forwards: how far the way leans to the sun from the shadow's depth along it, fogShade.z m a unit)
     float fsL = fsLit / 6.0, fsSun = clamp( ( fsA.z - fsB.z ) * fogShade.z / max( fsLen, 1.0 ), 0.0, 1.0 );
     fogCol *= 1.0 + fogShade.x * fsW * ( 0.5 * fsSun * fsSun * fsSun * fsL - 0.4 * ( 1.0 - fsL ) );
+    // (and the sun's light the lit air between the shadows throws towards the camera, added whatever the haze's own
+    // thickness there, so the gaps between the crowns stand as rays in front of what is behind them: by how much of the
+    // way within the reach is lit, more towards the sun, warm)
+    float fsPh = 0.15 + 0.85 * fsSun * fsSun * fsSun;
+    fsAdd = fogShade.x * fsPh * fsL * min( fsLen, fogShade.y ) / fogShade.y * mix( fogColor, vec3( 1.0, 0.8, 0.55 ), 0.5 );
   }
   #endif
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogCol, fogFactor );`);
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogCol, fogFactor ) + fsAdd;`);
 }
 let fogShadeOn = false;
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
@@ -1018,7 +1034,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'fpatch' ? (HAZE ? FOG_PATCH.x : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -1035,6 +1051,7 @@ function lookPut(k, v) {
   else if (k === 'film' || k === 'dew' || k === 'rough' || k === 'patch' || k === 'line') DAMP[k].value = Math.max(0, v);
   else if (k === 'glass') GLASS.value = Math.min(4, Math.max(0, v));
   else if (k === 'glasso') GLASS_OTHER.value = Math.min(4, Math.max(0, v));
+  else if (k === 'sunh') { if (LIGHT_LOOK) sunHeight(v); }
   else if (k === 'puddle') DAMP.pud.value = Math.max(0, v);
   else if (k === 'pudamt') DAMP.pudn.value = Math.min(1, Math.max(0, v));
   else if (k === 'lgloss') DAMP.lgloss.value = Math.min(1.5, Math.max(0, v));

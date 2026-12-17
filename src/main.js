@@ -3016,6 +3016,7 @@ function arriveReveal(ghost) {
     frames = ok ? frames + 1 : 0;
     if (frames < 3 && now - t0 < CAP && !tabAside) { requestAnimationFrame(look); return; }
     window.__arrived = Math.round(now - t0);
+    drawRound();      // (the scene round the spot drawn once each way, under the garage's copy: see drawRound)
     barTo(100, 100, 0.25);
     setTimeout(() => {
       ghost.style.transition = 'opacity .3s';
@@ -3031,6 +3032,41 @@ function arriveReveal(ghost) {
   requestAnimationFrame(look);
 }
 
+// The scene round the spot drawn once each way behind the loading bar (Martin, 17 Dec 2026, Tallinn at GRAPHICS HIGH:
+// "spawned in tallinn and drove to velodrome, a few stutters", 8 hitches of up to 334 ms in the first 30 s of driving,
+// 7 of them "graphics card or browser", then "so to load before the car spawns is always ok behind the loading screen.
+// better this than stutters"). The programs are made and first used ahead (src/warm.js), but a graphics card can still
+// ready its drawing for each kind of thing the first time it is drawn into each kind of picture (Chrome on a Mac does,
+// under Metal: the frame's picture with its edge smoothing, the water's mirror without), and the page cannot see that:
+// the frame comes late with the page free. So, once the start has settled, four views round the car into the frame's
+// own picture and into the water's mirror (the look round draws all six ways in the garage already). Computers only, a
+// few tenths of a second under the bar, nothing shown. `?drawround=0` without.
+const ROUND = !isTouch && params.get('drawround') !== '0';
+let rounded = false;
+function drawRound() {
+  if (!ROUND || rounded || !world.ready(car.x, car.z)) return;
+  rounded = true;
+  const t0 = performance.now(), cams = [];
+  for (let i = 0; i < 4; i++) {
+    const c = new THREE.PerspectiveCamera(100, camera.aspect, camera.near, Math.max(camera.far, scene.fog?.far || 0, 400));
+    c.position.set(car.x, world.heightAt(car.x, car.z) + 2.2, car.z);
+    c.rotation.set(0, car.yaw + i * Math.PI / 2, 0, 'YXZ');
+    c.rotateX(-0.12);
+    c.updateMatrixWorld(); c.updateProjectionMatrix();
+    cams.push(c);
+  }
+  const auto = renderer.shadowMap.autoUpdate;
+  renderer.shadowMap.autoUpdate = false;      // (the sun's shadow as the garage's frames left it: their programs are made)
+  try {
+    onePass(scene);
+    scene.updateMatrixWorld();
+    for (const c of cams) { haze.begin(c, scene.fog); if (look) look.drawOnly(scene, c); else renderer.render(scene, c); }
+    if (waterMirror) waterMirror.warm(scene, cams, waterHide, waterAside);
+  } catch (err) { console.warn(err); } finally { haze.end(); renderer.shadowMap.autoUpdate = auto; }
+  window.__drawRound = Math.round(performance.now() - t0);
+  console.info(`drawn round the start behind the bar: ${window.__drawRound} ms`);
+}
+
 function settleBehindBar() {
   const L = $('#loading');
   if (params.get('settle') === '0') { finishBar(); return; }
@@ -3038,7 +3074,7 @@ function settleBehindBar() {
   let last = t0;
   L.classList.add('settle');
   barTo(88, 99, CAP / 1000);
-  const done = () => { if (!settling) return; settling = null; window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
+  const done = () => { if (!settling) return; settling = null; drawRound(); window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
   settling = done;
   // (what still held it at the cap, for a look in the console: `__settleBusy`)
   const busyNow = () => [jobs.pending > 0 && `jobs ${jobs.labels.slice(0, 4).join(', ')}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
@@ -3054,6 +3090,8 @@ function settleBehindBar() {
       const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
       const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
       if (!even && now - t0 > CAP) { window.__settleBusy = busyNow(); console.info('garage shown at the cap, still', window.__settleBusy); }
+      // (the round once the start stands: the frames after it judged again)
+      if (even && ROUND && !rounded && now - t0 < CAP) { drawRound(); gaps.length = 0; requestAnimationFrame(look); return; }
       if (even || now - t0 > CAP) done(); else requestAnimationFrame(look);
     } catch (err) { console.error(err); done(); }     // (a look that fails must not leave the loading screen up for good)
   };

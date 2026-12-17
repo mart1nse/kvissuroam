@@ -141,6 +141,8 @@ const DRIVE = (() => {
   const pts = laneOf(PAD, [PAD[0] + START.fx * 18, PAD[1] + START.fz * 18], [E[0] + ox * 12, E[1] + oz * 12], E);
   return { E, pts, hw: 3.5 };
 })();
+// (the drive off the pad as points [x, z], for tools/drawn-lap.cjs route=velo: a Tallinn page's first seconds)
+export const START_DRIVE = DRIVE.pts.map((q) => [q.x, q.z]);
 const LINK = (() => {
   // straight on from the pad together with the drive, then one arc right on to the road, widening to it: it ends 45 m
   // on with its edges on the road's two edges (Martin 1 Dec: "make the both roads start together and then slowly drift

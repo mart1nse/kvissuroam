@@ -1,6 +1,6 @@
 // A lap with the drawing ON: what reaches the graphics card INSIDE a drawing while somebody drives.
 //
-//   node tools/drawn-lap.cjs [q=rapla=1&audru=1&city=rapla] [n=400] [step=3] [touch] [json=out.json]
+//   node tools/drawn-lap.cjs [q=rapla=1&audru=1&city=rapla] [n=400] [step=3] [touch] [json=out.json] [route=velo]
 //   (a dev server on 5198: npx vite --port 5198 --host 127.0.0.1)
 //
 // Why (14 Dec 2026, Rapla; Martin's options window: "3 hitches in the last 2 min of driving, longest 116 ms
@@ -28,7 +28,7 @@ const FLY = require('./freeze-fly.cjs');
 const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(k + '=')); return a ? a.slice(k.length + 1) : d; };
 
 // (also a part of the perf check, tools/perf-budget.cjs: gives the figures and the report's lines)
-async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400, step = 3, touch = false } = {}) {
+async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400, step = 3, touch = false, route = '' } = {}) {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
   let r;
@@ -78,7 +78,11 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
   });
   await p.goto(`http://127.0.0.1:${port}/?nointro&aatest${q ? '&' + q : ''}`, { timeout: 240000 });
   await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 240000 });
-  const pts = await p.evaluate(() => __game.race().track.P.map((q) => [q[0], q[1]]));
+  // (route=velo: a Tallinn page's first seconds, off the start pad to the velodrome and twice round inside it;
+  // Martin, 17 Dec 2026: "spawned in tallinn and drove to velodrome, a few stutters")
+  const pts = route === 'velo'
+    ? await p.evaluate(async () => { const m = await import('/src/world/tln/velodroom.js'); const out = m.START_DRIVE.slice(); for (let k = 0; k <= 96; k++) { const a = Math.PI + (k / 48) * Math.PI * 2; out.push([-849.67 + Math.cos(a) * 62, -9.96 + Math.sin(a) * 30]); } return out; })
+    : await p.evaluate(() => __game.race().track.P.map((q) => [q[0], q[1]]));
   await p.evaluate(async (r) => {
     // what is being drawn when something is sent: the place's name, the piece's and its material's
     const g = __game, R = g.renderer, rb = R.renderBufferDirect.bind(R);
@@ -140,7 +144,7 @@ async function drawnLap({ port = 5198, q = 'audru=1&rapla=1&city=rapla', n = 400
 module.exports = { drawnLap };
 if (require.main === module) {
   const out = arg('json', '');
-  drawnLap({ q: arg('q', 'audru=1&rapla=1&city=rapla'), n: +arg('n', 400), step: +arg('step', 3), touch: process.argv.includes('touch') }).then((r) => {
+  drawnLap({ q: arg('q', 'audru=1&rapla=1&city=rapla'), n: +arg('n', 400), step: +arg('step', 3), touch: process.argv.includes('touch'), route: arg('route', '') }).then((r) => {
     const { lines, ...res } = r;
     console.log('\n' + lines.join('\n'));
     if (out) require('fs').writeFileSync(out, JSON.stringify(res, null, 1));

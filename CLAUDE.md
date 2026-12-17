@@ -732,6 +732,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   handfuls of sand and stones (kind 4): a few rolling at speed, many spinning or sliding, thrown back by a spinning wheel
   and out with a slide. The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
   0.03 ms of the page a frame, the same pool of points.
+  And a tyre leaves its wake in the water (he, 17 Dec 2026: "when goinf through a pudde ... there should be some elemtn
+  of the tire leaving amark in the puddle? it can close back up of course after a sec or two and get still again"): each
+  wheel's place now and every 0.3 s for 2 s (20 points, `DAMP.wake`, a uniform list, and the box round them, `DAMP.wbox`)
+  go to the ground's program, which only in its pools and puddles and only inside that box cuts a trough along each
+  line (the mirror gone, the wet ground under it, closing in about a second) with a low ridge running out each side and
+  fine ripples between, which bend what the water mirrors and catch a little light, still within two. The drops near
+  enough to show their shape are little lenses (dimmer middle, bright rim, a point of the sky's light), a sheet tears
+  and its rim breaks into a string of drops, a wheel hitting water throws up a crown, and a third of the drops fly up
+  and back off the tread ("can these be perhaps a bit more sophisticated aswell"). No program more (102 before and
+  after on a Rapla page), the page's part as before.
 - The player's car wet and dirty as it drives (`src/cars/carwet.js`; `?carwet=0`; Martin, 15 Dec 2026: "some drops on
   the back and even sth on the roof ... accoun tthe gravel track to the same scenario", "dirty only on gravel, lets keep
   the tarmac part wet but not dirty"): four zones (the back, climbing the boot as it gets wetter; the roof; the lower

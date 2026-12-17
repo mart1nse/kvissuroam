@@ -178,11 +178,11 @@ const HOUSES = [
   { name: 'Tartu mnt 30', ...S66, base: 796, at: [-4505, 3560], r: 42, spec: PLAIN, walls: [ALL(longWall({ ...CREAM, wall: '#eadbc9', rusticCol: '#d4c3ae' }))] },
   { name: 'Tartu mnt 29 and 31', ...S66, base: 678, at: [-4607, 3404], r: 30, spec: PLAIN, walls: [ALL((P, W) => classic(P, W, HOTEL))] },
   { name: 'Kanga', ...S66, base: 730, at: [-4535, 3437], r: 42, spec: PLAIN, walls: [ALL(kangaWall)] },
-  { name: 'Stockmann', ...S76, base: 490, at: [-4792, 3497], r: 96, spec: PLAIN, walls: [{ near: [0, 0], within: 1e9, only: stockmannWall, skip: (W) => small(W) && !(onDrum(W) && W.len > 2.5) }] },
-  { name: 'Tartu mnt 18', ...S76, base: 659, at: [-4720, 3386], r: 24, spec: PLAIN, walls: [ALL(towerWall(BLUEGREY, '#41566c'))] },
-  { name: 'Tartu mnt 16', ...S76, base: 631, at: [-4741, 3368], r: 24, spec: PLAIN, walls: [ALL(towerWall(['#b8cfde', '#4a6680'], '#56697c'))] },
-  { name: 'Tartu mnt 16d', ...S76, base: 588, at: [-4758, 3350], r: 22, spec: PLAIN, walls: [ALL(towerWall(['#a2bfd8', '#2d4a68'], '#3d5168'))] },
-  { name: 'Novira Plaza', ...S76, base: 640, at: [-4694, 3360], r: 22, spec: PLAIN, walls: [ALL(towerWall(['#8fb6dc', '#1f4370'], '#33506e'))] },
+  { name: 'Stockmann', glass: true, ...S76, base: 490, at: [-4792, 3497], r: 96, spec: PLAIN, walls: [{ near: [0, 0], within: 1e9, only: stockmannWall, skip: (W) => small(W) && !(onDrum(W) && W.len > 2.5) }] },
+  { name: 'Tartu mnt 18', glass: true, ...S76, base: 659, at: [-4720, 3386], r: 24, spec: PLAIN, walls: [ALL(towerWall(BLUEGREY, '#41566c'))] },
+  { name: 'Tartu mnt 16', glass: true, ...S76, base: 631, at: [-4741, 3368], r: 24, spec: PLAIN, walls: [ALL(towerWall(['#b8cfde', '#4a6680'], '#56697c'))] },
+  { name: 'Tartu mnt 16d', glass: true, ...S76, base: 588, at: [-4758, 3350], r: 22, spec: PLAIN, walls: [ALL(towerWall(['#a2bfd8', '#2d4a68'], '#3d5168'))] },
+  { name: 'Novira Plaza', glass: true, ...S76, base: 640, at: [-4694, 3360], r: 22, spec: PLAIN, walls: [ALL(towerWall(['#8fb6dc', '#1f4370'], '#33506e'))] },
   { name: 'Jaani seek', ...S76, base: 567, at: [-4770, 3320], r: 20, spec: PLAIN, walls: [ALL((P, W) => classic(P, W, SEEK))] },
 ];
 const COLOURS = [
@@ -208,7 +208,7 @@ export function createKanga(scene, world, { shadows = true } = {}) {
   scene.add(group);
   groundAt = (x, z) => world.heightAt(x, z);
   let built = false;
-  const houses = HOUSES.map((H) => ({ name: H.name, sec: H.sec, base: H.base, at: H.at, r: H.r, spec: H.spec, walls: H.walls }));
+  const houses = HOUSES.map((H) => ({ name: H.name, sec: H.sec, base: H.base, at: H.at, r: H.r, spec: H.spec, walls: H.walls, glass: H.glass }));   // (glass: its walls mirror as glass, houseskin.js)
   function* build() {
     skinHouses(world, group, houses, { ppm: 9, far: 4, shadows, label: 'kanga', faces: (W) => W.len > 12 });
     yield;

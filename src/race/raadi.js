@@ -26,6 +26,7 @@ import { fmtTime, escapeHtml } from './race.js';
 import { createBales } from './bales.js';
 import { createKnocks } from './knock.js';
 import { chevronTex, beamTex, ringTex, discTex } from './decor.js';
+import { fogBlack } from '../fogblack.js';
 import { createStartKit } from './startkit.js';
 import { createTape } from './tape.js';
 import { SURFACE } from '../world/data.js';
@@ -619,7 +620,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
     for (const [sd, map] of [[1, chev], [-1, chevL]]) {
       const list = boards.filter((b) => b.sd === sd);
       list.forEach((b, n) => { b.n = n; });
-      const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }), Math.max(1, list.length));
+      const m = new THREE.InstancedMesh(geo, fogBlack(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true })), Math.max(1, list.length));
       m.frustumCulled = false;
       m.renderOrder = 3;
       boardMesh[sd] = m;

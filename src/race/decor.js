@@ -82,9 +82,9 @@ export function discTex() {
 }
 
 export function chevronTex() {
+  // (no backdrop: the boards are added light, and a faint fill under the arrows came out as a pale box once the haze
+  // coloured it, Martin 17 Dec 2026 at Majoraadi: "this squarish background overlay")
   return canvasTex(512, 192, (g, w, h) => {
-    g.fillStyle = 'rgba(18,6,43,0.35)';
-    g.fillRect(0, 0, w, h);
     g.lineJoin = 'round'; g.lineCap = 'round';
     for (const [blur, col, lw] of [[28, 'rgba(255,43,214,0.9)', 30], [0, '#ffd6f4', 14]]) {
       g.shadowColor = '#ff2bd6'; g.shadowBlur = blur;

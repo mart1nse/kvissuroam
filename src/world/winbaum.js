@@ -30,6 +30,7 @@ import { paintScale } from './paintscale.js';
 import { loadFont, FONT } from './hologram.js';
 import { jobs } from '../jobs.js';
 import { still } from '../still.js';
+import { fogBlack } from '../fogblack.js';
 
 const FLAG = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('winbaum') : null;
 export const WINBAUM = FLAG !== '0';                // shown to everyone since 27 Nov (Martin); ?winbaum=0 hides it
@@ -598,7 +599,7 @@ export function createWinbaum(scene, world, { shadows = true } = {}) {
     w.quad([[OX0, DY + 0.004, ZF + 0.02], [OX1, DY + 0.004, ZF + 0.02], [OX1, DY + 0.004, ZF + 1.9], [OX0, DY + 0.004, ZF + 1.9]], [0, 1, 0], null, [warm(0.3), warm(0.3), none, none]);
     w.quad([[GX0, YG - 0.005, ZG], [GX1, YG - 0.005, ZG], [OX1, OY - 0.005, ZF], [OX0, OY - 0.005, ZF]], [0, -1, 0], null, [warm(0.28), warm(0.28), none, none]);
     for (const x of [X0 + 0.25, X1 + DECK_R - 0.25]) w.pool(x, DY + 0.005, ZF + DECK - 0.2, 0.75, 0.6, warm(0.4));
-    const glow = w.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, toneMapped: false }));
+    const glow = w.mesh(fogBlack(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, toneMapped: false })));
     glow.renderOrder = 4;
     group.add(glow);
     yield 'frame';

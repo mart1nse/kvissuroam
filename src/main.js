@@ -10,6 +10,7 @@ import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } f
 import { createShadowCache } from './shadowcache.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
+import { createSkyClouds } from './world/skyclouds.js';
 import { createLook, DOF } from './look.js';
 import { LED_LOOK } from './fogblack.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE } from './reflect.js';
@@ -757,7 +758,11 @@ const sky = createSky({ clouds: CLOUDS, low: LOW_ON, rays: SKY_RAYS });
 // The low clouds as bodies of cloud on a computer (src/cloudvol.js; ?cloud3d=0 the layer as before): a pass of their own
 // in the finish, at a sixteenth of the frame's pixels, from the frame's depths. Where it draws, the surfaces and the sky
 // leave theirs out (LOW_AT.z 2, see applyFx and lowCloudPut).
-const cloudPass = LOW_ON && look && !isTouch && params.get('cloud3d') !== '0' ? createCloudPass(renderer) : null;
+// Since 17 Dec 2026 the low clouds are drifting sheets, the low mist's way (src/world/skyclouds.js; Martin, with four clips
+// of rolling smoke: "scratch the existing clouds and build them based on these examples"), phones too; ?skyclouds=0 the
+// clouds before (the bodies of cloud on a computer, the layer on a phone). Where they draw, LOW_AT.z is 2 (lowCloudPut).
+const skyClouds = LOW_ON && params.get('skyclouds') !== '0' ? createSkyClouds(scene, scene.fog.color, { phone: isTouch }) : null;
+const cloudPass = LOW_ON && !skyClouds && look && !isTouch && params.get('cloud3d') !== '0' ? createCloudPass(renderer) : null;
 if (cloudPass) { look.clouds = cloudPass; cloudPass.send = sendTex; scene.add(cloudPass.sheet); }      // (its noise is made behind the loading bar: after `shrinker` below)
 let lowFx = false;      // (the low clouds before the surfaces on this rung: applyFx)
 LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = 0;      // (no high clouds: Martin, 16 Dec, "the clouds are coarse, perhaps remove the high clouds option and the clouds themselves fully at the moment")
@@ -1057,6 +1062,7 @@ function lowCloudPut() {
     cloudPass.on = on; LOW_AT.z = on ? 2 : lowFx ? 1 : 0;
     if (on) { cloudPass.sunL.copy(lights.sunOffset); cloudPass.sunV.copy(sunWay); cloudPass.lights = lights; }
   }
+  if (skyClouds) LOW_AT.z = 2;      // (the sheets draw them: the surfaces' and the sky's lines leave theirs out)
   const now = performance.now() / 1000;
   LOW_AT.x = now % 4000;
   const c = camera.position;
@@ -1341,7 +1347,8 @@ function applyFx() {
   if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
-  LOW_AT.z = lowFx ? 1 : 0;
+  LOW_AT.z = skyClouds ? 2 : lowFx ? 1 : 0;
+  if (skyClouds) skyClouds.detail = k === 1 ? 1 : k >= 0.6 ? 0.7 : 0.45;      // (the sky clouds: fewer sheets on lower rungs)
   fogShadeOn = k >= 0.6 && l.shadow > 0 && !isTouch; fogShadePut();      // (the trees' shadows in the fog: a computer's, with the sun's shadow)
   FOG_PATCH.x = k < 1 && params.get('fogshells') !== '8' ? 1 : 0;      // (under full effects four shells, not eight: ?fogshells=8 eight)
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
@@ -5824,7 +5831,7 @@ function frame(ts) {
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
-  groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
+  skyClouds?.update(camera, elapsed, scene.fog.far); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (plunges !== splash) plunges?.update(null, world, dt);

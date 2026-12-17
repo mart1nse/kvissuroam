@@ -982,6 +982,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
   (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
   A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).
+  Since 17 Dec 2026 the low clouds are drifting sheets instead, the low mist's way (`src/world/skyclouds.js`;
+  `?skyclouds=0` the bodies of cloud and the layer above; Martin, with four clips of rolling smoke: "scratch the existing
+  clouds and build them based on these examples ... different depths and shapes moving around"): one piece of copies of a
+  sheet that faces the camera, 96 in a box of up to 1.5 km anchored in the world (a phone 40), heaps, wind-sheared streaks
+  and wide banks, drifting at 3 m/s; hashed noise in the pixel (no picture), lit from the sun's side by one more coarse read,
+  coloured by `LOW_COL` (CLOUD COLOUR) and into the haze by distance, sorted far to near on the page (3 KB a frame). The same
+  sliders: LOW CLOUDS, CLOUD HEIGHT (the floor as before), CLOUD SEE-THROUGH, CLOUD COLOUR. LOW_AT.z is 2 while they
+  draw. One program (Rapla 101 in all, the volume's 3 gone; drawn lap 0 inside a drawing); in software drawing the clouds
+  cost a frame 60 to 180 ms where the volume's cost 300 to 600. `tools/skycloudlab.html` draws them alone (`black=1`
+  over black as his clips, `phone=1`, `set=lowc:1.5`). A sheet must be nothing at its own borders whatever the noise.
 - Low mist drifting over the ground (`src/world/groundmist.js`; the look's `gmist` LOW MIST 0.45 and `gmsize` LOW MIST SIZE 1 (taller and a little wider) and `gmwide` LOW MIST WIDTH 1 (wider alone, 0.3 to 4);
   `?gmist=0`; Martin, 17 Dec 2026, with two clips of ground fog: "lower level hazy-misty-cloud-like formations above the
   ground. moving around ... great detail but totally cheap ... from like a smaller car to half a bus ... let the fog or haze

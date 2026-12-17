@@ -181,7 +181,7 @@ import { createRocketUi } from './rocketui.js';
 import { bonnetView, fixBonnet, dropBonnet } from './cars/bonnet.js';
 import { refillTank } from './cars/thrust.js';
 import { createBigMap } from './bigmap.js';
-import { createIntro } from './intro.js';
+import { createIntro, droneShots } from './intro.js';
 import { createPhoneTextures } from './world/phonetex.js';
 import { slots as startSlots, pick as pickSlot, BAYS } from './race/startslots.js';
 import { createStartLane } from './race/startlane.js';
@@ -2493,7 +2493,8 @@ async function boot() {
   const loads = [world.loadAround(s0.x, s0.z, 200)];
   if (resume?.pose) loads.push(world.loadAround(resume.pose.x, resume.pose.z, 200));
   if (!params.has('drive') && !params.has('nointro') && !still && !resume) {
-    intro = createIntro(world, { fixed: fixedIntro, shot: params.has('shot') ? +params.get('shot') : null, cam: params.get('stillcam')?.split(',').map(Number) ?? null });
+    intro = createIntro(world, { fixed: fixedIntro, shot: params.has('shot') ? +params.get('shot') : null, cam: params.get('stillcam')?.split(',').map(Number) ?? null,
+      shots: params.get('drone') === 'loop' ? null : droneShots(CITY), pick: params.has('dshot') ? +params.get('dshot') : null, hold: params.has('dhold') });   // (src/intro.js DRONE_SHOTS)
     introFocus = intro.start();
     loads.push(world.loadAround(introFocus.x, introFocus.z, 450));
   }

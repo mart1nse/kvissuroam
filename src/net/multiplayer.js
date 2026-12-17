@@ -12,6 +12,7 @@
 import { api, TARTU, TALLINN, PARNU, RAPLA, CITY } from '../city.js';
 import { DRIFT_TOP, DRIFT_LEAST } from '../race/driftscore.js';
 import { CIRCUIT_NAME } from '../race/circuit.js';
+import { MOVING } from '../shadowcache.js';
 import * as THREE from 'three';
 import { CARS } from '../cars/specs.js';
 import { escapeHtml, fmtTime } from '../race/race.js';
@@ -113,8 +114,10 @@ const SHADOW_DIST = 60;          // only cars this near cast a shadow
 // A pack (Martin 2026-11-24, lag in a race of 19 with 60 online): every car within DETAIL was drawn whole, 50 to 75
 // thousand triangles and a dozen pieces each, and again for the sun's shadow within SHADOW_DIST: at a race start
 // twenty such cars about doubled what the graphics card draws. Now only the WHOLE nearest are whole (the rest that
-// far are blocks), and only the SHADOWS nearest cast a shadow.
-const WHOLE = 10, WHOLE_LOW = 6, SHADOWS = 4;
+// far are blocks). Their shadows are their stand-ins' since 17 Dec 2026 (see farCars' near twins).
+const WHOLE = 10, WHOLE_LOW = 6;
+// past this a whole car is drawn with its pieces' lighter forms (src/cars/models/index.js carLod; 17 Dec 2026)
+const LOD_D = 25;
 // Phones (Martin 2026-11-24, getting ready for 50 and more online): each kind of car another player drives
 // is built once on this page (its template, about 16 MB on the graphics card and 19 MB of memory), and 22
 // players in 12 kinds of car added some 400 MB on an emulated phone, more than an iPhone has to spare. On
@@ -177,6 +180,9 @@ function haloMesh() {
 // stays a stand-in however near, see LEAN_KINDS, so it has a bonnet, a boot, dark windows and wheels: 68
 // triangles, still one draw call. The windows and wheels are dark by their vertex colour, which the
 // car's colour multiplies.)
+const noCast = (c) => { if (c.isMesh) c.castShadow = false; };
+function nearShown() { this.count = this.userData.shade; }
+function nearHidden() { this.count = 0; }
 function farCars(scene, max) {
   const pos = [], col = [];
   const PAINT = [1, 1, 1], GLASS = [0.1, 0.11, 0.14], TYRE = [0.05, 0.05, 0.05];
@@ -267,8 +273,30 @@ function farCars(scene, max) {
     m.userData.ghost = t;
     all.push(t);
   }
-  for (const m of all) { m.userData.n = 0; m.userData.cols = []; }
-  return { mesh, all, ghost, of: (id) => kinds.get(id) || null };
+  // And each (the plain one and each kind's) has a twin for the WHOLE cars near us (Martin 17 Dec 2026, of ten cars at
+  // Tartu's start: "do all"): the stand-in of every car drawn whole is written into it too, never drawn in the frame
+  // (count 0 there), only in the sun's shadow pass (so a whole car's shadow is its stand-in's: ten cars' shadows were
+  // 200 thousand triangles at the start line, four of them, now a few thousand for all ten) and in the car's mirror and
+  // the water's (`simple`, where the whole cars are hidden). The same material and buffers as the stand-ins: no
+  // program more, nothing sent.
+  const nears = [];
+  for (const m of [mesh, ...kinds.values()]) {
+    const t = new THREE.InstancedMesh(m.geometry, m.material, max);
+    t.name = `${m.name} near`;
+    t.setColorAt(0, new THREE.Color(0xffffff));
+    t.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    t.count = 0;
+    t.frustumCulled = false;
+    t.castShadow = true;
+    t.userData.shade = 0;
+    t.onBeforeShadow = nearShown; t.onAfterShadow = nearHidden;
+    scene.add(t);
+    MOVING.add(t);                       // (drawn over the kept shadow every frame: src/shadowcache.js)
+    m.userData.near = t;
+    nears.push(t);
+  }
+  for (const m of [...all, ...nears]) { m.userData.n = 0; m.userData.cols = []; }
+  return { mesh, all, ghost, nears, of: (id) => kinds.get(id) || null };
 }
 
 // A car's stand-in shape from its STANDINS entry, in metres: the body up to the windows (or its whole outline
@@ -350,7 +378,7 @@ function paintOf(model) {
 }
 
 // stage: true where the Raadi rally stage is on (everywhere unless ?raadi=0): only then are its records announced
-export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
+export function createMultiplayer({ scene, camera, buildModel, modelReady = () => true, toast, onBoard, onPeople, onRace, onRecord, onKudos, onUnkudos = null, onRefused = null, hotlap = () => false, lapOn = () => false, fresh = () => false, outlap = () => false, racing = () => false, place = () => 0, winner = () => false, stage = false, low = () => false, lean = () => false, lodOf = () => null, warm = null, samples = 0, dropModel = () => {}, onPlate = null, onDrag = null, dragPose = null, inp = () => null, onSilent = null, lost = () => 0, onJumps = null, onTowerLaps = null, onDrifts = null, onDriftKept = null, hotTrack = null, drags = false, dragging = () => false, faded = null, foe = null }) {
   const others = new Map();      // id -> remote player
   // every id this page has had: after a reconnect the server may still hold our old connection for a
   // while, and must not show up as another driver (or later as "left", with the chime)
@@ -398,7 +426,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   const far = farCars(scene, MAX_OTHERS);
   const fm = new THREE.Matrix4(), fq = new THREE.Quaternion(), fe = new THREE.Euler(0, 0, 0, 'YXZ'), fp = new THREE.Vector3(), fs = new THREE.Vector3();
   const tagList = [], boxes = [], hudBoxes = [];
-  let hudAt = -9;
+  let hudAt = -9, tagTick = 0;
+  // the hold's step (src/main.js HOLD): six whole cars, not ten, while the card is at its limit in a crowd
+  let fewerWhole = false;
   const HUD_KEEP = '#people, #people > *, #minimap, #topbar, #lap, #racebox, #rlist';
   const labels = document.createElement('div');
   labels.id = 'names';
@@ -733,17 +763,18 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     if (o.plate) setCarPlate(o.model, o.plate);
     o.model.group.rotation.order = 'YXZ';
     o.model.group.userData.remoteCar = true;
-    o.model.group.traverse((c) => { if (c.isMesh) c.castShadow = true; });
-    o.shadow = true;
+    o.model.group.traverse(noCast);      // (its shadow is its stand-in's, see farCars' near twins)
     o.model.group.visible = false;
     o.paint = paintOf(o.model);
+    o.lod = false; o.lodAt = 0;
     o.near = false;                       // in the scene, drawn whole (else the far stand-in, or nothing)
   }
   // a whole car in or out of the scene (out, its pieces cost nothing a frame, not even their places)
   function setNear(o, on) {
     if (o.near === on) return;
     o.near = on;
-    if (on) scene.add(o.model.group); else scene.remove(o.model.group);
+    // (its shadow is its stand-in's, see farCars' near twins: a scanned body put on after the model was made casts by itself)
+    if (on) { scene.add(o.model.group); o.model.group.traverse(noCast); } else scene.remove(o.model.group);
   }
   // a label's place and size, written only when it changes
   function showTag(o, on, tf) {
@@ -1321,7 +1352,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     }
     f.a = a;
   }
-  let wholeCut = Infinity, shadowCut = Infinity;
+  let wholeCut = Infinity;
   const dsBuf = [];
   const ghostPool = [], ghosts = [];       // see-through stand-ins this frame (see farCars)
   // a car's stand-in into its instanced mesh this frame: its place in it
@@ -1330,6 +1361,38 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     m.setMatrixAt(n, mx);
     if (u.cols[n] !== paint) { u.cols[n] = paint; m.setColorAt(n, paint); u.rc = true; }
     return n;
+  }
+  // a whole car's pieces to their lighter forms (on) or back
+  let lodOn = false;
+  const lodPiece = (m) => {
+    if (!m.isMesh) return;
+    const u = m.userData;
+    if (lodOn) { const l = lodOf(u.fullGeo || m.geometry); if (l) { u.fullGeo ||= m.geometry; m.geometry = l; } } else if (u.fullGeo) m.geometry = u.fullGeo;
+  };
+  function lodSwap(g, on) { lodOn = on; g.traverse(lodPiece); }
+  // a whole car's stand-in into its kind's near twin (see farCars): its shadow, and its form in the mirrors; only
+  // within SHADOW_DIST (the sun's shadow box reaches 70 m, the car's looks are thinned past 120)
+  function nearForm(o, g, d) {
+    if (d > SHADOW_DIST) return;
+    const fk = far.of(o.car);
+    if (fk) fs.set(1, 1, 1); else { const sz = o.model.size; fs.set(sz?.width ?? o.halfWid * 2, sz?.height ?? 1.45, sz?.length ?? o.halfLen * 2); }
+    fm.compose(g.position, g.quaternion, fs);
+    putFar((fk || far.mesh).userData.near, fm, fk ? fk.userData.paint : o.paint);
+  }
+  // the car's mirror and the water's (src/main.js lookRound, waterHide): the whole cars hidden, their stand-ins shown
+  const simpleHid = [];
+  const hideWhole = (o) => { const g = o.model?.group; if (o.near && g?.visible) { g.visible = false; simpleHid.push(g); } };
+  function simple(on) {
+    if (on) {
+      for (const o of others.values()) hideWhole(o);
+      if (replay) hideWhole(replay);
+      if (replay2) hideWhole(replay2);
+      for (const m of far.nears) m.count = m.userData.shade;
+    } else {
+      for (const g of simpleHid) g.visible = true;
+      simpleHid.length = 0;
+      for (const m of far.nears) m.count = 0;
+    }
   }
   // ---- Lap record replays (src/race/replay.js): one car at a time, drawn like another player's (not in the online
   // list, the map or the race; nobody bumps it), its pose read from the recorded lap instead of the network.
@@ -1927,9 +1990,6 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         if (o.fa !== 1 || o.model.fade) setFade(o, o.fa);
         o.tagA = 1 - (1 - TAG_MIN) * (1 - o.fa) / (1 - FADE_MIN);
         if (o.halo && hot) o.halo.material.opacity = pulse * o.tagA;
-        // a shadow only close by, where it can be seen
-        const sh = d < (o.shadow ? Math.min(SHADOW_DIST, shadowCut * 1.08) : Math.min(SHADOW_DIST, shadowCut));
-        if (sh !== o.shadow) { o.shadow = sh; g.traverse((c) => { if (c.isMesh && c !== o.halo) c.castShadow = sh; }); }
         g.visible = true;
         g.position.set(p[0] + fx * o.off, p[2], p[1] + fz * o.off);
         const w = o.model.wheels;
@@ -1948,6 +2008,11 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
         const brake = !!p[9], rev = !!p[10];
         if (brake !== o.brake || rev !== o.rev) { o.brake = brake; o.rev = rev; o.model.setLights?.({ brake, reverse: rev, headlights: true }); }
         if (o.model.setSoot && p[11] !== undefined && p[11] !== o.sootK) { o.sootK = p[11]; o.model.setSoot(p[11]); }
+        nearForm(o, g, d);
+        // (its lighter form past LOD_D: src/cars/models/index.js carLod; tried again now and then while far, as the
+        // kind's lighter pieces come from the car worker some seconds after its first car)
+        const lo = d > (o.lod ? LOD_D * 0.9 : LOD_D);
+        if (lo !== o.lod || (lo && now - o.lodAt > 2)) { o.lod = lo; o.lodAt = now; lodSwap(g, lo); }
       }
       if (d > TAG_DIST) { showTag(o, false); continue; }
       tagList.push(o);
@@ -1955,11 +2020,10 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
     }
     nearest = Math.sqrt(near2);
     if (lean()) { pickKinds(now); kindCount.clear(); }
-    // the nearest WHOLE (and SHADOWS) cars only, by last frame's distances (see WHOLE)
+    // the nearest WHOLE cars only, by last frame's distances (see WHOLE)
     ds.sort((a, b) => a - b);
-    const wholeMax = low() ? WHOLE_LOW : WHOLE;
+    const wholeMax = low() || fewerWhole ? WHOLE_LOW : WHOLE;
     wholeCut = ds.length > wholeMax ? ds[wholeMax - 1] + 0.01 : Infinity;
-    shadowCut = ds.length > SHADOWS ? ds[SHADOWS - 1] + 0.01 : Infinity;
     ds.length = 0;
     // the see-through stand-ins, the farthest first (where they are blended, one drawn over the picture first would
     // hide those behind it)
@@ -1973,9 +2037,17 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (u.rc) { m.instanceColor.needsUpdate = true; u.rc = false; }
       u.n = 0;
     }
+    for (const m of far.nears) {
+      const u = m.userData;
+      u.shade = u.n;
+      if (u.n) m.instanceMatrix.needsUpdate = true;
+      if (u.rc) { m.instanceColor.needsUpdate = true; u.rc = false; }
+      u.n = 0;
+    }
     // floating names over the nearest few only: held well above the roof (and lifted a little more on screen,
     // past the record line that hangs under it), so a player ahead does not hide the racing line (Martin 2026-11-23)
     const most = low() ? TAGS_LOW : TAGS;
+    tagTick++;
     tagList.sort((a, b) => a.d - b.d);
     let shown = 0;
     // the HUD's own corners (online list, minimap, buttons, lap clock, race list) are kept free of names: on a
@@ -2020,7 +2092,13 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       const q = boxes[shown] || (boxes[shown] = {});
       q.x = x; q.y = y; q.hw = hw; q.hh = hh;
       shown++;
-      showTag(o, true, `translate(${(((v3.x + 1) / 2) * W).toFixed(1)}px, ${(((1 - v3.y) / 2) * H).toFixed(1)}px) translate(-50%, calc(-100% - ${(24 * sc).toFixed(1)}px)) scale(${sc.toFixed(2)})`);
+      // written only when it moved a whole pixel or its size a step, and in a crowd (Martin, 17 Dec 2026: 20 to 30 cars)
+      // the farther names every other frame: a name's style written is the browser's work in that frame
+      const tx = Math.round(x), ty = Math.round(((1 - v3.y) / 2) * H), ts = Math.round(sc * 50);
+      if (shown > 3 && tagList.length > 10 && (tagTick & 1) && o.tagOn) continue;
+      if (o.tagOn && tx === o.tx && ty === o.ty && ts === o.ts) continue;
+      o.tx = tx; o.ty = ty; o.ts = ts;
+      showTag(o, true, `translate(${tx}px, ${ty}px) translate(-50%, calc(-100% - ${(0.48 * ts).toFixed(1)}px)) scale(${ts / 50})`);
     }
   }
 
@@ -2045,6 +2123,7 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
       if (g?.visible && o.near && !ids.has(o.id)) { g.visible = false; hid.push(g); }
     }
     for (const m of far.all) if (m.visible) { m.visible = false; hid.push(m); }
+    for (const m of far.nears) if (m.visible) { m.visible = false; hid.push(m); }
     try { return fn(); } finally {
       for (const g of hid) g.visible = true;
       for (const [g, p, r, v] of moved) { g.position.copy(p); g.rotation.copy(r); g.visible = v; }
@@ -2053,6 +2132,9 @@ export function createMultiplayer({ scene, camera, buildModel, modelReady = () =
   return {
     update,
     only,
+    simple,
+    fewer(on) { fewerWhole = on; },
+    get crowd() { return others.size > WHOLE_LOW; },
     collide,
     get tops() { return tops; },
     carsNear,

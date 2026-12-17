@@ -74,7 +74,44 @@ const templates = new Map();
 // renderer's compileAsync), so that the first frame with a new car in it doesn't wait for them
 let warm = () => Promise.resolve();
 export function setCarWarmer(fn) { warm = fn; }
-const warmed = (T, p) => { T.warmed = false; T.warming = Promise.resolve(p).catch(() => {}).then(() => { T.warmed = true; }); };
+const warmed = (T, p) => { T.warmed = false; T.warming = Promise.resolve(p).catch(() => {}).then(() => { T.warmed = true; thinKind(T); }); };
+
+// A lighter form of each big piece of another player's car, for when it is past some 25 m (Martin 17 Dec 2026, of ten
+// cars at Tartu's start line: the ten whole cars nearly doubled what the graphics card drew, "do all"): the piece's own
+// corners, pictures and material, and a second triangle list thinned by the simplifier in the car worker (no corner
+// moved more than 3 cm, about a pixel at 25 m on a 1080p screen), so nothing but the list is new: the same program, the same
+// picture. Made once a kind, after its template is ready, and sent to the graphics card the way the car was (warm).
+const LODS = new WeakMap();                         // a piece's geometry -> its thinned twin
+export const carLod = (g) => LODS.get(g) || null;
+const LOD_MIN = 6000;                               // corners in a list worth thinning (2000 triangles)
+function thinKind(T) {
+  if (T.thinned) return;
+  T.thinned = true;
+  const id = T.id, pieces = [];
+  const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  T.group.traverse((o) => {
+    const g = o.geometry, pos = g?.attributes?.position;
+    if (!shown(o)) return;                          // (the drawn body under a scanned one is never drawn)
+    // (a scanned body's pieces: the drawn parts are separate flat triangles, which the simplifier cannot join without
+    // changing how they are lit, and were tried: 1 % fewer)
+    if (!o.isMesh || LODS.has(g) || !g.index || g.index.count < LOD_MIN || g.groups.length > 1) return;
+    if (!pos || pos.isInterleavedBufferAttribute || !(pos.array instanceof Float32Array) || pos.itemSize !== 3) return;
+    pieces.push(o);
+  });
+  for (const o of pieces) {
+    const g = o.geometry, n = g.index.count;
+    thinInWorker(id, Uint32Array.from(g.index.array), g.attributes.position.array, Math.floor(n / 12) * 3).then((idx) => {
+      if (!idx || idx.length > n * 0.75 || LODS.has(g)) return;
+      const l = new THREE.BufferGeometry();
+      for (const k of Object.keys(g.attributes)) l.setAttribute(k, g.attributes[k]);
+      l.setIndex(new THREE.BufferAttribute(idx, 1));
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      l.boundingSphere = g.boundingSphere; l.boundingBox = g.boundingBox;
+      // (its list to the graphics card ahead, as the car went: never in the drawing that first shows it)
+      Promise.resolve(warm(new THREE.Mesh(l, o.material))).catch(() => {}).then(() => LODS.set(g, l));
+    }, () => {});
+  }
+}
 
 // The template for this car, built here and now if it hasn't been (the slow part: see requestCarModel).
 function template(id) {
@@ -87,6 +124,7 @@ function template(id) {
   return T;
 }
 function adopt(id, T) {
+  T.id = id;
   T.setLights({ brake: false, reverse: false, headlights: false });
   templates.set(id, T);
   // A scanned body still to come hides the modelled one: the car is made ready once, with the scan on (or after it
@@ -231,6 +269,8 @@ export function dropCarModel(id, free) {
   if (!T) return;
   templates.delete(id);
   T.group.userData.dropped = true;     // (toCard in main.js stops sending it to the graphics card)
+  // (its lighter forms' own triangle lists: their corners are the pieces', freed with them)
+  T.group.traverse((o) => { const l = o.isMesh && LODS.get(o.geometry); if (l) { LODS.delete(o.geometry); for (const k of Object.keys(l.attributes)) l.deleteAttribute(k); l.dispose(); } });
   free(T.group);
 }
 

@@ -163,6 +163,17 @@ enough to make that happen at DRIVE.
   about 2 MB of buffers a frame (`toCard` in `src/main.js`); until then such a car is its far stand-in. Whatever a
   car model gains (a part, a picture, work done on the page when its scan arrives) must go the same way: steps in
   the work queue (`useGlbBody` runs `onLoad` as a generator), nothing in one piece when the car is first seen.
+- A crowd of other players' cars (Martin, 17 Dec 2026: "10 cars going at it from start line in tartu and through the shiny
+  buildings", "also 20-30 car race just to be extra sure", then of five ideas "i think you can perhaps do all?"; at the
+  Toomemägi start with `?rich=1`, 10 cars doubled the frame's triangles, 556 to 1033 thousand, and the sun's shadow pass's,
+  64 to 262). Their shadows come from their stand-ins' shapes (`nears` in `farCars`, `src/net/multiplayer.js`: a piece of
+  copies a kind that draws nothing in the frame and the nearest cars' boxes in the shadow pass alone, in the shadow cache's
+  `MOVING`), never from the whole model (shadow pass 262 to 74 thousand). In the car's look round and the water's true
+  mirror they are those stand-ins too (`mp.simple`, around `haze.aside`). Past 25 m (`LOD_D`) a scanned body's pieces are
+  drawn from a quarter to half their triangles (`carLod` in `src/cars/models/index.js`, thinned in the car worker once a
+  kind is warmed; the parts a kit car is drawn from are flat triangles that do not thin and stay whole). In the hold
+  (`HOLD`), last, six whole cars not ten (`mp.fewer`). A name over a car is written only when it moved a whole pixel, and
+  in a crowd the farther names every other frame. A new part of a car model is drawn by its stand-in in those places.
 - A phone's first minutes (29 Nov: a friend's iPhone 15 Pro Max, 34 hitches in its first 65 s; `node tools/phone-first-minutes.cjs`
   on a dev server drives them as an iPhone-like phone on AUTO). Nothing may give many surfaces a new shader program while
   somebody drives: the rung that switches the sun's shadow on waits on phones for the garage or GETTING READY (`gate` in

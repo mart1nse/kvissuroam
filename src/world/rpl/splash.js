@@ -11,6 +11,11 @@
 // fall behind and swell; sliding, they go the way the car goes and stand along its trailing side at the tyres. Off
 // the gravel's water they are brown with the earth in it. And on gravel, wet or dry, the tyres throw sand and a few
 // stones ("in geenral when on gravel, perhaps throw a few stones and sand"), more as a wheel spins or the car slides.
+// The spray is the car's wake more than the wheels' (he, 17 Dec 2026: "general mist following the cars back and sides
+// and not specifically coming from the wheels. as any mist will stay in the wake of the car"): the tyres lift the water,
+// but the low pressure behind the boot and the air off the sides gather it, so most billows start across the whole
+// back and along the rear quarters, carried at nearly the car's speed at first and let go into one broad trail; a
+// little stays at the tyres.
 //
 // One piece of points, always in the scene, and the graphics card flies them: a drop is written once, where it
 // left the tyre and how fast, and its arc, its fading and its size come from the clock in the points' program.
@@ -27,6 +32,8 @@ const DROPS = 70, SHEETS = 22, MIST = 34;      // a second from one wheel in a f
 const TAIL = 90;                  // a second thrown back by a driven wheel spinning hard in a full puddle
 const BURST = 10;                  // drops at once from a wheel entering a full puddle
 const TRAIL = 34;                  // billows of chasing spray a second from a rear wheel in water at 100 km/h (a front one half)
+const WHEEL_SHARE = 0.3;           // of those still thrown from the tyre itself; the rest is the car's own wake, below
+const WAKE = 100;                  // billows a second of the car's wake at 100 km/h with all four tyres wet
 const WK = WAKE_N / 4, WAKE_LIFE = 2, WAKE_STEP = 0.3;   // (a wheel's places kept for its wake: the one now and one every 0.3 s; how long a wake lasts)
 const GRIT_ROLL = 7, GRIT_SLIP = 34;      // handfuls of sand and stones a second from a wheel on gravel: rolling at speed, and sliding or spinning hard
 
@@ -238,6 +245,7 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
   // one before; and when it was last in water)
   const wkx = new Float32Array(WAKE_N), wkz = new Float32Array(WAKE_N), wkt = new Float32Array(WAKE_N).fill(-100), wkj = new Uint8Array(WAKE_N), wetAt = new Float32Array(4).fill(-100);
   let wakeOn = false;
+  let wakeWet = 0, wakeMud = false, owedWake = 0;      // (the car's wake of spray: how wet its tyres are together, earth in it)
   const rnd = Math.random;
   // (the wheel being worked on, for the throwers below: kept here, so nothing is made for them a frame)
   let wx = 0, wy = 0, wz = 0, wv = 0, wdeep = 0, wox = 0, woz = 0, cvx = 0, cvz = 0, cfx = 0, cfz = 0, csx = 0, csz = 0;
@@ -393,6 +401,7 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
     const ht = car.spec.track / 2, b = car.b ?? car.spec.wheelbase / 2;
     cvx = wvx; cvz = wvz; cfx = fx; cfz = fz; csx = sx; csz = sz; wv = v;
     const k = detail * (phone ? 0.45 : 1), fast = Math.min(1, Math.max(0, (v - V0) / 18));
+    wakeWet = 0; wakeMud = false;
     for (let w = 0; w < 4; w++) {
       const along = w < 2 ? car.a : -b, side = w & 1 ? 1 : -1;
       const x = car.x + fx * along + sx * side * ht, z = car.z + fz * along + sz * side * ht;
@@ -437,7 +446,9 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
         if (yy !== yy) yy = world.groundAt(x, z, car.y + 0.4) + 0.03;
         wy = yy;
         const sideways = Math.min(1, Math.abs(slide) / 6);
-        owed[w * 8 + 4] += TRAIL * wetSpray * (0.35 + 0.65 * quick) * quick * (w < 2 ? 0.5 + 0.5 * sideways : 1) * k * dt;
+        owed[w * 8 + 4] += WHEEL_SHARE * TRAIL * wetSpray * (0.35 + 0.65 * quick) * quick * (w < 2 ? 0.5 + 0.5 * sideways : 1) * k * dt;
+        wakeWet += wetSpray * (w < 2 ? 0.5 + 0.5 * sideways : 1);
+        if (surf === 2 || (surf === 0 && deep > 0.3)) wakeMud = true;
         let most = 4;
         while (owed[w * 8 + 4] >= 1 && most-- > 0) { owed[w * 8 + 4] -= 1; billow(wetSpray * (0.5 + 0.5 * quick), surf === 2 || (surf === 0 && deep > 0.3), w >= 2); }
         if (owed[w * 8 + 4] > 4) owed[w * 8 + 4] = 0;
@@ -463,5 +474,39 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
       }
       if (owed[w * 8] > 12) owed[w * 8] = 0;
     }
+    bodyWake(car, world, dt, k, v);
+  }
+
+  // the car's own wake of spray: from across the back and along the rear quarters, the trailing side most in a slide
+  function bodyWake(car, world, dt, k, v) {
+    const quick = Math.min(1, Math.max(0, (v - 4) / 18));
+    if (wakeWet < 0.1 || quick <= 0) { owedWake = 0; return; }
+    const wet = Math.min(1, wakeWet / 3);
+    owedWake += WAKE * wet * (0.35 + 0.65 * quick) * quick * k * dt;
+    if (owedWake < 1) return;
+    const ht = car.spec.track / 2, b = car.b ?? car.spec.wheelbase / 2, tail = b + 0.85, slide = car.vy || 0;
+    const trailing = slide > 0 ? -1 : 1, sideways = Math.min(1, Math.abs(slide) / 6);
+    const gy = world.groundAt(car.x - cfx * b, car.z - cfz * b, car.y + 0.4) + 0.03;
+    const grow = 0.75 + 0.5 * Math.min(1, v / 30);
+    let most = 6;
+    while (owedWake >= 1 && most-- > 0) {
+      owedWake -= 1;
+      let along, across, ox = 0, oz = 0;
+      if (rnd() < 0.62) {                 // (across the back, a little wider than the car)
+        const u = rnd() * 2 - 1;
+        along = -tail - rnd() * 0.4; across = u * (ht + 0.15);
+        ox = csx * u * 0.35; oz = csz * u * 0.35;
+      } else {                            // (along a rear quarter, from the rear arch back; the trailing side in a slide)
+        const side = rnd() < 0.5 + 0.4 * sideways ? trailing : -trailing, out = 0.25 + rnd() * 0.55;
+        along = -b + (rnd() - 0.35) * 1.4; across = side * (ht + 0.2 + rnd() * 0.15);
+        ox = csx * side * out; oz = csz * side * out;
+      }
+      const keep = 0.88 + 0.09 * rnd();
+      put(car.x + cfx * along + csx * across, gy + 0.12 + rnd() * 0.45, car.z + cfz * along + csz * across,
+        cvx * keep + ox + (rnd() - 0.5) * 0.6, 0.2 + rnd() * 0.45 + v * 0.01, cvz * keep + oz + (rnd() - 0.5) * 0.6,
+        (0.34 + rnd() * 0.26) * grow, 3 + (wakeMud ? 0.5 : 0) + 0.45 * wet * (0.6 + 0.4 * quick));
+      sprayed++;
+    }
+    if (owedWake > 6) owedWake = 0;
   }
 }

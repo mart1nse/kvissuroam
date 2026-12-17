@@ -805,7 +805,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   gravel's water and a puddle in the grass. A billow is drawn at the depth of its near side and held up by its swelling,
   or the road before its middle cut it in a hard line (the mist kind takes the same depth). And on gravel, wet or dry,
   handfuls of sand and stones (kind 4): a few rolling at speed, many spinning or sliding, thrown back by a spinning wheel
-  and out with a slide. The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
+  and out with a slide. Since 17 Dec most of the spray is the car's own wake, not the wheels' (he: "general mist following
+  the cars back and sides and not specifically coming from the wheels. as any mist will stay in the wake of the car"):
+  the tyres' wetness together (`wakeWet`) sends billows from across the whole back and along the rear quarters, the
+  trailing side most in a slide, at 0.88 to 0.97 of the car's speed (`bodyWake`, `WAKE`), and a tyre itself keeps
+  `WHEEL_SHARE` 0.3 of its own. The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
   0.03 ms of the page a frame, the same pool of points.
   And a tyre leaves its wake in the water (he, 17 Dec 2026: "when goinf through a pudde ... there should be some elemtn
   of the tire leaving amark in the puddle? it can close back up of course after a sec or two and get still again"): each

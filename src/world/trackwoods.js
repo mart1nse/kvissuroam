@@ -109,9 +109,10 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
   const ground = { heightAt };
   function* build() {
     const t0 = performance.now();
-    // metres from each cell within 84 m of the lap to its middle (the floor grows a little thicker near it, no log
-    // right by it; the floor's litter reaches out to the lap's edge from the woods), stamped round the lap's points
-    const dist = new Float32Array(NC * NC).fill(1e9), R = Math.ceil(84 / C);
+    // metres from each cell within 164 m of the lap to its middle (the floor grows a little thicker near it, no log
+    // right by it; the floor's litter reaches out to the lap's edge from the woods; the open fields' litter goes out to
+    // 160 m, `fieldReach` in woodfloor.js), stamped round the lap's points
+    const dist = new Float32Array(NC * NC).fill(1e9), R = Math.ceil(164 / C);
     for (const P of data.laps) {
       for (let k = 0; k < P.length; k += 3) {
         const px = P[k][0], pz = P[k][1], c0 = Math.floor((px - x0) / C), r0 = Math.floor((pz - z0) / C);

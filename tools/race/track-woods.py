@@ -8,7 +8,7 @@ you add the beautiful undergrowth layer that we added to rapla and pirita kose, 
 
 The plants are made on the page at its start, before DRIVE, so they need the woods and the ground's height along the whole
 lap before its map squares are loaded. So they are read here from the squares' files (<city data>/sec/*.kvs) once, and
-written as one picture, <city data>/<area>-woods.png, 4 m a pixel over the box of the area's laps and REACH + 40 m round:
+written as one picture, <city data>/<area>-woods.png, 4 m a pixel over the box of the area's laps and FIELD m round (Pirita: a fixed box):
   red   255 where a wood's floor is: trees standing close (at least DENSE stems in 20 by 20 m), no house within HOUSE m (a
         garden's trees are not a wood: Kose and Merivälja are lived in under their pines), and no road, path or water in
         the cell (the map's surface); the ground's program reads it as the floor's mask (WOOD in src/world/terrain.js)
@@ -37,11 +37,12 @@ AREA = sys.argv[1]
 DATA, LAPS, BOX, DENSE, HOUSE = AREAS[AREA]
 C = 4.0
 REACH = 80.0
+FIELD = 170.0                               # the open fields' litter reaches 160 m (fieldReach in woodfloor.js)
 P = np.concatenate([np.array(json.load(open(ROOT + f'src/race/{f}.json'))['pts'], float)[:, :2] for f in LAPS])
 if BOX:
     X0, Z0, W = BOX
 else:
-    lo, hi = P.min(0) - REACH - 40, P.max(0) + REACH + 40
+    lo, hi = P.min(0) - FIELD, P.max(0) + FIELD
     W = float(np.ceil(max(hi - lo) / 64) * 64)
     X0, Z0 = float(np.floor((lo[0] + hi[0] - W) / 2 / C) * C), float(np.floor((lo[1] + hi[1] - W) / 2 / C) * C)
 NC = int(W / C)

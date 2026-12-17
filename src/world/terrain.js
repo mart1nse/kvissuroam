@@ -65,11 +65,13 @@ export const WOOD = { tex: { value: null }, floor: { value: null }, mean: { valu
 // field's picture (WOOD.meadow, src/world/rpl/woodfloor.js) near the camera, in the photo's own shade. Reads uDetail,
 // uMeadow, uMeadowMean and uSunDir, which the program declares (FIELD_DECL where it does not have them).
 export const FIELD_GLSL = `
+// (1 a wild field; 0 a kept one, a pitch: no bare earth, molehills or flowers)
+float fWild = 1.0;
 vec3 fieldLitter(vec3 c, vec2 p, float dist) {
   float nA = texture2D(uDetail, p * 0.0011 + 0.21).r * 2.0 - 1.0, nB = texture2D(uDetail, p.yx * 0.0017 + 0.53).r * 2.0 - 1.0;
   float nC = texture2D(uDetail, p * 0.0047 + 0.77).r * 2.0 - 1.0, nD = texture2D(uDetail, p.yx * 0.00053 + 0.05).r * 2.0 - 1.0;
   float thatch = smoothstep(0.42, 0.72, 0.6 * nA + 0.4 * nD), clover = smoothstep(0.5, 0.75, nB) * (1.0 - thatch), fresh = smoothstep(0.55, 0.8, 1.0 - nA) * (1.0 - clover);
-  float worn = smoothstep(0.7, 0.86, 0.55 * nC + 0.45 * nB) * (1.0 - clover);
+  float worn = smoothstep(0.7, 0.86, 0.55 * nC + 0.45 * nB) * (1.0 - clover) * fWild;
   float fk = 1.0 - smoothstep(30.0, 85.0, dist);
   vec4 ma = texture2D(uMeadow, p / 3.0), mb = texture2D(uMeadow, mat2(0.8, 0.6, -0.6, 0.8) * p / 5.3 + 0.31);
   vec3 mf = mix(vec3(1.0), clamp(mix(ma.rgb, mb.rgb, 0.35) / uMeadowMean, 0.0, 2.2), 0.6 * fk);
@@ -86,7 +88,7 @@ vec3 fieldLitter(vec3 c, vec2 p, float dist) {
   // with a crumbled edge, lit on the sun's side)
   vec2 cid = floor(p / 9.0);
   vec3 hm = fract(sin(vec3(dot(cid, vec2(127.1, 311.7)), dot(cid, vec2(269.5, 183.3)), dot(cid, vec2(419.2, 371.9)))) * 43758.5453);
-  float moles = smoothstep(0.6, 0.75, nC) * smoothstep(0.35, 0.5, nD);
+  float moles = smoothstep(0.6, 0.75, nC) * smoothstep(0.35, 0.5, nD) * fWild;
   if (hm.x < 0.55 * moles) {
     vec2 dd = p - (cid + 0.2 + 0.6 * hm.yz) * 9.0;
     float rr = length(dd) / (0.3 + 0.22 * hm.y) + 0.35 * (crumb - 1.0);
@@ -96,7 +98,7 @@ vec3 fieldLitter(vec3 c, vec2 p, float dist) {
   }
   // (the seed heads and the last flowers: faded cream, pale straw yellow and a soft lilac, only in some
   // stretches, near the camera)
-  float flowers = smoothstep(0.5, 0.7, 0.5 * nB + 0.5 * (1.0 - nC)) * (1.0 - worn) * (1.0 - smoothstep(12.0, 40.0, dist));
+  float flowers = smoothstep(0.5, 0.7, 0.5 * nB + 0.5 * (1.0 - nC)) * (1.0 - worn) * (1.0 - smoothstep(12.0, 40.0, dist)) * fWild;
   float sp = max(ma.a, mb.a * 0.8) * flowers;
   float sh = fract(sin(dot(floor(p * 24.0), vec2(12.9898, 78.233))) * 43758.5453);
   vec3 spc = sh < 0.5 ? vec3(0.62, 0.58, 0.48) : sh < 0.8 ? vec3(0.6, 0.52, 0.3) : vec3(0.5, 0.44, 0.56);
@@ -107,7 +109,8 @@ vec3 fieldLitter(vec3 c, vec2 p, float dist) {
 export const FIELD_DECL = 'uniform sampler2D uDetail;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform vec3 uSunDir;\n';
 // the uniforms another program needs for it (the detail sheet is put here when the ground is made)
 export const FIELD_U = { uDetail: { value: null }, uMeadow: WOOD.meadow, uMeadowMean: WOOD.mmean, uSunDir: { value: SUN }, uField: WOOD.field, uFieldOk: WOOD.ok };
-// a plain (Lambert) material of a field of grass laid by hand: the same litter where its geometry's `aField` says (0 to 1),
+// a plain (Lambert) material of a field of grass laid by hand: the same litter where its geometry's `aField` says (0 to 1;
+// under 0 a kept field, a pitch, its weight the value's size: no bare earth, molehills or flowers there),
 // once the field's picture is made (one program for all such materials: their key is the same)
 export function fieldLitterOn(material) {
   material.onBeforeCompile = (sh) => {
@@ -117,7 +120,7 @@ export function fieldLitterOn(material) {
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvFw = aField;\nvFxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vFw;\nvarying vec2 vFxz;\nuniform float uField;\nuniform float uFieldOk;\n' + FIELD_DECL + FIELD_GLSL)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vFw * uFieldOk > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, fieldLitter(diffuseColor.rgb, vFxz, length(vViewPosition)), vFw * uField);');
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (vFw != 0.0 && uFieldOk > 0.0) { fWild = step(0.0, vFw); diffuseColor.rgb = mix(diffuseColor.rgb, fieldLitter(diffuseColor.rgb, vFxz, length(vViewPosition)), abs(vFw) * uField); }');
   };
   material.customProgramCacheKey = () => 'fieldlitter';
   return material;

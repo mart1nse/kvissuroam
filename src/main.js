@@ -2903,7 +2903,7 @@ async function boot() {
     e.stopPropagation();
     if (best.id) watch.start(best.id); else watch.stop();
   });
-  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null });
+  SPOTS = PARNU ? parnuSpots({ audru: circuitPose || startPose }) : RAPLA ? raplaSpots({ kart: circuitPose || startPose }) : TALLINN ? TLN_SPOTS : tartuSpots({ toome: startPose, raadi: stage?.start || null, drag: drag ? (([x, z]) => ({ x, z, to: DRAG_FRAME.at(60, 0) }))(DRAG_FRAME.at(-6, 0)) : null });
   bigmap = createBigMap(world, {
     onPick: dropAt, onClose: closeMap,
     spots: SPOTS, onSpot: (s) => dropAt(s.x, s.z, s),     // the named spots (src/world/tln/spots.js, src/world/spots.js, src/world/prn/spots.js)
@@ -3959,10 +3959,11 @@ function switchCity(btn, city) {
   offTo(to, '', CITY_LAP[to]);
 }
 
-// the TOOMEMÄGI (PIRITA-KOSE) and MAJORAADI buttons, and Tartu's map spots of the same names (src/world/spots.js)
+// the TOOMEMÄGI (PIRITA-KOSE) and MAJORAADI buttons, and Tartu's map spots of the same names and Ülenurme's (src/world/spots.js)
 function trackStart(which) {
   if (which === 'toome') { if (PARNU) goCircuit(); else goHome(); if (mode === 'drive') tyrePending = { k: 'road', t: performance.now() }; }
   else if (which === 'raadi' && mode === 'drive' && stage) { raceMode?.out('map'); stage.goStart(); tyrePending = { k: 'gravel', t: performance.now() }; }
+  else if (which === 'drag') goDrag();             // (Tartu's Ülenurme spot: onto a free lane's line, as the ÜLENURME button)
 }
 
 // The Pirita velodrome's own spot (Martin 1 Dec 2026: "Create a spawn place to the opposite striaght of the

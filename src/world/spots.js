@@ -9,6 +9,9 @@
 //  - ERM: on the old airfield's runway 500 m out from the foot of the museum's roof plates at the east end, in line
 //    with the south wing's plates (between the low blocks in front of them), facing up them: a straight run up the
 //    plates and along the roof to its high west edge (src/world/erm.js, the jump's distance src/world/ermjump.js).
+//  - Ülenurme (Martin, 17 Dec 2026: "tartu map could use a poi for ülenurme"): the drag strip on the airport's runway,
+//    its star on the start line (`go: 'drag'`: onto a free lane's line as the ÜLENURME button puts the car, road tyres);
+//    only while the strip is on (`?drag=0` off).
 // Each has a small picture, public/spots/<id>.webp (384x216, tools/spot-shots.mjs makes them again).
 import { ermAt, SE as ERM_FOOT } from './ermroof.js';
 
@@ -18,13 +21,15 @@ const ERM_WING = 27;          // the south wing's plates, between the low blocks
 const img = (id) => `${import.meta.env.BASE_URL}spots/${id}.webp`;
 const yawTo = (s) => Math.atan2(s.to[0] - s.x, -(s.to[1] - s.z));
 
-// toome: the lap's start pose ({ x, z, yaw }); raadi: the stage's (null when the stage is off)
-export function tartuSpots({ toome, raadi }) {
+// toome: the lap's start pose ({ x, z, yaw }); raadi: the stage's (null when the stage is off); drag: the drag strip's
+// start line between its lanes and a point down the strip ({ x, z, to }; null when the strip is off)
+export function tartuSpots({ toome, raadi, drag = null }) {
   const ahead = (p, d) => [p.x + Math.sin(p.yaw) * d, p.z - Math.cos(p.yaw) * d];
   const [ex, ez] = ermAt(ERM_FOOT + 500, ERM_WING);
   const list = [
     { id: 'toome', name: 'Toomemägi', sub: 'Lap start', x: toome.x, z: toome.z, to: ahead(toome, 40), go: 'toome' },
     raadi && { id: 'raadi', name: 'Majoraadi', sub: 'Rally stage start', x: raadi.x, z: raadi.z, to: ahead(raadi, 40), go: 'raadi' },
+    drag && { id: 'drag', name: 'Ülenurme', sub: 'Drag strip', x: drag.x, z: drag.z, to: drag.to, go: 'drag' },
     { id: 'erm', name: 'ERM', sub: 'Up the roof from the runway', x: ex, z: ez, to: ermAt(ERM_FOOT, ERM_WING) },
   ].filter(Boolean);
   return list.map((s) => ({ ...s, yaw: yawTo(s), img: img(s.id) }));

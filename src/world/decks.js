@@ -49,8 +49,10 @@ export function deckTopGeometry(world, x0, z0, size, top = null) {
         const v = [at(e0, a, u0, j), at(e0, a, u1, j + 1), at(e1, b, u0, j), at(e1, b, u1, j + 1)];
         for (const k of [0, 2, 1, 1, 2, 3]) {
           pos.push(v[k][0], v[k][1] + LIFT, v[k][2]);
-          if (lt) uv.push((v[k][0] - top[0]) / (top[2] - top[0]) + 2, 1 - (v[k][2] - top[1]) / (top[3] - top[1]));
-          else uv.push((v[k][0] - x0) / size, 1 - (v[k][2] - z0) / size);
+          // (every top's u four more again, so the ground shader knows a span from the ground under it: the river's
+          // banks, terrain.js SHORE, are the ground's, not a bridge's)
+          if (lt) uv.push((v[k][0] - top[0]) / (top[2] - top[0]) + 6, 1 - (v[k][2] - top[1]) / (top[3] - top[1]));
+          else uv.push((v[k][0] - x0) / size + 4, 1 - (v[k][2] - z0) / size);
         }
       }
     }

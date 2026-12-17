@@ -5120,6 +5120,16 @@ let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1;
 // build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
 // frame). Counted, one refresh the browser did not hand over put the next drawing a whole refresh late, a picture
 // shown three refreshes; now a refresh comes in late, it is drawn: a drawing when half a refresh is left to its time.
+// The garage and the menus at some 30 pictures a second on a computer (the night's ideas, Martin 17 Dec 2026: "menus 30
+// fps"; `?menu30=0` every refresh): the drone over the town behind the garage needs no more, and the card and the fans
+// rest. Only while nothing is queued, sent ahead or being made ready, so the start's work behind the garage goes at the
+// full rate; the graphics level does not judge those frames (see gfx.hold below).
+const MENU30 = !isTouch && params.get('menu30') !== '0';
+let menuSlow = false;
+function menuEvery() {
+  menuSlow = MENU30 && mode === 'menu' && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
+  return menuSlow ? Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
+}
 function skipRefresh(ts, every, per) {
   if (every > 1 && ts - rafDrawn < per * (every - 0.5)) return true;
   rafDrawn = ts;
@@ -5398,7 +5408,7 @@ function frame(ts) {
     : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
   // (a steady rate, src/pace.js: the refreshes each picture stays, counted from the screen's own refresh, not from the
   // calls' mean, which a device that misses refreshes makes longer)
-  const every = steadyPace.every(baseEvery);
+  const every = Math.max(steadyPace.every(baseEvery), menuEvery());
   paceBase = baseEvery;
   if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : rafMs)) return;
   const t0 = performance.now();
@@ -5904,7 +5914,7 @@ function frame(ts) {
 
   // ---- graphics quality follows the measured frame rate (src/quality.js)
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
-  if (settle > 0 || intro?.fixed || still || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
+  if (settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;

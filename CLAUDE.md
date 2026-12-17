@@ -205,6 +205,10 @@ enough to make that happen at DRIVE.
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time") Which refreshes are drawn on a fast
   screen goes by the clock (`skipRefresh`), not by counting them: counted, one refresh the browser did not hand over
   left a picture up three refreshes instead of two, one in twenty at 120 Hz with one refresh in forty missed.
+- The garage and the menus at some 30 pictures a second on a computer (`menuEvery` in `src/main.js`; `?menu30=0` every
+  refresh; Martin, 17 Dec 2026, of the night's ideas: "menus 30 fps"): only while nothing is queued, sent ahead
+  (`cardQueue`) or made ready, so the start's work behind the garage keeps the full rate; the graphics level does not
+  judge those frames. Driving is untouched.
 - A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 40, 30; Martin, 15 Dec 2026): pictures held
   for the same number of refreshes read smoother than a higher rate that jumps. AUTO gives every picture one refresh
   more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing

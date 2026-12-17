@@ -39,8 +39,10 @@ import { createVeloLine } from './veloline.js';
 import { veloSheen, VELO_SHEEN } from './velosheen.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { RICH_TALLINN } from '../../city.js';
-import { fieldLitterOn } from '../terrain.js';
+import { fieldLitterOn, lawnFloorOn } from '../terrain.js';
 import { TRACK_WOODS } from '../trackwoods.js';
+// the laid lawns round the velodrome take the lap's floor as the ground under them would (lawnFloorOn in terrain.js)
+const laidLawn = (m) => (RICH_TALLINN && TRACK_WOODS ? lawnFloorOn(m) : m);
 // (Rapla's tall grass on the field: the richer look only)
 const VELO_GRASS = RICH_TALLINN && typeof location !== 'undefined' && !/[?&]tallgrass=0/.test(location.search);
 import { buildArch } from '../../race/arch.js';
@@ -874,7 +876,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         g.setAttribute('uv', new THREE.Float32BufferAttribute(guv, 2));
         g.setAttribute('color', new THREE.Float32BufferAttribute(gcol, 3));
         g.setIndex(gi); g.computeVertexNormals(); g.computeBoundingSphere();
-        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+        const m = new THREE.Mesh(g, laidLawn(new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
         m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'velodrome bank';
         group.add(m); owned.push(g, m.material);               // (the grass picture is shared: not ours to free)
       }
@@ -1556,7 +1558,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true }));
+    const m = new THREE.Mesh(g, laidLawn(new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true })));
     m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'velodrome gap fill';
     group.add(m); owned.push(g, m.material);                // (the grass picture is shared: not ours to free)
   }
@@ -1858,6 +1860,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         g.setAttribute('color', new THREE.Float32BufferAttribute(t.gc, 3));
         g.setIndex(t.gi); g.computeVertexNormals(); g.computeBoundingSphere();
         const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t.grass ? lawnTex() : null, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        if (t.grass) laidLawn(m.material);
         m.receiveShadow = true; m.matrixAutoUpdate = false;
         group.add(m); owned.push(g, m.material);
       }
@@ -1881,7 +1884,7 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         g.setAttribute('color', new THREE.Float32BufferAttribute(gq.flatMap(() => [1.04, 1.0, 0.9]), 3));
         g.setIndex(facing(gq[0], gq[1], gq[2], UP) ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
         g.computeVertexNormals(); g.computeBoundingSphere();
-        const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        const m = new THREE.Mesh(g, laidLawn(new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
         m.receiveShadow = true; m.matrixAutoUpdate = false;
         group.add(m); owned.push(g, m.material);
       }

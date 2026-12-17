@@ -125,6 +125,49 @@ export function fieldLitterOn(material) {
   material.customProgramCacheKey = () => 'fieldlitter';
   return material;
 }
+// The hand-laid lawns and verges (streetkit.js's `lawn` and `verge`: a sheet of the shared grass picture over the ground)
+// take the floor the ground under them would have (Martin, 17 Dec 2026, at Toomemägi: "add the beautiful undergrowth
+// grass also to the parts where the previous grass was painted on? (old one between the sidewalk and cobbled road. new
+// one to the right of the sidewalk under the trees"): the same floor mask (WOOD), the wood's litter where its red and
+// green say, the open field's where its blue says, in the same colours at the sheet's own shade. One program for all
+// such sheets (their key is the same), uniforms only; nothing where no mask lies.
+const LAWN_U = { ...FIELD_U, uWood: WOOD.tex, uWoodFloor: WOOD.floor, uWoodMean: WOOD.mean, uWoodRect: WOOD.rect, uWoodOpen: WOOD.open };
+export function lawnFloorOn(material) {
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, LAWN_U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vLxz;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvLxz = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vLxz;\nuniform float uField;\nuniform float uFieldOk;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\n' + FIELD_DECL + FIELD_GLSL)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if (uWoodRect.z > 0.0 && uWoodRect.w > 0.0) {
+        vec2 wuv = (vLxz - uWoodRect.xy) * uWoodRect.z;
+        if (wuv.x > 0.0 && wuv.x < 1.0 && wuv.y > 0.0 && wuv.y < 1.0) {
+          vec3 wm3 = texture2D(uWood, wuv).rgb;
+          float dist = length(vViewPosition);
+          // (the open field's litter where the mask's blue is, as on the ground)
+          float mw = wm3.b * uField * uFieldOk * (1.0 - wm3.r) * uWoodRect.w;
+          if (mw > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, fieldLitter(diffuseColor.rgb, vLxz, dist), mw);
+          // (the wood's floor, and carried out from its edge over the open ground)
+          float wo = min(1.0, wm3.g * uWoodOpen) * (1.0 - wm3.r);
+          float wd = (wm3.r + wo) * uWoodRect.w * (1.0 - smoothstep(45.0, 95.0, dist));
+          if (wd > 0.0) {
+            vec3 fa = texture2D(uWoodFloor, vLxz / 4.0).rgb, fb = texture2D(uWoodFloor, mat2(0.8, 0.6, -0.6, 0.8) * vLxz / 6.7 + 0.31).rgb;
+            vec3 fl = mix(fa, fb, 0.35) / uWoodMean;
+            float pk = texture2D(uDetail, vLxz * 0.0042 + 0.13).r * 2.0 - 1.0, pk2 = texture2D(uDetail, vLxz * 0.0019 + 0.71).r * 2.0 - 1.0;
+            vec3 tintW = mix(vec3(1.0), vec3(0.8, 1.12, 0.62), smoothstep(0.55, 0.85, pk)) * mix(vec3(1.0), vec3(1.25, 0.95, 0.62), smoothstep(0.6, 0.9, pk2));
+            vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+            vec3 own = fl * uWoodMean * clamp(dot(diffuseColor.rgb, LW) / dot(uWoodMean, LW), 0.35, 2.2);
+            float ow = wo / max(wm3.r + wo, 1e-3);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * clamp(fl, 0.0, 3.0), own, mix(0.75, 0.4, ow)) * tintW, mix(0.85, 0.75, ow) * wd);
+          }
+        }
+      }`);
+  };
+  material.customProgramCacheKey = () => 'lawnfloor';
+  return material;
+}
 // The tyres' wakes through standing water (Martin, 17 Dec 2026: "when goinf through a pudde (like in rapla kart), there
 // should be some elemtn of the tire leaving amark in the puddle? it can close back up of course after a sec or two and
 // get still again"): the last places of each wheel, WAKE_N points (x, z, age in s, 1 where it is joined to the point

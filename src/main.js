@@ -14,7 +14,7 @@ import { MIST_LIGHT } from './world/mistlight.js';
 import { createSkyClouds } from './world/skyclouds.js';
 import { createLook, DOF } from './look.js';
 import { LED_LOOK } from './fogblack.js';
-import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE } from './reflect.js';
+import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE, CAR_LIFT } from './reflect.js';
 import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
 import { createTerrain, SHEEN, DAMP, WOOD, GREEN, SHORE } from './world/terrain.js';
@@ -1383,6 +1383,8 @@ function applyFx() {
   // come after the frame has given up its sharpness, 92 and 85 %: `fx` 1 is every rung at the effects' full measure.)
   fxReflect = k === 1 && (l.shadow >= (isTouch ? 1024 : MIRROR_FADE ? 0 : 2048) || params.get('reflect') === '1');
   mirrorLite = isTouch || l.shadow >= 2048 ? 1 : l.shadow > 0 ? 0.5 : 0.25;
+  // (the clear coat lifted on a rung without the sun's shadow, where the car stands in full sun everywhere: CAR_LIFT in src/reflect.js)
+  CAR_LIFT.value = l.shadow > 0 || params.get('carlift') === '0' ? 1 : +(params.get('carlift') || 1.7);
   mirrorRate();
   audio.setLite(k < 0.5);
   terrain?.setCoarse(coarseStep());

@@ -7,9 +7,10 @@
 //   - the tower (64 m, 4.5 m in from the east end): the octagonal shaft over the roof, two tiers of slit windows, the
 //     corbelled top and the gallery, the open lantern, the two bulbs of the late Renaissance spire, the needle and
 //     Vana Toomas with his flag on the top;
-//   - the Christmas market (?xmas=0 hides it): the spruce in the middle with warm lights and red baubles, about forty
-//     pine huts with burgundy roofs in two rings round it, the aisle between them wide enough to drive, garlands of
-//     green with bulbs along every eave, and strings of bulbs from ten poles to the tree.
+//   - the Christmas market (?xmas=0 hides it): the spruce in the middle with warm lights and red baubles, 28 pine huts
+//     with burgundy roofs in two rings round it (36 until 17 Dec 2026, the outer rows thinned), the aisle between them
+//     wide enough to drive, each hut in detail (src/world/markethut.js: boards, counter, striped awning, lit goods,
+//     garland swags, lanterns) as copies of one model, and strings of bulbs from ten poles to the tree.
 // Built in steps through the work queue when the car comes within 450 m; the huts, poles and the tree's fence are
 // solid from the start.
 import * as THREE from 'three';
@@ -17,6 +18,7 @@ import { Parts } from '../../race/landmarks.js';
 import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { xmasTree } from '../xmastree.js';
+import { marketHuts } from '../markethut.js';
 
 // the town hall's front on the square: its east corner, its west corner (the square on the left going west)
 const EAST = [-5686.1, 2967.0], WEST = [-5721.4, 2955.6], DEPTH = 15.4;
@@ -66,17 +68,19 @@ function huts() {
     out.push([x, z, Math.atan2(ux * fa + nx * fb, uz * fa + nz * fb)]);
   };
   // a row from a0 to a1 at b (or, across, from b0 to b1 at a), a gap of `gap` in its middle, `corner` clear at the ends
-  const row = (from, to, at, along, face, gap, corner) => {
-    const len = to - from - corner * 2, n = Math.floor((len - gap) / 2 / (HUT_W + 0.15));
+  const row = (from, to, at, along, face, gap, corner, most = 99, apart = 0.15) => {
+    const len = to - from - corner * 2, n = Math.min(most, Math.floor((len - gap) / 2 / (HUT_W + apart)));
     for (const side of [-1, 1]) for (let k = 0; k < n; k++) {
-      const t = (from + to) / 2 + side * (gap / 2 + (HUT_W + 0.15) * (k + 0.5));
+      const t = (from + to) / 2 + side * (gap / 2 + (HUT_W + apart) * (k + 0.5));
       along ? put(t, at, face[0], face[1]) : put(at, t, face[0], face[1]);
     }
   };
   row(-8.5, 8.5, 8.2, true, [0, 1], 5, 1.2); row(-8.5, 8.5, -8.2, true, [0, -1], 5, 1.2);
   row(-7.5, 7.5, 9.6, false, [1, 0], 5, 0.4); row(-7.5, 7.5, -9.6, false, [-1, 0], 5, 0.4);
-  row(-21, 21, 16.2, true, [0, -1], 7, 3); row(-21, 21, -17.5, true, [0, 1], 7, 3);
-  row(-15, 14, 22.5, false, [-1, 0], 7, 1.5); row(-15, 14, -22, false, [1, 0], 7, 1.5);
+  // the outer rows thinned (Martin, 17 Dec 2026: "remove a few of them"): three a half along the long sides, two on
+  // the short ones, with room between them
+  row(-21, 21, 16.2, true, [0, -1], 7, 3, 3, 0.7); row(-21, 21, -17.5, true, [0, 1], 7, 3, 3, 0.7);
+  row(-15, 14, 22.5, false, [-1, 0], 7, 1.5, 2, 0.9); row(-15, 14, -22, false, [1, 0], 7, 1.5, 2, 0.9);
   return out;
 }
 // ten poles for the strings of bulbs, just outside the outer rows
@@ -107,7 +111,7 @@ export function raeplatsClear(data) {
 export function createRaeplats(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
-  const HUTS = XMAS ? huts() : [];
+  const HUTS = XMAS ? huts() : [], kit = marketHuts({ W: HUT_W, D: HUT_D });
   if (XMAS) {
     const solids = HUTS.map(([x, z, yaw]) => ({ x, z, yaw, hx: HUT_W / 2, hz: HUT_D / 2 + 0.1 }));
     for (const [x, z] of POLES) solids.push({ x, z, yaw: 0, hx: 0.14, hz: 0.14 });
@@ -233,37 +237,11 @@ export function createRaeplats(scene, world, { shadows = true } = {}) {
       const ty = Math.min(h(TREE[0] - 3, TREE[1]), h(TREE[0] + 3, TREE[1]), h(TREE[0], TREE[1] - 3), h(TREE[0], TREE[1] + 3));
       xmasTree(p, glow, TREE[0], ty, TREE[1], { top: 17.5, R0: 4.5, seed: 41, baubles: 0xd8323e });
       yield;
-      // one hut's sloped roof halves, gable ends and a garland bulb, shared
-      const rise = 0.8, run = HUT_D / 2 + 0.5, slope = Math.atan2(rise, run), len = Math.hypot(rise, run);
-      const roofF = new THREE.BoxGeometry(HUT_W + 0.4, 0.07, len).rotateX(slope).translate(0, rise / 2, run / 2);
-      const roofB = new THREE.BoxGeometry(HUT_W + 0.4, 0.07, len).rotateX(-slope).translate(0, rise / 2, -run / 2);
-      const eave = rise * (1 - HUT_D / 2 / run);
-      const gable = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-HUT_D / 2, 0), new THREE.Vector2(HUT_D / 2, 0), new THREE.Vector2(HUT_D / 2, eave), new THREE.Vector2(0, rise), new THREE.Vector2(-HUT_D / 2, eave)])).rotateY(Math.PI / 2);
-      const bulb = new THREE.OctahedronGeometry(0.07, 0);
-      HUTS.forEach(([x, z, yaw], k) => {
-        const y = Math.min(h(x - 1.4, z), h(x + 1.4, z), h(x, z - 1.2), h(x, z + 1.2)) - 0.05;
-        const c = Math.cos(yaw), sn = Math.sin(yaw), Q = (dx, dz) => [x + c * dx + sn * dz, z - sn * dx + c * dz];
-        const bx = (w, hh, d, hex, dx, y0, dz, parts = p) => { const [qx, qz] = Q(dx, dz); parts.box(w, hh, d, hex, qx, y + y0 + hh / 2, qz, yaw); };
-        const wall = COL.pine[k % 3], roof = COL.roof[(k * 7) % 3], W = HUT_W, D = HUT_D;
-        bx(W, 0.25, D, 0x8a6a56, 0, 0, 0);                                                   // the floor on its sleepers
-        bx(W, 2.2, 0.08, wall, 0, 0.25, -D / 2 + 0.04);                                      // back
-        for (const sx of [-1, 1]) bx(0.08, 2.2, D, wall, sx * (W / 2 - 0.04), 0.25, 0);     // sides
-        bx(W, 0.85, 0.08, wall, 0, 0.25, D / 2 - 0.04);                                      // under the counter
-        bx(W + 0.1, 0.06, 0.45, 0xc99c6a, 0, 1.1, D / 2 - 0.1);                              // the counter
-        bx(W, 0.32, 0.08, 0xf3e6c8, 0, 2.13, D / 2 - 0.04);                                  // the sign board
-        for (const sz of [-1, 1]) bx(W, eave, 0.08, wall, 0, 2.45, sz * (D / 2 - 0.04));      // up to the roof, front and back
-        for (const sx of [-1, 1]) bx(0.1, 2.2, 0.1, wall, sx * (W / 2 - 0.05), 0.25, D / 2 - 0.05);
-        bx(W - 0.3, 0.95, 0.05, COL.warm, 0, 1.15, -D / 2 + 0.12, glow);                    // the lit wares at the back
-        for (let j = 0; j < 4; j++) bx(0.42, 0.18, 0.3, [0xd8323e, 0xf6e7c4, 0x8a5a3c, 0xe8a23a][(j + k) % 4], -1.05 + j * 0.7, 1.16, D / 2 - 0.2);
-        const [rx, rz] = Q(0, 0);
-        p.add(roofF, roof, rx, y + 2.45, rz, yaw); p.add(roofB, roof, rx, y + 2.45, rz, yaw);
-        for (const sx of [-1, 1]) { const [gx, gz] = Q(sx * (W / 2 - 0.02), 0); p.add(gable, wall, gx, y + 2.45, gz, yaw); }
-        // the garland along the front eave, bulbs on it
-        bx(W + 0.3, 0.16, 0.16, COL.garland, 0, 2.3, D / 2 + 0.45);
-        for (let j = 0; j < 9; j++) { const [gx, gz] = Q(-W / 2 + 0.1 + j * (W - 0.2) / 8, D / 2 + 0.55); glow.add(bulb, j % 4 === 3 ? 0xff7b6b : COL.lamp, gx, y + 2.33 + (j % 2) * 0.08, gz); }
-      });
+      // the huts: copies of one hut in three looks (src/world/markethut.js), drawn from within 260 m of the market
+      yield* kit.place(group, HUTS.map(([x, z, yaw], k) => [x, Math.min(h(x - 1.4, z), h(x + 1.4, z), h(x, z - 1.2), h(x, z + 1.2)) - 0.05, z, yaw, (k * 7) % 3]), { shadows, within: 260, near: 70 });
       yield;
       // strings of bulbs from the poles to the tree, sagging
+      const bulb = new THREE.OctahedronGeometry(0.07, 0);
       const tyre = (a) => [TREE[0] + Math.cos(a) * 2.7, TREE[1] + Math.sin(a) * 2.7];
       for (const [x, z] of POLES) {
         const y = h(x, z);
@@ -273,7 +251,7 @@ export function createRaeplats(scene, world, { shadows = true } = {}) {
         const n = Math.round(Math.hypot(ex - x, ez - z) / 0.75);
         for (let j = 1; j < n; j++) { const t = j / n; glow.add(bulb, j % 5 === 0 ? 0xffd9a0 : COL.lamp, x + (ex - x) * t, y + 7.1 + (ey - y - 7.1) * t - 1.7 * 4 * t * (1 - t), z + (ez - z) * t); }
       }
-      for (const g of [roofF, roofB, gable, bulb]) g.dispose();
+      bulb.dispose();
     }
     yield 'frame';
     const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));

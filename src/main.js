@@ -892,7 +892,7 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     lcA = lcCover( cameraPosition, lcRay / max( lcLen, 1e-3 ), 0.0, lcLen ) * ( 1.0 - fogFactor );
   }` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`);
-// The fog's steps' planes (z: metres driven along the heading, kept under 24), read by the fog shadows' shells and
+// The fog's steps' planes (z: metres driven along the heading, kept under 72; x: 1 for the fog shadows' four shells), read by the fog shadows' shells and
 // the sky's rays: one uniform every material shares (`fogPatch`). Its patchy fog went on 16 Dec 2026 (Martin: "i have
 // turned it down everywhere and it can be fully removed").
 const FOG_PATCH = { x: 0, y: 0, z: 0 };
@@ -964,7 +964,10 @@ if (HAZE) {
     // rays!"). A shell gives every way out of the camera the same reads whichever way it looks; the shells move back by
     // the metres driven as the planes did. Eight of them 9 m apart where six stood 12 m apart.)
     float fsC = 1.0, fsDeep = fsLen;
-    float fsZ0 = 2.25 * ( fsQ.x + 2.0 * fsQ.y ) + 1.125 - mod( fogPatch.z, 9.0 ), fsLit = 0.0, fsWs = 0.0;
+    // (on the middle graphics levels four shells 18 m apart, fogPatch.x 1: half the reads, the same reach; the night's
+    // ideas, Martin 17 Dec 2026: "fewer fog-shadow shells mid rungs")
+    float fsS = fogPatch.x > 0.5 ? 18.0 : 9.0;
+    float fsZ0 = fsS * 0.25 * ( fsQ.x + 2.0 * fsQ.y ) + fsS * 0.125 - mod( fogPatch.z, fsS ), fsLit = 0.0, fsWs = 0.0;
     // (each step reads the shadow a little to the side, a disc of some 0.8 m across the sun's way turned a step at a time,
     // so the four pixels of a block and the six steps take 24 places of it: the leaves' fine dapple, a few centimetres
     // in the shadow's picture, read at 24 points along a way of 70 m, lit one pixel's way and not its neighbour's, and
@@ -980,11 +983,12 @@ if (HAZE) {
     // mean stays outside any branch, the reads alone are skipped. The night's optimizations, 16 Dec 2026.)
     float fsNeed = fogFactor >= 0.01 || lcA > 0.0 ? 1.0 : 0.0;
     for ( int i = 0; i < 8; i ++ ) {
-      float z = fsZ0 + 9.0 * float( i );
-      float w = fsNeed * smoothstep( 0.0, 9.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 9.0 + 0.5, 0.0, 1.0 );
+      if ( fsS > 9.0 && i >= 4 ) break;
+      float z = fsZ0 + fsS * float( i );
+      float w = fsNeed * smoothstep( 0.0, 9.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / fsS + 0.5, 0.0, 1.0 );
       if ( w <= 0.0 ) continue;
       vec3 c = mix( fsA, fsB, min( z / fsC / max( fsLen, 1.0 ), 1.0 ) );
-      float fsAng = 0.785 * float( i );
+      float fsAng = 0.785 * fsS / 9.0 * float( i );
       c.xy += mat2( cos( fsAng ), sin( fsAng ), - sin( fsAng ), cos( fsAng ) ) * fsSide;
       #ifdef USE_REVERSED_DEPTH_BUFFER
       c.z += 0.0015;
@@ -1075,14 +1079,15 @@ function skyRaysPut() {
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
 // the haze of the place round (x, z) for this frame's camera, once a frame
 // The patchy fog's steps stand on planes across the camera's level heading that stay where they are as the camera goes
-// forward: the metres it went along its heading since the last frame move them back (FOG_PATCH.z, kept under 24). Read
+// forward: the metres it went along its heading since the last frame move them back (FOG_PATCH.z, kept under 72, a
+// whole number of every step that reads it: under 24 the 9 m shells jumped 6 m each 24 m driven, 17 Dec 2026). Read
 // off the world's coordinates in the program instead, a turn of half a degree two or three kilometres from the map's
 // middle swept them a whole step (Martin, 16 Dec 2026, on Toomemägi: "some blinking happening").
 function fogOdo() {
   const p = camera.position, e = camera.matrixWorld.elements, hl = Math.hypot(e[8], e[10]) || 1;
   if (fogWas) {
     const dx = p.x - fogWas.x, dz = p.z - fogWas.z;
-    if (dx * dx + dz * dz < 2500) FOG_PATCH.z = (((FOG_PATCH.z - (dx * e[8] + dz * e[10]) / hl) % 24) + 24) % 24;
+    if (dx * dx + dz * dz < 2500) FOG_PATCH.z = (((FOG_PATCH.z - (dx * e[8] + dz * e[10]) / hl) % 72) + 72) % 72;
     fogWas.x = p.x; fogWas.z = p.z;
   } else fogWas = { x: p.x, z: p.z };
 }
@@ -1313,6 +1318,7 @@ function applyFx() {
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
   LOW_AT.z = lowFx ? 1 : 0;
   fogShadeOn = k >= 0.6 && l.shadow > 0 && !isTouch; fogShadePut();      // (the trees' shadows in the fog: a computer's, with the sun's shadow)
+  FOG_PATCH.x = k < 1 && params.get('fogshells') !== '8' ? 1 : 0;      // (under full effects four shells, not eight: ?fogshells=8 eight)
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
   // (a computer's mirror is kept on the rung with the lighter shadow too, at half its rounds, and on the rung without the

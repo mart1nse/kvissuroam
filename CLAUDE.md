@@ -1067,7 +1067,8 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   `?dapple=0` without; he, with a photo of a forest road in dappled light: "should they leave distinct contrasty patterns
   on the road / surface too where they reach to?", and "lets try"): on a computer with the sun's shadow the ground reads
   the shadow picture four times 2.5 m round each pixel, and a lit fleck with shade round it takes more of the sun, warmer,
-  and the shade there less of the sky; nothing on open ground lit all round. And the low clouds' shadows, phones too: the
+  and the shade there less of the sky; nothing on open ground lit all round. It fades in from the shadow box's edge and
+  from 58 to 28 m off (he, at Pirita at speed: "could use a bit of a fade in ... currently comes with patches"). And the low clouds' shadows, phones too: the
   12 clouds nearest whose shadow falls within 420 m (`shadows` in skyclouds.js, along the light that casts the shadows)
   as soft broken spots on the ground, drifting with them. The look's `dapple` SUN DAPPLE and `cshade` CLOUD SHADOWS
   (1 as it stands, 0 off) scale each. Lines in the ground's program, no program more.

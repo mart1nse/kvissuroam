@@ -908,7 +908,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(-0.3 * gR, gR), gSc.z));
               gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z));
-              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25);
+              // (faded in from the shadow's box's edge and with distance, so a stretch of wood coming into the box at speed
+              // takes its dapple slowly, not as a patch: Martin, 17 Dec 2026, at Pirita, "perhaps could use a bit of a fade in")
+              float gEd = min(min(gSc.x, 1.0 - gSc.x), min(gSc.y, 1.0 - gSc.y));
+              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25) * smoothstep(0.03, 0.22, gEd) * (1.0 - smoothstep(28.0, 58.0, length(vViewPosition)));
               float gFl = gSun * gK, gSh = (1.0 - gSun) * gK;
               reflectedLight.directDiffuse *= (1.0 + 0.9 * gFl) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, gFl));
               reflectedLight.indirectDiffuse *= 1.0 - 0.32 * gSh;

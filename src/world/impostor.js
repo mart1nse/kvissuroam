@@ -10,6 +10,18 @@
 // the dark inside of a crown is baked into the colour.
 import * as THREE from 'three';
 
+// Clear a render target to a colour with no cover. three.js's setClearColor(c, 0) premultiplies the colour by its alpha
+// on a page drawn with premultiplied alpha, so the "fill" came out black, and every picture baked this way mixed black
+// into its edges when it was read between texels or from a smaller copy: a dark outline round every flat tree (Martin,
+// 17 Dec 2026: "some trees have fairly contrasty edges"). So the context's own clear, and three's cached clear forgotten.
+export function clearFill(renderer, color) {
+  const gl = renderer.getContext();
+  renderer.state.buffers.depth.setMask(true); renderer.state.buffers.color.setMask(true);
+  gl.clearColor(color.r, color.g, color.b, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+  renderer.state.buffers.color.reset();
+}
+
 const N = 8;                         // views a side
 const PX = 96;                       // pixels a view in the colour picture (the normals half of it)
 const M_IN = 4;                      // px kept clear round each view (colour), so smaller copies do not mix views
@@ -72,7 +84,7 @@ export function bakeImpostor(renderer, geo, map, { halfW, fill, rich }) {
   const fillC = new THREE.Color(fill[0] / 255, fill[1] / 255, fill[2] / 255).convertSRGBToLinear();
   for (const [dst, mat, clear] of [[alb, albMat, fillC], [nor, norMat, new THREE.Color(0.5, 1, 0.5)]]) {
     mesh.material = mat;
-    renderer.setRenderTarget(work); renderer.setClearColor(clear, 0); work.scissorTest = false; renderer.clear();
+    renderer.setRenderTarget(work); work.scissorTest = false; renderer.state.setScissorTest(false); clearFill(renderer, clear);
     work.scissorTest = true;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const d = frameDir(i, j), e = Math.asin(Math.min(1, d.y));

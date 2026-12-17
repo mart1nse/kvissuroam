@@ -892,7 +892,7 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
     lcA = lcCover( cameraPosition, lcRay / max( lcLen, 1e-3 ), 0.0, lcLen ) * ( 1.0 - fogFactor );
   }` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`);
-// The fog's steps' planes (z: metres driven along the heading, kept under 24), read by the fog shadows' shells and
+// The fog's steps' planes (z: metres driven along the heading, kept under 72; x: 1 for the fog shadows' four shells), read by the fog shadows' shells and
 // the sky's rays: one uniform every material shares (`fogPatch`). Its patchy fog went on 16 Dec 2026 (Martin: "i have
 // turned it down everywhere and it can be fully removed").
 const FOG_PATCH = { x: 0, y: 0, z: 0 };
@@ -964,7 +964,10 @@ if (HAZE) {
     // rays!"). A shell gives every way out of the camera the same reads whichever way it looks; the shells move back by
     // the metres driven as the planes did. Eight of them 9 m apart where six stood 12 m apart.)
     float fsC = 1.0, fsDeep = fsLen;
-    float fsZ0 = 2.25 * ( fsQ.x + 2.0 * fsQ.y ) + 1.125 - mod( fogPatch.z, 9.0 ), fsLit = 0.0, fsWs = 0.0;
+    // (on the middle graphics levels four shells 18 m apart, fogPatch.x 1: half the reads, the same reach; the night's
+    // ideas, Martin 17 Dec 2026: "fewer fog-shadow shells mid rungs")
+    float fsS = fogPatch.x > 0.5 ? 18.0 : 9.0;
+    float fsZ0 = fsS * 0.25 * ( fsQ.x + 2.0 * fsQ.y ) + fsS * 0.125 - mod( fogPatch.z, fsS ), fsLit = 0.0, fsWs = 0.0;
     // (each step reads the shadow a little to the side, a disc of some 0.8 m across the sun's way turned a step at a time,
     // so the four pixels of a block and the six steps take 24 places of it: the leaves' fine dapple, a few centimetres
     // in the shadow's picture, read at 24 points along a way of 70 m, lit one pixel's way and not its neighbour's, and
@@ -980,11 +983,12 @@ if (HAZE) {
     // mean stays outside any branch, the reads alone are skipped. The night's optimizations, 16 Dec 2026.)
     float fsNeed = fogFactor >= 0.01 || lcA > 0.0 ? 1.0 : 0.0;
     for ( int i = 0; i < 8; i ++ ) {
-      float z = fsZ0 + 9.0 * float( i );
-      float w = fsNeed * smoothstep( 0.0, 9.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / 9.0 + 0.5, 0.0, 1.0 );
+      if ( fsS > 9.0 && i >= 4 ) break;
+      float z = fsZ0 + fsS * float( i );
+      float w = fsNeed * smoothstep( 0.0, 9.0, z ) * ( 1.0 - smoothstep( fogShade.y - 14.0, fogShade.y, z ) ) * clamp( ( fsDeep - z ) / fsS + 0.5, 0.0, 1.0 );
       if ( w <= 0.0 ) continue;
       vec3 c = mix( fsA, fsB, min( z / fsC / max( fsLen, 1.0 ), 1.0 ) );
-      float fsAng = 0.785 * float( i );
+      float fsAng = 0.785 * fsS / 9.0 * float( i );
       c.xy += mat2( cos( fsAng ), sin( fsAng ), - sin( fsAng ), cos( fsAng ) ) * fsSide;
       #ifdef USE_REVERSED_DEPTH_BUFFER
       c.z += 0.0015;
@@ -1075,14 +1079,15 @@ function skyRaysPut() {
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
 // the haze of the place round (x, z) for this frame's camera, once a frame
 // The patchy fog's steps stand on planes across the camera's level heading that stay where they are as the camera goes
-// forward: the metres it went along its heading since the last frame move them back (FOG_PATCH.z, kept under 24). Read
+// forward: the metres it went along its heading since the last frame move them back (FOG_PATCH.z, kept under 72, a
+// whole number of every step that reads it: under 24 the 9 m shells jumped 6 m each 24 m driven, 17 Dec 2026). Read
 // off the world's coordinates in the program instead, a turn of half a degree two or three kilometres from the map's
 // middle swept them a whole step (Martin, 16 Dec 2026, on Toomemägi: "some blinking happening").
 function fogOdo() {
   const p = camera.position, e = camera.matrixWorld.elements, hl = Math.hypot(e[8], e[10]) || 1;
   if (fogWas) {
     const dx = p.x - fogWas.x, dz = p.z - fogWas.z;
-    if (dx * dx + dz * dz < 2500) FOG_PATCH.z = (((FOG_PATCH.z - (dx * e[8] + dz * e[10]) / hl) % 24) + 24) % 24;
+    if (dx * dx + dz * dz < 2500) FOG_PATCH.z = (((FOG_PATCH.z - (dx * e[8] + dz * e[10]) / hl) % 72) + 72) % 72;
     fogWas.x = p.x; fogWas.z = p.z;
   } else fogWas = { x: p.x, z: p.z };
 }
@@ -1181,7 +1186,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -1230,6 +1235,7 @@ function lookPut(k, v) {
   else if (k === 'tsat') TREE_LOOK.uTSat.value = Math.min(1.5, Math.max(0, v));        // and colour, 1 as before)
   else if (k === 'tfit') TREE_LOOK.uTFit.value = Math.min(0.6, Math.max(0, v));        // (the air's veil over them, 0 none)
   else if (k === 'wfloor') WOOD.open.value = Math.min(2, Math.max(0, v));              // (the wood's floor out to the track, 0 none)
+  else if (k === 'mfloor') WOOD.field.value = Math.min(2, Math.max(0, v));             // (the open field's litter near the laps, 0 none)
   else if (k === 'mist') { MIST.value = Math.min(0.9, Math.max(0, v)); look?.set({ mist: MIST.value }); }      // (the finish lights the fog towards the sun, src/look.js)
   else look.set({ [k]: v });
 }
@@ -1313,6 +1319,7 @@ function applyFx() {
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
   LOW_AT.z = lowFx ? 1 : 0;
   fogShadeOn = k >= 0.6 && l.shadow > 0 && !isTouch; fogShadePut();      // (the trees' shadows in the fog: a computer's, with the sun's shadow)
+  FOG_PATCH.x = k < 1 && params.get('fogshells') !== '8' ? 1 : 0;      // (under full effects four shells, not eight: ?fogshells=8 eight)
   // (the car's reflections of the place, a small look round it a frame: on the rungs with the full shadow, which a
   // device has shown it has the room for (a phone's top is the shadow of 1024); ?reflect=1 on any rung at full sharpness)
   // (a computer's mirror is kept on the rung with the lighter shadow too, at half its rounds, and on the rung without the
@@ -5114,6 +5121,16 @@ let rafLast = 0, rafMs = 1000 / 60, rafDrawn = 0, paceWas = 0, paceBase = 1;
 // build and settings smooth in one run and stuttering in the next, a picture shown twice in bursts of every other
 // frame). Counted, one refresh the browser did not hand over put the next drawing a whole refresh late, a picture
 // shown three refreshes; now a refresh comes in late, it is drawn: a drawing when half a refresh is left to its time.
+// The garage and the menus at some 30 pictures a second on a computer (the night's ideas, Martin 17 Dec 2026: "menus 30
+// fps"; `?menu30=0` every refresh): the drone over the town behind the garage needs no more, and the card and the fans
+// rest. Only while nothing is queued, sent ahead or being made ready, so the start's work behind the garage goes at the
+// full rate; the graphics level does not judge those frames (see gfx.hold below).
+const MENU30 = !isTouch && params.get('menu30') !== '0';
+let menuSlow = false;
+function menuEvery() {
+  menuSlow = MENU30 && mode === 'menu' && !readyOn && !readyWait && !intro?.fixed && jobs.pending === 0 && cardQueue.length === 0;
+  return menuSlow ? Math.max(1, Math.round(33.3 / (steadyPace.known ? steadyPace.refresh : rafMs))) : 1;
+}
 function skipRefresh(ts, every, per) {
   if (every > 1 && ts - rafDrawn < per * (every - 0.5)) return true;
   rafDrawn = ts;
@@ -5392,7 +5409,7 @@ function frame(ts) {
     : Math.max(1, Math.ceil((1000 / rafMs - 5) / 90));
   // (a steady rate, src/pace.js: the refreshes each picture stays, counted from the screen's own refresh, not from the
   // calls' mean, which a device that misses refreshes makes longer)
-  const every = steadyPace.every(baseEvery);
+  const every = Math.max(steadyPace.every(baseEvery), menuEvery());
   paceBase = baseEvery;
   if (skipRefresh(ts, every, every > baseEvery && steadyPace.known ? steadyPace.refresh : gfx.mode === 'high' ? highPace.refresh : rafMs)) return;
   const t0 = performance.now();
@@ -5898,7 +5915,7 @@ function frame(ts) {
 
   // ---- graphics quality follows the measured frame rate (src/quality.js)
   // (not judged: a tab coming back, the city loading after a jump, the phones' menu shot drawn at half rate)
-  if (settle > 0 || intro?.fixed || still || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
+  if (settle > 0 || intro?.fixed || still || menuSlow || (awayPic && mode === 'menu') || bigmap?.isOpen || !world.ready(car.x, car.z)) gfx.hold(1);   // (nothing is drawn behind the still menu picture)
   const jsMs = performance.now() - t0;
   lastFrame.js = jsMs;
   if (stats.on) lastFrame.heap = performance.memory?.usedJSHeapSize || 0;

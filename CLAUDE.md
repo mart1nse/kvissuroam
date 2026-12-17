@@ -205,6 +205,10 @@ enough to make that happen at DRIVE.
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time") Which refreshes are drawn on a fast
   screen goes by the clock (`skipRefresh`), not by counting them: counted, one refresh the browser did not hand over
   left a picture up three refreshes instead of two, one in twenty at 120 Hz with one refresh in forty missed.
+- The garage and the menus at some 30 pictures a second on a computer (`menuEvery` in `src/main.js`; `?menu30=0` every
+  refresh; Martin, 17 Dec 2026, of the night's ideas: "menus 30 fps"): only while nothing is queued, sent ahead
+  (`cardQueue`) or made ready, so the start's work behind the garage keeps the full rate; the graphics level does not
+  judge those frames. Driving is untouched.
 - A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 40, 30; Martin, 15 Dec 2026): pictures held
   for the same number of refreshes read smoother than a higher rate that jumps. AUTO gives every picture one refresh
   more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing
@@ -564,7 +568,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   green starts by how deep in the wood it stands (its tier: the edge rows two in five green to the ground, the rest from
   a fifth of their height, deeper ones from a third), with dry stubs under it and moss at every stem's foot; one model,
   its whorls and stubs marked in a `wood` attribute, the tree program hides what a tree of that depth lacks. And
-  `IMPOSTORS` (`src/world/impostor.js`; `?imp=0` the flat pictures; computers at Rapla): each species is baked at the
+  `IMPOSTORS` (`src/world/impostor.js`; `?imp=0` the flat pictures; computers on every page with the richer look since 17 Dec
+  2026, the night's ideas: a Tartu page 10 to 18 % fewer triangles a frame at Toomemägi, Raadi and a park street, the
+  picture the same to the eye): each species is baked at the
   page's start into 8 x 8 views (colour 768 px, normals 384, about 4 MB a species on the card), and a far tree is one
   quad showing the three views nearest the camera's way, the nearest leading, lit by the sun from the normals; the
   leafy trees give way at 90 m (`IMP_LEAFY`, `?impleafy=` to try another), the deepest rows drawn as far as before.
@@ -602,6 +608,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   own colour showing through more there (at Pirita only within 30 m of a wood, `openNear`: the lap runs past gardens);
   the tarmac, the gravel and a deck keep none, the blades stand over it. The look's `wfloor` (FLOOR TO THE TRACK, 1; 0
   the floor in the woods alone). A uniform and the mask's second channel: no picture or program more.
+  And the edges between grass, gravel and tarmac blended, every page with the richer look (`EDGES` in `src/world/terrain.js`;
+  `?edges=0`; Martin, 17 Dec 2026, at Pirita-Kose: grass feeding into the tarmac "a touch longer", the litter on it "without
+  the grass itself", the grass reaching onto the gravel, "sand and stones fall over the tarmac line and get less and less",
+  and no grass "between the gravel and tarmac"): one read of the road picture at a mipmap level some 2.4 m across, one at
+  1.2 m, and for points near gravel the slope of the second and two reads of the picture itself, one towards the tarmac and
+  one away: tarmac one way and gravel the other is a gap (gravel laid there), gravel towards the tarmac and grass the other
+  way is tarmac outside a strip of gravel (gravel there too, no gloss). Then tufts of the grass's side over the gravel's
+  edge with the wood floor's litter, sand drifts and the gravel picture's own stones over the tarmac thinning into it, and
+  on tarmac with no gravel by it the grass and the litter over its last half metre. Nothing past 95 m or along a kerbed
+  street. Lines in the ground's program behind a define: no program, picture or piece more. Screen-space differences
+  (`dFdx`) of the blurred read were tried for the side and drew blocks the size of its texels.
 - The air photo's own tree shadows lifted round the tracks (`python3 tools/race/rapla-shadows.py`, once, in the tiles; he,
   16 Dec 2026: "the bottom layer picture has the tree shades as dark patches on the ground ... fairly pronounced"): the
   photo was flown at midday, so the woods threw dark bands north of every edge onto the clearing, the paddock and the
@@ -833,6 +850,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   turn swept every read over the shadows; a shell gives each way out of the camera the same reads whichever way it looks,
   moved back by the metres driven as the planes were. Eight shells 9 m apart (24 to 32 pixels' worth with the 2 x 2
   block), and the side disc 2 m, a gap between crowns' width. Two reads more a fogged pixel.
+  On the middle graphics levels (under full effects) four shells 18 m apart do it, half the reads (the night's ideas, Martin
+  17 Dec 2026: "fewer fog-shadow shells mid rungs"; `FOG_PATCH.x`, `?fogshells=8` the eight): a Tartu wood 1.2 of 255
+  from the eight. The metres driven (`FOG_PATCH.z`) are kept under 72, a whole number of every step that reads them:
+  under 24 the 9 m shells jumped 6 m each 24 m driven.
 - Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
   Martin, 16 Dec 2026, after the fog shadows' rays read from the shadow picture came out as blobs on the ground: "lets start
   with option 2 indeed"): a beam from a gap at a crown's edge down to the ground along the light that casts the shadows,
@@ -1131,7 +1152,19 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the velodrome in one area; Tartu: Toomemägi and Majoraadi, whose park woods count at 3 stems in 20 by 20 m and 8 to 10 m
   from a house; Pärnu: the Audru circuit and its rallycross), each baked by `python3 tools/race/track-woods.py <area>`,
   all built in the garage; the ground reads one mask, so the area the car is in puts its own there (a uniform's value).
-  The drag strip has none: no wood within 180 m, and its sides' tall grass hides a floor. A new lap gets a line in both.
+  The drag strip's area (`drag`) has no wood: only the field litter below. A new lap gets a line in both.
+  And the open fields near every lap have a floor of their own (Martin, 17 Dec 2026: "ülenurma and some audru parts did
+  not get the littering ... is there some other nice litter types that could exist also on open grass fields?", then
+  "add them also to velodrom inside and also to the tracksides where ever it makes sense ... photorealistic, but still
+  fitting into the surrounding"): the floor mask's blue (within 80 m of a lap, a phone's 64, no wood) and `fieldLitter`
+  (`FIELD_GLSL` in `src/world/terrain.js`, in the ground's program): broad stretches of pale thatch, deeper clover and
+  fresher sward from the noise sheet, bare worn earth here and there, molehills (one or none in a 9 m square, where
+  moles are), seed heads and the last flowers near the camera in some stretches, and the field's own picture near the
+  camera (`meadowTexture` in woodfloor.js: blades over dark gaps, small lain-over tufts of thatch, clover, moss, a few
+  leaves and stones; 512 px over 3 m, a phone's 256, its alpha the seed heads), at the photo's shade. A field of grass
+  laid by hand gets it with `fieldLitterOn(material)` and an `aField` weight on its geometry (the velodrome's field round
+  the pitch, none on the artificial turf; one program for all such). The look's `mfloor` (FIELD LITTER, 1). Rapla's
+  floor has it too. No piece, model or drawing more.
 
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other

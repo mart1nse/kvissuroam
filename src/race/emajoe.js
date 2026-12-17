@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { createTrack } from './race.js';
 import { Parts, BOX } from './landmarks.js';
 import { drapeSteps } from '../world/drape.js';
-import { paverTex, GRASS } from '../world/streetkit.js';
+import { paverTex } from '../world/streetkit.js';
 import { breakableShelter, shelterSolids } from '../world/shelter.js';
 import { adAtlas, adCell, POSTER, clickablePoster } from '../world/adverts.js';
 import { jobs } from '../jobs.js';
@@ -50,7 +50,7 @@ const HIGH = { stone: 1.15, render: 0.95, cope: 0.13, thick: 0.62 };
 
 const COL = {
   render: 0xf3e6df, cope: 0xd98d7f, brick: 0xd99282, postCap: 0xb9bac8, iron: 0x3f4a55,
-  white: 0xfaf8ff, yellow: 0xffd768, pave: 0xf0c9c0, paveRGB: [226, 208, 218], kerb: 0xdcd8e4, kerbFace: 0xaaa5b8, bank: GRASS.hex,
+  white: 0xfaf8ff, yellow: 0xffd768, pave: 0xf0c9c0, paveRGB: [226, 208, 218], kerb: 0xdcd8e4, kerbFace: 0xaaa5b8,
   frame: 0x464b59, roof: 0x575c6b, bench: 0xa98670, pole: 0x9a9eab,
 };
 
@@ -267,6 +267,27 @@ export function createEmajoe(world, group) {
         if (n.i < 0 || t <= KERB.i0 || t >= KERB.i1) return 0;
         const [tx, tz] = track.tan[n.i], P = track.P[n.i];
         return kerbProfile(t, (x - P[0]) * -tz + (z - P[1]) * tx - kerbFace(t));
+      },
+      // the grass bank behind the pavement, down to the river's ground, drawn by the ground tiles in their own
+      // look (grass, the richer look's litter): it was flat quads of one green, a band beside the pavers that
+      // stood out against the ground round it (Martin, 17 Dec 2026: "some green band on emajõe near river")
+      top(tx0, tz0, size, out) {
+        if (x1 + 1 < tx0 || x0 - 1 > tx0 + size || z1 + 1 < tz0 || z0 - 1 > tz0 + size) return;
+        const ds = [KW - 0.08, KW, KW + KERB.back * 0.25, KW + KERB.back * 0.5, KW + KERB.back * 0.75, KW + KERB.back];
+        const pt = (t, d) => atT(t, kerbFace(t) + d);
+        const y = (p) => world.heightAt(Math.max(tx0, Math.min(tx0 + size, p[0])), Math.max(tz0, Math.min(tz0 + size, p[1]))) + 0.012;
+        for (let t = KERB.i0; t < KERB.i1 - 1e-6; t += 0.5) {
+          const u = Math.min(KERB.i1, t + 0.5);
+          for (let q = 0; q < ds.length - 1; q++) {
+            const A = pt(t, ds[q]), B = pt(u, ds[q]), C = pt(t, ds[q + 1]), D = pt(u, ds[q + 1]);
+            const mx = (A[0] + D[0]) / 2, mz = (A[1] + D[1]) / 2;
+            if (mx < tx0 || mx >= tx0 + size || mz < tz0 || mz >= tz0 + size) continue;
+            for (const [a, b, c] of [[A, B, C], [C, B, D]]) {
+              const tri = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) >= 0 ? [a, b, c] : [a, c, b];
+              for (const p of tri) out.push(p[0], y(p), p[1]);
+            }
+          }
+        }
       },
     });
   }
@@ -513,7 +534,7 @@ export function createEmajoe(world, group) {
       // the grass bank down to the ground
       {
         const pos = [], col = [];
-        const cK = new THREE.Color(COL.kerb), cF = new THREE.Color(COL.kerbFace), cB = new THREE.Color(COL.bank);
+        const cK = new THREE.Color(COL.kerb), cF = new THREE.Color(COL.kerbFace);
         const quad = (A, B, C, D, c) => { pos.push(...A, ...B, ...C, ...C, ...B, ...D); for (let q = 0; q < 6; q++) col.push(c.r, c.g, c.b); };
         const P3 = (t, d, lift) => { const [x, z] = atT(t, kerbFace(t) + d); return [x, world.heightAt(x, z) + lift, z]; };
         const step = 0.5;
@@ -528,11 +549,7 @@ export function createEmajoe(world, group) {
           quad(F(t, -0.01, yRoad(t) - 0.04), F(u, -0.01, yRoad(u) - 0.04), P3(t, R[0], 0.012), P3(u, R[0], 0.012), cF);
           for (let q = 0; q < R.length - 1; q++) quad(P3(t, R[q], 0.012), P3(u, R[q], 0.012), P3(t, R[q + 1], 0.012), P3(u, R[q + 1], 0.012), q < 2 ? cF : cK);
           quad(P3(t, KERB.edge, 0.012), P3(u, KERB.edge, 0.012), P3(t, KERB.edge + 0.14, 0.055), P3(u, KERB.edge + 0.14, 0.055), cK);
-          // the bank: from the back of the pavement down to the ground beside it
-          if (t >= PAVE.i0 + 3) for (let k = 0; k < 3; k++) {
-            const d0 = KW - 0.05 + (KERB.back + 0.1) * k / 3, d1 = KW - 0.05 + (KERB.back + 0.1) * (k + 1) / 3;
-            quad(P3(t, d0, 0.045), P3(u, d0, 0.045), P3(t, d1, 0.04), P3(u, d1, 0.04), cB);
-          }
+          // (the bank behind the pavement is the ground tiles' own: the bump's top above)
         }
         const kg = new THREE.BufferGeometry();
         kg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

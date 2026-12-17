@@ -1011,6 +1011,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   same program. Its patches each float at a height of their own round that floor, a fifth of it to about twice it,
   rising and sinking slowly (`spread`, the look's `gmmidv` MEDIUM MIST HEIGHT MIX 0.6; he: "some patches a bit more higher
   and some lower").
+  And the sun's rays light the low mist, the medium mist and the low clouds (`src/world/mistlight.js`; Martin, 17 Dec 2026:
+  "do they react somewhat with the new sun rays aswell? if not then should they perhaps in some smooth and non-heavy
+  way?"): where a sheet stands, four reads of the sun's shadow picture the frame already has (0.6 m apart, so the leaves'
+  dapple is a soft patch): in a tree's shade darker and cooler, where light comes through a gap warm light added, most
+  towards the sun. By the look's `srays` (SUN RAYS; 0 the mists as before). Shared uniforms set by `mistLightPut` in
+  `src/main.js`; outside the shadow's box, on phones and with no shadow, only the warm glow towards the sun. No program
+  more (Rapla's drawn lap 101, 0 inside a drawing).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

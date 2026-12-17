@@ -15,8 +15,10 @@
 import * as THREE from 'three';
 import { haze } from '../still.js';
 import { sunDirection } from './sky.js';
+import { MIST_LIGHT, MIST_LIGHT_VERT, MIST_LIGHT_FRAG, mistLightAt } from './mistlight.js';
 
 const VERT = /* glsl */ `
+${MIST_LIGHT_VERT}
 attribute vec4 aInst;      // where the patch's foot stands (xyz) and how much of it shows (w)
 attribute vec4 aShape;     // its width and height (m), and two numbers of its own
 attribute vec4 aFoot;      // the ground under its quarters across (m, from the foot's middle): -0.5, -0.25, 0.25, 0.5
@@ -44,8 +46,10 @@ void main() {
   vSun = max(dot(normalize(v), uSun), 0.0);
   // (thinned by its own distance from the camera too, so a car driving through a patch sees it part round it)
   vNear = smoothstep(2.5, 11.0, length(v));
+  ${mistLightAt('w')}
 }`;
 const FRAG = /* glsl */ `
+${MIST_LIGHT_FRAG}
 uniform float uTime;
 uniform vec3 uCol;
 varying vec2 vUv;
@@ -86,6 +90,7 @@ void main() {
   if (a < 0.004) discard;
   // (the haze's colour, lighter where the billow is thick and towards the sun)
   vec3 col = uCol * (0.8 + 0.4 * d) * (1.0 + 0.45 * vSun * vSun * vSun);
+  col = mistRays(col, vSun, d);      // (the sun's rays through the trees light it: src/world/mistlight.js)
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -124,7 +129,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   const footAttr = new THREE.InstancedBufferAttribute(foot, 4).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aFoot', footAttr);
   g.instanceCount = N;
-  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: fogColor } };
+  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: fogColor }, ...MIST_LIGHT };
   const mat = new THREE.ShaderMaterial({ name: 'ground mist', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: phone ? { MIST_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = name;

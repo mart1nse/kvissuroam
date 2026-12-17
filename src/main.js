@@ -10,6 +10,7 @@ import { createSky, createEnvironment, createLights, FOG_COLOR, sunDirection } f
 import { createShadowCache } from './shadowcache.js';
 import { LOW, LOW_AT, LOW_COL, LOW_SAT, LOW_GLSL } from './lowcloud.js';
 import { createCloudPass } from './cloudvol.js';
+import { MIST_LIGHT } from './world/mistlight.js';
 import { createSkyClouds } from './world/skyclouds.js';
 import { createLook, DOF } from './look.js';
 import { LED_LOOK } from './fogblack.js';
@@ -1096,6 +1097,15 @@ function skyRaysPut() {
   const n = Math.max(scene.fog.near, 0), f = Math.floor(scene.fog.far);
   u.fsSky.value.set(FOG_SHADE.x * FOG_SHADE.w, FOG_SHADE.y, FOG_SHADE.z, Math.min(1, Math.max(0, (FOG_SHADE.y - n) / Math.max(f - n, 1))));
   u.fsMap.value = map; u.fsMat.value = sh.matrix; u.fsPatch.value = FOG_PATCH; u.fsCol.value = scene.fog.color;
+}
+// The mists' and the low clouds' light from the sun's rays (src/world/mistlight.js; Martin, 17 Dec 2026): the shadow
+// picture and its matrix as the sky's rays have them, how much the shade darkens and the light the rays add, by SUN RAYS.
+function mistLightPut() {
+  if (!groundMist && !midMist && !skyClouds) return;
+  const u = MIST_LIGHT, sh = lights.sun.shadow, map = sh.map?.depthTexture, r = sunRays ? sunRays.amount : 0;
+  const read = r > 0 && !isTouch && lights.sun.castShadow && renderer.shadowMap.enabled && !!map;
+  u.mlOn.value.set(0.55 * Math.min(1, r), 0.65 * r, read ? 1 : 0, 0.6 / (2 * Math.max(1, sh.camera.right)));
+  if (read) { u.mlMap.value = map; u.mlMat.value = sh.matrix; }
 }
 const fogShadePut = () => { FOG_SHADE.x = HAZE && FSHADOW.on && fogShadeOn ? FSHADOW.value : 0; };
 // the haze of the place round (x, z) for this frame's camera, once a frame
@@ -5844,6 +5854,7 @@ function frame(ts) {
   lookFlow(dt, WV || car);
   lookSun();
   skyRaysPut();
+  mistLightPut();
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);

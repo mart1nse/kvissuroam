@@ -64,6 +64,14 @@ export function createHitches({ report = null } = {}) {
     if (why === 'card' && (f.js || 0) - usual.js > extra * 0.4) why = 'game';
     return why === 'page' ? `page:${out.what}` : why;
   }
+  // what in particular (Martin, 18 Dec 2026, his Xiaomi on HIGH: "longest 650 ms (12 building, 8 drawing, ...)" said
+  // which kind but not which thing): for building the queue's longest step by its job's label (or a car on its way to
+  // the card, the warmer, a phone's pictures sent ahead), for drawing the new shader programs or pictures in it
+  function what(why, f) {
+    if (why === 'build') return f.bwhat || '';
+    if (why === 'draw') return f.progs > 0 ? `${f.progs} new ${f.progs === 1 ? 'shader' : 'shaders'}` : f.tex > 0 ? `${f.tex} new ${f.tex === 1 ? 'picture' : 'pictures'}` : '';
+    return '';
+  }
   return {
     // is the frame rate uneven now (four or more of the last 120 frames late)?
     get uneven() { return uneven; },
@@ -107,8 +115,8 @@ export function createHitches({ report = null } = {}) {
       if (run && log.length) { const last = log[log.length - 1]; if (ms > last[1]) last[1] = ms; return null; }
       run = true;
       const why = cause(ms, f, out);
-      const hit = { ms, why, news: f.progs > 0 ? 'shaders' : f.tex > 0 ? 'pictures' : f.car ? 'car' : 'none', others: s.others || 0, since: s.since || 0 };
-      log.push([clock, ms, why, hit.since]);
+      const hit = { ms, why, news: f.progs > 0 ? 'shaders' : f.tex > 0 ? 'pictures' : f.car ? 'car' : 'none', others: s.others || 0, since: s.since || 0, what: what(why, f) };
+      log.push([clock, ms, why, hit.since, hit.what]);
       try { report?.(hit); } catch { /* never in the way of the game */ }
       return hit;
     },
@@ -125,6 +133,11 @@ export function createHitches({ report = null } = {}) {
       for (const [, why] of drops) dby.set(why, (dby.get(why) || 0) + 1);
       return { secs, n: log.length, worst, by: [...by].sort((a, b) => b[1] - a[1]), early, uneven: Math.min(un, secs), slips: slips.length, hz, every, frames, drops: drops.length, dropsBy: [...dby].sort((a, b) => b[1] - a[1]) };
     },
+    // the three longest hitches with what each was: " · the longest: 650 ms building (sector), 210 ms drawing (3 new shaders)"
+    get worst() {
+      const w = log.filter((e) => e[4]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      return w.length ? ` · the longest: ${w.map((e) => `${Math.round(e[1])} ms ${WHY[e[2]] || e[2]} (${e[4]})`).join(', ')}` : '';
+    },
     // one line for the options window
     get line() {
       const r = this.recent;
@@ -138,7 +151,7 @@ export function createHitches({ report = null } = {}) {
       const rate = `${scr}${share >= 0.1 || r.drops ? `frame rate uneven ${Math.round(share * 100)}% of the time${dropped} · ` : ''}`;
       if (!r.n) return `${rate}no hitches in the last ${span} of driving`;
       const when = r.n === 1 ? (r.early ? ', in the first 30 s after a start' : '') : r.early ? `, ${r.early === r.n ? 'all' : r.early} of them in the first 30 s after a start` : ', none of them in the first 30 s after a start';
-      return `${rate}${r.n} ${r.n === 1 ? 'hitch' : 'hitches'} in the last ${span} of driving, longest ${Math.round(r.worst)} ms (${r.by.map(([k, n]) => `${n} ${WHY[k] || k}`).join(', ')})${when}`;
+      return `${rate}${r.n} ${r.n === 1 ? 'hitch' : 'hitches'} in the last ${span} of driving, longest ${Math.round(r.worst)} ms (${r.by.map(([k, n]) => `${n} ${WHY[k] || k}`).join(', ')})${when}${this.worst}`;
     },
   };
 }

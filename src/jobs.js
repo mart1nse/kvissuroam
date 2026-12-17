@@ -16,7 +16,8 @@
 import { pastel } from './world/pastel.js';
 
 const queue = [];
-let live = false, restUntil = 0, uploader = null, doubles = 0, sent = 0, stepAt = Infinity;   // stepAt: when the step now running began (Infinity outside the queue)
+let live = false, restUntil = 0, uploader = null, doubles = 0, sent = 0, stepAt = Infinity;
+let top = '', topMs = 0;                    // the longest step of the last tick and its job's label (for the hitch account)   // stepAt: when the step now running began (Infinity outside the queue)
 const slow = [];                            // the last steps that took over 20 ms: [label, step, ms] (for looking into pauses)
 const now = () => performance.now();
 const GEN = Object.getPrototypeOf(function* () {}).constructor;
@@ -65,7 +66,7 @@ export const jobs = {
   // empty city for minutes (Martin's 2019 MacBook Air, 21 Nov 2026).
   tick(budget = 4, long = 12, hurry = false) {
     const t0 = now(), waits = new Set();
-    sent = 0;
+    sent = 0; top = ''; topMs = 0;
     if (t0 < restUntil && !hurry) return;
     while (queue.length) {
       const job = queue[0];
@@ -79,6 +80,7 @@ export const jobs = {
       try { const r = job.it.next(); if (r.done) { job.done = true; queue.shift(); } else { fresh = r.value === 'frame'; wait = r.value === 'wait'; } } catch (err) { console.error(err); job.done = true; queue.shift(); } finally { pastel.on = false; }
       stepAt = Infinity;
       const t = now();
+      if (t - s0 > topMs) { topMs = t - s0; top = job.label; }
       if (t - s0 > 20) { slow.push([job.label, job.n, Math.round(t - s0)]); if (slow.length > 150) slow.shift(); }
       // (still waiting: to the back of the queue, and asked again next frame; the work behind it goes on meanwhile)
       // (its time in the queue counted from now: a wait on a font is not work fallen behind, see `waited`)
@@ -110,6 +112,8 @@ export const jobs = {
   get waited() { while (queue.length && queue[0].done) queue.shift(); return queue.length ? now() - queue[0].t : 0; },
   get live() { return live; },
   get slow() { return slow; },
+  // the label of the longest step of the last tick ('' if none ran): what a hitch named "building" was
+  get top() { return top; },
   get doubles() { return doubles; },
   // something slow outside the queue (the warmer sending a big picture), for the same list
   note(label, ms) { slow.push([label, 0, ms]); if (slow.length > 150) slow.shift(); },

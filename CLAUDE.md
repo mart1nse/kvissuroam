@@ -228,7 +228,12 @@ enough to make that happen at DRIVE.
   nothing. Test runs never steady themselves (`?gfx=auto` lets them). `node tools/pace-test.mjs` holds the rules.
 - The game keeps its own account of short hitches while driving and what each was (`src/hitches.js`: the options
   window's last five minutes, `__game.hitches`, and the "Short hitches while driving" card on /stats, per 10
-  minutes alone and in a crowd). When a player reports stutter, read that card before guessing. A frame rate that hops all the time (four or more
+  minutes alone and in a crowd). When a player reports stutter, read that card before guessing. The options window's line ends with the three
+  longest hitches and what each was in particular (Martin, 18 Dec 2026, his Xiaomi: "longest 650 ms (12 building, 8
+  drawing ...)"): a building one by the queue's job label of its longest step (or a car to the card, the warmer, pictures
+  ahead), a drawing one by its new shaders or pictures. And a move of over 400 m while driving (START, H, a track's button
+  from across the town) keeps GETTING READY over the building the new spot queued, 6 s at most, and draws the scene round
+  the car at its end on a computer (`place` in `src/main.js`): its map squares were built for 3 s after it had gone. A frame rate that hops all the time (four or more
   of the last 120 frames late) is shown as an uneven frame rate, not as hitches (26 Nov: a phone on HIGH read 5364
   hitches in 5 minutes), with the frames of 29 ms and more dropped meanwhile counted and named beside it (26 Nov: a Mac at 60 Hz
   felt constant short hitches while the line said "uneven 41% · no hitches"); `node tools/hitches-test.mjs` holds the rule. Work done on the

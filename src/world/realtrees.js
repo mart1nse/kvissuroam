@@ -824,10 +824,11 @@ const AUTUMN = RICH && !/[?&]autumn=0/.test(location.search);
 const WOOD_GROWN = (RAPLA || RICH_TOWN) && RICH && !/[?&]woodform=0/.test(location.search);
 const MOSS = RAPLA && WOOD_GROWN;
 const WOOD_CUT = 0.36;
-// Far trees lit from every side (src/world/impostor.js; ?imp=0 the flat pictures): Rapla's woods on a computer. With
+// Far trees lit from every side (src/world/impostor.js; ?imp=0 the flat pictures): on a computer, every page with the
+// richer look (Rapla's woods first; every city since 17 Dec 2026, the night's ideas: "impostors all cities"). With
 // them the leafy trees give way nearer (IMP_LEAFY m at most, scenery.js), and the deepest rows stay as far as they
 // were drawn at the top level's 150 m.
-export const IMPOSTORS = RAPLA && RICH && !/[?&]imp=0/.test(location.search);
+export const IMPOSTORS = RICH && !/[?&]imp=0/.test(location.search);
 export const IMP_LEAFY = +((typeof location !== "undefined" && location.search.match(/[?&]impleafy=(\d+)/)) || [0, 90])[1];
 // The look's `autumn` and `bare` (sliders, src/tune.js): how much of each broadleaf species' own turning shows (1 as it
 // was, 3 most of a crown gold, 0 none) and how thin the crowns are (0 as they were, 1 much sky through them). Two values

@@ -10,6 +10,7 @@
 // up Kroonuaia and back, the river loop backwards, Lai from the hill). On Pirita-Kose about every 10 m on its bends, so
 // more than about 14 m over a corner's inside cancels the lap (29 Nov 2026).
 // Near the track its edges glow faintly so the way is clear.
+import { edgeLevel, pad } from './edgelevel.js';
 import * as THREE from 'three';
 import { TRACK } from './circuit.js';
 import { TARTU, TALLINN, PARNU, RAPLA, CITY, LAPS_KEY } from '../city.js';
@@ -310,10 +311,8 @@ function createEdges(track, world) {
   }
 
   // per kerb: a flat band on the road just inside the kerb and a low see-through fence on it
-  // (the heights are smoothed over PAD points past each end of a stretch, read the same way whichever stretch asks, so
-  // where two stretches meet they stand at one height: each was smoothed over its own points alone, and the next began up
-  // to 0.2 m higher, a step in the glow every 80 m round the lap, Martin 17 Dec 2026: "some rectangles in it")
-  const PAD = 12, SM = 3;
+  // (heights read PAD points past each end of a stretch and smoothed by edgeLevel, src/race/edgelevel.js: lap points ~2 m apart)
+  const SM = 3, PAD = pad(SM);
   function build(ch) {
     const n = ch.i1 - ch.i0 + 1;                 // one past, to close the gap to the next piece
     const pos = [], col = [], idx = [];
@@ -329,20 +328,7 @@ function createEdges(track, world) {
       for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, lv));
       return y + 0.09;
     };
-    // heights along a line of points (PAD more each side), smoothed: the ground's trend along the line (a mean of a mean,
-    // which keeps an even slope as it is), and over it how far the ground stands above that trend near each point (a
-    // max, then a mean). So the band runs smoothly over a kerb's step, a bump or the foot of a bank instead of taking
-    // each step, and does not float up a slope (a plain max over the points either side lifted it 0.2 m on a climb)
-    const mean = (a, j) => { let s = 0, w = 0; for (let q = Math.max(0, j - SM); q <= Math.min(a.length - 1, j + SM); q++) { s += a[q]; w++; } return s / w; };
-    const level = (pts) => {
-      const raw = pts.map(([x, z, i]) => topNear(x, z, i));
-      const m1 = raw.map((_, j) => mean(raw, j)), base = m1.map((_, j) => mean(m1, j));
-      const over = raw.map((r, j) => Math.min(0.5, Math.max(0, r - base[j])));
-      const mx = over.map((_, j) => { let m = 0; for (let q = Math.max(0, j - SM); q <= Math.min(over.length - 1, j + SM); q++) m = Math.max(m, over[q]); return m; });
-      const y = [];
-      for (let j = PAD; j < raw.length - PAD; j++) y.push(Math.max(raw[j] - 0.03, base[j] + mean(mx, j)));
-      return y;
-    };
+    const level = (pts) => edgeLevel(pts.map(([x, z, i]) => topNear(x, z, i)), SM);
     const strip = (k, inner, h, a0, a1) => {
       const base = pos.length / 3, c = colours[k];
       const outer = [], inn = [];

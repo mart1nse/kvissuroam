@@ -12,6 +12,7 @@
 // 'all' (a rallycross lap: only the rallycross's, all round). Built a stretch at a time in jobs within 700 m.
 import * as THREE from 'three';
 import { jobs } from '../../jobs.js';
+import { edgeLevel, pad } from '../../race/edgelevel.js';
 import { fader } from '../../race/fade.js';
 import RX from '../../race/audrurx.json';
 import LAP from '../../race/audru.json';
@@ -67,22 +68,21 @@ export function createRxHalo(scene, world) {
     for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) y = Math.max(y, world.topAt ? world.topAt(x + a, z + b, 0) : world.heightAt(x + a, z + b));
     return y + 0.09;
   };
-  const level = (raw) => {
-    const n = raw.length;
-    const mx = raw.map((_, j) => { let m = -1e9; for (let q = Math.max(0, j - 2); q <= Math.min(n - 1, j + 2); q++) m = Math.max(m, raw[q]); return m; });
-    return mx.map((_, j) => { let a = 0, w = 0; for (let q = Math.max(0, j - 2); q <= Math.min(n - 1, j + 2); q++) { a += mx[q]; w++; } return Math.max(raw[j], Math.min(raw[j] + 0.2, a / w)); });
-  };
+  // (the course's points are 1 m apart: smoothed over 6 either side, as the circuit's bands over 3 of 2 m; src/race/edgelevel.js)
+  const SM = 6, PAD = pad(SM);
+  const level = (raw) => edgeLevel(raw, SM);
 
   function build(ch) {
     const n = ch.i1 - ch.i0 + 1;           // one past, to close the gap to the next stretch
     const meshes = [{ pos: [], col: [], idx: [], to: own, mat: mats[0] }, { pos: [], col: [], idx: [], to: shared, mat: mats[1] }];
     for (let k = 0; k < 2; k++) {
       const outer = [], inner = [];
-      for (let j = 0; j < n; j++) {
-        const i = (ch.i0 + j) % N, [x, z] = B[k][i], dx = P[i][0] - x, dz = P[i][1] - z, l = Math.hypot(dx, dz) || 1;
+      for (let j = -PAD; j < n + PAD; j++) {
+        const i = (ch.i0 + j + N) % N, [x, z] = B[k][i], dx = P[i][0] - x, dz = P[i][1] - z, l = Math.hypot(dx, dz) || 1;
         outer.push([x, z, i]); inner.push([x + (dx / l) * BAND, z + (dz / l) * BAND]);
       }
       const yo = level(outer.map(([x, z]) => topNear(x, z))), yi = level(inner.map(([x, z]) => topNear(x, z)));
+      outer.splice(0, PAD); outer.length = n; inner.splice(0, PAD); inner.length = n;
       // (own: faded where the band would run over the circuit's road, at the mouths where the course leaves it)
       const fade = outer.map(([x, z]) => Math.min(1, Math.max(0, -inCircuit(x, z) + 0.6) / 1.5));
       for (let s = 0; s < 2; s++) {
@@ -125,7 +125,7 @@ export function createRxHalo(scene, world) {
       for (const ch of chunks) {
         if (ch.queued || Math.hypot(ch.cx - x, ch.cz - z) > NEAR) continue;
         let ok = true;
-        for (let i = ch.i0; i < ch.i1 && ok; i += 6) ok = world.ready(...RX.L[i]) && world.ready(...RX.R[i]);
+        for (let j = ch.i0 - PAD; j <= ch.i1 + PAD && ok; j += 6) { const i = (j + N) % N; ok = world.ready(...RX.L[i]) && world.ready(...RX.R[i]); }
         if (ok) { ch.queued = true; jobs.add(() => build(ch), 'rallycross halo'); }
       }
     },

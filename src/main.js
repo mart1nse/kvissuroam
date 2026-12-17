@@ -5859,7 +5859,7 @@ function frame(ts) {
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
-  skyClouds?.update(camera, elapsed, scene.fog.far); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
+  skyClouds?.update(camera, elapsed, scene.fog.far, world); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (plunges !== splash) plunges?.update(null, world, dt);

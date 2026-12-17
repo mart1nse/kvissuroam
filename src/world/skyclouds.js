@@ -162,10 +162,31 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
   scene.add(mesh);
 
   let detail = 1, n = N;
+  // The box's size is kept, not read from the haze each frame (Martin, 17 Dec 2026, with a recording of the ERM jump at
+  // speed: "check what happens with the clouds at a faster moving speed and when going up erm. they start moving around
+  // rapidly"): every sheet's place is a share of the box, so a box that followed the haze's end (which changes with the
+  // camera's height and the way it looks) slid every cloud across the sky as the car climbed and flew. Now the box is set
+  // once and again only when the haze's end has changed by more than a third for a while (another part of the town),
+  // and what lies past the haze's own reach is faded, not moved.
+  let B = 0, bWant = 0, bSince = 0, tWas = 0;
+  // The ground the clouds stand on: their own, eased over half a minute either way and never stepped (the low layer's
+  // eased ground, LOW_AT.y, keeps the camera within 5 m of it, so a ramp or a roof lifted every cloud with the car).
+  let ground = NaN, gx = 0, gz = 0;
+  function groundAt(c, world, t, dt) {
+    const g = world?.ready?.(c.x, c.z) ? world.heightAt(c.x, c.z) : LOW_AT.y;
+    if (!Number.isFinite(g)) return;
+    // (a jump across the map starts it again)
+    if (!Number.isFinite(ground) || Math.abs(c.x - gx) + Math.abs(c.z - gz) > 300) ground = g;
+    else ground += (g - ground) * Math.min(1, dt / 30);
+    gx = c.x; gz = c.z;
+  }
   function place(c, t, far) {
-    // (the box: out to where the haze has them all but gone, a phone's nearer)
-    const R = Math.min(phone ? 560 : 760, Math.max(260, far * 0.85)), B = R * 2, half = R, edge = B * 0.12;
-    const amount = LOW.x, H = LOW.y, grow = 0.85 + 0.15 * Math.min(2, H / 24), see = LOW.w, gy = LOW_AT.y, dens = Math.sqrt(Math.max(0.2, amount / 0.6));
+    // (the box: out to where the haze has them all but gone, a phone's nearer; kept, see above)
+    const want = 2 * Math.min(phone ? 560 : 760, Math.max(260, far * 0.85));
+    if (!B) B = want;
+    if (Math.abs(want - B) > B * 0.33) { if (Math.abs(want - bWant) > bWant * 0.1) { bWant = want; bSince = t; } else if (t - bSince > 4) B = want; } else bWant = 0;
+    const half = B / 2, edge = B * 0.12, reach = Math.min(half, Math.max(260, far * 0.85));
+    const amount = LOW.x, H = LOW.y, grow = 0.85 + 0.15 * Math.min(2, H / 24), see = LOW.w, gy = Number.isFinite(ground) ? ground : LOW_AT.y, dens = Math.sqrt(Math.max(0.2, amount / 0.6));
     const wind = 3.2;      // (m/s at their height, along x a little south: they visibly drift)
     for (let i = 0; i < N; i++) {
       const o = i * 4, r = own[i];
@@ -179,7 +200,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
       // (in drifting stretches over the land, not evenly: a broad slow pattern says how many show there)
       const cl = 0.55 + 0.45 * Math.sin(x * 0.0041 + 1.3 + t * 0.0013) * Math.sin(z * 0.0047 - 0.7);
       let a = Math.min(1, (Math.min(1.2, amount) * (0.55 + 0.9 * cl) - r * 0.85) * 5);
-      a = Math.max(0, a) * Math.min(1, (half - Math.max(Math.abs(dx), Math.abs(dz))) / edge);
+      a = Math.max(0, a) * Math.min(1, (half - Math.max(Math.abs(dx), Math.abs(dz))) / edge, (reach - Math.hypot(dx, dz) + 160) / 200);
       if (a <= 0.01) continue;
       // (its floor over the eased ground: from a seventh of CLOUD HEIGHT, into the treetops, to 1.4 times it, as before;
       // a heap stands on it, a streak and a bank hang a little over it)
@@ -218,7 +239,9 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
     mesh,
     get detail() { return detail; },
     set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); },
-    update(camera, elapsed, far) {
+    update(camera, elapsed, far, world) {
+      const dt = Math.min(1, Math.max(0, elapsed - tWas)); tWas = elapsed;
+      groundAt(camera.position, world, elapsed, dt);
       mesh.visible = LOW.x > 0.01 && n > 0;
       if (!mesh.visible) return;
       const t = elapsed % 20000;

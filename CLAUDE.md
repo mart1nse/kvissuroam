@@ -992,6 +992,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   draw. One program (Rapla 101 in all, the volume's 3 gone; drawn lap 0 inside a drawing); in software drawing the clouds
   cost a frame 60 to 180 ms where the volume's cost 300 to 600. `tools/skycloudlab.html` draws them alone (`black=1`
   over black as his clips, `phone=1`, `set=lowc:1.5`). A sheet must be nothing at its own borders whatever the noise.
+  The sheets stay where they are in the world (Martin, the same afternoon, with a recording of the ERM jump at speed: "they
+  start moving around rapidly"): a sheet's place is a share of its box, and the box followed the haze's end, which changes
+  with the camera's height and way, so every cloud slid as the car climbed and flew; and they stood on the low layer's
+  eased ground, which keeps within 5 m of the camera. Now the box is kept (set again only when the haze's end stays a third
+  off for 4 s), what lies past the haze is faded, and the clouds' ground is their own, eased over 30 s either way. A test
+  flying 90 m/s and climbing with the haze's end wobbling: 10 m a frame on average before, the wind's 0.06 after.
 - Low mist drifting over the ground (`src/world/groundmist.js`; the look's `gmist` LOW MIST 0.45 and `gmsize` LOW MIST SIZE 1 (taller and a little wider) and `gmwide` LOW MIST WIDTH 1 (wider alone, 0.3 to 4);
   `?gmist=0`; Martin, 17 Dec 2026, with two clips of ground fog: "lower level hazy-misty-cloud-like formations above the
   ground. moving around ... great detail but totally cheap ... from like a smaller car to half a bus ... let the fog or haze

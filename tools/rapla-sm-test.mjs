@@ -37,8 +37,13 @@ const btn = await p.evaluate(() => [...document.querySelectorAll('[data-act^="tr
 check('two track buttons, KART and SUPERMOTO', btn.length === 2 && btn[0][1] === 'KART' && /^SUPERMOTO/.test(btn[1][1]) && btn.every((q) => q[2]), JSON.stringify(btn));
 await p.click('[data-act="track-rx"]');
 await p.waitForTimeout(5000);
+// (since 17 Dec 2026 the SUPERMOTO button starts at Rapla's one start spot, RAPLA_RESET in main.js, on gravel tyres)
+const st = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, tyres: __game.tyres }));
+check('SUPERMOTO puts the car on Rapla\'s start spot, on gravel tyres', Math.hypot(st.x - 17.85, st.z - 30.9) < 1 && st.tyres === 'gravel', `(${st.x.toFixed(1)}, ${st.z.toFixed(1)}), tyres ${st.tyres}`);
+await p.evaluate(async () => { const { SM_RULES: R } = await import('/src/race/smrules.js'); __game.place(R.spawnPose()); });
+await p.waitForTimeout(5000);
 const sp = await p.evaluate(() => { const c = __game.car, w = __game.world; return { x: c.x, z: c.z, y: c.y, g: w.heightAt(c.x, c.z), surf: w.surfaceAt(c.x, c.z, c.y), tyres: __game.tyres, on: __game.rx.on, panel: !document.querySelector('#rxlap').classList.contains('hidden') && document.querySelector('#rxlap .lg').textContent }; });
-check('SUPERMOTO puts the car on the bridge, on gravel tyres, its panel up', Math.abs(sp.y - SM.spawnY) < 0.15 && sp.y - sp.g > 3 && sp.tyres === 'gravel' && sp.on && sp.panel === 'SUPERMOTO', `${(sp.y - sp.g).toFixed(2)} m over the ground, tyres ${sp.tyres}, panel ${sp.panel}`);
+check('on the bridge: its panel up', Math.abs(sp.y - SM.spawnY) < 0.15 && sp.y - sp.g > 3 && sp.on && sp.panel === 'SUPERMOTO', `${(sp.y - sp.g).toFixed(2)} m over the ground, panel ${sp.panel}`);
 check('the bridge is gravel under the wheels', sp.surf === 2, `class ${sp.surf}`);
 
 // ---- surfaces and clearance
@@ -143,6 +148,7 @@ const lap = await p.evaluate(async ({ secs }) => {
   const { SM_RULES: R } = await import('/src/race/smrules.js');
   const g = __game, car = g.car, rx = g.rx, dt = 1 / 60, P = R.P, N = R.N;
   document.querySelector('[data-act="track-rx"]').click();
+  g.place(R.spawnPose());
   const curv = (i) => { const a = P[(i - 5 + N) % N], b = P[i % N], c = P[(i + 5) % N]; const h1 = Math.atan2(b[1] - a[1], b[0] - a[0]), h2 = Math.atan2(c[1] - b[1], c[0] - b[0]); let d = h2 - h1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d) / 10; };
   let i = R.where(car.x, car.z).i;
   const laps0 = rx.laps.length, msgs = new Set(), o = { surf: {}, trace: [], kartPanel: 0 };

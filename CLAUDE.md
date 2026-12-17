@@ -1156,14 +1156,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   And the open fields near every lap have a floor of their own (Martin, 17 Dec 2026: "ülenurma and some audru parts did
   not get the littering ... is there some other nice litter types that could exist also on open grass fields?", then
   "add them also to velodrom inside and also to the tracksides where ever it makes sense ... photorealistic, but still
-  fitting into the surrounding"): the floor mask's blue (within 80 m of a lap, a phone's 64, no wood) and `fieldLitter`
+  fitting into the surrounding"): the floor mask's blue (within 160 m of a lap, a phone's 110, no wood; 80 and 64 until he
+  asked "does it cost much to extend more out": it costs no frame, the garage's build a little, the areas' boxes 170 m
+  past their laps) and `fieldLitter`
   (`FIELD_GLSL` in `src/world/terrain.js`, in the ground's program): broad stretches of pale thatch, deeper clover and
   fresher sward from the noise sheet, bare worn earth here and there, molehills (one or none in a 9 m square, where
   moles are), seed heads and the last flowers near the camera in some stretches, and the field's own picture near the
   camera (`meadowTexture` in woodfloor.js: blades over dark gaps, small lain-over tufts of thatch, clover, moss, a few
   leaves and stones; 512 px over 3 m, a phone's 256, its alpha the seed heads), at the photo's shade. A field of grass
   laid by hand gets it with `fieldLitterOn(material)` and an `aField` weight on its geometry (the velodrome's field round
-  the pitch, none on the artificial turf; one program for all such). The look's `mfloor` (FIELD LITTER, 1). Rapla's
+  the pitch; on the pitch a kept field's, `aField` under 0: no bare earth, molehills or flowers; one program for all such). The look's `mfloor` (FIELD LITTER, 1). Rapla's
   floor has it too. No piece, model or drawing more.
 
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:

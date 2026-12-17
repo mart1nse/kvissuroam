@@ -262,7 +262,7 @@ function meadowTexture(N = 512) {
 // 4 m cell, NC cells a side from centre - size / 2, mask: a picture the ground reads, red where the wood is }; trees are
 // then not looked at. sq: metres of a piece's square (a long lap's floor in fewer, larger pieces). openNear: metres from
 // a wood the floor reaches over open ground (to the track wherever the lap is near, Rapla's clearing).
-export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity, fieldReach = phone ? 64 : 80 }) {
+export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity, fieldReach = phone ? 110 : 160 }) {
   // where the wood is: a 4 m grid of cells within 7 m of a stem
   const C = 4, half = size / 2, NC = grid ? grid.NC : Math.ceil(size / C), cellOf = (x, z) => Math.floor((x - centre[0] + half) / C) + Math.floor((z - centre[1] + half) / C) * NC;
   const wood = grid ? grid.wood : new Uint8Array(NC * NC);

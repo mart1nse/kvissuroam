@@ -1026,12 +1026,14 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
       g.setIndex(gi2); g.computeVertexNormals(); g.computeBoundingSphere();
       const fmat = new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
       if (RICH_TALLINN && TRACK_WOODS) {
-        // (the open field's litter on the grass round the pitch, none on its artificial turf: Martin, 17 Dec 2026, "you
-        // can add them also to velodrom inside"; terrain.js FIELD_GLSL, the picture made with the wood floor's)
+        // (the open field's litter on the grass round the pitch: Martin, 17 Dec 2026, "you can add them also to velodrom
+        // inside"; and on the pitch itself a kept field's, a little over half, no bare earth, molehills or flowers: "does
+        // it cost much to extend more out, for intance t more the inside of the velodrome"; terrain.js FIELD_GLSL, the
+        // picture made with the wood floor's)
         const fw = new Float32Array(gp.length / 3);
         for (let i = 0; i < fw.length; i++) {
           const [u, v] = toUV(gp[i * 3], gp[i * 3 + 2]), out = Math.max(Math.abs(u - PITCH.u) - PITCH.hl, Math.abs(v - PITCH.v) - PITCH.hw);
-          fw[i] = Math.min(1, Math.max(0, (out - 1.5) / 3));
+          fw[i] = out >= 1.5 ? Math.min(1, (out - 1.5) / 3) : -0.55 * Math.min(1, (1.5 - out) / 3);
         }
         g.setAttribute('aField', new THREE.BufferAttribute(fw, 1));
         fieldLitterOn(fmat);

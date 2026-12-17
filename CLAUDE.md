@@ -1325,7 +1325,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   one at 14 m a second, not in the speed cut's steps (`easeLeafy` in scenery.js), and the small far things the cut leaves
   out go a share at a time (`speedCutStep` in main.js); the far views' tone is each species' leafy one (`IMP_TONE` in
   realtrees.js, measured side by side 85 m off; `?imptone=0`); the sun's shadow fades out over the last tenth of its box
-  (`?shadowedge=0`); a tree's sun ray comes in over 1.2 s and goes over 1 s (`life` in sunrays.js). No program more. A
+  (`?shadowedge=0`); a tree's sun ray comes in over 1.2 s and goes over 1 s (`life` in sunrays.js). No program more. And
+  every tree in the shadow's box casts, not only the leafy pool's (`BOX_CAST` in scenery.js, `?boxcast=0`; his second
+  recording: a tree deep in a wood cast only within 18 to 25 m and the rest within the leafy distance, so its shadow came
+  onto the road whole at a fill): flat pictures, 390 to 640 of them at Toomemägi for 140 to 240, drawn into the kept shadow. A
   new thing that switches form or is gathered anew as the car goes fades the same way.
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other

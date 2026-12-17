@@ -656,6 +656,14 @@ const WAYS = 8, SHADE_MARGIN = 16;
 // cut by the picture's cover, the same matrices. On the rich look's pages (Rapla, Audru's trial); `?treeshade=leafy`
 // the leafy trees' own.
 const FLAT_SHADE = (RICH_LOOK || RICH_TOWN) && !/[?&]treeshade=leafy/.test(typeof location === 'undefined' ? '' : location.search);
+// The trees that cast are every tree of a species in the shadow's box, not only the leafy pool's (Martin, 17 Dec 2026,
+// a second recording of the Toomemägi lap: "still a bit sudden in places"): the pool holds a tree deep in a wood only
+// within 18 to 25 m (TIER_NEAR) and the rest within the leafy distance, which the speed cut pulls in to 50 m, while the
+// box reaches 70 m to the side and further along the sun's way, so a tree's shadow on the road or a wall ahead came in
+// whole at a fill, 20 to 50 m off. Cast from the box, a tree's shadow is there from the box's edge, where the shadow
+// fades in (main.js, `?shadowedge=0`). Only where the casters are flat pictures (FLAT_SHADE): a few triangles a tree,
+// drawn into the kept shadow (src/shadowcache.js) when its box moves. `?boxcast=0` the pool's trees.
+const BOX_CAST = !/[?&]boxcast=0/.test(typeof location === 'undefined' ? '' : location.search);
 let shadeBox = null;            // { target, offset, half }: the sun's target (it goes with the car), the sun from there, half the box's width
 export function treeShadowBox(target, offset, half = 70) { shadeBox = target ? { target, offset, half } : null; }
 function shadowOnlyNear() { this.count = this.userData.shade; }
@@ -719,7 +727,7 @@ function treePools(real, world, opts) {
     if (BINS > 1) make(type, BINS, 256);
   }
   let lx = Infinity, lz = Infinity, dirty = true;
-  const found = {};
+  const found = {}, boxFound = {};
   return {
     group,
     touch() { dirty = true; },         // a sector came or went
@@ -747,9 +755,43 @@ function treePools(real, world, opts) {
         const o = shadeBox.offset, hor = Math.hypot(o.x, o.z), len = Math.hypot(hor, o.y);
         if (hor > 1 && o.y > 1) SB = { x: shadeBox.target.x, z: shadeBox.target.z, ax: o.x / hor, az: o.z / hor, half: shadeBox.half, reach: shadeBox.half * len / o.y + 12 * hor / o.y, cot: hor / o.y, up: 12 };
       }
+      // (casting from the shadow's box itself, not from the leafy pool: see BOX_CAST)
+      const boxCast = BOX_CAST && SB && FLAT_SHADE;
+      if (boxCast) {
+        for (const type in pool) (boxFound[type] ||= []).length = 0;
+        const wideR = SB.half + 30 + SHADE_MARGIN, longR = SB.reach + (45 + SB.up) * SB.cot + SHADE_MARGIN;
+        world.treesNear(SB.x, SB.z, Math.hypot(wideR, longR), (s, i) => {
+          const list = s.treeKind && boxFound[s.treeKind[i]];
+          if (!list) return;
+          const cu = pool[s.treeKind[i]][BINS].userData, rec = s.trees;
+          if (!cu.flat) return;
+          const x = rec[i * 6], z = rec[i * 6 + 2], h = rec[i * 6 + 3], w = rec[i * 6 + 4];
+          const dx = x - SB.x, dz = z - SB.z, lat = Math.abs(dz * SB.ax - dx * SB.az), along = dx * SB.ax + dz * SB.az, top = h * cu.tall + SB.up;
+          if (lat > SB.half + w * cu.wide + SHADE_MARGIN || along < -SB.reach - SHADE_MARGIN || along > SB.reach + top * SB.cot + SHADE_MARGIN) return;
+          list.push(s, i);
+        });
+      }
       for (const type in pool) {
         // (the piece that casts this species' shadows: big enough for all its trees found, written as they come)
         let cast = BINS > 1 ? pool[type][BINS] : null, shaded = 0, castKey = 0;
+        if (cast && boxCast && cast.userData.flat) {
+          const list = boxFound[type], n = list.length / 2;
+          if (n > cast.instanceMatrix.count) cast = make(type, BINS, Math.max(n, cast.instanceMatrix.count * 2));
+          q.setFromAxisAngle(up, Math.atan2(SB.ax, SB.az));
+          for (let k = 0; k < n; k++) {
+            const s = list[k * 2], i = list[k * 2 + 1], rec = s.trees;
+            p.set(rec[i * 6], rec[i * 6 + 1] - 0.15, rec[i * 6 + 2]);
+            sc.set(rec[i * 6 + 4], rec[i * 6 + 3], rec[i * 6 + 4]);
+            cast.setMatrixAt(shaded++, m.compose(p, q, sc));
+            castKey = (Math.imul(castKey, 31) + i + Math.imul(p.x * 8 | 0, 7) + Math.imul(p.z * 8 | 0, 13)) | 0;
+          }
+          list.length = 0;
+          cast = null;                   // (the pool's bins below write no casters)
+          const c = pool[type][BINS];
+          c.userData.shade = shaded;
+          c.visible = shaded > 0;
+          if (shaded) sendFilled(c, shaded, (castKey + shaded) | 0);
+        }
         if (cast) {
           let all = 0;
           for (let b = 0; b < BINS; b++) all += found[type][b].length / 2;

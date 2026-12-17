@@ -221,8 +221,10 @@ export function createValliStreet(world, group, { shadows = true } = {}) {
       const tex = facade(s1 - s0, y0, y1, ppm, draw);
       const [x, z] = w.at((s0 + s1) / 2, off);
       const g = new THREE.PlaneGeometry(s1 - s0 + 0.06, y1 - y0).rotateY(Math.atan2(w.nx, w.nz)).translate(x, w.y + (y0 + y1) / 2, z);
-      extra.push([g, new THREE.MeshLambertMaterial({ map: tex })]);
+      extra.push([g, Object.assign(new THREE.MeshLambertMaterial({ map: tex }), w.glassy ? { userData: { glassWin: true } } : {})]);
     };
+    // the curtain walls: their panes mirror the street as windows whatever their tint (src/glass.js, glassWin)
+    for (const k of ['G1', 'G2', 'G3', 'G4', 'G5', 'V1', 'V2', 'V3']) W[k].glassy = true;
     const put = (w, geo, hex, s, y, n, yaw = w.yaw) => { const [x, z] = w.at(s, n); p.add(geo, hex, x, w.y + y, z, yaw); };
     const gnd = (w, s, n) => { const [x, z] = w.at(s, n); return h(x, z) - w.y; };
 

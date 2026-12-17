@@ -56,15 +56,28 @@ uniform float glassWin;
 		// (a window, or the rest: see GLASS_OTHER)
 		float gw = 0.0;
 		#ifdef USE_MAP
-		// (the coarse level by gradients taken outside the branch: inside it some pixels of a 2 x 2 block may not run)
-		vec2 gdx = dFdx( vMapUv ) * 22.6, gdy = dFdy( vMapUv ) * 22.6;
+		// (the coarse level by gradients taken outside the branch: inside it some pixels of a 2 x 2 block may not run;
+		// some 4.5 levels over the pixel's own, and never finer than a pane with its frame round it, about 90 pixels of the
+		// picture: driving up to a front the screen's level went finer than a pane, its middle read as no darker than the
+		// level there and lost its window, a dark patch in every pane that grew as the car came near; Martin, 17 Dec 2026)
+		vec2 gts = vec2( textureSize( map, 0 ) ), gdu = dFdx( vMapUv ) * gts, gdv = dFdy( vMapUv ) * gts;
+		float glod = max( 0.5 * log2( max( max( dot( gdu, gdu ), dot( gdv, gdv ) ), 1e-8 ) ) + 4.5, 6.5 );
 		if ( gb > 0.001 ) {
-			vec3 gp = sampledDiffuseColor.rgb, ga = textureGrad( map, vMapUv, gdx, gdy ).rgb;
+			vec3 gp = sampledDiffuseColor.rgb, ga = textureLod( map, vMapUv, glod ).rgb;
 			// (a pane is darker than the front round it, or bluer: the wall right beside a pale pane is darker than the
 			// coarse level there too, but less blue than it, so it stays the rest and glows no halo;
 			// and a pane is itself blue, not a blue-grey wall made to look bluer by a warm lit window beside it)
 			float gpb = gp.b / max( gp.r + gp.g, 0.01 ), gbl = gpb - ga.b / max( ga.r + ga.g, 0.01 );
 			gw = max( smoothstep( 0.015, 0.06, dot( ga - gp, vec3( 0.3, 0.5, 0.2 ) ) ) * smoothstep( - 0.01, 0.03, gbl ), smoothstep( 0.04, 0.15, gbl ) ) * smoothstep( 0.68, 0.76, gpb );
+		}
+		// (a painted curtain wall whose material says it is glass, userData.glassWin: its teal panes, greener than any
+		// window the test above takes, are windows too, up to a light tone; the green glass building at the Toomemägi
+		// lap's first corner, he: "the house should be glass")
+		if ( glassWin > 0.5 ) {
+			float gt = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( 0.75, 0.85, gc.b ) )
+				* smoothstep( 0.78, 0.9, gbg ) * smoothstep( 1.3, 1.6, gc.g / max( gc.r, 0.004 ) );
+			gb = max( gb, gt * ( 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) ) ) * ( 1.0 - smoothstep( 150.0, 220.0, length( vViewPosition ) ) ) );
+			gw = max( gw, gt );
 		}
 		#else
 		// (a surface with no picture whose material says its glass-coloured parts are windows: a hand-built place's

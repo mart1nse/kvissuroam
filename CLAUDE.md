@@ -1040,9 +1040,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   way from the camera lies nearest the sun's, three narrow ones across each cloud's underside, down along the light,
   thinning towards the ground (`cloudBeams` in `src/world/sunrays.js`: 24 slots after the trees' in the same piece, a
   phone's 10, put again each frame as the clouds drift, only that part sent; a beam coming in over 20 m and more is a
-  cloud's and has no tree's reach), so towards the sun they fan out from it. And a cloud or a medium mist patch before
+  cloud's and has no tree's reach), so towards the sun they fan out from it. Each cloud's beams ease in over some 2 s and out over
+  1.5, growing from the cloud down to the ground as they come (he, with a recording: "currently they pop up very fast";
+  a `glow` a cloud, by `ids` from skyclouds.js). And a cloud or a medium mist patch before
   the sun is seen against the light (`mistBack` in `src/world/mistlight.js`, per pixel: the sheets are wide): its
-  thick body a quarter darker and more solid, its thin edge a warm rim. All by SUN RAYS. No program or piece more
+  thick body a quarter darker and more solid, its thin edge a warm rim; off since an hour on (he: "lets try how it
+  looks without the rim lightness and mid darkening"; `mlBack`, `?mistback=1` brings it back). All by SUN RAYS. No program or piece more
   (Rapla's drawn lap 101, 0 inside a drawing).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),

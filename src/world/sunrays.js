@@ -47,8 +47,8 @@ const VERT = /* glsl */ `
     // (how far the camera is from the beam's line: none within a few metres, none past the reach)
     vec3 c = cameraPosition - top;
     float dAx = length(c - dir * dot(c, dir));
-    // (a cloud's beam, one that comes in over 20 m and more, is far by its nature: none of the trees' reach)
-    vCl = step(19.5, floor(ray.w));
+    // (a cloud's beam, its seed's whole part 100 and over, is far by its nature: none of the trees' reach)
+    vCl = step(99.5, floor(ray.w));
     vFade = smoothstep(2.0, 9.0, dAx) * (vCl > 0.5 ? 1.0 : 1.0 - smoothstep(uReach * 0.35, uReach * 0.8, length(c)));
     vFade *= smoothstep(life.x, life.x + ${LIFE_IN.toFixed(2)}, uNow) * (1.0 - smoothstep(life.y, life.y + ${LIFE_OUT.toFixed(2)}, uNow));
     // (a beam faded out whole, too near the camera's line or past the reach, is put outside the picture: its four
@@ -77,8 +77,9 @@ const FRAG = /* glsl */ `
     float seed = fract(vR.w);
     across *= 0.65 + 0.35 * sin(x * 5.0 + seed * 6.283) * sin(x * 2.3 + seed * 17.0);
     // (in over the beam's first metres: 14 where it starts up in a canopy past its crown, 4 where it starts at the crown's
-    // edge; the metres ride in the seed's whole part)
-    float along = smoothstep(0.0, floor(vR.w), y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));
+    // edge, a cloud's from inside its body to just past its underside; the metres ride in the seed's whole part, a
+    // cloud's over 100)
+    float along = smoothstep(0.0, max(1.0, floor(vR.w) - 100.0 * vCl), y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));
     along *= 1.0 - 0.85 * vCl * smoothstep(0.3, 1.0, y);      // (a cloud's beam thins out towards the ground near the camera)
     // (towards the sun most, as light scattered forwards by the air)
     float mu = dot(normalize(vW - cameraPosition), uSunTo);
@@ -427,14 +428,21 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         const dx = inst[o] - c.x, dz = inst[o + 2] - c.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l;
         const strength = 0.5 * Math.min(1, inst[o + 3]) * Math.max(score[id], 0.55 * lone[id]) * gl;
         for (let e = 0; e < 3 && m < CM; e++) {
-          const side = (e - 1) * W * (0.2 + 0.14 * ((seed * (7 + e * 5)) % 1)) + W * 0.08 * (((seed * 31) % 1) - 0.5);
-          const x = inst[o] + rx * side, y = inst[o + 1] - H * 0.25, z = inst[o + 2] + rz * side;
+          const side = (e - 1) * W * (0.1 + 0.07 * ((seed * (7 + e * 5)) % 1)) + W * 0.05 * (((seed * 31) % 1) - 0.5);
+          // (out of the cloud's own underside, no gap of sky between them: Martin, 17 Dec 2026, "there is the cloud, then a
+          // gap and then the ray ... in wide open places seen best". A beam began a quarter of the cloud's height under its
+          // middle, which is under the sheet's drawn body (a heap's underside is a fifth of its height down at the middle and
+          // rises to the middle's height a third of its width out), and came in over 20 to 60 m more. Now it starts inside
+          // the body where it stands across the cloud and comes in by the underside, a little past it)
+          const u = side / W, bot = Math.sqrt(Math.max(0, 0.36 - 4 * u * u)) / 2.9 * H;
+          const x = inst[o] + rx * side, y = inst[o + 1] - bot * 0.3, z = inst[o + 2] + rz * side;
+          const fadeM = Math.max(2, Math.min(40, (bot * 0.85) / sinE));
           const full = Math.min(420, Math.max(20, ((Number.isFinite(gy) ? y - gy : H)) / sinE)), len = full * (0.25 + 0.75 * gl);
           const v0 = m * 4;
           for (let v = 0; v < 4; v++) {
             const p = (v0 + v) * 3, r = (v0 + v) * 4;
             pos[p] = x; pos[p + 1] = y; pos[p + 2] = z;
-            ray[r] = len; ray[r + 1] = Math.min(8, Math.max(2.5, W * 0.035)); ray[r + 2] = strength; ray[r + 3] = Math.max(20, Math.min(60, full * 0.3)) + ((seed * 13 + e * 0.37) % 1) * 0.999;
+            ray[r] = len; ray[r + 1] = Math.min(8, Math.max(2.5, W * 0.035)); ray[r + 2] = strength; ray[r + 3] = 100 + Math.round(fadeM) + ((seed * 13 + e * 0.37) % 1) * 0.999;
           }
           m++;
         }

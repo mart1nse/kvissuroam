@@ -453,7 +453,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uShore;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uShore;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -773,7 +773,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                   wakeAt(vWxz);
                   pool *= 1.0 - 0.85 * gWk; pud *= 1.0 - 0.85 * gWk;
                 }
-                gPool = pool; gPud = pud;
+                gPool = pool; gPud = pud; gDampC = damp;
                 // (the supermoto loop's gravel, the picture's blue, the look's gravel: damp and darker in broad
                 // patches, and water standing in its hollows, muddy and a mirror as the grass's puddles are)
                 float gd = dm.b * uGrav * loose;
@@ -814,11 +814,16 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // mirror kept on the stones' tops and lost between them)
             float peb = (texture2D(uDetail, vWxz * 6.1).r * 2.0 - 1.0) * (texture2D(uDetail, vWxz.yx * 15.7 + 0.3).r * 2.0 - 1.0);
             float blot = (texture2D(uDetail, vWxz * 0.83 + 0.6).r * 2.0 - 1.0) * (texture2D(uDetail, vWxz.yx * 2.3).r * 2.0 - 1.0);   // (and in blotches of a hand's width, which still show 20 m off)
-            float stones = mix(1.0, smoothstep(0.06, 0.42, peb) * smoothstep(0.04, 0.5, blot), uRough);
             // (and the thin film in broad patches of a few metres, the look's patch; he: "not an even flat mirror, but
             // with some texture and character to it": here the film is gone, there it is half again as strong)
             float pch = texture2D(uDetail, vWxz * 0.0031 + 0.37).r + texture2D(uDetail, vWxz.yx * 0.0012 + 0.11).r - 1.5;
-            float patches = mix(1.0, 1.5 * smoothstep(-0.12, 0.16, pch), uPatch);
+            float pchW = smoothstep(-0.12, 0.16, pch);
+            float patches = mix(1.0, 1.5 * pchW, uPatch);
+            // (water lies over the stones: where the tarmac is damp, a pool or the film's wet patches, the stones break
+            // the mirror a fifth as much; Martin, 17 Dec 2026: "do not let mirror texture (stones) affect damp patches
+            // (tarmac) that much. damp/wet patches are above the tarmac")
+            float wetC = clamp(max(max(gPool, gDampC), uPatch * pchW), 0.0, 1.0);
+            float stones = mix(1.0, smoothstep(0.06, 0.42, peb) * smoothstep(0.04, 0.5, blot), uRough * (1.0 - 0.8 * wetC));
             // (dew, the look's dew: the lawn wet in broad patches that mirror faintly as one surface)
             float dewM = 0.0;
             if (uDew * gDew > 0.0) dewM = uDew * gDew * smoothstep(0.42 + 0.45 * (1.0 - uDewN), 0.7 + 0.45 * (1.0 - uDewN), 0.6 * (texture2D(uDetail, vWxz * 0.0041 + 0.2).r * 2.0 - 1.0) + 0.4 * (texture2D(uDetail, vWxz * 0.019).r * 2.0 - 1.0)) * (0.03 + 0.55 * gF3);

@@ -96,7 +96,7 @@ DECK_SHORT = 2.5                                       # m short of the tarmac's
 CLEAR = 3.5                                            # m, the underside over the tarmac to the ideal line (the bus is 3.3 m tall)
 SLAB = 0.35                                            # m, the deck's depth
 LOW = 2.6                                              # m, the underside over the track's far (east) edge
-FINISH_PAST = 27                                       # points past the tarmac's outer edge the timing line lies: 20 m before the first tabletop (Martin 16 Dec 2026, "Move Supermoto start here, before the jump like 20m")
+FINISH_PAST = 34                                       # points past the tarmac's outer edge the timing line lies: 13 m before the first tabletop (Martin 16 Dec 2026, "Move Supermoto start here, before the jump like 20m"; 17 Dec, 7 m further on, "move the supermoto around 7cm further")
 SPAWN_BACK = 7.0                                       # m before the track's west edge the spawn is, on the bridge's top over the pit lane
 BLEND = 6.0
 

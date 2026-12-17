@@ -119,12 +119,13 @@ export function createGroundMist(scene, fogColor, { phone = false } = {}) {
   haze.inAside(mesh, false);             // (not in the small looks round the car, nor the water's mirror)
   scene.add(mesh);
 
-  let amount = 0.45, size = 1, detail = 1, n = N, next = 0, sizeWas = 1;
+  let amount = 0.45, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
   const sized = () => {
     // (the size slider reaches the height most: "how long it reaches from the lower level"; the width a little less)
-    const w = Math.pow(size, 0.6);
+    // (the width slider, `gmwide` LOW MIST WIDTH, widens them alone: Martin 17 Dec, "wider diameter ... as an additional tweaking option")
+    const w = Math.pow(size, 0.6) * wide;
     for (let i = 0; i < N; i++) { const k = own[i]; shape[i * 4] = (3.5 + 4.5 * shape[i * 4 + 2] * shape[i * 4 + 2]) * w; shape[i * 4 + 1] = (1.1 + 1.7 * k) * size; }
-    shapeAttr.needsUpdate = true; sizeWas = size;
+    shapeAttr.needsUpdate = true; sizeWas = size; wideWas = wide;
   };
   sized();
   // once a frame: every patch's place and how much of it shows
@@ -166,12 +167,13 @@ export function createGroundMist(scene, fogColor, { phone = false } = {}) {
     mesh,
     get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); },
     get size() { return size; }, set size(v) { size = Math.min(3, Math.max(0.3, v)); },
+    get wide() { return wide; }, set wide(v) { wide = Math.min(4, Math.max(0.3, v)); },
     get detail() { return detail; },
     set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); g.instanceCount = n; if (next >= n) next = 0; },
     update(camera, elapsed, world) {
       mesh.visible = amount > 0.01 && n > 0;
       if (!mesh.visible || !world) return;
-      if (size !== sizeWas) sized();
+      if (size !== sizeWas || wide !== wideWas) sized();
       const t = elapsed % 3600;
       U.uTime.value = t; U.uCam.value.copy(camera.position);
       place(camera.position, t, world);

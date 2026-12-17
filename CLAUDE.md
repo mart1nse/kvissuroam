@@ -974,7 +974,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
   (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
   A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).
-- Low mist drifting over the ground (`src/world/groundmist.js`; the look's `gmist` LOW MIST 0.45 and `gmsize` LOW MIST SIZE 1;
+- Low mist drifting over the ground (`src/world/groundmist.js`; the look's `gmist` LOW MIST 0.45 and `gmsize` LOW MIST SIZE 1 (taller and a little wider) and `gmwide` LOW MIST WIDTH 1 (wider alone, 0.3 to 4);
   `?gmist=0`; Martin, 17 Dec 2026, with two clips of ground fog: "lower level hazy-misty-cloud-like formations above the
   ground. moving around ... great detail but totally cheap ... from like a smaller car to half a bus ... let the fog or haze
   color existing slider impact this"): every page with the richer look, phones too. One piece of copies of an upright

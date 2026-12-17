@@ -32,7 +32,7 @@ export const LOW_GLSL = /* glsl */ `
     return mix( mix( lcHash( i ), lcHash( i + vec2( 1.0, 0.0 ) ), f.x ), mix( lcHash( i + vec2( 0.0, 1.0 ) ), lcHash( i + vec2( 1.0, 1.0 ) ), f.x ), f.y );
   }
   // how dense the cloud is at a place (xz in the world, y over the eased ground): a cover of three sizes of noise
-  // (about 170, 65 and 25 m), a floor that wanders from a seventh of CLOUD HEIGHT (into the treetops, a third of
+  // (about 170, 65 and 25 m), a floor that wanders from a seventh of CLOUD HEIGHT (never under it less 26 m; into the treetops, a third of
   // the land) to 1.4 times it, a top that follows the cover, soft at both, and in some broad patches a cloud that is
   // mostly air. Fluffy: billows of some 12 and 5 m that lean with the height (a 2D noise read along a slant, so a
   // puff has a body without a 3D noise), with the cover's edge and the tops broken up by them.
@@ -50,7 +50,7 @@ export const LOW_GLSL = /* glsl */ `
     float cover = smoothstep( 0.48, 0.57, n + 0.22 * ( pf - 0.5 ) );
     if ( cover <= 0.0 ) return 0.0;
     float w = lcNoise( q * 0.55 + vec2( 9.2, 2.6 ) );
-    float lo = lowCloud.y * mix( 0.15, 1.4, smoothstep( 0.22, 0.78, w ) ), hi = lo + lowCloud.z * ( 0.35 + 0.9 * n ) * ( 0.7 + 0.6 * pf );
+    float lo = max( lowCloud.y * mix( 0.15, 1.4, smoothstep( 0.22, 0.78, w ) ), lowCloud.y - 26.0 ), hi = lo + lowCloud.z * ( 0.35 + 0.9 * n ) * ( 0.7 + 0.6 * pf );
     float y = p.y - lowAt.y;
     // (a soft floor of some 13 m: a hard one seen edge on from a road climbing to it read as a thin line)
     float v = smoothstep( lo - 3.0, lo + 10.0, y ) * ( 1.0 - smoothstep( hi - 8.0, hi, y ) );
@@ -74,7 +74,7 @@ export const LOW_GLSL = /* glsl */ `
   // world: steps that went with the camera found a cloud in one frame and the air beside it in the next), each the
   // stretch of the way between its plane and the next; a plane past the surface fades over its own step.
   float lcCover( vec3 o, vec3 d, float a, float b ) {
-    float y0 = lowAt.y + lowCloud.y * 0.15, y1 = lowAt.y + lowCloud.y * 1.4 + lowCloud.z * 1.25;
+    float y0 = lowAt.y + max( lowCloud.y * 0.15, lowCloud.y - 27.0 ), y1 = lowAt.y + lowCloud.y * 1.4 + lowCloud.z * 1.25;
     if ( abs( d.y ) < 0.002 ) return 0.0;
     float tau = 0.0;
     for ( int i = 0; i < 6; i ++ ) {

@@ -959,6 +959,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   cut at a crown). The look's `lowsat` (CLOUD COLOUR) draws the clouds' own light towards grey or away from it in the
   march (`uSat`); the trees' veil (`tfit`) takes the clouds' colour at 1 whatever it is (he: "the cloud color seems to be
   impacting something else on the sliders").
+  CLOUD HEIGHT is metres over the eased ground, and no floor stands under it less 26 m (`max(..., H - 26)` in both the
+  march's weather and the layer's lines): up to some 30 m the lowest banks reach into the treetops as before, higher the
+  whole layer stands over them (Martin, 17 Dec 2026: "cloud height 60 still seems to be before the trees": the banks'
+  floor was an eighth of it, 7 m).
   The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
   in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
   40 m; Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four times).

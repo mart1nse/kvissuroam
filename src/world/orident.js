@@ -264,7 +264,8 @@ function breakableCorner(world, group, { G, C, y0, face, floorAt, shadows }) {
   });
   glassGeo.setAttribute('position', new THREE.BufferAttribute(gpos, 3));
   glassGeo.computeVertexNormals();
-  const glass = new THREE.Mesh(glassGeo, new THREE.MeshLambertMaterial({ color: 0x8fb5b4, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }));
+  // (it mirrors the street as the floors above do, src/glass.js: glassWin)
+  const glass = new THREE.Mesh(glassGeo, Object.assign(new THREE.MeshLambertMaterial({ color: 0x8fb5b4, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false }), { userData: { glassWin: true } }));
   group.add(glass);
   const shards = glassShards(world, group, PANE_SHARDS * panes.length);
 

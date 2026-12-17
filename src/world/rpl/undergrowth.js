@@ -142,6 +142,7 @@ export function createRaplaUndergrowth(scene, world, { phone = false } = {}) {
   }
   return {
     info: () => ({ built, count, young, floor }),
+    own: () => floor?.own ?? null,     // (its floor's mask, for the town's spots' areas: trackwoods.js)
     update(car) {
       if (built || !car || Math.hypot(car.x - CENTRE[0], car.z - CENTRE[1]) > 420) return;
       if (!BOX.every((q) => world.ready(q[0], q[1]))) return;

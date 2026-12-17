@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { jobs } from '../jobs.js';
 import { still, haze } from '../still.js';
-import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU } from '../city.js';
+import { RICH_TALLINN, RICH_TARTU, RICH_AUDRU, RAPLA, RICH_LOOK } from '../city.js';
 import { realTreeKit } from './scenery.js';
 import { buildWoodFloor } from './rpl/woodfloor.js';
 import { WOOD } from './terrain.js';
@@ -36,9 +36,21 @@ import DRAG from '../race/dragpath.json';
 // within 180 m: its area is the open field's litter alone (the mask's blue, near every lap; Martin, 17 Dec 2026: "ülenurma
 // and some audru parts did not get the littering ... is there some other nice litter types that could exist also on open
 // grass fields?")
-const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], openNear: 30 }]
-  : RICH_TARTU ? [{ name: 'toome', laps: [TOOME.pts], openNear: 30 }, { name: 'raadi', laps: [RAADI.pts], openNear: 30 }, { name: 'drag', laps: [DRAG.pts], openNear: 30 }]
-    : RICH_AUDRU ? [{ name: 'audru', laps: [AUDRU.pts, AUDRURX.pts], openNear: 30 }] : [];
+// And the big map's named spots no lap's area covers (Martin, 17 Dec 2026: "adding the nice grass with litter to the grass
+// around all the spawn spot on every map"): an area round one point each, its floor's mask alone, no plants (the field's
+// litter round the spot, the wood's under any wood near it). Their places as the big map has them (src/world/spots.js,
+// tln/spots.js, prn/spots.js, rpl/spots.js); keep in step with SPOTS in tools/race/track-woods.py, which bakes them.
+const SPOTS = {
+  tartu: { erm: [3426.2, 749.1] },
+  tallinn: { oldtown: [-5694, 2905], lennusadam: [-6098, 1238], kadriorg: [-3060, 2790.5], lauluvaljak: [-2135, 2124], teletorn: [2274, -1130], airport: [-2650, 5395], kopli: [-9526, 22.2], nomme: [-9157.8, 8413.2], fkkart: [-12498.7, 6370.1], linnahall: [-5238.9, 1863.2], tartumnt: [-4618, 3460] },
+  parnu: { prnmud: [2726.5, 3051], endla: [2729.5, 1796] },
+  rapla: { raplakirik: [-2756, 1832], raplajaam: [-562, 3344], raplaokta: [-2538, 2739], raplaloko: [-2669, 1512] },
+};
+const spots = (city) => Object.entries(SPOTS[city]).map(([id, p]) => ({ name: `spot-${id}`, laps: [[p]], openNear: 30, plants: false }));
+const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], openNear: 30 }, ...spots('tallinn')]
+  : RICH_TARTU ? [{ name: 'toome', laps: [TOOME.pts], openNear: 30 }, { name: 'raadi', laps: [RAADI.pts], openNear: 30 }, { name: 'drag', laps: [DRAG.pts], openNear: 30 }, ...spots('tartu')]
+    : RICH_AUDRU ? [{ name: 'audru', laps: [AUDRU.pts, AUDRURX.pts], openNear: 30 }, ...spots('parnu')]
+      : RAPLA && RICH_LOOK ? spots('rapla') : [];
 export const TRACK_WOODS = AREAS.length > 0 && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
 
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -70,9 +82,11 @@ async function loadArea(DATA, name) {
 // car is in (or nearest to) given to the ground
 export function createTrackWoods(scene, world, list, opts = {}) {
   const areas = list.map((d) => createArea(scene, world, d, opts));
+  // (another floor made elsewhere whose mask the ground takes when the car is in it: Rapla's kart track, undergrowth.js)
+  if (opts.others) areas.push({ update() {}, own: opts.others });
   let on = null;
   return {
-    info: () => Object.fromEntries(areas.map((a) => [a.name, a.info()])),
+    info: () => Object.fromEntries(areas.filter((a) => a.info).map((a) => [a.name, a.info()])),
     update(c) {
       for (let i = 0; i < areas.length; i++) areas[i].update();
       // (the nearest area's frame: inside one, or the one whose middle is nearest)
@@ -83,7 +97,8 @@ export function createTrackWoods(scene, world, list, opts = {}) {
         const r = o.rect, w = 1 / r.z, dx = c.x - (r.x + w / 2), dz = c.z - (r.y + w / 2), d = Math.max(Math.abs(dx), Math.abs(dz)) - w / 2;
         if (d < bd) { bd = d; best = o; }
       }
-      if (best && best !== on) {
+      // (by the mask the ground holds: each area's build puts its own there as it ends)
+      if (best && (best !== on || WOOD.tex.value !== best.mask)) {
         on = best;
         WOOD.tex.value = best.mask; WOOD.rect.value.copy(best.rect);
       }
@@ -133,7 +148,9 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
     if (!kit) return;                      // (?trees=old: the simple trees have no foliage to give)
     const size = NC * C, centre = [x0 + size / 2, z0 + size / 2];
     // (a tight phone: the floor's picture alone, no plants: grid given with no wood cells to plant in)
-    const plantWood = tight ? new Uint8Array(NC * NC) : data.wood;
+    // (a spot's area: the floor's picture alone, no plants)
+    const plants = data.plants !== false;
+    const plantWood = tight || !plants ? new Uint8Array(NC * NC) : data.wood;
     floor = yield* buildWoodFloor(group, ground, {
       kit, distTo, ok: (x, z) => distTo(x, z) > 6, phone, reach: phone ? 55 : 75, centre, size, sq: 128,
       grid: { NC, wood: plantWood, mask: data.mask }, send, openNear: data.openNear,
@@ -141,7 +158,7 @@ function createArea(scene, world, data, { phone = false, tight = false, send = n
     // young trees between the stems within 55 m of the lap, by two trees in three, as at Rapla (undergrowth.js)
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
     const T = data.trees;
-    for (const id of [4, 1]) {
+    for (const id of plants ? [4, 1] : []) {
       const sap = kit.sapling?.(id);
       if (!sap) continue;
       const cells = new Map();

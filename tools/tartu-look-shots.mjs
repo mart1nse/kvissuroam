@@ -25,6 +25,8 @@ const SHOTS = {
   // the lap's first left corner (the green glass building) and Vabank's glass grid on the right-hander, near
   corner: [1546, 2978, Math.atan2(1528 - 1546, -(3001 - 2978))],
   vabank: along(LAP, 62),
+  // Orident's glass bays with the roller blinds behind (Baeri and Jakobi)
+  orident: [957, 2603, Math.atan2(960 - 957, -(2626 - 2603))],
   vabanknear: [1470, 3030, Math.atan2(1452 - 1470, -(3005 - 3030))],
 };
 const args = process.argv.slice(2), out = args.shift();

@@ -1182,6 +1182,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   laid by hand gets it with `fieldLitterOn(material)` and an `aField` weight on its geometry (the velodrome's field round
   the pitch; on the pitch a kept field's, `aField` under 0: no bare earth, molehills or flowers; one program for all such). The look's `mfloor` (FIELD LITTER, 1). Rapla's
   floor has it too. No piece, model or drawing more.
+  And round the big map's named spots that no lap's area covers (Martin, 17 Dec 2026: "adding the nice grass with litter
+  to the grass around all the spawn spot on every map"): each is an area of its own round one point (`SPOTS` in
+  trackwoods.js and in `tools/race/track-woods.py`, `spots` bakes them all, 2 to 3 KB each), its floor's mask alone and no
+  plants; Rapla's town spots too, with the kart's floor (undergrowth.js `own`) one of the masks the ground is given. A new
+  map spot gets a line in both lists.
 
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other

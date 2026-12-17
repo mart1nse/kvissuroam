@@ -1,6 +1,6 @@
 // Tallinn's map spots: what does arriving at each, and the first half minute of driving from it, send to the graphics card
 // in one frame?   node tools/tln-spots-sweep.cjs [spots=oldtown,lauluvaljak] [secs=30] [step=0.35] [port=5198] [out=file.json] [touch]
-// city=tartu: Tartu's spots instead (src/world/spots.js: toome, raadi, erm); city=parnu: Pärnu's (src/world/prn/spots.js: prnmud, endla, audru).
+// city=tartu: Tartu's spots instead (src/world/spots.js: toome, raadi, drag, erm); city=parnu: Pärnu's (src/world/prn/spots.js: prnmud, endla, audru).
 // touch: as a phone held sideways (844x390, touch, light mode and small pictures), as tools/freeze-profile.cjs touch.
 //
 // Martin 29 Nov 2026 (Mac, MEDIUM, level 6 of 9): started driving in front of the song festival stage (the Lauluväljak
@@ -22,7 +22,7 @@ const path = require('path');
 
 const arg = Object.fromEntries(process.argv.slice(2).filter((a) => a.includes('=')).map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)]));
 const TARTU = arg.city === 'tartu', PARNU = arg.city === 'parnu', TOUCH = 'touch' in arg || process.argv.includes('touch');
-const ALL = TARTU ? ['toome', 'raadi', 'erm'] : PARNU ? ['prnmud', 'endla', 'audru'] : ['oldtown', 'lennusadam', 'kadriorg', 'lauluvaljak', 'lapstart', 'teletorn', 'airport', 'kopli', 'nomme', 'fkkart', 'linnahall', 'tartumnt'];
+const ALL = TARTU ? ['toome', 'raadi', 'drag', 'erm'] : PARNU ? ['prnmud', 'endla', 'audru'] : ['oldtown', 'lennusadam', 'kadriorg', 'lauluvaljak', 'lapstart', 'teletorn', 'airport', 'kopli', 'nomme', 'fkkart', 'linnahall', 'tartumnt'];
 
 const INIT = () => {
   const G = WebGL2RenderingContext.prototype;

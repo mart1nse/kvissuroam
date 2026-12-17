@@ -1,7 +1,7 @@
 // Tallinn's named spots on the big map (src/world/tln/spots.js, src/bigmap.js): a mouse over a marker shows its card
 // with the picture and stays while the mouse moves onto it, a click (on the marker or the card) puts the car there; a
 // finger's first tap shows the card with DRIVE HERE, a tap on the card goes,
-// and a tap beside an open card only shuts it. Tartu's three (src/world/spots.js) are clicked too, and Pärnu's
+// and a tap beside an open card only shuts it. Tartu's four (src/world/spots.js) are clicked too, and Pärnu's
 // (src/world/prn/spots.js) on a computer and on two phones held sideways.
 //   node tools/map-spots-test.mjs [picture dir] [only=tartu,tallinn,parnu]       (vite dev server on :5173)
 import { createRequire } from 'module';
@@ -32,8 +32,8 @@ let p;
 if (part('tartu')) {
 p = await open('tartu', { width: 1280, height: 720 }, false);
 const tspots = await p.evaluate(() => __game.spots.map(({ id, name, x, z, yaw, go }) => ({ id, name, x, z, yaw, go })));
-ok(tspots.map((t) => t.id).join() === 'toome,raadi,erm', `Tartu: three spots (${tspots.map((t) => t.id).join()})`);
-for (const id of ['erm', 'raadi', 'toome']) {
+ok(tspots.map((t) => t.id).join() === 'toome,raadi,drag,erm', `Tartu: four spots (${tspots.map((t) => t.id).join()})`);
+for (const id of ['erm', 'drag', 'raadi', 'toome']) {
     const t = tspots.find((q) => q.id === id);
     await p.evaluate(() => __game.openMap());
     await p.evaluate(([x, z]) => __game.bigmap().focus(x, z), [t.x, t.z]);
@@ -51,7 +51,9 @@ for (const id of ['erm', 'raadi', 'toome']) {
     const a = await p.evaluate(() => ({ x: __game.car.x, z: __game.car.z, yaw: __game.car.yaw, toast: document.querySelector('#toast')?.textContent }));
     const d = Math.hypot(a.x - t.x, a.z - t.z), dy = Math.abs(Math.atan2(Math.sin(a.yaw - t.yaw), Math.cos(a.yaw - t.yaw)));
     // (Toomemägi: a free start spot of the lap's, the first one with nobody about)
-    ok(d < 3 && dy < 0.05, `Tartu: ${t.name} puts the car there facing on (${d.toFixed(1)} m, ${dy.toFixed(2)} rad, "${a.toast}")`);
+    // (Ülenurme: onto a lane's line as its button puts the car, 5.5 m to one side of the star, turned up to 2 degrees)
+    const near = id === 'drag' ? 8 : 3;
+    ok(d < near && dy < 0.05, `Tartu: ${t.name} puts the car there facing on (${d.toFixed(1)} m, ${dy.toFixed(2)} rad, "${a.toast}")`);
 }
 await p.close();
 

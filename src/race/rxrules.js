@@ -25,6 +25,9 @@ export function rxRules(RX, O = {}) {
   const LEN = N;                      // m (1 m a point)
   const SECTORS = Math.round(N / 25);
   const OUT_ROOM = 1.0;               // m past a border still on the course
+  // (and past the outside of a bend or beside a straight, where a course has more room there: O.outRoom; Rapla's SUPERMOTO,
+  // Martin 17 Dec 2026, "outside a bit more leevay")
+  const OUT_ROOM_OUT = O.outRoom ?? OUT_ROOM;
   const OFF_LONG = 5;                 // s off the course before the lap is cancelled (3 until Martin 9 Dec 2026 17:26: "a bit harsh? perhaps 5")
   // (and off the outside of a bend or beside a straight, where going wide gains nothing: OFF_OUT s in all before it is
   // cancelled. Martin 9 Dec 2026 21:20: "more leevay when going off the track in some outside of the corner situation ...
@@ -83,7 +86,11 @@ export function rxRules(RX, O = {}) {
       raw[i] = Math.abs(cr) >= BEND_BOW ? Math.sign(mx * tz - mz * tx) : 0;
     }
     BEND.set(raw);
-    for (let k = 1; k <= BEND_PAD; k++) {
+    // (or the course's bends named one by one, [first point, last point, inside side 1 left / -1 right]: the line's own
+    // bends, the long sweeps and straights between them no bend's; Rapla's SUPERMOTO, Martin 17 Dec 2026, "track limits
+    // on all inside korners")
+    if (O.bends) { BEND.fill(0); raw.fill(0); for (const [a, b, sd] of O.bends) for (let i = a; i <= b; i++) BEND[wrap(i)] = raw[wrap(i)] = sd; }
+    for (let k = 1; k <= (O.bends ? 0 : BEND_PAD); k++) {
       const was = BEND.slice();
       for (let i = 0; i < N; i++) if (!was[i]) BEND[i] = raw[wrap(i - k)] || raw[wrap(i + k)];
     }
@@ -190,9 +197,9 @@ export function rxRules(RX, O = {}) {
     st.i = w.i;
     if (w.out > FAR_OUT) return { cancel: 'OFF THE TRACK' };
     if (behindWall(w)) return { cancel: 'CORNER CUT' };
-    if (w.out > OUT_ROOM) {
+    const inside = BEND[w.i] !== 0 && (w.off >= 0 ? 1 : -1) === BEND[w.i];
+    if (w.out > (inside ? OUT_ROOM : OUT_ROOM_OUT)) {
       st.exc = 1; st.off += dt;
-      const inside = BEND[w.i] !== 0 && (w.off >= 0 ? 1 : -1) === BEND[w.i];
       if (inside) st.offIn = (st.offIn || 0) + dt;
       if (st.offIn > OFF_LONG || st.off > OFF_OUT) return { cancel: 'TOO LONG OFF THE TRACK' };
     } else { st.exc = 0; st.off = 0; st.offIn = 0; }
@@ -230,10 +237,12 @@ export function rxRules(RX, O = {}) {
   // "the left hand post of the arch. move it out like 20cm ... if you make the arch, then the time is logged, so no penalty
   // until going over the other side"): the line reaches across to it, and over the few metres round the line the room
   // out to it is the course's (no time off the course counted, no cut there; src/world/prn/rallycross.js builds the tower).
-  const FIN_OUT_L = O.finOutL ?? 0;
+  // (and the right one FIN_OUT_R m past the right border, the same way: Rapla's SUPERMOTO, Martin 17 Dec 2026, "move the
+  // right post more outward. everything that passes through is not penalized")
+  const FIN_OUT_L = O.finOutL ?? 0, FIN_OUT_R = O.finOutR ?? 0;
   const ARCH_FROM = FINISH_I - 4, ARCH_TO = FINISH_I + 4;
-  const archRoom = (w) => (w.off >= 0 && w.i >= ARCH_FROM && w.i <= ARCH_TO ? FIN_OUT_L : 0);
-  const FIN = (() => { const [, , rx, rz] = across(FINISH_I), i = FINISH_I; return [P[i][0] + NX[i] * (WL[i] + FIN_OUT_L), P[i][1] + NZ[i] * (WL[i] + FIN_OUT_L), rx, rz]; })();
+  const archRoom = (w) => (w.i >= ARCH_FROM && w.i <= ARCH_TO ? (w.off >= 0 ? FIN_OUT_L : FIN_OUT_R) : 0);
+  const FIN = (() => { const i = FINISH_I, l = WL[i] + (FIN_OUT_L || 0), r = WR[i] + (FIN_OUT_R || 1); return [P[i][0] + NX[i] * l, P[i][1] + NZ[i] * l, P[i][0] - NX[i] * r, P[i][1] - NZ[i] * r]; })();
   const TX0 = -NZ[FINISH_I], TZ0 = NX[FINISH_I];     // (the way the course goes at the line: the left turned back)
   const CPL = CPS.map((i) => ({ seg: across(i), tx: -NZ[i], tz: NX[i] }));
   const FINISH = FIN;
@@ -264,7 +273,7 @@ export function rxRules(RX, O = {}) {
     const C = RX.corridor.pts, i = RX.corridor.spawn, a = C[i], b = C[Math.min(i + 3, C.length - 1)];
     return { x: a[0], z: a[1], yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) };      // (yaw as main.js has it: atan2(forward x, -forward z))
   }
-  return { RX, P, N, LEN, SECTORS, OUT_ROOM, OFF_LONG, OFF_OUT, FAR_OUT, LAP_MIN_MS, CPS, SPLIT_KEY, FINISH_I, NX, NZ, WL, WR, CUT_FREE, CUT_STEP, CUT_LIGHT, CUT_DEEP, CUT_TRACTOR, BEND, BEND_K, SHIFT, BENDS, BEHIND, WALL_OUT, WALL_SIDE, behindWall, cutAt, BOX, inBox, where, onCourse, inCorridor, newLap, judgeStep, FIN_OUT_L, FINISH, crossed, crossedCp, cpSecs, lapDone, SPAWN_I, spawnPose, nearSpawn, corridorPose };
+  return { RX, P, N, LEN, SECTORS, OUT_ROOM, OFF_LONG, OFF_OUT, FAR_OUT, LAP_MIN_MS, CPS, SPLIT_KEY, FINISH_I, NX, NZ, WL, WR, CUT_FREE, CUT_STEP, CUT_LIGHT, CUT_DEEP, CUT_TRACTOR, BEND, BEND_K, SHIFT, BENDS, BEHIND, WALL_OUT, WALL_SIDE, behindWall, cutAt, BOX, inBox, where, onCourse, inCorridor, newLap, judgeStep, FIN_OUT_L, FIN_OUT_R, FINISH, crossed, crossedCp, cpSecs, lapDone, SPAWN_I, spawnPose, nearSpawn, corridorPose };
 }
 
 // the Audru rallycross (Pärnu)

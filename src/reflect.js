@@ -62,6 +62,7 @@ uniform float uRing;          // the ring of reads (radians; 0: one read)
 uniform float uGain;          // light for one of the screen's curve undone (0.6 / exposure, as three.js scales it)
 uniform float uOn;            // 0: the sky alone
 uniform float uMirror;        // how much of it all the paint is given (1: as much light as is there)
+uniform float uRidge;         // the mirror off: a made-up line of woods along the horizon, how much of it (0 none)
 // What was drawn for the screen, back to light. Drawn over nothing, so a colour comes times its own cover; in the
 // screen's steps (sRGB); through three.js's tone curve (ACESFilmicToneMapping: its two matrices turned round, its fit
 // solved for what went in). A full white would be endless light: held at 0.97, five times a white wall in the sun.
@@ -78,6 +79,20 @@ vec3 light(vec4 t) {
 void main() {
   vec3 d = normalize(vWorldDirection);
   vec3 sky = textureLod(tSky, d, uLod).rgb;
+  // (the mirror off: what a look round would mostly hold, made up. A ragged dark line of crowns and roofs from the
+  // horizon to some 3 to 12 degrees up and under it the lit ground, both from the sky's own colour at the horizon,
+  // softer in each blurred level: what makes paint read as glossy is a sharp edge of light and dark in it, and the
+  // sky alone over its dark floor gave the flanks one smooth gradient and the lower doors nothing)
+  if (uRidge > 0.0) {
+    float az = atan(d.z, d.x);
+    float h = 0.105 + 0.045 * sin(az * 3.0 + 1.3) + 0.03 * sin(az * 7.0 + 0.4) + 0.018 * sin(az * 17.0 + 2.1) + 0.01 * sin(az * 41.0 + 0.7);
+    float soft = 0.004 * exp2(uLod);
+    vec3 hz = textureLod(tSky, normalize(vec3(d.x, 0.15, d.z) + vec3(0.0, 0.0, 1e-4)), 20.0).rgb;      // (the sky's softest level: its light round about, not the sun's glow)
+    float wood = 1.0 - smoothstep(h - soft, h + soft, d.y);
+    float ground = 1.0 - smoothstep(-0.03 - soft, -0.03 + soft, d.y);
+    vec3 made = mix(hz * 0.06, hz * 0.2, ground);
+    sky = mix(sky, made, wood * uRidge);
+  }
   vec4 sum = vec4(0.0);
   float lamp = 0.0;
   if (uOn > 0.5) {
@@ -180,7 +195,8 @@ function physHook() {
 // smallAt: m/s over which a round's looks are drawn at half size (a quarter of the pixels), the paint's sharp levels
 // magnified from them: at speed the mirror smears anyway and the fade hides the change (Martin, 15 Dec 2026: "on some
 // machines it might be beneficial to do this too?"); 0 never. `small = true` asks for it whatever the speed (the hold).
-export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2 } = {}) {
+export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, spread = 3, test = '', fade = false, lazyUp = false, smallAt = 0, lag = 2, offGloss = true } = {}) {
+  let offKey = NaN;      // (the `mirror` the sky's picture was last written with, the mirror off)
   const levels = sky?.mipmaps?.length || 0, size = levels ? sky.mipmaps[0].width : 0;
   if (!sky?.isPMREMTexture || levels < 3 || !size) return null;
   const last = levels - 1;
@@ -262,7 +278,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   eye.updateMatrixWorld(true);
   const U = {
     tWorld: { value: world.texture }, tSky: { value: sky }, uLod: { value: 0 }, uRead: { value: 0 }, uRing: { value: 0 },
-    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 },
+    uGain: { value: 0.6 / renderer.toneMappingExposure }, uOn: { value: 0 }, uMirror: { value: 1 }, uRidge: { value: 0 },
   };
   const box = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 5), new THREE.ShaderMaterial({
     name: 'reflect', uniforms: U, vertexShader: THREE.ShaderChunk.cube_vert, fragmentShader: FILTER,
@@ -297,7 +313,13 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     U.uGain.value = 0.6 / renderer.toneMappingExposure;
     // (all of the look's `mirror` in the two sharp levels, the clear coat's; under half of it in the blurred ones,
     // the paint's own under the coat, or the whole car has a dull shine over it)
-    U.uMirror.value = on ? 1 + (mirror.value - 1) * (lod < 2 ? 1 : 0.4 * (1 - lod / last)) : 1;
+    // (the mirror off, as on: the sky's picture given the same `mirror` in the same levels, with the made-up woods
+    // over its horizon, so a lower graphics level keeps the clear coat's gloss; the last level, all the scene's soft
+    // light, stays the sky's own. Martin, 17 Dec 2026: "is it possible to at least give full glossy look on all
+    // levels? ... as soon as it goes of it is somewhat matte again"; offGloss false, ?offgloss=0, the sky alone at 1.)
+    U.uMirror.value = on || offGloss ? 1 + (mirror.value - 1) * (lod < 2 ? 1 : 0.4 * (1 - lod / last)) : 1;
+    U.uRidge.value = on || !offGloss ? 0 : 1 - lod / last;
+    if (!on) offKey = mirror.value;
     renderer.autoClear = false;
     for (const f of faces) { renderer.setRenderTarget(into, f, lod); renderer.render(box, eye.children[f]); }
     into.viewport.set(0, 0, size, size); into.scissor.set(0, 0, size, size);
@@ -474,7 +496,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     frame(scene, at, dt, view, round, floor = null, busy = false) {
       did = -1;
       if (!on) {
-        if (holds) skyAgain();
+        if (holds || (offGloss && offKey !== mirror.value)) skyAgain();
         step = 0; phase = 0; placed = false;
         return;
       }

@@ -113,3 +113,23 @@ export function metreUV(geometry, kind = 'plaster', metres = (KINDS[kind] || KIN
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return geometry;
 }
+
+// The grain multiplied over a material that has a painted picture of its own, where that picture is too coarse for the
+// surface's size to carry a fine grain (a whole deck or yard painted on one canvas of a few pixels a metre: its stains,
+// wheel paths and patches are in the paint, the grain at the scale of a step is this). ru, rv: how many tiles of the
+// grain the picture's 0..1 covers each way (its size in metres over the kind's metres). One program for every material
+// given the same kind this way (its key), the colour kept by the grain's mean, nothing painted or held more.
+export function grainOver(material, kind = 'stone', ru = 1, rv = 1) {
+  if (!material || !material.map) return material;
+  const g = grainMap(kind);
+  const U = { uGrainOver: { value: g.map }, uGrainRep: { value: new THREE.Vector2(ru, rv) }, uGrainK: { value: 1 / g.mean } };
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uGrainOver;\nuniform vec2 uGrainRep;\nuniform float uGrainK;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb *= texture2D(uGrainOver, vMapUv * uGrainRep).rgb * uGrainK;\n#endif');
+  };
+  material.customProgramCacheKey = () => `grain-over-${kind}`;
+  material.userData.grain = kind;
+  return material;
+}

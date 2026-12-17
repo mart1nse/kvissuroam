@@ -1008,7 +1008,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   them make them disappear more"). And a medium mist (he: "add medium mist? so the floor of that one is higher"): the
   same module again, its floor `lift` 4 m up and patches 1.8 times as wide (`midMist` in `src/main.js`; the look's
   `gmmid` MEDIUM MIST 0.3, `gmmidh` MEDIUM MIST FLOOR, `gmmidsz` MEDIUM MIST SIZE; `?gmmid=0`), one piece more and the
-  same program.
+  same program. Its patches each float at a height of their own round that floor, a fifth of it to about twice it,
+  rising and sinking slowly (`spread`, the look's `gmmidv` MEDIUM MIST HEIGHT MIX 0.6; he: "some patches a bit more higher
+  and some lower").
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

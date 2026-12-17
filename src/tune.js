@@ -69,6 +69,7 @@ const ROWS = [
   ['gmwide', 'LOW MIST WIDTH', 0.3, 4, 0.05],
   ['gmmid', 'MEDIUM MIST', 0, 1, 0.05],
   ['gmmidh', 'MEDIUM MIST FLOOR', 0, 20, 0.5],
+  ['gmmidv', 'MEDIUM MIST HEIGHT MIX', 0, 1.2, 0.05],
   ['gmmidsz', 'MEDIUM MIST SIZE', 0.3, 3, 0.05],
   ['autumn', 'AUTUMN (GOLD LEAVES)', 0, 4, 0.05],
   ['bare', 'THINNER CROWNS', 0, 1.5, 0.05],

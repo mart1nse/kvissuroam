@@ -1178,6 +1178,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   trackwoods.js and in `tools/race/track-woods.py`, `spots` bakes them all, 2 to 3 KB each), its floor's mask alone and no
   plants; Rapla's town spots too, with the kart's floor (undergrowth.js `own`) one of the masks the ground is given. A new
   map spot gets a line in both lists.
+  And the grass of the squares players drive most (Martin, 17 Dec 2026: "consult the heatmap. check the most driven roads
+  and at least make the edges of these roads get the nice grass?", then "extend nice grass behind the tv tower"): `python3
+  tools/race/driven-mask.py` reads the live /stats heat map (250 m squares, all days) and writes each city's `driven.png`
+  (a few KB, two pixels a square: red how much litter, green how wild) with the map spots' grass whole out to 350 m; the
+  ground reads it beside the area's mask (`WOOD.drive`, `WOOD.drect`, loaded in trackwoods.js), the field litter on grass
+  alone, half of it and no bare earth, molehills or flowers towards the town centre (a kept lawn). Tartu, Tallinn and
+  Pärnu (Rapla has no heat map). One sampler more in the ground's program, no program. Bake it again now and then.
 
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other

@@ -207,10 +207,18 @@ export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierN
         diffuseColor.rgb *= albI;
         ${rich ? `// the boughs that reach out take the light, the hollows lie in shade (the cover's nearness), and lit leaves
         // stand out from shaded ones, as on the leafy tree
-        float nearI = clamp((cover / max(vA.z * inside.x + vB.z * inside.y + vC.z * inside.z, 1e-4)) * 2.0 - 1.0, 0.0, 1.0);
-        diffuseColor.rgb *= mix(0.5, 1.18, smoothstep(0.15, 0.85, nearI));
+        // (EDGES, as the flat picture's (realtrees.js): a texel at a bough's rim is the cover mixed with the clear air, so
+        // it read as the crown's far side and every outline was drawn in the hollows' shade, and darker again by the
+        // lights' lift; and a bough tip at the silhouette stood at the crown's middle depth. Martin, 17 Dec 2026, of the
+        // far trees along Majoraadi: "some trees still have a bit of the dark rim". Under 0.5 no texel is covered, and
+        // where the cover changes fast across the pixel it is a rim: both take the lit boughs' tone; the sides fade to it)
+        float aI = cover / max(vA.z * inside.x + vB.z * inside.y + vC.z * inside.z, 1e-4);
+        float nearI = clamp(aI * 2.0 - 1.0, 0.0, 1.0);
+        float rimI = max(1.0 - smoothstep(0.32, 0.56, aI), smoothstep(0.2, 0.5, fwidth(aI)));
+        float sideI = smoothstep(0.1, 0.4, abs(vLa.x) * ${f(imp.halfW * 1.05)});
+        diffuseColor.rgb *= mix(mix(mix(0.55, 1.18, smoothstep(0.15, 0.85, nearI)), 1.05, 0.75 * sideI), 1.1, rimI);
         float lumI = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
-        diffuseColor.rgb *= (0.86 + 0.75 * smoothstep(0.05, 0.3, lumI)) * ${f(lift)};
+        diffuseColor.rgb *= mix(0.86 + 0.75 * smoothstep(0.05, 0.3, lumI), 1.45, rimI) * ${f(lift)};
         cover = min(1.0, cover * 2.0);` : ''}
         diffuseColor.a *= cover * (1.0 + 0.5 * mipI);
         vec3 nI = textureLod(tNor, ua, mipI).xyz * ww.x + textureLod(tNor, ub, mipI).xyz * ww.y + textureLod(tNor, uc, mipI).xyz * ww.z;

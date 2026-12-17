@@ -170,6 +170,7 @@ uniform float uDof, uFocus, uLenstype, uBtone, uBgrain, uBgsize; // the lens blu
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
+uniform float uAA;         // the edges smoothed (see smoothEdge; 0: not)
 uniform float uGlow, uCurve, uSat, uGreen, uVig, uGrain, uTime;
 uniform vec3 uDark, uLight;
 uniform vec4 uFlow;        // the streaks of speed: the point the picture streams out of (xy, across the frame), their
@@ -181,6 +182,59 @@ uniform vec3 uFogCol;    // the fog's colour as the screen shows it
 varying vec2 vUv;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 // (a read along a streak: nothing of the car is drawn out into the road beside it)
+// The edges smoothed where the frame's own edge smoothing leaves steps (Martin, 17 Dec 2026, of the cars' edges against
+// the ground: "is it possible for it to be a bit less stepped ... also the broader edges like roof and side going into
+// the background"): a phone draws the frame with none, a big frame with two samples, and a frame drawn less sharp and
+// stretched has its steps stretched too. As FXAA 3.11 does it: where the brightness round a pixel jumps (most of a frame
+// is left at the first five reads), which way the edge runs, then along it both ways to where it ends (eight steps of
+// growing length each way), and the pixel read again moved across the edge by how far along the step it stands, so a
+// long, nearly level edge (a roof against the ground) becomes a smooth ramp; a thin line (a mirror's stalk, a roof rail)
+// is softened a little by the pixel's difference from the eight round it. All in the frame's pixels, so it works on a
+// stretched frame too. uAA 0: none (?fxaa=0).
+float lu(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+float luAt(vec2 uv) { return lu(texture2D(tMap, uv).rgb); }
+vec4 smoothEdge(vec2 uv, vec3 cM) {
+  float lM = lu(cM);
+  // (north is a pixel down the picture's v, as FXAA has it with its y down)
+  float lN = luAt(uv - vec2(0.0, uPx.y)), lS = luAt(uv + vec2(0.0, uPx.y));
+  float lE = luAt(uv + vec2(uPx.x, 0.0)), lW = luAt(uv - vec2(uPx.x, 0.0));
+  float hi = max(max(max(lN, lS), max(lE, lW)), lM), lo = min(min(min(lN, lS), min(lE, lW)), lM);
+  float range = hi - lo;
+  if (range < max(0.0625, hi * 0.15)) return vec4(cM, 0.0);
+  float lNW = luAt(uv - uPx), lNE = luAt(uv + vec2(uPx.x, -uPx.y)), lSW = luAt(uv + vec2(-uPx.x, uPx.y)), lSE = luAt(uv + uPx);
+  float lNS = lN + lS, lWE = lW + lE, lNWSW = lNW + lSW, lNESE = lNE + lSE, lNWNE = lNW + lNE, lSWSE = lSW + lSE;
+  float eH = abs(-2.0 * lW + lNWSW) + abs(-2.0 * lM + lNS) * 2.0 + abs(-2.0 * lE + lNESE);
+  float eV = abs(-2.0 * lS + lSWSE) + abs(-2.0 * lM + lWE) * 2.0 + abs(-2.0 * lN + lNWNE);
+  bool horz = eH >= eV;
+  float sgn = horz ? uPx.y : uPx.x;
+  if (!horz) { lN = lW; lS = lE; }
+  float gN = lN - lM, gS = lS - lM;
+  bool pairN = abs(gN) >= abs(gS);
+  float grad = max(abs(gN), abs(gS));
+  if (pairN) sgn = -sgn;
+  float lNN = pairN ? lN + lM : lS + lM;
+  float sub = clamp(abs(((lNS + lWE) * 2.0 + lNWSW + lNESE) / 12.0 - lM) / range, 0.0, 1.0);
+  sub = sub * sub * (3.0 - 2.0 * sub); sub = sub * sub * 0.5;
+  vec2 pB = uv, dir = horz ? vec2(uPx.x, 0.0) : vec2(0.0, uPx.y);
+  if (horz) pB.y += sgn * 0.5; else pB.x += sgn * 0.5;
+  vec2 pN = pB - dir, pP = pB + dir;
+  float mid = lNN * 0.5, gq = grad * 0.25;
+  float eN = luAt(pN) - mid, eP = luAt(pP) - mid;
+  bool dN = abs(eN) >= gq, dP = abs(eP) >= gq;
+  for (int i = 1; i < 8; i++) {
+    if (dN && dP) break;
+    float k = i < 2 ? 1.5 : i < 6 ? 2.0 : 4.0;
+    if (!dN) { pN -= dir * k; eN = luAt(pN) - mid; dN = abs(eN) >= gq; }
+    if (!dP) { pP += dir * k; eP = luAt(pP) - mid; dP = abs(eP) >= gq; }
+  }
+  float toN = horz ? uv.x - pN.x : uv.y - pN.y, toP = horz ? pP.x - uv.x : pP.y - uv.y;
+  bool below = lM - mid < 0.0;
+  bool nearN = toN < toP;
+  bool good = nearN ? (eN < 0.0) != below : (eP < 0.0) != below;
+  float off = max(good ? 0.5 - min(toN, toP) / (toN + toP) : 0.0, sub);
+  if (horz) uv.y += off * sgn; else uv.x += off * sgn;
+  return vec4(texture2D(tMap, uv).rgb, off > 0.0 ? 1.0 : 0.0);
+}
 vec4 along(vec2 uv) {
   vec2 q = (uv - uKeep.xy) / max(uKeep.zw, vec2(0.0001));
   float w = step(1.0, dot(q, q));
@@ -189,6 +243,8 @@ vec4 along(vec2 uv) {
 void main() {
   vec4 c0 = texture2D(tMap, vUv);
   vec3 c = c0.rgb;
+  vec4 ae = uAA > 0.0 ? smoothEdge(vUv, c) : vec4(c, 0.0);
+  c = ae.rgb;
   // A frame drawn less sharp than the screen is stretched sharply (Martin, 15 Dec 2026, the fifth general win: "75 %
   // should look nearly full"): a Catmull-Rom curve through the 4 x 4 frame pixels round the point, read in five
   // filtered taps, kept within the four nearest pixels' range so an edge gets no bright or dark rim (as FSR 1's
@@ -208,6 +264,8 @@ void main() {
     // (the sharpening is weaker where the neighbourhood is already bright or dark to its limit, as AMD's CAS does)
     vec3 amp = clamp(min(lo, 1.0 - hi) / max(hi, vec3(0.001)), 0.0, 1.0);
     c = clamp(r + (r - (a + b + d + e) * 0.25) * uSharp * sqrt(amp), lo, hi);
+    // (on an edge the smoothed read stands, not the sharpened curve: sharpening an edge brings its steps back)
+    if (ae.a > 0.0) c = ae.rgb;
   }
   // The streaks of speed: what is near the screen's edges is drawn out along the line it moves on, away from the point
   // the whole picture streams out of; the middle (the road ahead, what is far) and the car stay sharp. Six more reads
@@ -396,6 +454,8 @@ export const LOOKS = {
 const BIG_FRAME = 2.6e6;          // pixels of the frame over which its edge smoothing is two samples (see fit)
 // ?dofshow=1: the frame's distances as grey (white far), to see what the lens blur goes by
 const DOF_SHOW = typeof location !== 'undefined' && /[?&]dofshow=1/.test(location.search);
+// ?fxaa=0: the finish smooths no edges (smoothEdge)
+const FXAA = !(typeof location !== 'undefined' && /[?&]fxaa=0/.test(location.search));
 const AA4 = typeof location !== 'undefined' && /[?&]aa4=1/.test(location.search);
 export function createLook(renderer, { samples = 0, stretch = false, look: given = LOOKS.rapla } = {}) {
   const look = { ...given };
@@ -431,7 +491,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const fin = mat(FINISH, {
     tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(),
-    uSharp: { value: 0 }, uTime: { value: 0 },
+    uSharp: { value: 0 }, uAA: { value: FXAA ? 1 : 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },
     uDark: { value: new THREE.Vector3(...look.dark) }, uLight: { value: new THREE.Vector3(...look.light) },
     uFlow: { value: new THREE.Vector4(0.5, 0.5, 0, 1) }, uKeep: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
@@ -505,6 +565,8 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
     sun(x, y, facing) { fin.uniforms.uSun.value.set(x, y, facing); lensM.uniforms.uSun.value.set(x, y, facing); },
     // the lens's pixel as it stands: [shut, its aim, the disc's openness], 0 to 255 (tests only: reads back from the card)
     lensRead() { const px = new Uint8Array(4); renderer.readRenderTargetPixels(lensT[lensAt], 0, 0, 1, 1, px); return [px[0], px[1], px[2], px[3]]; },
+    // the edges smoothed in the finish (smoothEdge; ?fxaa=0 starts without): __game.look.aa = false to compare
+    get aa() { return fin.uniforms.uAA.value > 0; }, set aa(v) { fin.uniforms.uAA.value = v ? 1 : 0; },
     get up() { return up; }, set up(v) { up = stretch && v > 1 ? v : 1; },
     // the frame drawn that much less sharp than the canvas on any device, the finish stretching it: what holds the
     // screen's refresh on a card at its limit (src/hold.js; 1: as sharp as the canvas, 1.5 at most). The frame's

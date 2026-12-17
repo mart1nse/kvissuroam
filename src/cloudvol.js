@@ -169,7 +169,10 @@ vec4 weather(vec2 xz) {
   cov = cov > 0.0 ? 0.3 + 0.7 * cov : 0.0;
   float kind = smoothstep(0.35, 0.75, c);
   float H = uLow.y;
-  float base = mix(H * 0.12, H * mix(0.5, 1.25, b), kind);
+  // (no floor under CLOUD HEIGHT less 26 m: up to some 30 m the lowest banks reach into the treetops, higher the whole
+  // layer stands over them; Martin, 17 Dec 2026: "cloud height 60 still seems to be before the trees", the banks' floor
+  // was an eighth of it, 7 m)
+  float base = max(mix(H * 0.12, H * mix(0.5, 1.25, b), kind), H - 26.0);
   float top = base + uLow.z * mix(0.45 + 0.5 * a, 1.0 + 1.6 * a, kind);
   return vec4(cov, kind, base, top);
 }
@@ -234,7 +237,7 @@ void main() {
   outDist = vec4(1.0);
   // the layer's bounds over the eased ground
   float H = uLow.y;
-  float y0 = uAt.y + H * 0.1, y1 = uAt.y + (uAt.w > 0.0 ? H * 6.3 : H * 1.3 + uLow.z * 2.7);
+  float y0 = uAt.y + max(H * 0.1, H - 27.0), y1 = uAt.y + (uAt.w > 0.0 ? H * 6.3 : H * 1.3 + uLow.z * 2.7);
   float t0 = 0.0, t1 = 1e6;
   if (abs(rd.y) > 1e-4) {
     float a = (y0 - uCam.y) / rd.y, b = (y1 - uCam.y) / rd.y;

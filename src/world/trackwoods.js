@@ -58,7 +58,28 @@ const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
 // the baked pictures and stems, fetched while the page loads (main.js waits for them behind the loading bar)
 export async function loadTrackWoods(DATA) {
   if (!TRACK_WOODS) return null;
-  return Promise.all(AREAS.map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a))));
+  const [list, driven] = await Promise.all([
+    Promise.all(AREAS.map((a) => loadArea(DATA, a.name).then((d) => Object.assign(d, a)))),
+    DRIVEN ? loadDriven(DATA).catch((err) => { console.warn('driven squares', err); return null; }) : null,
+  ]);
+  list.driven = driven;
+  return list;
+}
+// the squares players drive most (tools/race/driven-mask.py from the live /stats heat map; Martin, 17 Dec 2026: "consult
+// the heatmap. check the most driven roads and at least make the edges of these roads get the nice grass?"): a picture
+// of a few KB the ground reads beside the nearest area's mask, the field's litter on their grass. Rapla has no heat map.
+const DRIVEN = RICH_TALLINN || RICH_TARTU || RICH_AUDRU;
+async function loadDriven(DATA) {
+  const [img, meta] = await Promise.all([
+    new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `${DATA}driven.png`; }),
+    fetch(`${DATA}driven.json`).then((r) => r.json()),
+  ]);
+  const tex = new THREE.Texture(img);
+  tex.flipY = false; tex.generateMipmaps = false;
+  tex.minFilter = tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return { tex, rect: new THREE.Vector4(meta.x0, meta.z0, 1 / meta.w, 1 / meta.h) };
 }
 async function loadArea(DATA, name) {
   const [img, meta] = await Promise.all([
@@ -82,6 +103,8 @@ async function loadArea(DATA, name) {
 // car is in (or nearest to) given to the ground
 export function createTrackWoods(scene, world, list, opts = {}) {
   const areas = list.map((d) => createArea(scene, world, d, opts));
+  // (the driven squares' picture: to the card behind the loading bar, read by the ground once any area's floor is built)
+  if (list.driven) { opts.send?.(list.driven.tex); WOOD.drive.value = list.driven.tex; WOOD.drect.value.copy(list.driven.rect); }
   // (another floor made elsewhere whose mask the ground takes when the car is in it: Rapla's kart track, undergrowth.js)
   if (opts.others) areas.push({ update() {}, own: opts.others });
   let on = null;

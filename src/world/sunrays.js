@@ -249,53 +249,57 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     const n0 = cand.length / 8, order = new Array(n0);
     for (let i = 0; i < n0; i++) order[i] = i;
     order.sort((p, q) => cand[p * 8] - cand[q * 8]);
-    const n = Math.min(MAX, n0), now = clock(), kept = new Map();
-    const put = (b, c, o, born, gone) => {
+    const n = Math.min(MAX, n0), c8 = new Float32Array(n * 8);
+    for (let b = 0; b < n; b++) for (let j = 0; j < 8; j++) c8[b * 8 + j] = cand[order[b] * 8 + j];
+    present(c8, n);
+    // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
+    reachTo = n === MAX ? Math.sqrt(c8[(n - 1) * 8]) : REACH;
+    keep(cellKey, cx, cz, c8, n, tx.length, sy);
+    busy = false;
+  }
+
+  // A set of beams put in the piece (c: eight numbers a beam, nearest first), as a gathering or a kept cell has it: a
+  // beam already shown keeps when it came, a new one fades in, and those of the set before that are not in this one
+  // fade out in the slots left (17 Dec 2026, Martin: "rays and clouds have gaps": a kept cell's beams were put back
+  // without their fade's times, into slots whose times said a beam gone long ago)
+  function present(c, n) {
+    const now = clock(), next = new Map();
+    const put = (b, cc, o, born, gone) => {
       for (let v = 0; v < 4; v++) {
         const s0 = (CM + b) * 4 + v;
-        pos[s0 * 3] = c[o + 1]; pos[s0 * 3 + 1] = c[o + 2]; pos[s0 * 3 + 2] = c[o + 3];
-        ray[s0 * 4] = c[o + 4]; ray[s0 * 4 + 1] = c[o + 5]; ray[s0 * 4 + 2] = c[o + 6]; ray[s0 * 4 + 3] = c[o + 7];
+        pos[s0 * 3] = cc[o + 1]; pos[s0 * 3 + 1] = cc[o + 2]; pos[s0 * 3 + 2] = cc[o + 3];
+        ray[s0 * 4] = cc[o + 4]; ray[s0 * 4 + 1] = cc[o + 5]; ray[s0 * 4 + 2] = cc[o + 6]; ray[s0 * 4 + 3] = cc[o + 7];
         life[s0 * 2] = born; life[s0 * 2 + 1] = gone;
       }
     };
     for (let b = 0; b < n; b++) {
-      const o = order[b] * 8, key = Math.round(cand[o + 1] * 4) + ',' + Math.round(cand[o + 3] * 4);
+      const o = b * 8, key = Math.round(c[o + 1] * 4) + ',' + Math.round(c[o + 3] * 4);
       const was = shownBeams.get(key), born = was && !(was.gone < 1e9) ? was.born : now;
-      kept.set(key, { born, gone: 1e9, c: cand.slice(o, o + 8) });
-      put(b, cand, o, born, 1e9);
+      next.set(key, { born, gone: 1e9, c: c.slice(o, o + 8) });
+      put(b, c, o, born, 1e9);
     }
-    // (those no longer gathered go on in the slots left, fading out; those already gone are dropped)
+    // (those no longer in the set go on in the slots left, fading out; those already gone are dropped)
     let m = n;
     for (const [key, w] of shownBeams) {
       if (m >= MAX) break;
-      if (kept.has(key) || w.gone + LIFE_OUT < now) continue;
+      if (next.has(key) || w.gone + LIFE_OUT < now) continue;
       const gone = w.gone < 1e9 ? w.gone : now;
-      kept.set(key, { born: w.born, gone, c: w.c });
+      next.set(key, { born: w.born, gone, c: w.c });
       put(m++, w.c, 0, w.born, gone);
     }
-    shownBeams = kept;
+    shownBeams = next;
     // (all of it sent: and the clouds' part, put this frame, keeps it so; see `whole`)
     P.clearUpdateRanges(); R.clearUpdateRanges(); L.clearUpdateRanges();
     P.needsUpdate = true; R.needsUpdate = true; L.needsUpdate = true; whole = true;
     treeN = Math.max(1, m);
     g.setDrawRange(0, (CM + treeN) * 6);
-    // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
-    reachTo = n === MAX ? Math.sqrt(cand[order[n - 1] * 8]) : REACH;
-    keep(cellKey, cx, cz, n, tx.length, sy);
-    busy = false;
   }
 
-  // (the trees' beams now in the piece, kept for their cell)
-  function keep(cellKey, cx, cz, n, trees, sy) {
+  // (a gathering's set kept for its cell)
+  function keep(cellKey, cx, cz, c8, n, trees, sy) {
     if (Math.abs(sy - keptElev) > 1e-3) { kept.clear(); keptElev = sy; }
-    const beams = new Float32Array(n * 7);
-    for (let b = 0; b < n; b++) {
-      const o = b * 7, p = (CM + b) * 12, r = (CM + b) * 16;
-      beams[o] = pos[p]; beams[o + 1] = pos[p + 1]; beams[o + 2] = pos[p + 2];
-      beams[o + 3] = ray[r]; beams[o + 4] = ray[r + 1]; beams[o + 5] = ray[r + 2]; beams[o + 6] = ray[r + 3];
-    }
     kept.delete(cellKey);
-    kept.set(cellKey, { x: cx, z: cz, n, trees, reachTo, beams });
+    kept.set(cellKey, { x: cx, z: cz, n, trees, reachTo, c8 });
     if (kept.size > CELLS) kept.delete(kept.keys().next().value);
   }
 
@@ -304,20 +308,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     treeCount = 0;
     world.treesNear(e.x, e.z, REACH + 12, countTree);
     if (treeCount !== e.trees) { kept.delete(cellKey); return false; }
-    const b7 = e.beams;
-    for (let b = 0; b < e.n; b++) {
-      const o = b * 7;
-      for (let v = 0; v < 4; v++) {
-        const p = ((CM + b) * 4 + v) * 3, r = ((CM + b) * 4 + v) * 4;
-        pos[p] = b7[o]; pos[p + 1] = b7[o + 1]; pos[p + 2] = b7[o + 2];
-        ray[r] = b7[o + 3]; ray[r + 1] = b7[o + 4]; ray[r + 2] = b7[o + 5]; ray[r + 3] = b7[o + 6];
-      }
-    }
-    // (all of it sent, as a gathering sends it)
-    P.clearUpdateRanges(); R.clearUpdateRanges();
-    P.needsUpdate = true; R.needsUpdate = true; whole = true;
-    treeN = Math.max(1, e.n);
-    g.setDrawRange(0, (CM + treeN) * 6);
+    present(e.c8, e.n);
     reachTo = e.reachTo;
     kept.delete(cellKey); kept.set(cellKey, e);
     return true;

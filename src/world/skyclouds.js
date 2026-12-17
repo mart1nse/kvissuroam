@@ -33,6 +33,7 @@ varying vec2 vUv;
 varying vec4 vShape;
 varying float vA, vSun, vFog;
 varying vec2 vSunUv;
+varying vec3 vView;
 void main() {
   vA = aInst.w;
   vShape = aShape;
@@ -46,6 +47,7 @@ void main() {
   vec3 v = w - uCam;
   float d = length(v);
   vSun = max(dot(v / d, uSun), 0.0);
+  vView = v;      // (per pixel for the light against the sun: a sheet is wide, and its corners' way to it drew a box)
   // (where the sun stands in the sheet's own frame: the lit side of a billow is the one towards it)
   vSunUv = vec2(dot(uSun, right), dot(uSun, up));
   // (into the haze's colour by distance, never wholly: a far cloud is a paler shape in it)
@@ -61,6 +63,8 @@ varying vec2 vUv;
 varying vec4 vShape;
 varying float vA, vSun, vFog;
 varying vec2 vSunUv;
+varying vec3 vView;
+uniform vec3 uSun;
 float ch(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float cn(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -118,6 +122,9 @@ void main() {
   col += uCol * (1.0 - dens) * pow(vSun, 6.0) * 0.45;
   col = mistRays(col, vSun, dens);      // (the sun's rays: lit where they reach it, src/world/mistlight.js)
   col = mix(col, uFog, vFog);
+  // (before the sun: seen against the light, so the finish's shafts throw rays from the gaps, src/world/mistlight.js)
+  vec4 ba = mistBack(col, a, max(dot(normalize(vView), uSun), 0.0), smoothstep(0.3, 0.85, dens), smoothstep(0.05, 0.3, dens), uCol);
+  col = ba.rgb; a = ba.a;
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -235,8 +242,13 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
     instAttr.needsUpdate = true; shapeAttr.needsUpdate = true;
     return m;
   }
+  let shown = 0;
   return {
     mesh,
+    // (as placed this frame, near to far last: for the beams under them, src/world/sunrays.js)
+    inst, shape,
+    get shown() { return mesh.visible ? shown : 0; },
+    get ground() { return Number.isFinite(ground) ? ground : LOW_AT.y; },
     get detail() { return detail; },
     set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); },
     update(camera, elapsed, far, world) {
@@ -246,7 +258,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
       if (!mesh.visible) return;
       const t = elapsed % 20000;
       U.uTime.value = t; U.uCam.value.copy(camera.position); U.uFar.value = far;
-      mesh.visible = place(camera.position, t, far) > 0;
+      shown = place(camera.position, t, far); mesh.visible = shown > 0;
     },
   };
 }

@@ -5867,6 +5867,7 @@ function frame(ts) {
   motes?.update(camera, elapsed, world);
   skyClouds?.update(camera, elapsed, scene.fog.far, world); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
+  sunRays?.cloudBeams(skyClouds, camera);      // (beams under the clouds towards the sun: after both are placed)
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (plunges !== splash) plunges?.update(null, world, dt);
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);

@@ -1034,6 +1034,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   towards the sun. By the look's `srays` (SUN RAYS; 0 the mists as before). Shared uniforms set by `mistLightPut` in
   `src/main.js`; outside the shadow's box, on phones and with no shadow, only the warm glow towards the sun. No program
   more (Rapla's drawn lap 101, 0 inside a drawing).
+  And the clouds throw rays as the trees do (Martin, the same afternoon, a Rapla still with the sun behind clouds: "there
+  is opportunity for the sun rays to work on clouds in the same way as it works on trees? ... clouds in the way the sun
+  comes, but no rays", then "also medium mist could get it"): beams of the trees' own sheet hang under the clouds whose
+  way from the camera lies nearest the sun's, three narrow ones across each cloud's underside, down along the light,
+  thinning towards the ground (`cloudBeams` in `src/world/sunrays.js`: 24 slots after the trees' in the same piece, a
+  phone's 10, put again each frame as the clouds drift, only that part sent; a beam coming in over 20 m and more is a
+  cloud's and has no tree's reach), so towards the sun they fan out from it. And a cloud or a medium mist patch before
+  the sun is seen against the light (`mistBack` in `src/world/mistlight.js`, per pixel: the sheets are wide): its
+  thick body a quarter darker and more solid, its thin edge a warm rim. All by SUN RAYS. No program or piece more
+  (Rapla's drawn lap 101, 0 inside a drawing).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

@@ -459,6 +459,10 @@ enough to make that happen at DRIVE.
   a multiple of 4 on both sides). A phone and a card without `WEBGL_compressed_texture_s3tc_srgb` keep the canvases.
   `?packfront=0` the canvases. Another atlas of painted pages built in the queue can go the same way (`packPage`).
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
+  A program once made is kept for the page's life (`pinPrograms` in `src/main.js`, `?pinprogs=0`; the night of 17 Dec
+  2026, Martin's Xiaomi: "12 building" hitches in the first 30 s after a start): three.js let a program go with the last
+  material that used it, and a phone that DRIVEs off to a lap let the garage's map squares go and made the ground's
+  program, the heaviest, again 2 s into the drive.
   The common kinds of plain material (Lambert and Basic: a picture or none, colours on the corners, see-through, cut out,
   both sides, copies) are made ready behind the first bar as small never-drawn probes (`src/warmkinds.js`, `?warmkinds=0`;
   Martin, 17 Dec 2026: a Toomemägi lap with `?rich=1` had 10 hitches over 25 ms, 8 of the kinds first used out on the lap;

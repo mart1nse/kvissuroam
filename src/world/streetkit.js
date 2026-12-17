@@ -7,6 +7,8 @@ import { Parts, BOX } from '../race/landmarks.js';
 import { realTreeKit } from './scenery.js';
 import { markGround, LOOK } from './groundlook.js';
 import { jobs } from '../jobs.js';
+import { RICH_LOOK, RICH_TOWN } from '../city.js';
+import { lawnFloorOn } from './terrain.js';
 
 // A road frame over a centre line that runs steadily along one map axis (0: x, 1: z). at(t, lat) gives the
 // point at map coordinate t along that axis, `lat` metres sideways (+: to the left of the direction of travel).
@@ -366,13 +368,16 @@ export function streetKit(world, group, { shadows = true, fenceColour = 0xd8d4e6
       m.receiveShadow = true;
       group.add(m);
     };
-    const decal = (kind, opts) => {
+    const decal = (kind, opts, floor = false) => {
       const f = KINDS[kind].f;
       markGround(ground[kind].pos, LOOKS[kind], KINDS[kind].lift);      // for the tyre marks (groundlook.js)
-      flat(ground[kind], new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide }));
+      const m = new THREE.MeshLambertMaterial({ ...opts, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f, side: THREE.DoubleSide });
+      flat(ground[kind], floor ? lawnFloorOn(m) : m);
     };
-    if (ground.lawn.pos.length) { decal('lawn', { map: lawnTex() }); yield; }
-    if (ground.verge.pos.length) { decal('verge', { map: lawnTex() }); yield; }     // the same grass as lawn now (was tinted deeper green)
+    // (with the richer look a lawn or a verge takes the wood's and the field's floor the ground under it would have:
+    // lawnFloorOn in terrain.js)
+    if (ground.lawn.pos.length) { decal('lawn', { map: lawnTex() }, RICH_LOOK || RICH_TOWN); yield; }
+    if (ground.verge.pos.length) { decal('verge', { map: lawnTex() }, RICH_LOOK || RICH_TOWN); yield; }     // the same grass as lawn now (was tinted deeper green)
     if (ground.paver.pos.length) { decal('paver', { map: paverTex([208, 206, 218], 3) }); yield; }
     if (ground.red.pos.length) { decal('red', { map: paverTex([226, 164, 152], 5) }); yield; }
     if (ground.dark.pos.length) { decal('dark', { map: paverTex([150, 150, 166], 9) }); yield; }

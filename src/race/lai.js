@@ -16,6 +16,8 @@ import DATA from './lai.json';
 import { paverTex, grassTex } from '../world/streetkit.js';
 import { drapeSteps } from '../world/drape.js';
 import { jobs } from '../jobs.js';
+import { RICH_TOWN } from '../city.js';
+import { lawnFloorOn } from '../world/terrain.js';
 
 const BOX = [1370, 2296, 1515, 2440];
 const COL = { cycle: 0xb2a8c8, setts: 0xd9c3cf, red: 0xe9868f, white: 0xfaf8ff };
@@ -116,7 +118,9 @@ export function createLai(world, group) {
     sett.repeat.set(1, 2);                                   // square 10 cm setts from the 20 x 10 cm bond
     // (in steps for the work queue: draping these over the ground was 44 ms in one go on the test drive)
     yield;
-    add(yield* drape(DATA.areas.grass, 0.06, 10), mat({ map: grassTex() }, -3));    // the verges: the shared grass (grassTex in streetkit.js) began here
+    const gm = mat({ map: grassTex() }, -3);
+    if (RICH_TOWN) lawnFloorOn(gm);              // (with the richer look the lap's wood and field floor over it, terrain.js)
+    add(yield* drape(DATA.areas.grass, 0.06, 10), gm);    // the verges: the shared grass (grassTex in streetkit.js) began here
     yield;
     add(yield* drape(DATA.areas.paver, 0.075, 1.6), mat({ map: paverTex([208, 206, 218], 3) }, -4));
     yield;

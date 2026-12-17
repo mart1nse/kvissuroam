@@ -18,6 +18,8 @@ import { streetKit, wallOf, setHouseColours, grassTex } from '../world/streetkit
 import { facade } from './vallistreet.js';
 import { drapeGeometry } from '../world/drape.js';
 import { jobs } from '../jobs.js';
+import { RICH_TOWN } from '../city.js';
+import { lawnFloorOn } from '../world/terrain.js';
 
 // wall lines from the LOD2 model (game x, z), the open side on the right-hand side going a -> b; top: world y
 const WALLS = {
@@ -929,7 +931,7 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       deco(paint.white, 0.1, 1, { color: 0xf6f3fa }, -7);
     }
     yield;
-    const softMesh = (list, opts, alpha, f = -6, order = 1) => {
+    const softMesh = (list, opts, alpha, f = -6, order = 1, floor = false) => {
       if (!list.length) return;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((v) => v.slice(0, 3)), 3));
@@ -937,10 +939,12 @@ export function createBaeriStreet(world, group, { shadows = true } = {}) {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(list.flatMap((v) => [v[4], v[5]]), 2));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(list.flatMap(() => [0, 1, 0]), 3));
       const m = new THREE.MeshLambertMaterial({ ...opts, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
+      if (floor) lawnFloorOn(m);
       const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; mesh.renderOrder = order; group.add(mesh);
     };
     softMesh(soft.paint, { color: 0xf59aa8 }, 0.72);
-    softMesh(soft.grass, { map: grassTex(1.6) }, 1, -5, 1);     // the shared grass; this mesh's UVs count in 1.6 m
+    softMesh(soft.grass, { map: grassTex(1.6) }, 1, -5, 1, RICH_TOWN);     // the shared grass; this mesh's UVs count in 1.6 m
+    // (with the richer look the lap's wood and field floor over it: lawnFloorOn in terrain.js)
     softMesh(soft.brick, { map: footpathTex() }, 1, -6, 2);
     K.finish();
     if (solids.length) world.addSolids(solids);

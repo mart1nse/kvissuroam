@@ -641,6 +641,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   on tarmac with no gravel by it the grass and the litter over its last half metre. Nothing past 95 m or along a kerbed
   street. Lines in the ground's program behind a define: no program, picture or piece more. Screen-space differences
   (`dFdx`) of the blurred read were tried for the side and drew blocks the size of its texels.
+  Majoraadi's start is the exception (he, the same day: "make an exceptiont majoraadi start on the gravel to asphalt
+  thing ... make this part a bit less severe"): its tarmac is a strip of some 3 m with gravel paths on both sides, so the
+  2.4 m read was gravel across all of it and sand covered the whole road; round the stage's points 0 to 35 the spill is
+  read from the 1.2 m level and kept to a third (`EDGE_CALM` in `src/world/terrain.js`, a constant of the one program on a
+  Tartu page). A narrow road between gravel elsewhere wants the same.
 - The air photo's own tree shadows lifted round the tracks (`python3 tools/race/rapla-shadows.py`, once, in the tiles; he,
   16 Dec 2026: "the bottom layer picture has the tree shades as dark patches on the ground ... fairly pronounced"): the
   photo was flown at midday, so the woods threw dark bands north of every edge onto the clearing, the paddock and the

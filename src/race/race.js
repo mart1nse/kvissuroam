@@ -310,11 +310,15 @@ function createEdges(track, world) {
   }
 
   // per kerb: a flat band on the road just inside the kerb and a low see-through fence on it
+  // (the heights are smoothed over PAD points past each end of a stretch, read the same way whichever stretch asks, so
+  // where two stretches meet they stand at one height: each was smoothed over its own points alone, and the next began up
+  // to 0.2 m higher, a step in the glow every 80 m round the lap, Martin 17 Dec 2026: "some rectangles in it")
+  const PAD = 12, SM = 3;
   function build(ch) {
     const n = ch.i1 - ch.i0 + 1;                 // one past, to close the gap to the next piece
     const pos = [], col = [], idx = [];
-    const shift = fit(ch.i0, ch.i0 + n - 1);
-    for (const [i, v] of shift) shifts.set(i, v);
+    const shift = fit(ch.i0 - PAD, ch.i0 + n - 1 + PAD);
+    for (const [i, v] of shift) if (((i - ch.i0 + N) % N) < n) shifts.set(i, v);
     // the ground is a 1 m grid with kerb steps: float the band just over the highest ground about it,
     // so that the ground does not poke through it in a zigzag
     // (on a bridge the lap runs over, on its deck: level 1; a span crossing over the lap is not one, Martin 29 Nov 2026:
@@ -325,18 +329,25 @@ function createEdges(track, world) {
       for (const [a, b] of [[0, 0], [0.8, 0], [-0.8, 0]]) y = Math.max(y, world.topAt(x + tx * a - tz * b, z + tz * a + tx * b, lv));
       return y + 0.09;
     };
-    // heights along a line of points, then smoothed (a max over neighbours, then a mean) so the band
-    // runs level instead of following every step of the ground
+    // heights along a line of points (PAD more each side), smoothed: the ground's trend along the line (a mean of a mean,
+    // which keeps an even slope as it is), and over it how far the ground stands above that trend near each point (a
+    // max, then a mean). So the band runs smoothly over a kerb's step, a bump or the foot of a bank instead of taking
+    // each step, and does not float up a slope (a plain max over the points either side lifted it 0.2 m on a climb)
+    const mean = (a, j) => { let s = 0, w = 0; for (let q = Math.max(0, j - SM); q <= Math.min(a.length - 1, j + SM); q++) { s += a[q]; w++; } return s / w; };
     const level = (pts) => {
-      const raw = pts.map(([x, z, i]) => topNear(x, z, i)), n = raw.length;
-      const mx = raw.map((_, j) => { let m = -1e9; for (let q = Math.max(0, j - 2); q <= Math.min(n - 1, j + 2); q++) m = Math.max(m, raw[q]); return m; });
-      return mx.map((_, j) => { let a = 0, w = 0; for (let q = Math.max(0, j - 2); q <= Math.min(n - 1, j + 2); q++) { a += mx[q]; w++; } return Math.max(raw[j], Math.min(raw[j] + 0.2, a / w)); });
+      const raw = pts.map(([x, z, i]) => topNear(x, z, i));
+      const m1 = raw.map((_, j) => mean(raw, j)), base = m1.map((_, j) => mean(m1, j));
+      const over = raw.map((r, j) => Math.min(0.5, Math.max(0, r - base[j])));
+      const mx = over.map((_, j) => { let m = 0; for (let q = Math.max(0, j - SM); q <= Math.min(over.length - 1, j + SM); q++) m = Math.max(m, over[q]); return m; });
+      const y = [];
+      for (let j = PAD; j < raw.length - PAD; j++) y.push(Math.max(raw[j] - 0.03, base[j] + mean(mx, j)));
+      return y;
     };
     const strip = (k, inner, h, a0, a1) => {
       const base = pos.length / 3, c = colours[k];
       const outer = [], inn = [];
-      for (let j = 0; j < n; j++) {
-        const i = (ch.i0 + j) % N;
+      for (let j = -PAD; j < n + PAD; j++) {
+        const i = (ch.i0 + j + N) % N;
         const sh = shift.get(i)[k];
         const x = kerbs[k][i][0] - tan[i][1] * sh, z = kerbs[k][i][1] + tan[i][0] * sh;
         // inner edge: towards the centre line by `inner` metres
@@ -346,7 +357,7 @@ function createEdges(track, world) {
       }
       const yo = level(outer), yi = inner ? level(inn) : null;
       for (let j = 0; j < n; j++) {
-        const [x, z, i] = outer[j], [ix, iz] = inn[j];
+        const [x, z, i] = outer[j + PAD], [ix, iz] = inn[j + PAD];
         const y = yo[j], iy = inner ? yi[j] : y + h;
         pos.push(x, y, z, ix, iy, iz);
         const vis = otherRoad(x, z, i);
@@ -377,7 +388,8 @@ function createEdges(track, world) {
       for (const ch of chunks) {
         if (ch.mesh || ch.queued || Math.hypot(ch.cx - x, ch.cz - z) > 700) continue;
         let ok = true;
-        for (let i = ch.i0; i <= ch.i1 && ok; i += 4) ok = world.ready(P[i % N][0], P[i % N][1]) && world.ready(...kerbs[0][i % N]) && world.ready(...kerbs[1][i % N]);
+        // (PAD points past each end too: their heights are smoothed into this stretch's)
+        for (let j = ch.i0 - PAD; j <= ch.i1 + PAD && ok; j += 4) { const i = (j + N) % N; ok = world.ready(P[i][0], P[i][1]) && world.ready(...kerbs[0][i]) && world.ready(...kerbs[1][i]); }
         // (queued: a stretch is 4 to 7 ms on a fast processor, 20 to 36 on an old one, and came on top of whatever else that frame built)
         if (ok) { ch.queued = true; jobs.add(() => build(ch), 'track edge'); }
       }

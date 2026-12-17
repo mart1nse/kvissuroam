@@ -77,6 +77,7 @@ const ROWS = [
   ['tfit', 'TREES IN THE AIR', 0, 0.6, 0.02],
   ['wfloor', 'FLOOR TO THE TRACK', 0, 2, 0.05],
   ['mfloor', 'FIELD LITTER', 0, 2, 0.05],
+  ['mgreen', 'MAJORAADI GREEN', 0, 1.5, 0.05],
   ['curve', 'CONTRAST', 0, 0.9, 0.02],
   ['sat', 'COLOUR', 0.7, 1.5, 0.01],
   ['vig', 'DARK CORNERS', 0, 1.4, 0.02],

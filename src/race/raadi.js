@@ -36,6 +36,7 @@ import { buildArch } from './arch.js';
 import { CRASH_PEN } from '../cars/crash.js';
 import { tallGrass } from '../world/rpl/tallgrass.js';
 import { stageGravel } from './raadi-edge.js';
+import { GREEN, GREEN_TINT } from '../world/terrain.js';
 import { RICH_TARTU, DATA } from '../city.js';
 
 const KEY = 'kvissuroam.raadi';            // this browser's stage times
@@ -72,6 +73,11 @@ const flameAim = new THREE.Vector3();
 // stage's last step, so the start lights wait for it and a run builds nothing. Tartu's richer look only (`?rich=1`),
 // `?tallgrass=0` without.
 const STAGE_GRASS = RICH_TARTU && typeof location !== 'undefined' && !/[?&]tallgrass=0/.test(location.search);
+// The park's grass greener (Martin, 17 Dec 2026: "the majoraadi surrounding grass. can greenness be added back to it a bit";
+// GREEN in src/world/terrain.js, the look's mgreen): the ground within GREEN_R of the park's middle, fading out by GREEN_OUT,
+// and the tall grass's colours the same way as they are built.
+const GREEN_AT = [2650, 510], GREEN_R = 330, GREEN_OUT = 430;
+if (RICH_TARTU) { GREEN.at.value.set(GREEN_AT[0], GREEN_AT[1], GREEN_R, GREEN_OUT); GREEN.amt.value = 0.85; }
 const GRASS_PIC = { url: `${DATA}raadi-grass.jpg`, x0: 2362, z0: 300, res: 0.5 };
 const BUILD_R = 600;                       // the stage's things are built within this of it
 const GONE_R = 450;                        // further than this from the park's middle the car has left the stage (its far points are 290 m out)
@@ -636,7 +642,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
     for (let i = 0; i < N; i++) for (let j = 0; j < i - 30 && !again[i]; j++) if ((P[j][0] - P[i][0]) ** 2 + (P[j][1] - P[i][1]) ** 2 < 9) again[i] = 1;
     yield;
     const begins = (sd, s) => (s >= N - 1 || again[Math.floor(s)] ? null : 0.45);
-    yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.7, pic: GRASS_PIC, tone: 0.68, green: true, bandOk: (x, z) => stageGravel(x, z) === 0 });
+    yield* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone, thin: 0.7, pic: GRASS_PIC, tone: 0.68, green: true, tint: GREEN.amt.value > 0 ? [...GREEN_TINT, Math.min(1, GREEN.amt.value * 0.8)] : null, bandOk: (x, z) => stageGravel(x, z) === 0 });
   }
   // the boards of the corners coming up (within 130 m along the stage) show, bobbing a little; the rest are away
   const boards = [], boardMesh = {}, av = new THREE.Vector3(), as = new THREE.Vector3();

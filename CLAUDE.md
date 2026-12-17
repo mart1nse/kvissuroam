@@ -943,6 +943,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
   (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
   A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).
+- Low mist drifting over the ground (`src/world/groundmist.js`; the look's `gmist` LOW MIST 0.45 and `gmsize` LOW MIST SIZE 1;
+  `?gmist=0`; Martin, 17 Dec 2026, with two clips of ground fog: "lower level hazy-misty-cloud-like formations above the
+  ground. moving around ... great detail but totally cheap ... from like a smaller car to half a bus ... let the fog or haze
+  color existing slider impact this"): every page with the richer look, phones too. One piece of copies of an upright
+  sheet turned to the camera, 100 patches in a box of 90 m round it (a phone 36 in 64 m), drifting with the wind; the
+  page works out their places (the ground's height each, a few asked a frame whether they stand in a house) and sends
+  1 KB a frame; the billows are hashed noise in the pixel (no picture), the colour `scene.fog.color` itself, so FOG
+  DARKNESS, FOG COLOUR and the sky's warmth reach it. Gone near the box's faces, within a few metres of the camera and
+  seen from high above; out of the mirror's looks. One program, made with the rest (Rapla's drawn lap: 0 inside a drawing).
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

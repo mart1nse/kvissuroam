@@ -210,14 +210,14 @@ let groundAt = () => -1e9;
 const small = (W) => W.len < 5 || W.yhi - W.ylo < 3 || W.ylo - groundAt(W.mid[0] + W.nx * 0.6, W.mid[1] + W.nz * 0.6) > 2.5 && W.yhi - W.ylo < 6;
 const ALL = (only) => ({ near: [0, 0], within: 1e9, only, skip: small });
 const HOUSES = [
-  { name: 'Radisson Collection', ...S76, base: 506, at: [-4975, 3352], r: 60, spec: PLAIN, walls: [ALL(radissonWall)] },
-  { name: 'Rävala pst 5', ...S76, base: 645, at: [-5044, 3355], r: 50, spec: PLAIN, walls: [ALL(ravala5Wall)] },
-  { name: 'Rävala pst 4', ...S76, base: 447, at: [-4922, 3272], r: 32, spec: PLAIN, walls: [ALL(hypoWall)] },
-  { name: 'Ants Laikmaa 15', ...S76, base: 561, at: [-4964, 3256], r: 40, spec: PLAIN, walls: [ALL(laikmaaWall)] },
-  { name: 'SEB, Tornimäe 2', ...S76, base: 269, at: [-4840, 3296], r: 45, spec: PLAIN, walls: [ALL(sebWall)] },
-  { name: 'Maakri torn', ...S76, base: 456, at: [-4869, 3375], r: 55, spec: PLAIN, walls: [ALL(maakriWall)] },
+  { name: 'Radisson Collection', glass: true, ...S76, base: 506, at: [-4975, 3352], r: 60, spec: PLAIN, walls: [ALL(radissonWall)] },
+  { name: 'Rävala pst 5', glass: true, ...S76, base: 645, at: [-5044, 3355], r: 50, spec: PLAIN, walls: [ALL(ravala5Wall)] },
+  { name: 'Rävala pst 4', glass: true, ...S76, base: 447, at: [-4922, 3272], r: 32, spec: PLAIN, walls: [ALL(hypoWall)] },
+  { name: 'Ants Laikmaa 15', glass: true, ...S76, base: 561, at: [-4964, 3256], r: 40, spec: PLAIN, walls: [ALL(laikmaaWall)] },
+  { name: 'SEB, Tornimäe 2', glass: true, ...S76, base: 269, at: [-4840, 3296], r: 45, spec: PLAIN, walls: [ALL(sebWall)] },
+  { name: 'Maakri torn', glass: true, ...S76, base: 456, at: [-4869, 3375], r: 55, spec: PLAIN, walls: [ALL(maakriWall)] },
   { name: 'Maakri 19', ...S76, base: 405, at: [-4899, 3388], r: 35, spec: { ...PLAIN, wall: [146, 64, 46] }, walls: [ALL(brickWall)] },
-  { name: 'Tornimäe towers', ...S76, base: 453, at: [-4804, 3416], r: 60, spec: PLAIN, walls: [ALL(tornimaeWall)] },
+  { name: 'Tornimäe towers', glass: true, ...S76, base: 453, at: [-4804, 3416], r: 60, spec: PLAIN, walls: [ALL(tornimaeWall)] },
 ];
 // the colours the map's own walls and roofs take (seen where the painted walls do not reach: roofs, parapets)
 const COLOURS = [
@@ -253,7 +253,7 @@ export function createRavala(scene, world, { shadows = true } = {}) {
   scene.add(group);
   groundAt = (x, z) => world.heightAt(x, z);
   let built = false;
-  const houses = HOUSES.map((H) => ({ name: H.name, sec: H.sec, base: H.base, at: H.at, r: H.r, spec: H.spec, walls: H.walls }));
+  const houses = HOUSES.map((H) => ({ name: H.name, sec: H.sec, base: H.base, at: H.at, r: H.r, spec: H.spec, walls: H.walls, glass: H.glass }));   // (glass: its walls mirror as glass, houseskin.js)
 
   function* build() {
     skinHouses(world, group, houses, { ppm: 7, far: 4, shadows, label: 'ravala', faces: (W) => W.len > 12 });

@@ -118,11 +118,11 @@ let groundAt = () => -1e9;
 const small = (W) => W.len < 5 || W.yhi - W.ylo < 3 || W.ylo - groundAt(W.mid[0] + W.nx * 0.6, W.mid[1] + W.nz * 0.6) > 2.5 && W.yhi - W.ylo < 6;
 const ALL = (only) => ({ near: [0, 0], within: 1e9, only, skip: small });
 const HOUSES = [
-  { name: 'Luminor, Liivalaia 45', ...S76, base: 642, at: [-4850, 3593], r: 30, spec: PLAIN, walls: [ALL(luminorWall)] },
+  { name: 'Luminor, Liivalaia 45', glass: true, ...S76, base: 642, at: [-4850, 3593], r: 30, spec: PLAIN, walls: [ALL(luminorWall)] },
   { name: 'Liivalaia 39', ...S76, base: 1063, at: [-4902, 3668], r: 15, spec: PLAIN, walls: [ALL(woodWall)] },
   { name: 'Liivalaia 41', ...S76, base: 1086, at: [-4888, 3655], r: 16, spec: PLAIN, walls: [ALL(woodWall)] },
   { name: 'Liivalaia 43', ...S76, base: 1033, at: [-4869, 3638], r: 14, spec: PLAIN, walls: [ALL(woodWall)] },
-  { name: 'Arter, Liivalaia 34', ...S77, base: 1268, at: [-4899, 3791], r: 45, spec: PLAIN, walls: [ALL(arterWall)] },
+  { name: 'Arter, Liivalaia 34', glass: true, ...S77, base: 1268, at: [-4899, 3791], r: 45, spec: PLAIN, walls: [ALL(arterWall)] },
   { name: 'Radisson Blu Hotel Olümpia', ...S77, base: 1004, at: [-5005, 3720], r: 55, spec: PLAIN, walls: [ALL(olympiaWall)] },
   { name: 'Liivalaia 40', ...S77, base: 695, at: [-4805, 3705], r: 60, spec: PLAIN, walls: [ALL((P, W) => classic(P, W, L40))] },
   { name: 'Liivalaia 42', ...S76, base: 680, at: [-4737, 3560], r: 38, spec: PLAIN, walls: [ALL(ribbonWall)] },
@@ -148,7 +148,7 @@ export function createLiivalaia(scene, world, { shadows = true } = {}) {
   scene.add(group);
   groundAt = (x, z) => world.heightAt(x, z);
   let built = false;
-  const houses = HOUSES.map((H) => ({ name: H.name, sec: H.sec, base: H.base, at: H.at, r: H.r, spec: H.spec, walls: H.walls }));
+  const houses = HOUSES.map((H) => ({ name: H.name, sec: H.sec, base: H.base, at: H.at, r: H.r, spec: H.spec, walls: H.walls, glass: H.glass }));   // (glass: its walls mirror as glass, houseskin.js)
   function* build() {
     skinHouses(world, group, houses, { ppm: 7, far: 4, shadows, label: 'liivalaia', faces: (W) => W.len > 12 });
     yield;

@@ -79,11 +79,26 @@ uniform float glassWin;
 		// window the test above takes, are windows too, up to a light tone; the green glass building at the Toomemägi
 		// lap's first corner, he: "the house should be glass", and Orident's see-through ground floor glass)
 		if ( glassWin > 0.5 ) {
-			float gt = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( 0.75, 0.85, gc.b ) )
-				* smoothstep( 0.78, 0.9, gbg ) * smoothstep( 1.3, 1.6, gc.g / max( gc.r, 0.004 ) );
+			// (or cool, blue at least as green and over red: a painted curtain wall's panes from their pale tops to their dark
+			// feet, its frames and its lines, Tallinn's centre towers; he: "make all the tall glassy bulding glass")
+			float gbr = gc.b / max( gc.r, 0.004 );
+			float gt = smoothstep( 0.012, 0.03, gc.b ) * ( 1.0 - smoothstep( 0.8, 0.9, gc.b ) )
+				* max( smoothstep( 0.78, 0.9, gbg ) * smoothstep( 1.3, 1.6, gc.g / max( gc.r, 0.004 ) ),
+					smoothstep( 0.96, 1.04, gbg ) * smoothstep( 1.04, 1.12, gbr ) );
 			gb = max( gb, gt * ( 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) ) ) * ( 1.0 - smoothstep( 150.0, 220.0, length( vViewPosition ) ) ) );
-			gw = max( gw, gt );
+			// (a pane, not its frame: the frames and lines are a near grey, a pane clearly bluer than red, so the grid of
+			// panes stays and a front seen flat is not one even sheet of the sky)
+			gw = max( gw, gt * max( smoothstep( 0.03, 0.06, gc.b - gc.r ), 1.0 - smoothstep( 0.96, 1.04, gbg ) ) );
 		}
+		// (a painted pane's own light and dark carried into its mirror, so a curtain wall seen flat keeps its panes and
+		// their shades and is not one even sheet of the sky)
+		float gm = 1.0;
+		#ifdef USE_MAP
+		if ( glassWin > 0.5 && gb > 0.001 ) {
+			vec3 gq = textureLod( map, vMapUv, glod ).rgb;
+			gm = clamp( dot( sampledDiffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) / max( dot( gq, vec3( 0.3, 0.5, 0.2 ) ), 0.02 ), 0.45, 1.5 );
+		}
+		#endif
 		float gk = mix( glassO, glassK, gw );
 		if ( gb * gk > 0.001 ) {
 			vec3 gv = normalize( - vViewPosition );
@@ -99,7 +114,7 @@ uniform float glassWin;
 			// room is; Orident's ground floor, 0.34, whose pale blinds showed through unmirrored; he, 17 Dec 2026: "the 1st
 			// floor glass does not seem to be mirroring OR it could be that the shades ... are blocking the mirror")
 			if ( diffuseColor.a < 0.999 ) diffuseColor.a = mix( diffuseColor.a, 1.0, 0.5 * gb * min( 1.0, gk ) );
-			totalEmissiveRadiance += ge * glassGain * gfr * gb * gk / max( diffuseColor.a, 0.2 );
+			totalEmissiveRadiance += ge * glassGain * gfr * gb * gk * gm / max( diffuseColor.a, 0.2 );
 		}
 	}
 #endif`);

@@ -400,7 +400,7 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
         c.fillRect(rect.x - 2, rect.y - 2, pw + 4, ph + 4);
         paintWall(P, W, spec, over, H);
         c.restore();
-        done.push({ W, rect, pw, ph, ylo, yhi });
+        done.push({ W, rect, pw, ph, ylo, yhi, glass: !!(over.glass ?? H.glass) });
         // (a canvas only really paints when it is first read: without this the whole page was painted at
         // its upload, 50 to 80 ms in one frame. Reading one pixel now and then spreads that over the walls.)
         // (every 60 thousand pixels since 22 Nov 2026, was 150: the reading step paid for the walls before it)
@@ -430,11 +430,15 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
     if (packing) for (const pg of atlas.pages) packs.push(yield* packPage(pg.cv));
     // geometry: every wall's own triangles, pushed 7 cm out, one mesh per atlas page
     const OFF = 0.07;
-    for (let pk = 0; pk < atlas.pages.length; pk++) {
+    // (a glass building's walls, `glass` on the house or the wall, are a piece of their own on the same page whose material
+    // says so, `userData.glassWin`: src/glass.js takes their cool panes as windows whatever their tone, where a painted
+    // curtain wall's pale panes and its frames read as no window at all; Martin, 17 Dec 2026, of Tallinn's centre: "the
+    // tall glassy buldings are only somewhat glass")
+    for (let pk = 0, pass = 0; pk < atlas.pages.length; pass ? (pk++, pass = 0) : (pass = 1)) {
       const pg = atlas.pages[pk];
       const pos = [], nor = [], uv = [];
-      for (const { W, rect, pw, ph, ylo, yhi } of done) {
-        if (rect.k !== pk) continue;
+      for (const { W, rect, pw, ph, ylo, yhi, glass } of done) {
+        if (rect.k !== pk || glass !== !!pass) continue;
         for (const tr of W.tris) {
           const ex = tr[1][0] - tr[0][0], ey = tr[1][1] - tr[0][1], ez = tr[1][2] - tr[0][2], fx = tr[2][0] - tr[0][0], fy = tr[2][1] - tr[0][1], fz = tr[2][2] - tr[0][2];
           const cx = ey * fz - ez * fy, cz = ex * fy - ey * fx;
@@ -452,17 +456,19 @@ export function skinHouses(world, group, houses, { faces = () => true, ppm = 26,
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      let tex = null;
-      if (packs) {
+      let tex = pg.tex || null;
+      if (!tex && packs) {
         const got = packs[pk];
         while (got.tex === undefined) yield 'wait';
         if ((tex = got.tex)) { pg.cv.width = pg.cv.height = 0; pg.cv = null; }   // (the canvas let go: the card has the packed page)
       }
+      const sent = !!pg.tex;
       if (!tex) { tex = new THREE.CanvasTexture(pg.cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex }));
+      pg.tex = tex;                       // (the page's glass piece shares its picture)
+      const m = new THREE.Mesh(g, Object.assign(new THREE.MeshLambertMaterial({ map: tex }), pass ? { userData: { glassWin: true } } : {}));
       m.receiveShadow = shadows;
       yield 'frame';
-      work.upload(tex);                   // the page goes to the graphics card by itself, not with the others in one frame
+      if (!sent) work.upload(tex);        // the page goes to the graphics card by itself, not with the others in one frame
       group.add(m);
       yield;
     }

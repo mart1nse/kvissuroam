@@ -337,6 +337,8 @@ export function createBuildings(walls, hg) {
             float old = step(2.5, style), stoneW = step(3.2, style);
             float tower = step(2.2, style) * (1.0 - old);
             kGlass = tower;
+            // (a tower's panes mirror as sharply as a window does: rough 0.2 before, a blur of the sky; Martin, 17 Dec 2026,
+            // of Tallinn's centre: "make all the tall glassy bulding glass")
             float woodW = step(0.2, style) * step(style, 0.5);
             vec2 size = style > 3.3 ? vec2(4.5, 5.0) : style > 3.2 ? vec2(2.3, 3.2) : style > 2.5 ? vec2(2.2 + 0.5 * seed, 3.1) : style > 2.2 ? vec2(1.5, 3.6) : style < 0.5 ? vec2(2.5, 2.8) : style < 1.5 ? vec2(3.0, 2.8) : vec2(4.2, 3.6);
             vec2 cell = vec2(floor(u / size.x), floor((h - 0.45) / size.y));
@@ -387,7 +389,7 @@ export function createBuildings(walls, hg) {
           }
         }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = mix(clamp(roughnessFactor + kRough, 0.05, 1.0), mix(0.06, 0.2, kGlass), kWin);`)
+        roughnessFactor = mix(clamp(roughnessFactor + kRough, 0.05, 1.0), mix(0.06, 0.08, kGlass), kWin);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
         metalnessFactor = mix(metalnessFactor, mix(0.85, 0.5, kGlass), kWin * (1.0 - kLit));`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

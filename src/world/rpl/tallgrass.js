@@ -91,9 +91,10 @@ function tuftShape(blades, spread = 1) {
 // circuit's trial of the richer look has its own, tools/race/audru-grass-colours.py).
 // colourAt(x, z, c): the colour under a tuft set into c (THREE.Color, linear), in place of a picture (the velodrome's
 // field: its own lawn); bandOk(x, z): false where the band along the edge has none (the pitch); lift: metres the tufts stand over the map's ground (a grass mesh laid over it).
+// tint: [r, g, b, amount], the picture's colour drawn towards that hue at its own brightness (Majoraadi's greener grass).
 // green: only where the picture's ground is not pale (Majoraadi's pale worn verges, the drag strip's pale shoulders beside
 // the runway: blades of their colour stood like frost on them).
-export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false } = {}) {
+export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = false, inside = null, box = null, thin = 1, pic = null, tone = 0.8, colourAt = null, lift = 0, bandOk = null, green = false, tint = null } = {}) {
   const X0 = pic ? pic.x0 : KX0, Z0 = pic ? pic.z0 : KZ0, RES = pic ? pic.res : KRES;
   // the ground's colours: asked for first, waited for without holding the frame, decoded off the page
   // (createImageBitmap) and read off a canvas a strip a step (Majoraadi's megapixel read in one go was 10 ms)
@@ -123,7 +124,12 @@ export function* tallGrass(group, world, { P, HW, NORM, N }, begins, { phone = f
   const under = (x, z, shade) => {
     if (colourAt) { colourAt(x, z, c); return c.multiplyScalar(shade); }
     const o = (Math.min(ph - 1, Math.max(0, Math.floor((z - Z0) / RES))) * pw + Math.min(pw - 1, Math.max(0, Math.floor((x - X0) / RES)))) * 4;
-    return c.setRGB(px[o] / 255 * shade, px[o + 1] / 255 * shade, px[o + 2] / 255 * shade, THREE.SRGBColorSpace);
+    c.setRGB(px[o] / 255 * shade, px[o + 1] / 255 * shade, px[o + 2] / 255 * shade, THREE.SRGBColorSpace);
+    if (tint) {
+      const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, tl = 0.2126 * tint[0] + 0.7152 * tint[1] + 0.0722 * tint[2], a = tint[3];
+      c.setRGB(c.r + (tint[0] * l / tl - c.r) * a, c.g + (tint[1] * l / tl - c.g) * a, c.b + (tint[2] * l / tl - c.b) * a);
+    }
+    return c;
   };
   // (green: the picture's ground under (x, z) is not pale, as a worn verge, a path or a shoulder is: bright and nearly grey)
   const greenAt = (x, z) => {

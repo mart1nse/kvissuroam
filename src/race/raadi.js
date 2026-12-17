@@ -78,7 +78,7 @@ const STAGE_GRASS = RICH_TARTU && typeof location !== 'undefined' && !/[?&]tallg
 // GREEN in src/world/terrain.js, the look's mgreen): the ground within GREEN_R of the park's middle, fading out by GREEN_OUT,
 // and the tall grass's colours the same way as they are built.
 const GREEN_AT = [2650, 510], GREEN_R = 330, GREEN_OUT = 430;
-if (RICH_TARTU) { GREEN.at.value.set(GREEN_AT[0], GREEN_AT[1], GREEN_R, GREEN_OUT); GREEN.amt.value = 0.85; }
+if (RICH_TARTU) { GREEN.at.value.set(GREEN_AT[0], GREEN_AT[1], GREEN_R, GREEN_OUT); GREEN.amt.value = 0.85; GREEN.vary.value = 0.6; }
 const GRASS_PIC = { url: `${DATA}raadi-grass.jpg`, x0: 2362, z0: 300, res: 0.5 };
 const BUILD_R = 600;                       // the stage's things are built within this of it
 const GONE_R = 450;                        // further than this from the park's middle the car has left the stage (its far points are 290 m out)

@@ -1919,8 +1919,11 @@ function showReady() {
 const readyEl = $('#getready');
 let readyOn = 0, readyMost = 0;   // when it came up (0: not shown), and the most pictures that were waiting
 let readyAll = false;             // and it waits for the queued building work and the things held back as well
-function getReady(all = false) {
-  if (!readyOn) { readyMost = 0; readyAll = false; readyEl.textContent = 'GETTING READY'; readyEl.classList.add('show'); }
+let readyCap = 15000, readyRound = false;   // (how long it waits for that at most; and the scene drawn round the car at its end)
+function getReady(all = false, cap = 15000) {
+  if (!readyOn) { readyMost = 0; readyAll = false; readyCap = cap; readyEl.textContent = 'GETTING READY'; readyEl.classList.add('show'); }
+  else if (all && !readyAll) readyCap = cap;
+  else if (all) readyCap = Math.max(readyCap, cap);
   readyOn = performance.now();
   readyAll ||= all;
 }
@@ -1932,8 +1935,10 @@ function getReadyStep(now) {
   // (and over the first frames drawn at the new spot: whatever of it was never drawn before goes to the graphics card
   // in them, and a long one of those came just after GETTING READY had gone, a hitch felt in the first seconds; Martin,
   // 29 Nov 2026, a map spot in Tallinn: 817 ms. What can be is sent ahead of that: see sendAhead)
-  const busy = dropping || respawning || left > 0 || drawnSincePlaced < 3 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < 15000 && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
-  if ((!busy && now - readyOn > 600) || now - readyOn > 20000) { readyOn = 0; readyAll = false; readyEl.classList.remove('show'); return; }
+  const busy = dropping || respawning || left > 0 || drawnSincePlaced < 3 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < readyCap && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
+  // (a far move's last step under it: the scene round the car drawn once each way, as at the start: see drawRound)
+  if (!busy && readyRound && now - readyOn > 600) { readyRound = false; rounded = false; drawRound(); return; }
+  if ((!busy && now - readyOn > 600) || now - readyOn > 20000) { readyOn = 0; readyAll = false; readyRound = false; readyEl.classList.remove('show'); return; }
   const text = readyMost > 3 && !dropping ? `GETTING READY ${Math.round(100 * (1 - left / readyMost))}%` : 'GETTING READY';
   if (readyEl.textContent !== text) readyEl.textContent = text;
 }
@@ -4067,6 +4072,7 @@ function place(pose, keep = false) {
   if (!keep) { veloAt = -1e9; veloRedo = false; }  // (H goes back to the velodrome only from a drive that was on it; R keeps it)
   watch?.stop();                                   // (put somewhere: back in your own car)
   recNote.hide();                                  // (and the other city's record pill goes)
+  const moved = Math.hypot(car.x - pose.x, car.z - pose.z);
   placedAt = performance.now();
   drawnSincePlaced = 0;
   if (!keep) fixBonnet(car);
@@ -4075,6 +4081,12 @@ function place(pose, keep = false) {
   shrinker?.jump(scene, pose.x, pose.z);          // pictures of this spot that were resting come back now (phonetex.js)
   // (or a phone's rung with shadows has been waiting for such a moment: `gate` in src/quality.js)
   if (mode === 'drive' && ((shrinker?.pending || 0) > 0 || !world.ready(pose.x, pose.z) || (!keep && gfx.eager))) getReady();
+  // (and a move of over 400 m: START, H or a track's button from across the town. GETTING READY stays over the building
+  // work the new spot queued, done in a hurry meanwhile, 6 s at most, and the scene is drawn round the car at its end.
+  // Martin, 18 Dec 2026, his Xiaomi on HIGH at Toomemägi's start: "29 hitches in the last 57 s ... 12 building ... 19 of
+  // them in the first 30 s after a start"; the map squares and ground of the new spot were built for 3 s after GETTING
+  // READY had gone, 0.7 s after START. "to load before the car spawns is always ok behind the loading screen")
+  if (mode === 'drive' && !keep && moved > 400) { getReady(true, 6000); readyRound = true; }
   wetAt = null; wreckAt = null; roofPut = null;
   ermJump?.reset();
   towerLap?.reset();
@@ -5433,7 +5445,7 @@ function speedCutStep(rawDt) {
   const sm = SMALL_CUT * c, now = haze.small;
   if (now !== sm) haze.small = Math.abs(sm - now) < 2e-5 ? sm : now + (sm - now) * Math.min(1, rawDt / 0.4);
 }
-const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, heap: 0, kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
+const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();
@@ -6117,6 +6129,7 @@ function frame(ts) {
   // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
   const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp);
   warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : Math.max(2.5, Math.min(14, frameMs * 0.3)), Math.max(12, frameMs * 0.25), hurry));
+  const qJobs = performance.now() - q0;
   // what all that added to the scene: made ready unseen, then let in (src/warm.js). Not in a frame where the
   // queue's step was a long one, and after a long step of its own the queue rests: one long thing a frame.
   // (another player's car, a step of it: see toCard. Not on top of a picture the queue sent or a long step of
@@ -6129,8 +6142,10 @@ function frame(ts) {
   }
   if (cardQueue.length && ((!jobs.sentPx && performance.now() - q0 < 6) || ++cardWait > 20)) { cardWait = 0; const px = cardStep(); if (px) { jobs.tell(px); lastFrame.car = 1; } }
   const q1 = performance.now();
+  let qWarm = 0;
   if (!jobs.live || hurry || q1 - q0 < Math.max(8, frameMs * 0.15)) {
     warmer.tick((frameMs / 16.7) * (hurry ? 4 : 1));
+    qWarm = performance.now() - q1;
     if (jobs.live && !hurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
   }
   // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
@@ -6138,6 +6153,10 @@ function frame(ts) {
   // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
   if (shrinker && !sentNow && !jobs.sentPx && !lastFrame.car && performance.now() - q0 < 6) shrinker.ahead(mode === 'drive' ? 2.6e5 * Math.min(4, frameMs / 16.7) * (jobs.live && !readyOn ? 1 : 4) : 0);
   lastFrame.build = performance.now() - q0;
+  // (which part of that was the longest, for a hitch named "building": the queue's longest step by its label, a car
+  // on its way to the card, the warmer, a phone's pictures sent ahead; see src/hitches.js `what`)
+  { const qCard = q1 - q0 - qJobs, qRest = lastFrame.build - qJobs - qCard - qWarm, m = Math.max(qJobs, qCard, qWarm, qRest);
+    lastFrame.bwhat = m === qJobs ? jobs.top : m === qCard ? 'a car to the card' : m === qWarm ? 'warmer' : 'pictures ahead'; }
   lastFrame.draw = lastFrame.progs = lastFrame.tex = 0;
   part.build += (lastFrame.build - part.build) * 0.05;
   hudTimer -= dt;

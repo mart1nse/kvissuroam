@@ -75,7 +75,7 @@ async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after =
       window.__fr = [];
       // (GETTING READY, or DRIVE's own loading bar over the road: nobody drives under either. Martin, 17 Dec 2026, of
       // the scene drawn round the car at the bar's end being judged as a drive: "i guess yes")
-      const ready = () => (document.querySelector('#getready')?.classList.contains('show') || (window.__game?.mode === 'drive' && !document.querySelector('#loading')?.classList.contains('hidden')) ? 1 : 0);
+      const ready = () => (document.querySelector('#getready')?.classList.contains('show') || (window.__game?.mode === 'drive' && (!document.querySelector('#loading')?.classList.contains('hidden') || document.body.classList.contains('drivego'))) ? 1 : 0);
       window.requestAnimationFrame = (f) => raf((ts) => {
         const t0 = performance.now(); f(ts);
         if (f.name !== 'frame') return;

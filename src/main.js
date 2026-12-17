@@ -1375,7 +1375,7 @@ lookSet(lookPairs(params.get('set')));
 let tuneUi = null;
 if (params.get('tune') === '1' && (look || HAZE)) import('./tune.js').then((m) => { tuneUi = m.createTune({ get: lookGet, put: lookPut, phone: isTouch, options: lookOpts, pick: lookOpt }); });
 // (RICH · ON / OFF: the same spot reloaded with the richer look turned over, on a page whose address names rich; src/richflip.js)
-createRichFlip({ pose: () => (mode === 'drive' ? { x: car.x, z: car.z, yaw: car.yaw } : null), line: () => tuneUi?.text(), shown: () => mode === 'drive' && !bigmap?.isOpen });
+createRichFlip({ pose: () => (mode === 'drive' ? { x: car.x, z: car.z, yaw: car.yaw } : null), line: () => tuneUi?.text(), shown: () => mode === 'drive' && !driveBarUp && !bigmap?.isOpen });
 // how far round the car the map is loaded: the graphics level's distance, and nothing past the place's haze (80 m more
 // than its end: a square is loaded when its nearest corner is that near, and its things stand up out of it)
 const loadR = () => Math.min(quality.loadRadius, hazeEnd + 80);
@@ -3589,7 +3589,14 @@ function startDriving(forced) {
   // (the car waits on the start's spot behind the menu: if somebody is standing there now, a free spot near it)
   if (!atRaadi() && Math.hypot(car.x - startPose.x, car.z - startPose.z) < 1) { const f = freeStart(); if (f !== startPose) place(f); lane?.begin(f.x, f.z); }
   parked.hold(8);                                   // phones: no parked car models built while the drive starts
-  if (still) {
+  // (work left for this DRIVE: the garage stays up with DRIVE as its loading bar until the road is ready, driveBar)
+  const held = driveBusy();
+  if (held) {
+    driveHold();
+    still = false;                                  // (a phone's still picture stays on the garage meanwhile: its class goes at the end)
+    intro = null; flyIn = null; camSwoop = 0;
+    terrain.update(new THREE.Vector3(car.x, 0, car.z));
+  } else if (still) {
     // phones: from the still picture straight to behind the car
     still = false;
     document.body.classList.remove('still');
@@ -3601,16 +3608,16 @@ function startDriving(forced) {
     intro = null;
     terrain.update(new THREE.Vector3(car.x, 0, car.z));   // start the sharp ground tiles around the car loading now
   } else camSwoop = 0.9;
-  $('#menu').classList.add('hidden');
-  $('#hud').classList.remove('hidden');
+  if (!held) { $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); }
   if (gpu.software && !softwareTold) { softwareTold = true; setTimeout(() => hud.toast(isTouch ? 'GRAPHICS CARD NOT IN USE · GAME WILL BE SLOW' : 'GRAPHICS CARD NOT IN USE · SEE OPTIONS (O)', 6000), 2500); }
   if (isTouch) {
-    $('#touch').classList.remove('hidden');
+    if (!held) $('#touch').classList.remove('hidden');
     wantFull = true;
     goFull();
   }
+  if (held) audio.setBackground?.(true);
   audio.start();
-  input.enable(true);
+  input.enable(!held);
   if (resume?.pose && !resume.told) { resume.told = true; setTimeout(() => hud.toast('BACK WHERE YOU WERE', 2500), 700); }
   camYaw = car.yaw; camSnap = true; droneYaw = car.yaw; droneDir.set(Math.sin(car.yaw), -Math.cos(car.yaw));
   // what DRIVE itself put in the scene (the race lights, markers, the car's own bits): its shaders built off the
@@ -3626,7 +3633,7 @@ function startDriving(forced) {
   // longest 250 ms, 4 of them building; in the container 13 jobs were queued as the blur lifted, 41 jobs and 170
   // things held back from the picture 4 s later. (The garage's own DRIVE has its drone's swing behind the car.)
   if (arrival) { arrival = false; getReady(true); }
-  driveBar();
+  if (held) driveBar();
 }
 
 // DRIVE's own loading bar (Martin, 17 Dec 2026, his Xiaomi at Tallinn's velodrome with ?rich=1: 14 hitches in the
@@ -3634,67 +3641,95 @@ function startDriving(forced) {
 // drive, make sure to load as much as needed during drive loading bar (again better load here more than have hitches
 // when starting actually driving)"). What DRIVE puts in motion (a track picked in the garage moves the car there, its
 // map squares, the places round it and their pictures, the shaders DRIVE itself added) used to come under GETTING
-// READY with the car already driving. Now DRIVE's own bar stays over the road until all of it is in (#drivebar: a dark veil with GETTING THE ROAD READY
-// and a thin bar, not the game's loading screen; Martin, that night: "clicking drive should not result in the main game
-// loading screen"): the map under
-// the car, the queued building, the warmer's held things, the ground's sharp squares, a phone's pictures on their way
-// back to the card, three frames drawn there and ten even frames after them; then the scene round the car drawn once
-// each way (drawRound, phones too here), and the bar runs to its end. 15 s at most. Where nothing is left to do at
-// DRIVE (a computer's start, made ready behind the garage) no bar is shown at all. `?drivebar=0` the old way.
+// READY with the car already driving. Now the garage stays up and DRIVE itself is the bar, as for a garage DRIVE to
+// another town (style.css #drive.going: the button fills from the left, LOADING pulses, the rest of the garage dims;
+// Martin, that night: "clicking drive should not result in the main game loading screen", then "use that one still
+// and once the road is ready open the game to the car"), until all of it is in: the map under the car, the queued
+// building, the warmer's held things, the ground's sharp squares, a phone's pictures on their way back to the card,
+// three frames drawn there and ten even frames after them; then the scene round the car drawn once each way
+// (drawRound, phones too here), and the garage opens onto the car. 15 s at most. Behind the garage the frames are drawn
+// as when driving, the camera already behind the car: a computer's garage keeps a copy of its last frame over them
+// (#garageshot), a phone its still picture. Where nothing is left to do at DRIVE no bar is shown: the drone's glide
+// as before. `?drivebar=0` the old way.
 const DRIVE_BAR = params.get('drivebar') !== '0';
-let driveBarOn = false, driveBarUp = false;
+let driveBarOn = false, driveBarUp = false, driveT0 = 0;
+// (the parked cars' models: a phone built none before DRIVE and held them 8 s past it, then built them one by one
+// while somebody drove, a scanned body 100 to 250 MB churned each; under the bar now, a short pause between them.
+// An iPhone keeps its hold: its reloads at DRIVE came from that churn, bar or not. Waited for 6 s at most: a spot with
+// eleven kinds round it, Tallinn's start, is ten seconds of them on a phone; the rest go on after, as before)
+const PARK_NOW = isTouch && !tightPhone && params.get('parkbar') !== '0', PARK_WAIT = 6000;
+const driveBusy = () => DRIVE_BAR && !driveBarOn && !document.documentElement.classList.contains('ghosted') && (readyOn > 0 || jobs.pending > 0
+  || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3
+  || gfx.switching || dropping || respawning || cardQueue.length > 0 || (PARK_NOW && !!parked?.busy));
+const busyWhat = () => [readyOn > 0 && 'getting ready', jobs.pending > 0 && `queue ${jobs.pending}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
+  terrain?.pending() > 0 && 'ground', !world.ready(car.x, car.z) && 'map square', (shrinker?.pending || 0) > 0 && 'pictures',
+  gfx.switching && 'graphics level', cardQueue.length > 0 && `to the card ${cardQueue.length}`, parked?.busy && 'parked cars'].filter(Boolean);
+let driveLabel = '';
+// (the garage held: DRIVE as the bar, a computer's last garage frame kept over the road being readied)
+function driveHold() {
+  driveBarUp = true; driveT0 = performance.now();
+  if (PARK_NOW) parked?.release?.(true);
+  const dv = $('#drive'), b = dv.querySelector('b');
+  driveLabel = b.textContent; b.textContent = 'LOADING';
+  let fill = $('#drivefill');
+  if (!fill) { fill = document.createElement('i'); fill.id = 'drivefill'; dv.prepend(fill); }
+  dv.classList.add('going');
+  document.body.classList.add('drivego');
+  fill.getAnimations?.().forEach((a) => a.cancel());
+  fill.style.transform = 'scaleX(0.92)';
+  fill.animate?.([{ transform: 'scaleX(0.04)' }, { transform: 'scaleX(0.6)', offset: 0.3 }, { transform: 'scaleX(0.92)' }], { duration: 7000, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  $('#menu').style.pointerEvents = 'none';
+  if (!document.body.classList.contains('still')) {
+    // (the frame as the garage showed it: drawn once more and copied, before the camera goes behind the car)
+    try {
+      const v = $('#view');
+      drawScene();
+      let c = $('#garageshot');
+      if (!c) { c = document.createElement('canvas'); c.id = 'garageshot'; document.body.appendChild(c); }
+      c.width = v.width; c.height = v.height;
+      c.getContext('2d').drawImage(v, 0, 0);
+      c.classList.remove('gone');
+    } catch { /* the road being readied shows instead */ }
+  }
+}
+function driveOpen() {
+  driveBarUp = false;
+  if (PARK_NOW) parked?.release?.(false);
+  const dv = $('#drive'), fill = $('#drivefill');
+  fill?.getAnimations?.().forEach((a) => a.cancel());
+  if (fill) fill.style.transform = 'scaleX(1)';
+  const done = () => {
+    dv.classList.remove('going');
+    if (driveLabel) dv.querySelector('b').textContent = driveLabel;
+    document.body.classList.remove('drivego');
+    $('#menu').style.pointerEvents = '';
+    const c = $('#garageshot');
+    if (mode !== 'drive') { c?.classList.add('gone'); document.body.classList.toggle('still', still); return; }
+    $('#menu').classList.add('hidden');
+    $('#hud').classList.remove('hidden');
+    if (isTouch) $('#touch').classList.remove('hidden');
+    document.body.classList.remove('still');
+    c?.classList.add('gone');                       // (fades off the road: style.css)
+    input.enable(true);
+    audio.setBackground?.(document.hidden || tabAside);
+  };
+  setTimeout(done, 200);                            // (the bar seen whole a moment)
+}
 function driveBar() {
-  if (!DRIVE_BAR || driveBarOn || document.documentElement.classList.contains('ghosted')) return;
-  const D = $('#drivebar'), DI = D.querySelector('i'), t0 = performance.now(), CAP = 15000, gaps = [];
-  // (the bar's fill: eased towards 92 % over the time such a start usually takes, whole at the end)
-  const fill = (pc, s) => { DI.style.transition = `width ${s}s cubic-bezier(.2,.7,.3,1)`; DI.style.width = `${pc}%`; };
-  // (the parked cars' models: a phone built none before DRIVE and held them 8 s past it, then built them one by one
-  // while somebody drove, a scanned body 100 to 250 MB churned each; behind the bar now, a short pause between them.
-  // An iPhone keeps its hold: its reloads at DRIVE came from that churn, bar or not)
-  // (waited for 6 s at most: a spot with eleven kinds round it, Tallinn's start, is ten seconds of them on a phone;
-  // the rest go on after the bar, one a second and more as before)
-  const parkNow = isTouch && !tightPhone && params.get('parkbar') !== '0', PARK_WAIT = 6000;
-  if (parkNow) parked?.release?.(true);
+  driveBarOn = true;
+  const t0 = driveT0 || performance.now(), CAP = 15000, gaps = [];
+  let last = t0, round = false;
   const busyNow = () => readyOn > 0 || jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z)
     || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3 || gfx.switching || dropping || respawning
     || cardQueue.length > 0 || (!!parked?.busy && performance.now() - t0 < PARK_WAIT);
-  const busyWhat = () => [readyOn > 0 && 'getting ready', jobs.pending > 0 && `queue ${jobs.pending}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
-    terrain?.pending() > 0 && 'ground', !world.ready(car.x, car.z) && 'map square', (shrinker?.pending || 0) > 0 && 'pictures',
-    gfx.switching && 'graphics level', cardQueue.length > 0 && `to the card ${cardQueue.length}`, parked?.busy && 'parked cars'].filter(Boolean);
-  let shown = false, last = t0, frames = 0, round = false;
-  driveBarOn = true;
-  const show = () => {
-    shown = true; driveBarUp = true;
-    fill(0, 0); void DI.offsetWidth; fill(92, 6);
-    D.classList.add('show');
-    input.enable(false);
-    audio.setBackground?.(true);
-  };
-  const end = () => {
-    driveBarOn = false;
-    if (parkNow) parked?.release?.(false);
-    if (!shown) return;
-    driveBarUp = false;
-    fill(100, 0.15);
-    setTimeout(() => {
-      D.classList.remove('show');
-      if (mode === 'drive') input.enable(true);
-      audio.setBackground?.(document.hidden || tabAside);
-    }, 180);
-  };
+  const end = () => { driveBarOn = false; driveOpen(); };
   const look = () => {
     try {
       if (mode !== 'drive') { end(); return; }
       const now = performance.now();
-      frames++;
       gaps.push(now - last); last = now;
       if (gaps.length > 10) gaps.shift();
-      const busy = busyNow();
-      // (the first two frames tell: a DRIVE that set nothing in motion shows no bar. Any work left shows it, a
-      // computer's plain DRIVE from the garage too: Martin, the same evening, "if something needs to be loaded when
-      // clicking drive, it should use the drive progress bar loading approach")
-      if (!shown) { if (busy) show(); else if (frames >= 2) { end(); return; } }
-      if (busy) gaps.length = 0;
+      if (busyNow()) gaps.length = 0;
       const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
       const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
       if (even && !round && now - t0 < CAP) { round = true; rounded = false; drawRound(true); gaps.length = 0; requestAnimationFrame(look); return; }

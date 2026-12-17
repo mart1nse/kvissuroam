@@ -991,6 +991,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   1 KB a frame; the billows are hashed noise in the pixel (no picture), the colour `scene.fog.color` itself, so FOG
   DARKNESS, FOG COLOUR and the sky's warmth reach it. Gone near the box's faces, within a few metres of the camera and
   seen from high above; out of the mirror's looks. One program, made with the rest (Rapla's drawn lap: 0 inside a drawing).
+  The sheet is five columns, each standing on the ground under it (`aFoot`, the higher of its ground and half way to the
+  next), so up and down a slope it lies along the road (he, the same day: "let the low mist be attached to the road/bottom
+  layer. currently if i drive up or down it gets a bit off"); the ground is asked only for patches that show. Driving
+  through, a patch thins from some 14 m (a big one sooner) and per pixel within 11 m of the camera ("if i drive through
+  them make them disappear more"). And a medium mist (he: "add medium mist? so the floor of that one is higher"): the
+  same module again, its floor `lift` 4 m up and patches 1.8 times as wide (`midMist` in `src/main.js`; the look's
+  `gmmid` MEDIUM MIST 0.3, `gmmidh` MEDIUM MIST FLOOR, `gmmidsz` MEDIUM MIST SIZE; `?gmmid=0`), one piece more and the
+  same program.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

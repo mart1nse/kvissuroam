@@ -19,10 +19,11 @@ import { sunDirection } from './sky.js';
 const VERT = /* glsl */ `
 attribute vec4 aInst;      // where the patch's foot stands (xyz) and how much of it shows (w)
 attribute vec4 aShape;     // its width and height (m), and two numbers of its own
+attribute vec4 aFoot;      // the ground under its quarters across (m, from the foot's middle): -0.5, -0.25, 0.25, 0.5
 uniform vec3 uCam;
 varying vec2 vUv;
 varying vec4 vShape;
-varying float vA, vSun;
+varying float vA, vSun, vNear;
 uniform vec3 uSun;
 void main() {
   vA = aInst.w;
@@ -32,18 +33,24 @@ void main() {
   vec2 to = uCam.xz - aInst.xz;
   float l = max(length(to), 0.001);
   vec3 right = vec3(-to.y / l, 0.0, to.x / l);
-  vec3 w = aInst.xyz + right * position.x * aShape.x + vec3(0.0, position.y * aShape.y, 0.0);
+  // (the sheet's columns stand on the ground under each, so up and down a slope it lies along the road, Martin 17 Dec:
+  // "let the low mist be attached to the road/bottom layer. currently if i drive up or down it gets a bit off")
+  float c = position.z;
+  float g = c < 0.5 ? aFoot.x : c < 1.5 ? aFoot.y : c < 2.5 ? 0.0 : c < 3.5 ? aFoot.z : aFoot.w;
+  vec3 w = aInst.xyz + right * position.x * aShape.x + vec3(0.0, g + position.y * aShape.y, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   // (towards the sun the mist is lit through: the camera looking along the sun's way past the patch)
-  vec3 v = normalize(w - uCam);
-  vSun = max(dot(v, uSun), 0.0);
+  vec3 v = w - uCam;
+  vSun = max(dot(normalize(v), uSun), 0.0);
+  // (thinned by its own distance from the camera too, so a car driving through a patch sees it part round it)
+  vNear = smoothstep(2.5, 11.0, length(v));
 }`;
 const FRAG = /* glsl */ `
 uniform float uTime;
 uniform vec3 uCol;
 varying vec2 vUv;
 varying vec4 vShape;
-varying float vA, vSun;
+varying float vA, vSun, vNear;
 float mh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float mn(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -75,7 +82,7 @@ void main() {
   float d = fbm(p + 1.6 * warp + vec2(t * 0.05, -t * 0.08));
   // (the top torn into wisps by the noise, the clumps thicker than the channels between them, the foot densest)
   float top = 1.0 - smoothstep(0.15, 0.95, y + 0.7 * (d - 0.5));
-  float a = min(0.9, env * top * (0.35 + 0.65 * smoothstep(0.38, 0.72, d)) * (2.2 - 1.1 * y)) * vA;
+  float a = min(0.9, env * top * (0.35 + 0.65 * smoothstep(0.38, 0.72, d)) * (2.2 - 1.1 * y)) * vA * vNear;
   if (a < 0.004) discard;
   // (the haze's colour, lighter where the billow is thick and towards the sun)
   vec3 col = uCol * (0.8 + 0.4 * d) * (1.0 + 0.45 * vSun * vSun * vSun);
@@ -88,13 +95,14 @@ void main() {
 // scene, fogColor (the scene's fog colour, read as it is each frame); phone: fewer patches, nearer, two sizes of noise.
 // Returns { update(camera, elapsed, world), amount (the look's `gmist`, LOW MIST: 0 none, 1 every patch), size (the look's
 // `gmsize`, LOW MIST SIZE: 1 a car's length to half a bus's, about a metre to two and a half high), detail }.
-export function createGroundMist(scene, fogColor, { phone = false } = {}) {
+// The medium mist is the same made again with its floor `lift` metres up and bigger patches (`big`), its own seed.
+export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 = 0, big = 1, seed: seed0 = 4111, amount: amount0 = 0.45, name = 'ground mist' } = {}) {
   const N = phone ? 36 : 100, B = phone ? 64 : 90;      // (patches, and the box round the camera, m a side)
-  let seed = 4111;
+  let seed = seed0;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // each patch: where it began in the box (0 to 1), how fast it drifts, its weave, and its own number
   const base = new Float32Array(N * 2), speed = new Float32Array(N), own = new Float32Array(N), inHouse = new Uint8Array(N);
-  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4);
+  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4), foot = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) {
     base[i * 2] = rnd(); base[i * 2 + 1] = rnd(); speed[i] = 0.5 + rnd(); own[i] = rnd();
     const k = rnd();
@@ -103,28 +111,34 @@ export function createGroundMist(scene, fogColor, { phone = false } = {}) {
     shape[i * 4 + 2] = rnd(); shape[i * 4 + 3] = rnd();
   }
   const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3));
-  g.setIndex([0, 1, 2, 1, 3, 2]);
+  // (five columns, so the foot can follow the ground across; the column's number in z)
+  const pos = [], idx = [];
+  for (let r = 0; r < 2; r++) for (let j = 0; j < 5; j++) pos.push(-0.5 + j * 0.25, r, j);
+  for (let j = 0; j < 4; j++) idx.push(j, j + 1, j + 5, j + 1, j + 6, j + 5);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
   const shapeAttr = new THREE.InstancedBufferAttribute(shape, 4);
   const instAttr = new THREE.InstancedBufferAttribute(inst, 4).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aShape', shapeAttr);
   g.setAttribute('aInst', instAttr);
+  const footAttr = new THREE.InstancedBufferAttribute(foot, 4).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aFoot', footAttr);
   g.instanceCount = N;
   const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: fogColor } };
   const mat = new THREE.ShaderMaterial({ name: 'ground mist', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: phone ? { MIST_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
-  mesh.name = 'ground mist';
+  mesh.name = name;
   mesh.frustumCulled = false;            // (it is wherever the camera is)
   mesh.renderOrder = 2;
   haze.inAside(mesh, false);             // (not in the small looks round the car, nor the water's mirror)
   scene.add(mesh);
 
-  let amount = 0.45, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
+  let amount = amount0, lift = lift0, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
   const sized = () => {
     // (the size slider reaches the height most: "how long it reaches from the lower level"; the width a little less)
     // (the width slider, `gmwide` LOW MIST WIDTH, widens them alone: Martin 17 Dec, "wider diameter ... as an additional tweaking option")
-    const w = Math.pow(size, 0.6) * wide;
-    for (let i = 0; i < N; i++) { const k = own[i]; shape[i * 4] = (3.5 + 4.5 * shape[i * 4 + 2] * shape[i * 4 + 2]) * w; shape[i * 4 + 1] = (1.1 + 1.7 * k) * size; }
+    const w = Math.pow(size, 0.6) * wide * big;
+    for (let i = 0; i < N; i++) { const k = own[i]; shape[i * 4] = (3.5 + 4.5 * shape[i * 4 + 2] * shape[i * 4 + 2]) * w; shape[i * 4 + 1] = (1.1 + 1.7 * k) * size * Math.sqrt(big); }
     shapeAttr.needsUpdate = true; sizeWas = size; wideWas = wide;
   };
   sized();
@@ -135,7 +149,8 @@ export function createGroundMist(scene, fogColor, { phone = false } = {}) {
     for (let j = 0; j < 8; j++) {
       const i = next; next = (next + 1) % n;
       const x = inst[i * 4], z = inst[i * 4 + 2];
-      inHouse[i] = world.roofAt(x, z) > world.heightAt(x, z) + 0.5 ? 1 : 0;
+      const rf = world.roofAt(x, z), gh = world.heightAt(x, z);
+      inHouse[i] = rf > gh + 0.5 && rf > gh + lift ? 1 : 0;      // (the medium mist floats over a low roof)
     }
     for (let i = 0; i < n; i++) {
       const r = own[i], s = speed[i];
@@ -143,30 +158,41 @@ export function createGroundMist(scene, fogColor, { phone = false } = {}) {
       let fz = (base[i * 2 + 1] * B + 0.22 * t * s + 3.0 * Math.cos(t * 0.06 + r * 55) - c.z) / B + 0.5;
       fx -= Math.floor(fx); fz -= Math.floor(fz);
       const dx = (fx - 0.5) * B, dz = (fz - 0.5) * B, x = c.x + dx, z = c.z + dz;
-      // (its foot on the highest of the ground under its middle and both ends, so no part of the sheet goes into the
-      // ground: there the ground cut it in a straight line, Martin 17 Dec, "the leading edge ... fairly straight cut")
-      const h = shape[i * 4 + 1], dl = Math.max(Math.hypot(c.x - x, c.z - z), 0.001), hw = shape[i * 4] * 0.45;
-      const ex = -(c.z - z) / dl * hw, ez = (c.x - x) / dl * hw;
-      const y = Math.max(world.heightAt(x, z), world.heightAt(x + ex, z + ez), world.heightAt(x - ex, z - ez)) + 0.02;
-      const o = i * 4;
-      inst[o] = x; inst[o + 1] = y; inst[o + 2] = z;
-      // (gone out at the box's faces, where a patch comes in again on the far side; thin right by the camera, so the
-      // camera passes through it and is never inside a sheet; none seen from well above)
-      const d = Math.hypot(dx, dz), up = c.y - y - h * 0.5;
+      const o = i * 4, h = shape[o + 1], hw = shape[o] * 0.5;
+      inst[o] = x; inst[o + 2] = z;
+      // (gone out at the box's faces, where a patch comes in again on the far side; thinning from some 14 m as the
+      // camera nears it, a big one sooner, so driving into a patch it is mostly gone, Martin 17 Dec: "if i drive
+      // through them make them disappear more"; never inside a sheet)
+      const d = Math.hypot(dx, dz);
       let a = Math.min(1, (half - Math.max(Math.abs(dx), Math.abs(dz))) / edge);
-      a *= Math.min(1, Math.max(0, (d - 2) / 5));
-      a *= Math.min(1, Math.max(0, 1.6 - 2.2 * up / Math.max(d, 1)));
+      a *= Math.min(1, Math.max(0, (d - 3 - hw * 0.3) / (8 + hw * 0.4)));
       // (in drifting stretches, not evenly: a broad slow pattern over the land says how many of them show there)
       const cl = 0.55 + 0.45 * Math.sin(x * 0.019 + 1.3 + t * 0.004) * Math.sin(z * 0.023 - 0.7);
       a *= Math.min(1, Math.max(0, (amount * (0.5 + cl) - r) * 6));
-      inst[o + 3] = a > 0.01 && !inHouse[i] ? a : 0;
+      if (a <= 0.01 || inHouse[i]) { inst[o + 3] = 0; continue; }     // (no ground asked for one that does not show)
+      // (its foot on the ground under each of its five columns, never in it: a sheet put into the ground was cut by it
+      // in a straight line, Martin 17 Dec, "the leading edge ... fairly straight cut"; and one level foot over a slope
+      // stood off the road, "if i drive up or down it gets a bit off". Each column the higher of the ground there and
+      // half way to the next, so the straight bottom between two columns stays over a hump between them)
+      const ex = -dz / Math.max(d, 0.001) * hw, ez = dx / Math.max(d, 0.001) * hw;
+      const g0 = world.heightAt(x - ex, z - ez), g1 = world.heightAt(x - ex * 0.5, z - ez * 0.5), gm = world.heightAt(x, z);
+      const g3 = world.heightAt(x + ex * 0.5, z + ez * 0.5), g4 = world.heightAt(x + ex, z + ez);
+      const ga = world.heightAt(x - ex * 0.75, z - ez * 0.75), gb = world.heightAt(x - ex * 0.25, z - ez * 0.25);
+      const gc = world.heightAt(x + ex * 0.25, z + ez * 0.25), gd = world.heightAt(x + ex * 0.75, z + ez * 0.75);
+      const ym = Math.max(gm, gb, gc), y = ym + 0.03 + lift;
+      inst[o + 1] = y;
+      foot[o] = Math.max(g0, ga) - ym; foot[o + 1] = Math.max(g1, ga, gb) - ym; foot[o + 2] = Math.max(g3, gc, gd) - ym; foot[o + 3] = Math.max(g4, gd) - ym;
+      // (none seen from well above)
+      a *= Math.min(1, Math.max(0, 1.6 - 2.2 * (c.y - y - h * 0.5) / Math.max(d, 1)));
+      inst[o + 3] = a > 0.01 ? a : 0;
     }
-    instAttr.needsUpdate = true;
+    instAttr.needsUpdate = true; footAttr.needsUpdate = true;
   }
   return {
     mesh,
     get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); },
     get size() { return size; }, set size(v) { size = Math.min(3, Math.max(0.3, v)); },
+    get lift() { return lift; }, set lift(v) { lift = Math.min(30, Math.max(0, v)); },
     get wide() { return wide; }, set wide(v) { wide = Math.min(4, Math.max(0.3, v)); },
     get detail() { return detail; },
     set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); g.instanceCount = n; if (next >= n) next = 0; },

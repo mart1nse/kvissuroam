@@ -16,5 +16,5 @@ export const SM_LAP_MIN = 15000;
 // its time off the course counts (1 m before). And the timing line's gantry's right tower stands FIN_OUT_R m past the
 // right border (src/world/rpl/supermoto.js): all that passes between its towers is on the course.
 export const SM_BENDS = [[23, 50, 1], [84, 108, 1], [138, 166, -1], [193, 248, 1], [255, 277, -1]];
-export const SM_FIN_OUT_R = 4;
+export const SM_FIN_OUT_R = 2;       // 4 at first; 2 since 17 Dec afternoon (Martin: "bring the right post inward ot the blue line")
 export const SM_RULES = rxRules(SM, { lapMin: SM_LAP_MIN, spawnAhead: 5, bends: SM_BENDS, outRoom: 3, finOutR: SM_FIN_OUT_R });

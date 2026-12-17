@@ -895,6 +895,12 @@ const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(locatio
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
 // fog's beginning is whole metres and its fraction is the tone, as the end's fraction is the thick part's end)
+// Only what a page can use is in its programs (the night of 17 Dec 2026, Martin: "find ways ... to optimize ... phone"): a
+// phone never has the low clouds before its surfaces (the sky's alone) nor the fog shadows, and a page with the drifting
+// sheets has the surfaces' low clouds of no rung (LOW_AT.z 2). Their lines were in every program all the same, behind a
+// uniform: a phone's plain program was 27 KB of source after its defines, its compile and its registers paying for a
+// loop of eight shadow reads and the clouds' noise that never ran.
+const SURF_LOW = !isTouch && !skyClouds;
 THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );',
   'float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );' + (HAZE ? `
   float lcA = 0.0;
@@ -919,11 +925,11 @@ THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('float f
   }${PLAIN_TONE ? ` else fogFactor = mix( fogFactor, min( fogFactor, smoothstep( fogNear, fogFar, 0.7 * fogFar ) ), hazeHold );` : ''}
   // Low clouds over the trees (the look's lowc, src/lowcloud.js): what of them stands in front of this surface, in
   // their own paler colour, laid over the haze with the fog shadows' shade and rays (lcA, at the fog's last line)
-  if ( lowCloud.x > 0.0 && lowAt.z > 0.5 && lowAt.z < 1.5 ) {
+  ${SURF_LOW ? `if ( lowCloud.x > 0.0 && lowAt.z > 0.5 && lowAt.z < 1.5 ) {
     vec3 lcRay = vFogView * mat3( viewMatrix );
     float lcLen = length( lcRay );
     lcA = lcCover( cameraPosition, lcRay / max( lcLen, 1e-3 ), 0.0, lcLen ) * ( 1.0 - fogFactor );
-  }` : '') + `
+  }` : ''}` : '') + `
   fogFactor *= ( fogNear < 0.0 ? 0.4 + 0.6 * smoothstep( 4.0, 30.0, vFogDepth ) : 1.0 );`);
 // The fog's steps' planes (z: metres driven along the heading, kept under 72; x: 1 for the fog shadows' four shells), read by the fog shadows' shells and
 // the sky's rays: one uniform every material shares (`fogPatch`). Its patchy fog went on 16 Dec 2026 (Martin: "i have
@@ -947,7 +953,7 @@ if (HAZE) {
   THREE.UniformsLib.fog.fogPatch = { value: FOG_PATCH };
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) { u.lowCloud = { value: LOW }; u.lowAt = { value: LOW_AT }; u.lowCol = { value: LOW_COL }; } }
   THREE.UniformsLib.fog.lowCloud = { value: LOW }; THREE.UniformsLib.fog.lowAt = { value: LOW_AT }; THREE.UniformsLib.fog.lowCol = { value: LOW_COL };
-  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogPatch;', 'uniform vec3 fogPatch;' + LOW_GLSL);
+  THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogPatch;', 'uniform vec3 fogPatch;' + (SURF_LOW ? LOW_GLSL : '\n  uniform vec4 lowCloud;\n  uniform vec4 lowAt;\n  uniform vec3 lowCol;'));
   // The lens blur's distances (the look's dof, src/look.js): each surface that is not see-through writes how far it is
   // into the frame's alpha (1 at the camera, less the farther), which nothing else reads, while the frame itself is drawn with the blur on (DOF.x).
   for (const k in THREE.ShaderLib) { const u = THREE.ShaderLib[k].uniforms; if (u && u.fogColor) u.fogDof = { value: DOF }; }
@@ -974,9 +980,9 @@ if (HAZE) {
   THREE.UniformsLib.fog.fogShade = { value: FOG_SHADE };
   THREE.ShaderChunk.fog_pars_fragment = THREE.ShaderChunk.fog_pars_fragment.replace('uniform vec3 fogPatch;', 'uniform vec3 fogPatch;\n  uniform vec4 fogShade;');
   // (the camera's own place in the shadow's picture, worked out where the vertex already has the shadow's matrix)
-  THREE.ShaderChunk.shadowmap_pars_vertex = THREE.ShaderChunk.shadowmap_pars_vertex.replace('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#define FOG_SHADE_V');
+  THREE.ShaderChunk.shadowmap_pars_vertex = THREE.ShaderChunk.shadowmap_pars_vertex.replace('uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];', 'uniform mat4 directionalShadowMatrix[ NUM_DIR_LIGHT_SHADOWS ];' + (isTouch ? '' : '\n\t\tvarying vec3 vFogShadeCam;\n\t\t#define FOG_SHADE_V'));
   THREE.ShaderChunk.fog_vertex = THREE.ShaderChunk.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\t#ifdef FOG_SHADE_V\n\tvFogShadeCam = ( directionalShadowMatrix[ 0 ] * vec4( cameraPosition, 1.0 ) ).xyz;\n\t#endif');
-  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];\n\t\tvarying vec3 vFogShadeCam;\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t#define FOG_SHADE_OK\n\t\t#endif');
+  THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];', 'varying vec4 vDirectionalShadowCoord[ NUM_DIR_LIGHT_SHADOWS ];' + (isTouch ? '' : '\n\t\tvarying vec3 vFogShadeCam;\n\t\t#if defined( SHADOWMAP_TYPE_PCF )\n\t\t#define FOG_SHADE_OK\n\t\t#endif'));
   THREE.ShaderChunk.fog_fragment = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `vec3 fogCol = fogColor, fsAdd = vec3( 0.0 ), fsCloud = vec3( 1.0 );
   #ifdef FOG_SHADE_OK
   if ( fogShade.x > 0.0 ) {
@@ -1936,8 +1942,8 @@ function getReadyStep(now) {
   // in them, and a long one of those came just after GETTING READY had gone, a hitch felt in the first seconds; Martin,
   // 29 Nov 2026, a map spot in Tallinn: 817 ms. What can be is sent ahead of that: see sendAhead)
   const busy = dropping || respawning || left > 0 || drawnSincePlaced < 3 || !world.ready(car.x, car.z) || gfx.switching || (readyAll && now - readyOn < readyCap && (jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0));
-  // (a far move's last step under it: the scene round the car drawn once each way, as at the start: see drawRound)
-  if (!busy && readyRound && now - readyOn > 600) { readyRound = false; rounded = false; drawRound(); return; }
+  // (a far move's last step under it: the scene round the car drawn once each way, as at the start, phones too: see drawRound)
+  if (!busy && readyRound && now - readyOn > 600) { readyRound = false; rounded = false; drawRound(true); return; }
   if ((!busy && now - readyOn > 600) || now - readyOn > 20000) { readyOn = 0; readyAll = false; readyRound = false; readyEl.classList.remove('show'); return; }
   const text = readyMost > 3 && !dropping ? `GETTING READY ${Math.round(100 * (1 - left / readyMost))}%` : 'GETTING READY';
   if (readyEl.textContent !== text) readyEl.textContent = text;

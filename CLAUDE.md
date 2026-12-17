@@ -28,7 +28,11 @@ line and again before the PR. The sections under it say why and how; this is wha
   each; `still(new THREE.Group())` for what never moves; a fine shape only near the car with its shadow from a simple one
   (`shadowTwin`, `thinned`); `haze.inAside(it, false)` for what the car's mirror needs not see. Shared materials and
   geometry, disposed when removed; a material all cars share is marked `userData.shared` and never disposed with one car.
-- Shaders: no new program inside a drawing. Things made see-through and two-sided at run time call `oneGo(material)`
+- Shaders: no new program inside a drawing. A line put into three.js's shared chunks for one kind of device or one look
+  goes in only where it can run (a phone has no fog shadows and no surfaces' low clouds: `SURF_LOW`, `isTouch` round
+  their chunks in `src/main.js`; the ground's dapple a computer's): behind a uniform it is still compiled into every
+  program and holds the card's registers (the night of 17 Dec 2026: a phone's plain program 27 KB of source after its
+  defines, 21 without them). Things made see-through and two-sided at run time call `oneGo(material)`
   (`src/still.js`; the velodrome car change of 3 Dec). A setting that gives many surfaces a new program waits for the garage
   or GETTING READY on phones (`gate`). A new look is lines in three.js's own chunks behind the shared hooks (glass.js,
   carwet.js, reflect.js), not a material of its own; a screen effect is lines in the finish's one pass. Check with
@@ -233,7 +237,7 @@ enough to make that happen at DRIVE.
   drawing ...)"): a building one by the queue's job label of its longest step (or a car to the card, the warmer, pictures
   ahead), a drawing one by its new shaders or pictures. And a move of over 400 m while driving (START, H, a track's button
   from across the town) keeps GETTING READY over the building the new spot queued, 6 s at most, and draws the scene round
-  the car at its end on a computer (`place` in `src/main.js`): its map squares were built for 3 s after it had gone. A frame rate that hops all the time (four or more
+  the car at its end, phones too (`place` in `src/main.js`): its map squares were built for 3 s after it had gone. A frame rate that hops all the time (four or more
   of the last 120 frames late) is shown as an uneven frame rate, not as hitches (26 Nov: a phone on HIGH read 5364
   hitches in 5 minutes), with the frames of 29 ms and more dropped meanwhile counted and named beside it (26 Nov: a Mac at 60 Hz
   felt constant short hitches while the line said "uneven 41% · no hitches"); `node tools/hitches-test.mjs` holds the rule. Work done on the

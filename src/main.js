@@ -2824,7 +2824,7 @@ async function boot() {
     const mark = (id) => TRACK_ICON[id].replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">');
     tp.innerHTML = PARNU ? `<button data-act="track-toome" title="Audru circuit, the pit straight">${mark('toome')}<span>AUDRU CIRCUIT</span></button><button data-act="track-rx" title="Audru rallycross, on the start corridor's line (H there: back on it)">${mark('rx')}<span class="lg">RALLYCROSS</span><span class="sm">RX</span></button>`
       // (Martin 14 Dec 2026: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO")
-      : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, on its bridge">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
+      : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, from the start spot by the bridge's far foot">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
       : `${drag ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}`;
@@ -4154,7 +4154,9 @@ function goRx() {
   stage?.teleported();
   history.length = 0;
   wetAt = null;
-  place(rxSpawn());
+  // (Rapla: SUPERMOTO starts at the town's one spot for H and START too, Martin 17 Dec 2026: "rapla supermoto spawn to
+  // the general spawn location"; on its bridge until then)
+  place(RAPLA ? RAPLA_RESET : rxSpawn());
   rxAt = audruT;
   // (on the gravel: its tyres on, Martin 8 Dec 2026)
   tyrePending = { k: 'gravel', t: performance.now() };
@@ -4177,7 +4179,8 @@ function goCircuit() {
 
 // Rapla's H and START (Martin 17 Dec 2026, a screenshot: "let the rapla reset / H for both tracks be here"): on KART's
 // tarmac after its lap point 438, before the left hander under the SUPERMOTO bridge's far foot, facing along the lap
-// (north), the bridge coming down on the left. The KART button keeps the grid, SUPERMOTO its bridge.
+// (north), the bridge coming down on the left. The KART button keeps the grid; SUPERMOTO
+// starts here too since that afternoon (goRx).
 const RAPLA_RESET = { x: 17.85, z: 30.9, yaw: -0.137 };
 function goRaplaReset() {
   lapMove = 'home';

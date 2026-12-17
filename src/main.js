@@ -1400,7 +1400,7 @@ const WATER_THIN = { ground: 40, far: 200, small: 0.02 };
 const waterMirror = WATER_CLEAR && reflect && !isTouch && params.get('watermirror') !== '0' ? createWaterMirror(renderer, { thin: WATER_THIN }) : null;
 if (waterMirror) useMirror(waterMirror.U);
 let waterHeld = false;
-const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); try { fn(); } finally { treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
+const waterHide = (fn) => { const skyOn = sky.visible, wOn = water.group.visible; sky.visible = false; water.group.visible = false; treesFlat(true); mp?.simple(true); try { fn(); } finally { mp?.simple(false); treesFlat(false); sky.visible = skyOn; water.group.visible = wOn; } };
 const waterAside = (cam, thin, draw) => haze.aside(cam, thin, draw);
 let waterDt = 1 / 60, waterT = 0;
 function waterMirrorFrame(busy) {
@@ -1438,6 +1438,9 @@ const HOLD = isTouch || !gpuTimer.available || params.get('hold') === '0' ? [] :
   waterMirror && ["the water's true mirror at two pictures a second", () => { waterHeld = true; }, () => { waterHeld = false; }],
   look && !DYNRES && ['the frame 92 % as sharp', () => { look.shrink = 1 / 0.92; }, () => { look.shrink = 1; }],
   look && !DYNRES && ['the frame 85 % as sharp', () => { look.shrink = 1 / 0.85; }, () => { look.shrink = 1 / 0.92; }],
+  // (last: in a crowd, other players' cars past the sixth nearest as their stand-ins; Martin, 17 Dec 2026, of a race of
+  // 20 to 30 cars. Without a crowd it buys nothing and the hold gives it back as it gives back any such step)
+  ['six whole cars of other players, not ten', () => { mp?.fewer(true); }, () => { mp?.fewer(false); }],
 ].filter(Boolean);
 // (the frame drawn less sharp from the start, to try on a real card: ?sharp=0.85 is 85 %, the hold then leaves it be;
 // Martin's Mac in fullscreen, 15 Dec 2026, smooth only with the haze, the mirror and the wet ground all off)
@@ -1477,8 +1480,9 @@ const lookRound = (cam, draw) => {
   if (me) me.visible = false;
   sky.visible = false;
   treesFlat(true);
+  mp?.simple(true);         // (other players' cars as their stand-ins: src/net/multiplayer.js simple)
   LED_LOOK.value = LED_GAIN;
-  try { haze.aside(cam, REFLECT_PHONE ? REFLECT_THIN_PHONE : REFLECT_THIN, draw); } finally { LED_LOOK.value = 1; treesFlat(false); sky.visible = skyOn; if (me) me.visible = meOn; }
+  try { haze.aside(cam, REFLECT_PHONE ? REFLECT_THIN_PHONE : REFLECT_THIN, draw); } finally { LED_LOOK.value = 1; mp?.simple(false); treesFlat(false); sky.visible = skyOn; if (me) me.visible = meOn; }
 };
 
 // The picture is drawn at the size of its own box on the page, and follows that box, not only the window's resize
@@ -2450,6 +2454,7 @@ async function boot() {
     onDrifts: () => { if (board?.open) board.render(); },
     onDriftKept: ({ pts, place }) => hud.toast(`DRIFT ${pts} · ${place}${place % 100 >= 11 && place % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][place % 10] || 'TH'} ON THE DRIFT BOARD`, 4200),
     // (other players' cars are copies of one built car of each kind: see instanceCarModel)
+    lodOf: (g) => carModels?.carLod?.(g) || null,
     buildModel: (id) => { try { return carModels ? carModels.instanceCarModel(id) : buildPlaceholder(CARS[id]); } catch (e) { console.warn('remote car', id, e); return buildPlaceholder(CARS[id]); } },
     // is the first one of this kind built yet (it is built away from the page: see requestCarModel)?
     // now: needed at once; without a worker build it here, unless that would stutter the drive

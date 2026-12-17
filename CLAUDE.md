@@ -450,6 +450,10 @@ enough to make that happen at DRIVE.
   a multiple of 4 on both sides). A phone and a card without `WEBGL_compressed_texture_s3tc_srgb` keep the canvases.
   `?packfront=0` the canvases. Another atlas of painted pages built in the queue can go the same way (`packPage`).
 - New shader variants: warm them (`renderer.compileAsync`) rather than compiling on the first frame.
+  The common kinds of plain material (Lambert and Basic: a picture or none, colours on the corners, see-through, cut out,
+  both sides, copies) are made ready behind the first bar as small never-drawn probes (`src/warmkinds.js`, `?warmkinds=0`;
+  Martin, 17 Dec 2026: a Toomemägi lap with `?rich=1` had 10 hitches over 25 ms, 8 of the kinds first used out on the lap;
+  1 after, 14 programs more at the start). A place that brings a new plain kind gets a line in `KINDS` there.
 - Graphics quality follows the frame rate (`src/quality.js`); new effects should follow the level
   (see `applyFx` in `src/main.js`). A computer gives up sharpness first (Martin, 15 Dec 2026: "whatever we can do to
   improve performance on older machines"): under its sharpest rung at full sharpness come the same at 92 and 85 %, and

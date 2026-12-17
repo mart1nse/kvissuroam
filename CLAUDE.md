@@ -833,6 +833,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   turn swept every read over the shadows; a shell gives each way out of the camera the same reads whichever way it looks,
   moved back by the metres driven as the planes were. Eight shells 9 m apart (24 to 32 pixels' worth with the 2 x 2
   block), and the side disc 2 m, a gap between crowns' width. Two reads more a fogged pixel.
+  On the middle graphics levels (under full effects) four shells 18 m apart do it, half the reads (the night's ideas, Martin
+  17 Dec 2026: "fewer fog-shadow shells mid rungs"; `FOG_PATCH.x`, `?fogshells=8` the eight): a Tartu wood 1.2 of 255
+  from the eight. The metres driven (`FOG_PATCH.z`) are kept under 72, a whole number of every step that reads them:
+  under 24 the 9 m shells jumped 6 m each 24 m driven.
 - Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
   Martin, 16 Dec 2026, after the fog shadows' rays read from the shadow picture came out as blobs on the ground: "lets start
   with option 2 indeed"): a beam from a gap at a crown's edge down to the ground along the light that casts the shadows,

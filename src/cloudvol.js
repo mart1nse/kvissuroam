@@ -292,8 +292,8 @@ void main() {
   float a = 1.0 - T;
   if (a < 0.002) { outColor = vec4(0.0); return; }
   outColor = vec4(toScreen(scat / a) * a, a);
-  // (a cloud stands where its nearer third is: the mean of what shows, drawn in)
-  outDist = vec4(vec3(sqrt(clamp(far / a * 0.8 / 3000.0, 0.0, 1.0))), 1.0);
+  // (the mean of what shows; the sheet lays it in further back still, see LAY)
+  outDist = vec4(vec3(sqrt(clamp(far / a / 3000.0, 0.0, 1.0))), 1.0);
 }`;
 
 // The march's own pattern is smoothed away in the clouds' small picture before it is laid into the scene: the nine
@@ -307,7 +307,7 @@ precision highp float;
 uniform sampler2D tMap, tFar, tHist, tHistFar;
 uniform vec2 uPx;
 uniform mat4 uInvProj, uCamWorld, uPrevVP;
-uniform float uHist;        // how much of the frames before is kept (0 at the first frame and after a jump)
+uniform float uHist;        // how much of the frames before is kept (0 at the first frame and after a jump, more standing still)
 in vec2 vUv;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outDist;
@@ -327,8 +327,11 @@ void main() {
   vec4 pc = uPrevVP * vec4(wp, 1.0);
   vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
   if (pc.w <= 0.0 || any(lessThan(puv, vec2(0.0))) || any(greaterThan(puv, vec2(1.0)))) return;
-  outColor = mix(acc, clamp(texture(tHist, puv), mn, mx), uHist);
-  outDist = vec4(vec3(mix(fa, clamp(texture(tHistFar, puv).r, fmn, fmx), uHist)), 1.0);
+  // (the box the frames before are held in is a fifth wider than what the nine show: held to its very edge, a pixel
+  // whose nine reads change with the pattern took the new frame's grain each time, a flicker standing still)
+  vec4 wd = (mx - mn) * 0.2; float fw = (fmx - fmn) * 0.2;
+  outColor = mix(acc, clamp(texture(tHist, puv), mn - wd, mx + wd), uHist);
+  outDist = vec4(vec3(mix(fa, clamp(texture(tHistFar, puv).r, fmn - fw, fmx + fw), uHist)), 1.0);
 }`;
 
 // Laid into the scene: one sheet over the whole frame, drawn after everything solid and before everything see-through,
@@ -351,7 +354,11 @@ out vec4 outColor;
 void main() {
   vec4 k = texture(tMap, vUv);
   if (k.a < 0.004) discard;
-  float f = texture(tFar, vUv).r, dist = f * f * 3000.0;
+  // (a fifth and 25 m behind the mean of what shows: a crown standing in the cloud's nearer half stays whole in front of
+  // it, with the cloud's mist behind it, where by the mean's own distance it was cut along an edge that wandered with
+  // the march's pattern; Martin, 17 Dec 2026: "the tree tops are cut more off by the clouds", "some flicker when
+  // standing still". A bank before a far wood is still before it.)
+  float f = texture(tFar, vUv).r, dist = f * f * 3000.0 * 1.2 + 25.0;
   vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 dir = normalize(v.xyz / v.w);
   vec4 c = uProj * vec4(0.0, 0.0, dist * dir.z, 1.0);
@@ -377,10 +384,14 @@ export function createCloudPass(renderer) {
   });
   // (the clouds' picture and, beside it, how far each pixel's cloud stands: two pictures a target; two targets for the
   // smoothed ones, taken in turn: one is written while the scene reads the other's last frame)
-  const opts = { count: 2, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+  // (in half floats where the card can draw into them: kept over many frames at 8 bits a value, a slow change stuck on
+  // a step and the cloud's soft shading stood in rings that moved; 0.4 MB more at 1080p)
+  const half = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  const opts = { count: 2, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: half ? THREE.HalfFloatType : THREE.UnsignedByteType };
   const raw = new THREE.WebGLRenderTarget(2, 2, opts), pics = [new THREE.WebGLRenderTarget(2, 2, opts), new THREE.WebGLRenderTarget(2, 2, opts)];
-  let cur = 0, frames = 0, hist = false;
+  let cur = 0, frames = 0, hist = false, keep = 0.85;
   const vp = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), lastCam = new THREE.Vector3(), camAt = new THREE.Vector3();
+  const lastLook = new THREE.Quaternion(), look = new THREE.Quaternion();
   const raws = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, fog: false };
   const smooth = new THREE.RawShaderMaterial({ ...raws, vertexShader: VERT, fragmentShader: SMOOTH,
     uniforms: { tMap: { value: raw.textures[0] }, tFar: { value: raw.textures[1] }, tHist: { value: null }, tHistFar: { value: null }, uPx: { value: new THREE.Vector2() },
@@ -419,7 +430,11 @@ export function createCloudPass(renderer) {
       u.uCam.value.setFromMatrixPosition(camera.matrixWorld); u.uNearFar.value.set(camera.near, camera.far);
       // (the frames before are kept unless the camera jumped: over 40 m since the last frame, a map jump or a reset)
       prevVP.copy(vp); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-      camAt.copy(u.uCam.value); hist = frames > 0 && camAt.distanceTo(lastCam) < 40; lastCam.copy(camAt);
+      camAt.copy(u.uCam.value); const moved = camAt.distanceTo(lastCam); hist = frames > 0 && moved < 40; lastCam.copy(camAt);
+      // (standing still, the frames before are kept longer, up to 0.95, so the march's pattern averages out over twenty
+      // frames rather than seven; moving or turning, back to 0.85 at once, so nothing trails)
+      camera.getWorldQuaternion(look); const turned = 1 - Math.abs(look.dot(lastLook)); lastLook.copy(look);
+      keep = moved < 0.05 && turned < 2e-6 ? Math.min(0.95, keep + 0.01) : 0.85;
       u.uFrame.value = frames++ % 64;
       if (fog) u.uFog.value.set(Math.max(0, fog.near), fog.far);
       u.uLow.value.set(LOW.x, LOW.y, LOW.z, LOW.w); u.uAt.value.set(LOW_AT.x, LOW_AT.y, LOW_AT.z, LOW_AT.w);
@@ -444,7 +459,7 @@ export function createCloudPass(renderer) {
       pass(mat, raw);
       const su = smooth.uniforms;
       su.uPx.value.set(1 / tw, 1 / th);
-      su.tHist.value = pics[cur].textures[0]; su.tHistFar.value = pics[cur].textures[1]; su.uHist.value = hist ? 0.85 : 0;
+      su.tHist.value = pics[cur].textures[0]; su.tHistFar.value = pics[cur].textures[1]; su.uHist.value = hist ? keep : 0;
       cur = 1 - cur;
       pass(smooth, pics[cur]);
       lay.uniforms.tMap.value = pics[cur].textures[0]; lay.uniforms.tFar.value = pics[cur].textures[1];

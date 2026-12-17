@@ -877,6 +877,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   cropped by the clouds. also the edges of trees are very problematic"; and of the HIGH CLOUDS "the clouds are coarse,
   perhaps remove the high clouds option": gone, its slider with it, and the low ones "more milky": the fine noise eats
   less of their edges and the smoothing reads twice as wide.)
+  The sheet lays a cloud in a fifth and 25 m behind the mean of what shows (Martin, 17 Dec 2026: "the tree tops are cut
+  more off by the clouds"), so a crown in a bank's nearer half stands whole before it; standing still the frames
+  before are kept longer (0.95 for 0.85) in a box a fifth wider than the nine reads, and the clouds' pictures are half
+  floats where the card draws into them ("some flicker when standing still": crown tops flipping in and out, and the
+  soft shading stuck on 8-bit steps in rings).
   The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
   in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
   40 m; Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four times).

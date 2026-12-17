@@ -1,0 +1,35 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<!-- The low clouds as drifting sheets alone (src/world/skyclouds.js), over a flat ground with a few stand-in trees, for
+     looking at their shapes and light without the game: dev server,
+     /tools/skycloudlab.html?pitch=5&yaw=0&h=2&t=0&set=lowc:1.5,lowh:24 (`black=1` over black, as his clips) -->
+<canvas id="c" width="960" height="540"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { createSkyClouds } from '../src/world/skyclouds.js';
+import { LOW, LOW_AT, LOW_COL } from '../src/lowcloud.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c') });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const W = 960, H = 540;
+const cam = new THREE.PerspectiveCamera(58, W / H, 0.3, 3000);
+cam.position.set(0, num('h', 2), 0);
+cam.rotation.order = 'YXZ'; cam.rotation.y = THREE.MathUtils.degToRad(num('yaw', 0)); cam.rotation.x = THREE.MathUtils.degToRad(num('pitch', 4));
+cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+const scene = new THREE.Scene();
+const black = q.has('black');
+const fog = new THREE.Fog(black ? new THREE.Color(0, 0, 0) : new THREE.Color(0.55, 0.38, 0.5), num('fn', 0), num('ff', 600));
+scene.fog = fog; scene.background = black ? new THREE.Color(0, 0, 0) : new THREE.Color(0.45, 0.3, 0.62);
+if (!black) {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshLambertMaterial({ color: 0x6a6040 }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const tm = new THREE.MeshLambertMaterial({ color: 0x2f4a2a });
+  for (let i = 0; i < 160; i++) { const r = 30 + (i * 37) % 260, a = i * 2.39; const t = new THREE.Mesh(new THREE.ConeGeometry(3, 14 + (i % 5) * 3, 6), tm); t.position.set(Math.sin(a) * r, 8, -Math.cos(a) * r); scene.add(t); }
+  scene.add(new THREE.HemisphereLight(0xe2d6ff, 0x9a7f96, 1.5)); const sun = new THREE.DirectionalLight(0xffd9bd, 2.6); sun.position.set(-1, 0.5, -1); scene.add(sun);
+}
+LOW.x = 0.6; LOW.y = 24; LOW.z = 40; LOW.w = 0.6; LOW_AT.y = 0;
+for (const kv of (q.get('set') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); if (k === 'lowc') LOW.x = +v; if (k === 'lowh') LOW.y = +v; if (k === 'lowt') LOW.w = +v; }
+Object.assign(LOW_COL, black ? { x: 0.75, y: 0.75, z: 0.75 } : { x: 0.85, y: 0.62, z: 0.78 });
+const clouds = createSkyClouds(scene, fog.color, { phone: q.has('phone') });
+window.shot = (t) => { clouds.update(cam, t, fog.far); renderer.render(scene, cam); return clouds.mesh.geometry.instanceCount; };
+window.ready = true;
+</script></body></html>

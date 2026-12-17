@@ -9,6 +9,7 @@
 // smaller copies), computers only. The shading the leafy tree gets in its own program by its height in the tree and
 // the dark inside of a crown is baked into the colour.
 import * as THREE from 'three';
+import { DIS_VERT, DIS_FRAG_FAR, dis3, FAR3_M } from './treefade.js';
 
 // Clear a render target to a colour with no cover. three.js's setClearColor(c, 0) premultiplies the colour by its alpha
 // on a page drawn with premultiplied alpha, so the "fill" came out black, and every picture baked this way mixed black
@@ -115,13 +116,14 @@ export const impostorGeometry = () => {
 
 // The far trees' material, in place of the flat picture's: drawn only past the leafy distance (uLod, by the tree's
 // depth in the wood as the flat one: TIER_NEAR), the deepest trees left out while the camera is low, as there.
-export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierNear: TIER_NEAR, tier3 }) {
+export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierNear: TIER_NEAR, tier3, tone = 1 }) {
   const mat = new THREE.MeshLambertMaterial({ alphaTest: 0.45, side: THREE.DoubleSide });   // (no colours of its own: the copies' tint is the instance colour)
   const f = (x) => x.toFixed(3);
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.tAlb = { value: imp.alb }; sh.uniforms.tNor = { value: imp.nor }; sh.uniforms.uLod = uniforms.uLod;
+    sh.uniforms.uImpTone = { value: tone }; sh.uniforms.tAlb = { value: imp.alb }; sh.uniforms.tNor = { value: imp.nor }; sh.uniforms.uLod = uniforms.uLod;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       uniform float uLod;
+      varying vec2 vDis;
       varying vec3 vA; varying vec3 vB; varying vec3 vC;    // each view: its place in the sheet (xy, the cell) and weight
       varying vec2 vLa; varying vec2 vLb; varying vec2 vLc; // and where this point lies in it (-1..1)
       varying vec3 vN0; varying vec3 vN1; varying vec3 vN2;
@@ -176,8 +178,14 @@ export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierN
         gl_Position = projectionMatrix * mvPosition;
         float dCam = distance(root.xz, cameraPosition.xz);
         float tierNear = tier < 0.5 ? 1.0 : tier < 1.5 ? ${f(TIER_NEAR[1])} : tier < 2.5 ? ${f(TIER_NEAR[2])} : ${f(TIER_NEAR[3])};
-        if (dCam < uLod * tierNear) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-        if (tier > 2.5 && dCam > max(uLod * ${f(tier3[0])}, ${f(tier3[1])}) && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        ${DIS_VERT}
+        // (only past the tree's own switch, less the band where both forms are drawn: treefade.js)
+        if (dCam < tL - tB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        if (tier > 2.5 && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) {
+          float t3 = max(uLod * ${f(tier3[0])}, ${f(tier3[1])});
+          if (dCam > t3 + ${f(FAR3_M)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          ${dis3('t3')}
+        }
         ${rich ? `{
           // each tree its own strength and cast of green, as the leafy one (realtrees.js)
           float own = fract(sin(dot(floor(root.xz * 4.0), vec2(127.1, 311.7))) * 43758.5453), hue = fract(own * 7.31);
@@ -185,7 +193,9 @@ export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierN
         }` : ''}
         mat3 nm = mat3(viewMatrix) * transpose(Ai);
         vN0 = nm[0]; vN1 = nm[1]; vN2 = nm[2];`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', DIS_FRAG_FAR + '#include <alphatest_fragment>').replace('#include <common>', `#include <common>
+      varying vec2 vDis;
+      uniform float uImpTone;
       uniform sampler2D tAlb; uniform sampler2D tNor;
       varying vec3 vA; varying vec3 vB; varying vec3 vC; varying vec2 vLa; varying vec2 vLb; varying vec2 vLc;
       varying vec3 vN0; varying vec3 vN1; varying vec3 vN2;
@@ -204,7 +214,7 @@ export function impostorMaterial(imp, uniforms, { through, rich, lift = 1, tierN
         vec3 ww = vec3(vA.z, vB.z, vC.z) * inside * vec3(sa.a, sb.a, sc.a);
         float cover = vA.z * inside.x * sa.a + vB.z * inside.y * sb.a + vC.z * inside.z * sc.a;
         vec3 albI = (sa.rgb * ww.x + sb.rgb * ww.y + sc.rgb * ww.z) / max(ww.x + ww.y + ww.z, 1e-4);
-        diffuseColor.rgb *= albI;
+        diffuseColor.rgb *= albI * uImpTone;
         ${rich ? `// the boughs that reach out take the light, the hollows lie in shade (the cover's nearness), and lit leaves
         // stand out from shaded ones, as on the leafy tree
         // (EDGES, as the flat picture's (realtrees.js): a texel at a bough's rim is the cover mixed with the clear air, so

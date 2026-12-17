@@ -1,6 +1,6 @@
 import { pastel, softHex } from './pastel.js';
 import * as THREE from 'three';
-import { createRealTrees, TIER_NEAR, IMPOSTORS, IMP_LEAFY } from './realtrees.js';
+import { createRealTrees, TIER_NEAR, IMPOSTORS, IMP_LEAFY, DISSOLVE_OUT } from './realtrees.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { jobs } from '../jobs.js';
 import { cardOnly } from './cardonly.js';
@@ -580,6 +580,7 @@ export function realTreeKit() { return realTrees; }
 export function updateTrees(time, cam) {
   if (!realTrees) return;
   realTrees.update(time);
+  easeLeafy(time);
   if (pools && cam) pools.update(cam);
 }
 // A device that struggles gets fewer leafy trees: returns false once there is nothing left to give.
@@ -601,21 +602,41 @@ export function setTreeSpeed(k) {
   speedK = k;
   leafyNow();
 }
+// The distance the shaders switch at slides to a new one at LEAFY_EASE m a second, it does not jump (Martin, 17 Dec
+// 2026, with a recording of the Toomemägi lap: "the tree shades etc and trees changing is failry quick and I would say a
+// bit too sudden steps"): at each step of the speed cut a whole ring of trees, 20 m deep, turned from leafy to far in one
+// frame. Sliding, they turn one by one as the ring passes them (each over its own few metres, realtrees.js DISSOLVE).
+// The pool holds the trees out to the farther of the two meanwhile. Nothing built; a uniform a frame while it slides.
+const LEAFY_EASE = 14;
+let leafyShown = -1, easeAt = NaN;
 function leafyNow() {
   // (far trees from every side, realtrees.js IMPOSTORS: the leafy ones give way nearer)
   const top = realTrees && realTrees.imp ? Math.min(nearTrees, IMP_LEAFY) : nearTrees;
   const m = Math.max(Math.min(top, 35), Math.round(top * speedK));
   if (m === leafy) return;
   leafy = m;
-  if (realTrees) realTrees.setLod(leafy);
+  if (leafyShown < 0) leafyShown = leafy;           // (the first: as it is, nothing to slide from)
+  if (realTrees) realTrees.setLod(leafyShown);
   if (pools) pools.touch();
 }
+function easeLeafy(time) {
+  const dt = easeAt === easeAt ? Math.min(0.1, Math.max(0, time - easeAt)) : 0;
+  easeAt = time;
+  if (leafyShown === leafy || leafyShown < 0) return;
+  const step = LEAFY_EASE * dt;
+  leafyShown = Math.abs(leafy - leafyShown) <= step ? leafy : leafyShown + Math.sign(leafy - leafyShown) * step;
+  if (realTrees && !flatNow) realTrees.setLod(leafyShown);
+}
+// (how far the pool reaches: the farther of the distance shown and the one it goes to)
+const leafyReach = () => Math.max(leafy, leafyShown);
 
 // Every tree as its flat picture, or back as they were, for a small look at the scene inside a frame (the car's
 // reflections, src/reflect.js: the leafy trees are most of a wood's triangles, and that look is a few hundred pixels a
 // side). Only the shaders' distance and the pool's being drawn change: nothing is built, the pool is not filled anew.
+let flatNow = false;
 export function treesFlat(on) {
-  if (realTrees) realTrees.setLod(on ? 0 : leafy);
+  flatNow = on;
+  if (realTrees) realTrees.setLod(on ? 0 : leafyShown);
   if (pools) pools.group.visible = !on;
 }
 
@@ -708,13 +729,14 @@ function treePools(real, world, opts) {
       if (!dirty && Math.hypot(cam.x - lx, cam.z - lz) < (speedK < 1 ? 10 : 6)) return;
       lx = cam.x; lz = cam.z; dirty = false;
       for (const type in pool) { const f = (found[type] ||= []); for (let b = 0; b < BINS; b++) (f[b] ||= []).length = 0; }
-      world.treesNear(cam.x, cam.z, leafy + 10, (s, i) => {
+      const reach = leafyReach() * DISSOLVE_OUT;
+      world.treesNear(cam.x, cam.z, reach + 10, (s, i) => {
         const bins = s.treeKind && found[s.treeKind[i]];
         if (!bins) return;
         const dx = s.trees[i * 6] - cam.x, dz = s.trees[i * 6 + 2] - cam.z, d2 = dx * dx + dz * dz;
         // (a tree deeper in a wood is leafy only nearer: treeDepths)
         const t = s.treeTier ? s.treeTier[i] : 0;
-        if (t) { const r = leafy * TIER_NEAR[t] + 10; if (d2 > r * r) return; }
+        if (t) { const r = reach * TIER_NEAR[t] + 10; if (d2 > r * r) return; }
         bins[BINS === 1 ? 0 : Math.floor((Math.atan2(dz, dx) + Math.PI) * (WAYS / (2 * Math.PI))) % WAYS].push(s, i);
       });
       // (the shadow's box on the map: 70 m to each side of the sun's line through its target, and along that line as
@@ -786,7 +808,8 @@ export function createTrees(opts, renderer, world) {
   if (!treeDistanceSet) nearTrees = opts.treeDetail > 0 ? 150 : 70;          // phones: leafy trees only right around the car
   leafy = Math.max(Math.min(nearTrees, 35), Math.round(nearTrees * speedK));
   realTrees = opts.realTrees ? createRealTrees(renderer, { cards: true, lod: leafy, imp: IMPOSTORS && opts.treeDetail > 0 }) : null;
-  if (realTrees && realTrees.imp) { leafy = -1; leafyNow(); }
+  leafyShown = leafy;
+  if (realTrees && realTrees.imp) { leafy = -1; leafyShown = -1; leafyNow(); }
   const real = realTrees ? realTrees.species : {};
   pools = realTrees ? treePools(real, world, opts) : null;
   const near = treeGeometries(opts.treeDetail);

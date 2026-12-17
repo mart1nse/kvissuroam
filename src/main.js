@@ -2132,7 +2132,7 @@ async function boot() {
   kiek = TALLINN ? createKiek(scene, world, { shadows: !isTouch }) : null;             // Kiek in de Kök (src/world/tln/kiek.js)
   toomkirik = TALLINN ? createToomkirik(scene, world, { shadows: !isTouch }) : null;   // Toomkirik's tower (src/world/tln/toomkirik.js)
   margareeta = TALLINN ? createMargareeta(scene, world, { shadows: !isTouch }) : null; // Paks Margareeta and the Great Coastal Gate (src/world/tln/margareeta.js)
-  kadriorg = TALLINN ? createKadriorg(scene, world, { shadows: !isTouch, touch: isTouch }) : null;       // Kadriorg palace's flower garden: beds, fountains, pools, the terrace wall and grotto (src/world/tln/kadriorg.js)
+  kadriorg = TALLINN ? createKadriorg(scene, world, { shadows: !isTouch, touch: isTouch, water: (geo, y) => { const m = water.addPiece(geo, y); waterMirror?.watch([m]); return m; } }) : null;       // Kadriorg palace's flower garden: beds, fountains, pools, the terrace wall and grotto (src/world/tln/kadriorg.js)
   kadripalace = TALLINN ? createKadripalace(scene, world, { shadows: !isTouch, touch: isTouch }) : null; // the palace itself, its pavilions and forecourt by hand (src/world/tln/kadripalace.js)
   kumu = TALLINN ? createKumu(scene, world, { shadows: !isTouch }) : null;             // Kumu: the green glass wedge, the arc wing, skylight bars and ramps (src/world/tln/kumu.js)
   velodroom = TALLINN ? createVelodroom(scene, world, { shadows: !isTouch, phone: isTouch || !!xlow }) : null; // the Pirita velodrome and the kiosk shelter at the lap's start (src/world/tln/velodroom.js)

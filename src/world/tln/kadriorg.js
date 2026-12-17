@@ -27,6 +27,7 @@ import { lawnTex } from '../streetkit.js';
 import { O, A, B, L, YAW, lin, atlas, Kit, balustrade } from './kadrimesh.js';
 import { TALLINN } from '../../city.js';
 import { PLANTED, shrub } from '../plantings.js';
+import { grainy, metreUV } from '../grain.js';
 
 const P0 = 0.0, WALL = 61.0, PB0 = -65.0, PB1 = 64.5;       // the parterre: a from P0 to the wall, b from PB0 to PB1
 const BED = { hu: 8.75, hv: 9.9, cu: 11.1, cv: 12.9, R: 11.9, c: 2.6 };   // half sizes (across b, along a), the cutting circle's centre and radius, corner chamfer
@@ -38,7 +39,7 @@ const UPPER = { a0: 75, a1: 117, hw: 5.2 };                   // the upper garde
 const HEX = {
   stone: 0xeae6dc, stone2: 0xd8d2c5, water: 0x557f92, water2: 0x6b97a8, box: 0x2f4f26, cone: 0x29502a, lawn: 0x5b8f39,
   white: 0xdfe3dc, yellow: 0xe5bd35, red: 0xb3242a, orange: 0xdd7a2c, pink: 0xd76a86, wall: 0xefd8a4, rock: 0xd9ccb0,
-  bronze: 0x4a3c2a, walk: 0xc9c4ba, gravel: 0xb39486,
+  bronze: 0x4a3c2a, walk: 0xc9c4ba, gravel: 0xb39486, floor: 0x5f6b63, damp: 0xa9a596,
 };
 const COL = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, lin(v)]));
 const terraceTop = (b) => (Math.abs(b) <= TERRACE.edge ? TERRACE.mid : TERRACE.side);
@@ -192,7 +193,7 @@ const TILES = {
 };
 
 // ---------------------------------------------------------------- the garden
-export function createKadriorg(scene, world, { shadows = true, touch = false } = {}) {
+export function createKadriorg(scene, world, { shadows = true, touch = false, water = null } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
   // (the map's hedges and shrubs round the beds, src/world/tln/centre.js; the garden's own clipped shrubs stay)
@@ -257,6 +258,8 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
     yield;
     jobs.upload(wallTex);
     yield;
+    jobs.upload(flowers());
+    yield;
     const uv = at.uv;
     const h = (a, b) => world.heightAt(...L(a, b));
     const ring = (a0, a1, b0, b1) => [L(a0, b0), L(a1, b0), L(a1, b1), L(a0, b1)];
@@ -320,7 +323,8 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
     yield 'frame';
 
     // ---- 3D: the bedding, cones and balls, fountains, pools, the wall, the grotto (k: vertex colours; w: the atlas)
-    const k = new Kit(uv.white), w = new Kit(uv.white), fine = new Kit(uv.white), spray = new Kit(uv.white);
+    const k = new Kit(uv.white), w = new Kit(uv.white), fine = new Kit(uv.white), spray = new Kit(uv.white), bloom = new Kit(uv.white);
+    const pools = [];               // the water: [outline in the frame, level]
     const { runs, gaps } = bedRuns();
     const CYCLE = [COL.white, COL.white, COL.yellow, COL.white, COL.white, COL.red, COL.white, COL.yellow];
     for (const [ba, bb] of BEDS) {
@@ -330,13 +334,13 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
       let n = 0;
       for (const run of runs) {
         const pts = run.map(toF);
-        n = ribbon(fine, pts, (a, b) => h(a, b), 0.58, 0.36, CYCLE, n);
+        n = ribbon(bloom, pts, (a, b) => h(a, b), 0.58, 0.36, CYCLE, n);
       }
       // the arcs of bedding round the middle, yellow and red
       for (let q = 0; q < 4; q++) {
         const pts = [];
         for (let i = 0; i <= 8; i++) { const t = (q * Math.PI) / 2 + (-0.52 + (1.04 * i) / 8); pts.push(toF([Math.cos(t) * 4.5, Math.sin(t) * 4.5])); }
-        ribbon(fine, pts, (a, b) => h(a, b), 0.62, 0.3, [COL.yellow, COL.orange, COL.yellow, COL.red], q);
+        ribbon(bloom, pts, (a, b) => h(a, b), 0.62, 0.3, [COL.yellow, COL.orange, COL.yellow, COL.red], q);
       }
       // (the clipped shrubs in the gaps and the four tall ones round the middle are the map's leafy lumps: see the end)
       if (jobs.late()) yield;
@@ -350,7 +354,9 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
       // (the rim, the basin's floor a wheel's depth under the water, not the ground model's 2 m hollow, the pedestal)
       slabIn(fa - 5.5, fa + 5.5, fb - 5.5, fb + 5.5, (a, b) => { const r = Math.hypot(a - fa, b - fb); return r > 5.45 ? -Infinity : r > 4.8 ? y + 0.55 : r < 0.9 ? y + 0.8 : y + 0.02; });
       k.geo(RIM, fa, y - 0.15, fb, COL.stone);
-      k.geo(WATER, fa, y + 0.32, fb, COL.water);
+      k.geo(FLOOR, fa, y + 0.02, fb, COL.floor);
+      k.geo(DAMP, fa, y + 0.27, fb, COL.damp);
+      pools.push([circle(fa, fb, 4.86, 40), y + 0.32]);
       k.geo(PEDESTAL, fa, y, fb, COL.stone2);
       spray.geo(JET, fa, y + 0.75, fb, COL.white, 0, 1, 1, 1);
       for (let i = 0; i < 10; i++) { const t = (i * Math.PI * 2) / 10; spray.geo(ARCJET, fa + Math.cos(t) * 2.4, y + 0.32, fb + Math.sin(t) * 2.4, COL.white, t + Math.PI); }
@@ -358,10 +364,10 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
     // ---- the long pools: raised stone kerbs and water
     for (const [a0, a1] of POOLS) for (const sg of [-1, 1]) {
       const b = sg * 4.8, y = Math.min(h(a0, b), h(a1, b)) - 0.1;
-      slabIn(a0, a1, b - 1.1, b + 1.1, (pa, pb) => (pa > a0 + 0.28 && pa < a1 - 0.28 && Math.abs(pb - b) < 0.82 ? -Infinity : y + 0.48));
-      k.box(a0, a1, y, y + 0.48, b - 1.1, b - 0.82, COL.stone); k.box(a0, a1, y, y + 0.48, b + 0.82, b + 1.1, COL.stone);
-      k.box(a0, a0 + 0.28, y, y + 0.48, b - 0.82, b + 0.82, COL.stone); k.box(a1 - 0.28, a1, y, y + 0.48, b - 0.82, b + 0.82, COL.stone);
-      k.box(a0 + 0.28, a1 - 0.28, y, y + 0.36, b - 0.82, b + 0.82, COL.water, 'y0a0a1b0b1');
+      slabIn(a0, a1, b - 1.1, b + 1.1, (pa, pb) => (pa > a0 + 0.28 && pa < a1 - 0.28 && Math.abs(pb - b) < 0.82 ? -Infinity : y + 0.5));
+      kerbRing(k, a0, a1, b - 1.1, b + 1.1, 0.28, y, y + 0.5, y + 0.36);
+      k.box(a0 + 0.28, a1 - 0.28, y + 0.03, y + 0.04, b - 0.82, b + 0.82, COL.floor, 'y0a0a1b0b1');
+      pools.push([rect(a0 + 0.28, a1 - 0.28, b - 0.82, b + 0.82), y + 0.36]);
     }
     yield;
 
@@ -439,8 +445,10 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
         k.tbox(am, y0 + 0.68, bm, len + 0.36, 0.1, 0.52, COL.stone2, Math.atan2(b1 - b0, a1 - a0));
       }
       k.tbox(50.45, y0 + 0.32, 0, 0.4, 0.64, 5.6, COL.stone);
-      // the water inside
-      k.box(50.6, 56.4, y0 + 0.02, y0 + 0.5, -4.9, 4.9, COL.water, 'y0a0a1b0b1');
+      // the water inside, in the basin's own outline (its floor under it)
+      const inner = outline.map(([a, b]) => [a + (53.4 - a) * 0.06, b * 0.94]);
+      for (let i = 0; i < inner.length; i++) { const [a0, b0] = inner[i], [a1, b1] = inner[(i + 1) % inner.length]; k.tri([53.4, y0 + 0.05, 0], [a0, y0 + 0.05, b0], [a1, y0 + 0.05, b1], COL.floor, null, null, null, [0, 1, 0]); }
+      pools.push([inner, y0 + 0.5]);
       // the cascade: steps of shell rock rising to the wall, water down the middle
       const n = 6;
       for (let i = 0; i < n; i++) {
@@ -481,29 +489,42 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
     // ---- the upper garden: the long pool in its kerb, the flower border in box edging, rows of cones
     {
       const y = h((UPPER.a0 + UPPER.a1) / 2, 0) - 0.05, { a0, a1, hw } = UPPER;
-      slabIn(a0, a1, -hw, hw, (pa, pb) => (pa > a0 + 0.35 && pa < a1 - 0.35 && Math.abs(pb) < hw - 0.35 ? -Infinity : y + 0.38));
-      k.box(a0, a1, y - 0.2, y + 0.38, -hw, -hw + 0.35, COL.stone); k.box(a0, a1, y - 0.2, y + 0.38, hw - 0.35, hw, COL.stone);
-      k.box(a0, a0 + 0.35, y - 0.2, y + 0.38, -hw, hw, COL.stone); k.box(a1 - 0.35, a1, y - 0.2, y + 0.38, -hw, hw, COL.stone);
-      k.box(a0 + 0.35, a1 - 0.35, y - 0.2, y + 0.22, -hw + 0.35, hw - 0.35, COL.water, 'y0a0a1b0b1');
+      slabIn(a0, a1, -hw, hw, (pa, pb) => (pa > a0 + 0.35 && pa < a1 - 0.35 && Math.abs(pb) < hw - 0.35 ? -Infinity : y + 0.4));
+      kerbRing(k, a0, a1, -hw, hw, 0.35, y - 0.2, y + 0.4, y + 0.22);
+      k.box(a0 + 0.35, a1 - 0.35, y - 0.16, y - 0.15, -hw + 0.35, hw - 0.35, COL.floor, 'y0a0a1b0b1');
+      pools.push([rect(a0 + 0.35, a1 - 0.35, -hw + 0.35, hw - 0.35), y + 0.22]);
       // the border: flowers in a ring round the pool
       const B2 = hw + 1.0;
       const loop = [[a0 - 1.0, -B2], [a1 + 1.0, -B2], [a1 + 1.0, B2], [a0 - 1.0, B2], [a0 - 1.0, -B2]];
-      ribbon(fine, loop, (a, b) => h(a, b), 1.2, 0.34, [COL.pink, COL.white, COL.red, COL.yellow, COL.white, COL.orange], 0);
+      ribbon(bloom, loop, (a, b) => h(a, b), 1.2, 0.34, [COL.pink, COL.white, COL.red, COL.yellow, COL.white, COL.orange], 0);
     }
     yield 'frame';
 
     // ---- into the picture
     const plain = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const add = (kit, mat, cast) => { const m = kit.mesh(mat); if (m) { m.castShadow = cast && shadows; m.receiveShadow = true; group.add(m); } return m; };
-    add(k, plain, true);
+    const add = (kit, mat, cast, grain) => {
+      const m = kit.mesh(mat);
+      if (m) { if (grain && m.geometry) metreUV(m.geometry, grain); m.castShadow = cast && shadows; m.receiveShadow = true; group.add(m); }
+      return m;
+    };
+    // the stone (kerbs, rims, the wall, stairs, the grotto) with the shared stone grain, laid in metres: one program
+    // with the wall's own (a map and vertex colours)
+    add(k, grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), 'stone'), true, 'stone');
     yield;
     add(w, new THREE.MeshLambertMaterial({ map: wallTex, vertexColors: true }), true);
     yield;
     fineMesh = add(fine, plain, false);
+    // the bedding: its flowers and leaves in a small shared picture, each band's colour over it (the same program)
+    bloomMesh = add(bloom, new THREE.MeshLambertMaterial({ map: flowers(), vertexColors: true }), false);
+    yield;
+    // the water: pieces of the city's own water (the ponds' clear mirror where the look runs), each at its level
+    if (water) for (const [pts, y] of pools) waters.push(water(pond(pts, y), y));
+    else for (const [pts, y] of pools) { const m = new THREE.Mesh(pond(pts, y), new THREE.MeshLambertMaterial({ color: HEX.water })); m.matrixAutoUpdate = false; group.add(m); }
     sprayMesh = add(spray, new THREE.MeshBasicMaterial({ color: 0xeef6fa, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), false);
   }
 
-  let built = false, fineMesh = null, sprayMesh = null;
+  let built = false, fineMesh = null, sprayMesh = null, bloomMesh = null;
+  const waters = [];
   const C = L(40, 0);
   return {
     info: () => ({ built }), group,
@@ -512,6 +533,8 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
       const d = Math.hypot(car.x - C[0], car.z - C[1]);
       if (fineMesh) fineMesh.visible = d < 380;
       if (sprayMesh) sprayMesh.visible = d < 380;
+      if (bloomMesh) bloomMesh.visible = d < 380;
+      for (const m of waters) m.visible = d < 600;
       if (built || d > 500 || !world.ready(...C) || !world.ready(...L(0, -66)) || !world.ready(...L(0, 66)) || !world.ready(...L(UPPER.a1, 0))) return;
       built = true;
       jobs.add(build, 'kadriorg');
@@ -523,8 +546,8 @@ export function createKadriorg(scene, world, { shadows = true, touch = false } =
 // patches of the colours in turn; returns where the colours have got to
 let RIB = 0.75;              // (the patches' length: 1 m on phones)
 function ribbon(k, pts, gh, width, tall, cols, n0) {
-  let n = n0;
-  const hw = width / 2;
+  let n = n0, run = n0 * 0.37;
+  const hw = width / 2, T = FLOWER_M;
   for (let i = 0; i < pts.length - 1; i++) {
     const [a0, b0] = pts[i], [a1, b1] = pts[i + 1], len = Math.hypot(a1 - a0, b1 - b0);
     if (len < 0.05) continue;
@@ -535,18 +558,96 @@ function ribbon(k, pts, gh, width, tall, cols, n0) {
       const y0 = gh(...p0), y1 = gh(...p1);
       const at = (p, s, y) => [p[0] + na * s, y, p[1] + nb * s];
       const col = cols[n++ % cols.length], hump = tall * (0.85 + ((n * 7) % 5) * 0.06);
+      // (the picture laid in metres along the band: u along it, v up the side and across the top)
+      const u0 = run / T, u1 = (run + t1 - t0) / T;
+      run += t1 - t0;
       // the sides: a low band of green edging, the flowers' colour above it
       const e = Math.min(0.12, tall * 0.3);
       for (const s of [-1, 1]) {
-        k.quad(at(p0, s * hw, y0), at(p1, s * hw, y1), at(p1, s * hw, y1 + e), at(p0, s * hw, y0 + e), COL.box, null, [na * s, 0, nb * s]);
-        k.quad(at(p0, s * hw, y0 + e), at(p1, s * hw, y1 + e), at(p1, s * hw, y1 + tall * 0.75), at(p0, s * hw, y0 + tall * 0.75), col, null, [na * s, 0, nb * s]);
+        k.quad(at(p0, s * hw, y0), at(p1, s * hw, y1), at(p1, s * hw, y1 + e), at(p0, s * hw, y0 + e), COL.box, [u0, 0.5, u1, 0.5 + e / T], [na * s, 0, nb * s]);
+        k.quad(at(p0, s * hw, y0 + e), at(p1, s * hw, y1 + e), at(p1, s * hw, y1 + tall * 0.75), at(p0, s * hw, y0 + tall * 0.75), col, [u0, e / T, u1, (tall * 0.75) / T], [na * s, 0, nb * s]);
       }
       // the flowers: two sloping halves meeting in a ridge
-      k.quad(at(p0, -hw, y0 + tall * 0.75), at(p1, -hw, y1 + tall * 0.75), at(p1, 0, y1 + hump), at(p0, 0, y0 + hump), col, null, [-na * 0.5, 1, -nb * 0.5]);
-      k.quad(at(p0, 0, y0 + hump), at(p1, 0, y1 + hump), at(p1, hw, y1 + tall * 0.75), at(p0, hw, y0 + tall * 0.75), col, null, [na * 0.5, 1, nb * 0.5]);
+      k.quad(at(p0, -hw, y0 + tall * 0.75), at(p1, -hw, y1 + tall * 0.75), at(p1, 0, y1 + hump), at(p0, 0, y0 + hump), col, [u0, 0.2, u1, 0.2 + hw / T], [-na * 0.5, 1, -nb * 0.5]);
+      k.quad(at(p0, 0, y0 + hump), at(p1, 0, y1 + hump), at(p1, hw, y1 + tall * 0.75), at(p0, hw, y0 + tall * 0.75), col, [u0, 0.2 + hw / T, u1, 0.2 + 2 * hw / T], [na * 0.5, 1, nb * 0.5]);
     }
   }
   return n;
+}
+
+// a long pool's kerb round a0..a1, b0..b1, t thick, from yBot to yTop: the body, a coping a little proud of it on both
+// sides and darker for a hand's width where the water stands against it (yWater)
+function kerbRing(k, a0, a1, b0, b1, t, yBot, yTop, yWater) {
+  const c = yTop - 0.07, o = 0.035;
+  k.box(a0, a1, yBot, c, b0, b0 + t, COL.stone2); k.box(a0, a1, yBot, c, b1 - t, b1, COL.stone2);
+  k.box(a0, a0 + t, yBot, c, b0 + t, b1 - t, COL.stone2); k.box(a1 - t, a1, yBot, c, b0 + t, b1 - t, COL.stone2);
+  k.box(a0 - o, a1 + o, c, yTop, b0 - o, b0 + t + o, COL.stone); k.box(a0 - o, a1 + o, c, yTop, b1 - t - o, b1 + o, COL.stone);
+  k.box(a0 - o, a0 + t + o, c, yTop, b0 + t + o, b1 - t - o, COL.stone, 'b0b1'); k.box(a1 - t - o, a1 + o, c, yTop, b0 + t + o, b1 - t - o, COL.stone, 'b0b1');
+  const lo = yWater - 0.03, hi = Math.min(c - 0.005, yWater + 0.07), e = 0.004;
+  k.quad([a0 + t, lo, b0 + t + e], [a1 - t, lo, b0 + t + e], [a1 - t, hi, b0 + t + e], [a0 + t, hi, b0 + t + e], COL.damp, null, [0, 0, 1]);
+  k.quad([a0 + t, lo, b1 - t - e], [a1 - t, lo, b1 - t - e], [a1 - t, hi, b1 - t - e], [a0 + t, hi, b1 - t - e], COL.damp, null, [0, 0, -1]);
+  k.quad([a0 + t + e, lo, b0 + t], [a0 + t + e, lo, b1 - t], [a0 + t + e, hi, b1 - t], [a0 + t + e, hi, b0 + t], COL.damp, null, [1, 0, 0]);
+  k.quad([a1 - t - e, lo, b0 + t], [a1 - t - e, lo, b1 - t], [a1 - t - e, hi, b1 - t], [a1 - t - e, hi, b0 + t], COL.damp, null, [-1, 0, 0]);
+}
+
+// the water's outlines in the frame, and one as a flat piece in the map: up-facing, its uv in metres (x, z) as the
+// city's water has it, a fan from its middle (each outline is seen whole from there)
+const rect = (a0, a1, b0, b1) => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
+const circle = (a, b, r, n) => Array.from({ length: n }, (_, i) => [a + Math.cos((i / n) * Math.PI * 2) * r, b + Math.sin((i / n) * Math.PI * 2) * r]);
+function pond(pts, y) {
+  const n = pts.length, P = new Float32Array((n + 1) * 3), N = new Float32Array((n + 1) * 3), U = new Float32Array((n + 1) * 2), I = [];
+  let ma = 0, mb = 0;
+  for (const [a, b] of pts) { ma += a / n; mb += b / n; }
+  [[ma, mb], ...pts].forEach(([a, b], i) => { const [x, z] = L(a, b); P.set([x, y, z], i * 3); N[i * 3 + 1] = 1; U.set([x, z], i * 2); });
+  for (let i = 0; i < n; i++) {
+    const j = 1 + i, q = 1 + ((i + 1) % n);
+    // (wound to face up: the cross of the two edges from the middle points up the y axis)
+    const ux = P[j * 3] - P[0], uz = P[j * 3 + 2] - P[2], vx = P[q * 3] - P[0], vz = P[q * 3 + 2] - P[2];
+    if (uz * vx - ux * vz > 0) I.push(0, j, q); else I.push(0, q, j);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  g.setIndex(I);
+  g.computeBoundingSphere();
+  return g;
+}
+
+// The bedding's picture (Martin, 17 Dec 2026: "the kerbing needs character"; the bands of white, yellow and red bedding
+// round the beds read as striped kerbs, each patch one flat colour): blossoms over their leaves, painted once in grey
+// and green and multiplied by each patch's colour, so one picture of 128 px serves every colour. FLOWER_M metres a tile.
+const FLOWER_M = 0.55;
+let flowerTex = null;
+function flowers() {
+  if (flowerTex) return flowerTex;
+  const n = 128, cv = document.createElement('canvas');
+  cv.width = cv.height = n;
+  const g = cv.getContext('2d');
+  let s = 77;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  // (each mark drawn again across the edges it crosses, so the picture tiles)
+  const dot = (x, y, rad, fill) => { g.fillStyle = fill; for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { if (x + ox < -rad || x + ox > n + rad || y + oy < -rad || y + oy > n + rad) continue; g.beginPath(); g.arc(x + ox, y + oy, rad, 0, Math.PI * 2); g.fill(); } };
+  // the leaves: a dark green floor, lighter leaves over it
+  g.fillStyle = 'rgb(70,96,66)'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 160; i++) { const v = r(); dot(r() * n, r() * n, 3 + r() * 5, `rgb(${85 + v * 40 | 0},${120 + v * 45 | 0},${78 + v * 25 | 0})`); }
+  for (let i = 0; i < 90; i++) dot(r() * n, r() * n, 1.5 + r() * 2.5, 'rgba(30,45,28,0.55)');
+  // the blossoms: clusters of small round flowers in the patch's own colour (white here), a shade under each, a
+  // darker eye in some
+  for (let c = 0; c < 46; c++) {
+    const cx = r() * n, cy = r() * n, k = 4 + (r() * 6) | 0;
+    for (let i = 0; i < k; i++) {
+      const x = cx + (r() - 0.5) * 16, y = cy + (r() - 0.5) * 16, rad = 2 + r() * 2.4, v = 215 + r() * 40 | 0;
+      dot(x + 0.8, y + 1.0, rad, 'rgba(25,30,20,0.35)');
+      dot(x, y, rad, `rgb(${v},${v},${v - 6})`);
+      dot(x - rad * 0.3, y - rad * 0.3, rad * 0.45, 'rgba(255,255,255,0.6)');
+      if (r() < 0.4) dot(x, y, rad * 0.3, 'rgba(120,100,40,0.7)');
+    }
+  }
+  flowerTex = new THREE.CanvasTexture(cv);
+  flowerTex.colorSpace = THREE.SRGBColorSpace; flowerTex.wrapS = flowerTex.wrapT = THREE.RepeatWrapping; flowerTex.anisotropy = 4;
+  flowerTex.name = 'kadriorg bedding';
+  return flowerTex;
 }
 
 function mergeGeos(list) {
@@ -571,7 +672,14 @@ function mergeGeos(list) {
 
 // ---------------------------------------------------------------- shared shapes
 const RIM = new THREE.LatheGeometry([[4.85, 0], [4.85, 0.6], [4.95, 0.68], [5.15, 0.7], [5.35, 0.62], [5.4, 0.5], [5.3, 0.4], [5.35, 0]].map(([r, y]) => new THREE.Vector2(r, y)), 40);
-const WATER = new THREE.CircleGeometry(4.86, 40).rotateX(-Math.PI / 2);
+const FLOOR = new THREE.CircleGeometry(4.86, 40).rotateX(-Math.PI / 2);
+// (the rim's inside darker a hand's width round the water line)
+const DAMP = (() => {
+  const g = new THREE.CylinderGeometry(4.845, 4.845, 0.1, 40, 1, true).translate(0, 0.05, 0).scale(-1, 1, 1);
+  const nm = g.attributes.normal.array;
+  for (let i = 0; i < nm.length; i++) nm[i] = -nm[i];        // (turned inside out: seen, and lit, from the water)
+  return g;
+})();
 const PEDESTAL = new THREE.LatheGeometry([[0.9, 0], [0.9, 0.42], [0.6, 0.5], [0.5, 0.78], [0, 0.8]].map(([r, y]) => new THREE.Vector2(r, y)), 16);
 const JET = new THREE.LatheGeometry([[0.12, 0], [0.09, 1.2], [0.05, 2.8], [0.16, 3.2], [0.3, 3.0], [0.0, 3.35]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 // a jet arcing in towards the middle: a bent tube, made as a few short pieces

@@ -1427,7 +1427,18 @@ export function createWater(world, { clear = false } = {}) {
     if (at) WATER_AT.value.set(at.x, at.y, at.z, r); else WATER_AT.value.w = 0;
     if (at) { const w = was && was.lengthSq() > 0 ? was : at; WATER_WAS.value.set(w.x, w.y, w.z, r); } else WATER_WAS.value.w = 0;
   };
-  return { group, update, envAt };
+  // a place's own water (a fountain's basin, a garden's pool: Kadriorg's, 17 Dec 2026) as a piece of the city's water:
+  // the ponds' material and program, the look round and the true mirror on it as on any pond. geo: flat, up-facing,
+  // its uv in metres (x, z); level: its height. The piece is the place's to dispose of.
+  const addPiece = (geo, level) => {
+    const mesh = new THREE.Mesh(geo, kinds ? kinds.pond : mat);
+    mesh.matrixAutoUpdate = false;
+    mesh.renderOrder = 2;
+    mesh.userData.level = level;
+    group.add(mesh);
+    return mesh;
+  };
+  return { group, update, envAt, addPiece };
 }
 
 // ---------------------------------------------------------------- map edge

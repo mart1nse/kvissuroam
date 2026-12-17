@@ -3643,8 +3643,19 @@ let driveBarOn = false, driveBarUp = false;
 function driveBar() {
   if (!DRIVE_BAR || driveBarOn || document.documentElement.classList.contains('ghosted')) return;
   const L = $('#loading'), t0 = performance.now(), CAP = 15000, gaps = [];
+  // (the parked cars' models: a phone built none before DRIVE and held them 8 s past it, then built them one by one
+  // while somebody drove, a scanned body 100 to 250 MB churned each; behind the bar now, a short pause between them.
+  // An iPhone keeps its hold: its reloads at DRIVE came from that churn, bar or not)
+  // (waited for 6 s at most: a spot with eleven kinds round it, Tallinn's start, is ten seconds of them on a phone;
+  // the rest go on after the bar, one a second and more as before)
+  const parkNow = isTouch && !tightPhone && params.get('parkbar') !== '0', PARK_WAIT = 6000;
+  if (parkNow) parked?.release?.(true);
   const busyNow = () => readyOn > 0 || jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z)
-    || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3 || gfx.switching || dropping || respawning;
+    || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3 || gfx.switching || dropping || respawning
+    || cardQueue.length > 0 || (!!parked?.busy && performance.now() - t0 < PARK_WAIT);
+  const busyWhat = () => [readyOn > 0 && 'getting ready', jobs.pending > 0 && `queue ${jobs.pending}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
+    terrain?.pending() > 0 && 'ground', !world.ready(car.x, car.z) && 'map square', (shrinker?.pending || 0) > 0 && 'pictures',
+    gfx.switching && 'graphics level', cardQueue.length > 0 && `to the card ${cardQueue.length}`, parked?.busy && 'parked cars'].filter(Boolean);
   let shown = false, last = t0, frames = 0, round = false;
   driveBarOn = true;
   const show = () => {
@@ -3658,6 +3669,7 @@ function driveBar() {
   };
   const end = () => {
     driveBarOn = false;
+    if (parkNow) parked?.release?.(false);
     if (!shown) return;
     driveBarUp = false;
     finishBar(() => {
@@ -3674,16 +3686,15 @@ function driveBar() {
       gaps.push(now - last); last = now;
       if (gaps.length > 10) gaps.shift();
       const busy = busyNow();
-      // (the first two frames tell: a DRIVE that set nothing in motion shows no bar)
-      // (on a computer only for a DRIVE that moved the car or found its spot unsettled: its drone's glide behind the car
-      // is the start, and its work queue is seldom quite empty; a phone for any work left)
-      const moved = readyOn > 0 || !world.ready(car.x, car.z) || drawnSincePlaced < 3 || terrain?.pending() > 0 || (shrinker?.pending || 0) > 0 || dropping || respawning;
-      if (!shown) { if (moved || (isTouch && busy)) show(); else if (frames >= 2) { end(); return; } }
+      // (the first two frames tell: a DRIVE that set nothing in motion shows no bar. Any work left shows it, a
+      // computer's plain DRIVE from the garage too: Martin, the same evening, "if something needs to be loaded when
+      // clicking drive, it should use the drive progress bar loading approach")
+      if (!shown) { if (busy) show(); else if (frames >= 2) { end(); return; } }
       if (busy) gaps.length = 0;
       const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
       const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
       if (even && !round && now - t0 < CAP) { round = true; rounded = false; drawRound(true); gaps.length = 0; requestAnimationFrame(look); return; }
-      if (even || now - t0 > CAP || tabAside) { if (!even) console.info('drive bar gone at the cap'); window.__driveBar = Math.round(now - t0); end(); return; }
+      if (even || now - t0 > CAP || tabAside) { if (!even) console.info('drive bar gone at the cap', busyWhat().join(', ') || 'frames uneven'); window.__driveBar = Math.round(now - t0); end(); return; }
       requestAnimationFrame(look);
     } catch (err) { console.error(err); end(); }
   };
@@ -5667,7 +5678,7 @@ function frame(ts) {
   padMenu();
   if (!car) return;
   // (a frame that ends a quiet spell, or starts one, is not a felt freeze either)
-  if (mode !== 'drive' || readyOn || dropping || respawning || overlayOpen() || document.hidden || !document.hasFocus() || !world.ready(car.x, car.z)) quietAt = performance.now();
+  if (mode !== 'drive' || readyOn || driveBarUp || dropping || respawning || overlayOpen() || document.hidden || !document.hasFocus() || !world.ready(car.x, car.z)) quietAt = performance.now();
   // building work is spread over frames only while somebody drives and watches the road (src/jobs.js).
   // Not at a crawl either (under 5 frames a second for a while: drawing without a graphics card, a test taking
   // pictures): there a frame is too long to hide anything in, and the queue would take minutes.
@@ -6061,7 +6072,7 @@ function frame(ts) {
   // 2048 px pictures went to the card in the frame after a long one, 150 ms.)
   pace = Math.max(4, pace + (Math.min(200, rawDt * 1000, pace * 1.25) - pace) * 0.05);
   // (and while GETTING READY waits for it: the car is held at a start, nobody is watching the road go by)
-  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll));
+  const frameMs = pace, hurry = jobs.live && (jobs.waited > 4000 || warmer.waited > 4000 || (readyOn > 0 && readyAll) || driveBarUp);
   warmer.scope(() => jobs.tick(hurry ? Math.max(5, Math.min(50, frameMs * 0.5)) : Math.max(2.5, Math.min(14, frameMs * 0.3)), Math.max(12, frameMs * 0.25), hurry));
   // what all that added to the scene: made ready unseen, then let in (src/warm.js). Not in a frame where the
   // queue's step was a long one, and after a long step of its own the queue rests: one long thing a frame.

@@ -371,7 +371,12 @@ enough to make that happen at DRIVE.
   round the car is drawn once each way (`drawRound`, phones too here), 15 s at most; a computer's plain start shows none.
   The garage itself waits behind the first bar until every shader of the scene is ready (and a phone's warm-up frames),
   so its DRIVE works at once ("the garage buttons should only be shown when they can actually be used"). A new way
-  into driving that moves the car goes through it.
+  into driving that moves the car goes through it The same evening (his Xiaomi on GRAPHICS HIGH, still hitches on a
+  Toomemägi lap and the velodrome: "If something needs to be loaded when clicking drive, it should use the drive
+  progress bar loading approach"): any DRIVE with work left shows it, a computer's plain one too; the queue is hurried
+  under it; its frames are no hitches in the account (they read as the first 30 s' hitches); an Android phone's parked
+  car models are built under it, up to 6 s of them (an iPhone keeps its 8 s hold; `?parkbar=0`); the cars going to the
+  card (`cardQueue`) are waited for. At the cap the console says what it still waited for.
 - What stands in the scene when a page starts (15 Dec 2026, the same pass at Rapla). What is built while the garage is
   up is in the scene at once, as at a jump, and on a computer a picture or a model of it that the garage's view never
   showed went to the graphics card in the drawing that first showed it, out on the road: at Rapla the bus shelters'

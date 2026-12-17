@@ -459,7 +459,7 @@ export function createParked(scene, world, opts = {}) {
   // build throws away 100-250 MB, and builds running into DRIVE and its first frames behind the car are
   // what made an iPhone 13 reload the page 1-2 s after DRIVE (20 Nov). The cars stand there from then on.
   const queue = [];
-  let building = false, holdUntil = touch ? Infinity : 0;
+  let building = false, holdUntil = touch ? Infinity : 0, quick = false;   // (quick: DRIVE's bar is up, see release)
   const gap = touch ? 1200 : 150;
   function want(id) {
     if (templates.has(id)) return templates.get(id);
@@ -525,7 +525,7 @@ export function createParked(scene, world, opts = {}) {
         next();
       });
     };
-    simplifierReady().then(() => setTimeout(run, gap));
+    simplifierReady().then(() => setTimeout(run, quick ? Math.min(gap, 300) : gap));
   }
 
   const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), v1 = new THREE.Vector3(), qYaw = new THREE.Quaternion(), qTilt = new THREE.Quaternion();
@@ -758,7 +758,10 @@ export function createParked(scene, world, opts = {}) {
     const t = performance.now() + s * 1000;
     if (touch) holdUntil = holdUntil === Infinity ? t : Math.max(holdUntil, t);
   };
-  return { update, bodies, spots, group, templates, tune, hold,
+  // DRIVE's loading bar is up (main.js driveBar): nobody drives yet, so the models may be built now, one after
+  // another with a short pause, and the bar waits for them (`busy`). `fast` false: the usual pause again.
+  const release = (fast = true) => { quick = fast; if (touch && fast) holdUntil = performance.now(); };
+  return { update, bodies, spots, group, templates, tune, hold, release,
     // (models still to be built, not held back: the garage waits for them behind the loading bar, main.js settleBehindBar)
     get busy() { return (building || queue.length > 0) && holdUntil <= performance.now(); } };
 }

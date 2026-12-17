@@ -21,7 +21,7 @@
 // (`look.clouds`); a phone keeps the sky's clouds. ?cloud3d=0 the old layer.
 import * as THREE from 'three';
 import { jobs } from './jobs.js';
-import { LOW, LOW_AT, LOW_COL } from './lowcloud.js';
+import { LOW, LOW_AT, LOW_COL, LOW_SAT } from './lowcloud.js';
 
 const N = 64;                  // the noise picture's side, in points (it repeats seamlessly)
 
@@ -130,6 +130,7 @@ uniform vec4 uAt;           // LOW_AT: the wind's clock (s), the eased ground un
 uniform vec3 uSunL;         // the way to the light that lights things (its height: the look's sunh)
 uniform vec3 uSunV;         // the way to the sky's own evening sun (the silver edge, the light through a thin edge)
 uniform vec3 uLowCol;       // the clouds' colour (linear), LOW_COL
+uniform float uSat;         // the look's lowsat, CLOUD COLOUR (LOW_SAT): 0 grey, 1 as lit
 uniform vec3 uFogCol;       // the haze's colour (linear)
 uniform vec3 uSunCol;       // the sun's light on them (linear), as the scene's sun lights a white surface
 uniform vec3 uAmb;          // the sky's light on them (linear), as the scene's sky light does
@@ -289,6 +290,10 @@ void main() {
       float powder = mix(1.0, 1.0 - exp(-d * sigma * 22.0), 0.5 * (1.0 - max(cosT, 0.0)));
       float hy = clamp((p.y - uAt.y - w.z) / max(w.w - w.z, 1.0), 0.0, 1.0);
       vec3 lum = uSunCol * (T1 * powder * (phase + silver * 0.4 * (1.0 - smoothstep(0.0, 0.4, d))) + Tm) + mix(amb0, amb1, hy) * (0.6 + 0.4 * T1);
+      // (CLOUD COLOUR: the light on the cloud drawn towards its own brightness or away from it; Martin, 17 Dec 2026: "the
+      // cloud color seems to be impacting something else on the sliders? does not change the color of the clouds")
+      float lg = dot(lum, vec3(0.2126, 0.7152, 0.0722));
+      lum = max(vec3(0.0), lg + (lum - lg) * uSat);
       if (uDebug > 0.5) lum = vec3(T1 * 0.5); if (uDebug > 1.5) lum = vec3(d * 0.2);
       // (the haze between the camera and this part of the cloud: as three.js's fog has it, and towards the sky less)
       float hz = smoothstep(uFog.x, fogEnd, t);
@@ -363,6 +368,9 @@ precision highp float;
 in vec3 position;
 out vec2 vUv;
 void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+// (five sheets of the one program, a fifth of the cover each, from a fifth nearer than the mean to half again and 60 m
+// behind it: Martin, 17 Dec 2026, of three, "potentially more layers would add smoother transitions aswell?")
+const LAYERS = [[0.8, 0], [1.0, 12], [1.2, 25], [1.35, 42], [1.5, 60]];
 const LAY = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap, tFar;
@@ -370,17 +378,32 @@ uniform mat4 uInvProj, uProj;
 uniform vec2 uAt;           // this sheet's distance: the cloud's mean distance times x, plus y (m)
 in vec2 vUv;
 out vec4 outColor;
+// (the quarter picture stretched to the frame by a cubic B-spline, four of the card's own blended reads: read plainly, each
+// of its pixels showed as a square of four by four in a soft sky, and a crown about as far as its cloud was cut along
+// those squares; Martin, 17 Dec 2026: "clouds sometimes a touch squaery")
+vec4 bspline(sampler2D t, vec2 uv, out float far) {
+  vec2 size = vec2(textureSize(t, 0)), p = uv * size - 0.5, i = floor(p), f = p - i, f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+  vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0, w3 = f3 / 6.0;
+  vec2 g0 = w0 + w1, g1 = w2 + w3;
+  vec2 a = (i - 0.5 + w1 / g0) / size, b = (i + 1.5 + w3 / g1) / size;
+  far = g0.y * (g0.x * texture(tFar, a).r + g1.x * texture(tFar, vec2(b.x, a.y)).r)
+      + g1.y * (g0.x * texture(tFar, vec2(a.x, b.y)).r + g1.x * texture(tFar, b).r);
+  return g0.y * (g0.x * texture(t, a) + g1.x * texture(t, vec2(b.x, a.y)))
+       + g1.y * (g0.x * texture(t, vec2(a.x, b.y)) + g1.x * texture(t, b));
+}
 void main() {
-  vec4 k = texture(tMap, vUv);
+  float f;
+  vec4 k = bspline(tMap, vUv, f);
   if (k.a < 0.004) discard;
-  // (one of three sheets, each a third of the cloud's cover, laid in at three distances round the mean of what shows
-  // (see LAYERS): a crown inside a bank is veiled by the share of it before the crown, in three steps, where one
+  // (one of five sheets, each a fifth of the cloud's cover, laid in at five distances round the mean of what shows
+  // (see LAYERS): a crown inside a bank is veiled by the share of it before the crown, in steps, where one
   // sheet cut it whole or not at all, and that cut flipped from frame to frame wherever a crown stood about as far as
   // its cloud (Martin, 17 Dec 2026: "the tree tops are cut more off by the clouds", then "still flickering around trees.
   // check the drone angle in pirita lap")
-  float b = 1.0 - pow(1.0 - min(k.a, 0.999), 1.0 / 3.0);
+  float b = 1.0 - pow(1.0 - min(k.a, 0.999), ${(1 / LAYERS.length).toFixed(6)});
   k *= b / k.a;
-  float f = texture(tFar, vUv).r, dist = f * f * 3000.0 * uAt.x + uAt.y;
+  float dist = f * f * 3000.0 * uAt.x + uAt.y;
   vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 dir = normalize(v.xyz / v.w);
   vec4 c = uProj * vec4(0.0, 0.0, dist * dir.z, 1.0);
@@ -401,7 +424,7 @@ export function createCloudPass(renderer) {
       uLow: { value: new THREE.Vector4() }, uAt: { value: new THREE.Vector4() },
       uSunL: { value: new THREE.Vector3(0, 1, 0) }, uSunV: { value: new THREE.Vector3(0, 0.1, 1) },
       uLowCol: { value: new THREE.Vector3(0.9, 0.6, 0.75) }, uFogCol: { value: new THREE.Color() }, uSunCol: { value: new THREE.Vector3(0.8, 0.6, 0.45) }, uAmb: { value: new THREE.Vector3(0.36, 0.3, 0.45) },
-      uExpo: { value: 1 }, uDebug: { value: 0 }, uPxAng: { value: 0.004 }, uSteps: { value: 40 }, uFrame: { value: 0 },
+      uExpo: { value: 1 }, uSat: LOW_SAT, uDebug: { value: 0 }, uPxAng: { value: 0.004 }, uSteps: { value: 40 }, uFrame: { value: 0 },
       uCheck: { value: 0 }, tPrev: { value: null }, tPrevFar: { value: null }, uPrevVP: { value: null },
     },
   });
@@ -429,9 +452,6 @@ export function createCloudPass(renderer) {
   const lay = new THREE.RawShaderMaterial({ ...rawOpts, vertexShader: LAY_VERT, fragmentShader: LAY, depthTest: true, transparent: true,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     uniforms: { tMap: { value: null }, tFar: { value: null }, uInvProj: { value: mat.uniforms.uInvProj.value }, uProj: { value: new THREE.Matrix4() } } });
-  // (three sheets of the one program: a third of the cover each, nearer than the mean, a fifth and 25 m behind it, and
-  // half again and 60 m behind it)
-  const LAYERS = [[0.8, 0], [1.2, 25], [1.5, 60]];
   const sheet = new THREE.Group(), plane = new THREE.PlaneGeometry(2, 2);
   sheet.visible = false; sheet.name = 'clouds';
   for (const [x, y] of LAYERS) {

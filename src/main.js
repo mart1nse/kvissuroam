@@ -742,8 +742,10 @@ const fogPut = () => {
     // (the haze's colour undarkened, a third more coloured and a quarter of the way to the sky's own rose lilac: he, of the
     // first clouds, "color is very grey, can the sky color perhaps be brought up a bit")
     // (the look's lowsat, CLOUD COLOUR, scales all of it: 0 grey of the same brightness)
-    const ls = LOW_SAT.value, sat = (v) => l + (v * k - l) * 1.35 * ls, rose = (w) => l * 1.15 * (1 + (w - 1) * Math.min(1, ls));
-    LOW_COL.x = sat(c.r) * 0.75 + rose(0.95) * 0.25; LOW_COL.y = sat(c.g) * 0.75 + rose(0.66) * 0.25; LOW_COL.z = sat(c.b) * 0.75 + rose(0.88) * 0.25; TREE_LOOK.uAir.value.set(LOW_COL.x, LOW_COL.y, LOW_COL.z); }      // (the low clouds' colour, src/lowcloud.js)
+    // (the trees' veil, TREES IN THE AIR, takes that colour at 1 whatever the slider: he, 17 Dec, of CLOUD COLOUR, "seems to be
+    // impacting something else")
+    const sat = (v, ls) => l + (v * k - l) * 1.35 * ls, rose = (w, ls) => l * 1.15 * (1 + (w - 1) * Math.min(1, ls)), mixed = (ls, o) => { o.x = sat(c.r, ls) * 0.75 + rose(0.95, ls) * 0.25; o.y = sat(c.g, ls) * 0.75 + rose(0.66, ls) * 0.25; o.z = sat(c.b, ls) * 0.75 + rose(0.88, ls) * 0.25; };
+    mixed(LOW_SAT.value, LOW_COL); mixed(1, TREE_LOOK.uAir.value); }      // (the low clouds' colour, src/lowcloud.js)
   if (typeof look !== 'undefined' && look) { FOG_SHOWN.copy(scene.fog.color).convertLinearToSRGB(); look.set({ fogCol: [FOG_SHOWN.r, FOG_SHOWN.g, FOG_SHOWN.b] }); }
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };

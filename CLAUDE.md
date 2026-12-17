@@ -315,6 +315,18 @@ enough to make that happen at DRIVE.
   new piece of many copies that casts shadows and reaches past 100 m wants the same, or shadows only from a simple
   shape. Counted in the other cities at the top level: 5 to 12 % fewer triangles in the Pirita woods, along Majoraadi
   and on Toomemägi, 10 to 20 more pieces in a frame.
+- The shadow of what stands still is kept (`src/shadowcache.js`; `?shadowcache=0` the old way; Martin, 17 Dec 2026, of
+  the night's ideas: "keep the tree and house shadows still and only redraw what moves"; computers). The sun's shadow
+  pass drew the whole scene again every frame. Now it is drawn whole only when its box moves (in steps of some 6 m,
+  `SHADOW_STEP` in `snapSun`, along the sun's way too), the sun turns, or every half second, and kept in a depth buffer
+  of its own; every other frame that buffer is copied back into the shadow's picture (a blit, no drawing) and only what
+  moves is drawn over it, inside three's own shadow pass (so its depth materials and programs: none more). What moves:
+  our car, the other players' (`userData.remoteCar`), what a place puts in `MOVING`, and anything the cache sees move
+  on its own (its matrix, its copies' version or count, shown or not), which is drawn with them until it has rested
+  2 s and then goes back into the kept part. A piece filled again now and then that should not count as moving (the
+  trees' shadow piece) says `userData.shadowStill`. Only the frame's own drawing (`arm` before `drawScene`): the look
+  round and the water's mirror use the shadow as it stands, as before. A Tartu page with `?rich=1`: draws a frame 369
+  to 251 standing, 561 to 434 driving, the picture the same to the bit as the old way's.
 - Fine shapes only near the car, and their shadows from a simple one (`src/world/rpl/wraps.js`): Rapla's wrapped wall
   drew all its 71 blocks at 2080 triangles each in the frame and again in the shadow pass, a fifth of all a frame
   drew. The 22 nearest ahead of the car are fine now, the rest that shape thinned to 480 (`thinned`: the fine shape's

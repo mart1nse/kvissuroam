@@ -677,7 +677,7 @@ function treePools(real, world, opts) {
     // (the picture's smaller copies, which the shadow reads, average its boughs with the air between them: cut lower,
     // so the sheet's shadow is as full as the leafy crown's was)
     if (flat) im.customDepthMaterial = sp.farDepth ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sp.farMat.map, alphaTest: 0.1, side: THREE.DoubleSide });
-    if (shade) { im.onBeforeShadow = shadowOnlyNear; im.onAfterShadow = shadowDone; im.name = 'tree shadows'; }
+    if (shade) { im.onBeforeShadow = shadowOnlyNear; im.onAfterShadow = shadowDone; im.name = 'tree shadows'; im.userData.shadowStill = true; }
     // (how far the model reaches for a tree of height 1 and width 1: up, and out from its stem, with the wind's sway)
     if (!sp.near.boundingBox) sp.near.computeBoundingBox();
     const bb = sp.near.boundingBox;

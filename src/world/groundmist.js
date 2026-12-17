@@ -61,9 +61,10 @@ float fbm(vec2 p) {
 }
 void main() {
   float u = vUv.x, y = vUv.y;                         // (u -0.5 to 0.5 across, y 0 at the foot to 1 at the top)
-  // (the body: soft across, gone at the sheet's sides and top and in its sunk foot; nothing read where it is nothing)
+  // (the body: soft across, gone at the sheet's sides and top, and coming in slowly from its foot, which stands on the
+  // ground: no hard line where it meets it; nothing read where it is nothing)
   float ex = abs(u) * 2.0 / (1.0 - 0.3 * y);
-  float env = exp(-2.2 * ex * ex) * (1.0 - smoothstep(0.7, 1.0, ex)) * smoothstep(0.0, 0.22, y) * (1.0 - smoothstep(0.8, 1.0, y));
+  float env = exp(-2.2 * ex * ex) * (1.0 - smoothstep(0.7, 1.0, ex)) * smoothstep(0.0, 0.42, y) * (1.0 - smoothstep(0.8, 1.0, y));
   if (env < 0.01) discard;
   // (the billows, in metres so a big patch has as fine a detail as a small one: rolling with the wind and rising
   // slowly, the noise bent by a coarser one so they curl)
@@ -74,7 +75,7 @@ void main() {
   float d = fbm(p + 1.6 * warp + vec2(t * 0.05, -t * 0.08));
   // (the top torn into wisps by the noise, the clumps thicker than the channels between them, the foot densest)
   float top = 1.0 - smoothstep(0.15, 0.95, y + 0.7 * (d - 0.5));
-  float a = min(0.9, env * top * (0.35 + 0.65 * smoothstep(0.38, 0.72, d)) * (2.0 - 0.9 * y)) * vA;
+  float a = min(0.9, env * top * (0.35 + 0.65 * smoothstep(0.38, 0.72, d)) * (2.2 - 1.1 * y)) * vA;
   if (a < 0.004) discard;
   // (the haze's colour, lighter where the billow is thick and towards the sun)
   vec3 col = uCol * (0.8 + 0.4 * d) * (1.0 + 0.45 * vSun * vSun * vSun);
@@ -141,7 +142,11 @@ export function createGroundMist(scene, fogColor, { phone = false } = {}) {
       let fz = (base[i * 2 + 1] * B + 0.22 * t * s + 3.0 * Math.cos(t * 0.06 + r * 55) - c.z) / B + 0.5;
       fx -= Math.floor(fx); fz -= Math.floor(fz);
       const dx = (fx - 0.5) * B, dz = (fz - 0.5) * B, x = c.x + dx, z = c.z + dz;
-      const h = shape[i * 4 + 1], y = world.heightAt(x, z) - 0.12 * h;
+      // (its foot on the highest of the ground under its middle and both ends, so no part of the sheet goes into the
+      // ground: there the ground cut it in a straight line, Martin 17 Dec, "the leading edge ... fairly straight cut")
+      const h = shape[i * 4 + 1], dl = Math.max(Math.hypot(c.x - x, c.z - z), 0.001), hw = shape[i * 4] * 0.45;
+      const ex = -(c.z - z) / dl * hw, ez = (c.x - x) / dl * hw;
+      const y = Math.max(world.heightAt(x, z), world.heightAt(x + ex, z + ez), world.heightAt(x - ex, z - ez)) + 0.02;
       const o = i * 4;
       inst[o] = x; inst[o + 1] = y; inst[o + 2] = z;
       // (gone out at the box's faces, where a patch comes in again on the far side; thin right by the camera, so the

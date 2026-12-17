@@ -47,7 +47,13 @@ export const SHEEN_RICH = RICH;          // (the velodrome's own track takes the
 // (open: how much of the floor lies on the open ground from the wood's edge to the track, the mask's green; the look's
 // wfloor, FLOOR TO THE TRACK)
 export const WOOD = { tex: { value: null }, floor: { value: null }, mean: { value: new THREE.Vector3(0.05, 0.035, 0.02) }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, open: { value: 1 } };
-export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, soft: { value: 1 }, film: { value: RICH_TOWN ? 0 : 0.3 }, dew: { value: RICH_TOWN ? 0 : 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 }, pudn: { value: 1 }, dewn: { value: 1 }, lgloss: { value: 1 }, asp: { value: 1 } };
+// The tyres' wakes through standing water (Martin, 17 Dec 2026: "when goinf through a pudde (like in rapla kart), there
+// should be some elemtn of the tire leaving amark in the puddle? it can close back up of course after a sec or two and
+// get still again"): the last places of each wheel, WAKE_N points (x, z, age in s, 1 where it is joined to the point
+// before), written a frame by src/world/rpl/splash.js, and the box they lie in (x0, z0, x1, z1; empty when no wheel has
+// been in water for a while). Read by the ground's program only in its pools and puddles, inside that box.
+export const WAKE_N = 20;
+export const DAMP = { tex: { value: null }, rect: { value: new THREE.Vector4(0, 0, 0, 0) }, env: { value: null }, gain: { value: 1 }, soft: { value: 1 }, film: { value: RICH_TOWN ? 0 : 0.3 }, dew: { value: RICH_TOWN ? 0 : 0.5 }, rough: { value: 0 }, patch: { value: 0 }, line: { value: 1 }, pud: { value: 1 }, grav: { value: 0.8 }, pudn: { value: 1 }, dewn: { value: 1 }, lgloss: { value: 1 }, asp: { value: 1 }, wake: { value: new Float32Array(WAKE_N * 4) }, wbox: { value: new THREE.Vector4(1, 1, -1, -1) } };
 // (how many of the grass's puddles and of the dew's wet patches there are, apart from how strongly they mirror: the
 // look's `pudamt` and `dewamt`, 1 as made, 0 none; Martin, 14 Dec 2026: "damp grass. i like the intensity but possibility
 // to add a slider for the amount of the puddles on grass? to reduce it perhaps a bit")
@@ -73,6 +79,36 @@ function bitmapsFlip() {
   })();
   return flipOk;
 }
+
+// The wakes' shape (WAKE_N at the top): along each wheel's way a trough where the tyre pushed the water aside, which
+// closes over about a second, and on each side of it a low ridge running out slowly with a few fine ripples behind
+// it, gone in about two. gWk is how much of the water is parted (its mirror gone, the wet ground under it shown),
+// gWkN the tilt of its surface (the mirror read bent by it), gWkN.z the fresh ridges' froth. Only in water, only
+// inside the box round the car's last wheel places: nothing anywhere else.
+const WAKE_GLSL = `
+void wakeAt(vec2 p) {
+  for (int i = 1; i < ${WAKE_N}; i++) {
+    vec4 b = uWake[i];
+    if (b.w < 0.5) continue;
+    vec4 a = uWake[i - 1];
+    vec2 ab = b.xy - a.xy, ap = p - a.xy;
+    float h = clamp(dot(ap, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+    vec2 q = ap - ab * h;
+    float d = length(q), age = mix(a.z, b.z, h);
+    if (d > 1.1 || age > 2.0) continue;
+    float wide = 0.09 + 0.1 * age;
+    gWk = max(gWk, (1.0 - smoothstep(wide * 0.45, wide, d)) * (1.0 - smoothstep(0.1, 1.1, age)));
+    float r = wide + 0.06 + 0.32 * age, sw = 0.035 + 0.07 * age, x = (d - r) / sw;
+    float fade = exp(-1.8 * age) * smoothstep(2.0, 1.4, age);
+    // (the ridge's slope, and the ripples between it and the trough, as a tilt away from the wheel's line)
+    float slope = -2.0 * x * exp(-x * x) / sw * 0.02 * fade;
+    float inner = smoothstep(wide * 0.6, wide, d) * (1.0 - smoothstep(r - sw, r, d));
+    slope += cos(d * 52.0 - age * 13.0) * inner * 0.09 * fade;
+    gWkN.xy += (d > 1e-4 ? q / d : vec2(0.0)) * slope;
+    gWkN.z = max(gWkN.z, exp(-x * x) * (1.0 - smoothstep(0.0, 0.5, age)));
+  }
+  gWkN.xy = clamp(gWkN.xy, -0.35, 0.35);
+}`;
 
 // The detail sheet's values kept on the page (256 x 256, 0.5 to 1), so the page can ask what the ground's program reads
 // from it: the splashes ask where the dew's wet patches lie (`detailAt`, as the program's read: wrapped, the canvas's
@@ -199,7 +235,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}) } : {}) };
@@ -218,7 +254,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -365,13 +401,19 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                 // deciding which, before the rest shrink)
                 float pudCut = (1.0 - uPudN) * (0.45 + 0.6 * texture2D(uDetail, vWxz * 0.0047 + 0.61).r);
                 float pud = smoothstep(0.35 + pudCut, 0.6 + pudCut, dm.g) * min(1.0, uPud) * (1.0 - paved);
+                // (the tyres' wakes, WAKE_GLSL above: the water parted where a wheel went through, closing up again)
+                float gdw = dm.b * uGrav * loose;
+                if (pool + pud + gdw > 0.02 && vWxz.x > uWakeBox.x && vWxz.x < uWakeBox.z && vWxz.y > uWakeBox.y && vWxz.y < uWakeBox.w) {
+                  wakeAt(vWxz);
+                  pool *= 1.0 - 0.85 * gWk; pud *= 1.0 - 0.85 * gWk;
+                }
                 gPool = pool; gPud = pud;
                 // (the supermoto loop's gravel, the picture's blue, the look's gravel: damp and darker in broad
                 // patches, and water standing in its hollows, muddy and a mirror as the grass's puddles are)
                 float gd = dm.b * uGrav * loose;
                 if (gd > 0.0) {
                   float gdamp = smoothstep(0.08, 0.45, gd * (0.7 + 0.6 * brk));
-                  float gpool = smoothstep(0.5, 0.58, gd * (0.75 + 0.5 * brk) - 0.2 * (grain - 0.75));
+                  float gpool = smoothstep(0.5, 0.58, gd * (0.75 + 0.5 * brk) - 0.2 * (grain - 0.75)) * (1.0 - 0.85 * gWk);
                   diffuseColor.rgb *= 1.0 - 0.42 * gdamp;
                   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.045, 0.04), 0.85 * gpool);
                   gPud = max(gPud, gpool);
@@ -382,6 +424,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
                 diffuseColor.rgb *= (1.0 - 0.5 * damp) * (1.0 - 0.6 * pool);
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.036, 0.05), 0.88 * pud);
                 gWet = mix(gWet, 3.4, damp) * (1.0 - max(pool, pud));
+                gWet = max(gWet, 2.6 * gWk);          // (the ground the water was pushed off: dark and glossy wet)
+                diffuseColor.rgb *= 1.0 - 0.45 * gWk;
                 gTar *= 1.0 + 1.6 * damp;
                 // (the gloss and the sun's streak less on the worn racing line, the look's lgloss: Martin, 15 Dec 2026,
                 // in Tartu "on the track the ideal line less glossyness slider would also be perfect"; 1 as before)
@@ -417,6 +461,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             if (gMir > 0.0) {
               // (standing water: the picture round the car, faintly rippled; more of it the flatter it is seen)
               vec3 rr = wR + vec3(texture2D(uDetail, vWxz * 0.31).r - 0.75, 0.0, texture2D(uDetail, vWxz.yx * 0.29 + 0.5).r - 0.75) * (0.03 + 0.1 * gDew);
+              rr.xz += gWkN.xy;               // (a wake's ridges and ripples bend what the water mirrors)
               // (with POOL_NO_LAMPS without the lamps and the glowing arrows, which are for the cars' paint: Martin, 15 Dec
               // 2026, "remove reflections of the led lamps and track arrow leds from the tracks puddles and grass puddles",
               // and that evening at Rapla "bring back ... the reflections of the led lights on the ground". Where the
@@ -432,6 +477,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               }
               #endif
               totalEmissiveRadiance += pe.rgb * uPoolGain * gMir;
+              // (a fresh ridge's froth, faint, and the light caught on the slopes of the ridges and ripples)
+              totalEmissiveRadiance += vec3(0.3, 0.29, 0.32) * (0.35 * gWkN.z + 1.4 * length(gWkN.xy)) * gMir;
             }
             totalEmissiveRadiance += gWet * (skyRef * fres * 0.32 * uGloss + vec3(1.0, 0.62, 0.42) * pow(sunUp, 90.0) * 1.1);
           #else

@@ -99,7 +99,9 @@ function eyesOf({ top, zMin, zMax }) {
     for (let z = zMin + 0.1 * len; z < zMin + 0.7 * len; z += BIN) { const h = at(z); if (h !== undefined && h > rise) { cowl = z; break; } }
   }
   const bumperY = Math.min(1, Math.max(0.46, 0.36 * roof));   // (a touch higher than first: Martin, 14 Dec)
-  const bumper = { x: 0, y: bumperY, z: zMin - 0.12, dip: 0.02 };
+  // (the bumper eye 20 cm higher again, Martin 17 Dec: "increase the heigth of the bumper cam, like 20cm perhaps?";
+  // the bonnet's flat-front fallback keeps its height from the old figure)
+  const bumper = { x: 0, y: bumperY + 0.2, z: zMin - 0.12, dip: 0.02 };
   let bonnet;
   if (cowl !== null && cowl - zMin > 0.45) {
     const z = cowl - 0.12;

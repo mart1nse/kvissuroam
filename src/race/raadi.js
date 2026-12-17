@@ -215,6 +215,8 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
   scene.add(group);
   const runs = loadRuns();
   let built = false, asked = false, grown = !STAGE_GRASS;
+  // (built behind the loading bar, `prebuild` below: shown to the warmer until the start has settled, and done)
+  let early = false, shownEarly = false, finished = false;
 
   // ---- HUD: the clock (the lap timer's look), the start lights, BACK TO STAGE START
   const hudEl = document.querySelector('#hud');
@@ -960,6 +962,32 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
 
   return {
     group,
+    // Built behind the loading bar (Martin, 17 Dec 2026: "any loading in general ... that can be done behind the loading
+    // bar?"; "to load before the car spawns is always ok behind the loading screen"): on a computer the stage's things
+    // (the worn line, the arches, the bales, the barriers, the tape, the boards, the tall grass) were built in the work
+    // queue as the car came within 600 m, out on Narva mnt, 30 to 55 ms steps on the perf check's machine. Now the map
+    // squares under it are fetched at the page's start, the stage is built there and shown to the warmer (its shaders
+    // made, its pictures and buffers sent) while the bar is up, and hidden again when the start has settled
+    // (`settled`). The squares go again as any far square does once it is built (main.js keeps them until then).
+    prebuild() {
+      if (built || asked) return;
+      asked = true; early = true;
+      world.loadAround(2650, 490, 360);
+      // (a square's data comes first, then its ground and things are made in the queue: wait for them all, 30 s at most)
+      const t0 = performance.now(), ready = () => groundPts().every(([gx, gz]) => world.ready(gx, gz));
+      jobs.add(function* () {
+        while (!built && !ready()) { if (performance.now() - t0 > 30000) { early = false; return; } yield 'wait'; }
+        if (built) { early = false; return; }
+        built = true; shownEarly = true; group.visible = true;
+        yield* build();
+        finished = true; early = false;
+      }, 'raadi stage');
+    },
+    // (fetching or building it behind the bar: the start's settle waits for it, main.js keeps its squares)
+    get prebuilding() { return early; },
+    // the start has settled: hidden until the car comes near, as before
+    settled() { shownEarly = false; group.visible = false; },
+    get built() { return finished; },
     get pin() { return st.pin; },
     get running() { return st.phase === 'run'; },
     get phase() { return st.phase; },
@@ -1034,7 +1062,7 @@ export function createStage({ phone = false, world, scene, camera = null, toast,
           jobs.add(build, 'raadi stage');
         }
       }
-      group.visible = seen;
+      group.visible = seen || shownEarly;
       // the stage clock: the car's own clock, but a stop (garage, map, another tab) counts at the wall clock's pace
       const wall = performance.now() / 1000;
       if (st.wall != null) {

@@ -1335,7 +1335,8 @@ if (RICH_TOWN) {
   // (17 Dec 2026, 17:11 Tallinn, his "new to tartu and tallinn": this line)
   // (17 Dec 2026, 19:07 Tallinn, his "new defaults for tartu and tallin": this line; mgreen/mvary kept as they were)
   // (17 Dec 2026, 19:43 Tallinn, his "new defaults fro tallinn and tartu": this line; mgreen/mvary kept as they were)
-  LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.25,lenstype:0,btone:0.55,bgrain:1.35,bgsize:1,droad:6,haze1:200,haze2:400,ftone:0.75,streak:2.5,gloss:0.2,lgloss:0.4,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:1,line:0.15,rough:1,patch:0.8,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.45,fsat:1,fgrain:0,fshadow:1.65,fslit:0,srays:3,dapple:1.15,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:1.05,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.1,gmsize:2.05,gmwide:3.25,gmmid:0.1,gmmidh:6,gmmidv:0.6,gmmidsz:3,autumn:1,bare:1.4,tcon:0.6,tsat:0.55,tfit:0.25,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.6,curve:0.3,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
+  // (17 Dec 2026, 21:08 Tallinn, his "ok make these defauo tin tartu antd tallinn": this line, exactly)
+  LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.15,lenstype:2,btone:0.55,bgrain:1.45,bgsize:1,droad:6,haze1:300,haze2:400,ftone:0.95,streak:2.5,gloss:0.2,lgloss:1.5,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:0.8,line:0,rough:1,patch:0.85,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.7,fsat:1,fgrain:0,fshadow:0.9,fslit:0.4,srays:3,dapple:0,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:0.6,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.1,gmsize:2.05,gmwide:3.25,gmmid:0.1,gmmidh:6,gmmidv:0.6,gmmidsz:3,autumn:1,bare:1.4,tcon:0.5,tsat:0.5,tfit:0.12,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.6,curve:0.44,sat:0.9,vig:1.16,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
   // Tallinn's own since 16 Dec 2026 (Martin, 13:35 Tallinn: "could you save this for tallinn:" with his line); Tartu keeps
   // the line above
   // (his second, 18:36 Tallinn the same day: "save tallinn new defaults")
@@ -1344,7 +1345,8 @@ if (RICH_TOWN) {
   // (17 Dec 2026, 17:11 Tallinn, his "new to tartu and tallinn": the same line for both)
   // (17 Dec 2026, 19:07 Tallinn, his "new defaults for tartu and tallin": this line; mgreen/mvary kept as they were)
   // (17 Dec 2026, 19:43 Tallinn, his "new defaults fro tallinn and tartu": this line; mgreen/mvary kept as they were)
-  if (RICH_TALLINN) LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.25,lenstype:0,btone:0.55,bgrain:1.35,bgsize:1,droad:6,haze1:200,haze2:400,ftone:0.75,streak:2.5,gloss:0.2,lgloss:0.4,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:1,line:0.15,rough:1,patch:0.8,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.45,fsat:1,fgrain:0,fshadow:1.65,fslit:0,srays:3,dapple:1.15,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:1.05,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.1,gmsize:2.05,gmwide:3.25,gmmid:0.1,gmmidh:6,gmmidv:0.6,gmmidsz:3,autumn:1,bare:1.4,tcon:0.6,tsat:0.55,tfit:0.25,wfloor:1,mfloor:1,mgreen:0.6,curve:0.3,sat:0.9,vig:1.4,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
+  // (17 Dec 2026, 21:08 Tallinn, his "ok make these defauo tin tartu antd tallinn": this line, exactly)
+  if (RICH_TALLINN) LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.15,lenstype:2,btone:0.55,bgrain:1.45,bgsize:1,droad:6,haze1:300,haze2:400,ftone:0.95,streak:2.5,gloss:0.2,lgloss:1.5,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:0.8,line:0,rough:1,patch:0.85,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.7,fsat:1,fgrain:0,fshadow:0.9,fslit:0.4,srays:3,dapple:0,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:0.6,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.1,gmsize:2.05,gmwide:3.25,gmmid:0.1,gmmidh:6,gmmidv:0.6,gmmidsz:3,autumn:1,bare:1.4,tcon:0.5,tsat:0.5,tfit:0.12,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.6,curve:0.44,sat:0.9,vig:1.16,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
 }
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;

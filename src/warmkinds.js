@@ -9,6 +9,8 @@
 // A kind the start already had costs nothing (the same program); the probes are never drawn and never let go, or
 // three.js would let the programs go with them. `?warmkinds=0` without.
 import * as THREE from 'three';
+import { RICH_TOWN, RICH_TALLINN } from './city.js';
+import { lawnFloorOn, fieldLitterOn } from './world/terrain.js';
 
 // L: MeshLambertMaterial, B: MeshBasicMaterial; map: a picture, vc: colours on the corners (va: with their alpha),
 // tr: see-through, at: cut out, s2: both sides, inst: copies (ic: with a colour each), rs: takes shadows, flat, nofog
@@ -20,6 +22,11 @@ const KINDS = [
   'B', 'B tr', 'B tr rs', 'B vc', 'B vc tr', 'B map', 'B map rs', 'B map vc', 'B map tr', 'B map tr s2', 'B map tr s2 nofog',
   'B map tr at s2', 'B map tr at s2 rs',
 ];
+// The towns' laid lawns and verges with the lap's floor over them (lawnFloorOn in terrain.js, one key for all, but a
+// program each kind under it: streetkit's and Lai's lawns, Baeri's soft grass, the velodrome's) and the velodrome's
+// field (fieldLitterOn): the night of 17 Dec 2026 a phone made the lawn's second kind 2 s into a Toomemägi drive.
+const LAWN_KINDS = RICH_TOWN ? ['L map s2 rs', 'L map vc va tr s2 rs', 'L map vc s2 rs', 'L map vc rs'] : [];
+const FIELD_KINDS = RICH_TALLINN ? ['L map vc rs'] : [];
 
 let kept = null;
 // the probes, one mesh a kind, in a group of their own (not in the scene)
@@ -38,13 +45,15 @@ export function kindProbes() {
     return g;
   };
   const rgb = shape(false), rgba = shape(true);
-  for (const k of KINDS) {
+  const all = [...KINDS.map((k) => [k, null]), ...LAWN_KINDS.map((k) => [k, lawnFloorOn]), ...FIELD_KINDS.map((k) => [k, fieldLitterOn])];
+  for (const [k, hook] of all) {
     const t = new Set(k.split(' ')), Mat = t.has('L') ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial;
     const m = new Mat({
       map: t.has('map') ? pic : null, vertexColors: t.has('vc'), transparent: t.has('tr'), alphaTest: t.has('at') ? 0.5 : 0,
       side: t.has('s2') ? THREE.DoubleSide : THREE.FrontSide, fog: !t.has('nofog'),
     });
     if (t.has('flat')) m.flatShading = true;
+    if (hook) hook(m);
     m.name = `kind ${k}`;
     const g = t.has('va') ? rgba : rgb;
     let o;

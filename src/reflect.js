@@ -360,6 +360,12 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   const LAG = rest && !test ? lag : 0;
   let changeIn = 0;
   const STILL_EVERY = 2;
+  // Under 30 km/h, or while the frame shows none of the car (the BUMPER view: only the ground's pools and film read the
+  // picture then), a round begins at most every SLOW_EVERY s (17 Dec 2026, Martin's pick of the night's ideas: "fewer
+  // mirror updates below 30 km/h"): what is round the car moves a metre or two in that time, and the fade (`took`)
+  // stretches with it, so the paint changes as smoothly at half the drawings.
+  const SLOW_EVERY = 0.5, SLOW_V2 = 8.34 * 8.34;
+  let calm = false, slowed = 0;
   const begunAt = new THREE.Vector3();
   let stood = 0;
   let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
@@ -449,6 +455,10 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     get did() { return did; },
     // frames a round was not begun because the car stood still (for the tests)
     get stood() { return stood; },
+    // frames a round was put off for a slow car or a view without the car (for the tests)
+    get slowed() { return slowed; },
+    // the frame shows none of the car (main.js: the BUMPER view)
+    set calm(v) { calm = !!v; },
     get fade() { return FADE; },
     get half() { return cur === half; },
     get small() { return small; }, set small(v) { small = !!v; },
@@ -490,6 +500,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
         const dx = at.x - begunAt.x, dz = at.z - begunAt.z, dy = at.y - begunAt.y;
         if (dx * dx + dz * dz < 0.09 && Math.abs(dy) < 0.5 && Math.abs(view - far) <= 1) { stood++; return; }
       }
+      if (step === 0 && holds && !test && since < SLOW_EVERY && (calm || vel.x * vel.x + vel.z * vel.z < SLOW_V2)) { slowed++; return; }
       if (step < FACES.length) {
         if (step === 0) begin(at, view, floor);
         const f = FACES[step], copies = step === FACES.length - 1;

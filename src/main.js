@@ -1949,12 +1949,11 @@ const barTo = (real, ceil, secs) => { if (window.__bar) window.__bar(real, ceil,
 // The loading screen goes only once its bar has run to its end, a quarter second (Martin, 16 Dec 2026: "occasionally the
 // game actually opens when the loading bar shows around 85% ... a very quick check and transition to 100% just a
 // millisecond before the garage opens"). What is under it goes on meanwhile.
-function finishBar(then, own = false) {
+function finishBar(then) {
   const L = $('#loading');
   if (L.classList.contains('hidden')) { then?.(); return; }
   barTo(100, 100, 0.12);
-  // (DRIVE pressed in the last moment of another bar: DRIVE's own bar keeps the screen, see driveBar)
-  setTimeout(() => { if (driveBarUp && !own) return; L.classList.add('hidden'); then?.(); }, 330);
+  setTimeout(() => { L.classList.add('hidden'); then?.(); }, 330);
 }
 async function boot() {
   // (another tab plays: nothing is loaded until CONTINUE HERE, or until that tab is closed and this one is in front)
@@ -3635,7 +3634,9 @@ function startDriving(forced) {
 // drive, make sure to load as much as needed during drive loading bar (again better load here more than have hitches
 // when starting actually driving)"). What DRIVE puts in motion (a track picked in the garage moves the car there, its
 // map squares, the places round it and their pictures, the shaders DRIVE itself added) used to come under GETTING
-// READY with the car already driving. Now the loading screen stays over the road until all of it is in: the map under
+// READY with the car already driving. Now DRIVE's own bar stays over the road until all of it is in (#drivebar: a dark veil with GETTING THE ROAD READY
+// and a thin bar, not the game's loading screen; Martin, that night: "clicking drive should not result in the main game
+// loading screen"): the map under
 // the car, the queued building, the warmer's held things, the ground's sharp squares, a phone's pictures on their way
 // back to the card, three frames drawn there and ten even frames after them; then the scene round the car drawn once
 // each way (drawRound, phones too here), and the bar runs to its end. 15 s at most. Where nothing is left to do at
@@ -3644,7 +3645,9 @@ const DRIVE_BAR = params.get('drivebar') !== '0';
 let driveBarOn = false, driveBarUp = false;
 function driveBar() {
   if (!DRIVE_BAR || driveBarOn || document.documentElement.classList.contains('ghosted')) return;
-  const L = $('#loading'), t0 = performance.now(), CAP = 15000, gaps = [];
+  const D = $('#drivebar'), DI = D.querySelector('i'), t0 = performance.now(), CAP = 15000, gaps = [];
+  // (the bar's fill: eased towards 92 % over the time such a start usually takes, whole at the end)
+  const fill = (pc, s) => { DI.style.transition = `width ${s}s cubic-bezier(.2,.7,.3,1)`; DI.style.width = `${pc}%`; };
   // (the parked cars' models: a phone built none before DRIVE and held them 8 s past it, then built them one by one
   // while somebody drove, a scanned body 100 to 250 MB churned each; behind the bar now, a short pause between them.
   // An iPhone keeps its hold: its reloads at DRIVE came from that churn, bar or not)
@@ -3662,10 +3665,8 @@ function driveBar() {
   driveBarOn = true;
   const show = () => {
     shown = true; driveBarUp = true;
-    L.classList.add('settle');
-    $('#loadmsg').textContent = 'Getting the road ready…';
-    barTo(8, 96, CAP / 1000);
-    L.classList.remove('hidden');
+    fill(0, 0); void DI.offsetWidth; fill(92, 6);
+    D.classList.add('show');
     input.enable(false);
     audio.setBackground?.(true);
   };
@@ -3674,11 +3675,12 @@ function driveBar() {
     if (parkNow) parked?.release?.(false);
     if (!shown) return;
     driveBarUp = false;
-    finishBar(() => {
-      L.classList.remove('settle');
+    fill(100, 0.15);
+    setTimeout(() => {
+      D.classList.remove('show');
       if (mode === 'drive') input.enable(true);
       audio.setBackground?.(document.hidden || tabAside);
-    }, true);
+    }, 180);
   };
   const look = () => {
     try {

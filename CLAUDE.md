@@ -367,7 +367,8 @@ enough to make that happen at DRIVE.
   at Tallinn's velodrome with `?rich=1`: 14 hitches in the first 23 s after DRIVE, then "make all loading happen during
   loading bar ... when clicking drive, make sure to load as much as needed during drive loading bar"). Where DRIVE sets
   work in motion (a track picked in the garage moves the car, a phone's pictures on their way, the queue, the warmer, the
-  ground's squares), the loading screen stays over the road until all of it is in and the frames are even, the scene
+  ground's squares), DRIVE's own veil (`#drivebar`: GETTING THE ROAD READY and a thin bar over the darkened road, never the game's
+  loading screen; Martin, that night: "clicking drive should not result in the main game loading screen") stays until all of it is in and the frames are even, the scene
   round the car is drawn once each way (`drawRound`, phones too here), 15 s at most; a computer's plain start shows none.
   The garage itself waits behind the first bar until every shader of the scene is ready (and a phone's warm-up frames),
   so its DRIVE works at once ("the garage buttons should only be shown when they can actually be used"). A new way

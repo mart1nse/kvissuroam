@@ -253,6 +253,15 @@ body:not(.touch):has(#drag:not(.hidden)) #toast:not(.jump) { top: max(16%, calc(
   text-shadow: 0 0 12px rgba(47, 243, 255, .8); opacity: 0; transition: opacity .15s; white-space: nowrap; }
 #getready.show { opacity: 1; }
 body.touch #getready { top: 46%; }
+/* DRIVE's own bar (main.js driveBar): over the road, not the game's loading screen (Martin, 17 Dec 2026: "clicking drive
+   should not result in the main game loading screen") */
+#drivebar { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: .9em; pointer-events: auto; background: radial-gradient(circle at 50% 50%, rgba(28, 10, 62, .86), rgba(12, 4, 30, .94));
+  opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+#drivebar.show { opacity: 1; visibility: visible; transition: opacity .12s; }
+#drivebar p { margin: 0; font-size: clamp(12px, 1.8vw, 19px); font-style: italic; font-weight: 800; letter-spacing: .16em; color: var(--cyan);
+  text-shadow: 0 0 12px rgba(47, 243, 255, .8); }
+#drivebar .bar { width: min(260px, 50vw); height: 6px; }
 
 /* ---- city map */
 #minimap { pointer-events: auto; cursor: pointer; }

@@ -35,8 +35,8 @@ import { still } from '../../still.js';
 import { TALLINN } from '../../city.js';
 import { setHouseColours, streetKit } from '../streetkit.js';
 import { areaKit, frame, cellKit } from '../handbuilt.js';
-import { flatPaint } from './culture.js';
 import { rockGeometry } from '../raadipark.js';
+import { kopliPlay } from './kopliplay.js';
 
 // ---------------------------------------------------------------- the frame: s along the lanes (north, to the sea), v across (east)
 const O = [-9640, 150], F = frame(O, [0.2656, -0.96408]);
@@ -374,15 +374,6 @@ function hipRoof(C, a, b, A, B, y0, rise, deck = 1) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  return g;
-}
-// a rod from point p to q (3D)
-const UP = new THREE.Vector3(0, 1, 0);
-function rod(p, q, r = 0.05, sides = 6) {
-  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), len = d.length();
-  const g = new THREE.CylinderGeometry(r, r, len, sides, 1, true);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()));
-  g.translate((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
   return g;
 }
 const inPoly = (q, x, z) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > z) !== (q[j][1] > z) && x < ((q[j][0] - q[i][0]) * (z - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
@@ -747,102 +738,11 @@ export function createKopliLiinid(scene, world, { shadows = true } = {}) {
     // the car park at the end of Sepa: its bays
     for (let s = 88; s <= 120.1; s += 2.5) { line(s - 0.05, s + 0.05, 70.3, 75.0); line(s - 0.05, s + 0.05, 81.2, 85.9); }
     yield;
-    // the playground's sand, its grass, the long rusty edge along the path, the mound and the slide
-    const FP = flatPaint(hb, 0.07);
-    {
-      const q = SAND.map(([s, v]) => L(s, v));
-      // (in a grid of pieces both ways, so the paint follows the ground's rises and the air photo under it stays hidden)
-      const mix = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-      const grid = (a, b, c, d, hex, nu, nv) => { for (let j = 0; j < nv; j++) FP.quad(mix(a, d, j / nv), mix(b, c, j / nv), mix(b, c, (j + 1) / nv), mix(a, d, (j + 1) / nv), hex, nu); };
-      grid(q[0], q[1], q[2], q[3], 0xd8c79c, 14, 12);
-      for (const t of SAND_GRASS) { const r = t.map(([s, v]) => L(s, v)); grid(r[0], r[1], r[2], r[2], 0x6d9150, 6, 4); }
-      const [e0, e1] = EDGE.map(([s, v]) => L(s, v));
-      for (let i = 0; i < 4; i++) A.bar([e0[0] + (e1[0] - e0[0]) * i / 4, e0[1] + (e1[1] - e0[1]) * i / 4], [e0[0] + (e1[0] - e0[0]) * (i + 1) / 4, e0[1] + (e1[1] - e0[1]) * (i + 1) / 4], 0.22, -0.2, 0.5, 0x7b4a2c);
-      // the mound: the dome the wheels feel, drawn on the ground's own heights; a red rubber pad on its top
-      const my = hb(mx, mz);
-      const domeGeo = (rMax, lift) => {
-        const pts = [];
-        for (let k = 9; k >= 0; k--) { const r = rMax * k / 8; pts.push(new THREE.Vector2(r, 0)); }   // (one ring past the foot)
-        const g = new THREE.LatheGeometry(pts, 16), a = g.attributes.position;
-        for (let k = 0; k < a.count; k++) a.setY(k, h(mx + a.getX(k), mz + a.getZ(k)) + lift - my);
-        g.computeVertexNormals();
-        return g;
-      };
-      p.add(domeGeo(MR, 0.06), 0xd8c79c, mx, my, mz);
-      p.add(domeGeo(0.7, 0.09), 0xc62a2a, mx, my, mz);
-      // the slide: down the mound's east side, lying on it in four pieces
-      const ss = MOUND[0] - 0.4, on = (v) => { const [x, z] = L(ss, v); return [x, h(x, z) + 0.05, z]; };
-      for (let k = 0; k < 4; k++) {
-        const a = on(MOUND[1] + 0.6 + k * 0.6), b = on(MOUND[1] + 0.6 + (k + 1) * 0.6);
-        const len = Math.hypot(b[0] - a[0], b[2] - a[2]), pitch = Math.atan2(a[1] - b[1], len), L3 = Math.hypot(len, a[1] - b[1]) + 0.02;
-        const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, cz = (a[2] + b[2]) / 2;
-        p.add(new THREE.BoxGeometry(0.62, 0.04, L3).rotateX(-pitch), 0xc9ced3, cx, cy, cz, YAW - Math.PI / 2);
-        for (const sgn of [-1, 1]) p.add(new THREE.BoxGeometry(0.05, 0.16, L3).rotateX(-pitch).translate(sgn * 0.33, 0.06, 0), 0xb5bbc2, cx, cy, cz, YAW - Math.PI / 2);
-      }
-    }
-    {
-      // the swings: a red frame of four legs and a beam, two seats
-      const [x, z] = L(...SWING), y = h(x, z), Hs = 2.6;
-      for (const e of [-2.1, 2.1]) {
-        const top = [...L(SWING[0], SWING[1] + e)];
-        for (const d of [-0.85, 0.85]) { const f = L(SWING[0] + d, SWING[1] + e); p.add(rod([f[0], y - 0.1, f[1]], [top[0], y + Hs, top[1]], 0.06), 0xc42b2b, 0, 0, 0); }
-      }
-      const b0 = L(SWING[0], SWING[1] - 2.2), b1 = L(SWING[0], SWING[1] + 2.2);
-      p.add(rod([b0[0], y + Hs, b0[1]], [b1[0], y + Hs, b1[1]], 0.07), 0xc42b2b, 0, 0, 0);
-      for (const e of [-0.85, 0.85]) {
-        const q = L(SWING[0], SWING[1] + e);
-        for (const d of [-0.22, 0.22]) { const r = L(SWING[0] + d, SWING[1] + e); p.add(rod([r[0], y + 0.5, r[1]], [q[0], y + Hs, q[1]], 0.012, 4), 0x50545a, 0, 0, 0); }
-        p.box(0.5, 0.05, 0.2, 0x1f2124, q[0], y + 0.48, q[1], YAW);
-      }
-      p.box(5.0, 0.04, 2.4, 0x6a6e70, x, y + 0.06, z, YAW);
-    }
-    {
-      // the rope pyramid: four red ropes from the corners to the mast's top, rings of rope round it
-      const [x, z] = L(...PYRAMID), y = h(x, z), Hp = 4.2, R = 2.0;
-      p.add(new THREE.CylinderGeometry(0.07, 0.09, Hp + 0.3, 8), 0xb8bec4, x, y + (Hp + 0.3) / 2, z);
-      const cs = [[-R, -R], [R, -R], [R, R], [-R, R]].map(([ds, dv]) => L(PYRAMID[0] + ds, PYRAMID[1] + dv));
-      for (const c of cs) p.add(rod([c[0], y, c[1]], [x, y + Hp, z], 0.04), 0xc42b2b, 0, 0, 0);
-      for (const k of [0.25, 0.5, 0.75]) {
-        const rr = cs.map((c) => [x + (c[0] - x) * (1 - k), y + Hp * k, z + (c[1] - z) * (1 - k)]);
-        for (let i = 0; i < 4; i++) p.add(rod(rr[i], rr[(i + 1) % 4], 0.025, 4), 0xc42b2b, 0, 0, 0);
-      }
-      for (const c of cs) p.box(0.25, 0.25, 0.25, 0x6a6e70, c[0], y + 0.1, c[1], YAW);
-    }
-    yield;
-    // the wooden steps down to the beach: each tread on top of the highest ground under it, so the boards always
-    // stand clear of the grass (1 Dec: on the flat top they had sunk into it), stepping down only where the slope does
-    for (const [[s, v], [ds, dv], n] of STEPS) {
-      const yaw = Math.atan2(-(F.U[1] * ds + F.V[1] * dv), F.U[0] * ds + F.V[0] * dv);
-      for (let k = 0; k < n; k++) {
-        const c = [s + ds * 1.45 * k, v + dv * 1.45 * k], [x, z] = L(...c);
-        let gMax = -Infinity, gMin = Infinity;
-        for (const a of [-0.75, 0, 0.75]) for (const b of [-1.05, 0, 1.05]) {
-          const q = L(c[0] + ds * a - dv * b, c[1] + dv * a + ds * b), g = h(q[0], q[1]);
-          gMax = Math.max(gMax, g); gMin = Math.min(gMin, g);
-        }
-        const y = gMax + 0.14, y0 = gMin - 0.15;
-        p.box(1.5, y - y0, 2.1, 0x9a8b77, x, (y + y0) / 2, z, yaw);
-        for (const e of [-0.6, -0.3, 0, 0.3, 0.6]) { const q = [x + Math.cos(yaw) * e, z - Math.sin(yaw) * e]; p.box(0.025, 0.012, 2.1, 0x6d6152, q[0], y + 0.006, q[1], yaw); }
-      }
-    }
-    // lamp masts: black, slim, a flat round head
-    for (const [s, v] of MASTS) {
-      const [x, z] = L(s, v), y = h(x, z);
-      p.add(new THREE.CylinderGeometry(0.06, 0.09, 6.6, 8), 0x1d1e21, x, y + 3.3, z);
-      p.add(new THREE.CylinderGeometry(0.42, 0.42, 0.07, 16), 0x1d1e21, x, y + 6.62, z);
-      p.add(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 16), 0xe8e6dc, x, y + 6.575, z);
-      p.box(0.24, 0.24, 0.24, 0xd8d6cf, x, y + 0.12, z);
-    }
-    // the information board by the square (the benches and bins along the path are the map's own)
-    {
-      const [x, z] = L(125.5, 72.6), y = h(x, z);
-      for (const e of [-0.6, 0.6]) { const q = L(125.5 + e, 72.6); p.box(0.08, 1.7, 0.08, 0x2a2c30, q[0], y + 0.85, q[1]); }
-      p.box(1.4, 0.9, 0.06, 0x2a2c30, x, y + 1.45, z, YAW);
-      p.box(1.3, 0.8, 0.02, 0xe7e2d2, x - F.V[0] * 0.04, y + 1.45, z - F.V[1] * 0.04, YAW);
-    }
+    // the playground's mound, slide, swings and rope pyramid, its sand and steel edge, the beach steps, the lamp masts
+    // and the board, with their wear (src/world/tln/kopliplay.js; Martin, 17 Dec 2026)
+    yield* kopliPlay({ group, shadows, F, L, YAW, h, hb, SAND, SAND_GRASS, EDGE, MOUND, SWING, PYRAMID, STEPS, MASTS, BOARD: [125.5, 72.6] });
     yield;
     yield* K.finishSteps();
-    group.add(FP.mesh());
     yield;
 
     // ================================================ the lawns: the two blocks of gardens, the park between the houses and the shore path

@@ -280,6 +280,7 @@ import { parnuSpots } from './world/prn/spots.js';
 import { raplaSpots } from './world/rpl/spots.js';
 import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
 import { createRaplaUndergrowth } from './world/rpl/undergrowth.js';
+import { kindProbes } from './warmkinds.js';
 import { TRACK_WOODS, loadTrackWoods, createTrackWoods } from './world/trackwoods.js';
 import { createRaplaMotes } from './world/rpl/motes.js';
 import { createGroundMist } from './world/groundmist.js';
@@ -1893,11 +1894,13 @@ let readyWait = 0;               // when DRIVE was pressed during the warm-up (0
 // first use made, behind the menu. On an iPhone each of them was otherwise a wait of a tenth of a second or
 // more in the frame that first drew it, several at once a freeze of 1 s and more in the first minutes of a
 // drive (24 Nov 2026, /stats: 172 of 235 phone freezes drew new shaders). See firstUse in src/warm.js.
+const WARM_KINDS = params.get('warmkinds') !== '0';
 let sceneShaders = null;           // null: not begun; a promise while compiling; true when done
 function shadersReady() {
   if (sceneShaders === true) return true;
   if (!sceneShaders) {
-    try { sceneShaders = warmer.ready(scene).then(() => { sceneShaders = true; }, () => { sceneShaders = true; }); } catch { sceneShaders = true; }
+    // (and the kinds of plain material the places along the way bring later: src/warmkinds.js)
+    try { sceneShaders = Promise.all([warmer.ready(scene), WARM_KINDS ? warmer.ready(kindProbes()) : null]).then(() => { sceneShaders = true; }, () => { sceneShaders = true; }); } catch { sceneShaders = true; }
   }
   return sceneShaders === true;
 }

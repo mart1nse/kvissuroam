@@ -166,7 +166,7 @@ uniform sampler2D tMap;    // the frame, as it would have gone to the screen
 uniform sampler2D tGlow;
 uniform sampler2D tBright; // the glow's second step: the bright parts at an eighth of the size, not spread
 uniform sampler2D tSoft, tSoft2; // the lens blur's soft copies: a quarter and an eighth (see SOFT)
-uniform float uDof, uFocus, uLenstype, uBtone, uBgrain; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
+uniform float uDof, uFocus, uLenstype, uBtone, uBgrain, uBgsize; // the lens blur: how much (the look's dof; 0 none), and the car's distance as the alpha holds it
 uniform sampler2D tLens;   // one pixel: how far the lens is shut down for an open sun (0: not, 1: all the way)
 uniform vec2 uPx;          // one pixel of the frame
 uniform float uSharp;      // sharpening of a frame stretched to a sharper screen (0: none)
@@ -376,7 +376,9 @@ void main() {
   // grain back to it". Grain only: sharpening a stretched small copy brings its steps back)
   // In cells of three pixels with blotches of seven, coarser than the film's own (he: "can the grain be a bit coarser?
   // instead of fine")
-  float bg = 0.7 * hash(floor(gl_FragCoord.xy / 3.0) + fract(uTime) * 53.0) + 0.3 * hash(floor(gl_FragCoord.xy / 7.0) + fract(uTime) * 19.0) - 0.5;
+  // The cells' size is the look's bgsize, BLUR GRAIN SIZE (1: three and seven pixels; he, 17 Dec 2026: "perhaps grain
+  // size adjustment, would like to check how enlarging it works")
+  float bg = 0.7 * hash(floor(gl_FragCoord.xy / (3.0 * uBgsize)) + fract(uTime) * 53.0) + 0.3 * hash(floor(gl_FragCoord.xy / (7.0 * uBgsize)) + fract(uTime) * 19.0) - 0.5;
   c += (hash(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) * uGrain + bg * uBgrain * 0.09 * kBlur;
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -386,7 +388,7 @@ export const LOOKS = {
   // (stronger since the afternoon of 14 Dec 2026, Martin after an hour with the first: "yes it already looks nicer! ...
   // can the effects be even made stronger?": the glow from 0.55 to 0.9 and beginning lower, 0.72 for 0.82, the curve
   // 0.4 for 0.3, the corners 0.6 for 0.42)
-  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0, lenstype: 0, btone: 0, bgrain: 0, droad: 2 },
+  rapla: { knee: 0.72, fogGrain: 0, fogCol: [0.88, 0.56, 0.71], glow: 0.9, spread: 0.7, curve: 0.4, sat: 1.08, green: 0.34, vig: 0.6, grain: 0.026, dark: [0.018, 0.006, 0.04], light: [1.03, 0.995, 0.955], sharp: 0.5, blur: 0.6, shaft: 0.8, lens: 0.5, mist: 0, dof: 0, lenstype: 0, btone: 0, bgrain: 0, bgsize: 1, droad: 2 },
 };
 
 // renderer; samples: the picture's edge smoothing (the screen's own, 0 on phones); stretch: the canvas may be sharper
@@ -427,7 +429,7 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
   const lensM = mat(LENS, { tBright: { value: null }, tPrev: { value: null }, uSun: { value: new THREE.Vector3(0.5, 0.5, 0) }, uPace: { value: new THREE.Vector3(1, 0, 0) }, uShaft: { value: 0 } });
   const softM = mat(SOFT, { tMap: { value: null }, uPx: v2() });
   const fin = mat(FINISH, {
-    tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 },
+    tSoft: { value: null }, tSoft2: { value: null }, uDof: { value: 0 }, uFocus: { value: 0.1 }, uLenstype: { value: 0 }, uBtone: { value: 0 }, uBgrain: { value: 0 }, uBgsize: { value: 1 },
     tMap: { value: null }, tGlow: { value: null }, tBright: { value: null }, tLens: { value: null }, uPx: v2(),
     uSharp: { value: 0 }, uTime: { value: 0 },
     uGlow: { value: look.glow }, uCurve: { value: look.curve }, uSat: { value: look.sat }, uGreen: { value: look.green }, uVig: { value: look.vig }, uGrain: { value: look.grain },

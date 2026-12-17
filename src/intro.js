@@ -65,10 +65,13 @@ const LOOK_AHEAD = 150;  // metres ahead along the loop the camera looks at, dow
 const SWELL = [[26, 760], [11, 270]];
 
 // ?fixedintro holds the drone still on one view: SHOTS are places along the loop, 0..1, to pick from
-// (?shot= picks one). The phones' still menu picture, public/menu-still.jpg, is shot 0.3 taken this way.
+// (?shot= picks one). The phones' still menu picture was shot 0.3 taken this way until 17 Dec 2026 (?stillcam now).
 const SHOTS = [0.1, 0.3, 0.4];   // Kaarsild, the river bend by Vabadussild, along the river past the centre
 
-export function createIntro(world, { fixed = false, shot = null } = {}) {
+// ?stillcam=x,h,z,lx,lh,lz holds the drone at one spot, h metres over the ground, looking at lx, lz (lh over the
+// ground there): how the garage's still pictures of the towns with the richer look are taken (public/menu-still*.jpg;
+// tools/menu-stills.mjs), lower than the loop flies so the light through the trees shows.
+export function createIntro(world, { fixed = false, shot = null, cam = null } = {}) {
   const ground = (x, z) => Math.max(world.meta.riverLevel ?? -2.5, world.coarseHeight(x, z));
   const curve = new THREE.CatmullRomCurve3(
     PATH.map(([x, z, h]) => new THREE.Vector3(x, ground(x, z) + h, z)), true, 'centripetal');
@@ -87,6 +90,12 @@ export function createIntro(world, { fixed = false, shot = null } = {}) {
     fixed,
     // advance the drone and write where the camera is and what it looks at
     step(dt, pos, look) {
+      if (cam) {
+        pos.set(cam[0], ground(cam[0], cam[2]) + cam[1], cam[2]);
+        look.set(cam[3], ground(cam[3], cam[5]) + cam[4], cam[5]);
+        focus.x = (cam[0] + cam[3]) / 2; focus.z = (cam[2] + cam[5]) / 2;
+        return focus;
+      }
       if (!fixed) dist += dt * SPEED;
       at(dist, pos);
       if (!fixed) pos.y += swell(dist);
@@ -98,6 +107,6 @@ export function createIntro(world, { fixed = false, shot = null } = {}) {
       return focus;
     },
     // the point to stream map sectors around before the drone gets there
-    start() { at(dist, p); at(dist + LOOK_AHEAD, q); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }; },
+    start() { if (cam) return { x: (cam[0] + cam[3]) / 2, z: (cam[2] + cam[5]) / 2 }; at(dist, p); at(dist + LOOK_AHEAD, q); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }; },
   };
 }

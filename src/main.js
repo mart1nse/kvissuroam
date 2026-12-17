@@ -4996,8 +4996,14 @@ const droneDir = new THREE.Vector2(0, -1);   // the car's travel direction, aver
 // 14 Dec: "Add a camera toggle on mobile. Add instead of the map options button. Map can anyway be opened when clicking on
 // it. On mobile use regular chase, close chase and bumper view")
 const VIEWS = !MORE_CAMS ? ['chase', 'drone'] : isTouch ? ['chase', 'close', 'bumper'] : ['chase', 'close', 'bonnet', 'bumper', 'drone'];
-// (a phone, which has no C, drives in CLOSE: Martin, 14 Dec, "perhaps make the closer chase cam default on phones?")
-let camView = VIEWS.includes(localStorage.getItem('kvissuroam.view')) ? localStorage.getItem('kvissuroam.view') : MORE_CAMS && isTouch ? 'close' : 'chase';
+// (every page starts in CLOSE, computers too, until the player picks another view, which is kept: Martin, 17 Dec, "switch
+// the default camera look to close chase everywhere and for everybody. Once it has been done, people can start changing
+// it again with their option kept in memory of browser". So the choice is kept under a new key, `kvissuroam.view2`, and
+// what the old key held is let go once: everybody starts in CLOSE after that release. Before, phones alone started in
+// CLOSE, Martin 14 Dec: "perhaps make the closer chase cam default on phones?")
+const VIEW_KEY = 'kvissuroam.view2';
+try { localStorage.removeItem('kvissuroam.view'); } catch {}
+let camView = VIEWS.includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : VIEWS.includes('close') ? 'close' : 'chase';
 const carCams = createCarCams();
 const camBtn = MORE_CAMS && isTouch ? document.querySelector('#topbar [data-act="map"]') : null;
 const showCamBtn = () => { if (camBtn) camBtn.querySelector('small').textContent = camView.toUpperCase(); };
@@ -5010,7 +5016,7 @@ function nextView() {
   if (sideCam.side) { sideCam.off(); return; }   // (from a side view C goes back to the one it left)
   camView = VIEWS[(VIEWS.indexOf(camView) + 1) % VIEWS.length];
   if (camView === 'drone') { droneYaw = camYaw; droneDir.set(Math.sin(camYaw), -Math.cos(camYaw)); }
-  try { localStorage.setItem('kvissuroam.view', camView); } catch {}
+  try { localStorage.setItem(VIEW_KEY, camView); } catch {}
   showCamBtn();
 }
 input.on('KeyC', unlessMap(nextView));

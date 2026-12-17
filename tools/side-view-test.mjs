@@ -86,7 +86,7 @@ console.log('the keys');
 let p = await open(1440, 810, 'rocket');
 await place(p, OPEN);
 let v = await view(p);
-check('the chase view to begin with', v.side === 0 && v.fwd < -4 && Math.abs(v.right) < 0.5, `camera ${f(-v.fwd)} m behind`);
+check('the close view to begin with', v.side === 0 && v.fwd < -4 && Math.abs(v.right) < 0.5, `camera ${f(-v.fwd)} m behind`);
 await key(p, 'Digit5'); await p.waitForTimeout(1800);
 v = await view(p);
 check('5: the camera on the car\'s left, square to it, 4 m out from its flank', v.side === -1 && Math.abs(-v.right - v.halfWid - 4) < 0.4 && Math.abs(v.fwd) < 0.5, `${f(-v.right - v.halfWid)} m from the flank, ${f(v.up)} m up, ${f(v.fwd)} m along`);
@@ -100,10 +100,10 @@ await key(p, 'Digit6'); await p.waitForTimeout(1800);
 v = await view(p);
 check('6 again: back to the chase view', v.side === 0 && v.w === 0 && v.fwd < -4 && Math.abs(v.right) < 0.5);
 await key(p, 'Numpad5'); await p.waitForTimeout(1800);
-const was = await p.evaluate(() => localStorage.getItem('kvissuroam.view'));
+const was = await p.evaluate(() => localStorage.getItem('kvissuroam.view2'));
 await key(p, 'KeyC'); await p.waitForTimeout(1800);
 v = await view(p);
-check('C from a side view: back to the chase view, the drone not switched on', v.side === 0 && v.fwd < -4 && v.up < 6 && (await p.evaluate(() => localStorage.getItem('kvissuroam.view'))) === was);
+check('C from a side view: back to the chase view, the drone not switched on', v.side === 0 && v.fwd < -4 && v.up < 6 && (await p.evaluate(() => localStorage.getItem('kvissuroam.view2'))) === was);
 // C steps through chase, close, bonnet, bumper and drone (every city since 15 Dec 2026): on to the drone
 for (let i = 0; i < 6 && (await p.evaluate(() => __game.camView)) !== 'drone'; i++) { await key(p, 'KeyC'); await p.waitForTimeout(400); }
 await p.waitForTimeout(1500);

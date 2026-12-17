@@ -4,7 +4,12 @@ city is being loaded ... waiting 2 sec more behind the loading bar is better tha
 you add the beautiful undergrowth layer that we added to rapla and pirita kose, also to: tartu toomemägi and majoraadi and
 ülenurma sides and ends of airstrip. tallinn velodrome. pärnu both tracks aswell").
 
-  python3 tools/race/track-woods.py <area> [preview.png]      area: pirita, toome, raadi, audru, drag (AREAS below)
+  python3 tools/race/track-woods.py <area> [preview.png]      area: pirita, toome, raadi, audru, drag (AREAS below), or
+                                                              spot-<id> (SPOTS below), or `spots` for all of those
+
+The big map's named spots that no lap's area covers are areas of their own, round one point (Martin, 17 Dec 2026: "adding
+the nice grass with litter to the grass around all the spawn spot on every map"): the page builds their floor's mask and
+no plants (trackwoods.js SPOTS), so the field's litter lies round them and the wood's litter under any wood near them.
 
 The plants are made on the page at its start, before DRIVE, so they need the woods and the ground's height along the whole
 lap before its map squares are loaded. So they are read here from the squares' files (<city data>/sec/*.kvs) once, and
@@ -33,12 +38,31 @@ AREAS = {
     'drag': ('', ['dragpath'], None, 6, 22.0),                                         # Tartu: the Ülenurme drag strip (open
                                                                                        # airfield: no wood, the field litter alone)
 }
+# the spots (their places as the big map has them: src/world/spots.js, tln/spots.js, prn/spots.js, rpl/spots.js; keep both
+# lists in step with SPOTS in src/world/trackwoods.js)
+SPOTS = {
+    'erm': ('', (3426.2, 749.1)),
+    'oldtown': ('tln/', (-5694, 2905)), 'lennusadam': ('tln/', (-6098, 1238)), 'kadriorg': ('tln/', (-3060, 2790.5)),
+    'lauluvaljak': ('tln/', (-2135, 2124)), 'teletorn': ('tln/', (2274, -1130)), 'airport': ('tln/', (-2650, 5395)),
+    'kopli': ('tln/', (-9526, 22.2)), 'nomme': ('tln/', (-9157.8, 8413.2)), 'fkkart': ('tln/', (-12498.7, 6370.1)),
+    'linnahall': ('tln/', (-5238.9, 1863.2)), 'tartumnt': ('tln/', (-4618, 3460)),
+    'prnmud': ('prn/', (2726.5, 3051)), 'endla': ('prn/', (2729.5, 1796)),
+    'raplakirik': ('rpl/', (-2756, 1832)), 'raplajaam': ('rpl/', (-562, 3344)), 'raplaokta': ('rpl/', (-2538, 2739)),
+    'raplaloko': ('rpl/', (-2669, 1512)),
+}
+for k, (dd, xz) in SPOTS.items():
+    AREAS['spot-' + k] = (dd, [xz], None, 3, 8.0)
+if sys.argv[1] == 'spots':
+    import subprocess
+    for k in SPOTS:
+        subprocess.run([sys.executable, __file__, 'spot-' + k], check=True)
+    sys.exit(0)
 AREA = sys.argv[1]
 DATA, LAPS, BOX, DENSE, HOUSE = AREAS[AREA]
 C = 4.0
 REACH = 80.0
 FIELD = 170.0                               # the open fields' litter reaches 160 m (fieldReach in woodfloor.js)
-P = np.concatenate([np.array(json.load(open(ROOT + f'src/race/{f}.json'))['pts'], float)[:, :2] for f in LAPS])
+P = np.concatenate([np.array([f], float) if isinstance(f, tuple) else np.array(json.load(open(ROOT + f'src/race/{f}.json'))['pts'], float)[:, :2] for f in LAPS])
 if BOX:
     X0, Z0, W = BOX
 else:

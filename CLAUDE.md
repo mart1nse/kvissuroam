@@ -22,7 +22,8 @@ line and again before the PR. The sections under it say why and how; this is wha
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
   canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
   computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
-  (`tools/bake/ortho-ktx2.mjs`). A model's pictures: one 2048 body picture and small ones (the car skill).
+  (`tools/bake/ortho-ktx2.mjs`). A model's pictures: one 2048 body picture and small ones (the car skill), the body's packed
+  beside the GLB (`node tools/bake/car-ktx2.mjs public/models/<car>.glb`; light-lint fails a GLB without it or changed since).
 - Geometry: one merged piece or one piece of copies for many things (`Parts`, `p.box(...)`, InstancedMesh), never a mesh
   each; `still(new THREE.Group())` for what never moves; a fine shape only near the car with its shadow from a simple one
   (`shadowTwin`, `thinned`); `haze.inAside(it, false)` for what the car's mirror needs not see. Shared materials and
@@ -55,7 +56,7 @@ line and again before the PR. The sections under it say why and how; this is wha
   figures in the PR. The whole perf check for a heavy or cross-city change, alone on the machine. On Martin's Mac a
   screen recording judges smoothness, not the card's timer (15 Dec).
 - Not yet done, the next for whoever is near them: the hand-built areas' atlases (`cellKit` / `areaKit` in handbuilt.js,
-  `finish()` in one go) are not packed for the card; the car bodies' 2048 JPEGs are not KTX2; 56 places still build
+  `finish()` in one go) are not packed for the card; 56 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
   sent inside a drawing.
@@ -389,6 +390,13 @@ enough to make that happen at DRIVE.
   cannot take them). The perf check's memory count takes every picture at 4 bytes a pixel, so it does not see this.
   The far ground's `overview.jpg` too, on a computer (`overview.ktx2`, square in a power of two, made by the same tool;
   Tartu's 69 MB on the card is 22; `?ktxov=0` the JPG). A phone keeps the JPG: its page shrinks it to a small copy.
+- The scanned cars' body pictures packed (`<car>.body.ktx2` beside each GLB, ETC1S at quality 255, made by
+  `tools/bake/car-ktx2.mjs`, the picture's hash in `public/models/body-ktx2.json`; Martin, 17 Dec 2026, of the night's
+  ideas): a body's 2048 JPG was 22 MB on the card with its mipmaps for every kind of car on the page (the player's, the
+  parked ones', other players'), packed it is 5.6 (BC7) or 2.8 (BC1, ETC), the file about the JPG's size, the picture 41 dB
+  in brightness from the JPG and the same to the eye on the car. `glbbody.js` loads it beside the GLB through the page's
+  one KTX2 loader (`src/ktx2.js`, shared with the ground photos) and puts it in the JPG's place; `?carktx=0` the JPG. A
+  new or changed GLB runs the tool (light-lint says so).
 - The house fronts' and shop signs' pages packed for the card on a computer (`src/world/packfront.js`, BC1 in sRGB made
   in a worker by `src/world/bc1.js`, its mipmaps averaged in linear light; Martin, 15 Dec 2026: "make the picture less
   heavy with almost same look"): a Tartu page at the start of a drive held 338 MB of canvases on the page and the same

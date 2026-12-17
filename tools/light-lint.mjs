@@ -24,6 +24,8 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
+import { bodyPicture } from './bake/car-ktx2.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = path.join(ROOT, 'tools', 'light-lint-baseline.json');
@@ -145,6 +147,14 @@ for (const f of walk(PUB, (x) => /\.(png|jpe?g|webp)$/i.test(x))) {
   if (/\/ortho\//.test(r) || /\/(mly|photos?)\//.test(r) || /menu-still|icon|favicon|og-|share/.test(r)) continue;   // ground photos above; street photos and page pictures are not drawn on the card whole
   const sz = imageSize(f);
   if (sz && sz[0] * sz[1] > 1.05e6 && !fs.existsSync(f.replace(/\.\w+$/, '.ktx2'))) add('loose-picture', r);
+}
+// a car body's packed picture (17 Dec 2026): made from the GLB's body picture as it is now, or the car wears its old paint
+for (const f of walk(PUB, (x) => x.endsWith('.glb'))) {
+  const k = f.replace(/\.glb$/, '.body.ktx2'), pic = bodyPicture(f), car = path.basename(f, '.glb');
+  if (!pic) continue;
+  const lf = path.join(path.dirname(f), 'body-ktx2.json'), list = fs.existsSync(lf) ? JSON.parse(fs.readFileSync(lf, 'utf8')) : {};
+  if (!fs.existsSync(k)) hard.push(`  ${rel(f)}: no ${path.basename(k)} beside it (the body picture is 22 MB on the card as a JPG, 3 to 6 packed). Run node tools/bake/car-ktx2.mjs ${rel(f)}.`);
+  else if (list[car] !== crypto.createHash('sha1').update(pic.bytes).digest('hex')) hard.push(`  ${rel(f)}: its body picture changed since ${path.basename(k)} was made, so the game would show the old one. Run node tools/bake/car-ktx2.mjs ${rel(f)}.`);
 }
 // pictures inside models (GLB): their megapixels
 for (const f of walk(PUB, (x) => x.endsWith('.glb'))) {

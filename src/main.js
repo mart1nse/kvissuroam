@@ -1847,7 +1847,7 @@ let flyIn = null;                // the one second flight from the drone to the 
 // Phones get no drone: a still picture of it behind the opening menu, nothing drawn in 3D until DRIVE,
 // and then straight to the car (the drone, and even a still drone view, stuttered there and ran an
 // iPhone out of memory). ?fixedintro holds the desktop drone on one view (shot=0..1 along its loop):
-// that is how public/menu-still.jpg is made.
+// that is how the old public/menu-still.jpg was made (now ?stillcam: tools/menu-stills.mjs).
 const fixedIntro = params.has('fixedintro');
 let still = lite && !params.has('drive');
 // phones: pictures go to the graphics card at most a megapixel, and the canvas a picture was painted
@@ -2492,7 +2492,7 @@ async function boot() {
   const loads = [world.loadAround(s0.x, s0.z, 200)];
   if (resume?.pose) loads.push(world.loadAround(resume.pose.x, resume.pose.z, 200));
   if (!params.has('drive') && !params.has('nointro') && !still && !resume) {
-    intro = createIntro(world, { fixed: fixedIntro, shot: params.has('shot') ? +params.get('shot') : null });
+    intro = createIntro(world, { fixed: fixedIntro, shot: params.has('shot') ? +params.get('shot') : null, cam: params.get('stillcam')?.split(',').map(Number) ?? null });
     introFocus = intro.start();
     loads.push(world.loadAround(introFocus.x, introFocus.z, 450));
   }

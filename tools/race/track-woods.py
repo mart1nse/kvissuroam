@@ -4,7 +4,7 @@ city is being loaded ... waiting 2 sec more behind the loading bar is better tha
 you add the beautiful undergrowth layer that we added to rapla and pirita kose, also to: tartu toomemägi and majoraadi and
 ülenurma sides and ends of airstrip. tallinn velodrome. pärnu both tracks aswell").
 
-  python3 tools/race/track-woods.py <area> [preview.png]      area: pirita, toome, raadi, audru (AREAS below)
+  python3 tools/race/track-woods.py <area> [preview.png]      area: pirita, toome, raadi, audru, drag (AREAS below)
 
 The plants are made on the page at its start, before DRIVE, so they need the woods and the ground's height along the whole
 lap before its map squares are loaded. So they are read here from the squares' files (<city data>/sec/*.kvs) once, and
@@ -30,6 +30,8 @@ AREAS = {
     'toome': ('', ['track'], None, 3, 8.0),                                            # Tartu: Toomemägi
     'raadi': ('', ['raadi'], None, 3, 10.0),                                            # Tartu: Majoraadi
     'audru': ('prn/', ['audru', 'audrurx'], None, 6, 22.0),                             # Pärnu: the circuit and its rallycross
+    'drag': ('', ['dragpath'], None, 6, 22.0),                                         # Tartu: the Ülenurme drag strip (open
+                                                                                       # airfield: no wood, the field litter alone)
 }
 AREA = sys.argv[1]
 DATA, LAPS, BOX, DENSE, HOUSE = AREAS[AREA]

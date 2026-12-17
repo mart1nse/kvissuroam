@@ -30,11 +30,14 @@ import TOOME from '../race/track.json';
 import RAADI from '../race/raadi.json';
 import AUDRU from '../race/audru.json';
 import AUDRURX from '../race/audrurx.json';
+import DRAG from '../race/dragpath.json';
 
-// each city's areas: the laps, and how far from a wood the litter goes over open ground (not Tartu's drag strip: no wood
-// stands within 180 m of it, and its sides have the tall grass, which hides a floor under it)
+// each city's areas: the laps, and how far from a wood the litter goes over open ground. Tartu's drag strip has no wood
+// within 180 m: its area is the open field's litter alone (the mask's blue, near every lap; Martin, 17 Dec 2026: "ülenurma
+// and some audru parts did not get the littering ... is there some other nice litter types that could exist also on open
+// grass fields?")
 const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], openNear: 30 }]
-  : RICH_TARTU ? [{ name: 'toome', laps: [TOOME.pts], openNear: 30 }, { name: 'raadi', laps: [RAADI.pts], openNear: 30 }]
+  : RICH_TARTU ? [{ name: 'toome', laps: [TOOME.pts], openNear: 30 }, { name: 'raadi', laps: [RAADI.pts], openNear: 30 }, { name: 'drag', laps: [DRAG.pts], openNear: 30 }]
     : RICH_AUDRU ? [{ name: 'audru', laps: [AUDRU.pts, AUDRURX.pts], openNear: 30 }] : [];
 export const TRACK_WOODS = AREAS.length > 0 && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);
 

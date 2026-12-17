@@ -39,6 +39,8 @@ import { createVeloLine } from './veloline.js';
 import { veloSheen, VELO_SHEEN } from './velosheen.js';
 import { tallGrass } from '../rpl/tallgrass.js';
 import { RICH_TALLINN } from '../../city.js';
+import { fieldLitterOn } from '../terrain.js';
+import { TRACK_WOODS } from '../trackwoods.js';
 // (Rapla's tall grass on the field: the richer look only)
 const VELO_GRASS = RICH_TALLINN && typeof location !== 'undefined' && !/[?&]tallgrass=0/.test(location.search);
 import { buildArch } from '../../race/arch.js';
@@ -1022,7 +1024,19 @@ export function createVelodroom(scene, world, { shadows = true, phone = false } 
         if (ny < 0) gi2.push(gi[t], gi[t + 2], gi[t + 1]); else gi2.push(gi[t], gi[t + 1], gi[t + 2]);
       }
       g.setIndex(gi2); g.computeVertexNormals(); g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+      const fmat = new THREE.MeshLambertMaterial({ map: lawnTex(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      if (RICH_TALLINN && TRACK_WOODS) {
+        // (the open field's litter on the grass round the pitch, none on its artificial turf: Martin, 17 Dec 2026, "you
+        // can add them also to velodrom inside"; terrain.js FIELD_GLSL, the picture made with the wood floor's)
+        const fw = new Float32Array(gp.length / 3);
+        for (let i = 0; i < fw.length; i++) {
+          const [u, v] = toUV(gp[i * 3], gp[i * 3 + 2]), out = Math.max(Math.abs(u - PITCH.u) - PITCH.hl, Math.abs(v - PITCH.v) - PITCH.hw);
+          fw[i] = Math.min(1, Math.max(0, (out - 1.5) / 3));
+        }
+        g.setAttribute('aField', new THREE.BufferAttribute(fw, 1));
+        fieldLitterOn(fmat);
+      }
+      const m = new THREE.Mesh(g, fmat);
       m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'velodrome field';
       group.add(m); owned.push(g, m.material);              // (the grass picture is shared: not ours to free)
       // the pitch's lines, 12 cm

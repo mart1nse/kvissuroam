@@ -16,7 +16,7 @@ import { LED_LOOK } from './fogblack.js';
 import { createReflect, carFacing, CAR_FACING, envFade, ENV_FADE } from './reflect.js';
 import { glassMirror, GLASS, GLASS_OTHER } from './glass.js';
 import { createWaterMirror } from './world/watermirror.js';
-import { createTerrain, SHEEN, DAMP, WOOD, GREEN } from './world/terrain.js';
+import { createTerrain, SHEEN, DAMP, WOOD, GREEN, SHORE } from './world/terrain.js';
 import { jobs } from './jobs.js';
 import { pastel, installPastel } from './world/pastel.js';
 import { createHitches, outside } from './hitches.js';
@@ -2441,7 +2441,7 @@ async function boot() {
     loads.push(world.loadAround(introFocus.x, introFocus.z, 450));
   }
   await Promise.all(loads);
-  water = createWater(world, { clear: WATER_CLEAR });
+  water = createWater(world, { clear: WATER_CLEAR, shore: SHORE.value > 0 });
   scene.add(water.group);
   waterMirror?.watch(water.group.children);
   edge = createEdgeGrid(world);

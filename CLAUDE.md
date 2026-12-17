@@ -668,6 +668,12 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   shadow (`fxReflect` in `applyFx`); phones since the same evening (he: "Car reflections on phone?") a lighter one,
   `REFLECT_PHONE`: pictures of 256 pixels, three looks in five frames, a thinner scene (`REFLECT_THIN_PHONE`), on the
   rungs with the phone's shadow, which a phone only climbs to in the garage or under GETTING READY. What keeps it free of hitches and light:
+  - On a rung without the look round the paint keeps its gloss (Martin, 17 Dec 2026: "is it possible to at least give
+    full glossy look on all levels? ... as soon as it goes of it is somewhat matte again"; `offGloss` in
+    `src/reflect.js`, `?offgloss=0` the old way): the sky's picture is written with the same `mirror` as the look round's
+    levels (it was 1, half as strong), with a made-up ragged line of woods over its horizon and lit ground under it,
+    softer in each blurred level, the last level (the scene's soft light) the sky's own. Written once when the mirror
+    goes off and when `mirror` changes: no program, picture or drawing a frame more.
   - A car that stands still begins no new round until it has gone 0.3 m, or two seconds have passed (16 Dec 2026, the
     night's optimizations: `STILL_EVERY` in `src/reflect.js`): at the grid, the garage's door or a stop the round's
     drawings went on four times a second for the same picture.

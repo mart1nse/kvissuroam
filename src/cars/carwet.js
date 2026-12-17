@@ -41,6 +41,9 @@ uniform vec4 uWetBox;
 uniform float uWetMud;
 uniform vec4 uWetWheel;
 float wetHash( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+// (drops: a hash without stripes along a row of cells, Dave Hoskins's)
+vec2 wetHash2( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.xx + q.yz ) * q.zy ); }
+vec4 wetHash4( vec2 p ) { vec4 q = fract( vec4( p.xyxy ) * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) ); q += dot( q, q.wzxy + 33.33 ); return fract( ( q.xxyz + q.yzzw ) * q.zywx ); }
 float wetNoise( vec3 x ) {
 	vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
 	return mix( mix( mix( wetHash( i ), wetHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( wetHash( i + vec3( 0, 1, 0 ) ), wetHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
@@ -106,31 +109,43 @@ if ( uWetBox.w > 0.5 ) {
 		// the dirt: a splatter, thick low down and thinning upwards, specks over it
 		float sp = 0.5 * n1 + 0.32 * n2 + 0.18 * n3;
 		dirtMask = clamp( ( dirt * 1.4 - 0.92 + sp + 0.3 * lowW ) * 3.0, 0.0, 1.0 ) * min( 1.0, dirt * 4.0 );
-		// the drops, in two sizes on the plane the surface faces most: many small beads in cells of 1.2 cm and a few
+		// the drops, in two sizes on the plane the surface faces most: many small beads in cells of 1.7 cm and a few
 		// big ones in cells of 3.5 cm, taller on upright faces where they run. A drop is drawn only where it is four
 		// pixels across or more; smaller, it is part of the even wet sheen round it (a drop of a pixel or two was a
-		// white freckle, Martin 15 Dec: "the first specs seemes like some feeckles o white dirt")
+		// white freckle, Martin 15 Dec: "the first specs seemes like some feeckles o white dirt").
+		// Not on a grid (Martin, 17 Dec: "a bit algorithmic. quite many of them on same-ish horizontal lines"): each row
+		// of cells is slid sideways and then each column of what that gives up or down by its own amount, so no row or
+		// column lines up; a drop stands anywhere in its cell its size leaves room for; drops gather where the spray's
+		// patches are and leave gaps between (n2, already worked out); some are older, smaller and flatter, and a few
+		// on an upright face have run, a long thin tail above them. The hash is one without the old one's stripes.
 		vec3 an = abs( wn );
 		bool onTop = an.y > max( an.x, an.z ), onSide = !onTop && an.x > an.z;
 		vec2 uv0 = onTop ? wp.xz : onSide ? wp.zy : wp.xy;
 		vec2 bendUV = vec2( 0.0 );
 		float body = 0.0;
+		float gather = 0.35 + 1.6 * smoothstep( 0.3, 0.75, n2 ) + 0.35 * ( n3 - 0.5 );
 		for ( int L = 0; L < 2; L++ ) {
 			float cell = L == 0 ? 60.0 : 29.0;
 			vec2 uv = uv0 * ( onTop ? vec2( cell ) : vec2( cell, cell * 0.72 ) ) + float( L ) * 17.3;
+			uv.x += wetHash2( vec2( floor( uv.y ), 3.1 + float( L ) ) ).x;
+			uv.y += wetHash2( vec2( floor( uv.x ), 7.7 + float( L ) ) ).y;
 			vec2 id = floor( uv ), f = fract( uv ) - 0.5;
-			float hx = wetHash( vec3( id, 1.7 + float( L ) ) ), hy = wetHash( vec3( id, 5.3 ) ), hz = wetHash( vec3( id, 9.1 ) );
-			float rad = L == 0 ? 0.14 + 0.18 * hy : 0.12 + 0.3 * hy * hy;
-			vec2 d = ( f - ( vec2( hy, hz ) - 0.5 ) * 0.35 ) / rad;
-			// (a running drop on an upright face: its tail drawn out upwards)
-			if ( !onTop && d.y > 0.0 ) d.y *= 0.6 - 0.25 * hz;
+			vec4 h = wetHash4( id + float( L ) * 41.0 );                  // presence, size, place, age
+			float age = fract( h.w * 7.31 ), run = fract( h.z * 5.17 );
+			float rad = ( L == 0 ? 0.14 + 0.18 * h.y : 0.12 + 0.3 * h.y * h.y ) * ( 1.0 - 0.4 * age );
+			vec2 d = ( f - ( h.zw - 0.5 ) * max( 0.9 - 2.0 * rad, 0.1 ) ) / rad;
+			// (a running drop on an upright face: its tail drawn out upwards, a few long and thin)
+			bool ran = !onTop && run > 0.82;
+			if ( ran ) d.x *= 1.0 + 1.6 * smoothstep( 0.0, 2.0, d.y );
+			if ( !onTop && d.y > 0.0 ) d.y *= ran ? 0.22 : 0.6 - 0.25 * age;
 			float dd = dot( d, d );
 			float px = max( fwidth( uv.x ), fwidth( uv.y ) ) / rad;       // the drop's radius in pixels, turned round
 			float seen = 1.0 - smoothstep( 0.45, 0.8, px );
-			float here = step( hx, wet * ( L == 0 ? 0.6 : 0.25 ) ) * ( 1.0 - smoothstep( 0.82, 1.0, dd ) ) * seen;
-			// a bead sits flat on top and curves down steeply only at its edge (a dome bent all over read as a blister)
-			bendUV += d * here * ( 0.12 + 0.95 * dd * dd );
-			body = max( body, here );
+			float here = step( h.x, wet * gather * ( L == 0 ? 0.6 : 0.25 ) ) * ( 1.0 - smoothstep( 0.82, 1.0, dd ) ) * seen;
+			// a bead sits flat on top and curves down steeply only at its edge (a dome bent all over read as a blister);
+			// an older one has spread and is flatter
+			bendUV += d * here * ( 0.12 + 0.95 * dd * dd ) * ( 1.0 - 0.5 * age );
+			body = max( body, here * ( 1.0 - 0.3 * age ) );
 		}
 		wetDrop = body;
 		wetMask = wet;

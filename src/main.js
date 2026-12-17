@@ -3055,12 +3055,16 @@ function cityWake(fade) {
   // goes; Martin, 16 Dec 2026: "a very quick check and transition to 100% just a millisecond before")
   const creep = () => Math.min(0.97, 0.9 + (performance.now() - t0) / 25000);
   fade.set(0.9, '');
+  // (the sound waits for the road too, as it does by the garage's DRIVE (arriveReveal); Martin, 17 Dec 2026: "when
+  // switching tracks inside game from the pills, the car sound popped up during the loading part end")
+  audio.setBackground?.(true);
   let t0 = performance.now(), look = 0;
   const wake = () => {
     clearInterval(look);
     fade.set(1, '');
     setTimeout(() => {
       if (mode === 'drive') input.enable(true);
+      setTimeout(() => audio.setBackground?.(document.hidden || tabAside), 500);   // (once the road shows through the blur's fade)
       document.documentElement.classList.remove('ghosted');
       $('#ghostvt')?.remove();
       fade.out();
@@ -3069,7 +3073,7 @@ function cityWake(fade) {
   const watch = () => {
     look = setInterval(() => {
       const now = performance.now();
-      if (!fade.isConnected) { clearInterval(look); return; }
+      if (!fade.isConnected) { clearInterval(look); if (!tabAside) audio.setBackground?.(document.hidden); return; }
       if (mode !== 'drive') {
         // (a phone still making its shaders ready: what DRIVE would say, under the bar)
         if (readyWait) fade.set(creep(), $('#drive b').textContent);

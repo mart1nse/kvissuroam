@@ -77,8 +77,10 @@ const SHOTS = [0.1, 0.3, 0.4];   // Kaarsild, the river bend by Vabadussild, alo
 // from the first shot marked still (tools/menu-stills.mjs, public/menu-still*.jpg).
 const DRONE_SHOTS = {
   tartu: [
-    [1606, 28, 2658.6, 1330.2, 0, 2427.2],      // over Toomemägi's trees, the river on the right, the sun ahead (still)
-    [1584.1, 16, 3028, 1488.7, 2, 2925.6],      // the Toomemägi lap's start, up the street past the glass front
+    [1140.5, 14, 3292.6, 1209.9, 2, 3414.1],  // the Toomemägi lap past the painted blocks with the murals (still)
+    [1584.1, 16, 3028, 1488.7, 2, 2925.6],      // the lap's start, up the street past the glass front
+    [1410.7, 14, 3093.2, 1271.1, 2, 3082.4],  // the lap's hand-built fronts, the low sun through the trees ahead
+    [918.3, 14, 2658.6, 1020.3, 2, 2562.8],  // a junction of the lap's painted fronts
   ],
   tallinn: [
     [1254.7, 14, -494.2, 1130.1, 2, -558],      // the Pirita-Kose lap in the Kloostrimetsa woods (still)

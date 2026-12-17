@@ -19,9 +19,16 @@ import { keepAlpha } from '../fogblack.js';
 
 const REACH = 130, REGATHER = 15, UP = 16;      // (UP: metres a beam in a wood may go on past the crowns, as far as other crowns stand that way)
 
+// A tree's beam comes in over LIFE_IN s when a gathering first has it, and one a gathering no longer has goes over
+// LIFE_OUT s in a slot of its own (Martin, 17 Dec 2026, with a recording of the Toomemägi lap: "the tree shades etc and
+// trees changing is failry quick and I would say a bit too sudden steps": a ray came or went in one frame as a gathering
+// changed which trees carry rays). Two numbers a beam, written with the gathering; the program fades them by the clock.
+const LIFE_IN = 1.2, LIFE_OUT = 1.0;
 const VERT = /* glsl */ `
   attribute vec2 corner;            // across (-1..1), along the beam (0 its top, 1 the ground)
   attribute vec4 ray;               // length (m), half width (m), strength, seed
+  attribute vec2 life;              // when the beam came (s, the page's clock) and when it was let go (LIFE)
+  uniform float uNow;
   uniform vec3 uSunTo;              // towards the sun (the light that casts the shadows)
   uniform float uReach;
   varying vec2 vC;
@@ -43,6 +50,7 @@ const VERT = /* glsl */ `
     // (a cloud's beam, one that comes in over 20 m and more, is far by its nature: none of the trees' reach)
     vCl = step(19.5, floor(ray.w));
     vFade = smoothstep(2.0, 9.0, dAx) * (vCl > 0.5 ? 1.0 : 1.0 - smoothstep(uReach * 0.35, uReach * 0.8, length(c)));
+    vFade *= smoothstep(life.x, life.x + ${LIFE_IN.toFixed(2)}, uNow) * (1.0 - smoothstep(life.y, life.y + ${LIFE_OUT.toFixed(2)}, uNow));
     // (a beam faded out whole, too near the camera's line or past the reach, is put outside the picture: its four
     // corners alike, so nothing of its sheet is filled for no light)
     if (vFade <= 0.0 || ray.z <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -94,13 +102,16 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     corner.set([-1, 0, 1, 0, 1, 1, -1, 1], i * 8);
     idx.set([0, 1, 2, 0, 2, 3].map((v) => v + i * 4), i * 6);
   }
-  const pos = new Float32Array(ALL * 12), ray = new Float32Array(ALL * 16);
+  const pos = new Float32Array(ALL * 12), ray = new Float32Array(ALL * 16), life = new Float32Array(ALL * 8);
+  for (let i = 0; i < ALL * 4; i++) { life[i * 2] = -1e6; life[i * 2 + 1] = 1e9; }
   const g = new THREE.BufferGeometry();
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   const P = new THREE.BufferAttribute(pos, 3), R = new THREE.BufferAttribute(ray, 4);
   g.setAttribute('position', P);
   g.setAttribute('corner', new THREE.BufferAttribute(corner, 2));
   g.setAttribute('ray', R);
+  const L = new THREE.BufferAttribute(life, 2);
+  g.setAttribute('life', L);
   // (one beam of no strength to begin with, so the program is made with the rest at the start, not at a first drawing)
   for (let v = 0; v < 4; v++) ray.set([10, 1, 0, 4], v * 4);
   g.setDrawRange(0, 6);
@@ -109,6 +120,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     uCol: { value: new THREE.Color(0.55, 0.45, 0.32) },
     uAmt: { value: phone ? 2.2 : 1 },
     uReach: { value: REACH },
+    uNow: { value: 0 },
   };
   const mat = keepAlpha(new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, U]),
@@ -122,6 +134,9 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   haze.inAside(mesh, false);
   scene.add(mesh);
 
+  const clock = () => performance.now() / 1000;
+  // (the beams of the last gathering by their place: when each came, and the eight numbers it was written with)
+  let shownBeams = new Map();
   let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH, treeN = 1, cloudN = 0, whole = false;
   const sunTo = new THREE.Vector3();
   const smoothstep01 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
@@ -225,18 +240,35 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     const n0 = cand.length / 8, order = new Array(n0);
     for (let i = 0; i < n0; i++) order[i] = i;
     order.sort((p, q) => cand[p * 8] - cand[q * 8]);
-    const n = Math.min(MAX, n0);
-    for (let b = 0; b < n; b++) {
-      const o = order[b] * 8;
+    const n = Math.min(MAX, n0), now = clock(), kept = new Map();
+    const put = (b, c, o, born, gone) => {
       for (let v = 0; v < 4; v++) {
-        pos.set([cand[o + 1], cand[o + 2], cand[o + 3]], ((CM + b) * 4 + v) * 3);
-        ray.set([cand[o + 4], cand[o + 5], cand[o + 6], cand[o + 7]], ((CM + b) * 4 + v) * 4);
+        const s0 = (CM + b) * 4 + v;
+        pos[s0 * 3] = c[o + 1]; pos[s0 * 3 + 1] = c[o + 2]; pos[s0 * 3 + 2] = c[o + 3];
+        ray[s0 * 4] = c[o + 4]; ray[s0 * 4 + 1] = c[o + 5]; ray[s0 * 4 + 2] = c[o + 6]; ray[s0 * 4 + 3] = c[o + 7];
+        life[s0 * 2] = born; life[s0 * 2 + 1] = gone;
       }
+    };
+    for (let b = 0; b < n; b++) {
+      const o = order[b] * 8, key = Math.round(cand[o + 1] * 4) + ',' + Math.round(cand[o + 3] * 4);
+      const was = shownBeams.get(key), born = was && !(was.gone < 1e9) ? was.born : now;
+      kept.set(key, { born, gone: 1e9, c: cand.slice(o, o + 8) });
+      put(b, cand, o, born, 1e9);
     }
+    // (those no longer gathered go on in the slots left, fading out; those already gone are dropped)
+    let m = n;
+    for (const [key, w] of shownBeams) {
+      if (m >= MAX) break;
+      if (kept.has(key) || w.gone + LIFE_OUT < now) continue;
+      const gone = w.gone < 1e9 ? w.gone : now;
+      kept.set(key, { born: w.born, gone, c: w.c });
+      put(m++, w.c, 0, w.born, gone);
+    }
+    shownBeams = kept;
     // (all of it sent: and the clouds' part, put this frame, keeps it so; see `whole`)
-    P.clearUpdateRanges(); R.clearUpdateRanges();
-    P.needsUpdate = true; R.needsUpdate = true; whole = true;
-    treeN = Math.max(1, n);
+    P.clearUpdateRanges(); R.clearUpdateRanges(); L.clearUpdateRanges();
+    P.needsUpdate = true; R.needsUpdate = true; L.needsUpdate = true; whole = true;
+    treeN = Math.max(1, m);
     g.setDrawRange(0, (CM + treeN) * 6);
     // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
     reachTo = n === MAX ? Math.sqrt(cand[order[n - 1] * 8]) : REACH;
@@ -374,6 +406,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       u.uSunTo.value.copy(sunTo);
       if (color) u.uCol.value.copy(color).multiplyScalar(0.22);
       u.uReach.value += (reachTo - u.uReach.value) * 0.05;
+      u.uNow.value = clock();
       const p = camera.position;
       if (busy || (at && Math.abs(sunTo.y - elev) < 1e-3 && (p.x - at.x) ** 2 + (p.z - at.z) ** 2 < REGATHER * REGATHER)) return;
       busy = true; at = { x: p.x, z: p.z }; elev = sunTo.y;

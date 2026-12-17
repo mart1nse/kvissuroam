@@ -879,6 +879,17 @@ const MIST = { value: 0 };
 // its last fifth so the far edge still meets the sky (he, with far trees kept to 250 under HAZE TO 270: "they are
 // still fairly white in the back?"). `?plaintone=0` the old.
 const PLAIN_TONE = !/[?&]plaintone=0/.test(location.search);
+// The sun's shadow fades out over the last tenth of its box towards each side (some 14 m across the sun's way, 16 along
+// it) instead of stopping at the box's edge (Martin, 17 Dec 2026, with a recording of the Toomemägi lap: "the tree shades
+// etc ... a bit too sudden steps"): with the still shadow kept (src/shadowcache.js) the box goes in steps of some 6 m, so
+// at its far edge a 6 m strip of the woods' shade landed on the road in one frame, most of all towards the sun. One
+// smoothstep in three's own shadow lines: no read, no program more. `?shadowedge=0` the hard edge.
+if (params.get('shadowedge') !== '0') {
+  const n0 = THREE.ShaderChunk.shadowmap_pars_fragment;
+  THREE.ShaderChunk.shadowmap_pars_fragment = n0.replaceAll('return mix( 1.0, shadow, shadowIntensity );',
+    'return mix( 1.0, shadow, shadowIntensity * smoothstep( 0.0, 0.1, min( min( shadowCoord.x, 1.0 - shadowCoord.x ), min( shadowCoord.y, 1.0 - shadowCoord.y ) ) ) );');
+  if (THREE.ShaderChunk.shadowmap_pars_fragment === n0) console.warn('shadow edge fade: three\'s shadow lines not found');
+}
 const FAR_TONE = { value: (() => { const m = /[?&]fartone=([\d.]+)/.exec(location.search); return m ? Math.min(0.95, +m[1]) : 0.55; })() };
 // (the look's `ftone`, FAR ROWS HELD since the night of 15 Dec: 0 the haze grows to the end as before #1855, 0.95 the far
 // rows keep the haze of the thick part's end; no value reaches the programs for it either; on a page with a place's haze the
@@ -5291,6 +5302,15 @@ let quietAt = 0, frameTs = 0;
 // (net: the other players' part; car: a step of another player's car went to the graphics card, see toCard)
 const speedCut = createSpeedCut({ on: params.get('speedcut') !== '0' });
 let speedCutAt = 0;
+// The speed cut's steps applied, the small far things eased (Martin, 17 Dec 2026, of a recording of the Toomemägi lap:
+// "a bit too sudden steps"): what is left out for being small on the screen far off goes a thing at a time as the share
+// slides over some 0.8 s, not all of it in the frame the cut steps; the leafy trees' distance slides in scenery.js.
+function speedCutStep(rawDt) {
+  const c = speedCut.feed(camera.position, rawDt);
+  if (c !== speedCutAt) { speedCutAt = c; setTreeSpeed(1 - TREE_CUT * c); terrain?.setCoarseFast(c >= COARSE_CUT); }
+  const sm = SMALL_CUT * c, now = haze.small;
+  if (now !== sm) haze.small = Math.abs(sm - now) < 2e-5 ? sm : now + (sm - now) * Math.min(1, rawDt / 0.4);
+}
 const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, heap: 0, kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
@@ -5907,7 +5927,7 @@ function frame(ts) {
   edge.mat.uniforms.uCam.value.copy(camera.position);
   edge.mat.uniforms.uTime.value = elapsed;
   // less detail at speed: the leafy trees nearer, small far things left out (src/speedcut.js)
-  { const c = speedCut.feed(camera.position, rawDt); if (c !== speedCutAt) { speedCutAt = c; setTreeSpeed(1 - TREE_CUT * c); haze.small = SMALL_CUT * c; terrain?.setCoarseFast(c >= COARSE_CUT); } }
+  speedCutStep(rawDt);
   treeShadowBox(lights.sun.target.position, lights.sunOffset, lights.sun.shadow.camera.right);      // (which leafy trees the shadow pass draws: src/world/scenery.js)
   updateTrees(elapsed, camera.position);
   kuuni?.frame(dt, camera);                       // the Anderson's hologram turns to the camera

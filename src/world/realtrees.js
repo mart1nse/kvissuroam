@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
 import { bakeImpostor, clearFill, impostorGeometry, impostorMaterial } from './impostor.js';
+import { DIS_VERT, DIS_FRAG_NEAR, DIS_FRAG_FAR, dis3, FAR3_M } from './treefade.js';
+export { DISSOLVE_OUT } from './treefade.js';
 
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
 const BARK = 544, DARK = 800;      // bark columns start clear of the leaf cells, so no bark creeps onto a card's edge
@@ -829,6 +831,13 @@ const WOOD_CUT = 0.36;
 // them the leafy trees give way nearer (IMP_LEAFY m at most, scenery.js), and the deepest rows stay as far as they
 // were drawn at the top level's 150 m.
 export const IMPOSTORS = RICH && !/[?&]imp=0/.test(location.search);
+// The far views' tone brought to the leafy tree's (Martin, 17 Dec 2026, of trees turning from one form to the other:
+// "a bit too sudden steps"): drawn side by side 85 m off, the same trees from three sides, the far views read brighter
+// than the leafy crowns by species, lime 6 %, birch 27, oak 13, poplar 40, spruce 38, pine 42 (the bake lights a crown
+// from every side where the leafy one has its own shade inside). Each species' views are drawn that much darker, so a
+// tree turning does not change its tone. `?imptone=0` as baked.
+const IMP_TONE = /[?&]imptone=0/.test(location.search) ? {} : { 0: 0.94, 1: 0.79, 2: 0.88, 3: 0.72, 4: 0.73, 5: 0.7, 6: 0.73 };
+const IMP_TONE_ELSE = /[?&]imptone=0/.test(location.search) ? 1 : 0.8;
 export const IMP_LEAFY = +((typeof location !== "undefined" && location.search.match(/[?&]impleafy=(\d+)/)) || [0, 90])[1];
 // The look's `autumn` and `bare` (sliders, src/tune.js): how much of each broadleaf species' own turning shows (1 as it
 // was, 3 most of a crown gold, 0 none) and how thin the crowns are (0 as they were, 1 much sky through them). Two values
@@ -906,7 +915,8 @@ function treeMaterial(map, uniforms, opts) {
         uniform float uLod;
         varying float vLeaf;
         varying float vOwn;
-        varying vec3 vObj;`)
+        varying vec3 vObj;
+        ${opts.lod ? 'varying vec2 vDis;' : ''}`)
       .replace('#include <color_vertex>', `#include <color_vertex>
         float tier = 0.0;
         ${opts.lod ? `#ifdef USE_INSTANCING_COLOR
@@ -940,8 +950,9 @@ function treeMaterial(map, uniforms, opts) {
         ${opts.flat ? `// the lying picture is only for looking down on the tree: from the road it would be a plate
         vec3 toCam = cameraPosition - wp.xyz;
         if (lie > 0.5 && toCam.y < 0.5 * length(toCam.xz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
-        ${opts.lod ? `float dCam = distance(root.xz, cameraPosition.xz);${TIER_GLSL}
-        if (dCam ${opts.lod > 0 ? '>' : '<'} uLod * tierNear) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
+        ${opts.lod ? `float dCam = distance(root.xz, cameraPosition.xz);${TIER_GLSL}${DIS_VERT}
+        // (each form only on its side of the tree's own switch and the band round it: treefade.js)
+        if (dCam ${opts.lod > 0 ? '> tL + tB' : '< tL - tB'}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}
         ${opts.wood ? `// how high a spruce's green starts by how deep in the wood it stands (WOOD_GROWN): two in five of the edge
         // rows green to the ground, the rest from a fifth of their height, those further in from WOOD_CUT; under it dry stubs
         {
@@ -949,10 +960,14 @@ function treeMaterial(map, uniforms, opts) {
           float cut = tier > 0.5 ? ${WOOD_CUT.toFixed(2)} : own < 0.4 ? 0.0 : 0.13 + 0.12 * own;
           if (wood != 0.0 && (wood > 0.0 ? wood < cut : -wood > cut)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }` : ''}
-        ${opts.lod < 0 ? `if (tier > 2.5 && dCam > max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)})
-            && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` : ''}`);
+        ${opts.lod < 0 ? `if (tier > 2.5 && cameraPosition.y - root.y < 25.0 + 35.0 * fract(root.x * 0.371 + root.z * 0.713)) {
+          float t3 = max(uLod * ${TIER3_SEEN.toFixed(2)}, ${TIER3_MIN.toFixed(1)});
+          if (dCam > t3 + ${FAR3_M.toFixed(1)}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          ${dis3('t3')}
+        }` : ''}`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n        uniform float uAutumn;\n        uniform float uBare;\n        uniform float uCon;\n        uniform float uTSat;\n        uniform float uTFit;\n        uniform vec3 uAir;\n        varying float vLeaf;\n        varying float vOwn;\n        varying vec3 vObj;')
+      .replace('#include <common>', '#include <common>\n        uniform float uAutumn;\n        uniform float uBare;\n        uniform float uCon;\n        uniform float uTSat;\n        uniform float uTFit;\n        uniform vec3 uAir;\n        varying float vLeaf;\n        varying float vOwn;\n        varying vec3 vObj;' + (opts.lod ? '\n        varying vec2 vDis;' : ''))
+      .replace('#include <alphatest_fragment>', (opts.lod > 0 ? DIS_FRAG_NEAR : opts.lod < 0 ? DIS_FRAG_FAR : '') + '#include <alphatest_fragment>')
       // Further off, the picture's smaller copies average the leaves with the gaps between them, their cover drops under
       // alphaTest and the crown melts away from the top down, leaving bare stems (Martin, 1 Dec 2026, the Pirita start:
       // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
@@ -1217,7 +1232,7 @@ export function createRealTrees(renderer, { cards = true, lod = LOD, only = null
     // (far trees from every side: the species' views baked now, while the page starts)
     const im = imp && cards && lod ? bakeImpostor(renderer, near, atlas, { halfW: sp.halfW, fill: sp.fill, rich: RICH }) : null;
     species[id] = {
-      imp: im ? { geo: (impGeo ||= impostorGeometry()), mat: treeTone(impostorMaterial(im, uniforms, { through: sp.through, rich: RICH, lift: RICH && sp.lift || 1, tierNear: TIER_NEAR, tier3: [TIER3_SEEN * 150 / IMP_LEAFY, TIER3_MIN] }), 'imp') } : null,
+      imp: im ? { geo: (impGeo ||= impostorGeometry()), mat: treeTone(impostorMaterial(im, uniforms, { through: sp.through, rich: RICH, lift: RICH && sp.lift || 1, tierNear: TIER_NEAR, tier3: [TIER3_SEEN * 150 / IMP_LEAFY, TIER3_MIN], tone: IMP_TONE[id] ?? IMP_TONE_ELSE }), 'imp') } : null,
       near: cards ? near : null,
       stem: near.userData.stem,
       nearMat: treeMaterial(atlas, uniforms, { alphaTest: 0.4, lod: lod ? 1 : 0, sway: sp.sway, through: sp.through, lift: RICH && sp.lift || 1, autumn: AUTUMN && sp.autumn || 0, flat: false, moss: MOSS, wood: !!sp.wood && !!lod }),

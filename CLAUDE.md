@@ -1318,6 +1318,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   nice grass"): an area `ermland` of its own, three lines west of the roof out over the pit and up its banks
   (`src/race/ermland.json`, `python3 tools/race/track-woods.py ermland`), plants and all, built in the garage with the laps'.
 
+- Nothing in the woods changes in one frame (Martin, 17 Dec 2026, with a recording of the Toomemägi lap: "the tree shades
+  etc and trees changing is failry quick ... a bit too sudden steps", then of five ideas "do em all?"): a tree turns
+  between its leafy and its far form by a screen pattern over a band a tenth of its distance wide, at a distance of its
+  own (`src/world/treefade.js`, `?treefade=0`; the deep trees left out far off too); the leafy distance slides to a new
+  one at 14 m a second, not in the speed cut's steps (`easeLeafy` in scenery.js), and the small far things the cut leaves
+  out go a share at a time (`speedCutStep` in main.js); the far views' tone is each species' leafy one (`IMP_TONE` in
+  realtrees.js, measured side by side 85 m off; `?imptone=0`); the sun's shadow fades out over the last tenth of its box
+  (`?shadowedge=0`); a tree's sun ray comes in over 1.2 s and goes over 1 s (`life` in sunrays.js). No program more. A
+  new thing that switches form or is gathered anew as the car goes fades the same way.
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other
   cities as well, where the green part starts from higher up? ... toned down a bit from color and contrast wise"). The

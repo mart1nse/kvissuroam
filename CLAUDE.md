@@ -22,7 +22,8 @@ line and again before the PR. The sections under it say why and how; this is wha
 - Pictures: painted canvases sized by `paintScale()` (and less again where `tightPhone` asks), shared atlases, never one
   canvas a wall, never painted again once shown. An atlas of painted pages built in the queue packs for the card on a
   computer (`packPage`, `src/world/packfront.js`). A photo or a big picture file ships as KTX2 beside its JPG/PNG
-  (`tools/bake/ortho-ktx2.mjs`). A model's pictures: one 2048 body picture and small ones (the car skill).
+  (`tools/bake/ortho-ktx2.mjs`). A model's pictures: one 2048 body picture and small ones (the car skill), the body's packed
+  beside the GLB (`node tools/bake/car-ktx2.mjs public/models/<car>.glb`; light-lint fails a GLB without it or changed since).
 - Geometry: one merged piece or one piece of copies for many things (`Parts`, `p.box(...)`, InstancedMesh), never a mesh
   each; `still(new THREE.Group())` for what never moves; a fine shape only near the car with its shadow from a simple one
   (`shadowTwin`, `thinned`); `haze.inAside(it, false)` for what the car's mirror needs not see. Shared materials and
@@ -55,7 +56,7 @@ line and again before the PR. The sections under it say why and how; this is wha
   figures in the PR. The whole perf check for a heavy or cross-city change, alone on the machine. On Martin's Mac a
   screen recording judges smoothness, not the card's timer (15 Dec).
 - Not yet done, the next for whoever is near them: the hand-built areas' atlases (`cellKit` / `areaKit` in handbuilt.js,
-  `finish()` in one go) are not packed for the card; the car bodies' 2048 JPEGs are not KTX2; 56 places still build
+  `finish()` in one go) are not packed for the card; 56 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
   sent inside a drawing.
@@ -204,6 +205,10 @@ enough to make that happen at DRIVE.
   tools/highpace-test.mjs`; Martin's Xiaomi 17T on HIGH, 29 Nov: "frame rate uneven 75% of the time") Which refreshes are drawn on a fast
   screen goes by the clock (`skipRefresh`), not by counting them: counted, one refresh the browser did not hand over
   left a picture up three refreshes instead of two, one in twenty at 120 Hz with one refresh in forty missed.
+- The garage and the menus at some 30 pictures a second on a computer (`menuEvery` in `src/main.js`; `?menu30=0` every
+  refresh; Martin, 17 Dec 2026, of the night's ideas: "menus 30 fps"): only while nothing is queued, sent ahead
+  (`cardQueue`) or made ready, so the start's work behind the garage keeps the full rate; the graphics level does not
+  judge those frames. Driving is untouched.
 - A steady frame rate (`src/pace.js`, FRAME RATE in the options: AUTO, FULL, 40, 30; Martin, 15 Dec 2026): pictures held
   for the same number of refreshes read smoother than a higher rate that jumps. AUTO gives every picture one refresh
   more (60 to 30 at 60 Hz, 60 to 40 and 30 at 120 Hz, never under 28) after ten seconds of driving with frames missing
@@ -389,6 +394,13 @@ enough to make that happen at DRIVE.
   cannot take them). The perf check's memory count takes every picture at 4 bytes a pixel, so it does not see this.
   The far ground's `overview.jpg` too, on a computer (`overview.ktx2`, square in a power of two, made by the same tool;
   Tartu's 69 MB on the card is 22; `?ktxov=0` the JPG). A phone keeps the JPG: its page shrinks it to a small copy.
+- The scanned cars' body pictures packed (`<car>.body.ktx2` beside each GLB, ETC1S at quality 255, made by
+  `tools/bake/car-ktx2.mjs`, the picture's hash in `public/models/body-ktx2.json`; Martin, 17 Dec 2026, of the night's
+  ideas): a body's 2048 JPG was 22 MB on the card with its mipmaps for every kind of car on the page (the player's, the
+  parked ones', other players'), packed it is 5.6 (BC7) or 2.8 (BC1, ETC), the file about the JPG's size, the picture 41 dB
+  in brightness from the JPG and the same to the eye on the car. `glbbody.js` loads it beside the GLB through the page's
+  one KTX2 loader (`src/ktx2.js`, shared with the ground photos) and puts it in the JPG's place; `?carktx=0` the JPG. A
+  new or changed GLB runs the tool (light-lint says so).
 - The house fronts' and shop signs' pages packed for the card on a computer (`src/world/packfront.js`, BC1 in sRGB made
   in a worker by `src/world/bc1.js`, its mipmaps averaged in linear light; Martin, 15 Dec 2026: "make the picture less
   heavy with almost same look"): a Tartu page at the start of a drive held 338 MB of canvases on the page and the same
@@ -732,6 +744,16 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   handfuls of sand and stones (kind 4): a few rolling at speed, many spinning or sliding, thrown back by a spinning wheel
   and out with a slide. The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
   0.03 ms of the page a frame, the same pool of points.
+  And a tyre leaves its wake in the water (he, 17 Dec 2026: "when goinf through a pudde ... there should be some elemtn
+  of the tire leaving amark in the puddle? it can close back up of course after a sec or two and get still again"): each
+  wheel's place now and every 0.3 s for 2 s (20 points, `DAMP.wake`, a uniform list, and the box round them, `DAMP.wbox`)
+  go to the ground's program, which only in its pools and puddles and only inside that box cuts a trough along each
+  line (the mirror gone, the wet ground under it, closing in about a second) with a low ridge running out each side and
+  fine ripples between, which bend what the water mirrors and catch a little light, still within two. The drops near
+  enough to show their shape are little lenses (dimmer middle, bright rim, a point of the sky's light), a sheet tears
+  and its rim breaks into a string of drops, a wheel hitting water throws up a crown, and a third of the drops fly up
+  and back off the tread ("can these be perhaps a bit more sophisticated aswell"). No program more (102 before and
+  after on a Rapla page), the page's part as before.
 - The player's car wet and dirty as it drives (`src/cars/carwet.js`; `?carwet=0`; Martin, 15 Dec 2026: "some drops on
   the back and even sth on the roof ... accoun tthe gravel track to the same scenario", "dirty only on gravel, lets keep
   the tarmac part wet but not dirty"): four zones (the back, climbing the boot as it gets wetter; the roof; the lower
@@ -815,6 +837,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   turn swept every read over the shadows; a shell gives each way out of the camera the same reads whichever way it looks,
   moved back by the metres driven as the planes were. Eight shells 9 m apart (24 to 32 pixels' worth with the 2 x 2
   block), and the side disc 2 m, a gap between crowns' width. Two reads more a fogged pixel.
+  On the middle graphics levels (under full effects) four shells 18 m apart do it, half the reads (the night's ideas, Martin
+  17 Dec 2026: "fewer fog-shadow shells mid rungs"; `FOG_PATCH.x`, `?fogshells=8` the eight): a Tartu wood 1.2 of 255
+  from the eight. The metres driven (`FOG_PATCH.z`) are kept under 72, a whole number of every step that reads them:
+  under 24 the 9 m shells jumped 6 m each 24 m driven.
 - Sun rays through the woods as placed sheets of light (`src/world/sunrays.js`; the look's `srays` SUN RAYS, 1; `?sunrays=0`;
   Martin, 16 Dec 2026, after the fog shadows' rays read from the shadow picture came out as blobs on the ground: "lets start
   with option 2 indeed"): a beam from a gap at a crown's edge down to the ground along the light that casts the shadows,
@@ -885,6 +911,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
   in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
   40 m; Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four times).
+  Half the clouds' pixels are marched a frame (Martin, 17 Dec 2026, of the night's ideas: "clouds checkerboard"): a
+  checkerboard of 2 x 2 squares that changes sides each frame, the other half read from the last frame's march where
+  its cloud stood then; two march pictures taken in turn. Squares of the card's own 2 x 2 blocks: single pixels left out
+  took the noise reads' differences from their neighbours and the clouds came out another shape. Standing, turning at
+  180 degrees a second and driving at 40 m/s the frame is within 0.35 of 255 of marching them all. `?cloudcheck=0` all.
   The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
   (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
   A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).

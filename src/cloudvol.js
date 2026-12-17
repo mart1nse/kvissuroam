@@ -138,6 +138,9 @@ uniform float uDebug;
 uniform float uSteps;       // steps along the way (40 at the top rungs, fewer under: detail)
 uniform float uPxAng;       // one pixel of the clouds' picture, as an angle (radians)
 uniform float uFrame;       // the frame's count (the march's pattern moves on each frame; the smoothing keeps the frames before)
+uniform float uCheck;       // 1: half the pixels marched this frame, the rest taken from the last frame's march (0 after a jump)
+uniform sampler2D tPrev, tPrevFar;    // the last frame's march, and how far its clouds stood
+uniform mat4 uPrevVP;       // the last frame's camera
 in vec2 vUv;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outDist;     // how far the cloud stands, sqrt(m / 3000) (1 where there is none)
@@ -214,6 +217,19 @@ void main() {
   vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 vp = v.xyz / v.w;
   vec3 rd = normalize(mat3(uCamWorld) * vp);
+  // Half the pixels a frame, in a checkerboard that changes sides each frame (Martin, 17 Dec 2026, of the night's ideas:
+  // "clouds checkerboard"), its squares 2 x 2 pixels, the card's own blocks (a block half left out leaves the march's
+  // noise reads in the other half without their differences, and the clouds came out another shape): the other half
+  // reads the last frame's march where its cloud stood then (that frame's matrices and the cloud's distance), as the
+  // smoothing reads its history. Past the last frame's picture, marched.
+  if (uCheck > 0.0 && mod(floor(gl_FragCoord.x * 0.5) + floor(gl_FragCoord.y * 0.5) + uFrame, 2.0) > 0.5) {
+    float pf = texture(tPrevFar, vUv).r;
+    vec4 pc = uPrevVP * vec4(uCam + rd * clamp(pf * pf * 3000.0, 60.0, 2600.0), 1.0);
+    vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
+    if (pc.w > 0.0 && all(greaterThan(puv, vec2(0.0))) && all(lessThan(puv, vec2(1.0)))) {
+      outColor = texture(tPrev, puv); outDist = texture(tPrevFar, puv); return;
+    }
+  }
   outDist = vec4(1.0);
   // the layer's bounds over the eased ground
   float H = uLow.y;
@@ -380,6 +396,7 @@ export function createCloudPass(renderer) {
       uSunL: { value: new THREE.Vector3(0, 1, 0) }, uSunV: { value: new THREE.Vector3(0, 0.1, 1) },
       uLowCol: { value: new THREE.Vector3(0.9, 0.6, 0.75) }, uFogCol: { value: new THREE.Color() }, uSunCol: { value: new THREE.Vector3(0.8, 0.6, 0.45) }, uAmb: { value: new THREE.Vector3(0.36, 0.3, 0.45) },
       uExpo: { value: 1 }, uDebug: { value: 0 }, uPxAng: { value: 0.004 }, uSteps: { value: 40 }, uFrame: { value: 0 },
+      uCheck: { value: 0 }, tPrev: { value: null }, tPrevFar: { value: null }, uPrevVP: { value: null },
     },
   });
   // (the clouds' picture and, beside it, how far each pixel's cloud stands: two pictures a target; two targets for the
@@ -388,16 +405,22 @@ export function createCloudPass(renderer) {
   // a step and the cloud's soft shading stood in rings that moved; 0.4 MB more at 1080p)
   const half = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
   const opts = { count: 2, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, type: half ? THREE.HalfFloatType : THREE.UnsignedByteType };
-  const raw = new THREE.WebGLRenderTarget(2, 2, opts), pics = [new THREE.WebGLRenderTarget(2, 2, opts), new THREE.WebGLRenderTarget(2, 2, opts)];
+  // (two of the march's own, taken in turn: one is written while the half not marched reads the other; ?cloudcheck=0 all
+  // marched each frame)
+  const CHECK = typeof location === 'undefined' || new URLSearchParams(location.search).get('cloudcheck') !== '0';
+  const raws = [new THREE.WebGLRenderTarget(2, 2, opts), new THREE.WebGLRenderTarget(2, 2, opts)];
+  let raw = raws[0];
+  const pics = [new THREE.WebGLRenderTarget(2, 2, opts), new THREE.WebGLRenderTarget(2, 2, opts)];
   let cur = 0, frames = 0, hist = false, keep = 0.85;
   const vp = new THREE.Matrix4(), prevVP = new THREE.Matrix4(), lastCam = new THREE.Vector3(), camAt = new THREE.Vector3();
   const lastLook = new THREE.Quaternion(), look = new THREE.Quaternion();
-  const raws = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, fog: false };
-  const smooth = new THREE.RawShaderMaterial({ ...raws, vertexShader: VERT, fragmentShader: SMOOTH,
+  mat.uniforms.uPrevVP.value = prevVP;
+  const rawOpts = { glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, fog: false };
+  const smooth = new THREE.RawShaderMaterial({ ...rawOpts, vertexShader: VERT, fragmentShader: SMOOTH,
     uniforms: { tMap: { value: raw.textures[0] }, tFar: { value: raw.textures[1] }, tHist: { value: null }, tHistFar: { value: null }, uPx: { value: new THREE.Vector2() },
       uInvProj: { value: mat.uniforms.uInvProj.value }, uCamWorld: { value: mat.uniforms.uCamWorld.value }, uPrevVP: { value: prevVP }, uHist: { value: 0 } } });
   // (the sheet: its own colours over the frame's, the frame's alpha left as it is: the lens blur's distances)
-  const lay = new THREE.RawShaderMaterial({ ...raws, vertexShader: LAY_VERT, fragmentShader: LAY, depthTest: true, transparent: true,
+  const lay = new THREE.RawShaderMaterial({ ...rawOpts, vertexShader: LAY_VERT, fragmentShader: LAY, depthTest: true, transparent: true,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     uniforms: { tMap: { value: null }, tFar: { value: null }, uInvProj: { value: mat.uniforms.uInvProj.value }, uProj: { value: new THREE.Matrix4() } } });
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lay);
@@ -405,6 +428,8 @@ export function createCloudPass(renderer) {
   const api = {
     // whether the pass draws (the page's switch: the look's lowc over 0, a computer's rungs with the effects)
     on: false,
+    // half the pixels marched a frame (below)
+    check: CHECK,
     // the march's steps by the graphics level's effects (applyFx in main.js: 1 all, under it fewer)
     set detail(k) { mat.uniforms.uSteps.value = k >= 1 ? 40 : 28; },
     get target() { return pics[cur]; }, material: mat,
@@ -453,11 +478,17 @@ export function createCloudPass(renderer) {
     // into its picture, a quarter of the frame's width and height, before the scene is drawn
     draw(w, h, pass) {
       const tw = Math.max(2, Math.ceil(w / 4)), th = Math.max(2, Math.ceil(h / 4));
-      if (raw.width !== tw || raw.height !== th) { pics[0].setSize(tw, th); pics[1].setSize(tw, th); raw.setSize(tw, th); hist = false; }
+      if (raw.width !== tw || raw.height !== th) { for (const t of [...pics, ...raws]) t.setSize(tw, th); hist = false; }
       mat.uniforms.tNoise.value = baked.tex;
+      // (the last frame's march is read by the half not marched; the new one goes into the other picture)
+      const last = raw;
+      raw = raws[raws[0] === raw ? 1 : 0];
+      mat.uniforms.uCheck.value = api.check && hist ? 1 : 0;
+      mat.uniforms.tPrev.value = last.textures[0]; mat.uniforms.tPrevFar.value = last.textures[1];
       mat.uniforms.uPxAng.value = 2 * Math.atan(Math.abs(mat.uniforms.uInvProj.value.elements[5]) || 0.55) / th;      // (the view's height as an angle, over the picture's)
       pass(mat, raw);
       const su = smooth.uniforms;
+      su.tMap.value = raw.textures[0]; su.tFar.value = raw.textures[1];
       su.uPx.value.set(1 / tw, 1 / th);
       su.tHist.value = pics[cur].textures[0]; su.tHistFar.value = pics[cur].textures[1]; su.uHist.value = hist ? keep : 0;
       cur = 1 - cur;

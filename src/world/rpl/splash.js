@@ -18,7 +18,7 @@
 // drawn. Every kind is the one program (made with the page), so nothing new is linked while somebody drives.
 import * as THREE from 'three';
 import { haze } from '../../still.js';
-import { DAMP, detailAt } from '../terrain.js';
+import { DAMP, detailAt, WAKE_N } from '../terrain.js';
 
 const G = 9.8;
 const DROP_LIFE = 0.75, MIST_LIFE = 1.3, TRAIL_LIFE = 1.6, GRIT_LIFE = 1.1;
@@ -27,6 +27,7 @@ const DROPS = 70, SHEETS = 22, MIST = 34;      // a second from one wheel in a f
 const TAIL = 90;                  // a second thrown back by a driven wheel spinning hard in a full puddle
 const BURST = 10;                  // drops at once from a wheel entering a full puddle
 const TRAIL = 34;                  // billows of chasing spray a second from a rear wheel in water at 100 km/h (a front one half)
+const WK = WAKE_N / 4, WAKE_LIFE = 2, WAKE_STEP = 0.3;   // (a wheel's places kept for its wake: the one now and one every 0.3 s; how long a wake lasts)
 const GRIT_ROLL = 7, GRIT_SLIP = 34;      // handfuls of sand and stones a second from a wheel on gravel: rolling at speed, and sliding or spinning hard
 
 // (what aInfo.z says: the kind in its whole part, 0 a drop, 1 a sheet of water, 2 mist, 3 chasing spray, 4 sand or
@@ -111,11 +112,18 @@ void main() {
   vec3 h = fract(sin(vec3(dot(id, vec2(12.9898, 78.233)), dot(id, vec2(39.346, 11.135)), dot(id, vec2(73.156, 52.235))) + vSeed * 31.0) * 43758.5453);
   vec2 d = (f - (h.xy - 0.5) * 0.45) * vec2(mix(0.9, 0.38, min(1.0, vDir.z * (1.0 - 0.6 * stone))), 1.0);
   float rad = (0.07 + 0.26 * h.z * h.z) * mix(1.0, 1.6, max(vMud, stone));
-  float one = (1.0 - smoothstep(rad * 0.45, rad, length(d))) * step(0.22 + 0.6 * vAge.x + 0.25 * grit, h.y);
+  float dd = length(d) / rad, body = 1.0 - smoothstep(0.45, 1.0, dd);
+  float one = body * step(0.22 + 0.6 * vAge.x + 0.25 * grit, h.y);
   float fine = smoothstep(5.0, 12.0, vAge.y);
-  float bead = mix(0.3 * (1.0 - smoothstep(0.2, 1.0, r2)), one * (1.0 - smoothstep(0.55, 1.0, r2)), fine);
-  float glint = mix(1.0, 0.75 + 1.3 * h.z * h.x, fine);
-  float film = (1.0 - smoothstep(0.35, 1.0, r2)) * smoothstep(0.25, 0.7, torn + 0.35 * (1.0 - r2));
+  // (a drop near enough to show its shape is a little lens, Martin 17 Dec 2026, "can these be perhaps a bit more
+  // sophisticated aswell": the light behind it bent dimmer through its middle, its rim bright, and a point of the sky's
+  // light near its top; the far ones a soft spot as before)
+  float rim = smoothstep(0.25, 0.8, dd), spec = 1.0 - smoothstep(0.0, 0.32, length(d / rad - vec2(-0.2, 0.32)));
+  float bead = mix(0.3 * (1.0 - smoothstep(0.2, 1.0, r2)), one * (1.0 - smoothstep(0.55, 1.0, r2)) * (0.6 + 0.4 * rim + 0.6 * spec), fine);
+  float glint = mix(1.0, (0.5 + 0.55 * rim + 1.5 * spec) * (0.75 + 0.6 * h.z * h.x), fine);
+  // (a sheet tears open as it flies, and its rim breaks up into a string of drops)
+  float film = (1.0 - smoothstep(0.35, 1.0, r2)) * smoothstep(0.25 + 0.3 * vAge.x, 0.7 + 0.15 * vAge.x, torn + 0.35 * (1.0 - r2));
+  film = max(film * (1.0 - 0.5 * vAge.x), body * step(0.45, h.y) * smoothstep(0.3, 0.75, r2) * (1.0 - smoothstep(0.85, 1.0, r2)) * smoothstep(0.1, 0.5, vAge.x) * fine);
   // (the chasing spray: a soft billow, lumpy inside and rolling as it goes, thinner at its foot where it meets the road)
   float bil = 0.5 + 0.2 * sin(c.x * 2.6 + vSeed * 31.0 + vAge.x * 2.0) * sin(c.y * 2.3 - vSeed * 17.0 - vAge.x * 1.5)
     + 0.12 * sin((c.x + c.y) * 5.3 + vSeed * 9.0 - vAge.x * 4.0) * sin((c.x - c.y) * 4.7 + vSeed * 13.0);
@@ -220,10 +228,23 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
     thrown++;
   }
   const owed = new Float32Array(32), was = new Float32Array(4), tyreWet = new Float32Array(4);
+  // (each wheel's wake through the water: its last places, newest first, when it was there, whether it is joined to the
+  // one before; and when it was last in water)
+  const wkx = new Float32Array(WAKE_N), wkz = new Float32Array(WAKE_N), wkt = new Float32Array(WAKE_N).fill(-100), wkj = new Uint8Array(WAKE_N), wetAt = new Float32Array(4).fill(-100);
+  let wakeOn = false;
   const rnd = Math.random;
   // (the wheel being worked on, for the throwers below: kept here, so nothing is made for them a frame)
   let wx = 0, wy = 0, wz = 0, wv = 0, wdeep = 0, wox = 0, woz = 0, cvx = 0, cvz = 0, cfx = 0, cfz = 0, csx = 0, csz = 0;
   function drop(burst) {
+    // (a third of them come off the tread: the tyre lifts water from its contact patch and lets it go from its back,
+    // up and back in a fan as a real wheel's spray is, much of it stopped by the arch, the rest thrown up behind)
+    if (!burst && rnd() < 0.35) {
+      const up = wv * (0.16 + 0.2 * rnd()), back = wv * (0.05 + 0.12 * rnd()), out = (rnd() - 0.3) * (0.4 + 0.06 * wv);
+      put(wx - cfx * 0.32 + (rnd() - 0.5) * 0.2, wy + 0.08, wz - cfz * 0.32 + (rnd() - 0.5) * 0.2,
+        cvx * 0.6 - cfx * back + wox * out, up, cvz * 0.6 - cfz * back + woz * out,
+        0.01 + rnd() * rnd() * 0.03 * (0.5 + wdeep), 0);
+      return;
+    }
     const a = 0.45 + rnd() * 1.0, lift = 0.2 + rnd() * rnd() * 0.75;        // (how far outwards against upwards)
     const sp = (1.6 + wv * (0.16 + 0.14 * rnd())) * (burst ? 1.25 : 1) * (0.6 + 0.4 * wdeep);
     const back = (rnd() - 0.75) * wv * 0.22;
@@ -232,10 +253,11 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
       0.012 + rnd() * rnd() * 0.04 * (0.5 + wdeep), 0);
   }
   // (the water the tyre pushes aside: a low fan of torn sheets out from the wheel)
-  function sheet() {
-    const sp = (1.2 + wv * (0.1 + 0.1 * rnd())) * (0.6 + 0.4 * wdeep);
-    put(wx + (rnd() - 0.5) * 0.3, wy + 0.05, wz + (rnd() - 0.5) * 0.3,
-      cvx * 0.4 + wox * sp + (rnd() - 0.5), sp * (0.35 + 0.45 * rnd()), cvz * 0.4 + woz * sp + (rnd() - 0.5),
+  // (`crown`: as a wheel hits the water, a wall of it thrown up round the tyre's front and sides, steeper and higher)
+  function sheet(crown) {
+    const sp = (1.2 + wv * (0.1 + 0.1 * rnd())) * (0.6 + 0.4 * wdeep), ahead = crown ? (rnd() - 0.2) * 0.5 : 0;
+    put(wx + (rnd() - 0.5) * 0.3 + cfx * ahead, wy + 0.05, wz + (rnd() - 0.5) * 0.3 + cfz * ahead,
+      cvx * (crown ? 0.55 : 0.4) + wox * sp * (crown ? 0.55 : 1) + (rnd() - 0.5), sp * (crown ? 0.8 + 0.5 * rnd() : 0.35 + 0.45 * rnd()), cvz * (crown ? 0.55 : 0.4) + woz * sp * (crown ? 0.55 : 1) + (rnd() - 0.5),
       (0.3 + rnd() * 0.4) * (0.5 + 0.5 * wdeep), 1);
   }
   // (a billow of the chasing spray: from behind the tyre, at most of the car's own speed, a little outwards and up;
@@ -265,7 +287,7 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
     update(car, world, dt) {
       clock += dt;
       // (the clock is kept small for the card's sums: every hour it starts again, and what flies then is dropped)
-      if (clock > 3600) { clock = 0; last = -10; info.fill(-100); for (let i = 0; i < N; i++) info[i * 3 + 1] = 0; aInfo.clearUpdateRanges?.(); aInfo.needsUpdate = true; }
+      if (clock > 3600) { clock = 0; last = -10; wkt.fill(-100); wetAt.fill(-100); info.fill(-100); for (let i = 0; i < N; i++) info[i * 3 + 1] = 0; aInfo.clearUpdateRanges?.(); aInfo.needsUpdate = true; }
       U.uTime.value = clock;
       if (car && px && detail > 0 && !car.airborne && !car.onHigh) wheels(car, world, dt);
       if (hi >= lo) {
@@ -276,8 +298,43 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
         lo = N; hi = -1; last = clock;
       }
       points.visible = clock - last < TRAIL_LIFE + 0.1;
+      wakeOut();
     },
   };
+
+  // a wheel's place for its wake (in water now: `wet`); a new kept place every WAKE_STEP, or after a jump of the car
+  function track(w, x, z, wet) {
+    const o = w * WK;
+    if (wet) wetAt[w] = clock;
+    if (clock - wetAt[w] > WAKE_LIFE) { wkt[o] = -100; return; }
+    const none = wkt[o] < -50, jump = !none && Math.abs(x - wkx[o]) + Math.abs(z - wkz[o]) > 6;
+    if (none || jump || clock - wkt[o + 1] >= WAKE_STEP) {
+      for (let j = WK - 1; j > 1; j--) { wkx[o + j] = wkx[o + j - 1]; wkz[o + j] = wkz[o + j - 1]; wkt[o + j] = wkt[o + j - 1]; wkj[o + j] = wkj[o + j - 1]; }
+      if (none || jump) { wkx[o + 1] = x; wkz[o + 1] = z; wkt[o + 1] = clock; wkj[o + 1] = 0; }
+      else { wkx[o + 1] = wkx[o]; wkz[o + 1] = wkz[o]; wkt[o + 1] = wkt[o]; wkj[o + 1] = wkj[o]; }
+    }
+    wkx[o] = x; wkz[o] = z; wkt[o] = clock; wkj[o] = 1;
+  }
+  // the wakes to the ground's program: each wheel's places oldest first, each with its age, and the box round them
+  function wakeOut() {
+    const U4 = DAMP.wake.value, box = DAMP.wbox.value;
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (let w = 0; w < 4; w++) {
+      const o = w * WK;
+      for (let j = 0; j < WK; j++) {
+        const i = (o + WK - 1 - j) * 4, age = clock - wkt[o + j];
+        const alive = wkt[o + j] > -50 && age < WAKE_LIFE;
+        if (!alive) { U4[i + 2] = 99; U4[i + 3] = 0; continue; }
+        const x = wkx[o + j], z = wkz[o + j];
+        U4[i] = x; U4[i + 1] = z; U4[i + 2] = age;
+        // (joined to the older place only when that one is kept too, and never across from another wheel's)
+        U4[i + 3] = j < WK - 1 && wkj[o + j] && wkt[o + j + 1] > -50 && clock - wkt[o + j + 1] < WAKE_LIFE ? 1 : 0;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      }
+    }
+    if (x1 >= x0) { box.set(x0 - 1.2, z0 - 1.2, x1 + 1.2, z1 + 1.2); wakeOn = true; }
+    else if (wakeOn) { box.set(1, 1, -1, -1); wakeOn = false; }
+  }
 
   function wheels(car, world, dt) {
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw), sx = Math.cos(car.yaw), sz = Math.sin(car.yaw);
@@ -291,6 +348,7 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
       const surf = groundOf(world, x, z), d = depth(x, z, surf), deep = d[0], fine = d[1];
       const spin = Math.min(9, Math.abs((w < 2 ? car.slipVF : car.slipVR) || 0)), wetness = Math.max(deep, 0.45 * fine);
       wx = x; wz = z; wdeep = deep; wox = sx * side; woz = sz * side;
+      track(w, x, z, deep > 0.04);
       let yy = NaN;
       // a driven wheel that spins in water throws it back from under itself in a tail, standing still too (he:
       // "if wheelspin, something needs to be thrown out under the wheels as well? so rwd cars from rear")
@@ -338,10 +396,10 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
       wy = yy;
       // (the wheel's own way out: away from the car, and a rear wheel's a little more behind it)
       if (deep > 0.15 && was[w] <= 0.15) for (let n = Math.round(BURST * deep * fast * k); n > 0; n--) drop(true);
-      if (deep > 0.15 && was[w] <= 0.15) for (let n = Math.round(4 * deep * fast * k); n > 0; n--) sheet();
+      if (deep > 0.15 && was[w] <= 0.15) for (let n = Math.round(6 * deep * fast * k); n > 0; n--) sheet(true);
       was[w] = deep;
       owed[w * 8 + 2] += SHEETS * deep * fast * k * dt;
-      while (owed[w * 8 + 2] >= 1) { owed[w * 8 + 2] -= 1; sheet(); }
+      while (owed[w * 8 + 2] >= 1) { owed[w * 8 + 2] -= 1; sheet(false); }
       owed[w * 8] += DROPS * deep * fast * k * dt;
       owed[w * 8 + 1] += MIST * Math.max(deep, 0.35 * fine * Math.min(1, v / 25)) * fast * k * dt;
       let most = 10;

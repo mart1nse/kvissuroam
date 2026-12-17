@@ -898,7 +898,8 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           // (the dapple: a lit fleck where shade lies round it takes more of the sun, warmer, and the shade there less of the
           // sky, so the leaves' pattern on the road stands out as in a wood; nothing on open ground lit all round. See DAPPLE)
-          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+          // (a computer's alone: a phone's program goes without the lines, its card's registers too)
+          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF ) && ${TOUCH ? 0 : 1}
           if (uDapple.x > 0.0) {
             vec4 gSc = vDirectionalShadowCoord[0];
             gSc.xyz /= gSc.w;

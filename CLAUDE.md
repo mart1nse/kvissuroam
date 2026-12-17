@@ -233,7 +233,7 @@ enough to make that happen at DRIVE.
   drawing ...)"): a building one by the queue's job label of its longest step (or a car to the card, the warmer, pictures
   ahead), a drawing one by its new shaders or pictures. And a move of over 400 m while driving (START, H, a track's button
   from across the town) keeps GETTING READY over the building the new spot queued, 6 s at most, and draws the scene round
-  the car at its end on a computer (`place` in `src/main.js`): its map squares were built for 3 s after it had gone. A frame rate that hops all the time (four or more
+  the car at its end, phones too (`place` in `src/main.js`): its map squares were built for 3 s after it had gone. A frame rate that hops all the time (four or more
   of the last 120 frames late) is shown as an uneven frame rate, not as hitches (26 Nov: a phone on HIGH read 5364
   hitches in 5 minutes), with the frames of 29 ms and more dropped meanwhile counted and named beside it (26 Nov: a Mac at 60 Hz
   felt constant short hitches while the line said "uneven 41% · no hitches"); `node tools/hitches-test.mjs` holds the rule. Work done on the

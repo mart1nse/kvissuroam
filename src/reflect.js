@@ -152,6 +152,16 @@ uniform float envMapFade;
   // of the roof) does not have the fade": the rough parts, dirt and matt trim over 0.5, stepped), the soft light too.
   HOOK.fade = true;
   physHook();
+  // And every standard material too (Martin, 17 Dec 2026, a recording of the bZ4X at speed in the Pirita woods: "it feels
+  // as if the roof mirror does not have the fade between frames"): a kit car's black roof, pillars, trim and lamps are
+  // the shared palette material (`pal` in src/cars/models/kit.js), a standard one, whose `darkglass` is a mirror, and only
+  // the physical hook had the fade, so the bZ4X's whole black roof stepped four times a second. The same function for
+  // all, so one program stays one; a material with a hook of its own keeps it. The world's few standard materials (the
+  // parked cars, Rapla's posts and wraps, Audru's rails) fade with them, as they should.
+  THREE.MeshStandardMaterial.prototype.onBeforeCompile = function standardFade(shader) {
+    shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
+    shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
+  };
 }
 
 // The fade for a material with a hook of its own that reads the environment (the map's buildings, whose glass

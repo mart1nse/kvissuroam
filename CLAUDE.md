@@ -608,6 +608,17 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   own colour showing through more there (at Pirita only within 30 m of a wood, `openNear`: the lap runs past gardens);
   the tarmac, the gravel and a deck keep none, the blades stand over it. The look's `wfloor` (FLOOR TO THE TRACK, 1; 0
   the floor in the woods alone). A uniform and the mask's second channel: no picture or program more.
+  And the edges between grass, gravel and tarmac blended, every page with the richer look (`EDGES` in `src/world/terrain.js`;
+  `?edges=0`; Martin, 17 Dec 2026, at Pirita-Kose: grass feeding into the tarmac "a touch longer", the litter on it "without
+  the grass itself", the grass reaching onto the gravel, "sand and stones fall over the tarmac line and get less and less",
+  and no grass "between the gravel and tarmac"): one read of the road picture at a mipmap level some 2.4 m across, one at
+  1.2 m, and for points near gravel the slope of the second and two reads of the picture itself, one towards the tarmac and
+  one away: tarmac one way and gravel the other is a gap (gravel laid there), gravel towards the tarmac and grass the other
+  way is tarmac outside a strip of gravel (gravel there too, no gloss). Then tufts of the grass's side over the gravel's
+  edge with the wood floor's litter, sand drifts and the gravel picture's own stones over the tarmac thinning into it, and
+  on tarmac with no gravel by it the grass and the litter over its last half metre. Nothing past 95 m or along a kerbed
+  street. Lines in the ground's program behind a define: no program, picture or piece more. Screen-space differences
+  (`dFdx`) of the blurred read were tried for the side and drew blocks the size of its texels.
 - The air photo's own tree shadows lifted round the tracks (`python3 tools/race/rapla-shadows.py`, once, in the tiles; he,
   16 Dec 2026: "the bottom layer picture has the tree shades as dark patches on the ground ... fairly pronounced"): the
   photo was flown at midday, so the woods threw dark bands north of every edge onto the clearing, the paddock and the

@@ -26,6 +26,14 @@ const SUN = sunDirection();
 // dont even need dampness here": the gloss and the sun's streak and the tarmac's own history, with no film, dew or damp
 // picture there, so nothing of it mirrors)
 const RICH = (RICH_LOOK || RICH_TOWN) && !(typeof location !== 'undefined' && /[?&]sheen=0/.test(location.search));
+// The edges between grass, gravel and tarmac blended (Martin, 17 Dec 2026, at Pirita-Kose: "lets try to tackle the various
+// transitions aswell ... let the grass feed into the tarmac a touch longer ... the needle litter etc can follow on onto the
+// tarmac a bit without the grass itself ... a smoother transition from grass to gravel, make the grass reach a bit further
+// on the gravel with fade out ... have some of the sand and stones fall over the tarmac line and get less and less ... in
+// some cases the grass is shown between the gravel and tarmac"). Lines in the ground's own program behind a define (one
+// program a page, as before): one more read of the road picture a pixel, a level of its mipmaps some 2.4 m across, says
+// how near the tarmac and the gravel are; nothing past 95 m, nothing along a kerbed street. `?edges=0` the hard edges.
+const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(location.search));
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 export const SHEEN_RICH = RICH;          // (the velodrome's own track takes the same, src/world/tln/velosheen.js)
 // Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
@@ -305,7 +313,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -330,6 +338,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         diffuseColor.rgb *= mix(1.0, (dA * 0.75 + dB * 0.55) * 1.02, k * 0.85);
         #ifdef USE_MASK
           vec2 suv = vSuv;
+          #ifdef EDGE_BLEND
+            vec3 g0 = diffuseColor.rgb;          // (the photo before any paving: the grass that reaches over the tarmac's edge)
+          #endif
           vec4 mk = texture2D(uMask, suv);
           vec4 rd = texture2D(uRoad, suv);
           vec4 tn = texture2D(uTone, suv);
@@ -347,6 +358,47 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float lfar = smoothstep(40.0, 160.0, length(vViewPosition));
           float loose = smoothstep(0.44 - 0.2 * lfar, 0.56 - 0.18 * lfar, rd.b) * (1.0 - road);
           float stone = smoothstep(0.4, 0.6, tn.b) * road;
+          #ifdef EDGE_BLEND
+            // (the edges, EDGES at the top: rB is the road picture some 2.4 m across, so rB.r rises over the metre or so
+            // either side of the tarmac's edge and rB.b over the gravel's; eN and eM a fine and a broad noise, 0 to 1)
+            // (rN the same some 1.2 m across; the way to the tarmac is the slope of rN's tarmac, and two reads of the picture
+            // itself, one that way and one the other, say what lies on either side: tarmac one way and gravel the other is a
+            // gap between them, gravel towards the tarmac and grass the other way is outside a strip of gravel)
+            float eTufG = 0.0, eSpill = 0.0, eTuft = 0.0, eLit = 0.0, eOnGrav = 0.0, eN = 0.0, eGap = 0.0, eOut = 0.0;
+            float eK = 1.0 - smoothstep(55.0, 95.0, dist);
+            if (eK > 0.0) {
+              float eLod = max(0.0, log2(2.4 * float(textureSize(uRoad, 0).x) / max(uSec.z, 1.0))), eL1 = max(0.0, eLod - 1.0);
+              vec4 rB = textureLod(uRoad, suv, eLod), rN = textureLod(uRoad, suv, eL1);
+              float noKb = (1.0 - smoothstep(0.12, 0.35, rB.g)) * (1.0 - gDeck) * (1.0 - stone);
+              eN = texture2D(uDetail, vWxz * 0.013 + 0.17).r * 1.6 + texture2D(uDetail, vWxz * 0.05 + 0.4).r * 0.4 - 1.0;
+              float eM = texture2D(uDetail, vWxz * 0.0035 + 0.61).r * 2.0 - 1.0;
+              if (rB.b > 0.02 && noKb > 0.0) {
+                float um = 1.0 / max(uSec.z, 1.0);
+                vec2 sl = vec2(textureLod(uRoad, suv + vec2(0.8 * um, 0.0), eL1).r, textureLod(uRoad, suv + vec2(0.0, 0.8 * um), eL1).r) - rN.r;
+                vec2 nT = sl / max(length(sl), 1e-5);
+                vec4 pT = textureLod(uRoad, suv + nT * (0.9 + 0.4 * eN) * um, 0.0), pG = textureLod(uRoad, suv - nT * (0.3 + 0.45 * eN) * um, 0.0);
+                float towT = smoothstep(0.35, 0.6, pT.r), towG = smoothstep(0.35, 0.6, pT.b), backG = smoothstep(0.35, 0.6, pG.b), backGrass = (1.0 - smoothstep(0.35, 0.6, pG.r)) * (1.0 - backG);
+                float hasDir = smoothstep(0.004, 0.02, length(sl));
+                // grass left between the gravel and the tarmac: gravel there
+                eGap = (1.0 - road) * (1.0 - loose) * (1.0 - smoothstep(0.45, 0.65, mk.r)) * towT * backG * hasDir * noKb * eK;
+                // tarmac left outside a strip of gravel, between it and the grass: gravel there too
+                eOut = road * (1.0 - loose) * towG * backGrass * hasDir * noKb * eK;
+                loose = max(loose, max(eGap, eOut));
+                // the grass reaching onto the gravel on its grass side, in tufts that thin out over it (half the gravel
+                // there: the photo under it is the gravel's own shade; the wood's floor lays its litter over the rest)
+                float gSide = loose * backGrass * (1.0 - smoothstep(0.55, 0.92, rN.b)) * noKb;
+                eTufG = eK * smoothstep(0.2, 0.8, gSide * (0.45 + 0.8 * eN) + 0.35 * (eM - 0.5));
+                loose *= 1.0 - 0.45 * eTufG;
+              }
+              eOnGrav = loose * eK * noKb;
+              float onRoad = road * (1.0 - eOut);
+              // sand and stones over the tarmac where gravel lies beside it, less and less into the road
+              eSpill = onRoad * smoothstep(0.02, 0.42, rB.b) * (1.0 - smoothstep(0.6, 0.95, rB.r * (1.0 - rB.b))) * noKb * eK;
+              // the grass over the tarmac's edge where no gravel is, and the litter a little further on
+              eLit = onRoad * (1.0 - smoothstep(0.5, 0.94, rB.r)) * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
+              eTuft = smoothstep(0.42, 0.78, eLit * (0.5 + 0.85 * eN) + 0.25 * (eM - 0.5));
+            }
+          #endif
           // tarmac: the shade and warmth come from what this road looks like in the aerial photo,
           // the grain is generated, and painted lines and light patches of the photo stay readable
           float grain = texture2D(uDetail, vWxz * 2.3).r;
@@ -400,6 +452,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           float fromMid = (1.0 - rd.b) * gw + 0.06 * (dB - 0.5);
           float fromRut = mix(abs(fromMid - 0.8), abs(abs(fromMid - gw * 0.25) - 0.8), lanes);
           float rut = 0.55 * rutted * mix(1.0, 0.6, lanes) * (1.0 - smoothstep(0.17, 0.36, fromRut)) * (1.0 - smoothstep(60.0, 140.0, dist));
+          #ifdef EDGE_BLEND
+            rut *= 1.0 - max(eGap, eOut);                   // (no wheel track along the gravel laid in a gap)
+          #endif
           // (0.55: the tracks on gravel and earth half as strong as they were, Martin 23 Nov 20:15 "reduce the effect
           // of tyre marks on gravel")
           vec4 gA = texture2D(uGravel, vWxz / ${GRAVEL_TILE.toFixed(2)});
@@ -416,11 +471,31 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           vec3 earth = vec3(0.2, 0.135, 0.03) * mix(0.86, 1.1, dB) * (0.76 + 0.48 * gGrain) * mix(1.0, gLit, k * 0.25);
           earth = mix(earth, vec3(0.12, 0.08, 0.018) * (0.9 + 0.2 * gGrain), rut * 0.75);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(gravel, earth, dirt), 0.88 * loose);
+          #ifdef EDGE_BLEND
+            float eCov = eOut;                   // (no tarmac's gloss where gravel was laid over it)
+            if (eSpill > 0.0) {
+              // sand in drifts thinning out, and single stones (the gravel picture's own) further than the sand
+              float sN = texture2D(uDetail, vWxz * 0.021 + 0.43).r * 2.0 - 1.0;
+              float sand = smoothstep(0.25, 0.8, eSpill * (0.35 + 0.8 * sN + 0.35 * eN));
+              float peb = smoothstep(0.07, 0.15, abs(gA.g - 0.5)) * smoothstep(0.08, 0.35, eSpill * (0.4 + 0.9 * eN));
+              eCov = max(0.75 * sand, 0.92 * peb);
+              diffuseColor.rgb = mix(diffuseColor.rgb, gravel * mix(1.0, 0.9, sand), eCov);
+            }
+          #endif
           // grass: blades and clumps on whatever is left
           float soft = (1.0 - smoothstep(0.3, 0.5, max(rd.r, mk.r))) * (1.0 - smoothstep(0.38, 0.5, rd.b)) * (1.0 - gDeck);
           float blades = texture2D(uDetail, vWxz * vec2(4.3, 1.1)).r * texture2D(uDetail, vWxz.yx * vec2(3.7, 0.9) + 0.37).r;
           float green = smoothstep(0.0, 0.06, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) + 0.03);
           diffuseColor.rgb *= mix(1.0, 0.72 + 1.3 * blades, soft * green * k);
+          #ifdef EDGE_BLEND
+            if (eTuft > 0.0) {
+              // (the photo's own colour there, drawn towards a quiet green where the photo shows the road's grey)
+              float gl = dot(g0, vec3(0.333));
+              vec3 gc = mix(g0, gl * vec3(0.92, 1.1, 0.74), 0.45) * (0.72 + 1.3 * blades);
+              diffuseColor.rgb = mix(diffuseColor.rgb, gc, 0.88 * eTuft);
+              eCov = max(eCov, eTuft);
+            }
+          #endif
           #ifdef RICH_SHEEN
           if (uWoodRect.z > 0.0) {
             // (the wood's floor over the photo, WOOD at the top: needles, leaves, moss and twigs near the camera, in
@@ -440,7 +515,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             mw *= smoothstep(-0.01, 0.04, diffuseColor.g - diffuseColor.b);     // (grass, green or dry: not a grey yard)
             if (mw > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, fieldLitter(diffuseColor.rgb, vWxz, dist), mw);
             float wo = min(1.0, wm.g * uWoodOpen) * (1.0 - wm.r);
-            float wd = (wm.r + wo) * (1.0 - paved) * (1.0 - loose) * (1.0 - gDeck) * uWoodRect.w;
+            float wOff = (1.0 - paved) * (1.0 - loose);
+            #ifdef EDGE_BLEND
+              // (the litter carried on over the gravel and a little onto the tarmac, in patches that thin out)
+              wOff = max(wOff, max(max(eTuft, 0.9 * eTufG), max(0.45 * eOnGrav, 0.5 * eLit) * smoothstep(0.25, 0.7, eN + 0.35 * eLit)));
+            #endif
+            float wd = (wm.r + wo) * wOff * (1.0 - gDeck) * uWoodRect.w;
             wd *= 1.0 - smoothstep(45.0, 95.0, dist);
             if (wd > 0.0) {
               vec3 fa = texture2D(uWoodFloor, vWxz / 4.0).rgb, fb = texture2D(uWoodFloor, mat2(0.8, 0.6, -0.6, 0.8) * vWxz / 6.7 + 0.31).rgb;
@@ -464,6 +544,9 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // (a thin film over all the tarmac, the look's \`film\`, and the evening's dew on the grass, \`dew\`)
             gFilm = paved * (1.0 - 0.6 * stone) * (0.6 + 0.8 * (grain - 0.5));
             gDew = soft * green * (1.0 - paved);
+            #ifdef EDGE_BLEND
+              gWet *= 1.0 - eCov; gTar *= 1.0 - eCov; gFilm *= 1.0 - eCov;
+            #endif
             if (uDampRect.z > 0.0) {
               // (damp patches and puddles, DAMP at the top)
               vec2 duv = (vWxz - uDampRect.xy) * uDampRect.z;

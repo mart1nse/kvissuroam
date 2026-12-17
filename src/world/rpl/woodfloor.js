@@ -174,12 +174,95 @@ function floorTexture() {
   return { tex, mean: new THREE.Vector3(lin(mr), lin(mg), lin(mb)) };
 }
 
+// the open field's floor, 3 m a side (Martin, 17 Dec 2026, of the open grass by the tracks: "is there some other nice
+// litter types that could exist also on open grass fields?", then "make them look really real life like and beautiful,
+// photorealistic, but still fitting into the surrounding"): seen from above, the living blades over dark gaps, last
+// summer's dry thatch lying in tufts, clover, frayed moss, a few blown leaves and small stones. Read by the ground's
+// program as a multiplier of the photo's colour (its mean is handed over), as the wood's floor is. Its alpha is the
+// seed heads and the last flowers, small dots that the program colours and lets show only in some stretches. Made once
+// for the page as data (a canvas would wipe the colour wherever its alpha is 0); 512 px, a phone's 256.
+function meadowTexture(N = 512) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'), r = rng(31), S = N / 512;
+  g.scale(S, S);
+  g.fillStyle = '#3a3a1e'; g.fillRect(0, 0, 512, 512);
+  const wrap = (fn) => { for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) fn(dx, dy); };
+  const stroke = (x, y, a, l, w, col, bend = 0) => wrap((dx, dy) => {
+    g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x + dx, y + dy);
+    g.quadraticCurveTo(x + dx + Math.cos(a + bend) * l * 0.5, y + dy + Math.sin(a + bend) * l * 0.5, x + dx + Math.cos(a) * l, y + dy + Math.sin(a) * l); g.stroke();
+  });
+  // the soil and the shade under the sward: soft darker and paler blotches
+  for (let k = 0; k < 36; k++) { const x = r() * 512, y = r() * 512, R = 20 + r() * 60, c = r() < 0.55 ? 'rgba(18,16,6,0.28)' : 'rgba(96,90,52,0.2)'; wrap((dx, dy) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, R, 0, 7); g.fill(); }); }
+  // living blades seen from above: short thin strokes in many greens, crowded
+  for (let k = 0; k < 9000; k++) {
+    const x = r() * 512, y = r() * 512, a = r() * 7, l = 4 + r() * 9;
+    stroke(x, y, a, l, 0.8 + r() * 0.7, `hsl(${68 + r() * 34},${28 + r() * 26}%,${18 + r() * 20}%)`, (r() - 0.5) * 0.6);
+  }
+  // last summer's dry thatch: pale straw blades lying flat in tufts, radiating from where the tuft stood
+  // (small and soft: a tuft of the sward lain over, a hand's width, never a star)
+  for (let t = 0; t < 110; t++) {
+    const cx = r() * 512, cy = r() * 512, n = 6 + Math.floor(r() * 12), lean = r() * 7;
+    for (let k = 0; k < n; k++) {
+      const a = lean + (r() - 0.5) * 1.2, l = 6 + r() * 12, x = cx + (r() - 0.5) * 10, y = cy + (r() - 0.5) * 10;
+      stroke(x, y, a, l, 0.8 + r() * 0.5, `hsla(${38 + r() * 12},${20 + r() * 16}%,${32 + r() * 14}%,0.8)`, (r() - 0.5) * 0.7);
+    }
+  }
+  // and loose straw between them
+  for (let k = 0; k < 1600; k++) stroke(r() * 512, r() * 512, r() * 7, 3 + r() * 8, 0.7, `hsla(${36 + r() * 14},${14 + r() * 16}%,${30 + r() * 14}%,0.75)`, (r() - 0.5) * 0.5);
+  // clover: trefoils in a cooler, deeper green, in a few drifts
+  for (let c = 0; c < 7; c++) {
+    const x0 = r() * 512, y0 = r() * 512, R = 18 + r() * 30;
+    for (let k = 0; k < 40 + r() * 50; k++) {
+      const rr = R * Math.sqrt(r()), an = r() * 7, x = x0 + Math.cos(an) * rr, y = y0 + Math.sin(an) * rr, s = 1.6 + r() * 1.4, rot = r() * 7;
+      const col = `hsl(${96 + r() * 18},${30 + r() * 16}%,${22 + r() * 12}%)`;
+      wrap((dx, dy) => { g.fillStyle = col; for (let l = 0; l < 3; l++) { const la = rot + l * 2.094; g.beginPath(); g.arc(x + dx + Math.cos(la) * s, y + dy + Math.sin(la) * s, s, 0, 7); g.fill(); } });
+    }
+  }
+  // frayed moss in the sward's low places
+  for (let k = 0; k < 6; k++) {
+    const x0 = r() * 512, y0 = r() * 512, R = 10 + r() * 18;
+    for (let n = 0; n < R * R * 1.4; n++) {
+      const rr = R * Math.pow(r(), 0.7), an = r() * 7, px = (x0 + Math.cos(an) * rr + 512) % 512, py = (y0 + Math.sin(an) * rr * 0.8 + 512) % 512;
+      g.fillStyle = `hsla(${70 + r() * 20},${32 + r() * 18}%,${20 + r() * 14}%,0.75)`; g.fillRect(px, py, 1.5, 1.5);
+    }
+  }
+  // a few blown leaves and small stones
+  for (let k = 0; k < 16; k++) { const x = r() * 512, y = r() * 512, sz = 3 + r() * 3; g.fillStyle = r() < 0.3 ? `hsl(${40 + r() * 10},${45 + r() * 15}%,${38 + r() * 10}%)` : `hsl(${18 + r() * 14},${35 + r() * 15}%,${22 + r() * 10}%)`; g.beginPath(); g.ellipse(x, y, sz, sz * 0.6, r() * 3, 0, 7); g.fill(); }
+  for (let k = 0; k < 22; k++) {
+    const x = r() * 512, y = r() * 512, sz = 1.6 + r() * 2.6, gr = 40 + r() * 22;
+    g.fillStyle = `hsl(35,6%,${gr - 18}%)`; g.beginPath(); g.ellipse(x + 0.8, y + 0.8, sz, sz * 0.75, 0, 0, 7); g.fill();
+    g.fillStyle = `hsl(${30 + r() * 20},${4 + r() * 6}%,${gr}%)`; g.beginPath(); g.ellipse(x, y, sz, sz * 0.75, r() * 3, 0, 7); g.fill();
+  }
+  const d = g.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N * 4);
+  out.set(d);
+  // the seed heads and the last flowers: small round dots in the alpha alone, in loose groups
+  for (let i = 3; i < out.length; i += 4) out[i] = 0;
+  const dot = (x, y, R) => {
+    for (let yy = Math.floor(y - R - 1); yy <= y + R + 1; yy++) for (let xx = Math.floor(x - R - 1); xx <= x + R + 1; xx++) {
+      const v = Math.max(0, Math.min(1, R + 0.5 - Math.hypot(xx - x, yy - y)));
+      const j = ((((yy % N) + N) % N) * N + (((xx % N) + N) % N)) * 4 + 3;
+      out[j] = Math.max(out[j], Math.round(v * 255));
+    }
+  };
+  for (let c = 0; c < 26; c++) {
+    const x0 = r() * N, y0 = r() * N, R = (8 + r() * 26) * S;
+    for (let k = 0; k < 3 + r() * 9; k++) { const rr = R * Math.sqrt(r()), an = r() * 7; dot(x0 + Math.cos(an) * rr, y0 + Math.sin(an) * rr, (1 + r() * 1.6) * Math.max(S, 0.6)); }
+  }
+  let mr = 0, mg = 0, mb = 0;
+  for (let i = 0; i < d.length; i += 16) { mr += d[i]; mg += d[i + 1]; mb += d[i + 2]; }
+  const n = d.length / 16, lin = (c) => Math.pow(c / n / 255, 2.2);
+  const tex = new THREE.DataTexture(out, N, N, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+  return { tex, mean: new THREE.Vector3(lin(mr), lin(mg), lin(mb)) };
+}
+
 // trees: flat [x, z, ...] of the woods' stems; distTo(x, z): metres to the nearer lap; ok(x, z): ground free for plants
 // grid: where the wood is, worked out before (Tallinn's Pirita-Kose lap: tools/race/pirita-woods.py), { wood: a byte a
 // 4 m cell, NC cells a side from centre - size / 2, mask: a picture the ground reads, red where the wood is }; trees are
 // then not looked at. sq: metres of a piece's square (a long lap's floor in fewer, larger pieces). openNear: metres from
 // a wood the floor reaches over open ground (to the track wherever the lap is near, Rapla's clearing).
-export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity }) {
+export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 75, phone = false, centre, size = 900, grid = null, sq = 64, send = null, openNear = Infinity, fieldReach = phone ? 64 : 80 }) {
   // where the wood is: a 4 m grid of cells within 7 m of a stem
   const C = 4, half = size / 2, NC = grid ? grid.NC : Math.ceil(size / C), cellOf = (x, z) => Math.floor((x - centre[0] + half) / C) + Math.floor((z - centre[1] + half) / C) * NC;
   const wood = grid ? grid.wood : new Uint8Array(NC * NC);
@@ -230,7 +313,14 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
         const d = distTo(x, z);
         if (d < reach) open = smooth(reach, reach - 15, d) * (openNear < 1e6 ? smooth(openNear, openNear * 0.5, dw[i]) : 1) * (0.5 + 0.5 * smooth(20, 0, dw[i]));
       }
-      px[i * 4] = isWood ? 255 : 0; px[i * 4 + 1] = Math.round(open * 255); px[i * 4 + 2] = 0; px[i * 4 + 3] = 255;
+      // (blue: the field litter over the open ground near the lap, wood or none: thatch, clover, worn earth,
+      // molehills and seed heads, the ground's program; Martin, 17 Dec 2026)
+      let field = 0;
+      if (!isWood) {
+        const x = centre[0] - half + ((i % NC) + 0.5) * C, z = centre[1] - half + (Math.floor(i / NC) + 0.5) * C;
+        field = smooth(fieldReach, fieldReach - 20, distTo(x, z));
+      }
+      px[i * 4] = isWood ? 255 : 0; px[i * 4 + 1] = Math.round(open * 255); px[i * 4 + 2] = Math.round(field * 255); px[i * 4 + 3] = 255;
       if ((i & 4095) === 0 && jobs.late()) yield;
     }
     g2.putImageData(img, 0, 0);
@@ -358,10 +448,12 @@ export function* buildWoodFloor(group, world, { trees, kit, distTo, ok, reach = 
   }
   // the floor over the photo
   if (!SHARED.fl) { SHARED.fl = floorTexture(); yield; jobs.upload(SHARED.fl.tex); send?.(SHARED.fl.tex); yield; }
-  const fl = SHARED.fl;
+  if (!SHARED.fm) { SHARED.fm = meadowTexture(phone ? 256 : 512); yield; jobs.upload(SHARED.fm.tex); send?.(SHARED.fm.tex); yield; }
+  const fl = SHARED.fl, fm = SHARED.fm;
   const mask = new THREE.CanvasTexture(cv); mask.flipY = false; mask.minFilter = THREE.LinearFilter; mask.generateMipmaps = false;
   jobs.upload(mask); send?.(mask); yield;
   WOOD.tex.value = mask; WOOD.floor.value = fl.tex; WOOD.mean.value.copy(fl.mean);
+  WOOD.meadow.value = fm.tex; WOOD.mmean.value.copy(fm.mean); WOOD.ok.value = 1;
   WOOD.rect.value.set(centre[0] - half, centre[1] - half, 1 / (NC * C), 1);
   // (the mask and its frame ride along unlisted, so a page with several floors can put each in place: trackwoods.js)
   return Object.defineProperty({ ferns: fern.length / 4, berry: berry.length / 4, scrub: scrub.length / 4, logs: logs.length / 4 }, 'own', { value: { mask, rect: WOOD.rect.value.clone() } });

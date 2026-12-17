@@ -1103,7 +1103,19 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the velodrome in one area; Tartu: Toomemägi and Majoraadi, whose park woods count at 3 stems in 20 by 20 m and 8 to 10 m
   from a house; Pärnu: the Audru circuit and its rallycross), each baked by `python3 tools/race/track-woods.py <area>`,
   all built in the garage; the ground reads one mask, so the area the car is in puts its own there (a uniform's value).
-  The drag strip has none: no wood within 180 m, and its sides' tall grass hides a floor. A new lap gets a line in both.
+  The drag strip's area (`drag`) has no wood: only the field litter below. A new lap gets a line in both.
+  And the open fields near every lap have a floor of their own (Martin, 17 Dec 2026: "ülenurma and some audru parts did
+  not get the littering ... is there some other nice litter types that could exist also on open grass fields?", then
+  "add them also to velodrom inside and also to the tracksides where ever it makes sense ... photorealistic, but still
+  fitting into the surrounding"): the floor mask's blue (within 80 m of a lap, a phone's 64, no wood) and `fieldLitter`
+  (`FIELD_GLSL` in `src/world/terrain.js`, in the ground's program): broad stretches of pale thatch, deeper clover and
+  fresher sward from the noise sheet, bare worn earth here and there, molehills (one or none in a 9 m square, where
+  moles are), seed heads and the last flowers near the camera in some stretches, and the field's own picture near the
+  camera (`meadowTexture` in woodfloor.js: blades over dark gaps, small lain-over tufts of thatch, clover, moss, a few
+  leaves and stones; 512 px over 3 m, a phone's 256, its alpha the seed heads), at the photo's shade. A field of grass
+  laid by hand gets it with `fieldLitterOn(material)` and an `aField` weight on its geometry (the velodrome's field round
+  the pitch, none on the artificial turf; one program for all such). The look's `mfloor` (FIELD LITTER, 1). Rapla's
+  floor has it too. No piece, model or drawing more.
 
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other

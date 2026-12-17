@@ -6,7 +6,7 @@ import { createRoadPainter } from './roadtex.js';
 import { jobs } from '../jobs.js';
 import { cardOnly, cardOnlyPhoto } from './cardonly.js';
 import { warm } from '../warm.js';
-import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN } from '../city.js';
+import { DATA, RICH_LOOK, RICH_AUDRU, RICH_TOWN, RICH_TARTU } from '../city.js';
 // the standing water without the lamps' and arrows' lights (Martin, 15 Dec 2026 morning; at Rapla they came back the same
 // evening: "now that performance has been made better, perhaps lets bring back on rapla track the reflections of the led
 // lights on the ground (damp grass and tarmac)"; `?poollamps=0` without them there too)
@@ -34,6 +34,11 @@ const RICH = (RICH_LOOK || RICH_TOWN) && !(typeof location !== 'undefined' && /[
 // program a page, as before): one more read of the road picture a pixel, a level of its mipmaps some 2.4 m across, says
 // how near the tarmac and the gravel are; nothing past 95 m, nothing along a kerbed street. `?edges=0` the hard edges.
 const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(location.search));
+// Majoraadi's start is a narrow strip of tarmac with gravel paths on both sides, so the 2.4 m read saw gravel across
+// all of it and the sand and stones covered the whole road (Martin, 17 Dec 2026: "make an exceptiont majoraadi start on
+// the gravel to asphalt thing ... make this part a bit less severe"). Round the stage's tarmac start (its points 0 to
+// 35, src/race/raadi.json) the spill is read from the 1.2 m level and kept to a third: a constant of the one program.
+const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 export const SHEEN_RICH = RICH;          // (the velodrome's own track takes the same, src/world/tln/velosheen.js)
 // Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
@@ -359,7 +364,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
-    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}) } : {}) };
+    if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}) } : {}) };
     shader.uniforms.uRect = { value: overview || new THREE.Vector4() };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uSec;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;')
@@ -440,6 +445,10 @@ function groundMaterial(map, detail, overview, mask, top = null) {
               float onRoad = road * (1.0 - eOut);
               // sand and stones over the tarmac where gravel lies beside it, less and less into the road
               eSpill = onRoad * smoothstep(0.02, 0.42, rB.b) * (1.0 - smoothstep(0.6, 0.95, rB.r * (1.0 - rB.b))) * noKb * eK;
+              #ifdef EDGE_CALM
+              float eCalm = 1.0 - smoothstep(EDGE_CALM.z, EDGE_CALM.w, length(vWxz - EDGE_CALM.xy));
+              if (eCalm > 0.0) eSpill = mix(eSpill, 0.35 * onRoad * smoothstep(0.1, 0.6, rN.b) * (1.0 - smoothstep(0.6, 0.95, rN.r * (1.0 - rN.b))) * noKb * eK, eCalm);
+              #endif
               // the grass over the tarmac's edge where no gravel is, and the litter a little further on
               eLit = onRoad * (1.0 - smoothstep(0.5, 0.94, rB.r)) * (1.0 - smoothstep(0.06, 0.3, rN.b)) * noKb * eK;
               eTuft = smoothstep(0.42, 0.78, eLit * (0.5 + 0.85 * eN) + 0.25 * (eM - 0.5));

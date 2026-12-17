@@ -97,23 +97,41 @@ void main() {
   vec2 q = p * 0.6 + vec2(t * 0.011, -t * 0.008);
   vec2 warp = vec2(cn(q + vec2(t * 0.009, 0.0)), cn(q + vec2(5.2, 1.3 - t * 0.007))) - 0.5;
   vec2 pw = p + 1.1 * warp + vec2(t * 0.018, -t * 0.012);
+#ifdef CLOUD_LITE
+  float n0 = cn(pw), d = (0.5 * n0 + 0.25 * cn(pw * 2.03 + vec2(1.7, 9.2))) / 0.75;      // (fbm's two sizes, the first kept for the light)
+#else
   float d = fbm(pw);
+#endif
   // (the outline in big lobes too, not an ellipse: a coarse read of its own bends it)
   float lobe = cn(p * 0.7 + vec2(3.3, 7.1) + t * 0.004);
+#ifdef CLOUD_LITE
+  // (a phone: the strands only where a streak is, the creases from the billows read already, the light from one read
+  // towards the sun; 6 or 7 noise reads a pixel where there were 11, its card the limit with ~5 screens of sheets)
+  float strand = streak > 0.0 ? 1.0 - abs(2.0 * cn(vec2(pw.x * 1.4, pw.y * 7.0) + vec2(2.0, 8.0)) - 1.0) : 0.5;
+#else
   float strand = 1.0 - abs(2.0 * cn(vec2(pw.x * 1.4, pw.y * 7.0) + vec2(2.0, 8.0)) - 1.0);
+#endif
   float edge = ex + mix(0.8, 0.9, streak) * (0.5 - d) + 0.45 * (0.5 - lobe) + streak * 0.6 * (0.55 - strand) + bank * max(y, 0.0) * 0.7 * (0.5 - d);
   // (and nothing at the sheet's own borders, whatever the noise: a cut there showed as a straight line)
   float body = (1.0 - smoothstep(0.42, 0.78, edge)) * smoothstep(1.0, 0.78, 2.0 * max(abs(u), abs(y)));
   // (inside, billows and the darker creases between them; a streak's fine strands along its length, as the clips')
+#ifdef CLOUD_LITE
+  float fine = 0.5;
+#else
   float fine = cn(pw * 3.1 + vec2(4.0, 1.0));
+#endif
   float dens = body * smoothstep(0.3, 0.62, d + 0.18 * (fine - 0.5) + streak * 0.25 * (strand - 0.5));
   float a = min(0.95, dens * 1.5 * vA);
   if (a < 0.004) discard;
   // (lit from the sun's side: the coarse billows read a little towards the sun, thinner there means light comes in)
   vec2 so = normalize(vSunUv + vec2(0.0001)) * 0.22 * min(1.0, length(vSunUv) * 3.0 + 0.3);
+#ifdef CLOUD_LITE
+  float lit = clamp(0.5 + 2.7 * (n0 - cn(pw + so)) + 0.45 * y + 0.25 * (d - 0.5), 0.0, 1.0);
+#else
   float c1 = 0.67 * cn(pw) + 0.33 * cn(pw * 2.03 + vec2(1.7, 9.2));
   float c2 = 0.67 * cn(pw + so) + 0.33 * cn((pw + so) * 2.03 + vec2(1.7, 9.2));
   float lit = clamp(0.5 + 4.0 * (c1 - c2) + 0.45 * y + 0.25 * (d - 0.5), 0.0, 1.0);
+#endif
   // (the belly darker, a heap's most; the edges thin and bright against the sun)
   float belly = smoothstep(0.1, -0.45, y) * mix(0.3, 0.12, streak);
   vec3 col = uCol * (0.5 + 0.7 * lit - belly) * (0.8 + 0.4 * smoothstep(0.3, 0.8, d));

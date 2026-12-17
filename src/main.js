@@ -1947,11 +1947,12 @@ const barTo = (real, ceil, secs) => { if (window.__bar) window.__bar(real, ceil,
 // The loading screen goes only once its bar has run to its end, a quarter second (Martin, 16 Dec 2026: "occasionally the
 // game actually opens when the loading bar shows around 85% ... a very quick check and transition to 100% just a
 // millisecond before the garage opens"). What is under it goes on meanwhile.
-function finishBar(then) {
+function finishBar(then, own = false) {
   const L = $('#loading');
   if (L.classList.contains('hidden')) { then?.(); return; }
   barTo(100, 100, 0.12);
-  setTimeout(() => { L.classList.add('hidden'); then?.(); }, 330);
+  // (DRIVE pressed in the last moment of another bar: DRIVE's own bar keeps the screen, see driveBar)
+  setTimeout(() => { if (driveBarUp && !own) return; L.classList.add('hidden'); then?.(); }, 330);
 }
 async function boot() {
   // (another tab plays: nothing is loaded until CONTINUE HERE, or until that tab is closed and this one is in front)
@@ -3131,8 +3132,8 @@ function arriveReveal(ghost) {
 // few tenths of a second under the bar, nothing shown. `?drawround=0` without.
 const ROUND = !isTouch && params.get('drawround') !== '0';
 let rounded = false;
-function drawRound() {
-  if (!ROUND || rounded || !world.ready(car.x, car.z)) return;
+function drawRound(phoneToo = false) {
+  if (!(ROUND || (phoneToo && params.get('drawround') !== '0')) || rounded || !world.ready(car.x, car.z)) return;
   rounded = true;
   const t0 = performance.now(), cams = [];
   for (let i = 0; i < 4; i++) {
@@ -3169,14 +3170,18 @@ function settleBehindBar() {
   settling = done;
   // (what still held it at the cap, for a look in the console: `__settleBusy`)
   const busyNow = () => [jobs.pending > 0 && `jobs ${jobs.labels.slice(0, 4).join(', ')}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
-    terrain?.pending() > 0 && `ground ${terrain.pending()}`, !world.ready(car.x, car.z) && 'map square', parked?.busy && 'parked cars', stage?.prebuilding && 'majoraadi stage'].filter(Boolean);
+    terrain?.pending() > 0 && `ground ${terrain.pending()}`, !world.ready(car.x, car.z) && 'map square', parked?.busy && 'parked cars', stage?.prebuilding && 'majoraadi stage', sceneShaders !== true && 'shaders', still && warmGate && !warmedUp() && 'warm-up frames'].filter(Boolean);
   const look = () => {
     if (!settling) return;
     try {
       const now = performance.now();
       gaps.push(now - last); last = now;
       if (gaps.length > 10) gaps.shift();
-      const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy || stage?.prebuilding;
+      // (and the garage's DRIVE usable at once: every shader of the scene made ready and, where DRIVE would wait for
+      // them, the warm-up frames drawn; Martin, 17 Dec 2026: "the garage buttons should only be shown when they can
+      // actually be used")
+      const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy || stage?.prebuilding
+        || !shadersReady() || (still && warmGate && !warmedUp());
       if (busy) gaps.length = 0;
       const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
       const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
@@ -3620,6 +3625,69 @@ function startDriving(forced) {
   // longest 250 ms, 4 of them building; in the container 13 jobs were queued as the blur lifted, 41 jobs and 170
   // things held back from the picture 4 s later. (The garage's own DRIVE has its drone's swing behind the car.)
   if (arrival) { arrival = false; getReady(true); }
+  driveBar();
+}
+
+// DRIVE's own loading bar (Martin, 17 Dec 2026, his Xiaomi at Tallinn's velodrome with ?rich=1: 14 hitches in the
+// first 23 s after DRIVE, the longest 558 ms, 5 drawing, 4 graphics card or browser, 4 building; then "when clicking
+// drive, make sure to load as much as needed during drive loading bar (again better load here more than have hitches
+// when starting actually driving)"). What DRIVE puts in motion (a track picked in the garage moves the car there, its
+// map squares, the places round it and their pictures, the shaders DRIVE itself added) used to come under GETTING
+// READY with the car already driving. Now the loading screen stays over the road until all of it is in: the map under
+// the car, the queued building, the warmer's held things, the ground's sharp squares, a phone's pictures on their way
+// back to the card, three frames drawn there and ten even frames after them; then the scene round the car drawn once
+// each way (drawRound, phones too here), and the bar runs to its end. 15 s at most. Where nothing is left to do at
+// DRIVE (a computer's start, made ready behind the garage) no bar is shown at all. `?drivebar=0` the old way.
+const DRIVE_BAR = params.get('drivebar') !== '0';
+let driveBarOn = false, driveBarUp = false;
+function driveBar() {
+  if (!DRIVE_BAR || driveBarOn || document.documentElement.classList.contains('ghosted')) return;
+  const L = $('#loading'), t0 = performance.now(), CAP = 15000, gaps = [];
+  const busyNow = () => readyOn > 0 || jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z)
+    || (shrinker?.pending || 0) > 0 || drawnSincePlaced < 3 || gfx.switching || dropping || respawning;
+  let shown = false, last = t0, frames = 0, round = false;
+  driveBarOn = true;
+  const show = () => {
+    shown = true; driveBarUp = true;
+    L.classList.add('settle');
+    $('#loadmsg').textContent = 'Getting the road ready…';
+    barTo(8, 96, CAP / 1000);
+    L.classList.remove('hidden');
+    input.enable(false);
+    audio.setBackground?.(true);
+  };
+  const end = () => {
+    driveBarOn = false;
+    if (!shown) return;
+    driveBarUp = false;
+    finishBar(() => {
+      L.classList.remove('settle');
+      if (mode === 'drive') input.enable(true);
+      audio.setBackground?.(document.hidden || tabAside);
+    }, true);
+  };
+  const look = () => {
+    try {
+      if (mode !== 'drive') { end(); return; }
+      const now = performance.now();
+      frames++;
+      gaps.push(now - last); last = now;
+      if (gaps.length > 10) gaps.shift();
+      const busy = busyNow();
+      // (the first two frames tell: a DRIVE that set nothing in motion shows no bar)
+      // (on a computer only for a DRIVE that moved the car or found its spot unsettled: its drone's glide behind the car
+      // is the start, and its work queue is seldom quite empty; a phone for any work left)
+      const moved = readyOn > 0 || !world.ready(car.x, car.z) || drawnSincePlaced < 3 || terrain?.pending() > 0 || (shrinker?.pending || 0) > 0 || dropping || respawning;
+      if (!shown) { if (moved || (isTouch && busy)) show(); else if (frames >= 2) { end(); return; } }
+      if (busy) gaps.length = 0;
+      const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
+      const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
+      if (even && !round && now - t0 < CAP) { round = true; rounded = false; drawRound(true); gaps.length = 0; requestAnimationFrame(look); return; }
+      if (even || now - t0 > CAP || tabAside) { if (!even) console.info('drive bar gone at the cap'); window.__driveBar = Math.round(now - t0); end(); return; }
+      requestAnimationFrame(look);
+    } catch (err) { console.error(err); end(); }
+  };
+  requestAnimationFrame(look);
 }
 
 // Full screen on phones. The browser drops it when you switch to another app and only lets a page ask

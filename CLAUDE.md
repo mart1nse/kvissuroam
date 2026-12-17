@@ -925,7 +925,13 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   1.5 and 60 m past it (`LAYERS` in cloudvol.js; Martin, the same morning: "still flickering around trees. check the
   drone angle in pirita lap"): a crown about as far as its cloud was cut whole or not at all by one sheet, and the cut
   flipped as the camera moved; now it is veiled in steps by the share of the cloud before it. The distance is kept
-  over more frames than the colour (0.93 at least).
+  over more frames than the colour (0.93 at least). Five sheets since the same morning (he: "potentially more layers
+  would add smoother transitions"), a fifth each, at 0.8, 1.0 and 12 m, 1.2 and 25, 1.35 and 42, 1.5 and 60; and the
+  quarter picture and its distances are stretched to the frame by a cubic B-spline (four blended reads each; he: "clouds
+  sometimes a touch squaery": read plainly each of its pixels showed as a square of four, in the soft sky and along the
+  cut at a crown). The look's `lowsat` (CLOUD COLOUR) draws the clouds' own light towards grey or away from it in the
+  march (`uSat`); the trees' veil (`tfit`) takes the clouds' colour at 1 whatever it is (he: "the cloud color seems to be
+  impacting something else on the sliders").
   The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
   in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
   40 m; Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four times).

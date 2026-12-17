@@ -1911,6 +1911,22 @@ function shadersReady() {
   return sceneShaders === true;
 }
 const warmedUp = () => warm >= WARM_FRAMES && lag.behind === 0 && shadersReady();
+// A program, once made, is kept for the page's life (the night of 17 Dec 2026, Martin's Xiaomi at Toomemägi: "12 building"
+// hitches, "19 of them in the first 30 s after a start"). three.js lets a program go when the last material that used it
+// is let go, and makes it again for the next such material. A phone that DRIVEs off to a lap lets the garage's map
+// squares go, and with them the ground's program, the heaviest of all (47 KB of source after its defines): it was made
+// again 2 s into the drive, out on the road, by the warmer or in a drawing, and on a phone with no parallel compile that
+// is a hitch of a tenth of a second and more. So each new program is held once more than three.js holds it (its
+// usedTimes), and a material let go no longer takes its program along. Programs are counted on the card's side only
+// (some 130 a page, the same kinds a page would make again anyway). `?pinprogs=0` the old way.
+const PIN_PROGS = params.get('pinprogs') !== '0';
+const pinned = new WeakSet();
+let pinnedN = -1;
+function pinPrograms() {
+  const ps = renderer.info.programs || [];
+  for (const p of ps) if (!pinned.has(p)) { pinned.add(p); p.usedTimes++; }
+  pinnedN = ps.length;
+}
 function showReady() {
   const b = $('#drive b');
   if (!readyWait) { if (b.dataset.was) { b.textContent = b.dataset.was; delete b.dataset.was; } return; }
@@ -6220,6 +6236,7 @@ function frame(ts) {
     lastFrame.draw = performance.now() - d0;
     if (mode === 'drive') drawnSincePlaced++;
     lastFrame.progs = (renderer.info.programs?.length || 0) - progs0;
+    if (PIN_PROGS && (renderer.info.programs?.length || 0) !== pinnedN) pinPrograms();
     lastFrame.tex = renderer.info.memory.textures - tex0;
     part.draw += (lastFrame.draw - part.draw) * 0.05;
     if (still) camera.far = far;

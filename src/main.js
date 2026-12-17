@@ -1178,6 +1178,10 @@ poolGain();
 // (and the water the wheels throw up where it stands, src/world/rpl/splash.js; ?splash=0 without; it asks the damp
 // picture of the place, DAMP_PIC: Rapla's kart track and gravel, the Audru circuit's tarmac and grass)
 const splash = DAMP_ON && RICH && params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch }) : null;
+// (and a car going into a river, a lake or a pond throws up a splash in every city, Martin 17 Dec 2026: the same points
+// and program, a page without the track's water a small pool of them of its own, made with the page and hidden, so
+// its program is built with the rest; `waterPlunge` below)
+const plunges = splash || (params.get('splash') !== '0' ? createRaplaSplash(scene, { phone: isTouch, plain: true }) : null);
 // (its own picture for each track: Rapla's kart track 512 px over 320 m, the Audru circuit's 1024 over 800,
 // tools/race/rapla-damp.py and tools/race/audru-damp.py)
 // (Tallinn's, the same kind as Tartu's: where the Pirita-Kose lap's line and the velodrome's are worn, 2048 by 1024 px over
@@ -1324,7 +1328,7 @@ function applyFx() {
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
   if (groundMist) groundMist.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs)
-  if (splash) splash.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
+  if (plunges) plunges.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
   LOW_AT.z = lowFx ? 1 : 0;
@@ -1745,6 +1749,14 @@ function freeStart() {
 const history = [];              // recent safe poses for "back to last intact spot"
 let histTimer = 0;
 let wetAt = null;                // where and when the car went into the water: { x, z, t }
+// the car's going into the water: its splash and the sound of it (Martin, 17 Dec 2026: "fallin into a river or lake or
+// pond, should result in splash"), once as it goes in; the points are written in this frame and flown by the card
+function waterPlunge(c) {
+  if (!plunges) return;
+  const fx = Math.sin(c.yaw), fz = -Math.cos(c.yaw), sx = Math.cos(c.yaw), sz = Math.sin(c.yaw);
+  const hard = plunges.plunge(c.x, c.waterLevel, c.z, fx * c.vx + sx * c.vy, fz * c.vx + sz * c.vy, c.waterIn || 0, c.halfLen, c.halfWid, fx, fz);
+  if (hard > 0) audio.plunge(hard);
+}
 let wreckAt = null;              // where and when the car crashed hard into a wall (cars/crash.js), while it is being thrown over
 let camYaw = 0, menuAngle = 2.5;
 const liftCam = { k: 0, a: 0, t: 0, w: 0, dir: 1 }, liftPos = new THREE.Vector3(), liftLook = new THREE.Vector3();   // the TV tower lift's turning view (frame)
@@ -5632,7 +5644,7 @@ function frame(ts) {
   if (mode === 'drive') {
     // remember safe ground
     histTimer -= dt;
-    if (car.inWater && !wetAt) { wetAt = { x: car.x, z: car.z, t: car.time - car.waterTime }; stats.count('water'); }
+    if (car.inWater && !wetAt) { wetAt = { x: car.x, z: car.z, t: car.time - car.waterTime }; stats.count('water'); waterPlunge(car); }
     else if (!car.inWater) wetAt = null;
     // (a crash that ends on the roof, cars/crash.js: R then goes back to before it, however long the car has lain there)
     // and on a timed lap or stage run every such crash is seconds, however the car lands (race.js, raadi.js)
@@ -5805,6 +5817,7 @@ function frame(ts) {
   groundMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
+  if (plunges !== splash) plunges?.update(null, world, dt);
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);
   if (intro) lights.sun.target.position.copy(camLook);
   else lights.sun.target.position.set(tg.x, tg.y, tg.z);
@@ -6008,7 +6021,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, 
   hitches, card: cardFrames, hold, pace: steadyPace, dynres, holdTo, rattleAt, rattleInfo,
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
-  lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => splash, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
+  lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
   skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, trackWoods: () => trackWoods, piritaWoods: () => trackWoods };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {

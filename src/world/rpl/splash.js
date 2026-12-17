@@ -31,7 +31,8 @@ const WK = WAKE_N / 4, WAKE_LIFE = 2, WAKE_STEP = 0.3;   // (a wheel's places ke
 const GRIT_ROLL = 7, GRIT_SLIP = 34;      // handfuls of sand and stones a second from a wheel on gravel: rolling at speed, and sliding or spinning hard
 
 // (what aInfo.z says: the kind in its whole part, 0 a drop, 1 a sheet of water, 2 mist, 3 chasing spray, 4 sand or
-// stones; 0.5 more where it carries earth; the chasing spray's strength in the rest, 0 to 0.45)
+// stones; 0.5 more where it carries earth; the chasing spray's strength in the rest, 0 to 0.45, and for a drop, a sheet
+// or mist how much longer it flies)
 const SHEET_LIFE = 0.42;
 const VERT = /* glsl */ `
 attribute vec3 aVel;
@@ -48,7 +49,10 @@ void main() {
   float mud = step(0.495, fr), strength = (fr - 0.5 * mud) / 0.45;
   vMud = mud * (1.0 - grit);
   float t = uTime - aInfo.x;
-  float life = mix(mix(mix(mix(${DROP_LIFE.toFixed(2)}, ${SHEET_LIFE.toFixed(2)}, sheet), ${MIST_LIFE.toFixed(2)}, mist), ${TRAIL_LIFE.toFixed(2)}, trail), ${GRIT_LIFE.toFixed(2)}, grit);
+  // (a drop, a sheet or mist thrown up by a car going into deep water flies longer: the rest in its fraction, 0 to
+  // 0.45, takes its life to three times; the wheels' own leave it 0)
+  float longer = 1.0 + 2.0 * strength * (1.0 - trail) * (1.0 - grit);
+  float life = mix(mix(mix(mix(${DROP_LIFE.toFixed(2)}, ${SHEET_LIFE.toFixed(2)}, sheet), ${MIST_LIFE.toFixed(2)}, mist), ${TRAIL_LIFE.toFixed(2)}, trail), ${GRIT_LIFE.toFixed(2)}, grit) * longer;
   // (fine drops are slowed by the air as they fly: a spray hangs back from the wheel's speed, it does not sail on;
   // mist is stopped within a metre or two and hangs, sinking slowly; the chasing spray leaves with the car's speed and
   // is let go over a second, rising a little; sand and stones are heavy and keep theirs)
@@ -152,15 +156,17 @@ export function groundOf(world, x, z) {
   return world.gravelAt && (s !== 1 || world.gravelOverPaved) && s !== 4 && world.gravelAt(x, z) > 0.5 ? 2 : s;
 }
 
-export function createRaplaSplash(scene, { phone = false } = {}) {
-  const N = phone ? 300 : 900;
+// `plain`: a page with no standing water of the track's (every other city): only the plunges below, fewer points, and
+// the water's own cold tint.
+export function createRaplaSplash(scene, { phone = false, plain = false } = {}) {
+  const N = plain ? (phone ? 140 : 320) : phone ? 300 : 900;
   const pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), info = new Float32Array(N * 3).fill(-100);
   for (let i = 0; i < N; i++) info[i * 3 + 1] = 0;
   const geo = new THREE.BufferGeometry();
   const aPos = new THREE.BufferAttribute(pos, 3), aVel = new THREE.BufferAttribute(vel, 3), aInfo = new THREE.BufferAttribute(info, 3);
   for (const a of [aPos, aVel, aInfo]) a.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', aPos); geo.setAttribute('aVel', aVel); geo.setAttribute('aInfo', aInfo);
-  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uTint: { value: new THREE.Color(0.7, 0.64, 0.78) } };
+  const U = { uTime: { value: 0 }, uHalfH: { value: 400 }, uTint: { value: plain ? new THREE.Color(0.74, 0.78, 0.84) : new THREE.Color(0.7, 0.64, 0.78) } };
   const mat = new THREE.ShaderMaterial({ name: 'splash', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: false });
   const points = new THREE.Points(geo, mat);
   points.name = 'puddle splashes';
@@ -280,10 +286,55 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
     gritted++;
   }
 
+  // A car going into a river, a lake or a pond (Martin, 17 Dec 2026: "fallin into a river or lake or pond, should result
+  // in splash"): a crown of torn sheets thrown up round the body, a burst of drops flying out and up, the spray off the
+  // front where it was moving, and a mist hanging over the water after. (x, y, z) the car's middle at the water's
+  // surface, (vx, vz) its speed over the ground, `down` how fast it came down (m/s), `half` its half length and width
+  // (m), (fx, fz) its heading. Every kind is one this program already draws: nothing new is linked. All in one
+  // frame's writing, a few hundred points at most. Returns how hard it went in (0 to 1.5; 0: too gently for a splash).
+  let plunged = 0;
+  function plunge(x, y, z, vx, vz, down, halfL, halfW, fx, fz) {
+    const v = Math.hypot(vx, vz), hard = Math.min(1.5, (down * 0.9 + v * 0.35) / 9), k = Math.max(0.35, detail) * (phone ? 0.5 : 1);
+    if (hard < 0.08) return 0;
+    plunged++;
+    const sx = -fz, sz = fx;
+    cvx = vx; cvz = vz; cfx = fx; cfz = fz; csx = sx; csz = sz; wv = v; wdeep = 1; wy = y;
+    // (a point round the body's outline, on its rim, with the way out from the middle)
+    const rim = () => {
+      const a = rnd() * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = ca * (halfL + 0.15), ez = sa * (halfW + 0.15);
+      wx = x + fx * ex + sx * ez; wz = z + fz * ex + sz * ez;
+      const ox = fx * ca * halfW + sx * sa * halfL, oz = fz * ca * halfW + sz * sa * halfL, ol = Math.hypot(ox, oz) || 1;
+      wox = ox / ol; woz = oz / ol;
+    };
+    // the crown: torn sheets straight up and out round the body, higher the harder it went in
+    const up = 4 + 6 * Math.min(1, hard);
+    for (let n = Math.round(40 * hard * k); n > 0; n--) {
+      rim();
+      const sp = 1 + rnd() * 2.2 * hard, lift = up * (0.55 + 0.5 * rnd());
+      put(wx, y + 0.05, wz, vx * 0.35 + wox * sp + (rnd() - 0.5) * 0.6, lift, vz * 0.35 + woz * sp + (rnd() - 0.5) * 0.6, (0.5 + rnd() * 0.6) * (0.7 + 0.4 * hard), 1.34);
+    }
+    // the burst: handfuls of drops flying up and out, the most ahead of a car that was moving
+    for (let n = Math.round(110 * hard * k); n > 0; n--) {
+      rim();
+      const ahead = rnd() < Math.min(0.6, v / 25) ? 1 : 0;
+      const sp = (1.5 + rnd() * 3.5 * hard) * (1 + 0.6 * ahead), lift = up * (0.5 + 0.7 * rnd() * rnd()) + 1;
+      put(wx, y + 0.1, wz, vx * (0.4 + 0.4 * ahead) + wox * sp + (rnd() - 0.5) * 1.2, lift, vz * (0.4 + 0.4 * ahead) + woz * sp + (rnd() - 0.5) * 1.2, 0.015 + rnd() * rnd() * 0.06, 0.27);
+    }
+    // the mist that hangs over the water after, over the body and round it
+    for (let n = Math.round(26 * Math.min(1, hard) * k); n > 0; n--) {
+      rim();
+      put(wx - wox * rnd() * halfW, y + 0.2 + rnd() * 0.6, wz - woz * rnd() * halfW, vx * 0.3 + wox * (0.4 + rnd()) + (rnd() - 0.5) * 0.6, 0.6 + rnd() * 1.4 * hard, vz * 0.3 + woz * (0.4 + rnd()) + (rnd() - 0.5) * 0.6, 0.35 + rnd() * 0.5, 2.11);
+    }
+    if (hi >= lo) points.visible = true;
+    return hard;
+  }
+
   return {
     points, water, depth,
     get detail() { return detail; }, set detail(k) { detail = Math.min(1, Math.max(0, k)); },
-    info: () => ({ thrown, sprayed, gritted, ready: !!px }),
+    info: () => ({ thrown, sprayed, gritted, plunged, ready: !!px }),
+    plunge,
     update(car, world, dt) {
       clock += dt;
       // (the clock is kept small for the card's sums: every hour it starts again, and what flies then is dropped)
@@ -298,7 +349,7 @@ export function createRaplaSplash(scene, { phone = false } = {}) {
         lo = N; hi = -1; last = clock;
       }
       points.visible = clock - last < TRAIL_LIFE + 0.1;
-      wakeOut();
+      if (px) wakeOut();
     },
   };
 

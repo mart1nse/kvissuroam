@@ -185,6 +185,46 @@ export function createAudio() {
     src.start(t, Math.random()); src.stop(t + 0.08);
   }
 
+  // a car into a river, a lake or a pond (Martin, 17 Dec 2026: "fallin into a river or lake or pond, should result in
+  // splash"): the deep slap of the body on the water, the rush of the sheets thrown up, and the patter of the drops
+  // coming back down over the next second. Kept quiet, under the engine. level 0..1.5 from how hard it went in.
+  function plunge(level = 1) {
+    if (!ctx || ctx.state !== 'running' || !noiseBuf) return;
+    const t = ctx.currentTime + 0.005, L = Math.max(0.25, Math.min(1.5, level));
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(110, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.22);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22 * L, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g).connect(bus);
+    o.start(t); o.stop(t + 0.32);
+    const wash = (at, dur, type, f0, f1, q, gain) => {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+      src.buffer = noiseBuf; f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(f0, at); f.frequency.exponentialRampToValueAtTime(f1, at + dur);
+      gn.gain.setValueAtTime(0.0001, at);
+      gn.gain.exponentialRampToValueAtTime(gain, at + 0.015);
+      gn.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      src.connect(f).connect(gn).connect(bus);
+      src.start(at, Math.random()); src.stop(at + dur + 0.02);
+    };
+    wash(t, 0.55, 'lowpass', 2400, 500, 0.7, 0.3 * L);        // (the sheets of water thrown up)
+    wash(t + 0.02, 0.9, 'bandpass', 1300, 700, 0.9, 0.12 * L);  // (the churn round the body)
+    // (the drops falling back: short ticks of water on water, thinning out)
+    const n = Math.round(8 + 10 * Math.min(1, L));
+    for (let k = 0; k < n; k++) {
+      const at = t + 0.25 + Math.random() ** 1.4 * 1.1, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain();
+      src.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 2200; f.Q.value = 6;
+      gn.gain.setValueAtTime(0.0001, at);
+      gn.gain.exponentialRampToValueAtTime(0.05 * L * (0.4 + Math.random()), at + 0.004);
+      gn.gain.exponentialRampToValueAtTime(0.0001, at + 0.05 + Math.random() * 0.05);
+      src.connect(f).connect(gn).connect(bus);
+      src.start(at, Math.random()); src.stop(at + 0.12);
+    }
+  }
+
   // a car into a bus shelter: the clang of the bent frame, and with `panes` broken the burst of glass and
   // the tinkle of the pieces landing (level 0..1.5 from how hard the hit was)
   function smash(panes, level = 1) {
@@ -894,7 +934,7 @@ export function createAudio() {
   }
 
   return {
-    start, update, updateRemotes, updateSpace, chime, beep, fanfare, putt, smash, wood, rubber, panel,
+    start, update, updateRemotes, updateSpace, chime, beep, fanfare, putt, smash, plunge, wood, rubber, panel,
     setLite(v) { if (v === lite) return; lite = v; applySpace(); },
     get space() { return space; },
     get kerb() { return rattle ? rattle.state : null; },     // (for tests: the kerb rattle's last step)

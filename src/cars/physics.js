@@ -268,7 +268,7 @@ export function createCar(spec, pose) {
     throttle: 0, brake: 0,
     ax: 0, ay: 0,
     surface: 1,
-    inWater: false, waterTime: 0, sunk: false, waterLevel: 0,
+    inWater: false, waterTime: 0, sunk: false, waterLevel: 0, waterIn: 0,   // (waterIn: how fast it was coming down as it went in, m/s, for the splash)
     hit: 0,                      // strength of the last impact (m/s), decays
     crash: null,                 // on its way onto its roof, or lying on it (crash.js), until resetCar
     a: L * spec.cgFront, b: L * (1 - spec.cgFront),
@@ -1257,7 +1257,7 @@ function substep(car, input, world, dt) {
   // ---- water
   const wl = world.waterLevelAt ? world.waterLevelAt(car.x, car.z) : world.meta.riverLevel;
   const depth = car.surface === WATER ? wl - groundY : 0;
-  if (!car.inWater && depth > 0.55 && car.hy < wl + 0.4) { car.inWater = true; car.waterTime = 0; car.waterLevel = wl; car.swimIdle = 0; }
+  if (!car.inWater && depth > 0.55 && car.hy < wl + 0.4) { car.inWater = true; car.waterTime = 0; car.waterLevel = wl; car.swimIdle = 0; car.waterIn = Math.max(0, -(car.vyUp || 0)); }
   // (a Rocket pushing its way out, swim.js, keeps to the bed until its driven rear wheels are past the water's edge:
   // the shallows' mud would hold it on the bank)
   // (and on land lower than the water beside it, a meadow by the river, it is out once all of it is on land)

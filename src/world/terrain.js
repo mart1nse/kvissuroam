@@ -817,12 +817,12 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             // (and the thin film in broad patches of a few metres, the look's patch; he: "not an even flat mirror, but
             // with some texture and character to it": here the film is gone, there it is half again as strong)
             float pch = texture2D(uDetail, vWxz * 0.0031 + 0.37).r + texture2D(uDetail, vWxz.yx * 0.0012 + 0.11).r - 1.5;
-            float pchW = smoothstep(-0.12, 0.16, pch);
-            float patches = mix(1.0, 1.5 * pchW, uPatch);
-            // (water lies over the stones: where the tarmac is damp, a pool or the film's wet patches, the stones break
-            // the mirror a fifth as much; Martin, 17 Dec 2026: "do not let mirror texture (stones) affect damp patches
-            // (tarmac) that much. damp/wet patches are above the tarmac")
-            float wetC = clamp(max(max(gPool, gDampC), uPatch * pchW), 0.0, 1.0);
+            float patches = mix(1.0, 1.5 * smoothstep(-0.12, 0.16, pch), uPatch);
+            // (water lies over the stones: where the tarmac is damp or a pool stands, the stones break the mirror a
+            // fifth as much; Martin, 17 Dec 2026: "do not let mirror texture (stones) affect damp patches (tarmac) that
+            // much. damp/wet patches are above the tarmac", then "i mainly meant the rapla track": the dry towns' film
+            // keeps its stones as before)
+            float wetC = clamp(max(gPool, gDampC), 0.0, 1.0);
             float stones = mix(1.0, smoothstep(0.06, 0.42, peb) * smoothstep(0.04, 0.5, blot), uRough * (1.0 - 0.8 * wetC));
             // (dew, the look's dew: the lawn wet in broad patches that mirror faintly as one surface)
             float dewM = 0.0;

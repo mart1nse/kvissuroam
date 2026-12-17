@@ -67,6 +67,7 @@ scene.add(new THREE.HemisphereLight(ROOM ? 0xd9c8ff : +(q.get('hemi') || 0xfffff
 const key = new THREE.DirectionalLight(0xffffff, ROOM ? 2.6 : 1.8 * LIT); key.position.set(-6, 9, 7); scene.add(key);
 const rim = new THREE.DirectionalLight(0xff7ad9, 1.4); rim.position.set(7, 4, -6); scene.add(rim);
 const fill = new THREE.DirectionalLight(0x7af6ff, ROOM ? 1.0 : 0.6 * LIT); fill.position.set(6, 2, 8); scene.add(fill);
+const SHOT_BOX = { value: new THREE.Vector2(0, 1) };
 const cam = new THREE.PerspectiveCamera(24, 1200 / 640, 0.1, 200);
 window.shot = async (id) => {
   const T = id.startsWith('bus-') ? buildCarModel('bus', { city: id === 'bus-tln' ? 'tallinn' : 'parnu' }) : buildCarModel(id);
@@ -77,17 +78,28 @@ window.shot = async (id) => {
   const CC = +(q.get('cc') ?? 1);
   if (CC) g.traverse((o) => { const m = o.material; if (m?.isMeshPhysicalMaterial && m.clearcoat > 0 && !m.transmission) { m.clearcoat = Math.max(m.clearcoat, CC); m.clearcoatRoughness = Math.min(m.clearcoatRoughness, 0.02); } });
   // the clear coat's mirror given more, the paint's own blurred one less: the sharp look the game's `mirror` gives
+  // (he, after it: "reduce just a very slight touch w the lower front end and side a bit darker. Roof and glasses can be
+  // full on": below the waist, on what does not face up, the mirror is `side`, and under the bumper line `low` more;
+  // the glass of a scanned body is in its body picture, so the waist line keeps the side windows whole)
+  const SIDE = +(q.get('side') || 0.78), LOW = +(q.get('low') || 0.85);
   const COAT = +(q.get('coat') || 10), BASE = +(q.get('base') || 0.45), SAT = +(q.get('sat') || 0.6);   // (sat: the mirror's colour, 1 the sky's lilac as it is)
   if (COAT !== 1 || BASE !== 1 || SAT !== 1) g.traverse((o) => { const m = o.material; if (!m?.isMeshPhysicalMaterial || m.userData.shotCoat) return; m.userData.shotCoat = true;
-    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-      radiance *= ${BASE.toFixed(3)};
+    const coated = m.clearcoat > 0;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.shotBox = SHOT_BOX;
+      sh.vertexShader = 'varying float vShotY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvShotY = (modelMatrix * vec4(transformed, 1.0)).y;');
+      sh.fragmentShader = 'varying float vShotY;\nuniform vec2 shotBox;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+      float shotT = (vShotY - shotBox.x) / shotBox.y, shotUp = inverseTransformDirection(normal, viewMatrix).y;
+      float shotK = ${coated ? `mix(1.0, ${SIDE.toFixed(3)}, smoothstep(0.6, 0.48, shotT) * smoothstep(0.75, 0.45, shotUp)) * mix(1.0, ${LOW.toFixed(3)}, smoothstep(0.38, 0.22, shotT))` : '1.0'};
+      radiance *= ${BASE.toFixed(3)} * shotK;
       radiance = mix(vec3(dot(radiance, vec3(0.3, 0.59, 0.11))), radiance, ${SAT.toFixed(3)});
       #ifdef USE_CLEARCOAT
-      clearcoatRadiance *= ${COAT.toFixed(3)};
+      clearcoatRadiance *= ${COAT.toFixed(3)} * shotK;
       clearcoatRadiance = mix(vec3(dot(clearcoatRadiance, vec3(0.3, 0.59, 0.11))), clearcoatRadiance, ${SAT.toFixed(3)});
       #endif`); };
-    m.customProgramCacheKey = () => 'shot' + COAT + '_' + BASE + '_' + SAT; m.needsUpdate = true; });
+    m.customProgramCacheKey = () => 'shot' + COAT + '_' + BASE + '_' + SAT + '_' + SIDE + '_' + LOW + coated; m.needsUpdate = true; });
   const box = new THREE.Box3().setFromObject(g); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  SHOT_BOX.value.set(box.min.y, size.y);
   // front is -z: a 3/4 front view from the left-front
   const len = Math.max(size.x, size.z), d = len * 1.75;
   const ang = THREE.MathUtils.degToRad(-38);

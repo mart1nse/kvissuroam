@@ -70,20 +70,20 @@ uniform float glassWin;
 			float gpb = gp.b / max( gp.r + gp.g, 0.01 ), gbl = gpb - ga.b / max( ga.r + ga.g, 0.01 );
 			gw = max( smoothstep( 0.015, 0.06, dot( ga - gp, vec3( 0.3, 0.5, 0.2 ) ) ) * smoothstep( - 0.01, 0.03, gbl ), smoothstep( 0.04, 0.15, gbl ) ) * smoothstep( 0.68, 0.76, gpb );
 		}
-		// (a painted curtain wall whose material says it is glass, userData.glassWin: its teal panes, greener than any
+		#else
+		// (a surface with no picture whose material says its glass-coloured parts are windows: a hand-built place's
+		// merged shapes, userData.glassWin)
+		gw = glassWin;
+		#endif
+		// (a curtain wall or a pane whose material says it is glass, userData.glassWin: its teal panes, greener than any
 		// window the test above takes, are windows too, up to a light tone; the green glass building at the Toomemägi
-		// lap's first corner, he: "the house should be glass")
+		// lap's first corner, he: "the house should be glass", and Orident's see-through ground floor glass)
 		if ( glassWin > 0.5 ) {
 			float gt = smoothstep( 0.02, 0.05, gc.b ) * ( 1.0 - smoothstep( 0.75, 0.85, gc.b ) )
 				* smoothstep( 0.78, 0.9, gbg ) * smoothstep( 1.3, 1.6, gc.g / max( gc.r, 0.004 ) );
 			gb = max( gb, gt * ( 1.0 - smoothstep( 0.35, 0.6, abs( gn.y ) ) ) * ( 1.0 - smoothstep( 150.0, 220.0, length( vViewPosition ) ) ) );
 			gw = max( gw, gt );
 		}
-		#else
-		// (a surface with no picture whose material says its glass-coloured parts are windows: a hand-built place's
-		// merged shapes, userData.glassWin)
-		gw = glassWin;
-		#endif
 		float gk = mix( glassO, glassK, gw );
 		if ( gb * gk > 0.001 ) {
 			vec3 gv = normalize( - vViewPosition );
@@ -94,7 +94,12 @@ uniform float glassWin;
 			if ( glassFade < 0.999 ) ge = mix( textureLod( glassPrev, gr, 0.0 ).rgb, ge, glassFade );
 			// (the pane darker where it mirrors, as glass lets less through the brighter the mirror)
 			diffuseColor.rgb *= 1.0 - 0.5 * gb * min( 1.0, gk );
-			totalEmissiveRadiance += ge * glassGain * gfr * gb * gk;
+			// (a see-through pane mirrors as a solid one does: the blending takes its colour times its cover, so the mirror
+			// is given back divided by it, and what stands behind is dimmed by half where it mirrors, as a pane before a lit
+			// room is; Orident's ground floor, 0.34, whose pale blinds showed through unmirrored; he, 17 Dec 2026: "the 1st
+			// floor glass does not seem to be mirroring OR it could be that the shades ... are blocking the mirror")
+			if ( diffuseColor.a < 0.999 ) diffuseColor.a = mix( diffuseColor.a, 1.0, 0.5 * gb * min( 1.0, gk ) );
+			totalEmissiveRadiance += ge * glassGain * gfr * gb * gk / max( diffuseColor.a, 0.2 );
 		}
 	}
 #endif`);

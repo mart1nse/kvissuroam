@@ -2,6 +2,7 @@
 import { createRichFlip, herePose } from './richflip.js';
 import { gfxLoss } from './gfxloss.js';
 import './race/forget.js';   // (before the lap lists are read: a car gone live starts clean in this browser)
+import { carKtx2 } from './cars/models/glbbody.js';
 import { PLANTED } from './world/plantings.js';
 import * as THREE from 'three';
 import { loadWorldData, SURFACE } from './world/data.js';
@@ -513,6 +514,7 @@ try {
   // (under the picture's finish the frame is drawn into a picture of its own, which has the edge smoothing: src/look.js)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: wantAA && !LOOK, powerPreference: 'high-performance' });
 } catch (err) { noGraphics(); throw err; }
+carKtx2(renderer);                                 // (the car bodies' packed pictures: src/cars/models/glbbody.js)
 // samples of the picture's edge smoothing, 0 without (asked now, with the picture itself still the place drawn to):
 // how a see-through ghost car is drawn, see setFade in net/multiplayer.js
 const aaSamples = (() => { try { const gl = renderer.getContext(); return LOOK ? (wantAA ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES) | 0) : 0) : gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();

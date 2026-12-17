@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { sharedKtx2 } from '../ktx2.js';
 import { sunDirection } from './sky.js';
 import { deckTopGeometry } from './decks.js';
 import { createRoadPainter } from './roadtex.js';
@@ -888,8 +888,7 @@ export function createTerrain(world, renderer, opts) {
   function ktxLoader() {
     if (ktx === null) {
       try {
-        ktx = new KTX2Loader().setTranscoderPath(`${import.meta.env.BASE_URL}basis/`).setWorkerLimit(opts.terrainStride > 1 ? 1 : 2);
-        ktx.detectSupport(renderer);
+        ktx = sharedKtx2(renderer, opts.terrainStride > 1 ? 1 : 2);
       } catch (err) { console.warn('ground photos: no KTX2', err); ktx = false; }
     }
     return ktx;

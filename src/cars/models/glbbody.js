@@ -6,18 +6,40 @@
 // Impreza), and bare metal parts with their colour in the vertices (material 'pipe', its tailpipe).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { sharedKtx2 } from '../../ktx2.js';
 import { jobs } from '../../jobs.js';
 import { CAR_BACK } from '../carback.js';
+
+// The body's picture packed (KTX2 beside the GLB, tools/bake/car-ktx2.mjs; Martin, 17 Dec 2026, of the night's ideas:
+// "smaller car body pictures"): its 2048 JPG was 22 MB on the graphics card with its mipmaps for every kind of car on the
+// page, packed it is 2.8 to 5.6. main.js tells the loader the renderer (what the card reads packed); a car loaded before
+// that, a card or a file that cannot, and ?carktx=0 keep the GLB's own JPG.
+let ktx = null;
+export function carKtx2(renderer) {
+  if (ktx !== null || typeof location === 'undefined' || /[?&]carktx=0/.test(location.search)) return;
+  try {
+    ktx = sharedKtx2(renderer, 1);
+  } catch (err) { console.warn('car bodies: no KTX2', err); ktx = false; }
+}
+const packedBody = (url) => (ktx ? ktx.loadAsync(url.replace(/\.glb(\?.*)?$/, '.body.ktx2$1')).catch((err) => { console.warn('car body: no KTX2', err); return null; }) : Promise.resolve(null));
 
 const cache = new Map();
 function load(url) {
   if (!cache.has(url)) {
-    cache.set(url, new GLTFLoader().loadAsync(url).then((g) => {
+    cache.set(url, Promise.all([new GLTFLoader().loadAsync(url), packedBody(url)]).then(([g, packed]) => {
       const meshes = [];
       g.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
       // the textured body gets a clear coat like the procedural paint; the glass keeps its own material
       for (const m of meshes) {
         if (!m.material.map) continue;
+        // (the body's picture packed in place of the JPG: same placing on the shape, the JPG's bitmap let go)
+        if (packed && /body$/.test(m.material.name) && m.material.map !== packed) {
+          const old = m.material.map;
+          packed.colorSpace = old.colorSpace; packed.anisotropy = old.anisotropy; packed.wrapS = old.wrapS; packed.wrapT = old.wrapT;
+          packed.channel = old.channel; packed.flipY = false; packed.name = old.name;
+          m.material.map = packed;
+          old.image?.close?.(); old.dispose();
+        }
         const s = m.material, matt = s.name.startsWith('ov_') || s.name === 'bay' || s.name === 'matt';   // (bay: the Focus WRC's engine bay, seen with its bonnet up; matt: the F40's black mesh and grilles on its lamp picture)
         m.material = new THREE.MeshPhysicalMaterial({
           map: s.map, metalnessMap: s.metalnessMap, roughnessMap: s.roughnessMap, normalMap: s.normalMap,

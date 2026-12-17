@@ -1,7 +1,8 @@
 // Rapla's map spots (?rapla=1, Martin 12 Dec 2026): the same stars and cards as the other cities' (src/world/prn/spots.js,
 // src/bigmap.js); the jump goes through main.js `dropAt`, so what the spot brings into view is sent to the graphics card
 // while GETTING READY is up.
-//  - Rapla kardirada: where H and the RAPLA KARDIRADA button put the car (`go: 'toome'`, the same way as the button);
+//  - Rapla kardirada: where the KART button puts the car, on the grid (`go: 'toome'`, the same way as the button; H and
+//    START go to main.js RAPLA_RESET since 17 Dec 2026);
 //  - the town (kaardista "create rapla city", 12 Dec): the Maarja-Magdaleena church from Tallinna mnt just over the
 //    stone bridge, the railway station's turning circle, Okta Centrum from Mahlamäe, the steam engine by the shops at
 //    the town's north end (src/world/rpl/centre.js, jaama.js, sights.js, north.js).

@@ -41,6 +41,14 @@ const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(lo
 const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
 export const SHEEN_RICH = RICH;
+// The sun's light where it lands, by SUN RAYS (Martin, 17 Dec 2026, with a photo of a forest road in dappled light: "should
+// they leave distinct contrasty patterns on the road / surface too where they reach to?", and to the two ideas "lets try"):
+// x the dapple (a computer's: where shade lies round a spot, the shadow picture read four times 2.5 m about it, a lit
+// fleck takes more of the sun and the shade less of the sky), y the shadow picture's width a metre, z the clouds' shadows
+// (phones too: soft spots under the low clouds, `CLOUD_SH` from skyclouds.js, drifting with them). Lines in the ground's
+// program behind RICH_SHEEN, no program more.
+export const CLOUD_SH_N = 12;
+export const DAPPLE = { on: { value: new THREE.Vector4() }, sh: { value: Array.from({ length: CLOUD_SH_N }, () => new THREE.Vector4()) } };
 // Pond and river banks (Martin, 17 Dec 2026, at a Majoraadi pond: "grass to water is fairly striaght and stron cut between
 // those two. the water should bperhaps be a bit darker right around the edge as it is sort of perhaps in some slight
 // shade? ... it should not be a bit greener if the grass is right on the edge"): the sector's ground mask keeps, in its
@@ -436,7 +444,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uGreenVary = GREEN.vary; shader.uniforms.uShore = SHORE; shader.uniforms.uDapple = DAPPLE.on; shader.uniforms.uCloudSh = DAPPLE.sh; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}) } : {}) };
@@ -455,7 +463,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uGreenVary;\nuniform float uShore;\nuniform vec4 uDapple;\nuniform vec4 uCloudSh[' + CLOUD_SH_N + '];\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gDampC = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -883,6 +891,43 @@ function groundMaterial(map, detail, overview, mask, top = null) {
             float gFull = saturate(dot(normal, directionalLights[0].direction)) * directionalLights[0].color.g * RECIPROCAL_PI * diffuseColor.g;
             gSun = gFull > 0.0001 ? clamp(reflectedLight.directDiffuse.g / gFull, 0.0, 1.0) : 1.0;
           #endif
+          // (the dapple: a lit fleck where shade lies round it takes more of the sun, warmer, and the shade there less of the
+          // sky, so the leaves' pattern on the road stands out as in a wood; nothing on open ground lit all round. See DAPPLE)
+          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+          if (uDapple.x > 0.0) {
+            vec4 gSc = vDirectionalShadowCoord[0];
+            gSc.xyz /= gSc.w;
+            #ifdef USE_REVERSED_DEPTH_BUFFER
+              gSc.z -= directionalLightShadows[0].shadowBias;
+            #else
+              gSc.z += directionalLightShadows[0].shadowBias;
+            #endif
+            if (gSc.x > 0.02 && gSc.x < 0.98 && gSc.y > 0.02 && gSc.y < 0.98) {
+              float gR = uDapple.y * 2.5, gAr = 0.0;
+              gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(gR, 0.3 * gR), gSc.z));
+              gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(gR, 0.3 * gR), gSc.z));
+              gAr += texture(directionalShadowMap[0], vec3(gSc.xy + vec2(-0.3 * gR, gR), gSc.z));
+              gAr += texture(directionalShadowMap[0], vec3(gSc.xy - vec2(-0.3 * gR, gR), gSc.z));
+              float gK = uDapple.x * smoothstep(0.9, 0.35, gAr * 0.25);
+              float gFl = gSun * gK, gSh = (1.0 - gSun) * gK;
+              reflectedLight.directDiffuse *= (1.0 + 0.9 * gFl) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), min(1.0, gFl));
+              reflectedLight.indirectDiffuse *= 1.0 - 0.32 * gSh;
+            }
+          }
+          #endif
+          // (the clouds' shadows: soft broken spots under the low clouds, the sun's light taken out there)
+          if (uDapple.z > 0.0) {
+            float gCs = 0.0, gNz = texture2D(uDetail, vWxz * 0.0045).r - 0.75;
+            for (int i = 0; i < ${CLOUD_SH_N}; i++) {
+              vec4 c = uCloudSh[i];
+              if (c.w <= 0.0) continue;
+              vec2 d = (vWxz - c.xy) / c.z;
+              gCs = max(gCs, c.w * smoothstep(1.0, 0.2, dot(d, d) + 0.9 * gNz));
+            }
+            float gDim = 1.0 - uDapple.z * gCs;
+            reflectedLight.directDiffuse *= gDim; reflectedLight.directSpecular *= gDim;
+            gSun *= gDim;
+          }
           float gFr = 0.04 + 0.96 * pow(1.0 - max(dot(wV, gH), 0.0), 5.0);
           totalEmissiveRadiance += vec3(1.0, 0.6, 0.38) * (uStreak * gTar * gSun * gSun * gFr * pow(max(gH.y, 0.0), 80.0) * 1.7);
         #endif`);

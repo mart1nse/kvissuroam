@@ -245,7 +245,36 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
     return m;
   }
   let shown = 0;
+  // The clouds' shadows on the ground (Martin, 17 Dec 2026, "lets try" to soft cloud shadows drifting over the ground):
+  // where the light that casts the shadows (s, towards the sun) puts each shown cloud on its own ground, the nearest
+  // `out.length` to the camera (c), as (x, z, radius, strength) for the ground's program (DAPPLE.sh in terrain.js).
+  // Faded in from 420 m and out of the haze, so one coming into the list or leaving it does not show.
+  const shDist = new Float32Array(N), shI = new Int32Array(N);
+  function shadows(out, c, s) {
+    const K = out.length, sy = Math.max(0.12, s.y), gy = Number.isFinite(ground) ? ground : LOW_AT.y;
+    let k = 0;
+    for (let i = 0; i < shown; i++) {
+      const o = i * 4, t = (inst[o + 1] - gy) / sy, x = inst[o] - s.x * t, z = inst[o + 2] - s.z * t;
+      const d = Math.hypot(x - c.x, z - c.z);
+      if (d > 420 + shape[o] * 0.4) continue;
+      // (a small sorted list of the nearest, no array made)
+      let j = Math.min(k, K - 1);
+      if (k >= K && d >= shDist[j]) continue;
+      while (j > 0 && shDist[j - 1] > d) { shDist[j] = shDist[j - 1]; shI[j] = shI[j - 1]; j--; }
+      shDist[j] = d; shI[j] = i;
+      if (k < K) k++;
+    }
+    for (let j = 0; j < K; j++) {
+      const v = out[j];
+      if (j >= k) { v.w = 0; continue; }
+      const i = shI[j], o = i * 4, t = (inst[o + 1] - gy) / sy, W = shape[o], kind = shape[o + 3];
+      const r = W * (kind === 1 ? 0.22 : 0.34);
+      const fade = Math.min(1, Math.max(0, (420 + W * 0.4 - shDist[j]) / 120));
+      v.set(inst[o] - s.x * t, inst[o + 2] - s.z * t, r, Math.min(1, inst[o + 3]) * (kind === 1 ? 0.5 : 0.9) * fade);
+    }
+  }
   return {
+    shadows,
     mesh,
     // (as placed this frame, near to far last: for the beams under them, src/world/sunrays.js)
     inst, shape, ids, count: N,

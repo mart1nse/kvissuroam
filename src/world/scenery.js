@@ -1238,8 +1238,8 @@ vec3 waterLight( vec4 t ) {
 // clear: the clear water above (?water=1), else the vaporwave water as it was
 // A flat water's triangles (positions x, y, z; an index) cut into squares of TILE m: a geometry for each square that
 // holds any, up-facing, its uv in metres as the whole one had.
-const TILE = 320;
-function waterTiles(P, I, level) {
+const TILE = 320, SEA_TILE = 1600, MAX_TILES = 160;
+function waterTiles(P, I, level, TILE = 320) {
   const out = new Map();
   const put = (k) => { let t = out.get(k); if (!t) out.set(k, t = []); return t; };
   // (a convex polygon, [x, z, x, z, ...], clipped to one side of a line: keep where s * (v[a] - c) <= 0)
@@ -1355,6 +1355,7 @@ export function createWater(world, { clear = false } = {}) {
     mesh.userData.level = level;
     group.add(mesh);
   };
+  const sea = new Map();
   for (const [key, cell] of cells) {
     const P = join(cell.pos, cell.n * 3), I = join(cell.idx, cell.idx.reduce((a, q) => a + q.length, 0));
     const level = cell.hi - cell.lo < 0.05 ? cell.lo : NaN;
@@ -1362,8 +1363,28 @@ export function createWater(world, { clear = false } = {}) {
     // bounds were 11 km across, so it was never left out of a frame however far or hidden it lay, and the water's true
     // mirror (watermirror.js) took it as in view within 600 m everywhere in Tartu. Each triangle is cut along the squares'
     // lines (the river's triangles run to 1.4 km), so a square holds only what lies inside it.
-    if (key === 'river' || key.startsWith('own')) {
-      for (const [, geo] of waterTiles(P, I, level)) addMesh(geo, key, level);
+    if (key === 'river') {
+      // (squares twice as wide until there are at most MAX_TILES: Tallinn's 'river' is the sea, 4,900 squares of 320 m
+      // that were 45 MB more on a phone's page at DRIVE and a piece each to draw, the nightly check of 17 Dec 2026)
+      let tiles = null;
+      for (let t = TILE; ; t *= 2) {
+        if (tiles) for (const g of tiles.values()) g.dispose();
+        tiles = waterTiles(P, I, level, t);
+        if (tiles.size <= MAX_TILES || t >= 5120) break;
+      }
+      for (const [, geo] of tiles) addMesh(geo, key, level);
+      continue;
+    }
+    // (the sea: all its big pieces cut together in squares of SEA_TILE m, a square's parts at one level one piece.
+    // Cut each on its own in 320 m squares, Tallinn's sea was 4,900 pieces: 45 MB more on a phone's page at DRIVE, the
+    // nightly check of 17 Dec 2026)
+    if (key.startsWith('own')) {
+      for (const [k, geo] of waterTiles(P, I, level, SEA_TILE)) {
+        const kk = k + '|' + level;
+        let t = sea.get(kk);
+        if (!t) sea.set(kk, t = { level, geos: [] });
+        t.geos.push(geo);
+      }
       continue;
     }
     const geo = new THREE.BufferGeometry();
@@ -1372,6 +1393,11 @@ export function createWater(world, { clear = false } = {}) {
     geo.setAttribute('uv', new THREE.BufferAttribute(join(cell.uv, cell.n * 2), 2));
     geo.setIndex(new THREE.BufferAttribute(I, 1));
     addMesh(geo, key, level);
+  }
+  for (const { level, geos } of sea.values()) {
+    const geo = geos.length === 1 ? geos[0] : mergeGeometries(geos);
+    if (geos.length > 1) { for (const g of geos) g.dispose(); geo.computeBoundingSphere(); }
+    addMesh(geo, 'own', level);
   }
   const inside = (ring, x, z) => {
     let hit = false;

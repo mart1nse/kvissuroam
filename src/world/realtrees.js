@@ -6,7 +6,7 @@
 // scenery.js, so the same per-tree instance matrices place both.
 import * as THREE from 'three';
 import { TALLINN, RAPLA, RICH_LOOK, RICH_TOWN } from '../city.js';
-import { bakeImpostor, impostorGeometry, impostorMaterial } from './impostor.js';
+import { bakeImpostor, clearFill, impostorGeometry, impostorMaterial } from './impostor.js';
 
 const AW = 1024, AH = 512;          // a species' atlas: four foliage cards (2 x 2, 256 px), stem bark, limb bark
 const BARK = 544, DARK = 800;      // bark columns start clear of the leaf cells, so no bark creeps onto a card's edge
@@ -957,6 +957,7 @@ function treeMaterial(map, uniforms, opts) {
       // "add the upper part of the trees back, but with very low cost"). The cover is raised by how far down the copies
       // the picture is read, so a crown keeps its body at any distance: a few sums per pixel, nothing to build or hold.
       .replace('#include <map_fragment>', `#include <map_fragment>
+        float tRim = 0.0;
         ${RICH && opts.flat ? `// DEPTH: a flat tree's picture says how near each bough stood (snapshot): the boughs that reach out
         // take the light and the hollows between them lie in shade, so a far crown has a body and is no cutout
         // (EDGES: a texel at a bough's rim is the picture's cover mixed with the clear air round it, so its cover reads
@@ -968,7 +969,11 @@ function treeMaterial(map, uniforms, opts) {
           float a = diffuseColor.a;
           float nearness = clamp(a * 2.0 - 1.0, 0.0, 1.0);
           float rim = max(1.0 - smoothstep(0.32, 0.56, a), smoothstep(0.2, 0.5, fwidth(a)));
-          diffuseColor.rgb *= mix(mix(0.55, 1.18, smoothstep(0.15, 0.85, nearness)), 1.1, rim);
+          // (and the crown's sides: a bough tip at the silhouette stood at the crown's middle depth, so the shade by
+          // nearness drew a dark band some pixels wide inside every outline; towards the sides it fades to the lit tone)
+          float side = smoothstep(0.1, 0.4, abs(vObj.x));
+          diffuseColor.rgb *= mix(mix(mix(0.55, 1.18, smoothstep(0.15, 0.85, nearness)), 1.05, 0.75 * side), 1.1, rim);
+          tRim = rim;
           diffuseColor.a = min(1.0, a * 2.0);
         }` : ''}
         #ifdef USE_MAP
@@ -992,7 +997,7 @@ function treeMaterial(map, uniforms, opts) {
           float thin = ${opts.flat ? '0.0' : 'smoothstep(0.25, 0.75, sin(vObj.x * 6.0 + 1.0 + vOwn * 9.0) * sin(vObj.y * 7.0 + vObj.z * 5.0))'};
           float open = ${opts.flat ? '0.0' : '0.13 * edge + 0.2 * thin'} + uBare * (0.2 + 0.25 * edge);
           diffuseColor.a *= 1.0 - 0.95 * crown * smoothstep(0.34 - open, 0.6 - open, n);
-          diffuseColor.rgb *= 1.0 - 0.3 * crown * (1.0 - 0.5 * edge) * smoothstep(-0.1, 0.34, n);
+          diffuseColor.rgb *= 1.0 - 0.3 * crown * (1.0 - 0.5 * edge) * (1.0 - tRim) * smoothstep(-0.1, 0.34, n);
           ${opts.autumn ? `{
             // late summer: the first leaves turning, in patches, more on one tree than on its neighbour
             float an = sin(vObj.x * 8.0 + vOwn * 40.0) * sin(vObj.y * 10.0 + vOwn * 17.0) + 0.5 * sin(vObj.z * 13.0 + vObj.y * 5.0 + vOwn * 5.0);
@@ -1004,7 +1009,9 @@ function treeMaterial(map, uniforms, opts) {
           }` : ''}
           // (and the leaves that catch the light stand out from those that do not: the picture's own lights lifted)
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
-          diffuseColor.rgb *= (0.86 + 0.75 * smoothstep(0.05, 0.3, lum) * vLeaf) * mix(1.0, ${(opts.lift || 1).toFixed(2)}, vLeaf);
+          // (a flat tree's rim is its leaves mixed with the picture's dark fill: it takes a lit leaf's lift, not a dark
+          // one's, or the lift drew every outline darker again; Martin, 17 Dec: "still ... the dark edge mainly")
+          diffuseColor.rgb *= mix(0.86 + 0.75 * smoothstep(0.05, 0.3, lum) * vLeaf, 1.45, tRim) * mix(1.0, ${(opts.lift || 1).toFixed(2)}, vLeaf);
         }` : ''}`)
       .replace('#include <color_fragment>', RICH ? TONE_COLOUR : '#include <color_fragment>')
       // (TREES IN THE AIR, `tfit`: a veil of the air's own colour (the haze's undarkened, as the low clouds have it: uAir,
@@ -1095,9 +1102,8 @@ function snapshot(renderer, geo, map, halfW, fill) {
   scene.add(new THREE.Mesh(geo, mat));
   const keep = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear };
   renderer.setRenderTarget(rt);
-  renderer.setClearColor(new THREE.Color(fill[0] / 255, fill[1] / 255, fill[2] / 255).convertSRGBToLinear(), 0);
   renderer.autoClear = false;
-  renderer.clear();
+  clearFill(renderer, new THREE.Color(fill[0] / 255, fill[1] / 255, fill[2] / 255).convertSRGBToLinear());
   const cam = new THREE.OrthographicCamera(-halfW, halfW, 1.04, 0, 0.1, 10);
   cam.position.set(0, 0, 5); cam.updateMatrixWorld();
   rt.viewport.set(0, 0, 512, 512); rt.scissor.set(0, 0, 512, 512); rt.scissorTest = true;

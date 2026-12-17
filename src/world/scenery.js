@@ -1141,6 +1141,8 @@ function clearWater(normalMap, kind) {
     normalMap, normalScale: new THREE.Vector2(K.scale, K.scale), envMapIntensity: 1,
   });
   mat.userData.fine = { value: new THREE.Vector4(K.fine, 0, 0, K.chop) };
+  // (the bank's distances of the sector the piece lies in, terrain.js SHORE: its ground mask and where it lies; w 0 none)
+  mat.userData.shore = { tex: { value: null }, at: { value: new THREE.Vector4(0, 0, 1, 0) } };
   mat.userData.drift = K.drift;
   mat.onBeforeCompile = waterHook;
   return mat;
@@ -1154,6 +1156,7 @@ function waterHook(shader) {
   shader.uniforms.tWaterMirror = WATER_MIRROR.tex; shader.uniforms.uWaterMirrorM = WATER_MIRROR.mat; shader.uniforms.uWaterMirror = WATER_MIRROR.on;
   shader.uniforms.tWaterMirror2 = WATER_MIRROR.tex2; shader.uniforms.uWaterMirrorM2 = WATER_MIRROR.mat2; shader.uniforms.uWaterFade = WATER_MIRROR.fade;
   shader.uniforms.uWaterRect = WATER_MIRROR.rect; shader.uniforms.uWaterRect2 = WATER_MIRROR.rect2;
+  shader.uniforms.tShore = this.userData.shore.tex; shader.uniforms.uShoreAt = this.userData.shore.at;
   // (three.js puts its chunks in after this hook: the two changed here are put in first, as they stand now, the
   // fade of src/reflect.js in them)
   const C = THREE.ShaderChunk;
@@ -1161,12 +1164,15 @@ function waterHook(shader) {
     .replace('#include <envmap_physical_pars_fragment>', C.envmap_physical_pars_fragment)
     .replace('#include <normal_fragment_maps>', C.normal_fragment_maps);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vWaterW;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvWaterW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWaterW;\nuniform vec4 uShoreAt;\nvarying vec2 vShoreUv;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvWaterW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvShoreUv = ( vWaterW.xz - uShoreAt.xy ) / uShoreAt.z;');
   const want = [];
   const put = (a, b) => { if (!f.includes(a)) want.push(a.slice(0, 40)); f = f.replace(a, b); return put; };
   put('#include <common>', `#include <common>
 varying vec3 vWaterW;
+varying vec2 vShoreUv;
+uniform sampler2D tShore;
+uniform vec4 uShoreAt;
 uniform vec4 uWaterFine;
 uniform vec4 uWaterAt;
 uniform vec4 uWaterWas;
@@ -1232,7 +1238,17 @@ vec3 waterLight( vec4 t ) {
 		}
 	}`);
   put('#include <opaque_fragment>', `#include <opaque_fragment>
-	gl_FragColor.a = mix( gl_FragColor.a, 1.0, pow( 1.0 - saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) ), 4.0 ) );`);
+	gl_FragColor.a = mix( gl_FragColor.a, 1.0, pow( 1.0 - saturate( dot( nonPerturbedNormal, normalize( vViewPosition ) ) ), 4.0 ) );
+	// the bank (terrain.js SHORE): metres into the water from its line. Shallow at the line, so the dark silt under it
+	// shows and the cut goes; darker and greener out to some 4 m, as if the bank and its grass stood in it
+	if ( uShoreAt.w > 0.0 ) {
+		float shM = ( texture2D( tShore, vShoreUv ).b - 0.5 ) * 8.0;
+		float shWig = ( normal.x - nonPerturbedNormal.x ) * 2.0;
+		float shGo = smoothstep( 0.0, 1.5, shM + 0.15 + shWig );
+		float shNear = 1.0 - smoothstep( 0.3, 4.0, shM + shWig );
+		gl_FragColor.rgb = mix( gl_FragColor.rgb, gl_FragColor.rgb * vec3( 0.42, 0.55, 0.34 ) + vec3( 0.006, 0.011, 0.004 ), 0.75 * shNear * uShoreAt.w );
+		gl_FragColor.a *= mix( 1.0, mix( 0.12, 1.0, shGo ), uShoreAt.w );
+	}`);
   if (want.length) console.warn('clear water: lines not found', want);
   shader.fragmentShader = f;
 }
@@ -1241,7 +1257,8 @@ vec3 waterLight( vec4 t ) {
 // A flat water's triangles (positions x, y, z; an index) cut into squares of TILE m: a geometry for each square that
 // holds any, up-facing, its uv in metres as the whole one had.
 const TILE = 320, SEA_TILE = 1600, MAX_TILES = 160;
-function waterTiles(P, I, level, TILE = 320) {
+// o: where the squares start (the map's sector grid, so a square lies in one sector); a triangle keeps its own height
+function waterTiles(P, I, level, TILE = 320, o = 0) {
   const out = new Map();
   const put = (k) => { let t = out.get(k); if (!t) out.set(k, t = []); return t; };
   // (a convex polygon, [x, z, x, z, ...], clipped to one side of a line: keep where s * (v[a] - c) <= 0)
@@ -1260,15 +1277,17 @@ function waterTiles(P, I, level, TILE = 320) {
   };
   for (let i = 0; i < I.length; i += 3) {
     const tri = [P[I[i] * 3], P[I[i] * 3 + 2], P[I[i + 1] * 3], P[I[i + 1] * 3 + 2], P[I[i + 2] * 3], P[I[i + 2] * 3 + 2]];
-    const x0 = Math.floor(Math.min(tri[0], tri[2], tri[4]) / TILE), x1 = Math.floor(Math.max(tri[0], tri[2], tri[4]) / TILE);
-    const z0 = Math.floor(Math.min(tri[1], tri[3], tri[5]) / TILE), z1 = Math.floor(Math.max(tri[1], tri[3], tri[5]) / TILE);
+    const y = P[I[i] * 3 + 1];
+    tri.y = y;
+    const x0 = Math.floor((Math.min(tri[0], tri[2], tri[4]) - o) / TILE), x1 = Math.floor((Math.max(tri[0], tri[2], tri[4]) - o) / TILE);
+    const z0 = Math.floor((Math.min(tri[1], tri[3], tri[5]) - o) / TILE), z1 = Math.floor((Math.max(tri[1], tri[3], tri[5]) - o) / TILE);
     if (x0 === x1 && z0 === z1) { put(x0 + ',' + z0).push(tri); continue; }
     for (let tx = x0; tx <= x1; tx++) for (let tz = z0; tz <= z1; tz++) {
-      let p = clip(tri, 0, tx * TILE, -1);
-      if (p.length >= 6) p = clip(p, 0, (tx + 1) * TILE, 1);
-      if (p.length >= 6) p = clip(p, 1, tz * TILE, -1);
-      if (p.length >= 6) p = clip(p, 1, (tz + 1) * TILE, 1);
-      if (p.length >= 6) put(tx + ',' + tz).push(p);
+      let p = clip(tri, 0, o + tx * TILE, -1);
+      if (p.length >= 6) p = clip(p, 0, o + (tx + 1) * TILE, 1);
+      if (p.length >= 6) p = clip(p, 1, o + tz * TILE, -1);
+      if (p.length >= 6) p = clip(p, 1, o + (tz + 1) * TILE, 1);
+      if (p.length >= 6) { p.y = y; put(tx + ',' + tz).push(p); }
     }
   }
   const geos = new Map();
@@ -1280,7 +1299,7 @@ function waterTiles(P, I, level, TILE = 320) {
     for (const p of polys) {
       const n = p.length / 2;
       for (let j = 0; j < n; j++) {
-        pos[(v + j) * 3] = p[j * 2]; pos[(v + j) * 3 + 1] = level; pos[(v + j) * 3 + 2] = p[j * 2 + 1];
+        pos[(v + j) * 3] = p[j * 2]; pos[(v + j) * 3 + 1] = p.y; pos[(v + j) * 3 + 2] = p[j * 2 + 1];
         nor[(v + j) * 3 + 1] = 1; uv[(v + j) * 2] = p[j * 2]; uv[(v + j) * 2 + 1] = p[j * 2 + 1];
       }
       // (a fan, wound as the triangle it came from: clipping keeps a polygon's turn)
@@ -1298,7 +1317,7 @@ function waterTiles(P, I, level, TILE = 320) {
   return geos;
 }
 
-export function createWater(world, { clear = false } = {}) {
+export function createWater(world, { clear = false, shore = false } = {}) {
   const group = new THREE.Group();
   const normalMap = clear ? swirlTexture() : ripplesTexture();
   normalMap.repeat.set(0.06, 0.06);
@@ -1349,15 +1368,41 @@ export function createWater(world, { clear = false } = {}) {
     }
   }
   const join = (parts, n) => { const out = new (parts[0].constructor)(n); let o = 0; for (const q of parts) { out.set(q, o); o += q.length; } return out; };
-  const addMesh = (geo, key, level) => {
-    const mesh = new THREE.Mesh(geo, kinds ? kinds[key === 'river' ? 'river' : key.startsWith('own') ? 'sea' : 'pond'] : mat);
+  // (a piece inside one of the map's sectors reads that sector's banks, terrain.js SHORE: a material of its own that
+  // shares the kind's ripples and program, its picture put in as the sector's ground mask comes and goes)
+  const SEC = world.meta.sector.size, G0 = world.meta.sector.grid0, bySec = new Map();
+  const shoreAt = (sx, sz, mask) => {
+    const list = bySec.get(sx + '_' + sz);
+    if (list) for (const m of list) { const u = m.userData.shore; u.tex.value = mask ? mask.tex : null; u.at.value.set(mask ? mask.x0 : 0, mask ? mask.z0 : 0, mask ? mask.size : 1, mask ? 1 : 0); }
+  };
+  const addMesh = (geo, key, level, sec = null) => {
+    const kind = key === 'river' ? 'river' : key.startsWith('own') ? 'sea' : 'pond';
+    let material = kinds ? kinds[kind] : mat;
+    if (kinds && shore && sec) {
+      let list = bySec.get(sec);
+      if (!list) bySec.set(sec, list = []);
+      material = list.find((m) => m.userData.kind === kind);
+      if (!material) {
+        material = clearWater(normalMap, kind);
+        material.userData.fine = kinds[kind].userData.fine;
+        material.userData.kind = kind;
+        list.push(material);
+      }
+    }
+    const mesh = new THREE.Mesh(geo, material);
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = 2;
     // (the water's level, for the true mirror; a square's ponds at several levels have none)
     mesh.userData.level = level;
     group.add(mesh);
   };
-  const sea = new Map();
+  const sea = new Map(), pondSec = new Map();
+  // (a square of t m from waterTiles with G0 as its start: the sector it lies in, if it lies in one)
+  const secOf = (k, t) => {
+    if (t > SEC || SEC % t) return null;
+    const [tx, tz] = k.split(',').map(Number), per = SEC / t;
+    return Math.floor(tx / per) + '_' + Math.floor(tz / per);
+  };
   for (const [key, cell] of cells) {
     const P = join(cell.pos, cell.n * 3), I = join(cell.idx, cell.idx.reduce((a, q) => a + q.length, 0));
     const level = cell.hi - cell.lo < 0.05 ? cell.lo : NaN;
@@ -1371,10 +1416,11 @@ export function createWater(world, { clear = false } = {}) {
       let tiles = null;
       for (let t = TILE; ; t *= 2) {
         if (tiles) for (const g of tiles.values()) g.dispose();
-        tiles = waterTiles(P, I, level, t);
+        tiles = waterTiles(P, I, level, t, G0);
+        tiles.tile = t;
         if (tiles.size <= MAX_TILES || t >= 5120) break;
       }
-      for (const [, geo] of tiles) addMesh(geo, key, level);
+      for (const [k, geo] of tiles) addMesh(geo, key, level, secOf(k, tiles.tile));
       continue;
     }
     // (the sea: all its big pieces cut together in squares of SEA_TILE m, a square's parts at one level one piece.
@@ -1389,6 +1435,18 @@ export function createWater(world, { clear = false } = {}) {
       }
       continue;
     }
+    // (the ponds of a square cut along the sectors' lines when their banks are read: a piece a sector. The square's
+    // level stays the pieces' own, as the true mirror took it)
+    if (kinds && shore) {
+      for (const [k, geo] of waterTiles(P, I, level, SEC, G0)) {
+        const sec = secOf(k, SEC);
+        let t = pondSec.get(sec);
+        if (!t) pondSec.set(sec, t = { geos: [], level });
+        t.geos.push(geo);
+        if (!(t.level === level)) t.level = NaN;
+      }
+      continue;
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(join(cell.nor, cell.n * 3), 3));
@@ -1396,6 +1454,13 @@ export function createWater(world, { clear = false } = {}) {
     geo.setIndex(new THREE.BufferAttribute(I, 1));
     addMesh(geo, key, level);
   }
+  // (a sector's ponds from every square one piece; its level the squares' own where they agree, as before)
+  for (const [sec, { geos, level }] of pondSec) {
+    const geo = geos.length === 1 ? geos[0] : mergeGeometries(geos);
+    if (geos.length > 1) { for (const g of geos) g.dispose(); geo.computeBoundingSphere(); }
+    addMesh(geo, 'pond', level, sec);
+  }
+  if (bySec.size) { world.onGroundMask = shoreAt; world.eachGroundMask?.(shoreAt); }
   for (const { level, geos } of sea.values()) {
     const geo = geos.length === 1 ? geos[0] : mergeGeometries(geos);
     if (geos.length > 1) { for (const g of geos) g.dispose(); geo.computeBoundingSphere(); }

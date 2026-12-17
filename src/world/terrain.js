@@ -40,7 +40,16 @@ const EDGES = RICH && !(typeof location !== 'undefined' && /[?&]edges=0/.test(lo
 // 35, src/race/raadi.json) the spill is read from the 1.2 m level and kept to a third: a constant of the one program.
 const EDGE_CALM = EDGES && RICH_TARTU ? 'vec4(2397.0, 476.0, 46.0, 62.0)' : '';
 export const SHEEN = { gloss: { value: 1.7 }, streak: { value: 1 } };
-export const SHEEN_RICH = RICH;          // (the velodrome's own track takes the same, src/world/tln/velosheen.js)
+export const SHEEN_RICH = RICH;
+// Pond and river banks (Martin, 17 Dec 2026, at a Majoraadi pond: "grass to water is fairly striaght and stron cut between
+// those two. the water should bperhaps be a bit darker right around the edge as it is sort of perhaps in some slight
+// shade? ... it should not be a bit greener if the grass is right on the edge"): the sector's ground mask keeps, in its
+// unused blue, how far each metre is from the map's water cells (signed: 0.5 at the line, + into the water, 8 m a unit,
+// `shoreRows`), made once with the mask where the sector has water. The ground's program darkens and wets the bank in
+// a ragged band and lays a dark green silt under the water; the clear water reads the same channel (scenery.js
+// `shore`) and goes shallow, darker and greener towards the bank. One channel of a picture already there: nothing more
+// to hold or draw. `?shore=0` the old cut.
+export const SHORE = { value: RICH && !(typeof location !== 'undefined' && /[?&]shore=0/.test(location.search)) ? 1 : 0 };          // (the velodrome's own track takes the same, src/world/tln/velosheen.js)
 // Damp tarmac off the racing line and puddles in the grass (Martin, 14 Dec 2026, with a drone still of the Rapla track
 // on a damp day: "on tarmac some wet patches and dampness that could be used as reflections in strategic off the main
 // line areas ... perhaps then afew puddles seen between the grass straws"). One small picture over the track (red the
@@ -425,7 +434,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
     shader.uniforms.uKerb = { value: mask ? mask.kerb : 0.2 };
     shader.uniforms.uSec = { value: mask ? new THREE.Vector3(mask.x0, mask.z0, mask.size) : new THREE.Vector3() };
     shader.uniforms.uSunDir = { value: SUN };
-    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; }
+    if (RICH && mask) { shader.uniforms.uGloss = SHEEN.gloss; shader.uniforms.uStreak = SHEEN.streak; shader.uniforms.uDamp = DAMP.tex; shader.uniforms.uDampRect = DAMP.rect; shader.uniforms.uPoolEnv = DAMP.env; shader.uniforms.uPoolPrev = ENV_FADE.prev; shader.uniforms.uPoolFade = ENV_FADE.k; shader.uniforms.uPoolGain = DAMP.gain; shader.uniforms.uPoolSoft = DAMP.soft; shader.uniforms.uFilm = DAMP.film; shader.uniforms.uPatch = DAMP.patch; shader.uniforms.uDew = DAMP.dew; shader.uniforms.uRough = DAMP.rough; shader.uniforms.uLine = DAMP.line; shader.uniforms.uPud = DAMP.pud; shader.uniforms.uGrav = DAMP.grav; shader.uniforms.uGrPat = DAMP.gpat; shader.uniforms.uPudN = DAMP.pudn; shader.uniforms.uDewN = DAMP.dewn; shader.uniforms.uLineGloss = DAMP.lgloss; shader.uniforms.uDampAsp = DAMP.asp; shader.uniforms.uWake = DAMP.wake; shader.uniforms.uWakeBox = DAMP.wbox; shader.uniforms.uWood = WOOD.tex; shader.uniforms.uWoodFloor = WOOD.floor; shader.uniforms.uWoodMean = WOOD.mean; shader.uniforms.uWoodRect = WOOD.rect; shader.uniforms.uWoodOpen = WOOD.open; shader.uniforms.uMeadow = WOOD.meadow; shader.uniforms.uMeadowMean = WOOD.mmean; shader.uniforms.uField = WOOD.field; shader.uniforms.uDrive = WOOD.drive; shader.uniforms.uDriveRect = WOOD.drect; shader.uniforms.uGreenAt = GREEN.at; shader.uniforms.uGreenAmt = GREEN.amt; shader.uniforms.uShore = SHORE; }
     shader.uniforms.uGravel = { value: mask ? gravelTexture() : null };
     shader.uniforms.uTop = { value: top || map };            // the photo of the tile's span tops (decks.js), if any
     if (mask) shader.defines = { ...(shader.defines || {}), USE_MASK: '', DOF_GROUND: '', ...(RICH ? { RICH_SHEEN: '', ...(POOL_NO_LAMPS ? { POOL_NO_LAMPS: '' } : {}), ...(EDGES ? { EDGE_BLEND: '' } : {}), ...(EDGE_CALM ? { EDGE_CALM } : {}) } : {}) };
@@ -444,7 +453,7 @@ function groundMaterial(map, detail, overview, mask, top = null) {
         gUv.x -= 2.0 * gDeck;
         diffuseColor *= mix(texture2D(map, gUv), texture2D(uTop, gUv), gDeck);`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetail;\nuniform sampler2D uMask;\nuniform sampler2D uRoad;\nuniform sampler2D uTone;\nuniform sampler2D uGravel;\nuniform sampler2D uTop;\nuniform float uKerb;\nuniform vec3 uSec;\nuniform vec3 uSunDir;\nuniform vec4 uRect;\nvarying vec2 vWxz;\nvarying vec2 vSuv;\nvarying float vWy;\nfloat gWet = 0.0;\nfloat gDeck = 0.0;\n#ifdef RICH_SHEEN\nuniform float uGloss;\nuniform float uStreak;\nuniform sampler2D uDamp;\nuniform vec4 uDampRect;\nuniform samplerCube uPoolEnv;\nuniform samplerCube uPoolPrev;\nuniform float uPoolFade;\nuniform float uPoolGain;\nuniform float uPoolSoft;\nuniform float uFilm;\nuniform float uDew;\nuniform float uRough;\nuniform float uPatch;\nuniform float uLine;\nuniform float uPud;\nuniform float uGrav;\nuniform float uGrPat;\nfloat gGrDamp = 0.0;\n' + GRAVEL_GLSL + '\nuniform float uPudN;\nuniform float uDewN;\nuniform float uLineGloss;\nuniform sampler2D uWood;\nuniform sampler2D uWoodFloor;\nuniform vec3 uWoodMean;\nuniform vec4 uWoodRect;\nuniform float uWoodOpen;\nuniform sampler2D uMeadow;\nuniform vec3 uMeadowMean;\nuniform float uField;\nuniform sampler2D uDrive;\nuniform vec4 uDriveRect;\nuniform vec4 uGreenAt;\nuniform float uGreenAmt;\nuniform float uShore;\n' + FIELD_GLSL + '\nuniform float uDampAsp;\nfloat gTar = 0.0;\nfloat gPool = 0.0;\nfloat gPud = 0.0;\nfloat gFilm = 0.0;\nfloat gDew = 0.0;\nuniform vec4 uWake[' + WAKE_N + '];\nuniform vec4 uWakeBox;\nfloat gWk = 0.0;\nvec3 gWkN = vec3(0.0);\n' + WAKE_GLSL + '\n#endif')
       .replace('#include <map_fragment>', `${sample}
         float dA = texture2D(uDetail, vWxz * 0.9).r;
         float dB = texture2D(uDetail, vWxz * 0.11).r;
@@ -723,6 +732,18 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           gWet = paved * (1.0 - 0.6 * stone) * (1.0 - 0.5 * fine) * (0.55 + 0.9 * (dB - 0.5));   // damp asphalt, patchy
           #ifdef RICH_SHEEN
             gWet = max(gWet, gGrDamp * loose);        // (the gravel's damp packed patches: a faint sheen, no water)
+            if (mk.b > 0.0 && uShore > 0.0) {
+              // (a pond's or the river's bank, SHORE at the top: metres from the water's line, + into it; a ragged band
+              // of wet, darker, earthier ground out to some 2.5 m, and under the water a dark green silt)
+              float shM = (mk.b - 0.5) * 8.0;
+              float shN = texture2D(uDetail, vWxz * 0.23 + 0.13).r + texture2D(uDetail, vWxz.yx * 0.061 + 0.7).r - 1.0;
+              float bank = smoothstep(-2.8, -0.15, shM + 1.3 * shN) * (1.0 - paved) * uShore;
+              float bed = smoothstep(-0.2, 1.4, shM) * uShore;
+              float shL = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+              diffuseColor.rgb = mix(diffuseColor.rgb, shL * vec3(0.92, 1.06, 0.62), 0.5 * bank) * (1.0 - 0.42 * bank);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.042, 0.022) * (0.8 + 0.4 * dB), 0.85 * bed);
+              gWet = max(gWet, 0.5 * smoothstep(-1.2, -0.1, shM) * (1.0 - bed) * uShore);     // (a faint sheen at the line only: more caught the sun as a pale blot)
+            }
           #endif
           #ifdef RICH_SHEEN
             gTar = paved * (1.0 - 0.6 * stone) * (0.75 + 0.5 * grain) * (0.8 + 0.4 * dB);         // (the sun's streak: on all the tarmac, its grain glinting)
@@ -1142,19 +1163,64 @@ export function createTerrain(world, renderer, opts) {
     const src = new Uint8Array(sn * sn);
     for (let k = 0; k < sn * sn; k++) src[k] = px[k * 4];
     for (let j = 0; j < sn; j += BAND) { softenRows(sn, px, src, j, j + BAND); if (jobs.late()) { yield; if (lost()) return null; } }
+    // (the banks' distances, SHORE at the top: only a sector with water, a few passes of a few ms)
+    if (SHORE.value && hasWater(s.S)) {
+      const dO = new Uint8Array(sn * sn), dI = new Uint8Array(sn * sn);
+      shoreInit(s.S, dO, dI);
+      for (let j = 0; j < sn; j += BAND) { chamferDown(sn, dO, dI, j, Math.min(sn, j + BAND)); if (jobs.late()) { yield; if (lost()) return null; } }
+      for (let j = sn; j > 0; j -= BAND) { chamferUp(sn, dO, dI, Math.max(0, j - BAND), j); if (jobs.late()) { yield; if (lost()) return null; } }
+      shoreRows(sn, dO, dI, px);
+    }
     if (s.mask) { road.cover.dispose(); road.tone.dispose(); s.mask.refs++; return s.mask; }
     const tex = new THREE.DataTexture(px, sn, sn, THREE.RGBAFormat);
     tex.magFilter = tex.minFilter = THREE.LinearFilter;
     tex.needsUpdate = true;
     const size = opts.roadTex || 1024;
     s.mask = { tex, cover: road.cover, tone: road.tone, kerb: Math.min(0.3, (0.16 * size) / S), x0: s.x0, z0: s.z0, size: S, refs: 1 };
+    masked.add(s); world.onGroundMask?.(s.sx, s.sz, s.mask);
     return s.mask;
   }
+  // (the sectors whose mask is up, for the water: world.onGroundMask says when one comes or goes)
+  const masked = new Set();
+  world.eachGroundMask = (fn) => { for (const q of masked) fn(q.sx, q.sz, q.mask); };
   function releaseMask(s) {
     const m = s.mask;
     if (!m || --m.refs > 0) return;
+    masked.delete(s); world.onGroundMask?.(s.sx, s.sz, null);
     m.tex.dispose(); m.cover.dispose(); m.tone.dispose();
     s.mask = null;
+  }
+  // (the banks' distances: a chamfer pass down the grid and one back up, in thirds of a metre, 255 at most; dO how far
+  // a dry metre is from the water, dI how far a wet one is from the bank)
+  function hasWater(S) { for (let k = 0; k < S.length; k++) if (S[k] === 4) return true; return false; }
+  function shoreInit(S, dO, dI) { for (let k = 0; k < S.length; k++) { const w = S[k] === 4; dO[k] = w ? 0 : 255; dI[k] = w ? 255 : 0; } }
+  function chamferDown(sn, dO, dI, j0, j1) {
+    for (let j = Math.max(1, j0); j < j1; j++) {
+      for (let i = 0; i < sn; i++) {
+        const k = j * sn + i, u = k - sn;
+        let o = dO[k], n = dI[k];
+        if (o) { o = Math.min(o, dO[u] + 3, i > 0 ? dO[k - 1] + 3 : 255, i > 0 ? dO[u - 1] + 4 : 255, i < sn - 1 ? dO[u + 1] + 4 : 255); dO[k] = o > 255 ? 255 : o; }
+        if (n) { n = Math.min(n, dI[u] + 3, i > 0 ? dI[k - 1] + 3 : 255, i > 0 ? dI[u - 1] + 4 : 255, i < sn - 1 ? dI[u + 1] + 4 : 255); dI[k] = n > 255 ? 255 : n; }
+      }
+    }
+  }
+  function chamferUp(sn, dO, dI, j0, j1) {
+    for (let j = Math.min(sn - 2, j1 - 1); j >= j0; j--) {
+      for (let i = sn - 1; i >= 0; i--) {
+        const k = j * sn + i, d = k + sn;
+        let o = dO[k], n = dI[k];
+        if (o) { o = Math.min(o, dO[d] + 3, i < sn - 1 ? dO[k + 1] + 3 : 255, i < sn - 1 ? dO[d + 1] + 4 : 255, i > 0 ? dO[d - 1] + 4 : 255); dO[k] = o > 255 ? 255 : o; }
+        if (n) { n = Math.min(n, dI[d] + 3, i < sn - 1 ? dI[k + 1] + 3 : 255, i < sn - 1 ? dI[d + 1] + 4 : 255, i > 0 ? dI[d - 1] + 4 : 255); dI[k] = n > 255 ? 255 : n; }
+      }
+    }
+  }
+  // (into the blue: 0.5 at the line between a wet metre and a dry one, 8 m to a unit)
+  function shoreRows(sn, dO, dI, px) {
+    for (let k = 0; k < sn * sn; k++) {
+      const m = dO[k] === 0 ? dI[k] / 3 - 0.5 : 0.5 - dO[k] / 3;
+      const v = Math.round((0.5 + m / 8) * 255);
+      px[k * 4 + 2] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
   }
 
   // the ground of a sector, a tile at a time (each `yield` is a place to stop until the next frame: see jobs.js)

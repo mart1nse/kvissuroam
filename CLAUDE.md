@@ -568,7 +568,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   green starts by how deep in the wood it stands (its tier: the edge rows two in five green to the ground, the rest from
   a fifth of their height, deeper ones from a third), with dry stubs under it and moss at every stem's foot; one model,
   its whorls and stubs marked in a `wood` attribute, the tree program hides what a tree of that depth lacks. And
-  `IMPOSTORS` (`src/world/impostor.js`; `?imp=0` the flat pictures; computers at Rapla): each species is baked at the
+  `IMPOSTORS` (`src/world/impostor.js`; `?imp=0` the flat pictures; computers on every page with the richer look since 17 Dec
+  2026, the night's ideas: a Tartu page 10 to 18 % fewer triangles a frame at Toomemägi, Raadi and a park street, the
+  picture the same to the eye): each species is baked at the
   page's start into 8 x 8 views (colour 768 px, normals 384, about 4 MB a species on the card), and a far tree is one
   quad showing the three views nearest the camera's way, the nearest leading, lit by the sun from the normals; the
   leafy trees give way at 90 m (`IMP_LEAFY`, `?impleafy=` to try another), the deepest rows drawn as far as before.

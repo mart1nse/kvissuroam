@@ -959,10 +959,17 @@ function treeMaterial(map, uniforms, opts) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         ${RICH && opts.flat ? `// DEPTH: a flat tree's picture says how near each bough stood (snapshot): the boughs that reach out
         // take the light and the hollows between them lie in shade, so a far crown has a body and is no cutout
+        // (EDGES: a texel at a bough's rim is the picture's cover mixed with the clear air round it, so its cover reads
+        // as the crown's far side and every rim was drawn in the hollows' shade, a dark outline round each bough and the
+        // whole tree; Martin, 17 Dec 2026: "some trees have fairly contrasty edges, the contrast should drop around the
+        // edges or at least make them less dark". Under 0.5 no texel of the picture is covered, and where the cover
+        // changes fast across the pixel (fwidth) it is a rim: both take the lit boughs' tone, not the shade)
         {
-          float nearness = clamp(diffuseColor.a * 2.0 - 1.0, 0.0, 1.0);
-          diffuseColor.rgb *= mix(0.5, 1.18, smoothstep(0.15, 0.85, nearness));
-          diffuseColor.a = min(1.0, diffuseColor.a * 2.0);
+          float a = diffuseColor.a;
+          float nearness = clamp(a * 2.0 - 1.0, 0.0, 1.0);
+          float rim = max(1.0 - smoothstep(0.32, 0.56, a), smoothstep(0.2, 0.5, fwidth(a)));
+          diffuseColor.rgb *= mix(mix(0.55, 1.18, smoothstep(0.15, 0.85, nearness)), 1.1, rim);
+          diffuseColor.a = min(1.0, a * 2.0);
         }` : ''}
         #ifdef USE_MAP
         {

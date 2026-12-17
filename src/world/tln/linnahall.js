@@ -16,6 +16,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { addHouseColours } from '../streetkit.js';
 import { createLinnahallTop } from './linnahalltop.js';
+import { grainy, metreUV } from '../grain.js';
 
 const KEY = '-7_4', BASE = 185, X0 = -5280, Z0 = 1760;
 const KEY2 = '-7_3', BASE2 = 234, Z02 = 1120;
@@ -163,7 +164,9 @@ export function createLinnahall(scene, world, { shadows = true } = {}) {
     for (const [x, z] of BLOCKS) { const g = g0(x, z); p.box(1.2, 1.2, 1.2, COL.block, x, g + 0.5, z, 0); solids.push({ x, z, yaw: 0, hx: 0.6, hz: 0.6, tall: 1.1 }); }
     yield 'frame';
 
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    // (the concrete of the planters, the hatches, the pier and its blocks given the game's shared grain, 17 Dec 2026)
+    const m = p.mesh(grainy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'concrete'));
+    if (m) { metreUV(m.geometry, 'concrete'); }
     if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
     for (const g of geos) g.dispose();
     yield;

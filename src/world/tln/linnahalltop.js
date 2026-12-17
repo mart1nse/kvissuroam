@@ -22,6 +22,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { paintScale } from '../paintscale.js';
 import { wallQuads } from './culture.js';
+import { grainy, metreUV } from '../grain.js';
 
 const YP = 0.073;
 const AX = [Math.sin(YP), Math.cos(YP)], AC = [Math.cos(YP), -Math.sin(YP)], O = [-5262, 1890];
@@ -113,15 +114,23 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
   function* build() {
     let p = new Parts();
     const geos = [];
+    // (Martin, 17 Dec 2026, of the deck, its low walls and the helicopter: "same for linnahall added parts like the ground,
+    // some barrier sides, the helicopter etc", after the Kopli spawn's: plain one-colour patches given real-life
+    // character, light) Three kinds of surface, each one merged piece with the game's shared grain picture
+    // (src/world/grain.js, 128 px painted once for the whole game) laid in metres over its vertex colours: the concrete
+    // of the steps, roofs and deck, the limestone of the low walls, the helicopter's painted metal.
+    const stone = new Parts(), heli = new Parts();
     // what has been drawn so far into one mesh (twice: the steps and bands, then the roofs and the deck)
-    const flush = () => {
-      const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true }));
-      if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
-      p = new Parts();
+    const flush = (parts = p, kind = 'concrete') => {
+      const m = parts.mesh(grainy(new THREE.MeshLambertMaterial({ vertexColors: true }), kind));
+      if (m) { metreUV(m.geometry, kind); m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+      if (parts === p) p = new Parts();
     };
     const keep = (g) => (geos.push(g), g);
     // a box in the hall's frame: s0..s1 along, v0..v1 across, from y0 up to y1
-    const box = (s0, s1, v0, v1, y0, y1, col) => { const [x, z] = xz((s0 + s1) / 2, (v0 + v1) / 2); p.box(Math.abs(v1 - v0), y1 - y0, Math.abs(s1 - s0), col, x, (y0 + y1) / 2, z, YP); };
+    const box = (s0, s1, v0, v1, y0, y1, col, to = p) => { const [x, z] = xz((s0 + s1) / 2, (v0 + v1) / 2); to.box(Math.abs(v1 - v0), y1 - y0, Math.abs(s1 - s0), col, x, (y0 + y1) / 2, z, YP); };
+    // a shade of a colour (f 1: as it is)
+    const shade = (hex, f) => new THREE.Color(hex).multiplyScalar(f).getHex();
     const roofAt = (s, v, fb) => { const [x, z] = xz(s, v), r = world.roofTop(x, z, 60); return Number.isFinite(r) && Math.abs(r - fb) < 1.2 ? r : fb; };
     let seed = 7;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -182,16 +191,54 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     const solids = [];
     const W = W0, E = E0, hw = SPINES[0].k[13][1] + 0.02, he = SPINES[1].k[13][1] + 0.02;
     box(DECK_N, DECK_S, W[1] - 0.3, E[0] + 0.3, 1.2, DECK_H, COL.deck);
-    box(DECK_N + 2, DECK_S - 3, -3.6, 18.6, DECK_H - 0.2, DECK_H + 0.02, COL.pad);
-    // the pad's white square, its yellow ring and H, the dashes of the edge
+    // the pad laid in cast slabs of a little different tones (each poured on its own day), dark joints between them
     {
-      const y0 = DECK_H, y1 = DECK_H + 0.045;
-      for (const s of [DECK_N + 2.6, DECK_S - 3.9]) box(s, s + 0.3, -3, 18, y0, y1, COL.paint);
-      for (const v of [-3, 17.7]) box(DECK_N + 2.6, DECK_S - 3.6, v, v + 0.3, y0, y1, COL.paint);
-      const [px, pz] = xz(PAD.s, PAD.v);
-      p.add(keep(new THREE.RingGeometry(4.3, 5, 40).rotateX(-Math.PI / 2)), COL.yellow, px, y1, pz);
-      for (const dv of [-1, 1]) box(PAD.s - 1.7, PAD.s + 1.7, PAD.v + dv - 0.25, PAD.v + dv + 0.25, y0, y1 + 0.005, COL.yellow);
-      box(PAD.s - 0.25, PAD.s + 0.25, PAD.v - 1, PAD.v + 1, y0, y1 + 0.005, COL.yellow);
+      const S0 = DECK_N + 2, S1 = DECK_S - 3, V0 = -3.6, V1 = 18.6, ns = 4, nv = 4, ds = (S1 - S0) / ns, dv = (V1 - V0) / nv;
+      for (let i = 0; i < ns; i++) for (let j = 0; j < nv; j++) box(S0 + ds * i, S0 + ds * (i + 1), V0 + dv * j, V0 + dv * (j + 1), DECK_H - 0.2, DECK_H + 0.02, shade(COL.pad, 0.95 + rnd() * 0.08));
+      const J = 0x7b7872;
+      for (let i = 1; i < ns; i++) box(S0 + ds * i - 0.025, S0 + ds * i + 0.025, V0, V1, DECK_H, DECK_H + 0.026, J);
+      for (let j = 1; j < nv; j++) box(S0, S1, V0 + dv * j - 0.025, V0 + dv * j + 0.025, DECK_H, DECK_H + 0.026, J);
+      // the deck's own rim round the pad a shade darker where the rain stands, and two drain grates
+      for (const [a, b, c, d] of [[DECK_N, S0, -4.9, 21.4], [S1, DECK_S, -4.9, 21.4], [S0, S1, -4.9, V0], [S0, S1, V1, 21.4]]) box(a, b, c, d, DECK_H - 0.02, DECK_H + 0.004, 0x85827b);
+      for (const v of [-4.3, 20.8]) box(PAD.s - 0.45, PAD.s + 0.45, v - 0.2, v + 0.2, DECK_H, DECK_H + 0.03, 0x3d3e40);
+    }
+    // the pad's white square, its yellow ring and H, worn: the paint laid in lengths, some gone thin or chipped away
+    // where the skids and the cars go, the ring in arcs of paler and stronger yellow
+    {
+      const y0 = DECK_H, y1 = DECK_H + 0.045, worn = (c) => shade(c, 0.86 + rnd() * 0.14);
+      const dashS = (a, b, v, w) => { for (let s = a; s < b - 0.01; s += 1.6) { const e = Math.min(b, s + 1.6 - (rnd() < 0.18 ? 0.5 + rnd() * 0.6 : 0.04)); box(s, e, v, v + w, y0, y1, worn(COL.paint)); } };
+      const dashV = (a, b, s, w) => { for (let v = a; v < b - 0.01; v += 1.6) { const e = Math.min(b, v + 1.6 - (rnd() < 0.18 ? 0.5 + rnd() * 0.6 : 0.04)); box(s, s + w, v, e, y0, y1, worn(COL.paint)); } };
+      for (const s of [DECK_N + 2.6, DECK_S - 3.9]) dashV(-3, 18, s, 0.3);
+      for (const v of [-3, 17.7]) dashS(DECK_N + 2.6, DECK_S - 3.6, v, 0.3);
+      const [px, pz] = xz(PAD.s, PAD.v), arcs = 14;
+      for (let i = 0; i < arcs; i++) {
+        const a = (i / arcs) * Math.PI * 2, gap = rnd() < 0.2 ? 0.12 : 0.015;
+        p.add(keep(new THREE.RingGeometry(4.3, 5, 4, 1, a, (Math.PI * 2) / arcs - gap).rotateX(-Math.PI / 2)), shade(COL.yellow, 0.8 + rnd() * 0.2), px, y1, pz);
+      }
+      for (const dv of [-1, 1]) box(PAD.s - 1.7, PAD.s + 1.7, PAD.v + dv - 0.25, PAD.v + dv + 0.25, y0, y1 + 0.005, worn(COL.yellow));
+      box(PAD.s - 0.25, PAD.s + 0.25, PAD.v - 1, PAD.v + 1, y0, y1 + 0.005, worn(COL.yellow));
+    }
+    // what the years left on it: dark oil spots under where the helicopters stand, the rubber of cars turning circles
+    // on the pad (arcs of short dark lengths), a few pale patched cracks
+    {
+      const y = DECK_H + 0.048, [px, pz] = xz(PAD.s, PAD.v);
+      for (let i = 0; i < 9; i++) {
+        const r = 0.25 + rnd() * 0.7, a = rnd() * 6.28, d = rnd() * 2.2;
+        p.add(keep(new THREE.CircleGeometry(r, 10).scale(1, 0.6 + rnd() * 0.4, 1).rotateX(-Math.PI / 2)), shade(COL.pad, 0.62 + rnd() * 0.15), px + Math.cos(a) * d, y - 0.001 * i, pz + Math.sin(a) * d);
+      }
+      for (let k = 0; k < 3; k++) {
+        const cs = PAD.s + (rnd() - 0.5) * 8, cv = PAD.v + (rnd() - 0.5) * 9, R = 3.2 + rnd() * 3, a0 = rnd() * 6.28, sweep = 1.6 + rnd() * 2.6, n = Math.round((R * sweep) / 0.7);
+        for (const off of [-0.8, 0.8]) for (let i = 0; i < n; i++) {
+          const a = a0 + (sweep * i) / n, rr = R + off, cs2 = cs + Math.cos(a) * rr, cv2 = cv + Math.sin(a) * rr;
+          if (cs2 < DECK_N + 2.5 || cs2 > DECK_S - 3.5 || cv2 < -3.2 || cv2 > 18.2) continue;
+          const [x, z] = xz(cs2, cv2);
+          p.box(0.19, 0.004, 0.9, shade(COL.pad, 0.72 + rnd() * 0.1), x, y + 0.002 + 0.0004 * k, z, YP + a + Math.PI / 2);
+        }
+      }
+      for (let i = 0; i < 5; i++) {
+        let s = DECK_N + 4 + rnd() * 22, v = -2 + rnd() * 19, a = rnd() * 6.28;
+        for (let j = 0; j < 5; j++) { const l = 0.5 + rnd() * 0.9, [x, z] = xz(s + Math.cos(a) * l / 2, v + Math.sin(a) * l / 2); p.box(0.07, 0.004, l, 0xa9a59c, x, y + 0.004, z, YP + a); s += Math.cos(a) * l; v += Math.sin(a) * l; a += (rnd() - 0.5) * 1.2; }
+      }
     }
     // the helicopter on the pad (Martin, 1 Dec 2026: "add a helicopter to the H launchpad"): a light twin-engine one
     // of the kind that lands here, in pastel white with a soft blue band, nose to the sea, rotor still; its cabin and
@@ -199,7 +246,7 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     {
       const [px, pz] = xz(PAD.s, PAD.v), hy = DECK_H + 0.05, hyaw = YP + Math.PI;     // (nose to the north)
       const H = { body: 0xe8e4ee, band: 0x9fb6d4, glass: 0x2f3a48, dark: 0x4c4e55, skid: 0x6e7076 };
-      const put = (g, col) => { p.add(keep(g.scale(1.2, 1.2, 1.2)), col, px, hy, pz, hyaw); };      // (drawn at 1/1.2 below)
+      const put = (g, col) => { heli.add(keep(g.scale(1.2, 1.2, 1.2)), col, px, hy, pz, hyaw); };   // (drawn at 1/1.2 below)
       const sph = (sx, sy, sz, x, y, z, col) => put(new THREE.SphereGeometry(1, 14, 10).scale(sx, sy, sz).translate(x, y, z), col);
       const bx = (w, h, d, x, y, z, col, rz = 0, ry = 0) => put(new THREE.BoxGeometry(w, h, d).rotateZ(rz).rotateY(ry).translate(x, y, z), col);
       sph(0.82, 0.78, 1.65, 0, 1.38, 0.15, H.body);                                   // the cabin
@@ -217,6 +264,29 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
         put(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6).rotateX(Math.PI / 2).translate(sx * 0.85, 0.07, 0.15), H.skid);   // the skids
         for (const z of [-0.55, 0.85]) bx(0.07, 0.7, 0.08, sx * 0.72, 0.4, z, H.skid, sx * 0.35);                          // their struts
       }
+      // its detail (17 Dec 2026): the panel joints round the cabin and the boom as fine lines a shade darker than the
+      // paint, the cabin's side windows and door handles, the boarding steps on the skids, the engine's two exhausts
+      // and intakes, the navigation lights and the beacon, the blades' pale tips, an aerial under the belly
+      const seam = 0xc3bfcc, win = 0x66758a;
+      const ring = (rx, ry, y, z, col = seam, t = 0.012) => put(new THREE.TorusGeometry(1, t, 4, 36).scale(rx, ry, 1).translate(0, y, z), col);
+      const onCabin = (y, z) => { const a = (y - 1.38) / 0.78, b = (z - 0.15) / 1.65, k = Math.sqrt(Math.max(0, 1 - a * a - b * b)); return 0.82 * k; };
+      for (const z of [-0.95, 0.62]) { const b = (z - 0.15) / 1.65, k = Math.sqrt(1 - b * b); ring(0.825 * k, 0.785 * k, 1.38, z); }
+      for (const z of [-2.2, -3.5, -4.6]) { const r = 0.24 - (0.14 * (-1.1 - z)) / 4.6; ring(r + 0.004, r + 0.004, 1.72, z); }
+      for (const sx of [-1, 1]) {
+        sph(0.03, 0.22, 0.78, sx * (onCabin(1.62, -0.05) - 0.012), 1.62, -0.05, win);    // the side windows in one long band
+        bx(0.03, 0.5, 0.06, sx * (onCabin(1.62, -0.3) + 0.006), 1.62, -0.3, seam);        // the door's post across it
+        bx(0.03, 0.03, 0.14, sx * (onCabin(1.3, 0.02) + 0.005), 1.3, 0.02, 0x7d7f87);     // the door handles
+        bx(0.03, 0.03, 0.14, sx * (onCabin(1.3, -0.75) + 0.005), 1.3, -0.75, 0x7d7f87);
+        bx(0.22, 0.035, 0.75, sx * 0.98, 0.38, 0.15, H.skid);                            // a boarding step on the skid's struts
+        put(new THREE.CylinderGeometry(0.07, 0.09, 0.35, 8).rotateX(Math.PI / 2 - 0.35).translate(sx * 0.3, 2.1, -1.25), H.dark);   // the exhausts
+        sph(0.04, 0.1, 0.2, sx * 0.5, 2.12, 0.12, 0x8d8f98);                             // the intakes
+        sph(0.045, 0.045, 0.045, sx * 0.8, 1.75, -4.9, sx < 0 ? 0xd96478 : 0x6fd3a4);    // the navigation lights (red to port)
+      }
+      sph(0.05, 0.05, 0.05, 0, 1.78, -5.95, 0xf4f2ea);                                  // the tail light
+      sph(0.06, 0.045, 0.06, 0, 2.42, -0.75, 0xd96478);                                  // the beacon
+      bx(0.02, 0.25, 0.12, 0, 0.55, -0.4, H.dark);                                       // the aerial under the belly
+      put(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6).translate(0, 1.4, -5.75), H.skid);          // the tail's guard
+      for (const a of [0.35, 0.35 + Math.PI / 2]) for (const e of [-4.95, 4.95]) put(new THREE.BoxGeometry(0.3, 0.056, 0.31).translate(e, 0, 0).rotateY(a).translate(0, 2.82, -0.1), 0xe8d9a8);
       for (const [a, b, w, top] of [[-1.9, 2.3, 1.1, 2.6], [-7.2, -1.9, 0.35, 3.3]]) {
         const [x, z] = xz(PAD.s - (a + b) / 2, PAD.v);
         solids.push({ x, z, yaw: YP, hx: w, hz: (b - a) / 2, tall: DECK_H + top - world.heightAt(x, z) });
@@ -224,7 +294,17 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     }
     // the dark felt on the west wing's north end, the paler east wing's; north of the deck the west corner with the
     // steel stair's slot, the terminal under its glass roof, the east block
-    box(DECK_N, -141, W[0] - 0.6, W[1], hw - 0.3, hw, COL.dark);
+    // (in felt laid in strips across the wing, each a little another shade, the laps a line darker, and pale worn
+    // patches where the feet and the wheels go)
+    {
+      const a0 = W[0] - 0.6, a1 = W[1], n = 9, d = (-141 - DECK_N) / n;
+      for (let i = 0; i < n; i++) box(DECK_N + d * i, DECK_N + d * (i + 1), a0, a1, hw - 0.3, hw, [COL.felt, COL.felt2, COL.felt3, COL.dark][Math.floor(rnd() * 4)]);
+      for (let i = 1; i < n; i++) box(DECK_N + d * i - 0.05, DECK_N + d * i + 0.05, a0, a1, hw, hw + 0.012, 0x353434);
+      for (let i = 0; i < 7; i++) {
+        const l = 1.5 + rnd() * 5, w = 0.8 + rnd() * 2.5, a = DECK_N + rnd() * (-141 - DECK_N - l), b = a0 + rnd() * (a1 - a0 - w);
+        box(a, a + l, b, b + w, hw, hw + 0.016 + rnd() * 0.006, [COL.worn, COL.worn2, COL.worn3][Math.floor(rnd() * 3)]);
+      }
+    }
     for (const [v0, v1] of [[W[0] - 1.1, PIER.v0 - 0.2], [PIER.v1 + 0.2, -5]]) { box(PIER.s1, DECK_N, v0, v1, 1.2, hw - 0.06, COL.wall); box(PIER.s1 + 0.15, DECK_N, v0 + 0.15, v1 - 0.15, hw - 0.06, hw, COL.dark); }
     {
       // the stair in the slot: steel steps down to the pier
@@ -243,8 +323,21 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
       box(s - 0.55, s + 0.55, v - 0.06, v + 0.06, g + 2.4, g + 2.65, COL.arch);
     }
     // the low walls along the wings' and the deck's edges
+    // (in limestone blocks laid in two courses with their joints showing, each block its own shade, a paler coping
+    // over them and a foot darkened by the rain that splashes there)
+    const TONES = [COL.stone, 0xaba596, 0xb9b3a3, 0xa8a291, 0xb0ab9b];
     for (const [s0, s1, v0, v1] of EDGES) {
-      box(s0, s1, v0, v1, DECK_H - 0.4, DECK_H + 0.95, COL.stone);
+      const long = s1 - s0 >= v1 - v0, L = long ? s1 - s0 : v1 - v0, y0 = DECK_H - 0.4, y1 = DECK_H + 0.83, ym = DECK_H + 0.42;
+      box(s0 + 0.02, s1 - 0.02, v0 + 0.02, v1 - 0.02, y0, y1, 0x7e796e, stone);         // the mortar behind the joints
+      for (const [ya, yb, off] of [[y0, ym - 0.012, 0], [ym + 0.012, y1, 0.6]]) {
+        for (let a = -off; a < L - 0.01;) {
+          const b = Math.min(L, a + 1.1 + rnd() * 0.8), c = Math.max(0, a), col = TONES[Math.floor(rnd() * TONES.length)];
+          if (long) box(s0 + c, s0 + b - 0.02, v0, v1, ya, yb, col, stone); else box(s0, s1, v0 + c, v0 + b - 0.02, ya, yb, col, stone);
+          a = b;
+        }
+      }
+      box(s0 - (long ? 0 : 0.04), s1 + (long ? 0 : 0.04), v0 - (long ? 0.04 : 0), v1 + (long ? 0.04 : 0), y1, DECK_H + 0.95, 0xc6c1b2, stone);   // the coping
+      box(s0 - (long ? 0 : 0.008), s1 + (long ? 0 : 0.008), v0 - (long ? 0.008 : 0), v1 + (long ? 0.008 : 0), DECK_H - 0.02, DECK_H + 0.1, 0x8f8a7d, stone);   // the foot
       for (let a = s0; a < s1 - 0.01; a += 28) {
         const b = Math.min(s1, a + 28), [x, z] = xz((a + b) / 2, (v0 + v1) / 2);
         solids.push({ x, z, yaw: YP, hx: (v1 - v0) / 2, hz: (b - a) / 2, tall: DECK_H + 0.95 - world.heightAt(x, z) });
@@ -253,6 +346,8 @@ export function createLinnahallTop(scene, world, { shadows = true } = {}) {
     yield 'frame';
 
     flush();
+    flush(stone, 'stone');
+    flush(heli, 'metal');
     for (const g of geos) g.dispose();
     yield 'frame';
     for (let i = 0; i < solids.length; i += 4) { world.addSolids(solids.slice(i, i + 4)); yield; }

@@ -1,11 +1,11 @@
 # tools/car-shots/make.py <id> [render.png]: the garage picker's two pictures of a car from a run.cjs render
 # (run from the repo root): alpha bbox + 17 px, thumbnail 560x350 -> public/cars/<id>.webp, 288x180 -> public/cars/s/<id>.webp, webp q80
-# [contrast]: the car's colours drawn towards its own mean (CONTRAST, 0.85; Martin, 17 Dec 2026, of the glossy pictures:
-# "reduce abit the contrast"; 1 the render as it is)
+# [contrast]: the car's colours drawn towards its own mean (CONTRAST; 0.85 for the lilac look, Martin, 17 Dec 2026, of the glossy pictures:
+# "reduce abit the contrast"; 1 since the grey studio, which he picked as rendered: "Actually prefer grey studio")
 import sys
 import numpy as np
 from PIL import Image
-CONTRAST = 0.85
+CONTRAST = 1
 cid = sys.argv[1]; src = sys.argv[2] if len(sys.argv) > 2 else f'/tmp/car-shots/{cid}.png'
 k = float(sys.argv[3]) if len(sys.argv) > 3 else CONTRAST
 im = Image.open(src).convert('RGBA')

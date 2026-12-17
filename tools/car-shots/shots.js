@@ -6,6 +6,7 @@
 // mirror and the paint's own blurred one less, and less direct light. Every figure has a name in the address to try.
 // `?env=room` the old studio.
 // Run: tools/car-shots/run.cjs (dev server), then tools/car-shots/make.py. Nothing of this ships with the game.
+// THE PICTURES IN THE GAME since 17 Dec 2026 (he: "Actually prefer grey studio"): --q='env=white&lit=0.5&sat=1&coat=3&base=0.7'
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCarModel } from '../../src/cars/models/index.js';
@@ -60,7 +61,45 @@ function place() {
   panel(10, 1.6, new THREE.Color(2.2, 1.6, 2.4).multiplyScalar(P), 16, 5, -4);
   return s;
 }
-scene.environment = pm.fromScene(ROOM ? new RoomEnvironment() : place(), +(q.get('sigma') || 0), 0.1, 100, { size: 1024 }).texture;
+// Other places to mirror (he, 17 Dec 2026, after the contrast: "try to take the pics from scratch with some different
+// settings? nice glossy mirrory look and then lets decide"): `?env=studio` a dark showroom with a big softbox overhead and
+// tall strip lights each side (the long white lines of a car photographer's studio), `?env=white` a pale studio dome
+// with dark flags each side, `?env=neon` that studio with pink and cyan strips, `?env=dusk` the game's sky with low woods and a bright low sun glow.
+const dome = (s, top, hor, bot) => {
+  const g = new THREE.SphereGeometry(60, 64, 32), P = g.attributes.position, cs = [], T = new THREE.Color(top), H = new THREE.Color(hor), B = new THREE.Color(bot);
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 60; const c = y > 0 ? H.clone().lerp(T, Math.pow(y, 0.6)) : H.clone().lerp(B, Math.min(1, -y * 6)); cs.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3));
+  s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+};
+const lightPanel = (s, w, h, col, x, y, z, look = [0, 0, 0]) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+  m.position.set(x, y, z); m.lookAt(...look); s.add(m); return m;
+};
+function studio(neon = false) {
+  const s = new THREE.Scene(); dome(s, 0x0a0a0c, neon ? 0x1a1024 : 0x16161a, 0x050505);
+  const S = +(q.get('panel') || 2) * 2.5, W = new THREE.Color(1, 1, 1), PK = new THREE.Color(1, 0.45, 0.85), CY = new THREE.Color(0.45, 0.95, 1);
+  lightPanel(s, 16, 6, W.clone().multiplyScalar(S), 0, 12, 0).rotation.set(Math.PI / 2, 0, 0);
+  for (const sx of [-1, 1]) for (const z of [-5, 5]) lightPanel(s, 1.2, 10, (neon ? (sx < 0 ? PK : CY) : W).clone().multiplyScalar(S * 0.8), sx * 11, 3, z);
+  lightPanel(s, 20, 1.2, (neon ? PK : W).clone().multiplyScalar(S * 0.6), 0, 2.5, -16);
+  if (neon) lightPanel(s, 20, 1.2, CY.clone().multiplyScalar(S * 0.6), 0, 2.5, 16);
+  return s;
+}
+function white() {
+  const s = new THREE.Scene(); dome(s, 0xe8e8ec, 0x9a9aa0, 0x404046);
+  for (const sx of [-1, 1]) lightPanel(s, 10, 6, 0x101012, sx * 12, 2, 4);
+  lightPanel(s, 14, 3, 0x0c0c0e, 0, 1, 14);
+  return s;
+}
+function dusk() {
+  const s = place();
+  // (low behind the car from the camera's side, where the bonnet and roof mirror it)
+  lightPanel(s, 9, 3.5, new THREE.Color(7, 4.2, 2.4), 26, 3, 24);
+  lightPanel(s, 40, 5, new THREE.Color(2.4, 1.6, 1.2), 22, 1.5, 30);
+  return s;
+}
+const ENV = q.get('env') || '';
+const PLACE = { studio, neon: () => studio(true), white, dusk }[ENV] || place;
+scene.environment = pm.fromScene(ROOM ? new RoomEnvironment() : PLACE(), +(q.get('sigma') || 0), 0.1, 100, { size: 1024 }).texture;
 scene.environmentIntensity = ROOM ? 0.9 : GAIN;
 const LIT = +(q.get('lit') || 0.6);   // the direct light's share: less of it lets the mirror lead
 scene.add(new THREE.HemisphereLight(ROOM ? 0xd9c8ff : +(q.get('hemi') || 0xffffff), 0x3a1460, ROOM ? 1.6 : 1.0 * LIT));

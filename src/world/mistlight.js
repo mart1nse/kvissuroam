@@ -53,4 +53,17 @@ vec3 mistRays(vec3 col, float sunF, float thick) {
   vec3 add = col * vec3(1.0, 0.82, 0.6) * mlOn.y * l * (0.08 + 0.55 * s2 * s2) * (0.6 + 0.4 * thick);
   return col + 0.5 * (1.0 - exp(- add / 0.5));
 }
+// Seen against the light (Martin, 17 Dec 2026, a Rapla still with clouds before the sun: "opportunity for the sun rays
+// to work on clouds in the same way as it works on trees? ... clouds in the way the sun comes, but no rays", then "also
+// medium mist could get it"): a cloud or a patch between the camera and the sun has its thick body darker and more solid
+// and its thin edges a silver rim, so the finish's shafts, which read what is bright along the line to the sun, throw
+// rays from the gaps between them as from the gaps between the crowns. By SUN RAYS (mlOn.y); nothing away from the sun.
+// thick: how thick the body is here (0 to 1); edge: how much of a rim the thin part may have.
+vec4 mistBack(vec3 col, float a, float sunF, float thick, float edge, vec3 rim) {
+  float bk = smoothstep(0.88, 0.998, sunF) * min(1.2, mlOn.y * 1.23);
+  if (bk <= 0.0) return vec4(col, a);
+  col *= 1.0 - 0.26 * bk * thick;
+  col += (0.2 * rim + vec3(0.3, 0.24, 0.17)) * bk * (1.0 - thick) * edge;
+  return vec4(col, min(0.97, a * (1.0 + 0.3 * bk * thick)));
+}
 `;

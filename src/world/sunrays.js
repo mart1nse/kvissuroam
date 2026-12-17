@@ -27,7 +27,7 @@ const VERT = /* glsl */ `
   varying vec2 vC;
   varying vec4 vR;
   varying vec3 vW;
-  varying float vFade;
+  varying float vFade, vCl;
   varying float vFogDepth;
   void main() {
     vec3 dir = -uSunTo, top = position;
@@ -40,7 +40,9 @@ const VERT = /* glsl */ `
     // (how far the camera is from the beam's line: none within a few metres, none past the reach)
     vec3 c = cameraPosition - top;
     float dAx = length(c - dir * dot(c, dir));
-    vFade = smoothstep(2.0, 9.0, dAx) * (1.0 - smoothstep(uReach * 0.35, uReach * 0.8, length(c)));
+    // (a cloud's beam, one that comes in over 20 m and more, is far by its nature: none of the trees' reach)
+    vCl = step(19.5, floor(ray.w));
+    vFade = smoothstep(2.0, 9.0, dAx) * (vCl > 0.5 ? 1.0 : 1.0 - smoothstep(uReach * 0.35, uReach * 0.8, length(c)));
     // (a beam faded out whole, too near the camera's line or past the reach, is put outside the picture: its four
     // corners alike, so nothing of its sheet is filled for no light)
     if (vFade <= 0.0 || ray.z <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -58,7 +60,7 @@ const FRAG = /* glsl */ `
   varying vec2 vC;
   varying vec4 vR;
   varying vec3 vW;
-  varying float vFade;
+  varying float vFade, vCl;
   varying float vFogDepth;
   void main() {
     float x = vC.x, y = vC.y;
@@ -69,12 +71,13 @@ const FRAG = /* glsl */ `
     // (in over the beam's first metres: 14 where it starts up in a canopy past its crown, 4 where it starts at the crown's
     // edge; the metres ride in the seed's whole part)
     float along = smoothstep(0.0, floor(vR.w), y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));
+    along *= 1.0 - 0.85 * vCl * smoothstep(0.3, 1.0, y);      // (a cloud's beam thins out towards the ground near the camera)
     // (towards the sun most, as light scattered forwards by the air)
     float mu = dot(normalize(vW - cameraPosition), uSunTo);
     float ph = 0.12 + 0.88 * pow(0.5 + 0.5 * mu, 4.0);
     // (more of it where the haze is thicker, none where the haze hides it)
     float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
-    float k = (0.7 + 0.3 * smoothstep(0.02, 0.3, f)) * (1.0 - smoothstep(0.6, 0.92, f));
+    float k = (0.7 + 0.3 * smoothstep(0.02, 0.3, f)) * (1.0 - (1.0 - 0.55 * vCl) * smoothstep(0.6, 0.92, f));
     float a = across * along * ph * k * vFade * vR.z * uAmt;
     gl_FragColor = vec4(uCol * a, 1.0);
   }`;
@@ -84,12 +87,14 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   const MAX = tight ? 90 : phone ? 120 : 240;
   // (a phone's woods have no shade of the trees, so a ray stands against lit ground and wants more light to show)
   const GAIN = phone ? 2.2 : 1;
-  const corner = new Float32Array(MAX * 8), idx = new Uint16Array(MAX * 6);
-  for (let i = 0; i < MAX; i++) {
+  // (and after the trees' beams, the clouds': CM slots, see cloudBeams)
+  const CM = phone ? 10 : 24, ALL = MAX + CM;
+  const corner = new Float32Array(ALL * 8), idx = new Uint16Array(ALL * 6);
+  for (let i = 0; i < ALL; i++) {
     corner.set([-1, 0, 1, 0, 1, 1, -1, 1], i * 8);
     idx.set([0, 1, 2, 0, 2, 3].map((v) => v + i * 4), i * 6);
   }
-  const pos = new Float32Array(MAX * 12), ray = new Float32Array(MAX * 16);
+  const pos = new Float32Array(ALL * 12), ray = new Float32Array(ALL * 16);
   const g = new THREE.BufferGeometry();
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   const P = new THREE.BufferAttribute(pos, 3), R = new THREE.BufferAttribute(ray, 4);
@@ -117,7 +122,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   haze.inAside(mesh, false);
   scene.add(mesh);
 
-  let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH;
+  let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH, treeN = 1, cloudN = 0;
   const sunTo = new THREE.Vector3();
   const smoothstep01 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
   // (where a line from p along d leaves a crown, an upright ellipsoid round c: 0 if it is not inside or never was)
@@ -228,15 +233,74 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         ray.set([cand[o + 4], cand[o + 5], cand[o + 6], cand[o + 7]], (b * 4 + v) * 4);
       }
     }
+    P.clearUpdateRanges(); R.clearUpdateRanges();
     P.needsUpdate = true; R.needsUpdate = true;
-    g.setDrawRange(0, Math.max(1, n) * 6);
+    treeN = Math.max(1, n);
+    g.setDrawRange(0, (treeN + cloudN) * 6);
     // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
     reachTo = n === MAX ? Math.sqrt(cand[order[n - 1] * 8]) : REACH;
     busy = false;
   }
 
+  // Beams under the low clouds (Martin, 17 Dec 2026, a Rapla still with the sun behind clouds: "i think there is
+  // opportunity for the sun rays to work on clouds in the same way as it works on trees? ... clouds in the way the sun
+  // comes, but no rays"): the light through the gaps between clouds, as beams from a cloud's underside down
+  // along the light to the ground (three across each, narrow), the same sheet and program as the trees' and in the same piece (the slots after
+  // theirs). Only the clouds whose way from the camera lies nearest the sun's, so seen towards the sun they fan out from
+  // it as a sky's rays do; strongest where the cloud is thickest. A cloud drifts, so its beams are put again each frame
+  // (CM beams, 1 KB, only that part sent). sc: the sky clouds (src/world/skyclouds.js) as they were placed this frame.
+  const pick = new Float32Array(CM), pickI = new Int32Array(CM);
+  function cloudBeams(sc, camera) {
+    let m = 0;
+    if (mesh.visible && sc && sc.mesh.visible) {
+      const inst = sc.inst, shape = sc.shape, c = camera.position, sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, gy = sc.ground;
+      const sinE = Math.max(0.15, sy), K = Math.floor(CM / 3);
+      let k = 0;
+      for (let i = 0; i < sc.shown; i++) {
+        const o = i * 4, dx = inst[o] - c.x, dy = inst[o + 1] - c.y, dz = inst[o + 2] - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+        const mu = (dx * sx + dy * sy + dz * sz) / d;
+        if (mu < 0.55) continue;
+        const score = mu * Math.min(1, inst[o + 3]);
+        // (the K best by how near the sun's way they stand: a small sorted list, no array made)
+        let j = Math.min(k, K - 1);
+        if (k >= K && score <= pick[j]) continue;
+        while (j > 0 && pick[j - 1] < score) { pick[j] = pick[j - 1]; pickI[j] = pickI[j - 1]; j--; }
+        pick[j] = score; pickI[j] = i;
+        if (k < K) k++;
+      }
+      for (let b = 0; b < k; b++) {
+        const i = pickI[b], o = i * 4, W = shape[o], H = shape[o + 1], seed = shape[o + 2];
+        // (across the cloud as the camera sees it: its two flanks, where the light comes past it)
+        const dx = inst[o] - c.x, dz = inst[o + 2] - c.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l;
+        for (let e = 0; e < 3 && m < CM; e++) {
+          const side = (e - 1) * W * (0.2 + 0.14 * ((seed * (7 + e * 5)) % 1)) + W * 0.08 * (((seed * 31) % 1) - 0.5);
+          const x = inst[o] + rx * side, y = inst[o + 1] - H * 0.25, z = inst[o + 2] + rz * side;
+          const len = Math.min(420, Math.max(20, (y - gy) / sinE));
+          const v0 = (treeN + m) * 4;
+          for (let v = 0; v < 4; v++) {
+            const p = (v0 + v) * 3, r = (v0 + v) * 4;
+            pos[p] = x; pos[p + 1] = y; pos[p + 2] = z;
+            ray[r] = len; ray[r + 1] = Math.min(8, Math.max(2.5, W * 0.035)); ray[r + 2] = 0.5 * Math.min(1, inst[o + 3]) * pick[b]; ray[r + 3] = Math.max(20, Math.min(60, len * 0.3)) + ((seed * 13 + e * 0.37) % 1) * 0.999;
+          }
+          m++;
+        }
+      }
+    }
+    if (m || cloudN) {
+      const n = Math.max(m, cloudN);
+      P.clearUpdateRanges(); R.clearUpdateRanges();
+      // (beams no longer wanted keep strength 0: the program puts them off screen)
+      for (let b = m; b < cloudN; b++) for (let v = 0; v < 4; v++) ray[((treeN + b) * 4 + v) * 4 + 2] = 0;
+      P.addUpdateRange(treeN * 12, n * 12); R.addUpdateRange(treeN * 16, n * 16);
+      P.needsUpdate = true; R.needsUpdate = true;
+      cloudN = m;
+      g.setDrawRange(0, (treeN + cloudN) * 6);
+    }
+  }
+
   return {
     mesh,
+    cloudBeams,
     get amount() { return amount; },
     set amount(v) { amount = v; u.uAmt.value = v * GAIN; mesh.visible = v > 0; },
     // once a frame: the sun's way, the colour, and a new gathering when the camera has gone far enough

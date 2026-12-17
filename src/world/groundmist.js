@@ -26,6 +26,7 @@ uniform vec3 uCam;
 varying vec2 vUv;
 varying vec4 vShape;
 varying float vA, vSun, vNear;
+varying vec3 vView;
 uniform vec3 uSun;
 void main() {
   vA = aInst.w;
@@ -44,6 +45,7 @@ void main() {
   // (towards the sun the mist is lit through: the camera looking along the sun's way past the patch)
   vec3 v = w - uCam;
   vSun = max(dot(normalize(v), uSun), 0.0);
+  vView = v;      // (per pixel for the light against the sun: a sheet is wide, and its corners' way to it drew a box)
   // (thinned by its own distance from the camera too, so a car driving through a patch sees it part round it)
   vNear = smoothstep(2.5, 11.0, length(v));
   ${mistLightAt('w')}
@@ -52,9 +54,12 @@ const FRAG = /* glsl */ `
 ${MIST_LIGHT_FRAG}
 uniform float uTime;
 uniform vec3 uCol;
+uniform float uBack;
 varying vec2 vUv;
 varying vec4 vShape;
 varying float vA, vSun, vNear;
+varying vec3 vView;
+uniform vec3 uSun;
 float mh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float mn(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -91,6 +96,8 @@ void main() {
   // (the haze's colour, lighter where the billow is thick and towards the sun)
   vec3 col = uCol * (0.8 + 0.4 * d) * (1.0 + 0.45 * vSun * vSun * vSun);
   col = mistRays(col, vSun, d);      // (the sun's rays through the trees light it: src/world/mistlight.js)
+  // (the medium mist before the sun seen against the light, as the low clouds: uBack 1 there, 0 the low mist)
+  if (uBack > 0.0) { vec4 ba = mistBack(col, a, max(dot(normalize(vView), uSun), 0.0), uBack * smoothstep(0.45, 0.8, d), uBack * smoothstep(0.2, 0.45, d), uCol); col = ba.rgb; a = ba.a; }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -129,7 +136,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   const footAttr = new THREE.InstancedBufferAttribute(foot, 4).setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aFoot', footAttr);
   g.instanceCount = N;
-  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: fogColor }, ...MIST_LIGHT };
+  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: fogColor }, uBack: { value: lift0 > 0 ? 1 : 0 }, ...MIST_LIGHT };
   const mat = new THREE.ShaderMaterial({ name: 'ground mist', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: phone ? { MIST_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = name;

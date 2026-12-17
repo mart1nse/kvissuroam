@@ -58,7 +58,7 @@ line and again before the PR. The sections under it say why and how; this is wha
   `finish()` in one go) are not packed for the card; the car bodies' 2048 JPEGs are not KTX2; 56 places still build
   in one frame (the `one-frame-build` list of the baseline: give one the queue when you are in its file); per-frame
   garbage in `rpl/kit.js` `createSites.update` and `prn/roadfronts.js` `update`; the tall grass's `places` (76 KB) are
-  sent inside a drawing; `?startahead=1` (sending a page's start ahead) is on only at Rapla.
+  sent inside a drawing.
 
 ## Performance comes first (Martin, 20 Nov 2026)
 Every new addition (a street, a house, props, a car, an effect) must be light. Phones are the limit:
@@ -331,8 +331,9 @@ enough to make that happen at DRIVE.
   14 MB of the ground's and the track's models, a piece at a time. `cardAhead` in `src/main.js` sends those within
   800 m ahead, once, when the garage's scene has stood for a third of a second with nothing loading or queued (or at
   DRIVE if that comes first): one picture or about 2 MB of a model a frame through the queue another player's car goes
-  to the card by (`cardQueue`), so nothing waits for it. A phone sends its own ahead (`phonetex.js`). At Rapla for now,
-  where it was measured; `?startahead=1` tries it in any city (a Tartu page has about 200 pictures, 60 megapixels, and
+  to the card by (`cardQueue`), so nothing waits for it. A phone sends its own ahead (`phonetex.js`). In every city
+  since 17 Dec 2026, outside Rapla only within 400 m of the start, nearest first (`START_R`; a Toomemägi lap drawn with
+  `?rich=1`: 4.4 megapixels of pictures inside its drawings before, 0.4 after); `?startahead=0` without. Before that (a Tartu page has about 200 pictures, 60 megapixels, and
   60 MB of models waiting this way within 800 m of the home driveway: the full perf check and a look at the card's
   memory before it goes on there). Nothing to do for
   it in new code; a thing added to the scene at the page's start whose picture is made later than that is checked with

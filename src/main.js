@@ -4150,7 +4150,7 @@ const aheadSeen = new WeakSet();   // things whose shaders were made ready this 
 // what within AHEAD_R of a spot is in the scene and may be drawn: its pictures that are not on the graphics card yet
 // (each with a thing that shows it) and its big models not sent this way before; objs: a list for the things whose
 // shaders were not made ready this way yet
-function aheadFind(x, z, objs = null) {
+function aheadFind(x, z, objs = null, R = AHEAD_R) {
   const texs = new Map(), geos = [];
   const near = (o) => {
     if (o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh) return true;
@@ -4160,7 +4160,7 @@ function aheadFind(x, z, objs = null) {
     const c = g.boundingSphere.center, e = o.matrixWorld.elements;
     const wx = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], wz = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
     const k = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]));
-    return Math.hypot(wx - x, wz - z) - g.boundingSphere.radius * k < AHEAD_R;
+    return Math.hypot(wx - x, wz - z) - g.boundingSphere.radius * k < R;
   };
   const walk = (o) => {
     if (!o.visible) return;
@@ -4244,14 +4244,22 @@ async function aheadPass(x, z, t0) {
 // start, about 200 pictures (60 megapixels) and 60 MB of models within 800 m of the home driveway, a third of a
 // gigabyte on the card at once if all of it went: ?startahead=1 tries it in any city.
 // (?startahead=0: as before, for comparing)
-let startAhead = !(RAPLA ? params.get('startahead') !== '0' : params.get('startahead') === '1');
+// Every city since 17 Dec 2026 (Martin's pick of the night's ideas: a Toomemägi lap drawn with ?rich=1 sent 4.4 megapixels
+// of the hand-built places' pictures inside its first drawings). Outside Rapla only what stands within START_R of the
+// start, nearest first: the first seconds' drive, not the whole 800 m and a third of a gigabyte.
+let startAhead = params.get('startahead') === '0';      // (true: done, or off)
+const START_R = RAPLA ? AHEAD_R : 400;
 let aheadCalm = 0;                // frames in a row with nothing loading or queued, before that pass
 let aheadStart = null;            // what that pass found (for tests)
 function cardAhead() {
   startAhead = true;
   if (shrinker || xlow) return;
   const t0 = performance.now();
-  const { texs, geos } = aheadFind(car.x, car.z);
+  const found = aheadFind(car.x, car.z, null, START_R), geos = found.geos;
+  // (nearest first: what the first seconds show goes before what the car may never turn to)
+  const away = (o) => { const e = o.matrixWorld.elements; return Math.hypot(e[12] - car.x, e[14] - car.z); };
+  const texs = new Map([...found.texs].sort((a, b) => away(a[1]) - away(b[1])));
+  geos.sort((a, b) => away(a[2]) - away(b[2]));
   const size = (a) => (a?.isInterleavedBufferAttribute ? 0 : a?.array?.byteLength) || 0;
   const live = (o) => { for (let q = o; q; q = q.parent) { if (q === scene) return true; if (!q.visible) return false; } return false; };
   const list = geos.filter(([g]) => !g._listeners?.dispose?.length);

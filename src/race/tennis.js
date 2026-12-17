@@ -35,6 +35,95 @@ function meshTex() {
   return t;
 }
 
+// The windscreens (Martin, 17 Dec 2026: "a bit dull. bu ay change shoul donly be free"). They were one flat teal plane a
+// panel. Now the nuance is in the shape's own vertex colours, drawn with the same material as the posts (no picture, no
+// program, the same one piece and draw as before): each 3 m panel a shade of its own (one newer, most a little
+// sun-faded, paler towards the top), a dark binding along the top and the foot with white ties to the rail, a thin
+// pastel pink pinstripe printed under the top (as a club's screens carry its print), road grime
+// sprayed up the foot (most in the middle, where the cloth bellies out), a damp stain under the rail, and a slight belly
+// between the posts that turns the light. Both faces are written out, so the single-sided material shows them both.
+const SCR = {
+  hem: 0x2f4c44, tie: 0xeef2ee, grime: 0x4d3d4e, faded: 0x96c8b2, fresh: 0x4a9e80, stripe: 0xf0bfd2,
+  hemH: 0.08, footH: 0.07, grimeH: 0.9, stripeAt: 0.34, stripeH: 0.05, inset: 0.035,
+};
+
+function windscreens(list, from, height, mat) {
+  const n = list.length;
+  if (!n) return null;
+  // per panel: 2 segments x 6 bands x 2 tris x 2 faces + 3 ties x 2 tris x 2 faces = 60 triangles
+  const P = new Float32Array(n * 60 * 9), N = new Float32Array(n * 60 * 9), C = new Float32Array(n * 60 * 9);
+  let o = 0;
+  const base = new THREE.Color(COL.screen), hem = new THREE.Color(SCR.hem), tie = new THREE.Color(SCR.tie);
+  const stripeC = new THREE.Color(SCR.stripe), grime = new THREE.Color(SCR.grime), faded = new THREE.Color(SCR.faded), fresh = new THREE.Color(SCR.fresh);
+  const cloth = new THREE.Color(), k4 = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
+  let seed = 9173;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
+  const put = (p, s, c) => {
+    P[o] = p[0]; P[o + 1] = p[1]; P[o + 2] = p[2]; N[o] = p[3] * s; N[o + 1] = 0; N[o + 2] = p[4] * s;
+    C[o] = c.r; C[o + 1] = c.g; C[o + 2] = c.b; o += 3;
+  };
+  // a quad from its four corners (lower a, lower b, upper a, upper b; each [x, y, z, nx, nz]) and their colours, both faces
+  const quad = (A, B, U, V, cA, cB, cU, cV, back = 0) => {
+    put(A, 1, cA); put(B, 1, cB); put(U, 1, cU); put(U, 1, cU); put(B, 1, cB); put(V, 1, cV);
+    const sh = (p) => (back ? [p[0] - p[3] * back, p[1], p[2] - p[4] * back, p[3], p[4]] : p);
+    const a = sh(A), b = sh(B), u = sh(U), v = sh(V);
+    put(a, -1, cA); put(u, -1, cU); put(b, -1, cB); put(u, -1, cU); put(v, -1, cV); put(b, -1, cB);
+  };
+  let wave = rnd() * 6;
+  for (let i = 0; i < n; i++) {
+    const [x, yy, z, len, yaw] = list[i];
+    const ax = Math.cos(yaw), az = -Math.sin(yaw), nx = Math.sin(yaw), nz = Math.cos(yaw);
+    const l = len - SCR.inset * 2, belly = 0.015 + rnd() * 0.025, tilt = belly / (l / 2);
+    // the panel's own cloth: a slow wave of fading along the run, a little of its own, now and then a new one
+    wave += 0.5 + rnd() * 0.4;
+    const fade = 0.15 + 0.18 * Math.sin(wave) + rnd() * 0.15, isNew = rnd() < 0.14, shade = 0.88 + rnd() * 0.18;
+    cloth.copy(base).lerp(isNew ? fresh : faded, isNew ? 0.6 : fade).multiplyScalar(shade);
+    const stain = 0.82 + rnd() * 0.08, spray = 0.6 + rnd() * 0.4;
+    // a point of the cloth: column 0, 1 (middle), 2 and a height over its foot
+    const pt = (c, h) => {
+      const u = (c - 1) * l / 2, b = c === 1 ? belly * Math.min(1, (height - h) / 0.6) : 0;
+      const t = c === 1 ? 0 : (c === 0 ? -tilt : tilt);           // the belly turns each half a little to the side
+      const kx = nx + ax * t, kz = nz + az * t, kl = Math.hypot(kx, kz);
+      return [x + ax * u + nx * b, yy + from + h, z + az * u + nz * b, kx / kl, kz / kl];
+    };
+    const body = (out, c, h) => {
+      out.copy(cloth).lerp(faded, Math.min(1, h / height) * 0.22);                               // paler towards the sun
+      if (h < SCR.grimeH) out.lerp(grime, Math.min(1, (1 - h / SCR.grimeH) * spray * (c === 1 ? 1.25 : 0.8)));
+      if (c === 1 && h > height - 0.7) out.multiplyScalar(1 - (1 - stain) * (h - (height - 0.7)) / 0.7);
+      return out;
+    };
+    const binding = (out, c, h) => out.copy(hem).multiplyScalar(h < 0.2 ? 0.85 : 1);
+    const band = (a, b, h0, h1, fc) => quad(pt(a, h0), pt(b, h0), pt(a, h1), pt(b, h1),
+      fc(k4[0], a, h0), fc(k4[1], b, h0), fc(k4[2], a, h1), fc(k4[3], b, h1));
+    const stripe = (out, c, h) => out.copy(stripeC).lerp(cloth, 0.25);
+    const t0 = SCR.footH, t1 = SCR.grimeH, t2 = height - SCR.hemH, s1 = t2 - SCR.stripeAt, s0 = s1 - SCR.stripeH;
+    for (let a = 0; a < 2; a++) {
+      band(a, a + 1, 0, t0, binding);
+      band(a, a + 1, t0, t1, body);
+      band(a, a + 1, t1, s0, body);
+      band(a, a + 1, s0, s1, stripe);
+      band(a, a + 1, s1, t2, body);
+      band(a, a + 1, t2, height, binding);
+    }
+    // ties round the top rail, a little off the cloth on either face
+    k4[0].copy(tie).multiplyScalar(0.9); k4[1].copy(tie);
+    for (const f of [0.12, 0.5, 0.88]) {
+      const tp = (s, h) => {
+        const uu = (f - 0.5) * l + s * 0.0175;
+        return [x + ax * uu + nx * 0.012, yy + from + h, z + az * uu + nz * 0.012, nx, nz];
+      };
+      quad(tp(-1, height - 0.09), tp(1, height - 0.09), tp(-1, height + 0.06), tp(1, height + 0.06), k4[0], k4[0], k4[1], k4[1], 0.024);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P.subarray(0, o), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N.subarray(0, o), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(C.subarray(0, o), 3));
+  const m = new THREE.Mesh(g, mat);
+  m.receiveShadow = true;
+  return m;
+}
+
 export function createTennis(world, group) {
   for (const b of [UP, LO, MINI]) world.addClearing({ x0: b.x0 - 0.5, z0: b.z0 - 0.5, x1: b.x1 + 0.5, z1: b.z1 + 0.5 });
   let built = false;
@@ -216,7 +305,8 @@ export function createTennis(world, group) {
     yield;
     panels(meshList, F.screen + 0.1, F.h - F.screen - 0.1, new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }), 3);
     yield;
-    panels(screenList, 0.1, F.screen, new THREE.MeshLambertMaterial({ color: COL.screen, side: THREE.DoubleSide }), 0);
+    const sm = windscreens(screenList, 0.1, F.screen, solidMat);
+    if (sm) group.add(sm);
     yield;
     world.addSolids(solids);
   }

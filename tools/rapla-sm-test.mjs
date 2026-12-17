@@ -196,7 +196,7 @@ console.log('     surfaces (frames):', JSON.stringify(lap.surf), ' messages:', l
   check('...and the Audru rallycross\'s check still refuses it as its own', mod.rxCheck(lap.rec?.xs || kx, lap.rec?.zs || kz, 0) !== '');
 }
 
-// ---- H on the gravel: back on the bridge; KART: the grid
+// ---- H on the gravel: Rapla's one reset spot for both laps (Martin 17 Dec 2026, main.js RAPLA_RESET); KART: the grid
 const back = await p.evaluate(async (SM) => {
   const g = __game, car = g.car, q = SM.pts[150], q2 = SM.pts[154];
   g.place({ x: q[0], z: q[1], yaw: Math.atan2(q2[0] - q[0], -(q2[1] - q[1])) });
@@ -210,7 +210,7 @@ const back = await p.evaluate(async (SM) => {
   const L = (await import('/src/race/circuit.js')).RAPLA_LAP.pts;
   return { h, kart: Math.min(...L.map((t) => Math.hypot(t[0] - car.x, t[1] - car.z))), ky: car.y - g.world.heightAt(car.x, car.z), tyres: g.tyres };
 }, SM);
-check('H on the gravel puts the car back on the bridge', Math.hypot(back.h.x - SM.pts[SM.spawn][0], back.h.z - SM.pts[SM.spawn][1]) < 2 && Math.abs(back.h.y - SM.spawnY) < 0.2, `${back.h.x.toFixed(1)}, ${back.h.z.toFixed(1)}, ${back.h.y.toFixed(2)}`);
+check('H on the gravel puts the car on Rapla\'s reset spot by the bridge\'s far foot', Math.hypot(back.h.x - 17.85, back.h.z - 30.9) < 1, `${back.h.x.toFixed(1)}, ${back.h.z.toFixed(1)}, ${back.h.y.toFixed(2)}`);
 check('KART puts it on the kart track, on the ground', back.kart < 6 && back.ky < 0.3, `${back.kart.toFixed(1)} m from its middle line`);
 check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
 await b.close();

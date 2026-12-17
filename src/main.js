@@ -2741,7 +2741,7 @@ async function boot() {
     const mark = (id) => TRACK_ICON[id].replace(/ role="img" aria-label="[^"]*"><title>[^<]*<\/title>/, ' aria-hidden="true">');
     tp.innerHTML = PARNU ? `<button data-act="track-toome" title="Audru circuit, the pit straight">${mark('toome')}<span>AUDRU CIRCUIT</span></button><button data-act="track-rx" title="Audru rallycross, on the start corridor's line (H there: back on it)">${mark('rx')}<span class="lg">RALLYCROSS</span><span class="sm">RX</span></button>`
       // (Martin 14 Dec 2026: "lets kall the mnain circuit just KART and the graverl one SUPERMOTO")
-      : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, on its bridge (H there: back on it)">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
+      : RAPLA ? `<button data-act="track-toome" title="Rapla kart track, on the grid">${mark('toome')}<span>KART</span></button><button data-act="track-rx" title="Rapla supermoto gravel lap, on its bridge">${mark('rx')}<span class="lg">SUPERMOTO</span><span class="sm">SM</span></button>`
       : TALLINN ? `<button data-act="track-toome" title="Pirita-Kose lap start">${mark('toome')}<span>PIRITA-KOSE</span></button><button data-act="track-velo" title="Pirita velodrome, on its back straight">${mark('velo')}<span>VELODROME</span></button>`
       // (the drag strip first, as ÜLENURME with its two lanes, between the TALLINN pill and Toomemägi: Martin 2 Dec 2026)
       : `${drag ? `<button data-act="track-drag" title="Drag strip at Ülenurme (H there: back on the line)">${DRAG_MARK}<span>ÜLENURME</span></button>` : ''}<button data-act="track-toome" title="Toomemägi lap start">${mark('toome')}<span>TOOMEMÄGI</span></button>${stage ? `<button data-act="track-raadi" title="Majoraadi rally stage start">${mark('raadi')}<span>MAJORAADI</span></button>` : ''}`;
@@ -3814,8 +3814,8 @@ function homeHere() {
   // (Pärnu: back to the start of the Audru track the car is on or just came off, the rallycross's or the circuit's, as H
   // on Tartu's and Tallinn's laps; anywhere else, the junction by both)
   else if (mode === 'drive' && PARNU) { const b = audruBack(); if (b === 'rx') goRx(); else if (b === 'circuit') goCircuit(); else goHome(); }
-  // (Rapla: back onto the SUPERMOTO lap's bridge from its gravel, to the kart track's grid from anywhere else)
-  else if (mode === 'drive' && RAPLA && rxBack()) goRx();
+  // (Rapla: one spot for H and START from both laps, KART's and SUPERMOTO's: RAPLA_RESET)
+  else if (mode === 'drive' && RAPLA) goRaplaReset();
   // (at the drag strip: back on its line, Martin 27 Nov: "i wonder if H should put you back on start of drag?")
   else if (mode === 'drive' && atDrag()) goDrag();
   else goHome();
@@ -4044,6 +4044,22 @@ function goCircuit() {
   lane?.begin(circuitPose.x, circuitPose.z);
   // (its road tyres, as the AUDRU CIRCUIT button: H that took the car here from the rallycross left its gravel ones on)
   if (mode === 'drive' && tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
+}
+
+// Rapla's H and START (Martin 17 Dec 2026, a screenshot: "let the rapla reset / H for both tracks be here"): on KART's
+// tarmac after its lap point 438, before the left hander under the SUPERMOTO bridge's far foot, facing along the lap
+// (north), the bridge coming down on the left. The KART button keeps the grid, SUPERMOTO its bridge.
+const RAPLA_RESET = { x: 17.85, z: 30.9, yaw: -0.137 };
+function goRaplaReset() {
+  lapMove = 'home';
+  watch?.stop();
+  raceMode?.out('start');
+  stage?.teleported();
+  history.length = 0;
+  wetAt = null;
+  place(RAPLA_RESET);
+  // (on the tarmac: road tyres, as the KART button)
+  if (tyres === 'gravel') tyrePending = { k: 'road', t: performance.now() };
 }
 
 function goHome() {

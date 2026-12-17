@@ -96,7 +96,7 @@ void main() {
 // Returns { update(camera, elapsed, world), amount (the look's `gmist`, LOW MIST: 0 none, 1 every patch), size (the look's
 // `gmsize`, LOW MIST SIZE: 1 a car's length to half a bus's, about a metre to two and a half high), detail }.
 // The medium mist is the same made again with its floor `lift` metres up and bigger patches (`big`), its own seed.
-export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 = 0, big = 1, seed: seed0 = 4111, amount: amount0 = 0.45, name = 'ground mist' } = {}) {
+export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 = 0, big = 1, seed: seed0 = 4111, amount: amount0 = 0.45, spread: spread0 = 0, name = 'ground mist' } = {}) {
   const N = phone ? 36 : 100, B = phone ? 64 : 90;      // (patches, and the box round the camera, m a side)
   let seed = seed0;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
@@ -133,7 +133,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   haze.inAside(mesh, false);             // (not in the small looks round the car, nor the water's mirror)
   scene.add(mesh);
 
-  let amount = amount0, lift = lift0, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
+  let amount = amount0, lift = lift0, spread = spread0, size = 1, wide = 1, detail = 1, n = N, next = 0, sizeWas = 1, wideWas = 1;
   const sized = () => {
     // (the size slider reaches the height most: "how long it reaches from the lower level"; the width a little less)
     // (the width slider, `gmwide` LOW MIST WIDTH, widens them alone: Martin 17 Dec, "wider diameter ... as an additional tweaking option")
@@ -179,7 +179,10 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       const g3 = world.heightAt(x + ex * 0.5, z + ez * 0.5), g4 = world.heightAt(x + ex, z + ez);
       const ga = world.heightAt(x - ex * 0.75, z - ez * 0.75), gb = world.heightAt(x - ex * 0.25, z - ez * 0.25);
       const gc = world.heightAt(x + ex * 0.25, z + ez * 0.25), gd = world.heightAt(x + ex * 0.75, z + ez * 0.75);
-      const ym = Math.max(gm, gb, gc), y = ym + 0.03 + lift;
+      // (a floating layer's patches each at a height of their own about its floor, a fifth of it to twice it, and
+      // rising and sinking slowly: Martin 17 Dec, of the medium mist, "some patches a bit more higher and some lower")
+      const lf = spread > 0 ? lift * Math.max(0.2, 1 + spread * ((shape[o + 3] * 2 - 1) * 0.85 + 0.25 * Math.sin(t * 0.05 + r * 31))) : lift;
+      const ym = Math.max(gm, gb, gc), y = ym + 0.03 + lf;
       inst[o + 1] = y;
       foot[o] = Math.max(g0, ga) - ym; foot[o + 1] = Math.max(g1, ga, gb) - ym; foot[o + 2] = Math.max(g3, gc, gd) - ym; foot[o + 3] = Math.max(g4, gd) - ym;
       // (none seen from well above)
@@ -192,6 +195,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
     mesh,
     get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); },
     get size() { return size; }, set size(v) { size = Math.min(3, Math.max(0.3, v)); },
+    get spread() { return spread; }, set spread(v) { spread = Math.min(1.2, Math.max(0, v)); },
     get lift() { return lift; }, set lift(v) { lift = Math.min(30, Math.max(0, v)); },
     get wide() { return wide; }, set wide(v) { wide = Math.min(4, Math.max(0.3, v)); },
     get detail() { return detail; },

@@ -87,7 +87,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   const MAX = tight ? 90 : phone ? 120 : 240;
   // (a phone's woods have no shade of the trees, so a ray stands against lit ground and wants more light to show)
   const GAIN = phone ? 2.2 : 1;
-  // (and after the trees' beams, the clouds': CM slots, see cloudBeams)
+  // (the clouds' beams in the first CM slots, the trees' after them: see cloudBeams)
   const CM = phone ? 10 : 24, ALL = MAX + CM;
   const corner = new Float32Array(ALL * 8), idx = new Uint16Array(ALL * 6);
   for (let i = 0; i < ALL; i++) {
@@ -122,7 +122,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   haze.inAside(mesh, false);
   scene.add(mesh);
 
-  let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH, treeN = 1, cloudN = 0;
+  let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH, treeN = 1, cloudN = 0, whole = false;
   const sunTo = new THREE.Vector3();
   const smoothstep01 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
   // (where a line from p along d leaves a crown, an upright ellipsoid round c: 0 if it is not inside or never was)
@@ -229,14 +229,15 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     for (let b = 0; b < n; b++) {
       const o = order[b] * 8;
       for (let v = 0; v < 4; v++) {
-        pos.set([cand[o + 1], cand[o + 2], cand[o + 3]], (b * 4 + v) * 3);
-        ray.set([cand[o + 4], cand[o + 5], cand[o + 6], cand[o + 7]], (b * 4 + v) * 4);
+        pos.set([cand[o + 1], cand[o + 2], cand[o + 3]], ((CM + b) * 4 + v) * 3);
+        ray.set([cand[o + 4], cand[o + 5], cand[o + 6], cand[o + 7]], ((CM + b) * 4 + v) * 4);
       }
     }
+    // (all of it sent: and the clouds' part, put this frame, keeps it so; see `whole`)
     P.clearUpdateRanges(); R.clearUpdateRanges();
-    P.needsUpdate = true; R.needsUpdate = true;
+    P.needsUpdate = true; R.needsUpdate = true; whole = true;
     treeN = Math.max(1, n);
-    g.setDrawRange(0, (treeN + cloudN) * 6);
+    g.setDrawRange(0, (CM + treeN) * 6);
     // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
     reachTo = n === MAX ? Math.sqrt(cand[order[n - 1] * 8]) : REACH;
     busy = false;
@@ -245,64 +246,100 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   // Beams under the low clouds (Martin, 17 Dec 2026, a Rapla still with the sun behind clouds: "i think there is
   // opportunity for the sun rays to work on clouds in the same way as it works on trees? ... clouds in the way the sun
   // comes, but no rays"): the light through the gaps between clouds, as beams from a cloud's underside down
-  // along the light to the ground (three across each, narrow), the same sheet and program as the trees' and in the same piece (the slots after
-  // theirs). Only the clouds whose way from the camera lies nearest the sun's, so seen towards the sun they fan out from
+  // along the light to the ground (three across each, narrow), the same sheet and program as the trees' and in the same piece (slots of
+  // their own before theirs). Only the clouds whose way from the camera lies nearest the sun's, so seen towards the sun they fan out from
   // it as a sky's rays do; strongest where the cloud is thickest. A cloud drifts, so its beams are put again each frame
   // (CM beams, 1 KB, only that part sent). sc: the sky clouds (src/world/skyclouds.js) as they were placed this frame.
   // Each cloud's beams ease in over some 2 s and out over 1.5 (Martin, the same evening, with a recording: "currently
   // they pop up very fast ... a small effect when they fade in and also fade from the cloud towards the surface"): a
   // cloud wanted (among the K nearest the sun's way) climbs its own `glow`, one no longer wanted sinks it, and a beam is
   // as strong as its glow and reaches from the cloud a quarter of its way down and on to the ground as it grows.
+  // No flicker (Martin, the same evening, with a recording: "there is some flicker every now and then"): the clouds' beams
+  // are in slots of their own before the trees' (a new gathering of the trees moved them, and for a frame they could be
+  // drawn from what stood there before), a gathering's whole upload is not cut down to the clouds' part, and a cloud's
+  // beams never stop at once: a cloud whose beams are coming or going keeps its place until its glow is gone, a new one
+  // comes in only while there is room for all of them, and one still near the top of the list stays wanted.
+  // Fewer beams under a lone cloud (Martin, the same evening: "if i see some more lonesome cloud, which does not have
+  // anything in the background, the rays start from the cloud down ... as there is no ray upwards to the sun, then it is a
+  // bit artificial ... perhaps the clouds which are more lonely or ... that you can see the above side of, reduce it
+  // there"): how much cloud stands round it and behind it as the camera sees it (`backOf`), and a cloud seen from above
+  // (the camera over its middle) gives less again.
   const KD = Math.floor(CM / 3), K = Math.max(2, KD - 2);
   const pick = new Float32Array(KD), pickI = new Int32Array(KD);
-  let glow = null, score = null, want = null, tBeam = 0;
+  let glow = null, score = null, want = null, held = null, lone = null, tBeam = 0;
   const ease = (v) => v * v * (3 - 2 * v);
+  // (cloud cover round the shown cloud i and behind it, seen from c: the others' strength where they overlap it on the
+  // screen, more for a nearer middle; 0 alone in open sky, 1 and more in a bank)
+  function backOf(inst, shape, shown, i, c) {
+    const o = i * 4, dx = inst[o] - c.x, dy = inst[o + 1] - c.y, dz = inst[o + 2] - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    const ux = dx / d, uy = dy / d, uz = dz / d, ri = (shape[o] * 0.5) / d;
+    let back = 0;
+    for (let j = 0; j < shown; j++) {
+      if (j === i) continue;
+      const q = j * 4, ex = inst[q] - c.x, ey = inst[q + 1] - c.y, ez = inst[q + 2] - c.z, dj = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
+      if (dj < d * 0.8) continue;      // (one well before it is no background)
+      const cs = (ux * ex + uy * ey + uz * ez) / dj, rad = (ri + (shape[q] * 0.5) / dj) * 1.4, s2 = 2 * (1 - cs);
+      if (s2 >= rad * rad) continue;
+      back += Math.min(1, inst[q + 3]) * (1 - Math.sqrt(s2) / rad);
+    }
+    return back;
+  }
   function cloudBeams(sc, camera) {
     let m = 0;
     const now = performance.now(), dt = tBeam ? Math.min(0.1, Math.max(0, (now - tBeam) / 1000)) : 0;
     tBeam = now;
-    if (sc && !glow) { glow = new Float32Array(sc.count); score = new Float32Array(sc.count); want = new Uint8Array(sc.count); }
+    if (sc && !glow) { const N = sc.count; glow = new Float32Array(N); score = new Float32Array(N); want = new Uint8Array(N); held = new Uint8Array(N); lone = new Float32Array(N); }
     if (mesh.visible && sc && sc.mesh.visible) {
       const inst = sc.inst, shape = sc.shape, ids = sc.ids, c = camera.position, sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, gy = sc.ground;
       const sinE = Math.max(0.15, sy), shown = sc.shown;
-      // (the K clouds nearest the sun's way: a small sorted list, no array made)
+      // (the K clouds nearest the sun's way, by how much they would show: a small sorted list, no array made)
       let k = 0;
-      want.fill(0);
+      score.fill(0);
       for (let i = 0; i < shown; i++) {
         const o = i * 4, dx = inst[o] - c.x, dy = inst[o + 1] - c.y, dz = inst[o + 2] - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-        const mu = (dx * sx + dy * sy + dz * sz) / d, sc0 = mu < 0.55 ? 0 : mu * Math.min(1, inst[o + 3]);
-        score[ids[i]] = sc0;
-        if (sc0 <= 0) continue;
+        const mu = (dx * sx + dy * sy + dz * sz) / d;
+        if (mu < 0.55) continue;
+        const id = ids[i], H = shape[o + 1];
+        // (alone in the sky a third, in a bank whole; seen from over its middle a fifth)
+        const ln = 0.3 + 0.7 * smoothstep01((backOf(inst, shape, shown, i, c) - 0.1) / 0.6);
+        const above = smoothstep01((c.y - inst[o + 1] + H * 0.2) / (H * 0.7));
+        lone[id] = ln * (1 - 0.8 * above);
+        const sc0 = mu * Math.min(1, inst[o + 3]) * lone[id];
+        score[id] = sc0;
+        if (sc0 <= 0.02) continue;
         let j = Math.min(k, K - 1);
         if (k >= K && sc0 <= pick[j]) continue;
         while (j > 0 && pick[j - 1] < sc0) { pick[j] = pick[j - 1]; pickI[j] = pickI[j - 1]; j--; }
-        pick[j] = sc0; pickI[j] = ids[i];
+        pick[j] = sc0; pickI[j] = id;
         if (k < K) k++;
       }
-      for (let b = 0; b < k; b++) want[pickI[b]] = 1;
-      // (every cloud's glow towards its aim; one not shown this frame sinks too)
-      for (let id = 0; id < glow.length; id++) glow[id] = want[id] ? Math.min(1, glow[id] + dt / 2) : Math.max(0, glow[id] - dt / 1.5);
-      // (the KD clouds with the most glow get the beams: those coming in and those going out)
-      k = 0;
-      for (let i = 0; i < shown; i++) {
-        const gl = glow[ids[i]];
-        if (gl <= 0.01) continue;
-        let j = Math.min(k, KD - 1);
-        if (k >= KD && gl <= pick[j]) continue;
-        while (j > 0 && pick[j - 1] < gl) { pick[j] = pick[j - 1]; pickI[j] = pickI[j - 1]; j--; }
-        pick[j] = gl; pickI[j] = i;
-        if (k < KD) k++;
+      // (who is wanted: those wanted before while still near the top, then new ones best first while there is room)
+      const cut = k >= K ? pick[K - 1] * 0.7 : 0.02;
+      let active = 0;
+      for (let id = 0; id < glow.length; id++) {
+        want[id] = held[id] && score[id] > 0.02 && score[id] >= cut ? 1 : 0;
+        if (glow[id] > 0 || want[id]) active++;
       }
       for (let b = 0; b < k; b++) {
-        const i = pickI[b], o = i * 4, W = shape[o], H = shape[o + 1], seed = shape[o + 2], gl = ease(pick[b]);
+        const id = pickI[b];
+        if (want[id]) continue;
+        if (glow[id] > 0 || active < KD) { if (glow[id] <= 0) active++; want[id] = 1; }
+      }
+      // (every cloud's glow towards its aim; one not shown this frame sinks too)
+      for (let id = 0; id < glow.length; id++) { glow[id] = want[id] ? Math.min(1, glow[id] + dt / 2) : Math.max(0, glow[id] - dt / 1.5); held[id] = want[id]; }
+      // (the clouds with any glow get the beams: never more than KD of them, see above)
+      for (let i = 0; i < shown && m < CM; i++) {
+        const id = ids[i], gl0 = glow[id];
+        if (gl0 <= 0) continue;
+        const o = i * 4, W = shape[o], H = shape[o + 1], seed = shape[o + 2], gl = ease(gl0);
         // (across the cloud as the camera sees it: its flanks and middle, where the light comes past it)
         const dx = inst[o] - c.x, dz = inst[o + 2] - c.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l;
-        const strength = 0.5 * Math.min(1, inst[o + 3]) * Math.max(score[ids[i]], 0.55) * gl;
+        const strength = 0.5 * Math.min(1, inst[o + 3]) * Math.max(score[id], 0.55 * lone[id]) * gl;
         for (let e = 0; e < 3 && m < CM; e++) {
           const side = (e - 1) * W * (0.2 + 0.14 * ((seed * (7 + e * 5)) % 1)) + W * 0.08 * (((seed * 31) % 1) - 0.5);
           const x = inst[o] + rx * side, y = inst[o + 1] - H * 0.25, z = inst[o + 2] + rz * side;
-          const full = Math.min(420, Math.max(20, (y - gy) / sinE)), len = full * (0.25 + 0.75 * gl);
-          const v0 = (treeN + m) * 4;
+          const full = Math.min(420, Math.max(20, ((Number.isFinite(gy) ? y - gy : H)) / sinE)), len = full * (0.25 + 0.75 * gl);
+          const v0 = m * 4;
           for (let v = 0; v < 4; v++) {
             const p = (v0 + v) * 3, r = (v0 + v) * 4;
             pos[p] = x; pos[p + 1] = y; pos[p + 2] = z;
@@ -311,17 +348,18 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
           m++;
         }
       }
-    } else if (glow) glow.fill(0);
+    } else if (glow) { glow.fill(0); held.fill(0); }
     if (m || cloudN) {
       const n = Math.max(m, cloudN);
-      P.clearUpdateRanges(); R.clearUpdateRanges();
       // (beams no longer wanted keep strength 0: the program puts them off screen)
-      for (let b = m; b < cloudN; b++) for (let v = 0; v < 4; v++) ray[((treeN + b) * 4 + v) * 4 + 2] = 0;
-      P.addUpdateRange(treeN * 12, n * 12); R.addUpdateRange(treeN * 16, n * 16);
+      for (let b = m; b < cloudN; b++) for (let v = 0; v < 4; v++) ray[(b * 4 + v) * 4 + 2] = 0;
+      // (only the clouds' part, unless a gathering sent all this frame: then all of it, as it asked)
+      if (!whole) { P.clearUpdateRanges(); R.clearUpdateRanges(); P.addUpdateRange(0, n * 12); R.addUpdateRange(0, n * 16); }
       P.needsUpdate = true; R.needsUpdate = true;
       cloudN = m;
-      g.setDrawRange(0, (treeN + cloudN) * 6);
+      g.setDrawRange(0, (CM + treeN) * 6);
     }
+    whole = false;
   }
 
   return {

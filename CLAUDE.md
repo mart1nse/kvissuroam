@@ -1056,6 +1056,21 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   thick body a quarter darker and more solid, its thin edge a warm rim; off since an hour on (he: "lets try how it
   looks without the rim lightness and mid darkening"; `mlBack`, `?mistback=1` brings it back). All by SUN RAYS. No program or piece more
   (Rapla's drawn lap 101, 0 inside a drawing).
+  The clouds' beams have the first slots of the piece and the trees' come after them: after the trees', a new
+  gathering moved them, and a gathering's whole upload was cut to the clouds' part in a frame they both wrote (he, with a
+  recording: "there is some flicker every now and then": every ray, trees' and clouds', gone for one frame). A cloud's
+  beams never stop at once: no more clouds glow than there is room for, a new one waits for room, and one still near
+  the top stays. And a lone cloud gives a third of the beams, one in a bank all of them, by how much cloud stands round
+  and behind it as the camera sees it (`backOf`), and a cloud seen from above a fifth (he: "lonesome cloud, which does not
+  have anything in the background ... no ray upwards to the sun ... a bit artificial").
+  And the sun's light where it lands (`DAPPLE` in `src/world/terrain.js`, `dapplePut` in `src/main.js`, by SUN RAYS;
+  `?dapple=0` without; he, with a photo of a forest road in dappled light: "should they leave distinct contrasty patterns
+  on the road / surface too where they reach to?", and "lets try"): on a computer with the sun's shadow the ground reads
+  the shadow picture four times 2.5 m round each pixel, and a lit fleck with shade round it takes more of the sun, warmer,
+  and the shade there less of the sky; nothing on open ground lit all round. And the low clouds' shadows, phones too: the
+  12 clouds nearest whose shadow falls within 420 m (`shadows` in skyclouds.js, along the light that casts the shadows)
+  as soft broken spots on the ground, drifting with them. The look's `dapple` SUN DAPPLE and `cshade` CLOUD SHADOWS
+  (1 as it stands, 0 off) scale each. Lines in the ground's program, no program more.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

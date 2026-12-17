@@ -150,6 +150,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
   }
   const inst = new Float32Array(N * 4), shape = new Float32Array(N * 4);
   const dist = new Float32Array(N), order = new Int32Array(N), px = new Float32Array(N * 4);
+  const ids = new Int32Array(N);      // (which cloud each shown sheet is: the beams under them ease in and out by it)
   for (let i = 0; i < N; i++) order[i] = i;
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
@@ -234,6 +235,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
       const i = order[j];
       if (px[i * 4 + 3] <= 0) continue;
       const o = m * 4, p = i * 4;
+      ids[m] = i;
       inst[o] = px[p]; inst[o + 1] = px[p + 1]; inst[o + 2] = px[p + 2]; inst[o + 3] = px[p + 3];
       shape[o] = wide[i] * grow; shape[o + 1] = tall[i] * grow; shape[o + 2] = own[i]; shape[o + 3] = kinds[i];
       m++;
@@ -246,7 +248,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
   return {
     mesh,
     // (as placed this frame, near to far last: for the beams under them, src/world/sunrays.js)
-    inst, shape,
+    inst, shape, ids, count: N,
     get shown() { return mesh.visible ? shown : 0; },
     get ground() { return Number.isFinite(ground) ? ground : LOW_AT.y; },
     get detail() { return detail; },

@@ -12,7 +12,10 @@ import * as THREE from 'three';
 
 // x: how much the shade darkens (0 none), y: the light added where it is lit (srays), z: 1 when the shadow picture is
 // read, w: 0.6 m in the shadow picture's units (the reads' spread)
-export const MIST_LIGHT = { mlOn: { value: new THREE.Vector4() }, mlMap: { value: null }, mlMat: { value: new THREE.Matrix4() } };
+// (mlBack: the clouds and medium mist seen against the light, mistBack below; off since Martin, 17 Dec 2026 18:01 Tallinn:
+// "lets try how it looks without the rim lightness and mid darkening"; `?mistback=1` brings it back)
+const BACK = Number(new URLSearchParams(globalThis.location?.search || '').get('mistback')) || 0;
+export const MIST_LIGHT = { mlOn: { value: new THREE.Vector4() }, mlMap: { value: null }, mlMat: { value: new THREE.Matrix4() }, mlBack: { value: BACK } };
 
 export const MIST_LIGHT_VERT = /* glsl */ `
 uniform mat4 mlMat;
@@ -23,6 +26,7 @@ export const mistLightAt = (w) => `vML = (mlMat * vec4(${w}, 1.0)).xyz;`;
 
 export const MIST_LIGHT_FRAG = /* glsl */ `
 uniform vec4 mlOn;
+uniform float mlBack;
 uniform sampler2DShadow mlMap;
 varying vec3 vML;
 // how lit the point is: 1 open, 0 in a tree's shade (and 1 where nothing is known)
@@ -60,7 +64,7 @@ vec3 mistRays(vec3 col, float sunF, float thick) {
 // rays from the gaps between them as from the gaps between the crowns. By SUN RAYS (mlOn.y); nothing away from the sun.
 // thick: how thick the body is here (0 to 1); edge: how much of a rim the thin part may have.
 vec4 mistBack(vec3 col, float a, float sunF, float thick, float edge, vec3 rim) {
-  float bk = smoothstep(0.88, 0.998, sunF) * min(1.2, mlOn.y * 1.23);
+  float bk = smoothstep(0.88, 0.998, sunF) * min(1.2, mlOn.y * 1.23) * mlBack;
   if (bk <= 0.0) return vec4(col, a);
   col *= 1.0 - 0.26 * bk * thick;
   col += (0.2 * rim + vec3(0.3, 0.24, 0.17)) * bk * (1.0 - thick) * edge;

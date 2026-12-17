@@ -249,43 +249,69 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   // theirs). Only the clouds whose way from the camera lies nearest the sun's, so seen towards the sun they fan out from
   // it as a sky's rays do; strongest where the cloud is thickest. A cloud drifts, so its beams are put again each frame
   // (CM beams, 1 KB, only that part sent). sc: the sky clouds (src/world/skyclouds.js) as they were placed this frame.
-  const pick = new Float32Array(CM), pickI = new Int32Array(CM);
+  // Each cloud's beams ease in over some 2 s and out over 1.5 (Martin, the same evening, with a recording: "currently
+  // they pop up very fast ... a small effect when they fade in and also fade from the cloud towards the surface"): a
+  // cloud wanted (among the K nearest the sun's way) climbs its own `glow`, one no longer wanted sinks it, and a beam is
+  // as strong as its glow and reaches from the cloud a quarter of its way down and on to the ground as it grows.
+  const KD = Math.floor(CM / 3), K = Math.max(2, KD - 2);
+  const pick = new Float32Array(KD), pickI = new Int32Array(KD);
+  let glow = null, score = null, want = null, tBeam = 0;
+  const ease = (v) => v * v * (3 - 2 * v);
   function cloudBeams(sc, camera) {
     let m = 0;
+    const now = performance.now(), dt = tBeam ? Math.min(0.1, Math.max(0, (now - tBeam) / 1000)) : 0;
+    tBeam = now;
+    if (sc && !glow) { glow = new Float32Array(sc.count); score = new Float32Array(sc.count); want = new Uint8Array(sc.count); }
     if (mesh.visible && sc && sc.mesh.visible) {
-      const inst = sc.inst, shape = sc.shape, c = camera.position, sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, gy = sc.ground;
-      const sinE = Math.max(0.15, sy), K = Math.floor(CM / 3);
+      const inst = sc.inst, shape = sc.shape, ids = sc.ids, c = camera.position, sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, gy = sc.ground;
+      const sinE = Math.max(0.15, sy), shown = sc.shown;
+      // (the K clouds nearest the sun's way: a small sorted list, no array made)
       let k = 0;
-      for (let i = 0; i < sc.shown; i++) {
+      want.fill(0);
+      for (let i = 0; i < shown; i++) {
         const o = i * 4, dx = inst[o] - c.x, dy = inst[o + 1] - c.y, dz = inst[o + 2] - c.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-        const mu = (dx * sx + dy * sy + dz * sz) / d;
-        if (mu < 0.55) continue;
-        const score = mu * Math.min(1, inst[o + 3]);
-        // (the K best by how near the sun's way they stand: a small sorted list, no array made)
+        const mu = (dx * sx + dy * sy + dz * sz) / d, sc0 = mu < 0.55 ? 0 : mu * Math.min(1, inst[o + 3]);
+        score[ids[i]] = sc0;
+        if (sc0 <= 0) continue;
         let j = Math.min(k, K - 1);
-        if (k >= K && score <= pick[j]) continue;
-        while (j > 0 && pick[j - 1] < score) { pick[j] = pick[j - 1]; pickI[j] = pickI[j - 1]; j--; }
-        pick[j] = score; pickI[j] = i;
+        if (k >= K && sc0 <= pick[j]) continue;
+        while (j > 0 && pick[j - 1] < sc0) { pick[j] = pick[j - 1]; pickI[j] = pickI[j - 1]; j--; }
+        pick[j] = sc0; pickI[j] = ids[i];
         if (k < K) k++;
       }
+      for (let b = 0; b < k; b++) want[pickI[b]] = 1;
+      // (every cloud's glow towards its aim; one not shown this frame sinks too)
+      for (let id = 0; id < glow.length; id++) glow[id] = want[id] ? Math.min(1, glow[id] + dt / 2) : Math.max(0, glow[id] - dt / 1.5);
+      // (the KD clouds with the most glow get the beams: those coming in and those going out)
+      k = 0;
+      for (let i = 0; i < shown; i++) {
+        const gl = glow[ids[i]];
+        if (gl <= 0.01) continue;
+        let j = Math.min(k, KD - 1);
+        if (k >= KD && gl <= pick[j]) continue;
+        while (j > 0 && pick[j - 1] < gl) { pick[j] = pick[j - 1]; pickI[j] = pickI[j - 1]; j--; }
+        pick[j] = gl; pickI[j] = i;
+        if (k < KD) k++;
+      }
       for (let b = 0; b < k; b++) {
-        const i = pickI[b], o = i * 4, W = shape[o], H = shape[o + 1], seed = shape[o + 2];
-        // (across the cloud as the camera sees it: its two flanks, where the light comes past it)
+        const i = pickI[b], o = i * 4, W = shape[o], H = shape[o + 1], seed = shape[o + 2], gl = ease(pick[b]);
+        // (across the cloud as the camera sees it: its flanks and middle, where the light comes past it)
         const dx = inst[o] - c.x, dz = inst[o + 2] - c.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l;
+        const strength = 0.5 * Math.min(1, inst[o + 3]) * Math.max(score[ids[i]], 0.55) * gl;
         for (let e = 0; e < 3 && m < CM; e++) {
           const side = (e - 1) * W * (0.2 + 0.14 * ((seed * (7 + e * 5)) % 1)) + W * 0.08 * (((seed * 31) % 1) - 0.5);
           const x = inst[o] + rx * side, y = inst[o + 1] - H * 0.25, z = inst[o + 2] + rz * side;
-          const len = Math.min(420, Math.max(20, (y - gy) / sinE));
+          const full = Math.min(420, Math.max(20, (y - gy) / sinE)), len = full * (0.25 + 0.75 * gl);
           const v0 = (treeN + m) * 4;
           for (let v = 0; v < 4; v++) {
             const p = (v0 + v) * 3, r = (v0 + v) * 4;
             pos[p] = x; pos[p + 1] = y; pos[p + 2] = z;
-            ray[r] = len; ray[r + 1] = Math.min(8, Math.max(2.5, W * 0.035)); ray[r + 2] = 0.5 * Math.min(1, inst[o + 3]) * pick[b]; ray[r + 3] = Math.max(20, Math.min(60, len * 0.3)) + ((seed * 13 + e * 0.37) % 1) * 0.999;
+            ray[r] = len; ray[r + 1] = Math.min(8, Math.max(2.5, W * 0.035)); ray[r + 2] = strength; ray[r + 3] = Math.max(20, Math.min(60, full * 0.3)) + ((seed * 13 + e * 0.37) % 1) * 0.999;
           }
           m++;
         }
       }
-    }
+    } else if (glow) glow.fill(0);
     if (m || cloudN) {
       const n = Math.max(m, cloudN);
       P.clearUpdateRanges(); R.clearUpdateRanges();

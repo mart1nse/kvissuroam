@@ -51,7 +51,8 @@ function windscreens(list, from, height, mat) {
   const n = list.length;
   if (!n) return null;
   // per panel: 2 segments x 6 bands x 2 tris x 2 faces + 3 ties x 2 tris x 2 faces = 60 triangles
-  const P = new Float32Array(n * 60 * 9), N = new Float32Array(n * 60 * 9), C = new Float32Array(n * 60 * 9);
+  // (normals and colours as bytes: half the buffer the card is sent, the same program)
+  const P = new Float32Array(n * 60 * 9), N = new Int8Array(n * 60 * 9), C = new Uint8Array(n * 60 * 9);
   let o = 0;
   const base = new THREE.Color(COL.screen), hem = new THREE.Color(SCR.hem), tie = new THREE.Color(SCR.tie);
   const stripeC = new THREE.Color(SCR.stripe), grime = new THREE.Color(SCR.grime), faded = new THREE.Color(SCR.faded), fresh = new THREE.Color(SCR.fresh);
@@ -59,8 +60,8 @@ function windscreens(list, from, height, mat) {
   let seed = 9173;
   const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296);
   const put = (p, s, c) => {
-    P[o] = p[0]; P[o + 1] = p[1]; P[o + 2] = p[2]; N[o] = p[3] * s; N[o + 1] = 0; N[o + 2] = p[4] * s;
-    C[o] = c.r; C[o + 1] = c.g; C[o + 2] = c.b; o += 3;
+    P[o] = p[0]; P[o + 1] = p[1]; P[o + 2] = p[2]; N[o] = Math.round(p[3] * s * 127); N[o + 1] = 0; N[o + 2] = Math.round(p[4] * s * 127);
+    C[o] = Math.round(Math.min(1, c.r) * 255); C[o + 1] = Math.round(Math.min(1, c.g) * 255); C[o + 2] = Math.round(Math.min(1, c.b) * 255); o += 3;
   };
   // a quad from its four corners (lower a, lower b, upper a, upper b; each [x, y, z, nx, nz]) and their colours, both faces
   const quad = (A, B, U, V, cA, cB, cU, cV, back = 0) => {
@@ -117,8 +118,8 @@ function windscreens(list, from, height, mat) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(P.subarray(0, o), 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(N.subarray(0, o), 3));
-  g.setAttribute('color', new THREE.BufferAttribute(C.subarray(0, o), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N.subarray(0, o), 3, true));
+  g.setAttribute('color', new THREE.BufferAttribute(C.subarray(0, o), 3, true));
   const m = new THREE.Mesh(g, mat);
   m.receiveShadow = true;
   return m;

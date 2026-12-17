@@ -32,8 +32,8 @@ const DROPS = 70, SHEETS = 22, MIST = 34;      // a second from one wheel in a f
 const TAIL = 90;                  // a second thrown back by a driven wheel spinning hard in a full puddle
 const BURST = 10;                  // drops at once from a wheel entering a full puddle
 const TRAIL = 34;                  // billows of chasing spray a second from a rear wheel in water at 100 km/h (a front one half)
-const WHEEL_SHARE = 0.3;           // of those still thrown from the tyre itself; the rest is the car's own wake, below
-const WAKE = 100;                  // billows a second of the car's wake at 100 km/h with all four tyres wet
+const WHEEL_SHARE = 1;             // of those still thrown from the tyre itself (0.3 for an afternoon; he: "add back the tire mist")
+const WAKE = 140;                  // billows a second of the car's wake from ~45 km/h with all four tyres wet (Rapla is slow: full early)
 const WK = WAKE_N / 4, WAKE_LIFE = 2, WAKE_STEP = 0.3;   // (a wheel's places kept for its wake: the one now and one every 0.3 s; how long a wake lasts)
 const GRIT_ROLL = 7, GRIT_SLIP = 34;      // handfuls of sand and stones a second from a wheel on gravel: rolling at speed, and sliding or spinning hard
 
@@ -439,7 +439,7 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
       // the chasing spray: from any wet ground at speed, the thicker the wetter and the faster, the rear wheels most;
       // a sliding car's from every wheel alike, which is where it goes
       // (a tyre carries the water it went through and throws it for a moment after, so a short puddle still sprays)
-      const tw = Math.max(Math.sqrt(Math.max(deep, 0.6 * fine)), tyreWet[w] - 1.4 * dt), quick = Math.min(1, Math.max(0, (v - 6) / 22));
+      const tw = Math.max(Math.sqrt(Math.max(deep, 0.6 * fine)), tyreWet[w] - 1.4 * dt), quick = Math.min(1, Math.max(0, (v - 4) / 16));
       tyreWet[w] = tw;
       const wetSpray = tw;
       if (wetSpray > 0.08 && quick > 0) {
@@ -479,16 +479,16 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
 
   // the car's own wake of spray: from across the back and along the rear quarters, the trailing side most in a slide
   function bodyWake(car, world, dt, k, v) {
-    const quick = Math.min(1, Math.max(0, (v - 4) / 18));
+    const quick = Math.min(1, Math.max(0, (v - 2) / 10.5));
     if (wakeWet < 0.1 || quick <= 0) { owedWake = 0; return; }
-    const wet = Math.min(1, wakeWet / 3);
-    owedWake += WAKE * wet * (0.35 + 0.65 * quick) * quick * k * dt;
+    const wet = Math.min(1, wakeWet / 2);
+    owedWake += WAKE * wet * (0.5 + 0.5 * quick) * quick * k * dt;
     if (owedWake < 1) return;
     const ht = car.spec.track / 2, b = car.b ?? car.spec.wheelbase / 2, tail = b + 0.85, slide = car.vy || 0;
     const trailing = slide > 0 ? -1 : 1, sideways = Math.min(1, Math.abs(slide) / 6);
     const gy = world.groundAt(car.x - cfx * b, car.z - cfz * b, car.y + 0.4) + 0.03;
-    const grow = 0.75 + 0.5 * Math.min(1, v / 30);
-    let most = 6;
+    const grow = 0.9 + 0.4 * Math.min(1, v / 22);
+    let most = 8;
     while (owedWake >= 1 && most-- > 0) {
       owedWake -= 1;
       let along, across, ox = 0, oz = 0;
@@ -502,11 +502,11 @@ export function createRaplaSplash(scene, { phone = false, plain = false } = {}) 
         ox = csx * side * out; oz = csz * side * out;
       }
       const keep = 0.88 + 0.09 * rnd();
-      put(car.x + cfx * along + csx * across, gy + 0.12 + rnd() * 0.45, car.z + cfz * along + csz * across,
-        cvx * keep + ox + (rnd() - 0.5) * 0.6, 0.2 + rnd() * 0.45 + v * 0.01, cvz * keep + oz + (rnd() - 0.5) * 0.6,
-        (0.34 + rnd() * 0.26) * grow, 3 + (wakeMud ? 0.5 : 0) + 0.45 * wet * (0.6 + 0.4 * quick));
+      put(car.x + cfx * along + csx * across, gy + 0.15 + rnd() * 0.6, car.z + cfz * along + csz * across,
+        cvx * keep + ox + (rnd() - 0.5) * 0.6, 0.3 + rnd() * 0.55 + v * 0.012, cvz * keep + oz + (rnd() - 0.5) * 0.6,
+        (0.36 + rnd() * 0.3) * grow, 3 + (wakeMud ? 0.5 : 0) + 0.45 * Math.min(1, 0.2 + wet) * (0.7 + 0.3 * quick));
       sprayed++;
     }
-    if (owedWake > 6) owedWake = 0;
+    if (owedWake > 8) owedWake = 0;
   }
 }

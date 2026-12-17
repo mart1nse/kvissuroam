@@ -921,6 +921,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   before are kept longer (0.95 for 0.85) in a box a fifth wider than the nine reads, and the clouds' pictures are half
   floats where the card draws into them ("some flicker when standing still": crown tops flipping in and out, and the
   soft shading stuck on 8-bit steps in rings).
+  And it is three sheets of the one program, a third of the cover each, at 0.8 of the mean, 1.2 and 25 m past it and
+  1.5 and 60 m past it (`LAYERS` in cloudvol.js; Martin, the same morning: "still flickering around trees. check the
+  drone angle in pirita lap"): a crown about as far as its cloud was cut whole or not at all by one sheet, and the cut
+  flipped as the camera moved; now it is veiled in steps by the share of the cloud before it. The distance is kept
+  over more frames than the colour (0.93 at least).
   The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
   in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
   40 m; Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four times).

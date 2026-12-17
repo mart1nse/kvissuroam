@@ -347,7 +347,9 @@ void main() {
   // whose nine reads change with the pattern took the new frame's grain each time, a flicker standing still)
   vec4 wd = (mx - mn) * 0.2; float fw = (fmx - fmn) * 0.2;
   outColor = mix(acc, clamp(texture(tHist, puv), mn - wd, mx + wd), uHist);
-  outDist = vec4(vec3(mix(fa, clamp(texture(tHistFar, puv).r, fmn - fw, fmx + fw), uHist)), 1.0);
+  // (the distance kept longer than the colour, 0.93 at least: it decides which sheet stands before a crown, and a
+  // distance that wandered with the march's pattern moved that line about)
+  outDist = vec4(vec3(mix(fa, clamp(texture(tHistFar, puv).r, fmn - fw, fmx + fw), max(uHist, 0.93))), 1.0);
 }`;
 
 // Laid into the scene: one sheet over the whole frame, drawn after everything solid and before everything see-through,
@@ -365,16 +367,20 @@ const LAY = /* glsl */ `
 precision highp float;
 uniform sampler2D tMap, tFar;
 uniform mat4 uInvProj, uProj;
+uniform vec2 uAt;           // this sheet's distance: the cloud's mean distance times x, plus y (m)
 in vec2 vUv;
 out vec4 outColor;
 void main() {
   vec4 k = texture(tMap, vUv);
   if (k.a < 0.004) discard;
-  // (a fifth and 25 m behind the mean of what shows: a crown standing in the cloud's nearer half stays whole in front of
-  // it, with the cloud's mist behind it, where by the mean's own distance it was cut along an edge that wandered with
-  // the march's pattern; Martin, 17 Dec 2026: "the tree tops are cut more off by the clouds", "some flicker when
-  // standing still". A bank before a far wood is still before it.)
-  float f = texture(tFar, vUv).r, dist = f * f * 3000.0 * 1.2 + 25.0;
+  // (one of three sheets, each a third of the cloud's cover, laid in at three distances round the mean of what shows
+  // (see LAYERS): a crown inside a bank is veiled by the share of it before the crown, in three steps, where one
+  // sheet cut it whole or not at all, and that cut flipped from frame to frame wherever a crown stood about as far as
+  // its cloud (Martin, 17 Dec 2026: "the tree tops are cut more off by the clouds", then "still flickering around trees.
+  // check the drone angle in pirita lap")
+  float b = 1.0 - pow(1.0 - min(k.a, 0.999), 1.0 / 3.0);
+  k *= b / k.a;
+  float f = texture(tFar, vUv).r, dist = f * f * 3000.0 * uAt.x + uAt.y;
   vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 dir = normalize(v.xyz / v.w);
   vec4 c = uProj * vec4(0.0, 0.0, dist * dir.z, 1.0);
@@ -423,8 +429,18 @@ export function createCloudPass(renderer) {
   const lay = new THREE.RawShaderMaterial({ ...rawOpts, vertexShader: LAY_VERT, fragmentShader: LAY, depthTest: true, transparent: true,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     uniforms: { tMap: { value: null }, tFar: { value: null }, uInvProj: { value: mat.uniforms.uInvProj.value }, uProj: { value: new THREE.Matrix4() } } });
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lay);
-  sheet.frustumCulled = false; sheet.renderOrder = -1e6; sheet.visible = false; sheet.name = 'clouds';
+  // (three sheets of the one program: a third of the cover each, nearer than the mean, a fifth and 25 m behind it, and
+  // half again and 60 m behind it)
+  const LAYERS = [[0.8, 0], [1.2, 25], [1.5, 60]];
+  const sheet = new THREE.Group(), plane = new THREE.PlaneGeometry(2, 2);
+  sheet.visible = false; sheet.name = 'clouds';
+  for (const [x, y] of LAYERS) {
+    const m = lay.clone();
+    m.uniforms = { ...lay.uniforms, uAt: { value: new THREE.Vector2(x, y) } };
+    const it = new THREE.Mesh(plane, m);
+    it.frustumCulled = false; it.renderOrder = -1e6;
+    sheet.add(it);
+  }
   const api = {
     // whether the pass draws (the page's switch: the look's lowc over 0, a computer's rungs with the effects)
     on: false,

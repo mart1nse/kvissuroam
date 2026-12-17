@@ -138,6 +138,15 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   // (the beams of the last gathering by their place: when each came, and the eight numbers it was written with)
   let shownBeams = new Map();
   let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH, treeN = 1, cloudN = 0, whole = false;
+  // What a gathering found is kept by the 15 m cell of the map it was gathered for (the beams' places and looks,
+  // 7 figures a beam), so a lap driven again shows the same beams and queues no work (the perf check's hotlaps: 70
+  // gatherings on Rapla's second lap, 399 on Pirita-Kose's once Tallinn had the look for everyone). A cell whose trees
+  // came or went since is gathered again; a new sun height forgets them all. The oldest go past CELLS: enough for the
+  // Pirita-Kose lap's cells (about 4.5 MB on a computer, 2.3 on a phone, 1.7 on a tight one, all of it full).
+  const CELLS = 400, kept = new Map();
+  let keptElev = -1, treeCount = 0;
+  const countTree = () => { treeCount++; };
+  const cellOf = (v) => (Math.floor(v / REGATHER) + 0.5) * REGATHER;
   const sunTo = new THREE.Vector3();
   const smoothstep01 = (v) => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
   // (where a line from p along d leaves a crown, an upright ellipsoid round c: 0 if it is not inside or never was)
@@ -150,7 +159,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   };
   const hash = (x, z, k) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 
-  function* gather(world, cx, cz, sx, sy, sz) {
+  function* gather(world, cx, cz, sx, sy, sz, cellKey) {
     const tx = [], ty = [], tz = [], th = [], tr = [];
     world.treesNear(cx, cz, REACH + 12, (s, i) => {
       const o = i * 6, r = s.trees;
@@ -272,7 +281,66 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     g.setDrawRange(0, (CM + treeN) * 6);
     // (the fade's far end at the farthest beam kept: a dense wood fills the beams nearer than the reach)
     reachTo = n === MAX ? Math.sqrt(cand[order[n - 1] * 8]) : REACH;
+    keep(cellKey, cx, cz, n, tx.length, sy);
     busy = false;
+  }
+
+  // (the trees' beams now in the piece, kept for their cell)
+  function keep(cellKey, cx, cz, n, trees, sy) {
+    if (Math.abs(sy - keptElev) > 1e-3) { kept.clear(); keptElev = sy; }
+    const beams = new Float32Array(n * 7);
+    for (let b = 0; b < n; b++) {
+      const o = b * 7, p = (CM + b) * 12, r = (CM + b) * 16;
+      beams[o] = pos[p]; beams[o + 1] = pos[p + 1]; beams[o + 2] = pos[p + 2];
+      beams[o + 3] = ray[r]; beams[o + 4] = ray[r + 1]; beams[o + 5] = ray[r + 2]; beams[o + 6] = ray[r + 3];
+    }
+    kept.delete(cellKey);
+    kept.set(cellKey, { x: cx, z: cz, n, trees, reachTo, beams });
+    if (kept.size > CELLS) kept.delete(kept.keys().next().value);
+  }
+
+  // (a kept cell's beams put back into the piece: false if its trees are not those it was gathered with)
+  function showKept(world, cellKey, e) {
+    treeCount = 0;
+    world.treesNear(e.x, e.z, REACH + 12, countTree);
+    if (treeCount !== e.trees) { kept.delete(cellKey); return false; }
+    const b7 = e.beams;
+    for (let b = 0; b < e.n; b++) {
+      const o = b * 7;
+      for (let v = 0; v < 4; v++) {
+        const p = ((CM + b) * 4 + v) * 3, r = ((CM + b) * 4 + v) * 4;
+        pos[p] = b7[o]; pos[p + 1] = b7[o + 1]; pos[p + 2] = b7[o + 2];
+        ray[r] = b7[o + 3]; ray[r + 1] = b7[o + 4]; ray[r + 2] = b7[o + 5]; ray[r + 3] = b7[o + 6];
+      }
+    }
+    // (all of it sent, as a gathering sends it)
+    P.clearUpdateRanges(); R.clearUpdateRanges();
+    P.needsUpdate = true; R.needsUpdate = true; whole = true;
+    treeN = Math.max(1, e.n);
+    g.setDrawRange(0, (CM + treeN) * 6);
+    reachTo = e.reachTo;
+    kept.delete(cellKey); kept.set(cellKey, e);
+    return true;
+  }
+
+  // a new set of beams for a camera at (x, z): a kept cell's whose middle is within 12 m (the nearest), else
+  // gathered in the work queue for the camera's own cell
+  function regather(world, x, z) {
+    if (Math.abs(sunTo.y - keptElev) > 1e-3) { kept.clear(); keptElev = sunTo.y; }
+    elev = sunTo.y;
+    const c0 = Math.floor(x / REGATHER), r0 = Math.floor(z / REGATHER);
+    let best = null, bestKey = 0, bestD = 144;
+    for (let c = c0 - 1; c <= c0 + 1; c++) for (let r = r0 - 1; r <= r0 + 1; r++) {
+      const k = c * 100003 + r, e = kept.get(k);
+      if (!e) continue;
+      const d = (e.x - x) ** 2 + (e.z - z) ** 2;
+      if (d < bestD) { best = e; bestKey = k; bestD = d; }
+    }
+    if (best && showKept(world, bestKey, best)) { at = { x: best.x, z: best.z }; return; }
+    const cx = cellOf(x), cz = cellOf(z), key = c0 * 100003 + r0;
+    busy = true; at = { x: cx, z: cz };
+    const sx = sunTo.x, sy = sunTo.y, sz = sunTo.z;
+    jobs.add(function* () { yield* gather(world, cx, cz, sx, sy, sz, key); }, 'sun rays');
   }
 
   // Beams under the low clouds (Martin, 17 Dec 2026, a Rapla still with the sun behind clouds: "i think there is
@@ -409,9 +477,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       u.uNow.value = clock();
       const p = camera.position;
       if (busy || (at && Math.abs(sunTo.y - elev) < 1e-3 && (p.x - at.x) ** 2 + (p.z - at.z) ** 2 < REGATHER * REGATHER)) return;
-      busy = true; at = { x: p.x, z: p.z }; elev = sunTo.y;
-      const sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, cx = p.x, cz = p.z;
-      jobs.add(function* () { yield* gather(world, cx, cz, sx, sy, sz); }, 'sun rays');
+      regather(world, p.x, p.z);
     },
   };
 }

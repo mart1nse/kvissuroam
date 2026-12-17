@@ -352,6 +352,17 @@ enough to make that happen at DRIVE.
   pastel pass (`src/world/pastel.js`) softens a piece's colours once when it is added, and a colour written later
   from the constant is the strong one. Triangles a frame at the top level, mean of six views round the track:
   1.40 million before, 0.98 after (the shadow pass 0.47 to 0.28), pieces 162 and 170.
+- The scene round the start drawn once each way behind the loading bar (`drawRound` in `src/main.js`; `?drawround=0`;
+  Martin, 17 Dec 2026, Tallinn at GRAPHICS HIGH: "spawned in tallinn and drove to velodrome, a few stutters", eight hitches
+  of up to 334 ms in the first 30 s, seven of them "graphics card or browser", then "so to load before the car spawns is
+  always ok behind the loading screen. better this than stutters"). What the garage's view did not show was drawn for the
+  first time out on the road: its program made there if nothing had warmed it, its buffers sent in that drawing (the
+  drive off Tallinn's pad into the velodrome: 10 MB, 6.5 of it one piece), and, on a card that readies its drawing for
+  each kind of picture drawn into (Chrome on a Mac, under Metal), that work too, which the page never sees. When the start
+  has settled (or DRIVE is pressed under the bar, or a city's arrival is revealed) four views round the car are drawn
+  into the frame's own picture and into the water's true mirror (`waterMirror.warm`); the look round draws all six ways
+  in the garage already. Computers only. A new way of putting the car somewhere behind a screen calls it too.
+  `node tools/drawn-lap.cjs q=tln=1&city=tallinn&rich=1 route=velo` flies that drive.
 - What stands in the scene when a page starts (15 Dec 2026, the same pass at Rapla). What is built while the garage is
   up is in the scene at once, as at a jump, and on a computer a picture or a model of it that the garage's view never
   showed went to the graphics card in the drawing that first showed it, out on the road: at Rapla the bus shelters'

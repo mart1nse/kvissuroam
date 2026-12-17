@@ -256,6 +256,32 @@ export function createWaterMirror(renderer, { thin } = {}) {
       const old = cur; cur = next; next = 3 - cur - old;
       drawn++;
     },
+    // Behind the loading bar (main.js drawRound; Martin, 17 Dec 2026: "to load before the car spawns is always ok behind
+    // the loading screen"): the three pictures given their size and the scene round the spot drawn into one of them by
+    // each camera of `cams`, as the mirror draws it, so a graphics card that readies its drawing for each kind of
+    // picture drawn into (Metal under Chrome on a Mac) has done so before the first water comes into view. Nothing the
+    // water reads changes.
+    warm(scene, cams, hide, aside) {
+      renderer.getDrawingBufferSize(size);
+      const w = Math.max(2, Math.round(size.x * 0.4)), h = Math.max(2, Math.round(size.y * 0.4));
+      for (const t of targets) if (t.width !== w || t.height !== h) t.setSize(w, h);
+      const target = targets[next];
+      const was = renderer.getRenderTarget(), info = renderer.info, reset = info.autoReset, shadows = renderer.shadowMap.autoUpdate, clear = renderer.autoClear;
+      const alphaWas = renderer.getClearAlpha();
+      renderer.getClearColor(clearWas);
+      info.autoReset = false; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
+      renderer.setClearColor(0x000000, 0);
+      try {
+        for (const t of targets) { renderer.setRenderTarget(t); renderer.clear(); }
+        target.viewport.set(0, 0, w, h); target.scissor.copy(target.viewport); target.scissorTest = false;
+        renderer.setRenderTarget(target);
+        for (const c of cams) hide(() => aside(c, thin, () => renderer.render(scene, c)));
+      } finally {
+        info.autoReset = reset; renderer.shadowMap.autoUpdate = shadows; renderer.autoClear = clear;
+        renderer.setClearColor(clearWas, alphaWas);
+        renderer.setRenderTarget(was);
+      }
+    },
     dispose() { for (const t of targets) t.dispose(); },
   };
 }

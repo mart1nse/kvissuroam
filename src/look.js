@@ -588,6 +588,17 @@ export function createLook(renderer, { samples = 0, stretch = false, look: given
         pass(fin, was);
       } finally { info.autoReset = reset; renderer.shadowMap.autoUpdate = shadows; renderer.setRenderTarget(was); }
     },
+    // the scene drawn into the frame's own picture by another camera, no passes after it (main.js drawRound)
+    drawOnly(scene, camera) {
+      if (!on) { renderer.render(scene, camera); return; }
+      fit();
+      const was = renderer.getRenderTarget(), dof = glow && look.dof > 0;
+      DOF.x = dof ? 1 : 0;
+      const clearA = renderer.getClearAlpha();
+      if (dof) renderer.setClearAlpha(0);
+      renderer.setRenderTarget(frame);
+      try { renderer.render(scene, camera); } finally { DOF.x = 0; if (dof) renderer.setClearAlpha(clearA); renderer.setRenderTarget(was); }
+    },
     // the passes' programs made ready ahead (at start-up, nobody driving): a frame of nothing through all of them
     warm() {
       const s = new THREE.Scene(), was = on, glowed = glow;

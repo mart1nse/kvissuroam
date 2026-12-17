@@ -903,6 +903,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   The march's pattern moves on each frame and the smoothing keeps the frames before, read where each pixel's way stood
   in them and held inside what the nine pixels round it show now (two small pictures taken in turn; none after a jump of
   40 m; Martin, 16 Dec: "clouds seem fairly grainy ... large coarse grain"; one still pattern stretched four times).
+  Half the clouds' pixels are marched a frame (Martin, 17 Dec 2026, of the night's ideas: "clouds checkerboard"): a
+  checkerboard of 2 x 2 squares that changes sides each frame, the other half read from the last frame's march where
+  its cloud stood then; two march pictures taken in turn. Squares of the card's own 2 x 2 blocks: single pixels left out
+  took the noise reads' differences from their neighbours and the clouds came out another shape. Standing, turning at
+  180 degrees a second and driving at 40 m/s the frame is within 0.35 of 255 of marching them all. `?cloudcheck=0` all.
   The values are the same sliders. `tools/cloudlab.html` on the dev server draws the clouds alone over a flat ground
   (`?pitch=&yaw=&h=&ff=`, `slice=20` the noise picture, `debug=1` the light, `2` the density): shapes are tuned there.
   A phone keeps the sky's layer (no depths kept there, and the march would be its card's whole frame).

@@ -23,7 +23,7 @@
 //     (src/world/phonetex.js `ahead`). Judged: the most megapixels sent inside one drawing.
 //   - another player's scanned car body went up as its full 2048 px picture and then again small (main.js toCard).
 //     Judged: the biggest picture sent in the run.
-// "While driving" leaves out the frames under GETTING READY and the second after it.
+// "While driving" leaves out the frames under GETTING READY or DRIVE's loading bar and the second after them.
 const { chromium, devices } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -73,7 +73,9 @@ async function firstMinutes({ port = 5198, secs = 75, n = 18, slow = 40, after =
       wrap('texSubImage2D', (a) => sent(a.length >= 9 ? a[4] * a[5] : size(a)));
       const raf = window.requestAnimationFrame.bind(window);
       window.__fr = [];
-      const ready = () => (document.querySelector('#getready')?.classList.contains('show') ? 1 : 0);
+      // (GETTING READY, or DRIVE's own loading bar over the road: nobody drives under either. Martin, 17 Dec 2026, of
+      // the scene drawn round the car at the bar's end being judged as a drive: "i guess yes")
+      const ready = () => (document.querySelector('#getready')?.classList.contains('show') || (window.__game?.mode === 'drive' && !document.querySelector('#loading')?.classList.contains('hidden')) ? 1 : 0);
       window.requestAnimationFrame = (f) => raf((ts) => {
         const t0 = performance.now(); f(ts);
         if (f.name !== 'frame') return;

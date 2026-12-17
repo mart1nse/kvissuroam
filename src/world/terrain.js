@@ -475,14 +475,42 @@ function groundMaterial(map, detail, overview, mask, top = null) {
           #endif
           float lum = dot(diffuseColor.rgb, vec3(0.33));
           asphalt *= mix(0.85 + 0.4 * smoothstep(0.45, 0.9, lum), 1.0, fine * 0.8);
-          // setts: rows of cut stones with dark joints, each stone its own shade
-          vec2 cp = vWxz * vec2(4.6, 7.2);
-          cp.x += 0.5 * mod(floor(cp.y), 2.0);
+          // setts: rows of cut stones with dark joints, each stone its own shade. Laid by hand, not printed (Martin,
+          // 17 Dec 2026, at the Toomemägi start: "the repetition of the exact tiles makes the tiled pavement swirl ...
+          // just very slightly off angle a few ones, some different shades, colors"): each row a little out of step,
+          // one stone in seven a few degrees off square, the stones' warmth and a few of another stone, broad
+          // stretches relaid a shade apart, worn tops. And the swirl itself was the joints drawn finer than a pixel:
+          // they fade to their mean by how many stones a pixel spans (fwidth), so far rows read as an even grey.
+          vec2 sS = vec2(4.6, 7.2);
+          vec2 cp = vWxz * sS;
+          float sRow = floor(cp.y);
+          cp.x += 0.5 * mod(sRow, 2.0) + 0.16 * (fract(sin(sRow * 91.7) * 4375.85) - 0.5);
           vec2 ci = floor(cp), cf = fract(cp);
           float ch = fract(sin(dot(ci, vec2(127.1, 311.7))) * 43758.5453);
-          float joint = smoothstep(0.0, 0.14, cf.x) * smoothstep(1.0, 0.86, cf.x) * smoothstep(0.0, 0.2, cf.y) * smoothstep(1.0, 0.8, cf.y);
+          float sH2 = fract(ch * 17.13 + 0.31), sH3 = fract(ch * 61.7 + 0.73);
+          vec2 sAw = fwidth(vWxz) * sS;
+          float sAa = 1.0 - smoothstep(0.25, 0.7, max(sAw.x, sAw.y));
+          {
+            float tilt = step(0.86, sH2) * (sH3 - 0.5) * 0.2;           // up to 6 degrees, turned in metres about its middle
+            float tc = cos(tilt), ts = sin(tilt);
+            vec2 q = (cf - 0.5) / sS;
+            cf = vec2(tc * q.x - ts * q.y, ts * q.x + tc * q.y) * sS + 0.5;
+          }
+          vec2 sJw = vec2(0.14, 0.2) + sAw;
+          float joint = smoothstep(0.0, sJw.x, cf.x) * smoothstep(0.0, sJw.x, 1.0 - cf.x) * smoothstep(0.0, sJw.y, cf.y) * smoothstep(0.0, sJw.y, 1.0 - cf.y);
+          joint = mix(0.7, joint, sAa);
           float nearK = 1.0 - smoothstep(14.0, 50.0, dist);
-          vec3 setts = mix(vec3(0.27, 0.25, 0.245), vec3(0.43, 0.39, 0.37), ch) * mix(0.42, 1.0, joint) * (0.8 + 0.3 * grain);
+          float sCh = mix(0.5, ch, sAa);
+          vec3 setts = mix(vec3(0.27, 0.25, 0.245), vec3(0.43, 0.39, 0.37), sCh);
+          float sWarm = (sH3 - 0.5) * 0.14 * sAa;
+          setts *= vec3(1.0 + sWarm, 1.0, 1.0 - sWarm);
+          setts = mix(setts, setts.gbr * vec3(0.98, 1.0, 1.08), step(0.93, sH2) * step(sH3, 0.5) * 0.7 * sAa);   // a cooler grey granite
+          setts = mix(setts, setts * vec3(1.1, 0.96, 0.95), step(0.95, fract(ch * 7.31)) * 0.8 * sAa);           // a reddish one
+          float relaid = smoothstep(0.62, 0.8, texture2D(uDetail, vWxz * 0.0045 + 0.19).r);
+          setts *= mix(1.0, 1.09, relaid) * vec3(1.0, 1.0, 1.0 + 0.04 * relaid);
+          vec2 sD = cf - 0.5;
+          setts *= 1.0 + 0.07 * sAa * (0.5 - 2.0 * dot(sD, sD));                                                  // worn, a touch lighter on top
+          setts *= mix(0.42, 1.0, joint) * (0.8 + 0.3 * grain);
           setts = mix(vec3(0.31, 0.285, 0.275) * (0.85 + 0.3 * dB), setts, nearK) * tint * mix(1.0, shade, 0.6);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(asphalt, setts, stone), mix(mix(0.82, 0.95, fine), 0.92, stone) * paved);
           // kerb stone along streets

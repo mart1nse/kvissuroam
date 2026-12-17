@@ -31,6 +31,7 @@ import RAADI from '../race/raadi.json';
 import AUDRU from '../race/audru.json';
 import AUDRURX from '../race/audrurx.json';
 import DRAG from '../race/dragpath.json';
+import ERMLAND from '../race/ermland.json';
 
 // each city's areas: the laps, and how far from a wood the litter goes over open ground. Tartu's drag strip has no wood
 // within 180 m: its area is the open field's litter alone (the mask's blue, near every lap; Martin, 17 Dec 2026: "ülenurma
@@ -40,6 +41,9 @@ import DRAG from '../race/dragpath.json';
 // around all the spawn spot on every map"): an area round one point each, its floor's mask alone, no plants (the field's
 // litter round the spot, the wood's under any wood near it). Their places as the big map has them (src/world/spots.js,
 // tln/spots.js, prn/spots.js, rpl/spots.js); keep in step with SPOTS in tools/race/track-woods.py, which bakes them.
+// And the ERM jump's landing ground west of the roof, out over the pit and up its banks (Martin, 17 Dec 2026: "the whole
+// erm jump landing area ... could use the undergrowth and nice grass. extra important that loading is done perhaps already
+// in advance and memory is not going over board on phones"): an area of its own with plants, built in the garage as the laps'.
 const SPOTS = {
   tartu: { erm: [3426.2, 749.1] },
   tallinn: { oldtown: [-5694, 2905], lennusadam: [-6098, 1238], kadriorg: [-3060, 2790.5], lauluvaljak: [-2135, 2124], teletorn: [2274, -1130], airport: [-2650, 5395], kopli: [-9526, 22.2], nomme: [-9157.8, 8413.2], fkkart: [-12498.7, 6370.1], linnahall: [-5238.9, 1863.2], tartumnt: [-4618, 3460] },
@@ -48,7 +52,7 @@ const SPOTS = {
 };
 const spots = (city) => Object.entries(SPOTS[city]).map(([id, p]) => ({ name: `spot-${id}`, laps: [[p]], openNear: 30, plants: false }));
 const AREAS = RICH_TALLINN ? [{ name: 'pirita', laps: [PIRITA.pts, VELO.pts], openNear: 30 }, ...spots('tallinn')]
-  : RICH_TARTU ? [{ name: 'toome', laps: [TOOME.pts], openNear: 30 }, { name: 'raadi', laps: [RAADI.pts], openNear: 30 }, { name: 'drag', laps: [DRAG.pts], openNear: 30 }, ...spots('tartu')]
+  : RICH_TARTU ? [{ name: 'toome', laps: [TOOME.pts], openNear: 30 }, { name: 'raadi', laps: [RAADI.pts], openNear: 30 }, { name: 'drag', laps: [DRAG.pts], openNear: 30 }, { name: 'ermland', laps: [ERMLAND.pts], openNear: 30 }, ...spots('tartu')]
     : RICH_AUDRU ? [{ name: 'audru', laps: [AUDRU.pts, AUDRURX.pts], openNear: 30 }, ...spots('parnu')]
       : RAPLA && RICH_LOOK ? spots('rapla') : [];
 export const TRACK_WOODS = AREAS.length > 0 && typeof location !== 'undefined' && !/[?&]woodfloor=0/.test(location.search);

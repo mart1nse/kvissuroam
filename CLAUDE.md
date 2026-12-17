@@ -1194,6 +1194,9 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   ground reads it beside the area's mask (`WOOD.drive`, `WOOD.drect`, loaded in trackwoods.js), the field litter on grass
   alone, half of it and no bare earth, molehills or flowers towards the town centre (a kept lawn). Tartu, Tallinn and
   Pärnu (Rapla has no heat map). One sampler more in the ground's program, no program. Bake it again now and then.
+  And the ERM jump's landing ground (Martin, 17 Dec 2026: "the whole erm jump landing area ... could use the undergrowth and
+  nice grass"): an area `ermland` of its own, three lines west of the roof out over the pit and up its banks
+  (`src/race/ermland.json`, `python3 tools/race/track-woods.py ermland`), plants and all, built in the garage with the laps'.
 
 - The towns' near trees and bushes made to fit in (Martin, 16 Dec 2026, of Tartu's bushes and trees and Pirita-Kose's:
   "very contrasty and prominent and not that well fitting in ... more see-through parts ... the tree fix went to other

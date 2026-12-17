@@ -809,7 +809,7 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   the cars back and sides and not specifically coming from the wheels. as any mist will stay in the wake of the car"):
   the tyres' wetness together (`wakeWet`) sends billows from across the whole back and along the rear quarters, the
   trailing side most in a slide, at 0.88 to 0.97 of the car's speed (`bodyWake`, `WAKE`), and a tyre itself keeps
-  `WHEEL_SHARE` 0.3 of its own. The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
+  `WHEEL_SHARE` of its own (0.3 for an afternoon, whole again since he: "as rapla is fairly low speed, make the wake mist more dramatic. also you can add back the tire mist"; the wake is whole from some 45 km/h and starts at 7, `WAKE` 140). The one program as before (Rapla's programs 101 before and after drawing all kinds), 0.01 to
   0.03 ms of the page a frame, the same pool of points.
   And a tyre leaves its wake in the water (he, 17 Dec 2026: "when goinf through a pudde ... there should be some elemtn
   of the tire leaving amark in the puddle? it can close back up of course after a sec or two and get still again"): each

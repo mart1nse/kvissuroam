@@ -280,6 +280,7 @@ import { createRaplaKart, raplaWorld } from './world/rpl/kart.js';
 import { createRaplaUndergrowth } from './world/rpl/undergrowth.js';
 import { TRACK_WOODS, loadTrackWoods, createTrackWoods } from './world/trackwoods.js';
 import { createRaplaMotes } from './world/rpl/motes.js';
+import { createGroundMist } from './world/groundmist.js';
 import { createSunRays } from './world/sunrays.js';
 import { createRaplaSplash } from './world/rpl/splash.js';
 import { carWetShader, createCarWet } from './cars/carwet.js';
@@ -763,6 +764,9 @@ LOW.x = LOW_ON ? 0.6 : 0; LOW_AT.w = 0;      // (no high clouds: Martin, 16 Dec,
 if (LIGHT_LOOK) amberPut(0.35);
 // (and dust in the low sun and drifting leaves round the camera at the kart track, src/world/rpl/motes.js; ?dust=0 without)
 const motes = RICH && params.get('dust') !== '0' ? createRaplaMotes(scene, { phone: isTouch, ...(PARNU ? { at: [7, 215], reach: 600, mask: { n: 128, m: 900 } } : {}) }) : null;
+// (and low mist drifting over the ground round the camera, every page with the richer look: src/world/groundmist.js; the
+// look's gmist LOW MIST and gmsize LOW MIST SIZE; ?gmist=0 without)
+const groundMist = LIGHT_LOOK && params.get('gmist') !== '0' ? createGroundMist(scene, scene.fog.color, { phone: isTouch }) : null;
 sky.scale.setScalar(quality.far * 0.9);
 scene.add(sky);
 const lights = createLights(scene, quality.shadow);
@@ -1188,7 +1192,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -1231,6 +1235,8 @@ function lookPut(k, v) {
   else if (k === 'dust') motes.amount = v;
   else if (k === 'speck') motes.speck = v;
   else if (k === 'leaves') motes.leaves = v;
+  else if (k === 'gmist') { if (groundMist) groundMist.amount = Math.min(1, v); }
+  else if (k === 'gmsize') { if (groundMist) groundMist.size = v; }
   else if (k === 'autumn') TREE_LOOK.uAutumn.value = Math.min(4, Math.max(0, v));     // (the broadleaves' turning and the crowns'
   else if (k === 'bare') TREE_LOOK.uBare.value = Math.min(1.5, Math.max(0, v));        // thinning, src/world/realtrees.js TREE_LOOK)
   else if (k === 'tcon') TREE_LOOK.uCon.value = Math.min(1.5, Math.max(0.3, v));       // (the trees' and bushes' own contrast
@@ -1317,6 +1323,7 @@ function applyFx() {
   if (look) look.glow = k >= 0.6;
   // (the dust and leaves at Rapla: all of them at full sharpness, half under it, none on the bottom rungs)
   if (motes) motes.detail = k === 1 ? 1 : k >= 0.6 ? 0.5 : 0;
+  if (groundMist) groundMist.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;      // (the low mist: fewer patches on lower rungs)
   if (splash) splash.detail = k === 1 ? 1 : k >= 0.6 ? 0.6 : 0.3;
   lowFx = LOW_ON && k >= 0.6 && !isTouch;      // (the low clouds before the surfaces: a computer's with the effects; a phone has the sky's)
   if (cloudPass) cloudPass.detail = k;      // (the 3D clouds' steps: src/cloudvol.js)
@@ -5751,6 +5758,7 @@ function frame(ts) {
   sky.position.copy(camera.position);
   sky.material.uniforms.uTime.value = elapsed;
   motes?.update(camera, elapsed, world);
+  groundMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (carWet && mode === 'drive' && !watch?.active) carWet.update(car, world, splash, dt);

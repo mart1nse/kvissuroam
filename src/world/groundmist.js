@@ -1,0 +1,175 @@
+// Low mist drifting over the ground (Martin, 17 Dec 2026, with two clips of ground fog rolling low over a floor: "some
+// lower level hazy-misty-cloud-like formations above the ground. moving around, with great detail but totally cheap.
+// size wise from like a smaller car to half a bus or so with varying sizes ... 1 slider for amount, 1 slider for size
+// (or how long it reaches from the lower level of the road/grass). let the fog or haze color existing slider impact
+// this similarly").
+//
+// One piece of copies of one upright sheet (two triangles each), turned about its upright to face the camera, in a box
+// that goes with the camera. Each patch drifts with the wind and a slow weave of its own; the page works out where
+// each stands (a few dozen, a handful of multiplications and the ground's height each, nothing made) and sends their
+// places as one small list a frame (1 KB). The billows are drawn per pixel from a cheap hashed noise (no picture),
+// rolling and rising slowly inside each patch, denser at its foot, its top torn into wisps. The colour is the haze's
+// own (scene.fog.color: FOG DARKNESS, FOG COLOUR and the sky's warmth all reach it), lit a little towards the sun.
+// Not in the looks the car's paint and the water mirror; none inside a house (`roofAt`), none seen from high above.
+// The count follows the graphics level (`detail`). One program, made with the rest at the start.
+import * as THREE from 'three';
+import { haze } from '../still.js';
+import { sunDirection } from './sky.js';
+
+const VERT = /* glsl */ `
+attribute vec4 aInst;      // where the patch's foot stands (xyz) and how much of it shows (w)
+attribute vec4 aShape;     // its width and height (m), and two numbers of its own
+uniform vec3 uCam;
+varying vec2 vUv;
+varying vec4 vShape;
+varying float vA, vSun;
+uniform vec3 uSun;
+void main() {
+  vA = aInst.w;
+  vShape = aShape;
+  vUv = position.xy;
+  if (aInst.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      // (nothing of it: no pixels)
+  vec2 to = uCam.xz - aInst.xz;
+  float l = max(length(to), 0.001);
+  vec3 right = vec3(-to.y / l, 0.0, to.x / l);
+  vec3 w = aInst.xyz + right * position.x * aShape.x + vec3(0.0, position.y * aShape.y, 0.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+  // (towards the sun the mist is lit through: the camera looking along the sun's way past the patch)
+  vec3 v = normalize(w - uCam);
+  vSun = max(dot(v, uSun), 0.0);
+}`;
+const FRAG = /* glsl */ `
+uniform float uTime;
+uniform vec3 uCol;
+varying vec2 vUv;
+varying vec4 vShape;
+varying float vA, vSun;
+float mh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float mn(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mh(i), mh(i + vec2(1.0, 0.0)), f.x), mix(mh(i + vec2(0.0, 1.0)), mh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float s = 0.5 * mn(p) + 0.25 * mn(p * 2.03 + vec2(1.7, 9.2));
+#ifndef MIST_LITE
+  s += 0.125 * mn(p * 4.01 + vec2(8.3, 2.8)) + 0.0625 * mn(p * 8.05 + vec2(3.1, 6.4));
+  return s / 0.9375;
+#else
+  return s / 0.75;
+#endif
+}
+void main() {
+  float u = vUv.x, y = vUv.y;                         // (u -0.5 to 0.5 across, y 0 at the foot to 1 at the top)
+  // (the body: soft across, gone at the sheet's sides and top and in its sunk foot; nothing read where it is nothing)
+  float ex = abs(u) * 2.0 / (1.0 - 0.3 * y);
+  float env = exp(-2.2 * ex * ex) * (1.0 - smoothstep(0.7, 1.0, ex)) * smoothstep(0.0, 0.22, y) * (1.0 - smoothstep(0.8, 1.0, y));
+  if (env < 0.01) discard;
+  // (the billows, in metres so a big patch has as fine a detail as a small one: rolling with the wind and rising
+  // slowly, the noise bent by a coarser one so they curl)
+  vec2 p = vec2(u * vShape.x, y * vShape.y) * 0.55 + vShape.zw * 37.0;
+  float t = uTime;
+  vec2 q = p * 0.5 + vec2(t * 0.04, -t * 0.05);
+  vec2 warp = vec2(mn(q + vec2(t * 0.03, 0.0)), mn(q + vec2(5.2, 1.3 - t * 0.025))) - 0.5;
+  float d = fbm(p + 1.6 * warp + vec2(t * 0.05, -t * 0.08));
+  // (the top torn into wisps by the noise, the clumps thicker than the channels between them, the foot densest)
+  float top = 1.0 - smoothstep(0.15, 0.95, y + 0.7 * (d - 0.5));
+  float a = min(0.9, env * top * (0.35 + 0.65 * smoothstep(0.38, 0.72, d)) * (2.0 - 0.9 * y)) * vA;
+  if (a < 0.004) discard;
+  // (the haze's colour, lighter where the billow is thick and towards the sun)
+  vec3 col = uCol * (0.8 + 0.4 * d) * (1.0 + 0.45 * vSun * vSun * vSun);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a);
+}`;
+
+// scene, fogColor (the scene's fog colour, read as it is each frame); phone: fewer patches, nearer, two sizes of noise.
+// Returns { update(camera, elapsed, world), amount (the look's `gmist`, LOW MIST: 0 none, 1 every patch), size (the look's
+// `gmsize`, LOW MIST SIZE: 1 a car's length to half a bus's, about a metre to two and a half high), detail }.
+export function createGroundMist(scene, fogColor, { phone = false } = {}) {
+  const N = phone ? 36 : 100, B = phone ? 64 : 90;      // (patches, and the box round the camera, m a side)
+  let seed = 4111;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  // each patch: where it began in the box (0 to 1), how fast it drifts, its weave, and its own number
+  const base = new Float32Array(N * 2), speed = new Float32Array(N), own = new Float32Array(N), inHouse = new Uint8Array(N);
+  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) {
+    base[i * 2] = rnd(); base[i * 2 + 1] = rnd(); speed[i] = 0.5 + rnd(); own[i] = rnd();
+    const k = rnd();
+    shape[i * 4] = 3.2 + 3.6 * k * k;                  // (a small car's length to half a bus's)
+    shape[i * 4 + 1] = 1.0 + 1.4 * rnd();
+    shape[i * 4 + 2] = rnd(); shape[i * 4 + 3] = rnd();
+  }
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3));
+  g.setIndex([0, 1, 2, 1, 3, 2]);
+  const shapeAttr = new THREE.InstancedBufferAttribute(shape, 4);
+  const instAttr = new THREE.InstancedBufferAttribute(inst, 4).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aShape', shapeAttr);
+  g.setAttribute('aInst', instAttr);
+  g.instanceCount = N;
+  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: fogColor } };
+  const mat = new THREE.ShaderMaterial({ name: 'ground mist', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: phone ? { MIST_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = 'ground mist';
+  mesh.frustumCulled = false;            // (it is wherever the camera is)
+  mesh.renderOrder = 2;
+  haze.inAside(mesh, false);             // (not in the small looks round the car, nor the water's mirror)
+  scene.add(mesh);
+
+  let amount = 0.45, size = 1, detail = 1, n = N, next = 0, sizeWas = 1;
+  const sized = () => {
+    // (the size slider reaches the height most: "how long it reaches from the lower level"; the width a little less)
+    const w = Math.pow(size, 0.6);
+    for (let i = 0; i < N; i++) { const k = own[i]; shape[i * 4] = (3.5 + 4.5 * shape[i * 4 + 2] * shape[i * 4 + 2]) * w; shape[i * 4 + 1] = (1.1 + 1.7 * k) * size; }
+    shapeAttr.needsUpdate = true; sizeWas = size;
+  };
+  sized();
+  // once a frame: every patch's place and how much of it shows
+  function place(c, t, world) {
+    const half = B / 2, edge = B * 0.14;
+    // (a few patches a frame are asked whether they stand in a house)
+    for (let j = 0; j < 8; j++) {
+      const i = next; next = (next + 1) % n;
+      const x = inst[i * 4], z = inst[i * 4 + 2];
+      inHouse[i] = world.roofAt(x, z) > world.heightAt(x, z) + 0.5 ? 1 : 0;
+    }
+    for (let i = 0; i < n; i++) {
+      const r = own[i], s = speed[i];
+      let fx = (base[i * 2] * B + 0.55 * t * s + 3.0 * Math.sin(t * 0.07 + r * 40) - c.x) / B + 0.5;
+      let fz = (base[i * 2 + 1] * B + 0.22 * t * s + 3.0 * Math.cos(t * 0.06 + r * 55) - c.z) / B + 0.5;
+      fx -= Math.floor(fx); fz -= Math.floor(fz);
+      const dx = (fx - 0.5) * B, dz = (fz - 0.5) * B, x = c.x + dx, z = c.z + dz;
+      const h = shape[i * 4 + 1], y = world.heightAt(x, z) - 0.12 * h;
+      const o = i * 4;
+      inst[o] = x; inst[o + 1] = y; inst[o + 2] = z;
+      // (gone out at the box's faces, where a patch comes in again on the far side; thin right by the camera, so the
+      // camera passes through it and is never inside a sheet; none seen from well above)
+      const d = Math.hypot(dx, dz), up = c.y - y - h * 0.5;
+      let a = Math.min(1, (half - Math.max(Math.abs(dx), Math.abs(dz))) / edge);
+      a *= Math.min(1, Math.max(0, (d - 2) / 5));
+      a *= Math.min(1, Math.max(0, 1.6 - 2.2 * up / Math.max(d, 1)));
+      // (in drifting stretches, not evenly: a broad slow pattern over the land says how many of them show there)
+      const cl = 0.55 + 0.45 * Math.sin(x * 0.019 + 1.3 + t * 0.004) * Math.sin(z * 0.023 - 0.7);
+      a *= Math.min(1, Math.max(0, (amount * (0.5 + cl) - r) * 6));
+      inst[o + 3] = a > 0.01 && !inHouse[i] ? a : 0;
+    }
+    instAttr.needsUpdate = true;
+  }
+  return {
+    mesh,
+    get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); },
+    get size() { return size; }, set size(v) { size = Math.min(3, Math.max(0.3, v)); },
+    get detail() { return detail; },
+    set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); g.instanceCount = n; if (next >= n) next = 0; },
+    update(camera, elapsed, world) {
+      mesh.visible = amount > 0.01 && n > 0;
+      if (!mesh.visible || !world) return;
+      if (size !== sizeWas) sized();
+      const t = elapsed % 3600;
+      U.uTime.value = t; U.uCam.value.copy(camera.position);
+      place(camera.position, t, world);
+    },
+  };
+}

@@ -24,7 +24,7 @@ export const WRAP_R = 0.42, WRAP_H = 0.8;
 // the track's things mirroring the place (the film here, the black tyres and the lamp posts in kart.js and lamps.js)
 export const SHINE = typeof location === 'undefined' || !/[?&](shine|rich)=0/.test(location.search);
 const TYRES = 4;
-const MASS = 36;                        // kg: four car tyres and the film
+const MASS = 108;                       // kg: four car tyres and the film, three times as heavy as they weigh (Martin 17 Dec 2026: "make the wrapped tire stacks everywhere 3x heavier"; 36 before)
 const FALL_V = 3.2;                     // m/s: one shoved faster than this falls over
 const NEAR_D = 38;                      // m: nearer than this to the car a bundle is drawn in its fine shape
 const RED = new THREE.Color(0xd23a30), WHITE = new THREE.Color(0xf2f0ea);
@@ -408,7 +408,7 @@ export function wrapBlocks(world, list, { phone = false, shadows = true, plastic
   const n = list.length, sc = plastic ? 1 : R / WRAP_R;
   const stacks = [];
   for (const [x, z, yaw] of list) for (const sg of [-1, 1]) stacks.push({ x: x + Math.cos(yaw) * HALF * sg, z: z + Math.sin(yaw) * HALF * sg, bx: 1, bz: 0, room: 1e3, tyres: 1 });
-  const W = addTyreWall(world, stacks, { name: plastic ? 'rapla plastic barriers' : 'rapla wrapped wall', r: R, h: plastic ? PLASTIC.h : WRAP_H * BLOCK_UP, mass: plastic ? 90 : 42, slide: 10, most: 40, fly: Infinity, pop: Infinity, rock: 0.8 });
+  const W = addTyreWall(world, stacks, { name: plastic ? 'rapla plastic barriers' : 'rapla wrapped wall', r: R, h: plastic ? PLASTIC.h : WRAP_H * BLOCK_UP, mass: plastic ? 90 : 126, slide: 10, most: 40, fly: Infinity, pop: Infinity, rock: 0.8 });
   const base = list.map(([x, z, yaw]) => ({ x, z, y: 0, yaw }));
   // The film's blocks on a computer: the fine shape (2080 triangles) for the NEAR_B nearest the car within NEAR_D, the
   // rest in that shape thinned to 480 (`thinned`; 14 Dec 2026, a frame's parts timed: every block was drawn fine wherever it stood, 148

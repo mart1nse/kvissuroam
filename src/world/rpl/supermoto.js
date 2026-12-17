@@ -33,6 +33,7 @@ import { surfaceArea, SURFACE } from '../data.js';
 import { givingWall, looseTyres } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import { WRAP_R } from './wraps.js';
+import { buildArch } from '../../race/arch.js';
 import SM from '../../race/raplasm.json';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
@@ -49,6 +50,7 @@ const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 // ---- where a point is by the course: its nearest middle point and how far past the nearer border (m, <= 0 inside)
 const CELL = 4, grid = new Map(), key = (c, r) => c * 100003 + r;
+const ARCH_OUT = 1;                    // m from each border to the timing line's gantry's tower
 const NX = new Float32Array(N), NZ = new Float32Array(N), WL = new Float32Array(N), WR = new Float32Array(N);
 for (let i = 0; i < N; i++) {
   const p = P[(i + N - 1) % N], q = P[(i + 1) % N], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
@@ -669,6 +671,15 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       const line = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xeeece6, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       line.name = 'supermoto timing line'; line.receiveShadow = shadows;
       group.add(line);
+    }
+    yield;
+    // and the game's black gantry over it (Martin 17 Dec 2026: "add the black arch, going over the sides like 1m inside the
+    // arch"): its towers' inner faces 1 m outside each border, plain black as the Audru rallycross's finish (no neon lines,
+    // no flame cannons), one mesh and the towers solid (src/race/arch.js)
+    {
+      const i = SM.finish, a = SM.L[i], b = SM.R[i], wl = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl;
+      buildArch({ group, world, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, tx: nz, tz: -nx, half: wl / 2 + ARCH_OUT, neon: true, lines: false });
     }
     yield;
     // the lorry tyres: the one shape, three high, stood so deep that one shows

@@ -716,6 +716,14 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   of older and newer tarmac, darker mended patches with straight edges, fine cracks near the camera and pale dusty
   edges, all from the ground's one sheet of noise read at more sizes (its values run 0.5 to 1, and a broad shape
   wants its texels drawn out to metres: `vWxz * 0.0002`, not `* 0.03`). No picture, no new program.
+- A gravel road's own life, every gravel and earth road of a page with the richer look (`GRAVEL_GLSL` in
+  `src/world/terrain.js`; the look's `gpatch` GRAVEL CHARACTER, 1 in the towns, 0 at Rapla and Audru, whose gravel has
+  its damp picture; Martin, 17 Dec 2026, of Majoraadi: "a bit like in rapla gravel, but not real ponds"): darker packed
+  patches with a faint sheen, pale sandy stretches, drifts of loose stones and a berm of them at the edges (the road
+  picture read at 2.4 m, as `EDGES` does), holes filled with fines, a mottle. A smooth value noise of the place in the
+  ground's program (the detail sheet's coarse octave drew squares at metres' size), the patches multiplying the gravel's
+  colour so its stones stay. No washboard: its ripples need the way along the road, which the road picture gives only
+  texel by texel. No picture or program more.
 - Damp patches off the racing line and puddles in the grass (`DAMP` in `src/world/terrain.js`; `?damp=0`; the look's
   `damp`; he, softening his "dry roads" with a drone still of a damp day: "some wet patches and dampness that could
   be used as reflections in strategic off the main line areas ... afew puddles seen between the grass straws"): one

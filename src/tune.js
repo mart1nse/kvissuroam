@@ -37,6 +37,7 @@ const ROWS = [
   ['puddle', 'GRASS PUDDLES', 0, 1.5, 0.05],
   ['pudamt', 'GRASS PUDDLES (AMOUNT)', 0, 1, 0.05],
   ['gravel', 'DAMP GRAVEL (SUPERMOTO)', 0, 1.5, 0.05],
+  ['gpatch', 'GRAVEL CHARACTER', 0, 2, 0.05],
   ['film', 'TARMAC MIRROR (THIN)', 0, 1, 0.05],
   ['line', 'MIRROR ON THE RACING LINE', 0, 2, 0.05],
   ['rough', 'MIRROR TEXTURE (STONES)', 0, 1, 0.05],

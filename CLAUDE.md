@@ -491,6 +491,11 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   - A frame of over 2.6 megapixels (a 1440p or 4K screen in fullscreen) has two samples of edge smoothing, not four
     (`BIG_FRAME` in `src/look.js`; `?aa4=1` four): at 2560 x 1440 the four held 117 MB on the card and were all read back
     each frame to be brought together, for steps a pixel of a fine screen wide.
+  - The finish smooths the edges the frame's own edge smoothing leaves stepped (`smoothEdge` in `src/look.js`, FXAA 3.11's
+    way; Martin, 17 Dec 2026, of the cars' mirrors, roof rails and roofs against the ground: "a bit less stepped"; `?fxaa=0`
+    without, `__game.look.aa` to compare): a phone has no samples, a frame over `BIG_FRAME` two, and a stretched frame
+    (`dynres`, the hold, a phone's `up`) its steps stretched. Five reads a pixel where nothing jumps, up to some 25 on an
+    edge (a tenth of a frame at Rapla); on an edge the smoothed read stands, not the stretch's sharpening. No program more.
   - A new screen effect is a few lines in the finish's one pass (`FINISH`), not a pass of its own, and it follows the
     graphics level in `applyFx` as the glow does (off under 0.9 of full sharpness; the grade stays, or the colours would
     jump as the level changes).

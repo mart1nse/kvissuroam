@@ -147,6 +147,33 @@ if ( uWetBox.w > 0.5 ) {
 			bendUV += d * here * ( 0.12 + 0.95 * dd * dd ) * ( 1.0 - 0.5 * age );
 			body = max( body, here * ( 1.0 - 0.3 * age ) );
 		}
+		// running trails on an upright face (Martin, 17 Dec: "some of the drops already flowing down in the usual
+		// stipe-ish down way"): in columns of 2.6 cm, cut in stretches of 20 cm slid up or down by the column, a few
+		// stretches hold a trail: a thin wavering line of water, thinner towards its top, ending in a bead at the foot.
+		// Drawn only where the line is about a pixel wide or more; smaller it is part of the sheen.
+		// (and down a sloping rear window or bonnet, read across the car's length the way it falls)
+		if ( !onTop || an.y < 0.97 ) {
+			float flip = onTop ? -sign( wn.z ) : 1.0;
+			vec2 sv = vec2( uv0.x, uv0.y * flip ) * vec2( 38.0, 5.0 );
+			sv.y += wetHash2( vec2( floor( sv.x ), 13.1 ) ).x;
+			vec2 sid = floor( sv ), sf = fract( sv );
+			vec4 sh = wetHash4( sid + 91.0 );
+			float by = 0.06 + 0.2 * sh.z, ty = min( by + 0.25 + 0.6 * sh.y, 0.97 );
+			float up = clamp( ( sf.y - by ) / ( ty - by ), 0.0, 1.0 );
+			float cx = 0.5 + ( sh.w - 0.5 ) * 0.45 + 0.07 * sin( sf.y * 11.0 + sh.z * 6.28 ) + 0.03 * sin( sf.y * 37.0 + sh.y * 6.28 );
+			float w = ( 0.05 + 0.05 * sh.z ) * ( 1.0 - 0.6 * up );
+			float sx = ( sf.x - cx ) / w;
+			float seenS = 1.0 - smoothstep( 0.6, 1.2, fwidth( sv.x ) / w );
+			float on = step( sh.x, wet * gather * 0.45 ) * seenS;
+			float trail = on * step( by, sf.y ) * ( 1.0 - smoothstep( ty - 0.08, ty, sf.y ) ) * ( 1.0 - smoothstep( 0.55, 1.0, abs( sx ) ) );
+			float br = ( 0.06 + 0.05 * sh.z ) * 2.4;                          // the bead's radius, in the column's widths
+			vec2 d = vec2( sf.x - cx, ( sf.y - by ) * 7.6 ) / br;                // (a stretch is 7.6 columns tall)
+			if ( d.y > 0.0 ) d.y *= 0.55;
+			float dd = dot( d, d );
+			float bead = on * ( 1.0 - smoothstep( 0.82, 1.0, dd ) );
+			bendUV += vec2( sx * trail * 0.45, 0.0 ) + vec2( d.x, d.y * flip ) * bead * ( 0.12 + 0.95 * dd * dd );
+			body = max( body, max( 0.85 * trail, bead ) );
+		}
 		wetDrop = body;
 		wetMask = wet;
 		vec3 tA = onTop ? vec3( 1.0, 0.0, 0.0 ) : onSide ? vec3( 0.0, 0.0, 1.0 ) : vec3( 1.0, 0.0, 0.0 );

@@ -1715,6 +1715,10 @@ function groundHold() {
   return stageHold;
 }
 const stageBusy = () => !!stage && (stage.phase === 'count' || stage.phase === 'run');
+// (the map squares under the Majoraadi stage, kept while it is built behind the loading bar: stage.prebuild in
+// src/race/raadi.js, settleBehindBar; the first entry is what the frame keeps besides)
+const STAGE_KEEP = [null, { x: 2650, z: 490, r: 400 }];
+const keepStage = (h) => { if (!stage?.prebuilding) return h; STAGE_KEEP[0] = h; return STAGE_KEEP; };
 let trackWoods = null, rplGreen = null, rplKart = null, rplSm = null, rplTown = [], audruPlace = null, prnHome = null, prnPits = null, prnPaddock = null, prnEntry = null, prnBeach = null, prnMud = null, prnOldTown = null, prnCentre = null, prnRiver = null, prnRuutli = null, prnAkadeemia = null, prnKuninga = null, prnLouna = null, prnNikolai = null, prnLounaEast = null, prnSupeluse = null, prnTammsaare = null, prnPuha = null, prnRaekoda = null, prnRuutliEast = null, prnHaigla = null, prnRiiaMnt = null, prnPapsaare = null, prnPortArtur = null, prnLai = null, prnVillas = null, prnPlaces = null, prnKuursaal = null, prnSild = null, prnRaama = null, prnRaamaSild = null, prnPlaces2 = null, prnFronts = null, fuel = null, stores = null, pirita = null, toomeLine = null, centreMarks = null, cityWalls = null, raeplats = null, gates = null, toompea = null, castle = null, kiek = null, toomkirik = null, margareeta = null, kadriorg = null, kadripalace = null, kumu = null, lennusadam = null, patarei = null, iglupark = null, noblessner = null, marinas = null, noblessnerFronts = null, lauluvaljak = null, teletorn = null, piritaKlooster = null, linnahall = null, rocca = null, oleviste = null, niguliste = null, peetriKopli = null, laike = null, airport = null, fkKart = null, roccaKeskus = null, ulemisteKeskus = null, haabersti = null, kristiineKeskus = null, pikakari = null, kadaka = null, tartuMntSide = null, peetriRow = null, laagri = null, linnahallPark = null, piritaTee = null, kopliLiinid = null, ulemisteT1 = null, velodroom = null, nommeTurg = null, selver = null, linnahallGate = null, linnahallAround = null, vegtind = null, peetriSelver = null, peetriNorth = null, fahle = null, sikupilli = null, jarvevana = null, estoniaPst = null, ravala = null, kanga = null, liivalaia = null, tartuPronksi = null, peetriEast = null, peetriSouth = null;
 let world, terrain, water, edge, hud, skids, smoke, bigmap, race, mp, board, props, trackside, trackKerbs, people, janese, aksi, karkna, angerja, pootsmani, pootsmani12, kvissentali, raekoda, sireli, coop, jaaaeg, discgolf, janeseMaja, arhitekti, elva, vanemuise, korve, korve2, korve3, korve4, haridus10, katoliku, katoliku2, veskiFronts, riia, teatri, kontserdimaja, noela, raadi, raadi2, raadi3, raadi4, louna, louna2, louna3, louna4, louna5, turu, turu2, turu3, turu4, turu5, turu6, laiFronts, riia2, riia3, riia4, riia5, riia6, riia7, ravila, ravila2, ravila3, kaluri, isaJaPoeg, astelpaju, parked, kuperjanovi2, ulikooli, kvissentali2, arukula, ulikooli2, road3, ulikooli3, ulikooli4, ulikooli5, ulikooliPaint, lennujaam, lennuakadeemia, ulenurme, narva, ulenurmeKonsum, ulenurmePaint, erm, kaupmehe, raadiManor, narva2, vaksali, narva3, narva4, narva5, narva6, narva7, raadiPark, raadiStart, aovere, aovere2, aovere3, aoverePaint, rehetare, rattasepa;
 let busStops = null;                 // shelters at every bus stop (src/world/busstops.js)
@@ -3082,22 +3086,25 @@ function drawRound() {
 function settleBehindBar() {
   const L = $('#loading');
   if (params.get('settle') === '0') { finishBar(); return; }
+  // (the Majoraadi stage built here on a computer, not out on Narva mnt as the car comes: stage.prebuild in raadi.js;
+  // ?stagebar=0 as before. A phone keeps building it near: its memory has no room for the stage's map squares here)
+  if (stage && !isTouch && !xlow && params.get('stagebar') !== '0') stage.prebuild();
   const t0 = performance.now(), CAP = 15000, gaps = [];
   let last = t0;
   L.classList.add('settle');
   barTo(88, 99, CAP / 1000);
-  const done = () => { if (!settling) return; settling = null; drawRound(); window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
+  const done = () => { if (!settling) return; settling = null; stage?.settled?.(); drawRound(); window.__settled = Math.round(performance.now() - t0); finishBar(() => L.classList.remove('settle')); };
   settling = done;
   // (what still held it at the cap, for a look in the console: `__settleBusy`)
   const busyNow = () => [jobs.pending > 0 && `jobs ${jobs.labels.slice(0, 4).join(', ')}`, warmer.waiting > 0 && `warmer ${warmer.waiting}`,
-    terrain?.pending() > 0 && `ground ${terrain.pending()}`, !world.ready(car.x, car.z) && 'map square', parked?.busy && 'parked cars'].filter(Boolean);
+    terrain?.pending() > 0 && `ground ${terrain.pending()}`, !world.ready(car.x, car.z) && 'map square', parked?.busy && 'parked cars', stage?.prebuilding && 'majoraadi stage'].filter(Boolean);
   const look = () => {
     if (!settling) return;
     try {
       const now = performance.now();
       gaps.push(now - last); last = now;
       if (gaps.length > 10) gaps.shift();
-      const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy;
+      const busy = jobs.pending > 0 || warmer.waiting > 0 || terrain?.pending() > 0 || !world.ready(car.x, car.z) || parked?.busy || stage?.prebuilding;
       if (busy) gaps.length = 0;
       const mid = gaps.length ? [...gaps].sort((a, b) => a - b)[gaps.length >> 1] : 0;
       const even = gaps.length >= 10 && Math.max(...gaps) < Math.max(80, 2 * mid);
@@ -5864,7 +5871,7 @@ function frame(ts) {
       if (jobs.live && performance.now() - b0 > 6) jobs.rest();
     }
     let sh = null;                 // (the Majoraadi stage's hold: see groundHold)
-    if (intro) world.update(introFocus.x, introFocus.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });
+    if (intro) world.update(introFocus.x, introFocus.z, loadR(), loadR() + 500, keepStage({ x: car.x, z: car.z, r: 300 }));
     // (spectating: around the watched car, and a little around our own, which is where we come back to)
     // (a phone, Martin 2 Dec 2026: "the player's own world is loaded and then watching loads even more ... the older
     // iphones might start restarting". It holds one place at a time: our own surroundings stay only until the camera
@@ -5873,7 +5880,7 @@ function frame(ts) {
     // (a jump on its way: the map round where the car goes, which is made ready meanwhile, see sendAhead; round the car
     // it would let that go again the moment it was loaded)
     else if (dropTo) world.update(dropTo.x, dropTo.z, loadR(), loadR() + 500, { x: car.x, z: car.z, r: 300 });
-    else world.update(car.x, car.z, loadR(), loadR() + 500, (flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold, !flyIn && (sh = groundHold()) ? sh.pts : null, !!sh?.keep);
+    else world.update(car.x, car.z, loadR(), loadR() + 500, keepStage((flyIn && { x: flyIn.from.x, z: flyIn.from.z, r: 700 }) || dropHold), !flyIn && (sh = groundHold()) ? sh.pts : null, !!sh?.keep);
     // (the Pirita hotlap's hold keeps the map squares only: its sharp ground kept round the whole lap was 290 MB more on
     // the graphics card, for pictures that otherwise come back one a frame as the car nears them)
     if (HAZE && params.get('groundlod') !== '0') terrain.setLodHaze(hazeEnd);      // (coarser ground sooner under a place's own haze, terrain.js)

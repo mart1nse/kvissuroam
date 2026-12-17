@@ -839,6 +839,13 @@ export async function loadWorldData(onProgress = () => {}) {
   }
 
   const rectDist = (s, x, z) => Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1));
+  // (a square kept by `hold` in update: { x, z, r } or a list of such, an entry null)
+  const held = (s, hold) => {
+    if (!hold) return false;
+    if (!Array.isArray(hold)) return rectDist(s, hold.x, hold.z) < hold.r;
+    for (let k = 0; k < hold.length; k++) { const h = hold[k]; if (h && rectDist(s, h.x, h.z) < h.r) return true; }
+    return false;
+  };
   let sdfNear = () => 12;
   const ring = meta.boundary;
   function inMap(x, z) {
@@ -967,7 +974,8 @@ export async function loadWorldData(onProgress = () => {}) {
     },
 
     // Start loading sectors within rLoad of the point, drop those beyond rKeep
-    // (but never those within hold.r of hold, e.g. the parked car while the intro drone flies elsewhere).
+    // (but never those within hold.r of hold, e.g. the parked car while the intro drone flies elsewhere; hold can be
+    // a list of such, an entry null: the Majoraadi stage's squares while it is built behind the loading bar too).
     // along: [[x, z], ...] or null, more points treated as the first one (the Majoraadi stage's line: what any spot of
     // it would load is loaded and kept; s.d stays the distance from x, z). keepOnly: the points only keep what a drive
     // along them loaded (a hotlap of the Pirita-Kose lap, main.js groundHold: the first lap loads the map as any drive
@@ -979,7 +987,7 @@ export async function loadWorldData(onProgress = () => {}) {
         if (along && s.alongFor !== along) { s.alongFor = along; s.alongD = Math.min(...along.map(([px, pz]) => rectDist(s, px, pz))); }
         const d = along && !keepOnly ? Math.min(s.d, s.alongD) : s.d;
         if (s.state === 'idle' && d < rLoad) want.push(s);
-        else if (s.state === 'ready' && d > rKeep && !(hold && rectDist(s, hold.x, hold.z) < hold.r) && !(keepOnly && along && s.alongD < rLoad)) unload(s);
+        else if (s.state === 'ready' && d > rKeep && !held(s, hold) && !(keepOnly && along && s.alongD < rLoad)) unload(s);
       }
       want.sort((a, b) => a.d - b.d);
       for (const s of want) { if (loading >= 3) break; load(s); }

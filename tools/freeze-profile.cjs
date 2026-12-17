@@ -87,6 +87,10 @@ async function drive({ port = 5198, route: name = 'centre', step = 0.8, touch = 
     await p.waitForFunction(() => window.__game?.car && __game.world?.ready(__game.car.x, __game.car.z), null, { timeout: 180000 });
     await p.waitForTimeout(2000);
     if (STAGE && !(await p.evaluate(() => !!__game.stage?.()))) throw new Error('no Raadi stage in the game (?raadi=1)');
+    // (the stage is built behind the loading bar on a computer since 17 Dec 2026: the drive starts once that bar would go
+    // and the stage is built, as a player's does on a real computer, where it is done well inside the bar; 90 s at most:
+    // this machine's software drawing holds the bar to its 15 s cap)
+    if (STAGE) await p.waitForFunction(() => window.__settled != null && !__game.stage().prebuilding, null, { timeout: 90000 }).catch(() => {});
     const ROUTE = name === 'lap' ? await p.evaluate(() => __game.race().track.P.filter((_, i) => i % 4 === 0).map((q) => [q[0], q[1]]))
       : name === 'velo' ? await p.evaluate(VELO_ROUTE) : name === 'drag' ? await p.evaluate(DRAG_ROUTE) : STAGE ? ROUTES.stageIn : ROUTES[name];
     if (!ROUTE) throw new Error(`no route "${name}": ${Object.keys(ROUTES).join(', ')}, lap, velo, drag`);

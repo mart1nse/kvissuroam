@@ -47,7 +47,10 @@ export const SHEEN_RICH = RICH;
 // fleck takes more of the sun and the shade less of the sky), y the shadow picture's width a metre, z the clouds' shadows
 // (phones too: soft spots under the low clouds, `CLOUD_SH` from skyclouds.js, drifting with them). Lines in the ground's
 // program behind RICH_SHEEN, no program more.
-export const CLOUD_SH_N = 12;
+// (a phone reads the 6 nearest: the loop runs for every ground pixel, and its card is the limit there; Martin's Xiaomi,
+// 17 Dec 2026, "the card's pixels at their limit" in the options window at Tallinn's velodrome)
+const TOUCH = typeof matchMedia !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in globalThis);
+export const CLOUD_SH_N = TOUCH ? 6 : 12;
 export const DAPPLE = { on: { value: new THREE.Vector4() }, sh: { value: Array.from({ length: CLOUD_SH_N }, () => new THREE.Vector4()) } };
 // Pond and river banks (Martin, 17 Dec 2026, at a Majoraadi pond: "grass to water is fairly striaght and stron cut between
 // those two. the water should bperhaps be a bit darker right around the edge as it is sort of perhaps in some slight

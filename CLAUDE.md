@@ -363,6 +363,15 @@ enough to make that happen at DRIVE.
   into the frame's own picture and into the water's true mirror (`waterMirror.warm`); the look round draws all six ways
   in the garage already. Computers only. A new way of putting the car somewhere behind a screen calls it too.
   `node tools/drawn-lap.cjs q=tln=1&city=tallinn&rich=1 route=velo` flies that drive.
+- DRIVE has a loading bar of its own (`driveBar` in `src/main.js`; `?drivebar=0` the old way; Martin, 17 Dec 2026, his Xiaomi
+  at Tallinn's velodrome with `?rich=1`: 14 hitches in the first 23 s after DRIVE, then "make all loading happen during
+  loading bar ... when clicking drive, make sure to load as much as needed during drive loading bar"). Where DRIVE sets
+  work in motion (a track picked in the garage moves the car, a phone's pictures on their way, the queue, the warmer, the
+  ground's squares), the loading screen stays over the road until all of it is in and the frames are even, the scene
+  round the car is drawn once each way (`drawRound`, phones too here), 15 s at most; a computer's plain start shows none.
+  The garage itself waits behind the first bar until every shader of the scene is ready (and a phone's warm-up frames),
+  so its DRIVE works at once ("the garage buttons should only be shown when they can actually be used"). A new way
+  into driving that moves the car goes through it.
 - What stands in the scene when a page starts (15 Dec 2026, the same pass at Rapla). What is built while the garage is
   up is in the scene at once, as at a jump, and on a computer a picture or a model of it that the garage's view never
   showed went to the graphics card in the drawing that first showed it, out on the road: at Rapla the bus shelters'

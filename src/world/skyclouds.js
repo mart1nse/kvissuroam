@@ -20,8 +20,10 @@ import * as THREE from 'three';
 import { haze } from '../still.js';
 import { sunDirection } from './sky.js';
 import { LOW, LOW_AT, LOW_COL } from '../lowcloud.js';
+import { MIST_LIGHT, MIST_LIGHT_VERT, MIST_LIGHT_FRAG, mistLightAt } from './mistlight.js';
 
 const VERT = /* glsl */ `
+${MIST_LIGHT_VERT}
 attribute vec4 aInst;      // the sheet's middle (xyz) and how much of it shows (w)
 attribute vec4 aShape;     // its width and height (m), its own number, its kind (0 heap, 1 streak, 2 bank)
 uniform vec3 uCam;
@@ -48,8 +50,10 @@ void main() {
   vSunUv = vec2(dot(uSun, right), dot(uSun, up));
   // (into the haze's colour by distance, never wholly: a far cloud is a paler shape in it)
   vFog = 0.55 * smoothstep(0.25, 1.3, d / uFar);
+  ${mistLightAt('w')}
 }`;
 const FRAG = /* glsl */ `
+${MIST_LIGHT_FRAG}
 uniform float uTime;
 uniform vec3 uCol;
 uniform vec3 uFog;
@@ -112,6 +116,7 @@ void main() {
   col *= 1.0 - 0.3 * smoothstep(0.5, 0.85, d) * (1.0 - lit);      // (the thick middle of a billow in its own shade)
   col *= mix(vec3(1.0), vec3(1.1, 1.02, 0.92), lit * 0.6);
   col += uCol * (1.0 - dens) * pow(vSun, 6.0) * 0.45;
+  col = mistRays(col, vSun, dens);      // (the sun's rays: lit where they reach it, src/world/mistlight.js)
   col = mix(col, uFog, vFog);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -147,7 +152,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
   g.setAttribute('aInst', instAttr);
   g.setAttribute('aShape', shapeAttr);
   g.instanceCount = N;
-  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: LOW_COL }, uFog: { value: fogColor }, uFar: { value: 600 } };
+  const U = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uSun: { value: sunDirection() }, uCol: { value: LOW_COL }, uFog: { value: fogColor }, uFar: { value: 600 }, ...MIST_LIGHT };
   const mat = new THREE.ShaderMaterial({ name: 'sky clouds', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines: phone ? { CLOUD_LITE: 1 } : {}, transparent: true, premultipliedAlpha: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, mat);
   mesh.name = 'sky clouds';

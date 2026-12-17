@@ -34,6 +34,7 @@ import { givingWall, looseTyres } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import { WRAP_R } from './wraps.js';
 import { buildArch } from '../../race/arch.js';
+import { SM_FIN_OUT_R } from '../../race/smrules.js';
 import SM from '../../race/raplasm.json';
 
 const P = SM.pts, N = P.length, G0 = Math.round(SM.gravel[0]), D = SM.deck, D0 = D.from, D1 = D.to, DP = D.pts, DN = DP.length;
@@ -676,10 +677,12 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // and the game's black gantry over it (Martin 17 Dec 2026: "add the black arch, going over the sides like 1m inside the
     // arch"): its towers' inner faces 1 m outside each border, plain black as the Audru rallycross's finish (no neon lines,
     // no flame cannons), one mesh and the towers solid (src/race/arch.js)
+    // (the right tower further out since the same morning, SM_FIN_OUT_R m past the border, Martin: "move the right post
+    // more outward. everything that passes through is not penalized": the lap's rules take that room as the course's)
     {
       const i = SM.finish, a = SM.L[i], b = SM.R[i], wl = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl;
-      buildArch({ group, world, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, tx: nz, tz: -nx, half: wl / 2 + ARCH_OUT, neon: true, lines: false });
+      const nx = (a[0] - b[0]) / wl, nz = (a[1] - b[1]) / wl, l = wl + ARCH_OUT, r = -SM_FIN_OUT_R, mid = (l + r) / 2;
+      buildArch({ group, world, x: b[0] + nx * mid, z: b[1] + nz * mid, tx: nz, tz: -nx, half: (l - r) / 2, neon: true, lines: false });
     }
     yield;
     // the lorry tyres: the one shape, three high, stood so deep that one shows

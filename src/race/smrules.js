@@ -8,4 +8,13 @@ import { rxRules } from './rxrules.js';
 
 // the least lap believed (377 m: 15 s would be 90 km/h all the way round; a quick lap is about twice that)
 export const SM_LAP_MIN = 15000;
-export const SM_RULES = rxRules(SM, { lapMin: SM_LAP_MIN, spawnAhead: 5 });
+// Track limits (Martin 17 Dec 2026: "track limits on all inside korners? and outside a bit more leevay?"): the inside of
+// each of the gravel's bends, named here by course point (left 1, right -1), costs the rallycross's seconds (the car's
+// middle 1.5 m past the border free, +2 s to 2.5 m, +5 s further, once a bend); the long sweeps between them and the
+// bridge's railed bend are none. The tarmac hairpin off the kart track (points 0 to 17) is left free: its inside is the
+// kart track's own tarmac. Off the outside, or beside a straight, the car's middle may be 3 m past the border before
+// its time off the course counts (1 m before). And the timing line's gantry's right tower stands FIN_OUT_R m past the
+// right border (src/world/rpl/supermoto.js): all that passes between its towers is on the course.
+export const SM_BENDS = [[23, 50, 1], [84, 108, 1], [138, 166, -1], [193, 248, 1], [255, 277, -1]];
+export const SM_FIN_OUT_R = 4;
+export const SM_RULES = rxRules(SM, { lapMin: SM_LAP_MIN, spawnAhead: 5, bends: SM_BENDS, outRoom: 3, finOutR: SM_FIN_OUT_R });

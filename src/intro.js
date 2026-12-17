@@ -68,11 +68,45 @@ const SWELL = [[26, 760], [11, 270]];
 // (?shot= picks one). The phones' still menu picture was shot 0.3 taken this way until 17 Dec 2026 (?stillcam now).
 const SHOTS = [0.1, 0.3, 0.4];   // Kaarsild, the river bend by Vabadussild, along the river past the centre
 
+// Drone shots behind the garage (Martin, 17 Dec 2026: "also change the own citys backgrounds some drone shots moving a
+// bit, i think like it was earlier?"). The loop above flies 70 to 100 m up, and with the richer look's near haze that
+// showed mostly haze. So a page picks one of its city's shots, low over a road or a track with the low sun ahead, and
+// the drone drifts slowly forward along it and back (DRIFT m over DRIFT_S s), the view swaying a little: one spot, so
+// nothing more is loaded while the garage is up. Each: [x, metres over the ground, z, then the point looked at the same
+// way]. ?dshot=n picks one, ?drone=loop flies the old loop. The garage's still pictures of the other cities are taken
+// from the first shot marked still (tools/menu-stills.mjs, public/menu-still*.jpg).
+const DRONE_SHOTS = {
+  tartu: [
+    [1606, 28, 2658.6, 1330.2, 0, 2427.2],      // over Toomemägi's trees, the river on the right, the sun ahead (still)
+    [1584.1, 16, 3028, 1488.7, 2, 2925.6],      // the Toomemägi lap's start, up the street past the glass front
+  ],
+  tallinn: [
+    [1254.7, 14, -494.2, 1130.1, 2, -558],      // the Pirita-Kose lap in the Kloostrimetsa woods (still)
+    [316.8, 16, 457.6, 341.7, 2, 319.8],        // the lap's Kose bend through the pines
+    [-758.3, 25, 61.6, -1011.1, 0, -150.5],     // the velodrome, the sun ahead
+  ],
+  parnu: [
+    [-110.6, 16, 169.4, -224.7, 2, 88.3],       // the Audru circuit's line and pits (still)
+    [-44.9, 16, 522.1, 12.8, 2, 649.7],         // along the banners
+  ],
+  rapla: [
+    [-38.2, 20, -138.5, 151.9, 0, 38.9],        // over the kart track's woods, the sun ahead (still)
+    [7.4, 14, 74.9, 77.5, 2, 196],              // a hairpin with the light through the trees
+    [141.8, 14, -126.4, 40.2, 2, -222.8],
+  ],
+};
+const DRIFT = 36, DRIFT_S = 80, SWAY = 9, SWAY_S = 47;
+export const droneShots = (city) => DRONE_SHOTS[city];
+
 // ?stillcam=x,h,z,lx,lh,lz holds the drone at one spot, h metres over the ground, looking at lx, lz (lh over the
-// ground there): how the garage's still pictures of the towns with the richer look are taken (public/menu-still*.jpg;
-// tools/menu-stills.mjs), lower than the loop flies so the light through the trees shows.
-export function createIntro(world, { fixed = false, shot = null, cam = null } = {}) {
+// ground there): how the garage's still pictures are taken (tools/menu-stills.mjs).
+export function createIntro(world, { fixed = false, shot = null, cam = null, shots = null, pick = null, hold = false } = {}) {
   const ground = (x, z) => Math.max(world.meta.riverLevel ?? -2.5, world.coarseHeight(x, z));
+  // a drone shot of this city's (not with ?fixedintro, which holds the old loop)
+  const held = !!cam || hold;   // (?dhold: the shot at its start, unmoving, for the still pictures)
+  if (!cam && !fixed && shots?.length) cam = shots[pick != null && shots[pick] ? pick : Math.floor(Math.random() * shots.length)];
+  let t = held ? 0 : Math.random() * DRIFT_S;
+  const ux = cam ? (cam[3] - cam[0]) / Math.hypot(cam[3] - cam[0], cam[5] - cam[2]) : 0, uz = cam ? (cam[5] - cam[2]) / Math.hypot(cam[3] - cam[0], cam[5] - cam[2]) : 0;
   const curve = new THREE.CatmullRomCurve3(
     PATH.map(([x, z, h]) => new THREE.Vector3(x, ground(x, z) + h, z)), true, 'centripetal');
   const len = curve.getLength();
@@ -91,9 +125,13 @@ export function createIntro(world, { fixed = false, shot = null, cam = null } = 
     // advance the drone and write where the camera is and what it looks at
     step(dt, pos, look) {
       if (cam) {
-        pos.set(cam[0], ground(cam[0], cam[2]) + cam[1], cam[2]);
-        look.set(cam[3], ground(cam[3], cam[5]) + cam[4], cam[5]);
-        focus.x = (cam[0] + cam[3]) / 2; focus.z = (cam[2] + cam[5]) / 2;
+        if (!held) t += dt;
+        const f = held ? 0 : (1 - Math.cos((t / DRIFT_S) * Math.PI * 2)) / 2 * DRIFT;   // forward and back again
+        const w = held ? 0 : Math.sin((t / SWAY_S) * Math.PI * 2) * SWAY;               // the view swaying sideways
+        const x = cam[0] + ux * f, z = cam[2] + uz * f;
+        pos.set(x, ground(cam[0], cam[2]) + cam[1], z);                                  // (at the start's height: no bobbing over the trees)
+        look.set(cam[3] + ux * f - uz * w, ground(cam[3], cam[5]) + cam[4], cam[5] + uz * f + ux * w);
+        focus.x = (cam[0] + cam[3]) / 2 + ux * DRIFT / 2; focus.z = (cam[2] + cam[5]) / 2 + uz * DRIFT / 2;
         return focus;
       }
       if (!fixed) dist += dt * SPEED;
@@ -107,6 +145,6 @@ export function createIntro(world, { fixed = false, shot = null, cam = null } = 
       return focus;
     },
     // the point to stream map sectors around before the drone gets there
-    start() { if (cam) return { x: (cam[0] + cam[3]) / 2, z: (cam[2] + cam[5]) / 2 }; at(dist, p); at(dist + LOOK_AHEAD, q); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }; },
+    start() { if (cam) return { x: (cam[0] + cam[3]) / 2 + ux * DRIFT / 2, z: (cam[2] + cam[5]) / 2 + uz * DRIFT / 2 }; at(dist, p); at(dist + LOOK_AHEAD, q); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 }; },
   };
 }

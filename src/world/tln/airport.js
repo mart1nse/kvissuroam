@@ -31,6 +31,7 @@ import { jobs } from '../../jobs.js';
 import { still } from '../../still.js';
 import { setHouseColours } from '../streetkit.js';
 import { paintScale } from '../paintscale.js';
+import { grainy, metreUV, grainOver } from '../grain.js';
 import { TALLINN } from '../../city.js';
 import * as plant from '../plantings.js';
 import { DECK, OUT, BX0, BX1, BZ0, BZ1, FACE, FZ0, FZ1, FTOP, WALK, LANE0, ISLE, COVER, LANE1, COV_Z0, COV_Z1, GAPS, RAMPS, RB, SIGN, FLAGS, PLANES, STANDS_N, STANDS_S, SEC, SX0, SZ0, DEBUG,
@@ -128,6 +129,7 @@ function paintDeck(k) {
   rect(WALK, BZ0, -2641, BZ1, '#a5978b');                                                // the walk along the glass
   for (let z = BZ0; z < BZ1; z += 1.2) line([[WALK, z], [-2641, z]], 0.04, 'rgba(80,60,50,0.3)');
   rect(ISLE, COV_Z0, COVER, COV_Z1, '#a9a39b'); rect(LANE0, COV_Z0 - 2, ISLE, COV_Z1 + 2, '#c3c0b9');   // the covered walk, the island
+  const wear = deckWear(g, X, Z, sx, sz, c.width, c.height);
   line([[WALK + 0.15, BZ0], [WALK + 0.15, BZ1]], 0.15, '#d8d6d0'); line([[LANE1 + 0.25, BZ0], [LANE1 + 0.25, BZ1]], 0.15, '#e8e6e0');
   line([[(WALK + LANE0) / 2, BZ0 + 4], [(WALK + LANE0) / 2, BZ1 - 4]], 0.14, '#e8e6e0', [3, 6]);     // the front lanes' middle line
   line([[LANE0 + 0.3, BZ0 + 2], [LANE0 + 0.3, BZ1 - 2]], 0.14, '#e8e6e0'); line([[COVER - 0.3, BZ0 + 2], [COVER - 0.3, BZ1 - 2]], 0.14, '#e8e6e0');
@@ -149,7 +151,67 @@ function paintDeck(k) {
   }
   // the bays along the parking lane, noses to it
   for (let z = 5122; z < 5318; z += 2.6) line([[LANE1 - 0.5, z], [LANE1 - 5.3, z]], 0.12, '#f0efe9');
+  wear();
   return c;
+}
+
+// The deck's wear and weather (Martin, 17 Dec 2026: "airport barriers, asphalt and other elemnts need more character"),
+// in the deck's own picture at a few pixels a metre (the grain over it is the fine part, `grainOver`): on the forecourt's
+// asphalt older and newer stretches, mended patches with their sealed seams, sealed cracks, the dusty edges by the kerbs;
+// on the parking deck's concrete damp stains round its joints and pale lime along them; after the lines are painted, the
+// wheel paths worn darker through them, the oily middle of each lane, drips in the bays and where cars wait.
+// Its own little random (the other pictures keep theirs).
+function deckWear(g, X, Z, sx, sz, W, H) {
+  let s = 90217;
+  const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
+  const blot = (x, z, rad, col, a) => {          // a soft round stain, rad in metres
+    const px = X(x), pz = Z(z), R = Math.max(1.5, rad * sx), gr = g.createRadialGradient(px, pz, 0, px, pz, R);
+    gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.fillRect(px - R, pz - R, 2 * R, 2 * R);
+  };
+  const band = (x0, x1, col, a, z0 = BZ0, z1 = BZ1) => {   // a soft band along z, x0..x1, densest in its middle
+    const gr = g.createLinearGradient(X(x0), 0, X(x1), 0);
+    gr.addColorStop(0, `rgba(${col},0)`); gr.addColorStop(0.5, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.fillRect(X(x0), Z(z0), X(x1) - X(x0), Z(z1) - Z(z0));
+  };
+  const crack = (x, z, len, col, w) => {           // a wandering line, mostly along z
+    g.strokeStyle = col; g.lineWidth = Math.max(1, w * sx); g.beginPath(); g.moveTo(X(x), Z(z));
+    let a = (r() - 0.5) * 0.9 + (r() < 0.5 ? 0 : Math.PI / 2);
+    for (let i = 0, n = Math.ceil(len / 0.8); i < n; i++) { a += (r() - 0.5) * 0.7; x += Math.sin(a) * 0.8; z += Math.cos(a) * 0.8; g.lineTo(X(x), Z(z)); }
+    g.stroke();
+  };
+  // ---- the parking deck's concrete (west of the parking lane)
+  for (let z = BZ0 + 4; z < BZ1; z += 8) for (let i = 0; i < 5; i++) blot(BX0 + r() * (LANE1 - BX0), z + (r() - 0.5) * 1.2, 1.2 + r() * 2.6, '55,52,48', 0.12 + r() * 0.1);   // damp at the joints
+  for (let i = 0; i < 26; i++) blot(BX0 + r() * (LANE1 - BX0), BZ0 + r() * (BZ1 - BZ0), 4 + r() * 9, r() < 0.6 ? '70,68,62' : '235,232,222', 0.06 + r() * 0.06);   // broad tone
+  for (let z = BZ0; z < BZ1; z += 8) { g.fillStyle = 'rgba(240,238,228,0.10)'; g.fillRect(0, Z(z) - 1, X(LANE1), 2.5); }    // lime along the joints
+  for (let i = 0; i < 40; i++) crack(BX0 + r() * (LANE1 - BX0), BZ0 + r() * (BZ1 - BZ0), 2 + r() * 6, 'rgba(60,58,54,0.35)', 0.05);
+  // ---- the forecourt's asphalt (the parking lane to the walk)
+  for (let i = 0; i < 14; i++) {                    // older and newer stretches
+    const z0 = BZ0 + r() * (BZ1 - BZ0), L = 10 + r() * 30;
+    g.fillStyle = r() < 0.5 ? 'rgba(20,22,26,0.10)' : 'rgba(150,150,150,0.07)';
+    g.fillRect(X(LANE1), Z(z0), X(WALK) - X(LANE1), L * sz);
+  }
+  for (let i = 0; i < 11; i++) {                    // mended patches: a darker oblong across a lane, its seams sealed
+    const lanes = [[LANE0, WALK], [LANE1, COVER]], [a, b] = lanes[i % 2], w = 2 + r() * (b - a - 2.5), x0 = a + 0.3 + r() * (b - a - w - 0.6), z0 = BZ0 + 6 + r() * (BZ1 - BZ0 - 18), L = 1.5 + r() * 6;
+    g.fillStyle = 'rgba(28,30,34,0.32)'; g.fillRect(X(x0), Z(z0), w * sx, L * sz);
+    g.strokeStyle = 'rgba(20,20,22,0.55)'; g.lineWidth = 1; g.strokeRect(X(x0), Z(z0), w * sx, L * sz);
+  }
+  for (let i = 0; i < 30; i++) {                    // sealed cracks
+    const lanes = [[LANE0, WALK], [LANE1, COVER]], [a, b] = lanes[i % 2];
+    crack(a + r() * (b - a), BZ0 + r() * (BZ1 - BZ0), 3 + r() * 9, 'rgba(18,18,20,0.45)', 0.06);
+  }
+  band(WALK - 0.9, WALK + 0.2, '200,196,186', 0.22); band(LANE1 - 0.2, LANE1 + 0.9, '200,196,186', 0.18);   // dust by the kerbs
+  band(COVER - 0.9, COVER + 0.2, '200,196,186', 0.16); band(LANE0 - 0.2, LANE0 + 0.9, '200,196,186', 0.16);
+  // after the lines: the wheel paths (darker, the paint worn through), the oily middle of each lane, the drips
+  return () => {
+    for (const c of [(LANE0 + WALK) / 2 - 2.1, (LANE0 + WALK) / 2 + 2.1, (COVER + LANE1) / 2]) {
+      for (const d of [-0.85, 0.85]) band(c + d - 0.55, c + d + 0.55, '62,63,68', 0.5);
+      band(c - 0.45, c + 0.45, '22,22,26', 0.16);
+    }
+    for (let z = 5288; z < 5318; z += 6) for (let i = 0; i < 3; i++) blot(WALK - 1.6 + (r() - 0.5), z + 3 + (r() - 0.5) * 2, 0.4 + r() * 0.6, '15,15,18', 0.25 + r() * 0.2);   // the taxis' bays
+    for (let z = 5122; z < 5318; z += 2.6) if (r() < 0.7) blot(LANE1 - 1.7 + (r() - 0.5) * 0.6, z + 1.3 + (r() - 0.5) * 0.8, 0.35 + r() * 0.5, '25,24,24', 0.2 + r() * 0.25);   // the parked cars' drips
+    for (const [x, z] of [[LANE0 + 2.4, 5319], [WALK - 2.4, 5312], [LANE1 + 2.6, 5321], [LANE1 + 2.6, 5127]]) for (let i = 0; i < 4; i++) blot(x + (r() - 0.5) * 1.6, z + (r() - 0.5) * 3, 0.4 + r() * 0.7, '20,20,24', 0.22);   // where cars wait at the barriers
+  };
 }
 
 // one bay of the parking house's side: 4 m along, from 38 to 46 m up: the dark floors, the slab edges, the rust slats
@@ -161,20 +223,44 @@ function paintSlats(k) {
   g.fillStyle = 'rgba(255,240,210,0.08)'; g.fillRect(0, Y(41.6), W, (41.6 - 39.4) * sy);    // a lit ceiling inside
   g.fillStyle = '#b5b2aa';
   for (const [y0, y1] of [[38, 38.7], [41.85, 42.25], [44.5, 45.0]]) g.fillRect(0, Y(y1), W, (y1 - y0) * sy);
+  const slats = new Path2D();
   // the slats: 10 to a bay, each twisting, so that it shows wide and narrow in turn up the wall (the zigzag of the photos)
   for (let i = 0; i < 10; i++) {
     const x = (i + 0.5) * 0.4, ph = (i / 10) * 2;
     const tone = ['#8e4a2b', '#9a5430', '#874527', '#a0592f'][i % 4];
     g.fillStyle = tone;
-    g.beginPath();
+    const one = new Path2D();
     const n = 24, ys = [];
     for (let j = 0; j <= n; j++) ys.push(38.7 + ((46 - 38.7) * j) / n);
     const w = (y) => { const t = ((y - 38.7) / 3.65 + ph) % 2; return 0.05 + 0.15 * (t < 1 ? t : 2 - t); };
-    ys.forEach((y, j) => (j ? g.lineTo((x - w(y)) * sx, Y(y)) : g.moveTo((x - w(y)) * sx, Y(y))));
-    for (let j = n; j >= 0; j--) g.lineTo((x + w(ys[j])) * sx, Y(ys[j]));
-    g.closePath(); g.fill();
+    ys.forEach((y, j) => (j ? one.lineTo((x - w(y)) * sx, Y(y)) : one.moveTo((x - w(y)) * sx, Y(y))));
+    for (let j = n; j >= 0; j--) one.lineTo((x + w(ys[j])) * sx, Y(ys[j]));
+    one.closePath(); g.fill(one); slats.addPath(one);
     g.fillStyle = 'rgba(0,0,0,0.25)';
     g.fillRect((x + 0.01) * sx, Y(46), 0.02 * sx, (46 - 38.7) * sy);
+  }
+  // weathering (17 Dec 2026): each slat's rust deeper towards its foot and paler where the rain washes its top, bloom in
+  // patches; the slab edges' pale top and dark underside, grime run down from each edge and the parapet
+  let s = 5501;
+  const r = () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
+  const vgrad = (y0, y1, a0, a1, col) => { const gr = g.createLinearGradient(0, Y(y1), 0, Y(y0)); gr.addColorStop(0, `rgba(${col},${a1})`); gr.addColorStop(1, `rgba(${col},${a0})`); return gr; };
+  g.save(); g.clip(slats);
+  g.fillStyle = vgrad(38.7, 46, 0.28, 0, '40,16,8'); g.fillRect(0, Y(46), W, (46 - 38.7) * sy);
+  g.fillStyle = vgrad(44.6, 46, 0, 0.16, '230,190,150'); g.fillRect(0, Y(46), W, (46 - 44.6) * sy);
+  for (let i = 0; i < 26; i++) {
+    const x = r() * 4, y = 38.7 + r() * 7.3, R = (0.2 + r() * 0.6) * sx, gr = g.createRadialGradient(x * sx, Y(y), 0, x * sx, Y(y), R);
+    const col = r() < 0.5 ? '70,28,12' : '196,120,70';
+    gr.addColorStop(0, `rgba(${col},0.3)`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.fillRect(x * sx - R, Y(y) - R, 2 * R, 2 * R);
+  }
+  g.restore();
+  for (const [y0, y1] of [[38, 38.7], [41.85, 42.25], [44.5, 45.0]]) {
+    g.fillStyle = 'rgba(245,242,232,0.35)'; g.fillRect(0, Y(y1), W, Math.max(1, 0.05 * sy));
+    g.fillStyle = 'rgba(30,28,26,0.45)'; g.fillRect(0, Y(y0) - Math.max(1, 0.05 * sy), W, Math.max(1, 0.05 * sy));
+    for (let i = 0; i < 9; i++) {            // streaks down the slab's face from its top
+      const x = r() * W, w = (0.04 + r() * 0.12) * sx, h = (y1 - y0) * (0.4 + r() * 0.6);
+      g.fillStyle = vgrad(y1 - h, y1, 0, 0.22, '60,56,50'); g.fillRect(x, Y(y1), w, h * sy);
+    }
   }
   return c;
 }
@@ -385,6 +471,30 @@ function planeParts(p, place, yaw, geos, solids, wx, wz) {
 const SEG = { a: [0, 0, 1, 0.16], b: [0.84, 0, 1, 1], c: [0.84, 1, 1, 2], d: [0, 1.84, 1, 2], e: [0, 1, 0.16, 2], f: [0, 0, 0.16, 1], g: [0, 0.92, 1, 1.08] };
 const DIG = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abfgcd'];
 
+// the ramps' asphalt across a strip d0..d1 (metres from the ramp's line): where its quads are cut, so that the wheel paths
+// of its lanes (3.5 m or so each) and its dusty edges have corners of their own, and how light each place is along s
+function rampPaths(d0, d1) {
+  const n = Math.max(1, Math.round((d1 - d0) / 3.5)), lw = (d1 - d0) / n, out = [];
+  for (let i = 0; i < n; i++) { const c = d0 + lw * (i + 0.5); out.push(c - 0.85, c + 0.85); }
+  return out;
+}
+function rampCut(d0, d1) {
+  const cut = [d0, d0 + 0.45, d1 - 0.45, d1];
+  const ps = rampPaths(d0, d1);
+  for (const q of ps) cut.push(q - 0.6, q, q + 0.6);
+  for (let i = 0; i < ps.length; i += 2) cut.push((ps[i] + ps[i + 1]) / 2);
+  return [...new Set(cut.filter((d) => d >= d0 && d <= d1).map((d) => Math.round(d * 100) / 100))].sort((a, b) => a - b);
+}
+function rampTone(d0, d1, d, s, id) {
+  let f = 1;
+  const ps = rampPaths(d0, d1);
+  for (let i = 0; i < ps.length; i += 2) if (Math.abs(d - (ps[i] + ps[i + 1]) / 2) < 0.3) f = 0.9;   // a lane's oily middle
+  for (const q of ps) if (Math.abs(d - q) < 0.3) f = 0.78;                           // the wheel paths, darker and smoother
+  if (d - d0 < 0.3 || d1 - d < 0.3) f = 1.2;                                        // dust by the walls
+  const along = Math.sin(s * 0.11 + id) * 0.06 + Math.sin(s * 0.037 + id * 2.3) * 0.07;   // older and newer stretches
+  return f * (1 + along);
+}
+
 export function createAirport(scene, world, { shadows = true } = {}) {
   const group = still(new THREE.Group());
   scene.add(group);
@@ -394,14 +504,18 @@ export function createAirport(scene, world, { shadows = true } = {}) {
   // ---------------------------------------------------------------- the drawing
   function* build() {
     const k = paintScale();
-    const p = new Parts(), geos = [], solids = [];
+    const p = new Parts(), pm = new Parts(), geos = [], solids = [];     // p: concrete and stone, pm: painted steel, glass, the planes' parts
     const keep = (gm) => (geos.push(gm), gm);
     const gy = (x, z) => world.heightAt(x, z);
     // plain triangles with a colour each (ramps, kerbs, the island, markings)
-    const flat = { pos: [], col: [] }, marks = { pos: [], col: [] };
+    const flat = { pos: [], col: [] }, marks = { pos: [], col: [] }, road = { pos: [], col: [] };
     const c3 = new THREE.Color();
     const tri = (o, pts, hex) => { c3.setHex(hex); for (const q of pts) { o.pos.push(q[0], q[1], q[2]); o.col.push(c3.r, c3.g, c3.b); } };
     const quad = (o, a, b, c, d, hex) => tri(o, [a, b, c, a, c, d], hex);
+    // a quad with a colour at each corner ([r, g, b] in the colour's own space, as Color.setHex gives them)
+    const quadC = (o, a, b, c, d, ca, cb, cc, cd) => { for (const [q, k] of [[a, ca], [b, cb], [c, cc], [a, ca], [c, cc], [d, cd]]) { o.pos.push(q[0], q[1], q[2]); o.col.push(k[0], k[1], k[2]); } };
+    const rgb = (hex, f = 1) => { c3.setHex(hex); return [c3.r * f, c3.g * f, c3.b * f]; };
+    const hash = (a) => { const v = Math.sin(a * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
 
     // ---- the terminal's front
     const frontC = paintFront(k), frontT = texOf(frontC);
@@ -434,7 +548,7 @@ export function createAirport(scene, world, { shadows = true } = {}) {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: deckT, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(geo, grainOver(new THREE.MeshLambertMaterial({ map: deckT, side: THREE.DoubleSide }), 'stone', (BX1 - BX0) / 1.2, (BZ1 - BZ0) / 1.2));
       m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
     }
     yield 'frame';
@@ -485,26 +599,36 @@ export function createAirport(scene, world, { shadows = true } = {}) {
     }
     {
       const cx = (ISLE + COVER) / 2, w = ISLE - COVER + 0.8, L = COV_Z1 - COV_Z0, cz = (COV_Z0 + COV_Z1) / 2;
-      p.box(w, 0.35, L, COL.under, cx, DECK + 3.25, cz);                       // the roof, its dark underside
-      p.box(w - 0.4, 0.3, L - 0.4, COL.roofG, cx, DECK + 3.55, cz);
-      for (const x of [COVER - 0.42, ISLE + 0.42]) p.box(0.14, 1.0, L + 0.3, COL.orange, x, DECK + 3.45, cz);       // its orange edges
-      for (const z of [COV_Z0 - 0.42, COV_Z1 + 0.42]) p.box(w + 0.3, 1.0, 0.14, COL.orange, cx, DECK + 3.45, z);
+      pm.box(w, 0.35, L, COL.under, cx, DECK + 3.25, cz);                       // the roof, its dark underside
+      pm.box(w - 0.4, 0.3, L - 0.4, COL.roofG, cx, DECK + 3.55, cz);
+      for (const x of [COVER - 0.42, ISLE + 0.42]) pm.box(0.14, 1.0, L + 0.3, COL.orange, x, DECK + 3.45, cz);       // its orange edges
+      for (const z of [COV_Z0 - 0.42, COV_Z1 + 0.42]) pm.box(w + 0.3, 1.0, 0.14, COL.orange, cx, DECK + 3.45, z);
       for (let z = COV_Z0 + 2; z < COV_Z1; z += 8.4) for (const x of [COVER + 0.6, ISLE - 0.6]) {
-        p.box(0.28, 3.1, 0.28, COL.post, x, DECK + 1.55, z);
+        pm.box(0.28, 3.1, 0.28, COL.post, x, DECK + 1.55, z);
         solids.push({ x, z, yaw: 0, hx: 0.2, hz: 0.2, tall: 3 });
       }
       // glass screens along its west side, open at the crossings
-      for (let z = COV_Z0 + 1; z < COV_Z1 - 1; z += 8.4) if (!GAPS.some((q) => Math.abs(q - (z + 4.2)) < 5)) p.box(0.08, 2.4, 8.0, 0x51606b, COVER + 0.6, DECK + 1.3, z + 4.2);
+      for (let z = COV_Z0 + 1; z < COV_Z1 - 1; z += 8.4) if (!GAPS.some((q) => Math.abs(q - (z + 4.2)) < 5)) pm.box(0.08, 2.4, 8.0, 0x51606b, COVER + 0.6, DECK + 1.3, z + 4.2);
     }
     // the barriers at the way in from the south ramp, and at the parking lane
     const barrier = (x, z, armLen, dir) => {
-      p.box(0.5, 1.25, 0.6, 0x5f646b, x, DECK + 0.62, z); p.box(0.52, 0.12, 0.62, 0xd9b51c, x, DECK + 1.3, z);
-      for (let i = 0; i < 8; i++) p.box(armLen / 8, 0.1, 0.08, i % 2 ? COL.red : COL.white, x + dir * (0.3 + (armLen / 8) * (i + 0.5)), DECK + 1.05, z);
+      pm.box(0.5, 1.25, 0.6, 0x5f646b, x, DECK + 0.62, z); pm.box(0.52, 0.12, 0.62, 0xd9b51c, x, DECK + 1.3, z);
+      pm.box(0.54, 0.14, 0.64, 0x3f4247, x, DECK + 0.07, z);                                   // its foot, dark with the road's grime
+      pm.box(0.04, 0.32, 0.22, 0x2a2d31, x + dir * 0.27, DECK + 1.0, z);                       // the reader's hood on the lane's side
+      pm.box(0.02, 0.6, 0.4, 0x6d737b, x - dir * 0.26, DECK + 0.6, z);                         // the service door's panel
+      for (let i = 0; i < 8; i++) pm.box(armLen / 8, 0.1, 0.08, i % 2 ? COL.red : COL.white, x + dir * (0.3 + (armLen / 8) * (i + 0.5)), DECK + 1.05, z);
+      pm.box(0.12, 0.06, 0.1, 0x2c2f35, x + dir * (0.3 + armLen), DECK + 1.05, z);                // the arm's end cap
+      pm.box(0.06, 0.9, 0.06, 0x8a9097, x + dir * (0.3 + armLen - 0.1), DECK + 0.5, z);          // the rest post it lies on
       solids.push({ x, z, yaw: 0, hx: 0.3, hz: 0.35, tall: 1.4 });
     };
     barrier(LANE0 + 0.4, 5316, 3.8, 1); barrier(WALK - 0.6, 5309, 3.6, -1);
     barrier(LANE1 + 0.5, 5318, 4.2, 1); barrier(LANE1 + 0.5, 5124, 4.2, 1);
-    for (let z = 5300; z < 5322; z += 2.2) for (const x of [LANE0 - 0.2, ISLE + 0.1]) { p.box(0.16, 0.9, 0.16, COL.black, x, DECK + 0.45, z); p.box(0.17, 0.12, 0.17, COL.white, x, DECK + 0.75, z); }
+    // the bollards: black with a white band, a scuffed foot ring and cap, each turned a touch its own way
+    for (let z = 5300; z < 5322; z += 2.2) for (const x of [LANE0 - 0.2, ISLE + 0.1]) {
+      const t = (hash(x * 0.7 + z) - 0.5) * 0.14;
+      pm.box(0.16, 0.9, 0.16, COL.black, x, DECK + 0.45, z, t); pm.box(0.17, 0.12, 0.17, COL.white, x, DECK + 0.75, z, t);
+      pm.box(0.19, 0.05, 0.19, 0x55585d, x, DECK + 0.03, z, t); pm.box(0.165, 0.03, 0.165, 0x6a6d72, x, DECK + 0.91, z, t);
+    }
     if (jobs.late()) yield;
 
     // ---- the ramps: the top (lanes and the walk), the walls down to the ground, the railing, the guard rail
@@ -516,7 +640,16 @@ export function createAirport(scene, world, { shadows = true } = {}) {
         const yA = (d) => (r.id === 'north' ? rampY(r, sa, footAt(r, d) ?? f0) : rampY(r, sa, f0)), yB = (d) => (r.id === 'north' ? rampY(r, sb, footAt(r, d) ?? f0) : rampY(r, sb, f0));
         const P = (S, s, d, y) => [S.x + S.nx * d, y + 0.03, S.z + S.nz * d];
         const strips = r.walk ? [[-r.wl, r.wr - r.walk, COL.asphalt, 0], [r.wr - r.walk, r.wr, COL.pavers, 0.15]] : [[-r.wl, -4.3, COL.asphalt, 0], [-4.3, 4.3, COL.asphalt, 0], [4.3, r.wr, COL.asphalt, 0]];
-        for (const [d0, d1, hex, up] of strips) quad(flat, P(A, sa, d0, yA(d0) + up), P(A, sa, d1, yA(d1) + up), P(B, sb, d1, yB(d1) + up), P(B, sb, d0, yB(d0) + up), hex);
+        for (const [d0, d1, hex, up] of strips) {
+          if (hex !== COL.asphalt) { const ka = rgb(hex, 0.96 + 0.08 * hash(sa * 0.31 + r.len)), kb = rgb(hex, 0.96 + 0.08 * hash(sb * 0.31 + r.len)); quadC(road, P(A, sa, d0, yA(d0) + up), P(A, sa, d1, yA(d1) + up), P(B, sb, d1, yB(d1) + up), P(B, sb, d0, yB(d0) + up), ka, ka, kb, kb); continue; }
+          // the asphalt across the strip: its lanes' wheel paths darker, the dusty edges paler, older and newer stretches along
+          const ds = rampCut(d0, d1);
+          for (let j = 0; j + 1 < ds.length; j++) {
+            const e0 = ds[j], e1 = ds[j + 1];
+            quadC(road, P(A, sa, e0, yA(e0)), P(A, sa, e1, yA(e1)), P(B, sb, e1, yB(e1)), P(B, sb, e0, yB(e0)),
+              rgb(hex, rampTone(d0, d1, e0, sa, r.len)), rgb(hex, rampTone(d0, d1, e1, sa, r.len)), rgb(hex, rampTone(d0, d1, e1, sb, r.len)), rgb(hex, rampTone(d0, d1, e0, sb, r.len)));
+          }
+        }
         // the edge lines and the walk's kerb
         for (const d of r.walk ? [-r.wl + 0.35] : [-r.wl + 0.35, r.wr - 0.35]) quad(flat, P(A, sa, d - 0.08, yA(d) + 0.015), P(A, sa, d + 0.08, yA(d) + 0.015), P(B, sb, d + 0.08, yB(d) + 0.015), P(B, sb, d - 0.08, yB(d) + 0.015), COL.white);
         if (r.walk) { const d = r.wr - r.walk; quad(flat, P(A, sa, d, yA(d)), P(A, sa, d, yA(d) + 0.15), P(B, sb, d, yB(d) + 0.15), P(B, sb, d, yB(d)), COL.kerb); }
@@ -526,15 +659,18 @@ export function createAirport(scene, world, { shadows = true } = {}) {
           const d = side * w, a = P(A, sa, d, yA(d)), b = P(B, sb, d, yB(d)), ga = gy(a[0], a[2]) - 0.3, gb = gy(b[0], b[2]) - 0.3;
           if (Math.max(a[1], b[1]) - Math.max(ga, gb) < 0.35) continue;
           const lip = side < 0 || r.id === 'north' ? 0.9 : 0.2;
-          quad(flat, [a[0], ga, a[2]], [b[0], gb, b[2]], [b[0], b[1] + lip, b[2]], [a[0], a[1] + lip, a[2]], COL.conc);
+          // the walls darker at their foot, where the road's spray and the ground's damp reach, paler under the lip
+          const foot = rgb(COL.conc, 0.7), head = rgb(COL.conc, 1.04);
+          quadC(flat, [a[0], ga, a[2]], [b[0], gb, b[2]], [b[0], b[1] + lip, b[2]], [a[0], a[1] + lip, a[2]], foot, foot, head, head);
           const ia = P(A, sa, d - side * 0.25, yA(d)), ib = P(B, sb, d - side * 0.25, yB(d));
-          quad(flat, [ia[0], ia[1], ia[2]], [ib[0], ib[1], ib[2]], [ib[0], ib[1] + lip, ib[2]], [ia[0], ia[1] + lip, ia[2]], COL.concD);
+          const ifoot = rgb(COL.concD, 0.78), ihead = rgb(COL.concD, 1.08);
+          quadC(flat, [ia[0], ia[1], ia[2]], [ib[0], ib[1], ib[2]], [ib[0], ib[1] + lip, ib[2]], [ia[0], ia[1] + lip, ia[2]], ifoot, ifoot, ihead, ihead);
           quad(flat, [a[0], a[1] + lip, a[2]], [b[0], b[1] + lip, b[2]], [ib[0], ib[1] + lip, ib[2]], [ia[0], ia[1] + lip, ia[2]], COL.conc);
           if (side > 0 && r.id === 'south') {        // the galvanised railing along the walk: the top rail, posts every 2 m
             const yaw = Math.atan2(-(B.z - A.z), B.x - A.x);
-            p.box(sb - sa + 0.05, 0.07, 0.07, COL.rail, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.15, (a[2] + b[2]) / 2, yaw);
-            p.box(sb - sa + 0.05, 0.04, 0.04, COL.rail, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.6, (a[2] + b[2]) / 2, yaw);
-            p.box(0.07, 1.0, 0.07, COL.rail, a[0], a[1] + 0.7, a[2]);
+            pm.box(sb - sa + 0.05, 0.07, 0.07, COL.rail, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.15, (a[2] + b[2]) / 2, yaw);
+            pm.box(sb - sa + 0.05, 0.04, 0.04, COL.rail, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.6, (a[2] + b[2]) / 2, yaw);
+            pm.box(0.07, 1.0, 0.07, COL.rail, a[0], a[1] + 0.7, a[2]);
           }
         }
       }
@@ -599,7 +735,7 @@ export function createAirport(scene, world, { shadows = true } = {}) {
         const place = (x, y, z) => [nx - dx * x + rx * z, g0 + y, nz - dz * x + rz * z];
         planeBody(place, pl.air, pos, uv);
         const yaw = Math.atan2(dz, -dx);                       // (the parts' local x along -dir: from the nose back)
-        planeParts(p, (x, y, z) => place(x, y, z), yaw, geos, solids);
+        planeParts(pm, (x, y, z) => place(x, y, z), yaw, geos, solids);
         yield;
       }
       const geo = new THREE.BufferGeometry();
@@ -669,20 +805,31 @@ export function createAirport(scene, world, { shadows = true } = {}) {
     yield;
 
     // ---- into the scene
-    const mk = (o, mat) => {
+    const mk = (o, mat, kind, metres) => {
       if (!o.pos.length) return null;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(o.pos, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(o.col, 3));
       geo.computeVertexNormals();
+      metreUV(geo, kind, metres);
       const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; group.add(m); return m;
     };
-    const fm = mk(flat, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    // every plain colour with a grain in metres (src/world/grain.js): concrete for the walls, kerbs and towers, stone for
+    // the ramps' asphalt and paving and the painted lines on the apron, metal for the steel, the glass and the planes'
+    // parts. All of them one program (a plain material with its colours, a picture and both sides).
+    const fm = mk(flat, grainy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'concrete'), 'concrete');
     if (fm) { fm.receiveShadow = true; fm.castShadow = shadows; }
-    mk(marks, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const rm = mk(road, grainy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'stone'), 'stone', 1.3);
+    if (rm) rm.receiveShadow = true;
+    mk(marks, grainy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'stone'), 'stone', 1.3);
     yield;
-    const m = p.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-    if (m) { m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); }
+    for (const [parts, kind] of [[p, 'concrete'], [pm, 'metal']]) {
+      const m = parts.mesh(grainy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), kind));
+      if (!m) continue;
+      metreUV(m.geometry, kind);
+      m.castShadow = shadows; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m);
+      yield;
+    }
     for (const gm of geos) gm.dispose();
     yield;
     for (let i = 0; i < solids.length; i += 40) { world.addSolids(solids.slice(i, i + 40)); yield; }

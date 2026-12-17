@@ -674,6 +674,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     levels (it was 1, half as strong), with a made-up ragged line of woods over its horizon and lit ground under it,
     softer in each blurred level, the last level (the scene's soft light) the sky's own. Written once when the mirror
     goes off and when `mirror` changes: no program, picture or drawing a frame more.
+    And on a rung without the sun's shadow the clear coat mirrors 1.7 times as much and the sun's own light on coated
+    paint is a third less (he, the same day: "yep, the boost would help"; `CAR_LIFT` in `src/reflect.js`, set in
+    `applyFx`, read in carFacing's lines; `?carlift=0` without, `?carlift=1.4` another figure): with no shadow the car
+    stands in full sun everywhere, which lit dark paint warm brown over its mirror. One shared uniform, no program more.
   - A car that stands still begins no new round until it has gone 0.3 m, or two seconds have passed (16 Dec 2026, the
     night's optimizations: `STILL_EVERY` in `src/reflect.js`): at the grid, the garage's door or a stop the round's
     drawings went on four times a second for the same picture.

@@ -167,13 +167,19 @@ export function fadeInto(shader, rough = 0.5) {
 
 // The one hook every physical material shares (the same function for all, so all keep one program as before): the
 // fade's two figures (envFade) and the car's own share of the mirror on its back (carFacing's `back`).
-const HOOK = { fade: false, back: false };
+const HOOK = { fade: false, back: false, lift: false };
+// The clear coat's lift where the sun's shadow is off (Martin, 17 Dec 2026, of the paint on the lower graphics levels:
+// "yep, the boost would help"): with no shadow the car stands in the sun's full light everywhere, which lights the dark
+// paint and drowns what it mirrors; on the rungs with the shadow it is often in a tree's shade. 1 as before; applyFx
+// in main.js sets it from the rung's shadow (`?carlift=0` 1 always). Read in carFacing's lines, one shared uniform.
+export const CAR_LIFT = { value: 1 };
 function physHook() {
   THREE.MeshPhysicalMaterial.prototype.onBeforeCompile = function (shader) {
     if (HOOK.fade) {
       shader.uniforms.envMapPrev = ENV_FADE.prev; shader.uniforms.envMapFade = ENV_FADE.k;
       shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
     }
+    if (HOOK.lift) { shader.uniforms.carLift = CAR_LIFT; shader.fragmentShader = '#define CAR_LIFT\n' + shader.fragmentShader; }
     if (HOOK.back) {
       shader.uniforms.carBack = { value: this.userData.carBack ?? 1 };
       shader.fragmentShader = '#define CAR_BACK\n' + shader.fragmentShader;
@@ -561,8 +567,10 @@ export const CAR_FACING = { side: 0.75, rear: 3, rglass: 1.667, low: 0.3 };
 // program more; false: every car alike.
 export function carFacing({ side, rear, rglass, low, back = true } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
-  if (back) { HOOK.back = true; physHook(); }
-  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n';
+  HOOK.lift = true;
+  if (back) HOOK.back = true;
+  physHook();
+  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n';
   C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
   C.lights_fragment_maps += /* glsl */ `
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
@@ -577,9 +585,17 @@ export function carFacing({ side, rear, rglass, low, back = true } = CAR_FACING)
 		#ifdef CAR_BACK
 			carK *= mix( 1.0, carBack, max( carRear, carGlass ) );
 		#endif
-		radiance *= carK;
+		#ifdef CAR_LIFT
+			float carL = carLift;
+		#else
+			float carL = 1.0;
+		#endif
+		radiance *= carK * mix( 1.0, carL, 0.5 );
 		#ifdef USE_CLEARCOAT
-			clearcoatRadiance *= carK;
+			clearcoatRadiance *= carK * carL;
+			// (and the sun's own light on the coated paint a third less there, as the shade of the rungs with the shadow
+			// takes it: a dark car under a full sun read warm brown over its mirror)
+			reflectedLight.directDiffuse *= 1.0 - ( carL - 1.0 ) * 0.5 * clamp( material.clearcoat * 2.0, 0.0, 1.0 );
 		#endif
 	}
 #endif

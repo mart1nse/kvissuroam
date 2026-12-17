@@ -6,6 +6,7 @@
 // mirror and the paint's own blurred one less, and less direct light. Every figure has a name in the address to try.
 // `?env=room` the old studio.
 // Run: tools/car-shots/run.cjs (dev server), then tools/car-shots/make.py. Nothing of this ships with the game.
+// THE PICTURES IN THE GAME since 17 Dec 2026 (he: "Actually prefer grey studio"): --q='env=white&lit=0.5&sat=1&coat=3&base=0.7'
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildCarModel } from '../../src/cars/models/index.js';

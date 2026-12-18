@@ -348,6 +348,7 @@ export function createBusStops(scene, world, opts = {}) {
         }
       }
     }
+    yield; if (s.state !== 'ready' || s.H !== H0) return;     // the pieces in a step of their own
     const group = new THREE.Group();
     const meshes = { slab: slab.mesh(frameMat), frame: frame.mesh(frameMat), glass: glass.mesh(glassMat), ads: ads.mesh(adMat), paint: paint.mesh(paintMat) };
     for (const [k, m] of Object.entries(meshes)) {

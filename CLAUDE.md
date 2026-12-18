@@ -150,7 +150,9 @@ enough to make that happen at DRIVE.
   A thing drawn only near (`userData.within`) or a piece of copies sends its buffers (the copies' places and colours
   too) as the warmer lets it in, about 3 MB a frame with the rest (`aheadOf`, 16 Dec 2026 night): before, they went to
   the card in the drawing that first showed it, out on the lap (Rapla's KART drawn lap: 11.6 MB inside drawings, the
-  tall grass 3.9 of it; 6.4 and 0 after). Nothing to do for it in new code.
+  tall grass 3.9 of it; 6.4 and 0 after). Nothing to do for it in new code. A phone lets in half of that against the
+  clock (`modelMB` in `warm.init`, `?phonemb=3` the computer's): at 30 frames a second the clock's share gave it 6 MB of
+  models in one frame, twice what a computer's card takes (the night of 17 Dec 2026).
 - Many small rectangles on a canvas (bricks, grains, pebbles): `pixelSheet` / `paintBricks` in
   `src/world/houseskin.js`, not thousands of `fillRect`. Boxes into a `Parts`: `p.box(w, h, d, hex, x,
   y, z, yaw)`. Ground textures: `groundTextures()` in `arhitekti.js`, shared by all places.
@@ -370,7 +372,9 @@ enough to make that happen at DRIVE.
   is drawn and asks for itself, and one that shows twice while its box says hidden is never left out again. Toomemägi,
   six settled views: 683k triangles in the frame, 603k with the tiles and the floor, 557k with the rest. Flown laps (Toomemägi as a computer and a phone,
   Pirita-Kose): under 1 % of the pieces left out were in fact in view, all ground tiles. A new big piece seen from near and often behind things (a
-  place's merged houses) can be watched the same way; not the trees' pool, whose bounds change with each fill.
+  place's merged houses) can be watched the same way. Pieces of copies (the trees) were tried the same night, their box
+  taken again at each fill: 557 to 559k, nothing, so they are not watched; nor the far ferns' simpler form (no gain
+  over their boxes).
 - Fine shapes only near the car, and their shadows from a simple one (`src/world/rpl/wraps.js`): Rapla's wrapped wall
   drew all its 71 blocks at 2080 triangles each in the frame and again in the shadow pass, a fifth of all a frame
   drew. The 22 nearest ahead of the car are fine now, the rest that shape thinned to 480 (`thinned`: the fine shape's

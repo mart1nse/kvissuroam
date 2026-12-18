@@ -114,7 +114,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   // each patch: where it began in the box (0 to 1), how fast it drifts, its weave, and its own number
   const base = new Float32Array(N * 2), speed = new Float32Array(N), own = new Float32Array(N), inHouse = new Uint8Array(N);
-  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4), foot = new Float32Array(N * 4);
+  const shape = new Float32Array(N * 4), inst = new Float32Array(N * 4), foot = new Float32Array(N * 4), low = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     base[i * 2] = rnd(); base[i * 2 + 1] = rnd(); speed[i] = 0.5 + rnd(); own[i] = rnd();
     const k = rnd();
@@ -195,7 +195,7 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
       // rising and sinking slowly: Martin 17 Dec, of the medium mist, "some patches a bit more higher and some lower")
       const lf = spread > 0 ? lift * Math.max(0.2, 1 + spread * ((shape[o + 3] * 2 - 1) * 0.85 + 0.25 * Math.sin(t * 0.05 + r * 31))) : lift;
       const ym = Math.max(gm, gb, gc), y = ym + 0.03 + lf;
-      inst[o + 1] = y;
+      inst[o + 1] = y; low[i] = ym;
       foot[o] = Math.max(g0, ga) - ym; foot[o + 1] = Math.max(g1, ga, gb) - ym; foot[o + 2] = Math.max(g3, gc, gd) - ym; foot[o + 3] = Math.max(g4, gd) - ym;
       // (none seen from well above)
       a *= Math.min(1, Math.max(0, 1.6 - 2.2 * (c.y - y - h * 0.5) / Math.max(d, 1)));
@@ -205,6 +205,9 @@ export function createGroundMist(scene, fogColor, { phone = false, lift: lift0 =
   }
   return {
     mesh,
+    // (the patches as placed this frame, for the sun's beams under the medium mist: foot xyz and how much shows, width,
+    // height and own numbers, the ground under each, how many are in use)
+    inst, shape, low, get count() { return n; },
     get amount() { return amount; }, set amount(v) { amount = Math.max(0, v); },
     get size() { return size; }, set size(v) { size = Math.min(3, Math.max(0.3, v)); },
     get spread() { return spread; }, set spread(v) { spread = Math.min(1.2, Math.max(0, v)); },

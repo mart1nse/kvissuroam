@@ -6117,7 +6117,7 @@ function frame(ts) {
   motes?.update(camera, elapsed, world);
   skyClouds?.update(camera, elapsed, scene.fog.far, world); groundMist?.update(camera, elapsed, world); midMist?.update(camera, elapsed, world);
   sunRays?.update(camera, world);
-  sunRays?.cloudBeams(skyClouds, camera);      // (beams under the clouds towards the sun: after both are placed)
+  sunRays?.cloudBeams(skyClouds, camera, midMist);      // (beams under the clouds towards the sun: after both are placed)
   if (SHEEN_RICH) dapplePut();      // (the dapple and the clouds' shadows on the ground: after the clouds are placed)
   splash?.update(mode === 'drive' && !watch?.active ? car : null, world, dt);
   if (plunges !== splash) plunges?.update(null, world, dt);

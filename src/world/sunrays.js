@@ -96,8 +96,9 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   const MAX = tight ? 90 : phone ? 120 : 240;
   // (a phone's woods have no shade of the trees, so a ray stands against lit ground and wants more light to show)
   const GAIN = phone ? 2.2 : 1;
-  // (the clouds' beams in the first CM slots, the trees' after them: see cloudBeams)
-  const CM = phone ? 10 : 24, ALL = MAX + CM;
+  // (the clouds' beams in the first CM slots, the medium mist's in the MM after them, the trees' after those: see
+  // cloudBeams and mistBeams)
+  const CM = phone ? 10 : 24, MM = phone ? 6 : 12, HEAD = CM + MM, ALL = MAX + HEAD;
   const corner = new Float32Array(ALL * 8), idx = new Uint16Array(ALL * 6);
   for (let i = 0; i < ALL; i++) {
     corner.set([-1, 0, 1, 0, 1, 1, -1, 1], i * 8);
@@ -299,7 +300,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     const now = clock(), next = new Map();
     const put = (b, cc, o, born, gone) => {
       for (let v = 0; v < 4; v++) {
-        const s0 = (CM + b) * 4 + v;
+        const s0 = (HEAD + b) * 4 + v;
         pos[s0 * 3] = cc[o + 1]; pos[s0 * 3 + 1] = cc[o + 2]; pos[s0 * 3 + 2] = cc[o + 3];
         ray[s0 * 4] = cc[o + 4]; ray[s0 * 4 + 1] = cc[o + 5]; ray[s0 * 4 + 2] = cc[o + 6]; ray[s0 * 4 + 3] = cc[o + 7];
         life[s0 * 2] = born; life[s0 * 2 + 1] = gone;
@@ -325,7 +326,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     P.clearUpdateRanges(); R.clearUpdateRanges(); L.clearUpdateRanges();
     P.needsUpdate = true; R.needsUpdate = true; L.needsUpdate = true; whole = true;
     treeN = Math.max(1, m);
-    g.setDrawRange(0, (CM + treeN) * 6);
+    g.setDrawRange(0, (HEAD + treeN) * 6);
   }
 
   // (a gathering's set kept for its cell)
@@ -408,7 +409,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     }
     return back;
   }
-  function cloudBeams(sc, camera) {
+  function cloudBeams(sc, camera, mm) {
     let m = 0;
     const now = performance.now(), dt = tBeam ? Math.min(0.1, Math.max(0, (now - tBeam) / 1000)) : 0;
     tBeam = now;
@@ -486,17 +487,77 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         }
       }
     } else if (glow) { glow.fill(0); held.fill(0); }
-    if (m || cloudN) {
-      const n = Math.max(m, cloudN);
+    const mm0 = mistN, mn = mistBeams(mm, camera, dt);
+    if (m || cloudN || mn || mm0) {
       // (beams no longer wanted keep strength 0: the program puts them off screen)
       for (let b = m; b < cloudN; b++) for (let v = 0; v < 4; v++) ray[(b * 4 + v) * 4 + 2] = 0;
-      // (only the clouds' part, unless a gathering sent all this frame: then all of it, as it asked)
+      for (let b = CM + mn; b < CM + mm0; b++) for (let v = 0; v < 4; v++) ray[(b * 4 + v) * 4 + 2] = 0;
+      // (only the clouds' and the mist's part, unless a gathering sent all this frame: then all of it, as it asked)
+      const n = mn || mm0 ? CM + Math.max(mn, mm0) : Math.max(m, cloudN);
       if (!whole) { P.clearUpdateRanges(); R.clearUpdateRanges(); P.addUpdateRange(0, n * 12); R.addUpdateRange(0, n * 16); }
       P.needsUpdate = true; R.needsUpdate = true;
-      cloudN = m;
-      g.setDrawRange(0, (CM + treeN) * 6);
+      cloudN = m; mistN = mn;
+      g.setDrawRange(0, (HEAD + treeN) * 6);
     }
     whole = false;
+  }
+
+  // Beams under the medium mist (Martin, 18 Dec 2026: "is it possible if cheap to add sun rays also to medium mist?
+  // optimized fro such medium mist settings as in pic": MEDIUM MIST 0.2, FLOOR 20, HEIGHT MIX 1.2, SIZE 3, patches of
+  // some 12 to 28 m floating 4 to 45 m up round the camera): as the clouds' beams, two from the underside of each of the
+  // patches whose way from the camera lies nearest the sun's, down along the light to the ground, each patch's easing in
+  // over 1.5 s and out over 1. Trees' kind (their slider, SUN RAYS, and their near fade), put again each frame as the
+  // patches drift: MM beams, a few hundred bytes. mm: the medium mist (src/world/groundmist.js) as placed this frame.
+  let mGlow = null, mistN = 0;
+  const mPick = new Int32Array(Math.max(1, MM >> 1)), mScore = new Float32Array(Math.max(1, MM >> 1));
+  function mistBeams(mm, camera, dt) {
+    if (!mm || !mm.mesh.visible || !mesh.visible || amount <= 0 || mm.lift < 3) { if (mGlow) mGlow.fill(0); return 0; }
+    const inst = mm.inst, shape = mm.shape, low = mm.low, n = mm.count, c = camera.position;
+    if (!mGlow || mGlow.length < inst.length / 4) mGlow = new Float32Array(inst.length / 4);
+    const sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, sinE = Math.max(0.15, sy), KM = mPick.length;
+    // (the KM patches nearest the sun's way that show, by how much: a small sorted list)
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 4, a = inst[o + 3];
+      if (a <= 0.05) continue;
+      const H = shape[o + 1], dx = inst[o] - c.x, dy = inst[o + 1] + H * 0.4 - c.y, dz = inst[o + 2] - c.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, mu = (dx * sx + dy * sy + dz * sz) / d;
+      // (over the camera only: a patch at its level or under it has its beam below the eye, on the ground before it)
+      if (mu < 0.6 || inst[o + 1] - low[i] < 3 || dy < 2) continue;
+      const s0 = (mu - 0.6) * a;
+      let j = Math.min(k, KM - 1);
+      if (k >= KM && s0 <= mScore[j]) continue;
+      while (j > 0 && mScore[j - 1] < s0) { mScore[j] = mScore[j - 1]; mPick[j] = mPick[j - 1]; j--; }
+      mScore[j] = s0; mPick[j] = i;
+      if (k < KM) k++;
+    }
+    // (each patch's glow towards its aim: in over 1.5 s, out over 1)
+    for (let i = 0; i < n; i++) {
+      let w = false;
+      for (let b = 0; b < k; b++) if (mPick[b] === i) { w = true; break; }
+      mGlow[i] = w ? Math.min(1, mGlow[i] + dt / 1.5) : Math.max(0, mGlow[i] - dt);
+    }
+    let m = 0;
+    for (let i = 0; i < n && m < MM; i++) {
+      const gl0 = mGlow[i], o = i * 4;
+      if (gl0 <= 0 || inst[o + 3] <= 0.01) continue;
+      const W = shape[o], H = shape[o + 1], seed = shape[o + 2], gl = ease(gl0);
+      const dx = inst[o] - c.x, dz = inst[o + 2] - c.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l;
+      // (out of the patch's thick lower part, a third of its height up, coming in by its underside)
+      const y = inst[o + 1] + H * 0.3, fadeM = Math.max(2, Math.min(12, (H * 0.3) / sinE));
+      const len = ((y - low[i]) / sinE) * (0.3 + 0.7 * gl), strength = 0.3 * Math.min(1, 0.4 + mm.amount * 3) * Math.min(1, inst[o + 3] * 2.5) * gl;      // (a faint mist's beams fainter: none bright under a sheet hardly seen)
+      for (let e = 0; e < 2 && m < MM; e++) {
+        const side = (e - 0.5) * W * (0.3 + 0.15 * ((seed * (7 + e * 5)) % 1));
+        const v0 = (CM + m) * 4;
+        for (let v = 0; v < 4; v++) {
+          const p = (v0 + v) * 3, r = (v0 + v) * 4;
+          pos[p] = inst[o] + rx * side; pos[p + 1] = y; pos[p + 2] = inst[o + 2] + rz * side;
+          ray[r] = len; ray[r + 1] = Math.min(3, Math.max(1, W * 0.06)); ray[r + 2] = strength; ray[r + 3] = Math.round(fadeM) + ((seed * 13 + e * 0.37) % 1) * 0.999;
+        }
+        m++;
+      }
+    }
+    return m;
   }
 
   return {

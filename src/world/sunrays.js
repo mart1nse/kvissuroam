@@ -184,10 +184,14 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       }
       return n;
     };
-    // (how far up towards the sun from the gap the way still runs through another tree's crown, 0 if it does not)
+    // (how far up towards the sun from the gap the way still runs through another tree's crown, 0 if it does not; only
+    // as far as it runs through crowns with no more than one 2 m step of air between them: Martin, 18 Dec 2026, on
+    // Emajõe tänav, a ray "from thin air" over a row of trees, "it appears to be a tree shadow". A beam went up to the
+    // last crown found within 26 m along the sun's way, across the open air between, which stood in the sky as a column)
     const canopyUp = (x, y, z, ux, uy, uz, self) => {
       let last = 0;
       for (let t = 2; t <= UP * 1.6; t += 2) {
+        if (t - last > 4) break;
         const px = x + ux * t, py = y + uy * t, pz = z + uz * t;
         const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8);
         let hit = false;

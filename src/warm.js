@@ -86,6 +86,10 @@ const held = new Map();        // object -> the layers it is drawn in (0 while h
 const since = new WeakMap();   // object -> when it was held
 const fresh = [];              // held objects in the order they came
 let stage = null;              // the batch being made ready: { list, mats, tex, k, t0, shown }
+// what the last tick did, for a hitch named "building (warmer)" (Martin, 18 Dec 2026, his Xiaomi up Jakobi tõus: "the
+// longest: 250 ms building (warmer), 242 ms building (warmer)" said nothing of which of its steps): main.js reads it
+let did = '';
+const nameOf = (o) => { const names = []; for (let q = o; q && names.length < 3; q = q.parent) if (q.name) names.push(q.name); return names.join(' < '); };
 const now = () => performance.now();
 const DRAWN = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
 const attached = (o) => { for (let p = o; p; p = p.parent) if (p === scene) return true; return false; };
@@ -184,6 +188,41 @@ function texturesOf(list) {
 // made ahead, a program a step in the work queue (each step a frame of its own while somebody drives, all
 // at once behind the menu), so a new car or a new shadow setting is let into the picture only after it.
 const firstUsed = new WeakSet();
+// What is built while nobody drives (behind the menu, the loading bar, a jump across the map) is shown at once, not
+// held, and its shaders were built when it was first drawn: for what stood out of the camera's view, out on the road
+// (the drawn drive of 18 Dec 2026 from the Toomemägi start as a phone: the far parked cars, a kind of tree and its
+// shadow, 100 ms and more each on a phone). So it is listed as it comes and its programs are made and first used
+// then, the shadow pass's too: by main.js while somebody is in DRIVE and nobody watches the road (a jump, the loading
+// bar, GETTING READY), not in the garage, which is to stay usable at once (#1912); what the garage built waits for DRIVE.
+const unready = [];
+function readyUnseen() {
+  if (!unready.length || !renderer) return;
+  const list = unready.splice(0).filter(attached);
+  if (!list.length) return;
+  let mats = [];
+  try { mats = [...renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const o of list) o.traverse(f); } }, camera, scene)]; } catch (err) { console.warn(err); }
+  try { mats.push(...shadowPrograms(list)); } catch (err) { console.warn(err); }
+  firstUse(mats);
+}
+// A marker in the graphics commands after the new programs' building (a WebGL2 fence), and whether the browser has got
+// past it. Martin, 18 Dec 2026, his Xiaomi up Jakobi tõus after a start: "the longest: 250 ms building (warmer), 242 ms
+// building (warmer), 191 ms building (warmer)", and on Baeri the same morning 216, 208, 192, with the warmer's steps
+// already kept small (#2097). A test drive here shows no such step, because this machine builds a program in a few ms.
+// On a phone the browser's graphics process builds each new program in turn, 100 ms and more for one of the richer
+// look's; and every question to it about a program (is it done? where are its uniforms?) waits until that process has
+// worked through everything asked of it before, all the programs of the stage included. So the warmer asked "is it
+// done?" right after asking for three programs and stood still until all three were built: one stop of 200 to 250 ms.
+// Whether the browser is past a fence it answers without that wait (WebGL2 says its state changes only between two of
+// the page's tasks, so the browser keeps it at hand), so the warmer waits for the marker frame by frame, and asks about
+// the programs only once the building is behind it, which is then a quick answer. The 4 s limit as for the shaders.
+const SIGNALED = 0x9119;
+function marker() {
+  try { const gl = renderer.getContext(); if (!gl.fenceSync) return null; const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return f; } catch { return null; }
+}
+function passed(f) {
+  try { return renderer.getContext().getSyncParameter(f, 0x9114 /* SYNC_STATUS */) === SIGNALED; } catch { return true; }
+}
+function dropMarker(f) { try { renderer.getContext().deleteSync(f); } catch { /* gone with the context */ } }
 function programsOf(mats) {
   const out = [];
   for (const m of mats) {
@@ -303,9 +342,16 @@ export const warm = {
     const reset = st.reset;
     st.reset = () => { boundProg = null; return reset(); };
     const add = THREE.Object3D.prototype.add;
+    // (and whatever is added anywhere has its see-through two-sided sheets turned to one go at once, src/still.js: what was
+    // built behind the menu or the loading bar is not held, and onePass's round of the scene came to some of it only after
+    // its first drawing, out on the road, which then built the two goes' programs there and then. Martin, 18 Dec 2026, up
+    // Jakobi tõus; a drawn drive from the Toomemägi start as a phone: the tennis court's netting, the lawns' soft edges
+    // and their glass, a sign, ten programs built in drawings in the first 400 m, each 100 ms and more on a phone)
     THREE.Object3D.prototype.add = function (...objs) {
       add.apply(this, objs);
+      for (const o of objs) if (o && o.isObject3D) onePassOf(o);
       if (depth > 0 && jobs.live && attached(this)) for (const o of objs) if (o && o.isObject3D) hold(o);
+      else if (!jobs.live && attached(this) && unready.length < 20000) for (const o of objs) if (o && o.isObject3D) unready.push(o);
       return this;
     };
   },
@@ -321,9 +367,13 @@ export const warm = {
   },
   // the shadow pass's programs for these things, asked for now: their depth materials, for firstUse
   shadows(roots) { return shadowPrograms(roots); },
+  // the programs of what was built while nobody drove, made now (see readyUnseen): only where nobody watches the road
+  readyUnseen() { if (!off) readyUnseen(); },
   // what `fn` adds to the scene is held back until it is ready to be drawn
   scope(fn) { depth++; try { return fn(); } finally { depth--; } },
   get waiting() { return held.size; },
+  // what the last tick did, in words ('' when nothing much): for the hitch line
+  get did() { return did; },
   // how long the oldest thing still held back has been waiting, in ms (0 with nothing held)
   get waited() { const o = stage ? stage.list[stage.shown] : fresh[0]; return o ? now() - (since.get(o) || now()) : 0; },
   get state() { return { held: held.size, fresh: fresh.length, stage: stage && { n: stage.list.length, mats: stage.mats.length, tex: stage.tex ? stage.tex.length : -1, k: stage.k, shown: stage.shown, ms: Math.round(now() - stage.t0) } }; },
@@ -339,6 +389,7 @@ export const warm = {
   // everything into the picture at once (nobody is watching the road: the menu, a jump across the map)
   flush() {
     if (!paced) useFirsts(Infinity);
+    if (stage?.fence) { dropMarker(stage.fence); stage.fence = null; }
     if (!held.size) return;
     for (const o of [...held.keys()]) show(o);
     fresh.length = 0; stage = null;
@@ -348,23 +399,31 @@ export const warm = {
   // are per frame, and an old computer at 10 frames a second would otherwise need six times as long by the
   // clock, with the street empty meanwhile.
   tick(k = 1) {
+    did = '';
     if (off) return;
     if (fading.length) fadeTick();
     k = Math.max(1, Math.min(32, k));
     if (!jobs.live) { if (paced) useFirsts(2 * k); this.flush(); return; }
-    if (firsts.length) { useFirsts(2 * k); if (firsts.length) return; }
+    if (firsts.length) { const n = firsts.length, p = firsts[0][0]; useFirsts(2 * k); did = `first use of ${n - firsts.length} ${n - firsts.length === 1 ? 'shader' : 'shaders'} (${p.name || String(p.cacheKey).split(',')[0]})`; if (firsts.length) return; }
     if (!stage) {
       if (!fresh.length) return;
       const list = fresh.splice(0, Math.round(40 * k)).filter((o) => { if (attached(o)) return true; show(o); return false; });
       if (!list.length) return;
       let mats = [];
+      const progs0 = renderer.info.programs?.length ?? 0;
       for (const o of list) onePassOf(o);
       try { mats = [...renderer.compile({ traverseVisible() {}, traverse: (f) => { for (const o of list) f(o); } }, camera, scene)]; } catch (err) { console.warn(err); }
       try { mats.push(...shadowPrograms(list)); } catch (err) { console.warn(err); }      // (and their shadows' programs)
-      stage = { list, mats, tex: null, k: 0, t0: now(), shown: 0 };
+      const made = (renderer.info.programs?.length ?? 0) - progs0;
+      stage = { list, mats, tex: null, k: 0, t0: now(), shown: 0, fence: made > 0 ? marker() : null };
+      did = `${list.length} things made ready, ${made} new ${made === 1 ? 'shader' : 'shaders'}`;
       return;
     }
     const S = stage;
+    if (S.fence) {                                         // the browser not through the new shaders' building yet: wait (see marker)
+      if (!passed(S.fence) && now() - S.t0 < (k > 8 ? 1000 : 4000)) return;
+      dropMarker(S.fence); S.fence = null;
+    }
     if (S.mats.length) {                                   // shaders still compiling: wait (4 s at most, 1 s when in a hurry)
       if (!S.all) S.all = S.mats;
       S.mats = S.mats.filter((m) => { const p = renderer.properties.get(m).currentProgram; return p && p.isReady && !p.isReady(); });
@@ -385,23 +444,27 @@ export const warm = {
       // picture together were 1.5 to 2.5 megapixels in one frame)
       if (jobs.sentPx > 3e5 && k < 4) return;
       const f0 = now();
+      let n = 0, most = null, mostMs = 0;
       for (let px = 0; S.k < S.tex.length && px < 1.5e6 * k && (px === 0 || now() - f0 < 4 * k); S.k++) {
         const t = S.tex[S.k];
         px += (t.image.width || 0) * (t.image.height || 0);
         const s0 = now();
         try { send(t); } catch (err) { console.warn(err); }
+        n++; if (now() - s0 >= mostMs) { mostMs = now() - s0; most = t; }
         // (a picture that took long to send is noted with the queue's slow steps, for tools/freeze-profile.cjs)
         if (now() - s0 > 20) jobs.note(`picture ${t.image.width}x${t.image.height}${t.name ? ' ' + t.name : ''}${t.isCanvasTexture ? ' (painted)' : ` (${t.image.constructor?.name})`}${where(t)}`, Math.round(now() - s0));
       }
+      if (most) did = `${n} ${n === 1 ? 'picture' : 'pictures'}, the longest ${most.image.width}x${most.image.height}${most.name ? ' ' + most.name : ''}${where(most)}`;
       return;
     }
+    let shownNow = 0, heavy = null, heavyMB = 0, mbNow = 0;
     for (let mb = 0; S.shown < S.list.length && mb < modelMB * k; S.shown++) {      // into the picture: about 3 MB of model a frame (modelMB)
       const o = S.list[S.shown];
       // (a model bigger than that by itself, a map square's houses in one piece of 8 to 10 MB: its buffers go ahead a
       // frame each, and it is let in after them; it came into the picture whole, 11 MB in one frame, Tallinn 29 Nov 2026)
       if (sendBuf && big(o) && mb === 0) {
         if (!S.bufs) S.bufs = buffersOf(o);
-        if (S.bufs.length) { const [pos, name, a, idx] = S.bufs.shift(); try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); } return; }
+        if (S.bufs.length) { const [pos, name, a, idx] = S.bufs.shift(); try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); } did = `a buffer of ${(arrOf(a || idx)?.byteLength / 1048576 || 0).toFixed(1)} MB of ${nameOf(o) || 'a big model'}`; return; }
         S.bufs = null;
       } else if (sendBuf && big(o)) break;
       const ahead = sendBuf ? aheadOf(o) : null;
@@ -422,7 +485,9 @@ export const warm = {
         sent.add(o.geometry);
       } else mb += weight(o);
       show(o, true);
+      shownNow++; if (mb - mbNow >= heavyMB) { heavyMB = mb - mbNow; heavy = o; } mbNow = mb;
     }
+    if (shownNow) did = `${shownNow} into the picture, ${mbNow.toFixed(1)} MB, the most ${heavyMB.toFixed(1)} MB ${nameOf(heavy) || heavy.type}`;
     if (S.shown >= S.list.length) stage = null;
   },
 };

@@ -197,7 +197,16 @@ const HOOK = { fade: false, back: false, lift: false, road: 0, roadCut: false, d
 //    coat's own share is in three.js: the road then reads as a picture in the paint, not as a grey veil over it (on a
 //    real car a mirror is never paint plus picture). `?rroadcut=0` without.
 // `?carroad=0` none of it.
-export const CAR_ROAD = { k: { value: 2.5 }, at: { value: new THREE.Vector4(0, 1e5, 0, 1e5) }, was: { value: new THREE.Vector4(0, 1e5, 0, 1e5) } };
+// k is four gains since the same day (Martin, of the back: "whoa looks really good ... what would it take to broaden
+// this to othe rbody parts?", then "lets do it yes. howeever the rear boot lid and othe parts that ar not vertical but
+// move from a slight angle to fully horizontal (like the boot lid and roof and sloping rear window) - any ideas how to
+// make trees and sky and whatever is then mirrord from there a bit stronger?"):
+//  x the back's road (`rroad`, REAR ROAD MIRROR), y the sides' road below the waist, doors, sills and skirts (`sroad`,
+//  SIDE ROAD MIRROR), z the front's road, bumper and nose (`froad`, FRONT ROAD MIRROR), each over a ray going down;
+//  w the trees and sky a surface that faces up sees (the boot lid, the roof, a sloping rear window, the bonnet), over a
+//  ray going up (`topsky`, TOP SKY MIRROR). The cut takes each from the paint under it, so a brighter sky on the roof
+//  reads as the picture standing in the coat, not as a paler roof. 1 is as before for each.
+export const CAR_ROAD = { k: { value: new THREE.Vector4(2.5, 2, 2, 1.6) }, at: { value: new THREE.Vector4(0, 1e5, 0, 1e5) }, was: { value: new THREE.Vector4(0, 1e5, 0, 1e5) } };
 // The clear coat's lift where the sun's shadow is off (Martin, 17 Dec 2026, of the paint on the lower graphics levels:
 // "yep, the boost would help"): with no shadow the car stands in the sun's full light everywhere, which lights the dark
 // paint and drowns what it mirrors; on the rungs with the shadow it is often in a tree's shade. 1 as before; applyFx
@@ -625,7 +634,7 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
   if (back) HOOK.back = true;
   HOOK.road = road | 0; HOOK.roadCut = road > 0 && cut; HOOK.dapple = dapple;
   physHook();
-  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n#ifdef CAR_ROAD\nuniform float carRoad;\nuniform vec4 carRoadAt;\nuniform vec4 carRoadWas;\n#endif\n';
+  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n#ifdef CAR_ROAD\nuniform vec4 carRoad;\nuniform vec4 carRoadAt;\nuniform vec4 carRoadWas;\n#endif\n';
   if (road > 1) {
     // (the way the picture is read for a ray that goes down: from where it was taken to where the ray meets the ground)
     const TURN = 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );';
@@ -708,7 +717,13 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 		// (the road a surface on the back sees, a ray from it going down, carRoad times: CAR_ROAD)
 		#ifdef CAR_ROAD
 			vec3 carRw = transformDirectionByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
-			float carG = 1.0 + ( carRoad - 1.0 ) * carRear * smoothstep( 0.0, 0.12, - carRw.y );
+			float carDn = smoothstep( 0.0, 0.12, - carRw.y );
+			// (the sides below the waist: upright or leaning out at the foot; the front: what faces forward; the top:
+			// what faces up, from a slight slope to flat, seeing the trees and the sky)
+			float carLowSide = smoothstep( 0.5, 0.8, abs( carN.x ) ) * ( 1.0 - smoothstep( 0.1, 0.3, carN.y ) );
+			float carFront = smoothstep( 0.15, 0.7, - carN.z );
+			float carTop = smoothstep( 0.22, 0.55, carN.y ) * smoothstep( 0.0, 0.12, carRw.y );
+			float carG = 1.0 + ( ( carRoad.x - 1.0 ) * carRear + ( carRoad.y - 1.0 ) * carLowSide + ( carRoad.z - 1.0 ) * carFront ) * carDn + ( carRoad.w - 1.0 ) * carTop;
 		#else
 			float carG = 1.0;
 		#endif

@@ -1352,6 +1352,7 @@ export function createTerrain(world, renderer, opts) {
           top.matrixAutoUpdate = false;
           top.userData.sharpGround = sharp;
           group.add(top);
+          occlude(top);                              // (a bridge's span may stand over the tile's box: a box of its own)
           mesh.userData.deck = top;
         }
         // raised pavements on top of the ground (world.addBump with a top): the same look, 10 cm up
@@ -1369,6 +1370,7 @@ export function createTerrain(world, renderer, opts) {
           km.matrixAutoUpdate = false;
           km.userData.sharpGround = sharp;
           group.add(km);
+          occlude(km, mesh);                         // (10 cm over the tile: inside its box)
           mesh.userData.kerb = km;
         }
         const ch = { seg, B: 1, url: `${BASE}${id}.jpg`, topUrl: topRect ? `${BASE}top/${id}.jpg` : null, top: null, xurl: xSet.has(id) ? `${BASE}x/${id}.jpg` : null, matX: null, xstate: 'none', mesh, sector: s, mask: null, matHi: null, state: 'low', cx: x0 + tile / 2, cz: z0 + tile / 2, gone: false };

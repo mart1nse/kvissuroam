@@ -408,7 +408,12 @@ export const warm = {
       if (ahead) {
         let all = true;
         for (const [pos, name, a, idx] of ahead) {
-          const n = (a || idx).array.byteLength / 1048576;
+          // (gone already: an earlier buffer of the list sent it with itself, the corners go with every one, and a model
+          // whose own copy is let go once on the card has none left to read; cardonly.js, parked.js, lapline.js. Read
+          // as it stood, its null threw out of the frame: "reading 'byteLength'", 18 Dec 2026)
+          const arr = arrOf(a || idx);
+          if (!arr) { sentAttr.add(a || idx); continue; }
+          const n = arr.byteLength / 1048576;
           if (mb > 0 && mb + n > modelMB * k) { all = false; break; }
           try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); }
           sentAttr.add(a || idx); mb += n;

@@ -631,7 +631,7 @@ skipHidden(scene);                // hidden places are not walked every frame (s
 scene.fog = new THREE.Fog(FOG_COLOR, 420, 2800);
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.3, quality.far);
 // (what builds itself during a drive is made ready for the graphics card before it is shown: src/warm.js; ?warm=0 for the old way)
-warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer });
+warmer.init(renderer, scene, camera, { on: params.get('warm') !== '0', send: sendTex, sendBuffer, modelMB: isTouch && params.get('phonemb') !== '3' ? 1.5 : 3 });
 // the scene as it goes to the screen: through the picture's finish where there is one (src/look.js)
 const drawScene = () => { if (look) look.render(scene, camera); else renderer.render(scene, camera); };
 let fxReflect = false, mirrorLite = 1, mirrorHeld = false;      // the graphics level has room for the car's reflections of the place (applyFx; src/reflect.js)
@@ -2489,11 +2489,13 @@ async function boot() {
       yield; if (!here()) return;
       s.low = buildLow(s);
       if (s.low) scene.add(s.low);
+      yield; if (!here()) return;                     // (a step each: the hitch line named 'sector' on a phone, 18 Dec 2026)
       s.marks = buildMarks(s);
       if (s.marks) scene.add(s.marks);
       yield; if (!here()) return;
       s.walls = buildWalls(s);
       if (s.walls) scene.add(s.walls);
+      yield; if (!here()) return;
       s.decks = buildDeckBodies(world, s);
       if (s.decks) scene.add(s.decks);
       yield; if (!here()) return;

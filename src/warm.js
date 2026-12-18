@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { jobs } from './jobs.js';
 import { onePassOf } from './still.js';
 
-let renderer = null, scene = null, camera = null, depth = 0, off = false, send = null, sendBuf = null;
+let renderer = null, scene = null, camera = null, depth = 0, off = false, send = null, sendBuf = null, modelMB = 3;
 
 // ---- A short fade as a thing comes into the picture (Martin, 16 Dec 2026: "if i drive and the elements are brought in -
 // would it be possible that they appear with a very short fade? ... but only if it does not cost anything").
@@ -293,8 +293,10 @@ function shadowPrograms(roots) {
 export const warm = {
   // send(texture): puts a picture on the graphics card
   // sendBuffer(position, name, attribute, index): puts one buffer of a model on the graphics card (main.js sendBuffer)
-  init(r, s, c, { on = true, send: f = null, sendBuffer = null } = {}) {
-    renderer = r; scene = s; camera = c; off = !on; send = f || ((t) => renderer.initTexture(t)); sendBuf = sendBuffer;
+  // modelMB: megabytes of model let into the picture in a frame of 16.7 ms (a phone 1.5: held at 30 a second it let in
+  // 6 MB a frame, inside the drawing that first showed them; the night of 17 Dec 2026)
+  init(r, s, c, { on = true, send: f = null, sendBuffer = null, modelMB: mm = 3 } = {}) {
+    renderer = r; scene = s; camera = c; off = !on; send = f || ((t) => renderer.initTexture(t)); sendBuf = sendBuffer; modelMB = mm;
     if (off) return;
     const st = r.state, use = st.useProgram;
     st.useProgram = (prog) => { boundProg = prog; return use(prog); };
@@ -393,7 +395,7 @@ export const warm = {
       }
       return;
     }
-    for (let mb = 0; S.shown < S.list.length && mb < 3 * k; S.shown++) {      // into the picture: about 3 MB of model a frame
+    for (let mb = 0; S.shown < S.list.length && mb < modelMB * k; S.shown++) {      // into the picture: about 3 MB of model a frame (modelMB)
       const o = S.list[S.shown];
       // (a model bigger than that by itself, a map square's houses in one piece of 8 to 10 MB: its buffers go ahead a
       // frame each, and it is let in after them; it came into the picture whole, 11 MB in one frame, Tallinn 29 Nov 2026)
@@ -407,7 +409,7 @@ export const warm = {
         let all = true;
         for (const [pos, name, a, idx] of ahead) {
           const n = (a || idx).array.byteLength / 1048576;
-          if (mb > 0 && mb + n > 3 * k) { all = false; break; }
+          if (mb > 0 && mb + n > modelMB * k) { all = false; break; }
           try { sendBuf(pos, name, a, idx); } catch (err) { console.warn(err); }
           sentAttr.add(a || idx); mb += n;
         }

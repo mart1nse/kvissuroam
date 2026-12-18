@@ -486,8 +486,11 @@ export function clipSoup(soup, fn) {
 }
 
 // Nearest ray hit against a soup (brute force). Returns { t, p:[x,y,z], n:[x,y,z] } or null.
+// The hit's normal is worked out in a function of its own (`rayHit`), and both lists are read before the loop: the
+// loop is compiled while it runs (on-stack), and lines after it that had never run had no type feedback, so V8 threw
+// the compiled code out at the first hit, 58 times on a lap (`node tools/fast-code.cjs`, 18 Dec 2026).
 export function raycast(soup, o, d) {
-  const P = soup.p; let best = null, bt = Infinity, bu = 0, bv = 0, bi = -1;
+  const P = soup.p, N = soup.n; let bt = Infinity, bu = 0, bv = 0, bi = -1;
   for (let i = 0; i < P.length; i += 9) {
     const e1x = P[i + 3] - P[i], e1y = P[i + 4] - P[i + 1], e1z = P[i + 5] - P[i + 2];
     const e2x = P[i + 6] - P[i], e2y = P[i + 7] - P[i + 1], e2z = P[i + 8] - P[i + 2];
@@ -503,12 +506,15 @@ export function raycast(soup, o, d) {
     const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
     if (t > 1e-6 && t < bt) { bt = t; bu = u; bv = v; bi = i; }
   }
-  if (bi < 0) return null;
-  const N = soup.n, w = 1 - bu - bv, n = [0, 0, 0];
-  for (let k = 0; k < 3; k++) n[k] = N[bi + k] * w + N[bi + 3 + k] * bu + N[bi + 6 + k] * bv;
-  const l = Math.hypot(...n) || 1;
-  best = { t: bt, p: [o[0] + d[0] * bt, o[1] + d[1] * bt, o[2] + d[2] * bt], n: n.map((x) => x / l) };
-  return best;
+  return bi < 0 ? null : rayHit(N, bi, bu, bv, bt, o, d);
+}
+function rayHit(N, bi, bu, bv, bt, o, d) {
+  const w = 1 - bu - bv;
+  const nx = N[bi] * w + N[bi + 3] * bu + N[bi + 6] * bv;
+  const ny = N[bi + 1] * w + N[bi + 4] * bu + N[bi + 7] * bv;
+  const nz = N[bi + 2] * w + N[bi + 5] * bu + N[bi + 8] * bv;
+  const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+  return { t: bt, p: [o[0] + d[0] * bt, o[1] + d[1] * bt, o[2] + d[2] * bt], n: [nx / l, ny / l, nz / l] };
 }
 // convenience probes on a body soup
 export const probe = (soup) => ({

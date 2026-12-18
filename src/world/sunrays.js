@@ -161,11 +161,16 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   };
   const hash = (x, z, k) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
 
+  // (a tree's record has its crown's WIDTH, the scale of a model about 1.1 to 1.8 of it wide tip to tip: its leafy body's
+  // radius is some 0.6 of the width. Taken as the radius until 18 Dec 2026, every crown was half as wide again as
+  // drawn, so a gap "at the crown's edge" stood up to two crown radii out in the open air: Martin's ray on Emajõe
+  // tänav "from thin air", a garden tree's beam over the street)
+  const CROWN_R = 0.6;
   function* gather(world, cx, cz, sx, sy, sz, cellKey) {
     const tx = [], ty = [], tz = [], th = [], tr = [];
     world.treesNear(cx, cz, REACH + 12, (s, i) => {
       const o = i * 6, r = s.trees;
-      tx.push(r[o]); ty.push(r[o + 1]); tz.push(r[o + 2]); th.push(r[o + 3]); tr.push(Math.max(1.2, r[o + 4]));
+      tx.push(r[o]); ty.push(r[o + 1]); tz.push(r[o + 2]); th.push(r[o + 3]); tr.push(Math.max(1.2, r[o + 4] * CROWN_R));
     });
     yield;
     // (a grid of 8 m cells of the trees, for their neighbours)
@@ -205,6 +210,25 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         if (hit) last = t;
       }
       return last ? Math.min(UP * 1.6, last + 2) : 0;
+    };
+    // (how far down along the light from a beam's top it still runs over the wood: a tree's stem within its crown's
+    // radius and 2 m, with no more than one 2 m step of open ground between. Martin, 18 Dec 2026, the third look at the
+    // ray on Emajõe tänav, with SUN RAYS on and off: a garden tree's beam went on 30 m over the wall and the street
+    // towards the camera, lit air with nothing shaded beside it, and stood against the sky at the street's end)
+    const overWood = (x, z, dx, dz, full) => {
+      let last = 0;
+      for (let t = 2; t < full; t += 2) {
+        if (t - last > 4) break;
+        const px = x + dx * t, pz = z + dz * t;
+        const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8);
+        let hit = false;
+        for (let c = c0 - 1; c <= c0 + 1 && !hit; c++) for (let rr = r0 - 1; rr <= r0 + 1 && !hit; rr++) {
+          const l = cell.get(key(c, rr)); if (!l) continue;
+          for (const j of l) if ((tx[j] - px) ** 2 + (tz[j] - pz) ** 2 < (tr[j] + 2) ** 2) { hit = true; break; }
+        }
+        if (hit) last = t;
+      }
+      return last;
     };
     const sinE = Math.max(0.15, sy), cand = [];
     for (let i = 0; i < tx.length; i++) {
@@ -247,7 +271,10 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         x0 = gx - sx * t; y0 = gy - sy * t; z0 = gz - sz * t; fadeM = 4;
         if (y0 < ty[i] + 3) continue;
       }
-      const len = (y0 - ty[i]) / sinE + 1;
+      // (and only as far as it runs over the wood, the end coming in over its last tenth)
+      const full = (y0 - ty[i]) / sinE + 1, way = overWood(x0, z0, -sx, -sz, full);
+      const len = Math.min(full, way + 4);
+      if (len < 8) continue;
       cand.push(dc, x0, y0, z0, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), (0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0)) * dense, fadeM + Math.min(0.999, hash(tx[i], tz[i], 7 + h0)));
       }
     }

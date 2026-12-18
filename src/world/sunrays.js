@@ -383,7 +383,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     if (sc && !glow) { const N = sc.count; glow = new Float32Array(N); score = new Float32Array(N); want = new Uint8Array(N); held = new Uint8Array(N); lone = new Float32Array(N); }
     if (mesh.visible && sc && sc.mesh.visible) {
       const inst = sc.inst, shape = sc.shape, ids = sc.ids, c = camera.position, sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, gy = sc.ground;
-      const sinE = Math.max(0.15, sy), shown = sc.shown;
+      const sinE = Math.max(0.15, sy), shown = sc.shown, far = sc.far || 600;
       // (the K clouds nearest the sun's way, by how much they would show: a small sorted list, no array made)
       let k = 0;
       score.fill(0);
@@ -395,7 +395,13 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         // (alone in the sky a third, in a bank whole; seen from over its middle a fifth)
         const ln = 0.3 + 0.7 * smoothstep01((backOf(inst, shape, shown, i, c) - 0.1) / 0.6);
         const above = smoothstep01((c.y - inst[o + 1] + H * 0.2) / (H * 0.7));
-        lone[id] = ln * (1 - 0.8 * above);
+        // (none from a cloud the camera cannot see: Martin, 18 Dec 2026, on Emajõe tänav, "One ray coming from thin air".
+        // A cloud low over the horizon stands behind the houses and trees at a street's end, or in the haze, which paints
+        // it pale into the bright sky by the sun, while its beam comes towards the camera and down in front of all of it.
+        // So a cloud's underside must stand some 3 to 8 degrees over the camera's level, and one deep in the haze gives less)
+        const hz = Math.hypot(dx, dz) || 1, rise = (inst[o + 1] - H * 0.2 - c.y) / hz;
+        const seen = smoothstep01((rise - 0.05) / 0.09) * (1 - 0.7 * smoothstep01((d / far - 0.6) / 0.5));
+        lone[id] = ln * (1 - 0.8 * above) * seen;
         const sc0 = mu * Math.min(1, inst[o + 3]) * lone[id];
         score[id] = sc0;
         if (sc0 <= 0.02) continue;
@@ -426,7 +432,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         const o = i * 4, W = shape[o], H = shape[o + 1], seed = shape[o + 2], gl = ease(gl0);
         // (across the cloud as the camera sees it: its flanks and middle, where the light comes past it)
         const dx = inst[o] - c.x, dz = inst[o + 2] - c.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l;
-        const strength = 0.5 * Math.min(1, inst[o + 3]) * Math.max(score[id], 0.55 * lone[id]) * gl;
+        const strength = 0.5 * Math.min(1, inst[o + 3]) * Math.max(score[id], 0.55 * lone[id]) * gl;      // (lone carries `seen`: an unseen cloud's beams go out with its glow)
         for (let e = 0; e < 3 && m < CM; e++) {
           const side = (e - 1) * W * (0.1 + 0.07 * ((seed * (7 + e * 5)) % 1)) + W * 0.05 * (((seed * 31) % 1) - 0.5);
           // (out of the cloud's own underside, no gap of sky between them: Martin, 17 Dec 2026, "there is the cloud, then a

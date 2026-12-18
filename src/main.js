@@ -5436,7 +5436,7 @@ let rocketOff = false, flipOff = false;   // the thrusters' buttons do nothing j
 let flipWas = false, boostWas = false;   // FLIP / BOOST held last frame (a press where it does nothing says why, once a press)
 // (Martin 27 Nov: "if a lap is ongoing, then quick small text pops up somewhere" when FLIP or X is pressed)
 const flipWhy = (w = 'FLIP') => (rocketOff ? `NO ${w} BEFORE THE START` : raceMode?.ghost ? `NO ${w} IN A RACE`
-  : stage?.running ? `NO ${w} ON STAGE` : (race?.running || velo?.running || rx?.running) ? `NO ${w} ON A TIMED LAP` : `NO ${w} ON THE TRACK`);
+  : stage?.running ? `NO ${w} ON STAGE` : (race?.running || velo?.running || (RAPLA && rx?.running)) ? `NO ${w} ON A TIMED LAP` : `NO ${w} ON THE TRACK`);
 
 // Coming back from another tab: the first frames arrive late and unevenly while the browser warms
 // up again. Don't count them as a struggling device, and ease the step size back in instead of
@@ -5836,9 +5836,10 @@ function frame(ts) {
       ctl.rocketOff = rocketOff = !!(raceMode?.holding || raceMode?.pin || stage?.phase === 'count' || stage?.pin);
       // (Rapla's KART and SUPERMOTO, Martin 18 Dec 2026: "in rapla tracks, turn off tesla boost and flip when hot lap
       // ongoing": a SUPERMOTO lap is timed too, and on either track's ground no thrust is had towards the line either,
-      // so no lap starts already boosted)
-      ctl.flipOff = flipOff = !!(raceMode?.ghost || race?.running || stage?.running || velo?.running || rx?.running
-        || (RAPLA && (race?.near || rx?.on)) || rocketOff);
+      // so no lap starts already boosted. Audru's rallycross keeps them: its board's best laps are the Rocket's, driven
+      // with them, he: "perhaps some records had used it, let it be perhaps there if yes")
+      ctl.flipOff = flipOff = !!(raceMode?.ghost || race?.running || stage?.running || velo?.running
+        || (RAPLA && (rx?.running || race?.near || rx?.on)) || rocketOff);
       ctl.boostOff = flipOff && !rocketOff;
       if (ctl.flip && !flipWas && flipOff && mode === 'drive' && !watch?.active) hud.note(flipWhy(), 1600);
       else if (ctl.boost && !boostWas && ctl.boostOff && mode === 'drive' && !watch?.active) hud.note(flipWhy('THRUST'), 1600);

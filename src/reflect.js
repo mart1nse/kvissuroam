@@ -180,7 +180,7 @@ export function fadeInto(shader, rough = 0.5) {
 
 // The one hook every physical material shares (the same function for all, so all keep one program as before): the
 // fade's two figures (envFade) and the car's own share of the mirror on its back (carFacing's `back`).
-const HOOK = { fade: false, back: false, lift: false, road: 0, roadCut: false };
+const HOOK = { fade: false, back: false, lift: false, road: 0, roadCut: false, dapple: false };
 // The road in the car's back (Martin, 18 Dec 2026, of the boot lid and the bumper: "it reflects a bit but perhaps somethig
 // can be done to bring the reflection of the actual tarmac or grass or gravel from the road more prominent?", picking
 // three of five ideas: "1 2 4"). Three things, all in the paint's own lines (carFacing below), no program, picture or
@@ -203,6 +203,13 @@ export const CAR_ROAD = { k: { value: 2.5 }, at: { value: new THREE.Vector4(0, 1
 // paint and drowns what it mirrors; on the rungs with the shadow it is often in a tree's shade. 1 as before; applyFx
 // in main.js sets it from the rung's shadow (`?carlift=0` 1 always). Read in carFacing's lines, one shared uniform.
 export const CAR_LIFT = { value: 1 };
+// The sun's dapple on the cars' paint (Martin, 18 Dec 2026: "separate sun dapple on the car and everywhere else with two
+// separate sliders?"): the ground's dapple (DAPPLE in src/world/terrain.js) given to the paint, a lit fleck with tree shade
+// round it more of the sun, warmer, and the shade there less of the sky; x its strength (the look's `cdapple`, CAR SUN
+// DAPPLE, 0 as the paint has been), y the shadow picture's 1/width in metres, z 2 m of the shadow's depth: the four reads
+// round a point count only what stands over 2 m above it towards the sun, so the car's own body is no shade round
+// itself. Set by dapplePut in main.js; a computer's alone (carFacing's `dapple`), one shared uniform, no program more.
+export const CAR_DAPPLE = { value: new THREE.Vector4() };
 function physHook() {
   THREE.MeshPhysicalMaterial.prototype.onBeforeCompile = function (shader) {
     if (HOOK.fade) {
@@ -214,6 +221,7 @@ function physHook() {
       shader.uniforms.carRoad = CAR_ROAD.k; shader.uniforms.carRoadAt = CAR_ROAD.at; shader.uniforms.carRoadWas = CAR_ROAD.was;
       shader.fragmentShader = `#define CAR_ROAD\n${HOOK.road > 1 ? '#define CAR_ROAD_AT\n#define ENV_PREV_DIR carRoadWasDir\n' : ''}${HOOK.roadCut ? '#define CAR_ROAD_CUT\n' : ''}` + shader.fragmentShader;
     }
+    if (HOOK.dapple && !this.userData.notCar) { shader.uniforms.carDapple = CAR_DAPPLE; shader.fragmentShader = '#define CAR_DAPPLE\n' + shader.fragmentShader; }
     if (HOOK.back) {
       shader.uniforms.carBack = { value: this.userData.carBack ?? 1 };
       shader.fragmentShader = '#define CAR_BACK\n' + shader.fragmentShader;
@@ -611,11 +619,11 @@ export const CAR_FACING = { side: 0.75, rear: 3, rglass: 1.667, low: 0.3 };
 // program more; false: every car alike.
 // road: CAR_ROAD above, 0 none of it, 1 the back's road mirror and the cut, 2 and the road where it really is; cut: the
 // cut (false: the paint's colour stays under the mirror as before).
-export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut = true } = CAR_FACING) {
+export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut = true, dapple = false } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
   HOOK.lift = true;
   if (back) HOOK.back = true;
-  HOOK.road = road | 0; HOOK.roadCut = road > 0 && cut;
+  HOOK.road = road | 0; HOOK.roadCut = road > 0 && cut; HOOK.dapple = dapple;
   physHook();
   C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n#ifdef CAR_ROAD\nuniform float carRoad;\nuniform vec4 carRoadAt;\nuniform vec4 carRoadWas;\n#endif\n';
   if (road > 1) {
@@ -644,6 +652,39 @@ export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut 
 	reflectedLight.indirectDiffuse *= carRoadDim;
 #endif
 `;
+  // (the sun's dapple on the paint: CAR_DAPPLE; a computer's lines alone, so a phone's programs go without them)
+  if (dapple) {
+    C.common += '\n#ifdef CAR_DAPPLE\nuniform vec4 carDapple;\n#endif\n';
+    C.lights_fragment_end += /* glsl */ `
+#if defined( PHYSICAL ) && defined( CAR_DAPPLE ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && NUM_DIR_LIGHTS > 0
+	if ( carDapple.x > 0.0 ) {
+		vec4 cdSc = vDirectionalShadowCoord[ 0 ];
+		cdSc.xyz /= cdSc.w;
+		#ifdef USE_REVERSED_DEPTH_BUFFER
+			cdSc.z += carDapple.z;
+		#else
+			cdSc.z -= carDapple.z;
+		#endif
+		if ( cdSc.x > 0.02 && cdSc.x < 0.98 && cdSc.y > 0.02 && cdSc.y < 0.98 ) {
+			float cdFull = saturate( dot( normal, directionalLights[ 0 ].direction ) ) * directionalLights[ 0 ].color.g * RECIPROCAL_PI * max( material.diffuseColor.g, 0.02 );
+			float cdSun = cdFull > 0.0001 ? clamp( reflectedLight.directDiffuse.g / cdFull, 0.0, 1.0 ) : 1.0;
+			float cdR = carDapple.y * 2.5, cdAr = 0.0;
+			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy + vec2( cdR, 0.3 * cdR ), cdSc.z ) );
+			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy - vec2( cdR, 0.3 * cdR ), cdSc.z ) );
+			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy + vec2( -0.3 * cdR, cdR ), cdSc.z ) );
+			cdAr += texture( directionalShadowMap[ 0 ], vec3( cdSc.xy - vec2( -0.3 * cdR, cdR ), cdSc.z ) );
+			float cdEd = min( min( cdSc.x, 1.0 - cdSc.x ), min( cdSc.y, 1.0 - cdSc.y ) );
+			float cdK = carDapple.x * smoothstep( 0.9, 0.35, cdAr * 0.25 ) * smoothstep( 0.03, 0.22, cdEd );
+			float cdFl = cdSun * cdK, cdSh = ( 1.0 - cdSun ) * cdK;
+			vec3 cdWarm = ( 1.0 + 0.9 * cdFl ) * mix( vec3( 1.0 ), vec3( 1.06, 0.98, 0.86 ), min( 1.0, cdFl ) );
+			reflectedLight.directDiffuse *= cdWarm;
+			reflectedLight.directSpecular *= cdWarm;
+			reflectedLight.indirectDiffuse *= 1.0 - 0.32 * cdSh;
+		}
+	}
+#endif
+`;
+  }
   C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
   C.lights_fragment_maps += /* glsl */ `
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )

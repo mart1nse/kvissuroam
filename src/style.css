@@ -42,7 +42,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 @keyframes loaddrift { from { transform: scale(1.04); } to { transform: scale(1.1) translate(-1%, -.6%); } }
 /* the stage: the lap at its left, the logo from inside the lap's gap out to the right; --lw is its width */
 .lstage { --lw: min(88vw, 124vh); position: relative; z-index: 1; flex: none; width: var(--lw); aspect-ratio: 1051 / 520; }
-#loadlap { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 7731 / 10000; --t: calc(var(--lw) * .0042); }
+#loadlap { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 7736 / 10000; --t: calc(var(--lw) * .0042); }
 #loadlap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 #loadlap .road { stroke: rgba(13, 4, 32, .35); stroke-width: 2.5; }
 #loadlap .mid { stroke: rgba(255, 255, 255, .3); stroke-width: 1.7; }

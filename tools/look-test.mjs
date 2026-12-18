@@ -9,7 +9,7 @@
 //   plain     a desktop without edge smoothing (an old computer, software drawing)
 //   smoothed  a desktop with it (?aatest): every desktop with a graphics card
 //   phone     a phone, the frame drawn smaller and stretched by the finish
-//   elsewhere the finish tried in another city (?look=1 in Tartu), smoothed
+//   elsewhere the finish tried in another city (?look=1 in Tartu's plain page, ?rich=0), smoothed
 //   audru     the whole look at the Audru circuit (?rich=1 on a Pärnu page), smoothed and as a phone; and Pärnu without it
 //   tartu     the look's light part in Tartu (?rich=1 on a Tartu page: the finish and a town's haze), smoothed and as a phone
 //   tallinn   the same in Tallinn (?rich=1 on a Tallinn page), smoothed and as a phone
@@ -33,7 +33,7 @@ const CASES = [
   ['plain', RAPLA, false, true, 0],
   ['smoothed', `${RAPLA}&aatest`, false, true, 4],   // (no patchy fog: its clouds drift by the clock, and the check compares pictures seconds apart)
   ['phone', RAPLA, true, true, 0],
-  ['elsewhere', 'look=1&aatest', false, true, 4],
+  ['elsewhere', 'look=1&rich=0&aatest', false, true, 4],
   // (the Audru circuit's trial of the whole look, ?rich=1 on a Pärnu page, 14 Dec 2026; and a Pärnu page without the key)
   ['audru', 'audru=1&city=parnu&rich=1&aatest', false, true, 4],
   ['audruPhone', 'audru=1&city=parnu&rich=1', true, true, 0],

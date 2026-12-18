@@ -80,13 +80,14 @@ export const RICH_AUDRU = PARNU && RICH_LOOK;
 // Tartu's first step towards it (Martin, 15 Dec 2026, of rolling the look out to other cities "perhaps with some
 // modifications on the slider per each city", then "Let's go with tartu yep"): with ?rich=1 a Tartu page has the
 // picture's finish and a haze of its own with its sky (src/main.js `LIGHT_LOOK`), nothing of the track's heavier parts
-// (the mirror, the damp, the tarmac's gloss, the crowns). Tartu is live: without the key nothing of it is there.
-export const RICH_TARTU = TARTU && q.get('rich') === '1';
+// (the mirror, the damp, the tarmac's gloss, the crowns). Since 18 Dec 2026 every Tartu page has it (Martin: "i think
+// we're there. launch the rich look in trt and tln"); ?rich=0 is the page as it was.
+export const RICH_TARTU = TARTU && q.get('rich') !== '0';
 // Tallinn's the same (Martin, 15 Dec 2026 late: "in the way we have added the new look in tartu, add everything in the same
 // way to tallinn too, with same parameters, etc. track specific stuff both for velodrome and pirita kose"): ?rich=1 on a
 // Tallinn page is Tartu's look, Tartu's line of values, the racing line's gloss on the Pirita-Kose lap and the velodrome.
-// Tallinn is live: without the key nothing of it is there. Code that is the same for both asks RICH_TOWN.
-export const RICH_TALLINN = TALLINN && q.get('rich') === '1';
+// Every Tallinn page has it since 18 Dec 2026, as Tartu's; ?rich=0 without. Code that is the same for both asks RICH_TOWN.
+export const RICH_TALLINN = TALLINN && q.get('rich') !== '0';
 export const RICH_TOWN = RICH_TARTU || RICH_TALLINN;
 // every city a page may be in or go to, in the order they are shown, and how each is written
 export const CITIES = RAPLA_FLAG ? ['tartu', 'tallinn', 'parnu', 'rapla'] : AUDRU_FLAG ? ['tartu', 'tallinn', 'parnu'] : ['tartu', 'tallinn'];

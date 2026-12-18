@@ -1631,6 +1631,12 @@ given another course (`rxRules(course, options)` in `src/race/rxrules.js`; Rapla
   tools/rapla-limits-test.mjs` (dev server, 1 minute) holds it. The lap's drift score stops at the same line (`src/race/driftscore.js`,
   `DRIFT_V` 3), not at the car's middle a metre past the track's width. A race at Rapla charges none yet: the race's follower
   keeps no headings.
+- KART's tarmac grips by the racing line (Martin, 18 Dec 2026: "make the ideal line part as a 4-5m wide strip which is with
+  100% grip and then make it fade away 1m = 1% until 90% and never go below it"; `src/race/linegrip.js`, in `world.verge` of
+  `src/world/rpl/kart.js`, each wheel its own): whole within 2.25 m of the line, a hundredth less a metre past that, 0.9 at
+  least (the track is 8 to 11 m wide, so its edges are 92.5 to 97 %); the kerbs as tarmac, the pit lane and paddock whole.
+  The line is the worn band's middle (`node tools/race/rapla-line-grip.mjs` -> `src/race/raplaline.json`; run it after a
+  new bake of the worn line). `?linegrip=0` whole everywhere. `node tools/rapla-line-grip-test.mjs` (dev server) holds it.
 - `node tools/rapla-sm-test.mjs` (dev server, 3 minutes) holds the buttons, the surfaces, the bus's clearance, a car under
   the bridge, the railing, the closed ends, a trestle, a bot's laps and the server's check of them;
   `node tools/rapla-sm-board-test.mjs` the laps into Rapla's room and its board. The perf check drives the lap as

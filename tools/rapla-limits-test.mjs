@@ -28,7 +28,7 @@ function along(a, b, f = 0) {
 const out = (a, b, s, m) => along(a, b, (i) => s * (HW[((i % N) + N) % N] + H + m));
 const lap = (...parts) => [...along(N - 20, N), ...parts.flat(), ...along(0, 30)];
 const L = raplaLimits(LAP), part = (i) => L.part(i);
-// (two lap points in the middle of two different parts, clear of the pit side's open stretch)
+// (two lap points in the middle of two different parts)
 const A = 110, B = 205;
 if (part(A) === part(B) || part(A) !== part(A + 12) || part(B) !== part(B + 12)) throw new Error(`the test's places are not in two parts: ${L.starts}`);
 
@@ -43,7 +43,10 @@ const cases = [
   { name: '2 m, then 0.5 m past in the same part (the bigger, once)', path: lap(along(0, A), out(A, A + 5, -1, 2), out(A + 5, A + 12, -1, 0.5), along(A + 12, N)), pen: 5 },
   { name: 'out twice in the same part (once a lap)', path: lap(along(0, A), out(A, A + 4, -1, 0.5), along(A + 4, A + 8), out(A + 8, A + 12, 1, 0.5), along(A + 12, N)), pen: 2 },
   { name: 'out in two parts', path: lap(along(0, A), out(A, A + 12, -1, 0.5), along(A + 12, B), out(B, B + 12, 1, 2), along(B + 12, N)), pen: 7 },
-  { name: 'all four past the right line by the pit lane (the open side)', path: lap(along(0, 8), out(8, 25, 1, 1), along(25, N)), pen: 0 },
+  { name: 'all four past the right line by the first bend (open until 18 Dec)', path: lap(along(0, 8), out(8, 25, 1, 1), along(25, N)), pen: 2 },
+  // (Martin, 18 Dec 2026: "make sure i cant go over the line on the other side of the tire barrier": the pit lane beside
+  // the grid, 6 to 9 m past the right line, from the pit entry to the line: two parts of the lap, the last bend's and the start's)
+  { name: 'through the pit lane beside the grid, past the wrapped bundles', path: lap(along(0, N - 25), out(N - 25, N - 2, 1, 6), along(N - 2, N)), pen: 10 },
   { name: 'sideways across the left line: its tail out, its nose on the track', path: lap(along(0, A), along(A, A + 12, (i) => -HW[i] - 0.5).map(([x, z, y]) => [x, z, y + 1.4]), along(A + 12, N)), pen: 0 },
 ];
 

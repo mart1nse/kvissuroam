@@ -3165,10 +3165,16 @@ function arriveReveal(ghost) {
 // the frame comes late with the page free. So, once the start has settled, four views round the car into the frame's
 // own picture and into the water's mirror (the look round draws all six ways in the garage already). Computers only, a
 // few tenths of a second under the bar, nothing shown. `?drawround=0` without.
+// Not on an iPhone or a phone under 6 GB (`tightPhone`; the nightly check of 18 Dec 2026): drawn each way, the scene
+// round the car went to an iPhone 13's card whole, what it would never have sent facing ahead (its pictures are sent
+// ahead only for where the camera may turn: `ahead` in phonetex.js), and its graphics memory at DRIVE was 261 MB where
+// it was 195 without (the check's budget 250; car changes 274, the Raadi stage 261). Other phones keep it (the hitches
+// of a Xiaomi under the drive bar, #2068).
 const ROUND = !isTouch && params.get('drawround') !== '0';
+const ROUND_PHONE = isTouch && !tightPhone && params.get('drawround') !== '0';
 let rounded = false;
 function drawRound(phoneToo = false) {
-  if (!(ROUND || (phoneToo && params.get('drawround') !== '0')) || rounded || !world.ready(car.x, car.z)) return;
+  if (!(ROUND || (phoneToo && ROUND_PHONE)) || rounded || !world.ready(car.x, car.z)) return;
   rounded = true;
   const t0 = performance.now(), cams = [];
   for (let i = 0; i < 4; i++) {

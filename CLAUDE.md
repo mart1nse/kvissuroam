@@ -362,7 +362,13 @@ enough to make that happen at DRIVE.
   the first answer that any pixel came through. An answer counts for four frames and only while the camera is within
   the box's widening (what it goes in four frames) of where it was asked; a box off the view is not asked and counts
   as seen; within 8 m of its box a piece is always drawn. Watched: the sharp ground's tiles (the coarse ground lies
-  under them, so a tile a frame late shows that) and the wood floor's pieces. Flown laps (Toomemägi as a computer and a phone,
+  under them, so a tile a frame late shows that; their raised pavements go with them, `occlude(km, tile)`, a bridge's
+  span has a box of its own) and the wood floor's pieces, and since the same night every big solid thing that stands
+  still, found by itself (a few hundred of the scene's things looked at a frame: a mesh of 5000 triangles and more, not
+  see-through, no copies, no drawing hook of its own, at the same place two looks 2 s apart; its box taken again when it
+  moves and, one a frame in turn, when its shape changes in place). And a self-check: one frame in 90 a piece left out
+  is drawn and asks for itself, and one that shows twice while its box says hidden is never left out again. Toomemägi,
+  six settled views: 683k triangles in the frame, 603k with the tiles and the floor, 557k with the rest. Flown laps (Toomemägi as a computer and a phone,
   Pirita-Kose): under 1 % of the pieces left out were in fact in view, all ground tiles. A new big piece seen from near and often behind things (a
   place's merged houses) can be watched the same way; not the trees' pool, whose bounds change with each fill.
 - Fine shapes only near the car, and their shadows from a simple one (`src/world/rpl/wraps.js`): Rapla's wrapped wall

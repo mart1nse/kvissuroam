@@ -17,11 +17,14 @@ import * as THREE from 'three';
 
 const ON = typeof location !== 'undefined' && !/[?&]occlude=0/.test(location.search);
 const waiting = [];
+const BIG = 5000;               // (triangles: a thing found by itself is watched from this many)
 let api = null;
 
-// watch a mesh (a ground tile, a piece of copies): its box is taken now, in the world, so it must be in place
-export function occlude(o) {
+// watch a mesh (a ground tile, a piece of copies): its box is taken now, in the world, so it must be in place.
+// of: another watched mesh whose box holds this one too (a tile's raised pavements): left out with it, no box of its own
+export function occlude(o, of = null) {
   if (!ON || !o) return o;
+  if (of) { o.userData.occOf = of; return o; }
   if (api) api.watch(o); else waiting.push(o);
   return o;
 }
@@ -39,6 +42,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   boxes.name = 'occlusion boxes';
   scene.add(boxes);
   const list = [];
+  const stats = { trials: 0, shown: 0 };
+  const plainHook = THREE.Object3D.prototype.onBeforeRender;
   let seeing = false, asking = null, frame = 0, slack = 2, out = 0;
   const cx = { x: 0, y: 0, z: 0 };
   const before = function (r, s, cam) {
@@ -47,22 +52,32 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     gl.beginQuery(ANY, e.q); asking = e;
     e.askF = frame; e.ax = cx.x; e.ay = cx.y; e.az = cx.z; e.aSlack = slack;
   };
-  const after = function () { const e = this.userData.occ; if (asking !== e) return; gl.endQuery(ANY); e.pending = true; asking = null; };
+  const after = function () { const e = this.userData.occ; if (asking !== e || e.tAsk) return; gl.endQuery(ANY); e.pending = true; asking = null; };
+  // (the piece itself, drawn now and then while its box says hidden, asks for itself: a piece that shows while its box
+  // says it does not is drawn where its box does not reach, and is never left out again)
+  const tryBefore = function (r, s, cam) {
+    const e = this.userData.occ;
+    if (!e || !e.trying || !seeing || cam !== camera || asking || e.tPending) return;
+    gl.beginQuery(ANY, e.q2); asking = e; e.tAsk = true;
+  };
+  const tryAfter = function () { const e = this.userData.occ; if (!e || asking !== e || !e.tAsk) return; gl.endQuery(ANY); e.tAsk = false; e.tPending = true; e.trying = false; asking = null; };
   const shown = (o) => { for (let q = o; q; q = q.parent) { if (!q.visible) return false; if (q === scene) return true; } return false; };
   function watch(o) {
     if (o.userData.occ) return;
     o.updateMatrixWorld();
     const bb = new THREE.Box3();
     if (o.isInstancedMesh) { o.computeBoundingBox(); bb.copy(o.boundingBox); }
-    else { const g = o.geometry; if (!g?.attributes?.position?.array) return; if (!g.boundingBox) g.computeBoundingBox(); bb.copy(g.boundingBox); }
+    else { const g = o.geometry; if (!g?.attributes?.position?.array) return; g.computeBoundingBox(); bb.copy(g.boundingBox); }       // (taken anew: a box of before may be from before the shape was laid on the ground)
     if (bb.isEmpty()) return;
+    const lb = bb.clone();
     bb.applyMatrix4(o.matrixWorld);
     const box = new THREE.Mesh(geo, mat);
     box.matrixAutoUpdate = false; box.renderOrder = 1e6; box.visible = false; box.name = 'occlusion box';
     box.onBeforeRender = before; box.onAfterRender = after;
-    const e = { o, box, bb, q: gl.createQuery(), pending: false, zeros: 0, resF: -99, askF: -99, ax: 0, ay: 0, az: 0, aSlack: 0, rx: 0, ry: 0, rz: 0, rSlack: 0, out: false, gone: 0 };
+    const e = { o, box, bb, lb, mw: o.matrixWorld.clone(), pa: o.isInstancedMesh ? null : o.geometry.attributes.position, pv: o.isInstancedMesh ? -1 : o.geometry.attributes.position.version, q: gl.createQuery(), pending: false, zeros: 0, resF: -99, askF: -99, ax: 0, ay: 0, az: 0, aSlack: 0, q2: null, trying: false, tAsk: false, tPending: false, bad: 0, rx: 0, ry: 0, rz: 0, rSlack: 0, out: false, gone: 0 };
     box.userData.occ = e;
     o.userData.occ = e;
+    if (o.onBeforeRender === plainHook && o.onAfterRender === THREE.Object3D.prototype.onAfterRender) { e.q2 = gl.createQuery(); o.onBeforeRender = tryBefore; o.onAfterRender = tryAfter; }
     boxes.add(box);
     haze.inAside(box, false);
     list.push(e);
@@ -71,8 +86,35 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
   function drop(i) {
     const e = list[i];
     if (asking === e) { gl.endQuery(ANY); asking = null; }
-    gl.deleteQuery(e.q); boxes.remove(e.box); e.o.userData.occ = undefined;
+    gl.deleteQuery(e.q); if (e.q2) { gl.deleteQuery(e.q2); e.o.onBeforeRender = plainHook; e.o.onAfterRender = THREE.Object3D.prototype.onAfterRender; } boxes.remove(e.box); e.o.userData.occ = undefined;
     list[i] = list[list.length - 1]; list.pop();
+  }
+  // Big solid things that stand still are found by themselves (a map square's houses, a place's merged walls): a few
+  // hundred of the scene's things looked at a frame, the whole scene again every few seconds. Things that moved since they were
+  // last looked at, see-through ones, copies (their places change), and anything with a drawing hook of its own are left alone.
+  const looked = new WeakSet(), seenAt = new WeakMap(), stack = [];
+  let restAt = 0;
+  const solid = (m) => !!m && !m.transparent && m.depthWrite && m.depthTest && m.colorWrite !== false;
+  function fits(o) {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false || o.renderOrder < 0 || o.onBeforeRender !== plainHook || o.morphTargetInfluences) return false;
+    const g = o.geometry, n = g?.index ? g.index.count : g?.attributes?.position?.count || 0;
+    if (n < 3 * BIG || !g.attributes.position.array) return false;
+    if (Array.isArray(o.material) ? !o.material.every(solid) : !solid(o.material)) return false;
+    // (and stood where it stood when last looked at: a car going by is not taken)
+    const was = seenAt.get(o);
+    if (!was) { seenAt.set(o, o.matrixWorld.clone()); return false; }
+    if (!was.equals(o.matrixWorld)) { was.copy(o.matrixWorld); return false; }
+    return true;
+  }
+  function scan() {
+    if (!stack.length) { const now = performance.now(); if (now - restAt < 2000) return; restAt = now; for (const c of scene.children) if (c !== boxes) stack.push(c); }
+    for (let k = 0; k < 300 && stack.length; k++) {
+      const o = stack.pop();
+      for (const c of o.children) stack.push(c);
+      if (looked.has(o) || o.userData.occ || o.userData.occOf) continue;
+      if (!o.isMesh) continue;
+      if (fits(o)) watch(o); else if (o.isInstancedMesh || o.isSkinnedMesh || o.frustumCulled === false) looked.add(o);
+    }
   }
   api = {
     watch,
@@ -86,20 +128,49 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
       // (the camera may go this far before an answer asked now is read: three frames)
       slack = 1.5 + Math.min(10, speed * Math.max(dt, 1 / 60) * 4);
       out = 0;
+      scan();
+      // (a shape can be changed in place without the card being told, before its first drawing, as a place lays its
+      // houses on the ground: one watched piece's box is taken again a frame, in turn)
+      if (list.length) {
+        const e = list[frame % list.length], g = e.o.geometry;
+        if (!e.o.isInstancedMesh && g?.attributes?.position?.array) {
+          const a = e.lb.min.x, b = e.lb.min.y, c0 = e.lb.min.z, d0 = e.lb.max.x, f0 = e.lb.max.y, h0 = e.lb.max.z;
+          g.computeBoundingBox(); e.lb.copy(g.boundingBox);
+          if (a !== e.lb.min.x || b !== e.lb.min.y || c0 !== e.lb.min.z || d0 !== e.lb.max.x || f0 !== e.lb.max.y || h0 !== e.lb.max.z) { e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
+        }
+      }
       for (let i = list.length - 1; i >= 0; i--) {
         const e = list[i];
         if (!e.o.parent) { if (++e.gone > 120) drop(i); else { e.box.visible = false; e.out = false; } continue; }
         e.gone = 0;
+        // (moved since its box was taken: stir in still.js; the box again, and no answer of before counts)
+        // (or its shape changed: the box taken from it again where it can be)
+        if (!e.o.matrixWorld.equals(e.mw)) { e.mw.copy(e.o.matrixWorld); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
+        if (e.pv >= 0) {
+          const pa = e.o.geometry.attributes.position;
+          if (pa !== e.pa || pa.version !== e.pv) {
+            e.pa = pa; e.pv = pa.version;
+            if (pa.array) { e.o.geometry.computeBoundingBox(); e.lb.copy(e.o.geometry.boundingBox); e.bb.copy(e.lb).applyMatrix4(e.mw); e.zeros = 0; }
+            else e.zeros = -1e9;           // (no shape on the page to take a box from: never left out)
+          }
+        }
         if (e.pending && gl.getQueryParameter(e.q, gl.QUERY_RESULT_AVAILABLE)) {
           e.pending = false;
           if (gl.getQueryParameter(e.q, gl.QUERY_RESULT)) e.zeros = 0; else e.zeros++;
           e.resF = e.askF; e.rx = e.ax; e.ry = e.ay; e.rz = e.az; e.rSlack = e.aSlack;
+        }
+        if (e.tPending && gl.getQueryParameter(e.q2, gl.QUERY_RESULT_AVAILABLE)) {
+          e.tPending = false;
+          stats.trials++;
+          if (gl.getQueryParameter(e.q2, gl.QUERY_RESULT) && e.zeros >= 3) { stats.shown++; if (++e.bad >= 2) e.zeros = -1e9; }
         }
         const bb = e.bb, d = Math.hypot(Math.max(bb.min.x - cx.x, 0, cx.x - bb.max.x), Math.max(bb.min.y - cx.y, 0, cx.y - bb.max.y), Math.max(bb.min.z - cx.z, 0, cx.z - bb.max.z));
         // (a piece drawn only near, past its distance: no box either)
         const vis = shown(e.o) && !(e.o.userData.within > 0 && d > e.o.userData.within);
         e.box.visible = vis;
         e.out = vis && d > 8 && e.zeros >= 3 && frame - e.resF <= 4 && Math.hypot(cx.x - e.rx, cx.y - e.ry, cx.z - e.rz) < e.rSlack;
+        // (one frame in 90 a piece left out is drawn and asks for itself)
+        if (e.out && e.q2 && !e.tPending && (frame + i) % 90 === 0) { e.out = false; e.trying = true; }
         if (e.out) out++;
         if (vis) {
           bb.getCenter(c); bb.getSize(sz);
@@ -114,6 +185,8 @@ export function createOcclusion(renderer, scene, camera, haze, enabled) {
     set seeing(v) { seeing = !!v; if (!seeing && asking) { gl.endQuery(ANY); asking.pending = true; asking = null; } },
     get watched() { return list.length; },
     get pieces() { return list; },
+    get at() { return frame; },
+    stats,
     get out() { return out; },
   };
   for (const o of waiting) watch(o);

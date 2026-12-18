@@ -424,6 +424,10 @@ function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
     bar(tops[0], tops[1], 0.32, 0.22, LEG);
     if (jobs.late()) yield;
   }
+  // (draft 5: fins down the slab's sides every 2 m, a rhythm of light and shade)
+  if (SCIFI === 5) for (const sd of [1, -1]) for (let k = 0; k < DN; k += 2) { const SL = 0.62; bar(at(k, sd, HW + 0.12, 0.02), at(k, sd, HW + 0.12, -SL), 0.12, 0.22, PALE); }
+  // (draft 4: a dark shadow gap along the slab's side, half way down)
+  if (SCIFI === 4) for (const sd of [1, -1]) for (let k = 0; k < DN - 1; k++) quad(at(k, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.3), at(k, sd, HW + 0.01, -0.3), PALE);
 }
 // the glow under the bridge on the ground: added light in a band under the deck where it is over 1.2 m up, pink on its
 // left and cyan on its right, brightest under its middle and fading where it climbs high
@@ -492,6 +496,10 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     let STEEL = 0x8a86a0, UNDER = 0x5e5a6c, PALE = 0xdcd7e0, LEG = 0x77728a, WALL = 0xb0abb8, SHEET = 0x8d899c, WHITE = 0xffffff, ARCH = 0x9a8fb8;
     if (SCIFI === 1) { STEEL = 0xeceaf2; UNDER = 0xd6d2e0; PALE = 0xf4f2f8; LEG = 0xeeecf3; WALL = 0xe2dfea; SHEET = 0xcfcbda; }
     if (SCIFI === 2) { STEEL = 0x3a3748; UNDER = 0x24222e; PALE = 0x55516a; LEG = 0x3d3a4c; WALL = 0x34313f; SHEET = 0x2a2834; }
+    // (drafts, 18 Dec: 3 pastel two-tone, 4 pearl with graphite, 5 warm concrete with fins)
+    if (SCIFI === 3) { STEEL = 0xc9a9e8; UNDER = 0x9c84c0; PALE = 0xffd9c8; LEG = 0xffc0d4; WALL = 0xc9a9e8; SHEET = 0x8e78b4; }
+    if (SCIFI === 4) { STEEL = 0xf1eff4; UNDER = 0x2e2c38; PALE = 0x3a3846; LEG = 0x353341; WALL = 0xe9e6ee; SHEET = 0x26242f; }
+    if (SCIFI === 5) { STEEL = 0xcbc3bb; UNDER = 0x9d958f; PALE = 0xe8e2dc; LEG = 0xbdb4ab; WALL = 0xc4bcb4; SHEET = 0x8f8882; }
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
       for (const s of [1, -1]) {

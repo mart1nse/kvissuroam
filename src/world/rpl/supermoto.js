@@ -85,6 +85,7 @@ const HW = D.hw, SLAB = D.slab;
 // since 16 Dec 2026, Martin: "remove the full supports in the beginning and end and only use the light shafts", so this
 // is the slab itself to a car: under it a car's roof meets the slab; the steel bridge, ?smbridge=0, keeps its walls)
 const FILL = SCIFI ? 1.75 : 2.3;
+const DARK = SCIFI === 2 || SCIFI === 6 || SCIFI >= 8;   // (the dark drafts: violet glass, a stronger glow under)
 const LOW = 1.2;                  // ...and under this the ground beneath it is the course's gravel too (its ends)
 // the deck's top at s metres along it, and the point there
 const deckY = (s) => { let k = 0; while (k < DN - 2 && DS[k + 1] < s) k++; const f = Math.max(0, Math.min(1, (s - DS[k]) / (DS[k + 1] - DS[k]))); return DP[k][2] + (DP[k + 1][2] - DP[k][2]) * f; };
@@ -427,14 +428,14 @@ function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
   // (draft 5: fins down the slab's sides every 2 m, a rhythm of light and shade)
   if (SCIFI === 5) for (const sd of [1, -1]) for (let k = 0; k < DN; k += 2) { const SL = 0.62; bar(at(k, sd, HW + 0.12, 0.02), at(k, sd, HW + 0.12, -SL), 0.12, 0.22, PALE); }
   // (draft 4: a dark shadow gap along the slab's side, half way down)
-  if (SCIFI === 4) for (const sd of [1, -1]) for (let k = 0; k < DN - 1; k++) quad(at(k, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.3), at(k, sd, HW + 0.01, -0.3), PALE);
+  if (SCIFI === 4 || SCIFI >= 6) for (const sd of [1, -1]) for (let k = 0; k < DN - 1; k++) quad(at(k, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.3), at(k, sd, HW + 0.01, -0.3), PALE);
 }
 // the glow under the bridge on the ground: added light in a band under the deck where it is over 1.2 m up, pink on its
 // left and cyan on its right, brightest under its middle and fading where it climbs high
 function underGlow(h) {
   const p = [], c = [], ix = [], ACROSS = [-HW - 1.2, -HW * 0.55, 0, HW * 0.55, HW + 1.2], WEIGHT = [0, 0.8, 1, 0.8, 0];
   const pink = new THREE.Color(0xff7ad9), cyan = new THREE.Color(0x5fe6ff), cc = new THREE.Color();
-  const most = SCIFI === 2 ? 0.3 : 0.2;
+  const most = DARK ? 0.3 : 0.2;
   let rows = 0;
   for (let k = 0; k < DN; k++) {
     const I = most * Math.max(0, Math.min(1, (UP[k] - LOW) / 1.2)) * Math.min(1, 3.6 / Math.max(UP[k], 0.1));
@@ -499,6 +500,11 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     // (drafts, 18 Dec: 3 pastel two-tone, 4 pearl with graphite, 5 warm concrete with fins)
     if (SCIFI === 3) { STEEL = 0xc9a9e8; UNDER = 0x9c84c0; PALE = 0xffd9c8; LEG = 0xffc0d4; WALL = 0xc9a9e8; SHEET = 0x8e78b4; }
     if (SCIFI === 4) { STEEL = 0xf1eff4; UNDER = 0x2e2c38; PALE = 0x3a3846; LEG = 0x353341; WALL = 0xe9e6ee; SHEET = 0x26242f; }
+    // (more drafts: 6 midnight navy, 7 sci-fi silver and violet, 8 black with pale edges, 9 deep plum)
+    if (SCIFI === 6) { STEEL = 0x232a4a; UNDER = 0x161b33; PALE = 0x8fa6ff; LEG = 0x2a3256; WALL = 0x232a4a; SHEET = 0x12162a; }
+    if (SCIFI === 7) { STEEL = 0xc7cbd8; UNDER = 0x3b2a5c; PALE = 0x7ff0ff; LEG = 0x9aa0b4; WALL = 0xc7cbd8; SHEET = 0x2e2148; }
+    if (SCIFI === 8) { STEEL = 0x141418; UNDER = 0x0c0c10; PALE = 0xf2f0f6; LEG = 0x18181d; WALL = 0x141418; SHEET = 0x0a0a0d; }
+    if (SCIFI === 9) { STEEL = 0x4a2846; UNDER = 0x2a1630; PALE = 0xffb8de; LEG = 0x553052; WALL = 0x4a2846; SHEET = 0x22122a; }
     if (SCIFI === 5) { STEEL = 0xcbc3bb; UNDER = 0x9d958f; PALE = 0xe8e2dc; LEG = 0xbdb4ab; WALL = 0xc4bcb4; SHEET = 0x8f8882; }
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
@@ -624,7 +630,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       for (let n = 0; n < glass.pos.length / 3; n += 4) ix.push(n, n + 1, n + 2, n, n + 2, n + 3);
       g.setAttribute('position', new THREE.Float32BufferAttribute(glass.pos, 3));
       g.setIndex(ix); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: SCIFI === 2 ? 0xc9a8ff : 0xbfeaff, emissive: SCIFI === 2 ? 0x2a1640 : 0x10242c, transparent: true, opacity: SCIFI === 2 ? 0.34 : 0.28, depthWrite: false, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: DARK ? 0xc9a8ff : 0xbfeaff, emissive: DARK ? 0x2a1640 : 0x10242c, transparent: true, opacity: DARK ? 0.34 : 0.28, depthWrite: false, side: THREE.DoubleSide }));
       m.name = 'supermoto bridge glass'; m.renderOrder = 2;
       group.add(m);
       // the glow under it on the ground: added light, brightest under the deck's middle and where it flies low

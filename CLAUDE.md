@@ -352,6 +352,19 @@ enough to make that happen at DRIVE.
   trees' shadow piece) says `userData.shadowStill`. Only the frame's own drawing (`arm` before `drawScene`): the look
   round and the water's mirror use the shadow as it stands, as before. A Tartu page with `?rich=1`: draws a frame 369
   to 251 standing, 561 to 434 driving, the picture the same to the bit as the old way's.
+- What stands wholly behind something is not drawn (`src/occlude.js`, `occlude(mesh)`; `?occlude=0` off, `?occlude=1` on a
+  page without the richer look; Martin, 17 Dec 2026, the night's pass: "make sure things are not loaded or bringing
+  excessive weight if they are behind something"). Asked of the card on the Toomemägi lap with `?rich=1`, six in ten of
+  the triangles drawn showed no pixel (the sharp ground's tiles behind houses and crests, the wood floor's ferns up the
+  bank, 92 % of theirs), and a box round each piece said so for 85 % of them. So a watched piece has such a box, drawn
+  last among the solid things in the frame's own drawing with nothing written, in an occlusion query; three answers of
+  no pixel and the piece is left out of that drawing (still.js), never of its shadow, a look or a mirror, and drawn from
+  the first answer that any pixel came through. An answer counts for four frames and only while the camera is within
+  the box's widening (what it goes in four frames) of where it was asked; a box off the view is not asked and counts
+  as seen; within 8 m of its box a piece is always drawn. Watched: the sharp ground's tiles (the coarse ground lies
+  under them, so a tile a frame late shows that) and the wood floor's pieces. Flown laps (Toomemägi as a computer and a phone,
+  Pirita-Kose): under 1 % of the pieces left out were in fact in view, all ground tiles. A new big piece seen from near and often behind things (a
+  place's merged houses) can be watched the same way; not the trees' pool, whose bounds change with each fill.
 - Fine shapes only near the car, and their shadows from a simple one (`src/world/rpl/wraps.js`): Rapla's wrapped wall
   drew all its 71 blocks at 2080 triangles each in the frame and again in the shadow pass, a fifth of all a frame
   drew. The 22 nearest ahead of the car are fine now, the rest that shape thinned to 480 (`thinned`: the fine shape's

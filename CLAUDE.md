@@ -284,7 +284,7 @@ enough to make that happen at DRIVE.
   that only looked was free, and each that wrote into the hidden picture, which had been the shown one two frames
   before, still cost six milliseconds. The card works a frame or two behind the page, so that picture was still being
   read. A computer has three now (`rest`), taken in turn, so the one written was last read a whole round ago (34 MB
-  more than one; a phone keeps two). `?mirrorspread=2` is two, `?mirrorspread=0` the
+  more than one; a phone has three too since 18 Dec 2026, for the fade, about 4 MB more on its card). `?mirrorspread=2` is two, `?mirrorspread=0` the
   old way. `node tools/mirror-levels-test.mjs` (dev server, 4 minutes) holds that both ways show the same picture. What
   it bought on a real card is read in that line, not here. A new picture that is kept up while somebody drives and read
   by the frame is made the same way: written where nothing reads it, then put in place.

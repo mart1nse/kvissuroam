@@ -1211,7 +1211,10 @@ if (REFLECT_ON && params.get('facing') !== '0') carFacing({ side: +(params.get('
 // (the paint and the standing water fade from the round before to the new one, so half as many rounds look as smooth:
 // five a second on a computer, ENV_FADE in src/reflect.js; ?mirrorfade=0 ten rounds a second and no fade. Martin's Mac
 // in fullscreen, 15 Dec 2026: smooth only with the far trees, the mirror and the wet ground all lighter)
-const MIRROR_FADE = REFLECT_ON && !isTouch && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
+// Phones too since 18 Dec 2026 (Martin, of his phone: "phone mirror fades (on tarmac, walls, glass and cars) ... seems jumpy
+// from one mirror frame to another"; a phone never had it, its two pictures left no round before to fade from): a third
+// picture of 256 pixels (about 4 MB on its card) and a second read of the environment where a surface mirrors it.
+const MIRROR_FADE = REFLECT_ON && params.get('mirrorfade') !== '0' && !['0', '2'].includes(params.get('mirrorspread')) && !params.get('mirrortest');
 if (MIRROR_FADE) envFade();
 // (the player's car wet from the damp track and dirty from the supermoto gravel, the garage cleans it: src/cars/carwet.js;
 // ?carwet=0 without. Lines in three.js's chunks too, so after the two above and before any program is made)
@@ -1483,7 +1486,7 @@ const skyEnv = createEnvironment(renderer, { clouds: CLOUDS, cloud: sky.material
 // thinner scene in it (REFLECT_THIN_PHONE); on the rungs with the sun's shadow at full sharpness (applyFx), which on
 // a phone wait for the garage or GETTING READY (`gate` in src/quality.js), so it never starts while somebody drives.
 const REFLECT_PHONE = isTouch;
-const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : REFLECT_PHONE || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '', offGloss: params.get('offgloss') !== '0' }) : null;
+const reflect = REFLECT_ON ? createReflect(renderer, skyEnv, MIRROR, { rate: MIRROR_RATE, fade: MIRROR_FADE, lazyUp: !REFLECT_PHONE && params.get('lazyup') !== '0', smallAt: MIRROR_FADE && !REFLECT_PHONE && params.get('mirrorsmall') !== '0' ? 22 : 0, lag: params.get('mirrorlag') === '0' ? 0 : 2, spread: params.get('mirrorspread') === '0' ? 0 : (REFLECT_PHONE && !MIRROR_FADE) || params.get('mirrorspread') === '2' ? 2 : 3, test: params.get('mirrortest') || '', offGloss: params.get('offgloss') !== '0' }) : null;
 // (its rounds a second: halved by the hold, and halved on a computer's rung with the lighter shadow, see applyFx)
 // The water's true mirror (src/world/watermirror.js; Martin, 15 Dec 2026, of a bridge over the river: "any structures in
 // the water ... should also be mirrored"): a computer's, on the rungs where the car's mirror runs, six pictures a second

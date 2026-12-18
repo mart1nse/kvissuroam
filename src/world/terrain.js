@@ -435,6 +435,40 @@ function gravelTexture() {
   return (gravelTex = t);
 }
 
+// The same gravel as a plain picture, for a gravel surface the ground's program does not draw (Rapla's SUPERMOTO bridge;
+// Martin, 18 Dec 2026: "make the rapla bridge gravel look like any other gravel right aside it"): the ground's colour of
+// it worked out once per texel from the tile above, as its program does near the camera with no wheel tracks (the beige
+// stone, the fine grain, the stones' light and shade), and 12 % of the air photo's shade under loose stone (`under`, the
+// ground keeps that much of the photo). 2.4 m a side as the ground's, 256 px, about 350 KB on the card; sRGB.
+let gravelPic = null;
+export function gravelPicture(under = [0.38, 0.38, 0.29]) {
+  if (gravelPic) return gravelPic;
+  const src = gravelTexture().image.data, n = 256, px = new Uint8Array(n * n * 4);
+  const srgb = (v) => Math.round(255 * Math.min(1, v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+  // (the ground's second, turned read of the tile is another texel of the same tile: grain and stones from both)
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const i = (y * n + x) * 4, x2 = (Math.round(x * 0.8 - y * 0.6) + 97 * n) % n, y2 = (Math.round(x * 0.6 + y * 0.8) + 61 * n) % n, j = (y2 * n + x2) * 4;
+      const grain = (src[i] * 0.55 + src[j] * 0.45) / 255;
+      const lit = (1 + (src[i + 1] / 128 - 1) * 0.9) * (1 + (src[j + 2] / 128 - 1) * 0.75);
+      const g = (0.72 + 0.56 * grain) * lit;
+      px[i] = srgb(0.88 * 0.37 * g + 0.12 * under[0]);
+      px[i + 1] = srgb(0.88 * 0.32 * g + 0.12 * under[1]);
+      px[i + 2] = srgb(0.88 * 0.155 * g + 0.12 * under[2]);
+      px[i + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(px, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return (gravelPic = t);
+}
+
 // mask: per-sector textures with their sector origin: tex (R paved yards and drives found in the aerial photo,
 // G openness near walls), and the painted roads of roadtex.js (cover, tone)
 function groundMaterial(map, detail, overview, mask, top = null) {

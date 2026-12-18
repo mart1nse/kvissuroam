@@ -135,10 +135,13 @@ uniform float envMapFade;
 #ifndef ENV_FADE_ROUGH
 #define ENV_FADE_ROUGH 2.0
 #endif
+#ifndef ENV_PREV_DIR
+#define ENV_PREV_DIR reflectVec
+#endif
 #endif`)
     .replace(READ_ENV, `${READ_ENV}
 			#ifdef ENV_FADE
-			if ( envMapFade < 0.999 && roughness < ENV_FADE_ROUGH ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * reflectVec, roughnessToMip( roughness ) ), envMapColor, envMapFade );
+			if ( envMapFade < 0.999 && roughness < ENV_FADE_ROUGH ) envMapColor = mix( textureLod( envMapPrev, envMapRotation * ENV_PREV_DIR, roughnessToMip( roughness ) ), envMapColor, envMapFade );
 			#endif`)
     // (and the soft light every surface takes from the environment's last level: it steps with the round too)
     .replace(READ_IRR, `${READ_IRR}
@@ -177,7 +180,24 @@ export function fadeInto(shader, rough = 0.5) {
 
 // The one hook every physical material shares (the same function for all, so all keep one program as before): the
 // fade's two figures (envFade) and the car's own share of the mirror on its back (carFacing's `back`).
-const HOOK = { fade: false, back: false, lift: false };
+const HOOK = { fade: false, back: false, lift: false, road: 0, roadCut: false };
+// The road in the car's back (Martin, 18 Dec 2026, of the boot lid and the bumper: "it reflects a bit but perhaps somethig
+// can be done to bring the reflection of the actual tarmac or grass or gravel from the road more prominent?", picking
+// three of five ideas: "1 2 4"). Three things, all in the paint's own lines (carFacing below), no program, picture or
+// drawing more:
+//  - at: the road where it really is. The look round is taken a metre over the road and read as if all it shows stood
+//    infinitely far, so the road right behind the bumper came out small, in the wrong place, and hardly moved. A ray
+//    from a car's surface that goes down is followed to the ground under the car (`at.w`, the car's own height, set each
+//    frame) and the picture read the way from where it was taken (`at.xyz`) to that spot; the fade's older picture from
+//    its own (`was`), as the clear water reads it. Only within some 20 m of the camera (other cars near the player's
+//    too), and only while the picture is the look round, not the sky (w 1e5 then). `?roadpar=0` without.
+//  - k: the mirror of the road a surface on the back sees (a ray going down from the boot lid, the tail lamps, the
+//    bumper), that many times what it was, over the `rear` share (the look's `rroad`, REAR ROAD MIRROR; 1 as before).
+//  - cut: what the coat gives back above what it gave before is taken from the paint's own colour under it, as the clear
+//    coat's own share is in three.js: the road then reads as a picture in the paint, not as a grey veil over it (on a
+//    real car a mirror is never paint plus picture). `?rroadcut=0` without.
+// `?carroad=0` none of it.
+export const CAR_ROAD = { k: { value: 2.5 }, at: { value: new THREE.Vector4(0, 1e5, 0, 1e5) }, was: { value: new THREE.Vector4(0, 1e5, 0, 1e5) } };
 // The clear coat's lift where the sun's shadow is off (Martin, 17 Dec 2026, of the paint on the lower graphics levels:
 // "yep, the boost would help"): with no shadow the car stands in the sun's full light everywhere, which lights the dark
 // paint and drowns what it mirrors; on the rungs with the shadow it is often in a tree's shade. 1 as before; applyFx
@@ -190,6 +210,10 @@ function physHook() {
       shader.fragmentShader = '#define ENV_FADE\n' + shader.fragmentShader;
     }
     if (HOOK.lift) { shader.uniforms.carLift = CAR_LIFT; shader.fragmentShader = '#define CAR_LIFT\n' + shader.fragmentShader; }
+    if (HOOK.road && !this.userData.notCar) {
+      shader.uniforms.carRoad = CAR_ROAD.k; shader.uniforms.carRoadAt = CAR_ROAD.at; shader.uniforms.carRoadWas = CAR_ROAD.was;
+      shader.fragmentShader = `#define CAR_ROAD\n${HOOK.road > 1 ? '#define CAR_ROAD_AT\n#define ENV_PREV_DIR carRoadWasDir\n' : ''}${HOOK.roadCut ? '#define CAR_ROAD_CUT\n' : ''}` + shader.fragmentShader;
+    }
     if (HOOK.back) {
       shader.uniforms.carBack = { value: this.userData.carBack ?? 1 };
       shader.fragmentShader = '#define CAR_BACK\n' + shader.fragmentShader;
@@ -344,7 +368,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // it each time, so the scene's one texture is given the other's and the hidden one this one's. No material, no
   // program and no uniform knows.
   function change() {
-    wasAt.copy(shownAt); shownAt.copy(doneAt);
+    wasAt.copy(shownAt); shownAt.copy(doneAt); roadAt();
     const a = renderer.properties.get(env.texture), b = renderer.properties.get(stage.texture);
     const t = a.__webglTexture, k = floorShown;
     a.__webglTexture = b.__webglTexture; floorShown = floorHidden;
@@ -408,7 +432,16 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   let stood = 0;
   let acc = 0, on = false, holds = false, step = 0, took = 0.12, since = 0, far = 600, rounds = 0, placed = false, waited = 0, did = -1;
   const was = new THREE.Vector3(), vel = new THREE.Vector3(), now = new THREE.Vector3();
-  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
+  // (where the paint's picture and the fade's older one were taken, and the ground the car stands on: CAR_ROAD above;
+  // read as the frame is drawn, so the change and the sky's return are seen in the next frame)
+  let roadY = 0;
+  function roadAt(y = roadY) {
+    roadY = y;
+    const g = holds ? y : 1e5;
+    CAR_ROAD.at.value.set(shownAt.x, shownAt.y, shownAt.z, g);
+    CAR_ROAD.was.value.set(wasAt.x, wasAt.y, wasAt.z, g);
+  }
+  const skyAgain = () => { aside(() => { for (let lod = 0; lod < last; lod++) level(lod, false); }); holds = false; roadAt(); floorShown = NaN; if (FADE) { sinceChange = 1e9; ENV_FADE.k.value = 1; } };
   // a look's frame: the look, and the look before's face turned to light in the hidden picture's two sharp levels (a
   // frame later than its look, so the round's first frame, the one after the change, writes nothing into the picture
   // the frame before it was still reading; the half-size level is made from the look itself, four pixels to one)
@@ -425,7 +458,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
   // the round's sixth frame: the last look's face, the blurred levels from the look round's smaller copies, the floor
   // if it is due, all into the hidden picture, and the change
   function writeDown() {
-    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); shownAt.copy(nextAt); return; }
+    if (!stage) { for (let lod = 0; lod < last; lod++) level(lod, true); shownAt.copy(nextAt); roadAt(); return; }
     doneAt.copy(nextAt);
     sharp(FACES[FACES.length - 1]);
     if (test === 'looks') return;
@@ -511,6 +544,7 @@ export function createReflect(renderer, sky, mirror = { value: 1 }, { rate = 1, 
     // two at most: a frame's one long thing, as the work queue has it; nobody sees a mirror a frame late).
     frame(scene, at, dt, view, round, floor = null, busy = false) {
       did = -1;
+      roadAt(at.y);
       if (!on) {
         if (holds || (offGloss && offKey !== mirror.value)) skyAgain();
         step = 0; phase = 0; placed = false;
@@ -575,15 +609,45 @@ export const CAR_FACING = { side: 0.75, rear: 3, rglass: 1.667, low: 0.3 };
 // src/cars/carback.js; Martin, 15 Dec 2026: "a 0.5x rear boot and lid and trunk (so the whole back end) mirror
 // multiplier to some of the cars for which it makes the situation a bit worse"). A uniform of the material's own, so no
 // program more; false: every car alike.
-export function carFacing({ side, rear, rglass, low, back = true } = CAR_FACING) {
+// road: CAR_ROAD above, 0 none of it, 1 the back's road mirror and the cut, 2 and the road where it really is; cut: the
+// cut (false: the paint's colour stays under the mirror as before).
+export function carFacing({ side, rear, rglass, low, back = true, road = 2, cut = true } = CAR_FACING) {
   const C = THREE.ShaderChunk, f = (v) => v.toFixed(3);
   HOOK.lift = true;
   if (back) HOOK.back = true;
+  HOOK.road = road | 0; HOOK.roadCut = road > 0 && cut;
   physHook();
-  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n';
+  C.common += '\n#ifdef PHYSICAL\nvarying vec3 vCarN;\nvarying float vCarY;\n#endif\n#ifdef CAR_LIFT\nuniform float carLift;\n#endif\n#ifdef CAR_BACK\nuniform float carBack;\n#endif\n#ifdef CAR_ROAD\nuniform float carRoad;\nuniform vec4 carRoadAt;\nuniform vec4 carRoadWas;\n#endif\n';
+  if (road > 1) {
+    // (the way the picture is read for a ray that goes down: from where it was taken to where the ray meets the ground)
+    const TURN = 'reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );';
+    const P = C.envmap_physical_pars_fragment;
+    if (!P.includes(TURN) || !P.includes('vec3 getIBLRadiance(')) console.warn('carFacing: the road\'s lines were not found');
+    C.envmap_physical_pars_fragment = P.replace('vec3 getIBLRadiance(', `#ifdef CAR_ROAD_AT
+	vec3 carRoadDir( const in vec3 r, const in vec4 at ) {
+		vec3 p = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
+		float near = 1.0 - smoothstep( 14.0, 22.0, length( vViewPosition ) );
+		if ( r.y > - 0.005 || near <= 0.0 || p.y < at.w + 0.02 ) return r;
+		vec3 q = p + r * min( ( at.w - p.y ) / r.y, 400.0 ) - at.xyz;
+		return normalize( mix( r, normalize( q ), near ) );
+	}
+#endif
+	vec3 getIBLRadiance(`).replace(TURN, `${TURN}
+			#ifdef CAR_ROAD_AT
+			vec3 carRoadWasDir = carRoadDir( reflectVec, carRoadWas );
+			reflectVec = carRoadDir( reflectVec, carRoadAt );
+			#endif`);
+  }
+  C.lights_fragment_end += /* glsl */ `
+#if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular ) && defined( CAR_ROAD_CUT )
+	reflectedLight.directDiffuse *= carRoadDim;
+	reflectedLight.indirectDiffuse *= carRoadDim;
+#endif
+`;
   C.beginnormal_vertex += '\n#ifdef PHYSICAL\nvCarN = objectNormal;\nvCarY = position.y;\n#endif\n';
   C.lights_fragment_maps += /* glsl */ `
 #if defined( PHYSICAL ) && defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+	float carRoadDim = 1.0;
 	{
 		vec3 carN = normalize( vCarN );
 		float carSide = smoothstep( 0.55, 0.85, abs( carN.x ) ) * smoothstep( 0.04, 0.22, carN.y );
@@ -600,9 +664,23 @@ export function carFacing({ side, rear, rglass, low, back = true } = CAR_FACING)
 		#else
 			float carL = 1.0;
 		#endif
-		radiance *= carK * mix( 1.0, carL, 0.5 );
+		// (the road a surface on the back sees, a ray from it going down, carRoad times: CAR_ROAD)
+		#ifdef CAR_ROAD
+			vec3 carRw = transformDirectionByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+			float carG = 1.0 + ( carRoad - 1.0 ) * carRear * smoothstep( 0.0, 0.12, - carRw.y );
+		#else
+			float carG = 1.0;
+		#endif
+		radiance *= carK * carG * mix( 1.0, carL, 0.5 );
 		#ifdef USE_CLEARCOAT
-			clearcoatRadiance *= carK * carL;
+			clearcoatRadiance *= carK * carL * carG;
+			// (what the coat now gives back over its own share, taken from the paint's colour under it: a picture in the
+			// paint, not a veil over it. Not the lift's: the lift already takes the sun's light off itself)
+			#ifdef CAR_ROAD_CUT
+				float carF = 1.0 - saturate( dot( geometryClearcoatNormal, geometryViewDir ) );
+				carF = 0.04 + 0.96 * carF * carF * carF * carF * carF;
+				carRoadDim = 1.0 - clamp( carF * max( carK * carG - 1.0, 0.0 ) * material.clearcoat, 0.0, 0.6 );
+			#endif
 			// (and the sun's own light on the coated paint a third less there, as the shade of the rungs with the shadow
 			// takes it: a dark car under a full sun read warm brown over its mirror)
 			reflectedLight.directDiffuse *= 1.0 - ( carL - 1.0 ) * 0.5 * clamp( material.clearcoat * 2.0, 0.0, 1.0 );

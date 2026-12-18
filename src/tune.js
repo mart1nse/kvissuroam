@@ -30,6 +30,7 @@ const ROWS = [
   ['gloss', 'ROAD SHEEN', 0, 5, 0.1],
   ['lgloss', 'SHEEN ON THE RACING LINE', 0, 1.5, 0.05],
   ['mirror', 'CAR PAINT MIRRORS', 0, 4, 0.1],
+  ['rroad', 'REAR ROAD MIRROR', 0, 6, 0.1],
   ['shaft', 'SUN SHAFTS', 0, 5, 0.05],
   ['lens', 'LENS STREAK', 0, 2, 0.05],
   ['cloud', 'CLOUD BAND', 0, 1.2, 0.05],

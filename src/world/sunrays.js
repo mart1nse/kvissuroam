@@ -63,7 +63,7 @@ const VERT = /* glsl */ `
 const FRAG = /* glsl */ `
   uniform vec3 uSunTo;
   uniform vec3 uCol;
-  uniform float uAmt;
+  uniform float uAmt, uCAmt;         // (the trees' rays and the clouds' beams, each its own slider: srays and crays)
   uniform float fogNear, fogFar;
   varying vec2 vC;
   varying vec4 vR;
@@ -87,7 +87,7 @@ const FRAG = /* glsl */ `
     // (more of it where the haze is thicker, none where the haze hides it)
     float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
     float k = (0.7 + 0.3 * smoothstep(0.02, 0.3, f)) * (1.0 - (1.0 - 0.55 * vCl) * smoothstep(0.6, 0.92, f));
-    float a = across * along * ph * k * vFade * vR.z * uAmt;
+    float a = across * along * ph * k * vFade * vR.z * mix(uAmt, uCAmt, vCl);
     gl_FragColor = vec4(uCol * a, 1.0);
   }`;
 
@@ -120,6 +120,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     uSunTo: { value: new THREE.Vector3(0, 1, 0) },
     uCol: { value: new THREE.Color(0.55, 0.45, 0.32) },
     uAmt: { value: phone ? 2.2 : 1 },
+    uCAmt: { value: phone ? 2.2 : 1 },
     uReach: { value: REACH },
     uNow: { value: 0 },
   };
@@ -138,7 +139,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   const clock = () => performance.now() / 1000;
   // (the beams of the last gathering by their place: when each came, and the eight numbers it was written with)
   let shownBeams = new Map();
-  let at = null, elev = -1, busy = false, amount = 1, reachTo = REACH, treeN = 1, cloudN = 0, whole = false;
+  let at = null, elev = -1, busy = false, amount = 1, cAmount = 1, reachTo = REACH, treeN = 1, cloudN = 0, whole = false;
   // What a gathering found is kept by the 15 m cell of the map it was gathered for (the beams' places and looks,
   // 7 figures a beam), so a lap driven again shows the same beams and queues no work (the perf check's hotlaps: 70
   // gatherings on Rapla's second lap, 399 on Pirita-Kose's once Tallinn had the look for everyone). A cell whose trees
@@ -183,10 +184,14 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       }
       return n;
     };
-    // (how far up towards the sun from the gap the way still runs through another tree's crown, 0 if it does not)
+    // (how far up towards the sun from the gap the way still runs through another tree's crown, 0 if it does not; only
+    // as far as it runs through crowns with no more than one 2 m step of air between them: Martin, 18 Dec 2026, on
+    // Emajõe tänav, a ray "from thin air" over a row of trees, "it appears to be a tree shadow". A beam went up to the
+    // last crown found within 26 m along the sun's way, across the open air between, which stood in the sky as a column)
     const canopyUp = (x, y, z, ux, uy, uz, self) => {
       let last = 0;
       for (let t = 2; t <= UP * 1.6; t += 2) {
+        if (t - last > 4) break;
         const px = x + ux * t, py = y + uy * t, pz = z + uz * t;
         const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8);
         let hit = false;
@@ -471,7 +476,11 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     mesh,
     cloudBeams,
     get amount() { return amount; },
-    set amount(v) { amount = v; u.uAmt.value = v * GAIN; mesh.visible = v > 0; },
+    set amount(v) { amount = v; u.uAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0; },
+    // (the clouds' beams by a slider of their own, the look's crays CLOUD SUN RAYS; Martin, 18 Dec 2026: "separate sun rays
+    // for clouds and then everything else (trees etc)"; the same piece and program, a uniform picks by the beam's kind)
+    get cloudAmount() { return cAmount; },
+    set cloudAmount(v) { cAmount = v; u.uCAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0; },
     // once a frame: the sun's way, the colour, and a new gathering when the camera has gone far enough
     update(camera, world) {
       if (!mesh.visible || !world) return;
@@ -481,7 +490,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       u.uReach.value += (reachTo - u.uReach.value) * 0.05;
       u.uNow.value = clock();
       const p = camera.position;
-      if (busy || (at && Math.abs(sunTo.y - elev) < 1e-3 && (p.x - at.x) ** 2 + (p.z - at.z) ** 2 < REGATHER * REGATHER)) return;
+      if (busy || amount <= 0 || (at && Math.abs(sunTo.y - elev) < 1e-3 && (p.x - at.x) ** 2 + (p.z - at.z) ** 2 < REGATHER * REGATHER)) return;
       regather(world, p.x, p.z);
     },
   };

@@ -530,6 +530,7 @@ carKtx2(renderer);                                 // (the car bodies' packed pi
 const aaSamples = (() => { try { const gl = renderer.getContext(); return LOOK ? (wantAA ? Math.min(4, gl.getParameter(gl.MAX_SAMPLES) | 0) : 0) : gl.getContextAttributes()?.antialias ? gl.getParameter(gl.SAMPLES) | 0 : 0; } catch { return 0; } })();
 // pictures of queued work go to the graphics card one by one (on phones as their small copy: see phonetex.js)
 let sentNow = 0;                 // pictures sent that way in this frame
+let warmerOut = 0;               // frames in a row the warmer was left out after a long step of the queue (a phone hurried: see frame)
 const sendTex = (tex) => { sentNow++; shrinker?.texture(tex); renderer.initTexture(tex); };
 jobs.setUploader(sendTex);
 // Another player's car on its way to the graphics card, before it is first drawn (Martin 2026-11-25, 85 to 95
@@ -744,10 +745,12 @@ const FOG_DARK = { value: 0 }, FOG_GRAIN = { value: 0 }, FOG_SHOWN = new THREE.C
 // "fog/haze colour saturation also could be added? perhaps would be interesting to reduce the color to more of a grey
 // fog"): the colour drawn towards its own brightness, so a grey fog is as light as the lilac one was
 const FOG_SAT = { value: 1 };
-// The low mist's and the medium mist's colour (src/world/groundmist.js): the haze's own, drawn towards grey or away from it
-// by the same slider as the clouds' (the look's lowsat, MIST & CLOUD COLOUR; Martin, 17 Dec 2026: "perhaps add all the low
-// mist, medium mist and low clouds color under one slider?"); 1 the haze's colour as it is
-const MIST_COL = new THREE.Color();
+// The low mist's and the medium mist's colour (src/world/groundmist.js): the haze's own, warmed with the sky and cooled
+// with the sun at the back as the fog is, but darkened and drawn towards grey or away from it by two sliders of their own
+// (the look's mdark MIST DARKNESS, 0 as the haze's colour, and msat MIST COLOUR, 0 grey, 1 the haze's colour as it is;
+// Martin, 18 Dec 2026: "a separate slider that covers low and medium mist ... mist darkness and ... mist color ...
+// configure them separately from the fog darkness and cloud color"; for a day before they followed fdark, fsat and lowsat)
+const MIST_COL = new THREE.Color(), MIST_DARK = { value: 0 }, MIST_SAT = { value: 1 };
 // (the fog's own colour: warmed with the sky, darkened by the look's fdark; the finish is told it for the fog's grain)
 const fogPut = () => {
   scene.fog.color.copy(FOG_COLOR).lerp(AMBER_FOG, 0.6 * sky.material.uniforms.uAmber.value).lerp(COOL_FOG, HAZE_BACK.cool * HAZE_BACK.shown).multiplyScalar(1 - FOG_DARK.value);
@@ -760,8 +763,9 @@ const fogPut = () => {
     // impacting something else")
     const sat = (v, ls) => l + (v * k - l) * 1.35 * ls, rose = (w, ls) => l * 1.15 * (1 + (w - 1) * Math.min(1, ls)), mixed = (ls, o) => { o.x = sat(c.r, ls) * 0.75 + rose(0.95, ls) * 0.25; o.y = sat(c.g, ls) * 0.75 + rose(0.66, ls) * 0.25; o.z = sat(c.b, ls) * 0.75 + rose(0.88, ls) * 0.25; };
     mixed(LOW_SAT.value, LOW_COL); mixed(1, TREE_LOOK.uAir.value); }      // (the low clouds' colour, src/lowcloud.js)
-  { const c = scene.fog.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = LOW_SAT.value;
-    MIST_COL.setRGB(Math.max(0, l + (c.r - l) * k), Math.max(0, l + (c.g - l) * k), Math.max(0, l + (c.b - l) * k)); }      // (the mists' colour)
+  { const c = MIST_COL.copy(FOG_COLOR).lerp(AMBER_FOG, 0.6 * sky.material.uniforms.uAmber.value).lerp(COOL_FOG, HAZE_BACK.cool * HAZE_BACK.shown).multiplyScalar(1 - MIST_DARK.value),
+      l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, k = MIST_SAT.value;
+    c.setRGB(Math.max(0, l + (c.r - l) * k), Math.max(0, l + (c.g - l) * k), Math.max(0, l + (c.b - l) * k)); }      // (the mists' colour)
   if (typeof look !== 'undefined' && look) { FOG_SHOWN.copy(scene.fog.color).convertLinearToSRGB(); look.set({ fogCol: [FOG_SHOWN.r, FOG_SHOWN.g, FOG_SHOWN.b] }); }
 };
 const amberPut = (v) => { sky.material.uniforms.uAmber.value = v; fogPut(); };
@@ -1262,7 +1266,7 @@ if (DAMP_ON || LINE_PIC) new THREE.TextureLoader().load(DAMP_PIC.url, (t) => {
   splash?.water(t.image);
   DAMP.tex.value = t; DAMP.rect.value.set(DAMP_PIC.x, DAMP_PIC.z, 1 / DAMP_PIC.size, DAMP_ON ? DAMP_V.value : 0); DAMP.asp.value = 1 / (DAMP_PIC.asp || 1);
 });
-const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' ? (CAR_ROAD_ON ? CAR_ROAD.k.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON || groundMist ? LOW_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
+const lookGet = (k) => (k === 'haze0' ? HAZE?.at[0] : k === 'haze1' ? HAZE?.at[1] : k === 'haze2' ? HAZE?.keep : k === 'gloss' || k === 'streak' ? (SHEEN_ON ? SHEEN[k].value : undefined) : k === 'damp' ? (DAMP_ON ? DAMP_V.value : undefined) : k === 'film' || k === 'rough' || k === 'patch' || k === 'line' ? (FILM_ON ? DAMP[k].value : undefined) : k === 'dew' ? (WET_ON ? DAMP.dew.value : undefined) : k === 'glass' ? (GLASS_ON ? GLASS.value : undefined) : k === 'sunh' ? (LIGHT_LOOK ? SUN_H.value : undefined) : k === 'glasso' ? (GLASS_ON ? GLASS_OTHER.value : undefined) : k === 'puddle' ? (DAMP_ON ? DAMP.pud.value : undefined) : k === 'pudamt' ? (DAMP_ON ? DAMP.pudn.value : undefined) : k === 'dewamt' ? (WET_ON ? DAMP.dewn.value : undefined) : k === 'lgloss' ? (DAMP_ON || LINE_PIC ? DAMP.lgloss.value : undefined) : k === 'gravel' ? (DAMP_ON ? DAMP.grav.value : undefined) : k === 'gpatch' ? (SHEEN_ON ? DAMP.gpat.value : undefined) : k === 'fdark' ? (LIGHT_LOOK ? FOG_DARK.value : undefined) : k === 'fsat' ? (LIGHT_LOOK ? FOG_SAT.value : undefined) : k === 'bhaze' ? (HAZE_BACK.on ? HAZE_BACK.amt : undefined) : k === 'bcool' ? (HAZE_BACK.on ? HAZE_BACK.cool : undefined) : k === 'fgrain' ? (LIGHT_LOOK ? FOG_GRAIN.value : undefined) : k === 'dusk' ? (LIGHT_LOOK ? DUSK.value : undefined) : k === 'mirror' ? (REFLECT_ON ? MIRROR.value : undefined) : k === 'rroad' ? (CAR_ROAD_ON ? CAR_ROAD.k.value : undefined) : k === 'amber' ? (LIGHT_LOOK ? sky.material.uniforms.uAmber.value : undefined) : k === 'cloud' ? (CLOUDS ? sky.material.uniforms.uCloud.value : undefined) : k === 'srays' ? sunRays?.amount : k === 'crays' ? sunRays?.cloudAmount : k === 'dapple' ? (SHEEN_RICH ? dappleK.d : undefined) : k === 'cshade' ? (SHEEN_RICH ? dappleK.c : undefined) : k === 'fslit' ? (HAZE && FSHADOW.on ? FOG_SHADE.w : undefined) : k === 'dust' ? motes?.amount : k === 'speck' ? motes?.speck : k === 'leaves' ? motes?.leaves : k === 'gmist' ? groundMist?.amount : k === 'gmsize' ? groundMist?.size : k === 'gmwide' ? groundMist?.wide : k === 'gmmid' ? midMist?.amount : k === 'gmmidh' ? midMist?.lift : k === 'gmmidv' ? midMist?.spread : k === 'gmmidsz' ? midMist?.size : k === 'mist' ? (HAZE ? MIST.value : undefined) : k === 'ftone' ? (HAZE ? FAR_TONE.value : undefined) : k === 'lowc' ? (LOW_ON ? LOW.x : undefined) : k === 'lowh' ? (LOW_ON ? LOW.y : undefined) : k === 'lowt' ? (LOW_ON ? LOW.w : undefined) : k === 'highc' ? (LOW_ON ? LOW_AT.w : undefined) : k === 'lowsat' ? (LOW_ON ? LOW_SAT.value : undefined) : k === 'mdark' ? (groundMist ? MIST_DARK.value : undefined) : k === 'msat' ? (groundMist ? MIST_SAT.value : undefined) : k === 'fshadow' ? (HAZE && FSHADOW.on ? FSHADOW.value : undefined) : k === 'dof' || k === 'lenstype' || k === 'btone' || k === 'bgrain' || k === 'bgsize' || k === 'droad' ? (HAZE ? look?.values[k] : undefined) : k === 'autumn' ? (CROWNS ? TREE_LOOK.uAutumn.value : undefined) : k === 'bare' ? (CROWNS ? TREE_LOOK.uBare.value : undefined) : k === 'tcon' ? (CROWNS ? TREE_LOOK.uCon.value : undefined) : k === 'tsat' ? (CROWNS ? TREE_LOOK.uTSat.value : undefined) : k === 'tfit' ? (CROWNS ? TREE_LOOK.uTFit.value : undefined) : k === 'wfloor' ? (WOOD_FLOOR ? WOOD.open.value : undefined) : k === 'mfloor' ? (WOOD_FLOOR ? WOOD.field.value : undefined) : k === 'mgreen' ? (RICH_TARTU ? GREEN.amt.value : undefined) : k === 'mvary' ? (RICH_TARTU ? GREEN.vary.value : undefined) : look?.values[k]);
 function lookPut(k, v) {
   if (k === 'haze0') HAZE.at[0] = Math.max(0, Math.min(v, HAZE.at[1] - 20));
   else if (k === 'haze1') HAZE.at[1] = Math.max(v, HAZE.at[0] + 20);
@@ -1292,7 +1296,9 @@ function lookPut(k, v) {
   else if (k === 'lowh') { if (LOW_ON) LOW.y = Math.min(120, Math.max(5, v)); }
   else if (k === 'lowt') { if (LOW_ON) LOW.w = Math.min(1, Math.max(0, v)); }
   else if (k === 'highc') { /* the high clouds are gone (16 Dec); an old line's value is left alone */ }
-  else if (k === 'lowsat') { if (LOW_ON || groundMist) { LOW_SAT.value = Math.min(2.5, Math.max(0, v)); fogPut(); } }
+  else if (k === 'lowsat') { if (LOW_ON) { LOW_SAT.value = Math.min(2.5, Math.max(0, v)); fogPut(); } }
+  else if (k === 'mdark') { if (groundMist) { MIST_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); } }
+  else if (k === 'msat') { if (groundMist) { MIST_SAT.value = Math.min(2.5, Math.max(0, v)); fogPut(); } }
   else if (k === 'fshadow') { FSHADOW.value = Math.min(3, Math.max(0, v)); fogShadePut(); }
   else if (k === 'fdark') { FOG_DARK.value = Math.min(0.95, Math.max(0, v)); fogPut(); }
   else if (k === 'fsat') { if (LIGHT_LOOK) { FOG_SAT.value = Math.min(1.5, Math.max(0, v)); fogPut(); } }
@@ -1303,6 +1309,7 @@ function lookPut(k, v) {
   else if (k === 'amber') amberPut(Math.min(1, Math.max(0, v)));
   else if (k === 'cloud') sky.material.uniforms.uCloud.value = Math.max(0, v);
   else if (k === 'srays') { if (sunRays) sunRays.amount = Math.min(3, Math.max(0, v)); }
+  else if (k === 'crays') { if (sunRays) sunRays.cloudAmount = Math.min(3, Math.max(0, v)); }
   else if (k === 'dapple') dappleK.d = Math.min(2, Math.max(0, v));
   else if (k === 'cshade') dappleK.c = Math.min(2, Math.max(0, v));
   else if (k === 'fslit') { FOG_SHADE.w = Math.min(1, Math.max(0, v)); }
@@ -1343,13 +1350,13 @@ const LOOK_OPTS = {
   // (his line of 17 Dec 13:50 Tallinn: "new rapla defaults", the road's thin mirror 0.8, low clouds at 60 m)
   // (his line of 17 Dec 15:33 Tallinn: "also new rapla defaults", low clouds at 15 m, the low mist's middle layer)
   // (his line of 17 Dec 17:19 Tallinn: "new rapla defaults", low clouds 3, road film 1, road kept sharper 3.5)
-  2: 'glow:0.25,blur:0.9,dof:0.25,lenstype:0,btone:0.55,bgrain:1,droad:3.5,haze1:200,haze2:380,ftone:0.65,streak:1.2,gloss:0.2,lgloss:0.85,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,gpatch:0,film:1,line:0.1,rough:1,patch:0.85,dew:1.4,dewamt:0.65,dusk:0.5,mist:0,fdark:0.25,fsat:1.1,fgrain:0.05,fshadow:1,fslit:0.2,srays:1.65,lowc:3,lowh:15,lowt:0.75,lowsat:1.15,sunh:23,bhaze:0.9,bcool:0.12,dust:1.3,speck:0.1,leaves:1,gmist:0.25,gmsize:2.05,gmwide:4,gmmid:0.15,gmmidh:5,gmmidv:1.15,gmmidsz:3,autumn:1.45,bare:1.3,tcon:1,tsat:1,tfit:0,wfloor:1,mfloor:1.05,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.9,spread:0.3,green:0.3,grain:0.012',
+  2: 'glow:0.25,blur:0.9,dof:0.25,lenstype:0,btone:0.55,bgrain:1,droad:3.5,haze1:200,haze2:380,ftone:0.65,streak:1.2,gloss:0.2,lgloss:0.85,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,gpatch:0,film:1,line:0.1,rough:1,patch:0.85,dew:1.4,dewamt:0.65,dusk:0.5,mist:0,fdark:0.25,fsat:1.1,fgrain:0.05,fshadow:1,fslit:0.2,srays:1.65,crays:1.65,lowc:3,lowh:15,lowt:0.75,lowsat:1.15,sunh:23,bhaze:0.9,bcool:0.12,dust:1.3,speck:0.1,leaves:1,gmist:0.25,gmsize:2.05,gmwide:4,gmmid:0.15,gmmidh:5,gmmidv:1.15,gmmidsz:3,mdark:0.25,msat:1.265,autumn:1.45,bare:1.3,tcon:1,tsat:1,tfit:0,wfloor:1,mfloor:1.05,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.9,spread:0.3,green:0.3,grain:0.012',
 };
 // (the Audru circuit's trial, ?rich=1 in Pärnu: Martin's line of 15 Dec 2026 10:02 Tallinn, "new defaults. also do the
 // implementation now in audru too", with two values of its own for open fields and a start that faces the sun: the haze
 // thick by 500 m and the far things kept thinly to 1.3 km (his 270 and 450 hid the lap's far side, 750 m from the
 // line, and the map loads no further than the haze's end); his shafts 3.8 since the lens shuts down for an open sun)
-if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012';
+if (PARNU) LOOK_OPTS[2] = 'glow:0.25,blur:0.85,haze1:500,haze2:1300,streak:1.2,gloss:0.1,mirror:2.8,shaft:3.8,lens:1.2,cloud:1,amber:0.5,damp:0.5,puddle:1.5,pudamt:1,gravel:0.65,film:0.1,line:0.15,rough:0.25,patch:1,dew:1.4,dewamt:0.65,dusk:0.55,mist:0.1,fdark:0.2,mdark:0.2,msat:1,fgrain:0.05,dust:3.5,speck:0.1,leaves:1,curve:0.56,sat:0.9,vig:1.4,haze0:0,knee:0.87,spread:0.3,green:0.3,grain:0.012';
 // (Tartu's trial, ?rich=1 on a Tartu page: Rapla's line with the haze of a town, thick by 600 m and the far things kept
 // thinly to 900, for him to tune with ?tune=1; of its values those of the parts a Tartu page has not are left out)
 // (and Tallinn's, the same line: Martin, 15 Dec 2026 late, "add everything in the same way to tallinn too, with same
@@ -1369,7 +1376,7 @@ if (RICH_TOWN) {
   // (17 Dec 2026, 19:43 Tallinn, his "new defaults fro tallinn and tartu": this line; mgreen/mvary kept as they were)
   // (17 Dec 2026, 21:08 Tallinn, his "ok make these defauo tin tartu antd tallinn": this line, exactly)
   // (17 Dec 2026, 23:08 Tallinn, his "again new trt tln defaults": this line, exactly)
-  LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.15,lenstype:0,btone:0.7,bgrain:1.5,bgsize:1,droad:6,haze1:300,haze2:400,ftone:0.95,streak:2.5,gloss:0.2,lgloss:1.5,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:0.8,line:0,rough:1,patch:0.85,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.35,fsat:1,fgrain:0,fshadow:0.9,fslit:0.4,srays:3,dapple:0.3,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:0.6,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.05,gmsize:1.35,gmwide:1.75,gmmid:0.1,gmmidh:8.5,gmmidv:0.6,gmmidsz:3,autumn:1.1,bare:1.4,tcon:0.5,tsat:0.5,tfit:0.12,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95,curve:0.44,sat:0.9,vig:1.2,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
+  LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.15,lenstype:0,btone:0.7,bgrain:1.5,bgsize:1,droad:6,haze1:300,haze2:400,ftone:0.95,streak:2.5,gloss:0.2,lgloss:1.5,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:0.8,line:0,rough:1,patch:0.85,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.35,fsat:1,fgrain:0,fshadow:0.9,fslit:0.4,srays:3,crays:3,dapple:0.3,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:0.6,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.05,gmsize:1.35,gmwide:1.75,gmmid:0.1,gmmidh:8.5,gmmidv:0.6,gmmidsz:3,mdark:0.35,msat:0.6,autumn:1.1,bare:1.4,tcon:0.5,tsat:0.5,tfit:0.12,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95,curve:0.44,sat:0.9,vig:1.2,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
   // Tallinn's own since 16 Dec 2026 (Martin, 13:35 Tallinn: "could you save this for tallinn:" with his line); Tartu keeps
   // the line above
   // (his second, 18:36 Tallinn the same day: "save tallinn new defaults")
@@ -1380,7 +1387,7 @@ if (RICH_TOWN) {
   // (17 Dec 2026, 19:43 Tallinn, his "new defaults fro tallinn and tartu": this line; mgreen/mvary kept as they were)
   // (17 Dec 2026, 21:08 Tallinn, his "ok make these defauo tin tartu antd tallinn": this line, exactly)
   // (17 Dec 2026, 23:08 Tallinn, his "again new trt tln defaults": this line, exactly)
-  if (RICH_TALLINN) LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.15,lenstype:0,btone:0.7,bgrain:1.5,bgsize:1,droad:6,haze1:300,haze2:400,ftone:0.95,streak:2.5,gloss:0.2,lgloss:1.5,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:0.8,line:0,rough:1,patch:0.85,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.35,fsat:1,fgrain:0,fshadow:0.9,fslit:0.4,srays:3,dapple:0.3,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:0.6,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.05,gmsize:1.35,gmwide:1.75,gmmid:0.1,gmmidh:8.5,gmmidv:0.6,gmmidsz:3,autumn:1.1,bare:1.4,tcon:0.5,tsat:0.5,tfit:0.12,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95,curve:0.44,sat:0.9,vig:1.2,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
+  if (RICH_TALLINN) LOOK_OPTS[2] = 'glow:0.25,blur:0.8,dof:0.15,lenstype:0,btone:0.7,bgrain:1.5,bgsize:1,droad:6,haze1:300,haze2:400,ftone:0.95,streak:2.5,gloss:0.2,lgloss:1.5,mirror:2.8,shaft:4.6,lens:0.45,cloud:1,amber:0.3,gpatch:1,film:0.8,line:0,rough:1,patch:0.85,glass:1,glasso:0.1,dusk:0,mist:0.02,fdark:0.35,fsat:1,fgrain:0,fshadow:0.9,fslit:0.4,srays:3,crays:3,dapple:0.3,cshade:1,lowc:0.65,lowh:60,lowt:1,lowsat:0.6,sunh:21,bhaze:1.1,bcool:0.12,gmist:0.05,gmsize:1.35,gmwide:1.75,gmmid:0.1,gmmidh:8.5,gmmidv:0.6,gmmidsz:3,mdark:0.35,msat:0.6,autumn:1.1,bare:1.4,tcon:0.5,tsat:0.5,tfit:0.12,wfloor:1,mfloor:1,mgreen:0.6,mvary:0.95,curve:0.44,sat:0.9,vig:1.2,haze0:0,knee:0.95,spread:0.6,green:0.1,grain:0.012';
 }
 // the option a Rapla page opens with (?opt=1 the values as the code has them, the look before his line)
 const LOOK_START = 2;
@@ -1940,6 +1947,21 @@ function pinPrograms() {
   const ps = renderer.info.programs || [];
   for (const p of ps) if (!pinned.has(p)) { pinned.add(p); p.usedTimes++; }
   pinnedN = ps.length;
+}
+// Which shader programs a drawing made (Martin, 18 Dec 2026, "1 hitch going over the pirita river on desktop high":
+// "200 ms drawing (2 new shaders)", which a flown lap with the drawing on did not make; so the hitch line names them):
+// each new program by the material or the piece that uses it, "shadow" for the sun's shadow pass's own. Only in a
+// frame that made one, which is a hitch already: a walk over the scene there costs a millisecond or two.
+function shaderNames(progs0) {
+  const ps = renderer.info.programs || [], fresh = new Set(ps.slice(progs0)), names = new Map();
+  if (!fresh.size) return '';
+  scene.traverse((o) => {
+    for (const m of [o.material].flat()) {
+      const pr = m && renderer.properties.get(m).currentProgram;
+      if (pr && fresh.has(pr) && !names.has(pr)) names.set(pr, (m.name || o.name || o.parent?.name || m.type).slice(0, 40));
+    }
+  });
+  return [...fresh].map((pr) => names.get(pr) || (pr.cacheKey?.startsWith('depth') || pr.cacheKey?.startsWith('distance') ? `shadow ${pr.name || ''}`.trim() : pr.name || '?')).join(', ');
 }
 function showReady() {
   const b = $('#drive b');
@@ -5489,7 +5511,7 @@ function speedCutStep(rawDt) {
   const sm = SMALL_CUT * c, now = haze.small;
   if (now !== sm) haze.small = Math.abs(sm - now) < 2e-5 ? sm : now + (sm - now) * Math.min(1, rawDt / 0.4);
 }
-const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
+const lastFrame = { js: 0, build: 0, draw: 0, net: 0, car: 0, progs: 0, pnames: '', tex: 0, heap: 0, bwhat: '', kpc: !!renderer.extensions.has('KHR_parallel_shader_compile') };
 
 for (const [t, ev] of [[window, 'blur'], [window, 'focus'], [document, 'visibilitychange']]) t.addEventListener(ev, () => { quietAt = performance.now(); });
 const highPace = createHighPace();
@@ -6187,11 +6209,22 @@ function frame(ts) {
   if (cardQueue.length && ((!jobs.sentPx && performance.now() - q0 < 6) || ++cardWait > 20)) { cardWait = 0; const px = cardStep(); if (px) { jobs.tell(px); lastFrame.car = 1; } }
   const q1 = performance.now();
   let qWarm = 0;
-  if (!jobs.live || hurry || q1 - q0 < Math.max(8, frameMs * 0.15)) {
-    warmer.tick((frameMs / 16.7) * (hurry ? 4 : 1));
+  // (a phone's warmer keeps small steps while somebody drives: Martin, 18 Dec 2026, his phone down Baeri to the Orident
+  // house after a start, "a bit hitchy", the three longest hitches 216, 208 and 192 ms "building (warmer)". Its steps grow
+  // with the frame's length, so that the work keeps its pace by the clock, and four times again when work has waited 4 s:
+  // a test drive as a phone with its processor slowed four times had steps 12 frames' worth, a stage of 51 things
+  // compiled and 36 pictures, 1.7 megapixels, sent in one frame of 79 ms of the warmer alone, which made the next frame
+  // long and its step bigger again. While somebody drives a phone's step is two frames' worth at 60 a second at most,
+  // hurried or not, and a hurried one comes every other frame whatever the queue took, so nothing waits on it for long;
+  // under GETTING READY or the DRIVE bar, where nobody watches the road, as before)
+  const covered = !jobs.live || readyOn > 0 || driveBarUp, phoneStep = isTouch && !covered, wHurry = hurry && !phoneStep;
+  if (!jobs.live || wHurry || q1 - q0 < Math.max(8, frameMs * 0.15) || (phoneStep && hurry && warmerOut > 0)) {
+    warmerOut = 0;
+    const wk = (frameMs / 16.7) * (wHurry ? 4 : 1);
+    warmer.tick(phoneStep ? Math.min(2, wk) : wk);
     qWarm = performance.now() - q1;
-    if (jobs.live && !hurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
-  }
+    if (jobs.live && !wHurry && performance.now() - q1 > Math.max(8, frameMs * 0.15)) jobs.rest();
+  } else warmerOut++;
   // Phones: pictures of things that are in the scene but have not been drawn yet go to the graphics card ahead
   // (world/phonetex.js `ahead`), about a 512 px picture's worth a frame, in a frame that sent no other picture and
   // had little else to do; faster while nobody watches the road (GETTING READY). Behind the menu only the resting.
@@ -6259,6 +6292,7 @@ function frame(ts) {
     lastFrame.draw = performance.now() - d0;
     if (mode === 'drive') drawnSincePlaced++;
     lastFrame.progs = (renderer.info.programs?.length || 0) - progs0;
+    lastFrame.pnames = lastFrame.progs > 0 ? shaderNames(progs0) : '';
     if (PIN_PROGS && (renderer.info.programs?.length || 0) !== pinnedN) pinPrograms();
     lastFrame.tex = renderer.info.memory.textures - tex0;
     part.draw += (lastFrame.draw - part.draw) * 0.05;
@@ -6309,7 +6343,7 @@ window.__game = !devHook ? { hitches, card: cardFrames, hold, pace: steadyPace, 
   // advance the physics without rendering (used by automated tests)
   sim(seconds, inp = {}) { for (let t = 0; t < seconds; t += 1 / 60) stepCar(car, inp, world, 1 / 60); },
   lookGet, lookPut, lookOpt, clouds: () => cloudPass && { cover: (() => { const t = cloudPass.target, hf = t.texture.type === THREE.HalfFloatType, px = hf ? new Uint16Array(t.width * t.height * 4) : new Uint8Array(t.width * t.height * 4); renderer.readRenderTargetPixels(t, 0, 0, t.width, t.height, px); let a = 0, m = 0; for (let i = 3; i < px.length; i += 4) { const v = hf ? THREE.DataUtils.fromHalfFloat(px[i]) * 255 : px[i]; a += v; m = Math.max(m, v); } return [a / (px.length / 4) / 255, m / 255]; })(), on: cloudPass.on, ready: !!cloudPass.material.uniforms.tNoise.value, z: LOW_AT.z, col: { ...LOW_COL }, fog: scene.fog.color.toArray(), sun: lights.sun.intensity, hemi: lights.hemi?.intensity, amb: lights.ambient?.intensity, low: { ...LOW }, at: { ...LOW_AT } }, aheadStart: () => aheadStart, lapAhead, cardLeft: () => cardQueue.length, splash: () => plunges, carwet: () => carWet, get car() { return car; }, get dragShot() { return dragRp?.view.shot ?? null; }, dragData: () => dragRp && { t0: dragRp.t0, a: dragRp.r.a, b: dragRp.r.b, specA: dragRp.specA.id, specB: dragRp.specB?.id }, dragCheck: () => dragRp && dragCheck(dragRp.r.a, dragRp.r.b, dragRp.t0, dragRp.specA, dragRp.specB, (x, z) => world.heightAt(x, z), camera.aspect), get velo() { return velo; }, get rx() { return rx; }, rxPlace: () => rxPlace, goRx, audruBack, audruPart, get tyres() { return tyres; }, get spots() { return SPOTS; }, get ermJump() { return ermJump; }, get towerLap() { return towerLap; }, get erm() { return erm; }, get camera() { return camera; }, get model() { return model; }, get world() { return world; }, jobs, warmer, speedCut, tex: () => shrinker?.stats, texList: () => shrinker?.list(), get lite() { return liteWhy; }, xlow, lag, get still() { return still; }, get warm() { return warm; }, get mode() { return mode; }, get flying() { return !!flyIn; }, setCar, goHome, goDrag, place, startDriving, watchReplay, openMap, dropAt, boardTrack, timedOn, skids: () => skids, smoke: () => smoke, bigmap: () => bigmap, renderer, scene, camera, gfx, gpu, terrain: () => terrain, photos: () => photos,
-  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, trackWoods: () => trackWoods, piritaWoods: () => trackWoods };
+  skins: () => skinLog, fuel: () => fuel, stores: () => stores, pirita: () => pirita, pikakari: () => pikakari, kadaka: () => kadaka, tartuMntSide: () => tartuMntSide, tartuPronksi: () => tartuPronksi, peetriRow: () => peetriRow, laagri: () => laagri, toomeLine: () => toomeLine, centreMarks: () => centreMarks, cityWalls: () => cityWalls, raeplats: () => raeplats, gates: () => gates, toompea: () => toompea, castle: () => castle, kiek: () => kiek, toomkirik: () => toomkirik, margareeta: () => margareeta, kadriorg: () => kadriorg, kadripalace: () => kadripalace, kumu: () => kumu, lennusadam: () => lennusadam, patarei: () => patarei, iglupark: () => iglupark, noblessner: () => noblessner, marinas: () => marinas, noblessnerFronts: () => noblessnerFronts, velodroom: () => velodroom, lauluvaljak: () => lauluvaljak, teletorn: () => teletorn, piritaKlooster: () => piritaKlooster, linnahall: () => linnahall, rocca: () => rocca, oleviste: () => oleviste, niguliste: () => niguliste, peetriKopli: () => peetriKopli, laike: () => laike, airport: () => airport, fkKart: () => fkKart, roccaKeskus: () => roccaKeskus, ulemisteKeskus: () => ulemisteKeskus, haabersti: () => haabersti, kristiineKeskus: () => kristiineKeskus, linnahallPark: () => linnahallPark, linnahallGate: () => linnahallGate, linnahallAround: () => linnahallAround, vegtind: () => vegtind, estoniaPst: () => estoniaPst, ravala: () => ravala, kanga: () => kanga, liivalaia: () => liivalaia, piritaTee: () => piritaTee, nommeTurg: () => nommeTurg, selver: () => selver, peetriSouth: () => peetriSouth, peetriEast: () => peetriEast, peetriNorth: () => peetriNorth, peetriSelver: () => peetriSelver, fahle: () => fahle, sikupilli: () => sikupilli, jarvevana: () => jarvevana, kopliLiinid: () => kopliLiinid, ulemisteT1: () => ulemisteT1, race: () => race, audru: () => audruPlace, audruEntry: () => prnEntry, audruPaddock: () => prnPaddock, raceMode: () => raceMode, mp: () => mp, lastFrame, lane: () => lane, watch: () => watch, audio, props: () => props, janese: () => janese, parked: () => parked, busStops: () => busStops, orident: () => orident, aksi: () => aksi, karkna: () => karkna, discgolf: () => discgolf, roadFix: () => roadFix, propThin: () => propThin, pads, setup, get ctl() { return ctl; }, board: () => board, pirita: () => pirita, stage: () => stage, drag: () => drag, dragHist: () => dragHist, kudos: () => kudos, recNote, carLike: () => carLike, sideCam, get camView() { return camView; }, carCams, haze, look, reflect, waterMirror, shadowCache, rplGreen: () => rplGreen, trackWoods: () => trackWoods, piritaWoods: () => trackWoods };
 
 boot().then(() => requestAnimationFrame(frame)).catch((err) => {
   console.error(err);

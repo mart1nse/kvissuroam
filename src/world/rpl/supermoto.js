@@ -31,6 +31,7 @@ import { RAPLA_LAP } from '../../race/circuit.js';
 import { RAPLA } from '../../city.js';
 import { surfaceArea, SURFACE } from '../data.js';
 import { gravelPicture } from '../terrain.js';
+import { fogBlack } from '../../fogblack.js';
 import { givingWall, looseTyres } from '../tln/tyredraw.js';
 import { lorryStack, BLACK, LORRY_R, LORRY_T } from '../tln/tyrewear.js';
 import { WRAP_R } from './wraps.js';
@@ -45,7 +46,7 @@ const CENTRE = [-45, 25];
 // bridge, glass sides with light along the deck's edges (pink on its left, cyan on its right), slim leaning pylons in
 // matte white where the trestles stood, a glow on the ground under the deck. `?smbridge=0` the steel arch bridge it
 // replaced, `?smbridge=2` the draft in dark graphite.
-const SCIFI = typeof location === 'undefined' ? 0 : +((/[?&]smbridge=(\d)/.exec(location.search) || [])[1] ?? 1);
+const SCIFI = typeof location === 'undefined' ? 0 : +((/[?&]smbridge=(\d+)/.exec(location.search) || [])[1] ?? 1);
 const BOX = [-118, -46, 20, 92];                        // x0, z0, x1, z1 round all of it
 const inBox = (x, z) => x > BOX[0] && x < BOX[2] && z > BOX[1] && z < BOX[3];
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -85,7 +86,7 @@ const HW = D.hw, SLAB = D.slab;
 // since 16 Dec 2026, Martin: "remove the full supports in the beginning and end and only use the light shafts", so this
 // is the slab itself to a car: under it a car's roof meets the slab; the steel bridge, ?smbridge=0, keeps its walls)
 const FILL = SCIFI ? 1.75 : 2.3;
-const DARK = SCIFI === 2 || SCIFI === 6 || SCIFI >= 8;   // (the dark drafts: violet glass, a stronger glow under)
+const DARK = SCIFI === 2 || SCIFI === 6 || SCIFI === 8 || SCIFI === 9 || SCIFI === 10;   // (the dark drafts: violet glass, a stronger glow under)
 const LOW = 1.2;                  // ...and under this the ground beneath it is the course's gravel too (its ends)
 // the deck's top at s metres along it, and the point there
 const deckY = (s) => { let k = 0; while (k < DN - 2 && DS[k + 1] < s) k++; const f = Math.max(0, Math.min(1, (s - DS[k]) / (DS[k + 1] - DS[k]))); return DP[k][2] + (DP[k + 1][2] - DP[k][2]) * f; };
@@ -389,6 +390,51 @@ function grainAtlas(T) {
   return t;
 }
 
+// ---- the bold drafts (Martin, 18 Dec 2026 21:59: "go nuts with the design, can be really like hovery or whatever out of
+// this world ethereal glowy, ledlighty"): 10 HOVER (dark deck floating on light, no legs, beams under it), 11 LED (silver
+// deck, rows of LEDs down its sides, neon hoops over the road), 12 AURA (pearl deck in a halo of light, legs of light,
+// hoops). Added light in one piece (vertex colours, additive, fogBlack): no picture, one program as the glows have.
+const PINK_G = [1.0, 0.36, 0.78], CYAN_G = [0.3, 0.85, 1.0];
+function glowQuad(G, p0, p1, p2, p3, c0, c1, k0 = 1, k1 = 0) {
+  const n = G.pos.length / 3;
+  G.pos.push(...p0, ...p1, ...p2, ...p3);
+  for (const [c, k] of [[c0, k0], [c0, k0], [c1, k1], [c1, k1]]) G.col.push(c[0] * k, c[1] * k, c[2] * k);
+  G.ix.push(n, n + 1, n + 2, n, n + 2, n + 3);
+}
+// a beam of light round a line from a (foot) to b (top): two crossed sheets, brightest at the top
+function beam(G, a, b, c, w) {
+  for (const [dx, dz] of [[w / 2, 0], [0, w / 2]]) glowQuad(G, [b[0] - dx, b[1], b[2] - dz], [b[0] + dx, b[1], b[2] + dz], [a[0] + dx, a[1], a[2] + dz], [a[0] - dx, a[1], a[2] - dz], c, c, 0.16, 0.0);
+}
+function* bold(at, tube, G) {
+  const C = (sd) => (sd > 0 ? PINK_G : CYAN_G);
+  for (const sd of [1, -1]) {
+    for (let k = 0; k < DN - 1; k++) {
+      if (SCIFI === 10) {
+        // the deck floats on its light: a sheet under the slab, bright at the edge, and a curtain fading to the ground
+        glowQuad(G, at(k, sd, HW + 0.05, -SLAB - 0.05), at(k + 1, sd, HW + 0.05, -SLAB - 0.05), at(k + 1, sd, 0, -SLAB - 0.05), at(k, sd, 0, -SLAB - 0.05), C(sd), C(sd), 0.3, 0.06);
+        const g0 = at(k, sd, HW + 0.3, 0), g1 = at(k + 1, sd, HW + 0.3, 0), fall = Math.min(2.2, Math.max(0, UP[k] - 0.3));
+        if (fall > 0.2) glowQuad(G, at(k, sd, HW + 0.05, -SLAB - 0.05), at(k + 1, sd, HW + 0.05, -SLAB - 0.05), [g1[0], g1[1] - SLAB - fall, g1[2]], [g0[0], g0[1] - SLAB - fall, g0[2]], C(sd), C(sd), 0.1, 0);
+      }
+      // rows of short LEDs down the slab's sides, pink and cyan in turn
+      if (SCIFI === 11) for (const dy of [-0.12, -0.32]) { const p0 = at(k, sd, HW + 0.03, dy), p1 = at(k + 1, sd, HW + 0.03, dy); tube(p0, [p0[0] + (p1[0] - p0[0]) * 0.35, p0[1] + (p1[1] - p0[1]) * 0.35, p0[2] + (p1[2] - p0[2]) * 0.35], (k + (dy < -0.2 ? 1 : 0)) % 2 ? 'pink' : 'cyan'); }
+      if (SCIFI === 12) {
+        // an aura round the slab: light up from its top edge and down from its foot, fading out
+        glowQuad(G, at(k, sd, HW + 0.02, 0), at(k + 1, sd, HW + 0.02, 0), at(k + 1, sd, HW + 0.6, 0.9), at(k, sd, HW + 0.6, 0.9), C(sd), C(sd), 0.1, 0);
+        glowQuad(G, at(k, sd, HW + 0.02, -SLAB), at(k + 1, sd, HW + 0.02, -SLAB), at(k + 1, sd, HW + 0.7, -SLAB - 1.4), at(k, sd, HW + 0.7, -SLAB - 1.4), C(sd), C(sd), 0.14, 0);
+      }
+    }
+    if (jobs.late()) yield;
+  }
+  // neon hoops over the road every 9 m (11, 12): half rings 4.6 m over the deck, pink and cyan in turn, a glow behind
+  if (SCIFI >= 11) for (let k = 6, j = 0; k < DN - 4; k += 9, j++) {
+    const R = HW + 0.25, M = 14, pts = [];
+    for (let m = 0; m <= M; m++) { const a = Math.PI * m / M, d = Math.cos(a) * R, y = Math.sin(a) * 4.4; pts.push(at(k, d >= 0 ? 1 : -1, Math.abs(d), y)); }
+    for (let m = 0; m < M; m++) tube(pts[m], pts[m + 1], j % 2 ? 'cyan' : 'pink');
+    if (SCIFI === 12) for (let m = 0; m < M; m++) { const a = pts[m], b = pts[m + 1]; glowQuad(G, [a[0], a[1] + 0.25, a[2]], [b[0], b[1] + 0.25, b[2]], [b[0], b[1] - 0.25, b[2]], [a[0], a[1] - 0.25, a[2]], j % 2 ? CYAN_G : PINK_G, j % 2 ? CYAN_G : PINK_G, 0.07, 0.07); }
+    if (jobs.late()) yield;
+  }
+}
+
 // ---- the drafts' own parts (`?smbridge=1` and `2`): glass sides on slim posts, light along the deck's edges above and
 // below, and leaning pylons where the trestles stood (the same places: the piers a car under the deck meets are as before)
 function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
@@ -416,26 +462,28 @@ function* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE }) {
       const k = Math.min(DN - 1, Math.round(s)), sl = s + (tx - x) * DT[k][0] + (tz - z) * DT[k][1];
       const top = [tx, deckY(sl) - SLAB - 0.16, tz], foot = [fx, h(fx, fz) - 0.3, fz];
       tops.push(top);
-      bar(foot, top, 0.22, 0.4, LEG);
+      if (SCIFI < 10 || SCIFI === 11) bar(foot, top, 0.22, 0.4, LEG);
+      else { tube(foot, top, sd > 0 ? 'pink' : 'cyan'); beam(glass.glow, foot, top, sd > 0 ? PINK_G : CYAN_G, SCIFI === 10 ? 0.8 : 0.6); }
       const lx = (tx - fx), ly = top[1] - foot[1], lz = (tz - fz), ll = Math.hypot(lx, ly, lz);
       const o = 0.2, ox = cx * sd * o * (ly / ll), oy = -o * Math.hypot(lx, lz) / ll, oz = cz * sd * o * (ly / ll);
       const along = (f) => [foot[0] + lx * f + ox, foot[1] + ly * f + oy, foot[2] + lz * f + oz];
       tube(along(0.12), along(0.86), sd > 0 ? 'pink' : 'cyan');
     }
-    bar(tops[0], tops[1], 0.32, 0.22, LEG);
+    if (SCIFI < 10 || SCIFI === 11) bar(tops[0], tops[1], 0.32, 0.22, LEG);
     if (jobs.late()) yield;
   }
+  if (SCIFI >= 10) yield* bold(at, tube, glass.glow);
   // (draft 5: fins down the slab's sides every 2 m, a rhythm of light and shade)
   if (SCIFI === 5) for (const sd of [1, -1]) for (let k = 0; k < DN; k += 2) { const SL = 0.62; bar(at(k, sd, HW + 0.12, 0.02), at(k, sd, HW + 0.12, -SL), 0.12, 0.22, PALE); }
   // (draft 4: a dark shadow gap along the slab's side, half way down)
-  if (SCIFI === 4 || SCIFI >= 6) for (const sd of [1, -1]) for (let k = 0; k < DN - 1; k++) quad(at(k, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.3), at(k, sd, HW + 0.01, -0.3), PALE);
+  if (SCIFI === 4 || (SCIFI >= 6 && SCIFI < 10)) for (const sd of [1, -1]) for (let k = 0; k < DN - 1; k++) quad(at(k, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.22), at(k + 1, sd, HW + 0.01, -0.3), at(k, sd, HW + 0.01, -0.3), PALE);
 }
 // the glow under the bridge on the ground: added light in a band under the deck where it is over 1.2 m up, pink on its
 // left and cyan on its right, brightest under its middle and fading where it climbs high
 function underGlow(h) {
   const p = [], c = [], ix = [], ACROSS = [-HW - 1.2, -HW * 0.55, 0, HW * 0.55, HW + 1.2], WEIGHT = [0, 0.8, 1, 0.8, 0];
   const pink = new THREE.Color(0xff7ad9), cyan = new THREE.Color(0x5fe6ff), cc = new THREE.Color();
-  const most = DARK ? 0.3 : 0.2;
+  const most = SCIFI === 10 ? 0.55 : SCIFI >= 11 ? 0.4 : DARK ? 0.3 : 0.2;
   let rows = 0;
   for (let k = 0; k < DN; k++) {
     const I = most * Math.max(0, Math.min(1, (UP[k] - LOW) / 1.2)) * Math.min(1, 3.6 / Math.max(UP[k], 0.1));
@@ -505,6 +553,9 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     if (SCIFI === 7) { STEEL = 0xc7cbd8; UNDER = 0x3b2a5c; PALE = 0x7ff0ff; LEG = 0x9aa0b4; WALL = 0xc7cbd8; SHEET = 0x2e2148; }
     if (SCIFI === 8) { STEEL = 0x141418; UNDER = 0x0c0c10; PALE = 0xf2f0f6; LEG = 0x18181d; WALL = 0x141418; SHEET = 0x0a0a0d; }
     if (SCIFI === 9) { STEEL = 0x4a2846; UNDER = 0x2a1630; PALE = 0xffb8de; LEG = 0x553052; WALL = 0x4a2846; SHEET = 0x22122a; }
+    if (SCIFI === 10) { STEEL = 0x1c1830; UNDER = 0x120f22; PALE = 0x2a2442; LEG = 0x1c1830; WALL = 0x1c1830; SHEET = 0x120f22; }
+    if (SCIFI === 11) { STEEL = 0xd4d8e4; UNDER = 0x3a3156; PALE = 0x2a2640; LEG = 0xb8bccb; WALL = 0xd4d8e4; SHEET = 0x2e2648; }
+    if (SCIFI === 12) { STEEL = 0xf6f2fb; UNDER = 0xe6dff2; PALE = 0xffffff; LEG = 0xf6f2fb; WALL = 0xf6f2fb; SHEET = 0xddd4ec; }
     if (SCIFI === 5) { STEEL = 0xcbc3bb; UNDER = 0x9d958f; PALE = 0xe8e2dc; LEG = 0xbdb4ab; WALL = 0xc4bcb4; SHEET = 0x8f8882; }
     // the slab: its sides and its underside (not where the closed ends' walls take over)
     for (let k = 0; k < DN - 1; k++) {
@@ -562,7 +613,7 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
     yield;
     // the trestles: two legs, a beam under the slab, a cross between the legs, a concrete foot under each leg
     const h = (x, z) => world.heightAt(x, z);
-    const glass = { pos: [] };
+    const glass = { pos: [], glow: { pos: [], col: [], ix: [] } };
     if (SCIFI) yield* sciFi(at, bar, tube, quad, h, glass, { RAIL, RAIL_H, LEG, PALE, WALL });
     for (const [x, z, ax, az, half, s] of SCIFI ? [] : D.piers) {
       const cx = -az, cz = ax, leg = [];
@@ -636,6 +687,15 @@ export function createSupermoto(scene, world, { shadows = true, phone = false } 
       // the glow under it on the ground: added light, brightest under the deck's middle and where it flies low
       const u = underGlow(h);
       group.add(u);
+      if (glass.glow.pos.length) {
+        const gg = new THREE.BufferGeometry();
+        gg.setAttribute('position', new THREE.Float32BufferAttribute(glass.glow.pos, 3));
+        gg.setAttribute('color', new THREE.Float32BufferAttribute(glass.glow.col, 3));
+        gg.setIndex(glass.glow.ix);
+        const gm = new THREE.Mesh(gg, fogBlack(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, toneMapped: false, side: THREE.DoubleSide })));
+        gm.name = 'supermoto bridge aura'; gm.renderOrder = 3;
+        group.add(gm);
+      }
     }
     yield 'frame';
     // its gravel top: the ground's own gravel picture at the ground's size (Martin, 18 Dec 2026: "make the rapla bridge

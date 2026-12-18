@@ -1209,6 +1209,8 @@ function clearWater(normalMap, kind) {
   // (the bank's distances of the sector the piece lies in, terrain.js SHORE: its ground mask and where it lies; w 0 none)
   mat.userData.shore = { tex: { value: null }, at: { value: new THREE.Vector4(0, 0, 1, 0) } };
   mat.userData.drift = K.drift;
+  // (none of the car's road in its back: CAR_ROAD in src/reflect.js)
+  mat.userData.notCar = true;
   mat.onBeforeCompile = waterHook;
   return mat;
 }
@@ -1284,7 +1286,7 @@ vec3 waterLight( vec4 t ) {
 			vec3 reflectWas = waterPar( reflectVec, uWaterWas );
 			reflectVec = waterPar( reflectVec, uWaterAt );`)
   // the picture faded from was taken elsewhere: its banks are read as from there, or they jump at each change
-  if (f.includes('envMapPrev')) put('textureLod( envMapPrev, envMapRotation * reflectVec,', 'textureLod( envMapPrev, envMapRotation * reflectWas,');
+  if (f.includes('envMapPrev')) put('textureLod( envMapPrev, envMapRotation * ENV_PREV_DIR,', 'textureLod( envMapPrev, envMapRotation * reflectWas,');
   put('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
       `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
 	mapN.xy += ( texture2D( normalMap, mat2( 0.8, -0.6, 0.6, 0.8 ) * vNormalMapUv * uWaterFine.x + uWaterFine.yz ).xy * 2.0 - 1.0 ) * uWaterFine.w;

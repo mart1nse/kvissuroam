@@ -771,6 +771,15 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
     more; a kit material all cars share is given a copy of the kind's own. `?carback=0` every car alike. `mirror` stays the one
     slider over all of it. `node tools/look-test.mjs` holds that the looks go on a
     Rapla page (a phone's the lighter ones) and nowhere else.
+    And the road in the car's back (`CAR_ROAD` in `src/reflect.js`; `?carroad=0` none of it; Martin, 18 Dec 2026, of the
+    boot lid and bumper: "bring the reflection of the actual tarmac or grass or gravel from the road more prominent", then
+    "1 2 4"): a ray from a car's surface going down is followed to the ground under the car and the picture read from
+    where it was taken towards that spot, the fade's older picture from its own (`?roadpar=0` without; within some 20 m
+    of the camera, none while the paint holds the sky alone); what a surface on the back sees of the road is the look's
+    `rroad` times as strong (REAR ROAD MIRROR, 2.5; 1 as before); and what the coat gives back over its own share is
+    taken from the paint's colour under it, so the road reads as a picture in the paint, not a grey veil
+    (`?rroadcut=0` without). Lines in the paint's own chunks: no program more (a Tartu page 128 and 128). A physical
+    material that is not a car says `userData.notCar` (the clear water, whose own parallax replaces the fade's read).
 - The track's grass blades lit as the ground under them (`src/world/rpl/tallgrass.js`; `?grasslit=0`; he: the grass
   "a very large part of the view"): they stood unlit, bright in the trees' shade and dull in the sun. Every blade
   takes the light as flat ground does whichever way it faces, the shadows fall on it, a tip glows with the low sun

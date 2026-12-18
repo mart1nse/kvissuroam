@@ -1149,6 +1149,10 @@ finish stronger, the haze nearer, the streaks of speed, the dry tarmac's gloss, 
   12 clouds nearest whose shadow falls within 420 m (`shadows` in skyclouds.js, along the light that casts the shadows)
   as soft broken spots on the ground, drifting with them. The look's `dapple` SUN DAPPLE and `cshade` CLOUD SHADOWS
   (1 as it stands, 0 off) scale each. Lines in the ground's program, no program more.
+  And the same dapple on the cars' paint by a slider of its own (the look's `cdapple` CAR SUN DAPPLE, 0 as it was; Martin,
+  18 Dec 2026: "separate sun dapple on the car and everywhere else with two separate sliders?"; `CAR_DAPPLE` in
+  `src/reflect.js`, carFacing's `dapple`, a computer's alone, `?cdapple=0` without the lines): its four reads count only
+  what stands over 2 m above the point towards the sun, so the car's own body is no shade round itself.
 - A darker scene (the look's `dusk`, 0 as it stands; he: "perhaps darkening the whole scene brings the fog,
   reflections etc a bit more pop?"): the sun's and the sky's light on things lowered (`lookPut` in `src/main.js`),
   while the sky, what glows and what is mirrored stay.

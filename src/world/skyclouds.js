@@ -298,6 +298,7 @@ export function createSkyClouds(scene, fogColor, { phone = false } = {}) {
     inst, shape, ids, count: N,
     get shown() { return mesh.visible ? shown : 0; },
     get ground() { return Number.isFinite(ground) ? ground : LOW_AT.y; },
+    get far() { return U.uFar.value; },
     get detail() { return detail; },
     set detail(k) { detail = Math.min(1, Math.max(0, k)); n = Math.round(N * detail); },
     update(camera, elapsed, far, world) {

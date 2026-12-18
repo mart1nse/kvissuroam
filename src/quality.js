@@ -451,8 +451,17 @@ export function createQuality(hooks, caps, opts = {}) {
     // under 200 MB, 45 already on the lowest rung. Android stops Chrome in the background before the removal of
     // the mark is saved, and the cap then took the detail away for nothing. A page that reloads in its own tab,
     // or held a lot, still counts; iPhones and desktops keep the rule as it was.
+    // And since 18 Dec 2026 (Martin's Xiaomi, kept at 3 of 8 "after the game closed itself", with no page ever seen
+    // to close on any Android phone he has used): Android saves storage to disk a few seconds late, and a phone that
+    // stops Chrome in the background (Xiaomi's, Samsung's) loses the removal of the mark in this tab's store too, so a
+    // tab Chrome opened again later still found its own mark. A page that dies on screen is opened again within
+    // moments (it reloads, or its sad tab is tapped), and its mark was written at most 10 s before it died: on
+    // Android a mark counts only when it was written under 90 s ago, and never in a tab Chrome itself put away
+    // (`document.wasDiscarded`).
     const android = opts.android ?? (typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent || ''));
-    const doubtful = android && !ownTab && !(alive?.heap >= 400);
+    const discarded = opts.discarded ?? (typeof document !== 'undefined' && !!document.wasDiscarded);
+    const recent = alive?.t > 0 && Date.now() - alive.t < 90000;
+    const doubtful = android && ((!ownTab && !(alive?.heap >= 400)) || !recent || discarded);
     if (alive && alive.ladder === ladderId && alive.level >= 0 && !opts.headless && doubtful) {
       death = { level: alive.level, cap, s: alive.s ?? null, heap: alive.heap ?? null, tex: alive.tex ?? null, doubtful: true };
       console.info(`The last visit's mark was left at level ${alive.level + 1}, most likely by Android closing the browser: not taken for a crash`);

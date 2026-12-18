@@ -11,13 +11,15 @@
 // The parts: the lap cut at the middle of each straight piece between two bends, so a part is one bend with half of
 // the straight before it and after it, and a car that runs wide out of a bend is charged for that bend once.
 //
-// Where the track is open on its right (the pit lane and the paddock joining it, lap points OPEN[0] on over the line to
-// OPEN[1], as the tarmac's feel has it in src/world/rpl/kart.js FEEL_KEEP) that side is free.
+// Every white line counts, the right one along the start straight too (Martin, 18 Dec 2026, of a car in the pit lane on
+// the far side of the grid's wrapped bundles: "make sure i cant go over the line on the other side of the tire barrier.
+// make red line track limits"): the pit lane and the paddock's mouth beyond it are past the line as the grass is. (Until
+// then the right side from lap point 475 over the line to 36, where the pit lane's and the paddock's tarmac joins, was
+// free, as the tarmac's feel still has it in src/world/rpl/kart.js FEEL_KEEP.)
 export const FREE = 0.2;               // m a car's innermost wheel may be past the white line
 export const STEP = 1;                 // m further that cost LIGHT; past that, PEN
 export const LIGHT = 2, PEN = 5;       // s
 export const DEEP = 12;                // m past the line and no further (a car out there is beside another part of the lap)
-export const OPEN = [475, 36];
 const W = 5;                           // lap points either side for the chord (the points are 2 m apart)
 const BOW = 0.25;                      // m the chord's middle lies to one side before that is a bend
 const MIN_RUN = 3;                     // lap points: a shorter run is no bend
@@ -61,7 +63,6 @@ export function raplaLimits(lap) {
   for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const s = k ? -1 : 1; EX[k][i] = P[i][0] + NX[i] * s * HW[i]; EZ[k][i] = P[i][1] + NZ[i] * s * HW[i]; }
   const starts = partsOf(P), K = new Int8Array(N);
   for (let i = 0, k = starts.length - 1; i < N; i++) { while (starts[(k + 1) % starts.length] === i) k = (k + 1) % starts.length; K[i] = k; }
-  const open = (i) => i >= OPEN[0] || i < OPEN[1];
   let last = -1;
   function nearest(x, z, hint) {
     let best = -1, bd = Infinity;
@@ -83,8 +84,7 @@ export function raplaLimits(lap) {
     }
     return Math.sqrt(best) * sign;
   }
-  // m the car's innermost wheel is past a white line: under 0 while any wheel is on the track's side of it, null on the
-  // open side by the pit lane (nothing is judged there)
+  // m the car's innermost wheel is past a white line: under 0 while any wheel is on the track's side of it
   function least(x, z, yaw, dims, hint = -1) {
     let i = nearest(x, z, hint);
     if (hint >= 0 && Math.abs(((i - hint + N + N / 2) % N) - N / 2) >= 38) i = nearest(x, z, -1);
@@ -93,7 +93,6 @@ export function raplaLimits(lap) {
     // (its middle is between the lines, as nearly always)
     if (Math.abs(lat) < HW[i]) return -1;
     const k = lat >= 0 ? 0 : 1;
-    if (k === 0 && open(i)) return null;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, [a, b, h] = dims;
     let m = Infinity;
     for (let w = 0; w < 4; w++) {
@@ -105,7 +104,7 @@ export function raplaLimits(lap) {
   // how far the car is over a line with all four wheels: null, or [part, m its innermost wheel is past the line]
   function over(x, z, yaw, dims, hint = -1) {
     const m = least(x, z, yaw, dims, hint);
-    return m !== null && m > 0 && m < DEEP ? [K[last], m] : null;
+    return m > 0 && m < DEEP ? [K[last], m] : null;
   }
   // the seconds of a drive (xs, zs, yaws: its samples), margin metres more before anything counts
   function penIn(xs, zs, yaws, dims, margin = 0) {

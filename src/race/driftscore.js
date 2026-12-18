@@ -14,8 +14,8 @@
 //   - the speed: more for a faster slide (x 1 at V_REF, between V_LO and V_HI times), nothing under V_MIN
 //   - on the track, by the lap's own track limits (src/race/raplalimits.js; Martin 14 Dec 2026, of that rule: "perhaps the
 //     drift will stop only also then reaching this treshold?"): until all four wheels are more than 0.2 m past a white
-//     line. Until then it was the car's middle within the track's width and EDGE past it, which is still the rule on
-//     the open side by the pit lane, where the limits judge nothing
+//     line (every line since 18 Dec 2026, the start straight's by the pit lane too). Until then it was the car's middle
+//     within the track's width and 1 m past it
 //   - forwards along the lap: a metre of the lap counts the first time the car gets that far, so circles on the spot,
 //     a second go at a corner after R and driving back and forth add nothing
 //   - the combo, as the Audru drift run of 7 Dec 2026 had it (Martin 14 Dec: "use the same drift scoring metrics
@@ -33,7 +33,6 @@ import { raplaLimits, DIMS, FREE } from './raplalimits.js';
 
 const V_MIN = 6, V_REF = 15, V_LO = 0.5, V_HI = 2;                  // m/s (21.6 and 54 km/h), and the speed's share
 const SPIN_STEP = 0.5;                                              // rad of heading in one sample
-const EDGE = 1.0;                                                   // m past the track's half width
 const HOP = 12;                                                     // m between two samples: R back to an earlier spot
 const STEP = 0.1;                                                   // seconds between samples (replay.js)
 const RAD = Math.PI / 180;
@@ -44,7 +43,7 @@ export const DRIFT_LEAST = 100;                                     // a lap und
 export function driftScorer(LAP) {
   const limits = raplaLimits(LAP);
   let lhint = -1;
-  const P = LAP.pts, HW = LAP.hw, N = P.length;
+  const P = LAP.pts, N = P.length;
   const S = new Float64Array(N + 1);
   for (let i = 1; i <= N; i++) S[i] = S[i - 1] + Math.hypot(P[i % N][0] - P[i - 1][0], P[i % N][1] - P[i - 1][1]);
   const L = S[N];
@@ -72,7 +71,7 @@ export function driftScorer(LAP) {
       near(x, z);
       const out = limits.least(x, z, yaw, dims, has && Math.hypot(x - px, z - pz) <= HOP ? lhint : -1);
       lhint = limits.last;
-      const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = out === null ? nd2 <= (HW[ni] + EDGE) ** 2 : out <= FREE;
+      const p = S[ni] + (S[ni + 1] - S[ni]) * nt, on = out <= FREE;
       let add = 0, drop = !on;
       ang = 0; live = false; lost = false;
       if (has) {

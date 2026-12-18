@@ -42,6 +42,7 @@ const ROWS = [
   ['shaft', 'SUN SHAFTS', 0, 5, 0.05],
   ['srays', 'SUN RAYS (TREES ETC)', 0, 3, 0.05],
   ['crays', 'CLOUD SUN RAYS', 0, 3, 0.05],
+  ['mrays', 'MIST SUN RAYS', 0, 3, 0.05],
   ['dapple', 'SUN DAPPLE (GROUND)', 0, 2, 0.05],
   ['cdapple', 'CAR SUN DAPPLE', 0, 2, 0.05],
   // haze and fog

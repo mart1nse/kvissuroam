@@ -34,7 +34,7 @@ const VERT = /* glsl */ `
   varying vec2 vC;
   varying vec4 vR;
   varying vec3 vW;
-  varying float vFade, vCl;
+  varying float vFade, vCl, vMi;
   varying float vFogDepth;
   void main() {
     vec3 dir = -uSunTo, top = position;
@@ -49,6 +49,8 @@ const VERT = /* glsl */ `
     float dAx = length(c - dir * dot(c, dir));
     // (a cloud's beam, its seed's whole part 100 and over, is far by its nature: none of the trees' reach)
     vCl = step(99.5, floor(ray.w));
+    // (a medium mist patch's beam, its seed's whole part 50 to 99: its own slider)
+    vMi = step(49.5, floor(ray.w)) * (1.0 - vCl);
     vFade = smoothstep(2.0, 9.0, dAx) * (vCl > 0.5 ? 1.0 : 1.0 - smoothstep(uReach * 0.35, uReach * 0.8, length(c)));
     vFade *= smoothstep(life.x, life.x + ${LIFE_IN.toFixed(2)}, uNow) * (1.0 - smoothstep(life.y, life.y + ${LIFE_OUT.toFixed(2)}, uNow));
     // (a beam faded out whole, too near the camera's line or past the reach, is put outside the picture: its four
@@ -63,12 +65,12 @@ const VERT = /* glsl */ `
 const FRAG = /* glsl */ `
   uniform vec3 uSunTo;
   uniform vec3 uCol;
-  uniform float uAmt, uCAmt;         // (the trees' rays and the clouds' beams, each its own slider: srays and crays)
+  uniform float uAmt, uCAmt, uMAmt;  // (the trees' rays, the clouds' beams and the medium mist's, each its own slider: srays, crays, mrays)
   uniform float fogNear, fogFar;
   varying vec2 vC;
   varying vec4 vR;
   varying vec3 vW;
-  varying float vFade, vCl;
+  varying float vFade, vCl, vMi;
   varying float vFogDepth;
   void main() {
     float x = vC.x, y = vC.y;
@@ -79,7 +81,7 @@ const FRAG = /* glsl */ `
     // (in over the beam's first metres: 14 where it starts up in a canopy past its crown, 4 where it starts at the crown's
     // edge, a cloud's from inside its body to just past its underside; the metres ride in the seed's whole part, a
     // cloud's over 100)
-    float along = smoothstep(0.0, max(1.0, floor(vR.w) - 100.0 * vCl), y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));
+    float along = smoothstep(0.0, max(1.0, floor(vR.w) - 100.0 * vCl - 50.0 * vMi), y * vR.x) * (1.0 - smoothstep(0.9, 1.0, y));
     along *= 1.0 - 0.85 * vCl * smoothstep(0.3, 1.0, y);      // (a cloud's beam thins out towards the ground near the camera)
     // (towards the sun most, as light scattered forwards by the air)
     float mu = dot(normalize(vW - cameraPosition), uSunTo);
@@ -87,7 +89,7 @@ const FRAG = /* glsl */ `
     // (more of it where the haze is thicker, none where the haze hides it)
     float f = smoothstep(fogNear, floor(fogFar), vFogDepth);
     float k = (0.7 + 0.3 * smoothstep(0.02, 0.3, f)) * (1.0 - (1.0 - 0.55 * vCl) * smoothstep(0.6, 0.92, f));
-    float a = across * along * ph * k * vFade * vR.z * mix(uAmt, uCAmt, vCl);
+    float a = across * along * ph * k * vFade * vR.z * mix(mix(uAmt, uMAmt, vMi), uCAmt, vCl);
     gl_FragColor = vec4(uCol * a, 1.0);
   }`;
 
@@ -122,6 +124,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     uCol: { value: new THREE.Color(0.55, 0.45, 0.32) },
     uAmt: { value: phone ? 2.2 : 1 },
     uCAmt: { value: phone ? 2.2 : 1 },
+    uMAmt: { value: phone ? 2.2 : 1 },
     uReach: { value: REACH },
     uNow: { value: 0 },
   };
@@ -140,7 +143,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   const clock = () => performance.now() / 1000;
   // (the beams of the last gathering by their place: when each came, and the eight numbers it was written with)
   let shownBeams = new Map();
-  let at = null, elev = -1, busy = false, amount = 1, cAmount = 1, reachTo = REACH, treeN = 1, cloudN = 0, whole = false;
+  let at = null, elev = -1, busy = false, amount = 1, cAmount = 1, mAmount = 1, reachTo = REACH, treeN = 1, cloudN = 0, whole = false;
   // What a gathering found is kept by the 15 m cell of the map it was gathered for (the beams' places and looks,
   // 7 figures a beam), so a lap driven again shows the same beams and queues no work (the perf check's hotlaps: 70
   // gatherings on Rapla's second lap, 399 on Pirita-Kose's once Tallinn had the look for everyone). A cell whose trees
@@ -216,18 +219,41 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     // radius and 2 m, with no more than one 2 m step of open ground between. Martin, 18 Dec 2026, the third look at the
     // ray on Emajõe tänav, with SUN RAYS on and off: a garden tree's beam went on 30 m over the wall and the street
     // towards the camera, lit air with nothing shaded beside it, and stood against the sky at the street's end)
-    const overWood = (x, z, dx, dz, full) => {
+    // And only where some crown round that step reaches up to the beam's height there (the same day, the fourth look,
+    // the low sun behind the trees on the wall: "tree shadows still there in the air": a tall tree's beam ran on over
+    // lower crowns and stood against the sky over them, lit air with no shade either side of it)
+    // And only where, seen from the camera, crowns stand behind it (the same look: a beam in a wood of tall thin trees
+    // crossed the view with the open sky behind it, a bar of light in the air): from the step on along the camera's line
+    // of sight, 3 to 27 m past it, some crown in that line's way, or the line at the horizon or under it (far woods,
+    // the ground). The camera as it was at the gathering, its eye 1.6 m over the ground.
+    const eye = (world.heightAt?.(cx, cz) ?? 0) + 1.6;
+    const backed = (px, py, pz) => {
+      const hx = px - cx, hz = pz - cz, d = Math.hypot(hx, hz);
+      if (d < 3) return true;
+      const ux = hx / d, uz = hz / d, up = (py - eye) / d;
+      if (up < 0.05) return true;
+      for (let h = 3; h <= 27; h += 3) {
+        const qx = px + ux * h, qy = py + up * h, qz = pz + uz * h;
+        const c0 = Math.floor(qx / 8), r0 = Math.floor(qz / 8);
+        for (let c = c0 - 1; c <= c0 + 1; c++) for (let rr = r0 - 1; rr <= r0 + 1; rr++) {
+          const l = cell.get(key(c, rr)); if (!l) continue;
+          for (const j of l) if (qy <= ty[j] + th[j] && qy >= ty[j] + th[j] * 0.3 && (tx[j] - qx) ** 2 + (tz[j] - qz) ** 2 < tr[j] * tr[j]) return true;
+        }
+      }
+      return false;
+    };
+    const overWood = (x, y, z, dx, dy, dz, full) => {
       let last = 0;
       for (let t = 2; t < full; t += 2) {
         if (t - last > 4) break;
-        const px = x + dx * t, pz = z + dz * t;
+        const px = x + dx * t, py = y + dy * t - 1, pz = z + dz * t;
         const c0 = Math.floor(px / 8), r0 = Math.floor(pz / 8);
         let hit = false;
         for (let c = c0 - 1; c <= c0 + 1 && !hit; c++) for (let rr = r0 - 1; rr <= r0 + 1 && !hit; rr++) {
           const l = cell.get(key(c, rr)); if (!l) continue;
-          for (const j of l) if ((tx[j] - px) ** 2 + (tz[j] - pz) ** 2 < (tr[j] + 2) ** 2) { hit = true; break; }
+          for (const j of l) if (ty[j] + th[j] >= py && (tx[j] - px) ** 2 + (tz[j] - pz) ** 2 < (tr[j] + 2) ** 2) { hit = true; break; }
         }
-        if (hit) last = t;
+        if (hit && backed(px, py + 1, pz)) last = t;
       }
       return last;
     };
@@ -273,7 +299,7 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
         if (y0 < ty[i] + 3) continue;
       }
       // (and only as far as it runs over the wood, the end coming in over its last tenth)
-      const full = (y0 - ty[i]) / sinE + 1, way = overWood(x0, z0, -sx, -sz, full);
+      const full = (y0 - ty[i]) / sinE + 1, way = overWood(x0, y0, z0, -sx, -sy, -sz, full);
       const len = Math.min(full, way + 4);
       if (len < 8) continue;
       cand.push(dc, x0, y0, z0, len, 0.7 + 1.5 * hash(tx[i], tz[i], 5 + h0), (0.55 + 0.45 * hash(tx[i], tz[i], 6 + h0)) * dense, fadeM + Math.min(0.999, hash(tx[i], tz[i], 7 + h0)));
@@ -506,12 +532,12 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
   // optimized fro such medium mist settings as in pic": MEDIUM MIST 0.2, FLOOR 20, HEIGHT MIX 1.2, SIZE 3, patches of
   // some 12 to 28 m floating 4 to 45 m up round the camera): as the clouds' beams, two from the underside of each of the
   // patches whose way from the camera lies nearest the sun's, down along the light to the ground, each patch's easing in
-  // over 1.5 s and out over 1. Trees' kind (their slider, SUN RAYS, and their near fade), put again each frame as the
+  // over 1.5 s and out over 1. Trees' near fade, their own slider (MIST SUN RAYS, mrays), put again each frame as the
   // patches drift: MM beams, a few hundred bytes. mm: the medium mist (src/world/groundmist.js) as placed this frame.
   let mGlow = null, mistN = 0;
   const mPick = new Int32Array(Math.max(1, MM >> 1)), mScore = new Float32Array(Math.max(1, MM >> 1));
   function mistBeams(mm, camera, dt) {
-    if (!mm || !mm.mesh.visible || !mesh.visible || amount <= 0 || mm.lift < 3) { if (mGlow) mGlow.fill(0); return 0; }
+    if (!mm || !mm.mesh.visible || !mesh.visible || mAmount <= 0 || mm.lift < 3) { if (mGlow) mGlow.fill(0); return 0; }
     const inst = mm.inst, shape = mm.shape, low = mm.low, n = mm.count, c = camera.position;
     if (!mGlow || mGlow.length < inst.length / 4) mGlow = new Float32Array(inst.length / 4);
     const sx = sunTo.x, sy = sunTo.y, sz = sunTo.z, sinE = Math.max(0.15, sy), KM = mPick.length;
@@ -545,14 +571,14 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
       const dx = inst[o] - c.x, dz = inst[o + 2] - c.z, l = Math.hypot(dx, dz) || 1, rx = -dz / l, rz = dx / l;
       // (out of the patch's thick lower part, a third of its height up, coming in by its underside)
       const y = inst[o + 1] + H * 0.3, fadeM = Math.max(2, Math.min(12, (H * 0.3) / sinE));
-      const len = ((y - low[i]) / sinE) * (0.3 + 0.7 * gl), strength = 0.3 * Math.min(1, 0.4 + mm.amount * 3) * Math.min(1, inst[o + 3] * 2.5) * gl;      // (a faint mist's beams fainter: none bright under a sheet hardly seen)
+      const len = ((y - low[i]) / sinE) * (0.3 + 0.7 * gl), strength = 0.3 * Math.min(1, mm.amount * 2.5) * Math.min(1, inst[o + 3] * 1.5) * gl;      // (never brighter than its patch shows: a faint mist's beam stood in the air under a sheet hardly seen, 18 Dec)
       for (let e = 0; e < 2 && m < MM; e++) {
         const side = (e - 0.5) * W * (0.3 + 0.15 * ((seed * (7 + e * 5)) % 1));
         const v0 = (CM + m) * 4;
         for (let v = 0; v < 4; v++) {
           const p = (v0 + v) * 3, r = (v0 + v) * 4;
           pos[p] = inst[o] + rx * side; pos[p + 1] = y; pos[p + 2] = inst[o + 2] + rz * side;
-          ray[r] = len; ray[r + 1] = Math.min(3, Math.max(1, W * 0.06)); ray[r + 2] = strength; ray[r + 3] = Math.round(fadeM) + ((seed * 13 + e * 0.37) % 1) * 0.999;
+          ray[r] = len; ray[r + 1] = Math.min(3, Math.max(1, W * 0.06)); ray[r + 2] = strength; ray[r + 3] = 50 + Math.round(fadeM) + ((seed * 13 + e * 0.37) % 1) * 0.999;
         }
         m++;
       }
@@ -564,11 +590,15 @@ export function createSunRays(scene, { sunOffset, color, phone = false, tight = 
     mesh,
     cloudBeams,
     get amount() { return amount; },
-    set amount(v) { amount = v; u.uAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0; },
+    set amount(v) { amount = v; u.uAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0 || mAmount > 0; },
     // (the clouds' beams by a slider of their own, the look's crays CLOUD SUN RAYS; Martin, 18 Dec 2026: "separate sun rays
     // for clouds and then everything else (trees etc)"; the same piece and program, a uniform picks by the beam's kind)
     get cloudAmount() { return cAmount; },
-    set cloudAmount(v) { cAmount = v; u.uCAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0; },
+    set cloudAmount(v) { cAmount = v; u.uCAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0 || mAmount > 0; },
+    // (the medium mist's beams by a slider of their own, the look's mrays MIST SUN RAYS; Martin, 18 Dec 2026: "the medium
+    // mist rays, coudl this get a spearate slider?")
+    get mistAmount() { return mAmount; },
+    set mistAmount(v) { mAmount = v; u.uMAmt.value = v * GAIN; mesh.visible = amount > 0 || cAmount > 0 || mAmount > 0; },
     // once a frame: the sun's way, the colour, and a new gathering when the camera has gone far enough
     update(camera, world) {
       if (!mesh.visible || !world) return;

@@ -13,7 +13,8 @@ import { RICH_TOWN, RICH_TALLINN } from './city.js';
 import { lawnFloorOn, fieldLitterOn } from './world/terrain.js';
 
 // L: MeshLambertMaterial, B: MeshBasicMaterial; map: a picture, vc: colours on the corners (va: with their alpha),
-// tr: see-through, at: cut out, s2: both sides, inst: copies (ic: with a colour each), rs: takes shadows, flat, nofog
+// tr: see-through, at: cut out, s2: both sides, inst: copies (ic: with a colour each), rs: takes shadows, flat, nofog,
+// notone: toneMapped false
 const KINDS = [
   'L', 'L rs', 'L s2 rs', 'L tr s2', 'L tr s2 rs', 'L inst', 'L inst rs', 'L inst ic s2',
   'L map', 'L map rs', 'L map s2', 'L map s2 rs', 'L map at s2', 'L map at s2 rs', 'L map tr at s2 rs',
@@ -21,6 +22,9 @@ const KINDS = [
   'L vc', 'L vc rs', 'L vc flat rs', 'L vc s2 rs', 'L vc va tr s2 rs', 'L vc inst ic', 'L vc inst ic rs', 'L vc inst s2',
   'B', 'B tr', 'B tr rs', 'B vc', 'B vc tr', 'B map', 'B map rs', 'B map vc', 'B map tr', 'B map tr s2', 'B map tr s2 nofog',
   'B map tr at s2', 'B map tr at s2 rs',
+  // (the glow under another player's car on a hotlap, multiplayer.js haloMesh: first drawn as somebody lapping came
+  // into view, a new program inside that drawing; Martin, 18 Dec 2026, at the velodrome: "one noticabel hitch", 184 ms)
+  'B map tr nofog notone',
 ];
 // The towns' laid lawns and verges with the lap's floor over them (lawnFloorOn in terrain.js, one key for all, but a
 // program each kind under it: streetkit's and Lai's lawns, Baeri's soft grass, the velodrome's) and the velodrome's
@@ -50,7 +54,7 @@ export function kindProbes() {
     const t = new Set(k.split(' ')), Mat = t.has('L') ? THREE.MeshLambertMaterial : THREE.MeshBasicMaterial;
     const m = new Mat({
       map: t.has('map') ? pic : null, vertexColors: t.has('vc'), transparent: t.has('tr'), alphaTest: t.has('at') ? 0.5 : 0,
-      side: t.has('s2') ? THREE.DoubleSide : THREE.FrontSide, fog: !t.has('nofog'),
+      side: t.has('s2') ? THREE.DoubleSide : THREE.FrontSide, fog: !t.has('nofog'), toneMapped: !t.has('notone'),
     });
     if (t.has('flat')) m.flatShading = true;
     if (hook) hook(m);

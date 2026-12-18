@@ -17,6 +17,8 @@
 //     came in the first frame after DRIVE (the rocket jets, a sign): still.js `onePassOf` before compiling;
 //   - the car change freed what other players' cars wear: the cars' shared paint, glass and palette, and the 22B's
 //     scanned body while others drove one (4 megapixels and 7 MB sent again inside a drawing). main.js freeModel.
+// The others are on a timed lap (their flags HOT, as anybody on the velodrome is), so the glow under their cars shows:
+// its shader was first made inside a drawing as they came into view (Martin, 18 Dec 2026, src/warmkinds.js).
 // Judged in tools/perf-budget.cjs: shader programs first used inside a drawing while driving, and the megapixels of
 // pictures sent inside a drawing from the car change to the end.
 const { chromium, devices } = require('playwright');
@@ -81,7 +83,7 @@ async function carChange({ port = 5198, from = 'impreza', to = 'f40', slow = 40,
               const t = (performance.now() - t0) / 1000, out = [];
               for (const o of BOTS) {
                 const a = V.at(o.s0 + t * o.sp, o.lat), y = g?.world?.heightAt ? g.world.heightAt(a.x, a.z) : 0;
-                out.push([o.id, [a.x, a.z, y, a.yaw, 0, 0, Math.sin(a.yaw) * o.sp, -Math.cos(a.yaw) * o.sp, 0, 0, 0, 0, 0.6, 0, 4000, 0, 0, 0, 0, 0, 4, Date.now() % 60000], 20]);
+                out.push([o.id, [a.x, a.z, y, a.yaw, 0, 0, Math.sin(a.yaw) * o.sp, -Math.cos(a.yaw) * o.sp, 0, 0, 0, 0, 0.6, 0, 4000, 0, 0, 0, 0, 0, 12, Date.now() % 60000], 20]);
               }
               msg({ t: 'S', b: out });
             }, 100);

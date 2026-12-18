@@ -42,6 +42,8 @@ import { surfaceArea, SURFACE } from '../data.js';
 import { trackEdge } from '../../race/trackedge.js';
 import { kartLamps, lampSolids } from './lamps.js';
 import SM from '../../race/raplasm.json';
+import LINE from '../../race/raplaline.json';
+import { lineGrip } from '../../race/linegrip.js';
 
 const CENTRE = [60, -20];
 const P = RAPLA_LAP.pts, N = P.length;
@@ -270,6 +272,7 @@ function raplaTarmac(vectors) {
 // points. Stamped over it as the squares load, in this order: grass from FEEL past each line out to where the road's
 // squares end, then tarmac between the lines and FEEL past them (a square under a line is never grass), then the kerbs.
 // Not on the right from the last bend to the first bend's exit: the pit lane's and the paddock's tarmac joins there.
+const LINE_STRIP = 4.5, LINE_PER_M = 0.01, LINE_FLOOR = 0.9;       // (the tarmac's grip by the racing line: world.verge below)
 const FEEL = 0.7, FEEL_OUT = 3.2, FEEL_KEEP = [475, 36];
 if (RAPLA) {
   const at = (i, side, d) => [P[i][0] + NORM[i][0] * side * (HW[i] + d), P[i][1] + NORM[i][1] * side * (HW[i] + d)];
@@ -300,9 +303,11 @@ if (RAPLA) for (const outer of grassAreas(FEEL)) surfaceArea(outer, SURFACE.GRAS
 // 0.6 to 1.2 m past the white line at most points. From the track's own shapes instead: tarmac to the painted line's
 // outer side (TARMAC_OUT, where the painted tarmac ends) and on the kerbs to their far side, grass from there, and the
 // map's own answer on the right where the pit lane and the paddock join (FEEL_KEEP), but for the two grass areas there.
+let EDGE = null;          // (the track's exact edge once the world has it, for the tarmac's grip by the line below)
 function exactEdge(world) {
   const places = [...new Set(stations(0, N))].filter((s) => s < N).sort((p, q) => p - q);
   const edge = trackEdge({ P, HW, NORM }, roundAt, places, kerbRuns, { edge: TARMAC_OUT, out: FEEL_OUT + 0.4, keep: (i, side) => side === 1 && (i >= FEEL_KEEP[0] || i < FEEL_KEEP[1]), grass: grassAreas(0) });
+  EDGE = edge;
   const mapAt = world.surfaceAt;
   world.surfaceAt = function (x, z, y) {
     const s = mapAt.call(this, x, z, y);
@@ -351,9 +356,23 @@ export function createRaplaKart(scene, world, { shadows = true, phone = false } 
   // the tall grass holds the tyres less and drags them more than mown grass (Martin, 14 Dec 2026: "perhaps this would make it
   // cost a bit more aswell in traction"): all the grass of the track's clearing, each wheel on its own ground (world.verge,
   // src/cars/physics.js, as behind the Audru circuit's kerbs)
+  // And the track's own tarmac grips by how far a wheel is from the racing line (Martin, 18 Dec 2026: "make the ideal line
+  // part as a 4-5m wide strip which is with 100% grip and then make it fade away 1m = 1% until 90% and never go below it";
+  // src/race/linegrip.js, the line from the worn band, src/race/raplaline.json): whole within 2.25 m of it, a hundredth
+  // less a metre past that, 0.9 at least; the kerbs as the tarmac they are, the pit lane and the paddock whole.
+  // ?linegrip=0 the tarmac whole everywhere.
+  const byLine = typeof location !== 'undefined' && /[?&]linegrip=0/.test(location.search) ? null : lineGrip(LINE.pts, { strip: LINE_STRIP, perM: LINE_PER_M, floor: LINE_FLOOR });
+  world.lineGrip = byLine;
   world.verge = { at(x, z, out, o = 0) {
     out[o] = 1; out[o + 1] = 0; out[o + 2] = 0;
-    if (x < -60 || x > 165 || z < -170 || z > 130 || world.surfaceAt(x, z) !== SURFACE.GRASS) return false;
+    if (x < -60 || x > 165 || z < -170 || z > 130) return false;
+    const s = world.surfaceAt(x, z);
+    if (s === SURFACE.PAVED) {
+      if (byLine === null || EDGE === null || EDGE.at(x, z) !== 1) return false;
+      out[o] = byLine.grip(x, z);
+      return out[o] < 1;
+    }
+    if (s !== SURFACE.GRASS) return false;
     out[o] = TALL_GRIP; out[o + 2] = TALL_DRAG;
     return true;
   } };
